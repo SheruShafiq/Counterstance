@@ -32,7 +32,7 @@ const sprite = (color, size, opacity = 1, att = false) => { const s = new THREE.
 const HEAD = E2T(0.4653, -0.1558, 0.8713).normalize(), V_SUN = 246 * 3.15576e7 / AU_KM; // 246 km/s, ~51.9 AU a year
 const GC = E2T(-0.0549, -0.9938, -0.0965).normalize(), GNP = E2T(-0.8677, -0.0004, 0.4971).normalize(), GY = new V3().crossVectors(GNP, GC);
 // ── the real sky (2026-10-13, the user: "I want the stars redone in the intro shot, they look like silly small white dots, our actual
-// starry sky is waay prettier, especially on mobile it looks awful"; Try options → Title: the stars, today's kept to compare). A real
+// starry sky is waay prettier, especially on mobile it looks awful"; localhost until approved, the old dots on the live site). A real
 // sky's beauty is its range: magnitudes from -1.5 to 9 (each step 2.5× fainter, the faint ones many: N(<m) ~ 10^0.5m), colours by
 // temperature (the bright mostly blue-white, the faint mostly gold and orange dwarfs), the bright ones soft-haloed, sized in device
 // pixels (the old 1.15 px points were 0.6 of a CSS pixel on a phone at 2×), and the Milky Way as light, not dots: a glowing band, warmer
@@ -79,8 +79,7 @@ function buildRealSky(sky, glow) {
 }
 function buildSky(scene) { // the Milky Way: a band of stars along the galactic plane, thicker and warmer toward the centre in Sagittarius
   const sky = new THREE.Group(); scene.add(sky);
-  const look = typeof Variant !== 'undefined' ? Variant.get('titleStars') : 'real';
-  if (look !== 'dots') { buildRealSky(sky, look === 'real'); return sky; }
+  if (typeof DEV_HOST !== 'undefined' && DEV_HOST) { buildRealSky(sky, true); return sky; } // (the real sky: localhost until approved, 2026-10-13: "Only approved issues are visible to production")
   const N = 30000, p = new Float32Array(N * 3), c = new Float32Array(N * 3), col = new THREE.Color(), R = 5e5;
   for (let i = 0; i < N; i++) {
     const band = i < N * 0.7, lon = Math.random() * Math.PI * 2, toC = Math.max(0, Math.cos(lon));
@@ -589,6 +588,7 @@ const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `
 function frame(now) {
   if (!shown || devHold) { running = false; return; }
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
+  if (dive) { diveFrame(dt); composer.render(); Snd.update(dt); requestAnimationFrame(frame); return; }
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
   // waiting on the key, the opening's first frame lives on: Earth turning, its beam, the city lights (2026-10-07: "an endless shot of earth
   // until u hit start"); the key starts the pull-back from exactly here
@@ -646,6 +646,33 @@ function frame(now) {
   Snd.update(dt);
   requestAnimationFrame(frame);
 }
+// ── New Game's dive (CS-030, localhost until approved: Descent.on): the camera off the menu's view and onto Tombaugh's light, the long
+// lens punching in as it goes, speed streaks out of the middle, the title's own jump in the score, and a flash the game's descent
+// (js/descent.js) opens out of. A trick, not a journey (2026-10-13: "most games and movies imply alot of tricks to convey the scale"):
+// 2.1 s from the menu to a few hundred km, the zoom doing most of the work
+let dive = null, diveEnd = -1e9;
+function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
+  dive = { t: 0, T: 2.1, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
+  for (const k in ui) if (ui[k] && ui[k].style) dive.ui[k] = ui[k].style.opacity;
+  const cv = document.createElement('canvas'); cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none'; cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; root.appendChild(cv); dive.cv = cv;
+  const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:0'; root.appendChild(fl); dive.fl = fl;
+  dive.streaks = Array.from({ length: 140 }, () => ({ a: Math.random() * Math.PI * 2, r: Math.random(), v: 0.6 + Math.random() * 0.9 }));
+  Snd.go(); }
+function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 320 / 1188;
+  const LL = (L, B) => new V3(Math.cos(B * d2r) * Math.cos(L * d2r), Math.sin(B * d2r), -Math.cos(B * d2r) * Math.sin(L * d2r));
+  const town = TOWN_L.clone().applyQuaternion(plutoMesh.quaternion).normalize(), hc = LL(-8, 14).applyQuaternion(plutoMesh.quaternion), up1 = hc.clone().addScaledVector(town, -hc.dot(town)).normalize();
+  const sm = (e0, e1, x) => { const v = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return v * v * (3 - 2 * v); };
+  const a = Math.exp(Math.log(D.a0) + s * (Math.log(A1) - Math.log(D.a0))), q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(D.dir, town), sm(0, 0.75, u));
+  cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(up1, sm(0.1, 0.9, u)).normalize();
+  cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(town.clone().negate(), sm(0.05, 0.85, u)).normalize())); sky2.position.copy(cam2.position);
+  cam2.fov = D.fov + (18 - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
+  for (const k in D.ui) ui[k].style.opacity = String(Math.min(+(D.ui[k] || 1), Math.max(0, 1 - D.t / 0.5)));
+  { const g = D.cv.getContext('2d'), W = D.cv.width, H = D.cv.height, cx = W / 2, cy = H / 2, R0 = Math.hypot(W, H) / 2; g.clearRect(0, 0, W, H); g.lineCap = 'round';
+    for (const st of D.streaks) { st.r += dt * st.v * (0.3 + 3 * s); if (st.r > 1) { st.r -= 1; st.a = Math.random() * Math.PI * 2; } const r0 = st.r * R0, r1 = r0 + R0 * (0.02 + 0.22 * s) * st.v, al = 0.5 * s * Math.min(1, st.r * 3);
+      g.strokeStyle = `rgba(220,232,255,${al.toFixed(3)})`; g.lineWidth = DPR * (0.6 + 1.2 * st.r); g.beginPath(); g.moveTo(cx + Math.cos(st.a) * r0, cy + Math.sin(st.a) * r0); g.lineTo(cx + Math.cos(st.a) * r1, cy + Math.sin(st.a) * r1); g.stroke(); } }
+  D.fl.style.opacity = String(sm(0.8, 1, u)); Snd.flight(0.25 + 1.2 * s);
+  if (u >= 1 && !D.fired) { D.fired = true; diveEnd = performance.now(); const done = D.done;
+    setTimeout(() => { D.cv.remove(); D.fl.remove(); for (const k in D.ui) ui[k].style.opacity = D.ui[k]; dive = null; }, 400); done(); } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
 // title screen, so you click new game and the transition begins right into the background"): the title's own camera, frame by frame, off
 // the menu's view and down onto Tombaugh's light, to 200 km straight down (screen-top toward the heart's middle), where the descent's
@@ -679,7 +706,8 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       const k = rows.findIndex((r) => r.id === keep); select(k >= 0 ? k : Math.max(0, rows.findIndex((r) => !r.b.disabled)));
     }
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
-    function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select(); r.b.click(); }
+    function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select();
+      if (r.id === 'm-story' && state === 'menu' && !dive && typeof Descent !== 'undefined' && Descent.on() && !(typeof Net !== 'undefined' && Net.connected)) { startDive(() => r.b.click()); return; } r.b.click(); }
     function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (Settings.get('skipIntro')) skip(true); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     function key(code) {
       if (!Menu.ready) return true;
@@ -697,7 +725,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
       show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
-      hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
+      hide() { root.host.hidden = true; shown = false; if (performance.now() - diveEnd < 800) setTimeout(() => { if (!shown) Snd.duck(true); }, 6000); else Snd.duck(true); }, // (out of the dive the title's score rings on under the fall)
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
     };
   }

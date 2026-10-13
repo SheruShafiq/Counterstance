@@ -35,10 +35,6 @@ const Variant = {
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
       opts: [['off', 'Today\'s', 'her moves as they are today'], ['on', 'The motion pass', 'the sword at her hip (sheathed, reversed along her forearm in a fight, forward when she cuts; R by hand), the idle ladder and her dance, the walk and run per grip, the air and the fall that warns, the knee slide, the dash glide, the dive, Pitou\'s coil']] },
     // CS-207, 2026-10-10 (FB-555, FB-565): Vee's dive with the motion pass, three to pick from (veemove.js dive, heroLand); each its own landing
-    // 2026-10-13 (the user: "I want the stars redone in the intro shot, they look like silly small white dots ... especially on mobile it
-    // looks awful"): the title's sky. Today's kept to compare; the real sky is the default from now (js/title.js buildRealSky); a reload shows it
-    titleStars: { name: 'Title: the stars', short: 'Stars', group: 'both', def: 'real', onSet: () => setTimeout(() => location.reload(), 300),
-      opts: [['dots', 'Today\'s', 'thirty thousand fine white dots, the Milky Way as more of them'], ['real', 'The real sky', 'magnitudes from -1.5 to 9, colours by temperature, the bright ones haloed, sized for the screen; the Milky Way as glowing light cut by its dark dust'], ['stars', 'The real sky, no glow', 'the same stars, the Milky Way only as stars']] },
     veeInk: { name: 'Vee: ink brush trails (with the motion pass)', short: 'Ink', group: 'vee',
       opts: [['off', 'Off', 'the white smear as today'], ['air', 'In the air', 'her air string, the plunge and the wheel leave strokes of black ink with an amber rim (the white smear hidden under them), and each step round the target leaves her body\'s stroke'], ['all', 'Every cut', 'the same ink on every cut, the ground string too']] },
     veeSprint: { name: 'Vee: the sprint (with the motion pass)', short: 'Sprint', group: 'vee',

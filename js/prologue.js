@@ -163,7 +163,8 @@ const Prologue = {
     def.enter(M, this);
     if (def.stamp) setTimeout(() => { if (this.M === M) ProUI.set('.pu-stamp', def.stamp(this.hero || 'vee'), true); }, 400);
     setTimeout(() => { if (this.M === M) ProUI.fade(0); }, def.fadeIn ?? 500);
-    if (def.song && Music.playing !== def.song) Music.play(def.song); // (the same tune carries on between memories of one age)
+    if (def.id === 'birth' && Descent.on()) { Music.stop(0.5); Descent.song(true); } // (localhost: the opening's own song, js/descent.js)
+    if (def.song && Music.playing !== def.song && !Descent.playing()) Music.play(def.song); // (the same tune carries on between memories of one age)
   },
   leave() {
     const M = this.M; if (!M) return; this.M = null;
@@ -208,6 +209,7 @@ const Prologue = {
   skip() { const M = this.M; if (!M) return; if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
   // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
   finish() {
+    Descent.song(false);
     this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
     Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
     Campaign.start(null, null, true);
@@ -375,14 +377,17 @@ const MEMORIES = [
       for (const x of [-7, 7]) { K.box(M, 0.12, 5, 0.12, K.solid('#20232c'), x, 2.5, -3); const l = glowSprite('#ffcf86', 2.2, 0.6); l.position.set(O.x + x, O.y + 5.1, O.z - 3); M.root.add(l); }
       cutTo(new V3(O.x, O.y + 42, O.z + 30), new V3(O.x, O.y + 4, O.z - 8)); ProUI.letterbox(true);
       try { Input.lock(document.getElementById('gl')); } catch (e) { /* the mouse waits for a click */ }
+      if (Descent.on()) { Descent.build(M); M.f.diveT = Descent.T; } // (localhost until approved: the fall from the title's flash, js/descent.js)
     },
     tick(M, dt, Pro) {
-      const O = M.O, f = M.f, u = Ease.inOutSine(clamp01(M.t / 5.5));
+      if (M.f.dv && M.t < Descent.T) { Descent.tick(M, M.t); return; } if (M.f.dv) Descent.leave(M);
+      const mt = M.t - (M.f.diveT ? M.f.diveT - 5.5 : 0); // (after the descent, the windows' own fall is already over)
+      const O = M.O, f = M.f, u = Ease.inOutSine(clamp01(mt / 5.5));
       // the fall through the dark over Tombaugh, down to one street and two lit windows
-      const pick = f.picked; let pos = new V3(O.x + 0.5 * Math.sin(M.t * 0.3), O.y + lerp(42, 2.2, u), O.z + lerp(30, 9, u)), look = new V3(O.x, O.y + lerp(4, 4.2, u), O.z - 8);
+      const pick = f.picked; let pos = new V3(O.x + 0.5 * Math.sin(mt * 0.3), O.y + lerp(42, 2.2, u), O.z + lerp(30, 9, u)), look = new V3(O.x, O.y + lerp(4, 4.2, u), O.z - 8);
       if (pick) { f.T += dt; const sx = pick === 'clyde' ? -1 : 1, k = Ease.inCubic(clamp01(f.T / 1.6)); pos = new V3(O.x + sx * 3.6 * k, O.y + lerp(2.2, 4.4, k), O.z + lerp(9, -5.2, k)); look = new V3(O.x + sx * 3.6, O.y + 4.4, O.z - 8); if (f.T > 1.1) ProUI.fade(1); if (f.T > 1.2 && !M.done) Pro.done(); }
       shot(pos, look, pick ? 6 : 3, -6);
-      if (M.t > 4.6 && !pick) {
+      if (mt > 4.6 && !pick) {
         const st = Input.stick(); if (Math.abs(st[0]) > 0.5 && !f.stickHeld) { f.sel = st[0] < 0 ? 0 : 1; f.stickHeld = true; ProSound.play('boot', 2); } if (Math.abs(st[0]) < 0.3) f.stickHeld = false;
         if (Input.take('camL', 0.3)) f.sel = 0; if (Input.take('camR', 0.3)) f.sel = 1;
         const want = f.sel ? 'vee' : 'clyde', taken = Pro.partnerHero;
@@ -398,6 +403,7 @@ const MEMORIES = [
       }
     },
     onPick(M, h) { if (M.f.picked === h && Net.guest_) { const o = h === 'clyde' ? 'vee' : 'clyde'; M.f.picked = o; Prologue.hero = o; Player.setHero(o, true); Net.send('ev', { t: 'pro', k: 'pick', h: o }); } },
+    leave(M) { Descent.leave(M); },
     skip(M, Pro) { if (!M.f.picked) { const ch = Pro.partnerHero === 'clyde' ? 'vee' : Pro.partnerHero === 'vee' ? 'clyde' : (Settings.get('hero') || 'vee'); M.f.picked = ch; Pro.hero = ch; Player.setHero(ch, true); Net.send('ev', { t: 'pro', k: 'pick', h: ch }); } },
   },
   // ── 1 · birth: the implant's first boot, upside down and grey; find her face and hold it (Storyboard, "Birth") ──
