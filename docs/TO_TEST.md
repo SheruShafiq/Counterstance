@@ -1,5 +1,11 @@
 # To test
 
+## The performance pass, part 1: the shader burn, the town and the particles (2026-10-13; CS-139, js/gfx.js)
+
+- [ ] **No freeze on the first fight:** start the Playground, Arcade or Explore: a short "Preparing shaders" line, then the fight starts smooth (the first frame was ~4 s on a cold browser, 206 ms on a warm one; now ~26 ms). Settings → Performance → Prepare shaders turns it off to compare.
+- [ ] **Still left mid-play (5 of 66):** the first ronin, the first gunner, the first Release and Clyde's first appearance may still hitch once. Tell me if any do.
+- [ ] **Nothing looks different:** the particles, the town's signs and the decals should look exactly as before (only how they reach the GPU changed).
+
 ## The reviews' fixes: What's New closes, an honest F3, a build id (2026-10-12)
 
 - [ ] **What's New:** Got it closes it. It used to stay over the game until a reload.
