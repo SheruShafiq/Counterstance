@@ -292,7 +292,7 @@ const HUD = {
     { const now = Time.real, dtr = Math.min(0.1, now - (this.lbT ?? now)); this.lbT = now; Game.tableauT = Math.max(0, (Game.tableauT || 0) - dtr);
       const want = Settings.get('cinematic') && ((Game.release && Cam.cine) || Game.tableauT > 0) ? 1 : 0;
       this.lb = want > (this.lb || 0) ? Math.min(1, (this.lb || 0) + dtr / 0.18) : Math.max(0, (this.lb || 0) - dtr / 0.3);
-      if (this.lb > 0) { const h = H * 0.12 * (want ? Ease.outCubic(this.lb) : this.lb); ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); } } // 2.35:1 letterbox
+      if (this.lb > 0) { const h = H * 0.12 * (want ? Ease.outCubic(this.lb) : this.lb); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); } } // 2.35:1 letterbox
   },
   // Big air: a tape on the right edge with the height scrolling past, and the speed (the distance, conveyed)
   drawAltimeter(ctx, W, H, s) {

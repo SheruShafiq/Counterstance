@@ -313,7 +313,6 @@ const Game = {
     for (const p of Threats.projs) if (!p.reflected && Math.hypot(p.x - P.x, p.z - P.z) < r.R + 4) { Threats.kill(p); FX.burst(p.x, p.y, p.z, 6, { colors: [COL.gold, '#fff'], speed: [1, 5], life: [0.2, 0.5] }); }
     for (const b of Threats.beams) b.dead = true;
     // the world bends
-    if (big) FX.phrase(P.x, P.y + 1.2, P.z, 'counter', huge ? 1 : 0.6, COL.gold, Math.sin(P.yaw), Math.cos(P.yaw));
     FX.split = { t: 0, dur: 0.75 + Math.min(1, r.debt / 30) * 0.5, ang: rand(-0.35, 0.35), x: P.x, y: P.y + 1.2, z: P.z, count: huge ? 3 : big ? 2 : 1 };
     FX.shockwave(P.x, P.y + 1, P.z, 2.2, 1.1);
     FX.screenFlash(0.5, '#fff8e8'); FX.chroma = 1.4;

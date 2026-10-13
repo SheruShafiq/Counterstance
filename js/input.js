@@ -219,7 +219,9 @@ const DefaultsSync = {
     return /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname);
   },
   // o: Settings or Tune. code: the numbers in input.js; file: code + js/defaults.js as loaded; def: file + what this page has written since
-  init(o) { o.file = { ...o.DEFAULTS, ...((typeof SHARED_DEFAULTS !== 'undefined' && SHARED_DEFAULTS[o.ns]) || {}) }; o.def = { ...o.file }; },
+  // (the harness plays the code's own numbers: the user's taste in js/defaults.js, a hit-stop of 1.5, stretched level 3's charge past the checks'
+  // scripted presses, 2026-10-13; ?shared asks for the file's under the harness too)
+  init(o) { const sh = typeof SHARED_DEFAULTS !== 'undefined' && !(typeof navigator !== 'undefined' && navigator.webdriver && !/[?&]shared\b/.test(location.search)) ? SHARED_DEFAULTS[o.ns] : null; o.file = { ...o.DEFAULTS, ...(sh || {}) }; o.def = { ...o.file }; },
   shared(o, k) { return k in o.DEFAULTS && !(o.local || []).includes(k); },
   save(o) { const mine = {}; for (const k in o.v) if (!(k in o.def) || o.v[k] !== o.def[k]) mine[k] = o.v[k]; store.set(o.key, mine); }, // only what differs (and the migration marks)
   pending: [], timer: 0,

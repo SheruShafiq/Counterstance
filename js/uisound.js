@@ -44,3 +44,10 @@ const UISound = {
   },
 };
 if (typeof Sound !== 'undefined') Sound.ui = () => UISound.play('ok');
+// every click in a menu sounds, by one rule instead of a call in each handler (the user, 2026-10-13: "some UI clicks still dont have sounds"):
+// anything a menu offers to press. A handler that also calls Sound.ui() costs nothing (one sound inside the gap). Not the touch controls (the
+// fight's own feel), not the title (its score has its own ticks, title.js)
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest && e.target.closest('button, [role="button"], a[href], label, select, input, .mi, .st-row, .st-tg, .st-seg span, .st-key, .st-btn, .st-st, .sh-row, .sh-ln, .sh-tabs span, .st-nav span, .sh-x, .try-opt, [data-act], [data-k], [data-close]');
+  if (t && !t.closest('#touch, #t-abil, #title3') && typeof Sound !== 'undefined' && Sound.ui) Sound.ui();
+}, true);

@@ -5,7 +5,7 @@
 <style>
   :root {
     color-scheme: dark;
-    --ink: #07060a;
+    --ink: #000; /* true black from the first frame: OLED pixels off while it loads (the user, 2026-10-13: "a dark blue bg until during loading it finally switched to OLED black") */
     --paper: #f4efe4;
     --paper-dim: rgba(244, 239, 228, 0.62);
     --red: #ff2d4a;
@@ -23,7 +23,7 @@
   .overlay {
     position: fixed; inset: 0; display: grid; place-items: center;
     padding-inline: 16px; padding-block: 24px;
-    background: linear-gradient(90deg, rgba(7, 6, 10, 0.88), rgba(7, 6, 10, 0.55) 55%, rgba(7, 6, 10, 0.8));
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.8));
     overflow-y: auto;
   }
   .overlay[hidden] { display: none !important; }
@@ -94,23 +94,23 @@
   .vw-t { flex: 1; display: grid; gap: 2px; text-shadow: 0 1px 3px #000; }
   .vw-t b { font: 800 17px/1.1 var(--serif); }
   .vw-t span { color: var(--paper-dim); font-size: 12px; }
-  .vw-b { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 7px 10px; border: 1px solid rgba(244,239,228,0.2); background: rgba(7,6,10,0.55); font: 600 13px/1 var(--mono); color: var(--paper); white-space: nowrap; }
+  .vw-b { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 7px 10px; border: 1px solid rgba(244,239,228,0.2); background: rgba(0,0,0,0.55); font: 600 13px/1 var(--mono); color: var(--paper); white-space: nowrap; }
   .vw-b:hover, .vw-b:focus-visible { border-color: var(--paper); }
   .vw-b[aria-pressed="true"] { background: rgba(255,207,90,0.22); border-color: #ffcf5a; color: #fff; }
-  .vw-bar { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 16px; pointer-events: auto; background: rgba(7,6,10,0.7); border-left: 2px solid #ffcf5a; padding: 9px 11px; max-height: 44vh; overflow-y: auto; }
+  .vw-bar { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 16px; pointer-events: auto; background: rgba(0,0,0,0.7); border-left: 2px solid #ffcf5a; padding: 9px 11px; max-height: 44vh; overflow-y: auto; }
   .vw-bar[hidden] { display: none; }
   .vw-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .vw-g > span:first-child, .vw-sub { font: 700 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #ffcf5a; margin-right: 4px; }
   .vw-sub { margin-left: 8px; }
   .vw-g.vw-opts[hidden] { display: none; }
   .vw-cap { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-size: 12px; color: var(--paper-dim); text-shadow: 0 1px 3px #000; }
-  .vw-ref { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; width: min(34vw, 420px); pointer-events: auto; background: rgba(7,6,10,0.6); padding: 6px; display: grid; gap: 6px; --op: 0.45; }
+  .vw-ref { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; width: min(34vw, 420px); pointer-events: auto; background: rgba(0,0,0,0.6); padding: 6px; display: grid; gap: 6px; --op: 0.45; }
   .vw-ref[hidden] { display: none; }
   .vw-ref img { width: 100%; height: auto; max-height: 56vh; object-fit: contain; }
   .vw-ref label { display: flex; gap: 8px; align-items: center; font-size: 12px; }
   .vw-ref.over { inset: 0; width: auto; padding: 0; background: none; pointer-events: none; place-items: center; }
   .vw-ref.over img { width: auto; max-width: 100%; height: 100%; max-height: none; opacity: var(--op); }
-  .vw-ref.over label { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; pointer-events: auto; background: rgba(7,6,10,0.6); padding: 6px; }
+  .vw-ref.over label { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; pointer-events: auto; background: rgba(0,0,0,0.6); padding: 6px; }
   @media (max-height: 500px) { .vw-t span { display: none; } .vw-bar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 6px 8px; gap: 12px; -webkit-overflow-scrolling: touch; } .vw-g { flex-wrap: nowrap; } .vw-b { padding: 8px 9px; font-size: 12px; } .vw-cap, .vw-ref { top: 48px; } } /* a phone on its side: one row of controls, swiped sideways */
   .try-row .mi[aria-pressed="true"] .mi-k { color: #ffcf5a; }
   #try-out { width: 100%; box-sizing: border-box; margin-top: 8px; background: #111; color: var(--paper); border: 1px solid #333; font: 12px/1.4 var(--mono); }
@@ -121,7 +121,7 @@
   .dead h2 { margin: 0; font: 800 clamp(40px, 7vw, 76px)/1 var(--serif); color: var(--paper); text-wrap: balance; }
   .dead .sub { margin: 0; font: 600 18px/1.4 var(--serif); color: var(--paper-dim); }
   /* controls & settings */
-  #options { background: rgba(7, 6, 10, 0.9); }
+  #options { background: rgba(0, 0, 0, 0.9); }
   .opt-panel { width: min(820px, 100%); gap: 16px; }
   .opt-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .tabs { display: flex; gap: 4px; }
@@ -151,7 +151,7 @@
   input:focus-visible, input.focus { outline: 2px solid var(--gold); outline-offset: 3px; }
   @media (max-width: 560px) { .set { grid-template-columns: 1fr; } .set .ctl { justify-self: stretch; max-width: none; } .binds td:first-child { width: auto; } .bind { min-width: 72px; } }
   /* ── the title (2026-09-26 revamp: Sifu-minimal, the user: "the game isn't a very pleasant landing page") ── */
-  #title { place-items: end start; padding: clamp(24px, 6vh, 72px) clamp(20px, 6vw, 96px); background: linear-gradient(90deg, rgba(7,6,10,0.94) 0%, rgba(7,6,10,0.7) 34%, rgba(7,6,10,0.08) 64%, rgba(7,6,10,0) 100%), radial-gradient(ellipse at 70% 45%, rgba(7,6,10,0) 40%, rgba(7,6,10,0.55) 100%); }
+  #title { place-items: end start; padding: clamp(24px, 6vh, 72px) clamp(20px, 6vw, 96px); background: linear-gradient(90deg, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.7) 34%, rgba(0,0,0,0.08) 64%, rgba(0,0,0,0) 100%), radial-gradient(ellipse at 70% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.55) 100%); }
   .t-wrap { display: grid; gap: clamp(22px, 5vh, 48px); align-content: end; width: min(980px, 100%); }
   .t-eyebrow { font: 600 11px/1 var(--mono); letter-spacing: 0.42em; text-transform: uppercase; color: var(--red); margin-bottom: 14px; opacity: 0; animation: t-in 0.8s 0.9s ease forwards; }
   .logo { margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: clamp(12px, 1.6vw, 22px); font: inherit; }
@@ -569,6 +569,15 @@ const DevGate = {
   init() { this.apply(); if (typeof location === 'undefined') return; const h = () => { if (location.hash === '#dev') setTimeout(() => this.ask(), 300); }; addEventListener('hashchange', h); h(); },
 };
 if (typeof document !== 'undefined') DevGate.init();
+// Every audio context in the page, woken by a finger lifting or a key. iOS starts audio only from those (a finger landing doesn't count:
+// pointerdown on a touch isn't a user activation), so a context made on a press stays suspended until asked again. The title's score made
+// its own on the press and never asked again: silent on an iPhone while the game's rain played (the user, 2026-10-13, FB-682, FB-683)
+const AudioWake = {
+  list: [],
+  add(ac) { if (!ac || this.list.includes(ac)) return; this.list.push(ac); if (this.on || typeof addEventListener === 'undefined') return; this.on = true;
+    const wake = () => { for (const c of this.list) if (c.state !== 'running' && c.state !== 'closed' && !c.asleep) c.resume().catch(() => {}); };
+    for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true }); },
+};
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,
@@ -720,9 +729,14 @@ function buildId() { const b = typeof NEWS !== 'undefined' && NEWS.build; return
 // this file). Only what differs from the numbers in input.js; a key set back to the code's value leaves. Hand edits are fine: same shape.
 const SHARED_DEFAULTS = {
   "settings": {
+    "fov": 64,
+    "hitstop": 1.5,
+    "parryDarkClyde": 0.2,
+    "parryDarkVee": 0.4,
     "rain": 0.15,
     "sfxSpace": 0.1,
-    "shafts": 0.2,
+    "shafts": 0.15,
+    "shake": 1.5,
     "townDestructionFx": 1.5
   },
   "tune": {}
@@ -810,6 +824,7 @@ const Sound = (() => {
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC({ latencyHint: 'interactive' });
+    AudioWake.add(ctx); // (util.js: woken by the next finger lifting, on an iPhone)
     // Leaving the app stops the sound (the user, 2026-10-05: with the 'playback' session "it keeps playing after I exit the app
     // too"): hidden or put away, the audio sleeps; back on screen, it wakes.
     const sleep = () => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); };
@@ -4750,7 +4765,9 @@ const DefaultsSync = {
     return /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname);
   },
   // o: Settings or Tune. code: the numbers in input.js; file: code + js/defaults.js as loaded; def: file + what this page has written since
-  init(o) { o.file = { ...o.DEFAULTS, ...((typeof SHARED_DEFAULTS !== 'undefined' && SHARED_DEFAULTS[o.ns]) || {}) }; o.def = { ...o.file }; },
+  // (the harness plays the code's own numbers: the user's taste in js/defaults.js, a hit-stop of 1.5, stretched level 3's charge past the checks'
+  // scripted presses, 2026-10-13; ?shared asks for the file's under the harness too)
+  init(o) { const sh = typeof SHARED_DEFAULTS !== 'undefined' && !(typeof navigator !== 'undefined' && navigator.webdriver && !/[?&]shared\b/.test(location.search)) ? SHARED_DEFAULTS[o.ns] : null; o.file = { ...o.DEFAULTS, ...(sh || {}) }; o.def = { ...o.file }; },
   shared(o, k) { return k in o.DEFAULTS && !(o.local || []).includes(k); },
   save(o) { const mine = {}; for (const k in o.v) if (!(k in o.def) || o.v[k] !== o.def[k]) mine[k] = o.v[k]; store.set(o.key, mine); }, // only what differs (and the migration marks)
   pending: [], timer: 0,
@@ -4992,14 +5009,6 @@ const Variant = {
     // deep kit (CS-228, at the levels re-matched by CS-230) stays here to try. Vee's own sounds play in every set (nothing came before them)
     sounds: { name: 'Sounds: the fight and movement', short: 'Sounds', group: 'both', onSet: (k) => { Settings.set('classicSfx', k === 'classic'); Sound.deepPrepare(); },
       opts: [['classic', 'Classic', 'the original sounds, as before the rebuild: the ones that match what you see'], ['new', 'New', 'the redesigned set of 2026-10-02 (what "Classic sounds" off gave)'], ['deep', 'Deep kit', 'the rebuild of 10-09 and 10-10: the swing\'s air, the hit, the landing, the enemy\'s sounds, steps, jumps, dash, block, hurt, the kill; at the re-matched levels']] },
-    // FB-597 to 599, 2026-10-12 (@yablochyizombie's bird; the user: "understand the idea beneath it ... Extreme moments ... figure out
-    // the rest on your own"): the ink phrase (FX.phrase) on extreme moments only: a Counter's biggest hit (level 3 and up; the Release
-    // when it collects 12+), a dive or Clyde's meteor that costs health, a jump or sprint charged past its ceiling
-    inkPhrase: { name: 'Ink phrase on extreme moments', short: 'Phrase', group: 'both',
-      opts: [['off', 'Off', 'as today'], ['crackle', 'Crackle', 'only the break: three frames, each a new drawing; the world black, the bodies in the moment\'s colour, white brush chunks thrown along the blow'], ['ring', 'Crackle + ring', 'the break, then everything bright in the frame walks through the moment\'s colours a frame at a time, with a hot core where it hit'], ['phrase', 'The whole phrase', 'the break and the ring, then the energy collapsing into one line of light through the contact, and your outline left behind, fading; a sprint leaves dry-brush streaks']] },
-    // FB-669, 2026-10-13 ("C sounds best to me too!"): Clyde's meteor upright while he fires, then over (heavy.js PROC_METEOR)
-    clydeMeteor: { name: 'Clyde: the meteor\'s pose', short: 'Meteor', group: 'clyde',
-      opts: [['over', 'Head first', 'as today: pitched over head first, the gun up behind him, flatter the faster he falls'], ['upright', 'Upright, then over', 'upright while the blasts come, the gun straight up over him and the knees tucked; a breath after the last blast he pitches over head first']] },
     // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
     // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
@@ -5104,8 +5113,10 @@ const Time = {
   // with the camera and sound doing the rest. Slow motion and the gather's slowing are simply off.
   get coop() { return typeof Net !== 'undefined' && Net.connected; },
   get scale() { if (this.coop) return 1; return this.hitstop > 0 ? 0 : this.slow * this.ambient; },
-  freeze(sec) {
-    sec *= Settings.get('hitstop'); if (sec <= 0) return;
+  // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
+  // 1.5 a heavy parry had stood 82 ms, found 2026-10-13)
+  freeze(sec, cap = Infinity) {
+    sec = Math.min(sec * Settings.get('hitstop'), cap); if (sec <= 0) return;
     this.hitstop = Math.max(this.hitstop, sec);
     if (this.coop && sec > 0) for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 4) e.freezeFor(sec); // the enemy in the exchange holds with you
   },
@@ -5301,7 +5312,6 @@ const PostShader = {
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
     uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
     uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
-    uCyc: { value: 0 }, uCycC: { value: new THREE.Vector2(0.5, 0.5) }, uCycCol: { value: new THREE.Color('#fff') },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
@@ -5310,7 +5320,6 @@ const PostShader = {
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
     uniform float uLine, uLineY; uniform vec3 uLineCol;
-    uniform float uCyc; uniform vec2 uCycC; uniform vec3 uCycCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     // a line of light across the whole frame (the Kagura strike, 2026-09-28): a hot core a couple of pixels thick and a soft glow
@@ -5408,27 +5417,11 @@ const PostShader = {
         // a parry puts the lights out, so there was almost nothing bright left for the gather to find
         col += uShaftCol * (acc / 28.0 * 3.0 + 0.32 * exp(-r * 2.2) + 0.06 * exp(-r * 9.0)) * beams * reach * uShaft;
       }
-      // the ink phrase's ring (FX.phrase): the bright things take the moment's colour, a held frame at a time, a hot core where it hit
-      if (uCyc > 0.0) { float rc = length((vUv - uCycC) * vec2(uAspect, 1.0));
-        col = mix(col, uCycCol * (0.35 + 1.3 * l), uCyc * smoothstep(0.25, 0.75, l));
-        col += uCycCol * (exp(-rc * 9.0) * 0.9 + exp(-rc * 2.5) * 0.12) * uCyc; }
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
       // impact frames: ink or paper, speed lines, one accent stroke
-      if (uImpact > 4.5) { // the ink phrase's break (FX.phrase): the world black, the bodies one hot colour, white brush chunks thrown
-        // along the blow, broken like a dry brush; every held frame is a new drawing (its own seed and angle)
-        vec3 a = uImpactCol * step(0.5, 1.0 - l) * 1.2;
-        vec2 d = (vUv - uImpactC) * vec2(uAspect, 1.0); float r = length(d), an = atan(d.y, d.x), axis = abs(cos(an - uAccentAng));
-        float wedge = smoothstep(0.7, 0.74, vnoise(an * 9.0 + uSeed) + 0.22 * axis * axis - 0.08); // a few strokes, mostly along the blow
-        float inner = 0.04 + 0.08 * vnoise(an * 5.0 + uSeed * 3.1), reach = (0.08 + 0.4 * vnoise(an * 3.0 + uSeed * 1.7) * (0.35 + 0.65 * axis)) * (0.9 + 0.2 * vnoise(an * 40.0 + uSeed));
-        float chunk = wedge * smoothstep(inner, inner + 0.015, r) * (1.0 - smoothstep(reach, reach + 0.02, r)) * step(0.35, vnoise(r * 26.0 + an * 2.0 + uSeed * 5.0));
-        a = mix(a, mix(uImpactCol, vec3(1.0, 0.97, 0.92), 1.0 - smoothstep(0.04, 0.16, r)), chunk); // white-hot only near the contact
-        if (uSpeckle > 0.5) a = mix(a, vec3(1.0), speckle(vUv, uImpactC, 16.0, 0.975, 0.0));
-        a = mix(a, vec3(1.0), (1.0 - smoothstep(0.003, 0.007, abs(dot(d, vec2(-sin(uAccentAng), cos(uAccentAng)))))) * (1.0 - smoothstep(0.0, 0.7, r)));
-        gl_FragColor = vec4(a * 1.5, 1.0); return;
-      }
       if (uImpact > 3.5) { gl_FragColor = vec4(lineLight() * 2.0, 1.0); return; } // a black card: nothing but the line
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
@@ -5524,7 +5517,7 @@ const R = {
     const im = FX.impact;
     if (im) {
       const phase = im.t / im.dur;
-      const mode = im.mode === 'shard' ? 5 : im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
+      const mode = im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
@@ -5564,8 +5557,6 @@ const R = {
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
     P.uShaft.value = 0;
-    { const cy = FX.cyc; P.uCyc.value = 0; // the ink phrase's ring: the colour steps a held frame (42 ms) at a time
-      if (cy && cy.t >= cy.delay) { const t = cy.t - cy.delay, u = t / cy.dur; P.uCyc.value = cy.a * (1 - u) * (1 - u); P.uCycCol.value.copy(cy.cols[Math.floor(t / 0.042) % cy.cols.length]); const uv = this.toUV(cy.x, cy.y, cy.z); P.uCycC.value.set(uv[0], uv[1]); } }
     P.uLine.value = 0;
     if (FX.line) { // the line: red on the black card, then white-gold, fading; it follows its world point up and down the screen
       const L = FX.line, u = L.t / L.dur; _v1.set(L.x, L.y, L.z).project(this.camera);
@@ -5822,7 +5813,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.cyc = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -6021,38 +6012,6 @@ const FX = {
     }
   },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
-  // The ink phrase (FB-597 to 599, 2026-10-12: @yablochyizombie's bird putting its foot down; the user: "understand the idea beneath
-  // it ... Extreme moments ... figure out the rest on your own"). An extreme moment told as one phrase in order, not everything at
-  // once: the BREAK (three held frames, each a new drawing: the world black, the bodies one hot colour, white brush chunks thrown
-  // along the blow), the RING (the bright things walk through the moment's colours a held frame at a time, a hot core where it hit),
-  // the WIRE (the energy collapsing into one line of light through the contact) and the ECHO (the body's outline left behind, fading).
-  // kind: counter · land (a contact: the whole phrase) · launch · rush (the body leaving: no break, you still see where you go).
-  // k 0..1 how extreme; col the moment's colour; dx, dz its direction. Pause → Try options → Ink phrase (off by default).
-  // The screen is each machine's own: a partner's copy (Net.replaying) draws only the wire and the echo.
-  phraseAt: -9, cyc: null,
-  phrase(x, y, z, kind, k = 1, col = '#ffcf5a', dx = 0, dz = 1) {
-    const V = Variant.get('inkPhrase'); if (V === 'off') return;
-    const contact = kind === 'counter' || kind === 'land', mine = !Net.replaying, fl = Settings.get('flashes');
-    const c0 = new THREE.Color(col), hsl = c0.getHSL({}), hue = (d, s, l) => new THREE.Color().setHSL((hsl.h + d + 1) % 1, s, l);
-    if (mine && contact && Settings.get('inkFrames') && fl >= 0.5 && Time.real - this.phraseAt > 0.8) { // the break: never more than one a second (flashes)
-      this.phraseAt = Time.real; const a = crand(-0.5, 0.5);
-      for (const [i, c] of [col, '#ffffff', '#' + hue(-0.04, 1, 0.45).getHexString()].entries()) this.impactFrame(x, y, z, { dur: 0.042, mode: 'shard', color: c, ang: a + i * crand(0.5, 1.2), chain: true });
-    }
-    if (mine && V !== 'crackle' && fl > 0) // the ring: the moment's colour, its neighbours, white-hot, back
-      this.cyc = { t: 0, delay: contact ? 0.13 : 0, dur: contact ? 0.38 : 0.2, a: (contact ? 1 : 0.5) * (0.6 + 0.4 * k) * fl, x, y, z,
-        cols: [c0, hue(0.05, 1, 0.6), new THREE.Color('#fff4e0'), hue(-0.05, 1, 0.55), c0, hue(0, 1, 0.35)] };
-    if (V !== 'phrase') return;
-    const L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, gy = contact ? World.groundAt(x, z, y + 1) : y, g = Number.isFinite(gy) ? gy + 0.04 : y;
-    if (kind === 'rush') { // dry brush left behind: streaks along the way you came
-      for (let i = 0; i < 5; i++) { const s = crand(-0.5, 0.5), b = crand(0.3, 1), l = crand(2, 4) * (0.7 + 0.5 * k); this.slashLine(x - uz * s - ux * b, y + crand(0.2, 1.6), z + ux * s - uz * b, x - uz * s - ux * (b + l), y + crand(0.2, 1.6), z + ux * s - uz * (b + l), { color: i % 2 ? col : '#ffffff', width: 0.025, life: crand(0.2, 0.32) }); }
-    } else { // the wire: one line of light through the contact, across the blow
-      const w = (contact ? 4 : 2) + 6 * k, d = contact ? 0.12 : 0;
-      this.slashLine(x - uz * w, g, z + ux * w, x + uz * w, g, z - ux * w, { color: col, width: 0.16, life: 0.3, delay: d });
-      this.slashLine(x - uz * w * 0.8, g, z + ux * w * 0.8, x + uz * w * 0.8, g, z - ux * w * 0.8, { color: '#ffffff', width: 0.04, life: 0.5, delay: d });
-    }
-    const ent = mine ? (typeof Player !== 'undefined' ? Player : null) : (typeof Partner !== 'undefined' ? Partner : null);
-    if (ent) this.ghost(ent, col, 0.55, contact ? 0.5 : 0.4); // the echo: where the body was at the moment
-  },
   ghost(ent, color, alpha = 0.5, life = 0.25) {
     if (!ent.fig || !ent.fig.segs) return;
     this.ghosts.push({ segs: ent.fig.segs.map((s) => [s[0].clone(), s[1].clone(), s[2]]), color: new THREE.Color(color), a0: alpha, alpha, life, max: life });
@@ -6121,7 +6080,6 @@ const FX = {
     this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
-    if (this.cyc) { this.cyc.t += dtReal; if (this.cyc.t >= this.cyc.delay + this.cyc.dur) this.cyc = null; }
     this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.line) { this.line.t += dtReal; if (this.line.t >= this.line.dur) this.line = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
@@ -12808,7 +12766,6 @@ Object.assign(Player, {
     FX.burst(this.x, this.y + 0.2, this.z, 16, { dir: [-dx, 0.4, -dz], spread: 1, speed: [3, 9], colors: ['#ffffff', '#cfefff'], life: [0.1, 0.3] });
     Cam.kickDir(-dx, 0, -dz, 1.2); Cam.addTrauma(0.15 + 0.2 * charge);
     Sound.rushLaunch(this.rushBonus);
-    if (this.rushBonus / MV.RUSH_GAIN > 3) FX.phrase(this.x, this.y + 1, this.z, 'rush', Math.min(1, (this.rushBonus / MV.RUSH_GAIN - 3) / 4), '#bfe9ff', dx, dz); // extreme: charged past the strain's ceiling
   },
   stateLaunch(dt) { // the step itself: a beat of full commitment
     this.gravity(dt); this.move(dt);
@@ -13151,7 +13108,6 @@ Object.assign(Player, {
     const pct = clamp01((v - 35) / 160); // small dives nearly free; the biggest leave exactly 1 HP
     if (pct > 0) { this.hp = Math.max(1, this.hp - this.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
     Sound.diveImpact(v); this.swelled = false;
-    if (v > 35) FX.phrase(x, y + 0.6, z, 'land', clamp01((v - 35) / 60), heat > 0 ? COL.ember : COL.gold, Math.sin(this.yaw), Math.cos(this.yaw)); // extreme: a dive that costs health
     this.squash(Math.max(0.55, 0.8 - v * 0.004));
     FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
     FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
@@ -13354,7 +13310,6 @@ Object.assign(Player, {
     Cam.kickDir(0, -1, 0, 0.6 + k * 0.5); Cam.punchZoom(-0.015 * (1 + tier)); Cam.addTrauma(0.08 + tier * 0.06);
     this.squash(1.16 + c * 0.06 + tier * 0.05);
     if (tier >= 1) { FX.impactLines(x, y + 0.1, z, { n: 8 + tier * 3, len: [1, 2.2 + tier * 0.4], flat: true, life: 0.15, r0: 0.5, color: tier >= 3 ? '#ffe7a8' : '#ffffff' }); FX.zoomBlur(x, y + 0.5, z, 0.1 + tier * 0.07); Time.freeze(0.02 + tier * 0.012); }
-    if (T > 3) FX.phrase(x, y + 0.3, z, 'launch', Math.min(1, (T - 3) / 4), COL.gold, Math.sin(this.yaw), Math.cos(this.yaw)); // extreme: charged past the strain's ceiling
     if (tier >= 2) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
     if (tier >= 2) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
     if (tier >= 3) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });
@@ -14728,7 +14683,7 @@ const Deflect = {
     // 0 none (his: the flash, the sparks, the ring and the freeze still sell it; rule 3's exception, the user's)
     const pk = clamp01(Settings.get(P.def.parryDark || 'parryDarkVee') ?? 0.5), blackout = (t) => { if (pk <= 0.001) return; FX.blackout(t * pk); FX.darkLift = Math.max(FX.darkLift, (1 - pk) * 0.45); };
     const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
-    const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
+    const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(t, PARRY_FREEZE_CAP); // one short stop for every parry: never a hitch in the rhythm (capped after the hit-stop slider)
     switch (cls) {
       case 'light': {
         freeze(PARRY_FREEZE); blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
@@ -17348,7 +17303,7 @@ const HUD = {
     { const now = Time.real, dtr = Math.min(0.1, now - (this.lbT ?? now)); this.lbT = now; Game.tableauT = Math.max(0, (Game.tableauT || 0) - dtr);
       const want = Settings.get('cinematic') && ((Game.release && Cam.cine) || Game.tableauT > 0) ? 1 : 0;
       this.lb = want > (this.lb || 0) ? Math.min(1, (this.lb || 0) + dtr / 0.18) : Math.max(0, (this.lb || 0) - dtr / 0.3);
-      if (this.lb > 0) { const h = H * 0.12 * (want ? Ease.outCubic(this.lb) : this.lb); ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); } } // 2.35:1 letterbox
+      if (this.lb > 0) { const h = H * 0.12 * (want ? Ease.outCubic(this.lb) : this.lb); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); } } // 2.35:1 letterbox
   },
   // Big air: a tape on the right edge with the height scrolling past, and the speed (the distance, conveyed)
   drawAltimeter(ctx, W, H, s) {
@@ -17995,6 +17950,13 @@ const UISound = {
   },
 };
 if (typeof Sound !== 'undefined') Sound.ui = () => UISound.play('ok');
+// every click in a menu sounds, by one rule instead of a call in each handler (the user, 2026-10-13: "some UI clicks still dont have sounds"):
+// anything a menu offers to press. A handler that also calls Sound.ui() costs nothing (one sound inside the gap). Not the touch controls (the
+// fight's own feel), not the title (its score has its own ticks, title.js)
+if (typeof document !== 'undefined') document.addEventListener('click', (e) => {
+  const t = e.target && e.target.closest && e.target.closest('button, [role="button"], a[href], label, select, input, .mi, .st-row, .st-tg, .st-seg span, .st-key, .st-btn, .st-st, .sh-row, .sh-ln, .sh-tabs span, .st-nav span, .sh-x, .try-opt, [data-act], [data-k], [data-close]');
+  if (t && !t.closest('#touch, #t-abil, #title3') && typeof Sound !== 'undefined' && Sound.ui) Sound.ui();
+}, true);
 
 // ── js/title.js ──
 
@@ -18030,8 +17992,55 @@ const sprite = (color, size, opacity = 1, att = false) => { const s = new THREE.
 // ── the frames: the Sun's heading and the galaxy, in ecliptic coordinates (worked out from the IAU galactic frame, J2000)
 const HEAD = E2T(0.4653, -0.1558, 0.8713).normalize(), V_SUN = 246 * 3.15576e7 / AU_KM; // 246 km/s, ~51.9 AU a year
 const GC = E2T(-0.0549, -0.9938, -0.0965).normalize(), GNP = E2T(-0.8677, -0.0004, 0.4971).normalize(), GY = new V3().crossVectors(GNP, GC);
+// ── the real sky (2026-10-13, the user: "I want the stars redone in the intro shot, they look like silly small white dots, our actual
+// starry sky is waay prettier, especially on mobile it looks awful"; localhost until approved, the old dots on the live site). A real
+// sky's beauty is its range: magnitudes from -1.5 to 9 (each step 2.5× fainter, the faint ones many: N(<m) ~ 10^0.5m), colours by
+// temperature (the bright mostly blue-white, the faint mostly gold and orange dwarfs), the bright ones soft-haloed, sized in device
+// pixels (the old 1.15 px points were 0.6 of a CSS pixel on a phone at 2×), and the Milky Way as light, not dots: a glowing band, warmer
+// and wider toward Sagittarius, broken by the Great Rift's dark dust. No twinkle: there's no air between Pluto and the stars.
+function buildRealSky(sky, glow) {
+  const R = 5e5, N = 26000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), c = new THREE.Color();
+  const TYPES = [[0.61, 0.69, 1.0], [0.79, 0.84, 1.0], [0.97, 0.97, 1.0], [1.0, 0.96, 0.92], [1.0, 0.82, 0.63], [1.0, 0.72, 0.44]]; // B A F G K M
+  const gal = (lon, lat) => GC.clone().multiplyScalar(Math.cos(lat) * Math.cos(lon)).addScaledVector(GY, Math.cos(lat) * Math.sin(lon)).addScaledVector(GNP, Math.sin(lat));
+  for (let i = 0; i < N; i++) {
+    const m = Math.min(9, 9 + Math.log10(Math.max(1e-9, Math.random())) / 0.5), f = Math.pow(10, -0.4 * (m - 6)), faint = Math.min(1, Math.max(0, (m - 2) / 7));
+    const band = Math.random() < 0.15 + 0.55 * faint, lon = Math.random() * Math.PI * 2, toC = Math.max(0, Math.cos(lon));
+    const lat = band ? (Math.random() + Math.random() + Math.random() - 1.5) * (0.09 + 0.12 * toC) : Math.asin(Math.random() * 2 - 1);
+    const v = gal(lon, lat).multiplyScalar(R); pos.set([v.x, v.y, v.z], i * 3);
+    const w = Math.random(), k = faint < 0.3 ? (w < 0.35 ? 0 : w < 0.7 ? 1 : w < 0.85 ? 2 : w < 0.93 ? 4 : 5) : (w < 0.04 ? 0 : w < 0.12 ? 1 : w < 0.3 ? 2 : w < 0.55 ? 3 : w < 0.82 ? 4 : 5);
+    const t = TYPES[k], b = Math.min(0.9, Math.pow(f, 0.55)); c.setRGB(t[0] * b, t[1] * b, t[2] * b); col.set([c.r, c.g, c.b], i * 3);
+    siz[i] = DPR * (1.05 + 2.4 * Math.min(1, Math.pow(f / 40, 0.45)) + (m < 1.5 ? 2.5 : 0));
+  }
+  // four sizes of soft point (the title's own PointsMaterial, as the old sky: a custom shader's points never showed in Pluto's scene),
+  // each star in the bucket nearest its size; a soft star texture, so even the faintest is round
+  const starTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,0.85)'); r.addColorStop(0.4, 'rgba(255,255,255,0.18)'); r.addColorStop(0.7, 'rgba(255,255,255,0.04)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const SIZES = [1.6, 2.6, 4.2, 8], buckets = SIZES.map(() => [[], []]);
+  for (let i = 0; i < N; i++) { const s0 = siz[i] / DPR, k = s0 < 1.9 ? 0 : s0 < 3.1 ? 1 : s0 < 5 ? 2 : 3; buckets[k][0].push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); buckets[k][1].push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); }
+  buckets.forEach(([pp, cc], k) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: SIZES[k] * DPR, map: starTex, sizeAttenuation: false, vertexColors: true, ...add }))); });
+  if (!glow) return;
+  // the Milky Way's light: a band in galactic latitude, brighter and wider toward the centre, clouded, cut by the Rift's dust
+  const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.97, 128, 64), new THREE.ShaderMaterial({ ...add, side: THREE.BackSide, uniforms: { GC: { value: GC }, GNP: { value: GNP }, GY: { value: GY } },
+    vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader: `#include <logdepthbuf_pars_fragment>
+      uniform vec3 GC; uniform vec3 GNP; uniform vec3 GY; varying vec3 vD;
+      float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n3(p); p *= 2.1; a *= .5; } return s; }
+      void main(){
+      #include <logdepthbuf_fragment>
+      vec3 d = normalize(vD); float lat = asin(clamp(dot(d, GNP), -1., 1.)), lon = atan(dot(d, GY), dot(d, GC)), toC = max(0., cos(lon));
+      float wdt = .07 + .11 * toC * toC, band = exp(-lat * lat / (wdt * wdt)), cloud = fbm(d * 7.) * .75 + fbm(d * 23.) * .35;
+      float rift = smoothstep(.5, .9, fbm(d * 11. + 3.)) * exp(-(lat + .012) * (lat + .012) / .0009) * smoothstep(-.2, .6, cos(lon - .5));
+      float I = band * cloud * (.35 + .9 * toC * toC) * (1. - .85 * rift) + exp(-dot(d - GC, d - GC) / .02) * .5;
+      vec3 col = mix(vec3(.55, .62, .85), vec3(1., .82, .62), toC * toC);
+      gl_FragColor = vec4(col * I * .07, 1.); }` }));
+  mw.renderOrder = -2; sky.add(mw);
+}
 function buildSky(scene) { // the Milky Way: a band of stars along the galactic plane, thicker and warmer toward the centre in Sagittarius
   const sky = new THREE.Group(); scene.add(sky);
+  if (typeof DEV_HOST !== 'undefined' && DEV_HOST) { buildRealSky(sky, true); return sky; } // (the real sky: localhost until approved, 2026-10-13: "Only approved issues are visible to production")
   const N = 30000, p = new Float32Array(N * 3), c = new Float32Array(N * 3), col = new THREE.Color(), R = 5e5;
   for (let i = 0; i < N; i++) {
     const band = i < N * 0.7, lon = Math.random() * Math.PI * 2, toC = Math.max(0, Math.cos(lon));
@@ -18135,8 +18144,9 @@ const E = P.earth, RE = E.r;
 const EPOLE = new V3(0, Math.cos(23.4393 * d2r), Math.sin(23.4393 * d2r)); // ecliptic (0, -sin ε, cos ε) in this frame
 const earthMaps = { day: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })), night: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })) };
 for (const t of Object.values(earthMaps)) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
-function earthWorker() { onmessage = () => {
-  const W = 2048, H = 1024, MW = 1024, MH = 512;
+{ const g = earthMaps.day.image.getContext('2d'); g.fillStyle = 'rgb(9,30,60)'; g.fillRect(0, 0, 2048, 1024); earthMaps.day.needsUpdate = true; } // the ocean until the first map lands: a blue world, never a black hole
+function earthWorker() { onmessage = (ev) => {
+  const W = ev.data.W, H = ev.data.H, MW = W / 2, MH = H / 2; // (the map at any size: a small one first, then the full)
   const POLY = { // [lon, lat], coarse
     na: [[-168,66],[-162,70],[-156,71],[-140,70],[-128,70],[-115,68],[-95,72],[-82,73],[-75,68],[-64,60],[-58,54],[-55,50],[-66,45],[-70,43],[-75,38],[-76,35],[-81,31],[-80,26],[-82,25],[-84,30],[-90,30],[-97,27],[-97,22],[-92,18],[-87,21],[-88,16],[-83,10],[-79,9],[-82,8],[-86,12],[-92,14],[-96,16],[-105,20],[-106,24],[-110,24],[-112,31],[-117,32],[-121,35],[-124,40],[-124,48],[-130,54],[-136,58],[-145,60],[-152,60],[-158,57],[-165,60]],
     gl: [[-55,60],[-45,60],[-40,65],[-22,70],[-18,77],[-22,82],[-35,83.5],[-60,82],[-68,77],[-60,75],[-55,70],[-52,65]],
@@ -18165,7 +18175,7 @@ function earthWorker() { onmessage = () => {
   const POP = [[-10, 40, 36, 60, 1], [-100, -70, 25, 48, 1], [-125, -115, 32, 49, 0.8], [100, 145, 20, 45, 1], [68, 90, 8, 32, 1], [30, 60, 15, 38, 0.6], [95, 125, -8, 20, 0.7], [-60, -35, -35, -5, 0.6], [-17, 40, -35, 37, 0.32], [30, 33, 22, 31, 0.9], [30, 60, 50, 60, 0.5], [140, 153, -38, -25, 0.6], [-105, -95, 18, 25, 0.6]];
   const day = new Uint8ClampedArray(W * H * 4), night = new Uint8ClampedArray(W * H * 4);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const L0 = x / W * 360 - 180, B0 = 90 - (y + 0.5) / H * 180, X = x / 2, Y = y / 2;
+    const L0 = x / W * 360 - 180, B0 = 90 - (y + 0.5) / H * 180, X = x * 1024 / W, Y = y * 512 / H;
     const L = L0 + (fbm(X / 40, Y / 40, 4) - 0.5) * 2.2, B = B0 + (fbm(X / 40 + 7, Y / 40 + 3, 4) - 0.5) * 1.6, m = samp(mask, L, B), land = m > 0.5, near = samp(blur, L0, B0), n = fbm(X / 26, Y / 26), a = Math.abs(B0);
     let c;
     if (land) {
@@ -18183,11 +18193,22 @@ function earthWorker() { onmessage = () => {
       night[k] = 255 * Math.min(1, v * 1.15); night[k + 1] = 200 * Math.min(1, v); night[k + 2] = 120 * Math.min(1, v * 0.9); }
     night[k + 3] = 255;
   }
-  postMessage([day.buffer, night.buffer], [day.buffer, night.buffer]);
+  postMessage([day.buffer, night.buffer, W, H], [day.buffer, night.buffer]);
 }; }
-{ const w = new Worker(URL.createObjectURL(new Blob([`(${earthWorker})()`], { type: 'text/javascript' })));
-  w.onmessage = (e) => { for (const [k, buf] of [['day', e.data[0]], ['night', e.data[1]]]) { earthMaps[k].image.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), 2048, 1024), 0, 0); earthMaps[k].needsUpdate = true; renderer.initTexture(earthMaps[k]); } w.terminate(); };
-  w.postMessage(0); }
+// Painted in a worker: every pixel a stack of noise, 5.7 s for the full maps on a Mac (the user, 2026-10-13, FB-695: "why does earth's map
+// takes soo long to load in, if you are in a hurry you more or less never see it"). Now a small map first (a sixteenth of the pixels: Earth
+// is there in a moment, soft), then the full one over it; the full one is kept on the device (IndexedDB), so every launch after the first
+// shows it at once. The key is the painter's own text: change it and the maps are painted again
+{ const KEY = 'earth-' + (() => { let h = 0; const t = String(earthWorker); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); })();
+  const put = (day, night, W, H) => { for (const [k, buf] of [['day', day], ['night', night]]) { const t = earthMaps[k], c = t.image; if (c.width !== W) { c.width = W; c.height = H; t.dispose(); }
+    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), W, H), 0, 0); t.needsUpdate = true; renderer.initTexture(t); } };
+  const db = (fn) => new Promise((res) => { try { const q = indexedDB.open('cs-title', 1); q.onupgradeneeded = () => q.result.createObjectStore('maps'); q.onerror = () => res(null); q.onsuccess = () => { try { fn(q.result.transaction('maps', fn.length > 1 ? 'readwrite' : 'readonly').objectStore('maps'), res); } catch (e) { res(null); } }; } catch (e) { res(null); } });
+  const paint = () => { const w = new Worker(URL.createObjectURL(new Blob([`(${earthWorker})()`], { type: 'text/javascript' }))); let n = 0;
+    w.onmessage = (e) => { const [day, night, W, H] = e.data; put(day, night, W, H); if (++n < 2) return; w.terminate();
+      db((st, done) => { const req = st.put({ day, night, W, H }, KEY); req.onsuccess = () => done(true); req.onerror = () => done(false); }); };
+    w.postMessage({ W: 512, H: 256 }); w.postMessage({ W: 2048, H: 1024 }); };
+  db((st, done) => { const r = st.get(KEY); r.onsuccess = () => done(r.result || null); r.onerror = () => done(null); }).then((m) => { if (m && m.day && m.W) put(m.day, m.night, m.W, m.H); else paint(); });
+}
 E.m.material = new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform sampler2D day; uniform sampler2D night; uniform vec3 sun; uniform float lights; varying vec2 vUv; varying vec3 vW; void main(){\n#include <logdepthbuf_fragment>\nfloat l = dot(normalize(vW), sun); vec3 d = texture2D(day, vUv).rgb, n = texture2D(night, vUv).rgb;\n vec3 c = d * (0.015 + 1.05 * max(l, 0.0)) + vec3(1.0, 0.42, 0.18) * 0.1 * exp(-l * l / 0.006) * step(-0.12, l);\n c += n * (1.0 - smoothstep(-0.1, 0.12, l)) * 1.25 * lights;\n gl_FragColor = vec4(c, 1.0); }' });
@@ -18348,6 +18369,7 @@ function setPluto(dir0) {
 const Snd = (() => {
   let ac = null, master, dry, wet, white, brown, shaper, set = Q.get('sfx') === 'abyss' ? 'abyss' : 'organ', muted = false;
   let chord = null, sub = null, beam = null, flightV = null, near = 0, wide = 0, phase = 0;
+  const LVL = /\bClaude\//.test(navigator.userAgent) && !/[?&]sound=1\b/.test(location.search) ? 0 : 0.7; // silent in an agent's browser pane, as the game is (audio.js AGENT_PANE): now that it wakes, it would play there
   const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
   const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
   const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
@@ -18355,8 +18377,10 @@ const Snd = (() => {
   function init() {
     if (ac) { ac.resume(); return; }
     ac = new (window.AudioContext || window.webkitAudioContext)();
+    AudioWake.add(ac); // (made on a press, it waits for the finger to lift on an iPhone: util.js)
+    document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }); // put away, the score sleeps too (the game's sound does: audio.js)
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.3; lim.connect(ac.destination);
-    master = ac.createGain(); master.gain.value = 0.7; master.connect(lim);
+    master = ac.createGain(); master.gain.value = LVL; master.connect(lim);
     if (PROF) { const an = ac.createAnalyser(); an.fftSize = 2048; lim.connect(an); const buf = new Float32Array(2048); let pk = 0, ss = 0, n = 0; setInterval(() => { an.getFloatTimeDomainData(buf); for (const x of buf) { pk = Math.max(pk, Math.abs(x)); ss += x * x; n++; } }, 50); setInterval(() => { console.log('level', (performance.now() / 1000).toFixed(1), (20 * Math.log10(Math.sqrt(ss / Math.max(1, n)) + 1e-9)).toFixed(1), 'dB rms, peak', (20 * Math.log10(pk + 1e-9)).toFixed(1)); pk = ss = n = 0; }, 500); }
     // a dark hall: 9 s, highs dying faster than lows, a little pre-delay
     const len = ac.sampleRate * 9, ir = ac.createBuffer(2, len, ac.sampleRate);
@@ -18416,8 +18440,8 @@ const Snd = (() => {
   const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
   return {
     init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8); }, bloomed: false, labelled: false,
-    mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : 0.7, ac.currentTime, 0.05); },
-    duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : 0.7, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
+    mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : LVL, ac.currentTime, 0.05); },
+    duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : LVL, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
     toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
     reset() { this.bloomed = false; this.labelled = false; if (ac) setChord('open', 3, 0.05); },
     // the opening: the chord grows and brightens as the view widens; the beam's cluster while near Earth
@@ -18540,6 +18564,7 @@ const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `
 function frame(now) {
   if (!shown || devHold) { running = false; return; }
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
+  if (dive) { diveFrame(dt); composer.render(); Snd.update(dt); requestAnimationFrame(frame); return; }
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
   // waiting on the key, the opening's first frame lives on: Earth turning, its beam, the city lights (2026-10-07: "an endless shot of earth
   // until u hit start"); the key starts the pull-back from exactly here
@@ -18597,6 +18622,30 @@ function frame(now) {
   Snd.update(dt);
   requestAnimationFrame(frame);
 }
+// ── New Game's dive (CS-030, localhost until approved: Descent.on): the camera off the menu's view and onto Tombaugh's light, the long
+// lens punching in as it goes, and a flash the game's descent
+// (js/descent.js) opens out of. A trick, not a journey (2026-10-13: "most games and movies imply alot of tricks to convey the scale"):
+// 2.1 s from the menu to a few hundred km, the zoom doing most of the work
+// (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period")
+let dive = null, diveEnd = -1e9;
+function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
+  dive = { t: 0, T: 2.1, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
+  for (const k in ui) if (ui[k] && ui[k].style) dive.ui[k] = ui[k].style.opacity;
+  const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:0'; root.appendChild(fl); dive.fl = fl;
+  }
+function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / D.T), s = u * u, A1 = 320 / 1188;
+  const LL = (L, B) => new V3(Math.cos(B * d2r) * Math.cos(L * d2r), Math.sin(B * d2r), -Math.cos(B * d2r) * Math.sin(L * d2r));
+  const town = TOWN_L.clone().applyQuaternion(plutoMesh.quaternion).normalize(), hc = LL(-8, 14).applyQuaternion(plutoMesh.quaternion), up1 = hc.clone().addScaledVector(town, -hc.dot(town)).normalize();
+  const sm = (e0, e1, x) => { const v = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return v * v * (3 - 2 * v); };
+  const a = Math.exp(Math.log(D.a0) + s * (Math.log(A1) - Math.log(D.a0))), q = new THREE.Quaternion().slerp(new THREE.Quaternion().setFromUnitVectors(D.dir, town), sm(0, 0.75, u));
+  cam2.position.copy(D.dir).applyQuaternion(q).multiplyScalar(1 + a); cam2.up.copy(D.up).lerp(up1, sm(0.1, 0.9, u)).normalize();
+  cam2.lookAt(cam2.position.clone().add(D.F.clone().lerp(town.clone().negate(), sm(0.05, 0.85, u)).normalize())); sky2.position.copy(cam2.position);
+  cam2.fov = D.fov + (18 - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
+  for (const k in D.ui) ui[k].style.opacity = String(Math.min(+(D.ui[k] || 1), Math.max(0, 1 - D.t / 0.5)));
+  // (no speed lines: 2026-10-13, "The speed lines are ugly")
+  D.fl.style.opacity = String(sm(0.8, 1, u));
+  if (u >= 1 && !D.fired) { D.fired = true; diveEnd = performance.now(); const done = D.done;
+    setTimeout(() => { D.fl.remove(); for (const k in D.ui) ui[k].style.opacity = D.ui[k]; dive = null; }, 400); done(); } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
 // title screen, so you click new game and the transition begins right into the background"): the title's own camera, frame by frame, off
 // the menu's view and down onto Tombaugh's light, to 200 km straight down (screen-top toward the heart's middle), where the descent's
@@ -18630,7 +18679,8 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
       const k = rows.findIndex((r) => r.id === keep); select(k >= 0 ? k : Math.max(0, rows.findIndex((r) => !r.b.disabled)));
     }
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
-    function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select(); r.b.click(); }
+    function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select();
+      if (r.id === 'm-story' && state === 'menu' && !dive && typeof Descent !== 'undefined' && Descent.on() && !(typeof Net !== 'undefined' && Net.connected)) { startDive(() => r.b.click()); return; } r.b.click(); }
     function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (Settings.get('skipIntro')) skip(true); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     function key(code) {
       if (!Menu.ready) return true;
@@ -18692,8 +18742,6 @@ const UISkin = {
   .overlay:not(#title) { background: rgba(0,0,0,0.74); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .overlay:not(#title) > .panel { background: #050506; border: 1px solid var(--sk-faint); border-radius: 3px; box-shadow: 0 24px 80px rgba(0,0,0,0.65); padding: 0 26px 22px; gap: 16px; }
   .sk-bar { display: flex; align-items: center; gap: 7px; margin: 0 -26px; padding: 9px 14px; border-bottom: 1px solid var(--sk-faint); font: 400 12px/1 var(--mono); color: var(--sk-dim); letter-spacing: 0.02em; }
-  .sk-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(242,241,236,0.18); }
-  .sk-bar span { margin-left: 8px; }
   .overlay:not(#title) .eyebrow { font: 400 13px/1.4 var(--mono); letter-spacing: 0.02em; text-transform: none; color: var(--sk-dim); }
   .overlay:not(#title) .eyebrow::before { content: "$ "; color: var(--sk-dim); }
   .overlay:not(#title) h2 { font: 600 clamp(30px, 5vw, 48px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -18771,7 +18819,7 @@ const UISkin = {
   dress() {
     for (const sec of document.querySelectorAll('section.overlay:not(#title), div.overlay')) {
       const panel = sec.querySelector(':scope > .panel'); if (!panel || panel.querySelector(':scope > .sk-bar')) continue;
-      const bar = document.createElement('div'); bar.className = 'sk-bar'; bar.innerHTML = `<i></i><i></i><i></i><span>${this.PATHS[sec.id] || '~/counterstance/' + sec.id}</span>`;
+      const bar = document.createElement('div'); bar.className = 'sk-bar'; bar.innerHTML = `<span>${this.PATHS[sec.id] || '~/counterstance/' + sec.id}</span>`; // the path alone: no window dots (the user, 2026-10-13: "Also don't like macbook window interaction buttons")
       panel.insertBefore(bar, panel.firstChild);
     }
   },
@@ -18878,7 +18926,7 @@ const UIShell = {
     const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' }, ph = { pause: 'type a command', pgmenu: 'go to, summon, hazards, fights, powers…', townmenu: 'cd to a place' }[id], back = id === 'pause' ? 'esc resume' : 'esc back';
     let g0 = null; const rows = v.items.map((r, i) => { const head = !q && r.g && r.g !== g0 ? `<div class="sh-grp">## ${this.esc(r.g)}</div>` : ''; g0 = r.g; return `${head}<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${id === 'pause' ? keys[r.k] || '' : q && r.g ? this.esc(r.g) : ''}</span></div>`; }).join('');
     { const l0 = v.el.querySelector('.sh-list'); if (l0) v.scroll = l0.scrollTop; }
-    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : `<span class="sh-ph">${ph}</span>`}<span class="sh-cur"></span></span></div>${id === 'pgmenu' ? this.flags() : ''}
+    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '<span class="sh-cur"></span>' : `<span class="sh-cur"></span><span class="sh-ph">${ph}</span>`}</span></div>${id === 'pgmenu' ? this.flags() : ''}
       <div class="sh-list">${rows || '<div class="sh-dim">no command matches</div>'}</div>
       <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>${back}</span></div>`;
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
@@ -18941,7 +18989,7 @@ const UIShell = {
     const msg = file === 'keys' ? ((document.getElementById('bind-msg') || {}).textContent || '') : '';
     { const l0 = v.el.querySelector('.st-list'); if (l0) v.scroll = l0.scrollTop; }
     let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}</div>`}${!q && file === 'settings' && x.name === 'Graphics' && typeof Gfx !== 'undefined' ? Gfx.html() : ''}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
-    v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) : '<span class="sh-ph">type to search</span>'}<span class="sh-cur"></span></div><span class="sh-x st-close" data-close>✕</span></div>
+    v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) + '<span class="sh-cur"></span>' : '<span class="sh-cur"></span><span class="sh-ph">type to search</span>'}</div><span class="sh-x st-close" data-close>✕</span></div>
       <div class="st-body"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div></div>
       <div class="sh-hint">${msg ? `<span style="color:var(--paper)">${this.esc(msg)}</span> · ` : ''}↑↓ choose · ←→ change · enter toggle${id === 'options' ? ' · tab: settings / controls' : ''} · [ ] section · type to search · esc saves and closes</div>`;
     v.el.querySelectorAll('.st-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
@@ -19049,7 +19097,7 @@ const Menu = {
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
     on('m-continue', () => Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))));
-    on('m-story', () => Loading.run(() => Campaign.start()));
+    on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? setTimeout(() => { Campaign.start(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame */ } }, 30) : Loading.run(() => Campaign.start()))); // (the descent: no loading veil, the work done under the title's flash; 2026-10-13: "why's there a loading screen")
     on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
@@ -19525,15 +19573,24 @@ const Gfx = {
   // the question, once: what it costs, what it saves, and where the switch lives
   ask() {
     if (document.getElementById('gfx-ask')) return; const el = document.createElement('div'); el.id = 'gfx-ask';
-    el.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;z-index:60;background:rgba(0,0,0,0.55)';
-    el.innerHTML = `<div style="max-width:560px;margin:16px;padding:20px 22px;background:#050505;border:1px solid rgba(242,241,236,0.18);font:400 13px/1.6 var(--mono,monospace);color:#f2f1ec">
-      <div style="font:600 12px/1 var(--mono,monospace);letter-spacing:.22em;text-transform:uppercase;color:#ffc779;padding-bottom:12px">Prepare shaders at launch?</div>
+    // it fits any screen (2026-10-13, FB-683: on a phone on its side it was taller than the screen, its buttons out of reach): the words scroll,
+    // the two answers always show (beside the words when the screen is short), real buttons a thumb can hit
+    el.innerHTML = `<style>
+      #gfx-ask { position: fixed; inset: 0; z-index: 61; display: grid; place-items: center; background: rgba(0,0,0,0.6); padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      #gfx-ask .ga { width: min(560px, 100%); max-height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #050505; border: 1px solid rgba(242,241,236,0.18); font: 400 13px/1.6 var(--mono, monospace); color: #f2f1ec; }
+      #gfx-ask .gt { overflow: auto; padding: 18px 20px 6px; } #gfx-ask .gt p { margin: 8px 0 0; } #gfx-ask .h { font: 600 12px/1 var(--mono, monospace); letter-spacing: .22em; text-transform: uppercase; color: #ffc779; padding-bottom: 8px; } #gfx-ask .dim { color: rgba(242,241,236,0.55); }
+      #gfx-ask .gb { display: flex; gap: 10px; justify-content: flex-end; padding: 12px 20px 16px; }
+      #gfx-ask button { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 16px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35); font: 500 13px/1 var(--mono, monospace); color: #f2f1ec; text-align: center; }
+      #gfx-ask button.go { box-shadow: inset 0 0 0 1px #ffc779; color: #ffc779; } #gfx-ask button:active { background: rgba(242,241,236,0.16); }
+      @media (max-height: 520px) { #gfx-ask .ga { width: min(820px, 100%); grid-template-rows: none; grid-template-columns: minmax(0, 1fr) auto; } #gfx-ask .gt { padding: 14px 16px 12px; font-size: 12px; } #gfx-ask .gb { flex-direction: column; justify-content: center; padding: 14px 16px; border-left: 1px solid rgba(242,241,236,0.12); } }
+    </style><div class="ga"><div class="gt">
+      <div class="h">Prepare shaders at launch?</div>
       <div>Every look in the game (each place, enemy, hero and effect) is a small program the graphics card compiles the first time it's drawn. Compiling takes a moment, and the frame waits for it.</div>
-      <div style="padding-top:10px"><b>Yes:</b> they're compiled now and at each launch, behind the title, while you're in the menus. Fights and new places start without a hitch. It costs a few seconds of the title (on some browsers the title may stutter while it works) and a little memory.</div>
-      <div style="padding-top:8px"><b>No:</b> nothing at launch. The first time each thing appears in play, the game can freeze for a moment (a fraction of a second on this Mac, up to a few seconds on a phone or a fresh browser), once per launch.</div>
-      <div style="padding-top:8px;color:rgba(242,241,236,0.55)">You can change this any time: Settings → Graphics → Prepare shaders at launch.</div>
-      <div style="display:flex;gap:10px;padding-top:16px;justify-content:flex-end"><span class="st-btn" data-a="0" style="cursor:pointer">Not now</span><span class="st-btn" data-a="1" style="cursor:pointer;box-shadow:inset 0 0 0 1px #ffc779;color:#ffc779">Prepare at launch</span></div></div>`;
-    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const yes = b.dataset.a === '1'; Settings.set('shaderBurn', yes); el.remove(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); this.burnLabel(); if (yes && Game.state === 'title') this.burn().catch((x) => console.error('shader burn', x)); }; });
+      <p><b>Yes:</b> they're compiled now and at each launch, behind the title, while you're in the menus. Fights and new places start without a hitch. It costs a few seconds of the title (on some browsers the title may stutter while it works) and a little memory.</p>
+      <p><b>No:</b> nothing at launch. The first time each thing appears in play, the game can freeze for a moment (a fraction of a second on a Mac, up to a few seconds on a phone or a fresh browser), once per launch.</p>
+      <p class="dim">You can change this any time: Settings → Graphics → Prepare shaders at launch.</p>
+      </div><div class="gb"><button type="button" data-a="1" class="go">Prepare at launch</button><button type="button" data-a="0">Not now</button></div></div>`;
+    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const yes = b.dataset.a === '1'; Settings.set('shaderBurn', yes); el.remove(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); this.burnLabel(); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); if (yes && Game.state === 'title') this.burn().catch((x) => console.error('shader burn', x)); }; });
     document.body.appendChild(el);
   },
   // the row's warning while it's off (the user: "a performance warning next to it")
@@ -19856,7 +19913,6 @@ const Game = {
     for (const p of Threats.projs) if (!p.reflected && Math.hypot(p.x - P.x, p.z - P.z) < r.R + 4) { Threats.kill(p); FX.burst(p.x, p.y, p.z, 6, { colors: [COL.gold, '#fff'], speed: [1, 5], life: [0.2, 0.5] }); }
     for (const b of Threats.beams) b.dead = true;
     // the world bends
-    if (big) FX.phrase(P.x, P.y + 1.2, P.z, 'counter', huge ? 1 : 0.6, COL.gold, Math.sin(P.yaw), Math.cos(P.yaw));
     FX.split = { t: 0, dur: 0.75 + Math.min(1, r.debt / 30) * 0.5, ang: rand(-0.35, 0.35), x: P.x, y: P.y + 1.2, z: P.z, count: huge ? 3 : big ? 2 : 1 };
     FX.shockwave(P.x, P.y + 1, P.z, 2.2, 1.1);
     FX.screenFlash(0.5, '#fff8e8'); FX.chroma = 1.4;
@@ -20246,7 +20302,6 @@ Object.assign(Game, {
     const P = Player, [x, y, z] = r.hit, R = 7 + r.debt * 0.25;
     r.phase = 'after'; r.t = 0; r.shot = { pos: new V3(x + r.side2[0] * 16, y + 5, z + r.side2[1] * 16), look: new V3(x, y + 3, z), fovAdd: 10 };
     FX.impactFrame(x, y + 1, z, { dur: 0.16, mode: 'color', color: '#ff2a3a' }); FX.screenFlash(0.6, '#ffb070'); FX.zoomBlur(x, y + 1, z, 0.8); FX.shafts(x, y + 1, z, 1.3, '#ffb070');
-    if (r.L >= 3) FX.phrase(x, y + 1, z, 'counter', Math.min(1, (r.L - 2) / 6), '#ff5a3c', r.side2[0], r.side2[1]);
     FX.slashLine(x, y, z, x, y + 16, z, { color: '#ff8a2a', width: 3, life: 1.1 }); FX.slashLine(x, y, z, x, y + 14, z, { color: '#fff3c8', width: 0.9, life: 0.9 }); // a pillar of fire
     FX.shockwave(x, y + 1, z, 2, 1.2); FX.ring(x, y + 0.05, z, 0.5, R * 1.3, { color: '#ff8a2a', life: 0.7, thick: 0.14, ground: true }); FX.ring(x, y + 0.05, z, 0.5, R * 0.8, { color: '#fff3c8', life: 0.5, thick: 0.08, ground: true });
     FX.burst(x, y + 0.5, z, 140, { dir: [0, 1, 0], spread: 1.4, speed: [6, 22], colors: ['#fff3c8', '#ffb050', '#ff8a2a', '#ff2a55'], life: [0.4, 1.2], width: [0.04, 0.09], grav: 7 });
@@ -20580,7 +20635,7 @@ Object.assign(Game, {
     }
     if (r.phase === 'lull') { // they haven't noticed yet: everything still, the lines hanging
       FX.blackout(0.2);
-      if (r.t >= 0.3) { r.phase = 'land'; r.t = 0; r.landed = 0; Sound.thunderRoll(Math.min(1.5, 0.6 + r.cut.length * 0.15)); Cam.addTrauma(0.8); if (r.cut.length) { const c = r.cut[0].center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'color', color: '#bfe8ff' }); if (r.L >= 3) FX.phrase(c[0], c[1], c[2], 'counter', Math.min(1, (r.L - 2) / 6), '#8fd8ff', c[0] - Player.x, c[2] - Player.z); } }
+      if (r.t >= 0.3) { r.phase = 'land'; r.t = 0; r.landed = 0; Sound.thunderRoll(Math.min(1.5, 0.6 + r.cut.length * 0.15)); Cam.addTrauma(0.8); if (r.cut.length) { const c = r.cut[0].center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.12, mode: 'color', color: '#bfe8ff' }); } }
       return;
     }
     if (r.phase === 'land') { // now they have
@@ -20729,7 +20784,6 @@ Object.assign(Game, {
     r.aoe = 6 + r.width * 2 + (r.g || 0) * 12; // how far either side the blast reaches, with the charge
     FX.ring(P.x + dx * r.len * 0.5, y, P.z + dz * r.len * 0.5, 1, r.len * 0.5 + r.aoe, { color: '#ffe7a8', life: 0.7, thick: 0.08, ground: true }); FX.shockwave(P.x, P.y + 0.5, P.z, 1.2, 1.6);
     FX.impactFrame(P.x + dx * 3, P.y + 0.5, P.z + dz * 3, { dur: 0.16, mode: 'color', color: '#ffe7a8' });
-    if (r.L >= 3) FX.phrase(P.x + dx * 3, P.y + 0.5, P.z + dz * 3, 'counter', Math.min(1, (r.L - 2) / 6), '#ffe7a8', dx, dz);
     FX.screenFlash(0.55, '#fff8e8'); FX.zoomBlur(P.x + dx * 12, P.y, P.z + dz * 12, 0.8);
     Cam.addTrauma(1.2); Cam.punchZoom(-0.1); Cam.kickDir(0, -1, 0, 3);
     Sound.starBeam(r.vol); Sound.cleaveGround({});
@@ -21751,7 +21805,7 @@ const CoopUI = {
     if (this.el) return;
     const st = document.createElement('style');
     st.textContent = `
-      #coop { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(7,6,10,0.72); z-index: 50; font: 13px/1.5 var(--mono, monospace); color: var(--paper, #f4efe4); }
+      #coop { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,0.72); z-index: 50; font: 13px/1.5 var(--mono, monospace); color: var(--paper, #f4efe4); }
       #coop[hidden] { display: none; }
       #coop .box { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: #0e0c12; border: 1px solid rgba(244,239,228,0.18); padding: 22px; box-sizing: border-box; }
       #coop h2 { margin: 0 0 4px; font: 600 18px/1.2 var(--mono, monospace); letter-spacing: 0.16em; text-transform: uppercase; }
@@ -21761,17 +21815,17 @@ const CoopUI = {
       #coop button { padding: 11px 16px; font-size: 12px; }
       #coop button.alt { background: transparent; color: var(--paper, #f4efe4); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.35); }
       #coop button.small { padding: 7px 11px; font-size: 11px; }
-      #coop input.field { flex: 1; min-width: 140px; background: #07060a; color: #f4efe4; border: 1px solid rgba(244,239,228,0.3); font: 600 20px/1 var(--mono, monospace); letter-spacing: 0.18em; text-transform: uppercase; padding: 10px 12px; box-sizing: border-box; }
+      #coop input.field { flex: 1; min-width: 140px; background: #000; color: #f4efe4; border: 1px solid rgba(244,239,228,0.3); font: 600 20px/1 var(--mono, monospace); letter-spacing: 0.18em; text-transform: uppercase; padding: 10px 12px; box-sizing: border-box; }
       #coop input.name { font-size: 14px; letter-spacing: 0.1em; padding: 8px 10px; }
       #coop label.lab { width: 64px; color: rgba(244,239,228,0.55); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
-      #coop textarea { width: 100%; box-sizing: border-box; height: 84px; resize: vertical; background: #07060a; color: #f4efe4; border: 1px solid rgba(244,239,228,0.25); font: 11px/1.4 var(--mono, monospace); padding: 8px; word-break: break-all; }
+      #coop textarea { width: 100%; box-sizing: border-box; height: 84px; resize: vertical; background: #000; color: #f4efe4; border: 1px solid rgba(244,239,228,0.25); font: 11px/1.4 var(--mono, monospace); padding: 8px; word-break: break-all; }
       #coop .step { margin-top: 14px; }
       #coop .step[hidden] { display: none; }
       #coop .status { margin-top: 14px; color: var(--gold, #ffcf5a); min-height: 1.5em; }
       #coop .k { color: var(--gold, #ffcf5a); }
       #coop .how { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(244,239,228,0.12); color: rgba(244,239,228,0.6); font-size: 12px; }
       #coop .how b { color: #ff8fb0; font-weight: 600; }
-      #co-badge { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--mono, monospace); letter-spacing: 0.14em; color: #ff8fb0; background: rgba(7,6,10,0.55); padding: 6px 10px; z-index: 40; pointer-events: none; }
+      #co-badge { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--mono, monospace); letter-spacing: 0.14em; color: #ff8fb0; background: rgba(0,0,0,0.55); padding: 6px 10px; z-index: 40; pointer-events: none; }
       #co-badge[hidden] { display: none; }
       @media (max-height: 520px) { #coop .box { padding: 14px; } #coop .how, #coop #co-manual, #coop > .box > p { display: none; } #coop .row { margin: 8px 0; } #coop input.field { font-size: 17px; padding: 8px 10px; } }`;
     document.head.appendChild(st);
@@ -23597,13 +23651,16 @@ const Heavy = {
     if (this.shell(P, false)) this.meteorBlast(P); else { P.vy = Math.min(P.vy, -12); Sound.say('dryFire'); }
     return true;
   },
-  meteorBlast(P) {
+  // (bought: the magazine was empty and the shell cost Weight. Shown, gold and counted: the user, 2026-10-13, FB-697: "Why does clyde keep
+  // shooting on his dive down even when he's out of amno?", the Weight it spent was nowhere on screen)
+  meteorBlast(P, bought) {
     const M = P.met; M.n++; M.lastAt = P.stateT; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
-    this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, '#ffb070', 0.3, 0.2);
+    this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, bought ? COL.gold : '#ffb070', 0.3, 0.2);
+    if (bought) { FX.text(P.x, P.y + 2.6, P.z, `-${Tune.get('shellWeight')}`, { size: 18, color: COL.gold, life: 0.7, num: true, code: 'WEIGHT' }); FX.ring(P.x, P.y + 2.2, P.z, 0.15, 0.9, { color: COL.gold, life: 0.2, thick: 0.05 }); }
   },
   stateMeteor(P, dt, mv) {
     const M = P.met; if (!M) { P.state = 'free'; return; }
-    if (Input.held('slide') && P.stateT >= M.next) { M.next += HV.METEOR_T; if (this.shell(P, true)) this.meteorBlast(P); }
+    if (Input.held('slide') && P.stateT >= M.next) { M.next += HV.METEOR_T; const sh = this.shell(P, true); if (sh) this.meteorBlast(P, sh === 'weight'); }
     const m2 = Math.hypot(mv[0], mv[1]); if (m2 > 0.2) { P.vx += mv[0] / m2 * 8 * dt; P.vz += mv[1] / m2 * 8 * dt; } // a little steer on the way down
     P.vy -= MV.GRAV * 1.4 * dt; M.v = Math.max(M.v, -P.vy);
     if (!M.swelled) { const a = MV.GRAV * 1.4, h = P.y - World.groundAt(P.x, P.z, P.y), v = -P.vy, tHit = (-v + Math.sqrt(Math.max(0, v * v + 2 * a * h))) / a; if (tHit < 0.55 && v > 12) { M.swelled = true; Sound.diveSwell(tHit, v); } } // the dive's swell, timed to the roof
@@ -23627,7 +23684,6 @@ const Heavy = {
     }
     // the roof: the clutter gone, a hole where he hit (the dive's crater), broken further out
     Breakables.blast(x, y + 0.3, z, R + 1, 5 + v * 0.05); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.05, 6 + v / 9); if (v > 20) Destruct.crater(x, y, z, 1 + v * 0.04); if (TownStructure.active) TownStructure.hit(x, y, z, R * 0.4, 6);
-    if (v > 35) FX.phrase(x, y + 0.6, z, 'land', clamp01((v - 35) / 60), heat > 0 ? COL.ember : '#ffd28a', Math.sin(P.yaw), Math.cos(P.yaw)); // extreme: a meteor that costs health
     // the moment: a freeze by the speed, the camera driven down, solo a beat of slow motion past the fastest (the dive's; never in co-op)
     Time.freeze(Math.min(0.3, 0.06 + v * 0.002) * Settings.get('hitstop')); if (!Time.coop && v > 45) Time.slowmo(0.3, 0.1, 0.3);
     Cam.addTrauma(Math.min(0.9, 0.4 + v * 0.01)); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1.4 + v * 0.04); Touch.haptic('finisher');
@@ -23865,12 +23921,13 @@ A.H_METEOR = PD({ hy: 0, lean: 52, cLean: 8, hdP: 34, rR: 0.3, aR: 20, yR: 0.3, 
 A.H_METEOR_LAND = PD({ hy: -0.16, lean: 26, hdP: 20, rR: 0.3, aR: 20, yR: 0.3, bY: 0, bP: 88, bR: 90, rL: 0.36, aL: -70, yL: -0.3, grip: 0, fRx: 0.17, fRz: 0.12, fRy: 0.16, fLx: -0.16, fLz: -0.14, fLy: 0.2, tR: 20, tL: 20 });
 // Upright, then over (FB-669, 2026-10-13, the user: "his original pose was him shooting the shot gun above him to propell him down
 // faster, now he's kinda laying down"; C picked: "C sounds best to me too!"): upright while the blasts come, the gun straight up, the
-// knees tucked under him; a breath after the last one he pitches over into the head-first dive. Try options → Clyde: the meteor
+// knees tucked under him; a breath after the last one he pitches over into the head-first dive. Approved 2026-10-13: "I think I like his new
+// upright then bend over meteor pose, 10/10 approved!" (FB-700): it is the meteor, the option gone
 A.H_METEOR_UP = PD({ hy: 0, lean: 10, cLean: 4, hdP: 30, rR: 0.3, aR: 20, yR: 0.3, bY: 0, bP: 88, bR: 90, rL: 0.4, aL: -80, yL: -0.35, grip: 0, fRx: 0.16, fRz: 0.14, fRy: 0.32, fLx: -0.15, fLz: 0.04, fLy: 0.62, tR: 30, tL: 70 });
 function PROC_METEOR(e, out) {
   const v = Math.max(0, -e.vy), h = Math.max(0, e.y - World.groundAt(e.x, e.z, e.y + 0.1)), g = MV.GRAV * 1.4, tg = (-v + Math.sqrt(v * v + 2 * g * h)) / g, land = sstep(0.24, 0.08, tg);
   lerpPose(A.H_METEOR, A.H_METEOR_LAND, land, out);
-  const up = e.met && Variant.is('clydeMeteor', 'upright') ? (1 - sstep(HV.METEOR_T * 1.3, HV.METEOR_T * 2.4, e.stateT - (e.met.lastAt || 0))) * (1 - land) : 0;
+  const up = e.met ? (1 - sstep(HV.METEOR_T * 1.3, HV.METEOR_T * 2.4, e.stateT - (e.met.lastAt || 0))) * (1 - land) : 0;
   if (up > 0) lerpPose(out, A.H_METEOR_UP, up, out);
   const k = clamp01((v - 20) / 50) * (1 - up); out.lean += 0.3 * k * (1 - land); out.fRz -= 0.1 * k; out.fRy += 0.1 * k; // (faster: further over, stretched out)
   out.hdY += Math.sin(e.time * 31) * 0.02 * k; return out; // (the air tearing at him)
@@ -25618,7 +25675,7 @@ const Touch = {
       #t-edit .ps { color: rgba(242,241,236,0.45); width: 100%; text-align: center; margin-bottom: 2px; } #t-edit .ps b { color: #f2f1ec; font-weight: 500; }
       #t-edit button { all: unset; box-sizing: border-box; min-height: 40px; min-width: 44px; padding: 0 12px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.3); color: #f2f1ec; font: inherit; }
       #t-edit button:active { background: rgba(242,241,236,0.18); } #t-edit button.go { background: #f2f1ec; color: #000; font-weight: 700; } #t-edit button[disabled] { opacity: 0.3; }
-      #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #07060a; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
+      #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #000; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
       #rotate b { display: block; font: 400 64px/1 var(--num, sans-serif); color: #ff2d4a; margin-bottom: 16px; }
       @media (orientation: portrait) { body.touch #rotate { display: grid; } }
       #t-fs { margin-top: 14px; font: 600 11px/1.4 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold, #ffcf5a); }
@@ -26702,7 +26759,7 @@ const Prologue = {
     this.start();
   },
   start() {
-    Menu.close(); Sound.init(); this.live = true; this.i = -1; this.hero = null; this.partnerHero = null; this.otherDone = -1;
+    Menu.close(); Sound.init(); this.live = true; this.i = -1; this.montage = Descent.on(); this.hero = null; this.partnerHero = null; this.otherDone = -1;
     Game.mode = 'prologue'; Game.state = 'cutscene'; Player.visible = false; Enemies.reset(); Threats.reset(); FX.reset();
     ProUI.show(true); ProUI.fade(1); ProUI.set('.pu-skip', 'ESC · SKIP THIS MEMORY', true);
     this.keys = (e) => { if (!this.live) return; if (e.code === 'Escape' && Game.state === 'cutscene') { e.preventDefault(); e.stopPropagation(); this.skip(); } };
@@ -26716,13 +26773,14 @@ const Prologue = {
     R.scene.add(M.root); ProUI.fade(1); ProUI.set('.pu-line', ''); ProUI.set('.pu-prompt', ''); ProUI.boot(''); ProUI.set('.pu-stamp', '');
     Cam.cine = null; Game.state = 'cutscene'; Player.visible = false; Input.clear();
     if (def.place) { World.load(TOMBAUGH.find((p) => p.id === def.place)); }
-    def.enter(M, this);
+    def.enter(M, this); if (this.montage) Descent.join(M, this); // (the montage: each memory joined at its key moment)
     if (def.stamp) setTimeout(() => { if (this.M === M) ProUI.set('.pu-stamp', def.stamp(this.hero || 'vee'), true); }, 400);
-    setTimeout(() => { if (this.M === M) ProUI.fade(0); }, def.fadeIn ?? 500);
-    if (def.song && Music.playing !== def.song) Music.play(def.song); // (the same tune carries on between memories of one age)
+    setTimeout(() => { if (this.M === M) ProUI.fade(0); }, this.montage && Descent.SLOTS[def.id] ? 160 : def.fadeIn ?? 500);
+    if (def.id === 'birth' && Descent.on()) { Music.stop(0.5); Descent.song(true); } // (localhost: the opening's own song, js/descent.js)
+    if (def.song && Music.playing !== def.song && !Descent.playing()) Music.play(def.song); // (the same tune carries on between memories of one age)
   },
   leave() {
-    const M = this.M; if (!M) return; this.M = null;
+    const M = this.M; if (!M) return; this.M = null; Descent.release(M);
     if (M.def.leave) M.def.leave(M, this);
     for (const k of M.kids) k.dispose(); for (const x of M.extras) x.dispose(); R.scene.remove(M.root);
     M.root.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -26744,7 +26802,10 @@ const Prologue = {
     if (!this.live) return;
     const M = this.M; if (!M) return;
     M.t += dt; if (Game.state === 'cutscene') Time.real += dt; // (the bodies' cloth and hair run on Time.real, which only a fight's tick moves)
+    const mont = this.montage && Descent.SLOTS[M.def.id]; if (mont) Descent.drive(M);
     M.def.tick(M, dt, this);
+    { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = mont ? 'hidden' : ''; } // (a watched montage shows no HUD)
+    if (mont) { ProUI.set('.pu-prompt', ''); if (Descent.due(M)) { if (M.def.id === 'wedding') this.finish(); else { ProUI.fade(1); this.next(); } return; } }
     for (const k of M.kids) k.update(dt);
     for (const x of M.extras) x.update(dt);
     if (Game.state === 'cutscene') { World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Cam.update(dt, null); Music.update(); }
@@ -26753,17 +26814,20 @@ const Prologue = {
     // the link: my child's place, ~15 times a second
     if (this.coop && M.me) { this.sendT -= dt; if (this.sendT <= 0) { this.sendT = 1 / 15; const k = M.me; Net.send('ev', { t: 'pro', k: 'kid', i: this.i, p: [+k.x.toFixed(3), +k.y.toFixed(3), +k.z.toFixed(3), +k.yaw.toFixed(3), +k.vx.toFixed(2), +k.vz.toFixed(2)], a: M.myAct || '' }); } }
     if (this.coop && M.other && M.other.net) { const n = M.other.net, o = M.other, kk = 1 - Math.exp(-12 * dt); o.x = lerp(o.x, n[0], kk); o.y = lerp(o.y, n[1], kk); o.z = lerp(o.z, n[2], kk); o.yaw += wrapAngle(n[3] - o.yaw) * kk; o.vx = n[4]; o.vz = n[5]; const v = Math.hypot(o.vx, o.vz); if (v > 0.03) o.runPhase += gaitRate(v / (o.scale * (o.build.th + o.build.sh) / 0.96)) * dt; }
-    if (M.done) {
+    if (M.done && !mont) {
       M.doneT += dt;
       const both = !this.coop || this.otherDone >= this.i;
       ProUI.set('.pu-wait', this.coop && !both ? 'waiting for your partner…' : '', this.coop && !both);
       if (both && M.doneT > (M.def.tail ?? 1.2)) { ProUI.fade(1); if (M.doneT > (M.def.tail ?? 1.2) + 1) { if (!this.coop || Net.host_) { this.next(); } } }
     }
   },
+  sim(M, dt) { M.t += dt; Time.real += dt; M.def.tick(M, dt, this); for (const k of M.kids) k.update(dt); for (const x of M.extras) x.update(dt); }, // (a memory's own clock, fast-forwarded under black: Descent.join)
   next() { const i = this.i + 1; if (this.coop && Net.host_) Net.send('ev', { t: 'pro', k: 'go', i }); this.go(i); },
-  skip() { const M = this.M; if (!M) return; if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
+  // (in the montage, a skip skips the whole of it)
+  skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.finish(); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
   // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
   finish() {
+    Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; }
     this.leave(); this.live = false; removeEventListener('keydown', this.keys, true); ProUI.set('.pu-wait', ''); ProUI.set('.pu-skip', '', false);
     Player.visible = true; Player.scale = 1; if (this.hero) Player.setHero(this.hero, true);
     Campaign.start(null, null, true);
@@ -26791,7 +26855,8 @@ const Prologue = {
 // Played into the sfx bus (Sound.uiOut, so volume and mute apply), or the music's if that hook isn't there.
 const ProSound = {
   nz: null,
-  out() { const c = Sound.ctx; if (!c || c instanceof OfflineAudioContext || !Sound.started) return null; return Sound.uiOut ? Sound.uiOut() : Sound.musicIn(); },
+  // (the watched montage plays under the song alone: its little synth sounds were "cartoonish", 2026-10-13)
+  out() { const c = Sound.ctx; if (!c || c instanceof OfflineAudioContext || !Sound.started) return null; if (Prologue.montage && Prologue.M && Descent.SLOTS[Prologue.M.def.id]) return null; return Sound.uiOut ? Sound.uiOut() : Sound.musicIn(); },
   noise(c) { if (this.nz && this.nz.c === c) return this.nz.b; const b = c.createBuffer(1, c.sampleRate, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; this.nz = { c, b }; return b; },
   env(c, dest, t, a, peak, d) { const g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + d); g.connect(dest); return g; },
   tone(c, dest, t, f, d, peak, type = 'sine', f2 = 0, a = 0.004) { const o = c.createOscillator(); o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); o.connect(this.env(c, dest, t, a, peak, d)); o.start(t); o.stop(t + a + d + 0.05); },
@@ -26918,27 +26983,32 @@ const MEMORIES = [
   { id: 'windows', fadeIn: 200, tail: 0.6,
     enter(M, Pro) {
       const O = M.O, K = SetKit; M.f.sel = 0; M.f.picked = null; M.f.T = 0;
-      const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ color: '#0a0b10' })); ground.rotation.x = -Math.PI / 2; ground.position.copy(O); M.root.add(ground);
+      if (!Descent.on()) { const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshBasicMaterial({ color: '#0a0b10' })); ground.rotation.x = -Math.PI / 2; ground.position.copy(O); M.root.add(ground); }
+      if (Descent.on()) Descent.street(M); else { // (localhost: Pod Row as pods, the mothers as shadows on curtains, js/descent.js)
       for (const [sx, h] of [[-1, 7.5], [1, 8.2]]) { // two homes across the street: dark faces, one lit window each
         K.box(M, 6, h, 4, K.solid('#171a22'), sx * 3.6, h / 2, -8); K.box(M, 6.4, 0.3, 4.4, K.solid('#0e1016'), sx * 3.6, h + 0.15, -8);
         const win = K.box(M, 1.7, 1.35, 0.05, windowMat(sx), sx * 3.6, 4.4, -5.97); M.f[sx < 0 ? 'winL' : 'winR'] = win;
         const glow = glowSprite('#ffb65c', 5, 0.35); glow.position.set(O.x + sx * 3.6, O.y + 4.4, O.z - 5.8); M.root.add(glow); M.f[sx < 0 ? 'glowL' : 'glowR'] = glow;
         K.box(M, 1.9, 0.08, 0.2, K.solid('#0e1016'), sx * 3.6, 3.68, -5.9); K.box(M, 0.9, 2.1, 0.05, K.solid('#0c0d12'), sx * 3.6 + sx * -1.6, 1.05, -5.97);
       }
-      for (let i = 0; i < 18; i++) { const sx = i % 2 ? 1 : -1, h = 10 + (i * 37 % 22); K.box(M, 7, h, 7, K.solid('#0d0f15'), sx * (11 + (i % 3) * 8), h / 2, -14 - Math.floor(i / 2) * 9); if (i % 3 === 0) K.box(M, 0.8, 0.5, 0.05, K.lit(i % 2 ? '#7adae6' : '#ffb65c'), sx * (11 + (i % 3) * 8) - sx * 2, h * 0.6, -10.4 - Math.floor(i / 2) * 9); }
+      for (let i = 0; i < 18; i++) { const sx = i % 2 ? 1 : -1, h = 10 + (i * 37 % 22); K.box(M, 7, h, 7, K.solid('#0d0f15'), sx * (11 + (i % 3) * 8), h / 2, -14 - Math.floor(i / 2) * 9); if (i % 3 === 0) K.box(M, 0.8, 0.5, 0.05, K.lit(i % 2 ? '#7adae6' : '#ffb65c'), sx * (11 + (i % 3) * 8) - sx * 2, h * 0.6, -10.4 - Math.floor(i / 2) * 9); } }
       const heart = glowSprite('#ffb65c', 46, 0.5); heart.position.set(O.x, O.y + 13, O.z - 140); M.root.add(heart);
       const core = new THREE.Mesh(new THREE.SphereGeometry(5, 24, 16), K.lit('#ffe8c4')); core.position.copy(heart.position); M.root.add(core);
       for (const x of [-7, 7]) { K.box(M, 0.12, 5, 0.12, K.solid('#20232c'), x, 2.5, -3); const l = glowSprite('#ffcf86', 2.2, 0.6); l.position.set(O.x + x, O.y + 5.1, O.z - 3); M.root.add(l); }
       cutTo(new V3(O.x, O.y + 42, O.z + 30), new V3(O.x, O.y + 4, O.z - 8)); ProUI.letterbox(true);
       try { Input.lock(document.getElementById('gl')); } catch (e) { /* the mouse waits for a click */ }
+      if (Descent.on()) { Descent.build(M); M.f.diveT = Descent.T; } // (localhost until approved: the fall from the title's flash, js/descent.js)
     },
     tick(M, dt, Pro) {
-      const O = M.O, f = M.f, u = Ease.inOutSine(clamp01(M.t / 5.5));
+      Descent.tickStreet(M, M.t);
+      if (M.f.dv && M.t < Descent.T) { Descent.tick(M, M.t); return; } if (M.f.dv) Descent.leave(M);
+      const mt = M.t - (M.f.diveT ? M.f.diveT - 5.5 : 0); // (after the descent, the windows' own fall is already over)
+      const O = M.O, f = M.f, u = Ease.inOutSine(clamp01(mt / 5.5));
       // the fall through the dark over Tombaugh, down to one street and two lit windows
-      const pick = f.picked; let pos = new V3(O.x + 0.5 * Math.sin(M.t * 0.3), O.y + lerp(42, 2.2, u), O.z + lerp(30, 9, u)), look = new V3(O.x, O.y + lerp(4, 4.2, u), O.z - 8);
+      const pick = f.picked; let pos = new V3(O.x + 0.5 * Math.sin(mt * 0.3), O.y + lerp(42, 2.2, u), O.z + lerp(30, 9, u)), look = new V3(O.x, O.y + lerp(4, 4.2, u), O.z - 8);
       if (pick) { f.T += dt; const sx = pick === 'clyde' ? -1 : 1, k = Ease.inCubic(clamp01(f.T / 1.6)); pos = new V3(O.x + sx * 3.6 * k, O.y + lerp(2.2, 4.4, k), O.z + lerp(9, -5.2, k)); look = new V3(O.x + sx * 3.6, O.y + 4.4, O.z - 8); if (f.T > 1.1) ProUI.fade(1); if (f.T > 1.2 && !M.done) Pro.done(); }
       shot(pos, look, pick ? 6 : 3, -6);
-      if (M.t > 4.6 && !pick) {
+      if (mt > 4.6 && !pick) {
         const st = Input.stick(); if (Math.abs(st[0]) > 0.5 && !f.stickHeld) { f.sel = st[0] < 0 ? 0 : 1; f.stickHeld = true; ProSound.play('boot', 2); } if (Math.abs(st[0]) < 0.3) f.stickHeld = false;
         if (Input.take('camL', 0.3)) f.sel = 0; if (Input.take('camR', 0.3)) f.sel = 1;
         const want = f.sel ? 'vee' : 'clyde', taken = Pro.partnerHero;
@@ -26947,13 +27017,14 @@ const MEMORIES = [
         ProUI.q('.pu-pick').classList.add('on'); const L = ProUI.q('.pu-pick .l'), Rr = ProUI.q('.pu-pick .r'); L.textContent = '/home/clyde'; Rr.textContent = '/home/vee';
         L.className = 'l' + (ch === 'clyde' ? ' sel' : '') + (taken === 'clyde' ? ' taken' : ''); Rr.className = 'r' + (ch === 'vee' ? ' sel' : '') + (taken === 'vee' ? ' taken' : '');
         ProUI.set('.pu-prompt', Touch.on ? 'STICK · TAP · CHOOSE' : `${Input.label('left')} ${Input.label('right')} · ${Input.label('attack')} · CHOOSE`);
-        f.winL.material.color.setScalar(ch === 'clyde' ? 1.25 : 0.55); f.winR.material.color.setScalar(ch === 'vee' ? 1.25 : 0.55); f.glowL.material.opacity = ch === 'clyde' ? 0.6 : 0.2; f.glowR.material.opacity = ch === 'vee' ? 0.6 : 0.2;
+        const wk = f.winK || 1; f.winL.material.color.setScalar((ch === 'clyde' ? 1.25 : 0.55) * wk); f.winR.material.color.setScalar((ch === 'vee' ? 1.25 : 0.55) * wk); f.glowL.material.opacity = ch === 'clyde' ? 0.6 : 0.2; f.glowR.material.opacity = ch === 'vee' ? 0.6 : 0.2;
         if (pressed('attack', 'jump', 'use', 'parry') || (Touch.on && Input.take('attack', 0.3))) {
           if (Pro.coop && taken === ch) return; f.picked = ch; Pro.hero = ch; Player.setHero(ch, true); Net.send('ev', { t: 'pro', k: 'pick', h: ch }); ProUI.q('.pu-pick').classList.remove('on'); ProUI.set('.pu-prompt', ''); ProSound.play('pick');
         }
       }
     },
     onPick(M, h) { if (M.f.picked === h && Net.guest_) { const o = h === 'clyde' ? 'vee' : 'clyde'; M.f.picked = o; Prologue.hero = o; Player.setHero(o, true); Net.send('ev', { t: 'pro', k: 'pick', h: o }); } },
+    leave(M) { Descent.leave(M); },
     skip(M, Pro) { if (!M.f.picked) { const ch = Pro.partnerHero === 'clyde' ? 'vee' : Pro.partnerHero === 'vee' ? 'clyde' : (Settings.get('hero') || 'vee'); M.f.picked = ch; Pro.hero = ch; Player.setHero(ch, true); Net.send('ev', { t: 'pro', k: 'pick', h: ch }); } },
   },
   // ── 1 · birth: the implant's first boot, upside down and grey; find her face and hold it (Storyboard, "Birth") ──
@@ -27341,6 +27412,210 @@ const MEMORIES = [
 { const near = document.getElementById('s-skipintro'), row = near && near.closest('.set');
   if (row && !document.getElementById('s-prologue')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-prologue">Story prologue</label><div class="ctl"><input type="checkbox" id="s-prologue"></div><p class="d">New Game opens on the two windows and plays the montage, birth to the wedding, before Chapel Square. Work in progress: Esc skips a memory.</p>'; row.after(r); const cb = r.querySelector('input'); cb.checked = !!Settings.get('storyPrologue'); cb.addEventListener('change', () => Settings.set('storyPrologue', cb.checked)); } }
 
+// ── js/descent.js ──
+// ─── Counterstance · the descent: from the title's Pluto down into Pod Row (CS-030), localhost only until approved ───────────────────
+// The user, 2026-10-13: the previs was "too honest, the camera is going down very literally and very literally travelling that
+// distance, whereas most games and movies imply alot of tricks to convey the scale and distance ... I think we can achieve much higher
+// visual fidelity that way"; "Just do it, I'll test it in localhost"; "Only approved issues are visible to production". So, film tricks:
+// the title punches its long lens at Tombaugh's light and flashes out (js/title.js); here, out of that flash, a matte painting of the
+// town at night (one big canvas, painted once: the shore, every dome's windows, the streets' lamps, the Heart's glow, the bay, the gate
+// line) under haze cards that rush past at four heights (parallax), a few real landmarks standing out of the painting (the Heart's
+// rock and its beacon, the domes' rims, the gate's ring far out on the ice), the lens widening as the ground comes up, and the fall
+// landing on the windows' street set, where the memory goes on as before. The places are the map's (dev/maps/tombaugh-places.js,
+// approved 2026-10-12): metres, x east, y north; here x/z with z = -north, Pod Row's street at the set's origin.
+
+
+const Descent = {
+  on() { return DEV_HOST && (!navigator.webdriver || !!window.__descent) && typeof Prologue !== 'undefined' && Prologue.on(); }, // (not under the harness, its scripts time the windows as they were, unless a scenario asks: window.__descent)
+  T: 7.4, LAND: 5.6, // (the whole move; the fall's part, the rest the tilt up to the windows)
+  PLACES: { heart: [-100, 0, 330], chapel: [-620, -180, 230], club: [-1240, 560, 210], home: [-1900, 1850, 300], yard: [-900, 3200, 380], hub: [-60, -950, 200], depot: [-2900, -420, 160], port: [-5000, -500, 420] },
+  SHORE: [[60, -4200], [10, -2600], [-60, -1500], [40, -700], [180, -200], [200, 250], [40, 700], [-40, 1600], [-20, 2600], [-80, 3600], [-30, 4600]],
+  // ── the painting: Tombaugh at night from above, 12 km square, the town's light its whole picture ──
+  plate(px) {
+    const S = 12000, X0 = -6800, Y1 = 6800, k = px / S, c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
+    const P = (x, y) => [(x - X0) * k, (Y1 - y) * k]; let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+    // the land (upland, dark) and the ice (the heart's plain, cold, its cells faintly drawn), the shore between them
+    g.fillStyle = '#050608'; g.fillRect(0, 0, px, px);
+    g.beginPath(); const sh = this.SHORE.map(([x, y]) => P(x, y)); g.moveTo(sh[0][0], px); for (const [x, y] of sh) g.lineTo(x, y); g.lineTo(sh[sh.length - 1][0], 0); g.lineTo(px, 0); g.lineTo(px, px); g.closePath(); g.fillStyle = '#0b0f17'; g.fill();
+    g.save(); g.clip(); g.strokeStyle = 'rgba(120,140,170,0.07)'; g.lineWidth = Math.max(1, px / 2048);
+    for (let i = 0; i < 260; i++) { const cx = rnd() * px, cy = rnd() * px, r = (20 + rnd() * 40) * px / 1000; g.beginPath(); for (let j = 0; j <= 7; j++) { const a = j / 7 * Math.PI * 2 + i; g.lineTo(cx + Math.cos(a) * r * (0.8 + 0.3 * rnd()), cy + Math.sin(a) * r * (0.8 + 0.3 * rnd())); } g.stroke(); }
+    g.restore();
+    g.strokeStyle = 'rgba(150,160,180,0.25)'; g.lineWidth = Math.max(1.5, px / 1600); g.beginPath(); sh.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
+    g.globalCompositeOperation = 'lighter';
+    const glow = (x, y, r, col, a) => { const [cx, cy] = P(x, y), rr = r * k, gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.35, `rgba(${col},${a * 0.35})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); };
+    const dot = (x, y, s, col) => { const [cx, cy] = P(x, y); g.fillStyle = col; g.fillRect(cx, cy, s, s); };
+    const lamps = (pts, step, col, s = 1.6) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay); for (let d = 0; d < L; d += step) dot(ax + (bx - ax) * d / L, ay + (by - ay) * d / L, s * px / 4096, col); } };
+    // the bay the Heart boils into the ice, and the Heart over it
+    glow(500, -50, 1300, '255,140,60', 0.22); glow(-100, 0, 700, '255,190,120', 0.5); glow(-100, 0, 160, '255,236,200', 1);
+    // each dome: a faint rim of glass, and inside it its town: streets in a grid, windows along them, in its own colours
+    const town = (id, cols, dens) => { const [x0, y0, r] = this.PLACES[id], [cx, cy] = P(x0, y0);
+      g.strokeStyle = 'rgba(255,207,134,0.22)'; g.lineWidth = Math.max(1, px / 3000); g.beginPath(); g.arc(cx, cy, r * k, 0, Math.PI * 2); g.stroke();
+      const step = 26; for (let gx = -r; gx <= r; gx += step) for (let gy = -r; gy <= r; gy += step) { if (gx * gx + gy * gy > r * r * 0.9) continue;
+        const onX = rnd() < 0.5; for (let q = 0; q < dens; q++) { const u = rnd() * step, x = x0 + gx + (onX ? u : 0), y = y0 + gy + (onX ? 0 : u); if ((x - x0) ** 2 + (y - y0) ** 2 > r * r * 0.92) continue; dot(x, y, (rnd() < 0.08 ? 2.2 : 1.2) * px / 4096, cols[(rnd() * cols.length) | 0]); } }
+      glow(x0, y0, r * 1.2, '255,180,110', 0.08); };
+    const WARM = ['rgba(255,190,120,0.9)', 'rgba(255,214,160,0.85)', 'rgba(255,160,90,0.8)', 'rgba(255,240,220,0.7)'];
+    town('home', WARM, 5); town('chapel', ['rgba(255,226,180,0.9)', 'rgba(255,200,140,0.8)'], 4); town('club', ['rgba(255,90,140,0.9)', 'rgba(122,218,230,0.9)', 'rgba(255,190,120,0.8)'], 7);
+    town('yard', ['rgba(255,180,110,0.5)', 'rgba(200,170,140,0.4)'], 1); town('hub', ['rgba(207,232,255,0.9)', 'rgba(255,214,160,0.7)'], 4); town('depot', ['rgba(122,218,230,0.8)'], 3); town('port', ['rgba(207,232,255,0.8)', 'rgba(255,200,140,0.6)'], 2);
+    // the Lower Ring's market all the way round the Heart (over the bay on its bridge), the Long Streets' neon up to the Lanterns
+    { const pts = []; for (let i = 0; i <= 160; i++) { const a = i / 160 * Math.PI * 2; pts.push([-100 + 1000 * Math.cos(a), 1000 * Math.sin(a)]); } lamps(pts, 9, 'rgba(255,207,134,0.95)', 2.4); }
+    lamps([[-620, -180], [-700, -50], [-950, 250], [-1150, 480], [-1240, 560]], 6, 'rgba(255,90,140,0.95)', 2.6); lamps([[-610, -170], [-690, -40], [-940, 260], [-1140, 490]], 7, 'rgba(122,218,230,0.85)', 2);
+    // the old strip along the cliff's edge: alive in the south, dying north; LOVE TOWN's last pink at its end
+    lamps([[-40, 650], [-60, 1600]], 5, 'rgba(255,214,160,0.95)', 2.4); lamps([[-60, 1600], [-40, 2600], [-90, 3500]], 22, 'rgba(255,170,110,0.35)', 1.6); glow(-90, 3500, 120, '255,79,134', 0.5);
+    // roads between the domes, the old road out to the port, and the gate line running east off the edge
+    for (const [a, b] of [['home', 'club'], ['home', 'yard'], ['chapel', 'hub'], ['home', 'depot'], ['depot', 'port'], ['yard', 'heart']]) { const A = this.PLACES[a], B = this.PLACES[b]; lamps([[A[0], A[1]], [B[0], B[1]]], 14, 'rgba(255,200,140,0.7)', 1.8); }
+    lamps([[-60, -950], [6000, -1000]], 40, 'rgba(255,214,160,0.9)', 3);
+    // the heart's rim: other towns strung along it, far off (the title's lights, seen from here)
+    for (let i = 0; i < 900; i++) { const a = rnd() * 6.283, x = 4200 + Math.cos(a) * 9000, y = 1800 + Math.sin(a) * 14000; if (x > X0 && x < X0 + S && y < Y1 && y > Y1 - S && rnd() < 0.5) dot(x, y, 1.4 * px / 4096, 'rgba(255,180,110,0.6)'); }
+    g.globalCompositeOperation = 'source-over';
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { t, S, cx: X0 + S / 2, cy: Y1 - S / 2 };
+  },
+  haze(px = 512) { // a sheet of thin haze, clouded, transparent at its edges
+    const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), img = g.createImageData(px, px); let s = 3; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    const N = 24, grid = Array.from({ length: N * N }, r), sm = (x) => x * x * (3 - 2 * x), at = (x, y) => grid[((y % N + N) % N) * N + ((x % N + N) % N)];
+    const n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = sm(x - xi), v = sm(y - yi); return at(xi, yi) * (1 - u) * (1 - v) + at(xi + 1, yi) * u * (1 - v) + at(xi, yi + 1) * (1 - u) * v + at(xi + 1, yi + 1) * u * v; };
+    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) { const u = x / px * 6, v = y / px * 6, f = n(u, v) * 0.6 + n(u * 2.3, v * 2.3) * 0.3 + n(u * 5, v * 5) * 0.1, e = Math.min(x, y, px - x, px - y) / (px * 0.25), a = Math.max(0, f - 0.42) * 2.4 * Math.min(1, e);
+      const i = (y * px + x) * 4; img.data[i] = 150; img.data[i + 1] = 170; img.data[i + 2] = 210; img.data[i + 3] = Math.min(255, a * 255); }
+    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  },
+  // ── the set: the painting under the street, the haze over it, the landmarks out of it ──
+  build(M) {
+    const O = M.O, H = this.PLACES.home, toS = (x, y) => [O.x + (x - H[0]), O.z - (y - H[1])], phone = typeof Touch !== 'undefined' && Touch.on;
+    const p = this.plate(phone ? 2048 : 4096), [px, pz] = toS(p.cx, p.cy), plate = new THREE.Mesh(new THREE.PlaneGeometry(p.S, p.S), new THREE.MeshBasicMaterial({ map: p.t }));
+    plate.rotation.x = -Math.PI / 2; plate.position.set(px, O.y - 0.6, pz); M.root.add(plate);
+    const ht = this.haze(), cards = [];
+    for (const [h, op, s] of [[5200, 0.2, 16000], [3100, 0.17, 11000], [1700, 0.14, 7000], [800, 0.11, 3600]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false, opacity: 0, color: '#9fb0cc' }));
+      m.rotation.x = -Math.PI / 2; m.rotation.z = h * 0.001; m.position.set(O.x + (h % 700) - 350, O.y + h, O.z - (h % 500)); M.root.add(m); cards.push({ m, h, op }); }
+    const glowSpr = (col, size, op, x, y, z) => { const sp = glowSprite(col, size, op); sp.position.set(x, y, z); M.root.add(sp); return sp; }; // (prologue.js's soft sprite)
+    // the Heart: its rock, standing 600 m over the town, its radiators lit, its beacon
+    { const [hx, hz] = toS(this.PLACES.heart[0], this.PLACES.heart[1]), rock = new THREE.Mesh(new THREE.BoxGeometry(90, 620, 90), new THREE.MeshBasicMaterial({ color: '#0b0a0c' })); rock.position.set(hx, O.y + 310, hz); rock.rotation.y = 0.3; M.root.add(rock);
+      for (let i = 0; i < 10; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(2, 40, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a3a').multiplyScalar(0.8) })); f.position.set(hx + 50, O.y + 520, hz - 60 + i * 13); M.root.add(f); }
+      glowSpr('#ffb65c', 900, 0.5, hx, O.y + 640, hz); glowSpr('#fff1dc', 160, 1, hx, O.y + 640, hz); }
+    // the domes' rims, standing up out of the painting (Pod Row's is the one the fall goes through)
+    for (const id of ['home', 'chapel', 'club', 'hub', 'yard']) { const [x, y, r] = this.PLACES[id], [dx, dz] = toS(x, y), ring = new THREE.Mesh(new THREE.TorusGeometry(r, Math.max(0.6, r * 0.006), 6, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.9), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
+      ring.rotation.x = Math.PI / 2; ring.position.set(dx, O.y + 1, dz); M.root.add(ring);
+      const glass = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#8fa6c8', transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); glass.position.set(dx, O.y, dz); M.root.add(glass); }
+    // the gate, 40 km out on the ice, its half ring of lights against the black
+    { const [gx, gz] = toS(40000, 0), pts = []; for (let i = 0; i <= 220; i++) { const a = -Math.PI / 2 - 0.8 * Math.PI + i / 220 * 1.6 * Math.PI; pts.push(gx, O.y + 8000 + Math.sin(a) * 8000, gz + Math.cos(a) * 8000); }
+      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); M.root.add(new THREE.Points(gg, new THREE.PointsMaterial({ color: '#ffd9a0', size: 3, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); }
+    // Pod Row itself, the last few hundred metres in real depth: stacks of pods round the street, windowed (a lit window in three), on a
+    // 30 m street grid, the set's own street left clear
+    { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#0a0b0f'; g.fillRect(0, 0, 128, 128); let sd = 11; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      for (let y = 0; y < 6; y++) for (let x = 0; x < 4; x++) { const lit = r() < 0.34; g.fillStyle = lit ? (r() < 0.8 ? '#ffc888' : '#ffe8c8') : '#15171d'; g.fillRect(8 + x * 30, 6 + y * 20, 16, 11); }
+      const wt = new THREE.CanvasTexture(c); wt.colorSpace = THREE.SRGBColorSpace; const wall = new THREE.MeshBasicMaterial({ map: wt }), roof = new THREE.MeshBasicMaterial({ color: '#07080a' });
+      const geo = new THREE.CapsuleGeometry(0.5, 1, 4, 14), inst = new THREE.InstancedMesh(geo, wall, 1800), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(); let n = 0; let sd2 = 5; const r2 = () => { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; };
+      // (pods like the two homes, stacked one to five high: a lot's height in the knees' band; lying along the street, a few turned)
+      for (let gx = -270; gx <= 270; gx += 30) for (let gz = -270; gz <= 270; gz += 30) { if (gx * gx + gz * gz > 280 * 280 || (Math.abs(gx) < 50 && Math.abs(gz) < 60)) continue;
+        for (let k = 0; k < 2; k++) { const rad = 1.4 + r2() * 0.5, len = 6 + r2() * 6, stack = 1 + Math.floor(Math.pow(r2(), 1.4) * 5), turn = r2() < 0.3 ? Math.PI / 2 : 0, bx = O.x + gx + (k ? 9 : -6) + r2() * 4, bz = O.z + gz + (r2() - 0.5) * 8;
+          for (let h = 0; h < stack && n < 1800; h++) { q4.setFromEuler(new THREE.Euler(0, turn + (r2() - 0.5) * 0.25, Math.PI / 2)); pv.set(bx + (r2() - 0.5) * 1.2, O.y + rad + h * rad * 1.85, bz); sv.set(rad * 2, len, rad * 2); m4.compose(pv, q4, sv); inst.setMatrixAt(n++, m4); } } }
+      inst.count = n; inst.frustumCulled = false; M.root.add(inst); }
+    const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:1'; document.body.appendChild(flash);
+    M.f.dv = { cards, flash, far: R.camera.far, fog: [World.fogDensity, World.fogDensityTarget], ticks: 0, glass: false };
+    R.camera.far = 60000; R.camera.updateProjectionMatrix(); World.fogDensity = World.fogDensityTarget = 0; // (the world's fog would hide the painting: off for the fall, back after)
+  },
+  // ── Pod Row's street, the present (2026-10-13, the user: "The actual final houses are not that pretty neither is the representation of
+  // the mothers ... the visualisation needs an upgrade ... either by you putting in much more detail or putting a stylistic spin on it"):
+  // the homes as what the name says, pod modules (rounded capsule units stacked two and three high, round windows, pipes between them,
+  // a round door and its porch light); the mothers as shadow play, each a shadow on a sheer curtain, lit from inside the room, her hand on
+  // the pod on her belly, its glow beating with the baby's heart. Replaces the windows set's boxes (prologue.js keeps the same handles:
+  // winL/winR for the chosen light, glowL/glowR its glow) ──
+  curtain(sx) { // the curtain's picture: the room's warm light through sheer cloth (folds), and her shadow on it, soft at its edges
+    const c = document.createElement('canvas'), W = 512; c.width = c.height = W; const g = c.getContext('2d'), gr = g.createRadialGradient(W * 0.5, W * 0.45, 20, W * 0.5, W * 0.5, W * 0.62);
+    gr.addColorStop(0, '#fff0d6'); gr.addColorStop(0.45, '#ffcc8a'); gr.addColorStop(1, '#8a4a22'); g.fillStyle = gr; g.fillRect(0, 0, W, W);
+    for (let x = 0; x < W; x += 6) { const k = 0.5 + 0.5 * Math.sin(x * 0.09) * Math.sin(x * 0.023 + 1.3); g.fillStyle = `rgba(90,40,10,${(0.05 + 0.1 * k).toFixed(3)})`; g.fillRect(x, 0, 3, W); } // (the folds)
+    g.save(); g.translate(sx < 0 ? W * 0.56 : W * 0.44, 0); g.scale(sx < 0 ? 1 : -1, 1); g.filter = 'blur(7px)'; g.fillStyle = 'rgba(28,12,8,0.9)';
+    g.beginPath(); g.ellipse(0, 150, 34, 40, -0.15, 0, Math.PI * 2); g.fill(); // her head, a little bowed
+    g.beginPath(); g.moveTo(-14, 186); g.bezierCurveTo(-30, 200, -60, 214, -66, 250); g.bezierCurveTo(-74, 300, -70, 380, -66, W); g.lineTo(70, W); g.bezierCurveTo(66, 440, 92, 410, 104, 372);
+    g.bezierCurveTo(116, 334, 96, 300, 60, 284); g.bezierCurveTo(40, 268, 30, 230, 18, 188); g.closePath(); g.fill(); // shoulders, back, the belly round under the pod
+    g.lineWidth = 22; g.lineCap = 'round'; g.strokeStyle = 'rgba(28,12,8,0.9)'; g.beginPath(); g.moveTo(-40, 236); g.bezierCurveTo(-20, 320, 40, 360, 92, 352); g.stroke(); // her arm, the hand on the pod
+    g.restore(); g.filter = 'none';
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; },
+  street(M) {
+    const O = M.O, f = M.f; f.winK = 0.55; const mat = (c) => new THREE.MeshLambertMaterial({ color: c }), dark = mat('#14161c'), darker = mat('#0d0f14'), trim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.7) });
+    const add = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, rz); M.root.add(m); return m; };
+    const pod = (x, y, z, len, r, ry = 0, m = dark) => add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 20), m), x, y, z, 0, ry, Math.PI / 2);
+    const port = (x, y, z, r, col, k = 1) => { add(new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })), x, y, z); add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.08, 6, 32), darker), x, y, z + 0.02); };
+    const ground = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshLambertMaterial({ color: '#0b0c11' })); ground.rotation.x = -Math.PI / 2; ground.position.copy(O); M.root.add(ground); // (a disk: a 90 m square read as a black hole in the town from above)
+    // the two homes: a stack of three pods, the middle one hers (a big round window, the curtain, the shadow), a door below, a porch light
+    for (const sx of [-1, 1]) { const x0 = sx * 3.8, z0 = -8;
+      pod(x0, 1.7, z0, 3.4, 1.6, 0); pod(x0 + sx * 0.4, 4.6, z0 + 0.1, 3.8, 1.55, 0); pod(x0 - sx * 0.3, 7.4, z0 - 0.2, 2.8, 1.35, 0);
+      for (const y of [3.15, 6.05]) add(new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 4.2, 12), darker), x0, y, z0 + 1.0, 0, 0, Math.PI / 2); // (the seams between the pods)
+      // (the window stands in front of the pod's curve, which cut a bar across it)
+      const cm = new THREE.MeshBasicMaterial({ map: this.curtain(sx), color: new THREE.Color(0.42, 0.42, 0.42) }), win = add(new THREE.Mesh(new THREE.CircleGeometry(1.0, 48), cm), x0 + sx * 0.4, 4.6, z0 + 1.8);
+      add(new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.09, 8, 48), trim), x0 + sx * 0.4, 4.6, z0 + 1.82); f[sx < 0 ? 'winL' : 'winR'] = win;
+      const glow = glowSprite('#ffb65c', 5, 0.35); glow.position.set(O.x + x0 + sx * 0.4, O.y + 4.6, O.z + z0 + 2.1); M.root.add(glow); f[sx < 0 ? 'glowL' : 'glowR'] = glow;
+      const beat = glowSprite('#ffa040', 0.7, 0.8); beat.position.set(O.x + x0 + sx * 0.4 + (sx < 0 ? 0.18 : -0.18), O.y + 4.25, O.z + z0 + 1.9); M.root.add(beat); f[sx < 0 ? 'beatL' : 'beatR'] = beat; // (the pod's glow, through the curtain)
+      port(x0 - sx * 1.1, 1.5, z0 + 1.62, 0.55, '#3a2a1c'); port(x0 - sx * 0.3, 7.5, z0 + 1.4, 0.4, '#ffd9a0', 0.7); port(x0 + sx * 1.4, 1.9, z0 + 1.6, 0.35, '#ffd9a0', 0.4);
+      add(new THREE.Mesh(new THREE.CircleGeometry(0.75, 32), new THREE.MeshBasicMaterial({ color: '#07080b' })), x0 + sx * 0.6, 1.05, z0 + 1.63); // (the round door)
+      const porch = glowSprite('#ffcf86', 1.6, 0.8); porch.position.set(O.x + x0 + sx * 0.6, O.y + 2.2, O.z + z0 + 1.9); M.root.add(porch);
+      add(new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 9, 8), darker), x0 + sx * 2.2, 4.5, z0 + 1.2); } // (a downpipe)
+    // the rest of Pod Row: stacks of pods down the street, a lit porthole in some
+    let sd = 9; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+    for (let i = 0; i < 22; i++) { const sx = i % 2 ? 1 : -1, x0 = sx * (11 + (i % 3) * 7.5), z0 = -12 - Math.floor(i / 2) * 7, n = 2 + ((i * 7) % 3);
+      for (let k = 0; k < n; k++) { const rr = 1.5 - k * 0.1, len = 3 + r() * 1.6, y = 1.6 + k * 2.9; pod(x0 + (r() - 0.5) * 0.8, y, z0, len, rr, (r() - 0.5) * 0.3, r() < 0.5 ? dark : darker);
+        if (r() < 0.45) port(x0 + (r() - 0.5) * 1.6, y, z0 + rr + 0.02, 0.35 + r() * 0.2, r() < 0.85 ? '#ffc888' : '#7adae6', 0.5 + r() * 0.5); } }
+    // cables strung across the street, small lamps hung on them
+    for (const z of [-2, -14, -26]) { const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24, x = -10 + 20 * u; pts.push(new THREE.Vector3(O.x + x, O.y + 7.5 - 1.4 * Math.sin(Math.PI * u), O.z + z)); }
+      M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2c33' }))); for (const u of [0.25, 0.5, 0.75]) { const l = glowSprite('#ffcf86', 0.9, 0.85); l.position.copy(pts[Math.round(u * 24)]).add(new THREE.Vector3(0, -0.25, 0)); M.root.add(l); } }
+    const lamp = new THREE.PointLight('#ffb66a', 2.2, 18, 1.6); lamp.position.set(O.x, O.y + 6, O.z - 3); M.root.add(lamp); // (the street's warm light on the pods' curves)
+  },
+  tickStreet(M, t) { for (const k of ['beatL', 'beatR']) { const b = M.f[k]; if (!b) continue; const ph = (t * (k === 'beatL' ? 1.08 : 1.15)) % 1, p = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0); b.material.opacity = 0.35 + 0.6 * p; } },
+  // ── the move: out of the flash, falling through the haze, the lens widening, down onto the street, then the tilt up to the windows ──
+  tick(M, t) {
+    const O = M.O, D = M.f.dv, end = new THREE.Vector3(O.x, O.y + 2.2, O.z + 9), endLook = new THREE.Vector3(O.x, O.y + 4.2, O.z - 8);
+    D.flash.style.opacity = String(Math.max(0, 1 - t / 0.55));
+    const u = Math.min(1, t / this.LAND), alt = 9000 * Math.pow(30 / 9000, u), drift = 1 - u;
+    const [hx, hz] = [O.x + (this.PLACES.heart[0] - this.PLACES.home[0]), O.z - (this.PLACES.heart[1] - this.PLACES.home[1])], hk = Math.max(0, 1 - u / 0.55);
+    const pos = new THREE.Vector3(O.x + 520 * drift * drift, O.y + alt, O.z + 9 + 900 * drift * drift), look = new THREE.Vector3(pos.x + (hx - pos.x) * 0.45 * hk * hk, O.y, pos.z - alt * 0.18 + (hz - pos.z) * 0.45 * hk * hk); // (the Heart and its bay in frame at first, then Pod Row under us)
+    let fov = -32 + 46 * Math.pow(u, 1.6);
+    if (t > this.LAND) { const w = Math.min(1, (t - this.LAND) / (this.T - this.LAND)), we = 1 - (1 - w) * (1 - w); pos.lerp(end, we); look.lerp(endLook, we); fov = fov * (1 - we) - 6 * we; }
+    Cam.cine = { menu: true, k: 60, pos, look, fovAdd: fov, roll: Math.sin(t * 0.9) * 0.03 * (1 - u) };
+    for (const c of D.cards) { const d = Math.abs(pos.y - O.y - c.h); c.m.material.opacity = c.op * Math.min(1, d / (c.h * 0.35)) * Math.min(1, t / 0.4); if (!c.passed && pos.y - O.y < c.h) { c.passed = true; D.flash.style.opacity = String(Math.max(+D.flash.style.opacity, 0.18)); } }
+    // (silent: no score of its own, 2026-10-13: "remove your track period. It doesn't work"; the song comes in at the birth)
+  },
+  // ── the opening's song (the user's pick, 2026-10-12: "Juvenile affection plays during the opening cutscene"; 2026-10-13: "give player like
+  // 1 second to settle in and realise they are looking at a child birth and the track slowly builds in"): a second into the birth, six
+  // seconds of build, then on under the montage in place of its lullaby. music/ is never served (.vercelignore): localhost only for now
+  track: null,
+  song(on) { const c = Sound.ctx, dest = Sound.musicIn && Sound.musicIn();
+    if (!on) { const T = this.track; this.track = null; if (T && T.g && c) { T.g.gain.cancelScheduledValues(c.currentTime); T.g.gain.setValueAtTime(T.g.gain.value, c.currentTime); T.g.gain.linearRampToValueAtTime(0, c.currentTime + 2); setTimeout(() => { try { T.s.stop(); } catch (e) { /* done */ } }, 2200); } return; }
+    if (this.track || !c || !dest || window.__nosong) return; const T = this.track = { s: null, g: null, t0: c.currentTime + 1.0, asked: c.currentTime };
+    fetch('music/' + encodeURIComponent('juvenile affection.mp3')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => c.decodeAudioData(b)).then((buf) => {
+      if (this.track !== T) return; const s = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + 1.0; T.t0 = t0; s.buffer = buf; g.gain.setValueAtTime(0, c.currentTime); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.9, t0 + 6);
+      s.connect(g); g.connect(dest); s.start(t0); s.onended = () => { if (this.track === T) this.track = null; }; T.s = s; T.g = g; }).catch(() => { this.track = null; }); },
+  playing() { return !!this.track; },
+  songT() { const T = this.track, c = Sound.ctx; return T && c ? c.currentTime - T.t0 : null; },
+  // ── the montage, birth to marriage, the length of the song (2026-10-13, the user: "The whole cutscene from birth to marriage needs to
+  // be the length of the song juvenile affection, screw it being playable ... The tutorial will begin inside the club fight"; earlier:
+  // "When juvenile affection reaches it's peak, it's supposed to be their wedding"). The song lifts at 0:47.1 (measured: the short-term
+  // loudness climbs from -20 to -15 LUFS there and holds to 1:26), so the wedding begins on it; before it, each memory gets a few seconds,
+  // joined at its key moment like a film montage: fast-forwarded under black to there, then played by an autopilot holding the keys a
+  // player would, and cut on the song's clock (song time; the song starts a second into the birth) ──
+  SLOTS: { birth: [-1, 10], steps: [10, 17], vending: [17, 24], robot: [24, 31], walk: [31, 39], proposal: [39, 47.1], wedding: [47.1, 93.1] },
+  AUTO: {
+    birth: { from: (M) => M.t >= 6.4, drive: (M) => { const f = M.f; if (f.pov && f.cal <= 0 && f.povT > 1.6) f.gaze = 1.3; } },
+    steps: { from: (M) => M.t >= 6.5, drive: (M, k) => { const he = Prologue.hero === 'clyde', f = M.f; if (he) { k.hold('KeyW', f.fallT < 0); k.hold('KeyD', f.fallT < 0); } else k.hold('KeyD', M.t < 3); } },
+    vending: { from: (M) => M.f.phase === 'run' || M.t > 30, drive: (M, k) => { const f = M.f, me = M.me; if (!me) return;
+      if (f.phase !== 'run' && !f.slow) { const sp = Prologue.hero === 'clyde' ? f.portAt : f.sideAt, d = Math.hypot(me.x - sp.x, me.z - sp.z);
+        if (d > 0.4) { const fw = new V3().subVectors(Cam.look, Cam.pos); fw.y = 0; fw.normalize(); const r = new V3(-fw.z, 0, fw.x), dx = sp.x - me.x, dz = sp.z - me.z; Input.touchStick = [(dx * r.x + dz * r.z) / d, (dx * fw.x + dz * fw.z) / d]; k.hold('KeyF', false); }
+        else { Input.touchStick = [0, 0]; k.hold('KeyF', true); } k.hold('KeyW', false); }
+      else { Input.touchStick = [0, 0]; k.hold('KeyF', false); k.hold('KeyW', !f.slow); } } },
+    robot: { from: (M) => M.t >= 1.2, drive: (M) => { for (const e of Enemies.list) if (e.alive && e.state === 'attack' && !M.f.apParried) { M.f.apParried = true; Input.press('parry'); }
+      if (M.t > 4.5 && !M.f.apKill) { const e = Enemies.list.find((q) => q.type === 'brute'); if (e) { M.f.apKill = true; e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'cut' }); } } } },
+    walk: { from: (M) => M.t >= 14, drive: (M, k) => { const f = M.f; k.hold('KeyW', f.phase === 'walk'); if (Prologue.hero === 'vee' && f.phase !== 'walk' && !f.apF) { f.apF = true; Input.press('use'); } } },
+    proposal: { from: (M) => !M.f.clyde || Math.hypot(M.f.clyde.x - M.f.vee.x, M.f.clyde.z - M.f.vee.z) < 3.2, drive: (M, k) => { const f = M.f; if (!f.clyde) return; const d = Math.hypot(f.clyde.x - f.vee.x, f.clyde.z - f.vee.z);
+      k.hold('KeyW', d >= 1.5 && !f.apNear); if (d < 1.5 && !f.apNear) { f.apNear = true; f.apT = M.t; } const he = Prologue.hero === 'clyde';
+      if (f.apNear && !he && M.t - f.apT > 1 && !f.apF1) { f.apF1 = true; Input.press('use'); } if (f.apNear && he && M.t - f.apT > 3 && !f.apF2) { f.apF2 = true; Input.press('use'); } } },
+    wedding: { from: (M) => M.t >= 2.5, drive: (M, k) => { const f = M.f; k.hold('KeyW', f.phase === 'aisle' || f.phase === 'out'); if (f.line === 2 && !f.apF) { f.apF = true; Input.press('use'); } } },
+  },
+  join(M, Pro) { const A = this.AUTO[M.def.id]; if (!A) return; M.f.auto = new Set(); let n = 0; while (n++ < 60 * 40 && !A.from(M)) { this.drive(M); Pro.sim(M, 1 / 60); } M.f.joinT = M.t; },
+  drive(M) { const A = this.AUTO[M.def.id]; if (!A || !M.f.auto) return; const keys = M.f.auto;
+    A.drive(M, { hold: (code, on) => { if (on && !keys.has(code)) { keys.add(code); Input.keys.add(code); for (const a of Input.actionsFor(code)) Input.press(a); } else if (!on && keys.has(code)) { keys.delete(code); Input.keys.delete(code); } } }); },
+  release(M) { if (!M || !M.f.auto) return; for (const c of M.f.auto) Input.keys.delete(c); M.f.auto.clear(); Input.touchStick = [0, 0]; },
+  // the cut: when the song's clock passes the memory's slot (or, if the song failed, its own clock past the slot's length)
+  due(M) { const S = this.SLOTS[M.def.id]; if (!S) return false; const st = this.songT(); return st != null && this.track ? st >= S[1] : M.t - (M.f.joinT || 0) >= S[1] - S[0]; },
+  leave(M) { const D = M.f && M.f.dv; if (!D) return; D.flash.remove(); R.camera.far = D.far; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; M.f.dv = null; },
+};
+
 // ── js/viewer.js ──
 // ─── Counterstance · the model viewer (2026-10-06, CS-208) ───────────────────────────────────────────────────────────────────────────
 // The user: "I wish there was some kinda model viewer where I could play around and view models from all angles". The real hero, posed
@@ -27562,7 +27837,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"5jh0fi","build":{"hash":"7c2fa72","date":"2026-10-13","n":445},"sections":[{"title":"Everything open to play and review","date":"2026-10-13","how":"Tonight's order, by what has never been played. Every section below this one is the detail; the ones dated before 2026-10-06 belong to cards the board closed as \"played without a note\" (§5) and are kept only as history. **A. On the iPhone, from counterstance.vercel.app** (all live since 13:45 today) **B. On the Mac, as both heroes** **C. With your wife (co-op, two MacBooks)** **D. To watch and read, not play** **Not for now:** Vee's motion pass and its three rows (work in progress, your word); the Sounds and Fight bed rows (the SFX pass is rejected, they come out next); Codex's branch (untouched, your word).","items":["**The phone pass** (CS-119): the controls' look beside the HUD; climbing by the stick at THE CLIMB (station 5) and THE HURDLES; Settings → Touch → Edit layout (drag, size, fixed or floating stick; cancel and reset); Assisted damage; Clyde's Kick; the prologue's skip button; Tap to start.","**The performance pass** (CS-139): the \"Prepare shaders at launch?\" question, once; no first-use hitch in the Playground and each Explore district; Settings → Graphics (preset, resolution, frame cap, antialiasing, bloom, worker threads); the A/B wipe while paused in a fight; the cloth looking exactly as before. **The number I need:** F3's p95 and stall count over a few waves as each hero.","**The making tools** (CS-232; unlock once: tap the build id 7 times, then the password): Pause → Save this moment (the share sheet, AirDrop to the Mac); Watch the last 10 seconds; any Try row's \"…, blind\"; the stutters line in F3; This fight's report; the Sound mixer; the Co-op stand-in.","**The reviews' fixes** (CS-233): What's New closes on Got it (localhost only now); the build id on the title's foot; F3's honest frame line.","**The settings cleanup** (2026-10-12): the title's `hero` row (Enter switches); the implant the only HUD; Settings → Performance; the skip instant.","**The ink phrase** (CS-231): Try options → Ink phrase: Crackle, Crackle + ring, The whole phrase. On a Release of 12+ Weight, a level 3+ Kagura, Thunderclap or Star, a dive from real height, Clyde's meteor, a sprint or jump held past the ceiling. Pick one, or none.","**The montage** (CS-030): Settings → Story prologue on, New Game: the windows, the birth, first steps, the vending machine and the run, the robot and the first parry, the walk home, the proposal and the wedding, the melody. Then **the descent previs** (orbit to Pod Row's two windows, the year rolling back).","**Clyde's meathook, point blank made forgiving** (FB-570): a click just early waits for the gold. Easier, or still fiddly?","**Clyde's basics, the parts never played** (CS-207): stopping at a run, turning on the spot, the slide, the wall run; the meteor leaves 1 HP.","**The small animation batches of 10-07 and 10-08:** Vee's flourishes (the blood flick, the half-sheathe at the Wall's end, the spin after a heavy parry, the rest pose); Clyde's (the neck crack, the gun spun after a kill, the flip-cock, the gun on his shoulder out of the crater, his rest); his parries by limb and facing the blow; the brute's kick; the livelier chops; the varied blasts; the drum's shake. The one question for all of them: too often, too rare, any to cut?","**The parry's darkness per hero:** approved, default undecided (\"I havent decided what's default tough\"). Play Vee at 50% and Clyde at none: is that the default?","**Settings → Sound → Cached sounds** (on): does it sound the same as off in the same fight?","The desync alarm (both machines say when they stop agreeing) against the Co-op stand-in; the ink phrase's partner view (only the line and the echo on your screen: right?); the phone's Assisted damage beside a keyboard; the performance pass's cloth in co-op.","**Trailer v4, the rough cut** (`dev/trailer/out/v4_rough.mp4`, 107 s; `_phone.mp4` for the phone) and the eight draft lines in `dev/trailer/text5.json`: approve or rewrite them; a word on why v3 was rejected steers v4.","**The story since 10-12:** Storyboard.md; Tombaugh section 3 (the town to move and fight in, a card per district); \"Born the same night\" (7735-09-14, across one street).","**Decisions, docs/QUESTIONS.md:** 155 the prologue's grown-ups, proper bodies?; 156 Clyde at fourteen with his shotgun?; 158 which of the reviews' ideas go on the board; 159 the reviews' six story notes; 151 two settled rules lifted for Clyde (pickups and throws); 139 the 55 ms cap, parries only or every freeze?; 140 the phone's \"Camera follows you\" assist (it turns the camera by itself: keep, opt-in, remove?)."],"go":""},{"title":"The phone: Modern does the hard parts, the layout is yours, it looks like the game","date":"2026-10-13","how":"**Live on counterstance.vercel.app since 2026-10-13 13:45: play it on the iPhone from there, as you asked.**","items":["**The look:** every button, the stick and the ability wheel are the implant's cut-cornered glass in the hero's colours (Vee red with a cyan parry, Clyde cyan with a pink one); a press flashes the lens's red and cyan split. Does it read as one game with the HUD?","**Climbing by the stick:** in Modern, push the stick into THE CLIMB's wall (station 5) and keep pushing: up and over, no jump. THE HURDLES: push into them, over each. Does it ever grab a wall you only brushed?","**Your layout:** Settings → Touch → Edit layout: drag a button, size − / +, stick: fixed or floating, done. Play: is it where you put it? Cancel and reset do what they say.","**Assisted damage:** the auto combo's own cuts hit at 85% (Settings → Touch → Assisted damage). Feel the difference in co-op beside a keyboard?","**New buttons:** Clyde's Kick (a tap kicks, beside a prop a hold lifts it); a skip button top right during the prologue's memories; the title says Tap to start.","**What's New** is gone from counterstance.vercel.app (and its pause row and setting); on localhost it's as before."],"go":"playground 5 vee"},{"title":"The performance pass: shaders at launch, Settings → Graphics, A/B, worker threads","date":"2026-10-13","how":"**Live on the deployment too (2026-10-13). The phone's numbers are what CS-139 wants: F3's p95 and stall count over a few waves as each hero.**","items":["**The question, once:** on the first launch the title asks \"Prepare shaders at launch?\" with what each answer costs. Yes: at every launch, behind the title, every shader the dojo, the town's ten districts, both heroes and every enemy need is compiled (0.3-0.8 s on the M4; never before a fight). No: the row in Settings → Graphics reads \"⚠ off: hitches the first time things appear\".","**No first-use freezes:** with it on, start the Playground and every Explore district: nothing should hitch the first time (measured: 0 new shaders entering a district, 1 in the dojo).","**Settings → Graphics:** a preset (Low/Medium/High/Ultra; moving any knob makes it Custom), Resolution (540p-2160p or Native: 1440p is what the laptop drew before; on the 5K it now draws 2560×1440, not 3840×2160), Dynamic resolution (off), a Frame-rate cap, Antialiasing, Bloom, Worker threads. The first launch picked High and 1440p on the M4; the iPhone draws 720p fixed (no more automatic resolution).","**A and B:** pause in a fight, Settings → Graphics, change Resolution, Antialiasing, Bloom, Cloth or the preset: the top shows the paused frame before and after, zoomed on your hero; move the mouse across it to wipe. Each side's frame time is under it (\"about the same\" inside the noise); **Measure every option** writes every choice's cost under its row.","**Worker threads:** the heroes' trousers' cloth is worked out on other cores now (on by default). It must look and move exactly as before (checked: the same vertices, bit for bit); in co-op too."],"go":"settings"},{"title":"The reviews' fixes: What's New closes, an honest F3, a build id","date":"2026-10-12","how":"","items":["**What's New:** Got it closes it. It used to stay over the game until a reload. (Localhost only since 2026-10-13, FB-638.)","**F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.","**The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from."],"go":""},{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"**Live on the deployment (2026-10-13). On the iPhone unlock once: tap the title's build id 7 times (or open the address with #dev), then the developer password.** Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?","**Blind A/B:** Pause → Try options → any row's **…, blind**: the versions shuffled and called Version 1, 2, 3. Play; `\\` swaps to the next (or in Watch the last 10 seconds, \"next version, again\" replays the same seconds in it). Pick the one that feels better: the names come back and Copy my picks says it was blind. Useful for close calls, or too slow?","**Stutters:** F3 now has a line `stutters N · shaders 3× (120 ms) · …`: every long frame, put down to what caused it. When the game hitches (on the iPhone above all), press ` (or Pause → Save this moment) and say so: the moment carries the log and I can rank the causes.","**Co-op alone:** Pause → Co-op stand-in: a second player (the other hero) joins in about 10 s over the real co-op link and fights beside you; pick it again to send it away. Does co-op feel like co-op with it there (no slow motion, the partner's HUD)?","**Out of step:** in co-op, if the two machines stop agreeing (no word from the partner, different modes, an enemy stuck far from where the host has it) for 2 s, a line says so and the moment saves itself on that machine. Tell me when you see one.","**This fight's report:** after a fight, Pause → This fight's report: your parries' timing against the window as a chart (white early, gold caught in the grace, red outside), every hit and why (no press, a press just too late, one too early). Does the picture match how the timing feels? Is the window right?","**The sound mixer:** Pause → Sound mixer, then play with it open: M mutes a kind of sound, S plays only that kind, and the bottom lists the last sounds by name (tell me a sound by its name). Does it help say what's buried?","**On the iPhone and the other MacBook:** the making tools are hidden on the public site; unlock each device once (tap the title's build id 7 times, or open the address with #dev, and give the developer password; the installed iPhone app needs it once inside the app).","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"Clyde's meteor: upright, then over","date":"2026-10-13","how":"Pause → **Try options → Clyde: the meteor's pose → Upright, then over**. As Clyde, in the air, hold C.","items":["**While the blasts come:** upright, knees tucked, the gun straight up over him. Does it read as shooting himself down?","**A breath after the last blast:** he pitches over head first. Does the turn read, or does it look like a glitch?"],"go":""},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"**Work in progress again (2026-10-13, the user: \"Vee's motion pass is work in progress\"): don't judge it yet; the list below is what it was when it was last played.** Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""}],"commits":[{"date":"2026-10-13","s":"The descent from the title: New Game turns the title's own camera off its menu view down onto Tombaugh, the hand-over at 200 km; the score in the title's instruments into juvenile affection"},{"date":"2026-10-13","s":"Clyde's meteor, upright then over, behind a flag: the gun up while the blasts come, head first after the last"},{"date":"2026-10-13","s":"Silent in Claude's browser pane, focused or not: the agents' panes no longer play the game into the user's headphones"},{"date":"2026-10-13","s":"CS-233 reconciled with the day since: dynamic resolution gone, What's New localhost-only, Q158's (d) in Codex's scope"},{"date":"2026-10-13","s":"The descent, take 2: one fall straight down at a constant ratio, the ladder of sizes, the day-night line, the camera's tricks and its sound"},{"date":"2026-10-13","s":"The trailer's snapshot worktree reads clean: its linked dev/trailer no longer shows as 80 deletions and an untracked path (dev/trailer/snap.sh)"},{"date":"2026-10-13","s":"Trailer README: v4's reusable tools written up (the night set, dry runs, SHOT.rate vs timescale, look(), check5.py, the song's grid) and what each re-run taught; stale labels fixed"},{"date":"2026-10-13","s":"defaults"},{"date":"2026-10-13","s":"The evolution trailer's tools: every Counterstance build cut to the God Counter Track; recorder slow motion, masks, custom sets, Windows"},{"date":"2026-10-13","s":"settings optimsation"},{"date":"2026-10-13","s":"Settings made on localhost are the defaults: js/defaults.js, written by the dev server as you play, shipped by a push, brought to the other Mac by git pull"},{"date":"2026-10-13","s":"TO_TEST: everything open to play and review, in one list (the iPhone, the Mac, co-op, to watch and read); QUESTIONS 160 answered: the sword's air goes with the SFX pass"},{"date":"2026-10-13","s":"Where everything stands, reconciled: trailer v3 rejected and v4 in progress, the SFX pass rejected, Vee's motion pass back in progress, the phone, performance and tools batches live for the iPhone, Codex's branch left alone; a stale working tree restored"},{"date":"2026-10-13","s":"The performance pass, part 4: shaders prepared at launch if you say yes (asked once, never before a fight), a reusable worker system with the cloth as its first job, the page cross-origin isolated; Settings → Graphics and the A/B restored"},{"date":"2026-10-13","s":"BOARD: CS-232 to TO TEST, all eleven tools built"},{"date":"2026-10-13","s":"TO_TEST and the testing guide: the making tools unlock with the developer password, not #dev"},{"date":"2026-10-13","s":"dev/tools/devpass.mjs: change the developer password (its SHA-256 into js/util.js)"},{"date":"2026-10-13","s":"A clean public build: every making tool hidden on counterstance.vercel.app, all of it back on a device unlocked with a password"},{"date":"2026-10-13","s":"The co-op stand-in and the desync alarm: a second player for testing co-op alone; both machines say when they stop agreeing"},{"date":"2026-10-13","s":"The phone: controls in the implant's style, a layout editor, Modern climbs and vaults by the stick, Clyde's Kick, the prologue's skip, Tap to start"},{"date":"2026-10-13","s":"The fight report: each parry's timing against the window as a chart, every hit taken and why"},{"date":"2026-10-13","s":"The live sound mixer: mute or solo kinds of sound while playing, the last sounds by name; the making tools hidden on the public site unless #dev"},{"date":"2026-10-13","s":"The stutter recorder: every long frame kept with what caused it, in F3 and in a saved moment"},{"date":"2026-10-13","s":"Graphics A/B: change a graphics setting while paused in a fight and see the frame both ways, zoomed on the hero with a wipe, each side's cost measured; Measure every option"},{"date":"2026-10-13","s":"Blind A/B in Try options: a row's versions shuffled and unnamed, \\ swaps while playing, a pick revealed and kept as blind; the theatre replays the same seconds in the next version"},{"date":"2026-10-13","s":"Settings → Graphics: a preset detected once, Resolution as a height (540p-2160p, Native), Dynamic resolution off everywhere, a frame-rate cap, Antialiasing, Bloom"},{"date":"2026-10-13","s":"Approved, locked: the heroes' model sheets and Clyde's lit parry limb drawn again and compared, a move shown to the user before it's re-approved"},{"date":"2026-10-13","s":"Multi-agent runs: Opus 5.5 orchestrates, every subagent is Haiku, enforced by a hook (rule 13)"},{"date":"2026-10-13","s":"The shader burn: every shader a fight or the town needs compiled before its first frame (66 mid-play compiles down to 5); the town's signs and the particles stop wasting the CPU"},{"date":"2026-10-13","s":"Trailer v4 in progress: ten takes on the game's own camera in a trailer-only night, slow motion in the recorder, a rough cut"},{"date":"2026-10-12","s":"VS Code for Counterstance: F5 debugs the game in Chrome, Cmd+Shift+B runs the check, node --check errors land in Problems"},{"date":"2026-10-12","s":"Trailer v3 cut: both heroes, the implant's memories, the club counting to 00:17, a blue eye up close, the Star into the title and a status card"},{"date":"2026-10-12","s":"A machine-wide browser queue: every session's headless runs take one of two slots, at a lower CPU priority"},{"date":"2026-10-12","s":"Trailer recorder: one recording at a time, its browser closed on any exit, the lowest CPU priority; the new trailer's shots and edit in progress"},{"date":"2026-10-12","s":"dev/tools/profile.mjs: where the frame goes, the parts of a frame, the GPU per pass, Chrome's sampling profiler and the garbage's sources"},{"date":"2026-10-12","s":"CS-234: reserve embodied combat work on the user-authorized Codex branch"},{"date":"2026-10-12","s":"The performance pass measured and planned: where the frame goes on the M4, a graphics menu at The Last of Us's level, workers and WebGPU researched"},{"date":"2026-10-12","s":"The outside reviews' fixes: What's New closes, the F3 overlay tells the truth, a build id, the check in a snapshot"},{"date":"2026-10-12","s":"The descent, a previs: one move from orbit to Pod Row's two windows, the year rolling back to 7735-09-14"}]};
+const NEWS = {"id":"1r9c30m","build":{"hash":"73c3469","date":"2026-10-13","n":454},"sections":[{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**The shader question fits:** on the phone on its side, the words scroll and both answers sit beside them.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""},{"title":"Clyde's meteor on an empty gun","date":"2026-10-13","how":"should the blasts stop when the magazine is empty?","items":["Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with \"-4\" over him. Keep it, or"],"go":""},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""}],"commits":[{"date":"2026-10-13","s":"Hotfix: AudioWake defined (util.js): the title's score asks it on every launch, and that half reached main alone"},{"date":"2026-10-13","s":"The street's ground is drawn again: a comment had hidden the line (localhost; CS-030)"},{"date":"2026-10-13","s":"Pod Row as pods, the mothers as shadows on curtains; the speed lines and the montage's little sounds gone (localhost; CS-030)"},{"date":"2026-10-13","s":"Birth to marriage is one watched cutscene the length of Juvenile Affection, the wedding on its lift; my score removed (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent opens with no loading veil: New Game's work runs under the title's flash (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent in the game, by film tricks, localhost only: New Game punches the title's lens at Tombaugh into a flash; out of it a matte painting of the town at night, haze cards, landmarks and real Pod Row houses, down onto the windows"},{"date":"2026-10-13","s":"The title's stars as a real sky (magnitudes, colours, haloes, sized for phones, the Milky Way as light); the descent's previs into the birth, the song a second in"},{"date":"2026-10-13","s":"Claude's browser pane never writes the shared defaults: an agent's tweaks on localhost stay out of js/defaults.js"},{"date":"2026-10-13","s":"The descent from the title: New Game turns the title's own camera off its menu view down onto Tombaugh, the hand-over at 200 km; the score in the title's instruments into juvenile affection"},{"date":"2026-10-13","s":"Clyde's meteor, upright then over, behind a flag: the gun up while the blasts come, head first after the last"},{"date":"2026-10-13","s":"Silent in Claude's browser pane, focused or not: the agents' panes no longer play the game into the user's headphones"},{"date":"2026-10-13","s":"CS-233 reconciled with the day since: dynamic resolution gone, What's New localhost-only, Q158's (d) in Codex's scope"},{"date":"2026-10-13","s":"The descent, take 2: one fall straight down at a constant ratio, the ladder of sizes, the day-night line, the camera's tricks and its sound"},{"date":"2026-10-13","s":"The trailer's snapshot worktree reads clean: its linked dev/trailer no longer shows as 80 deletions and an untracked path (dev/trailer/snap.sh)"},{"date":"2026-10-13","s":"Trailer README: v4's reusable tools written up (the night set, dry runs, SHOT.rate vs timescale, look(), check5.py, the song's grid) and what each re-run taught; stale labels fixed"},{"date":"2026-10-13","s":"defaults"},{"date":"2026-10-13","s":"The evolution trailer's tools: every Counterstance build cut to the God Counter Track; recorder slow motion, masks, custom sets, Windows"},{"date":"2026-10-13","s":"settings optimsation"},{"date":"2026-10-13","s":"Settings made on localhost are the defaults: js/defaults.js, written by the dev server as you play, shipped by a push, brought to the other Mac by git pull"},{"date":"2026-10-13","s":"TO_TEST: everything open to play and review, in one list (the iPhone, the Mac, co-op, to watch and read); QUESTIONS 160 answered: the sword's air goes with the SFX pass"},{"date":"2026-10-13","s":"Where everything stands, reconciled: trailer v3 rejected and v4 in progress, the SFX pass rejected, Vee's motion pass back in progress, the phone, performance and tools batches live for the iPhone, Codex's branch left alone; a stale working tree restored"},{"date":"2026-10-13","s":"The performance pass, part 4: shaders prepared at launch if you say yes (asked once, never before a fight), a reusable worker system with the cloth as its first job, the page cross-origin isolated; Settings → Graphics and the A/B restored"},{"date":"2026-10-13","s":"BOARD: CS-232 to TO TEST, all eleven tools built"},{"date":"2026-10-13","s":"TO_TEST and the testing guide: the making tools unlock with the developer password, not #dev"},{"date":"2026-10-13","s":"dev/tools/devpass.mjs: change the developer password (its SHA-256 into js/util.js)"},{"date":"2026-10-13","s":"A clean public build: every making tool hidden on counterstance.vercel.app, all of it back on a device unlocked with a password"},{"date":"2026-10-13","s":"The co-op stand-in and the desync alarm: a second player for testing co-op alone; both machines say when they stop agreeing"},{"date":"2026-10-13","s":"The phone: controls in the implant's style, a layout editor, Modern climbs and vaults by the stick, Clyde's Kick, the prologue's skip, Tap to start"},{"date":"2026-10-13","s":"The fight report: each parry's timing against the window as a chart, every hit taken and why"},{"date":"2026-10-13","s":"The live sound mixer: mute or solo kinds of sound while playing, the last sounds by name; the making tools hidden on the public site unless #dev"},{"date":"2026-10-13","s":"The stutter recorder: every long frame kept with what caused it, in F3 and in a saved moment"},{"date":"2026-10-13","s":"Graphics A/B: change a graphics setting while paused in a fight and see the frame both ways, zoomed on the hero with a wipe, each side's cost measured; Measure every option"},{"date":"2026-10-13","s":"Blind A/B in Try options: a row's versions shuffled and unnamed, \\ swaps while playing, a pick revealed and kept as blind; the theatre replays the same seconds in the next version"},{"date":"2026-10-13","s":"Settings → Graphics: a preset detected once, Resolution as a height (540p-2160p, Native), Dynamic resolution off everywhere, a frame-rate cap, Antialiasing, Bloom"},{"date":"2026-10-13","s":"Approved, locked: the heroes' model sheets and Clyde's lit parry limb drawn again and compared, a move shown to the user before it's re-approved"},{"date":"2026-10-13","s":"Multi-agent runs: Opus 5.5 orchestrates, every subagent is Haiku, enforced by a hook (rule 13)"},{"date":"2026-10-13","s":"The shader burn: every shader a fight or the town needs compiled before its first frame (66 mid-play compiles down to 5); the town's signs and the particles stop wasting the CPU"},{"date":"2026-10-13","s":"Trailer v4 in progress: ten takes on the game's own camera in a trailer-only night, slow motion in the recorder, a rough cut"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────

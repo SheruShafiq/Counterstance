@@ -37,7 +37,7 @@ const Deflect = {
     // 0 none (his: the flash, the sparks, the ring and the freeze still sell it; rule 3's exception, the user's)
     const pk = clamp01(Settings.get(P.def.parryDark || 'parryDarkVee') ?? 0.5), blackout = (t) => { if (pk <= 0.001) return; FX.blackout(t * pk); FX.darkLift = Math.max(FX.darkLift, (1 - pk) * 0.45); };
     const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
-    const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
+    const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(t, PARRY_FREEZE_CAP); // one short stop for every parry: never a hitch in the rhythm (capped after the hit-stop slider)
     switch (cls) {
       case 'light': {
         freeze(PARRY_FREEZE); blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');

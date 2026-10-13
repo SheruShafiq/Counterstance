@@ -1301,7 +1301,7 @@ check('theatre', () => {
 // ── Blind A/B (CS-232): a Try options row shuffled and unnamed; \ swaps; a pick reveals and is kept as blind; the theatre replays the
 // same seconds in the next version and you go back into the fight in the one you last watched (js/variant.js, js/theatre.js) ──
 check('blindTest', () => {
-  const bad = [], id = 'inkPhrase', was = Variant.get(id), votes0 = JSON.stringify(Variant.votes);
+  const bad = [], id = 'veeSprint', was = Variant.get(id), votes0 = JSON.stringify(Variant.votes);
   Variant.build(); Variant.blindStart(id); const b = Variant.blind, row = document.querySelector(`.try-row[data-id="${id}"]`);
   const labels = [...row.querySelectorAll('.try-opt .mi-k')].map((e) => e.textContent);
   if (!labels.every((t) => /^Version \d$/.test(t))) bad.push('names shown: ' + labels.join('/'));
@@ -1431,4 +1431,16 @@ check('shared defaults', async () => {
     if (JSON.parse(localStorage.getItem('cs3_settings_v1')).grain !== 0.41 || DefaultsSync.on !== false) bad.push('a failed write lost the value');
   } finally { window.fetch = f0; DefaultsSync.on = null; if (s0 == null) localStorage.removeItem('cs3_settings_v1'); else localStorage.setItem('cs3_settings_v1', s0); Settings.load(); }
   return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'old shared values reset once, own values kept, one write per burst, local keys never written, a failed write stays in the browser' };
+});
+
+// ── Rule 2 under any hit-stop (2026-10-13): Settings → Hit-stop scales every freeze, and a parry's must still stop at 55 ms. The slider used to
+// scale after the cap (the user's 1.5 had a heavy parry standing 82 ms); the cap now holds after it (time.js freeze, deflect.js) ──
+check('parryCap', () => {
+  const bad = [], hs0 = Settings.get('hitstop');
+  try {
+    for (const hs of [1, 1.5, 2]) { Settings.v.hitstop = hs; Time.reset(); Time.freeze(PARRY_FREEZE_HEAVY, PARRY_FREEZE_CAP); if (Time.hitstop > PARRY_FREEZE_CAP + 1e-9) bad.push(`at ${hs}: ${Math.round(Time.hitstop * 1000)} ms`); }
+    Settings.v.hitstop = 2; Time.reset(); Time.freeze(0.08); if (Math.abs(Time.hitstop - 0.16) > 1e-9) bad.push('a kill no longer scales');
+    if (!/_freeze\(t, PARRY_FREEZE_CAP\)/.test(String(Deflect.fx))) bad.push('the parry no longer passes the cap to Time.freeze');
+  } finally { Settings.v.hitstop = hs0; Time.reset(); }
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'a heavy parry stops at 55 ms at hit-stop 1, 1.5 and 2; a kill still scales' };
 });

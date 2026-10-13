@@ -16,8 +16,6 @@ const UISkin = {
   .overlay:not(#title) { background: rgba(0,0,0,0.74); backdrop-filter: blur(2px); -webkit-backdrop-filter: blur(2px); }
   .overlay:not(#title) > .panel { background: #050506; border: 1px solid var(--sk-faint); border-radius: 3px; box-shadow: 0 24px 80px rgba(0,0,0,0.65); padding: 0 26px 22px; gap: 16px; }
   .sk-bar { display: flex; align-items: center; gap: 7px; margin: 0 -26px; padding: 9px 14px; border-bottom: 1px solid var(--sk-faint); font: 400 12px/1 var(--mono); color: var(--sk-dim); letter-spacing: 0.02em; }
-  .sk-bar i { width: 9px; height: 9px; border-radius: 50%; background: rgba(242,241,236,0.18); }
-  .sk-bar span { margin-left: 8px; }
   .overlay:not(#title) .eyebrow { font: 400 13px/1.4 var(--mono); letter-spacing: 0.02em; text-transform: none; color: var(--sk-dim); }
   .overlay:not(#title) .eyebrow::before { content: "$ "; color: var(--sk-dim); }
   .overlay:not(#title) h2 { font: 600 clamp(30px, 5vw, 48px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; }
@@ -95,7 +93,7 @@ const UISkin = {
   dress() {
     for (const sec of document.querySelectorAll('section.overlay:not(#title), div.overlay')) {
       const panel = sec.querySelector(':scope > .panel'); if (!panel || panel.querySelector(':scope > .sk-bar')) continue;
-      const bar = document.createElement('div'); bar.className = 'sk-bar'; bar.innerHTML = `<i></i><i></i><i></i><span>${this.PATHS[sec.id] || '~/counterstance/' + sec.id}</span>`;
+      const bar = document.createElement('div'); bar.className = 'sk-bar'; bar.innerHTML = `<span>${this.PATHS[sec.id] || '~/counterstance/' + sec.id}</span>`; // the path alone: no window dots (the user, 2026-10-13: "Also don't like macbook window interaction buttons")
       panel.insertBefore(bar, panel.firstChild);
     }
   },

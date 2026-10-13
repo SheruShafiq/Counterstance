@@ -728,7 +728,6 @@ Object.assign(Player, {
     FX.burst(this.x, this.y + 0.2, this.z, 16, { dir: [-dx, 0.4, -dz], spread: 1, speed: [3, 9], colors: ['#ffffff', '#cfefff'], life: [0.1, 0.3] });
     Cam.kickDir(-dx, 0, -dz, 1.2); Cam.addTrauma(0.15 + 0.2 * charge);
     Sound.rushLaunch(this.rushBonus);
-    if (this.rushBonus / MV.RUSH_GAIN > 3) FX.phrase(this.x, this.y + 1, this.z, 'rush', Math.min(1, (this.rushBonus / MV.RUSH_GAIN - 3) / 4), '#bfe9ff', dx, dz); // extreme: charged past the strain's ceiling
   },
   stateLaunch(dt) { // the step itself: a beat of full commitment
     this.gravity(dt); this.move(dt);
@@ -1071,7 +1070,6 @@ Object.assign(Player, {
     const pct = clamp01((v - 35) / 160); // small dives nearly free; the biggest leave exactly 1 HP
     if (pct > 0) { this.hp = Math.max(1, this.hp - this.maxHp * pct); FX.redFlash = Math.max(FX.redFlash, pct); }
     Sound.diveImpact(v); this.swelled = false;
-    if (v > 35) FX.phrase(x, y + 0.6, z, 'land', clamp01((v - 35) / 60), heat > 0 ? COL.ember : COL.gold, Math.sin(this.yaw), Math.cos(this.yaw)); // extreme: a dive that costs health
     this.squash(Math.max(0.55, 0.8 - v * 0.004));
     FX.impactLines(x, y + 0.2, z, { n: 14 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.16, r0: 0.8, color: heat > 0 ? '#ffd2a0' : '#ffffff', width: 0.035 });
     FX.impactLines(x, y + 0.5, z, { n: 8, len: [1, 2.5], dir: [0, 1, 0], spread: 0.5, life: 0.14, r0: 0.3 });
@@ -1274,7 +1272,6 @@ Object.assign(Player, {
     Cam.kickDir(0, -1, 0, 0.6 + k * 0.5); Cam.punchZoom(-0.015 * (1 + tier)); Cam.addTrauma(0.08 + tier * 0.06);
     this.squash(1.16 + c * 0.06 + tier * 0.05);
     if (tier >= 1) { FX.impactLines(x, y + 0.1, z, { n: 8 + tier * 3, len: [1, 2.2 + tier * 0.4], flat: true, life: 0.15, r0: 0.5, color: tier >= 3 ? '#ffe7a8' : '#ffffff' }); FX.zoomBlur(x, y + 0.5, z, 0.1 + tier * 0.07); Time.freeze(0.02 + tier * 0.012); }
-    if (T > 3) FX.phrase(x, y + 0.3, z, 'launch', Math.min(1, (T - 3) / 4), COL.gold, Math.sin(this.yaw), Math.cos(this.yaw)); // extreme: charged past the strain's ceiling
     if (tier >= 2) this.groundCracks(x, y, z, 3 + tier * 2, 1.5 + tier * 0.6, { color: tier >= 4 ? '#ff6a2a' : COL.gold, width: 0.04 + tier * 0.006 });
     if (tier >= 2) this.ink(x, y + 1, z, (tier - 1) / 4, COL.gold);
     if (tier >= 3) for (let i = 0; i < 12 + tier * 4; i++) FX.ember(x + rand(-1.5, 1.5), y + 0.1, z + rand(-1.5, 1.5), { vy: rand(1, 4), life: rand(0.6, 1.4), color: chance(0.4) ? '#ffe28a' : '#ff8a3a' });

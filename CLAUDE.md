@@ -9,9 +9,9 @@ Asked / Checked / Not checked and your card moved on BOARD.md; the other docs on
 
 @AGENTS.md
 
-**Current work (2026-10-13): the heroes' bodies are done; the animation pass is on (CS-207, CS-222; Vee's motion pass is work in
-progress again, the user 2026-10-13); the phone (CS-119), the performance pass (CS-139) and the making tools (CS-232) are live on the
-deployment, waiting to be played on the iPhone; trailer v4 is in progress (v3 rejected); the SFX pass is rejected (CS-228: its code, the sword's air
-included, comes out next); Codex's branch is left alone (CS-234).** (The user, 2026-10-13: "I need everything merged properly, all
-the heads are not heading well together right now".) **Keep this line true:** whoever hears the phase change rewrites it in the same pass.
+**Current work (2026-10-13, night): the phone rebuilt on PUBG/Fortnite (Clyde) and Genshin (Vee) (CS-119: Classic and Modern rejected);
+settings that show what they do, The Last of Us Part I's way (CS-139); systems over pieces, an impact system first (FB-720); Clyde's feel (CS-222);
+the SFX pass coming out (CS-228); the prologue is its own thread's (CS-030). Codex is "a fun hire, temporary" on its own branch (CS-234): "merge
+properly" means Claude's own threads on `main`, which share one checkout (commit through a private index).** (The user, 2026-10-13: "I need
+everything merged properly, all the heads are not heading well together right now".) **Keep this line true:** whoever hears the phase change rewrites it in the same pass.
 A stale line here misleads every session that starts.

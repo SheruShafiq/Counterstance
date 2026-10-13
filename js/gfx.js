@@ -164,15 +164,24 @@ const Gfx = {
   // the question, once: what it costs, what it saves, and where the switch lives
   ask() {
     if (document.getElementById('gfx-ask')) return; const el = document.createElement('div'); el.id = 'gfx-ask';
-    el.style.cssText = 'position:fixed;inset:0;display:grid;place-items:center;z-index:60;background:rgba(0,0,0,0.55)';
-    el.innerHTML = `<div style="max-width:560px;margin:16px;padding:20px 22px;background:#050505;border:1px solid rgba(242,241,236,0.18);font:400 13px/1.6 var(--mono,monospace);color:#f2f1ec">
-      <div style="font:600 12px/1 var(--mono,monospace);letter-spacing:.22em;text-transform:uppercase;color:#ffc779;padding-bottom:12px">Prepare shaders at launch?</div>
+    // it fits any screen (2026-10-13, FB-683: on a phone on its side it was taller than the screen, its buttons out of reach): the words scroll,
+    // the two answers always show (beside the words when the screen is short), real buttons a thumb can hit
+    el.innerHTML = `<style>
+      #gfx-ask { position: fixed; inset: 0; z-index: 61; display: grid; place-items: center; background: rgba(0,0,0,0.6); padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+      #gfx-ask .ga { width: min(560px, 100%); max-height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #050505; border: 1px solid rgba(242,241,236,0.18); font: 400 13px/1.6 var(--mono, monospace); color: #f2f1ec; }
+      #gfx-ask .gt { overflow: auto; padding: 18px 20px 6px; } #gfx-ask .gt p { margin: 8px 0 0; } #gfx-ask .h { font: 600 12px/1 var(--mono, monospace); letter-spacing: .22em; text-transform: uppercase; color: #ffc779; padding-bottom: 8px; } #gfx-ask .dim { color: rgba(242,241,236,0.55); }
+      #gfx-ask .gb { display: flex; gap: 10px; justify-content: flex-end; padding: 12px 20px 16px; }
+      #gfx-ask button { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 16px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35); font: 500 13px/1 var(--mono, monospace); color: #f2f1ec; text-align: center; }
+      #gfx-ask button.go { box-shadow: inset 0 0 0 1px #ffc779; color: #ffc779; } #gfx-ask button:active { background: rgba(242,241,236,0.16); }
+      @media (max-height: 520px) { #gfx-ask .ga { width: min(820px, 100%); grid-template-rows: none; grid-template-columns: minmax(0, 1fr) auto; } #gfx-ask .gt { padding: 14px 16px 12px; font-size: 12px; } #gfx-ask .gb { flex-direction: column; justify-content: center; padding: 14px 16px; border-left: 1px solid rgba(242,241,236,0.12); } }
+    </style><div class="ga"><div class="gt">
+      <div class="h">Prepare shaders at launch?</div>
       <div>Every look in the game (each place, enemy, hero and effect) is a small program the graphics card compiles the first time it's drawn. Compiling takes a moment, and the frame waits for it.</div>
-      <div style="padding-top:10px"><b>Yes:</b> they're compiled now and at each launch, behind the title, while you're in the menus. Fights and new places start without a hitch. It costs a few seconds of the title (on some browsers the title may stutter while it works) and a little memory.</div>
-      <div style="padding-top:8px"><b>No:</b> nothing at launch. The first time each thing appears in play, the game can freeze for a moment (a fraction of a second on this Mac, up to a few seconds on a phone or a fresh browser), once per launch.</div>
-      <div style="padding-top:8px;color:rgba(242,241,236,0.55)">You can change this any time: Settings → Graphics → Prepare shaders at launch.</div>
-      <div style="display:flex;gap:10px;padding-top:16px;justify-content:flex-end"><span class="st-btn" data-a="0" style="cursor:pointer">Not now</span><span class="st-btn" data-a="1" style="cursor:pointer;box-shadow:inset 0 0 0 1px #ffc779;color:#ffc779">Prepare at launch</span></div></div>`;
-    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const yes = b.dataset.a === '1'; Settings.set('shaderBurn', yes); el.remove(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); this.burnLabel(); if (yes && Game.state === 'title') this.burn().catch((x) => console.error('shader burn', x)); }; });
+      <p><b>Yes:</b> they're compiled now and at each launch, behind the title, while you're in the menus. Fights and new places start without a hitch. It costs a few seconds of the title (on some browsers the title may stutter while it works) and a little memory.</p>
+      <p><b>No:</b> nothing at launch. The first time each thing appears in play, the game can freeze for a moment (a fraction of a second on a Mac, up to a few seconds on a phone or a fresh browser), once per launch.</p>
+      <p class="dim">You can change this any time: Settings → Graphics → Prepare shaders at launch.</p>
+      </div><div class="gb"><button type="button" data-a="1" class="go">Prepare at launch</button><button type="button" data-a="0">Not now</button></div></div>`;
+    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const yes = b.dataset.a === '1'; Settings.set('shaderBurn', yes); el.remove(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); this.burnLabel(); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); if (yes && Game.state === 'title') this.burn().catch((x) => console.error('shader burn', x)); }; });
     document.body.appendChild(el);
   },
   // the row's warning while it's off (the user: "a performance warning next to it")
