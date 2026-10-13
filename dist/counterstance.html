@@ -306,6 +306,8 @@
       <button class="mi" id="p-news" type="button"><span class="mi-k">What's new</span><span class="mi-s">What changed lately, and what to try</span></button>
       <button class="mi" id="p-watch" type="button"><span class="mi-k">Watch the last 10 seconds</span><span class="mi-s">Any speed, frame by frame, a free camera; then back to this fight</span></button>
       <button class="mi" id="p-watchfile" type="button"><span class="mi-k">Watch a moment file</span><span class="mi-s">A moment saved here or on another device</span></button>
+      <button class="mi" id="p-report" type="button"><span class="mi-k">This fight's report</span><span class="mi-s">Your parries' timing against the window, what hit you and why</span></button>
+      <button class="mi" id="p-mixer" type="button"><span class="mi-k">Sound mixer</span><span class="mi-s">Mute or solo kinds of sound while you play; the last sounds by name</span></button>
       <button class="mi" id="p-moment" type="button"><span class="mi-k">Save this moment</span><span class="mi-s">The fight so far and a note, to replay exactly (`)</span></button>
       <button class="mi" id="p-viewer" type="button"><span class="mi-k">Model viewer</span><span class="mi-s" id="p-viewer-s">The hero from every side; your game waits</span></button>
       <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
@@ -499,13 +501,8 @@
       <div class="set"><label for="s-tlock">Lock on when you attack</label><div class="ctl"><input type="checkbox" id="s-tlock"></div></div>
       <div class="set"><label for="s-tsprint">Sprint at full tilt</label><div class="ctl"><input type="checkbox" id="s-tsprint"></div></div>
       <div class="set"><label for="s-tgrap">One-tap grapple</label><div class="ctl"><input type="checkbox" id="s-tgrap"></div><p class="d">Tap Hook and it bites the best thing ahead (an enemy, your partner, a ledge). Off: hold to aim with the view.</p></div>
-      <h4 class="sgrp">Graphics</h4>
-      <div class="set"><label for="s-gpreset">Graphics preset</label><div class="ctl"><input type="range" id="s-gpreset" min="0" max="4" step="1"><output id="o-gpreset"></output></div><p class="d">Sets antialiasing, bloom, moving cloth, and how many bodies, how much rubble and how many marks stay. Picked once from this device the first time the game runs; nothing changes by itself after that. Move any of them and it reads Custom.</p></div>
-      <div class="set"><label for="s-resh">Resolution</label><div class="ctl"><input type="range" id="s-resh" min="0" max="7" step="1"><output id="o-resh"></output></div><p class="d">How many lines the 3D is drawn with, whatever the screen: the same picture on a laptop and a 5K monitor. Native: the screen's own. Fewer lines, smoother frames (a 5K monitor at Native costs about six times 1440p).</p></div>
-      <div class="set"><label for="s-dynres">Dynamic resolution</label><div class="ctl"><input type="checkbox" id="s-dynres"></div><p class="d">Off (the default): the resolution stays what you set. On: it drops while frames run long (down to half) and climbs back while they hold the frame-rate cap (60 if there's none).</p></div>
-      <div class="set"><label for="s-fpscap">Frame-rate cap</label><div class="ctl"><input type="range" id="s-fpscap" min="0" max="4" step="1"><output id="o-fpscap"></output></div><p class="d">Off: as fast as the display. A cap keeps the frames even and the machine cooler. (V-sync and true fullscreen aren't a browser's to give: the desktop app, later.)</p></div>
-      <div class="set"><label for="s-aa">Antialiasing</label><div class="ctl"><input type="range" id="s-aa" min="0" max="2" step="1"><output id="o-aa"></output></div><p class="d">Smooths the edges of the 3D. MSAA 4× (High) is the game as it was; 2× costs about half as much; Off is jagged but the cheapest on a big screen.</p></div>
-      <div class="set"><label for="s-bloomq">Bloom</label><div class="ctl"><input type="range" id="s-bloomq" min="0" max="2" step="1"><output id="o-bloomq"></output></div><p class="d">The glow round bright light (the sparks, the blade, the lamps). Full is the game as it was; Half is softer and cheaper; Off loses the glow (most of the look).</p></div>
+      <h4 class="sgrp">Performance</h4>
+      <div class="set"><label for="s-rscale">Render resolution</label><div class="ctl"><input type="range" id="s-rscale" min="0" max="1" step="0.05"><output id="o-rscale"></output></div><p class="d">Lower for smoother frames on a phone. Auto: phones start sharp (up to 2× pixels, with antialiasing) and step down only if frames run long.</p></div>
       <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
       <div class="set"><label for="s-burn">Prepare shaders</label><div class="ctl"><input type="checkbox" id="s-burn"></div><p class="d">On (the default): when a fight or the town starts, every shader it needs is prepared first, behind a moment of "Preparing shaders", so nothing freezes the first time it's drawn. Off: shaders are prepared the first time they're needed, mid-play.</p></div>
       <div class="set"><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
@@ -536,6 +533,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 
 const TAU = Math.PI * 2;
+// Running on the user's own machine (a dev server, the harness, the built file opened from disk), not the public site: what's only for making
+// the game shows here alone (the user, 2026-10-13: What's new "should be only shown if the current domain is localhost ... we need a clean build
+// for anyone to check out")
+const DEV_HOST = typeof location === 'undefined' || location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,
@@ -4683,7 +4684,7 @@ const Settings = {
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
     dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, classicSfx: true, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
-    touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
+    touchMode: 0, tScheme: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tVibe: true, renderScale: 0, // touch (touch.js): tScheme 0 modern · 1 classic; renderScale 0 = auto
   },
   v: null,
   load() {
@@ -4694,7 +4695,7 @@ const Settings = {
     this.v = { ...this.DEFAULTS, ...saved };
   },
   get(k) { if (!this.v) this.load(); return this.v[k]; },
-  set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); } },
+  set(k, val) { if (!this.v) this.load(); this.v[k] = val; store.set('settings_v1', this.v); },
 };
 
 // ─── tuning (the user, 2026-09-29: "I need some tweaking pannel, like a place where I can assign how much weight G alots,
@@ -4791,10 +4792,20 @@ const Variant = {
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
   active() { return Object.keys(this.defs).filter((id) => this.get(id) !== this.def(id)).map((id) => `${this.defs[id].short || this.defs[id].name} ${this.label(id)}`); },
+  // ── blind (CS-232, the user 2026-10-12: "All of these sound great go for it!"; FB-610): a row's versions shuffled and named only by
+  // number, so a close call is judged by feel and not by knowing which one is new ("I can't tell the difference between A and B really").
+  // \ while playing swaps to the next; Pick says which felt better, then the names come back and the pick is kept as blind ──
+  blind: null,
+  blindStart(id) { const d = this.defs[id]; if (!d) return; const order = d.opts.map((o) => o[0]); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(crand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+    this.blind = { id, order, cur: 0, was: this.get(id) }; this.set(id, order[0]); this.sync(); },
+  blindNext(d = 1) { const b = this.blind; if (!b) return; b.cur = (b.cur + d + b.order.length) % b.order.length; this.set(b.id, b.order[b.cur]); if (typeof HUD !== 'undefined') HUD.notes.push({ text: `${this.defs[b.id].short || this.defs[b.id].name}: VERSION ${b.cur + 1} OF ${b.order.length} · \\ NEXT`, t: 0, color: '#ffcf5a' }); this.sync(); },
+  blindPick(i) { const b = this.blind; if (!b) return; const k = b.order[i]; this.set(b.id, k); this.votes[b.id] = { blind: true, picked: k, of: b.order.length, at: new Date().toISOString().slice(0, 10) }; this.save(); this.blind = null; this.revealed = { id: b.id, i, k }; this.sync(); },
+  blindStop() { const b = this.blind; if (!b) return; this.set(b.id, b.was); this.blind = null; this.sync(); },
   picks() {
     const d = new Date().toISOString().slice(0, 10), G = { both: 'Both', vee: 'Vee', clyde: 'Clyde' }, rows = [];
     for (const g of Object.keys(G)) { const r = Object.entries(this.defs).filter(([, def]) => !def.hide && def.group === g).map(([id, def]) => `${def.name} ${this.label(id)}`); if (r.length) rows.push(`${G[g]}: ${r.join(' · ')}`); }
     const off = this.active().filter((t) => !rows.join(' ').includes(t)); if (off.length) rows.push('also: ' + off.join(' · '));
+    const bl = Object.entries(this.votes).filter(([id, v]) => v && v.blind && this.defs[id]).map(([id, v]) => `${this.defs[id].name}: ${(this.defs[id].opts.find((o) => o[0] === v.picked) || [0, v.picked])[1]} (of ${v.of}, ${v.at})`); if (bl.length) rows.push('picked blind: ' + bl.join(' · '));
     return `MY PICKS (${d}): ` + rows.join(' | ');
   },
   // the pause menu's page (built once; index.html has the empty section)
@@ -4806,12 +4817,13 @@ const Variant = {
       for (const [id, def] of Object.entries(this.defs)) {
         if (def.hide || def.group !== g) continue;
         const row = document.createElement('div'); row.className = 'try-row'; row.dataset.id = id;
-        row.innerHTML = `<div class="try-h">${def.name}</div><div class="try-opts"></div><div class="try-what"></div>`;
+        row.innerHTML = `<div class="try-h">${def.name}</div><div class="try-opts"></div><div class="try-what"></div><div class="try-vote"></div>`;
         const opts = row.querySelector('.try-opts');
         for (const [k, label] of def.opts) {
           const b = document.createElement('button'); b.type = 'button'; b.className = 'mi try-opt'; b.dataset.k = k; b.innerHTML = `<span class="mi-k">${label}</span>`;
-          b.addEventListener('click', () => { this.set(id, k); Sound.ui(); this.sync(); }); opts.appendChild(b);
+          b.addEventListener('click', () => { if (this.blind && this.blind.id === id) { this.blind.cur = this.blind.order.indexOf(k); } this.set(id, k); Sound.ui(); this.sync(); }); opts.appendChild(b);
         }
+        if (def.opts.length > 1) { const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'mi try-blind'; bb.innerHTML = '<span class="mi-k">Blind test</span>'; bb.addEventListener('click', () => { Sound.ui(); if (this.blind && this.blind.id === id) this.blindStop(); else { this.blindStop(); this.revealed = null; this.blindStart(id); } this.sync(); }); opts.appendChild(bb); }
         box.appendChild(row);
       }
     }
@@ -4826,12 +4838,20 @@ const Variant = {
   sync() {
     for (const row of document.querySelectorAll('.try-row')) {
       const id = row.dataset.id, def = this.defs[id], cur = this.get(id), opt = def.opts.find((o) => o[0] === cur);
-      for (const b of row.querySelectorAll('.try-opt')) b.setAttribute('aria-pressed', b.dataset.k === cur);
-      row.querySelector('.try-what').textContent = `${opt[2][0].toUpperCase() + opt[2].slice(1)}.`;
+      const bl = this.blind && this.blind.id === id ? this.blind : null, opts = row.querySelector('.try-opts'), vote = row.querySelector('.try-vote');
+      for (const b of row.querySelectorAll('.try-opt')) { b.setAttribute('aria-pressed', b.dataset.k === cur); const i = bl ? bl.order.indexOf(b.dataset.k) : -1; b.querySelector('.mi-k').textContent = bl ? `Version ${i + 1}` : def.opts.find((o) => o[0] === b.dataset.k)[1]; }
+      { const order = bl ? bl.order : def.opts.map((o) => o[0]), btns = [...opts.querySelectorAll('.try-opt')]; for (const k of order) { const b = btns.find((q) => q.dataset.k === k); if (b) opts.appendChild(b); } } // (in the shuffled order, as the menu reads them)
+      const bb = row.querySelector('.try-blind'); if (bb) { opts.appendChild(bb); bb.querySelector('.mi-k').textContent = bl ? 'Stop the blind test' : 'Blind test'; }
+      row.querySelector('.try-what').textContent = bl ? `Blind: the versions are shuffled and unnamed. Play, \\ swaps to the next (or the Watch the last 10 seconds theatre's "next version, again"), then pick the one that feels better.` : `${opt[2][0].toUpperCase() + opt[2].slice(1)}.`;
+      vote.innerHTML = '';
+      if (bl) for (let i = 0; i < bl.order.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mi'; b.innerHTML = `<span class="mi-k">Pick version ${i + 1}</span>`; b.addEventListener('click', () => { Sound.ui(); this.blindPick(i); }); vote.appendChild(b); }
+      else if (this.revealed && this.revealed.id === id) { const o = def.opts.find((q) => q[0] === this.revealed.k); vote.textContent = `You picked version ${this.revealed.i + 1}: ${o ? o[1] : this.revealed.k}. Kept, and on now. Copy my picks says it was blind.`; }
     }
   },
 };
 Variant.load();
+// \ while playing: the blind test's next version (CS-232)
+addEventListener('keydown', (e) => { if (e.code === 'Backslash' && !e.repeat && Variant.blind && typeof Game !== 'undefined' && Game.state === 'play' && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); Variant.blindNext(1); } });
 
 // ── js/time.js ──
 // ─── Counterstance 3D · time: hit-stop, slow motion, ambient scale ──────────
@@ -5281,7 +5301,7 @@ const R = {
       this.scene.fog.color.copy(World.fogColor).multiplyScalar(FX.lit);
       for (const m of inkMats) m.uniforms.uFlat.value = 0;
       P.uImpact.value = 0;
-      this.bloom.enabled = Gfx.bloomOn(); // (Settings → Graphics → Bloom)
+      this.bloom.enabled = true;
     }
     Lit.apply(FX.lit);
     // transient flash light
@@ -15121,7 +15141,7 @@ class Enemy {
       if (h.dmg > 0) { this.hp -= h.dmg; this.hitFlash = 1; this.shownHpT = 2.5; dmgNumber(this, h.dmg, 'grounded', false); if (this.hp <= 0) this.die(h); }
       return;
     }
-    const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1) * Tune.get('playerDmg') * (Net.muted ? 1 : Combat.dmgBonus()); // co-op: merged Counters hit half again as hard; the streak's bonus (a partner's hit arrives with theirs)
+    const dm = h.dmg * (broken ? 2 : 1) * (h.kind === 'release' && Net.merged() ? 1.5 : 1) * Tune.get('playerDmg') * (Net.muted ? 1 : Combat.dmgBonus() * Touch.dmgK()); // (dmgK: Modern's auto combo hits softer, touch.js) co-op: merged Counters hit half again as hard; the streak's bonus (a partner's hit arrives with theirs)
     this.hp -= dm; this.hitFlash = 1; this.shownHpT = 2.5;
     dmgNumber(this, dm, h.kind, broken, h);
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
@@ -16875,13 +16895,14 @@ const Perf = {
       `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst${(() => { const n = a.filter((v) => v > 50).length; return n ? ` · ${n} stall${n > 1 ? 's' : ''} over 50 ms` : ''; })()}`,
       `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
       `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
-      `render ${R.renderer.domElement.width}×${R.renderer.domElement.height} (pixel ratio ${pr.toFixed(2)}${Settings.get('dynRes') ? ` · dynamic ${Gfx.dyn.toFixed(2)}` : ''}) · ${this.steps} sim steps`,
+      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${(Touch.dynScale ?? 1).toFixed(2)}` : ''} · ${this.steps} sim steps`,
     ];
     // what the browser says sound adds after the picture (the motion manual: "audio needs its own timeline"; for CS-056's
     // calibration). Bluetooth headphones show up here as a big output figure. Safari may not report outputLatency (0).
     const ac = Sound.ctx; if (ac && ac.baseLatency !== undefined) lines.push(`audio ${(ac.baseLatency * 1000).toFixed(0)} ms base · ${ac.outputLatency ? (ac.outputLatency * 1000).toFixed(0) + ' ms output' : 'output not reported'}`);
     // the sound's own health (CS-183): cached sounds ready, the mix put back, the clock restarted, the master rebuilt
     if (ac) { const b = Sound.bakeStats(); lines.push(`sound ${b.ready} cached (${b.mb} MB)${b.queued ? ' · ' + b.queued + ' baking' : ''} · restores ${Sound.restores} · stalls ${Sound.stalls} · heals ${Sound.heals}`); }
+    if (typeof Stutter !== 'undefined') lines.push(Stutter.line()); // every long frame kept with its cause (stutter.js, CS-232)
     lines.push(`build ${buildId()}`); // which code this is (util.js buildId; a reviewer, 2026-10-12: the title showed a hash from weeks ago)
     ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
     const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
@@ -18414,6 +18435,7 @@ function frame(now) {
       return false;
     }
     root.host.addEventListener('pointerdown', () => key('pointer'));
+    if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
       show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
       hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
@@ -18675,6 +18697,11 @@ const UIShell = {
       for (const el of document.querySelectorAll('#try-rows > *')) {
         if (el.matches('.try-g')) { sec(el.textContent.trim()); continue; } if (!el.matches('.try-row')) continue;
         add({ label: ((el.querySelector('.try-h') || {}).textContent || '').trim(), desc: ((el.querySelector('.try-what') || {}).textContent || '').trim(), kind: 'opt', row: el });
+        // the blind test (variant.js, CS-232): its switch, then one Pick per version while it runs, or what was picked
+        const bb = el.querySelector('.try-blind'), vote = el.querySelector('.try-vote'), picks = vote ? [...vote.querySelectorAll('button')] : [];
+        const nm = ((el.querySelector('.try-h') || {}).textContent || '').trim().split(':')[0]; if (bb) add({ label: picks.length ? `Stop the blind test (${nm})` : `${nm}, blind`, desc: picks.length ? 'Unnamed and shuffled; \\ swaps while you play.' : 'Shuffle the versions and hide their names, so you pick by feel.', kind: 'act', el: bb });
+        for (const b of picks) add({ label: b.textContent.trim(), desc: '', kind: 'act', el: b });
+        if (vote && !picks.length && vote.textContent.trim()) add({ label: vote.textContent.trim(), desc: '', kind: 'note' });
       }
       add({ label: 'Copy my picks', desc: (document.getElementById('try-copied') || {}).textContent || 'One line with every pick, to paste into the chat.', kind: 'act', btn: 'try-copy' });
     } else {
@@ -18692,6 +18719,7 @@ const UIShell = {
     if (r.kind === 'select') return `<b class="st-st" data-n="-1">‹</b><span class="st-v">${this.esc(r.inp.options[r.inp.selectedIndex] ? r.inp.options[r.inp.selectedIndex].text : '')}</span><b class="st-st" data-n="1">›</b>`;
     if (r.kind === 'opt') return `<span class="st-seg">${[...r.row.querySelectorAll('.try-opt')].map((b, k) => `<span data-o="${k}" class="${b.getAttribute('aria-pressed') === 'true' ? 'on' : ''}">${this.esc(b.textContent.trim())}</span>`).join('')}</span>`;
     if (r.kind === 'keys') return [...r.bs].map((b, k) => `<span class="st-key${b.classList.contains('wait') ? ' wait' : ''}${b.classList.contains('fixed') ? ' fixed' : ''}" data-c="${k}">${this.esc(b.classList.contains('wait') ? 'press a key…' : b.textContent.trim() || '—')}</span>`).join('');
+    if (r.kind === 'note') return '';
     return `<span class="st-btn" data-act="btn">${this.esc(r.label)}</span>`;
   },
   config(v) {
@@ -18718,7 +18746,7 @@ const UIShell = {
     const box = v.el.querySelector('.st-list'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
     const onEl = v.el.querySelector('.st-row.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
-  enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = document.getElementById(r.btn); if (b) b.click(); } },
+  enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = r.el || document.getElementById(r.btn); if (b) b.click(); } },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
     const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];
@@ -18829,6 +18857,8 @@ const Menu = {
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
     on('p-news', () => WhatsNew.open()); // (whatsnew.js, CS-232)
     on('p-watch', () => Theatre.watchLive(10)); on('p-watchfile', () => Theatre.pickFile()); // the replay theatre (theatre.js, CS-232)
+    on('p-report', () => Report.open()); // the fight in numbers (report.js, CS-232)
+    on('p-mixer', () => { Mixer.open(); Game.resume(); }); // the live mixer stays over the game (mixer.js, CS-232)
     on('p-moment', () => Replay.mark()); // the fight so far, to replay exactly (replay.js, CS-232)
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
     on('m-viewer', () => Viewer.open('title')); on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
@@ -19083,11 +19113,7 @@ const Menu = {
     range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
     range('tparry', 'tParry', (v) => ['OFF', 'WIDER TIMING', 'AUTOMATIC'][v]);
     check('tcam', 'tCamera'); check('tlock', 'tLock'); check('tsprint', 'tSprint'); check('tgrap', 'tGrapple');
-    // the graphics settings (gfx.js, CS-139): a preset, then every knob by hand (moving one makes the preset Custom)
-    range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
-    range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });
-    check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
-    range('aa', 'aa', (v) => ['OFF', 'MSAA 2×', 'MSAA 4×'][v]); range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
+    range('rscale', 'renderScale', (v) => (v <= 0 ? 'AUTO' : `${Math.round(v * 100)}%`), (v) => { Settings.set('renderScale', v); tApply(); });
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
     range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
@@ -19558,9 +19584,8 @@ const Game = {
     requestAnimationFrame((t) => this.frame(t)); // first: one bad frame must never stop the game (it froze once in co-op)
     try {
       if (Gfx.hold()) { this.lastT = now; Net.tick(0); return; } // the shader burn (gfx.js): a mode just started, its shaders compile before its first frame
-      if (Gfx.skip(now)) return; // the frame-rate cap (Settings → Graphics): this display frame comes too soon
       const raw = (now - (this.lastT || now)) / 1000, dtReal = clamp(raw, 0, 0.05); this.dtRaw = raw; // the clamp protects the simulation; the F3 overlay reads raw (2026-10-12: clamped, it hid every stall past 50 ms)
-      this.lastT = now; Gfx.dynTick(raw); // (dynamic resolution, if it's on)
+      this.lastT = now;
       if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
       Input.pollPad();
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
@@ -25121,20 +25146,26 @@ const TOUCH_ICONS = { // 24×24, stroked
   stand: '<path d="M12 21V7"/><path d="M6 12l6-6 6 6"/>',
   reload: '<path d="M19 12a7 7 0 1 1-2.05-4.95"/><path d="M19 4.5V8h-3.5"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  melee: '<path d="M7 3v9l-3 5v3h11l5-3v-2l-6-1-2-3V3z"/>',
+  skip: '<path d="M5 6l6 6-6 6"/><path d="M12 6l6 6-6 6"/><path d="M20 5v14"/>',
   fs: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
 };
-// [action, label, right, bottom, size, accent]; positions in px at scale 1 from the bottom-right corner
+// [action, label, right, bottom, size, colour]; positions in px at scale 1 from the bottom-right corner. The colour is a role in the hero's
+// palette (the implant's: hudimplant.js IMP): ink the plain moves, alert the parry, weight what spends Weight, main the hero's own
 const TOUCH_LAYOUT = {
-  modern: [['parry', 'Parry', 72, 80, 100, '#8ff4ff'], ['attack', 'Attack', 192, 58, 90, '#f4efe4'], ['jump', 'Jump', 64, 204, 70, '#f4efe4'], ['dash', 'Dash', 172, 176, 64, '#f4efe4'],
-    ['context', 'Hook', 282, 128, 66, '#bfe0ff'], ['release', 'Counter', 296, 40, 58, '#ffcf5a'], ['ability', 'Ability', 158, 276, 54, '#8fffc8']],
-  classic: [['parry', 'Parry', 72, 80, 100, '#8ff4ff'], ['attack', 'Attack', 192, 58, 90, '#f4efe4'], ['jump', 'Jump', 64, 204, 70, '#f4efe4'], ['dash', 'Dash', 172, 176, 64, '#f4efe4'],
-    ['slide', 'Slide', 296, 40, 58, '#f4efe4'], ['release', 'Counter', 282, 126, 58, '#ffcf5a'], ['ability', 'Ability', 158, 276, 54, '#8fffc8'], ['grapple', 'Hook', 64, 306, 54, '#bfe0ff'], ['lock', 'Lock', 260, 236, 50, '#ff5a6e']],
+  modern: [['parry', 'Parry', 72, 80, 100, 'alert'], ['attack', 'Attack', 192, 58, 90, 'ink'], ['jump', 'Jump', 64, 204, 70, 'ink'], ['dash', 'Dash', 172, 176, 64, 'ink'],
+    ['context', 'Hook', 282, 128, 66, 'main'], ['release', 'Counter', 296, 40, 58, 'weight'], ['ability', 'Ability', 158, 276, 54, 'weight']],
+  classic: [['parry', 'Parry', 72, 80, 100, 'alert'], ['attack', 'Attack', 192, 58, 90, 'ink'], ['jump', 'Jump', 64, 204, 70, 'ink'], ['dash', 'Dash', 172, 176, 64, 'ink'],
+    ['slide', 'Slide', 296, 40, 58, 'ink'], ['release', 'Counter', 282, 126, 58, 'weight'], ['ability', 'Ability', 158, 276, 54, 'weight'], ['grapple', 'Hook', 64, 306, 54, 'main'], ['lock', 'Lock', 260, 236, 50, 'main']],
 };
 // a hero's own buttons, added to the scheme's (Clyde's active reload had no button on a phone: 2026-10-08, CS-119)
-const TOUCH_EXTRA = { Clyde: { modern: [['reload', 'Reload', 270, 236, 56, '#ffb347']], classic: [['reload', 'Reload', 360, 190, 56, '#ffb347']] } };
+const TOUCH_EXTRA = { Clyde: { // (his boot had no button either: kick, or by a prop a tap kicks it and a hold lifts it, heavy.js melee; 2026-10-13)
+  modern: [['reload', 'Reload', 270, 236, 56, 'weight'], ['melee', 'Kick', 376, 120, 56, 'main']], classic: [['reload', 'Reload', 360, 190, 56, 'weight'], ['melee', 'Kick', 370, 96, 54, 'main']] } };
+// the implant's frame (hudimplant.js iFrame) as a button: skewed, the top right corner cut, a tab on the top edge
+const TFRAME = '<svg class="fr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon class="gl" points="10,0 80,0 100,20 90,100 0,100"/><rect class="tab" x="10" y="-2" width="24" height="4"/></svg>';
 const TOUCH_PRESETS = { // what each scheme switches on (each stays its own switch after)
-  modern: { tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true },
-  classic: { tParry: 0, tCamera: false, tLock: false, tSprint: false, tGrapple: false, tAutoCombo: false, tAutoCounter: false },
+  modern: { tParry: 1, tCamera: true, tLock: true, tSprint: true, tGrapple: true, tAutoCombo: true, tAutoCounter: true, tTraverse: true },
+  classic: { tParry: 0, tCamera: false, tLock: false, tSprint: false, tGrapple: false, tAutoCombo: false, tAutoCounter: false, tTraverse: false },
 };
 
 const Touch = {
@@ -25145,6 +25176,7 @@ const Touch = {
   detect() {
     const m = Settings.get('touchMode'); // 0 auto · 1 on · 2 off
     if (m === 1) return true; if (m === 2) return false;
+    if (this.sawTouch) return true; // a finger on the glass is touch, whatever the browser's pointer query says (an iPad with a keyboard, a tablet's desktop mode: no stick at all, 2026-10-13)
     return matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
   },
   isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
@@ -25179,6 +25211,7 @@ const Touch = {
     this.build();
     this.apply();
     matchMedia('(pointer: coarse)').addEventListener?.('change', () => this.apply());
+    addEventListener('touchstart', () => { if (this.sawTouch) return; this.sawTouch = true; if (!this.on && Settings.get('touchMode') === 0) this.apply(); }, { capture: true, passive: true });
     window.addEventListener('resize', () => this.apply());
     document.addEventListener('fullscreenchange', () => this.refreshHint()); document.addEventListener('webkitfullscreenchange', () => this.refreshHint());
   },
@@ -25196,10 +25229,16 @@ const Touch = {
   setScheme(s) {
     Settings.set('tScheme', s === 'classic' ? 1 : 0);
     for (const [k, v] of Object.entries(TOUCH_PRESETS[s])) Settings.set(k, v);
-    store.set('tSchemeChosen', 1); this.apply();
+    store.set('tSchemeChosen', 1); this.apply(); if (this.syncRows) this.syncRows();
     if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings();
   },
-  applyScale() { Gfx.applyRes(); }, // the resolution is the graphics settings' now, the same on every device (gfx.js, 2026-10-13: the phone's auto scaling off, "Switch auto resolution on phone to off as well")
+  dynScale: null, perf: { t: 0, n: 0 },
+  applyScale() {
+    if (!R.renderer) return;
+    const set = Settings.get('renderScale'), q = set > 0 ? set : this.on ? (this.dynScale ?? 0.85) : 1; // phones: as sharp as the frames allow
+    const pr = Math.min(window.devicePixelRatio || 1, this.on ? 2 : 1.5) * q;
+    if (Math.abs(R.renderer.getPixelRatio() - pr) > 0.01) { R.renderer.setPixelRatio(pr); if (R.composer && R.composer.setPixelRatio) R.composer.setPixelRatio(pr); R.resize(); }
+  },
   refreshHint() {
     const h = document.getElementById('t-fs'); if (!h) return;
     h.hidden = !(this.on && !this.standalone() && !(document.fullscreenElement || document.webkitFullscreenElement));
@@ -25210,62 +25249,81 @@ const Touch = {
     const st = document.createElement('style');
     st.textContent = `
       #touch { position: fixed; inset: 0; z-index: 20; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; --ts: 1; --to: 0.8; }
+      #touch, #t-abil { --main: #ff4f5e; --alert: #5fe3ff; --weight: #ffcf5a; --ink: #f6ece8; --rj: "Rajdhani", "Saira Condensed", "Arial Narrow", sans-serif; } /* the hero's palette (hudimplant.js IMP), set in layout() */
       body.touch #touch.live { display: block; }
-      #touch .tb { position: absolute; width: max(44px, calc(var(--s) * var(--ts))); height: max(44px, calc(var(--s) * var(--ts))); border-radius: 50%; display: grid; place-items: center; transform: translate(50%, 50%); transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1), background 0.14s ease, box-shadow 0.14s ease, opacity 0.2s ease;
-        background: radial-gradient(circle at 50% 35%, rgba(46,38,56,calc(0.62 * var(--to))), rgba(9,7,13,calc(0.7 * var(--to))) 72%);
-        box-shadow: inset 0 0 0 1.5px rgba(244,239,228,calc(0.34 * var(--to))), inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.35);
-        color: rgba(244,239,228,calc(0.95 * var(--to))); }
-      #touch .tb::before { content: ""; position: absolute; inset: calc(-10px * var(--ts)); border-radius: 50%; } /* a hit area bigger than it looks */
-      #touch .tb svg.ic { width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } /* icons only, as every phone game does: 7 px words were unreadable (2026-10-08) */
-      #touch .tb .lb { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); padding: 3px 7px; border-radius: 3px; background: color-mix(in srgb, var(--acc) 85%, black); color: #000; font: 700 11px/1 var(--mono, monospace); letter-spacing: 0.08em; text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; }
+      #touch .tb { position: absolute; width: max(44px, calc(var(--s) * var(--ts))); height: max(44px, calc(var(--s) * var(--ts))); display: grid; place-items: center; transform: translate(50%, 50%); transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.2s ease, filter 0.14s ease;
+        color: var(--acc); opacity: calc(0.4 + 0.6 * var(--to)); }
+      #touch .tb::before { content: ""; position: absolute; inset: calc(-10px * var(--ts)); } /* a hit area bigger than it looks */
+      /* the implant's frame (hudimplant.js iFrame): skewed, the top right corner cut, a thin edge, dark glass, a tab on the top edge (CS-119, 2026-10-13: "Make sure the HUD and inputs match ... the game's new style") */
+      #touch .fr, #t-abil .fr { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+      #touch .fr .gl, #t-abil .fr .gl { fill: rgba(2,2,5,0.42); stroke: var(--acc); stroke-opacity: 0.55; stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill 0.14s ease, stroke-opacity 0.14s ease; }
+      #touch .fr .tab, #t-abil .fr .tab { fill: var(--acc); }
+      #touch .tb svg.ic { position: relative; width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } /* icons only, as every phone game does: 7 px words were unreadable (2026-10-08) */
+      #touch .tb .lb { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 3px 9px 2px; background: var(--acc); color: #000; font: 700 13px/1 var(--rj); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
       #touch .tb .lb.show { opacity: 1; transition: none; }
-      #touch .tb .mt { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
-      #touch .tb .mt circle { fill: none; stroke-width: 3; }
-      #touch .tb .mt .bg { stroke: rgba(244,239,228,0.1); }
-      #touch .tb .mt .fg { stroke: var(--acc); stroke-linecap: round; transition: stroke-dashoffset 0.15s ease; }
-      #touch .tb.acc { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--acc) 70%, transparent), inset 0 -6px 12px rgba(0,0,0,0.25), 0 6px 18px rgba(0,0,0,0.35); color: color-mix(in srgb, var(--acc) 90%, white); }
-      #touch .tb.on { transform: translate(50%, 50%) scale(0.88); transition: none; background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--acc) 55%, transparent), color-mix(in srgb, var(--acc) 22%, rgba(9,7,13,0.8)) 75%); box-shadow: inset 0 0 0 2px var(--acc), 0 0 26px color-mix(in srgb, var(--acc) 60%, transparent); color: #fff; }
-      #touch .tb.dim { opacity: 0.42; }
-      #touch .tb.warn { animation: t-warn 0.28s ease-in-out infinite alternate; }
-      #touch .tb.warn.w-heavy { animation-name: t-warn-h; } #touch .tb.warn.w-pierce { animation: t-warn-p 0.42s steps(1, end) infinite; }
-      @keyframes t-warn-h { from { box-shadow: inset 0 0 0 2px #ffcf5a, 0 0 10px rgba(255,207,90,0.5); } to { box-shadow: inset 0 0 0 3px #ffcf5a, 0 0 34px rgba(255,207,90,0.95); } }
-      @keyframes t-warn-p { 0%, 30% { box-shadow: inset 0 0 0 3px #ff1030, 0 0 30px rgba(255,16,48,0.95); } 15%, 45%, 100% { box-shadow: inset 0 0 0 2px #5a0018, 0 0 6px rgba(255,16,48,0.3); } }
-      @keyframes t-warn { from { box-shadow: inset 0 0 0 2px #ff2d4a, 0 0 10px rgba(255,45,74,0.5); } to { box-shadow: inset 0 0 0 3px #ff2d4a, 0 0 34px rgba(255,45,74,0.95); } }
+      #touch .tb .bar { position: absolute; left: 14%; right: 14%; bottom: -8px; height: 4px; background: rgba(242,241,236,0.12); -webkit-mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); mask: repeating-linear-gradient(90deg, #000 0 7px, transparent 7px 9px); pointer-events: none; }
+      #touch .tb .bar b { display: block; height: 100%; background: var(--acc); transform-origin: left; transform: scaleX(0); transition: transform 0.15s ease; }
+      #touch .tb.on { transform: translate(50%, 50%) scale(0.9); transition: none; opacity: 1; color: #fff; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--acc) 60%, transparent)); }
+      #touch .tb.on .fr .gl { fill: color-mix(in srgb, var(--acc) 40%, rgba(2,2,5,0.6)); stroke-opacity: 1; }
+      #touch .tb.on svg.ic { filter: drop-shadow(-1.5px 0 rgba(255,40,72,0.85)) drop-shadow(1.5px 0 rgba(40,216,255,0.85)); } /* the lens's red and cyan split, on a press */
+      #touch .tb.dim { opacity: calc(0.18 + 0.3 * var(--to)); }
+      #touch .tb.warn { opacity: 1; filter: drop-shadow(0 0 12px rgba(255,45,74,0.75)); } #touch .tb.warn .fr .gl { animation: t-warn 0.28s ease-in-out infinite alternate; }
+      #touch .tb.warn.w-heavy { filter: drop-shadow(0 0 12px rgba(255,207,90,0.75)); } #touch .tb.warn.w-heavy .fr .gl { animation-name: t-warn-h; } #touch .tb.warn.w-pierce .fr .gl { animation: t-warn-p 0.42s steps(1, end) infinite; }
+      @keyframes t-warn { from { stroke: #ff2d4a; stroke-opacity: 1; stroke-width: 2; } to { stroke: #ff2d4a; stroke-opacity: 1; stroke-width: 4; fill: rgba(255,45,74,0.28); } }
+      @keyframes t-warn-h { from { stroke: #ffcf5a; stroke-opacity: 1; stroke-width: 2; } to { stroke: #ffcf5a; stroke-opacity: 1; stroke-width: 4; fill: rgba(255,207,90,0.28); } }
+      @keyframes t-warn-p { 0%, 30% { stroke: #ff1030; stroke-opacity: 1; stroke-width: 4; fill: rgba(255,16,48,0.35); } 15%, 45%, 100% { stroke: #5a0018; stroke-opacity: 1; stroke-width: 2; } }
       #touch .tb.flip .ic { animation: t-flip 0.22s ease; }
       @keyframes t-flip { from { transform: scale(0.4) rotate(-40deg); opacity: 0; } to { transform: none; opacity: 1; } }
-      #touch .tb .wt { position: absolute; top: 8%; right: 10%; font: 700 max(11px, calc(12px * var(--ts)))/1 var(--num, sans-serif); color: var(--acc); }
-      #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 40px; height: 40px; border-radius: 10px; display: grid; place-items: center; background: rgba(12,10,16,0.55); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.3); color: rgba(244,239,228,0.85); }
-      #touch .sm svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-      #touch .sm.on { background: rgba(255,45,74,0.5); }
-      #touch .stick-base { position: absolute; width: 132px; height: 132px; margin: -66px 0 0 -66px; border-radius: 50%; pointer-events: none; opacity: 0; transition: opacity 0.12s ease;
-        background: radial-gradient(circle, rgba(9,7,13,0.05) 45%, rgba(9,7,13,0.35) 70%); box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.28); }
+      #touch .tb .wt { position: absolute; top: 6%; right: 16%; font: 700 max(12px, calc(14px * var(--ts)))/1 var(--rj); color: var(--acc); }
+      #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); --acc: var(--ink); opacity: calc(0.4 + 0.6 * var(--to)); }
+      #touch .sm svg.si { position: relative; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      #touch .sm.on { --acc: var(--main); color: #fff; } #touch .sm.on .fr .gl { fill: color-mix(in srgb, var(--main) 45%, rgba(2,2,5,0.6)); }
+      /* the stick: a ring with the code look's ticks; past 92% the outer ring lights in Weight's gold, and that's the sprint */
+      #touch .stick-base { position: absolute; width: 140px; height: 140px; margin: -70px 0 0 -70px; pointer-events: none; opacity: 0; transition: opacity 0.12s ease; }
       #touch .stick-base.on { opacity: 1; }
-      #touch .stick-base::after { content: ""; position: absolute; inset: 8%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(244,239,228,0.1); }
-      #touch .stick-knob { position: absolute; width: 58px; height: 58px; margin: -29px 0 0 -29px; border-radius: 50%; pointer-events: none; opacity: 0;
-        background: radial-gradient(circle at 45% 35%, rgba(255,255,255,0.85), rgba(210,204,196,0.6) 60%); box-shadow: 0 4px 14px rgba(0,0,0,0.4); }
+      #touch .stick-base svg { width: 100%; height: 100%; overflow: visible; }
+      #touch .stick-base .r0 { fill: rgba(2,2,5,0.35); stroke: rgba(242,241,236,0.3); stroke-width: 1.5; }
+      #touch .stick-base .tk { stroke: rgba(242,241,236,0.4); stroke-width: 2; }
+      #touch .stick-base .run { fill: none; stroke: var(--weight); stroke-width: 3; opacity: 0; transition: opacity 0.1s ease; }
+      #touch .stick-base.run .run { opacity: 1; }
+      #touch .stick-knob { position: absolute; width: 50px; height: 50px; margin: -25px 0 0 -25px; pointer-events: none; opacity: 0; --acc: var(--ink); }
       #touch .stick-knob.on { opacity: 1; }
-      #touch .stick-knob.run { background: radial-gradient(circle at 45% 35%, #fff3c8, #ffcf5a 65%); box-shadow: 0 0 22px rgba(255,207,90,0.7); }
-      #touch .stick-hint { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 96px); bottom: 96px; width: 104px; height: 104px; margin: 0 0 -52px -52px; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.14); transition: opacity 0.2s ease; }
-      #touch .stick-hint::after { content: ""; position: absolute; inset: 34%; border-radius: 50%; background: rgba(244,239,228,0.12); }
+      #touch .stick-knob .fr .gl { fill: color-mix(in srgb, var(--ink) 30%, rgba(2,2,5,0.5)); stroke-opacity: 0.9; }
+      #touch .stick-knob.run { --acc: var(--weight); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--weight) 70%, transparent)); }
+      #touch .stick-hint { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 96px); bottom: 96px; width: 104px; height: 104px; margin: 0 0 -52px -52px; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgba(242,241,236,0.14); transition: opacity 0.2s ease; }
+      #touch .stick-hint::after { content: ""; position: absolute; inset: 38%; background: rgba(242,241,236,0.14); clip-path: polygon(20% 0, 80% 0, 100% 20%, 80% 100%, 0 100%, 0 20%); }
+      #touch .stick-hint span { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); font: 400 11px/1 var(--mono, monospace); color: rgba(242,241,236,0.42); white-space: nowrap; }
       #touch .stick-hint.off { opacity: 0; }
       #t-abil { position: fixed; inset: 0; z-index: 21; display: none; pointer-events: none; }
       #t-abil.live { display: block; }
-      #t-abil .ab { position: absolute; width: 76px; height: 76px; margin: -38px 0 0 -38px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; text-align: center; background: radial-gradient(circle at 50% 35%, rgba(40,32,48,0.92), rgba(9,7,13,0.92) 72%); box-shadow: inset 0 0 0 2px var(--c), 0 6px 18px rgba(0,0,0,0.4); color: var(--c); font: 400 26px/1 var(--num, sans-serif); touch-action: none; transition: transform 0.12s ease; }
-      #t-abil .ab small { display: block; font: 600 11px/1.2 var(--mono, monospace); letter-spacing: 0.1em; color: #f4efe4; margin-top: 3px; }
+      #t-abil .ab { position: absolute; width: 84px; height: 76px; margin: -38px 0 0 -42px; pointer-events: auto; display: grid; place-items: center; text-align: center; --acc: var(--c); color: var(--c); font: 500 22px/1 var(--mono, monospace); touch-action: none; transition: transform 0.12s ease; }
+      #t-abil .ab > div { position: relative; }
+      #t-abil .ab small { display: block; font: 700 12px/1.2 var(--rj); letter-spacing: 0.1em; text-transform: uppercase; color: #f4efe4; margin-top: 4px; }
       #t-abil .ab.off { opacity: 0.35; }
-      #t-abil .ab.sel { transform: scale(1.14); box-shadow: inset 0 0 0 3px var(--c), 0 0 24px var(--c); }
-      #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; border-radius: 50%; pointer-events: auto; display: grid; place-items: center; background: rgba(12,10,16,0.85); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.4); color: #f4efe4; font: 600 22px/1 var(--mono, monospace); touch-action: none; }
-      #t-scheme { position: fixed; inset: 0; z-index: 55; display: none; place-items: center; background: rgba(7,6,10,0.82); padding: 16px; }
-      #t-scheme.on { display: grid; }
-      #t-scheme .wrap { display: grid; gap: 14px; width: min(760px, 100%); }
-      #t-scheme h3 { margin: 0; font: 600 12px/1 var(--mono, monospace); letter-spacing: 0.34em; text-transform: uppercase; color: #ff2d4a; text-align: center; }
-      #t-scheme .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-      #t-scheme .card { all: unset; box-sizing: border-box; cursor: pointer; padding: 18px; border-radius: 6px; background: rgba(18,15,24,0.95); box-shadow: inset 0 0 0 1.5px rgba(244,239,228,0.25); display: grid; gap: 8px; align-content: start; }
-      #t-scheme .card.rec { box-shadow: inset 0 0 0 2px #ff2d4a; }
-      #t-scheme .card b { font: 400 30px/1 var(--num, sans-serif); letter-spacing: 0.06em; color: #f4efe4; }
-      #t-scheme .card i { font: normal 600 11px/1 var(--mono, monospace); letter-spacing: 0.2em; color: #ff2d4a; text-transform: uppercase; }
-      #t-scheme .card span { font: 12px/1.5 var(--mono, monospace); color: rgba(244,239,228,0.72); }
-      #t-scheme p { margin: 0; text-align: center; font: 11px/1.4 var(--mono, monospace); color: rgba(244,239,228,0.5); }
+      #t-abil .ab.sel { transform: scale(1.12); filter: drop-shadow(0 0 14px var(--c)); } #t-abil .ab.sel .fr .gl { stroke-opacity: 1; fill: color-mix(in srgb, var(--c) 25%, rgba(2,2,5,0.7)); }
+      #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; pointer-events: auto; display: grid; place-items: center; --acc: #f2f1ec; color: #f2f1ec; font: 500 20px/1 var(--mono, monospace); touch-action: none; }
+      #t-abil .arr span { position: relative; }
+      /* the first time on a phone: the choice as a command in the title's terminal (title.js: JetBrains Mono, white, a flag a developer smiles at) */
+      #t-scheme { position: fixed; inset: 0; z-index: 55; display: none; align-items: center; justify-content: center; background: rgba(0,0,0,0.86); padding: max(12px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) 12px max(16px, env(safe-area-inset-left, 0px)); font: 400 13px/1.5 var(--mono, monospace); color: #f2f1ec; }
+      #t-scheme.on { display: flex; }
+      #t-scheme .wrap { width: min(720px, 100%); }
+      #t-scheme .ps { color: rgba(242,241,236,0.45); } #t-scheme .ps b { color: #f2f1ec; font-weight: 500; }
+      #t-scheme .out { color: rgba(242,241,236,0.55); margin: 4px 0 10px; }
+      #t-scheme .card { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1.2em 7.5em 1fr; gap: 0 10px; align-items: baseline; width: 100%; padding: 12px 10px; min-height: 52px; cursor: pointer; border-left: 2px solid transparent; }
+      #t-scheme .card + .card { margin-top: 4px; }
+      #t-scheme .card b { font-weight: 700; font-size: 15px; } #t-scheme .card .f { color: rgba(242,241,236,0.45); } #t-scheme .card span { grid-column: 3; color: rgba(242,241,236,0.74); }
+      #t-scheme .card i { font-style: normal; color: rgba(242,241,236,0.45); } #t-scheme .card.rec i { color: #fff; }
+      #t-scheme .card.rec { background: rgba(242,241,236,0.06); border-left-color: #fff; }
+      #t-scheme .card:active { background: rgba(242,241,236,0.14); }
+      #t-scheme p { margin: 10px 0 0; color: rgba(242,241,236,0.45); } #t-scheme p::after { content: "_"; animation: t-blink 1s steps(1) infinite; } @keyframes t-blink { 50% { opacity: 0; } }
+      /* the layout editor (Settings → Touch → Edit layout): every button named, the picked one outlined, a terminal's bar of tools on top */
+      #touch.edit .tb { opacity: 1; } #touch.edit .tb::after { content: attr(aria-label); position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); font: 400 11px/1 var(--mono, monospace); color: rgba(242,241,236,0.7); white-space: nowrap; text-transform: lowercase; pointer-events: none; }
+      #touch.edit .tb.pick { outline: 1.5px dashed #fff; outline-offset: 6px; } #touch.edit .stick-hint { opacity: 1; box-shadow: inset 0 0 0 1.5px rgba(242,241,236,0.5); } #touch.edit .stick-hint.pick { outline: 1.5px dashed #fff; outline-offset: 6px; }
+      #t-edit { position: fixed; left: 50%; top: max(8px, env(safe-area-inset-top, 0px)); transform: translateX(-50%); z-index: 56; display: none; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; max-width: calc(100vw - 24px); padding: 8px 10px; background: rgba(0,0,0,0.88); box-shadow: inset 0 0 0 1px rgba(242,241,236,0.2); font: 400 12px/1 var(--mono, monospace); color: #f2f1ec; }
+      body.t-editing #t-edit { display: flex; }
+      #t-edit .ps { color: rgba(242,241,236,0.45); width: 100%; text-align: center; margin-bottom: 2px; } #t-edit .ps b { color: #f2f1ec; font-weight: 500; }
+      #t-edit button { all: unset; box-sizing: border-box; min-height: 40px; min-width: 44px; padding: 0 12px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.3); color: #f2f1ec; font: inherit; }
+      #t-edit button:active { background: rgba(242,241,236,0.18); } #t-edit button.go { background: #f2f1ec; color: #000; font-weight: 700; } #t-edit button[disabled] { opacity: 0.3; }
       #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #07060a; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
       #rotate b { display: block; font: 400 64px/1 var(--num, sans-serif); color: #ff2d4a; margin-bottom: 16px; }
       @media (orientation: portrait) { body.touch #rotate { display: grid; } }
@@ -25278,19 +25336,35 @@ const Touch = {
     const press = document.getElementById('t-press'); if (press) { const h = document.createElement('div'); h.id = 't-fs'; h.hidden = true; h.addEventListener('click', (e) => { e.stopPropagation(); this.fullscreen(); }); press.after(h); }
     // the first time on a phone: which scheme?
     const sc = document.createElement('div'); sc.id = 't-scheme';
-    sc.innerHTML = `<div class="wrap"><h3>How do you want to play?</h3><div class="cards">
-      <button class="card rec" data-s="modern" type="button"><i>Recommended on a phone</i><b>MODERN</b><span>Seven buttons. Hold Attack for auto combos. One button that becomes what you need: finish, revive, dive, hook. Parry help, a camera that follows, auto lock and sprint.</span></button>
-      <button class="card" data-s="classic" type="button"><i>Full control</i><b>CLASSIC</b><span>Every button, like the keyboard. No help unless you switch it on. Slide, hook and lock are yours.</span></button>
-      </div><p>Change it any time: Settings → Touch → Control scheme.</p></div>`;
+    sc.innerHTML = `<div class="wrap"><div class="ps">tombaugh@pluto:~$ <b>counterstance --controls</b></div><div class="out">how do you want to play? tap one.</div>
+      <button class="card rec" data-s="modern" type="button"><i>›</i><b>modern</b><span><span class="f">--assist</span> the game does the hard parts: moving, climbing, locking on, combos. the parry is yours, with a wider window. <i>[recommended]</i></span></button>
+      <button class="card" data-s="classic" type="button"><i> </i><b>classic</b><span><span class="f">--raw</span> every button, like the keyboard. no help unless you switch it on.</span></button>
+      <p>change it any time: settings → touch</p></div>`;
     document.body.appendChild(sc); this.schemeEl = sc;
     for (const c of sc.querySelectorAll('.card')) c.addEventListener('click', (e) => { e.stopPropagation(); this.setScheme(c.dataset.s); sc.classList.remove('on'); Sound.ui(); });
+    // Settings → Touch: the layout editor and the stick (rows of their own, after the scheme)
+    const row0 = document.getElementById('s-tscheme') && document.getElementById('s-tscheme').closest('.set');
+    if (row0) {
+      row0.insertAdjacentHTML('afterend', '<div class="set"><label for="s-tedit">Button layout</label><div class="ctl"><button type="button" class="mi" id="s-tedit"><span class="mi-k">Edit layout</span></button></div><p class="d">Drag every button where your thumbs want it, size each one, and put the stick where you like. Kept for each scheme.</p></div>'
+        + '<div class="set"><label for="s-tstick">Stick</label><div class="ctl"><input type="range" id="s-tstick" min="0" max="1" step="1"><output id="o-tstick"></output></div><p class="d">Floating: it starts wherever your thumb lands on the left half. Fixed: always where you put it.</p></div>'
+        + '<div class="set"><label for="s-ttrav">Climb and vault for you</label><div class="ctl"><input type="checkbox" id="s-ttrav"></div><p class="d">Push into a wall and you are over it: a low ledge vaults, a tall wall climbs while you keep pushing. No jump to time.</p></div>'
+        + '<div class="set"><label for="s-tadmg">Assisted damage</label><div class="ctl"><input type="range" id="s-tadmg" min="0.5" max="1" step="0.05"><output id="o-tadmg"></output></div><p class="d">The auto combo\'s own cuts hit this hard (your own presses are always full), so the easy way is never the strong one.</p></div>');
+      document.getElementById('s-tedit').addEventListener('click', (e) => { e.stopPropagation(); this.editLayout(); });
+      const rs = document.getElementById('s-tstick'), os = document.getElementById('o-tstick'), show = () => { rs.value = Settings.get('tStick') === 1 ? 1 : 0; os.textContent = rs.value === '1' ? 'FIXED' : 'FLOATING'; };
+      const tv = document.getElementById('s-ttrav'), ad = document.getElementById('s-tadmg'), oa = document.getElementById('o-tadmg');
+      this.syncRows = () => { show(); tv.checked = this.traverseOn() || (!this.on && (Settings.get('tTraverse') ?? this.modern)); ad.value = Settings.get('tAssistDmg') ?? 0.85; oa.textContent = Math.round(ad.value * 100) + '%'; };
+      rs.addEventListener('input', () => { Settings.set('tStick', +rs.value); show(); }); tv.addEventListener('change', () => Settings.set('tTraverse', tv.checked)); ad.addEventListener('input', () => { Settings.set('tAssistDmg', +ad.value); this.syncRows(); });
+      this.syncStick = show; this.syncRows();
+    }
     // the stick (the left half) and looking (anywhere else); a quick tap on an enemy locks onto it
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.tb, .sm')) return;
       e.preventDefault(); Sound.init();
+      if (this.editing) { const h = this.hint.getBoundingClientRect(); if (Math.hypot(e.clientX - h.left - h.width / 2, e.clientY - h.top - h.height / 2) < h.width * 0.8) this.editDrag(e, this.hint, 'stick'); else { this.mark(null); this.drawEditBar(); } return; }
       if (e.clientX < window.innerWidth * 0.48 && !this.stick) {
-        this.stick = { id: e.pointerId, ox: e.clientX, oy: e.clientY, x: 0, y: 0 };
-        this.place(this.base, e.clientX, e.clientY); this.place(this.knob, e.clientX, e.clientY);
+        const fix = Settings.get('tStick') === 1, h = fix && this.hint.getBoundingClientRect(), ox = fix ? h.left + h.width / 2 : e.clientX, oy = fix ? h.top + h.height / 2 : e.clientY; // Fixed: the stick is where you put it; Floating: where your thumb lands
+        this.stick = { id: e.pointerId, ox, oy, x: 0, y: 0 };
+        this.place(this.base, ox, oy); this.place(this.knob, ox, oy); if (fix) el.dispatchEvent(new PointerEvent('pointermove', { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }));
         this.base.classList.add('on'); this.knob.classList.add('on'); this.hint.classList.add('off');
       } else if (!this.look) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 };
       try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
@@ -25304,7 +25378,7 @@ const Touch = {
         const m = Math.min(1, LL / R0), dead = 0.12, mm = m < dead ? 0 : (m - dead) / (1 - dead); // a small dead zone, then the full range
         s.x = LL ? ddx / LL * mm : 0; s.y = LL ? -ddy / LL * mm : 0;
         this.place(this.knob, s.ox + ddx * k, s.oy + ddy * k);
-        this.knob.classList.toggle('run', mm > 0.92 && !!this.a('tSprint'));
+        const run = mm > 0.92 && !!this.a('tSprint'); this.knob.classList.toggle('run', run); this.base.classList.toggle('run', run);
         Input.touchStick = [s.x, s.y];
       } else if (l && e.pointerId === l.id) {
         const dx = e.clientX - l.lx, dy = e.clientY - l.ly;
@@ -25312,32 +25386,93 @@ const Touch = {
       }
     });
     const end = (e) => {
-      if (this.stick && e.pointerId === this.stick.id) { this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.hint.classList.remove('off'); }
+      if (this.stick && e.pointerId === this.stick.id) { this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.base.classList.remove('run'); this.hint.classList.remove('off'); }
       if (this.look && e.pointerId === this.look.id) { const l = this.look; this.look = null; if (l.moved < 12 && performance.now() - l.t < 260) this.tapLock(l.sx, l.sy); }
     };
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
     this.layout();
   },
   place(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; },
-  buttons(scheme = this.scheme, hero = Player.def && Player.def.name) { const x = TOUCH_EXTRA[hero]; return x ? TOUCH_LAYOUT[scheme].concat(x[scheme]) : TOUCH_LAYOUT[scheme]; },
+  buttons(scheme = this.scheme, hero = Player.def && Player.def.name) {
+    const x = TOUCH_EXTRA[hero], base = x ? TOUCH_LAYOUT[scheme].concat(x[scheme]) : TOUCH_LAYOUT[scheme], c = this.custom(scheme); // (where you put them: the layout editor)
+    return base.map((q) => (c[q[0]] ? [q[0], q[1], c[q[0]][0], c[q[0]][1], q[4] * (c[q[0]][2] || 1), q[5]] : q));
+  },
+  // ── the layout, yours (the user, 2026-10-13: "the layout should be configurable, the whole experience should be configurable (see cod
+  // mobile)"): every button dragged where your thumbs want it and sized one by one, the stick fixed where you put it or floating where you
+  // touch. Kept per scheme: store tLayout_v1 = { modern: { parry: [right, bottom, size ×], stick: [left, bottom] }, classic: { ... } } ──
+  custom(scheme = this.scheme) { const L = store.get('tLayout_v1', null); return (L && L[scheme]) || {}; },
+  saveCustom(c, scheme = this.scheme) { const L = store.get('tLayout_v1', null) || {}; L[scheme] = c; store.set('tLayout_v1', L); },
+  editLayout() {
+    if (!this.on) return;
+    this.editing = { back: Menu.cur, pick: null, c: JSON.parse(JSON.stringify(this.custom())) }; Menu.close(); Input.unlock();
+    document.body.classList.add('t-editing'); this.layout(); this.el.classList.add('live', 'edit'); this.shown = true; this.drawEditBar(); Sound.ui();
+  },
+  endEdit(save = true) {
+    const E = this.editing; if (!E) return; if (save) this.saveCustom(E.c);
+    this.editing = null; document.body.classList.remove('t-editing'); this.el.classList.remove('edit'); this.shown = false; this.el.classList.remove('live'); this.layout();
+    if (E.back) Menu.open(E.back); Sound.ui();
+  },
+  drawEditBar() {
+    let bar = document.getElementById('t-edit');
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 't-edit'; document.body.appendChild(bar);
+      bar.addEventListener('pointerdown', (e) => e.stopPropagation());
+      bar.addEventListener('click', (e) => {
+        const k = e.target.closest('button') && e.target.closest('button').dataset.k, E = this.editing; if (!k || !E) return; e.stopPropagation(); Sound.ui();
+        if (k === 'done') return this.endEdit(true);
+        if (k === 'cancel') return this.endEdit(false);
+        if (k === 'reset') { E.c = {}; E.pick = null; }
+        if (k === 'stick') { Settings.set('tStick', Settings.get('tStick') === 1 ? 0 : 1); if (this.syncStick) this.syncStick(); }
+        if ((k === 'minus' || k === 'plus') && E.pick && E.pick !== 'stick') { const q = this.buttons().find((b) => b[0] === E.pick), base = (TOUCH_LAYOUT[this.scheme].concat((TOUCH_EXTRA[this.hero] || {})[this.scheme] || [])).find((b) => b[0] === E.pick);
+          const cur = E.c[E.pick] || [q[2], q[3], 1]; cur[2] = clamp(+((cur[2] || 1) * (k === 'plus' ? 1.1 : 1 / 1.1)).toFixed(3), 0.6, 1.8); E.c[E.pick] = cur; if (!base) delete E.c[E.pick]; }
+        this.saveCustomLive(); this.drawEditBar();
+      });
+    }
+    const E = this.editing, nm = !E || !E.pick ? 'tap or drag a button' : E.pick === 'stick' ? 'the stick' : (this.buttons().find((b) => b[0] === E.pick) || [0, E.pick])[1].toLowerCase();
+    const sz = E && E.pick && E.pick !== 'stick' && E.c[E.pick] ? Math.round((E.c[E.pick][2] || 1) * 100) + '%' : '100%';
+    bar.innerHTML = `<div class="ps">~/.config/counterstance $ <b>layout --edit --${this.scheme}</b> · ${nm}${E && E.pick && E.pick !== 'stick' ? ' · ' + sz : ''}</div>`
+      + `<button data-k="minus" type="button"${E && E.pick && E.pick !== 'stick' ? '' : ' disabled'}>size −</button><button data-k="plus" type="button"${E && E.pick && E.pick !== 'stick' ? '' : ' disabled'}>size +</button>`
+      + `<button data-k="stick" type="button">stick: ${Settings.get('tStick') === 1 ? 'fixed' : 'floating'}</button><button data-k="reset" type="button">reset</button><button data-k="cancel" type="button">cancel</button><button data-k="done" class="go" type="button">done</button>`;
+  },
+  saveCustomLive() { const E = this.editing; if (!E) return; const keep = E.pick; this.saveCustom(E.c); this.layout(); this.el.classList.add('live', 'edit'); this.mark(keep); },
+  mark(k) { if (this.editing) this.editing.pick = k; for (const b of this.el.querySelectorAll('.tb')) b.classList.toggle('pick', b.dataset.a === k); this.hint.classList.toggle('pick', k === 'stick'); },
+  // a drag in the editor: the button's centre follows the finger, as distances from the corner it's measured from (so it stays put on any screen)
+  editDrag(e, node, k) {
+    e.preventDefault(); e.stopPropagation(); try { node.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+    const E = this.editing, ts = parseFloat(this.el.style.getPropertyValue('--ts')) || 1, r0 = node.getBoundingClientRect(), cx0 = r0.left + r0.width / 2, cy0 = r0.top + r0.height / 2, W = innerWidth, H = innerHeight;
+    this.mark(k); this.drawEditBar();
+    const q = k === 'stick' ? null : this.buttons().find((b) => b[0] === k), st = k === 'stick' ? (E.c.stick || [96, 96]) : (E.c[k] || [q[2], q[3], 1]);
+    const padR = k === 'stick' ? cx0 - st[0] : W - cx0 - st[0] * ts, padB = H - cy0 - st[1] * (k === 'stick' ? 1 : ts), ox = e.clientX - cx0, oy = e.clientY - cy0; // the safe area's share, measured
+    const move = (ev) => { if (ev.pointerId !== e.pointerId) return; const cx = clamp(ev.clientX - ox, 24, W - 24), cy = clamp(ev.clientY - oy, 24, H - 24);
+      if (k === 'stick') { E.c.stick = [Math.round(cx - padR), Math.round(H - cy - padB)]; node.style.left = cx + 'px'; node.style.bottom = (H - cy) + 'px'; node.style.margin = '0 0 -52px -52px'; }
+      else { const c = E.c[k] || [q[2], q[3], 1]; c[0] = Math.round((W - cx - padR) / ts); c[1] = Math.round((H - cy - padB) / ts); E.c[k] = c; node.style.right = `calc(${padR}px + ${c[0]}px * var(--ts))`; node.style.bottom = `calc(${padB}px + ${c[1]}px * var(--ts))`; } };
+    const up = (ev) => { if (ev.pointerId !== e.pointerId) return; node.removeEventListener('pointermove', move); node.removeEventListener('pointerup', up); node.removeEventListener('pointercancel', up); this.saveCustomLive(); };
+    node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
+  },
   // where each button sits on a screen of vw × vh CSS px (no safe area): [action, cx, cy, radius]. The layout check reads it
   rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero).map(([a, , r, b, sz]) => [a, vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
   // (re)build the buttons for the scheme
   layout() {
     const el = this.el; el.textContent = ''; this.btn = {};
-    el.insertAdjacentHTML('beforeend', '<div class="stick-hint"></div><div class="stick-base"></div><div class="stick-knob"></div>');
+    const ticks = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * TAU, c = Math.cos(a), s = Math.sin(a); return `<line class="tk" x1="${(70 + c * 58).toFixed(1)}" y1="${(70 + s * 58).toFixed(1)}" x2="${(70 + c * 64).toFixed(1)}" y2="${(70 + s * 64).toFixed(1)}"/>`; }).join('');
+    el.insertAdjacentHTML('beforeend', `<div class="stick-hint"><span>drag to move</span></div><div class="stick-base"><svg viewBox="0 0 140 140"><circle class="r0" cx="70" cy="70" r="62"/>${ticks}<circle class="run" cx="70" cy="70" r="68"/></svg></div><div class="stick-knob">${TFRAME}</div>`);
     this.hint = el.querySelector('.stick-hint'); this.base = el.querySelector('.stick-base'); this.knob = el.querySelector('.stick-knob');
+    const sp = this.custom().stick; if (sp) { this.hint.style.left = `calc(env(safe-area-inset-left, 0px) + ${sp[0]}px)`; this.hint.style.bottom = `${sp[1]}px`; } // (where you put the stick)
     this.hero = Player.def && Player.def.name;
+    const pal = typeof HUD !== 'undefined' && HUD.pal ? HUD.pal() : null; // the hero's colours, the implant HUD's own
+    if (pal) for (const n of [el, this.abilityEl]) { n.style.setProperty('--main', pal.main); n.style.setProperty('--alert', pal.alert); n.style.setProperty('--weight', pal.weight); n.style.setProperty('--ink', pal.text); }
     for (const [a, label, r, b, s, acc] of this.buttons()) {
-      const d = document.createElement('div'); d.className = 'tb' + (acc !== '#f4efe4' ? ' acc' : ''); d.dataset.a = a;
-      d.style.cssText = `right:calc(env(safe-area-inset-right, 0px) + ${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:${acc}`;
-      const meter = a === 'release' || a === 'dash' || a === 'ability' || a === 'reload' ? `<svg class="mt" viewBox="0 0 40 40"><circle class="bg" cx="20" cy="20" r="18.5"/><circle class="fg" cx="20" cy="20" r="18.5" stroke-dasharray="116.2" stroke-dashoffset="116.2"/></svg>` : '';
-      d.setAttribute('aria-label', label); 
-      d.innerHTML = `${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg>${a === 'context' ? '<span class="lb"></span>' : ''}${a === 'ability' ? '<span class="wt"></span>' : ''}`;
+      const d = document.createElement('div'); d.className = 'tb'; d.dataset.a = a;
+      d.style.cssText = `right:calc(env(safe-area-inset-right, 0px) + ${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:var(--${acc})`;
+      const meter = a === 'release' || a === 'dash' || a === 'ability' || a === 'reload' ? '<i class="bar"><b></b></i>' : ''; // a meter in the implant's cells
+      d.setAttribute('aria-label', label);
+      d.innerHTML = `${TFRAME}${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[a === 'context' ? 'grapple' : a]}</svg>${a === 'context' ? '<span class="lb"></span>' : ''}${a === 'ability' ? '<span class="wt"></span>' : ''}`;
       el.appendChild(d); this.btn[a] = d; this.wireButton(d, a);
     }
+    { const s = document.createElement('div'); s.className = 'sm'; s.style.cssText = 'left:auto;right:calc(env(safe-area-inset-right, 0px) + 14px);top:calc(env(safe-area-inset-top, 0px) + 14px);display:none'; s.innerHTML = `${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.skip}</svg>`; s.setAttribute('aria-label', 'Skip');
+      s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (typeof Prologue !== 'undefined' && Prologue.live && Game.state === 'cutscene') Prologue.skip(); }); el.appendChild(s); this.skipEl = s; } // the prologue's memories skip on Escape: a phone has none (2026-10-13)
     for (const [k, left] of [['pause', 14], ['fs', 62]]) {
-      const s = document.createElement('div'); s.className = 'sm'; s.dataset.k = k; s.style.left = `calc(env(safe-area-inset-left, 0px) + ${left}px)`; s.innerHTML = `<svg viewBox="0 0 24 24">${TOUCH_ICONS[k]}</svg>`;
+      const s = document.createElement('div'); s.className = 'sm'; s.dataset.k = k; s.style.left = `calc(env(safe-area-inset-left, 0px) + ${left}px)`; s.innerHTML = `${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS[k]}</svg>`;
       s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); s.classList.add('on'); if (k === 'pause' && Game.state === 'play') Game.pause(); if (k === 'fs') this.fullscreen(); });
       s.addEventListener('pointerup', () => s.classList.remove('on'));
       el.appendChild(s);
@@ -25346,6 +25481,7 @@ const Touch = {
   },
   wireButton(d, a) {
     const down = (e) => {
+      if (this.editing) { this.editDrag(e, d, a); return; } // the editor moves it instead
       e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
       d.classList.add('on'); Sound.init(); this.buzz(7); Input.lastDevice = 'touch';
       d.downAt = performance.now();
@@ -25362,7 +25498,7 @@ const Touch = {
     };
     const up = (e) => {
       if (e && e.preventDefault) e.preventDefault();
-      if (!d.classList.contains('on')) return;
+      if (this.editing || !d.classList.contains('on')) return;
       d.classList.remove('on');
       const held = performance.now() - (d.downAt || 0);
       if (a === 'ability' || (a === 'grapple' && this.a('tGrapple'))) return;
@@ -25420,7 +25556,7 @@ const Touch = {
       ABILITIES.forEach((ab, i) => {
         const a = -Math.PI / 2 + i / ABILITIES.length * TAU, b = document.createElement('div');
         b.className = 'ab'; b.style.setProperty('--c', ab.color); b.style.left = cx + Math.cos(a) * R0 + 'px'; b.style.top = cy + Math.sin(a) * R0 + 'px';
-        b.innerHTML = `<div>${HUD.glyph(ab)}<small>${ab.name} ${ab.cost}${ab.charge ? '+' : ''}</small></div>`;
+        b.innerHTML = `${TFRAME}<div>${HUD.glyph(ab)}<small>${ab.name} ${ab.cost}${ab.charge ? '+' : ''}</small></div>`;
         b.addEventListener('pointerdown', (e) => {
           e.preventDefault(); e.stopPropagation(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
           if (Abilities.sel !== i) { Abilities.sel = i; Abilities.tgtI = Abilities.defaultTarget(ab, Abilities.targetsFor(ab)); }
@@ -25431,11 +25567,11 @@ const Touch = {
         el.appendChild(b);
       });
       for (const [d, side] of [[-1, 'left'], [1, 'right']]) {
-        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = `calc(50% - ${R0 + 120}px)`; b.textContent = d < 0 ? '◂' : '▸';
+        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = `calc(50% - ${R0 + 120}px)`; b.innerHTML = `${TFRAME}<span>${d < 0 ? '<' : '>'}</span>`;
         b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Abilities.cycleTarget(d); });
         el.appendChild(b);
       }
-      const close = document.createElement('div'); close.className = 'arr'; close.style.left = 'calc(50% - 28px)'; close.style.top = `calc(50% + ${R0 + 70}px)`; close.textContent = '✕';
+      const close = document.createElement('div'); close.className = 'arr'; close.style.left = 'calc(50% - 28px)'; close.style.top = `calc(50% + ${R0 + 70}px)`; close.innerHTML = `${TFRAME}<span>esc</span>`;
       close.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Input.touchHeld.delete('ability'); });
       el.appendChild(close);
     }
@@ -25443,9 +25579,9 @@ const Touch = {
   },
 
   // every frame: show the controls only while playing (menus take taps themselves), and keep them honest
-  meter(a, k) { const b = this.btn[a]; if (!b) return; const fg = b.querySelector('.mt .fg'); if (fg) { const v = (116.2 * (1 - clamp01(k))).toFixed(1); if (fg.getAttribute('stroke-dashoffset') !== v) fg.setAttribute('stroke-dashoffset', v); } },
+  meter(a, k) { const b = this.btn[a]; if (!b) return; const fg = b.querySelector('.bar b'); if (fg) { const v = `scaleX(${clamp01(k).toFixed(3)})`; if (fg.style.transform !== v) fg.style.transform = v; } },
   tick(dt) {
-    const live = this.on && (Game.state === 'play' || Game.state === 'dead' || (Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live && !!Prologue.M)) && !Menu.cur && !(typeof CoopUI !== 'undefined' && CoopUI.el && !CoopUI.el.hidden);
+    const live = this.on && !!this.editing || this.on && (Game.state === 'play' || Game.state === 'dead' || (Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live && !!Prologue.M)) && !Menu.cur && !(typeof CoopUI !== 'undefined' && CoopUI.el && !CoopUI.el.hidden);
     if (live !== this.shown) {
       this.shown = live; this.el.classList.toggle('live', live);
       if (!live) { Input.touchHeld.clear(); Input.touchStick = [0, 0]; this.stick = null; this.look = null; this.combo = null; this.autoCounter = 0; for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); this.base.classList.remove('on'); this.knob.classList.remove('on'); }
@@ -25453,19 +25589,21 @@ const Touch = {
     if (this.on && Menu.cur === 'title' && !store.get('tSchemeChosen') && !document.getElementById('title').classList.contains('splash')) this.schemeEl.classList.add('on'); // once
     if (!this.on) return;
     this.drawAbilities();
-    if (!live) return;
+    if (!live || this.editing) return;
     const P = Player;
+    if (this.skipEl) { const sk = Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live ? 'grid' : 'none'; if (this.skipEl.style.display !== sk) this.skipEl.style.display = sk; }
+    if (Game.state === 'play') this.assistTraversal(P, dt);
     // Modern's auto combo: keep cutting while it's open, and wait while it's guarding
     if (this.combo) {
       this.combo.t -= dt;
       const t = P.target && P.target.alive ? P.target : null, guarded = !!(t && t.guards && t.guards(P));
       if (this.btn.attack) this.btn.attack.classList.toggle('dim', guarded);
       if (guarded && !this.combo.told) { this.combo.told = true; Prompt.show('Guarded: the auto combo waits.', { sub: 'PARRY WHEN THE PARRY BUTTON FLASHES · THEN IT CUTS', dur: 3.5, key: 'modernGuard' }); }
-      if (!guarded && this.combo.t <= 0 && ['free', 'attack'].includes(P.state)) { Input.press('attack'); this.combo.t = 0.14; }
+      if (!guarded && this.combo.t <= 0 && ['free', 'attack'].includes(P.state)) { Input.press('attack'); this.combo.t = 0.14; this.combo.auto = true; } // (auto: its cuts cost a little, dmgK)
     } else if (this.btn.attack) this.btn.attack.classList.remove('dim');
     // Modern's tap on Counter: gathering for you, then letting go
     // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
-    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock', 'reload']) if (Input.touchHeld.has(k)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0;
+    if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'grapple', 'lock', 'reload', 'melee']) if (Input.touchHeld.has(k) && !(k === 'jump' && this.trav)) { Input.touchHeld.delete(k); Input.release(k); } } else this.idleHeldT = 0; // (the climb's own held jump is Modern's, not a lost thumb)
     if (this.autoCounter > 0) { this.autoCounter -= dt; if (this.autoCounter <= 0 || (P.state !== 'gather' && this.autoCounter < 0.8)) { this.autoCounter = 0; Input.touchHeld.delete('release'); Input.release('release'); } }
     // the parry button flashes when a blow is on its way to you
     if (this.btn.parry) { const k = this.threat(), b = this.btn.parry; b.classList.toggle('warn', !!k); b.classList.toggle('w-heavy', k === 'heavy'); b.classList.toggle('w-pierce', k === 'pierce'); if (k === 'pierce' && this.lastThreat !== 'pierce') this.buzz(12); this.lastThreat = k; }
@@ -25490,9 +25628,19 @@ const Touch = {
         b.querySelector('.ic').innerHTML = TOUCH_ICONS[k]; const lb = b.querySelector('.lb'); lb.textContent = label;
         b.classList.remove('flip'); void b.offsetWidth; b.classList.add('flip');
         if (k !== 'grapple') { lb.classList.add('show'); clearTimeout(this.lbT); this.lbT = setTimeout(() => lb.classList.remove('show'), 1600); } else lb.classList.remove('show'); // the word, only while it's new
-        b.style.setProperty('--acc', { revive: '#ff8fb0', finish: '#ffcf5a', dive: '#ffd9a0', slide: '#f4efe4', stand: '#f4efe4', grapple: '#bfe0ff' }[k]);
+        b.style.setProperty('--acc', `var(--${{ revive: 'alert', finish: 'weight', dive: 'main', slide: 'ink', stand: 'ink', grapple: 'main' }[k]})`);
       }
       this.btn.context.classList.toggle('dim', k === 'grapple' && (P.grappleCharge <= 0 || P.state === 'grapple'));
+    }
+    // performance: when frames run long on a phone, fewer pixels, until they don't (auto only)
+    if (Settings.get('renderScale') <= 0) {
+      const pf = this.perf; pf.t += dt; pf.n++;
+      if (pf.t >= 2) {
+        const avg = pf.t / pf.n; pf.t = 0; pf.n = 0;
+        const cur = this.dynScale ?? 0.85; pf.hold = Math.max(0, (pf.hold || 0) - 2);
+        if (avg > 0.024 && cur > 0.46) { this.dynScale = Math.max(0.45, cur - 0.08); pf.hold = 12; this.applyScale(); } // slow: fewer pixels, and no climbing back for a while
+        else if (avg < 0.019 && !pf.hold && cur < 1) { this.dynScale = Math.min(1, cur + 0.05); this.applyScale(); } // holding the frame: sharper. These are 60 Hz numbers (24 and 19 ms); the phone runs at 120 (QUESTIONS 141), so this only reacts once a frame averages 24 ms, about 42 fps: retune from the F3 overlay's raw numbers on the phone (CS-139), not from a desk
+      }
     }
   },
   threat() { // a blow on its way to you (the same read as the glint, made louder)
@@ -25511,6 +25659,30 @@ const Touch = {
     for (const h of Threats.hazards) if (h.k === 'lightning' && !h.struck && !h.ghost && h.T - h.t < 0.5 && Math.hypot(h.x - P.x, h.z - P.z) < 1.6) return 'heavy';
     return null;
   },
+
+  // ── Modern's traversal (the user, 2026-10-13: "make movement easier by taking care of alot of things for user"): push into a wall and
+  // you're over it. A low ledge vaults, a tall wall is climbed for as long as you keep pushing (movement.js: the climb is a held jump into
+  // the wall), a ledge in the air is the mantle it always was. Nothing to time, no second button ──
+  trav: null, pushT: 0,
+  traverseOn() { const v = Settings.get('tTraverse'); return this.on && (v === undefined ? this.modern : !!v); },
+  assistTraversal(P, dt) {
+    if (!this.traverseOn()) { if (this.trav) this.travEnd(); return; }
+    const st = Input.stick(), m = Math.hypot(st[0], st[1]), mv = m > 0.3 ? P.worldMove(st) : null, into = mv && P.wall ? P.intoWall(mv) : 0, T = this.trav;
+    if (T) { // under way: the held jump is your push
+      T.t += dt;
+      if (P.state === 'climb') { T.climbed = true; if (into < 0.3 && m < 0.3) this.travEnd(); }
+      else if (T.climbed || T.t > 0.7 || P.onGround && T.t > 0.25) this.travEnd();
+      else if (!P.onGround && into > 0.6 && P.vy < 7) Input.touchHeld.add('jump'); // in the air against it: held, and movement.js climbs
+      return;
+    }
+    if (P.state !== 'free' || !P.onGround || into < 0.7 || Input.touchHeld.has('jump') || !P.wallBox || P.wallBox.y1 < P.y + 0.35) { this.pushT = 0; return; }
+    this.pushT += dt; if (this.pushT < 0.16) return; // a moment of pushing, so brushing a wall does nothing
+    this.pushT = 0; this.trav = { t: 0 }; Input.press('jump'); Input.release('jump'); // a tap: the vault at a ledge, or the hop the climb leaves from
+  },
+  travEnd() { this.trav = null; if (Input.touchHeld.has('jump') && !(this.btn.jump && this.btn.jump.classList.contains('on'))) { Input.touchHeld.delete('jump'); Input.release('jump'); } },
+  // the help costs something, as SF6's Modern does (its assisted specials hit softer): the auto combo's own cuts land at 85%, so Modern is the
+  // easy way to play and never the strong one (in co-op, a phone beside a keyboard). Settings → Touch → Assisted damage; your own presses are full
+  dmgK() { return this.on && this.combo && this.combo.auto ? clamp(Settings.get('tAssistDmg') ?? 0.85, 0.5, 1) : 1; },
 
   // ── the assists that live in the sim (called from player.js / render.js) ──
   sprintT: 0,
@@ -27105,7 +27277,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"1kta9jp","build":{"hash":"4230935","date":"2026-10-13","n":417},"sections":[{"title":"The graphics settings: a preset, a resolution, every knob yours","date":"2026-10-13","how":"","items":["**Settings → Graphics:** a preset (Low, Medium, High, Ultra; moving any knob makes it Custom), Resolution (540p to 2160p, or Native), Dynamic resolution (off), a Frame-rate cap, Antialiasing (Off, MSAA 2×, 4×) and Bloom (Off, Half, Full). The first launch picked High and 1440p on the M4; nothing changes by itself after that.","**The 5K monitor:** 1440p there now draws 2560×1440, not 3840×2160 (27-30 ms of GPU a frame before, about 3-9 ms measured). Play a fight on it and read F3: does it hold 60? Then try Native to feel the difference.","**The laptop screen:** 1440p is what it drew before (1434 lines), so nothing should look different there.","**The iPhone:** no more automatic resolution. It draws 720p fixed (it was ~670 lines on auto). If it runs worse, try 540p or Antialiasing 2×, and tell me which."],"go":"settings"},{"title":"The performance pass, part 1: the shader burn, the town and the particles","date":"2026-10-13","how":"","items":["**No freeze on the first fight:** start the Playground, Arcade or Explore: a short \"Preparing shaders\" line, then the fight starts smooth (the first frame was ~4 s on a cold browser, 206 ms on a warm one; now ~26 ms). Settings → Performance → Prepare shaders turns it off to compare.","**Still left mid-play (5 of 66):** the first ronin, the first gunner, the first Release and Clyde's first appearance may still hitch once. Tell me if any do.","**Nothing looks different:** the particles, the town's signs and the decals should look exactly as before (only how they reach the GPU changed)."],"go":""},{"title":"The reviews' fixes: What's New closes, an honest F3, a build id","date":"2026-10-12","how":"","items":["**What's New:** Got it closes it. It used to stay over the game until a reload.","**F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.","**The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from."],"go":""},{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""}],"commits":[{"date":"2026-10-13","s":"Multi-agent runs: Opus 5.5 orchestrates, every subagent is Haiku, enforced by a hook (rule 13)"},{"date":"2026-10-13","s":"The shader burn: every shader a fight or the town needs compiled before its first frame (66 mid-play compiles down to 5); the town's signs and the particles stop wasting the CPU"},{"date":"2026-10-13","s":"Trailer v4 in progress: ten takes on the game's own camera in a trailer-only night, slow motion in the recorder, a rough cut"},{"date":"2026-10-12","s":"VS Code for Counterstance: F5 debugs the game in Chrome, Cmd+Shift+B runs the check, node --check errors land in Problems"},{"date":"2026-10-12","s":"Trailer v3 cut: both heroes, the implant's memories, the club counting to 00:17, a blue eye up close, the Star into the title and a status card"},{"date":"2026-10-12","s":"A machine-wide browser queue: every session's headless runs take one of two slots, at a lower CPU priority"},{"date":"2026-10-12","s":"Trailer recorder: one recording at a time, its browser closed on any exit, the lowest CPU priority; the new trailer's shots and edit in progress"},{"date":"2026-10-12","s":"dev/tools/profile.mjs: where the frame goes, the parts of a frame, the GPU per pass, Chrome's sampling profiler and the garbage's sources"},{"date":"2026-10-12","s":"CS-234: reserve embodied combat work on the user-authorized Codex branch"},{"date":"2026-10-12","s":"The performance pass measured and planned: where the frame goes on the M4, a graphics menu at The Last of Us's level, workers and WebGPU researched"},{"date":"2026-10-12","s":"The outside reviews' fixes: What's New closes, the F3 overlay tells the truth, a build id, the check in a snapshot"},{"date":"2026-10-12","s":"The descent, a previs: one move from orbit to Pod Row's two windows, the year rolling back to 7735-09-14"},{"date":"2026-10-12","s":"The replay theatre: the last 10 seconds watched again, any speed, frame by frame, a free camera, then back in the fight"},{"date":"2026-10-12","s":"Tombaugh: the Lower Ring a loop over the bay; low gravity outside the domes"},{"date":"2026-10-12","s":"The old sounds back as the default; the choice moves to Try options → Sounds (Classic, New, Deep kit); Settings opens first"},{"date":"2026-10-12","s":"Tombaugh, section 3: a town to move and fight in; the moves' numbers turned into the town's, a card per district"},{"date":"2026-10-12","s":"The fight's sounds re-matched to the ones they replaced, behind Try options → \"Sound levels\" (today's, the default; fixed)"},{"date":"2026-10-12","s":"Trailer recorder repaired for today's game (CS-144): the deep kit recorded, not the classic sounds; the Mac's hardware encoder"},{"date":"2026-10-12","s":"Settings cleaned up: one HUD (the implant), the hero a title row, the pose experiments gone, a Performance group; a skip shows the menu at once"},{"date":"2026-10-12","s":"The moment: ` saves the fight so far with a note, replayed exactly; what's new at launch"},{"date":"2026-10-12","s":"The game goes quiet when its window isn't focused: agents' browser panes no longer play the rain and the parries into the user's headphones"},{"date":"2026-10-12","s":"Tombaugh, section 2, the town: the plan, its walking times checked against the story's clock; the shore rebuilt from it with the gate colossal"},{"date":"2026-10-12","s":"Headless runs are muted: the dev browser no longer plays the game's rain through the user's headphones"},{"date":"2026-10-12","s":"dev/scenarios/meteor-cost.js: a big landing's cost from the dive's start to six seconds after, by system, first run beside second"},{"date":"2026-10-12","s":"Tombaugh's shore, seen: a true-scale blockout of section 1's proposals, four views headless"},{"date":"2026-10-12","s":"Tombaugh's map, section 1, the land: the real Pluto round the heart's western shore, and the town's shapes proposed on it"},{"date":"2026-10-12","s":"Born the same night: Clyde and Vee on 7735-09-14, across one street (Vee 02:51, Clyde 03:12); Tombaugh's babies in belly pods"},{"date":"2026-10-12","s":"The masking check's phone numbers become information, not flags; Q154 and Q157 answered"},{"date":"2026-10-12","s":"Can you hear it: a masking check over a busy fight, a phone speaker model and a contact sheet of every sound; the Lab's renders now hear a sound's start"},{"date":"2026-10-12","s":"push"},{"date":"2026-10-12","s":"The title plays through unskipped the first time, skippable from the next visit; the board from the top: the title and the two windows"},{"date":"2026-10-12","s":"The story first, in the rules: rule 6 bends for a better story in the story's scenes"}]};
+const NEWS = {"id":"i9jwbo","build":{"hash":"e8617ca","date":"2026-10-13","n":424},"sections":[{"title":"The phone: Modern does the hard parts, the layout is yours, it looks like the game","date":"2026-10-13","how":"","items":["**The look:** every button, the stick and the ability wheel are the implant's cut-cornered glass in the hero's colours (Vee red with a cyan parry, Clyde cyan with a pink one); a press flashes the lens's red and cyan split. Does it read as one game with the HUD?","**Climbing by the stick:** in Modern, push the stick into THE CLIMB's wall (station 5) and keep pushing: up and over, no jump. THE HURDLES: push into them, over each. Does it ever grab a wall you only brushed?","**Your layout:** Settings → Touch → Edit layout: drag a button, size − / +, stick: fixed or floating, done. Play: is it where you put it? Cancel and reset do what they say.","**Assisted damage:** the auto combo's own cuts hit at 85% (Settings → Touch → Assisted damage). Feel the difference in co-op beside a keyboard?","**New buttons:** Clyde's Kick (a tap kicks, beside a prop a hold lifts it); a skip button top right during the prologue's memories; the title says Tap to start.","**What's New** is gone from counterstance.vercel.app (and its pause row and setting); on localhost it's as before."],"go":"playground 5 vee"},{"title":"The performance pass, part 1: the shader burn, the town and the particles","date":"2026-10-13","how":"","items":["**No freeze on the first fight:** start the Playground, Arcade or Explore: a short \"Preparing shaders\" line, then the fight starts smooth (the first frame was ~4 s on a cold browser, 206 ms on a warm one; now ~26 ms). Settings → Performance → Prepare shaders turns it off to compare.","**Still left mid-play (5 of 66):** the first ronin, the first gunner, the first Release and Clyde's first appearance may still hitch once. Tell me if any do.","**Nothing looks different:** the particles, the town's signs and the decals should look exactly as before (only how they reach the GPU changed)."],"go":""},{"title":"The reviews' fixes: What's New closes, an honest F3, a build id","date":"2026-10-12","how":"","items":["**What's New:** Got it closes it. It used to stay over the game until a reload.","**F3:** the frame line is the real interval between frames now, and stalls over 50 ms are counted. On the phone (Settings → HUD → performance overlay) play a few waves as each hero and read the p95 and the stall count: that is the number CS-139 wants.","**The build:** the title's foot and the F3 overlay show an id like `r404 9990042` (the commit before the one you're playing); a saved moment carries it, so an old moment says which code it came from."],"go":""},{"title":"The settings cleaned up, the skip made instant","date":"2026-10-12","how":"","items":["**Hero:** the title has a `hero` row (Enter switches Vee ↔ Clyde, remembered); Settings → Play as Clyde is gone. Arcade, Explore, the Playground start as the one picked (V in the Playground still switches).","**The HUD:** only the implant now (readouts, status line and classic deleted). Fight a few waves as each hero: nothing should look different.","**Settings → Performance:** Cloth that moves, Render resolution, Cached sounds, the performance overlay, together. The Poses rows are gone.","**Skip the intro** (or any key on a later visit): the menu is there the moment the cut ends, no typing."],"go":""},{"title":"Save a moment, and what's new","date":"2026-10-12","how":"Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, say what happened, Enter. The fight so far is saved as a file (Downloads; on the iPhone, the share sheet: AirDrop it to the Mac), and I replay it exactly.","items":["**Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?","**On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?","**Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?","**Blind A/B:** Pause → Try options → any row's **…, blind**: the versions shuffled and called Version 1, 2, 3. Play; `\\` swaps to the next (or in Watch the last 10 seconds, \"next version, again\" replays the same seconds in it). Pick the one that feels better: the names come back and Copy my picks says it was blind. Useful for close calls, or too slow?","**Stutters:** F3 now has a line `stutters N · shaders 3× (120 ms) · …`: every long frame, put down to what caused it. When the game hitches (on the iPhone above all), press ` (or Pause → Save this moment) and say so: the moment carries the log and I can rank the causes.","**This fight's report:** after a fight, Pause → This fight's report: your parries' timing against the window as a chart (white early, gold caught in the grace, red outside), every hit and why (no press, a press just too late, one too early). Does the picture match how the timing feels? Is the window right?","**The sound mixer:** Pause → Sound mixer, then play with it open: M mutes a kind of sound, S plays only that kind, and the bottom lists the last sounds by name (tell me a sound by its name). Does it help say what's buried?","**On the iPhone and the other MacBook:** these tools are hidden on the public site now; open https://counterstance.vercel.app/#dev once on each of your devices to turn them on there.","**This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)"],"go":"playground 10"},{"title":"The ink phrase on extreme moments","date":"2026-10-12","how":"Pause → **Try options → Ink phrase**: try Crackle, Crackle + ring and The whole phrase (Off is today's game).","items":["**A Counter's biggest hit:** a Release that collects 12+ Weight, or the Kagura, Thunderclap or Star charged to level 3+. Three frames break into black and colour, then the bright things ring through the Counter's colours. An event, or noise on top of what's already there?","**A dive from real height** (high enough to cost health), and Clyde's meteor the same. Does the break land with the ground?","**A jump or a sprint held past the ceiling** (her legs smoke / the rig arcs): no break, just the ring, the echo of you left behind and (sprint) dry-brush streaks. Can you still see where you're going?","**In co-op:** your partner's big moments show only the line and the echo on your screen. Right, or should their Counter break your screen too?"],"go":"try"},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""},{"title":"The implant's life, and its sounds","date":"2026-10-10","how":"The implant HUD (since 2026-10-12 the only one). Each part has its own switch in Settings (HUD damage, HUD on the beat, Counters clear the HUD, UI sounds).","items":["**Damage:** drop under 40% health: the frames break, labels corrupt, the radar drops to NO SIGNAL now and then; your numbers stay readable. Heal: a scan repairs it.","**On the beat:** in a fight, the panel edges, the radar's sweep and the Weight cells keep the pulse's time. Subtle enough? Too much?","**A Counter:** the HUD slides off, its name types out; get hit during one and your health comes straight back; after, the panels return one by one.","**Death (solo or arcade):** the flatline, SIGNAL LOST, the log; retry reboots the HUD panel by panel.","**Co-op with your wife:** her panel under yours; stand close and the two heartbeats fall into step (LINKED); parry together for the pulse down the cable; when one of you is down, the other's HUD gets the static.","**The sounds:** menu moves and clicks (the old beep is gone); a Counter ready, a streak lost (Vee's steel, Clyde's gun), the flatline, the reboot. Too quiet, too loud, too much?","**Also redone:** the arcade's wave tally and boss bar, the control hints."],"go":"playground 10"},{"title":"Vee's motion pass: everything you settled in the info dump","date":"2026-10-09","how":"Turn it on: pause → Try options → Vee → **The motion pass** (off is today's). Play as Vee; the Playground's dojo is the easiest place.","items":["**New (2026-10-10):** the impale (dash or sprint, then attack); the string's branches (after the second cut: push forward + attack, pull back + attack, or wait a beat + attack); the reverse-grip flurry; zanshin at the string's end; the Flash only from the charged sprint. **Pick in Try options:** the dive (coil, stoop, kneel; each lands differently) and the sprint (bound, skim, glide); and the launch out of the backstep's blocks. Falls under ~20 m no longer windmill.","**Fixed after your first play (2026-10-09, night):** stand a minute sheathed: the hair (hands behind her head, elbows out), the stretch (arms up out at her sides), never a two-hand hold round nothing; run sheathed (the hilt comes to her belly, both hands on it); the dancer's Wall with a few dancers (no more sinking to the roof; low blows met with the blade hung down); cut, then stand (the blade held low and forward until it flips back). **The blade's length:** the string's knife and the long thrust and wheel: gold light running out as it grows, a pale ghost as it shrinks. Obvious enough? The chart of everything she does: https://claude.ai/artifact/AmLAtcF6iComHf7fPpothG","**The sword at her hip:** standing alone she sheathes after ~5 calm seconds (the blade up by her head a beat, then home with a click); an enemy near and it comes out reversed along her forearm (your wife's walk); cut and it's forward, then back along the forearm 1.6 s later. **R** puts it away or takes it out by hand. Does the reversed blade read from behind?","**Stand still for a minute, sheathed:** contrapposto and breath, then (16 s) leaning on the sword, (34 s) her hair, (52 s) a stretch, or once in ten her dance (your wife's). Hurt (under 30 HP) she leans on the sword and breathes hard.","**Walk and run in each grip:** a hand on the scabbard; running sheathed, both hands on the hilt; faster, she leans more and the arms reach back.","**The parry:** her blade meets each blow ACROSS the attacker's blade where it arrives, planted, turning only part of the way; it stays near where it met instead of resetting. From reverse grip she takes it on the reversed blade, then spins it into two hands; from the scabbard the draw is the parry. Try the dancer's Wall. Does it look like Tanjiro?","**The split:** a gunner's bullet met edge-on splits in two past her.","**The six-cut string:** draw, return, the knife flurry (the blade shrinks), the long thrust (it grows: 5.6 m), the long wheel (grows; at the end she lets it go and catches it), the fall.","**Throw b:** lock on (middle mouse) someone 8-16 m off and attack: she throws the blade into them, dashes to it, swings round them and kicks off. **Throw c:** press attack again during the last cut (the fall) and hold: the blade spins out 12 m and comes home.","**The air:** a long rise, a float, falling with the arms up; jump off something high (6 m+): her arms windmill (the warning; tap C to land sliding: she tucks). The air string after a launch: each cut steps her round them; C plunges and pins them.","**The slide:** a knee slide that drops in, lowers with speed, rises as it slows; the blade's tip drags sparks with its own sound.","**The dash:** a sprinter's drive and a glide; standing, tap Shift: the backstep; **hold Shift standing**: she sinks into the blocks, the roof cracks, let go and she bursts into the charged sprint.","**The charged jump:** Pitou's coil (a hand on the roof, the blade planted), the roof cracking; out of it, straight up like Superman.","**The dive's landing:** your wife's pose (a knee down, a fist on the roof, the blade upright beside her). (The flash may hide it: say if it does.)","**Also in today's game, a fix:** the plummet (C in the air string) had ended in the knees' stumble since 10-05, so its ground pop never ran; it lands as itself again."],"go":""},{"title":"The fight's sounds rebuilt, B's way","date":"2026-10-10","how":"Nothing to switch on: 19 more sounds are the new kind now (ready ~3 s after the game loads; until then the old ones play).","items":["**A fight with eight of them:** their swings coming at you, their reaction when you hit them, their blocks (higher each block in a row), the stagger when their guard breaks, the glint before they strike (it must still cut through), a body landing, your kills. Anything still beep-like?","**Moving:** steps (matched to today's, which are nearly silent: should you hear them?), jump, air jump, dash, wall kick and off the wall, a hard landing in the knees.","**Taking it:** your guard catching a blow, a refused parry, getting hurt (small and big), dying.","**The cutouts:** does the audio still drop out when a lot happens? (The new sounds make about 6× fewer audio nodes; if it still cuts out, a screen recording of it, like the screech, would pin it down.)"],"go":""},{"title":"The fight bed","date":"2026-10-09","how":"","items":["**The fight bed** (Try options → Fight bed: Low, then Full): a layer under the fight that rises with it. Does it make fights feel bigger, or muddy? Can you still hear every enemy's glint before it strikes? Try it in co-op too."],"go":""},{"title":"Clyde, only the shotgun now","date":"2026-10-09","how":"","items":["**Play Clyde as you did the shotgun build:** nothing should be different, except Try options is empty and the old gun kit can't be chosen.","**Run dry and press R:** the reload no longer jams on its own (it did every time); press again in the gold for the breaker shell."],"go":""}],"commits":[{"date":"2026-10-13","s":"The fight report: each parry's timing against the window as a chart, every hit taken and why"},{"date":"2026-10-13","s":"The live sound mixer: mute or solo kinds of sound while playing, the last sounds by name; the making tools hidden on the public site unless #dev"},{"date":"2026-10-13","s":"The stutter recorder: every long frame kept with what caused it, in F3 and in a saved moment"},{"date":"2026-10-13","s":"Graphics A/B: change a graphics setting while paused in a fight and see the frame both ways, zoomed on the hero with a wipe, each side's cost measured; Measure every option"},{"date":"2026-10-13","s":"Blind A/B in Try options: a row's versions shuffled and unnamed, \\ swaps while playing, a pick revealed and kept as blind; the theatre replays the same seconds in the next version"},{"date":"2026-10-13","s":"Settings → Graphics: a preset detected once, Resolution as a height (540p-2160p, Native), Dynamic resolution off everywhere, a frame-rate cap, Antialiasing, Bloom"},{"date":"2026-10-13","s":"Approved, locked: the heroes' model sheets and Clyde's lit parry limb drawn again and compared, a move shown to the user before it's re-approved"},{"date":"2026-10-13","s":"Multi-agent runs: Opus 5.5 orchestrates, every subagent is Haiku, enforced by a hook (rule 13)"},{"date":"2026-10-13","s":"The shader burn: every shader a fight or the town needs compiled before its first frame (66 mid-play compiles down to 5); the town's signs and the particles stop wasting the CPU"},{"date":"2026-10-13","s":"Trailer v4 in progress: ten takes on the game's own camera in a trailer-only night, slow motion in the recorder, a rough cut"},{"date":"2026-10-12","s":"VS Code for Counterstance: F5 debugs the game in Chrome, Cmd+Shift+B runs the check, node --check errors land in Problems"},{"date":"2026-10-12","s":"Trailer v3 cut: both heroes, the implant's memories, the club counting to 00:17, a blue eye up close, the Star into the title and a status card"},{"date":"2026-10-12","s":"A machine-wide browser queue: every session's headless runs take one of two slots, at a lower CPU priority"},{"date":"2026-10-12","s":"Trailer recorder: one recording at a time, its browser closed on any exit, the lowest CPU priority; the new trailer's shots and edit in progress"},{"date":"2026-10-12","s":"dev/tools/profile.mjs: where the frame goes, the parts of a frame, the GPU per pass, Chrome's sampling profiler and the garbage's sources"},{"date":"2026-10-12","s":"CS-234: reserve embodied combat work on the user-authorized Codex branch"},{"date":"2026-10-12","s":"The performance pass measured and planned: where the frame goes on the M4, a graphics menu at The Last of Us's level, workers and WebGPU researched"},{"date":"2026-10-12","s":"The outside reviews' fixes: What's New closes, the F3 overlay tells the truth, a build id, the check in a snapshot"},{"date":"2026-10-12","s":"The descent, a previs: one move from orbit to Pod Row's two windows, the year rolling back to 7735-09-14"},{"date":"2026-10-12","s":"The replay theatre: the last 10 seconds watched again, any speed, frame by frame, a free camera, then back in the fight"},{"date":"2026-10-12","s":"Tombaugh: the Lower Ring a loop over the bay; low gravity outside the domes"},{"date":"2026-10-12","s":"The old sounds back as the default; the choice moves to Try options → Sounds (Classic, New, Deep kit); Settings opens first"},{"date":"2026-10-12","s":"Tombaugh, section 3: a town to move and fight in; the moves' numbers turned into the town's, a card per district"},{"date":"2026-10-12","s":"The fight's sounds re-matched to the ones they replaced, behind Try options → \"Sound levels\" (today's, the default; fixed)"},{"date":"2026-10-12","s":"Trailer recorder repaired for today's game (CS-144): the deep kit recorded, not the classic sounds; the Mac's hardware encoder"},{"date":"2026-10-12","s":"Settings cleaned up: one HUD (the implant), the hero a title row, the pose experiments gone, a Performance group; a skip shows the menu at once"},{"date":"2026-10-12","s":"The moment: ` saves the fight so far with a note, replayed exactly; what's new at launch"},{"date":"2026-10-12","s":"The game goes quiet when its window isn't focused: agents' browser panes no longer play the rain and the parries into the user's headphones"},{"date":"2026-10-12","s":"Tombaugh, section 2, the town: the plan, its walking times checked against the story's clock; the shore rebuilt from it with the gate colossal"},{"date":"2026-10-12","s":"Headless runs are muted: the dev browser no longer plays the game's rain through the user's headphones"},{"date":"2026-10-12","s":"dev/scenarios/meteor-cost.js: a big landing's cost from the dive's start to six seconds after, by system, first run beside second"},{"date":"2026-10-12","s":"Tombaugh's shore, seen: a true-scale blockout of section 1's proposals, four views headless"},{"date":"2026-10-12","s":"Tombaugh's map, section 1, the land: the real Pluto round the heart's western shore, and the town's shapes proposed on it"},{"date":"2026-10-12","s":"Born the same night: Clyde and Vee on 7735-09-14, across one street (Vee 02:51, Clyde 03:12); Tombaugh's babies in belly pods"},{"date":"2026-10-12","s":"The masking check's phone numbers become information, not flags; Q154 and Q157 answered"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────
@@ -27123,9 +27295,11 @@ const WhatsNew = {
     return { sections: NEWS.sections.filter((x) => !titles.has(x.title)), commits: NEWS.commits.filter((c) => c.date >= (s.date || '')).filter((c) => !(s.subjects || []).includes(c.s)) };
   },
   markSeen() { if (typeof NEWS === 'undefined') return; store.set('newsSeen', { id: NEWS.id, titles: NEWS.sections.map((x) => x.title), date: NEWS.commits[0] ? NEWS.commits[0].date : '', subjects: NEWS.commits.map((c) => c.s) }); },
-  atLaunch() { if (Settings.get('newsAtLaunch') === false || Net.invited || /viewer/.test(location.hash)) return; const u = this.unseen(); if (u.sections.length || u.commits.length) this.open(u); },
+  atLaunch() { if (Settings.get('newsAtLaunch') === false || Net.invited || /viewer/.test(location.hash) || Game.state !== 'title' || !DEV_HOST) return; // only over the title: its timer fired over a game already started (2026-10-13, a phone player who couldn't move: every touch went to the panel)
+    const u = this.unseen(); if (u.sections.length || u.commits.length) this.open(u); },
   md(t) { const e = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); return e.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>'); },
   open(u = null) {
+    if (!DEV_HOST) return; // (a tool for making the game: the public site never shows it)
     if (!u) u = { sections: (typeof NEWS !== 'undefined' ? NEWS.sections : []).slice(0, 6), commits: (typeof NEWS !== 'undefined' ? NEWS.commits : []).slice(0, 12), all: true };
     let el = document.getElementById('news');
     if (!el) {
@@ -27181,6 +27355,10 @@ const WhatsNew = {
 // any other call of them outside a frame is dropped (a menu's own timer would otherwise run it twice).
 // Solo is exact; co-op is recorded but plays back without the partner (the network isn't in the record); touch's own helpers
 // (tap to lock) aren't either, so a touch replay can drift: the hashes say where.
+// The tools for making the game (the moment, the theatre, the mixer) show on the user's own machine (DEV_HOST, util.js) and, on the public
+// site, only on a device opened once with #dev (#nodev turns them off): the user plays the deployed site on their iPhone, and anyone else
+// gets a clean build (the user, 2026-10-13: "we need a clean build for anyone to check out"). Off, nothing is recorded either.
+const DEV_TOOLS = (() => { try { if (/#dev\b/.test(location.hash)) localStorage.setItem('cs3_dev', '1'); if (/#nodev\b/.test(location.hash)) localStorage.removeItem('cs3_dev'); return (typeof DEV_HOST !== 'undefined' && DEV_HOST) || localStorage.getItem('cs3_dev') === '1'; } catch (e) { return typeof DEV_HOST !== 'undefined' && DEV_HOST; } })();
 const Replay = {
   rec: null, prev: null, inFrame: false, depth: 0, playing: null, dispatching: false, on: true,
   EVERY: 60, // a hash every 60 frames (a test can ask for every frame)
@@ -27192,7 +27370,8 @@ const Replay = {
   obj(n) { return { Game, Player, Settings, Tune, Variant, PG, Dojo, Campaign, Cutscene, Viewer }[n]; },
 
   init() {
-    const R = this;
+    const R = this; this.on = DEV_TOOLS;
+    if (!DEV_TOOLS) for (const id of ['p-moment', 'p-watch', 'p-watchfile', 'p-mixer', 'p-report']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
     for (const name of this.STARTS) { const [o, f] = name.split('.'), obj = this.obj(o), orig = obj[f]; obj[f] = function (...a) {
       if (R.playing && !R.dispatching && !R.inFrame && !R.depth) return; // a menu's start mid-replay (the replay's own goes through begin())
       const rec = !R.depth && !R.playing && R.start(name, a), s0 = Game.seed; if (rec) Game.seed = R.rec.seed; // the fight's dice, written down
@@ -27214,7 +27393,7 @@ const Replay = {
       if (R.rec && !R.rec.full) R.after();
     };
     const toTitle = Game.toTitle; Game.toTitle = function (...a) { if (!R.playing) { R.prev = R.rec || R.prev; R.rec = null; } return toTitle.apply(this, a); };
-    addEventListener('keydown', (e) => { if ((e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
+    addEventListener('keydown', (e) => { if (DEV_TOOLS && (e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
   },
 
   // ── recording ──
@@ -27294,7 +27473,7 @@ const Replay = {
     const segs = []; if (m.prev && m.mark < 900) segs.push(m.prev); segs.push(m.rec); // a fight only seconds old takes the one before with it
     const strip = (s) => ({ entry: s.entry, args: s.args, seed: s.seed, pre: s.pre, f: s.f.slice(0, s === m.rec ? m.mark : s.f.length), h: s.h.filter((x) => s !== m.rec || x[0] <= m.mark), at: s.at, coop: s.coop, full: !!s.full });
     return { kind: 'counterstance-moment', v: 1, saved: new Date().toISOString(), news: (typeof NEWS !== 'undefined' && NEWS.id) || null, build: (typeof NEWS !== 'undefined' && NEWS.build) || null, url: location.href, ua: navigator.userAgent,
-      screen: [innerWidth, innerHeight, devicePixelRatio], touch: !!(typeof Touch !== 'undefined' && Touch.on), note: m.note, hero: m.hero, mode: m.mode, state: m.state, mark: m.mark, segs: segs.map(strip) };
+      stutter: typeof Stutter !== 'undefined' ? Stutter.log.slice(-200) : null, screen: [innerWidth, innerHeight, devicePixelRatio], touch: !!(typeof Touch !== 'undefined' && Touch.on), note: m.note, hero: m.hero, mode: m.mode, state: m.state, mark: m.mark, segs: segs.map(strip) };
   },
   async save(m) {
     const data = this.pack(m), json = JSON.stringify(data), d = new Date(), z = (n) => String(n).padStart(2, '0'), stamp = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`, name = `cs-moment-${stamp}-${data.hero}`;
@@ -27314,7 +27493,8 @@ const Replay = {
   // can (dev/tools/moment.mjs); live(), from the game's own frames, plays it in time (the replay theatre) ──
   begin(m, segIdx) {
     const s = m.segs[segIdx ?? m.segs.length - 1]; this.playing = { m, s, i: 0, drift: null, checked: 0 };
-    this.restore(s.pre); const [o, f] = s.entry.split('.'), s0 = Game.seed; Game.seed = s.seed;
+    this.restore(s.pre); const vo = this.variantOverride; if (vo) { Variant.v[vo.id] = vo.k; const d = Variant.defs[vo.id]; if (d && d.onSet) d.onSet(vo.k); } // (the theatre's blind "next version, again")
+    const [o, f] = s.entry.split('.'), s0 = Game.seed; Game.seed = s.seed;
     this.dispatching = true; this.hush(true); try { this.obj(o)[f](...(s.args || [])); } finally { this.dispatching = false; this.hush(false); Game.seed = s0; }
     this.cur = {};
     return this.playing;
@@ -27324,7 +27504,7 @@ const Replay = {
     const p = this.playing, row = p && p.s.f[p.i]; if (!row) return false;
     const [now, lastT, ev, dd] = row;
     this.hush(true);
-    if (ev) { this.dispatching = true; try { for (const e of ev) { if (e[0] === 'p') Input.press(e[1]); else if (e[0] === 'r') Input.release(e[1]); else { const [o, f] = e[1].split('.'), obj = this.obj(o); if (obj && obj[f]) obj[f](...(e[2] || [])); } } } finally { this.dispatching = false; } }
+    if (ev) { this.dispatching = true; try { for (const e of ev) { if (e[0] === 'p') Input.press(e[1]); else if (e[0] === 'r') Input.release(e[1]); else { const vo = this.variantOverride; if (vo && e[1] === 'Variant.set' && e[2] && e[2][0] === vo.id) continue; const [o, f] = e[1].split('.'), obj = this.obj(o); if (obj && obj[f]) obj[f](...(e[2] || [])); } } } finally { this.dispatching = false; } }
     if (dd) Object.assign(this.cur, dd);
     const c = this.cur, I = Input;
     if (dd) {
@@ -27429,14 +27609,17 @@ const Theatre = {
   step(d) { const p = Replay.playing; if (!p || this.busy) return; this.paused = true; if (d > 0) { if (p.i < this.win.to) { Replay.step(false); this.watch(p.i); } } else this.seek(Math.max(this.win.from, p.i - 1)); },
   setSpeed(d) { const k = clamp(this.SPEEDS.indexOf(this.speed) + d, 0, this.SPEEDS.length - 1); this.speed = this.SPEEDS[k]; Sound.setMuted(this.wasMuted || this.speed < 1); this.bar(); },
   toggle() { const p = Replay.playing; if (!p || this.busy) return; if (p.i >= this.win.to) { this.seek(this.win.from, false, true); return; } this.paused = !this.paused; this.lastNow = performance.now(); this.bar(); },
+  // a blind test running (Try options): the same seconds again in its next version, unnamed (variant.js; the fight re-run from its start)
+  again() { const b = Variant.blind; if (!b || this.busy) return; b.cur = (b.cur + 1) % b.order.length; Replay.variantOverride = { id: b.id, k: b.order[b.cur] }; this.seek(this.win.from, true, true); this.bar(); },
   leave() {
-    if (!this.on || this.leaving) return; if (this.rec) this.recStop();
+    if (!this.on || this.leaving) return; if (this.rec) this.recStop(); Replay.variantOverride = null;
     if (!this.back) { this.finishLeave(); return; }
     // back into the fight that was being played: run it to its last frame, quietly, then hand it back
     const m = this.m; m.segs[m.segs.length - 1].f = this.back.f; this.leaving = true; this.seek(this.back.f.length, true);
   },
+  // (a blind test running: you go back into the fight in the version you last watched)
   finishLeave() {
-    const back = this.back; Replay.stop(); this.ui(false); this.on = false; this.leaving = false; this.busy = false; Sound.setMuted(this.wasMuted); this.free = false; this.hud = true;
+    const back = this.back; Replay.stop(); this.ui(false); Replay.variantOverride = null; const b = Variant.blind; if (b) { Variant.v[b.id] = b.order[b.cur]; Variant.save(); const d = Variant.defs[b.id]; if (d && d.onSet) d.onSet(b.order[b.cur]); } this.on = false; this.leaving = false; this.busy = false; Sound.setMuted(this.wasMuted); this.free = false; this.hud = true;
     if (back) { Replay.rec = back; Game.lastT = performance.now(); if (Game.state === 'play') Game.pause(); else if (Game.state === 'paused') Menu.open('pause'); }
     else Game.toTitle();
   },
@@ -27466,17 +27649,17 @@ const Theatre = {
     let el = document.getElementById('theatre');
     if (on && !el) {
       el = document.createElement('div'); el.id = 'theatre';
-      el.innerHTML = '<div class="th-l" id="th-l"></div><div class="th-t" id="th-t"><canvas id="th-c" height="28"></canvas></div><div class="th-r"><button type="button" data-k="back">,</button><button type="button" data-k="play">Play</button><button type="button" data-k="fwd">.</button><button type="button" data-k="slow">−</button><span id="th-s"></span><button type="button" data-k="fast">+</button><button type="button" data-k="cam">Free camera</button><button type="button" data-k="hud">HUD</button><button type="button" data-k="rec">Record</button><button type="button" data-k="leave">Leave</button></div><div class="th-h">Space play · , . a frame · [ ] speed · C free camera (drag, wheel) · H HUD · R record · Esc leave</div>';
+      el.innerHTML = '<div class="th-l" id="th-l"></div><div class="th-t" id="th-t"><canvas id="th-c" height="28"></canvas></div><div class="th-r"><button type="button" data-k="back">,</button><button type="button" data-k="play">Play</button><button type="button" data-k="fwd">.</button><button type="button" data-k="slow">−</button><span id="th-s"></span><button type="button" data-k="fast">+</button><button type="button" data-k="cam">Free camera</button><button type="button" data-k="hud">HUD</button><button type="button" data-k="rec">Record</button><button type="button" data-k="again" hidden>Next version, again</button><button type="button" data-k="leave">Leave</button></div><div class="th-h">Space play · , . a frame · [ ] speed · C free camera (drag, wheel) · H HUD · R record · Esc leave</div>';
       const st = document.createElement('style'); st.textContent = `#theatre{position:fixed;left:16px;right:16px;bottom:12px;z-index:9997;background:rgba(3,3,3,.86);border:1px solid #2c2c2c;padding:8px 10px;font:12px "JetBrains Mono",monospace;color:#d8d2cc}
 #theatre .th-l{min-height:15px;color:#fff}#theatre .th-t{margin:6px 0;cursor:pointer}#theatre canvas{width:100%;height:28px;display:block}
 #theatre .th-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#theatre button{background:#111;color:#e8e0d8;border:1px solid #333;font:inherit;padding:4px 10px;cursor:pointer}#theatre button.on{background:#e8e0d8;color:#000}
 #theatre #th-s{min-width:44px;text-align:center}#theatre .th-h{opacity:.45;margin-top:6px}`;
       document.head.appendChild(st); document.body.appendChild(el);
-      const act = (k) => ({ back: () => this.step(-1), fwd: () => this.step(1), play: () => this.toggle(), slow: () => this.setSpeed(-1), fast: () => this.setSpeed(1), cam: () => this.freeCam(), hud: () => { this.hud = !this.hud; this.bar(); }, rec: () => (this.rec ? this.recStop() : this.recStart()), leave: () => this.leave() })[k]();
+      const act = (k) => ({ back: () => this.step(-1), fwd: () => this.step(1), play: () => this.toggle(), slow: () => this.setSpeed(-1), fast: () => this.setSpeed(1), cam: () => this.freeCam(), hud: () => { this.hud = !this.hud; this.bar(); }, rec: () => (this.rec ? this.recStop() : this.recStart()), again: () => this.again(), leave: () => this.leave() })[k]();
       for (const b of el.querySelectorAll('button')) b.onclick = (e) => { e.stopPropagation(); act(b.dataset.k); b.blur(); };
       el.querySelector('#th-t').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(), w = this.win; this.seek(Math.round(w.from + (w.to - 1 - w.from) * clamp01((e.clientX - r.left) / r.width))); };
       addEventListener('keydown', (e) => {
-        if (!this.on) return; const k = e.code; const map = { Space: 'play', Comma: 'back', Period: 'fwd', BracketLeft: 'slow', BracketRight: 'fast', KeyC: 'cam', KeyH: 'hud', KeyR: 'rec', Escape: 'leave' };
+        if (!this.on) return; const k = e.code; const map = { Space: 'play', Comma: 'back', Period: 'fwd', BracketLeft: 'slow', BracketRight: 'fast', KeyC: 'cam', KeyH: 'hud', KeyR: 'rec', Backslash: 'again', Escape: 'leave' };
         if (map[k]) { e.preventDefault(); e.stopImmediatePropagation(); act(map[k]); }
       }, true);
       const gl = document.getElementById('gl'); let drag = null;
@@ -27493,6 +27676,7 @@ const Theatre = {
     const el = document.getElementById('theatre'), p = Replay.playing; if (!el || !p) return;
     const w = this.win, f = p.s.f, at = clamp(p.i, w.from, w.to - 1), end = f[w.to - 1][0];
     if (!this.busy) this.label(`${((f[Math.max(0, at - 1)][0] - end) / 1000).toFixed(2)} s · frame ${at - w.from} of ${w.to - 1 - w.from}${this.rec ? ' · RECORDING' : ''}${this.m.note ? ' · "' + this.m.note + '"' : ''}`);
+    const ag = el.querySelector('[data-k="again"]'), bl = Variant.blind; ag.hidden = !bl; if (bl) ag.textContent = `Version ${bl.cur + 1} of ${bl.order.length} · next, again (\\)`;
     el.querySelector('[data-k="play"]').textContent = this.paused ? 'Play' : 'Pause'; el.querySelector('#th-s').textContent = '×' + this.speed;
     el.querySelector('[data-k="cam"]').classList.toggle('on', this.free); el.querySelector('[data-k="hud"]').classList.toggle('on', this.hud); el.querySelector('[data-k="rec"]').classList.toggle('on', !!this.rec);
     const c = el.querySelector('#th-c'), W = c.width = c.clientWidth * devicePixelRatio, H = c.height = 28 * devicePixelRatio, g = c.getContext('2d'), x = (i) => W * (i - w.from) / Math.max(1, w.to - 1 - w.from);
@@ -27503,6 +27687,189 @@ const Theatre = {
   },
 };
 
+// ── js/stutter.js ──
+// ─── Counterstance 3D · the stutter recorder: every long frame, with what was happening (CS-232) ───
+
+// The user, 2026-10-12: "All of these sound great go for it!" (FB-610; the pitch: "it turns 'it stuttered when…' into a list of causes
+// ranked by cost, and it's how we answer whether 120 fps is reachable", QUESTIONS 141). Every frame is timed (the interval since the last
+// and the game's own work in it); a frame much longer than the ones around it is kept with its tags: shaders compiled for the first time,
+// meshes or textures uploaded, a garbage collection (Chrome: the heap shrank), sounds rendered on the main thread, the sim's catch-up steps,
+// what the fight held (enemies, a Counter, the hero's state). F3 shows the count and the top causes; a saved moment carries the log
+// (js/replay.js), and `node dev/tools/stutter.mjs <moment>` ranks it. The cost when nothing stutters: two clock reads and four numbers a frame.
+const Stutter = {
+  log: [], MAX: 400, ivs: new Float32Array(120), k: 0, n: 0, last: null, heap: 0, progs: 0, geos: 0, texs: 0, bakeMs: 0,
+  init() {
+    const S = this, frame = Game.frame;
+    Game.frame = function (now) {
+      if (typeof Replay !== 'undefined' && Replay.playing) return frame.call(this, now); // (a replay's frames aren't the machine's)
+      const t0 = performance.now(), iv = S.last == null ? 0 : now - S.last; S.last = now;
+      try { return frame.call(this, now); } finally { S.after(iv, performance.now() - t0); }
+    };
+    const resume = Game.resume; Game.resume = function (...a) { S.last = null; return resume.apply(this, a); }; // (a pause isn't a stutter)
+  },
+  // the long frame: past 25 ms and past twice the recent median (a 120 Hz screen's 17 ms frame counts; a 60 Hz one's doesn't)
+  after(iv, work) {
+    const inf = R.renderer && R.renderer.info, progs = inf && inf.programs ? inf.programs.length : 0, geos = inf ? inf.memory.geometries : 0, texs = inf ? inf.memory.textures : 0;
+    const heap = performance.memory ? performance.memory.usedJSHeapSize : 0;
+    if (iv > 0 && Game.state === 'play' && !document.hidden) {
+      const med = this.median();
+      if (iv > 25 && iv > med * 2.2 && this.n > 30) {
+        const tags = [];
+        if (progs > this.progs) tags.push(`shaders +${progs - this.progs}`);
+        if (geos > this.geos + 2) tags.push(`meshes +${geos - this.geos}`);
+        if (texs > this.texs) tags.push(`textures +${texs - this.texs}`);
+        if (heap && this.heap - heap > 2e6) tags.push(`gc ${((this.heap - heap) / 1e6).toFixed(0)} MB`);
+        const b = Sound.bakeStats ? Sound.bakeStats().ms : 0; if (b > this.bakeMs + 2) tags.push(`sound baked ${(b - this.bakeMs).toFixed(0)} ms`); this.bakeMs = b;
+        if (Perf.steps >= 4) tags.push(`sim ${Perf.steps} steps`);
+        if (work > iv * 0.6) tags.push('our code'); else tags.push('outside our code');
+        const e = { at: +(Time.real).toFixed(2), ms: +iv.toFixed(1), work: +work.toFixed(1), med: +med.toFixed(1), tags, hero: Player.hero, state: Player.state, foes: Enemies.list.reduce((c, q) => c + (q.alive ? 1 : 0), 0),
+          counter: Game.release ? Game.release.form || 'release' : null, mode: Game.mode, rec: typeof Replay !== 'undefined' && Replay.rec ? Replay.rec.f.length : null };
+        this.log.push(e); if (this.log.length > this.MAX) this.log.shift();
+      }
+      this.ivs[this.k] = iv; this.k = (this.k + 1) % this.ivs.length; this.n = Math.min(this.ivs.length, this.n + 1);
+    }
+    this.progs = progs; this.geos = geos; this.texs = texs; if (heap) this.heap = heap;
+  },
+  median() { if (!this.n) return 16.7; const a = Array.from(this.ivs.subarray(0, this.n)).sort((x, y) => x - y); return a[a.length >> 1]; },
+  // the causes, ranked by the time they cost (a stutter's cost: its length past the median)
+  causeOf(e) { return e.tags.find((t) => /^(shaders|meshes|textures|gc|sound baked)/.test(t))?.split(' ')[0] || (e.tags.includes('our code') ? (e.tags.some((t) => /^sim/.test(t)) ? 'sim catch-up' : 'our code') : 'outside our code'); },
+  rank(log = this.log) { const by = {}; for (const e of log) { const c = this.causeOf(e), r = by[c] || (by[c] = { cause: c, n: 0, ms: 0 }); r.n++; r.ms += Math.max(0, e.ms - e.med); } return Object.values(by).sort((a, b) => b.ms - a.ms); },
+  line() { if (!this.log.length) return 'stutters: none yet'; const r = this.rank().slice(0, 3); return `stutters ${this.log.length} · ` + r.map((x) => `${x.cause} ${x.n}× (${Math.round(x.ms)} ms)`).join(' · '); },
+  clear() { this.log.length = 0; },
+};
+
+// ── js/mixer.js ──
+// ─── Counterstance 3D · the live mixer: mute or solo the fight's sounds by kind while playing (CS-232) ───
+
+// The user, 2026-10-12: "All of these sound great go for it!" (FB-610; the pitch: "mute or solo sound groups during play, so you can
+// tell me 'the hit disappears under the music' and we can hear it together"). Pause → Sound mixer opens a panel that stays over the game:
+// each kind of sound muted (M) or soloed (S), the music as a level, and the last sounds heard by name, so a sound can be
+// named ("what's that whoosh?" → dashTear). One-shots are gated where the game calls them (Sound.<name>); a held loop already playing
+// (the wind, a charge's hum) carries on at its level until it's next started, and a stop always gets through. Nothing is wrapped until
+// the mixer first opens: it costs nothing in a game that never opens it.
+const Mixer = {
+  // kinds of sound, by the name the game calls (the first that matches); say(name) is sorted by the name it's given
+  KINDS: [
+    ['parry', 'Parries', /parry|deflect|ricochet|reflect|^block|rust|whiff|coverClang|guardCounter/i],
+    ['tell', "Enemies' warnings", /glint|enemySwing|pierceTell|thunderWarn|whistle|warn|enemyBlock|beamCharge|barrageCharge|fireball/i],
+    ['hit', 'Hits, deaths, breaks', /hit|death|kill|felled|stagger|postureBreak|explo|debris|brutalTear|finisher|mercy|hurt|flyerDown|dropBoom|gasBurst|rumble|boom|crash/i],
+    ['counter', 'Counters and charges', /gather|^release|iaiRelease|^tier|charge|^star|thunder|kagura|dragon|flame|streak|strain|halo|void|elim|chain|light(Spray|Tag)|taiko|jackpot|merged/i],
+    ['attack', 'Your attacks', /swing|slash|cut|cleave|gunshot|sniper|bolt|blast|beam|zap|sheath|flash|reload|pump|shell|meathook|boot/i],
+    ['move', 'Movement', /jump|land|dash|slide|dive|wave|rush|wind|grapple|yank|apex|sonic|cloud|slam|jet|inStep|lift|airLunge|wheel|reel|step|flip|wallKick|dodge/i],
+    ['ability', 'Abilities and the partner', /ability|mend|revive|partner|shield|lance|surge/i],
+    ['ui', 'Menus and the HUD', /^ui$|lockOn|lockSwitch|chirp|tick$|title/i],
+  ],
+  mute: new Set(), solo: new Set(), heard: [], on: false, wrapped: false,
+  kindOf(name) { for (const [k, , re] of this.KINDS) if (re.test(name)) return k; return 'other'; },
+  allowed(name) { if (/stop|lost|break$|end$|restore|unmuffle/i.test(name)) return true; const k = this.kindOf(name); return this.solo.size ? this.solo.has(k) : !this.mute.has(k); },
+  wrap() {
+    if (this.wrapped) return; this.wrapped = true;
+    const SKIP = new Set(['init', 'deepPrepare', 'bedPrepare', 'renderTake', 'uiOut', 'pulseClock', 'musicIn', 'setMuted', 'setVolume', 'now', 'guard', 'prebake', 'bakeStats', 'setPulse', 'muffle', 'unmuffle', 'hush', 'restoreMix', 'tickAmbience', 'setAmbience']);
+    for (const k of Object.keys(Sound)) {
+      const d = Object.getOwnPropertyDescriptor(Sound, k); if (!d || typeof d.value !== 'function' || k.startsWith('_') || SKIP.has(k)) continue;
+      const f = d.value; Sound[k] = (...a) => { const name = k === 'say' ? String(a[0]) : k; if (this.on) this.hear(name); if (!this.allowed(name)) return; return f(...a); };
+    }
+  },
+  hear(name) { const h = this.heard, last = h[h.length - 1]; if (last && last.name === name && Time.real - last.at < 0.4) { last.n++; last.at = Time.real; } else { h.push({ name, kind: this.kindOf(name), at: Time.real, n: 1 }); if (h.length > 9) h.shift(); } this.dirty = true; },
+  // the level of what plays on its own: the music
+  level(bus, v) { const ac = Sound.ctx; if (!ac) return; const g = bus === 'music' ? Sound.musicIn() : null; if (g) g.gain.setTargetAtTime(v, ac.currentTime, 0.02); this.levels[bus] = v; },
+  levels: { music: 1 },
+  toggle() { this.on ? this.close() : this.open(); },
+  open() { this.wrap(); this.on = true; this.ui(); },
+  close() { this.on = false; const el = document.getElementById('mixer'); if (el) el.hidden = true; },
+  reset() { this.mute.clear(); this.solo.clear(); this.level('music', 1); this.ui(); },
+  ui() {
+    let el = document.getElementById('mixer');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'mixer';
+      const st = document.createElement('style'); st.textContent = `#mixer{position:fixed;top:12px;right:12px;z-index:9996;width:min(330px,calc(100vw - 24px));background:rgba(3,3,3,.9);border:1px solid #2c2c2c;padding:10px 12px;font:12px "JetBrains Mono",monospace;color:#d8d2cc}
+#mixer .mx-h{display:flex;justify-content:space-between;color:#fff;letter-spacing:.18em;font-weight:600;margin-bottom:6px}#mixer .mx-r{display:flex;align-items:center;gap:6px;margin:3px 0}#mixer .mx-r span{flex:1}
+#mixer button{background:#111;color:#bbb;border:1px solid #333;font:inherit;padding:2px 8px;cursor:pointer;min-width:28px}#mixer button.m{background:#ff5a4a;color:#000;border-color:#ff5a4a}#mixer button.s{background:#ffcf5a;color:#000;border-color:#ffcf5a}
+#mixer input{flex:1}#mixer .mx-heard{margin-top:8px;border-top:1px solid #1e1e1e;padding-top:6px;opacity:.85;min-height:40px}#mixer .mx-heard div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mixer .mx-heard i{opacity:.5;font-style:normal}`;
+      document.head.appendChild(st); document.body.appendChild(el);
+      for (const t of ['keydown', 'keyup']) el.addEventListener(t, (e) => e.stopPropagation());
+      el.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation(); const k = b.dataset.k;
+        if (b.dataset.a === 'm') this.mute.has(k) ? this.mute.delete(k) : this.mute.add(k); else if (b.dataset.a === 's') this.solo.has(k) ? this.solo.delete(k) : this.solo.add(k); else if (b.dataset.a === 'reset') this.reset(); else if (b.dataset.a === 'close') this.close(); this.ui(); b.blur(); });
+      el.addEventListener('input', (e) => { const r = e.target.closest('input[data-bus]'); if (r) this.level(r.dataset.bus, +r.value); });
+      const tick = () => { if (this.on && this.dirty) { this.dirty = false; this.heardUI(); } requestAnimationFrame(tick); }; requestAnimationFrame(tick);
+    }
+    const kinds = [...this.KINDS.map(([k, label]) => [k, label]), ['other', 'Everything else']];
+    el.innerHTML = `<div class="mx-h"><span>SOUND MIXER</span><span><button data-a="reset">reset</button> <button data-a="close">✕</button></span></div>${kinds.map(([k, label]) => `<div class="mx-r"><span>${label}</span><button data-a="m" data-k="${k}" class="${this.mute.has(k) ? 'm' : ''}">M</button><button data-a="s" data-k="${k}" class="${this.solo.has(k) ? 's' : ''}">S</button></div>`).join('')}<div class="mx-r"><span>Music</span><input type="range" min="0" max="1.5" step="0.05" value="${this.levels.music}" data-bus="music"></div><div class="mx-heard" id="mx-heard"></div>`;
+    el.hidden = false; this.heardUI();
+  },
+  heardUI() { const h = document.getElementById('mx-heard'); if (!h) return; h.innerHTML = this.heard.length ? this.heard.slice().reverse().map((x) => `<div${this.allowed(x.name) ? '' : ' style="opacity:.4;text-decoration:line-through"'}>${x.name}${x.n > 1 ? ' ×' + x.n : ''} <i>${x.kind}</i></div>`).join('') : '<i>the last sounds heard show here, by name</i>'; },
+};
+
+// ── js/report.js ──
+// ─── Counterstance 3D · the fight report: how the parries were timed, what hit you, and why (CS-232) ───
+
+// The user, 2026-10-12: "All of these sound great go for it!" (FB-610; the pitch: "how early or late each parry was against the window,
+// how often you got hit, the longest Wall: whether the timing windows feel right, measured instead of guessed"). Every parry pressed is
+// kept with when it was pressed against the blow (the window opens 150 ms before contact, the grace runs 70 ms after: combat.js), and
+// every blow that landed with what you did about it: nothing, a press just too late, or one too early (its window had closed). Pause →
+// This fight's report (a tool for making the game: DEV_TOOLS, replay.js). It reads what the fight did; it changes nothing in it.
+const Report = {
+  f: null,
+  init() {
+    const R = this, wrap = (obj, name, fn) => { const o = obj[name]; obj[name] = function (...a) { const r = o.apply(this, a); try { fn.apply(R, [a, r]); } catch (e) { /* a report never breaks a fight */ } return r; }; };
+    wrap(Game, 'begin', () => this.reset());
+    wrap(Player, 'tryParry', () => this.press());
+    wrap(Combat, 'answer', ([s, carried]) => this.answered(s, carried));
+    wrap(Combat, 'hit', ([s]) => this.landed(s));
+    wrap(Combat, 'block', () => { if (this.f) this.f.blocks++; });
+    wrap(Combat, 'dodge', () => { if (this.f) this.f.dodges++; });
+    this.reset();
+  },
+  reset() { this.f = { at: Time.real, hero: Player.hero, mode: Game.mode, presses: [], parries: [], hits: [], blocks: 0, dodges: 0, lastPress: -9 }; },
+  name(s) { const e = s.src, who = e && (e.type || (e.cfg && (e.cfg.id || e.cfg.name))) || (s.hazard ? 'hazard' : s.proj ? 'shot' : '?'); return `${who}${s.weight && s.weight !== 'light' ? ' ' + s.weight : ''}${s.kind && s.kind !== 'melee' ? ' ' + s.kind : ''}`; },
+  press() {
+    const f = this.f; if (!f || Player.parryPressAt == null || Player.parryPressAt === f.lastPress) return; f.lastPress = Player.parryPressAt; f.presses.push(Time.real);
+    const h = f.hits[f.hits.length - 1]; if (h && !h.why && Time.real - h.at < 0.35) h.why = `pressed ${Math.round((Time.real - h.at) * 1000)} ms after it landed`; // just too late
+  },
+  answered(s, carried) {
+    const f = this.f; if (!f) return; if (carried) { f.parries.push({ carried: true }); return; }
+    // negative: pressed that long before the blow; positive: the blow came first and the press caught it in the grace
+    const ms = s.lateBy != null ? Math.round(s.lateBy * 1000) : Math.round(-(Time.real - (Player.parryPressAt ?? Time.real)) * 1000);
+    f.parries.push({ ms, w: s.weight || 'light', who: this.name(s) });
+  },
+  landed(s) {
+    // a blow lands once the grace after contact has run out (combat.js update): the contact was that long ago
+    const f = this.f; if (!f) return; const P = Player, at = Time.real - (s.hazard ? 0 : PARRY_GRACE * Tune.get('parryWindow') * (Touch.a('tParry') ? 3 : 1)), since = at - (P.parryPressAt ?? -9), win = PARRY_WINDOW * Tune.get('parryWindow');
+    f.hits.push({ at, who: this.name(s), dmg: s.dmg, why: since < 0.6 && since > win ? `pressed ${Math.round((since - win) * 1000)} ms too early (the window had closed)` : null });
+  },
+  summary(f = this.f) {
+    const pressed = f.parries.filter((p) => !p.carried), carried = f.parries.length - pressed.length, ms = pressed.map((p) => p.ms).sort((a, b) => a - b), med = ms.length ? ms[ms.length >> 1] : null;
+    const why = {}; for (const h of f.hits) { const k = h.why ? h.why.replace(/\d+ ms/, 'N ms') : 'no press'; why[k] = (why[k] || 0) + 1; }
+    const who = {}; for (const h of f.hits) who[h.who] = (who[h.who] || 0) + 1;
+    return { secs: Math.round(Time.real - f.at), pressed: pressed.length, carried, med, early: ms.filter((v) => v < 0).length, late: ms.filter((v) => v >= 0).length, ms, hits: f.hits.length, why, who, blocks: f.blocks, dodges: f.dodges, best: Combat.best, bestWall: Combat.stats.bestWall, counters: Combat.stats.releases };
+  },
+  open() {
+    const S = this.summary(), win = Math.round(PARRY_WINDOW * Tune.get('parryWindow') * 1000), grace = Math.round(PARRY_GRACE * Tune.get('parryWindow') * 1000);
+    let el = document.getElementById('report');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'report';
+      const st = document.createElement('style'); st.textContent = `#report{position:fixed;inset:0;z-index:9998;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.7);font:13px "JetBrains Mono",monospace;color:#d8d2cc}#report[hidden]{display:none}
+#report .rp{width:min(640px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:#030303;border:1px solid #333;padding:16px 18px}#report h4{margin:14px 0 6px;color:#fff;font-weight:600;letter-spacing:.12em}#report b{color:#fff}
+#report .hist{display:flex;align-items:flex-end;gap:2px;height:90px;border-bottom:1px solid #333;position:relative}#report .hist i{flex:1;background:#e8e0d8;min-height:1px}#report .hist i.late{background:#ffcf5a}#report .hist i.out{background:#ff5a4a}
+#report .ax{position:relative;display:flex;justify-content:space-between;opacity:.5;font-size:11px;margin-top:3px}#report button{background:#111;color:#e8e0d8;border:1px solid #3a3a3a;font:inherit;padding:6px 14px;cursor:pointer;margin-top:12px}`;
+      document.head.appendChild(st); document.body.appendChild(el);
+      for (const t of ['keydown', 'keyup']) el.addEventListener(t, (e) => { e.stopPropagation(); if (t === 'keydown' && e.key === 'Escape') { e.preventDefault(); this.close(); } });
+    }
+    // the timing, 10 ms bins from the window's start to the grace's end; the bars past either edge in red
+    const lo = -win - 20, hi = grace + 20, bins = new Array(Math.ceil((hi - lo) / 10)).fill(0); for (const v of S.ms) bins[clamp(Math.floor((v - lo) / 10), 0, bins.length - 1)]++;
+    const top = Math.max(1, ...bins), bars = bins.map((n, i) => { const at = lo + i * 10; return `<i class="${at < -win || at >= grace ? 'out' : at >= 0 ? 'late' : ''}" style="height:${(100 * n / top).toFixed(0)}%" title="${at} to ${at + 10} ms: ${n}"></i>`; }).join('');
+    const line = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]).map(([k, n]) => `${k} ${n}`).join(' · ') || 'none';
+    el.innerHTML = `<div class="rp"><b>THIS FIGHT</b> · ${S.secs} s · ${this.f.hero} · ${this.f.mode}
+<h4>PARRIES</h4>${S.pressed} pressed${S.carried ? `, ${S.carried} carried by the Wall` : ''}. ${S.med == null ? '' : `Your usual press: <b>${Math.abs(S.med)} ms ${S.med < 0 ? 'before' : 'after'}</b> the blow (the window opens ${win} ms before; a press up to ${grace} ms after still counts). ${S.early} early, ${S.late} caught late.`}
+<div class="hist">${bars}</div><div class="ax"><span>${lo} ms (before)</span><span style="position:absolute;left:${(100 * (0 - lo) / (hi - lo)).toFixed(1)}%;transform:translateX(-50%)">↑ the blow</span><span>+${hi} ms</span></div>
+<h4>HITS TAKEN</h4>${S.hits}${S.hits ? ` · ${line(S.why)}<br>${this.f.hits.slice(-8).map((h) => `${h.who}: ${h.why || 'no press'}`).join('<br>')}` : ''}
+<h4>THE REST</h4>blocked ${S.blocks} · dodged ${S.dodges} · longest streak ${S.best} · longest Wall ${S.bestWall} · Counters ${S.counters}
+<br><button type="button">Close</button></div>`;
+    el.querySelector('button').onclick = () => this.close(); el.hidden = false; Input.unlock();
+  },
+  close() { const el = document.getElementById('report'); if (el) el.hidden = true; },
+};
+
 // ── js/main.js ──
 // ─── Counterstance 3D · boot ────────────────────────────────────────────────
 
@@ -27510,7 +27877,7 @@ const Theatre = {
 (function boot() {
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
-  try { Game.init(); Menu.init(); Net.init(); Abilities.init(); Gfx.firstRun(); Gfx.apply(); Touch.init(); Replay.init(); Theatre.init(); }
+  try { Game.init(); Menu.init(); Net.init(); Abilities.init(); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); }
   catch (e) { Loading.hide(); const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -27520,5 +27887,5 @@ const Theatre = {
   Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();
 
-Object.assign(window, { Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Theatre, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
+Object.assign(window, { Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Theatre, Stutter, Mixer, Report, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });
 </script>

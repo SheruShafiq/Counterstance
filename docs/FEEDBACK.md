@@ -4,6 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-13 (chat): the phone falling behind, Modern (CS-119)
+
+| # | The user | Status |
+|---|---|---|
+| FB-636 | "The mobile experience for this app is falling way behind desktop, it still prompts in the old UI style to choose between modern and classic controls, alot of controls havent even been implemented for some of the new systems, a user on reddit reported that they couldn't use movement controls?" | **examined + fixed**: the stick works in every mode (real finger drags, the hero moves 13 m); what blocks it is What's New's launch timer opening over a started game (now only over the title) and browsers that report a fine pointer (the first touch now turns touch on); the scheme prompt is the title's terminal now; Clyde's Kick and the prologue's skip got buttons. The Reddit player's device unknown (asked). |
+| FB-637 | "I want an intuitive mobile experience ... Modern mode needs to be exceedingly fun and easy to use, the very input themsleves need to be optimised ... the layout should be configurable, the whole experience should be configurable (see cod mobile), Modern mode needs to do alot of things for the user, make the combos easier, make movement easier ... the lock on , the basic attacks, the movement etc etc. Anyone looking for the actual full experience can always go back to Classic" | **examined, then built** (CS-119): the layout editor, the fixed/floating stick, Modern's climb and vault by the stick alone; pushed back: the parry is never automatic in Modern, the help costs (auto combo ×0.85), the camera follow vs rule 5 (QUESTIONS 140) |
+| FB-638 | "Yes the current session is working on it, this is the one. And no, Whats new should be only shown if the current domain is localhost, that's a whole separate problem, too many dev tools are exposed at the Vercel deployment we need a clean build for anyone to check out..." | **done** for What's New (DEV_HOST, util.js); the clean public build is its own task (offered as a separate session) |
+| FB-639 | "As for all your suggestions and push backs, I agree, go for it! Also Make sure the HUD and inputs match the our style, the game's new style" | **built**: the buttons, the stick, the ability wheel and the editor in the implant's frames and each hero's palette; the scheme choice and the editor's bar as the title's terminal. The flick-to-dash was dropped (a swipe on the look side also turns the camera) |
+
 ## 2026-10-12 (Codex chat): embodied combat (CS-234)
 
 | # | The user | Status |

@@ -990,13 +990,30 @@ check('whatsNew', () => {
 // touch went to the panel; and a browser that says its pointer is fine (an iPad with a keyboard) never showed the stick. The panel opens
 // only over the title now, and the first real touch turns the touch controls on.
 check('phoneStart', () => {
-  const bad = [], seen = store.get('newsSeen'), tm = Settings.get('touchMode'); fresh();
+  const bad = [], seen = store.get('newsSeen'), tm = Settings.get('touchMode'); fresh(); if (Game.state !== 'play') { Game.startPlayground(0); __run(0.05); } WhatsNew.close(); // (a game running and no panel left from the boot's title, whatever ran before: --only)
   store.set('newsSeen', null); WhatsNew.atLaunch(); const el = document.getElementById('news'); if (el && !el.hidden) { bad.push('news over play'); WhatsNew.close(); }
   store.set('newsSeen', seen);
   Settings.set('touchMode', 0); const was = Touch.sawTouch; Touch.sawTouch = false; Touch.apply(); const before = Touch.on;
   dispatchEvent(new Event('touchstart')); const after = Touch.on; if (!after) bad.push('a touch left the controls off');
   Touch.sawTouch = was; Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `no news over play · touch ${before ? 'already on' : 'off'} → on after a touch` };
+});
+// Modern on a phone (CS-119, 2026-10-13: "Modern mode needs to do alot of things for the user ... make movement easier"; "the layout should
+// be configurable"): the stick alone climbs THE CLIMB's wall and mantles THE HURDLES (off: it stops at them); a layout saved in the editor is
+// where the button is drawn; and the auto combo's own cuts land at 85% while a press of your own is full.
+check('touchModern', () => {
+  const bad = [], out = [], tm = Settings.get('touchMode'), spr = Settings.get('tSprint'), cam = Settings.get('tCamera'); Settings.set('touchMode', 1); Settings.set('tSprint', false); Settings.set('tCamera', false); Touch.apply(); // (a sprint vaults by itself: the stick's push alone is measured)
+  for (const [st, nm, need] of [[4, 'climb', 3], [5, 'hurdles', 1]]) for (const on of [false, true]) {
+    Settings.set('tTraverse', on); Game.startPlayground(st); __run(0.6); const y0 = Player.y; let top = y0; Input.touchStick = [0, 1];
+    for (let i = 0; i < 160; i++) { __run(1 / 40); top = Math.max(top, Player.y); } Input.touchStick = [0, 0];
+    const up = top - y0; if (on ? up < need : up > 0.3) bad.push(`${nm} ${on ? 'on' : 'off'} rose ${up.toFixed(1)} m`); if (on) out.push(`${nm} +${up.toFixed(1)} m`);
+  }
+  Settings.set('tTraverse', undefined);
+  const L0 = store.get('tLayout_v1', null); store.set('tLayout_v1', { [Touch.scheme]: { parry: [300, 200, 1.2] } }); Touch.layout();
+  const q = Touch.buttons().find((b) => b[0] === 'parry'); if (!q || q[2] !== 300 || q[3] !== 200 || Math.abs(q[4] - 120) > 0.5) bad.push('layout not applied'); store.set('tLayout_v1', L0); Touch.layout();
+  Touch.combo = { t: 1, auto: true }; const k1 = Touch.dmgK(); Touch.combo = { t: 1 }; const k0 = Touch.dmgK(); Touch.combo = null; if (Math.abs(k1 - 0.85) > 1e-6 || k0 !== 1) bad.push(`dmgK ${k1}/${k0}`);
+  Settings.set('touchMode', tm); Settings.set('tSprint', spr); Settings.set('tCamera', cam); Touch.apply();
+  return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `${out.join(' · ')} by the stick alone (off: no rise) · a saved layout drawn · auto cuts ×${k1}` };
 });
 check('nearLens', () => {
   const P = fresh(), out = [], bad = [];

@@ -625,6 +625,7 @@ function frame(now) {
       return false;
     }
     root.host.addEventListener('pointerdown', () => key('pointer'));
+    if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
       show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
       hide() { root.host.hidden = true; shown = false; Snd.duck(true); },

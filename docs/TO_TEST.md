@@ -1,5 +1,15 @@
 # To test
 
+## The phone: Modern does the hard parts, the layout is yours, it looks like the game (2026-10-13; CS-119, js/touch.js)
+<!-- go: playground 5 vee -->
+
+- [ ] **The look:** every button, the stick and the ability wheel are the implant's cut-cornered glass in the hero's colours (Vee red with a cyan parry, Clyde cyan with a pink one); a press flashes the lens's red and cyan split. Does it read as one game with the HUD?
+- [ ] **Climbing by the stick:** in Modern, push the stick into THE CLIMB's wall (station 5) and keep pushing: up and over, no jump. THE HURDLES: push into them, over each. Does it ever grab a wall you only brushed?
+- [ ] **Your layout:** Settings → Touch → Edit layout: drag a button, size − / +, stick: fixed or floating, done. Play: is it where you put it? Cancel and reset do what they say.
+- [ ] **Assisted damage:** the auto combo's own cuts hit at 85% (Settings → Touch → Assisted damage). Feel the difference in co-op beside a keyboard?
+- [ ] **New buttons:** Clyde's Kick (a tap kicks, beside a prop a hold lifts it); a skip button top right during the prologue's memories; the title says Tap to start.
+- [ ] **What's New** is gone from counterstance.vercel.app (and its pause row and setting); on localhost it's as before.
+
 ## The performance pass, part 1: the shader burn, the town and the particles (2026-10-13; CS-139, js/gfx.js)
 
 - [ ] **No freeze on the first fight:** start the Playground, Arcade or Explore: a short "Preparing shaders" line, then the fight starts smooth (the first frame was ~4 s on a cold browser, 206 ms on a warm one; now ~26 ms). Settings → Performance → Prepare shaders turns it off to compare.
