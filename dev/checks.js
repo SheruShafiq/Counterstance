@@ -1313,3 +1313,16 @@ check('stutter', () => {
   R.scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); __draw(false); Game.toTitle(); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `an 87 ms frame kept as "${e.tags.join(', ')}", none at an even 60, a pause not counted, the log in a saved moment · F3: ${Stutter.line()}${errsOut()}` };
 });
+
+// ── The live mixer (CS-232): a kind of sound muted is never played, a solo plays only its kind, a stop always gets through, the
+// last sounds are listed by name; nothing is wrapped before the mixer opens (js/mixer.js) ──
+check('mixer', () => {
+  const bad = [], wrapped0 = Mixer.wrapped; fresh(); Game.startPlayground(9); __run(0.3);
+  Mixer.open(); if (wrapped0) bad.push('wrapped before it opened');
+  if (Mixer.kindOf('parry') !== 'parry' || Mixer.kindOf('enemySwing') !== 'tell' || Mixer.kindOf('dashTear') !== 'move' || Mixer.kindOf('slashHit') !== 'hit') bad.push(`kinds: ${['parry', 'enemySwing', 'dashTear', 'slashHit'].map((n) => Mixer.kindOf(n)).join('/')}`);
+  Mixer.mute.add('parry'); if (Mixer.allowed('parry') || !Mixer.allowed('swing')) bad.push('mute');
+  Mixer.mute.clear(); Mixer.solo.add('move'); if (Mixer.allowed('parry') || !Mixer.allowed('dashTear') || !Mixer.allowed('gatherStop')) bad.push('solo / the stop');
+  Mixer.solo.clear(); Mixer.heard.length = 0; Sound.swing({ pan: 0, power: 1 }); Sound.say('blink'); if (!Mixer.heard.some((h) => h.name === 'swing') || !Mixer.heard.some((h) => h.name === 'blink')) bad.push('heard: ' + Mixer.heard.map((h) => h.name).join(','));
+  Mixer.reset(); Mixer.close(); Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `kinds sorted by name; mute, solo and a stop through a solo; the last sounds heard by name (swing, blink)${errsOut()}` };
+});

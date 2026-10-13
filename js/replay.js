@@ -12,6 +12,10 @@
 // any other call of them outside a frame is dropped (a menu's own timer would otherwise run it twice).
 // Solo is exact; co-op is recorded but plays back without the partner (the network isn't in the record); touch's own helpers
 // (tap to lock) aren't either, so a touch replay can drift: the hashes say where.
+// The tools for making the game (the moment, the theatre, the mixer) show on the user's own machine (DEV_HOST, util.js) and, on the public
+// site, only on a device opened once with #dev (#nodev turns them off): the user plays the deployed site on their iPhone, and anyone else
+// gets a clean build (the user, 2026-10-13: "we need a clean build for anyone to check out"). Off, nothing is recorded either.
+const DEV_TOOLS = (() => { try { if (/#dev\b/.test(location.hash)) localStorage.setItem('cs3_dev', '1'); if (/#nodev\b/.test(location.hash)) localStorage.removeItem('cs3_dev'); return (typeof DEV_HOST !== 'undefined' && DEV_HOST) || localStorage.getItem('cs3_dev') === '1'; } catch (e) { return typeof DEV_HOST !== 'undefined' && DEV_HOST; } })();
 const Replay = {
   rec: null, prev: null, inFrame: false, depth: 0, playing: null, dispatching: false, on: true,
   EVERY: 60, // a hash every 60 frames (a test can ask for every frame)
@@ -23,7 +27,8 @@ const Replay = {
   obj(n) { return { Game, Player, Settings, Tune, Variant, PG, Dojo, Campaign, Cutscene, Viewer }[n]; },
 
   init() {
-    const R = this;
+    const R = this; this.on = DEV_TOOLS;
+    if (!DEV_TOOLS) for (const id of ['p-moment', 'p-watch', 'p-watchfile', 'p-mixer']) { const e = document.getElementById(id); if (e) e.style.display = 'none'; }
     for (const name of this.STARTS) { const [o, f] = name.split('.'), obj = this.obj(o), orig = obj[f]; obj[f] = function (...a) {
       if (R.playing && !R.dispatching && !R.inFrame && !R.depth) return; // a menu's start mid-replay (the replay's own goes through begin())
       const rec = !R.depth && !R.playing && R.start(name, a), s0 = Game.seed; if (rec) Game.seed = R.rec.seed; // the fight's dice, written down
@@ -45,7 +50,7 @@ const Replay = {
       if (R.rec && !R.rec.full) R.after();
     };
     const toTitle = Game.toTitle; Game.toTitle = function (...a) { if (!R.playing) { R.prev = R.rec || R.prev; R.rec = null; } return toTitle.apply(this, a); };
-    addEventListener('keydown', (e) => { if ((e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
+    addEventListener('keydown', (e) => { if (DEV_TOOLS && (e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
   },
 
   // ── recording ──
