@@ -126,6 +126,11 @@ const UIShell = {
       for (const el of document.querySelectorAll('#try-rows > *')) {
         if (el.matches('.try-g')) { sec(el.textContent.trim()); continue; } if (!el.matches('.try-row')) continue;
         add({ label: ((el.querySelector('.try-h') || {}).textContent || '').trim(), desc: ((el.querySelector('.try-what') || {}).textContent || '').trim(), kind: 'opt', row: el });
+        // the blind test (variant.js, CS-232): its switch, then one Pick per version while it runs, or what was picked
+        const bb = el.querySelector('.try-blind'), vote = el.querySelector('.try-vote'), picks = vote ? [...vote.querySelectorAll('button')] : [];
+        const nm = ((el.querySelector('.try-h') || {}).textContent || '').trim().split(':')[0]; if (bb) add({ label: picks.length ? `Stop the blind test (${nm})` : `${nm}, blind`, desc: picks.length ? 'Unnamed and shuffled; \\ swaps while you play.' : 'Shuffle the versions and hide their names, so you pick by feel.', kind: 'act', el: bb });
+        for (const b of picks) add({ label: b.textContent.trim(), desc: '', kind: 'act', el: b });
+        if (vote && !picks.length && vote.textContent.trim()) add({ label: vote.textContent.trim(), desc: '', kind: 'note' });
       }
       add({ label: 'Copy my picks', desc: (document.getElementById('try-copied') || {}).textContent || 'One line with every pick, to paste into the chat.', kind: 'act', btn: 'try-copy' });
     } else {
@@ -143,6 +148,7 @@ const UIShell = {
     if (r.kind === 'select') return `<b class="st-st" data-n="-1">‹</b><span class="st-v">${this.esc(r.inp.options[r.inp.selectedIndex] ? r.inp.options[r.inp.selectedIndex].text : '')}</span><b class="st-st" data-n="1">›</b>`;
     if (r.kind === 'opt') return `<span class="st-seg">${[...r.row.querySelectorAll('.try-opt')].map((b, k) => `<span data-o="${k}" class="${b.getAttribute('aria-pressed') === 'true' ? 'on' : ''}">${this.esc(b.textContent.trim())}</span>`).join('')}</span>`;
     if (r.kind === 'keys') return [...r.bs].map((b, k) => `<span class="st-key${b.classList.contains('wait') ? ' wait' : ''}${b.classList.contains('fixed') ? ' fixed' : ''}" data-c="${k}">${this.esc(b.classList.contains('wait') ? 'press a key…' : b.textContent.trim() || '—')}</span>`).join('');
+    if (r.kind === 'note') return '';
     return `<span class="st-btn" data-act="btn">${this.esc(r.label)}</span>`;
   },
   config(v) {
@@ -169,7 +175,7 @@ const UIShell = {
     const box = v.el.querySelector('.st-list'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
     const onEl = v.el.querySelector('.st-row.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
-  enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = document.getElementById(r.btn); if (b) b.click(); } },
+  enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = r.el || document.getElementById(r.btn); if (b) b.click(); } },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
     const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];

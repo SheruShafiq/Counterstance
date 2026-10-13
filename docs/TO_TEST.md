@@ -32,6 +32,7 @@ Any fight: press **`** (the key left of 1) or Pause → **Save this moment**, sa
 - [ ] **Mid-fight, something feels wrong:** press `, type a line, Enter. Did it get in your way? Is ` easy to reach, or should it be another key?
 - [ ] **On the iPhone:** Pause → Save this moment: does the share sheet come up, and does AirDrop to the Mac work?
 - [ ] **Watch it again:** Pause → **Watch the last 10 seconds** (or Watch a moment file). Space plays, `,` `.` step a frame, `[` `]` the speed, C a free camera (drag, wheel), H the HUD, R records a clip, Esc goes back into your fight exactly where you left it. Does stepping through a parry show you what you wanted to see?
+- [ ] **Blind A/B:** Pause → Try options → any row's **…, blind**: the versions shuffled and called Version 1, 2, 3. Play; `\` swaps to the next (or in Watch the last 10 seconds, "next version, again" replays the same seconds in it). Pick the one that feels better: the names come back and Copy my picks says it was blind. Useful for close calls, or too slow?
 - [ ] **This panel:** it opens the first time a new build loads, with what to try and a button straight there. Useful, or noise? (Settings → What's new at launch turns it off.)
 
 ## The ink phrase on extreme moments (2026-10-12; CS-231, FX.phrase)

@@ -1268,3 +1268,22 @@ check('theatre', () => {
   if (p.drift) bad.push(`the fight after split at ${p.drift.sec} s`); Replay.stop(); Game.toTitle(); __run(0.2);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `watched ${Theatre.win.to - Theatre.win.from} frames, a frame back and on, the free camera; back in the fight exactly; the whole fight replays the same${errsOut()}` };
 });
+
+// ── Blind A/B (CS-232): a Try options row shuffled and unnamed; \ swaps; a pick reveals and is kept as blind; the theatre replays the
+// same seconds in the next version and you go back into the fight in the one you last watched (js/variant.js, js/theatre.js) ──
+check('blindTest', () => {
+  const bad = [], id = 'inkPhrase', was = Variant.get(id), votes0 = JSON.stringify(Variant.votes);
+  Variant.build(); Variant.blindStart(id); const b = Variant.blind, row = document.querySelector(`.try-row[data-id="${id}"]`);
+  const labels = [...row.querySelectorAll('.try-opt .mi-k')].map((e) => e.textContent);
+  if (!labels.every((t) => /^Version \d$/.test(t))) bad.push('names shown: ' + labels.join('/'));
+  if (Variant.get(id) !== b.order[0]) bad.push('not on version 1');
+  fresh(); Game.startPlayground(9); __run(0.2); Variant.blindNext(1); if (Variant.get(id) !== b.order[1]) bad.push('\\ did not swap');
+  for (let i = 0; i < 4; i++) { tap('Mouse0'); __run(0.25); } __run(1); Game.pause(); __run(0.1);
+  Theatre.watchLive(2); __run(4, () => !Theatre.busy); const k0 = Variant.get(id);
+  Theatre.again(); __run(4, () => !Theatre.busy); const k1 = Variant.get(id); if (k1 !== b.order[(1 + 1) % b.order.length] || k1 === k0) bad.push(`again: ${k0} → ${k1}`);
+  Theatre.leave(); __run(6, () => !Theatre.on); if (Variant.get(id) !== b.order[b.cur]) bad.push(`back in the fight on ${Variant.get(id)}, last watched ${b.order[b.cur]}`);
+  Variant.blindPick(1); const v = Variant.votes[id]; if (!v || !v.blind || v.picked !== b.order[1] || Variant.blind) bad.push('the pick');
+  if (!Variant.picks().includes('picked blind')) bad.push('picks line'); if (!/You picked version 2/.test(row.querySelector('.try-vote').textContent)) bad.push('no reveal');
+  Variant.set(id, was); Variant.votes = JSON.parse(votes0); Variant.revealed = null; Variant.save(); Variant.sync(); Game.resume(); Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${b.order.length} versions unnamed, \\ swapped, the theatre's next version replayed, back in the last watched, a blind pick revealed and kept${errsOut()}` };
+});
