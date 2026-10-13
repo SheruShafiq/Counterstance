@@ -986,6 +986,18 @@ check('whatsNew', () => {
   const id = buildId(); out.push(`build ${id}`); if (!/^r\d+ [0-9a-f]{7,}$/.test(id)) bad.push('build id');
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') };
 });
+// A phone player couldn't move (2026-10-13, reported on Reddit): What's New's launch timer opened it over a game already started, and every
+// touch went to the panel; and a browser that says its pointer is fine (an iPad with a keyboard) never showed the stick. The panel opens
+// only over the title now, and the first real touch turns the touch controls on.
+check('phoneStart', () => {
+  const bad = [], seen = store.get('newsSeen'), tm = Settings.get('touchMode'); fresh();
+  store.set('newsSeen', null); WhatsNew.atLaunch(); const el = document.getElementById('news'); if (el && !el.hidden) { bad.push('news over play'); WhatsNew.close(); }
+  store.set('newsSeen', seen);
+  Settings.set('touchMode', 0); const was = Touch.sawTouch; Touch.sawTouch = false; Touch.apply(); const before = Touch.on;
+  dispatchEvent(new Event('touchstart')); const after = Touch.on; if (!after) bad.push('a touch left the controls off');
+  Touch.sawTouch = was; Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `no news over play · touch ${before ? 'already on' : 'off'} → on after a touch` };
+});
 check('nearLens', () => {
   const P = fresh(), out = [], bad = [];
   const e = spawnDummy('ronin', 2, -2, 1); e.takeHit({ dmg: 50, dir: [1, 0], power: 1, kind: 'slash' }); __run(2.5);

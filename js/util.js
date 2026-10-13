@@ -2,6 +2,10 @@
 'use strict';
 
 const TAU = Math.PI * 2;
+// Running on the user's own machine (a dev server, the harness, the built file opened from disk), not the public site: what's only for making
+// the game shows here alone (the user, 2026-10-13: What's new "should be only shown if the current domain is localhost ... we need a clean build
+// for anyone to check out")
+const DEV_HOST = location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname);
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,

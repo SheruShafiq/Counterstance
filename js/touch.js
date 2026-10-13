@@ -58,6 +58,7 @@ const Touch = {
   detect() {
     const m = Settings.get('touchMode'); // 0 auto · 1 on · 2 off
     if (m === 1) return true; if (m === 2) return false;
+    if (this.sawTouch) return true; // a finger on the glass is touch, whatever the browser's pointer query says (an iPad with a keyboard, a tablet's desktop mode: no stick at all, 2026-10-13)
     return matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
   },
   isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
@@ -92,6 +93,7 @@ const Touch = {
     this.build();
     this.apply();
     matchMedia('(pointer: coarse)').addEventListener?.('change', () => this.apply());
+    addEventListener('touchstart', () => { if (this.sawTouch) return; this.sawTouch = true; if (!this.on && Settings.get('touchMode') === 0) this.apply(); }, { capture: true, passive: true });
     window.addEventListener('resize', () => this.apply());
     document.addEventListener('fullscreenchange', () => this.refreshHint()); document.addEventListener('webkitfullscreenchange', () => this.refreshHint());
   },
