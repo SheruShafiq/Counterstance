@@ -60,7 +60,7 @@ function play(label, o = {}, classic = true) {
 export function hasClassic(label) {
   const x = EXTRA[label]; if (typeof x === 'function') return false; const name = Array.isArray(x) ? x[0] : label;
   const D = Sound.DEEP[name], deep = D && !D.loop && (D.own && !D.always || Variant.get('sounds') === 'deep'); // (the deep kit only when Try options → Sounds picks it)
-  return !deep && !!Sound.SFX[name] && Sound.SFX[name][0] !== Sound.SFX[name][1];
+  return !deep && !!Sound.SFX[name] && Sound.SFX[name].length > 1 && Sound.SFX[name][0] !== Sound.SFX[name][1]; // (one recipe since the SFX pass went, 2026-10-13: only the actions with their own differ)
 }
 export async function target(label, { classic = true, secs = 3 } = {}) { const b0 = Settings.v.bakeSfx; Settings.v.bakeSfx = false; try { return await Sound._render(() => play(label, {}, classic), secs); } finally { Settings.v.bakeSfx = b0; } }
 export function names() {

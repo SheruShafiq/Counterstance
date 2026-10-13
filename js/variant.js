@@ -13,15 +13,6 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // CS-228, 2026-10-09 ("Yeah go for it"): the redesigns never stop (a fight within 20 dB of its loudest 86-99% of the time; ours
-    // 16-24%). A layer under the fight that rises with it and ducks under every tell (js/deep-bed.js)
-    fightBed: { name: 'Fight bed: a layer under fights', short: 'Bed', group: 'both', onSet: () => Sound.bedPrepare(),
-      opts: [['off', 'Off', 'no bed: a fight is its own sounds, as today'], ['low', 'Low', 'a low rumble, embers and air under the fight, rising with it, ducking under every enemy\'s glint; quiet'], ['full', 'Full', 'the same bed, louder: closer to the redesigns\' wall of sound']] },
-    // FB-614 to FB-623, 2026-10-12, the user: "I want all the old sounds back, none of these sounds are great... at least they feel and
-    // sound matching to the visual on screen"; "classic sounds is a try option... why is it in settings!?". The Settings row went; the
-    // deep kit (CS-228, at the levels re-matched by CS-230) stays here to try. Vee's own sounds play in every set (nothing came before them)
-    sounds: { name: 'Sounds: the fight and movement', short: 'Sounds', group: 'both', onSet: (k) => { Settings.set('classicSfx', k === 'classic'); Sound.deepPrepare(); },
-      opts: [['classic', 'Classic', 'the original sounds, as before the rebuild: the ones that match what you see'], ['new', 'New', 'the redesigned set of 2026-10-02 (what "Classic sounds" off gave)'], ['deep', 'Deep kit', 'the rebuild of 10-09 and 10-10: the swing\'s air, the hit, the landing, the enemy\'s sounds, steps, jumps, dash, block, hurt, the kill; at the re-matched levels']] },
     // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
     // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
@@ -33,6 +24,8 @@ const Variant = {
       opts: [['bound', 'The bound', 'Ninja Gaiden: long leaping strides with a real flight between them, the knee driven high, the back leg long, both arms pumping big, the reversed blade pumping with hers'], ['skim', 'The skim', 'low and fast, short quick steps, the free arm pumping low, the reversed blade trailing behind as a rudder, its tip scraping sparks off the roof'], ['glide', 'The glide', 'almost no bob, the upper body still, both arms swept back, afterimages left along her path']] },
     veeDive: { name: 'Vee: the dive (with the motion pass)', short: 'Dive', group: 'vee',
       opts: [['coil', 'The coil', 'curled over the blade, knees to her chest, both hands on the hilt, the point straight down; lands crouched, the blade driven into the roof between her feet'], ['stoop', 'The stoop', 'head first like a falcon, arms back along her sides; flips feet first into the coil in the last third of a second; lands the same'], ['kneel', 'The kneel', 'one knee drawn up, the other leg long, the blade reversed point-down at her side, the free hand reaching for the roof; lands in your wife\'s pose']] },
+    // (2026-10-13, night: the SFX pass's rows went with it (Sounds, Fight bed: "get rid of it"), the ink phrase's (invisible) and the meteor's
+    // (Upright, then over approved).)
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")

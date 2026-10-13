@@ -23,7 +23,7 @@ const Mixer = {
   allowed(name) { if (/stop|lost|break$|end$|restore|unmuffle/i.test(name)) return true; const k = this.kindOf(name); return this.solo.size ? this.solo.has(k) : !this.mute.has(k); },
   wrap() {
     if (this.wrapped) return; this.wrapped = true;
-    const SKIP = new Set(['init', 'deepPrepare', 'bedPrepare', 'renderTake', 'uiOut', 'pulseClock', 'musicIn', 'setMuted', 'setVolume', 'now', 'guard', 'prebake', 'bakeStats', 'setPulse', 'muffle', 'unmuffle', 'hush', 'restoreMix', 'tickAmbience', 'setAmbience']);
+    const SKIP = new Set(['init', 'deepPrepare', 'renderTake', 'uiOut', 'pulseClock', 'musicIn', 'setMuted', 'setVolume', 'now', 'guard', 'prebake', 'bakeStats', 'setPulse', 'muffle', 'unmuffle', 'hush', 'restoreMix', 'tickAmbience', 'setAmbience']);
     for (const k of Object.keys(Sound)) {
       const d = Object.getOwnPropertyDescriptor(Sound, k); if (!d || typeof d.value !== 'function' || k.startsWith('_') || SKIP.has(k)) continue;
       const f = d.value; Sound[k] = (...a) => { const name = k === 'say' ? String(a[0]) : k; if (this.on) this.hear(name); if (!this.allowed(name)) return; return f(...a); };
