@@ -18,7 +18,7 @@ const W = 1600, H = 900, Q = new URLSearchParams(location.search);
 let seed = 11; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, rr = (a, b) => a + (b - a) * rnd();
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true, preserveDrawingBuffer: true });
 renderer.setSize(W, H); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1; document.body.appendChild(renderer.domElement);
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#000');
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#000'); window.__scene = scene;
 const cam = new THREE.PerspectiveCamera(40, W / H, 0.05, 4e6); window.__cam = cam; // (near 0.5 m: the descent ends in a street; far 40,000 km: it starts in orbit)
 scene.add(new THREE.AmbientLight('#5a6478', 0.55)); // (starlight and the town's spill, so the shapes read at all)
 const hemi = new THREE.HemisphereLight('#28324a', '#0a0a0c', 0.6); scene.add(hemi);
@@ -171,11 +171,14 @@ window.draw = (k) => { const v = VIEWS[k]; cam.position.set(...v.pos); cam.fov =
 const V2 = Q.get('v') === '2';
 // Pluto, procedural (the heart's cells and drifting blocks, the tholin land's craters, the shore's chaos), lit by a Sun just under the
 // eastern horizon: the terminator lies 150 km east of town, so the heart glows and Tombaugh is still in its night
-const SUN = new THREE.Vector3(Math.cos(-7.2 * Math.PI / 180), Math.sin(-7.2 * Math.PI / 180), 0).normalize();
+// (?start=title, 2026-10-13: the descent leaves the title's own view, and the title has the heart in the night, ringed by the colony's
+// lights: the Sun well under the horizon, and the rim's lights drawn here too)
+const FROM_TITLE = Q.get('start') === 'title', SUNEL = FROM_TITLE ? -40 : -7.2;
+const SUN = new THREE.Vector3(Math.cos(SUNEL * Math.PI / 180), Math.sin(SUNEL * Math.PI / 180), 0).normalize();
 const pluto2 = new THREE.Mesh(new THREE.SphereGeometry(RP, 1024, 512), new THREE.ShaderMaterial({
-  uniforms: { C: { value: new THREE.Vector3(0, -300 - RP - 2, 0) }, sun: { value: SUN } },
+  uniforms: { C: { value: new THREE.Vector3(0, -300 - RP - 2, 0) }, sun: { value: SUN }, amb: { value: FROM_TITLE ? 0.004 : 0.015 }, tg: { value: FROM_TITLE ? 0.3 : 0.9 } },
   vertexShader: 'varying vec3 vW; void main(){ vec4 w = modelMatrix * vec4(position,1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-  fragmentShader: `uniform vec3 C; uniform vec3 sun; varying vec3 vW;
+  fragmentShader: `uniform vec3 C; uniform vec3 sun; uniform float amb; uniform float tg; varying vec3 vW;
     float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
     float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
     float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 6; i++) { s += a * n3(p); p *= 2.03; a *= .5; } return s; }
@@ -196,10 +199,16 @@ const pluto2 = new THREE.Mesh(new THREE.SphereGeometry(RP, 1024, 512), new THREE
       vec3 T = normalize(cross(vec3(0,0,1), N)), B = cross(N, T); float e = .0004;
       surf(d, H0, col); surf(normalize(d + T * e), Hx, c2); surf(normalize(d + B * e), Hz, c2);
       vec3 n = normalize(N - (T * (Hx - H0) + B * (Hz - H0)) / (e * 1188.) * .25);
-      float lit = max(dot(n, sun), 0.) * smoothstep(-.02, .03, dot(N, sun)), amb = .015;
+      float lit = max(dot(n, sun), 0.) * smoothstep(-.02, .03, dot(N, sun));
       vec3 c = col * (lit * 0.85 + amb); float town = exp(-dot(d.xz * 1188., d.xz * 1188.) / 6.) * step(0., d.y);
-      c += vec3(1., .7, .35) * town * .9; gl_FragColor = vec4(c, 1.); }` }));
+      c += vec3(1., .7, .35) * town * tg; gl_FragColor = vec4(c, 1.); }` }));
 pluto2.position.set(0, -300 - RP - 2, 0); pluto2.visible = false; scene.add(pluto2);
+const rimL = (() => { const pos = [], col = [], c = new THREE.Color(), onS = (xk, zk) => { const d = new THREE.Vector3(xk * 100 / RP, 1, zk * 100 / RP).normalize(); return d.multiplyScalar(RP + 30).add(pluto2.position); };
+  for (let i = 0; i < 9000; i++) { const a = rnd() * 6.283, w = 1 + 0.07 * Math.sin(3 * a + 1) + 0.05 * Math.sin(5 * a + 2) + (rnd() - 0.5) * 0.06; if (Math.sin(2 * a + 0.7) * 0.5 + Math.sin(7 * a) * 0.35 + 0.5 < rnd()) continue;
+    const p = onS(400 + Math.cos(a) * 400 * w, -176 + Math.sin(a) * 650 * w); pos.push(p.x, p.y, p.z); c.set(rnd() < 0.1 ? '#fff2e0' : '#ffb870').multiplyScalar(0.3 + rnd() * 0.7); col.push(c.r, c.g, c.b); }
+  for (let i = 0; i < 400; i++) { const p = onS((rnd() - 0.5) * 6, (rnd() - 0.5) * 6); pos.push(p.x, p.y, p.z); c.set('#ffd9a0'); col.push(c.r, c.g, c.b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.visible = false; scene.add(m); return m; })();
 const sunL = new THREE.DirectionalLight('#fff4e8', V2 ? 0 : 0); sunL.position.copy(SUN); scene.add(sunL);
 // ice dust past the lens (low down), drawn as streaks along the fall
 const DUST = 260, dustP = new Float32Array(DUST * 3), dustG = new THREE.BufferGeometry(), dustV = new Float32Array(DUST * 6);
@@ -210,7 +219,7 @@ const ZB = new ShaderPass({ uniforms: { tDiffuse: { value: null }, k: { value: 0
   fragmentShader: 'uniform sampler2D tDiffuse; uniform float k; varying vec2 vU; void main(){ vec2 d = (vU - .5); vec4 s = vec4(0.); for (int i = 0; i < 10; i++) { s += texture2D(tDiffuse, vU - d * k * float(i) / 10.); } gl_FragColor = s / 10.; }' });
 const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,rgba(150,190,255,.0),rgba(150,190,255,.55));opacity:0'; document.body.appendChild(flash);
 // the fall: altitude 2,000 km → 30 m by a constant ratio a second, then the tilt into the street (velocity carried, no stop)
-const H0 = 450000, H1 = 3, TF = 19, TT2 = 3.2, DUR2 = TF + TT2 + 1.3, LR = Math.log(H1 / H0);
+const RATE = 0.627, H0 = FROM_TITLE ? 20000 : 450000, H1 = 3, TF = Math.log(H0 / H1) / RATE, TT2 = 3.2, DUR2 = TF + TT2 + (FROM_TITLE ? 4 : 1.3), LR = Math.log(H1 / H0), TOFF = +(Q.get('toff') || 0); // (the title's part first: TOFF s; the same rate across the hand-over)
 const altAt = (t) => H0 * Math.exp(LR * Math.min(t, TF) / TF);
 const tAtAlt = (h) => TF * Math.log(h / H0) / LR, T_DOME = tAtAlt(30), HAZE_T = Array.from({ length: 20 }, (_, i) => tAtAlt(1000 + i * 1000));
 const END = new THREE.Vector3(STREET.x - 2.2, 0.5, STREET.z), END_LOOK = new THREE.Vector3(STREET.x + 3, 0.6, STREET.z);
@@ -219,19 +228,21 @@ window.frame2 = (t) => {
   const alt = t < TF ? altAt(t) : H1 * (1 - su) + 0.05 * su, x = STREET.x - 2.2 * su, z = STREET.z;
   cam.position.set(x, alt + 0.5 * su, z);
   // looking down, a few degrees forward (east, where the street will open), then up into the street
-  const pitch = (-84 + 4 * Math.sin(fall * Math.PI)) * (1 - su) + (-2) * su, yaw = 0;
-  const dir = new THREE.Vector3(Math.cos(pitch * Math.PI / 180), Math.sin(pitch * Math.PI / 180), 0);
+  const pitch = (-84 + 4 * Math.sin(fall * Math.PI)) * (1 - su) + (-2) * su, hd = FROM_TITLE ? new THREE.Vector3(400, 0, -176).normalize().lerp(new THREE.Vector3(1, 0, 0), su).normalize() : new THREE.Vector3(1, 0, 0);
+  const dir = new THREE.Vector3(hd.x * Math.cos(pitch * Math.PI / 180), Math.sin(pitch * Math.PI / 180), hd.z * Math.cos(pitch * Math.PI / 180));
   // (the screen's top is east, ahead, all the way down: no roll in the tilt)
-  cam.up.set(1, 0, 0).lerp(new THREE.Vector3(0, 1, 0), su).normalize(); cam.lookAt(cam.position.clone().add(dir));
+  cam.up.copy(hd).lerp(new THREE.Vector3(0, 1, 0), su).normalize(); cam.lookAt(cam.position.clone().add(dir));
   cam.rotateZ(Math.sin(t * 0.7) * 0.02 * (1 - su));
   // the lens: long up high (22°), wide low (78°), easing back to 58° in the street
   const lg = Math.log(Math.max(alt, 1)) / Math.log(H0); cam.fov = (30 + (1 - lg) * 48) * (1 - su) + 58 * su; cam.updateProjectionMatrix();
-  const realAlt = cam.position.y + 300; pluto.visible = false; pluto2.visible = realAlt > 1500;
-  haze.forEach((h, i) => { h.visible = realAlt > 1000 + i * 1000 + 200; });
+  const realAlt = cam.position.y + 300; pluto.visible = false; pluto2.visible = realAlt > 1500; rimL.visible = FROM_TITLE && realAlt > 1500;
+  haze.forEach((h, i) => { h.visible = realAlt > 1000 + i * 1000 + 200; h.material.uniforms.k.value = (FROM_TITLE ? 0.004 : 0.012) * (1 - i / 24); }); // (from the title: the haze below as faint as the title's night)
   scene.children.forEach((o) => { if (o.userData.local) o.visible = realAlt < 2500; });
+  if (window.__noHaze) haze.forEach((h) => { h.visible = false; }); if (window.__noPluto) pluto2.visible = false; // (dev: what washes the frame)
   if (window.__stars) { window.__stars.position.copy(cam.position); window.__stars.material.opacity = t > T_DOME ? 0.35 : 0; window.__stars.material.transparent = true; }
   // the haze layers punched through: a pale flash each
-  let fl = 0; for (const ht of HAZE_T) { const dt = t - ht; if (dt > 0 && dt < 0.5) fl = Math.max(fl, (1 - dt / 0.5) * 0.5); } flash.style.opacity = fl.toFixed(3);
+  // (each a quick pale breath, 0.18 s: at 0.5 s they overlapped, the layers being 0.27 s apart, into a standing blue vignette)
+  let fl = 0; for (const ht of HAZE_T) { const dt = t - ht; if (dt > 0 && dt < 0.18) fl = Math.max(fl, (1 - dt / 0.18) * 0.22); } flash.style.opacity = fl.toFixed(3);
   // the speed: the zoom blur and the dust, strongest low down where the ground rushes up
   const speed = t < TF ? Math.abs(LR / TF) : 0, low = Math.max(0, Math.min(1, (3.6 - Math.log10(Math.max(alt, 1))) / 2)) * (1 - su);
   ZB.uniforms.k.value = 0.012 + 0.05 * low;
@@ -240,8 +251,8 @@ window.frame2 = (t) => {
     dustV.set([px, py, pz, px, py - Math.min(8, dv * 0.8), pz], i * 6); }
   dustG.attributes.position.needsUpdate = true; dust.material.opacity = 0.55 * low;
   // the readouts: the title's code, the year rolling back with the altitude, the stamp at the street
-  const yr = 7755.42 - 19.72 * Math.min(1, t / (TF - 1.5)), km = (cam.position.y + 300) / 100;
-  ro.style.opacity = Math.min(1, t / 1.0);
+  const tt = t + TOFF, yr = 7755.42 - 19.72 * Math.min(1, tt / (TF + TOFF - 1.5)), km = (cam.position.y + 300) / 100;
+  ro.style.opacity = FROM_TITLE ? 1 : Math.min(1, t / 1.0);
   ro.innerHTML = t < TF - 1.5 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(0) : km.toFixed(2)} km\nlat = 11.02 N  lon = 163.40 E` : `<b>7735-09-14 02:40:12</b>\nTOMBAUGH · POD ROW\n/home/clyde    /home/vee`;
   comp.render(); };
 // the sound (synthesized here, rule 9): near silence outside (no air: the HUD's ticks, a felt pressure at each haze layer); at the dome's
@@ -260,6 +271,67 @@ window.soundtrack = async () => { const SR = 44100, N = Math.ceil(DUR2 * SR), ac
   const b = await ac.startRendering(), L = b.getChannelData(0), R = b.getChannelData(1), pcm = new Int16Array(N * 2); let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); const g = pk > 0.89 ? 0.89 / pk : 1;
   for (let i = 0; i < N; i++) { pcm[i * 2] = Math.max(-1, Math.min(1, L[i] * g)) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, R[i] * g)) * 32767; }
   let s = ''; const u8 = new Uint8Array(pcm.buffer); for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return { sr: SR, b64: btoa(s), T_DOME }; };
+// ── the descent's score (2026-10-13, the user: "the soundtrack and sfx work needs to match the beautiful hans zimmer interstellar feel
+// that we have for the intro slowly fading into the track I selected for the openning section"): the title's own instruments (js/title.js
+// Snd, ported to an offline render: its pipe-organ wave, its 9 s dark hall, its braam, its Shepard tone) carried on. The menu's cold chord,
+// New Game's chime and the title's own jump (the swell, the flight chord, the braam), then down the fall the organ walks C → G → Am → F
+// as the view widens and narrows, under a Shepard tone that falls forever (the title's flight rose forever), the readouts ticking like
+// Interstellar's clock; at the dome's glass the organ lets go into the hall and the town's air comes in; the song is mixed in by the
+// stitcher (dev/tools/descent.mjs), from the glass. o: { tc: the click, th: the hand-over, tl: the haze layers' times, td: the glass, T }
+window.score = async (o) => { const SR = 44100, N = Math.ceil(o.T * SR), ac = new OfflineAudioContext(2, N, SR);
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.3; lim.connect(ac.destination);
+  const master = ac.createGain(); master.gain.value = 0.7; master.connect(lim);
+  const len = SR * 9, ir = ac.createBuffer(2, len, SR); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < len; i++) { const t = i / len, k = 0.02 + 0.9 * t; lp += k * ((Math.random() * 2 - 1) - lp); d[i] = lp * Math.pow(1 - t, 2.2) * Math.min(1, i / (SR * 0.05)); } }
+  const conv = ac.createConvolver(); conv.buffer = ir; const pre = ac.createDelay(); pre.delayTime.value = 0.04; pre.connect(conv); conv.connect(master);
+  const wet = ac.createGain(); wet.gain.value = 0.9; wet.connect(pre); const dry = ac.createGain(); dry.gain.value = 0.55; dry.connect(master);
+  const white = ac.createBuffer(1, SR * 3, SR), brown = ac.createBuffer(1, SR * 3, SR); { const w = white.getChannelData(0), b = brown.getChannelData(0); let l = 0; for (let i = 0; i < w.length; i++) { w[i] = Math.random() * 2 - 1; l = (l + 0.02 * w[i]) / 1.02; b[i] = l * 3.5; } }
+  const shaper = (amt) => { const ws = ac.createWaveShaper(), c = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1024 - 1; c[i] = Math.tanh(x * amt) / Math.tanh(amt); } ws.curve = c; return ws; };
+  const Nn = (n) => 27.5 * Math.pow(2, n / 12), CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] };
+  const osc = (type, f) => { const x = ac.createOscillator(); x.type = type; x.frequency.value = f; return x; }, src = (buf) => { const x = ac.createBufferSource(); x.buffer = buf; x.loop = true; return x; };
+  const h = [0, 1, 0.62, 0.32, 0.46, 0.1, 0.26, 0.04, 0.09, 0, 0.03, 0, 0.04, 0, 0, 0, 0.05], wave = ac.createPeriodicWave(new Float32Array(h.length), Float32Array.from(h));
+  const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
+  // a chord of the organ from t0 to t1: its level and its filter follow the curves given ([t, v] points), as the title's chord follows the view
+  function chord(name, t0, t1, lev, cut, fade = 2) { const out = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; out.gain.value = 0; lp.connect(out); out.connect(dry); out.connect(wet);
+    out.gain.setValueAtTime(0, t0); for (const [t, v] of lev) out.gain.linearRampToValueAtTime(v, t); out.gain.setTargetAtTime(0, t1, fade / 3);
+    lp.frequency.setValueAtTime(cut[0][1], t0); for (const [t, v] of cut) lp.frequency.linearRampToValueAtTime(v, t);
+    CH[name].forEach((n, k) => { const g = ac.createGain(); g.gain.value = 0.11 / (1 + k * 0.18); g.connect(lp); for (const dt of [-4, 4]) { const x = osc('sine', Nn(n)); x.setPeriodicWave(wave); x.detune.value = dt; x.connect(g); x.start(t0); x.stop(t1 + fade * 2.5); } }); }
+  function braam(t, root, level = 0.34, L = 7, bend = 1) { const g = ac.createGain(); g.gain.value = 0; const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 2; const sh = shaper(2.5);
+    for (const [mul, dt] of [[1, -9], [1, 8], [2, -6], [2, 7], [3, 0], [4, 5]]) { const x = osc('sawtooth', root * mul); x.detune.value = dt; if (bend !== 1) x.frequency.exponentialRampToValueAtTime(root * mul * bend, t + L * 0.6); x.connect(sh); x.start(t); x.stop(t + L + 2); }
+    sh.connect(lp); lp.connect(g); g.connect(dry); g.connect(wet); lp.frequency.setValueAtTime(110, t); lp.frequency.exponentialRampToValueAtTime(1500, t + 0.42); lp.frequency.exponentialRampToValueAtTime(240, t + L * 0.7); env(g, t, 0.18, level, L);
+    const s = osc('sine', root), sg = ac.createGain(); s.frequency.setValueAtTime(root, t); s.frequency.exponentialRampToValueAtTime(root * 0.62, t + L * 0.6); s.connect(sg); sg.connect(dry); env(sg, t, 0.08, Math.min(1, level * 2.8), L * 0.7); s.start(t); s.stop(t + L);
+    const nz = src(brown), nl = ac.createBiquadFilter(); nl.type = 'lowpass'; nl.frequency.value = 220; const ng = ac.createGain(); nz.connect(nl); nl.connect(ng); ng.connect(dry); ng.connect(wet); env(ng, t, 0.2, Math.min(0.8, level * 1.8), L * 0.45); nz.start(t); nz.stop(t + L); }
+  const tick = (t, f = 1600, k = 1) => { const x = osc('sine', f), g = ac.createGain(); x.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.002, 0.05 * k, 0.06); x.start(t); x.stop(t + 0.1); };
+  const { tc, th, td, T } = o;
+  // the floor: the sub on each chord's root
+  { const s = osc('sine', Nn(3)), g = ac.createGain(); s.connect(g); g.connect(dry); g.gain.setValueAtTime(0.08, 0); g.gain.linearRampToValueAtTime(0.12, th); g.gain.linearRampToValueAtTime(0.06, td); g.gain.setTargetAtTime(0, td + 1, 1.5);
+    s.frequency.setValueAtTime(Nn(3), 0); s.frequency.setTargetAtTime(Nn(10), tc + 0.3, 1); s.frequency.setTargetAtTime(Nn(12), th, 1.5); s.frequency.setTargetAtTime(Nn(8), th + (td - th) * 0.55, 1.5); s.start(0); s.stop(T); }
+  // the menu's cold chord, then New Game: the chime, the title's jump (a reversed swell, the flight chord, the braam)
+  chord('cold', 0, tc + 0.4, [[0.6, 0.07]], [[0, 3200]], 1.5);
+  [[Nn(60), 0], [Nn(67), 0.08]].forEach(([f, d]) => { const x = osc('sine', f), g = ac.createGain(); x.connect(g); g.connect(dry); g.connect(wet); env(g, tc + d, 0.004, 0.07, 0.3); x.start(tc + d); x.stop(tc + d + 0.5); });
+  { const n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, tc); hp.frequency.exponentialRampToValueAtTime(4000, tc + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry);
+    g.gain.setValueAtTime(0.0001, tc); g.gain.exponentialRampToValueAtTime(0.18, tc + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, tc + 1.8); n.start(tc); n.stop(tc + 2); }
+  braam(tc + 0.05, Nn(10), 0.26, 6, 0.84);
+  chord('flight', tc + 0.2, th + 0.6, [[tc + 2.5, 0.1], [th, 0.18]], [[tc + 0.2, 500], [th, 1600]]);
+  // the fall: Am at the haze (a braam as the first layer breaks), F over the town, letting go at the glass
+  braam(th, Nn(12), 0.3, 7);
+  const mid = th + (td - th) * 0.55;
+  chord('open', th, mid + 0.5, [[th + 1.5, 0.2], [mid, 0.24]], [[th, 900], [mid, 2600]]);
+  chord('whole', mid, td + 0.2, [[mid + 1.5, 0.2], [td - 0.3, 0.24]], [[mid, 1800], [td - 0.3, 3200]], 6);
+  // the Shepard tone falling forever (eight octaves gliding down under a bell window), from the jump to the glass
+  { const g = ac.createGain(); g.gain.setValueAtTime(0, tc); g.gain.linearRampToValueAtTime(0.5, th); g.gain.linearRampToValueAtTime(0.35, td - 0.5); g.gain.setTargetAtTime(0, td, 0.25); g.connect(dry); g.connect(wet);
+    const step = 1 / 50; for (let i = 0; i < 8; i++) { const x = osc('triangle', 30), og = ac.createGain(); og.gain.value = 0; x.connect(og); og.connect(g); x.start(tc); x.stop(td + 2);
+      for (let t = tc, ph = 0; t < td + 1.5; t += step) { ph = (ph + step * 0.07) % 1; const oc = ((i - ph) % 8 + 8) % 8, f = 24 * Math.pow(2, oc), xx = (oc - 4) / 1.6; x.frequency.setValueAtTime(f, t); og.gain.setValueAtTime(Math.exp(-xx * xx) * 0.09, t); } } }
+  // the readouts' ticks (the title's own), a little faster as the ground comes up; a felt pressure at each haze layer
+  for (let t = tc + 0.9, i = 0; t < td - 0.3; i++) { tick(t, 1700 - (i % 4) * 90, 0.5); t += Math.max(0.28, 0.62 - (t - tc) * 0.02); }
+  for (const lt of o.tl) { const x = osc('sine', 62), e = ac.createGain(); x.frequency.setValueAtTime(62, lt); x.frequency.exponentialRampToValueAtTime(30, lt + 0.45); e.gain.setValueAtTime(0.0001, lt); e.gain.exponentialRampToValueAtTime(0.22, lt + 0.03); e.gain.exponentialRampToValueAtTime(0.0001, lt + 0.6); x.connect(e); e.connect(dry); x.start(lt); x.stop(lt + 0.7); }
+  // the glass: a cold shimmer into the hall, the town's air
+  for (const [f, g] of [[Nn(63), 0.05], [Nn(70), 0.04], [Nn(75), 0.03]]) { const x = osc('sine', f), e = ac.createGain(); x.connect(e); e.connect(wet); e.connect(dry); env(e, td, 0.01, g, 2.4); x.start(td); x.stop(td + 3); }
+  { const n = src(white), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(500, td); lp.frequency.linearRampToValueAtTime(1800, td + 1.2); const g = ac.createGain(); n.connect(lp); lp.connect(g); g.connect(dry);
+    g.gain.setValueAtTime(0, td); g.gain.linearRampToValueAtTime(0.05, td + 0.4); g.gain.linearRampToValueAtTime(0.02, T); n.start(td); n.stop(T); }
+  const b = await ac.startRendering(), L = b.getChannelData(0), R = b.getChannelData(1), pcm = new Int16Array(N * 2); let pk = 0; for (let i = 0; i < N; i++) pk = Math.max(pk, Math.abs(L[i]), Math.abs(R[i])); const gn = pk > 0.89 ? 0.89 / pk : 1;
+  for (let i = 0; i < N; i++) { pcm[i * 2] = Math.max(-1, Math.min(1, L[i] * gn)) * 32767; pcm[i * 2 + 1] = Math.max(-1, Math.min(1, R[i] * gn)) * 32767; }
+  let s = ''; const u8 = new Uint8Array(pcm.buffer); for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return { sr: SR, b64: btoa(s) }; };
+window.TIMES = () => ({ T_DOME, HAZE_T, TF, DUR2 });
 if (V2) { window.frame = window.frame2; window.DUR = DUR2; window.SOUND = true; }
 
 comp.passes.splice(1, 0, ZB);

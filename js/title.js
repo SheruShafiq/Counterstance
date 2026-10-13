@@ -539,7 +539,7 @@ setPluto(); cam2.position.copy(CAMDIR).multiplyScalar(4); cam2.lookAt(0, 0, 0); 
 let last = performance.now();
 const rateTxt = (r) => r < 1 / 31557600 * 1.5 ? 'real time' : r < 1 / 525960 ? `${(r * 525960).toFixed(1)} min/s` : r < 1 / 365.25 ? `${(r * 8766).toFixed(r * 8766 < 10 ? 1 : 0)} h/s` : r < 0.1 ? `${(r * 365.25).toFixed(0)} d/s` : `1 yr / ${(1 / r).toFixed(0)} s`;
 function frame(now) {
-  if (!shown) { running = false; return; }
+  if (!shown || devHold) { running = false; return; }
   const dt = Math.min(0.05, (now - last) / 1000); if (PROF) window.__ft.push(now - last); last = now;
   let rate = 0, tailA = 0; vis += ((state === 'pull' || state === 'wide' ? 1 : flight ? flight.visT : 0) - vis) * Math.min(1, dt * 4); // orbits, trails and labels fade with the distance to Pluto
   // waiting on the key, the opening's first frame lives on: Earth turning, its beam, the city lights (2026-10-07: "an endless shot of earth
@@ -598,6 +598,26 @@ function frame(now) {
   Snd.update(dt);
   requestAnimationFrame(frame);
 }
+// the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
+// title screen, so you click new game and the transition begins right into the background"): the title's own camera, frame by frame, off
+// the menu's view and down onto Tombaugh's light, to 200 km straight down (screen-top toward the heart's middle), where the descent's
+// scene takes over at the first haze layer. The fall's ln(altitude) runs at the descent's own rate (0.627/s) after an easing from rest
+let devHold = false;
+// (the game's Q is empty on purpose: the page's own query here)
+if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; const RATE = 0.627, TAU = 0.6, A1 = 200 / 1188;
+  const LL = (L, B) => new V3(Math.cos(B * d2r) * Math.cos(L * d2r), Math.sin(B * d2r), -Math.cos(B * d2r) * Math.sin(L * d2r));
+  window.__TD = {
+    start() { devHold = true; const F = new V3(); cam2.getWorldDirection(F); p0 = { dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov };
+      const g = Math.log(p0.a0 / A1) / RATE; let T = g; for (let i = 0; i < 30; i++) T = g + TAU * (1 - Math.exp(-T / TAU)); p0.T = T; return T; },
+    set(t) { const town = TOWN_L.clone().applyQuaternion(plutoMesh.quaternion).normalize(), hc = LL(-8, 14).applyQuaternion(plutoMesh.quaternion), up1 = hc.clone().addScaledVector(town, -hc.dot(town)).normalize();
+      const g = Math.max(0, t - TAU * (1 - Math.exp(-t / TAU))), la = Math.log(p0.a0) - RATE * g, a = Math.max(A1, Math.exp(la)), prog = Math.min(1, (Math.log(p0.a0) - Math.log(a)) / Math.log(p0.a0 / A1));
+      const sm = (e0, e1, x) => { const u = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return u * u * (3 - 2 * u); };
+      const Q1 = new THREE.Quaternion().setFromUnitVectors(p0.dir, town), qd = new THREE.Quaternion().slerp(Q1, sm(0, 0.8, prog)), dir = p0.dir.clone().applyQuaternion(qd);
+      const F = p0.F.clone().lerp(town.clone().negate(), sm(0.05, 0.85, prog)).normalize(), up = p0.up.clone().lerp(up1, sm(0.05, 0.85, prog)).normalize();
+      cam2.position.copy(dir).multiplyScalar(1 + a); cam2.up.copy(up); cam2.lookAt(cam2.position.clone().add(F)); sky2.position.copy(cam2.position);
+      cam2.fov = p0.fov + (41.5 - p0.fov) * sm(0, 1, prog); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1;
+      const k = Math.max(0, 1 - t / 0.8); for (const key in ui) if (ui[key] && ui[key].style) ui[key].style.opacity = String(Math.min(+(ui[key].dataset.o0 ??= ui[key].style.opacity || getComputedStyle(ui[key]).opacity), k));
+      rp.scene = scene2; rp.camera = cam2; composer.render(); return { alt_km: a * 1188, prog }; } }; }
 
     // ── the game's side ───────────────────────────────────────────────────────────────────────────────────────────────────────────
     function buildRows() { // from the old title's buttons: their words, whether they show, whether they work yet
