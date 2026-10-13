@@ -93,7 +93,8 @@ process.env.ENGINE = ENGINE;
 
 // gpu: draw with the machine's real GPU (macOS: Metal through ANGLE) instead of SwiftShader, for captures that must look
 // like the game (dev/tools/run.mjs scenarios, reference comparisons). The checks don't draw, so they keep the default.
-export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false } = {}) {
+// (dpr: a phone's screen, 2 or 3; 2026-10-13, for the title's stars on a phone)
+export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed = false, gpu = false, dpr = 1 } = {}) {
   const pw = playwright(); if (!pw) throw new Error('Playwright not found: npm i -g playwright, or set PLAYWRIGHT_DIR to the node_modules holding it');
   fs.mkdirSync(SHOTS, { recursive: true });
   const server = http.createServer((req, res) => {
@@ -111,7 +112,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   // co-op scripts timed out after 30 s without it, 2026-10-05)
   const launch = { headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', ...(gpu ? ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] };
   const browser = ENGINE === 'webkit' ? await pw.webkit.launch({ headless: !headed }) : await launchBrowser(pw, launch);
-  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });

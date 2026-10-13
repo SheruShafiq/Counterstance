@@ -31,8 +31,56 @@ const sprite = (color, size, opacity = 1, att = false) => { const s = new THREE.
 // ── the frames: the Sun's heading and the galaxy, in ecliptic coordinates (worked out from the IAU galactic frame, J2000)
 const HEAD = E2T(0.4653, -0.1558, 0.8713).normalize(), V_SUN = 246 * 3.15576e7 / AU_KM; // 246 km/s, ~51.9 AU a year
 const GC = E2T(-0.0549, -0.9938, -0.0965).normalize(), GNP = E2T(-0.8677, -0.0004, 0.4971).normalize(), GY = new V3().crossVectors(GNP, GC);
+// ── the real sky (2026-10-13, the user: "I want the stars redone in the intro shot, they look like silly small white dots, our actual
+// starry sky is waay prettier, especially on mobile it looks awful"; Try options → Title: the stars, today's kept to compare). A real
+// sky's beauty is its range: magnitudes from -1.5 to 9 (each step 2.5× fainter, the faint ones many: N(<m) ~ 10^0.5m), colours by
+// temperature (the bright mostly blue-white, the faint mostly gold and orange dwarfs), the bright ones soft-haloed, sized in device
+// pixels (the old 1.15 px points were 0.6 of a CSS pixel on a phone at 2×), and the Milky Way as light, not dots: a glowing band, warmer
+// and wider toward Sagittarius, broken by the Great Rift's dark dust. No twinkle: there's no air between Pluto and the stars.
+function buildRealSky(sky, glow) {
+  const R = 5e5, N = 26000, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), c = new THREE.Color();
+  const TYPES = [[0.61, 0.69, 1.0], [0.79, 0.84, 1.0], [0.97, 0.97, 1.0], [1.0, 0.96, 0.92], [1.0, 0.82, 0.63], [1.0, 0.72, 0.44]]; // B A F G K M
+  const gal = (lon, lat) => GC.clone().multiplyScalar(Math.cos(lat) * Math.cos(lon)).addScaledVector(GY, Math.cos(lat) * Math.sin(lon)).addScaledVector(GNP, Math.sin(lat));
+  for (let i = 0; i < N; i++) {
+    const m = Math.min(9, 9 + Math.log10(Math.max(1e-9, Math.random())) / 0.5), f = Math.pow(10, -0.4 * (m - 6)), faint = Math.min(1, Math.max(0, (m - 2) / 7));
+    const band = Math.random() < 0.15 + 0.55 * faint, lon = Math.random() * Math.PI * 2, toC = Math.max(0, Math.cos(lon));
+    const lat = band ? (Math.random() + Math.random() + Math.random() - 1.5) * (0.09 + 0.12 * toC) : Math.asin(Math.random() * 2 - 1);
+    const v = gal(lon, lat).multiplyScalar(R); pos.set([v.x, v.y, v.z], i * 3);
+    const w = Math.random(), k = faint < 0.3 ? (w < 0.35 ? 0 : w < 0.7 ? 1 : w < 0.85 ? 2 : w < 0.93 ? 4 : 5) : (w < 0.04 ? 0 : w < 0.12 ? 1 : w < 0.3 ? 2 : w < 0.55 ? 3 : w < 0.82 ? 4 : 5);
+    const t = TYPES[k], b = Math.min(0.9, Math.pow(f, 0.55)); c.setRGB(t[0] * b, t[1] * b, t[2] * b); col.set([c.r, c.g, c.b], i * 3);
+    siz[i] = DPR * (1.05 + 2.4 * Math.min(1, Math.pow(f / 40, 0.45)) + (m < 1.5 ? 2.5 : 0));
+  }
+  // four sizes of soft point (the title's own PointsMaterial, as the old sky: a custom shader's points never showed in Pluto's scene),
+  // each star in the bucket nearest its size; a soft star texture, so even the faintest is round
+  const starTex = (() => { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const x = cv.getContext('2d'), r = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.18, 'rgba(255,255,255,0.85)'); r.addColorStop(0.4, 'rgba(255,255,255,0.18)'); r.addColorStop(0.7, 'rgba(255,255,255,0.04)'); r.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(cv); })();
+  const SIZES = [1.6, 2.6, 4.2, 8], buckets = SIZES.map(() => [[], []]);
+  for (let i = 0; i < N; i++) { const s0 = siz[i] / DPR, k = s0 < 1.9 ? 0 : s0 < 3.1 ? 1 : s0 < 5 ? 2 : 3; buckets[k][0].push(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]); buckets[k][1].push(col[i * 3], col[i * 3 + 1], col[i * 3 + 2]); }
+  buckets.forEach(([pp, cc], k) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pp, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(cc, 3));
+    sky.add(new THREE.Points(g, new THREE.PointsMaterial({ size: SIZES[k] * DPR, map: starTex, sizeAttenuation: false, vertexColors: true, ...add }))); });
+  if (!glow) return;
+  // the Milky Way's light: a band in galactic latitude, brighter and wider toward the centre, clouded, cut by the Rift's dust
+  const mw = new THREE.Mesh(new THREE.SphereGeometry(R * 0.97, 128, 64), new THREE.ShaderMaterial({ ...add, side: THREE.BackSide, uniforms: { GC: { value: GC }, GNP: { value: GNP }, GY: { value: GY } },
+    vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader: `#include <logdepthbuf_pars_fragment>
+      uniform vec3 GC; uniform vec3 GNP; uniform vec3 GY; varying vec3 vD;
+      float h3(vec3 p){ p = fract(p * .3183099 + .1); p *= 17.; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float n3(vec3 x){ vec3 i = floor(x), f = fract(x); f = f * f * (3. - 2. * f); return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y), mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z); }
+      float fbm(vec3 p){ float a = .5, s = 0.; for (int i = 0; i < 5; i++) { s += a * n3(p); p *= 2.1; a *= .5; } return s; }
+      void main(){
+      #include <logdepthbuf_fragment>
+      vec3 d = normalize(vD); float lat = asin(clamp(dot(d, GNP), -1., 1.)), lon = atan(dot(d, GY), dot(d, GC)), toC = max(0., cos(lon));
+      float wdt = .07 + .11 * toC * toC, band = exp(-lat * lat / (wdt * wdt)), cloud = fbm(d * 7.) * .75 + fbm(d * 23.) * .35;
+      float rift = smoothstep(.5, .9, fbm(d * 11. + 3.)) * exp(-(lat + .012) * (lat + .012) / .0009) * smoothstep(-.2, .6, cos(lon - .5));
+      float I = band * cloud * (.35 + .9 * toC * toC) * (1. - .85 * rift) + exp(-dot(d - GC, d - GC) / .02) * .5;
+      vec3 col = mix(vec3(.55, .62, .85), vec3(1., .82, .62), toC * toC);
+      gl_FragColor = vec4(col * I * .07, 1.); }` }));
+  mw.renderOrder = -2; sky.add(mw);
+}
 function buildSky(scene) { // the Milky Way: a band of stars along the galactic plane, thicker and warmer toward the centre in Sagittarius
   const sky = new THREE.Group(); scene.add(sky);
+  const look = typeof Variant !== 'undefined' ? Variant.get('titleStars') : 'real';
+  if (look !== 'dots') { buildRealSky(sky, look === 'real'); return sky; }
   const N = 30000, p = new Float32Array(N * 3), c = new Float32Array(N * 3), col = new THREE.Color(), R = 5e5;
   for (let i = 0; i < N; i++) {
     const band = i < N * 0.7, lon = Math.random() * Math.PI * 2, toC = Math.max(0, Math.cos(lon));
