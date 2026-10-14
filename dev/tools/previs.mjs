@@ -8,6 +8,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { playwright } from '../headless.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), SHOTS = path.join(ROOT, 'dev', 'shots');
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
@@ -18,7 +19,7 @@ const server = http.createServer((req, res) => { const p = path.join(ROOT, decod
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.statusCode = 404; res.end(); return; }
   res.setHeader('Content-Type', TYPES[path.extname(p)] || 'application/octet-stream'); fs.createReadStream(p).pipe(res); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const pw = await import(path.join(ROOT, 'node_modules', 'playwright', 'index.mjs')).catch(() => import('playwright'));
+const pw = playwright(); // (through dev/headless.mjs: queued, muted, headless, out of the Dock, backstage while the user plays)
 const br = await pw.chromium.launch({ headless: true, args: ['--disable-features=AudioServiceOutOfProcess', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] }), pg = await br.newPage({ viewport: { width: 1600, height: 900 } });
 const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(`http://127.0.0.1:${server.address().port}/${rel}${q ? '?' + q : ''}`); await pg.waitForFunction(() => window.__ready && window.frame, null, { timeout: 90000 });

@@ -14,7 +14,7 @@ import http from 'node:http';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { open } from '../headless.mjs';
+import { open, playwright } from '../headless.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), SHOTS = path.join(ROOT, 'dev', 'shots'), FPS = 24, TC = 1.0, XF = 0.25;
 const dir = path.join(SHOTS, 'descent_title'); fs.rmSync(dir, { recursive: true, force: true }); fs.mkdirSync(path.join(dir, 'a'), { recursive: true }); fs.mkdirSync(path.join(dir, 'b'), { recursive: true }); fs.mkdirSync(path.join(dir, 'c'), { recursive: true });
@@ -38,7 +38,7 @@ const errsA = G.errs.slice(0, 3); await G.close();
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript' };
 const server = http.createServer((req, res) => { const f = path.join(ROOT, decodeURIComponent(new URL(req.url, 'http://x').pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.statusCode = 404; res.end(); return; } res.setHeader('Content-Type', TYPES[path.extname(f)] || 'application/octet-stream'); fs.createReadStream(f).pipe(res); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
-const pw = await import(path.join(ROOT, 'node_modules', 'playwright', 'index.mjs')).catch(() => import('playwright'));
+const pw = playwright(); // (through dev/headless.mjs: queued, muted, headless, out of the Dock, backstage while the user plays)
 const br = await pw.chromium.launch({ headless: true, args: ['--disable-features=AudioServiceOutOfProcess', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] }), pg = await br.newPage({ viewport: { width: 1600, height: 900 } }); const errsB = []; pg.on('pageerror', (e) => errsB.push(e.message));
 await pg.goto(`http://127.0.0.1:${server.address().port}/dev/maps/shore.html?v=2&start=title&toff=${Tt}`); await pg.waitForFunction(() => window.__ready && window.frame2, null, { timeout: 90000 });
 const TM = await pg.evaluate(() => window.TIMES()), nB = Math.round((TM.DUR2 + XF) * FPS);

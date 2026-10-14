@@ -22,8 +22,23 @@ export function playwright() {
   let pw = null;
   try { pw = require('playwright'); } catch (e) { /* not local */ }
   if (!pw) try { pw = createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
-  if (!pw.__slotted) { pw.__slotted = true; for (const t of [pw.chromium, pw.webkit]) { const launch = t.launch.bind(t); t.launch = async (o = {}, ...a) => { await browserSlot(); return launch(t === pw.chromium ? { ...o, args: noDock(o.args) } : o, ...a); }; } }
+  if (!pw.__slotted) { pw.__slotted = true; for (const t of [pw.chromium, pw.webkit]) { const launch = t.launch.bind(t); t.launch = async (o = {}, ...a) => { await browserSlot(); return launch(door(o, t === pw.chromium), ...a); }; } }
   return pw;
+}
+
+// The door every launch goes through (the hook .claude/hooks/browser-door.mjs refuses the others): whatever a tool asked for, the
+// browser is headless (a window takes the user's focus and cursor: 2026-10-09, "I keep loosing control of my cursor"), muted
+// (2026-10-12, "I keep hearing the rain/ambience in my headphones"), out of the Dock (below) and Playwright's own headless shell,
+// not the Chrome app, which takes the focus at every launch. CS_USER_ASKED (the user asked, in chat, to watch or to hear a run)
+// lets a tool have its window, its sound or its Chrome. What a run draws, measures or captures is the same either way.
+function door(o, chromium) {
+  if (process.env.CS_USER_ASKED) return chromium ? { ...o, args: noDock(o.args) } : o;
+  o = { ...o, headless: true };
+  if (!chromium) return o;
+  if (o.channel === 'chrome' && !o.__fallback) { delete o.channel; if (!door.told) { door.told = true; console.error("(headless: the Chrome app takes the user's focus; this run uses Playwright's headless shell instead)"); } }
+  delete o.__fallback;
+  const args = (o.args || []).filter((x) => !/^--(no-)?mute-audio$/.test(x));
+  return { ...o, args: noDock([...args, ...(process.env.HEAR ? [] : ['--mute-audio'])]) };
 }
 
 // No Dock icon per run: on a Mac the headless shell's audio service, a process of its own, registers as a foreground app, and
@@ -39,17 +54,25 @@ export function noDock(args = []) {
 
 // One machine, a few browsers: every session's runs used to launch headless Chrome at once, and the user's MacBook Air (16 GB, no
 // fan) ground to a halt, load 19 on 10 cores and 30 s page loads timing out (2026-10-12: "My macbook has been struggling alot with
-// intensive agentic work"). So a run takes one of CS_BROWSER_JOBS slots (2 by default; 0 turns the queue off) before its first
-// launch and holds it until it exits; its child processes share it (the co-op scripts check.mjs starts can't deadlock on their
-// parent). A slot whose process is gone is taken over. Runs also drop to a lower CPU priority, which the browsers inherit, so the
-// user's own apps stay smooth.
+// intensive agentic work"). So a run takes the machine's one browser slot (CS_BROWSER_JOBS; 1 since 2026-10-14, when two at once
+// and the other sessions' load still lagged the user's own play) before its first launch and holds it until it exits; its child
+// processes share it (the co-op scripts check.mjs starts can't deadlock on their parent). A slot whose process is gone is taken over.
+// The quiet switch (node dev/tools/quiet.mjs: "I'm playing") holds every run until it's off. And while the user is at the Mac, a run
+// and its browsers sit on the efficiency cores (backstage, below).
 const SLOTS = path.join(os.tmpdir(), 'counterstance-browsers');
+export const QUIET = path.join(SLOTS, 'QUIET');
+export function quietUntil() { try { const t = +fs.readFileSync(QUIET, 'utf8'); if (t > Date.now()) return t; fs.rmSync(QUIET, { force: true }); } catch (e) { /* off */ } return 0; }
 let slotHeld = null;
 export async function browserSlot() {
-  const jobs = +(process.env.CS_BROWSER_JOBS ?? 2);
+  const jobs = +(process.env.CS_BROWSER_JOBS ?? 1);
   if (slotHeld || !jobs || process.env.CS_BROWSER_SLOT) return;
   try { os.setPriority(10); } catch (e) { /* not allowed: fine */ }
+  backstage();
   fs.mkdirSync(SLOTS, { recursive: true });
+  if (quietUntil()) {
+    console.error(`(the user is playing: node dev/tools/quiet.mjs is on until ${new Date(quietUntil()).toTimeString().slice(0, 5)}; this run waits, then goes ahead)`);
+    while (quietUntil()) await new Promise((r) => setTimeout(r, 2000));
+  }
   const alive = (pid) => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
   const start = Date.now(); let told = false;
   for (;;) {
@@ -69,6 +92,32 @@ export async function browserSlot() {
   }
 }
 
+// Backstage (the user, 2026-10-14: "the lag"): on a Mac, while the user is at it (a key or the mouse in the last 3 minutes), a run
+// and every browser it starts take macOS's background policy (taskpolicy -b): the efficiency cores only, low disk and GPU
+// priority, so the user's game, the windows and the other apps keep the performance cores. Measured on the M-series Air (4
+// performance + 6 efficiency cores, under load 40): a loop 1.0 s plain, 2.6-3.6 s backstage. Nothing a run decides, draws or
+// captures changes (the clock is fixed: the same frames, slower), only how long it takes. When the user steps away the run gets the
+// whole machine back, and loses it again when they return (checked every 5 s, the browsers included). Never for the timing tools
+// (profile, stutter, ui/prof): a frame's cost measured on the slow cores is a wrong number, so they run in front (CS_FG=1 for
+// another tool that times frames; the hook allows it only for those).
+// SLACK: a run that can be backstaged gets its hang guards (page loads, waits, a child's timeout) four times as long; they catch a
+// hang, not a slow machine (2026-10-14: the co-op prologue, 49 s in front, hit check.mjs's 120 s guard backstage).
+export const SLACK = process.platform === 'darwin' && !process.env.CS_FG && !/dev[\\/](tools[\\/](profile|stutter)|ui[\\/]prof)\.mjs$/.test(process.argv[1] || '') ? 4 : 1;
+const TIMING = /dev[\\/](tools[\\/](profile|stutter)|ui[\\/]prof)\.mjs$/;
+let backstaged = null;
+function backstage() {
+  if (process.platform !== 'darwin' || process.env.CS_FG || TIMING.test(process.argv[1] || '')) return;
+  const idle = () => { try { const m = /"HIDIdleTime" = (\d+)/.exec(execFileSync('ioreg', ['-c', 'IOHIDSystem'], { encoding: 'utf8', maxBuffer: 1 << 24 })); return m ? +m[1] / 1e9 : 0; } catch (e) { return 0; } };
+  const tree = () => { const kids = new Map(); try { for (const l of execFileSync('ps', ['-A', '-o', 'pid=,ppid='], { encoding: 'utf8' }).split('\n')) { const [a, b] = l.trim().split(/\s+/).map(Number); if (a) (kids.get(b) || kids.set(b, []).get(b)).push(a); } } catch (e) { /* none */ } const out = [process.pid]; for (let i = 0; i < out.length; i++) out.push(...(kids.get(out[i]) || [])); return out; };
+  const set = () => {
+    const bg = idle() < 180; if (bg === backstaged) return;
+    for (const pid of tree()) try { execFileSync('taskpolicy', [bg ? '-b' : '-B', '-p', String(pid)], { stdio: 'ignore' }); } catch (e) { /* gone, or not ours */ }
+    backstaged = bg;
+  };
+  set();
+  setInterval(set, 5000).unref();
+}
+
 // Playwright's own Chromium is a separate download (`npx playwright install chromium`, or bash dev/tools/setup.sh). Where it
 // was never downloaded (the Mac, 2026-10-05: every check failed at boot), use the Chrome that's installed instead. Only as a
 // fallback: the full Chrome app takes the Mac's focus at every launch (the user, 2026-10-09: "I keep loosing control of my
@@ -78,11 +127,11 @@ async function launchBrowser(pw, opts) {
   // Muted: a headless run played the game's rain and ambience through the user's headphones while they worked (the user,
   // 2026-10-12: "Everytime you are working in the bg on the game I keep hearing the rain/ambience in my headphones"). Only the
   // speakers go quiet: the AudioContext still runs, and the sound lab renders offline. HEAR=1 to listen on purpose.
-  if (!process.env.HEAR) opts = { ...opts, args: [...(opts.args || []), '--mute-audio'] };
+  // (the --mute-audio flag is the door's now, for every tool: HEAR=1, which the hook allows only when the user asked, to listen)
   try { return await pw.chromium.launch(opts); }
   catch (e) {
     if (!/Executable doesn't exist|playwright install/i.test(String(e.message))) throw e;
-    try { const b = await pw.chromium.launch({ ...opts, channel: 'chrome' }); if (!fellBack) { fellBack = true; console.error("(headless: Playwright's Chromium isn't installed; using the installed Google Chrome, which on a Mac flashes in the Dock and takes the focus at every launch. `npx playwright install --only-shell chromium` gives the default back.)"); } return b; }
+    try { const b = await pw.chromium.launch({ ...opts, channel: 'chrome', __fallback: true }); if (!fellBack) { fellBack = true; console.error("(headless: Playwright's Chromium isn't installed; using the installed Google Chrome, which on a Mac flashes in the Dock and takes the focus at every launch. `npx playwright install --only-shell chromium` gives the default back.)"); } return b; }
     catch (e2) { throw new Error(`no browser to run the game in: Playwright's Chromium is missing and so is Google Chrome. Run: bash dev/tools/setup.sh  (${String(e2.message).split('\n')[0]})`); }
   }
 }
@@ -124,6 +173,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   const launch = { headless: !headed, args: ['--autoplay-policy=no-user-gesture-required', '--ignore-gpu-blocklist', '--disable-features=WebRtcHideLocalIpsWithMdns', ...(gpu ? ['--enable-gpu', ...(process.platform === 'darwin' ? ['--use-angle=metal'] : [])] : ['--enable-unsafe-swiftshader'])] };
   const browser = ENGINE === 'webkit' ? await pw.webkit.launch({ headless: !headed }) : await launchBrowser(pw, launch);
   const page = await browser.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: dpr });
+  page.setDefaultTimeout(30000 * SLACK);
   const errs = [];
   page.on('pageerror', (e) => errs.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
@@ -139,7 +189,7 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
     let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
     window.__checkSeed = seed;
   }, seed);
-  await page.goto(`http://127.0.0.1:${port}${at}`, { timeout: 120000 }); // (30 s, Playwright's default, failed whenever other sessions loaded the Mac: 2026-10-12)
-  await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 });
+  await page.goto(`http://127.0.0.1:${port}${at}`, { timeout: 120000 * SLACK }); // (30 s, Playwright's default, failed whenever other sessions loaded the Mac: 2026-10-12)
+  await page.waitForFunction(() => typeof Game !== 'undefined' && typeof Touch !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 * SLACK });
   return { page, browser, server, port, errs, async close() { await browser.close(); server.close(); } };
 }

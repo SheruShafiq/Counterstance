@@ -4,14 +4,6 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
-## 2026-10-14 (chat): tips after the trailer, and a GDC talk on posing
-
-| # | The user | Status |
-|---|---|---|
-| FB-738 | "Here's some more small cool tips people shared with me online after the trailer reveal." (a screenshot: @SilencedVouivre's gradient tip, a blend between two colours crosses the grey centre of the RGB cube and turns muddy, so add a third colour on the outside) | **researched** (RESEARCH.md, "Breakdown poses"): the same idea as the GDC trick below; our colour blends checked, nothing muddy to fix |
-| FB-739 | "As for your build recommendations I agree, put that down on the board as one of the future tasks." | **on the board** CS-238 (READY) |
-| FB-740 | "Here's another incredible GDC talk about posing that I found that is worth checking out." (https://x.com/chompotron/status/2109921901544178062) | **researched** (RESEARCH.md, "Breakdown poses"; `docs/guide/animation.md` rule 12b; an ABCA check in CS-238) |
-
 ## 2026-10-14 (chat): Grey's reel
 
 | # | The user | Status |
@@ -26,6 +18,13 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-729 | "A little while back I did a documentation diet pass, to minimise token abuse. But I have been feeling like it has costed me output quality and your understanding of the codebase... is that true?" | **answered** mostly no, checked against the record: the diet (37400e7) saved ~7k tokens a session; the misses since predate it ("research it first" was rule 5 of the old 40 KB AGENTS; FB-044, FB-025) or came from stale docs (FB-467, FB-718), not short ones. Yes in one place: the code's shape went to a guide read "when needed", and FB-720's patchwork fits sessions not knowing what systems exist |
 | FB-730 | "I like your recommendations, go for it!" | **built** the systems map, `node dev/tools/systems.mjs`, generated from the code and printed at session start beside the digest (~3k tokens): the shared systems with their most-called members, every file in load order with what it owns; AGENTS §1 and §7, CLAUDE.md; the guide's hand-kept load order (33 files behind) replaced by a pointer |
+
+## 2026-10-14 (chat): the agents' browsers, one door
+
+| # | The user | Status |
+|---|---|---|
+| FB-736 | "I have been having an excessive amount of issues with your use of headless browsers while working features out, anyway we can optimise that part of our process? Iam sure you can find out from our session history as to how many times I have come to you with issues in regards to you running things in the bg and it causing problems. The mouse hijack, the lag, the audio and now making my dock look insane being actively worked on by another thread." | **built** CS-237, from the history: nine complaints in six days (the cursor 10-09 and 10-12, the sound 10-12 and 10-13, the Mac unusable three times on 10-12, the Dock 10-14), each fixed by a patch that only held for the runs that remembered it. One door now: the hook `.claude/hooks/browser-door.mjs`, every launch through `dev/headless.mjs` (headless, muted, out of the Dock, one slot, backstage on the efficiency cores while you're at the Mac), the quiet switch, the DevTools MCP removed (testing.md, "Which browser") |
+| FB-737 | "1 to 6 sounds good, but make sure none of it comes at the cost of your output's quality. I don't want degraded output or you being unable to test and review everything to it's maximum potential just because one of these 6 rules limits you." | **kept**: runs wait, never skip; backstage changes speed, never results (the fixed clock); the timing tools run in front; hang guards x4 backstage (the co-op prologue had hit check.mjs's 120 s guard); the smaller frames (4) left out: they'd move the check's numbers and pictures; a way round for what you ask for in chat (`CS_USER_ASKED`) |
 
 ## 2026-10-14 (chat): the settings and menus, presented
 

@@ -75,11 +75,30 @@ so none of its code or samples: rule 9).
 Every browser an agent opens the game in must be silent and must never touch the user's state (their defaults, their first-visit
 intro, their What's New record). Which switches are on depends on the browser:
 
+**One door (2026-10-14).** The user, after a week of it: "I have been having an excessive amount of issues with your use of headless
+browsers ... The mouse hijack, the lag, the audio and now making my dock look insane". Every browser a script launches gets
+Playwright from `dev/headless.mjs`'s `playwright()` (or `open()`), and that launch is always **headless** (a window takes the focus
+and the cursor), **muted**, **out of the Dock** (the audio service in-process) and Playwright's **headless shell**, never the Chrome
+app; it waits for the machine's **one browser slot** and the **quiet switch**; and while the user is at the Mac (a key or the mouse
+in the last 3 minutes) the run and its browsers sit **backstage**, on the efficiency cores (`taskpolicy -b`), getting the whole
+machine back when the user steps away (checked every 5 s). Nothing a run decides, draws or captures changes: the clock is fixed,
+so backstage only makes it slower. The timing tools (`dev/tools/profile.mjs`, `stutter.mjs`, `dev/ui/prof.mjs`) always run in front,
+because a frame's cost measured on the slow cores is a wrong number (`CS_FG=1` for another tool that times frames).
+- **The hook** `.claude/hooks/browser-door.mjs` refuses an agent's other doors: a script that imports Playwright itself, `--headed`,
+  `open <url>` or `open -a <browser>`, a browser binary run by hand, Playwright's or Puppeteer's CLI (`install` is fine),
+  `CS_BROWSER_JOBS` other than 1, `HEAR=1`, `CS_FG=1` outside the timing tools, the Chrome DevTools MCP. Only when the user asked for
+  exactly that in chat (to watch a run, to hear one): `CS_USER_ASKED="<their words>"` in the command. Its cases:
+  `node dev/hook-tests/browser-door.mjs` (check.mjs runs them, with a scan for any dev script that launches outside the door).
+- **The quiet switch, for the user:** `node dev/tools/quiet.mjs` ("I'm playing": every agent's run waits until it's off, never
+  skips; it ends by itself after 2 hours; `on 45`, `off`, `status`).
+- **Claude's browser pane** renders the game inside the Claude app, on the same machine: for looking at a page or a menu, then
+  close the tab (`tabs_close`) when done; anything measured or captured goes through `dev/tools/run.mjs`.
+
 | Browser | How it's recognised | What it gets by itself | Add |
 |---|---|---|---|
-| The harness: `node dev/check.mjs`, `node dev/tools/run.mjs`, the trailer recorder | `navigator.webdriver` | muted (`dev/headless.mjs` launches with `--mute-audio`; `HEAR=1` to listen), never writes `js/defaults.js`, ignores the shared defaults (the code's numbers: runs repeat; `?shared` to load them), no shader burn, the descent off (`window.__descent = 1` in a scenario turns it on). Scenarios call `Game.start`/`Game.startPlayground` directly, so the title never matters | nothing |
+| The harness: `node dev/check.mjs`, `node dev/tools/run.mjs`, the trailer recorder | `navigator.webdriver` | muted (`dev/headless.mjs`'s door adds `--mute-audio`; `HEAR=1` only when the user asked to listen), never writes `js/defaults.js`, ignores the shared defaults (the code's numbers: runs repeat; `?shared` to load them), no shader burn, the descent off (`window.__descent = 1` in a scenario turns it on). Scenarios call `Game.start`/`Game.startPlayground` directly, so the title never matters | nothing |
 | Claude's browser pane (`preview_start counterstance-node`) | its user agent says `Claude/` | the agents' profile (`js/util.js` AGENT): silent, never writes `js/defaults.js`, straight to the menu with no key and no intro (the first time too), no What's New, no shader question | a route (below) to skip the menu too |
-| The Chrome DevTools MCP | launched with `--mute-audio` (`~/.claude.json`); probably `navigator.webdriver` (Puppeteer), not checked | the harness's switches if webdriver is set, not the profile | `?agent` always |
+| The Chrome DevTools MCP | removed 2026-10-14 (it opened the full Chrome app; the hook refuses it) | | |
 | Claude in Chrome: the user's own Chrome | nothing: it IS the user's browser | nothing | `?agent`, and know that settings you change still land in the user's own browser storage: prefer the pane |
 
 The switches, all read from the address:
@@ -141,7 +160,7 @@ localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-
 - it checks syntax, the boot list and the build; lints every animation clip through the real solver (`clips`: limbs that can't reach, blade angles that wrap); checks that every line of the user's feedback is in `docs/FEEDBACK.md` (`feedback`); then boots the game headless (Chromium through Playwright, three r170 from `node_modules`) and runs every check in `dev/checks.js`: the modes, the stations, each enemy, the parry, each Counter, each ability, movement, bindings, determinism, restarts, charge level 3 in both modes, the two finisher kills, the cutscene;
 - options: `--only a,b` · `--perf` (draw calls, triangles, shaders compiled mid-play; a few minutes) · `--shots` · `--bench` (the defence benchmark) · `--save-baseline`;
 - results in `dev/shots/check.json`; exit code 1 on any failure;
-- **the browser queue (2026-10-12):** every run that launches a browser through `dev/headless.mjs` (`check.mjs`, `run.mjs`, the lab, the sheets) takes one of two machine-wide slots first and runs at a lower CPU priority, so parallel sessions queue instead of grinding the user's MacBook Air to a halt. It prints when it waits. `CS_BROWSER_JOBS=3` allows more, `0` turns it off; a run's child processes share its slot; a slot whose process died is taken over. The trailer recorder has its own one-at-a-time lock.
+- **the browser queue (2026-10-12; one slot since 2026-10-14):** every run that launches a browser through `dev/headless.mjs` (`check.mjs`, `run.mjs`, the lab, the sheets, the trailer) takes the machine's one browser slot first, so parallel sessions queue instead of grinding the user's MacBook Air to a halt; it prints when it waits, and runs backstage while the user is at the Mac (above, "One door"). A run's child processes share its slot; a slot whose process died is taken over; after 20 minutes a run goes ahead anyway. The budget is the user's: the hook refuses `CS_BROWSER_JOBS` other than 1. The trailer recorder also keeps its own one-at-a-time lock.
 - **set up once per machine: `bash dev/tools/setup.sh`** (`npm run setup`): the node tools, Playwright's Chromium, and the Python environment for reference tracking. A cloud session's SessionStart hook installs the node part. The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
 
 **One experiment, headless: `node dev/tools/run.mjs dev/scenarios/<name>.js [--arg k=v]`.** A scenario is a file of harness code (the helpers below are in scope; `return` a result); it runs on the machine's real GPU (Metal on the Mac), so captures look like the game. `dev/scenarios/smoke.js` is the example. Use this instead of the preview pane for anything you'd have typed into a console.

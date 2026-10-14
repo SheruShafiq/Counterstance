@@ -11,7 +11,7 @@
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
 // runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
 import { execFileSync } from 'child_process';
-import { open, ENGINE } from './headless.mjs';
+import { open, ENGINE, SLACK } from './headless.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -137,10 +137,16 @@ try {
   const missing = [...found].filter(([n]) => !doc.has(n)).map(([n, f]) => `${n} (js/${f})`);
   say(!missing.length, 'address switches', missing.length ? `not in docs/guide/testing.md, "Which browser": ${missing.join(', ')}` : `${found.size} switches, each in the testing guide's table`); }
 
-// 3b6. no Dock icon per headless run: a dev tool that launches Chromium itself (not through dev/headless.mjs) keeps the audio
-// service in the browser process, or each run is a Claude icon in the Mac's Dock (the user, 2026-10-14: "my dock looks crazy")
-{ const dir = path.join(ROOT, 'dev', 'tools'), bad = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs')).filter((f) => { const t = fs.readFileSync(path.join(dir, f), 'utf8'); return /chromium\.launch\(/.test(t) && !/AudioServiceOutOfProcess/.test(t); });
-  say(!bad.length, 'no dock', bad.length ? `launches Chromium without --disable-features=AudioServiceOutOfProcess (dev/headless.mjs, noDock): ${bad.join(', ')}` : 'every dev tool\'s Chromium keeps out of the Dock'); }
+// 3b6. one browser door (the user, 2026-10-14: "the mouse hijack, the lag, the audio and now making my dock look insane"): every
+// dev tool and script that launches a browser gets Playwright from dev/headless.mjs's playwright(), which makes it headless, muted,
+// out of the Dock, queued and backstage while the user is at the Mac; the hook .claude/hooks/browser-door.mjs refuses an agent's
+// other doors, and its cases (dev/hook-tests/browser-door.mjs) run here so a loosened rule or a new false alarm shows.
+// (dev/audit-2026-10-05 and dev/trailer/evolution are history: the hook blocks them as they stand)
+{ const direct = /(\bfrom\s*|\(\s*)['"`](playwright|playwright-core|puppeteer)(\/[^'"`]*)?['"`]|['"`]node_modules['"`]\s*,\s*['"`](playwright|playwright-core|puppeteer)['"`]/;
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(audit-2026-10-05|evolution|node_modules|shots|scenarios)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : /\.(mjs|cjs)$/.test(e.name) ? [path.join(d, e.name)] : []);
+  const bad = walk(path.join(ROOT, 'dev')).filter((f) => !f.endsWith(path.join('dev', 'headless.mjs'))).filter((f) => { const t = fs.readFileSync(f, 'utf8'); return direct.test(t) && /\.launch\(|\bconnect\(/.test(t); }).map((f) => path.relative(ROOT, f));
+  let hook = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'browser-door.mjs')], { stdio: 'pipe' }); } catch (e) { hook = String(e.stdout).trim().split('\n').slice(-2).join(' · '); }
+  say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : 'every tool\'s browser goes through dev/headless.mjs; the hook\'s cases hold'); }
 
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
@@ -176,7 +182,7 @@ if (H) {
 if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
 else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs']) {
   const tc = Date.now();
-  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
+  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 * SLACK }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
     const steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length, bad = Object.entries(j).filter(([k, v]) => v === false).map(([k]) => k), errs = (j.errors || []).flat();
     const ok = (j.ok === true || (j.ok === undefined && steps > 0)) && !bad.length && !errs.length;
@@ -186,13 +192,13 @@ else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'tow
 
 // 7. approved, locked (CS-232), --approved: every look the user approved, drawn again and compared (dev/tools/approved.mjs, ~3 min)
 if (flag('--approved')) { const ta = Date.now();
-  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'approved.mjs')], { stdio: 'pipe', timeout: 900000 }).toString(); const n = (out.match(/^same /gm) || []).length; say(true, 'approved', `${n} approved looks drawn the same`, Date.now() - ta); }
+  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'approved.mjs')], { stdio: 'pipe', timeout: 900000 * SLACK }).toString(); const n = (out.match(/^same /gm) || []).length; say(true, 'approved', `${n} approved looks drawn the same`, Date.now() - ta); }
   catch (e) { say(false, 'approved', (String(e.stdout || '').split('\n').filter((l) => /^MOVED|^new|failed|threw/.test(l)).join(' · ') || String(e.message).split('\n')[0]).slice(0, 300), Date.now() - ta); }
 }
 // 6. the moment (CS-232), --moment-pages: a fight recorded in one page replays in another, the same every second (js/replay.js).
 // If it splits, a moment the user saves won't show what they saw.
 if (flag('--moment-pages')) { const tm = Date.now(); // (30 s, so only asked for: the page check 'moment' replays in the same page)
-  try { const j = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'moment.mjs'), 'selftest'], { stdio: 'pipe', timeout: 120000 }).toString().trim().split('\n').pop());
+  try { const j = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'moment.mjs'), 'selftest'], { stdio: 'pipe', timeout: 120000 * SLACK }).toString().trim().split('\n').pop());
     say(j.ok, 'moment pages', j.ok ? `${j.frames} frames replayed, ${j.checked} of ${j.checked} hashes the same` : `split: ${j.drift ? 'at ' + j.drift.sec + ' s' : j.errs[0] || 'frames ' + j.frames + ' of ' + j.recorded}`, Date.now() - tm); }
   catch (e) { say(false, 'moment pages', (String(e.stdout || '') + String(e.stderr || '')).split('\n').filter(Boolean).pop()?.slice(0, 200) || String(e.message).split('\n')[0], Date.now() - tm); }
 }

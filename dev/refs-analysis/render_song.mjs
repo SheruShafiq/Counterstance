@@ -1,9 +1,9 @@
 // Usage: node render_song.mjs theEnd theEnd.f32 [chunk seconds]; then music_f32_to_wav.py.
 // Render a game song in overlapping chunks (each with a 5 s pre-roll so sustained notes and reverb tails carry over).
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
-const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch { pw = createRequire(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules/')('playwright'); }
+import { playwright } from '../headless.mjs';
+const pw = playwright(); // (through dev/headless.mjs; offline render)
 const { chromium } = pw, JS = (f) => fileURLToPath(new URL(`../../js/${f}`, import.meta.url));
 const name = process.argv[2] || 'theEnd', out = process.argv[3] || `${name}.f32`, STEP = +(process.argv[4] || 12), PRE = 5, SR = 44100;
 const browser = await chromium.launch({ args: ['--mute-audio', '--autoplay-policy=no-user-gesture-required'] });

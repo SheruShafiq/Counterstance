@@ -4,14 +4,14 @@
 // OfflineAudioContext that is suspended at every frame, so each frame's sounds land on that frame.
 // Frames are piped to ffmpeg (x264, near-lossless); the sound is written as a 48 kHz float WAV.
 // Needs: the dev server (python dev/serve.py 8767), Playwright (PLAYWRIGHT_DIR), FFMPEG.
-import { createRequire } from 'module';
 import { spawn } from 'child_process';
 import http from 'http';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const pw = createRequire((process.env.PLAYWRIGHT_DIR || '') + '/')('playwright');
+import { playwright } from '../headless.mjs';
+const pw = playwright(); // (through dev/headless.mjs: muted, headless, out of the Dock, queued; frame-locked, so backstage changes nothing)
 const FFMPEG = process.env.FFMPEG || 'ffmpeg';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const shotFile = process.argv[2], name = path.basename(shotFile, '.js');
