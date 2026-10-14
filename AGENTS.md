@@ -147,7 +147,7 @@ can judge is feel and taste: that is the user's, through options they pick from.
 | Research rules, a change step by step, the docs, two agents in one repo | `docs/guide/working.md` |
 | What has gone wrong before | `docs/guide/lessons.md` |
 | What systems exist, and who calls them | `node dev/tools/systems.mjs` (at session start), `node dev/tools/systems.mjs <Name>` |
-| Where a name is defined | `node dev/tools/atlas.mjs <Name>` |
+| Where a name is defined | `node dev/tools/atlas.mjs <Name>` (`--body` prints its source too) |
 | One section of a big doc | `node dev/tools/doc.mjs <GDD\|RESEARCH\|STORY\|QUESTIONS...> <section or --toc>` |
 | The board, the design (source of truth), the log | `BOARD.md`, `docs/GDD.md`, `git log` |
 | Questions, research, feedback, what to play | `docs/QUESTIONS.md`, `docs/RESEARCH.md`, `docs/FEEDBACK.md`, `docs/TO_TEST.md` |
