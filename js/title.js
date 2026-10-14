@@ -645,7 +645,10 @@ function frame(now) {
     plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
   }
   if (active === 1) {
-    updatePlanets(YEAR, tailK * vis); for (const o of PL) P[o.k].ol.material.opacity = P[o.k].ol0 * vis; cam.position.copy(camPos); cam.lookAt(camLook);
+    // the orbits wait for the pull-back to open them out (2026-10-14, the user: they "reveal themselves on the top 15% of the screen too soon"):
+    // from beside Earth they're seen edge-on, a bundle of lines across the top the moment the key was pressed; now they come in over 30-60%
+    // of the pull, as ellipses, the trails and labels after them
+    updatePlanets(YEAR, tailK * vis); { const olK = state === 'pull' || state === 'wide' ? sm(0.3, 0.6, T / PULL) : 1; for (const o of PL) P[o.k].ol.material.opacity = P[o.k].ol0 * vis * olK; } cam.position.copy(camPos); cam.lookAt(camLook);
     sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
     sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
     const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : vis; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
@@ -656,7 +659,7 @@ function frame(now) {
   { const d = state === 'fly' ? (flight.dist || 0) : state === 'pull' ? cam.position.distanceTo(P.earth.g.position) : cam.position.length(), name = state === 'fly' ? 'pluto' : state === 'pull' && T < PULL * 0.6 ? 'earth' : 'sol';
     ui.tgt.textContent = `${name} · ${d < 0.01 ? Math.round(d * AU_KM).toLocaleString('en') + ' km' : d.toFixed(d < 10 ? 3 : 1) + ' au'}`; } ui.epoch.textContent = YEAR.toFixed(3);
   if (warm) { warm = false; rp.scene = scene2; rp.camera = cam2; composer.render(); // and the whole system once from the wide shot, for the same reason
-    const wc = cam.clone(); wc.position.copy(wideLook).addScaledVector(wideDir, WIDE[2]); wc.lookAt(wideLook); wc.updateMatrixWorld(); tailK = 1; updatePlanets(YEAR, 1); rp.scene = scene; rp.camera = wc; composer.render(); rp.camera = cam; tailK = 0; }
+    const wc = cam.clone(); wc.position.copy(wideLook).addScaledVector(wideDir, WIDE[2]); wc.lookAt(wideLook); wc.updateMatrixWorld(); tailK = 1; updatePlanets(YEAR, 1); rp.scene = scene; rp.camera = wc; composer.render(); rp.camera = cam; tailK = 0; updatePlanets(YEAR, 0); } // (and the trails back to hidden: the warm-up left them at full for the first frame shown)
   if (active === 1) { const cp = cam.position.clone(); world.position.copy(cp).negate(); sky.position.set(0, 0, 0); cam.position.set(0, 0, 0); cam.updateMatrixWorld(); const r0 = performance.now(); composer.render(); if (PROF && performance.now() - r0 > 50) console.log('slow render', Math.round(performance.now() - r0), 'ms at T', T.toFixed(2), 'progs', renderer.info.programs.length); cam.position.copy(cp); world.position.set(0, 0, 0); }
   else composer.render();
   Snd.update(dt);
@@ -722,8 +725,13 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select();
       if (r.id === 'm-story' && state === 'menu' && !dive && typeof Descent !== 'undefined' && Descent.on() && !(typeof Net !== 'undefined' && Net.connected)) { startDive(() => r.b.click()); return; } r.b.click(); }
     function fromGame(how) { if (state !== 'boot') return; boot(); Menu.unsplash(how); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (how || Settings.get('skipIntro') || (AGENT && !agentWants('intro'))) skip(true, how); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
+    // a shortcut (Cmd+Shift+4 for a screenshot, Cmd+Tab) isn't "any key": it skipped the intro (2026-10-14, the user: "the game registers the
+    // shortcut inputs as two inputs hence skips the intro before I can capture")
+    let mods = false; const modsOf = (e) => { mods = e.metaKey || e.ctrlKey || e.altKey; };
+    window.addEventListener('keydown', modsOf, true); window.addEventListener('keyup', modsOf, true); window.addEventListener('blur', () => { mods = false; });
     function key(code) {
       if (!Menu.ready) return true;
+      if (mods || /^(Meta|Shift|Control|Alt|OS|CapsLock)/.test(code)) return false; // (false: not ours, so the browser keeps Cmd+R and the rest)
       const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
       if (state === 'boot') { if (!arrow) fromGame(); return true; }
       if (state === 'pull' || state === 'wide' || state === 'fly') { if (!arrow) skip(); return true; }
