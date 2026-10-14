@@ -150,6 +150,8 @@ e. **In-app browsers' bottom toolbars covering the bottom of the view.** Probabl
 
   First read what exists: the `townImpact` and `townArchitecture` checks (wall seams, surface scars, a floor hole). Codex's CS-234
   branch experiments with environmental reactions; it's temporary and never merged, and the system itself is Claude's on `main`.
+- **Log the new feedback** (AGENTS §1.2): the strangers' two comments and the user's message of 2026-10-14 (§1) have no FB rows yet in
+  docs/FEEDBACK.md. Another session had uncommitted edits in that file at 11:15, so add the rows with care.
 - **The phone's menus:** handed to the session "Obsolete settings cleanup" (§4). Their b004989 already presents the settings and menus.
 - **Cleanup:**
   - `dev/scenarios/tmp/` holds my scratch scenarios (swing, steps, rewind, pv, ask...): delete it, never commit it.
