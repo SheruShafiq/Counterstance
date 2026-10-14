@@ -1798,3 +1798,33 @@ cloth. The rows you hear play a parry; the ones that change how it runs say so i
 (Measure every option: The Last of Us's and RE2's cost per option, in milliseconds, since our limit is time, not memory). The A/B wipe went
 (and with it a stall: every graphics change re-rendered ~90 frames to build it). On a phone, the sections are tabs along the top and the
 preview sits beside the list. Not built: a picture for the title when no fight is paused (it films the hero the title stands in front of).
+
+## Grey's reel: the ronin with Salvador Avila's 2D effects, and the hold (2026-10-14, FB-733)
+
+- **The source:** https://x.com/A_Grey_Person/status/2110130711399448689, a 3D animator's 63 s highlight reel (24 fps; `docs/refs/x/`,
+  the key frames in `agreyperson-2110130711399448689-keys.png`). About ten pieces: a Ganondorf-like ronin with a katana, its 2D effects by
+  Salvador Avila (0 to 8.5 s, the one for us), Sonic, Rollin' Rascal (Curiomatic), a parkour course (Coloso), Marvel Animation (Stellar), a
+  dialogue scene, Shadow, Mega Man, Break the Night (aucritas), Samus against a boss. The user: "yet another excellent little clip to study".
+- **The ronin, frame by frame** (on a flat grey stage, so the 2D effects carry everything): a purple-lightning strike, its shards gone in 5
+  frames · a sweep: **one frame where the blade is a solid black-and-white crescent**, then 2 frames of yellow shards along the cut and thin
+  white wind arcs · **then he holds the follow-through for about 14 frames (0.6 s) while the dummy keeps flying at full speed** · a dash
+  with flat cel dust puffs, an uppercut (one crescent frame again), another hold · an air string, a hit every 5 to 6 frames, ending on one
+  big yellow crescent burst · a dive: a single white streak, then a crash of flat two-tone dust clouds and black and white chunks that
+  hang for a second · the finisher: a low close-up, the blade drawn slowly while purple lightning crawls along it (0.9 s), one white
+  slash across the frame, black with a red star, white with his black silhouette and a red sigil, **ten frames of red brush strokes
+  filling the screen, which tear away to reveal him already in the after-pose** · a second charge where **the grey world dims to near
+  black while he crouches**, then a thrust: manga focus lines, a purple cross star on black, white, and back wide, the dust exploding and
+  the rocks hanging in the air.
+- **What makes it work:** (1) **the hold belongs to the body, not the clock:** the hero freezes in his finished pose while the world (the
+  target, the rocks, the dust) keeps moving at full speed, so the hit reads as done and weighty with no slow motion at all; (2) **the swing
+  is one drawn shape, not a trail:** the blade's whole path appears for one frame as a solid crescent, then only thin echoes; (3) every
+  effect is short (2 to 5 frames) and points along the blow; (4) the rhythm: quick hits on 5 to 6 frame beats, then one big one, then
+  stillness; (5) the big moment is an ordered phrase (charge, dark, cut, black, white, colour, reveal), the same grammar as the bird
+  (above); (6) **the reveal**: the colour wipe hides the in-between, so the next thing seen is the finished pose; (7) **the light leaves
+  during the charge**, before the blow.
+- **What we already have:** the ordered phrase (Ink phrase, `FX.phrase`, behind its flag), lights out on the parry, Vee's ink brush trails
+  (FB-565), flat dust and debris, spark fans. **What we lack:** the body-only hold (the research bible's "presentation-only holds for co-op",
+  CS-043 to 048, never built), the one-frame crescent smear ("blade arcs that linger", CI-15, not built), the colour wipe that reveals, and
+  the world dimming during a held charge.
+- **For our dark look:** his smears are black on grey; ours have to be the inverse (bright on black, amber or the moment's colour), and
+  the flat dust becomes dark ink with an amber rim.

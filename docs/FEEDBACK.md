@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-14 (chat): Grey's reel
+
+| # | The user | Status |
+|---|---|---|
+| FB-733 | "We have studied loads of animations together, today I came across yet another excellent little clip to study" (https://x.com/A_Grey_Person/status/2110130711399448689) | **researched** (RESEARCH.md, "Grey's reel"); proposals in chat, nothing built |
+
 ## 2026-10-14 (chat): did the docs diet cost quality?
 
 | # | The user | Status |
