@@ -57,6 +57,27 @@ const UIShell = {
   .st-seg { display: flex; border: 1px solid var(--sk-faint); border-radius: 3px; overflow: hidden; } .st-seg span { padding: 5px 10px; font-size: 12px; color: var(--sk-dim); cursor: pointer; } .st-seg span + span { border-left: 1px solid var(--sk-faint); } .st-seg span.on { background: var(--paper); color: #000; } .st-seg span:not(.on):hover { color: var(--paper); }
   .st-key { min-width: 64px; text-align: center; padding: 5px 9px; border-radius: 3px; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.5), inset 0 0 0 1px rgba(242,241,236,0.35); color: var(--paper); cursor: pointer; } .st-key:hover { background: rgba(242,241,236,0.1); } .st-key.wait { background: var(--paper); color: #000; animation: sh-b 0.9s steps(1) infinite; } .st-key.fixed { opacity: 0.5; cursor: default; }
   .st-btn { padding: 6px 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35); cursor: pointer; } .st-btn:hover { background: var(--paper); color: #000; }
+  #options > .panel { width: min(1240px, 100%); }
+  .st-body.pv { grid-template-columns: 170px minmax(0, 1fr) min(40vw, 520px); }
+  .st-pv { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 4px 16px; min-width: 0; }
+  .st-pv-win { position: relative; flex: 1; min-height: 220px; }
+  .st-pv-win.words { background: rgba(242,241,236,0.03); box-shadow: inset 0 0 0 1px var(--sk-faint); display: grid; place-items: center; padding: 18px; }
+  .st-pv-w { display: none; font: 400 14px/1.6 var(--mono); color: var(--paper-dim); text-align: center; max-width: 36ch; } .st-pv-win.words .st-pv-w { display: block; }
+  .st-pv-t { font: 400 12px/1.5 var(--mono); color: var(--sk-dim); min-height: 3em; }
+  /* a phone (the user, 2026-10-13: "The menus and UI or HUD, nothing is optimised for the phone"): the sections a strip of tabs along the top,
+     rows a thumb can hit (44 px), each row's words only when it's the one you're on, no keyboard hints, no search (no keyboard to type it) */
+  @media (max-height: 520px), (max-width: 760px) {
+    #options > .panel { width: 100%; padding: 0 10px 6px; gap: 6px; }
+    body.touch .st-q { display: none; } .st-top { gap: 6px; } .st-tabs span { padding: 9px 10px; } .st-close { font-size: 20px; padding: 6px 12px; }
+    .st-body, .st-body.pv { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 0; } .st-body.pv { grid-template-columns: minmax(0, 1fr) 40%; }
+    .st-nav { grid-column: 1 / -1; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--sk-faint); padding: 0; scrollbar-width: none; }
+    .st-nav span { flex: none; padding: 10px 12px; border-left: 0; border-bottom: 2px solid transparent; } .st-nav span.on { border-bottom-color: var(--paper); } .st-nav span i { display: none; }
+    .st-list { max-height: calc(100dvh - 118px); padding: 0 4px 0 2px; }
+    .st-row { padding: 10px 8px; min-height: 44px; } .st-row:not(.on) .st-l span { display: none; }
+    .st-c { min-width: 0; gap: 10px; } .st-sl { width: 96px; height: 10px; } .st-st { padding: 6px 8px; font-size: 16px; }
+    .st-pv { padding: 6px 0 4px 10px; } .st-pv-win { min-height: 0; } .sh-hint { display: none; }
+    #options .sk-bar, .st-h.big { display: none; } .st-list { max-height: calc(100dvh - 92px); } /* (the tabs say where you are: every line for the rows) */
+  }
   @media (max-width: 700px), (max-height: 460px) { .sh-view { min-width: 0; } .sh-row { grid-template-columns: 18px auto 1fr; } .sh-row .s { display: none; } .sh-file { max-height: 52vh; font-size: 13px; } }
   `,
   views: {}, cur: null,
@@ -161,7 +182,7 @@ const UIShell = {
     { const l0 = v.el.querySelector('.st-list'); if (l0) v.scroll = l0.scrollTop; }
     let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}</div>`}${!q && file === 'settings' && x.name === 'Graphics' && typeof Gfx !== 'undefined' ? Gfx.html() : ''}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
     v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) + '<span class="sh-cur"></span>' : '<span class="sh-cur"></span><span class="sh-ph">type to search</span>'}</div><span class="sh-x st-close" data-close>✕</span></div>
-      <div class="st-body"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div></div>
+      <div class="st-body${file === 'settings' ? ' pv' : ''}"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div>${file === 'settings' ? '<aside class="st-pv"><div class="st-pv-win"><div class="st-pv-w"></div></div><div class="st-pv-t"></div></aside>' : ''}</div>
       <div class="sh-hint">${msg ? `<span style="color:var(--paper)">${this.esc(msg)}</span> · ` : ''}↑↓ choose · ←→ change · enter toggle${id === 'options' ? ' · tab: settings / controls' : ''} · [ ] section · type to search · esc saves and closes</div>`;
     v.el.querySelectorAll('.st-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
@@ -172,7 +193,13 @@ const UIShell = {
       const sl = el.querySelector('.st-sl'); if (sl && r.inp) sl.onpointerdown = (e) => { e.stopPropagation(); e.preventDefault(); v.sel = i; const set = (ev) => { const b = sl.getBoundingClientRect(), f = clamp01((ev.clientX - b.left) / b.width), mn = +r.inp.min, mx = +r.inp.max, st = +r.inp.step || 1; r.inp.value = (Math.round((mn + f * (mx - mn)) / st) * st).toFixed(6); r.inp.dispatchEvent(new Event('input', { bubbles: true })); r.inp.dispatchEvent(new Event('change', { bubbles: true })); const fill = sl.firstElementChild; if (fill) fill.style.width = (f * 100).toFixed(1) + '%'; const val = el.querySelector('.st-v'); if (val) val.textContent = r.out && r.out.textContent || r.inp.value; };
         set(e); const mv = (ev) => set(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); this.config(v); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }; // click or drag along the bar
     });
-    if (typeof Gfx !== 'undefined') Gfx.mount(v.el); // the graphics' A/B (gfx.js)
+    if (typeof Gfx !== 'undefined') Gfx.mount(v.el); // the graphics' cost line (gfx.js)
+    // the row you're on, shown beside the list (preview.js: The Last of Us Part I's picture on the right, live); a row only pointed at shows
+    // too, as the menu's own highlight does, without a redraw
+    if (typeof Preview !== 'undefined') { const win = v.el.querySelector('.st-pv-win'), host = v.el.closest('.overlay'), idOf = (r) => (r && r.inp ? r.inp.id : null);
+      if (win && host) { Preview.show(host, win, idOf(v.rows[v.sel]));
+        v.el.querySelectorAll('.st-row').forEach((el) => { const i = +el.dataset.i; el.addEventListener('pointerenter', () => { if (i === v.sel) return; v.sel = i; v.el.querySelectorAll('.st-row').forEach((q) => q.classList.toggle('on', +q.dataset.i === i)); Preview.show(host, win, idOf(v.rows[i])); }); }); }
+      else if (Preview.on) Preview.stop(); }
     const box = v.el.querySelector('.st-list'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
     const onEl = v.el.querySelector('.st-row.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },

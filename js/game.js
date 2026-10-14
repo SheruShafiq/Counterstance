@@ -348,6 +348,7 @@ const Game = {
       if (typeof Prologue !== 'undefined') Prologue.tick(dtReal); // the montage (prologue.js): its memories run in 'cutscene' (no HUD) or, the fight at 14, in 'play'
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
+      if (typeof Preview !== 'undefined' && Preview.on) Preview.tick(dtReal); // (the settings' live window: preview.js)
       if (!this.noDraw) this.draw(dtReal); // (a replay running ahead draws nothing: replay.js)
     } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },
@@ -429,7 +430,7 @@ const Game = {
   draw(dtReal) {
     // the new title (CS-202) replaces the old one's 3D backdrop entirely: while it exists, nothing of the old scene is drawn on the title, even
     // before it covers the screen or behind settings opened from it (2026-10-07: "for half second I still see the old Ashina backdrop")
-    if (this.state === 'title' && Title.on) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
+    if (this.state === 'title' && Title.on && !(typeof Preview !== 'undefined' && Preview.on)) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
     this.titleCleared = false;
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }

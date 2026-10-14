@@ -40,7 +40,7 @@ const Gfx = {
     const d = this.detect(); this.detected = d;
     Settings.set('resH', d.resH); this.applyPreset(d.preset);
   },
-  applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; const before = this.knobs(); this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); this.queueAB(before, this.knobs()); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
+  applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
   // a knob moved by hand: the preset becomes Custom (unless it still matches one)
   touched() { if (this.quiet) return; const v = {}; for (const k of GFX_KEYS) v[k] = Settings.get(k); const i = GFX_PRESETS.findIndex((P) => GFX_KEYS.every((k) => P[k] === v[k])); Settings.set('gfxPreset', i >= 0 ? i : 4); },
   // ── applying ──
@@ -77,8 +77,7 @@ const Gfx = {
   // picture taken once: the frame you paused on, drawn both ways, zoomed on your hero, a wipe between them (drag across it), each side's
   // frame time measured here (the scene and the hero's body, 8 frames each, waited for: gl.finish). Settings from the title have no fight
   // to draw, so the block says to pause in one. "Measure every option" times every value of every row and writes it under the row.
-  AB_KEYS: ['resH', 'aa', 'bloomQ', 'clothSim'],
-  ab: null, split: 0.5, costs: {},
+  COST_KEYS: ['resH', 'aa', 'bloomQ', 'clothSim'], costs: {}, // (the rows whose values are timed)
   canAB() { return R.renderer && (Game.state === 'paused' || Game.state === 'play') && !(typeof Title !== 'undefined' && Title.on && Game.state === 'title'); },
   knobs() { const o = {}; for (const k of [...GFX_KEYS, 'resH']) o[k] = Settings.get(k); return o; },
   setKnobs(o) { for (const k in o) Settings.v[k] = o[k]; this.apply(); }, // (straight into the values: no Custom, no new A/B)
@@ -89,43 +88,16 @@ const Gfx = {
   // Values timed in turns (A, B, A, B...), the median of each: a fanless Air's GPU speeds up and slows down with heat and with whatever else
   // runs (2026-10-13: the same 4K frame read 12 ms one hour and 6 the next), and turns put the drift on every value alike
   timeIn(states, rounds = 5) { const t = states.map(() => []); for (let r = 0; r < rounds; r++) states.forEach((st, k) => { this.setKnobs(st); t[k].push(this.frameMs()); }); return t.map((a) => { a.sort((x, y) => x - y); return { ms: a[a.length >> 1], spread: a[a.length - 1] - a[0] }; }); },
-  grab(cv) { // the hero's part of the frame just drawn, into cv (640x360)
-    const gl = R.renderer.domElement, pr = R.renderer.getPixelRatio(), p = R.toScreen(Player.x, Player.y + 1.0, Player.z), w = Math.min(innerWidth, innerHeight * 16 / 9) * 0.42, h = w * 9 / 16;
-    const x = clamp(p[0] - w / 2, 0, innerWidth - w), y = clamp(p[1] - h / 2, 0, innerHeight - h), g = cv.getContext('2d');
-    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(gl, x * pr, y * pr, w * pr, h * pr, 0, 0, cv.width, cv.height);
-  },
-  label(o) { return `${RES_NAMES[o.resH]} · ${['no AA', 'MSAA 2×', 'MSAA 4×'][o.aa]} · bloom ${['off', 'half', 'full'][o.bloomQ]}${o.clothSim ? '' : ' · cloth off'}`; },
-  queueAB(a, b) { if (this.quiet || this.measuring || !this.canAB()) return; clearTimeout(this.abT); this.abFrom = this.abFrom || a; this.abT = setTimeout(() => { const A = this.abFrom; this.abFrom = null; this.runAB(A, b); }, 220); },
-  runAB(A, B) {
-    if (!this.canAB()) return; const mk = () => { const c = document.createElement('canvas'); c.width = 640; c.height = 360; return c; };
-    const ca = (this.ab && this.ab.ca) || mk(), cb = (this.ab && this.ab.cb) || mk(), now = this.knobs();
-    const [ta, tb] = this.timeIn([A, B]);
-    this.setKnobs(A); R.render(); this.grab(ca); this.setKnobs(B); R.render(); this.grab(cb);
-    this.setKnobs(now); R.render();
-    this.ab = { ca, cb, ma: ta.ms, mb: tb.ms, noise: Math.max(ta.spread, tb.spread) / 2, la: this.label(A), lb: this.label(B) }; this.paintAB();
-  },
-  html() { return `<div class="gx-ab" style="margin:6px 0 10px;border:1px solid var(--sk-faint);padding:8px"><canvas id="gx-cv" width="640" height="360" style="width:100%;aspect-ratio:16/9;display:block;background:#000;cursor:ew-resize"></canvas><div id="gx-cap" class="sh-dim" style="font-size:12px;padding-top:6px"></div><div style="padding-top:6px"><span class="st-btn" id="gx-meas" data-gx>Measure every option</span> <span id="gx-st" class="sh-dim" style="font-size:12px"></span></div></div>`; },
-  mount(root) { // the shell drew the Graphics section: put the A/B back into its fresh canvas
-    const cv = root.querySelector('#gx-cv'); if (!cv) return;
-    cv.onpointermove = (e) => { const b = cv.getBoundingClientRect(); this.split = clamp01((e.clientX - b.left) / b.width); this.paintAB(); };
-    const m = root.querySelector('#gx-meas'); if (m) m.onclick = (e) => { e.stopPropagation(); this.measureAll(); };
-    this.paintAB();
-  },
-  paintAB() {
-    const cv = document.getElementById('gx-cv'), cap = document.getElementById('gx-cap'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height;
-    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    if (!this.ab) { g.fillStyle = 'rgba(242,241,236,0.5)'; g.font = '14px monospace'; g.textAlign = 'center'; g.fillText(this.canAB() ? 'Change a setting below: A (before) and B (after) appear here' : 'Pause in a fight to compare A and B here', W / 2, H / 2); if (cap) cap.textContent = ''; return; }
-    const A = this.ab, x = Math.round(W * this.split);
-    g.drawImage(A.ca, 0, 0, x, H, 0, 0, x, H); g.drawImage(A.cb, x, 0, W - x, H, x, 0, W - x, H);
-    g.fillStyle = '#f2f1ec'; g.fillRect(x - 1, 0, 2, H); g.font = '600 13px monospace'; g.textAlign = 'left'; g.fillText('A', 10, 20); g.textAlign = 'right'; g.fillText('B', W - 10, 20);
-    const d = A.mb - A.ma; if (cap) cap.textContent = `A: ${A.la}, ${A.ma.toFixed(1)} ms · B: ${A.lb}, ${A.mb.toFixed(1)} ms · ${Math.abs(d) <= A.noise ? `about the same (±${A.noise.toFixed(1)} ms of noise)` : `B ${d > 0 ? 'costs' : 'saves'} ${Math.abs(d).toFixed(1)} ms`} · this frame, this machine, now`;
-  },
+  // (the A/B wipe went 2026-10-13, night: "it's not supposed to A|B, there's no A to compare to"; each setting shows itself live beside the list
+  // now, js/preview.js. What stays of it is the cost: "Measure every option" times each value here and writes it under its row)
+  html() { return `<div class="gx-ab" style="margin:6px 0 10px"><span class="st-btn" id="gx-meas" data-gx>Measure every option</span> <span id="gx-st" class="sh-dim" style="font-size:12px"></span></div>`; },
+  mount(root) { const m = root.querySelector('#gx-meas'); if (m) m.onclick = (e) => { e.stopPropagation(); this.measureAll(); }; }, // (the shell drew the Graphics section)
   tick() { return new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); }); }, // a yield that lets the status line paint (a MessageChannel: the harness's setTimeout runs on the game's clock)
   async measureAll() {
     if (this.measuring) return; const st = document.getElementById('gx-st'); if (!this.canAB()) { if (st) st.textContent = 'pause in a fight first'; return; }
     this.measuring = true; const now = this.knobs(), vals = { resH: [0, 1, 2, 3, 4, 5, 6, 7], aa: [0, 1, 2], bloomQ: [0, 1, 2], clothSim: [false, true] }, names = { resH: RES_NAMES, aa: ['Off', '2×', '4×'], bloomQ: ['Off', 'Half', 'Full'], clothSim: ['Off', 'On'] };
     try {
-      for (const k of this.AB_KEYS) { if (st) st.textContent = `measuring ${k}…`; await this.tick(); this.costs[k] = this.timeIn(vals[k].map((v) => ({ ...now, [k]: v }))).map((x) => x.ms); }
+      for (const k of this.COST_KEYS) { if (st) st.textContent = `measuring ${k}…`; await this.tick(); this.costs[k] = this.timeIn(vals[k].map((v) => ({ ...now, [k]: v }))).map((x) => x.ms); }
     } finally { this.setKnobs(now); R.render(); this.measuring = false; }
     if (st) st.textContent = 'done: each row says what its choices cost here';
     const rowOf = { resH: 's-resh', aa: 's-aa', bloomQ: 's-bloomq', clothSim: 's-clothsim' };

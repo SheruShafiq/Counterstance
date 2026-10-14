@@ -4308,7 +4308,7 @@ const Settings = {
     DefaultsSync.load(this, saved, '_m5'); // (2026-10-13: the defaults shared through git)
   },
   get(k) { if (!this.v) this.load(); return k === 'perfHud' && !DEV_HOST ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
-  set(k, val) { if (!this.v) this.load(); const was = typeof Gfx !== 'undefined' && Gfx.AB_KEYS.includes(k) && this.v[k] !== val ? Gfx.knobs() : null; DefaultsSync.set(this, k, val); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); if (was) Gfx.queueAB(was, Gfx.knobs()); } }, // (the graphics: Custom when a knob moves, applied at once, A and B drawn: gfx.js)
+  set(k, val) { if (!this.v) this.load(); DefaultsSync.set(this, k, val); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); } }, // (the graphics: Custom when a knob moves, applied at once: gfx.js)
 };
 
 // ─── tuning (the user, 2026-09-29: "I need some tweaking pannel, like a place where I can assign how much weight G alots,
@@ -18274,6 +18274,27 @@ const UIShell = {
   .st-seg { display: flex; border: 1px solid var(--sk-faint); border-radius: 3px; overflow: hidden; } .st-seg span { padding: 5px 10px; font-size: 12px; color: var(--sk-dim); cursor: pointer; } .st-seg span + span { border-left: 1px solid var(--sk-faint); } .st-seg span.on { background: var(--paper); color: #000; } .st-seg span:not(.on):hover { color: var(--paper); }
   .st-key { min-width: 64px; text-align: center; padding: 5px 9px; border-radius: 3px; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.5), inset 0 0 0 1px rgba(242,241,236,0.35); color: var(--paper); cursor: pointer; } .st-key:hover { background: rgba(242,241,236,0.1); } .st-key.wait { background: var(--paper); color: #000; animation: sh-b 0.9s steps(1) infinite; } .st-key.fixed { opacity: 0.5; cursor: default; }
   .st-btn { padding: 6px 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35); cursor: pointer; } .st-btn:hover { background: var(--paper); color: #000; }
+  #options > .panel { width: min(1240px, 100%); }
+  .st-body.pv { grid-template-columns: 170px minmax(0, 1fr) min(40vw, 520px); }
+  .st-pv { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 4px 16px; min-width: 0; }
+  .st-pv-win { position: relative; flex: 1; min-height: 220px; }
+  .st-pv-win.words { background: rgba(242,241,236,0.03); box-shadow: inset 0 0 0 1px var(--sk-faint); display: grid; place-items: center; padding: 18px; }
+  .st-pv-w { display: none; font: 400 14px/1.6 var(--mono); color: var(--paper-dim); text-align: center; max-width: 36ch; } .st-pv-win.words .st-pv-w { display: block; }
+  .st-pv-t { font: 400 12px/1.5 var(--mono); color: var(--sk-dim); min-height: 3em; }
+  /* a phone (the user, 2026-10-13: "The menus and UI or HUD, nothing is optimised for the phone"): the sections a strip of tabs along the top,
+     rows a thumb can hit (44 px), each row's words only when it's the one you're on, no keyboard hints, no search (no keyboard to type it) */
+  @media (max-height: 520px), (max-width: 760px) {
+    #options > .panel { width: 100%; padding: 0 10px 6px; gap: 6px; }
+    body.touch .st-q { display: none; } .st-top { gap: 6px; } .st-tabs span { padding: 9px 10px; } .st-close { font-size: 20px; padding: 6px 12px; }
+    .st-body, .st-body.pv { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 0; } .st-body.pv { grid-template-columns: minmax(0, 1fr) 40%; }
+    .st-nav { grid-column: 1 / -1; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--sk-faint); padding: 0; scrollbar-width: none; }
+    .st-nav span { flex: none; padding: 10px 12px; border-left: 0; border-bottom: 2px solid transparent; } .st-nav span.on { border-bottom-color: var(--paper); } .st-nav span i { display: none; }
+    .st-list { max-height: calc(100dvh - 118px); padding: 0 4px 0 2px; }
+    .st-row { padding: 10px 8px; min-height: 44px; } .st-row:not(.on) .st-l span { display: none; }
+    .st-c { min-width: 0; gap: 10px; } .st-sl { width: 96px; height: 10px; } .st-st { padding: 6px 8px; font-size: 16px; }
+    .st-pv { padding: 6px 0 4px 10px; } .st-pv-win { min-height: 0; } .sh-hint { display: none; }
+    #options .sk-bar, .st-h.big { display: none; } .st-list { max-height: calc(100dvh - 92px); } /* (the tabs say where you are: every line for the rows) */
+  }
   @media (max-width: 700px), (max-height: 460px) { .sh-view { min-width: 0; } .sh-row { grid-template-columns: 18px auto 1fr; } .sh-row .s { display: none; } .sh-file { max-height: 52vh; font-size: 13px; } }
   `,
   views: {}, cur: null,
@@ -18378,7 +18399,7 @@ const UIShell = {
     { const l0 = v.el.querySelector('.st-list'); if (l0) v.scroll = l0.scrollTop; }
     let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}</div>`}${!q && file === 'settings' && x.name === 'Graphics' && typeof Gfx !== 'undefined' ? Gfx.html() : ''}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
     v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) + '<span class="sh-cur"></span>' : '<span class="sh-cur"></span><span class="sh-ph">type to search</span>'}</div><span class="sh-x st-close" data-close>✕</span></div>
-      <div class="st-body"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div></div>
+      <div class="st-body${file === 'settings' ? ' pv' : ''}"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div>${file === 'settings' ? '<aside class="st-pv"><div class="st-pv-win"><div class="st-pv-w"></div></div><div class="st-pv-t"></div></aside>' : ''}</div>
       <div class="sh-hint">${msg ? `<span style="color:var(--paper)">${this.esc(msg)}</span> · ` : ''}↑↓ choose · ←→ change · enter toggle${id === 'options' ? ' · tab: settings / controls' : ''} · [ ] section · type to search · esc saves and closes</div>`;
     v.el.querySelectorAll('.st-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
@@ -18389,7 +18410,13 @@ const UIShell = {
       const sl = el.querySelector('.st-sl'); if (sl && r.inp) sl.onpointerdown = (e) => { e.stopPropagation(); e.preventDefault(); v.sel = i; const set = (ev) => { const b = sl.getBoundingClientRect(), f = clamp01((ev.clientX - b.left) / b.width), mn = +r.inp.min, mx = +r.inp.max, st = +r.inp.step || 1; r.inp.value = (Math.round((mn + f * (mx - mn)) / st) * st).toFixed(6); r.inp.dispatchEvent(new Event('input', { bubbles: true })); r.inp.dispatchEvent(new Event('change', { bubbles: true })); const fill = sl.firstElementChild; if (fill) fill.style.width = (f * 100).toFixed(1) + '%'; const val = el.querySelector('.st-v'); if (val) val.textContent = r.out && r.out.textContent || r.inp.value; };
         set(e); const mv = (ev) => set(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); this.config(v); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }; // click or drag along the bar
     });
-    if (typeof Gfx !== 'undefined') Gfx.mount(v.el); // the graphics' A/B (gfx.js)
+    if (typeof Gfx !== 'undefined') Gfx.mount(v.el); // the graphics' cost line (gfx.js)
+    // the row you're on, shown beside the list (preview.js: The Last of Us Part I's picture on the right, live); a row only pointed at shows
+    // too, as the menu's own highlight does, without a redraw
+    if (typeof Preview !== 'undefined') { const win = v.el.querySelector('.st-pv-win'), host = v.el.closest('.overlay'), idOf = (r) => (r && r.inp ? r.inp.id : null);
+      if (win && host) { Preview.show(host, win, idOf(v.rows[v.sel]));
+        v.el.querySelectorAll('.st-row').forEach((el) => { const i = +el.dataset.i; el.addEventListener('pointerenter', () => { if (i === v.sel) return; v.sel = i; v.el.querySelectorAll('.st-row').forEach((q) => q.classList.toggle('on', +q.dataset.i === i)); Preview.show(host, win, idOf(v.rows[i])); }); }); }
+      else if (Preview.on) Preview.stop(); }
     const box = v.el.querySelector('.st-list'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
     const onEl = v.el.querySelector('.st-row.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
@@ -18468,6 +18495,170 @@ const UIShell = {
   },
 };
 UIShell.init();
+
+// ── js/preview.js ──
+
+// ─── Counterstance · the settings, shown as they are (CS-139, FB-691) ───────────────────────────────────────────────────────────────────────
+// The user, 2026-10-13: "There's an image and it takes real time effects of your settings, the picture selected to show per setting must be
+// tailor made for that setting to give user the best understanding what that setting does. I keep asking you, please do proper research into
+// the last of us's remake settings on PC"; and of the A|B wipe that was there: "it's not supposed to A|B, there's no A to compare to"; "I wish
+// it was next to each setting not above it". Researched (RESEARCH "Settings that show what they do"): The Last of Us Part I on PC shows a
+// comparison picture on the right of the list for the option you're on, with its description; Ghost of Tsushima shows the change live in the
+// scene behind the menu; Resident Evil 2 a picture and a cost per setting; Digital Foundry asks for "visually responsive graphical options".
+// So: beside the list, a window into the game itself (a hole cut in the menu, js/shell.js), the camera placed for the setting you're on and
+// the moment it changes staged in a loop (a parry for the darkness, a cut landing for the damage numbers, the lamp in the rain), all drawn by
+// the game's own renderer with every setting as it is: a change shows the moment it's made. The HUD's rows draw the HUD itself, as it would
+// stand on a screen of the window's size; the ones you hear or that change how it runs say so in words, and the sound ones play a sound.
+// Never in co-op (the world there isn't paused for a menu); nothing it does reaches the fight: no enemy spawned, the dice put back.
+const PV_SHOT = { // the camera round the hero: a (radians off the way they face), d (m), h (m), the look's height, the lens added (degrees)
+  hero: { a: 0.6, d: 3.4, h: 1.55, lh: 1.15, fov: -8 }, close: { a: 0.45, d: 2.0, h: 1.6, lh: 1.4, fov: -14 }, wide: { a: 0.95, d: 9, h: 3.6, lh: 1.3, fov: 4 },
+  low: { a: 0.7, d: 3.0, h: 0.5, lh: 0.35, fov: -4 }, sky: { a: 0.8, d: 4.2, h: 1.1, lh: 3.4, fov: 6 },
+};
+// [shot ('play': the game's own camera), what happens (every `every` s), what you're looking at]
+const PV_ROWS = {
+  's-fov': ['play', null, 'The game\'s own camera, behind you: the field of view as you play.'],
+  's-camd': ['play', null, 'The game\'s own camera: how far behind you it sits.'],
+  's-cine': ['hero', 'parry', 'A parry, framed: cinematic cameras compose the big moments.'],
+  's-shake': ['hero', 'hit', 'A hit landing: how hard the camera shakes with it.'],
+  's-flash': ['hero', 'parry', 'A parry: the flashes over the whole screen.'],
+  's-ink': ['hero', 'heavy', 'A heavy parry: the ink frame, a held drawing in black and paper.'],
+  's-finale': ['hero', 'hit', 'A cut landing: the last kill of a fight gets its finale.'],
+  's-strainfx': ['hero', 'strain', 'A charge past its ceiling: the body labouring, the air bending round it.'],
+  's-speckle': ['hero', 'heavy', 'A heavy parry: the ink frame\'s speckle.'],
+  's-brk': ['wide', null, 'The props and the walls round you, the ones that break.'],
+  's-townlight': ['wide', null, 'The town round you: how much of it you can see at night.'],
+  's-townglow': ['wide', null, 'The town\'s windows, and the light they throw back.'],
+  's-townfx': ['low', 'crack', 'The roof under a blow: dust and chips as it breaks.'],
+  's-rubble': ['low', null, 'What a fight leaves on the roof.'],
+  's-bodies': ['low', null, 'The fallen, left where they fell.'],
+  's-shafts': ['hero', 'shafts', 'A flash in the dark: the light shafts it throws.'],
+  's-bodymarks': ['close', null, 'Up close: the lines on the hero\'s body.'],
+  's-decals': ['low', 'crack', 'The roof under a blow: the marks it keeps.'],
+  's-motion': ['hero', 'hit', 'A big hit: the zoom blur and the colour split.'],
+  's-pglow': ['hero', 'parry', 'A parry: the world going dark round it.'],
+  's-pdv': ['hero', 'parry', 'Vee\'s parry: how dark the world goes.', 'vee'],
+  's-pdc': ['hero', 'parry', 'Clyde\'s parry: how dark the world goes.', 'clyde'],
+  's-grade': ['wide', null, 'The whole image: the colour grade over everything.'],
+  's-grain': ['hero', null, 'The image up close: the film grain over it.'],
+  's-stop': ['hero', 'hit', 'A hit landing: the beat the world holds on it.'],
+  's-hud': ['hud', 'hud', 'The HUD as it stands on a screen this size.'],
+  's-dmg': ['hero', 'hit', 'A cut landing: its damage number.'],
+  's-dmgs': ['hero', 'hit', 'A cut landing: how big its number is.'],
+  's-pnum': ['hud', 'hurt', 'A blow taken: the number over you.'],
+  's-huddmg': ['hud', 'hurt', 'Hurt: the HUD breaking up with you.'],
+  's-hudbeat': ['hud', 'hud', 'The HUD breathing with the fight\'s beat.'],
+  's-hudclear': ['hud', 'hud', 'The HUD: a Counter clears it from the screen.'],
+  's-hints': ['hud', 'hud', 'The HUD with its control hints.'],
+  's-rain': ['sky', 'listen', 'The rain against a lamp, and the wind you hear.'],
+  's-vol': [null, 'listen', 'Everything you hear: a parry plays so you can set it.'],
+  's-sspace': [null, 'listen', 'The room a sound is in: a parry plays so you hear its echo.'],
+  's-pvol': [null, null, 'Your partner\'s sounds in co-op, against your own.'],
+  's-resh': ['wide', null, 'The whole image: how many pixels it\'s drawn with.'],
+  's-gpreset': ['wide', null, 'The whole image: every graphics setting at once.'],
+  's-aa': ['close', null, 'Edges up close: antialiasing smooths their stairs.'],
+  's-bloomq': ['sky', null, 'Bright lights in the dark: the glow round them.'],
+  's-clothsim': ['close', 'turn', 'The hero turning: the cloth swinging with them.'],
+};
+const PV_WORDS = { // the rows you hear or that change how it runs: what they do, in words
+  's-sens': 'How far the view turns for a move of the mouse or the stick.', 's-inv': 'Up on the mouse or the stick looks down.',
+  's-soft': 'Cuts and shots turn toward the nearest enemy in front of you.', 's-newsl': 'Opens What\'s new when the game starts.',
+  's-skipintro': 'Starts at the menu, past the solar system.', 's-uisnd': 'The sounds of the menus and the implant.',
+  's-silent': 'On an iPhone: the silent switch mutes the game (and lets other apps\' music play under it).', 's-muteaway': 'Silent while another window has the focus.',
+  's-astart': 'The Arcade\'s first wave.', 's-acount': 'How many come at once in the Arcade.', 's-haz': 'Lightning, beams and falling things in the Arcade.',
+  's-one': 'Enemies die to a single cut.', 's-tmode': 'The touch controls: on a phone by itself, or always, or never.', 's-tvibe': 'Android phones buzz on a parry and a hit.',
+  's-tsize': 'The touch buttons\' size.', 's-topa': 'How solid the touch buttons are.', 's-tlook': 'How fast a drag turns the view on a phone.',
+  's-dynres': 'Drops the resolution by itself when the frame rate falls.', 's-fpscap': 'Never draws more frames a second than this.',
+  's-workers': 'The cloth and the bodies worked out on your processor\'s other cores.', 's-burn': 'Compiles every look at launch, so nothing hitches the first time it appears.',
+  's-bake': 'Sounds made once and kept, so a storm of shots doesn\'t choke the sound.', 's-perfhud': 'The frame rate and its timings in a corner (F3).', 's-ff': 'In co-op, your hits can hurt your partner.',
+  's-tvee': 'Which phone controls Vee plays with.', 's-tclyde': 'Which phone controls Clyde plays with.', 's-tstick': 'The phone\'s stick: where your thumb lands, or where you put it.',
+  's-ttrav': 'On a phone: walk into a wall and you climb it.', 's-tedit': 'Drag the touch buttons where your thumbs want them.',
+};
+const Preview = {
+  on: false, id: null, t: 0, next: 0, win: null, host: null, dice: 0, saved: null, fake: null, pvc: null,
+  // the settings screen asks for it (shell.js), with the window it shows through and the row you're on
+  show(host, win, id) {
+    if (typeof Net !== 'undefined' && Net.connected) return this.words(win, id, 'Shown live outside co-op (there the world doesn\'t stop for a menu).');
+    const live = Game.state === 'paused' || Game.state === 'title';
+    if (!live) return this.words(win, id);
+    this.host = host; this.win = win;
+    if (!this.on) this.start();
+    if (id !== this.id) { this.id = id; this.t = 0; this.next = 0.35; this.cut = (this.cut || 0) + 1; }
+    const row = PV_ROWS[id];
+    const cap = win.parentElement && win.parentElement.querySelector('.st-pv-t');
+    if (cap) cap.textContent = row ? row[2] : PV_WORDS[id] || '';
+    win.classList.toggle('words', !row || !row[0]);
+    if (!row || !row[0]) { const w = win.querySelector('.st-pv-w'); if (w) w.textContent = PV_WORDS[id] || (row ? row[2] : ''); }
+    this.hole();
+  },
+  words(win, id, extra) { // no window into the game: the words alone
+    if (this.on) this.stop(); const row = PV_ROWS[id]; win.classList.add('words');
+    const w = win.querySelector('.st-pv-w'); if (w) w.textContent = (PV_WORDS[id] || (row ? row[2] : '')) + (extra ? ' ' + extra : '');
+  },
+  start() {
+    this.on = true; this.saved = { cine: Cam.cine, hero: Player.hero, mute: Sound.muted }; this.dice = Sim.s;
+    this.fake = { center: [0, 0, 0], scale: 1, numT: null, alive: true };
+    addEventListener('resize', this.onResize || (this.onResize = () => this.hole()));
+  },
+  stop() {
+    if (!this.on) return; this.on = false; const S = this.saved || {};
+    Cam.cine = S.cine || null; R.camera.clearViewOffset(); if (S.hero && Player.hero !== S.hero) Player.setHero(S.hero, true);
+    if (Sound.muted !== S.mute) Sound.setMuted(!!S.mute); Sim.s = this.dice; // (the dice as they were: a replay of this fight stays exact)
+    if (this.host) { this.host.style.clipPath = ''; this.host.classList.remove('pv-live'); } if (this.pvc) this.pvc.remove(); this.pvc = null;
+    FX.blackout(0); if (HUD.notes) HUD.notes.length = 0; this.id = null; this.win = null; this.host = null;
+  },
+  // the window: a hole cut in the menu's dark (its own panel and the overlay round it), so the game drawn behind shows through it
+  hole() {
+    const h = this.host, w = this.win; if (!h || !w || w.classList.contains('words')) { if (h) { h.style.clipPath = ''; h.classList.remove('pv-live'); } return; }
+    const a = h.getBoundingClientRect(), b = w.getBoundingClientRect(), x0 = b.left - a.left, y0 = b.top - a.top, x1 = x0 + b.width, y1 = y0 + b.height;
+    h.style.clipPath = `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${x0}px ${y0}px, ${x1}px ${y0}px, ${x1}px ${y1}px, ${x0}px ${y1}px, ${x0}px ${y0}px)`;
+    h.classList.add('pv-live'); this.rect = b;
+  },
+  // every frame while it's on (game.js, before the draw): the shot, the moment staged, the world breathing round it
+  tick(dt) {
+    const host = this.host, row = PV_ROWS[this.id];
+    if (!host || host.hidden || !document.body.contains(host) || !(Game.state === 'paused' || Game.state === 'title')) return this.stop();
+    if (!row || !row[0]) return;
+    const P = Player; this.t += dt;
+    if (row[3] && P.hero !== row[3]) Player.setHero(row[3], true); else if (!row[3] && this.saved && P.hero !== this.saved.hero) Player.setHero(this.saved.hero, true);
+    const listen = row[1] === 'listen'; if (Sound.muted !== !listen && !(this.saved && this.saved.mute)) Sound.setMuted(!listen); // (quiet, except the rows you hear)
+    // the shot: round the hero, aimed so they sit in the middle of the window, not of the screen
+    const b = this.rect || this.win.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+    if (row[0] === 'play') { Cam.cine = null; } else {
+      const s = PV_SHOT[row[0] === 'hud' ? 'hero' : row[0]], f = P.yaw + s.a, V3c = THREE.Vector3, zk = clamp(H / Math.max(80, b.height), 1, 3) * 0.8, d = s.d * zk; // (framed for the window, not the screen: back as far as the window is smaller)
+      Cam.cine = { menu: true, k: 8, cut: 'pv' + this.cut, fovAdd: s.fov, pos: new V3c(P.x + Math.sin(f) * d, P.y + s.lh + (s.h - s.lh) * zk, P.z + Math.cos(f) * d), look: new V3c(P.x, P.y + s.lh, P.z) };
+    }
+    Cam.update(dt, null); R.camera.setViewOffset(W, H, W / 2 - (b.left + b.width / 2), H / 2 - (b.top + b.height / 2), W, H);
+    if (Game.state === 'paused') { P.animate(dt); World.update(dt, World.storm); FX.update(dt); } FX.realTick(dt); HUD.update(dt); // (the title's own idle already moves the world, the effects and the hero)
+    if (row[1] && this.t >= this.next) { this.next = this.t + (row[1] === 'listen' ? 2.4 : row[1] === 'turn' ? 99 : 1.9); this.stage(row[1]); }
+    if (row[1] === 'turn') P.yaw += dt * 2.2 * Math.sin(this.t * 1.3);
+    if (row[0] === 'hud') this.hud(b);
+    else if (this.pvc) this.pvc.style.display = 'none';
+  },
+  // what happens in the shot (the game's own effects, so each setting shows exactly what it does to them)
+  stage(k) {
+    const P = Player, fy = Math.sin(P.yaw), fz = Math.cos(P.yaw), x = P.x + fy * 0.75, y = P.y + 1.3, z = P.z + fz * 0.75, s0 = Sim.s;
+    try {
+      if (k === 'parry' || k === 'heavy' || k === 'listen') { const w = k === 'heavy' ? 'heavy' : 'light'; Deflect.fx({ kind: 'melee', weight: w, x, y, z, fx: x + fy * 1.2, fy: y + 0.2, fz: z + fz * 1.2 }, w); }
+      else if (k === 'hit' || k === 'hurt') {
+        const e = this.fake, tx = P.x + fy * 1.9, tz = P.z + fz * 1.9; e.center[0] = tx; e.center[1] = P.y + 1.1; e.center[2] = tz;
+        if (k === 'hit') { dmgNumber(e, 20 + Math.round(crand(0, 40)), 'slash', false, null); Time.freeze(0.06); Cam.addTrauma(0.35); FX.zoomBlur(tx, P.y + 1.1, tz, 0.3); FX.chroma = Math.max(FX.chroma, 0.9); FX.burst(tx, P.y + 1.1, tz, 14, { dir: [fy, 0.3, fz], spread: 0.6, speed: [3, 9], colors: ['#ffffff', COL.gold], life: [0.1, 0.3] }); FX.slashLine(tx - fz * 0.8, P.y + 1.6, tz + fy * 0.8, tx + fz * 0.8, P.y + 0.6, tz - fy * 0.8, { color: '#ffffff', width: 0.06, life: 0.15 }); }
+        else { HUD.anim.hurtT = 1; HUD.anim.shake = 0.8; FX.redFlash = Math.max(FX.redFlash, 0.6); Cam.addTrauma(0.4); if (Settings.get('playerNums') !== false) FX.text(P.x, P.y + 2.3, P.z, String(12 + Math.round(crand(0, 18))), { size: 22, color: '#ff4a5a', life: 1, num: true }); }
+      }
+      else if (k === 'shafts') { FX.blackout(0.4); FX.shafts(x, y, z, 1.2, '#fff2dc'); FX.keyLight(x, y, z, 1.4, '#fff2dc'); }
+      else if (k === 'strain') { FX.ring(P.x, P.y + 0.05, P.z, 0.3, 2.4, { color: COL.gold, life: 0.4, thick: 0.08, ground: true }); FX.zoomBlur(P.x, P.y + 1, P.z, 0.2); }
+      else if (k === 'crack') { const cx = P.x + fy * 2.2, cz = P.z + fz * 2.2; if (P.groundCracks) P.groundCracks(cx, P.y, cz, 6, 2.2, { color: COL.gold, width: 0.05 }); FX.dust(cx, P.y, cz, 14, { speed: 4 }); FX.chips && FX.chips(cx, P.y, cz, { dir: [0, 1, 0], n: 10, speed: [2, 7], size: [0.02, 0.06] }); Cam.addTrauma(0.3); }
+    } catch (e) { /* a staged moment that throws is only a missed loop */ }
+    Sim.s = s0; // (whatever it rolled, put back)
+  },
+  // the HUD's rows: the HUD drawn as it stands on a screen of the window's size (its own drawing, in a canvas in the window)
+  hud(b) {
+    let c = this.pvc; const d = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(b.width * d), h = Math.round(b.height * d);
+    if (!c) { c = this.pvc = document.createElement('canvas'); c.style.cssText = 'position:fixed;pointer-events:none;z-index:60'; document.body.appendChild(c); }
+    c.style.display = 'block'; c.style.left = b.left + 'px'; c.style.top = b.top + 'px'; c.style.width = b.width + 'px'; c.style.height = b.height + 'px'; if (c.width !== w) c.width = w; if (c.height !== h) c.height = h;
+    const g = c.getContext('2d'); g.clearRect(0, 0, w, h);
+    try { const s = Math.min(h / 720, w / 1100) * Settings.get('hudScale') * 1.6; HUD.iDraw(g, w, h, s, () => null); } catch (e) { /* the HUD needs the fight: words then */ }
+  },
+};
 
 // ── js/menu.js ──
 // ─── Counterstance 3D · menus: title, pause, death, victory, options ────────
@@ -18835,7 +19026,7 @@ const Gfx = {
     const d = this.detect(); this.detected = d;
     Settings.set('resH', d.resH); this.applyPreset(d.preset);
   },
-  applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; const before = this.knobs(); this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); this.queueAB(before, this.knobs()); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
+  applyPreset(i) { const P = GFX_PRESETS[i]; if (!P) return; this.quiet = true; for (const k of GFX_KEYS) Settings.set(k, P[k]); this.quiet = false; Settings.set('gfxPreset', i); this.apply(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); },
   // a knob moved by hand: the preset becomes Custom (unless it still matches one)
   touched() { if (this.quiet) return; const v = {}; for (const k of GFX_KEYS) v[k] = Settings.get(k); const i = GFX_PRESETS.findIndex((P) => GFX_KEYS.every((k) => P[k] === v[k])); Settings.set('gfxPreset', i >= 0 ? i : 4); },
   // ── applying ──
@@ -18872,8 +19063,7 @@ const Gfx = {
   // picture taken once: the frame you paused on, drawn both ways, zoomed on your hero, a wipe between them (drag across it), each side's
   // frame time measured here (the scene and the hero's body, 8 frames each, waited for: gl.finish). Settings from the title have no fight
   // to draw, so the block says to pause in one. "Measure every option" times every value of every row and writes it under the row.
-  AB_KEYS: ['resH', 'aa', 'bloomQ', 'clothSim'],
-  ab: null, split: 0.5, costs: {},
+  COST_KEYS: ['resH', 'aa', 'bloomQ', 'clothSim'], costs: {}, // (the rows whose values are timed)
   canAB() { return R.renderer && (Game.state === 'paused' || Game.state === 'play') && !(typeof Title !== 'undefined' && Title.on && Game.state === 'title'); },
   knobs() { const o = {}; for (const k of [...GFX_KEYS, 'resH']) o[k] = Settings.get(k); return o; },
   setKnobs(o) { for (const k in o) Settings.v[k] = o[k]; this.apply(); }, // (straight into the values: no Custom, no new A/B)
@@ -18884,43 +19074,16 @@ const Gfx = {
   // Values timed in turns (A, B, A, B...), the median of each: a fanless Air's GPU speeds up and slows down with heat and with whatever else
   // runs (2026-10-13: the same 4K frame read 12 ms one hour and 6 the next), and turns put the drift on every value alike
   timeIn(states, rounds = 5) { const t = states.map(() => []); for (let r = 0; r < rounds; r++) states.forEach((st, k) => { this.setKnobs(st); t[k].push(this.frameMs()); }); return t.map((a) => { a.sort((x, y) => x - y); return { ms: a[a.length >> 1], spread: a[a.length - 1] - a[0] }; }); },
-  grab(cv) { // the hero's part of the frame just drawn, into cv (640x360)
-    const gl = R.renderer.domElement, pr = R.renderer.getPixelRatio(), p = R.toScreen(Player.x, Player.y + 1.0, Player.z), w = Math.min(innerWidth, innerHeight * 16 / 9) * 0.42, h = w * 9 / 16;
-    const x = clamp(p[0] - w / 2, 0, innerWidth - w), y = clamp(p[1] - h / 2, 0, innerHeight - h), g = cv.getContext('2d');
-    g.fillStyle = '#000'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(gl, x * pr, y * pr, w * pr, h * pr, 0, 0, cv.width, cv.height);
-  },
-  label(o) { return `${RES_NAMES[o.resH]} · ${['no AA', 'MSAA 2×', 'MSAA 4×'][o.aa]} · bloom ${['off', 'half', 'full'][o.bloomQ]}${o.clothSim ? '' : ' · cloth off'}`; },
-  queueAB(a, b) { if (this.quiet || this.measuring || !this.canAB()) return; clearTimeout(this.abT); this.abFrom = this.abFrom || a; this.abT = setTimeout(() => { const A = this.abFrom; this.abFrom = null; this.runAB(A, b); }, 220); },
-  runAB(A, B) {
-    if (!this.canAB()) return; const mk = () => { const c = document.createElement('canvas'); c.width = 640; c.height = 360; return c; };
-    const ca = (this.ab && this.ab.ca) || mk(), cb = (this.ab && this.ab.cb) || mk(), now = this.knobs();
-    const [ta, tb] = this.timeIn([A, B]);
-    this.setKnobs(A); R.render(); this.grab(ca); this.setKnobs(B); R.render(); this.grab(cb);
-    this.setKnobs(now); R.render();
-    this.ab = { ca, cb, ma: ta.ms, mb: tb.ms, noise: Math.max(ta.spread, tb.spread) / 2, la: this.label(A), lb: this.label(B) }; this.paintAB();
-  },
-  html() { return `<div class="gx-ab" style="margin:6px 0 10px;border:1px solid var(--sk-faint);padding:8px"><canvas id="gx-cv" width="640" height="360" style="width:100%;aspect-ratio:16/9;display:block;background:#000;cursor:ew-resize"></canvas><div id="gx-cap" class="sh-dim" style="font-size:12px;padding-top:6px"></div><div style="padding-top:6px"><span class="st-btn" id="gx-meas" data-gx>Measure every option</span> <span id="gx-st" class="sh-dim" style="font-size:12px"></span></div></div>`; },
-  mount(root) { // the shell drew the Graphics section: put the A/B back into its fresh canvas
-    const cv = root.querySelector('#gx-cv'); if (!cv) return;
-    cv.onpointermove = (e) => { const b = cv.getBoundingClientRect(); this.split = clamp01((e.clientX - b.left) / b.width); this.paintAB(); };
-    const m = root.querySelector('#gx-meas'); if (m) m.onclick = (e) => { e.stopPropagation(); this.measureAll(); };
-    this.paintAB();
-  },
-  paintAB() {
-    const cv = document.getElementById('gx-cv'), cap = document.getElementById('gx-cap'); if (!cv) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height;
-    g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
-    if (!this.ab) { g.fillStyle = 'rgba(242,241,236,0.5)'; g.font = '14px monospace'; g.textAlign = 'center'; g.fillText(this.canAB() ? 'Change a setting below: A (before) and B (after) appear here' : 'Pause in a fight to compare A and B here', W / 2, H / 2); if (cap) cap.textContent = ''; return; }
-    const A = this.ab, x = Math.round(W * this.split);
-    g.drawImage(A.ca, 0, 0, x, H, 0, 0, x, H); g.drawImage(A.cb, x, 0, W - x, H, x, 0, W - x, H);
-    g.fillStyle = '#f2f1ec'; g.fillRect(x - 1, 0, 2, H); g.font = '600 13px monospace'; g.textAlign = 'left'; g.fillText('A', 10, 20); g.textAlign = 'right'; g.fillText('B', W - 10, 20);
-    const d = A.mb - A.ma; if (cap) cap.textContent = `A: ${A.la}, ${A.ma.toFixed(1)} ms · B: ${A.lb}, ${A.mb.toFixed(1)} ms · ${Math.abs(d) <= A.noise ? `about the same (±${A.noise.toFixed(1)} ms of noise)` : `B ${d > 0 ? 'costs' : 'saves'} ${Math.abs(d).toFixed(1)} ms`} · this frame, this machine, now`;
-  },
+  // (the A/B wipe went 2026-10-13, night: "it's not supposed to A|B, there's no A to compare to"; each setting shows itself live beside the list
+  // now, js/preview.js. What stays of it is the cost: "Measure every option" times each value here and writes it under its row)
+  html() { return `<div class="gx-ab" style="margin:6px 0 10px"><span class="st-btn" id="gx-meas" data-gx>Measure every option</span> <span id="gx-st" class="sh-dim" style="font-size:12px"></span></div>`; },
+  mount(root) { const m = root.querySelector('#gx-meas'); if (m) m.onclick = (e) => { e.stopPropagation(); this.measureAll(); }; }, // (the shell drew the Graphics section)
   tick() { return new Promise((r) => { const ch = new MessageChannel(); ch.port1.onmessage = () => r(); ch.port2.postMessage(0); }); }, // a yield that lets the status line paint (a MessageChannel: the harness's setTimeout runs on the game's clock)
   async measureAll() {
     if (this.measuring) return; const st = document.getElementById('gx-st'); if (!this.canAB()) { if (st) st.textContent = 'pause in a fight first'; return; }
     this.measuring = true; const now = this.knobs(), vals = { resH: [0, 1, 2, 3, 4, 5, 6, 7], aa: [0, 1, 2], bloomQ: [0, 1, 2], clothSim: [false, true] }, names = { resH: RES_NAMES, aa: ['Off', '2×', '4×'], bloomQ: ['Off', 'Half', 'Full'], clothSim: ['Off', 'On'] };
     try {
-      for (const k of this.AB_KEYS) { if (st) st.textContent = `measuring ${k}…`; await this.tick(); this.costs[k] = this.timeIn(vals[k].map((v) => ({ ...now, [k]: v }))).map((x) => x.ms); }
+      for (const k of this.COST_KEYS) { if (st) st.textContent = `measuring ${k}…`; await this.tick(); this.costs[k] = this.timeIn(vals[k].map((v) => ({ ...now, [k]: v }))).map((x) => x.ms); }
     } finally { this.setKnobs(now); R.render(); this.measuring = false; }
     if (st) st.textContent = 'done: each row says what its choices cost here';
     const rowOf = { resH: 's-resh', aa: 's-aa', bloomQ: 's-bloomq', clothSim: 's-clothsim' };
@@ -19334,6 +19497,7 @@ const Game = {
       if (typeof Prologue !== 'undefined') Prologue.tick(dtReal); // the montage (prologue.js): its memories run in 'cutscene' (no HUD) or, the fight at 14, in 'play'
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
+      if (typeof Preview !== 'undefined' && Preview.on) Preview.tick(dtReal); // (the settings' live window: preview.js)
       if (!this.noDraw) this.draw(dtReal); // (a replay running ahead draws nothing: replay.js)
     } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },
@@ -19415,7 +19579,7 @@ const Game = {
   draw(dtReal) {
     // the new title (CS-202) replaces the old one's 3D backdrop entirely: while it exists, nothing of the old scene is drawn on the title, even
     // before it covers the screen or behind settings opened from it (2026-10-07: "for half second I still see the old Ashina backdrop")
-    if (this.state === 'title' && Title.on) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
+    if (this.state === 'title' && Title.on && !(typeof Preview !== 'undefined' && Preview.on)) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
     this.titleCleared = false;
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }
@@ -27230,7 +27394,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"1mpxtfw","build":null,"sections":[{"title":"Routes: an address straight into a mode","date":"2026-10-14","how":"","items":["`counterstance.vercel.app/#playground/3` (or `localhost:8765/#arcade/20/clyde`, `#town/yard`, `#story`, `#continue`, `#settings`): straight in, no intro, no title. Play a bit, reload: you're back there. Quit to title: the address clears. Type another while playing: it goes there.","A first visit opened by a route: the intro still plays in full the next time you come to the title the normal way."],"go":""},{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"Clyde's weight, his beam, his chain; Vee's charged thrust","date":"2026-10-14","how":"weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells: that shot holds a beat, flashes and takes an ink frame. More oomph, or too much? and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK. a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.","items":["**Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with","**Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.","**The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there","**Vee's thrust, charged** (Try options → Vee → the motion pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,"],"go":""},{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**The shader question fits:** on the phone on its side, the words scroll and both answers sit beside them.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""},{"title":"Clyde's meteor on an empty gun","date":"2026-10-13","how":"should the blasts stop when the magazine is empty?","items":["Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with \"-4\" over him. Keep it, or"],"go":""},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""}],"commits":[]};
+const NEWS = {"id":"1imabo1","build":{"hash":"5b25d45","date":"2026-10-14","n":466},"sections":[{"title":"Routes: an address straight into a mode","date":"2026-10-14","how":"","items":["`counterstance.vercel.app/#playground/3` (or `localhost:8765/#arcade/20/clyde`, `#town/yard`, `#story`, `#continue`, `#settings`): straight in, no intro, no title. Play a bit, reload: you're back there. Quit to title: the address clears. Type another while playing: it goes there.","A first visit opened by a route: the intro still plays in full the next time you come to the title the normal way."],"go":""},{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"The settings show themselves","date":"2026-10-14","how":"in the game itself: a parry every two seconds for the darkness, the flashes, the ink frames; a cut landing for the damage numbers, the hit-stop, the shake; the roof cracking for the marks; the lamp in the rain; the game's own camera for the field of view. Change the value and watch the next one. The rows you hear play a parry; the ones that change how it runs say what they do.","items":["Pause in a fight, Settings: point at a row (or move to it with the arrows) and the window to the right of the list films it, live,","On the phone: the sections as tabs along the top, rows a thumb can hit, the window beside the list."],"go":""},{"title":"Clyde's weight, his beam, his chain; Vee's charged thrust","date":"2026-10-14","how":"weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells: that shot holds a beat, flashes and takes an ink frame. More oomph, or too much? and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK. a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.","items":["**Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with","**Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.","**The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there","**Vee's thrust, charged** (Try options → Vee → the motion pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,"],"go":""},{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**The shader question fits:** on the phone on its side, the words scroll and both answers sit beside them.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""},{"title":"Clyde's meteor on an empty gun","date":"2026-10-13","how":"should the blasts stop when the magazine is empty?","items":["Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with \"-4\" over him. Keep it, or"],"go":""},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""}],"commits":[{"date":"2026-10-14","s":"The title's orbits one by one: none on the waiting shot, Earth's in over the first seconds, the rest as the pull-back takes them in"},{"date":"2026-10-14","s":"Two checks so a settled pick and an undocumented switch can't slip again: every Settings row's reason (docs/guide/settings.md), every address switch in the testing guide"},{"date":"2026-10-14","s":"The title's orbits wait for the pull-back: no bundle of lines across the top at the click; a shortcut no longer skips the intro"},{"date":"2026-10-14","s":"Docs: which browser an agent runs the game in, what each gets by itself, and every address switch in one table (testing.md)"},{"date":"2026-10-14","s":"No footsteps through a combo on the move; Watch the last 10 seconds clean (a veil over the rewind, the replayed HUD off, its glitches cleared); saved moments say where they went and are listed to watch"},{"date":"2026-10-14","s":"Routes and the agents' profile: #playground/3, #arcade/20/clyde, #town/yard, #story, #continue, #settings go straight in; Claude's pane is silent, writes nothing, skips the intro and What's New"},{"date":"2026-10-14","s":"Vee's thrust chargeable and the Flash removed; Clyde's blasts land with weight, his shot pushes half as much, his beam braced and split in front of his palm, the meathook a real chain that arrives in the air"},{"date":"2026-10-13","s":"The SFX pass removed: Classic is the only set; the New and Deep kit sets, the fight bed and their Try rows gone; Vee's own and the UI's sounds kept; a safe-commit tool for a shared checkout"},{"date":"2026-10-13","s":"Restore the prologue thread's a635fa1 (js/prologue.js, its ledger rows) that 9fc8d5b reverted"},{"date":"2026-10-13","s":"The phone rebuilt on Genshin (Vee) and PUBG (Clyde): every action its own button, a swap, PUBG's sprint lock, hold Hook to swing rooftop to rooftop, the HUD one strip along the top"},{"date":"2026-10-13","s":"The montage plays the song alone: the memory's tick restarted the synth lullaby under it every frame (localhost; CS-030)"},{"date":"2026-10-13","s":"The phone's launch fixed (true black, the title's score on iOS, the shader question that fits), the ink phrase removed, the meteor approved, rule 2 under any hit-stop, and the board swept"},{"date":"2026-10-13","s":"Hotfix: AudioWake defined (util.js): the title's score asks it on every launch, and that half reached main alone"},{"date":"2026-10-13","s":"The street's ground is drawn again: a comment had hidden the line (localhost; CS-030)"},{"date":"2026-10-13","s":"Pod Row as pods, the mothers as shadows on curtains; the speed lines and the montage's little sounds gone (localhost; CS-030)"},{"date":"2026-10-13","s":"Birth to marriage is one watched cutscene the length of Juvenile Affection, the wedding on its lift; my score removed (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent opens with no loading veil: New Game's work runs under the title's flash (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent in the game, by film tricks, localhost only: New Game punches the title's lens at Tombaugh into a flash; out of it a matte painting of the town at night, haze cards, landmarks and real Pod Row houses, down onto the windows"},{"date":"2026-10-13","s":"The title's stars as a real sky (magnitudes, colours, haloes, sized for phones, the Milky Way as light); the descent's previs into the birth, the song a second in"},{"date":"2026-10-13","s":"Claude's browser pane never writes the shared defaults: an agent's tweaks on localhost stay out of js/defaults.js"},{"date":"2026-10-13","s":"The descent from the title: New Game turns the title's own camera off its menu view down onto Tombaugh, the hand-over at 200 km; the score in the title's instruments into juvenile affection"},{"date":"2026-10-13","s":"Clyde's meteor, upright then over, behind a flag: the gun up while the blasts come, head first after the last"},{"date":"2026-10-13","s":"Silent in Claude's browser pane, focused or not: the agents' panes no longer play the game into the user's headphones"},{"date":"2026-10-13","s":"CS-233 reconciled with the day since: dynamic resolution gone, What's New localhost-only, Q158's (d) in Codex's scope"},{"date":"2026-10-13","s":"The descent, take 2: one fall straight down at a constant ratio, the ladder of sizes, the day-night line, the camera's tricks and its sound"},{"date":"2026-10-13","s":"The trailer's snapshot worktree reads clean: its linked dev/trailer no longer shows as 80 deletions and an untracked path (dev/trailer/snap.sh)"},{"date":"2026-10-13","s":"Trailer README: v4's reusable tools written up (the night set, dry runs, SHOT.rate vs timescale, look(), check5.py, the song's grid) and what each re-run taught; stale labels fixed"},{"date":"2026-10-13","s":"defaults"},{"date":"2026-10-13","s":"The evolution trailer's tools: every Counterstance build cut to the God Counter Track; recorder slow motion, masks, custom sets, Windows"},{"date":"2026-10-13","s":"settings optimsation"},{"date":"2026-10-13","s":"Settings made on localhost are the defaults: js/defaults.js, written by the dev server as you play, shipped by a push, brought to the other Mac by git pull"},{"date":"2026-10-13","s":"TO_TEST: everything open to play and review, in one list (the iPhone, the Mac, co-op, to watch and read); QUESTIONS 160 answered: the sword's air goes with the SFX pass"},{"date":"2026-10-13","s":"Where everything stands, reconciled: trailer v3 rejected and v4 in progress, the SFX pass rejected, Vee's motion pass back in progress, the phone, performance and tools batches live for the iPhone, Codex's branch left alone; a stale working tree restored"},{"date":"2026-10-13","s":"The performance pass, part 4: shaders prepared at launch if you say yes (asked once, never before a fight), a reusable worker system with the cloth as its first job, the page cross-origin isolated; Settings → Graphics and the A/B restored"},{"date":"2026-10-13","s":"BOARD: CS-232 to TO TEST, all eleven tools built"},{"date":"2026-10-13","s":"TO_TEST and the testing guide: the making tools unlock with the developer password, not #dev"},{"date":"2026-10-13","s":"dev/tools/devpass.mjs: change the developer password (its SHA-256 into js/util.js)"},{"date":"2026-10-13","s":"A clean public build: every making tool hidden on counterstance.vercel.app, all of it back on a device unlocked with a password"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────

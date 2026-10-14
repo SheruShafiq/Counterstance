@@ -263,7 +263,7 @@ const Settings = {
     DefaultsSync.load(this, saved, '_m5'); // (2026-10-13: the defaults shared through git)
   },
   get(k) { if (!this.v) this.load(); return k === 'perfHud' && !DEV_HOST ? false : this.v[k]; }, // (the performance overlay and F3 are the developer's: util.js DevGate)
-  set(k, val) { if (!this.v) this.load(); const was = typeof Gfx !== 'undefined' && Gfx.AB_KEYS.includes(k) && this.v[k] !== val ? Gfx.knobs() : null; DefaultsSync.set(this, k, val); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); if (was) Gfx.queueAB(was, Gfx.knobs()); } }, // (the graphics: Custom when a knob moves, applied at once, A and B drawn: gfx.js)
+  set(k, val) { if (!this.v) this.load(); DefaultsSync.set(this, k, val); if (typeof Gfx !== 'undefined') { if (GFX_KEYS.includes(k)) Gfx.touched(); if (GFX_KEYS.includes(k) || k === 'resH' || k === 'dynRes') Gfx.apply(); } }, // (the graphics: Custom when a knob moves, applied at once: gfx.js)
 };
 
 // ─── tuning (the user, 2026-09-29: "I need some tweaking pannel, like a place where I can assign how much weight G alots,

@@ -1768,3 +1768,33 @@ shortened so the arc clears the street (from a roof, the bite hauls you up to it
 drop adds a little speed up to ~30 m/s, the stick steers, and letting go keeps every bit of it (rising, a little lift). Held through the
 arc's forward end, it lets go and bites the next rooftop by itself, and held off the rope (a wall run, a jump, back on a roof) it looks
 again every 0.2 s: in Tombaugh, held from Chapel Square, four rooftops in a row, 106 m. No charges for the swing: the hold is its cost.
+
+## Settings that show what they do: The Last of Us Part I on PC, and the menus around it (2026-10-14, CS-139, FB-691)
+
+The user, 2026-10-13: "There's an image and it takes real time effects of your settings, the picture selected to show per setting must be
+tailor made for that setting ... I keep asking you, please do proper research into the last of us's remake settings on PC" (the entry of
+2026-10-12, "Graphics menus", had said the previews were "from memory: the sources found don't show them", and built an A/B wipe from that).
+
+- **The Last of Us Part I, PC (2023):** "Clicking on each option gives you a comparison image on the right" ([GamingBolt](https://gamingbolt.com/the-last-of-us-part-1-pc-graphics-analysis-what-is-going-on-with-the-pc-port));
+  options explained "in text and pictures" ([PCGH](https://www.pcgameshardware.de/The-Last-of-Us-Part-1-Spiel-73749/Specials/CPU-und-GPU-Benchmarks-Technik-Test-Check-1423635/)).
+  Patch 1.0.4.0 "Added descriptions in the Graphics menus to better explain when certain settings may affect another" and made the VRAM bar
+  at the top of the menu read true ([mobiflip, quoting Naughty Dog](https://www.mobiflip.de/?p=436721)); each option says which hardware it
+  costs and how much ([Magnetic](https://magneticmag.com/2023/04/the-last-of-us-part-1-pc-review-a-disasterpiece-of-a-masterpiece/)).
+  Whether the pictures are stills or live renders, no source says.
+- **Ghost of Tsushima, PC:** the change shown "on the fly" in one fixed scene behind the menu ([GamingBolt](https://gamingbolt.com/ghost-of-tsushima-pc-vs-ps5-graphics-comparison-performance-visual-parameters-and-more)).
+  **Ratchet & Clank: Rift Apart, PC:** changes "in real-time" ([GamingBolt](https://gamingbolt.com/ratchet-and-clank-rift-apart-pc-vs-ps5-improvements-performance-and-more)),
+  but in a separate menu, which a review faulted for the back-and-forth ([Player2](https://www.player2.net.au/2023/08/ratchet-clank-rift-apart-pc-review-amazing-adventure-acceptable-port/)).
+  **Resident Evil 2 (2019):** a picture and a cost bar per setting, applied without a restart ([Kotaku](https://kotaku.com/resident-evil-2-remake-on-pc-has-a-fantastic-graphics-m-1832085885)).
+  **Digital Foundry** asks for "visually responsive graphical options" and faulted Redfall for "no preview screens showcasing how changing the
+  options affect the game's visual quality" ([Wccftech, quoting DF](https://wccftech.com/redfall-is-yet-another-poor-pc-port-according-to-digital-foundrys-analysis/amp/)).
+- **Corrected:** The Last of Us Part II's accessibility menu doesn't play a video per option (the videos are on the PlayStation Blog's post).
+
+**What we built** (js/preview.js, js/shell.js): beside the list, on the same screen (The Last of Us's placement), a window into the game
+itself: a hole cut in the menu, the camera aimed so the hero sits in it, framed for the window, and drawn by the game's own renderer with
+every setting as it is (Ghost's live change). Each row has its own shot and its own moment, looped: the parry for the darkness, the flashes,
+the ink frames; a cut landing for the damage numbers, the hit-stop, the shake, the zoom blur; the roof cracking for the marks; the lamp in the
+rain; the game's own camera for the field of view and the camera's distance; a close-up for the antialiasing, the lines on the heroes and the
+cloth. The rows you hear play a parry; the ones that change how it runs say so in words. Graphics keeps its measured cost per option
+(Measure every option: The Last of Us's and RE2's cost per option, in milliseconds, since our limit is time, not memory). The A/B wipe went
+(and with it a stall: every graphics change re-rendered ~90 frames to build it). On a phone, the sections are tabs along the top and the
+preview sits beside the list. Not built: a picture for the title when no fight is paused (it films the hero the title stands in front of).

@@ -1458,3 +1458,19 @@ check('stepsInCombo', () => {
   if (!n) near.push('no steps at all: the run never happened'); // (so it can't pass by not running: on 2026-10-14 that found atkEndAt surviving a restart, every step muted after it)
   return { ok: !near.length, detail: near.length ? `steps ${near.join(', ')} s after a cut` : `${n} steps in a run with six cuts, none within 0.25 s of a cut ending` };
 });
+
+// ── The settings show themselves (2026-10-13, FB-691: "There's an image and it takes real time effects of your settings ... tailor made for
+// that setting"; js/preview.js): from a paused fight, a row with a shot cuts its window in the menu and films it (the camera's view offset on
+// the window), a row you hear or that changes how it runs shows words; leaving puts the camera back and the fight's dice as they were ──
+check('settingsPreview', () => {
+  const bad = []; fresh(); Player.setHero('vee', true); __run(0.2); Game.pause(); __run(0.1); const s0 = Sim.s;
+  Menu.open('options'); __run(0.1); const root = document.getElementById('options'), view = UIShell.views.options;
+  const pick = (id) => { for (const nv of root.querySelectorAll('.st-nav span')) { nv.click(); const rows = view.rows || []; const i = rows.findIndex((r) => r.inp && r.inp.id === id); if (i >= 0) { const el = root.querySelector(`.st-row[data-i="${i}"]`); el && el.dispatchEvent(new PointerEvent('pointerenter')); return true; } } return false; };
+  if (!pick('s-pdv')) bad.push('no parry-darkness row'); __run(1.2);
+  if (!Preview.on || Preview.id !== 's-pdv') bad.push('not live on its row'); if (!/evenodd/.test(root.style.clipPath)) bad.push('no window cut'); if (!R.camera.view || !R.camera.view.enabled) bad.push('the camera not aimed at the window');
+  pick('s-ff'); __run(0.2); if (!root.querySelector('.st-pv-win.words') || root.style.clipPath) bad.push('a co-op row should be words');
+  Menu.goBack(); __run(0.2);
+  if (Preview.on) bad.push('still on after leaving'); if (R.camera.view && R.camera.view.enabled) bad.push('the camera still offset'); if (Sim.s !== s0) bad.push('the dice moved');
+  if (Game.state === 'paused') Game.resume(); __run(0.1);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `live on a row with a shot (the window cut, the camera on it), words on a co-op row, all put back on leaving${errsOut()}` };
+});

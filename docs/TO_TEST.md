@@ -25,6 +25,14 @@ On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each 
 - [ ] **The swap:** in the Playground, the other hero's letter under the radar.
 - [ ] **The HUD:** one strip along the top, nothing under your thumbs.
 
+## The settings show themselves (2026-10-14; CS-139, FB-691)
+
+- [ ] Pause in a fight, Settings: point at a row (or move to it with the arrows) and the window to the right of the list films it, live,
+      in the game itself: a parry every two seconds for the darkness, the flashes, the ink frames; a cut landing for the damage numbers, the
+      hit-stop, the shake; the roof cracking for the marks; the lamp in the rain; the game's own camera for the field of view. Change the
+      value and watch the next one. The rows you hear play a parry; the ones that change how it runs say what they do.
+- [ ] On the phone: the sections as tabs along the top, rows a thumb can hit, the window beside the list.
+
 ## Clyde's weight, his beam, his chain; Vee's charged thrust (2026-10-14; CS-222, CS-207, FB-698 to FB-703, FB-707)
 
 - [ ] **Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with
