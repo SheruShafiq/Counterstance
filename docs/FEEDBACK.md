@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-14 (chat): the docs for the agents' browsers, and making it stick
+
+| # | The user | Status |
+|---|---|---|
+| FB-724 | "have u documented everything properly so that future sessions can use the feature flags properly when running headless browsers or built in browsers inside claude etc?" | **built** 57aabf4: docs/guide/testing.md, "Which browser" (the four browsers, every address switch); an AGENTS §5 row |
+| FB-725 | "Good work. Make sure future sessions don't mess up like this again." | **built**: check.mjs 'settings ledger' (docs/guide/settings.md: every Settings row's kind and why; an A/B must be on the board) and 'address switches'; a lessons.md entry |
+
 ## 2026-10-13, night (chat, the prologue's thread): the montage's sound and the birth
 
 Numbered FB-682 to FB-684 in a635fa1 and e542d40 by the prologue's thread while the batch below already held those numbers; renumbered here.

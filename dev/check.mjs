@@ -106,6 +106,37 @@ try {
   try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'digest.mjs')], { stdio: 'pipe' }); } catch (e) { bad.push('the digest fails: node dev/tools/digest.mjs'); }
   say(bad.length ? 'warn' : true, 'docs', bad.length ? bad.join(' · ') + ' (docs/guide/working.md, "Documentation rules")' : `AGENTS ${(size('AGENTS.md') / 1024).toFixed(0)} KB · BOARD ${(size('BOARD.md') / 1024).toFixed(0)} KB · the digest runs`); }
 
+// 3b4. every Settings row has a reason (docs/guide/settings.md), and an A/B row is on BOARD's "Still to be settled" line (the user,
+// 2026-10-14, after the HUD styles outlived the pick by six days: "Make sure future sessions don't mess up like this again")
+{ const bad = [], KINDS = ['choice', 'comfort', 'effect', 'perf', 'rule', 'dev', 'flag', 'ab'];
+  const src = [html, ...jsFiles.map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'))].join('\n');
+  const ids = new Set([...src.matchAll(/for=\\?"s-([\w-]+)\\?"/g)].map((m) => m[1]));
+  const doc = (() => { try { return fs.readFileSync(path.join(ROOT, 'docs', 'guide', 'settings.md'), 'utf8'); } catch (e) { return ''; } })();
+  const rows = [...doc.matchAll(/^\| `s-([\w-]+)` \| ([^|]+) \| (\w+) \| ([^\n]*)\|$/gm)].map((m) => ({ id: m[1], label: m[2].trim(), kind: m[3], why: m[4] }));
+  const settle = (fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').match(/^\*\*Still to be settled\*\*.*$/m) || [''])[0];
+  for (const id of ids) if (!rows.some((r) => r.id === id)) bad.push(`s-${id} has no line in docs/guide/settings.md (its kind and why)`);
+  for (const r of rows) {
+    if (!ids.has(r.id)) bad.push(`s-${r.id} is in docs/guide/settings.md but not in the game (gone: delete its line)`);
+    if (!KINDS.includes(r.kind)) bad.push(`s-${r.id}: kind "${r.kind}" (one of ${KINDS.join(', ')})`);
+    if (r.kind === 'ab' && !settle.includes(r.label)) bad.push(`s-${r.id} (${r.label}) is an A/B but not on BOARD's "Still to be settled" line`);
+    if (r.kind === 'flag' && !/CS-\d+/.test(r.why)) bad.push(`s-${r.id} is a flag with no card`);
+  }
+  say(!bad.length, 'settings ledger', bad.length ? bad.join(' · ') : `${ids.size} rows, each with its reason; ${rows.filter((r) => r.kind === 'ab').length} A/B, all on the board`); }
+
+// 3b5. every switch the game reads from the address is in docs/guide/testing.md, "Which browser" (the user, 2026-10-14: "have u
+// documented everything properly so that future sessions can use the feature flags properly")
+{ const found = new Map(), add = (n, f) => { n = n.replace(/=1$/, ''); if (!found.has(n)) found.set(n, f); };
+  for (const f of jsFiles) for (const line of fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n')) {
+    if (/location\.search/.test(line)) { for (const m of line.matchAll(/\[\?&\]\(?([\w|]+)\)?/g)) for (const n of m[1].split('|')) add('?' + n, f); for (const m of line.matchAll(/\.(?:get|has)\('(\w+)'\)/g)) add('?' + m[1], f); }
+    for (const m of line.matchAll(/agentWants\('(\w+)'\)/g)) add('?' + m[1], f);
+    if (/location\.hash/.test(line)) { for (const m of line.matchAll(/'#(\w+)'/g)) add('#' + m[1], f); for (const m of line.matchAll(/\/(\w+)\/\.test\(location\.hash\)/g)) add('#' + m[1], f); }
+    const mm = line.match(/^\s*MODES: \[([^\]]*)\]/); if (mm) for (const m of mm[1].matchAll(/'(\w+)'/g)) add('#' + m[1], f);
+  }
+  const t = fs.readFileSync(path.join(ROOT, 'docs', 'guide', 'testing.md'), 'utf8'), sec = t.slice(t.indexOf('## Which browser'), t.indexOf('\n## ', t.indexOf('## Which browser') + 5));
+  const doc = new Set([...sec.matchAll(/`[^`]*`/g)].flatMap((m) => [...m[0].matchAll(/[?#](\w+)/g)].map((x) => x[0])));
+  const missing = [...found].filter(([n]) => !doc.has(n)).map(([n, f]) => `${n} (js/${f})`);
+  say(!missing.length, 'address switches', missing.length ? `not in docs/guide/testing.md, "Which browser": ${missing.join(', ')}` : `${found.size} switches, each in the testing guide's table`); }
+
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
 catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
