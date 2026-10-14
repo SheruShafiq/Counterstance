@@ -317,7 +317,7 @@ function updatePlanets(year, tailA) {
   const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
     const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
-    if (o.k === 'earth') { const lk = Math.max(0, Math.min(1, (px - 30) / 60)); E.halo.material.opacity = 0.55 * (1 - lk) * Math.max(0, Math.min(1, (px - 1) / 2)); { const cw = 0.07 * px; beam.core.material.opacity = 0.9 * Math.max(0, Math.min(1, (cw - 1) / 1.5)); } /* (the beam's core thinner than a pixel drew as beads the bloom caught: the line alone carries it there) */ E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; jewel.mat.uniforms.k.value = lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    if (o.k === 'earth') { const rb = roundBloom.enabled, lk = Math.max(0, Math.min(1, rb ? (px - 3) / 14 : (px - 30) / 60)); E.halo.material.opacity = rb ? 0 : 0.55 * (1 - lk) * Math.max(0, Math.min(1, (px - 1) / 2)); /* (the round bloom: Earth's own lights back as they were, the painted halo off: "doesnt look as pretty", 2026-10-14) */ { const cw = 0.07 * px; beam.core.material.opacity = 0.9 * Math.max(0, Math.min(1, (cw - 1) / 1.5)); } /* (the beam's core thinner than a pixel drew as beads the bloom caught: the line alone carries it there) */ E.m.material.uniforms.lights.value = lk; ringMat.uniforms.k.value = lk; tethers.material.opacity = 0.32 * lk; jewel.mat.uniforms.k.value = lk; for (const hb of E.hubs) hb.material.opacity = 0.8 * lk; } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
@@ -588,7 +588,55 @@ ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); 
 // radii from it, and the GPU's 32-bit floats can't hold that difference steadily (2026-10-07: "Earth is shaking alot")
 const world = new THREE.Group(); for (const o of [...scene.children]) if (o !== sky) world.add(o); scene.add(world);
 const composer = new EffectComposer(renderer), rp = new RenderPass(scene, cam); composer.addPass(rp);
-const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom); composer.addPass(new OutputPass());
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), 0.8, 0.5, 0.55); composer.addPass(bloom);
+// ── the round bloom (2026-10-14, localhost until approved; the user: "some square halo is still formed at lower resolutions around lights from
+// pluto"; Earth's city and the bright planets went square too). three's UnrealBloomPass halves the frame with a plain blur, so a small hot
+// light comes back from its coarse levels as a square, bigger the lower the resolution. This is the bloom games use now (Jimenez, "Next
+// generation post processing in Call of Duty: Advanced Warfare", 2014; Unity's and Unreal's since): each level down a 13-tap filter (the
+// first with Karis's average, so one hot pixel can't flicker or block), back up a 3x3 tent added into the level above. Round at any size.
+// B on localhost flips it with the old one to compare.
+const roundBloom = (() => { const Pass = Object.getPrototypeOf(UnrealBloomPass), N = 6, mips = [];
+  for (let i = 0; i < N; i++) mips.push(new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, depthBuffer: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
+  const vs = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
+  const down = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, texel: { value: new THREE.Vector2() }, first: { value: 0 }, threshold: { value: 0.55 }, knee: { value: 0.2 } }, vertexShader: vs, depthTest: false, depthWrite: false, toneMapped: false,
+    fragmentShader: `uniform sampler2D tSrc; uniform vec2 texel; uniform float first, threshold, knee; varying vec2 vUv;
+      vec3 S(float x, float y){ return texture2D(tSrc, vUv + vec2(x, y) * texel).rgb; }
+      float L(vec3 c){ return dot(c, vec3(0.2126, 0.7152, 0.0722)); }
+      vec3 K(vec3 c){ return c / (1.0 + L(c)); }
+      void main(){
+        vec3 a = S(-2.,2.), b = S(0.,2.), c = S(2.,2.), d = S(-2.,0.), e = S(0.,0.), f = S(2.,0.), g = S(-2.,-2.), h = S(0.,-2.), i = S(2.,-2.), j = S(-1.,1.), k = S(1.,1.), l = S(-1.,-1.), m = S(1.,-1.);
+        vec3 col;
+        if (first > 0.5) { vec3 g0 = (a+b+d+e)*.25, g1 = (b+c+e+f)*.25, g2 = (d+e+g+h)*.25, g3 = (e+f+h+i)*.25, g4 = (j+k+l+m)*.25;
+          float w0 = .125/(1.+L(g0)), w1 = .125/(1.+L(g1)), w2 = .125/(1.+L(g2)), w3 = .125/(1.+L(g3)), w4 = .5/(1.+L(g4));
+          col = (g0*w0 + g1*w1 + g2*w2 + g3*w3 + g4*w4) / (w0+w1+w2+w3+w4);
+          float br = L(col), soft = clamp(br - threshold + knee, 0., 2.*knee); soft = soft*soft / (4.*knee + 1e-5);
+          col *= max(soft, br - threshold) / max(br, 1e-5); }
+        else col = e*.125 + (a+c+g+i)*.03125 + (b+d+f+h)*.0625 + (j+k+l+m)*.125;
+        gl_FragColor = vec4(max(col, 0.), 1.); }` });
+  const up = new THREE.ShaderMaterial({ uniforms: { tSrc: { value: null }, texel: { value: new THREE.Vector2() }, gain: { value: 1 } }, vertexShader: vs, depthTest: false, depthWrite: false, toneMapped: false, transparent: true, blending: THREE.AdditiveBlending, // (texel × 1.6: the old bloom's wide haze)
+    fragmentShader: `uniform sampler2D tSrc; uniform vec2 texel; uniform float gain; varying vec2 vUv;
+      vec3 S(float x, float y){ return texture2D(tSrc, vUv + vec2(x, y) * texel).rgb; }
+      void main(){ vec3 c = (S(-1.,1.) + 2.*S(0.,1.) + S(1.,1.) + 2.*S(-1.,0.) + 4.*S(0.,0.) + 2.*S(1.,0.) + S(-1.,-1.) + 2.*S(0.,-1.) + S(1.,-1.)) / 16.;
+        gl_FragColor = vec4(c * gain, 1.); }` });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute([0, 2, 0, 0, 2, 0], 2));
+  const quad = new THREE.Mesh(geo, down), qcam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false;
+  const pass = new Pass(); pass.needsSwap = false; pass.strength = 0.95; // (matched by eye to the old bloom's 0.8 at radius 0.5 over five levels, 2026-10-14)
+  pass.setSize = (w, h) => { let mw = Math.max(1, w >> 1), mh = Math.max(1, h >> 1); for (const m of mips) { m.setSize(mw, mh); mw = Math.max(1, mw >> 1); mh = Math.max(1, mh >> 1); } };
+  const draw = (r, target, mat) => { quad.material = mat; r.setRenderTarget(target); r.render(quad, qcam); };
+  pass.render = (r, writeBuffer, readBuffer) => { const ac = r.autoClear; r.autoClear = false;
+    let src = readBuffer.texture, sw = readBuffer.width, sh = readBuffer.height;
+    for (let i = 0; i < N; i++) { down.uniforms.tSrc.value = src; down.uniforms.texel.value.set(1 / sw, 1 / sh); down.uniforms.first.value = i === 0 ? 1 : 0; draw(r, mips[i], down); src = mips[i].texture; sw = mips[i].width; sh = mips[i].height; }
+    up.uniforms.gain.value = 1;
+    for (let i = N - 1; i > 0; i--) { up.uniforms.tSrc.value = mips[i].texture; up.uniforms.texel.value.set(1.6 / mips[i].width, 1.6 / mips[i].height); up.uniforms.gain.value = 1.15; draw(r, mips[i - 1], up); }
+    up.uniforms.tSrc.value = mips[0].texture; up.uniforms.texel.value.set(1 / mips[0].width, 1 / mips[0].height); up.uniforms.gain.value = pass.strength; draw(r, pass.renderToScreen ? null : readBuffer, up);
+    r.autoClear = ac; };
+  return pass; })();
+composer.addPass(roundBloom); composer.addPass(new OutputPass());
+const ROUND_OK = typeof DEV_HOST !== 'undefined' && DEV_HOST; // (localhost until approved: the live site keeps the old bloom)
+const setBloom = (round) => { roundBloom.enabled = round; bloom.enabled = !round; };
+setBloom(ROUND_OK && !/[?&]bloom=old\b/.test(location.search));
+const bloomLab = document.createElement('div'); bloomLab.style.cssText = 'position:absolute;left:56px;bottom:46px;font:400 11px "JetBrains Mono",monospace;color:var(--t4);letter-spacing:0.04em';
+if (ROUND_OK) { bloomLab.textContent = 'bloom: ' + (roundBloom.enabled ? 'round' : 'old') + ' · B'; root.getElementById('ui').appendChild(bloomLab); }
 // the screen's own pixels at any page zoom (util.js PixelBox; up to 2.5, past it the old cap of 2 as before)
 const exactPR = typeof PixelBox !== 'undefined' ? PixelBox.watch(canvas, () => resize()) : () => null;
 function resize() { const w = innerWidth, h = innerHeight, ex = exactPR(), pr = ex && ex <= 2.5 ? ex : DPR; if (renderer.getPixelRatio() !== pr) { renderer.setPixelRatio(pr); composer.setPixelRatio(pr); } renderer.setSize(w, h, false); composer.setSize(w, h); if (Q.has('bloom')) bloom.setSize(w * DPR * +Q.get('bloom'), h * DPR * +Q.get('bloom')); for (const c of [cam, cam2]) { c.aspect = w / h; c.updateProjectionMatrix(); } }
@@ -739,6 +787,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     window.addEventListener('keydown', modsOf, true); window.addEventListener('keyup', modsOf, true); window.addEventListener('blur', () => { mods = false; });
     function key(code) {
       if (!Menu.ready) return true;
+      if (code === 'KeyB' && ROUND_OK) { setBloom(!roundBloom.enabled); console.log('title bloom:', roundBloom.enabled ? 'round' : 'old (UnrealBloomPass)'); bloomLab.textContent = 'bloom: ' + (roundBloom.enabled ? 'round' : 'old') + ' · B'; return true; } // (localhost: compare the blooms)
       if (mods || /^(Meta|Shift|Control|Alt|OS|CapsLock)/.test(code)) return false; // (false: not ours, so the browser keeps Cmd+R and the rest)
       const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
       if (state === 'boot') { if (!arrow) fromGame(); return true; }
