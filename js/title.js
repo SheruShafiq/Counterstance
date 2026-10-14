@@ -565,7 +565,7 @@ function go(quiet) {
 // quick (a skip): all of it at once (the user, 2026-10-12: "when I skip the intro, why don't the menu options render immediately ... the wait is very
 // annoying for testing"; it was 3.3 s of typing and printing after the cut)
 function arrive(quick, how) { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
-  setTimeout(() => { if (typeof Descent !== 'undefined') Descent.prepare(); }, 1500); // (New Game's dive built and compiled while the menu sits, js/descent.js)
+  setTimeout(() => { if (typeof Descent !== 'undefined' && typeof Descent.prepare === 'function') Descent.prepare(); }, 1500); // (New Game's dive built and compiled while the menu sits, js/descent.js)
   if (how !== 'route') { seen.set(); Snd.arrive(); } state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
   buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')];
