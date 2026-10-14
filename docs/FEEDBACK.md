@@ -18,6 +18,32 @@ Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on m
 | FB-635.6 | "Continue, and make sure you keep checking your work against the ongoing work in main thread. No point doing dupe work." | **noted**, 2026-10-14: check main before integration and publication; CS-238 now owns posing tooling, reuse its plan and existing replay/approved-image systems. |
 | FB-635.7 | "Don't bother waiting, just go for it, I allow it." | **noted**, 2026-10-14: explicitly authorizes this run alongside main's occupied browser slot; bypass the queue for one sequential verification job, leaving main's process and permanent browser policy untouched. |
 
+## 2026-10-14 (chat): music written as a score, the main theme, a score that follows the fight
+
+| # | The user | Status |
+|---|---|---|
+| FB-753 | "Could you not hypothetically make music or sound effects using straight up just actual tools like FL studio ... write music as musical notes sheet. You become quite litteraly an orchestrator" | **done** dev/music/: a score in code, rendered with sampled instruments (FluidSynth, MuseScore General); sound effects stay synthesized |
+| FB-754 | "yea use whatever the hell you want" (sampled instruments, for music) | **settled** rule 9's "no recorded sounds" no longer binds the music; sound effects unchanged |
+| FB-755 | On take 1 (dev/music/theme.mjs): "better than any music you have made so far ... sounds a bit early 80s with the synth waves. Also love the teeny tiny bits of heavy strings you introduced at 0:28 ... a better fit for a typical grasslands, magical rpg. Not our interstellar year 7000" | **done** take 2 (dev/music/theme-space.mjs); the 0:28 cellos' ostinato noted as liked |
+| FB-756 | "You reckon its the instruments limitations? If you had somehow access to more instruments maybe?" | **answered** mostly the writing (shakuhachi, koto, a modal tune, the halo pad), partly the General MIDI bank; better free banks next if take 2's writing is right |
+| FB-757 | "Why didn't you come up with this idea yourself when I said you are my sole pipeline for assets" | **owned** I kept rule 9 as a wall instead of questioning it when it capped the music; memory: question a constraint that caps quality |
+| FB-758 | "the theme I want you to hunt here is something Hans Zimmer esk, Interstellar" | **done** take 2; RESEARCH "Interstellar's score" |
+| FB-759 | "can we make a game... where the combat... is a music video too... the music dynamically matches your moves and situation.... that'd be SO SICK!" | **examined** CS-020: the player conducts, the music follows (never quantised, rule 6); waiting on the user's go for the first test |
+| FB-760 | On take 2: "The opening is very interesting with what I assume is a clock ticking approach? Don't think it's a great idea to take from Interstellar"; "Not a fan of the clocks concept..." | **rejected** the clock; take 3 has none |
+| FB-761 | "Also that's alot of organ?" | **done** take 3 has no organ |
+| FB-762 | "Iam a fan of heavy strings, braams I think the term is, choir, drum. I ws fully prepared for big strings at 1:10 but I think you are using massive horns???" | **done** take 3: sampled strings (VSCO 2) carry the theme, braams synthesized (dev/music/fx.py), choir, drums |
+| FB-763 | The four MIDI scores (Cornfield Chase, Greenpath, Dirtmouth, Can You Hear the Music) and a catalog of free MIDIs | **studied** dev/music/read-midi.mjs; RESEARCH "The user's music, measured" |
+| FB-764 | The 72 favourite tracks ("I have a bizzare music taste I know please don't judge. I hand wrote this whole list btw ... took me 4 days"), "delegate it to many haiku sub agents and then use yt-dlp" | **studied** 71 measured by 8 Haiku agents; RESEARCH "The user's music, measured" |
+| FB-765 | "Devil man cry baby vibe is roughly wht I want for this game" (on Ushio's Buddy Ryo and Smells Blood) | **noted** for CS-020: Ushio's tracks are walls, not builds (RESEARCH); take 3 only borrows the sub pulse so far |
+| FB-766 | On take 3: "I love take 3. It's waay more unique, it starts very hopeful, at 0:36 there's a hunt of darkness" | **approved** take 3 over 1 and 2; the darkness at 0:36 noted |
+| FB-767 | "The 0:46 it gets grand but also a little confusing ... not all harmonies compliment each other, somethings wrong" | **fixed** a bug: chords were voiced as clusters (F#4 on G4, B3 on C4 in the choir every bar); `voicing()` in score.mjs spaces them; tuning measured fine (within 1 cent) |
+| FB-768 | "1:32's quick build up is pretty cool, but the imedaite drop was underwhelming" | **fixed** in take 4: the climax was only ~3 dB over what came before; now near silence (-30 dB) into doom (-12) |
+| FB-769 | "Wow it just randomly dropped at 2:22. That dark ass piano ending is pretty cool" | **done** take 4 sets the cut up (the cadence lands, then everything falls into the black hole); the dark piano kept |
+| FB-770 | "it doesnt feel like all the time I spent conveying my musical taste actually translated over ... waay too hopeful. Have you read the lore? ... No space feeling whatsoever. Neither can I really sense the future ... It reminds me of world of warcraft, early world of warcraft. Or some average HBO series about Vikings" | **owned; take 4** (dev/music/theme-pluto.mjs), written from PROJECT0 §6's music line and Pluto: a black-hole drone, the cold above it, a machine arpeggio (the synthetic half) that glitches in combat, minor chords a major third apart, doom metal, a NieR-style voice |
+| FB-771 | On take 4: "That is much much better ... an excellent step in the right direction" | **approved** the direction (dark, the human and machine halves, the fall into silence, the set-up ending) |
+| FB-772 | "some of the instruments in the loudest sections were muffled behind the others, the mix isn't great" | **fixed** measured: 160–640 Hz held the doom, strings, choir and machine at once; mix.py gained EQ per track and a hall that takes no lows; take 5's strings lead every band above 160 Hz |
+| FB-773 | "It also sounds a bit too stereotypically space and alieny. I was hoping for more of a Interstellar Hans Zimmer feel" | **take 5** (dev/music/theme-zimmer.mjs): Cornfield Chase's engine from the user's MIDI (a semitone rocking over a climbing arpeggio, here E–F), one note held through every chord, long-note octave melodies, swells, the organ as pedal only; the glass, the uncanny chord chain and the glitching dropped |
+
 ## 2026-10-14 (chat): tips after the trailer, and a GDC talk on posing
 
 | # | The user | Status |

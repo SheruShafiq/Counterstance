@@ -1,0 +1,31 @@
+# Written music
+
+Music written as a score, in code, and rendered with sampled instruments (since 2026-10-14: the user, "write music as musical
+notes sheet. You become quite litteraly an orchestrator"; sampled instruments allowed for music, FEEDBACK FB-754). Sound
+effects stay synthesized in `js/audio.js`.
+
+| File | What |
+|---|---|
+| `score.mjs` | The shared tools: notation (`"E5:3 B4:1 \| B5:4"`), chords (`Emadd9`, `Cmaj7`, `Dsus2`...), tracks, MIDI, the render |
+| `mix.py` | The mixer: each track's level, pan and EQ, one hall (no lows sent into it), the full mix and a stem per layer |
+| `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse |
+| `theme.mjs` | Main theme take 1 (General MIDI; read as a fantasy RPG, FB-755) |
+| `theme-space.mjs` | Take 2 (Interstellar's approach; the clock and the organ rejected, FB-760, FB-761) |
+| `theme-strings.mjs` | Take 3 (strings, braams, choir, drums; RESEARCH "The user's music, measured") |
+| `theme-pluto.mjs` | Take 4, Tombaugh (take 3 was "waay too hopeful": the black-hole drone, the machine arpeggio, hexatonic minor chords, doom) |
+| `theme-zimmer.mjs` | Take 5 (take 4's world, Interstellar's engine: the rocking semitone over an arpeggio, one held note, swells; EQ per track) |
+| `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
+| `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
+
+`node dev/music/theme-strings.mjs` writes `out/strings.mp3` and its stems (about a minute). `out/` and `dev/refs/` are ignored.
+
+**Setup on a new Mac** (all free; nothing goes into the repo):
+- `brew install fluid-synth ffmpeg cmake yt-dlp`; `dev/.venv/bin/pip install librosa soundfile` (scipy and numpy come with it).
+- MuseScore General (MIT, about 200 MB) to `~/Library/Audio/Sounds/Banks/musescore/MuseScore_General.sf2`, from
+  `https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2`.
+- VSCO 2 Community Edition (CC0, 2.3 GB): `git clone --depth 1 https://github.com/sgossner/VSCO-2-CE ~/Library/Audio/Sounds/Banks/vsco2`,
+  then the `.sfz` files from the repo's `SFZ` branch into that folder's root (they point into the samples beside them).
+- sfizz 1.2.3's renderer, built from source: `git clone --depth 1 --recursive --branch 1.2.3 https://github.com/sfztools/sfizz ~/src/sfizz`;
+  in `cmake/SfizzConfig.cmake` make the ARM test `MATCHES "^arm(v[0-9].*)?$"` (Apple Silicon reports `arm64` and rejects `-mfpu`); then
+  `cmake -B build -DCMAKE_BUILD_TYPE=Release -DSFIZZ_JACK=OFF -DSFIZZ_SHARED=OFF -DSFIZZ_TESTS=OFF -DSFIZZ_BENCHMARKS=OFF -DSFIZZ_DEMOS=OFF -DSFIZZ_DEVTOOLS=OFF -DCMAKE_CXX_FLAGS="-Wno-missing-template-arg-list-after-template-kw"`
+  and `cmake --build build --target sfizz_render -j 6`. The tools look for `~/src/sfizz/build/library/bin/sfizz_render` (or `$SFIZZ`).

@@ -2,6 +2,49 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## The user's music, measured: 72 tracks and 4 scores (2026-10-14, CS-020)
+
+**Asked:** the user hand-wrote 72 tracks they love ("took me 4 days ... I hope all this hardwork helps you figure out what I like and we can make the coolest, sickest most fun music ever!"), with four MIDI scores (Cornfield Chase, Greenpath, Dirtmouth, Göransson's Can You Hear the Music) and permission to pull the audio with yt-dlp through Haiku agents. Eight agents downloaded and measured 71 (Toxic's AMV is age-gated; no cookies were used) with `dev/music/analyze-audio.py`: tempo, key, the loudness story in 5 s windows, builds, drops before hits, energy by band, percussive share, close-ups of the moments the user named. The scores were read with `dev/music/read-midi.mjs`. The audio and the per-track JSON are in `dev/refs/music/` (ignored by git). Numbers can't hear taste: what follows is what they show, and my reading of it.
+
+**What the four scores show (notes, not guesses):**
+- **No plain chords.** Every one colours its harmony: Cornfield Chase lives on Fmaj7, Am(add9), C(add9) over an E pedal; Greenpath on Esus2, Bsus4, Gmaj7; Dirtmouth on E minor with an added F# (the ninth) in almost every bar; Göransson on Dm7, Bbmaj7, Gm(add9), C(add9). My takes 1 and 2 played triads.
+- **A figure that never stops:** Greenpath's rocking B–F#–E in 3/4; Dirtmouth's left hand climbing E2 B2 E3 F#3 G3 B3 G3 F#3 every bar; Cornfield's repeated octave Es; Göransson's violins running A Bb C E F D in eighths over cellos hammering one D in sixteenths.
+- **Time that moves:** Greenpath slows from 85 to 68 BPM across the piece; Can You Hear the Music speeds from 100 toward 212 (18 tempo changes in 96 bars).
+
+**What the recordings show:**
+- **Minor keys, E minor most of all:** Cornfield Chase, Mountains, Coward, No Time for Caution, Before Lights Out, Greenpath, Dirtmouth, A Window to the Past, Destruction, The Rumble of Scientific Triumph, Genos, Mister Impossible. D minor next (Colonel Lodbrok, Arcane's First Steps, Underneath the Spires, Dreamweaver).
+- **Two shapes, nothing in between:**
+  - *The swell from nothing:* Theme of Violet Evergarden +48 dB, Two Lives +33, Nightmare +29, Before Lights Out +27, Clavar la Espada +25, Greenpath +24, No Time for Caution +23, Colonel Lodbrok and The Rumble of Scientific Triumph +22. Most reach full within a minute.
+  - *The wall:* flat within 2–3 dB for minutes: Succession, Who is Queen?, Blood Code, Destruction, Logos Naki World, Gregorius. **All four Ushio tracks are walls** (Buddy Ryo, Smells Blood, Spoken Spell, William Hell: 6–8.5 dB of range), with the most notes per second of anything here (Buddy Ryo 6.4/s) and half their energy in the sub. The Devilman Crybaby feel the user wants is relentless, unbuilt intensity carried by pitched notes, not drums.
+- **The drop before the hit** (a fall of 12+ dB, then back): in about 25 tracks, densest in How I'd Kill (11), Heart of Steel (12), Lumière s'éteint (8), Dreamweaver (5), Arlekino (3, up to 24 dB deep), Inside (30 dB at 2:00, "the scariest build up and best drops").
+- **Endings that shut like a door** (20+ dB in a few seconds): Apple Seed, Another Name, Can You Hear the Music, Succession, William Hell, Spoken Spell, Smells Blood, Underneath the Spires, the Hunter x Hunter track.
+- **Two worlds of bass:** the electronic and hybrid tracks put 43–65 % of their energy under 60 Hz (Stars 65, Phantogram 56, Rät 55, Smells Blood 55, Blood Code 53, Inside 49, Avalon 47); the piano and orchestral ones almost none, 50–85 % in the middle (Grandma 85, Dagger 83, Greenpath 70).
+- **Rhythm without drums:** most orchestral favourites are under 10 % percussive yet busy (Cornfield Chase 5.5 notes/s at 3 % percussive). The pulse is a pitched ostinato.
+- **"Heavy strings" are low strings:** Colonel Lodbrok has 80 % of its energy under 250 Hz and almost nothing above 2 kHz.
+
+**The moments the user named:**
+- **Uzui Tengen at 0:22** ("JAW DROPPING"): the level jumps 16 dB in half a second (−26 to −10), brightness steps from 2.7 to 3.6 kHz and the pitch set changes, with no burst of hits. A bright layer arrives all at once, not a drum.
+- **Frieren the Slayer at 2:10** ("MIND BLOWING"): a held B and F# move to E, the level dips 5 dB for half a second and the brightness jumps from 1.6 to 1.9 kHz, then the notes start again at 2:12. A harmonic turn: a held fifth lands on a new root.
+- **Buckbeak's Flight** ("the slow let for a second"): a 12 dB dip at 0:57, back within seconds, then the second swell.
+
+**What take 3 (`dev/music/theme-strings.mjs`) took from this:** E minor; add9, maj7 and sus2 chords throughout; a piano alone at both ends; a wordless voice; Göransson's engine (sixteenths on the root, running violins); a swell of about 22 dB within the first minute; one beat of silence before the biggest hit; an electric sub pulse under the orchestra; a Frieren turn (two bars of A major in the last climb); a door-shut ending. The strings carry every big moment (VSCO 2 samples); the brass only growls inside the braams.
+
+## Interstellar's score: what Zimmer did (2026-10-14, CS-020)
+
+**Asked:** "the theme I want you to hunt here is something Hans Zimmer esk, Interstellar" (after the first main theme read as "a typical grasslands, magical rpg. Not our interstellar year 7000").
+
+**What the sources say:**
+- **The organ is the heart.** The 1926 four-manual Harrison & Harrison organ at Temple Church, London, played by Roger Sayer; Zimmer asked for it. Its pipes looked to him like rockets, and it works on air: it "breathes", for a film where every breath matters. It was first planned as a sample (the Salisbury organ in Hauptwerk); Zimmer wanted a real organist for the human element.
+- **A small ensemble:** 34 strings, 24 woodwinds, four pianos, a choir of 60 (London Voices), harp, tuned percussion, steel guitar, synths.
+- **It began as a tiny piece.** Nolan gave Zimmer a one-page letter (a fable about a father and his child, no plot) and one day. Zimmer wrote a four-minute piece for piano and organ overnight, "tiny, tiny little fragile"; Nolan built the film's heart on it, and it plays at the end.
+- **Harmony kept simple:** Zimmer: "It all resolves within three chords."
+- **The clock:** in "Mountains" (Miller's planet), each tick is a day passing on Earth: a plain, metronomic pulse that makes time dilation felt, broken by organ crashes and silences.
+- **A steady surging pulse**, compared by one critic to Philip Glass's *Koyaanisqatsi*; the score moves from gentle keyboard lines to huge organ "wall of sound" crescendos.
+
+**What I took for take 2** (dev/music/theme-space.mjs; my reading, not a quote): the organ as lead and as pedal; a piano figure in rocking eighths that never stops; four chords (Dm Bb F C); the motif slowed to two bars a note; layers added one at a time; a clock that ticks through the whole piece, slows to half rate at the end, and is the only thing left in the pause; the take-1 Phrygian Eb kept as one dark chord in the last climax. What made take 1 read as a fantasy RPG (my analysis): the shakuhachi and koto, a modal tune with a fast pentatonic shape, triads on a bright 80s pad.
+
+Sources: [Wikipedia, Interstellar (soundtrack)](https://en.wikipedia.org/wiki/Interstellar_(soundtrack)) · [Classic FM](https://www.classicfm.com/composers/zimmer/how-wrote-interstellar-music/) · [Den of Geek, Zimmer interview](https://www.denofgeek.com/us/movies/hans-zimmer/241533/hans-zimmer-talks-about-scoring-interstellar-and-why-batman-needs-a-new-theme) · [No Film School, the ticks in "Mountains"](https://nofilmschool.com/interstellar-music-timed-to-physics) · [Musique Fantastique](https://musiquefantastique.com/further-examinations/scoping-out-interstellar/) · [VI-Control, the organ samples](https://vi-control.net/community/threads/how-was-this-sound-in-interstellar-made.141460/)
+
 ## Tombaugh's ground: the real Pluto around the heart's western rim (2026-10-12, CS-030, CS-123)
 
 Asked: "lets layout a map, and it has to make sense with the actual layout of pluto and what we know about it alongside the canon." The full sheet with coordinates and links: `docs/refs/pluto-geo.md`. In short: the site, ~11°N 163°E on Sputnik Planitia's western shore (an estimate: the Gazetteer gives no rim coordinates), sits on the eastern edge of Viking Terra, between Baret Montes (129 km NW) and Hillary Montes (210 km SE). The western margin is chains of tilted water-ice blocks up to 40 km across and 5 km high, ending at a level nitrogen-ice "shoreline"; the plain lies 2.5-3.5 km below, in convection cells 10-40 km across that move a few cm a year, water-ice blocks drifting at their edges. Build on water ice (bedrock), never on the nitrogen plain (it flows and sublimates). 37-42 K, ~10 µbar, ~20 blue haze layers above 200 km. In 7755 the noon Sun stands ~54° high at ~60-70 lux (200 full Moons), the day ~3.6 Earth days and the night ~2.7. **The horizon is the catch:** Pluto is so small that a standing person sees 2.2 km; no named feature shows from the town; from the rim's edge, though, the white plain runs ~84 km out.
