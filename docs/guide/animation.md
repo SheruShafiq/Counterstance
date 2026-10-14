@@ -43,6 +43,10 @@ reference that matters most for us.
     deep crouch and keeps sinking, head bowed (105 to 124).
 11. **The settle is held.** The landing crouch is held 0.6 s and more; the ronin's follow-through is held about 14 frames (0.6 s).
     The stillness after the action is what gives the action its weight. (§3, the hold.)
+12b. **ABCA, never ABA** (GDC 2016, "Tricks of the Trade", the trick the user found: RESEARCH "Breakdown poses"). From the ready
+    pose A to the strike B and back to A, the return retraces the strike and reads like a rewind. Add C, a recovery pose that is
+    neither (lower, compressed, the weight caught), so the motion is a loop, not a line. Same reason a colour gradient through grey
+    goes muddy: a straight path between two states passes through the dull middle; a third key off the line keeps it alive.
 12. **The rhythm: quick, quick, big, still.** The ronin's air string hits every 5 to 6 frames, then one big hit, then a hold. Even
     spacing reads as a machine; the contrast reads as intent.
 
@@ -81,3 +85,4 @@ reference that matters most for us.
 - **mirror:** the two arms' (and legs') joint angles too alike at a key.
 - **contrast:** the change in the body's spread (its bounding size) between neighbouring keys; line-to-ball reads, half-to-half doesn't.
 - **settle:** the time from the contact to the next big motion; a finisher with no hold gets flagged.
+- **ABCA:** the hands' and the blade's path back to the ready pose overlapping the path out (a rewind); flagged when they retrace.

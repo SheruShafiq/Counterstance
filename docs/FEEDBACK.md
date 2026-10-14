@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-14 (chat): tips after the trailer, and a GDC talk on posing
+
+| # | The user | Status |
+|---|---|---|
+| FB-738 | "Here's some more small cool tips people shared with me online after the trailer reveal." (a screenshot: @SilencedVouivre's gradient tip, a blend between two colours crosses the grey centre of the RGB cube and turns muddy, so add a third colour on the outside) | **researched** (RESEARCH.md, "Breakdown poses"): the same idea as the GDC trick below; our colour blends checked, nothing muddy to fix |
+| FB-739 | "As for your build recommendations I agree, put that down on the board as one of the future tasks." | **on the board** CS-238 (READY) |
+| FB-740 | "Here's another incredible GDC talk about posing that I found that is worth checking out." (https://x.com/chompotron/status/2109921901544178062) | **researched** (RESEARCH.md, "Breakdown poses"; `docs/guide/animation.md` rule 12b; an ABCA check in CS-238) |
+
 ## 2026-10-14 (chat): Grey's reel
 
 | # | The user | Status |

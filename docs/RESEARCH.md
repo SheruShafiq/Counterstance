@@ -1834,3 +1834,28 @@ preview sits beside the list. Not built: a picture for the title when no fight i
   a deep crouch held to the end. The rules drawn from it and the ronin are in `docs/guide/animation.md` (for CS-207).
 - **For our dark look:** his smears are black on grey; ours have to be the inverse (bright on black, amber or the moment's colour), and
   the flat dust becomes dark ink with an amber rim.
+
+## Breakdown poses: ABA against ABCA, and the gradient that avoids grey (2026-10-14, FB-738, FB-740)
+
+- **The sources:** a thread the user found after the trailer. @SilencedVouivre (https://x.com/SilencedVouivre, 2026-10-12): a gradient
+  tutorial's tip, a straight blend between two colours (blue to yellow) cuts through the middle of the RGB cube, where the greys are,
+  so the gradient goes muddy; route it through a third colour on the cube's outside (blue, then green, then yellow) and it stays vivid.
+  Austin Hardwicke (@chompotron, an animator) quoted it: "This is also why breakdown poses in animation are important", then "Going
+  from pose A to pose B works alright, but adding in a pose C can really make an animation shine", with a 57 s clip
+  (https://x.com/chompotron/status/2109921901544178062, `docs/refs/x/chompotron-2109921901544178062.mp4`) from GDC 2016's Animation
+  Bootcamp panel "Tricks of the Trade" ([GDC Vault](https://gdcvault.com/play/1023116/Animation-Bootcamp-Tricks-of-the),
+  [80.lv's summary](https://80.lv/articles/animation-tips-from-riot-games-5th-cell-ilm-and-epic-games); six animators, three tricks
+  each, hosted by Riot's Alex Lehmann): its "Trick #01: ABA vs ABCA", on a League of Legends champion (the slide credits Riot Games).
+- **The trick:** an attack from the ready pose A to the strike B and straight back to A rewinds along the same path: it reads
+  mechanical, like a tape played backwards. Add C, a recovery pose that is neither A nor B (here lower, compressed, the weight
+  caught and the blades drawn in), and go A, B, C, A: the return takes a different road, the motion becomes a loop (an arc), and the
+  strike reads as having cost something. Played side by side, ABCA is visibly heavier and more alive with the same A and B.
+- **Why the two tips are one:** a straight blend between two states passes through the dull middle (grey in colour, a halfway pose
+  in motion: neither the ready nor the strike, the "half-to-half" of `docs/guide/animation.md` rule 2). A third state off the line
+  bends the path round the outside, where it stays saturated.
+- **For us:** our evaluator runs one curve per channel through the keys (CS-207), so a clip whose last key is its first pose
+  retraces the way it came unless a key in between sends it elsewhere. pose-read can catch it (a check proposed in CS-238: the
+  return path overlapping the strike path). The rule is in `docs/guide/animation.md`. **Colours:** our only colour blends in code are
+  the blade's tint (player.js and net.js: blue-grey toward amber with the streak, toward ice cyan with the glow); amber to cyan does
+  cross the grey axis, but at its HDR brightness the middle reads white-hot, which is the look we want for a hot blade, so nothing
+  to fix. The Ink phrase's colour ring steps hues frame by frame (no blend), the same idea done right. Shaders not audited.
