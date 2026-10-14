@@ -91,6 +91,7 @@ The switches, all read from the address:
 | `?sound=1` `?intro=1` `?news=1` `?burn=1` | inside the profile, bring one thing back to test it on purpose (sound, the intro, What's New, the shader question) | `js/util.js` agentWants |
 | `#viewer` | the model viewer (dev host) | `js/menu.js` |
 | `#dev` | asks the developer password (unlocks the making tools on the public site) | `js/util.js` DevGate |
+| `?bloom=old` | the title with the old bloom (three's UnrealBloomPass) instead of the round one, on localhost; B flips them live (2026-10-14, while the round one is compared) | `js/title.js` setBloom |
 | `?public` | plays as the public site on localhost: the making tools hidden, nothing written | `js/util.js` DEV_HOST |
 | `?nowrite` | never write `js/defaults.js` (already true in the pane and the harness) | `js/input.js` |
 | `?shared` | the harness loads the shared defaults | `js/input.js` |
