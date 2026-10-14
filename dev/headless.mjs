@@ -11,6 +11,7 @@ import fs from 'fs';
 import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
+import { sweepChromeClones } from './tools/chrome-sweep.mjs';
 
 export const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const SHOTS = path.join(ROOT, 'dev', 'shots');
@@ -19,6 +20,8 @@ const LAB_TAG = '<script type="module" src="/dev/lab/lab.js"></script>';
 
 export function playwright() {
   const require = createRequire(import.meta.url);
+  // Chrome's leftover copies of itself (1-1.5 GB each; 44 GB in 15 hours, 2026-10-14), swept once per run: dev/tools/chrome-sweep.mjs
+  if (!playwright.swept) { playwright.swept = true; try { sweepChromeClones(); } catch (e) { /* never in a run's way */ } }
   let pw = null;
   try { pw = require('playwright'); } catch (e) { /* not local */ }
   if (!pw) try { pw = createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
