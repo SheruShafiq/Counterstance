@@ -10,6 +10,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-726 | "now I want you to rework the settings and menus, while pretty from a design prespective they are a little chaotic and unintuitive to use, another session is currently busy optimising the settings themselves, I want you to optimise how they are presented." | **built**: regrouped (10 sections), one size, labels on a line, a row's words on the row you're on, white controls, a changed dot and a section reset; the pause's tools under ## dev; a full-screen layout to compare (Try options) |
 | FB-727 | "Go on the grouping!" | **built** (above; docs/guide/settings.md "Where a row goes") |
+| FB-731 | "Awesome work, can you also optimise the title screen options? There's far too many I feel like." | **built**: 11 rows to 7 (controls is Settings' second tab, How it plays its third and a pause row, the model viewer only in pause's ## dev) |
+| FB-732 | "Sounds good" (the seven, not one cycled `play` row) | **built** (above) |
 | FB-728 | "And I agree, keep the tools off of production!" | **kept**: already hidden on the public site (data-dev); on a dev host under ## dev, after the player's commands; Skip the intro moved to Developer and hidden on the public site too |
 
 ## 2026-10-14 (chat): the docs for the agents' browsers, and making it stick

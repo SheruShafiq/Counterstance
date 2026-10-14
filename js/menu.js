@@ -19,9 +19,10 @@ const Menu = {
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
     on('m-hero', () => { Player.setHero(Settings.get('hero') === 'clyde' ? 'vee' : 'clyde', true); this.refreshTitle(); }); // who you play, on the title (the user, 2026-10-12: "Why is there still a setting called play as clyde??"); V in the Playground
     on('m-coop', () => CoopUI.open());
-    on('m-controls', () => this.options('controls'));
-    on('m-howto', () => this.open('howto'));
-    on('h-back', () => this.open('title'));
+    // the title's rows cut to seven (the user, 2026-10-14: "There's far too many I feel like", then "Sounds good"): controls is Settings'
+    // second tab, How it plays its third and a row in pause (where you'd want it mid-fight), the model viewer in pause's ## dev
+    on('p-howto', () => this.howto('pause'));
+    on('h-back', () => this.goBack());
     $('title').addEventListener('click', () => { if ($('title').classList.contains('splash') && this.ready) this.unsplash(); });
     on('m-settings', () => this.options('settings'));
     on('p-resume', () => Game.resume());
@@ -37,7 +38,7 @@ const Menu = {
     on('p-mixer', () => { Mixer.open(); Game.resume(); }); // the live mixer stays over the game (mixer.js, CS-232)
     on('p-moment', () => Replay.mark()); // the fight so far, to replay exactly (replay.js, CS-232)
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
-    on('m-viewer', () => Viewer.open('title')); on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
+    on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -109,12 +110,13 @@ const Menu = {
     this.cur = null; Title.visible(false); UIShell.cur = null; this.cancelCapture(); Input.ui = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   },
+  howto(from) { this.howBack = from; this.open('howto'); }, // How it plays: from Settings' tab or pause, back to it
   options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
     if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
-    if (this.cur === 'howto') { this.open('title'); return; }
+    if (this.cur === 'howto') { this.open(this.howBack || 'title'); return; }
     if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
     if (this.cur === 'try') { this.open('pause'); return; }
   },

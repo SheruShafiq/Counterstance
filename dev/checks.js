@@ -1371,7 +1371,7 @@ check('report', () => {
 check('public', () => {
   const bad = [], was = DEV_HOST, key = (code, k) => dispatchEvent(new KeyboardEvent('keydown', { code, key: k || '', bubbles: true }));
   const mark0 = Replay.mark, perf0 = Settings.v.perfHud, dbg0 = Game.moveDebug; let marks = 0;
-  const DEV = ['p-try', 'p-news', 'p-watchfile', 'p-moment', 'p-viewer', 'p-mixer', 'p-report', 'p-bot', 'm-viewer', 'pg-tune', 'pg-cs'], ROWS = ['Performance overlay', 'Cached sounds', "What's new at launch"];
+  const DEV = ['p-try', 'p-news', 'p-watchfile', 'p-moment', 'p-viewer', 'p-mixer', 'p-report', 'p-bot', 'pg-tune', 'pg-cs'], ROWS = ['Performance overlay', 'Cached sounds', "What's new at launch"];
   try {
     DEV_HOST = false; DevGate.apply();
     const marked = [...document.querySelectorAll('[data-dev=""]')]; if (marked.length < DEV.length + ROWS.length) bad.push(`only ${marked.length} marked`);

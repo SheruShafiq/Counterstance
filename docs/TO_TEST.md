@@ -8,6 +8,7 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 
 - [ ] Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?
 - [ ] Change a few, see the dot; "reset this section" puts them back. The screen keeps one size whatever the section.
+- [ ] The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.
 - [ ] Pause in a fight: your commands first, the tools under ## dev.
 - [ ] Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one.
 

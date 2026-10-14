@@ -11,8 +11,7 @@ const Title = (() => {
   let host = null, root = null, api = null;
   // the terminal's commands: the plain word anyone reads, the flag a developer smiles at (2026-10-07: "I love the flags in the ui options")
   const MENU = [['m-continue', 'continue', '--from checkpoint'], ['m-story', 'new', '--campaign'], ['m-town', 'explore', 'cd ~/tombaugh'], ['m-arcade', 'arcade', '--waves'],
-    ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-howto', 'man', 'counterstance(6)'], ['m-settings', 'settings', '~/.config/counterstance'],
-    ['m-controls', 'controls', '--bind'], ['m-viewer', 'viewer', '--models']];
+    ['m-playground', 'playground', '--every-move'], ['m-hero', 'hero', () => '--' + (Settings.get('hero') || 'vee')], ['m-coop', 'coop', '--room <name>'], ['m-settings', 'settings', '~/.config/counterstance']];
   function setup() {
     const { THREE, EffectComposer, RenderPass, UnrealBloomPass, OutputPass } = window;
     let shown = false, running = false, sel = 0, rows = [];
