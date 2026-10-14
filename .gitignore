@@ -12,3 +12,6 @@ dev/.venv/
 dev/models/
 dev/refs/
 .DS_Store
+
+# the music tests' renders (dev/music/theme.mjs makes them again)
+dev/music/out/
