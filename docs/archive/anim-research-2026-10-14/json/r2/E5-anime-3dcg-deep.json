@@ -1,0 +1,230 @@
+{
+ "track": "E5-anime-3dcg-deep",
+ "summary": "Round 1's Guilty Gear lead holds and is now read in full: the handout keys every frame, uses about 500 bones per character, and explicitly rejects simulation. Full-text reads: the Motomura handout, Smith's 2016 MIT toon-blur thesis, Sakurai's hitstop column (fan translation of Famitsu 490-491), the Imageworks/Cartoon Brew interview, the Juice talk captions, the SMEAR authors' SIGGRAPH Q&A, and Sirlin's Guilty Gear post. Partly read: the Roberts 2019 keyframe paper and the 2026 arXiv exaggeration preprint (arXiv 2610.12316). Abstract-level: the Koroku poster, MoNACA, Miura 2014, Secord 2011, Kwon and Lee 2008, Anime-Pers 2007, Oskarsson and Chazot 2023. The most useful new lead is a key-preserving exaggeration operator derived from DMP theory (F2): with one gain K per channel group, a blind author keeps writing sparse keys and the clip overshoots its shape, with K=1 unchanged. Others: deformation-based toon blur from vertex velocity (F3), a per-element stepped clock that our frame loop can run without ghost frames (F5), and offline key-reduction and candidate-key tools (F8, F9). Round-1 claims that did not survive: the 'shifting' echo and Beveridge attribution (not in the Cartoon Brew article), the SMEAR game-time future-work claim, Kwon and Lee's year and time-warp method, and the 15 fps figure (unsourced; a local note also lists 12 fps). No finding is a breakthrough; the authoring discipline in F1 has the largest effect and the largest cost, and nothing here has been tested in play.",
+ "findings": [
+  {
+   "title": "Guilty Gear Xrd handout (read in full): every frame keyed, ~500 bones, no simulation, per-key mesh and bone breaks",
+   "what": "Interpolation between keys was switched off and the character posed on every frame, described with a stop-motion analogy (handout p.27). Rig is about 500 bones per character on average (p.28). Simulation was deliberately not used because it does not look 2D (p.28). Scale is used heavily for squash-stretch, limb/hand/foot perspective exaggeration, and parts appearing or hiding (p.28-29). On every key the animator also adjusts bones and deforms the mesh so no key is a perfect rigid transform (p.29), with a stated priority of expressiveness over accuracy (p.29). No new hardware or software was involved; the claimed key is the artist's intention carried through (p.31). Each character has a dedicated light vector that animates only in cut scenes (p.20). The handout gives no frame rate. Its every-frame sentence is followed by a remark about cut scenes, so whether battle moves were keyed on every frame is not established.",
+   "evidence": "Full text of the handout PDF, extracted locally (ggxrd2.txt), pp.20, 27-31. Quotes limited to one short phrase.",
+   "sources": [
+    "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf"
+   ],
+   "for_us": "Our default is the opposite: one monotone cubic per channel (js/rig.js lines 36-48). The handout supports two things. (a) The look comes from authoring and breaking each key, not from a smoother curve. (b) It rules out simulation, which conflicts with our cloth and hair springs unless springs stay confined to cloth (as Imageworks did, F5). Implementable pieces: a per-key 'break' (a few render numbers per key on lofts in js/dress.js: radius and offset per part) and a hand/foot scale channel. Both need the handle layer from round 1 (F5) before a blind author can write them.",
+   "potential": "high",
+   "cost": "large",
+   "confidence": "high",
+   "conflicts": "Rule 12: approved moves stay as they are unless the user opts in. Rule 8: per-frame keying is an authoring density, not a render-rate change, but the user will read it as on twos, so the user decides. Rule 10: each new channel needs a setting."
+  },
+  {
+   "title": "Key-preserving exaggeration: scale the DMP forcing term by K (Zamani et al. 2026, arXiv 2610.12316)",
+   "what": "Each keyframe interval is fitted with a dynamic movement primitive: a critically damped spring (beta = alpha/4) plus a phase-driven forcing term (Eqs. 3-4). Exaggeration multiplies the forcing term by a gain K (Eqs. 6-8); K=1 reproduces the neutral clip and K>1 amplifies its shape. Because the system is linear in the forcing, the amplified path is h + K(y_neutral - h), where h is the spring-only response from the same start state (my derivation from Eq. 3; the authors do not write this form). The forcing vanishes at the goal, so keyed poses are preserved. Each interval starts with the previous interval's terminal velocity to avoid stop-and-go (section 3.3.1). The preprint's user study and appendices were not read.",
+   "evidence": "arXiv 2610.12316 (Autodesk Research and Mila, 2026), section 3.3.1 Eqs. 3-8, Algorithm 1 context; PDF read through the forcing-term and guidance sections.",
+   "sources": [
+    "https://arxiv.org/abs/2610.12316",
+    "https://arxiv.org/pdf/2610.12316"
+   ],
+   "for_us": "Add a post-step per channel group in js/rig.js: take the monotone-cubic value y(t) and the critically damped spring path h(t) from the same key, then y_K = h + K(y - h). Keys are kept, so the blind author keeps writing keys and gets amplitude control from one scalar per move or per group (blade, hands, torso). K=1 is a no-op, so approved moves stay unchanged. The clamp risk is real: IK clamps silently and K>1 can push a hand past the arm's reach (round 1: 41 clips already ask for more reach than the arm has), so run pose-read's checks at each K.",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Rule 12 (default K=1). Rule 10 (a setting per group). Rule 4 is not touched because nothing slows down. Licence: the mechanism is not a dataset; the learned guidance part is not needed."
+  },
+  {
+   "title": "Deformation-based toon blur from vertex velocity (Smith, MIT M.Eng. thesis 2016)",
+   "what": "Per-vertex velocity is the difference between this frame's and last frame's position (m = p_t - p_t-1, section 4.1.1). Rear-facing vertices are those whose normal points against the motion (cosine below zero, 4.1.2). Each rear vertex is pushed back along -m by T = R*f*(-m), with R in [0,1] fixed per vertex so the blur does not flicker when paused (4.1.3, 5.3). Uniform world motion and local animation motion get separate strengths (4.3). A speed threshold blurs only the fastest part (the blade, not the hilt; 5.3, Fig 5-7). The multi-afterimage variant duplicates n(m-1) vertices and triangulates between frames (5.1.1-5.1.2). Limits: poor on sharp corners and low-vertex meshes, where speed lines are the alternative (4.4). Measured numbers are Unity CPU: 15-20 fps on a 2,000-vertex mesh (6.2.1); caching transforms at 100 per second reached 80 fps (6.2.2).",
+   "evidence": "Full text of the thesis (MIT DSpace handle 1721.1/106376, PDF via Wayback), sections 4.1-6.2, read in full.",
+   "sources": [
+    "https://dspace.mit.edu/handle/1721.1/106376"
+   ],
+   "for_us": "Our lofts are rebuilt each frame (js/dress.js), so per-vertex velocity is one subtraction against last frame's positions, with no skinning cost. A blade-only deformation of the blade loft at contact is one code path, with weight as the scale (rule 1). It replaces round 1's echo-copy idea (F3), which had no primary source. Check with dev/scenarios/fx-booth.js and the phone scenario.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Rule 1 (one path). Rule 10 (setting). Rule 12 (default off)."
+  },
+  {
+   "title": "Sakurai's hitstop column: hurtboxes stay still under a visual shake; per-attack freeze modifiers; attacker drift",
+   "what": "Both fighters freeze for the same time, and the length grows with damage up to a cap (The Basics). Each attack can carry its own modifier: Marth's sword tip gets more hitstop than the edge (The Basics). The attacker also shakes, but hurtboxes do not move, so the visual shake never changes what can be hit (Damage Vibration). Grounded hits shake sideways and aerial hits vertically, because a vertical shake on the ground would clip the feet into the stage. Shake amplitude scales with camera distance and is precomputed to shrink across the freeze. The attacker's blade drifts at a speed too small to see and returns to its integer position when the freeze ends. The flinch-to-hurt change is blended over four frames inside the freeze. Slow motion is named as a separate concept.",
+   "evidence": "Full text of the Source Gaming translation of Sakurai's Famitsu column, vol. 490-491 (sections: The Basics; Damage Vibration; Other), read in full. Translation is for fan use; the design points are paraphrased here.",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ],
+   "for_us": "A visual shake that leaves hitboxes still suits co-op and our hit windows (ATTACKS.active; rule 11). A per-contact freeze modifier (tip versus edge) is one rule with weight, not a new path (rule 1). Time.freeze (js/time.js line 17) keeps the cap. The four-frame blend is about 67 ms at 60 fps, over the 55 ms cap, and about 33 ms at 120 fps, inside it, so time the blend in milliseconds, not frames.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Rule 2: the 55 ms cap; a longer freeze in the column is the user's call. Rule 4: a body-only hold is not slow motion, so it is allowed."
+  },
+  {
+   "title": "Stepped clock per element, with cloth ghost frames and test shots (Imageworks, Spider-Verse; SIGGRAPH 2023 abstract)",
+   "what": "Test shots (a leap off a building, a city swing, a close-up performance) set the style. A test on ones looked too smooth and traditionally splined animation was rejected (test-shot section). The film was mostly on twos with some ones and threes. Effects kept data for both and chose per portion whether to simulate or bind to the animation (the 1s/2s section). Cloth got a solve plus an in-between ghost frame that is removed afterwards. No motion blur was used; instead blocky smeared pan backgrounds and motion lines that connect shapes (motion-blur section). The SIGGRAPH 2023 abstract says stepped animation conflicts with per-frame simulation, was only partly solved in the first film, and needed a non-destructive pipeline layer for the sequel.",
+   "evidence": "Cartoon Brew interview with the Imageworks lead, read in full; SIGGRAPH History Archive abstract for Oskarsson and Chazot 2023 (Talks), read in full.",
+   "sources": [
+    "https://www.cartoonbrew.com/feature-film/if-its-not-broke-break-it-sony-imageworks-renegade-approach-to-spider-man-into-the-spider-verse-167321.html",
+    "https://history.siggraph.org/learning/fitting-variable-rate-animation-into-a-modern-feature-film-pipeline-by-oskarsson-and-chazot"
+   ],
+   "for_us": "Our loop can sample a stepped body clock and run springs (hair, cloth, blade whip) on true time in the same frame, so the ghost-frame workaround is not needed. Stepping could apply per channel group, for example blade and hands on twos with the torso on ones (round 1 F2). The first test would be one strike, judged in play.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Rule 8: per-element stepping is the grey zone the user must decide. Rule 11 is fine (per-body clock). Rules 2 and 4 are untouched."
+  },
+  {
+   "title": "Smear-frame vocabulary and its stated limits (SMEAR, SIGGRAPH 2024 Technical Papers; authors' Q&A)",
+   "what": "Three smear types: elongated in-betweens, multiple in-betweens, and motion lines, applied to 3D objects and characters. Art-directed through slider presets and a node graph on Blender Geometry Nodes, shipped as a Blender add-on. Built on a one-hour animator interview and study of a Chuck Jones smear example. Authors' stated limits: poor on complex overlapping trajectories; rotation (spin) and impacts (a bouncing ball) cause severe self-intersection. Future work: perceptually guided stylisation, using smears to steer gaze. The Q&A says the tool is interactive; it does not claim game-time performance.",
+   "evidence": "SIGGRAPH blog Q&A with the authors (17 Jan 2025), read in full. The paper itself (HAL copy behind a bot block; not on arXiv) was not read.",
+   "sources": [
+    "https://blog.siggraph.org/?p=18894"
+   ],
+   "for_us": "The three types are a vocabulary for swings and blade trails. Impacts are where the authors say the method fails, so the parry impact should use F3 or F4. Multiple in-betweens are the pose-history echo from round 1 (F3), now with a name and a parameter set.",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "medium",
+   "conflicts": "Rule 1 (one parry family). Rule 10 (setting per effect)."
+  },
+  {
+   "title": "Rubber-like exaggeration with sub-links and mass-spring (Kwon and Lee 2008, Computer Graphics Forum)",
+   "what": "Trajectory-based exaggeration that allows link-length violation. Each link is divided into sub-links; joint positions come from Bezier interpolation plus a mass-spring simulation, giving rubber-like motion, and the method is said to run in real time (abstract). Full text not read.",
+   "evidence": "Crossref record and abstract for DOI 10.1111/j.1467-8659.2008.01177.x. Full text not reached.",
+   "sources": [
+    "https://doi.org/10.1111/j.1467-8659.2008.01177.x"
+   ],
+   "for_us": "Render-side only: forearm and blade lofts take sub-link positions with a mass-spring follow-through on impacts, while IK and hit geometry stay as they are. It is an alternative to F2 when the user wants a rubbery look (a stylistic choice, not a physics claim).",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "low",
+   "conflicts": "Rule 1 (one path). Rule 9 is fine: it is procedural."
+  },
+  {
+   "title": "Offline key reduction by dynamic programming (Roberts et al. 2019, Computational Visual Media)",
+   "what": "Keyframe choice is cast as a shortest path over all frame pairs: each edge cost is the approximation error between two frames used as keys, and the artist fixes K. Optimal substructure lets a dynamic program reuse sub-solutions (section 3.2). Approximation uses piecewise cubic Bezier fitting (Schneider; section 3.3). The method reduces motion capture to about 10% of frames while keeping most detail, and beats greedy RDP at 5, 10, 15 and 30 keys (sections 4.2, abstract). The abstract says it outperforms a commercial simplifier.",
+   "evidence": "Full paper read in its abstract, sections 3.2, 3.3 and 4.2 (scribblethink copy of the CVM article, vol. 5 no. 2, pp.171-191).",
+   "sources": [
+    "https://doi.org/10.1007/s41095-019-0138-z"
+   ],
+   "for_us": "Offline tool in dev/tools: reduce a dense hand-posed or IK-generated curve to K keys that a blind author edits, rather than picking keys by hand. Applies to our own motion; tracked third-party motion is blocked by the licence question (round 1 F11).",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None on the rules. Licence gate for any tracked data."
+  },
+  {
+   "title": "Candidate keys from speed minima and viewpoint choice (Miura 2014; Koroku and Fujishiro 2022 poster; MoNACA 2024)",
+   "what": "Miura et al. 2014: keyposes are local minima of motion speed. Each minimum is scored with low-pass filters at many cut-offs, then clustered, and minor minima are deleted; the abstract says no per-clip retuning is needed. Koroku and Fujishiro 2022 (poster abstract): choose viewpoints and effective poses per viewpoint from the time distributions of speed and pose area; the abstract says downsampling mocap does not reproduce anime motion. MoNACA 2024 (Japanese abstract, translated by me): purify joint trajectories using distance allocation, take division points as in-between poses, omit micro-rotations, and pick an optimal viewpoint automatically.",
+   "evidence": "Abstracts only: IPSJ J. Inf. Process. 22(1) pp.67-75 (2014), doi 10.2197/ipsjjip.22.67; ACM SA'22 Posters, doi 10.1145/3550082.3564212 (via Wayback); J-STAGE article doi 10.3756/artsci.23.6_1 (PDF TLS failed).",
+   "sources": [
+    "https://doi.org/10.2197/ipsjjip.22.67",
+    "https://doi.org/10.1145/3550082.3564212",
+    "https://doi.org/10.3756/artsci.23.6_1"
+   ],
+   "for_us": "pose-read.mjs can list candidate keys at multi-scale speed minima of the blade and hands; the Miura method is simple to code. pose-sheet.mjs can score projected area per candidate key per view for the author. These are authoring aids, not taste judgements.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Rule 5 if a chosen view were applied to the live camera; keep it to authoring."
+  },
+  {
+   "title": "Viewpoint goodness from projected area and silhouette length (Secord et al. 2011, ACM TOG)",
+   "what": "Viewpoint goodness is modelled as a weighted combination of projected model area and silhouette length, with weights fitted to a user study. It is used to pick representative views and to steer camera orbits (abstract, read on the ACM landing page; the full PDF copy is truncated at 1 MB).",
+   "evidence": "ACM landing page abstract, doi 10.1145/2019627.2019628. Weights and study details not read.",
+   "sources": [
+    "https://doi.org/10.1145/2019627.2019628"
+   ],
+   "for_us": "Score each key's silhouette per candidate view with pose-sheet. Use only to choose an authoring view, never to turn the live camera.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Rule 5 (the camera never turns by itself)."
+  },
+  {
+   "title": "Hit-feel primitives with timings (Juice it or lose it, GDC talk by Jonasson and Purho; captions read in full)",
+   "what": "Concrete hit-feel steps with time marks: on hit, scale up then ease back [6:17]; a short white flash then return to colour [7:03]; stretch by velocity and a wobble on contact [6:38]; per-element tweens with a random delay to desync them [4:49-5:10]; a screen shake that can read as a 'freight train' at high values [12:20]; a shatter effect that uses slow motion [11:12]. The talk gives no numbers, and its year is not in the captions.",
+   "evidence": "YouTube captions for Fy0aCDmgnxg (title from metadata), read in full.",
+   "sources": [
+    "https://www.youtube.com/watch?v=Fy0aCDmgnxg"
+   ],
+   "for_us": "Mostly confirms existing parts (flashes, shake). The random per-element delay is a cheap desync device. The shatter's slow motion is forbidden for parries.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Rule 2 and rule 4 (slow motion, shatter example)."
+  },
+  {
+   "title": "Render-only perspective and per-move alternate meshes (Anime-Pers 2007; Sirlin on Guilty Gear Xrd)",
+   "what": "Anime-Pers (SIGGRAPH 2007 Sketches, abstract only): a view-dependent deformer scales foreground objects for exaggerated depth and gives an in-room view effect; an Anime-Lens shader handles distant views. Sirlin's post (read in full): Faust's backward walk uses five or six foot models, and the team swaps alternate 3D models for hair, a per-move mesh swap.",
+   "evidence": "SIGGRAPH History Archive abstract for 'Anime perspective' (Katsura and Anjyo), read in full. Sirlin blog post, read in full.",
+   "sources": [
+    "https://history.siggraph.org/?p=141604",
+    "https://www.sirlin.net/posts/guilty-gear-xrd"
+   ],
+   "for_us": "Confirms round 1 F5 (camera-distance foot and hand scaling) and the per-move alternate-mesh idea. Still render-only and default off.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Rule 10 (setting). Rule 12 (default off)."
+  }
+ ],
+ "gaps": "Not reached as full text: the SMEAR paper (HAL copy behind an Anubis bot block; not in arXiv's index), so SMEAR is known only from the authors' Q&A. IEICE hit-stop study (HTTP 405 on every URL tried; round 1's 0.1-0.2 s and 0.2-0.4 s figures remain unverified). Kwon and Lee 2008 full text (abstract only). Stretch-Engine (ACM DL 403; Crossref has no abstract, so round 1's Looney Tunes ranges remain unverified). Oztireli 2013 differential blending (landing page not reachable; no abstract). Koroku 2022 poster and MoNACA 2024 and Miura 2014 PDFs (abstracts only; J-STAGE TLS failure). Secord 2011 full PDF (copy truncated at 1 MB; abstract only). Anime-Pers (abstract only). The Zamani preprint's user study and appendices were not read, and the linearity identity h + K(y - h) is my derivation from its Eq. 3, not the authors' stated form. Claypool's 2007 frame-rate and player-performance study was found (doi 10.1007/s00530-007-0081-1) but not read. Japanese-language searches for 3DCG anime on twos or Sakurai's original column returned unrelated pages; the Japanese industry primary sources were not found. The Guilty Gear 15 fps figure has no primary source (the handout states no frame rate). Web search used curl and API helpers (Bing, Crossref, Semantic Scholar, arXiv, Wayback); the shared WebSearch tool was not called. Nothing has been tested in play or on a phone; all timing numbers are from the sources.",
+ "questions_for_user": [
+  "Did 'every frame a key' (Motomura's handout) describe your battle moves, or only the cut scenes? This decides whether a per-key break or stepped-clock pass is worth building for the blade and hands, given rule 8.",
+  "May I build the key-preserving exaggeration (F2) as an option with K=1 as the default, and test it on the blade and hands of one move in play?",
+  "Is a body-only freeze with the hurtbox held still (F4) inside the 55 ms cap for you, or should it count as freeze time?"
+ ],
+ "searched": [
+  "[no usable result] papers.py: SMEAR smear frames 3D character animation stylized",
+  "[no usable result] papers.py: anime perspective deformation foreground scaling anime-style 3D",
+  "[no usable result] papers.py: afterimage toon blur real-time stylized motion",
+  "[no usable result] papers.py: hit-stop freeze frame action game impact perception",
+  "[no usable result] papers.py: pose readability silhouette viewpoint selection key pose",
+  "[no usable result] papers.py: sketch-based posing differential blending expressive",
+  "[no usable result] papers.py: SMEAR: Stylized Motion Exaggeration With ARt-direction",
+  "[403 blocked] websearch.py: SMEAR stylized smear frames Blender geometry nodes paper pdf",
+  "[403 blocked] websearch.py: Anime-Pers Katsura Anjyo anime perspective deformation paper",
+  "[403 blocked] websearch.py: Oskarsson Chazot fitting variable rate animation pipeline paper",
+  "[403 blocked] websearch.py: Koroku Fujishiro keyposes anime motion stylization SIGGRAPH Asia 2022 poster",
+  "[403 blocked] websearch.py: Sakurai hitstop Famitsu column (Japanese)",
+  "[403 blocked] websearch.py: ufotable 3DCG CEDEC session (Japanese)",
+  "[unrelated results] websearch.py: 3DCG anime koma uchi 2-frame 3DCG technique (Japanese)",
+  "[empty] websearch.py: Spider-Verse Imageworks SIGGRAPH stylized animation shifting echo",
+  "[no parsed results] brave.py: SMEAR stylized smear frames 3D characters arXiv Blender",
+  "[unrelated results] bing3.py: SMEAR stylized smear frames 3D characters SIGGRAPH 2024 paper",
+  "[unrelated results] bing3.py: Basset Benard Barla SMEAR pdf",
+  "[unrelated results] bing3.py: Perceptual models of viewpoint preference Secord",
+  "[unrelated results] bing3.py: Differential blending expressive sketch-based posing Oztireli",
+  "[unrelated results] bing3.py: hit-stop 3D action subjective evaluation (Japanese)",
+  "[no relevant hits] arXiv API: ti:SMEAR; ti:MoNACA; all:anime AND keyposes; ti:viewpoint AND ti:pose",
+  "[ok, DOI found, abstract read] Crossref + Semantic Scholar: Perceptual models of viewpoint preference (10.1145/2019627.2019628)",
+  "[ok, DOI found, no abstract] Crossref + Semantic Scholar: Differential blending for expressive sketch-based posing (10.1145/2485895.2485916)",
+  "[no relevant hits] Crossref: hit stop 3D action game impact subjective evaluation",
+  "[ok, abstract read] Crossref: Exaggerating character motions sub-joint hierarchy (10.1111/j.1467-8659.2008.01177.x)",
+  "[ok, DOI found, no abstract] Crossref: Stretch-Engine exaggeration squash stretch (10.1145/3099564.3106639)",
+  "[no relevant hits] Crossref: Motion frame omission for cartoon-like effects",
+  "[ok, DOI found, not read] Crossref: frame rate perception player performance (10.1007/s00530-007-0081-1)",
+  "[ok, abstract read via Wayback] ACM DL: Anime-Like Motion Transfer with Optimal Viewpoints (10.1145/3550082.3564212)",
+  "[ok, abstract read; PDF TLS failed] doi.org: Miura 2014 keypose extraction (10.2197/ipsjjip.22.67)",
+  "[ok, abstract read; PDF TLS failed] doi.org: MoNACA 2024 (10.3756/artsci.23.6_1)",
+  "[ok, full text read] Roberts et al. 2019 keyframe selection PDF (scribblethink copy of doi 10.1007/s41095-019-0138-z)",
+  "[ok, PDF partly read] arXiv 2610.12316: controllable exaggeration via DMP (abstract and PDF)",
+  "[ok, full text read] Motomura GDC 2015 Guilty Gear Xrd handout (local extraction of ggxrd.com PDF)",
+  "[ok, full text read] Smith 2016 Afterimage Toon Blur MIT thesis (dspace handle 1721.1/106376, via Wayback)",
+  "[ok, full text read] Sakurai hitstop column, Source Gaming translation (Famitsu 490-491)",
+  "[ok, full text read] Cartoon Brew Imageworks Spider-Verse interview",
+  "[ok, full text read] Juice it or lose it captions (YouTube Fy0aCDmgnxg)",
+  "[ok, full text read] SIGGRAPH blog Q&A on SMEAR (blog.siggraph.org/?p=18894)",
+  "[ok, full text read] Sirlin Guilty Gear Xrd post",
+  "[ok, abstract read] SIGGRAPH History Archive: Anime perspective (Katsura and Anjyo 2007)",
+  "[ok, abstract read] SIGGRAPH History Archive: Fitting variable rate animation (Oskarsson and Chazot 2023)"
+ ],
+ "corrections_to_round1": [
+  "F3 'shifting' echo copies and the Josh Beveridge line-life claim are attributed to Cartoon Brew, but the article (read in full) contains neither. The article's real no-motion-blur substitutes are smeared pan backgrounds and motion lines (see F5). The echo technique has no primary source.",
+  "F3 says SMEAR lists real-time game offsets as future work. The authors' Q&A does not say that. It lists overlapping trajectories (spin, bouncing ball) and perceptually guided stylisation, and calls the tool interactive. The 'no formal quantitative study' claim was not checked (paper not read).",
+  "F3 dates Kwon and Lee to 2012 and credits them with a per-joint time-warp. The Computer Graphics Forum paper is 2008 (doi 10.1111/j.1467-8659.2008.01177.x). Its abstract describes trajectory-based exaggeration with link-length violation, Bezier sub-links and a mass-spring. Time-warp is not in the abstract (unverified).",
+  "F4 and the round-1 summary cite a '15 fps' Guilty Gear Xrd figure from a print review. The handout states no frame rate. The local 4gamer file contains no fps figure, and a local E4 note lists 15 fps against 12 fps from other sources. Treat the rate as unknown.",
+  "F1 presents 'every frame a key' as general practice for battle moves. The handout states it generally, then attaches the cut-scene remark in the next sentence, so battle scope is not established.",
+  "F2 and F9 attribute to Spider-Verse 'Miles on twos, Peter on ones'. The Cartoon Brew article does not say this; it says mostly twos with some ones and threes. Unverified.",
+  "F7 credits the Koroku poster with 'in-betweens on threes where slow, drop frames in fast sections'. Neither the poster abstract nor the MoNACA abstract says that; they describe viewpoint and pose selection from speed and pose-area distributions. Unverified.",
+  "F4 gives IEICE hit-stop figures (best 0.1-0.2 s, slow motion 0.2-0.4 s). The IEICE page returns HTTP 405 and no other copy was found. Still unverified.",
+  "F7 Stretch-Engine claims (Looney Tunes ranges, viewer judgements, Maya prototype) cannot be checked: ACM DL returns 403 and Crossref has no abstract.",
+  "Confirmed by full reads: the handout's no-new-hardware statement and its per-key deformation and scale use (round-1 F1); the Imageworks 1s/2s, cloth-ghost and no-motion-blur facts and Spider-Verse early tests on ones with spline animation (round-1 F2); the Sakurai four-frame blend, attacker drift and camera-distance amplitude (round-1 F4); the Oskarsson and Chazot pipeline statement (round-1 F2); Roberts's roughly 10% keep (round-1 F7); Sirlin's five-or-six-foot Faust (round-1 F5)."
+ ]
+}

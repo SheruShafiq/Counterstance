@@ -1,0 +1,44 @@
+{
+ "talk": "Not found: no CEDEC 2024 or CGWORLD write-up on Granblue Fantasy: Relink action animation was reachable. Closest candidates: \u3010CEDEC2024\u3011\u300eGRANBLUE FANTASY: Relink\u300f\u30ad\u30e3\u30e9\u30af\u30bf\u30fc\u306e\u9b45\u529b\u3092\u652f\u3048\u308b\u30ea\u30b0\u30fb\u30b7\u30df\u30e5\u30ec\u30fc\u30b7\u30e7\u30f3\u5236\u4f5c\u4e8b\u4f8b (Cygames, speakers \u795e\u7530 \u907c and \u4ef2\u5143 \u4f91\u674e, YouTube wKOg75HYri0, 57 min); \u3010CEDEC2026\u3011\u300eGRANBLUE FANTASY: Relink - Endless Ragnarok\u300f\u306e\u30d0\u30c8\u30eb\u5236\u4f5c\u4e8b\u4f8b (YouTube bjq7YxAlZKk, 60 min, not 2024).",
+ "read": "not found",
+ "summary": "No Relink action-animation talk was read. The search tools were blocked for most of the run: DuckDuckGo returned 403, Bing and Brave returned junk or nothing, WebFetch to DuckDuckGo was refused, and the CEDIL and CGWORLD pages gave 404 or timed out. YouTube transcripts were IP-blocked, and the timedtext caption endpoint returned HTTP 429 on every retry. The only material read is YouTube abstracts and chapter-free watch-page metadata. The Japanese abstract for the CEDEC 2024 rig and simulation talk says the rig maker had to turn long-loved 2D characters into 3D models without losing their appeal, under a resource and regulation budget, and that the talk covers high quality, mass production, and the process of solving those problems. No findings below come from a talk transcript or slides. Two of them come from the 2026 battle-production talk's title and length alone, and I flag them as unverified. Treat this as a failed read, not a finding set. The stray placeholder spawn_task chip was withdrawn. Background retry job bfd3s4bv1 (caption fetch for wKOg75HYri0, bjq7YxAlZKk, HAF9wQyWnA0) may still be running; its log is at scratchpad/relink/retry.log.",
+ "findings": [
+  {
+   "title": "Relink action animation talk not found; abstracts only",
+   "what": "Nothing was read in full. The available CEDEC 2024 Relink talks are facial animation (bHTXzSxEsxY), cutscenes (HAF9wQyWnA0), rig and simulation (wKOg75HYri0), sound (K2D4F5SWvEk) and CI/CD, QA and culling. The 2026 battle talk (bjq7YxAlZKk, 60 min) is the closest title match to action but is not a 2024 talk. Re-check the user's hint: the talk may be the 2026 battle-production talk, or a CGWORLD article not indexed here.",
+   "evidence": "YouTube watch pages: wKOg75HYri0 is 3425 s (57 min), bjq7YxAlZKk is 3610 s (60 min). Neither page has chapter markers. Transcripts are blocked: youtube_transcript_api raised IpBlocked, and timedtext returned 429 on every retry.",
+   "for_us": "Ask the user whether the talk is the 2026 battle-production talk or a CGWORLD article. A paste of the slides or transcript would let us read it in full. Do not build from the abstract alone.",
+   "potential": "low"
+  },
+  {
+   "title": "Rig and simulation talk: 2D-to-3D rig design under a budget (abstract only)",
+   "what": "The abstract says the rig maker had to keep long-loved 2D characters intact in 3D, meet player-level quality, and produce many assets, under resource and regulation limits. The talk covers how the team raised quality and efficiency together. The abstract does not describe motion or action.",
+   "evidence": "Japanese abstract, YouTube wKOg75HYri0 description: the rig maker needed quality the player would not reject and mass asset production. Speakers \u795e\u7530 \u907c (3DCG artist team) and \u4ef2\u5143 \u4f91\u674e (engineer).",
+   "for_us": "Possibly relevant to our ~42-channel rig and its authoring cost (the blind-author budget in E16 and I1). Relevant only if the slides show a rig standard, shared channel sets or auto-generated controls. Needs the slides or transcript before anything is built.",
+   "potential": "low"
+  },
+  {
+   "title": "Battle-production talk (2026): title only, unverified",
+   "what": "Title: GRANBLUE FANTASY: Relink - Endless Ragnarok \u306e\u30d0\u30c8\u30eb\u5236\u4f5c\u4e8b\u4f8b \uff5e\u6700\u9ad8\u306e\u30ad\u30e3\u30e9\u30b2\u30fc\u3092\u76ee\u6307\u3057\u3066\uff5e. This is the only talk in the set that is about combat. Its content, including any action animation, is unknown.",
+   "evidence": "YouTube bjq7YxAlZKk, title and length only. Description is a single code ('c26 382'), so no abstract.",
+   "for_us": "A candidate for the action read the user asked for. It should be read in full before anything is taken from it.",
+   "potential": "low"
+  }
+ ],
+ "leads": [
+  "Cygames Tech Conference 2024 playlist PLSx6MdBnoFbBwxTSwPsa3AaIWJ-mO-hO9 (yt_list.py returned only one entry, so it needs a different listing method)",
+  "Cygames motion-capture talks: ULAGkJr-Isg (Tech Conference 2024, offline and realtime editing of mocap, 'living motion') and nBg-FJtBi0A (Tech Conference 2021, studio projects)",
+  "Relink CEDEC 2024 series on YouTube: K2D4F5SWvEk (sound), HAF9wQyWnA0 (cutscenes), bHTXzSxEsxY (facial), i112zdmWyug (QA), FbPUpBKZac0 (CI/CD), JUEct4r6uM0 (software rasterizer occlusion culling)",
+  "Relink rig and character model talks: sslJdkozVdc (rig production), rrDDT2nKseg (character models for illustration fidelity), mmJmTnbw7aw (conversion pipeline), VAS6v26k1pw (player-character production)",
+  "Cygames Tech Conference 2024 site: https://techcon.cygames.jp/2024/ (the page holds no session abstracts)",
+  "Background job bfd3s4bv1 writes scratchpad/relink/retry.log. If it logs OK, scratchpad/relink/<id>.json3 holds the Japanese auto-caption track for that talk. Read it in parts with timestamps, and check it against the findings above."
+ ],
+ "found": [
+  "https://www.youtube.com/watch?v=wKOg75HYri0 (abstract and metadata only)",
+  "https://www.youtube.com/watch?v=bjq7YxAlZKk (title and length only)",
+  "https://www.youtube.com/watch?v=HAF9wQyWnA0 (abstract only)",
+  "https://www.youtube.com/watch?v=bHTXzSxEsxY (metadata only; facial talk, not action)",
+  "https://techcon.cygames.jp/2024/ (page read; no session content)",
+  "https://cedec.cesa.or.jp/2024/ (page read; news only)"
+ ]
+}

@@ -1,0 +1,179 @@
+{
+ "talk": "No talk found for Black Myth: Wukong animation (Game Science). Closest sources: Yin Kai interviews (Global Times, 21 Aug 2024; Xinhua via China Daily, 1 Sep 2024), China Daily \"Animating tradition\" (30 Oct 2024, cutscenes), and the IGN China Game Science studio profile (2020, Chinese).",
+ "read": "article/summary",
+ "summary": "No talk, slide deck or transcript for Black Myth: Wukong's animation could be reached. Search surfaced no GDC Vault session (the vault returned a members-only notice), no technical talk in English or Chinese, and only the Unreal Fest 2024 keynote, which is a showcase. The closest primary material is press interviews with Yin Kai, the martial-arts performer who captured most of the Destined One's combat, read in full (Global Times, 21 Aug 2024; Xinhua via China Daily, 1 Sep 2024). They describe a per-character brief agreed with the directors, reflective-marker suits recorded from all angles, long shoot days with many rounds of revision, and animators taking over moves a human body cannot do. Game Science's 2020 studio profile in IGN China (Chinese, read by a keyword pass over all paragraphs) gives production numbers: action-set counts per enemy, a two-week-per-monster cadence that proved too optimistic, a camera-cut study of God of War 3, and two named failures (a twitchy boss turn from too few clips; a grab finisher cut for alignment problems). Game Rant and GamingBolt give the staff stance and combo structure. All of this is press account and designer interview, not technical documentation, so the transferable value is process (character briefs, variant budgets, a pilot template, contact checks, intent constraints), not a clip-level technique. Several Chinese analysis and interview videos that would hold more staff-combat detail have captions disabled or blocked from this machine, so they are leads that need a listen.",
+ "findings": [
+  {
+   "title": "Split moves by what a human body can do",
+   "what": "Capture covered moves a performer can physically do; moves a human cannot perform (the example given was multiple aerial somersaults) went to animators. The performer, a wushu performance graduate, played most of the protagonist's combat, and press accounts say the capture ran about six years. Global Times reports he embodied nearly 70 percent of characters; Wikipedia credits him with the Destined One and several others, so the share is unverified.",
+   "evidence": "Global Times, 21 Aug 2024 (capture length; the human-impossible split; the share claim). Xinhua/China Daily, 1 Sep 2024 (majority of protagonist action work). Wikipedia production section (narrower credit).",
+   "for_us": "Tag each move at design time as human-possible (author from reference footage or a parametric clip) or superhuman (procedural layer in js/moves.js: multi-somersault, flight, impossible reach). Keeps the blind author away from poses no body can hold and puts the procedural layer where it earns its place. Any captured data stays a measuring reference, not shipped data (AMASS and similar sets are non-commercial, per round 1).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.globaltimes.cn/page/202408/1318458.shtml",
+    "https://www.chinadaily.com.cn/a/202409/01/WS66d3ad1aa3108f29c1fc96bb.html",
+    "https://en.wikipedia.org/wiki/Black_Myth:_Wukong"
+   ]
+  },
+  {
+   "title": "A brief per character before any take",
+   "what": "Before each character's capture, the performer and directors agreed its personality, background, signature weapon and signature moves. Per-move revision was expected (a perfect move may take rounds of revision behind the scenes), and shoot days ran from about 10 a.m. to 2 a.m. The brief carries the director's intent, separate from the motion itself.",
+   "evidence": "Xinhua/China Daily, 1 Sep 2024 (pre-shoot briefing; revision rounds; shoot hours). China Minutes repost of the same Xinhua text, 27 Aug 2024.",
+   "for_us": "Give the blind author a fixed brief card per hero and boss (personality, a reference creature or character, weapon, two or three signature moves, what each move must communicate) and have it read before any key is written. Store the card in the repo next to the rig data so the brief is versioned with the poses. This pairs with the closed authoring vocabulary from round 1 (posecodes) and gives the LLM intent before numbers.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.chinadaily.com.cn/a/202409/01/WS66d3ad1aa3108f29c1fc96bb.html",
+    "https://chinaminutes.com/2024/08/27/black-myth-wukong-motion-capture-behind-the-scenes/"
+   ]
+  },
+  {
+   "title": "Adapt the form and observe the creature, do not copy choreography",
+   "what": "The performer said he adapted traditional routines to the story rather than copying them. A monkey-staff routine became a move where the protagonist climbs onto an upright staff (the Pillar stance in GamingBolt's review). Daoist-sword enemy moves were drawn from swordplay forms. Peking-opera-style gestures were folded in for expression. The monkey's animality and intelligence came from close observation of animal behaviour, not from a list of animal moves.",
+   "evidence": "Global Times, 21 Aug 2024 (staff climb; swordplay for the Daoist enemy; adapting to the story). Xinhua/China Daily, 1 Sep 2024 (opera elements; observation of animality). GamingBolt review (Pillar stance: stand on the staff).",
+   "for_us": "Keep the mechanic of a reference (what the body does: a climb, a weight shift, a head dart) and drop its choreography. For each character, write a short named list of observed traits (for example weight habits, head use, how it turns) and let the procedural layer read them as a few knobs, not as pose targets. This fits rule 7 (stylised, not templated) and the references-are-standards memory.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.globaltimes.cn/page/202408/1318458.shtml",
+    "https://www.chinadaily.com.cn/a/202409/01/WS66d3ad1aa3108f29c1fc96bb.html",
+    "https://gamingbolt.com/black-myth-wukong-review-martial-arts-at-its-finest"
+   ]
+  },
+  {
+   "title": "Generate reaction variants from one family, not one clip per direction",
+   "what": "Action counts rose with each platform: mobile enemies had about six or seven action sets, PC enemies a dozen or so, and single-player enemies up to a hundred each. A single head turn needed six or seven variants, and hits from different directions needed different reactions. The reference point was a Monster Hunter female Fire Dragon with over 200 actions. The team concluded that shortcuts would not avoid the count.",
+   "evidence": "IGN China studio profile, 2020 (keyword pass; monster action counts, the head-turn variants, direction-dependent hits, the Fire Dragon comparison).",
+   "for_us": "For hits and turns, use one reaction family parameterised by impact direction and yaw change: a few base clips, offset and blended across the hip, chest and head yaw channels, with a single code path (rule 1, one parry). This is what a blind author can generate and what a lint can check. This is my inference from their pain point, not a stated Game Science practice. Hit reactions are approved, so build behind a default-off flag (rule 12, rule 15) and test on one enemy first.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue"
+   ]
+  },
+  {
+   "title": "Lint for the twitch: too few clips read as convulsions",
+   "what": "In the final boss fight the large white wolf had too few action sets, so it made sudden, near-instant turns that looked like convulsing. The designer said this was accepted at first but not good enough once the public was watching. The same profile flags a slight sliding step on a fire-blade wolf and stiff group soldiers. The diagnosis given is too few action sets, not timing.",
+   "evidence": "IGN China studio profile, 2020 (final-fight turns; the sliding step; the group soldiers).",
+   "for_us": "Add a check to clip-lint.mjs on solved joints: a hip or chest yaw change over a few frames above a threshold is flagged as a snap, and a foot slide during contact is flagged. Pair with bounded transitions (round-1 E13: Holden's inertial easing) so a turn arrives instead of snapping. Cheap to add because clip-lint already loops over every clip.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue"
+   ]
+  },
+  {
+   "title": "Validate the whole action pipeline on one level, then make it the template",
+   "what": "The technical and animation systems were validated on the first level (Black Wind Mountain), and that level became the standard template for later levels. Creative mechanics kept iterating late in development, while the technical and action systems were fixed early.",
+   "evidence": "IGN China studio profile, 2020 (pilot level as template; late creative iteration).",
+   "for_us": "Validate the parry, impact and turn family on one enemy first and treat that enemy as the template every later enemy copies. Record which parts the pilot fixed. This matches AGENTS section 4 (build the system, not the piece).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue"
+   ]
+  },
+  {
+   "title": "Time-box each move in demo, variant and finish steps, then measure throughput",
+   "what": "The planned cadence per monster was two weeks: three days for a design demo, one week for its action set, and two weeks to finish. The team found this too optimistic, extended it and hired. At the time of the profile under a third of the planned enemy designs were done, against a plan of over a hundred enemies.",
+   "evidence": "IGN China studio profile, 2020 (cadence; the optimism; design progress).",
+   "for_us": "Set a per-move budget (a rough demo day, then variant time, then finish) and record the actual time per move on the board. Size later moves from measured throughput, not the plan. Low stakes, but cheap to adopt.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue"
+   ]
+  },
+  {
+   "title": "Write design intent as a constraint on the situation, not as a pose",
+   "what": "A designer wanted a ranged enemy's arrows met head-on, with no room to dodge sideways. The designer described the situation (a long narrow approach in front of the enemy), and the art director changed the layout (a path became a bridge) so the intent would happen. The intent drove level layout as well as the animation.",
+   "evidence": "IGN China studio profile, 2020 (archer enemy; path changed to a bridge).",
+   "for_us": "Let the authoring surface take intent sentences the lint can check, such as the strike must land head-on at range R, which compile to distance and facing constraints on the solver; the author then picks a pose that satisfies them. This connects to round 1 (E10 constraint sheet; E1 intent knobs). Any change to a level layout is a design decision, so ask the user before making one.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue"
+   ]
+  },
+  {
+   "title": "A contact move that cannot align gets cut",
+   "what": "A finisher where the protagonist grabs a wolf's jaws and tears them apart was dropped because alignment and clipping (hands on target, body penetrating) could not be solved in time; a replacement finisher shipped. The profile also dropped a mid-fight opening and a violent finisher that conflicted with the tone.",
+   "evidence": "IGN China studio profile, 2020 (dropped jaw-tear finisher for alignment and clipping; dropped hot opening).",
+   "for_us": "Contact moves (grips, locks, pulls) need an explicit alignment residual: the distance from hand or foot target to the contact point at each key, checked by the lint, with a planned fallback cut when it exceeds a threshold. Put it on the two-bone IK with lead compensation (round 1, E11), solved against the enemy's position at the contact frame, since the target moves.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue"
+   ]
+  },
+  {
+   "title": "Chain a heavy into a light combo to drop its wind-up",
+   "what": "Players can insert a heavy attack into the middle of a light combo for one focus point, getting the heavy's damage without its slow animation. Varied combos change with the active stance. Stance roster: Smash (head-on), Pillar (stand on the staff for long reach), Thrust (charge). The combo design trades resource for a skipped wind-up.",
+   "evidence": "Game Rant, 22 Aug 2024 (varied combos: one focus point, heavy mid-light-chain, no slow animation). GamingBolt review (stances: Smash, Pillar, Thrust).",
+   "for_us": "Build a heavy as a chain-in: reuse the light chain's frames, add a heavier hit event and a heavier recoil spring (round-1 E11 layer), instead of a separate slow wind-up. Leaves the approved light feel and the parry untouched (rule 12). Any resource cost in co-op needs a design decision from the user and a flag.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://gamerant.com/black-myth-wukong-unwritten-rules-combat-combos-respec-spirits-secrets/",
+    "https://gamingbolt.com/black-myth-wukong-review-martial-arts-at-its-finest"
+   ]
+  },
+  {
+   "title": "Commitment versus responsiveness: a trade to name, not copy",
+   "what": "A player-side essay argues that Elden Ring and Black Myth put animation completion ahead of input response, so the avatar finishes a started motion before reacting to a new button press. The essay was paywalled, so only the first part was read; it is one player's view, not a developer statement.",
+   "evidence": "Alex Rowe, Medium, 20 Sep 2024 (partial read of the public part; the commitment argument).",
+   "for_us": "Commit windows (the milliseconds of a move that ignore new input) can be measured on solved clips and exposed per move. This conflicts with rule 6 (everything player driven, no quantising) and with perceived speed, so do not adopt it. Raise it as a trade-off at the next feel pass if the user wants to hear it.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://xander51.medium.com/black-myth-wukong-heavy-animation-done-right-18955c96f544"
+   ]
+  },
+  {
+   "title": "Pick one lineage for the stylisation and write it down",
+   "what": "The Unfinished ending (a cutscene, not gameplay) uses lianhuanhua comic-panel styling, draws its line on the baimiao ink-line tradition (after Li Gonglin), and studied cloth folds in Dunhuang murals. The director said he deliberately avoided contemporary animation techniques.",
+   "evidence": "China Daily, Animating tradition, 30 Oct 2024 (full read: the lineage choice; avoiding contemporary technique).",
+   "for_us": "The ink-silhouette look could name one lineage (for example the baimiao line) as its stylisation rule in docs/GDD.md, with an explicit list of what is out. This is a look decision: no change to the approved look without the user (rule 12). Cutscene craft does not transfer to gameplay animation.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.chinadaily.com.cn/a/202410/30/WS67218152a310f1265a1ca595.html"
+   ]
+  },
+  {
+   "title": "Count camera cuts in a reference fight before tuning camera tools",
+   "what": "The team studied God of War 3's Kratos-versus-Poseidon fight and found over half of it carried by camera transitions, then concluded a dedicated camera director and polished camera tools were needed. The profile says the team had no prior cinematic camera experience and was short on that skill.",
+   "evidence": "IGN China studio profile, 2020 (God of War 3 boss study; the camera-director conclusion).",
+   "for_us": "Before tuning the camera, tally a reference fight's shot changes against its body motion per second, to set how much of the combat's read depends on framing. The camera rule holds (offsets, composed shots, lag and shake allowed; never yaw by itself, rule 5). This is an analysis with no build needed yet.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.globaltimes.cn/page/202408/1318458.shtml",
+  "https://www.chinadaily.com.cn/a/202409/01/WS66d3ad1aa3108f29c1fc96bb.html",
+  "https://chinaminutes.com/2024/08/27/black-myth-wukong-motion-capture-behind-the-scenes/",
+  "https://www.chinadaily.com.cn/a/202410/30/WS67218152a310f1265a1ca595.html",
+  "https://www.ign.com.cn/blackmythwukong/29838/interview/ign-du-jia-hei-shen-hua-wu-kong-bao-hong-zhi-hou-wo-zou-jin-liao-you-xi-ke-xue",
+  "https://gamerant.com/black-myth-wukong-unwritten-rules-combat-combos-respec-spirits-secrets/",
+  "https://gamingbolt.com/black-myth-wukong-review-martial-arts-at-its-finest",
+  "https://en.wikipedia.org/wiki/Black_Myth:_Wukong",
+  "https://xander51.medium.com/black-myth-wukong-heavy-animation-done-right-18955c96f544 (partial: paywalled, archive copy)",
+  "https://www.guancha.cn/fengji/2020_08_25_562779_2.shtml (checked: business and design philosophy, little animation content)"
+ ],
+ "leads": [
+  "Unreal Fest Seattle 2024 opening session (YouTube; cited on the Wikipedia page; a keynote with a Feng Ji video message, not checked): https://www.youtube.com/watch?v=UnrealFest2024 is not the exact ID, search the Unreal Fest 2024 opening session title",
+  "IGN video: Naruto animator directed some Black Myth: Wukong cinematics (28 Aug 2024): https://www.ign.com/videos/naruto-animator-directed-some-of-black-myth-wukongs-epic-cinematics-ign-the-fix-entertainment (video, not read)",
+  "Yin Kai interview videos in Chinese with captions disabled or blocked from this machine: https://www.youtube.com/watch?v=7OxkqsOBLNU (China Youth Daily), https://www.youtube.com/watch?v=2xP4Cic-Fvc (on the spirit of leaping and traversing), https://www.youtube.com/watch?v=sdXxACa8etg and https://www.youtube.com/watch?v=oocjUAsK7Z0 (TV interviews), https://www.youtube.com/watch?v=IH9m0smW_HM (China News Service). Listen for the staff routine and the capture-direction workflow.",
+  "Chinese action-system analysis, about 10k characters: https://www.youtube.com/watch?v=LPGckspSuhY (captions disabled). A written version may exist on Bilibili or Zhihu.",
+  "Chinese action-design commentary: https://www.youtube.com/watch?v=F0DNYjC02PI (captions disabled).",
+  "Behind-the-scenes mocap videos (captions disabled or blocked): https://www.youtube.com/watch?v=rGkRvWPQBso, https://www.youtube.com/watch?v=mb4vw0A8Dv4, https://www.youtube.com/watch?v=4vVb-Oi-hhs (The Making of Black Myth: Wukong; retry captions later).",
+  "GDC Vault: check for a Game Science session with a member login (the vault search returned a members-only notice; no Black Myth talk was visible).",
+  "Full text of the Medium essay (paywalled) if the user has access.",
+  "Unverified, from memory, to check: Monster Hunter female Fire Dragon action-set count (a Game Science claim, not checked against Capcom sources)."
+ ]
+}

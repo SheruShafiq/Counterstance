@@ -1,0 +1,147 @@
+{
+ "talk": "NOT FOUND: no CEDEC or CEDIL session on Demon Slayer / Hinokami Chronicles animation by CyberConnect2. Nearest real talk: \u5927\u585a\u822a\u8f1d (CyberConnect2 effects section lead), \"CC2\u6d41\uff01\u30d3\u30b8\u30e5\u30a2\u30eb\u30a8\u30d5\u30a7\u30af\u30c8\u30a2\u30fc\u30c6\u30a3\u30b9\u30c8\u5165\u9580\u8b1b\u5ea7\", CEDEC+KYUSHU 2023, 2023-11-25 (CEDIL 2858). Its slides are login-only, so the content is not readable here.",
+ "read": "article/summary",
+ "summary": "I could not find the named talk. The CEDEC Digital Library (CEDIL) full-text search returns no session for \u9b3c\u6ec5\u306e\u5203, \u30d2\u30ce\u30ab\u30df, Demon Slayer or the English CyberConnect2, and the 59 sessions linked to CyberConnect2 (2009 to 2026) include no Hinokami animation talk. The one Hinokami credit I found sits in a speaker profile (the 2023 effects lecture), which the search does not index, so the index is not a complete test. Web search here (DuckDuckGo, Bing, Google HTML) returned 403 or unrelated pages, and YouTube captions were rate-limited (429) or IP-blocked, so no transcript or slide text was reachable. What I did read: CEDIL abstracts for CyberConnect2 talks from 2009, 2010, 2011, 2015, 2016, 2019, 2022, 2023 and one 2026 rig talk; the Japanese Wikipedia page for the game (pairs, shared gauges, UE4); and the metadata of two Demon Slayer development videos, which are promotional (the TraitorPC one is a meme video). Every finding is abstract-level: none has frame counts, timings or slide content, and the slides (PDF or pptx) sit behind CEDEC login, which I did not use. The highest-value next step is for the user to download the 2023 effects lecture PDF with their own CEDEC login and share it, since it is the only Hinokami-credited technical talk I found. Yield note on the user's point about fan-out: more agents on this talk would not find a new source, because the CEDIL index is the limit and it is now covered.",
+ "findings": [
+  {
+   "title": "Hinokami-credited effects lecture: hit feel and readability as the brief",
+   "what": "CyberConnect2's effects section lead (\u5927\u585a\u822a\u8f1d) gives a 60-minute intro to game visual effects: tools, production flow and craft, drawn from CC2's own assignment work. The abstract says effects should make a hit feel responsive and make what is happening readable. His CEDIL profile lists \u9b3c\u6ec5\u306e\u5203 \u30d2\u30ce\u30ab\u30df\u8840\u98a8\u8b5a among his titles. No numbers in the abstract.",
+   "evidence": "CEDIL 2858 (CEDEC+KYUSHU 2023, 2023-11-25): abstract paragraph 1 and speaker profile. Slides PDF 'CC2\u6d41\uff01\u30d3\u30b8\u30e5\u30a2\u30eb\u30a8\u30d5\u30a7\u30af\u30c8\u30a2\u30fc\u30c6\u30a3\u30b9\u30c8\u5165\u9580\u8b1b\u5ea7_CEDEC+KYUSHU 2023_\u5927\u585a\u822a\u8f1d.pdf' is login-only and was not read.",
+   "for_us": "Maps directly onto FB-720 (impact system) and rules 3 and 7: an effect that answers the hit and tells the player what happened is the target. Ask the user to share the PDF; it is the single most useful file for the impact work. Rule fit: fine, but check any freeze the slides name against the 55 ms parry cap (rule 2).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/2858"
+   ]
+  },
+  {
+   "title": "Cel shading on deferred rendering in UE4: the anime look had to be rebuilt",
+   "what": "CEDEC 2019 talk by \u82a6\u585a\u6167\u7950 (CC2 technical artist). CC2 has built cel-shaded games for years; its UE4 projects moved from forward to deferred rendering, which the abstract calls a poor match for cel shading. The talk covers how the anime look was kept on deferred, with UE4 case studies. The speaker's profile also names a NICOGRAPH 2018 talk on evolving anime expression in 3D games (not located).",
+   "evidence": "CEDIL 2163 (CEDEC 2019, 2019-09-05): abstract and the lessons list. Slides (pptx) login-only. The abstract does not name Hinokami; linking it to the game is an inference from the game's UE4 engine entry on Japanese Wikipedia and the 2019 timing.",
+   "for_us": "Our renderer is forward three.js with ink silhouettes and rim light. The talk is a warning: a deferred or post pass to get the look would cost phone frames (rule 10) and may fight the cel edge. Keep the look on the forward path unless measured otherwise, and check any outline pass on the iPhone 15 Pro target.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/2163",
+    "https://ja.wikipedia.org/wiki/%E9%AC%BC%E6%BB%85%E3%81%AE%E5%88%83_%E3%83%92%E3%83%8E%E3%82%AB%E3%83%9F%E8%A1%80%E9%A2%A8%E8%AD%9A"
+   ]
+  },
+  {
+   "title": "In-house effect tooling is the norm, because CG packages do not cover game effects",
+   "what": "CEDEC 2010 FX round table with effect artists from Sega, Square Enix and CC2 (CC2 participant: director \u4e0b\u7530\u661f\u5150). The abstract says most teams build their own effect environments beyond standard CG tools, and that trial and error falls on each artist.",
+   "evidence": "CEDIL 361 (CEDEC 2010, 2010-09-01): abstract. Slides C10_P0065.pdf login-only.",
+   "for_us": "All-code effects (rule 9 and the all-code rule) are the norm, not an outlier. Invest in a shared effect bench of the kind dev/tools fx-booth already is, instead of per-effect one-offs. Process lesson only; no technique named.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/361"
+   ]
+  },
+  {
+   "title": "One workflow and one game-system library across titles since the PS2 era",
+   "what": "CC2 postmortem on its shared game-system workflow (CEDEC 2010, speaker \u5b87\u4f50\u898b\u516c\u4ecb, technical development chief). It analyses what changed over about ten years, what broke, and where efficiency should go next, from a small developer's view.",
+   "evidence": "CEDIL 307 (CEDEC 2010, 2010-08-31): abstract. Slides C10_P0085.pdf login-only.",
+   "for_us": "Matches AGENTS section 4.1 ('build the system, not the piece'). Abstract only; the analysis is in the slides.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/307"
+   ]
+  },
+  {
+   "title": "Shared middleware across studios: friction comes from differing looks, not code",
+   "what": "CEDEC 2010: Bandai Namco's in-house NU library was lent free of charge to CC2 for Naruto Storm (PS3, 2009) and its sequel. The speakers' message says projects sharing one tool want different looks and pipelines, so a choice made for one breaks another.",
+   "evidence": "CEDIL 328 (CEDEC 2010, 2010-08-31): abstract and the speakers' message. Slides C10_P0323.pdf login-only.",
+   "for_us": "Keep per-hero look settings (rule 3: Clyde and Vee differ) separate from any shared path, so a common change cannot flatten one hero's look. Low potential for animation itself.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/328"
+   ]
+  },
+  {
+   "title": "Animators pulled into rig and setup; the technical artist role was unclear",
+   "what": "CEDEC 2009 round table (third edition) with Bandai Namco senior animator \u91d1\u4e45\u4fdd\u54f2\u4e5f, CC2 game director \u4e0b\u7530\u661f\u5150 and CC2 senior designer \u6885\u7530\u516c\u4e00 (motion director on Naruto Ultimate Hero and Storm). The abstract says animators and ex-animators routinely did rig and character setup, and that the technical artist role was new, hard to evaluate and far from classic animation work.",
+   "evidence": "CEDIL 276 (CEDEC 2009, 2009-09-03): abstract and speaker profiles. Slides RT0903-1450.pdf login-only.",
+   "for_us": "Our author is a blind LLM and the user is the director, so the same split (who writes the rig-side logic) recurs. It suggests the author-facing controls should read like an animator's handles (named, few) rather than solver terms.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/276"
+   ]
+  },
+  {
+   "title": "Timed, uncut, from-brief animation challenge: three animators, two hours, 3D tools only",
+   "what": "CEDEC CHALLENGE 2011: three game-studio animators, one from CC2 (\u5409\u7530\u5143\u7f8e), built a finished piece in two hours in a training room using only 3D keyframing. It was recorded uncut and posted to the CEDEC Niconico channel. The panel walks through their tips and their choices of staging and acting from a text brief.",
+   "evidence": "CEDIL 625 (CEDEC 2011, 2011-09-08): abstract and the video list. Footage on Niconico was not reached.",
+   "for_us": "A cheap way to see real keyframe order and held-pose decisions from a brief. A timed, uncut pass (the user's own, or a comparison against the blind author's output) would show what the author skipped. Fits rules 7 and 8 (hand keys, no on-twos).",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/625"
+   ]
+  },
+  {
+   "title": "2016 round table: anime-studio CG and game technical artists on the limits of 3D anime",
+   "what": "CEDEC 2016 round table: Sunjigen's CG supervisor (anime CG studio, cel-shaded TV work), Arc System Works' Guilty Gear Xrd technical artist (\u672c\u6751 C. \u7d14\u4e5f), a director from \u795e\u98a8\u52d5\u753b and CC2's \u82a6\u585a\u6167\u7950 compare how 3D anime expression was built and what room is left. The Xrd speaker's message: small changes in approach, or one extra step, can change the picture a lot.",
+   "evidence": "CEDIL 1574 (CEDEC 2016, 2016-08-24): abstract and speaker messages. Slides C16_143.pdf login-only.",
+   "for_us": "Cross-checks the Xrd finding already in RESEARCH (Motomura, GDC 2015); the anime-studio side is the part not yet in our notes. Whether the anime CG side steps on ones is not in the abstract, so rule 8 still needs the slides.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/1574"
+   ]
+  },
+  {
+   "title": "Hinokami's pair design: a shared gauge for assist and swap, and a meter from hitting or being hit",
+   "what": "Japanese Wikipedia on the game: play is in pairs, with an assist (\u5171\u95d8\u6280) and character swap that spend a shared co-op gauge. The special-move gauge fills by hitting or by being hit, up to three stocks. The game is on UE4. This is a design fact, not an animation technique.",
+   "evidence": "ja.wikipedia \u9b3c\u6ec5\u306e\u5203 \u30d2\u30ce\u30ab\u30df\u8840\u98a8\u8b5a, \u6982\u8981 section (secondary source, not primary).",
+   "for_us": "Rule 11 (co-op first): a shared meter must work for both players. 'Taking a hit fills the meter' is a design idea to test, but it must not change the approved parry feel (rule 12).",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E9%AC%BC%E6%BB%85%E3%81%AE%E5%88%83_%E3%83%92%E3%83%8E%E3%82%AB%E3%83%9F%E8%A1%80%E9%A2%A8%E8%AD%9A"
+   ]
+  },
+  {
+   "title": "Auxiliary joints inside Maya: conditional rules plus simple dynamics an artist can tune",
+   "what": "CEDEC 2026 rig talk (2026-07-22): auxiliary joints for costume models run on conditional automatic control plus a simple dynamics model, not heavy solvers, so one artist can build, tune and check sway and follow inside Maya. The talk reports fewer per-costume fixes and no extra hand animation for costume variants. Speaker company not captured in the listing.",
+   "evidence": "CEDIL 3408 (CEDEC 2026, 2026-07-22): abstract only.",
+   "for_us": "Matches our springs on cloth and hair and the procedural rig layers: prefer readable conditional rules and a small spring over a solver, and keep phone cost low (rule 10). The Motorica talk (CEDIL 3407, same CEDEC) is a separate lead on motion matching.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/3408"
+   ]
+  }
+ ],
+ "leads": [
+  "CEDIL 2858 slides (PDF, login-only): the single most useful file; the user can download it with their own CEDEC login and share it",
+  "CEDIL 2163 slides (pptx, login-only): UE4 deferred cel-shading case studies",
+  "NICOGRAPH 2018 talk by \u82a6\u585a\u6167\u7950, '3D\u30b2\u30fc\u30e0\u958b\u767a\u306b\u304a\u3051\u308b\u30a2\u30cb\u30e1\u8868\u73fe\u306e\u9032\u5316\u3068\u305d\u306e\u624b\u6cd5' (named in CEDIL 2163's speaker profile; not located)",
+  "CGWORLD Creative Conference 2015 and KYUSHU CEDEC 2015 talk on real-time anime expression by the same speaker (CEDIL 1399, slides KYC15_8.pptx, login-only)",
+  "CEDIL 276 slides RT0903-1450.pdf (2009 animator vs TA round table, login-only); CEDIL 1574 slides C16_143.pdf (2016 round table, login-only); CEDIL 361, 307, 328 slides (2010, login-only)",
+  "CEDEC CHALLENGE 2011 uncut recordings on Niconico (CEDIL 625): the actual keyframe process; not reached",
+  "CyberConnect2 official YouTube: '\u30b9\u30bf\u30b8\u30aa\u30ab\u30e9\u30fcVS\u30b5\u30a4\u30d0\u30fc\u30b3\u30cd\u30af\u30c8\u30c4\u30fc \u30ac\u30c1\u30f3\u30b3\uff01\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u5bfe\u6c7a\uff01' (IlRU_J5qYg0) and the 'Artist Edition' composition seminar, Ep1 (vsPe5YbkhXE); captions could not be fetched (YouTube 429 and IP block)",
+  "CEDEC 2026 Motorica talk, 'Fast and Scalable Animation Workflow for Modern Gameplay' (CEDIL 3407; YouTube L38gnEPZpUw): generative AI from small mocap data across state machine to motion matching, with trajectory, transitions and coverage; a vendor talk, abstract read only",
+  "CEDIL 2676 (CEDEC+KYUSHU 2022, CC2 director): storytelling without cutscenes or text volume, from \u6226\u5834\u306e\u30d5\u30fc\u30ac; relevant to rule 6 (story in scenes), not to animation",
+  "Aniplex and Gematsu Demon Slayer development reports (YouTube ooGGUiLZnwE, SfhIHhYxPz4, UpCrWNZokvs, AoIkAkneCeI): promotional, low technical value; captions blocked"
+ ],
+ "found": [
+  "https://cedil.cesa.or.jp/cedil_sessions/search?q=%E3%82%B5%E3%82%A4%E3%83%90%E3%83%BC%E3%82%B3%E3%83%8D%E3%82%AF%E3%83%88%E3%83%84%E3%83%BC (CyberConnect2 session list, pages 1 to 3, 59 sessions)",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/2858",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/2163",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1399",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1574",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/625",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/361",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/307",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/328",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/276",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/2676",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3408",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3407",
+  "https://ja.wikipedia.org/wiki/%E9%AC%BC%E6%BB%85%E3%81%AE%E5%88%83_%E3%83%92%E3%83%8E%E3%82%AB%E3%83%9F%E8%A1%80%E9%A2%A8%E8%AD%9A",
+  "YouTube metadata only: LTAvwOxHRd0 (TraitorPC, meme video) and UpCrWNZokvs (Gematsu, promotional)"
+ ]
+}

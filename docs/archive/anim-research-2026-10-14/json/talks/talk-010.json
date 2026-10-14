@@ -1,0 +1,90 @@
+{
+ "talk": "\u300e\u30b9\u30c8\u30ea\u30fc\u30c8\u30d5\u30a1\u30a4\u30bf\u30fc6\u300f\u306e\u4e16\u754c\u306b\u751f\u547d\u3092\uff01\uff5e\u7269\u7406\u30b7\u30df\u30e5\u30ec\u30fc\u30b7\u30e7\u30f3\u3092\u6d3b\u304b\u3057\u305f\u30a2\u30cb\u30e1\u7269\u7406\uff5e (\"Bringing life to Street Fighter 6: anime physics using physics simulation\"). CEDEC 2024, Capcom. Speakers as printed on the session page: \u7576\u9298 \u9f8d\u53f8, \u30bf\u30a4 \u30ac\u30a4\u30d2\u30e7\u30a6, \u5c71\u672c \u512a\u5948, \u6edd \u5d07\u6d77. Hall 1, 23 Aug 2024, 11:10-12:10, regular session, category VA, keyword Animation (3D).",
+ "read": "article/summary",
+ "summary": "The SF6 talk I could reach is CEDEC 2024's session on SF6 physics: hair and cloth sway, subtle muscle jiggle, and stage breakables. It is a secondary-motion talk, not a skeletal or pose-authoring talk, so it fits our spring and breakable work more than the pose gap in the digest. I did not read the talk body. Its lecture slides sit behind a CEDiL login (a zip download), the CEDEC page has no video or transcript, and YouTube caption requests returned HTTP 429 for both the Capcom mocap video and the CEDEC 2024 Tekken 8 talk. The findings therefore come from the CEDEC session page (abstract and speaker messages), read from a cached copy at /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/sf6/cedec_sf6_physics.html, so every finding is at abstract level with no numbers, frame counts, or [mm:ss] or slide references. Round 1 had no SF6 talk content; its E4 and E13 notes only mention SF6 in passing. Search routes that failed: DuckDuckGo (HTTP 403), Bing and Brave (unrelated results), GDC Vault search (client-side render). The GDC 2023 and 2024 browse listings show no Capcom animation session. The cached files in scratchpad/sf6 were produced by an earlier run of this lookup (16:40 to 17:01); I read them and re-fetched the GDC and Wikipedia pages. One process slip: I wrote a probe file to /tmp and deleted it. Not checked: any slide, frame data, numbers, the Tekken 8 talk body, and the God of War physics talk.",
+ "findings": [
+  {
+   "title": "Secondary-motion layer list: hair, cloth and muscle jiggle named as part of character life",
+   "what": "The session premise is that a character's life comes from more than motion and voice: hair and clothing sway and subtle muscle jiggle add appeal and punch. Capcom built these as a physics/cloth layer for SF6. Muscle jiggle is named explicitly; our rig has springs on cloth and hair but no soft-tissue channel.",
+   "evidence": "CEDEC 2024 session page (https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d), session content, first paragraph. Abstract only; no [mm:ss] or slide reached.",
+   "for_us": "Add a soft-tissue spring channel (thigh, upper arm, torso lag) driven by limb acceleration after the kinematic pose is solved, with the amplitude low and one setting per hero (rule 10). It must not change the authored pose (rule 7, the approved look); judge it beside approved clips in play, and keep it out of the kinetic-chain delays. Check its cost with dev/scenarios/phone.js.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d"
+   ]
+  },
+  {
+   "title": "One owner for physics and cloth, not per-artist patches",
+   "what": "The speakers say physics and cloth were done on the side by model, background and VFX artists, which produced weak ideas, low quality and high processing load. Capcom set up a dedicated physics/cloth section to fix it. Speaker profiles: VFX (joined 2021 and 2020), a Houdini background-sim specialist (joined 2022), and a technical manager with credits from Onimusha through SF6.",
+   "evidence": "CEDEC 2024 session page, speaker messages (\u6edd \u5d07\u6d77) and speaker profiles.",
+   "for_us": "Matches 'build the system, not the piece': one secondary-motion module (springs, jiggle, breakables) with one shared cost budget and one settings row, not a spring per character. Claude owns the whole project, so the equivalent is one tuning surface per hero, not a patch per move.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d"
+   ]
+  },
+  {
+   "title": "Background props sway and break as staged entertainment",
+   "what": "The second half covers stage objects that sway and break in a satisfying way in Fighting Grounds mode, staged so the reaction lifts the match. The framing is entertainment staging, not physical accuracy: the choice is what breaks, how far, and for how long.",
+   "evidence": "CEDEC 2024 session page, session content second paragraph ('background objects ... sway and break ... entertainment'); speaker message \u7576\u9298 \u9f8d\u53f8 names Fighting Grounds.",
+   "for_us": "Our breakables.js already exists. The rule 'every hit is an impact the world answers' fits, and the talk suggests tuning reaction by how it reads and feels, by eye, not by realism. Breaks stay player-driven (rule 6) and never slow the clock (rules 2 and 4). Keep the reaction scale behind a setting (rule 10).",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d"
+   ]
+  },
+  {
+   "title": "Offline simulation for stage pieces (Houdini), baked for runtime",
+   "what": "One presenter's profile says he specialises in background simulation in Houdini. The abstract does not say whether results are baked or run live. Inference only: sims could run offline, with runtime receiving keyframes, spring parameters or precomputed fracture paths.",
+   "evidence": "CEDEC 2024 speaker profile (\u30bf\u30a4 \u30ac\u30a4\u30d2\u30e7\u30a6, joined 2022, Houdini background sims). Unverified: no slide or video was reached.",
+   "for_us": "The browser cannot run Houdini, but a baked fracture set or a sway-curve table is cheap on an iPhone (rule 10). This is my inference; confirm before building.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d"
+   ]
+  },
+  {
+   "title": "Physics cost named as a problem; budget it before adding content",
+   "what": "The speakers say ad hoc physics raised processing load and lowered quality, and present the dedicated section as the remedy. They describe the section as still a small group.",
+   "evidence": "CEDEC 2024 session page, speaker message from \u6edd \u5d07\u6d77.",
+   "for_us": "Set a per-frame budget for springs and breakables on the iPhone target (120 fps, rule 10). Add a scale setting for each layer, and measure with the phone scenario (dev/scenarios/phone.js) before adding more layers.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d"
+   ]
+  },
+  {
+   "title": "Capcom mocap studio practice: actor and operator interviews, a stance rebuilt as a demo",
+   "what": "From the video's own description, not the talk: Capcom's public video shows its motion-capture studio, interviews an actor and an operator, and rebuilds the Monster Hunter Rise Suigetsu stance as a demonstration. The description gives no numbers.",
+   "evidence": "YouTube description of https://www.youtube.com/watch?v=FNB_S1AOAwU (chapters 0:21, 1:15, 3:18, 8:24, as listed by the uploader; not checked against the footage).",
+   "for_us": "Supports the own-capture route from round 1 (E18): capture the actor, then review the take with the performer on screen while it is still fresh. Cheap to adopt. The source is a description only, so verify before relying on it.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=FNB_S1AOAwU"
+   ]
+  }
+ ],
+ "found": [
+  "https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d (read from cached copy at /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/sf6/cedec_sf6_physics.html)",
+  "https://cedec.cesa.or.jp/2024/session (CEDEC 2024 session list, cached at scratchpad/sf6/cedec2024_sessions.txt)",
+  "https://cedil.cesa.or.jp/cedil_sessions/search?q=%E7%89%A9%E7%90%86%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3 (CEDiL listing of physics sessions; the SF6 physics talk is not in it)",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3094 (cached; a different SF6 CEDEC 2024 talk on AI matchmaking, shows lecture materials need login)",
+  "https://www.youtube.com/watch?v=FNB_S1AOAwU (description read from cached watch page; captions blocked, HTTP 429)",
+  "https://www.gdcvault.com/browse/gdc-23 and https://www.gdcvault.com/browse/gdc-24 (partial listings; no Capcom animation session)",
+  "https://en.wikipedia.org/wiki/Street_Fighter_6 (no GDC or CEDEC citations)"
+ ],
+ "leads": [
+  "CEDEC 2024 'God of War, God of War Ragnar\u00f6k\u306b\u304a\u3051\u308b\u7269\u7406\u30b7\u30df\u30e5\u30ec\u30fc\u30b7\u30e7\u30f3\u6d3b\u7528\u30c6\u30af\u30cb\u30c3\u30af' (Santa Monica Studio, \u677e\u751f \u88d5\u53f2), 22 Aug 2024 10:50. Character secondary physics; likely closer to our spring work than the SF6 talk. Listed at https://cedil.cesa.or.jp/cedil_sessions/search?q=%E7%89%A9%E7%90%86%E3%82%B7%E3%83%9F%E3%83%A5%E3%83%AC%E3%83%BC%E3%82%B7%E3%83%A7%E3%83%B3. Not read.",
+  "CEDEC 2024 '\u300e\u9244\u62f38\u300f\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u6280\u8853 \uff5e\u9244\u62f37\u304b\u3089\u306e\u9032\u5316' (Bandai Namco Studios). Fighting-game animation pipeline, the strongest unread lead for character motion. https://www.youtube.com/watch?v=hazcBPLbY5A. Captions blocked (HTTP 429); not read.",
+  "CEDEC 2025 '\u89e6\u3063\u3066\u697d\u3057\u3044\uff01\u300e\u30a2\u30b9\u30c8\u30ed\u30dc\u30c3\u30c8\u300f\u306e\u7269\u7406\u30b7\u30df\u30e5\u30ec\u30fc\u30b7\u30e7\u30f3\u3068\u30b0\u30e9\u30d5\u30a3\u30c3\u30af\u30b9\u306e\u821e\u53f0\u88cf' (Sony Interactive, \u5409\u7530 \u5320), 24 Jul 2025. Physics that feels good to touch. Not read.",
+  "CEDEC 2026 'GPGPU \u00d7 \u30af\u30ed\u30b9\u30b7\u30df\u30e5\u30ec\u30fc\u30b7\u30e7\u30f3\uff1a\u7269\u7406\u521d\u5fc3\u8005\u3067\u3082\u300c\u30ea\u30c3\u30c1\u306a\u5e03\u8868\u73fe\u300d\u3092\u81ea\u5728\u306b\u64cd\u308b' (Spark, \u5c0f\u6797 \u65b0\u6c70), 22 Jul 2026. Cloth for non-specialists. https://www.youtube.com/watch?v=(search: CEDEC2026 GPGPU cloth). Not read.",
+  "CAPCOM R&D RE:2022 '\u30e2\u30f3\u30b9\u30bf\u30fc\u306e\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u306b\u96a0\u3055\u308c\u305f\uff13\u3064\u306e\u79d8\u5bc6' (Capcom animation talk on RE Engine creatures). https://www.youtube.com/watch?v=wgynUttdXyg. Not read; captions likely blocked.",
+  "Capcom '\u3082\u3063\u3068\uff01Capcom #1 \u30e2\u30fc\u30b7\u30e7\u30f3\u30ad\u30e3\u30d7\u30c1\u30e3\u30fc\u306e\u4e16\u754c' (https://www.youtube.com/watch?v=FNB_S1AOAwU). Studio tour, actor and operator interviews. A transcript would show the capture workflow; captions blocked."
+ ]
+}

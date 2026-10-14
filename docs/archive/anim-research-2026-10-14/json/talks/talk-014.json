@@ -1,0 +1,64 @@
+{
+ "talk": "Devil May Cry 5: Creating a Standout Action Game (Hideaki Itsuno, Michiteru Okabe, Matt Walker, Capcom), GDC 2019 via GDC Festival of Gaming. The CEDEC 2019 DMC5 animation talk named in the brief was not found on CEDiL.",
+ "read": "article/summary",
+ "summary": "I did not read the DMC5 talk itself. The brief's CEDEC 2019 session does not exist in CEDiL's full CEDEC 2019 list (179 sessions paged and checked): no DMC, Devil May Cry, or RE Engine animation talk, and only one Capcom 2019 session (MH:W PC QA). The closest real match is the GDC 2019 talk \"Devil May Cry 5: Creating a Standout Action Game\" (YouTube CWi5gjxdh4o, 62.5 min). Only its description is known: Itsuno, Okabe and Walker discuss how the team makes standout action games through DMC5. Its captions are on YouTube but the transcript endpoints returned HTTP 429 (rate limit) for every attempt, and a background retry loop was still running when I stopped; no transcript was obtained, so no technique from the talk itself is verified. The New Frame Plus essay was not found (web search endpoints were blocked or returned unrelated pages). What I could read are two Capcom RE Engine animation session abstracts from CEDiL (CEDEC 2016 Resident Evil 7 animation, CEDEC 2018 RE Engine and DCC sync playback). Their slides need a CEDiL login. Findings below come from those abstracts and the talk description; none is a verified DMC5 animation technique. A fan video claiming DMC5 uses vertex animation textures is unverified and conflicts with the procedural direction, so I rate it low.",
+ "findings": [
+  {
+   "title": "RE Engine velocity-based FullBody IK: attacks change with approach speed",
+   "what": "CEDEC 2016 Capcom talk on Resident Evil 7 animation (Hashimoto Naoki, Capcom; slides C16_41.zip behind login) says enemy attacks were varied with a velocity-based FullBody IK. It also names LookAt plus strafe for enemy locomotion and IK foot planting, and says the attack variation runs from big moves to small ones. The abstract gives no numbers.",
+   "evidence": "CEDiL session 1493 abstract: '\u901f\u5ea6\u30d9\u30fc\u30b9\u306eFullbodyIK\u3092\u5fdc\u7528\u3059\u308b\u305f\u3081\u306e\u5de5\u592b' (ways to apply velocity-based FullBody IK), and attacks changed by it ('\u653b\u6483\u306e\u5909\u5316'). Also LookAt and strafe, and foot IK for ground contact.",
+   "for_us": "Our rig has two-bone IK and no full-body solver. A cheap version fits our rules: scale a few procedural channels (reach, hip drop, lean) by the approach speed of the attack, so one authored attack reads differently at different speeds without a new blind pose. This is a procedural layer, not a new keyframe, and it respects the no-slow-motion and player-driven rules. Thresholds would need tuning on approved clips.",
+   "potential": "medium",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/1493"
+   ]
+  },
+  {
+   "title": "Live DCC-to-engine animation playback to see edits in-game while authoring",
+   "what": "CEDEC 2018 Capcom talk (Uchiyama Soichi, Capcom RE Engine animation system) describes a sync-playback system: a DCC tool (Python plus socket/communication) drives the clip in the running game, so the animator sees the result in-engine while editing. The stated benefit is finding engine-side problems early and cutting man-hours. The talk says a simple Python and communication setup is enough.",
+   "evidence": "CEDiL session 1810 abstract: 'DCC\u30c4\u30fc\u30eb\u3092\u64cd\u4f5c\u3057\u306a\u304c\u3089\u3001\u30b2\u30fc\u30e0\u4e0a\u3067\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u3092\u30ea\u30a2\u30eb\u30bf\u30a4\u30e0\u306b\u78ba\u8a8d\u3059\u308b\u30ef\u30fc\u30af\u30d5\u30ed\u30fc' (watch the animation in-game in real time while operating the DCC tool), with the benefit of finding problems early and reducing effort.",
+   "for_us": "Our blind LLM author has no DCC view, so the analogue is a live loop: edit a clip file, the running harness reloads and renders it in the same frame. We already have pose-read, pose-sheet, moves and fx-booth; a hot-reload path that writes a frame to the harness would close the look-before-claim gap sooner. This is an authoring-workflow idea, not a motion technique.",
+   "potential": "medium",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/1810"
+   ]
+  },
+  {
+   "title": "Fan claim of vertex animation textures (VAT) in DMC5 is unverified",
+   "what": "A 2026 Biscuit Games fan video (about 9 min) claims the DMC5 'SSStyle' animation comes from baked vertex animation textures (VAT), not runtime rigging. It is a hobbyist analysis with no Capcom source given.",
+   "evidence": "Video description: 'The secret to the SSStyle of DMC is as simple as your ABCs... VAT! (Vertex Animation Textures)'. Chapters cover VAT, vertex, animation and texture. The creator is not Capcom.",
+   "for_us": "Baked animation textures would violate our rules: the look is code-driven and every pose must be procedural or authored as numbers, so VAT is out. Worth noting only as a warning that fan breakdowns are guesses, so any DMC5 claim needs the GDC transcript or a Capcom source before it is used.",
+   "potential": "low",
+   "sources": [
+    "https://www.youtube.com/watch?v=O-an9WxPmS0"
+   ]
+  },
+  {
+   "title": "GDC 2019 DMC5 talk: standout action design, transcript still pending",
+   "what": "The director (Itsuno), senior producer (Okabe) and producer (Walker) discuss the team's approach to standout action games through DMC5. The description is all I could read. Captions exist (Japanese auto track) but every fetch was rate-limited.",
+   "evidence": "Video description: 'Capcom's Hideaki Itsuno, director of multiple titles in the Devil May Cry series, partners with his colleagues Michiteru Okabe (senior producer) and Matt Walker (producer) to discuss the team's approach to making standout, impressive action games'.",
+   "for_us": "This is the best primary DMC5 source. Its value depends on the transcript: a rerun should read the full text for animation specifics (anticipation, hit-stop, cancel windows, camera during combos, animator review). Until then nothing from it should be used as a claim.",
+   "potential": "high",
+   "sources": [
+    "https://www.youtube.com/watch?v=CWi5gjxdh4o"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.youtube.com/watch?v=CWi5gjxdh4o (GDC 2019 DMC5 talk, description only)",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1493 (CEDEC 2016 RE7 animation abstract)",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1810 (CEDEC 2018 RE Engine DCC sync playback abstract)",
+  "https://www.youtube.com/watch?v=O-an9WxPmS0 (fan VAT video, description only)",
+  "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/dmc2/cedil2019.json (all 179 CEDEC 2019 sessions on CEDiL)"
+ ],
+ "leads": [
+  "GDC 2019 talk CWi5gjxdh4o: rerun the transcript (yt-dlp subtitles or youtube_transcript_api) after the 429 limit clears; the retry log is at scratchpad/dmc3/subs/retry_status.txt",
+  "CEDEC 2016 session 1493 slides C16_41.zip (CEDiL login needed; Hashimoto Naoki, Capcom, RE7 procedural animation)",
+  "CEDEC 2018 session 1810 slides CEDiL_1810_0.pptx (login needed; Uchiyama Soichi, Capcom)",
+  "CEDEC 2018 session 1841 (Capcom, RE Engine automatic performance reports) is not animation but may show RE Engine tooling",
+  "Biscuit Games fan video O-an9WxPmS0 (VAT claim, unverified; do not cite as Capcom)",
+  "GDC Vault may hold the 2019 talk slides; the page is members-only in this session",
+  "Verify the brief's New Frame Plus essay and the CEDEC 2019 DMC5 talk; neither was found"
+ ],
+ "summary_extra": "n/a"
+}

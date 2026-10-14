@@ -1,0 +1,69 @@
+{
+ "ref": "Grey's reel (https://x.com/A_Grey_Person/status/2110130711399448689, 63 s, 24 fps), the ronin piece 0 to about 8.3 s with 2D effects watermarked \"2DFX by Salvador Avila\". Frames read from docs/refs/x/agreyperson-2110130711399448689.mp4 and the keys PNG. Frame numbers n are reel frames at 24 fps (n = t x 24); multiply seconds by 2.5 for our 60 fps.",
+ "pose_language": "Low, wide and forward. Every action pose drops the hips and pushes the chest over the lead knee; the head leads, stays up and looks past the blade at the target. Arms are asymmetric and never mirrored: the lead arm is straight and the blade runs along its line, the rear arm is bent or trails open-handed. The silhouette is a line (the lunge, the thrust, the airborne diagonal, one straight run from rear toe to blade tip) or a ball (the fold, a rounded back with the head low); a pose halfway between the two is rarely held. The cloak is a trailing secondary that lifts in the fold and the air. Only one pose in the set is rounded (the fold); the rest keep a straight-line torso. Holds are short: the reel moves body-first, and the only long stillness is the finisher crouch.",
+ "key_poses": [
+  {
+   "moment": "Ready (n4, 0.17 s)",
+   "body": "Standing upright, feet about shoulder-width, weight even, knees soft. Torso near vertical, head level. Sword held low at the front hip, blade angled down-forward to the floor. Free arm relaxed at the side. Hips about half of standing height (eyeballed from 2D frames). Calm and tall; the one pose that is not low.",
+   "timing": "Before the first strike (lightning at 0.42 s)."
+  },
+  {
+   "moment": "Lunge extension (n16, 0.67 s; contact at n18, 0.75 s)",
+   "body": "Deep forward lunge. Lead knee bent past 90 degrees with the foot flat; rear leg straight back, rear heel lifted, toes on the floor. Hips dropped to about 0.4 of standing height and pushed forward. Torso leans forward about 25 to 30 degrees. Lead arm straight out at shoulder height, blade running along it (the blade's exact line is uncertain at this size). Rear arm bent back, hand open. Head up, eyes forward past the blade. At n18 a white crescent smear and spark fan sit on the tip.",
+   "timing": "Reaches the lunge by 0.67 s; contact at 0.75 s, the crescent frame."
+  },
+  {
+   "moment": "Squat cut, the big crescent (n36, 1.5 s)",
+   "body": "Wide squat with the lead knee bent and the torso leaning forward and turned open toward the target. Both arms out ahead at shoulder height, hilt near the hip, the blade drawn in a large arc from behind-left to front-right. This is the one frame with a solid black-and-white crescent in the first string. Hips about 0.4 of standing height. The body moves through n30 to n40 with no hold.",
+   "timing": "The sweep's crescent is one frame (1.5 s); the body is in motion before and after it."
+  },
+  {
+   "moment": "Deep fold, the still crouch (n30, 1.25 s)",
+   "body": "Torso folded forward almost horizontal, upper back rounded (the only curved spine in the set), head low at front-knee height. Lead leg bent deep, rear leg stretched behind with the foot on the toes. Arms low and forward, hands near the floor. Blade low along the floor pointing forward-left. Hips about 0.25 to 0.3 of standing height. Cloak lifted behind.",
+   "timing": "Calmest body window of the first string: frame-difference of the lower-left body crop reads 2.4 to 2.6 at 1.25 to 1.29 s, against 17 to 33 during the strikes at 1.33 to 1.6 s. About 4 to 5 frames, not 14."
+  },
+  {
+   "moment": "Airborne extension (n52, 2.17 s)",
+   "body": "In the air, body a long diagonal from the rear foot through the hips to the lead hand. Lead arm fully straight at the target, blade flat ahead with yellow contact sparks. Legs tucked under the hips, rear knee bent, cloak trailing. Head forward.",
+   "timing": "Air string from about 2.0 s; the hits land every 4 to 6 frames (2.17, 2.33, 2.58, 2.75, 2.92 s)."
+  },
+  {
+   "moment": "Charge crouch, the held finisher (n176 to n186, 7.33 to 7.75 s)",
+   "body": "Deepest pose in the piece: hips very low (about 0.2 of standing height), chest on the lead thigh, back rounded, shoulders forward, head low and forward, arms low. Sword held low beneath the body pointing left along the floor; rear leg straight out behind with the toes dug in. A purple lightning arc trails from the blade. Across 6.5 to 7.5 s the floor darkens from light grey to near black while he sinks.",
+   "timing": "About 0.4 s of near-stillness (7.50 to 7.90 s). The rocks and the dummy also hang still in this window, so the world stops too; that is a clock change, not a body hold."
+  },
+  {
+   "moment": "Thrust (n190, 7.92 s)",
+   "body": "Body extended horizontal: rear leg straight from hip to toe, lead knee bent, torso nearly flat, head low and forward. Lead arm straight, blade horizontal at chest height pointing forward-right at the dummy, a magenta cross-star along the blade and a black slash behind it.",
+   "timing": "Held one to two frames, then the white cut at about 7.92 to 8.25 s. The reveal sequence runs from about 5.4 s (red strokes) to 6.2 s (after-pose), and the thrust closes the piece."
+  }
+ ],
+ "rules_for_us": [
+  "Make the action keys lower. Eyeballed from these frames: standing about 0.5 of full height, lunges about 0.4, folds 0.25 to 0.3, the charge about 0.2. Our keys are tall (the research measured hip height at 0.87 of leg against 0.63 to 0.73 for references); the metric and basis differ, so measure the same share of leg on our keys in pose-read before changing anything.",
+  "The fold needs a curved spine. js/rig.js carries the torso as one straight hip-to-neck segment, so the rounded back of the fold cannot be expressed; approximate with cLean and hdP and expect the silhouette to be wrong until the curved-spine channel (CS-238 item 4) exists.",
+  "The lead arm is straight at contact and the rear arm is bent or trailing: keep the reach inside the arm (the research found 41 clips asking for more reach than the arm has), and let ik3's soft reach do the limit rather than a silent clamp.",
+  "The hold, corrected. The 14-frame body hold written into docs/guide/animation.md section 3 and RESEARCH.md is not visible in this reel: the body is calmest for 4 to 5 frames at 1.25 to 1.29 s, and no 14-frame stillness follows the first sweep at 1.5 s. The visible long stillness is the finisher's 0.4 s crouch (7.50 to 7.90 s), where the world also stops. Ship only the body-only hold (render-only, any input ends it, scaled by the blow's weight); a world stop is a clock change and runs against rules 2 and 4 (no slow motion, no shared-clock slowdowns in co-op). Re-measure the hold on our own frames, cropped to the body, not the full screen.",
+  "Stand low before a cut. Bober et al. 2016 (two epee fencers, lunge and fleche, 120 Hz) report that the knee angle and the hip flexions of both legs predict the weapon's speed (Bottoms et al., cited in it): the lower stance is the faster cut. That is an independent source for the animation.md rule that action keys sit lower than standing.",
+  "Peak velocity runs distal to proximal. Bober et al. 2016 found the wrist and elbow peak before the shoulder in both the lunge and the fleche, and cite Klinger and Adrian: the weapon moves before the front leg finishes. That agrees with our kinetic-chain delays; put the blade channel's peak ahead of the hip's and check the order with pose-read.",
+  "The crescent stays one frame: the solid crescent appears on single frames (1.5 s, and the airborne sweep at about 2.33 s), and the rest of the time there are thin arcs. Keep it as the one-frame effect CI-15 and point it along the blade's path.",
+  "Licence before any extraction. The reel is a third party's copyrighted video. Use these frames as study only: no frames or motion data from it ship, and any motion data derived from it counts as third-party motion data (the open licence question). Flag that before any capture."
+ ],
+ "pitfalls": [
+  "Hip heights and angles are eyeballed from 2D frames of a 3D model in perspective, with no calibration; treat them as +/-10 percent. The 0.2 to 0.4 shares are judgements, not measurements.",
+  "The stillness numbers come from frame-difference (signalstats, 0 to 255 scale) on a lower-left crop (x 0 to 640, y 320 to 720 at 1280x720) and a centre crop for the finisher; a few frames include effects in the crop, so the figures are indicative, not exact. Full-frame difference is dominated by effects and cuts and was not used.",
+  "No animator or fan commentary on this reel was reached. DuckDuckGo returned HTTP 403 for every query, Bing returned only El Salvador pages, a DuckDuckGo HTML fetch was refused, and the X post returned HTTP 402. The 2DFX artist's own page was not found. The 'what animators say' part of the brief is therefore unreached.",
+  "The character is described as Ganondorf-like in our notes; I did not confirm the model's origin.",
+  "The line-of-action and blade direction at the lunge (n16) are uncertain at this frame size; only the fold, the charge and the thrust are read with confidence.",
+  "The 14-frame hold in our notes is not reproduced (see rules); do not carry that number forward until it is re-measured."
+ ],
+ "sources_read": [
+  "docs/refs/x/agreyperson-2110130711399448689-keys.png (the key-frame sheet, read directly)",
+  "docs/refs/x/agreyperson-2110130711399448689.mp4 decoded with ffmpeg: contact sheets 0 to 4.5 s, 4.5 to 9 s and 9 to 13.5 s; pose sheets n4 to n54; hold sheets n18 to n70; finisher sheet n150 to n190; full-resolution crops at n30, n36, n180 and n190; frame-difference series for the full frame and two crops",
+  "docs/RESEARCH.md lines 1904 to 1935 (Grey's reel: the frame-by-frame ronin, the hold, the reveal, the charge)",
+  "docs/guide/animation.md sections 1 to 5 (posing, timing, the hold, effects, proposed checks)",
+  "scratchpad anim-research/RESEARCH_section.md (the round 1 and round 2 synthesis, the verified claims and what was not reached)",
+  "scratchpad anim-research/r1/_digest.md (the measurement table and the gaps; read in part)",
+  "scratchpad n6/polish_lunge_fleche_2016.txt: Bober, Rutkowska-Kucharska, Jaroszczuk, Barabasz and Woznica (2016), Pol J Sport Tourism 23:181-185, DOI 10.1515/pjst-2016-0023 (abstract, introduction, the Klinger and Adrian and Bottoms et al. summaries)",
+  "WebFetch attempts (x.com status: HTTP 402; Bing search: El Salvador results only; DuckDuckGo HTML: connection refused) and tools/websearch.py (DuckDuckGo: HTTP 403). No results usable for the artist or fan commentary."
+ ]
+}

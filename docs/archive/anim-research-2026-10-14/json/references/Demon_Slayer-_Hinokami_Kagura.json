@@ -1,0 +1,25 @@
+{
+ "ref": "Demon Slayer (ufotable): Hinokami Kagura's Flame Dance and Zenitsu's Thunderclap and Flash. Round 2, 2026-10-14. Paraphrased; no frames reproduced.",
+ "pose_language": "Flame Dance is a dance of repeated, economical cuts. Thunderclap is one iaijutsu line from a folded, still crouch. Angles are our keyed values, by eye against the user's clips; the anime joint angles were not measured.",
+ "key_poses": [
+  {
+   "moment": "Flame Dance coil",
+   "body": "Hips low, torso forward about 26 deg, turned away from the target, blade held low behind with the tip back.",
+   "timing": "Breath beat at 7.5-8.5 s in the user's clip."
+  },
+  {
+   "moment": "Thunderclap sleeping crouch",
+   "body": "Torso near flat, about 74 deg off vertical, head the lowest point, blade laid back along the hip.",
+   "timing": "About 2 s of stillness before the strike (ep 12)."
+  }
+ ],
+ "rules_for_us": [
+  "Both families are approved. Treat the reference as a measured target for checks; any change to an approved cut is the user's call."
+ ],
+ "pitfalls": [
+  "No frames were measured; joint angles are by-eye estimates."
+ ],
+ "sources_read": [
+  "Repo docs/RESEARCH.md, js/anims.js, js/counters.js; pose-read.mjs (read-only)."
+ ]
+}

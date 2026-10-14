@@ -1,0 +1,243 @@
+{
+ "track": "N9-perception",
+ "summary": "No breakthrough from perception science alone, but four findings are cheap to act on and bear directly on the blind author and the parry. (1) Causal reads of a blow need the reaction within tens of ms of contact (Scholl and Nakayama 2002: 50 ms context, broken by 200 ms asynchrony), so contact-to-reaction lag becomes a lint in frames. (2) Heaviness reads come mainly from lift velocity, with dwell and extrinsic size as the other cues (Shim and Carlton 1997; Runeson 2013), so weight can be carried by the velocity profile of one parry rather than a deeper freeze. (3) Authoring can use a low-dimensional basis: walking postures are 84% first-component variance (Troje 2002), and caricature extrapolation in such spaces is recognised better than the originals (Hill and Pollick 2000; Pollick et al. 2001). (4) Contrast sets perceived speed (Brooks and Thompson 2016), which bears on the pitch-black look: the moving parts may need the contrast. Sound at contact shifts the decision to call an impact, not visual sensitivity (JoV 2012). Exaggeration tolerance is wide for a ball (Cognition 2024), but magnitudes were paywalled. Round-1 claim that streaks carry perceived speed at 60 fps is not supported (Burr 1980; Tong et al. 2005). Only two sources were read in full text (Brooks and Thompson 2016; Troje 2002, in substantial part); the rest are abstracts from PubMed, Crossref-linked publisher pages, OpenAlex or the ACM abstract page, because the publisher full texts were blocked.",
+ "findings": [
+  {
+   "title": "Causal reads need contact-to-reaction timing within about 50 ms",
+   "what": "A launch event nearby captures an ambiguous pass so it is seen as causal. The context event needs to be present for only about 50 ms around the impact, and capture is destroyed by only about 200 ms of temporal asynchrony.",
+   "evidence": "Scholl and Nakayama 2002, Psychological Science 13(6), abstract (PMID 12430831; DOI 10.1111/1467-9280.00487): 'the context event need be present for only 50 ms surrounding the impact, but capture is destroyed by only 200 ms of temporal asynchrony between the two events.' Dots and launch displays, not human figures. Full text not retrieved.",
+   "sources": [
+    "Scholl & Nakayama 2002, Psych Sci, abstract, PMID 12430831",
+    "DOI 10.1111/1467-9280.00487"
+   ],
+   "for_us": "A reaction (stagger, recoil, the Wall carry) reads as caused by the blade only if its onset lands within tens of ms of blade contact. At 60 fps one frame is 16.7 ms and two frames is 33 ms, which uses most of the window. Add a lint on the frame gap between contact and the first reaction channel, and keep the contact key on the contact frame. Unvalidated on 3D figures; test in the Playground before any rule.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Sits next to the 55 ms parry freeze cap (rule 2); the check should be on onset, not on a longer freeze."
+  },
+  {
+   "title": "Sound at contact shifts the call to impact, not visual sensitivity; sound also shifts perceived speed",
+   "what": "A sound at the point of coincidence makes ambiguous motion read as a bounce by moving the response criterion, with sensitivity (d') unchanged. The effect held for targets differing by up to nine JNDs. Separately, brief stationary sounds change the perceived speed of visual apparent motion (temporal ventriloquism), and attention modulates the effect.",
+   "evidence": "Journal of Vision 2012, 12(8):5, DOI 10.1167/12.8.5, abstract (PMID 22872777): 'We failed to find any difference in sensitivity (d') between sound and no-sound conditions, but we did observe a significantly more liberal criterion (c) in the sound condition.' Attention, Perception and Psychophysics 2022, DOI 10.3758/s13414-022-02555-7, abstract (PMID 35996056): 'brief stationary sounds ... alter different aspects of visual motion, such as speed estimation.' Sekuler, Sekuler and Lau 1997, Nature 385:308, DOI 10.1038/385308a0, confirmed by Crossref only; abstract not retrieved (publisher login redirect).",
+   "sources": [
+    "JoV 2012, DOI 10.1167/12.8.5, abstract",
+    "APP 2022, DOI 10.3758/s13414-022-02555-7, abstract",
+    "Sekuler et al. 1997, Nature, DOI 10.1038/385308a0 (title only)"
+   ],
+   "for_us": "A parry sound can make an ambiguous contact read as an impact and may shift how fast the blade looks. It does not add visual information, so it cannot rescue a bad visual contact frame. Test whether moving the parry sound by a few ms changes the perceived speed of the blade in play, using the sound lab first (node dev/lab/report.mjs sound) and then a Playground variant.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None with the rules: the sound is already synthesised (rule 9). A timing test would need a setting (rule 10)."
+  },
+  {
+   "title": "Heaviness reads from lift velocity first, then dwell and extrinsic scale",
+   "what": "With point-light lifts, the most influential cue for judging weight was lift velocity. Changing weight changed lift velocity, hip angle and dwell time, and manipulating those three showed velocity mattered most. Observers judged effort more accurately than weight and used changes in the velocity profile. Size and extrinsic cues add independently, and the best estimates come when both are present.",
+   "evidence": "Shim and Carlton 1997, Journal of Motor Behavior, abstract (DOI 10.1080/00222899709600828; PMID 12453790): 'observation was most significantly influenced by variations in lift velocity.' Shim, Carlton and Kim 2004, Perception, abstract (DOI 10.1068/p3434; PMID 15176613): observers 'are more sensitive to lifter's effort than to the weight lifted, and ... use changes in the velocity profile.' Runeson 2013, Attention, Perception and Psychophysics (PMID 24027032): 'lift kinematics and box size contributed independently to weight perception.' Bingham 1987 (PMID 2953848): velocity over position 'provides limited information'; scaling needs an extrinsic basis. Full texts not retrieved; the direction of the weight effect (heavier means slower) is assumed, not read.",
+   "sources": [
+    "Shim & Carlton 1997, J Motor Behav, DOI 10.1080/00222899709600828, abstract",
+    "Shim, Carlton & Kim 2004, Perception, DOI 10.1068/p3434, abstract",
+    "Runeson 2013 APP, PMID 24027032, abstract",
+    "Bingham 1987 JEP:HPP, PMID 2953848, abstract",
+    "Runeson & Frykholm 1981 JEP:HPP 7(4):733, via Reitsma & Pollard reference list"
+   ],
+   "for_us": "Heavy and light parries can share one code path (rule 1) if weight comes from the velocity profile of the cut (slower in, longer hold at the end of the swing) and from extrinsic scale (blade size on screen, impact sparks), not from a longer freeze, which is capped at 55 ms. Build a heavy/light variant of one parry that varies only the velocity profile and judge it in play with the phone scenario.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Lifting, not striking: the mapping to a sword cut is an extrapolation and needs the user's eye."
+  },
+  {
+   "title": "Animation carries accurate dynamics only for one dominant dynamic per event",
+   "what": "Observers' dynamical judgments from animation are accurate when only one dimension of dynamical information matters. The advantage is lost when the motion reflects higher-dimensional dynamics, or when the kinematic information is removed or degraded. Separately, many people believe a thrown ball keeps accelerating after release, animations reproduce that error for shallow release angles, and tolerance for anomalous trajectories falls with distance from the actor.",
+   "evidence": "Kaiser, Proffitt, Whelan and Hecht 1992, JEP:HPP 18(3):669-690, abstract (PMID 1500868): 'animation evokes accurate dynamical intuitions when there is only 1 dimension of information that is of dynamical relevance. This advantage is lost when the observed motion reflects higher dimension dynamics.' Hecht and Bertamini 2000, JEP:HPP 26(2):730-746, abstract (PMID 10811172): 'Observers' tolerance for anomalies tended to decrease with their distance from the actor.' Full texts not retrieved.",
+   "sources": [
+    "Kaiser et al. 1992, JEP:HPP 18(3), abstract, PMID 1500868",
+    "Hecht & Bertamini 2000, JEP:HPP 26(2), abstract, PMID 10811172"
+   ],
+   "for_us": "Give each impact beat one dominant dynamic (for a blade strike, the deceleration at contact) and let the rest be stylised. Do not stack spin, sway, recoil and cloth on the same beat. Far from the body the trajectory is judged more strictly, so keep blade-tip arcs physically plausible at distance. The blind author can follow this as a count of dominant dynamic channels per beat, checked by the solver.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None found. Supports rule 7 (perceived impact over simulation)."
+  },
+  {
+   "title": "Exaggeration is tolerated well for a ball, and tolerance narrows when form is specified",
+   "what": "Small squash-and-stretch exaggeration of a bouncing ball is judged as plausible as no exaggeration. When the type of ball is not specified, observers tolerate a large amount before judging it implausible. When the type is indicated, the acceptable range narrows somewhat but still exceeds physics. Rendering style changed how much type information was available.",
+   "evidence": "Cognition 2024, DOI 10.1016/j.cognition.2024.105880 (open access per OpenAlex; publisher page redirected to a login-free stub, so only the abstract was read), abstract: 'balls with small amounts of exaggeration were seen as plausible as those without any exaggeration ... observers tolerated a large amount of exaggeration before judging them as implausible.' No numeric thresholds were retrieved.",
+   "sources": [
+    "Cognition 2024, DOI 10.1016/j.cognition.2024.105880, abstract (PMID 39018638)"
+   ],
+   "for_us": "Stylised overshoot on the blade and body may be less risky than the rig's clamps suggest, especially where the dark silhouette hides form. But a human figure is well specified, so expect the narrow end of the range there. Find the numbers in the full text (library access) before setting limits; until then, tune exaggeration on approved clips and the user's eye.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Ball-only stimuli; the human-figure range is unknown. Supports rule 7."
+  },
+  {
+   "title": "Exaggerate in the space of approved poses: a low-dimensional basis and caricature extrapolation",
+   "what": "Walking postures are very low-dimensional. The first principal component of posture covers on average 84% of the variance across 40 walkers, and the first four cover more than 98%. In linear motion spaces, extrapolation away from a style average is perceived as caricature and is recognised better than the original sequence. For tennis serves, moving further from the grand average makes a style more distinct and more accurately identified.",
+   "evidence": "Troje 2002, Journal of Vision 2(5):2, DOI 10.1167/2.5.2, full text read in part (Introduction; method description; Results, PCA of postures, about 84% and above 98%; review of extrapolation studies). Hill and Pollick 2000, Psychological Science (PMID 11273407) and Pollick, Fidopiastis and Braden 2001, Perception, DOI 10.1068/p3064, abstract (PMID 11374203): 'as distance from the grand average increased, the service motion became more distinct and more accurately identified.' Author names for the 2001 paper are inferred from Troje's citation.",
+   "sources": [
+    "Troje 2002, JoV 2(5):2, Results (PCA) and Introduction (extrapolation studies)",
+    "Pollick, Fidopiastis & Braden 2001, Perception, DOI 10.1068/p3064, abstract",
+    "Hill & Pollick 2000, Psych Sci, PMID 11273407, abstract (via citations)"
+   ],
+   "for_us": "This is the strongest authoring lever in the track. Build a small basis from approved clips across the 42 channels (for example PCA or a style-average set), let the blind author write each move as a style average plus a scalar along one or two axes, and treat exaggeration as the extrapolation. That cuts the blind author from about 34 channels per key to a few intent numbers. The solver still clamps and resolves IK, so each output needs a solver check. A candidate for a bake-off with the current hand-keyed clips.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "The rig is not linear across channels (two-bone IK, clamps). The basis must come from approved poses only, so it must not change approved clips (rule 12)."
+  },
+  {
+   "title": "Exaggerate relative timing inside a move, not absolute speed",
+   "what": "Exaggerating the durations of motion segments relative to their average improved recognition of individuals from point-light arm movements. Absolute duration was not the critical cue.",
+   "evidence": "Hill and Pollick 2000, Psychological Science, abstract (PMID 11273407): 'differences in the durations of motion segments are exaggerated relative to average values ... Absolute duration did not appear to be the critical cue ... exaggerating temporal differences improves performance.' Full text not retrieved.",
+   "sources": [
+    "Hill & Pollick 2000, Psych Sci, PMID 11273407, abstract"
+   ],
+   "for_us": "Stress contrast between a move's segments (a fast snap against a long hold) rather than making the whole move faster or slower. This fits rule 2 and rule 4, because it does not extend a parry freeze and does not need slow motion. Test by scaling only the segment-duration ratios of an approved move.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None found; keep it clear of the parry freeze (rule 2)."
+  },
+  {
+   "title": "Contrast sets perceived speed: low-contrast components look slower",
+   "what": "Lower-contrast patterns look slower. Perceived speed follows the contrast of the Fourier components, not the contrast of the overall pattern. Compound gratings were matched in speed; the phase effect appeared only when stimuli were plotted by pattern contrast, and the component-contrast analysis showed a main effect of component contrast.",
+   "evidence": "Brooks and Thompson 2016, i-Perception, DOI 10.1177/2041669516674959, full text read (Introduction citing Thompson 1982 and Thompson, Brooks and Hammett 2006; Experiment 1, 13 observers, speeds 1 and 4 deg/s, 120 Hz CRT; ANOVA main effect of component contrast F(2,24)=13.75, eta_p^2=.534; Experiment 2, 12 observers, phase effect F(1,11)=8.16, eta_p^2=.426; paired d=1.56 at 1 deg/s and d=1.09 at 4 deg/s). Stimuli were 1-D gratings, not bodies, and effect magnitudes read from text only.",
+   "sources": [
+    "Brooks & Thompson 2016, i-Perception, DOI 10.1177/2041669516674959, Results Exp 1 and Exp 2, General Discussion"
+   ],
+   "for_us": "Our bodies are near-black with small amber highlights. If component contrast sets perceived speed, a swing reads slower where it is dark. A testable hypothesis: keep contrast on the moving parts (blade edge, the hand, the cloth edge, the rim), not on static parts. This fits the approved look, but changing it is a look change, so it is an options-to-pick item, not a build. Test first behind a flag in the Playground.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "Pitch-black look is approved (rule 12 and LOVE/KEEP). Gratings at 1 and 4 deg/s do not show the effect at game speed or on a body."
+  },
+  {
+   "title": "Motion smear: no clarity gain needed, but it helps direction reads",
+   "what": "Summation over about 120 ms in daylight would predict strong smear, but when a moving target is seen clearly the smear is far less than expected. Separately, visible motion smear improves direction discrimination: thresholds rose from about 1.0 to 1.8 deg as smear decreased with dot density at speeds above 4 deg/s, with r = -0.90 between threshold and perceived smear extent.",
+   "evidence": "Burr 1980, Nature 284:164, DOI 10.1038/284164a0, abstract: 'the amount of smear is far less than may be expected.' Tong, Aydin and Bedell 2005, Journal of Vision 5(8):136 (VSS abstract, DOI 10.1167/5.8.136): thresholds 'increased (from approximately 1.0 to 1.8 deg)' with dot density; 'r = -0.90'. Abstract only; no full text.",
+   "sources": [
+    "Burr 1980, Nature, DOI 10.1038/284164a0, abstract",
+    "Tong, Aydin & Bedell 2005, JoV 5(8):136, abstract"
+   ],
+   "for_us": "A blade-tip streak is not needed for the eye to see the motion, but it may help the eye read direction. Test a streak as a direction cue behind a setting (rule 10), and do not claim it adds perceived speed. This corrects round-1 E13 finding [3].",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Needs a setting (rule 10)."
+  },
+  {
+   "title": "Reduced frame rate hurts temporal reads; a beat can mask it",
+   "what": "A biological-motion task that depends on temporal information showed a strong performance drop when points were removed or when the sequence was sampled and shown at a reduced frame rate. Separately, the beat rate of audio can change frame-rate perception, and some beat rates let a lower rendered rate look high quality.",
+   "evidence": "Perception and Psychophysics 2006, PMID 16933426, abstract: 'A task requiring temporal information showed a strong performance drop when fewer points were used or when the image sequence was sampled and displayed at a reduced frame rate.' Hulusic et al. 2012/2013, The Visual Computer 29:1159-1172, DOI 10.1007/s00371-012-0760-6, abstract: 'certain beat rates can be used ... to reduce the amount of rendering'. Frame rates and effect sizes not retrieved; Springer full text paywalled.",
+   "sources": [
+    "Perception & Psychophysics 2006, PMID 16933426, abstract",
+    "Hulusic et al. 2012, Vis Comput, DOI 10.1007/s00371-012-0760-6, abstract"
+   ],
+   "for_us": "Supports keeping every move on ones for timing reads, with no on-twos (rule 8). The beat-rate idea would reduce render cost on phones but would be a rule question, not a build: a beat that lets the body step at a lower rate is an on-twos by another name.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "Rule 8 (no on twos). Raise with the user before any use of the beat-rate idea."
+  },
+  {
+   "title": "Added speed-up is noticed more than slow-down in ballistic motion",
+   "what": "In animated human jumps, errors in horizontal velocity were easier to detect than errors in vertical velocity, and added accelerations were easier to detect than added decelerations. The paper proposes a perceptual metric for ballistic error.",
+   "evidence": "Reitsma and Pollard 2003, ACM Transactions on Graphics 22(3), DOI 10.1145/882262.882304, abstract (read from the archived ACM abstract page, which includes the reference list). Body PDF blocked (403). No numeric thresholds in the abstract.",
+   "sources": [
+    "Reitsma & Pollard 2003, ACM TOG 22(3), DOI 10.1145/882262.882304, abstract and references"
+   ],
+   "for_us": "Check launches and knockbacks for speed-ups that are not physical (an added acceleration is the error most likely to be seen). A blade flick that slows down is forgiven more easily. A metric from the solved joints, computed for each clip, fits the evaluator (node dev/tools/clip-lint.mjs style) without a new tool.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Jumps, not strikes: the transfer is an extrapolation. Thresholds need the full text."
+  },
+  {
+   "title": "Form detail raises sensitivity to motion change; stick figures lose it",
+   "what": "Subjects judged same or different motion pairs better with a polygonal model than with a stick figure, so the rendering model changes motion perception.",
+   "evidence": "Hodgins, O'Brien and Tumblin 1998, IEEE TVCG 4(4):307-316, DOI 10.1109/2945.765325, abstract (OpenAlex): 'subjects were better able to observe changes with the polygonal model than they were with the stick-figure model.' Full text blocked (IEEE).",
+   "sources": [
+    "Hodgins, O'Brien & Tumblin 1998, TVCG, DOI 10.1109/2945.765325, abstract"
+   ],
+   "for_us": "Do not move bodies to stick or flat-silhouette renders for speed; the lofted surface with rim light keeps form detail for motion changes. Judge a motion change on the same render the player sees. Note the tension with the dark look (see the contrast finding).",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Possible tension with the approved pitch-black look: form detail helps motion sensitivity, while contrast sets speed. Ask the user which way to lean."
+  },
+  {
+   "title": "Perceived activation tracks kinematic energy",
+   "what": "Point-light arm movements with different affects formed a circumplex: the first dimension (activation) was highly correlated with the kinematics of the movement, and the second (pleasantness) needed natural movement.",
+   "evidence": "Pollick, Paterson, Bruderlin and Sanford 2001, Cognition, DOI 10.1016/s0010-0277(01)00147-0, abstract (PMID 11716834): 'Dimension 1 of the psychological space was highly correlated to the kinematics of the movement.' Full text not retrieved.",
+   "sources": [
+    "Pollick et al. 2001, Cognition, PMID 11716834, abstract"
+   ],
+   "for_us": "Fast or powerful reads are an activation axis tied to kinematic energy (speed and amplitude), so that is the axis to author for fast and heavy. Pleasantness needs natural form and should not be pushed by the same knob. Pairs with the intent-knob idea in the basis finding.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None found."
+  },
+  {
+   "title": "Representational momentum: memory for a stopping target runs ahead, and instruction reduces it",
+   "what": "Observers remember a moving target as further along its path than it was (representational momentum). Error feedback does not fully remove it, and informed participants show less forward displacement than naive ones.",
+   "evidence": "Freyd and Finke 1984, JEP:LMC 10(1):126, DOI 10.1037/0278-7393.10.1.126 (title only; abstract not retrieved). PMID 18609396 (2008): 'participants informed about representational momentum exhibited less forward displacement.' PMID 19271816 (2009): feedback 'did not reduce representational momentum per se.'",
+   "sources": [
+    "Freyd & Finke 1984, DOI 10.1037/0278-7393.10.1.126 (title)",
+    "PMID 18609396 abstract",
+    "PMID 19271816 abstract"
+   ],
+   "for_us": "Hypothesis only: a blade that stops abruptly may be remembered as having gone further, so a small overshoot at the end of a move may cost little perceptually. Untested here; treat as a candidate for a Playground variant, not a rule.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None found."
+  }
+ ],
+ "gaps": "Search: the shared WebSearch tool was not used. DuckDuckGo returned 403 to the helper; Bing, Google, Brave and Mojeek helpers returned irrelevant or no parsed results; OpenAlex and Semantic Scholar rate-limited intermittently; Unpaywall rejected the contact address; arXiv had no MotionCritic record. Full text was blocked (403, Elsevier, Springer, SAGE, IEEE, Nature login redirect, ACM) for the core papers, so only two sources were read in full: Brooks and Thompson 2016 (i-Perception, full) and Troje 2002 (JoV, substantial parts). Abstract-level only: Reitsma and Pollard 2003 (ACM abstract page with references; PDF blocked), Hodgins et al. 1998 (OpenAlex abstract), Scholl and Nakayama 2002, Runeson and Frykholm 1981 (via citing abstracts), Shim and Carlton 1997, Shim et al. 2004, Kaiser et al. 1992, Hecht and Bertamini 2000, Bingham 1987, Pollick et al. 2001, Hill and Pollick 2000, Beintema et al. 2006 (no frame rates), Hulusic et al. 2012 (preview only), Burr 1980, Tong et al. 2005 (VSS abstract), the 2012 JoV and the 2022 temporal-ventriloquism papers, and Cognition 2024 (no magnitudes; publisher redirected to a stub). Title only: Sekuler et al. 1997 (abstract not retrieved), Thompson 1982 and Thompson et al. 2006 (claims taken from Brooks and Thompson's Introduction), Freyd and Finke 1984, Johansson 1973 (DOI 10.3758/BF03212378). A Frontiers DOI guess returned an unrelated paper and was discarded. Not found: motion-blur and perceived-speed studies beyond Burr 1980 (Geisler and Westheimer were not retrieved); any 30-vs-60 Hz threshold for striking motion; any measured exaggeration threshold for a human figure (only the ball study); any study of sword or strike weight; any study on on-twos perception with a human figure; Hidaka 2011 full text. The round-1 gap about Reitsma and Pollard 2003 is now partly closed (abstract only).",
+ "questions_for_user": [
+  "Do you have library or institutional access to the paywalled papers? The thresholds that would make findings 4, 5, 9 and 11 buildable (exaggeration magnitudes in Cognition 2024; Reitsma and Pollard 2003's error thresholds; Scholl and Nakayama 2002 full text; Shim et al. 1997 and 2004 direction of effects) only exist in the full texts. A PDF drop would let these be read in full.",
+  "Should the contrast test in finding 8 (amber or edge contrast on moving parts only, behind a flag, judged in play beside the current look) be built as a Playground variant? That changes the look, so it is your call, not a default."
+ ],
+ "searched": [
+  "papers.py 'perceptual metrics character animation sensitivity errors ballistic motion' (OpenAlex 429; arXiv noise)",
+  "papers.py 'kinematic specification of dynamics perceiving weight of lifted object' (arXiv noise)",
+  "papers.py 'perception of human motion animation errors exaggeration evaluation' (arXiv noise)",
+  "websearch.py 'Reitsma Pollard perceptual metrics for character animation sensitivity to errors in ballistic motion' (403)",
+  "websearch.py 'Sekuler sound alters visual motion perception bounce Nature 1997' (403)",
+  "gsearch.py, bing3.py, brave.py (Reitsma; Bing returned unrelated Dutch pages)",
+  "WebFetch lite.duckduckgo and bing queries for Reitsma (refused or epilepsy results)",
+  "Crossref: 'Perception of human motion with different geometric models' (DOI 10.1109/2945.765325)",
+  "Crossref: 'Representational momentum Freyd Finke' (DOI 10.1037/0278-7393.10.1.126)",
+  "Crossref and PubMed: 'Causal capture contextual effects on the perception of collision events' (PMID 12430831)",
+  "Crossref: 'Perceived rate of movement depends on contrast Thompson' (DOI 10.1016/0042-6989(82)90153-5)",
+  "Crossref and PubMed: 'Perception of kinematic characteristics in the motion of lifted weight Shim Carlton' (PMID 2953848 and 12453790)",
+  "PubMed: 'Estimation of lifted weight and produced effort through perception of point-light display' (PMID 15176613)",
+  "Crossref and PubMed: 'Perceiving affect from arm movement Pollick Paterson Bruderlin Sanford' (PMID 11716834)",
+  "Crossref: 'Sound alters visual motion perception' (DOI 10.1038/385308a0)",
+  "PubMed: 'Influence of animation on dynamical judgments Kaiser Proffitt' (PMID 1500868)",
+  "PubMed: 'Understanding projectile acceleration Hecht Bertamini' (PMID 10811172)",
+  "PubMed: 'Visual perception of lifted weight Runeson' (PMID 24027032; PMID 2953848)",
+  "PubMed: 'effect of brief auditory stimuli on visual apparent motion' (PMID 35996056)",
+  "PubMed: 'sound-induced visual motion bouncing illusion' (PMID 22872777, DOI 10.1167/12.8.5)",
+  "PubMed: 'exaggerated human motion animation perception' (PMID 39018638; PMID 11374203)",
+  "PubMed: 'Exaggerating temporal differences enhances recognition of individuals from point light displays' (PMID 11273407)",
+  "PubMed: 'temporal sampling frame rate biological motion point-light walker' (PMID 16933426)",
+  "PubMed: 'Representational momentum' follow-up studies (PMID 18609396; PMID 19271816)",
+  "Crossref: 'Motion smear' (DOI 10.1038/284164a0; Nature abstract read via nature.com)",
+  "Crossref: 'frame rate perceived smoothness animation' (DOI 10.1007/s00371-012-0760-6)",
+  "Full text fetched via Wayback mirror: Brooks & Thompson 2016 (DOI 10.1177/2041669516674959); Troje 2002 (DOI 10.1167/2.5.2); Reitsma & Pollard 2003 ACM abstract page (DOI 10.1145/882262.882304); Tong et al. 2005 VSS abstract (DOI 10.1167/5.8.136)",
+  "OpenAlex abstracts: Hodgins 1998 (DOI 10.1109/2945.765325); Shim & Carlton 1997; Hidaka 2011 (DOI 10.1068/ic890)",
+  "Elsevier/Cognition 2024 via doi and linkinghub (redirect stub; no content)",
+  "arXiv API 'MotionCritic' (no entry found)"
+ ],
+ "corrections_to_round1": [
+  "E13 finding [3] says motion streaks carry perceived speed at 60 fps. The perception sources read here do not support that. Burr 1980 (Nature 284:164) finds motion smear far below what summation predicts once a target is seen clearly moving, and the one streak-benefit study (Tong, Aydin and Bedell 2005, JoV 5(8):136, VSS abstract) concerns direction discrimination, not speed. Treat a streak as a direction cue to test behind a setting, not a speed cue.",
+  "E13 cites Reitsma and Pollard 2003 as an unread gap for ballistic-error perception. It is now read at abstract level (ACM page with references). Its PDF remains blocked, so the error thresholds are still unknown."
+ ]
+}

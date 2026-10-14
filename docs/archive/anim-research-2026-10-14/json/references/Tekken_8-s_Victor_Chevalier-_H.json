@@ -1,0 +1,84 @@
+{
+ "ref": "Tekken 8, Victor Chevalier, \u00c9limination Samoura\u00ef (Heat Smash, Wavu code H.2+3): our charged level-3 reference, from the user's match capture in dev/refs/victor_heat_smash (93 sampled frames, 0.0432 s apart).",
+ "pose_language": "The move is read through the blade, not the body. In motion, the weapon path and its FX trails carry the shape (a white-hot horizontal cut, a red vertical crescent, a fire-red overhead slam, cyan ghost blinks), and the body often disappears behind them. In stills the body does the work, and each beat is a high-contrast silhouette: a low forward lunge with the back rounded; the cut; an arched hang in the air; an upright knee-up chamber with both hands above the head (a cross shape); a collapsing drop; then a low, wide, hunched settle. Curvature alternates (round, arched, upright, round) rather than stacking. Vertical range is wide: the lowest points are the crouch and the settle, the highest the knee-up and the V-chamber.\n\nTempo, measured as mean luma change between consecutive sampled frames (0 to 255, ffmpeg tblend, global so it includes camera and FX): frames 11-13 (0.48-0.56 s) sit at 1.2-1.3, three near-identical frames with the whole scene frozen, the opponent included. Then 29-39 at frames 15-18 (0.65-0.78 s, peak at frame 16 = 0.69 s, the strike burst). Sustained 20-42 through the air. Dips to 13-16 at 1.60-1.68 s. A rise to 53 at 2.68 s (blur between chamber and slam). Single-frame dips to about 11 at 2.72 s and 2.88 s. Decay from about 20-22 at 3.3-3.5 s to about 9 at 3.9 s (settle). So: one short freeze before the cut, no hold longer than about 0.13 s, and the chamber 'hold' is a loaded drift, not a stop.\n\nFrame data (TekkenDocs and Wavu, 60 fps gameplay clock): hit 1 (low) at frame 20; hit 2 (mid) at frames 39-40; low-crush (the move beats incoming lows) frames 36-56; the opponent floats at frames 57-59; total 108 frames, of which 47 are recovery; -14 on block, +5 on hit.\n\nCritics describe the same things in plain words: flowing strings, an arcade snap, sparks that show where and how high a hit landed, and Victor's mini-teleports. The angles below are by eye from the stills (rough, perhaps 15 degrees). The MediaPipe track fails on most of these frames.",
+ "key_poses": [
+  {
+   "moment": "Pre-cut freeze (frames 11-13)",
+   "timing": "0.48-0.56 s. Three nearly identical sampled frames (about 0.13 s); the whole scene stops, the opponent included.",
+   "body": "Victor in a low forward lunge: hips pushed forward and low; back rounded, so the torso reads as a curve rather than a straight tilt, pitched forward roughly 45-60 degrees by eye. Head low, facing the opponent. Lead arm reaches forward at about hip height, palm down. Sword held low behind the body with its edge glowing blue. Rear knee at or near the ground (eyeballed)."
+  },
+  {
+   "moment": "Launch cut (frames 16-18)",
+   "timing": "0.69-0.78 s. Change peaks at frame 16 (0.69 s); the white-hot cut is on frame 18 (0.78 s), inside the burst.",
+   "body": "Victor low and turned into the swing, mostly hidden by FX. The blade runs nearly horizontal across the frame at about the opponent's waist height, drawn as a bright orange-white arc. Free hand back and low. The opponent is smeared up and away. The blade line is the readable shape."
+  },
+  {
+   "moment": "Vertical crescent in the air (frame 36)",
+   "timing": "1.56 s, the air phase after the first teleport; change about 34.",
+   "body": "Victor near upright in the air, lead knee drawn up, body leaning slightly forward. Blade held high at the front and swept down the frame in a vertical arc. The red crescent is the read; the body is secondary."
+  },
+  {
+   "moment": "Blink hang, cyan ghost (frame 46)",
+   "timing": "1.99 s, in the air phase between blinks.",
+   "body": "Rendered as a cyan wireframe ghost. Back arched, chest open, head tipped back. Both arms raised behind and above the head, the blade laid diagonally across the back. One leg bent and tucked, the other trailing. Both feet off the ground."
+  },
+  {
+   "moment": "Knee-up chamber (frame 53)",
+   "timing": "2.29 s, the start of the tracked overhead (the victorOver fit runs 2.29-2.63 s, 0.345 s).",
+   "body": "Torso upright with a slight back lean. One thigh lifted to near horizontal in front, knee about hip height, shin hanging. Standing leg straight under the hips. Both hands above the head gripping the hilt, elbows wide and high (fit values: elbows about 86 and -104 degrees, knees 36 and 30 degrees). Blade behind the head, tip above the hands. Silhouette is a cross, like a T."
+  },
+  {
+   "moment": "V-hold (frames 57 clean, 60 blurred)",
+   "timing": "2.46 s and 2.59 s. Lasts about 0.3-0.4 s and drifts rather than freezing.",
+   "body": "Both arms straight up in a V: elbows out and high, forearms near vertical, hands together on the hilt at the top of the frame. Torso upright, head tipped slightly forward. Planted leg bent low and wide; the other knee bent under. Lower body smeared by motion."
+  },
+  {
+   "moment": "Overhead slam (frame 69)",
+   "timing": "2.98 s. Contact and the fire wall at about 2.95-3.1 s.",
+   "body": "Body drops and pitches forward: hips falling, torso heavily forward, head low. Blade driven down and across into the red fire wall on the right. Free hand low near the lead knee. The stance is compressed, not extended."
+  },
+  {
+   "moment": "Settle (frame 85)",
+   "timing": "3.67 s. Change decays over 3.3-3.9 s. Recovery is 47 of 108 frames (about 0.8 s) per Wavu.",
+   "body": "Low and wide: knees bent, feet apart, torso hunched forward, head down. One hand low at the hip with the blade low and sparks at the hand. Spent, not returning to a stance."
+  }
+ ],
+ "rules_for_us": [
+  "Author each beat's blade path as the readable shape first, then let the body answer it. Check every beat twice: as a still (pose-read) and as a motion strip (moves.js sticks). A beat that reads only in motion is an FX read, not a pose read.",
+  "Keep any anticipation freeze under about 0.15 s and scene-wide, or none; never a 0.4 s coil. This is a measurement, not a change request: elimLow's coil (approved, anims.js 0.05-0.31 s) is about 0.25 s, longer than the reference's freeze. Do not touch it without the user's word (rule 12).",
+  "Put contact on the speed peak, not after the blade slows. In the launch cut the change peaks on the contact frames (16-18). Our metric says contacts land after the blade has slowed on 15 of 17 attacks, the opposite. Check each attack's contact key against a speed profile and keep 'snap' keys at the velocity peak.",
+  "Alternate curvature across beats (round, arched, upright). Our torso is one straight hip-to-neck segment, so a round back and an arch can only be approximated by lean and head pitch. A spine-curve channel (a chest split) is a body change: put it behind a default-off flag and A/B it on elimLow and elimRise, since the bodies are approved.",
+  "Build the overhead chamber as a cross: both hands above the head, elbows high and out, one thigh near horizontal. The tracked fit (ELIM_OVER) already sits near this, but its knees and thighs carry the largest errors (worst thigh 16.7-17.5 degrees, worst knee 14 cm, per dev/refs report.json). Check the thigh line first.",
+  "Keep the long settle. The recovery is 47 of 108 frames (about 0.8 s). Our elimOver returns to stance over about 0.7 s (slam at 0.56 s to stance at 1.25 s), which is in range. Keep it; do not snap back to stance early.",
+  "Let sparks show where and how high a hit lands. Critics single this out in Tekken 8, and it fits the every-hit-an-impact rule: spark direction and height should come from the contact point's height.",
+  "Borrow the shape-correction approach for the shoulders and the V-chamber. The CEDEC 2024 talks (abstracts only) describe runtime auxiliary bones and RBF (radial basis function) corrective shapes for muscle and joint areas, designed for mass production. Our shoulder is raise-only with no twist, so the elbows-out V cannot get its upper-arm shape. A small RBF-style correction driven from the arm channels (eR, aR, yR) could offset the lofted surface per pose without a new skeleton bone. Put it behind a flag, since the bodies are approved.",
+  "Add a tempo fingerprint to the harness: the mean frame-to-frame change over a fixed-camera capture, computed the same way as this clip's profile. The reference shows about a 3-frame freeze before the strike, contact at the peak, no hold longer than a dip, and a decay over about 0.5 s in the settle. It is cheap and repeatable on the fixed clock, and it catches a hold that drifts. Use a fixed camera scenario, because camera motion moves the same number.",
+  "What the rig cannot do yet for this read: a curved spine; wrists and hand shapes (the grip on the hilt in the V); upper-arm twist (shoulder raise only); blade pose (the tracker cannot see the blade, so bY and bP stay hand-set); the silent two-bone IK clamp at the V's elbow and at the lunge's reach (check with pose-read); limb stretch for the lunge's reach (the Xrd-style idea from the camera track).",
+  "A design question for the user, not a build: TekkenDocs marks frames 36-56 as low-crush, so the move beats incoming lows. Our chamber is not armored. Whether Vee's level-3 chamber should beat lows is the user's call (a QUESTIONS item), not an animation change.",
+  "Licence: the footage and Tekken 8's motion belong to Bandai Namco. Use the clip only as study, and do not ship motion or keys derived from it. The victorOver fit comes from the user's own capture and is already in the repo; whether third-party motion data may ship stays OPEN."
+ ],
+ "pitfalls": [
+  "Contact-sheet labels do not match file numbers: check_b shows labels 448-492, but frames/ holds 0000-0092. Map by file index: time = index x 0.0432 s.",
+  "Two RESEARCH.md rows (docs/RESEARCH.md around 538-569) are wrong. The launching slash is at 0.69-0.78 s (frames 16-18), not about 1.1 s. The 'held low crouch of about half a second' is a 3-frame freeze of about 0.13 s. Also, the clip shows the in-game HUD (health bars, round count), so it is a match capture; the 'cutscene camera' wording may be wrong, although a special camera for the Heat Smash is possible and the frames cannot settle it.",
+  "Frame data and clip timing disagree. The game clock gives 108 frames (1.8 s at 60 fps) for the whole move, while the clip's action runs about 3.4 s. Either the capture is slowed, the presentation runs on its own clock, or the path differs. Do not map frame-data frames onto the clip's seconds without a test.",
+  "Two sources disagree on the first-hit branch. Wavu says a connected first hit shifts into an attack throw; the fandom list says a blocked first hit goes straight to the teleport downward slash. The clip shows the full chain on a hit.",
+  "The MediaPipe track (dev/refs/victor_heat_smash/pose.json) is unusable for these beats. Only 10 of 93 frames have every hip, knee and ankle landmark above 0.5 visibility, and the crouch and air frames give impossible torso angles (around 120 to 170 degrees). The tracked fit covers only 2.29-2.63 s, and its blade is a guess (report.json).",
+  "The mean-luma difference includes camera and FX change, so it cannot separate body motion from camera motion. The values of 24-32 through the chamber may be a moving camera, not a moving body.",
+  "Angles and heights are by eye from the stills; treat them as roughly 15 degrees. No game skeleton was available.",
+  "Search coverage is thin. DuckDuckGo, Brave and Bing returned 403 or unrelated results, so sources came from direct page reads and a Wayback fallback. No animator or fan commentary specific to how Heat Smash moves was found. The CEDEC talks are abstracts only (slides and recordings not reachable). Harada's GDC 2025 talk is members-only. Eurogamer's Unreal 5 tech preview returned 404. YouTube captions were not read: transcript.py lacks its module, and yt-dlp would download caption files, which needs the user's permission."
+ ],
+ "sources_read": [
+  "http://tekkendocs.com/t8/victor (TekkenDocs Victor frame data: H.2+3 Heat Smash, H.u+1+2 Balcony Break, H.db+1+2, H.IAI moves)",
+  "https://wavu.wiki/t/Victor_movelist (Wavu frame data and notation; the t = total and r = recovery legend; the \u00c9limination Samoura\u00ef naming for H.2+3)",
+  "https://tekken.fandom.com/wiki/Heat_Smash (Tekken Wiki Heat Smash list, Victor's entry; read via Wayback fallback)",
+  "https://en.wikipedia.org/wiki/Tekken_8 (Heat system; Heat Smash succeeds Rage Drive; Harada on a more cinematic presentation; Unreal Engine 5; Victor's character entry)",
+  "https://www.gamesradar.com/tekken-8-review/ (flowing animation, arcade snap, sparks showing hit height, Victor's mini-teleports)",
+  "https://www.gamespot.com/reviews/tekken-8-review-the-heat-of-battle/1900-6418169/ (Heat Smash as among the flashiest moves; Victor teleporting around the ring)",
+  "https://www.ign.com/articles/tekken-8-review (Victor's vanishing strikes, flashy and punishable)",
+  "CEDEC 2024 session abstracts, cedec.cesa.or.jp/2024/session/detail/: s6605311edf3d3 (Tekken 8 animation technology, evolution from Tekken 7: animation system, problems and fixes, performance); s6605709208fe1 (muscle expression, mass-production rig, runtime auxiliary bones, RBF); s660175122de57 (auxiliary bones and their applications); s66013b78c732d (in-house cloth simulation for jiggle); s6603b39f2bb66 (home body and face mocap, automatic facial). Abstract level only.",
+  "https://gdcvault.com/play/1035153 (Harada, GDC 2025; members-only, description only)",
+  "Local: docs/RESEARCH.md:507-569 (Victor's clip, the measured table); js/anims.js:48-90 (A.elimLow, elimDown, elimRise, elimOver, ELIM_OVER); dev/refs/victor_heat_smash/ (clip.js, keys.json, report.json, pose.json, frames 0011, 0013, 0018, 0036, 0046, 0053, 0057, 0060, 0069, 0085, check_a.jpg, check_b.jpg)",
+  "Local: scratchpad anim-research/r1/_digest.md and anim-research/r2/refs-inventory.json (no Tekken-specific pose study existed before this pass); scratchpad n11/dl_gloss_full.txt (the low-crush definition)",
+  "Frame difference: ffmpeg tblend over dev/refs/victor_heat_smash/frames/0000-0092 (scratch output, not saved to the repo)"
+ ]
+}

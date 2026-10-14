@@ -35,6 +35,14 @@ When the user names a game, show, film or artist:
 4. **Cite it** in the GDD and the changelog.
 5. **When the user sends clips or tracks, measure them** with `dev/refs-analysis/` (frame-by-frame colour and timing, loudness, spectrum, width, rhythm), and compare against the game's own audio rendered offline. Say what was measured and what was only guessed (see RESEARCH "A second look").
 
+6. **Read the talk, not a summary of it.** `dev/tools/research/` (websearch.py, papers.py, page.py for pages and PDFs, transcript.py
+   for GDC talks on YouTube) works when the session's WebSearch budget is gone. A fleet of agents spends that budget (200 a turn) in
+   minutes and then gets this machine rate-limited by YouTube, DuckDuckGo and OpenAlex for hours; read the key sources first, one at a
+   time, and never route round a block or a bot check. A clip or still the user owns is often the only way to a reference's pose: ask.
+7. **At scale, check only what the plan rests on.** Haiku skeptics answered "partly" to all 69 blanket checks (2026-10-14: no signal);
+   one careful check each on the 17 load-bearing claims gave precise corrections. Tell research agents to write only in their own
+   folder: one deleted the lead's scratch files.
+
 The user shares research from other models too (the "Bible", the GPT paper). Treat it as a lead: verify it, keep what's useful, and say what you dropped and why.
 
 ## How to make a change

@@ -1,0 +1,77 @@
+{
+ "ref": "Levi Ackerman, Attack on Titan Season 3, Arifumi Imai's action cuts: the Pain tavern-to-alley catch and slice (S3E2 \"Pain\", episode 39) and the Beast Titan fight (S3E17 \"Hero\", episode 54). Evidence tags used below: [T] read in a text source this session; [C] proposed reconstruction, not seen on footage; [M] carried from earlier rounds, not re-checked.",
+ "pose_language": "Speed is framed before it is posed. Imai keeps Levi moving across the full width of the frame, sometimes almost off it, and keeps ordinary soldiers near centre so the camera can follow them. The hierarchy is carried by framing, not by exposition [T, XD interview]. A head-mounted, GoPro-like viewpoint sells how fast the city flows past [T, XD]. The body is shaped by the gear: gas cylinders hang on each side of the waist, two wire drums sit at the back of the waist, the wire leaves from the waist, the trigger and the blade grip are one controller in the hand, and a harness runs down the thighs and under the soles. The leg opposite the loaded wire takes the body's weight, so the tension pose is asymmetric by mechanics (one braced leg, one free), not a legs-together ride [T, Real Sound 2021]. Blades do the drawing: the Beast cut is a long spiral around the arm, not a straight stroke [T, Den of Geek S3E17]. Levi holds the blade reverse-grip, edge out [M, FandomWire, not re-opened]. Imai's stated drawing vocabulary: line omission from a predefined simplification sheet in dynamic action; motion blur on the near body over a full drawing; screen shake on bullet impacts and falls, placed rather than spread; and a squash on one or two of 24 frames at a hit (the face crushed, then stretched up, then compressed) [T, XD interview]. The Pain beat is a chain: a chair thrown from the window as a decoy, Levi jumps out, hooks one soldier and uses him as a shield against two shooters, then rushes between them before they reload and cuts both [T, AoT wiki \"Pain\"]. The cut's clock is the enemies' reload gap, not a keyed frame. Imai storyboarded the whole chase himself and key-animated it over about a month [T, Sakuga Blog]. He acts gestures out with his own body when briefing key animators, and for Ranking of Kings he offset walk timings per character on the timesheet [T, XD interview]. Reviewers called the cuts too fast to follow \"perverse\" but praised their flow of movement and effects [T, e-SAKUGA page].",
+ "key_poses": [
+  {
+   "moment": "Launch out of the tavern window, hook fired at a soldier (Pain) [sequence T, pose C]",
+   "timing": "Not known. The sequence order is text-verified; no duration in any source checked.",
+   "body": "Hips high at push-off, dropping as the body leaves; target about 0.7 of leg length (the band the tracked references use, 0.63 to 0.73; ours stands at 0.87). Launch line from the push-off foot through hips to head on one diagonal near 35 degrees above horizontal. Torso leans forward 25 to 35 degrees (lean plus cLean). Head up and level with the target line (hdY toward the soldier). Firing arm (the controller hand) straight at shoulder height toward the anchor. Free arm bent and trailing behind the hip. Push-off leg straight; lead leg bent about 60 degrees at the knee. Nothing mirrors."
+  },
+  {
+   "moment": "Wire goes taut: the shield catch, the soldier between Levi and two shooters (Pain) [T for the sequence, C for the pose]",
+   "timing": "Onset is a sharp one-to-two-frame compression (an earlier round's claim, unchecked). The hold until the cut is not known.",
+   "body": "The leg opposite the loaded reel takes the weight: knee bent 35 to 45 degrees, foot flat, pelvis tilted so the braced hip drops (pR toward the braced side, about 10 degrees). The loaded-side leg trails back with its foot off the ground. Torso leans back 10 to 15 degrees against the pull; head turned to the soldier. Firing arm locked to the anchor line. Blade hand low at the hip, reverse grip, edge out. The soldier's body is the cover; Levi is behind it, low."
+  },
+  {
+   "moment": "The pass between the two shooters: two backhand arcs (Pain) [T for the cut, C for the pose]",
+   "timing": "Before the shooters reload (text-verified window). Total duration not known.",
+   "body": "Hips low, about 0.6 to 0.65 of leg length. Torso forward 35 to 45 degrees; hips turned toward the blade side and the chest countering the other way (yaw against cYaw). Two backhand arcs, one per soldier, near level at chest height. Arm reach kept inside its length (about 0.9), checked with clip-lint. Head down the line between them, eyes on the second soldier. Free hand open and low for balance."
+  },
+  {
+   "moment": "The spiral on the Beast's arm (Hero) [spiral T, body roll C]",
+   "timing": "One continuous arc. The number of turns is not in any source checked; an earlier round's 'several turns' is unverified.",
+   "body": "Body near horizontal along the line of the arm, hips high. The blade tip wraps the arm in a helix: about one full roll per beat while the hand travels along a line. Torso roll 60 to 90 degrees about the flight line (roll). One leg extended back, one tucked under. Left hand holds the hook line toward the shoulder where the hook pierced [T, Den of Geek]. The helix radius has to stay inside reach."
+  },
+  {
+   "moment": "Eyes, then legs and the remaining arm (Hero) [order T, body C]",
+   "timing": "The eyes-and-ankles beat runs about six seconds, counted by a fan at 59 book pages (pages may hold more than one drawing). If each page is one drawing, the density is at least about 10 drawings a second [T, ameblo review].",
+   "body": "Head-height horizontal cut across the face: torso 10 to 15 degrees back, hips forward, blade flat at the top of its arc, arm straight. The next cut low at the legs: hips down near 0.6 of leg length, knees bent. Order from the wiki: eyes, then legs and the remaining arm, which sends Zeke crashing down."
+  }
+ ],
+ "rules_for_us": [
+  "Frame-out belongs to the hero only. Write a per-move target: the hero's screen position leaves the frame at the fastest moves, while the enemies it fights stay central. Use lag and offset only (rule 5). Measure hero and enemy screen-x range per move with dev/tools/run.mjs dev/scenarios/cam-trace.js.",
+  "One anchor-side system, not a pose per case. Each move carries one load side (the reel holding the wire). From it the rig derives the braced knee (kR/kL), the pelvis tilt (pR), the torso's back-lean and the counter-arm. Nothing mirrors. Check with pose-read's mirror count: we run about 70% of frames mirrored, the tracked references 5 to 15%.",
+  "Author cuts as parametric arcs. A reverse-grip cut is a backhand arc. The spiral is a helix (radius, pitch, turns) around the target's limb axis, fed through rR/aR/yR and the blade's bY/bP/bR, with roll on the torso following it. Keep the radius inside reach. clip-lint reports silent clamps.",
+  "Blur and line omission are render settings (dress.js ink silhouette, one toggle each, rule 10), applied only after the pose reads in still frames. A pose that needs blur to read is not finished. Check the still with pose-sheet.mjs and the beauty frame last.",
+  "Contact squash goes on the target's silhouette, not the hero's: one or two of 24 frames (about 2 to 5 frames at 60 fps), squash, then stretch, then settle. It is a setting. It is not a freeze, so rule 2 holds.",
+  "Shake on impacts and falls only, by impact class, never on every move. Imai's rule is placement, not amount. Shake moves the image and never the yaw (rule 5).",
+  "The catch is a physics state, not an authored pose. The grabbed enemy hangs on the wire and absorbs shots aimed at the hero. The reactive tumbling system already carries this kind of body. Hero's braced stance follows rule 2. Proposed; the user decides.",
+  "Give every cut its reason and clock. The Pain slice lands before the shooters reload. Give each enemy class a recovery window and open the hero's catch-cut only inside it, so the timing reads as a reason, not a keyed beat. Hypothesis to test by the user's feel: the catch was marked weak (FB-013) because its timing has no visible reason.",
+  "A decoy beat before the launch: a thrown object in view draws the nearest enemies' attention for a short window (the chair in the Pain sequence). As a system it is cheap: enemies face the last thrown object for a set time, behind a setting. Proposed.",
+  "Per-hero timing offsets. Imai offsets character timing on the timesheet (the Ranking of Kings walks). Our CHAIN delays are per channel only. Add a per-hero multiplier (for example 0.8 to 1.2 on chain delays), default 1.0, so approved moves do not change (rule 12).",
+  "Gesture first, numbers second. Write each beat as one gesture sentence (load side, blade path, lead) before any channel number, as Imai acts gestures out for his key animators. Then the solver writes the channels. This matches the constraint-sheet idea from round 1 (E1, E10).",
+  "Tempo: a frantic run, then a held body beat, then a burst. The Sakuga Blog describes the same pattern in Hirao's tempo and the repo guide calls it quick, quick, big, still. The hold is the body only, render-side, with the world still moving. Never slow motion (rules 2 and 4).",
+  "Stepping density is a per-beat question under rule 8. The eyes-and-ankles beat looks like about 10 drawings a second by one fan's count, which is well off on twos. Do not default hero cuts to on twos; the user decides per move.",
+  "Reference access, the user's decision: the e-SAKUGA book holds the cels, X-sheets and interviews for these exact cuts (USD 35.99 on Apple Books, per the publisher page). The WIT artbook 1 covers the Season 3 Part 1 chase (3,080 yen, 144 pages). Alternatively the user supplies frame grabs from a copy they own, and we read them with pose-read and pose-sheet. Nothing is downloaded or shipped; the material is read for posing only and stays copyrighted."
+ ],
+ "pitfalls": [
+  "Corrections to docs/refs/vee/aot-grapple-research.md section 4: (a) 'the anchor fires from the hip launchers, not the hand' is half right. The wire leaves the waist reels, but the trigger and reel control are in the hand [T, Real Sound]. (b) The yank with knees tucked is not supported; the mechanic braces one leg. (c) The 'legs together' ride is not supported; the harness argues for split legs in flight. (d) Gas 'puffs' per direction change have no source; in the text the gas drives the reel fan. (e) Outside leg braces in arcs is supported. (f) The blade spiral is supported; body roll on the flight line is not checked. (g) The camera leaving the frame is supported [T, XD]. (h) Reverse grip is carried from round 1 and not re-checked.",
+  "Do not copy the manga still. Imai said a straight copy of the original's image reads as familiar, so the anime arranges it for motion, as the book review summarises his interview [T, ameblo]. Imai asked to draw the three moments from the day he read the manga [T, ameblo].",
+  "A pose that needs blur or squash to read is the usual failure. The pose must read as a still first.",
+  "If everything leaves the frame, nothing reads. Imai's hierarchy works because the ordinary soldiers stay in shot.",
+  "Rig limits for these beats: no curved spine (the C of a spiral torso and the launch arc); no hand or wrist shapes, so the reverse grip shows only as blade angle; no head roll, so no tilt into the spiral; no toes; the wire's waist exit is not a joint and needs a channel or an anchor offset; the arm clamps silently at reach. The 'flip' channel exists in js/rig.js, but its use for a grip is unchecked.",
+  "The 59-page count is one fan's count from a book review, and the page-to-drawing ratio is unknown. Treat the density as a question, not a number.",
+  "Evidence gap, stated plainly: no frame, footage, cel or X-sheet was viewed. YouTube captions were blocked from this machine (IP block). Every search endpoint returned 403, unrelated results or nothing (DuckDuckGo, Bing, Google, Yahoo, Mojeek, Brave, Marginalia). The joint values above are proposals to check against frames, not measurements. Not reached: the Mastar 'God-tier' breakdown, the Canipa essay, the Ani Valley student reaction, the WIT official Levi vs Kenny video, Japanese blog reviews of episode 54, and the paid e-SAKUGA interviews. The shared WebSearch tool was not called."
+ ],
+ "sources_read": [
+  "https://attackontitan.fandom.com/wiki/Pain_(Episode) (via archive copy) [T]",
+  "https://attackontitan.fandom.com/wiki/Hero_(Episode) (via archive copy, grepped) [T]",
+  "https://blog.sakugabooru.com/2018/07/30/attack-on-titan-season-3-02-episode-39-production-highlights/ [T]",
+  "https://blog.sakugabooru.com/2019/05/19/attack-on-titan-at-its-wits-end/ (grepped) [T]",
+  "https://exp-d.com/interview/18653/ (Japanese original; Attack on Titan and Ranking of Kings passages) [T]",
+  "https://ameblo.jp/dbfmalivahan/entry-12538758270.html (Japanese line-art book review) [T]",
+  "https://realsound.jp/book/2021/10/post-881448.html (Japanese gear article) [T]",
+  "https://www.denofgeek.com/tv/attack-on-titan-season-3-episode-2-review-pain/ (grepped) [T]",
+  "https://www.denofgeek.com/tv/attack-on-titan-season-3-episode-17-review-hero/ (grepped) [T]",
+  "https://ja.wikipedia.org/wiki/%E9%80%B2%E6%92%83%E3%81%AE%E5%B7%A8%E4%BA%BA_%28%E3%82%A2%E3%83%8B%E3%83%A1%29 (production section) [T]",
+  "https://www.esakuga.net/en/press-release-en/anime-attackontitan-arifumiimai-e-sakuga-released/ [T]",
+  "https://www.esakuga.net/ebook/esakuga-attack-on-titan-arifumi-imai/ [T]",
+  "https://www.witstudio.co.jp/goods/2019/10/233.html (archive copy) [T]",
+  "https://www.sakugabooru.com/wiki/show?title=arifumi_imai and sampled post tags [T]",
+  "YouTube descriptions only (no transcripts): 4TyYKZmcx6c, neaqIUMRdzI, UNMz0W8-l8E, QpPxU3eWMBU, uXuxpqe-O0Q, Z-TKBHNNMHg, AdoTuPBPMVw, QNTtS37Lzqc [T]",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/refs/vee/aot-grapple-research.md lines 335-395 (prior claims checked against the sources above) [T]",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/guide/animation.md (rules 1 to 14, cross-referenced) [T]",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js (CHANNELS list and CHAIN table, read-only grep) [T]",
+  "Round 1 digest and tracks E1, E4, E5, E10 and E13 under /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/anim-research/r1/ [T]"
+ ]
+}

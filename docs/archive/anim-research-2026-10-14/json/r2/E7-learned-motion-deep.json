@@ -1,0 +1,191 @@
+{
+ "track": "E7-learned-motion-deep",
+ "summary": "No learned or AI motion route is a breakthrough for the next pass, and I found no published learned or physics method that yields katana action at quality. The round-1 verdict on shipping holds, but two of its premises need correcting: per-frame learned inference is not excluded by compute (Learned Motion Matching's own Table 3 gives 197 microseconds per frame single-threaded), and the licence picture is now settled from primary files. The strongest new lever is closed-form, not learned: the DMP exaggeration operator (Zamani, Rampini, Roy, arXiv 2610.12316, 8 Oct 2026) reshapes in-betweens between fixed keys with one knob K. It raises the per-clip range of motion, which is our measured problem (spread 0.07 vs 0.26-0.39), but raw DMP roughly doubles foot skate and multiplies FID 10-20x, so it needs a validity pass before any use. Next in value: STyMo's static/temporal split with a non-learned distance gate (F3), the AMP observation vector as a one-class approved-set alarm (F9), MAMM as an offline retimer (F6), and the sparse-impulse principle from Neural Assistive Impulses (F7). Every learned in-betweener read (CondMDI, a 2025 interacting-character paper, a 2026 implicit-diffusion paper) lacks the timing and blade contracts we need, and exact keys cost realism (FID 8.6 with every-step imputation vs 0.17 for CondMDI). Industry production evidence was not reachable with these tools and is still missing.",
+ "findings": [
+  {
+   "title": "Closed-form DMP exaggeration of in-betweens: keys stay fixed, one knob K",
+   "what": "Zamani, Rampini and Roy (Autodesk Research, Mila, Concordia) reshape the in-between of each keyed channel with no learning. Per keyframe interval, the DMP transformation system is tau^2 y'' = alpha(beta(g-y) - tau y') + f(x), with beta = alpha/4 (critically damped) and phase tau x' = -alpha_x x. The forcing term is f(x) = sum_i(psi_i w_i)/sum_i(psi_i) * x (g - y0), psi_i = exp(-h_i (x-c_i)^2), with N_w = 50 bases (their default). Weights are fitted in closed form by locally weighted regression to the neutral trajectory's forcing f_target = tau^2 y''_neut - alpha(beta(g - y_neut) - tau y'_neut) (Eqs 3-5). Exaggeration scales the forcing by K (Eqs 6-7); K=1 reproduces the neutral; start and goal (our keys) are unchanged; each interval starts with the previous interval's terminal velocity (avoids stop-and-go); root planar travel is locked to the neutral (Eq 24, appendix). Defaults in the training-free setting: 15 uniform keyframes, N_w=50. Table 1, DMP alone with no learned prior: MDM physical-intensity separation Delta_phys 0.175 -> 0.953, HY-Motion 0.902 -> 1.318, KIMODO 0.281 -> 1.086; but FID 0.84 -> 20.9 (MDM), 2.08 -> 30.9 (HY), 2.04 -> 38.1 (KIMODO), and foot skate 0.070 -> 0.134, 0.029 -> 0.061, 0.025 -> 0.069. Guided refinement toward the DMP target (weight 0.3) brings FID back to 5.8 / 17.1 / 20.1 at lower exaggeration. Stated limits: the right K is motion-dependent and very large K gives jitter. User study (20 people, 320 samples): the highest level was picked as most exaggerated 81.8% of the time, and 76.7% judged the action preserved.",
+   "sources": [
+    "arXiv 2610.12316 (Controllable Exaggeration for Generative Motion Models), section 3.3.1 Eqs 3-8, section 3.3.2 Eq 9, Table 1, section 4.2 ablation (iii), section 4.2 user study, section 5 limitation, appendix 'Exaggeration Control Knobs', 'Character's Root Trajectory Lock' (Eq 24), 'Hyperparameters Default Values'"
+   ],
+   "evidence": "Equations (Eqs 3-8), the default hyperparameters and the Table 1 rows were read in the paper's full HTML text. The numbers are the authors' own, on HumanML3D-trained models, not on rigs.",
+   "for_us": "Our measured problems are small pose spread (0.07 vs 0.26-0.39 per clip) and little change between keys (0.04 vs 0.08-0.13); this operator targets both, and the impact key stays exact because keys are its end points. Build it as a clip-authoring tool on solveRig, not in the frame loop: for each continuous channel (not grip or flags), per key interval, fit f(x) with 50 bases, scale by K, re-integrate with the previous terminal velocity, and sample back to curves. A validity pass is mandatory: re-plant feet, re-clamp hand reach (the 41 over-reach clips get worse), and keep camera-coupled yaw out. Default K=1 as a per-move setting (rule 10); never applied to approved clips (rule 12). Limit: the DMP follows the neutral's shape, so the 15 ABA clips get exaggerated, not fixed.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rule 12 if applied to approved clips; rule 5 if it touches camera-coupled yaw; rule 7: the look must be judged in play. Not a breakthrough: raw DMP is unusable without the validity pass."
+  },
+  {
+   "title": "A classifier-free exaggeration score (root-relative range of motion) computable on our joints",
+   "what": "Appendix B.2, Eqs 13-18. For each clip, s = sum over joints j of the Euclidean norm of (max_t - min_t) of root-relative joint positions, taken per coordinate. rho_phys is the Spearman correlation of requested level vs s, averaged per action. Delta_phys = mean of per-action standardised scores at level 4 minus level 0. The classifier-based metrics (ELRA, rho_clf) need a classifier trained on their proprietary ExMoCap data; the classifier-free pair does not.",
+   "sources": [
+    "arXiv 2610.12316, appendix B.2 Eqs 13-18 and Eqs 16-18 (standardisation)"
+   ],
+   "evidence": "Appendix B.2 read in full; the definition (Eq 14) and the standardisation (Eqs 16-18) are explicit in the text.",
+   "for_us": "This is the same family as the round-1 'spread range' measurement. Adopt the paper's exact definition inside pose-read or clip-lint so numbers match the literature and our earlier measurements. Calibrate on approved clips first: they define the target band for K. Root-relative measurement ignores global travel, which suits planted moves. Caveat: a summed range rewards any joint's wobble, so pair it with foot-skate and jitter checks.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None with the rules."
+  },
+  {
+   "title": "STyMo: static/temporal style decomposition with per-region knobs and a distance gate",
+   "what": "STyMo (Meta, arXiv 2609.04500, 3 Sep 2026; code MIT) learns a style from seconds of paired neutral/stylised motion in 1-2 minutes. The closed-form part is the decomposition: static style = average per-joint rotation delta over the pair; temporal style = per-frame residual after removing it (section 3, Style Decomposition). Runtime knobs: static and temporal scales, per body region, modulated by a stylizability score: s_hat_c = s_c * (1 - lambda_c (1 - gamma_t)) (Eq 3, section 3.3.1). Gate: training positives have frame-distance d <= Q1; negatives are d > Q3 + lambda_n * IQR with lambda_n = 2.5 (section 3.1 negative mining). A user-authored static pose pair can be added as an extra style chunk (section 3.2.1). Perceptual study (N=32, 2AFC, 80 trials each, Bonferroni alpha 0.01): preferred over SinMDM 97.1%, VAE-GME 94.5%, MoMo 93.4%, MoST 88.3%, GANimator 78.5% (all p<0.001). Limits (section 5): few-shot information is limited, contact optimisation is offline, not real-time.",
+   "sources": [
+    "arXiv 2609.04500 (STyMo), abstract, section 1, section 3, section 3.1 (negative mining, lambda_n=2.5), section 3.2.1, section 3.3.1 Eq 3, section 4.4 perceptual evaluation, section 5 limitations; code: github.com/facebookresearch/STyMo (licence MIT via GitHub API)"
+   ],
+   "evidence": "The decomposition, Eq 3, the negative-mining rule and the user-study figures were read in the full text. The learned static and temporal networks (Transformer plus MLPs) are not re-used here.",
+   "for_us": "(a) Closed form: take an approved hero clip and an author-made neutral twin of the same move. The mean is a posture bias; the residual is the timing and exaggeration part. These are two per-region knobs, which answers rule 10. (b) Use them to write new moves in an approved look by applying the residual to new neutral moves, never editing the approved clip (rule 12). (c) The IQR fence on distances to approved frames is a deterministic drift alarm that needs no negatives (see F9). Default knobs at 0; the look must be judged in play.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "Rule 7: style transfer can homogenise the look. Rule 12: transfer must never overwrite an approved clip. The learned version is not shippable as a model without a licensed paired dataset."
+  },
+  {
+   "title": "Learned in-betweeners: exact keys cost realism, and none conditions on an in-between event time",
+   "what": "CondMDI (arXiv 2405.11126v2, Table 4, HumanML3D test, K=5 random keys): imputation at every denoising step gives keyframe error 0.0034 but FID 8.62; single-step imputation gives FID 0.360, keyframe error 0.515, foot skating 0.1198; CondMDI gives FID 0.1731, keyframe error 0.1789, foot skating 0.0854. Inference 54.4 s per motion on an RTX 2070 (Table 6; MDM 59.3, GMD 166, OmniControl 184). Harvey et al. 2020 (LaFAN1, Table 3): global quaternion L2 at 5/15/30/45 frames, model 0.17/0.42/0.69/0.94 vs linear interpolation 0.22/0.62/0.98/1.25; NPSS 0.0020/0.0258/0.1328/0.3311 vs 0.0023/0.0391/0.2013/0.4493. Table 4: model inference including IK 0.30-0.40 s; whole plugin path 1.03-1.97 s for one transition. Densely interacting characters (arXiv 2510.00314, 30 Sep 2025): boxing data 23,889 frames (simulated, from Shum et al. 2010), 40-50 h training per dataset on an RTX 3080; the Limitations paragraph says it does not support an in-between timing condition and can misalign simultaneous strikes. Generative in-betweening by diffusion over implicit representations (arXiv 2605.12778, May 2026): evaluated on the Motion-X version of HumanML3D; no timing control described.",
+   "sources": [
+    "arXiv 2405.11126v2 Table 4 (rows IMP C=0, IMP, CondMDI), Table 6 (inference time); arXiv 2102.04942 Table 3 (L2Q, NPSS), Table 4 and its caption (model inference includes IK), section 4 architecture; arXiv 2510.00314 section 5.1 Datasets, section 5.3 Training, Limitations paragraph; arXiv 2605.12778 Section V-A datasets, Table I, Limitations and Future Work"
+   ],
+   "evidence": "Tables 3, 4 and 6 of the Harvey and CondMDI papers and the 2510.00314 limitation and 2605.12778 dataset section were read in the full text.",
+   "for_us": "This measures the trade-off our design already assumes: pin the impact key and author the approach and recovery. A learned drafter for the dull middle is useful only if scored on keyframe error and realism together (FID-like against approved clips). The contact timing we need (contact at the blade's peak) is not something these tools condition on, so the author must place the key. Harvey's L2Q and NPSS metrics are a free yardstick to compare our hand-made middles against linear interpolation.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "Generic everyday priors would flatten the approved look (rules 7, 12). Pretrained weights and training-data licences not checked."
+  },
+  {
+   "title": "Learned Motion Matching and PFNN: real per-frame costs; the phone budget is not the blocker",
+   "what": "Holden et al. (ACM TOG 2020), Table 3, locomotion: basic Motion Matching 52.1 MB and 90 microseconds per frame; Learned Motion Matching 5.3 MB and 197 microseconds per frame (projection every 10 frames); PFNN 9.3 MB and 1370 microseconds. All single-threaded on an Intel Xeon 3.5 GHz 12-core CPU with a custom inference library. Training: LMM 14.7 h (CPU); PFNN 21.5 h (GPU). LMM = three networks (Decompressor, Stepper, Projector; 3-6 layers of 512 units). PFNN (Holden, Komura, Saito, TOG 2017): the weights are a cubic Catmull-Rom spline over cyclic phase control points (section 5.2); data is about 1 h at 60 fps (about 1.5 GB); fitting takes about 3 h single-thread.",
+   "sources": [
+    "Learned Motion Matching PDF (Holden et al. 2020): theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf, Table 3 (p.9), section 6.2 Performance; PFNN PDF: theorangeduck.com/media/uploads/other_stuff/phasefunction.pdf, section 1, section 5.2 (phase function), data section"
+   ],
+   "evidence": "Both author PDFs were read in full: LMM Table 3 with its footnotes (projection every 10 frames; CPU vs GPU training) and the PFNN phase-function section.",
+   "for_us": "Correction to round 1: a small per-frame network is not excluded by compute. 197 microseconds single-thread on a desktop Xeon is about 2% of an 8.3 ms frame at 120 fps. A phone JavaScript build will be slower, so measure it as a spike. The real blockers are (1) training-data licence (F11), (2) the approved procedural locomotion (rule 12), and (3) no player lag (rule 6). The PFNN phase-indexed spline would carry many gaits in one function, but only if a gait is learned from data we are allowed to use.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "large",
+   "conflicts": "Rule 12 (Clyde's procedural gait is approved); rule 6 (no lag on player action); data licences (F11)."
+  },
+  {
+   "title": "MAMM: non-learned, offline retiming of a clip to a control curve",
+   "what": "Agata and Igarashi (SIGGRAPH 2025, arXiv 2505.19976 v2) align motion X to a control sequence Y (sketch, labels, audio, or another motion) by matching pairwise frame-distance structure. Objective: fused semi-unbalanced Gromov-Wasserstein plus Wasserstein terms, optimised by projected mirror descent over a transport plan, coarse-to-fine, with patch extraction and blending (section 3.2). No training and no annotated pairs. Runtime: typically within 10 s on an RTX 4080 (section 4). Limitations (section 7): the complete control sequence must exist first, so there is no real-time use; the metric is invariant to symmetry, so it cannot tell a step to the right from a step to the left (their workaround is keyframes).",
+   "sources": [
+    "arXiv 2505.19976v2 (MAMM), section 3.2 (FSUGW objective), section 4 (GPU and timing), section 7 Limitations and Future Works"
+   ],
+   "evidence": "Method (sections 3.1-3.2), the timing statement (section 4) and the limitations (section 7) were read in the full HTML text.",
+   "for_us": "An authoring-time timing tool. The contact-after-the-blade-has-slowed problem (15 of 17 attacks) can be posed as aligning a clip to a control curve whose peak sits at the impact, for example a blade-tip speed profile from solved joints. Use it to make new clips or variants, never to overwrite approved clips (rule 12). Its symmetry blindness is our mirrored-leg failure (70% of frames vs 5-15% in references), so the leg channels must be pinned or it will mirror. A DTW retime on the same curve may suffice; spike MAMM only if DTW fails. Music sync at authoring time is allowed; runtime quantising is not (rule 6).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 12 if it touches approved clips; mirror ambiguity; rule 6 for any runtime use."
+  },
+  {
+   "title": "Neural Assistive Impulses: sparse impulses instead of always-on assistance (principle transfers, physics does not)",
+   "what": "An impulse is the time integral of force. A force-space target scales as F proportional to 1/dt (over 4 kN at 60 Hz and 8 kN at 120 Hz in their setup, section 4), so they regress finite impulses instead. The residual impulse is sparse: dormant in physically feasible phases, active only in transients (Fig 6). Table 2, jitter (lower is better), NAI vs always-on baseline: ground dashing 8.7 vs 14.7; dashing punch 8.84 vs 10.91; aerial dashing 3.6 vs 13; dashing aerial combat A 6.6 vs 22.5; combat B 2.4 vs 4.2; gravity-defying kick 4.7 vs 26.4. The always-on baseline has lower position error on four of six tasks (combat B 0.0075 m vs 0.073 m for NAI); the authors call the position metric misleading. Setup: 28-DOF humanoid, Isaac Gym, 4096 environments, 60 Hz simulation, 30 Hz policy. Training data: Fight Animations Pack, a commercial library of over 239 clips (section 6).",
+   "sources": [
+    "arXiv 2604.05394 (Neural Assistive Impulses), section 1, section 4 (force spikes, F proportional to 1/dt), section 6 Implementation (library, sim rates), section 7.2 and Table 2 (jitter, position error), Fig 6"
+   ],
+   "evidence": "Sections 1, 4, 6, 7.2, Table 2 (jitter and position error) and Fig 6 were read in the full text; the numbers are copied from the table rows.",
+   "for_us": "A kinematic dash or cut is a short root or blade-hand velocity pulse over 2-4 frames on top of the keyed pose, zero elsewhere, not a longer curve that is always on. This is a layer over the impact system (FB-720), not a new system. Test 'sparse' by eye and by number: count frames with non-zero assistance and a jitter score (second-derivative roughness) per candidate. Keep it off yaw (rule 5) and never touch the freeze (rule 2). Do not use their data: the library is commercial.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None with the rules in the kinematic form. Physics-only results; the principle is what transfers."
+  },
+  {
+   "title": "MAAIP: two-fighter interaction priors; the observation design is free, the learning is not ours",
+   "what": "MAAIP (arXiv 2311.02502, Nov 2023): two discriminators, an interaction one on [own observation, opponent observation] to next own observation, and a single-actor motion one; rewards are combined with weights w_M=0.1, w_I=0.4, w_C=0.5 (the damage-minimisation and damage-maximisation rewards are defined in Eqs 9-10). Training: 2048 parallel environments on one NVIDIA A6000, 60 Hz simulation with 2 substeps, policies at 30 Hz, 2 billion steps, about 15 h. Table 1, damage in newtons (one value per fighter), Boxing Duo 1: imitation-only 2210/3261; damage-minimisation 820/862; damage-maximisation 6759/6143. Limitations: the policies 'can only imitate short term reactions, such as parrying a strike, or counter-attacking with one strike'; some sequences look unnatural; datasets are not shared (planned on acceptance).",
+   "sources": [
+    "arXiv 2311.02502 (MAAIP), section 3 (observation and two discriminators), section 4.1 (MAGAIL), Eqs 9-10 and reward weights, section 6 Boxing scenario (training setup), Table 1, Limitations and future work"
+   ],
+   "evidence": "Sections 3, 4 (reward weights), 6 (training setup), Table 1 and the limitations were read in the full HTML text.",
+   "for_us": "The reusable idea is the observation design. A parry is a pair event, so a lint can take [attacker key, defender key, next frame] and check that contact times and blade positions agree across both clips. Co-op makes this a real test (two players, two skeletons). The learning and the GPU hours are not ours (rules 7, 10). The paper's own limit (one short reaction) matches rule 1: one parry, one path. Round 1's 'GPU-weeks' was too strong for this paper.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rule 7 (simulation over perceived impact) and rule 10 (phone performance) for any learned version. Data not shared."
+  },
+  {
+   "title": "AMP's exact loss and observation vector; why an approved-only critic must be one-class",
+   "what": "AMP (Peng et al., arXiv 2104.02180): least-squares discriminator loss (Eq 6), gradient penalty with w_gp=10 on observation features (Eq 8), style reward r = max[0, 1 - 0.25 (D-1)^2] (Eq 7). Observation Phi: root linear and angular velocity in the character's local frame; local joint rotations (two vectors per spherical joint); local joint velocities; end-effector (hands, feet) positions in the local frame (section 5.3). Policy 30 Hz; simulation 1.2 kHz; 100-300 million samples per policy, 30-140 h on 16 CPU cores. Reference clips: CMU, SFU, custom mocap and artist-authored keyframe animations (Experimental Setup).",
+   "sources": [
+    "arXiv 2104.02180 (AMP), sections 5.2 (Eqs 6-7), 5.3 (observation features), Eq 8 (gradient penalty), Experimental Setup and training budget"
+   ],
+   "evidence": "Sections 5.2, 5.3 and the gradient-penalty and experimental-setup text were read in full (HTML version); the values quoted are the paper's.",
+   "for_us": "Correction to round-1 F5: a least-squares discriminator is trained on both positives and negatives. With approved frames only it is one-class, so the honest drift alarm is a distance to the approved set (k-nearest-neighbour, or STyMo's IQR fence from F3) on the same observation vector. The observation vector maps directly onto our 42 channels plus solved hand and foot positions. It is cheap (CPU, minutes). Keep it an alarm, never a target (rule 7).",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Using the score as an optimisation target would homogenise the look (rule 7)."
+  },
+  {
+   "title": "Own-footage path: MediaPipe's terms, and why 'world' z is not metric",
+   "what": "The MediaPipe Pose Landmarker model card (Google, 16 Apr 2021): licensed under Apache License 2.0; intended for single-person video; out of scope for metric depth, multiple people, and surveillance; the z coordinate is up to scale (not metric), derived from synthetic GHUM data; sensitive to subject scale and orientation; quality degrades under poor light, noise and motion. Round-1 F9 named heel (29, 30) and foot-index (31, 32) landmarks for planting; this card does not change those points.",
+   "sources": [
+    "Model Card BlazePose GHUM 3D (Google, 16 Apr 2021), Intended Uses, Out-of-scope, Limitations, Ethical Considerations and Bias sections (PDF read in full)"
+   ],
+   "evidence": "The model card (8 pages) was read in full as a PDF; the licence line and limitations are stated there. The foot-contact approach itself is a proposal, not a tested result.",
+   "for_us": "This settles the licence side of round-1 F9: the landmark route is clean for code and card. But the card rules out using world z as a ground height in metres. Use heel and foot-index landmarks for contact timing, fit a ground plane per clip, and treat z as relative. Filming the user's or a performer's own moves avoids the reference-rights question (round-1 Q4). UnderPressure (arXiv 2208.04598, section 6) derives contacts from estimated ground reaction forces and cleans footskate by IK; its repository reports no licence, so it cannot be used until the licence is read.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None with the rules, provided footage is owned or commissioned."
+  },
+  {
+   "title": "Licence gates (cross-cutting): what can ship",
+   "what": "LAFAN1: CC BY-NC-ND 4.0 (repository README and license.txt). Bandai Namco Motiondataset-1 and -2: the per-folder LICENSE files are Attribution-NonCommercial 4.0 (CC BY-NC 4.0), with no ND term; the README says CC BY-NC 4.0. The 2022 press said ND; the licence files do not. SMPL official page: SMPL-Body is CC BY 4.0; the SMPL-Model specification is patented (US10395411B2, EP3314577A1, WO2016207311A1); the model download needs registration and agreement; commercial licences via smpl@max-planck-innovation.de. 100STYLE (Zenodo record 8127870, published 4 May 2022): Creative Commons Attribution 4.0; processed data 16.2 GB; locomotion only. STyMo code: MIT. GVHMR, MotionLCM and UnderPressure repositories: no licence detected by GitHub (NOASSERTION). The Fight Animations Pack used by NAI is a commercial asset library.",
+   "sources": [
+    "github.com/ubisoft/ubisoft-laforge-animation-dataset README and license.txt; github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset README (License section) and dataset/Bandai-Namco-Research-Motiondataset-1 and -2 LICENSE; smpl.is.tue.mpg.de/license.html and main page (commercial contact); zenodo.org/records/8127870 (archived copy); GitHub licence API for STyMo, GVHMR, MotionLCM, UnderPressure"
+   ],
+   "evidence": "Each licence was read at its source: repository LICENSE and README files, license.txt, the SMPL licence page, the Zenodo record, and the GitHub licence API.",
+   "for_us": "This decides which learned routes can ship. The public motion corpora are non-commercial (LAFAN1 also forbids derivatives), so a model trained on them, and clips it generates, cannot ship in a monetised game. Clean choices: our own clips, footage the user owns, CC BY 100STYLE (locomotion only), and MIT code (STyMo). Treat repositories with no detected licence as all rights reserved. This is the first question for the user.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None; this is a gate, not a quality lever."
+  }
+ ],
+ "gaps": "Industry production evidence is still missing and no production claim is made here. Not reached: GDC Vault, CEDEC, studio tech blogs, animator forums. DuckDuckGo returned HTTP 403 on every query; Google and Brave returned nothing parseable; Bing returned generic pages for named talks (EA HyperMotion, Ghost of Tsushima motion matching). The two talks linked from the PFNN author page (YouTube oBuvclhIQyQ and o-QLSjSSyVk) were blocked for transcripts (IpBlocked). OpenAlex and Semantic Scholar returned 429. The WebSearch tool was not used. Not verified: MaskedMimic, PHC and scalable in-betweening numbers (round-1 claims kept, unchecked); Cascadeur AutoPosing (product page only). Not read in full: AnimationBench (arXiv 2604.15299; video-based, operationalises the twelve principles for video generation, so not a skeletal judge), Less-is-More sparse keyframes (2503.13859), UnderPressure's dataset licence, STyMo's released dataset licence (paper header says CC BY). No hands-on test: nothing in the repo was edited, no browsers, no run.mjs. The DMP operator on our clips (K sweep, ROM, foot skate, reach-clamp counts) and the phone speed of a small MLP are untested; both need a scenario or spike before any build. Every number above comes from the authors' setups (HumanML3D, LaFAN1, Isaac Gym, a desktop Xeon, RTX 2070/4080, A6000), not from our rig or a phone. Full texts saved for re-reading: /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e7/ (cx.txt exaggeration; nai.txt; maaip.txt; dense.txt; impl.txt; stymo.txt; amp.txt; genmm.txt; harvey.txt; condmdi.txt; mamm.txt; lmm_full.txt; pfnn_full.txt; up.txt; mlcm.txt).",
+ "questions_for_user": [
+  "Will Counterstance ever be sold, monetised or released as a closed product, or stay a free public web game? The answer decides whether non-commercial corpora (LAFAN1, Bandai Namco) and SMPL's commercial terms are off the table for anything that ships (round-1 Q1, still the gate).",
+  "Should the exaggeration knob (F1) and the style knobs (F3) ship as per-move settings with the default off, leaving approved clips byte-identical (rule 12)?",
+  "Can you or a performer film sword cuts, dashes and Vee's sprint on a phone as a clean reference set? Footage you own avoids the licence question for every route in F3 to F10 (round-1 Q4)."
+ ],
+ "searched": [
+  "websearch.py: EA HyperMotion machine learning character animation GDC talk (HTTP 403)",
+  "websearch.py: Motion Matching fighting game combat animation GDC talk (HTTP 403)",
+  "brave.py and gsearch.py: EA HyperMotion machine learning animation GDC (no parseable results)",
+  "bing3.py and bs.py (Bing with decoded redirects): EA HyperMotion machine learning animation GDC; EA SPORTS HyperMotion machine learning motion capture Ubisoft paper; Ghost of Tsushima motion matching Sucker Punch GDC; HyperMotion EA machine learning motion capture; Japanese: \u5263\u8853 \u30e2\u30fc\u30b7\u30e7\u30f3 \u6a5f\u68b0\u5b66\u7fd2 \u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3 \u8ad6\u6587 (generic results only)",
+  "papers.py: neural assistive impulses physics character; MAAIP multi-agent adversarial interaction priors boxing martial arts (arXiv hits; OpenAlex 429)",
+  "arXiv field query: ti:\"in-betweening\" AND abs:motion",
+  "arXiv field query: abs:\"sword\" AND (abs:\"motion\" OR abs:\"character\") AND abs:\"physics\"",
+  "arXiv field query: ti:\"adversarial interaction\" AND abs:character",
+  "arXiv field query: abs:\"fighting\" AND abs:\"character\" AND (abs:\"reinforcement\" OR abs:\"motion prior\")",
+  "arXiv field query: abs:\"exaggerated\" AND abs:\"motion\" AND abs:\"character\"",
+  "arXiv field query: abs:\"animation principles\" AND abs:\"motion\"",
+  "arXiv field query: ti:\"motion matching\" AND (abs:\"neural\" OR abs:\"learned\")",
+  "arXiv field query: abs:\"inverse kinematics\" AND abs:\"neural\" AND abs:\"character\" AND abs:\"animation\"",
+  "arXiv field query: abs:\"keyframe\" AND abs:\"animator\" AND (abs:\"diffusion\" OR abs:\"generative\")",
+  "arXiv field query: (abs:\"martial arts\" OR abs:\"combat\" OR abs:\"fighting\") AND abs:\"motion generation\" AND abs:\"dataset\"",
+  "arXiv field query: abs:\"motion matching\" AND (abs:\"video game\" OR abs:\"game\" OR abs:\"production\")",
+  "arXiv field query: katana / swordsman / sword motion capture",
+  "Semantic Scholar API and OpenAlex API (both rate-limited, HTTP 429)",
+  "YouTube transcript API via transcript.py for the two PFNN talks (IpBlocked)",
+  "Primary sources read in substantial part: arXiv 2610.12316; 2604.05394; 2311.02502; 2510.00314; 2605.12778; 2609.04500; 2104.02180; 2306.00378; 2102.04942 (tables); 2405.11126v2 (tables); 2505.19976v2; 2208.04598; 2404.19759v2; Holden et al. LMM and PFNN PDFs (author site); MediaPipe model card PDF; LAFAN1 and Bandai per-folder licence files; SMPL licence page; Zenodo 8127870; GitHub licence API"
+ ],
+ "corrections_to_round1": [
+  "Summary and F11 said per-frame learned inference is ruled out on phones. Too strong on compute: Learned Motion Matching's Table 3 (Holden et al. 2020, p.9) gives 197 microseconds per frame single-threaded for a locomotion LMM (basic Motion Matching 90 us; PFNN 1370 us). Round 1's 24 ms figure was a browser WebGPU transformer encoder, a different class. The real blockers are licence, the approved procedural look (rule 12) and player lag (rule 6); phone speed still needs measuring.",
+  "Summary said physics controllers need GPU-weeks. MAAIP trained 2 billion steps in about 15 h on one A6000; AMP used 30-140 h on 16 CPU cores. MaskedMimic's two weeks on four A100s was not re-checked.",
+  "Summary said every system with a measured result was scored on locomotion, LAFAN1, Human3.6M, HumanML3D or AMASS. That is incomplete: MAAIP (boxing and QwanKiDo, own mocap, damage in newtons), NAI (dashing and kick tasks on a commercial Fight Animations Pack) and the exaggeration paper (26 actions, five levels, kick, push and dance, proprietary ExMoCap) all have combat-type content. None is shareable or shippable; 'none has a blade' still holds for what was read.",
+  "F5 (AMP-style critic as a regression alarm) is one-class without negatives: a least-squares discriminator needs fake samples. Use a distance-to-approved score on AMP's observation vector instead (F9).",
+  "F9 licence (Bandai Namco): the per-folder LICENSE files are Attribution-NonCommercial 4.0 (CC BY-NC 4.0), with no ND term. Round 1's conflict resolves to NC only; the 2022 press was wrong about ND.",
+  "SMPL: round 1's 'full model is non-commercial' came from mirror sites. The official page says SMPL-Body is CC BY 4.0, the SMPL-Model specification is patented, and commercial use needs a separate licence from the Max Planck Institute (smpl@max-planck-innovation.de).",
+  "100STYLE: round 1 said the licence was unverified. The Zenodo record (8127870) says Creative Commons Attribution 4.0. Still locomotion only.",
+  "MediaPipe: the model card says Apache License 2.0 (round 1 had it unread). But its world z is only up to scale, so heights in metres are not supported (F10).",
+  "GVHMR, MotionLCM and UnderPressure repositories report no detectable licence (GitHub NOASSERTION): treat as all rights reserved until read.",
+  "Harvey 2020: round 1's 0.30-0.40 s is model inference including IK (Table 4 caption). The whole plugin path is 1.03-1.97 s for one transition, keyframe application included.",
+  "NAI's 239-clip library (round 1 said unconfirmed) is confirmed: it is the commercial 'Fight Animations Pack' (section 6). Not ours to use.",
+  "Verified without change: GenMM parameters (patch 11, K=4, alpha 0.01, about 0.2 s per 1000 frames on an M1 CPU) and its stated limits (no completely novel poses; keyframes must stay near example poses); code 'will be released', not yet out. CondMDI numbers (FID 0.1731 vs 0.360; keyframe 0.1789 vs 0.515; foot skating 0.0854 vs 0.1198; 54.4 s per motion on RTX 2070). MotionLCM's 30 ms is per motion sequence on a V100, not per frame. PFNN 'milliseconds of execution time and a few megabytes' holds in the paper. Round 1's F12 (impulse paper) was abstract-only; the full text now gives the numbers in F7."
+ ]
+}

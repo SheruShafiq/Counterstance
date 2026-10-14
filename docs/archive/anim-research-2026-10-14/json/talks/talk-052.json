@@ -1,0 +1,110 @@
+{
+ "talk": "\"Master of the Katana: Melee Combat in 'Ghost of Tsushima'\", Chris Zimmerman (Sucker Punch Productions), GDC 2021 session; posted to YouTube by GDC Festival of Gaming on 2022-03-02, 49 min 30 s (video 1ih5BxnJu2I). Not read: the talk's content is unavailable to this run.",
+ "read": "article/summary",
+ "summary": "The best match for \"animating weapons and swords\" is \"Master of the Katana: Melee Combat in 'Ghost of Tsushima'\" by Chris Zimmerman of Sucker Punch (GDC 2021). Its official YouTube description says it covers the design, tech and human-capability lessons behind the game's melee system. I could not read the talk. Every YouTube caption route returned HTTP 429 (rate limit on this IP) across roughly 25 minutes of retries, the youtube_transcript_api was IP-blocked, and an Invidious mirror returned an empty body. Search endpoints were blocked (DuckDuckGo 403; Bing, Brave and Google returned no usable results), and GDC Vault search showed members-only content with no slides found. The findings below therefore come from secondary sources only: a Game Developer blog combat analysis (Stanislav Costiuc, 28 Feb 2022, a video-review excerpt, not the GDC talk), the Ghost of Tsushima Wikipedia article, and the YouTube metadata. None of them covers sword trails or swing arcs, which the talk may cover. Round 1 (E12) already holds the mocap, stance-silhouette and Sekiro-posture points, so those are not repeated here. The fastest next step is to re-run the caption fetch (dev/ scratchpad transcript.py with 1ih5BxnJu2I) once YouTube's limit lifts, or from another network, and then read the transcript in full with [mm:ss] marks.",
+ "findings": [
+  {
+   "title": "Enemy wind-ups stack in group fights; strikes are gated one at a time",
+   "what": "Long initial wind-ups make attackers feel aggressive although they strike one player at a time. The approach run and a slow first combo animation fill the time. A second enemy can run in while the first winds up, but it holds its strike until the first attack resolves. No durations are given.",
+   "evidence": "Game Developer blog, Ghost of Tsushima Design Analysis (28 Feb 2022), combat section, group-fight paragraph. Secondary account of the game, not the GDC talk.",
+   "for_us": "Give each attacker a queued strike slot: approach and wind-up run as a layer, and the strike waits for a free slot. Keep wind-up length as one number per attack in the author's small parameter set, and check it with pose-read frame counts. This changes enemy feel, so it needs the user's eye on one group fight before it spreads. Rules: no slow motion, no yaw change.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  },
+  {
+   "title": "Ranged attacks telegraph with a body duck, and an option adds a visual cue to the audio cue",
+   "what": "Archers play an audio cue before firing and duck before the shot. Because audio alone is not enough for accessibility, the game also has a menu option for an explicit visual cue. The blogger calls the duck a clean tell.",
+   "evidence": "Game Developer blog, combat section, archers paragraph. Secondary.",
+   "for_us": "A ducking anticipation on ranged enemies (a dip in hips and knees, a shoulder raise) is a tell that should hold in ink silhouette. Check it with pose-sheet from side and front. Pair it with a settings toggle for the explicit cue, as rule 10 requires for effects and accessibility.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  },
+  {
+   "title": "Stagger is a meter separate from damage; stances change who staggers, not how much damage",
+   "what": "Heavy attacks build stagger. Repeated heavy hits break a blocking enemy, who is inactive for several seconds and takes extra damage. Stances change which enemy types stagger fastest (stone for swordsmen, water for shieldmen). Stance also changes the move a heavy input gives: a piercing thrust in stone stance, a kick in wind stance. The same input therefore means different things by stance.",
+   "evidence": "Game Developer blog, combat section, lines on heavy attacks and stances. Secondary.",
+   "for_us": "Make the broken guard its own pose family and timer, not a damage multiplier, so it reads in silhouette. Keep stance as the guard choice, with the move table keyed by input and stance. Round 1 E12 covers Sekiro posture; this adds the stance-specific stagger rule.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  },
+  {
+   "title": "Only the finisher is uncancellable, and the player takes no hits during it",
+   "what": "The blogger says almost any animation can be cancelled, except the finishing kill, and the player is never attacked during that kill. This is stated as a consistency rule, with no numbers.",
+   "evidence": "Game Developer blog, the paragraph on small details that keep combat consistent. Secondary.",
+   "for_us": "Write an explicit cancel table per move: cancel window, commit point, and invulnerability flag. A finisher gets commit frames with invulnerability. This keeps the player in control (rule 6), needs no freeze (so the 55 ms cap is not involved), and can be checked with pose-read frame windows.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  },
+  {
+   "title": "Upgrade tiers re-author the move's length; the move is not played faster",
+   "what": "The blogger says all animations at one tier are about the same length. Stealth kills take about 5 seconds at Tanto level 1 and practically 1 second at level 3, so players can predict how long an action takes. He calls the figures approximate.",
+   "evidence": "Game Developer blog, the assassination-animation paragraph. His own timing by eye, not a measurement.",
+   "for_us": "Give each tier its own authored length, a duration per tier in the move table, rather than scaling playback speed, which would change the weight of the blow. This fits rule 7 (perceived speed) and avoids any time-scale. Cost is one clip per tier. Keep approved moves unchanged and put new tiers behind a flag.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  },
+  {
+   "title": "Duel enemies are faster and harder to stagger, not given more health",
+   "what": "In duels (boss fights) enemies are made faster, more aggressive and slower to stagger, and they still fall after a small number of good hits. Gadgets are off in duels. The blogger credits the change of pacing and camera position for the contrast.",
+   "evidence": "Game Developer blog, duels paragraph. Secondary.",
+   "for_us": "Express enemy difficulty as three numbers (speed, aggression, stagger threshold), not health. Frame duels with camera offset or zoom only, since rule 5 allows those and forbids a yaw change. Check the framing with the cam-trace scenario.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  },
+  {
+   "title": "Group-fight camera zooms too little to show the attacker",
+   "what": "The blogger's complaint: in group fights the camera barely zooms out, rarely frames most enemies, and never pushes toward attackers, so the player loses sight of them and of their blade arcs. He argues lock-on is not the fix.",
+   "evidence": "Game Developer blog, camera paragraph of the combat section. Secondary.",
+   "for_us": "Drive zoom or offset by the number of attackers in play and by whether a queued blade arc is off screen. Offsets, zoom and lag are allowed by rule 5; yaw must not change. Round 1 E15 covers lens and foreshortening, not group framing, so this is new. Check with cam-trace.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  },
+  {
+   "title": "Stand-off: a pre-fight timed strike where early costs most health and on-time earns resolve",
+   "what": "Before an encounter the player can call enemies to a one-strike duel. Striking too early costs almost all health; striking at the right moment earns a lot of resolve. Later upgrades extend the stand-off to five opponents.",
+   "evidence": "Game Developer blog, stand-off paragraph. Secondary.",
+   "for_us": "A timing read like the parry window, with a readable pre-cue. It is player-initiated, so rule 6 holds, but it needs the cue stated. Low priority; a candidate for a duel opener only.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.youtube.com/watch?v=1ih5BxnJu2I (metadata and description only; captions blocked)",
+  "https://www.youtube.com/watch?v=dKS2kaI3aXE (metadata and description only)",
+  "https://en.wikipedia.org/wiki/Ghost_of_Tsushima (article, secondary)",
+  "https://www.gamedeveloper.com/game-platforms/ghost-of-tsushima-design-analysis (blog excerpt, secondary)"
+ ],
+ "leads": [
+  "https://www.youtube.com/watch?v=1ih5BxnJu2I - 'Master of the Katana' (the target talk; re-try the transcript later)",
+  "https://www.youtube.com/watch?v=dKS2kaI3aXE - 'Honoring the Blade: Lethality and Combat Balance in Ghost of Tsushima', Theodore Fishman, GDC 2021, about 25 min (design side of the same combat)",
+  "https://www.youtube.com/watch?v=Ox2H3kUQByo - 'Unsynced: The Last of Us Melee System', GDC (melee feel and timing)",
+  "https://www.youtube.com/watch?v=j0Bl_nBonos - 'Middle-earth: Shadow of War: Creating Multi-Character Combat Animations', GDC",
+  "https://www.youtube.com/watch?v=hE5tWF-Ou2k - 'Evolving Combat in God of War for a New Perspective', GDC",
+  "https://www.youtube.com/watch?v=Mw0h9WmBlsw - 'Making Fluid and Powerful Animations For Skullgirls', GDC",
+  "https://www.youtube.com/watch?v=7t0hLZd_8Z4 - 'Animation Bootcamp: The First Person Animation of Overwatch', GDC"
+ ]
+}

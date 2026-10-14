@@ -1,0 +1,208 @@
+{
+ "track": "E12-sword-biomech",
+ "summary": "The web search budget for this turn was used up before any query ran: all six WebSearch calls were refused with no results, so this pass has no search results and no primary biomechanics papers. I opened 17 reference pages with WebFetch instead. They are mostly Wikipedia articles, which cite books and interviews I did not open, plus two arXiv abstracts (only abstracts, no full papers). Nothing here is a breakthrough. The most usable facts: the kendo strike is driven by a front-foot stamp (fumikomi-ashi); the iaido draw happens while the scabbard hand pulls back at the same time (saya-biki); the downward diagonal is the easiest of the four basic cuts, with the blade meeting a vertical target at roughly 30 to 50 degrees (a practitioner figure, not a measured one); and zanshin means the body stays ready after the strike and returns to guard. The strongest game precedent is Ghost of Tsushima, where two samurai-school practitioners did the motion capture and each of its four stances answers one enemy type. The biggest gap: I found no verified kinetic-chain timing (hips, then chest, then hand, then blade). The Wikipedia kinetic-chain pages returned 404, so the hips-to-blade delays in our clips are still unsourced. A follow-up pass with a fresh search budget is needed for the 10+ searches and 6 primary sources the brief asked for.",
+ "findings": [
+  {
+   "title": "Kendo strike is a front-foot stamp at contact (fumikomi-ashi)",
+   "what": "In kendo the strike is driven by fumikomi-ashi, a stamp of the front foot during the cut. The article says suitable dojo floors are sprung to take this stamp. It gives no timing, no measurements, and nothing on hip or hand order.",
+   "evidence": "The Kendo article describes fumikomi-ashi as a stamp of the front foot during a strike and mentions a sprung floor suited to it. No timing numbers.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kendo"
+   ],
+   "for_us": "Give the front-foot channels (fRz/fRy) a short downward impulse on the contact frame, with squash (sq) a few frames after. Hypothesis to test: the hips' forward drive (hx) starts before the stamp. pose-read can check that foot-contact and blade-contact frames fall in a set window. Camera shake on the stamp is allowed (rule 5 permits shake and offsets).",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "medium"
+  },
+  {
+   "title": "Iaido draw: the scabbard hand pulls back as the blade draws (saya-biki)",
+   "what": "In nukitsuke the blade is drawn while the scabbard is pulled back at the same time. The Iaido article gives the four parts of an iaido sequence (draw, cut, blood-shaking, return to scabbard) and calls the draw smooth and controlled.",
+   "evidence": "The Iaido article describes nukitsuke as a quick draw performed while the scabbard moves back at the same time. It cites Suino 2007 p.38 and Craig 1981 p.64; neither book was opened.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Iaido"
+   ],
+   "for_us": "Two-hand opposition: the left hand (lL/aL/yL) moves back on the same key as the right hand's draw (rR/aR), not chained after it. This counter-motion makes a draw readable in an ink silhouette. Check in pose-sheet that both arms' keys share a time.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "medium"
+  },
+  {
+   "title": "Tameshigiri: diagonal cut is easiest; impact about 30 to 50 degrees to the target surface",
+   "what": "Of the four basic cuts, the downward diagonal (kesa-giri) is easiest on a vertical straw target, with the blade meeting the surface at roughly 30 to 50 degrees. The horizontal cut is hardest. The page says the diagonal uses many muscle groups and body rotation, and that the upward diagonal works against gravity. Impact angle (hasuji) and swing angle (tachisuji) set cut quality. These are practitioner figures, not measured peak velocities, and some claims are tagged citation needed.",
+   "evidence": "The Tameshigiri article states the 30 to 50 degree impact figure, ranks the four cuts by difficulty, and names hasuji and tachisuji as the factors.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Tameshigiri"
+   ],
+   "for_us": "Use the diagonal as the default hero swing plane. The 30 to 50 degree figure is relative to a target surface, so for capsule enemies the usable check is the angle between the blade and the enemy's surface normal at contact. pose-read already has a swing-plane check; this would add a contact-angle readout.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "low"
+  },
+  {
+   "title": "Zanshin: the body stays ready after the strike and returns to guard",
+   "what": "Zanshin is the readiness kept after a technique. In kendo the body returns to kamae after an attack, and a valid strike must show zanshin throughout its execution. Other arts describe the same posture after a release. The pages give no timing or blade path.",
+   "evidence": "The Zanshin article describes kendo zanshin as continued alertness and physical readiness on returning to kamae. The Kendo article says a valid strike needs zanshin throughout its execution.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Zanshin",
+    "https://en.wikipedia.org/wiki/Kendo"
+   ],
+   "for_us": "A concrete rule for the ABCA recovery: after the contact frame the blade returns toward a guard angle, not the strike's start pose, the head pitch (hdP) stays up, and the feet stay planted. pose-read check: no drop in head pitch or hip height after contact unless the clip is a deliberate fall.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "medium"
+  },
+  {
+   "title": "Stage combat: strikes aimed past or short of the target, rehearsed slow then sped up",
+   "what": "Stage and screen choreographers keep many strikes out of distance: the blade extends past the body or stops short of the apparent target, so the performer never really hits. Sound is timed to the moment of impact and hidden from the audience. Choreography is learned slowly, then sped up to a level that is dramatically convincing and safe. Distance is a central factor in the page.",
+   "evidence": "The Stage combat article describes out-of-distance attacks, extended or short-aimed strikes, slow-then-fast rehearsal, and impact sound timed to contact.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Stage_combat"
+   ],
+   "for_us": "Decouple visible contact from the hit: the blade trail carries a few frames past the body edge, and the enemy reaction starts on the visible contact frame. This is a design option to test in a dev scenario, not a settled change. Impact sound is code-synthesised and fired on the same frame. Slow rehearsal is a training method and must not ship as slow motion.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none if the rehearsal slow motion stays out of shipped clips (rules 2 and 4); the hitbox change needs the orchestrator's decision",
+   "confidence": "medium"
+  },
+  {
+   "title": "Ghost of Tsushima: practitioners did the mocap; four stances, one per enemy type",
+   "what": "Two experts from a samurai martial arts school performed the motion capture and advised on the sword fighting. A historical sword-fighting expert was also involved in the combat style. The four stances are stone, water, wind and moon, each matched to one enemy type; the ghost stance is unlocked later. The page does not describe the animation pipeline.",
+   "evidence": "The Ghost of Tsushima article says samurai-school experts did the mocap and advised on sword fighting, and names four stances each matched to an enemy type. Interviews it cites were not opened.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Ghost_of_Tsushima"
+   ],
+   "for_us": "Two levers. (a) Stance silhouettes: four guard poses that read differently at a glance, so the ink silhouette tells the player which guard the opponent holds. Check with pose-sheet from front and side. (b) Practitioner capture as the largest possible jump: film a consenting kendo or iaido practitioner (or the user) and run the existing ref_pose.py to pose-to-clip path. Caveat: MediaPipe gives body landmarks, not the blade, so the blade channels (bY/bP/bR) need a grip-to-tip rule or a marker on the sword.",
+   "potential": "high",
+   "cost": "large",
+   "conflicts": "Open question: the licence for third-party motion data is undecided, so do not use outside footage until it is settled. Footage of a person needs their consent. No slow-motion conflict.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Trek to Yomi: readable attack tells, but reviewers still called the motion wooden",
+   "what": "Trek to Yomi has light attacks (fast, weak) and heavy attacks (slow, strong). A well-timed block breaks the enemy guard and opens a counter. Directional attacks, such as a thrust that beats a horizontal guard, are read from the opponent's stance. A PC Gamer review criticised the combat's animation as wooden, even with a Kurosawa look.",
+   "evidence": "The Trek to Yomi article gives the attack model and cites a PC Gamer review that calls the combat's animation wooden. The review itself was not opened.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Trek_to_Yomi"
+   ],
+   "for_us": "A warning, not a method. A clean tell system (stance reads, guard breaks) does not make motion feel real. The test is the motion itself: pose-read timing, the ABCA recovery, weight through the feet. This matches the user's feel bar.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "medium"
+  },
+  {
+   "title": "Nioh: stance as a risk dial that also costs a resource",
+   "what": "Nioh's three melee stances (High, Low, Middle) trade damage against defence, each costs a different amount of the Ki stamina bar, and a well-timed Ki Pulse refills it. The page does not describe motion capture for combat; it mentions mocap only for story scenes.",
+   "evidence": "The Nioh article gives the three stances, their trade-offs, and the Ki cost rule. It says mocap was used for the cast in story sections.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Nioh"
+   ],
+   "for_us": "If a stance changes both the silhouette and the gameplay cost, the player can read risk from the body. Idea to consider: high guard shows the blade up and the torso open; low guard shows the blade low and the stance deep. Design-level, not an animation method.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "medium"
+  },
+  {
+   "title": "Sports biomechanics textbooks as the lead for kinetic-chain timing numbers",
+   "what": "The Sports biomechanics article confirms the field's methods (3D motion capture, force plates, EMG, inverse dynamics) but gives no striking or throwing numbers and does not explain kinetic sequencing. It lists textbooks that may contain such numbers: Knudson, Fundamentals of Biomechanics (2021, doi:10.1007/978-3-030-51838-7), and Winter, Biomechanics and Motor Control of Human Movement (2004). Neither was opened.",
+   "evidence": "The Sports biomechanics article lists these textbooks in its references. It does not contain the kinetic-chain data.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sports_biomechanics"
+   ],
+   "for_us": "Our hips-to-chest-to-hand-to-blade delays are unsourced. These texts are the next place to look for measured peak-velocity timing in a segmental chain. Reading them would replace guesses with numbers. Reading only, no build.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "low"
+  },
+  {
+   "title": "Kenji Tanigaki: camera movement as a choreography tool",
+   "what": "Tanigaki was action director of Rurouni Kenshin (2012), which Variety describes as having a balletic, kinetic style. A Polygon review of The Final says he added kinetics using camera movement to enhance the choreography. The page does not cover cut-and-recover method or his swordplay philosophy. The 2024 Deadline interview it cites was not opened.",
+   "evidence": "The Kenji Tanigaki article quotes Variety, Polygon and others on his style and camera use.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kenji_Tanigaki"
+   ],
+   "for_us": "The camera can carry choreography through offsets, glides and composed shots, which rule 5 allows. It may not turn the player's yaw. A reference for camera-led shots on a parry or finisher. Lead to read next: https://deadline.com/2024/10/sammo-hung-yasuaki-kurata-kenji-tanigaki-tokyo-martial-arts-cinema-hong-kong-1236163442/ (not opened).",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "none if the camera rule is kept",
+   "confidence": "low"
+  },
+  {
+   "title": "DeepMimic: a physics-tracking reward split usable as an offline scorer, not a runtime",
+   "what": "DeepMimic (arXiv 1804.02717; Peng, Abbeel, Levine, van de Panne) trains physics characters to imitate reference clips, including martial arts, and tracks pose and motion. The abstract names no sword motions and gives no metrics. Only the abstract was read; the reward terms are in the full paper.",
+   "evidence": "The arXiv abstract page names example-guided RL on mocap clips, including martial arts. It has no sword data and no metrics.",
+   "sources": [
+    "https://arxiv.org/abs/1804.02717"
+   ],
+   "for_us": "Not a runtime path: our rig is kinematic and the rule puts perceived speed above simulation. As an offline scorer it could compare a generated clip's joint positions and velocities with a reference clip, grouped as pose, velocity and end positions, and flag failures pose-read misses. Needs the full paper for the reward terms.",
+   "potential": "low",
+   "cost": "medium",
+   "conflicts": "Conflicts with rule 7 if used as a runtime physics path; offline use is fine",
+   "confidence": "medium"
+  },
+  {
+   "title": "Muso Jikiden Eishin-ryu: solo sets sorted by start posture; long hakama changes leg action",
+   "what": "Eishin-ryu has 45 solo and 45 paired waza. The solo sets are grouped by start state: seiza (kneeling), tatehiza (half-seated), standing, and extended standing (bangai). Some lines in the Tosa lineage exaggerated leg movement to account for long hakama.",
+   "evidence": "The Muso Jikiden Eishin-ryu article gives these counts, the set groups, and the hakama note.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Muso_Jikiden_Eishin-ryu"
+   ],
+   "for_us": "A clip taxonomy: tag every clip with its start state (kneeling, half-seated, standing, extended) and sheath state (drawn or sheathed), so the library can be searched by start pose. The hakama note supports a per-garment check: a long skirt-like garment changes leg action, so dress.js leg lofts may need a garment-specific leg-action check. Low priority.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "medium"
+  },
+  {
+   "title": "Sekiro: posture break as a visible guard state",
+   "what": "Sekiro's combat centres on attacking the enemy's posture rather than health. Deflections fill it until a single deathblow opens. The Sekiro article gives design intent (capturing the feel of swords clashing) and reviewer phrases, but no animation method, mocap or consultants.",
+   "evidence": "The Sekiro article describes the posture system and deflection-to-deathblow design. It names no motion capture or martial-arts consultants.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Sekiro:_Shadows_Die_Twice"
+   ],
+   "for_us": "A guard break can be shown in the body: the blade falls out of the line and the torso leans back, so the player sees the opening before the deathblow. Design idea only; check it against the existing enemy reaction tumbling that the user likes.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "low"
+  }
+ ],
+ "searched": [
+  "WebSearch (refused, 0 results, budget exhausted): kendo men strike kinetic chain biomechanics study shinai velocity",
+  "WebSearch (refused, 0 results, budget exhausted): Japanese sword cutting biomechanics tameshigiri hip rotation motion capture paper",
+  "WebSearch (refused, 0 results, budget exhausted): kendo tenouchi grip squeeze at impact hasuji cut technique explanation",
+  "WebSearch (refused, 0 results, budget exhausted): Kenji Tanigaki Rurouni Kenshin sword choreography interview cut and recover",
+  "WebSearch (refused, 0 results, budget exhausted): Ghost of Tsushima sword combat animation stances motion capture GDC talk",
+  "WebSearch (refused, 0 results, budget exhausted): Sekiro combat animation design GDC postmortem swordsmanship",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Kendo",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Iaido",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Muso_Jikiden_Eishin-ryu",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Kenjutsu",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Stage_combat",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Sekiro:_Shadows_Die_Twice",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Tameshigiri",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Kenji_Tanigaki",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Nioh",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Trek_to_Yomi",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Rise_of_the_Ronin",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Zanshin",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Sports_biomechanics",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Yuen_Woo-ping",
+  "WebFetch opened: https://en.wikipedia.org/wiki/Ghost_of_Tsushima",
+  "WebFetch opened (abstract only): https://arxiv.org/abs/1804.02717",
+  "WebFetch opened (abstract only): https://arxiv.org/abs/2205.01906",
+  "WebFetch failed (404): https://en.wikipedia.org/wiki/Kinetic_chain and https://en.wikipedia.org/wiki/Kinetic_chain_(biomechanics) and https://en.wikipedia.org/wiki/Suriashi",
+  "WebFetch failed (403 at publisher): https://doi.org/10.1123/tsp.2023-0102 (Sato and Jensen 2023 kendo study; redirected to journals.humankinetics.com)"
+ ],
+ "gaps": "Search budget: all six WebSearch queries were refused on the first call, so the brief's 10+ searches and 6 primary-source opens were not met. No GDC Vault talks, no CEDEC material, no studio tech blogs, no full papers, and no animator forums or video transcripts were reached. The 17 pages read are mostly Wikipedia (secondary); the books and interviews they cite (Suino 2007; Craig 1981; Ozawa 1997 Kendo: The Definitive Guide; Donohue 1999 Complete Kendo; Kapp 1987; Budden 2000 Looking at a Far Mountain; Sato 1995 Kendo Fundamentals) were not opened. Not found: any measured kinetic-chain timing or peak-velocity numbers; hip-lead distance; hand or blade order in a kendo or iaido strike; stance widths and depths; tenouchi mechanics at impact (the iaido page lists grip as \"definition needed\"); hasuji beyond the tameshigiri angle; chiburi and noto mechanics; suri-ashi details (page 404); zanshin timing. Sato and Jensen 2023 (kendo experiences) was blocked at the publisher (403), so its method and findings are unknown. Yuen Woo-ping's choreography method is not on his page. Rise of the Ronin's page has no combat mechanics. Ghost of Tsushima's page truncated at about 100k characters; the rest was not read. Nioh and Trek to Yomi interviews cited on their pages were not opened. DeepMimic and ASE were read as abstracts only (no reward terms, no sword data). Not checked: whether the orchestrator's hips-to-chest-to-hand-to-blade delay order matches any measured kinetic chain. A follow-up with a fresh search budget should target: kendo and kenjutsu biomechanics papers (peak timing at impact, hip lead, grip force), a kinetic-chain review (Knudson 2021 and Winter 2004, both listed on the Sports biomechanics page), GDC or CEDEC talks on sword mocap (Ghost of Tsushima, Sekiro, Nioh, Trek to Yomi), and Kenji Tanigaki's cut-and-recover method.",
+ "questions_for_user": [
+  "The web search budget was used up before any query returned, so this pass has no primary biomechanics sources. Should I re-run the search as a follow-up once the budget is restored or the session limit (CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION) is raised?",
+  "Would you film a consenting kendo or iaido practitioner, or yourself, as reference footage for the existing ref_pose.py to pose-to-clip path? Footage of other people needs their consent, and the open licence question for third-party motion data is still undecided, so I have not assumed it is allowed."
+ ]
+}

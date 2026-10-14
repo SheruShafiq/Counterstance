@@ -1,0 +1,219 @@
+{
+ "talk": "Animation Bootcamp: Tricks of the Trade, GDC 2016 (Visual Arts track). Host Alex M. Lehmann (Riot Games); speakers Amy Drobeck (5th Cell Media), Jean-Denis Haas (ILM), Billy Harper (Sucker Punch), Jay Hosfelt (Epic Games, Paragon), Simon Unger (Phoenix Labs).",
+ "read": "full transcript",
+ "summary": "Six animators each give three hand-keying tricks (about 18 in all), then a speed round of numbered tips (up to nine, plus closing points). The full transcript I read runs 0:00 to 33:44 and ends with the closing remarks. It is almost entirely Maya workflow: loop seams, block-in and overlap, override layers over dense data, head and force reads, camera noise, timing variety, and review tools. Most tricks are about perceived speed and reading motion, not stylisation, so they fit our blind-author problem and our review tooling better than the look. The most useful for us: the override-layer workflow (sparse keys over a locked reference), head steadiness through direction changes, placing the next action's wind-up at the end of a loop with a two-frame blend into the hit, and timing rules that a lint can check (no repeated key spacing, child chains peaking after parents, calm opening frames in story shots). Several tricks conflict with our rules if taken literally: per-element slow-down (rules 2 and 4), handheld camera drift (rule 5), and calm opening frames in combat (rule 7). Most numbers are rules of thumb from single artists; the 8-in-10 body-language figure is anecdotal. Caveats: the GDC Vault page is members-only, so the transcript is the GDC Festival of Gaming YouTube upload (its speaker list matches GDC Vault); captions are auto-generated and mangle some words (Mariah is Maya, dry-erase markers are rendered as drive erase), so check wording before quoting. Our docs already record ABCA from a secondhand 80.lv summary; this talk refines what the C pose should be (finding 1).",
+ "findings": [
+  {
+   "title": "ABCA's C is the signature pose, not only a recovery pose",
+   "what": "Lehmann compares two loops of the same length (45 frames each) side by side. The ABA loop reads as repetitive; the ABCA loop reads as this one character's own action. C is found by asking what makes the action unique (how heavy the blow, how high the jump) and keying that pose as the third key. The repo's rule 12b and the RESEARCH 'Breakdown poses' entry define C as a recovery pose (lower, compressed, weight caught). Both fit, but the talk widens C to the signature of the action.",
+   "evidence": "[2:01] Lehmann: ABA against ABCA on two 45-frame League of Legends loops; C is the one pose that tells how heavy the punch or how high the jump.",
+   "for_us": "Make C a named key in each move's brief: the signature key, such as the heaviest shot or the highest reach. For Clyde's shot and Vee's charged thrust, that key is the one the user should judge first. Extend the planned ABCA check in pose-read (CS-238) so the signature key must sit off the straight line between the ready and strike keys. No rule conflict; any change to an approved clip goes behind a flag (rule 12).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII",
+    "https://80.lv/articles/animation-tips-from-riot-games-5th-cell-ilm-and-epic-games"
+   ]
+  },
+  {
+   "title": "Vary key spacing and never return by the same road",
+   "what": "The closing rule: key one hand move over 15 frames as 15, 12, 15, 10, never equal gaps; and go A to B to C, never A to B back to A. Drobeck adds that a moving hold and keys adapted to the motion beat regular spacing, which goes stiff. Identical intervals read as mechanical.",
+   "evidence": "[33:44] The 15-12-15-10 example and the A-to-B-to-C rule. [13:22] Drobeck: a moving hold, and keys adapted to the motion rather than regular spacing.",
+   "for_us": "A blind author probably keys at regular spacing by default, so clip-lint.mjs can count runs of equal gaps between key times per channel and flag them (threshold to calibrate on approved clips). Scope it: the ronin's air string is a deliberate 5-6 frame cadence (animation.md rule 12) and must not be flagged, so exempt rhythm runs and lint the big moves. Standard frame rate (rule 8) is untouched, because irregular key times are not on twos.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Wind-up of the next action at the end of a loop, and a two-frame blend into the hit",
+   "what": "For a repeated responsive action (fire, reload, the next arrow), Lehmann places the wind-up of the next action at the end of the cycle, so the player sees the next shot already prepared and can input at once. The hit blends in two frames; his earlier 7 to 12 frame blends felt wrong, and he says you can cut into animations rather than blend long.",
+   "evidence": "[3:03]-[4:05] Lehmann's arrow loop: a two-frame blend into the hit, and the anticipation moved to the end of the cycle. His first attempts used 7 to 12 frame blends, which did not work.",
+   "for_us": "The two-frame action rule already holds for the hit (animation.md rule 8). The new piece is placement at loop ends: Clyde's shot-and-reload and Vee's combo loops can end on the ready pose and wind-up of the next action. Measure the time from the end of recovery to the first visible motion of the next action; it should drop. Blend length is set where a clip starts (rig.js play(), the carried-velocity lines 159 and 215 noted in round 1 E11). Offer a two-frame option per move, default off, judged in play (rule 7). Approved clips change only behind a flag (rule 12).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Author sparse keys over a locked reference layer",
+   "what": "Hosfelt's Paragon pipeline: dense data (mocap or simulated) sits on the base layer, and a new override layer holds the keys. Set the override's weight to 0 to see the base, key only contact points and key poses on the override, then set it back to full and compare. The untouched base stays as the reference, and the author repeats. The same structure lets a new animation sit on layer zero under the keys. Lehmann's loop-seam fix is related: key the first and last frame on the same controls and the software blends into its own pose, about 30 seconds of work.",
+   "evidence": "[25:35]-[26:37] Hosfelt: an override layer over dense data, with the base kept as the untouched reference; he says it changed the whole pipeline. [4:05]-[5:07] Lehmann: key frame 1 and the last frame of a loop, and let the software blend into its own pose.",
+   "for_us": "This is the strongest structural lead for the blind-author problem. Our evaluator has no secondary layer (round 1 E11; docs/RESEARCH.md), so an additive override layer would be new. The base is a measured clip (dev/tools/pose-to-clip.mjs from the user's own footage, or an approved clip), and the LLM writes only override keys as deltas, with a per-channel diff of base against override. Evaluate it after the base, default off behind a dev flag, and confirm approved clips stay bit-identical with fingerprint.js before and after. This cuts numbers per key but not the craft: the author still has to find the poses.",
+   "potential": "high",
+   "cost": "large",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Steady the head through direction changes; the hip is a poor top node",
+   "what": "Unger: most rigs make the hips the top controller, so broad moves leave a floating point, and the ground-node blend that games use makes it worse. Humans keep the eyeline stable through a direction change, and erratic head motion is what makes CG read as CG. In a Paragon clip the legs swing out to change inertia while the head stays still. Review priority: arcs first, then the head, then the blends.",
+   "evidence": "[9:18]-[11:19] Unger: hip-top rigs and the ground-node blend; erratic head motion as the uncanny cue; the steady head in a Paragon clip; the review priority at [11:19].",
+   "for_us": "Our rig has hip yaw, lean and roll and head pitch and yaw. A direction change where the head moves as much as the hips is the failure described. Two options: a lint comparing head world-space jerk against hip jerk across a direction change (the head should be smoother), and a procedural head stabiliser (a spring that counter-rotates the head toward a gaze point set by travel direction), which suits the physical work the user prefers. It touches approved locomotion (rule 12), so it sits behind a flag and is judged on Clyde's runs and turns. Rule 5 is not in conflict, since the head is not the camera.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Weight comes from opposing forces: read the contact reaction",
+   "what": "Unger's force-and-inertia language: a character changes direction only by pushing against something. A foot contact sends force up through the legs and re-aims hips, spine and arms, and a light object shows no opposing force in the pose. Broken lines of action read as relaxed; lines that carry the opposing load read as heavy. This gives review words in place of 'not heavy enough'.",
+   "evidence": "[5:07]-[7:12] Unger: a foot contact redirects the centre of mass; lines of action either support the opposing force or show it is absent.",
+   "for_us": "Use as the vocabulary for director feedback and for the blind author's prompt: for each contact key, name the force direction and check that hips and chest respond in kinetic-chain order after the contact (rig.js per-channel delays run hips, chest, hand, blade). The computable proxy is round 1 E19's Physical Foot Contact, the centre-of-mass acceleration times foot speed, which should change at each contact. One line of action per key (animation.md rule 1) is the existing form. No rule conflict.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Overlap by moving the chain's keys later, then lint the child peak",
+   "what": "Drobeck's cape block-in: about four keys on the base motion; then select the lower bones and drag their keys later on the timeline for instant overlap. Each edge then gets a layer with a couple of middle keys, and a smart bake at the end. The whole block-in took under four minutes.",
+   "evidence": "[15:24]-[17:28] Drobeck: four keys on the cape's base motion, lower-bone keys dragged later for overlap, then layers for the edges.",
+   "for_us": "The evaluator already staggers channels by chain delay (rig.js header: hips, chest, hand, blade), so this is the same mechanism done by hand. The new piece is a lint: a child chain's peak (a trailing hand, blade, or a keyed robe at rig.js:538) should land a few frames after its parent's peak, measurable on solved channels with clip-lint or pose-read. Keep the lint off spring-driven cloth in dress.js to avoid double counting. Approved clips change only behind a flag.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Trail the arc, find the pop, retrace it in a second colour",
+   "what": "Drobeck's edible motion trail shows the arcs of arms and legs, planting feet and head bob in one view. Trails are memory-heavy, so hide keys and markers. For compound arcs she tracks the elbow and hand along a circle attached to the character. Simon's loop: draw one control's path in one colour, mark where it pops, retrace the right arc in a second colour, then reanimate. A press-and-release hotkey shows the controller for a quick look at a pose.",
+   "evidence": "[14:23]-[15:24] Drobeck: edible motion trails and arc guides for head bob and limb arcs. [31:42]-[32:44] speed round: track the control frame by frame, find the pop, retrace it in another colour, reanimate.",
+   "for_us": "pose-sheet.mjs already draws an x-ray, and moves.js --xray draws the feet's trails. Extend it with head, blade-tip and hand trails, plus a pop detector that flags any frame where a joint's second difference in world position exceeds a threshold. The retrace is the LLM's fix loop: it reads the flagged frames and rewrites that key. Dev-only; no runtime change.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Retarget from the contact frames, not the whole clip",
+   "what": "Harper's retarget for a different body size or superhuman proportion: find one or two frames where the registration points happen (feet planted, a hand on the grip), pose the character on a new layer at those frames, and the rest of the clip carries across. He says this works very effectively in their pipeline.",
+   "evidence": "[21:32]-[22:33] Harper: pick one or two registration frames per character and pose them on a new layer.",
+   "for_us": "This matches motion warping (round 1 E14): the author keys the contact window and the runtime or the contact frames supply the target. It is the cheapest route to a proportion variant of an approved move (a hero build or an enemy size) without rewriting it. A variant is a new clip, so approved ones stay put. Check contact error with the cm readout that pose-to-clip already reports.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Clean dense data with IK on a curve, then delete the curve",
+   "what": "Harper plots dense or mocap motion as a motion path, attaches the IK to it, keys every frame on the path to clean a hitch in 3D, then deletes the path. The same approach keeps several characters on one stage attached to each other.",
+   "evidence": "[22:33]-[23:33] Harper: a motion-path cleanup of dense data, with several characters kept attached.",
+   "for_us": "The reference base for finding 4 is dense, so a smoothing step along a fitted spline before the solve is a candidate in pose-to-clip.mjs, using only the user's own footage (licence limits in round 1 E8 and E18). Low priority: it cleans the reference, not our keys.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Handheld camera: staggered peaks on each axis",
+   "what": "Haas puts a key on the camera's X and Y rotation every six to twelve frames, shifts the Y key about three frames so the two axes never peak on the same frame, and puts the shake on a layer. Vehicle and POV shots get the same treatment at more or less amplitude, to keep CG from feeling too clean.",
+   "evidence": "[17:28]-[18:28] Haas: X and Y rotation keys every 6 to 12 frames, the Y key offset by about 3 frames; handheld imperfection to avoid a CG look.",
+   "for_us": "The camera already shakes by rotation and springs back to zero (docs/GDD.md, the camera rule near line 334; Cam.addTrauma in the code; value noise in js/util.js:130). The transferable part is independent, phase-offset noise per axis so the axes never peak together. Rule 5: any handheld must spring back and never change the player's yaw. Offer it as a shake option rather than a default, and ask the user first.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Slow one element to point at it (conflicts with our slow-motion rules)",
+   "what": "Haas slows certain elements (eyes, a fang, a claw, a face beat) in a busy shot so the eye goes to the story point while the rest keeps moving. He says frames where everything moves at once are confusing.",
+   "evidence": "[18:28]-[19:30] Haas: artificially slow one element for emphasis in a busy action shot.",
+   "for_us": "Conflicts with rule 2 (no slow motion on a parry or the Wall; freeze at most 55 ms) and rule 4 (slow motion only in solo; never in co-op). Any version must be story-scene emphasis with no world time change. The existing render-only hold (animation.md section 3) gives a pause without time scaling. Rule 6 favours it in story scenes. Ask the user before building.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Render-only pull and stretch during the approach",
+   "what": "Drobeck hand-keys pulling and pushing of the character in 3D through a fast move. The impact still lands without it, but the motion reads better and is more enjoyable to watch.",
+   "evidence": "[13:22]-[14:23] Drobeck: pull, push and stretch in 3D through a fast action.",
+   "for_us": "The repo already allows render-only stretch on limbs and weapons, separate from the simulation body (docs/RESEARCH.md, the render-body note near line 972), and a 2-frame squash on big hits (architecture.md, sqAt). The new part is stretch on the approach, not the hit. Keep it render-only so hitboxes and the rig stay untouched, and judge it by the user's eye (rule 7). It overlaps round 1 E4 (Xrd scale), so no further research is needed.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Keep the first six to eight frames of story shots readable",
+   "what": "Lehmann's speed-round rule: the first six to eight frames of a shot must be easy to read, because the audience is orienting to characters and place, so no fast action there. The end-of-shot half is garbled in the captions (it seems to say a fast beat in the last six to eight frames confuses), so treat it as unconfirmed.",
+   "evidence": "[32:44] Lehmann: no fast motion in the first six to eight frames of a shot; the end-of-shot half is hard to read in the captions.",
+   "for_us": "Rule 6 puts the story first in story scenes (the montage, the chapel), so apply it there and not in combat, where rule 7 wants the speed. Testable with clip-lint: peak speed of the first six to eight frames against the shot's peak. Ask the user whether a story shot should open calm before building, and check the end-of-shot claim on the video frames first.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Key the body cue a few frames before the line (anecdotal)",
+   "what": "A DreamWorks animator's tip, relayed in the speed round: about 8 times in 10, the body cue (a head shake before a no, a nod before a yes) comes before the spoken line in reference, while animators key the two together. Key the gesture first.",
+   "evidence": "[29:41]-[30:41] speed round: the body cue leads the voice in most reference, per one DreamWorks animator.",
+   "for_us": "Relevant to story dialogue (rule 6). Our voices are synthesised in code (rule 9), so the lead can be measured on our own audio timeline. The figure is one animator's observation, not a study; test it on our scenes before adopting a rule.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Count which moves get played, and spend the polish on the top fifth",
+   "what": "Unger: in large sets about 20% of animations are seen about 80% of the time. Log which ones play, polish that fifth, and keep the rest competent. A male set is reused for a female or injured set by replacing about 20%.",
+   "evidence": "[7:12]-[8:12] Unger: the 80/20 split of animation views, and reusing a set by replacing about a fifth.",
+   "for_us": "The director judges feel, but the blind author's time is finite. A dev-only counter of moves played per hero (Playground, arcade, co-op) would show which fifth earns the next authoring pass. Keep the counts local, with no shipped telemetry. The replace-a-fifth idea fits the variant route in finding 9.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Reverse the clip and check the silhouette with the lights out",
+   "what": "Harper's fresh-eyes checks: play the clip backwards to break familiarity; in the DCC, a key that blacks the scene out leaves only the silhouette. Combined, the two expose timing and shape faults that a looping eye misses.",
+   "evidence": "[23:33]-[24:34] Harper: play-blast backwards, and blackout to silhouette.",
+   "for_us": "The game's own look is near-black with a rim light, so a silhouette-only frame is the real look, and frame-metrics.mjs can score it. A reversed-playback option for the run.mjs scenario is a few lines. Judged in play by the user.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  },
+  {
+   "title": "Process: learn a little Python, preview reference light, rotoscope to learn",
+   "what": "Speed-round tips: get the work into the game early rather than polishing in the DCC; learn small scripts (Python, for example to move an animation from an object onto a locator and back); bring reference in as a light baked GPU cache rather than the heavy rig; rotoscope a short shot to learn complex body motion (one 13-second shot took about 8 hours and taught a lot).",
+   "evidence": "[31:42]-[32:44] speed round, tips four to nine.",
+   "for_us": "Our loop already runs in the game (the harness), so early is our default. Rotoscoping the user's own footage is the route in round 1 E8. Tracing someone else's film or reel into a shipped move would reproduce copyrighted material, so it stays study-only, as the reel already is in RESEARCH. A baked reference preview is what ref_pose.py and the x-ray viewer already give.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=_1j5Tf6ulII"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.youtube.com/watch?v=_1j5Tf6ulII (full transcript, 0:00 to 33:44; GDC Festival of Gaming upload titled The Best Animation Tricks of the Trade (For 2016))",
+  "https://www.gdcvault.com/play/1023116 (session overview and speaker list only; members-only, no slides)"
+ ],
+ "leads": [
+  "YouTube VIgHW4ddHLc: 2017 Animation Bootcamp: Tricks of the Trade (GDC Festival of Gaming). Not read.",
+  "YouTube o1tti636Kag: Animation Bootcamp: 2018 Tricks of the Trade (GDC Festival of Gaming). Not read.",
+  "YouTube LNidsMesxSE: Animation Bootcamp: An Indie Approach to Procedural Animation. Not read; high priority because it is procedural, which the user loves.",
+  "YouTube KSTn3ePDt50: GDC 2016 Motion Matching, The Future of Games Animation Today (Kristjan Zadziuk). Not read; cross-check against round 1 E14 (motion matching).",
+  "GDC Vault listings recommended beside gdcvault.com/play/1023116: Animation Bootcamp: Overwatch: How A Hero Is Mei-d; Animation Bootcamp: Animation Microtalks; Animation Bootcamp: Skylander's Cinematics; Maximizing Critique: Improving Communication (review method; round 1 E19); Animating Quadruped Characters in The Flame in the Flood. Not read (members-only).",
+  "Brad Clark (Rigging Dojo): the layer-over-dense-data method Hosfelt credits at 25:35. Not read.",
+  "80.lv summary of this talk: https://80.lv/articles/animation-tips-from-riot-games-5th-cell-ilm-and-epic-games (secondary; cited by docs/RESEARCH.md; not opened by me)."
+ ]
+}

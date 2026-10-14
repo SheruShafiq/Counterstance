@@ -1,0 +1,228 @@
+{
+ "track": "N15-key-reduction",
+ "summary": "Key reduction has a solid, primary-sourced toolkit, but none of it is a step change in animation quality. It makes dense mocap editable in 5 to 10 keys while keeping a stated error budget; the stylising still has to be done by the author. Best-supported pipeline: (1) Roberts et al. 2019 dynamic programming over all frames, scored on world points (hands, blade tip, feet, head) with ACL-style off-joint virtual points; (2) per-channel tolerances derived from lever-arm sensitivity (ACL dominance idea); (3) pinned contact and snap keys; (4) a final local polish scored through the real monotone-cubic evaluator with chain delays. Speed-valley keypose extraction (Miura 2014, parameter-free) and MoNACA's arc-length in-between rule (2024, anime-specific, partly decoded) are the candidates for stylised key placement. Both find holds and turning points, not impacts, so contacts must be forced. The current pose-to-clip tool keeps every frame by default (no reduction), and plain stride is the wrong baseline for stylised clips. Full reads: Roberts 2019, Miura 2014, two ACL posts (2016, 2023), ACL error-metric and algorithm docs, Blender decimate source excerpts. Partial: SIDQL, AIS 2026, MoNACA (broken font layer), Koroku 2022 (abstract only), Cascadeur help index. Nothing was run on our clips; the reducer design is untested.",
+ "findings": [
+  {
+   "title": "Optimal keyframe selection by shortest-path DP over world-space positions (Roberts et al. 2019, Salient Poses)",
+   "what": "Each frame is a graph node; edge cost e_ij = error of replacing the motion between frames i and j with the straight (piecewise-linear) interpolation of their poses, using 3D joint positions relative to the pelvis (18 joints, 55 dims with time) and an infinity-norm distance aggregated over the frames between i and j. Recurrence E^m_ij = min_k (E^(m-1)_ik + e_kj), E^1_ij = e_ij. The all-pairs table is O(N^2) and the DP O(N^3); one run gives the optimal key set for every K up to the requested number (a browsable lookup table). Measured: table for about 800 frames under 1.5 s on a GTX 1080; for 837 frames all solutions with at least 50% compression in about 1 s on an i7-8700. Abstract: about 10% of frames keep most detail.",
+   "evidence": "Roberts, Lewis, Anjyo, Seo, Seol, Computational Visual Media 5(2):171-191 (2019), doi 10.1007/s41095-019-0138-z. Sec 3.2 (pp.177-178): graph, recurrence, all-pairs table, lookup of all K. Sec 3.3 (p.179): positions, infinity-norm, piecewise-linear preferred to spline for editing. Sec 4 (p.180): 18 joints, positions over rotations. Sec 4.4 (pp.184-185): timings. Abstract: about 10%.",
+   "sources": [
+    "https://scribblethink.org/Work/Pdfs/roberts_OptimalAndInteractiveKeyframeSelectionForMotionCaptureJournalversion.pdf",
+    "https://doi.org/10.1007/s41095-019-0138-z",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/roberts_p1.txt"
+   ],
+   "for_us": "Write an offline node tool (no browser) that takes pose-to-clip's dense frames and returns the optimal key sets for K = 5 to 10 with their errors. Edge cost on world points (hands, blade tip, elbows, knees, feet, head, plus the off-joint virtual points in F5), not on channel values. Cost is trivial at our sizes (9 frames for victor_heat_smash; about 70 for a 1.2 s clip at 60 fps). This replaces the stride decimation in dev/tools/pose-to-clip.mjs (keep at line 125; default every=1 at line 30). Limit: optimal only for the error you define. Linear error, so the cubic playback needs F7.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None with the rules (offline). The linear error means the chosen keys are only approximately right for our cubic evaluator; see F7."
+  },
+  {
+   "title": "Why optimal beats greedy at our key count (Roberts 2019 vs Lim and Thalmann RDP)",
+   "what": "Greedy RDP (Lim and Thalmann, as described by Roberts and by Miura) recursively splits the curve at the point furthest from the chord until an error margin is met; it needs that margin tuned per clip. Roberts report optimal is always at least as good as greedy on their 20 clips and often better at 85-95% compression (i.e. keeping 5-15% of frames), which is our operating range. Fig. 8 shows greedy leaving a rise with no keys while three keys sit on the fall. Their Sec 1 says uniform placement is adequate for mild edits but gives no control. Reverse elimination is worse than forward RDP. In Miura's Table 4 the per-category RDP margin ranged 2.0 to 3.4 (their units).",
+   "evidence": "Roberts 2019 Sec 1 (p.172: regular intervals 'adequate for mild edits'), Sec 2.1.2 (p.175: RDP and reverse variant), Sec 4.2 (p.180: optimal at least as good; often better at 85-95% compression), Fig. 8 (p.182), Fig. 11 (p.183). Miura 2014 Sec 4.2 Table 4 (p.72).",
+   "sources": [
+    "https://scribblethink.org/Work/Pdfs/roberts_OptimalAndInteractiveKeyframeSelectionForMotionCaptureJournalversion.pdf",
+    "https://www.jstage.jst.go.jp/article/ipsjjip/22/1/22_67/_article/-char/en"
+   ],
+   "for_us": "Use the DP set, not RDP; ask for K directly instead of an error margin, so no per-clip tuning. Keep RDP only as a fast preview if the DP is slow on a long clip.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Evidence comes from the authors' own 20-clip study on positions only, with a Maya comparison; no independent replication found."
+  },
+  {
+   "title": "Parameter-free keypose candidates from speed local minima, with multi-scale intensity (Miura et al. 2014)",
+   "what": "Speed signal v(n) = sqrt(sum_j (pF_j(n+1) - pF_j(n))^2) / dt over 16 joint positions in the pelvis frame (Eq. 3), after a low-pass filter (Eq. 2, fc = 10 Hz). Candidates are the local minima of v. Intensity of each minimum: u(f) = |F_LP[V,f] - F_LP[V,f/2]| (Eq. 4), summed over log-spaced cutoffs from fmin = 0.2 Hz to fmax = 8 Hz with ratio rf = 0.95 (about 72 levels by my count); DP matches minima across levels; Ward clustering with Mojena's stopping rule (k = 2.75); clusters containing a zero-intensity candidate are deleted. One fixed parameter set was used for five motion categories (walk, punch, Charleston, two folk dances); each competing method needed per-category tuning. Evaluation: F-measure against hand-labelled keyposes, correct if within a quarter of the keypose interval (Sec 4.4). Confidence is high for the method, low for transfer to martial strikes (untested).",
+   "evidence": "Miura, Kaiga, Katsura, Tajima, Shibata, Tamamoto, J. Information Processing 22(1):67-75 (2014), doi 10.2197/ipsjjip.22.67. Sec 3.1 (Eqs 2-3, 16 joints, HP filter), Sec 3.2 (Eq. 4, five-step procedure, parameters on p.71), Sec 4.2 Table 4 (p.72), Sec 4.4 F-measure (pp.73-74). Used as the keypose proxy in the 2026 AIS paper (arXiv 2605.02742, Sec 3.3).",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/ipsjjip/22/1/22_67/_article/-char/en",
+    "https://www.jstage.jst.go.jp/article/ipsjjip/22/1/22_67/_pdf/-char/en",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/miura2014.txt"
+   ],
+   "for_us": "Gives candidates for holds and stops (wind-up hold, follow-through hold, recovery) with no per-clip tuning, which is what the blind author lacks. It will not find impacts, because impacts are speed maxima (see F8). Its scales assume the reference is sampled well above 8 Hz; round 1 already says film at 120 to 240 fps for the sharpest frames. Use it as a second opinion: DP keys far from the speed valleys deserve a look.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None beyond F8."
+  },
+  {
+   "title": "MoNACA (2024) and the 2022 poster: anime-style keypose selection and arc-length in-betweens",
+   "what": "MoNACA (Koroku and Fujishiro, Keio) builds on the speed-minimum idea. Keypose candidates come from speed valleys, after 'purifying' each joint trajectory by removing minute rotations. In-betweens (nakawari) are placed by arc length along spline-fitted joint trajectories (Algorithm 1 'SplineLength'); the Japanese text, partly readable through a broken font layer, says the division points keep the segment with the fastest frame largest in movement and let movement per segment fall toward the keyposes. Output is 24 fps with cel-style holds. Viewpoint (Eq. 1): V(i,j) = argmax_v sum_k P(v, A_k) x S_k, projected triangle area over 3 of 10 joints times speed. The 2022 SIGGRAPH Asia poster abstract says plain downsampling of mocap does not reproduce anime motion and proposes selecting poses by speed and pose-area time distributions.",
+   "evidence": "MoNACA, J. Soc. Art and Science 23(3):6_1-6_17 (2024), doi 10.3756/artsci.23.6_1: English abstract; Sec 3 (24 fps); Sec 4.2 (Eq. 1); Sec 5 and Algorithm 1 (partly decoded; exact rules are medium-low confidence). Koroku and Fujishiro, SIGGRAPH Asia 2022 Posters, doi 10.1145/3550082.3564212: abstract only.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/artsci/23/3/23_24/_article/-char/en",
+    "https://doi.org/10.1145/3550082.3564212",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/monaca.txt"
+   ],
+   "for_us": "The arc-length in-between rule is the missing piece: our in-betweens are a monotone cubic with hand-set chain delays, so the timing into each key is set by eye. Arc-length placement along each channel's trajectory gives an automatic timing candidate to compare with the hand timing. The rule that the fastest segment carries the largest move is the held-then-snap timing the rig already uses (snap keys in js/rig.js cvSlope). Eq. 1 reuses the same speed signal for camera choice, which is outside this track.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "medium",
+   "conflicts": "24 fps stepped output conflicts with rule 8 (no anime on twos) unless it is used per move; the per-move question is open."
+  },
+  {
+   "title": "Measure error where the skin is: object-space virtual points (Animation Compression Library)",
+   "what": "Error should be measured after the bone chain, not in local space. For each bone, two orthogonal virtual points at a fixed distance (2 to 10 cm for character bones; 1 to 10 m for root and camera) are transformed by the object-space bone transform in both source and compressed clips; error is the largest displacement. Accuracy is one number in object-space units. Local-space linear key reduction is common, and removing a pelvis key can leave a large error at the fingertip; the usual workaround is over-conservative thresholds, which costs memory.",
+   "evidence": "Frechette, 'Animation Compression: Measuring Accuracy' (1 Nov 2016), sections 'Object Space vs Local Space' and 'Approximating the Visual Error' (full read). ACL docs/error_metrics.md (full read): qvvf_transform_error_metric; error in local and object space.",
+   "sources": [
+    "https://nfrechette.github.io/2016/11/01/anim_compression_accuracy/",
+    "https://github.com/nfrechette/acl/blob/develop/docs/error_metrics.md",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/acl_blog.txt",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/acl_error_metrics.md"
+   ],
+   "for_us": "The pose-to-clip report measures joint positions relative to the hips (dev/tools/pose-to-clip.mjs, comment lines 19-20). That is blind to rotation about a joint: blade roll (bR), forearm or hand twist, and any rotation whose joints stay put. Add virtual points: the blade tip, two off-axis points per hand and per foot, one per head. Starting proposal: 2 to 5 cm for limbs and hands, 5 to 10 cm for the blade tip (values to tune by eye). Keep the joint report as it is.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Dominance-based per-channel tolerance: the lever arm sets the threshold (ACL 2023)",
+   "what": "A rotation error grows with the distance to the point it moves; translation error does not. ACL gives each joint a 'dominant' shell: the furthest virtual point in its chain, built leaf to root by accumulating geodesic distance, and measures local-space error there (a cheap proxy for object-space error). Results on the same clips: CMU 72.14 to 65.83 MB (-8.7%), compression speed 2.7x, 99th-percentile error 0.0089 to 0.0088 cm; Paragon 208.72 to 184.41 MB (-11.6%), 2.0x speed; Matinee Fight -0.9%. The author also replaced per-channel thresholds with one object-space threshold.",
+   "evidence": "Frechette, 'Dominance based error estimation' (26 Feb 2023), sections 'Dominance based error estimation' and 'Show me the money' (full read; results table).",
+   "sources": [
+    "https://nfrechette.github.io/2023/02/26/dominance_based_error_estimation/",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/dominance.txt"
+   ],
+   "for_us": "Our channels have very different levers: hx, hy, hz are metres; a rotation about the neck moves the blade tip by its distance times the angle (1 degree at 1 m is about 1.7 cm). One degree cannot be one tolerance. Derive thresholds numerically rather than from the CHAIN table: for each channel c, S_c = max over virtual points of |dP/dc| at the key poses (finite differences through solveRig); threshold tau_c = tol / S_c. Example: 3 cm at the blade tip gives about 1.7 degrees on chest yaw if the blade sits 1 m from the neck (lever not checked against the build). Use the same metric in the DP (F1).",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "None."
+  },
+  {
+   "title": "Score the reduction through the real evaluator, not linear keys (monotone cubic plus chain delays)",
+   "what": "Roberts select keys by piecewise-linear error, but reconstruct with a fitted spline (a Schneider variant, Sec 3.2.3) and leave the fit's optimality to future work, so their selection error and playback error differ. Our evaluator is a per-channel Fritsch-Butland monotone cubic through the keys (js/rig.js comments lines 36-48), with a chain delay per channel (CHAIN, line 24) and per key (K(t, p, e, chain), line 226), and vector tracks for the blade and hands (great circle or polar). Linear keys from DP are therefore not the keys that minimise error in play. Polish: after the DP, move each interior key within plus or minus 4 frames, score the max error at dense frame times through Animator.evalClip (js/rig.js line 166), keep moves that help, repeat until none does, then fix K.",
+   "evidence": "Roberts 2019 Sec 3.2.3 (p.178: spline reconstruction, fit optimality left open). Repo: js/rig.js lines 24, 36-48, 166, 220, 226 (read-only).",
+   "sources": [
+    "https://scribblethink.org/Work/Pdfs/roberts_OptimalAndInteractiveKeyframeSelectionForMotionCaptureJournalversion.pdf",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js"
+   ],
+   "for_us": "dev/tools/pose-to-clip.mjs already loads rig.js in node through dev/tools/rig-node.mjs. If that loader exposes Animator.evalClip (not checked), the polish runs without a browser. Cost is tiny (frames x keys x 8 candidate moves). The clip format stays identical (K(t, p, e, chain)); each chain value must move with its key.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "None."
+  },
+  {
+   "title": "Pinned contact keys and the speed-peak problem",
+   "what": "Speed-minimum methods (Miura, MoNACA) pick holds and turning points, which are valleys. An impact is a peak in blade speed. Roberts' DP keeps sharp peaks automatically when the blade tip is in the metric, because a peak lies far from its chord, but that does not make the contact frame exact. Pinning (my derivation from the Roberts recurrence; not in any source): set e_ij = infinity whenever a pinned frame lies strictly between i and j, so every valid path contains it. Pins: first and last frame, the snap frame (strikeT), foot-plant frames, and the frame of peak blade-tip speed inside the contact window. Confidence is high on the logic and medium on the empirical effect.",
+   "evidence": "Derivation from Roberts 2019 Sec 3.2 (p.177-178). Speed-valley behaviour from Miura 2014 Sec 3.2 and the MoNACA abstract. Orchestrator's measurement (not verified here): contact keys land after the blade has slowed on 15 of 17 attacks.",
+   "sources": [
+    "https://scribblethink.org/Work/Pdfs/roberts_OptimalAndInteractiveKeyframeSelectionForMotionCaptureJournalversion.pdf",
+    "https://www.jstage.jst.go.jp/article/ipsjjip/22/1/22_67/_article/-char/en"
+   ],
+   "for_us": "A reducer cannot fix a late contact key; it preserves whatever contact time the reference gives. Fix contact detection first (peak blade-tip speed from a 120 to 240 fps reference), then pin it. The pinned key does not touch the 55 ms freeze cap (rule 2), which is runtime logic outside the key set.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Current baseline: no reduction today, and an error floor from the solver",
+   "what": "pose-to-clip keeps every frame by default (every = 1, line 30; kept at line 125), so the clip is dense and nothing is reduced. Reference dev/refs/victor_heat_smash: 9 keys over 0.345 s at 30 fps. errorCm RMS and worst: knees 6.9 and 14 cm; head 7.9 and 12 cm; feet 1.2 and 5.3 cm; hands and elbows 0. These come from the solver at each dense frame, so they are a floor that reduction does not cause.",
+   "evidence": "dev/tools/pose-to-clip.mjs lines 19-20, 30, 125 (read-only). dev/refs/victor_heat_smash/report.json and keys.json (read-only).",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/refs/victor_heat_smash/report.json"
+   ],
+   "for_us": "Report the reducer's error as the increment over the dense clip through the same evaluator, not as absolute error. Treat the knee and head figures as IK limits to fix separately. Reduction matters most on longer clips: 5 to 10 keys is about 7 to 14% of a 1.2 s clip at 60 fps, but nearly all of a 0.35 s clip.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Proposed reducer (synthesis of F1, F5 to F8; untested)",
+   "what": "1) Input: the dense per-frame channels and world points (hands, blade tip, elbows, knees, feet, head, off-joint virtual points) from solveRig. 2) Pins: first and last frame, snap frame, foot plants, peak-blade frame; infinity edge cost across any pin. 3) Edge cost: max over frames m in (i,j) and points p of ||P_m^p - L_ij^p(m)|| / tau_p, with tau_p the per-point tolerance; channel-sensitivity weights optional. 4) DP (Roberts recurrence) gives the optimal set for each K up to 10. 5) Pick the smallest K under tolerance, or the K the user sets. 6) Polish: move interior keys within plus or minus 4 frames, scored by the real evaluator with chain delays. 7) Emit keys with chain values; report the increment over dense. 8) Oracle test: densely sample an approved hand-keyed clip through the current evaluator, reduce it, and report how many keys it really needs. The approved clip is not replaced; this is a test only.",
+   "evidence": "Synthesis of Roberts 2019 (Sec 3.2, 4.2, 4.4); ACL 2016 and 2023 (virtual points, dominance); Miura 2014 (candidates); repo evaluator (js/rig.js). Not run.",
+   "sources": [
+    "https://scribblethink.org/Work/Pdfs/roberts_OptimalAndInteractiveKeyframeSelectionForMotionCaptureJournalversion.pdf",
+    "https://nfrechette.github.io/2023/02/26/dominance_based_error_estimation/",
+    "https://www.jstage.jst.go.jp/article/ipsjjip/22/1/22_67/_article/-char/en"
+   ],
+   "for_us": "All offline node scripts under dev/tools; the rig and the clip format do not change. Roughly 200 to 300 lines. The blind author then edits 5 to 10 keys instead of dozens. The first useful test is cheap: run it on victor_heat_smash and one approved clip, and check that the reducer finds the authored key count within the increment tolerance. Rule 5 says to test what a script can test before asking the user.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 12: approved clips are used as oracles only, never re-keyed without the user."
+  },
+  {
+   "title": "Blender's decimate: greedy per-channel removal (reference only; GPL)",
+   "what": "Blender removes keys one F-curve (channel) at a time. Each interior key's removal cost is the squared error of refitting a cubic Bezier across the span, using 12 samples per segment. Costs sit in a min-heap; the cheapest key is removed repeatedly until the target count is reached or the cheapest cost exceeds the squared error bound. Greedy, so not optimal, and in channel units. Blender's description: 'Simplify F-Curves by removing closely spaced keyframes'.",
+   "evidence": "Blender source, GPL-2.0-or-later: source/blender/editors/animation/keyframes_general.cc (decimate_fcurve and decimate_fcurve_segment, around lines 1018-1137); source/blender/blenkernel/intern/curve_decimate.cc (curve_decimate, lines 117-165). Read in full for these functions.",
+   "sources": [
+    "https://github.com/blender/blender/blob/main/source/blender/blenkernel/intern/curve_decimate.cc",
+    "https://github.com/blender/blender/blob/main/source/blender/editors/animation/keyframes_general.cc",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/bl_curve2.cc"
+   ],
+   "for_us": "This is the per-channel, value-space approach that ACL says fails across chains (F5). Useful only as a cheap prepass for chain-free channels (fRx, fRz, hx, hy, hz). Licence: reimplement the idea from this description; do not copy the GPL code into the repo.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "GPL-2.0-or-later if code is copied."
+  },
+  {
+   "title": "SIDQL (2024): spherical bone-length-preserving reconstruction with deep-Q key choice",
+   "what": "Reconstructs frames between keys in spherical polar coordinates around each joint with fixed bone length (Eqs 1-8), with the root by polynomial interpolation. Keys are chosen by deep Q-learning against mean reconstruction error. Abstract: error below 0.09 with five keyframes on CMU; the units and normalisation are not stated in the abstract.",
+   "evidence": "Abstract and Sec 3.1 (Eqs 1-8), arXiv 2407.00925v1 (1 Jul 2024); partial read.",
+   "sources": [
+    "https://arxiv.org/abs/2407.00925",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/sidql.txt"
+   ],
+   "for_us": "Confirms that polar coordinates around the neck, as our hand channels use (rR, aR, yR; vector tracks in js/rig.js), are a sound interpolation space for keys. The RL key choice is a black box a blind author cannot audit, so not recommended. Its error figure cannot be compared with ours.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "large",
+   "conflicts": "None. RL training makes it large if pursued."
+  },
+  {
+   "title": "AIS (SIGGRAPH 2026): production-like key schedules matter, and the schedule is extracted with Miura's method",
+   "what": "Their training input keyposes use Miura 2014 extraction (speed local minima at multiple scales) as a proxy for production block keyposes, because the final files mix block and in-between keys. Training on random key schedules gave the worst results. Random add or remove and index shifts helped up to a point, and heavy augmentation hurt. Abstract: 3.5x in-betweening speedup inside Maya. They describe the style as snappy transitions and held poses.",
+   "evidence": "arXiv 2605.02742 (submitted 4 May 2026): abstract; Sec 3.3 (domain-based algorithm, Miura as proxy, augmentation); Sec 4.4 (schedule ablation, Table 1b). Partial read.",
+   "sources": [
+    "https://arxiv.org/abs/2605.02742",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/ais.txt"
+   ],
+   "for_us": "Supports F3 as the production-relevant keypose proxy for held, snappy animation. Warning for any learned in-betweener: train and test on the same key density, which here means 5 to 10 keys.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  }
+ ],
+ "searched": [
+  "papers.py (arXiv part; OpenAlex returned 429): keyframe extraction motion capture data",
+  "arXiv API: ti:keyframe AND abs:\"motion capture\"",
+  "arXiv: all:MoNACA (no relevant hits)",
+  "arXiv: all:\"key pose\" AND all:\"motion capture\"",
+  "arXiv: all:\"keyframe reduction\" (0 hits)",
+  "arXiv: all:\"keypose\" AND all:anime",
+  "arXiv: all:\"salient poses\" AND all:keyframe (0 hits)",
+  "papers.py (arXiv part): Miura keypose extraction motion capture local minima speed multiple scales",
+  "papers.py (arXiv part): Action Synopsis: Pose Selection and Illustration (no hit)",
+  "papers.py (arXiv part): Multiscale motion saliency for keyframe extraction from motion capture sequences",
+  "J-STAGE: \u30ad\u30fc\u30d5\u30ec\u30fc\u30e0\u62bd\u51fa \u30e2\u30fc\u30b7\u30e7\u30f3\u30ad\u30e3\u30d7\u30c1\u30e3",
+  "J-STAGE: \u30ad\u30fc\u30dd\u30fc\u30ba \u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3",
+  "J-STAGE: \u4e09\u6d66 \u30ad\u30fc\u30dd\u30fc\u30ba \u62bd\u51fa \u901f\u5ea6 \u6975\u5c0f \u30e2\u30fc\u30b7\u30e7\u30f3\u30ad\u30e3\u30d7\u30c1\u30e3",
+  "J-STAGE: \u30ad\u30fc\u30dd\u30fc\u30ba\u62bd\u51fa \u30de\u30eb\u30c1\u30b9\u30b1\u30fc\u30eb \u901f\u5ea6",
+  "J-STAGE: Adaptive keypose extraction from motion capture data",
+  "J-STAGE: \u30ad\u30fc\u30dd\u30fc\u30ba\u62bd\u51fa \u30e2\u30fc\u30b7\u30e7\u30f3\u30ad\u30e3\u30d7\u30c1\u30e3 \u9069\u5fdc\u7684",
+  "GitHub code search: fcurve_simplify repo:blender/blender (0 hits; then read Blender source files directly)",
+  "FAILED (HTTP 403 from DuckDuckGo, websearch.py): key posture extraction motion capture data Lim Thalmann",
+  "FAILED (HTTP 403, websearch.py): keyframe extraction motion capture data curve simplification error tolerance",
+  "FAILED (HTTP 403, websearch.py): Animation Compression Library ACL error metric keyframe reduction bone space",
+  "FAILED (HTTP 403, websearch.py): Cascadeur animation unbaking keyframes baked curves"
+ ],
+ "gaps": "(1) Search access: DuckDuckGo, Mojeek, Brave, Bing, Google (scripts) and OpenAlex, Crossref, Semantic Scholar and DBLP were rate-limited, blocked or returned no parsed results during the run. Coverage is therefore arXiv, J-STAGE, GitHub and direct fetches. There was no real search of 2023-2026 CVPR, SIGGRAPH or CASA keyframe-reduction papers beyond arXiv. The 12-search minimum is met by the successful queries listed. (2) Not reached: Lim and Thalmann 2002 (described second-hand via Roberts and Miura); Halit and Capin 2011 (multiscale saliency); Assa et al. 2005 (Action Synopsis); Tanuwijaya and Ohno 2010 (O(kn) keypose method, abstract only). (3) MoNACA (2024): the PDF text layer is font-shifted, so the Japanese method text is partly decoded; the in-between rule, the viewpoint details and any numbers are low confidence. Koroku and Fujishiro 2022 poster: only the abstract is reachable (ACM page blocked). (4) Cascadeur's 'Animation Unbaking Tool' is confirmed as a tool name in its official help index (cascadeur.com/help, timeline tools), but the algorithm page could not be found; the round-1 description stays secondary-only. (5) Nothing was executed on our clips. The reducer (F13) is a design, and every tolerance value is a proposal to tune by eye, not a measured result. (6) ACL's licence was not checked. Blender's code is GPL-2.0-or-later and must not be copied. (7) Licence flag for the orchestrator's open question: the reducer changes only the representation, so it cannot make third-party tracked motion shippable; keys derived from a tracked reference are still derived from it. (8) Installed the Python package cryptography into the scratch venv (ytvenv, not the repo) to open an AES-encrypted J-STAGE PDF. No repo files were edited or created, and no browser was launched. Scratch copies are in /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n15/.",
+ "questions_for_user": [
+  "What blade-tip error (cm) is invisible in play, at contact and away from it? My starting proposal is 3 cm at contact and 6 cm elsewhere. At a 1 m lever, 3 cm is about 1.7 degrees of chest yaw, so this one number decides the key count more than any algorithm choice.",
+  "Is 5 to 10 keys a target the reducer must hit, or a ceiling? Roberts' design gives the whole K-table, so you can pick the count by eye; that is my recommendation if you want to see the trade-off."
+ ],
+ "corrections_to_round1": [
+  "E5 says Kanada's compression (few keys, large extremes, irregular spacing) is supported by an animetudes summary. The post I fetched (animetudes.com/2021/06/19/...) discusses Kanada's late-period style and has no key-count or compression content. Treat that claim as unsupported.",
+  "E5 gives the Koroku and Fujishiro SIGGRAPH Asia 2022 poster details (speed valleys, in-betweens on threes where slow, dropped frames in fast sections). The poster abstract (doi 10.1145/3550082.3564212) does not say that. It says speed and pose-area time distributions are used to pick viewpoints and effective poses. The speed-valley keypose rule is supported by Miura 2014 and by the MoNACA 2024 journal extension, not by the poster abstract.",
+  "E7/E8: Cascadeur's 'Animation Unbaking' is confirmed as a tool in Cascadeur's official help index, but I could not reach a primary page with its algorithm. The round-1 description of it stays secondary-only and unverified."
+ ]
+}

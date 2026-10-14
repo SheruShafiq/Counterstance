@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-14 (chat): the animation research, at scale
+
+| # | The user | Status |
+|---|---|---|
+| FB-774 | "Good work, I want you to in general mass research and deep dive into everyway we can improve our animation work, it's the single most important thing to me, and I need to be able to put out the best possible results out there ... We need a massive breakthrough before I attempt yet another animation improvement pass ... Think deep, be creative, question every part of our process, skim nothing." | **researched** RESEARCH.md "The animation breakthrough research" (~400 Haiku agents, three rounds; raw results in `docs/archive/anim-research-2026-10-14/`); the plan on BOARD CS-238; the rules in `docs/guide/animation.md` §6; questions 163-166. Nothing built in the game |
+| FB-775 | "Go even crazier. Our usage limit is back to 100%. So continue with the original scale you were working if not even bigger! Haiku agents are exceedingly cheap so go nuts!" | **done**: round 2 (49 tracks, 50 talks, 24 references) on top of round 1's 26 tracks |
+| FB-776 | "You reckon you might be rechecking too much... that's almost 600+ agents... it's starting to feel redundant at this point." | **agreed and changed**: blanket verification stopped at 69 checks (every one said "partly": no signal at volume); only the 17 claims the plan rests on were checked, one each |
+| FB-777 | "Try again" (after a network outage killed 52 agents) | **resumed** from the cache; finished work kept |
+| FB-778 | "If the web search is tripping too much just use this machine's browser installations" | **tried**: a headless browser through the browser door got the same blocks (the machine's address rate-limited by YouTube and the search engines; bot checks we don't get round); unblocked sources added instead: `dev/tools/research/` |
+| FB-779 | "Whatever reports you can't get your hands on let me know, I have other ways to retrieve them for you." | **listed** (RESEARCH, the section's end): Ghost of Tsushima's katana talk first; waiting |
+
 ## 2026-10-14 (chat): music written as a score, the main theme, a score that follows the fight
 
 | # | The user | Status |

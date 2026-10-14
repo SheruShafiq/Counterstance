@@ -1,0 +1,175 @@
+{
+ "talk": "\"Master of the Katana: Melee Combat in 'Ghost of Tsushima'\", GDC Festival of Gaming (2021 session), Chris Zimmerman, Sucker Punch Productions. YouTube 1ih5BxnJu2I, length 2970 s. THE TALK ITSELF WAS NOT READ: no transcript was obtainable (see read and summary).",
+ "read": "article/summary",
+ "summary": "The talk that matches the brief is GDC Festival of Gaming 2021 \"Master of the Katana: Melee Combat in 'Ghost of Tsushima'\" by Sucker Punch's Chris Zimmerman (YouTube 1ih5BxnJu2I, 2970 s). Its own description says it covers the \"unexpected design, tech, and human capability tidbits discovered along the way to hitting their melee combat system.\" I could NOT read its transcript: YouTube's caption endpoint returned HTTP 429 on every attempt over roughly 25 minutes, the transcript API was IP-blocked, and yt-dlp also got 429. So this pass is a summary of the studio's own written material, not a full read of the talk, and the talk must be read before any combat-animation change is built on it. The sources read are Theodore Fishman's combat-design post (PlayStation Blog, Nov 2020), Nate Fox's GameSpot interviews (May 2020), Eurogamer's interview with Brian Fleming and Jason Connell, IGN's report on Fleming's GDC Showcase 2021 AMA (a different session, not Zimmerman's), THR on the composer, Kotaku on stances, and Wikipedia (its mocap and consultant claims cite sources I did not open). The useful material is design rules (stagger window as the encounter variable, a hits-to-kill cap, parry frequency reduced, phased duels, stances mapped to enemy classes), review practice (experts brought in \"early and often\"), and the duel \"read the tell\" method. No write-up gives frame counts, blend times, joint data or mocap method, so no animation numbers from the studio are available. Nothing in the findings needs slow motion, an on-twos rule, or a camera turn; the main cost is authoring four stance families, which the findings propose to avoid.",
+ "found": [
+  "https://www.youtube.com/watch?v=1ih5BxnJu2I (metadata and full description only; transcript NOT obtained)",
+  "https://blog.playstation.com/2020/11/25/honoring-the-blade-the-lethality-contract-and-combat-balance-in-ghost-of-tsushima/ (WebFetch summary of the full post)",
+  "https://www.gamespot.com/articles/ghost-of-tsushimas-unexpected-inspiration-long-jou/1100-6477530/ (Nate Fox interview, full text via the Wayback copy)",
+  "https://www.gamespot.com/articles/ghost-of-tsushima-head-says-swords-should-be-lethal/1100-6477558/ (full text via the Wayback copy)",
+  "https://www.eurogamer.net/ghost-of-tsushima-interview (Fleming and Connell interview, full text)",
+  "https://www.ign.com/articles/ghost-of-tsushima-combat-difficult-feature-gdc (Brian Fleming GDC Showcase AMA report, full text via the Wayback copy)",
+  "https://www.hollywoodreporter.com/news/general-news/ghost-tsushima-composer-technical-challenges-scoring-sword-fights-1302489/ (composer interview, full text)",
+  "https://kotaku.com/heres-the-deal-with-ghost-of-tsushimas-final-stance-1844500072 (stance and Ghost stance article, full text)",
+  "https://en.wikipedia.org/wiki/Ghost_of_Tsushima (both parts, via WebFetch summary; reference list read, cited sources not opened)"
+ ],
+ "findings": [
+  {
+   "title": "Stagger window is the encounter's core timing variable, not HP",
+   "what": "Fishman (Sucker Punch combat designer, PlayStation Blog, 25 Nov 2020): standard attacks build Stagger and heavy attacks add more; the time it takes to stagger an enemy is the window in which the other enemies may attack. That window varies by enemy type, attack pattern and defensiveness. Stance attacks stagger twice as fast, which rewards using the right stance. Read via a WebFetch summary of the post, so the numbers are not verified line by line.",
+   "evidence": "PlayStation Blog, 'Honoring the blade' (Fishman, 2020-11-25), section on Stagger and stances. Talk [mm:ss] NOT available; the Zimmerman talk may repeat this, unread.",
+   "for_us": "Our parry is a tuned timing window. Treat stagger time per enemy as a named number and drive the recovery clip length from it, so the author sets one window value instead of a pose sequence. Fits the blind-author budget (rule 7 and 'build the system'). Stagger is a damage model, not a slow-motion effect, so no conflict with rules 2 or 4.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://blog.playstation.com/2020/11/25/honoring-the-blade-the-lethality-contract-and-combat-balance-in-ghost-of-tsushima/"
+   ]
+  },
+  {
+   "title": "Lethality contract: a few strokes both ways, a hits-to-kill cap, scale damage not HP",
+   "what": "Fox (Sucker Punch creative director, GameSpot, May 2020): the goal is that enemies die 'with a few strokes of a katana', and the player dies in a few strikes too. Fishman: a maximum hits-to-kill applies to all enemies, so weapon upgrades scale player damage and enemy HP is adjusted to match. Enemy HP inflation was dropped as a difficulty lever after playtesters called enemies 'sword sponges'.",
+   "evidence": "GameSpot interview with Nate Fox (2020-05-24), verbatim: 'enemies have to die with a few strokes of a katana'. Fishman post (PlayStation Blog), hits-to-kill cap section. No talk timestamps available.",
+   "for_us": "Matches rule 7 (perceived impact over simulation): each blow must decide the exchange, so the blackout and the reaction carry weight, not a long HP bar. A hits cap is a single integer per enemy class that a blind author can set, and it generalises across all enemies.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gamespot.com/articles/ghost-of-tsushimas-unexpected-inspiration-long-jou/1100-6477530/",
+    "https://blog.playstation.com/2020/11/25/honoring-the-blade-the-lethality-contract-and-combat-balance-in-ghost-of-tsushima/"
+   ]
+  },
+  {
+   "title": "Enemy parries were cut because frequent parries made combat feel impenetrable",
+   "what": "Fishman: early enemy parries were too frequent, so enemies felt impenetrable and combat felt too reactive. The team reduced parry frequency. Difficulty was tuned by enemy defensive behaviour (stagger meter, blocking, dodging), attack speed, group aggression, combo length, the player's timing windows for block, parry and dodge, and enemy damage, with enemy HP as a last resort.",
+   "evidence": "Fishman post (PlayStation Blog, 2020-11-25), 'blocking and parrying' and 'difficulty levers' sections (WebFetch summary). Not from the talk.",
+   "for_us": "Directly relevant to a parry-first game (rules 1 and 3). Enemy parry rate is a tuning value we can expose per enemy and per difficulty, and test on approved clips. This is a warning from a shipped parry game: too many parries breaks the read of the fight. Do not change the one-parry rule itself.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://blog.playstation.com/2020/11/25/honoring-the-blade-the-lethality-contract-and-combat-balance-in-ghost-of-tsushima/"
+   ]
+  },
+  {
+   "title": "Duels as phased exchanges, each phase marked by a sword clash with its own HP chunk",
+   "what": "Fishman: duels were lengthened and given more HP, attack speed, damage, move variety and evasive actions. The fight was split into phases, each opened by a sword clash and each with its own HP chunk, so the length stays controlled. Fox (GameSpot): a duel is two highly trained warriors; the player studies how the opponent attacks and moves, reads the attacks, counters, and looks for a window.",
+   "evidence": "Fishman post (PlayStation Blog, 2020-11-25), duels section (WebFetch summary). Fox GameSpot interview (2020-05-24), verbatim: 'study the person you're dueling, how they attack, how they move'.",
+   "for_us": "A phase is a bounded state machine, with the clash as a readable beat and a clean hand-off to the next phase. That suits a blind author: each phase is a small set of named keys, and the clash is a single impact event that re-enters the parry system (no new mechanic). Co-op stays fine because each phase is player-driven.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://blog.playstation.com/2020/11/25/honoring-the-blade-the-lethality-contract-and-combat-balance-in-ghost-of-tsushima/",
+    "https://www.gamespot.com/articles/ghost-of-tsushimas-unexpected-inspiration-long-jou/1100-6477530/"
+   ]
+  },
+  {
+   "title": "Duels teach through readable tells: study, read, counter, find the window",
+   "what": "Fox (GameSpot, May 2020): duels are the hardest encounters; the player must study how the opponent attacks and moves, read attacks, counter, and then find a window. Combat in the demo was mostly counter-based: the player waits for the strike, then counters, and can also strike first. Fox says counters 'require careful timing'.",
+   "evidence": "GameSpot interview (Fox, 2020-05-24), verbatim: 'read attacks, counter, and then look for a window'. Sword-combat demo footage, not the talk.",
+   "for_us": "An attack's tell (blade position, shoulder or hip load before contact) should be a measurable, named property of the clip, checkable by script before a player sees it. That gives the LLM author a concrete target (for example 'blade raised N frames before contact') and gives the phone user a readable window. This extends the silhouette and readability gates in the research digest.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gamespot.com/articles/ghost-of-tsushimas-unexpected-inspiration-long-jou/1100-6477530/"
+   ]
+  },
+  {
+   "title": "Practitioners consulted early and often; samurai-school practitioners did the mocap",
+   "what": "Fox (GameSpot, May 2020), verbatim: 'We have experts on religion, on costume, on motion. We brought them in early and often to review the game.' Wikipedia's Ghost of Tsushima article says two martial-arts experts from a samurai school performed the motion capture and advised on swordplay, and Seattle sword expert David Ishimaru shaped the combat style. The Wikipedia claims cite sources I did not open, and the school is not named.",
+   "evidence": "Fox GameSpot interview (2020-05-24), verbatim quoted above; Wikipedia 'Ghost of Tsushima' (Development, Setting and narrative). No talk timestamps.",
+   "for_us": "The review loop is the transferable part: the user is the only judge of feel, so an outside practitioner reviewing sword mechanics at fixed points would catch wrong blade paths that a blind LLM author cannot see. Reference capture of practitioners is a study aid, not a clip source; the rules forbid nothing here (rule 9 covers sounds only). Do not make this a dependency.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gamespot.com/articles/ghost-of-tsushimas-unexpected-inspiration-long-jou/1100-6477530/",
+    "https://en.wikipedia.org/wiki/Ghost_of_Tsushima"
+   ]
+  },
+  {
+   "title": "Four stances, one per enemy class: a tactical answer that multiplies authoring",
+   "what": "Stances are Stone (swordsmen), Water (shields), Wind (spears) and Moon (brutes); Fox says Jin invents them on the fly against unfamiliar Mongol weapons and that choosing a stance is tactical. Fishman: four enemy archetypes map to the four stances, and stance attacks stagger twice as fast. Kotaku confirms the mapping and unlock.",
+   "evidence": "Fox GameSpot interview (2020-05-24), verbatim: 'stances that he's not used to'. Kotaku stance article, the four-stance list. Fishman post, stance section.",
+   "for_us": "A stance as four hand-authored pose families would be four times the blind-authoring load, which is exactly the failure the research flagged. Propose one shared skeleton with per-stance parameter sets (blade height, lead hand, stance width, one guard family) that the procedural layer compiles, and approve one stance first. Does not touch the approved parry body.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gamespot.com/articles/ghost-of-tsushimas-unexpected-inspiration-long-jou/1100-6477530/",
+    "https://kotaku.com/heres-the-deal-with-ghost-of-tsushimas-final-stance-1844500072",
+    "https://blog.playstation.com/2020/11/25/honoring-the-blade-the-lethality-contract-and-combat-balance-in-ghost-of-tsushima/"
+   ]
+  },
+  {
+   "title": "Combat rebuilt over six years through several approaches, and must hold in every state",
+   "what": "Brian Fleming (Sucker Punch co-founder), at the GDC Showcase 2021 AMA, reported by IGN (Aug 2021): combat was the hardest feature 'hands-down', and 'the handful of programmers and designers and animators' worked on it nonstop for six years, building multiple versions with multiple approaches. Fleming: combat 'has to work in every lighting situation, they have to work in every terrain', and there was 'no room to cheat the system'.",
+   "evidence": "IGN report on Fleming's AMA (Matt Kim, updated 2021-08-17), direct quotes: 'Easy answer and the answer is combat'; 'multiple versions with multiple approaches'. This is not the Zimmerman talk.",
+   "for_us": "Supports 'build the system once, not a patch per case' (AGENTS section 4). Expect rebuilds, and test combat across lighting, terrain and game modes, because a patched animation fails in the state nobody tested. Process lesson, no code change needed.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.ign.com/articles/ghost-of-tsushima-combat-difficult-feature-gdc"
+   ]
+  },
+  {
+   "title": "Motion in every frame: art direction set to make everything move",
+   "what": "Jason Connell (art director), Eurogamer 2020: 'one of our very early art direction goals was everything should move'. He says Kurosawa's films 'have movement in every frame', and the studio talked about movement, not only contrast and composition, from the start.",
+   "evidence": "Eurogamer interview (Connell), verbatim: 'have movement in every frame'. Art direction, not the Zimmerman talk.",
+   "for_us": "Matches the research gap that our poses hold still and change little between keys (the 'little change between keys' finding). For a parry game this means a visible settle or sway through each hold without on-twos stepping (rule 8). Use as a review question for every hold: is there motion in it? Low cost.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.eurogamer.net/ghost-of-tsushima-interview"
+   ]
+  },
+  {
+   "title": "Stance-gated Ghost state: a clean streak unlocks it, one hit loses it",
+   "what": "Kotaku (2020): the Ghost stance unlocks after either a no-damage massacre (seven kills without taking damage at first, five at armour tier three) or a Mongol-leader assassination. Once charged, one hit still removes it: 'If you get hit just once, you'll lose it.' Kotaku describes it as a rage state that works in some duels.",
+   "evidence": "Kotaku, 'Here's The Deal With Ghost Of Tsushima's Final Stance' (2020), full text. Not from the talk.",
+   "for_us": "A risk dial earned by a clean streak, shown on the body and in the lighting, fits rule 3 (every parry cuts the light) and rule 6 (player driven). It is an optional state, not a scripted cutscene, so no conflict. Cheap to prototype as a flagged setting.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://kotaku.com/heres-the-deal-with-ghost-of-tsushimas-final-stance-1844500072"
+   ]
+  },
+  {
+   "title": "Music layers added and removed by fight intensity",
+   "what": "Ilan Eshkeri (composer), The Hollywood Reporter (2020): when scoring fights, the music must be thought of 'vertically' in layers, and 'depending on the intensity of the fight' the music is more or less intense and has more or less layers. He wrote about twice the music the game used.",
+   "evidence": "THR composer interview (Eshkeri), paraphrased: fight intensity sets how many layers play. Audio, not animation.",
+   "for_us": "Fits CS-020 (music dynamic and synced to play) with no recorded sound: layers are synthesised in code (rule 9). The layer count can key off combat state (parry, clash, duel phase), so music follows the impact system without costing agency. Audio work, route it through the sound pass.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.hollywoodreporter.com/news/general-news/ghost-tsushima-composer-technical-challenges-scoring-sword-fights-1302489/"
+   ]
+  },
+  {
+   "title": "The feel goal: the controller should disappear in combat",
+   "what": "Brian Fleming (Eurogamer, 2020): the throughline is 'the feel of the controller in your hand' and getting it to disappear, so that 'when you're in combat, it doesn't feel like you're pushing buttons. It feels like you're doing the action.'",
+   "evidence": "Eurogamer interview (Fleming), verbatim: 'it doesn't feel like you're pushing buttons'. Design philosophy, not the talk.",
+   "for_us": "Restates rule 6 (everything is player driven) and rule 7 as a feel test: a parry must start on the press with no visible queue. Useful as a quoted standard in the docs; no new work.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.eurogamer.net/ghost-of-tsushima-interview"
+   ]
+  },
+  {
+   "title": "The Zimmerman talk itself: unread, and the first thing to read when captions return",
+   "what": "GDC Festival of Gaming 2021, 'Master of the Katana', Chris Zimmerman, 2970 s. The description: 'the unexpected design, tech, and human capability tidbits discovered along the way to hitting their melee combat system.' The 'human capability' part is the part that could bear on our input-lag and reaction budget (see the timing research). The transcript could not be retrieved.",
+   "evidence": "YouTube watch-page description and metadata (1ih5BxnJu2I). No transcript or slide content read. Captions returned HTTP 429 on every attempt.",
+   "for_us": "This is the highest-value unread source for combat animation. Read it before any combat-animation change is built on Ghost of Tsushima, and check the parry timing and reaction claims against our 55 ms freeze cap and the input budget. Retry captions after a long gap, or use a fresh IP.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=1ih5BxnJu2I"
+   ]
+  }
+ ],
+ "leads": [
+  "YouTube Ox2H3kUQByo, 'Unsynced: The Last of Us Melee System', GDC Festival of Gaming (melee system talk; not read, captions blocked).",
+  "YouTube dKS2kaI3aXE, 'Honoring the Blade: Lethality and Combat Balance in Ghost of Tsushima', GDC Festival of Gaming (the talk version of Fishman's post; the written version was read).",
+  "YouTube dTKrIa9uCgs, 'Sucker Punch's Performance Capture for inFAMOUS: Second Son', GDC Festival of Gaming (Sucker Punch's earlier mocap pipeline; not read).",
+  "YouTube bRhisN4EKFY, 'Japanese Sword Experts RECREATE moves from Ghost of Tsushima' (Gamology), and a7hr7dmfJ90, 'Real Samurai Expert Reviews Combat in Ghost Of Tsushima' (BuzzFeed Multiplayer), and 5kMUOXuPb5A, 'Martial Artists Remake Ghost of Tsushima Fights' (The Knight of Green). Practitioner reviews of the game's sword moves; the closest thing to the practitioner-review loop; not read (captions blocked).",
+  "YouTube fBjeumQsXmc, 'Can Jin Sakai actor / Daisuke Tsuji recreate the moves of Jin Sakai' (Toru Uchikado); and o9ROQXI7B5Q, 'Ghost of Tsushima Actor Reveals Secret Motion Capture Details!' (Convention Coverage). Mocap-performer detail, not read.",
+  "The Hollywood Reporter article 'Ghost of Tsushima Art Director on Using Fear to Fuel Samurai Combat' is a lead, but the link redirects to a paywall gate and the URL was not recovered.",
+  "David Ishimaru (Seattle sword expert, named in Wikipedia's Ghost of Tsushima article). The cited source was not opened; search for his own write-up."
+ ]
+}

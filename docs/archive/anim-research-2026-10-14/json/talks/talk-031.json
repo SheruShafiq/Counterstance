@@ -1,0 +1,234 @@
+{
+ "talk": "No Cascadeur (Nekki) talk found. Read instead: Cascadeur's own help pages (AutoPosing, AutoPhysics, AutoPhysics Settings, Fulcrum Points, Center of Mass, Ballistic Ghosts, Interval Edit Mode, Interpolation, Animation Tracks, Tween Machine and its menu guide, Relaxation, Spline IK, Animation Cycles, Ghosts, Trajectories, and the Animation Pipeline pages for reference, drafting, physics, spline, polishing and tips) plus the 'Best Shots' blog series parts 2 and 3 by Fjodor Mastikin (Cascadeur technical writer; undated, current with release 2026.2). Part 1 was unreachable.",
+ "read": "article/summary",
+ "summary": "No GDC or conference talk by Cascadeur turned up: the cached GDC Vault search shows no Cascadeur session, the cached YouTube channel page is only the channel name, and the 12 tutorial IDs I could reach have captions disabled. This report therefore reads Cascadeur's own documentation in full, not a transcript. The product's logic is a pipeline: block key poses with a few large controllers (AutoPosing); tell the solver where support is (centre of mass, fulcrum points, pinned feet); let AutoPhysics correct the keys as an offline pass with priority frames and per-point authority; then polish with trajectory density, per-axis rotation and spacing filters. Three ideas transfer most directly: a falloff soft-edit at one key that touches only new edits; per-point authority so approved parts stay put while a solver fixes the rest; and the Best Shots lesson that the centre of mass carries the impact while limbs stay readable. Several mechanisms already exist in some form in our evaluator (a contact 'snap' key, speed carried through passing keys, chest-frame hand arcs, inertialization at clip start), so the gap is mostly authoring and linting rather than maths. Cascadeur's docs admit its physics needs ground supports (stay-in-place and squats fail without pinned feet) and collision shapes (a wall needs a Pro collision shape or is hand-keyed), so those cases stay hand-keyed for us too. The docs give defaults (weights, 500 ms debounce, 70 degree inversion, 0.3 review time factor) but no measured quality results, so nothing here proves a look improvement by itself.",
+ "found": [
+  "https://cascadeur.com/help/tools/animation_tools/autoposing",
+  "https://cascadeur.com/help/tools/physics_tools/autophysics",
+  "https://cascadeur.com/help/tools/physics_tools/autophysics_settings",
+  "https://cascadeur.com/help/tools/physics_tools/fulcrum_points",
+  "https://cascadeur.com/help/tools/physics_tools/center_of_mass",
+  "https://cascadeur.com/help/tools/physics_tools/ballistic_ghosts",
+  "https://cascadeur.com/help/animation_pipeline/physics (cached copy of the physics pipeline page: centre of mass, pose balance, ballistics, ballistic ghosts)",
+  "https://cascadeur.com/help/animation_pipeline/reference",
+  "https://cascadeur.com/help/animation_pipeline/spline",
+  "https://cascadeur.com/help/animation_pipeline/polishing",
+  "https://cascadeur.com/help/animation_pipeline/tips_and_how_tos",
+  "Drafting (Creating Poses) page of the Animation Pipeline section (cached copy)",
+  "https://cascadeur.com/help/tools/animation_tools/interval_edit_mode",
+  "https://cascadeur.com/help/tools/timeline_tools/interpolation",
+  "https://cascadeur.com/help/tools/timeline_tools/animation_tracks",
+  "https://cascadeur.com/help/tools/animation_tools/tween_machine",
+  "https://cascadeur.com/help/tools/animation_tools/tween_machine_menu_guide",
+  "https://cascadeur.com/help/relaxation_in_cascadeur",
+  "https://cascadeur.com/help/tools/animation_tools/spline_ik",
+  "https://cascadeur.com/help/tools/timeline_tools/animation_cycles",
+  "https://cascadeur.com/help/tools/animation_tools/ghosts",
+  "https://cascadeur.com/help/tools/animation_tools/trajectories",
+  "https://cascadeur.com/blog/view/best-shots-how-to-use-references-for-better-action-animation-part-2",
+  "https://cascadeur.com/blog/view/best-shots-how-to-use-references-for-better-action-animation-part-3",
+  "https://cascadeur.com/blog (index, release notes headlines for 2026.1 and 2026.2)"
+ ],
+ "findings": [
+  {
+   "title": "Interval soft-edit: one pose change spreads to neighbouring frames with a falloff",
+   "what": "In Interval Edit Mode, an adjustment on the current frame also moves neighbouring frames. Modes: Off, Selected (every selected frame) and Neighbors (the current frame plus N previous and N next frames). A Curve setting picks the spread: Step (default; the whole trajectory moves as one rigid piece), Linear (weight falls off straight from the centre to zero at the borders) or Bezier (slow fall near the centre, fast near the edges). Pivot: Fixed (default; the edit is relative to the object's position on the current frame) or Moving (relative to each frame's own position, so one edit moves all frames). The same falloff blends a copied pose or animation into an interval: full strength on the centre frame, zero at the interval's edges (Paste into interval, or the Tween Machine with Linear or Bezier).",
+   "evidence": "Interval Edit Mode help page (Mode, Curve, Pivot and Animation Blending sections) and the Animation Pipeline tips page 'Changing Animation Smoothly': the closer a frame is to the current one, the stronger the influence. Rounds 1 and 2 did not cover this.",
+   "for_us": "Our keys are sparse and direct. A dev-only soft edit would take (key, delta, radius, falloff) and add delta times w(|t - k|) to every key inside the radius, with the three falloff shapes and a Fixed or Moving pivot. It runs only when invoked and only on new clips, so approved clips must stay identical (dev/scenarios/fingerprint.js before and after). Blending a variant strike into a combo link uses the same centre-weighted curve. Apply the weights at key times and let the monotone evaluator (js/rig.js) do the in-betweens. This is the director's 'change the feel here, leave the rest' tool.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://cascadeur.com/help/tools/animation_tools/interval_edit_mode",
+    "https://cascadeur.com/help/animation_pipeline/tips_and_how_tos"
+   ]
+  },
+  {
+   "title": "Double key for a one-frame snap; our evaluator already has a contact snap",
+   "what": "Cascadeur's Spline page: a pair of keyframes on neighbouring frames can change a trajectory dramatically, which makes a snap without any extra keys. How the tangent at the pair behaves depends on the neighbouring intervals: Bezier viscous uses only the two neighbouring frames, while regular Bezier smooths across the whole interval. So a double key is the authoring recipe for a one-frame hit, with the body's speed carried in and out by the surrounding keys.",
+   "evidence": "Animation Pipeline 'Spline' page, section 'Double Keys' and the tangent note under it. Round 1 E8 mentions a 2-frame action only as a stylisation idea; the authoring mechanism is new.",
+   "for_us": "js/rig.js (the cvSlope comment near lines 38-49) already has a contact key, 'snap', whose slope is capped at 4 times the follow-through's, so a strike can already arrive at the cut's pace. Before adding anything, test whether two keys one frame apart reproduce the strike, using dev/tools/clip-lint.mjs and pose-read.mjs. The open question is whether the snap should be a documented key type and a lint rule, not a new mechanism. This is one frame of change at the standard 60 fps, not on twos (rule 8).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/animation_pipeline/spline"
+   ]
+  },
+  {
+   "title": "Per-group interpolation contract: clamped for contacts, Bezier-like for arcs",
+   "what": "Cascadeur sets interpolation per interval and per Animation Track (a group of body parts keyed together). Types: Step (default; no in-betweens), Linear (constant speed), Bezier (ease in and out, with speed carried from one interval into the next: an inertia-like effect), Bezier viscous (the same, with weaker carry-over), Bezier clamped (linear travel with ease in and out and no angle overshoot; the doc says use it for ground-level movement and fulcrum points), and Fixed (every frame stores a full pose; an escape hatch). Mixed appears when tracks differ. The docs warn to use tracks with care, especially with forward kinematics.",
+   "evidence": "Interpolation doc: 'Types of Interpolation', 'Bezier clamped', 'Mixed Interpolation'. Animation Tracks doc: 'Why Use Animation Tracks' (a key on a track keys every object on it) and 'Working with Tracks'.",
+   "for_us": "Our evaluator is one monotone cubic per channel (js/rig.js, comment near line 36: no overshoot, speed carried through passing keys). That is closest to Cascadeur's clamped type everywhere, so there is no overshooting arc mode, and the Bezier versus viscous choice (how far one stretch's speed carries into the next) is not exposed per body group. Proposal, behind a flag: a per-group parameter on the same evaluator (legs clamped; arms and blade arc-like; spine with carry-over). Keep one code path (rule 1): a mode is a parameter, not a second evaluator, and approved clips keep the default.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cascadeur.com/help/tools/timeline_tools/interpolation",
+    "https://cascadeur.com/help/tools/timeline_tools/animation_tracks"
+   ]
+  },
+  {
+   "title": "Global Rotation: limb arcs that ignore parent rotation",
+   "what": "Cascadeur's Global Rotation (GR) interpolation for limbs (arms, legs, paws) gives arch-like paths because it does not inherit the parent's rotation (for an arm, the clavicle). Forward kinematics inherits from the parent; inverse kinematics drives the chain from its end. GR can be set per interval or per key and is marked on the timeline. The doc's use case is adjusting the torso without disturbing the limbs.",
+   "evidence": "Interpolation doc, 'Interpolation and Kinematics' (definitions of IK, FK and GR, with the marking rule); the Spline page repeats the definition under 'Kinematics'.",
+   "for_us": "Our hands are tracks in chest and polar coordinates (js/rig.js, comment near lines 44-47: a great circle for steep cuts, round the body otherwise), so a hand's world path changes when the chest turns during the arc. A GR-style mode would interpolate the hand's world position along a world-space arc and re-solve the chest-relative channels. Test first: take one approved hand path, measure how far the world arc differs from the chest-frame arc with dev/tools/pose-lib.mjs solve(), then decide. Arcs are already partly there, so this is a measurement before it is a feature.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cascadeur.com/help/tools/timeline_tools/interpolation",
+    "https://cascadeur.com/help/animation_pipeline/spline"
+   ]
+  },
+  {
+   "title": "Pin the feet or the squat becomes a jump: support failure and its fix",
+   "what": "AutoPhysics counts a point as support when it is close to the ground and barely moves between keys. In the Fulcrum Points worked example, a squat whose feet slide backward has no support, so the solver makes the character jump. Copying the frame-0 foot position across the interval creates a support area and the squat solves. The doc says stay-in-place animation mostly cannot be physics-solved for this reason. Fulcrum state can be forced per point: Fulcrum (default rule), Enforce, or NotFulcrum. The Drafting page's tips: squat by moving the controllers above the knees down; tiptoes by fixing the toes and raising the base of the feet. The Polishing page's fixes for sliding legs: copy the global foot position to every key where the foot should not move, use clamped Bezier on a dedicated track for legs, add extra foot keys, or use Fixed interpolation as a last resort.",
+   "evidence": "Fulcrum Points help page: Overview and 'Examples of Using Fulcrum Points'. Drafting page: 'Tips and Lifehacks'. Polishing page: 'Removing Sliding' and 'The Ground Problem'. Round 2 covered the support colours; the failure mode and its fix are new.",
+   "for_us": "Add an airborne cross-check to the contact lint: a crouch or hold whose feet slide while low reads as no support, and is an error, not a stylistic jump. Test on a crouch with dev/scenarios/moves.js (xray). The copy-the-planted-position fix is the contact-lock state from round 1 (E16) seen from the author's side. This matters for landings too, where the doc says legs pass through the floor. Rule 7: a planted contact is part of the impact, so a slide reads as weight lost.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/tools/physics_tools/fulcrum_points",
+    "https://cascadeur.com/help/animation_pipeline/polishing",
+    "Drafting (Creating Poses) page of the Animation Pipeline section (cached copy)"
+   ]
+  },
+  {
+   "title": "Ballistic handles and mid-air rotation ghosts with pinned frames",
+   "what": "Three handles on the ballistic curve each own one number: the midpoint sets jump height, the start point sets jump distance, and the end point changes distance without changing the time. Flight frames: the last frame with the legs on the ground, the first landing frame, and optional mid-air frames. 'Snap centres of mass to selected trajectory' moves the COM onto the curve for the selected interval. Ballistic Ghosts show the mid-air rotation solved from angular momentum plus the keyed poses: purple means not physically accurate, red means accurate, and 'snap to ghosts' applies the red solution. The doc advises marking no more than four poses as fixation frames. Defaults: valuable (marked) frames weight 200, last-frame rotation weight 200, angle-rotation and angular-velocity weights 1.",
+   "evidence": "Animation Pipeline physics page (Ballistics; Ballistic Ghosts); Ballistic Ghosts help page (settings and the fixation-frame advice). Round 2 covered the ballistic tool's settings and the momentum invariant; the handle mapping and the ghost solver are new.",
+   "for_us": "For the jump, author takeoff, apex and landing numbers and let the COM follow the curve, with keyed poses shaping the body around it (round 2's COM-snap idea). The three handles are a direct model for the dev editor: separate drags for height, distance and time. If a flip solver is built, its defaults (at most 3 to 4 pinned frames, heavy first and last weights) are a reasonable starting point. Keep it behind a flag (rule 15) and test on the Clyde jump before any approved clip is touched.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cascadeur.com/help/animation_pipeline/physics",
+    "https://cascadeur.com/help/tools/physics_tools/ballistic_ghosts"
+   ]
+  },
+  {
+   "title": "Per-point authority and one-shot physics passes",
+   "what": "Each point controller has Keep global rotation and Keep global translation, each 0 to 100. 0 means the physics result is used; 100 means the authored value is kept exactly. Restore Direction In Apply keeps direction controllers at their authored positions after a pass. 'Snap to AutoPhysics' asks whether to switch off secondary motion and smoothing, because those tools are meant to run once. Frozen AutoPhysics stops recomputing while the animator edits (the ghost shows light blue while stale, and edits are not reflected until the freeze is released). Recalculation waits 500 ms after an edit, and the solver is capped at 20 s.",
+   "evidence": "AutoPhysics help page: 'AutoPhysics and Point Controllers', 'Using AutoPhysics', 'Applying AutoPhysics'. AutoPhysics Settings: AutoPhysics Common (recalculation delay, restore direction) and the Visualization colours. Priority-frame weights and blend lengths were covered in round 2; per-point authority is new.",
+   "for_us": "Use per-channel authority in any solver pass over a clip: an approved hand held at authority 100 while feet and hips take the solve. That is the safe route under rule 12, since an approved clip changes only where the author opened the weight. Show a frozen or stale marker on dev solver output (fits the 'catch stale state' habit) and debounce recalculation in the dev editor. Confirm with dev/scenarios/fingerprint.js that the approved clips are unchanged.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/tools/physics_tools/autophysics",
+    "https://cascadeur.com/help/tools/physics_tools/autophysics_settings"
+   ]
+  },
+  {
+   "title": "Trajectory density and per-axis rotation as numeric lints",
+   "what": "On a trajectory, an interval with dense points next to sparse ones reads as uneven motion (the doc's arm example). Fixes: spread the points evenly by editing the trajectory, by moving keys, or with the Tween Machine's 'Attract to previous position' filter. Loops in a trajectory usually appear after keys are duplicated, moved or retimed; the fix is to copy one global position to every key where the part should not move. Rotation trajectories plot rotation one axis at a time; the doc's head example shows distortions and loops that position curves hide. Trajectories can show only keyed points, or be taken relative to a pivot joint.",
+   "evidence": "Animation Pipeline 'Polishing' page: 'Removing Jittering', 'Editing Trajectories' and 'Rotation Trajectories'. Trajectories help page: 'Relative to Pivot' and 'Using only key frames'.",
+   "for_us": "A dev-only lint: sample each point's world position and rotation per frame through the real rig (dev/tools/pose-lib.mjs solve), plot speed per point, flag density clusters (a dip followed by a spike) and reversals or loops on each axis of the head, hands and blade. It makes the director's by-eye check numeric, but it does not judge feel. Run it next to dev/tools/clip-lint.mjs. Frame-rate rules are unaffected.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/animation_pipeline/polishing",
+    "https://cascadeur.com/help/tools/animation_tools/trajectories"
+   ]
+  },
+  {
+   "title": "Tween Machine: a slider blending toward neighbour-derived targets; tangents for spacing",
+   "what": "The Tween Machine slider mixes the current position with one of: the previous or next frame position; the inertial position (extrapolated from the two previous frames); the inverse-inertial position (from the next two); the average (midpoint of the two neighbours); or the interpolation position (midpoint of the curve through the neighbours). It applies to the current frame or the selected frames, in Global, Local or Relative coordinates, with per-axis enables for rotate, position and scale, a factor from 0 to 100, Hard variants in the menu, and relaxation on frames or intervals. Separately, trajectory tangents (beta) change spacing without adding keys.",
+   "evidence": "Tween Machine help page (Filter type, Slider, Advanced Settings); Tween Machine menu guide (the six 'Attract to' filters). Tangent behaviour from the Spline page. The Trajectory Tangents page itself was not reached.",
+   "for_us": "A dev-only channel filter: value = (1 - t) * current + t * target, with the target as the neighbour average or a constant-velocity extrapolation, per channel, plus an optional per-key tangent tension for spacing. That gives the director a slider over spacing without new keys, and it supports round 2's key reduction by letting an author drop keys and then even out the spacing. Use on new clips only (rule 12).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/tools/animation_tools/tween_machine",
+    "https://cascadeur.com/help/tools/animation_tools/tween_machine_menu_guide",
+    "https://cascadeur.com/help/animation_pipeline/spline"
+   ]
+  },
+  {
+   "title": "Inversion guard at 70 degrees and per-key live handles",
+   "what": "In AutoPosing, only controllers the user has moved are active (blue) and drive the pose; the rest follow (green). Ankles are always active. Fixing a controller (R) excludes it, but fixing mid-chain points like elbows or knees distorts the result. Activity applies to the current key only, not to later keys. A Snapping Inverted Angle setting (default 70 degrees) makes a body part return to its original position relative to its parent once the bend passes the threshold, so a flipped limb snaps back rather than inverting. A Direction controller, once moved, fixes facing so the character does not rotate. Props rigged to the hand can join the solve. AutoPosing overwrites existing poses, so it is for drafts.",
+   "evidence": "AutoPosing help page: 'How to Use AutoPosing', 'Controller Parameters', 'Direction Controllers', 'Snapping Inverted Angle', 'Important Note', 'AutoPosing for Weapons'.",
+   "for_us": "Inversion guard: a lint on knees and elbows (pole twist plus a bend past a threshold relative to the thigh or upper arm). If a solver is ever built, a snap-back at a set angle is an option, off in play (rules 1 and 12). Per-key live handles are an authoring pattern for the dev editor: handles are active on the key where they were moved, not carried to later keys. Props as controllers: the blade's track already exists (js/rig.js), so a blade-to-body pull is worth a test only if a parry needs it.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/tools/animation_tools/autoposing"
+   ]
+  },
+  {
+   "title": "Loop seams and root drift for keyed cycles",
+   "what": "Animation Cycles merge the first and last frames into one, so the motion repeats in a circle. Three loop types: a plain repeat; a repeat with translation and rotation offset (the character travels a little each cycle, for walks and runs); and a translation-only offset (rotation stays inside the cycle). Cycle borders are colour-coded by type, edits to the active part show in the inactive part, and copying a cycle turns it into a plain interval. Stretching mode does not work with cycles.",
+   "evidence": "Animation Cycles help page: 'Interface', 'Creating Cycles' and 'Working With Cycles'.",
+   "for_us": "For keyed loops only (procedural locomotion covers the main case for Clyde, which the director likes): a seam check that the first and last keys match and their speeds match, and an optional root-drift value per cycle for walk and run. Low priority.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/tools/timeline_tools/animation_cycles"
+   ]
+  },
+  {
+   "title": "Best Shots: accent the impact on the centre of mass, not the limbs",
+   "what": "Cascadeur's writer rebuilds a martial-arts film action shot in three stages: a frame-by-frame sketch of the key moments, one continuous combined motion, then polish with AutoPhysics. The diagnosis of stage one: the motion is fluid but too even and lacks an impact, because action needs a main part where it peaks, with lead-in and lead-out around it. The fix is to change the centres of mass (the whole-body movement, not the limbs) so the kick frames stand out, and to lengthen the shot to about a second so it stands alone. The film shot itself is short because the wires are hidden in a cut, and a reference is never copied one to one: it needs an artistic intention. Part 3 adds: physics needs collision shapes for a wall, or that part is animated by hand; camera motion only when it changes the read; and a composite centre of mass for two characters.",
+   "evidence": "Best Shots part 2 (sections on accents, centres of mass and the one-second length) and part 3 (sketch stage, composite centre of mass, collision shapes, camera). Part 1 was unreachable (HTTP 500, then 404 on the archive).",
+   "for_us": "This is the best fit for the director's reference-led moves. Rebuild a reference as sparse keys, pick the impact frame, and change only the hip-offset track (our rendered centre of mass) so the impact is accented while the limbs and approved poses stay put. Test it on a parry with dev/scenarios/moves.js (xray) and check the impact frame with clip-lint. Rule 6 applies in the story scenes, and rule 5 means the camera moves only if the move reads better with it.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/blog/view/best-shots-how-to-use-references-for-better-action-animation-part-2",
+    "https://cascadeur.com/blog/view/best-shots-how-to-use-references-for-better-action-animation-part-3"
+   ]
+  },
+  {
+   "title": "Relaxation tiers and connection types for edits",
+   "what": "After any edit, Cascadeur relaxes the rig back toward its rest distances with the least change. On a keyframe, relaxation is omnidirectional (any part can move any other), which costs more. On an interval it runs only parent to child, which is cheap and used for whole intervals. Ball connections translate the child without rotating it; hinge connections (knees, elbows) translate the parent and rotate the child; each connection has a Fixed flag that switches it off. The Tween Machine can use keyframe or interval relaxation, chosen per tween.",
+   "evidence": "Relaxation in Cascadeur help page: 'Overview', 'Relaxation and the Tween Machine' and 'Connection Types'.",
+   "for_us": "Our two-bone IK reprojects analytically, so play does not need relaxation. For the dev editor, a two-tier edit: keyframe edits relax the whole chain where the author poses, while interval edits relax parent to child (cheap, for blends). Hinge semantics for knees and elbows fit the pole channels (eR, kR) in js/rig.js: the child rotates about the pole, not the parent.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cascadeur.com/help/relaxation_in_cascadeur"
+   ]
+  },
+  {
+   "title": "Spline IK: a curved spine or tail from two or three points",
+   "what": "For a long chain such as a tail, create two or three rigid bodies for the whole chain, select its first and last joints, and add Spline IK. A curve then controls the chain, driven by two end point controllers. The doc says the deformation is smoother and more natural. The curve itself is not drawn in the viewport.",
+   "evidence": "Spline IK help page: the numbered steps and the note on the curve not being visible.",
+   "for_us": "Our torso is one straight segment (the brief says so). Spline IK is a shipped precedent for 2 to 3 interior points on a curve, the same idea as round 1's curved-spine note (E16). Rule 12 risk: any bend changes every approved pose, so the default bend must be zero, with the fingerprint matching at zero bend, and the curve sits behind a flag.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cascadeur.com/help/tools/animation_tools/spline_ik"
+   ]
+  },
+  {
+   "title": "A review routine for the polish pass: slow preview, key-only ghosts, readability",
+   "what": "Review the animation at a time factor of 0.3, then return it to 1. Look for sliding legs, an uneven arm, a strange head, and legs through the floor on landings. Ghosts show previous and subsequent frames as silhouettes; there is a keyframe-only mode and an outline mode. Silhouette mode checks whether each key pose reads at a glance. Views can be orbited (Alt drag) and snapped to the view cube, so the pose is read from several sides.",
+   "evidence": "Polishing page ('Slow Motion', 'Animation Cleanup'); Ghosts help page; Drafting page ('Monitoring Poses': Silhouette Mode, Points of View).",
+   "for_us": "Most of this exists already (pose-read, the pose-sheet x-ray, the fx booth, the moves scenario). Two gaps: a keyframe-only ghost mode in the x-ray sheet (outlined, showing only keys, to read the key sequence), and a dev slow-motion preview at a time factor. The slow-motion review must stay a preview and never reach play (rules 2 and 4).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/animation_pipeline/polishing",
+    "https://cascadeur.com/help/tools/animation_tools/ghosts"
+   ]
+  },
+  {
+   "title": "A shared centre of mass for two characters",
+   "what": "For AutoPhysics to work with two characters, they need a mutual (composite) centre of mass, created from the Commands menu by selecting both centres of mass. When a character has several centres of mass, the tool uses the 'main' one, and the user must choose it: a jump holding a sword uses the composite of body and blade, a bare-handed jump uses the body's, and a thrown sword uses the blade's. Mocap for two characters needs one masked reference per character.",
+   "evidence": "AutoPhysics help page ('AutoPhysics and Center of Mass'); Best Shots part 3 (composite centre of mass); Best Shots part 2 (two-character mocap note).",
+   "for_us": "For the co-op parry exchange (rule 11), a pair centre of mass would give two characters one shared accent or knock-back path, if a pair solve is ever built. For a flight with the blade, the centre of mass should include the blade, which matches the blade's own track in js/rig.js. Low-medium priority.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://cascadeur.com/help/tools/physics_tools/autophysics",
+    "https://cascadeur.com/blog/view/best-shots-how-to-use-references-for-better-action-animation-part-3",
+    "https://cascadeur.com/blog/view/best-shots-how-to-use-references-for-better-action-animation-part-2"
+   ]
+  }
+ ],
+ "leads": [
+  "Cascadeur tutorials with no captions reachable: 'Physics Pipeline | Everything You Need to Know about AutoPhysics in Cascadeur' (25:54), 'All You Need to Know about Fulcrum Points' (05:42), 'Generate Animation Cycles in Cascadeur' (05:21), 'Collision Penetration Cleaning Tool' (05:22). They are listed on cascadeur.com/learn; transcripts unavailable.",
+  "Cascadeur help pages not reached (guessed slugs returned 404): Animation Unbaking, AI Inbetweening, Easing and Additive Layers (both in the 2026.2 release notes), Motion Generation and AI Root Motion (2026.1), Trajectory Tangents, Stretching Mode, Smooth Trajectory, Smooth Rotation, Physics Corrector, Secondary Motion, Compensation Motion, Separation of Motion, Fulcrum Motion Cleaning, Interaction with Environment, Collision Penetration Cleaning, and Ragdoll (falls and hits; relevant to enemy tumbles).",
+  "Best Shots part 1 (cascadeur.com/blog/view/best-shots-how-to-use-references-for-better-action-animation-part-1): HTTP 500, archive 404.",
+  "A Layered Authoring Tool for Stylized 3D Animations, CHI 2022, doi 10.1145/3491102.3501894 (layered, stylisation-first authoring; abstract only read).",
+  "Notational Animating, arXiv 2603.06880 (sketched notations turned into keyframes; abstract only).",
+  "Generative Inbetweening, arXiv 2408.15239 (keyframe interpolation with an image-to-video model; the field behind Cascadeur's AI inbetweening; abstract only).",
+  "Soft Walks, arXiv 2104.10898 (Paliard, Alvarado, Rohmer, Cani; SIGGRAPH 2021): a two-way foot and loose-ground model; cached HTML only, not read in full.",
+  "Round 1's Cascadeur blog on AI-assisted posing (already read in round 1; not repeated)."
+ ]
+}

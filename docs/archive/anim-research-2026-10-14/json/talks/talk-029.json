@@ -1,0 +1,127 @@
+{
+ "talk": "\"Creating First Person Movement for MIRROR'S EDGE\", GDC 2009, Jonas Aberg (lead programmer, DICE) and Tobias Dahl (lead animator, DICE), Visual Arts track, marked free on GDC Vault. It is about the 2008 game's first-person movement. No Mirror's Edge Catalyst traversal-animation talk was found in any reachable source; the Catalyst talks found are about lighting and aesthetics.",
+ "read": "slides",
+ "summary": "The hinted Catalyst traversal-animation talk does not exist in the sources I could reach. I checked the GDC Vault browse listings for 2008 to 2021, the GDC Europe listings for 2014 to 2017, and YouTube. The only Catalyst talks are the GDC 2016 lighting talk (Fabien Christin, DICE) and the GDC Europe 2016 aesthetics talk (Jhony Ljungstedt, DICE), and neither covers animation. The closest DICE traversal-animation talk is the GDC 2009 first-person movement talk. I read its full 62-slide deck: the text, the speaker notes (which only hold slide numbers), 11 movement diagrams viewed, and 6 of 26 concept sketches viewed. The deck was parsed in memory and not saved; the 11 diagrams are saved in the scratchpad folder mec/dahl_media. The narration and the prototype movies (jump, wallrun, vault, grab, two camera comps, and a first-person demo) are in the 407 MB talk video, which I did not download or transcribe; it needs your OK. The numbers below are read off diagrams and are approximate. The talk covers first-person only, and it does not cover co-op. Its one mocap-driven element (the first camera idea) conflicts with our procedural approach. Catalyst itself switches to third person for finishing moves (Wikipedia, secondary), which is the only third-person fact I found.",
+ "findings": [
+  {
+   "title": "Move entry is a band of measured geometry, checked at runtime, not a per-case key",
+   "what": "The deck gives each move a geometric validity band. Grab (slide 60): min 8 cm ledge depth, a min 32 cm label on the hang arrow, min 192 cm drop to ground, and an 85-95 degree acceptance window on the ledge edge (inset). Horizontal wallrun (slide 56): approach at 45 degrees to the wall (parallel runs shown separately), min 192 cm wall height, 170 cm jump peak, and Easy and Hard distance bands; the run is dynamically triggered. Vault (slide 58): 112 cm and 144 cm boxes (Speedvault) and a 264 cm wall (Vault).",
+   "evidence": "Slides 56, 58, 60 (values read from the diagrams). Speaker notes are only slide numbers, so the narration is in the unread video.",
+   "for_us": "Write each move's entry as a band (angle window, min height, min depth) that the runtime checks and clip-lint reports. This turns the reach-check gap in the digest (41 clips with IK clamps, 23 short by 10 cm or more, reported to nobody) into a spec the author and the game both read. Fits rule 1 and the system-not-piece rule. No conflict.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://media.gdcvault.com/gdc09/slides/Tobia_Dahl@GDC.pptx"
+   ]
+  },
+  {
+   "title": "Choose the vault variant from height, speed and obstacle shape; ship fixed metrics first, then go dynamic",
+   "what": "Slide 58 says vaulting started with fixed metrics and became fully dynamic, with the animation chosen by height, speed and obstacle shape. Slide 59 is labelled First iteration (kinda). The low box is taken at speed (Speedvault, 112 and 144 cm); the 264 cm wall is a climb-over.",
+   "evidence": "Slides 58-59.",
+   "for_us": "One vault or hop function that picks its clip from measured height, speed and shape, with the fixed-metric version as the first shipped state. This is the production version of the motion-warping idea in round 1 (E14), and it fits the banded entry rule above. No rule conflict.",
+   "potential": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "A test room with every move on hand replaces the animation editor",
+   "what": "Slide 49 (Whiteroom): a fast-loading level with all the moves available, used instead of an animation editor. Review happens in the game, not in a separate tool.",
+   "evidence": "Slide 49.",
+   "for_us": "The Playground station (#playground/3) already does this. Extend it into a loop over every clip with the x-ray and reach overlay on, so each review is one load of one room. This is the blind-author loop in AGENTS section 5 made into one place. No rule conflict.",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Hands get blendshapes that keep their volume, plus normal-map blends for veins",
+   "what": "Slide 45 (First Person Mesh): blendshapes for knuckles and wrist that keep volume, blended normal maps for veins and muscle, and an FOV deformation test. Sampled concept sketches (slides 27, 37, 42) show that in first person the hands carry the body read.",
+   "evidence": "Slide 45; concept images viewed for slides 18-43 (4 of 26 viewed).",
+   "for_us": "Our rig has no wrists or finger shapes (the digest has one curl scalar for Clyde and a fist mitt for Vee). Morph targets on the hand mesh (fist, open, relaxed, spread) add shape without new joints and keep the 42-channel rig. Keep the target count small for iPhone, and check that the ink silhouette holds. This addresses the wrist and palm gap the digest ranks third.",
+   "potential": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "Landings are a layer chosen by impact: light, roll or heavy",
+   "what": "Slide 54 (Jump): context-sensitive jump animations, layered landing animations, and heavy landings or skill rolls as separate outcomes of the same fall.",
+   "evidence": "Slide 54.",
+   "for_us": "Landing as an additive layer picked from fall height and impact speed (roll for fast, heavy for high). Our heavy landing clips are short by up to 50 cm (clip-lint: landHeavy, 97 of 97 frames), so a layer driven by impact could replace the fall-in pose authored per case. The landing stays the player's outcome (rule 6). No conflict.",
+   "potential": "medium",
+   "cost": "medium"
+  },
+  {
+   "title": "Jump reach is banded by approach speed, and holding the button extends the arc",
+   "what": "Slide 54: three approach-speed bands (low, medium, high) with arcs of 384, 512 and 640 cm, and a HOLD JUMP prompt on the arc showing that holding extends the flight.",
+   "evidence": "Slide 54 (values read from the diagram).",
+   "for_us": "Give each jump a speed-band table (reach at low, mid and high approach) and a hold-to-extend term, plotted from moves.js against approach speed. Express the bands in hero leg or height multiples so they survive a rescale. Hold-to-extend is player-driven (rule 6). No conflict.",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Camera tried three ways: head-parent, aim constraint, then hand-keyed composition",
+   "what": "Slides 46-48: first, parent the camera to the head with a mocap run (RunFwdComp.mov); second, an aim constraint on the camera (RunFwdLookAtPointComp.mov); third, animate the camera by hand to make it look cool and believable. The deck ends on the third; it does not say which one shipped.",
+   "evidence": "Slides 46-48 (hyperlinked comp clips, not viewed).",
+   "for_us": "The first two are procedural and the third is composed. The aim constraint changes yaw, which conflicts with rule 5 (the camera never turns by itself), so it is out. The closest match to what we already have is a head-attached base with an authored offset curve plus lag, which is how offsets, lag, zoom and shake already work. Conflict: aim-constraint yaw (rule 5).",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Camera motion and motion sickness were the main iteration problems; moves were redone 5 to 6 times",
+   "what": "Slide 53: movement was the key focus, with camera motion and motion sickness as the main concerns, and most moves iterated 5 to 6 times.",
+   "evidence": "Slide 53.",
+   "for_us": "Set a comfort budget for camera roll and acceleration on hits, falls and the Wall, and plan for 5 to 6 passes per move. The user judges by feel, so the budget is a feel rule, not a number. Add a per-move feel line to FEEDBACK.md. No conflict.",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Review at the real frame rate: previews made with playblasts mislead",
+   "what": "Slides 44 and 50-51: previs went from early playblast to iteration and final playblast; the tools then moved to high frame rate with no playblasts. Own tools, an own animation format (.curve), mocap and hand animation in one pipeline, and animation in layers.",
+   "evidence": "Slides 44, 50, 51.",
+   "for_us": "Rule 8 already requires standard frame rate with no on twos. The lesson is that stepped previews mislead, so the x-ray and scenario captures must play at the true rate. Keep layers as the model for our layered pose system (round 1, I6). Mocap is not in our pipeline; treat it as a conflict only if the user asks for it.",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Each mechanic gets a first-prototype stage and an honest status label",
+   "what": "Title cards: Jump First Prototype (slide 55), Wallrun 1st prototype (57), Vaulting First iteration (kinda) (59), Ledge grab First prototype (61). Every mechanic was built as a whitebox prototype before the game version.",
+   "evidence": "Slides 44, 55, 57, 59, 61.",
+   "for_us": "Stage each new move as prototype, iteration and final, with the stage on the board. The honest label (kinda) marks what the user can and cannot judge yet, which helps when the user is asked to test. No conflict.",
+   "potential": "low",
+   "cost": "small"
+  },
+  {
+   "title": "Per-feature triad: one designer, one animator, one coder on each feature, in two-week cycles",
+   "what": "Slides 15-16: scrum with two-week cycles and 5 to 6 people seated together; one designer, one animator and one coder assigned to a feature at the same time.",
+   "evidence": "Slides 15-16.",
+   "for_us": "For each move, track three owners: the design metric (the band or reach), the pose check (pose-read and x-ray), and the code check (fingerprint and test). Claude fills all three roles, so the per-move checklist is the real form of the triad.",
+   "potential": "low",
+   "cost": "small"
+  },
+  {
+   "title": "The design target is body feel and speed, not a stat",
+   "what": "Slides 8-12: rather run than fight, first-person free running, highly stylised, through the character experience, feel the presence.",
+   "evidence": "Slides 8-12.",
+   "for_us": "Matches rule 7 (perceived speed and impact over simulation). Nothing to build from it.",
+   "potential": "low",
+   "cost": "small"
+  }
+ ],
+ "found": [
+  "https://www.gdcvault.com/play/978/Creating-First-Person-Movement-for (the same talk as /play/1387; overview blank on the page; read)",
+  "https://media.gdcvault.com/gdc09/slides/Tobia_Dahl@GDC.pptx (slide deck, 11.5 MB; parsed in memory, not saved; read)",
+  "https://media.gdcvault.com/gdc09/Videos/9092_1238174485937YRIM-1000.mp4 (talk video, about 407 MB; NOT downloaded, needs your OK)",
+  "https://www.gdcvault.com/play/1023866/-Mirror-s-Edge-Catalyst (GDC Europe 2016 aesthetics talk; overview read)",
+  "https://www.gdcvault.com/play/1023284/Lighting-the-City-of-Glass (GDC 2016 lighting talk; overview read)",
+  "https://www.youtube.com/watch?v=0N2-6ZTl5bs (GDC Festival of Gaming upload of the aesthetics talk; opening read earlier, full transcript blocked by YouTube rate limits)",
+  "https://www.youtube.com/watch?v=uikbLyi-cug (Dying Light parkour talk, not DICE; first 3 minutes read)",
+  "https://en.wikipedia.org/wiki/Mirror%27s_Edge_Catalyst (secondary; finishing moves switch to third person)"
+ ],
+ "leads": [
+  "GDC 2012 'Animation methodology for Battlefield 3', Tobias Dahl (DICE/EA, the same lead animator), https://www.gdcvault.com/play/1016323 . Overview says it covers DICE's animation philosophy and BF3 single and multiplayer problems. No public slide link on the page; not opened further.",
+  "GDC 2014 Animation Bootcamp 'Using the Power of Layered Animation to Expand Premium Content in Battlefield 4', Ryan Duffin (DICE), https://www.gdcvault.com/play/1020972 . Overview: stateflows and animation layers for quantity and variety of content. No public slide link; overview only.",
+  "GDC 2018 'Expanding Animation and Design Capabilities in Post-Launch Battlefield 1', Ryan Duffin (DICE). Listed in the gdc-18 browse page; not opened.",
+  "GDC 2012 'Modular Rigging in Battlefield 3', Johan Ramstrom (EA DICE), https://www.gdcvault.com/play/1015573 . Listed; not opened.",
+  "GDC 2016 'Lighting the City of Glass', Fabien Christin (EA DICE). Overview covers character shading and colour grading and the Enlighten workflow; no animation.",
+  "GDC Europe 2016 'Mirror's Edge Catalyst': Evolving and Creating a Style, Jhony Ljungstedt (DICE). Aesthetics and production phases only; full transcript unread (YouTube rate limit).",
+  "Dying Light parkour talk (not DICE; GDC Festival of Gaming, youtube uikbLyi-cug; speaker Bartosz, 'Guava', Techland; auto-transcript). First 3 minutes: runtime ledge detection with forward traces, a vertical trace for the exact climb spot, both sides of the player, start and end points paired with angle limits, sorted by distance and look angle, then a space check. Replaced about 50,000 hand-placed ledges. Uses traces instead of physics queries because the physics result arrived a frame late. Relevant to 'every surface climbable'. Worth a full read.",
+  "GDC Festival of Gaming upload 'Inertialization: High-Performance Animation Transitions in Gears of War' (youtube BYyv4KTegJI). Listed; not opened; may overlap round 1 inertialization work.",
+  "Decision for the user: approve the download of the 407 MB talk video (media.gdcvault.com/gdc09/Videos/9092_1238174485937YRIM-1000.mp4) so the narration and the prototype movies (jump, wallrun, vault, grab, two camera comps) can be read. The deck links them to the presenter's local drive, so only the video has them."
+ ]
+}

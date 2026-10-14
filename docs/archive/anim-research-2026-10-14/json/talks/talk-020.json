@@ -1,0 +1,93 @@
+{
+ "talk": "Not located. No talk by Arc System Works on Dragon Ball FighterZ or Guilty Gear Strive 3D cel animation at GDC 2019+ or CEDEC was found. Closest real talks: Junya Motomura, CEDEC 2024, \"3D\u3067\u30ad\u30ec\u30a4\u306a\u7dda\u3092\u5f15\u304f\u305f\u3081\u306b\u3002\u30ae\u30eb\u30c6\u30a3\u30ae\u30a2\u30b7\u30ea\u30fc\u30ba\u306e\u30c8\u30a5\u30fc\u30f3\u30e9\u30a4\u30f3\u5236\u5fa1\u30c6\u30af\u30cb\u30c3\u30af\" (outline control, 2024-08-22, 60 min); Motomura, CEDEC 2026, \"\u3044\u307e\u3055\u3089\u805e\u3051\u306a\u3044\uff01\u30ad\u30e3\u30e9\u30af\u30bf\u30fc\u30b9\u30ad\u30cb\u30f3\u30b0\u518d\u5165\u9580\" (skinning tutorial, 2026-07-22, 60 min); Hidehiko Sakamura, CEDEC 2015, \"GUILTY GEAR Xrd \u306b\u304a\u3051\u308b\u30ea\u30a2\u30eb\u30bf\u30a4\u30e0\u30fb\u30ea\u30df\u30c6\u30c3\u30c9\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\" (2015-08-27, 60 min).",
+ "read": "article/summary",
+ "summary": "I could not find the talk as described (Arc System Works, after Xrd, Dragon Ball FighterZ and Guilty Gear Strive, GDC 2019 or later). The CEDIL archive search for \"DRAGON BALL\", \"FighterZ\", \"STRIVE\" and \"\u30ae\u30eb\u30c6\u30a3\u30ae\u30a2 \u30b9\u30c8\u30e9\u30a4\u30f4\" returned nothing, and the GDC Vault pages are members-only. Every route to the spoken track failed: YouTube captions returned HTTP 429 for all four videos tried, the Amara and Notion pages were unreachable, and the Brave, Bing and DuckDuckGo search routes were blocked. The only ASW GDC talk I can confirm is the 2015 Xrd deck, which round 1 (E4) already covers, and I have not repeated it. What I did read: the CEDIL abstracts and speaker bios for CEDEC 2015, 2024 and 2026, and Kotaku's 2019 write-up of the New Frame Plus breakdown, which uses Motomura's GDC talk. The CEDIL slide files are login-gated, so no slide text was read. Nothing here is a verified breakthrough, and none of the material has timestamps. The highest-value next step is a transcript pass on yhGjCzxJV3E (the GDC 2015 spoken talk, 59 min) and kZsboyfs-L4 (New Frame Plus, 17 min) once the YouTube rate limit clears, or from a different network.",
+ "findings": [
+  {
+   "title": "One technical artist owns model, rig, shader and direction across Xrd and DBFZ",
+   "what": "Motomura's CEDIL bios list him as Xrd lead modeler and technical artist, DBFZ director, modeling supervisor and technical artist, and DNF Duel shader and rig-base developer. His 2026 bio describes modelling, rigging and shader writing as one job, with the focus now on staff growth and R&D.",
+   "evidence": "CEDIL session 2952 (CEDEC 2024) and 3301 (CEDEC 2026), speaker profile sections. No timestamps; bios only.",
+   "for_us": "Counterstance already has one owner for the whole stack (Claude). The lesson is to judge the silhouette, the rig channels and the shading together, in one place, so a pose change is always seen in the final look. Nothing here conflicts with a rule.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/2952",
+    "https://cedil.cesa.or.jp/cedil_sessions/view/3301"
+   ]
+  },
+  {
+   "title": "Back-face (inverted hull) outline control as the cel line's core technique",
+   "what": "The CEDEC 2024 session covers back-face outline basics, then control techniques and applied cases from the Guilty Gear series, for toon modellers and shader artists. The speaker says the method has been used for over 20 years and that it takes deliberate work to control it. The abstract does not give the specific techniques, so the content of the deck is unverified.",
+   "evidence": "CEDIL session 2952: session content and target-skill sections. Slides are login-gated (.zip).",
+   "for_us": "Our ink silhouette is the signature look. A hull outline's thickness, its gaps at joints and its normal smoothing all change how a pose reads at distance, which bears on the silhouette and readability gates. Check whether our outline uses this method, and judge it on moving clips rather than stills. No rule conflict.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/2952"
+   ]
+  },
+  {
+   "title": "Real-time limited animation for a five-hour console story mode (Xrd, 2015)",
+   "what": "Sakamura's CEDEC 2015 session covers how limited (cut) animation was made to play in real time, not as pre-rendered film, and how a five-hour story mode was built by a small team in a short time. The speaker, art director and chief animator, had no film-animation experience before Xrd.",
+   "evidence": "CEDIL session 1384: session content and speaker message. Slides are login-gated (116.pptx). No timestamps.",
+   "for_us": "Rule 6 puts the story first in scenes, so limited-animation holds could serve watched story beats. They cannot be used in play: rule 8 (standard frame rate, no on-twos) rules that out, and holds would also change the approved look. This needs a per-scene decision from the user.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/1384"
+   ]
+  },
+  {
+   "title": "A reference model is posed before the look is drawn (BlazBlue lineage)",
+   "what": "Per the Kotaku summary of the New Frame Plus breakdown (which uses Motomura's GDC talk), ASW made 3D models for each character before the pixel-art stage, so animators could pose them as reference. That gave the studio a route into true 3D fighting games. The summary is secondary, and the original talk is not read here.",
+   "evidence": "Kotaku, 2019-07-31, paragraph 2 (secondary write-up of the New Frame Plus video). No timestamps.",
+   "for_us": "A posed reference pass before the ink look is set would let an author check a pose against a readable silhouette before the look hides flaws. It does not replace the rig; it is an additional check, in line with the look-first rule in AGENTS section 5.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://kotaku.com/breaking-down-the-animation-of-guilty-gear-and-dragonba-1836849279"
+   ]
+  },
+  {
+   "title": "Attack VFX carry the hand-drawn feel of a hit (secondary)",
+   "what": "The same Kotaku summary says the New Frame Plus video covers visual effects on attacks as one of the factors that makes the motion read as hand-drawn, alongside the limited-animation question of how to get a fluid look without extra frames. The summary gives no numbers.",
+   "evidence": "Kotaku, 2019-07-31, paragraph 3 (secondary summary of the video). No timestamps.",
+   "for_us": "This backs the rule that impact is carried by effects and the blow's weight, not only by the body. It mainly confirms what rule 10 (effects with settings) and the impact system already assume. Low novelty; it is worth checking against the New Frame Plus video itself.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://kotaku.com/breaking-down-the-animation-of-guilty-gear-and-dragonba-1836849279"
+   ]
+  },
+  {
+   "title": "Skinning fundamentals and a workflow for avoiding common failures (2026 tutorial)",
+   "what": "Motomura's CEDEC 2026 tutorial covers skinning theory, an efficient skinning workflow, common mistakes and how to avoid them, and ways to improve. The abstract is aimed at beginner to intermediate modellers who find skin weights hard. The deck is a login-gated .pptx, so no content beyond the topics list is verified.",
+   "evidence": "CEDIL session 3301: session content and learning-outcome sections. Slides are login-gated.",
+   "for_us": "Counterstance's bodies and cloth are mostly procedural, not skin-weighted, so this applies only to the approved Clyde suit body and any skinned mesh. Low priority. It becomes relevant if a body or cloth deformation pass is opened.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/3301"
+   ]
+  }
+ ],
+ "leads": [
+  "https://www.youtube.com/watch?v=yhGjCzxJV3E (Motomura, GDC 2015 spoken talk, 59 min; only the slide deck is read, the narration is not; top priority for a transcript retry)",
+  "https://www.youtube.com/watch?v=kZsboyfs-L4 (New Frame Plus, 'The Animation of Guilty Gear Xrd & Dragon Ball FighterZ', 2019-07-30, 17 min; the breakdown that uses the GDC talk; the transcript is needed)",
+  "https://www.youtube.com/watch?v=BiNFUF-GayY (EvoFGC / PlayStation Tournaments 'Behind the Frames', 'How Are Guilty Gear -Strive- Characters Made?', 2026-06-15, 24 min; first-party process visit; needs a transcript)",
+  "https://www.youtube.com/watch?v=tWcaQ3gCbUU (Noggi, 'I Studied How Guilty Gear Makes 3D Look Perfectly 2D', 2026-05-17, 22 min; cites the GDC talk and a resources page)",
+  "https://noggi3d.notion.site/3d-anime-extra-resources (Noggi's resources page; unreachable from here; may list ASW talks)",
+  "Amara transcript of the New Frame Plus video (E4 lead; amara.org returned a connection reset here)",
+  "CEDEC 2024 deck (CEDIL 2952) and CEDEC 2015 deck (CEDIL 1384): login-gated; the user could download them with their own CEDIL access if they want the slide text"
+ ],
+ "found": [
+  "https://kotaku.com/breaking-down-the-animation-of-guilty-gear-and-dragonba-1836849279",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/2952",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3301",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1384",
+  "https://www.youtube.com/watch?v=kZsboyfs-L4 (metadata only, via yt_meta)",
+  "https://www.youtube.com/watch?v=yhGjCzxJV3E (metadata only)",
+  "https://www.youtube.com/watch?v=BiNFUF-GayY (metadata only)",
+  "https://www.youtube.com/watch?v=tWcaQ3gCbUU (metadata only)"
+ ]
+}

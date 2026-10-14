@@ -1,0 +1,147 @@
+{
+ "track": "N6-martial-kinematics",
+ "summary": "Nine findings, none a breakthrough. The sample-backed numbers are: an expert kendo strike lands about 43 ms before the front foot plants (n=126); men-uchi runs about 0.82 s from onset to impact and kote about 0.75 s (19 athletes, abstract only); the fencing lunge's skill separator is the ankle's push-off peak, which comes last in a fixed hip-knee-ankle order (n=15); and in karate punches the event order separates fast from average strikes (n=165 strikes, ranks not milliseconds). No peer-reviewed shinai tip speed or katana cut kinematics turned up in J-STAGE, Europe PMC, arXiv or the open-web fallbacks, so blade-speed targets have to come from our own capture. Scaled down per the user's note on redundancy: about 30 queries (the scholarly endpoints rate-limited), six papers read in full (three of them one-page conference supplements), two read in large part, one abstract only.",
+ "findings": [
+  {
+   "title": "Kendo: the strike lands about 43 ms before the front foot plants (expert norm)",
+   "what": "In 126 expert kendoka (mostly 3-4 dan) the strike preceded the step-in (front-foot landing, fumikomi) by 42.7 +/- 16.2 ms; 125 of 126 were strike-first. Twelve beginners (under one year) were step-in-first, -56.7 +/- 56.5 ms (11 of 12). Group difference p<0.01. Height and years of experience showed no significant difference. Kendo guidance says the two should be 'almost simultaneous'; the paper argues experts' lead is the real norm.",
+   "evidence": "Takenaka, Maeda, Shimokawa, Maesaka 2016, Sports Performance Research 8:438-448 (DOI 10.34518/rjsp.8.0_438). Abstract p.438; Results sec. III-2 pp.444-445; Discussion sec. IV-1 pp.446-447. Full PDF read. A dedicated time-interval instrument was used; its method section was not read in full, so the strike event is taken as the instrument's impact event. At 120 fps 42.7 ms is about 5 frames; at 60 fps about 2.6.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/rjsp/8/0/8_1627/_article/-char/ja",
+    "https://www.jstage.jst.go.jp/article/rjsp/8/0/8_1627/_pdf/-char/ja"
+   ],
+   "for_us": "Set the lead foot's plant key about 40 ms (SD 16) after the contact frame in each attack clip, and lint it: a plant before contact fails the expert norm. Our hit windows are typed by hand today; this gives a measurable hit-to-foot offset. For the blind author it fixes the order: hit first, then the stamp. The stamp sound is a separate matter and must be synthesised in code (rule 9).",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None with the rules."
+  },
+  {
+   "title": "Men and kote run on different lower-limb timing (19 athletes, within-subject)",
+   "what": "Strike time from movement onset (centre-of-mass speed reaching 0.15 m/s) to the instant before impact was shorter for kote (0.745 +/- 0.101 s) than for men (0.818 +/- 0.085 s). The authors read men as a late, large lower-limb impulse and kote as earlier, proximally initiated torques (hip, knee, ankle), with GRF compared alongside.",
+   "evidence": "Murase 2026, Sports Biomechanics, DOI 10.1080/14763141.2026.2632112 (PubMed 41741324). Abstract only: the full text is paywalled and the torque and GRF curves were not readable. Kinematics 250 Hz, GRF 1000 Hz, FDR-corrected waveform tests. Whether the duration difference is significant is not in the abstract.",
+   "sources": [
+    "https://doi.org/10.1080/14763141.2026.2632112",
+    "https://pubmed.ncbi.nlm.nih.gov/41741324/"
+   ],
+   "for_us": "Two authored timing templates through the existing per-channel kinetic-chain delays: men = hip and knee drive peaking at or just before contact (the late impulse); kote = drive peaking earlier, with the hand following. Use onset-to-contact targets of about 0.8 s (men) and 0.75 s (kote) as real-world references; the game may compress them for perceived speed. The 0.15 m/s COM-speed onset gives a measurable start marker for hit windows, which are typed by hand today.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Men-uchi: arm and shinai angular momentum keeps one sign through the cut",
+   "what": "Kaneko and Imafuku 2007 took the upper limbs plus shinai as one combined centre of mass and computed its angular momentum about the shoulder. During the men-uchi strike it stays one-signed: unlike basic strikes, the cut has no reverse (downswing-opposing) component, and men-uchi peaks higher than kote-uchi. Five male university players, mean 2.8 dan, 2D video at 250 fps, one side view, four strikes per side.",
+   "evidence": "Kaneko and Imafuku 2007, Budo Studies 40 Supplement p.21 (J-STAGE budo1968/40/Supplement/40_21), Methods items 1-4 and Results. Full text read, but the values are only in a graph and were not extracted. Conference supplement, very small sample.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/budo1968/40/Supplement/40_21/_article/-char/ja"
+   ],
+   "for_us": "A lint for blade clips: arm-plus-blade angular momentum about the shoulder should keep one sign through the cut (no counter-swing inside the strike). Compute it from solved joints with approximate segment masses; the rig has no mass table, so this needs one. It could catch cuts that retrace the wind-up inside the strike. Test by A/B on slash1 before any use.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "medium",
+   "conflicts": "None."
+  },
+  {
+   "title": "Shinai pivot sets heavy versus sharp: the rotation axis trades vertical weight against horizontal snap and force",
+   "what": "Amano et al. (6 players, 3rd and 4th dan, 10 strikes per type): a large men-uchi with the rotation near the pommel gave the highest vertical velocity share and the heaviest impact; a practical men-uchi with the rotation at the tsuba gave a larger horizontal share and a sharper, lighter hit; a small men-uchi with the rotation toward the tip gave the lowest force. Impact force was measured with a 3-component piezo sensor under an iron striking stand, synced to high-speed video.",
+   "evidence": "Amano et al. 2010, Budo Studies 43 Supplement p.16 (J-STAGE budo/43/Supplement/43_16), Methods and Results; full PDF read. The force values themselves were not extracted from the garbled text.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/budo/43/Supplement/43_16/_article/-char/ja"
+   ],
+   "for_us": "One scalar for strike character: move the implied pivot along the blade (pommel, then tsuba, then tip) to trade vertical weight against horizontal sharpness. It acts on the blade-direction channels (bY/bP/bR) rather than adding keys, and the blind author can tune a named 'heavy' or 'sharp' setting. This maps onto the user's split between weight and sharpness.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. A strike setting does not touch the one-parry rule."
+  },
+  {
+   "title": "Karate reverse punch: event order separates fast from average strikes (ranks, not milliseconds)",
+   "what": "Markovic et al. 2021 put two IMUs (body and hand, 5 ms loop) on 165 reverse punches by 14 elite and national karate competitors. Hand velocity: mean 6.44 +/- 1.02 m/s (range 3.48-9.35); groups slow 5.72, average 6.37, fast 7.11 m/s. Median event ranks: in fast punches the hand-acceleration onset ranks 2 (slow group 4.5). The body's forward-acceleration peak comes later in average punches than in fast ones (mean rank 65.3 vs 48.6, p=0.005). Kruskal-Wallis was significant for the hand-acceleration onset (p=0.027) and one vertical-acceleration event (p=0.009). Thresholds: 0.5 g for hand onset, 3-5% of max for peaks.",
+   "evidence": "Markovic et al. 2021, Sensors 21(12):4148, DOI 10.3390/s21124148 (PMC8234953, CC BY). Full text read: Methods, sec. 3 with Table 2 (speed), Table 3 (median ranks), Table 4 (Kruskal-Wallis) and the AVG-vs-FST paragraph. Event labels come from PDF table extraction, so verify against Table 4 before quoting. Sample is 14 athletes and the result is ordinal.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC8234953/",
+    "https://doi.org/10.3390/s21124148"
+   ],
+   "for_us": "A rank-based lint for any punch or strike clip: derive the same event order from solved hand and hip channels and check the author's order against the fast-punch pattern. Ranks survive timing error (the paper's own argument), so the blind author can author the order and skip absolute milliseconds. Use first on the unarmed Vee strikes; the grip hand of the blade clips is the analogue.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Fencing lunge: the ankle's push-off peak separates skill, in a fixed order",
+   "what": "Mulloy et al. 2018: 15 fencers (7 skilled, 8 novice), 3D motion capture and force plates, lunges to a chest target at a self-chosen distance (2.16 m skilled, 2.01 m novice). Lunge duration 0.61 +/- 0.11 s vs 0.67 +/- 0.17 s (n.s.). Lunge distance 1.15 vs 0.86 leg lengths (p=0.02). Peak horizontal sword velocity 3.24 +/- 0.24 vs 2.69 +/- 0.29 m/s (p=0.02). Peak ankle plantar-flexion velocity 9.1 +/- 2.1 vs 5.4 +/- 2.9 rad/s (p=0.02). Peak timing as % of push-off: hip 80 (skilled) vs 84 (novice), knee 88 vs 91, ankle 94 vs 94. Every skilled fencer showed hip, knee, ankle in rank order 1-2-3.",
+   "evidence": "Mulloy, Mullineaux, Graham-Smith, Irwin 2018, Int Biomech 5(1):9-16, DOI 10.1080/23335432.2018.1454342 (PMC7857475, CC BY). Full text read: Methods (onset = horizontal sword velocity above 0.2 m/s; target contact = peak acceleration of the target centre), Results, Table 1, Discussion.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC7857475/",
+    "https://doi.org/10.1080/23335432.2018.1454342"
+   ],
+   "for_us": "A foot-pitch check: in a dash or lunge clip, the ankle plantar-flexion peak should be the largest and last in the chain, after knee and hip extension. The rig has foot pitch but no toe or ankle roll, so the skilled signature is checkable now, without waiting for the toe work. Caution: the 2.7-3.2 m/s sword speed is a lunge-tip value, not a cut value, so do not borrow it for katana cuts.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Shinai-embedded IMU: sharper strikes show higher, narrower acceleration peaks",
+   "what": "Ogai and Sanekata 2026 put a 6-axis IMU in a shinai (error-state Kalman filter orientation, gravity removal, peak detection) and recorded vertical swings (suburi) of about 10 s. 24 people: 15 experienced, 9 novice. Experienced practitioners had higher main-peak acceleration (p=0.002) and smaller peak width (p=0.022). The secondary-peak ratio did not differ significantly, although the authors had expected it to.",
+   "evidence": "Ogai and Sanekata 2026, Sensors 26(11):3356, DOI 10.3390/s26113356 (PMC13259464, open access). Abstract, Methods (participants and suburi protocol) and Results (Fig. 8 mean peaks). Read in large part; the sampling rate was not checked.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC13259464/",
+    "https://doi.org/10.3390/s26113356"
+   ],
+   "for_us": "A measurable sharpness for our blade clips: peak acceleration and half-height peak width of the grip or tip at the strike, compared with approved clips. It gives the blind author an objective impact check. Caution: at 120 fps one frame is 8.3 ms, so peak width needs sub-frame interpolation. It is also the blueprint for a bokken-embedded capture, the route to our own tip-speed numbers (see questions).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Whole-body spin: stable kicks brake the rotation at the strike; unstable ones step out",
+   "what": "Lau et al. 2026 (arXiv preprint, September 2026): one student (eight monthly sessions over a year) and one black-belt expert; Vicon 12 cameras, 53 markers, force plates excluded as too noisy. Kick-leg angular momentum about the vertical axis inflects at the strike; the rate of change of total angular momentum has a negative peak near the strike (braking). In 5 of 7 sessions, stable kicks braked harder than unstable ones (differences 0.10 to 0.31 s^-2). Unstable kicks recovered right after the strike (9), during the chamber (2), or at reposition (1). The expert stepped forward instead of forcing the rotation back. Mean kick duration fell from 3.03 +/- 0.60 s to 2.60 +/- 0.16 s; the expert's was 2.46 +/- 0.57 s.",
+   "evidence": "arXiv:2609.25374 v1, Methods (Experiment Protocol), Results (General Observations; Kick Leg AM about the vertical axis; AMRCz). Read in large part. Preprint, not peer reviewed; n=1 student.",
+   "sources": [
+    "https://arxiv.org/abs/2609.25374",
+    "https://arxiv.org/pdf/2609.25374"
+   ],
+   "for_us": "For spin strikes and tumbles: the body's rotation should brake at contact, and a clip that keeps spinning past contact should step a foot to recover rather than counter-rotate the torso. A lint could track angular momentum about vertical from solved joints and check the sign and peak near the hit. Cost is medium because the rig has no segment mass model.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "medium",
+   "conflicts": "None with the rules; it is a balance lint, not a feel rule."
+  },
+  {
+   "title": "Kendo stillness: the blade is near still before the strike; the body does the moving",
+   "what": "Watanabe et al. 2010: five accelerometers (waist, both forearms, both ankles) at 100 Hz on three 8th-dan practitioners. During the strike only the body moves; the sword tip hardly moves before or after it. The comparison group was 3-4 dan university students with 12-14 years of kendo, not beginners. The less skilled group showed a small tempo movement right before the strike, a poor sliding step, unequal arm force, and slow trunk recovery after the strike.",
+   "evidence": "Watanabe, Takemori, Tatsumi, Sakumichi, Okajima 2010, Budo Studies 43 Supplement p.45 (DOI 10.11214/budo.43.45). Methods and Results read in full. One-page conference abstract; three experts.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/budo/43/Supplement/43_45/_article/-char/ja",
+    "https://www.jstage.jst.go.jp/article/budo/43/Supplement/43_45/_pdf/-char/ja"
+   ],
+   "for_us": "A pre-contact stillness lint: blade speed over a window before contact should stay low, so the strike reads as a burst from rest. The window length must be set on approved clips. This targets the measured problem that the wind-up is as fast as or faster than the cut in 4 of 17 attacks. Rule for the authors: no tempo twitch in that window, so the stop-rock and breath layers should not move the blade there.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  }
+ ],
+ "gaps": "Not found: any peer-reviewed shinai tip speed, katana cut speed or tameshigiri kinematics (J-STAGE, Europe PMC, arXiv and the open web all checked; the tameshigiri queries returned zero). Amano 2010 force values and Kaneko 2007 angular momentum are in figures or garbled text, not extracted. Iaido: Takahashi 2016 (Trans. VR Soc. Japan 21(3):541) PDF is AES-encrypted and needs the cryptography package (not installed, not installed by this run); Cui and Takahashi 2012 (Budo 45(1):35) PDF has an unreadable font encoding; only abstracts. Taekwondo: only a secondary figure (kicking foot velocity 5.2-18.3 m/s, citing Corcoran et al. 2024) via the Xue et al. 2025 review (PMC12714896), not read at source. Murase 2026 is paywalled (abstract only). Hussein et al. 2026 youth foil lunge (PMC13627301) was not read for numbers. Shared-tool status: OpenAlex returned 429 throughout, DuckDuckGo returned 403, and the brave, gsearch and bing parsers returned nothing usable; J-STAGE and Europe PMC worked. WebSearch was not used. Licence: no motion data is shipped from any source; all numbers are cited, not reproduced. Europe PMC items are CC BY (Markovic, Mulloy, Ogai) and J-STAGE conference abstracts carry the journals' terms, so only numbers are used. Still open from round 1: blade-tip timing (hips, chest, hand, blade).",
+ "questions_for_user": [
+  "No published source gives shinai or katana tip speed, and the fastest route to our own numbers is a bokken with an embedded IMU (the Ogai 2026 method) on one performer for a short session. Do you want that capture planned, or should the blade targets stay tuned by eye against the approved clips?"
+ ],
+ "searched": [
+  "papers.py: kendo men strike kinematics shinai; shinai tip velocity kendo; karate reverse punch kinematics kinetic chain; fencing lunge kinematics; taekwondo roundhouse kick kinematics; Japanese sword cutting tameshigiri biomechanics; iaido draw kinematics (OpenAlex 429 throughout; arXiv results were keyword noise)",
+  "websearch.py (DuckDuckGo, 403): kendo men-uchi motion analysis shinai tip speed biomechanics study; kendo strike kinematics (Japanese: \u5263\u9053 \u6253\u7a81 \u904b\u52d5\u5b66 \u7af9\u5200 \u901f\u5ea6 \u30d0\u30a4\u30aa\u30e1\u30ab\u30cb\u30af\u30b9 \u8ad6\u6587); Japanese sword cutting biomechanics study tameshigiri velocity journal",
+  "brave.py, gsearch.py, bing2.py: kendo men-uchi shinai tip speed biomechanics (no parsed results or unrelated)",
+  "jstage.py (J-STAGE, worked): \u5263\u9053 \u9762\u6253\u3061 \u901f\u5ea6 \u52d5\u4f5c\u89e3\u6790; \u5c45\u5408 \u629c\u5200 \u52d5\u4f5c \u89e3\u6790; \u7a7a\u624b \u9006\u7a81\u304d \u904b\u52d5\u5b66; \u8a66\u3057\u65ac\u308a \u65ac\u6483 \u89e3\u6790 (0 results); \u30d5\u30a7\u30f3\u30b7\u30f3\u30b0 \u30e9\u30f3\u30b8 \u52d5\u4f5c \u89e3\u6790; \u56de\u3057\u8e74\u308a \u904b\u52d5\u5b66 \u30ad\u30c3\u30af \u901f\u5ea6; \u30d5\u30a7\u30f3\u30b7\u30f3\u30b0 \u8e0f\u307f\u8fbc\u307f \u52d5\u4f5c\u89e3\u6790; \u30c6\u30b3\u30f3\u30c9\u30fc \u56de\u3057\u8e74\u308a \u52d5\u4f5c\u89e3\u6790; \u65e5\u672c\u5200 \u5207\u65ad \u52d5\u4f5c\u89e3\u6790 (0 results); \u7a7a\u624b \u7a81\u304d \u52d5\u4f5c \u30ad\u30cd\u30de\u30c6\u30a3\u30af\u30b9 \u904b\u52d5\u9023\u9396",
+  "Europe PMC REST (worked): fencing lunge kinematics; karate punch kinematics kinetic chain; taekwondo roundhouse kick kinematics; sword cutting biomechanics; kendo strike kinematics; katana cutting; iaido; shinai; kendo kinematics; DOI lookup 10.1080/14763141.2026.2632112",
+  "Full reads: Takenaka 2016 PDF (J-STAGE rjsp/8/0/8_1627); Markovic 2021 (PMC8234953); Mulloy 2018 (PMC7857475); Kaneko and Imafuku 2007 PDF; Amano 2010 PDF; Watanabe 2010 PDF. Part reads: Lau 2026 arXiv:2609.25374; Ogai 2026 (PMC13259464). Abstract only: Murase 2026 (DOI 10.1080/14763141.2026.2632112)",
+  "Round 1 digest: /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/anim-research/r1/_digest.md and E12-sword-biomech.json"
+ ],
+ "corrections_to_round1": [
+  "E12-sword-biomech said no verified kinetic-chain timing was found for kendo or iaido. This pass adds sourced kendo timing (strike leads the front-foot plant by 42.7 ms in 126 experts, F1; men-uchi about 0.82 s versus kote about 0.75 s, F2; stillness before the strike, F9) and a sourced fencing-lunge joint order (F6). Blade-tip timing and tip speed remain unsourced.",
+  "E12 described the Tameshigiri and Iaido material as secondary (Wikipedia and practitioner pages). This pass found primary Japanese budo-studies papers (J-STAGE) for kendo and iaido, but the iaido PDFs are unreadable here (encrypted or font-encoded), so iaido remains abstract-level."
+ ]
+}

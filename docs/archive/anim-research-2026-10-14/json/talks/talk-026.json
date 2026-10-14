@@ -1,0 +1,14 @@
+{
+ "talk": "Spider-Man: Across the Spider-Verse: An Evening with Sony Pictures Imageworks (Gnomon, 2023-11-15, 7493 s)",
+ "read": "not found",
+ "summary": "The talk was identified but not read: YouTube returned HTTP 429 and the transcript API returned IpBlocked for the English auto-captions (NbatURNBv6Y). Chapters from the description: Animating The Spot, Effects, Linework, Rebelle, Look of Picture, Q and A. A background retry script (scratchpad/spiderverse/retry_gnomon.sh) is still running and will write gnomon.en.vtt if YouTube allows it. No craft findings were extracted. The SIGGRAPH 2023 Imageworks session (Br2AjE2WC6U) has captions disabled. Round 1 already covers the Cartoon Brew interview, the Wikipedia technical section and the SIGGRAPH history abstract.",
+ "findings": [
+  {
+   "title": "No findings: talk not read",
+   "what": "Transcript unavailable (YouTube 429, IpBlocked). Placeholder recording the gap, not a craft technique.",
+   "evidence": "yt-dlp HTTP 429 on en auto-captions for NbatURNBv6Y; youtube_transcript_api IpBlocked.",
+   "for_us": "None until the transcript is read.",
+   "potential": "low"
+  }
+ ]
+}

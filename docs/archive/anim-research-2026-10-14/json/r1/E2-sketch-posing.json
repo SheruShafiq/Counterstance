@@ -1,0 +1,243 @@
+{
+ "track": "E2-sketch-posing",
+ "summary": "Sketch-to-pose is a solved problem in the literature. The usual recipe is: lift 2D anchors to 3D (each foreshortened bone has two depth answers, so n bones give 2^n candidates), cull candidates with joint limits, rank the survivors with preference priors (natural angles, balance, frame-to-frame coherence), then refine with regularized least squares that stay near a neutral or initial pose, with per-part weights. Our 42-channel rig already expresses most of what that solver needs to write into. The biggest blocker is structural: the line of action is a curve, but our torso is one straight hip-to-neck segment, so a curved spine (one or two mid-spine nodes, zero by default) is the first prerequisite. The most promising authoring path is a typed line-of-action spec per key (about 10 two-dimensional anchors across two orthographic views) that a dev-only solver turns into the 42 channels, returning ranked candidates; that replaces about 34 blind numbers. I found no proven step-change result: I rate this path high, not breakthrough, because the evidence is about authoring speed and final quality still depends on priors the user has to judge by feel. The best source for follow-through and squash-and-stretch is the dynamic line-of-action work (Guay et al. 2015), but I could not read its full text. The core Guay 2013 and 2015 papers, Gesture3D, and the Hahn 2015 paper were all blocked (Anubis or 403), so their equations are unverified; that is the largest gap. Learned sketch-to-pose systems (Sketch2PoseNet 2025, Animaj 2024) need 120k to 300k paired examples and are not runnable in the game, but two lessons transfer: their loss design (bone-direction parallelism and foreshortening ratio) and Animaj's own admitted flaw of weighting every controller equally, which argues for weighting channels by how much they move the silhouette. Licensing and patents need checking before any shipping: the Hahn method sits in a granted Disney/ETH patent family (US11087517), the kbrodt sketch2pose code states no license, and SMPL-X has its own terms. The web search budget ran out after 20 queries (a per-turn limit shared by all agents), so coverage of CEDEC/GDC talks and 2024 to 2026 follow-ups is thin.",
+ "searched": [
+  "WebSearch: The Line of Action: an Intuitive Interface for Expressive Character Posing Guay Cani Ronfard SIGGRAPH Asia 2013",
+  "WebSearch: Space-time sketching of character animation Guay Ronfard Gleicher Cani SIGGRAPH 2015",
+  "WebSearch: Differential blending for expressive sketch-based posing Ozireli SCA 2013",
+  "WebSearch: Sketch abstractions for character posing Hahn Ronfard SCA 2015",
+  "WebSearch: Monster Mash sketch-based character posing 2020 paper",
+  "WebSearch: Mahmudi artist-oriented 3D character posing from 2D strokes",
+  "WebSearch: PoseTween sketch-based pose tweening character animation",
+  "WebSearch: sketch-based 3D pose generation from 2D stick figure drawing deep learning arXiv",
+  "WebSearch: gesture drawing to 3D character pose line of action automatic solver github open source",
+  "WebSearch: Sketching articulation and pose for character animation 2024 2025 line of action sketch interface research",
+  "WebSearch: Gesture3D posing character from rough vector gesture sketch Bessmeltsev Vining Sheffer 2016 pdf",
+  "WebSearch: SketchiMo sketch-based motion editing articulated characters projective constraints",
+  "WebSearch: Spline IK spine curve control points twist stretch rigging Blender Maya",
+  "WebSearch: Sketch2PoseNet efficient generalized sketch to 3D human pose prediction arXiv 2510.26196",
+  "WebSearch: Barbieri Garau Hu Xiao Yang enhancing character posing sketch-based interaction SIGGRAPH 2016 poster",
+  "WebSearch: LOA_SA2013.pdf line of action Guay Cani Ronfard pdf",
+  "WebSearch: Sketch Abstractions for Character Posing Hahn 2015 pdf",
+  "WebSearch: Davis 2003 sketching 3D character pose from 2D keyframe drawings ambiguity constraints reconstruction",
+  "WebSearch: text-to-pose LLM generate 3D human pose from text SMPL PoseScript PoseFix arXiv",
+  "WebSearch: Sketch2Motion text-driven 2D sketch to 3D animation arXiv 2605.28394",
+  "WebSearch (refused, per-turn budget used up): Guay thesis line of action Grenoble 2015 pdf",
+  "WebFetch: history.siggraph.org/?p=208370 (Guay 2013 archive entry, opened)",
+  "WebFetch: hal-univ-tlse3 HAL record hal-00861503 (Anubis block) and hal.science/hal-00861503/document (Anubis block)",
+  "WebFetch: people.csail.mit.edu/ibaran/papers/2013-SCA-DiffBlend.pdf (opened; text extracted from the saved binary copy)",
+  "WebFetch: grail.cs.washington.edu/wp-content/uploads/2015/08/davis-2003-asi.pdf (opened; text extracted from saved binary copy)",
+  "WebFetch: history.siggraph.org 2015-Talks-Stelzleni Sketch-to-Pose in Pixars Presto (opened; text extracted from saved binary copy)",
+  "WebFetch: arxiv.org/html/2510.26196v2 Sketch2PoseNet (opened)",
+  "WebFetch: github.com/kbrodt/sketch2pose (opened, README)",
+  "WebFetch: graphics.cs.wisc.edu/Papers/2015/GRGC15a/ (opened; returned SBIM 2015 'Adding dynamics' listing, no method text)",
+  "WebFetch: patents.google.com/patent/US11087517 (opened; description read, claims not checked)",
+  "WebFetch: arxiv.org/abs/2311.18836 (opened; this is ChatPose, not PoseGPT)",
+  "WebFetch: animaj.com/post/animaj-sketch-to-motion-model (opened)",
+  "WebFetch: arxiv.org/abs/2510.10218 Sketch Animation state-of-the-art report (opened, abstract only)",
+  "WebFetch (403): diglib7 'Adding Dynamics' PDF; diglib.eg.org/handle/10.2312/14655 Hahn 2015; dl.acm.org DOI 10.1145/2508363.2508397; dl.acm.org DOI 10.1145/2980179.2980240; archivesic tel-01178839 (Anubis)"
+ ],
+ "gaps": "Blocked and unread: the full text of Guay, Cani, Ronfard 2013 (HAL via Anubis; ACM DL 403), so the line-of-action definition, energy terms, secondary arm lines and solver are unverified; the full text of Guay et al. 2015 (space-time sketching; HAL via Anubis), so the dynamic line equations are unverified; Gesture3D 2016 (ACM DL 403); the Hahn et al. 2015 paper (Eurographics record 403), so its method comes from the Disney/ETH patent description (US11087517), whose claims I did not check. The Oztireli 2013 PDF text came from a saved binary copy with some equations garbled; the rotation-blending proofs were not read. The Sketch2PoseNet numbers are self-reported and no code release was confirmed. The Sketch Animation survey (arXiv 2510.10218) gave only its abstract, so I could not confirm whether it covers sketch-to-pose. Off-topic dead ends: Monster Mash (single-view inflation and drag-deform, no line-of-action posing) and PoseTween (pose-driven tweening of objects in video). Leads seen but not opened: SMACC (Pacific Graphics 2025: comic-style motion-line and impact annotations mapped to joint velocities; relevant to the impact system; no URL retrieved); Sketch2Motion (arXiv 2605.28394; text-to-video diffusion guidance plus spring-mass secondary motion; abstract only); Akman et al. 2020/2022 (stick figure to 3D human, VAE latent interpolation from 72 poses; small data); Stroke-based posing patent US7568171. Search coverage is thin: the per-turn web search budget ran out after 20 queries (the limit is shared by all agents in this turn), so CEDEC, GDC, Japanese and Chinese sources and 2024 to 2026 follow-ups were not searched, and no 2024 peer-reviewed line-of-action paper was found. Patent status was checked only for Hahn et al.; none was checked for Oztireli or Guay. No runtime cost of the solvers is measured on our hardware: the Hahn-style finite-difference Jacobian over 42 channels (42 forward solves per iteration) is an estimate, fine offline and not per frame on an iPhone. The Animaj post date is listed as 11.12.2024 and is ambiguous.",
+ "findings": [
+  {
+   "title": "Line of action as the control curve for a whole pose (Guay, Cani, Ronfard 2013)",
+   "what": "The line of action is a single stroke that runs through the main action of a pose. The authors define it mathematically, then an optimization fits a 3D character so its main chain follows the drawn curve. Secondary lines (for arm placement) are fitted the same way. The pose is solved from the curve as a whole, not from individual joint targets. The equations, energy terms and solver were NOT read (the HAL and ACM copies were blocked).",
+   "evidence": "The SIGGRAPH history archive entry (opened) confirms the mathematical definition, the optimization-based alignment and the secondary arm lines. It gives no equations. Oztireli et al. 2013 (opened in full) describes the same idea as the least-squares support curve through the joints of the selected bones in the rest pose.",
+   "sources": [
+    "https://history.siggraph.org/?p=208370",
+    "https://people.csail.mit.edu/ibaran/papers/2013-SCA-DiffBlend.pdf",
+    "https://hal-univ-tlse3.archives-ouvertes.fr/INRIA/hal-00861503 (blocked)"
+   ],
+   "for_us": "The line of action is a spine curve from hip through chest to neck, plus arm lines. Our torso is one straight hip-to-neck segment with cLean summed in, so a true line-of-action C-curve cannot be expressed. The first prerequisite is a curved torso: one or two mid-spine nodes whose bend channels default to zero, so every approved clip stays identical (check with the fingerprint scenario). The torso loft and the clothes that ride it must also follow the new node (check js/dress.js), which is more than a rig change. For an LLM author the target then becomes 3 to 4 spine points in a side view plus two arm lines, instead of 34 raw numbers.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 12 risk: the torso is in every hero's silhouette, so this must be default-off and proven identical at zero. Authoring-time solving only, so no runtime cost (rule 10 satisfied).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Production sketch-to-pose: depth-preserving screen snap into existing rig parameters (Pixar Presto, SIGGRAPH 2015 Talk)",
+   "what": "A multi-joint guide is generated from the rig and snaps to a stroke drawn by the animator. The guide's centre line is the stroke that would reproduce the current pose, so the animator starts from a true drawing of the pose. Three stroke-to-rig conversions are used: (a) flatten the chain onto a plane parallel to the camera through the first posed primitive; (b) move each articulation point so it touches the stroke in screen space while keeping its world-space distance from the camera (depth preserved); (c) project onto an implicit XY, YZ or XZ guide plane chosen by tumbling the camera. Rig-aware solvers (for example for necks and tails) write only into the parameters the guide itself uses, so the animator can switch back to direct manipulation at any time.",
+   "evidence": "Full text of the talk read (about 3.4k characters extracted from the saved PDF). It is an abstract-level talk with no equations or numbers, so the solver details are not available.",
+   "sources": [
+    "https://history.siggraph.org/wp-content/uploads/2022/10/2015-Talks-Stelzleni_Sketch-to-Pose-in-Pixars-Presto-Animation-System.pdf"
+   ],
+   "for_us": "Conversion (b) is the cheapest lift for a blind author: keep each anchor's depth from the previous key (or from the neutral stance), place it at the 2D target, then solve the channels. The solver should write into the same 42 channels that clip keys use, so clip-lint, pose-read and pose-sheet work unchanged and hand edits stay possible. The guide idea maps onto pose-sheet: draw each key's line of action as an overlay next to the stick figure, so the author sees the curve they are asking for.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "none (authoring-time only)",
+   "confidence": "high"
+  },
+  {
+   "title": "Resolving depth ambiguity with joint limits and ranked candidates (Davis, Agrawala, Chuang, Popovic, Salesin 2003)",
+   "what": "Assume a scaled orthographic camera and known bone lengths. For each bone, the depth offset to its child joint has two answers, plus or minus a square-root term (bone length squared minus projected length squared, scaled). An 11-bone template therefore gives 2^11 (about 2000) candidate poses. Joint-angle limits from biomechanical data remove about 95% of them, leaving about 6 ambiguous bones. The survivors are ranked by the product of normalized preferences: preferred angle (the midpoint of each valid range), balance (a penalty when the head sits behind the pelvis), and frame-to-frame coherence. The UI shows the best pose plus one thumbnail per bone flip, greyed out when it violates a limit; users needed fewer than two flips on average. A bone drawn longer than physically possible is allowed to change length (squash and stretch). A follow-up optimization keeps joints near their drawn XY positions, smooths Z over time, keeps feet that are drawn stationary still, and keeps coincident joints together.",
+   "evidence": "Full text read (extracted from the saved PDF in memory). The reconstruction equation is partly garbled in extraction, but the structure, the counts and the ranking rule are clear.",
+   "sources": [
+    "https://grail.cs.washington.edu/wp-content/uploads/2015/08/davis-2003-asi.pdf"
+   ],
+   "for_us": "This is the missing piece for LLM authoring. If the author writes 2D joint positions in a side view and a front view, the depth ambiguity is resolved by the same pipeline: enumerate or Gauss-Newton the flips, reject channel sets that break our limits (arms through the head, knees inward), rank the rest, and return the top few. The orchestrator picks the top candidate or flips one channel, the way the paper's thumbnails work. Keep a balance prior, because samurai stances with hips behind the head are wrong. The bone-may-stretch rule maps onto sq and bK, not onto bone lengths.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 7: the ranking priors are where the user's taste lives. Tune them by judging play, not by numbers alone.",
+   "confidence": "high"
+  },
+  {
+   "title": "Regularized least-squares fit of a rig to a sketch, with locality and view-plane penalties (Hahn, Mutzel, Coros, Thomaszewski, Nitti, Gross, Sumner 2015; method as described in the Disney/ETH patent)",
+   "what": "The artist attaches 2D curves (sketch abstractions) to the rig. The new sketch's samples are matched by an ICP-style energy: the sum of weighted squared distances from each sketch sample to its nearest point on the projected curves. Correspondences are re-estimated each iteration, either by arc-length resampling with one-to-one matches that respect drawing direction, or by greedy forward and backward nearest matches for complex gestures. Unknowns are the rig parameters. Solver: Newton-Raphson on the energy plus lambda times a regularizer, with the Jacobian from finite differences of the projected curves (gradient J-transpose times dW/dz; Hessian J-transpose times d2W/dz2 times J). Regularizers: (1) an L2 pull toward the initial pose; (2) a locality weight so vertices far from the stroke move less (0 at the nearest vertex, 1 at the farthest); (3) a view-normal penalty that keeps motion in the view plane; (4) an optional physical shell energy. The rig is treated as a black box.",
+   "evidence": "Method read from the patent description (US11087517), which lists the same inventors' group; the paper PDF was blocked (403). The fetch covered about the first 100k characters; the claims were not checked. Equations are from the patent's own text.",
+   "sources": [
+    "https://patents.google.com/patent/US11087517",
+    "https://diglib.eg.org/handle/10.2312/14655 (403)",
+    "DOI 10.1145/2786784.2786785 (not opened)"
+   ],
+   "for_us": "A dev-only, offline Gauss-Newton fit over the 42 channels, with projected anchors and bone lines as the target curves. The L2 pull to a neutral stance is the 'do not drift from the default' rule. The locality weight becomes a per-channel silhouette weight (see the Animaj finding). The view-normal penalty is how a single side sketch picks a plane. A finite-difference Jacobian over 42 channels costs 42 forward solves per iteration: fine offline, never per frame on an iPhone (rule 10).",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Patent family (Disney, ETH) on this specific method: for internal authoring tools the risk is low, but check freedom to operate before shipping the exact method, and implement from the general technique rather than the claims.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Curved bones and differential blending for expressive stroke posing (Oztireli, Baran, Popa, Dalstein, Sumner, Gross 2013)",
+   "what": "Stroke-driven posing: the user selects bones, then sketches a curve. Each selected bone is projected onto the view plane and mapped to the stroke by arc-length parametrization (first point to the nearer end). The stroke is a clothoid spline, whose curvature varies linearly with arc length. The line of action is the least-squares support curve through the joints of the selected bones in the rest pose. Bones are subsampled into nodes that store relative (differential) transforms from the previous node. Large bends and twists become sums of small steps, combined by geodesic averaging of the differentials. This avoids the shoulder collapse of dual-quaternion and linear blend skinning. Keyframes are interpolated on the differentials. Trees of bones (not only chains) are supported for line-of-action selections.",
+   "evidence": "Full paper text read (extracted in memory from the saved PDF; some equations garbled, the argument clear).",
+   "sources": [
+    "https://people.csail.mit.edu/ibaran/papers/2013-SCA-DiffBlend.pdf"
+   ],
+   "for_us": "Two uses. (a) Curved spine: nodes along hip-to-neck carrying relative transforms give the line-of-action C-curve and spread twist along the torso, which fills the straight-segment gap. (b) Interpolation: our per-channel monotone cubic on yaw, lean and roll behaves like linear blend skinning at large angles. For the torso and shoulders, consider interpolating a rotation representation (slerp, or differential increments) instead of raw angles. This is a candidate only: test it with pose-sheet and the moves scenario before any approved clip changes.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 12: an interpolation change would move every existing clip. Gate it per clip or behind a flag, and fingerprint the approved clips before and after.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Learned sketch-to-3D pose with explicit bone-direction and foreshortening losses (Sketch2PoseNet, SIGGRAPH Asia 2025)",
+   "what": "Feed-forward pipeline: sketch to 2D joints (YOLOX person box, ViTPose fine-tuned on synthetic sketches), plus diffusion-based image features, to SMPL pose and shape. Training loss: 3 times a parallelism term (projected 3D bone direction against the drawn 2D bone direction), 3 times a foreshortening term (3D-to-2D bone-length ratio), 2 times pose L1, 1 time shape. Data: 120k sketch and 3D-pose pairs (SKEP-120K) made by a ControlNet-style diffusion model conditioned on projected 3D poses, with random bone-length biases to mimic disproportion in real sketches. Self-reported: 0.12 s per sketch against 67.6 s for the optimization-based Sketch2Pose; MPJPE 87.7 mm against 125.9 mm on SKEP-120K; terminal joints (hands and feet) are the hardest.",
+   "evidence": "arXiv HTML v2 read in full. The speed and accuracy numbers are the authors' own.",
+   "sources": [
+    "https://arxiv.org/abs/2510.26196",
+    "https://arxiv.org/html/2510.26196v2"
+   ],
+   "for_us": "The network is not for us (120k generated pairs, diffusion features, SMPL output, no in-game budget). The two losses are the cheap per-bone terms that our solver (findings 3 and 4) should use, and the random bone-length bias is a good augmentation idea for any learned fitter. The authors' own finding that hands and feet are the hardest joints matches our IK clamp problem.",
+   "potential": "medium",
+   "cost": "large",
+   "conflicts": "SMPL body-model licence terms. No code release confirmed. No in-game use (phone budget).",
+   "confidence": "high"
+  },
+  {
+   "title": "Pose from a single bitmap sketch via three cues (Brodt and Bessmeltsev 2022; kbrodt/sketch2pose)",
+   "what": "From one raster sketch, the method estimates three cues: 2D bone tangents, self-contacts (where body parts touch) and bone foreshortening. An optimization then finds a 3D pose consistent with those cues. The optimizer's inputs are the artist's intent cues, not joint positions. The repository needs SMPL-X downloaded separately. It states no license, no export format and no loss names in the README.",
+   "evidence": "README read (opened). The 2022 paper itself was seen only in search results.",
+   "sources": [
+    "https://github.com/kbrodt/sketch2pose"
+   ],
+   "for_us": "A cue checklist for the LLM spec: bone directions, contact flags (hand on hip, blade on shoulder, foot on ground) and foreshortening. Do not copy the code, because no license is stated. Treat it as an idea source only.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "No license stated. SMPL-X terms apply to any use of the body model.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Posing from a loose gesture drawing with a rig (Gesture3D, Bessmeltsev, Vining, Sheffer, SIGGRAPH Asia 2016)",
+   "what": "Input is a loose vector gesture drawing and a rigged character. The method estimates a plausible 2D layout of the pose from the drawing's cues, then reconstructs depth, and is built to tolerate sketch noise. It was checked against artist-posed models and perception studies. A search summary says a 2025 preprint reports that it expects clean strokes with no stray lines; I did not verify that.",
+   "evidence": "Search results and citing-paper summaries only. The paper itself was blocked (ACM DL 403).",
+   "sources": [
+    "https://dx.doi.org/10.1145/2980179.2980240 (not opened)",
+    "https://arxiv.org/abs/2510.26196 (cited for the limitation, unverified)"
+   ],
+   "for_us": "The validation method is the reusable part. Compare the solver's output against an artist-posed key for the same drawing, then judge it on screen with pose-sheet and the x-ray. Its input (one stroke per limb plus a line of action) is the same kind of spec as finding 1.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "none",
+   "confidence": "low"
+  },
+  {
+   "title": "Dynamic line of action: follow-through and squash-stretch from one stroke (Guay, Ronfard, Gleicher, Cani 2015; SBIM 2015 companion)",
+   "what": "The space-time sketch is a stroke whose curve drives a dynamic line of action (DLOA). The line's own motion is a physics-based model with no motion data, so interpolating between sketched lines gives anticipation and follow-through. Projective constraints tie the DLOA to the 3D skeleton. A closed-form matching step fits the skeleton to the line over time and allows squash and stretch. Complex motion comes from over-sketching or from layering a second DLOA on top of the first.",
+   "evidence": "Search snippets (abstract level) for the TOG 2015 paper and for the SBIM 2015 companion. The UW lab page was opened and confirms only the title, authors, pages and DOI (10.2312/exp.20151176), with no method text. The TOG PDF (HAL) was blocked.",
+   "sources": [
+    "https://graphics.cs.wisc.edu/Papers/2015/GRGC15a/",
+    "https://history.siggraph.org/?p=112759 (search only)",
+    "https://hal.archives-ouvertes.fr/hal-01153763 (blocked)"
+   ],
+   "for_us": "The strongest fit to our kinetic chain. A damped spring that lets the spine curve lag the hips (chest and head lag with overshoot, neck last) is a secondary layer: authoring-time keys first, a cheap runtime layer later. It gives overlap automatically, which the user keeps asking for in landings and held settles. The closed-form matching maps onto sq and bK.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 6: any runtime version must follow the player's own pose, never a scripted curve. Rule 2 is not affected.",
+   "confidence": "low"
+  },
+  {
+   "title": "A curved chain driven by a few control points (Spline IK, Blender manual and rigging wiki)",
+   "what": "A forward-kinematics bone chain is laid along a curve. Each curve control point is driven by a hook or bone, at roughly one control point per 3 to 5 bones. Twist comes from bone roll and stretch from a scale mode (stretch to fit, or keep length). Pitfalls: the constraint runs after other constraints, so ordering matters, and a practitioner wiki reports popping and snapping at some key scopes.",
+   "evidence": "Search snippets from the Blender 2.79 manual and a rigging wiki. Not opened in full.",
+   "sources": [
+    "https://docs.blender.org/manual/en/2.79/rigging/constraints/tracking/spline_ik.html (search result)",
+    "https://www.sites.google.com/site/mayariggingwiki/rigging-notes/modular-rigging/modular-rig-parts/spine (search result)"
+   ],
+   "for_us": "The standard known-good way to get a curved spine from three or four points. For us: place spine nodes on a curve through the line-of-action control points, evaluate them in our solver, spread twist along the nodes, and use sq for stretch. Our monotone evaluator may avoid the popping the wiki describes, but test that rather than assume it.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "medium"
+  },
+  {
+   "title": "Sketch to rig vector at production scale, and its loss lesson (Animaj Sketch-to-Motion)",
+   "what": "A storyboard sketch of a character in a pose is mapped to a rig controller vector (head rotation, hand positions, elbow orientation) by a CNN, trained on more than 300,000 pose and sketch pairs from an animated series plus extra artist sketches. A diffusion model matched the CNN's accuracy but was slower, so the CNN was kept. Self-reported production test: a 2-minute animation took over 14 hours traditionally and just over 6 hours with the model, including animator corrections. Their own stated limitation: the error metric weights every controller equally, though some controllers move much larger body parts.",
+   "evidence": "Company post read in full. All numbers are self-reported. The post's date is listed as 11.12.2024 and is ambiguous.",
+   "sources": [
+    "https://www.animaj.com/post/animaj-sketch-to-motion-model"
+   ],
+   "for_us": "The output format (a controller vector) is the same kind as our 42 channels, so the approach transfers. The lesson for our solver: weight each channel's error by how much it moves the silhouette. Hands, blade, head and feet count most; small pelvis tilts count least. The 300k-pair data scale is out of reach, and our solver needs no data.",
+   "potential": "medium",
+   "cost": "huge",
+   "conflicts": "none for the weighting idea. Training on show data would be third-party data, which is still an open question for the user.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Text and tokens for LLM pose generation (ChatPose; PoseScript and PoseFix; UniPose; Pose-RFT)",
+   "what": "ChatPose (arXiv 2311.18836; the search snippet mislabelled it PoseGPT) embeds SMPL poses as signal tokens in a multimodal LLM for pose generation and reasoning from text. PoseScript and PoseFix provide paired text and pose data. UniPose tokenizes 3D pose into the LLM's shared vocabulary. Pose-RFT argues that supervised objectives miss the ambiguity of text-to-pose and proposes reward signals instead.",
+   "evidence": "ChatPose abstract read (opened). The other three come from search snippets only.",
+   "sources": [
+    "https://arxiv.org/abs/2311.18836",
+    "https://arxiv.org/pdf/2411.16781v2 (search)",
+    "https://arxiv.org/pdf/2508.07804v1 (search)",
+    "https://arxiv.org/html/2210.11795v3 (search)"
+   ],
+   "for_us": "Learned text-to-pose needs thousands of paired examples, which we do not have and should not buy. The useful transfer is structure: the LLM-facing input should be a small typed spec (curve points, anchors, flags), not free text and not 34 numbers. A tokenizer over our 42 channels would only pay off after a large dataset exists.",
+   "potential": "low",
+   "cost": "large",
+   "conflicts": "Licence questions on any generated or third-party training data (open question for the user).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Closed-form stroke-to-bone matching for real-time posing (Mahmudi, Harish, Le Callennec, Boulic 2016)",
+   "what": "An artist's 2D stroke is turned into an intermediate 2D representation using local-feature heuristics. Stroke segments are matched to 3D bones with a closed-form solution, and the bones are then realigned while respecting rigidity and depth. The method runs in linear time (real time), accepts any stroke and any skeleton, and supports coarse-to-fine local refinement. It was shown on bipeds, quadrupeds and hands.",
+   "evidence": "Abstract-level text from the search snippet and the EPFL record. The paper was not opened.",
+   "sources": [
+    "https://infoscience.epfl.ch/record/217908"
+   ],
+   "for_us": "The closed-form per-segment match is the cheapest way to fit one limb segment (upper arm, forearm) to a 2D segment when bone lengths are known. Our polar hand parametrization (rR, aR, yR around the neck) makes that a near-direct write. This is useful for the interactive side of any future pose tool.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "none",
+   "confidence": "low"
+  },
+  {
+   "title": "Editing motion over time from strokes (SketchiMo, Choi, Blanco i Ribera, Lewis, Seol, Hong, Eom, Jung, Noh 2016)",
+   "what": "Strokes edit motion itself, not only poses. A view-dependent sketch space shows each stroke's reach and sets the time window the optimizer uses. Projective constraints tie strokes to the unknown 3D poses. Edits range from one joint's path to coordinated parent-child motion, and all editing happens in the viewport without graph panels. The authors present it as an extension of Guay et al. 2013 and 2015.",
+   "evidence": "Abstract-level text from search results and the SIGGRAPH archive. The KAIST PDF was seen in search and not opened.",
+   "sources": [
+    "https://history.siggraph.org/?p=102869",
+    "https://vml.kaist.ac.kr/assets/Contents/Publications/International/2016ByungkukChoi_TOG/2016ByungkukChoi_TOG.pdf (search)"
+   ],
+   "for_us": "The editing model we lack. Draw one hand's arc across a span of keys and let the neighbours follow, so the author edits a path rather than individual keys. That speaks directly to the timing side of the posing complaint. The reach display maps onto a pose-sheet overlay. It is authoring-only, so it fits rule 6.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "none",
+   "confidence": "low"
+  }
+ ],
+ "questions_for_user": [
+  "Can the Guay et al. 2013 line-of-action paper (hal-00861503) and the 2015 space-time sketching paper (hal-01153763) be dropped into the repo as PDFs, or pasted as text? Both were blocked for us, and their equations are the largest unverified gap in this track. Check the licence of author-copy PDFs before committing them.",
+  "Approve a first step that is default-off: one or two mid-spine nodes on the torso, with bend channels at zero, verified identical to the current build with the fingerprint scenario before any look changes? Without a curved spine, a true line of action cannot be posed at all, but the change touches every hero's silhouette.",
+  "For the line-of-action spec an LLM author writes, do you want two orthographic sketches per key (a side view for the spine and arms, a front view for hands and feet) or one? A single view leaves the depth flips unresolved, so the answer changes the solver."
+ ]
+}

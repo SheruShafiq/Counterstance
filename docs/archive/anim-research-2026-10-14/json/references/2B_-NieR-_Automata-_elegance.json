@@ -1,0 +1,71 @@
+{
+ "ref": "2B (NieR: Automata): elegance, transitions, and the sword throws. Sources: the local Sykioh frame study (docs/refs/2b/NOTES.md), Platinum production interviews (Japanese, paraphrased), and a CEDEC 2017 abstract. Web coverage this run was thin (see pitfalls).",
+ "pose_language": "Her silhouette is long and narrow: the limbs run to their ends (pointed toe in the air, the blade continuing the arm line), the torso is held upright and still between hits, and the body does the work while the weapon follows. The base idle is nearly motionless (within about 1 percent of her height over 16 s); the S-curve appears only in the arms-crossed wait and the combat stances (hip tilt 6-7 degrees), not in the neutral stand. Heaviness comes from a held top and a body that leads the blade by 10-15 frames, not from a slow swing. Air moves go tight then open (a tuck for the flip, then a full horizontal spread before the land). Dance-like shapes (an attitude leg, arms flung up) are inserted into combat, and the rest ritual is three beats: flourish, one held pose, weapon gone. Production side: the player motion (about 1,000 motions) started from motion capture and was retimed and reposed by hand in MotionBuilder with many transition clips and frame-level branch points. Enemies (about 400) were hand-keyed on their own skeletons. The cancel rule matters most for us (see rules): the next attack starts from the pose the previous one had when the cancel window opened.",
+ "key_poses": [
+  {
+   "moment": "Small-sword rest: the lift (23:10.30-23:10.57, 16 f)",
+   "body": "Stance from combat width, weight on the back foot, torso upright, no visible lean. The right arm rises from low behind the hip to overhead while the blade swings from low behind to vertical. Left arm light, held out or at the side. Head level. Read from contact sheet frames f0-f16 by eye; no angles measured.",
+   "timing": "16 f lift, then a 28 f wrist twirl and a 12 f raise before the big spin (23:10.63-23:11.30)."
+  },
+  {
+   "moment": "Small-sword rest: the held beat (peak 23:12.30, about 28 f)",
+   "body": "Right knee raised in front (a retire, toe pointed), standing leg under the hips, torso upright. Right arm extended up and back with the blade vertical or diagonal overhead behind her; left arm low. Per the local NOTES (23:12.30 peak), consistent with contact sheet frames f116-f124.",
+   "timing": "Hold about 28 f (23:12.17-23:12.43), then the blade goes behind her back (23:12.43-23:12.63) and the light takes the blade."
+  },
+  {
+   "moment": "Double jump: rise and apex (21:45.30-21:46.10)",
+   "body": "Crouch (f0-f9, knees bent, arms in, head down), takeoff at f12, then a long vertical rise with legs together and toes pointed (f18-f30). At apex the arms open wide with one knee forward (f39-f45), then the arms go overhead (f48) as the second jump starts.",
+   "timing": "Crouch about 9 f; rise about 15 f; apex to second jump about 36 f from takeoff (NOTES)."
+  },
+  {
+   "moment": "Double jump: tuck, then open (21:46.20-21:46.85)",
+   "body": "Forward flip with the body curled tight, knees toward the chest and head down (f60-f66). Then the body unfolds into a near-horizontal spread: arms and legs out wide, body long (f75-f84). Landing into a deep crouch on the knees (f87-f93).",
+   "timing": "Tuck about 15 f (21:46.15-21:46.40); open about 15 f of fall (21:46.45-21:46.70); landing impact to crouch about 6 f."
+  },
+  {
+   "moment": "Large sword hit 1: held top (1:47.87-1:48.10, f16-f30)",
+   "body": "Blade held vertical overhead with both arms straight up, body compact and low on bent legs, head level. The body turns first (about 12 f from input) while the blade lags behind it; the blade comes up vertical and stays there.",
+   "timing": "Held top about 14 f; input to impact 34 f in total against about 5 f for the small sword (NOTES 1:47.67-1:48.23)."
+  },
+  {
+   "moment": "Large sword hit 1: impact and the planted blade (1:48.23-1:48.37, f38-f46)",
+   "body": "The fall is a diagonal drop of about 8 f; body dropped and leaning forward on bent knees, the blade tip hits the ground in front with an orange spark burst near her feet. The blade stays in the ground about 12 f and the body stays near the strike position, with no retrace of the start pose.",
+   "timing": "Fall about 8 f (1:48.10-1:48.23); blade in the ground about 12 f after impact; the next wind-up grows from this end pose."
+  }
+ ],
+ "rules_for_us": [
+  "Cancel-to-phase entry as one system, not per move: each clip declares its cancel window (open and close frame) and the pose at open; a cancel accepted at window frame k enters the next clip at the frame that matches the pose at open, so the window's length is skipped forward (2B example: cancel at frame 83 gives hit 2 from frame 0; cancel at frame 123 gives hit 2 from frame 40 in a 40 f window). Use bounded inertialization for the residual. Lint each pair for the pose gap at the entry frame and flag large gaps. This touches the clip evaluator, so build it behind DEV_HOST (rule 15). Source: a Japanese CGWorld article (2017), one example, not verified against inputs.",
+  "Heavy moves get the held top: about 3 f anticipation, a short fall (about 8 f) and a held top (about 14 f) for large weapons; the body starts the swing 10-15 f before the blade. Put the blade channels (bY/bP/bR, the right-hand polar channels) on longer kinetic-chain delays than hips and chest on heavy moves, and check with pose-read and clip-lint rather than by eye.",
+  "Put the contact key on the frame of peak blade speed: the r1 round found contact keys land after the blade has slowed on 15 of 17 attacks. For 2B's heavy hit the impact is the fastest point of the fall, with the sparks on the same frame.",
+  "No retrace on the way back: the recovery must be a new pose, not the start pose played in reverse (r1 found 15 clips with ABA shapes). The 2B recoveries (the planted blade, the knee down with the blade behind the back) are new poses that the next move can cancel out of.",
+  "Air moves: express tight then open with hip flexion, knee to chest for the tuck, and arms and legs spread for the open. The rig has no toes, so drop the pointed-toe read and use the leg line and spread instead. Keep the landing crouch as an approved landing (rule 12).",
+  "Dance-like shapes are a beat inside a combo, not a separate animation: one or two keys of an attitude leg with arms up, used as a held beat in a string. This keeps rule 6 (no control taken) and matches Muranaka's description of dance-looking parts placed in 2B's motion.",
+  "Idles chosen by surroundings: E3 2016 coverage reported idles that change by place (shaking water off the shoes at the water's edge) and a weapon-repair beat when the player leaves an attack alone. For our goofy idles, pick a variant from the ground, water or cover at the moment it starts, keep the base near-still (within about 1 percent of height, one weight shift every 15 s or so), and stay as rule 6 requires.",
+  "Acting out the reference: Taura's team rejected dolls and moved a wooden sword on the office floor; the performer was a woman. For our moves, film the user (or the user's wife, FB-521) with a wooden stick at 60 fps and key from the frames with the onion-skin method the NOTES used. Our own recordings sidestep the mocap licence question. Third-party motion data stays out until a licence is checked (open question).",
+  "What the rig cannot do yet: no wrists or fingers, no toes, a single straight torso segment (the S-curve of the arms-crossed wait and the twisted body of hit 2 cannot be expressed), no head roll, and two-bone IK that clamps silently when a blade is raised overhead beyond the arm's reach. Check the overhead heavy hold with pose-read for clamping before keying it."
+ ],
+ "pitfalls": [
+  "The showcase video (Sykioh, 60 fps) shows held poses and cuts between takes, so hold lengths are partly the player's choice. Only the attack timings and the auto-sheathe beats are reliably the game's.",
+  "The joint descriptions come from contact sheets read by eye (three sheets viewed: rest-small-sword, double-jump-flip, large-hit1-lead-in). No angles were measured. Re-measure on our rig with pose-read before trusting any number.",
+  "The cancel-window rule rests on one 2017 Japanese article with two worked examples. Those are the team's own numbers for one weapon, not verified in play against inputs, and the article says the residual jump was smoothed by interpolation.",
+  "The CEDEC 2017 talk by Platinum's lead artist (Takaaki Yamaguchi, animation craft and production environment) is listed on the session page and CEDiL, but its slides (C17_131.pptx) are behind a CEDiL login. Not accessed, and not bypassed.",
+  "Web coverage this run was thin. DuckDuckGo returned 403 on every query, DuckDuckGo lite refused the connection, the NieR fandom wiki returned 402, and YouTube captions were blocked on this machine. Two 2B animation breakdowns were found (Bio-Roxas, 531 s, 2020; Crispy Melonpan, 'NieR:Automata's insane animation quality'), but only their titles were read, not their content.",
+  "The Japanese sources are paraphrased by me, not translated verbatim, and only the local copies in the scratchpad were read (CGWorld 2017-04-11; Dengeki roundtable; Gamer.ne.jp E3 2016 and 2017-04-23 interviews via web.archive; 4Gamer 2017-10-28). The VEE_MOTION section 0 quotes from Siliconera and God is a Geek were taken from the repo's own research and not re-fetched.",
+  "The skirt hides the hips in most frames (NOTES, walk section), so hip sway and contrapposto readings are partly invisible in the source. MediaPipe fails on dark silhouettes and from behind (NOTES section 9); no combat number from it should be trusted."
+ ],
+ "sources_read": [
+  "docs/refs/2b/NOTES.md (full, local, Sykioh 2B moveset study, 2026-10-09)",
+  "docs/FEEDBACK.md lines 441, 463, 485, 409-412 and 436-446 (FB-474, FB-491, FB-510; the user's elegance and throws)",
+  "docs/VEE_MOTION.md section 0 (lines 25-70; the 2B hypotheses and the Siliconera and GodIsAGeek quotes from the repo research)",
+  "docs/refs/2b contact sheets viewed by eye: rest-small-sword-sheet.jpg, double-jump-flip-sheet.jpg, large-hit1-lead-in-sheet.jpg",
+  "scratchpad ja_cgworld_nier.txt (CGWorld, 2017-04-11, cgworld.jp/feature/201704-cgw225-nier.html; MotionBuilder, mocap base, cancel-window frame skip)",
+  "scratchpad ja_roundtable.txt (Dengeki Online developer roundtable, dengekionline.com/elem/000/001/292/1292630/; Muranaka on dance-like motion, Tauro on after-attack animation)",
+  "scratchpad ja_e3_clean.txt (Gamer.ne.jp E3 2016 interview via web.archive; idle variants, weapon repair after an attack, large-sword charge, blending praise, slower enemies)",
+  "scratchpad ja_taura_clean.txt (Gamer.ne.jp 2017-04-23 Taura interview via web.archive; hopping and dancing action, wooden sword improvisation, combo tempo from turn and jump)",
+  "scratchpad ja_4g_singapore.txt (4Gamer 2017-10-28; no motion detail found)",
+  "scratchpad ja_nier_raw.html (Japanese wiki; system terms only: Just Evade, Charge Attack, Finish Blow)",
+  "scratchpad cedec_list_2017.txt and cedil/cedil_q.py result view/1631 (CEDEC 2017 'Action game animation' session abstract, Yamaguchi, Platinum; slides behind login)",
+  "cedec.cesa.or.jp/2017/session/VA/s58ddf9d78fa09.html (session page, abstract only)",
+  "YouTube search via scratchpad yt_search.py and yt_meta.py (metadata only: lULakQhDEIc, 12frzEjgvOQ, 5wnEV02So34, hNTFUNzeMVA)"
+ ]
+}

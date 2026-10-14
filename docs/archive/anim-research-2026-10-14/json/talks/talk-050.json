@@ -1,0 +1,204 @@
+{
+ "talk": "ufotable Digital Team (\u30c7\u30b8\u30bf\u30eb\u6620\u50cf\u90e8), compositing and 3D integration. Primary sources: (1) CGWORLD special feature \"NVIDIA\u306e\u30cf\u30a4\u30a8\u30f3\u30c9GPU\u304c\u3082\u305f\u3089\u3059\u30a2\u30cb\u30e1\u5236\u4f5c\u3068\u306e\u5411\u304d\u5408\u3044\u65b9\uff5eufotable\uff5e\", 2024-10-15, interview with Yuichi Terao (department chief and photography/compositing director), Takeshi Okuya (TA, pipeline and USD) and Reiji Amano (TA); sponsored PR (NVIDIA/HP). (2) AREA JAPAN (Autodesk user case) \"ufotable\u306b\u3057\u304b\u3067\u304d\u306a\u3044\u4f5c\u753b\u3068CG\u306e\u878d\u5408\" parts 1 and 2, Oct 2020, Terao and 3D director Kazuki Nishiwaki. (3) Anime News Network \"Interview: Yuichi Terao, Chief of Ufotable's Digital Team\", Callum May and Kim Morrissy, 2018-01-10. (4) The ufotable digital team blog (digitalteam.ufotable.co.jp, 74 posts, 2007-2025), with full post bodies read for about 20 technical posts. No conference talk with a transcript or slides was found.",
+ "read": "article/summary",
+ "summary": "No conference talk by the ufotable digital team with a transcript or slides turned up: CEDiL's keyword search does not filter, and the ufotable-linked YouTube talk (the Academy's Jan 2026 \"Ufotable Team Breaks Down Infinity Castle\" video) has captions blocked by YouTube (429 and IP block), so it is listed as an unread lead. The brief's \"talk\" is therefore read through the team's own published writing: a 2024 CGWORLD interview with the department chief and two technical artists (a sponsored PR piece), a two-part 2020 Autodesk AREA JAPAN interview with the chief and 3D director Nishiwaki, a 2018 ANN interview with the chief, and about twenty technical posts from the team's blog. The most useful material is process rather than new tricks. The team decides up front, per cut, which parts are drawn and which are CG (AREA part 1). A solved 3D base lets drawn artists start about 60 percent along rather than from zero. Each new effect is built as a procedural system with falloff rules, not hand-tuned per shot (Zestiria tornado test; Thinking Particles rationale). Broadcast flash limits are handled by a measured per-frame blend of a master and a luminance-limited take, with light reduced inside the composite (blog 2014, 2016, 2017, 2021). Iteration speed is treated as the main cost driver (CGWORLD 2024 GPU tests). Nothing is a proven breakthrough and no source tests blind authoring. The sponsored pieces (CGWORLD, AREA) are vendor-adjacent, so their tool claims are not independent. Rule conflicts: the 2024 article has a slow motion timed to music (conflicts with rules 2 and 4); the Harding limiter touches rule 3 and must be a setting the user chooses.",
+ "findings": [
+  {
+   "title": "Decide each element's method per cut in a direction meeting, before any detail work",
+   "what": "Per the AREA part 1 account (2020), ufotable runs two stages: a direction meeting that goes through the storyboard episode by episode and sets which parts are drawn and which are CG for each cut, then a second, CG-only detail session. Without the first split the cost cannot be spread. Set in this way, the drawn animators start from a settled division of labour rather than negotiating it shot by shot.",
+   "evidence": "AREA JAPAN 'ufotable\u306b\u3057\u304b\u3067\u304d\u306a\u3044\u4f5c\u753b\u3068CG\u306e\u878d\u5408' \u524d\u7de8 (2020-10), Nishiwaki's account of the \u6f14\u51fa\u6253\u3061 (direction meeting) and the two-stage meeting that followed. Blog 2020-10-24 links this interview.",
+   "for_us": "Before a move is authored, decide per channel or body part whether it is solved (IK, foot plants, springs), keyed by hand, or procedural (falloff field). Keys go only where a solver cannot reach. This matches the r1 'intent plus solver' direction: the split is a short written table per move that the author fills in before writing numbers, and the user can review it cheaply.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://area.autodesk.jp/case/animation/kimetsu-01/",
+    "http://digitalteam.ufotable.co.jp/2020/10/area-japan.html"
+   ]
+  },
+  {
+   "title": "Build a solved 3D base first; artists start from about 60 percent, not zero",
+   "what": "The team builds buildings, props and layout models in 3D before the drawn layout, so drawn artists 'start at about 60 percent' instead of from nothing; drawn effort then goes only to what drawing does uniquely. Building models also gives every drawn artist a shared spatial reference, so backgrounds do not drift between cuts. Layout models are used as the baseline for direction (3DLO check, shown in the 2011 Fate/Zero and 2022 recruitment posts).",
+   "evidence": "AREA part 1 (2020): Nishiwaki on pre-building buildings in CG and the consistency it creates; Terao's 60-percent remark. Blog 2022-02-24 (recruitment pre-info): modelers build layout models 'to support direction and the animator team'. Blog 2012-07-15 (Fate/Zero, 3DLO check).",
+   "for_us": "This is the strongest mapping. The blind author should not write 34 raw numbers per key. Instead, solveRig (or a deterministic pre-solve: foot contacts, IK reach, timing defaults) produces a base move, and the LLM author writes only offsets from that base. Keys then carry intent as deltas, which the team's '60 percent' logic says is where most of the work is saved. Verify with pose-sheet and clip-lint on the base before any authored delta is added.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://area.autodesk.jp/case/animation/kimetsu-01/",
+    "http://digitalteam.ufotable.co.jp/2022/02/jobs2022.html",
+    "http://digitalteam.ufotable.co.jp/2012/07/blog-post.html"
+   ]
+  },
+  {
+   "title": "Iterate a blockout until its structure reads, many versions per shot",
+   "what": "For the Infinity Castle chase, one shot's structure took about 30 trial versions. Each version added depth cues (extra levels, a staircase to suggest off-screen space) and each cut had its own structure because the castle is infinite. Structure and camera were checked together by one lead animator, sitting next to the 3D director for quick decisions. For a new technique, one to two months of R&D came first, then it moved into the pipeline. Zenitsu's pattern was solved by numbering each triangle so drawn artists could track identity across cuts.",
+   "evidence": "AREA part 1 (2020): Terao on the castle's roughly 30 structure versions, added levels and stairs for off-screen depth, and the 1 to 2 months of R&D for new techniques; Zenitsu's pattern numbering. Blog 2025-09-03 (IMAX post): all Infinity Castle 3D models were rebuilt for the big screen.",
+   "for_us": "Give every move a silhouette-readable blockout (rig stick figure or pose-sheet x-ray) and iterate that before any polish. Add simple depth cues (a stance that suggests the space behind the body) rather than extra detail. Track each move's version history in the commit message (Asked, Checked), which mirrors the numbered-version discipline.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://area.autodesk.jp/case/animation/kimetsu-01/",
+    "http://digitalteam.ufotable.co.jp/2025/09/imaxdolby-cinema.html"
+   ]
+  },
+  {
+   "title": "Calibrate the whole sequence to its best cut and re-match the earlier cuts",
+   "what": "Episode 1 of Demon Slayer took about a year. The team tried several directions on real cuts, found a later cut worked better, then re-drew the first 99 cuts to match the 100th, and kept re-matching after colour was applied. Note-taking on the film look repeated because the directors and digital team kept asking for changes after each colour pass. The lesson the team takes is that calibration against the final look, not the first test, decides the sequence.",
+   "evidence": "AREA part 2 (2020): Nishiwaki and Terao on the one-year first episode, cuts 1 to 99 re-matched to cut 100, and the repeated checks after the colour pass. Blog 2014-12-01 'Golden Light' shows the same practice: checking a shot again and again before fixing the look.",
+   "for_us": "Pick the approved move (rule 12 anchor, for example Clyde's approved set) as the calibration reference, then re-match every other move's weight, hold and impact timing to it. Measure the reference and the new move with the same numbers (pose-read, clip-lint) so the match is checkable. This prevents Vee and Clyde drifting apart while each looks fine on its own.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://area.autodesk.jp/case/animation/kimetsu-02/",
+    "http://digitalteam.ufotable.co.jp/2014/12/blog-post.html"
+   ]
+  },
+  {
+   "title": "Mock previews in the rig to choose the look before committing drawn effort",
+   "what": "Before drawing the Water Breathing effect, the team built a 3D visualisation in 3ds Max, tested several ukiyo-e-influenced patterns, showed the directors, and then decided which parts to draw and which to model. They judge a mock by asking what drawn does well, what 3D does well, and which person or team can deliver the particular effect. Hybrid check: a face drawn over a CG body (Rui's spider), with fur the hard part.",
+   "evidence": "AREA part 1 (2020): Nishiwaki on the early breathing mock and the team-capability check; Terao on mock previews being standard practice. Blog 2020-10-24 AREA post.",
+   "for_us": "This matches the AGENTS 'options first' and 'cross-examine before build' rules: render the rig mock clip (moves.js with xray) for two or three versions of a move and let the user pick. Use the mock to judge readability in the phone and desktop views before the author spends a full pass on it.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://area.autodesk.jp/case/animation/kimetsu-01/"
+   ]
+  },
+  {
+   "title": "Choose the method per element by consistency cost: CG where holding a drawing is hard",
+   "what": "Continuous motions that are hard to hold on-model are CG: a swinging wind chime, used in only four or five cuts, was CG because drawing it consistently was harder. Animals not touching characters are CG (a single animal-loving staffer made nearly all shots). Hybrid characters split by part: the spider's face is drawn while its body is CG, with fur as the hard problem. Thread effects use tyFlow. Drawn is kept for acting that needs emotional precision.",
+   "evidence": "AREA part 1 (2020): Nishiwaki on the wind chime, Terao on animals being hard to draw and kept CG, and the Rui case (drawn face, CG body). Blog 2024-10-04 FAQ on hybrid ratios.",
+   "for_us": "Oscillating parts (cloth, hair, the blade's trailing edge) should stay on the existing springs because continuous motion is what springs do cheaply. Keyed acting, hands on the hilt and the face-equivalent beats (head pitch, shoulder raise), stays hand-authored. The rule is cost per second of screen time, which can be written into the per-move split table from finding 1.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://area.autodesk.jp/case/animation/kimetsu-01/",
+    "http://digitalteam.ufotable.co.jp/2024/10/20249.html"
+   ]
+  },
+  {
+   "title": "Flash-safety check: a measured per-frame blend, light reduced in the composite, not the whole frame darkened",
+   "what": "Japanese broadcast checks any programme before air for brightness and saturation changes that exceed the guideline; a failing shot gets frames doubled or darkened, which makes the whole picture dull. ufotable's answer, in 2014 (Fate/UBW), 2016 (Tales of Zestiria the X), 2017 (Katsugeki) and 2021 (Mugen Train TV), is a broadcast-only take: a master and a luminance-limited version are blended per frame, with the blend tuned frame by frame until the checker passes. The light is reduced in the composite (fewer light sources or less light), not the whole frame; a bright area can be recoloured as dust rather than light. The checker catches differences the eye misses, so each failing cut is retested. The DVD/Blu-ray keeps the original master.",
+   "evidence": "Blog 2014-12-01 'Golden Light' and its English version; 2016-07-19 'vs\u30cf\u30fc\u30c7\u30a3\u30f3\u30b0'; 2017-07-25 '\u6d3b\u6483 \u00d7 \u30cf\u30fc\u30c7\u30a3\u30f3\u30b0'; 2021-11-05 'vs Harding \uff5e\u7121\u9650\u5217\u8eca\u7de8\uff5e' (the post with the per-frame blend, the TV OA take and the frame-range tuning on Rengoku's shot).",
+   "for_us": "Relevant to rule 3 (every parry cuts the light, the welding sparks, lights out). The team's method suggests a measured flash check: compute luminance and saturation change per frame for the parry and spark passes, add it to dev/check.mjs or lab/report.mjs, and offer a per-hero flash limit as a setting (rule 10). The fix is to reduce the flash amplitude inside the effect, not to darken the scene. This touches the user's approved look, so it is a QUESTIONS item for the user to decide, not a silent change.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "http://digitalteam.ufotable.co.jp/2014/12/blog-post.html",
+    "http://digitalteam.ufotable.co.jp/2014/12/the-golden-light.html",
+    "http://digitalteam.ufotable.co.jp/2016/07/vs.html",
+    "http://digitalteam.ufotable.co.jp/2017/07/blog-post.html",
+    "http://digitalteam.ufotable.co.jp/2021/11/vs-harding.html"
+   ]
+  },
+  {
+   "title": "Keep a dark pocket in every lit frame; exaggerate beauty rather than realism",
+   "what": "In the ANN interview, Terao says the shadows are built as a complex set of gradients, so the darkness feels like another space, and that every bright room has a corner where the light does not reach. Most cuts in Heaven's Feel include some dark element. He argues that realism looks contrived in anime and that the right move is to exaggerate what the eye finds beautiful. In the Dolby Cinema post, the team notes that wider luminance range keeps breathing effects, lantern light and eye highlights distinct within a bright frame.",
+   "evidence": "ANN interview 2018-01-10 (Terao on shadow gradients, the unlit corner, realism versus exaggeration, and the dark cues across cuts); blog 2025-09-03 IMAX/Dolby Cinema post on highlight separation.",
+   "for_us": "Supports rule 7 and the pitch-black look: each lit cut should keep a dark pocket so the amber highlights read as bright against it. The point to test is that the parry flash and the lit-up Wall still have a dark corner. The highlight-separation note is relevant to tiny bright highlights on OLED, where headroom is what makes them read.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.animenewsnetwork.com/feature/2018-01-10/interview-yuichi-terao-chief-of-ufotable-digital-team/.125658",
+    "http://digitalteam.ufotable.co.jp/2025/09/imaxdolby-cinema.html"
+   ]
+  },
+  {
+   "title": "Procedural falloff systems: one distance rule drives destruction, uplift and reuse",
+   "what": "The Zestiria season 1 wrap post describes a tornado test in which the destruction and uplift of rock and ground change with the distance from the vortex centre, so one falloff rule produces the whole effect. The 2017 Cebas interview says Terao chose Thinking Particles (a procedural particle system in 3ds Max) because hand-built scenes become hard to change and reuse as they grow in complexity, and procedural systems carry over to the next shot. Terao frames the hard part as imagination about how to solve each problem, not time or tools.",
+   "evidence": "Blog 2016-10-15 'Zestiria season 1' (the tornado destruction and uplift test, and the scale: 4,329 cuts, about 4.6 TB, about 4.6 million frames); Cebas interview repost 2017-06-18 (Thinking Particles rationale and the 'imagination not technique' framing).",
+   "for_us": "This is a direct match for the impact system first (FB-720): one falloff function (distance from the strike point and blade speed) drives sparks, debris, shake amplitude and the freeze length within the 55 ms cap (rule 2), so each new impact reuses the same rule. Shot-by-shot tuning is what the team says gets hard to change.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "http://digitalteam.ufotable.co.jp/2016/10/blog-post.html",
+    "http://digitalteam.ufotable.co.jp/2017/06/cebas.html"
+   ]
+  },
+  {
+   "title": "Iteration speed is the bottleneck: GPU preview makes effects part of compositing",
+   "what": "The 2024 CGWORLD trial (an HP Z6 with an RTX 6000 Ada, 48 GB VRAM, and an RTX 5000 Ada) ran EmberGen fluid simulation near real time, so FX, editing and compositing ran side by side. Team members say the quick preview loop multiplies the number of attempts per artist-hour. For the Muzan appearance at the Ubuyashiki residence, the fluid complemented and extended the drawn nuance, and a director's note could be acted on the same day. Upscaling went from 2x to 4x because of the VRAM headroom. The team describes EmberGen as part of compositing rather than a separate effect pass.",
+   "evidence": "CGWORLD special feature 2024-10-15, sections on the trial hardware and '\u691c\u8a3c2' (the EmberGen fluid on the Muzan scene, with the iteration speed and the 2x to 4x upscaling). Blog 2024-10-16 'More GPU, More Power to the Artist' (the same trial from the team's side).",
+   "for_us": "The author loop (run.mjs scenarios at 5 to 30 s, and check.mjs at about 30 s) decides how many attempts an LLM author gets per move. Keep a live parameter preview for impact and FX in the Playground so a change is seen in under a second. Note the hardware gap: this is desktop GPU evidence, and an iPhone must still perform (rule 10), so the preview shortens the loop without changing the shipped cost.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cgworld.jp/special-feature/202410-nvidia-hp-ufotable.html",
+    "http://digitalteam.ufotable.co.jp/2024/10/more-gpu-fewer-problems.html"
+   ]
+  },
+  {
+   "title": "A tool does the deterministic setup so the artist starts from a finished base",
+   "what": "BASEMAN, the team's compositing project tool (2016), runs one click to create a comp project, gather the required files from the server, run the base composite the program can solve, save with the right name in the right folder, and write a backup. Anything the program can understand is done in advance and handed over. Tool developers also work on shots, so the tools reflect real artist needs. The team logs file-version confusion (which file is latest, who made it) as the main pipeline pain, and counts clicks per operation as a cost measure of the artist's time per cut.",
+   "evidence": "Blog 2016-10-25 '[JOBS:\u5b66\u751f\u5411\u3051]\u30c4\u30fc\u30eb\u958b\u767a\u30fb\u30c7\u30b8\u30bf\u30eb\u5c0f\u9053\u5177\u306e\u304a\u8a71' (BASEMAN: the steps and the 'do in advance what the program can understand' principle; the file-version problem). Blog 2016-10-15 (clicks per operation as a cost metric).",
+   "for_us": "Before the blind author writes intent, a deterministic pre-pass should solve everything solvable (IK, contact, reach limits from clip-lint, default timings) and write a versioned base file, with the author touching only deltas. Count authoring cost per move (turns, deltas, reruns) as a metric, the same way the team counts clicks per cut. This is the pipeline version of finding 2.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "http://digitalteam.ufotable.co.jp/2016/10/jobs.html",
+    "http://digitalteam.ufotable.co.jp/2016/10/blog-post.html"
+   ]
+  },
+  {
+   "title": "Two-layer composition for overrides: base export plus an override layer that isolates errors",
+   "what": "For the USD test (2024), the team kept the official 3ds Max USD export as a base layer and wrote a custom exporter as a second layer that restores texture paths lost in FBX. Errors then sit in one layer and can be found by role. The same test made a 3D layout in Omniverse that matched the render in real time (instead of a Deadline wait), saved camera data in USD, and carried USD keys into After Effects 3D layers, including field of view. The team's stated goal is one USD per cut, read by everyone through a browser viewer.",
+   "evidence": "CGWORLD special feature 2024-10-15, section \u691c\u8a3c1 (the two-layer USD export, the Omniverse layout, the After Effects USD link). Blog 2024-10-16 (the same USD test, with the 25-artist team size).",
+   "for_us": "Mapping only, not a tool to adopt: pose data as a layered stack (solved base clip, then authored override layer, then optional per-channel tweak), with pose-read showing which layer moved which joint. USD itself is not for the browser runtime, so this is a file-structure lesson and no dependency.",
+   "potential": "low",
+   "cost": "large",
+   "sources": [
+    "https://cgworld.jp/special-feature/202410-nvidia-hp-ufotable.html",
+    "http://digitalteam.ufotable.co.jp/2024/10/more-gpu-fewer-problems.html"
+   ]
+  },
+  {
+   "title": "Density in one shot from stacked drawn layers and camera processing",
+   "what": "In the 2018 bonus animation reel, one short shot of the Gae Bolg weapon passes through separate drawn layers A to N within a fraction of a second, and camera processing adds to it, so the density of the frame carries the weapon's power. The reel runs over 20 minutes and took as long to make as the film. Insect swarm control is physically simulated.",
+   "evidence": "Blog 2018-03-30 'Animation material' (layers A to N in one shot; camera processing; the physically simulated insect swarm).",
+   "for_us": "Density can come from stacked sub-frame copies (the existing Vee ghosts and echo smears) without changing the frame rate, which rule 8 allows. Keep the copy count as a per-effect setting (rule 10). Not a timing change: it must not slow the parry itself.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "http://digitalteam.ufotable.co.jp/2018/03/blog-post.html"
+   ]
+  }
+ ],
+ "found": [
+  "https://cgworld.jp/special-feature/202410-nvidia-hp-ufotable.html",
+  "https://area.autodesk.jp/case/animation/kimetsu-01/",
+  "https://area.autodesk.jp/case/animation/kimetsu-02/",
+  "https://www.animenewsnetwork.com/feature/2018-01-10/interview-yuichi-terao-chief-of-ufotable-digital-team/.125658",
+  "http://digitalteam.ufotable.co.jp/feeds/posts/default?max-results=500 (blog feed, 74 posts, full bodies)",
+  "http://digitalteam.ufotable.co.jp/2024/10/more-gpu-fewer-problems.html",
+  "http://digitalteam.ufotable.co.jp/2021/11/vs-harding.html",
+  "http://digitalteam.ufotable.co.jp/2025/09/imaxdolby-cinema.html",
+  "http://digitalteam.ufotable.co.jp/2017/06/cebas.html",
+  "http://digitalteam.ufotable.co.jp/2016/10/jobs.html",
+  "http://digitalteam.ufotable.co.jp/2016/10/blog-post.html",
+  "http://digitalteam.ufotable.co.jp/2016/07/vs.html",
+  "http://digitalteam.ufotable.co.jp/2017/07/blog-post.html",
+  "http://digitalteam.ufotable.co.jp/2014/12/blog-post.html",
+  "http://digitalteam.ufotable.co.jp/2014/12/the-golden-light.html",
+  "http://digitalteam.ufotable.co.jp/2018/03/blog-post.html",
+  "http://digitalteam.ufotable.co.jp/2018/03/anime-news-network.html",
+  "http://digitalteam.ufotable.co.jp/2022/02/jobs2022.html",
+  "http://digitalteam.ufotable.co.jp/2024/10/20249.html",
+  "http://digitalteam.ufotable.co.jp/2025/09/jobs-note-for-international-applicants.html",
+  "http://digitalteam.ufotable.co.jp/2017/06/1.html",
+  "http://digitalteam.ufotable.co.jp/2017/05/makingoftalesofzestiriathex.html",
+  "http://digitalteam.ufotable.co.jp/2012/07/zero.html",
+  "http://digitalteam.ufotable.co.jp/2012/07/blog-post.html",
+  "http://digitalteam.ufotable.co.jp/2020/10/area-japan.html",
+  "https://www.jobs-digitalteam.ufotable.co.jp/animator (recruitment shell, little text)",
+  "https://www.jobs-digitalteam.ufotable.co.jp/online-session"
+ ],
+ "leads": [
+  "YouTube FLB_sLTgbPk, Oscars 'The Ufotable Team Breaks Down The Animation of Demon Slayer: Kimetsu no Yaiba Infinity Castle' (2026-01-10, about 9.5 min, Scene at the Academy): the most promising lead, because the filmmakers talk about the process. NOT read: captions blocked by YouTube (429 and IP block on the transcript API). Retry with yt-dlp later, or read the captions when the rate limit clears.",
+  "ufotable official 'action plan designed by a 3D animator' work-check clips (YouTube k9W8fmb3fnU, 25 s, Infinity Castle chase; ZcqQsopVOY4, 14 s; cgcB_8H5Ot4, 11 s, Fate HF). Visual only, 10 to 25 s each, no transcript. Shows 3D work checks used to block a run across changing footing.",
+  "Technical Works Movie parts 1 and 2 (Tales of Zestiria the X BD extras, 2017), Vimeo 212666280 and 212912747: full-process compositing and colour-spec breakdowns. Not read.",
+  "Academy-linked and ufotable promotional reel (YouTube GDHMrGcOxA8, 2026-02, 213 s): visual only.",
+  "Cebas Thinking Particles testimonial, original English page http://www.cebas.com/?pid=testimonial&tid=138 (the source of the 2017 Terao interview). Not read in full.",
+  "Fate HF 'Animation Material' bonus reel (2018, 20+ min): not available online.",
+  "CEDEC archive (cedil.cesa.or.jp): the keyword search does not filter results, so a ufotable or Terao session needs a year-by-year browse of CEDEC 2012-2025 (not done).",
+  "Tool leads named in the sources: tyFlow, PhoenixFD, ForestPack, RailClone, GrowFX, HairFarm, Pencil+, V-Ray (AREA part 1); EmberGen and LiquidGen (FAQ 2024); Thinking Particles (Cebas); OpenUSD and Omniverse USD Composer (CGWORLD 2024). None is a runtime candidate for the browser; the tool list is context only."
+ ]
+}

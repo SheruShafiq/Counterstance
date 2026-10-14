@@ -1,0 +1,75 @@
+{
+ "ref": "Genshin Impact, Iansan's Thunderbolt Rush: the Elemental Skill, and the Rushing Thunderbolt sprint mode inside Nightsoul's Blessing. Kit facts come from the archived Genshin wiki and the Chinese BWIKI page. Pose and timing facts are the team's own notes on the user's three clips (2026-09-25). No source reached gives any joint-level read of the rush.",
+ "pose_language": "Iansan's rush is a bounding run, not a sprint. Each stride is a small leap: both feet leave the ground between push-offs, the knees come up high, and push-offs throw up a puff and a ring. The feet leave smear arcs too fast to follow, which is render-only. The coil is a run that never stops: the cadence holds while violet crackle climbs the body, so the sprint stays on. The break is a light event (one bright frame, the body still visible at the centre), not a change of pose. After the break the camera carries most of the speed: it snaps back, low and wide, and the hero becomes a small lit silhouette with lightning trailing and the ground streaming to one point. So the rush's body read is a silhouette at distance: a forward-leaning bounding shape with a trail. Trunk angle, knee angles and arm line are unmeasured in every source I could reach. Only timing is measured: about 8 to 10 footfalls a second at 20 fps (a full stride every 4 to 5 frames). The game adds flying leaps off terrain and a 2-second mode timer; neither has a pose described anywhere reachable.",
+ "key_poses": [
+  {
+   "moment": "Coil: the charge, about 0.9 s (RUSH_CHARGE)",
+   "timing": "0 to about 0.9 s; the cadence is unchanged from the sprint; the glow builds on the body",
+   "body": "Basis: the team's clip notes (RESEARCH 1381-1393; GDD 1.3): she keeps running while crackle climbs the body, and the design reads it as a lower, leaning run. Joints not read. Needed from frames: trunk angle off vertical, hip height, knee lift and the arm and blade line at four points through the coil."
+  },
+  {
+   "moment": "Break frame (the flash)",
+   "timing": "one frame at source rate (about 50 ms at 20 fps, 17 ms at 60 fps); the body stays visible at the centre of the flash",
+   "body": "Basis: clip notes. The ring, lightning and ground shards are render-only. The pose on this frame is the strongest single silhouette of the rush, and it is not read. Needed: the joints on that frame, and whether the flash holds the pose for 1 to 2 frames."
+  },
+  {
+   "moment": "The cut: camera snaps back, low and wide",
+   "timing": "right after the break; the far hold after the snap",
+   "body": "Basis: clip notes. She is small in frame, with lightning trailing and the ground streaming to a single point. The body reads as a small silhouette: the camera and the world carry the speed, not the joints. Joints not read. Judge this as a silhouette test at gameplay distance, under night light."
+  },
+  {
+   "moment": "Drive push-off (each stride)",
+   "timing": "a full stride every 4 to 5 frames at 20 fps (about 8 to 10 footfalls a second; about 4 to 5 full cycles a second)",
+   "body": "Basis: clip notes: a puff at every push-off, feet leaving smear arcs. Starting hypothesis, not Iansan: borrowed from human sprint-start bands (Valamatos 2022, Nagahara 2014): trunk about 55 to 63 degrees off vertical at drive, front knee about 100 to 112 degrees at touchdown, rear knee about 165 degrees (SD 21) at takeoff. Test against frames before use; a 4 to 5 cycle-a-second rush is far above a human start."
+  },
+  {
+   "moment": "Flight between push-offs (both feet off the ground)",
+   "timing": "the airborne part of each stride; its length is not measured in any source",
+   "body": "Basis: clip notes: both feet off the ground between push-offs, knees high, hair streaming. Knee lift, hip rise and fall per stride, and the arms are not measured. Hair and cloth are carried by the existing springs."
+  },
+  {
+   "moment": "Terrain leap (Rushing Thunderbolt leap, 14 Nightsoul)",
+   "timing": "a longer flight than a stride; no duration in any source reached",
+   "body": "Basis: the wiki says the rush makes flying leaps off terrain. Nothing reached describes the pose or its own animation. The team's RESEARCH line says the leaps have their own animations; that is unverified. Treat as unread."
+  },
+  {
+   "moment": "Mode end (2 s on a separate meter) and return to sprint",
+   "timing": "2.0 s after triggering, or earlier if the meter runs out; it exits regardless of Nightsoul",
+   "body": "Basis: the wiki's mode rules. There is no exit pose in any source. Our approved burst instead bleeds at 1.5 m/s^2 (RUSH_BLEED) rather than being cut at a timer, so an exit pose has to be authored to fit that bleed. Joints not read."
+  }
+ ],
+ "rules_for_us": [
+  "Get the joint read before keying anything. The three clips are not in the repo, the scratchpad, ~/Movies, ~/Downloads or ~/Desktop (checked by name). Ask the user to point at them or resend them. Pull stills at native rate (20 fps: one stride every 4 to 5 frames) for: coil start, coil end, the break frame, two push-offs, two flight frames, and the cut. Measure trunk off vertical, hip height over leg length, knee angles at takeoff and touchdown, arm line, head angle and foot positions. By-eye reads on stills are about plus or minus 8 degrees (the Naruto note's estimate), so state the error with every number. Optional: test Apple's Vision 3D request (macOS 14 or later, offline, 17 joints per frame in metres, from the r2 digest) on one still first. It is untested on a stylised figure.",
+  "Key only the two moments that define the rush: the coil's end pose and the break frame. The break holds its pose for 1 to 2 frames at 60 fps (17 to 33 ms). Keep the bounce procedural, as the approved sprints are (the gait and rush rows in js/anims.js 359-363). The flash is a light event, not stepped animation, so rule 8 (no anime on twos) is not broken. Judge whether the flash should hold the pose at all before adding frames.",
+  "Map the bound onto existing channels. Flight arc: hy (hip height, js/rig.js 272). Forward pitch: lean and cLean, which sum into one straight torso. Push-off feet: fR and fL positions with the foot pitch channels fRa and fLa. Knee drive: the knee poles kR and kL. Elbow poles: eR and eL. The pelvis channel pR tilts one hip up and the other down (frontal plane, js/rig.js 309-310). It is not a sagittal pelvis tilt, so a crouch with the hips above the head, or any forward pelvic tilt, has no channel yet.",
+  "Arms: the shoulders can only raise (sR and sL, js/rig.js 19), and there are no wrists or hand shapes. A straight-back arm, as in the Naruto references, can clamp silently. Run clip-lint's reach check on any trial pose before authoring one. Vee's hand is a fist mitt in the rig, so an open-hand sprint needs a new hand shape, which is the user's call.",
+  "Let render-only layers sell the speed, as the code already does: the foot smear arcs (js/movement.js about 1419), the push-off puff and ring (about 346), the lightning trail, and the far, low, wide camera. The camera must not change the hero's yaw (rule 5). Do not tune the body to do what the camera does.",
+  "Judge the rush at gameplay distance, under night light and the rim light. A close-up read misleads here, because the far camera makes the body a silhouette.",
+  "The game's 2-second mode is a reference, not a rule. The approved burst bleeds at 1.5 m/s^2 (RUSH_BLEED, js/movement.js 26). Before changing how the rush ends, ask the user whether it should end on a visible beat, as in the game, or keep the approved bleed.",
+  "Licences: paraphrase only. Do not ship game frames, video or motion data (HoYoverse's material). The wiki's licence was not checked in this run (community wikis are often CC BY-SA; verify before quoting). The sprint papers are open access: Valamatos 2022 and Donaldson 2022 (CC BY 4.0), Nagahara 2014 (CC BY 3.0). Keep the measurements, not the frames, in the repo, and cite the papers."
+ ],
+ "pitfalls": [
+  "Two different timings. The game's rush mode lasts 2 s on its own meter. The approved coil is about 0.9 s (RUSH_CHARGE, js/movement.js 24-26). Do not swap one for the other without the user's call.",
+  "Cadence units. The changelog's 9 to 10 steps a second counts footfalls. A full stride every 4 to 5 frames at 20 fps is 4 to 5 cycles a second. Keep the unit in every number.",
+  "Human sprint bands (trunk 55 to 63 degrees at drive, knees 100 to 112 and 165) are block-exit and top-speed values at about 4 to 5 cycles a second. They are starting hypotheses for the rush, not measurements of Iansan.",
+  "A possible code and notes mismatch. js/movement.js 346 draws a ring on every other push-off. The RESEARCH and changelog notes say a ring at every push-off. Check the clip before changing either.",
+  "The Naruto note's claim that there is no pelvis tilt channel holds only for sagittal tilt. pR exists, but it is frontal (one hip up, the other down).",
+  "The team's RESEARCH line says the leaps have their own animations. The wiki says the leaps exist and nothing about their animation. Unverified.",
+  "The camera carries much of the speed. A pose that reads well in a close-up can read as nothing at the far camera.",
+  "By-eye joint reads from stills are rough (about plus or minus 8 degrees). Do not present them as joint-level truth.",
+  "Source status and version. Search engines were blocked, and YouTube captions returned 429 for every Iansan video, so no narration or breakdown was read. Wiki readings came from archived snapshots of the 5.5-era text. Check the game version before quoting numbers."
+ ],
+ "sources_read": [
+  "docs/RESEARCH.md 1381-1394 (Iansan's Thunderbolt Rush, with the team's clip notes) and 1715 onward (Anime high-speed runs)",
+  "docs/GDD.md 1.3 (lines 129-142)",
+  "docs/archive/changelog/2026-09.md, the 2026-09-25 entries (about lines 1370-1380 and 1534-1545): the team's clip measurements (cadence at 20 fps, feet smear arcs, the break and the cut)",
+  "docs/FEEDBACK.md FB-462; BOARD.md line 162 (approval of the tap-latched sprint and Iansan charge)",
+  "js/movement.js lines 24-26 (RUSH_CHARGE, RUSH_BURST, RUSH_BLEED), 346 (puff and ring), 667 and 1365-1420 (rush look, smear arcs)",
+  "js/anims.js lines 359-363 (the rush row) and the procRush lean cited in the Naruto note",
+  "js/rig.js lines 13-27 (channel list and shoulder raise), 272 (hip height), 309-310 (pelvis tilt pR)",
+  "anim-research/refs/Naruto's_run,_Zenitsu's_crouch.json (sprint bands from Valamatos 2022, Donaldson 2022, Nagahara 2014; rules for the rig)",
+  "anim-research/r2/refs-inventory.json (the Iansan entry) and anim-research/r2_digest_a.txt (Apple Vision 3D note; sprint-start figures)",
+  "EXTERNAL: Genshin Impact Wiki, Thunderbolt Rush page (archived 2026 snapshot via web.archive.org; the live fandom page returned 403); Genshin Impact Wiki, Iansan page (archived 2025 and 2026 snapshots); BWIKI Chinese Iansan page (wiki.biligame.com/ys, percent-encoded URL); genshin.gg Iansan build page (reached, not used for pose); YouTube search titles only (ytsearch.py)",
+  "NOT REACHED: DuckDuckGo, Bing (no parsed results), Brave, Mojeek and Reddit search (403 or blocked); WebFetch of the fandom page (402/403) and Prydwen (403); YouTube captions for every Iansan video (429 throughout, so no narration or breakdown read); no video downloaded (needs the user's permission); no clip frames found on this Mac"
+ ]
+}

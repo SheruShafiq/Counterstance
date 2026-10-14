@@ -1,0 +1,212 @@
+{
+ "track": "N11-frame-data",
+ "summary": "Real frame data is now in hand for Guilty Gear Strive (Sol, Dustloop), Street Fighter 6 (Ryu, SuperCombo via a 2025 Wayback copy), Tekken 8 (Jin, TekkenDocs) and Smash Ultimate hitlag (SmashWiki). Soulcalibur VI frame data was NOT reached. No breakthrough comes from frame data alone. The measurable findings against our clips are: (1) contact timing is almost identical across every attack class (7 to 10 frames at 60 fps for 14 of 15 attacks, against a genre spread of 4 to 12 frames in SF6 and 5 to 20 in Tekken); (2) the hit window opens 1 to 3 frames before the contact pose; (3) our clips carry 14 to 20 frames after the window, where SF6 light normals recover in 7 to 11; (4) the genre's normal-hit freeze is 7 to 15 frames (117 to 250 ms at 60 fps), 2 to 4.5 times our 55 ms parry cap, and genre freeze tiers are paired with slowdown, which rules 2 and 4 forbid for parries. The one precedent that fits under the cap is Smash's perfect-shield rule: the attacker freezes, the defender does not. The likeliest large step in animation quality is Guilty Gear Xrd's per-frame keying (no interpolation, every drawn pose a key), which is costly and needs a hybrid test before any adoption.",
+ "findings": [
+  {
+   "title": "Frame accounting: startup includes the first active frame; Total = startup + active + recovery - 1",
+   "what": "Dustloop defines startup as the time before an attack is active, including the first active frame: a 10F startup does nothing for 9 frames and hits on the 10th. Every normal row I checked satisfies Total = Startup + sum(Active) + Recovery - 1 (GGST Sol: 5P 5+5+9-1=18; 5K 5+(1+3)+25-1=33; 2H 11+5+31-1=46; 6H 9+3+43-1=54; SF6 Ryu: 5LP 4+3+7-1=13; 5MP 6+4+11-1=20; 5HP 10+5+18-1=32).",
+   "evidence": "ggst_sol_full.txt: Startup definition near lines 120 and 138; frame rows 5P (total 18, line 151), 5K (line 240), 2H (line 1039), 6H (line 1408). sc_ryu_clean.txt: Ryu rows 5LP through 5HK (Startup | Active | Recovery | Total header).",
+   "sources": [
+    "https://www.dustloop.com/wiki/index.php?title=GGST/Sol",
+    "https://web.archive.org/web/2025id_/https://wiki.supercombo.gg/w/Street_Fighter_6/Ryu/Frame_Data",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/ggst_sol_full.txt",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/sc_ryu_clean.txt"
+   ],
+   "for_us": "Give pose-read a frame chart per attack: startup = frames before the first frame the tip is inside the hit sector at contact speed, active = frames inside the sector, recovery = frames to the clip end (or to the can-act frame). Assert the S+A+R-1 identity as a lint and print the chart beside each clip. Cost small (a lint over existing ATTACKS data and key times). The chart gives the blind author a count it can read.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Genre normals: weight lives in startup and recovery, not in the active window",
+   "what": "Across classes the active window barely changes (1 to 6 frames), while startup and recovery grow. SF6 Ryu: lights startup 4 to 5, recovery 7 to 11 (5LP 4/3/7; 2LK 5/2/10; 5LK 5/3/11); mediums startup 6 to 9, recovery 11 to 19 (5MP 6/4/11; 2MK 8/3/19); heavies startup 9 to 12, recovery 18 to 23 (5HP 10/5/18; 5HK 12/4/20(22); 2HK 9/3/23(29)). GGST Sol: P and K buttons startup 5 to 6; S and H 10 to 11; 6S 15 (active 6, recovery 24); 6H 9 (active 3, recovery 43).",
+   "evidence": "Ryu rows in sc_ryu_clean.txt (Damage | Startup | Active | Recovery | Total header); Sol rows at ggst_sol_full.txt lines 151, 240, 337, 434, 528, 769, 860, 951, 1039, 1316, 1408.",
+   "sources": [
+    "https://web.archive.org/web/2025id_/https://wiki.supercombo.gg/w/Street_Fighter_6/Ryu/Frame_Data",
+    "https://www.dustloop.com/wiki/index.php?title=GGST/Sol",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/sc_ryu_clean.txt"
+   ],
+   "for_us": "Our heavy-looking strikes should get longer wind-up and recovery, not a wider hit window. Our active windows are already 4 to 6 frames like the genre's, so the difference between a light and a heavy should live in the key timing. Cost small to test on the clip table. Mapping onto rules: timing only, one parry path untouched.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Our contact timing does not vary with weight class",
+   "what": "At 60 fps, pose-read's contact key is at 7.2 to 9.6 frames for 14 of 15 attacks (slash1 0.14 s, slash2 0.13, thrust 0.13, wheel 0.12, airRise 0.12, airSplit 0.15, airSend 0.13, plunge 0.16, vKnife 0.12, vThrustLong 0.13, vWheelLong 0.12, vImpale 0.13, riseCut 0.13, hKick 0.13). Only fallCut (0.29 s, 17.4 frames) is a heavy. The genre varies contact timing by class: SF6 lights 4 to 5, mediums 6 to 9, heavies 9 to 12; Tekken 8 Jin jab i10, mids i15 to 16, Rage Art i20.",
+   "evidence": "node dev/tools/pose-read.mjs <clip> --brief first line for each clip (run with the repo as cwd). TekkenDocs Jin startup histogram over 202 startup tokens: i10 x18, i15 x22, i16 x23, i20 Rage Art.",
+   "sources": [
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/tkd_jin_full.txt",
+    "https://tekkendocs.com/t8/jin",
+    "https://web.archive.org/web/2025id_/https://wiki.supercombo.gg/w/Street_Fighter_6/Ryu/Frame_Data"
+   ],
+   "for_us": "Add a per-class contact target to the clip table (light about 5 to 6 frames, medium 8 to 10, heavy 12 to 17) and check each clip against it with the same lint. This is a timing change expressed in frames, which fits 'impact over simulation' and the rule that weight comes from the blow, without touching the parry path. Cost small.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None known. Confirm that a class is meant to show in contact timing (QUESTIONS, if the user prefers wind-up length alone)."
+  },
+  {
+   "title": "The hit window opens 1 to 3 frames before the blade reaches its contact pose",
+   "what": "On most attacks the window opens at 0.07 to 0.10 s while the contact key is at 0.12 to 0.15 s: slash1 0.09 vs 0.14 (3 frames early), slash2 0.08 vs 0.13, airRise 0.07 vs 0.12, riseCut 0.08 vs 0.13, thrust 0.10 vs 0.13, hKick 0.10 vs 0.13 (1.8 frames), fallCut 0.27 vs 0.29. pose-read flags 'the hit can land before the blade is there' on at least 7 attacks (s1, s2, s3, air3, airEnd, s3L, riseCut). In frame-data terms the first active frame is where the hit can start, so the active frames should begin when the sector test first passes.",
+   "evidence": "node dev/tools/pose-read.mjs --attacks (sector lines for s1, s2, s3, air3, airEnd, s3L, riseCut) and the --brief header for each clip (hits window and contact).",
+   "sources": [
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/ggst_sol_full.txt"
+   ],
+   "for_us": "One rule for every attack, not a per-clip patch: the window opens on the first frame the tip is inside the hit sector at speed, so a hit can only land when the blade is there. Cost small (one check in the attack system and a lint). Mapping onto rules: no change to the parry path, and it keeps the hit deterministic.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "The freeze lands on the pose after the blade has already slowed",
+   "what": "The genre's rule is that the attacker freezes in the frame it lands the hit (SmashWiki Hitlag): the freeze shows whatever pose is on the landing frame. pose-read reports the tip's peak speed 12 to 27 ms before the contact key on 15 attacks, with the tip at 1 to 60 percent of peak at contact (s1 29 percent, sFl 60 percent, plummet 1 percent). So the frozen pose is already decelerating.",
+   "evidence": "node dev/tools/pose-read.mjs --attacks, the 'peak' line for each attack (s1 15 ms, s2 13, s3 22, s4 12, s5 23, air 20, airEnd 22, plummet 27, sFl 20, s3L 22, s4L 12, sPause 23, vImpale 13, riseCut 13, hKick 22).",
+   "sources": [
+    "https://www.ssbwiki.com/Hitlag",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/ssb_all.txt"
+   ],
+   "for_us": "Make the contact key the peak-speed key (or key the freeze at the peak), so the frozen pose reads as a blade at full speed. This is a measurement-backed fix, not a proven genre rule. Cost small: move one key and check with pose-sheet. Conflicts with no approved parry behaviour known; check with the approved clips first.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Approved clips may be tuned to the current contact key (check before moving it)."
+  },
+  {
+   "title": "Our clips carry 14 to 20 frames after the hit window; genre light recovery is 7 to 11",
+   "what": "After the hit window closes, clip ends are at: slash1 17 frames after close (0.17 to 0.46 s), slash2 18, thrust 20, airSend 20, airRise 14, hKick 17. Genre light normals recover in 7 to 11 frames (SF6 5LP 7, 2LP 9, 5LK 11, 2LK 10; GGST Sol 2P 8, 5P 9) and mediums and heavies in 11 to 23 (SF6 5MP 11, 5HP 18, 2HP 21; GGST Sol 5H 20, 6S 24).",
+   "evidence": "pose-read --brief window and duration per clip; recovery values from sc_ryu_clean.txt and ggst_sol_full.txt rows.",
+   "sources": [
+    "https://web.archive.org/web/2025id_/https://wiki.supercombo.gg/w/Street_Fighter_6/Ryu/Frame_Data",
+    "https://www.dustloop.com/wiki/index.php?title=GGST/Sol"
+   ],
+   "for_us": "Ask: at which frame can the player act again? If the clip's last frame is that frame, our light clips have heavy-class recovery and the player loses time. If not, the tail is dead animation. Either way the answer is a design decision, not a number to tune: put it in QUESTIONS. Cost small once answered. Conflicts with rule 6 only if the tail is cut in a scripted scene; not an issue in play.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Design decision for the user (player-driven timing)."
+  },
+  {
+   "title": "Normal-hit freeze is 7 to 15 frames and narrow; the genre's freeze tiers are paired with slowdown",
+   "what": "GGST Sol hitstop by attack level: Lv0 11 frames, Lv1 12, Lv2 13, Lv3 14, Lv4 15 (4-frame spread). Stand hitstun 12 to 21, crouch hitstun 13 to 22, ground block 9 to 18 (9-frame spread). Counter-hit tiers list a hitstop, a separate 'Slowdown' duration and an added frame advantage: Small (+6), Mid (hitstop 21, slowdown 25F, +13), Large (hitstop 31, slowdown 35F, +18); the page does not define Slowdown. Xrd -SIGN- (as quoted in arXiv 2208.06155) freezes light attacks 7 frames and heavy about 10. At 60 fps our 55 ms cap is 3.3 frames; the genre's normal hits are 2.1 to 4.5 times that, and counter hits 6 to 9 times.",
+   "evidence": "ggst_sol_full.txt Level table (Lv.0 to Lv.4 rows near line 160) and CH Type table (near lines 165 to 185); impact_paper.txt section B1.4 (p.4).",
+   "sources": [
+    "https://www.dustloop.com/wiki/index.php?title=GGST/Sol",
+    "https://arxiv.org/abs/2208.06155",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/impact_paper.txt"
+   ],
+   "for_us": "Impact in the genre comes from hitstun and tiered slowdown more than from freeze length. Rule 2 caps parry freezes at 55 ms, so the genre's freeze numbers cannot be copied onto parries, and the Slowdown tier is slow motion (rules 2 and 4). A hit-tier freeze (not a parry) can be tested behind a flag only if the user confirms the cap covers parries alone (QUESTIONS 139).",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rules 2 and 4 for slowdown tiers; rule 2 cap for any parry-applied freeze."
+  },
+  {
+   "title": "Smash's perfect-shield rule: the attacker freezes, the defender does not; freeze only the damage-dealer's object",
+   "what": "SmashWiki (Hitlag): a perfect-shielded attack freezes the attacker and not the defender ('the attacker suffers from hitlag while the defender receives none'). Clashes exaggerate hitlag. Hitlag only affects the object that deals damage: particle effects and other elements continue. Victim freezes on the first frame of the flinch while shaking; attacker freezes on the landing frame.",
+   "evidence": "ssb_all.txt, the paragraphs on perfect shields, clashes and the object that deals the damage; the attacker and victim frame rules in the opening section.",
+   "sources": [
+    "https://www.ssbwiki.com/Hitlag",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/ssb_all.txt"
+   ],
+   "for_us": "The closest genre precedent for a parry: freeze the enemy's blade only, let sparks, camera and the world continue, and leave the parrier free to act. That keeps rule 3 (the light cut), rule 4 (no shared-clock slowdown) and rule 1 (one code path, with a who-freezes flag). It fits inside the 55 ms cap. Prototype behind a flag on localhost. Cost small.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None known; the 'who freezes' flag must stay inside one parry path (rule 1)."
+  },
+  {
+   "title": "Smash hitlag scales with damage, with a 30-frame cap; the scaling is a formula, not a table",
+   "what": "SmashWiki formulas: Melee floor(floor(floor(d/3+3)*e)*c); Brawl and SSB4 floor(floor(d*0.3846154+5)*h*e)*c; Ultimate floor(floor(floor(d*0.65+6)*h*e*s)*p)*c, with spirits and extra multipliers. At 15 percent damage: Melee 8 frames, Brawl 10, Ultimate 15 (250 ms). Cap 30 frames from Brawl on (20 for a crouch-canceled victim); electric attacks x1.5; a 0x multiplier removes hitlag entirely.",
+   "evidence": "ssb_all.txt, Formula section (the four formulas) and the 15 percent example paragraph.",
+   "sources": [
+    "https://www.ssbwiki.com/Hitlag",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/ssb_all.txt"
+   ],
+   "for_us": "One formula for the freeze, scaled by the blow's weight (a per-blade or per-hero multiplier, one code path), with a hard cap. For parries the cap of 55 ms makes the scaling nearly invisible, so it matters for hits only. Cost small. The source is a fan wiki built from data-mining notes, so use it as a shape, not as a spec.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Parry freezes stay under the 55 ms cap (rule 2)."
+  },
+  {
+   "title": "Guilty Gear Xrd: per-frame keying with no interpolation, about 500 bones per character",
+   "what": "Motomura's Xrd art talk: 'Limited Animation' was chosen to look 2D. They stopped interpolating between keys: 'Every frame now is a key frame, and the animator poses the character in the best way possible' (PDF p.27). They 'added more information to each frame' with about 500 bones per character (p.28). They 'deform the mesh every key frame to add imperfection' (p.29). The slides do not give a frame rate, and the talk's 'less frames per animation' wording is ambiguous.",
+   "evidence": "ggxrd2.txt (PDF text) lines around 358 to 421 ('Limited Animation', 'Every frame now is a key frame', 'bone count is around 500', 'deform the mesh every key frame').",
+   "sources": [
+    "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/ggxrd2.txt"
+   ],
+   "for_us": "This is the opposite pole from our sparse keys (3.7 per clip) with monotone cubic evaluation. Slash1 has 4 keys over 28 frames; per-frame keying would need about 28, times 34 channels, which a blind author cannot write by hand. A feasible hybrid: key every frame only across startup, window and the first 3 frames of contact (about 8 to 10 frames per attack), keep sparse keys elsewhere, and generate those frames from a posecode or procedural compiler. Rule 8 is safe if this means one pose per game frame at 60 fps; it conflicts if it means fewer drawn frames (on twos). Test on slash1 with pose-sheet before any adoption.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "large",
+   "conflicts": "Rule 8 (standard frame rate, no on twos) depends on the reading of 'less frames per animation'; blind LLM authoring cost."
+  },
+  {
+   "title": "Tekken 8 frame table (Jin): startups by button, no active or recovery columns",
+   "what": "TekkenDocs Jin frame table: jab (1) startup i10, block +1, hit +8; 2+3 startup i16 (block +1, counter +2); H.2+3 startup i15 to 16 (Heat Smash); R.df+1+2 Rage Art startup i20, block -18. Startup values across the 202 entries cluster at 10 (18 entries), 15 (22) and 16 (23). The table has no active or recovery columns, so recovery cannot be compared; it also has no hitstop.",
+   "evidence": "tkd_jin_full.txt (TekkenDocs /t8/jin page, table after 'Command Hit level Damage Startup Block Hit Counter hit Notes').",
+   "sources": [
+    "https://tekkendocs.com/t8/jin"
+   ],
+   "for_us": "A second weight reference that supports finding 3 (weight by startup). Tekken's lights are 10 frames, slower than SF6 lights, so it is a weaker guide for our light class. Low priority for animation itself.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Impact feel: hit stop is one of three correlates in a 96-game Steam study (weak evidence)",
+   "what": "Lin, Duan, Wen and Cai (GEM 2022, arXiv:2208.06155) ranked action games by an NLP model trained on Steam player comments and listed a 19-feature framework. Hit stop, sound coherence and camera control 'may strongly influence' impact feel. The two lowest-ranked games (Sacred Citadel, Draw Slasher; ranks 39 and 40) had no hit stop, and players described them as dull (under 70 percent 'IF attitude').",
+   "evidence": "impact_paper.txt: section B1.4 Hit Stop (PDF p.4) and the results item '1) Hit stop' (PDF p.5).",
+   "sources": [
+    "https://arxiv.org/abs/2208.06155",
+    "https://arxiv.org/pdf/2208.06155v3",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n11/impact_paper.txt"
+   ],
+   "for_us": "Supports keeping a freeze at all; says nothing about its length. The method is correlational and comment-based. Use it as a reason to keep a freeze under the cap, not as a size target. Cost none.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None."
+  }
+ ],
+ "gaps": "Soulcalibur VI: no frame table reached. Dustloop SC6 slugs (SC6/Mitsurugi, SCVI/Mitsurugi, Soulcalibur_VI/Mitsurugi) returned 404; the archived Soulcalibur fandom Mitsurugi page has no frame table; the three SC6 frame videos have no transcript. SF6 hitstop, blockstop and parry numbers: the SuzukiAki reference video (youtube RK04WHczd7w; chapters hitstops 0:24, blockstops 2:26, parries 3:37) carries its numbers on screen only and has no transcript; not extracted. Tekken 8: TekkenDocs gives startup, block, hit and counter values only (no active, recovery or hitstop). Smash Ultimate per-move frame data (ultimateframedata.com) is script-rendered and was not read. No source records animation key counts per move. Search: DuckDuckGo returned 403, Bing and Brave returned unrelated results or unparsed HTML, Google HTML was not parsed, OpenAlex returned 429; most primary sources were reached by direct URL. The SF6 Ryu table is a 2025 Wayback snapshot (fetch with curl --compressed; page.py returns it as binary). Tool problems found, not fixed (read-only): node dev/tools/pose-read.mjs with no clip name crashes at pose-read.mjs line 16 (c.dur undefined), and the plunge clip's hit window reads '0.05-9 s', probably a parse error for 0.9 s. Clip names for pose-read are the clip keys (slash1, slash2, thrust, wheel, fallCut, airRise, plunge, vKnife and so on), not the ATTACKS keys (s1, s2 and so on).",
+ "questions_for_user": [
+  "Is the 55 ms freeze cap for parries only, or for every freeze (QUESTIONS 139)? Normal genre hits freeze 117 to 250 ms. If the cap covers parries only, a hit-tier freeze can be tested behind a flag; if it covers everything, the genre's numbers are out of reach by design.",
+  "Should the clip's last frame mean the moment the player can act again? If yes, our light clips (14 to 20 frames after the window) cost the player time; if no, the tail is dead animation. Example: slash1 ends 17 frames after its window closes, where a Street Fighter 6 light recovers in 7."
+ ],
+ "searched": [
+  "websearch.py: dustloop frame data glossary startup active recovery hitstop (DuckDuckGo 403, no results)",
+  "websearch.py: fighting game hitstop hitlag frames definition (no output)",
+  "websearch.py: Street Fighter 6 frame data hitstop (403, no results)",
+  "bing2.py: dustloop frame data hitstop (unrelated results)",
+  "bing.py: Street Fighter 6 frame data hitstop (unrelated results)",
+  "bing2.py (Japanese): \u30d5\u30ec\u30fc\u30e0\u30c7\u30fc\u30bf \u767a\u751f \u786c\u76f4 \u30d2\u30c3\u30c8\u30b9\u30c8\u30c3\u30d7 \u683c\u95d8\u30b2\u30fc\u30e0 (unrelated results)",
+  "brave.py: fighting game hitstop frames (no parsed results)",
+  "gsearch.py: fighting game frame data hitstop glossary (raw HTML, not parsed)",
+  "papers.py: fighting game frame data hit stop animation (OpenAlex 429; arXiv irrelevant)",
+  "papers.py: hit stop freeze frames game feel impact (found arXiv 2208.06155)",
+  "ytsearch.py: Tekken 8 frame data explained startup recovery hitstop (6 videos; subtitles mostly unavailable)",
+  "ytsearch.py: fighting game hitstop hitlag freeze frames explained (6 videos)",
+  "ytsearch.py: Soulcalibur VI frame data startup recovery explained (5 videos; none with subtitles)",
+  "ytsearch.py (Japanese): \u683c\u30b2\u30fc \u30d5\u30ec\u30fc\u30e0\u30c7\u30fc\u30bf \u89e3\u8aac \u30d2\u30c3\u30c8\u30b9\u30c8\u30c3\u30d7 \u767a\u751f \u786c\u76f4 (7 videos; not read)",
+  "ytsearch.py: Guilty Gear Strive hitstop frame data explained (5 videos; not read)",
+  "read: https://www.dustloop.com/wiki/index.php?title=Glossary (full)",
+  "read: https://www.dustloop.com/wiki/index.php?title=GGST/Sol (full, frame tables and hitstop levels)",
+  "read: https://web.archive.org/web/2025id_/https://wiki.supercombo.gg/w/Street_Fighter_6/Ryu/Frame_Data (full, via curl --compressed)",
+  "read: https://tekkendocs.com/t8/jin (full table)",
+  "read: https://www.ssbwiki.com/Hitlag (full)",
+  "read: https://arxiv.org/pdf/2208.06155v3 (full, 6 pages, pypdf)",
+  "read: https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (scratchpad ggxrd2.txt, limited-animation section)",
+  "read: node dev/tools/pose-read.mjs --attacks and --brief for 15 attack clips (our side)"
+ ],
+ "corrections_to_round1": [
+  "E13-feel-timing (digest line 90) says no primary fighting-game frame-data source was reachable. That is wrong for this run: the Dustloop glossary and the GGST Sol page load at the ?title= URL form (the bare /Frame_Data path returns 404), the SuperCombo Street Fighter 6 Ryu frame table loads from the 2025 Wayback snapshot when fetched with gzip decoding, and the TekkenDocs Jin table loads directly.",
+  "E4-gdc-stylised (digest line 258) lists '2-5 frame hit-stop' as a generic impact timing. Primary numbers contradict it for normal hits: GGST Sol 11 to 15 frames, Guilty Gear Xrd light attacks 7 frames and heavy about 10 (as quoted in arXiv 2208.06155, section B1.4). The 2 to 5 figure should not be used for normal hits."
+ ]
+}

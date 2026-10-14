@@ -1,0 +1,185 @@
+{
+ "talk": "Pose-Density-Based Motion Retiming for Anime-Style Tame-Tsume, Tomohiko Mukai, Hayato Okonogi (Tokyo Metropolitan University) and Akinobu Maejima (OLM Digital), ACM SIGGRAPH Asia 2026 Technical Communications (Kuala Lumpur, 1-4 Dec 2026), DOI 10.1145/3829339.3847839. Its 87-second presentation video (YouTube CMCumamjOW0) has no captions, so the 4-page preprint is the text read. Supporting Japanese texts: the Japanese Wikipedia article \u52d5\u753b (\u30a2\u30cb\u30e1\u5236\u4f5c) (in-between and tame-tsume sections) and Toshiharu Saburi, the 'obake' paper, Japanese Journal of Animation Studies 21(2), 2020 (print 2021).",
+ "read": "article/summary",
+ "summary": "No talk transcript on tame/tsume was reachable. The one relevant talk is an 87-second video with captions disabled, YouTube's transcript endpoint is blocked from this machine, DuckDuckGo returned 403, OpenAlex returned 429, and the shared WebSearch budget is spent. I therefore read the full preprint of the SIGGRAPH Asia 2026 technical communication, the most direct treatment of tame-tsume as a computable timing operation, plus two Japanese texts: the in-between and spacing sections of the Japanese Wikipedia article on in-betweening, and Saburi's obake paper. The paper defines tame as slowing a motion and tsume as accelerating it, computes a per-frame 'pose density' from summed joint displacement, and remaps time so low-density intervals expand (tame) and high-density ones compress (tsume). Keyframes pin tame to chosen poses such as full extension at impact, a monotone time map with a smoothing pass keeps those keys fixed, and only timing changes, so input poses are preserved. Its evidence is two Mixamo clips and one animator's comparison, with no user study, and its own discussion names the failure modes (a joint-speed proxy that misfires on airborne and isolated-limb motion) and calls for timing and pose to be edited together. The Japanese spacing vocabulary (even, front-packed, back-packed, both-packed, dropped in-betweens, and the per-segment spacing gauge) is the most immediately usable piece for a blind author that has to name timing rather than write numbers. Two items conflict with our rules and must be fenced: tame on a parry is slow motion (rule 2, 55 ms cap), and zero-density holds are on-twos stepping (rule 8), so tame should be a continuous slowdown at 60 Hz. The paper's constants come from Mixamo data at an unknown frame rate and should not be ported; the sign convention of its scale function looks inconsistent in my reading and needs checking. Nakamura and Matsumoto have no reachable talks: their Japanese Wikipedia entries give practice notes only, and the article says Matsumoto gives no interviews. No finding is a verified breakthrough.",
+ "findings": [
+  {
+   "title": "Pose-density time map: tame and tsume as a computable retime",
+   "what": "Per frame, D(f) is the sum over joints of the world-space displacement |p_j(f+1)-p_j(f)| (L2). Pose density rho(f) = D(f)(F-1)/sum D, the number of equalized frames an input frame occupies. The cumulative sum is a time map from equalized to input time, and retiming means editing rho and re-integrating. Only the time map changes, so the key poses are preserved. The paper uses this on joint-speed sums over the whole body.",
+   "evidence": "Preprint section 3.1 (p2), eq. (1); introduction (pp1-2) for the tame/tsume definitions and their link to slow-in/out, anticipation and follow-through.",
+   "for_us": "Our clips are sparse keys, so the rig can produce world joint positions at 60 Hz. Compute D offline at build time (rule 10: no per-frame cost on the phone) and bake a per-clip time map applied to sampling time before the monotone-cubic evaluator, so the keys stay put and only the timing around them changes. Fences: apply only to non-parry moves (rule 2: a parry gets no slow motion, its freeze stays at 55 ms), and never delay the moment of contact against player input (rule 6).",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "Keyframe-anchored tame: name the hold pose, not the frame count",
+   "what": "The author marks which keys should linger. Stationary intervals are detected where the retimed index advances less than a threshold (the paper uses 0.3 frames), and a piecewise-linear map through (input key time, retimed key time) pins the marked poses. The worked example slows the punch at full extension (impact) and speeds the extension and retraction, and the kip-up is pinned at the leg-drawn, ground-contact, lowest-hip and guard poses.",
+   "evidence": "Section 3.3 (p3), eqs. (2)-(4); section 4 (pp3-4), punch combo (fig. 4) and kip-up (fig. 3).",
+   "for_us": "This maps directly onto sparse keys: a key flagged as a hold reduces the slope of the time map near its time. The blind author only names the hold key (impact, guard, end of retraction) and never writes frame counts. Keys flagged this way are also the natural place to check the 55 ms parry cap.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "Smoothing a time map so joins do not skip or jerk",
+   "what": "A piecewise remap leaves kinks in the time map that show as frame-skipping. The paper applies a moving average with endpoint padding, then re-optimises with the key values fixed and a minimum time progress between frames, so the map stays monotone and non-negative (monotonicity and non-negativity are required throughout, to prevent reverse playback and extrapolation).",
+   "evidence": "Section 3.4 (p3); section 3.2 (p3) for the non-negativity and monotonicity constraints.",
+   "for_us": "Any warp we add to the evaluator must keep time monotone, and the join speeds between tame and tsume segments should be continuous. Add this as a check: plot the time-warp slope and the hand/blade speed across joins in the moves scenario or clip-lint.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "A four-number tame/tsume knob family and one stationary threshold",
+   "what": "The density is scaled by a cubic-spline function with four parameters: offset_in, offset_out, scale_min, scale_max. The experiments used (0.3, 1.0, -0.2, 1.3) and a stationary threshold of 0.3. Densities below offset_in get scale_min (negative, which inserts zero-density frames in proportion to the magnitude, so a hold), densities above offset_out get scale_max, and a blend lies between. The exact exponent of the inserted-frame count is garbled in my text extraction.",
+   "evidence": "Section 3.1, fig. 2 (p3); section 3.2 (p3); section 4 (p3) for the constants.",
+   "for_us": "Four knobs plus one threshold fit the bounded-parameter budget for a blind author, and each knob has a feel meaning (how much tame, how much tsume, where the cut-off sits). Caveat: as written, scaling high-density frames up gives them more equalized frames, which reads as slower, the opposite of the stated tsume, so the sign or inverse convention must be checked against the figures before porting. Do not port the constants.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "Known failures of a joint-speed proxy, and the weighting the authors propose",
+   "what": "A whole-body speed sum treats every airborne interval with fixed joint rotations as a tsume target, so jumps and falls are compressed wholesale. A moving isolated limb is also compressed even when it is the key action, such as a punch arm. The authors name centre-of-mass displacement, changes in moment, and ground-contact state as the next measures to add.",
+   "evidence": "Section 5 Discussion (p4).",
+   "for_us": "Use a weighted measure rather than a plain sum: blade tip and hands for strikes, hips and centre of mass for travel, foot contact state for landings. Test the weighting on the jump, a landing and the Vee kick in the moves scenario before trusting it.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "Anchor slow-in/out to key poses, not to speed minima",
+   "what": "Earlier cartoon filters put slow-in and slow-out at local speed minima (the animation bilateral filter of Kwon and Lee 2011, and the cartoon-filter line of work). The paper argues this misaligns with semantically important poses such as the moment of a punch impact, because small motion elsewhere shifts the speed minimum by a few frames. Its keyframe constraint is the fix.",
+   "evidence": "Section 2 (p2) on the earlier filters; section 3.3 (p3).",
+   "for_us": "Our ease curves should not be derived from speed minima, which can land on the wrong frame at impact. Flag any automatic ease pass that takes its anchor from velocity.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "Couple timing edits with pose edits; retime body parts on their own time surfaces",
+   "what": "The animator who hand-retimed the four-punch combo said time-only edits were hard, and poses changed as the timing did. The paper's stated future work is to edit pose and timing together (staggered poses, Coleman et al. 2008) and to retime each body part independently (bilateral time control surfaces, Yoo et al. 2015).",
+   "evidence": "Section 4 (p4) and section 5 (p4), with the reference list.",
+   "for_us": "Our kinetic-chain delays are already per channel. Treating each delay as a per-body time surface (hands leading, hips lagging, blade trailing) is the direction the paper names as open. The authoring tool should let a retime change a pose and a pose change move the timing. This is an extension of an existing system, not a new one.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "Zero-density frames as a stepping meter; tame as a continuous slowdown",
+   "what": "In the animator's on-twos punch edit, the pose-density plot is striped: frames where no pose changes appear as zero-density frames. The paper's tame inserts zero-density frames, so a tame is in effect a hold. Measuring density per frame therefore gives a stepping meter: counting zero-density frames shows whether a clip is effectively stepped.",
+   "evidence": "Section 4 (p4) and figure 4(c); section 3.2 (p3) on inserted zero-density frames.",
+   "for_us": "Use the count to measure any clip's stepping without changing the frame rate, which helps the open per-move stepping question (QUESTIONS 64). Rule 8 conflict: implemented as frame duplication at 60 Hz, a hold would put stripes into the motion. Implement tame as a continuous slowdown in the time warp instead, so there is no on-twos look.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "In-between spacing vocabulary: named classes the author can write",
+   "what": "From the Japanese Wikipedia article on in-betweens (\u52d5\u753b (\u30a2\u30cb\u30e1\u5236\u4f5c)): in-betweens are spaced by even division (\u5747\u7b49\u5272\u308a), front-packed (\u5148\u8a70\u3081: slow start, fast end), back-packed (\u5f8c\u8a70\u3081: fast start, slow end), or both-packed (\u4e21\u8a70\u3081: slow ends, fast middle, i.e. ease in and out). Dropped in-betweens (\u4e2d\u629c\u304d) give fewer frames in a fast passage, which reads lighter and faster. The spacing is written on the key as a gauge (\u4e2d\u5272\u6307\u793a, \u30b2\u30fc\u30b8) giving the count and each in-between's relative position; full-digital work uses an interpolation-curve diagram. The article puts a TV episode at about 3,000 to 10,000 in-betweens.",
+   "evidence": "Japanese Wikipedia \u52d5\u753b (\u30a2\u30cb\u30e1\u5236\u4f5c), sections \u4e2d\u5272, \u8a70\u3081, \u4e2d\u5272\u6307\u793a, \u81ea\u52d5\u4e2d\u5272 (read via the Wikipedia API, 2026-10-14). Not a talk; a reference text.",
+   "for_us": "This is the vocabulary a blind author can fill in: for each key segment, choose even, front, back, both or drop, plus a count, instead of writing key times. Each class maps to a time map: both-pack is the F1 warp with slow ends, front and back are asymmetric warps, and drop is a faster segment time, since frames cannot be dropped at 60 Hz. This fits the 'authoring surface matters' problem better than any numeric timing.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E5%8B%95%E7%94%BB_(%E3%82%A2%E3%83%8B%E3%83%A1%E5%88%B6%E4%BD%9C)"
+   ]
+  },
+  {
+   "title": "Tame is deliberately beyond physics: keep the stylisation, guard the locomotion",
+   "what": "The Japanese article says exaggeration-oriented anime packs in-betweens so the slow part looks longer than the body's real motion would. The paper says its tsume deliberately ignores physical consistency for the same reason.",
+   "evidence": "Japanese Wikipedia \u52d5\u753b (\u30a2\u30cb\u30e1\u5236\u4f5c), \u30bf\u30e1\u30c4\u30e1 subsection; preprint section 4 (p3) on the kip-up tsume.",
+   "for_us": "Supports rule 7 (perceived speed over simulation). Caution: keep the tame and tsume warps off the procedural locomotion the user loves, where physical weight is the point; check any change with pose-read and the moves scenario.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E5%8B%95%E7%94%BB_(%E3%82%A2%E3%83%8B%E3%83%A1%E5%88%B6%E4%BD%9C)",
+    "https://mukai-lab.org/content/SA2026TechcommMukai.pdf"
+   ]
+  },
+  {
+   "title": "Term reversal: tsume and tame mean different things in cel animation and in 3DCG",
+   "what": "In cel-anime usage, tsume is the packing of in-betweens that produces the slow region, which is the tame. In 3DCG usage, tsume means shortening a section and tame means lengthening it, the reverse sense of the cel meaning. The article warns that the two senses cause miscommunication.",
+   "evidence": "Japanese Wikipedia \u52d5\u753b (\u30a2\u30cb\u30e1\u5236\u4f5c), \u30bf\u30e1\u30c4\u30e1 subsection.",
+   "for_us": "Define the terms once in the docs: tame is the slow region of a motion, tsume the fast region, and note that 3DCG usage differs. This keeps the blind author, the user and any helper agent on the same meaning.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E5%8B%95%E7%94%BB_(%E3%82%A2%E3%83%8B%E3%83%A1%E5%88%B6%E4%BD%9C)"
+   ]
+  },
+  {
+   "title": "Obake ghost frames as the integral of motion over the exposure window",
+   "what": "Saburi argues that obake (ghost) frames are not illusion props but perceptual information that identifies motion: a frame that integrates a motion over its time window carries direction, speed and acceleration. Acceleration (the second time-derivative of position) is the variable the paper says animators convey as force, citing Runeson's KSD principle. The paper also reports that animators test 2-frame shooting (12 fps equivalent on a 24 fps basis) and 3-frame shooting (8 fps equivalent) and choose the frame count and shape per scene. The paper is theory, with no viewer measurements.",
+   "evidence": "Abstract; sections 3-4 (journal pp.6-9) of the PDF at J-STAGE (read partly garbled; the argument is clear, the exact figures are from the text).",
+   "for_us": "Vee's ghosts and the echo copies from round 1 are copies of past poses. Making a ghost the swept union of sub-frame samples across the frame interval, with extent and opacity tied to acceleration, makes it carry motion information instead of being a copy, and it stays at 60 fps with no on-twos. Also check attacks with an acceleration plot of the blade tip and hands, not only a speed plot.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/jjas/21/2/21_210201/_pdf/-char/ja",
+    "https://doi.org/10.34370/jjas.21.2_3"
+   ]
+  },
+  {
+   "title": "Nakamura: blur lines and a speed contrast within one move",
+   "what": "The Japanese Wikipedia article on Yutaka Nakamura (\u4e2d\u6751\u8c4a) says his signature is motion with contrast in tempo: blur lines and slow-motion passages, and that his action key art on Cowboy Bebop made him known. It also says he draws square debris pieces, which he admits to copying. Talks exist (a 'Speed/Scale Contrast' study video from 2023, and two 2024 video essays), but no captions were reachable, so none was read.",
+   "evidence": "Japanese Wikipedia \u4e2d\u6751\u8c4a (\u30a2\u30cb\u30e1\u30fc\u30bf\u30fc), \u4eba\u7269\u30fb\u4f5c\u98a8 section. Video metadata only: C09ZMD9_D9I, C-XJx5zp4P8, p8scn9zyvJA.",
+   "for_us": "Supports a contrast pair inside one move (a fast swing against a held pose) instead of a constant rate, with round 1's motion streaks as the render side. This is a practice note, not a measured rule.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E4%B8%AD%E6%9D%91%E8%B1%8A_(%E3%82%A2%E3%83%8B%E3%83%A1%E3%83%BC%E3%82%BF%E3%83%BC)"
+   ]
+  },
+  {
+   "title": "Matsumoto: rough key pass as previz for the 3D pass, checked in camera space",
+   "what": "The Japanese Wikipedia article on Norio Matsumoto (\u677e\u672c\u61b2\u751f) describes fast, high-volume key animation with action and effects, a strong sense of space that draws 3D camera work into the drawing, and rough key drawings used as the guide for the CG animation of one episode of Land of the Lustrous (episode 8). The article says he gives no interviews or photographs, so no talk exists.",
+   "evidence": "Japanese Wikipedia \u677e\u672c\u61b2\u751f, \u4eba\u7269\u30fb\u4f5c\u98a8 section and the \u5b9d\u77f3\u306e\u56fd note (read via the Wikipedia API, 2026-10-14).",
+   "for_us": "Supports a workflow where the blind author writes a rough key pass checked in camera space, and the 3D pass is derived from it. Our look-with-the-right-eyes tools (pose-sheet, the camera trace) are the check for that pass.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E6%9D%BE%E6%9C%AC%E6%86%B2%E7%94%9F"
+   ]
+  }
+ ],
+ "found": [
+  "https://mukai-lab.org/publications/sa2026techcomm-tame-tsume/ (project page, read)",
+  "https://mukai-lab.org/content/SA2026TechcommMukai.pdf (preprint, full text read)",
+  "https://www.youtube.com/watch?v=CMCumamjOW0 (presentation video; metadata and description only, no captions)",
+  "https://ja.wikipedia.org/wiki/%E5%8B%95%E7%94%BB_(%E3%82%A2%E3%83%8B%E3%83%A1%E5%88%B6%E4%BD%9C) (in-between and tame-tsume sections, read via the Wikipedia API)",
+  "https://www.jstage.jst.go.jp/article/jjas/21/2/21_210201/_article/-char/ja/ (abstract page)",
+  "https://www.jstage.jst.go.jp/article/jjas/21/2/21_210201/_pdf/-char/ja (Saburi, full text read, partly garbled)",
+  "https://ja.wikipedia.org/wiki/%E4%B8%AD%E6%9D%91%E8%B1%8A_(%E3%82%A2%E3%83%8B%E3%83%A1%E3%83%BC%E3%82%BF%E3%83%BC) (read via the Wikipedia API)",
+  "https://ja.wikipedia.org/wiki/%E6%9D%BE%E6%9C%AC%E6%86%B2%E7%94%9F (read via the Wikipedia API)",
+  "https://www.ghibli.jp/ged_01/30special/000595.html (in-between column; generic, no tame content)"
+ ],
+ "leads": [
+  "Paper references (all cited by the preprint, none read here): Koie, Konma and Kondo 2004, motion emphasis filter (SIGGRAPH 2004 Sketches); White, Loken and van de Panne 2006, slow-in and slow-out cartoon filter (SIGGRAPH 2006 Posters); Kwon and Lee 2011, animation bilateral filter (Graphical Models 73(5):141-150); Wang et al. 2006, cartoon animation filter (ACM TOG 25(3)); Coleman et al. 2008, staggered poses (SCA 2008, pp.137-146); Yoo et al. 2015, bilateral time control surfaces (Computers and Graphics 47:59-67); McCann, Pollard and Srinivasa 2006, physics-based motion retiming (SCA 2006); Bienvenu et al. 2024, expressive animation retiming from impulse-based gestures (MIG 2024).",
+  "Preprint DOI 10.1145/3829339.3847839; the lab's slides link is listed on the project page but did not resolve to a URL I could fetch.",
+  "Saburi's obake paper DOI 10.34370/jjas.21.2_3 (journal of animation studies) for the full argument.",
+  "Imai's digital art book with his X-sheets (E-SAKUGA, noted in RESEARCH.md) would give real per-cut hold counts; it is a paid book, so it needs the user's approval before buying.",
+  "YouTube videos with no captions reachable from this machine (transcript endpoint IP-blocked): J Light Studio kEdujT3e0ys (12-minute game-animator breakdown of fast attacks in Genshin Hu Tao and Wuthering Waves Danjin; the closest match to Vee and the parry work); Hobbes Sakuga C-XJx5zp4P8 (Nakamura); poipop_ p8scn9zyvJA (Nakamura's 12 action principles); SenseofNone C09ZMD9_D9I (speed/scale contrast study).",
+  "Dong Chang cob2P5UJ5B4 (Japanese timesheet and camerawork basics, part 1): timesheet vocabulary such as pans and transitions; not read.",
+  "Sean Bires UQrvmNz6STE (Sakuga part 4, Imaishi and the Kanada school): Kanada is already covered by round 1; not read.",
+  "The 'Animator Expo' search returned fan-made Japan Animator Expo videos rather than talks; not read.",
+  "CACANi and the Japanese article's in-between automation section (\u81ea\u52d5\u4e2d\u5272) for tooling context; not read."
+ ]
+}

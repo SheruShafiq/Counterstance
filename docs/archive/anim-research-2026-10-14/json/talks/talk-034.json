@@ -1,0 +1,255 @@
+{
+ "talk": "Jonathan Cooper (Ubisoft Montreal, later Naughty Dog, Apple): \"Animating the 3rd Assassin\", GDC 2013 Animation Bootcamp (2:30-3:30pm slot), plus his Game Anim book (GAME ANIM: Video Game Animation Explained, 2nd ed. CRC Press 19 Apr 2021), his Uncharted 4 interactive-cinematics talk (Twitch Animation Exchange, Feb 2017; site HD remaster 2018), and his 2005 Basics posts",
+ "read": "partial transcript",
+ "summary": "Read in full: Cooper's own 10-page written write-up of the GDC 2013 \"Animating the 3rd Assassin\" talk (the recording is on archive.org and GDC Vault; I did not download the 500 MB mp4 and no recording transcript was pulled); a full auto-caption transcript of a 2013 iAnimate podcast interview with him on the same work; a full auto-caption transcript of a Naughty Dog-era GDC interview (undated); the full text of his Uncharted 4 interactive-cinematics talk; the book's ch.3 excerpt (12 principles); the 2013 seamless mocap cycles tutorial; his 2005 Basics series (Fast vs Slow, Making Character-Driving Fun, Mario 64, Animation Blending, IK and Weight, Flashback); the Target Game Footage excerpt (2020); Cinematics Sans Cutscenes (2010); the 2015 \"10 Years\" predictions; a third-party GDC13 summary by David Rosen (Wolfire); and a 2016 guest post by EA programmer JC Delannoy that Cooper reprinted (his words, not Cooper's). Not reached: the book itself (only excerpts and the site's chapter blurbs), and the five Dan Root YouTube videos explaining the book's five fundamentals (Feel, Fluidity, Readability, Context, Elegance): every transcript request failed with YouTube IpBlocked, so those sub-concepts are named from the Game Anim post, not explained. The Apple Vision Pro talk (Feb 2025) has only a blurb on the site, and I found no video. Nothing here is a verified breakthrough; the strongest cluster is anticipation/apex/recoil budgets, blend-data invariants, the foot-IK stop recipe, the control-return frame, and the five-fundamentals rubric.",
+ "findings": [
+  {
+   "title": "Anticipation, apex and recoil as a timing budget: short for the player, long for enemies",
+   "what": "Split every action into anticipation (lead-up), apex (the frame or window where the purpose lands, e.g. contact) and recoil (return to a pose for the next action). Player anticipation is kept short so the press reads immediately; enemy telegraph anticipation is long so the player can react. Set the average player punch or kick anticipation early in prototyping and balance every other move around it. Cooper's rule of thumb: the feel of the player character takes precedence over the aesthetics, so second passes are judged by feel. Book Principle 3 adds: longer anticipation for bigger effect, traded against risk.",
+   "evidence": "Basics: Fast vs Slow, 2005-06-11, section 'Responsiveness' (anticipation/apex/recoil and the timing-rules advice); book ch.3 excerpt, Principle 3 'Anticipation' (telegraphing longer for NPCs); AC3 write-up p.3 (anticipation, action, follow-through)",
+   "for_us": "Counterstance can tag each clip with its apex key and check the player's anticipation against a per-hero budget, with enemy telegraphs longer. Parry contact falls inside the apex window, which is where the 55 ms freeze cap applies. Consistent with rule 7 (perceived speed and impact over simulation). Nothing here conflicts with the rules.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2005/06/11/player-control-fast-vs-slow/",
+    "https://www.gameanim.com/2019/05/15/the-12-principles-of-animation-in-video-games/",
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/"
+   ]
+  },
+  {
+   "title": "Steering layer: separate accel and decel rates, a turn-rate limit, and turn animations blended by turn rate",
+   "what": "Desired speed and actual speed are separate. Acceleration and deceleration get independent rate limits, with deceleration faster ('players do not want to die running off cliffs'). A turn-rate limit in deg/s gives the feel of steering. Turn-180 and run-lean are unique animations blended in by turn rate, which keeps pivot control with the animator (run-lean was procedural tilt before). The amount of inertia is a dial set by how twitch the game is: Ninja Gaiden and DMC would suffer, Mario thrives. Mario Sunshine's instant 180 with no momentum loss is the counter-example.",
+   "evidence": "Basics: Making Character-Driving Fun, 2005-07-03, sections 'Player Control', 'NPC Movement', 'Twitch Gameplay Deciding Factor'; Basics: Mario 64 Case Study, 2005-08-25 ('Momentum')",
+   "for_us": "A hero speed governor with two time constants and a yaw rate limit gives the procedural locomotion a driver. Turn rate can blend a lean and turn clip. The inertia dial becomes a per-hero setting (rule 10). Clyde's approved feel (CS-222) must not change without an A/B and approval. The yaw limit applies to the player's own steering, so it does not break rule 5 (the camera never turns by itself).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2005/07/03/inertia-making-character-driving-fun/",
+    "https://www.gameanim.com/2005/08/25/mario-the-epitome-of-character-driving/"
+   ]
+  },
+  {
+   "title": "Foot-IK stop recipe: freeze the cycle, drop the mid-stride foot, root drop with overshoot",
+   "what": "On releasing input mid-stride, hold the current cycle frame (slowed quickly, or stopped at once by momentum). Drop each IK foot to the floor while keeping its horizontal position. Drop the root with a small overshoot bounce, which avoids the mechanical feel of a linear drop. Resume the same cycle from that held pose if the player moves again. Direction changes lock the feet's position and orientation during the weight shift. Idle legs are kept slightly bent, or the root drops by the lower IK foot's height or the incline normal, to prevent hyperextension.",
+   "evidence": "Basics: IK and Weight, 2005-10-21, sections 'IK On Inclines', 'Direction Changing', 'Momentum-Shift Weight-Taking' (Splinter Cell Chaos Theory); Cooper's Naughty Dog interview [10:15] (sat beside the physics programmer through production)",
+   "for_us": "Counterstance already has a stop 'rock' (js/anims.js ~L480-484): a spring with stiffness 130 and damping 7 (zeta about 0.31) that moves only chest lean. Cooper's recipe adds the feet and root: freeze the cycle, drop the mid-stride IK foot, and let the root settle with overshoot. That is the missing half of the stop for procedural locomotion (the user loves this). Test on one hero before any feel pass.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.gameanim.com/2005/10/21/splinter-cell-ik-and-weight/"
+   ]
+  },
+  {
+   "title": "Blend-data invariant: the outgoing clip must still have data for the whole blend",
+   "what": "If the outgoing clip has fewer frames left than the blend duration, the blend's slave runs as a static pose with zero velocity, causing a speed discontinuity. Fix: start the blend early enough that the slave still has data for its whole length, or vary the blend length dynamically. Also author so that no vital pose (anticipation, contact) falls at the start of a clip until the blend weight is high; otherwise the anticipation never reads (the baseball example).",
+   "evidence": "Common Mistakes in Game Animation, guest post by EA programmer JC Delannoy, reprinted by Cooper 2016-09-30, sections 'Have enough frames of animation to cover blending out' and 'Avoid losing interest motion while blending into assets' (speed chart)",
+   "for_us": "A lint rule: remaining clip frames minus blend start must be at least the blend duration, and no contact or anticipation key in the first N frames of a clip that will be blended into. It fits the existing clip-lint tool. Note: this is Delannoy's writing, not Cooper's.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2016/09/30/common-mistakes-game-animation/"
+   ]
+  },
+  {
+   "title": "Blend rules: equal-length cycles, similar actions, phase-matched passing poses, playback-rate scaling",
+   "what": "Two golden rules for blending cycles: cycles of equal length, and actions that are not too dissimilar (a kick blended with a punch gives nothing useful; high and low kicks blend if synced). Sync by scaling the faster cycle at export, or better by a time-warp curve per clip (Kovar's registration curves) that drives playback rate by blend weight and syncs key frames. Match the passing pose (e.g. right foot up). Walk to jog fails because the walk's passing pose is the highest point while the jog's matching frame is the lowest weight-taking frame, so the blend planes without bounce.",
+   "evidence": "Basics: Animation Blending, 2005-06-19, sections 'Action Synchronising', 'Action Similarity', 'Playback-Rate Scaling'",
+   "for_us": "A lint for procedural or keyed gait blends: check cycle duration and passing-pose phase before a blend is allowed, and add a per-clip time-warp curve if the gaits differ. Keeps blends in one family (see the variety finding). Cooper's own warning on walk-to-jog suits a phone budget, since extra intermediate clips cost memory.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2005/06/19/blending-the-future-of-non-linear-animation/"
+   ]
+  },
+  {
+   "title": "Control-return frame: follow-through plays out after the player regains control",
+   "what": "Give each clip a frame at which the player can start the next action, separate from the clip's end. If no input comes, the follow-through and recovery play out in full; if input comes, the clip hands over. Without this, the animator must shorten the follow-through to keep responsiveness. Related: fast in, slow out. A sword swung at full speed looks light, so weight is added in the follow-through (fast in, slow out), and holding a pose after a swing lets the player read it.",
+   "evidence": "Book ch.3 excerpt, Principle 5 'Follow-Through & Overlapping Action' (control-return frame paragraph), Principle 6 'Slow In & Slow Out' (sword swing, fast in / slow out), Principle 10 'Timing' (holding a pose after a sword swing)",
+   "for_us": "Per-clip control frames for parry and attack recovery, read by the state machine, with recovery authored in full. Holds are fine as animation time, but the 55 ms freeze cap still governs parries, and no slow motion (rules 2 and 4).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2019/05/15/the-12-principles-of-animation-in-video-games/"
+   ]
+  },
+  {
+   "title": "Physics only on follow-through and secondary parts; AC3 rejected unanticipated physics reactions",
+   "what": "AC3 tried many physics and procedural techniques and rejected most, because characters 'mindlessly react to the environment and never anticipate anything'. Kept: a procedural lean and foot placement for turns (tuned against mocap), a procedural body layer for jumps and landings, and physics on cape, fringes, weapon attachments and hood. Climb follow-through used physics so the character keeps momentum without stopping, which also saved authoring follow-through clips. Impacts are animated first; physics adds the follow-through.",
+   "evidence": "AC3 write-up p.3 (follow-through as weight; 'technology to specifically handle that'), p.5 ('physics via follow-through' on climb); Wolfire GDC13 summary of Cooper's talk (rejected techniques, procedural layers, secondary animation)",
+   "for_us": "Corroborates the springs layer (E11): only secondary chains get springs, the strike stays keyed, and the spring's trailing lag is compensated (lead). Adds Cooper's rejection evidence against unanticipated reactions, relevant to parry impacts.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/",
+    "http://blog.wolfire.com/2013/04/GDC13-Summary-Animation-Bootcamp-Part-4-6"
+   ]
+  },
+  {
+   "title": "Author posture and weight first, timing second; decompose a take into phases; plus the action",
+   "what": "AC1 animators acted in suits, slower than life, with focus on posing, weight shift and momentum, not timing. For AC3, every mocap take was sped up 15% as a starting point, then each stage exaggerates and plusses movements and adjusts timing for impact. Takes were cut up and reshuffled, so animators reassembled each action from component parts. Plusing (holding apex longer, extra exaggeration) is the standard way to sell an action at distance.",
+   "evidence": "AC3 write-up p.6 ('AC1 Mocap'), p.7 ('Fight Mocap Process': sped up 15%, cut up and reshuffled takes); Book Principle 11 'Exaggeration' (plusing, holding the apex)",
+   "for_us": "For a blind LLM author, separate the pose authoring from timing: author apex and recoil poses first, then set phase durations as numbers. Use a global plus knob (speed-up percent, apex hold) for attacks. The 15% speed-up must not touch parries (rules 2 and 4). AC3's slo-mo for pained expressions conflicts with rules 2 and 4 and is not allowed.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/"
+   ]
+  },
+  {
+   "title": "Stance and silhouette derived from the weapon and the character's story, then carried by every clip",
+   "what": "Silhouette was AC's #2 brand element, so each animator owns the character's dimensions and silhouette. The Assassin was made an 'Agile Brute': tight bands on arms and legs evoke musculature, and the wrestler build justifies brawling moves. The tomahawk replaced the hidden blade and made him closer to the ground and feral. Story posture is baked into every cycle: Connor's shoulder-forward, struggling-through-the-world posture, applied to all walk and run variants. Raised shoulders and a head tilted down on the first cycle frame give the 'heroic' look.",
+   "evidence": "AC3 write-up p.2 (silhouette, 'every animator should take responsibility'), p.3 ('Agile Brute', 'tight bands'); podcast [21:27] (tomahawk, closer to the ground, feral); Naughty Dog interview [11:15]-[12:17] ('struggling through the world'); book Principle 9 (appeal, simple silhouettes) and Principle 12 (solid drawing, body mechanics)",
+   "for_us": "Ink silhouettes lit by rim light in the dark mean the silhouette is the read. Derive stance from blade length and hold, then apply it as a base offset to every clip. Test with a silhouette or x-ray sheet at distance (pose-sheet). Story posture as base is inside rule 6 (story first) and does not change approved bodies without approval.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/",
+    "https://www.gameanim.com/2019/05/15/the-12-principles-of-animation-in-video-games/"
+   ]
+  },
+  {
+   "title": "The book's five fundamentals as a review rubric (Feel, Fluidity, Readability, Context, Elegance)",
+   "what": "Cooper's book sets out five new fundamentals for games, reinterpreting the classic 12. Each has three sub-concepts: Feel (Response; Inertia and Momentum; Visual Feedback); Fluidity (Blending and Transitions; Seamless Cycles; Settling); Readability (Posing for Game Cameras; Silhouettes; Collision and Center of Mass/Balance); Context (Distinction vs Homogeneity; Repetition; On-screen Placement); Elegance (Simplicity of Design; Bang for the Buck; Sharing and Standardisation). Only the names are verified here: the sub-concept text was not reached (see gaps).",
+   "evidence": "Game Anim post 'The Five Fundamentals Of Video Game Animation', 2020-04-04 (sub-concept list); book page gameanim.com/book ('The 5 Fundamentals'); press kit (2nd ed. CRC Press, 19 Apr 2021)",
+   "for_us": "Use the five as a review rubric for every new move, one line per sub-concept, before approval. It maps onto Counterstance's existing checks: Response and Inertia are the steering and stop findings above; Silhouettes and Balance are the x-ray and centre-of-mass checks from the posing track (E1); Repetition is the variety budget below. The explanatory video series by Dan Root is the best route to the text (see leads). Needs the transcript before it is trusted in detail.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2020/04/04/the-five-fundamentals-of-video-game-animation/",
+    "https://www.gameanim.com/book/",
+    "https://www.gameanim.com/press-kit/"
+   ]
+  },
+  {
+   "title": "Variety budget: spend cycles where the player looks; blend only within families of similar actions",
+   "what": "Polish and variety go to the parts the player sees most (walk and run, Connor's sprint): the walk and run were rebuilt as multi-step cycles, eight variants even when going straight, to break repetition. Jumps were a hybrid: groups by height and distance, blending only similar actions, with lone long jumps played alone and stretched. AC3 had 16 jump lengths that all blend. Transition counts grow fast: about 60 animations per move, and a knife throw alone needs about 15 transitions out.",
+   "evidence": "Naughty Dog interview [9:13]-[10:15] ('you don't polish everything equally'; eight cycles for walk and run); AC3 write-up p.4 ('Jump Variety' hybrid system); podcast [27:33] (16 jump lengths) and [30:36] (60 animations per move, knife throw 15 transitions)",
+   "for_us": "Keyed-pose libraries (about 34 numbers per key, authored blind) should be grouped into families. Blend only within a family, and spend the cycle budget on the player's most frequent moves (approach, guard, step). Transition counts grow combinatorially, so an intent-level family structure beats a long list of pairwise transitions. Fits the phone budget (rule 10).",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/",
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/"
+   ]
+  },
+  {
+   "title": "IK always on for the hero; per-move validity by slope and angle",
+   "what": "IK is on for Connor all the time, not only when standing still: feet stay planted on slopes and stairs, and fights angle the upper body to aim at opponents. Not every move is shown everywhere: on a slope, a stab to the head fails but a slash across the body still works, so moves that look wrong at an angle are turned off. Climbing used 45-degree animations for faster movement in any direction. Trees were run along branches, with rules: no rope swings, at most two or three swings in a row.",
+   "evidence": "Podcast [35:42]-[36:42] (IK always on; stab fails on slopes, slash works); AC3 write-up p.4 (V-shapes, trunk-around, monkey-bar limit of three) and p.5 (climb 45-degree animations)",
+   "for_us": "A per-move terrain-angle validity mask decides which moves can be chosen. Always-on foot IK on the hero costs on phones, so measure first. Consistent with rule 7 (perceived speed and impact over simulation).",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/"
+   ]
+  },
+  {
+   "title": "In-scene authoring machinery: action-pack references, directional gestures, additive partial sets, scrub-driven frames",
+   "what": "Every scene has action-pack (AP) references, so animations play relative to a locator that can sit on a moving object (a jeep, a collapsing building); Uncharted 4 allowed three APs per scene. A directional gesture is the same action authored three times (centre, left, right) and blended by orientation. Additive partial sets are defined at export (a spine lean is additive; a head and arm partial takes over fully while the driving arms keep the underlying anim). A scrub frame is a function of player input: the squeeze-through plays forward with stick input and reverses. When stopped, an IK hand track holds the wall and an additive breathing layer keeps the character alive. A companion's offset reacts to the player.",
+   "evidence": "Uncharted 4 interactive cinematics talk (Twitch Animation Exchange, Feb 2017; full transcript on gameanim.com 2018-03-09), sections 'Setup', 'Alignment', 'Gestures', 'Scrubbing & Blending'",
+   "for_us": "Partial sets map onto Counterstance's channel groups (hips, chest, head, hands, feet) as masks. The scrub-driven frame suits a held action such as a brace that depends on input. Story scenes (rule 6) can use unique authored scenes; gameplay should stay systemic (AGENTS 4.1). Cooper found 20 unique buddy-boost scenes easier to maintain than one system, which is a real tension to decide in the open.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gameanim.com/2018/03/09/interactive-cinematics-in-uncharted-4/"
+   ]
+  },
+  {
+   "title": "Transitions into and out of scenes: a set of pre-set gameplay camera presets, and cuts only after a player-initiated action",
+   "what": "Uncharted 4 used about 30 gameplay camera presets to move in and out of scenes, so the camera does not make fast jumps near interact points. Full scenes are cut in only after a player-initiated action (vault, mantle, jump-down), never as a surprise. Motion recorded from the game is brought back into the authoring tool to set in and out points, so the scene starts and ends on the same motion. Multiple APs let a scene start from whichever side the player approaches.",
+   "evidence": "Uncharted 4 talk, sections 'Transitions' and 'Alignment'; Cooper's 2010 write-up Cinematics Sans Cutscenes (cutscenes are 'imposed cinematography' and opt-out)",
+   "for_us": "Presets must change offset, zoom and composition only, never yaw (rule 5). Cuts only on player-initiated actions fit rule 6. Recording the game's motion back for in and out points fits the 'everything is code' pipeline.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gameanim.com/2018/03/09/interactive-cinematics-in-uncharted-4/",
+    "https://www.gameanim.com/2010/04/23/cinematics-sans-cutscenes/"
+   ]
+  },
+  {
+   "title": "Simulate, then key on top; invisible proxies drive the sim; fail-states for action scenes",
+   "what": "Cooper runs the simulation as if it were mocap, then keyframes over it to add weight and land the pose the camera needs. He does not try to art-direct a sim by hitting objects; he uses invisible proxies (cubes) to throw the truck, and an invisible one pushes the cargo. Action scenes need fail-states, because the one player who tries to break the scene is usually a developer.",
+   "evidence": "Uncharted 4 talk, sections 'Simulation' and 'Fail-states'",
+   "for_us": "Bake the springs, cloth and hair output into clip keys so a blind author can edit a base instead of a live sim. Use invisible proxies to drive a secondary layer from an impact. Fail-states are a test-design item for co-op.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2018/03/09/interactive-cinematics-in-uncharted-4/"
+   ]
+  },
+  {
+   "title": "Authoring at scale: rule-based checks over every clip, notes on every check-in, critique in the live viewer",
+   "what": "Write verification and fix-up scripts over all animation assets, and fix data proactively: the whack-a-mole of problems found one at a time costs far more. Re-run all checks whenever new animations arrive. On the AC3 team, a weekly critique showed only the items that needed feedback, in Autodesk's FBX viewer, which lets people turn the live file from every angle (not as video). Uncharted animators add a note to every check-in because they jump between versions.",
+   "evidence": "Common Mistakes (Delannoy, 2016-09-30), section 'Managing quality on large amounts of animations'; AC3 write-up p.7 (weekly critiques, FBX converter); Uncharted 4 talk, 'Polish' (version control notes)",
+   "for_us": "Counterstance already has clip-lint and the pose-sheet x-ray. Add this round's invariants as lint rules (blend data, apex tagged, control frame present, family membership, per-move slope validity) and run them over all clips after each change. Critique the live pose in the game or the x-ray, not a video.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2016/09/30/common-mistakes-game-animation/",
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/"
+   ]
+  },
+  {
+   "title": "Per-group compression and a play-through audit for dead animations",
+   "what": "On AC3 the team hand-picked compression per animation group (right arm for weapons, high-resolution for the walk cycle) and saved about 8 MB of a 30 MB console animation budget, then raised it again for PC. Cooper's team on a sequel also played through the game to find animations that never triggered (old ones from AC1 left in) and removed them to free memory.",
+   "evidence": "AC3 write-up p.10 ('Closing': hand-pick values by type, saved about 8 MB of 30 MB); Naughty Dog interview [7:09]-[9:13] (uncompressed PC, play-through to find untriggered animations)",
+   "for_us": "Per-group quantisation and precision for the phone build (rule 10), and a coverage run that lists clips never triggered. Good for a memory budget on iPhone.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/"
+   ]
+  },
+  {
+   "title": "Target game footage: pitch with one pre-rendered long take that mimics the gameplay camera",
+   "what": "Before production, a single long pre-rendered take mocks up a typical few minutes of play, to galvanise the team and onboard hires. It must not look like a cutscene: the camera mimics a gameplay camera, and player actions must look possible in gameplay. The take is a place to make hard design calls early. Cooper's tip: play the basic cycles on the characters as they move through the world, so the cycles get built during the pitch. AC3's target video (about 7 minutes, about 30 people, seven animators, about three months) was criticised as too light and airy, which set the weight mandate.",
+   "evidence": "The Target Game Footage excerpt (2020-06-20), sections 'Assassin's Creed III (2010)' and 'Beyond Good & Evil 2' (fixed world position); podcast [19:25] (seven-minute video, three months, about 30 people); AC3 write-up p.1-2 (brand bible; target footage)",
+   "for_us": "Matches the PITCH and options-first workflow: a short take that shows a parry feel, built from the cycles that will ship. Keep the world position loose until locked. Camera moves in the take must follow rule 5.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gameanim.com/2020/06/20/the-target-game-footage/"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.gameanim.com/2014/02/11/animating-3rd-assassin/ (pages 1-10: Cooper's write-up of GDC 2013 'Animating the 3rd Assassin', full text)",
+  "https://archive.org/details/GDC2013Cooper (talk recording record; mp4 not downloaded, no transcript)",
+  "https://www.gdcvault.com/play/1017634/AI-for-Animation-Style-Transfer (GDC 2013 Animation Bootcamp schedule; Cooper 2:30-3:30pm)",
+  "https://www.youtube.com/watch?v=IwrsJsgOX2M (iAnimate podcast, 2013, auto-caption transcript read in full)",
+  "https://www.youtube.com/watch?v=RwEJ33Yeq0w (Naughty Dog-era GDC interview, auto-caption transcript read in full)",
+  "https://www.gameanim.com/2019/05/15/the-12-principles-of-animation-in-video-games/ (book ch.3 excerpt, full)",
+  "https://www.gameanim.com/2013/09/11/seamless-mocap-cycles-tutorial/ (full)",
+  "http://blog.wolfire.com/2013/04/GDC13-Summary-Animation-Bootcamp-Part-4-6 (third-party summary of the 2013 talk, full)",
+  "https://www.gameanim.com/2016/09/30/common-mistakes-game-animation/ (Delannoy guest post reprinted by Cooper, full)",
+  "https://www.gameanim.com/2005/06/11/player-control-fast-vs-slow/ (Basics, full)",
+  "https://www.gameanim.com/2005/07/03/inertia-making-character-driving-fun/ (Basics, full)",
+  "https://www.gameanim.com/2005/08/25/mario-the-epitome-of-character-driving/ (Basics, full)",
+  "https://www.gameanim.com/2005/10/21/splinter-cell-ik-and-weight/ (Basics, full)",
+  "https://www.gameanim.com/2005/06/19/blending-the-future-of-non-linear-animation/ (Basics, full)",
+  "https://www.gameanim.com/2005/06/15/flashback-a-study-in-standards/ (Basics, full)",
+  "https://www.gameanim.com/2020/06/20/the-target-game-footage/ (book excerpt, full)",
+  "https://www.gameanim.com/2018/03/09/interactive-cinematics-in-uncharted-4/ (Uncharted 4 talk, full transcript)",
+  "https://www.gameanim.com/2010/04/23/cinematics-sans-cutscenes/ (Cooper 2010 write-up, full)",
+  "https://www.gameanim.com/2015/05/29/10-years-of-game-animation/ (Cooper 2015 predictions, full)",
+  "https://www.gameanim.com/2020/04/04/the-five-fundamentals-of-video-game-animation/ (sub-concept list only)",
+  "https://www.gameanim.com/book/ and https://www.gameanim.com/press-kit/ (book facts, five fundamentals headings)",
+  "https://www.gameanim.com/2026/04/05/learnings-from-launching-the-apple-vision-pro/ (blurb only; no video transcript found)",
+  "https://www.youtube.com/watch?v=Q-ZRKHOaAOw (Dan Root, Feel: description only; transcript blocked by YouTube IpBlocked)",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/js/anims.js lines 455-484 (read-only: the stop 'rock' spring, stiffness 130, damping 7)"
+ ],
+ "leads": [
+  "Dan Root, 'Video Game Animation Study' YouTube series explaining the five fundamentals (Feel Q-ZRKHOaAOw; Fluidity ZutXSJhBTi4; Readability ynL_3zTiom4; Context w9IM-RPXmvs; Elegance ma4SoiEcKwQ). Transcripts blocked this run; retry to get the sub-concept text.",
+  "Simon Clavet, 'Motion Matching in Ubisoft's For Honor', GDC 2016 (gameanim.com/2016/05/03/motion-matching-ubisofts-honor/). Clavet also did AC3's physics.",
+  "Ian Lang (Blizzard), 'The Language of Silhouettes' (gameanim.com/2018/10/26/the-language-of-silhouettes/), summary only: silhouettes and posing for clear messages.",
+  "Mike Jungbluth (Agents of Mayhem), 'Anatomy of a Hit Reaction' (gameanim.com/2017/03/27/anatomy-hit-reaction/), summary only: impact across animation, VFX, sound and UI.",
+  "John Nesky (thatgamecompany), '50 Game Camera Mistakes', GDC 2015 (gameanim.com/2016/04/09/50-game-camera-mistakes/), summary only.",
+  "Simon Unger, 'Animating Cameras for Games', GDC 2014 (gameanim.com/2017/03/13/animating-cameras-for-games/), summary only: physical camera features for gameplay and cinematics.",
+  "Delphine Zombo, 'Strike A Key Pose', Games Gathering 2021 (gameanim.com 'Strike A Key Pose'): posing lead.",
+  "Kovar, Gleicher and Pighin, 'Motion Graphs' (SIGGRAPH 2002), and Kovar's thesis on registration curves: the time-warp blending Cooper cites.",
+  "GDC 2013 Animation Bootcamp day: Simon Unger, 'How to Get the Most Out of Your Mocap'; Amy Drobeck, 'It's Alive! Developing Animal/Creature Movement'; Ed Hooks and Mike Jungbluth, 'Designing a Performance'.",
+  "Neil Druckmann and Bruce Straley, 'Creating the Active Cinematic Experience of Uncharted 2', GDC 2010 (referenced in the Uncharted 4 talk).",
+  "Michal Mach (Naughty Dog), physics overlaid on gameplay animation in Uncharted 4 (gameanim.com/2019/01/07/physics-animation-in-uncharted-4/): stub, video only.",
+  "Cooper's 2009 MIGS talk 'Cinematics Sans Cutscenes': slides or video not reached; the 2010 write-up is read."
+ ]
+}

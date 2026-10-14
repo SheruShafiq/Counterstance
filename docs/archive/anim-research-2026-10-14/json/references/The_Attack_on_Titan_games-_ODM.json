@@ -1,0 +1,76 @@
+{
+ "ref": "Attack on Titan ODM gear: Arifumi Imai's anime action (seasons 1-3; Levi's Pain chase in S3 ep. 2, the Beast Titan cut in S3 ep. 17 \"Hero\", overall 54), with the Koei Tecmo and AoT Tribute Game versions for contrast",
+ "pose_language": "The rider is a human body first. Imai's own account (XD interview, Japanese original read in full) says the ODM movement was built from parkour footage and GoPro-style study, and that each body moves in its own way (a walking scene is cited as an example, with a quick, sharp-tempered character taking short steps and a big character taking long strides). The posture is therefore physical and specific, not a generic flying pose. The sourced rules:\n\n(1) Skill is shown by framing, not by the pose. Levi uses the full width of the screen and sometimes almost leaves the frame; ordinary soldiers stay near the centre at a speed the camera can follow (XD interview). The speed is in how much of the frame the body uses.\n\n(2) The body hangs from the wire and stays together. The gear's design (Real Sound writer's description, a secondary source) has gas canisters on both sides of the waist, wire drums at the back of the waist that pull the user up, and harness straps that run across each thigh and under each sole. The writer says the user braces against the wire by pressing the leg opposite the loaded wire into its harness and loading it. That is a braced, weight-bearing outside leg. The torso reads as one straight unit through a turn; no source describes a spine curve.\n\n(3) The hand is the weapon grip, so the arm and blade carry the shape. The Levi spin cut uses a reverse grip with the edge out (fan summary, secondary). Arms go wide for the cut.\n\n(4) Fast flight drops detail. Imai's character sheets predefine line-omission patterns for dynamic action and far shots (XD interview, Japanese original). A WIT staff interview (Otaku News) says fast action is easier to draw than slow movement because it does not need every detail.\n\n(5) Impact is shown by a one- to two-frame squash out of 24 plus screen shake on hits, not by a held pose. The foreground character gets motion blur over a full drawing (XD interview, and the blur caption on the interview page).\n\n(6) The end is given care. Imai gives landings, skids and the settle as much attention as the strike (Sakugabooru S2 notes, already in RESEARCH.md).\n\n(7) The games carry almost no pose language. The Koei Tecmo and Tribute Game sources read (aot-grapple-research.md sections 1-2) describe lines, controls and physics, not body shapes.\n\nIn short: a readable human body in a fast world. The body stays legible, the speed lives in the framing and in what the drawings leave out, and each hit is a one-to-two-frame exaggeration.",
+ "key_poses": [
+  {
+   "moment": "1. The throw: the line leaves",
+   "body": "Head and chest turn toward the anchor point first. The arm holding the launcher points straight at the target. The free arm extends out for counter-balance. Hips sit slightly low with knees bent, and the torso leans a little toward the target. [U: the grapple file's section 4 item 1 gives the head-leads and free-hand-pointing read from memory; no source gives joint values.]",
+   "timing": "Head and chest lead the line by a frame or two. [U, memory-based in the grapple file.]"
+  },
+  {
+   "moment": "2. The bite and the yank: the line goes taut",
+   "body": "The wire pulls the hips up and back from the drums at the back of the waist. Knees tuck toward the chest, arms swing back and out, and the head drops slightly and leads toward the anchor. [U: the knee tuck is from memory; the pull direction follows from the gear layout in the Real Sound source.]",
+   "timing": "Compression for one or two frames at the bite, then the body unfolds along the line. The unfold length is not sourced."
+  },
+  {
+   "moment": "3. The ride: legs together, outside leg braced",
+   "body": "The hips hang under the line. The torso leans forward toward the flight direction and goes close to horizontal at speed. Legs are close together with knees slightly bent. The leg opposite the loaded wire presses into its harness and carries the weight; the other leg trails. Arms go back and the blades trail along the forearms. [Braced leg: Real Sound writer's description, secondary. The rest: [U] from the grapple file's section 4 item 3, not verified against frames.]",
+   "timing": "Held through the arc. Stepping within the hold is not sourced."
+  },
+  {
+   "moment": "4. The turn and the gas burst",
+   "body": "The body rolls into the curve like a motorcycle rider. The outside leg braces harder and the torso sits on the inside of the arc. The head stays near level with the eyes on the next anchor. One short gas burst fires at each change of direction from the waist canisters. [The roll and head line: [U]. The burst from the waist canisters follows the gear layout, but the nozzle position is [U].]",
+   "timing": "The burst is brief, a fraction of a second, and lands on the change of direction. No frame count is sourced."
+  },
+  {
+   "moment": "5. The cut through: Levi's pass",
+   "body": "Reverse grip, edge out, arm extended wide. The torso turns about the flight line and the hips rotate with the blade. The target passes between the rider's arms during the cut, and the rider ends already past it. Pain episode (fan wiki): Levi hooks a soldier and uses him as a shield, then slices between the other two before they reload. [The sequence: fan wiki (fan-written), read via the Wayback copy. The reverse grip: secondary fan summary. The body rotation: [U].]",
+   "timing": "The cut is the peak of the beat. Frame counts are not sourced."
+  },
+  {
+   "moment": "6. The spin: Beast Titan eyes and ankles",
+   "body": "Body roughly horizontal and turning about its own long axis, arms out. The blade arcs repeatedly. The corkscrew travels along the arm. [The axis-spin read is from memory: [U]. The six seconds and the page count are from a fan blog.]",
+   "timing": "About six seconds. Per the Ameblo line-art blog, the cut fills 59 pages of line art, and some frames were combined, so the true frame count is likely higher."
+  },
+  {
+   "moment": "7. The landing and settle",
+   "body": "A one- to two-frame squash at contact (Imai's figure from the RESEARCH.md translation of the XD interview), then a skid. One gas puff brakes, the body rises upright, and the cloak settles. [The skid and puff: [U].]",
+   "timing": "The settle gets the same care as the strike (Sakugabooru S2 notes)."
+  }
+ ],
+ "rules_for_us": [
+  "Get the read from frames, not memory. Ask the user for four to six frames per beat (throw, bite, ride, turn, cut, spin, landing) from a copy they own, and say which beats matter most. We do not download footage without permission. Measure the frames with the existing video-to-motion path, and check our own clips with node dev/tools/pose-read.mjs and node dev/tools/clip-lint.mjs. Measure: hip height over leg length, torso angle to horizontal, knee bend, ankle gap (legs together), which foot is braced, blade angle to the flight line, arm span, head pitch against the torso. Third-party motion data is measurement only until its licence is checked.",
+  "Build one line-rider, then key the beats. A procedural rider reads the active line (anchor direction, speed, reel), hangs the hips under it, sets the braced foot and the lean into the arc, and writes into existing channels (hip offset, lean, roll, legs). Key only the throw, the bite, the cut, the spin and the landing. Approved verdicts keep favouring this keyed-plus-procedural shape. It slots into the layer stack already used for Vee (player.animate, veemove.js weighted layers, mixPose; digest line 449).",
+  "Close the rig gaps before the cut or the spin can read. The chest has no roll channel (the hips have roll), so a spin about the flight line needs chest roll. The head has no roll. There are no wrists or hand shapes, so the reverse grip must come from the blade roll channel (bR) with a flat grip. Reach: the cut may ask for more reach than the arm has, and the two-bone IK clamps silently (41 clips already ask for more reach than the arm has), so run clip-lint on any cut before review. There is no spine curve; keep the straight torso and do not chase a hip arch.",
+  "Camera: use offsets, lag, follow distance and FOV, never an auto-turn (rule 5). Imai's speed device is the rider drifting to the edge or out of frame while soldiers stay central. Let the faster rider's framing and lag carry that. A head-cam shot for flight speed, if built, goes behind a setting (rule 10).",
+  "Impact and timing: a one- to two-frame squash at contact, shake on hits and not on every move, motion blur on the foreground rider only. The near-black silhouettes already drop detail in fast flight. Keep the standard frame rate (rule 8). The on-ones and on-twos question for boosts is open. A listicle claims ODM boosts start on ones and ease to on twos, but it cites no source. Put it to the user as a setting to test, not as a rule.",
+  "Judge the look at phone size. The grip, blade and wire are the readable parts at speed. The near-black ink hides knees and hands, so check the silhouette with frame-metrics and the phone scenario before approving any ODM pose.",
+  "Replace the memory-based values in aot-grapple-research.md section 4 with frame-verified values for whichever beats the user picks, and log which claims are verified and which are not."
+ ],
+ "pitfalls": [
+  "Source conflict, unresolved: aot-grapple-research.md section 4 item 1 says the anchor fires from the hip launchers, not the hand. The only device description I read (Real Sound writer) says the hand-held controller fires and reels and doubles as the blade grip. Frames should decide this.",
+  "Most joint-level values for the ODM poses are memory-based. The grapple file marks them [U]. I viewed no frames, and the key poses above inherit that limit.",
+  "The listicle (fictionhorizon: intersecting vectors, boosts on ones) and the Real Sound article (writer's opinion on balance) are not artist sources. The fan wiki (Pain episode) is fan-written.",
+  "Imai's statements describe process and framing, not angles. Do not turn 'leaves the frame' into a joint value.",
+  "The look hides structure. A pose that reads in anime line art can read wrong in our near-black silhouettes: knees and hands disappear. Measure first, then check the silhouette.",
+  "History of eye-posing: the level-3 move was largely posed by eye against a single tracked beat and drew rejection. The ODM read should come from numbers measured on frames, then the user's eye.",
+  "Copyright: the footage and frames are third-party. Nothing here reproduces them; this is paraphrase only.",
+  "Research gaps, all tool-side: YouTube transcripts are blocked for this IP (youtube_transcript_api reports an IP ban). DuckDuckGo returned HTTP 403 for every query. The fandom Omni-Directional Mobility Gear page returned HTTP 402. So no video breakdown text was read, and the animator's line-art book pages and the 2012 promo cut were not reached.",
+  "The Beast cut's 59 pages over about six seconds comes from a fan blog summary. The blog says some frames were combined, so the true frame count is likely higher."
+ ],
+ "sources_read": [
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/refs/vee/aot-grapple-research.md (sections 0-4, lines 1-395, and the section headings)",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/RESEARCH.md lines 1182-1260 (Imai study) and the AoT ODM summary near lines 1724-1740",
+  "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/anim-research/r1/_digest.md (E5 anime track, lines 263-275; layer-stack line 449)",
+  "scratchpad/anim-research/xd_imai.txt (Japanese XD interview, lines 64-72, plus a term search for body, posture, parkour, GoPro and line omission)",
+  "https://blog.sakugabooru.com/2018/07/30/attack-on-titan-season-3-02-episode-39-production-highlights/ (page text via tools/page.py)",
+  "https://www.sakugabooru.com/wiki/show?title=arifumi_imai (WebFetch; no ODM detail)",
+  "https://ameblo.jp/dbfmalivahan/entry-12538758270.html (WebFetch; line-art book blog, three cuts, 59 pages)",
+  "https://realsound.jp/book/2021/10/post-881448.html (WebFetch; writer's description of the gear)",
+  "https://www.otakunews.com/Article/2132/an-interview-with-wit-studio-the-company-behind-the-attack-on-titan-anime (WebFetch; WIT staff on the gear)",
+  "https://fictionhorizon.com/25-anime-fights-with-perfect-animation-timing/ (WebFetch; uncited claims)",
+  "https://attackontitan.fandom.com/wiki/Pain_(Episode) (via tools/page.py Wayback fallback; the live page returned HTTP 403)",
+  "YouTube search result titles from tools/ytsearch.py (queries on ODM animation breakdown, Levi sakuga, 3D maneuver gear); transcripts not retrievable (IP blocked)",
+  "Marginalia search titles (queries on Attack on Titan ODM animation and pose; no page read beyond titles)"
+ ]
+}

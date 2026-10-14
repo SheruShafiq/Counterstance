@@ -1,0 +1,237 @@
+{
+ "track": "E17-web-tech-deep",
+ "summary": "No breakthrough in the web layer, but the round-1 leads now stand on primary sources, with corrections. Three things matter most. (1) The worker system round 1 called speculative already exists (CS-139: js/jobs.js, js/kernels.js; cloth is the one job), so the real next step is moving the per-frame loft (about 3,600+ vertices per body, normals and full re-upload every frame) into a kernel after an iPhone profile. (2) Our channel evaluator is exactly Fritsch-Butland slopes on a cubic Hermite segment, so glTF CUBICSPLINE export is lossless for scalar channels (glTF 2.0 Appendix C.5; rig.js cvSlope/herm). (3) The GL and WebGPU limits are now primary-sourced: ES 3.0 guarantees 256 vertex uniform vectors (64 joints as mat4, 128 as dual quaternions), and WebGPU's vertex-stage storage defaults to 0 but compute-to-vertex needs no vertex-stage storage. Two cheap checks on the phone are worth more than a port: whether iOS rAF timestamps quantise dt on an isolated page (Safari 27 notes fix exactly that), and whether the cloth worker falls back inline on Safari 27. WebGPU is a large renderer switch (about 76 shader-hook lines, a post stack), not the next step. Licences: the Mixamo FAQ allows commercial game use and the CMU FAQ allows redistribution, but the Adobe terms remain unread. Search was largely unusable this run (16 attempts: DuckDuckGo 403, OpenAlex 429, junk from Bing and Google); the findings come from about 20 direct primary reads.",
+ "findings": [
+  {
+   "title": "Our loft is the one per-frame CPU cost the worker system does not cover",
+   "what": "CS-139 already gave us workers: js/jobs.js and js/kernels.js, with cloth as the one job (dress.js:1761). The loft is still on the main thread. Loft.ring (dress.js:163) calls a closure per vertex, Loft.commit (dress.js:167) recomputes every normal from neighbouring vertices, and both attributes are re-uploaded each frame (DynamicDrawUsage). The 10 literal-size loft calls total about 3,589 vertices (R x (S+1)); variable-size tubes come on top, so a body is probably 4,000 to 5,000 vertices. Not measured.",
+   "evidence": "rg over js/dress.js for loft(R, S) literals; kernels.js header rules (a kernel is self-contained: no outside state, arrays written by a worker must be Jobs.f32/i32); jobs.js:14 uses shared memory only when crossOriginIsolated; cloth (dress.js:1761) is the only live job.",
+   "sources": [
+    "js/jobs.js (header, lines 1-11; run/join at 36-45)",
+    "js/kernels.js (header; cloth kernel at line 42 substep logic)",
+    "js/dress.js:153 (class Loft), 163 (ring), 167 (commit), 1761 (Jobs.run cloth)"
+   ],
+   "for_us": "Move the loft into KERNELS.loft that takes numbers only. The main thread solves the joint frames (about 40 per body, from solveRig) into Jobs.f32; the worker writes positions and normals into Jobs.f32 arrays; join at the draw, as cloth does. The port is closure by closure: lr, ar, sstep, limbFrame, Chain.at and each part's r(u, th) become parameter lists. Profile on an iPhone first (AGENTS rule 10): time ring() plus commit() per frame, because the kernel only pays if that cost is large.",
+   "potential": "medium",
+   "cost": "large",
+   "confidence": "high",
+   "conflicts": "Rule 12: the port must reproduce every approved body, proved by equal fingerprint hashes before it becomes the default. A late join costs frames, so join at the draw, not earlier."
+  },
+  {
+   "title": "A vertex-shader loft fits GL's guaranteed uniform budget; the normals are the hard part",
+   "what": "OpenGL ES 3.0 Table 6.28 (the base WebGL 2 uses) lists MAX VERTEX UNIFORM COMPONENTS 1024 and MAX VERTEX UNIFORM VECTORS 256 as implementation minimums (vectors = components / 4). A mat4 per joint takes 4 vec4, so 64 joints fit; a dual quaternion takes 2 vec4, so 128 fit. Kavan, Collins, Zara, O'Sullivan (I3D 2007, dual-quaternion skinning): joints are sent as 2x4 uniforms; the shader pseudo-code (sec. 3.3) normalises without a full dual-quaternion normalisation and uses the rigid matrix M for normals too. Their Fig. 11 (Pentium 4 3.4 GHz, GeForce 6600 GT, 5,002 vertices, 54 joints): GPU linear blend 0.32 ms, direct quaternion 0.39 ms, DLB 0.46 ms; CPU DLB 5.07 ms, log-matrix 11.78 ms. The bar-to-label mapping is read from the extracted chart text and should be checked on the figure.",
+   "evidence": "ES 3.0 spec PDF (Table 6.28, lines 9883-9913 of the extraction; vector rule at section on uniform variables); Kavan PDF sections 3.3 and 4 and Fig. 11.",
+   "sources": [
+    "https://registry.khronos.org/OpenGL/specs/es/3.0/es_spec_3.0.pdf",
+    "https://users.cs.utah.edu/~ladislav/kavan07skinning/kavan07skinning.pdf (sec 3.3, sec 4, Fig 11)"
+   ],
+   "for_us": "Our roughly 40 joint frames take 80 vec4 as dual quaternions or 160 as matrices, inside the 256 guaranteed. Round 1 said a mat4 per joint could exceed the limit at higher joint counts; it only does above 64 joints. The shader loft must also recompute normals. commit() takes them from neighbouring vertices, so a shader needs the surface evaluated at (u+-e, v+-e) (four extra evaluations per vertex) or analytic derivatives. The closures must be ported to GLSL, not run. The 2007 numbers show skinning on the GPU is nearly free, so the entire gain is the CPU side in finding 1.",
+   "potential": "medium",
+   "cost": "large",
+   "confidence": "high",
+   "conflicts": "Rule 12 as in finding 1. The GLSL loft is a second copy of the loft math; keep the JS loft as the reference for fingerprint checks until the shader matches it."
+  },
+  {
+   "title": "WebGPU can run the loft as compute into a buffer the draw reads as vertex input, with no vertex-stage storage",
+   "what": "WebGPU spec limits: maxStorageBuffersInVertexStage has default 0 (maximum 8); maxUniformBufferBindingSize defaults to 16384 bytes (maximum 65536). Usage rules are per usage scope: a buffer can be bound as storage in a compute pass and read as vertex input in a later render pass, so one buffer carries STORAGE and VERTEX usage (spec 'compatible usage list'). Safari: WebGPU shipped in Safari 26.0 ('In September 2025, Safari 26.0 added support for WebGPU', WebKit Features for Safari 26.2, 12 Dec 2025). Safari 27.0 notes include 'Restored maxStorageBuffersInFragmentStage and related WebGPU limits' (160800947), so limit reporting regressed in some build. three r170's WebGPURenderer falls back to the WebGL2 backend when navigator.gpu is missing (three.webgpu.js, WebGPURenderer constructor, getFallback).",
+   "evidence": "W3C WebGPU spec text (limits table, usage rules at the compatible-usage-list section); WebKit blog posts 17640 (26.2) and 18325 (27.0); three@0.170.0 build/three.webgpu.js (1.68 MB unminified).",
+   "sources": [
+    "https://www.w3.org/TR/webgpu/",
+    "https://webkit.org/blog/17640/webkit-features-for-safari-26-2/",
+    "https://webkit.org/blog/18325/webkit-features-for-safari-27-0/",
+    "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.webgpu.js"
+   ],
+   "for_us": "A compute loft needs the port in finding 2 plus WebGPU. The larger cost is the renderer: about 76 lines use ShaderMaterial, onBeforeCompile or gl_FragColor across seven files (title.js 26, descent.js 15, render.js 11, world.js 9, dress.js 7, fx.js 6, town.js 2). The post stack is EffectComposer, RenderPass, UnrealBloomPass, ShaderPass and OutputPass (render.js:342; title.js:590-634, where roundBloom subclasses UnrealBloomPass's prototype). three.webgpu.js is a standalone bundle with its own core, so it cannot share a page with three.module.js: one import, all or nothing. Recommend finding 1 and finding 2 first; WebGPU is a separate decision for the user.",
+   "potential": "medium",
+   "cost": "huge",
+   "confidence": "high",
+   "conflicts": "Rule 10 (phones must perform): WebGPU on an iPhone running Safari 26 or 27 is untested here, and the WebGL2 path stays the baseline."
+  },
+  {
+   "title": "glTF CUBICSPLINE carries our channel curves exactly: our slopes are Fritsch-Butland and our segments are cubic Hermite",
+   "what": "js/rig.js:49 cvSlope returns (S0*S1)/(a*S1+(1-a)*S0) with a=(1+T1/(T0+T1))/3, and 0 when either secant is not positive (a turn). Expanded, that is Fritsch-Butland's weighted harmonic mean 3(h0+h1)S0S1/((2h1+h0)S1+(h1+2h0)S0); checked numerically at h0=0.2, h1=0.5, S0=1, S1=3: both give 1.4. js/rig.js:46 herm(u,a,b) is the cubic Hermite on [0,1] with end slopes per unit u. glTF 2.0 Appendix C.5: v(t) = h00 v_k + t_d h10 b_k + h01 v_k+1 + t_d h11 a_k+1, where tangents are values per second and rotation output is normalised. So the stored tangent is m_k (value per second) on both sides, with no scaling. three r170 GLTFLoader (GLTFCubicSplineInterpolant, outTangent times td) implements the same formula.",
+   "evidence": "glTF 2.0 spec HTML Appendix C.5 (read in full); js/rig.js lines 46-49; GLTFLoader.js r170 lines 2074-2132.",
+   "sources": [
+    "https://www.khronos.org/registry/glTF/specs/2.0/glTF-2.0.html (Appendix C.5, animation sampler section)",
+    "https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/jsm/loaders/GLTFLoader.js",
+    "js/rig.js:46-49"
+   ],
+   "for_us": "Scalar channels export losslessly, so the export doubles as a test oracle: export one channel, load it with GLTFLoader, sample both at 1,000 points, and expect agreement to float precision. Not exact: the great-circle blade arcs (rig.js:53 cvBladeSeg, mode 1), the hand arcs round the body, the kinetic-chain delays and bounded inertialization (both applied on top of the clip). Those need baking or separate tracks. Round 1's 'tangents multiplied by the time delta' is a misreading: the stored value is per second. The channels are not TRS nodes, so export also needs round 1's position fit.",
+   "potential": "high",
+   "cost": "medium",
+   "confidence": "high",
+   "conflicts": "None against the rules. Export is a file format only; the channel rig stays the source of truth."
+  },
+  {
+   "title": "Blender's Bezier export keeps only the handle slopes, so it is exact only for one-third handles",
+   "what": "glTF-Blender-IO maps BEZIER to CUBICSPLINE, LINEAR to LINEAR, CONSTANT to STEP, and anything else to the export's fallback setting (blender/com/conversion.py:208-210). A tangent is the handle's slope: co + (handle - co)/(handle_x - co_x) per keyframe (fcurves/keyframes.py:80-95), then fps times (slope minus value) into seconds (fcurves/sampler.py:217-238). The handle length is discarded, so the exported segment is the cubic Hermite with those slopes. That equals the Bezier only when the handles sit at one-third of the segment.",
+   "evidence": "Read the three Blender exporter files in full (fcurves/sampler.py, fcurves/keyframes.py, com/conversion.py) from the glTF-Blender-IO main branch. The Bezier-geometry consequence is reasoned from the code, not run.",
+   "sources": [
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Blender-IO/main/addons/io_scene_gltf2/blender/exp/animation/fcurves/sampler.py",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Blender-IO/main/addons/io_scene_gltf2/blender/exp/animation/fcurves/keyframes.py",
+    "https://raw.githubusercontent.com/KhronosGroup/glTF-Blender-IO/main/addons/io_scene_gltf2/blender/com/conversion.py"
+   ],
+   "for_us": "Do not author clips as Blender Bezier and expect the game to see the same curve. Blender stays a viewer or checker, and any Blender round trip needs a per-curve test against the channel evaluator.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None."
+  },
+  {
+   "title": "three's glTF exporter writes LINEAR or STEP only, and its smooth interpolant is not monotone",
+   "what": "three r170 GLTFExporter.js (about line 2168): '@TODO export CubicInterpolant(InterpolateSmooth) as CUBICSPLINE'. It writes CUBICSPLINE only when the track's createInterpolant carries the flag GLTFLoader sets on its own factory; otherwise LINEAR, or STEP for discrete tracks. CubicInterpolant.js (r170) sets each sample's derivative to the linear slope between neighbours, weighted by halfDt: a Catmull-style curve with no monotone constraint, so it can overshoot.",
+   "evidence": "Read GLTFExporter.js (r170) animation path and CubicInterpolant.js (r170) header in full.",
+   "sources": [
+    "https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/jsm/exporters/GLTFExporter.js",
+    "https://raw.githubusercontent.com/mrdoob/three.js/r170/src/math/interpolants/CubicInterpolant.js"
+   ],
+   "for_us": "A three-based export of our keys would silently write LINEAR and lose the curve. Keep our evaluator as the reference. If three plays our clips back, give tracks a monotone-Hermite createInterpolant (the pattern GLTFLoader uses), never the default smooth interpolant, which can overshoot a monotone key.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None."
+  },
+  {
+   "title": "The loop steps on a variable frame delta, and iOS may quantise the rAF time that feeds it",
+   "what": "js/game.js:333-337: frame(now) takes now from requestAnimationFrame and sets dtReal = clamp((now - lastT)/1000, 0, 0.05), with no fixed step or accumulator. The cloth kernel substeps to about 120 Hz with at most four steps (js/kernels.js:42). Safari 27.0 release notes: 'Fixed requestAnimationFrame() not providing sub-millisecond timestamp precision in cross-origin isolated contexts' (176967366). Our pages are cross-origin isolated (vercel.json COOP/COEP; Jobs.shared checks crossOriginIsolated). Gaffer, 'Fix Your Timestep' (2004): fixed dt with an accumulator, rendering a blend alpha = accumulator/dt between previous and current state, and a frame-time clamp as the spiral-of-death guard.",
+   "evidence": "Read the Gaffer article in full; Safari 27.0 notes read in full; game.js and kernels.js lines checked directly.",
+   "sources": [
+    "https://gafferongames.com/post/fix_your_timestep/",
+    "https://webkit.org/blog/18325/webkit-features-for-safari-27-0/",
+    "js/game.js:333-337",
+    "js/kernels.js:42"
+   ],
+   "for_us": "If iOS 26 returned whole-millisecond rAF stamps on an isolated page, dt would alternate 8 and 9 ms at 120 Hz (about +/-6%) and 16 and 17 ms at 60 Hz (about +/-3%), a plausible judder the averages would not show. This is an inference from a release-note title, not a measurement. Check it on the test iPhone: log the dtRaw deltas (the F3 overlay reads dtRaw) and compare with performance.now() read inside the callback. Poses are a pure function of clip time, so they need no state blending; springs, cloth and moves.js do, and Gaffer's alpha blend fits those. A change of step changes replays (Sim.seed, replay.js) and the approved feel, so gate it and A/B it.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Rule 12 (approved feel) and replay determinism. The size of any effect is unknown until measured."
+  },
+  {
+   "title": "Pose-conditioned corrective shapes as a linear sum fit our parametric loft, with no learned model",
+   "what": "Li et al., 'Learning Skeletal Articulations with Neural Blend Shapes' (SIGGRAPH 2021; arXiv:2105.02451): enveloping plus corrective, pose-dependent blend shapes, computed as a linear combination of shapes with coefficients conditioned on joint rotations (abstract and method overview). Their network learns the rig; the linear sum is the part usable without learning.",
+   "evidence": "arXiv abstract read in full; PDF method overview read in part (linear combination of blend shapes and blending coefficients). The numeric results were not read.",
+   "sources": [
+    "https://arxiv.org/abs/2105.02451",
+    "https://arxiv.org/pdf/2105.02451"
+   ],
+   "for_us": "Our loft already adds hand-written pose bumps (dress.js:1652, a sin term on the leg radius). The system version: corrective fields c_i(u, theta) on the loft's own grid, each weighted by alpha_i(channels) (elbow and knee flexion from rR, aR, kR, kL), fitted by least squares to approved poses. Cost is one multiply-add per active corrective per vertex in JS, or a uniform array in a shader (finding 2). This is the same idea as round 1's E16 'linear per-joint corrective shapes', now with its GPU form. Do not take the learned network: it needs training data we do not have and conflicts with 'everything is code'.",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "medium",
+   "conflicts": "Rule 12 (approved bodies). The learned-network route conflicts with the 'everything is code' rule."
+  },
+  {
+   "title": "MediaPipe's legacy docs give world landmarks in metres with the origin between the hips",
+   "what": "The current Pose Landmarker page says it outputs world coordinates but gives no units or origin. The legacy solutions doc (mediapipe docs/solutions/pose.md, pose_world_landmarks) says: 'Real-world 3D coordinates in meters with the origin at the center between hips.'",
+   "evidence": "Both pages read in full; the legacy page is from the MediaPipe repository's docs folder.",
+   "sources": [
+    "https://developers.google.com/mediapipe/solutions/vision/pose_landmarker",
+    "https://raw.githubusercontent.com/google/mediapipe/master/docs/solutions/pose.md"
+   ],
+   "for_us": "The reference-to-pose stage can take world landmarks in metres with a hip-centred origin, which feeds round 1's position fit directly. Verify scale on a known pose first (a body with a measured leg length), since the legacy and Tasks models may differ.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "None."
+  },
+  {
+   "title": "Licences: Mixamo's FAQ allows commercial game use; CMU's FAQ allows redistribution; LAFAN1 still cannot ship",
+   "what": "Mixamo FAQ (archived copy of helpx.adobe.com, 'Last updated on Sep 14, 2021'): 'You can use both characters and animations royalty free for personal, commercial, and non-profit projects including ... Create video games.' Adobe's terms page returned 403, so redistribution limits are unread; the auto-rigger and libraries are for bipedal humanoids. CMU Graphics Lab FAQ (http://mocap.cs.cmu.edu/faqs.php; the https address gave a certificate error): 'The motion capture data may be copied, modified, or redistributed without permission.' LAFAN1 is CC BY-NC-ND (round 1, verified).",
+   "evidence": "Mixamo FAQ and CMU FAQ read in full (both via archive or HTTP fallback).",
+   "sources": [
+    "https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html (archived copy)",
+    "http://mocap.cs.cmu.edu/faqs.php",
+    "https://github.com/ubisoft/ubisoft-laforge-animation-dataset"
+   ],
+   "for_us": "Mixamo and CMU are the two commercially plausible humanoid references. Neither is a licence we can rely on yet. The Mixamo FAQ is a 2021 snapshot and Adobe's terms govern redistribution; the CMU line is informal and on an HTTP page. A person should confirm both before any file enters the repo or before a reference bank is fitted to them. Sword and martial-arts coverage in either set was not checked here.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Round 1's open question: is the game commercial? That answer decides how much this matters."
+  },
+  {
+   "title": "FABRIK's hinge constraint is the pole plane we already compute; THREE.IK lacks it",
+   "what": "Aristidou and Lasenby (FABRIK, Graphical Models 73, 2011, pp. 243-260): a hinge joint is kept in its plane by projecting the joint onto the plane through the root and the oriented target (Fig. 7, about p. 251). Table 1 (10-joint chain, MATLAB on a 2.2 GHz Pentium-class CPU): FABRIK 13.2 ms for 15.5 iterations to a reachable target; CCD 123 ms; Jacobian methods 9 to 13 s.",
+   "evidence": "FABRIK paper read in full (PDF via archive fallback; the publisher certificate failed).",
+   "sources": [
+    "https://www.andreasaristidou.com/publications/papers/FABRIK.pdf (archived copy)",
+    "https://github.com/jsantell/THREE.IK"
+   ],
+   "for_us": "Round 1's verdict on THREE.IK stands: it has only a ball constraint. But the plane projection is the geometry of our pole plane. solveRig calls ik3 with poleR (js/rig.js:293), which is the analytic two-bone form of the same constraint. No new solver is needed, and the 2011 timings do not transfer to our hardware.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None."
+  },
+  {
+   "title": "Safari 27 isolation fixes: test the cloth worker on an iOS 27 phone",
+   "what": "WebKit Features for Safari 27.0 lists 'Fixed: Improved cross-origin isolation enforcement for workers' (176175488), 'Fixed SharedArrayBuffer cloning and agent cluster ID assignment' (176465817), and 'structuredClone() and window.postMessage() ... throw a DataCloneError when serializing a SharedArrayBuffer outside of cross-origin isolated contexts' (174562553). web.dev's isolation guide: SharedArrayBuffer requires cross-origin isolation.",
+   "evidence": "Safari 27.0 notes read in full; web.dev guide read in full (sections on SharedArrayBuffer and isolation).",
+   "sources": [
+    "https://webkit.org/blog/18325/webkit-features-for-safari-27-0/",
+    "https://web.dev/articles/cross-origin-isolation-guide",
+    "js/jobs.js:14 and run() at lines 36-41"
+   ],
+   "for_us": "Jobs builds blob workers and uses SharedArrayBuffer only when crossOriginIsolated (jobs.js:14). If a Safari 27 build denies shared memory inside those workers, Jobs.run falls back inline (its stats count it), so cloth moves back onto the main thread. That costs performance, not correctness, and it stays invisible in play unless someone watches. Test on an iOS 27 phone by reading the Jobs stats (run versus inline) in the F3 overlay.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "None. The risk is unreproduced; it rests on release-note titles."
+  }
+ ],
+ "corrections_to_round1": [
+  "'The project is classic-script with no build step, so loading three's WebGPU build is a structural change': wrong in part. index.html loads three@0.170.0 through an importmap and boots from a module script (index.html:534-541). three.webgpu.js is a standalone ESM bundle, so the switch is one import, all or nothing, and the real cost is the renderer and post stack (finding 3).",
+  "'glTF tangents are multiplied by the time delta' (in storage): wrong. The stored tangent is value per second; the spec multiplies by t_d when evaluating (glTF 2.0 Appendix C.5). Our evaluator's slopes map onto it with no scaling (finding 4).",
+  "'A mat4 per joint could exceed the uniform limit at higher joint counts': imprecise. The guaranteed minimum is 256 vec4 (ES 3.0 Table 6.28): a mat4 per joint caps at 64 joints, a dual quaternion at 128. Round 1's 'about 256, unverified' is now verified (finding 2).",
+  "'A Web Worker for lofting is speculative': the worker system already exists (CS-139: js/jobs.js, js/kernels.js), COOP/COEP are set in vercel.json and dev/serve.mjs, and cloth already runs as the 'cloth' job (dress.js:1761). Only the loft is missing (finding 1).",
+  "'MediaPipe world landmarks: no units and no origin convention': the legacy solutions doc says metres, origin at the centre between the hips. The Tasks page does not restate it (finding 9).",
+  "'Mixamo terms could not be read': the Mixamo FAQ (archived, last updated 14 Sep 2021) says characters and animations are royalty free for commercial projects including video games. Adobe's terms, which govern redistribution, remain unread (finding 10).",
+  "'CMU terms could not be read (certificate error)': the CMU FAQ over HTTP says the data 'may be copied, modified, or redistributed without permission' (finding 10). Informal wording; confirm with a person.",
+  "'Blender Bezier export behaviour was not reached': it is now reached. Bezier maps to CUBICSPLINE and keeps only handle slopes, so it is exact only for one-third handles (finding 5).",
+  "'THREE.IK (FABRIK) is a dead end for elbow and knee pole control': the verdict holds for THREE.IK (ball constraint only). The FABRIK paper's hinge is a plane projection equal to our pole plane, which our analytic two-bone IK already computes (finding 11).",
+  "'WebGPU on iOS is default-on only from iOS 26': confirmed that Safari 26.0 added WebGPU (September 2025, WebKit Features for Safari 26.2). The round-1 note that 17.4 to 18.7 were disabled by default was not rechecked here.",
+  "Holden's exact damper 'y = 4 ln2 / (2 halflife), a fudge term': the value is confirmed (halflife_to_damping = 4 ln2 / halflife; y = damping / 2). Calling it a fudge term overstates it: the article defines it as the half-life mapping. The lerp instability (damping x dt > 1) is confirmed too.",
+  "Round 1's VRM claims (15 required bones; no rest pose in humanoid.md): confirmed in the spec text. Round 1's SkeletonUtils.retargetClip (duration -1, fps default), Skeleton boneTexture sizing (no MAX check) and BVHLoader (single root, frame time in seconds, degrees) claims: confirmed on r170, which round 1 had not read (it read dev).",
+  "Round 1's 'Safari iOS 120 Hz requestAnimationFrame' is still unresolved. Apple's Low Power Mode article states no refresh cap, and no WebKit source reached gave one. It needs a measurement on the phone (finding 7)."
+ ],
+ "gaps": "Search: 16 attempts, few usable. DuckDuckGo returned 403 for every websearch.py query; brave.py, gsearch.py and bing2.py returned no parsed results or spam; bing.py returned term-paper spam; OpenAlex returned 429 for every papers.py query, leaving arXiv only, mostly off-topic. The one usable hit was arXiv 2105.02451. No Japanese-language query was run, since the other paths had already failed. Coverage came from about 20 direct primary reads (listed in the summary and findings), each saved under the scratchpad e17deep folder. Not reached: Lewis et al. 2000 pose space deformation (the Pixar URL returned HTML and OpenAlex was rate-limited); Adobe's Mixamo terms (403); the WebGL 2 spec text (its minimums table is not in the text dump, so ES 3.0 was used); the MDN SharedArrayBuffer page (404 in round 1; web.dev used instead). Unverified: the iPhone's actual MAX_VERTEX_UNIFORM_VECTORS (the device value needs gl.getParameter on the phone); whether iOS rAF runs at 120 Hz in Safari and in the PWA; Safari 26's WebGPU limit values; round 1's caniuse claim about 17.4 to 18.7; Kavan Figure 11's bar-to-label mapping (read from extracted chart text order); the loft vertex total (a sum of literal sizes, not a count from a running body). Not re-verified from round 1: Cascadeur features and licence limits, Theatre.js licences, LAFAN1 counts, Bollo's inertialization. No measurements were taken and nothing was run, per the ground rules; no repo file was edited, no commit made, no browser launched, and WebSearch was not called.",
+ "searched": [
+  "[websearch.py, DuckDuckGo 403, no results] WebGL2 MAX_VERTEX_UNIFORM_VECTORS minimum value 256 specification",
+  "[websearch.py, DuckDuckGo 403, no results] WebGPU maxStorageBuffersInVertexStage default limit spec",
+  "[websearch.py, timed out, no output] Safari iOS 26 WebGPU enabled by default WebKit blog",
+  "[websearch.py, DuckDuckGo 403, no results] Safari WebGPU iOS 26 support",
+  "[websearch.py, archive.org titles only, not relevant] three.js SkinnedMesh bone texture maximum bones",
+  "[brave.py, fetched but no parsed results] WebGL2 MAX_VERTEX_UNIFORM_VECTORS minimum 256",
+  "[bing2.py, spam results] WebGL2 MAX_VERTEX_UNIFORM_VECTORS minimum 256",
+  "[gsearch.py, no parsed results] WebGL2 MAX_VERTEX_UNIFORM_VECTORS minimum 256",
+  "[bing.py, term-paper spam] WebGL MAX_VERTEX_UNIFORM_VECTORS iPhone Safari value",
+  "[papers.py, OpenAlex 429, arXiv off-topic] dual quaternion skinning",
+  "[papers.py, OpenAlex 429, arXiv off-topic] pose space deformation skeleton-driven shape interpolation",
+  "[papers.py, OpenAlex 429, arXiv off-topic] monotone piecewise cubic interpolation tangent estimation",
+  "[papers.py, OpenAlex 429, one usable hit: arXiv 2105.02451] linear blend skinning candy wrapper artifact correction",
+  "[papers.py, OpenAlex 429, arXiv off-topic] frame rate independent exponential smoothing damped spring animation blending",
+  "[papers.py, OpenAlex 429, arXiv off-topic] GPU vertex shader skinning performance mobile devices",
+  "[papers.py, OpenAlex 429, robotics only] retargeting motion capture to humanoid joint positions inverse kinematics",
+  "[primary read in full] Gaffer, Fix Your Timestep (gafferongames.com/post/fix_your_timestep/)",
+  "[primary read in full] Kavan et al. 2007, Skinning with Dual Quaternions (PDF)",
+  "[primary read in full] glTF 2.0 specification HTML, animation section and Appendix C",
+  "[primary read in full, table section] OpenGL ES 3.0 specification PDF, Table 6.28 and uniform-storage text",
+  "[primary read, limits and usage sections] W3C WebGPU specification",
+  "[primary read in full] WebKit Features for Safari 26.2 (blog 17640); WebKit Features for Safari 27.0 (blog 18325); WebKit Features for Safari 26.6 (blog 18178)",
+  "[primary read in full] Holden, Spring-Roll Call (theorangeduck.com/page/spring-roll-call)",
+  "[primary read in full] Aristidou and Lasenby, FABRIK (2011, archived PDF)",
+  "[primary read in full] VRM 1.0 humanoid specification (humanoid.md)",
+  "[primary read in full] Mixamo FAQ (archived copy); CMU Graphics Lab mocap FAQ (HTTP)",
+  "[primary read] MediaPipe Pose Landmarker docs (current) and legacy solutions pose.md",
+  "[primary read in full] three r170: Skeleton.js, SkeletonUtils.js, BVHLoader.js, GLTFLoader.js (animation part), GLTFExporter.js (animation part), CubicInterpolant.js, build/three.webgpu.js (headers and fallback)",
+  "[primary read in full] glTF-Blender-IO exporter: fcurves/sampler.py, fcurves/keyframes.py, com/conversion.py",
+  "[primary read] web.dev cross-origin isolation guide; Apple Low Power Mode support article (no refresh-rate cap stated)",
+  "[primary read] arXiv 2105.02451 (Li et al., Neural Blend Shapes): abstract in full, PDF method overview in part"
+ ],
+ "questions_for_user": [
+  "Which iOS version does the test iPhone run, 26.x or 27.x? Safari 27's notes fix the rAF timestamp precision and the worker isolation issues, so the answer decides which of findings 7 and 12 matter now.",
+  "Is Counterstance commercial, or meant to be? The Mixamo and CMU answers (finding 10) and the LAFAN1 block depend on it.",
+  "May we add a dev-only timing probe behind DEV_HOST (rAF deltas, performance.now() inside the callback, and Jobs run/inline counts) so the numbers can be read on the phone? It adds one overlay line and changes no feel."
+ ]
+}

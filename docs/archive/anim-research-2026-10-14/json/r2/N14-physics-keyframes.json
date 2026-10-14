@@ -1,0 +1,207 @@
+{
+ "track": "N14-physics-keyframes",
+ "summary": "Track N14 (physics-based keyframes). Round 1 had no sources for this track. Four results matter. (1) Our jump is a designed multi-regime arc (peak hang at 0.72x gravity, 1.3x fall, and other regimes), so a single-parabola lint would be wrong and would hide the design. (2) Reitsma, Andrews and Pollard 2008 gives the only measured perceptual tolerances for ballistic error that we found, read in full. (3) Cascadeur's shipped help pages document a ballistic-first authoring tool and an offline physics corrector for keyed poses, which contradicts round 1's claim of no precedent. (4) Centroidal dynamics gives an exact flight invariant for linear and angular momentum. The classic spacetime papers (Witkin and Kass 1988, Popovic and Witkin 1999, Liu and Popovic 2002) could not be read in full: ACM serves a Cloudflare challenge and no open copy was found, so their formulas are unverified. No finding is a breakthrough. The value is cheap offline lints, plus one authoring system (ballistic-first, with the COM snapped to a flight curve) for new clips only.",
+ "findings": [
+  {
+   "title": "The jump is a designed multi-regime arc, so a single-parabola lint is wrong",
+   "what": "In-air vertical motion uses MV.GRAV = 30 m/s^2 (about 3.06x Earth) with FALL_MULT 1.3 while vy < 0, and a 0.72 multiplier while |vy| < 2.2 m/s in the free state (a peak hang). Other regimes differ: letting go of a swing halves gravity for up to 1.4 s when |vy| < 3.5; the wall run ramps gravity from 0.1x to 1.0x and caps the fall at -6 m/s; the gather state uses 0.08x with a -1 m/s cap; the dive pulls about 2.9x GRAV in the fall; a jump pad sets vy = sqrt(2*GRAV*h).",
+   "evidence": "Read in code, not changed. Constants at /Users/sheru/Documents/DEV_Personal/Counterstance/js/movement.js:21-22; gravity() at js/movement.js:303-307; wall run at js/movement.js:578-581; dive at js/movement.js:1096-1102; jump pad at js/movement.js:1298; gather at js/player.js:754-761; units (metres, seconds) at docs/guide/architecture.md:127. Our simulation (scratchpad n14/jump_sim.py, 120 Hz semi-implicit Euler, 60 Hz samples, held jump) with the game's rules: apex 1.65 m at 0.36 s, airtime 0.68 s. One parabola fitted to the whole flight gives g = 29.5 m/s^2 with residual RMS 2.9 cm and max 7.9 cm, so the designed jump passes by accident. Fitted separately, the rising half gives 28.9 and the falling half 37.9. Analytic checks: plain symmetric jump at g = 30 has apex v^2/2g = 1.667 m and airtime 2v/g = 0.667 s; fall x1.3 alone gives airtime 0.625 s, which the simulation reproduces.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/movement.js:21-22,303-307,578-581,1096-1102,1298",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/player.js:754-761",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/guide/architecture.md:127",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n14/jump_sim.py"
+   ],
+   "for_us": "A lint that fits one g to a whole flight lets the designed jump through and hides the 1.3 curvature break. Lint per phase: rising curvature g_up = GRAV x hang; falling g_down = GRAV x FALL_MULT x hang inside the hang band |vy| < 2.2 m/s. In free flight at 60 fps the second difference of COM height should be -g/3600 m per frame^2, i.e. -0.83 cm at g = 30 (-0.27 cm at Earth g), so the lint must read GRAV from js/movement.js and not assume 9.8. Proposed tolerance: residual RMS about 3 cm, the designed jump's own residual, to be tuned by eye.",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Lint only. Flattening the fall or the hang into a true parabola would change jump feel that may be approved (rule 12); check the digest's approved list first."
+  },
+  {
+   "title": "Lint the rendered COM, not the physics root: the clip's hip offset adds to the flight",
+   "what": "Hips are placed at root + hx*right + hz*forward + (hipH + hy)*up, so the clip's hip-height channel moves the body centre on top of the physics root. In flight the root follows the movement.js arc, while a keyed hy adds the clip's own sink or rise (hit and chop poses set hy to about -0.08 to -0.12 m).",
+   "evidence": "js/rig.js:270 (root set from the entity), js/rig.js:272 (hip = root + offsets including hy), js/rig.js:13 (hx, hy, hz are channels), js/clyde.js:564 (breathing hy), js/clyde.js:644-652 (hit and chop hy values).",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js:13,270,272",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/clyde.js:564,644-652"
+   ],
+   "for_us": "The airborne-COM rule must be computed from the rendered segments (root plus rig pose, mass-weighted), or it will flag the animator's own sinks as physics errors or miss them. This gives one definition of COM for findings 5 and 7.",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None."
+  },
+  {
+   "title": "Measured tolerances for ballistic error (Reitsma, Andrews and Pollard 2008)",
+   "what": "Added velocity, horizontal or vertical: +/-0.45 / 0.73 / 1.10 m/s (small / medium / large), ramped over 0.1 s starting 0.1 s into flight. Gravity: +/-1.70 / 2.70 / 4.00 m/s^2 over the whole flight (Study 1). Study 2 gravity: decreased +/-2.7 / 4.0 / 5.5, increased +/-3.4 / 5.4 / 8.0 m/s^2. All error varieties were detectable at P < 0.01 in Study 1. Gravity errors were easier to see on the human than on a ball (F(1,233) = 5.98, P = 0.015); horizontal and vertical velocity errors did not depend on character. Restated from the 2003 paper: added acceleration is easier to see than deceleration, low gravity easier than high, and horizontal easier than vertical. A visible preparatory motion mattered by presence, not by mismatch with the flight (F(1,222) = 0.41, P = 0.52). With the preparation hidden, increased gravity on the ball was not detected at all. Viewers caught global gravity errors indirectly (the body seemed to float or travel too far) and local velocity errors directly (the body seemed pushed or jerky).",
+   "evidence": "Reitsma, Andrews and Pollard, Eurographics/CGF 27(2), 2008, doi 10.1111/j.1467-8659.2008.01117.x. Read in full from the open PDF (figshare file 12095471). Stimuli p.3; Table 1 p.4; Study 1 results p.5; Table 2 p.7; Study 2 results p.8; discussion and local/global split p.8-10; conclusions p.9-10. Samples: 22 and 19 subjects, DVD playback, Earth-gravity human and ball jumps.",
+   "sources": [
+    "doi:10.1111/j.1467-8659.2008.01117.x",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n14/rp08_full.txt"
+   ],
+   "for_us": "These are the only measured perceptual tolerances for flight error found so far, so they can set the warn level of the lint. The smallest horizontal error, 0.45 m/s, is 4.5% of our 10 m/s launch speed (our ratio, an assumption, since they tested human jumps). The smallest gravity error is 17% of Earth gravity (1.70/9.8); whether that ratio transfers to our 30 m/s^2 is unmeasured, so the numbers are high-confidence as measurements and medium-confidence as a guide to a stylised game. Apply the gravity tolerance to whole-flight mismatch only. They did not test a phase-split change or a brief dip near the apex (finding 1).",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "These judge realism, while the rule is perceived speed and impact over simulation (rule 7). Use them as visible warnings, never as automatic edits."
+  },
+  {
+   "title": "Author the flight first: a ballistic curve from an impulse point, with the COM snapped to it",
+   "what": "Cascadeur's Ballistic Trajectory tool builds a flight from an impulse point (the COM at takeoff), a first-frame marker, an apex point that moves only vertically, and a landing point; frame count and length follow from those. Settings are gravity, velocity vector, cutoff height, start position, the COM to use, start and end frames, with options for whether the landing point is stable and whether the curve has an inflection. 'Snap centers of mass to selected trajectory' then moves the character so its COM sits on the curve, for the selected frames only.",
+   "evidence": "cascadeur.com/help/tools/physics_tools/ballistic_trajectory (read in full). Also cascadeur.com/help/tools/physics_tools/center_of_mass and cascadeur.com/help/rig/rig_structure/rig_elements/center_of_mass_rig (both read in full): ballistic, AutoPhysics and fulcrum tools all need a COM on the character.",
+   "sources": [
+    "https://cascadeur.com/help/tools/physics_tools/ballistic_trajectory",
+    "https://cascadeur.com/help/tools/physics_tools/center_of_mass",
+    "https://cascadeur.com/help/rig/rig_structure/rig_elements/center_of_mass_rig"
+   ],
+   "for_us": "The blind author sets a few flight numbers (takeoff frame, launch velocity, apex, landing frame), and the system writes the COM path while keyed poses shape the body around it. This is round 1's author-intent-plus-solver idea (E6 finding 5) with a shipped precedent. Our version: the root already follows movement.js, so the authored part is the rendered-COM offset (finding 2). Build it as a new clip behind a flag (rules 15 and 12), never a snap onto an approved clip.",
+   "potential": "high",
+   "cost": "medium",
+   "confidence": "high",
+   "conflicts": "Rule 6 is respected because the snap is an authoring tool, not a runtime action that takes control from the player. Rule 12 covers existing clips."
+  },
+  {
+   "title": "Angular momentum in flight: a centroidal invariant to lint, not a feature to tune",
+   "what": "Centroidal dynamics: d/dt(M_b v_B) = J_b^T f - m g e3 (Eq. 5), where H = (H_L, H_omega) is the linear and angular momentum at the COM. The paper defines centroidal dynamics as the rate of change of momentum at the COM, equal to the sum of external wrenches. Our derivation: in flight f = 0, so the linear part gives the COM parabola, and the angular part is constant because gravity acts through the COM and so exerts no torque about it. The one angular-momentum control among the Cascadeur pages read is Smooth Rotation's Rotation Damping, which sets how much angular momentum decays (0 means none and oscillation; 100 means to zero).",
+   "evidence": "Pucci, Nava and Nori, arXiv:1610.02849v3 (2016): Sec. II.B Eq. (2) and footnote 1 (p.2); Sec. III.A Eq. (5) (p.2); read through Sec. IV.A. Cascadeur AutoPhysics Settings, section AutoPhysics Rotation Smoothness (read in full). Derivation is ours.",
+   "sources": [
+    "arXiv:1610.02849v3 (Automatic Gain Tuning of a Momentum Based Balancing Controller for Humanoid Robots)",
+    "https://cascadeur.com/help/tools/physics_tools/autophysics_settings"
+   ],
+   "for_us": "Lint: over each flight, H_omega(t) = sum_i [I_i omega_i + m_i (r_i - c) x (rdot_i - cdot)] over rig segments should stay near its takeoff value. A spin that appears without a tuck or arm change is an error; arms out should slow the spin (I omega conserved). The rig has segment positions but no inertias, so this needs a standard anthropometric table (de Leva 1996, doi 10.1016/0021-9290(95)00178-6, not fetched) and a segment list. The 10% drift tolerance is a proposal, not a measurement.",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "medium",
+   "conflicts": "A runtime damping of spins would change approved flips and rotations (rule 12). Report only."
+  },
+  {
+   "title": "Per-frame support states (air, weak, strong) with a red/green/blue verdict",
+   "what": "Cascadeur colours each frame by support: orange means no fulcrum points (ballistic), yellow few (a weak interval), green many (a strong interval), grey not used. Its assistant shows green (no problem), red (no physically accurate solution: fix poses or timing), or blue (edits not reflected: recalculate). A point counts as a fulcrum when it lies within a collision radius of the ground and moves no more than max speed times frames between keys; one fulcrum in an interval makes the character standing. The docs warn that sliding feet give no fulcrums, so a squat is solved as a jump.",
+   "evidence": "cascadeur.com/help/tools/physics_tools/autophysics (read in full: usage and timeline colour rules). cascadeur.com/help/tools/physics_tools/fulcrum_points (read in full: Overview, Setting Fulcrums Manually, Examples).",
+   "sources": [
+    "https://cascadeur.com/help/tools/physics_tools/autophysics",
+    "https://cascadeur.com/help/tools/physics_tools/fulcrum_points"
+   ],
+   "for_us": "Our contact labelling (round 1 E13 finding 2) should emit the same per-frame map: air, weak support, strong support, and a red frame where labels and motion disagree (feet labelled planted but sliding, or a flight that fails finding 1's rule). It is cheap, offline, and gives the blind author a readable map. The sliding-feet trap is real for stylised stances, so the stance label must check foot speed.",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None."
+  },
+  {
+   "title": "Balance: a held COM must sit over its support, and a moving COM follows the inverted-pendulum relation",
+   "what": "Cascadeur's AutoPhysics geometrical constraint places the COM inside an area defined by the fulcrum points, found iteratively by moving the fulcrum limbs along an ellipsoid with the root frozen. Shorten Leg Radius sets how far a leg may stretch (as a percentage of its length) before filtering; Jerk Constraint Weight smooths acceleration. Textbook relation, not retrieved from a primary: with negligible angular-momentum rate, ZMP x_p = x_c - z_c * xddot_c / (g + zddot_c). Static: x_p must lie in the convex hull of the contacts. Derived bound: |xddot_c| <= (g + zddot_c) * d / z_c, where d is the distance from the COM projection to the hull edge.",
+   "evidence": "cascadeur.com/help/tools/physics_tools/autophysics_settings (read in full, AutoPhysics Geometrical Constraint section). The ZMP relation and the bound: textbook linear inverted pendulum; the bound is our derivation. Not checked against Vukobratovic and Borovac 2004 (doi 10.1142/s0219843604000083), which was not retrieved.",
+   "sources": [
+    "https://cascadeur.com/help/tools/physics_tools/autophysics_settings",
+    "doi:10.1142/s0219843604000083 (not read)"
+   ],
+   "for_us": "Start with a static lint: COM ground projection inside the foot hull (rig foot points fRx/fRz and fLx/fLz) with a margin, on every held frame (guards, stances). Strikes may leave the hull only when labelled as flight or step. The moving bound is the second step. Round 1 found 41 clips asking for more reach than the arm has, and the IK clamps silently. Cascadeur's explicit stretch limit (a percentage of leg length) is the same problem and should be a flagged lint, not a silent clamp.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Changing the IK clamp would alter approved clips (rule 12). Flag first."
+  },
+  {
+   "title": "Landing: the absorb must start on the contact frame and peak within about three frames",
+   "what": "In drop landings from a 35 cm box (40 participants), time to peak vertical ground reaction force was 0.045 s (anterior-posterior 0.046 s, bilateral 0.053 s). The paper cites these as healthy-adult values (Caulfield and Garrett 2004). The ankle reflex takes 35-45 ms (Garrett et al. 1999, cited), so no reflexive correction can act in the first 40 ms. Resultant loading rates ran from about 103 to 141 N/BW/s across the sexes.",
+   "evidence": "Int J Applied Sports Sciences 35(2):287-295 (2023), doi 10.24985/ijass.2023.35.2.287: Introduction; Results 'Peak Force and Elapsed Time'; Discussion. Read as text. Tables 2 and 3 were images in our extraction and were not read.",
+   "sources": [
+    "doi:10.24985/ijass.2023.35.2.287"
+   ],
+   "for_us": "At 60 fps (16.7 ms per frame) a 45-53 ms peak is 2.7-3.2 frames, and the 35-45 ms reflex window is 2-3 frames. So the lint should require the absorbing pose (knee flexion, COM deceleration) to begin on the contact frame and peak within 2-4 frames. Use N = 3 as the default, overridable per move. A late absorb reads as float (rule 7). Keep 60 fps (rule 8). The source is healthy adults in drop landings, not stylised landings, so transfer is an assumption.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "Changing an approved landing needs a flag (rule 12)."
+  },
+  {
+   "title": "Cascadeur AutoPhysics is a shipped offline physics corrector for keys, and round 1 said none existed",
+   "what": "AutoPhysics treats selected keys as priority frames (weight 200 by default: a priority pose keeps its influence while the rest is solved), blends the start and end over 15 frames, blends priority frames over 10 frames, smooths fulcrum positions over 5 frames, and can add ghost forces when fulcrums are too few. Its solver is capped at 20 s and a nonlinear iteration limit. Secondary motion uses spring frequency 50, damping 1, 30 spring steps, floor friction 0.9 and zero bounce. Compensation motion uses instant restore 0.2 and 3 interframe steps. Gravity is a scene value: 980 cm/s^2 (real), with presets 0.01, 980 and 2000. The author accepts the physics ghost with a snap.",
+   "evidence": "cascadeur.com/help/tools/physics_tools/autophysics_settings (read in full: Basic, AutoPhysics Common, Geometrical Constraint, Nonlinear Solver, Secondary Motion, Rotation Smoothness, Compensation Motion). cascadeur.com/help/tools/physics_tools/autophysics (read in full). cascadeur.com/help/animation_pipeline/polishing (read in full: slow-motion review at time factor 0.3, sliding and loop fixes).",
+   "sources": [
+    "https://cascadeur.com/help/tools/physics_tools/autophysics_settings",
+    "https://cascadeur.com/help/tools/physics_tools/autophysics",
+    "https://cascadeur.com/help/animation_pipeline/polishing"
+   ],
+   "for_us": "Round 1 E6 finding 5 said no precedent exists for this pipeline. That is wrong: this one ships. Ours would run offline, produce a ghost pose set for a new clip, and leave the author to accept it, the same way. The bounded windows (15 and 10 frames at 60 fps, 250 and 167 ms) match the bounded inertialization in round 1 (E13, E14). Cascadeur's gravity presets top out at 20 m/s^2, below our 30 m/s^2, so lints should read the game constant, not a preset.",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "medium",
+   "conflicts": "A solver must not overwrite approved clips (rule 12); new clips go behind a flag (rule 15). Runtime solving breaks the phone budget (rule 10), so run it offline only."
+  },
+  {
+   "title": "The spacetime papers: the formulas we most need are not verified",
+   "what": "Witkin and Kass 1988 (spacetime constraints), Popovic and Witkin 1999 (physically based motion transformation) and Liu and Popovic 2002 (synthesis from simple animations) underlie the optimisation approach in finding 9. In the standard form (from the literature, not checked against the papers): minimise an effort cost over the whole window subject to equations of motion, contact and key constraints, solved as one nonlinear program. Popovic and Witkin reduce the number of variables and rescale masses; Liu and Popovic add balance and momentum constraints to a simple animation. None of the three full texts was reachable.",
+   "evidence": "Crossref DOIs: 10.1145/378456.378507 (Witkin and Kass, 1988); 10.1145/311535.311536 (Popovic and Witkin, 1999); 10.1145/566570.566596 and 10.1145/566654.566596 (Liu and Popovic, 2002). ACM pages and PDFs returned a Cloudflare challenge. No open copy was found through Semantic Scholar (rate-limited for some DOIs), figshare, Internet Archive Scholar, or Unpaywall (422).",
+   "sources": [
+    "doi:10.1145/378456.378507",
+    "doi:10.1145/311535.311536",
+    "doi:10.1145/566570.566596"
+   ],
+   "for_us": "This is the biggest gap for the physically based keyframe correction question. Before building finding 9's solver, someone with ACM Digital Library access should read the three PDFs and check the cost and constraint lists. Also get Tak and Ko 2005 (doi 10.1145/1037957.1037963, physically based motion retargeting filter) and Motion Balance Filtering, Computer Graphics Forum 2000 (doi 10.1111/1467-8659.00436), the balance-filter precedents.",
+   "potential": "high",
+   "cost": "medium",
+   "confidence": "low",
+   "conflicts": "None."
+  }
+ ],
+ "gaps": "Not reached in full: Witkin and Kass 1988; Popovic and Witkin 1999; Liu and Popovic 2002; Tak and Ko 2005; Motion Balance Filtering 2000; Gleicher 1997 (doi 10.1145/253284.253321); Hodgins et al. (Animating Human Athletes, doi 10.1007/978-1-4471-1580-9_34); Cohen 1992 (doi 10.1145/133994.134083); Vukobratovic and Borovac 2004 (ZMP); Pratt et al. 2006 capture point (doi 10.1109/ichr.2006.321385); de Leva 1996 segment inertia table. The 2003 Reitsma and Pollard paper was not retrieved; its effects are taken from the 2008 restatement. Pucci et al. was read only to Sec. IV.A. The landing paper's Tables 2-3 were images and not read. The Cascadeur ballistic-ghosts page was read only in part. The jump simulation is ours: semi-implicit Euler at 120 Hz, held jump, no jump-cut and no airScale; its analytic-versus-simulated apex differs by about 4 cm from integration error. The lint thresholds (3 cm residual, 10% angular drift, N = 3 landing frames) are proposals, not measured values. Not checked: moves.js, the IK clamp code, mass tables, and any licence terms on the Cascadeur help text (used as reference only). No third-party motion data was used. Search status: OpenAlex and Semantic Scholar rate-limited; DuckDuckGo returned 403; Bing and Brave returned unrelated pages for paper titles; Crossref and figshare worked.",
+ "questions_for_user": [
+  "Are the peak hang (0.72x gravity while |vy| < 2.2 m/s) and the 1.3x fall approved feel, or open for review? The lint will treat them as designed unless you say otherwise, and your answer sets how strict it is.",
+  "Do you have ACM Digital Library access? The three SIGGRAPH papers from 1988, 1999 and 2002 are the formulas the offline solver should follow, and no open copy reached us."
+ ],
+ "searched": [
+  "papers.py: Synthesis of complex dynamic character motion from simple animations (OpenAlex 429; arXiv noise)",
+  "papers.py: Spacetime constraints Witkin Kass (OpenAlex 429)",
+  "papers.py: Physically based motion transformation spacetime mass scaling (OpenAlex 429)",
+  "papers.py: Perceptual metrics for character animation sensitivity to errors in ballistic motion (OpenAlex 429)",
+  "papers.py: Motion balance filtering character animation (OpenAlex 429)",
+  "papers.py: spacetime constraints physically based character animation (OpenAlex 429)",
+  "papers.py: Animating human athletes dynamics controllers diving running (OpenAlex 429)",
+  "papers.py: Spacetime constraints character animation (OpenAlex 429)",
+  "websearch.py: Liu Popovic Synthesis of complex dynamic character motion pdf (DuckDuckGo 403)",
+  "websearch.py: Witkin Kass Spacetime Constraints SIGGRAPH 1988 pdf (403)",
+  "websearch.py: Popovic Witkin Physically Based Motion Transformation SIGGRAPH 1999 pdf (403)",
+  "websearch.py: Reitsma Pollard perceptual metrics character animation ballistic motion errors pdf (403)",
+  "websearch.py: Tak Ko motion balance filtering physically based motion retargeting filter pdf (403)",
+  "bing3.py: Liu Popovic Synthesis of complex dynamic character motion 2002 pdf (unrelated results)",
+  "bing3.py: Physically based motion transformation Popovic pdf (unrelated results)",
+  "bing3.py: Spacetime constraints Witkin Kass pdf (unrelated results)",
+  "bing3.py: Motion editing with spacetime constraints Gleicher pdf (unrelated results)",
+  "brave.py: Witkin Kass spacetime constraints 1988 pdf (no parsed results)",
+  "arxiv.py: spacetime constraints character animation physics keyframes (noise)",
+  "arxiv.py: centroidal dynamics angular momentum humanoid flight (found arXiv 1610.02849)",
+  "crossref: Synthesis of complex dynamic character motion from simple animations (found DOIs)",
+  "crossref: Spacetime constraints Witkin Kass (found DOIs)",
+  "crossref: Physically based motion transformation Popovic Witkin (found DOI)",
+  "crossref: Perceptual metrics for character animation sensitivity to errors in ballistic motion (found DOIs)",
+  "crossref: A physically-based motion retargeting filter (found DOI)",
+  "crossref: Motion balance filtering (found DOI)",
+  "crossref: Animating human athletes (found DOI)",
+  "crossref: Learning physics-based motion style with nonlinear inverse optimization (found DOI)",
+  "crossref: Motion editing with spacetime constraints (found DOI)",
+  "crossref: Zero-moment point thirty five years of its life (found DOI)",
+  "crossref: Interactive spacetime control for animation (found DOIs)",
+  "crossref topic: centroidal momentum angular momentum flight phase humanoid",
+  "crossref topic: capture point push recovery linear inverted pendulum",
+  "crossref topic: physics-based character animation survey",
+  "crossref topic: ballistic motion perception character animation errors",
+  "crossref topic: landing impact ground reaction force peak time after touchdown",
+  "crossref topic: keyframe animation physical plausibility dynamics constraints editing",
+  "crossref topic: physics-based motion editing balance center of mass support polygon",
+  "crossref: Adjustments to Zatsiorsky-Seluyanov's segment inertia parameters (found DOI)",
+  "crossref: Capture point: a step toward humanoid push recovery (found DOI)",
+  "semantic scholar DOI lookups: 10 DOIs (open PDF for Reitsma and Pollard 2008 via its DOI; others closed or 404)",
+  "semantic scholar title search (429)",
+  "scholar.archive.org search: 3 title queries (404)",
+  "unpaywall API: 5 DOIs (422)",
+  "ACM DL PDF and abstract pages: 5 DOIs (Cloudflare challenge); Wayback ACM abstract (errors)",
+  "figshare API 6605045 then file 12095471 (open Reitsma and Pollard 2008 PDF, read in full)"
+ ],
+ "corrections_to_round1": [
+  "Round 1 E6 finding 5 said no precedent exists for an author-keys-plus-offline-solver pipeline. Wrong: Cascadeur AutoPhysics is one (priority-frame weight, fulcrum constraints, ghost preview, snap to apply), documented in full at cascadeur.com/help/tools/physics_tools/autophysics_settings. See finding 9 here.",
+  "Round 1 E14 finding 8 ('ballistic and momentum lint for keyed jumps and landings') had no source. It now has primary anchors (Reitsma and Pollard 2008 tolerances; Pucci et al. Eq. 5 flight invariant; Cascadeur landing and fulcrum rules). It also missed that our flight is a three-regime arc (peak hang, 1.3x fall, other states), so a single-parabola lint would be wrong (finding 1)."
+ ]
+}

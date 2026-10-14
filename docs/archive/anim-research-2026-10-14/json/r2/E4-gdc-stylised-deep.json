@@ -1,0 +1,217 @@
+{
+ "track": "E4-gdc-stylised-deep",
+ "summary": "No step-change in animation quality came out of this pass, but the picture sharpened. Primary text confirms the Arc System Works (Motomura) approach: drop interpolation between keys, about 500 bones per character, heavy scale animation and deliberate per-key imperfection. The deck's own wording (fewer drawn frames per animation, old sprite limited animation) points to stepped authoring, which rule 8 forbids, so the 2D lever needs a user decision. Two round-1 claims are corrected: battle lighting is fixed per character (animated only in cut scenes), and the Hi-Fi Rush developer describes a per-stage BPM stretch (Wwise), not a per-press time-warp; the 30-per-beat figure is contested. New primary evidence: a shipped stylised action game (Hi-Fi Rush) blends hand-keyed motion with chain physics through a per-part curve, with SF6's 2024 CEDEC session describing the same hybrid. Learned Motion Matching gives a concrete 27-feature search, but its own user study found the learned matcher smoother and the authored matcher snappier, a warning for heavy attacks. Bollo's SIGGRAPH transitions show overshoot as a controllable per-move choice, which our evaluator excludes by design (rig.js:36). Rule-compatible levers in order: keyed/physics blend per channel; per-move overshoot allowance; per-segment scale channels and per-key asymmetry; speed via effects rather than blur. Working copies of the primary texts are in the scratchpad at e4deep/ (motomura_deck.txt, lmm_full.txt, cgworld_hifirush.txt, aot_s2_notes.txt) and bollo_siggraph2017.txt.",
+ "findings": [
+  {
+   "title": "Xrd limited animation: the deck's wording points to stepped authored frames, which rule 8 forbids",
+   "what": "Motomura's deck says the team dropped interpolation between keys, made the key poses the animation, and tried to match old sprite limited animation that 'tricks the eye with fewer frames'. It gives no frame rate anywhere in 34 slides. Two readings: (a) a dense key on every rendered frame with no stepping, or (b) fewer drawn frames per animation (on twos or coarser). Slide 28 says the team had less frames per animation and compensated with more information per frame, which favours (b). Round 1's hold/stepped option is therefore the method itself, not a side option.",
+   "evidence": "Motomura deck, slides 27 (interpolation dropped; an early full-animation attempt rejected because it did not read as 2D), 28 (fewer frames per animation, about 500 bones per character), 29 (dropping interpolation is essential but not enough). No fps in the deck text.",
+   "sources": [
+    "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (slides 27-29)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e4deep/motomura_deck.txt",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js:36 (monotone cubic, no overshoot by design)"
+   ],
+   "for_us": "Our evaluator already supports dense keys, so reading (a) needs no rule change, only authoring cost. Reading (b) is stepping and needs the user first. If approved: a per-move authored-rate option (hold on chosen channels) behind a flag in js/variant.js, default off, tested on one close-up or finisher, compared with dev/tools/pose-sheet.mjs against the smooth version. Do not build it before the user decides which reading is allowed.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 8 (no anime on twos) for reading (b). Rule 15 (flag). Rule 12: approved clips only A/B.",
+   "confidence": "high"
+  },
+  {
+   "title": "Xrd expressive channels: per-segment scale and per-key imperfection, but the deck also rejects simulation",
+   "what": "Slide 28: scale animation used heavily to exaggerate actions, let features hide or appear, squash and stretch limbs, hands and feet; the engine lacked scale, so the team wrote it. Slide 29: every key deforms the mesh and every bone is nudged to break a perfect transition so the eye does not read a rigid 3D object; 3D accuracy is given up for composition ('expressiveness over accuracy' in spirit). Slide 28 also says no simulation was used because simulation cannot capture the look. That is the opposite of our approved cloth and hair springs.",
+   "evidence": "Motomura deck slides 28-29 (paraphrased). Our rig has only a global squash (sq) and blade length (bK) in CHANNELS (rig.js:13, round 1).",
+   "sources": [
+    "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (slides 28-29)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js:13"
+   ],
+   "for_us": "Add per-segment scale channels (hand, forearm, foot) applied in dress.js lofting, default 1.0 so every approved look is unchanged. Add authored per-key offsets on hands, head and shoulders, per move, not random: a hash of clip name, key index and channel, so fingerprint runs repeat (round 1's crand idea would break repeatability). Do not adopt the no-simulation stance: the user has approved springs.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 12: any silhouette change is A/B behind a default-off flag. The no-simulation stance conflicts with approved springs and procedural Clyde; reject that half.",
+   "confidence": "high"
+  },
+  {
+   "title": "Xrd lighting: a character light is fixed in battle and moves only in cut scenes (round-1 correction)",
+   "what": "Slide 20: each character has a dedicated light vector set to light the idle pose best. In battle it does not change frame to frame; in cut scenes it is animated with the character. Related shading (slides 17-24): a threshold step on light against normal, offsets from a vertex-colour channel (slide 19), shade colour equal to base colour times a tint that expresses material solidity (slides 22-23), inverted-hull outlines with per-vertex width (slide 24), about 40k triangles and no normal maps (slide 16).",
+   "evidence": "Motomura deck slides 16-24 (paraphrased).",
+   "sources": [
+    "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (slides 16-24)"
+   ],
+   "for_us": "Keep the rim light fixed per hero in gameplay (likely how we work already); key it only in cut scenes, as Xrd does. Vertex-channel threshold offsets and per-vertex outline width are candidates for dress.js ink silhouettes, not animation.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Rule 3: every parry cuts the world's light, so a keyed rim must not fight that cut.",
+   "confidence": "high"
+  },
+  {
+   "title": "Keyed motion blended with chain physics through a per-part curve: a shipped stylised action game uses the hybrid",
+   "what": "CG World vol. 297 interview (Tango Gameworks, Hi-Fi Rush, June 2023): hair and clothing use chain-joint physics (JointChainPhysics, the system from Ghostwire: Tokyo). A curve per part sets how hand-keyed motion and physics blend, so an animator can dial between them. Hair and garment have separate strength controls. SF6's CEDEC 2024 session (Capcom, 60 min) lists hair and cloth sway, down to minute muscle jiggle, and background sway and destruction as simulated; abstract only.",
+   "evidence": "CG World article 202306-hifirush01, the physics section of Point 2 (paraphrased); CEDEC 2024 session s6603c17e21f0d abstract.",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html",
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603c17e21f0d",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e4deep/cgworld_hifirush.txt"
+   ],
+   "for_us": "We already run cloth and hair springs and procedural Clyde movement. The missing piece is an explicit per-channel or per-bone keyed-versus-physics weight in clip data, defaulting to today's values so approved output does not change. Use it first for hair and cloth, then for the blade tip (secondary lag). Test with fx-booth.js and moves.js.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "None against the rules. The Xrd no-simulation stance is the counter-view, already overridden by approved springs.",
+   "confidence": "high"
+  },
+  {
+   "title": "Hi-Fi Rush tempo: the developer's method is a per-stage BPM stretch, not a per-press time-warp (round-1 correction)",
+   "what": "CG World (primary, developer interview): the character work is built on a 120 BPM base; in Maya the team uses 15 frames per beat (the article writes 15 fps per beat; read as 15 frames per beat, which would be a 30 fps authoring rate at 120 BPM, if so) and places foot-plants and key poses on beats. In UE4, Wwise's BPM rate function stretches each stage's animations to that stage's music tempo. The article describes no per-press landing. That behaviour appears only in press reports (an IGN interview via Gameranx, and a gamebusiness.jp CEDEC report), both secondary. The 30-per-beat-at-60-fps figure from round 1 is not in the primary and is contested.",
+   "evidence": "CG World 'Point 2' (motion section); round-1 tools confirm the combat pulse at 96 BPM (audio.js:690).",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e4deep/cgworld_hifirush.txt",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:690",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/music.js:138"
+   ],
+   "for_us": "CS-020 wants music sync. Stage stretch maps to Animator.play(clip, speed) (rig.js:159) per stage, on ambient and cosmetic clips and cut scenes. Attacks: author at the stage's tempo, or stretch with care. Stretching a 120 BPM-authored attack to our 96 BPM pulse makes it about 25 percent slower (0.8x), a perceived-speed cost. Clip-lint has no foot-plant-on-grid check; it would be new code.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 6 (no quantising a player action to a beat), rule 7 (slower stretch reads as slower), rule 2 (keep parries out of any stretch).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Speed without motion blur: Hi-Fi Rush sells speed with effects, not on the character",
+   "what": "CG World (Point 3): characters have no motion blur, so speed is carried by speed-line effects, post-processed chromatic-aberration afterimages on dashes, and dash streak effects. Hit effects are large and short-lived; effects fade by a dissolve texture rather than transparency.",
+   "evidence": "CG World 'Point 3' section (paraphrased).",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e4deep/cgworld_hifirush.txt"
+   ],
+   "for_us": "Rule 10 needs a setting per effect: speed-line, afterimage and dash-streak toggles and scales, and dissolve fades for hit effects. Keep the characters free of per-frame motion blur on the ink silhouette. Check with dev/tools/run.mjs fx-booth.js.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Learned Motion Matching: the feature set and search a motion-matching layer would need, with numbers",
+   "what": "Holden et al., Learned Motion Matching (ACM TOG 39(4), 2020, Ubisoft La Forge; doi 10.1145/3386569.3392440). Locomotion feature vector of 27 values: future 2D trajectory at 20, 40 and 60 frames (60 Hz), facing at those times, foot positions and velocities, and hip velocity. Each feature is scaled by its dataset standard deviation, weight 1 by default. A query is built every N frames (about 10) or when input changes a lot; the nearest match by squared Euclidean distance is found; a switch uses inertialization blending. The search uses a two-level axis-aligned bounding-box tree over 16- and 64-frame groups, and matches near clip ends are excluded. Table 2 scenes run 22k to 694k frames at 60 Hz. Matching plays back authored frames with blends and IK, so authored per-frame detail survives.",
+   "evidence": "Sections 3 (eq. 1, feature definition, query every N frames), 4.4, 5 (Table 2), Appendix A (clip structure) and B (AABB tree). Paper section numbers as in the PDF.",
+   "sources": [
+    "https://www.theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e4deep/lmm_full.txt"
+   ],
+   "for_us": "A matching layer over our keyed clips would sample each clip per frame (rig channels) and match: hand polar positions (rR, aR, yR), blade tip (bY, bP, bR), hip velocity (hx, hy, hz), feet and the input-driven trajectory (rig.js:13). Our data is a few thousand frames, so brute force is trivial and LMM's memory gains are irrelevant at our scale. Its value is the feature design and the search. Use for non-parry transitions and approach moves. The author supplies clips and contact tags; the search only chooses. Co-op: each client runs the same deterministic search on the same replicated inputs with the same tie-breaks. Prototype on one move family.",
+   "potential": "medium",
+   "cost": "large",
+   "conflicts": "Rule 1 (the parry stays one authored family), rule 2 (no change to the freeze), rule 6 (a query may not take control away from the player). Licence for reference-derived data is open.",
+   "confidence": "high"
+  },
+  {
+   "title": "The learned matcher reads smoother, the authored matcher snappier: a warning for heavy attacks",
+   "what": "LMM user study (section 6.4, Figs 11-14): 34 subjects; most could not reliably tell learned from basic Motion Matching; 32 of 34 said the learned version would be acceptable in game; no quality preference; a slight responsiveness preference for basic MM. Free-text comments: the learned version had smoother transitions; basic MM was more dynamic, snappier and better at plant-and-turn.",
+   "evidence": "LMM paper section 6.4 and Figs 11-14 (paraphrased).",
+   "sources": [
+    "https://www.theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf (section 6.4)"
+   ],
+   "for_us": "Rule 7 (perceived speed and impact): a smoothing or learned layer can cost the snap that sells heavy attacks. Keep attacks as authored playback; any matcher only chooses the clip, it does not reshape it. The sample is small and from a different genre, so treat the direction of effect as the evidence, not the magnitude.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None; this is a warning on how to use finding 7.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Transitions as an overshoot-controllable post-process (Bollo, SIGGRAPH 2017): overshoot becomes a per-move choice",
+   "what": "Bollo (Gears of War 4, SIGGRAPH 2017 Talks, 2 pages; doi 10.1145/3084363.3085069). No blended transitions: cut to the target and add a quintic correction curve that matches the source pose difference and velocity at the start and decays to zero by the end. Initial acceleration controls overshoot; matching velocity alone can overshoot a fast swing. Cost: 12 microseconds versus 30 microseconds for the blend approach (Xbox One). Also: warp points authored as clip markers, aligned at runtime to environment points, with per-marker timing for translation, rotation and facing; locomotion phase matched through a phase quotient from foot positions, inverted to a frame via a piecewise-linear table.",
+   "evidence": "Bollo SIGGRAPH 2017 sections 1 (warp points), 2 (quintic transitions, cost numbers), 3 (phase matching); full text read.",
+   "sources": [
+    "https://history.siggraph.org/wp-content/uploads/2022/09/2017-Talks-Bollo_High-Performance-Animation-in-Gears-of-War-4.pdf",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/bollo_siggraph2017.txt",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js:36-39 (our evaluator has no overshoot by design; bounded inertialization)"
+   ],
+   "for_us": "Our evaluator forbids overshoot by design (rig.js:36). Anime follow-through (the blade past its target, then back) is exactly that. Add an explicit per-move overshoot allowance applied at transition start as a post-process, default off for parries (rule 1) and on only for chosen heavy attacks, if the user picks it. Warp markers in clips could carry AGENTS section 4's rule that every hit is an impact the world answers. Cost small.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rules 1 and 2 on parries. Rule 12 for approved attacks (flag, A/B).",
+   "confidence": "high"
+  },
+  {
+   "title": "Second-order feedback for target following (Square Enix, CEDEC 2024; abstract only)",
+   "what": "Kawachi (Square Enix Innovation Technology Division), pre-recorded CEDEC 2024 session (s66067139bc326, 2024-08-22, 60 min). Uses a feedback-control formulation from mechanical engineering to smooth a value toward a moving target and to hold it under disturbance, without re-keying when targets move; applied to gaze IK in FINAL FANTASY XVI. Abstract only: the talk is gated and gives no numbers or code.",
+   "evidence": "CEDEC 2024 session page abstract (read in full).",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s66067139bc326"
+   ],
+   "for_us": "Head yaw and pitch (hdY, hdP) following a target, the blade tip toward a target, or the aim of Vee and Clyde could use a critically damped follow instead of keys, and it sits with our inertialization. Test on the head first with pose-sheet.mjs. Gaze must never turn the camera (rule 5).",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None; rule 5 is respected if the gaze stays on the body.",
+   "confidence": "low"
+  },
+  {
+   "title": "Helper bones with runtime RBF muscle correctives (Tekken 8, CEDEC 2024; abstract only)",
+   "what": "Bandai Namco session (s6605709208fe1): a rig built for mass production of customisable characters, with muscle expressed through auxiliary bones processed at runtime and RBF (radial basis function) correctives for realistic muscle shapes. A second Tekken 8 session (s6605311edf3d3, 25 min) covers the animation system's evolution from Tekken 7; abstract only.",
+   "evidence": "Two CEDEC 2024 session abstracts (read in full).",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6605709208fe1",
+    "https://cedec.cesa.or.jp/2024/session/detail/s6605311edf3d3"
+   ],
+   "for_us": "Our rig has no wrists, forearm twist or helper bones (round 1). An RBF corrective driven by joint angles (the right-arm polar angles rR and aR) could add forearm and shoulder bulk in dress.js without new keys. It solves bulk, not timing. Cost medium to large; A/B behind a flag on approved silhouettes.",
+   "potential": "medium",
+   "cost": "large",
+   "conflicts": "Rule 12 (approved silhouettes: A/B only).",
+   "confidence": "low"
+  },
+  {
+   "title": "Anime production roles as the blind author's workflow, plus the Xrd artist-intention point",
+   "what": "Sakuga Blog glossary (secondary): genga (key animators draw the pivotal poses without completing the cut), douga (in-betweens) and animation direction (sakuga kantoku), who corrects a whole cut for consistency. The Attack on Titan S2 production-notes post (secondary commentary) credits a few senior corrections with lifting whole episodes, and notes staging that moves characters toward and away from the camera to create depth. The Xrd deck (slide 31) says none of its techniques were new; the artist's intention carried through to the final frame was the difference.",
+   "evidence": "Sakuga Blog AoT S2 production notes 7-9 (secondary, read in full); Motomura deck slide 31.",
+   "sources": [
+    "https://blog.sakugabooru.com/2017/05/30/attack-on-titan-season-2-production-notes-7-9/",
+    "https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (slide 31)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e4deep/aot_s2_notes.txt"
+   ],
+   "for_us": "The blind author plays genga: each move is a short list of pivotal keys, each with intent and before and after poses (the Motion Actor point from round 1). The animation-director role is clip-lint, pose-sheet, model-sheet and the user's feel verdict, with one correction pass per move. Process change only; no code.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "medium"
+  }
+ ],
+ "searched": [
+  "websearch: Dragon Ball FighterZ animation 15 fps Arc System Works double framing interview (rate-limited, no results)",
+  "websearch (ja): \u30c9\u30e9\u30b4\u30f3\u30dc\u30fc\u30eb\u30d5\u30a1\u30a4\u30bf\u30fc\u30ba \u4f5c\u753b 3DCG 2\u30b3\u30de \u8b1b\u6f14 CEDEC (off-topic results)",
+  "papers: Learned Motion Matching (OpenAlex 429; arXiv off-topic; the PDF was read directly)",
+  "websearch (ja): \u9b3c\u6ec5\u306e\u5203 \u30d2\u30ce\u30ab\u30df\u30fb\u30af\u30ed\u30cb\u30af\u30eb \u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3 \u4f5c\u753b 3DCG \u5236\u4f5c CEDEC \u8b1b\u6f14 (403)",
+  "websearch: smear frame anime 3D game animation one frame stretched pose exaggeration (off-topic)",
+  "websearch: Demon Slayer Hinokami Chronicles CyberConnect2 animation 3D models cel shading frames interview (403)",
+  "websearch: ufotable CEDEC 3DCG \u4f5c\u753b \u878d\u5408 \u6226\u95d8 \u6f14\u51fa \u8b1b\u6f14 (403)",
+  "ytsearch: Guilty Gear Xrd animation GDC talk (found GDC Festival upload yhGjCzxJV3E, metadata only)",
+  "websearch: Hinokami Chronicles animation (game press only)",
+  "papers: limited animation stylized character motion anime (OpenAlex 429; arXiv off-topic)",
+  "websearch: Ghost of Tsushima Honoring the Blade GDC animation combat Sucker Punch (403)",
+  "websearch (ja): \u30c9\u30e9\u30b4\u30f3\u30dc\u30fc\u30eb\u30d5\u30a1\u30a4\u30bf\u30fc\u30ba 3DCG \u4f5c\u753b \u30a2\u30fc\u30af\u30b7\u30b9\u30c6\u30e0\u30ef\u30fc\u30af\u30b9 \u30a4\u30f3\u30bf\u30d3\u30e5\u30fc \u30a2\u30cb\u30e1\u8abf (403)",
+  "websearch (ja): ufotable \u9b3c\u6ec5\u306e\u5203 \u6226\u95d8 \u4f5c\u753b CG 2\u30b3\u30de \u5236\u4f5c \u30a4\u30f3\u30bf\u30d3\u30e5\u30fc (found Sakuga Blog AoT S2 notes, used)",
+  "websearch: Marvel's Spider-Man animation GDC talk Insomniac swinging motion (403)",
+  "websearch: Sekiro combat animation GDC talk FromSoftware (403)",
+  "ytsearch: Sekiro animation GDC talk combat (fan and video results only)",
+  "ytsearch: Spider-Man animation GDC Insomniac traversal talk (GDC Festival talks found, metadata only)",
+  "ytsearch: Devil May Cry 5 animation GDC talk combat (GDC 2019 DMC5 talk found, metadata only)",
+  "websearch: Dragon Ball FighterZ 15fps animation (403)",
+  "websearch: Kawachi feedback control interpolation animation Final Fantasy XVI gaze (403)",
+  "bing3.py, gsearch.py, brave.py: Demon Slayer animation query (no usable results)",
+  "Local: rg over cedec2024_sessions.txt and .html for animation, anime, fighting and Japanese keywords; session detail pages fetched by page.py",
+  "Primary reads (full): Motomura GuiltyGear Xrd deck (ggxrd.com PDF, 34 slides); Learned Motion Matching PDF (theorangeduck.com, 13 pp.); CG World Hi-Fi Rush article 202306-hifirush01 (part 1); Bollo SIGGRAPH 2017 Talks PDF; CEDEC 2024 session pages s6605311edf3d3, s6603c17e21f0d, s66067139bc326, s6605709208fe1; GDC Festival YouTube metadata (yhGjCzxJV3E, CWi5gjxdh4o, WMlEyfqVZLk, r_rJJyIPrmM, O-an9WxPmS0)"
+ ],
+ "corrections_to_round1": [
+  "Finding 3 (Xrd light animated each frame) is wrong for battle: the deck (slide 20) says the light is fixed to the idle pose in battle and animated only in cut scenes.",
+  "Finding 0 (Xrd venue) is now partly supported: YouTube metadata for the GDC Festival of Gaming upload of the Guilty Gear Xrd art-style talk gives 2015-05-21, 59 minutes, consistent with GDC 2015. The deck itself carries no event name.",
+  "Finding 0 reading: the deck's own wording (fewer drawn frames per animation, slides 27-28) makes stepping the likelier method, so round 1's hold option is the Xrd method. Round 1's point that hold is a no-op at dense keys holds only for the dense reading.",
+  "Finding 4 (Hi-Fi Rush '30 frames per beat at 60 fps') is not in the primary text. The developer's CG World article (2023) says 15 frames (written as 15 fps) per beat in Maya and gives no runtime rate. The per-press time-warp is press-reported only; the developer's method is a per-stage BPM stretch through Wwise.",
+  "Finding 5 (For Honor): the LMM paper (primary, 2020) gives a 27-value feature set and a nearest match by squared distance. Round 1's '10 factors' from the GameAnim recap is not the paper's list. The 15 cm and plus-10 / minus-20 percent figures remain unverified; they are not in LMM.",
+  "Summary claim that Dragon Ball FighterZ animates at 15 fps and Xrd at 15 fps remains unverified: searches for a primary source were blocked (403) and no primary text was found this pass."
+ ],
+ "questions_for_user": [
+  "Rule 8: may one hero's finisher or close-up use a stepped (on twos or coarser) authored rate behind a flag, to test the Xrd look? Or is dense per-frame posing at 60 fps with no stepping the only acceptable reading?",
+  "Hi-Fi Rush tempo: may a per-stage BPM stretch apply only to ambient loops and cut scenes, leaving player attacks on their own timing? Or should attacks be authored at each stage's tempo?",
+  "Overshoot: may heavy attacks carry a follow-through overshoot (blade past its target, then back), applied as a transition post-process so it can never reach a parry?",
+  "Licence (still open from round 1): may reference-derived motion (MediaPipe on reference video) enter any motion database or matching layer?"
+ ],
+ "gaps": "\"Access limits. Search: DuckDuckGo returned 403 for most English and Japanese queries after the first few; Bing, Google and Brave helpers returned nothing usable; OpenAlex returned 429; arXiv was mostly off-topic. Not found: a primary for Dragon Ball FighterZ frame rates, the ufotable and Demon Slayer game process, Sekiro, and Ghost of Tsushima. Transcripts: the YouTube transcript API is IP-blocked and yt-dlp subtitle downloads returned 429 on three tries, so no talk transcript was read. The talks to read first when access returns (metadata only so far): yhGjCzxJV3E (Guilty Gear Xrd art style, GDC Festival, 2015-05-21, 3539 s); CWi5gjxdh4o (Devil May Cry 5, GDC 2019, Itsuno and Okabe); WMlEyfqVZLk (Thwips and Hugs, Spider-Man 2 animation, 2024); r_rJJyIPrmM (Spider-Man development diary, GDC 2019); hE5tWF-Ou2k (God of War combat, GDC Festival); O-an9WxPmS0 (Biscuit Games video on DMC5 animation technique, 2026, secondary). CEDEC 2024 pages gave abstracts only (online viewing gated). The CEDEC 2023 Hi-Fi Rush session was not fetched (round 1: cedec.cedec.jp did not resolve; the cesa.or.jp 2023 archive was not tried). Unresolved: Hi-Fi Rush 15 versus 30 frames per beat (CG World states 15 per beat in Maya, no runtime rate); Xrd authored frame rate (no fps in the deck); Dragon Ball FighterZ 15 fps (unverified). Checked but not used: Sekiro, Spider-Man 2019 and DMC5 for animation method. Not checked: stylised academic work on squash, stretch and holds (arXiv results were off-topic). Single-quote note: the rig and code references are read-only (rig.js:13, 36, 39, 159; audio.js:690; music.js:138); nothing in the repository was edited, committed or run.\""
+}

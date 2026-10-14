@@ -1,0 +1,191 @@
+{
+ "talk": "\u300eFINAL FANTASY VII REMAKE\u300f\u306b\u304a\u3051\u308b\u30ad\u30e3\u30e9\u30af\u30bf\u30fc\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u6280\u8853 (Character animation technology in FINAL FANTASY VII REMAKE). CEDEC 2020 regular session, 2 Sep 2020, 14:15-15:15 JST, room 1, online. Speakers: Ryu Hara (lead animation programmer, body) and Akira Iwasawa (facial director, face), Square Enix Division 1. No CEDEC 2021 battle-animation talk for FF7R was found in the 2021 session list.",
+ "read": "article/summary",
+ "summary": "The talk is CEDEC 2020's session on character animation in FINAL FANTASY VII REMAKE: Ryu Hara covered the body (layer composition, procedural in-betweens, feet, hit reactions) and Akira Iwasawa covered the face. Its stated goal is fewer hand-made motions for field events and battle actions while keeping a quality line, and the face is where most procedural work was done. The slide zip is behind a CEDiL login, which I did not attempt to pass, and no video transcript was reachable (YouTube transcripts are blocked from this machine), so the read is the official abstracts plus the most detailed public write-up: a full Famitsu report in Japanese (2020-09-02), and an English OTAQUEST summary read from a Wayback snapshot because the live page returns 522. The body is built from existing CEDEC techniques on Unreal 4: inertialization for transitions (credited to the Gears of War GDC 2018 talk), pose matching among candidate clips for open-ended walk, run and stop, pinned feet with a free pelvis so a guard stance keeps the hips low, and enemy defeat reactions generated at the contact point rather than physics. Attack combos are fixed chains, and only the open states use matching. The face is the most procedural part: eyes never hold still, blinks follow head and gaze motion, lip sync is generated from audio and text in four languages, and an emotion estimator blends expressions from the actor's voice, with known misreads (a gruff voice read as anger, a child's voice as joy). Automation covers non-cutscene events, and cutscenes stay hand-keyed. Nothing is a breakthrough for our rig: most items confirm what the round 1 digest already has (dead blending, lower-only pelvis, soft overlays, goal layers, motion matching). The new contributions are the feet-pinned, hips-free rationale for guard posture (a plausible lever on our hip-height gap), the contact-generated reaction, shot-based limits on automation, and field evidence for capping the control count. Voice-driven features conflict with rule 9 (no recorded sounds) and are excluded. The write-up has no timestamps; its order follows the talk (body, then face). Not checked: the slides, any video, the CEDEC 2024 Rebirth session page (not served), and the Square Enix making-of video. DuckDuckGo search (websearch.py) returned HTTP 403 for the whole run, and Bing and Google parsers returned junk, so sources were found through the CEDEC session list and the Famitsu and OTAQUEST links.",
+ "findings": [
+  {
+   "title": "Inertialization for clip transitions, carried from the outgoing pose",
+   "what": "Transitions do not blend two full clips. The incoming motion starts from the pose just before the switch and the difference decays over time, so a button press shows its motion on the next frame and the seam stays smooth. The team credits this to the Gears of War GDC 2018 talk and shows Cloud's combo at slow, medium and fast speeds to demonstrate the transitions.",
+   "evidence": "Famitsu full report, body section (Hara): the inertialization paragraph (references the pose before the blend and carries it into the start of the next motion, credits Gears of War GDC 2018) and the combo paragraph (three speeds). The stated requirement is that a button input shows its motion instantly without broken motion. OTAQUEST 2022 snapshot corroborates. No timestamps.",
+   "for_us": "Our clips switch through monotone-cubic keys with kinetic-chain delays. An offset-decay layer on clip change (exact half-life decay, already in the digest's springs findings) changes the seam without touching approved keys. Digest's dead-blending finding is the alternative to test against. Rule 2 is untouched (no freeze change). Rule 12 applies: the seams of approved parry and attack clips must be A/B checked with pose-read and the sheet, and the layer ships default-off behind a flag.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html",
+    "https://web.archive.org/web/2022id_/https://www.otaquest.com/final-fantasy-vii-remake-cedec/"
+   ]
+  },
+  {
+   "title": "Pose matching chooses the next clip for open-ended locomotion",
+   "what": "When several clips can follow a state (walk, run, stop), the game compares the current pose with the start pose of each candidate and plays the closest match, combined with inertialization. It is used for movement because the player's next input is open-ended, which otherwise produces jerky walking out of battle. Combat attacks do not need it because their successor is known.",
+   "evidence": "Famitsu body section: the pose matching paragraph (compares the pose just before with candidate motions and auto-selects the match, used with inertialization for walk, run and stop). OTAQUEST summary: pose matching for walking out of battle.",
+   "for_us": "The distance can be computed from solved channels (hip offset and lean, feet, chest and head) and their velocities; candidate sets per state are small (2 to 6), so the per-frame cost is trivial on an iPhone (rule 10). Clyde's procedural locomotion is loved and stays as it is (rule 12); matching would apply to clip-based states, or to Vee's walk and run, behind a flag. The digest's motion-matching finding (For Honor, Clavet) is the general version; FF7R adds the shipped pairing with inertialization on everyday states.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html",
+    "https://web.archive.org/web/2022id_/https://www.otaquest.com/final-fantasy-vii-remake-cedec/"
+   ]
+  },
+  {
+   "title": "Authoring triage: fixed chains by hand, open states by matching",
+   "what": "The team splits authoring by predictability. An attack combo is a fixed A-to-B step, so its in-between is easy to author and can be a hand-made chain. Walking, running and stopping are open-ended and need candidate selection and procedural in-betweens. Authoring effort goes where the next state is known.",
+   "evidence": "Famitsu body section: the contrast paragraph between attacks (fixed A-to-B, easy in-between) and movement (several candidates, player-dependent).",
+   "for_us": "This is the cheapest answer to blind authoring. Attacks and parries stay hand-keyed as chains (where approved timing already lives), and idle, walk, stop and turn go to matching and procedural layers. Do not quantise player actions to a beat (rule 6). Practical step: count which clip pairs the game actually plays. The shared table holds 85 clips with about 318 keys, so the chain pairs may be a small fraction of the authoring.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html"
+   ]
+  },
+  {
+   "title": "Pin the feet, let the hips carry the stance",
+   "what": "Foot placement fixes only the foot positions to the ground, and the pelvis height is left free. A low guard stance therefore keeps the hips down while the feet still walk naturally. Hips were first given slope control, then extended to guard posture. The team also forces each step to lift the foot off the ground (no shuffling), citing a Resident Evil 7 CEDEC 2016 talk.",
+   "evidence": "Famitsu body section: the foot paragraph (position-only fixed feet, hip height changeable, guard stays low while walking, feet must leave the ground, cites the RE7 CEDEC 2016 talk). OTAQUEST summary: hips control added for hills, then used for guard posture.",
+   "for_us": "This targets our measured gap directly: our hip height is 0.87 of leg length against 0.63 to 0.73 in the references. The digest's feet finding already named a lower-only pelvis; this confirms it with a motivation (guard stance) and gives a lint: any stance frame where both feet are planted and the pelvis is above a threshold, or any step with no lift, is flagged. Test with pose-read and pose-sheet on the guard clips first. Default-off, because it moves approved stances (rule 12).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html",
+    "https://web.archive.org/web/2022id_/https://www.otaquest.com/final-fantasy-vii-remake-cedec/"
+   ]
+  },
+  {
+   "title": "Enemy defeat and hit reactions generated at the contact point, not ragdoll",
+   "what": "Square Enix does not push enemies with physics. An in-house system generates the defeat motion on the spot from the contact: a sword that hits the hand makes the enemy clutch the hand as it falls. Bone correction keeps generated poses from distorting the limb; the team showed Cloud's right arm distorting before correction.",
+   "evidence": "Famitsu body section: the enemy defeat paragraph (generated on the spot, example of the hand, not physics) and the bone paragraph (arm distortion before correction, next-gen bone technique). Mechanism details are not given.",
+   "for_us": "Matches AGENTS section 4 (every hit an impact the world answers) and rule 7 (impact over simulation). Implement as an overlay on the struck region, chosen by hit location: the struck limb's goal (hand, forearm, hip) is held near the contact point while the rest of the rig follows the existing clip. The digest's soft-overlay finding is the general form. Keep it out of the parry freeze path (rules 1 and 2) and off approved hit feel; flagged.",
+   "potential": "high",
+   "cost": "large",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html"
+   ]
+  },
+  {
+   "title": "Props answer character motion",
+   "what": "Static objects react to the character's motion, with hanging handholds on a train given as the example. The reaction is generated, not authored per case.",
+   "evidence": "OTAQUEST summary (secondary) of the body talk: static objects react naturally to external motion, example hanging handholds. No method or numbers are given, so treat this as one claim.",
+   "for_us": "The night world already has springs on cloth and hair. The same exact spring layer applied to props the player's hands or blade touch (rope, banners, lamp chains) is a small, general step toward every hit being answered by the world. Only props the player touches; no camera change (rule 5).",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://web.archive.org/web/2022id_/https://www.otaquest.com/final-fantasy-vii-remake-cedec/"
+   ]
+  },
+  {
+   "title": "Look-at chain: eyes, then head, then the whole body",
+   "what": "In the precursor facial pipeline, the gaze IK target drives the eyes, and a body LookAtIK chain turns the whole figure toward the conversation partner, with horizontal and vertical limits and set speeds. The team says the body turn made the characters feel far more emotional. Separately, the OTAQUEST summary says a procedural in-between helps the character aim at an enemy during a test with Cloud and the Buster Sword.",
+   "evidence": "Born Digital 2017 report on the FFXV character workflow (facial section, gaze IK and LookAtIK paragraph; limits and speed settings). The FF7R reports do not describe LookAtIK; this chain is the precursor. OTAQUEST summary for the enemy-aim in-between (thin detail).",
+   "for_us": "Our rig has head pitch and yaw and chest yaw, so a look-at chain with per-level limits writes goals the rig already has and needs no new channels. It suits story scenes (rule 6) and aiming a blade at a target outside the approved parry path. The character turns, the camera does not (rule 5). Test with moves.js and the sheet.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/",
+    "https://web.archive.org/web/2022id_/https://www.otaquest.com/final-fantasy-vii-remake-cedec/"
+   ]
+  },
+  {
+   "title": "Budget automation by camera distance, not by character",
+   "what": "Procedural expression and emotion are used for event scenes where the camera does not frame the face closely. Close-up cutscene faces are performance-captured with professional actors, body and face together, and cleaned by hand. The FF7R face abstract says the gap between automated and hand work is narrowed in non-cutscene events. The rule is set per shot, not per character.",
+   "evidence": "Born Digital 2017 FFXV report: the emotion tool is used only in scenes where the character is not caught by a specific camera; cutscene face capture with body capture together. Famitsu FF7R: automation covers everything except cutscenes. The FF7R face abstract (CEDEC 2020) states the quality-gap goal.",
+   "for_us": "Set the quality line by shot: story scenes (rule 6, story first) get hand-keyed beats, and distant combat shots take procedural layers. Make it a per-shot flag the LLM author reads, so the choice is not a per-clip judgement. This is the quality-versus-automation balance the abstract says the team worked out.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html",
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/",
+    "https://cedil.cesa.or.jp/cedil_sessions/view/2304.html"
+   ]
+  },
+  {
+   "title": "Cap the control count; reuse driven setups across characters",
+   "what": "The facial rig is driven by FACS-based sliders, and the precursor report says the slider count is kept small because animator efficiency falls as controls grow. Driven setups are saved and reused: the first character takes long, and later characters are adjusted from it. In the precursor, a set-up took under a day after the first.",
+   "evidence": "Born Digital 2017 FFXV report, facial rig section (FACS-based sliders, the warning that more sliders reduce efficiency, saved driven setups reused across characters, under-a-day set-up). FF7R face-work built on the same workflow is not confirmed in the FF7R reports.",
+   "for_us": "The LLM author sets about 34 numbers per key blind (the digest's measured problem). A small named control set of about 8 to 10 intents that the solver expands into channels is the same lever, with fewer free numbers per key. This pairs with the digest's goal-layer finding and supplies field evidence for the cap. Verify any mapping with pose-read before use.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/"
+   ]
+  },
+  {
+   "title": "Named pose and clip library with a blend grid",
+   "what": "AnimMemo stores named expressions and short animations captured from the curves, and they transfer between characters. An artist blends stored poses on a nine-cell grid by dragging with the middle mouse button. Stored animations, such as a chewing loop, are reused across many shots to save work.",
+   "evidence": "Born Digital 2017 FFXV report, AnimMemo section (register from curves, transfer across characters, nine-cell blend sheet with middle-button drag, stored chewing animation reused). Precursor tool, not FF7R.",
+   "for_us": "A library of named clips with grid weights is a cheap author interface: the LLM picks names and writes a few weights instead of raw channels. Our heroes already share one rig, so transfer is free. The blend grid would be a dev-tools editor, not a game feature. Overlaps the digest's Effort and Shape finding.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/"
+   ]
+  },
+  {
+   "title": "Affect as a small named vocabulary, checked per character",
+   "what": "Emotion uses seven basic states (anger, disgust, fear, joy, sadness, surprise, neutral) blended by weight. Scripted events list speaker, listener, line and state, and the lead character has 15 patterns. FF7R's voice-to-emotion estimator misreads a gruff voice as anger and a high child's voice as joy, so each character's output needs a manual check.",
+   "evidence": "Famitsu FF7R: the ST Emotion paragraph (emotion parameters estimated from the actor's voice and blended) and the limits paragraph (gruff voice read as anger, child voices read as joy). Born Digital 2017: the seven-state basis and the 15 patterns for the lead, and the script entries (speaker, listener, line, emotion).",
+   "for_us": "No voice exists under rule 9 (no recorded sounds), so the audio classifier is out. The transferable part is the vocabulary: the LLM author picks named states with weights, and each state's output is checked per character with pose-read silhouette and lean numbers. The bias lesson applies to any classifier we build from our own features (the digest's valence proxies). Do not add an audio-based classifier.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html",
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/"
+   ]
+  },
+  {
+   "title": "Gaze and blink as derived layers, not keyed",
+   "what": "Eyes never hold still: small random saccadic jitter, with a random glance away during conversation. Blinks are random and also fire on sudden gaze jumps and head turns, and the lids are never fully closed. Gaze and blink are derived from body and head motion. The precursor Saccade Tool derives gaze from body and neck angles and inserts blinks at natural points in the motion.",
+   "evidence": "Famitsu FF7R face section (eyes never still, random glance away, blinks triggered by gaze jumps and head turns, lids rarely closed). Born Digital 2017 FFXV report (Saccade Tool: gaze from body and neck angle, blinks inserted during motion).",
+   "for_us": "Only matters if heroes show readable eyes in story scenes. In combat, dark silhouettes make it low value. If pursued: a derived gaze layer with random draws from crand (anything only seen uses crand), and a blink event on a head-turn threshold. Story first (rule 6).",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.famitsu.com/news/202009/02205099.html",
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/"
+   ]
+  },
+  {
+   "title": "Bake offline, thin on the device, check by eye",
+   "what": "Automatic lip sync runs overnight from audio and text and is ready the next morning. The output uses 18 mouth shapes with similar shapes merged, keys are thinned where the motion reads too busy, and results are checked on the real device. Errors from wrong reference text or ad-libs are found only by eye; the Famitsu report gives the same limits for the four-language version.",
+   "evidence": "Born Digital 2017 FFXV report, auto lip sync section (18 shapes, nightly batch, key thinning, device check). Famitsu FF7R HappySadFace paragraph (four languages from one line, wrong text and ad-libs break it, errors found only visually).",
+   "for_us": "Voice lip sync does not apply (no voice). The transferable parts are: bake heavy procedural work offline into the clip table to protect the iPhone budget (rule 10), and thin generated keys against the device view. The digest's speed-valley key candidates are the same idea.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/",
+    "https://www.famitsu.com/news/202009/02205099.html"
+   ]
+  },
+  {
+   "title": "Reuse six base patterns across a large cast",
+   "what": "The precursor cast was about 160 characters: 24 named, about 120 unnamed (about 100 of them NPCs), and 16 creatures. Unnamed characters were built from six base patterns (child, youth, elderly, male, female and so on) and then adjusted.",
+   "evidence": "Born Digital 2017 FFXV report, cast and workflow section. Precursor, not FF7R.",
+   "for_us": "Low. Our heroes share one rig. Enemy or NPC variants could reuse a base clip table with scaled bodies, but only if the enemy count grows.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://spark.adobe.com/page/qT5lDllZ9BwdL/"
+   ]
+  }
+ ],
+ "found": [
+  "https://cedec.cesa.or.jp/2020/session/detail/s5e58c8811bc98.html",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/2304.html",
+  "https://www.famitsu.com/news/202009/02205099.html",
+  "https://web.archive.org/web/2022id_/https://www.otaquest.com/final-fantasy-vii-remake-cedec/",
+  "https://web.archive.org/web/2022id_/https://www.otaquest.com/final-fantasy-vii-remake-making-pt-1/",
+  "https://spark.adobe.com/page/qT5lDllZ9BwdL/",
+  "https://cedec.cesa.or.jp/2020/session/detail/s5e7c6a1020766.html",
+  "https://cedec.cesa.or.jp/2021/session.html"
+ ],
+ "leads": [
+  "CEDEC 2024, \u300eFINAL FANTASY VII REBIRTH\u300f\u306b\u304a\u3051\u308b\u4f1a\u8a71\u30a4\u30d9\u30f3\u30c8\u306e\u91cf\u7523\u3068\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u30ef\u30fc\u30af\u30d5\u30ed\u30fc (conversation-event mass production and animation workflow), 21 Aug 2024, room 2, session id s65cdfb727bdd6 on cedec.cesa.or.jp/2024. The detail page was not served and is not archived; try CEDiL or ask the user for the slides. Likely the strongest follow-up for authoring at scale.",
+  "CEDEC 2020, \u300eFINAL FANTASY VII REMAKE\u300f\u306b\u304a\u3051\u308b\u81ea\u52d5QA\u30b7\u30b9\u30c6\u30e0\u306e\u69cb\u7bc9\u3068\u904b\u7528 (Ota Kenichiro, Square Enix), session s5e7c6a1020766. Abstract only: deterministic record and replay of system tests, handling non-determinism between record and replay, and parallel replays to remove false positives. Relevant to our fingerprint and check tooling.",
+  "CEDEC 2017, the Square Enix technology department talk on realistic facial texture and FACS-based rigging (cited in the Born Digital 2017 report as 'texture expression plus FACS rigging'). Not read.",
+  "Gears of War GDC 2018 inertialization talk (credited by the FF7R team for transitions; the digest's Bollo track could not read the members-only Vault page, so this corroborates its source).",
+  "Resident Evil 7 CEDEC 2016 talk (the feet-must-leave-the-ground rule that FF7R cites). Not read.",
+  "Square Enix 'Making of FINAL FANTASY VII Remake Part One' (YouTube, March 2020, 22 minutes, covers the battle-system overhaul from ATB to action). The embedded video ID DCAJADlLg9g is unverified. Transcripts are blocked from this IP.",
+  "Born Digital 2017 FFXV seminar report, parts 1 and 2 (the same facial director; the reports cover the rig and body layers, not read in full).",
+  "SIGGRAPH 2017 deep-learning facial animation work that the FFXV report names as a point of interest (probably Karras et al. 2017; unverified).",
+  "The CEDiL slide zip \u300eFINAL FANTASY VII REMAKE\u300f\u306b\u304a\u3051\u308b\u30ad\u30e3\u30e9\u30af\u30bf\u30fc\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u6280\u8853.zip (login required). If the user can download it, placing it in the scratchpad would allow the full talk to be read; this is the single most valuable missing source."
+ ]
+}

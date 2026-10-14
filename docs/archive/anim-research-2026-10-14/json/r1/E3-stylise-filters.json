@@ -1,0 +1,224 @@
+{
+ "track": "E3-stylise-filters",
+ "summary": "The most directly usable filter is Wang, Drucker, Agrawala and Cohen's 2006 Cartoon Animation Filter: one linear operation (subtract a Gaussian-smoothed second derivative scaled by one strength A) that yields anticipation, follow-through and squash-and-stretch from ordinary motion, and that the authors say is fast enough for games. Per clip it can be pre-baked across our roughly 42 channels, so it costs nothing per frame. Its per-point time shift is effectively an automatic kinetic-chain delay: points far from the centre are shifted in proportion to their lever arm along the acceleration direction, which could replace the per-channel delays the orchestrator currently types blind. Velocity-driven secondary deformation (Rohmer, Tarini, Kalyanasundaram, Moshfeghifar, Cani, Zordan, Eurographics 2021) adds squash and floppy from joint velocity with no added latency and a speed limiter; it fits our per-frame joint solve and is the best candidate for follow-through on blades and torsos. Gielniak and Thomaz (HRI 2012) define exaggeration as higher contrast between primary and secondary motion and give an eigen-decomposition method; applied to a clip's channel matrix it could be a one-knob exaggeration bounded by IK and joint limits, with the caveat that it can mix channels into poses nobody authored. Anticipation can be authored as one target pose plus one strength (Kazi et al., CHI 2016) or derived by reversing the move and rebalancing the centre of mass (Kim et al., CGI 2006); both cut blind-number authoring for windups. Slow-in/slow-out time warps (White, Loken, van de Panne 2006) and frame omission conflict with the user's no-slow-motion and no-on-twos rules; only a duration-preserving form is a candidate, and never on parries or the Wall. Kwon and Lee's sub-joint method points to a way to give the one-segment torso a bending spine automatically, but only abstracts were available. Several seeds were wrong and are corrected in gaps: SMEAR is a SIGGRAPH 2024 paper, not 2020; Velocity Skinning is by the Rohmer group, not the Kavan, Gerszewski and Bargteil list given; no Pixar timing re-styling paper was found. Nothing here has been shown on our rig, so every item is rated on paper; none is a proven breakthrough, and every filter amplifies whatever IK errors a clip already has, so clip-lint and pose-sheet must run after filtering.",
+ "searched": [
+  "WebSearch: The Cartoon Animation Filter Wang Drucker Agrawala Cohen SIGGRAPH 2006 inverted Laplacian of Gaussian anticipation",
+  "WebSearch: Kwon Lee exaggerating character motions using sub-joint hierarchy 2008",
+  "WebSearch: Motion Amplifiers Kazi CHI 2016 interactive motion exaggeration animators",
+  "WebSearch: Smear frames stylized motion blur 3D animation Basset Smear 2020 paper",
+  "WebSearch: Style translation for human motion Hsu Pulli Popovic 2005 SIGGRAPH",
+  "WebSearch: Unpaired motion style transfer Aberman 2020 SIGGRAPH style-content separation",
+  "WebSearch: automatic squash and stretch animation procedural algorithm volume preservation Rohmer",
+  "WebSearch: SMEAR Stylized Motion Exaggeration with ARt-direction Basset Benard Barla paper space-time offsets",
+  "WebSearch: Pixar timing re-styling animation curves research spline pose-to-pose conversion",
+  "WebSearch: automatic anticipation follow-through motion stylization physically based exaggeration character animation paper 2020s",
+  "WebSearch: Slow in and slow out cartoon animation filter White Loken van de Panne 2007 timing",
+  "WebSearch: Anticipation Effect Generation for Character Animation Yonsei motion capture automatic",
+  "WebSearch: Juice it or lose it GDC 2012 Jonasson Purho game feel screen shake hit stop transcript",
+  "WebSearch: Motion magnification amplify motion deviation trajectory Liu Freeman Adelson Durand SIGGRAPH 2005",
+  "WebSearch: Enhancing Interaction Through Exaggerated Motion Synthesis Georgia Tech paper abstract",
+  "WebSearch: Guilty Gear Xrd smear frame real-time rendering CEDEC Motomura anime character motion",
+  "WebSearch: Gielniak Thomaz generating anticipation robot motion spatiotemporal exaggeration 2011",
+  "WebSearch: Rubber-like exaggeration for character animations Pacific Graphics 2007 Kwon Lee mass-spring Bezier limb segments",
+  "WebSearch: text-driven stylized exaggerated motion generation cartoon style diffusion 2025 arXiv exaggeration control",
+  "WebSearch: damped spring overshoot follow-through secondary motion procedural animation filter character limbs tutorial paper",
+  "WebSearch: Velocity skinning for real-time stylized skeletal animation secondary motion (author list in seed checked)",
+  "WebSearch: Expressive features for movement exaggeration Davis Kannappan paper",
+  "WebSearch: data-driven motion exaggeration scaling joint velocities motion capture JCAD user parameters scaling curves",
+  "WebSearch: Perceptual plausibility of exaggerated realistic motion squash and stretch bouncing ball Cognition 2024",
+  "WebSearch: Witkin Popovic motion warping spacetime constraints exaggeration keyframe editing SIGGRAPH 1995",
+  "WebFetch (opened, PDF text recovered locally): https://grail.cs.washington.edu/wp-content/uploads/2015/08/wang-2006-tca.pdf",
+  "WebFetch (opened, PDF text recovered locally): https://sites.cc.gatech.edu/social-machines/papers/gielniak12_hri_exaggeration.pdf",
+  "WebFetch (opened, PDF text recovered locally): https://arxiv.org/pdf/2104.04934",
+  "WebFetch (opened, PDF text recovered locally): https://www.cs.ubc.ca/~van/papers/2006-siggraph-slowin.pdf",
+  "WebFetch (opened, PDF text recovered locally): https://research.autodesk.com/app/uploads/2023/03/motion-amplifiers-sketching-dynamic.pdf_recLfzzXycCoes7Un.pdf",
+  "WebFetch (opened, PDF text recovered locally): https://people.csail.mit.edu/ehsu/work/sig05stf/stf-sig2005.pdf",
+  "WebFetch (opened, HTML): https://blog.siggraph.org/?p=18894 (SMEAR summary)",
+  "WebFetch (opened, HTML): https://flipphillips.com/bloggery/perceptual-plausibility-of-exaggerated-realistic-motion/",
+  "WebFetch (blocked by bot protection, not read): https://hal-iogs.archives-ouvertes.fr/hal-04576817v1 and https://hal.science/hal-04576817/document"
+ ],
+ "gaps": "Not verified or blocked: the full SMEAR paper (HAL and hal.science PDFs returned a bot-protection page), so its offset formulas are known only from the SIGGRAPH blog and abstracts. Kwon and Lee (2007/2008), Kim et al. (2006, Springer preview only), Witkin and Popovic (1995), Davis and Kannappan (year unknown), Zhang et al. (JCAD 2010) and Liu et al. (motion magnification) were read at abstract level only. Wang et al.'s sigma and time-shift symbols were recovered from a font-damaged PDF text layer, so the exact sigma formula (believed to be 2 pi over the dominant angular frequency) and units of the time shift need checking against the paper figure or the authors' code. Gielniak's eigenvalue remapping gain function and threshold were only partly recovered. Kazi et al. were read for the anticipation amplifier and study design; the full list of amplifiers was not enumerated. The Tsukuba frame-omission exaggeration paper was seen only in a search snippet. No transcript was found for the GDC Juice it or lose it talk or the Vlambeer screen-shake talk; the Folmer Kelly counterpoint was not read; Guilty Gear Xrd smear usage is unconfirmed (no source links smear frames to Xrd). No Pixar paper on timing re-styling or pose-to-pose conversion was found; the Pixar squash patents (US7221379 and related) describe a single 0-to-1 squash-amount control blending volume-preservation operations, but the assignee was not confirmed in the results. Corrections to the seed list: SMEAR is by Basset, Benard and Barla, SIGGRAPH 2024 (a 2023 HAL precursor exists), not a 2020 paper; Velocity Skinning is by Rohmer, Tarini, Kalyanasundaram, Moshfeghifar, Cani and Zordan (CGF 40(2), 2021), and Kavan, Gerszewski and Bargteil are not authors. Licences not checked: the SMEAR add-on and its code (the blog says open source), Velocity Skinning code, the CMU motion database used by White et al., and the Aberman et al. training data. Every method is untested on our rig; the timing constants and gains suggested under for_us are starting hypotheses to sweep with fx-booth, moves.js and clip-lint, not values from the papers. PDF text was recovered with a stdlib-only extractor because pdftotext and pdftoppm are not installed; word spacing is partly lost, so quotes were avoided.",
+ "questions_for_user": [
+  "Is a duration-preserving slow-in/slow-out time warp (speed up the in-betweens, linger near the extremes) acceptable on non-parry attacks such as Vee's dive or Clyde's charge, given rules 2 and 4? Or should timing exaggeration stay out of the rig entirely?",
+  "How much extra windup can a player's attack carry before it feels late? An anticipation lobe from the Wang filter adds its full length to the time before the first visible hit, for example about 150 ms on a heavy overhead.",
+  "Does volume-preserving stretch on a blade during a strike (a squashy blade, a velocity-driven elongation) fit impact over simulation and the ink silhouette, or does it read as broken physics? It needs a visual test before any build.",
+  "Would a bending torso (2 or 3 sub-joints along the spine, driven by a spring) be acceptable if it changes every approved pose, behind a setting that is off by default until the user approves it?"
+ ],
+ "findings": [
+  {
+   "title": "Cartoon Animation Filter: one linear filter gives anticipation, follow-through and squash",
+   "what": "Output x*(t) = x(t) - A * (x''(t) convolved with a Gaussian G_sigma(t - tau)): subtract a smoothed, optionally time-shifted second derivative. Equivalent to convolving with an inverted Laplacian of Gaussian. A is the strength and the only user control (the paper uses A = 3 on mocap DOFs), and A can be modulated online (e.g. by a character's energy). sigma is set per DOF over time from the dominant angular frequency of the velocity in a 32-frame Fourier window (read as sigma = 2 pi / omega from a damaged text layer; verify). Filter applied independently per DOF, except root translation; feet are re-pinned by translating the root each frame when they are planted (a simple IK fix). The negative lobes before and after the main lobe produce the anticipation and overshoot.",
+   "evidence": "Full paper text read (Wang, Drucker, Agrawala, Cohen, SIGGRAPH 2006, ACM TOG 25(3)). Abstract: the filtered motion shows anticipation, follow-through, exaggeration and squash-and-stretch absent from the input. Paper says the filter is fast enough for online use in games.",
+   "sources": [
+    "https://grail.cs.washington.edu/wp-content/uploads/2015/08/wang-2006-tca.pdf",
+    "https://www.microsoft.com/en-us/research/?p=157386",
+    "https://doi.org/10.1145/1141911.1142010"
+   ],
+   "for_us": "Apply offline to each clip before evaluation: pre-bake each of the roughly 42 channels on a dense time grid, convolve with the kernel, then evaluate by interpolation in Animator.evalClip (js/anims.js). Per-clip cost is tiny and the output is deterministic, so fingerprint.js still works. The kernel needs future samples to produce a lobe before the action (inference from the formula), so it suits authored clips, not live blended poses unless the pipeline has lookahead equal to the lobe length. Because the filter is linear and ignores IK, it can push limbs past reach: run clip-lint and pose-read after filtering, and re-pin feet as the paper does. Expose A as a setting (0 = off).",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Rule 1 and rule 2: never on the parry family or the Wall, and any windup lengthens the time to the first visible hit. Rule 10: needs a setting. Rule 12: must stay off by default so approved clips do not change. Hit windows and frame-keyed events must be filtered on the same timeline. Rule 7: judge in play, the paper's own claim is 'not always the exact motion a skilled animator would create'.",
+   "confidence": "high"
+  },
+  {
+   "title": "Lever-arm time shifts: automatic kinetic-chain delays from geometry",
+   "what": "For each point p, Wang et al. set the filter's time offset from s_p, the dot product of the point's offset from the centroid (normalised by the largest lever length) with the unit acceleration direction. Leading points (s_p > 0) take the filter shifted forward, trailing points (s_p < 0) shifted back, which stretches and squashes the shape. Rotational acceleration is handled by tessellating the shape and shifting inner and outer vertices, which gives a twisting anticipation and follow-through. Area preservation: scale perpendicular to the acceleration inversely to the stretch along it.",
+   "evidence": "Equations (6) to (8) and section 3.3 to 3.4 read from the paper text (symbols partly garbled by the extraction, so the exact time-unit scaling is unconfirmed).",
+   "sources": [
+    "https://grail.cs.washington.edu/wp-content/uploads/2015/08/wang-2006-tca.pdf"
+   ],
+   "for_us": "The orchestrator writes a kinetic-chain delay per channel by hand, blind. Compute it from the rig: for each hand, blade-tip and foot channel, take the lever arm from the hip or chest joint in solveRig (js/rig.js), dot it with the root's acceleration direction, normalise by maximum reach, and set delay_c = T_chain * s_c, with T_chain one setting in ms. This removes one class of blind numbers. Untested hypothesis: the value of T_chain (somewhere in the tens of ms) must be swept with fx-booth and the moves scenario; no constant from the paper transfers directly.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Changes the timing of approved clips, so rule 12 applies (behind a setting). The leading tip anticipates, so hit timing moves earlier or later; rule 1 and rule 2 forbid this on the parry family. Rule 7 check in play.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Velocity-driven secondary deformation with zero added latency (Velocity Skinning)",
+   "what": "Rohmer, Tarini, Kalyanasundaram, Moshfeghifar, Cani, Zordan (Computer Graphics Forum 40(2), Eurographics 2021). Per-vertex deformation computed from each bone's linear and angular velocity along the skeleton hierarchy, added on top of standard linear blend skinning. Two deformers: squashy (anisotropic scaling about a per-bone centroid, elongating along the motion direction and approximately preserving volume) and floppy (bending scaled by speed, with an interactive limiter to stop bending beyond plausible range at high speed). Each deformer has a per-vertex gain, painted by the artist; the final deformation is the sum of deformers. Interactive on CPU, real-time on GPU even for large meshes. Industry precedent: Pixar squash patents (US7221379 and related) describe a single 0-to-1 squash-amount control that blends volume-preservation operations; assignee not confirmed in results. Spring controllers in 3ds Max and similar tools add overshoot from tension and dampening.",
+   "evidence": "Full arXiv PDF read (text recovered locally): abstract, squashy and floppy definitions, gains k_squash and k_floppy, limiter remark.",
+   "sources": [
+    "https://arxiv.org/pdf/2104.04934",
+    "https://diglib.eg.org/handle/10.1111/cgf142654",
+    "https://patents.google.com/patent/US7221379"
+   ],
+   "for_us": "solveRig already gives joint positions every frame, so joint velocity is a finite difference with no lag. Add secondary channels or loft deformations in js/dress.js: blade-tip elongation along tip velocity, torso bend proportional to chest angular speed, each capped by a limiter (a clamp on the velocity term, which maps onto the IK clamp rules). Implement with reused temp vectors (no per-frame allocation). Because it follows the primary motion rather than delaying it, it does not cost responsiveness, unlike the lever-arm lag. Each gain is a setting (rule 10).",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Rule 7 and the ink silhouette: stretch can read as broken physics, so judge in play. Rule 10: needs a setting per effect. Rule 2: no effect on the parry freeze. Phone budget: about ten joints per frame is cheap.",
+   "confidence": "high"
+  },
+  {
+   "title": "Torso sub-joints with a spring and Bezier interpolation: rubber-like bending (Kwon and Lee)",
+   "what": "Kwon and Lee, Rubber-like Exaggeration for Character Animations (Pacific Graphics 2007, pp. 18-26), extended as Exaggerating Character Motions Using Sub-Joint Hierarchy (Computer Graphics Forum 27(6), 2008, pp. 1677-1686). Each link is split into shorter sub-links; sub-joint positions are computed by Bezier interpolation along the link and relaxed by a mass-spring simulation. This allows links to stretch beyond their rest length and to bend, in a real-time method. The authors start from the observation that motion capture alone cannot produce cartoon exaggeration.",
+   "evidence": "Abstract-level only (diglib.eg.org and Yonsei lab listings). The paper text was not read, so the spring constants and the Bezier control rule are unknown.",
+   "sources": [
+    "https://diglib.eg.org/items/ef7405d6-5012-422a-a0af-6ee2f5cf8bfa",
+    "https://diglib.eg.org/handle/10.2312/CGF.v27i6pp1677-1686",
+    "https://cga.yonsei.ac.kr/cf84d8d3-63fc-4cdc-8bff-328ae9fe757b"
+   ],
+   "for_us": "The torso is one straight hip-to-neck segment, and the orchestrator has no spine channel to author a C or S curve. Splitting the torso into two or three sub-joints (hip, mid, chest) and driving the mid joint by a spring from the chest counter or hip lag would create a bending spine automatically. Keep the limbs as two-bone IK, since the clamp checks depend on fixed lengths. Keep the new joints inside the existing neck and hip anchors to avoid the earlier arms-through-head failure. Verify with model-sheet and pose-sheet, and with the fingerprint diff to see which approved poses move.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 12: every approved pose may shift, so the change needs a setting, off by default, until the user approves it. Rule 10: setting required. Phone cost is small (a few more joints).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Exaggeration as contrast between primary and secondary motion (Gielniak and Thomaz)",
+   "what": "Definition in the paper: a motion is exaggerated when it has more contrast between primary motion (task or intent) and secondary motion (physics response) than the original. Method (for a robot, in torque space): stack each DOF's trajectory into an M x T matrix, take the SVD of its covariance, and split eigenvalues at the largest gap into primary (high-actuation) and secondary (near-unactuated) subspaces. Four rules then scale the eigenvalues: amplify where primary, diminish where secondary, with the amplification bounded by actuator torque limits. The new torque matrix is recomposed with the original eigenvectors. Real-time. Perception: exaggerated versions are perceptibly different only above a strength threshold, and the degree of exaggeration tracks robot-like, human-like and cartoon-like ratings. In a storytelling task (two experiments) exaggerated motion increased engagement and recall.",
+   "evidence": "Full HRI 2012 PDF text read (equations partly recovered). The study is robotic, so the perception numbers are not directly ours.",
+   "sources": [
+    "https://sites.cc.gatech.edu/social-machines/papers/gielniak12_hri_exaggeration.pdf",
+    "https://repository.gatech.edu/entities/publication/b7d6be77-4dd3-4085-9d7c-809f5516ca26"
+   ],
+   "for_us": "Apply the same decomposition to a clip's channel matrix (time by 42 channels, sampled): PCA over the clip, amplify the dominant components and damp the small wobble. That gives an automatic exaggeration knob per clip with a gain and a threshold. Replace the torque bound with the IK reach and joint-limit bounds. Substitute per-channel acceleration energy for torque as the actuation proxy (an untested assumption). Run clip-lint after, since recomposition mixes channels and can produce poses no author wrote.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 12 and rule 7: a PCA mix can change approved clips in unauthored ways, so keep it as an option per clip. Rule 2: no effect on the parry freeze.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Target-pose anticipation with one strength (Kazi et al. Motion Amplifiers), plus automatic reversal (Kim et al.)",
+   "what": "Kazi, Grossman, Umetani, Fitzmaurice (CHI 2016, pp. 4599-4609; Autodesk Research). Amplifiers each implement one 2D principle as a deformation of an underlying grid. The anticipation amplifier pulls the object backwards before the action; the user sketches a target anticipation pose, and a strength slider sets how strongly the deformation follows it. It is volume-preserving: stretch when the target pose is longer than the line of action, squash when shorter. Amplifiers layer and combine. Study: six participants, three with no animation experience, about 1.5 hours each. Kim, Choi, Shin, Lee (CGI 2006, LNCS 4035): an automatic anticipation pose from reversing each joint's rotation and the centre-of-mass motion of the action, refined by nonlinear optimisation that moves the centre of mass to a plausible place, then blended into the original while keeping high-frequency detail.",
+   "evidence": "Kazi PDF text read (anticipation amplifier and study protocol confirmed; other amplifiers not enumerated). Kim et al. read as abstract only (Springer preview).",
+   "sources": [
+    "https://research.autodesk.com/app/uploads/2023/03/motion-amplifiers-sketching-dynamic.pdf_recLfzzXycCoes7Un.pdf",
+    "https://www.research.autodesk.com/publications/motion-amplifiers-sketching-dynamic-illustrations-using-the-principles-of-2d-animation",
+    "https://cga.yonsei.ac.kr/fde6bd32-4acf-4125-83fd-d90fbdab975f"
+   ],
+   "for_us": "For the blind author: keep the windup as one extra authored key (the ABCA breakdown we already use), add one strength parameter, and generate the pre-action keys by blending from the start pose toward the target, with the volume rule applied to the squash channel. The Kim et al. route is the no-author fallback: reverse the hip and chest displacements of the move at its start, then rebalance the hips so the centre of mass stays over the feet, then blend. Both target specific anticipations the user has asked for.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Rule 1 and rule 2: no windup on the parry family or the Wall. Windups add latency (see the first finding). The sketching UI is not needed; the author supplies numbers.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Slow-in/slow-out as a time warp keyed on automatically detected extremes (White, Loken, van de Panne)",
+   "what": "Automatic keyframe detection: Kinematic Centroid Segmentation treats each limb's centroid as a pendulum and takes its extreme points, run per limb (four limbs) with proximal boundaries merged. A time-warp g(t) with zero slope at each key (Witkin and Popovic motion warping) slows playback around the keys; the original motion is sampled at equal frame intervals through the warp and linearly interpolated. Two modes: (a) keep total duration by speeding up the in-betweens; (b) keep the in-between timing so the clip runs longer. Cites Thomas and Johnston: overuse looks mechanical, measured use looks spirited.",
+   "evidence": "Full short poster text read (SIGGRAPH 2006 research posters; the search snippet gave 2007 for the ACM record).",
+   "sources": [
+    "https://www.cs.ubc.ca/~van/papers/2006-siggraph-slowin.pdf",
+    "https://history.siggraph.org/?p=118725"
+   ],
+   "for_us": "Blade-tip and hand extremes give automatic breakdown and hold candidates. The warp is one remap of time before evalClip. Duration-preserving mode is rhythm rather than slow motion and is the only form worth considering. Every frame-keyed event (hit windows, sound cues, the blade's contact frame) must pass through the same map.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 2 and rule 4: any slowdown near keys is slow motion on the character, forbidden on parries and the Wall; in co-op it is local to each player's clip but still needs the user's ruling. Frame omission (the Tsukuba timing exaggeration, which holds poses for up to three frames) would step the motion and collide with rule 8 (no on-twos); avoid it.",
+   "confidence": "high"
+  },
+  {
+   "title": "SMEAR: art-directable smear frames as 3D stylisation (Basset, Benard, Barla, SIGGRAPH 2024)",
+   "what": "Input is a keyframed 3D mesh animation. Step 1 computes spatially and temporally coherent motion offsets saying which parts lead and which trail. Step 2 stylises those offsets into elongated in-betweens, multiple in-betweens and motion lines, at interactive rates. Beginners get presets with high-level sliders; experts build custom stylisation functions in a node graph. Implemented as a Blender Geometry Nodes add-on, which the SIGGRAPH blog says is open source. Built from observations of 2D smears and interviews with a professional animator. Stated limitation: self-intersections for overlapping trajectories (spinning top, bouncing ball). Planned: real-time versions for games and perceptually guided smear.",
+   "evidence": "SIGGRAPH blog page read; HAL abstract seen. Full PDF blocked by bot protection, so offset formulas are not confirmed. The 2020 date in the seed was wrong.",
+   "sources": [
+    "https://blog.siggraph.org/?p=18894",
+    "https://hal-iogs.archives-ouvertes.fr/hal-04576817v1",
+    "https://extensions.blender.org/add-ons/smear/"
+   ],
+   "for_us": "A smear is the speed signal for strikes: elongated in-betweens along the blade arc at 120 fps add visual speed without adding latency. Motion lines could be sparse amber strokes, which matches the existing amber highlight look. Our bodies are near-black ink with rim light, so ghost copies would need rim-only rendering or they vanish on black; that needs a visual test. Render as a setting, and keep it off the parry freeze.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 10: a setting, and phone cost (extra passes must hold 120 fps on an iPhone 15 Pro). Rule 8: smear is an in-between, not stepping, so it is compatible, but the user should judge the look. The full method could not be verified.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Learned per-channel filter from example pairs (Hsu, Pulli, Popovic 2005)",
+   "what": "Style translation as a linear time-invariant state-space model: x(t+1) = A x(t) + B u(t) + noise; y(t) = C x(t) + D u(t) + noise, where the output includes an extra time-warp dimension. The model is constrained so each joint is independent (block structure), so per-joint systems are estimated separately with the N4SID subspace method, the state dimension chosen from singular values (like PCA). Needs dense frame correspondence between the source-style and target-style sequences. Runs frame by frame with constant latency; initial state zero, transients decay under the stable A. Root differential transforms are included, and foot sliding is corrected in post-processing.",
+   "evidence": "Full paper text read (recovered locally from the MIT PDF; equations 5 and 6 and sections 4.3 and 4.4 confirmed).",
+   "sources": [
+    "https://people.csail.mit.edu/ehsu/work/sig05stf/stf-sig2005.pdf",
+    "https://dspace.mit.edu/handle/1721.1/41945"
+   ],
+   "for_us": "Our channels are already independent per channel, which matches the paper's block structure. Fit a state dimension of two to four per channel from one pair of clips the user approves (a flat version and a snappy version of the same move), then apply it to new clips. This learns the overshoot and timing dynamics from an example rather than from our numbers. Pairs come from approved clips, so the pipeline needs tooling; a fitted filter should be an opt-in tool, not a default.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 12: the learned filter reproduces only the pairs it was fitted on, so keep it out of approved clips unless the user picks it. Rule 9 is not touched (no recorded data). Fitting from very few pairs may overfit.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Perceptual bounds: how much exaggeration is seen and tolerated (calibration numbers)",
+   "what": "Gielniak and Thomaz (HRI 2012): exaggerated variants are perceptibly different from the input only when they are exaggerated strongly enough; the exaggeration level correlates with robot-like, human-like and cartoon-like judgements. Schmidt, Noejovich, Chakalos, Phillips (Cognition 251, 2024, article 105880): squash-and-stretch on a physically plausible bouncing ball; mild exaggeration is judged as plausible as none; when the object is unlabelled the tolerated range is wide; naming the ball narrows it but leaves it well beyond physical.",
+   "evidence": "Gielniak full text read (abstract-level claims confirmed). Phillips: abstract and blog read; no numeric thresholds available.",
+   "sources": [
+    "https://sites.cc.gatech.edu/social-machines/papers/gielniak12_hri_exaggeration.pdf",
+    "https://flipphillips.com/bloggery/perceptual-plausibility-of-exaggerated-realistic-motion/",
+    "https://doi.org/10.1016/j.cognition.2024.105880"
+   ],
+   "for_us": "Two QA rules for tuning every filter strength in fx-booth and the moves scenario: first, sweep the strength until the first clearly visible step, because a fractional gain can look like no change at all; second, mild squash or stretch on a blade or torso sits inside the tolerance band the 2024 study reports, which gives rule 7's impact argument some support. The actual numbers need the full paper.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None with the rules. Works only as calibration, not as a method.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Scale speed, not pose: data-driven exaggeration (Zhang et al. 2010)",
+   "what": "Treats exaggeration as a kinematic operation on joint speed in motion-capture data. The user gives a few intuitive settings; the system derives per-joint scaling-factor curves that multiply each joint's velocity; the adjusted speeds are written back in the original motion format; a constraint solver keeps the output credible. One framework produces several cartoon effects plus acrobatic motions.",
+   "evidence": "Abstract-level only (Journal of Computer-Aided Design and Computer Graphics 22(9), 2010, pp. 1468-1474, via jcad.cn). Full text not read.",
+   "sources": [
+    "https://jcad.cn/en/article/id/6460b354-43ac-4e66-a06c-335ebdb73893"
+   ],
+   "for_us": "The evaluator already carries speed through keys (monotone cubic with speed passed through). A per-channel speed gain applied at keys gives exaggeration without changing the poses, so IK and feet are less exposed than with pose gains. Cheap to add as a setting; the first trial is a single gain on the blade and hand channels.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Speed changes move hit timing, so the same rules as the time-warp finding apply (rules 1, 2 and 12).",
+   "confidence": "low"
+  },
+  {
+   "title": "Learned stylisation methods: mostly not for our hand-authored 42-channel pipeline",
+   "what": "Aberman, Weng, Lischinski, Cohen-Or, Chen (SIGGRAPH 2020, arXiv 2005.05751): unpaired motion style transfer with a content and style split, time-invariant AdaIN. SMooDi (ECCV 2024, arXiv 2407.12783): stylised text-to-motion diffusion with a style adaptor. Neural Assistive Impulses (Wang and Benes, arXiv 2604.05394, April 2026): exaggerated moves such as instant dashes for physics-based characters, with assistance applied in impulse space rather than force space. PhysAnimator (CVPR 2025, arXiv 2501.16550): image-space deformable simulation for cartoon animation. LaMoGen (arXiv 2509.24469, September 2025): steers text-to-motion diffusion toward Laban effort and shape at inference.",
+   "evidence": "Abstracts and search snippets only; no full text read.",
+   "sources": [
+    "https://arxiv.org/abs/2005.05751v1",
+    "https://arxiv.org/pdf/2407.12783",
+    "https://arxiv.org/abs/2604.05394",
+    "https://arxiv.org/html/2501.16550v2",
+    "https://arxiv.org/abs/2509.24469v2"
+   ],
+   "for_us": "These need motion datasets (third-party licences unchecked), a GPU or server, and they do not run at 120 fps on an iPhone. Only the impulse-space assist idea for a dash burst is worth a later look, and only as a research note.",
+   "potential": "low",
+   "cost": "huge",
+   "conflicts": "Rule 9: content must be generated in code, not from learned models trained on other people's motion. Third-party motion data licences are an open question the brief names. Phone performance (rule 10).",
+   "confidence": "medium"
+  }
+ ]
+}

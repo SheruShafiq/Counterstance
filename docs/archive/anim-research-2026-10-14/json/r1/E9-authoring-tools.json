@@ -1,0 +1,191 @@
+{
+ "track": "E9-authoring-tools",
+ "summary": "The biggest lever is already half-built in our repo. Our 42 rig channels are placed relative to the neck, chest and root, so joint positions invert to channels chain by chain, and dev/tools/pose-to-clip.mjs already measures channels from landmark joints and re-solves them with the game's own solveRig, reporting error in cm. What is missing is an authoring front door: a way for the LLM or the director to write joint positions (or bone directions in body words) instead of 34 blind channel numbers. Cascadeur's AutoPosing is worth copying as an interface (few large controllers, per-point user override, locks, foot ground alignment), not its neural networks, which were trained on Shadow Fight 3 clips we do not own. Cascadeur is not drivable headless from anything documented, and its free tier cannot ship commercially; Indie is needed for FBX/USD/glTF export under a $100k revenue cap. Blender can run as a pip module (bpy 5.2.2, Python 3.13, GPL-3.0) and export per-frame world joint positions from PoseBone.matrix, but it is a second rig to map, so it is a secondary bridge. For the director, the strongest candidate is a dev-only three.js joint-handle editor (TransformControls on about 12 to 17 proxies, driving the game's own solveRig), with an optional Theatre.js timeline (core Apache-2.0, studio AGPL-3.0, dev-only). Web pose tools (PoseMy.Art, Magic Poser, JustSketchMe) export OBJ or images, not joint data, so they are references only. Licences gate the data: AMASS and OpenPose are non-commercial, so they are closed for a commercial game; Mixamo's terms could not be verified; MediaPipe is Apache-2.0 and gives 33 landmarks with world coordinates in meters. No single authoring tool is a step change in animation quality by itself; the quality levers are the rig's constraints (a spine chain, finding 11) and the evaluator, and the authoring bridge mainly changes who can author good poses and how fast they can check them. The WebSearch budget ran out after six queries (the per-turn limit is shared by all agents), so external evidence is thinner than requested: no papers, no GDC or CEDEC talks, no Mixamo licence text.",
+ "findings": [
+  {
+   "title": "Author joint positions, not channels: the joint-to-channel inverse already exists in dev/tools",
+   "what": "Our rig's arm and leg channels are polar or frame-relative placements: a hand is the neck plus a polar offset (rR, aR, yR) in the chest frame, a foot is root plus x/z/y offsets, and the two-bone IK takes its elbow and knee twist from pole channels eR/eL and kR/kL. So for each chain, joint targets invert to channels in closed form, with the twist implied by the elbow or knee position. dev/tools/pose-to-clip.mjs already does this measurement from landmarks (hip and chest yaw, lean, roll, head, hand polar coordinates, feet, grip, blade guess), then re-solves with solveRig and reports cm error per joint. It reads only MediaPipe indices 11-16 (shoulders, elbows, wrists) and 23-28 (hips, knees, ankles), and it copies limb DIRECTIONS with our bone lengths rather than end positions, because copying end positions bent the joints (its own comment). dev/tools/pose-lib.mjs solve() runs the real rig in Node and reports how far each limb fell short of the target (IK clamps), and dirWords() already speaks body-frame directions in words.",
+   "evidence": "Local, read-only: js/rig.js line 13 lists the 42 channels; solveRig lines 289-293 place the right hand as neck plus polar offset and twist the elbow pole by eR; lines 312-317 place feet and knee pole kR. dev/tools/pose-to-clip.mjs header and lines 56-75 (measurement, direction-based limbs). dev/tools/pose-lib.mjs header and solve(). External corroboration: Cascadeur's own write-up describes the animator setting a few large controllers and the rest following.",
+   "sources": [
+    "https://cascadeur.com/blog/general/ai-assistance-in-3d-character-posing-how-it-works-in-cascadeur",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-lib.mjs"
+   ],
+   "for_us": "Add an authoring front door (a JSON or JS file of about 12 world points per key in the pose.json world convention, or bone directions in body words) that calls the existing measure step as a function instead of a script, then solves, prints cm error and IK shortfall, and emits PD({...}) lines. The author never types a channel number. Verify with pose-read.mjs and pose-sheet.mjs as now. Not built here. Caveats: blade direction depends on hilt placement and grip; the spine is one segment; pR, tR/tL, fRa/fLa, sq and flip are not joint-derived and need explicit values; the fitter's blade is a guess for trackers.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "None. Dev tooling only, nothing ships to players.",
+   "confidence": "high"
+  },
+  {
+   "title": "Copy AutoPosing's controller rules, not its neural networks",
+   "what": "The 2019 SIGGRAPH-blog account of the alpha: six input points (both wrists, both ankles, pelvis, base of neck) predict 37 others with a five-layer fully connected network (hidden 300, 400, 300, 200), least-squares loss with L2. Mean error was 3.5 cm with six points and roughly halved with sixteen. The current Cascadeur blog describes about twelve smaller networks plus one heuristic, run in stages; the ankles are always user-set; Character, Pelvis and Head direction controllers drive the body; a point the user moves directly bypasses the network; a point can be locked (Shift+R); a foot-to-ground heuristic uses shin-angle limits and ground collision so feet rotate horizontally. Interface rules are what transfer: few large controllers, per-point override, locks, and ground-aware feet.",
+   "evidence": "Opened both Cascadeur articles. Sources disagree on training data: the blog says about 1,300 clips and 220,000 poses (80/20 split); the 2019 article says about 1,100 movements, about 115,000 frames, expanded to 2 million with mirrored and rotated copies (95/5). The 2019 article describes a physics optimisation pass that restores bone lengths; the current blog fetch found no physics correction, although one search summary claimed it. Unresolved.",
+   "sources": [
+    "https://cascadeur.com/blog/general/ai-assistance-in-3d-character-posing-how-it-works-in-cascadeur",
+    "https://blog.siggraph.org/?p=8721"
+   ],
+   "for_us": "Take the interface: a few big joint targets (from finding 1 and the director editor in finding 5), per-point override that bypasses the solver, locks, and a ground-aligned foot rule for rig fRy and tR/tL. Our analytic two-bone IK already gives by construction the placement the nets learn to approximate, so the nets add nothing we can't do exactly. Do not train nets: that needs a motion dataset we do not own. Do not use Shadow Fight 3 clips in any form.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Using third-party game motion as training or reference data collides with the open question on third-party motion licences (finding 9) and with the rule that content is made in code. Flag, do not assume.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Cascadeur is not drivable headless, and the free tier cannot ship commercially",
+   "what": "Plans: Free is .casc only, non-commercial only, capped at 300 frames and 120 joints per scene. Indie exports CASC, FBX, DAE, USD and glTF for commercial use under a revenue cap of less than $100k a year (gross revenue or funding, per the FAQ), priced at 8 euro a month billed yearly or 19 euro monthly (FAQ: $96 a year or $19 a month). Yearly Indie converts to a perpetual licence after 12 months for selected versions; monthly does not. Pro is unlimited commercial with retargeting and quadruped autoposing, 33 euro a month yearly or 49 monthly. Scripting: Python 3.8, run from the Window menu's Python console or from a file in the app's Commands folder (Reload scripts after edits). The help says the console is for running scripts and suggests an external IDE for writing them. The csc API lists JointData with local_position and local_rotation per joint, layers Key and Interval, FBX loaders, and RenderToFile; headless or batch execution is not mentioned anywhere on the pages.",
+   "evidence": "Opened the plans page, the Python API index (first 100k characters only) and the Python scripting help. The API index does not show a per-frame keying method or an export method.",
+   "sources": [
+    "https://cascadeur.com/plans",
+    "https://cascadeur.com/python-api",
+    "https://cascadeur.com/help/tools/animation_tools/python_scripting_in_cascadeur",
+    "https://cascadeur.com/help/rig/rig_structure/rig_elements/joints"
+   ],
+   "for_us": "Not a pipeline dependency. The LLM cannot drive it headless from what is documented. Human-side use is possible: the director sketches a reference in Cascadeur (Indie for FBX or USD), and finding 1's measure step reads the exported joints. Before that, check the export's joint naming and rotation order (joint export settings are per object; Cascadeur uses quaternions internally). Free-tier output cannot be used commercially.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None with the rules. A commercial path needs the user's decision on the revenue question (Indie cap) and on whether Cascadeur's output terms suit a shipped game; the output-ownership clause of the EULA was not read.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Blender as a headless pose exporter (bpy), a secondary bridge with a second rig to map",
+   "what": "bpy is Blender packaged as a Python module, installed with pip install bpy. Latest 5.2.2 (released 2026-09-15); it needs exactly Python 3.13; GPL-3.0; the wheels total about 1.2 GB. The page does not say whether it runs headless with no display. PoseBone.matrix is the final 4x4 matrix in armature object space after constraints and drivers; matrix_basis is relative to the parent and the rest bone and does not mention constraints; head and tail are read-only vectors with the space unstated. Per-frame export: scene.frame_set, multiply armature.matrix_world by pose_bone.matrix, write JSON. A community version exists, but a Hugging Face copy showed a runtime error, so treat it as a starting point.",
+   "evidence": "Opened the bpy PyPI page and the Blender PoseBone reference (the second half, after 100k characters, returned the matrix definitions). Searched the per-frame export pattern; the snippets were community code and were not run.",
+   "sources": [
+    "https://pypi.org/project/bpy/",
+    "https://docs.blender.org/api/current/bpy.types.PoseBone.html",
+    "https://huggingface.co/spaces/alvin888/3D_Reconstruction_Demo/blob/main/sugar/blender/export_pose_bones.py"
+   ],
+   "for_us": "A possible LLM authoring rig: pose a Blender armature with Python (IK constraints or direct rotations), export world joint positions per frame, map by bone name to finding 1's joints, and check with pose-sheet. Costs: a 1.2 GB dependency, a Python 3.13 environment, and another rig with other proportions. It does not fix the blind-author problem, because the LLM would also author Blender constraints blind. Better for a human animator working in Blender, with the export feeding finding 1.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "GPL-3.0 covers Blender's code. Running it on our machine to write data is not distributing it; keep bpy out of the game bundle. Ask the user if they want a legal view.",
+   "confidence": "medium"
+  },
+  {
+   "title": "A dev-only joint-handle editor for the director, built on three.js TransformControls and the game's own solver",
+   "what": "TransformControls (three.js examples, jsm/controls; source read from the dev branch, not the r170 tag): translate, rotate or scale modes; world or local space; attach(object) and detach(); a dragging-changed event to pause OrbitControls while dragging; events change, objectChange, mouseDown and mouseUp. The target must be in the scene graph, because on drag start it updates the object's and its parent's world matrices and decomposes matrixWorld.",
+   "evidence": "Read the TransformControls.js source on GitHub (dev branch) and the three.js docs index (nav only, so the method descriptions come from the source). Not checked: whether it works with touch on iPhone; not checked on the r170 tag.",
+   "sources": [
+    "https://github.com/mrdoob/three.js/blob/dev/examples/jsm/controls/TransformControls.js",
+    "https://threejs.org/docs/#examples/en/controls/TransformControls",
+    "https://cascadeur.com/blog/general/ai-assistance-in-3d-character-posing-how-it-works-in-cascadeur"
+   ],
+   "for_us": "A dev-only route behind DEV_HOST with one draggable proxy per joint target (about 12 to 17, from finding 1). Dragging calls the measure-and-solve path and re-renders the game's own rig in the real ink-silhouette look. Locking a proxy copies Cascadeur's Shift+R. Draw the line of action as a spline through the spine, arms and legs. The editor uses its own orbit camera, so the game camera rule holds. Save poses to JSON, with sliders as the fallback (finding 10). The director drags a few large arcs and the rest follows: AutoPosing's interface without its networks. This is the most direct answer to posing tools the user calls horrible.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "None with the rules if it stays dev-only and never ships to players.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Theatre.js as a keyframe timeline over our 42 channels (dev-only, optional)",
+   "what": "@theatre/core is Apache-2.0 and the only part in a production bundle; @theatre/studio is AGPL-3.0 and is for development. The sequence editor lets you click a keyframe and change its value; compound props get aggregate keyframes; interpolation depends on prop type; since v0.5 booleans and strings can animate too. The studio state exports as JSON from the Studio outline menu and loads back through the state option. Keyframes persist in browser localStorage. The docs found are v0.5; third-party skill pages cite 0.7, which is unverified. No docs found on fully custom value types.",
+   "evidence": "Opened the Theatre.js GitHub README (licences, the bundle split) and read the v0.5 sequence-editing docs in search results. The prop-typing and custom-type details are thin.",
+   "sources": [
+    "https://github.com/theatre-js/theatre",
+    "https://www.theatrejs.com/docs/0.5/manual/sequences"
+   ],
+   "for_us": "Declare 42 number props on one object (names from CHANNELS in js/rig.js), key them on a timeline, export the JSON, sample at chosen times, and emit K(t, PD({...})) lines. Our evaluator (monotone cubic, speed carry, bounded inertialization) still sets the feel, so sample keys and let it interpolate; do not expect Theatre's curves to match. Vector tracks (blade direction; hands as great-circle arcs) need pairs and a special case. An alternative is our own minimal timeline inside the finding 5 editor, with no licence question.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "The AGPL-3.0 studio is dev-only; keep it out of the production bundle and check the licence position before any shipping use.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Web pose tools export meshes or images, not joint data, so they are references only",
+   "what": "PoseMy.Art: exports the posed figure as OBJ for base modelling (commercial use requires significant alteration), and image outputs for Stable Diffusion workflows (OpenPose, depth, canny, normals, regular). No FBX or joint JSON is stated. Magic Poser: drag control points while a physics engine adjusts the figure; OBJ is the only export named; no skeleton or pose data export is stated. JustSketchMe: marketing page only, no export options or formats stated.",
+   "evidence": "Opened the Magic Poser and JustSketchMe pages; the PoseMy.Art features page was seen in search results. All three are marketing pages.",
+   "sources": [
+    "https://posemy.art/features",
+    "https://magicposer.com/",
+    "https://www.justsketch.me/"
+   ],
+   "for_us": "Use as reference-photo sources and as UX references. Magic Poser's drag-control-points-with-physics model is closest to the rules in finding 2. Their OpenPose image output would need keypoint extraction, and OpenPose is non-commercial (finding 9). Do not build the pipeline on them.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "medium"
+  },
+  {
+   "title": "MediaPipe Pose Landmarker: 33 landmarks, world coordinates in meters, runs in the browser",
+   "what": "Two outputs: image landmarks (normalized) and world landmarks in meters with the hip midpoint as origin, both with per-landmark visibility. JS API: createFromOptions, detect (IMAGE mode) and detectForVideo (VIDEO mode); it runs as WebAssembly, and detect blocks the main thread, so use a web worker. Lite, full and heavy bundles with 224 and 256 pixel inputs; the page gives no latency comparison. The repo is Apache-2.0; model-weight terms are not on the page. Our dev/tools/ref_pose.py loads pose_landmarker_heavy.task. pose-to-clip.mjs line 52 converts MediaPipe's y-down, z-away coordinates to our y-up by (x, -y, -z) and reads only indices 11-16 and 23-28.",
+   "evidence": "Opened the Google developer pages (pose landmarker, web JS) and the MediaPipe LICENSE file; read ref_pose.py and pose-to-clip.mjs.",
+   "sources": [
+    "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker",
+    "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker/web_js",
+    "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/ref_pose.py"
+   ],
+   "for_us": "This is finding 1's input. A browser version would let the director drop a reference frame into the finding 5 editor and get joint targets. The heels and toes could later drive foot pitch, and index and pinky points could fix hand orientation, which the rig does not have. Reference footage rights matter: the Tekken-referenced move used someone else's video, so treat it as study, not data.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rights to the reference footage; the model-weight licence is not confirmed on the page.",
+   "confidence": "high"
+  },
+  {
+   "title": "Third-party motion data: AMASS and OpenPose are closed for a commercial game; Mixamo unverified",
+   "what": "AMASS: licensed only for non-commercial scientific research, education and artistic projects; no redistribution; no training of commercial models; commercial licences by email to the licence contact. Its source datasets' own licences are not addressed. OpenPose: academic or non-profit non-commercial research only; derivatives limited to internal non-commercial research. Mixamo: the Adobe FAQ returned 403 and mixamo.com has no licence text in the fetch, so its terms are unverified. MediaPipe: Apache-2.0, which permits commercial use with attribution.",
+   "evidence": "Opened the AMASS homepage and licence page, the OpenPose LICENSE file, and the MediaPipe LICENSE file. Mixamo: two pages were blocked or empty.",
+   "sources": [
+    "https://amass.is.tue.mpg.de/license.html",
+    "https://amass.is.tue.mpg.de/",
+    "https://github.com/CMU-Perceptual-Computing-Lab/openpose/blob/master/LICENSE",
+    "https://www.mixamo.com/",
+    "https://github.com/google-ai-edge/mediapipe/blob/master/LICENSE"
+   ],
+   "for_us": "The open question on third-party motion now has an answer for two sources: AMASS and OpenPose are closed for a commercial game. Safe sources are our own hand authoring, our own captures, and MediaPipe on footage we own. Before any Mixamo use, read the Adobe terms directly. Check Cascadeur's EULA for output ownership before using its output in the game.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "AMASS and OpenPose rule out any plan to use them as reference or training data in a commercial release.",
+   "confidence": "medium"
+  },
+  {
+   "title": "lil-gui as a debug slider panel with save and load snapshots",
+   "what": "lil-gui is MIT-licensed and dependency-free. gui.add(object, property, min, max, step) gives a slider; onChange and onFinishChange callbacks; gui.save() returns current values and gui.load(obj) restores them; reset, hide, show and destroy; controller.listen() refreshes the display every frame.",
+   "evidence": "Opened the lil-gui GitHub README (licence, controller types, onChange) and the lil-gui site (save, load, reset, listen).",
+   "sources": [
+    "https://github.com/georgealways/lil-gui",
+    "https://lil-gui.georgealways.com/"
+   ],
+   "for_us": "A debug overlay bound to the channel object: change one channel, see the result, save a snapshot as JSON, and paste it as PD({...}). Useful for the blind author checking one channel at a time. Not the director's tool: 42 abstract sliders is the kind of posing interface the user already calls horrible. Use as the fallback behind finding 5.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "A spine chain (FABRIK-style) would give curved torsos, but it changes every approved pose",
+   "what": "The rig's torso is one straight hip-to-neck segment (solveRig has no spine). The standard heuristic chain solvers are FABRIK (Aristidou and Lasenby, 2011), cyclic coordinate descent (CCD, cited to Luenberger 1989) and the Jacobian pseudoinverse; the Wikipedia IK article cites them but gives no iteration counts and does not discuss bone lengths. FABRIK's bone-length-preserving forward and backward passes come from general knowledge, not a fetched source; the Aristidou project page refused the connection.",
+   "evidence": "Opened the Wikipedia inverse-kinematics article and read js/rig.js for the single torso segment (chest is driven by cYaw and cLean on top of the hip lean).",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Inverse_kinematics",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js"
+   ],
+   "for_us": "A three-segment spine (pelvis, abdomen, chest) solved from hip and neck targets with a chain solver could give the curved, C and S torsos the stylised work wants, and would lift the one-segment limit that finding 1 treats as fixed. The risk is rule 12: every approved pose sits on the straight torso. Build it behind a flag, compare with dev/scenarios/fingerprint.js before and after, and review the approved clips with pose-sheet before any change is made live.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 12 (approved look). It must be flag-gated and checked against the approved clips before it goes live.",
+   "confidence": "medium"
+  }
+ ],
+ "searched": [
+  "Cascadeur AutoPosing neural network posing how it works (returned results)",
+  "Cascadeur Python scripting API documentation (returned results)",
+  "Cascadeur free indie license terms commercial use export FBX (returned results)",
+  "Theatre.js three.js keyframe editor custom values animation sequence (returned results)",
+  "Blender headless Python export bone positions per frame armature world matrix script (returned results)",
+  "PoseMy.Art export pose joint data JSON or FBX (returned results)",
+  "Mixamo terms of service license commercial use animations Adobe (REFUSED: per-turn web search budget used up, shared by all agents)",
+  "Cascadeur video mocap tool how it works markerless pose estimation keyframes (REFUSED: budget)",
+  "Blender Grease Pencil line of action drawing animation reference workflow (REFUSED: budget)",
+  "sketch-based 3D character pose editing research paper stick figure to full body pose (REFUSED: budget)"
+ ],
+ "gaps": "The WebSearch budget ran out after six successful queries (the limit is per turn and shared by every agent in it); four queries were refused, so there are no academic papers, GDC or CEDEC talks, or Cascadeur video-mocap and AutoPhysics details. Not reached: the Mixamo licence (Adobe FAQ 403, mixamo.com has no licence text); the Aristidou FABRIK page (certificate error, so FABRIK's bone-length claims are from general knowledge); the Blender Grease Pencil manual body (navigation only), so the line-of-action workflow is unresolved; PoseBone's pose_position on Armature (not reached); three.js TransformControls docs (navigation only, so the source file was used, on the dev branch, not the r170 tag); Theatre.js prop-typing and custom value types (thin, and the docs found are v0.5 while skill pages cite 0.7); whether bpy runs headless; Cascadeur's full API index (the first 100k characters were read; it is 482k); Cascadeur's joint names and count (the joints help page does not list them); MediaPipe's world-landmark behaviour for mirrored input and the model-weight licence. Source conflicts left open: the Cascadeur blog and the 2019 SIGGRAPH article give different training counts, and whether the current AutoPosing has a physics bone-length pass is unresolved (one search summary said yes, the blog fetch found no mention). Nothing was run: no browser, no game, no run.mjs, no install; the only local reads were js/rig.js, dev/tools/pose-to-clip.mjs, dev/tools/pose-lib.mjs and dev/tools/ref_pose.py, all read-only, and the solveRig reading is from code, not from a run. Untested: whether TransformControls works with touch on iPhone; whether the bpy wheel runs on this Mac; the Cascadeur EULA on output ownership.",
+ "questions_for_user": [
+  "Will Counterstance ever earn money? If yes, Cascadeur's free tier is out for good, and Indie (under a $100k yearly revenue cap) is the cheapest tier that exports FBX or USD. The answer also decides how far the third-party motion question matters (AMASS and OpenPose are already closed for any commercial use).",
+  "Should we build the director-facing joint-handle editor (finding 5) as a dev-only route behind DEV_HOST, so the director can drag joints and see the real rig? It would be the first real answer to the posing-tools complaint, and it changes nothing the players see.",
+  "Do you own the footage behind the Tekken-referenced level-3 move, or was it only a study reference? That decides whether the MediaPipe reference route (finding 8) can grow into a regular source of poses."
+ ]
+}

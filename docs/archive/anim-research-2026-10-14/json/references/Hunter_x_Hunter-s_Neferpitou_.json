@@ -1,0 +1,79 @@
+{
+ "ref": "Neferpitou's coil and launch (Hunter x Hunter, 2011 series, Chimera Ant arc; the user's clip \"Neferpitou's legs\" is not on disk and its episode was not verified) and Superman's rise (Man of Steel, 2013). Reads come from the repo's contact sheets (docs/refs/vee/jump/ref-pitou-coil.jpg, docs/refs/vee/dash/ref-superman-launch.jpg, docs/refs/vee/dash/ref-pitou-launch.jpg), a 2026 countermovement-jump motion-capture paper for joint scale, and Man of Steel production notes.",
+ "pose_language": "Pitou is fold, then open. The coil is a cat's crouch: knees splayed wide and high, both hands planted on the ground in front of or between the feet, torso folded forward and low, head tucked down between the arms, hair up. The whole body reads as one dense triangle, with the thighs as the focus. In the air the body becomes one long diagonal, nearly flat, limbs flung and trailing, the blade a loose line behind. At speed the shape is a low horizontal hunch, head forward. The poses are extremes with little between them. Superman is one vertical line. The body is straight, arms down along the sides, legs together, lean near zero, with no limb action across the rise. Motion comes only from the cape hanging down, the flat cloud disc at take-off and a thin contrail at speed. The power is the stillness and the straightness. The two are opposites: Pitou folds into the ground and then flings out; Superman locks into one line and holds it.",
+ "key_poses": [
+  {
+   "moment": "Pitou, the coil at its deepest",
+   "body": "Knees splayed wide and high. Both hands flat on the ground in front of or between the feet. Torso folded forward, back rounded and low, head down between the arms, hair up, feet flat with weight over the feet. Repo sheet ref-pitou-coil, last frame (frame 8).",
+   "timing": "Relative order only. The squat deepens across the last three sampled frames of an 8-frame sheet. Clip frame rate unknown."
+  },
+  {
+   "moment": "Pitou, the coil entering",
+   "body": "Knees still wide, hands down, torso a little higher than at the deepest point. One forearm may be raised near the shoulder (medium confidence, small image). Repo sheet, frame 7.",
+   "timing": "Relative only, one sampled step before the deepest point."
+  },
+  {
+   "moment": "Pitou, tuck in the air",
+   "body": "Knees drawn up toward the chest, one shin trailing back and one knee forward and up. Free forearm forward and bent. Torso tilted forward, well off vertical. Blade trailing behind in a curve over the back. Repo sheet, frame 5.",
+   "timing": "Relative only. Sits between the coil and the glide in the sheet's order, which may be reversed (see pitfalls)."
+  },
+  {
+   "moment": "Pitou, glide",
+   "body": "One long diagonal, nearly flat. One arm flung forward and out, the other bent at the hip. Legs trailing behind in a loose bend, feet below the hips, head forward, hair streaming back. Repo sheet, frames 1 to 3.",
+   "timing": "Relative only. Held across several sampled frames."
+  },
+  {
+   "moment": "Pitou, at speed (launch sheet, lower rows)",
+   "body": "Low horizontal hunch, head forward and down, back rounded, legs tucked and trailing, arms in close to the body. Read from a thumbnail-size view, so medium confidence. Repo sheet ref-pitou-launch, the rows after the tuck.",
+   "timing": "Relative only. Speed lines in the frames show travel."
+  },
+  {
+   "moment": "Superman, take-off",
+   "body": "Standing vertical on a flat cloud disc that fans out under the feet. Arms along the sides, legs together, body straight heel to head, no lean. Repo sheet ref-superman-launch, the rows where the cone sits under the figure.",
+   "timing": "Relative only. The disc is present in the first part of the rise and is left behind."
+  },
+  {
+   "moment": "Superman, the rise",
+   "body": "Straight, near-vertical, a slight forward tilt at most. Arms down and close, legs together, head level, cape hanging straight down behind. Figure crop shows no limb change between sampled frames; the body is one line.",
+   "timing": "Relative only. Spans most of the 24 sampled frames."
+  },
+  {
+   "moment": "Superman, high climb",
+   "body": "A small straight figure with a thin contrail beneath. Same vertical line as the rise, the cloud left behind, nothing moving but the cape and the trail.",
+   "timing": "Relative only. The last sampled frames."
+  }
+ ],
+ "rules_for_us": [
+  "Settle the time direction before keying the coil. Read as left-to-right time, the Pitou sheet runs glide, then tuck, then a hands-down crouch, which is a landing or the coil in reverse. Play the real clip frame by frame (the user holds it; it is not in the repo) and do not key from the sheet's order alone. Do not download the clip without the user's permission.",
+  "The coil needs three readable things: knees splayed wide (a knee pole twist, so check the knee pole channel reaches far enough outward), both hands on the ground (check that the hand polar channels reach the floor at the knee-to-foot distance, since the round 1 finding was 41 clips asking for more reach than the arm has), and a folded torso with the head low. Check the result with node dev/tools/pose-read.mjs. Hip height should drop well below standing. This is one place where the 'poses are too tall' measurement should flip.",
+  "Scale from the measured jump. In a 2026 motion-capture study of 62 adults doing countermovement jumps (control condition, shorts only), the sweep was about 107 degrees at the knee (SD 15), 85 at the hip (SD 11) and 67 at the ankle (SD 9). Peak knee extension ran about 764 degrees per second (SD 111) and peak hip extension about 512 (SD 87). Pitou's coil is deeper and wider than a normal jump, so the knee and hip channels need that range or more. Check solveRig in js/rig.js for silent clamps before authoring.",
+  "The release is the fastest transition in the move. Peak knee extension in a normal jump is about 760 degrees per second, so the launch keys should sit roughly 0.05 to 0.1 s apart, not 0.2 s. The contact keys must land on the first frame of the launch, not after the blade has slowed. The round 1 measurement was that this happened on 15 of 17 attacks. These numbers are a scale to check against, not a target to copy.",
+  "The glide's read is the long diagonal with limbs flung. Use the hips and the lean for the diagonal (the single torso segment is enough, since no curve is needed), one arm forward and one bent at the hip, legs trailing in a loose bend. It is a held pose, so give it life with the hair and scarf springs, not with limb keys.",
+  "Superman's rise is the easiest pose on the rig: lean near zero, arms down, legs together, foot pitch near zero. Two cues are missing: a pointed toe (there is no toe channel) and a hand shape (no wrists). Use foot pitch for the pointed feet and accept fists or relaxed hands. Do not add channels for these.",
+  "The rise's stillness comes from springs and effects, not limb keys. Use one straight key for the hold, let the cape carry the motion, and render the cloud disc at take-off and the contrail as effects with settings (rule 10). Keep the rule against on-twos: no frames held for two ticks.",
+  "Check against the sheets with numbers, not taste alone: run the round 1 metric set on the coil and the rise keys (hip height as a fraction of leg length, leg mirror rate, spread range per clip, change between keys). The rise should be tall and the coil low. The sheets are small, so use them as a shape sanity check, not as numeric targets.",
+  "Licences: these are frames from copyrighted anime and film. Study is fine. Any pose traced or keyed directly from them and shipped as a bank entry needs a rights decision, which is the licence gate from round 1. The route that can ship is our own capture (round 1, E18).",
+  "Keep the coil's shape apart from the charged sprint's load (VEE_MOTION: a sprinter in the blocks versus a squat with hands down), and add no swelling to the thighs (settled 2026-10-09)."
+ ],
+ "pitfalls": [
+  "The source clips are not on disk: ~/Movies/CounterstanceRefs/ does not exist. Every read here comes from stills and contact sheets.",
+  "Image scale is small. Pitou sheet frames are about 225 px wide, the Superman figure is about 20 px tall, and the launch sheet was read at thumbnail size. Joint angles here are visual estimates, not measurements.",
+  "No frame rate or timing is known for either source. Every timing field is relative order only.",
+  "The time direction of the Pitou coil sheet is ambiguous. It can be read as a glide, a tuck and a hands-down landing (time-forward), or as the coil seen in reverse. Settle it from the clip before keying.",
+  "Man of Steel's flight is a CG double. Per the Wikipedia production section (VFX supervisor John Desjardin), the team animated the character to camera, built it from key-frame stills of the actor and bridged the gaps with CG takeovers, with Weta Digital, MPC and Double Negative on the effects. The straight body is a VFX choice, not a human reference for pose language.",
+  "No animator or fan analysis of the Pitou coil or the Superman rise was found. Fandom (403), wiki.gg (401), Reddit (403), sakugablog (no DNS), the Sakugabooru neferpitou tag (empty), fxguide (404), DuckDuckGo (403) and a Bing fetch (irrelevant results) all failed. WebSearch was not used.",
+  "The round 1 digest did not cover these two references. The anime 3DCG track (E5) gives the Guilty Gear hand-posed-per-frame lead, which is relevant context but no conflict was found.",
+  "The Superman sheet's rows 4 to 6 (cone, contrail) were read at a glance only. The flight sheet ref-pitou-flight.jpg was not cropped or read."
+ ],
+ "sources_read": [
+  "docs/VEE_MOTION.md lines 210-310 and 400-430 (repo, read-only)",
+  "docs/refs/vee/jump/ref-pitou-coil.jpg (viewed; frames cropped and enlarged, frames 3, 5, 7 and 8 inspected)",
+  "docs/refs/vee/dash/ref-superman-launch.jpg (viewed; figure crops from rows 2, 3 and 4)",
+  "docs/refs/vee/dash/ref-pitou-launch.jpg (viewed at reduced size)",
+  "anim-research/r1/_digest.md (E5, E8, E18 sections) and E5-anime-3dcg.json summary",
+  "en.wikipedia.org Man of Steel (film): production and visual effects sections",
+  "en.wikipedia.org List of Hunter x Hunter characters (Neferpitou entry); Hunter x Hunter (2011 TV series) lead",
+  "pmc.ncbi.nlm.nih.gov/articles/PMC13571423 (2026 countermovement jump study, 62 adults, 100 Hz motion capture, Table 1 control condition)",
+  "Blocked or empty, not usable: hunterxhunter.fandom.com (403), hunterxhunter.wiki.gg (401), sakugabooru.com neferpitou tag (no posts), sakugablog.com (no DNS), reddit search (403), DuckDuckGo search (403), Marginalia (timeout), fxguide Man of Steel (404), Bing via WebFetch (irrelevant results)"
+ ]
+}

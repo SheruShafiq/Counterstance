@@ -1,0 +1,290 @@
+{
+ "talk": "Hellish Quart (developer Kubold, Jakub Kisiel: 2020-2026 devlogs, mocap tutorials, Steam patch notes, press) and Exanima (developer Bare Mettle Entertainment: monthly Coffee Diary posts Feb 2025-Oct 2026, 4Player interview 2015, combat video 2018). No single GDC or conference talk exists for either game in reach.",
+ "read": "article/summary",
+ "summary": "No transcript was obtained for any video. YouTube caption and timedtext endpoints returned HTTP 429 for this IP across three retries and yt-dlp, so the Kubold videos are read through watch-page descriptions and chapter markers only. Hellish Quart is an active-ragdoll historical fencing game by Kubold (Jakub Kisiel, who per his 2021 video description was lead animator on Bulletstorm and senior animator on The Witcher 3). Its developer site says thousands of mocap moves drive active ragdolls. Its 2026 Steam patch notes (pre-alpha builds, 28 May to 2 Oct 2026) are the most technical source found: a two-end collision dial named More Animation and More Physics, asked for on first launch and changeable later; a per-character Dynamic Muscles strength layer that can be switched off; fatter weapon colliders in the animation mode; a collision offset so fast thin blades still hit at 60 fps; a 100-percent-animation window during the saber draw; and IK added per mechanic where a grip failed. Exanima is a physics-only character game. Its Coffee Diary posts (Nov 2025 to Oct 2026) describe muscle tensions adjusted thousands of times a second, a gait fix that predicts each foot landing from a ground scan, a March 2026 muscle rework that forced re-timing of hundreds of motions, a June 2026 plan to end touch-to-stop parries, and an October 2026 co-op prediction layer that rejects rollback as about six times the simulation cost. Most useful for Counterstance: one physics-strength setting with the approved look as its default, per-mode collision volumes, authority windows around key actions, a swept check for thin blades, a motion-set resolver with fallbacks, and treating each physics or rig change as a re-fit of every approved clip. Nothing here is a breakthrough, and nearly all of it is developer statement rather than measurement: no joint gains, motor settings, timestep or muscle counts were published, and the earlier 200-muscle figure is unconfirmed.",
+ "findings": [
+  {
+   "title": "A physics dial with two named ends and an approved default",
+   "what": "Steam patch notes (June 2026) renamed the two collision modes: Stable became More Animation and Precise became More Physics. On first launch the game asks whether the player wants more ragdoll physics or more hard animation; the answer only sets the starting Options, which can be changed later in Gameplay Options. Dynamic Muscles and Precise collisions can each be turned off. The 26 Jun note says the Stable mode works like the old system again and is for players who do not want physics to alter animation much. Per-character muscle tuning sits underneath (patch notes name several characters). Kubold's 2020 post, quoted by Rock Paper Shotgun, says the active-ragdoll settings run from sharp, exact motion still on physics to loose, drunk-looking ragdolls. The Steam store description lists adjustable active-ragdoll parameters among its options.",
+   "evidence": "Steam news updates 2026.06.26.0 (25 Jun), 2026.06.26.2 (26 Jun) and 2026.06.30.0 (30 Jun); Steam store description; RPS (archived Feb 2021) quoting Kubold's Aug 2020 post. Read from the Steam community news page, which covers 28 May to 2 Oct 2026 on page 1; earlier news was not loaded.",
+   "for_us": "Rule 10 (every effect gets a setting) and CS-139 (settings that show what they do): one physical-response strength per hero, with two named ends and the approved look at zero (rule 12 default). A live preview on the hero's idle would show what it does. The first-launch question is a cheap way to set the default without a settings wall. Put it behind a flag (rule 15). Phone cost not checked.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://store.steampowered.com/app/1000360/Hellish_Quart/",
+    "https://steamcommunity.com/app/1000360/allnews/",
+    "https://web.archive.org/web/20210227111021/https://www.rockpapershotgun.com/hellish-quart-is-a-sword-dueling-game-made-by-a-witcher-3-animator"
+   ]
+  },
+  {
+   "title": "Collision volumes are a per-mode and per-silhouette parameter",
+   "what": "In the More Animation mode the weapon collider is made thicker than in More Physics. The 17 Sep 2026 patch notes that the thicker saber collider made the blade stick to the fighter's own body in that mode, so the body contact was removed for that mode. Separately, body-part colliders were tuned to fit the character silhouettes (20 Sep 2026). Exanima's Oct 2025 diary says characters must be posed to avoid nearby geometry and gently nudged out of collisions, and its April 2026 diary calls getting a character into a collision-free position very difficult.",
+   "evidence": "Steam news 2026.09.16.1 (17 Sep) and 2026.09.20.0 (20 Sep); Bare Mettle Coffee Diary Oct 2025 (thread 18385) and Apr 2026 (thread 18393).",
+   "for_us": "Silhouette heroes make hit volumes the most visible error: a hit that lands off the drawn edge reads as a bug. Author blade and body widths per mode (thin for physical contact, fatter where the blade follows keys), tie body volumes to the ink silhouette rather than the skeleton, and add a dev/checks.js test for blade-on-own-body contact in the rest and parry poses.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://steamcommunity.com/app/1000360/allnews/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-october-2025.18385/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-april-2026.18393/"
+   ]
+  },
+  {
+   "title": "A swept collision offset for fast thin blades",
+   "what": "The 3 Jul 2026 patch added a slightly larger global collision detection offset so that thin blades moving fast still collide at 60 fps, and made weapons stiffer in the same patch. Exanima's June 2026 diary says the old touch-to-stop parry was partly a crutch for weak collision solving between thin, fast weapons, which their physics overhaul then fixed.",
+   "evidence": "Steam news 2026.07.03.0 (3 Jul); Bare Mettle Coffee Diary June 2026 (thread 18397), parry paragraphs.",
+   "for_us": "A parry blade moving fast can cross the other blade between two 60 fps samples. Resolve blade contact as a swept segment (previous hilt and tip to current) before applying the parry window, and count misses in dev/checks.js. The offset must not widen the parry timing window (rule 2 and the approved feel), so compare the parry scenario before and after.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://steamcommunity.com/app/1000360/allnews/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-june-2026.18397/"
+   ]
+  },
+  {
+   "title": "Authority windows and active-frame retiming around key actions",
+   "what": "On 30 Jun 2026 Hellish Quart made the saber draw run 100 percent animation for a split second so physics cannot move the blade during the draw. On 26 Jun 2026 the active frames of certain attacks were re-timed to fit the Dynamic Muscles system. Exanima's March 2026 diary describes the same kind of change forcing rework of almost every attack motion.",
+   "evidence": "Steam news 2026.06.30.0 and 2026.06.26.2; Bare Mettle Coffee Diary Mar 2026 (thread 18392), muscle-function paragraph.",
+   "for_us": "Add a per-move authority track: physical response weight is zero inside named frame ranges (the draw, a cut's active frames, a parry's contact frame) and ramps up outside them. Hit and freeze timing then tie to keyed active frames, which the x-ray sheet can show. Weight zero must reproduce the keyed pose exactly (rule 12 fingerprint).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://steamcommunity.com/app/1000360/allnews/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-march-2026.18392/"
+   ]
+  },
+  {
+   "title": "Contact resolution must stop at a parry and at the last committed action",
+   "what": "The 17 Sep 2026 patch fixed a bug where cancelling an attack on the frame the opponent parried still let the blade do full damage if it touched. PC Gamer's Feb 2021 review reports that a dying fighter's body finishes whatever it was doing, which can include a killing blow, and that rounds often end in draws when both sides land.",
+   "evidence": "Steam news 2026.09.16.1 (17 Sep); PC Gamer review (archived Feb 2021), how-it-works section.",
+   "for_us": "Write two tests. First, a cancel on a parry's frame cannot create damage or a second contact. Second, a hero killed mid-strike either finishes its contact frame or the strike is cancelled, decided in writing rather than falling out of code. Both belong in dev/checks.js, and any freeze stays at or under the rule 2 cap of 55 ms.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://steamcommunity.com/app/1000360/allnews/",
+    "https://web.archive.org/web/20210219080214/https://www.pcgamer.com/hellish-quart-is-the-most-authentic-sword-fighting-game-in-years/"
+   ]
+  },
+  {
+   "title": "Per-mechanic IK for a grip, and a lint for foot compression",
+   "what": "Hellish Quart added IK for its axe pull mechanic (20 Sep 2026, described as much more reliable), fixed left-hand IK during a guard-crushing attack (16 Sep), and fixed a foot compression bug in a backward walk (16 Sep). The pattern is an IK target for a held object, added when one mechanic kept failing, rather than a general solve. The same notes also tuned the axe collisions because some physics configurations jittered.",
+   "evidence": "Steam news 2026.09.16.1 and 2026.09.20.0.",
+   "for_us": "Our hands are placed in polar coordinates around the neck, so two-hand or pull moves would need a hilt or grip target. Add per-move hand targets as a flagged layer used only where a move needs one. Add a clip-lint check that no foot sits below the floor plane on walk or run clips, since the compression bug was a clip-level error.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://steamcommunity.com/app/1000360/allnews/"
+   ]
+  },
+  {
+   "title": "Mocap as the target of an active ragdoll",
+   "what": "The developer's site says Hellish Quart uses thousands of motion-captured moves that drive active ragdolls and responsive controls. The Steam description says the same: active ragdolls with real-time physics. Strength is tuned per character through the Dynamic Muscles layer (patch notes). The clip is the pose the body wants; physics decides contact and recovery. No joint gains, motor settings or physics timestep were published.",
+   "evidence": "hellishquart.com game description (Real Fencing section); Steam store description; Steam news, Dynamic Muscles tweak entries (1 Jul 2026 and earlier).",
+   "for_us": "This is the split Exanima also uses (finding 10), but here as a per-joint pull toward each keyed value with a strength setting; zero strength is the approved key. It can be tested on our kinematic rig without a physics engine. Keep keyed locomotion as the default (rule 12) and treat this as a flagged option.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.hellishquart.com",
+    "https://store.steampowered.com/app/1000360/Hellish_Quart/",
+    "https://steamcommunity.com/app/1000360/allnews/"
+   ]
+  },
+  {
+   "title": "Motion sets resolved from the character's state, with fallbacks, plus live tuning",
+   "what": "Exanima's November 2025 diary says its new race system builds motion sets on the fly from body parameters, equipment, skills, combat style and item or power effects. Combinations without a clip fall back to a parent set, and layers (an action during a run, a stance change) belong to the same resolver. The same diary says physics and animation can now be adjusted in real time and seen in game. The December 2025 diary says the new tools also improved older motions.",
+   "evidence": "Bare Mettle Coffee Diary Nov 2025 (thread 18387), race and motion-set paragraphs; Dec 2025 (thread 18388).",
+   "for_us": "Our clip selection is hard-coded in places. A resolver over (hero, stance, weapon, state) with an explicit fallback chain would let a missing combination fall back to the approved base move rather than break, and would let future heroes reuse sets. Pair it with a live-tuning loop so a key or timing edit shows in the playground station without a rebuild.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-november-2025.18387/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-december-2025.18388/"
+   ]
+  },
+  {
+   "title": "Contact-triggered transitions from a hit (the draw technique)",
+   "what": "Exanima's June 2026 plan: after a hit lands, the player can hold the weapon on the target and move into a pull-down, sweep or draw cut, and may interrupt any attack into one of these without hitting. The developer presents this as a more deliberate way to get grapple-like moves and a tool against shields. Alternate-stance bashes are planned in the same update. These are plans, not shipped features.",
+   "evidence": "Bare Mettle Coffee Diary June 2026 (thread 18397), draw and bashes paragraphs.",
+   "for_us": "A follow-up that starts from contact (a landed blow or a parry) is in the family of our Counter. Only player-initiated transitions fit rule 6, so the hold window belongs to the player and the moves stay on the hero's own move list. Possible as a flagged hold-after-contact option; it would need its own feel check before any approval.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-june-2026.18397/"
+   ]
+  },
+  {
+   "title": "A reference clip is a target; ground contact decides the phase (Exanima walk and run)",
+   "what": "Exanima's walk and run were hand-designed clips with invisible forces and hacks to keep the character upright. A new long-legged creature could barely stand or run on them. The fix scans the ground ahead, predicts each foot's landing point and height from the clip's stride, sets push-off strength from the height the body must gain, and changes the clip's state from what physically happened. A dynamic balancer takes over smoothly when balance is lost, sometimes only briefly, and combat footwork now runs on the same system. A separate December 2025 investigation of balance during locomotion reduced stumbling for ordinary characters.",
+   "evidence": "Bare Mettle Coffee Diary Jan 2026 (thread 18390), walking and running paragraphs; Feb 2026 (thread 18391), ground-scan and dynamic-state paragraphs; Dec 2025 (thread 18388).",
+   "for_us": "Clyde's planted-feet locomotion is already in this family. Extend it to a contact-aware plant: read the floor under each foot ahead of the stride, and if a keyed plant time disagrees with the floor, shift that foot's plant and lift within a small clamp. Zero weight equals today's pose (rule 12 fingerprint). Keep Vee's keyed locomotion unchanged by default. Cost is a few floor probes per on-screen foot per frame (rule 10 budget).",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-january-2026.18390/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-february-2026.18391/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-december-2025.18388/"
+   ]
+  },
+  {
+   "title": "Authoring tools: foot and plant overlays, and a code-only pose editor",
+   "what": "Exanima's Feb 2026 diary added visual aids showing the ground scan, the prediction targets, and where and when each foot was planted, and tuned the prediction against them. The tooling diaries (Dec 2025, Jan and May 2026) say a creature rig that once took days now takes about an hour, and joint collision meshes are generated automatically. The developer's stated aim is raw model to in-game character without a third-party modelling program or code.",
+   "evidence": "Bare Mettle Coffee Diary Feb 2026 (thread 18391); Dec 2025 (thread 18388); Jan 2026 (thread 18390); May 2026 (thread 18394).",
+   "for_us": "dev/tools/moves.js already draws foot trails in x-ray mode. Add the planted-foot decision and the floor probe to the same sheet. For the blind author the most useful idea is a code-only pose editor with a scrub bar, per-channel scrub, a ghost of the previous key, and the hand and blade volumes drawn on the rig. Start with scrub and ghost.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-february-2026.18391/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-may-2026.18394/"
+   ]
+  },
+  {
+   "title": "Scale the numbers to each body's measured proportions",
+   "what": "Exanima's January 2026 diary says muscle strength had been scaled assuming human proportions. They now measure each body part and scale each muscle from that measurement, automatically for any body. They also rewrote footwork as maths that uses the body's proportions, after a new creature with odd proportions and mass distribution broke the tuning.",
+   "evidence": "Bare Mettle Coffee Diary Jan 2026 (thread 18390), muscle-function and footwork paragraphs.",
+   "for_us": "Our hip height is 0.87 of leg length against 0.63 to 0.73 in the references (round 1 measurement from the brief). Express pose targets in each hero's own leg length, hip height and arm reach, so the author and lint see ratios and derive per-hero gains (hip clamp, knee bend, push-off) from the body. This is an inference from Exanima's fix, not a verified method; test on Clyde and Vee with clip-lint before any approved body changes.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-january-2026.18390/"
+   ]
+  },
+  {
+   "title": "Treat each physics or rig change as a re-fit, with A/B and no quiet hack removal",
+   "what": "Exanima's March 2026 diary says a muscle-function change messed with existing motions, and almost every attack motion, hundreds across creatures and weapon types, had to be redone or modified. In February 2026 their footwork rebuilt on the new system felt sluggish and fell over too easily; A/B tests against the old footwork found the differences that had given it its feel, and they restored that feel with improvements. The same month they removed artificial forces that had oriented characters before they got up, once the core fix made them unnecessary.",
+   "evidence": "Bare Mettle Coffee Diary Mar 2026 (thread 18392) and Feb 2026 (thread 18391).",
+   "for_us": "Before a rig change such as the one-torso or neck-follows-head fix, write a re-fit tool: for each approved clip, solve the new rig to match the old hand, blade and foot world positions. Then run fingerprint and clip-lint and review the x-ray sheets with the user. Keep old and new footwork behind a flag and A/B both in the same scenario (moves.js, fx-booth), judging by feel. Remove a compensating correction only after its underlying layer is in place (AGENTS 4.1).",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-march-2026.18392/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-february-2026.18391/"
+   ]
+  },
+  {
+   "title": "Binary parry: the physical-deflection plan and its stated reason",
+   "what": "Exanima's June 2026 plan ends touch-to-stop parries: a parry must physically stop or deflect the attack, which makes parries less reliable by design. The developer says it already has about 60 parry motions and that re-tuning them whenever attacks changed was slow and kept growing the set. The October 2026 diary adds that binary events which cannot be adjusted for time clash with fluid physics and with networking, and names binary parries as the example.",
+   "evidence": "Bare Mettle Coffee Diary Jun 2026 (thread 18397), parry paragraphs; Oct 2026 (thread 18405), combat implications.",
+   "for_us": "Do not copy the physical-deflect plan: it would change the approved parry (rules 1 to 3: one parry family, freeze 55 ms or less, every parry cuts the light). The transferable part is the motion-count warning: keep one parry family and let the blow's weight texture it. For co-op, a parry is a timed event decided from input timestamps, not a state seen at different times. A question for the user, not a build.",
+   "potential": "low",
+   "cost": "large",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-june-2026.18397/",
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-october-2026.18405/"
+   ]
+  },
+  {
+   "title": "Co-op prediction layer with no rollback (Exanima)",
+   "what": "Exanima's October 2026 diary rules out a host or server, dynamic object authority and rollback, the last of which they estimate at about six times the simulation cost. Their approach simulates each remote character locally from delayed inputs using per-action extrapolation and state matching, correcting smoothly when it mispredicts, with light instructions only for distant or inactive characters. On desync, objects are made weightless and snapped into place, and hit outcomes go through a negotiation with concessions while peers emulate non-mutual results. A PvP prototype at up to about 100 ms ping was called functional. It is not yet a full multiplayer mode.",
+   "evidence": "Bare Mettle Coffee Diary Oct 2026 (thread 18405), sections on the problem, testing and how it works.",
+   "for_us": "Rules 11 and 4 apply. A keyed kinematic rig is far simpler than their physics: a pose is a pure function of clip, time and input timestamps, so two peers can compute it without negotiating. Only blade contact, the Wall and the parry result need the negotiation or weightless-snap ideas. Hitstop and freeze must be derived per peer from the same timestamps, and the 55 ms cap helps. Cost is large; plan as design, not build.",
+   "potential": "high",
+   "cost": "large",
+   "sources": [
+    "https://www.baremettle.com/forums/index.php?threads/coffee-diary-october-2026.18405/"
+   ]
+  },
+  {
+   "title": "Mocap authoring order with a hand-and-foot pass and transitions",
+   "what": "Kubold's 2021 mocap tutorial (53:30; Motionbuilder, OptiTrack Flex13) is chaptered: model prep 2:13, retargeting 5:44, post-processing 10:57, cleanup 13:20, idle 15:34, polishing the pose 20:24, finalising the pose 25:27, refining movement 28:40, creating the selection action 31:44, hand and foot posing 36:45, transition animations 42:07, summary 50:36. The 2021 mocap-session video (9:33) has a hit reaction techniques chapter at 3:50 and combat combos and extension at 6:15. Only chapter titles were read; the content is not verified.",
+   "evidence": "YouTube watch-page chapter markers and descriptions for rb2lNpBMD8I (uploaded 9 May 2021) and YQHZ1xK4_m0 (2 Jun 2021). Captions blocked.",
+   "for_us": "Our rig has hand and foot channels but no separate pass. Make the authoring order explicit: body, polish, hands and feet, then transitions into and out of each move, each checked in the x-ray sheet before the next. Transitions are the step blind authoring most often skips (our inference, not the talk's claim). Verify the content before adopting the order.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=rb2lNpBMD8I",
+    "https://www.youtube.com/watch?v=YQHZ1xK4_m0"
+   ]
+  },
+  {
+   "title": "Two lead-foot stances recorded as separate sets, not mirrored",
+   "what": "Kubold's stance sets are recorded separately for left-foot-forward and right-foot-forward stances. The Longsword Animset Pro update adds 63 animations for this, and the Spear and Halberd set has 176 mocap clips with both lead-foot stances. These are store and blog descriptions, not talk claims.",
+   "evidence": "kubold.com blog (2019-2020 posts); Unity Asset Store listing text for the two sets.",
+   "for_us": "Our legs are mirrored in about 70 percent of frames against 5 to 15 percent in the references (round 1 measurement from the brief). Author the two lead-foot stances as separate key sets, and add a lint that flags stance keys derived by mirroring in approved clips. Not verified in motion; check with the x-ray sheet.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.kubold.com",
+    "https://assetstore.unity.com/packages/3d/animations/spear-and-halberd-animset-168429",
+    "https://assetstore.unity.com/packages/3d/animations/longsword-animset-pro-92239"
+   ]
+  },
+  {
+   "title": "Cover every opening, and weigh autoguard against readability",
+   "what": "Hellish Quart maps four buttons to four attack angles, with combinations for special moves. Pulling back cancels an attack; at close range attacks become short knee and elbow strikes; over-blocking lets an opponent cut through; blocking is automatic, which Eurogamer says makes novices look believable. PC Gamer (Feb 2021) says the animations can be janky and unclear, and its reviewer could not always find a move that fit a clear opening.",
+   "evidence": "PC Gamer (archived Feb 2021); Eurogamer (Feb 2021); Steam store description.",
+   "for_us": "The measurable gap is coverage: list the openings each hero can get and assert an approved answer exists for each (a coverage matrix over the move vocabulary) before polishing any one move. Autoguard conflicts with rules 1 and 6, since the timed parry is the design, so do not copy it. The pull-back feint is a candidate for a player-initiated cancel: a question for the user.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://web.archive.org/web/20210219080214/https://www.pcgamer.com/hellish-quart-is-the-most-authentic-sword-fighting-game-in-years/",
+    "https://www.eurogamer.net/articles/2021-02-23-realistic-sword-fighting-is-back-in-hellish-quart-and-were-rubbish-at-it",
+    "https://store.steampowered.com/app/1000360/Hellish_Quart/"
+   ]
+  },
+  {
+   "title": "Hit reactions under real contact (reference capture)",
+   "what": "Kubold's August 2020 post, quoted by Rock Paper Shotgun, shows rapier thrust hit reactions recorded with a fencer in protective gear. The Steam store says more HEMA fencers were hired for mocap. A June 2021 video description says combat moves for one fencer were added daily. The 2021 mocap-session video has a hit reaction chapter at 3:50, which is where the method would be described; captions were not retrieved.",
+   "evidence": "RPS (archived, Aug 2020 post); Steam store description (Early Access Q&A); YouTube descriptions for the Schiavona First Combat Test (1 Jun 2021) and the mocap session (chapter list).",
+   "for_us": "We cannot run a mocap programme. Hit reactions under contact are the largest gap in our set, and they are where a timed parry lives. For reference-informed moves the user likes, film a real exchange and measure it with the E8 method instead of paying for capture. Recommend against a capture programme now.",
+   "potential": "medium",
+   "cost": "huge",
+   "sources": [
+    "https://web.archive.org/web/20210227111021/https://www.rockpapershotgun.com/hellish-quart-is-a-sword-dueling-game-made-by-a-witcher-3-animator",
+    "https://store.steampowered.com/app/1000360/Hellish_Quart/",
+    "https://www.youtube.com/watch?v=mAkUiaABqeA",
+    "https://www.youtube.com/watch?v=YQHZ1xK4_m0"
+   ]
+  }
+ ],
+ "found": [
+  "https://store.steampowered.com/app/1000360/Hellish_Quart/",
+  "https://steamcommunity.com/app/1000360/allnews/",
+  "https://store.steampowered.com/news/app/1000360",
+  "https://www.hellishquart.com",
+  "https://www.kubold.com",
+  "https://www.youtube.com/watch?v=rb2lNpBMD8I (description and chapters; captions blocked)",
+  "https://www.youtube.com/watch?v=YQHZ1xK4_m0 (description and chapters; captions blocked)",
+  "https://www.youtube.com/watch?v=HoDQdSxVKqU (description; captions blocked)",
+  "https://www.youtube.com/watch?v=mAkUiaABqeA (description)",
+  "https://www.youtube.com/watch?v=wIL3_jV_8No (description)",
+  "https://www.youtube.com/watch?v=3-2wFTRaLCQ (description and chapters)",
+  "https://www.youtube.com/watch?v=ebFxd2YuNTU (description)",
+  "https://www.youtube.com/watch?v=H08u4jc1XZQ (description)",
+  "https://www.youtube.com/watch?v=1WSYbw9ZsY4 (4Player Animation Over Control, description)",
+  "https://www.youtube.com/watch?v=KewRrXqKYX8 (How Combat Works in Exanima, description and chapters)",
+  "https://store.steampowered.com/app/362490/Exanima/",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-september-2025.18383/ (partial)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-october-2025.18385/ (keyword paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-november-2025.18387/ (race and motion-set paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-december-2025.18388/ (full)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-january-2026.18390/ (full)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-february-2026.18391/ (full)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-march-2026.18392/ (keyword paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-april-2026.18393/ (keyword paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-may-2026.18394/ (keyword paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-june-2026.18397/ (combat and parry paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-july-2026.18398/ (keyword paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-august-2026.18399/ (keyword paragraphs)",
+  "https://www.baremettle.com/forums/index.php?threads/coffee-diary-october-2026.18405/ (most of the post)",
+  "https://web.archive.org/web/20210227111021/https://www.rockpapershotgun.com/hellish-quart-is-a-sword-dueling-game-made-by-a-witcher-3-animator",
+  "https://web.archive.org/web/20210219080214/https://www.pcgamer.com/hellish-quart-is-the-most-authentic-sword-fighting-game-in-years/",
+  "https://www.eurogamer.net/articles/2021-02-23-realistic-sword-fighting-is-back-in-hellish-quart-and-were-rubbish-at-it",
+  "https://www.gamespace.com/all-articles/news/hellish-quart-physics-based-sword-dueling-game/",
+  "https://web.archive.org/web/20200721144100/https://www.polygon.com/2020/7/20/21331821/hellish-quart-bushido-blade-early-access-sword-fighting-duel-fighting-game-one-shot"
+ ],
+ "leads": [
+  "YouTube rb2lNpBMD8I, Kubold, Making Animations For Hellish Quart - Mocap From Scratch (53:30, 2021): the highest-value transcript. Check the polishing (20:24), hand and foot posing (36:45) and transitions (42:07) chapters against finding 16 once captions are reachable.",
+  "YouTube YQHZ1xK4_m0, Hellish Quart Mocap Session (9:33, 2021): read hit reaction techniques (3:50) and combat combos and extension (6:15) for the contact method behind findings 6 and 19.",
+  "YouTube HoDQdSxVKqU, Hellish Quart animation mocap process (4:53, 2020) and YouTube 3-2wFTRaLCQ, Gameplay Explained (15:31, reupload 2024; chapters Strategy 4:30 and Right of Way 8:03).",
+  "YouTube 1WSYbw9ZsY4, 4Player, Animation Over Control [Brad - Exanima] (3:43, 2015): the developer's argument that publishers favour cool animations over game design. Only the description was read; it bears on rules 5 and 6.",
+  "YouTube KewRrXqKYX8, How Combat Works in Exanima (14:51, 2018): chapters Combat Basics 0:48, Combat Skills 3:00, Combat Demonstration 9:40. Physics combat as a player sees it.",
+  "YouTube H08u4jc1XZQ, Hellish Quart Bind and Wind (2:25, 2021): a thrust-to-rapier mechanic and blocking thrusts with all weapons. Description only.",
+  "Hellish Quart Steam news before 28 May 2026 (the page's see-more-content link was not loaded). The Dynamic Muscles system probably began there; its mechanics are not published.",
+  "Bare Mettle Coffee Diary threads not read in full: Aug 2026 (shield overhaul and procedural shields), Jul 2026 (combat plan), Sep 2025 and Aug 2025 (roles and AI), Oct 2025 (plant physics and unstuck work). Also the Nov 2025 thread, read in part, for the race system.",
+  "Exanima third-party analyses, not read: Physics in Exanima (zhuliks), Exanima 0.5.9.1 AI and physics (Whats There), Thrust and Overhead Mechanics and Technique in Exanima 0.9 (GilGamesHello).",
+  "Bushido Blade (1997), which the Hellish Quart developer cites as a reference. A historical read of its one-hit design would show what Hellish Quart kept.",
+  "The Astronauts' April 2020 post on Kubold's Witchfire reload animations, and Kubold's Witchfire FPP making-of video (Sept 2023, about 1,500 animations). Process notes for FPP mocap.",
+  "Jakub Kisiel talks: none found in this run. GDC Vault returned a members-only login limit, so no GDC session was checked. Search again when search tools work.",
+  "Open gaps from round 1 remain: no joint gains, motor settings or timestep for either game; the 200-muscle figure is unconfirmed (the Oct 2026 Exanima diary says thousands of muscle adjustments per second, a different claim)."
+ ]
+}

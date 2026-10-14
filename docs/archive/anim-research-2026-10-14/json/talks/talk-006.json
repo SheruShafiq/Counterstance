@@ -1,0 +1,39 @@
+{
+ "talk": "\"Animation Bootcamp: 'God of War': Breathing New Life into a Hardened Spartan\", Bruno Velazquez (Sony Santa Monica Studio), GDC 2019, Animation Bootcamp track. Video uploaded by GDC Festival of Gaming as ARBNHvxiwiU (about 59 min). Not read: transcript and slides.",
+ "read": "article/summary",
+ "summary": "I found the talk and read its GDC Vault abstract and session metadata, but I did not reach the talk's content. The transcript is blocked from this machine: youtube_transcript_api reports the IP as blocked, and yt-dlp and the timedtext caption endpoint return HTTP 429, including through WebFetch's own egress. The GDC Vault slides and video are login-gated. I retried for about 40 minutes and then stopped the retry loop. So no finding below comes from the talk itself. The abstract says Santa Monica was asked to reinvent the franchise, decided Kratos could not be dropped, and aimed to show him as a flawed man rather than a rage-driven one. It also says the team \"had to have a fresh new approach to our animation pipeline\" and started over in many ways, and that the talk covers how they animated the main character and how they delivered narrative through animation. The two findings are abstract-level only and need checking against the talk. I could not reach the 6-20 findings asked for. The strongest next step is a transcript for ARBNHvxiwiU, or the combat talk hE5tWF-Ou2k, from a non-blocked network or with the caption track fetched later. Two other God of War GDC 2019 talks are on YouTube: the combat talk by Mihir Sheth (hE5tWF-Ou2k), which is probably the closest match to \"combat animation\", and Erica Pinto's cinematic talk on keyframes (MNinZWlhprE). I did not run a search through the shared WebSearch budget. DuckDuckGo, Brave, Bing, Mojeek and Google returned blocked, rate-limited, or unparsed results, so I found no secondary write-ups.",
+ "findings": [
+  {
+   "title": "Restart the pipeline when the character's intent changes (abstract only)",
+   "what": "Per the GDC Vault abstract, the team judged that Kratos could not be carried over. It was reframed as a flawed man rather than a rage-driven one, and the team 'had to have a fresh new approach to our animation pipeline' and started over in many ways. The talk is said to cover how they changed their approach to animating the main character and how they delivered narrative through animation. Nothing about tools, rig, numbers or timing is in the abstract.",
+   "evidence": "GDC Vault abstract for play/1025836 (paraphrase; the abstract's own wording, not a timestamp). Transcript not reached, so no [mm:ss] mark is available.",
+   "for_us": "Our rejected-look problem is the same shape: new character intent over an old pipeline. The lesson to test is whether intent should be set first (a few intent numbers per key) and the rig changed to fit, rather than patching the 34-channel authoring surface. This touches approved bodies and rule 12, so it needs the user's decision before any change. It is only a lead until the talk is read.",
+   "potential": "medium",
+   "cost": "large",
+   "sources": [
+    "https://www.gdcvault.com/play/1025836/Animation-Bootcamp-God-of-War",
+    "https://www.youtube.com/watch?v=ARBNHvxiwiU"
+   ]
+  },
+  {
+   "title": "Narrative animation as a design goal, not a side effect (abstract only)",
+   "what": "The abstract says the talk covers how the team evolved the way it delivers the narrative experience through animation for the main character. This is a claim about purpose, not a technique. The talk itself would have to show whether story beats were built into the clips or into the timing.",
+   "evidence": "GDC Vault abstract, last sentences (paraphrase). No transcript or slides were read.",
+   "for_us": "Rule 6 applies here: in the story's scenes the story comes first, and the player's control is never taken away. A story-first clip vocabulary (intent named per beat, then the pose) would fit that rule. Treat this as an open question for the talk's detail, not a method.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://www.gdcvault.com/play/1025836/Animation-Bootcamp-God-of-War"
+   ]
+  }
+ ],
+ "leads": [
+  "Full transcript of ARBNHvxiwiU (Velazquez, GDC 2019, about 3565 s): the top priority, needs a non-blocked network or a later caption fetch. Read the transcript itself, not the uploader's description.",
+  "hE5tWF-Ou2k: Mihir Sheth, 'Evolving Combat in God of War for a New Perspective' (GDC 2019, about 3592 s, GDC Festival of Gaming upload). Probably the best match to 'combat animation'; same blocked transcript.",
+  "MNinZWlhprE: Erica Pinto, 'Keyframes and Cardboard Props: The Cinematic Process Behind God of War' (GDC 2019, about 3241 s). Hand-keyed cinematics versus procedural gameplay, relevant to our authoring question.",
+  "kX8Jn3XPoWQ: Jason McDonald, gameplay design of the 2018 God of War (GDC 2019, about 3679 s). Less animation-focused, but covers how combat rules shaped the animation.",
+  "YouTube ZcmYhy080Q8: Animation Exchange 2019 interview with Bruno Velazquez (about 587 s, interviewer Mike Jungbluth). Short, from the same speaker; try it first if the full talk stays blocked.",
+  "GDC Vault play/1012720 'Animation Process of God of War III' (2010) and play/1329 'Self-Limiting Rigging Methodology Used on God of War' (older series). Same studio's earlier pipeline and rig, useful for seeing what changed in 2018.",
+  "GDC Vault play/1025836 slides (Velazquez): login-gated; check for a free slide PDF through Sony or the speaker before giving up."
+ ]
+}

@@ -1,0 +1,232 @@
+{
+ "track": "E10-llm-motion-deep",
+ "summary": "Web search was mostly unavailable: websearch.py returned 403s, rate limits and archive.org noise, OpenAlex returned 429, and YouTube transcript endpoints were IP-blocked, so no talk was read. arXiv via papers.py and direct PDF/HTML reads worked. I ran about 27 queries and read primary sources in full (main text and tables): MotionCritic, Eureka, CRITIC, BlenderAlchemy, 3D-GPT, Keyframer, MotionFix, MotionScript, KeyframeFace, LayoutGPT, Code as Policies, and the PoseScript/PoseFix tables, plus Motion-Agent and TOMATO. The best-measured new result for an LLM author is KeyframeFace Table 4: naming and defining the parameters cut zero-shot coefficient MSE from 1.586 to 0.0195 on Qwen3-14B. That supports giving the author the rig's channels as a named, unit-tagged dictionary generated from js/rig.js. The other strong pieces are copy-through masks for untouched channel groups (MotionFix's body-part baseline), a tool-verified revise loop that stops when output no longer changes (CRITIC), per-component reflection traces (Eureka, 28.6% loss without them), and pairwise tournaments with a revert target (BlenderAlchemy). A learned critic (MotionCritic, 85% agreement with human picks vs 72% for the best heuristic) is real but needs about 52k human pairs and showed reward hacking when optimised. No source measures a frontier model writing 3D joint or channel values, so every transfer is inferred from other models and domains. No finding is a breakthrough alone; the combination (named sheet, copy-through, tool-verified loop, pairwise picks) is rated high, pending a one-move pilot. The AMASS licence problem is now verified across MotionFix, PoseScript, PoseFix and HumanML3D.",
+ "findings": [
+  {
+   "title": "Name and define every channel for the LLM: anonymous numbers collapse",
+   "what": "Give the author a dictionary where each parameter has a name, unit, meaning and sign convention, and have it write sheets only in those names. KeyframeFace (arXiv 2512.11321) prompted an LLM to output sparse keyframes either as named (action, value) pairs with definitions or as bare value sets; the named version wins by a wide margin.",
+   "evidence": "Table 4 (ARKit 61-dim coefficients, frozen zero-shot models): Qwen3-14B anonymous values MSE 1.5860 / MAE 11.0991 vs named-with-definitions MSE 0.0195 / MAE 0.0830 (about 80x lower MSE). After LoRA on their data: anonymous MSE 0.0167 / MAE 0.0660 / R-Precision top-1 0.1046 vs named 0.0069 / 0.0388 / 0.2079. Same ordering at 4B. Caveat: the non-semantic arm removes definitions and names together, and the result is for facial blendshapes with Qwen 4B/14B, not frontier models writing 3D rig numbers.",
+   "sources": [
+    "arXiv 2512.11321v4, section 5.3 'Semantic Understanding' and Table 4; section 1 contributions"
+   ],
+   "for_us": "Today the orchestrator writes about 34 raw numbers per key. Generate a channel dictionary from js/rig.js (the about 42 channels: name, unit, meaning, range, sign) with a dev script so it cannot drift, e.g. rR = right hand radius from neck in metres, aR = its polar angle, yR = its yaw. Sheets then speak only those names. Test: the same 20 intents written anonymous vs named, scored by pose-read and clip-lint before any feel judgement. Dev-only, no runtime cost.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None with the rules. The effect is measured on a different model class, so it needs a pilot."
+  },
+  {
+   "title": "Copy-through masks make do-not-touch-the-approved-parts a structural guarantee",
+   "what": "Each edit names the parts it changes, and every other part is copied from the approved clip. MotionFix (arXiv 2408.00712) used GPT-labelled body-part masks that copy unchanged parts from the source motion; that baseline beat text-only generation by about 10x on its retrieval benchmark.",
+   "evidence": "Section 5.2 Table 2 (generated-to-target R@1): text-only MDM 4.03; MDM-BP (body-part masked, from noise) 39.10; MDM-BP-S (masked, from source) 38.10; learned TMED 62.90 on 6,730 triplets; ground truth 100. Table 3 data scaling: 10% 19.25, 50% 47.08, 100% 62.90. Section 5.2 text: initialising from noise beat initialising from source for every baseline.",
+   "sources": [
+    "arXiv 2408.00712v3, sections 3, 4 (GPT body-part detection, Fig. 3 caption), 5.2; Tables 2-3"
+   ],
+   "for_us": "This is a rule-12 guard by construction. A channel-group edit (e.g. right arm: rR aR yR bY bP bR grip) is compiled over the approved clip, and all other channels are copied key-for-key. The fingerprint scenario (dev/scenarios/fingerprint.js) then shows untouched groups are bit-identical. Caveat: copy-through can break kinetic-chain delays at the seam, so check boundary keys with pose-read.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. It is the rule-12 protection itself; the diffusion-specific initialisation finding does not transfer."
+  },
+  {
+   "title": "Tool-verified revision loop with stop rules (deepens E10 finding 5)",
+   "what": "CRITIC (arXiv 2305.11738, ICLR 2024) verifies an output with external tools, corrects it from the verdict, and repeats until the verdict passes or the output stops changing. The tool feedback is what carries the gain; the model's own critique adds little.",
+   "evidence": "Section 4.2 (implementation): at most 4 corrections; stop when the executed result is unchanged for two consecutive revisions; correction sampled at p=0.5 to avoid loops. Table 2 (ChatGPT, GSM8K): PoT 72.5, CRITIC 78.2, CRITIC without tools 77.0, oracle CRITIC* 83.9; TabMWP: PoT 75.0, CRITIC 89.0, without tools 87.0. Section 4.1: the model's own critiques change F1 by -0.03 (davinci) and +2.33 (ChatGPT). Algorithm 1 gives the verify-correct cycle.",
+   "sources": [
+    "arXiv 2305.11738, Algorithm 1 and section 3; section 4.1 (QA results); section 4.2 and Table 2 (mathematical program synthesis)"
+   ],
+   "for_us": "The tools are pose-read, posecode, clip-lint and the contact and clearance checks, each returning numbers as text. The author revises from that output, at most 4 rounds, and stops when the lint vector stops changing. Do not accept an LLM looks-fine verdict without a tool behind it. Taste stays with the user; the loop only removes measurable faults. Keep a list of named failures across clips, as Reflexion does (E10 finding 5).",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. Scope limit: the loop cannot judge weight, impact or feel."
+  },
+  {
+   "title": "Evolutionary search with per-component reflection traces (Eureka)",
+   "what": "Eureka (ICLR 2024, arXiv 2310.12931) samples several candidate reward programs, runs them, and revises the best using a textual reflection of per-component training statistics. The reflection, not the fitness score alone, supplies credit assignment.",
+   "evidence": "Section 3.2: 16 samples per iteration, 5 iterations, 5 independent runs. Section 3.3: reflection tracks each exposed reward component and the fitness at checkpoints. Section 4 ablation: without reflection the average normalised score falls 28.6%. Fig. 5: the 32-sample no-evolution ablation scores below Eureka after 2 iterations. Fig. 8: starting from a human reward, Eureka improves on both human and Eureka rewards on every task; the authors read this as humans knowing the state variables better than the formulas. Fig. 6: some Eureka rewards are negatively correlated with human ones yet better.",
+   "sources": [
+    "arXiv 2310.12931v2, Algorithm 1, sections 3.2-3.3, section 4 ablations, Figs. 5, 6, 8"
+   ],
+   "for_us": "A move's components become per-frame arrays: blade-tip speed, elbow minimum angle, hand-to-head clearance, contact-frame offset, lean at contact. A deterministic code path writes the reflection text from those arrays, not an LLM. Fitness is the lint pass plus the user's pick. The human-init result suggests the user names which feel variables matter and the LLM writes the formulas. Compute is trivial; the cost is authoring calls.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Eureka's fitness is a simulator score; ours is human, so selection has to be pairwise (see finding 5). Eureka's novel rewards that diverged from human ones are the kind of change that can dull approved clips (rule 12)."
+  },
+  {
+   "title": "Pairwise tournament, tweak/leap alternation, and revert (BlenderAlchemy)",
+   "what": "BlenderAlchemy (arXiv 2404.17672, v3) edits Blender Python with GPT-4V. It alternates tweak edits (numeric values inside the program's family) with leap edits (structural change), selects among candidates by pairwise VLM comparison (a tournament, O(log b) queries), and keeps the previous best as a candidate so a bad round can be reverted.",
+   "evidence": "Section 3.2 Algorithm 1; 'Hypothesis Reversion' and 'Tweak and Leap Edits'. Table 2 (ViT-B/32, same 32 generator calls): 1x32 81.7, 2x16 82.9, 4x8 81.7, 8x4 84.1, 16x2 83.6, 32x1 81.6; photometric error best at 4x8 (0.049). Table 3: removing revert or tweak lowers later-edit alignment (Edit 4: 25.8 without revert vs 28.2 full). Section 5: preferred over Paint3D 73% and TEXTure 56% (Mechanical Turk); 71% of comparisons chose the evaluator's pick. Appendix F: just under $3 per material at 4x8.",
+   "sources": [
+    "arXiv 2404.17672v3, sections 3.2 and 5, Tables 1-3, Appendices A and F"
+   ],
+   "for_us": "A candidate round for one move: 4 rounds of 8 variants, half tweaks (knob values inside the move) and half leaps (changed structure), chosen by pairwise comparison of rendered clips. The user already chooses this way under options-first, so offer it when asked; the tool narrows, the user decides. Keep the approved clip as the revert target. Cost is the user's time, not compute.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "AGENTS section 2: options only when the user asks, so a tournament is offered, not run unasked."
+  },
+  {
+   "title": "A learned critic from pairwise human picks: 85% agreement, and reward hacking when optimised (MotionCritic)",
+   "what": "MotionCritic (arXiv 2407.02272v2, Peking Univ.) trains a motion-quality scorer on pairwise human preferences with a Bradley-Terry loss, then uses it as a training signal. Agreement with human picks is 85% against 72% for the best heuristic. When the generator is optimised against the critic, its score keeps rising while FID and accuracy fall.",
+   "evidence": "Table 1 (MDM test, agreement with human picks): MotionCritic 85.07%; heuristics: Person-Ground Contact 71.78%, Jerk 65.48%, Acceleration 64.26%, NDMS 63.92%, Joint AE 62.73%. FID cannot score single motions. FLAME out-of-distribution: 81.43% vs 69.82% for the best heuristic. Table 2 (fine-tuning against the critic): step 0 critic -1.64, FID 0.13, accuracy 0.98; step 700 critic 3.45, FID 0.54, accuracy 0.92; step 800 FID 0.50, accuracy 0.88. Section 3.3: 82.37% of questions unanimous among 10 annotators; 90% pairwise agreement. Section 5.1: DSTformer, 3 layers, 8 heads, MLP 1024; 46,740 train and 5,823 test pairs for the MDM subset; 52,563 pairs total.",
+   "sources": [
+    "arXiv 2407.02272v2, sections 3.3, 4.2, 5.1-5.3; Tables 1-2"
+   ],
+   "for_us": "Not now: 52k human pairs are needed, and it takes SMPL input, which we do not have. Two cheap moves: (1) log every user pick between two clips of the same move, with both clips' feature vectors, so a Bradley-Terry scorer can be fit later on our own data; (2) use the 85%-vs-72% gap as the bar for any heuristic we ship: ground contact and jerk are the strongest of those tested. Treat any scalar critic as a reporter, never an optimiser (Table 2).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "large",
+   "conflicts": "Training data are generated MDM motions on HumanAct12, UESTC and HumanML3D; HumanML3D is AMASS-derived (finding 14). The MotionPercept dataset licence and the code licence were not checked."
+  },
+  {
+   "title": "Lay the sheet out like CSS, in normalised units, with the closest exemplar last (LayoutGPT)",
+   "what": "LayoutGPT (NeurIPS 2023, arXiv 2305.15393) writes layouts as CSS-like blocks (selector = object, declarations = properties in normalised units), prepends task instructions, and places the most similar in-context example last. The best spatial accuracy came with all three; normalising units alone hurt.",
+   "evidence": "Section 3.2: CSS structure ('selector' = category name; declarations = left, top, width, height); normalisation to a fixed canvas; 'the most similar example presented last'. Table 4 (spatial reasoning, GPT-3.5, layout accuracy): no features 55.12; all three 82.54; normalisation alone 44.10 (below the 55.12 baseline). The other single-feature rows (instructions, CSS) are 78.23 and 80.82 as extracted. Tick placement in the extracted table is ambiguous, so check against the PDF before quoting a single row.",
+   "sources": [
+    "arXiv 2305.15393v2, section 3.2 (CSS structure, normalisation, exemplar ordering), Table 4 (ablation)"
+   ],
+   "for_us": "Write the pose sheet as blocks per body part, e.g. blade { tip-from-neck: 1.40 arm-lengths; heading: forward 20 deg }. Normalise to the hero's arm or leg length rather than metres, so 'every pose the same size' shows up in the numbers. For exemplars, retrieve the 3 approved clips nearest the requested move by posecode signature and place the closest last. The normalisation must come together with the format and instructions, not alone.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None with the rules."
+  },
+  {
+   "title": "Timing as words computed from curves, not from frames (MotionScript)",
+   "what": "MotionScript (arXiv 2312.12634) describes motion over time as motioncode: the signed count of posecode category changes across an interval, divided by its duration, binned into speed words from very slow to very fast with noise-injected thresholds. It extends posecodes with body orientation and 3D position.",
+   "evidence": "Section II-B: posecodes (angle bands, distance bands, relative position, pitch and roll, ground contact, orientation, position), with noise added to angles and distances before classifying. Section II-C: M_S = sum of category changes; M_V = |M_S| / (M_Te - M_Ts), classed from very slow to very fast. Experiment 1, Table II (20 prompts, first-choice counts on Detailed-MS captions): model trained with MotionScript augmentation 149 vs baseline 116 (chi-square 40.83, p<0.0001). Velocity-class cut-offs are not given in the extracted text.",
+   "sources": [
+    "arXiv 2312.12634, sections II-B, II-C, Experiment 1 and Table II"
+   ],
+   "for_us": "The critic and the author talk about timing in text computed from the curves, e.g. 'blade crosses horizontal to vertical in 0.11 s, very fast; the hand lags the blade by 0.06 s'. This answers E10's point that stills cannot judge timing, without frames. Velocity-word thresholds must be tuned on approved clips.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. It describes timing only; it cannot judge impact."
+  },
+  {
+   "title": "Text generated from the numbers beats human or image text for supervision (KeyframeFace)",
+   "what": "KeyframeFace (arXiv 2512.11321v4) found that LLM-written descriptions converted from the ARKit coefficients themselves supervised a model better than human keyframe descriptions or image-based descriptions.",
+   "evidence": "Table 3 (MSE / MAE): Qwen3-14B original human text 0.01393 / 0.05955; image-based 0.01141 / 0.05365; ARKit-based 0.00691 / 0.03877. Qwen3-4B shows the same ordering. On DeepSeek-R1-Distill-14B the ARKit-based set is best only on MAE (0.06081 vs 0.06614 original, 0.06333 image), and not on MSE.",
+   "sources": [
+    "arXiv 2512.11321v4, section 3.2 (data augmentation), Table 3"
+   ],
+   "for_us": "Generate posecode text from the solved joints for every approved clip (exact, free, no human captions). Use these as in-context examples and as the critic's vocabulary. Do not judge poses from frame images (E10 findings 6 and 8).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Defaults and copied example values flatten an LLM author's output (3D-GPT)",
+   "what": "3D-GPT (arXiv 2310.12945) found its modelling agent often filled parameters with defaults or values copied from the prompt's examples, which cut diversity. A separate conceptualisation step that writes detailed appearance text before parameter choice fixed much of it. The paper names curve control as its weak spot.",
+   "evidence": "Section 3 (Conceptualization Agent): without it the modelling agent 'tends to provide simplistic solutions', i.e. defaults or copied example values. Table 1(b): without the Conceptualization Agent CLIP score 21.51 vs 30.30; failure rate 3.6% vs 0.8%; Shannon diversity over 500 parameters per scene (100 bins) 6.32 vs 7.34. Limitations: 'limited curve control and shading design'.",
+   "sources": [
+    "arXiv 2310.12945, section 3 (Conceptualization Agent), section 6.3 (metrics), Table 1, Limitations"
+   ],
+   "for_us": "Our measured 'every pose the same size' (spread range 0.07 vs 0.26-0.39 in references) is the same failure. Lint each authored move for value repetition: count keys that copy a value from the prompt or an exemplar, and report a Shannon-style diversity per move. Require each key to carry a why tied to a feel target. Expect curve weakness: the spine is one straight segment, so LLM-written curves will come out flat.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Element-by-element authoring with editable knobs (Keyframer)",
+   "what": "Keyframer (arXiv 2402.06071v2, Apple) generates CSS animation from prompts, with a code editor and property sliders beside the preview. In a study with 13 designers, all 13 used decomposed prompting (one element, refine, then the next) at least once, and 4 used holistic prompts.",
+   "evidence": "Section 6.1.1: decomposed prompting used by all 13 participants at least once; holistic by 4 of 13. Section 6.1.2: 84.4% of 205 unique prompts were semantic and 34.6% high-specificity (not exclusive). Table 2 frequencies: movement 68.4%, timing 27.5%, direction 30.1%, coordination 19.7%, indefinite values 14.0%, ideas 11.9%. Section 3.1 quote FP8: AI-written code is 'essentially not written by you', so breakage is harder to locate.",
+   "sources": [
+    "arXiv 2402.06071v2, sections 3.1, 4, 6.1, Table 2"
+   ],
+   "for_us": "Author one body part per pass (blade, then hand, then torso, then feet), lint each before the next, since the kinetic chain links them. Show the knobs the author picked as named sliders in the Playground so the user can nudge them. Keep sheets short enough to read: FP8's concern about legibility applies.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. Qualitative evidence from 13 people, with no accuracy metric."
+  },
+  {
+   "title": "A few-shot closed API with a guarded exec (Code as Policies)",
+   "what": "Code as Policies (arXiv 2209.07753) prompts a code LLM with import lines and type hints for its API, then few-shot comment-to-code examples. Generated code may define helpers it has not yet written (hierarchical generation). Execution is guarded: no imports, no dunder names, no exec or eval, and a fixed set of globals. Vague words resolve to concrete values in context ('faster' to a velocity).",
+   "evidence": "Section III-A (hints and examples in the prompt); section III-B (hierarchical code generation); the execution guard in the same section (imports, dunder names, exec, eval; scoped globals and locals). Abstract: 39.8% pass@1 on HumanEval; Section I example: '# do it again but faster' becomes a velocity value.",
+   "sources": [
+    "arXiv 2209.07753, abstract, sections I, III-A, III-B"
+   ],
+   "for_us": "The author writes a small closed DSL: about 8-10 verbs such as reach(hand, to, t0, t1), hold(...), counter(...), lean(...), each with units in its docstring, plus 3-5 comment-to-code examples from approved clips. Generated code runs with a fixed globals dict and no imports (a guard for the dev tool). 'Faster' maps to a knob table the user can read. Helpers that pass lint can be promoted into the DSL.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. Dev tooling only."
+  },
+  {
+   "title": "Posecode bands are noisy by design: use margins, not edges",
+   "what": "PoseScript's posecode binning adds a noise level to measured angles and distances before thresholding, so one pose can fall on either side of a band edge from run to run. The authors randomise the binning on purpose. Verified band values are below.",
+   "evidence": "PoseScript (arXiv 2210.11795, HTML), posecode binning paragraph: 'we randomize the binning step by also defining a noise level applied to the measured angles and distances values before thresholding'. Table of posecodes: completely bent up to 45 deg, partially bent 105-135, straight above 160; close up to 0.20 m, spread 0.40-0.80 m, wide above 0.80 m; relative position ignores a +/-0.15 m band; vertical up to 10 deg, horizontal above 80 deg; ground contact up to 0.10 m; noise +/-5 deg and +/-0.05 m. Section A-B: 77 elementary posecodes.",
+   "sources": [
+    "arXiv 2210.11795 (HTML), posecode binning paragraph, posecode table, section A-B"
+   ],
+   "for_us": "Posecode descriptions must not flip on edges. The lint uses hysteresis: a state counts only after it holds for N frames or beyond a margin, and the author never targets a band edge. The same noise scale says how exact a text instruction can be: about 5 degrees and 5 cm is what the vocabulary can resolve.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Four sources in this round are AMASS-derived, so none can ship without a licence decision",
+   "what": "MotionFix, PoseScript, PoseFix and HumanML3D (the base of Motion-Agent and MotionScript training) are all built on AMASS motion. The AMASS licence bars commercial use and training neural networks for commercial use; that reading is E10's and was not re-checked this pass.",
+   "evidence": "MotionFix section 3: 'We construct our dataset by finding such motion pairs from the AMASS MoCap collection'. PoseScript: 100,000 poses extracted from AMASS, auto-annotated. PoseFix: pairs come from the same AMASS sequence. Motion-Agent section 4.1: HumanML3D 'obtained from AMASS and HumanAct12'. MotionScript: HumanML3D 'merges the AMASS and HumanAct12 datasets'.",
+   "sources": [
+    "arXiv 2408.00712v3 section 3; arXiv 2210.11795 (HTML) data description; arXiv 2309.08480v2 (HTML) dataset section; arXiv 2405.17013v3 section 4.1; arXiv 2312.12634 section II-A and III-B; AMASS licence page (per E10)"
+   ],
+   "for_us": "Decision needed before any of these ships or trains a shipped model: no AMASS-derived clip, model or derived text set in the build unless the project is non-commercial or licensed. Our own approach (rig-authored sheets, our own A/B picks, posecode text from our solved clips) needs none of them, so keep it that way.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rule 9 and the open third-party-motion question. The answer depends on whether Counterstance is ever commercial (see questions)."
+  }
+ ],
+ "gaps": "(1) Web search: websearch.py returned 403s, rate limits and archive.org noise on most queries; OpenAlex returned 429; so no search returned LLM-animation work beyond Keyframer, KeyframeFace and BlenderAlchemy. (2) Talks: YouTube transcript endpoints (transcript.py, transcript2.py, ytcap.py, ytgetx.py) were IP-blocked for every video tried, so no talk was read; the GDC/SIGGRAPH results found were not LLM-related. (3) No primary source measures a frontier LLM (including Claude) writing 3D joint or rig-channel values for character animation; KeyframeFace (Qwen 4B/14B, facial) is the closest, and transfer is inferred. (4) Not read in full this pass: MotionCritic appendices (failure modes, out-of-distribution, Appendix B), Eureka appendices F-G, BlenderAlchemy appendices B-D, Self-Refine, Reflexion, Text2Reward, Text2Motion, Less-is-More (sparse keyframes), VisProg, Set-of-Mark, StarVector, Visual Sketchpad (round-1 abstracts only). (5) Licences: MotionPercept dataset and MotionCritic code licence not checked; AMASS licence page not re-read (E10's reading stands). (6) Keyframer, KeyframeFace and LayoutGPT tables were extracted as text; a few tick-mark assignments are ambiguous and are flagged in the findings.",
+ "questions_for_user": [
+  "Is Counterstance ever going to be sold or monetised, or is it a non-commercial release? The answer decides whether any AMASS-derived source (MotionFix, PoseScript, PoseFix, HumanML3D) or a learned critic trained on them can ship; if the answer is commercial, the only clean route is our own data (rig-authored sheets, our own A/B picks, posecode text from our solved clips).",
+  "Would you be willing to make pairwise picks between two versions of the same move in the Playground (A or B, logged with a one-word reason)? Each pick would be a preference pair for a future critic, and it is the tournament the options-first habit already uses; it would be offered, not run unasked."
+ ],
+ "searched": [
+  "websearch.py 'LLM generates 3D character animation keyframes from text' (403, no results)",
+  "websearch.py 'large language model writes Blender python script character animation' (archive.org noise only)",
+  "websearch.py 'MotionCritic aligning human motion generation with human perception' (403, no results)",
+  "websearch.py 'Eureka human-level reward design coding large language models' (ICLR and project pages found)",
+  "websearch.py retries, 3 queries: 'LLM motion generation agent tool use animation 2025 arxiv', 'Keyframer LLM animation CSS designers study', 'MotionCritic human preference motion critic Peking University' (rate-limited, no results)",
+  "papers.py 'MotionCritic human perception motion generation metric' (found arXiv 2407.02272)",
+  "papers.py '3D-GPT procedural 3D modeling large language model agents' (found arXiv 2310.12945)",
+  "papers.py 'Motion-Agent conversational framework human motion generation large language model' (found arXiv 2405.17013)",
+  "papers.py 'MotionFix text-driven 3D human motion editing' (found arXiv 2408.00712)",
+  "papers.py 'MotionScript natural language descriptions expressive 3D human motions' (found arXiv 2312.12634)",
+  "papers.py 'Text2Motion from natural language instructions to feasible plans' (found arXiv 2303.12153, not read)",
+  "papers.py 'Text2Reward reward shaping large language models' (found arXiv 2309.11489, not read)",
+  "papers.py 'BlenderAlchemy editing 3D graphics vision-language models' (found arXiv 2404.17672)",
+  "papers.py 'BlenderGym benchmark vision language models 3D scene code' (no relevant results)",
+  "papers.py 'large language model keyframe generation character animation sparse keyframes' (found Keyframer 2402.06071, KeyframeFace 2512.11321, Less-is-More 2503.13859)",
+  "papers.py 'LLM judge human motion quality evaluation animation' (no relevant results)",
+  "papers.py 'large language models reason about 3D human pose joint angles from text' (no relevant results)",
+  "papers.py 'LLM generates humanoid robot motion joint trajectories program synthesis' (no relevant results)",
+  "papers.py 'GPT-4V human pose understanding evaluation skeleton' (no relevant results)",
+  "papers.py 'LLM agent generates procedural animation code 3D character' (no relevant results)",
+  "papers.py 'vision language model critique rendered animation frames feedback loop refinement' (no relevant results)",
+  "papers.py 'language model writes character motion controller code feedback' (no relevant results)",
+  "papers.py 'zero-shot large language model generates 3D human pose keypoints from text' (no relevant results)",
+  "papers.py 'LLM writes robot arm joint angle trajectories zero-shot evaluation' (no relevant results)",
+  "papers.py 'ChatPose chatting about 3D human pose' (found arXiv 2311.18836, abstract only in round 1)",
+  "yt_search.py 'GDC 2025 AI animation talk language model motion' and 'GDC generative AI character animation postmortem' and 'LLM generated animation code Unity game talk' and 'Siggraph talk large language model character animation' (no LLM-animation talk found)",
+  "transcript.py / transcript2.py / ytcap.py / ytgetx.py on yqZE5O8VPAU, LxWq65CZBU8, 64f20GiA_yw (IP-blocked)",
+  "page.py full reads: arXiv PDFs and HTML for 2407.02272, 2310.12931, 2305.11738, 2404.17672, 2310.12945, 2402.06071, 2408.00712, 2312.12634, 2512.11321, 2305.15393, 2209.07753, 2405.17013 (main text), 2210.11795 (HTML, tables), 2309.08480v2 (HTML, tables); TOMATO abstract 2410.23266"
+ ],
+ "corrections_to_round1": [
+  "E10 finding 5 says CRITIC 'gives no numbers' (abstract only). The full paper has them: Table 2 (ChatGPT GSM8K PoT 72.5, CRITIC 78.2, CRITIC without tools 77.0; TabMWP 75.0 / 89.0 / 87.0); section 4.1 the model's own critiques change F1 by -0.03 and +2.33; section 4.2 stop rule (max 4 corrections, stop when unchanged for 2 revisions).",
+  "E10 finding 2 compares a generated R@1 with a ground-truth R@2 (58.43 vs 74.01). Same PoseFix table: ground-truth text R@1 62.71, R@2 74.01, R@3 79.26; best generated correctional text R@1 58.43, R@2 71.35, R@3 77.56. Compare R@1 with R@1: 58.43 vs 62.71.",
+  "E10 finding 0 (PoseScript thresholds) is verified in the full HTML (angles 45/105/135/160 deg; distances 0.20/0.40/0.80 m; relative position +/-0.15 m; pitch and roll 10/80 deg; ground 0.10 m; 77 elementary posecodes). Not verified: the '10 super-posecodes' count. Missed detail: binning adds a noise level to angles and distances before thresholding (+/-5 deg, +/-0.05 m), so band edges are soft.",
+  "E10 finding 11/licence says it is 'very probably' that PoseScript and PoseFix inherit AMASS; this is now verified from their own text (PoseScript annotates 100,000 AMASS poses; PoseFix pairs come from AMASS sequences). MotionFix (6,730 triplets from AMASS pairs) and Motion-Agent's HumanML3D are also AMASS-derived. Whether the AMASS licence covers derived data is still unchecked.",
+  "E10 finding 3 says LayoutGPT's syntax is not in the abstract. Section 3.2 of the full paper defines it: CSS-style selector per object, declarations in normalised units, instructions prepended, most similar exemplar last. Table 4 is ablation evidence (see finding 7 for tick-mapping caveat).",
+  "E10 finding 0/PoseFix sharpening: the 196 mm MPJPE, 162 mm MPVE and 8.62 deg geodesic are the reconstruction errors when the original (correct) text is used (the 'original text' control row), so even correct text leaves about 196 mm of error. E10's wording ('best text-edited pose') is right but understated.",
+  "E10 gaps said the MotionFix arXiv ID was unconfirmed and 2408.00159 was discarded. The correct ID is arXiv 2408.00712 (v3), confirmed by papers.py and read in full this pass."
+ ]
+}

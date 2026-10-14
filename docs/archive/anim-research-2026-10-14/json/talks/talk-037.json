@@ -1,0 +1,92 @@
+{
+ "talk": "Stellar Blade combat animation (Shift Up): no GDC or conference talk could be located. A Shift Up post dated 2026-03-09 says the core design team would attend GDC 2026 (San Diego, March 9-13), but it names no session, and no session title or recording was found.",
+ "read": "not found",
+ "summary": "The requested talk could not be found, so this is not the full-transcript or slide read the brief asked for. The GDC Vault 2026 browse listing was read in full and has no Stellar Blade or Shift Up session. The 2025 listing was read in three chunks, the tool truncated the tail, and no match appeared. The Shift Up post confirms the design team attended GDC 2026 but gives no session name, and the GDC schedule site returned 403. The search tool was rate-limited for most of the run, YouTube results were blocked behind a consent page that I did not follow, and Naver and DuckDuckGo were blocked. The only public material is press: a February 2024 Push Square interview with director Kim Hyung-Tae, a GadgetMatch preview, an Inverse critique, the Stellar Blade Wikipedia article, and a PCMag review (search snippet only). None of these gives numbers, timings, rig, or tooling, so the five findings below are press-level and rated low to medium, each with its source type stated. They corroborate round 1 (judge motion in play, not stills) rather than add a new technique. The nearest adjacent lead is the GDC 2026 talk \"Honing the Blade\" on Ghost of Ytei (Sucker Punch), a samurai stance-based combat talk; its public description has no numbers. To finish the brief, the exact talk title or a GDC Vault or YouTube link is needed, and the talk can then be read in full.",
+ "findings": [
+  {
+   "title": "Uncancellable combo animations read as lost player control",
+   "what": "A GadgetMatch preview says combo animations could not be cancelled into other moves, which the writer found off-putting, and that the player is at the mercy of the combat animations, so the flow feels restricted. No timing numbers are given.",
+   "evidence": "GadgetMatch, Stellar Blade demo first impressions (fetched; the statement is paraphrased from the fetch summary). Press preview, not a developer statement.",
+   "for_us": "Our rule 6 (everything player driven) means each move needs an authored commit point and cancel window as data on the move, a few frames each, not a per-move patch. Test in play: can the player leave any attack before its commit frame, and can the one parry path always cancel into guard? Check the windows with pose-read before judging in play.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gadgetmatch.com/stellar-blade-first-impressions/"
+   ]
+  },
+  {
+   "title": "Long enemy openings make a fight feel turn-based and off-beat",
+   "what": "The same preview says some enemies leave a generous window where they are not attacking at all, that the rhythm felt off-beat, and that some fights felt almost turn-based. In a 2024 Push Square interview, director Kim Hyung-Tae says the player must learn the patterns of the monsters, and describes combat as a back-and-forth between player and enemies.",
+   "evidence": "GadgetMatch preview (fetched via summary) and Push Square interview, February 2024 (fetched via summary; the one quote is Kim's \"learn the patterns of the monsters\").",
+   "for_us": "Fight tempo is set by the share of time an enemy spends in attack, tell, or recovery versus idle. We can measure that per encounter from clip durations and the encounter script, and report the attack-plus-tell density for each approved enemy. The director's pattern idea implies one consistent tell per attack, so a tell always means one answer. Any change to approved enemy timing goes to the user first; the measurement is what to bring them.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gadgetmatch.com/stellar-blade-first-impressions/",
+    "https://www.pushsquare.com/news/2024/02/interview-shift-up-on-ps5s-highly-promising-stellar-blade"
+   ]
+  },
+  {
+   "title": "Visual quality outran motion fluidity",
+   "what": "The GadgetMatch writer praises the animation's look and says the motion did not feel as fluid as hoped. This is a stills-versus-motion gap: the frames pass, the movement does not.",
+   "evidence": "GadgetMatch preview (fetched via summary). Press opinion from one writer. Corroborates round-1 E13 (judge motion, not stills); it is not a new technique.",
+   "for_us": "A blind author cannot judge fluidity from a beauty frame. Check it in motion: play each clip at 60 fps, plot each channel's speed through the keys, and flag stalls at holds and key boundaries. The rig's monotone-cubic evaluator can report these curves directly. This is a check the lead can run without the user.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gadgetmatch.com/stellar-blade-first-impressions/"
+   ]
+  },
+  {
+   "title": "A fast hero reads as a blur in combat",
+   "what": "The Inverse critique says Eve is a blur in combat and that players watch the enemies for an opening to counter or dodge, so the hero is hard to read as one figure during fast motion.",
+   "evidence": "Inverse critique (fetched via summary). A critic's observation, not a developer's claim.",
+   "for_us": "Our heroes are near-black ink silhouettes lit only by a rim light, so fast motion can break the silhouette. This is the same risk the round-1 point-light evidence raised. Test readability on motion, not stills: run the rim-light silhouette across a fast clip with the moves scenario (x-ray). Do not change the look; this only checks whether the read survives motion.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.inverse.com/gaming/stellar-blade-the-male-gaze-sweet-baby"
+   ]
+  },
+  {
+   "title": "Parry timing tightened, then relaxed through progression, not the clip",
+   "what": "A PCMag review says Stellar Blade's parry timing is notably tighter but can be relaxed through skill-tree perks and gear upgrades. The difficulty of the window moves through progression, not through the animation.",
+   "evidence": "PCMag review, search snippet only (not opened). A review, not a developer statement.",
+   "for_us": "A parry window can be tuned by a perk or a setting without authoring a second parry clip, which fits rule 1 (one parry, one code path). Any new window knob belongs in a setting (rule 10), with a default that leaves approved timing unchanged.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.pcmag.com/reviews/stellar-blade"
+   ]
+  },
+  {
+   "title": "No public evidence of how the combat motion was made",
+   "what": "The press describes Eve's body as a scan of a model, her face as made in-house, and says the model did not perform motion capture. None of the public sources says whether the combat was motion-captured, hand-keyed, or procedural, and none gives a rig, a blend, or a tool.",
+   "evidence": "Push Square interview (Kim, 2024) and Inverse critique (both fetched via summary). Negative finding: the gap itself is the result.",
+   "for_us": "There is nothing to copy about the production method from the public record, so the research should not assume Stellar Blade's pipeline. Our approach is decided by our own rules and the blind-author constraint, not by this title.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.pushsquare.com/news/2024/02/interview-shift-up-on-ps5s-highly-promising-stellar-blade",
+    "https://www.inverse.com/gaming/stellar-blade-the-male-gaze-sweet-baby"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.pushsquare.com/news/2024/02/interview-shift-up-on-ps5s-highly-promising-stellar-blade",
+  "https://www.gadgetmatch.com/stellar-blade-first-impressions/",
+  "https://www.inverse.com/gaming/stellar-blade-the-male-gaze-sweet-baby",
+  "https://en.wikipedia.org/wiki/Stellar_Blade",
+  "https://x.com/ShiftUpWorld/status/2030915474519650361",
+  "https://gdcvault.com/browse/gdc-26",
+  "https://gdcvault.com/browse/gdc-25",
+  "https://gdcvault.com/play/1035687/Honing-the-Blade-Evolving-Combat"
+ ],
+ "leads": [
+  "GDC 2026: \"Honing the Blade: Evolving Combat for 'Ghost of Ytei'\" (Theodore Fishman, Sucker Punch). Public description only: stance system, disarming, multiple melee weapons, weapon swaps; no numbers. https://gdcvault.com/play/1035687/Honing-the-Blade-Evolving-Combat (nearest samurai combat talk; the closest adjacency to our stance question)",
+  "GDC 2026: \"The Hidden Ones: Real-Time AI Generation of Kung Fu Motions\" (Elvis Liu, Tencent Games). Not read. https://gdcvault.com/play/1036037/The-Hidden-Ones-Real-Time (learned motion; relevant to the blind-author question, but check licence and data sources before anything ships)",
+  "GDC 2026: \"Punching Across the Room in 'Batman: Arkham Shadow'\" (Design). Not read. https://gdcvault.com/play/1035681/Punching-Across-the-Room-in (combat-impact design)",
+  "GDC 2026, members-only, no URL in listing: \"Learning to Move: Physics-Based Enemy Locomotion in 'ARC Raiders'\" (Martin Singh-Blom, Embark Studios); \"Performance Capture in the Trenches: 'Battlefield 6' Cinematics\"; \"SoftMax: Neural Simulation of Skeletal Physics\"",
+  "GDC 2026 schedule (schedule.gdconf.com, blocked to this run with 403): the Stellar Blade session title is most likely there. The user may be able to read the title from the schedule; if they send the title or a GDC Vault / YouTube link, the talk can be read in full."
+ ]
+}

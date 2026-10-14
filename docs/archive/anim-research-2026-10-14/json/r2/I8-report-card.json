@@ -1,0 +1,190 @@
+{
+ "track": "I8-report-card",
+ "summary": "Built a posing report card for all 89 keyed clips (80 played, 9 dead) with the repo's own solver (dev/tools/pose-lib.mjs, rig-node.mjs), read-only; all scripts and outputs are in /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/metrics/ (per-clip card: agent-report-card.csv; labels, evidence and separation: agent-final.json). The metrics reproduce most of the brief's aggregates (depth, twinned legs, spread, keys, 41 reach-short clips, 15 of 17 attacks with contact after the blade has slowed). Key results: (1) approved moves are among the weakest by these checks (9 of 10 approved attacks fail the timing check; 11 approved-family clips clamp 10 cm or more), so these are flagged changes, not free fixes; (2) the pose metrics do not separate approved from rejected clips (36 approved vs 9 not approved); (3) 9 clips are never played, including the worst reach offender on paper (heroLand, 50.5 cm); (4) the 'ABA retrace' is a return to the stance, not a strike retrace; (5) the largest unapproved block is Clyde's limb-parry family, which has no verdict.",
+ "findings": [
+  {
+   "title": "The card reproduces most of the brief's aggregates (calibration)",
+   "what": "Per-clip metrics from the game's own solver, 60 fps frames, on the body that plays each clip. Calibrated against the brief: depth (hips over leg) 0.85 mean, 0.87 median, brief 0.87; legs twinned (same knee bend and same foot height) 68% of frames, brief 'mirrored' 70%; spread range 0.076, brief 0.07; keys 3.74 per clip, brief 3.7; 41 clips short of reach by 2 cm or more, clip-lint also 41; contact after the blade has slowed on 15 of 17 attacks, brief 15 of 17. Two do not match: change per 0.2 s is 0.030 on pose size (brief 0.04; a pose-normalised version reads 0.147, so the brief's exact definition is not recoverable); ABA by keys is 14 (brief 15), and all 14 are returns to the stance (finding 10).",
+   "evidence": "agent-card.mjs computes every clip (agent-card.json); agent-calib.mjs tests the alternative definitions; the brief's reference numbers (hips 0.63-0.73, mirrored 5-15%, spread 0.26-0.39, change 0.08-0.13) are quoted, not re-measured, because the repo holds no reference frames.",
+   "sources": [
+    "dev/tools/pose-lib.mjs:1-137 (solve, sample, analyse; the 'peak' contact rule at line 102, 'windup' at line 100)",
+    "dev/tools/rig-node.mjs (loads js/rig.js, js/anims.js, the Clyde and heavy poses, the Vee string)",
+    "dev/tools/clip-lint.mjs (run: 41 IK_CLAMP clips, 0.2 s)",
+    "scratchpad/metrics/agent-card.mjs, agent-calib.mjs"
+   ],
+   "for_us": "Run agent-card.mjs before and after any clip change: read-only, a few seconds, the same numbers on a rerun. It measures poses, not feel, so it can guard against regressions but cannot approve a look.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small"
+  },
+  {
+   "title": "The 25 weakest played clips, ranked, with approval marks",
+   "what": "Ranking = equal-weight sum of: tall (grounded depth above 0.73), legs twinned, same-size (spread below 0.26), static (change per 0.2 s), ABA, reach shortfall (cm / 20), contact after blade slowed (attacks only), blade through torso. My own composite, not validated against verdicts; it rewards motion and penalises stillness, so holds and idles rank high by design. APPROVED (named by the user): wheel, elimLow/elimRise/elimOver are lower in the list. Approved-family in the top 25 (do not change without a flag): slash1, slash2, airSlash, parryHang, riseCut, parryCross, parryFlick, parryLow, parryCleave. Open: vKnife. Rejected: plungeLand. Superseded: thrust. Unlabelled: 12. Plain words: 1 slash1 (approved string opener): hips 0.89 of leg, legs the same shape every frame, 16 cm of reach short on half the frames, contact at 29% of peak speed. 2 slash2 (approved): hips 0.93, 18 cm short on a fifth of frames, contact at 15% of peak. 3 airSlash (approved glide-in): hips 0.99, same size all clip (spread 0.05), 14 cm short on half the frames. 4 heroDig (unlabelled, buried-hero dig, movement.js:1275): 21 cm short on every frame, barely moves. 5 whiff (miss, no contact by design): barely moves, held by design. 6 glance (idle, 2.3 s): nearly still, held by design; the arm-bend fix (FB-531) was never re-approved. 7 chiburi (blade flick after a wall): hips 0.89, contact at 5% of peak. 8 parryHang (approved, calm tip-down guard): a held guard, spread 0.01, hips 0.94. 9 plungeLand (REJECTED, dive landing): 31 cm short on every frame, a three-key clip that barely moves. 10 hKick (unlabelled, Clyde's kick): hips 0.97, the foot at 9% of peak at contact. 11 wheel (APPROVED, THE WHEEL IS SO GOOD): hips 0.81, wind-up moves faster than the cut (windup check fails), contact at 10% of peak, 6 cm short on most frames. 12 riseCut (approved, Superman's rise): hips 0.94, 20 cm short on two-thirds of frames, contact at 10% of peak. 13 vKnife (OPEN, the knife flurry, FB-534 'looks a bit silly'): nine keys, the most of any clip; blade inside the torso on some frames. 14 cShakeOut (beam shake-out): near still (change 0.005), held by design. 15 landHeavy (unlabelled, big-fall landing, movement.js:399): 50 cm short on every frame, the largest reach miss in a clip the game plays. 16 heroHold (buried hold, movement.js:1166): 11.5 cm short on 98% of frames, held by design. 17 releaseOut (counter release, counters.js:244): hips 0.81, 9 cm short on half the frames. 18 thrust (SUPERSEDED base thrust, template of the approved vThrustLong): 23 cm short on 69% of frames, contact at 9% of peak. 19 parryCross (approved, backhand cross of the light parries): hips 0.90, spread 0.02. 20 parryFlick (approved, the bullet flick): hips 0.99, only the wrist moves, by design ('the defender barely moves; the bullet pays'). 21 land (light landing): hips 0.82, barely moves. 22 cBarLow (Clyde's low bar): hips 0.85, spread 0.02. 23 cSlapAway (Clyde's backhand slap of a shell): hips 0.91, contact at 6% of peak. 24 parryLow (approved): hips 0.83, 10 cm short on 80% of frames, barely changes. 25 parryCleave (approved, fireballs and shells): 19 cm short on 87% of frames, contact at 22% of peak. Held by design inside the top 25: whiff, glance, heroHold, cShakeOut, parryFlick.",
+   "evidence": "agent-final.json rows (score, parts, why, status and evidence strings); agent-report-card.csv has all 89 clips with rank and status. Status for the unlabelled clips is UNLABELLED, not a verdict.",
+   "sources": [
+    "scratchpad/metrics/agent-final.json, agent-report-card.csv",
+    "js/anims.js:30-36 (slash1, slash2), :91 (airSlash), :121 (riseCut), :249 (parryFlick), :221 (parryHang), :256 (parryCleave)",
+    "js/movement.js:399, :1166, :1275 (landHeavy, heroHold, heroDig call sites)",
+    "docs/FEEDBACK.md:381 (FB-534), :531 (FB-531), :546 (FB-454)"
+   ],
+   "for_us": "Read the list with the held-by-design flags in mind (idles, misses, holds and parryFlick are still on purpose). The approved names are the ones that must not change without a flag; the open and unlabelled names are where a fix can be tried first.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Approved moves fail the metrics the orchestrator wants to fix: flag, do not fix in place",
+   "what": "Eleven approved-family clips clamp 10 cm or more on some frames: slash1 15.9, slash2 18.0, airSlash 13.7, riseCut 19.6, parryLow 10.3, parryCleave 18.6, airRise 10.8, airSplit 24.1, airSend 25.2, parryWave 26.1, starSwing 22.1. Of the 10 approved or approved-family attacks, 9 fail the contact-timing check (the fastest tip lands 5-22 ms before contact and the blade is at 3-29% of its peak at contact); vImpale is at 16% of peak at contact, the impale the user liked most (FB-707). Only airSplit passes. The three not-approved attacks (fallCut, vKnife, plunge) also all fail. So these two checks flag the approved look as often as the rejected one.",
+   "evidence": "agent-card.json (worstCm, peakOk, peakText); agent-final.json labels; counts: 9/10 approved-family attacks fail, 3/3 not-approved attacks fail.",
+   "sources": [
+    "BOARD.md \u00a75: 'Vee's thrust, the impale (CS-207)' (FB-707); 'The wheel' (pass 3, 2026-09-29); 'Vee's air combos (CS-207)' (2026-10-12); 'Vee's spin parry, her sword spin, Superman's rise...' (2026-10-09); 'The parry' row",
+    "js/veemove.js:103-109 (vImpale, ATTACKS.vImpale)",
+    "js/anims.js:30-36, :121 (riseCut), :158 (airSend), :270 (parryWave)",
+    "dev/tools/pose-lib.mjs:102 (peak rule)",
+    "AGENTS rule 12 (never dull an approved look)"
+   ],
+   "for_us": "A reach or timing fix on any approved clip changes an approved look. Rule 12 needs a flag (a Try option or a Settings row, default off) and the user's yes, with before and after shots. Test reach fixes first on unapproved clips (landHeavy, fallCut, mantle, heroDig), then port them behind a flag.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "The pose metrics do not separate what the user approved from what they rejected",
+   "what": "Approved (36 clips: 5 named, 31 by family) against not approved (9: 7 open, 2 rejected). Mann-Whitney AUC, where 0.5 means no separation: key count 0.80 (not-approved median 5 keys vs 4 for approved: the two 9-key flurries vKnife and vAirKnife, the 5-key chops); spread range 0.60 (approved move more: 0.089 vs 0.076); change per 0.2 s 0.57; legs twinned 0.56; ABA 0.53; reach shortfall 0.48 (approved slightly more: 3.3 vs 2.6 cm); contact timing 0.36 (both groups fail); depth 0.34 (approved slightly taller: 0.87 vs 0.85). None of the posing metrics separates the groups; key count splits them, on nine clips. The verdict history in the brief (hand-keyed poses rejected, keyed plus procedural hybrids approved) is about how a move is authored, which none of these measures records.",
+   "evidence": "agent-final.json 'sep' array. With n=9 the AUC has a standard error near 0.1, so only key count is even suggestive. Labels come from the record (BOARD sections 5-6, FEEDBACK lines, code comments quoting the user).",
+   "sources": [
+    "BOARD.md \u00a75 and \u00a76",
+    "docs/FEEDBACK.md:366 (FB-555 'still too much standing for a dive'), :384 (FB-537 'god awful'), :226 (FB-622), :381 (FB-534), :516 (FB-471)",
+    "dev/approved/manifest.json (the locked looks)"
+   ],
+   "for_us": "Posing checks cannot tell which moves the user will approve. For CS-238 (the posing tools) record each clip's verdict and an 'authored or procedural' tag, then test whether those tags separate the groups. The current metrics are useful as regression guards (compare before and after a change), not as taste.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium"
+  },
+  {
+   "title": "Stance-wide tallness: 53 of 80 played clips stand above the reference hip band",
+   "what": "Hips over the grounded feet, on frames where a foot is within 12 cm of the floor: 0.84 mean (0.85 on all frames). Reference band 0.63-0.73 from the brief. 53 of 80 played clips are above 0.80. Approved clips are as tall as any (parryHang 0.94, parryFlick 0.99, parryCross 0.90, airSlash 0.99, slash2 0.93; approved median 0.87). Height is set by the stance itself: A.STANCE has hy -0.07 and lean 10, and 84 of 89 clips end within 0.2 of the stance (finding 10).",
+   "evidence": "agent-card.json depthG; agent-neutral.mjs (84 end at the stance, 40 start at it). The grounded measure removes the airborne bias: an air cut is not 'tall' just because its hips are high.",
+   "sources": [
+    "js/anims.js:13 (A.STANCE: hy -0.07, lean 10)",
+    "js/anims.js:284-291 (land, landFirm, landHeavy), :306 (mantle)",
+    "dev/tools/pose-lib.mjs (describe: hips in cm, 'deep crouch' thresholds)"
+   ],
+   "for_us": "Height is a stance-wide default: one change to the default stance or to the reactions would move 50 or more clips at once, including approved ones. Treat it as a flagged change and try it on a Try option first. The brief's 'hip height' problem is real, but the lever is the stance.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium"
+  },
+  {
+   "title": "Reach failures in clips the game plays: landHeavy 50 cm, mantle 28 cm, heroDig 21 cm, heroHold 12 cm",
+   "what": "Live clips with the largest reach shortfall (worst cm; share of frames, from clip-lint and the card): landHeavy 50.0 (every frame; the landing after a big fall, movement.js:399); fallCut 32.7 (open, FB-622: 84 of 103 frames); plungeLand 31.2 (rejected; every frame); slash3 28.1 (unlabelled finisher; 63 of 85 frames); mantle 27.5 (every frame, movement.js:510); heroDig 21.2 (every frame, movement.js:1275); heroHold 11.5 (98% of frames, movement.js:1166). The largest on paper, heroLand at 50.5, is never played (finding 9). Among live clips, the reach failures are not limited to approved moves: the unapproved live ones are the cleanest place to test a fix.",
+   "evidence": "agent-card.json worstCm and clampFrac; clip-lint.mjs (run: 41 IK_CLAMP clips, 61% of frames across the flagged set). The solver clamps silently (rig.js), so the author never sees the drawn pose differ from the written one.",
+   "sources": [
+    "js/anims.js:113 (fallCut), :291 (landHeavy), :306 (mantle), :318-319 (heroHold, heroDig)",
+    "js/movement.js:399, :510, :1166, :1275 (call sites)",
+    "dev/tools/clip-lint.mjs"
+   ],
+   "for_us": "Start with the unapproved live clips (landHeavy, mantle, heroDig, heroHold, slash3): nothing the user approved sits there, so a reach fix (a soft clamp, or moving the spine before the arm is clamped, round-1 finding [3]) can be tested without a flag. Reach fixes on approved clips need flags (finding 3).",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "fallCut, the open final cut of Vee's string, has a 33 cm reach shortfall that may explain 'rarely ever hits'",
+   "what": "fallCut (the string's last cut, ATTACKS.s5, player.js:29) is short by 32.7 cm at worst, on 84 of 103 frames (clip-lint). Its arm is asked for more reach than it has, and the blade is at 16% of its peak at contact. The user's words: 'her ground combo, the new one, its final slash rarely ever hits... I have never landed it' (FB-622). The board keeps it open as the reach of the ground combo's last cut (BOARD \u00a75, Vee's air combos row).",
+   "evidence": "clip-lint: IK_CLAMP vee 84/103 frames, worst 32.7 cm (armR 32.7); pose-read --attacks: contact 23 ms after the fastest tip, 16% of peak at contact. The reach shortfall is the measurable cause; whether it is why the cut misses is a hypothesis to test, not a finding.",
+   "sources": [
+    "js/anims.js:113-120 (fallCut keys)",
+    "js/player.js:29 (ATTACKS.s5: active [0.27, 0.35], range 3.1, half 70)",
+    "docs/FEEDBACK.md:226 (FB-622)",
+    "BOARD.md \u00a75, 'Vee's air combos' row ('her ground combo's last cut rarely lands: open')"
+   ],
+   "for_us": "This is the one open Vee bug with a measurable cause. Check the hit geometry first: if the blade is outside the 3.1 m range or outside the hit window when the arm is at its shortest reach, the cut misses by geometry and not by timing. It is a candidate for the first flagged reach fix.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Vee's approved air combo contains the open knife flurry as its second cut",
+   "what": "VAIR.air2 makes Vee's second air cut vAirKnife (veemove.js:118), a tuck of the knife flurry (vKnife, veemove.js:113). The knife flurry is the move the user called 'looks a bit silly' (FB-534) and it is still open; vAirKnife has nine keys, the most with vKnife. The approval 'Vee's air combos are awesome' (2026-10-12) names the combo, not its cuts, so the air combo's cut 2 was not separately approved.",
+   "evidence": "agent-report-card.csv (vAirKnife: 0.80 s, 9 keys, 2.6 cm short); the labels are from FB-534 and the BOARD row.",
+   "sources": [
+    "js/veemove.js:71 (vKnife), :113 (vAirKnife = tuck(vKnife)), :118 (VAIR.air2)",
+    "docs/FEEDBACK.md:381 (FB-534: 'open the knife flurry (sFl)')",
+    "BOARD.md \u00a75, 'Vee's air combos (CS-207)' row"
+   ],
+   "for_us": "If the knife flurry changes, the air combo changes with it. Ask before changing it: the user's air-combo approval may not include cut 2.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Nine clips are dead, and the approved blast arm is played by a different pose",
+   "what": "No code names these nine clips (strict scan: A.name, A['name'], or an attack's clip field): elimDown (the old dive cut of Vee's chase, which now runs elimLow, elimRise and elimOver), airSlash2, heroLand (50.5 cm of reach on paper; its hero-land state is never set), and six gun clips gRecoil, gRecoilR, gRecoilL, gRecoilShotgun, gRecoilSniper, gRecoilCannon. The blast arm the user approved ('His arm on the back and underneath look awesome', 2026-10-07, BOARD \u00a75) comes from Heavy's procedural recoil pose (PROC_RECOIL, set on each blast, heavy.js:289; H_RECOIL at heavy.js:737). Superseded for Vee: airTurn (her cut 2 is vAirKnife) and the base thrust (the template of vThrustLong). None of the nine is approved.",
+   "evidence": "agent-refs-strict.json (the loose scan, agent-refs.json, counted state-name strings such as 'heroLand' in clyde.js:120 and was discarded). A static scan cannot see names built at runtime, so each deletion needs a play check.",
+   "sources": [
+    "js/clyde.js:616-625 (gRecoil family)",
+    "js/heavy.js:289 (PROC_RECOIL on a blast), :737-738 (H_RECOIL)",
+    "js/vee.js:633-690 (elimChase, the Level 3 chase)",
+    "js/anims.js:66 (elimDown 'THE DIVE'), :164 (airSlash2), :309 (heroLand), :677 (spin flags that name airSlash2)",
+    "js/veemove.js:118 (VAIR.air2), js/player.js:32 (airTurn, AIR_STRING at :61)"
+   ],
+   "for_us": "Delete on a clean-up pass after a play check that the blast arm and the Level 3 chase look the same (dev/approved/clyde-sheet, vee-sheet, and a Level 3 run). None of the nine is approved, so removal cannot dull an approved look (rule 12).",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small"
+  },
+  {
+   "title": "The ABA 'retrace' is the return to the stance: no clip retraces its own strike",
+   "what": "84 of 89 clips end within 0.2 normalised key distance of the stance, and 40 start at it. The 14 key-based ABA hits (round 1 says 15 clips retrace) are all stance returns: when the start and end stance keys are excluded, no other pair of keys is within 0.2 of each other across the strike. A blade-path test is different (the tip within 15 cm of its own pre-contact path for over half of the post-contact frames): 9 clips at 15 cm, 3 at 8 cm. That is the only test that could show a real strike retrace, and it is not calibrated to the brief's count.",
+   "evidence": "agent-neutral.mjs: ABA with any key below 0.2 = 14; excluding the stance keys = 0. agent-calib.mjs: path-based counts 9 (15 cm) and 3 (8 cm).",
+   "sources": [
+    "scratchpad/metrics/agent-neutral.mjs, agent-calib.mjs",
+    "scratchpad/anim-research/r1/_digest.md (round-1 finding 'Almost every clip returns to the same neutral object, so recovery retraces the strike')"
+   ],
+   "for_us": "Correct the round-1 claim before acting on it: recovery returns to neutral in almost every clip, which is one stance, not a repeated strike. The retrace score in the ABCA proposal must exclude the stance keys or it will flag every clip.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Clyde's limb parries are the largest unapproved block near the bottom of the ranking",
+   "what": "Fourteen unlabelled Clyde clips pick their limb by the blow's weight (clyde.js:763-781): shells slapped away (cSlapAway), waves stamped (cStamp), kicks (cKickAway, cKickBig), checks (cCheckKnee, cCheckElbow, cCheckSole, cArmCheck), bars (cBarHigh, cBarMid, cBarLow), a catch (cCatchBolt), the beam's shake-out (cShakeOut), plus hKick. Most are tall (0.85-0.93) and move little (change 0.005-0.019). The user's words: FB-374 'Parry with limbs is a good start but needs to be much much more good looking and obvious'; FB-454 'the kick to parry the wave ... needs to be more obvious and agressive, too subtle' (built, no verdict); FB-471 on the chop family 'it's looking quite nice, I do wish it was a bit cooler though, the motion is very stiff still' (open).",
+   "evidence": "agent-report-card.csv rows for these clips; the verdict status is UNLABELLED except the chop family (OPEN).",
+   "sources": [
+    "js/clyde.js:651-665 (chop, bar), :670-741 (kick, stamp, slap, catch, shake, checks), :763-781 (choice by blow weight)",
+    "docs/FEEDBACK.md:515 (FB-470), :516 (FB-471), :546 (FB-454), :623 (FB-374)"
+   ],
+   "for_us": "This is the next posing work, and nothing approved sits in it. The user asked for more obvious, aggressive limb parries, so the tallness and reach fixes of findings 5 and 6 can be tried here first. Keep the weight-based choice (GDD 3.7c) as it is.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium"
+  }
+ ],
+ "gaps": "(1) The orchestrator's metric files named in the brief are not in the scratchpad: NOTES.md, posemetrics.mjs and ours2.mjs do not exist (the metrics folder was absent until this run). The metrics were rebuilt from dev/tools/pose-lib.mjs and calibrated to the brief's aggregates; the brief's exact definitions for change and ABA are unknown. (2) Reference numbers (hips 0.63-0.73, mirrored 5-15%, spread 0.26-0.39, change 0.08-0.13) are quoted from the brief, not re-measured. (3) Approval labels come from the record (BOARD sections 5-6, FEEDBACK lines, and code comments that quote the user), not from a fresh conversation with the user; 33 clips have no verdict; family labels for the parry library and the string are medium confidence. (4) Only 9 not-approved clips exist, so no separation is statistically meaningful. (5) Dead-clip detection is a static scan; a name built at runtime would be invisible, so each deletion needs a play check. (6) I did not run dev/tools/approved.mjs (it starts a browser draw, which this task forbids) or any in-game check. (7) dev/tools/pose-read.mjs --list crashes on the nine name-pool entries that have no duration (parryMids, parryHighs, parryLows, parryMediums, parryFlicks, D_CUTS, cChops, cFlicks, cBars); it is a tool bug, not a clip problem. (8) 'What is wrong' is read from metrics and the record, not from feel, which the user alone judges.",
+ "questions_for_user": [
+  "Should the reach fixes on approved clips (airSend, parryWave, riseCut, slash1, slash2) be run as a Try option, with today's look as the default, so you see before and after first? Yes or no.",
+  "Can the nine dead clips be deleted (none is approved; the blast arm stays as it is), or do you want them kept as reference?",
+  "Are Clyde's limb parries (the bar, check, stamp, slap, kick and catch clips) open for the next pass now, or parked until the Clyde combat rework (CS-222)?"
+ ],
+ "searched": [
+  "BOARD.md headings and sections 5 (approved) and 6 (rejected), read via sed",
+  "docs/FEEDBACK.md: grep for clip families (dive, sprint, flurry, pause, fall, finisher, parry, chop, kick, check, stamp), and lines 226, 362, 366, 378, 380, 381, 384, 462, 471, 515, 516, 546, 623, 639, 707 read",
+  "docs/VEE_MOTION.md: grep for approvals and the reverse-grip section",
+  "dev/approved/manifest.json (read; dev/tools/approved.mjs read but not run)",
+  "js/anims.js (clip definitions and comments: lines 13-327, 506-660, 594-640), js/vee.js (elimChase, 625-690), js/veemove.js (string and VAIR, 55-125), js/clyde.js (615-790 region, choice at 763-781), js/heavy.js (737-790, meteor comments 739-747, PROC_RECOIL at 289), js/movement.js (call sites at 399, 415, 441, 510, 1166, 1239, 1275), js/player.js (ATTACKS 25-45, AIR_STRING 61, soft clips 17), js/counters.js (244, 575), js/rig.js (header and channel list)",
+  "dev/tools/pose-lib.mjs (full), dev/tools/rig-node.mjs (full), dev/tools/pose-read.mjs (full), dev/tools/clip-lint.mjs (read and run: 41 IK_CLAMP clips)",
+  "scratchpad/anim-research/r1/_digest.md (grep for ABA, mirror, clamp, reach, contact claims)",
+  "node scripts written only under scratchpad/metrics (agent-list, agent-card, agent-calib, agent-comments, agent-refs, agent-refs-strict, agent-neutral, agent-final); no repo files were written or changed; no browser, run.mjs, WebSearch or commit used"
+ ],
+ "corrections_to_round1": [
+  "The shared clip table holds 89 keyed clips with 333 keys (mean 3.74), not 85 clips and 318 keys (nine name pools excluded; scratchpad/metrics/agent-list.mjs, agent-neutral.mjs).",
+  "'Recovery retraces the strike' (round-1 finding 11) does not hold: 84 of 89 clips end at the stance, and the 14 key-based ABA hits are all returns to the stance. No clip retraces its own strike at a 0.20 key distance once the stance keys are excluded (agent-neutral.mjs).",
+  "The largest reach shortfall on paper, heroLand at 50.5 cm, belongs to a clip the game never plays. The largest live shortfall is landHeavy at 50 cm on every frame (movement.js:399).",
+  "Round-1 reach figure (62% of frames in the flagged clips) is 61% on my card (mean over the 41 clips at 2 cm or more; median 56%): consistent.",
+  "The brief lists Vee's sprint, dive and charge as rejected clips. In this clip set only the dive is rejected by name (plunge, plungeLand, FB-537). Sprint and charge are not keyed clips here.",
+  "The elim clips (elimLow, elimRise, elimOver) are approved, not rejected: they are the Level 3 chase, closed on 2026-10-05 (BOARD \u00a75, CS-212).",
+  "The brief's 'legs mirrored 70%' matches my 'legs twinned' (same knee bend and foot height) at 68%: the same idea with a different definition. The brief's 'change 0.04 per 0.2 s' does not match any definition I could reproduce exactly (pose-size change gives 0.030)."
+ ]
+}
