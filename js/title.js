@@ -408,7 +408,7 @@ function setPluto(dir0) {
 const Snd = (() => {
   let ac = null, master, dry, wet, white, brown, shaper, set = Q.get('sfx') === 'abyss' ? 'abyss' : 'organ', muted = false;
   let chord = null, sub = null, beam = null, flightV = null, near = 0, wide = 0, phase = 0;
-  const LVL = /\bClaude\//.test(navigator.userAgent) && !/[?&]sound=1\b/.test(location.search) ? 0 : 0.7; // silent in an agent's browser pane, as the game is (audio.js AGENT_PANE): now that it wakes, it would play there
+  const LVL = AGENT && !agentWants('sound') ? 0 : 0.7; // silent in an agent's browser pane, as the game is (audio.js AGENT_PANE): now that it wakes, it would play there
   const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
   const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
   const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
@@ -545,14 +545,15 @@ let cutting = false;
 // the first time, the opening plays through, no skip (the user, 2026-10-12: "our opening title card, which shouldnt be skippable first
 // time around btw, only on subsequent visits"); seen once to the end, any key skips it from then on (Settings → Skip the intro still does)
 const seen = { get() { try { return localStorage.getItem('cs3_titleSeen') === '1'; } catch (e) { return true; } }, set() { try { localStorage.setItem('cs3_titleSeen', '1'); } catch (e) { /* storage blocked: fine */ } } };
-function skip(force) {
-  if (cutting || !['pull', 'wide', 'fly'].includes(state) || (!force && !seen.get())) return; cutting = true; Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
+// how: 'route' (an address straight into a mode, route.js): silent, and the intro isn't marked seen, so a first visit still gets it later
+function skip(force, how) {
+  if (cutting || !['pull', 'wide', 'fly'].includes(state) || (!force && !seen.get())) return; cutting = true; if (how !== 'route') Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
   setTimeout(() => {
     const step = 1 / 30, d0 = state === 'fly' ? flight.d0 : new V3().copy(wideLook).addScaledVector(wideDir, WIDE[2]).distanceTo(P.pluto.g.position);
     if (state !== 'fly') { for (let t = T; t < PULL; t += step) YEAR += pullRate(t / PULL) * step; YEAR += 0.1 * Math.max(0, PULL + HOLD - Math.max(T, PULL)); }
     for (let t = state === 'fly' ? fT : 0; t < FLY * 0.88; t += step) YEAR += flyRate(sm(Math.log(0.25), Math.log(5), Math.log(flyDist(t / FLY, d0)))) * step;
     if (state !== 'fly') { state = 'wide'; T = PULL + HOLD; camPos.copy(wideLook).addScaledVector(wideDir, WIDE[2]); camLook.copy(wideLook); cam.position.copy(camPos); go(true); }
-    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(true); cutting = false; // the last second of the approach plays under the fade-in
+    fT = FLY * 0.88; vis = 0; tailK = 0; Snd.bloomed = Snd.labelled = true; arrive(true, how); cutting = false; // the last second of the approach plays under the fade-in
     requestAnimationFrame(() => ui.cut.classList.remove('on'));
   }, 200);
 }
@@ -563,8 +564,8 @@ function go(quiet) {
 }
 // quick (a skip): all of it at once (the user, 2026-10-12: "when I skip the intro, why don't the menu options render immediately ... the wait is very
 // annoying for testing"; it was 3.3 s of typing and printing after the cut)
-function arrive(quick) { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
-  seen.set(); state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); Snd.arrive(); ui.stamp.style.opacity = 0;
+function arrive(quick, how) { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
+  if (how !== 'route') { seen.set(); Snd.arrive(); } state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
   buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')];
   if (quick) { ui.logo.style.opacity = 1; ui.term.classList.add('on'); ui.typed.textContent = 'counterstance --help'; outLines.forEach((l) => l.classList.remove('hid')); ui.where.classList.add('on'); ui.again.classList.add('on'); Snd.key(0.9); return; }
@@ -720,7 +721,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     function select(i) { if (!rows.length) return; sel = (i + rows.length) % rows.length; root.querySelectorAll('#rows .row').forEach((el, j) => { el.classList.toggle('on', j === sel); el.firstChild.textContent = j === sel ? '›' : ' '; }); }
     function activate(i) { const r = rows[i]; if (!r || r.b.disabled) { Snd.tick(320, 0.6); return; } Snd.select();
       if (r.id === 'm-story' && state === 'menu' && !dive && typeof Descent !== 'undefined' && Descent.on() && !(typeof Net !== 'undefined' && Net.connected)) { startDive(() => r.b.click()); return; } r.b.click(); }
-    function fromGame() { if (state !== 'boot') return; boot(); Menu.unsplash(); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (Settings.get('skipIntro')) skip(true); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
+    function fromGame(how) { if (state !== 'boot') return; boot(); Menu.unsplash(how); if (typeof Touch !== 'undefined' && Touch.on && Touch.fullscreen) Touch.fullscreen(); if (how || Settings.get('skipIntro') || (AGENT && !agentWants('intro'))) skip(true, how); } // Settings → Skip the intro (for testing: "its quite a hassle waiting for the whole thing")
     function key(code) {
       if (!Menu.ready) return true;
       const arrow = code.startsWith('Arrow') || /^pad:1[2-5]$/.test(code);
@@ -756,7 +757,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     },
     visible(v) { if (api) (v ? api.show() : api.hide()); },
     ui(code) { return api ? api.key(code) : false; },
-    boot() { if (api) api.boot(); },
+    boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu
     refresh() { if (api) api.refresh(); },
     covers() { return !!api && api.covers(); },
   };

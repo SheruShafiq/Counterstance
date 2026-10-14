@@ -206,8 +206,8 @@ const Input = {
 // `git diff js/defaults.js` before one), and on localhost that file is the truth (a second Mac gets the defaults by git pull). Everywhere a
 // browser keeps only what its player changed, so a new default reaches every device that hasn't set that key itself. What belongs to one
 // machine never travels (SETTINGS_LOCAL: the graphics, the touch layout, the volumes, the dev overlay). Off: the harness (navigator.webdriver),
-// ?public, ?nowrite, Claude's own browser pane (its user agent says "Claude/": an agent's tweaks never ship, 2026-10-13; it relied on the
-// agent remembering ?nowrite), the public site and the shells (no dev server to write to).
+// ?public, ?nowrite, the agents' profile (util.js AGENT: an agent's tweaks never ship, 2026-10-13; it relied on the agent remembering
+// ?nowrite), the public site and the shells (no dev server to write to).
 const SETTINGS_LOCAL = ['sens', 'invertY', 'volume', 'partnerVol', 'hudScale', 'hero', 'perfHud', 'skipIntro', 'newsAtLaunch', 'silentMutes', 'muteAway', 'shaderBurn', 'workers',
   'gfxPreset', 'resH', 'dynRes', 'fpsCap', 'aa', 'bloomQ', 'clothSim', 'bodies', 'rubble', 'decals', // (gfx.js: GFX_KEYS and the resolution)
   'touchMode', 'tVee', 'tClyde', 'tTraverse', 'tStick', 'tSize', 'tOpacity', 'tLook', 'tVibe'];
@@ -215,7 +215,7 @@ const DefaultsSync = {
   on: null, // (a check forces it: true or false)
   writer() {
     if (this.on != null) return this.on;
-    if (typeof location === 'undefined' || typeof fetch === 'undefined' || !/^https?:$/.test(location.protocol) || /[?&](public|nowrite)\b/.test(location.search) || (typeof navigator !== 'undefined' && (navigator.webdriver || /Claude\//.test(navigator.userAgent || '')))) return false;
+    if (typeof location === 'undefined' || typeof fetch === 'undefined' || !/^https?:$/.test(location.protocol) || /[?&](public|nowrite)\b/.test(location.search) || (typeof navigator !== 'undefined' && navigator.webdriver) || AGENT) return false;
     return /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname);
   },
   // o: Settings or Tune. code: the numbers in input.js; file: code + js/defaults.js as loaded; def: file + what this page has written since

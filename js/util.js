@@ -11,6 +11,13 @@ const TAU = Math.PI * 2;
 const DEV_PASS = 'db4088416bd01083b030f26a6962382a15e00f54c58555837d9dfe5a0edb00db'; // the password's SHA-256 (dev/tools/devpass.mjs sets a new one)
 const devUnlocked = () => { try { return localStorage.getItem('cs-dev') === DEV_PASS; } catch (e) { return false; } };
 let DEV_HOST = typeof location === 'undefined' || (!/[?&]public\b/.test(location.search) && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname))) || devUnlocked(); // (no location: the node tools)
+// The agents' profile (the user, 2026-10-13: "maybe we should have a profile just for you, while u r working in your headless browsers or
+// claude browsers? ... no intro skipping the first time, or showing what was last played and muting audio etc etc are all in that profile"):
+// Claude's own browser pane (its user agent says "Claude/") or ?agent. Silent (audio.js, title.js), never writes js/defaults.js (input.js),
+// straight to the menu with no intro, the first time too (title.js, route.js), no What's New (whatsnew.js), no shader question (gfx.js).
+// ?sound=1, ?intro=1, ?news=1, ?burn=1 bring one back to test it on purpose. (The harness, navigator.webdriver, has its own switches.)
+const AGENT = typeof navigator !== 'undefined' && typeof location !== 'undefined' && (/\bClaude\//.test(navigator.userAgent || '') || /[?&]agent\b/.test(location.search));
+const agentWants = (k) => typeof location !== 'undefined' && new RegExp(`[?&]${k}=1\\b`).test(location.search);
 // Everything marked data-dev (bare: the key bindings' data-dev="kb"/"pad" is their device) in index.html (pause rows, settings rows, Playground buttons, the title's viewer) hidden off the dev host, and put
 // back when it returns (the check). Rows that hide themselves for their own reasons also ask DEV_HOST (shell.js p-try, playground.js pg-cs)
 const DevGate = {

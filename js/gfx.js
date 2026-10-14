@@ -156,7 +156,7 @@ const Gfx = {
     return this.last;
   },
   launch() { // main.js, once the title is up: ask the first time; burn when the answer is yes (never under automation: the harness drives frames itself)
-    if (navigator.webdriver) return;
+    if (navigator.webdriver || (AGENT && !agentWants('burn'))) return; // (the agents' profile: util.js)
     const v = Settings.get('shaderBurn');
     if (v === 'ask') { setTimeout(() => this.ask(), 2500); return; }
     if (v === true) setTimeout(() => { if (Game.state === 'title') this.burn().catch((e) => console.error('shader burn', e)); }, 1500);

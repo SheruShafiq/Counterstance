@@ -937,6 +937,18 @@ check('soundLoad', async () => {
 
 // ── Nothing fills the lens (the audit, 2026-10-02): a lamp's head beside the camera filled a fifth of the screen as a flat orange
 // disc, and a body the camera came to rest beside filled a corner; both step out of the picture there, and come back ──
+// ── Routes (the user, 2026-10-13: "maybe we should make use of routing? ... Skip around faster??"): the address read, a mode entered by one,
+// the address following play; #viewer and #dev left alone; the agents' profile off under the harness (its own switches) ──
+check('routes', () => {
+  const bad = [], P = (h) => JSON.stringify(Route.parse(h));
+  const cases = [['#playground/3/clyde', '{"mode":"playground","hero":"clyde","n":3,"id":null}'], ['#arcade/20', '{"mode":"arcade","hero":null,"n":20,"id":null}'], ['#town/yard', '{"mode":"town","hero":null,"n":null,"id":"yard"}'], ['#viewer', 'null'], ['#dev', 'null'], ['', 'null']];
+  for (const [h, want] of cases) if (P(h) !== want) bad.push(`${h || '(none)'} → ${P(h)}`);
+  fresh(); Game.startPlayground(4); __run(0.05); const pg = Route.now(); if (pg !== '#playground/5') bad.push('playground now ' + pg);
+  Game.start(6); __run(0.05); const ar = Route.now(); if (ar !== '#arcade/6') bad.push('arcade now ' + ar);
+  if (AGENT) bad.push('the agents\' profile on under the harness');
+  fresh();
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : `6 addresses read; playground ${pg}, arcade ${ar}; the agents' profile off here` + errsOut() };
+});
 // the HUD (CS-202): the implant, the one HUD since 2026-10-12 (the readouts, the status line and classic are gone), draws a fight (a target,
 // a streak, Weight, a banner, a word and a number over the fight, the off-screen arrow) without an error, in the code fonts; and the pause
 // palette's rows survive a hover (a re-render under the pointer ate clicks)

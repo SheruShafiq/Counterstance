@@ -14,7 +14,7 @@ const Sound = (() => {
   // Claude's own browser pane (its user agent says "Claude/"): always silent, focused or not (the user, 2026-10-13: "the Claude in
   // built browsers blast volume at max ... I don't need to hear it, keep it all to yourself"). ?sound=1 in the address to hear it
   // there. The agents' own listening (dev/lab, the checks) runs in headless Chromium, which this doesn't touch.
-  const AGENT_PANE = /\bClaude\//.test(navigator.userAgent) && !/[?&]sound=1\b/.test(location.search);
+  const AGENT_PANE = AGENT && !agentWants('sound'); // (util.js: the agents' profile)
   let muted = false, away = AGENT_PANE;
 
   function makeNoise(type, seconds = 2) {

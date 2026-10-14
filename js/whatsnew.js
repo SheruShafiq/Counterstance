@@ -13,7 +13,7 @@ const WhatsNew = {
     return { sections: NEWS.sections.filter((x) => !titles.has(x.title)), commits: NEWS.commits.filter((c) => c.date >= (s.date || '')).filter((c) => !(s.subjects || []).includes(c.s)) };
   },
   markSeen() { if (typeof NEWS === 'undefined') return; store.set('newsSeen', { id: NEWS.id, titles: NEWS.sections.map((x) => x.title), date: NEWS.commits[0] ? NEWS.commits[0].date : '', subjects: NEWS.commits.map((c) => c.s) }); },
-  atLaunch() { if (Settings.get('newsAtLaunch') === false || Net.invited || /viewer/.test(location.hash) || Game.state !== 'title' || !DEV_HOST) return; // only over the title: its timer fired over a game already started (2026-10-13, a phone player who couldn't move: every touch went to the panel)
+  atLaunch() { if (Settings.get('newsAtLaunch') === false || (AGENT && !agentWants('news')) || Route.hash() || Net.invited || /viewer/.test(location.hash) || Game.state !== 'title' || !DEV_HOST) return; // only over the title: its timer fired over a game already started (2026-10-13, a phone player who couldn't move: every touch went to the panel)
     const u = this.unseen(); if (u.sections.length || u.commits.length) this.open(u); },
   md(t) { const e = String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); return e.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/`(.+?)`/g, '<code>$1</code>'); },
   open(u = null) {

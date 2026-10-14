@@ -64,6 +64,7 @@ const Menu = {
     if (this.cur === 'title') this.focusFirst();
     setTimeout(() => WhatsNew.atLaunch(), 1200); // what changed since this browser last played (whatsnew.js, CS-232)
     if (/viewer/.test(location.hash) && DEV_HOST && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
+    else Route.boot(); // #playground/3, #arcade/20 ...: straight into a mode; the agents' profile: straight to the menu (route.js)
   },
   refreshTitle() {
     const save = Campaign.clean(store.get(Campaign.SAVE, null));
@@ -188,9 +189,9 @@ const Menu = {
   },
   // The splash: the logo, and "press any key". The first key (or click, or button) draws the blade and
   // opens the menu; it's also the gesture that lets the browser start the sound.
-  unsplash() {
+  unsplash(how) {
     const t = $('title'); if (!t.classList.contains('splash')) return;
-    t.classList.remove('splash'); Sound.init(); if (Title.on) Title.boot(); else Sound.titleCut(); // the new title brings its own score (CS-202)
+    t.classList.remove('splash'); Sound.init(); if (Title.on) Title.boot(how); else if (how !== 'route') Sound.titleCut(); // the new title brings its own score (CS-202)
     if (Touch.on) Touch.fullscreen(); // the first tap on a phone: full screen, sideways
     requestAnimationFrame(() => this.focusFirst());
   },
