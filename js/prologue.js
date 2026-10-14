@@ -388,7 +388,8 @@ const MEMORIES = [
     },
     tick(M, dt, Pro) {
       Descent.tickStreet(M, M.t);
-      if (M.f.dv && M.t < Descent.T) { Descent.tick(M, M.t); return; } if (M.f.dv) Descent.leave(M);
+      if (M.f.dv && !M.f.dv.ready) { M.t = 0; return; } // (the white held while the shaders compile)
+      if (M.f.dv && M.t < Descent.T) { Descent.tick(M, M.t, dt); return; } if (M.f.dv) Descent.endDive(M);
       const mt = M.t - (M.f.diveT ? M.f.diveT - 5.5 : 0); // (after the descent, the windows' own fall is already over)
       const O = M.O, f = M.f, u = Ease.inOutSine(clamp01(mt / 5.5));
       // the fall through the dark over Tombaugh, down to one street and two lit windows

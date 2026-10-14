@@ -1,13 +1,9 @@
 // ─── Counterstance · the descent: from the title's Pluto down into Pod Row (CS-030), localhost only until approved ───────────────────
-// The user, 2026-10-13: the previs was "too honest, the camera is going down very literally and very literally travelling that
-// distance, whereas most games and movies imply alot of tricks to convey the scale and distance ... I think we can achieve much higher
-// visual fidelity that way"; "Just do it, I'll test it in localhost"; "Only approved issues are visible to production". So, film tricks:
-// the title punches its long lens at Tombaugh's light and flashes out (js/title.js); here, out of that flash, a matte painting of the
-// town at night (one big canvas, painted once: the shore, every dome's windows, the streets' lamps, the Heart's glow, the bay, the gate
-// line) under haze cards that rush past at four heights (parallax), a few real landmarks standing out of the painting (the Heart's
-// rock and its beacon, the domes' rims, the gate's ring far out on the ice), the lens widening as the ground comes up, and the fall
-// landing on the windows' street set, where the memory goes on as before. The places are the map's (dev/maps/tombaugh-places.js,
-// approved 2026-10-12): metres, x east, y north; here x/z with z = -north, Pod Row's street at the set's origin.
+// The user, 2026-10-13: the previs was "too honest ... most games and movies imply alot of tricks to convey the scale"; "Just do it, I'll
+// test it in localhost"; "Only approved issues are visible to production". 2026-10-14: smooth on a MacBook Air, prettier, Vee's dive's
+// feel. The title punches its long lens at Tombaugh into a flash (js/title.js); out of it the dive (prepare, build, tick below), onto
+// Pod Row's street, the two mothers' windows (street), and then the montage on the song's clock. How and why: docs/guide/cinematics.md.
+// The places are the map's (dev/maps/tombaugh-places.js, approved 2026-10-12): metres, x east, y north; z = -north, the street at 0.
 'use strict';
 
 const Descent = {
@@ -15,88 +11,199 @@ const Descent = {
   T: 7.4, LAND: 5.6, // (the whole move; the fall's part, the rest the tilt up to the windows)
   PLACES: { heart: [-100, 0, 330], chapel: [-620, -180, 230], club: [-1240, 560, 210], home: [-1900, 1850, 300], yard: [-900, 3200, 380], hub: [-60, -950, 200], depot: [-2900, -420, 160], port: [-5000, -500, 420] },
   SHORE: [[60, -4200], [10, -2600], [-60, -1500], [40, -700], [180, -200], [200, 250], [40, 700], [-40, 1600], [-20, 2600], [-80, 3600], [-30, 4600]],
-  // ── the painting: Tombaugh at night from above, 12 km square, the town's light its whole picture ──
-  plate(px) {
-    const S = 12000, X0 = -6800, Y1 = 6800, k = px / S, c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d');
-    const P = (x, y) => [(x - X0) * k, (Y1 - y) * k]; let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-    // the land (upland, dark) and the ice (the heart's plain, cold, its cells faintly drawn), the shore between them
-    g.fillStyle = '#050608'; g.fillRect(0, 0, px, px);
-    g.beginPath(); const sh = this.SHORE.map(([x, y]) => P(x, y)); g.moveTo(sh[0][0], px); for (const [x, y] of sh) g.lineTo(x, y); g.lineTo(sh[sh.length - 1][0], 0); g.lineTo(px, 0); g.lineTo(px, px); g.closePath(); g.fillStyle = '#0b0f17'; g.fill();
-    g.save(); g.clip(); g.strokeStyle = 'rgba(120,140,170,0.07)'; g.lineWidth = Math.max(1, px / 2048);
-    for (let i = 0; i < 260; i++) { const cx = rnd() * px, cy = rnd() * px, r = (20 + rnd() * 40) * px / 1000; g.beginPath(); for (let j = 0; j <= 7; j++) { const a = j / 7 * Math.PI * 2 + i; g.lineTo(cx + Math.cos(a) * r * (0.8 + 0.3 * rnd()), cy + Math.sin(a) * r * (0.8 + 0.3 * rnd())); } g.stroke(); }
-    g.restore();
-    g.strokeStyle = 'rgba(150,160,180,0.25)'; g.lineWidth = Math.max(1.5, px / 1600); g.beginPath(); sh.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.stroke();
-    g.globalCompositeOperation = 'lighter';
-    const glow = (x, y, r, col, a) => { const [cx, cy] = P(x, y), rr = r * k, gr = g.createRadialGradient(cx, cy, 0, cx, cy, rr); gr.addColorStop(0, `rgba(${col},${a})`); gr.addColorStop(0.35, `rgba(${col},${a * 0.35})`); gr.addColorStop(1, `rgba(${col},0)`); g.fillStyle = gr; g.fillRect(cx - rr, cy - rr, rr * 2, rr * 2); };
-    const dot = (x, y, s, col) => { const [cx, cy] = P(x, y); g.fillStyle = col; g.fillRect(cx, cy, s, s); };
-    const lamps = (pts, step, col, s = 1.6) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay); for (let d = 0; d < L; d += step) dot(ax + (bx - ax) * d / L, ay + (by - ay) * d / L, s * px / 4096, col); } };
-    // the bay the Heart boils into the ice, and the Heart over it
-    glow(500, -50, 1300, '255,140,60', 0.22); glow(-100, 0, 700, '255,190,120', 0.5); glow(-100, 0, 160, '255,236,200', 1);
-    // each dome: a faint rim of glass, and inside it its town: streets in a grid, windows along them, in its own colours
-    const town = (id, cols, dens) => { const [x0, y0, r] = this.PLACES[id], [cx, cy] = P(x0, y0);
-      g.strokeStyle = 'rgba(255,207,134,0.22)'; g.lineWidth = Math.max(1, px / 3000); g.beginPath(); g.arc(cx, cy, r * k, 0, Math.PI * 2); g.stroke();
-      const step = 26; for (let gx = -r; gx <= r; gx += step) for (let gy = -r; gy <= r; gy += step) { if (gx * gx + gy * gy > r * r * 0.9) continue;
-        const onX = rnd() < 0.5; for (let q = 0; q < dens; q++) { const u = rnd() * step, x = x0 + gx + (onX ? u : 0), y = y0 + gy + (onX ? 0 : u); if ((x - x0) ** 2 + (y - y0) ** 2 > r * r * 0.92) continue; dot(x, y, (rnd() < 0.08 ? 2.2 : 1.2) * px / 4096, cols[(rnd() * cols.length) | 0]); } }
-      glow(x0, y0, r * 1.2, '255,180,110', 0.08); };
-    const WARM = ['rgba(255,190,120,0.9)', 'rgba(255,214,160,0.85)', 'rgba(255,160,90,0.8)', 'rgba(255,240,220,0.7)'];
-    town('home', WARM, 5); town('chapel', ['rgba(255,226,180,0.9)', 'rgba(255,200,140,0.8)'], 4); town('club', ['rgba(255,90,140,0.9)', 'rgba(122,218,230,0.9)', 'rgba(255,190,120,0.8)'], 7);
-    town('yard', ['rgba(255,180,110,0.5)', 'rgba(200,170,140,0.4)'], 1); town('hub', ['rgba(207,232,255,0.9)', 'rgba(255,214,160,0.7)'], 4); town('depot', ['rgba(122,218,230,0.8)'], 3); town('port', ['rgba(207,232,255,0.8)', 'rgba(255,200,140,0.6)'], 2);
-    // the Lower Ring's market all the way round the Heart (over the bay on its bridge), the Long Streets' neon up to the Lanterns
-    { const pts = []; for (let i = 0; i <= 160; i++) { const a = i / 160 * Math.PI * 2; pts.push([-100 + 1000 * Math.cos(a), 1000 * Math.sin(a)]); } lamps(pts, 9, 'rgba(255,207,134,0.95)', 2.4); }
-    lamps([[-620, -180], [-700, -50], [-950, 250], [-1150, 480], [-1240, 560]], 6, 'rgba(255,90,140,0.95)', 2.6); lamps([[-610, -170], [-690, -40], [-940, 260], [-1140, 490]], 7, 'rgba(122,218,230,0.85)', 2);
-    // the old strip along the cliff's edge: alive in the south, dying north; LOVE TOWN's last pink at its end
-    lamps([[-40, 650], [-60, 1600]], 5, 'rgba(255,214,160,0.95)', 2.4); lamps([[-60, 1600], [-40, 2600], [-90, 3500]], 22, 'rgba(255,170,110,0.35)', 1.6); glow(-90, 3500, 120, '255,79,134', 0.5);
-    // roads between the domes, the old road out to the port, and the gate line running east off the edge
-    for (const [a, b] of [['home', 'club'], ['home', 'yard'], ['chapel', 'hub'], ['home', 'depot'], ['depot', 'port'], ['yard', 'heart']]) { const A = this.PLACES[a], B = this.PLACES[b]; lamps([[A[0], A[1]], [B[0], B[1]]], 14, 'rgba(255,200,140,0.7)', 1.8); }
-    lamps([[-60, -950], [6000, -1000]], 40, 'rgba(255,214,160,0.9)', 3);
-    // the heart's rim: other towns strung along it, far off (the title's lights, seen from here)
-    for (let i = 0; i < 900; i++) { const a = rnd() * 6.283, x = 4200 + Math.cos(a) * 9000, y = 1800 + Math.sin(a) * 14000; if (x > X0 && x < X0 + S && y < Y1 && y > Y1 - S && rnd() < 0.5) dot(x, y, 1.4 * px / 4096, 'rgba(255,180,110,0.6)'); }
-    g.globalCompositeOperation = 'source-over';
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return { t, S, cx: X0 + S / 2, cy: Y1 - S / 2 };
+  // ══ the dive, v5 (2026-10-14, the user: "the lag, it's not a smooth intro at all on my macbook air ... the buildings paint looks horror
+  // the closer you get ... Vee's dive fx work is one of the best visual feels ... Surely we can do something similar here ... the planet
+  // and the larger scale buildings and dome as well, some stylistic way or just pure procedural"). docs/guide/cinematics.md has the why.
+  // Built once, at the title's menu (prepare), compiled there, and only attached at New Game: no stall, no first-frame hitch. Nothing in it
+  // is a big texture or a light: the ground is one procedural shader (crisp at every height, the planet's curve exaggerated high up and
+  // flattening as we come down), the town is light (one draw of points from the map, sized in pixels), the domes are fresnel glass, the
+  // houses one instanced draw whose windows the shader draws, the Heart a crag with a beacon. The camera dives the way Vee does: fast out of
+  // the title's flash, air threads streaming past at the true speed, the haze layers igniting the air around the lens, an air brake
+  // and a hang over Pod Row, then the plunge through the dome's glass and the swoop into the street ══
+  G: null,
+  toS(x, y) { const H = this.PLACES.home; return [x - H[0], -(y - H[1])]; }, // (map metres → the set's, Pod Row's street at the origin)
+  NOISE: `float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    vec2 h22(vec2 p){ return fract(sin(vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3)))) * 43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
+    float fbm(vec2 p){ float a = .5, s = 0.; for (int i = 0; i < 3; i++) { s += a * vn(p); p = p * 2.03 + 17.; a *= .5; } return s; }
+    vec2 vor(vec2 p){ vec2 i = floor(p), f = fract(p); float a = 8., b = 8.; for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) { vec2 g = vec2(x, y), o = h22(i + g); float d = length(g + o - f); if (d < a) { b = a; a = d; } else if (d < b) b = d; } return vec2(a, b); }`,
+  prepare() {
+    if (this.G || !this.on() || typeof R === 'undefined' || !R.renderer) return; const T0 = performance.now(), phone = typeof Touch !== 'undefined' && Touch.on;
+    const G = this.G = { root: new THREE.Group(), u: { uCurve: { value: 1 / 150000 }, uCam: { value: new THREE.Vector3() }, uO: { value: new THREE.Vector3() }, uDpr: { value: Math.min(2, devicePixelRatio || 1) }, uTime: { value: 0 } } };
+    G.root.name = 'descent'; G.root.matrixAutoUpdate = false; const U = G.u, H = this.PLACES.home;
+    const sh = this.SHORE.map(([x, y]) => new THREE.Vector2(x - H[0], y - H[1])), hx = this.PLACES.heart[0] - H[0], hy = this.PLACES.heart[1] - H[1];
+    // the ground: two quads of one shader (60 km coarse, 8 km fine), the vertex bending them down by the exaggerated curve; the ice
+    // 3 km below the shore (the cliff), the land's dust and craters, the plain's convection cells at two scales, the town's light pool
+    const groundMat = new THREE.ShaderMaterial({ uniforms: { ...U, uShore: { value: sh }, uHeart: { value: new THREE.Vector2(hx, hy) } }, depthWrite: false,
+      vertexShader: `uniform float uCurve; uniform vec3 uCam; uniform vec3 uO; uniform vec2 uShore[11]; varying vec2 vM; varying float vD; varying float vE; varying vec2 vRel;
+        float shoreX(float y){ float x = uShore[0].x; for (int i = 0; i < 10; i++) { vec2 a = uShore[i], b = uShore[i + 1]; if (y >= a.y && y <= b.y) x = mix(a.x, b.x, (y - a.y) / (b.y - a.y)); } if (y > uShore[10].y) x = uShore[10].x; return x; }
+        void main(){ vec4 w = modelMatrix * vec4(position, 1.); vM = vec2(w.x - uO.x, -(w.z - uO.z)); float e = vM.x - shoreX(vM.y); vE = e;
+          w.y += -3000. * smoothstep(-40., 260., e) + 40. * smoothstep(-400., -40., e) * (1. - smoothstep(-40., 60., e)); // (the ice 3 km down; the shore's lip a little raised)
+          vRel = w.xz - uCam.xz; float d = length(vRel); vD = d; w.y -= d * d * uCurve; gl_Position = projectionMatrix * viewMatrix * w; }`,
+      fragmentShader: `uniform vec2 uHeart; uniform vec3 uCam; uniform float uFine; varying vec2 vM; varying float vD; varying float vE; varying vec2 vRel; ${this.NOISE}
+        void main(){ if (uFine < .5 && max(abs(vRel.x), abs(vRel.y)) < 3900.) discard; vec2 m = vM; float land = 1. - smoothstep(-30., 30., vE);
+          vec2 c1 = vor(m / 26000.); float cells = smoothstep(0., .06, c1.y - c1.x); if (vD < 9000.) { vec2 c2 = vor(m / 2600. + 3.); cells *= .85 + .15 * smoothstep(0., .1, c2.y - c2.x); }
+          vec3 ice = vec3(.016, .021, .03) * (.5 + .5 * cells) + vec3(.006, .008, .012) * fbm(m / 900.);
+          float cr = land > .01 ? vor(m / 1800. + 5.).x : 1., rim = smoothstep(.36, .3, cr) * smoothstep(.2, .3, cr), chaos = smoothstep(1400., 0., -vE) * land;
+          vec3 dirt = mix(vec3(.008, .006, .005), vec3(.018, .014, .012), fbm(m / 400.)) * (1. + rim * .6) + chaos * vec3(.012, .013, .016) * smoothstep(.3, .7, vn(m / 300.));
+          vec3 c = mix(ice, dirt, land);
+          float dh = length(m - uHeart), dp = length(m); c += vec3(1., .55, .22) * (.12 * exp(-dh / 700.) + .025 * exp(-dh / 3000.)) + vec3(1., .7, .4) * .025 * exp(-dp / 900.);
+          float bay = exp(-length((m - uHeart - vec2(600., -50.)) / vec2(1300., 900.)) * 2.) * (1. - land); c = mix(c, vec3(.18, .07, .03), bay * .7);
+          float haze = 1. - exp(-vD / 90000.); c = mix(c, vec3(.02, .035, .07), haze * .7); gl_FragColor = vec4(c, 1.); }` });
+    for (const [size, seg] of [[60000, phone ? 96 : 160], [8000, phone ? 160 : 256]]) { const gm = groundMat.clone(); gm.uniforms = { ...groundMat.uniforms, uFine: { value: size < 10000 ? 1 : 0 } }; const g = new THREE.Mesh(new THREE.PlaneGeometry(size, size, seg, seg), gm); g.rotation.x = -Math.PI / 2; g.renderOrder = -10 - size / 60000; g.frustumCulled = false; g.userData.follow = size; G.root.add(g); }
+    // the town as light: every light from the map, one draw; each sized in metres and drawn at least a pixel, the faint ones fading out
+    { let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }, pos = [], col = [], siz = [], C = new THREE.Color();
+      const put = (x, y, h, hex, k, sz) => { const [sx, sz2] = this.toS(x, y); pos.push(sx, h, sz2); C.set(hex).multiplyScalar(k); col.push(C.r, C.g, C.b); siz.push(sz); };
+      const line = (pts, step, hex, k, sz, h = 6) => { for (let i = 0; i < pts.length - 1; i++) { const [ax, ay] = pts[i], [bx, by] = pts[i + 1], L = Math.hypot(bx - ax, by - ay); for (let d = 0; d < L; d += step) put(ax + (bx - ax) * d / L, ay + (by - ay) * d / L, h, hex, k, sz); } };
+      const WARM = ['#ffc888', '#ffd9a8', '#ffa65c', '#fff0dc'], dome = (id, cols, n) => { const [x0, y0, rr] = this.PLACES[id]; for (let i = 0; i < n; i++) { const a = r() * 6.283, d = Math.sqrt(r()) * rr * 0.92, gx = Math.round((x0 + Math.cos(a) * d) / 9) * 9, gy = y0 + Math.sin(a) * d; put(r() < 0.5 ? gx : x0 + Math.cos(a) * d, r() < 0.5 ? gy : Math.round(gy / 9) * 9, 2 + r() * 22, cols[(r() * cols.length) | 0], 0.5 + r() * 0.8, 2.2); } };
+      dome('home', WARM, phone ? 2600 : 5200); dome('chapel', ['#ffe2b4', '#ffc888'], 1600); dome('club', ['#ff5a8c', '#7adae6', '#ffc888', '#ff5a8c'], 2400); dome('hub', ['#cfe8ff', '#ffd9a8'], 900); dome('yard', ['#ffb46e', '#c8aa8c'], 500); dome('depot', ['#7adae6'], 300); dome('port', ['#cfe8ff', '#ffc888'], 700);
+      { const pts = []; for (let i = 0; i <= 200; i++) { const a = i / 200 * 6.283; pts.push([this.PLACES.heart[0] + 1000 * Math.cos(a), 1000 * Math.sin(a)]); } line(pts, 8, '#ffcf86', 1.2, 2.6, 7); }
+      line([[-620, -180], [-700, -50], [-950, 250], [-1150, 480], [-1240, 560]], 5, '#ff5a8c', 1.2, 2.4, 8); line([[-610, -170], [-690, -40], [-940, 260], [-1140, 490]], 6, '#7adae6', 1, 2, 8);
+      line([[-40, 650], [-60, 1600]], 5, '#ffd9a8', 1.1, 2.4, 10); line([[-60, 1600], [-40, 2600], [-90, 3500]], 18, '#ffaa6e', 0.5, 2, 10);
+      for (const [a, b] of [['home', 'club'], ['home', 'yard'], ['chapel', 'hub'], ['home', 'depot'], ['depot', 'port'], ['yard', 'heart']]) { const A = this.PLACES[a], B = this.PLACES[b]; line([[A[0], A[1]], [B[0], B[1]]], 12, '#ffc88c', 0.8, 2.2); }
+      line([[-60, -950], [36000, -1000]], 60, '#ffd9a8', 1.3, 5, -2990); // (the gate line, across the ice, 3 km down)
+      { const gx = 40000; for (let i = 0; i <= 600; i++) { const a = -Math.PI / 2 - 0.8 * Math.PI + i / 600 * 1.6 * Math.PI, [sx, sz] = this.toS(gx, Math.cos(a) * 8000); pos.push(sx, -3000 + 8000 + Math.sin(a) * 8000, sz); C.set(i % 11 ? '#ffd9a0' : '#ff4040').multiplyScalar(1.3); col.push(C.r, C.g, C.b); siz.push(22); } }
+      for (let i = 0; i < 2400; i++) put(28000 + r() * 24000, (r() - 0.5) * 16000, -2990, r() < 0.8 ? '#ffe2b0' : '#ff7040', 0.6 + r() * 0.6, 6); // (the gate's raft, its work lights)
+      for (const [x, y, n] of [[1500, 30000, 900], [-2500, -42000, 1100], [6000, 70000, 600], [-1000, -90000, 800]]) for (let i = 0; i < n; i++) put(x + (r() - 0.5) * 2600, y + (r() - 0.5) * 2600, 4, WARM[(r() * 4) | 0], 0.7, 4); // (other towns on the shore, far off: the heart is ringed with them)
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setAttribute('size', new THREE.Float32BufferAttribute(siz, 1));
+      const pts = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+        vertexShader: `uniform float uCurve; uniform vec3 uCam; uniform float uDpr; attribute float size; attribute vec3 color; varying vec3 vC; varying float vA;
+          void main(){ vec4 w = modelMatrix * vec4(position, 1.); float d = length(w.xz - uCam.xz); w.y -= d * d * uCurve; vec4 mv = viewMatrix * w; float px = size * projectionMatrix[1][1] * 450. / -mv.z;
+            vA = clamp(px / 1.2, 0., 1.); vC = color; gl_PointSize = clamp(px, 1.2, 9.) * uDpr; gl_Position = projectionMatrix * mv; }`,
+        fragmentShader: `varying vec3 vC; varying float vA; void main(){ float r = length(gl_PointCoord - .5) * 2.; float a = exp(-r * r * 3.5) * vA; if (a < .01) discard; gl_FragColor = vec4(vC * a, 1.); }` }));
+      pts.frustumCulled = false; G.root.add(pts); G.lights = pos.length / 3; }
+    // the domes: glass seen by its rim (fresnel), a faint lattice, a lit ring at the base
+    { const mat = new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        vertexShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vL; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vL = position; vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: 'varying vec3 vN; varying vec3 vV; varying vec3 vL; void main(){ float f = pow(1. - abs(dot(vN, vV)), 3.); vec3 n = normalize(vL); float lat = asin(clamp(n.y, -1., 1.)), lon = atan(n.z, n.x); float grid = max(smoothstep(.96, 1., abs(sin(lon * 24.))), smoothstep(.96, 1., abs(sin(lat * 16.)))); float base = smoothstep(.06, 0., n.y);\n gl_FragColor = vec4(vec3(.55, .65, .85) * (f * .16 + grid * .03 * (.3 + f)) + vec3(1., .75, .45) * base * .4, 1.); }' });
+      for (const id of ['home', 'chapel', 'club', 'hub', 'yard', 'depot', 'port']) { const [x, y, rr] = this.PLACES[id], [sx, sz] = this.toS(x, y), m = new THREE.Mesh(new THREE.SphereGeometry(rr, 48, 18, 0, Math.PI * 2, 0, Math.PI / 2), mat); m.position.set(sx, 0, sz); G.root.add(m); if (id === 'home') G.homeDome = m; } }
+    // the houses round Pod Row: one instanced draw of pods, their windows drawn by the shader (a lit window in three, warm)
+    { const geo = new THREE.CapsuleGeometry(0.5, 1, 2, 10), n0 = phone ? 700 : 1400, inst = new THREE.InstancedMesh(geo, new THREE.ShaderMaterial({ uniforms: U,
+        vertexShader: 'varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix * instanceMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: `varying vec3 vW; varying vec3 vN; ${this.NOISE} void main(){ vec2 g = vec2(vW.x + vW.z * .7, vW.y) / vec2(2.6, 3.1), id = floor(g), f = fract(g); float win = step(.25, f.x) * step(f.x, .75) * step(.3, f.y) * step(f.y, .75), lit = step(.66, h21(id)), side = 1. - abs(vN.y);
+          vec3 c = vec3(.018, .019, .024) + vec3(.03, .025, .02) * max(vN.y, 0.) + win * side * (lit * mix(vec3(1., .7, .4), vec3(1., .9, .75), h21(id + 3.)) * 1.3 + (1. - lit) * vec3(.03, .03, .04)); gl_FragColor = vec4(c, 1.); }` }), n0);
+      const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(), e = new THREE.Euler(); let n = 0, s = 5; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+      for (let gx = -285; gx <= 285; gx += 26) for (let gz = -285; gz <= 330; gz += 26) { if (gx * gx + gz * gz > 290 * 290 || (Math.abs(gx) < 40 && gz > -30 && gz < 300)) continue; // (the street's corridor is cards: below)
+        for (let k = 0; k < 2; k++) { const rad = 1.5 + r() * 0.5, len = 5 + r() * 6, stack = 1 + Math.floor(Math.pow(r(), 1.5) * 5), turn = r() < 0.3 ? Math.PI / 2 : 0, bx = gx + (k ? 7 : -6) + r() * 3, bz = gz + (r() - 0.5) * 7;
+          for (let hh = 0; hh < stack && n < n0; hh++) { e.set(0, turn + (r() - 0.5) * 0.25, Math.PI / 2); q.setFromEuler(e); pv.set(bx + (r() - 0.5), rad + hh * rad * 1.9, bz); sv.set(rad * 2, len, rad * 2); m4.compose(pv, q, sv); inst.setMatrixAt(n++, m4); } } }
+      inst.count = n; inst.frustumCulled = false; G.root.add(inst); }
+    // the Heart: its crag out of the ice, the radiators lit, the beacon; the bay's fog lit amber below it
+    { const [x, z] = this.toS(this.PLACES.heart[0], this.PLACES.heart[1]), rock = new THREE.Mesh(new THREE.CylinderGeometry(55, 120, 3700, 7, 6), new THREE.ShaderMaterial({ uniforms: U,
+        vertexShader: 'varying vec3 vW; varying vec3 vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: `varying vec3 vW; varying vec3 vN; ${this.NOISE} void main(){ float k = smoothstep(-3000., 600., vW.y); vec3 c = vec3(.025, .022, .024) * (.7 + .6 * fbm(vW.xy / 60.)) + vec3(1., .5, .2) * .25 * pow(k, 6.) * max(dot(vN, normalize(vec3(.6, .4, 0.))), 0.) + vec3(.9, .4, .15) * .12 * (1. - k); gl_FragColor = vec4(c, 1.); }` }));
+      rock.position.set(x, -1150, z); rock.rotation.y = 0.4; G.root.add(rock);
+      for (let i = 0; i < 9; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(2, 70, 34), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a2a').multiplyScalar(0.9) })); f.position.set(x + 62, 520, z - 70 + i * 17); G.root.add(f); }
+      const beam = glowSprite('#fff1dc', 120, 1); beam.position.set(x, 720, z); G.root.add(beam); const halo = glowSprite('#ffb65c', 1600, 0.45); halo.position.set(x, 700, z); G.root.add(halo);
+      for (let i = 0; i < 24; i++) { const sp = glowSprite(i % 3 ? '#ff8a3a' : '#c9b8a8', 500 + i * 60, 0.06); sp.position.set(x + 700 + (i % 5) * 160 - 300, -2700 + (i % 4) * 90, z + ((i * 37) % 900) - 450); G.root.add(sp); } }
+    // the gate's ring itself, floodlit, 40 km out
+    { const [gx, gz] = this.toS(40000, 0), ring = new THREE.Mesh(new THREE.TorusGeometry(8000, 220, 10, 160, Math.PI * 1.6), new THREE.MeshBasicMaterial({ color: '#2a2622' })); ring.position.set(gx, -3000 + 8000, gz); ring.rotation.set(0, Math.PI / 2, -Math.PI / 2 - 0.8 * Math.PI); G.root.add(ring); }
+    // the haze, three sheets (Pluto's layers), and the air threads and embers of the dive
+    { const c = document.createElement('canvas'), W = 256; c.width = c.height = W; const g = c.getContext('2d'); for (let i = 0; i < 90; i++) { const x = Math.random() * W, y = Math.random() * W, rr = 20 + Math.random() * 60, gr = g.createRadialGradient(x, y, 0, x, y, rr); gr.addColorStop(0, 'rgba(160,180,220,0.10)'); gr.addColorStop(1, 'rgba(160,180,220,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, W); }
+      const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); G.haze = [];
+      for (const h of [26000, 16000, 9000]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(90000, 90000), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 0, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; m.position.y = h; m.userData.h = h; m.frustumCulled = false; G.root.add(m); G.haze.push(m); } }
+    { const N = 70, pos = new Float32Array(N * 6), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#bcd0f0', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; G.root.add(m);
+      G.threads = { m, pos, N, p: Array.from({ length: N }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1]) }; }
+    { const N = 260, pos = new Float32Array(N * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); const m = new THREE.Points(g, new THREE.PointsMaterial({ color: '#ff8a3a', size: 3, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending })); m.frustumCulled = false; G.root.add(m);
+      G.embers = { m, pos, N, p: Array.from({ length: N }, () => [Math.random() * 2 - 1, Math.random() * 2 - 1, Math.random() * 2 - 1, 0.5 + Math.random()]) }; }
+    // the stars (Pluto's sky, black, no air to scatter: the title's own colours, fine), round the camera
+    { const N = phone ? 1500 : 3000, pos = [], col = [], C = new THREE.Color(); for (let i = 0; i < N; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.283, s = Math.sqrt(1 - u * u), m = Math.pow(Math.random(), 3); pos.push(s * Math.cos(a) * 3e5, Math.abs(u) * 3e5 - 4e4, s * Math.sin(a) * 3e5); C.setRGB(0.8 + 0.2 * Math.random(), 0.82, 0.95 - 0.3 * Math.random()).multiplyScalar(0.25 + 0.75 * m); col.push(C.r, C.g, C.b); }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); const st = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.4 * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false })); st.frustumCulled = false; st.userData.stars = true; G.root.add(st); G.stars = st; }
+    // ── the street's multiplane (the user's reference, 2026-10-14: Guillaume Scoffier's parallax opening, docs/guide/cinematics.md §6):
+    // flat painted cards set out in depth along the corridor the camera flies, pod stacks in silhouette with lit round windows, near ones
+    // darkest, a skyline behind the homes, cables strung with lanterns across the street; each card painted once for its distance ──
+    { let sd = 21; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+      const card = (w, h, draw, px = 512) => { const c = document.createElement('canvas'); c.width = px; c.height = Math.round(px * h / w); const g = c.getContext('2d'); draw(g, c.width, c.height, c.width / w); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; try { R.renderer.initTexture(t); } catch (e) { /* uploaded on first use */ } return t; };
+      const pods = (tone) => (g, W, H, k) => { const body = tone === 0 ? '#040406' : tone === 1 ? '#07080c' : '#0d111a', rim = tone === 0 ? 'rgba(255,190,120,.55)' : 'rgba(255,190,120,.35)';
+        let x = 0; while (x < W) { const pw = (3.4 + r() * 2.2) * k * 2, n = 1 + Math.floor(r() * 4), rr = pw * 0.5; let y = H;
+          for (let i = 0; i < n; i++) { const len = pw * (1.4 + r() * 1.2), cy = y - rr; g.fillStyle = body; g.beginPath(); g.roundRect(x, cy - rr, len, rr * 2, rr); g.fill();
+            g.strokeStyle = rim; g.lineWidth = Math.max(1, k * 0.12); g.beginPath(); g.arc(x + rr, cy, rr, Math.PI * 1.05, Math.PI * 1.5); g.lineTo(x + len - rr, cy - rr); g.arc(x + len - rr, cy, rr, Math.PI * 1.5, Math.PI * 1.95); g.stroke(); // (the warm street light catching its top)
+            for (let q = 0; q < 2; q++) if (r() < 0.55) { const wx = x + rr * 0.8 + r() * (len - rr * 1.6), wr = rr * (0.3 + r() * 0.18), lit = r() < 0.6; if (lit) { const gr = g.createRadialGradient(wx, cy, 0, wx, cy, wr * 3); gr.addColorStop(0, 'rgba(255,200,130,.5)'); gr.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = gr; g.fillRect(wx - wr * 3, cy - wr * 3, wr * 6, wr * 6); }
+              g.fillStyle = lit ? (r() < 0.85 ? '#ffc888' : '#ffe9cc') : '#14161d'; g.beginPath(); g.arc(wx, cy, wr, 0, Math.PI * 2); g.fill(); }
+            if (r() < 0.25) { g.fillStyle = body; g.fillRect(x + len - rr * 0.3, cy - rr * 2.2, k * 0.25, rr * 2.2); } // (a downpipe)
+            y -= rr * 2 * (0.94 + r() * 0.08); }
+          x += pw * (1.5 + r() * 1.4); } };
+      const mat = (t) => new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.02, depthWrite: true, side: THREE.DoubleSide });
+      G.cards = [];
+      for (const [z, side, tone] of [[262, -1, 1], [245, 1, 0], [214, -1, 0], [196, 1, 1], [168, -1, 1], [150, 1, 0], [126, -1, 0], [108, 1, 1], [86, -1, 1], [70, 1, 0], [52, -1, 0], [38, 1, 1], [24, -1, 1], [18, 1, 0]]) {
+        const w = 22 + r() * 8, h = 18 + r() * 8, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(card(w, h, pods(tone)))); m.position.set(side * (8 + w / 2 + r() * 3), h / 2, z); m.rotation.y = side * 0.35; G.root.add(m); G.cards.push(m); }
+      { const w = 160, h = 46, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(card(w, h, (g, W, H, k) => { pods(2)(g, W, H, k); g.strokeStyle = 'rgba(160,180,220,.18)'; g.lineWidth = 1.5; for (let i = 0; i < 7; i++) { g.beginPath(); g.ellipse(W / 2, H * 1.9, W * (0.4 + i * 0.09), H * (1.4 + i * 0.1), 0, Math.PI * 1.08, Math.PI * 1.92); g.stroke(); } }, 1024)));
+        m.position.set(0, h / 2, -100); G.root.add(m); G.cards.push(m); } // (behind the homes: the far stacks, the dome's lattice arching over)
+      for (const z of [232, 176, 122, 74, 40]) { const w = 30, h = 6, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat(card(w, h, (g, W, H, k) => { g.strokeStyle = '#06070a'; g.lineWidth = Math.max(2, k * 0.08); g.beginPath(); for (let i = 0; i <= 40; i++) { const u = i / 40, x = u * W, y = H * 0.15 + H * 0.45 * Math.sin(Math.PI * u); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
+          for (const u of [0.2, 0.38, 0.55, 0.72, 0.86]) { const x = u * W, y = H * 0.15 + H * 0.45 * Math.sin(Math.PI * u) + k * 0.6, gr = g.createRadialGradient(x, y, 0, x, y, k * 1.6); gr.addColorStop(0, 'rgba(255,214,150,.95)'); gr.addColorStop(0.3, 'rgba(255,190,120,.35)'); gr.addColorStop(1, 'rgba(255,190,120,0)'); g.fillStyle = gr; g.fillRect(x - k * 1.6, y - k * 1.6, k * 3.2, k * 3.2); } }, 768)));
+        m.position.set(0, 9.5 + r() * 2, z); G.root.add(m); G.cards.push(m); } }
+    // the path (map metres and altitude): in over the ice from the east, past the gate's top, over the shore and the Heart, to Pod Row
+    const K = [[78000, -11000, 42000], [44000, -2500, 21000], [14000, 500, 6500], [400, 900, 2600], [-1500, 1700, 1300], [-1880, 1660, 420], [-1900, 1600, 30]].map(([x, y, a]) => { const [sx, sz] = this.toS(x, y); return new THREE.Vector3(sx, a, sz); });
+    G.path = new THREE.CatmullRomCurve3(K, false, 'centripetal'); G.tab = []; for (let i = 0; i <= 2000; i++) G.tab.push([i / 2000, Math.log(Math.max(1, G.path.getPoint(i / 2000).y))]);
+    R.scene.add(G.root); G.root.updateMatrix(); try { R.renderer.compile(G.root, R.camera, R.scene); } catch (e) { /* compiled on the first frame instead */ } R.scene.remove(G.root); // (visible while compiling: compile skips what's hidden)
+    G.ms = Math.round(performance.now() - T0);
   },
-  haze(px = 512) { // a sheet of thin haze, clouded, transparent at its edges
-    const c = document.createElement('canvas'); c.width = c.height = px; const g = c.getContext('2d'), img = g.createImageData(px, px); let s = 3; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    const N = 24, grid = Array.from({ length: N * N }, r), sm = (x) => x * x * (3 - 2 * x), at = (x, y) => grid[((y % N + N) % N) * N + ((x % N + N) % N)];
-    const n = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), u = sm(x - xi), v = sm(y - yi); return at(xi, yi) * (1 - u) * (1 - v) + at(xi + 1, yi) * u * (1 - v) + at(xi, yi + 1) * (1 - u) * v + at(xi + 1, yi + 1) * u * v; };
-    for (let y = 0; y < px; y++) for (let x = 0; x < px; x++) { const u = x / px * 6, v = y / px * 6, f = n(u, v) * 0.6 + n(u * 2.3, v * 2.3) * 0.3 + n(u * 5, v * 5) * 0.1, e = Math.min(x, y, px - x, px - y) / (px * 0.25), a = Math.max(0, f - 0.42) * 2.4 * Math.min(1, e);
-      const i = (y * px + x) * 4; img.data[i] = 150; img.data[i + 1] = 170; img.data[i + 2] = 210; img.data[i + 3] = Math.min(255, a * 255); }
-    g.putImageData(img, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
-  },
-  // ── the set: the painting under the street, the haze over it, the landmarks out of it ──
+  T: 15.6, // (the dive's whole length; the windows' own move takes over after)
+  // ln(altitude) against time: fast out of the flash and braking (the air), the hang over Pod Row, the plunge through the glass
+  altAt(t) { const L = Math.log, A = [[0, L(42000)], [8.6, L(1600)], [10.8, L(430)], [11.9, L(26)]]; if (t >= 11.9) return 26;
+    for (let i = 0; i < A.length - 1; i++) if (t <= A[i + 1][0]) { const u = (t - A[i][0]) / (A[i + 1][0] - A[i][0]), e = i === 0 ? 1 - Math.pow(1 - u, 1.7) : i === 1 ? u * u * (3 - 2 * u) : u * u * u; return Math.exp(A[i][1] + (A[i + 1][1] - A[i][1]) * e); } return 26; },
+  uAt(alt) { const T = this.G.tab, l = Math.log(Math.max(1, alt)); for (let i = 1; i < T.length; i++) if (T[i][1] <= l) { const a = T[i - 1], b = T[i]; return a[0] + (b[0] - a[0]) * (a[1] - l) / Math.max(1e-6, a[1] - b[1]); } return 1; },
   build(M) {
-    const O = M.O, H = this.PLACES.home, toS = (x, y) => [O.x + (x - H[0]), O.z - (y - H[1])], phone = typeof Touch !== 'undefined' && Touch.on;
-    const p = this.plate(phone ? 2048 : 4096), [px, pz] = toS(p.cx, p.cy), plate = new THREE.Mesh(new THREE.PlaneGeometry(p.S, p.S), new THREE.MeshBasicMaterial({ map: p.t }));
-    plate.rotation.x = -Math.PI / 2; plate.position.set(px, O.y - 0.6, pz); M.root.add(plate);
-    const ht = this.haze(), cards = [];
-    for (const [h, op, s] of [[5200, 0.2, 16000], [3100, 0.17, 11000], [1700, 0.14, 7000], [800, 0.11, 3600]]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(s, s), new THREE.MeshBasicMaterial({ map: ht, transparent: true, depthWrite: false, opacity: 0, color: '#9fb0cc' }));
-      m.rotation.x = -Math.PI / 2; m.rotation.z = h * 0.001; m.position.set(O.x + (h % 700) - 350, O.y + h, O.z - (h % 500)); M.root.add(m); cards.push({ m, h, op }); }
-    const glowSpr = (col, size, op, x, y, z) => { const sp = glowSprite(col, size, op); sp.position.set(x, y, z); M.root.add(sp); return sp; }; // (prologue.js's soft sprite)
-    // the Heart: its rock, standing 600 m over the town, its radiators lit, its beacon
-    { const [hx, hz] = toS(this.PLACES.heart[0], this.PLACES.heart[1]), rock = new THREE.Mesh(new THREE.BoxGeometry(90, 620, 90), new THREE.MeshBasicMaterial({ color: '#0b0a0c' })); rock.position.set(hx, O.y + 310, hz); rock.rotation.y = 0.3; M.root.add(rock);
-      for (let i = 0; i < 10; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(2, 40, 26), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff8a3a').multiplyScalar(0.8) })); f.position.set(hx + 50, O.y + 520, hz - 60 + i * 13); M.root.add(f); }
-      glowSpr('#ffb65c', 900, 0.5, hx, O.y + 640, hz); glowSpr('#fff1dc', 160, 1, hx, O.y + 640, hz); }
-    // the domes' rims, standing up out of the painting (Pod Row's is the one the fall goes through)
-    for (const id of ['home', 'chapel', 'club', 'hub', 'yard']) { const [x, y, r] = this.PLACES[id], [dx, dz] = toS(x, y), ring = new THREE.Mesh(new THREE.TorusGeometry(r, Math.max(0.6, r * 0.006), 6, 128), new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.9), transparent: true, opacity: 0.55, depthWrite: false, blending: THREE.AdditiveBlending }));
-      ring.rotation.x = Math.PI / 2; ring.position.set(dx, O.y + 1, dz); M.root.add(ring);
-      const glass = new THREE.Mesh(new THREE.SphereGeometry(r, 48, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#8fa6c8', transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); glass.position.set(dx, O.y, dz); M.root.add(glass); }
-    // the gate, 40 km out on the ice, its half ring of lights against the black
-    { const [gx, gz] = toS(40000, 0), pts = []; for (let i = 0; i <= 220; i++) { const a = -Math.PI / 2 - 0.8 * Math.PI + i / 220 * 1.6 * Math.PI; pts.push(gx, O.y + 8000 + Math.sin(a) * 8000, gz + Math.cos(a) * 8000); }
-      const gg = new THREE.BufferGeometry(); gg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); M.root.add(new THREE.Points(gg, new THREE.PointsMaterial({ color: '#ffd9a0', size: 3, sizeAttenuation: false, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); }
-    // Pod Row itself, the last few hundred metres in real depth: stacks of pods round the street, windowed (a lit window in three), on a
-    // 30 m street grid, the set's own street left clear
-    { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#0a0b0f'; g.fillRect(0, 0, 128, 128); let sd = 11; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-      for (let y = 0; y < 6; y++) for (let x = 0; x < 4; x++) { const lit = r() < 0.34; g.fillStyle = lit ? (r() < 0.8 ? '#ffc888' : '#ffe8c8') : '#15171d'; g.fillRect(8 + x * 30, 6 + y * 20, 16, 11); }
-      const wt = new THREE.CanvasTexture(c); wt.colorSpace = THREE.SRGBColorSpace; const wall = new THREE.MeshBasicMaterial({ map: wt }), roof = new THREE.MeshBasicMaterial({ color: '#07080a' });
-      const geo = new THREE.CapsuleGeometry(0.5, 1, 4, 14), inst = new THREE.InstancedMesh(geo, wall, 1800), m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), sv = new THREE.Vector3(), pv = new THREE.Vector3(); let n = 0; let sd2 = 5; const r2 = () => { sd2 = (sd2 * 16807) % 2147483647; return sd2 / 2147483647; };
-      // (pods like the two homes, stacked one to five high: a lot's height in the knees' band; lying along the street, a few turned)
-      for (let gx = -270; gx <= 270; gx += 30) for (let gz = -270; gz <= 270; gz += 30) { if (gx * gx + gz * gz > 280 * 280 || (Math.abs(gx) < 50 && Math.abs(gz) < 60)) continue;
-        for (let k = 0; k < 2; k++) { const rad = 1.4 + r2() * 0.5, len = 6 + r2() * 6, stack = 1 + Math.floor(Math.pow(r2(), 1.4) * 5), turn = r2() < 0.3 ? Math.PI / 2 : 0, bx = O.x + gx + (k ? 9 : -6) + r2() * 4, bz = O.z + gz + (r2() - 0.5) * 8;
-          for (let h = 0; h < stack && n < 1800; h++) { q4.setFromEuler(new THREE.Euler(0, turn + (r2() - 0.5) * 0.25, Math.PI / 2)); pv.set(bx + (r2() - 0.5) * 1.2, O.y + rad + h * rad * 1.85, bz); sv.set(rad * 2, len, rad * 2); m4.compose(pv, q4, sv); inst.setMatrixAt(n++, m4); } } }
-      inst.count = n; inst.frustumCulled = false; M.root.add(inst); }
+    this.prepare(); const G = this.G; if (!G) return; G.root.position.copy(M.O); G.root.updateMatrix(); G.root.matrixWorldNeedsUpdate = true; M.root.add(G.root); G.u.uO.value.copy(M.O);
     const flash = document.createElement('div'); flash.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:40;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:1'; document.body.appendChild(flash);
-    M.f.dv = { cards, flash, far: R.camera.far, fog: [World.fogDensity, World.fogDensityTarget], ticks: 0, glass: false };
-    R.camera.far = 60000; R.camera.updateProjectionMatrix(); World.fogDensity = World.fogDensityTarget = 0; // (the world's fog would hide the painting: off for the fall, back after)
+    const heat = document.createElement('div'); heat.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:39;background:radial-gradient(ellipse at center,rgba(255,120,40,0) 45%,rgba(255,110,30,.55) 100%);opacity:0;mix-blend-mode:screen'; document.body.appendChild(heat);
+    const ro = document.createElement('div'); ro.style.cssText = 'position:fixed;left:34px;top:28px;z-index:41;font:13px/1.6 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.06em;white-space:pre;opacity:.85;pointer-events:none;text-shadow:0 0 6px rgba(0,0,0,.8)'; document.body.appendChild(ro);
+    const labels = [['THE GATE', '16 km · half built', 40000, 0, -3000 + 16300], ['THE HEART', 'tombaugh reactor', this.PLACES.heart[0], this.PLACES.heart[1], 760], ['POD ROW', '/home', this.PLACES.home[0], this.PLACES.home[1], 330]].map(([a, b, x, y, h]) => {
+      const el = document.createElement('div'); el.style.cssText = 'position:fixed;z-index:41;font:12px/1.4 "Chivo Mono",ui-monospace,Menlo,monospace;color:#f2f1ec;letter-spacing:.08em;white-space:pre;pointer-events:none;opacity:0;transform:translate(10px,-50%);text-shadow:0 0 6px #000'; el.textContent = `${a}\n${b}`; document.body.appendChild(el); const [sx, sz] = this.toS(x, y); return { el, p: new THREE.Vector3(M.O.x + sx, M.O.y + h, M.O.z + sz) }; });
+    const hide = []; for (const o of R.scene.children) if (o !== M.root && !o.isLight && o.visible) { o.visible = false; hide.push(o); } // (the world beneath the set, out of the way of the fall)
+    const D0 = M.f.dv = { flash, heat, ro, labels, hide, far: R.camera.far, near: R.camera.near, fog: [World.fogDensity, World.fogDensityTarget], last: null, crossed: new Set(), glass: false, v: 0 };
+    R.camera.far = 400000; World.fogDensity = World.fogDensityTarget = 0; if (R.bg) { D0.bg = R.bg.clone(); R.bg.setRGB(0, 0, 0); } // (the world's own sky colour, R.bg, washed the night brown-grey)
+    // every shader the street and the set need, compiled in the background under the white (KHR_parallel_shader_compile where the GPU has
+    // it); the dive waits for it, holding the white, rather than freezing on its first frame (412 ms, 35 programs, 2026-10-14)
+    const D = D0; D.ready = false; const done = () => { D.ready = true; };
+    try { (R.renderer.compileAsync ? R.renderer.compileAsync(M.root, R.camera, R.scene) : Promise.resolve(R.renderer.compile(M.root, R.camera, R.scene))).then(done, done); } catch (e) { done(); }
+    setTimeout(done, 2500); // (never held longer than this)
   },
+  tick(M, t, dt) {
+    const G = this.G, D = M.f.dv, O = M.O; if (!G || !D) return; dt = dt || 1 / 60; G.u.uTime.value = t;
+    D.flash.style.opacity = String(Math.max(0, 1 - t / 0.45));
+    const alt = this.altAt(t), u = this.uAt(alt), p = G.path.getPoint(Math.min(1, u)), pos = new THREE.Vector3(O.x + p.x, O.y + alt, O.z + p.z);
+    const ahead = G.path.getPoint(Math.min(1, u + 0.02)), hd = new THREE.Vector3(ahead.x - p.x, 0, ahead.z - p.z); if (hd.lengthSq() < 1e-6) hd.set(-1, 0, 0); hd.normalize();
+    // the attitude: the horizon in frame high up (the curve, the gate), steeper over the town, straight down in the hang, then the street
+    const pitch = t < 8.6 ? -24 - 40 * Math.pow(t / 8.6, 1.4) : t < 11.9 ? -64 - 24 * Math.min(1, (t - 8.6) / 2) : -88;
+    const pr = pitch * Math.PI / 180, dir = new THREE.Vector3(hd.x * Math.cos(pr), Math.sin(pr), hd.z * Math.cos(pr));
+    let look = pos.clone().addScaledVector(dir, Math.max(60, alt * 1.2)), fov = -30 + 40 * Math.min(1, Math.log(42000 / alt) / Math.log(42000 / 30)), altE = alt; // (a long lens high up, 28°, wide by the glass, 68°)
+    // the swoop: from under the glass into the street, carrying the plunge's speed, onto the windows (the windows' own first pose)
+    // the catch: out of the plunge the camera pulls up like a bird out of a dive and flies the street's corridor low, threading its
+    // cards (the multiplane, below), the cables and lanterns whipping past, braking onto the windows
+    if (t > 11.9) { const w = Math.min(1, (t - 11.9) / (this.T - 11.9)), we = 1 - Math.pow(1 - w, 2.6), S0 = new THREE.Vector3(O.x + p.x, O.y + 30, O.z + p.z), C = new THREE.Vector3(O.x, O.y + 5, O.z + 150), end = new THREE.Vector3(O.x, O.y + 2.2, O.z + 9), endLook = new THREE.Vector3(O.x, O.y + 4.2, O.z - 8);
+      pos.copy(S0.multiplyScalar((1 - we) * (1 - we))).addScaledVector(C, 2 * (1 - we) * we).addScaledVector(end, we * we);
+      const fwd = endLook.clone().sub(end).normalize(), ld = new THREE.Vector3(0, -1, -0.05).normalize().lerp(fwd, Math.min(1, Math.pow(w * 3.2, 0.8))).normalize();
+      look = pos.clone().addScaledVector(ld, 30).lerp(endLook, Math.pow(we, 3)); fov = 14 * (1 - we) - 6 * we; altE = pos.y - O.y; D.roll = Math.sin(Math.min(1, w * 2.2) * Math.PI) * 0.06; }
+    // the speed (for every effect: they all grow with it), from the move itself
+    const v = D.last ? pos.distanceTo(D.last) / dt : 0; D.last = pos.clone(); D.v += (v - D.v) * Math.min(1, dt * 6); const sp = D.v, rel = Math.min(1, sp / Math.max(30, alt * 0.9)); // (speed against height: how fast it reads)
+    // the haze layers ignite the air: each crossing a burst; heat builds in them, embers stream up past the lens, the frame shakes
+    let heat = 0; for (const m of G.haze) { const d = (pos.y - O.y) - m.userData.h; m.position.x = pos.x - O.x; m.position.z = pos.z - O.z; m.material.opacity = 0.9 * Math.exp(-Math.abs(d) / (m.userData.h * 0.25)); heat = Math.max(heat, Math.exp(-Math.abs(d) / (m.userData.h * 0.18)));
+      if (d < 0 && !D.crossed.has(m)) { D.crossed.add(m); D.burst = 1; Cam.addTrauma && Cam.addTrauma(0.25); FX.chroma = Math.max(FX.chroma, 0.8); } }
+    D.burst = Math.max(0, (D.burst || 0) - dt * 2.5); const hk = Math.min(1, heat * rel * 1.6 + D.burst * 0.7) * (t < 11.9 ? 1 : 0);
+    D.heat.style.opacity = hk.toFixed(3); FX.chroma = Math.max(FX.chroma, hk * 0.6);
+    if (t < 11.9) FX.zoomBlur(look.x, look.y, look.z, 0.05 + 0.25 * rel * rel);
+    // the air threads (3D, so their parallax is true): a box round the camera that scales with the height, streaming against the motion
+    { const T = G.threads, S = Math.max(6, alt * 0.08), dv = D.prev ? pos.clone().sub(D.prev) : new THREE.Vector3(), L = Math.min(S * 0.5, dv.length() * 1.1); D.prev = pos.clone(); const n = dv.lengthSq() > 1e-10 ? dv.clone().normalize() : new THREE.Vector3(0, -1, 0);
+      for (let i = 0; i < T.N; i++) { const q = T.p[i]; for (let a = 0; a < 3; a++) { q[a] -= [dv.x, dv.y, dv.z][a] / S; q[a] = ((q[a] + 1) % 2 + 2) % 2 - 1; } // (each thread still in the world, the box round us moving: they stream past at the true speed)
+        const ax = pos.x - O.x + q[0] * S, ay = pos.y - O.y + q[1] * S, az = pos.z - O.z + q[2] * S; T.pos.set([ax, ay, az, ax + n.x * L, ay + n.y * L, az + n.z * L], i * 6); }
+      T.m.geometry.attributes.position.needsUpdate = true; T.m.material.opacity = Math.min(0.28, 0.05 + rel * 0.25) * (t < 11.9 ? 1 : Math.max(0, 1 - (t - 11.9) * 0.7)); T.m.material.color.set(alt < 2500 ? '#ffd2a0' : '#bcd0f0'); }
+    { const E = G.embers, S = Math.max(4, alt * 0.04); for (let i = 0; i < E.N; i++) { const q = E.p[i]; q[1] += dt * q[3] * 2.4; if (q[1] > 1) { q[1] = -1; q[0] = Math.random() * 2 - 1; q[2] = Math.random() * 2 - 1; } E.pos.set([pos.x - O.x + q[0] * S, pos.y - O.y - S * 0.5 + q[1] * S, pos.z - O.z + q[2] * S], i * 3); }
+      E.m.geometry.attributes.position.needsUpdate = true; E.m.material.opacity = hk; }
+    // the glass: the plunge goes through Pod Row's dome, a ring of light across it, a hit, the frame punched in
+    if (!D.glass && alt < this.PLACES.home[2]) { D.glass = true; D.hit = 1; Cam.addTrauma && Cam.addTrauma(0.45); FX.chroma = 1; FX.zoomBlur(pos.x, O.y, pos.z, 1); }
+    if (D.hit) { D.hit = Math.max(0, D.hit - dt * 3); D.flash.style.opacity = String(Math.max(+D.flash.style.opacity, D.hit * 0.35)); fov += D.hit * -8; }
+    // the shake, by hand (the cine camera has none): trauma squared, small, never a turn
+    const tr = (Cam.trauma || 0), sh = tr * tr * Math.max(0.3, alt * 0.004); pos.x += (Math.random() - 0.5) * sh; pos.y += (Math.random() - 0.5) * sh; look.x += (Math.random() - 0.5) * sh;
+    Cam.cine = { menu: true, k: 60, pos, look, fovAdd: fov, roll: t > 11.9 ? (D.roll || 0) : 0 };
+    G.u.uCam.value.copy(pos); G.u.uCurve.value = 1 / (2 * Math.max(1188000 * 0.12, 1188000 * 0.12 * Math.pow(42000 / Math.max(altE, 30), 0.8))); if (G.stars) G.stars.position.set(pos.x - O.x, pos.y - O.y, pos.z - O.z); for (const c of G.root.children) if (c.userData.follow) { c.position.x = pos.x - O.x; c.position.z = pos.z - O.z; }
+    R.camera.near = Math.max(0.1, Math.min(50, altE * 0.004)); R.camera.updateProjectionMatrix();
+    // the readouts (the title's code): the year rolling back as we fall, and the names of what we pass
+    { const yr = 7755.42 - 19.72 * Math.min(1, t / 11.5), km = alt / 1000; D.ro.textContent = t < 12.2 ? `t   = ${yr.toFixed(4)} y\nalt = ${km >= 10 ? km.toFixed(1) : km.toFixed(2)} km\nv   = ${(sp / 1000).toFixed(2)} km/s` : '7735-09-14 02:40:12\nTOMBAUGH · POD ROW'; D.ro.style.opacity = String(t < 13.5 ? 0.85 : Math.max(0, 0.85 - (t - 13.5)));
+      const s = [0, 0, 0]; for (const L of D.labels) { R.toScreen(L.p.x, L.p.y, L.p.z, s); const d = pos.distanceTo(L.p), on = s[2] < 1 && s[0] > 0 && s[0] < R.w && s[1] > 0 && s[1] < R.h, k = on && t < 11.6 ? Math.min(1, Math.max(0, 1 - Math.abs(Math.log(d / Math.max(400, alt * 1.6))) * 0.9)) : 0;
+        L.el.style.opacity = k.toFixed(2); L.el.style.left = s[0] + 'px'; L.el.style.top = s[1] + 'px'; } }
+  },
+  endDive(M) { const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; for (const e of [D.flash, D.heat, D.ro, ...D.labels.map((l) => l.el)]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; },
+  leave(M) { this.endDive(M); if (this.G && this.G.root.parent) this.G.root.parent.remove(this.G.root); }, // (the dive's set is kept for the next New Game: prologue.js disposes only what stays in M.root)
   // ── Pod Row's street, the present (2026-10-13, the user: "The actual final houses are not that pretty neither is the representation of
   // the mothers ... the visualisation needs an upgrade ... either by you putting in much more detail or putting a stylistic spin on it"):
   // the homes as what the name says, pod modules (rounded capsule units stacked two and three high, round windows, pipes between them,
@@ -115,11 +222,11 @@ const Descent = {
     g.restore(); g.filter = 'none';
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; },
   street(M) {
-    const O = M.O, f = M.f; f.winK = 0.55; const mat = (c) => new THREE.MeshLambertMaterial({ color: c }), dark = mat('#14161c'), darker = mat('#0d0f14'), trim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.7) });
+    const O = M.O, f = M.f; f.winK = 0.55; const mat = (c) => new THREE.MeshLambertMaterial({ color: c }), dark = mat('#0a0b0e'), darker = mat('#07080a'), trim = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffcf86').multiplyScalar(0.7) });
     const add = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(O.x + x, O.y + y, O.z + z); m.rotation.set(rx, ry, rz); M.root.add(m); return m; };
     const pod = (x, y, z, len, r, ry = 0, m = dark) => add(new THREE.Mesh(new THREE.CapsuleGeometry(r, len, 6, 20), m), x, y, z, 0, ry, Math.PI / 2);
     const port = (x, y, z, r, col, k = 1) => { add(new THREE.Mesh(new THREE.CircleGeometry(r, 32), new THREE.MeshBasicMaterial({ color: new THREE.Color(col).multiplyScalar(k) })), x, y, z); add(new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.08, 6, 32), darker), x, y, z + 0.02); };
-    const ground = new THREE.Mesh(new THREE.CircleGeometry(26, 48), new THREE.MeshLambertMaterial({ color: '#0b0c11' })); ground.rotation.x = -Math.PI / 2; ground.position.copy(O); M.root.add(ground); // (a disk: a 90 m square read as a black hole in the town from above)
+    // (no ground of its own: the dive's procedural ground runs under the street; a disk read as a black hole from above, 2026-10-14)
     // the two homes: a stack of three pods, the middle one hers (a big round window, the curtain, the shadow), a door below, a porch light
     for (const sx of [-1, 1]) { const x0 = sx * 3.8, z0 = -8;
       pod(x0, 1.7, z0, 3.4, 1.6, 0); pod(x0 + sx * 0.4, 4.6, z0 + 0.1, 3.8, 1.55, 0); pod(x0 - sx * 0.3, 7.4, z0 - 0.2, 2.8, 1.35, 0);
@@ -141,22 +248,9 @@ const Descent = {
     // cables strung across the street, small lamps hung on them
     for (const z of [-2, -14, -26]) { const pts = []; for (let i = 0; i <= 24; i++) { const u = i / 24, x = -10 + 20 * u; pts.push(new THREE.Vector3(O.x + x, O.y + 7.5 - 1.4 * Math.sin(Math.PI * u), O.z + z)); }
       M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#2a2c33' }))); for (const u of [0.25, 0.5, 0.75]) { const l = glowSprite('#ffcf86', 0.9, 0.85); l.position.copy(pts[Math.round(u * 24)]).add(new THREE.Vector3(0, -0.25, 0)); M.root.add(l); } }
-    const lamp = new THREE.PointLight('#ffb66a', 2.2, 18, 1.6); lamp.position.set(O.x, O.y + 6, O.z - 3); M.root.add(lamp); // (the street's warm light on the pods' curves)
+    // (no light of its own: a light added mid-scene recompiles every lit material in the game, the stall at New Game, 2026-10-14)
   },
   tickStreet(M, t) { for (const k of ['beatL', 'beatR']) { const b = M.f[k]; if (!b) continue; const ph = (t * (k === 'beatL' ? 1.08 : 1.15)) % 1, p = Math.exp(-ph * 9) + 0.6 * Math.exp(-Math.max(0, ph - 0.18) * 11) * (ph > 0.18 ? 1 : 0); b.material.opacity = 0.35 + 0.6 * p; } },
-  // ── the move: out of the flash, falling through the haze, the lens widening, down onto the street, then the tilt up to the windows ──
-  tick(M, t) {
-    const O = M.O, D = M.f.dv, end = new THREE.Vector3(O.x, O.y + 2.2, O.z + 9), endLook = new THREE.Vector3(O.x, O.y + 4.2, O.z - 8);
-    D.flash.style.opacity = String(Math.max(0, 1 - t / 0.55));
-    const u = Math.min(1, t / this.LAND), alt = 9000 * Math.pow(30 / 9000, u), drift = 1 - u;
-    const [hx, hz] = [O.x + (this.PLACES.heart[0] - this.PLACES.home[0]), O.z - (this.PLACES.heart[1] - this.PLACES.home[1])], hk = Math.max(0, 1 - u / 0.55);
-    const pos = new THREE.Vector3(O.x + 520 * drift * drift, O.y + alt, O.z + 9 + 900 * drift * drift), look = new THREE.Vector3(pos.x + (hx - pos.x) * 0.45 * hk * hk, O.y, pos.z - alt * 0.18 + (hz - pos.z) * 0.45 * hk * hk); // (the Heart and its bay in frame at first, then Pod Row under us)
-    let fov = -32 + 46 * Math.pow(u, 1.6);
-    if (t > this.LAND) { const w = Math.min(1, (t - this.LAND) / (this.T - this.LAND)), we = 1 - (1 - w) * (1 - w); pos.lerp(end, we); look.lerp(endLook, we); fov = fov * (1 - we) - 6 * we; }
-    Cam.cine = { menu: true, k: 60, pos, look, fovAdd: fov, roll: Math.sin(t * 0.9) * 0.03 * (1 - u) };
-    for (const c of D.cards) { const d = Math.abs(pos.y - O.y - c.h); c.m.material.opacity = c.op * Math.min(1, d / (c.h * 0.35)) * Math.min(1, t / 0.4); if (!c.passed && pos.y - O.y < c.h) { c.passed = true; D.flash.style.opacity = String(Math.max(+D.flash.style.opacity, 0.18)); } }
-    // (silent: no score of its own, 2026-10-13: "remove your track period. It doesn't work"; the song comes in at the birth)
-  },
   // ── the opening's song (the user's pick, 2026-10-12: "Juvenile affection plays during the opening cutscene"; 2026-10-13: "give player like
   // 1 second to settle in and realise they are looking at a child birth and the track slowly builds in"): a second into the birth, six
   // seconds of build, then on under the montage in place of its lullaby. music/ is never served (.vercelignore): localhost only for now
@@ -198,5 +292,4 @@ const Descent = {
   release(M) { if (!M || !M.f.auto) return; for (const c of M.f.auto) Input.keys.delete(c); M.f.auto.clear(); Input.touchStick = [0, 0]; },
   // the cut: when the song's clock passes the memory's slot (or, if the song failed, its own clock past the slot's length)
   due(M) { const S = this.SLOTS[M.def.id]; if (!S) return false; const st = this.songT(); return st != null && this.track ? st >= S[1] : M.t - (M.f.joinT || 0) >= S[1] - S[0]; },
-  leave(M) { const D = M.f && M.f.dv; if (!D) return; D.flash.remove(); R.camera.far = D.far; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; M.f.dv = null; },
 };
