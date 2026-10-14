@@ -28,7 +28,7 @@ const World = {
     this.trimMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color');
     this.capMat = Lit.track(new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' }), 'emissive');
     this.lanternMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color');
-    this.wardMat = new THREE.MeshBasicMaterial({ color: '#ff2d4a', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    this.wardMat = new THREE.MeshBasicMaterial({ color: '#ff2d4a', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); // (additive: the order doesn't matter, so one pass; CS-139)
     this.flameMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec4 c = modelMatrix * vec4(0.0,0.0,0.0,1.0); vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.0); vec3 wp = c.xyz + camR * position.x * sc.x + vec3(0.0,1.0,0.0) * position.y * sc.y; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,

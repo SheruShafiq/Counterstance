@@ -21,7 +21,7 @@ motion between frames). These show the same things as text and plain pictures. U
 | An effect | `node dev/tools/run.mjs dev/scenarios/fx-booth.js --arg fx=heavy` (or `--arg code="FX.burst(...)"`) | the effect alone on black, every frame in one time-coded image, a 1 m bar; the screen in numbers every 4 frames | ~5 s, ~700 image tokens |
 | What a frame shows | `node dev/tools/frame-metrics.mjs dev/shots/x.png` | mean light, % lit, % clipped, % near black, the tint of the darks, the hues of the brights | instant |
 | A sound | `node dev/lab/report.mjs sound "Sound.parry({})"` | loudness in LUFS (and on a phone model), the start at 1 ms (click, then build), energy by band, a spectrogram | ~2 s, ~400 tokens |
-| Can you hear it in a fight | `node dev/lab/report.mjs mask "hit;;parry"`, `... bed`, `... sheet [regex]` (2026-10-12, below) | each sound's margin over a busy fight in its own band, laptop and a simulated phone, with the fight bed off, low and full; the flags (mostly bass, nothing above 150 Hz, a soft-starting hit, a riser that doesn't build); the fight bed's own audibility and how alike the fight's sounds are; a contact sheet of every sound, classic beside new | ~1 s a sound; the sheet ~5 min |
+| Can you hear it in a fight | `node dev/lab/report.mjs mask "hit;;parry"`, `... bed`, `... sheet [regex]` (2026-10-12, below; the bed and deep-take hooks went 2026-10-13 with CS-228, so these fail until rewired) | each sound's margin over a busy fight in its own band, laptop and a simulated phone, with the fight bed off, low and full; the flags (mostly bass, nothing above 150 Hz, a soft-starting hit, a riser that doesn't build); the fight bed's own audibility and how alike the fight's sounds are; a contact sheet of every sound | ~1 s a sound; the sheet ~5 min |
 | The camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | one line per moment of a fight: yaw drift with no input (rule 5), shake, punch, FOV, distance, who covers whom | ~10 s, <1k tokens |
 | The phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | the whole page as the player sees it, touch buttons included (`__shot` can't see HTML) | ~5 s |
 | Safari's engine (the iPhone's) | add `--webkit` to `dev/check.mjs` or any `run.mjs` scenario (once: `npx playwright install webkit`) | the same checks and frames in desktop WebKit, for what Chromium hides; co-op is skipped there (no local link without STUN) | as Chromium |
@@ -35,7 +35,7 @@ The user, 2026-10-10 (FB-517): "I don't know what fight bed is doing, I can't te
 nothing about whether it reads in a fight. `dev/lab/mask.js` (driven by `dev/lab/report.mjs`) renders a sound through the game's whole
 chain and puts it over a **bed**: a seeded, busy fight of our own sounds (`FIGHT`: the hero swinging, hitting, stepping, dashing, three
 enemies stepping, swinging, being hit, blocking, a tell, a parry, a kill; about two hero actions and one enemy action a second; `--busy`
-scales it), the fight bed at off, low or full, and music if one is given (`--music file.mp3 --music-db -14`: a fight has none today;
+scales it), the fight bed at off, low or full (the game's bed went 2026-10-13 with CS-228; the tool's hook with it), and music if one is given (`--music file.mp3 --music-db -14`: a fight has none today;
 Music holds only the prologue's lullabies). The method is borrowed from opus-sound-layer (MIT, a video-SFX tool built on recorded samples,
 so none of its code or samples: rule 9).
 
@@ -53,14 +53,14 @@ so none of its code or samples: rule 9).
   160-900 Hz harmonics, on touch screens only) is added before the speaker. A model, not a measured iPhone; stricter than audio-analysis's 200 Hz `lufsPhone`, which stays as it was.
 - **The flags**: mostly bass (over 50% under 150 Hz), no body above 150 Hz (under 10%), a phone loses more than 10 dB, a hit with a
   soft start (no click within 5 ms and over 15 ms to its peak), a riser that doesn't build (its last third under 3 dB over its first).
-- **Commands**: `mask "a;;b"` (each sound with the fight bed off, low, full; classic and new where they differ); `bed` (Q154: the fight
+- **Commands**: `mask "a;;b"` (each sound with the fight bed off, low, full); `bed` (Q154: the fight
   bed's typical moment against the fight's, per band, what it adds, and how alike the fight's sounds are in shape); `sheet [regex]`
-  (every name in the `SFX` registry, the deep takes and `EXTRA`, one tile each set: envelope over spectrogram, the margins and flags,
+  (every name in the `SFX` registry, the deep takes and `EXTRA`, one tile each sound: envelope over spectrogram, the margins and flags,
   green, amber (flagged) or red (under its bar) → `dev/shots/mask_sheet_N.png` and `dev/shots/mask_table.md`).
 - **Extending it**: everything is a table at the top of mask.js: `BAR`, `KIND`, `FIGHT` (the bed's events), `EXTRA` (calls the registry
   doesn't name, heavier versions, a registry name's arguments), `PHONE`, `BANDS`.
-- **Two hooks in js/audio.js**: `Sound._deepOff(name, o)` and `Sound._bedOff(mode, E)` play a deep take and the fight bed into an offline
-  render at the levels the game gives them (the game's own `deepPlay` and `bedAdd` refuse offline contexts).
+- **The two hooks are gone**: `Sound._deepOff(name, o)` and `Sound._bedOff(mode, E)` played a deep take and the fight bed into an offline
+  render at the game's levels. Both left js/audio.js with the SFX pass (CS-228, 2026-10-13), so `mask`, `sheet`, `bed` and `levels` in dev/lab/ call a function that no longer exists until they are rewired or retired.
 - **The pre-roll (a bug this found)**: an offline render's master compressor starts clamped; a sound made on the render's first sample
   lost up to 26 dB in its first 20 ms. `Sound._render` now starts the sound 0.25 s in and returns the buffer from there (`preroll: 0`
   is the old way). Every number measured through `_render` before 2026-10-12 understated a sharp sound's start, including the deep
@@ -68,7 +68,67 @@ so none of its code or samples: rule 9).
 - **Not modelled**: the rain and the ambience under a fight, the partner's sounds in co-op, the parry's dip and the hush ducking the
   bed (each piece is rendered through the chain on its own and summed, so the compressor never reacts to both at once).
 
-**The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer.
+**The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer. Routes and the agents' profile: the next section.
+
+## Which browser, and the address's switches (2026-10-14)
+
+Every browser an agent opens the game in must be silent and must never touch the user's state (their defaults, their first-visit
+intro, their What's New record). Which switches are on depends on the browser:
+
+**One door (2026-10-14).** The user, after a week of it: "I have been having an excessive amount of issues with your use of headless
+browsers ... The mouse hijack, the lag, the audio and now making my dock look insane". Every browser a script launches gets
+Playwright from `dev/headless.mjs`'s `playwright()` (or `open()`), and that launch is always **headless** (a window takes the focus
+and the cursor), **muted**, **out of the Dock** (the audio service in-process) and Playwright's **headless shell**, never the Chrome
+app; it waits for one of the machine's **browser slots** (as many as its hardware allows, fewer while it is busy) and the **quiet switch**; and while the user is at the Mac (a key or the mouse
+in the last 3 minutes) the run and its browsers sit **backstage**, on the efficiency cores (`taskpolicy -b`), getting the whole
+machine back when the user steps away (checked every 5 s). Nothing a run decides, draws or captures changes: the clock is fixed,
+so backstage only makes it slower. The timing tools (`dev/tools/profile.mjs`, `stutter.mjs`, `dev/ui/prof.mjs`) always run in front,
+because a frame's cost measured on the slow cores is a wrong number (`CS_FG=1` for another tool that times frames).
+- **The hook** `.claude/hooks/browser-door.mjs` refuses an agent's other doors: a script that imports Playwright itself, `--headed`,
+  `open <url>` or `open -a <browser>`, a browser binary run by hand, Playwright's or Puppeteer's CLI (`install` is fine),
+  any `CS_BROWSER_JOBS`, `HEAR=1`, `CS_FG=1` outside the timing tools, the Chrome DevTools MCP. Only when the user asked for
+  exactly that in chat (to watch a run, to hear one): `CS_USER_ASKED="<their words>"` in the command. Its cases:
+  `node dev/hook-tests/browser-door.mjs` (check.mjs runs them, with a scan for any dev script that launches outside the door).
+- **The quiet switch, for the user:** `node dev/tools/quiet.mjs` ("I'm playing": every agent's run waits until it's off, never
+  skips; it ends by itself after 2 hours; `on 45`, `off`, `status`).
+- **Claude's browser pane** renders the game inside the Claude app, on the same machine: for looking at a page or a menu, then
+  close the tab (`tabs_close`) when done; anything measured or captured goes through `dev/tools/run.mjs`.
+
+| Browser | How it's recognised | What it gets by itself | Add |
+|---|---|---|---|
+| The harness: `node dev/check.mjs`, `node dev/tools/run.mjs`, the trailer recorder | `navigator.webdriver` | muted (`dev/headless.mjs`'s door adds `--mute-audio`; `HEAR=1` only when the user asked to listen), never writes `js/defaults.js`, ignores the shared defaults (the code's numbers: runs repeat; `?shared` to load them), no shader burn, the descent off (`window.__descent = 1` in a scenario turns it on). Scenarios call `Game.start`/`Game.startPlayground` directly, so the title never matters | nothing |
+| Claude's browser pane (`preview_start counterstance-node`) | its user agent says `Claude/` | the agents' profile (`js/util.js` AGENT): silent, never writes `js/defaults.js`, straight to the menu with no key and no intro (the first time too), no What's New, no shader question | a route (below) to skip the menu too |
+| The Chrome DevTools MCP | removed 2026-10-14 (it opened the full Chrome app; the hook refuses it) | | |
+| Claude in Chrome: the user's own Chrome | nothing: it IS the user's browser | nothing | `?agent`, and know that settings you change still land in the user's own browser storage: prefer the pane |
+
+The switches, all read from the address:
+
+| Switch | Does | Where |
+|---|---|---|
+| `#playground/3` `#arcade/20` `#town/yard` (`#town`: the list) `#story` `#continue` `#settings`, + `/vee` or `/clyde` | straight into a mode, past the intro and the title, silently; the intro isn't marked seen. The address then follows play once a second; setting `location.hash` while playing switches mode with no reload. `?room=` beats a route | `js/route.js` |
+| `?agent` | the agents' profile anywhere | `js/util.js` |
+| `?sound=1` `?intro=1` `?news=1` `?burn=1` | inside the profile, bring one thing back to test it on purpose (sound, the intro, What's New, the shader question) | `js/util.js` agentWants |
+| `#viewer` | the model viewer (dev host) | `js/menu.js` |
+| `#dev` | asks the developer password (unlocks the making tools on the public site) | `js/util.js` DevGate |
+| `?bloom=old` | the title with the old bloom (three's UnrealBloomPass) instead of the round one, on localhost; B flips them live (2026-10-14, while the round one is compared) | `js/title.js` setBloom |
+| `?public` | plays as the public site on localhost: the making tools hidden, nothing written | `js/util.js` DEV_HOST |
+| `?nowrite` | never write `js/defaults.js` (already true in the pane and the harness) | `js/input.js` |
+| `?shared` | the harness loads the shared defaults | `js/input.js` |
+| `?room=name` | joins a co-op room (an invite link) | `js/net.js` |
+| `?bot=1` | the co-op stand-in's own copy (Pause → Co-op stand-in opens it; not by hand) | `js/bot.js` |
+| `?devdescent` | the descent's previs on the title | `js/title.js` |
+
+A new browser, tool or switch: add it to these tables in the same pass.
+
+## Approved, locked (2026-10-13, CS-232; AGENTS rule 12)
+
+`node dev/tools/approved.mjs` draws every look the user approved (`dev/approved/manifest.json`, with their words) and compares it with
+the frame kept when they approved it (`dev/approved/<name>.png`). A look that moved gets `dev/shots/approved-diff-<name>.png` (approved |
+now | where it moved) and the exit code 1. **It's a question for the user, never a silent re-approval:** show them before and after;
+only their yes runs `node dev/tools/approved.mjs approve <name>`. SwiftShader and seed 1, so the same build draws the same pixels; a new
+shot goes in only once it draws the same twice (through the title or the model viewer it didn't; the HUD isn't in the shots while
+CS-202 changes it). About 3 minutes; `node dev/check.mjs --approved` runs it too. Run it after touching a body, an outfit, the parry's
+look or the renderer. Locked: both heroes' model sheets, Clyde's lit limb on a parry.
 
 ## The moment: the user's play, replayed exactly (2026-10-12, CS-232)
 
@@ -84,6 +144,13 @@ localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-
   to lock), and anything that reaches the fight from a menu that isn't in `Replay.CMDS`. **A new menu button or key that changes the
   fight goes through a named call listed there** (playground.js's `PG.addWeight` is the pattern), or a moment that used it drifts.
 - **The replay theatre** (`js/theatre.js`, Pause → Watch the last 10 seconds / Watch a moment file): the user's view of the same thing, in the game; it plays the fight again from its start (a frame back re-runs it), draws the free camera without touching the game's (`R.render` wrapped), and leaving plays the fight you were in to where you left it. The check `theatre` proves you come back exactly.
+- **Stutters** (`js/stutter.js`): every frame timed; one past 25 ms and twice the recent median is kept with its tags (shaders, meshes, textures compiled or uploaded on it; a GC in Chrome; sounds rendered on the main thread; the sim's catch-up; our code or outside it) and what the fight held. F3 shows the ranked causes, a moment carries the log, `node dev/tools/stutter.mjs <moment>` ranks it (older moments: their long frames, from the frame times). The check `stutter`.
+- **The live mixer** (`js/mixer.js`, Pause → Sound mixer): the game's calls to `Sound.<name>` gated by kind (parries, enemies' warnings, hits, Counters, your attacks, movement, abilities, the UI; by name, the first pattern that matches), mute or solo, a stop always through; the music's level; the last sounds by name. Wrapped only once it opens. The check `mixer`.
+- **The fight report** (`js/report.js`, Pause → This fight's report): each pressed parry's time against the blow (the window opens 150 ms before, the grace 70 ms after: combat.js), each blow that landed and why (no press; pressed N ms after contact; pressed too early, its window closed), blocks, dodges, the streak and the Wall. Reads the fight, changes nothing. The check `report`.
+- **The co-op stand-in** (`js/bot.js`, Pause → Co-op stand-in): a second copy of the game in a hidden same-origin frame (`?bot=1`) joins as the guest over the real WebRTC link (`Net.host/join/accept`, no ICE servers on one machine), draws nothing, plays nothing, writes nothing to storage; `BotBrain` plays it (follows, fights the nearest, parries 70% of blows). Its globals are reached with `frame.contentWindow.eval(name)`. Tried in the browser pane: joined in 12 s, killed three enemies in 25 s with no desync.
+- **The desync alarm** (`js/desync.js`): each side, twice a second, from what's already sent: the partner's word still arriving, the same mode; on the guest, the host's enemies arriving, none only it has, no copy over 3 m from the host's. Two seconds wrong is an alarm: logged (moments carry it); with the tools on, a HUD line and the moment saved, once a minute at most.
+- **The defaults are set in play** (CS-235, `js/input.js` DefaultsSync): on the dev server (`dev/serve.mjs`) a change to a shared setting or a Tuning number writes `js/defaults.js` at once. Your browser pane never writes (the agents' profile), nor does the harness (`navigator.webdriver`); anywhere else, `?nowrite`. Before a commit, read `git diff js/defaults.js`: the user's tweaks are theirs to ship, a stray one of yours isn't.
+- **Where the tools show:** on localhost and on a device unlocked with the developer password (`DEV_HOST`, util.js `DevGate`: the title's build id tapped 7 times, or `#dev`). Players keep Watch the last 10 seconds, so the recorder runs everywhere.
 - The check `moment` records a fight and replays it in the same page; `node dev/tools/moment.mjs selftest` (or `check.mjs
   --moment-pages`, 30 s) replays in a second page, the way a saved moment is.
 
@@ -93,6 +160,7 @@ localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-
 - it checks syntax, the boot list and the build; lints every animation clip through the real solver (`clips`: limbs that can't reach, blade angles that wrap); checks that every line of the user's feedback is in `docs/FEEDBACK.md` (`feedback`); then boots the game headless (Chromium through Playwright, three r170 from `node_modules`) and runs every check in `dev/checks.js`: the modes, the stations, each enemy, the parry, each Counter, each ability, movement, bindings, determinism, restarts, charge level 3 in both modes, the two finisher kills, the cutscene;
 - options: `--only a,b` · `--perf` (draw calls, triangles, shaders compiled mid-play; a few minutes) · `--shots` · `--bench` (the defence benchmark) · `--save-baseline`;
 - results in `dev/shots/check.json`; exit code 1 on any failure;
+- **the browser queue (2026-10-12; scaled to the hardware since 2026-10-14):** every run that launches a browser through `dev/headless.mjs` (`check.mjs`, `run.mjs`, the lab, the sheets, the trailer) takes one of the machine's browser slots first, so parallel sessions queue instead of grinding the machine to a halt; it prints when it waits, and runs backstage while the user is at the Mac (above, "One door"). How many: `browserBudget()`, a slot per 3 performance cores and per 12 GB, 1 to 8 (the MacBook Air 1; a 12-core 36 GB laptop 3; a Studio or a 4090 tower 4 to 8; check.mjs's 'browser door' line prints this machine's), and a slot past the first only while the 1-minute load is under three quarters of the cores (the user, 2026-10-14: "I dont want sessions to be stuck waiting if I am on let's say a much more capable machine"). A run's child processes share its slot; a slot whose process died is taken over; after 20 minutes a run goes ahead anyway. `CS_BROWSER_JOBS` is the user's own override; the hook keeps sessions from setting it. The trailer recorder also keeps its own one-at-a-time lock.
 - **set up once per machine: `bash dev/tools/setup.sh`** (`npm run setup`): the node tools, Playwright's Chromium, and the Python environment for reference tracking. A cloud session's SessionStart hook installs the node part. The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
 
 **One experiment, headless: `node dev/tools/run.mjs dev/scenarios/<name>.js [--arg k=v]`.** A scenario is a file of harness code (the helpers below are in scope; `return` a result); it runs on the machine's real GPU (Metal on the Mac), so captures look like the game. `dev/scenarios/smoke.js` is the example. Use this instead of the preview pane for anything you'd have typed into a console.

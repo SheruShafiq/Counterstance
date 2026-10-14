@@ -16,7 +16,21 @@ const Theatre = {
     const rec = Replay.rec, m = Replay.pack({ mark: rec.f.length, rec, prev: null, hero: Player.hero, mode: Game.mode, state: Game.state, note: '' });
     this.open(JSON.parse(JSON.stringify(m)), { back: rec, before: sec });
   },
-  pickFile() {
+  // Pause → Watch a moment: on the dev server, the moments saved here (dev/moments/, newest first, each with its note); elsewhere, or "From a
+  // file", one picked by hand (the user, 2026-10-13: "when I try to open a moment it asks me to give it a file, but saving a moment didn't give
+  // me a file": on localhost they'd been saved, silently, into dev/moments/)
+  async pickFile() {
+    let list = null; try { if (DEV_HOST) { const r = await fetch('/moments'); if (r.ok) list = await r.json(); } } catch (e) { /* not the dev server */ }
+    if (!list) return this.fromFile();
+    let el = document.getElementById('mo-list'); if (el) el.remove(); el = document.createElement('div'); el.id = 'mo-list';
+    el.innerHTML = `<style>#mo-list{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;background:rgba(0,0,0,.7);padding:max(12px,env(safe-area-inset-top)) 16px}#mo-list .ml{width:min(640px,100%);max-height:100%;overflow:auto;background:#050505;border:1px solid #333;padding:14px 16px;font:13px "JetBrains Mono",monospace;color:#e8e0d8}#mo-list .h{letter-spacing:.2em;color:#fff;font-weight:600;margin-bottom:8px}#mo-list button{all:unset;box-sizing:border-box;display:block;width:100%;padding:9px 10px;cursor:pointer;border-left:2px solid transparent}#mo-list button:hover,#mo-list button:focus{background:#e8e0d8;color:#000}#mo-list button i{font-style:normal;opacity:.55}#mo-list .b{display:flex;gap:8px;margin-top:10px}#mo-list .b button{width:auto;border:1px solid #444;padding:8px 14px}</style>`
+      + `<div class="ml"><div class="h">MOMENTS SAVED HERE · dev/moments/</div>${list.length ? list.map((m, i) => `<button type="button" data-i="${i}">${new Date(m.at).toLocaleString()} · ${m.hero || '?'} · ${m.mode || ''} · ${m.secs}s<br><i>${(m.note || 'no note').replace(/</g, '&lt;')}</i></button>`).join('') : '<p>None yet: Pause → Save this moment (or `) in a fight.</p>'}<div class="b"><button type="button" data-k="file">From a file…</button><button type="button" data-k="x">Close</button></div></div>`;
+    document.body.appendChild(el);
+    el.addEventListener('click', async (e) => { const b = e.target.closest('button'); if (!b) return; e.stopPropagation();
+      if (b.dataset.k === 'x') { el.remove(); return; } if (b.dataset.k === 'file') { el.remove(); this.fromFile(); return; }
+      const m = list[+b.dataset.i]; el.remove(); try { const r = await fetch('/dev/moments/' + encodeURIComponent(m.name)), j = await r.json(); if (j.kind !== 'counterstance-moment') throw new Error('not a moment'); this.open(j, { back: null, before: 10 }); } catch (x) { HUD.notes.push({ text: "COULDN'T READ THAT MOMENT: " + x.message, t: 0, color: '#ff8a7a' }); } });
+  },
+  fromFile() {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.json,.gz,application/json,application/gzip';
     inp.onchange = async () => { const f = inp.files && inp.files[0]; if (!f) return; try {
       let blob = f; if (/\.gz$/.test(f.name) && typeof DecompressionStream !== 'undefined') blob = await new Response(f.stream().pipeThrough(new DecompressionStream('gzip'))).blob();
@@ -27,7 +41,7 @@ const Theatre = {
   },
   open(m, { back = null, before = 10 } = {}) {
     if (this.on) return;
-    this.on = true; this.m = m; this.back = back; this.wasMuted = Sound.muted; this.markers = []; this.paused = false; this.speed = 1;
+    this.on = true; this.m = m; this.back = back; this.wasMuted = Sound.muted; this.markers = []; this.paused = false; this.speed = 1; this.hud = false; // (the fight's own HUD off by default: replayed at speed its damage and boot effects went wild, "crazy HUD", 2026-10-13; H brings it back)
     if (back) Replay.rec = null; // (nothing records while the theatre plays; the fight you left is put back at the end)
     Menu.closeAll ? Menu.closeAll() : Menu.close(); Input.unlock(); this.ui(true);
     const s = m.segs[m.segs.length - 1], f = s.f, end = s === m.segs[m.segs.length - 1] ? Math.min(m.mark, f.length) : f.length, t1 = f[end - 1][0];
@@ -45,10 +59,11 @@ const Theatre = {
     const p = Replay.playing; if (!p) return;
     if (this.busy) { // running ahead, quietly
       const t0 = performance.now(), mute = Sound.muted; Sound.setMuted(true);
-      while (p.i < this.target && performance.now() - t0 < 24) { if (!Replay.step(true)) break; this.watch(p.i); }
-      Sound.setMuted(mute || (this.speed < 1));
-      if (p.i >= this.target || p.i >= p.s.f.length) { this.busy = false; if (this.leaving) return this.finishLeave(); this.label(''); Game.draw(0); if (this.playAfter) { this.paused = false; this.lastNow = now; this.acc = 0; } }
-      else this.label(`${this.leaving ? 'Back to your fight' : 'Getting there'} · ${Math.round(100 * p.i / Math.max(1, this.target))}%`);
+      while (p.i < this.target && performance.now() - t0 < 60) { if (!Replay.step(true)) break; this.watch(p.i); } // (60 ms a display frame: behind the veil nothing else needs the time)
+      Sound.setMuted(mute || (this.speed < 1)); this.clean();
+      const pc = Math.round(100 * p.i / Math.max(1, this.target)), done = p.i >= this.target || p.i >= p.s.f.length; this.veil(!done, `${this.leaving ? 'back to your fight' : 'rewinding the fight to its last seconds'} · ${pc}%`, pc);
+      if (done) { this.busy = false; if (this.leaving) return this.finishLeave(); this.label(''); Game.draw(0); if (this.playAfter) { this.paused = false; this.lastNow = now; this.acc = 0; } }
+      else this.label(`${this.leaving ? 'Back to your fight' : 'Getting there'} · ${pc}%`);
       this.bar(); return;
     }
     let stepped = false;
@@ -73,14 +88,26 @@ const Theatre = {
   step(d) { const p = Replay.playing; if (!p || this.busy) return; this.paused = true; if (d > 0) { if (p.i < this.win.to) { Replay.step(false); this.watch(p.i); } } else this.seek(Math.max(this.win.from, p.i - 1)); },
   setSpeed(d) { const k = clamp(this.SPEEDS.indexOf(this.speed) + d, 0, this.SPEEDS.length - 1); this.speed = this.SPEEDS[k]; Sound.setMuted(this.wasMuted || this.speed < 1); this.bar(); },
   toggle() { const p = Replay.playing; if (!p || this.busy) return; if (p.i >= this.win.to) { this.seek(this.win.from, false, true); return; } this.paused = !this.paused; this.lastNow = performance.now(); this.bar(); },
+  // the rewind runs the whole fight again from its start, fast and unseen: its HUD notes and floating words would pile up on the screen (the user,
+  // 2026-10-13: "it just gave me crazy HUD, and didn't show me shit. And didn't go away after I exited"), so they're cleared, and a veil hides it
+  clean() { if (typeof HUD !== 'undefined') { if (HUD.notes) HUD.notes.length = 0; const a = HUD.anim; if (a) { a.hurtT = 0; a.shake = 0; a.healT = 0; a.hurtChunk = null; a.splats && (a.splats.length = 0); a.fly && (a.fly.length = 0); a.hpPrev = null; } } if (FX.texts) FX.texts.length = 0; if (typeof Prompt !== 'undefined') Prompt.cur = null; }, // (its glitches settled: a replay at speed had piled them up)
+  veil(on, text = '', pc = 0) {
+    let v = document.getElementById('th-veil');
+    if (on && !v) { v = document.createElement('div'); v.id = 'th-veil'; v.style.cssText = 'position:fixed;inset:0;z-index:9996;display:grid;place-items:center;background:#000;font:13px "JetBrains Mono",monospace;color:#e8e0d8';
+      v.innerHTML = '<div style="width:min(420px,80vw)"><div id="th-vt" style="margin-bottom:10px;text-transform:lowercase"></div><div style="height:2px;background:#222"><div id="th-vb" style="height:2px;width:0;background:#e8e0d8"></div></div></div>'; document.body.appendChild(v); }
+    if (!v) return; v.style.display = on ? 'grid' : 'none'; if (on) { v.querySelector('#th-vt').textContent = '$ ' + text; v.querySelector('#th-vb').style.width = pc + '%'; }
+  },
+  // a blind test running (Try options): the same seconds again in its next version, unnamed (variant.js; the fight re-run from its start)
+  again() { const b = Variant.blind; if (!b || this.busy) return; b.cur = (b.cur + 1) % b.order.length; Replay.variantOverride = { id: b.id, k: b.order[b.cur] }; this.seek(this.win.from, true, true); this.bar(); },
   leave() {
-    if (!this.on || this.leaving) return; if (this.rec) this.recStop();
+    if (!this.on || this.leaving) return; if (this.rec) this.recStop(); Replay.variantOverride = null;
     if (!this.back) { this.finishLeave(); return; }
     // back into the fight that was being played: run it to its last frame, quietly, then hand it back
     const m = this.m; m.segs[m.segs.length - 1].f = this.back.f; this.leaving = true; this.seek(this.back.f.length, true);
   },
+  // (a blind test running: you go back into the fight in the version you last watched)
   finishLeave() {
-    const back = this.back; Replay.stop(); this.ui(false); this.on = false; this.leaving = false; this.busy = false; Sound.setMuted(this.wasMuted); this.free = false; this.hud = true;
+    const back = this.back; Replay.stop(); this.ui(false); this.veil(false); this.clean(); Replay.variantOverride = null; const b = Variant.blind; if (b) { Variant.v[b.id] = b.order[b.cur]; Variant.save(); const d = Variant.defs[b.id]; if (d && d.onSet) d.onSet(b.order[b.cur]); } this.on = false; this.leaving = false; this.busy = false; Sound.setMuted(this.wasMuted); this.free = false; this.hud = true;
     if (back) { Replay.rec = back; Game.lastT = performance.now(); if (Game.state === 'play') Game.pause(); else if (Game.state === 'paused') Menu.open('pause'); }
     else Game.toTitle();
   },
@@ -110,17 +137,17 @@ const Theatre = {
     let el = document.getElementById('theatre');
     if (on && !el) {
       el = document.createElement('div'); el.id = 'theatre';
-      el.innerHTML = '<div class="th-l" id="th-l"></div><div class="th-t" id="th-t"><canvas id="th-c" height="28"></canvas></div><div class="th-r"><button type="button" data-k="back">,</button><button type="button" data-k="play">Play</button><button type="button" data-k="fwd">.</button><button type="button" data-k="slow">−</button><span id="th-s"></span><button type="button" data-k="fast">+</button><button type="button" data-k="cam">Free camera</button><button type="button" data-k="hud">HUD</button><button type="button" data-k="rec">Record</button><button type="button" data-k="leave">Leave</button></div><div class="th-h">Space play · , . a frame · [ ] speed · C free camera (drag, wheel) · H HUD · R record · Esc leave</div>';
+      el.innerHTML = '<div class="th-l" id="th-l"></div><div class="th-t" id="th-t"><canvas id="th-c" height="28"></canvas></div><div class="th-r"><button type="button" data-k="back">,</button><button type="button" data-k="play">Play</button><button type="button" data-k="fwd">.</button><button type="button" data-k="slow">−</button><span id="th-s"></span><button type="button" data-k="fast">+</button><button type="button" data-k="cam">Free camera</button><button type="button" data-k="hud">HUD</button><button type="button" data-k="rec">Record</button><button type="button" data-k="again" hidden>Next version, again</button><button type="button" data-k="leave">Leave</button></div><div class="th-h">Space play · , . a frame · [ ] speed · C free camera (drag, wheel) · H HUD · R record · Esc leave</div>';
       const st = document.createElement('style'); st.textContent = `#theatre{position:fixed;left:16px;right:16px;bottom:12px;z-index:9997;background:rgba(3,3,3,.86);border:1px solid #2c2c2c;padding:8px 10px;font:12px "JetBrains Mono",monospace;color:#d8d2cc}
 #theatre .th-l{min-height:15px;color:#fff}#theatre .th-t{margin:6px 0;cursor:pointer}#theatre canvas{width:100%;height:28px;display:block}
 #theatre .th-r{display:flex;flex-wrap:wrap;gap:6px;align-items:center}#theatre button{background:#111;color:#e8e0d8;border:1px solid #333;font:inherit;padding:4px 10px;cursor:pointer}#theatre button.on{background:#e8e0d8;color:#000}
 #theatre #th-s{min-width:44px;text-align:center}#theatre .th-h{opacity:.45;margin-top:6px}`;
       document.head.appendChild(st); document.body.appendChild(el);
-      const act = (k) => ({ back: () => this.step(-1), fwd: () => this.step(1), play: () => this.toggle(), slow: () => this.setSpeed(-1), fast: () => this.setSpeed(1), cam: () => this.freeCam(), hud: () => { this.hud = !this.hud; this.bar(); }, rec: () => (this.rec ? this.recStop() : this.recStart()), leave: () => this.leave() })[k]();
+      const act = (k) => ({ back: () => this.step(-1), fwd: () => this.step(1), play: () => this.toggle(), slow: () => this.setSpeed(-1), fast: () => this.setSpeed(1), cam: () => this.freeCam(), hud: () => { this.hud = !this.hud; this.bar(); }, rec: () => (this.rec ? this.recStop() : this.recStart()), again: () => this.again(), leave: () => this.leave() })[k]();
       for (const b of el.querySelectorAll('button')) b.onclick = (e) => { e.stopPropagation(); act(b.dataset.k); b.blur(); };
       el.querySelector('#th-t').onclick = (e) => { const r = e.currentTarget.getBoundingClientRect(), w = this.win; this.seek(Math.round(w.from + (w.to - 1 - w.from) * clamp01((e.clientX - r.left) / r.width))); };
       addEventListener('keydown', (e) => {
-        if (!this.on) return; const k = e.code; const map = { Space: 'play', Comma: 'back', Period: 'fwd', BracketLeft: 'slow', BracketRight: 'fast', KeyC: 'cam', KeyH: 'hud', KeyR: 'rec', Escape: 'leave' };
+        if (!this.on) return; const k = e.code; const map = { Space: 'play', Comma: 'back', Period: 'fwd', BracketLeft: 'slow', BracketRight: 'fast', KeyC: 'cam', KeyH: 'hud', KeyR: 'rec', Backslash: 'again', Escape: 'leave' };
         if (map[k]) { e.preventDefault(); e.stopImmediatePropagation(); act(map[k]); }
       }, true);
       const gl = document.getElementById('gl'); let drag = null;
@@ -137,6 +164,7 @@ const Theatre = {
     const el = document.getElementById('theatre'), p = Replay.playing; if (!el || !p) return;
     const w = this.win, f = p.s.f, at = clamp(p.i, w.from, w.to - 1), end = f[w.to - 1][0];
     if (!this.busy) this.label(`${((f[Math.max(0, at - 1)][0] - end) / 1000).toFixed(2)} s · frame ${at - w.from} of ${w.to - 1 - w.from}${this.rec ? ' · RECORDING' : ''}${this.m.note ? ' · "' + this.m.note + '"' : ''}`);
+    const ag = el.querySelector('[data-k="again"]'), bl = Variant.blind; ag.hidden = !bl; if (bl) ag.textContent = `Version ${bl.cur + 1} of ${bl.order.length} · next, again (\\)`;
     el.querySelector('[data-k="play"]').textContent = this.paused ? 'Play' : 'Pause'; el.querySelector('#th-s').textContent = '×' + this.speed;
     el.querySelector('[data-k="cam"]').classList.toggle('on', this.free); el.querySelector('[data-k="hud"]').classList.toggle('on', this.hud); el.querySelector('[data-k="rec"]').classList.toggle('on', !!this.rec);
     const c = el.querySelector('#th-c'), W = c.width = c.clientWidth * devicePixelRatio, H = c.height = 28 * devicePixelRatio, g = c.getContext('2d'), x = (i) => W * (i - w.from) / Math.max(1, w.to - 1 - w.from);

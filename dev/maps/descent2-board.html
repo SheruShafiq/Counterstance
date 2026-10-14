@@ -1,0 +1,27 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Board · the descent, take 2</title>
+<!-- The descent as a board (CS-030, 2026-10-12, the user: "let's try the descent shot now?"): one continuous move, its frames from the
+previs (node dev/tools/previs.mjs dev/maps/shore.html --q v=2 --name shore_descent2 --stills 0,3,6,8,10,12,14,16,18,19.5,21,23), then node dev/tools/sheet.mjs dev/maps/descent2-board.html -->
+<link href="https://fonts.googleapis.com/css2?family=Kalam:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap" rel="stylesheet">
+<style>body{margin:0;background:#c9c4b8;font-family:Kalam,cursive;color:#222}
+.page{width:1700px;margin:24px auto;background:#f6f3ec;padding:44px 50px 46px;box-sizing:border-box;box-shadow:0 4px 24px rgba(0,0,0,.25)}
+.head{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:12px}.scene{font:900 44px 'Zen Kaku Gothic New',sans-serif}.rev{font-size:20px;color:#555;margin-left:18px}.title{font:900 30px 'Zen Kaku Gothic New',sans-serif;letter-spacing:.06em}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px}.f{position:relative}.f img{width:100%;display:block;border:3px solid #111}.tag{position:absolute;left:8px;top:4px;color:#c8102e;font:700 24px Kalam;text-shadow:0 0 3px #000}
+.t{position:absolute;right:8px;top:6px;color:#f6f3ec;font:700 17px Kalam;text-shadow:0 0 4px #000}.cap{font-size:16px;line-height:1.25;margin-top:4px}.red{color:#c8102e;font-weight:700}
+.notes{margin-top:18px;font-size:18px;line-height:1.3;columns:2;column-gap:40px}.notes p{margin:0 0 10px}</style></head><body>
+<div class="page"><div class="head"><div><span class="scene">S#00b THE DESCENT · TAKE 2</span><span class="rev">previs 10/13 · one cut, 23+12, with sound · the blockout, not the art</span></div><div class="title">COUNTERSTANCE · PROLOGUE</div></div>
+<div class="grid" id="g"></div>
+<div class="notes">
+<p><b>One fall, straight down, never a pause:</b> 4,500 km to 30 m in 19 s, the height dropping by the same ratio every second (Powers of Ten), then the tilt up into the street carrying the fall's speed. The screen's top is always east, toward the heart and where the street will open.</p>
+<p><b>The ladder of sizes:</b> the whole planet with the haze at its rim → the sunlit heart and its cells → the gate (16 km) on its raft → the Heart's glow on its rock → the domes (600 m) → Pod Row's dome → the street → a window. <b>The day-night line</b> lies 150 km east of town: the heart in sunlight, Tombaugh still in its night.</p>
+<p><b>The lens</b> long up high (30°), wide low (78°); <b>the haze layers</b> punched through, a pale flash each; <b>ice dust</b> streaking past the lens and a zoom blur with the speed in the last 3 km. No tilt-shift (it makes cities toys).</p>
+<p><b>The sound</b> (synthesized): near silence outside the domes (there's no air): the readouts' ticks, a felt thump at each haze layer, a low pressure rising; at the dome's glass a shimmer and the town's air floods in, machinery hum, far clanks; in the street, two heartbeats from the two windows, left and right, a little out of step.</p>
+<p class="red">For you: the speed of the fall (19 s), how long in orbit, the flash at each layer (too much?), the sound's silence outside and the flood at the glass, the two heartbeats.</p>
+<p class="red">Not yet: the planet's detail close up (the ice plain and the town are still the blockout's boxes), the mothers in the windows, the title's own score under it, the hand-off from the title, Vee's side.</p>
+</div></div>
+<script>
+const F = [[0, 'A', '4,500 km: the whole planet, the sunlit heart, the haze at the rim, the town\'s light on the day-night line'], [3, 'B', '680 km: the heart\'s cells in sunlight; Tombaugh at the edge of the dark'], [6, 'C', '107 km: the gate on its raft, the line to the shore'],
+  [8, 'D', '33 km: the Heart\'s glow'], [10, 'E', '11 km: the domes round the Heart'], [12, 'F', '5 km: the domes, the Lower Ring, the bay bridge'], [14, 'G', '3.7 km: Pod Row\'s dome, its rim'], [16, 'H', '1.2 km: through the glass; the town\'s sound floods in; ice dust'],
+  [18, 'I', 'the street from above: the two lit windows'], [19.5, 'J', 'the tilt begins, the fall\'s speed carried'], [21, 'K', 'into the street'], [23, 'L', 'the two windows, two heartbeats']];
+const tc = (s) => { const f = Math.round(s * 24); return `${Math.floor(f / 24)}+${f % 24}`; };
+document.getElementById('g').innerHTML = F.map(([t, k, c]) => `<div class="f"><img src="../shots/shore_descent2_t${t}.png"><b class="tag">${k}</b><span class="t">${tc(t)}</span><div class="cap">${c}</div></div>`).join('');
+</script></body></html>

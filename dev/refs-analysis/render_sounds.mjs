@@ -1,9 +1,9 @@
 // Usage: node render_sounds.mjs sounds.json  (writes <name>.f32 per sound, float32 stereo 44.1 kHz)
 // Render a list of the game's sounds offline to raw float32 stereo files.
-import { createRequire } from 'module';
 import { fileURLToPath } from 'url';
 import fs from 'fs';
-const req = createRequire(import.meta.url); let pw; try { pw = req('playwright'); } catch { pw = createRequire(process.env.PLAYWRIGHT_DIR || '/opt/node22/lib/node_modules/')('playwright'); }
+import { playwright } from '../headless.mjs';
+const pw = playwright(); // (through dev/headless.mjs; offline render)
 const { chromium } = pw, JS = (f) => fileURLToPath(new URL(`../../js/${f}`, import.meta.url));
 // a copy of audio.js with a _render(fn, seconds) hook beside _measure, which returns the rendered buffer
 let audio = fs.readFileSync(JS('audio.js'), 'utf8');

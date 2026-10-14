@@ -9,6 +9,7 @@ package-lock.json
 # the dev tools' install and the agents' settings (2026-10-01)
 node_modules/
 .claude/
+.vscode/
 # Reference and generated music: private, never served (2026-10-01: they were briefly public)
 music/
 *.mp3

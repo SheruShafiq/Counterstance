@@ -1,0 +1,99 @@
+# Settings: why each one exists
+
+Every row in Settings is here, with its kind and its reason. `node dev/check.mjs` fails ('settings ledger') when a row in the game
+has no line here, when a line here has no row in the game, when a kind isn't one of the eight below, when an `ab` row isn't on
+BOARD.md's "Still to be settled" line, or when a `flag` names no card.
+
+Why (2026-10-14): the user picked the implant HUD on 2026-10-08 and the three losing styles stayed in Settings for six days, beside
+"Play as Clyde" (a hero pick living in Settings) and two experiments off since 09-30 that nobody had picked (the user: "Why can I
+still choose different hud styles despite settling on one?"). AGENTS §4 already said "remove the others"; prose alone didn't hold.
+
+**The kinds:**
+- `choice`: the player's taste (the camera, the sound mix, what the HUD shows). Stays.
+- `comfort`: for a body or a pair of eyes (flashes, shake, motion, sizes, inverted look). Stays.
+- `effect`: an effect's own toggle or scale (AGENTS rule 10). Stays.
+- `perf`: costs frames or memory; a slower machine turns it down (rule 10). Stays.
+- `rule`: changes how a mode plays (Arcade's start, hazards, friendly fire). Stays.
+- `dev`: a making or testing aid. Stays, hidden on the public site where it should be (`data-dev`).
+- `flag`: work in progress behind a switch, off by default (rule 15). Name its card; it goes when the work ships or is dropped.
+- `ab`: versions the user hasn't picked between. Must be on BOARD.md's "Still to be settled" line (by the label below). **When the user
+  picks, the row, the losers and their code go in the same pass**, and this line with them.
+
+**Where a row goes** (2026-10-14, the user: "Go on the grouping!"; before, rows sat where they were added: Effects had 21, comfort was in three places): a section is what a player is looking for, not where the code lives. Camera and controls · Comfort (flashes, shake, motion, brightness: for a body or a pair of eyes) · Impact (how a hit feels) · The look (the picture's colour and light) · HUD · Audio · Graphics and performance (anything that costs frames; the graphics block finds it by the name's start, `Graphics`) · Touch · Arcade and co-op · Developer (`data-dev` on the heading and its rows: never on the public site). A row in the wrong section is a bug.
+
+A setting that is really a choice of who or where you play (a hero, a mode) belongs on the title or in a route (`js/route.js`), not here.
+
+| Row | Setting | Kind | Why |
+|---|---|---|---|
+| `s-sens` | Look sensitivity | choice | the mouse's speed |
+| `s-inv` | Invert vertical look | comfort | flight-stick players |
+| `s-fov` | Field of view | choice | wide or close |
+| `s-camd` | Camera distance | choice | how far behind the hero |
+| `s-soft` | Soft lock | choice | cuts turn toward the enemy you push at, or go exactly where you face |
+| `s-cine` | Cinematic cameras | comfort | the Counters' composed shots, off for players they disorient |
+| `s-shake` | Screen shake | comfort | |
+| `s-flash` | Flashes | comfort | full-screen flashes, down for anyone they hurt |
+| `s-ink` | Ink impact frames | effect | the black-and-white frames on the heaviest moments |
+| `s-finale` | Finale kills | effect | Clyde's run-ending kill as the duelist's |
+| `s-strainfx` | Strain effects | effect | sparks and smoke off a charge past its limit |
+| `s-speckle` | Ink speckle | effect | spatter in the ink frames |
+| `s-brk` | Things that break | perf | breakable props on the roofs |
+| `s-townlight` | Town visibility | comfort | how much of the dark town you can see |
+| `s-townglow` | Town reflected light | effect | |
+| `s-townfx` | Destruction effects | effect | glass, sparks and dust from breaking things |
+| `s-rubble` | Rubble that stays | perf | how many broken pieces are kept |
+| `s-bodies` | Bodies that stay | perf | how many of the fallen are kept |
+| `s-shafts` | Light shafts | effect | beams through the rain on a heavy parry |
+| `s-bodymarks` | Lines on the heroes | effect | the suits' traces |
+| `s-decals` | Marks on the world | effect | craters and ichor, and how long they stay |
+| `s-motion` | Zoom blur and colour split | comfort | motion effects some players can't take |
+| `s-pglow` | The parry's darkness | choice | kept on purpose as a choice (BOARD "Still to be settled": Swell, Steady, Tight) |
+| `s-pdv` | Vee's parry darkness | choice | rule 3: how dark, per hero |
+| `s-pdc` | Clyde's parry darkness | choice | rule 3: none by default (2026-10-08) |
+| `s-grade` | Colour grade | choice | teal murk to warm dusk; kept as it is (2026-10-14: "ditch 1", the neutral-black grade not wanted) |
+| `s-grain` | Film grain | effect | off by default |
+| `s-stop` | Hit-stop | effect | how long a hit holds |
+| `s-newsl` | What's new at launch | dev | the making tools' panel (localhost and unlocked devices) |
+| `s-skipintro` | Skip the intro | dev | testing (2026-10-12: "its quite a hassle waiting for the whole thing") |
+| `s-hud` | HUD size | comfort | |
+| `s-dmg` | Damage numbers | choice | |
+| `s-dmgs` | Damage number size | comfort | |
+| `s-pnum` | Damage you take | choice | a red number over your hero |
+| `s-huddmg` | HUD damage | effect | the implant breaking up under 40% |
+| `s-hudbeat` | HUD on the beat | effect | the implant's light keeping the combat pulse |
+| `s-hudclear` | Counters clear the HUD | effect | |
+| `s-uisnd` | UI sounds | choice | the implant's sounds |
+| `s-hints` | Control hints | choice | the key reminders |
+| `s-vol` | Volume | choice | |
+| `s-sspace` | Echo | choice | how much the rooftops ring |
+| `s-silent` | Mute with the silent switch | choice | iPhone: obey the silent switch or not |
+| `s-muteaway` | Mute when not focused | choice | quiet behind other windows |
+| `s-rain` | Rain and wind | choice | the storm's hiss |
+| `s-astart` | Start at wave | rule | Arcade |
+| `s-acount` | Enemies | rule | Arcade: fewer or more |
+| `s-haz` | Hazards | rule | lightning, debris, the sniper |
+| `s-one` | One cut | rule | any blow that lands kills you |
+| `s-tmode` | Touch controls | choice | auto, on, off |
+| `s-tvibe` | Vibration | choice | Android |
+| `s-tsize` | Button size | comfort | |
+| `s-topa` | Button opacity | choice | |
+| `s-tlook` | Look speed (drag) | choice | |
+| `s-tvee` | Vee on a phone | choice | Action (Genshin) or Shooter (PUBG) |
+| `s-tclyde` | Clyde on a phone | choice | the same for Clyde |
+| `s-tedit` | Button layout | choice | where each button sits |
+| `s-tstick` | Stick | choice | floating or fixed |
+| `s-ttrav` | Climb by walking into walls | choice | Genshin's traversal on a phone |
+| `s-gpreset` | Graphics preset | perf | sets the rest of the graphics at once |
+| `s-resh` | Resolution | perf | |
+| `s-dynres` | Dynamic resolution | perf | off by default; on, it drops while frames run long (the user wanted an auto option, never auto by default) |
+| `s-fpscap` | Frame-rate cap | perf | |
+| `s-aa` | Antialiasing | perf | |
+| `s-bloomq` | Bloom | perf | |
+| `s-clothsim` | Cloth that moves | perf | the trousers' physics; off for a slower phone (2026-10-12: kept, moved to Performance) |
+| `s-workers` | Worker threads | perf | work beside the frame on other cores |
+| `s-burn` | Prepare shaders at launch | perf | compile every shader before the first fight |
+| `s-bake` | Cached sounds | ab | the storm of sounds pre-rendered; on until the user confirms it sounds the same as live |
+| `s-perfhud` | Performance overlay | dev | F3 |
+| `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
+| `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
+| `s-prologue` | Story prologue | flag | CS-030: the montage before the campaign, off until the first half hour is in |

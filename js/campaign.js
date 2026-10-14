@@ -130,7 +130,7 @@ const Campaign = {
     this.ui(); this.el.hidden = Game.mode !== 'campaign' || Game.state !== 'play'; if (this.el.hidden) return;
     this.el.querySelector('.cp-heading').textContent = `${this.explore ? 'EXPLORATION' : 'CHAPTER 1'} · DAY ${Math.floor(this.clock / 86400) + 1} · ${this.clockText()}`;
     this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || '';
-    this.el.querySelector('.cp-sandbox').hidden=!this.explore;
+    this.el.querySelector('.cp-sandbox').hidden=!this.explore||!DEV_HOST;
     const a = this.action(), b = this.el.querySelector('button'); b.hidden = !a; b.textContent = `${Touch.on ? '' : Input.label('use') + ' · '}${a}`;
   },
   openLocations() {

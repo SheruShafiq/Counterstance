@@ -2,6 +2,68 @@
 'use strict';
 
 const TAU = Math.PI * 2;
+// Running on the user's own machine (a dev server, the harness, the built file opened from disk), not the public site: what's only for making
+// the game shows here alone (the user, 2026-10-13: What's new "should be only shown if the current domain is localhost ... we need a clean build
+// for anyone to check out"). On the public site the user still gets it all on a device they've unlocked ("let me enable dev access through some
+// hidden route or password, so that I can still check things in production"): the title's build id tapped 7 times, or the address with #dev,
+// asks a password (DevGate.ask). A curtain, not a lock: the page is all code in the browser. ?public on localhost shows the public site.
+// let, not const: the check 'public' (dev/checks.js) plays the public site by setting it false. Read it when it's needed, never cached.
+const DEV_PASS = 'db4088416bd01083b030f26a6962382a15e00f54c58555837d9dfe5a0edb00db'; // the password's SHA-256 (dev/tools/devpass.mjs sets a new one)
+const devUnlocked = () => { try { return localStorage.getItem('cs-dev') === DEV_PASS; } catch (e) { return false; } };
+let DEV_HOST = typeof location === 'undefined' || (!/[?&]public\b/.test(location.search) && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname))) || devUnlocked(); // (no location: the node tools)
+// The agents' profile (the user, 2026-10-13: "maybe we should have a profile just for you, while u r working in your headless browsers or
+// claude browsers? ... no intro skipping the first time, or showing what was last played and muting audio etc etc are all in that profile"):
+// Claude's own browser pane (its user agent says "Claude/") or ?agent. Silent (audio.js, title.js), never writes js/defaults.js (input.js),
+// straight to the menu with no intro, the first time too (title.js, route.js), no What's New (whatsnew.js), no shader question (gfx.js).
+// ?sound=1, ?intro=1, ?news=1, ?burn=1 bring one back to test it on purpose. (The harness, navigator.webdriver, has its own switches.)
+const AGENT = typeof navigator !== 'undefined' && typeof location !== 'undefined' && (/\bClaude\//.test(navigator.userAgent || '') || /[?&]agent\b/.test(location.search));
+// Page zoom (2026-10-14, the user: the title's lines went "poorly aliased" until Cmd+0; Chrome keeps a zoom per site): at 90% a Mac's
+// 2 pixels per CSS pixel become 1.8, the canvases drew to a grid that wasn't the screen's and were resampled, and 1-pixel lines broke up.
+// PixelBox.watch(canvas, fn): the canvas's exact screen pixels per CSS pixel where the browser tells (Chrome's device-pixel-content-box;
+// Safari has none: null, the old way), so a canvas can draw to the screen's own grid at any zoom. (+0.01: three floors width × ratio)
+const PixelBox = {
+  watch(canvas, onChange) { let pr = null; if (typeof ResizeObserver === 'undefined' || !canvas) return () => pr;
+    try { new ResizeObserver((es) => { const e = es[0], b = e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0], c = e.contentBoxSize && e.contentBoxSize[0]; if (!b || !c || !c.inlineSize) return;
+      const v = (b.inlineSize + 0.01) / c.inlineSize; if (pr === null || Math.abs(v - pr) > 1e-3) { pr = v; if (onChange) onChange(pr); } }).observe(canvas, { box: 'device-pixel-content-box' }); } catch (e) { /* no device-pixel box: the old way */ }
+    // trusted only near the page's own ratio (which already holds the zoom): it's a correction of the rounding, never a different scale (an
+    // emulated screen in the harness reported 1 at a 2× page and the title dropped to 1×)
+    return () => (pr && typeof devicePixelRatio === 'number' && Math.abs(pr / devicePixelRatio - 1) < 0.1 ? pr : null); },
+};
+// and the zoom itself kept off the page's own keys: Cmd/Ctrl + and -, and a trackpad pinch (a wheel with Ctrl), so play can't zoom it by
+// accident; Cmd+0 still resets. The View menu and a zoom kept from before can't be blocked in a browser: the shells will lock it (CS-204)
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && /^(Equal|Minus|NumpadAdd|NumpadSubtract)$/.test(e.code)) e.preventDefault(); }, true);
+  window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false, capture: true });
+}
+const agentWants = (k) => typeof location !== 'undefined' && new RegExp(`[?&]${k}=1\\b`).test(location.search);
+// Everything marked data-dev (bare: the key bindings' data-dev="kb"/"pad" is their device) in index.html (pause rows, settings rows, Playground buttons, the title's viewer) hidden off the dev host, and put
+// back when it returns (the check). Rows that hide themselves for their own reasons also ask DEV_HOST (shell.js p-try, playground.js pg-cs)
+const DevGate = {
+  apply() { if (typeof document === 'undefined') return; for (const e of document.querySelectorAll('[data-dev=""]')) { if (!DEV_HOST && !e.hidden) { e.hidden = true; e.dataset.devHid = '1'; } else if (DEV_HOST && e.dataset.devHid) { e.hidden = false; delete e.dataset.devHid; } } },
+  taps: 0, tapT: 0,
+  tap() { const t = performance.now(); this.taps = t - this.tapT < 1500 ? this.taps + 1 : 1; this.tapT = t; if (this.taps >= 7) { this.taps = 0; this.ask(); } }, // the title's build id: 7 quick taps
+  async ask() {
+    if (location.hash === '#dev') history.replaceState(null, '', location.pathname + location.search);
+    if (devUnlocked()) { if (confirm('Developer mode is on for this device. Turn it off?')) { try { localStorage.removeItem('cs-dev'); } catch (e) {} location.reload(); } return; }
+    if (DEV_HOST) { alert('This is a dev host: everything is already on.'); return; }
+    const p = prompt('Developer password'); if (!p) return;
+    const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(p)))].map((b) => b.toString(16).padStart(2, '0')).join('');
+    if (h !== DEV_PASS) { alert('Not that.'); return; }
+    try { localStorage.setItem('cs-dev', DEV_PASS); } catch (e) { alert('This browser keeps nothing (private mode?): developer mode can\'t stay on.'); return; }
+    location.reload();
+  },
+  init() { this.apply(); if (typeof location === 'undefined') return; const h = () => { if (location.hash === '#dev') setTimeout(() => this.ask(), 300); }; addEventListener('hashchange', h); h(); },
+};
+if (typeof document !== 'undefined') DevGate.init();
+// Every audio context in the page, woken by a finger lifting or a key. iOS starts audio only from those (a finger landing doesn't count:
+// pointerdown on a touch isn't a user activation), so a context made on a press stays suspended until asked again. The title's score made
+// its own on the press and never asked again: silent on an iPhone while the game's rain played (the user, 2026-10-13, FB-682, FB-683)
+const AudioWake = {
+  list: [],
+  add(ac) { if (!ac || this.list.includes(ac)) return; this.list.push(ac); if (this.on || typeof addEventListener === 'undefined') return; this.on = true;
+    const wake = () => { for (const c of this.list) if (c.state !== 'running' && c.state !== 'closed' && !c.asleep) c.resume().catch(() => {}); };
+    for (const ev of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(ev, wake, { capture: true, passive: true }); },
+};
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
 // A level for what's only seen or heard, once charges have no ceiling (2026-10-05): as it is up to k, then it grows by its logarithm,

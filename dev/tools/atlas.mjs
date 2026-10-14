@@ -4,6 +4,8 @@
 // own extension idioms (Object.assign(X, {...}), X.k = ..., defineHero('id', {...}), class members, members of top-level objects)
 // and flags a member a later file redefines (the later one wins). Parsed with TypeScript's parser (no type-checking), ~2 s.
 //   node dev/tools/atlas.mjs Combat.answer       every symbol whose name contains it: file:line (+lines), purpose
+//   node dev/tools/atlas.mjs Combat.answer --body  the same, then the top hit's source (the one that wins), numbered, so no
+//                                                second read before an edit (the one idea worth taking from zero-hop-code-skill, 2026-10-14)
 //   node dev/tools/atlas.mjs --file combat       the outline of one file
 //   node dev/tools/atlas.mjs --overrides         members defined twice (which one wins)
 //   node dev/tools/atlas.mjs --all > atlas.txt   the whole map (~20k tokens; the brief, --all --brief, ~8k)
@@ -87,6 +89,9 @@ const args = process.argv.slice(2), opt = (k) => { const i = args.indexOf(k); re
 if (args.includes('--overrides')) for (const [n, v] of dups) console.log(`${n}: ${v.map(short).join(' → ')} (the last wins)`);
 else if (opt('--file')) { const f = opt('--file').replace(/^js\//, '').replace(/\.js$/, ''); for (const s of syms.filter((x) => x.file === `js/${f}.js`)) console.log(fmt(s)); }
 else if (args.includes('--all')) { let cur = ''; for (const s of syms) { if (s.file !== cur) { cur = s.file; console.log(`# ${cur}`); } console.log(fmt(s, args.includes('--brief'))); } }
-else if (args[0]) { const q = args[0], ql = q.toLowerCase(); let hits = syms.filter((s) => s.name.includes(q)); if (!hits.length) hits = syms.filter((s) => s.name.toLowerCase().includes(ql));
-  hits.sort((a, b) => (a.name === q ? -1 : 0) - (b.name === q ? -1 : 0) || a.name.length - b.name.length); for (const s of hits.slice(0, 40)) console.log(fmt(s)); if (hits.length > 40) console.log(`… ${hits.length - 40} more`); if (!hits.length) console.log(`nothing named like "${q}" (try a shorter part, or grep)`); }
-else { console.error('usage: node dev/tools/atlas.mjs <name> · --file <file> · --overrides · --all [--brief]'); process.exit(2); }
+else if (args.find((a) => !a.startsWith('--'))) { const q = args.find((a) => !a.startsWith('--')), ql = q.toLowerCase(); let hits = syms.filter((s) => s.name.includes(q)); if (!hits.length) hits = syms.filter((s) => s.name.toLowerCase().includes(ql));
+  hits.sort((a, b) => (a.name === q ? -1 : 0) - (b.name === q ? -1 : 0) || a.name.length - b.name.length); for (const s of hits.slice(0, 40)) console.log(fmt(s)); if (hits.length > 40) console.log(`… ${hits.length - 40} more`); if (!hits.length) console.log(`nothing named like "${q}" (try a shorter part, or grep)`);
+  if (args.includes('--body') && hits.length) { const d = byName.get(hits[0].name), w = d[d.length - 1], src = fs.readFileSync(path.join(repo, w.file), 'utf8').split('\n'), cap = 200, n = Math.min(w.lines, cap); // the winner, if a later file redefines it
+    console.log(`\n── ${w.name}  ${w.file}:${w.line}-${w.line + w.lines - 1}`); for (let i = 0; i < n; i++) console.log(`${String(w.line + i).padStart(5)}  ${src[w.line - 1 + i]}`);
+    if (w.lines > cap) console.log(`… ${w.lines - cap} more lines: read ${w.file} from line ${w.line + cap}`); } }
+else { console.error('usage: node dev/tools/atlas.mjs <name> [--body] · --file <file> · --overrides · --all [--brief]'); process.exit(2); }

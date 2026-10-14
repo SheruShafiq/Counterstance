@@ -1,0 +1,30 @@
+{
+  "about": "Every look the user approved, locked (CS-232, AGENTS rule 12). dev/tools/approved.mjs draws each and compares it with <name>.png here. A shot changes only with the user's yes. Each shot must draw the same pixels twice in a row before it's locked (clyde-look, through the title and the viewer, didn't: dropped 2026-10-13; his dressed look is the sheet's lit columns).",
+  "shots": [
+    {
+      "name": "vee-sheet",
+      "scenario": "model-sheet.js",
+      "args": {
+        "hero": "vee"
+      },
+      "file": "model_vee.png",
+      "approved": "Vee's design, 2026-10-06: \"Vee as of now is perfected\"; her marks, 2026-10-12: \"The bus\" on her chest, the hearts on her belly (CS-208, CS-229)"
+    },
+    {
+      "name": "clyde-sheet",
+      "scenario": "model-sheet.js",
+      "args": {
+        "hero": "clyde"
+      },
+      "file": "model_clyde.png",
+      "approved": "Clyde's suit body, 2026-10-06: \"it looks INCREDIBLE\"; his hands, shape and feet: \"INSANELY good\"; his final design, 2026-10-07 (CS-208, CS-220)"
+    },
+    {
+      "name": "clyde-parry",
+      "scenario": "approved-parry.js",
+      "args": {},
+      "file": "approved_clyde_parry.png",
+      "approved": "Clyde's lit limb on a parry, 2026-10-07: \"His arm/hand having a highlight on parry is phenomenal\" (CS-222); the 3D only (the HUD is still changing, CS-202)"
+    }
+  ]
+}

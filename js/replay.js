@@ -12,6 +12,9 @@
 // any other call of them outside a frame is dropped (a menu's own timer would otherwise run it twice).
 // Solo is exact; co-op is recorded but plays back without the partner (the network isn't in the record); touch's own helpers
 // (tap to lock) aren't either, so a touch replay can drift: the hashes say where.
+// The tools for making the game (the moment and its file, the mixer) are marked data-dev in index.html: util.js DevGate hides them off the
+// dev host unless this device was unlocked with the password. The recorder runs everywhere: Watch the last 10 seconds is the players' too
+// (the user, 2026-10-13, picking from the list of what the public site hides)
 const Replay = {
   rec: null, prev: null, inFrame: false, depth: 0, playing: null, dispatching: false, on: true,
   EVERY: 60, // a hash every 60 frames (a test can ask for every frame)
@@ -45,7 +48,7 @@ const Replay = {
       if (R.rec && !R.rec.full) R.after();
     };
     const toTitle = Game.toTitle; Game.toTitle = function (...a) { if (!R.playing) { R.prev = R.rec || R.prev; R.rec = null; } return toTitle.apply(this, a); };
-    addEventListener('keydown', (e) => { if ((e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
+    addEventListener('keydown', (e) => { if (DEV_HOST && (e.code === 'Backquote' || e.key === '`') && !e.repeat && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); this.mark(); } });
   },
 
   // ── recording ──
@@ -125,27 +128,34 @@ const Replay = {
     const segs = []; if (m.prev && m.mark < 900) segs.push(m.prev); segs.push(m.rec); // a fight only seconds old takes the one before with it
     const strip = (s) => ({ entry: s.entry, args: s.args, seed: s.seed, pre: s.pre, f: s.f.slice(0, s === m.rec ? m.mark : s.f.length), h: s.h.filter((x) => s !== m.rec || x[0] <= m.mark), at: s.at, coop: s.coop, full: !!s.full });
     return { kind: 'counterstance-moment', v: 1, saved: new Date().toISOString(), news: (typeof NEWS !== 'undefined' && NEWS.id) || null, build: (typeof NEWS !== 'undefined' && NEWS.build) || null, url: location.href, ua: navigator.userAgent,
-      screen: [innerWidth, innerHeight, devicePixelRatio], touch: !!(typeof Touch !== 'undefined' && Touch.on), note: m.note, hero: m.hero, mode: m.mode, state: m.state, mark: m.mark, segs: segs.map(strip) };
+      stutter: typeof Stutter !== 'undefined' ? Stutter.log.slice(-200) : null, desync: typeof Desync !== 'undefined' && Desync.log.length ? Desync.log.slice() : null, coop: typeof Net !== 'undefined' && Net.connected ? Net.role : null, screen: [innerWidth, innerHeight, devicePixelRatio], touch: !!(typeof Touch !== 'undefined' && Touch.on), note: m.note, hero: m.hero, mode: m.mode, state: m.state, mark: m.mark, segs: segs.map(strip) };
   },
   async save(m) {
     const data = this.pack(m), json = JSON.stringify(data), d = new Date(), z = (n) => String(n).padStart(2, '0'), stamp = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`, name = `cs-moment-${stamp}-${data.hero}`;
     const say = (text) => HUD.notes.push({ text, t: 0, color: '#e8e0d8' });
     try {
-      if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { const r = await fetch('/moment?name=' + name, { method: 'POST', body: json }); if (r.ok) { say('MOMENT SAVED · dev/moments/' + name); return; } }
+      if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { const r = await fetch('/moment?name=' + name, { method: 'POST', body: json }); if (r.ok) { this.toast(`Saved: dev/moments/${name}.json`, 'Watch it from Pause → Watch a moment file (it lists them all), or ask Claude to look at it.'); return; } }
     } catch (e) { /* not the dev server: a file instead */ }
     let blob = new Blob([json], { type: 'application/json' }), file = name + '.json';
     if (typeof CompressionStream !== 'undefined') { try { blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); file += '.gz'; } catch (e) { /* plain */ } }
     const f = new File([blob], file, { type: blob.type || 'application/gzip' });
-    if (Touch.on && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Counterstance moment' }); say('MOMENT SHARED'); return; } catch (e) { /* cancelled: download instead */ } }
+    if (Touch.on && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Counterstance moment' }); this.toast('Moment shared', file); return; } catch (e) { /* cancelled: download instead */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    say('MOMENT SAVED · ' + file);
+    this.toast(`Saved: ${file}`, 'In your downloads. Open it here with Pause → Watch a moment file, or send it to Claude.');
   },
 
+  // a saved moment says so, plainly, for a few seconds (2026-10-13, the user: "I tried to save the moment, nothing happened, it just took a note
+  // and that's it": a HUD note in the corner was all there was)
+  toast(head, sub) {
+    let t = document.getElementById('mo-toast'); if (!t) { t = document.createElement('div'); t.id = 'mo-toast'; t.style.cssText = 'position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:9999;width:min(560px,calc(100vw - 32px));background:#050505;border:1px solid #3a3a3a;padding:12px 16px;font:13px "JetBrains Mono",monospace;color:#e8e0d8;pointer-events:none;transition:opacity .4s'; document.body.appendChild(t); }
+    t.innerHTML = `<div style="color:#fff;font-weight:600;letter-spacing:.06em">${head.replace(/</g, '&lt;')}</div><div style="opacity:.6;margin-top:4px">${sub.replace(/</g, '&lt;')}</div>`; t.style.opacity = '1'; clearTimeout(this.toastT); this.toastT = setTimeout(() => { t.style.opacity = '0'; }, 5000);
+  },
   // ── playing back: begin(moment) starts the fight as it started; step() plays the next frame. The harness steps it as fast as it
   // can (dev/tools/moment.mjs); live(), from the game's own frames, plays it in time (the replay theatre) ──
   begin(m, segIdx) {
     const s = m.segs[segIdx ?? m.segs.length - 1]; this.playing = { m, s, i: 0, drift: null, checked: 0 };
-    this.restore(s.pre); const [o, f] = s.entry.split('.'), s0 = Game.seed; Game.seed = s.seed;
+    this.restore(s.pre); const vo = this.variantOverride; if (vo) { Variant.v[vo.id] = vo.k; const d = Variant.defs[vo.id]; if (d && d.onSet) d.onSet(vo.k); } // (the theatre's blind "next version, again")
+    const [o, f] = s.entry.split('.'), s0 = Game.seed; Game.seed = s.seed;
     this.dispatching = true; this.hush(true); try { this.obj(o)[f](...(s.args || [])); } finally { this.dispatching = false; this.hush(false); Game.seed = s0; }
     this.cur = {};
     return this.playing;
@@ -155,7 +165,7 @@ const Replay = {
     const p = this.playing, row = p && p.s.f[p.i]; if (!row) return false;
     const [now, lastT, ev, dd] = row;
     this.hush(true);
-    if (ev) { this.dispatching = true; try { for (const e of ev) { if (e[0] === 'p') Input.press(e[1]); else if (e[0] === 'r') Input.release(e[1]); else { const [o, f] = e[1].split('.'), obj = this.obj(o); if (obj && obj[f]) obj[f](...(e[2] || [])); } } } finally { this.dispatching = false; } }
+    if (ev) { this.dispatching = true; try { for (const e of ev) { if (e[0] === 'p') Input.press(e[1]); else if (e[0] === 'r') Input.release(e[1]); else { const vo = this.variantOverride; if (vo && e[1] === 'Variant.set' && e[2] && e[2][0] === vo.id) continue; const [o, f] = e[1].split('.'), obj = this.obj(o); if (obj && obj[f]) obj[f](...(e[2] || [])); } } } finally { this.dispatching = false; } }
     if (dd) Object.assign(this.cur, dd);
     const c = this.cur, I = Input;
     if (dd) {

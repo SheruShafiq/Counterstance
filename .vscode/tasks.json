@@ -1,0 +1,50 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      // Cmd+Shift+B: the whole check (~30 s; AGENTS §4: it must pass before a push)
+      "label": "check",
+      "type": "shell",
+      "command": "node dev/check.mjs",
+      "group": { "kind": "build", "isDefault": true },
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
+      "problemMatcher": []
+    },
+    {
+      // AGENTS §4: `node --check` on the file you're in; a syntax error lands in Problems at its line
+      "label": "node --check this file",
+      "type": "shell",
+      "command": "node --check \"${file}\"",
+      "presentation": { "reveal": "silent", "clear": true },
+      "problemMatcher": {
+        "owner": "node-check",
+        "fileLocation": "absolute",
+        "pattern": [
+          { "regexp": "^(.+\\.m?js):(\\d+)$", "file": 1, "line": 2 },
+          { "regexp": "^.*$" },
+          { "regexp": "^\\s*\\^+\\s*$" },
+          { "regexp": "^$" },
+          { "regexp": "^(\\w*Error): (.*)$", "message": 2 }
+        ]
+      }
+    },
+    {
+      "label": "serve: debug 8771",
+      "type": "shell",
+      "command": "node dev/serve.mjs 8771",
+      "isBackground": true,
+      "presentation": { "reveal": "silent" },
+      "problemMatcher": {
+        "owner": "serve",
+        "pattern": { "regexp": "^__never__$" },
+        "background": { "activesBegin": ".", "beginsPattern": "^.", "endsPattern": "^Counterstance on http" }
+      }
+    },
+    {
+      "label": "build dist",
+      "type": "shell",
+      "command": "node tools/build.mjs",
+      "problemMatcher": []
+    }
+  ]
+}

@@ -57,6 +57,47 @@ const UIShell = {
   .st-seg { display: flex; border: 1px solid var(--sk-faint); border-radius: 3px; overflow: hidden; } .st-seg span { padding: 5px 10px; font-size: 12px; color: var(--sk-dim); cursor: pointer; } .st-seg span + span { border-left: 1px solid var(--sk-faint); } .st-seg span.on { background: var(--paper); color: #000; } .st-seg span:not(.on):hover { color: var(--paper); }
   .st-key { min-width: 64px; text-align: center; padding: 5px 9px; border-radius: 3px; box-shadow: inset 0 -2px 0 rgba(0,0,0,0.5), inset 0 0 0 1px rgba(242,241,236,0.35); color: var(--paper); cursor: pointer; } .st-key:hover { background: rgba(242,241,236,0.1); } .st-key.wait { background: var(--paper); color: #000; animation: sh-b 0.9s steps(1) infinite; } .st-key.fixed { opacity: 0.5; cursor: default; }
   .st-btn { padding: 6px 14px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35); cursor: pointer; } .st-btn:hover { background: var(--paper); color: #000; }
+  #options > .panel { width: min(1240px, 100%); }
+  .st-body.pv { grid-template-columns: 170px minmax(0, 1fr) min(40vw, 520px); }
+  .st-pv { display: flex; flex-direction: column; gap: 8px; padding: 6px 0 4px 16px; min-width: 0; }
+  .st-pv-win { position: relative; flex: 1; min-height: 220px; }
+  .st-pv-win.words { background: rgba(242,241,236,0.03); box-shadow: inset 0 0 0 1px var(--sk-faint); display: grid; place-items: center; padding: 18px; }
+  .st-pv-w { display: none; font: 400 14px/1.6 var(--mono); color: var(--paper-dim); text-align: center; max-width: 36ch; } .st-pv-win.words .st-pv-w { display: block; }
+  .st-pv-t { font: 400 12px/1.5 var(--mono); color: var(--sk-dim); min-height: 3em; }
+  /* calmer (the user, 2026-10-14: "while pretty from a design prespective they are a little chaotic and unintuitive to use"): one size
+     whatever the section (it jumped), labels on one line, a row's words only on the row you're on (the rest were cut off with "…"), the
+     words once (not again under a text-only preview), white controls as the rest of the language, a dot on what differs from its default */
+  @media (min-width: 761px) and (min-height: 521px) { .st-body { height: min(68vh, 640px); min-height: 0; } .st-list { max-height: none; height: 100%; } }
+  .st-body, .st-body.pv { grid-template-columns: 228px minmax(0, 1fr); } .st-body.pv { grid-template-columns: 228px minmax(0, 1fr) min(34vw, 460px); }
+  .st-nav span { white-space: nowrap; gap: 10px; }
+  .st-l b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .st-row:not(.on) .st-l span { display: none; }
+  .st-pv-win.words { flex: 0 0 auto; min-height: 0; } .st-pv-win.words ~ .st-pv-t { display: none; }
+  .st-tg.on { background: var(--paper); } .st-sl span { background: var(--paper); }
+  .st-dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--paper); margin: 0 0 1px 8px; vertical-align: middle; }
+  .st-h.big { display: flex; align-items: baseline; justify-content: space-between; } .st-reset { font: 400 12px var(--mono); letter-spacing: 0; color: var(--sk-dim); cursor: pointer; } .st-reset:hover { color: var(--paper); }
+  /* Try options → Settings: the layout, Full screen (variant.js menuLayout): the whole screen, bigger type, the picture larger */
+  @media (min-width: 761px) and (min-height: 521px) { /* (a phone keeps its own layout, below) */
+  body.menu-full #options { padding: 0; } body.menu-full #options > .panel { width: 100%; max-width: none; height: 100vh; max-height: none; border: 0; border-radius: 0; padding: 28px 44px 18px; box-sizing: border-box; display: flex; flex-direction: column; }
+  body.menu-full #options .sh-view { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+  body.menu-full #options .st-body { height: auto; min-height: 0; } body.menu-full #options .st-body.pv { grid-template-columns: 240px minmax(560px, 1fr) min(36vw, 660px); }
+  body.menu-full #options .st-nav span { font-size: 17px; padding: 12px 16px; } body.menu-full #options .st-nav span i { font-size: 13px; }
+  body.menu-full #options .st-h.big { font-size: 34px; padding: 6px 0 14px; } body.menu-full #options .st-l b { font-size: 17px; } body.menu-full #options .st-l span { font-size: 13px; }
+  body.menu-full #options .st-row { padding: 13px 14px; } body.menu-full #options .st-sl { width: 160px; }
+  }
+  /* a phone (the user, 2026-10-13: "The menus and UI or HUD, nothing is optimised for the phone"): the sections a strip of tabs along the top,
+     rows a thumb can hit (44 px), each row's words only when it's the one you're on, no keyboard hints, no search (no keyboard to type it) */
+  @media (max-height: 520px), (max-width: 760px) {
+    #options > .panel { width: 100%; padding: 0 10px 6px; gap: 6px; }
+    body.touch .st-q { display: none; } .st-top { gap: 6px; } .st-tabs span { padding: 9px 10px; } .st-close { font-size: 20px; padding: 6px 12px; }
+    .st-body, .st-body.pv { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); min-height: 0; } .st-body.pv { grid-template-columns: minmax(0, 1fr) 40%; }
+    .st-nav { grid-column: 1 / -1; flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--sk-faint); padding: 0; scrollbar-width: none; }
+    .st-nav span { flex: none; padding: 10px 12px; border-left: 0; border-bottom: 2px solid transparent; } .st-nav span.on { border-bottom-color: var(--paper); } .st-nav span i { display: none; }
+    .st-list { max-height: calc(100dvh - 118px); padding: 0 4px 0 2px; }
+    .st-row { padding: 10px 8px; min-height: 44px; } .st-row:not(.on) .st-l span { display: none; }
+    .st-c { min-width: 0; gap: 10px; } .st-sl { width: 96px; height: 10px; } .st-st { padding: 6px 8px; font-size: 16px; }
+    .st-pv { padding: 6px 0 4px 10px; } .st-pv-win { min-height: 0; } .sh-hint { display: none; }
+    #options .sk-bar, .st-h.big { display: none; } .st-list { max-height: calc(100dvh - 92px); } /* (the tabs say where you are: every line for the rows) */
+  }
   @media (max-width: 700px), (max-height: 460px) { .sh-view { min-width: 0; } .sh-row { grid-template-columns: 18px auto 1fr; } .sh-row .s { display: none; } .sh-file { max-height: 52vh; font-size: 13px; } }
   `,
   views: {}, cur: null,
@@ -67,6 +108,7 @@ const UIShell = {
   init() {
     const st = document.createElement('style'); st.id = 'shell'; st.textContent = this.CSS; document.head.appendChild(st);
     for (const id of this.IDS) this.ensure(id);
+    if (typeof Variant !== 'undefined') document.body.classList.toggle('menu-full', Variant.is('menuLayout', 'full')); // (Try options → Settings: the layout)
     const bb = document.getElementById('binds-body'); if (bb) new MutationObserver(() => { if (this.cur === 'options' && this.file === 'keys') this.render(); }).observe(bb, { childList: true, subtree: true, characterData: true, attributes: true });
   },
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
@@ -80,8 +122,9 @@ const UIShell = {
   items(id) { // a palette's commands: the old panel's buttons, their words, and (in the Playground) the column they sat in
     const k = (b) => (b.querySelector('.mi-k') || b).textContent.trim().toLowerCase(), d = (b) => (b.querySelector('.mi-s') || {}).textContent || '';
     // Try options only while there's something to try (2026-10-09: every row was picked and removed; rows come back with the next experiment)
-    if (id === 'pause') { const t = document.getElementById('p-try'); if (t && typeof Variant !== 'undefined') t.hidden = !Object.values(Variant.defs).some((q) => !q.hide); }
-    if (id === 'pause') return [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b) }));
+    if (id === 'pause') { const t = document.getElementById('p-try'); if (t && typeof Variant !== 'undefined') t.hidden = !DEV_HOST || !Object.values(Variant.defs).some((q) => !q.hide); }
+    // (2026-10-14, the user: "keep the tools off of production": they already are; on a dev host they sit under ## dev, after the player's own)
+    if (id === 'pause') { const all = [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b), g: b.hasAttribute('data-dev') ? 'dev' : null })); return [...all.filter((r) => !r.g), ...all.filter((r) => r.g)]; }
     if (id === 'townmenu') return [...document.querySelectorAll('#townmenu [data-town], #townmenu [data-back]')].map((b) => b.dataset.town ? { b, k: 'cd ' + this.snake(k(b)).replace(/_/g, '-'), d: d(b) } : { b, k: 'back', d: '' });
     const out = []; for (const nav of document.querySelectorAll('#pgmenu nav.menu')) { const h = nav.previousElementSibling, g = h && h.matches('.sgrp') ? h.textContent.trim().toLowerCase() : 'playground'; for (const b of nav.querySelectorAll('.mi')) if (!b.hidden) out.push({ b, k: k(b).replace(/^\d+ · /, ''), d: d(b), g }); }
     return out;
@@ -97,7 +140,7 @@ const UIShell = {
     const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' }, ph = { pause: 'type a command', pgmenu: 'go to, summon, hazards, fights, powers…', townmenu: 'cd to a place' }[id], back = id === 'pause' ? 'esc resume' : 'esc back';
     let g0 = null; const rows = v.items.map((r, i) => { const head = !q && r.g && r.g !== g0 ? `<div class="sh-grp">## ${this.esc(r.g)}</div>` : ''; g0 = r.g; return `${head}<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${id === 'pause' ? keys[r.k] || '' : q && r.g ? this.esc(r.g) : ''}</span></div>`; }).join('');
     { const l0 = v.el.querySelector('.sh-list'); if (l0) v.scroll = l0.scrollTop; }
-    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '' : `<span class="sh-ph">${ph}</span>`}<span class="sh-cur"></span></span></div>${id === 'pgmenu' ? this.flags() : ''}
+    v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '<span class="sh-cur"></span>' : `<span class="sh-cur"></span><span class="sh-ph">${ph}</span>`}</span></div>${id === 'pgmenu' ? this.flags() : ''}
       <div class="sh-list">${rows || '<div class="sh-dim">no command matches</div>'}</div>
       <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>${back}</span></div>`;
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
@@ -126,6 +169,11 @@ const UIShell = {
       for (const el of document.querySelectorAll('#try-rows > *')) {
         if (el.matches('.try-g')) { sec(el.textContent.trim()); continue; } if (!el.matches('.try-row')) continue;
         add({ label: ((el.querySelector('.try-h') || {}).textContent || '').trim(), desc: ((el.querySelector('.try-what') || {}).textContent || '').trim(), kind: 'opt', row: el });
+        // the blind test (variant.js, CS-232): its switch, then one Pick per version while it runs, or what was picked
+        const bb = el.querySelector('.try-blind'), vote = el.querySelector('.try-vote'), picks = vote ? [...vote.querySelectorAll('button')] : [];
+        const nm = ((el.querySelector('.try-h') || {}).textContent || '').trim().split(':')[0]; if (bb) add({ label: picks.length ? `Stop the blind test (${nm})` : `${nm}, blind`, desc: picks.length ? 'Unnamed and shuffled; \\ swaps while you play.' : 'Shuffle the versions and hide their names, so you pick by feel.', kind: 'act', el: bb });
+        for (const b of picks) add({ label: b.textContent.trim(), desc: '', kind: 'act', el: b });
+        if (vote && !picks.length && vote.textContent.trim()) add({ label: vote.textContent.trim(), desc: '', kind: 'note' });
       }
       add({ label: 'Copy my picks', desc: (document.getElementById('try-copied') || {}).textContent || 'One line with every pick, to paste into the chat.', kind: 'act', btn: 'try-copy' });
     } else {
@@ -143,6 +191,7 @@ const UIShell = {
     if (r.kind === 'select') return `<b class="st-st" data-n="-1">‹</b><span class="st-v">${this.esc(r.inp.options[r.inp.selectedIndex] ? r.inp.options[r.inp.selectedIndex].text : '')}</span><b class="st-st" data-n="1">›</b>`;
     if (r.kind === 'opt') return `<span class="st-seg">${[...r.row.querySelectorAll('.try-opt')].map((b, k) => `<span data-o="${k}" class="${b.getAttribute('aria-pressed') === 'true' ? 'on' : ''}">${this.esc(b.textContent.trim())}</span>`).join('')}</span>`;
     if (r.kind === 'keys') return [...r.bs].map((b, k) => `<span class="st-key${b.classList.contains('wait') ? ' wait' : ''}${b.classList.contains('fixed') ? ' fixed' : ''}" data-c="${k}">${this.esc(b.classList.contains('wait') ? 'press a key…' : b.textContent.trim() || '—')}</span>`).join('');
+    if (r.kind === 'note') return '';
     return `<span class="st-btn" data-act="btn">${this.esc(r.label)}</span>`;
   },
   config(v) {
@@ -150,15 +199,17 @@ const UIShell = {
     v.sec = Math.max(0, Math.min(v.sec || 0, secs.length - 1));
     const shown = q ? secs.map((x) => ({ name: x.name, rows: x.rows.filter((r) => (r.label + ' ' + r.desc).toLowerCase().includes(q)) })).filter((x) => x.rows.length) : [secs[v.sec]].filter(Boolean);
     v.rows = shown.flatMap((x) => x.rows); v.sel = Math.max(0, Math.min(v.sel || 0, v.rows.length - 1));
-    const tabs = id === 'options' ? `<span data-f="settings" class="${file === 'settings' ? 'on' : ''}">Settings</span><span data-f="keys" class="${file === 'keys' ? 'on' : ''}">Controls</span>` : `<span class="on">${id === 'tune' ? 'Tuning' : 'Try options'}</span>`;
+    const tabs = id === 'options' ? `<span data-f="settings" class="${file === 'settings' ? 'on' : ''}">Settings</span><span data-f="keys" class="${file === 'keys' ? 'on' : ''}">Controls</span><span data-how>How it plays</span>` : `<span class="on">${id === 'tune' ? 'Tuning' : 'Try options'}</span>`;
     const msg = file === 'keys' ? ((document.getElementById('bind-msg') || {}).textContent || '') : '';
     { const l0 = v.el.querySelector('.st-list'); if (l0) v.scroll = l0.scrollTop; }
-    let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}</div>`}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
-    v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) : '<span class="sh-ph">type to search</span>'}<span class="sh-cur"></span></div><span class="sh-x st-close" data-close>✕</span></div>
-      <div class="st-body"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div></div>
+    let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}${x.rows.some((r) => this.changed(r)) ? '<span class="st-reset" data-reset>reset this section</span>' : ''}</div>`}${!q && file === 'settings' && /^Graphics/.test(x.name) && typeof Gfx !== 'undefined' ? Gfx.html() : ''}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}${this.changed(r) ? '<i class="st-dot" title="changed from its default"></i>' : ''}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
+    v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) + '<span class="sh-cur"></span>' : '<span class="sh-cur"></span><span class="sh-ph">type to search</span>'}</div><span class="sh-x st-close" data-close>✕</span></div>
+      <div class="st-body${file === 'settings' ? ' pv' : ''}"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div>${file === 'settings' ? '<aside class="st-pv"><div class="st-pv-win"><div class="st-pv-w"></div></div><div class="st-pv-t"></div></aside>' : ''}</div>
       <div class="sh-hint">${msg ? `<span style="color:var(--paper)">${this.esc(msg)}</span> · ` : ''}↑↓ choose · ←→ change · enter toggle${id === 'options' ? ' · tab: settings / controls' : ''} · [ ] section · type to search · esc saves and closes</div>`;
     v.el.querySelectorAll('.st-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
+    { const h = v.el.querySelector('.st-tabs span[data-how]'); if (h) h.onclick = (e) => { e.stopPropagation(); Menu.howto('options'); }; } // (the man page, its own view: back comes here)
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    { const rs = v.el.querySelector('[data-reset]'); if (rs) rs.onclick = (e) => { e.stopPropagation(); for (const r of (shown[0] || { rows: [] }).rows) this.reset(r); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); this.config(v); }; }
     v.el.querySelectorAll('.st-nav span').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); v.q = ''; v.sec = +t.dataset.s; v.sel = 0; v.scroll = 0; this.config(v); }; });
     v.el.querySelectorAll('.st-row').forEach((el) => { const i = +el.dataset.i, r = v.rows[i];
       el.onclick = (e) => { e.stopPropagation(); v.sel = i; const n2 = e.target.closest('[data-n]'), o = e.target.closest('[data-o]'), c = e.target.closest('[data-c]'), act = e.target.closest('[data-act]');
@@ -166,10 +217,20 @@ const UIShell = {
       const sl = el.querySelector('.st-sl'); if (sl && r.inp) sl.onpointerdown = (e) => { e.stopPropagation(); e.preventDefault(); v.sel = i; const set = (ev) => { const b = sl.getBoundingClientRect(), f = clamp01((ev.clientX - b.left) / b.width), mn = +r.inp.min, mx = +r.inp.max, st = +r.inp.step || 1; r.inp.value = (Math.round((mn + f * (mx - mn)) / st) * st).toFixed(6); r.inp.dispatchEvent(new Event('input', { bubbles: true })); r.inp.dispatchEvent(new Event('change', { bubbles: true })); const fill = sl.firstElementChild; if (fill) fill.style.width = (f * 100).toFixed(1) + '%'; const val = el.querySelector('.st-v'); if (val) val.textContent = r.out && r.out.textContent || r.inp.value; };
         set(e); const mv = (ev) => set(ev), up = () => { removeEventListener('pointermove', mv); removeEventListener('pointerup', up); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); this.config(v); }; addEventListener('pointermove', mv); addEventListener('pointerup', up); }; // click or drag along the bar
     });
+    if (typeof Gfx !== 'undefined') Gfx.mount(v.el); // the graphics' cost line (gfx.js)
+    // the row you're on, shown beside the list (preview.js: The Last of Us Part I's picture on the right, live); a row only pointed at shows
+    // too, as the menu's own highlight does, without a redraw
+    if (typeof Preview !== 'undefined') { const win = v.el.querySelector('.st-pv-win'), host = v.el.closest('.overlay'), idOf = (r) => (r && r.inp ? r.inp.id : null);
+      if (win && host) { Preview.show(host, win, idOf(v.rows[v.sel]));
+        v.el.querySelectorAll('.st-row').forEach((el) => { const i = +el.dataset.i; el.addEventListener('pointerenter', () => { if (i === v.sel) return; v.sel = i; v.el.querySelectorAll('.st-row').forEach((q) => q.classList.toggle('on', +q.dataset.i === i)); Preview.show(host, win, idOf(v.rows[i])); }); }); }
+      else if (Preview.on) Preview.stop(); }
     const box = v.el.querySelector('.st-list'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
     const onEl = v.el.querySelector('.st-row.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
-  enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = document.getElementById(r.btn); if (b) b.click(); } },
+  // a setting changed from its default (menu.js tags each control with its key; on localhost the shared ones are the defaults: input.js)
+  changed(r) { const k = r && r.inp && r.inp.dataset.key; return !!k && typeof Settings !== 'undefined' && Settings.def && k in Settings.def && Settings.get(k) !== Settings.def[k]; },
+  reset(r) { if (!this.changed(r)) return; const d = Settings.def[r.inp.dataset.key]; if (r.inp.type === 'checkbox') { r.inp.checked = !!d; r.inp.dispatchEvent(new Event('change', { bubbles: true })); } else { r.inp.value = d; r.inp.dispatchEvent(new Event('input', { bubbles: true })); r.inp.dispatchEvent(new Event('change', { bubbles: true })); } },
+  enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = r.el || document.getElementById(r.btn); if (b) b.click(); } },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
     const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];

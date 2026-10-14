@@ -22,14 +22,10 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 ```
 
 - **Deploy:** GitHub `SheruShafiq/Counterstance`, branch `main`. Vercel auto-deploys `main` to https://counterstance.vercel.app. **A push is a deploy**, and the user plays what you push.
-- **No bundler at runtime:** `index.html` loads each file in `js/` in order as a classic `<script>`. **A new JS file must be added to the `files` list in `index.html`'s boot block**, in dependency order:
-
-  ```
-  util, audio, music, input, time, render, fx, rig, dress, anims, world, level, playground, combat,
-  player, movement, heroes, vee, deflect, enemies, hazards, breakables, hud, menu, game, counters, arcade, net, abilities, clyde, cutscene, touch,
-  town, campaign, main
-  ```
-  (`index.html`'s `files` list is the truth; `node dev/check.mjs` fails if a file in `js/` is missing from it.)
+- **No bundler at runtime:** `index.html` loads each file in `js/` in order as a classic `<script>`. **A new JS file must be added to the `files` list in `index.html`'s boot block**, in dependency order.
+  (`index.html`'s `files` list is the truth; `node dev/check.mjs` fails if a file in `js/` is missing from it. The order, every file's
+  purpose and the shared systems other files call: `node dev/tools/systems.mjs`, printed at session start; the hand-kept list that
+  stood here had fallen 33 files behind, 2026-10-14.)
 
   Top-level `const` singletons are shared globals across scripts (they're *not* on `window`; the harness can still see them). If the harness needs a new global, also add it to the `expose` list in `tools/build.mjs`.
 - **Several files extend a singleton defined earlier:**
@@ -148,4 +144,6 @@ uses `crand`.** `Math.random` is shared with three.js (four draws for every new 
   4. reading it with `Settings.get('<setting>')`.
 
   The global scales `motionFx`, `flashes`, `shake` and `hitstop` should also scale any new motion, flash, shake or freeze.
+- **Built with WebGPU in mind** (the user, 2026-10-13: "all new things should be built with WebGPU in mind so less work for the future"; WebGPU waits until the looks are final, CS-139). For anything new: prefer three.js's own materials (MeshBasic/Lambert/Standard) over a hand-written ShaderMaterial; where custom shading is needed, keep the GLSL small, in one place, with its inputs as plain uniforms (no tricks with three's internal chunks: `onBeforeCompile` patches are the hardest to port); no WebGL-only extensions or `gl.` calls outside render.js; post effects as one pass each with a clear input and output. Then moving to three's WebGPURenderer is a translation to TSL node materials, not a redesign.
+- **Worker threads** (`js/jobs.js`, `js/kernels.js`): heavy math that doesn't touch the scene (a simulation, geometry, a bake) can run beside the frame. Write it as a kernel (`KERNELS.name = function name(a) {...}`: only its argument and Math, writes only into the arrays it's given), give it arrays from `Jobs.f32`/`Jobs.i32`, then `const h = Jobs.run('name', args)` early and `Jobs.join(h)` before you need the result (or `await Jobs.async('name', args)` for background work). Without isolation (or with Settings → Graphics → Worker threads off) the same kernel runs inline, so the result never differs; `node dev/check.mjs --only jobs` proves it bit for bit. The cloth is the example (dress.js clothStep/clothFinish).
 - Rendering: the scene draws into a 4× MSAA target (WebGL2). `R.render` makes sure the scene lands in that target each frame; keep that if you add passes.

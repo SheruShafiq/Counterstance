@@ -171,7 +171,6 @@ const PostShader = {
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
     uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
     uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
-    uCyc: { value: 0 }, uCycC: { value: new THREE.Vector2(0.5, 0.5) }, uCycCol: { value: new THREE.Color('#fff') },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
@@ -180,7 +179,6 @@ const PostShader = {
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
     uniform float uLine, uLineY; uniform vec3 uLineCol;
-    uniform float uCyc; uniform vec2 uCycC; uniform vec3 uCycCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     // a line of light across the whole frame (the Kagura strike, 2026-09-28): a hot core a couple of pixels thick and a soft glow
@@ -278,27 +276,11 @@ const PostShader = {
         // a parry puts the lights out, so there was almost nothing bright left for the gather to find
         col += uShaftCol * (acc / 28.0 * 3.0 + 0.32 * exp(-r * 2.2) + 0.06 * exp(-r * 9.0)) * beams * reach * uShaft;
       }
-      // the ink phrase's ring (FX.phrase): the bright things take the moment's colour, a held frame at a time, a hot core where it hit
-      if (uCyc > 0.0) { float rc = length((vUv - uCycC) * vec2(uAspect, 1.0));
-        col = mix(col, uCycCol * (0.35 + 1.3 * l), uCyc * smoothstep(0.25, 0.75, l));
-        col += uCycCol * (exp(-rc * 9.0) * 0.9 + exp(-rc * 2.5) * 0.12) * uCyc; }
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
       // impact frames: ink or paper, speed lines, one accent stroke
-      if (uImpact > 4.5) { // the ink phrase's break (FX.phrase): the world black, the bodies one hot colour, white brush chunks thrown
-        // along the blow, broken like a dry brush; every held frame is a new drawing (its own seed and angle)
-        vec3 a = uImpactCol * step(0.5, 1.0 - l) * 1.2;
-        vec2 d = (vUv - uImpactC) * vec2(uAspect, 1.0); float r = length(d), an = atan(d.y, d.x), axis = abs(cos(an - uAccentAng));
-        float wedge = smoothstep(0.7, 0.74, vnoise(an * 9.0 + uSeed) + 0.22 * axis * axis - 0.08); // a few strokes, mostly along the blow
-        float inner = 0.04 + 0.08 * vnoise(an * 5.0 + uSeed * 3.1), reach = (0.08 + 0.4 * vnoise(an * 3.0 + uSeed * 1.7) * (0.35 + 0.65 * axis)) * (0.9 + 0.2 * vnoise(an * 40.0 + uSeed));
-        float chunk = wedge * smoothstep(inner, inner + 0.015, r) * (1.0 - smoothstep(reach, reach + 0.02, r)) * step(0.35, vnoise(r * 26.0 + an * 2.0 + uSeed * 5.0));
-        a = mix(a, mix(uImpactCol, vec3(1.0, 0.97, 0.92), 1.0 - smoothstep(0.04, 0.16, r)), chunk); // white-hot only near the contact
-        if (uSpeckle > 0.5) a = mix(a, vec3(1.0), speckle(vUv, uImpactC, 16.0, 0.975, 0.0));
-        a = mix(a, vec3(1.0), (1.0 - smoothstep(0.003, 0.007, abs(dot(d, vec2(-sin(uAccentAng), cos(uAccentAng)))))) * (1.0 - smoothstep(0.0, 0.7, r)));
-        gl_FragColor = vec4(a * 1.5, 1.0); return;
-      }
       if (uImpact > 3.5) { gl_FragColor = vec4(lineLight() * 2.0, 1.0); return; } // a black card: nothing but the line
       if (uImpact > 0.5) {
         vec3 paper = vec3(0.957, 0.937, 0.894), ink = vec3(0.0);
@@ -394,7 +376,7 @@ const R = {
     const im = FX.impact;
     if (im) {
       const phase = im.t / im.dur;
-      const mode = im.mode === 'shard' ? 5 : im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
+      const mode = im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;
       this.scene.background.set('#f4efe4'); this.scene.fog.density = 0;
       for (const m of inkMats) { m.uniforms.uFlat.value = 1; m.uniforms.uFlatColor.value.set('#050407'); }
@@ -407,7 +389,7 @@ const R = {
       this.scene.fog.color.copy(World.fogColor).multiplyScalar(FX.lit);
       for (const m of inkMats) m.uniforms.uFlat.value = 0;
       P.uImpact.value = 0;
-      this.bloom.enabled = true;
+      this.bloom.enabled = Gfx.bloomOn(); // (Settings → Graphics → Bloom)
     }
     Lit.apply(FX.lit);
     // transient flash light
@@ -434,8 +416,6 @@ const R = {
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
     P.uShaft.value = 0;
-    { const cy = FX.cyc; P.uCyc.value = 0; // the ink phrase's ring: the colour steps a held frame (42 ms) at a time
-      if (cy && cy.t >= cy.delay) { const t = cy.t - cy.delay, u = t / cy.dur; P.uCyc.value = cy.a * (1 - u) * (1 - u); P.uCycCol.value.copy(cy.cols[Math.floor(t / 0.042) % cy.cols.length]); const uv = this.toUV(cy.x, cy.y, cy.z); P.uCycC.value.set(uv[0], uv[1]); } }
     P.uLine.value = 0;
     if (FX.line) { // the line: red on the black card, then white-gold, fading; it follows its world point up and down the screen
       const L = FX.line, u = L.t / L.dur; _v1.set(L.x, L.y, L.z).project(this.camera);
@@ -527,7 +507,6 @@ const Cam = {
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
     const cam = R.camera;
     this.fovBase = Settings.get('fov');
-    if (!cine) Touch.camFollow(this, P, dt); // touch assist: the camera follows you
     if (HL) { const want = Math.atan2(P.x - HL.x, P.z - HL.z); this.yaw += wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt)); } // behind you, facing it
     if (cine) {
       if (cine.cut && cine.cut !== this.lastCut) { this.lastCut = cine.cut; const ox = this.pos.x; this.pos.copy(cine.pos); this.look.copy(cine.look); FX.whip(Math.sign(cine.pos.x - ox) || 1, 0, 0.6); } // a hard cut, sold with a whip smear

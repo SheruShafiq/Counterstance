@@ -28,13 +28,14 @@ const Perf = {
       `${(1000 / avg).toFixed(0)} FPS · ${avg.toFixed(1)} ms avg · ${p95.toFixed(1)} p95 · ${worst.toFixed(1)} worst${(() => { const n = a.filter((v) => v > 50).length; return n ? ` · ${n} stall${n > 1 ? 's' : ''} over 50 ms` : ''; })()}`,
       `${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
       `${inf.memory.geometries} geometries · ${inf.memory.textures} textures · ${inf.programs ? inf.programs.length : '?'} shaders`,
-      `render scale ${pr.toFixed(2)}${typeof Touch !== 'undefined' && Touch.on ? ` · auto ${(Touch.dynScale ?? 1).toFixed(2)}` : ''} · ${this.steps} sim steps`,
+      `render ${R.renderer.domElement.width}×${R.renderer.domElement.height} (pixel ratio ${pr.toFixed(2)}${Settings.get('dynRes') ? ` · dynamic ${Gfx.dyn.toFixed(2)}` : ''}) · ${this.steps} sim steps`,
     ];
     // what the browser says sound adds after the picture (the motion manual: "audio needs its own timeline"; for CS-056's
     // calibration). Bluetooth headphones show up here as a big output figure. Safari may not report outputLatency (0).
     const ac = Sound.ctx; if (ac && ac.baseLatency !== undefined) lines.push(`audio ${(ac.baseLatency * 1000).toFixed(0)} ms base · ${ac.outputLatency ? (ac.outputLatency * 1000).toFixed(0) + ' ms output' : 'output not reported'}`);
     // the sound's own health (CS-183): cached sounds ready, the mix put back, the clock restarted, the master rebuilt
     if (ac) { const b = Sound.bakeStats(); lines.push(`sound ${b.ready} cached (${b.mb} MB)${b.queued ? ' · ' + b.queued + ' baking' : ''} · restores ${Sound.restores} · stalls ${Sound.stalls} · heals ${Sound.heals}`); }
+    if (typeof Stutter !== 'undefined') lines.push(Stutter.line()); // every long frame kept with its cause (stutter.js, CS-232)
     lines.push(`build ${buildId()}`); // which code this is (util.js buildId; a reviewer, 2026-10-12: the title showed a hash from weeks ago)
     ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
     const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
@@ -291,7 +292,7 @@ const HUD = {
     { const now = Time.real, dtr = Math.min(0.1, now - (this.lbT ?? now)); this.lbT = now; Game.tableauT = Math.max(0, (Game.tableauT || 0) - dtr);
       const want = Settings.get('cinematic') && ((Game.release && Cam.cine) || Game.tableauT > 0) ? 1 : 0;
       this.lb = want > (this.lb || 0) ? Math.min(1, (this.lb || 0) + dtr / 0.18) : Math.max(0, (this.lb || 0) - dtr / 0.3);
-      if (this.lb > 0) { const h = H * 0.12 * (want ? Ease.outCubic(this.lb) : this.lb); ctx.fillStyle = '#07060a'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); } } // 2.35:1 letterbox
+      if (this.lb > 0) { const h = H * 0.12 * (want ? Ease.outCubic(this.lb) : this.lb); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, h); ctx.fillRect(0, H - h, W, h); } } // 2.35:1 letterbox
   },
   // Big air: a tape on the right edge with the height scrolling past, and the speed (the distance, conveyed)
   drawAltimeter(ctx, W, H, s) {

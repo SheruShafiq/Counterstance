@@ -831,7 +831,7 @@ const CoopUI = {
     if (this.el) return;
     const st = document.createElement('style');
     st.textContent = `
-      #coop { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(7,6,10,0.72); z-index: 50; font: 13px/1.5 var(--mono, monospace); color: var(--paper, #f4efe4); }
+      #coop { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(0,0,0,0.72); z-index: 50; font: 13px/1.5 var(--mono, monospace); color: var(--paper, #f4efe4); }
       #coop[hidden] { display: none; }
       #coop .box { width: min(560px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: #0e0c12; border: 1px solid rgba(244,239,228,0.18); padding: 22px; box-sizing: border-box; }
       #coop h2 { margin: 0 0 4px; font: 600 18px/1.2 var(--mono, monospace); letter-spacing: 0.16em; text-transform: uppercase; }
@@ -841,17 +841,17 @@ const CoopUI = {
       #coop button { padding: 11px 16px; font-size: 12px; }
       #coop button.alt { background: transparent; color: var(--paper, #f4efe4); box-shadow: inset 0 0 0 1px rgba(244,239,228,0.35); }
       #coop button.small { padding: 7px 11px; font-size: 11px; }
-      #coop input.field { flex: 1; min-width: 140px; background: #07060a; color: #f4efe4; border: 1px solid rgba(244,239,228,0.3); font: 600 20px/1 var(--mono, monospace); letter-spacing: 0.18em; text-transform: uppercase; padding: 10px 12px; box-sizing: border-box; }
+      #coop input.field { flex: 1; min-width: 140px; background: #000; color: #f4efe4; border: 1px solid rgba(244,239,228,0.3); font: 600 20px/1 var(--mono, monospace); letter-spacing: 0.18em; text-transform: uppercase; padding: 10px 12px; box-sizing: border-box; }
       #coop input.name { font-size: 14px; letter-spacing: 0.1em; padding: 8px 10px; }
       #coop label.lab { width: 64px; color: rgba(244,239,228,0.55); font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; }
-      #coop textarea { width: 100%; box-sizing: border-box; height: 84px; resize: vertical; background: #07060a; color: #f4efe4; border: 1px solid rgba(244,239,228,0.25); font: 11px/1.4 var(--mono, monospace); padding: 8px; word-break: break-all; }
+      #coop textarea { width: 100%; box-sizing: border-box; height: 84px; resize: vertical; background: #000; color: #f4efe4; border: 1px solid rgba(244,239,228,0.25); font: 11px/1.4 var(--mono, monospace); padding: 8px; word-break: break-all; }
       #coop .step { margin-top: 14px; }
       #coop .step[hidden] { display: none; }
       #coop .status { margin-top: 14px; color: var(--gold, #ffcf5a); min-height: 1.5em; }
       #coop .k { color: var(--gold, #ffcf5a); }
       #coop .how { margin-top: 14px; padding-top: 10px; border-top: 1px solid rgba(244,239,228,0.12); color: rgba(244,239,228,0.6); font-size: 12px; }
       #coop .how b { color: #ff8fb0; font-weight: 600; }
-      #co-badge { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--mono, monospace); letter-spacing: 0.14em; color: #ff8fb0; background: rgba(7,6,10,0.55); padding: 6px 10px; z-index: 40; pointer-events: none; }
+      #co-badge { position: fixed; top: 10px; left: 50%; transform: translateX(-50%); font: 600 11px/1 var(--mono, monospace); letter-spacing: 0.14em; color: #ff8fb0; background: rgba(0,0,0,0.55); padding: 6px 10px; z-index: 40; pointer-events: none; }
       #co-badge[hidden] { display: none; }
       @media (max-height: 520px) { #coop .box { padding: 14px; } #coop .how, #coop #co-manual, #coop > .box > p { display: none; } #coop .row { margin: 8px 0; } #coop input.field { font-size: 17px; padding: 8px 10px; } }`;
     document.head.appendChild(st);

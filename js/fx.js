@@ -70,6 +70,14 @@ function makeQuadSystem(cap, blending) {
 }
 
 const _c = new THREE.Color();
+// a colour string to its linear RGB, parsed once (CS-139, 2026-10-12: FX.sync parsed every particle's CSS colour every frame, ~1-3 ms of a
+// fight's CPU; the same values, cached). Strings mixed on the fly (mixHex) are many, so the cache starts over past 4096.
+const _lin = new Map();
+// an instanced mesh's live part uploaded, not its whole capacity (CS-139: 1,400 ghost and 500 shard matrices went up every frame, alive or not)
+function upAttr(a, n) { if (!a || (n === 0 && !a._n)) return; a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; a._n = n; }
+function upInst(M, n) { upAttr(M.instanceMatrix, n); upAttr(M.instanceColor, n); }
+function linRGB(col) { if (typeof col !== 'string') { _c.set(col); return [_c.r, _c.g, _c.b]; } let v = _lin.get(col); if (!v) { _c.set(col); v = [_c.r, _c.g, _c.b]; if (_lin.size > 4096) _lin.clear(); _lin.set(col, v); } return v; }
+const _sm4 = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _se = new THREE.Euler(), _ssc = new THREE.Vector3(), _sps = new THREE.Vector3(), _sup = new THREE.Vector3(0, 1, 0), _sdir = new THREE.Vector3(), _smid = new THREE.Vector3();
 const FX = {
   list: [],       // particles
   ghosts: [],
@@ -102,7 +110,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.cyc = null; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -301,38 +309,6 @@ const FX = {
     }
   },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
-  // The ink phrase (FB-597 to 599, 2026-10-12: @yablochyizombie's bird putting its foot down; the user: "understand the idea beneath
-  // it ... Extreme moments ... figure out the rest on your own"). An extreme moment told as one phrase in order, not everything at
-  // once: the BREAK (three held frames, each a new drawing: the world black, the bodies one hot colour, white brush chunks thrown
-  // along the blow), the RING (the bright things walk through the moment's colours a held frame at a time, a hot core where it hit),
-  // the WIRE (the energy collapsing into one line of light through the contact) and the ECHO (the body's outline left behind, fading).
-  // kind: counter · land (a contact: the whole phrase) · launch · rush (the body leaving: no break, you still see where you go).
-  // k 0..1 how extreme; col the moment's colour; dx, dz its direction. Pause → Try options → Ink phrase (off by default).
-  // The screen is each machine's own: a partner's copy (Net.replaying) draws only the wire and the echo.
-  phraseAt: -9, cyc: null,
-  phrase(x, y, z, kind, k = 1, col = '#ffcf5a', dx = 0, dz = 1) {
-    const V = Variant.get('inkPhrase'); if (V === 'off') return;
-    const contact = kind === 'counter' || kind === 'land', mine = !Net.replaying, fl = Settings.get('flashes');
-    const c0 = new THREE.Color(col), hsl = c0.getHSL({}), hue = (d, s, l) => new THREE.Color().setHSL((hsl.h + d + 1) % 1, s, l);
-    if (mine && contact && Settings.get('inkFrames') && fl >= 0.5 && Time.real - this.phraseAt > 0.8) { // the break: never more than one a second (flashes)
-      this.phraseAt = Time.real; const a = crand(-0.5, 0.5);
-      for (const [i, c] of [col, '#ffffff', '#' + hue(-0.04, 1, 0.45).getHexString()].entries()) this.impactFrame(x, y, z, { dur: 0.042, mode: 'shard', color: c, ang: a + i * crand(0.5, 1.2), chain: true });
-    }
-    if (mine && V !== 'crackle' && fl > 0) // the ring: the moment's colour, its neighbours, white-hot, back
-      this.cyc = { t: 0, delay: contact ? 0.13 : 0, dur: contact ? 0.38 : 0.2, a: (contact ? 1 : 0.5) * (0.6 + 0.4 * k) * fl, x, y, z,
-        cols: [c0, hue(0.05, 1, 0.6), new THREE.Color('#fff4e0'), hue(-0.05, 1, 0.55), c0, hue(0, 1, 0.35)] };
-    if (V !== 'phrase') return;
-    const L = Math.hypot(dx, dz) || 1, ux = dx / L, uz = dz / L, gy = contact ? World.groundAt(x, z, y + 1) : y, g = Number.isFinite(gy) ? gy + 0.04 : y;
-    if (kind === 'rush') { // dry brush left behind: streaks along the way you came
-      for (let i = 0; i < 5; i++) { const s = crand(-0.5, 0.5), b = crand(0.3, 1), l = crand(2, 4) * (0.7 + 0.5 * k); this.slashLine(x - uz * s - ux * b, y + crand(0.2, 1.6), z + ux * s - uz * b, x - uz * s - ux * (b + l), y + crand(0.2, 1.6), z + ux * s - uz * (b + l), { color: i % 2 ? col : '#ffffff', width: 0.025, life: crand(0.2, 0.32) }); }
-    } else { // the wire: one line of light through the contact, across the blow
-      const w = (contact ? 4 : 2) + 6 * k, d = contact ? 0.12 : 0;
-      this.slashLine(x - uz * w, g, z + ux * w, x + uz * w, g, z - ux * w, { color: col, width: 0.16, life: 0.3, delay: d });
-      this.slashLine(x - uz * w * 0.8, g, z + ux * w * 0.8, x + uz * w * 0.8, g, z - ux * w * 0.8, { color: '#ffffff', width: 0.04, life: 0.5, delay: d });
-    }
-    const ent = mine ? (typeof Player !== 'undefined' ? Player : null) : (typeof Partner !== 'undefined' ? Partner : null);
-    if (ent) this.ghost(ent, col, 0.55, contact ? 0.5 : 0.4); // the echo: where the body was at the moment
-  },
   ghost(ent, color, alpha = 0.5, life = 0.25) {
     if (!ent.fig || !ent.fig.segs) return;
     this.ghosts.push({ segs: ent.fig.segs.map((s) => [s[0].clone(), s[1].clone(), s[2]]), color: new THREE.Color(color), a0: alpha, alpha, life, max: life });
@@ -401,7 +377,6 @@ const FX = {
     this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
-    if (this.cyc) { this.cyc.t += dtReal; if (this.cyc.t >= this.cyc.delay + this.cyc.dur) this.cyc = null; }
     this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.line) { this.line.t += dtReal; if (this.line.t >= this.line.dur) this.line = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
@@ -426,19 +401,19 @@ const FX = {
       a.iPos.array[i * 3] = x; a.iPos.array[i * 3 + 1] = y; a.iPos.array[i * 3 + 2] = z;
       a.iDir.array[i * 3] = dx; a.iDir.array[i * 3 + 1] = dy; a.iDir.array[i * 3 + 2] = dz;
       a.iSize.array[i * 2] = sx; a.iSize.array[i * 2 + 1] = sy;
-      if (typeof col === 'string') { _c.set(col); a.iCol.array[i * 4] = _c.r; a.iCol.array[i * 4 + 1] = _c.g; a.iCol.array[i * 4 + 2] = _c.b; }
+      if (typeof col === 'string') { const v = linRGB(col); a.iCol.array[i * 4] = v[0]; a.iCol.array[i * 4 + 1] = v[1]; a.iCol.array[i * 4 + 2] = v[2]; }
       else { a.iCol.array[i * 4] = col[0]; a.iCol.array[i * 4 + 1] = col[1]; a.iCol.array[i * 4 + 2] = col[2]; } // linear HDR
       a.iCol.array[i * 4 + 3] = alpha;
       a.iMisc.array[i * 3] = type; a.iMisc.array[i * 3 + 1] = rot; a.iMisc.array[i * 3 + 2] = thick;
     };
     let sh = 0;
-    const SM = this.shardMesh, m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new V3(), ps = new V3();
+    const SM = this.shardMesh, m4 = _sm4, q = _sq, e = _se, sc = _ssc, ps = _sps; // (module temps: no allocation a frame)
     for (const p of this.list) {
       const a = clamp01(p.life / p.max);
       if (p.shard) {
         if (sh >= 500) continue;
         e.set(p.rx, p.ry, 0); q.setFromEuler(e); sc.setScalar(p.size * Math.min(1, a * 3)); ps.set(p.x, p.y, p.z);
-        m4.compose(ps, q, sc); SM.setMatrixAt(sh, m4); _c.set(p.color); SM.setColorAt(sh, _c); sh++;
+        m4.compose(ps, q, sc); SM.setMatrixAt(sh, m4); { const v = linRGB(p.color); _c.setRGB(v[0], v[1], v[2], THREE.LinearSRGBColorSpace); } SM.setColorAt(sh, _c); sh++;
         continue;
       }
       const S = p.add ? A : N;
@@ -483,10 +458,10 @@ const FX = {
     for (const q of this.now) push(q.add ? A : N, q.x, q.y, q.z, q.dir ? q.dir[0] : 0, q.dir ? q.dir[1] : 0, q.dir ? q.dir[2] : 0, q.sx, q.sy, q.color, q.alpha, q.type, q.rot, q.thick);
     this.now.length = 0;
     for (const S of [A, N]) { S.g.instanceCount = S.n; for (const k in S.at) { S.at[k].needsUpdate = true; S.at[k].addUpdateRange ? (S.at[k].clearUpdateRanges(), S.at[k].addUpdateRange(0, S.n * S.at[k].itemSize)) : null; } }
-    SM.count = sh; SM.instanceMatrix.needsUpdate = true; if (SM.instanceColor) SM.instanceColor.needsUpdate = true;
+    SM.count = sh; upInst(SM, sh);
     // ghosts
     const G = this.ghostMesh; let gi = 0;
-    const up = new V3(0, 1, 0), dir = new V3(), mid = new V3();
+    const up = _sup, dir = _sdir, mid = _smid;
     for (const g of this.ghosts) {
       for (const s of g.segs) {
         if (gi >= 1400) break;
@@ -498,7 +473,7 @@ const FX = {
         _c.copy(g.color).multiplyScalar(g.alpha); G.setColorAt(gi, _c); gi++;
       }
     }
-    G.count = gi; G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true;
+    G.count = gi; upInst(G, gi);
   },
 };
 
@@ -603,8 +578,8 @@ const Decals = {
       at.iPos.setXYZ(n, d.x, d.y, d.z); at.iCol.setXYZW(n, d.col.r, d.col.g, d.col.b, d.alpha * fade); at.iMisc.setXYZW(n, s, d.rot, d.kind, d.seed); at.iHeat.setX(n, d.heat);
       n++;
     }
-    this.list = this.list.filter((d) => d.t <= d.life); if (this.i >= this.list.length) this.i = 0;
-    g.instanceCount = n; for (const k in at) at[k].needsUpdate = true;
+    if (n < this.list.length) { this.list = this.list.filter((d) => d.t <= d.life); if (this.i >= this.list.length) this.i = 0; } // (only when one ran out: no new list a frame)
+    g.instanceCount = n; for (const k in at) upAttr(at[k], n); // the live part only (CS-139)
   },
   clear() { this.list.length = 0; this.i = 0; if (this.sys) this.sys.g.instanceCount = 0; },
 };

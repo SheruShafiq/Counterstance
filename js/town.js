@@ -181,7 +181,8 @@ const TownArt = {
     const owned=new Set(this.mats);
     if(World.G)World.G.traverse(o=>{if(o.isInstancedMesh && owned.has(o.material))o.dispose();});
     Lit.items=Lit.items.filter(it=>!owned.has(it.o));
-    for(const m of this.mats)m.dispose();for(const t of this.textures)t.dispose();
+    for(const t of this.textures)t.dispose(); // (the materials aren't disposed, CS-139, 2026-10-13: that deleted their compiled shaders, so every district
+    // recompiled them on each visit, and the launch's shader burn couldn't keep them; three.js shares a program by key, so this keeps ~13, not one a visit)
     this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.minute=-1;TownStructure.clear();
   },
   material(key) {
@@ -197,7 +198,9 @@ const TownArt = {
   beam(a,b,w,mat='metal',parent=null) {const d=new THREE.Vector3().subVectors(new THREE.Vector3(...b),new THREE.Vector3(...a)), q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),d.clone().normalize()),e=new THREE.Euler().setFromQuaternion(q);return this.box((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,w,d.length(),w,mat,false,{rx:e.x,ry:e.y,rz:e.z,supports:parent?[parent]:[]});},
   sign(text,x,y,z,w=8,h=1.3,color='#ffc779',yaw=0,clock=false,parent=null) {
     const c=document.createElement('canvas');c.width=1024;c.height=160;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);
-    const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide}),'color');this.mats.push(mat);
+    // (forceSinglePass, CS-139, 2026-10-12: a flat sign's two sides never overlap, and three.js's two-pass transparent DoubleSide rebuilt
+    // these materials' program lookup twice a frame, 16 signs ~0.6 ms of the town's CPU)
+    const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}),'color');this.mats.push(mat);
     const key='sign'+this.textures.length;this.palette[key]=mat;this.colors[key]=color;
     const supports=parent?[parent]:[this.box(x-w*.45,y/2,z+.15,.12,y,.12,'metal'),this.box(x+w*.45,y/2,z+.15,.12,y,.12,'metal')];
     const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});

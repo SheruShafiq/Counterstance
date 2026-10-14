@@ -1,0 +1,8 @@
+{
+  // Counterstance has no formatter: never format on save (the files' dense style is the house style, AGENTS §4)
+  "editor.formatOnSave": false,
+  "editor.formatOnPaste": false,
+  // 400 MB of harness screenshots, the built single file and history: out of search and the file watcher
+  "search.exclude": { "dev/shots": true, "dist": true, "docs/archive": true, "music": true },
+  "files.watcherExclude": { "**/dev/shots/**": true, "**/dist/**": true, "**/music/**": true }
+}

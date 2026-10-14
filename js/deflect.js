@@ -39,7 +39,7 @@ const Deflect = {
     // 0 none (his: the flash, the sparks, the ring and the freeze still sell it; rule 3's exception, the user's)
     const pk = clamp01(Settings.get(P.def.parryDark || 'parryDarkVee') ?? 0.5), blackout = (t) => { if (pk <= 0.001) return; FX.blackout(t * pk); FX.darkLift = Math.max(FX.darkLift, (1 - pk) * 0.45); };
     const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
-    const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(Math.min(t, PARRY_FREEZE_CAP)); // one short stop for every parry: never a hitch in the rhythm
+    const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(t, PARRY_FREEZE_CAP); // one short stop for every parry: never a hitch in the rhythm (capped after the hit-stop slider)
     switch (cls) {
       case 'light': {
         freeze(PARRY_FREEZE); blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
@@ -100,7 +100,7 @@ const Deflect = {
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
         if (first) { freeze(0.05); blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
         else { blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
-        FX.weld(x, y, z, 14, { dir: [-ix, 0.3, -iz], spread: 1.4, speed: [3, 9] });
+        FX.weld(x, y, z, own ? 5 : 14, { dir: [-ix, 0.3, -iz], spread: own ? 0.8 : 1.4, speed: [3, 9] }); // (on a palm, a few, thrown back past him: fourteen at his hand buried Clyde in white, 2026-10-13)
         break;
       }
       case 'bolt': { // lightning caught on the blade: it crawls down the body and grounds out

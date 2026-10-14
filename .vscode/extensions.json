@@ -1,0 +1,4 @@
+{
+  // GLSL in the /* glsl */ shader strings, errors on their line, the agent
+  "recommendations": ["raczzalan.webgl-glsl-editor", "usernamehw.errorlens", "anthropic.claude-code"]
+}

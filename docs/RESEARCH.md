@@ -1711,3 +1711,156 @@ submission 3 to 4, the HUD 1.2 to 1.9; the simulation under 1):
 ## Supplemental pose springs (2026-10-13, CS-234)
 
 Implementation references: Daniel Holden's [Spring-It-On](https://theorangeduck.com/page/spring-roll-call) for the exact critically damped spring update, and [Inertialization transition cost](https://theorangeduck.com/page/inertialization-transition-cost) for thinking about continuity of motion at a transition. Our existing authored evaluator already carries clip velocity; this experiment adds bounded support/load offsets and force response on a separate visual pose, not a replacement evaluator. A transition must not carry the same force twice. The step-size and transition regression checks are in `dev/checks.js`; no claim of motion matching or a full physical character simulation.
+
+## Phone controls: Genshin Impact and Zenless Zone Zero, PUBG Mobile, Fortnite and Call of Duty Mobile (2026-10-13, night, CS-119, FB-708)
+
+The user: "use PUBG/Fortnite mobile and Genshin's control scheme as your standard. Ditch both Classic and Modern ... Just recreate" them.
+Researched before building (two research passes; most sources are guides from 2019 to 2024, no source gives button sizes in pixels).
+
+**Genshin Impact** ([GameWith](https://gamewith.net/genshin-impact/article/show/40478), [TouchTapPlay](https://www.touchtapplay.com/genshin-impact-mobile-controls-and-settings/),
+[GuruGamer on gliding](https://gurugamer.com/mobile-games/how-to-glide-upwards-in-genshin-impact-19085/amp), [BlueStacks on climbing](https://www.bluestacks.com/blog/game-guides/genshin-impact/gi-exploration-guide-en.html)):
+a fixed stick on the left; Normal Attack in the bottom-right (tap: the combo; hold: the charged attack); the Elemental Skill to its left
+(tap or hold), the Burst further left, its energy shown on the button and glowing when ready; Sprint in the corner (a press at the right
+moment dodges); Jump on the right edge (pressed again in the air: the glider); the party's portraits on the right edge, a tap swaps (a
+portrait whose burst is ready glows); attack in the air from height is the plunge; climbing is walking into a wall; a second finger turns
+the camera. A critique after launch wanted a floating stick ([Destructoid](https://vip-develop.destructoid.com/?p=260491)).
+**Zenless Zone Zero** ([GamesFuze](https://gamesfuze.com/guides/complete-combat-guide-for-zenless-zone-zero/), [HostedGG](https://hostedgg.com/blog/zenless-zone-zero-assist-dodge-parry-guide),
+[Siliconera](https://www.siliconera.com/hoyoverse-explains-how-zenless-zone-zero-combat-gameplay-works/)): the buttons in a bottom-right
+cluster; the perfect dodge in the last ~0.2 s before contact; a flash of colour on the thing that answers (yellow: swap in for the parry
+assist; red: dodge); the ultimate gated by a meter on its button.
+**PUBG Mobile** ([PocketGamer](https://www.pocketgamer.com/pubg-mobile/pubg-mobile-cheats-and-tips-everything-you-need-to-adjust-to-mobile-pubg/),
+[Gfinity](https://www.gfinityesports.com/article/pubg-mobile-how-to-lean-leaning-guide-tutorial-player-unknowns-battlegrounds), [GuruGamer](https://gurugamer.com/mobile-games/firing-modes-in-pubg-and-how-to-use-them-6346/amp)):
+the stick on the left; a fire button on the right edge, and a second one on the left ("pretty much essential when aiming"); aim with the
+right thumb's drag; at a full push a lock appears over the stick, drag onto it and lift, and the run keeps going (the sprint lock); the
+free-look eye; drag, resize, transparency and three saved layouts in the editor.
+**Fortnite** ([Epic, touch controls](https://dev.epicgames.com/documentation/en-us/fortnite/developer-customizable-touchscreen-controls-in-fortnite),
+[accessible.games on its HUD tool](https://accessible.games/accessible-player-experiences/access-patterns/personal-interface/)): Auto Fire,
+Tap Anywhere or a dedicated button; touch area and icon size set apart; Combat and Build layouts; never hide a control the game needs.
+**Call of Duty Mobile** ([Activision](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls),
+[Outsider Gaming](https://outsidergaming.com/call-of-duty-mobile-complete-controls-guide/)): Simple (auto-fire) or Advanced; the
+bottom-right kneel button slides when tapped at a sprint and goes prone when held; the jump button mantles by a ledge; a full push sprints.
+
+**What we built from it** (js/touch.js; the user's "respectively" read as the shooter for Clyde and the action game for Vee, and either
+scheme can be picked for either hero in Settings → Touch): ACTION for Vee (the thumb's arc: Parry in the corner, the biggest, since
+our core is the parry; Attack beside it, tap or hold, in the air the air string or the plunge; Dash the sprint and the dodge; Jump;
+Crouch its own button, held in the air the dive; Hook; the Counter wearing the Weight as the burst's ring, glowing when it's affordable;
+the Ability); SHOOTER for Clyde (a big Fire where the aiming thumb is, a second Fire on the left by the stick, Crouch in the corner
+(CoD's kneel: at a sprint a slide, held in the air his meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the
+Counter, the Ability). Both: a floating stick, full tilt sprints, PUBG's sprint lock, a drag anywhere else is the camera (it never turns
+by itself: rule 5), a tap on an enemy locks on, Genshin's swap portrait in the Playground, climbing by walking into walls; no context
+button and no auto-play (Modern's auto combo, auto Counter, wider parry and the camera that followed were rejected with it). Left for
+later, if asked: auto-fire as an option for Clyde (Fortnite's default for newcomers), ZZZ's coloured flash on the button that answers.
+
+## The web swing: Insomniac's Spider-Man, for the phone's grapple (2026-10-13, night, CS-119, FB-685)
+
+The user: "its supposed to auto aim me to the ideal point always to get me a full spiderman swing". Insomniac hasn't published its anchor
+logic (the GDC 2019 talk "Concrete Jungle Gym" is behind a login); what's public: holding the trigger, the game "looks for an object
+nearby to shoot a web at" ([Game Developer](https://gamedeveloper.com/design/making-insomniac-s-i-spider-man-i-do-what-a-spider-can));
+the engine "maps the whole building", and the point comes from the heading, the steering and the buildings round you
+([The Ringer](https://www.theringer.com/2018/9/24/video-games/marvels-spider-man-swing-success)); webs attach to buildings, never the sky
+([PlayStation Blog](https://blog.playstation.com/?p=191925)); near the street the web shortens, facades push you out, no input bends the
+arc to a straight line ([Game Developer's analysis](https://www.gamedeveloper.com/design/marvel-s-spider-man-design-analysis)); players
+"don't need to time when the web sticks" but do time the release ([NME](https://www.nme.com/features/how-the-web-swinging-of-marvels-spider-man-makes-its-superhero-fantasy-soar-3287136)).
+Spider-Man 2: a steering assist and a launch boost ([GamingBolt](https://gamingbolt.com/marvels-spider-man-2-developer-confirms-fall-damage-and-swing-steering-assist-settings),
+[EGMNow](https://egmnow.com/marvels-spider-man-2-with-great-power-comes-way-faster-swinging/)). A devlog that weighed auto-picking the
+point ([Shutdown](https://thesenate2002.itch.io/shutdown/devlog/503831/grapple-hook-swing-optimal-attach-point)).
+
+**What we built** (js/movement.js `swingAnchor`, `stateSwing`; the desktop's Pathfinder hook on X untouched, approved): hold Hook on a
+phone. The anchor is the game's: every rooftop edge in reach (World's 8 m bands, the high boxes only), the heading and a little either
+side of it tried so the line you swing along passes the building instead of running into it (a pendulum goes under its anchor: the first
+build swung Vee into the tower), scored by how far ahead, how high, how far to the side; the rope keeps its length (no reel) and is
+shortened so the arc clears the street (from a roof, the bite hauls you up to it first). Gravity carries you through the bottom, each
+drop adds a little speed up to ~30 m/s, the stick steers, and letting go keeps every bit of it (rising, a little lift). Held through the
+arc's forward end, it lets go and bites the next rooftop by itself, and held off the rope (a wall run, a jump, back on a roof) it looks
+again every 0.2 s: in Tombaugh, held from Chapel Square, four rooftops in a row, 106 m. No charges for the swing: the hold is its cost.
+
+## Settings that show what they do: The Last of Us Part I on PC, and the menus around it (2026-10-14, CS-139, FB-691)
+
+The user, 2026-10-13: "There's an image and it takes real time effects of your settings, the picture selected to show per setting must be
+tailor made for that setting ... I keep asking you, please do proper research into the last of us's remake settings on PC" (the entry of
+2026-10-12, "Graphics menus", had said the previews were "from memory: the sources found don't show them", and built an A/B wipe from that).
+
+- **The Last of Us Part I, PC (2023):** "Clicking on each option gives you a comparison image on the right" ([GamingBolt](https://gamingbolt.com/the-last-of-us-part-1-pc-graphics-analysis-what-is-going-on-with-the-pc-port));
+  options explained "in text and pictures" ([PCGH](https://www.pcgameshardware.de/The-Last-of-Us-Part-1-Spiel-73749/Specials/CPU-und-GPU-Benchmarks-Technik-Test-Check-1423635/)).
+  Patch 1.0.4.0 "Added descriptions in the Graphics menus to better explain when certain settings may affect another" and made the VRAM bar
+  at the top of the menu read true ([mobiflip, quoting Naughty Dog](https://www.mobiflip.de/?p=436721)); each option says which hardware it
+  costs and how much ([Magnetic](https://magneticmag.com/2023/04/the-last-of-us-part-1-pc-review-a-disasterpiece-of-a-masterpiece/)).
+  Whether the pictures are stills or live renders, no source says.
+- **Ghost of Tsushima, PC:** the change shown "on the fly" in one fixed scene behind the menu ([GamingBolt](https://gamingbolt.com/ghost-of-tsushima-pc-vs-ps5-graphics-comparison-performance-visual-parameters-and-more)).
+  **Ratchet & Clank: Rift Apart, PC:** changes "in real-time" ([GamingBolt](https://gamingbolt.com/ratchet-and-clank-rift-apart-pc-vs-ps5-improvements-performance-and-more)),
+  but in a separate menu, which a review faulted for the back-and-forth ([Player2](https://www.player2.net.au/2023/08/ratchet-clank-rift-apart-pc-review-amazing-adventure-acceptable-port/)).
+  **Resident Evil 2 (2019):** a picture and a cost bar per setting, applied without a restart ([Kotaku](https://kotaku.com/resident-evil-2-remake-on-pc-has-a-fantastic-graphics-m-1832085885)).
+  **Digital Foundry** asks for "visually responsive graphical options" and faulted Redfall for "no preview screens showcasing how changing the
+  options affect the game's visual quality" ([Wccftech, quoting DF](https://wccftech.com/redfall-is-yet-another-poor-pc-port-according-to-digital-foundrys-analysis/amp/)).
+- **Corrected:** The Last of Us Part II's accessibility menu doesn't play a video per option (the videos are on the PlayStation Blog's post).
+
+**What we built** (js/preview.js, js/shell.js): beside the list, on the same screen (The Last of Us's placement), a window into the game
+itself: a hole cut in the menu, the camera aimed so the hero sits in it, framed for the window, and drawn by the game's own renderer with
+every setting as it is (Ghost's live change). Each row has its own shot and its own moment, looped: the parry for the darkness, the flashes,
+the ink frames; a cut landing for the damage numbers, the hit-stop, the shake, the zoom blur; the roof cracking for the marks; the lamp in the
+rain; the game's own camera for the field of view and the camera's distance; a close-up for the antialiasing, the lines on the heroes and the
+cloth. The rows you hear play a parry; the ones that change how it runs say so in words. Graphics keeps its measured cost per option
+(Measure every option: The Last of Us's and RE2's cost per option, in milliseconds, since our limit is time, not memory). The A/B wipe went
+(and with it a stall: every graphics change re-rendered ~90 frames to build it). On a phone, the sections are tabs along the top and the
+preview sits beside the list. Not built: a picture for the title when no fight is paused (it films the hero the title stands in front of).
+
+## Grey's reel: the ronin with Salvador Avila's 2D effects, and the hold (2026-10-14, FB-733)
+
+- **The source:** https://x.com/A_Grey_Person/status/2110130711399448689, a 3D animator's 63 s highlight reel (24 fps; `docs/refs/x/`,
+  the key frames in `agreyperson-2110130711399448689-keys.png`). About ten pieces: a Ganondorf-like ronin with a katana, its 2D effects by
+  Salvador Avila (0 to 8.5 s, the one for us), Sonic, Rollin' Rascal (Curiomatic), a parkour course (Coloso), Marvel Animation (Stellar), a
+  dialogue scene, Shadow, Mega Man, Break the Night (aucritas), Samus against a boss. The user: "yet another excellent little clip to study".
+- **The ronin, frame by frame** (on a flat grey stage, so the 2D effects carry everything): a purple-lightning strike, its shards gone in 5
+  frames · a sweep: **one frame where the blade is a solid black-and-white crescent**, then 2 frames of yellow shards along the cut and thin
+  white wind arcs · **then he holds the follow-through for about 14 frames (0.6 s) while the dummy keeps flying at full speed** · a dash
+  with flat cel dust puffs, an uppercut (one crescent frame again), another hold · an air string, a hit every 5 to 6 frames, ending on one
+  big yellow crescent burst · a dive: a single white streak, then a crash of flat two-tone dust clouds and black and white chunks that
+  hang for a second · the finisher: a low close-up, the blade drawn slowly while purple lightning crawls along it (0.9 s), one white
+  slash across the frame, black with a red star, white with his black silhouette and a red sigil, **ten frames of red brush strokes
+  filling the screen, which tear away to reveal him already in the after-pose** · a second charge where **the grey world dims to near
+  black while he crouches**, then a thrust: manga focus lines, a purple cross star on black, white, and back wide, the dust exploding and
+  the rocks hanging in the air.
+- **What makes it work:** (1) **the hold belongs to the body, not the clock:** the hero freezes in his finished pose while the world (the
+  target, the rocks, the dust) keeps moving at full speed, so the hit reads as done and weighty with no slow motion at all; (2) **the swing
+  is one drawn shape, not a trail:** the blade's whole path appears for one frame as a solid crescent, then only thin echoes; (3) every
+  effect is short (2 to 5 frames) and points along the blow; (4) the rhythm: quick hits on 5 to 6 frame beats, then one big one, then
+  stillness; (5) the big moment is an ordered phrase (charge, dark, cut, black, white, colour, reveal), the same grammar as the bird
+  (above); (6) **the reveal**: the colour wipe hides the in-between, so the next thing seen is the finished pose; (7) **the light leaves
+  during the charge**, before the blow.
+- **What we already have:** the ordered phrase (Ink phrase, `FX.phrase`, behind its flag), lights out on the parry, Vee's ink brush trails
+  (FB-565), flat dust and debris, spark fans. **What we lack:** the body-only hold (the research bible's "presentation-only holds for co-op",
+  CS-043 to 048, never built), the one-frame crescent smear ("blade arcs that linger", CI-15, not built), the colour wipe that reveals, and
+  the world dimming during a held charge.
+- **The parkour (Coloso, 27.9 to 33.1 s), the posing** (the user: "did you learn nothing from the parkour pass? The posing?"; missed
+  in the first pass, which looked at it at 6 fps for effects): a grey mannequin with no effects that still reads, which is our ink-black
+  heroes' case exactly. A sprint with a near-150° stride, a slide onto one knee and a launch that is one straight line from foot to
+  head (frame 47), a tucked leap, a sprawled landing that skids 15 frames on a spread planted hand, a push up into a crouch that gathers
+  12 frames, a pencil-straight jump, a slow tucked turn at the apex while the sky goes to night, the arms overhead until the feet land,
+  a deep crouch held to the end. The rules drawn from it and the ronin are in `docs/guide/animation.md` (for CS-207).
+- **For our dark look:** his smears are black on grey; ours have to be the inverse (bright on black, amber or the moment's colour), and
+  the flat dust becomes dark ink with an amber rim.
+
+## Breakdown poses: ABA against ABCA, and the gradient that avoids grey (2026-10-14, FB-738, FB-740)
+
+- **The sources:** a thread the user found after the trailer. @SilencedVouivre (https://x.com/SilencedVouivre, 2026-10-12): a gradient
+  tutorial's tip, a straight blend between two colours (blue to yellow) cuts through the middle of the RGB cube, where the greys are,
+  so the gradient goes muddy; route it through a third colour on the cube's outside (blue, then green, then yellow) and it stays vivid.
+  Austin Hardwicke (@chompotron, an animator) quoted it: "This is also why breakdown poses in animation are important", then "Going
+  from pose A to pose B works alright, but adding in a pose C can really make an animation shine", with a 57 s clip
+  (https://x.com/chompotron/status/2109921901544178062, `docs/refs/x/chompotron-2109921901544178062.mp4`) from GDC 2016's Animation
+  Bootcamp panel "Tricks of the Trade" ([GDC Vault](https://gdcvault.com/play/1023116/Animation-Bootcamp-Tricks-of-the),
+  [80.lv's summary](https://80.lv/articles/animation-tips-from-riot-games-5th-cell-ilm-and-epic-games); six animators, three tricks
+  each, hosted by Riot's Alex Lehmann): its "Trick #01: ABA vs ABCA", on a League of Legends champion (the slide credits Riot Games).
+- **The trick:** an attack from the ready pose A to the strike B and straight back to A rewinds along the same path: it reads
+  mechanical, like a tape played backwards. Add C, a recovery pose that is neither A nor B (here lower, compressed, the weight
+  caught and the blades drawn in), and go A, B, C, A: the return takes a different road, the motion becomes a loop (an arc), and the
+  strike reads as having cost something. Played side by side, ABCA is visibly heavier and more alive with the same A and B.
+- **Why the two tips are one:** a straight blend between two states passes through the dull middle (grey in colour, a halfway pose
+  in motion: neither the ready nor the strike, the "half-to-half" of `docs/guide/animation.md` rule 2). A third state off the line
+  bends the path round the outside, where it stays saturated.
+- **For us:** our evaluator runs one curve per channel through the keys (CS-207), so a clip whose last key is its first pose
+  retraces the way it came unless a key in between sends it elsewhere. pose-read can catch it (a check proposed in CS-238: the
+  return path overlapping the strike path). The rule is in `docs/guide/animation.md`. **Colours:** our only colour blends in code are
+  the blade's tint (player.js and net.js: blue-grey toward amber with the streak, toward ice cyan with the glow); amber to cyan does
+  cross the grey axis, but at its HDR brightness the middle reads white-hot, which is the look we want for a hot blade, so nothing
+  to fix. The Ink phrase's colour ring steps hues frame by frame (no blend), the same idea done right. Shaders not audited.

@@ -11,7 +11,6 @@ wrap(Destruct, 'update', 'Destruct.update'); wrap(Decals, 'update', 'Decals.upda
 for (const k of Object.keys(Sound)) if (typeof Sound[k] === 'function' && !/^(tick|update|strainHold|rushHum|diveDrone|bed)/.test(k)) wrap(Sound, k, 'Sound.' + k);
 const gl = R.renderer.getContext(), px = new Uint8Array(4);
 __reseed(7); Game.start(1); __run(0.4); if (hero !== 'vee') Player.setHero(hero, true); __run(0.5);
-Variant.v.inkPhrase = ARGS.opt || 'off';
 const runs = +(ARGS.runs || 2), res = [];
 for (let run = 0; run < runs; run++) {
 Player.x = 0; Player.z = 6 + run * 12; Player.y = H; Player.vy = 0; Player.onGround = false; Player.state = 'free'; __run(0.05);
@@ -21,7 +20,7 @@ const step = (tag) => { for (const k in T) T[k] = 0; const t0 = performance.now(
 for (let i = 0; i < 420; i++) { step(landed < 0 ? 'air' : 'after'); if (landed < 0 && Player.onGround) { landed = frames.length - 1; frames[landed].tag = 'LAND'; } }
 const slow = frames.map((f, i) => ({ ...f, at: landed >= 0 ? i - landed : i })).filter((f) => f.d > 22 || f.tag === 'LAND' || f.tag === 'start');
 const win = (a, b) => { const s = frames.slice(landed + a, landed + b); return s.length ? `${(s.reduce((x, f) => x + f.d, 0) / s.length).toFixed(1)} ms avg, worst ${Math.max(...s.map((f) => f.d)).toFixed(1)}` : '-'; };
-res.push({ run: run + 1, opt: Variant.v.inkPhrase, air: win(-30, 0), land0to1s: win(0, 60), land1to2s: win(60, 120), land2to4s: win(120, 240), land4to6s: win(240, 360),
+res.push({ run: run + 1, air: win(-30, 0), land0to1s: win(0, 60), land1to2s: win(60, 120), land2to4s: win(120, 240), land4to6s: win(240, 360),
   slow: slow.slice(0, 30).map((f) => `${f.tag} @${f.at}: ${f.d.toFixed(1)} ms | ${f.parts.join(', ')}`), fx: FX.list.length });
 }
 return { hero, res };

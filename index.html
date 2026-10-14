@@ -19,7 +19,7 @@
 <style>
   :root {
     color-scheme: dark;
-    --ink: #07060a;
+    --ink: #000; /* true black from the first frame: OLED pixels off while it loads (the user, 2026-10-13: "a dark blue bg until during loading it finally switched to OLED black") */
     --paper: #f4efe4;
     --paper-dim: rgba(244, 239, 228, 0.62);
     --red: #ff2d4a;
@@ -37,7 +37,7 @@
   .overlay {
     position: fixed; inset: 0; display: grid; place-items: center;
     padding-inline: 16px; padding-block: 24px;
-    background: linear-gradient(90deg, rgba(7, 6, 10, 0.88), rgba(7, 6, 10, 0.55) 55%, rgba(7, 6, 10, 0.8));
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0.55) 55%, rgba(0, 0, 0, 0.8));
     overflow-y: auto;
   }
   .overlay[hidden] { display: none !important; }
@@ -79,6 +79,7 @@
   .menu { display: grid; gap: 2px; max-width: 460px; }
   .mi { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 1fr; gap: 3px; padding: 11px 14px 11px 18px; cursor: pointer; border-left: 3px solid transparent; transition: background 0.12s ease, border-color 0.12s ease; }
   .mi[hidden] { display: none; }
+  [data-dev=""][hidden] { display: none !important; } /* the developer's tools, off the public site (util.js DevGate) */
   .mi .mi-k { font: 800 clamp(22px, 2.6vw, 28px)/1.05 var(--serif); color: var(--paper); }
   .mi .mi-s { font: 400 12px/1.3 var(--mono); color: var(--paper-dim); letter-spacing: 0.04em; }
   .mi:hover, .mi:focus, .mi.focus { background: rgba(244, 239, 228, 0.07); border-left-color: var(--red); outline: none; }
@@ -107,23 +108,23 @@
   .vw-t { flex: 1; display: grid; gap: 2px; text-shadow: 0 1px 3px #000; }
   .vw-t b { font: 800 17px/1.1 var(--serif); }
   .vw-t span { color: var(--paper-dim); font-size: 12px; }
-  .vw-b { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 7px 10px; border: 1px solid rgba(244,239,228,0.2); background: rgba(7,6,10,0.55); font: 600 13px/1 var(--mono); color: var(--paper); white-space: nowrap; }
+  .vw-b { all: unset; box-sizing: border-box; pointer-events: auto; cursor: pointer; padding: 7px 10px; border: 1px solid rgba(244,239,228,0.2); background: rgba(0,0,0,0.55); font: 600 13px/1 var(--mono); color: var(--paper); white-space: nowrap; }
   .vw-b:hover, .vw-b:focus-visible { border-color: var(--paper); }
   .vw-b[aria-pressed="true"] { background: rgba(255,207,90,0.22); border-color: #ffcf5a; color: #fff; }
-  .vw-bar { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 16px; pointer-events: auto; background: rgba(7,6,10,0.7); border-left: 2px solid #ffcf5a; padding: 9px 11px; max-height: 44vh; overflow-y: auto; }
+  .vw-bar { position: absolute; left: max(12px, env(safe-area-inset-left)); right: max(12px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom)); display: flex; flex-wrap: wrap; gap: 8px 16px; pointer-events: auto; background: rgba(0,0,0,0.7); border-left: 2px solid #ffcf5a; padding: 9px 11px; max-height: 44vh; overflow-y: auto; }
   .vw-bar[hidden] { display: none; }
   .vw-g { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
   .vw-g > span:first-child, .vw-sub { font: 700 11px/1 var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: #ffcf5a; margin-right: 4px; }
   .vw-sub { margin-left: 8px; }
   .vw-g.vw-opts[hidden] { display: none; }
   .vw-cap { position: absolute; left: 0; right: 0; top: 64px; text-align: center; font-size: 12px; color: var(--paper-dim); text-shadow: 0 1px 3px #000; }
-  .vw-ref { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; width: min(34vw, 420px); pointer-events: auto; background: rgba(7,6,10,0.6); padding: 6px; display: grid; gap: 6px; --op: 0.45; }
+  .vw-ref { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; width: min(34vw, 420px); pointer-events: auto; background: rgba(0,0,0,0.6); padding: 6px; display: grid; gap: 6px; --op: 0.45; }
   .vw-ref[hidden] { display: none; }
   .vw-ref img { width: 100%; height: auto; max-height: 56vh; object-fit: contain; }
   .vw-ref label { display: flex; gap: 8px; align-items: center; font-size: 12px; }
   .vw-ref.over { inset: 0; width: auto; padding: 0; background: none; pointer-events: none; place-items: center; }
   .vw-ref.over img { width: auto; max-width: 100%; height: 100%; max-height: none; opacity: var(--op); }
-  .vw-ref.over label { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; pointer-events: auto; background: rgba(7,6,10,0.6); padding: 6px; }
+  .vw-ref.over label { position: absolute; right: max(12px, env(safe-area-inset-right)); top: 64px; pointer-events: auto; background: rgba(0,0,0,0.6); padding: 6px; }
   @media (max-height: 500px) { .vw-t span { display: none; } .vw-bar { flex-wrap: nowrap; overflow-x: auto; overflow-y: hidden; padding: 6px 8px; gap: 12px; -webkit-overflow-scrolling: touch; } .vw-g { flex-wrap: nowrap; } .vw-b { padding: 8px 9px; font-size: 12px; } .vw-cap, .vw-ref { top: 48px; } } /* a phone on its side: one row of controls, swiped sideways */
   .try-row .mi[aria-pressed="true"] .mi-k { color: #ffcf5a; }
   #try-out { width: 100%; box-sizing: border-box; margin-top: 8px; background: #111; color: var(--paper); border: 1px solid #333; font: 12px/1.4 var(--mono); }
@@ -134,7 +135,7 @@
   .dead h2 { margin: 0; font: 800 clamp(40px, 7vw, 76px)/1 var(--serif); color: var(--paper); text-wrap: balance; }
   .dead .sub { margin: 0; font: 600 18px/1.4 var(--serif); color: var(--paper-dim); }
   /* controls & settings */
-  #options { background: rgba(7, 6, 10, 0.9); }
+  #options { background: rgba(0, 0, 0, 0.9); }
   .opt-panel { width: min(820px, 100%); gap: 16px; }
   .opt-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   .tabs { display: flex; gap: 4px; }
@@ -164,7 +165,7 @@
   input:focus-visible, input.focus { outline: 2px solid var(--gold); outline-offset: 3px; }
   @media (max-width: 560px) { .set { grid-template-columns: 1fr; } .set .ctl { justify-self: stretch; max-width: none; } .binds td:first-child { width: auto; } .bind { min-width: 72px; } }
   /* ── the title (2026-09-26 revamp: Sifu-minimal, the user: "the game isn't a very pleasant landing page") ── */
-  #title { place-items: end start; padding: clamp(24px, 6vh, 72px) clamp(20px, 6vw, 96px); background: linear-gradient(90deg, rgba(7,6,10,0.94) 0%, rgba(7,6,10,0.7) 34%, rgba(7,6,10,0.08) 64%, rgba(7,6,10,0) 100%), radial-gradient(ellipse at 70% 45%, rgba(7,6,10,0) 40%, rgba(7,6,10,0.55) 100%); }
+  #title { place-items: end start; padding: clamp(24px, 6vh, 72px) clamp(20px, 6vw, 96px); background: linear-gradient(90deg, rgba(0,0,0,0.94) 0%, rgba(0,0,0,0.7) 34%, rgba(0,0,0,0.08) 64%, rgba(0,0,0,0) 100%), radial-gradient(ellipse at 70% 45%, rgba(0,0,0,0) 40%, rgba(0,0,0,0.55) 100%); }
   .t-wrap { display: grid; gap: clamp(22px, 5vh, 48px); align-content: end; width: min(980px, 100%); }
   .t-eyebrow { font: 600 11px/1 var(--mono); letter-spacing: 0.42em; text-transform: uppercase; color: var(--red); margin-bottom: 14px; opacity: 0; animation: t-in 0.8s 0.9s ease forwards; }
   .logo { margin: 0; display: flex; flex-wrap: nowrap; align-items: center; gap: clamp(12px, 1.6vw, 22px); font: inherit; }
@@ -286,10 +287,7 @@
       <button class="mi" id="m-playground" type="button" disabled><span class="mi-n">03</span><span class="mi-k">Playground</span><span class="mi-s">Every move, a place to try it</span></button>
       <button class="mi" id="m-hero" type="button" disabled><span class="mi-n">↔</span><span class="mi-k">Hero</span><span class="mi-s" id="m-hero-s">Vee</span></button>
       <button class="mi" id="m-coop" type="button" disabled><span class="mi-n">04</span><span class="mi-k">Co-op</span><span class="mi-s">Two computers, one room name (F2 any time)</span></button>
-      <button class="mi" id="m-howto" type="button" disabled><span class="mi-n">05</span><span class="mi-k">How it plays</span><span class="mi-s">The glint, the Wall, Weight, the dodge</span></button>
-      <button class="mi" id="m-settings" type="button" disabled><span class="mi-n">06</span><span class="mi-k">Settings</span><span class="mi-s">Camera, effects, HUD, sound, Arcade, performance, co-op</span></button>
-      <button class="mi" id="m-controls" type="button" disabled><span class="mi-n">07</span><span class="mi-k">Controls</span><span class="mi-s">Remap every key and button</span></button>
-      <button class="mi" id="m-viewer" type="button" disabled><span class="mi-n">08</span><span class="mi-k">Model viewer</span><span class="mi-s" id="m-viewer-s">The heroes from every side, still or moving</span></button>
+      <button class="mi" id="m-settings" type="button" disabled><span class="mi-n">06</span><span class="mi-k">Settings</span><span class="mi-s">Camera, comfort, the look, HUD, audio, graphics · controls · how it plays</span></button>
     </nav>
     <div id="boot-err" hidden></div>
   </div>
@@ -318,12 +316,16 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
-      <button class="mi" id="p-try" type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions to switch between and pick from</span></button>
-      <button class="mi" id="p-news" type="button"><span class="mi-k">What's new</span><span class="mi-s">What changed lately, and what to try</span></button>
+      <button class="mi" id="p-howto" type="button"><span class="mi-k">How it plays</span><span class="mi-s">The glint, the Wall, Weight, the dodge</span></button>
+      <button class="mi" id="p-try" data-dev type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions to switch between and pick from</span></button>
+      <button class="mi" id="p-news" data-dev type="button"><span class="mi-k">What's new</span><span class="mi-s">What changed lately, and what to try</span></button>
       <button class="mi" id="p-watch" type="button"><span class="mi-k">Watch the last 10 seconds</span><span class="mi-s">Any speed, frame by frame, a free camera; then back to this fight</span></button>
-      <button class="mi" id="p-watchfile" type="button"><span class="mi-k">Watch a moment file</span><span class="mi-s">A moment saved here or on another device</span></button>
-      <button class="mi" id="p-moment" type="button"><span class="mi-k">Save this moment</span><span class="mi-s">The fight so far and a note, to replay exactly (`)</span></button>
-      <button class="mi" id="p-viewer" type="button"><span class="mi-k">Model viewer</span><span class="mi-s" id="p-viewer-s">The hero from every side; your game waits</span></button>
+      <button class="mi" id="p-watchfile" data-dev type="button"><span class="mi-k">Watch a moment file</span><span class="mi-s">A moment saved here or on another device</span></button>
+      <button class="mi" id="p-bot" data-dev type="button"><span class="mi-k">Co-op stand-in</span><span class="mi-s">A second player joins this game, so co-op runs without a partner (again: it leaves)</span></button>
+      <button class="mi" id="p-report" data-dev type="button"><span class="mi-k">This fight's report</span><span class="mi-s">Your parries' timing against the window, what hit you and why</span></button>
+      <button class="mi" id="p-mixer" data-dev type="button"><span class="mi-k">Sound mixer</span><span class="mi-s">Mute or solo kinds of sound while you play; the last sounds by name</span></button>
+      <button class="mi" id="p-moment" data-dev type="button"><span class="mi-k">Save this moment</span><span class="mi-s">The fight so far and a note, to replay exactly (`)</span></button>
+      <button class="mi" id="p-viewer" data-dev type="button"><span class="mi-k">Model viewer</span><span class="mi-s" id="p-viewer-s">The hero from every side; your game waits</span></button>
       <button class="mi" id="p-pg" type="button" hidden><span class="mi-k">Go to · summon</span><span class="mi-s">Any station, any enemy, any hazard (Tab)</span></button>
       <button class="mi" id="p-coop" type="button"><span class="mi-k">Co-op</span></button>
       <button class="mi" id="p-quit" type="button"><span class="mi-k">Quit to title</span></button>
@@ -346,8 +348,8 @@
       <button class="mi" id="pg-clear" type="button"><span class="mi-k">Clear the floor</span></button>
       <button class="mi" id="pg-weight" type="button"><span class="mi-k">+10 Weight</span></button>
       <button class="mi" id="pg-kready" type="button"><span class="mi-k">Flame Dance ready (B)</span></button>
-      <button class="mi" id="pg-tune" type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
-      <button class="mi" id="pg-cs" type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
+      <button class="mi" id="pg-tune" data-dev type="button"><span class="mi-k">Tuning</span><span class="mi-s">Weight, costs, enemies</span></button>
+      <button class="mi" id="pg-cs" data-dev type="button"><span class="mi-k">Cutscene test</span><span class="mi-s">the prologue: a birth</span></button>
       <button class="mi" id="pg-back" type="button"><span class="mi-k">Back</span></button>
     </nav>
   </div>
@@ -448,39 +450,35 @@
     </div>
     <div id="pane-settings" role="tabpanel" hidden>
       <div class="opt-scroll">
-      <h4 class="sgrp">Look and camera</h4>
+      <h4 class="sgrp">Camera and controls</h4>
       <div class="set"><label for="s-sens">Look sensitivity</label><div class="ctl"><input type="range" id="s-sens" min="0.3" max="2.5" step="0.05"><output id="o-sens"></output></div></div>
       <div class="set"><label for="s-inv">Invert vertical look</label><div class="ctl"><input type="checkbox" id="s-inv"></div></div>
       <div class="set"><label for="s-fov">Field of view</label><div class="ctl"><input type="range" id="s-fov" min="45" max="90" step="1"><output id="o-fov"></output></div></div>
       <div class="set"><label for="s-camd">Camera distance</label><div class="ctl"><input type="range" id="s-camd" min="0.7" max="1.6" step="0.05"><output id="o-camd"></output></div></div>
       <div class="set"><label for="s-soft">Soft lock</label><div class="ctl"><input type="checkbox" id="s-soft"></div><p class="d">Cuts turn toward the enemy you're pushing at. Off: they go exactly where you face. The hard lock (middle mouse) works either way.</p></div>
       <div class="set"><label for="s-cine">Cinematic cameras</label><div class="ctl"><input type="checkbox" id="s-cine"></div><p class="d">The composed shots in Counters. Off: the camera stays behind you.</p></div>
-      <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1.5" step="0.05"><output id="o-shake"></output></div></div>
-      <h4 class="sgrp">Effects</h4>
+      <h4 class="sgrp">Comfort</h4>
       <div class="set"><label for="s-flash">Flashes</label><div class="ctl"><input type="range" id="s-flash" min="0" max="1.5" step="0.05"><output id="o-flash"></output></div><p class="d">Full-screen flashes (lightning, big hits). Turn down if they're uncomfortable.</p></div>
+      <div class="set"><label for="s-shake">Screen shake</label><div class="ctl"><input type="range" id="s-shake" min="0" max="1.5" step="0.05"><output id="o-shake"></output></div></div>
+      <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
+      <div class="set"><label for="s-townlight">Town visibility</label><div class="ctl"><input id="s-townlight" type="range" min="0.6" max="2" step="0.05"><output id="o-townlight"></output></div></div>
+      <h4 class="sgrp">Impact</h4>
+      <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
       <div class="set"><label for="s-ink">Ink impact frames</label><div class="ctl"><input type="checkbox" id="s-ink"></div><p class="d">The black-and-white frames on the heaviest moments.</p></div>
+      <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
       <div class="set"><label for="s-finale">Finale kills</label><div class="ctl"><input type="checkbox" id="s-finale"></div><p class="d">Clyde's shotgun: the kill that ends a big run dies as the duelist does (the blackout, the flash, the world split). Off: only its word.</p></div>
       <div class="set"><label for="s-strainfx">Strain effects</label><div class="ctl"><input type="checkbox" id="s-strainfx"></div><p class="d">Sparks, arcs and smoke off the body when a charge goes past its old limit.</p></div>
-      <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
-      <div class="set"><label for="s-brk">Things that break</label><div class="ctl"><input type="checkbox" id="s-brk"></div><p class="d">Crates, pots, vents, tile stacks, stone pillars on the roofs: your cuts, bodies sent flying and big blows break them. Takes effect on the next start.</p></div>
-      <div class="set"><label for="s-townlight">Town visibility</label><div class="ctl"><input id="s-townlight" type="range" min="0.6" max="2" step="0.05"><output id="o-townlight"></output></div></div>
-      <div class="set"><label for="s-townglow">Town reflected light</label><div class="ctl"><input id="s-townglow" type="range" min="0" max="1.5" step="0.05"><output id="o-townglow"></output></div></div>
       <div class="set"><label for="s-townfx">Destruction effects</label><div class="ctl"><input type="range" id="s-townfx" min="0" max="1.5" step="0.05"><output id="o-townfx"></output></div><p class="d">Glass fragments, metal sparks and masonry dust. Physics and broken surfaces remain.</p></div>
-      <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="1200" step="20"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
-      <div class="set"><label for="s-bodies">Bodies that stay</label><div class="ctl"><input type="range" id="s-bodies" min="0" max="24" step="1"><output id="o-bodies"></output></div><p class="d">The fallen stay where they fall. Past this many, the one farthest from you is cleared.</p></div>
-                  <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
-      <div class="set"><label for="s-bodymarks">Lines on the heroes</label><div class="ctl"><input type="range" id="s-bodymarks" min="0" max="1.5" step="0.25"><output id="o-bodymarks"></output></div><p class="d">The traces on the suits: Clyde's circuit from his throat, Vee's marks. How bright (0% is off).</p></div>
-      <div class="set"><label for="s-decals">Marks on the world</label><div class="ctl"><input type="range" id="s-decals" min="0" max="2" step="0.25"><output id="o-decals"></output></div><p class="d">What fights leave on the roofs: craters where you dive, an alien's ichor where it died. How long they stay (0% is off).</p></div>
-      <div class="set"><label for="s-motion">Zoom blur and colour split</label><div class="ctl"><input type="range" id="s-motion" min="0" max="1.5" step="0.05"><output id="o-motion"></output></div></div>
+      <h4 class="sgrp">The look</h4>
+      <div class="set"><label for="s-grade">Colour grade</label><div class="ctl"><input type="range" id="s-grade" min="0" max="1" step="0.05"><output id="o-grade"></output></div><p class="d">The cold teal murk where only energy has colour (Fate HF). Off is the original warm dusk.</p></div>
       <div class="set"><label for="s-pglow">The parry's darkness</label><div class="ctl"><input type="range" id="s-pglow" min="0" max="2" step="1"><output id="o-pglow"></output></div><p class="d">When a parry puts the lights out. Swell (the default): the glow of what's still lit swells. Steady: the glow stays as it was, the dark stays dark. Tight: a smaller, dimmer glow all the time, the closest to pitch black.</p></div>
       <div class="set"><label for="s-pdv">Vee's parry darkness</label><div class="ctl"><input type="range" id="s-pdv" min="0" max="1" step="0.05"><output id="o-pdv"></output></div><p class="d">How dark the world goes when Vee parries, and for how long. 100%: near black for half a second (a heavy parry most of a second). Less is shorter and lighter; none keeps the lights on.</p></div>
       <div class="set"><label for="s-pdc">Clyde's parry darkness</label><div class="ctl"><input type="range" id="s-pdc" min="0" max="1" step="0.05"><output id="o-pdc"></output></div><p class="d">The same for Clyde's parries. None by default, so you see the limb that took the blow.</p></div>
-      <div class="set"><label for="s-grade">Colour grade</label><div class="ctl"><input type="range" id="s-grade" min="0" max="1" step="0.05"><output id="o-grade"></output></div><p class="d">The cold teal murk where only energy has colour (Fate HF). Off is the original warm dusk.</p></div>
+      <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
+      <div class="set"><label for="s-townglow">Town reflected light</label><div class="ctl"><input id="s-townglow" type="range" min="0" max="1.5" step="0.05"><output id="o-townglow"></output></div></div>
       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>
-      <div class="set"><label for="s-stop">Hit-stop</label><div class="ctl"><input type="range" id="s-stop" min="0" max="1.5" step="0.05"><output id="o-stop"></output></div><p class="d">How long everything holds on a hit.</p></div>
+      <div class="set"><label for="s-bodymarks">Lines on the heroes</label><div class="ctl"><input type="range" id="s-bodymarks" min="0" max="1.5" step="0.25"><output id="o-bodymarks"></output></div><p class="d">The traces on the suits: Clyde's circuit from his throat, Vee's marks. How bright (0% is off).</p></div>
       <h4 class="sgrp">HUD</h4>
-      <div class="set"><label for="s-newsl">What's new at launch</label><div class="ctl"><input type="checkbox" id="s-newsl"></div><p class="d">A new build opens with what changed and what to try, each with a way straight there. Pause → What's new any time.</p></div>
-      <div class="set"><label for="s-skipintro">Skip the intro</label><div class="ctl"><input type="checkbox" id="s-skipintro"></div><p class="d">The first key goes straight to Pluto and the menu. For testing; any key skips it anyway once it starts.</p></div>
       <div class="set"><label for="s-hud">HUD size</label><div class="ctl"><input type="range" id="s-hud" min="0.75" max="1.4" step="0.05"><output id="o-hud"></output></div></div>
       <div class="set"><label for="s-dmg">Damage numbers</label><div class="ctl"><input type="checkbox" id="s-dmg"></div></div>
       <div class="set"><label for="s-dmgs">Damage number size</label><div class="ctl"><input type="range" id="s-dmgs" min="0.6" max="2" step="0.05"><output id="o-dmgs"></output></div></div>
@@ -490,39 +488,44 @@
       <div class="set"><label for="s-hudclear">Counters clear the HUD</label><div class="ctl"><input type="checkbox" id="s-hudclear"></div><p class="d">For a Counter the panels slide off and its name types out; a hit brings your health straight back.</p></div>
       <div class="set"><label for="s-uisnd">UI sounds</label><div class="ctl"><input type="checkbox" id="s-uisnd"></div><p class="d">The HUD's sounds: menu ticks, a Counter ready, a streak lost, the flatline, a reboot. Per hero: Vee's steel, Clyde's gun.</p></div>
       <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
-      <h4 class="sgrp">Sound</h4>
+      <h4 class="sgrp">Audio</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
+      <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
       <div class="set"><label for="s-sspace">Echo</label><div class="ctl"><input type="range" id="s-sspace" min="0" max="1" step="0.05"><output id="o-sspace"></output></div><p class="d">How much the rooftops ring after the new sounds (reverb and the echo off the buildings). Lower is drier and punchier.</p></div>
+      <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
       <div class="set"><label for="s-silent">Mute with the silent switch</label><div class="ctl"><input type="checkbox" id="s-silent"></div><p class="d">iPhone. Off (the default): the game plays its sound with the phone on silent, and pauses other apps' music while you play. On: the silent switch mutes the game, and your own music can play under it.</p></div>
       <div class="set"><label for="s-muteaway">Mute when not focused</label><div class="ctl"><input type="checkbox" id="s-muteaway"></div><p class="d">On (the default): the game goes quiet while another window has the focus, and comes back when you click into it. Off: it keeps playing behind other windows.</p></div>
-      <div class="set"><label for="s-rain">Rain and wind</label><div class="ctl"><input type="range" id="s-rain" min="0" max="1" step="0.05"><output id="o-rain"></output></div><p class="d">The storm's constant hiss. All the way down turns it off.</p></div>
-      <h4 class="sgrp">Arcade</h4>
-      <div class="set"><label for="s-astart">Start at wave</label><div class="ctl"><input type="range" id="s-astart" min="1" max="60" step="1"><output id="o-astart"></output></div><p class="d">Where a new run begins. Every fifth wave is a boss.</p></div>
-      <div class="set"><label for="s-acount">Enemies</label><div class="ctl"><input type="range" id="s-acount" min="0" max="2" step="1"><output id="o-acount"></output></div></div>
-      <div class="set"><label for="s-haz">Hazards</label><div class="ctl"><input type="range" id="s-haz" min="0" max="3" step="1"><output id="o-haz"></output></div><p class="d">Lightning, debris, wind, artillery, collapses, the sniper. In co-op the host's setting counts.</p></div>
-      <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
-      <h4 class="sgrp">Touch (phones and tablets)</h4>
+      <h4 class="sgrp">Graphics and performance</h4>
+      <div class="set"><label for="s-gpreset">Graphics preset</label><div class="ctl"><input type="range" id="s-gpreset" min="0" max="4" step="1"><output id="o-gpreset"></output></div><p class="d">Sets antialiasing, bloom, moving cloth, and how many bodies, how much rubble and how many marks stay. Picked once from this device the first time the game runs; nothing changes by itself after that. Move any of them and it reads Custom.</p></div>
+      <div class="set"><label for="s-resh">Resolution</label><div class="ctl"><input type="range" id="s-resh" min="0" max="7" step="1"><output id="o-resh"></output></div><p class="d">How many lines the 3D is drawn with, whatever the screen: the same picture on a laptop and a 5K monitor. Native: the screen's own. Fewer lines, smoother frames (a 5K monitor at Native costs about six times 1440p).</p></div>
+      <div class="set"><label for="s-dynres">Dynamic resolution</label><div class="ctl"><input type="checkbox" id="s-dynres"></div><p class="d">Off (the default): the resolution stays what you set. On: it drops while frames run long (down to half) and climbs back while they hold the frame-rate cap (60 if there's none).</p></div>
+      <div class="set"><label for="s-fpscap">Frame-rate cap</label><div class="ctl"><input type="range" id="s-fpscap" min="0" max="4" step="1"><output id="o-fpscap"></output></div><p class="d">Off: as fast as the display. A cap keeps the frames even and the machine cooler. (V-sync and true fullscreen aren't a browser's to give: the desktop app, later.)</p></div>
+      <div class="set"><label for="s-aa">Antialiasing</label><div class="ctl"><input type="range" id="s-aa" min="0" max="2" step="1"><output id="o-aa"></output></div><p class="d">Smooths the edges of the 3D. MSAA 4× (High) is the game as it was; 2× costs about half as much; Off is jagged but the cheapest on a big screen.</p></div>
+      <div class="set"><label for="s-bloomq">Bloom</label><div class="ctl"><input type="range" id="s-bloomq" min="0" max="2" step="1"><output id="o-bloomq"></output></div><p class="d">The glow round bright light (the sparks, the blade, the lamps). Full is the game as it was; Half is softer and cheaper; Off loses the glow (most of the look).</p></div>
+      <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
+      <div class="set"><label for="s-bodies">Bodies that stay</label><div class="ctl"><input type="range" id="s-bodies" min="0" max="24" step="1"><output id="o-bodies"></output></div><p class="d">The fallen stay where they fall. Past this many, the one farthest from you is cleared.</p></div>
+      <div class="set"><label for="s-rubble">Rubble that stays</label><div class="ctl"><input type="range" id="s-rubble" min="0" max="1200" step="20"><output id="o-rubble"></output></div><p class="d">How many broken pieces stay on the roofs before the oldest are cleared.</p></div>
+      <div class="set"><label for="s-decals">Marks on the world</label><div class="ctl"><input type="range" id="s-decals" min="0" max="2" step="0.25"><output id="o-decals"></output></div><p class="d">What fights leave on the roofs: craters where you dive, an alien's ichor where it died. How long they stay (0% is off).</p></div>
+      <div class="set"><label for="s-brk">Things that break</label><div class="ctl"><input type="checkbox" id="s-brk"></div><p class="d">Crates, pots, vents, tile stacks, stone pillars on the roofs: your cuts, bodies sent flying and big blows break them. Takes effect on the next start.</p></div>
+      <div class="set"><label for="s-workers">Worker threads</label><div class="ctl"><input type="checkbox" id="s-workers"></div><p class="d">On (the default): work that can run beside the game (the heroes' cloth, more to come) runs on other cores while the frame is built. Needs the page isolated (the live site and the dev servers are); where it isn't, the same work runs on the main thread as before. Off: everything on the main thread.</p></div>
+      <div class="set"><label for="s-burn">Prepare shaders at launch</label><div class="ctl"><input type="checkbox" id="s-burn"></div><p class="d">On: at each launch, behind the title, every shader the dojo, the town, both heroes and every enemy need is compiled (a few seconds; on some browsers the title may stutter meanwhile), so fights and new places start without a hitch. Off: nothing at launch, but the first time each thing appears in play the game can freeze for a moment (a fraction of a second on a Mac, up to a few seconds on a phone or a fresh browser). Asked once at the first launch.</p></div>
+      <div class="set" data-dev><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
+      <h4 class="sgrp">Touch</h4>
       <div class="set"><label for="s-tmode">Touch controls</label><div class="ctl"><input type="range" id="s-tmode" min="0" max="2" step="1"><output id="o-tmode"></output></div><p class="d">Auto shows them on a phone or tablet.</p></div>
-      <div class="set"><label for="s-tscheme">Control scheme</label><div class="ctl"><input type="range" id="s-tscheme" min="0" max="1" step="1"><output id="o-tscheme"></output></div><p class="d">Modern: seven buttons, auto combos, a context button, and help (switching sets the help below). Classic: every button, no help: the keyboard, by thumb.</p></div>
-      <div class="set"><label for="s-tcombo">Auto combo (hold Attack)</label><div class="ctl"><input type="checkbox" id="s-tcombo"></div><p class="d">Beside an enemy, holding Attack keeps cutting, and waits while they guard. Alone, holding is the charge.</p></div>
-      <div class="set"><label for="s-tctr">Tap Counter to gather for you</label><div class="ctl"><input type="checkbox" id="s-tctr"></div></div>
       <div class="set"><label for="s-tvibe">Vibration</label><div class="ctl"><input type="checkbox" id="s-tvibe"></div><p class="d">Android only; an iPhone's browser can't vibrate.</p></div>
       <div class="set"><label for="s-tsize">Button size</label><div class="ctl"><input type="range" id="s-tsize" min="0.7" max="1.4" step="0.05"><output id="o-tsize"></output></div></div>
       <div class="set"><label for="s-topa">Button opacity</label><div class="ctl"><input type="range" id="s-topa" min="0.3" max="1" step="0.05"><output id="o-topa"></output></div></div>
       <div class="set"><label for="s-tlook">Look speed (drag)</label><div class="ctl"><input type="range" id="s-tlook" min="0.4" max="2.5" step="0.05"><output id="o-tlook"></output></div></div>
-      <div class="set"><label for="s-tparry">Parry assist</label><div class="ctl"><input type="range" id="s-tparry" min="0" max="2" step="1"><output id="o-tparry"></output></div><p class="d">Wider timing doubles the window and lets a late press count. Automatic parries for you.</p></div>
-      <div class="set"><label for="s-tcam">Camera follows you</label><div class="ctl"><input type="checkbox" id="s-tcam"></div><p class="d">When you're moving and not dragging the view, it eases in behind you.</p></div>
-      <div class="set"><label for="s-tlock">Lock on when you attack</label><div class="ctl"><input type="checkbox" id="s-tlock"></div></div>
-      <div class="set"><label for="s-tsprint">Sprint at full tilt</label><div class="ctl"><input type="checkbox" id="s-tsprint"></div></div>
-      <div class="set"><label for="s-tgrap">One-tap grapple</label><div class="ctl"><input type="checkbox" id="s-tgrap"></div><p class="d">Tap Hook and it bites the best thing ahead (an enemy, your partner, a ledge). Off: hold to aim with the view.</p></div>
-      <h4 class="sgrp">Performance</h4>
-      <div class="set"><label for="s-rscale">Render resolution</label><div class="ctl"><input type="range" id="s-rscale" min="0" max="1" step="0.05"><output id="o-rscale"></output></div><p class="d">Lower for smoother frames on a phone. Auto: phones start sharp (up to 2× pixels, with antialiasing) and step down only if frames run long.</p></div>
-      <div class="set"><label for="s-clothsim">Cloth that moves</label><div class="ctl"><input type="checkbox" id="s-clothsim"></div><p class="d">The heroes' trousers move in the air and settle (about a third of a millisecond a frame for each hero on a Mac). Off: they follow the legs as drawn, for a slower phone.</p></div>
-      <div class="set"><label for="s-bake">Cached sounds</label><div class="ctl"><input type="checkbox" id="s-bake"></div><p class="d">On (the default): sounds that come many times a second (gunfire, impacts, breaking things) are rendered once in a few takes and replayed, so a storm of them can't overload the audio and cut it out. Off: every one made live, as before.</p></div>
-      <div class="set"><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
-      <h4 class="sgrp">Co-op</h4>
+      <h4 class="sgrp">Arcade and co-op</h4>
+      <div class="set"><label for="s-astart">Start at wave</label><div class="ctl"><input type="range" id="s-astart" min="1" max="60" step="1"><output id="o-astart"></output></div><p class="d">Where a new run begins. Every fifth wave is a boss.</p></div>
+      <div class="set"><label for="s-acount">Enemies</label><div class="ctl"><input type="range" id="s-acount" min="0" max="2" step="1"><output id="o-acount"></output></div></div>
+      <div class="set"><label for="s-haz">Hazards</label><div class="ctl"><input type="range" id="s-haz" min="0" max="3" step="1"><output id="o-haz"></output></div><p class="d">Lightning, debris, wind, artillery, collapses, the sniper. In co-op the host's setting counts.</p></div>
+      <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
       <div class="set"><label for="s-ff">Friendly fire</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). The host's setting counts. Also in the co-op panel (F2).</p></div>
-      <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
+      <h4 class="sgrp" data-dev>Developer</h4>
+      <div class="set" data-dev><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
+      <div class="set" data-dev><label for="s-newsl">What's new at launch</label><div class="ctl"><input type="checkbox" id="s-newsl"></div><p class="d">A new build opens with what changed and what to try, each with a way straight there. Pause → What's new any time.</p></div>
+      <div class="set" data-dev><label for="s-skipintro">Skip the intro</label><div class="ctl"><input type="checkbox" id="s-skipintro"></div><p class="d">The first key goes straight to Pluto and the menu. For testing; any key skips it anyway once it starts.</p></div>
       </div>
     </div>
   </div>
@@ -543,7 +546,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'audio', 'deepkit', 'deep-b', 'deep-bed', 'deep-vee', 'deep-fight', 'deep-ui', 'music', 'input', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'speed', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'menu', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'campaign', 'prologue', 'viewer', 'news', 'whatsnew', 'replay', 'theatre', 'main'];
+  const files = ['util', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'input', 'kernels', 'jobs', 'variant', 'time', 'render', 'fx', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'campaign', 'prologue', 'descent', 'viewer', 'news', 'whatsnew', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'desync', 'route', 'main'];
   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }

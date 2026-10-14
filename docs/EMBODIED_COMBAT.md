@@ -10,7 +10,7 @@ The user: “I love all 3, especially 1. I'd say create a branch of your own and
 2. Shared impact information for directional FX and synthesized sound, with explicit presentation priorities.
 3. More expressive environmental responses, beginning with bounded material-aware prop contacts; structural gameplay expansion follows only when proved.
 
-Prefer new `js/embodied.js` with narrow hooks in `rig.js`, `player.js`, `combat.js`, `enemies.js`, `bodies.js`; options in `variant.js`, load order in `index.html`, checks and a dedicated scenario. Avoid deep simultaneous changes in these areas. Existing CS-207, CS-043, CS-224, CS-215 and CS-050 overlap: coordinate through this brief, not duplicate foundations. Claude retains rendering/performance/stutter, story, trailer, UI and encounter-lab work. Nothing here authorizes merging experiments into the live game.
+Prefer new `js/embodied.js` with narrow hooks in `rig.js`, `player.js`, `combat.js`, `enemies.js`, `bodies.js`; options in `variant.js`, load order in `index.html`, checks and a dedicated scenario. Main owns these systems. Existing CS-207, CS-043, CS-224, CS-215 and CS-050 overlap: inspect current main before extending this experiment and reuse its foundations. Claude retains rendering/performance/stutter, story, trailer, UI and encounter-lab work. Nothing here authorizes merging experiments into the live game.
 
 ## Acceptance
 
@@ -67,7 +67,7 @@ Not checked: physical iPhone cost or listening, stable rubble stacks, WAN/two-hu
 
 ### Next work in this feature set
 
-Expand support/contact contracts only after playing Grounded versus Elastic. Broader paired contact, stronger primary voice/effect coordination, intact prop-to-prop impulse transfer and synchronized environmental mechanisms remain unfinished. Keep these under CS-234 rather than building competing foundations on main. Do not replace the approved tumble with a full ragdoll.
+Expand support/contact contracts only after playing Grounded versus Elastic. Broader paired contact, stronger primary voice/effect coordination, intact prop-to-prop impulse transfer and synchronized environmental mechanisms remain unfinished. Before extending these, check main: CS-239 now owns the broader procedural impact system, and CS-238 owns posing tools. Reuse their foundations; this branch does not reserve main’s systems. Do not replace the approved tumble with a full ragdoll.
 
 ## Posing tooling proposal retained — 2026-10-14
 
@@ -81,3 +81,15 @@ Proposal only, not implemented here. Main now tracks **CS-238**, the posing tool
 - Extend approved-image examples to motion sequences with the user's reason for approval and known failure examples. Only the user approves feel.
 
 No single animation-quality score and no automatic correction of intentional stylization. Recommendation: shared live capture and timing evidence first, prove one blade cut, parry and Clyde transition, then controlled variants. Claude owns main's tooling; check CS-238 and the animation guide again before implementing any of this.
+
+## Review after integrating main — 2026-10-14
+
+Main at `6000881` is the integration baseline. Its current controls, menus, Classic-only sound, chargeable thrust, removed Flash, replay, shared defaults and browser tools are retained. Claude’s uncommitted work is read for overlap but never copied mid-edit or modified here. Check origin/main again before publication. CS-238 owns posing tooling; CS-239 (seen in main’s working board) owns the broader procedural world-impact proposal. Further work here must extend those rather than duplicate them.
+
+**What to look for:** the current authored moves with better support and local reactions, not a new moveset. Start with all three rows on Today's. In Playground, run into Vee’s grounded cuts, hit a guarding ronin and parry; switch only Body and contact to Grounded. Look at the supporting foot and torso, and whether small gaps between blade and target shrink. Elastic exaggerates the body response for comparison. Large gaps and some foot slip remain. Clyde gets force/recoil response; the target-aware blade correction is Vee’s.
+
+Then enable Directed: the primary flash, directional accent and sound pan share a reachable contact, and extra material sounds leave room for the parry. Judge whether the exchange reads clearly. Finally enable By material and break varied props: metal skips, stone grips, fragments settle and knock neighbours loose. With Directed on, scrape/roll grains should be quiet aftermath details. This affects cosmetic fragments, not intact-prop gameplay or damage. Disable each row to compare immediately.
+
+On a remote preview, main’s developer gate hides Try options until developer mode is unlocked using `#dev`. The same options are available directly on localhost. Use the same branch build on both co-op machines. Physical-phone performance, listening and the user’s judgment of feel remain unverified.
+
+Verification of the combined build: **94 passed, 3 warnings, 0 failures** (145.7 s); all four local WebRTC scripts pass. Warnings: existing clip reach findings (41 clamps, worst 50.5 cm), documentation size and sound-count baseline 115→170. The 2,322-frame/12-segment comparison against `6000881` has no default-pose or gameplay drift; enabling all B options also leaves gameplay poses and state unchanged in this script. Fresh target/parry x-rays and ordinary play from two angles were viewed, plus material and chain-transfer sheets; no scenario errors. The controlled foot-slip and contact-gap results above are reproduced. All 170 registered actions render. The snapshot runner now resolves a worktree’s actual Git directory, so its generated build identifier passes the existing check. The user explicitly authorized this verification alongside main’s occupied browser slot; no permanent queue policy changed. Physical-device/remote-preview runtime, WAN play and feel remain unverified.

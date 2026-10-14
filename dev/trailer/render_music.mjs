@@ -1,12 +1,12 @@
 // Dev-only: render the trailer's music (music_trailer.js) through the game's synth orchestra, offline, to music.wav.
 //   node dev/trailer/render_music.mjs [out.wav]
 // js/music.js is read and patched in memory only (a hook to add the song); the repo file is never changed.
-import { createRequire } from 'module';
 import { spawn } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
-const pw = createRequire((process.env.PLAYWRIGHT_DIR || '') + '/')('playwright');
+import { playwright } from '../headless.mjs';
+const pw = playwright(); // (through dev/headless.mjs; offline render, so backstage changes nothing)
 const HERE = path.dirname(fileURLToPath(import.meta.url)), JS = (f) => path.join(HERE, '../../js', f);
 const out = process.argv[2] || path.join(HERE, 'out', 'music.wav'), SR = 48000, STEP = 12, PRE = 5;
 let src = fs.readFileSync(JS('music.js'), 'utf8');

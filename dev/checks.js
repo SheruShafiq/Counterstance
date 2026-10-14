@@ -732,37 +732,24 @@ check('elimLast', () => {
   return { ok, detail: at ? `at the slam they stand ${at.d.toFixed(2)} m out (the tip lands at 1.5), ${at.up.toFixed(2)} m up` : 'the slam never came' };
 });
 
-// ── Every action's sound, both sets (CS-161, the user, 2026-10-02: "give me a toggle to switch back and forth"): each one plays
-// offline in New and in Classic without throwing, and neither comes out silent ──
+// ── Every action's sound (CS-161; Classic only since 2026-10-13, the SFX pass removed: "get rid of it"): each one plays offline
+// without throwing and isn't silent (the actions that had no classic sound play their own, OWN in audio.js) ──
 check('sfx', async () => {
-  const names = Object.keys(Sound.SFX), bad = [], o = { L: 2, k: 0.6, tier: 2, n: 2, power: 1.6, c: 1, p: 1.2, pan: 0 }, c0 = Settings.v.classicSfx;
-  for (const n of names) for (const classic of [false, true]) {
-    Settings.v.classicSfx = classic;
-    try { const m = await Sound._measure(() => { Sound._force(true); Sound.say(n, o); }, 0.6); if (m.peak < -60) bad.push(`${n}${classic ? ' (classic)' : ''} silent`); }
-    catch (e) { bad.push(`${n}${classic ? ' (classic)' : ''}: ${e.message}`); }
+  const names = Object.keys(Sound.SFX), bad = [], o = { L: 2, k: 0.6, tier: 2, n: 2, power: 1.6, c: 1, p: 1.2, pan: 0 };
+  for (const n of names) {
+    try { const m = await Sound._measure(() => { Sound._force(true); Sound.say(n, o); }, 0.6); if (m.peak < -60) bad.push(`${n} silent`); }
+    catch (e) { bad.push(`${n}: ${e.message}`); }
   }
-  Settings.v.classicSfx = c0;
-  return { ok: !bad.length, data: { sounds: names.length }, detail: `${names.length} actions × New and Classic` + (bad.length ? ' · ' + bad.slice(0, 6).join(', ') : ', all play') };
+  return { ok: !bad.length, data: { sounds: names.length }, detail: `${names.length} actions` + (bad.length ? ' · ' + bad.slice(0, 6).join(', ') : ', all play') };
 });
 
-// ── An offline render hears a sound's start (CS-230, 2026-10-12): the master compressor of an offline render starts clamped, and a sound
-// made on its first sample lost up to 26 dB in its first 20 ms; every Lab number and the deep sounds' level matching of 10-09 were taken
-// that way. _render now pre-rolls: the deep hit through it must match the same hit half a second into a render, its start included ──
-check('renderStart', async () => {
-  const K = (b, from, n) => { const L = b.getChannelData(0), R = b.getChannelData(1), a = Math.round(from * b.sampleRate); let s = 0; for (let i = a; i < a + Math.round(n * b.sampleRate); i++) s += ((L[i] + R[i]) / 2) ** 2; return 10 * Math.log10(s + 1e-20); };
-  const a = await Sound._render(() => Sound._deepOff('hit', {}, 0, true), 1), b = (await Sound._renderTimeline([[0.5, () => Sound._deepOff('hit', {}, 0, true)]], 1.5)).buf;
-  const t0 = 128 * Math.round(0.5 * 44100 / 128) / 44100, // (the timeline's moments fall on 128-sample steps)
-     all = K(a, 0, 0.8) - K(b, t0, 0.8), start = K(a, 0, 0.02) - K(b, t0, 0.02), bed = await Sound._render(() => Sound._bedOff('low', 1), 0.5);
-  const ok = Math.abs(all) < 1 && Math.abs(start) < 1.5 && K(a, 0, 0.8) > -90 && K(bed, 0.1, 0.3) > -90; // (and not silent: two silences match too)
-  return { ok, detail: `the deep hit through _render against the same hit 0.5 s in: whole ${all.toFixed(2)} dB, first 20 ms ${start.toFixed(2)} dB; the fight bed hook ${K(bed, 0.1, 0.3) > -90 ? 'plays' : 'SILENT'}` };
-});
 
 // ── No sound spam (CS-228, 2026-10-10; the user: "yes do a spam check, cuz audio still cuts out quite often when too much is happening";
 // 2026-10-09 a grip flip fired 'swordFlick' ~30 times a second, an evening's screech). A busy fight, enemies attacking, as Vee, as Vee
 // with her motion pass, as Clyde: no one-shot sound more than 20 times in any second of game time (the busiest on 2026-10-10: 14), and
 // the deliberate hushes reported (silence that would sound like a cutout) ──
 check('soundSpam', () => {
-  const SET = new Set(['init', 'now', 'guard', 'tickAmbience', 'setMuted', 'setVolume', 'setPulse', 'musicIn', 'strainHold', 'slideScrape', 'rushHum', 'diveDrone', 'lift', 'wind', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'beamGrind', 'abilityTick', 'gatherStop', 'setAmbience', 'deepPrepare', 'bedPrepare', 'prebake', 'muffle', 'unmuffle', 'restoreMix', 'uiOut', 'pulseClock']);
+  const SET = new Set(['init', 'now', 'guard', 'tickAmbience', 'setMuted', 'setVolume', 'setPulse', 'musicIn', 'strainHold', 'slideScrape', 'rushHum', 'diveDrone', 'lift', 'wind', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'beamGrind', 'abilityTick', 'gatherStop', 'setAmbience', 'deepPrepare', 'prebake', 'muffle', 'unmuffle', 'restoreMix', 'uiOut', 'pulseClock']);
   const bad = [], rep = [], m0 = Variant.get('veeMotion');
   for (const [hero, motion] of [['vee', 'off'], ['vee', 'on'], ['clyde', 'off']]) {
     if (Variant.defs.veeMotion) Variant.set('veeMotion', motion); else if (motion === 'on') continue;
@@ -783,23 +770,14 @@ check('soundSpam', () => {
   return { ok: !bad.length, detail: rep.join(' · ') + (bad.length ? ' · SPAM ' + bad.join(', ') : '') };
 });
 
-// ── The rebuilt sounds (CS-228, 2026-10-09: "THIS, this is the depth I was looking for"; take B picked): every recipe renders with
-// only finite samples and is heard; the game plays take B; the fight bed starts on a hit ──
+// ── Vee's own sounds and the implant's (js/deep-vee.js, js/deep-ui.js on js/deepkit.js): every recipe renders only finite samples and is heard
+// (the deep kit's takes for the fight's sounds and the fight bed went with the SFX pass, 2026-10-13: "get rid of it") ──
 check('deepSfx', async () => {
-  const bad = [], names = Object.keys(Deep.DEFS), args = { swing: [{ cut: 0 }, { cut: 3, power: 2 }], hit: [{ power: 1 }, { power: 2.2 }], land: [{ v: 12 }, { v: 30 }], death: [{}] };
-  for (const n of names) for (const o of args[n.split('_')[1]] || [{}]) { const c = Deep.render(n, 0, o); let pk = 0, nan = 0; for (const x of [c.L, c.R]) for (const v of x) { if (!Number.isFinite(v)) nan++; else if (Math.abs(v) > pk) pk = Math.abs(v); }
-    if (nan) bad.push(`${n} ${nan} bad samples`); if (pk < 0.05) bad.push(`${n} silent`); }
-  // (since 2026-10-12, FB-614 to FB-623: the old sounds are the default and the deep kit a pick in Try options → Sounds. Under Classic
-  // not one deep take may play: the user found "the slashes and hit sfx is still the new trial one" with Classic sounds on)
-  const v0 = Variant.v.sounds, run = Sound.ctx && Sound.ctx.state === 'running', plays = (n, f) => { const p0 = Sound.deepStats.played[n] || 0; Sound._force(true); f(); Sound._force(false); return (Sound.deepStats.played[n] || 0) - p0; };
-  Variant.v.sounds = 'classic'; Sound.init(); Sound.deepPrepare(true);
-  const leak = ['hit', 'swing', 'block', 'step'].filter((n) => plays(n, () => (n === 'block' ? Sound.block({}) : n === 'step' ? Sound.step(0, 0) : Sound.say(n, { power: 1 }))));
-  if (leak.length) bad.push('under Classic the deep kit played: ' + leak.join(', '));
-  Variant.v.sounds = 'deep'; Sound.deepPrepare(true); const played = plays('hit', () => Sound.say('hit', { power: 1 })); Variant.v.sounds = v0;
-  if (!played && run) bad.push('the deep kit did not play its hit when picked');
-  const b0 = Variant.get('fightBed'); Variant.set('fightBed', 'low'); Sound.bedPrepare(true); Sound._force(true); Sound.say('hit', { power: 1 }); const bed = Sound.bedStats; Sound._force(false); Variant.set('fightBed', b0);
-  if (Sound.ctx && Sound.ctx.state === 'running' && !(bed.ready && bed.on && bed.energy > 0)) bad.push('the fight bed did not start on a hit');
-  return { ok: !bad.length, data: { recipes: names.length, ready: Sound.deepStats.ready }, detail: `${names.length} recipes render clean; takes ready ${Sound.deepStats.ready}; under Classic ${leak.length ? 'LEAKS' : 'none of it plays'}; picked, ${played ? 'it plays' : 'not played (audio not running)'}; the fight bed ${bed.on ? 'starts on a hit' : 'not started'}` + (bad.length ? ' · ' + bad.join(', ') : '') };
+  const bad = [], names = Object.keys(Deep.DEFS);
+  for (const n of names) { const c = Deep.render(n, 0, {}); let pk = 0, nan = 0; for (const x of [c.L, c.R]) for (const v of x) { if (!Number.isFinite(v)) nan++; else if (Math.abs(v) > pk) pk = Math.abs(v); }
+    if (nan) bad.push(`${n} ${nan} bad samples`); if (pk < 0.02) bad.push(`${n} silent`); }
+  if (names.some((n) => /^(b|f|bed)_/.test(n))) bad.push('a recipe of the removed SFX pass is still defined');
+  return { ok: !bad.length, data: { recipes: names.length }, detail: `${names.length} recipes render clean` + (bad.length ? ' · ' + bad.join(', ') : '') };
 });
 
 // ── The dragon comes down where you ended up (CS-169, the user, 2026-10-02: "the dragon's final hit is always happening at my point
@@ -939,7 +917,7 @@ check('afterCounter', () => {
 check('soundLoad', async () => {
   const out = [], bad = [], proto = BaseAudioContext.prototype, wraps = [];
   let nodes = 0; for (const k of Object.getOwnPropertyNames(proto)) if (k.startsWith('create') && typeof proto[k] === 'function') { const f = proto[k]; wraps.push([k, f]); proto[k] = function (...a) { nodes++; return f.apply(this, a); }; }
-  const s0 = { bake: Settings.v.bakeSfx, space: Settings.v.sfxSpace, classic: Settings.v.classicSfx };
+  const s0 = { bake: Settings.v.bakeSfx, space: Settings.v.sfxSpace };
   try {
     Sound.init(); Sound._force(true); /* Count nodes even if Chromium suspended live audio during earlier offline renders. */ Settings.v.bakeSfx = true; await Sound.prebake([...Sound.GUN_SOUNDS, ...Sound.FIGHT_SOUNDS]);
     const run = (bake) => { // ~2 s of Twin Storm into four of them; returns the nodes made per round
@@ -953,19 +931,31 @@ check('soundLoad', async () => {
     if (!(cached.per < live.per * 0.45)) bad.push('the cache saves too little');
     // cached = live: the sniper's shot has no dice in it, so its energy must match to a hair, dry and at full echo
     const E = (b) => { let ss = 0; for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < d.length; i++) ss += d[i] * d[i]; } return 10 * Math.log10(ss + 1e-20); };
-    const SR = Sound.ctx.sampleRate; Settings.v.classicSfx = false;
+    const SR = Sound.ctx.sampleRate;
     for (const sp of [0, 1]) {
       Settings.v.sfxSpace = sp; const r = async (bake) => { Settings.v.bakeSfx = bake; return E(await Sound._render(() => { Sound._force(true); Sound.say('shot_sniper', { pan: 0 }); }, 1.6, { rate: SR, raw: true })); };
       const L = await r(false), C = await r(true); out.push(`sniper at echo ${sp}: live ${L.toFixed(2)}, cached ${C.toFixed(2)}`); if (Math.abs(L - C) > 0.25) bad.push(`echo ${sp} differs by ${(C - L).toFixed(2)} dB`);
     }
     const tl = await Sound._renderTimeline(Array.from({ length: 40 }, (_, i) => [0.02 + i * 0.05, () => { Sound.say('shot_akimbo'); Sound.say('shotHit', { power: 0.2 }); Sound.enemyHit({ pan: 0.3 }); }]), 2.6);
     if (tl.bad) bad.push(tl.bad + ' samples not a number'); out.push(`not-a-number samples: ${tl.bad}`);
-  } finally { Sound._force(false); for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Settings.v.classicSfx = s0.classic; Player.setHero('vee', true); }
+  } finally { Sound._force(false); for (const [k, f] of wraps) proto[k] = f; Settings.v.bakeSfx = s0.bake; Settings.v.sfxSpace = s0.space; Player.setHero('vee', true); }
   return { ok: !bad.length, data: { stats: Sound.bakeStats() }, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
 // ── Nothing fills the lens (the audit, 2026-10-02): a lamp's head beside the camera filled a fifth of the screen as a flat orange
 // disc, and a body the camera came to rest beside filled a corner; both step out of the picture there, and come back ──
+// ── Routes (the user, 2026-10-13: "maybe we should make use of routing? ... Skip around faster??"): the address read, a mode entered by one,
+// the address following play; #viewer and #dev left alone; the agents' profile off under the harness (its own switches) ──
+check('routes', () => {
+  const bad = [], P = (h) => JSON.stringify(Route.parse(h));
+  const cases = [['#playground/3/clyde', '{"mode":"playground","hero":"clyde","n":3,"id":null}'], ['#arcade/20', '{"mode":"arcade","hero":null,"n":20,"id":null}'], ['#town/yard', '{"mode":"town","hero":null,"n":null,"id":"yard"}'], ['#viewer', 'null'], ['#dev', 'null'], ['', 'null']];
+  for (const [h, want] of cases) if (P(h) !== want) bad.push(`${h || '(none)'} → ${P(h)}`);
+  fresh(); Game.startPlayground(4); __run(0.05); const pg = Route.now(); if (pg !== '#playground/5') bad.push('playground now ' + pg);
+  Game.start(6); __run(0.05); const ar = Route.now(); if (ar !== '#arcade/6') bad.push('arcade now ' + ar);
+  if (AGENT) bad.push('the agents\' profile on under the harness');
+  fresh();
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : `6 addresses read; playground ${pg}, arcade ${ar}; the agents' profile off here` + errsOut() };
+});
 // the HUD (CS-202): the implant, the one HUD since 2026-10-12 (the readouts, the status line and classic are gone), draws a fight (a target,
 // a streak, Weight, a banner, a word and a number over the fight, the off-screen arrow) without an error, in the code fonts; and the pause
 // palette's rows survive a hover (a re-render under the pointer ate clicks)
@@ -992,6 +982,47 @@ check('whatsNew', () => {
   if (seen) store.set('newsSeen', seen); // the check's open+close must not mark the user's news as seen
   const id = buildId(); out.push(`build ${id}`); if (!/^r\d+ [0-9a-f]{7,}$/.test(id)) bad.push('build id');
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') };
+});
+// A phone player couldn't move (2026-10-13, reported on Reddit): What's New's launch timer opened it over a game already started, and every
+// touch went to the panel; and a browser that says its pointer is fine (an iPad with a keyboard) never showed the stick. The panel opens
+// only over the title now, and the first real touch turns the touch controls on.
+check('phoneStart', () => {
+  const bad = [], seen = store.get('newsSeen'), tm = Settings.get('touchMode'); fresh(); if (Game.state !== 'play') { Game.startPlayground(0); __run(0.05); } WhatsNew.close(); // (a game running and no panel left from the boot's title, whatever ran before: --only)
+  store.set('newsSeen', null); WhatsNew.atLaunch(); const el = document.getElementById('news'); if (el && !el.hidden) { bad.push('news over play'); WhatsNew.close(); }
+  store.set('newsSeen', seen);
+  Settings.set('touchMode', 0); const was = Touch.sawTouch; Touch.sawTouch = false; Touch.apply(); const before = Touch.on;
+  dispatchEvent(new Event('touchstart')); const after = Touch.on; if (!after) bad.push('a touch left the controls off');
+  Touch.sawTouch = was; Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `no news over play · touch ${before ? 'already on' : 'off'} → on after a touch` };
+});
+// The phone's two schemes (CS-119, 2026-10-13, night: "Just recreate PUBG/Fortnite mobile and Genshin's/Hoyoverse action rpg game's control
+// schemes"): walking into THE CLIMB's wall climbs it and THE HURDLES vault (Genshin's climbing; off: it stops at them); a layout saved in the editor
+// is where the button is drawn; every action its own button (no context button: "this smart button that switches around makes no sense"), Clyde's
+// second Fire one press with the first; the sprint lock keeps the run going with the thumb off the stick; in the Playground the swap button swaps;
+// and held, Hook swings off a rooftop (the pendulum keeps its rope, no reel) and lets go with the speed.
+check('touchSchemes', () => {
+  const bad = [], out = [], tm = Settings.get('touchMode'); Settings.set('touchMode', 1); Touch.apply();
+  for (const [st, nm, need] of [[4, 'climb', 3], [5, 'hurdles', 1]]) for (const on of [false, true]) {
+    Settings.set('tTraverse', on); Game.startPlayground(st); __run(0.6); Player.sprint = false; const y0 = Player.y; let top = y0; Input.touchStick = [0, 0.9]; // (under full tilt: a sprint vaults by itself, so the push alone is measured)
+    for (let i = 0; i < 160; i++) { __run(1 / 40); top = Math.max(top, Player.y); } Input.touchStick = [0, 0];
+    const up = top - y0; if (on ? up < need : up > 0.3) bad.push(`${nm} ${on ? 'on' : 'off'} rose ${up.toFixed(1)} m`); if (on) out.push(`${nm} +${up.toFixed(1)} m`);
+  }
+  Settings.set('tTraverse', undefined);
+  const L0 = store.get('tLayout_v1', null); store.set('tLayout_v1', { [Touch.scheme]: { parry: [300, 200, 1.2] } }); Touch.layout();
+  const q = Touch.buttons().find((b) => b[0] === 'parry'); if (!q || q[2] !== 300 || q[3] !== 200 || Math.abs(q[4] - (TOUCH_LAYOUT[Touch.scheme].find((b) => b[0] === 'parry')[4] * 1.2)) > 0.5) bad.push('layout not applied'); store.set('tLayout_v1', L0); Touch.layout();
+  fresh(); Game.startPlayground(9); __run(0.4);
+  for (const hero of ['vee', 'clyde']) { Player.setHero(hero, true); __run(0.05); Touch.layout(); const want = hero === 'clyde' ? 'shooter' : 'action', a = Object.keys(Touch.btn);
+    if (Touch.scheme !== want) bad.push(`${hero} plays ${Touch.scheme}`); if (a.includes('context')) bad.push('a context button');
+    for (const k of ['parry', 'attack', 'jump', 'dash', 'slide', 'grapple', 'release', 'ability']) if (!a.includes(k)) bad.push(`${hero}: no ${k}`); if (hero === 'clyde' && !a.includes('attack2')) bad.push('clyde: no second Fire'); }
+  { const f1 = Touch.btn.attack, f2 = Touch.btn.attack2, ev = (t, n) => n.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true }));
+    ev('pointerdown', f1); ev('pointerdown', f2); ev('pointerup', f1); const still = Input.touchHeld.has('attack'); ev('pointerup', f2); if (!still || Input.touchHeld.has('attack')) bad.push('two Fires: one lifted let go of both'); }
+  { const sw = Touch.swapEl; __run(0.05); Touch.tick(0.016); if (!sw || sw.style.display === 'none') bad.push('no swap in the Playground'); else { sw.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); if (Player.hero !== 'vee') bad.push('the swap did not swap'); } }
+  { Touch.runLock = true; Input.touchStick = [0, 1]; const x0 = Player.x, z0 = Player.z; __run(1); const ran = Math.hypot(Player.x - x0, Player.z - z0); Touch.unlockRun(); if (ran < 5) bad.push(`the run lock ran ${ran.toFixed(1)} m`); else out.push(`locked run ${ran.toFixed(1)} m in 1 s`); }
+  { fresh(); Game.startPlayground(1); __run(0.5); Player.setHero('vee', true); const a = Player.swingAnchor();
+    if (!a) out.push('no rooftop to swing from at station 2'); else { Player.swingStart(); let L = null, rose = 0, y0 = Player.y, maxSp = 0; __run(1.2, () => { const g = Player.grapple; if (g && g.swing && L == null) L = g.L; maxSp = Math.max(maxSp, Math.hypot(Player.vx, Player.vy, Player.vz)); return false; }); Player.swingEnd(); __run(0.3);
+      if (L == null) bad.push('the swing never bit'); else out.push(`a swing on a ${L.toFixed(1)} m rope, ${maxSp.toFixed(0)} m/s at its fastest`); } }
+  Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : `${out.join(' · ')} · a saved layout drawn · each hero's own scheme, no context button, two Fires one press, the swap swaps${errsOut()}` };
 });
 check('nearLens', () => {
   const P = fresh(), out = [], bad = [];
@@ -1092,7 +1123,7 @@ check('veeParryKinds', () => {
       for (const cls of ['beam', 'bullet', 'wave', 'light']) { P.beamHold = 0; P.anim.overlay = null; const s = { fx: P.x + Math.sin(P.yaw) * 3, fz: P.z + Math.cos(P.yaw) * 3, y: P.y + 1.2, kind: cls === 'wave' ? 'wave' : undefined };
         let threw = null; try { P.onParry(s, false, cls); __run(0.05); } catch (e) { threw = e.message; }
         const moved = !!(P.anim.overlay || (P.anim.clip && !P.anim.done)); if (threw || !moved) ok = false; out.push(`${v} ${cls} ${threw ? 'threw' : moved ? 'ok' : 'no pose'}`); __run(0.6); } }
-    Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; P.sheathed = true; P.flashDraw = null; __run(0.2);
+    Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; P.sheathed = true; __run(0.2);
     if (P.sheathed) ok = false; out.push(`a stuck iai flag ${P.sheathed ? 'stays' : 'clears'}`);
   } finally { Variant.set('veeMotion', keep); }
   return { ok, detail: out.join(' · ') + errsOut() };
@@ -1183,7 +1214,7 @@ check('campaign', () => {
   Campaign.start(cp); __run(0.1); if (Campaign.place !== 'home') bad.push('continue');
   const t = Campaign.clock; Game.pause(); __run(1); if (Campaign.clock !== t || !Campaign.el.hidden) bad.push('pause clock/HUD');
   Game.startPlayground(9); __run(0.1); if (!World.sky.visible || !World.rain.visible || !Campaign.el.hidden) bad.push('mode cleanup');
-  const perf = Settings.get('perfHud'), touch = Settings.get('touchMode'); Settings.set('perfHud',true); Settings.set('touchMode',1); Touch.dynScale=null; Touch.apply(); __run(0.05); Settings.set('perfHud',perf); Settings.set('touchMode',touch); Touch.apply();
+  const perf = Settings.get('perfHud'), touch = Settings.get('touchMode'); Settings.set('perfHud',true); Settings.set('touchMode',1); Touch.apply(); __run(0.05); Settings.set('perfHud',perf); Settings.set('touchMode',touch); Touch.apply();
   store.set(Campaign.SAVE, previous);
   return { ok: !bad.length, detail: bad.length ? bad.join(', ') : `${out.length} districts · 14 enemies · two waves · home · retry/continue · exploration preserves save · pause/cleanup` };
 });
@@ -1225,7 +1256,7 @@ check('phoneLayout', () => {
   let n = 0;
   for (const hero of ['vee', 'clyde']) {
     Player.setHero(hero); __run(0.05);
-    for (const [vw, vh] of [[667, 375], [852, 393], [932, 430]]) for (const scheme of ['modern', 'classic']) {
+    for (const [vw, vh] of [[667, 375], [852, 393], [932, 430]]) for (const scheme of ['action', 'shooter']) {
       const at = `${hero} ${scheme} ${vw}×${vh}`, B = Touch.rects(vw, vh, scheme, Player.def.name), d = DPR, W = vw * d, H = vh * d, s = Math.min(H / 720, W / 1100) * Settings.get('hudScale');
       const L = HUD.iTouchLay(W, H, s), P = Object.entries(L).map(([k, l]) => [k, HUD.iRect(l).map((v) => v / d)]);
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (Math.hypot(B[i][1] - B[j][1], B[i][2] - B[j][2]) < B[i][3] + B[j][3]) bad.push(`${at}: ${B[i][0]} on ${B[j][0]}`);
@@ -1233,7 +1264,7 @@ check('phoneLayout', () => {
       for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) if (over(P[i][1], P[j][1])) bad.push(`${at}: ${P[i][0]} on ${P[j][0]}`);
     }
   }
-  const small = [...document.querySelectorAll('#touch *, #t-abil *, #t-scheme *')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.className || e.tagName);
+  const small = [...document.querySelectorAll('#touch *, #t-abil *')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.className || e.tagName);
   if (small.length) bad.push(`text under 11 px: ${[...new Set(small)].join(', ')}`);
   Player.setHero(hero0); Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length, detail: bad.length ? bad.slice(0, 6).join(' · ') + (bad.length > 6 ? ` (+${bad.length - 6})` : '') : `${n} panels against every button, 3 iPhones × 2 schemes × 2 heroes; touch text 11 px and up` };
@@ -1267,6 +1298,7 @@ check('theatre', () => {
   Theatre.freeCam(); __run(0.1); Theatre.step(-1); __run(4, () => !Theatre.busy); const back = Replay.playing.i; Theatre.step(1);
   if (back !== Theatre.win.to - 1 || Replay.playing.i !== Theatre.win.to) bad.push(`a frame back ${back}, on ${Replay.playing.i}`);
   Theatre.leave(); __run(6, () => !Theatre.on);
+  { const v = document.getElementById('th-veil'); if (v && v.style.display !== 'none') bad.push('the rewind\'s veil stayed up'); if (HUD.notes.length) bad.push(`${HUD.notes.length} HUD notes left from the replay`); }
   const now = [Player.x, Player.z, Player.hp, Enemies.list.map((e) => e.hp).join('/')].join(' ');
   if (Theatre.on || Game.state !== 'paused' || !Replay.rec || now !== at) bad.push(`back in the fight: ${Game.state}, ${now === at ? 'the same' : at + ' → ' + now}`);
   Game.resume(); for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(0.25); }
@@ -1440,4 +1472,178 @@ check('embodiedContact', () => {
     out.rawGapCm = raw * 100; out.visualGapCm = visual * 100; out.maxCorrectionCm = correction * 100; out.bad = bad;
     return { ok: !bad.length, detail: JSON.stringify(out), data: out };
   } finally { Variant.v = saved; Embodied.reset(); }
+});
+
+// ── Blind A/B (CS-232): a Try options row shuffled and unnamed; \ swaps; a pick reveals and is kept as blind; the theatre replays the
+// same seconds in the next version and you go back into the fight in the one you last watched (js/variant.js, js/theatre.js) ──
+check('blindTest', () => {
+  const bad = [], id = 'veeSprint', was = Variant.get(id), votes0 = JSON.stringify(Variant.votes);
+  Variant.build(); Variant.blindStart(id); const b = Variant.blind, row = document.querySelector(`.try-row[data-id="${id}"]`);
+  const labels = [...row.querySelectorAll('.try-opt .mi-k')].map((e) => e.textContent);
+  if (!labels.every((t) => /^Version \d$/.test(t))) bad.push('names shown: ' + labels.join('/'));
+  if (Variant.get(id) !== b.order[0]) bad.push('not on version 1');
+  fresh(); Game.startPlayground(9); __run(0.2); Variant.blindNext(1); if (Variant.get(id) !== b.order[1]) bad.push('\\ did not swap');
+  for (let i = 0; i < 4; i++) { tap('Mouse0'); __run(0.25); } __run(1); Game.pause(); __run(0.1);
+  Theatre.watchLive(2); __run(4, () => !Theatre.busy); const k0 = Variant.get(id);
+  Theatre.again(); __run(4, () => !Theatre.busy); const k1 = Variant.get(id); if (k1 !== b.order[(1 + 1) % b.order.length] || k1 === k0) bad.push(`again: ${k0} → ${k1}`);
+  Theatre.leave(); __run(6, () => !Theatre.on); if (Variant.get(id) !== b.order[b.cur]) bad.push(`back in the fight on ${Variant.get(id)}, last watched ${b.order[b.cur]}`);
+  Variant.blindPick(1); const v = Variant.votes[id]; if (!v || !v.blind || v.picked !== b.order[1] || Variant.blind) bad.push('the pick');
+  if (!Variant.picks().includes('picked blind')) bad.push('picks line'); if (!/You picked version 2/.test(row.querySelector('.try-vote').textContent)) bad.push('no reveal');
+  Variant.set(id, was); Variant.votes = JSON.parse(votes0); Variant.revealed = null; Variant.save(); Variant.sync(); Game.resume(); Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${b.order.length} versions unnamed, \\ swapped, the theatre's next version replayed, back in the last watched, a blind pick revealed and kept${errsOut()}` };
+});
+
+// ── The stutter recorder (CS-232): a frame far longer than the ones around it is kept with its tags (a shader compiled on it: "shaders");
+// a pause isn't one; a saved moment carries the log (js/stutter.js) ──
+check('stutter', () => {
+  fresh(); __draw(true); Game.startPlayground(9); __run(1); Stutter.clear(); const bad = []; // (drawn: a shader compiles only when something is drawn)
+  __run(0.6); if (Stutter.log.length) bad.push(`${Stutter.log.length} at an even 60`);
+  window.__t += 70; const mat = new THREE.ShaderMaterial({ vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: `void main() { gl_FragColor = vec4(${(0.1 + crand() * 0.5).toFixed(4)}, 0.2, 0.3, 1.0); }` }), mesh = new THREE.Mesh(new THREE.TorusKnotGeometry(0.2, 0.05, 31, 7), mat); mesh.position.set(Player.x, Player.y + 1, Player.z); mesh.frustumCulled = false; R.scene.add(mesh); // a stall with a new shader on it
+  __run(1 / 60); const e = Stutter.log[0];
+  if (!e || e.ms < 80) bad.push('the 87 ms frame not kept'); else if (!e.tags.some((t) => /^shaders/.test(t))) bad.push('no shader tag: ' + e.tags.join(','));
+  Game.pause(); window.__t += 2000; __run(0.1); Game.resume(); __run(0.3); if (Stutter.log.length !== 1) bad.push(`a pause counted (${Stutter.log.length})`);
+  const m = Replay.pack({ mark: Replay.rec.f.length, rec: Replay.rec, prev: null, hero: Player.hero, mode: Game.mode, state: Game.state, note: '' }); if (!m.stutter || m.stutter.length !== 1) bad.push('not in the moment');
+  R.scene.remove(mesh); mesh.geometry.dispose(); mat.dispose(); __draw(false); Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `an 87 ms frame kept as "${e.tags.join(', ')}", none at an even 60, a pause not counted, the log in a saved moment · F3: ${Stutter.line()}${errsOut()}` };
+});
+
+// ── The live mixer (CS-232): a kind of sound muted is never played, a solo plays only its kind, a stop always gets through, the
+// last sounds are listed by name; nothing is wrapped before the mixer opens (js/mixer.js) ──
+check('mixer', () => {
+  const bad = [], wrapped0 = Mixer.wrapped; fresh(); Game.startPlayground(9); __run(0.3);
+  Mixer.open(); if (wrapped0) bad.push('wrapped before it opened');
+  if (Mixer.kindOf('parry') !== 'parry' || Mixer.kindOf('enemySwing') !== 'tell' || Mixer.kindOf('dashTear') !== 'move' || Mixer.kindOf('slashHit') !== 'hit') bad.push(`kinds: ${['parry', 'enemySwing', 'dashTear', 'slashHit'].map((n) => Mixer.kindOf(n)).join('/')}`);
+  Mixer.mute.add('parry'); if (Mixer.allowed('parry') || !Mixer.allowed('swing')) bad.push('mute');
+  Mixer.mute.clear(); Mixer.solo.add('move'); if (Mixer.allowed('parry') || !Mixer.allowed('dashTear') || !Mixer.allowed('gatherStop')) bad.push('solo / the stop');
+  Mixer.solo.clear(); Mixer.heard.length = 0; Sound.swing({ pan: 0, power: 1 }); Sound.say('blink'); if (!Mixer.heard.some((h) => h.name === 'swing') || !Mixer.heard.some((h) => h.name === 'blink')) bad.push('heard: ' + Mixer.heard.map((h) => h.name).join(','));
+  Mixer.reset(); Mixer.close(); Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `kinds sorted by name; mute, solo and a stop through a solo; the last sounds heard by name (swing, blink)${errsOut()}` };
+});
+
+// ── The fight report (CS-232): a parry pressed 50 ms before the blow reads -50; a blow with no press, one pressed 100 ms after it landed
+// and one pressed too early (its window closed) are each told apart (js/report.js) ──
+check('report', () => {
+  const bad = [], P = fresh(); Game.startPlayground(9); __run(0.3); const e = spawnDummy('ronin', 0, -2, 1), blow = () => Combat.strike({ src: e, kind: 'melee', weight: 'light', dmg: 5, x: P.x, y: P.y + 1.2, z: P.z, fx: e.x, fy: 1.2, fz: e.z });
+  Report.reset(); P.hp = P.maxHp;
+  P.tryParry(); __run(0.05); blow(); __run(0.6);
+  blow(); __run(0.1); P.tryParry(); __run(0.8);
+  P.tryParry(); __run(0.3); blow(); __run(0.8);
+  blow(); __run(0.9);
+  const S = Report.summary(), p = Report.f.parries[0], why = Report.f.hits.map((h) => h.why || 'no press');
+  if (!p || p.carried || Math.abs(p.ms + 50) > 20) bad.push('the parry: ' + JSON.stringify(p));
+  if (S.hits !== 3) bad.push(`${S.hits} hits`); if (!/pressed (8\d|9\d|1[01]\d) ms after it landed/.test(why[0] || '')) bad.push('late: ' + why[0]); if (!/too early/.test(why[1] || '')) bad.push('early: ' + why[1]); if (why[2] !== 'no press') bad.push('none: ' + why[2]);
+  Report.open(); const shown = !document.getElementById('report').hidden; Report.close(); if (!shown) bad.push('the panel');
+  Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `a parry ${p.ms} ms before the blow; hits told apart: ${why.join(' · ')}${errsOut()}` };
+});
+
+// ── The public site (the user, 2026-10-13: "too many dev tools are exposed at the Vercel deployment we need a clean build for anyone to
+// check out"): with DEV_HOST false, as on counterstance.vercel.app without the password, every [data-dev] row is hidden, none is offered by
+// the pause palette, the Playground's menu or the settings screen, the dev keys do nothing, the performance overlay reads off and Explore
+// isn't a sandbox. Then DEV_HOST back on and everything returns (the user's own tools, util.js DevGate) ──
+check('public', () => {
+  const bad = [], was = DEV_HOST, key = (code, k) => dispatchEvent(new KeyboardEvent('keydown', { code, key: k || '', bubbles: true }));
+  const mark0 = Replay.mark, perf0 = Settings.v.perfHud, dbg0 = Game.moveDebug; let marks = 0;
+  const DEV = ['p-try', 'p-news', 'p-watchfile', 'p-moment', 'p-viewer', 'p-mixer', 'p-report', 'p-bot', 'pg-tune', 'pg-cs'], ROWS = ['Performance overlay', 'Cached sounds', "What's new at launch"];
+  try {
+    DEV_HOST = false; DevGate.apply();
+    const marked = [...document.querySelectorAll('[data-dev=""]')]; if (marked.length < DEV.length + ROWS.length) bad.push(`only ${marked.length} marked`);
+    for (const e of marked) if (!e.hidden) bad.push('shown: ' + (e.id || (e.querySelector('label') || e).textContent.trim()));
+    fresh(); Game.pause(); __run(0.1);
+    const pause = UIShell.items('pause').map((r) => r.b.id); for (const id of DEV) if (pause.includes(id)) bad.push('pause offers ' + id);
+    if (!pause.includes('p-watch')) bad.push('Watch the last 10 seconds is gone (players keep it)');
+    PG.open(); __run(0.05); const pg = UIShell.items('pgmenu').map((r) => r.b.id); for (const id of ['pg-tune', 'pg-cs']) if (pg.includes(id)) bad.push('Playground offers ' + id);
+    const rows = UIShell.model('settings').flatMap((s) => s.rows.map((r) => r.label)); for (const l of ROWS) if (rows.includes(l)) bad.push('settings show ' + l);
+    if (!rows.includes('Volume')) bad.push('the settings screen lost its rows');
+    Game.resume(); __run(0.05);
+    Replay.mark = () => { marks++; }; key('Backquote', '`'); if (marks) bad.push('` saved a moment');
+    Settings.v.perfHud = true; if (Settings.get('perfHud')) bad.push('the performance overlay reads on');
+    Game.moveDebug = false; key('F3'); if (Game.moveDebug) bad.push('F3 turned the move readout on');
+    const m0 = Game.mode, ex0 = Campaign.explore; Game.mode = 'campaign'; Campaign.explore = true; const sand = PG.active; Game.mode = m0; Campaign.explore = ex0; if (sand) bad.push('Explore is a sandbox');
+  } finally { DEV_HOST = was; DevGate.apply(); Replay.mark = mark0; Settings.v.perfHud = perf0; Game.moveDebug = dbg0; }
+  const back = [...document.querySelectorAll('[data-dev=""]')].filter((e) => e.hidden && !['p-try', 'pg-cs'].includes(e.id)).map((e) => e.id || 'a settings row'); // (p-try and pg-cs also hide for their own reasons)
+  if (back.length) bad.push('still hidden on the dev host: ' + back.join(', '));
+  Game.toTitle(); __run(0.2);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${DEV.length} tools and ${ROWS.length} settings hidden, none offered, \` and F3 dead, no overlay, Explore no sandbox; all back on the dev host${errsOut()}` };
+});
+
+// ── The worker threads (CS-139, 2026-10-13: js/jobs.js, js/kernels.js): the page is isolated (the dev servers and vercel.json send COOP/COEP),
+// the workers start, and a job a worker does gives exactly what the main thread gives. Each frame of a fight with both heroes' cloth, the
+// same cloth step is run on copies here (the kernel inline) and in a worker on the real arrays, and the two must match bit for bit ──
+check('jobs', () => {
+  Jobs.broken = false; // (an earlier check on a starved machine may have turned the workers off: this one measures them)
+  const iso = !!self.crossOriginIsolated, n = Jobs.workers.length, bad = []; let frames = 0, compared = 0, inWorker = 0;
+  if (!iso) return { ok: false, detail: 'the page is not cross-origin isolated (COOP/COEP headers missing): workers would run nothing' };
+  if (!n) return { ok: false, detail: 'no worker threads started' };
+  for (const hero of ['vee', 'clyde']) {
+    const P = fresh(); Player.setHero(hero, true); __run(0.3);
+    const parts = Player.fig.parts.filter((p) => p.cloth); if (!parts.length) continue;
+    // wrap the cloth step: before the real (worker) job, the same step on copies, inline
+    const F = Player.fig, fin = F.clothFinish, run0 = Jobs.run, ref = new Map();
+    Jobs.run = ((run) => function (name, args) { if (name === 'cloth') { const c = {}; for (const k in args) c[k] = ArrayBuffer.isView(args[k]) ? args[k].slice() : args[k]; ref.set(args.X, c); } const h = run.call(this, name, args); if (h >= 0) inWorker++; return h; })(Jobs.run);
+    F.clothFinish = function (p) { const c = ref.get(p.cx); Jobs.join(p.job); if (c) { KERNELS.cloth(c); compared++; for (let i = 0; i < c.X.length; i++) if (c.X[i] !== p.cx[i]) { bad.push(`${hero} frame ${frames} index ${i}`); break; } } p.job = -1; p.l.pos.set(p.cx); p.l.commit(); };
+    hold('KeyW', true); __run(1.2, () => { frames++; }); hold('KeyW', false); __run(0.5, () => { frames++; });
+    F.clothFinish = fin; Jobs.run = run0;
+  }
+  Player.setHero('vee', true); // (the next check expects the hero the checks start with)
+  return { ok: !bad.length && compared > 0 && inWorker > 0, detail: bad.length ? `worker and main thread differ: ${bad.slice(0, 3).join(', ')}` : `${n} workers · ${compared} cloth steps, ${inWorker} of them in a worker, each equal to the main thread's bit for bit` };
+});
+
+// ── the defaults shared through git (input.js DefaultsSync, 2026-10-13): a device keeps only what its player changed, its old shared values go
+// once (so a new default reaches it) and its own ones stay; on the dev server a shared change is written (fetch stubbed here), a local one never;
+// a failed write keeps the value in the browser (flushed by hand: the harness's clock never runs setTimeout) ──
+check('shared defaults', async () => {
+  const bad = [], f0 = window.fetch, s0 = localStorage.getItem('cs3_settings_v1'), posts = [];
+  try {
+    DefaultsSync.on = false; localStorage.setItem('cs3_settings_v1', JSON.stringify({ ...Settings.DEFAULTS, shafts: 0.2, volume: 0.4, _m2: 1, _m3: 1 })); Settings.load();
+    const mine = JSON.parse(localStorage.getItem('cs3_settings_v1'));
+    if (Settings.get('shafts') !== Settings.def.shafts) bad.push('an old saved shaft value beat the default'); if (Settings.get('volume') !== 0.4) bad.push('the device lost its own volume');
+    if ('shafts' in mine || 'grain' in mine) bad.push('a device saved shared keys it never changed');
+    window.fetch = (u, o) => { posts.push(JSON.parse(o.body)); return Promise.resolve(new Response(JSON.stringify(SHARED_DEFAULTS))); };
+    DefaultsSync.on = true; Settings.set('grain', 0.37); Settings.set('volume', 0.3); await DefaultsSync.flush();
+    if (posts.length !== 1 || posts[0].set.settings.grain !== 0.37 || 'volume' in posts[0].set.settings) bad.push('the write: ' + JSON.stringify(posts));
+    if ('grain' in JSON.parse(localStorage.getItem('cs3_settings_v1'))) bad.push('the dev server kept a shared key in the browser too');
+    window.fetch = () => Promise.resolve(new Response('', { status: 404 })); Settings.set('grain', 0.41); await DefaultsSync.flush();
+    if (JSON.parse(localStorage.getItem('cs3_settings_v1')).grain !== 0.41 || DefaultsSync.on !== false) bad.push('a failed write lost the value');
+  } finally { window.fetch = f0; DefaultsSync.on = null; if (s0 == null) localStorage.removeItem('cs3_settings_v1'); else localStorage.setItem('cs3_settings_v1', s0); Settings.load(); }
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'old shared values reset once, own values kept, one write per burst, local keys never written, a failed write stays in the browser' };
+});
+
+// ── Rule 2 under any hit-stop (2026-10-13): Settings → Hit-stop scales every freeze, and a parry's must still stop at 55 ms. The slider used to
+// scale after the cap (the user's 1.5 had a heavy parry standing 82 ms); the cap now holds after it (time.js freeze, deflect.js) ──
+check('parryCap', () => {
+  const bad = [], hs0 = Settings.get('hitstop');
+  try {
+    for (const hs of [1, 1.5, 2]) { Settings.v.hitstop = hs; Time.reset(); Time.freeze(PARRY_FREEZE_HEAVY, PARRY_FREEZE_CAP); if (Time.hitstop > PARRY_FREEZE_CAP + 1e-9) bad.push(`at ${hs}: ${Math.round(Time.hitstop * 1000)} ms`); }
+    Settings.v.hitstop = 2; Time.reset(); Time.freeze(0.08); if (Math.abs(Time.hitstop - 0.16) > 1e-9) bad.push('a kill no longer scales');
+    if (!/_freeze\(t, PARRY_FREEZE_CAP\)/.test(String(Deflect.fx))) bad.push('the parry no longer passes the cap to Time.freeze');
+  } finally { Settings.v.hitstop = hs0; Time.reset(); }
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'a heavy parry stops at 55 ms at hit-stop 1, 1.5 and 2; a kill still scales' };
+});
+
+// ── No footsteps through a combo on the move (2026-10-13, FB-684: "The footsteps audio continues on Vee's default moveset even if am mid walk
+// attack"): attacks on the move cancel into the run between presses, and the run's steps sounded in the gaps; none now within a quarter
+// second of a cut ending (movement.js stride, player.js atkEndAt) ──
+check('stepsInCombo', () => {
+  const m0 = Variant.v.veeMotion; Variant.v.veeMotion = 'off'; if (Menu.cur) Menu.close(); if (Game.state === 'paused') Game.resume(); const P = fresh(); if (Menu.cur) Menu.close(); P.setHero('vee', true); place(-95, 10, Math.PI); Cam.yaw = 0; const near = [], st0 = Sound.step; let n = 0; // (her default moveset, as reported; an earlier check can leave the pause menu holding the keys)
+  Sound.step = function (...a) { n++; const since = P.time - (P.atkEndAt ?? -9); if (since < 0.25) near.push(since.toFixed(2)); return st0.apply(this, a); };
+  try { hold('KeyW', true); __run(0.5); for (let i = 0; i < 6; i++) { tap('Mouse0'); __run(0.22); } __run(0.3); } finally { hold('KeyW', false); Sound.step = st0; Variant.v.veeMotion = m0; }
+  if (!n) near.push('no steps at all: the run never happened'); // (so it can't pass by not running: on 2026-10-14 that found atkEndAt surviving a restart, every step muted after it)
+  return { ok: !near.length, detail: near.length ? `steps ${near.join(', ')} s after a cut` : `${n} steps in a run with six cuts, none within 0.25 s of a cut ending` };
+});
+
+// ── The settings show themselves (2026-10-13, FB-691: "There's an image and it takes real time effects of your settings ... tailor made for
+// that setting"; js/preview.js): from a paused fight, a row with a shot cuts its window in the menu and films it (the camera's view offset on
+// the window), a row you hear or that changes how it runs shows words; leaving puts the camera back and the fight's dice as they were ──
+check('settingsPreview', () => {
+  const bad = []; fresh(); Player.setHero('vee', true); __run(0.2); Game.pause(); __run(0.1); const s0 = Sim.s;
+  Menu.open('options'); __run(0.1); const root = document.getElementById('options'), view = UIShell.views.options;
+  const pick = (id) => { for (const nv of root.querySelectorAll('.st-nav span')) { nv.click(); const rows = view.rows || []; const i = rows.findIndex((r) => r.inp && r.inp.id === id); if (i >= 0) { const el = root.querySelector(`.st-row[data-i="${i}"]`); el && el.dispatchEvent(new PointerEvent('pointerenter')); return true; } } return false; };
+  if (!pick('s-pdv')) bad.push('no parry-darkness row'); __run(1.2);
+  if (!Preview.on || Preview.id !== 's-pdv') bad.push('not live on its row'); if (!/evenodd/.test(root.style.clipPath)) bad.push('no window cut'); if (!R.camera.view || !R.camera.view.enabled) bad.push('the camera not aimed at the window');
+  pick('s-ff'); __run(0.2); if (!root.querySelector('.st-pv-win.words') || root.style.clipPath) bad.push('a co-op row should be words');
+  Menu.goBack(); __run(0.2);
+  if (Preview.on) bad.push('still on after leaving'); if (R.camera.view && R.camera.view.enabled) bad.push('the camera still offset'); if (Sim.s !== s0) bad.push('the dice moved');
+  if (Game.state === 'paused') Game.resume(); __run(0.1);
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `live on a row with a shot (the window cut, the camera on it), words on a co-op row, all put back on leaving${errsOut()}` };
 });

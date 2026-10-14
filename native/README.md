@@ -11,6 +11,14 @@ flags, no browser versions. The user, 2026-10-10: "I wanna bring it all together
 | iPhone, iPad | Capacitor 8 + our `GameViewController` | WebKit (Apple allows no other engine on iOS) | `mobile/ios/` |
 | Android | Capacitor 8 (not added yet: needs the Android SDK) | the system's Chromium WebView | `mobile/android/` |
 
+## What only a shell can do (the to-do list; BOARD.md CS-204 has the rest)
+
+- **Lock the page zoom at 100%** (2026-10-14, the user: "Can we make sure that the zoom problem never happens client side?"). Chrome
+  remembers a zoom per site; at 90% the title's 1-pixel lines broke up. In a browser the game now draws to the screen's exact pixels at
+  any zoom (`util.js` PixelBox) and keeps Cmd +/- and a trackpad pinch from zooming (`util.js`), but the View menu and a zoom kept from
+  before are out of a page's reach. In `desktop/main.js`: `win.webContents.setZoomFactor(1)` and `setVisualZoomLevelLimits(1, 1)` on
+  load, and a menu without the zoom items. Not done yet.
+
 ## Desktop
 
 ```

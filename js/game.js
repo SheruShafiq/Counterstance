@@ -313,7 +313,6 @@ const Game = {
     for (const p of Threats.projs) if (!p.reflected && Math.hypot(p.x - P.x, p.z - P.z) < r.R + 4) { Threats.kill(p); FX.burst(p.x, p.y, p.z, 6, { colors: [COL.gold, '#fff'], speed: [1, 5], life: [0.2, 0.5] }); }
     for (const b of Threats.beams) b.dead = true;
     // the world bends
-    if (big) FX.phrase(P.x, P.y + 1.2, P.z, 'counter', huge ? 1 : 0.6, COL.gold, Math.sin(P.yaw), Math.cos(P.yaw));
     FX.split = { t: 0, dur: 0.75 + Math.min(1, r.debt / 30) * 0.5, ang: rand(-0.35, 0.35), x: P.x, y: P.y + 1.2, z: P.z, count: huge ? 3 : big ? 2 : 1 };
     FX.shockwave(P.x, P.y + 1, P.z, 2.2, 1.1);
     FX.screenFlash(0.5, '#fff8e8'); FX.chroma = 1.4;
@@ -334,8 +333,9 @@ const Game = {
   frame(now) {
     requestAnimationFrame((t) => this.frame(t)); // first: one bad frame must never stop the game (it froze once in co-op)
     try {
+      if (Gfx.skip(now)) return; // the frame-rate cap (Settings → Graphics): this display frame comes too soon
       const raw = (now - (this.lastT || now)) / 1000, dtReal = clamp(raw, 0, 0.05); this.dtRaw = raw; // the clamp protects the simulation; the F3 overlay reads raw (2026-10-12: clamped, it hid every stall past 50 ms)
-      this.lastT = now;
+      this.lastT = now; Gfx.dynTick(raw); // (dynamic resolution, if it's on)
       if (R.sizeKey !== window.innerWidth + 'x' + window.innerHeight) { R.resize(); HUD.resize(); }
       Input.pollPad();
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
@@ -348,6 +348,7 @@ const Game = {
       if (typeof Prologue !== 'undefined') Prologue.tick(dtReal); // the montage (prologue.js): its memories run in 'cutscene' (no HUD) or, the fight at 14, in 'play'
       Net.tick(dtReal); // co-op: the link runs whatever the screen (title, menus, death)
       Touch.tick(dtReal); // phone controls: shown only while playing
+      if (typeof Preview !== 'undefined' && Preview.on) Preview.tick(dtReal); // (the settings' live window: preview.js)
       if (!this.noDraw) this.draw(dtReal); // (a replay running ahead draws nothing: replay.js)
     } catch (e) { if (!this.errAt || now - this.errAt > 3000) { this.errAt = now; console.error('frame', e); } }
   },
@@ -429,7 +430,7 @@ const Game = {
   draw(dtReal) {
     // the new title (CS-202) replaces the old one's 3D backdrop entirely: while it exists, nothing of the old scene is drawn on the title, even
     // before it covers the screen or behind settings opened from it (2026-10-07: "for half second I still see the old Ashina backdrop")
-    if (this.state === 'title' && Title.on) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
+    if (this.state === 'title' && Title.on && !(typeof Preview !== 'undefined' && Preview.on)) { if (!this.titleCleared) { this.titleCleared = true; const r = R.renderer, c0 = r.getClearColor(new THREE.Color()), a0 = r.getClearAlpha(); r.setRenderTarget(null); r.setClearColor(0x000000, 1); r.clear(); r.setClearColor(c0, a0); } return; }
     this.titleCleared = false;
     Net.muted++; // what's drawn every frame here is drawn on both machines already: don't send it
     try { this.drawScene(dtReal); } finally { Net.muted--; }

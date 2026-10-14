@@ -1,0 +1,606 @@
+{
+ "output": "Counterstance_Evolution_Trailer_v3.mp4",
+ "music": "god.mp3",
+ "end": 158.990322442664,
+ "segments": [
+  {
+   "t": 0.0,
+   "card": "intro",
+   "fadein": 1.6,
+   "fadeout": 0.7,
+   "note": "intro (song intro)"
+  },
+  {
+   "bar": 4,
+   "src": "s01",
+   "in": 60,
+   "title": "lt01",
+   "title_at": 0.5,
+   "title_dur": 3.2,
+   "note": "capsule movement"
+  },
+  {
+   "bar": 7,
+   "src": "s01",
+   "hit": [
+    728,
+    8
+   ],
+   "note": "parry 1 on bar 8"
+  },
+  {
+   "bar": 9,
+   "src": "s01",
+   "hit": [
+    859,
+    9.5
+   ],
+   "note": "parry 2"
+  },
+  {
+   "bar": 10,
+   "src": "s01",
+   "hit": [
+    1072,
+    11
+   ],
+   "fadeout": 0.25,
+   "note": "flurry parry, kill on bar 11"
+  },
+  {
+   "bar": 11.5,
+   "src": "s02",
+   "in": 60,
+   "title": "lt02",
+   "title_at": 0.3,
+   "fadein": 0.2,
+   "note": "ronin orbit walk"
+  },
+  {
+   "bar": 13,
+   "src": "s02",
+   "in": 285,
+   "note": "jump flip slide"
+  },
+  {
+   "bar": 15,
+   "src": "s02",
+   "in": 575,
+   "fadeout": 0.25,
+   "note": "air slide boost"
+  },
+  {
+   "bar": 16,
+   "src": "s03",
+   "in": 30,
+   "title": "lt03",
+   "title_at": 0.4,
+   "fadein": 0.2,
+   "note": "meta draw"
+  },
+  {
+   "bar": 17.5,
+   "src": "s03",
+   "in": 225,
+   "note": "dash box jump"
+  },
+  {
+   "bar": 19,
+   "src": "s03",
+   "in": 520,
+   "note": "dash slide slide-jump"
+  },
+  {
+   "bar": 21,
+   "src": "s03",
+   "hit": [
+    945,
+    23
+   ],
+   "fadeout": 0.3,
+   "note": "deck drop lands on bar 23 hit"
+  },
+  {
+   "bar": 24,
+   "src": "web_ashina",
+   "in": 150,
+   "title": "lt04",
+   "title_at": 0.3,
+   "fadein": 0.2,
+   "note": "ashina sprint"
+  },
+  {
+   "bar": 25.5,
+   "src": "web_ashina",
+   "in": 545,
+   "note": "deflect combo"
+  },
+  {
+   "bar": 26.5,
+   "src": "web_ashina",
+   "hit": [
+    1133,
+    27.5
+   ],
+   "note": "riposte kill on 27.5"
+  },
+  {
+   "bar": 28,
+   "src": "web_ashina",
+   "in": 1380,
+   "note": "perfect dodge beam"
+  },
+  {
+   "bar": 29,
+   "src": "web_ashina",
+   "hit": [
+    1934,
+    29.5
+   ],
+   "fadeout": 0.2,
+   "note": "sweep"
+  },
+  {
+   "bar": 30,
+   "src": "web_2d",
+   "in": 145,
+   "title": "lt05",
+   "title_at": 0.2,
+   "fadein": 0.15,
+   "note": "2d jump slide"
+  },
+  {
+   "bar": 31.5,
+   "src": "web_2d",
+   "hit": [
+    677,
+    32
+   ],
+   "note": "perfect parry"
+  },
+  {
+   "bar": 32.5,
+   "src": "web_2d",
+   "hit": [
+    1240,
+    33
+   ],
+   "note": "barrage flow"
+  },
+  {
+   "bar": 33.5,
+   "src": "web_2d",
+   "hit": [
+    1863,
+    34.75
+   ],
+   "note": "gather PAID"
+  },
+  {
+   "bar": 35,
+   "src": "web_2d",
+   "hit": [
+    2765,
+    35.5
+   ],
+   "note": "lightning catch"
+  },
+  {
+   "bar": 36.0,
+   "src": "e_m_coil",
+   "game": 0.55,
+   "hit": [
+    205,
+    36.75
+   ],
+   "seq": "era6",
+   "seq_at": 0.1,
+   "note": "coil -> launch flash"
+  },
+  {
+   "bar": 37.0,
+   "src": "x_sky",
+   "game": 0.55,
+   "in": 240,
+   "seq": "era6",
+   "seq_cont": 1,
+   "note": "rise"
+  },
+  {
+   "bar": 37.5,
+   "src": "x_sky",
+   "game": 0.55,
+   "hit": [
+    885,
+    38.0
+   ],
+   "seq": "era6",
+   "seq_cont": 1,
+   "note": "sky dive wave"
+  },
+  {
+   "bar": 38.5,
+   "src": "g_vee_run",
+   "game": 0.55,
+   "hit": [
+    114,
+    39.5
+   ],
+   "seq": "era6",
+   "seq_cont": 1,
+   "note": "rush coil -> barrier break"
+  },
+  {
+   "bar": 39.75,
+   "src": "run",
+   "game": 0.55,
+   "in": 240,
+   "note": "wall-run + kick"
+  },
+  {
+   "bar": 40.5,
+   "src": "e_y_run",
+   "game": 0.55,
+   "in": 8,
+   "note": "CLYDE movement: thrust, slide blast"
+  },
+  {
+   "bar": 41.25,
+   "src": "e_v_flow1",
+   "game": 0.55,
+   "hit": [
+    42,
+    41.5
+   ],
+   "note": "rush -> the Flash"
+  },
+  {
+   "bar": 42.0,
+   "src": "e_v_flow2",
+   "game": 0.55,
+   "hit": [
+    60,
+    42.25
+   ],
+   "note": "grapple yank -> catch cut"
+  },
+  {
+   "bar": 42.75,
+   "src": "e_v_flow3_ramp",
+   "game": 0.55,
+   "hit": [
+    178,
+    43.25
+   ],
+   "note": "dive into group, landing RAMP"
+  },
+  {
+   "bar": 44.0,
+   "src": "e_v_charge1",
+   "game": 0.55,
+   "hit": [
+    62,
+    44.5
+   ],
+   "note": "charged L1 pass-through"
+  },
+  {
+   "bar": 45.0,
+   "src": "e_v_charge2",
+   "game": 0.55,
+   "in": 40,
+   "note": "charged L2 spray -> chain"
+  },
+  {
+   "bar": 46.25,
+   "src": "e_v_charge3_ramp",
+   "game": 0.55,
+   "hit": [
+    171,
+    47.0
+   ],
+   "note": "charged L3 beam -> blink RAMP"
+  },
+  {
+   "bar": 47.25,
+   "src": "e_v_aircombo",
+   "game": 0.55,
+   "in": 30,
+   "note": "full air combo -> slam"
+  },
+  {
+   "bar": 49.25,
+   "src": "e_c_finisher",
+   "game": 0.55,
+   "in": 8,
+   "note": "finisher on opened alien"
+  },
+  {
+   "bar": 50.0,
+   "src": "e_y_hook_ramp",
+   "game": 0.55,
+   "in": 25,
+   "note": "CLYDE meathook POINT BLANK RAMP"
+  },
+  {
+   "bar": 51.0,
+   "src": "e_y_gun2",
+   "game": 0.55,
+   "hit": [
+    91,
+    51.25
+   ],
+   "note": "CLYDE double barrel"
+  },
+  {
+   "bar": 51.5,
+   "src": "e_y_gun1",
+   "game": 0.55,
+   "hit": [
+    131,
+    51.75
+   ],
+   "note": "CLYDE pump 3-shell"
+  },
+  {
+   "bar": 52.0,
+   "src": "e_v_p_single",
+   "game": 0.55,
+   "hit": [
+    106,
+    52.25
+   ],
+   "note": "Vee parry"
+  },
+  {
+   "bar": 52.75,
+   "src": "e_y_parry",
+   "game": 0.55,
+   "hit": [
+    121,
+    53.0
+   ],
+   "note": "CLYDE limb parry, lights on"
+  },
+  {
+   "bar": 53.5,
+   "src": "e_v_p_heavy",
+   "game": 0.55,
+   "hit": [
+    95,
+    53.75
+   ],
+   "note": "heavy parry"
+  },
+  {
+   "bar": 54.25,
+   "src": "e_y_parry_bullet",
+   "game": 0.55,
+   "in": 90,
+   "note": "CLYDE slaps bullets"
+  },
+  {
+   "bar": 55.0,
+   "src": "e_p_caster",
+   "game": 0.55,
+   "hit": [
+    122,
+    55.25
+   ],
+   "note": "fireball cut"
+  },
+  {
+   "bar": 55.5,
+   "src": "e_v_p_behind",
+   "game": 0.55,
+   "hit": [
+    64,
+    55.75
+   ],
+   "note": "parry from behind"
+  },
+  {
+   "bar": 56.25,
+   "src": "e_v_p_bullet",
+   "game": 0.55,
+   "in": 95,
+   "note": "Wall vs volley"
+  },
+  {
+   "bar": 57.0,
+   "src": "e_p_dark",
+   "game": 1.0,
+   "hit": [
+    84,
+    57.5
+   ],
+   "note": "lights-out parry"
+  },
+  {
+   "bar": 58.25,
+   "src": "e_y_reload",
+   "game": 1.0,
+   "hit": [
+    189,
+    60.0
+   ],
+   "note": "CLYDE reload, gold, breaker on bar 60"
+  },
+  {
+   "bar": 60.25,
+   "src": "e_y_gun3",
+   "game": 0.55,
+   "in": 8,
+   "note": "CLYDE howitzer"
+  },
+  {
+   "bar": 60.75,
+   "src": "e_y_drum",
+   "game": 0.55,
+   "hit": [
+    150,
+    61.0
+   ],
+   "note": "CLYDE drum"
+  },
+  {
+   "bar": 61.5,
+   "src": "e_y_meteor",
+   "game": 0.55,
+   "hit": [
+    46,
+    61.75
+   ],
+   "note": "CLYDE meteor"
+  },
+  {
+   "bar": 62.25,
+   "src": "e_p_wall",
+   "game": 0.55,
+   "in": 230,
+   "note": "the Wall streak tiers"
+  },
+  {
+   "bar": 64.0,
+   "src": "e_q_coop",
+   "game": 0.55,
+   "in": 40,
+   "note": "CO-OP wave"
+  },
+  {
+   "bar": 66.5,
+   "src": "e_k_release",
+   "game": 0.55,
+   "hit": [
+    200,
+    67.25
+   ],
+   "note": "Release"
+  },
+  {
+   "bar": 67.75,
+   "src": "e_k_flame",
+   "game": 0.55,
+   "hit": [
+    200,
+    69.0
+   ],
+   "note": "Flame Dance, burst on bar 69"
+  },
+  {
+   "bar": 69.5,
+   "src": "e_k_thunder",
+   "game": 0.55,
+   "hit": [
+    91,
+    70.0
+   ],
+   "note": "Thunderclap, strike on bar 70"
+  },
+  {
+   "bar": 71.25,
+   "src": "e_k_sun",
+   "game": 0.55,
+   "hit": [
+    200,
+    72.5
+   ],
+   "note": "Sun Gun"
+  },
+  {
+   "bar": 73.0,
+   "src": "e_q_star_ramp",
+   "game": 0.55,
+   "hit": [
+    156,
+    74.0
+   ],
+   "note": "THE STAR once, ramp on bar 74"
+  },
+  {
+   "bar": 75.0,
+   "src": "e_q_coop",
+   "game": 0.55,
+   "in": 185,
+   "note": "CO-OP kills"
+  },
+  {
+   "bar": 77.0,
+   "src": "e_v_flow3",
+   "game": 0.55,
+   "hit": [
+    157,
+    77.25
+   ],
+   "note": "montage dive"
+  },
+  {
+   "bar": 77.5,
+   "src": "e_y_hook",
+   "game": 0.55,
+   "hit": [
+    85,
+    77.75
+   ],
+   "note": "montage hook"
+  },
+  {
+   "bar": 78.0,
+   "src": "e_c_air",
+   "game": 0.55,
+   "hit": [
+    172,
+    78.25
+   ],
+   "note": "montage drag slam"
+  },
+  {
+   "bar": 78.5,
+   "src": "e_y_gun2",
+   "game": 0.55,
+   "hit": [
+    19,
+    78.625
+   ],
+   "note": "montage blast"
+  },
+  {
+   "bar": 79.0,
+   "src": "e_q_coop",
+   "game": 0.55,
+   "hit": [
+    84,
+    79.25
+   ],
+   "note": "montage coop"
+  },
+  {
+   "bar": 79.5,
+   "src": "e_v_p_single",
+   "hit": [
+    107,
+    80.0
+   ],
+   "game": 1.0,
+   "note": "final parry: hard cut at the sound apex"
+  },
+  {
+   "bar": 80.0,
+   "seqcard": "endterm",
+   "sparks": {
+    "src": "e_v_p_single_plate",
+    "in": 107,
+    "thresh": 0.05,
+    "fade_at": 0.9,
+    "fade": 0.7
+   },
+   "game": 1.0,
+   "game_src": "e_v_p_single",
+   "game_in": 107,
+   "note": "> counterstance + sparks, then the terminal session",
+   "game_dur": 1.9,
+   "sfx": "D:/CSTrailer/cards/endterm_sfx_A.wav",
+   "sfx_gain": 0.35
+  }
+ ]
+}

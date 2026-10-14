@@ -13,15 +13,16 @@ const Menu = {
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
     on('m-continue', () => Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))));
-    on('m-story', () => Loading.run(() => Campaign.start()));
+    on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? setTimeout(() => { Campaign.start(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame */ } }, 30) : Loading.run(() => Campaign.start()))); // (the descent: no loading veil, the work done under the title's flash; 2026-10-13: "why's there a loading screen")
     on('m-town', () => Campaign.openLocations());
     on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
     on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
     on('m-hero', () => { Player.setHero(Settings.get('hero') === 'clyde' ? 'vee' : 'clyde', true); this.refreshTitle(); }); // who you play, on the title (the user, 2026-10-12: "Why is there still a setting called play as clyde??"); V in the Playground
     on('m-coop', () => CoopUI.open());
-    on('m-controls', () => this.options('controls'));
-    on('m-howto', () => this.open('howto'));
-    on('h-back', () => this.open('title'));
+    // the title's rows cut to seven (the user, 2026-10-14: "There's far too many I feel like", then "Sounds good"): controls is Settings'
+    // second tab, How it plays its third and a row in pause (where you'd want it mid-fight), the model viewer in pause's ## dev
+    on('p-howto', () => this.howto('pause'));
+    on('h-back', () => this.goBack());
     $('title').addEventListener('click', () => { if ($('title').classList.contains('splash') && this.ready) this.unsplash(); });
     on('m-settings', () => this.options('settings'));
     on('p-resume', () => Game.resume());
@@ -32,9 +33,12 @@ const Menu = {
     on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
     on('p-news', () => WhatsNew.open()); // (whatsnew.js, CS-232)
     on('p-watch', () => Theatre.watchLive(10)); on('p-watchfile', () => Theatre.pickFile()); // the replay theatre (theatre.js, CS-232)
+    on('p-bot', () => { Bot.toggle(); Game.resume(); }); // a second player for testing co-op alone (bot.js, CS-232)
+    on('p-report', () => Report.open()); // the fight in numbers (report.js, CS-232)
+    on('p-mixer', () => { Mixer.open(); Game.resume(); }); // the live mixer stays over the game (mixer.js, CS-232)
     on('p-moment', () => Replay.mark()); // the fight so far, to replay exactly (replay.js, CS-232)
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
-    on('m-viewer', () => Viewer.open('title')); on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
+    on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
     on('d-retry', () => Game.retry());
     on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
     on('v-title', () => Game.toTitle());
@@ -60,7 +64,8 @@ const Menu = {
     this.refreshTitle();
     if (this.cur === 'title') this.focusFirst();
     setTimeout(() => WhatsNew.atLaunch(), 1200); // what changed since this browser last played (whatsnew.js, CS-232)
-    if (/viewer/.test(location.hash) && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
+    if (/viewer/.test(location.hash) && DEV_HOST && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
+    else Route.boot(); // #playground/3, #arcade/20 ...: straight into a mode; the agents' profile: straight to the menu (route.js)
   },
   refreshTitle() {
     const save = Campaign.clean(store.get(Campaign.SAVE, null));
@@ -105,12 +110,13 @@ const Menu = {
     this.cur = null; Title.visible(false); UIShell.cur = null; this.cancelCapture(); Input.ui = null;
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   },
+  howto(from) { this.howBack = from; this.open('howto'); }, // How it plays: from Settings' tab or pause, back to it
   options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
     if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
-    if (this.cur === 'howto') { this.open('title'); return; }
+    if (this.cur === 'howto') { this.open(this.howBack || 'title'); return; }
     if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
     if (this.cur === 'try') { this.open('pause'); return; }
   },
@@ -185,9 +191,9 @@ const Menu = {
   },
   // The splash: the logo, and "press any key". The first key (or click, or button) draws the blade and
   // opens the menu; it's also the gesture that lets the browser start the sound.
-  unsplash() {
+  unsplash(how) {
     const t = $('title'); if (!t.classList.contains('splash')) return;
-    t.classList.remove('splash'); Sound.init(); if (Title.on) Title.boot(); else Sound.titleCut(); // the new title brings its own score (CS-202)
+    t.classList.remove('splash'); Sound.init(); if (Title.on) Title.boot(how); else if (how !== 'route') Sound.titleCut(); // the new title brings its own score (CS-202)
     if (Touch.on) Touch.fullscreen(); // the first tap on a phone: full screen, sideways
     requestAnimationFrame(() => this.focusFirst());
   },
@@ -262,12 +268,12 @@ const Menu = {
   initSettings() {
     this.syncers = [];
     const range = (id, key, fmt, apply) => {
-      const el = $('s-' + id), o = $('o-' + id);
+      const el = $('s-' + id), o = $('o-' + id); el.dataset.key = key; // (the settings screen marks what differs from its default: shell.js)
       el.value = Settings.get(key); o.textContent = fmt(+el.value);
       this.syncers.push(() => { el.value = Settings.get(key); o.textContent = fmt(+el.value); });
       el.addEventListener('input', () => { const v = +el.value; o.textContent = fmt(v); if (apply) apply(v); else Settings.set(key, v); });
     };
-    const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); this.syncers.push(() => { el.checked = !!Settings.get(key); }); };
+    const check = (id, key) => { const el = $('s-' + id); el.dataset.key = key; el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); this.syncers.push(() => { el.checked = !!Settings.get(key); }); };
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
@@ -279,20 +285,21 @@ const Menu = {
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
     const tApply = () => Touch.apply();
     range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
-    range('tscheme', 'tScheme', (v) => ['MODERN', 'CLASSIC'][v], (v) => Touch.setScheme(v === 1 ? 'classic' : 'modern'));
-    check('tcombo', 'tAutoCombo'); check('tctr', 'tAutoCounter'); check('tvibe', 'tVibe');
+    check('tvibe', 'tVibe');
     range('tsize', 'tSize', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tSize', v); tApply(); });
     range('topa', 'tOpacity', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tOpacity', v); tApply(); });
     range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
-    range('tparry', 'tParry', (v) => ['OFF', 'WIDER TIMING', 'AUTOMATIC'][v]);
-    check('tcam', 'tCamera'); check('tlock', 'tLock'); check('tsprint', 'tSprint'); check('tgrap', 'tGrapple');
-    range('rscale', 'renderScale', (v) => (v <= 0 ? 'AUTO' : `${Math.round(v * 100)}%`), (v) => { Settings.set('renderScale', v); tApply(); });
+    // the graphics settings (gfx.js, CS-139): a preset, then every knob by hand (moving one makes the preset Custom)
+    range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
+    range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });
+    check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
+    range('aa', 'aa', (v) => ['OFF', 'MSAA 2×', 'MSAA 4×'][v]); range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
     range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
     range('shake', 'shake', pct);
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
-    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim');
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Settings.get('shaderBurn') === true; b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Settings.get('shaderBurn') === true; Gfx.burnLabel(); }); } // (the shader burn: true, false, or 'ask' until the first launch's question is answered) check('workers', 'workers');
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());

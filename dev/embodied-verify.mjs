@@ -12,7 +12,7 @@ const run = (root, file, name) => {
   if (j.threw || j.errs?.length) throw Error(name + ': ' + s.slice(0, 500)); return j.result;
 };
 try {
-  const archive = execFileSync('git', ['archive', '43cd409', 'index.html', 'js', 'dev/harness.js', 'dev/drive.js', 'dev/headless.mjs', 'dev/tools/run.mjs', 'dev/scenarios/fingerprint.js'], { cwd: ROOT, maxBuffer: 24e6 });
+  const archive = execFileSync('git', ['archive', process.env.CS_EMBODIED_BASE || '6000881', 'index.html', 'js', 'dev/harness.js', 'dev/drive.js', 'dev/headless.mjs', 'dev/tools', 'dev/scenarios/fingerprint.js'], { cwd: ROOT, maxBuffer: 24e6 });
   execFileSync('tar', ['-x', '-C', dir], { input: archive });
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
   // The same browser queue, GPU and boot timeout apply to both copies.
