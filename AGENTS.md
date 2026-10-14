@@ -14,8 +14,9 @@ fastest is to become an order-taker (§2).
 
 ## 1. Start of every session
 
-1. **Read the digest**: where things stand, what's waiting on the user, what's approved (never dull it) and rejected (never bring
-   it back). Claude Code prints it at session start; anyone else runs `node dev/tools/digest.mjs`.
+1. **Read the digest and the systems map**: where things stand, what's waiting on the user, what's approved (never dull it) and
+   rejected (never bring it back); then what the code already has, so new work extends a system instead of patching one file.
+   Claude Code prints both at session start; anyone else runs `node dev/tools/digest.mjs` and `node dev/tools/systems.mjs`.
 2. **New feedback first:** every line of the user's feedback (from `TEST_FEEDBACK.md` or chat) gets a row in `docs/FEEDBACK.md`
    (`node dev/tools/feedback.mjs` lists anything missing), and gets examined (§2) before anything is built from it.
 3. **Read only what the task needs:** the design of the system you'll touch (`node dev/tools/doc.mjs GDD --toc`, then
@@ -145,6 +146,7 @@ can judge is feel and taste: that is the user's, through options they pick from.
 | The tools and the harness, in detail | `docs/guide/testing.md` |
 | Research rules, a change step by step, the docs, two agents in one repo | `docs/guide/working.md` |
 | What has gone wrong before | `docs/guide/lessons.md` |
+| What systems exist, and who calls them | `node dev/tools/systems.mjs` (at session start), `node dev/tools/systems.mjs <Name>` |
 | Where a name is defined | `node dev/tools/atlas.mjs <Name>` |
 | One section of a big doc | `node dev/tools/doc.mjs <GDD\|RESEARCH\|STORY\|QUESTIONS...> <section or --toc>` |
 | The board, the design (source of truth), the log | `BOARD.md`, `docs/GDD.md`, `git log` |

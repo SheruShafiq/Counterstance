@@ -9,4 +9,7 @@ if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
   npm install --no-audit --no-fund --loglevel=error >/dev/null 2>&1 && echo "(cloud: dev tools installed; node dev/check.mjs runs here)"
 fi
 node dev/tools/digest.mjs 2>/dev/null || echo "(the digest failed: run node dev/tools/digest.mjs and read BOARD.md's columns)"
+# Then the systems map (~3k tokens, generated from the code): what already exists, so a feature extends a system instead of
+# patching one file (2026-10-14, FB-720; the diet had left the code's shape in a guide sessions skipped).
+echo; node dev/tools/systems.mjs 2>/dev/null || echo "(the systems map failed: run node dev/tools/systems.mjs)"
 exit 0

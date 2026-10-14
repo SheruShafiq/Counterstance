@@ -229,4 +229,5 @@ Cards the user wants but not yet: the story's building until the mechanics settl
 ## 8. The code map
 
 Generated, so it can't drift: `node dev/tools/atlas.mjs <Name>` (where a name is defined), `node dev/tools/atlas.mjs --file combat`
-(a file's outline), `docs/guide/architecture.md` (what each singleton owns). The hand-kept table was up to 101% off by 2026-10-05.
+(a file's outline), `node dev/tools/systems.mjs` (the shared systems and who calls them, every file's purpose; printed at session
+start since 2026-10-14, FB-730), `docs/guide/architecture.md` (what each singleton owns). The hand-kept table was up to 101% off by 2026-10-05.

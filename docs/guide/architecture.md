@@ -22,14 +22,10 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 ```
 
 - **Deploy:** GitHub `SheruShafiq/Counterstance`, branch `main`. Vercel auto-deploys `main` to https://counterstance.vercel.app. **A push is a deploy**, and the user plays what you push.
-- **No bundler at runtime:** `index.html` loads each file in `js/` in order as a classic `<script>`. **A new JS file must be added to the `files` list in `index.html`'s boot block**, in dependency order:
-
-  ```
-  util, audio, music, input, time, render, fx, rig, dress, anims, world, level, playground, combat,
-  player, movement, heroes, vee, deflect, enemies, hazards, breakables, hud, menu, game, counters, arcade, net, abilities, clyde, cutscene, touch,
-  town, campaign, main
-  ```
-  (`index.html`'s `files` list is the truth; `node dev/check.mjs` fails if a file in `js/` is missing from it.)
+- **No bundler at runtime:** `index.html` loads each file in `js/` in order as a classic `<script>`. **A new JS file must be added to the `files` list in `index.html`'s boot block**, in dependency order.
+  (`index.html`'s `files` list is the truth; `node dev/check.mjs` fails if a file in `js/` is missing from it. The order, every file's
+  purpose and the shared systems other files call: `node dev/tools/systems.mjs`, printed at session start; the hand-kept list that
+  stood here had fallen 33 files behind, 2026-10-14.)
 
   Top-level `const` singletons are shared globals across scripts (they're *not* on `window`; the harness can still see them). If the harness needs a new global, also add it to the `expose` list in `tools/build.mjs`.
 - **Several files extend a singleton defined earlier:**
