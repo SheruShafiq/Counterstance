@@ -533,7 +533,7 @@ function frameWide() { // the Sun in the middle, seen side-on to Pluto; the dist
 }
 const easeIO = (t) => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2, clamp01 = (x) => Math.max(0, Math.min(1, x)), sm = (a, b, x) => { const t = clamp01((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 const PULL = 16, HOLD = 9, D0 = RE * 7, FLY = 8, ARC = Q.has('arc') ? +Q.get('arc') * d2r : -0.25;
-const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = 1, tailK = 0;
+const GATE = !STILL && !Q.has('nogate'); let state = STILL === 'wide' ? 'wide' : GATE ? 'boot' : 'pull', T = STILL === 'wide' ? PULL : 0, fT = 0, flight = null, active = 1, vis = state === 'boot' ? 0 : 1, tailK = 0; // (vis from 0 on the waiting shot: from 1 every orbit showed for its first half second, 2026-10-14)
 const camPos = new V3(), camLook = new V3();
 const pullRate = (u) => Math.exp(Math.log(1 / 35064) + (Math.log(0.1) - Math.log(1 / 35064)) * sm(0.15, 0.9, u)); // fifteen minutes a second near Earth, a turn in ~1.5 min (an hour spun it 15° a second, "ridiclously fast"; two minutes, "it doesnt it even seem like it's rotating": 2026-10-07), a year in ten seconds wide
 const flyRate = (v) => Math.exp(Math.log(1 / 31557600) + (Math.log(0.1) - Math.log(1 / 31557600)) * v); // time slows back to real time as you arrive: the opening, mirrored
@@ -565,6 +565,7 @@ function go(quiet) {
 // quick (a skip): all of it at once (the user, 2026-10-12: "when I skip the intro, why don't the menu options render immediately ... the wait is very
 // annoying for testing"; it was 3.3 s of typing and printing after the cut)
 function arrive(quick, how) { // in steps: the logo, then the prompt typing, then the output printed line by line, then where you are
+  setTimeout(() => { if (typeof Descent !== 'undefined') Descent.prepare(); }, 1500); // (New Game's dive built and compiled while the menu sits, js/descent.js)
   if (how !== 'route') { seen.set(); Snd.arrive(); } state = 'menu'; ui.skip.style.opacity = 0; ui.logo.classList.add('small'); ui.stamp.style.opacity = 0;
   { const pe = P.pluto.g.position.distanceTo(P.earth.g.position); ui.wr.textContent = `r = ${P.pluto.g.position.length().toFixed(1)} au · light from earth ${(pe * 499.005 / 3600).toFixed(1)} h`; }
   buildRows(); const outLines = [...ui.term.querySelectorAll('.dim, .row, .ps2')];
@@ -645,10 +646,13 @@ function frame(now) {
     plutoMesh.rotateOnWorldAxis(POLE, -dt * 0.0004);
   }
   if (active === 1) {
-    // the orbits wait for the pull-back to open them out (2026-10-14, the user: they "reveal themselves on the top 15% of the screen too soon"):
-    // from beside Earth they're seen edge-on, a bundle of lines across the top the moment the key was pressed; now they come in over 30-60%
-    // of the pull, as ellipses, the trails and labels after them
-    updatePlanets(YEAR, tailK * vis); { const olK = state === 'pull' || state === 'wide' ? sm(0.3, 0.6, T / PULL) : 1; for (const o of PL) P[o.k].ol.material.opacity = P[o.k].ol0 * vis * olK; } cam.position.copy(camPos); cam.lookAt(camLook);
+    // the orbits, one by one as the pull-back takes them in (2026-10-14, the user: "don't show them at all in the beginning, and then fade them
+    // in I'd say within 5 seconds, but only earth's line first and as more of the solar system comes into view, then the rest of them too";
+    // all at once at the key, the outer ones seen edge-on from beside Earth were a bundle of lines across the top). Earth's in over the first
+    // 1-4 s; each other one once the camera is out past about its own orbit (the inner ones with Mars), so it reads as a whole ellipse
+    updatePlanets(YEAR, tailK * vis);
+    { const pre = state === 'boot', pull = state === 'pull' || state === 'wide', dS = camPos.length(), t0 = sm(1, 4, T);
+      for (const o of PL) { const k = pre ? 0 : !pull ? 1 : o.k === 'earth' ? t0 : t0 * sm(0.6, 1.4, dS / Math.max(o.el[0], 1.5)); P[o.k].ol.material.opacity = P[o.k].ol0 * vis * k; } } cam.position.copy(camPos); cam.lookAt(camLook);
     sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
     sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
     const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : vis; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
