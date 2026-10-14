@@ -68,3 +68,16 @@ Not checked: physical iPhone cost or listening, stable rubble stacks, WAN/two-hu
 ### Next work in this feature set
 
 Expand support/contact contracts only after playing Grounded versus Elastic. Broader paired contact, stronger primary voice/effect coordination, intact prop-to-prop impulse transfer and synchronized environmental mechanisms remain unfinished. Keep these under CS-234 rather than building competing foundations on main. Do not replace the approved tumble with a full ragdoll.
+
+## Posing tooling proposal retained — 2026-10-14
+
+Proposal only, not implemented here. Main now tracks **CS-238**, the posing tools before animation polish; extend that work rather than create another lab. Its mannequin/reference/silhouette comparison, measured craft checks and intent posing are complementary to this proposed runtime evidence:
+
+- Capture authored, gameplay and final rendered poses together, with the opponent, feet, weapon paths and play camera. Show which layer caused a difference; auto-frame the subjects.
+- Label intent: support foot, hips/chest/blade lead, free-hand clearance and silhouette. A bounded solver should export ordinary editable keys and explain conflicting goals.
+- Show anticipation, commitment, contact, follow-through, recovery and cancel timing; equal-time spacing of hips, chest, hand and blade; damage, FX, sound and freeze on separate clip-time and real-time tracks.
+- Reuse Replay/Theatre for transitions from sprint, interrupted recovery and parry; early/late cancellation, miss, guard and distance variations. Attach discontinuity warnings to visible frames.
+- Compare a few controlled variants on identical recorded input, with normal-speed playback, mannequin/x-ray views, measurements and the exact patch.
+- Extend approved-image examples to motion sequences with the user's reason for approval and known failure examples. Only the user approves feel.
+
+No single animation-quality score and no automatic correction of intentional stylization. Recommendation: shared live capture and timing evidence first, prove one blade cut, parry and Clyde transition, then controlled variants. Claude owns main's tooling; check CS-238 and the animation guide again before implementing any of this.
