@@ -68,7 +68,37 @@ so none of its code or samples: rule 9).
 - **Not modelled**: the rain and the ambience under a fight, the partner's sounds in co-op, the parry's dip and the hush ducking the
   bed (each piece is rendered through the chain on its own and summed, so the compressor never reacts to both at once).
 
-**The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer. **Routes** go straight into a mode: `#playground/3`, `#arcade/20`, `#town/yard`, `#story`, `#continue`, `#settings`, each with an optional `/vee` or `/clyde` (`js/route.js`; set `location.hash` to switch without a reload). **The agents' profile** (`js/util.js` AGENT) is on in the pane by itself (its user agent says `Claude/`), or anywhere with `?agent`: silent, never writes `js/defaults.js`, straight to the menu with no intro (the first time too), no What's New, no shader question. To test one of those on purpose: `?sound=1`, `?intro=1`, `?news=1`, `?burn=1`.
+**The browser pane (2026-10-06):** look at the game there through the local server, never the deployed site (the user: "Test it local my guy"): `preview_start` with `counterstance-node` (`node dev/serve.mjs 8765`, dev/serve.py's twin: no cache, `/shot`, `/lab`). The python3 config can't start from the pane (Xcode's python3 may not read ~/Documents); the first Node launch waits on macOS's Documents prompt. `#viewer` in the address opens the model viewer. Routes and the agents' profile: the next section.
+
+## Which browser, and the address's switches (2026-10-14)
+
+Every browser an agent opens the game in must be silent and must never touch the user's state (their defaults, their first-visit
+intro, their What's New record). Which switches are on depends on the browser:
+
+| Browser | How it's recognised | What it gets by itself | Add |
+|---|---|---|---|
+| The harness: `node dev/check.mjs`, `node dev/tools/run.mjs`, the trailer recorder | `navigator.webdriver` | muted (`dev/headless.mjs` launches with `--mute-audio`; `HEAR=1` to listen), never writes `js/defaults.js`, ignores the shared defaults (the code's numbers: runs repeat; `?shared` to load them), no shader burn, the descent off (`window.__descent = 1` in a scenario turns it on). Scenarios call `Game.start`/`Game.startPlayground` directly, so the title never matters | nothing |
+| Claude's browser pane (`preview_start counterstance-node`) | its user agent says `Claude/` | the agents' profile (`js/util.js` AGENT): silent, never writes `js/defaults.js`, straight to the menu with no key and no intro (the first time too), no What's New, no shader question | a route (below) to skip the menu too |
+| The Chrome DevTools MCP | launched with `--mute-audio` (`~/.claude.json`); probably `navigator.webdriver` (Puppeteer), not checked | the harness's switches if webdriver is set, not the profile | `?agent` always |
+| Claude in Chrome: the user's own Chrome | nothing: it IS the user's browser | nothing | `?agent`, and know that settings you change still land in the user's own browser storage: prefer the pane |
+
+The switches, all read from the address:
+
+| Switch | Does | Where |
+|---|---|---|
+| `#playground/3` `#arcade/20` `#town/yard` (`#town`: the list) `#story` `#continue` `#settings`, + `/vee` or `/clyde` | straight into a mode, past the intro and the title, silently; the intro isn't marked seen. The address then follows play once a second; setting `location.hash` while playing switches mode with no reload. `?room=` beats a route | `js/route.js` |
+| `?agent` | the agents' profile anywhere | `js/util.js` |
+| `?sound=1` `?intro=1` `?news=1` `?burn=1` | inside the profile, bring one thing back to test it on purpose (sound, the intro, What's New, the shader question) | `js/util.js` agentWants |
+| `#viewer` | the model viewer (dev host) | `js/menu.js` |
+| `#dev` | asks the developer password (unlocks the making tools on the public site) | `js/util.js` DevGate |
+| `?public` | plays as the public site on localhost: the making tools hidden, nothing written | `js/util.js` DEV_HOST |
+| `?nowrite` | never write `js/defaults.js` (already true in the pane and the harness) | `js/input.js` |
+| `?shared` | the harness loads the shared defaults | `js/input.js` |
+| `?room=name` | joins a co-op room (an invite link) | `js/net.js` |
+| `?bot=1` | the co-op stand-in's own copy (Pause → Co-op stand-in opens it; not by hand) | `js/bot.js` |
+| `?devdescent` | the descent's previs on the title | `js/title.js` |
+
+A new browser, tool or switch: add it to these tables in the same pass.
 
 ## Approved, locked (2026-10-13, CS-232; AGENTS rule 12)
 

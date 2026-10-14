@@ -1,7 +1,7 @@
 # AGENTS.md: how to work on Counterstance
 
 The core every session loads (Claude Code through CLAUDE.md; any other agent reads AGENTS.md directly). Since 2026-10-05 Claude Code
-owns the whole project: Codex is no longer involved (the user: "you are in charge of EVERYTHING!"). It is short on purpose (the docs diet, 2026-10-05:
+owns the whole project (the user: "you are in charge of EVERYTHING!"). It is short on purpose (the docs diet, 2026-10-05:
 "its also getting enormous and a drag to keep up with"): the detail lives in `docs/guide/` and is read when the work needs it.
 
 **The one exception, CS-234:** Codex experiments on its own branch, `codex/embodied-combat`, never auto-merged ("a fun hire, temporary, tryin shit", 2026-10-13); everything else, its systems included, is Claude's on `main`.
@@ -64,7 +64,7 @@ The user set each of these. They are not style preferences.
 | 6 | **Everything is player driven.** No cutscene Counters, no taking the controller away, no quantising a player action to a beat | The finale is the only scripted exception (not built). **In the story's scenes the story comes first** (2026-10-12: "telling a better story always takes priority"): a watched moment where the scene is better for it |
 | 7 | **Perceived speed and impact over simulation.** The standard is Arifumi Imai's Attack on Titan action; the visual north star is ufotable (Fate HF II, Demon Slayer); poses are stylised samurai katana work | |
 | 8 | **Standard frame rate.** No anime "on twos" | "We aren't trying to make an anime here" |
-| 9 | **A unique sound for every action**, all synthesized in code (`Sound.say('blink')`; Classic is the one set since the SFX pass was rejected, 2026-10-13). No third-party or recorded sounds. A new sound gets a level trim measured against what it replaces | "I rely on you for all content generation" |
+| 9 | **A unique sound for every action**, all synthesized in code (`Sound.say('blink')`; one set, Classic). No third-party or recorded sounds. A new sound gets a level trim measured against what it replaces | "I rely on you for all content generation" |
 | 10 | **Every effect gets a setting** (a toggle or a scale), and **phones must perform** (the target: 120 fps on an iPhone 15 Pro; whether a web app can is QUESTIONS 141) | `docs/guide/architecture.md`, "Performance and settings" |
 | 11 | **Co-op first.** Design every system for two players from the start | "My wife will kill me if it isn't" |
 | 12 | **Never remove or dull something the user approved** (the digest lists them; BOARD.md §5 has their words) | Regressions cost the most trust |
@@ -119,6 +119,7 @@ The game's look hides flaws ("makes the animations look WAY better than they are
 | a gait, a stance, a jump (procedural moves) | `node dev/tools/run.mjs dev/scenarios/moves.js --arg hero=clyde --arg xray=1` (sticks of live play from the side, the front and above, the feet's trails; frames of each move) | ~30 s |
 | the camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | ~10 s |
 | the phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | ~5 s |
+| play it in a browser | `#arcade/20/clyde`, the pane's switches: testing.md, "Which browser" | |
 | a refactor (nothing should change) | `node dev/tools/run.mjs dev/scenarios/fingerprint.js`, before and after: same hashes | ~10 s |
 | anything | `node dev/check.mjs` (includes both co-op scripts) | ~30 s |
 | one experiment of your own | write a scenario (harness code that returns a result), `node dev/tools/run.mjs <file>` | |
