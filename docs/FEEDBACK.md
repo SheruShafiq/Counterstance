@@ -9,7 +9,8 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | # | The user | Status |
 |---|---|---|
 | FB-733 | "We have studied loads of animations together, today I came across yet another excellent little clip to study" (https://x.com/A_Grey_Person/status/2110130711399448689) | **researched** (RESEARCH.md, "Grey's reel"); proposals in chat, nothing built |
-| FB-734 | "Yes note down all the things you learned from the ronin section for our animation improvement pass. Also did you learn nothing from the parkour pass? The posing?" | **written** `docs/guide/animation.md` (posing, timing, the hold, effects that serve the pose, pose checks proposed), the parkour studied frame by frame (RESEARCH.md); the CS-207 card points to it. The hold: go given ("Yes"), next |
+| FB-734 | "Yes note down all the things you learned from the ronin section for our animation improvement pass. Also did you learn nothing from the parkour pass? The posing?" | **written** `docs/guide/animation.md` (posing, timing, the hold, effects that serve the pose, pose checks proposed), the parkour studied frame by frame (RESEARCH.md); the CS-207 card points to it |
+| FB-735 | "Good work, this was just a study session so no actual changes this time. Our animation tools aren't mature enough to pull this level of quality off. Our posing tools are horrible. And they need to be capable enough for you to be able to check posing at this level so that we can then also implement this level of polish." | **noted** nothing built from the study (the hold included); the posing tools come first: a plan proposed in chat, awaiting a pick |
 
 ## 2026-10-14 (chat): did the docs diet cost quality?
 
