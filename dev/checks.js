@@ -1371,6 +1371,36 @@ check('embodiedMaterials', () => {
   } finally { World.groundAt = ground; World.near = near; Variant.v = saved; Embodied.reset(); }
 });
 
+check('embodiedRubble', () => {
+  const saved = { ...Variant.v }, ground = World.groundAt, near = World.near, say = Sound.say, send = Net.send, connected = Net.connected, bad = [], out = {};
+  const chip = (x, vx, rest = false, material = 'metal') => ({ x, y: 0.1, z: 0, px: x, py: 0.1, pz: 0, vx, vy: 0, vz: 0, q: new THREE.Quaternion(), w: [0, 0, 0], s: [0.2, 0.2, 0.2], material, age: 1, rest });
+  try {
+    fresh(); Variant.v.embodiedMaterials = 'B'; Variant.v.embodiedImpact = 'A'; World.groundAt = () => 0; World.near = () => [];
+    const a = chip(-1, 240), b = chip(0, 0, true); a.x = 1; MaterialMotion.bounds(a); MaterialMotion.bounds(b);
+    const momentum = a.vx + b.vx, energy = a.vx * a.vx; MaterialMotion.collide(a, b);
+    if (b.rest || b.vx < 20 || a.x > b.x || Math.abs(a.vx + b.vx - momentum) > 1e-7 || a.vx * a.vx + b.vx * b.vx > energy + 1e-6) bad.push('swept impulse/wake/energy');
+    out.fast = { a: a.vx, b: b.vx, x: a.x };
+    const pieces = [chip(-0.55, 5), chip(0, 0, true), chip(0.23, 0, true)]; pieces[1].age = pieces[2].age = 15;
+    let wakes = 0, contacts = 0;
+    for (let i = 0; i < 240; i++) { MaterialMotion.update(pieces, 1 / 120); wakes += MaterialMotion.stats.wakes; contacts += MaterialMotion.stats.contacts; }
+    if (wakes < 2 || pieces[2].x <= 0.3) bad.push('force did not reach third piece');
+    if (pieces.some(c => ![c.x, c.y, c.vx, c.vy, c.q.w].every(Number.isFinite) || c.y < -0.001)) bad.push('unstable rubble');
+    const held = JSON.stringify(pieces); MaterialMotion.update(pieces, 0); if (held !== JSON.stringify(pieces)) bad.push('frozen rubble drift');
+    out.chain = { wakes, contacts, lastX: pieces[2].x };
+    const miss = [chip(-1, 10), chip(0, 0, true)]; miss[1].z = miss[1].pz = 2;
+    for (let i = 0; i < 30; i++) MaterialMotion.update(miss, 1 / 120); if (!miss[1].rest || miss[1].vx) bad.push('distant chip received force');
+    const pile = Array.from({ length: 1200 }, (_, i) => chip((i % 30) * 0.12, i < 10 ? 10 : 0, i >= 10)); pile.forEach((c, i) => { c.z = c.pz = Math.floor(i / 30) * 0.12; });
+    MaterialMotion.update(pile, 1 / 120); out.budget = { ...MaterialMotion.stats }; if (MaterialMotion.stats.tests > 8192) bad.push('unbounded pair work');
+    // Ground grains share the foreground budget; neither they nor local fragments send network impact messages.
+    const sounds = [], messages = [], queued = Net.fxq.length; Sound.say = n => sounds.push(n); Net.send = (...a) => messages.push(a); Net.connected = true; Variant.v.embodiedImpact = 'B'; ImpactScore.reset();
+    for (let i = 0; i < 20; i++) { ImpactScore.emit('scrape', Player.x, Player.y, Player.z, 1, 0, 0, 0.5, 'wood'); ImpactScore.flush(1 / 60); }
+    if (!sounds.includes('scrape_wood') || sounds.length > 3 || messages.some(a => a[1]?.t === 'embImpact') || Net.fxq.length !== queued) bad.push('grain budget/network');
+    ImpactScore.reset(); sounds.length = 0; ImpactScore.emit('parry', Player.x, Player.y + 1, Player.z, 0, 0, 1); ImpactScore.emit('roll', Player.x, Player.y, Player.z, 1, 0, 0, 1, 'metal'); ImpactScore.flush(1 / 60); if (sounds.length) bad.push('grain hid parry');
+    Variant.v.embodiedImpact = 'A'; const received = ImpactScore.stats.received; ImpactScore.emit('scrape', Player.x, Player.y, Player.z, 1, 0, 0); if (ImpactScore.stats.received !== received) bad.push('disabled grain');
+    return { ok: !bad.length, detail: JSON.stringify({ ...out, bad }), data: out };
+  } finally { World.groundAt = ground; World.near = near; Sound.say = say; Net.send = send; Net.connected = connected; Variant.v = saved; Embodied.reset(); }
+});
+
 check('embodiedContact', () => {
   const saved = { ...Variant.v }, bad = [], need = (v, why) => { if (!v) bad.push(why); }, out = {};
   try {

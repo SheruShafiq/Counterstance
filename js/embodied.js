@@ -268,23 +268,23 @@ const ImpactScore = {
     for (let i = 0; i < 4; i++) {
       let e = null; for (const q of this.pool) if (q.active && (!e || q.score > e.score || (q.score === e.score && q.id < e.id))) e = q;
       if (!e) break; e.active = false;
-      if (!e.remote && e.kind !== 'debris' && Net.connected) Net.send('ev', { t: 'embImpact', k: e.kind, p: [e.x, e.y, e.z], d: [e.dx, e.dy, e.dz], w: e.weight });
+      if (!e.remote && (e.kind === 'hit' || e.kind === 'parry') && Net.connected) Net.send('ev', { t: 'embImpact', k: e.kind, p: [e.x, e.y, e.z], d: [e.dx, e.dy, e.dz], w: e.weight });
       // A synchronous cosmetic stream, like Sound's bake scope. Existing gun flourishes share Math.random and feed the
       // muzzle: consuming their dice changed two combat fingerprints. Never hold this scope across a timer or an await.
       const random = Math.random; this.seed = e.id; Math.random = this.random; Net.muted++;
       try {
         const scale = clamp(Settings.get('motionFx'), 0, 1.5), k = Math.sqrt(e.weight) * scale;
         if (k > 0) {
-          if (e.kind === 'debris') {
+          if (e.kind === 'debris' || e.kind === 'scrape' || e.kind === 'roll') {
             FX.dust(e.x, e.y + 0.03, e.z, Math.ceil(2 * k), { dir: [e.dx, e.dz], speed: 0.5 + k, size: [0.06, 0.18] });
-            if (e.material === 'metal') FX.spark(e.x, e.y + 0.03, e.z, e.dx * 2, 1, e.dz * 2, { color: '#ffb070', life: 0.12, width: 0.015, len: 0.05 });
+            if (e.kind === 'debris' && e.material === 'metal') FX.spark(e.x, e.y + 0.03, e.z, e.dx * 2, 1, e.dz * 2, { color: '#ffb070', life: 0.12, width: 0.015, len: 0.05 });
           } else {
             FX.impactLines(e.x, e.y, e.z, { n: Math.ceil(3 * k), dir: [e.dx, e.dy, e.dz], spread: 0.32, len: [0.15, 0.55 + k * 0.2], color: '#ffbd75', life: 0.1, width: 0.018 });
           }
         }
         // One existing, trimmed material voice per 90 ms; a local parry reserves the foreground first.
-        if (e.kind === 'debris' && this.clock >= this.quietUntil && this.clock - this.soundsAt >= 0.09) {
-          Sound.say('chip_' + (MaterialMotion.materials[e.material] ? e.material : 'stone'), { pan: panOf(e.x, e.z) }); this.soundsAt = this.clock; this.stats.sounds++;
+        if ((e.kind === 'debris' || e.kind === 'scrape' || e.kind === 'roll') && this.clock >= this.quietUntil && this.clock - this.soundsAt >= (e.kind === 'debris' ? 0.09 : 0.14)) {
+          Sound.say((e.kind === 'debris' ? 'chip' : e.kind) + '_' + (MaterialMotion.materials[e.material] ? e.material : 'stone'), { pan: panOf(e.x, e.z) }); this.soundsAt = this.clock; this.stats.sounds++;
         }
       } finally { Net.muted--; Math.random = random; e.source = null; }
       this.stats.shown++;
@@ -299,9 +299,87 @@ const ImpactScore = {
 
 // Cosmetic rubble only. Collision, support destruction and propelled props keep their gameplay rules on both peers.
 const MaterialMotion = {
-  materials: { wood: [0.18, 0.5, 12], clay: [0.12, 0.7, 16], metal: [0.46, 0.24, 6], tile: [0.25, 0.38, 10], stone: [0.16, 0.72, 18] },
+  materials: { wood: [0.18, 0.5, 12, 0.6], clay: [0.12, 0.7, 16, 1.6], metal: [0.46, 0.24, 6, 2.4], tile: [0.25, 0.38, 10, 1.8], stone: [0.16, 0.72, 18, 2] },
   euler: new THREE.Euler(), q: new THREE.Quaternion(), axis: new V3(), target: new THREE.Quaternion(), up: new V3(),
   origin: new Float64Array(3), delta: new Float64Array(3), extent: new Float64Array(3),
+  buckets: new Int16Array(1024), links: new Int16Array(1200),
+  stats: { tests: 0, contacts: 0, wakes: 0, limited: false },
+  hash(x, z) { return (Math.imul(x, 73856093) ^ Math.imul(z, 19349663)) & 1023; },
+  bounds(c) {
+    const q = c.q, s = c.s;
+    c.ex = (Math.abs(1 - 2 * (q.y * q.y + q.z * q.z)) * s[0] + Math.abs(2 * (q.x * q.y - q.w * q.z)) * s[1] + Math.abs(2 * (q.x * q.z + q.w * q.y)) * s[2]) * 0.5;
+    c.ey = (Math.abs(2 * (q.x * q.y + q.w * q.z)) * s[0] + Math.abs(1 - 2 * (q.x * q.x + q.z * q.z)) * s[1] + Math.abs(2 * (q.y * q.z - q.w * q.x)) * s[2]) * 0.5;
+    c.ez = (Math.abs(2 * (q.x * q.z - q.w * q.y)) * s[0] + Math.abs(2 * (q.y * q.z + q.w * q.x)) * s[1] + Math.abs(1 - 2 * (q.x * q.x + q.y * q.y)) * s[2]) * 0.5;
+  },
+  collide(a, b) {
+    // Swept relative boxes: fast chips cannot cross a sleeping piece between steps. Conservative oriented extents, no rigid-body stack solver.
+    const O = this.origin, D = this.delta, E = this.extent;
+    O[0] = a.px - b.px; O[1] = a.py - b.py; O[2] = a.pz - b.pz;
+    D[0] = a.x - b.x - O[0]; D[1] = a.y - b.y - O[1]; D[2] = a.z - b.z - O[2];
+    E[0] = a.ex + b.ex; E[1] = a.ey + b.ey; E[2] = a.ez + b.ez;
+    let enter = -Infinity, exit = Infinity, axis = -1, normal = 0, overlap = Infinity, inside = true;
+    for (let i = 0; i < 3; i++) {
+      const depth = E[i] - Math.abs(O[i]); if (depth < 0) inside = false;
+      if (Math.abs(D[i]) < 1e-10) { if (depth < 0) return false; continue; }
+      let lo = (-E[i] - O[i]) / D[i], hi = (E[i] - O[i]) / D[i]; if (lo > hi) { const t = lo; lo = hi; hi = t; }
+      if (lo > enter) { enter = lo; axis = i; normal = -Math.sign(D[i]); } exit = Math.min(exit, hi);
+    }
+    if (inside) {
+      // Pieces start interleaved when a prop breaks. Let the burst emerge before resolving shallow overlaps.
+      if ((a.age || 0) < 0.06 && (b.age || 0) < 0.06 && !a.rest && !b.rest) return false;
+      for (let i = 0; i < 3; i++) { const d = E[i] - Math.abs(O[i] + D[i]); if (d < 0) return false; if (d < overlap) { overlap = d; axis = i; normal = Math.sign(O[i] + D[i]) || 1; } }
+    } else if (enter < 0 || enter > 1 || enter > exit || axis < 0) return false;
+    const key = axis === 0 ? 'vx' : axis === 1 ? 'vy' : 'vz', pos = axis === 0 ? 'x' : axis === 1 ? 'y' : 'z';
+    const speed = (a[key] - b[key]) * normal; if (speed >= -0.15) return false;
+    const ma = this.materials[a.material] || this.materials.stone, mb = this.materials[b.material] || this.materials.stone;
+    const ia = 1 / clamp(a.s[0] * a.s[1] * a.s[2] * ma[3], 0.003, 8), ib = 1 / clamp(b.s[0] * b.s[1] * b.s[2] * mb[3], 0.003, 8);
+    const impulse = -(1 + Math.min(ma[0], mb[0])) * speed / (ia + ib);
+    if (!inside) {
+      a.x = lerp(a.px, a.x, enter); a.y = lerp(a.py, a.y, enter); a.z = lerp(a.pz, a.z, enter);
+      b.x = lerp(b.px, b.x, enter); b.y = lerp(b.py, b.y, enter); b.z = lerp(b.pz, b.z, enter);
+    } else {
+      const correction = Math.min(0.035, overlap * 0.5); a[pos] += normal * correction * ia / (ia + ib); b[pos] -= normal * correction * ib / (ia + ib);
+    }
+    a[key] += impulse * ia * normal; b[key] -= impulse * ib * normal;
+    this.wake(a); this.wake(b);
+    // A glancing blow tips the chip; angular speed is bounded.
+    const spin = Math.min(6, -speed * 0.25); a.w[(axis + 1) % 3] = clamp(a.w[(axis + 1) % 3] + normal * spin, -12, 12); b.w[(axis + 1) % 3] = clamp(b.w[(axis + 1) % 3] - normal * spin, -12, 12);
+    if (-speed > 1.8 && (a.age || 0) - (a.contactAt ?? -9) > 0.07) { a.contactAt = a.age || 0; ImpactScore.emit('debris', (a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5, axis === 0 ? normal : 0, axis === 1 ? normal : 0.15, axis === 2 ? normal : 0, Math.min(2, -speed / 6), a.material || 'stone'); }
+    this.stats.contacts++; return true;
+  },
+  wake(c) { if (c.rest && Math.hypot(c.vx, c.vy, c.vz) > 0.12) { c.rest = false; c.age = 0; c.contactAt = c.grainAt = -9; this.stats.wakes++; } },
+  update(chunks, dt) {
+    const stat = this.stats; stat.tests = stat.contacts = stat.wakes = 0; stat.limited = false;
+    if (!(dt > 0)) return false;
+    let speed = 0, moving = false;
+    for (const c of chunks) if (!c.rest) { moving = true; speed = Math.max(speed, Math.hypot(c.vx, c.vy, c.vz)); }
+    if (!moving) return false;
+    const steps = Math.min(8, Math.max(1, Math.ceil(speed * dt / 0.18))), h = dt / steps, n = Math.min(chunks.length, this.links.length);
+    let budget = 8192;
+    for (let step = 0; step < steps; step++) {
+      this.buckets.fill(-1); let radius = 0, travel = 0;
+      for (let i = 0; i < chunks.length; i++) {
+        const c = chunks[i]; c.px = c.x; c.py = c.y; c.pz = c.z; c.moving = !c.rest;
+        if (c.moving) this.tick(c, h);
+        if (i >= n) continue; this.bounds(c);
+        radius = Math.max(radius, c.ex, c.ez); travel = Math.max(travel, Math.abs(c.x - c.px), Math.abs(c.z - c.pz));
+        c.cellX = Math.floor(c.x / 2); c.cellZ = Math.floor(c.z / 2); const hash = this.hash(c.cellX, c.cellZ); this.links[i] = this.buckets[hash]; this.buckets[hash] = i;
+      }
+      for (let i = 0; i < n && budget > 0; i++) {
+        const a = chunks[i]; if (!a.moving) continue;
+        const x0 = Math.floor((Math.min(a.x, a.px) - a.ex - radius - travel) / 2), x1 = Math.floor((Math.max(a.x, a.px) + a.ex + radius + travel) / 2);
+        const z0 = Math.floor((Math.min(a.z, a.pz) - a.ez - radius - travel) / 2), z1 = Math.floor((Math.max(a.z, a.pz) + a.ez + radius + travel) / 2);
+        for (let x = x0; x <= x1 && budget > 0; x++) for (let z = z0; z <= z1 && budget > 0; z++) {
+          budget--;
+          for (let j = this.buckets[this.hash(x, z)]; j >= 0 && budget > 0; j = this.links[j]) {
+            budget--; const b = chunks[j]; if (j === i || (b.moving && j < i) || b.cellX !== x || b.cellZ !== z) continue;
+            stat.tests++; this.collide(a, b);
+          }
+        }
+      }
+    }
+    stat.limited = budget <= 0; return moving;
+  },
   walls(c, x, y, z, m) {
     const O = this.origin, D = this.delta, E = this.extent, q = c.q;
     O[0] = x; O[1] = y; O[2] = z; D[0] = c.x - x; D[1] = c.y - y; D[2] = c.z - z;
@@ -345,6 +423,10 @@ const MaterialMotion = {
       if (c.y <= floor) {
         c.y = floor; const speed = Math.hypot(c.vx, c.vz), impact = Math.max(0, -vin);
         if (impact > 1.8 && c.age - (c.contactAt || -9) > 0.07) { c.contactAt = c.age; ImpactScore.emit('debris', c.x, floor - extent, c.z, c.vx, 0.15, c.vz, Math.min(2, impact / 6), c.material || 'stone'); }
+        if (speed > 0.65 && impact < 1.8 && c.age - (c.grainAt ?? -9) > 0.18) {
+          c.grainAt = c.age; const rolling = Math.hypot(c.w[0], c.w[2]) * Math.max(c.s[0], c.s[2]) * 0.5 > speed * 0.35;
+          ImpactScore.emit(rolling ? 'roll' : 'scrape', c.x, floor - extent, c.z, c.vx, 0.05, c.vz, Math.min(1, speed / 6), c.material || 'stone');
+        }
         c.vy = impact > 1.5 ? Math.max(0, -c.vy * m[0]) : 0;
         const ns = Math.max(0, speed - m[1] * (impact + 24 * h)); if (speed) { c.vx *= ns / speed; c.vz *= ns / speed; }
         const damp = Math.exp(-m[2] * h); for (let n = 0; n < 3; n++) c.w[n] *= damp;

@@ -135,9 +135,9 @@ const Breakables = {
     TownStructure.tick(dt); Destruct.marks.update(dt);
     if (!this.rubbleMesh || !this.chunks.length) return;
     let moving = false;
+    if (Variant.is('embodiedMaterials', 'B')) { moving = MaterialMotion.update(this.chunks, dt); if (moving || this.dirty) this.sync(); return; }
     for (const c of this.chunks) {
       if (c.rest) continue; moving = true;
-      if (Variant.is('embodiedMaterials', 'B')) { MaterialMotion.tick(c, dt); continue; }
       c.vy -= 24 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
       _bkE.set(c.w[0] * dt, c.w[1] * dt, c.w[2] * dt); _bkQ.setFromEuler(_bkE); c.q.premultiply(_bkQ);
       const gy = World.groundAt(c.x, c.z, c.y + 0.4), floor = (Number.isFinite(gy) ? gy : -60) + c.s[1] * 0.5;

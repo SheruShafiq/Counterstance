@@ -51,6 +51,20 @@ Evidence: the controlled thrust's gap falls from **19.35 cm to 4.82 cm**, with a
 
 Not checked: every blade clip, physical iPhone/Safari, WAN/two-human play or animation feel. Clyde and approved airborne combos do not use this new target correction. No new sound recipe in this pass.
 
+## Rubble transfer and contact sound — 2026-10-14
+
+By material now lets cosmetic fragments transfer force to each other and wake settled pieces. Relative swept box contacts use the fragments' oriented extents and material density; a small spatial hash bounds candidate work to 8,192 bucket/piece visits per update, with at most eight substeps. A crowded scene can skip additional pairs when that budget is exhausted. This is a conservative fragment solver, not exact oriented-box contact, stable stack simulation or gameplay prop damage. Intact prop-to-prop transfer and synchronized environmental mechanisms remain separate unfinished work. Rubble transforms and sounds stay cosmetic and local on each co-op client.
+
+With Directed also enabled, moving ground contacts produce brief material-specific scrape or roll grains. Wood, clay, metal, tile and stone each have their own synthesized recipes, registered and cached through the existing sound system. Grain starts share the chip sound budget (at least 140 ms apart for motion grains) and the parry's 140 ms reservation; no permanent loop. These sounds are additive details, not replacements for approved action sounds. Motion FX and the existing rubble option control the effects; switch Directed off to remove the optional contact sound layer.
+
+Evidence: the swept test at 240 m/s transfers velocity to a resting piece without crossing it, conserves linear momentum and loses linear kinetic energy; the three-piece test wakes both recipients and moves the last from 0.23 m to 0.706 m. Checks include a near miss, frozen frames, bounded work with 1,200 pieces, sound priority and no rubble impact messages. Viewed real fragments from all five prop materials and a controlled transfer sheet; all tested prop pieces settle. Ten sound renders, trimmed individually against existing chip impacts (−29.3 to −31.2 LUFS), measure **−34.5 to −34.8 LUFS**, with **0–0.5 LU** loss in the simulated phone filter. This is measurement, not a listening verdict.
+
+Busy-fight masking: wood and stone scrapes clear the lab threshold; clay/metal/tile scrapes and several rolls are masked during combat, especially on the simulated phone. They are quiet aftermath detail, not combat tells. Variations across takes in the masking run measure roughly −34 to −38 LUFS. The real prop scenario actually emits wood/metal/tile scrapes and a metal roll; the remaining recipes were checked in isolation. The 2,322-frame ancestor/default/enabled replay has no pose or gameplay drift.
+
+Full suite: **79 passed, 3 warnings, 0 failures** (367.1 s including the browser queue), including the campaign, town and eight-step embodied co-op checks and packaged startup. Warnings: the existing clip reach and documentation size baselines, and sound count now 171 versus the old 115 baseline. The strengthened connected-peer grain/no-echo check also passes.
+
+Not checked: physical iPhone cost or listening, stable rubble stacks, WAN/two-human play.
+
 ### Next work in this feature set
 
-Expand support/contact contracts only after playing Grounded versus Elastic. Broader paired contact, stronger primary voice/effect coordination, material scrape/roll sound, prop-to-prop impulse transfer and synchronized environmental mechanisms remain unfinished. Keep these under CS-234 rather than building competing foundations on main. Do not replace the approved tumble with a full ragdoll.
+Expand support/contact contracts only after playing Grounded versus Elastic. Broader paired contact, stronger primary voice/effect coordination, intact prop-to-prop impulse transfer and synchronized environmental mechanisms remain unfinished. Keep these under CS-234 rather than building competing foundations on main. Do not replace the approved tumble with a full ragdoll.
