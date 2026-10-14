@@ -19,6 +19,8 @@ still choose different hud styles despite settling on one?"). AGENTS §4 already
 - `ab`: versions the user hasn't picked between. Must be on BOARD.md's "Still to be settled" line (by the label below). **When the user
   picks, the row, the losers and their code go in the same pass**, and this line with them.
 
+**Where a row goes** (2026-10-14, the user: "Go on the grouping!"; before, rows sat where they were added: Effects had 21, comfort was in three places): a section is what a player is looking for, not where the code lives. Camera and controls · Comfort (flashes, shake, motion, brightness: for a body or a pair of eyes) · Impact (how a hit feels) · The look (the picture's colour and light) · HUD · Audio · Graphics and performance (anything that costs frames; the graphics block finds it by the name's start, `Graphics`) · Touch · Arcade and co-op · Developer (`data-dev` on the heading and its rows: never on the public site). A row in the wrong section is a bug.
+
 A setting that is really a choice of who or where you play (a hero, a mode) belongs on the title or in a route (`js/route.js`), not here.
 
 | Row | Setting | Kind | Why |

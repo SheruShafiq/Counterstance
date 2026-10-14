@@ -4,6 +4,13 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The settings and menus, presented (2026-10-14; CS-202, FB-726 to FB-728)
+
+- [ ] Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?
+- [ ] Change a few, see the dot; "reset this section" puts them back. The screen keeps one size whatever the section.
+- [ ] Pause in a fight: your commands first, the tools under ## dev.
+- [ ] Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one.
+
 ## Routes: an address straight into a mode (2026-10-14; CS-232, FB-674, js/route.js)
 
 - [ ] `counterstance.vercel.app/#playground/3` (or `localhost:8765/#arcade/20/clyde`, `#town/yard`, `#story`, `#continue`, `#settings`): straight in, no intro, no title. Play a bit, reload: you're back there. Quit to title: the address clears. Type another while playing: it goes there.

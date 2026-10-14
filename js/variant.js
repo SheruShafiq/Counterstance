@@ -13,6 +13,10 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
+    // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
+    menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
+      opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
     // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',

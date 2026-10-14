@@ -64,6 +64,26 @@ const UIShell = {
   .st-pv-win.words { background: rgba(242,241,236,0.03); box-shadow: inset 0 0 0 1px var(--sk-faint); display: grid; place-items: center; padding: 18px; }
   .st-pv-w { display: none; font: 400 14px/1.6 var(--mono); color: var(--paper-dim); text-align: center; max-width: 36ch; } .st-pv-win.words .st-pv-w { display: block; }
   .st-pv-t { font: 400 12px/1.5 var(--mono); color: var(--sk-dim); min-height: 3em; }
+  /* calmer (the user, 2026-10-14: "while pretty from a design prespective they are a little chaotic and unintuitive to use"): one size
+     whatever the section (it jumped), labels on one line, a row's words only on the row you're on (the rest were cut off with "…"), the
+     words once (not again under a text-only preview), white controls as the rest of the language, a dot on what differs from its default */
+  @media (min-width: 761px) and (min-height: 521px) { .st-body { height: min(68vh, 640px); min-height: 0; } .st-list { max-height: none; height: 100%; } }
+  .st-body, .st-body.pv { grid-template-columns: 228px minmax(0, 1fr); } .st-body.pv { grid-template-columns: 228px minmax(0, 1fr) min(34vw, 460px); }
+  .st-nav span { white-space: nowrap; gap: 10px; }
+  .st-l b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .st-row:not(.on) .st-l span { display: none; }
+  .st-pv-win.words { flex: 0 0 auto; min-height: 0; } .st-pv-win.words ~ .st-pv-t { display: none; }
+  .st-tg.on { background: var(--paper); } .st-sl span { background: var(--paper); }
+  .st-dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--paper); margin: 0 0 1px 8px; vertical-align: middle; }
+  .st-h.big { display: flex; align-items: baseline; justify-content: space-between; } .st-reset { font: 400 12px var(--mono); letter-spacing: 0; color: var(--sk-dim); cursor: pointer; } .st-reset:hover { color: var(--paper); }
+  /* Try options → Settings: the layout, Full screen (variant.js menuLayout): the whole screen, bigger type, the picture larger */
+  @media (min-width: 761px) and (min-height: 521px) { /* (a phone keeps its own layout, below) */
+  body.menu-full #options { padding: 0; } body.menu-full #options > .panel { width: 100%; max-width: none; height: 100vh; max-height: none; border: 0; border-radius: 0; padding: 28px 44px 18px; box-sizing: border-box; display: flex; flex-direction: column; }
+  body.menu-full #options .sh-view { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
+  body.menu-full #options .st-body { height: auto; min-height: 0; } body.menu-full #options .st-body.pv { grid-template-columns: 240px minmax(560px, 1fr) min(36vw, 660px); }
+  body.menu-full #options .st-nav span { font-size: 17px; padding: 12px 16px; } body.menu-full #options .st-nav span i { font-size: 13px; }
+  body.menu-full #options .st-h.big { font-size: 34px; padding: 6px 0 14px; } body.menu-full #options .st-l b { font-size: 17px; } body.menu-full #options .st-l span { font-size: 13px; }
+  body.menu-full #options .st-row { padding: 13px 14px; } body.menu-full #options .st-sl { width: 160px; }
+  }
   /* a phone (the user, 2026-10-13: "The menus and UI or HUD, nothing is optimised for the phone"): the sections a strip of tabs along the top,
      rows a thumb can hit (44 px), each row's words only when it's the one you're on, no keyboard hints, no search (no keyboard to type it) */
   @media (max-height: 520px), (max-width: 760px) {
@@ -88,6 +108,7 @@ const UIShell = {
   init() {
     const st = document.createElement('style'); st.id = 'shell'; st.textContent = this.CSS; document.head.appendChild(st);
     for (const id of this.IDS) this.ensure(id);
+    if (typeof Variant !== 'undefined') document.body.classList.toggle('menu-full', Variant.is('menuLayout', 'full')); // (Try options → Settings: the layout)
     const bb = document.getElementById('binds-body'); if (bb) new MutationObserver(() => { if (this.cur === 'options' && this.file === 'keys') this.render(); }).observe(bb, { childList: true, subtree: true, characterData: true, attributes: true });
   },
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
@@ -102,7 +123,8 @@ const UIShell = {
     const k = (b) => (b.querySelector('.mi-k') || b).textContent.trim().toLowerCase(), d = (b) => (b.querySelector('.mi-s') || {}).textContent || '';
     // Try options only while there's something to try (2026-10-09: every row was picked and removed; rows come back with the next experiment)
     if (id === 'pause') { const t = document.getElementById('p-try'); if (t && typeof Variant !== 'undefined') t.hidden = !DEV_HOST || !Object.values(Variant.defs).some((q) => !q.hide); }
-    if (id === 'pause') return [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b) }));
+    // (2026-10-14, the user: "keep the tools off of production": they already are; on a dev host they sit under ## dev, after the player's own)
+    if (id === 'pause') { const all = [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b), g: b.hasAttribute('data-dev') ? 'dev' : null })); return [...all.filter((r) => !r.g), ...all.filter((r) => r.g)]; }
     if (id === 'townmenu') return [...document.querySelectorAll('#townmenu [data-town], #townmenu [data-back]')].map((b) => b.dataset.town ? { b, k: 'cd ' + this.snake(k(b)).replace(/_/g, '-'), d: d(b) } : { b, k: 'back', d: '' });
     const out = []; for (const nav of document.querySelectorAll('#pgmenu nav.menu')) { const h = nav.previousElementSibling, g = h && h.matches('.sgrp') ? h.textContent.trim().toLowerCase() : 'playground'; for (const b of nav.querySelectorAll('.mi')) if (!b.hidden) out.push({ b, k: k(b).replace(/^\d+ · /, ''), d: d(b), g }); }
     return out;
@@ -180,12 +202,13 @@ const UIShell = {
     const tabs = id === 'options' ? `<span data-f="settings" class="${file === 'settings' ? 'on' : ''}">Settings</span><span data-f="keys" class="${file === 'keys' ? 'on' : ''}">Controls</span>` : `<span class="on">${id === 'tune' ? 'Tuning' : 'Try options'}</span>`;
     const msg = file === 'keys' ? ((document.getElementById('bind-msg') || {}).textContent || '') : '';
     { const l0 = v.el.querySelector('.st-list'); if (l0) v.scroll = l0.scrollTop; }
-    let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}</div>`}${!q && file === 'settings' && x.name === 'Graphics' && typeof Gfx !== 'undefined' ? Gfx.html() : ''}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
+    let n = 0; const list = shown.map((x) => `${q || shown.length > 1 ? `<div class="st-h">${this.esc(x.name)}</div>` : `<div class="st-h big">${this.esc(x.name)}${x.rows.some((r) => this.changed(r)) ? '<span class="st-reset" data-reset>reset this section</span>' : ''}</div>`}${!q && file === 'settings' && /^Graphics/.test(x.name) && typeof Gfx !== 'undefined' ? Gfx.html() : ''}${x.rows.map((r) => { const i = n++, on = i === v.sel; return `<div class="st-row${on ? ' on' : ''}" data-i="${i}"><div class="st-l"><b>${this.esc(r.label)}${this.changed(r) ? '<i class="st-dot" title="changed from its default"></i>' : ''}</b>${r.desc && r.kind !== 'act' ? `<span>${this.esc(r.desc)}</span>` : ''}</div><div class="st-c">${this.control(r, i, on)}</div></div>`; }).join('')}`).join('');
     v.el.innerHTML = `<div class="st-top"><div class="sh-tabs st-tabs">${tabs}</div><div class="st-q"><span class="p">⌕</span>${v.q ? this.esc(v.q) + '<span class="sh-cur"></span>' : '<span class="sh-cur"></span><span class="sh-ph">type to search</span>'}</div><span class="sh-x st-close" data-close>✕</span></div>
       <div class="st-body${file === 'settings' ? ' pv' : ''}"><nav class="st-nav">${secs.map((x, k) => `<span data-s="${k}" class="${!q && k === v.sec ? 'on' : ''}">${this.esc(x.name)}<i>${x.rows.length}</i></span>`).join('')}</nav><div class="st-list">${list || '<div class="sh-dim" style="padding:12px">nothing matches</div>'}</div>${file === 'settings' ? '<aside class="st-pv"><div class="st-pv-win"><div class="st-pv-w"></div></div><div class="st-pv-t"></div></aside>' : ''}</div>
       <div class="sh-hint">${msg ? `<span style="color:var(--paper)">${this.esc(msg)}</span> · ` : ''}↑↓ choose · ←→ change · enter toggle${id === 'options' ? ' · tab: settings / controls' : ''} · [ ] section · type to search · esc saves and closes</div>`;
     v.el.querySelectorAll('.st-tabs span[data-f]').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); this.switchFile(t.dataset.f); }; });
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+    { const rs = v.el.querySelector('[data-reset]'); if (rs) rs.onclick = (e) => { e.stopPropagation(); for (const r of (shown[0] || { rows: [] }).rows) this.reset(r); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); this.config(v); }; }
     v.el.querySelectorAll('.st-nav span').forEach((t) => { t.onclick = (e) => { e.stopPropagation(); v.q = ''; v.sec = +t.dataset.s; v.sel = 0; v.scroll = 0; this.config(v); }; });
     v.el.querySelectorAll('.st-row').forEach((el) => { const i = +el.dataset.i, r = v.rows[i];
       el.onclick = (e) => { e.stopPropagation(); v.sel = i; const n2 = e.target.closest('[data-n]'), o = e.target.closest('[data-o]'), c = e.target.closest('[data-c]'), act = e.target.closest('[data-act]');
@@ -203,6 +226,9 @@ const UIShell = {
     const box = v.el.querySelector('.st-list'); if (box) { box.scrollTop = v.scroll || 0; box.onscroll = () => { v.scroll = box.scrollTop; }; }
     const onEl = v.el.querySelector('.st-row.on'); if (onEl && v.keyed) { onEl.scrollIntoView({ block: 'nearest' }); v.keyed = false; if (box) v.scroll = box.scrollTop; }
   },
+  // a setting changed from its default (menu.js tags each control with its key; on localhost the shared ones are the defaults: input.js)
+  changed(r) { const k = r && r.inp && r.inp.dataset.key; return !!k && typeof Settings !== 'undefined' && Settings.def && k in Settings.def && Settings.get(k) !== Settings.def[k]; },
+  reset(r) { if (!this.changed(r)) return; const d = Settings.def[r.inp.dataset.key]; if (r.inp.type === 'checkbox') { r.inp.checked = !!d; r.inp.dispatchEvent(new Event('change', { bubbles: true })); } else { r.inp.value = d; r.inp.dispatchEvent(new Event('input', { bubbles: true })); r.inp.dispatchEvent(new Event('change', { bubbles: true })); } },
   enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = r.el || document.getElementById(r.btn); if (b) b.click(); } },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';

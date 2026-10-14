@@ -266,12 +266,12 @@ const Menu = {
   initSettings() {
     this.syncers = [];
     const range = (id, key, fmt, apply) => {
-      const el = $('s-' + id), o = $('o-' + id);
+      const el = $('s-' + id), o = $('o-' + id); el.dataset.key = key; // (the settings screen marks what differs from its default: shell.js)
       el.value = Settings.get(key); o.textContent = fmt(+el.value);
       this.syncers.push(() => { el.value = Settings.get(key); o.textContent = fmt(+el.value); });
       el.addEventListener('input', () => { const v = +el.value; o.textContent = fmt(v); if (apply) apply(v); else Settings.set(key, v); });
     };
-    const check = (id, key) => { const el = $('s-' + id); el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); this.syncers.push(() => { el.checked = !!Settings.get(key); }); };
+    const check = (id, key) => { const el = $('s-' + id); el.dataset.key = key; el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); this.syncers.push(() => { el.checked = !!Settings.get(key); }); };
     range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
     const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
