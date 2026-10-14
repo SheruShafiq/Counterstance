@@ -22,6 +22,7 @@
 // Frames: the hands are placed in the chest's frame round the neck (anims.js); `toChest` turns a point in the world into that frame from the
 // last solve, so a hand lands on her scabbard or the roof exactly (one frame late, unseen). Nothing here changes what hits or when.
 'use strict';
+const IMPALE_COST = 2; // the charged thrust: Weight a level past the first (the spray's price, player.js SPRAY_COST)
 
 const VM = {
   SHEATHE_AFTER: 5, // calm (s), and she puts the blade away
@@ -244,7 +245,7 @@ const VeeMove = {
     // the old iai flag (the Flash's draw, a Counter's stance) hides the blade in her hand and the one at her hip: left set by a draw or a
     // stance that never finished, she fought with no sword at all, through the title too (2026-10-10, the user: "sometimes she just... has no
     // sword?? ... she sheethed it and then parried with nothing"); outside them it's never set
-    if (P.sheathed && !P.flashDraw && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
+    if (P.sheathed && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
     const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
     if (cutting) m.lastCut = P.time;
     const threat = typeof nearestThreat === 'function' && nearestThreat(P, VM.THREAT);
@@ -310,7 +311,7 @@ const VeeMove = {
     if (!this.on(P)) return;
     const m = this.st(P), a = P.anim, own = (!!a.clip && !a.done) || (!!a.overlay && (a.ovW || 0) > 0.02), v = Math.hypot(P.vx, P.vz), t = P.time; // (an upper-body overlay too: a parry on the move is one, and the layers were drawing over it)
     m.breath += dt * (P.hp < 30 ? 7.5 : 2.6);
-    const free = P.state === 'free' && !own, W = m.w;
+    const free = (P.state === 'free' || P.state === 'vImpaleCharge') && !own, W = m.w; // (the thrust's charge runs on her own legs)
     // each layer eased in and out (a tenth of a second), so a change of what she's doing never pops: each works on its own copy of the body's
     // pose, mixed back by its weight
     const want = { idle: free && P.onGround && v < 0.8 ? 1 : 0, loco: free && P.onGround && v >= 0.8 ? 1 : 0, air: free && !P.onGround ? 1 : 0 };
@@ -323,6 +324,7 @@ const VeeMove = {
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
     else if (P.state === 'vThrowC') this.throwPose(P, p);
+    else if (P.state === 'vImpaleCharge') this.impaleCoil(P, p);
     if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) this.coil(P, p, m, t, dt);
     if (m.loadL && free) this.blocks(P, p, m.loadL.c, t);
     if (P.state === 'heroLand') this.heroLand(P, p);
@@ -868,11 +870,46 @@ const VeeMove = {
   // a cheap copy of charged basic lvl 3"): c, the boomerang: held after the string's last cut, the blade spins out through the line and comes
   // home to her hand (its reason: the blade is organic, it goes home, §1). (a, let go and caught, is the long wheel's end, above.)
   // the impale's start: aimed at the one ahead (locked within 10 m, else the nearest in front within 9 m), the carry pointed at them
-  startImpale(P, mv) {
+  // the impale, charged (the user, 2026-10-13: "The thrust attack ... I like it more than anything else we made, just need to make it
+  // chargable"): held at speed, she runs on coiled, the hilt back at her hip in both hands, the charge climbing a level every 0.3 s (the first
+  // free, each after it IMPALE_COST Weight, no ceiling: CS-219's rule); let go and the thrust goes with it, faster and further, more drills,
+  // harder, the blade longer. A tap is the thrust as it was. (It took the Flash's place, js/speed.js removed: "Vee's speed hits are
+  // technically rejected? ... we have a whole new attack system for her when she's on the move")
+  impalePress(P, mv) { P.leaveMoveState && P.leaveMoveState(); P.state = 'vImpaleCharge'; P.stateT = 0; P.attack = null; P.attackDownAt = -1; P.vic = { L: 0, mv }; P.anim.setProc(procRun, 0.08); },
+  stateImpaleCharge(P, dt, mv) {
+    const C = P.vic; if (!C) { P.state = 'free'; return; }
+    const sp = Math.hypot(P.vx, P.vz), m = Math.hypot(mv[0], mv[1]), keep = Math.max(MV.RUN, sp * Math.exp(-0.6 * dt)); // she keeps her run, a little slower, steered
+    if (m > 0.2) { const k = Math.min(1, 6 * dt); P.vx += (mv[0] / m * keep - P.vx) * k; P.vz += (mv[1] / m * keep - P.vz) * k; } else { P.vx *= Math.exp(-0.6 * dt); P.vz *= Math.exp(-0.6 * dt); }
+    if (sp > 1) P.yaw += wrapAngle(Math.atan2(P.vx, P.vz) - P.yaw) * Math.min(1, 10 * dt);
+    if (P.onGround && sp > 1) P.stride(dt, sp); // (her steps, as she runs)
+    P.gravity(dt); P.move(dt); if (P.state !== 'vImpaleCharge') return;
+    const want = Math.floor(P.stateT * Combat.chargeRate() * Tune.get('chargeSpeed') / 0.3);
+    if (want > C.L && (C.L < 1 || Combat.debt >= IMPALE_COST)) {
+      if (C.L >= 1) Combat.debt -= IMPALE_COST; C.L++; const L = C.L, h = P.J.haR, gold = L >= 3;
+      Sound.say('iaiLevel', { L: Math.min(L, 4) }); FX.star(h.x, h.y, h.z, 0.4 + Math.min(L, 6) * 0.15, { color: gold ? COL.gold : '#fff', life: 0.25 });
+      FX.ring(P.x, P.y + 0.05, P.z, 1.8, 0.2, { color: gold ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true, ease: 'inCubic' });
+      if (L >= 2) HUD.notes.push({ text: `THRUST · LEVEL ${L} · −${IMPALE_COST * (L - 1)} WEIGHT`, t: 0, color: gold ? COL.gold : '#e8f6ff' });
+    }
+    if (C.L && chance(dt * 22 * C.L)) { const t = P.J.tip; FX.spark(t.x, t.y, t.z, crand(-1, 1), crand(0.5, 2), crand(-1, 1), { color: C.L >= 3 ? COL.gold : '#dff8ff', life: 0.18, grav: 2 }); }
+    if (!Input.held('attack') || !P.onGround) { const L = P.stateT < 0.15 ? 0 : C.L; P.vic = null; this.startImpale(P, mv, L); }
+  },
+  // the coil over her running legs: the impale's first key, its arms and the blade (longer with each level)
+  impaleCoil(P, p) {
+    const K0 = A.vImpale.keys[0].p, q = this.coilQ || (this.coilQ = {}), C = P.vic, w = clamp01(P.stateT / 0.08);
+    for (const c of ['lean', 'cYaw', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip']) q[c] = K0[c];
+    q.yaw = K0.yaw * 0.5; q.bK = 1 + 0.1 * Math.min(6, C ? C.L : 0); this.mixPose(p, q, w);
+  },
+  startImpale(P, mv, L = 0) {
     let e = P.target && P.target.alive && Math.hypot(P.target.x - P.x, P.target.z - P.z) < 10 ? P.target : null;
     if (!e) { let bd = 9; const f0 = Math.sin(P.yaw), f2 = Math.cos(P.yaw); for (const q of Enemies.list) { if (!q.alive || q.state === 'spawn') continue; const dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz); if (d < bd && (dx * f0 + dz * f2) / (d || 1) > 0.55) { bd = d; e = q; } } }
     if (e) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1, v = Math.max(1.5, Math.hypot(P.vx, P.vz)); P.vx = dx / d * v; P.vz = dz / d * v; }
     P.leaveMoveState && P.leaveMoveState(); P.startAttack('vImpale', mv); this.st(P).impN = 0;
+    if (L > 0 && P.attack && P.attack.key === 'vImpale') { // charged: faster and further, more drills, harder
+      const d = ATTACKS.vImpale, n = 3 + 2 * L, v = Math.max(Math.hypot(P.vx, P.vz), 13 + 4 * L), sp = Math.hypot(P.vx, P.vz) || 1;
+      P.attack.def = Object.assign({}, d, { dmg: d.dmg * (1 + 0.45 * L), range: d.range + 0.8 * Math.min(L, 6), power: d.power + 0.35 * L, rehits: Array.from({ length: n }, (_, i) => 0.17 + i * 0.27 / n), stop: d.stop + 0.01 * Math.min(L, 4) });
+      P.vx = P.vx / sp * v; P.vz = P.vz / sp * v; P.impL = L;
+      FX.ring(P.x, P.y + 1, P.z, 0.3, 1.2 + 0.3 * Math.min(L, 6), { color: L >= 3 ? COL.gold : '#e8f6ff', life: 0.22, thick: 0.06 }); Cam.kickDir(P.vx / v, 0, P.vz / v, 0.6 + 0.2 * Math.min(L, 5)); Cam.addTrauma(0.1 + 0.05 * Math.min(L, 6));
+    } else P.impL = 0;
   },
   // its drilling, every frame it's in them: the blade turns in its line, sparks off the tip in a ring, a hot streak along the steel
   impaleFx(P, m) {

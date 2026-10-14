@@ -20,6 +20,17 @@ On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each 
 - [ ] **The swap:** in the Playground, the other hero's letter under the radar.
 - [ ] **The HUD:** one strip along the top, nothing under your thumbs.
 
+## Clyde's weight, his beam, his chain; Vee's charged thrust (2026-10-14; CS-222, CS-207, FB-698 to FB-703, FB-707)
+
+- [ ] **Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with
+      weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells:
+      that shot holds a beat, flashes and takes an ink frame. More oomph, or too much?
+- [ ] **Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.
+- [ ] **The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there
+      and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK.
+- [ ] **Vee's thrust, charged** (Try options → Vee → the motion pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,
+      a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.
+
 ## The phone at launch (2026-10-13, night; CS-119, FB-681 to FB-683)
 
 On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours):

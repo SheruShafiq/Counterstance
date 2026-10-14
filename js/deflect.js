@@ -98,7 +98,7 @@ const Deflect = {
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
         if (first) { freeze(0.05); blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
         else { blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
-        FX.weld(x, y, z, 14, { dir: [-ix, 0.3, -iz], spread: 1.4, speed: [3, 9] });
+        FX.weld(x, y, z, own ? 5 : 14, { dir: [-ix, 0.3, -iz], spread: own ? 0.8 : 1.4, speed: [3, 9] }); // (on a palm, a few, thrown back past him: fourteen at his hand buried Clyde in white, 2026-10-13)
         break;
       }
       case 'bolt': { // lightning caught on the blade: it crawls down the body and grounds out

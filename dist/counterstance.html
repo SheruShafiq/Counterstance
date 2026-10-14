@@ -2844,6 +2844,14 @@ const Sound = (() => {
   function leapLand(o = {}) { const t = now(), k = o.k ?? 1, B = bus2(0, { drive: 2.5, world: true }); thump({ t, f: 58, from: 2.4, d: 0.18, gain: 0.5 + 0.3 * k, dest: B }); crunch({ t, f: 700, d: 0.05, gain: 0.25 + 0.2 * k, dest: B }); noise({ t, a: 0.001, d: 0.06, gain: 0.12 * k, dest: B, filter: 'bandpass', f: 2400, q: 1.2 }); }
   // the meathook's point blank open (2026-10-07, the user: "I like the special kill on meat hook if it's timed correctly, it needs to be conveyed
   // better"): arriving, a bright two-step strike on steel, rising, so the ear knows NOW before the eye does
+  // the chain running in through the gun while he's reeled (the user, 2026-10-13: "It needs a chain like sound effect and feel"): a few links
+  // a tick, each a small plate clink, quicker and brighter the faster he comes (k 0..1); taut: the bite's jolt, the whole chain snapping
+  // straight, a dull clank under the links
+  function chainRattle(o = {}) {
+    const t = now(), k = clamp01(o.k ?? 0.5), B = bus2(o.pan || 0, { drive: 0.6, space: 0.06 });
+    const n = o.taut ? 6 : 2 + Math.round(k * 2); for (let i = 0; i < n; i++) modal({ t: t + i * (o.taut ? 0.012 : 0.016) + crand(0, 0.006), mat: 'plate', pitch: (o.taut ? 1.1 : 1.6 + 0.5 * k) + crand(-0.12, 0.12), gain: (o.taut ? 0.03 : 0.012 + 0.01 * k) * crand(0.7, 1), dest: B, damp: 0.35 });
+    if (o.taut) { thump({ t, f: 95, d: 0.09, gain: 0.3, dest: B, click: 0.5 }); snap({ t, gain: 0.22, dest: B, bright: 1.2 }); } else if (crand() < 0.5) snap({ t, gain: 0.04 + 0.04 * k, dest: B, bright: 1.8 });
+  }
   function pbCue() { const t = now(), B = bus2(0, { drive: 0.8, space: 0.12 }); snap({ t, gain: 0.25, dest: B, bright: 1.6 }); modal({ t, mat: 'plate', pitch: 2.6, gain: 0.05, dest: B, damp: 0.25 }); modal({ t: t + 0.05, mat: 'plate', pitch: 3.5, gain: 0.06, dest: B, damp: 0.3 }); }
   // the point blank landed: the gun spun round his hand (a whirr of air, two turns of it) and caught, the pump racked: clack-clack
   function spinCock(o = {}) { const t = now() + (o.delay ?? 0.2), B = bus2(0, { drive: 1.4, space: 0.1 }); for (let i = 0; i < 2; i++) noise({ t: t + i * 0.08, a: 0.02, d: 0.07, gain: 0.07, dest: B, filter: 'bandpass', f: 900 + i * 400, q: 1.5 }); const c = t + 0.2; snap({ t: c, gain: 0.35, dest: B, bright: 1 }); thump({ t: c, f: 120, d: 0.06, gain: 0.25, dest: B }); noise({ t: c + 0.06, a: 0.002, d: 0.05, gain: 0.18, dest: B, filter: 'bandpass', f: 1700, q: 2 }); snap({ t: c + 0.12, gain: 0.45, dest: B, bright: 1.2 }); modal({ t: c + 0.12, mat: 'plate', pitch: 1.6, gain: 0.03, dest: B, damp: 0.25 }); }
@@ -2916,9 +2924,6 @@ const Sound = (() => {
     grappleLand: [() => flip()],
     wheelKick: [() => { kneeLand(0.8); gasBurst(0.9); }],
     spinCut: [() => { gasBurst(1); cut(3, 1.6); }],
-    // Vee's speed hits (CS-224, a prototype): the slash-through, its late cuts landing together (FLASH)
-    throughCut: [(o) => { gasBurst(0.8 + 0.2 * (o.tier || 1)); cut(2, 1.6 + 0.3 * (o.tier || 1)); }], // the draw, ridden at full tilt: a tear, the blade, the weight under it
-    flashCut: [(o) => { cut(4, 1.6 + 0.1 * Math.min(o.n || 1, 4)); dashTear(); }], // every cut at once, a beat late
     catchSnap: [() => gasBurst(0.8)], // the rope snaps taut, the body arrives
     podHiss: [() => gasBurst(1.2)],
     // jumps, walls and steps
@@ -2981,7 +2986,7 @@ const Sound = (() => {
     gunWhip: [() => swing({ power: 1.4 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); swish({ t, d: 0.14, f0: 300, f1: 1600, gain: 0.22, dest: B, edge: 0.2 }); cloth({ t, gain: 0.15, dest: B }); }],
     whipHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.5 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.8, dest: B }); crunch({ t, f: 420, d: 0.06, gain: 0.5, dest: B }); modal({ t, mat: 'body', pitch: 0.9, gain: 0.5, dest: B }); modal({ t, mat: 'plate', pitch: 1.8, gain: 0.03, dest: B, damp: 0.4 }); thump({ t, f: 60, d: 0.15, gain: 0.3, dest: B, click: 0 }); }], // steel on bone
     // (Clyde, the heavy: one voice in both sets, his own)
-    shot_double: [shotDouble, shotDouble], shot_drum: [shotDrum, shotDrum], shot_howitzer: [shotHowitzer, shotHowitzer], blastBoost: [blastBoost, blastBoost], blastJump: [blastJump, blastJump], meathook: [meathookSnd, meathookSnd], hookFire: [hookFire, hookFire], hookDry: [hookDry, hookDry], shellLoad: [shellLoad, shellLoad], shellBack: [shellBack, shellBack], pbCue: [pbCue, pbCue], leapLand: [leapLand, leapLand], spinCock: [spinCock, spinCock], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit], pChop: [pChop, pChop], pFlick: [pFlick, pFlick], pForearm: [pForearm, pForearm], pArm: [pArm, pArm], pKnee: [pKnee, pKnee], pElbow: [pElbow, pElbow], pKick: [pKick, pKick], pStamp: [pStamp, pStamp], pSlap: [pSlap, pSlap], pPalm: [pPalm, pPalm], pShove: [pShove, pShove], neckCrack: [neckCrack, neckCrack], flipCock: [flipCock, flipCock], gunShoulder: [gunShoulder, gunShoulder], shoulderRoll: [shoulderRoll, shoulderRoll], gunTap: [gunTap, gunTap], gunCheck: [gunCheck, gunCheck],
+    shot_double: [shotDouble, shotDouble], shot_drum: [shotDrum, shotDrum], shot_howitzer: [shotHowitzer, shotHowitzer], blastBoost: [blastBoost, blastBoost], blastJump: [blastJump, blastJump], meathook: [meathookSnd, meathookSnd], chainRattle: [chainRattle, chainRattle], hookFire: [hookFire, hookFire], hookDry: [hookDry, hookDry], shellLoad: [shellLoad, shellLoad], shellBack: [shellBack, shellBack], pbCue: [pbCue, pbCue], leapLand: [leapLand, leapLand], spinCock: [spinCock, spinCock], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit], pChop: [pChop, pChop], pFlick: [pFlick, pFlick], pForearm: [pForearm, pForearm], pArm: [pArm, pArm], pKnee: [pKnee, pKnee], pElbow: [pElbow, pElbow], pKick: [pKick, pKick], pStamp: [pStamp, pStamp], pSlap: [pSlap, pSlap], pPalm: [pPalm, pPalm], pShove: [pShove, pShove], neckCrack: [neckCrack, neckCrack], flipCock: [flipCock, flipCock], gunShoulder: [gunShoulder, gunShoulder], shoulderRoll: [shoulderRoll, shoulderRoll], gunTap: [gunTap, gunTap], gunCheck: [gunCheck, gunCheck],
     propLift: [propLift, propLift], propThrow: [propThrow, propThrow], propKick: [propKick, propKick], propHit: [propHit, propHit], hitTick: [hitTick, hitTick], headTick: [headTick, headTick], killTick: [killTick, killTick],
     gunKick: [() => swing({ power: 1 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); air({ t, d: 0.1, f0: 400, f1: 1500, gain: 0.22, dest: B }); cloth({ t, gain: 0.18, dest: B }); }],
     kickHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.5, dest: B }); thump({ t, f: 70, d: 0.2, gain: 0.45, dest: B }); modal({ t, mat: 'body', pitch: 0.75, gain: 0.55, dest: B }); }],
@@ -3045,13 +3050,13 @@ const Sound = (() => {
   // (2026-10-07, Clyde's parries by limb, layered under the ring, which sits at -6.8 dB peak without its shing: by peak (the rooftops'
   // tail rules their LUFS): the chop -11.5, a bullet's flick -14.5, the forearm and the kick -9 to -10, the knee, the elbow and the stamp -7,
   // the brute's arm and the slap -6 to -5 (the slap's burst out there in it), the shove that ends a strain -9)
-  const TRIM = { neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, throughCut: -15, flashCut: -12, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
   // level 3's (approved as they are) play at 1.
   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
-  const OWN = new Set(['neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+  const OWN = new Set(['chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,
@@ -13050,7 +13055,7 @@ defineHero('vee', {
   flick: (P, side, s) => VeeMove.flick(P, side, s), // (the motion pass: a bullet met edge-on and split, §9; null: the shared flick)
   attackDef: (P, key, def) => VeeMove.attackDef(P, key, def), // (the motion pass: the air string's lengths, §11; the string's last cut ends in zanshin)
   zanshin: (P, at, def) => VeeMove.zanshin(P, at, def), // (the motion pass: the cut left hanging in the air, in place of the blast at the string's end)
-  states: { vThrowC: (P, dt) => VeeMove.stateThrowC(P, dt) }, // (the motion pass's boomerang, throw c, veemove.js)
+  states: { vThrowC: (P, dt) => VeeMove.stateThrowC(P, dt), vImpaleCharge: (P, dt, mv) => VeeMove.stateImpaleCharge(P, dt, mv) }, // (the motion pass's boomerang, throw c, veemove.js)
   parryFace: (P, s) => VeeMove.parryFace(P, s), // (the motion pass: planted, a part turn; veemove.js)
   parryClip: (P, cls, dy, pickFrom, s) => VeeMove.parryClip(P, cls, dy, s) || (cls === 'medium' ? pickFrom(A.parryMediums)
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
@@ -13148,12 +13153,11 @@ Object.assign(Player, {
     else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
     else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
     else if (this.state === 'slide') this.startAttack('slideCut', mv);
-    else if (Speed.groundReady(this, canAct)) { this.leaveMoveState(); Speed.press(this); } // speed hits (CS-225, Try options): on the ground at speed, the draw (held), or the next flash in a chain
     else if ((this.state === 'grapple' || (this.state === 'free' && !this.onGround && this.time - (this.relAt ?? -9) < 0.6)) && Math.hypot(this.vx, this.vy, this.vz) > 12) { this.leaveMoveState(); this.startSpinCut(); } // the ODM spin
     else if (this.state === 'wallrun' || this.state === 'climb' || this.state === 'grapple') { this.leaveMoveState(); this.startAttack('air', mv); }
     else if (this.onGround && (this.state === 'dash' || this.rush || (this.sprint && Math.hypot(this.vx, this.vz) > MV.SPRINT - 0.5)) && (canAct || this.state === 'dash') && this.crowdAhead() >= 2) { this.leaveMoveState(); this.startSpinCut(); } // into a group at speed: the spin (the user, 2026-09-29: "like a spinning beyblade entering the fight")
-    else if (this.onGround && (this.state === 'dash' || (canAct && this.time - (this.lastDashAt ?? -9) < 0.18))) { if (VeeMove.on(this)) VeeMove.startImpale(this, mv); else this.startAttack('dashCut', mv); } // right out of a dash (the motion pass: the impale, Cloud's Focused Thrust)
-    else if (this.onGround && canAct && this.sprint && Math.hypot(this.vx, this.vz) > MV.RUN + 1) { if (VeeMove.on(this)) VeeMove.startImpale(this, mv); else this.startAttack('sprintLunge', mv); } // out of a sprint
+    else if (this.onGround && (this.state === 'dash' || (canAct && this.time - (this.lastDashAt ?? -9) < 0.18))) { if (VeeMove.on(this)) VeeMove.impalePress(this, mv); else this.startAttack('dashCut', mv); } // right out of a dash (the motion pass: the impale, Cloud's Focused Thrust; held, charged)
+    else if (this.onGround && canAct && (this.sprint || this.rush) && Math.hypot(this.vx, this.vz) > MV.RUN + 1) { if (VeeMove.on(this)) VeeMove.impalePress(this, mv); else this.startAttack('sprintLunge', mv); } // out of a sprint or the charged one
     else if (canAct || atCancel || this.state === 'dash' || this.state === 'launch') {
       const next = this.nextStringKey();
       if (next) this.startAttack(next, mv);
@@ -13166,7 +13170,7 @@ Object.assign(Player, {
       const midString = this.state === 'attack' && this.attack && this.groundString().includes(this.attack.key) && this.attack.key !== 's1' && !(VeeMove.on(this) && VEE_ENDS.includes(this.attack.key));
       if (midString && this.attack.key === 's5' && VeeMove.on(this)) { /* (the motion pass: held on the last cut is the boomerang, veemove.js update) */ }
       else if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
-      else if ((this.state === 'attack' || this.state === 'free') && !midString && !this.flashDraw && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (at speed with Speed hits on, the hold is the Flash's draw: speed.js)
+      else if ((this.state === 'attack' || this.state === 'free') && !midString && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (at speed with Speed hits on, the hold is the Flash's draw: speed.js)
     }
     if (this.attackHeld && !this.onGround && this.attackDownAt >= 0 && !this.wheelUsed && this.time - this.attackDownAt > 0.25 && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key)))) { this.leaveMoveState(); this.startWheelCharge(null); } // held in the air: the wheel, down into the ground
   },
@@ -14003,204 +14007,6 @@ Object.assign(Player, {
   },
 });
 
-// ── js/speed.js ──
-// ─── Counterstance · Vee's speed hits: the Flash, a prototype (CS-224) ───────────────────────────────────────────────────
-// The user, 2026-10-07: "if she comes with high speed into enemies, it's just a sorry little spin attack, her momentum doesn't give
-// her power ... the faster you come into enemies the more it delivers". The first try (a slash ridden through them at her own speed,
-// tiers at 10 and 20 m/s) was "not great ... the slash isn't nearly as cool as you'd want ... no amount of speed seems to make an
-// impact really". Why: the impact lives in the victim (every hit ended in the same flinch), and riding the draw-cut at 10 m/s is
-// just a cut that moves. Rebuilt on two references ("Okay go for it, rebuild it"):
-//   Zenitsu's Thunderclap and Flash (Demon Slayer): no body in between, a streak; he arrives past them, back turned; the sheath
-//     clicks, and then they fall.
-//   Genji's Swift Strike (Overwatch): a dash through them, and it comes back at once if it did its job, so they chain.
-// THE FLASH: on the ground at speed (a sprint, the rush, out of a dash), attack. She crosses REACH (5 m + 0.45 s × her speed: ~10 m
-// from a sprint, ~14 from the rush) in DASH_T, a white streak, cutting everyone along the line, guard or not (it's too fast to
-// see). She lands past them in zanshin and stops dead. Everyone she passed stands frozen; DELAY later the
-// sheath clicks and every cut lands at once, each body thrown along her line and away from it by the speed (bodies.js: flung,
-// skidding, splatted on walls; a blade's kill comes apart). Damage DMG at a sprint (16, her dash cut's; it was 24, "it does a bit too much damage", 2026-10-07), growing with speed, no ceiling ("Damage scaling
-// with no cieling is also fine"). THE CHAIN: if it cut anyone, attack again from the landing until CHAIN after the click and she
-// flashes at the next one (the stick picks; else the nearest she hasn't just cut), at the chain's speed, as long as each one cuts
-// someone and she can pay. Each flash costs COST Weight; can't pay, the ordinary cut. A miss ends it. Behind Try options → Vee → Speed hits (off by default, rule 15). The air is as it was ("Air spin is already
-// so good, the auto wheel into whatever enemy, feels INCREDIBLE, DON"T TOCUH IT").
-
-
-// (JUST_W: the JUST window, metres inside the edge of her reach; JUST_K: how much harder a JUST flash cuts and throws;
-// COST: the Weight each flash spends, chain links too (the user, 2026-10-07: "it feels too strong to be just given away for free" ...
-// "lets make the weight cost for each flash, no cooldowns"): a chain of three is a level-1 Counter's price; REACH0 + REACH_K × speed: how far a flash goes; DASH_T: how long it takes; MIN_V: the least speed a flash counts (a standing dash
-// isn't a rush); DMG: the cut at a sprint, × speed / sprint; WIDTH: how far either side of her line it cuts; DELAY: landing to the
-// click; CHAIN: how long after the click the next press still chains; CONE/NEXT: how far round and how far off the next one may be;
-// THROW0 + THROW_K × speed: how hard a body is thrown)
-const SPD = { COST: 2, JUST_W: 2.5, JUST_K: 1.25, REACH0: 5, REACH_K: 0.45, DASH_T: 0.09, MIN_V: 12, DMG: 16, WIDTH: 1.3, DELAY: 0.24, CHAIN: 0.3, CONE: 75, NEXT: 24, THROW0: 5, THROW_K: 0.55 };
-
-const Speed = {
-  hs(P) { return Math.hypot(P.vx, P.vz); },
-  live(e) { return e && e.alive && e.state !== 'spawn'; },
-  chaining(P) { const F = P.flashC; return !!(F && F.hit && P.time <= F.until); },
-
-  // ── what a press can become: a flash at speed, or the next in a chain ──
-  groundReady(P, canAct) {
-    if (!P.onGround) return false;
-    const v = this.hs(P), dashed = !P.backstep && (P.state === 'dash' || (canAct && P.time - (P.lastDashAt ?? -9) < 0.18)); // (never out of the backstep: that's the dodge, 2026-10-07: "why does the back dash also trigger it??")
-    // (the motion pass: only out of the charged sprint, never a plain sprint or a dash: 2026-10-10, the user: "the speed sheethed attack? It
-    // triggers waay too often unintentionally"; a dash or a sprint's press is the impale, veemove.js)
-    const only = VeeMove.on(P), want = (this.chaining(P) && (P.state === 'through' || canAct)) || (!only && dashed) || (canAct && (P.rush || (!only && P.sprint)) && v > MV.RUN + 1);
-    if (!want || P.flashDraw) return false;
-    if (this.chaining(P) && Combat.debt < SPD.COST) { this.broke(); P.flashC.until = 0; return false; } // can't pay: the chain ends here
-    return true;
-  },
-  broke() { HUD.notes.push({ text: `FLASH · NEED ${SPD.COST} WEIGHT — PARRY TO EARN IT`, t: 0, color: '#aaa' }); Sound.rust(); },
-  // a press at speed: in a chain, the next flash at once; otherwise the draw (the user, 2026-10-07: "Held like a draw sounds the coolest")
-  press(P) { if (this.chaining(P)) this.startThrough(P); else this.startDraw(P); },
-
-  // ── THE DRAW: held at speed, she runs on with the blade back in its scabbard and her hand on the hilt; a ring sits on whoever the
-  // flash would go for and closes as she closes on them. Let go: the flash. Let go as the ring turns gold (they're at the edge of her
-  // reach, the longest flash she can land: the window JUST_W metres deep, so the faster she runs the shorter it is) and it's JUST:
-  // free, harder. Otherwise it costs COST, as a tap does. ──
-  startDraw(P) {
-    P.flashDraw = { t: 0, e: null, d: 0, reach: 0, just: false, w: 0 }; P.sheathed = true;
-    Sound.say('sheath', { v: 'finisher' }); const h = P.J.haR; FX.star(h.x, h.y, h.z, 0.5, { color: '#e8f6ff', life: 0.15 });
-  },
-  drawTick(P, dt) {
-    const D = P.flashDraw, v = this.hs(P);
-    if (!P.onGround || !['free', 'dash'].includes(P.state) || (v < MV.RUN && D.t > 0.12)) return this.endDraw(P); // stopped, jumped, hit: the hand comes off the hilt
-    D.t += dt; D.w = Math.min(1, D.w + dt / 0.08);
-    const reach = SPD.REACH0 + SPD.REACH_K * Math.max(v, SPD.MIN_V), dx = v > 1 ? P.vx / v : Math.sin(P.yaw), dz = v > 1 ? P.vz / v : Math.cos(P.yaw);
-    const e = this.pick(P, dx, dz, reach + 14, SPD.CONE, null); D.e = e; D.reach = reach;
-    if (e) {
-      const d = Math.hypot(e.x - P.x, e.z - P.z), early = d > reach + 0.3, late = d < reach - SPD.JUST_W; D.d = d; D.just = !early && !late;
-      // the ring: wide while they're out of reach, closing on them as she closes; gold in the window; grey once she's too close
-      const r = (early ? 1.3 + Math.min(5, (d - reach) * 0.45) : 1.3) * e.scale, col = D.just ? COL.gold : late ? '#8a8a96' : '#e8f6ff';
-      FX.quad(T_GROUND_RING, e.x, e.y + 0.06, e.z, col, D.just ? 1 : 0.7, r, { thick: D.just ? 0.16 : 0.08 });
-      if (D.just) { FX.quad(T_GROUND_RING, e.x, e.y + 0.06, e.z, '#ffffff', 0.5, r * (0.6 + 0.15 * Math.sin(P.time * 40)), { thick: 0.06 }); const h = P.J.haR; FX.quad(T_GLOW, h.x, h.y, h.z, COL.gold, 0.9, 0.5); } // and her hand on the hilt burns gold
-      if (D.just && !D.wasJust) { Sound.say('swordFlick', { pan: e.pan }); FX.star(e.x, e.y + 1.1 * e.scale, e.z, 0.6, { color: COL.gold, life: 0.12 }); } // the moment: a glint and a tick
-      D.wasJust = D.just;
-    } else D.just = false;
-    if (!Input.held('attack')) { // let go: the flash
-      const just = D.just, tgt = D.e && D.d <= D.reach + 0.5 ? D.e : null; this.endDraw(P, true); // (the ring shows who's ahead; the flash only goes as far as its reach)
-      if (!just && Combat.debt < SPD.COST) { this.broke(); return; }
-      this.startThrough(P, { just, tgt });
-    }
-  },
-  endDraw(P, drawn) { P.flashDraw = null; P.sheathed = false; if (!drawn) Sound.say('swordFlick'); },
-  // the run with her hand on the hilt (laid over whatever the legs are doing): Zenitsu's arms (A.ZEN), leaning in
-  pose(P, pose) {
-    const D = P.flashDraw; if (!D) return; const w = D.w;
-    for (const k of ['rR', 'aR', 'yR', 'bY', 'bP', 'rL', 'aL', 'yL', 'grip']) pose[k] += (A.ZEN[k] - pose[k]) * w;
-    pose.lean += 12 * Math.PI / 180 * w; pose.hdP += 8 * Math.PI / 180 * w;
-  },
-  startThrough(P, o = {}) {
-    const F = P.flashC, chain = this.chaining(P), just = !!o.just;
-    if (P.thru && !P.thru.resolved && P.thru.landAt) this.resolve(P, P.thru); // pressed before the click: the last one's cuts land now
-    let v;
-    if (chain) v = F.v;
-    else {
-      const dash = P.state === 'dash' || P.time - (P.lastDashAt ?? -9) < 0.18;
-      v = dash ? (P.preDashSpeed || 0) + 4 : this.hs(P); v = Math.max(v, SPD.MIN_V); // a dash counts as the speed you dashed out of, plus its kick
-    }
-    const reach = SPD.REACH0 + SPD.REACH_K * v;
-    // the line: where you push (else where you're going), bent onto whoever's nearest it; in a chain, the next one
-    const mv = P.worldMove(Input.stick()), push = Math.hypot(mv[0], mv[1]) > 0.3;
-    let dx = push ? mv[0] : this.hs(P) > 1 ? P.vx : Math.sin(P.yaw), dz = push ? mv[1] : this.hs(P) > 1 ? P.vz : Math.cos(P.yaw);
-    { const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L; }
-    const tgt = o.tgt && this.live(o.tgt) ? o.tgt : this.pick(P, dx, dz, chain ? SPD.NEXT : reach + 1, chain && !push ? 180 : SPD.CONE, chain ? F.cut : null);
-    if (tgt) { const tx = tgt.x - P.x, tz = tgt.z - P.z, L = Math.hypot(tx, tz) || 1; dx = tx / L; dz = tz / L; }
-    const far = tgt ? Math.max(reach, Math.hypot(tgt.x - P.x, tgt.z - P.z) + 2.2) : reach; // through them, always out the other side
-    if (just) { HUD.notes.push({ text: 'JUST FLASH · FREE', t: 0, color: COL.gold }); FX.word('JUST', P.x, P.y + 2.4, P.z, 'JUST', { size: 20, color: COL.gold, life: 0.6, pop: 1.5 }); }
-    else { Combat.debt -= SPD.COST; HUD.notes.push({ text: `FLASH · −${SPD.COST} WEIGHT`, t: 0, color: '#e8f6ff' }); }
-    P.stopSprint(); // (attacking spends the rush, GDD 1.3, SETTLED)
-    P.state = 'through'; P.stateT = 0; P.attack = null; P.comboQueued = false; P.yaw = Math.atan2(dx, dz);
-    P.thru = { v, dx, dz, far, x0: P.x, z0: P.z, phase: 'dash', cut: [], landAt: 0, just };
-    P.flashC = { v, hit: false, until: P.time + SPD.DASH_T + SPD.DELAY + SPD.CHAIN, cut: new Set(chain ? F.cut : []), n: chain ? F.n + 1 : 1 };
-    P.vx = dx * far / SPD.DASH_T; P.vz = dz * far / SPD.DASH_T; P.vy = 0;
-    P.anim.play(A.iaiRelease, 1); P.anim.clipT = Math.max(0, (strikeT(A.iaiRelease) || 0.05) - 0.01); // the draw at once
-    // the launch: the roof gives under the back foot, the air tears
-    Sound.say('throughCut', { tier: v >= 20 ? 3 : 2 }); if (v >= 20) Sound.sonicBoom(Math.min(1, 0.3 + v / 60));
-    P.groundCracks(P.x - dx * 0.3, P.y, P.z - dz * 0.3, 3 + Math.min(5, Math.floor(v / 8)), 0.8 + v * 0.03, { color: '#e8f6ff', width: 0.035, life: 0.8 });
-    FX.dust(P.x, P.y, P.z, 10 + Math.min(20, Math.round(v)), { dir: [-dx, -dz], speed: 4 + v * 0.3 });
-    FX.ring(P.x, P.y + 0.05, P.z, 0.3, 1.6 + v * 0.06, { color: '#e8f6ff', life: 0.25, thick: 0.05, ground: true });
-    Cam.punchZoom(-0.05 - Math.min(0.05, v * 0.0015)); Cam.kickDir(dx, 0, dz, 0.5); Cam.addTrauma(0.12 + Math.min(0.3, v * 0.008));
-  },
-  // the one a flash goes for: within cone degrees of the line and within reach, the nearest to it; not one just cut
-  pick(P, dx, dz, reach, cone, skip) {
-    let best = null, bs = 1e9; const c = Math.cos(d2r(cone));
-    for (const e of Enemies.list) {
-      if (!this.live(e) || (skip && skip.has(e)) || Math.abs(e.y - P.y) > 1.6) continue;
-      const ex = e.x - P.x, ez = e.z - P.z, d = Math.hypot(ex, ez); if (d > reach || d < 0.5) continue;
-      const cos = (ex * dx + ez * dz) / d; if (cos < c) continue;
-      const sc = d * (2 - cos); if (sc < bs) { bs = sc; best = e; }
-    }
-    return best;
-  },
-  stateThrough(P, dt) {
-    const T = P.thru;
-    if (T.phase === 'dash') { // the streak: a ghost a frame, the line she drew behind her
-      FX.ghost(P, '#e8f6ff', 0.16, 0.14); // (thin and bright: the look is black with small hot highlights, not a white bar)
-      const sx = P.x, sz = P.z;
-      P.move(dt); // (it steps itself at speed: walls stop her)
-      this.mark(P, T, sx, sz);
-      FX.slashLine(T.x0, P.y + 1.0, T.z0, P.x, P.y + 1.0, P.z, { color: '#ffffff', width: 0.035, life: 0.2 });
-      FX.slashLine(T.x0, P.y + 0.96, T.z0, P.x, P.y + 0.96, P.z, { color: COL.gold, width: 0.015, life: 0.3 });
-      if (P.stateT >= SPD.DASH_T || Math.hypot(P.x - T.x0, P.z - T.z0) >= T.far - 0.05 || this.hs(P) < 1) this.land(P, T);
-      return;
-    }
-    // out: still, in zanshin, her back to them, until the click
-    P.vx = P.vz = 0; P.gravity(dt); P.move(dt);
-    if (P.time >= T.landAt + SPD.DELAY) { if (!T.resolved) this.resolve(P, T); if (P.time >= T.landAt + SPD.DELAY + 0.12) { P.state = 'free'; P.thru = null; } }
-  },
-  // everyone the segment just crossed: marked, frozen where they stand until the click
-  mark(P, T, sx, sz) {
-    const ax = P.x - sx, az = P.z - sz, L2 = ax * ax + az * az || 1e-6;
-    for (const e of Enemies.list) {
-      if (!this.live(e) || T.cut.some((c) => c.e === e) || e.y + e.h < P.y - 0.4 || e.y > P.y + 2.3) continue;
-      const u = clamp(((e.x - sx) * ax + (e.z - sz) * az) / L2, 0, 1), px = sx + ax * u - e.x, pz = sz + az * u - e.z;
-      if (Math.hypot(px, pz) > SPD.WIDTH + e.r) continue;
-      const side = ((e.x - T.x0) * T.dz - (e.z - T.z0) * T.dx) >= 0 ? 1 : -1;
-      T.cut.push({ e, side }); P.flashC.cut.add(e); P.flashC.hit = true;
-      e.freezeFor(SPD.DASH_T + SPD.DELAY + 0.1);
-      const c = e.center; FX.slashLine(c[0] - T.dz * 0.4 * side, c[1] + 0.25, c[2] + T.dx * 0.4 * side, c[0] + T.dz * 0.4 * side, c[1] - 0.25, c[2] - T.dx * 0.4 * side, { color: '#ffffff', width: 0.012, life: 0.12 }); // a glint where it went through
-    }
-  },
-  land(P, T) {
-    T.phase = 'out'; T.landAt = P.time; P.stateT = 0;
-    P.vx = P.vz = 0; P.stopSprint(); // she stops dead on landing (the user, 2026-10-07: "I also wish it killed momentum at the end of her landing"); the chain keeps its own speed (flashC.v)
-    FX.dust(P.x, P.y, P.z, 16, { dir: [T.dx, T.dz], speed: 3 + T.v * 0.3 }); Cam.punchZoom(0.02);
-    FX.slashLine(P.x - T.dz * 0.9, P.y + 0.05, P.z + T.dx * 0.9, P.x + T.dz * 0.9, P.y + 0.05, P.z - T.dx * 0.9, { color: '#e8f6ff', width: 0.03, life: 0.3 }); // the heels' skid mark
-    Cam.kickDir(-T.dx, 0, -T.dz, 0.3);
-    if (!T.cut.length) { P.flashC.until = 0; Sound.say('swordFlick'); } // nothing on the line: no chain
-  },
-  // the click: every cut at once
-  resolve(P, T) {
-    T.resolved = true; if (!T.cut.length) return;
-    const v = T.v, jk = T.just ? SPD.JUST_K : 1, dmg = SPD.DMG * v / MV.SPRINT * jk, k = (SPD.THROW0 + SPD.THROW_K * v) * jk;
-    let n = 0;
-    for (const { e, side } of T.cut) {
-      if (!e.alive) continue; n++;
-      const c = e.center, a = crand(-0.45, 0.45), Ls = 1.5, ux = T.dz * side * Math.cos(a), uz = -T.dx * side * Math.cos(a), uy = Math.sin(a);
-      FX.slashLine(c[0] - ux * Ls, c[1] - uy * Ls, c[2] - uz * Ls, c[0] + ux * Ls, c[1] + uy * Ls, c[2] + uz * Ls, { color: '#ffffff', width: 0.07, life: 0.3 });
-      FX.slashLine(c[0] - ux * Ls * 0.8, c[1] - uy * Ls * 0.8 - 0.05, c[2] - uz * Ls * 0.8, c[0] + ux * Ls * 0.8, c[1] + uy * Ls * 0.8 - 0.05, c[2] + uz * Ls * 0.8, { color: COL.red, width: 0.025, life: 0.35 });
-      FX.burst(c[0], c[1], c[2], 18, { dir: [T.dx, 0.2, T.dz], spread: 0.8, speed: [5, 14], colors: ['#fff', COL.gold], life: [0.08, 0.3] });
-      e.frozenT = 0;
-      // thrown along her line and out to the side she passed them on, harder the faster she came (bodies.js takes it from there)
-      const tx = T.dx * k + T.dz * side * k * 0.45, tz = T.dz * k - T.dx * side * k * 0.45;
-      e.takeHit({ dmg, dir: [T.dx, T.dz], power: 2.4, kind: 'slash', throw: [tx, 3 + v * 0.12, tz] });
-      e.sqAt = Time.real;
-    }
-    if (!n) return;
-    Sound.say('sheath', { v: 'finisher' }); Sound.say('flashCut', { n });
-    Time.freeze(0.04); Cam.addTrauma(0.25 + 0.05 * Math.min(n, 6) + Math.min(0.2, v * 0.005)); Cam.snapKick(0, -0.4, 0.03);
-    const h = P.J.haR; FX.star(h.x, h.y, h.z, 1, { color: '#ffffff', life: 0.25 });
-    if (Time.real - (this.inkAt || -9) > 0.4) { this.inkAt = Time.real; const c = T.cut[0].e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.06, mode: 'parry', color: '#ffffff', style: 'cut', ang: crand(-0.3, 0.3) }); } // (one ink frame at most every 0.4 s: the flash limit)
-    if (P.flashC) { P.flashC.until = P.time + SPD.CHAIN; if (P.flashC.n > 1) FX.text(P.x, P.y + 2.4, P.z, `×${P.flashC.n}`, { size: 18, color: '#ffffff', life: 0.6, pop: 1.4 }); } // the window runs from the click
-  },
-  // every frame Vee is in play (her preUpdate): a flash left mid-way (hurt, a parry) still lands its cuts at the click
-  tick(P, dt) { if (P.flashDraw) this.drawTick(P, dt); const T = P.thru; if (T && P.state !== 'through' && !T.resolved && T.landAt && P.time >= T.landAt + SPD.DELAY) { this.resolve(P, T); P.thru = null; } },
-};
-
-// her own state (player.js runs a hero's states it doesn't know itself)
-HEROES.vee.states = Object.assign(HEROES.vee.states || {}, { through: (P, dt) => Speed.stateThrough(P, dt) });
-HEROES.vee.preUpdate = (P, dt) => Speed.tick(P, dt);
-{ const own = HEROES.vee.pose; HEROES.vee.pose = (P, pose, dt) => { Speed.pose(P, pose); if (own) own(P, pose, dt); }; } // (after hers, not instead: it replaced her flourishes' hook, vee.js, 2026-10-08)
-
 // ── js/deflect.js ──
 // ─── Counterstance 3D · the deflect: one parry, answered in the right hand ──
 // Every parry is still one parry: pressed or carried by the Wall, it resolves
@@ -14302,7 +14108,7 @@ const Deflect = {
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
         if (first) { freeze(0.05); blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
         else { blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
-        FX.weld(x, y, z, 14, { dir: [-ix, 0.3, -iz], spread: 1.4, speed: [3, 9] });
+        FX.weld(x, y, z, own ? 5 : 14, { dir: [-ix, 0.3, -iz], spread: own ? 0.8 : 1.4, speed: [3, 9] }); // (on a palm, a few, thrown back past him: fourteen at his hand buried Clyde in white, 2026-10-13)
         break;
       }
       case 'bolt': { // lightning caught on the blade: it crawls down the body and grounds out
@@ -22023,7 +21829,8 @@ const Gun = {
     for (let i = 0; i < np; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (1 + 0.1 * (k - k0)) * (i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: gb, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0, throwK: tk }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
     if (f === 'pump') { Sound.say('shotgunPump'); G.rackAt = P.time; } // (and his left hand racks it: Gun.pose)
     if (S.blast && near < 40) Heavy.burst(P, hx, hy, hz, S.blast * Math.sqrt(k / k0), brk);
-    if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, kb = (f === 'double' ? 3.4 : 2.2) * Math.sqrt(k / k0); P.vx -= dx / L * kb; P.vz -= dz / L * kb; } // the kick of it at point blank
+    if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, kb = (f === 'double' ? 1.7 : 1.1) * Math.sqrt(k / k0); P.vx -= dx / L * kb; P.vz -= dz / L * kb; } // the kick of it at point blank, half what it was (the user, 2026-10-13: "his default shots make no sense that they propell him that much"; 2.2 to 3.4 m/s a shot; a quarter left him so close his muzzle went past them and the drum lost a third of its damage)
+    if (P.heavy && n >= 2) { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dy = a.y - m[1], dz = a.z - m[2], L = Math.hypot(dx, dy, dz) || 1; Heavy.oomph(P, m, dx / L, dy / L, dz / L, Math.sqrt(k / k0) * 1.25); } // a shot charged by holding (n shells loaded, not the double's two barrels): its moment (heavy.js oomph)
   },
   reloadOf(P) { const f = P.gun.ladder, S = GUN_LADDER[f]; return P.heavy && SHOT_LADDER.includes(f) ? Tune.get('shellReload') * (S.reloadK || 1) : S.reload; }, // (the heavy's: long on purpose, the user: "Make the reload a punishment")
   startReload(P) { const G = P.gun; if (G.rel > 0) return; G.rel = G.relDur = this.reloadOf(P); G.tried = false; G.chargeT = 0; Sound.say('reloadOut'); const h = P.J.haR; FX.shard(h.x, h.y - 0.1, h.z, rand(-1, 1), -1, rand(-1, 1), { size: 0.05, color: '#2a2832', life: 2 }); }, // the empty magazine drops
@@ -22433,8 +22240,11 @@ A.cCatchBolt = clip(0.42, [
   K(0.15, PD({ hy: -0.18, lean: -12, cYaw: 4, hdP: -14, hdY: -10, ...C_HIP, rL: 0.34, aL: -20, yL: 0.26, eL: 30, ...C_FEET }), 'outCubic'),
   K(0.42, A.C_GUARD, 'inOutSine'),
 ]);
-// a beam: the open palm held out into it, the shoulder behind it, braced long; it splits on his hand (procPalmHold trembles it)
-A.C_PALM = PD({ hy: -0.16, hz: -0.04, lean: 14, yaw: 10, cYaw: 14, hdP: 10, hdY: -6, ...C_HIP, rL: 0.58, aL: -2, yL: -0.12, eL: 0, fRx: 0.17, fRz: -0.3, fLx: -0.15, fLz: 0.3, sq: 0.96 });
+// a beam: the open palm held out into it, the shoulder behind it, braced long; it splits a hand's length in front of it (procPalmHold
+// trembles it). (2026-10-13, the user: "Clyde deflecting a beam doesnt look great": he stood upright with the split's sparks bursting over
+// his own body. Now he's down in it: low, leaning into the push, the back leg long, the gun cocked back at his hip, his face turned from the
+// glare; the split out in front of his hand, his feet skidding as it drives him back)
+A.C_PALM = PD({ hy: -0.27, hz: -0.06, lean: 22, yaw: 14, cYaw: 16, hdP: 14, hdY: -18, ...C_HIP, rR: 0.2, aR: 96, yR: -0.22, rL: 0.6, aL: -2, yL: -0.08, eL: 0, fRx: 0.17, fRz: -0.46, fLx: -0.15, fLz: 0.38, sq: 0.95 });
 function procPalmHold(e, out) { copyPose(A.C_PALM, out); out.hz += Math.sin(e.time * 60) * 0.008; out.rL += Math.sin(e.time * 53) * 0.012; out.yL += Math.sin(e.time * 41) * 0.01; return out; }
 A.cShakeOut = clip(0.36, [K(0.06, PD({ hy: -0.08, lean: 4, hdP: 6, hdY: -10, ...C_HIP, rL: 0.3, aL: -40, yL: -0.36, eL: 40, ...C_FEET }), 'outCubic'), K(0.14, PD({ hy: -0.08, lean: 4, hdP: 6, hdY: -10, ...C_HIP, rL: 0.32, aL: -52, yL: -0.4, eL: 60, ...C_FEET }), 'inOutSine'), K(0.36, A.C_GUARD)]); A.cShakeOut.travel = true; // the beam's done: the hand shaken out (no contact by design: clip-lint)
 // HEAVY: the strain (driven back, then the shove at 0.43 s). The brute: the whole arm, forearm and shoulder, his weight leaning in behind it,
@@ -22613,7 +22423,11 @@ const Limbs = {
     }
   },
   // the beam held off on his palm (Deflect.frame): it splits there; when it's gone, the hand shaken out
-  beamAt(P) { const J = P.J; return [J.haL.x + Math.sin(P.yaw) * 0.06, J.haL.y, J.haL.z + Math.cos(P.yaw) * 0.06]; },
+  beamAt(P) { // (every frame of the hold, Deflect.frame: the split a hand's length out, and his feet skidding back under the push)
+    const J = P.J, f = [Math.sin(P.yaw), Math.cos(P.yaw)];
+    if (P.onGround && chance(0.5)) { const ft = chance(0.5) ? J.ftL : J.ftR; FX.dust(ft.x, P.y + 0.03, ft.z, 1, { dir: [-f[0], -f[1]], speed: 2.5, size: [0.12, 0.3] }); if (chance(0.3)) FX.spark(ft.x, P.y + 0.04, ft.z, -f[0] * crand(2, 5), crand(0.5, 1.5), -f[1] * crand(2, 5), { color: '#ffd9a0', life: 0.2 }); }
+    return [J.haL.x + f[0] * 0.42, J.haL.y + 0.02, J.haL.z + f[1] * 0.42];
+  },
   beamEnd(P) { P.anim.playOverlay(A.cShakeOut); FX.star(P.J.haL.x, P.J.haL.y, P.J.haL.z, 0.5, { color: '#fff', life: 0.16 }); },
   // the Wall's end: no chiburi (a sword's), the pump racked
   flowEnd(P) { if (P.gun && Gun.LONG_HANDS.has(Gun.held(P.gun))) { P.gun.rackAt = P.time; Sound.say('shotgunPump'); } },
@@ -22814,7 +22628,7 @@ const HV = {
   HEAD: 1.75,                                       // a head's share of a round
   AUTO_T: 0.12, AUTO_V: 42,                         // the drum held: a blast every AUTO_T; its flight never past AUTO_V (m/s)
   BOOM: 1.35,                                       // the howitzer: its blasts push this much harder
-  PB_T: 0.3, PB_EARLY: 0.25,                        // the meathook's point blank: a shot this soon after arriving; a click this soon before it waits for it
+  PB_T: 0.45, PB_EARLY: 0.45,                       // the meathook's point blank: a shot this soon after arriving; a click this soon before it waits for it (0.3 and 0.25 until 2026-10-13: "I still can't land a perfectly timed meathook")
   METEOR_V: 26, METEOR_ADD: 10, METEOR_T: 0.15,     // the meteor: down at this off the first blast, each one more adds this, every METEOR_T held
   RUN_T: 3.5, FINALE: 8,                            // the run: how long a kill keeps it going; the points that make the finale
 };
@@ -22934,6 +22748,7 @@ const Heavy = {
     H.mk = Math.max(0, H.mk - dt); H.hookCD = Math.max(0, H.hookCD - dt);
     if (H.bl && (H.bl.t -= dt) <= 0) H.bl = null; if (H.back && (H.back.t -= dt) <= 0) H.back = null;
     if (H.run.t > 0) H.run.t -= dt; if (H.run.add && (H.run.add.t -= dt) <= 0) H.run.add = null;
+    if (H.hang > 0) { H.hang -= dt; if (!P.onGround && P.state === 'free') P.vy = Math.max(P.vy, -1.5); } // arrived on the chain in the air: a beat hung at point blank to fire in (the point blank's window)
     P.airJumps = 0; P.airDash = 0; // (no double jump, no air dash: every move is the gun's)
     if (G && !G.form && G.ammo <= 0 && G.rel <= 0) Gun.startReload(P); // empty: the reload, long ("Make the reload a punishment")
     this.inputs(P); this.loadTick(P, dt); this.hookTick(P, dt);
@@ -23011,6 +22826,18 @@ const Heavy = {
     if (G.ladder === 'howitzer') this.burst(P, m[0], m[1], m[2], 2.4 + 0.8 * k, false); // the howitzer: every blast a shell bursting where it leaves the gun
     return m;
   },
+  // the weight of a blast that throws him, or of a loaded shot (the user, 2026-10-13: "His movement shots need alot more oomf"; "charged shot's
+  // oomf remains underwhelming"): one moment for all of them, bigger with the shells in it (k): a loaded one holds the frame a beat (a
+  // hit-stop, never slow motion, under 50 ms; a plain one doesn't: his blasts chain, and a stop in each would break the run), the camera punched in and kicked along the blast, the lens split, a ground
+  // shockwave where it's close, a ring of torn air at the muzzle, and for a big one (k ≥ 2) the screen flashes and the ink takes a frame
+  oomph(P, m, dx, dy, dz, k) {
+    if (this.burning(P)) return; // (the drum held: braced into it, not a moment each)
+    if (k >= 1.6) Time.freeze(Math.min(0.05, 0.012 * k)); Cam.punchZoom(-0.025 - 0.02 * Math.min(k, 3)); Cam.kickDir(-dx, -dy * 0.5, -dz, 0.7 + 0.45 * k); Cam.addTrauma(0.1 + 0.07 * k);
+    FX.chroma = Math.max(FX.chroma, 0.35 + 0.25 * k); FX.shockwave(m[0], m[1], m[2], 0.5 + 0.35 * k, 1.5);
+    FX.ring(m[0], m[1], m[2], 0.1, 0.9 + 0.5 * k, { color: '#fff2dc', life: 0.14, thick: 0.05 }); FX.zoomBlur(m[0], m[1], m[2], 0.06 + 0.05 * Math.min(k, 3));
+    const gy = World.groundAt(P.x, P.z, P.y + 0.5); if (P.y - gy < 2.5) { FX.ring(P.x, gy + 0.05, P.z, 0.3, 2.2 + 0.9 * k, { color: '#ffd9a0', life: 0.3, thick: 0.07, ground: true }); FX.dust(P.x, gy, P.z, Math.round(8 + 6 * k), { speed: 4 + 2 * k, size: [0.2, 0.5] }); }
+    if (k >= 2) { FX.screenFlash(0.18 + 0.06 * Math.min(k, 3), '#ffe2b8'); if (Settings.get('inkFrames') && Settings.get('flashes') >= 0.5) FX.impactFrame(m[0], m[1], m[2], { dur: 0.04, mode: 'color', color: '#ffb070' }); }
+  },
   // the drum held (a blast every AUTO_T): past its first, he's braced into it, not thrown by each (the user, 2026-10-07: "he keeps shaking
   // and squeezing in and out" flying up on it): no squash a shot, the recoil a small shudder
   burning(P) { const H = P.heavy; return !!H && P.time - (H.heldAt ?? -9) < 0.02; },
@@ -23025,7 +22852,7 @@ const Heavy = {
     if (P.onGround) { P.sprint = true; P.walkToggle = false; P.lostT = 0; } // (the run's top gear after it, as the dash latched it)
     P.anim.setProc(PROC_THRUST, 0.04); if (!this.burning(P)) P.squash(0.86);
     const m = this.blastFx(P, -dx, -0.08, -dz, 'blastBoost', n);
-    Cam.kickDir(-dx, 0, -dz, 1.1 + 0.3 * k); Cam.punchZoom(-0.04); Cam.addTrauma(0.14 + 0.04 * k);
+    Cam.kickDir(-dx, 0, -dz, 1.1 + 0.3 * k); Cam.punchZoom(-0.04); Cam.addTrauma(0.14 + 0.04 * k); this.oomph(P, m, -dx, -0.08, -dz, k);
     FX.ring(m[0], m[1], m[2], 0.15, 1.1 + 0.3 * k, { color: '#ffb070', life: 0.2, thick: 0.08 });
     if (P.onGround) { FX.dust(P.x, P.y, P.z, 10, { dir: [-dx, -dz], speed: 7 }); FX.chips(P.x, P.y, P.z, { dir: [-dx, 0.35, -dz], n: 6, speed: [2, 8], size: [0.02, 0.06] }); }
   },
@@ -23035,8 +22862,8 @@ const Heavy = {
     const f = Math.hypot(dx, dz) || 1, bx = -dx / f, bz = -dz / f, k = Math.sqrt(n) * this.boom(P); this.did(P, n >= 3 ? 'loaded' : 'stand');
     P.leaveMoveState(); P.thr = { dx: bx, dz: bz, pre: 0, T: HV.STAND_T, keep: 2, back: true, rams: new Set() };
     P.vx = bx * HV.STAND * k; P.vz = bz * HV.STAND * k; P.state = 'thrust'; P.stateT = 0; P.attack = null; P.anim.setProc(PROC_RECOIL, 0.04); P.squash(1.08);
-    this.blastFx(P, dx, dy, dz, 'blastBoost', n, false); // (at the crosshair: a shot, he's fighting)
-    Cam.kickDir(bx, 0, bz, 0.9 + 0.3 * k); Cam.addTrauma(0.12 + 0.04 * k); FX.dust(P.x, P.y, P.z, 8, { dir: [bx, bz], speed: 4 });
+    const m = this.blastFx(P, dx, dy, dz, 'blastBoost', n, false); // (at the crosshair: a shot, he's fighting)
+    Cam.kickDir(bx, 0, bz, 0.9 + 0.3 * k); Cam.addTrauma(0.12 + 0.04 * k); FX.dust(P.x, P.y, P.z, 8, { dir: [bx, bz], speed: 4 }); this.oomph(P, m, dx, dy, dz, k);
   },
   stateThrust(P, dt, mv) {
     const T = P.thr; if (!T) { P.state = 'free'; return; }
@@ -23070,13 +22897,13 @@ const Heavy = {
     const m = this.blastFx(P, 0, -1, 0, 'blastJump', n);
     FX.ring(m[0], m[1], m[2], 0.15, 1.2 + 0.4 * k, { color: '#ffb070', life: 0.25, thick: 0.08 }); FX.impactLines(m[0], m[1], m[2], { n: 8, len: [0.6, 1.6], dir: [0, -1, 0], spread: 0.7, life: 0.12, r0: 0.15 });
     const gy = World.groundAt(m[0], m[2], P.y); if (P.y - gy < 4) { FX.dust(m[0], gy, m[2], 12, { speed: 5 }); FX.ring(m[0], gy + 0.05, m[2], 0.2, 2 + 0.4 * k, { color: '#ffd9a0', life: 0.3, thick: 0.06, ground: true }); }
-    Cam.kickDir(0, -1, 0, 1 + 0.3 * k); Cam.addTrauma(0.12 + 0.04 * k);
+    Cam.kickDir(0, -1, 0, 1 + 0.3 * k); Cam.addTrauma(0.12 + 0.04 * k); this.oomph(P, m, 0, -1, 0, k);
   },
   wallBlast(P, n) { // into the wall, and off it (the body's kick off a wall: its angle, its speed, its cracks); more shells, higher and further
     const k = Math.sqrt(n) * this.boom(P), N = P.state === 'wallrun' ? P.wallN : P.wall; this.did(P, 'wall');
     if (P.state === 'wallrun') P.wallKick(); else P.wallKickOff();
     P.jumpCut = true; P.vy *= k; P.vx += N[0] * 4 * (k - 1); P.vz += N[1] * 4 * (k - 1);
-    this.blastFx(P, -N[0], -0.15, -N[1], 'blastBoost', n);
+    const m = this.blastFx(P, -N[0], -0.15, -N[1], 'blastBoost', n); this.oomph(P, m, -N[0], -0.15, -N[1], k);
   },
   stomp(P, e, n) { // beside an enemy in the air: down into them, and up off them (the step off an enemy, his way)
     P.enemyStep(e); const k = Math.sqrt(n) * this.boom(P); P.vy = Math.max(P.vy, HV.JUMP * k); P.jumpCut = true; this.did(P, 'stomp');
@@ -23102,7 +22929,7 @@ const Heavy = {
   slideBlast(P, n) {
     const k = Math.sqrt(n) * this.boom(P), s = Math.hypot(P.vx, P.vz) || 1, dx = P.vx / s, dz = P.vz / s, ns = Math.min(HV.CAP * k, Math.max(s + HV.SLIDE * k, 16)); this.did(P, 'slide');
     P.vx = dx * ns; P.vz = dz * ns;
-    this.blastFx(P, -dx, -0.08, -dz, 'blastBoost', n); Cam.kickDir(-dx, 0, -dz, 1); Cam.punchZoom(-0.03);
+    const m = this.blastFx(P, -dx, -0.08, -dz, 'blastBoost', n); Cam.kickDir(-dx, 0, -dz, 1); Cam.punchZoom(-0.03); this.oomph(P, m, -dx, -0.08, -dz, k);
     const kn = P.J.knR; for (let i = 0; i < 14; i++) FX.spark(kn.x, P.y + 0.05, kn.z, -dx * crand(4, 10) + crand(-2, 2), crand(0.5, 3), -dz * crand(4, 10) + crand(-2, 2), { color: '#ffd9a0', life: crand(0.15, 0.35) }); // off his knee (Vanquish's)
   },
   slideHits(P) {
@@ -23162,14 +22989,25 @@ const Heavy = {
     if (P.state === 'free' || P.state === 'attack') { if (P.state === 'attack') P.attack = null; P.state = 'free'; P.anim.play(A.hPointBlank, 1); Sound.say('spinCock'); } // (it landed: the gun driven in and kicked up, then spun round his hand and racked, the user: "have specialised animation on success")
     return true;
   },
-  chain(a, b) { FX.slashLine(a[0], a[1], a[2], b[0], b[1], b[2], { color: '#5a4c44', width: 0.032, life: 0.03 }); FX.slashLine(a[0], a[1] + 0.012, a[2], b[0], b[1] + 0.012, b[2], { color: '#ffd9a0', width: 0.008, life: 0.03 }); }, // iron, a hot glint along it
+  // the chain: iron links, two strands twisting round each other (a line read as a rope: 2026-10-13, "It needs a chain like ... feel"), a hot
+  // glint running along it; the links' phase runs with the reel, so it reads as running in
+  chain(a, b) {
+    const dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2], L = Math.hypot(dx, dy, dz) || 1, n = clamp(Math.round(L / 0.7), 3, 18), ph = Time.real * 26;
+    let px = -dz / L, pz = dx / L; const pl = Math.hypot(px, pz) || 1; px /= pl; pz /= pl; let p0 = null, q0 = null;
+    for (let i = 0; i <= n; i++) { const u = i / n, x = a[0] + dx * u, y = a[1] + dy * u, z = a[2] + dz * u, w = Math.sin(u * n * Math.PI + ph) * 0.022, v = Math.cos(u * n * Math.PI + ph) * 0.022;
+      const p = [x + px * w, y + v, z + pz * w], q = [x - px * w, y - v, z - pz * w];
+      if (p0) { FX.slashLine(p0[0], p0[1], p0[2], p[0], p[1], p[2], { color: '#5a4c44', width: 0.024, life: 0.03 }); FX.slashLine(q0[0], q0[1], q0[2], q[0], q[1], q[2], { color: '#3e342f', width: 0.022, life: 0.03 }); }
+      p0 = p; q0 = q; }
+    FX.slashLine(a[0], a[1] + 0.01, a[2], b[0], b[1] + 0.01, b[2], { color: '#ffd9a0', width: 0.006, life: 0.03 });
+  },
   meathook(P, e) { // it bites: reeled in
     if (['dead', 'release', 'gather', 'strain', 'hurt', 'mantle'].includes(P.state)) return false;
     if (P.state === 'slide') P.endSlide(); P.leaveMoveState(); if (P.state === 'attack') P.attack = null;
-    const big = e === Partner || P.grappleHeavy(e); P.state = 'meathook'; P.stateT = 0; P.meat = { e, big, d0: Math.max(1.5, Math.hypot(e.x - P.x, e.z - P.z) - (e.r || 0.4) - 1.4) }; P.thr = null; P.onGround = false; P.vy = Math.max(P.vy, 2);
+    const big = e === Partner || P.grappleHeavy(e); P.state = 'meathook'; P.stateT = 0; P.meat = { e, big, d0: Math.max(1.5, Math.hypot(e.x - P.x, e.y + (e.h || 1.8) * 0.5 - P.y - 1.1, e.z - P.z) - (e.r || 0.4) - 1.4), rattleT: 0 }; P.thr = null; P.onGround = false; P.vy = Math.max(P.vy, 2);
     if (e !== Partner) { e.heavyAt = P.time; if (!big && e.cancelAttack) e.cancelAttack(); } // (a small one's swing dies on the hook)
     if (e !== Partner && P.gun && !P.gun.form) { P.gun.ammo++; P.heavy.back = { n: 1, t: 0.8 }; Sound.say('shellBack', { n: 1 }); } // the bite pays a shell (Doom's flaming hook pays armour)
-    P.anim.setProc(PROC_THRUST, 0.05); Sound.say('meathook', { pan: panOf(e.x, e.z) }); Cam.punchZoom(-0.05); Cam.addTrauma(0.12);
+    P.anim.setProc(PROC_THRUST, 0.05); Sound.say('meathook', { pan: panOf(e.x, e.z) }); Sound.say('chainRattle', { taut: true, pan: panOf(e.x, e.z) }); Cam.punchZoom(-0.05); Cam.addTrauma(0.16);
+    { const c0 = this.hookPt(e), L0 = Math.hypot(c0[0] - P.x, c0[1] - P.y - 1.2, c0[2] - P.z) || 1; Time.freeze(0.03); Cam.kickDir((c0[0] - P.x) / L0, (c0[1] - P.y - 1.2) / L0, (c0[2] - P.z) / L0, 0.9); } // (the chain snapping straight: a jolt toward them)
     const c = this.hookPt(e); FX.impactLines(c[0], c[1], c[2], { n: 8, len: [0.3, 0.9], life: 0.12, r0: 0.1, color: '#ffd9a0' }); FX.star(c[0], c[1], c[2], 0.7, { color: '#ffd9a0', life: 0.15 });
     return true;
   },
@@ -23177,11 +23015,12 @@ const Heavy = {
     const M = P.meat, e = M && M.e; if (!e || !(e === Partner ? Partner.here : e.alive) || P.stateT > HV.HOOK_T) { P.state = 'free'; P.meat = null; return; }
     const c = this.hookPt(e), dx = c[0] - P.x, dy = c[1] - (P.y + 1.1), dz = c[2] - P.z, d = Math.hypot(dx, dy, dz) || 1, flat = Math.hypot(dx, dz) || 1;
     if (Input.peek('jump', 0.1) && P.stateT > 0.08) { Input.take('jump'); P.state = 'free'; P.meat = null; P.vy = Math.max(P.vy, 8); P.jumpCut = true; P.flipT = 0.0001; Sound.say('grappleHop'); return; } // off the chain with the speed: over them, or past (Doom's swing)
-    if (flat - (e.r || 0.4) < 1.4) { P.state = 'free'; P.meat = null; P.vx *= 0.08; P.vz *= 0.08; P.vy = Math.min(P.vy, 2); Cam.addTrauma(0.1); P.heavy.arriveAt = P.time; if (P.gun) P.gun.next = Math.min(P.gun.next, 0); FX.ring(c[0], c[1], c[2], 0.2, 1.2, { color: '#ffd28a', life: HV.PB_T, thick: 0.06 }); FX.ring(c[0], c[1], c[2], 0.45, 0.45, { color: '#ffffff', life: HV.PB_T, thick: 0.1 }); FX.glow(c[0], c[1], c[2], 0.9, '#ffd28a', HV.PB_T); Sound.say('pbCue'); return; } // there: point blank, at arm's length (fire now: twice the shot)
+    const gap = d - (e.r || 0.4) - 1.4; // (in three dimensions: by the flat distance alone, under one in the air he'd "arrived" and dangled there, 2026-10-13: "If the enemy is in air, he kinda just hangs off of them?")
+    if (gap < 0) { const air = !P.onGround; P.state = 'free'; P.meat = null; P.vx *= air ? 0.15 : 0.08; P.vz *= air ? 0.15 : 0.08; P.vy = air ? Math.max(Math.min(P.vy, 2), 0.5) : Math.min(P.vy, 2); if (air) P.heavy.hang = HV.PB_T; Cam.addTrauma(0.1); P.heavy.arriveAt = P.time; if (P.gun) P.gun.next = Math.min(P.gun.next, 0); FX.ring(c[0], c[1], c[2], 0.2, 1.2, { color: '#ffd28a', life: HV.PB_T, thick: 0.06 }); FX.ring(c[0], c[1], c[2], 0.45, 0.45, { color: '#ffffff', life: HV.PB_T, thick: 0.1 }); FX.glow(c[0], c[1], c[2], 0.9, '#ffd28a', HV.PB_T); Sound.say('pbCue'); return; } // there: point blank, at arm's length (fire now: twice the shot)
     // a click in the last PB_EARLY before he's there waits and fires as he arrives (2026-10-10, the user: "the meathook perfect hit is very hard
     // to nail": a click a hair early fired at range, and the pump's cycle, longer than the window, then shut it); the ring gold from then
-    { const gap = flat - (e.r || 0.4) - 1.4; M.armed = gap / Math.max(8, (P.vx * dx + P.vz * dz) / flat) < HV.PB_EARLY; }
-    { const u = 1 - clamp01((flat - (e.r || 0.4) - 1.4) / M.d0), r = 0.45 + 1.6 * (1 - u) * (1 - u); FX.ring(c[0], c[1], c[2], r, r, { color: M.armed ? '#ffd28a' : '#ff9a5a', life: 0.035, thick: 0.03 + 0.05 * u }); } // (closing on them as he comes: when it meets the gold one he's there; fire then, the user: "it needs to be conveyed better")
+    M.armed = gap / Math.max(8, (P.vx * dx + P.vy * dy + P.vz * dz) / d) < HV.PB_EARLY;
+    { const u = 1 - clamp01(gap / M.d0), r = 0.45 + 1.6 * (1 - u) * (1 - u); FX.ring(c[0], c[1], c[2], r, r, { color: M.armed ? '#ffd28a' : '#ff9a5a', life: 0.035, thick: 0.03 + 0.05 * u }); } // (closing on them as he comes: when it meets the gold one he's there; fire then, the user: "it needs to be conveyed better")
     if (!M.big) { e.freezeFor(0.06); e.vx = e.vz = 0; } // a small one held on the hook (a big one isn't: it can swing at him)
     // a chain, not a winch (2026-10-07, the user: "I could strafe him as well, in the air with movement keys, a bit more control and more chain
     // like feeling"): it reels in at HOOK; inside its length he's free (gravity swings him, his momentum carries), at its length it holds him
@@ -23198,6 +23037,7 @@ const Heavy = {
     const s = P.J.shR, L = Math.hypot(c[0] - s.x, c[1] - s.y, c[2] - s.z) || 1, m = this.aimArm(P, (c[0] - s.x) / L, (c[1] - s.y) / L, (c[2] - s.z) / L, 0.1), slack = clamp01((M.L - d) / 1.5);
     if (slack > 0.05) { const mx = (m[0] + c[0]) / 2, my = (m[1] + c[1]) / 2 - slack * 0.6, mz = (m[2] + c[2]) / 2, mid = this._mid || (this._mid = [0, 0, 0]); mid[0] = mx; mid[1] = my; mid[2] = mz; this.chain(m, mid); this.chain(mid, c); } else this.chain(m, c); // the chain: taut, or sagging when he's inside its length
     if (Math.floor(P.stateT / 0.04) !== Math.floor((P.stateT - dt) / 0.04)) FX.ghost(P, '#ffd9a0', 0.25, 0.18);
+    if ((M.rattleT -= dt) <= 0) { M.rattleT = 0.055; Sound.say('chainRattle', { k: clamp01(Math.hypot(P.vx, P.vy, P.vz) / (HV.HOOK * 1.35)), pan: panOf(c[0], c[2]) }); } // the links running in through the gun
   },
 
   // ── the meteor (the user: "make him shoot above himself, to further increase his speed, and crater the ground he drops on"): C held
@@ -23214,7 +23054,7 @@ const Heavy = {
   // shooting on his dive down even when he's out of amno?", the Weight it spent was nowhere on screen)
   meteorBlast(P, bought) {
     const M = P.met; M.n++; M.lastAt = P.stateT; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
-    this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, bought ? COL.gold : '#ffb070', 0.3, 0.2);
+    const mz = this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, bought ? COL.gold : '#ffb070', 0.3, 0.2); if (M.n === 1) this.oomph(P, mz, 0, 1, 0, 1.2);
     if (bought) { FX.text(P.x, P.y + 2.6, P.z, `-${Tune.get('shellWeight')}`, { size: 18, color: COL.gold, life: 0.7, num: true, code: 'WEIGHT' }); FX.ring(P.x, P.y + 2.2, P.z, 0.15, 0.9, { color: COL.gold, life: 0.2, thick: 0.05 }); }
   },
   stateMeteor(P, dt, mv) {
@@ -23940,6 +23780,7 @@ for (const f of [mvRun, mvIdle, mvAir, mvSlide, mvWallRun]) f.mv = true; // (his
 // Frames: the hands are placed in the chest's frame round the neck (anims.js); `toChest` turns a point in the world into that frame from the
 // last solve, so a hand lands on her scabbard or the roof exactly (one frame late, unseen). Nothing here changes what hits or when.
 
+const IMPALE_COST = 2; // the charged thrust: Weight a level past the first (the spray's price, player.js SPRAY_COST)
 
 const VM = {
   SHEATHE_AFTER: 5, // calm (s), and she puts the blade away
@@ -24162,7 +24003,7 @@ const VeeMove = {
     // the old iai flag (the Flash's draw, a Counter's stance) hides the blade in her hand and the one at her hip: left set by a draw or a
     // stance that never finished, she fought with no sword at all, through the title too (2026-10-10, the user: "sometimes she just... has no
     // sword?? ... she sheethed it and then parried with nothing"); outside them it's never set
-    if (P.sheathed && !P.flashDraw && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
+    if (P.sheathed && (P.state === 'free' || P.state === 'attack' || P.state === 'hurt' || P.state === 'dash' || P.state === 'slide' || P.parryWin > 0)) P.sheathed = false;
     const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'iaiCharge' || P.state === 'iai' || P.state === 'gather' || P.state === 'release' || P.state === 'heroLand' || P.state === 'dive' || P.state === 'strain' || P.state === 'vThrowC' || (P.parryWin > 0) || P.guarding || Input.held('attack');
     if (cutting) m.lastCut = P.time;
     const threat = typeof nearestThreat === 'function' && nearestThreat(P, VM.THREAT);
@@ -24228,7 +24069,7 @@ const VeeMove = {
     if (!this.on(P)) return;
     const m = this.st(P), a = P.anim, own = (!!a.clip && !a.done) || (!!a.overlay && (a.ovW || 0) > 0.02), v = Math.hypot(P.vx, P.vz), t = P.time; // (an upper-body overlay too: a parry on the move is one, and the layers were drawing over it)
     m.breath += dt * (P.hp < 30 ? 7.5 : 2.6);
-    const free = P.state === 'free' && !own, W = m.w;
+    const free = (P.state === 'free' || P.state === 'vImpaleCharge') && !own, W = m.w; // (the thrust's charge runs on her own legs)
     // each layer eased in and out (a tenth of a second), so a change of what she's doing never pops: each works on its own copy of the body's
     // pose, mixed back by its weight
     const want = { idle: free && P.onGround && v < 0.8 ? 1 : 0, loco: free && P.onGround && v >= 0.8 ? 1 : 0, air: free && !P.onGround ? 1 : 0 };
@@ -24241,6 +24082,7 @@ const VeeMove = {
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
     else if (P.state === 'vThrowC') this.throwPose(P, p);
+    else if (P.state === 'vImpaleCharge') this.impaleCoil(P, p);
     if (free && P.onGround && P.jumpCharging && P.jumpCharging() && v < 3) this.coil(P, p, m, t, dt);
     if (m.loadL && free) this.blocks(P, p, m.loadL.c, t);
     if (P.state === 'heroLand') this.heroLand(P, p);
@@ -24786,11 +24628,46 @@ const VeeMove = {
   // a cheap copy of charged basic lvl 3"): c, the boomerang: held after the string's last cut, the blade spins out through the line and comes
   // home to her hand (its reason: the blade is organic, it goes home, §1). (a, let go and caught, is the long wheel's end, above.)
   // the impale's start: aimed at the one ahead (locked within 10 m, else the nearest in front within 9 m), the carry pointed at them
-  startImpale(P, mv) {
+  // the impale, charged (the user, 2026-10-13: "The thrust attack ... I like it more than anything else we made, just need to make it
+  // chargable"): held at speed, she runs on coiled, the hilt back at her hip in both hands, the charge climbing a level every 0.3 s (the first
+  // free, each after it IMPALE_COST Weight, no ceiling: CS-219's rule); let go and the thrust goes with it, faster and further, more drills,
+  // harder, the blade longer. A tap is the thrust as it was. (It took the Flash's place, js/speed.js removed: "Vee's speed hits are
+  // technically rejected? ... we have a whole new attack system for her when she's on the move")
+  impalePress(P, mv) { P.leaveMoveState && P.leaveMoveState(); P.state = 'vImpaleCharge'; P.stateT = 0; P.attack = null; P.attackDownAt = -1; P.vic = { L: 0, mv }; P.anim.setProc(procRun, 0.08); },
+  stateImpaleCharge(P, dt, mv) {
+    const C = P.vic; if (!C) { P.state = 'free'; return; }
+    const sp = Math.hypot(P.vx, P.vz), m = Math.hypot(mv[0], mv[1]), keep = Math.max(MV.RUN, sp * Math.exp(-0.6 * dt)); // she keeps her run, a little slower, steered
+    if (m > 0.2) { const k = Math.min(1, 6 * dt); P.vx += (mv[0] / m * keep - P.vx) * k; P.vz += (mv[1] / m * keep - P.vz) * k; } else { P.vx *= Math.exp(-0.6 * dt); P.vz *= Math.exp(-0.6 * dt); }
+    if (sp > 1) P.yaw += wrapAngle(Math.atan2(P.vx, P.vz) - P.yaw) * Math.min(1, 10 * dt);
+    if (P.onGround && sp > 1) P.stride(dt, sp); // (her steps, as she runs)
+    P.gravity(dt); P.move(dt); if (P.state !== 'vImpaleCharge') return;
+    const want = Math.floor(P.stateT * Combat.chargeRate() * Tune.get('chargeSpeed') / 0.3);
+    if (want > C.L && (C.L < 1 || Combat.debt >= IMPALE_COST)) {
+      if (C.L >= 1) Combat.debt -= IMPALE_COST; C.L++; const L = C.L, h = P.J.haR, gold = L >= 3;
+      Sound.say('iaiLevel', { L: Math.min(L, 4) }); FX.star(h.x, h.y, h.z, 0.4 + Math.min(L, 6) * 0.15, { color: gold ? COL.gold : '#fff', life: 0.25 });
+      FX.ring(P.x, P.y + 0.05, P.z, 1.8, 0.2, { color: gold ? COL.gold : '#cfefff', life: 0.22, thick: 0.05, ground: true, ease: 'inCubic' });
+      if (L >= 2) HUD.notes.push({ text: `THRUST · LEVEL ${L} · −${IMPALE_COST * (L - 1)} WEIGHT`, t: 0, color: gold ? COL.gold : '#e8f6ff' });
+    }
+    if (C.L && chance(dt * 22 * C.L)) { const t = P.J.tip; FX.spark(t.x, t.y, t.z, crand(-1, 1), crand(0.5, 2), crand(-1, 1), { color: C.L >= 3 ? COL.gold : '#dff8ff', life: 0.18, grav: 2 }); }
+    if (!Input.held('attack') || !P.onGround) { const L = P.stateT < 0.15 ? 0 : C.L; P.vic = null; this.startImpale(P, mv, L); }
+  },
+  // the coil over her running legs: the impale's first key, its arms and the blade (longer with each level)
+  impaleCoil(P, p) {
+    const K0 = A.vImpale.keys[0].p, q = this.coilQ || (this.coilQ = {}), C = P.vic, w = clamp01(P.stateT / 0.08);
+    for (const c of ['lean', 'cYaw', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip']) q[c] = K0[c];
+    q.yaw = K0.yaw * 0.5; q.bK = 1 + 0.1 * Math.min(6, C ? C.L : 0); this.mixPose(p, q, w);
+  },
+  startImpale(P, mv, L = 0) {
     let e = P.target && P.target.alive && Math.hypot(P.target.x - P.x, P.target.z - P.z) < 10 ? P.target : null;
     if (!e) { let bd = 9; const f0 = Math.sin(P.yaw), f2 = Math.cos(P.yaw); for (const q of Enemies.list) { if (!q.alive || q.state === 'spawn') continue; const dx = q.x - P.x, dz = q.z - P.z, d = Math.hypot(dx, dz); if (d < bd && (dx * f0 + dz * f2) / (d || 1) > 0.55) { bd = d; e = q; } } }
     if (e) { const dx = e.x - P.x, dz = e.z - P.z, d = Math.hypot(dx, dz) || 1, v = Math.max(1.5, Math.hypot(P.vx, P.vz)); P.vx = dx / d * v; P.vz = dz / d * v; }
     P.leaveMoveState && P.leaveMoveState(); P.startAttack('vImpale', mv); this.st(P).impN = 0;
+    if (L > 0 && P.attack && P.attack.key === 'vImpale') { // charged: faster and further, more drills, harder
+      const d = ATTACKS.vImpale, n = 3 + 2 * L, v = Math.max(Math.hypot(P.vx, P.vz), 13 + 4 * L), sp = Math.hypot(P.vx, P.vz) || 1;
+      P.attack.def = Object.assign({}, d, { dmg: d.dmg * (1 + 0.45 * L), range: d.range + 0.8 * Math.min(L, 6), power: d.power + 0.35 * L, rehits: Array.from({ length: n }, (_, i) => 0.17 + i * 0.27 / n), stop: d.stop + 0.01 * Math.min(L, 4) });
+      P.vx = P.vx / sp * v; P.vz = P.vz / sp * v; P.impL = L;
+      FX.ring(P.x, P.y + 1, P.z, 0.3, 1.2 + 0.3 * Math.min(L, 6), { color: L >= 3 ? COL.gold : '#e8f6ff', life: 0.22, thick: 0.06 }); Cam.kickDir(P.vx / v, 0, P.vz / v, 0.6 + 0.2 * Math.min(L, 5)); Cam.addTrauma(0.1 + 0.05 * Math.min(L, 6));
+    } else P.impL = 0;
   },
   // its drilling, every frame it's in them: the blade turns in its line, sparks off the tip in a ring, a hot streak along the steel
   impaleFx(P, m) {
@@ -27332,7 +27209,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"3id0ns","build":{"hash":"2ea58a3","date":"2026-10-13","n":458},"sections":[{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**The shader question fits:** on the phone on its side, the words scroll and both answers sit beside them.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""},{"title":"Clyde's meteor on an empty gun","date":"2026-10-13","how":"should the blasts stop when the magazine is empty?","items":["Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with \"-4\" over him. Keep it, or"],"go":""},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""}],"commits":[{"date":"2026-10-13","s":"Restore the prologue thread's a635fa1 (js/prologue.js, its ledger rows) that 9fc8d5b reverted"},{"date":"2026-10-13","s":"The phone rebuilt on Genshin (Vee) and PUBG (Clyde): every action its own button, a swap, PUBG's sprint lock, hold Hook to swing rooftop to rooftop, the HUD one strip along the top"},{"date":"2026-10-13","s":"The montage plays the song alone: the memory's tick restarted the synth lullaby under it every frame (localhost; CS-030)"},{"date":"2026-10-13","s":"The phone's launch fixed (true black, the title's score on iOS, the shader question that fits), the ink phrase removed, the meteor approved, rule 2 under any hit-stop, and the board swept"},{"date":"2026-10-13","s":"Hotfix: AudioWake defined (util.js): the title's score asks it on every launch, and that half reached main alone"},{"date":"2026-10-13","s":"The street's ground is drawn again: a comment had hidden the line (localhost; CS-030)"},{"date":"2026-10-13","s":"Pod Row as pods, the mothers as shadows on curtains; the speed lines and the montage's little sounds gone (localhost; CS-030)"},{"date":"2026-10-13","s":"Birth to marriage is one watched cutscene the length of Juvenile Affection, the wedding on its lift; my score removed (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent opens with no loading veil: New Game's work runs under the title's flash (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent in the game, by film tricks, localhost only: New Game punches the title's lens at Tombaugh into a flash; out of it a matte painting of the town at night, haze cards, landmarks and real Pod Row houses, down onto the windows"},{"date":"2026-10-13","s":"The title's stars as a real sky (magnitudes, colours, haloes, sized for phones, the Milky Way as light); the descent's previs into the birth, the song a second in"},{"date":"2026-10-13","s":"Claude's browser pane never writes the shared defaults: an agent's tweaks on localhost stay out of js/defaults.js"},{"date":"2026-10-13","s":"The descent from the title: New Game turns the title's own camera off its menu view down onto Tombaugh, the hand-over at 200 km; the score in the title's instruments into juvenile affection"},{"date":"2026-10-13","s":"Clyde's meteor, upright then over, behind a flag: the gun up while the blasts come, head first after the last"},{"date":"2026-10-13","s":"Silent in Claude's browser pane, focused or not: the agents' panes no longer play the game into the user's headphones"},{"date":"2026-10-13","s":"CS-233 reconciled with the day since: dynamic resolution gone, What's New localhost-only, Q158's (d) in Codex's scope"},{"date":"2026-10-13","s":"The descent, take 2: one fall straight down at a constant ratio, the ladder of sizes, the day-night line, the camera's tricks and its sound"},{"date":"2026-10-13","s":"The trailer's snapshot worktree reads clean: its linked dev/trailer no longer shows as 80 deletions and an untracked path (dev/trailer/snap.sh)"},{"date":"2026-10-13","s":"Trailer README: v4's reusable tools written up (the night set, dry runs, SHOT.rate vs timescale, look(), check5.py, the song's grid) and what each re-run taught; stale labels fixed"},{"date":"2026-10-13","s":"defaults"},{"date":"2026-10-13","s":"The evolution trailer's tools: every Counterstance build cut to the God Counter Track; recorder slow motion, masks, custom sets, Windows"},{"date":"2026-10-13","s":"settings optimsation"},{"date":"2026-10-13","s":"Settings made on localhost are the defaults: js/defaults.js, written by the dev server as you play, shipped by a push, brought to the other Mac by git pull"},{"date":"2026-10-13","s":"TO_TEST: everything open to play and review, in one list (the iPhone, the Mac, co-op, to watch and read); QUESTIONS 160 answered: the sword's air goes with the SFX pass"},{"date":"2026-10-13","s":"Where everything stands, reconciled: trailer v3 rejected and v4 in progress, the SFX pass rejected, Vee's motion pass back in progress, the phone, performance and tools batches live for the iPhone, Codex's branch left alone; a stale working tree restored"},{"date":"2026-10-13","s":"The performance pass, part 4: shaders prepared at launch if you say yes (asked once, never before a fight), a reusable worker system with the cloth as its first job, the page cross-origin isolated; Settings → Graphics and the A/B restored"},{"date":"2026-10-13","s":"BOARD: CS-232 to TO TEST, all eleven tools built"},{"date":"2026-10-13","s":"TO_TEST and the testing guide: the making tools unlock with the developer password, not #dev"},{"date":"2026-10-13","s":"dev/tools/devpass.mjs: change the developer password (its SHA-256 into js/util.js)"},{"date":"2026-10-13","s":"A clean public build: every making tool hidden on counterstance.vercel.app, all of it back on a device unlocked with a password"},{"date":"2026-10-13","s":"The co-op stand-in and the desync alarm: a second player for testing co-op alone; both machines say when they stop agreeing"},{"date":"2026-10-13","s":"The phone: controls in the implant's style, a layout editor, Modern climbs and vaults by the stick, Clyde's Kick, the prologue's skip, Tap to start"},{"date":"2026-10-13","s":"The fight report: each parry's timing against the window as a chart, every hit taken and why"},{"date":"2026-10-13","s":"The live sound mixer: mute or solo kinds of sound while playing, the last sounds by name; the making tools hidden on the public site unless #dev"},{"date":"2026-10-13","s":"The stutter recorder: every long frame kept with what caused it, in F3 and in a saved moment"},{"date":"2026-10-13","s":"Graphics A/B: change a graphics setting while paused in a fight and see the frame both ways, zoomed on the hero with a wipe, each side's cost measured; Measure every option"},{"date":"2026-10-13","s":"Blind A/B in Try options: a row's versions shuffled and unnamed, \\ swaps while playing, a pick revealed and kept as blind; the theatre replays the same seconds in the next version"},{"date":"2026-10-13","s":"Settings → Graphics: a preset detected once, Resolution as a height (540p-2160p, Native), Dynamic resolution off everywhere, a frame-rate cap, Antialiasing, Bloom"}]};
+const NEWS = {"id":"1qub2f3","build":{"hash":"83d5423","date":"2026-10-13","n":459},"sections":[{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"Clyde's weight, his beam, his chain; Vee's charged thrust","date":"2026-10-14","how":"weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells: that shot holds a beat, flashes and takes an ink frame. More oomph, or too much? and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK. a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.","items":["**Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with","**Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.","**The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there","**Vee's thrust, charged** (Try options → Vee → the motion pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,"],"go":""},{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**The shader question fits:** on the phone on its side, the words scroll and both answers sit beside them.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""},{"title":"Clyde's meteor on an empty gun","date":"2026-10-13","how":"should the blasts stop when the magazine is empty?","items":["Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with \"-4\" over him. Keep it, or"],"go":""},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""}],"commits":[{"date":"2026-10-13","s":"The SFX pass removed: Classic is the only set; the New and Deep kit sets, the fight bed and their Try rows gone; Vee's own and the UI's sounds kept; a safe-commit tool for a shared checkout"},{"date":"2026-10-13","s":"Restore the prologue thread's a635fa1 (js/prologue.js, its ledger rows) that 9fc8d5b reverted"},{"date":"2026-10-13","s":"The phone rebuilt on Genshin (Vee) and PUBG (Clyde): every action its own button, a swap, PUBG's sprint lock, hold Hook to swing rooftop to rooftop, the HUD one strip along the top"},{"date":"2026-10-13","s":"The montage plays the song alone: the memory's tick restarted the synth lullaby under it every frame (localhost; CS-030)"},{"date":"2026-10-13","s":"The phone's launch fixed (true black, the title's score on iOS, the shader question that fits), the ink phrase removed, the meteor approved, rule 2 under any hit-stop, and the board swept"},{"date":"2026-10-13","s":"Hotfix: AudioWake defined (util.js): the title's score asks it on every launch, and that half reached main alone"},{"date":"2026-10-13","s":"The street's ground is drawn again: a comment had hidden the line (localhost; CS-030)"},{"date":"2026-10-13","s":"Pod Row as pods, the mothers as shadows on curtains; the speed lines and the montage's little sounds gone (localhost; CS-030)"},{"date":"2026-10-13","s":"Birth to marriage is one watched cutscene the length of Juvenile Affection, the wedding on its lift; my score removed (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent opens with no loading veil: New Game's work runs under the title's flash (localhost; CS-030)"},{"date":"2026-10-13","s":"The descent in the game, by film tricks, localhost only: New Game punches the title's lens at Tombaugh into a flash; out of it a matte painting of the town at night, haze cards, landmarks and real Pod Row houses, down onto the windows"},{"date":"2026-10-13","s":"The title's stars as a real sky (magnitudes, colours, haloes, sized for phones, the Milky Way as light); the descent's previs into the birth, the song a second in"},{"date":"2026-10-13","s":"Claude's browser pane never writes the shared defaults: an agent's tweaks on localhost stay out of js/defaults.js"},{"date":"2026-10-13","s":"The descent from the title: New Game turns the title's own camera off its menu view down onto Tombaugh, the hand-over at 200 km; the score in the title's instruments into juvenile affection"},{"date":"2026-10-13","s":"Clyde's meteor, upright then over, behind a flag: the gun up while the blasts come, head first after the last"},{"date":"2026-10-13","s":"Silent in Claude's browser pane, focused or not: the agents' panes no longer play the game into the user's headphones"},{"date":"2026-10-13","s":"CS-233 reconciled with the day since: dynamic resolution gone, What's New localhost-only, Q158's (d) in Codex's scope"},{"date":"2026-10-13","s":"The descent, take 2: one fall straight down at a constant ratio, the ladder of sizes, the day-night line, the camera's tricks and its sound"},{"date":"2026-10-13","s":"The trailer's snapshot worktree reads clean: its linked dev/trailer no longer shows as 80 deletions and an untracked path (dev/trailer/snap.sh)"},{"date":"2026-10-13","s":"Trailer README: v4's reusable tools written up (the night set, dry runs, SHOT.rate vs timescale, look(), check5.py, the song's grid) and what each re-run taught; stale labels fixed"},{"date":"2026-10-13","s":"defaults"},{"date":"2026-10-13","s":"The evolution trailer's tools: every Counterstance build cut to the God Counter Track; recorder slow motion, masks, custom sets, Windows"},{"date":"2026-10-13","s":"settings optimsation"},{"date":"2026-10-13","s":"Settings made on localhost are the defaults: js/defaults.js, written by the dev server as you play, shipped by a push, brought to the other Mac by git pull"},{"date":"2026-10-13","s":"TO_TEST: everything open to play and review, in one list (the iPhone, the Mac, co-op, to watch and read); QUESTIONS 160 answered: the sword's air goes with the SFX pass"},{"date":"2026-10-13","s":"Where everything stands, reconciled: trailer v3 rejected and v4 in progress, the SFX pass rejected, Vee's motion pass back in progress, the phone, performance and tools batches live for the iPhone, Codex's branch left alone; a stale working tree restored"},{"date":"2026-10-13","s":"The performance pass, part 4: shaders prepared at launch if you say yes (asked once, never before a fight), a reusable worker system with the cloth as its first job, the page cross-origin isolated; Settings → Graphics and the A/B restored"},{"date":"2026-10-13","s":"BOARD: CS-232 to TO TEST, all eleven tools built"},{"date":"2026-10-13","s":"TO_TEST and the testing guide: the making tools unlock with the developer password, not #dev"},{"date":"2026-10-13","s":"dev/tools/devpass.mjs: change the developer password (its SHA-256 into js/util.js)"},{"date":"2026-10-13","s":"A clean public build: every making tool hidden on counterstance.vercel.app, all of it back on a device unlocked with a password"},{"date":"2026-10-13","s":"The co-op stand-in and the desync alarm: a second player for testing co-op alone; both machines say when they stop agreeing"},{"date":"2026-10-13","s":"The phone: controls in the implant's style, a layout editor, Modern climbs and vaults by the stick, Clyde's Kick, the prologue's skip, Tap to start"},{"date":"2026-10-13","s":"The fight report: each parry's timing against the window as a chart, every hit taken and why"},{"date":"2026-10-13","s":"The live sound mixer: mute or solo kinds of sound while playing, the last sounds by name; the making tools hidden on the public site unless #dev"},{"date":"2026-10-13","s":"The stutter recorder: every long frame kept with what caused it, in F3 and in a saved moment"},{"date":"2026-10-13","s":"Graphics A/B: change a graphics setting while paused in a fight and see the frame both ways, zoomed on the hero with a wipe, each side's cost measured; Measure every option"},{"date":"2026-10-13","s":"Blind A/B in Try options: a row's versions shuffled and unnamed, \\ swaps while playing, a pick revealed and kept as blind; the theatre replays the same seconds in the next version"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────

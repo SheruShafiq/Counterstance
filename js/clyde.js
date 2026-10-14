@@ -285,7 +285,8 @@ const Gun = {
     for (let i = 0; i < np; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (1 + 0.1 * (k - k0)) * (i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: gb, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0, throwK: tk }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
     if (f === 'pump') { Sound.say('shotgunPump'); G.rackAt = P.time; } // (and his left hand racks it: Gun.pose)
     if (S.blast && near < 40) Heavy.burst(P, hx, hy, hz, S.blast * Math.sqrt(k / k0), brk);
-    if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, kb = (f === 'double' ? 3.4 : 2.2) * Math.sqrt(k / k0); P.vx -= dx / L * kb; P.vz -= dz / L * kb; } // the kick of it at point blank
+    if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, kb = (f === 'double' ? 1.7 : 1.1) * Math.sqrt(k / k0); P.vx -= dx / L * kb; P.vz -= dz / L * kb; } // the kick of it at point blank, half what it was (the user, 2026-10-13: "his default shots make no sense that they propell him that much"; 2.2 to 3.4 m/s a shot; a quarter left him so close his muzzle went past them and the drum lost a third of its damage)
+    if (P.heavy && n >= 2) { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dy = a.y - m[1], dz = a.z - m[2], L = Math.hypot(dx, dy, dz) || 1; Heavy.oomph(P, m, dx / L, dy / L, dz / L, Math.sqrt(k / k0) * 1.25); } // a shot charged by holding (n shells loaded, not the double's two barrels): its moment (heavy.js oomph)
   },
   reloadOf(P) { const f = P.gun.ladder, S = GUN_LADDER[f]; return P.heavy && SHOT_LADDER.includes(f) ? Tune.get('shellReload') * (S.reloadK || 1) : S.reload; }, // (the heavy's: long on purpose, the user: "Make the reload a punishment")
   startReload(P) { const G = P.gun; if (G.rel > 0) return; G.rel = G.relDur = this.reloadOf(P); G.tried = false; G.chargeT = 0; Sound.say('reloadOut'); const h = P.J.haR; FX.shard(h.x, h.y - 0.1, h.z, rand(-1, 1), -1, rand(-1, 1), { size: 0.05, color: '#2a2832', life: 2 }); }, // the empty magazine drops
@@ -695,8 +696,11 @@ A.cCatchBolt = clip(0.42, [
   K(0.15, PD({ hy: -0.18, lean: -12, cYaw: 4, hdP: -14, hdY: -10, ...C_HIP, rL: 0.34, aL: -20, yL: 0.26, eL: 30, ...C_FEET }), 'outCubic'),
   K(0.42, A.C_GUARD, 'inOutSine'),
 ]);
-// a beam: the open palm held out into it, the shoulder behind it, braced long; it splits on his hand (procPalmHold trembles it)
-A.C_PALM = PD({ hy: -0.16, hz: -0.04, lean: 14, yaw: 10, cYaw: 14, hdP: 10, hdY: -6, ...C_HIP, rL: 0.58, aL: -2, yL: -0.12, eL: 0, fRx: 0.17, fRz: -0.3, fLx: -0.15, fLz: 0.3, sq: 0.96 });
+// a beam: the open palm held out into it, the shoulder behind it, braced long; it splits a hand's length in front of it (procPalmHold
+// trembles it). (2026-10-13, the user: "Clyde deflecting a beam doesnt look great": he stood upright with the split's sparks bursting over
+// his own body. Now he's down in it: low, leaning into the push, the back leg long, the gun cocked back at his hip, his face turned from the
+// glare; the split out in front of his hand, his feet skidding as it drives him back)
+A.C_PALM = PD({ hy: -0.27, hz: -0.06, lean: 22, yaw: 14, cYaw: 16, hdP: 14, hdY: -18, ...C_HIP, rR: 0.2, aR: 96, yR: -0.22, rL: 0.6, aL: -2, yL: -0.08, eL: 0, fRx: 0.17, fRz: -0.46, fLx: -0.15, fLz: 0.38, sq: 0.95 });
 function procPalmHold(e, out) { copyPose(A.C_PALM, out); out.hz += Math.sin(e.time * 60) * 0.008; out.rL += Math.sin(e.time * 53) * 0.012; out.yL += Math.sin(e.time * 41) * 0.01; return out; }
 A.cShakeOut = clip(0.36, [K(0.06, PD({ hy: -0.08, lean: 4, hdP: 6, hdY: -10, ...C_HIP, rL: 0.3, aL: -40, yL: -0.36, eL: 40, ...C_FEET }), 'outCubic'), K(0.14, PD({ hy: -0.08, lean: 4, hdP: 6, hdY: -10, ...C_HIP, rL: 0.32, aL: -52, yL: -0.4, eL: 60, ...C_FEET }), 'inOutSine'), K(0.36, A.C_GUARD)]); A.cShakeOut.travel = true; // the beam's done: the hand shaken out (no contact by design: clip-lint)
 // HEAVY: the strain (driven back, then the shove at 0.43 s). The brute: the whole arm, forearm and shoulder, his weight leaning in behind it,
@@ -875,7 +879,11 @@ const Limbs = {
     }
   },
   // the beam held off on his palm (Deflect.frame): it splits there; when it's gone, the hand shaken out
-  beamAt(P) { const J = P.J; return [J.haL.x + Math.sin(P.yaw) * 0.06, J.haL.y, J.haL.z + Math.cos(P.yaw) * 0.06]; },
+  beamAt(P) { // (every frame of the hold, Deflect.frame: the split a hand's length out, and his feet skidding back under the push)
+    const J = P.J, f = [Math.sin(P.yaw), Math.cos(P.yaw)];
+    if (P.onGround && chance(0.5)) { const ft = chance(0.5) ? J.ftL : J.ftR; FX.dust(ft.x, P.y + 0.03, ft.z, 1, { dir: [-f[0], -f[1]], speed: 2.5, size: [0.12, 0.3] }); if (chance(0.3)) FX.spark(ft.x, P.y + 0.04, ft.z, -f[0] * crand(2, 5), crand(0.5, 1.5), -f[1] * crand(2, 5), { color: '#ffd9a0', life: 0.2 }); }
+    return [J.haL.x + f[0] * 0.42, J.haL.y + 0.02, J.haL.z + f[1] * 0.42];
+  },
   beamEnd(P) { P.anim.playOverlay(A.cShakeOut); FX.star(P.J.haL.x, P.J.haL.y, P.J.haL.z, 0.5, { color: '#fff', life: 0.16 }); },
   // the Wall's end: no chiburi (a sword's), the pump racked
   flowEnd(P) { if (P.gun && Gun.LONG_HANDS.has(Gun.held(P.gun))) { P.gun.rackAt = P.time; Sound.say('shotgunPump'); } },

@@ -1104,7 +1104,7 @@ check('veeParryKinds', () => {
       for (const cls of ['beam', 'bullet', 'wave', 'light']) { P.beamHold = 0; P.anim.overlay = null; const s = { fx: P.x + Math.sin(P.yaw) * 3, fz: P.z + Math.cos(P.yaw) * 3, y: P.y + 1.2, kind: cls === 'wave' ? 'wave' : undefined };
         let threw = null; try { P.onParry(s, false, cls); __run(0.05); } catch (e) { threw = e.message; }
         const moved = !!(P.anim.overlay || (P.anim.clip && !P.anim.done)); if (threw || !moved) ok = false; out.push(`${v} ${cls} ${threw ? 'threw' : moved ? 'ok' : 'no pose'}`); __run(0.6); } }
-    Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; P.sheathed = true; P.flashDraw = null; __run(0.2);
+    Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; P.sheathed = true; __run(0.2);
     if (P.sheathed) ok = false; out.push(`a stuck iai flag ${P.sheathed ? 'stays' : 'clears'}`);
   } finally { Variant.set('veeMotion', keep); }
   return { ok, detail: out.join(' · ') + errsOut() };

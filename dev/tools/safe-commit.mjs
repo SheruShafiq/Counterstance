@@ -46,7 +46,7 @@ for (let round = 0; round < 5; round++) {
     console.log(`HEAD moved (${head.slice(0, 7)} → ${now.slice(0, 7)}: ${theirs.join(', ')}), none of them yours: again from the new HEAD`); continue;
   }
   G(['commit', '-q', '-F', path.resolve(msg)]);
-  git(['reset', '-q', '--', ...files.filter((f) => fs.existsSync(path.join(ROOT, f)) || true)]);
+  git(['reset', '-q', '--', ...files, 'dist/counterstance.html', 'js/news.js']); // (the shared index back to HEAD for what this commit carried, the build's two included)
   const made = git(['rev-parse', '--short', 'HEAD']), changed = git(['diff', '--name-only', 'HEAD~1', 'HEAD']).split('\n');
   const stray = changed.filter((f) => !files.includes(f) && f !== 'dist/counterstance.html' && f !== 'js/news.js');
   console.log(`committed ${made}: ${changed.length} files${stray.length ? ' · NOT YOURS: ' + stray.join(', ') : ''}`);
