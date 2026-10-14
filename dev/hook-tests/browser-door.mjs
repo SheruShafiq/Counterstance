@@ -16,7 +16,7 @@ fs.writeFileSync(path.join(tmp, 'door.mjs'), "import { playwright } from '../dev
 const B = 2, OK = 0;
 const cases = [
   [OK, 'node dev/check.mjs'], [OK, 'node dev/tools/run.mjs dev/scenarios/moves.js --arg hero=clyde'], [OK, 'node dev/lab/report.mjs sound "Sound.parry({})"'],
-  [B, 'CS_BROWSER_JOBS=3 node dev/check.mjs'], [OK, 'CS_BROWSER_JOBS=1 node dev/check.mjs'],
+  [B, 'CS_BROWSER_JOBS=3 node dev/check.mjs'], [B, 'CS_BROWSER_JOBS=1 node dev/check.mjs'], [B, 'export CS_BROWSER_JOBS=0; node dev/check.mjs'],
   [B, 'node dev/tools/run.mjs x.js --headed'], [OK, 'CS_USER_ASKED="let me watch" node dev/tools/run.mjs x.js --headed'], [OK, 'rg -n -- "--headed" dev'],
   [B, 'open http://localhost:8765'], [B, 'open -a "Google Chrome" index.html'], [B, 'cd x && open -g https://counterstance.vercel.app'], [OK, 'open docs/x.md'],
   [OK, 'git commit -m "the open http://localhost tab"'],

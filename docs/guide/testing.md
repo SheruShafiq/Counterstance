@@ -21,7 +21,7 @@ motion between frames). These show the same things as text and plain pictures. U
 | An effect | `node dev/tools/run.mjs dev/scenarios/fx-booth.js --arg fx=heavy` (or `--arg code="FX.burst(...)"`) | the effect alone on black, every frame in one time-coded image, a 1 m bar; the screen in numbers every 4 frames | ~5 s, ~700 image tokens |
 | What a frame shows | `node dev/tools/frame-metrics.mjs dev/shots/x.png` | mean light, % lit, % clipped, % near black, the tint of the darks, the hues of the brights | instant |
 | A sound | `node dev/lab/report.mjs sound "Sound.parry({})"` | loudness in LUFS (and on a phone model), the start at 1 ms (click, then build), energy by band, a spectrogram | ~2 s, ~400 tokens |
-| Can you hear it in a fight | `node dev/lab/report.mjs mask "hit;;parry"`, `... bed`, `... sheet [regex]` (2026-10-12, below) | each sound's margin over a busy fight in its own band, laptop and a simulated phone, with the fight bed off, low and full; the flags (mostly bass, nothing above 150 Hz, a soft-starting hit, a riser that doesn't build); the fight bed's own audibility and how alike the fight's sounds are; a contact sheet of every sound, classic beside new | ~1 s a sound; the sheet ~5 min |
+| Can you hear it in a fight | `node dev/lab/report.mjs mask "hit;;parry"`, `... bed`, `... sheet [regex]` (2026-10-12, below; the bed and deep-take hooks went 2026-10-13 with CS-228, so these fail until rewired) | each sound's margin over a busy fight in its own band, laptop and a simulated phone, with the fight bed off, low and full; the flags (mostly bass, nothing above 150 Hz, a soft-starting hit, a riser that doesn't build); the fight bed's own audibility and how alike the fight's sounds are; a contact sheet of every sound | ~1 s a sound; the sheet ~5 min |
 | The camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | one line per moment of a fight: yaw drift with no input (rule 5), shake, punch, FOV, distance, who covers whom | ~10 s, <1k tokens |
 | The phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | the whole page as the player sees it, touch buttons included (`__shot` can't see HTML) | ~5 s |
 | Safari's engine (the iPhone's) | add `--webkit` to `dev/check.mjs` or any `run.mjs` scenario (once: `npx playwright install webkit`) | the same checks and frames in desktop WebKit, for what Chromium hides; co-op is skipped there (no local link without STUN) | as Chromium |
@@ -35,7 +35,7 @@ The user, 2026-10-10 (FB-517): "I don't know what fight bed is doing, I can't te
 nothing about whether it reads in a fight. `dev/lab/mask.js` (driven by `dev/lab/report.mjs`) renders a sound through the game's whole
 chain and puts it over a **bed**: a seeded, busy fight of our own sounds (`FIGHT`: the hero swinging, hitting, stepping, dashing, three
 enemies stepping, swinging, being hit, blocking, a tell, a parry, a kill; about two hero actions and one enemy action a second; `--busy`
-scales it), the fight bed at off, low or full, and music if one is given (`--music file.mp3 --music-db -14`: a fight has none today;
+scales it), the fight bed at off, low or full (the game's bed went 2026-10-13 with CS-228; the tool's hook with it), and music if one is given (`--music file.mp3 --music-db -14`: a fight has none today;
 Music holds only the prologue's lullabies). The method is borrowed from opus-sound-layer (MIT, a video-SFX tool built on recorded samples,
 so none of its code or samples: rule 9).
 
@@ -53,14 +53,14 @@ so none of its code or samples: rule 9).
   160-900 Hz harmonics, on touch screens only) is added before the speaker. A model, not a measured iPhone; stricter than audio-analysis's 200 Hz `lufsPhone`, which stays as it was.
 - **The flags**: mostly bass (over 50% under 150 Hz), no body above 150 Hz (under 10%), a phone loses more than 10 dB, a hit with a
   soft start (no click within 5 ms and over 15 ms to its peak), a riser that doesn't build (its last third under 3 dB over its first).
-- **Commands**: `mask "a;;b"` (each sound with the fight bed off, low, full; classic and new where they differ); `bed` (Q154: the fight
+- **Commands**: `mask "a;;b"` (each sound with the fight bed off, low, full); `bed` (Q154: the fight
   bed's typical moment against the fight's, per band, what it adds, and how alike the fight's sounds are in shape); `sheet [regex]`
-  (every name in the `SFX` registry, the deep takes and `EXTRA`, one tile each set: envelope over spectrogram, the margins and flags,
+  (every name in the `SFX` registry, the deep takes and `EXTRA`, one tile each sound: envelope over spectrogram, the margins and flags,
   green, amber (flagged) or red (under its bar) → `dev/shots/mask_sheet_N.png` and `dev/shots/mask_table.md`).
 - **Extending it**: everything is a table at the top of mask.js: `BAR`, `KIND`, `FIGHT` (the bed's events), `EXTRA` (calls the registry
   doesn't name, heavier versions, a registry name's arguments), `PHONE`, `BANDS`.
-- **Two hooks in js/audio.js**: `Sound._deepOff(name, o)` and `Sound._bedOff(mode, E)` play a deep take and the fight bed into an offline
-  render at the levels the game gives them (the game's own `deepPlay` and `bedAdd` refuse offline contexts).
+- **The two hooks are gone**: `Sound._deepOff(name, o)` and `Sound._bedOff(mode, E)` played a deep take and the fight bed into an offline
+  render at the game's levels. Both left js/audio.js with the SFX pass (CS-228, 2026-10-13), so `mask`, `sheet`, `bed` and `levels` in dev/lab/ call a function that no longer exists until they are rewired or retired.
 - **The pre-roll (a bug this found)**: an offline render's master compressor starts clamped; a sound made on the render's first sample
   lost up to 26 dB in its first 20 ms. `Sound._render` now starts the sound 0.25 s in and returns the buffer from there (`preroll: 0`
   is the old way). Every number measured through `_render` before 2026-10-12 understated a sharp sound's start, including the deep
@@ -79,14 +79,14 @@ intro, their What's New record). Which switches are on depends on the browser:
 browsers ... The mouse hijack, the lag, the audio and now making my dock look insane". Every browser a script launches gets
 Playwright from `dev/headless.mjs`'s `playwright()` (or `open()`), and that launch is always **headless** (a window takes the focus
 and the cursor), **muted**, **out of the Dock** (the audio service in-process) and Playwright's **headless shell**, never the Chrome
-app; it waits for the machine's **one browser slot** and the **quiet switch**; and while the user is at the Mac (a key or the mouse
+app; it waits for one of the machine's **browser slots** (as many as its hardware allows, fewer while it is busy) and the **quiet switch**; and while the user is at the Mac (a key or the mouse
 in the last 3 minutes) the run and its browsers sit **backstage**, on the efficiency cores (`taskpolicy -b`), getting the whole
 machine back when the user steps away (checked every 5 s). Nothing a run decides, draws or captures changes: the clock is fixed,
 so backstage only makes it slower. The timing tools (`dev/tools/profile.mjs`, `stutter.mjs`, `dev/ui/prof.mjs`) always run in front,
 because a frame's cost measured on the slow cores is a wrong number (`CS_FG=1` for another tool that times frames).
 - **The hook** `.claude/hooks/browser-door.mjs` refuses an agent's other doors: a script that imports Playwright itself, `--headed`,
   `open <url>` or `open -a <browser>`, a browser binary run by hand, Playwright's or Puppeteer's CLI (`install` is fine),
-  `CS_BROWSER_JOBS` other than 1, `HEAR=1`, `CS_FG=1` outside the timing tools, the Chrome DevTools MCP. Only when the user asked for
+  any `CS_BROWSER_JOBS`, `HEAR=1`, `CS_FG=1` outside the timing tools, the Chrome DevTools MCP. Only when the user asked for
   exactly that in chat (to watch a run, to hear one): `CS_USER_ASKED="<their words>"` in the command. Its cases:
   `node dev/hook-tests/browser-door.mjs` (check.mjs runs them, with a scan for any dev script that launches outside the door).
 - **The quiet switch, for the user:** `node dev/tools/quiet.mjs` ("I'm playing": every agent's run waits until it's off, never
@@ -160,7 +160,7 @@ localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-
 - it checks syntax, the boot list and the build; lints every animation clip through the real solver (`clips`: limbs that can't reach, blade angles that wrap); checks that every line of the user's feedback is in `docs/FEEDBACK.md` (`feedback`); then boots the game headless (Chromium through Playwright, three r170 from `node_modules`) and runs every check in `dev/checks.js`: the modes, the stations, each enemy, the parry, each Counter, each ability, movement, bindings, determinism, restarts, charge level 3 in both modes, the two finisher kills, the cutscene;
 - options: `--only a,b` · `--perf` (draw calls, triangles, shaders compiled mid-play; a few minutes) · `--shots` · `--bench` (the defence benchmark) · `--save-baseline`;
 - results in `dev/shots/check.json`; exit code 1 on any failure;
-- **the browser queue (2026-10-12; one slot since 2026-10-14):** every run that launches a browser through `dev/headless.mjs` (`check.mjs`, `run.mjs`, the lab, the sheets, the trailer) takes the machine's one browser slot first, so parallel sessions queue instead of grinding the user's MacBook Air to a halt; it prints when it waits, and runs backstage while the user is at the Mac (above, "One door"). A run's child processes share its slot; a slot whose process died is taken over; after 20 minutes a run goes ahead anyway. The budget is the user's: the hook refuses `CS_BROWSER_JOBS` other than 1. The trailer recorder also keeps its own one-at-a-time lock.
+- **the browser queue (2026-10-12; scaled to the hardware since 2026-10-14):** every run that launches a browser through `dev/headless.mjs` (`check.mjs`, `run.mjs`, the lab, the sheets, the trailer) takes one of the machine's browser slots first, so parallel sessions queue instead of grinding the machine to a halt; it prints when it waits, and runs backstage while the user is at the Mac (above, "One door"). How many: `browserBudget()`, a slot per 3 performance cores and per 12 GB, 1 to 8 (the MacBook Air 1; a 12-core 36 GB laptop 3; a Studio or a 4090 tower 4 to 8; check.mjs's 'browser door' line prints this machine's), and a slot past the first only while the 1-minute load is under three quarters of the cores (the user, 2026-10-14: "I dont want sessions to be stuck waiting if I am on let's say a much more capable machine"). A run's child processes share its slot; a slot whose process died is taken over; after 20 minutes a run goes ahead anyway. `CS_BROWSER_JOBS` is the user's own override; the hook keeps sessions from setting it. The trailer recorder also keeps its own one-at-a-time lock.
 - **set up once per machine: `bash dev/tools/setup.sh`** (`npm run setup`): the node tools, Playwright's Chromium, and the Python environment for reference tracking. A cloud session's SessionStart hook installs the node part. The cloud container can't reach jsDelivr, which is why three comes from `node_modules` there.
 
 **One experiment, headless: `node dev/tools/run.mjs dev/scenarios/<name>.js [--arg k=v]`.** A scenario is a file of harness code (the helpers below are in scope; `return` a result); it runs on the machine's real GPU (Metal on the Mac), so captures look like the game. `dev/scenarios/smoke.js` is the example. Use this instead of the preview pane for anything you'd have typed into a console.

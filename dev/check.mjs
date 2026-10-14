@@ -11,7 +11,7 @@
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
 // runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
 import { execFileSync } from 'child_process';
-import { open, ENGINE, SLACK } from './headless.mjs';
+import { open, ENGINE, SLACK, browserBudget } from './headless.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -146,7 +146,7 @@ try {
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(audit-2026-10-05|evolution|node_modules|shots|scenarios)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : /\.(mjs|cjs)$/.test(e.name) ? [path.join(d, e.name)] : []);
   const bad = walk(path.join(ROOT, 'dev')).filter((f) => !f.endsWith(path.join('dev', 'headless.mjs'))).filter((f) => { const t = fs.readFileSync(f, 'utf8'); return direct.test(t) && /\.launch\(|\bconnect\(/.test(t); }).map((f) => path.relative(ROOT, f));
   let hook = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'browser-door.mjs')], { stdio: 'pipe' }); } catch (e) { hook = String(e.stdout).trim().split('\n').slice(-2).join(' · '); }
-  say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : 'every tool\'s browser goes through dev/headless.mjs; the hook\'s cases hold'); }
+  say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : `every tool's browser goes through dev/headless.mjs; the hook's cases hold; this machine's budget: ${browserBudget()} at once`); }
 
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }

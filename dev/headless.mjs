@@ -54,17 +54,30 @@ export function noDock(args = []) {
 
 // One machine, a few browsers: every session's runs used to launch headless Chrome at once, and the user's MacBook Air (16 GB, no
 // fan) ground to a halt, load 19 on 10 cores and 30 s page loads timing out (2026-10-12: "My macbook has been struggling alot with
-// intensive agentic work"). So a run takes the machine's one browser slot (CS_BROWSER_JOBS; 1 since 2026-10-14, when two at once
-// and the other sessions' load still lagged the user's own play) before its first launch and holds it until it exits; its child
-// processes share it (the co-op scripts check.mjs starts can't deadlock on their parent). A slot whose process is gone is taken over.
+// intensive agentic work"). So a run takes one of the machine's browser slots before its first launch and holds it until it exits;
+// its child processes share it (the co-op scripts check.mjs starts can't deadlock on their parent). A slot whose process is gone is
+// taken over. How many slots is the machine's (browserBudget, below), never a number in a session's command.
 // The quiet switch (node dev/tools/quiet.mjs: "I'm playing") holds every run until it's off. And while the user is at the Mac, a run
 // and its browsers sit on the efficiency cores (backstage, below).
 const SLOTS = path.join(os.tmpdir(), 'counterstance-browsers');
 export const QUIET = path.join(SLOTS, 'QUIET');
 export function quietUntil() { try { const t = +fs.readFileSync(QUIET, 'utf8'); if (t > Date.now()) return t; fs.rmSync(QUIET, { force: true }); } catch (e) { /* off */ } return 0; }
+// The budget scales with the hardware (the user, 2026-10-14: "make sure this rule auto scales with available hardware I dont want
+// sessions to be stuck waiting if I am on let's say a much more capable machine"). One run (check.mjs: the game drawn in software
+// plus its page and node) keeps about 3 cores and 2-3 GB busy, so: a slot per 3 performance cores and per 12 GB, 1 to 8. The Air
+// (4 performance cores, 16 GB) gets 1; a 12-core 36 GB laptop 3; a Mac Studio or a 4090 tower 4 to 8. And now, not only on paper:
+// a run takes a slot past the first only while the machine has room (the 1-minute load under three quarters of its cores), so a
+// big machine already busy with something else queues like the Air. The first slot is always there: nothing waits on nothing.
+// (CS_BROWSER_JOBS is the user's own override; the hook keeps sessions from setting it)
+export function browserBudget() {
+  const n = (k) => { try { return +execFileSync('sysctl', ['-n', k], { encoding: 'utf8' }).trim() || 0; } catch (e) { return 0; } };
+  const perf = process.platform === 'darwin' ? (n('hw.perflevel0.physicalcpu') || n('hw.physicalcpu')) : Math.max(1, Math.floor(os.cpus().length / 2));
+  return Math.max(1, Math.min(8, Math.floor(perf / 3), Math.floor(os.totalmem() / 2 ** 30 / 12)));
+}
+const roomFor = () => os.loadavg()[0] < os.cpus().length * 0.75 || process.platform === 'win32'; // (Windows has no load average: always 0)
 let slotHeld = null;
 export async function browserSlot() {
-  const jobs = +(process.env.CS_BROWSER_JOBS ?? 1);
+  const jobs = +(process.env.CS_BROWSER_JOBS ?? browserBudget());
   if (slotHeld || !jobs || process.env.CS_BROWSER_SLOT) return;
   try { os.setPriority(10); } catch (e) { /* not allowed: fine */ }
   backstage();
@@ -77,6 +90,7 @@ export async function browserSlot() {
   const start = Date.now(); let told = false;
   for (;;) {
     for (let i = 0; i < jobs; i++) {
+      if (i > 0 && !roomFor()) break;
       const f = path.join(SLOTS, 'slot' + i);
       try { fs.writeFileSync(f, String(process.pid), { flag: 'wx' }); slotHeld = f; }
       catch (e) { const pid = +fs.readFileSync(f, 'utf8') || 0; if (pid && alive(pid)) continue; try { if ((+fs.readFileSync(f, 'utf8') || 0) === pid) fs.rmSync(f); } catch (e2) { /* another run took it over first */ } continue; }
@@ -87,7 +101,7 @@ export async function browserSlot() {
     }
     // (never forever: after 20 minutes a run goes ahead anyway, rather than a stuck slot blocking every session)
     if (Date.now() - start > 20 * 60e3) { console.error('(browser queue: waited 20 min, starting anyway)'); return; }
-    if (!told) { told = true; console.error(`(waiting for a browser slot: ${jobs} runs on this machine already have one; CS_BROWSER_JOBS=${jobs + 1} to allow more)`); }
+    if (!told) { told = true; console.error(`(waiting for a browser slot: this machine's budget is ${jobs} at once${jobs > 1 ? ', fewer while it is busy' : ''} (dev/headless.mjs browserBudget); this run goes ahead when one frees)`); }
     await new Promise((r) => setTimeout(r, 500));
   }
 }

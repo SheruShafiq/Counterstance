@@ -20,7 +20,7 @@ process.stdin.on('data', d => raw += d).on('end', () => {
   // What runs, not what is searched for or written: heredoc bodies and quoted strings out (a grep for "--headed", a commit message
   // that mentions `open`), and the launches matched only where a command starts.
   const body = cmd.replace(/<<-?\s*['"]?(\w+)['"]?[^\n]*\n[\s\S]*?\n\s*\1\s*(\n|$)/g, '\n'), bare = body.replace(/'[^']*'|"[^"]*"/g, '""'), at = '(^|[;&|\\n(]\\s*|\\$\\(\\s*)(\\w+=\\S*\\s+)*';
-  if (/\bCS_BROWSER_JOBS=(?!1\b)/.test(bare)) no('the browser budget is the user\'s: one run at a time on this Mac. Wait for the slot (the run says so and goes ahead when it frees).' + ask);
+  if (/\bCS_BROWSER_JOBS=/.test(bare)) no('the browser budget is the machine\'s (dev/headless.mjs browserBudget: by its cores and memory, fewer while it is busy), not a session\'s. Wait for the slot (the run says so and goes ahead when it frees).' + ask);
   if (/\bCS_FG=1/.test(bare) && !/dev\/(tools\/(profile|stutter)|ui\/prof)\.mjs/.test(bare)) no('CS_FG puts a run back on the fast cores the user\'s own apps need; only the timing tools (profile, stutter, ui/prof) get it, and they get it by themselves.' + ask);
   if (new RegExp('(^|[;&|\\n(]\\s*)(export\\s+)?(\\w+=\\S*\\s+)*HEAR=1\\b').test(bare)) no('the user never hears agents\' runs. Measure sound offline: node dev/lab/report.mjs sound "...".' + ask);
   if (/(^|\s)--headed\b/.test(bare)) no('a headed browser is a window on the user\'s screen that takes the focus and the cursor. Every tool sees and screenshots headless.' + ask);
