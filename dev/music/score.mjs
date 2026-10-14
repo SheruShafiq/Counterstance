@@ -23,6 +23,16 @@ const IV = { '': [0, 4, 7], m: [0, 3, 7], 5: [0, 7], sus2: [0, 2, 7], sus4: [0, 
 export const chord = (s) => { const m = /^([A-G][b#]?)(maj7|madd9|add9|m7|m|5|sus2|sus4)?$/.exec(s); return { pc: PCS[m[1]], iv: IV[m[2] || ''], third: { m: 3, m7: 3, madd9: 3, sus2: 2, sus4: 5, 5: 7 }[m[2]] ?? 4 }; };
 export const tones = (c, lo, hi, t = 0) => { const o = []; for (let n = lo; n <= hi; n++) if (c.iv.includes(((n - c.pc - t) % 12 + 12) % 12)) o.push(n); return o; };
 export const rootIn = (c, lo, t = 0) => lo + (((c.pc + t - lo) % 12) + 12) % 12;
+// an open voicing, the way an orchestrator spaces it: the root low, then fifth, octave and third spread upward, the colour
+// (ninth, seventh) only near the top. Never a semitone between two inner voices: take 3's choir put F#4 on G4 and B3 on C4 in
+// every bar, the "not all harmonies compliment each other" (the user, 2026-10-14).
+export const voicing = (c, lo, hi, t = 0) => {
+  const r = rootIn(c, lo, t), iv = c.iv, core = [0, 7, 12, 12 + (iv.includes(3) ? 3 : iv.includes(4) ? 4 : iv.includes(2) ? 2 : 5), 19, 24];
+  const colour = iv.filter((x) => ![0, 3, 4, 7].includes(x) && !(x === 2 && !iv.includes(3) && !iv.includes(4)) && !(x === 5 && !iv.includes(3) && !iv.includes(4)));
+  const out = core.map((o) => r + o).filter((m) => m <= hi);
+  for (const x of colour) for (let m = r + 24 + x; m <= hi; m += 12) if (m >= 60 && out.every((n) => Math.abs(n - m) > 2)) { out.push(m); break; }
+  return [...new Set(out)].sort((a, b) => a - b);
+};
 
 export function Score({ bpm, ppq = 480, seed = 7, tracks }) {
   let s = seed; const rnd = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
@@ -39,6 +49,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks }) {
   S.ramp = (tr, b0, b1, v0, v1, n = 11) => { for (let b = b0; b <= b1 + 1e-6; b += 0.25) S.cc(tr, b, n, v0 + (v1 - v0) * (b - b0) / (b1 - b0)); };
   S.play = (tr, at, text, { t = 0, vel = 90, legato = 1 } = {}) => { let b = at; for (const n of line(text)) { if (n.m != null) S.note(tr, b, n.d * legato, n.m + t, vel); b += n.d; } return b; };
   S.chords = (tr, at, names, { lo, hi, t = 0, vel = 70, beats = 4 } = {}) => names.forEach((c, i) => { for (const m of tones(chord(c), lo, hi, t)) S.note(tr, at + i * beats, beats, m, vel); });
+  S.voiced = (tr, at, names, { lo, hi, t = 0, vel = 70, beats = 4 } = {}) => names.forEach((c, i) => { for (const m of voicing(chord(c), lo, hi, t)) S.note(tr, at + i * beats, beats, m, vel); });
   // level, pan and the hall are the mixer's (dev/music/mix.py), so every track renders dry at full volume; CC11 is the phrasing
   // the synthesized layer (dev/music/fx.py): S.fx('braam', beat, { m: 28, dur: 3, v: 1 }) on a track with fx: true; dur in beats
   S.fx = (tr, kind, beat, o = {}) => (T[tr].fx_ev ||= []).push({ kind, t: beat * 60 / bpm, ...o, ...(o.dur != null ? { dur: o.dur * 60 / bpm } : {}) });

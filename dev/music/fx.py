@@ -55,7 +55,44 @@ def pulse(e):  # a short, dark synth-bass note: the electric pulse under the str
     x = sweep_lp(x, 120 + 1400 * np.exp(-t / 0.06))
     return np.tanh(1.5 * x) * env(n, 0.003, dur * 0.9) * v * 0.6
 
-KIND = {'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse}
+# ── take 4's world (2026-10-14: "not a pretty world ... no space feeling whatsoever. Neither can I really sense the future") ──
+def drone(e):  # the black-hole plant under Tombaugh: a sub that never quite holds still, partials beating slowly, a cold wind of noise
+    dur = e['dur']; n = int(SR * dur); t = np.arange(n) / SR; f = hz(e.get('m', 28)); v = e.get('v', 0.8)
+    x = np.sin(2 * np.pi * f * t + 0.3 * np.sin(2 * np.pi * 0.07 * t)) + 0.35 * np.sin(2 * np.pi * 2.003 * f * t) + 0.18 * np.sin(2 * np.pi * 2.997 * f * t)
+    x += 0.25 * sweep_lp(rng.standard_normal(n), 220 + 160 * np.sin(2 * np.pi * 0.03 * t) ** 2)
+    fade = np.minimum(1, t / e.get('fade_in', 6.0)) * np.minimum(1, (dur - t) / e.get('fade_out', 4.0))
+    return np.tanh(1.2 * x) * fade * v * 0.5
+def air(e):  # glassy partials high up, very quiet, slowly turning: the cold of 40 AU, the "air" band the references lacked
+    dur = e['dur']; n = int(SR * dur); t = np.arange(n) / SR; base = hz(e.get('m', 88)); v = e.get('v', 0.3); x = np.zeros(n)
+    for k, r in enumerate((1, 1.5, 2, 2.67, 3)):
+        x += np.sin(2 * np.pi * base * r * t + k) * (0.5 + 0.5 * np.sin(2 * np.pi * (0.05 + 0.03 * k) * t + k)) / (k + 1)
+    fade = np.minimum(1, t / 4) * np.minimum(1, (dur - t) / 4)
+    return x * fade * v * 0.25
+def arp(e):  # the machine: a precise, dry synth pluck; glitch > 0 stutters and crushes it (combat mode, feeling leaking through)
+    dur = e.get('dur', 0.15); n = int(SR * (dur + 0.3)); t = np.arange(n) / SR; m = e.get('m', 64); v = e.get('v', 0.6); g = e.get('glitch', 0)
+    x = saw(hz(m), n) * 0.7 + 0.5 * np.sign(np.sin(2 * np.pi * hz(m) * 0.5 * t)) * 0.3
+    x = sweep_lp(x, 300 + e.get('bright', 2500) * np.exp(-t / 0.05)) * env(n, 0.002, dur * 0.7)
+    if g > 0 and rng.random() < g:  # a stutter: the first slice repeated, and the bits thrown away
+        sl = int(SR * rng.choice([0.02, 0.03, 0.045])); rep = np.tile(x[:sl], n // sl + 1)[:n]; x = rep * env(n, 0.001, dur)
+        x = np.round(x * 12) / 12
+    return x * v * 0.5
+def doom(e):  # a doom-metal power chord: root, fifth and octave, downtuned, through heavy distortion; short = a palm-muted chug
+    dur = e.get('dur', 1.0); n = int(SR * (dur + 0.6)); t = np.arange(n) / SR; m = e.get('m', 28); v = e.get('v', 1.0)
+    x = np.zeros(n)
+    for dm, gn in ((0, 1), (7, 0.8), (12, 0.6)):
+        for det in (-6, 5): x += gn * saw(hz(m + dm) * 2 ** (det / 1200), n, rng.uniform(0, 6))
+    x = np.tanh(6 * x) / np.tanh(6)
+    x = sweep_lp(x, np.full(n, 2400.0 if dur > 0.4 else 900.0))
+    hp = butter(2, 70, 'high', fs=SR, output='sos'); x = sosfilt(hp, x)
+    tail = np.minimum(1, np.maximum(0, (dur + 0.08 - t) / 0.08))
+    return x * env(n, 0.004, 4 if dur > 0.4 else 0.25) * tail * v * 0.32
+def fall(e):  # into the black hole: a sub and a noise both sliding down, slowing, time stretching
+    dur = e['dur']; n = int(SR * dur); t = np.arange(n) / SR; p = t / dur; v = e.get('v', 1.0)
+    f = hz(e.get('m', 52)) * 2 ** (-4 * p ** 1.5); x = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    x += 0.4 * sweep_lp(rng.standard_normal(n), 3000 * 2 ** (-6 * p))
+    return np.tanh(1.5 * x) * (1 - p) ** 0.5 * np.minimum(1, t / 0.05) * v * 0.6
+
+KIND = {'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
 end = max(e['t'] + e.get('dur', 2) + 3 for e in ev) if ev else 1
 out = np.zeros(int(SR * end))
 for e in ev:

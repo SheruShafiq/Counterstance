@@ -12,6 +12,7 @@ effects stay synthesized in `js/audio.js`.
 | `theme.mjs` | Main theme take 1 (General MIDI; read as a fantasy RPG, FB-755) |
 | `theme-space.mjs` | Take 2 (Interstellar's approach; the clock and the organ rejected, FB-760, FB-761) |
 | `theme-strings.mjs` | Take 3 (strings, braams, choir, drums; RESEARCH "The user's music, measured") |
+| `theme-pluto.mjs` | Take 4, Tombaugh (take 3 was "waay too hopeful": the black-hole drone, the machine arpeggio, hexatonic minor chords, doom) |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
 
