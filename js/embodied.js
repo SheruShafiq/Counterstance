@@ -22,6 +22,7 @@ const Embodied = {
     s = e.embodied = { rev: this.rev, anim: e.anim, hero: e.hero, pose: basePose(), joints: newJoints(), work: { poleR: new V3(), hL: new V3(), poleL: new V3(), fR: new V3(), fL: new V3(), pkR: new V3(), pkL: new V3() }, hitPose: basePose(),
       force: new Float64Array(8), carry: new Float64Array(this.channels.length * 2), load: new Float64Array(this.channels.length), loadBase: new Float64Array(this.channels.length),
       x: e.x, y: e.y, z: e.z, vx: e.vx || 0, vz: e.vz || 0, clip: null, clipT: -1, proc: null, age: 9, hitAge: 9, braceAge: 9, contract: null, phase: 9,
+      contact: { attack: null, target: null, picked: false, offset: new V3(), spring: new Float64Array(10), bindYaw: 0, bindPitch: 0, applied: 0, gap: 0, bind: new V3(), bindOffset: new V3(), bindAge: 9, bindClip: null, bindOverlay: false },
       foot: '', anchor: new V3(), footYaw: 0, support: 0, active: false, began: false, maxCorrection: 0, contactError: 0 };
     copyPose(e.anim.pose, s.pose); return s;
   },
@@ -108,6 +109,7 @@ const Embodied = {
       p.bY -= ((p.yaw + p.cYaw) - (raw.yaw + raw.cYaw)) * w;
       solveRig(e, J, p, s.work); s.contactError = J.haR.distanceTo(goal);
     }
+    ContactRig.update(e, s, dt, special);
     s.maxCorrection = Math.max(s.maxCorrection, s.joints.hip.distanceTo(e.J.hip));
     s.x = e.x; s.y = e.y; s.z = e.z; s.began = true;
   },
@@ -121,32 +123,148 @@ for (const name of ['slash1', 'slash2', 'slash3', 'thrust', 'vKnife', 'vThrustLo
 Embodied.intent('hKick', 'L', 1.25);
 for (const name of ['H', 'S', 'T', 'BSLAM', 'BSWEEP']) Embodied.intent(E_CLIPS[name], 'auto', name[0] === 'B' ? 1.3 : 0.8);
 
+// CS-234: choose one reachable contact for a grounded cut. Only the visual wrist moves; sectors still decide every hit.
+const ContactRig = {
+  parryActive: false, parryPoint: new V3(),
+  predicted: basePose(), predictedJ: newJoints(), point: new V3(), blade: new V3(), axis: new V3(), hand: new V3(), delta: new V3(),
+  u: new V3(), v: new V3(), w: new V3(), from: new V3(), to: new V3(),
+  // Closest points of two finite segments, including parallel and zero-length ones. Outputs are reused, never game joints.
+  closest(a, b, c, d) {
+    const u = this.u.subVectors(b, a), v = this.v.subVectors(d, c), w = this.w.subVectors(a, c);
+    const aa = u.dot(u), bb = u.dot(v), cc = v.dot(v), dd = u.dot(w), ee = v.dot(w), den = aa * cc - bb * bb;
+    let t = aa > 1e-10 ? (cc > 1e-10 && den > 1e-10 ? clamp01((bb * ee - cc * dd) / den) : clamp01(-dd / aa)) : 0;
+    let q = cc > 1e-10 ? (bb * t + ee) / cc : 0;
+    if (q < 0) { q = 0; t = aa > 1e-10 ? clamp01(-dd / aa) : 0; }
+    else if (q > 1) { q = 1; t = aa > 1e-10 ? clamp01((bb - dd) / aa) : 0; }
+    this.blade.copy(a).addScaledVector(u, t); this.axis.copy(c).addScaledVector(v, q);
+    return this.blade.distanceTo(this.axis);
+  },
+  surface(J, e) {
+    // The torso capsule follows the existing gameplay rig, including the victim's hit reaction.
+    const r = Math.max(0.1, Math.min(e.r || 0.3, (e.build.r?.torsoW || 0.2) * (e.scale || 1)));
+    const d = this.closest(J.haR, J.tip, e.J.hip, e.J.neck);
+    this.point.copy(this.axis); if (d > 1e-8) this.point.addScaledVector(this.delta.subVectors(this.blade, this.axis), Math.min(r, d) / d);
+    return Math.max(0, d - r);
+  },
+  meeting(J, e, P, def, blocked = false) {
+    if (e.build.blade && (blocked || (!def.guardBreak && e.guards(P)))) {
+      const gap = this.closest(J.haR, J.tip, e.J.haR, e.J.tip); this.point.copy(this.axis); return gap;
+    }
+    return this.surface(J, e);
+  },
+  sample(P, s, clip, t, overlay = false) {
+    const a = P.anim;
+    Animator.evalClip(clip, t, overlay ? a.ovStart : a.clipStart, this.predicted, overlay ? a.cvOv : a.cv);
+    solveRig(P, this.predictedJ, this.predicted, s.work); return this.predictedJ;
+  },
+  bind(P, threat) {
+    this.parryActive = false;
+    if (!Embodied.on(P) || !P.def.blade || !P.onGround || threat.kind !== 'melee' || !threat.src?.J || !threat.src.build?.blade) return;
+    const s = Embodied.state(P), c = s.contact, a = P.anim, overlay = !!a.overlay, clip = overlay ? a.overlay : a.clip;
+    if (!clip || Embodied.specialStates.has(P.state)) return;
+    const J = this.sample(P, s, clip, Math.min(strikeT(clip) ?? 0.035, clip.dur), overlay), foe = threat.src.J;
+    let gap = this.closest(J.haR, J.tip, foe.haR, foe.tip); if (gap > 0.7) return;
+    // Turn the steel a little at the wrist, then close the remaining gap with the arm. Never swing it into a different pose.
+    const dx = this.axis.x - J.haR.x, dy = this.axis.y - J.haR.y, dz = this.axis.z - J.haR.z;
+    let yaw = clamp(wrapAngle(Math.atan2(dx * J.cRt.x + dz * J.cRt.z, dx * J.cF.x + dz * J.cF.z) - this.predicted.bY), -0.22, 0.22);
+    let pitch = clamp(Math.atan2(dy, Math.hypot(dx, dz)) - this.predicted.bP, -0.22, 0.22);
+    dirIn(J.cF, J.cRt, this.predicted.bY + yaw, this.predicted.bP + pitch, this.delta);
+    this.to.copy(J.haR).addScaledVector(this.delta, J.haR.distanceTo(J.tip));
+    const rotatedGap = this.closest(J.haR, this.to, foe.haR, foe.tip);
+    if (rotatedGap < gap) gap = rotatedGap;
+    else { yaw = pitch = 0; gap = this.closest(J.haR, J.tip, foe.haR, foe.tip); }
+    if (gap > 0.5) return;
+    c.bind.copy(this.axis); c.bindAge = 0; c.bindClip = clip; c.bindOverlay = overlay; c.bindYaw = yaw; c.bindPitch = pitch;
+    c.bindOffset.subVectors(this.axis, this.blade).clampLength(0, 0.22);
+    this.parryPoint.copy(this.blade).add(c.bindOffset); this.parryActive = true;
+  },
+  eligible(P) { return P === Player && P.def.blade && P.onGround && P.state === 'attack' && P.attack && !P.attack.def.blunt && Embodied.contracts.has(P.anim.clip); },
+  update(P, s, dt, special) {
+    const c = s.contact; c.applied = 0; c.gap = 0; c.bindAge += dt;
+    const valid = !special && this.eligible(P), at = valid ? P.attack : null;
+    if (at !== c.attack) { c.attack = at; c.target = null; c.picked = false; c.offset.set(0, 0, 0); }
+    const bind = !special && P === Player && P.def.blade && P.onGround && c.bindAge < 0.12 && (c.bindOverlay ? P.anim.overlay : P.anim.clip) === c.bindClip;
+    let weight = 0;
+    if (valid) {
+      const contract = Embodied.contracts.get(P.anim.clip), phase = P.anim.clipT, distance = phase - contract.contact;
+      weight = distance < 0 ? clamp01(1 + distance / 0.085) : clamp01(1 - distance / 0.1);
+      if (weight > 0) {
+        const J = this.sample(P, s, P.anim.clip, contract.contact);
+        if (!c.picked) {
+          let best = 0.42;
+          for (const e of Enemies.list) {
+            if (!e.alive || e.state === 'spawn' || e.inBody() || !P.inSector(e, at.def.range, at.def.half)) continue;
+            const gap = this.meeting(J, e, P, at.def); if (gap < best) { best = gap; c.target = e; }
+          }
+          if (c.target) c.picked = true;
+        }
+        const target = c.target;
+        if (target && target.alive && !target.inBody() && P.inSector(target, at.def.range, at.def.half)) {
+          const gap = this.meeting(J, target, P, at.def); c.gap = gap;
+          if (gap <= 0.42) c.offset.subVectors(this.point, this.blade).clampLength(0, 0.22);
+          else weight = 0;
+        } else weight = 0;
+      }
+    } else if (bind) { c.offset.copy(c.bindOffset); weight = clamp01(1 - c.bindAge / 0.12); }
+    // Analytic springs keep retarget/release continuous. dt=0 is exactly idempotent during hit-stop.
+    for (let i = 0; i < 3; i++) {
+      const goal = (i === 0 ? c.offset.x : i === 1 ? c.offset.y : c.offset.z) * weight;
+      c.spring[i * 2] -= goal; Embodied.spring(c.spring, i * 2, dt, 70); c.spring[i * 2] += goal;
+    }
+    for (let i = 3; i < 5; i++) {
+      const goal = !valid && bind ? (i === 3 ? c.bindYaw : c.bindPitch) * weight : 0;
+      c.spring[i * 2] -= goal; Embodied.spring(c.spring, i * 2, dt, 70); c.spring[i * 2] += goal;
+    }
+    if (special || !P.onGround || P !== Player || !P.def.blade) { c.spring.fill(0); return; }
+    const J = s.joints, p = s.pose, sc = P.scale || 1;
+    this.delta.set(c.spring[0], c.spring[2], c.spring[4]).clampLength(0, 0.22);
+    if (this.delta.lengthSq() < 1e-10 && Math.abs(c.spring[6]) + Math.abs(c.spring[8]) < 1e-8) return;
+    p.bY += clamp(c.spring[6], -0.22, 0.22); p.bP += clamp(c.spring[8], -0.22, 0.22);
+    this.hand.copy(J.haR).add(this.delta); const dx = (this.hand.x - J.neck.x) / sc, dz = (this.hand.z - J.neck.z) / sc;
+    const f = dx * J.cF.x + dz * J.cF.z, r = dx * J.cRt.x + dz * J.cRt.z;
+    p.rR = Math.hypot(f, r); p.aR += wrapAngle(Math.atan2(r, f) - p.aR); p.yR = (this.hand.y - J.neck.y) / sc;
+    this.from.copy(J.haR); solveRig(P, J, p, s.work); c.applied = this.from.distanceTo(J.haR);
+  },
+  hit(P, enemy, def, at, blocked = false) {
+    if (Variant.is('embodiedImpact', 'A') || !P.def.blade || def.blunt || !at || !this.eligible(P)) return null;
+    // The same capsule/steel location supplies the primary flash, the accent and the sound's pan.
+    const s = Embodied.state(P), contract = Embodied.contracts.get(P.anim.clip), J = this.sample(P, s, P.anim.clip, contract.contact);
+    if (this.meeting(J, enemy, P, def, blocked) > 0.42) return null;
+    return this.point;
+  },
+};
+
 // A bounded score of simultaneous contacts. This composes the optional accents; it never drops an existing tell or parry.
 const ImpactScore = {
   pool: Array.from({ length: 24 }, () => ({ active: false })), serial: 0, clock: 0, quietUntil: 0, soundsAt: -9,
   seed: 234,
   random() { let s = ImpactScore.seed = (ImpactScore.seed + 0x6d2b79f5) | 0; s = Math.imul(s ^ s >>> 15, 1 | s); s ^= s + Math.imul(s ^ s >>> 7, 61 | s); return ((s ^ s >>> 14) >>> 0) / 4294967296; },
   stats: { received: 0, shown: 0, merged: 0, sounds: 0 },
-  reset() { for (const e of this.pool) e.active = false; this.serial = 0; this.clock = 0; this.quietUntil = 0; this.soundsAt = -9; for (const k in this.stats) this.stats[k] = 0; },
-  emit(kind, x, y, z, dx, dy, dz, weight = 1, material = 'stone', remote = false) {
+  reset() { for (const e of this.pool) { e.active = false; e.source = null; } this.serial = 0; this.clock = 0; this.quietUntil = 0; this.soundsAt = -9; for (const k in this.stats) this.stats[k] = 0; },
+  emit(kind, x, y, z, dx, dy, dz, weight = 1, material = 'stone', remote = false, source = null) {
     if (Variant.is('embodiedImpact', 'A') || ![x, y, z, dx, dy, dz, weight].every(Number.isFinite)) return;
     const priority = kind === 'parry' ? 5 : kind === 'hit' ? 3 : 1, dist = Math.hypot(x - Player.x, z - Player.z);
     if (dist > 32) return;
     const score = priority * 10 + Math.min(weight, 5) - dist * 0.2;
     // Pellets in one chest and chips at one contact are one accent, not four stacked flashes.
-    for (const e of this.pool) if (e.active && kind !== 'parry' && e.kind === kind && e.material === material && e.remote === remote && Math.hypot(e.x - x, e.y - y, e.z - z) < 0.45) {
+    for (const e of this.pool) if (e.active && kind !== 'parry' && e.kind === kind && e.material === material && e.remote === remote && e.source === source && Math.hypot(e.x - x, e.y - y, e.z - z) < 0.45) {
       e.weight = Math.min(5, e.weight + weight * 0.35); e.score = Math.max(e.score, score); this.stats.received++; this.stats.merged++; return;
     }
     let slot = null;
     for (const e of this.pool) { if (!e.active) { slot = e; break; } if (!slot || e.score < slot.score) slot = e; }
     if (slot.active && slot.score > score) return;
     const l = Math.hypot(dx, dy, dz) || 1;
-    Object.assign(slot, { active: true, kind, x, y, z, dx: dx / l, dy: dy / l, dz: dz / l, weight: clamp(weight, 0.1, 5), material, score, remote, id: ++this.serial });
+    Object.assign(slot, { active: true, kind, x, y, z, dx: dx / l, dy: dy / l, dz: dz / l, weight: clamp(weight, 0.1, 5), material, score, remote, source, id: ++this.serial });
     this.stats.received++; if (kind === 'parry') this.quietUntil = this.clock + 0.14;
+  },
+  locate(source, x, y, z, d, weight) {
+    if (Variant.is('embodiedImpact', 'A')) return;
+    for (const e of this.pool) if (e.active && e.kind === 'hit' && e.source === source) { e.x = x; e.y = y; e.z = z; e.dx = d[0]; e.dy = d[1]; e.dz = d[2]; return; }
+    this.emit('hit', x, y, z, d[0], d[1], d[2], weight, 'stone', false, source);
   },
   flush(dt) {
     this.clock += Math.max(0, dt);
-    if (Variant.is('embodiedImpact', 'A')) { for (const e of this.pool) e.active = false; return; }
+    if (Variant.is('embodiedImpact', 'A')) { for (const e of this.pool) { e.active = false; e.source = null; } return; }
     for (let i = 0; i < 4; i++) {
       let e = null; for (const q of this.pool) if (q.active && (!e || q.score > e.score || (q.score === e.score && q.id < e.id))) e = q;
       if (!e) break; e.active = false;
@@ -168,10 +286,10 @@ const ImpactScore = {
         if (e.kind === 'debris' && this.clock >= this.quietUntil && this.clock - this.soundsAt >= 0.09) {
           Sound.say('chip_' + (MaterialMotion.materials[e.material] ? e.material : 'stone'), { pan: panOf(e.x, e.z) }); this.soundsAt = this.clock; this.stats.sounds++;
         }
-      } finally { Net.muted--; Math.random = random; }
+      } finally { Net.muted--; Math.random = random; e.source = null; }
       this.stats.shown++;
     }
-    for (const e of this.pool) if (e.active) { e.active = false; this.stats.merged++; }
+    for (const e of this.pool) if (e.active) { e.active = false; e.source = null; this.stats.merged++; }
   },
   receive(m) {
     if (!m || !['hit', 'parry'].includes(m.k) || !Array.isArray(m.p) || !Array.isArray(m.d) || m.p.length !== 3 || m.d.length !== 3) return;
@@ -245,7 +363,13 @@ const MaterialMotion = {
 // Narrow integration points. No patches to the approved clips or their evaluator.
 {
   const animate = Player.animate, render = Player.render, eAnimate = Enemy.prototype.animate, eRender = Enemy.prototype.render, springHit = Enemy.prototype.hitSpring;
-  Player.animate = function (dt) { animate.call(this, dt); Embodied.step(this, dt); };
+  Player.animate = function (dt) {
+    animate.call(this, dt); Embodied.step(this, dt);
+    if (Embodied.on(this) && this.def.blade && this.embodied?.active) {
+      const h = this.smear.hist[this.smear.hist.length - 1], J = this.embodied.joints;
+      if (h && h.t === this.time) { h.hx = J.haR.x; h.hy = J.haR.y; h.hz = J.haR.z; h.tx = J.tip.x; h.ty = J.tip.y; h.tz = J.tip.z; }
+    }
+  };
   Player.render = function () { return Embodied.draw(this, render); };
   Enemy.prototype.animate = function (dt) { eAnimate.call(this, dt); if (!this.remote) Embodied.step(this, dt); };
   Enemy.prototype.render = function () { return Embodied.draw(this, eRender); };
@@ -258,7 +382,8 @@ const MaterialMotion = {
   Combat.answer = function (s, carried) {
     const result = answer.call(this, s, carried);
     Embodied.receive(Player, s.x - s.fx, s.z - s.fz, s.weight === 'heavy' ? 2.5 : 1, 0.65, true);
-    ImpactScore.emit('parry', s.x, s.y, s.z, s.x - s.fx, s.y - s.fy, s.z - s.fz, s.weight === 'heavy' ? 2 : 1);
+    const point = ContactRig.parryActive ? ContactRig.parryPoint : s;
+    ImpactScore.emit('parry', point.x, point.y, point.z, s.x - s.fx, s.y - s.fy, s.z - s.fz, s.weight === 'heavy' ? 2 : 1);
     return result;
   };
   const hurt = Player.takeHit, blast = Gun.blast;
@@ -274,7 +399,7 @@ const MaterialMotion = {
   const takeHit = Enemy.prototype.takeHit;
   Enemy.prototype.takeHit = function (h) {
     const hp = this.hp; const result = takeHit.call(this, h);
-    if (!this.remote && this.hp < hp) ImpactScore.emit('hit', this.x, h.y ?? this.y + this.h * 0.6, this.z, h.dir ? h.dir[0] : 0, 0.15, h.dir ? h.dir[1] : 1, h.power || 1);
+    if (!this.remote && this.hp < hp) ImpactScore.emit('hit', this.x, h.y ?? this.y + this.h * 0.6, this.z, h.dir ? h.dir[0] : 0, 0.15, h.dir ? h.dir[1] : 1, h.power || 1, 'stone', false, this);
     return result;
   };
   const realTick = FX.realTick, reset = FX.reset;

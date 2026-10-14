@@ -4,6 +4,16 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-13–14 (Codex chat): continue CS-234
+
+Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on main.
+
+| # | The user | Status |
+|---|---|---|
+| FB-635.1 | "Could you deploy this branch on a vercel preview?" | **built**: Vercel preview of `9047cf3`, READY, branch alias `counterstance-git-codex-embodied-combat-sherus-projects.vercel.app`. |
+| FB-635.2 | "Good work, meanwhile in the same branch continue working on the rest of the features, I have a very good feeling about this." | **open**, continued CS-234 on the same branch; target-aware contact, impact presentation and environment responses. Encouragement is not approval of unplayed options. |
+| FB-635.3 | "Continue" | **noted**: continue the authorized scope. |
+
 ## 2026-10-12 (Codex chat): embodied combat (CS-234)
 
 | # | The user | Status |

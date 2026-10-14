@@ -418,11 +418,12 @@ const Player = {
   // A cut that met a guard: steel on steel, a jolt back up your arms, and it ends the cut's lunge. The enemy
   // counts them: a third in quick succession and you're thrown off and countered (enemies.js).
   onBlocked(e, def, at) {
-    const c = e.center, fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), hx = c[0] + fx * 0.45 * e.scale, hy = c[1] + 0.2, hz = c[2] + fz * 0.45 * e.scale;
+    const c = e.center, fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), contact = ContactRig.hit(this, e, def, at, true);
+    const hx = contact ? contact.x : c[0] + fx * 0.45 * e.scale, hy = contact ? contact.y : c[1] + 0.2, hz = contact ? contact.z : c[2] + fz * 0.45 * e.scale;
     FX.burst(hx, hy, hz, 14, { dir: [-fx, 0.3, -fz], spread: 1.1, speed: [3, 9], colors: ['#ffffff', '#bfe0ff', '#7fa8d8'], life: [0.06, 0.2] });
     FX.star(hx, hy, hz, 0.7, { color: '#dff0ff', life: 0.08 });
     FX.slashLine(hx - fz * 0.5, hy + 0.35, hz + fx * 0.5, hx + fz * 0.5, hy - 0.35, hz - fx * 0.5, { color: '#bfe0ff', width: 0.035, life: 0.12 }); // their blade, where it caught yours
-    Sound.enemyBlock({ pan: e.pan, n: (e.blockN || 0) });
+    Sound.enemyBlock({ pan: contact ? panOf(hx, hz) : e.pan, n: (e.blockN || 0) });
     Time.freeze(0.035); Cam.kickDir(-Math.sin(this.yaw), 0, -Math.cos(this.yaw), 0.25);
     if (at) at.lungeV = 0; this.vx *= 0.3; this.vz *= 0.3;
     if (!e.blockTipped) { e.blockTipped = true; FX.word('GUARDED', c[0], c[1] + 1.3, c[2], 'GUARDED', { size: 13, color: '#bfe0ff', life: 0.6, pop: 1.2 }); }
@@ -477,7 +478,9 @@ const Player = {
     if (big || def.finisher || def.launch >= 15) e.sqAt = Time.real; // two frames of an extreme squash on the body (Imai: 1-2 frames of 24)
     // the catch cut: a light enemy still flying in on your line, cut as it arrives
     if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff', style: 'cut', ang: 0 }); Time.freeze(0.08); Sound.say('catchSnap'); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
-    const hx = e.x, hy = e.y + 1.1 * e.scale, hz = e.z, L = 0.9 + power * 0.2;
+    const contact = ContactRig.hit(this, e, def, at);
+    const hx = contact ? contact.x : e.x, hy = contact ? contact.y : e.y + 1.1 * e.scale, hz = contact ? contact.z : e.z, L = 0.9 + power * 0.2;
+    ImpactScore.locate(e, hx, hy, hz, d, power);
     if (!def.blunt) FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     if (!def.blunt) FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
     FX.burst(hx, hy, hz, big ? 22 : 12, { dir: d, spread: 0.7, speed: [4, 12], colors: ['#fff', COL.gold], life: [0.08, 0.25] });
@@ -493,7 +496,7 @@ const Player = {
     this.chainHits = (this.chainHits || 0) + 1;
     if (this.chainHits >= 4) FX.text(hx, hy + 1.2, hz, `${this.chainHits}`, { size: 14 + Math.min(12, this.chainHits), color: this.chainHits >= 8 ? COL.gold : '#e8e0d8', life: 0.45, pop: 1.3 });
     this.hitsThisTick = this.hitTick === this.time ? (this.hitsThisTick || 0) + 1 : 0; this.hitTick = this.time; // the wheel: several in one tick ratatat instead of piling up
-    Sound.say(def.hitSnd || 'hit', { pan: panOf(e.x, e.z), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
+    Sound.say(def.hitSnd || 'hit', { pan: panOf(hx, hz), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
   },
   // The motion ribbons react to force: a hit flicks them along the cut, a parry blows them back, a kill throws them.
   ribbonKick(d, k) {

@@ -20,6 +20,17 @@ try {
   await G.page.waitForFunction(q => Partner.net && Partner.net.q >= q, sent.packet.q);
   const received = await G.page.evaluate(() => Partner.net.p);
   assert(JSON.stringify(received) === JSON.stringify(sent.visual), 'partner receives exactly one correction');
+  const contact = await H.page.evaluate(() => {
+    const P = Player; P.setHero('vee', true); P.yaw = 0; P.onGround = true;
+    const e = Enemies.spawn('ronin', P.x, P.z + 1.8, { spawn: 'none' }); e.state = 'idle'; e.y = P.y; e.yaw = 0; e.animate(.1);
+    P.state = 'attack'; P.attack = { def: ATTACKS.s3, hits: new Set(), t: 0 }; P.anim.play(A.thrust); P.embodied = null;
+    for (let i = 0; i < 16; i++) { P.anim.update(1 / 120, P); solveRig(P, P.J); Embodied.step(P, 1 / 120); }
+    const raw = poseArr(P.anim.pose), visual = poseArr(Embodied.pose(P)), applied = P.embodied.contact.applied;
+    Net.sendT = 0; Net.tick(.1); return { raw, visual, applied, packet: window.__bodyPacket };
+  });
+  assert(contact.applied > .01 && JSON.stringify(contact.raw) !== JSON.stringify(contact.visual), 'target contact changes only the visual pose');
+  await G.page.waitForFunction(q => Partner.net && Partner.net.q >= q, contact.packet.q);
+  assert(await G.page.evaluate(p => JSON.stringify(Partner.net.p) === JSON.stringify(p), contact.visual), 'target contact reaches the partner without another solve');
   const before = await G.page.evaluate(() => ImpactScore.stats.received);
   await H.page.evaluate(() => { ImpactScore.emit('parry', Player.x, Player.y + 1, Player.z, 0, 0, 1, 2); ImpactScore.flush(1 / 60); });
   await G.page.waitForFunction(n => ImpactScore.stats.received > n, before);

@@ -1,10 +1,10 @@
 # To test
 
-## Embodied combat — experimental branch only (2026-10-13, CS-234)
+## Embodied combat — experimental branch only (2026-10-14, CS-234)
 
 Use the build from `codex/embodied-combat` on both machines. Pause → **Try options → Both**; all three rows start at **Today's**.
 
-- [ ] **Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Does the body carry the force, or feel held back? Compare Today's immediately.
+- [ ] **Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Does the body carry the force, or feel held back? Compare Today's immediately. For Vee, step into range of a ronin and try grounded cuts against its guard and a normal parry: the wrist should close small gaps without dragging the whole body. Larger gaps still exist.
 - [ ] **Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?
 - [ ] **Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces and bounce off walls.
 - [ ] **Co-op:** the partner's body/reactions, simultaneous parries, restarted fight and hero switch. **Phone:** ordinary play and a busy rubble scene. These still need human play.

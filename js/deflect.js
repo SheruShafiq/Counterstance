@@ -24,7 +24,9 @@ const Deflect = {
   // The look and sound of the answer. Called for pressed and carried parries alike.
   fx(s, cls) {
     Touch.haptic(cls === 'heavy' || cls === 'shell' || cls === 'bolt' ? 'heavy' : 'parry'); // (one path for every parry)
-    const P = Player; let x = s.x, y = s.y, z = s.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
+    ContactRig.bind(Player, s);
+    const point = !Variant.is('embodiedImpact', 'A') && ContactRig.parryActive ? ContactRig.parryPoint : s;
+    const P = Player; let x = point.x, y = point.y, z = point.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // the blow's direction
     const back = [-ix, -iy * 0.3 + 0.25, -iz];
     const kick = (k) => { Cam.kickDir(ix, iy * 0.4, iz, k); const r = Cam.right(_v1); Cam.snapKick(ix * r.x + iz * r.z, iy * 0.5, 0.008 + k * 0.008); }; // the camera moves with the force, not at random, and the view snaps with it

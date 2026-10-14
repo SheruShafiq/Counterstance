@@ -1370,3 +1370,44 @@ check('embodiedMaterials', () => {
     return { ok: !bad.length, detail: JSON.stringify({ out, bad }), data: out };
   } finally { World.groundAt = ground; World.near = near; Variant.v = saved; Embodied.reset(); }
 });
+
+check('embodiedContact', () => {
+  const saved = { ...Variant.v }, bad = [], need = (v, why) => { if (!v) bad.push(why); }, out = {};
+  try {
+    Variant.v.embodiedMotion = 'B'; Variant.v.embodiedImpact = 'B'; const P = fresh(); P.setHero('vee', true); P.yaw = 0;
+    const foe = spawnDummy('ronin', 0, 1.8); foe.state = 'idle'; foe.y = P.y; foe.yaw = Math.PI; foe.animate(.1);
+    const prepare = () => { P.state = 'attack'; P.attack = { def: ATTACKS.s3, hits: new Set(), t: 0 }; P.anim.play(A.thrust); P.embodied = null; };
+    prepare(); let raw = 0, visual = 0, correction = 0;
+    for (let i = 0; i < 18; i++) {
+      P.anim.update(1 / 120, P); solveRig(P, P.J); const before = JSON.stringify(P.J), pose = JSON.stringify(P.anim.pose);
+      Embodied.step(P, 1 / 120); const c = P.embodied.contact;
+      need(JSON.stringify(P.J) === before && JSON.stringify(P.anim.pose) === pose, 'contact changed gameplay');
+      const J = Embodied.joints(P); need(Math.abs(J.shR.distanceTo(J.elR) - P.build.ua) < 1e-6 && Math.abs(J.elR.distanceTo(J.haR) - P.build.fa) < 1e-6, 'contact stretched the arm');
+      correction = Math.max(correction, c.applied);
+      if (Math.abs(P.anim.clipT - strikeT(A.thrust)) < .004) { raw = ContactRig.surface(P.J, foe); visual = ContactRig.surface(J, foe); }
+    }
+    need(raw > .04 && visual < raw * .65, 'target gap did not close'); need(correction <= .22001, 'correction exceeded bound');
+    const held = JSON.stringify(P.embodied.pose); for (let i = 0; i < 10; i++) Embodied.step(P, 0); need(held === JSON.stringify(P.embodied.pose), 'contact drifted during freeze');
+    const first = P.embodied.contact.target, other = spawnDummy('ronin', .1, 1.7); other.state = 'idle'; other.animate(.1); Embodied.step(P, 1 / 120);
+    need(P.embodied.contact.target === first, 'target jumped to a bystander');
+    foe.x += 20; for (let i = 0; i < 50; i++) Embodied.step(P, 1 / 120); need(P.embodied.contact.applied < .0001, 'departed target kept pulling');
+    P.state = 'dash'; P.attack = null; for (let i = 0; i < 50; i++) Embodied.step(P, 1 / 120); need(P.embodied.contact.applied < .0001, 'cancel retained contact');
+    prepare(); foe.x = P.x; foe.z = P.z + 20; other.alive = false; for (let i = 0; i < 18; i++) { P.anim.update(1 / 120, P); solveRig(P, P.J); Embodied.step(P, 1 / 120); }
+    need(!P.embodied.contact.target && P.embodied.contact.applied === 0, 'unreachable target was pulled into range');
+    P.onGround = false; Embodied.step(P, 1 / 120); need(P.embodied.contact.spring.every(v => v === 0), 'air combo was redirected'); P.onGround = true;
+    // Degenerate, crossing and parallel segments: no NaNs and the nearest endpoint stays on its segment.
+    const a = new V3(), b = new V3(1, 0, 0), c = new V3(.5, -1, 0), d = new V3(.5, 1, 0);
+    need(ContactRig.closest(a, b, c, d) < 1e-9, 'crossing geometry'); c.set(0, 1, 0); d.set(1, 1, 0); need(Math.abs(ContactRig.closest(a, b, c, d) - 1) < 1e-9, 'parallel geometry'); need(Math.abs(ContactRig.closest(a, a, c, c) - 1) < 1e-9, 'point geometry');
+    // Primary effects relocate one queued hit instead of layering another accent over it.
+    ImpactScore.reset(); ImpactScore.emit('hit', P.x, P.y + 1, P.z, 1, 0, 0, 1, 'stone', false, foe);
+    ImpactScore.locate(foe, P.x + .2, P.y + 1.2, P.z, [0, 1, 0], 1);
+    const events = ImpactScore.pool.filter(e => e.active); need(events.length === 1 && events[0].x === P.x + .2 && events[0].dy === 1, 'primary/accent contacts disagree');
+    // A sword parry has the same bounded bind in the pressed and carried path; unsuitable contacts do not inherit it.
+    P.anim.play(A.parryHeavy); const s = Embodied.state(P), J = ContactRig.sample(P, s, A.parryHeavy, .045);
+    const opponent = { build: { blade: 1 }, J: { haR: J.haR.clone().add(new V3(.12, 0, 0)), tip: J.tip.clone().add(new V3(.12, 0, 0)) } };
+    ContactRig.bind(P, { kind: 'melee', src: opponent }); need(ContactRig.parryActive && s.contact.bindOffset.length() <= .22, 'reachable parry did not bind');
+    ContactRig.bind(P, { kind: 'beam' }); need(!ContactRig.parryActive, 'non-melee reused old contact');
+    out.rawGapCm = raw * 100; out.visualGapCm = visual * 100; out.maxCorrectionCm = correction * 100; out.bad = bad;
+    return { ok: !bad.length, detail: JSON.stringify(out), data: out };
+  } finally { Variant.v = saved; Embodied.reset(); }
+});

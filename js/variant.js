@@ -14,9 +14,9 @@ const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
     embodiedMotion: { name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
-      opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot through ground attacks; running weight and directional reactions; the weapon keeps its contact'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head']] },
+      opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot, running weight and force reactions; small wrist adjustments to nearby targets'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head']] },
     embodiedImpact: { name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
-      opts: [['A', "Today's", 'the approved effects and sound'], ['B', 'Directed', 'narrow accents along the force; material contacts share a sound budget and leave room for a parry']] },
+      opts: [['A', "Today's", 'the approved effects and sound'], ['B', 'Directed', 'shared contact points for flashes and sound; narrow force accents; material sounds leave room for a parry']] },
     embodiedMaterials: { name: 'Rubble contacts', short: 'Rubble', group: 'both',
       opts: [['A', "Today's", 'the current debris bounce'], ['B', 'By material', 'metal skips, wood slides, stone grips; fragments settle onto a face. Cosmetic rubble only']] },
     // CS-228, 2026-10-09 ("Yeah go for it"): the redesigns never stop (a fight within 20 dB of its loudest 86-99% of the time; ours
