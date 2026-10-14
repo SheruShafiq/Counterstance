@@ -2,6 +2,33 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## The user's music, measured: 72 tracks and 4 scores (2026-10-14, CS-020)
+
+**Asked:** the user hand-wrote 72 tracks they love ("took me 4 days ... I hope all this hardwork helps you figure out what I like and we can make the coolest, sickest most fun music ever!"), with four MIDI scores (Cornfield Chase, Greenpath, Dirtmouth, Göransson's Can You Hear the Music) and permission to pull the audio with yt-dlp through Haiku agents. Eight agents downloaded and measured 71 (Toxic's AMV is age-gated; no cookies were used) with `dev/music/analyze-audio.py`: tempo, key, the loudness story in 5 s windows, builds, drops before hits, energy by band, percussive share, close-ups of the moments the user named. The scores were read with `dev/music/read-midi.mjs`. The audio and the per-track JSON are in `dev/refs/music/` (ignored by git). Numbers can't hear taste: what follows is what they show, and my reading of it.
+
+**What the four scores show (notes, not guesses):**
+- **No plain chords.** Every one colours its harmony: Cornfield Chase lives on Fmaj7, Am(add9), C(add9) over an E pedal; Greenpath on Esus2, Bsus4, Gmaj7; Dirtmouth on E minor with an added F# (the ninth) in almost every bar; Göransson on Dm7, Bbmaj7, Gm(add9), C(add9). My takes 1 and 2 played triads.
+- **A figure that never stops:** Greenpath's rocking B–F#–E in 3/4; Dirtmouth's left hand climbing E2 B2 E3 F#3 G3 B3 G3 F#3 every bar; Cornfield's repeated octave Es; Göransson's violins running A Bb C E F D in eighths over cellos hammering one D in sixteenths.
+- **Time that moves:** Greenpath slows from 85 to 68 BPM across the piece; Can You Hear the Music speeds from 100 toward 212 (18 tempo changes in 96 bars).
+
+**What the recordings show:**
+- **Minor keys, E minor most of all:** Cornfield Chase, Mountains, Coward, No Time for Caution, Before Lights Out, Greenpath, Dirtmouth, A Window to the Past, Destruction, The Rumble of Scientific Triumph, Genos, Mister Impossible. D minor next (Colonel Lodbrok, Arcane's First Steps, Underneath the Spires, Dreamweaver).
+- **Two shapes, nothing in between:**
+  - *The swell from nothing:* Theme of Violet Evergarden +48 dB, Two Lives +33, Nightmare +29, Before Lights Out +27, Clavar la Espada +25, Greenpath +24, No Time for Caution +23, Colonel Lodbrok and The Rumble of Scientific Triumph +22. Most reach full within a minute.
+  - *The wall:* flat within 2–3 dB for minutes: Succession, Who is Queen?, Blood Code, Destruction, Logos Naki World, Gregorius. **All four Ushio tracks are walls** (Buddy Ryo, Smells Blood, Spoken Spell, William Hell: 6–8.5 dB of range), with the most notes per second of anything here (Buddy Ryo 6.4/s) and half their energy in the sub. The Devilman Crybaby feel the user wants is relentless, unbuilt intensity carried by pitched notes, not drums.
+- **The drop before the hit** (a fall of 12+ dB, then back): in about 25 tracks, densest in How I'd Kill (11), Heart of Steel (12), Lumière s'éteint (8), Dreamweaver (5), Arlekino (3, up to 24 dB deep), Inside (30 dB at 2:00, "the scariest build up and best drops").
+- **Endings that shut like a door** (20+ dB in a few seconds): Apple Seed, Another Name, Can You Hear the Music, Succession, William Hell, Spoken Spell, Smells Blood, Underneath the Spires, the Hunter x Hunter track.
+- **Two worlds of bass:** the electronic and hybrid tracks put 43–65 % of their energy under 60 Hz (Stars 65, Phantogram 56, Rät 55, Smells Blood 55, Blood Code 53, Inside 49, Avalon 47); the piano and orchestral ones almost none, 50–85 % in the middle (Grandma 85, Dagger 83, Greenpath 70).
+- **Rhythm without drums:** most orchestral favourites are under 10 % percussive yet busy (Cornfield Chase 5.5 notes/s at 3 % percussive). The pulse is a pitched ostinato.
+- **"Heavy strings" are low strings:** Colonel Lodbrok has 80 % of its energy under 250 Hz and almost nothing above 2 kHz.
+
+**The moments the user named:**
+- **Uzui Tengen at 0:22** ("JAW DROPPING"): the level jumps 16 dB in half a second (−26 to −10), brightness steps from 2.7 to 3.6 kHz and the pitch set changes, with no burst of hits. A bright layer arrives all at once, not a drum.
+- **Frieren the Slayer at 2:10** ("MIND BLOWING"): a held B and F# move to E, the level dips 5 dB for half a second and the brightness jumps from 1.6 to 1.9 kHz, then the notes start again at 2:12. A harmonic turn: a held fifth lands on a new root.
+- **Buckbeak's Flight** ("the slow let for a second"): a 12 dB dip at 0:57, back within seconds, then the second swell.
+
+**What take 3 (`dev/music/theme-strings.mjs`) took from this:** E minor; add9, maj7 and sus2 chords throughout; a piano alone at both ends; a wordless voice; Göransson's engine (sixteenths on the root, running violins); a swell of about 22 dB within the first minute; one beat of silence before the biggest hit; an electric sub pulse under the orchestra; a Frieren turn (two bars of A major in the last climb); a door-shut ending. The strings carry every big moment (VSCO 2 samples); the brass only growls inside the braams.
+
 ## Interstellar's score: what Zimmer did (2026-10-14, CS-020)
 
 **Asked:** "the theme I want you to hunt here is something Hans Zimmer esk, Interstellar" (after the first main theme read as "a typical grasslands, magical rpg. Not our interstellar year 7000").

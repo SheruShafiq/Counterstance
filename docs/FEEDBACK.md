@@ -15,6 +15,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-757 | "Why didn't you come up with this idea yourself when I said you are my sole pipeline for assets" | **owned** I kept rule 9 as a wall instead of questioning it when it capped the music; memory: question a constraint that caps quality |
 | FB-758 | "the theme I want you to hunt here is something Hans Zimmer esk, Interstellar" | **done** take 2; RESEARCH "Interstellar's score" |
 | FB-759 | "can we make a game... where the combat... is a music video too... the music dynamically matches your moves and situation.... that'd be SO SICK!" | **examined** CS-020: the player conducts, the music follows (never quantised, rule 6); waiting on the user's go for the first test |
+| FB-760 | On take 2: "The opening is very interesting with what I assume is a clock ticking approach? Don't think it's a great idea to take from Interstellar"; "Not a fan of the clocks concept..." | **rejected** the clock; take 3 has none |
+| FB-761 | "Also that's alot of organ?" | **done** take 3 has no organ |
+| FB-762 | "Iam a fan of heavy strings, braams I think the term is, choir, drum. I ws fully prepared for big strings at 1:10 but I think you are using massive horns???" | **done** take 3: sampled strings (VSCO 2) carry the theme, braams synthesized (dev/music/fx.py), choir, drums |
+| FB-763 | The four MIDI scores (Cornfield Chase, Greenpath, Dirtmouth, Can You Hear the Music) and a catalog of free MIDIs | **studied** dev/music/read-midi.mjs; RESEARCH "The user's music, measured" |
+| FB-764 | The 72 favourite tracks ("I have a bizzare music taste I know please don't judge. I hand wrote this whole list btw ... took me 4 days"), "delegate it to many haiku sub agents and then use yt-dlp" | **studied** 71 measured by 8 Haiku agents; RESEARCH "The user's music, measured" |
+| FB-765 | "Devil man cry baby vibe is roughly wht I want for this game" (on Ushio's Buddy Ryo and Smells Blood) | **noted** for CS-020: Ushio's tracks are walls, not builds (RESEARCH); take 3 only borrows the sub pulse so far |
 
 ## 2026-10-14 (chat): tips after the trailer, and a GDC talk on posing
 
