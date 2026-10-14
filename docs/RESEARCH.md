@@ -1826,5 +1826,11 @@ preview sits beside the list. Not built: a picture for the title when no fight i
   (FB-565), flat dust and debris, spark fans. **What we lack:** the body-only hold (the research bible's "presentation-only holds for co-op",
   CS-043 to 048, never built), the one-frame crescent smear ("blade arcs that linger", CI-15, not built), the colour wipe that reveals, and
   the world dimming during a held charge.
+- **The parkour (Coloso, 27.9 to 33.1 s), the posing** (the user: "did you learn nothing from the parkour pass? The posing?"; missed
+  in the first pass, which looked at it at 6 fps for effects): a grey mannequin with no effects that still reads, which is our ink-black
+  heroes' case exactly. A sprint with a near-150° stride, a slide onto one knee and a launch that is one straight line from foot to
+  head (frame 47), a tucked leap, a sprawled landing that skids 15 frames on a spread planted hand, a push up into a crouch that gathers
+  12 frames, a pencil-straight jump, a slow tucked turn at the apex while the sky goes to night, the arms overhead until the feet land,
+  a deep crouch held to the end. The rules drawn from it and the ronin are in `docs/guide/animation.md` (for CS-207).
 - **For our dark look:** his smears are black on grey; ours have to be the inverse (bright on black, amber or the moment's colour), and
   the flat dust becomes dark ink with an amber rim.
