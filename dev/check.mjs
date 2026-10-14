@@ -137,6 +137,11 @@ try {
   const missing = [...found].filter(([n]) => !doc.has(n)).map(([n, f]) => `${n} (js/${f})`);
   say(!missing.length, 'address switches', missing.length ? `not in docs/guide/testing.md, "Which browser": ${missing.join(', ')}` : `${found.size} switches, each in the testing guide's table`); }
 
+// 3b6. no Dock icon per headless run: a dev tool that launches Chromium itself (not through dev/headless.mjs) keeps the audio
+// service in the browser process, or each run is a Claude icon in the Mac's Dock (the user, 2026-10-14: "my dock looks crazy")
+{ const dir = path.join(ROOT, 'dev', 'tools'), bad = fs.readdirSync(dir).filter((f) => f.endsWith('.mjs')).filter((f) => { const t = fs.readFileSync(path.join(dir, f), 'utf8'); return /chromium\.launch\(/.test(t) && !/AudioServiceOutOfProcess/.test(t); });
+  say(!bad.length, 'no dock', bad.length ? `launches Chromium without --disable-features=AudioServiceOutOfProcess (dev/headless.mjs, noDock): ${bad.join(', ')}` : 'every dev tool\'s Chromium keeps out of the Dock'); }
+
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
 catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }

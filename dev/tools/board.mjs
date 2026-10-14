@@ -117,7 +117,7 @@ const out = path.join(SHOTS, `board_${name}.html`); fs.writeFileSync(out, html);
 
 // the pages as PNGs, in each look
 const pw = await import(path.join(ROOT, 'node_modules', 'playwright', 'index.mjs')).catch(() => import('playwright'));
-const br = await pw.chromium.launch({ headless: true }), pg = await br.newPage({ viewport: { width: 1300, height: 1800 } });
+const br = await pw.chromium.launch({ headless: true, args: ['--disable-features=AudioServiceOutOfProcess'] }), pg = await br.newPage({ viewport: { width: 1300, height: 1800 } });
 await pg.goto('file://' + out); await pg.evaluate(() => window.__ready);
 const made = [];
 for (const k of looks) {

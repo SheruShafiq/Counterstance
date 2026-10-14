@@ -19,7 +19,7 @@ const server = http.createServer((req, res) => { const p = path.join(ROOT, decod
   res.setHeader('Content-Type', TYPES[path.extname(p)] || 'application/octet-stream'); fs.createReadStream(p).pipe(res); });
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const pw = await import(path.join(ROOT, 'node_modules', 'playwright', 'index.mjs')).catch(() => import('playwright'));
-const br = await pw.chromium.launch({ headless: true, args: ['--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] }), pg = await br.newPage({ viewport: { width: 1600, height: 900 } });
+const br = await pw.chromium.launch({ headless: true, args: ['--disable-features=AudioServiceOutOfProcess', '--enable-gpu', '--ignore-gpu-blocklist', '--use-angle=metal'] }), pg = await br.newPage({ viewport: { width: 1600, height: 900 } });
 const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
 await pg.goto(`http://127.0.0.1:${server.address().port}/${rel}${q ? '?' + q : ''}`); await pg.waitForFunction(() => window.__ready && window.frame, null, { timeout: 90000 });
 const dur = await pg.evaluate(() => window.DUR), n = Math.round(dur * fps) + 1;

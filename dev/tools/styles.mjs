@@ -97,7 +97,7 @@ window.__ready = (async () => { await document.fonts.ready; const bases = {};
 </script></body></html>`;
 const out = path.join(SHOTS, 'styles.html'); fs.writeFileSync(out, html);
 const pw = await import(path.join(ROOT, 'node_modules', 'playwright', 'index.mjs')).catch(() => import('playwright'));
-const br = await pw.chromium.launch({ headless: true }), pg = await br.newPage({ viewport: { width: 2000, height: 1600 } });
+const br = await pw.chromium.launch({ headless: true, args: ['--disable-features=AudioServiceOutOfProcess'] }), pg = await br.newPage({ viewport: { width: 2000, height: 1600 } });
 await pg.goto('file://' + out); await pg.evaluate(() => window.__ready);
 const made = []; for (const id of ['p1', 'p2']) { const f = path.join(SHOTS, `styles_${id}.png`); await (await pg.$('#' + id)).screenshot({ path: f }); made.push(path.relative(ROOT, f)); }
 await br.close(); console.log(JSON.stringify({ sheet: path.relative(ROOT, out), pages: made }, null, 1));

@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), SHOTS = path.join(ROOT, 'dev', 'shots');
 const file = path.resolve(process.argv[2] || 'dev/maps/tombaugh-1.html'), name = path.basename(file, '.html');
 const pw = await import(path.join(ROOT, 'node_modules', 'playwright', 'index.mjs')).catch(() => import('playwright'));
-const br = await pw.chromium.launch({ headless: true }), pg = await br.newPage({ viewport: { width: 1800, height: 1400 } });
+const br = await pw.chromium.launch({ headless: true, args: ['--disable-features=AudioServiceOutOfProcess'] }), pg = await br.newPage({ viewport: { width: 1800, height: 1400 } });
 await pg.goto('file://' + file); await pg.evaluate(() => document.fonts.ready);
 const made = [], els = await pg.$$('.page');
 for (let i = 0; i < els.length; i++) { const f = path.join(SHOTS, `${name}_p${i + 1}.png`); await els[i].screenshot({ path: f }); made.push(path.relative(ROOT, f)); }

@@ -22,8 +22,19 @@ export function playwright() {
   let pw = null;
   try { pw = require('playwright'); } catch (e) { /* not local */ }
   if (!pw) try { pw = createRequire((process.env.PLAYWRIGHT_DIR || execFileSync('npm', ['root', '-g']).toString().trim()) + '/')('playwright'); } catch (e) { return null; }
-  if (!pw.__slotted) { pw.__slotted = true; for (const t of [pw.chromium, pw.webkit]) { const launch = t.launch.bind(t); t.launch = async (...a) => { await browserSlot(); return launch(...a); }; } }
+  if (!pw.__slotted) { pw.__slotted = true; for (const t of [pw.chromium, pw.webkit]) { const launch = t.launch.bind(t); t.launch = async (o = {}, ...a) => { await browserSlot(); return launch(t === pw.chromium ? { ...o, args: noDock(o.args) } : o, ...a); }; } }
   return pw;
+}
+
+// No Dock icon per run: on a Mac the headless shell's audio service, a process of its own, registers as a foreground app, and
+// macOS draws it with Claude's icon (the shell has no bundle, so it is put down to the app that started it); a day of runs filled
+// the Dock with them (the user, 2026-10-14: "my dock looks crazy if you spin up one too many headless browsers"). Audio inside
+// the browser process instead: measured, the run then has no Foreground process at all. Every chromium.launch through here gets it.
+// Chromium reads only the last --disable-features, so the lists are merged into one, not appended.
+export function noDock(args = []) {
+  const off = ['AudioServiceOutOfProcess'], rest = [];
+  for (const a of args) { const m = /^--disable-features=(.*)$/.exec(a); if (m) off.push(...m[1].split(',').filter(Boolean)); else rest.push(a); }
+  return [...rest, '--disable-features=' + [...new Set(off)].join(',')];
 }
 
 // One machine, a few browsers: every session's runs used to launch headless Chrome at once, and the user's MacBook Air (16 GB, no
