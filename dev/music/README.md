@@ -7,12 +7,13 @@ effects stay synthesized in `js/audio.js`.
 | File | What |
 |---|---|
 | `score.mjs` | The shared tools: notation (`"E5:3 B4:1 \| B5:4"`), chords (`Emadd9`, `Cmaj7`, `Dsus2`...), tracks, MIDI, the render |
-| `mix.py` | The mixer: each track's level and pan, one hall, the full mix and a stem per layer |
+| `mix.py` | The mixer: each track's level, pan and EQ, one hall (no lows sent into it), the full mix and a stem per layer |
 | `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse |
 | `theme.mjs` | Main theme take 1 (General MIDI; read as a fantasy RPG, FB-755) |
 | `theme-space.mjs` | Take 2 (Interstellar's approach; the clock and the organ rejected, FB-760, FB-761) |
 | `theme-strings.mjs` | Take 3 (strings, braams, choir, drums; RESEARCH "The user's music, measured") |
 | `theme-pluto.mjs` | Take 4, Tombaugh (take 3 was "waay too hopeful": the black-hole drone, the machine arpeggio, hexatonic minor chords, doom) |
+| `theme-zimmer.mjs` | Take 5 (take 4's world, Interstellar's engine: the rocking semitone over an arpeggio, one held note, swells; EQ per track) |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
 
