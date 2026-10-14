@@ -2,6 +2,22 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Interstellar's score: what Zimmer did (2026-10-14, CS-020)
+
+**Asked:** "the theme I want you to hunt here is something Hans Zimmer esk, Interstellar" (after the first main theme read as "a typical grasslands, magical rpg. Not our interstellar year 7000").
+
+**What the sources say:**
+- **The organ is the heart.** The 1926 four-manual Harrison & Harrison organ at Temple Church, London, played by Roger Sayer; Zimmer asked for it. Its pipes looked to him like rockets, and it works on air: it "breathes", for a film where every breath matters. It was first planned as a sample (the Salisbury organ in Hauptwerk); Zimmer wanted a real organist for the human element.
+- **A small ensemble:** 34 strings, 24 woodwinds, four pianos, a choir of 60 (London Voices), harp, tuned percussion, steel guitar, synths.
+- **It began as a tiny piece.** Nolan gave Zimmer a one-page letter (a fable about a father and his child, no plot) and one day. Zimmer wrote a four-minute piece for piano and organ overnight, "tiny, tiny little fragile"; Nolan built the film's heart on it, and it plays at the end.
+- **Harmony kept simple:** Zimmer: "It all resolves within three chords."
+- **The clock:** in "Mountains" (Miller's planet), each tick is a day passing on Earth: a plain, metronomic pulse that makes time dilation felt, broken by organ crashes and silences.
+- **A steady surging pulse**, compared by one critic to Philip Glass's *Koyaanisqatsi*; the score moves from gentle keyboard lines to huge organ "wall of sound" crescendos.
+
+**What I took for take 2** (dev/music/theme-space.mjs; my reading, not a quote): the organ as lead and as pedal; a piano figure in rocking eighths that never stops; four chords (Dm Bb F C); the motif slowed to two bars a note; layers added one at a time; a clock that ticks through the whole piece, slows to half rate at the end, and is the only thing left in the pause; the take-1 Phrygian Eb kept as one dark chord in the last climax. What made take 1 read as a fantasy RPG (my analysis): the shakuhachi and koto, a modal tune with a fast pentatonic shape, triads on a bright 80s pad.
+
+Sources: [Wikipedia, Interstellar (soundtrack)](https://en.wikipedia.org/wiki/Interstellar_(soundtrack)) · [Classic FM](https://www.classicfm.com/composers/zimmer/how-wrote-interstellar-music/) · [Den of Geek, Zimmer interview](https://www.denofgeek.com/us/movies/hans-zimmer/241533/hans-zimmer-talks-about-scoring-interstellar-and-why-batman-needs-a-new-theme) · [No Film School, the ticks in "Mountains"](https://nofilmschool.com/interstellar-music-timed-to-physics) · [Musique Fantastique](https://musiquefantastique.com/further-examinations/scoping-out-interstellar/) · [VI-Control, the organ samples](https://vi-control.net/community/threads/how-was-this-sound-in-interstellar-made.141460/)
+
 ## Tombaugh's ground: the real Pluto around the heart's western rim (2026-10-12, CS-030, CS-123)
 
 Asked: "lets layout a map, and it has to make sense with the actual layout of pluto and what we know about it alongside the canon." The full sheet with coordinates and links: `docs/refs/pluto-geo.md`. In short: the site, ~11°N 163°E on Sputnik Planitia's western shore (an estimate: the Gazetteer gives no rim coordinates), sits on the eastern edge of Viking Terra, between Baret Montes (129 km NW) and Hillary Montes (210 km SE). The western margin is chains of tilted water-ice blocks up to 40 km across and 5 km high, ending at a level nitrogen-ice "shoreline"; the plain lies 2.5-3.5 km below, in convection cells 10-40 km across that move a few cm a year, water-ice blocks drifting at their edges. Build on water ice (bedrock), never on the nitrogen plain (it flows and sublimates). 37-42 K, ~10 µbar, ~20 blue haze layers above 200 km. In 7755 the noon Sun stands ~54° high at ~60-70 lux (200 full Moons), the day ~3.6 Earth days and the night ~2.7. **The horizon is the catch:** Pluto is so small that a standing person sees 2.2 km; no named feature shows from the town; from the rim's edge, though, the white plain runs ~84 km out.

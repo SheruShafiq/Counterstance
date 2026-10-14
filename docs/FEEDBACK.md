@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-14 (chat): music written as a score, the main theme, a score that follows the fight
+
+| # | The user | Status |
+|---|---|---|
+| FB-753 | "Could you not hypothetically make music or sound effects using straight up just actual tools like FL studio ... write music as musical notes sheet. You become quite litteraly an orchestrator" | **done** dev/music/: a score in code, rendered with sampled instruments (FluidSynth, MuseScore General); sound effects stay synthesized |
+| FB-754 | "yea use whatever the hell you want" (sampled instruments, for music) | **settled** rule 9's "no recorded sounds" no longer binds the music; sound effects unchanged |
+| FB-755 | On take 1 (dev/music/theme.mjs): "better than any music you have made so far ... sounds a bit early 80s with the synth waves. Also love the teeny tiny bits of heavy strings you introduced at 0:28 ... a better fit for a typical grasslands, magical rpg. Not our interstellar year 7000" | **done** take 2 (dev/music/theme-space.mjs); the 0:28 cellos' ostinato noted as liked |
+| FB-756 | "You reckon its the instruments limitations? If you had somehow access to more instruments maybe?" | **answered** mostly the writing (shakuhachi, koto, a modal tune, the halo pad), partly the General MIDI bank; better free banks next if take 2's writing is right |
+| FB-757 | "Why didn't you come up with this idea yourself when I said you are my sole pipeline for assets" | **owned** I kept rule 9 as a wall instead of questioning it when it capped the music; memory: question a constraint that caps quality |
+| FB-758 | "the theme I want you to hunt here is something Hans Zimmer esk, Interstellar" | **done** take 2; RESEARCH "Interstellar's score" |
+| FB-759 | "can we make a game... where the combat... is a music video too... the music dynamically matches your moves and situation.... that'd be SO SICK!" | **examined** CS-020: the player conducts, the music follows (never quantised, rule 6); waiting on the user's go for the first test |
+
 ## 2026-10-14 (chat): tips after the trailer, and a GDC talk on posing
 
 | # | The user | Status |
