@@ -46,7 +46,10 @@ const Gfx = {
   // ── applying ──
   apply() { this.applyRes(); this.applyAA(); this.applyBloom(); },
   pixelRatio() {
-    const dpr = window.devicePixelRatio || 1, h = RES_H[Settings.get('resH')] ?? 1440, cssH = Math.max(1, window.innerHeight || 720);
+    // the screen's own pixels at any page zoom where the browser tells (util.js PixelBox): at Native, or capped at the screen, the canvas then
+    // lands exactly on the screen's grid instead of being resampled (2026-10-14)
+    if (!this.exactPR && R.renderer && typeof PixelBox !== 'undefined') this.exactPR = PixelBox.watch(R.renderer.domElement, () => this.applyRes());
+    const dpr = (this.exactPR && this.exactPR()) || window.devicePixelRatio || 1, h = RES_H[Settings.get('resH')] ?? 1440, cssH = Math.max(1, window.innerHeight || 720);
     return Math.max(0.25, (h > 0 ? Math.min(dpr, h / cssH) : dpr) * (Settings.get('dynRes') ? this.dyn : 1));
   },
   applyRes() {

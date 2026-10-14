@@ -17,6 +17,24 @@ let DEV_HOST = typeof location === 'undefined' || (!/[?&]public\b/.test(location
 // straight to the menu with no intro, the first time too (title.js, route.js), no What's New (whatsnew.js), no shader question (gfx.js).
 // ?sound=1, ?intro=1, ?news=1, ?burn=1 bring one back to test it on purpose. (The harness, navigator.webdriver, has its own switches.)
 const AGENT = typeof navigator !== 'undefined' && typeof location !== 'undefined' && (/\bClaude\//.test(navigator.userAgent || '') || /[?&]agent\b/.test(location.search));
+// Page zoom (2026-10-14, the user: the title's lines went "poorly aliased" until Cmd+0; Chrome keeps a zoom per site): at 90% a Mac's
+// 2 pixels per CSS pixel become 1.8, the canvases drew to a grid that wasn't the screen's and were resampled, and 1-pixel lines broke up.
+// PixelBox.watch(canvas, fn): the canvas's exact screen pixels per CSS pixel where the browser tells (Chrome's device-pixel-content-box;
+// Safari has none: null, the old way), so a canvas can draw to the screen's own grid at any zoom. (+0.01: three floors width × ratio)
+const PixelBox = {
+  watch(canvas, onChange) { let pr = null; if (typeof ResizeObserver === 'undefined' || !canvas) return () => pr;
+    try { new ResizeObserver((es) => { const e = es[0], b = e.devicePixelContentBoxSize && e.devicePixelContentBoxSize[0], c = e.contentBoxSize && e.contentBoxSize[0]; if (!b || !c || !c.inlineSize) return;
+      const v = (b.inlineSize + 0.01) / c.inlineSize; if (pr === null || Math.abs(v - pr) > 1e-3) { pr = v; if (onChange) onChange(pr); } }).observe(canvas, { box: 'device-pixel-content-box' }); } catch (e) { /* no device-pixel box: the old way */ }
+    // trusted only near the page's own ratio (which already holds the zoom): it's a correction of the rounding, never a different scale (an
+    // emulated screen in the harness reported 1 at a 2× page and the title dropped to 1×)
+    return () => (pr && typeof devicePixelRatio === 'number' && Math.abs(pr / devicePixelRatio - 1) < 0.1 ? pr : null); },
+};
+// and the zoom itself kept off the page's own keys: Cmd/Ctrl + and -, and a trackpad pinch (a wheel with Ctrl), so play can't zoom it by
+// accident; Cmd+0 still resets. The View menu and a zoom kept from before can't be blocked in a browser: the shells will lock it (CS-204)
+if (typeof window !== 'undefined' && window.addEventListener) {
+  window.addEventListener('keydown', (e) => { if ((e.metaKey || e.ctrlKey) && /^(Equal|Minus|NumpadAdd|NumpadSubtract)$/.test(e.code)) e.preventDefault(); }, true);
+  window.addEventListener('wheel', (e) => { if (e.ctrlKey) e.preventDefault(); }, { passive: false, capture: true });
+}
 const agentWants = (k) => typeof location !== 'undefined' && new RegExp(`[?&]${k}=1\\b`).test(location.search);
 // Everything marked data-dev (bare: the key bindings' data-dev="kb"/"pad" is their device) in index.html (pause rows, settings rows, Playground buttons, the title's viewer) hidden off the dev host, and put
 // back when it returns (the check). Rows that hide themselves for their own reasons also ask DEV_HOST (shell.js p-try, playground.js pg-cs)
