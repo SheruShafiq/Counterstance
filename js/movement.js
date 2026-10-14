@@ -336,7 +336,7 @@ Object.assign(Player, {
     const prev = this.runPhase;
     this.runPhase += (this.def.gaitRate ? this.def.gaitRate(this, sp) : gaitRate(sp)) * dt; // the cadence that keeps a planted foot planted (anims.js; a hero's own: moves.js)
     if (Math.floor(prev / Math.PI) !== Math.floor(this.runPhase / Math.PI)) {
-      Sound.step(0, clamp01((sp - 6) / 10));
+      if (this.time - (this.atkEndAt ?? -9) > 0.25) Sound.step(0, clamp01((sp - 6) / 10)); // (not while the legs are still coming out of a cut: attacks on the move cancel into the run between presses, and its steps sounded through the combo, the user, 2026-10-13: "The footsteps audio continues ... mid walk attack")
       if (this.onGround && sp > 3) this.splash(this.x, this.y, this.z, sp > 9 ? 4 : 2, 0.8 + sp * 0.04);
       if (this.state === 'wallrun' && this.wallN) { // a foot on the wall: grit and a spark
         const [nx, nz] = this.wallN;

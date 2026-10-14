@@ -41,6 +41,12 @@ http.createServer((req, res) => {
     const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => { const dir = path.join(ROOT, 'dev', 'moments'); fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, path.basename(url.searchParams.get('name') || 'cs-moment') + '.json'), Buffer.concat(ch)); res.end('ok'); }); return;
   }
+  if (req.method === 'GET' && url.pathname === '/moments') { // the moments saved here, newest first, for the game's own list (js/theatre.js: Pause → Watch a moment)
+    const dir = path.join(ROOT, 'dev', 'moments'), out = [];
+    try { for (const f of fs.readdirSync(dir)) { if (!f.endsWith('.json')) continue; const st = fs.statSync(path.join(dir, f)); let m = {}; try { m = JSON.parse(fs.readFileSync(path.join(dir, f), 'utf8')); } catch (e) { /* unreadable: listed by name */ }
+      out.push({ name: f, at: st.mtimeMs, size: st.size, note: m.note || '', hero: m.hero || '', mode: m.mode || '', secs: m.segs ? Math.round(m.segs.reduce((a, g) => { const f = g.f || [], d = f.slice(1).map((r, i) => r[0] - f[i][0]).sort((x, y) => x - y); return a + (d.length ? f.length * d[d.length >> 1] / 1000 : 0); }, 0)) : 0 }); } } catch (e) { /* no folder yet */ } // (secs: the frames times their typical interval: a 120 Hz screen records twice the frames, and the clock runs on through pauses)
+    out.sort((a, b) => b.at - a.at); res.setHeader('Content-Type', TYPES['.json']); res.setHeader('Cache-Control', 'no-store'); res.end(JSON.stringify(out)); return;
+  }
   if (req.method === 'POST' && url.pathname === '/defaults') { // a setting or a Tuning number changed in play on localhost (js/input.js DefaultsSync): into js/defaults.js
     const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => {
       try { res.setHeader('Content-Type', TYPES['.json']); res.end(JSON.stringify(writeDefaults(JSON.parse(Buffer.concat(ch).toString())))); } catch (e) { res.statusCode = 400; res.end(String(e.message)); }

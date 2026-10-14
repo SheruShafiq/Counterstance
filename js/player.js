@@ -99,7 +99,7 @@ const Player = {
     // A fresh start is a clean slate (CS-179): the hero's clock starts again and nothing it remembers is "a moment ago". A restart
     // carried these over (the next parry's side and variant, a backstep, the stride's phase, when you last parried or dashed), so a
     // retry's first parry could play unlike the first run's, and repeat runs of a test drifted (the checks put them back by hand).
-    Object.assign(this, { time: 0, lastParryAt: -9, prevParryAt: -9, lastDashAt: -9, relAt: -9, stepAt: -9, stepE: null, mendDryAt: 0, chiburiAt: 0, attackDownAt: -1,
+    Object.assign(this, { time: 0, lastParryAt: -9, prevParryAt: -9, atkEndAt: -9, lastDashAt: -9, relAt: -9, stepAt: -9, stepE: null, mendDryAt: 0, chiburiAt: 0, attackDownAt: -1,
       hitTick: -1, hitsThisTick: 0, caught: false, backstep: false, runPhase: 0, parrySide: 0, parryVar: 0, preDashSpeed: 0, rimPulse: 0,
       exert: 0, breathPh: 0, turn: 0, bankK: 0, rock: 0, rockV: 0, lookY: 0, lookP: 0, accelLean: 0, _h: undefined, _fv: undefined }); // (how they carry themselves, fresh: manner, anims.js)
     this.smear.holdUntil = 0;
@@ -374,8 +374,8 @@ const Player = {
     this.move(dt);
     if (this.comboQueued && at.t >= def.cancel) { const next = this.nextStringKey(); if (next && (this.onGround === this.groundString().includes(next))) { this.startAttack(next, mv); return; } }
     if (at.t > def.active[1] && this.onGround && Input.peek('jump', 0.12)) { Input.take('jump'); this.state = 'free'; this.attack = null; this.jump(MV.JUMP); return; }
-    if (at.t >= def.cancel && Math.hypot(mv[0], mv[1]) > 0.3 && !this.comboQueued) { this.state = 'free'; this.attack = null; this.anim.setProc(procRun, 0.12); return; }
-    if (this.anim.done) { this.state = 'free'; this.attack = null; this.combo = 0; }
+    if (at.t >= def.cancel && Math.hypot(mv[0], mv[1]) > 0.3 && !this.comboQueued) { this.state = 'free'; this.attack = null; this.atkEndAt = this.time; this.anim.setProc(procRun, 0.12); return; }
+    if (this.anim.done) { this.state = 'free'; this.attack = null; this.combo = 0; this.atkEndAt = this.time; }
   },
   inSector(e, range, halfDeg) {
     const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz);

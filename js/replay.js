@@ -134,16 +134,22 @@ const Replay = {
     const data = this.pack(m), json = JSON.stringify(data), d = new Date(), z = (n) => String(n).padStart(2, '0'), stamp = `${d.getFullYear()}${z(d.getMonth() + 1)}${z(d.getDate())}-${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}`, name = `cs-moment-${stamp}-${data.hero}`;
     const say = (text) => HUD.notes.push({ text, t: 0, color: '#e8e0d8' });
     try {
-      if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { const r = await fetch('/moment?name=' + name, { method: 'POST', body: json }); if (r.ok) { say('MOMENT SAVED · dev/moments/' + name); return; } }
+      if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) { const r = await fetch('/moment?name=' + name, { method: 'POST', body: json }); if (r.ok) { this.toast(`Saved: dev/moments/${name}.json`, 'Watch it from Pause → Watch a moment file (it lists them all), or ask Claude to look at it.'); return; } }
     } catch (e) { /* not the dev server: a file instead */ }
     let blob = new Blob([json], { type: 'application/json' }), file = name + '.json';
     if (typeof CompressionStream !== 'undefined') { try { blob = await new Response(blob.stream().pipeThrough(new CompressionStream('gzip'))).blob(); file += '.gz'; } catch (e) { /* plain */ } }
     const f = new File([blob], file, { type: blob.type || 'application/gzip' });
-    if (Touch.on && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Counterstance moment' }); say('MOMENT SHARED'); return; } catch (e) { /* cancelled: download instead */ } }
+    if (Touch.on && navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: 'Counterstance moment' }); this.toast('Moment shared', file); return; } catch (e) { /* cancelled: download instead */ } }
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-    say('MOMENT SAVED · ' + file);
+    this.toast(`Saved: ${file}`, 'In your downloads. Open it here with Pause → Watch a moment file, or send it to Claude.');
   },
 
+  // a saved moment says so, plainly, for a few seconds (2026-10-13, the user: "I tried to save the moment, nothing happened, it just took a note
+  // and that's it": a HUD note in the corner was all there was)
+  toast(head, sub) {
+    let t = document.getElementById('mo-toast'); if (!t) { t = document.createElement('div'); t.id = 'mo-toast'; t.style.cssText = 'position:fixed;left:50%;bottom:9vh;transform:translateX(-50%);z-index:9999;width:min(560px,calc(100vw - 32px));background:#050505;border:1px solid #3a3a3a;padding:12px 16px;font:13px "JetBrains Mono",monospace;color:#e8e0d8;pointer-events:none;transition:opacity .4s'; document.body.appendChild(t); }
+    t.innerHTML = `<div style="color:#fff;font-weight:600;letter-spacing:.06em">${head.replace(/</g, '&lt;')}</div><div style="opacity:.6;margin-top:4px">${sub.replace(/</g, '&lt;')}</div>`; t.style.opacity = '1'; clearTimeout(this.toastT); this.toastT = setTimeout(() => { t.style.opacity = '0'; }, 5000);
+  },
   // ── playing back: begin(moment) starts the fight as it started; step() plays the next frame. The harness steps it as fast as it
   // can (dev/tools/moment.mjs); live(), from the game's own frames, plays it in time (the replay theatre) ──
   begin(m, segIdx) {

@@ -1291,6 +1291,7 @@ check('theatre', () => {
   Theatre.freeCam(); __run(0.1); Theatre.step(-1); __run(4, () => !Theatre.busy); const back = Replay.playing.i; Theatre.step(1);
   if (back !== Theatre.win.to - 1 || Replay.playing.i !== Theatre.win.to) bad.push(`a frame back ${back}, on ${Replay.playing.i}`);
   Theatre.leave(); __run(6, () => !Theatre.on);
+  { const v = document.getElementById('th-veil'); if (v && v.style.display !== 'none') bad.push('the rewind\'s veil stayed up'); if (HUD.notes.length) bad.push(`${HUD.notes.length} HUD notes left from the replay`); }
   const now = [Player.x, Player.z, Player.hp, Enemies.list.map((e) => e.hp).join('/')].join(' ');
   if (Theatre.on || Game.state !== 'paused' || !Replay.rec || now !== at) bad.push(`back in the fight: ${Game.state}, ${now === at ? 'the same' : at + ' → ' + now}`);
   Game.resume(); for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(0.25); }
@@ -1445,4 +1446,15 @@ check('parryCap', () => {
     if (!/_freeze\(t, PARRY_FREEZE_CAP\)/.test(String(Deflect.fx))) bad.push('the parry no longer passes the cap to Time.freeze');
   } finally { Settings.v.hitstop = hs0; Time.reset(); }
   return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'a heavy parry stops at 55 ms at hit-stop 1, 1.5 and 2; a kill still scales' };
+});
+
+// ── No footsteps through a combo on the move (2026-10-13, FB-684: "The footsteps audio continues on Vee's default moveset even if am mid walk
+// attack"): attacks on the move cancel into the run between presses, and the run's steps sounded in the gaps; none now within a quarter
+// second of a cut ending (movement.js stride, player.js atkEndAt) ──
+check('stepsInCombo', () => {
+  const m0 = Variant.v.veeMotion; Variant.v.veeMotion = 'off'; if (Menu.cur) Menu.close(); if (Game.state === 'paused') Game.resume(); const P = fresh(); if (Menu.cur) Menu.close(); P.setHero('vee', true); place(-95, 10, Math.PI); Cam.yaw = 0; const near = [], st0 = Sound.step; let n = 0; // (her default moveset, as reported; an earlier check can leave the pause menu holding the keys)
+  Sound.step = function (...a) { n++; const since = P.time - (P.atkEndAt ?? -9); if (since < 0.25) near.push(since.toFixed(2)); return st0.apply(this, a); };
+  try { hold('KeyW', true); __run(0.5); for (let i = 0; i < 6; i++) { tap('Mouse0'); __run(0.22); } __run(0.3); } finally { hold('KeyW', false); Sound.step = st0; Variant.v.veeMotion = m0; }
+  if (!n) near.push('no steps at all: the run never happened'); // (so it can't pass by not running: on 2026-10-14 that found atkEndAt surviving a restart, every step muted after it)
+  return { ok: !near.length, detail: near.length ? `steps ${near.join(', ')} s after a cut` : `${n} steps in a run with six cuts, none within 0.25 s of a cut ending` };
 });
