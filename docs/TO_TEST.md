@@ -3,6 +3,18 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## The animation loop's first pieces: three developer options (2026-10-15; CS-238)
+
+On localhost (developer mode), pause → **Try options → Vee** (the first two) and **→ Both** (the third). Checked by script: with all three
+off, both heroes play exactly as before (the fingerprint: every channel and joint, 30 segments); what only your eyes can say:
+- [ ] **Vee: the legs → Clyde's way:** walk, run, sprint (Shift), the charged sprint (hold to coil, let go). Her feet now plant and roll
+      onto the toes into a push-off, the knee drives through, the stance sits behind her hips (no sitting back), the arms lag and dip at
+      each footfall; her fast steps and the coil are as today. Closer to Clyde's, or still sad? (Q166, FB-783)
+- [ ] **Vee: the frame a hit holds → The fastest frame:** her first slash on a ronin, a few times each way. The freeze holds the blade at
+      full speed (0.12 s into the cut) instead of just after it slows (0.14 s). More power, or does the cut stop short? (Q163, FB-787)
+- [ ] **The limbs' limits → Soft and floored:** ordinary fighting, getting hit, climbing a ledge. Arms and legs ease into straight
+      instead of snapping, and no elbow or knee folds past a body's range (hurt's elbow was 16°, the ledge climb's knee 21°).
+
 ## Embodied combat — developer options on main (2026-10-15, CS-234)
 
 Use the same current main build on both machines (protocol 17; refresh both after updating). On the remote preview, unlock developer mode at `#dev` first (main’s existing gate); localhost already has it. Pause → **Try options → Both**; all three rows start at **Today's**.

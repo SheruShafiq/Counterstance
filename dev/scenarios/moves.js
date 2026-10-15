@@ -54,6 +54,9 @@ if (ONLY.includes('jump')) { fresh(); hold('KeyW', true); __run(1); hold('Space'
 if (ARGS.xray) { // the sticks: a stride of each gait, a stop, a jump, a strafe from the front
   fresh(); P.walkToggle = true; hold('KeyW', true); __run(1.2); xstrip('walk', 0.9, 12); hold('KeyW', false); await page('xwalk');
   fresh(); hold('KeyW', true); __run(1.2); xstrip('run', 0.6, 12); hold('KeyW', false); xstrip('stop', 0.6, 6); await page('xrun');
+  // the sprint and the charged rush (2026-10-15, CS-238's pilot: the user, "No charged sprint, or Vee's whole locomotion"): a tap of Shift
+  // latches the sprint; held while sprinting it coils, let go it bursts
+  fresh(); hold('KeyW', true); __run(0.3); tap('ShiftLeft'); __run(1.5); xstrip(`sprint ${Math.hypot(P.vx, P.vz).toFixed(0)} m/s`, 0.5, 6); hold('ShiftLeft', true); __run(1.1); xstrip('coil', 0.2, 3); hold('ShiftLeft', false); __run(0.35); xstrip(`rush ${Math.hypot(P.vx, P.vz).toFixed(0)} m/s`, 0.45, 9); hold('KeyW', false); await page('xsprint');
   fresh(); hold('KeyS', true); __run(1.2); xstrip('back', 0.6, 6); hold('KeyS', false); fresh(); hold('KeyD', true); __run(1.2); xstrip('strafe', 0.6, 6, 'front'); hold('KeyD', false); await page('xback');
   fresh(); __run(0.8); XR.o = { x: P.x, z: P.z }; const yw = P.yaw; XR.trail.R.length = XR.trail.L.length = 0; for (let i = 0; i < 12; i++) { __run(0.1, () => { Cam.yaw += 1.6 / 60; }); const k = P.yaw; P.yaw = yw; xray(`turn ${Math.round((k - yw) * 57.3)}° (top)`, 'top'); P.yaw = k; } XR.o = null; await page('xpivot');
   fresh(); hold('KeyW', true); __run(1); hold('Space', true); __run(1 / 60); hold('Space', false); XR.trail.R.length = XR.trail.L.length = 0; for (let i = 0; i < 24; i++) { __run(1 / 30); xray(`jump ${Math.round((i + 1) * 33)} vy ${P.vy.toFixed(0)}`); } hold('KeyW', false); await page('xjump');
