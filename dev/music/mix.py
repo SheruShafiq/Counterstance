@@ -72,6 +72,19 @@ def tapestop(y, st):
     return out
 
 tracks = [(t, tapestop(gate(eq(load(t['wav']), t.get('eq')), t.get('gate_open', []), t.get('gate_ranges', [])), t.get('stop'))) for t in spec['tracks']]
+# sidechain ducking: a track with "duck": {"by": <track name>, "db": 6, "release": 0.12} dips when that track hits (the bass
+# and pads under the kick: the low end stops fighting; 2026-10-15, "be ... cleaner with our layering and volume control")
+def follower(y, attack=0.002, release=0.08):
+    x = np.abs(y).max(axis=1); a = np.exp(-32 / (SR * attack)); r = np.exp(-32 / (SR * release)); e = np.zeros(len(x)); v = 0.0  # per 32-sample step
+    for i in range(0, len(x), 32):  # in 32-sample steps: fast enough, smooth enough
+        p = x[i:i + 32].max(); v = a * v + (1 - a) * p if p > v else r * v; e[i:i + 32] = v
+    return e / max(e.max(), 1e-9)
+byname = {t.get('name'): y for t, y in tracks}
+for k, (t, y) in enumerate(tracks):
+    d = t.get('duck')
+    if d and d.get('by') in byname:
+        key = byname[d['by']]; env = np.zeros(len(y)); m = min(len(y), len(key)); env[:m] = follower(key[:m], release=d.get('release', 0.08))[:m] ** 1.5  # a curve: deep on the hit, back by mid-beat
+        tracks[k] = (t, y * (10 ** (-d.get('db', 6) * env / 20))[:, None])
 n = max(len(y) for _, y in tracks) + int(SR * hall.get('rt60', 2.8) * 1.3)
 ir = impulse(hall.get('rt60', 2.8), hall.get('predelay', 0.025)); wet = hall.get('wet', 0.32)
 stems = {}
@@ -84,6 +97,10 @@ for t, y in tracks:
         for c in range(2): dry[:, c] += fftconvolve(mono, ir[:, c])[:n]
     st = t.get('stem', 'all'); stems[st] = stems.get(st, 0) + dry
 full = sum(stems.values())
+# glue: a gentle bus compressor on the full mix (the stems stay uncompressed for the game's live mixing)
+if spec.get('glue', True):
+    import pedalboard
+    full = pedalboard.Pedalboard([pedalboard.Compressor(threshold_db=spec.get('glue_db', -16), ratio=2.0, attack_ms=15, release_ms=180)])(full.T.astype(np.float32), SR).T
 last = np.max(np.nonzero(np.max(np.abs(full), axis=1) > 1e-4)) + SR // 2
 name = spec['name']; out = spec['out']
 sf.write(f'{out}/{name}.wav', full[:last], SR, subtype='FLOAT')

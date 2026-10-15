@@ -13,25 +13,25 @@ if [ "$(uname)" = Darwin ]; then BANKS="${MUSIC_BANKS:-$HOME/Library/Audio/Sound
 SFIZZ_SRC="${SFIZZ_SRC:-$HOME/src/sfizz}"
 say() { printf '\n== %s\n' "$*"; }
 
-say "1/7 tools: fluidsynth, ffmpeg, cmake, yt-dlp, git"
+say "1/8 tools: fluidsynth, ffmpeg, cmake, yt-dlp, git"
 if [ "$(uname)" = Darwin ]; then
   for f in fluid-synth ffmpeg cmake yt-dlp; do brew list --versions "$f" >/dev/null 2>&1 || brew install "$f"; done
 else
   sudo apt-get update -qq && sudo apt-get install -y -qq fluidsynth ffmpeg cmake yt-dlp git build-essential python3-venv libsndfile1
 fi
 
-say "2/7 python: dev/.venv with librosa, soundfile, scipy, mido"
+say "2/8 python: dev/.venv with librosa, soundfile, scipy, mido"
 [ -x "$ROOT/dev/.venv/bin/python" ] || python3 -m venv "$ROOT/dev/.venv"
 "$ROOT/dev/.venv/bin/python" -c "import librosa, soundfile, scipy, mido, pedalboard" 2>/dev/null || "$ROOT/dev/.venv/bin/pip" install -q librosa soundfile scipy mido pedalboard
 
-say "3/7 MuseScore General (General MIDI bank, MIT, ~200 MB)"
+say "3/8 MuseScore General (General MIDI bank, MIT, ~200 MB)"
 mkdir -p "$BANKS/musescore"
 SF2="$BANKS/musescore/MuseScore_General.sf2"
 if [ ! -s "$SF2" ] || [ "$(wc -c < "$SF2")" -lt 100000000 ]; then
   curl -fL --retry 3 -o "$SF2" https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2
 fi
 
-say "4/7 VSCO 2 Community Edition (orchestra, CC0, ~2.3 GB): the SFZ branch, samples and .sfz files together"
+say "4/8 VSCO 2 Community Edition (orchestra, CC0, ~2.3 GB): the SFZ branch, samples and .sfz files together"
 V="$BANKS/vsco2"
 [ -d "$V/.git" ] || git clone --depth 1 --branch SFZ https://github.com/sgossner/VSCO-2-CE.git "$V"
 if [ ! -f "$V/ViolinEnsSusVib.sfz" ]; then  # an older clone of master has the samples but not the .sfz files: fetch only those (small)
@@ -39,7 +39,7 @@ if [ ! -f "$V/ViolinEnsSusVib.sfz" ]; then  # an older clone of master has the s
     while read -r f; do curl -fsSL -o "$V/$f" "https://raw.githubusercontent.com/sgossner/VSCO-2-CE/SFZ/$f"; done
 fi
 
-say "5/7 sfizz_render 1.2.3, built from source (plays the .sfz banks)"
+say "5/8 sfizz_render 1.2.3, built from source (plays the .sfz banks)"
 BIN="$SFIZZ_SRC/build/library/bin/sfizz_render"
 if [ ! -x "$BIN" ]; then
   [ -d "$SFIZZ_SRC/.git" ] || git clone -q --depth 1 --recursive --branch 1.2.3 https://github.com/sfztools/sfizz.git "$SFIZZ_SRC"
@@ -51,7 +51,7 @@ if [ ! -x "$BIN" ]; then
   cmake --build "$SFIZZ_SRC/build" --target sfizz_render -j "$(getconf _NPROCESSORS_ONLN)"
 fi
 
-say "6/7 Surge XT 1.3.4 (synth, open source): the VST3 into your plug-in folder, its patches and wavetables into its data folder"
+say "6/8 Surge XT 1.3.4 (synth, open source): the VST3 into your plug-in folder, its patches and wavetables into its data folder"
 if [ "$(uname)" = Darwin ]; then
   VST3="$HOME/Library/Audio/Plug-Ins/VST3"; SDATA="$HOME/Library/Application Support/Surge XT"
   if [ ! -d "$VST3/Surge XT.vst3" ]; then
@@ -69,7 +69,12 @@ else
   echo "Surge XT on Linux: install the .deb from github.com/surge-synthesizer/releases-xt and point vst.py at its VST3 (untested)."
 fi
 
-say "7/7 check"
+say "7/8 more instruments: a sampled 1977 Rhodes (jRhodes3c, sfz) and drum machines (TidalCycles Dirt-Samples), made into kits"
+[ -d "$BANKS/jrhodes3c/.git" ] || git clone -q --depth 1 https://github.com/sfzinstruments/jlearman.jRhodes3c.git "$BANKS/jrhodes3c"
+[ -d "$BANKS/dirt-samples/.git" ] || git clone -q --depth 1 https://github.com/tidalcycles/Dirt-Samples.git "$BANKS/dirt-samples"
+MUSIC_BANKS="$BANKS" "$ROOT/dev/.venv/bin/python" "$ROOT/dev/music/kits.py"
+
+say "8/8 check"
 fluidsynth --version | head -1
 "$BIN" --help | head -1
 "$ROOT/dev/.venv/bin/python" -c "import librosa; print('librosa', librosa.__version__)"
