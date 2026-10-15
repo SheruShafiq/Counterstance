@@ -69,9 +69,10 @@ else
   echo "Surge XT on Linux: install the .deb from github.com/surge-synthesizer/releases-xt and point vst.py at its VST3 (untested)."
 fi
 
-say "7/8 more instruments: a sampled 1977 Rhodes (jRhodes3c, sfz) and drum machines (TidalCycles Dirt-Samples), made into kits"
+say "7/8 more instruments: the Salamander grand piano, a sampled 1977 Rhodes (jRhodes3c, sfz) and drum machines (TidalCycles Dirt-Samples), made into kits"
 [ -d "$BANKS/jrhodes3c/.git" ] || git clone -q --depth 1 https://github.com/sfzinstruments/jlearman.jRhodes3c.git "$BANKS/jrhodes3c"
 [ -d "$BANKS/dirt-samples/.git" ] || git clone -q --depth 1 https://github.com/tidalcycles/Dirt-Samples.git "$BANKS/dirt-samples"
+[ -d "$BANKS/salamander/.git" ] || git clone -q --depth 1 https://github.com/sfzinstruments/SalamanderGrandPiano.git "$BANKS/salamander"   # a grand piano, CC-BY 3.0 (Alexander Holm), 1.4 GB via LFS
 MUSIC_BANKS="$BANKS" "$ROOT/dev/.venv/bin/python" "$ROOT/dev/music/kits.py"
 
 say "8/8 check"
