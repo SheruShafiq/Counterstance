@@ -48,3 +48,23 @@ A piece is a JavaScript file that declares its tracks and writes notes (`dev/mus
   "a lot of organ".
 - Their 72 favourites, measured: RESEARCH "The user's music, measured". Every line of their music feedback: FEEDBACK
   FB-753 onward.
+
+## The violins the user loves (measured from their seven tracks, 2026-10-15)
+
+The user sent seven tracks for their violins (`dev/refs/music/user-violins/`: Apple Seed and YouSeeBIGGIRL, Can You Hear
+the Music, Die Mittsommernacht-Fantasie, Rondo Across Countless Kalpas and three they named "Modern orchestra done right with
+hints of devil man", "Violin + drums combo", "Incredible sounding piano and violin combo"). Every take with a solo or high
+lyrical violin was rejected ("stereotypical violin", "that specific violin sound. It's so bad"), and every VSCO rendering
+"feel[s] like ... Early 90s anime. Like ancient." What theirs do (`violin-lines.py`, `production.py`; pitch tracked in full
+mixes, so approximate):
+- **Low and middle register:** the violin's median pitch is A3–E4 in six of seven (on the G and D strings), not the sweet
+  E5–C6 our sketches used. Only "Violin + drums" sits high (median G5).
+- **Busy and rhythmic, rarely held:** 35–50% of notes are under 0.15 s, only 2–12% over 0.6 s; 1.6–3.1 notes a second.
+- **Steps with semitone neighbours and chromatic climbs** (50–77% steps): Rondo climbs C C# D Eb E; "Modern orchestra" rocks
+  G–Ab; Apple Seed wiggles E Eb E Eb D. The same semitone Devilman lives on.
+- **Harmony moving almost every bar** (65–90% of bars change).
+- **Produced modern:** narrow and correlated (side/mid 0.26–0.63), body below 2 kHz (2–12% at 2–5 kHz), clean attacks
+  (energy 80–400 ms after an onset below the onset: 0.81–0.99), little swell (3–6 dB), real vibrato (4.9–6.9 Hz, 8–16
+  cents). VSCO's sustain samples swell slowly from silence (strings_modern.py cuts that); even fixed, the user found them
+  dated, so the strings move to Spitfire's BBC Symphony Orchestra Discover (free; installed by the user through the Spitfire
+  Audio app, which a script can't do: on a new machine, install it by hand).
