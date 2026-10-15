@@ -8,3 +8,5 @@
   freeze, both hit sounds, the shake and kick, every effect); the wind-up moves the blade nearly as fast as the cut (70 against 79 m/s); the
   camera's kick peaks four frames after the hit. The chrono and the shots: she lunges 1.5 m with her torso upright, the cut all arms; the
   ronin barely moves.
+- 2026-10-15_vee_*: Vee's whole moveset through the eye (the takes: 2026-10-15_vee-takes.js; the numbers: 2026-10-15_vee-moveset-numbers.txt,
+  dev/tools/eye-analyse.mjs): the string, the launcher, the charged jump, the slide, the Counter, a parry, a hit taken, the idle.
