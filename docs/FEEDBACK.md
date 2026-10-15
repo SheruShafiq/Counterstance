@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-15 (chat): the sessions' tug of war, the disk, the references, the door
+
+| # | The user | Status |
+|---|---|---|
+| FB-812 | "Alot of sessions are fighting tug of war right now, between doing their original tasks while preserving existing work. Can you check what the hell is going on? Iam loosing control of the situation." | **done** eight sessions in two desktop profiles on one checkout, three pushing past the door, one session's phone fix uncommitted 23 hours; nothing lost; the sessions sequenced (Mobile, the CS-234 merge, Headless), two finished ones archived, the stale worktree gone; the push rule in AGENTS §4.7 |
+| FB-813 | "Iam running into storage problems now, something has randomyl eaten up 50 gbs again within the last 24 hours. I litteraly cleaned so much shit up yday." | **done** four 3.2 GB temp copies of the tree (media included) removed and stopped for good (export-ignore, c968a8b); the LFS store no longer doubled (clones); the 10:47 local snapshot and the iOS 27 simulator deleted at the user's word: 7 GB free → 33 GB |
+| FB-814 | "why do I still see 600 unchecked files in some branch inside vscode? And 20 others in another branch?" | **done** the 636 was Codex's worktree, listed by VS Code as a linked worktree; nothing in it unique; removed. The 20 is the shared checkout's in-flight work |
+| FB-815 | "for other machines where I have been working, there's probably also work like this refrences, research docs that they didn't commit, can you put in agents or something as well that they should do a quick retroactive check if they aren't this macbook and commit everything (checking for dupes and conflicts ofc) to github to preseve all our hardwork? ... Victor's anims, some tiwtter posts, Iansan's sprint etc. ... I want all of them too if possible" | **built** `dev/tools/preserve.mjs` (AGENTS §1.6, the digest says when): references and notes left on disk, every image and link pasted in a machine's chats (dev/refs/chat/), deduplicated by content. Victor and Pitou were safe; Iansan's clips were never on this Mac; four Twitter clips fetched |
+| FB-816 | "Okay good to know that Victor and Pitou are safe, as for Iansan make it part of the retroactive checks on the other machines. Also I really dont wanna deal with this again, how can we prevent this?" | **built** dev/refs/WANTED.md (Iansan, Cloud, Pitou), looked for in every machine's chats and folders. Prevention pitched: a git door hook, capture on paste, a worktree per session |
+| FB-817 | "I like 1 and 2, don't like working in worktrees, they confuse the shit out of me" | **built** `.claude/hooks/git-door.mjs` (a session's shell can't push, commit, stage, restore, branch or make a worktree in the shared checkout) and `.claude/hooks/capture-paste.mjs` (pasted images and links kept and committed at the end of every turn), 6bc87d0. Worktrees per session: **rejected** (BOARD §6) |
+
 ## 2026-10-13–15 (Codex chat): continue CS-234
 
 Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on main.

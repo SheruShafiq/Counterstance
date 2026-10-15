@@ -27,7 +27,8 @@ fastest is to become an order-taker (§2).
 6. **Every machine, once, and the work MacBook before it goes back: `node dev/tools/preserve.mjs --dry`, then for real.** What this
    machine holds that the repo doesn't (references and notes left on disk, every image and link the user pasted into its chats) is
    committed, deduplicated by content; a shared doc it lists as modified is merged by hand (§4.7). The digest says when there is
-   something. (2026-10-15: "there's probably also work like this references, research docs that they didn't commit ... preserve all our
+   something. From 2026-10-15 on, what is pasted in a chat is kept at the end of that very turn (`.claude/hooks/capture-paste.mjs`);
+   preserve.mjs is for what a machine holds from before. (2026-10-15: "there's probably also work like this references, research docs that they didn't commit ... preserve all our
    hardwork".)
 
 ## 2. Who you're working for, and how: their second brain
@@ -76,7 +77,7 @@ The user set each of these. They are not style preferences.
 | 12 | **Never remove or dull something the user approved** (the digest lists them; BOARD.md §5 has their words) | Regressions cost the most trust |
 | 13 | **Multi-agent workflows when the user wants them;** small passes stay single-agent. **Opus 5.5 orchestrates, every subagent is Haiku: no exceptions** (2026-10-13). Enforced: `.claude/settings.json` (Opus the model, Haiku the subagent default) and the hook `.claude/hooks/subagent-model.mjs`, which blocks forks and any other model | "I want the agent to have free hand ... even if at cost of intensive time and tokens" (2026-10-06). Workflow agents never commit, push or branch: the lead reviews and commits |
 | 14 | **Project_0 is canon, and private.** `docs/PROJECT0.md` holds all of it, its twist included; never contradict it (changes only with the user, logged in its §10); the game never shows or states the twist; never copy personal details from Project_0's README, `Docs/PLAN.md` or Report.md. If the repo is ever made public, take PROJECT0.md out first | The user, 2026-10-01 |
-| 15 | **No branches. Everything goes to `main`; anything experimental is behind a flag** (a setting, or an option in `js/variant.js`, off by default) | 2026-10-05: "NO BRANCHING! If something is experiemntal, feature flag it" (two branches sat unmerged a day; a day's work was built on old hair). Work in progress goes to `main` behind its flag (on localhost: `DEV_HOST`). A cloud session's branch is merged and deleted the same day |
+| 15 | **No branches. Everything goes to `main`; anything experimental is behind a flag** (a setting, or an option in `js/variant.js`, off by default) | 2026-10-05: "NO BRANCHING! If something is experiemntal, feature flag it" (two branches sat unmerged a day; a day's work was built on old hair). Work in progress goes to `main` behind its flag (on localhost: `DEV_HOST`). A cloud session's branch is merged and deleted the same day. **Enforced since 2026-10-15 by `.claude/hooks/git-door.mjs`:** a session's shell cannot push, commit, stage, restore, branch or make a worktree in the shared checkout; the door is safe-commit (§4.7). Worktrees per session: rejected ("they confuse the shit out of me") |
 
 **The look now:** pitch black with tiny, very bright amber and flame highlights; always night; made for OLED. **The music:**
 exceedingly dynamic and synced to play, without ever costing agency (CS-020).
@@ -106,7 +107,8 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
    on that tree, refuses if another session committed one of your paths meanwhile, and pushes. `node dev/tools/resync.mjs` right before it,
    every time, until safe-commit runs it itself: a push from a stale HEAD is refused. **Never `commit-tree` plus a direct push, never a push from a scratch or app worktree, never
    `git add -A` or `js/`** (2026-10-15: pushes past the checkout left local `main` behind origin three times in a morning, every later
-   commit was refused, and a day's phone fix sat on disk while eight sessions worked around it). **Commit the same pass:** work left on
+   commit was refused, and a day's phone fix sat on disk while eight sessions worked around it; since that day the hook
+   `.claude/hooks/git-door.mjs` refuses those commands from a session's shell). **Commit the same pass:** work left on
    disk overnight is what every other session has to work around. A shared doc another session has uncommitted lines in: `<path>=<file>`,
    HEAD's version plus only your lines. The user's files are yours too ("my work is your work") unless they look unfinished or private;
    keep what isn't the game in `.vercelignore`. **A push to `main` is a deploy**: unfinished work goes behind a flag (rule 15).
