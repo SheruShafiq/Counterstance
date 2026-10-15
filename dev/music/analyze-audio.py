@@ -71,6 +71,47 @@ out = {
   'builds': builds, 'drops_before_hits': [(mmss(a), f'-{d} dB, back +{r}') for a, d, r in drops][:12],
   'sections_at': [mmss(b) for b in bounds],
 }
+# ── --deep: what makes a composer's language, not just a track's shape (2026-10-15, for Devilman Crybaby: the first
+#    measurements told loudness and tempo and missed the style) ──
+if '--deep' in sys.argv:
+    bt = librosa.frames_to_time(beats, sr=sr, hop_length=hop)
+    # groove: where onsets fall on a 16-step grid of the bar (4 beats), as a share of all onsets
+    on_f = librosa.onset.onset_detect(y=perc if np.sum(perc ** 2) > 1e-6 else y, sr=sr, hop_length=hop, units='time')
+    grid = np.zeros(16)
+    if len(bt) > 8:
+        for o in on_f:
+            k = np.searchsorted(bt, o) - 1
+            if 0 <= k < len(bt) - 1: pos = (k % 4) * 4 + int(4 * (o - bt[k]) / max(1e-3, bt[k + 1] - bt[k])); grid[min(15, pos)] += 1
+    out['groove_16'] = [round(x, 2) for x in (grid / max(1, grid.sum()))]
+    out['offbeat_share'] = round(float(grid[[1, 3, 5, 7, 9, 11, 13, 15]].sum() / max(1, grid.sum())), 2)
+    # harmony: the strongest three pitch classes per bar (4 beats), the first 32 bars, and how often the set changes
+    bars = []
+    for k in range(0, min(len(beats) - 4, 128), 4):
+        c = chroma[:, beats[k]:beats[k + 4]].sum(axis=1); bars.append(''.join(NAMES[i] + ' ' for i in np.argsort(c)[::-1][:3]).strip())
+    out['bars_top3'] = bars[:32]
+    out['harmony_change_rate'] = round(sum(1 for i in range(1, len(bars)) if set(bars[i].split()) != set(bars[i - 1].split())) / max(1, len(bars) - 1), 2)
+    # the lead line: the pitch of the harmonic part, as notes, in its loudest 30 s; the intervals it moves by
+    a0 = max(0, int(np.argmax(np.convolve(rms, np.ones(600), 'same'))) * hop - 15 * sr); seg = harm[a0:a0 + 30 * sr]
+    f0, vf, _ = librosa.pyin(seg, fmin=110, fmax=1400, sr=sr, frame_length=2048, hop_length=hop)
+    notes = []; 
+    for f, v_ in zip(f0, vf):
+        if v_ and not np.isnan(f):
+            m = int(round(69 + 12 * np.log2(f / 440)))
+            if not notes or notes[-1][0] != m: notes.append([m, 1])
+            else: notes[-1][1] += 1
+    notes = [n for n in notes if n[1] >= 4]  # held at least ~90 ms
+    mel = [n[0] for n in notes]
+    iv = [abs(b - a) % 12 for a, b in zip(mel, mel[1:]) if a != b]
+    hist = {name: round(iv.count(k) / max(1, len(iv)), 2) for k, name in [(1, 'semitone'), (2, 'tone'), (3, 'min3'), (4, 'maj3'), (5, 'fourth'), (6, 'tritone'), (7, 'fifth'), (0, 'octave')]}
+    out['lead_notes_loudest30s'] = ' '.join(NAMES[m % 12] + str(m // 12 - 1) for m in mel[:48])
+    out['lead_intervals'] = hist
+    out['lead_range'] = f"{NAMES[min(mel) % 12]}{min(mel) // 12 - 1}–{NAMES[max(mel) % 12]}{max(mel) // 12 - 1}" if mel else None
+    # sound colour: noisy or tonal (flatness), how much distortion-like top end, how wide the dynamics move within a bar
+    flat = librosa.feature.spectral_flatness(y=y, hop_length=hop)[0]
+    out['flatness_median'] = round(float(np.median(flat)), 4)
+    out['contrast_mean_db'] = [round(float(x), 1) for x in librosa.feature.spectral_contrast(y=y, sr=sr, hop_length=hop).mean(axis=1)]
+    out['pitched_share'] = round(float(np.sum(harm ** 2) / (np.sum(y ** 2) + 1e-9)), 2)
+
 for s in ats:
     a = secs(s); z = {}
     for x in np.arange(a - 4, a + 6, 0.5):
