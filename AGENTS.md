@@ -105,6 +105,12 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
 Clean up once the user settles: when they pick one version, remove the others (code paths, toggles, settings rows, sounds, debug
 keys, docs lines). BOARD.md's "Still to be settled" line lists every A/B switch left in the game.
 
+**Everything goes in git, references above all** (the user, 2026-10-15, moving machines: "we are putting as much as possible on git
+for future too, idc how much storage it costs. Iam sick and tired of loosing my refrences I work so hard to put together"). Every
+reference the user sends or a session gathers (video, audio, images, papers, talks, transcripts), every research note and every
+render worth keeping goes into the repo the same pass: media under `dev/refs/` (Git LFS, `.gitattributes`; never served), notes in
+`docs/`. Never leave work in `~/Downloads`, a scratchpad or `/tmp`; never git-ignore something the user made or collected.
+
 ## 5. Look before you claim: the cheapest evidence for each change
 
 The game's look hides flaws ("makes the animations look WAY better than they are"), from you too. Look with these first; the beauty frame is the last check, not the first. (Details and options: `docs/guide/testing.md`.)
