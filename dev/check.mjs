@@ -94,6 +94,15 @@ try {
   results[results.length - 1].data = data;
 } catch (e) { say(false, 'clips', String(e.stderr || e.message).split('\n')[0]); }
 
+// 3b1. the pose golden (dev/tools/pose-golden.mjs, CS-238 step 1, 2026-10-15): every pose, clip and attack solved at full precision
+// against dev/golden/poses.json. A warning names what moved; a change made on purpose rewrites the golden in the same commit
+// (`node dev/tools/pose-golden.mjs write`), so a pose that moves without anyone meaning it (an approved one above all: rule 12) shows here.
+try {
+  let out; try { out = execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'pose-golden.mjs'), '--json'], { stdio: 'pipe' }).toString(); } catch (e) { out = String(e.stdout || ''); if (!out.startsWith('{')) throw e; }
+  const g = JSON.parse(out), names = g.moved.map((m) => m.name);
+  say(names.length || g.gone.length ? 'warn' : true, 'poses', names.length || g.gone.length ? `${names.length} of ${g.items} moved: ${names.slice(0, 8).join(', ')}${names.length > 8 ? ' +' + (names.length - 8) : ''}${g.gone.length ? ' · gone: ' + g.gone.join(', ') : ''} · on purpose? node dev/tools/pose-golden.mjs write · how far: --against HEAD` : `${g.items} poses, clips and attacks the same as the golden${g.added.length ? ' (new: ' + g.added.join(', ') + ')' : ''}`);
+} catch (e) { say(false, 'poses', String(e.stderr || e.message).split('\n')[0]); }
+
 // 3b2. code a comment swallowed (dev/tools/comment-lint.mjs): `x(); // why  y();` never runs y(). Level 3 lost its beats that way.
 // (Level 3's two, found 2026-10-05, are now the option "Level 3: the rising cut's beat" B: QUESTIONS 142.)
 try {

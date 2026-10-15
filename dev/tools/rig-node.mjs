@@ -11,15 +11,16 @@ export const ROOT = path.resolve(path.dirname(url.fileURLToPath(import.meta.url)
 // heroes: also the heroes' real builds (dress.js: BUILD.vee, BUILD.clyde), the attacks (player.js, clyde.js) and Clyde's poses and
 // clips (clyde.js). Until 2026-10-05 the tools measured BUILD.player, a body nobody plays (Vee's arms clamp on 42% more frames),
 // and never saw Clyde's 19 poses. R.CLYDE lists Clyde's clip names; R.buildFor(name) is the body a clip is played on.
-export function loadRig({ heroes = false } = {}) {
+// root: another copy of the game's files (dev/tools/pose-golden.mjs --against <rev> solves an older commit's clips beside today's)
+export function loadRig({ heroes = false, root = ROOT } = {}) {
   const ctx = { THREE, console, Math, Date, Set, Map, Float32Array, performance: { now: () => 0 } };
   ctx.globalThis = ctx; vm.createContext(ctx);
   vm.runInContext('const V3 = THREE.Vector3;', ctx);
-  for (const f of ['util', 'rig', 'anims']) vm.runInContext(fs.readFileSync(path.join(ROOT, 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
+  for (const f of ['util', 'rig', 'anims']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
   const R = vm.runInContext('({ THREE, V3, CHANNELS, ANGLE_CH, BUILD, solveRig, newJoints, basePose, copyPose, P, PD, clip, K, A, Animator, d2r, ik3, RigDebug, strikeT })', ctx);
   R.CLYDE = []; R.ATTACKS = {}; R.buildFor = () => 'player';
   if (!heroes) return R;
-  const read = (f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
+  const read = (f) => fs.readFileSync(path.join(root, 'js', f), 'utf8');
   // the builds: dress.js needs the page, so only its BUILD lines are taken (one object per line)
   for (const m of read('dress.js').matchAll(/^BUILD\.(\w+) = (\{.*\});$/gm)) vm.runInContext(`BUILD.${m[1]} = ${m[2]};`, ctx);
   // ...and the edits made to them later in the load, or the tools measure bodies nobody plays (2026-10-15: Vee's legs read ~7% short and
@@ -41,10 +42,10 @@ export function loadRig({ heroes = false } = {}) {
   vm.runInContext(cl.slice(a, b), ctx, { filename: 'clyde.js (poses)' });
   R.CLYDE = Object.keys(vm.runInContext('A', ctx)).filter((k) => !before.has(k));
   // Clyde, the heavy (a first playable, CS-222, GDD 3.7d, 2026-10-07): the block between its own two headings of heavy.js, its clips Clyde's
-  const fi = fs.existsSync(path.join(ROOT, 'js', 'heavy.js')) ? read('heavy.js') : '', fa = fi.indexOf('// ── the poses (placeholders'), fb = fi.indexOf('// ── the kit (heroes.js)');
+  const fi = fs.existsSync(path.join(root, 'js', 'heavy.js')) ? read('heavy.js') : '', fa = fi.indexOf('// ── the poses (placeholders'), fb = fi.indexOf('// ── the kit (heroes.js)');
   if (fa >= 0 && fb > fa) { const b2 = new Set(Object.keys(vm.runInContext('A', ctx))); vm.runInContext(fi.slice(fa, fb).replace(/^ATTACKS\..*$/gm, ''), ctx, { filename: 'heavy.js (poses)' }); R.CLYDE.push(...Object.keys(vm.runInContext('A', ctx)).filter((k) => !b2.has(k))); }
   // Vee's motion pass (CS-207, 2026-10-09): the six-cut string's clips and attacks, the block between these two marks of veemove.js
-  const vf = fs.existsSync(path.join(ROOT, 'js', 'veemove.js')) ? read('veemove.js') : '', va = vf.indexOf('// ── the six-cut string'), vb = vf.indexOf('// ── the end of the string');
+  const vf = fs.existsSync(path.join(root, 'js', 'veemove.js')) ? read('veemove.js') : '', va = vf.indexOf('// ── the six-cut string'), vb = vf.indexOf('// ── the end of the string');
   if (va >= 0 && vb > va) vm.runInContext(vf.slice(va, vb), ctx, { filename: 'veemove.js (the string)' });
   for (const m of (pl + '\n' + cl + '\n' + fi).matchAll(/^ATTACKS\.[\w.]+ = .*;$/gm)) { try { vm.runInContext(m[0], ctx); } catch (e) { /* a line that needs the page */ } }
   R.ATTACKS = vm.runInContext('ATTACKS', ctx);

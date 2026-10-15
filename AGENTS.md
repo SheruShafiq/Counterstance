@@ -118,6 +118,7 @@ The game's look hides flaws ("makes the animations look WAY better than they are
 | You changed | Look with | Cost |
 |---|---|---|
 | a pose or a clip | `node dev/tools/pose-read.mjs <clip>` (words, frames, the craft checks), then `node dev/tools/pose-sheet.mjs <clip>` (the x-ray) | 0.05 s; ~1 s |
+| did any pose move (an approved one above all) | `node dev/tools/pose-golden.mjs` (`--against HEAD`: how far); a change on purpose rewrites it: `... write` | 0.3 s |
 | every clip's reach | `node dev/tools/clip-lint.mjs` | 0.1 s |
 | a body or an outfit | `node dev/tools/run.mjs dev/scenarios/model-sheet.js --arg hero=vee` | ~10 s |
 | an effect | `node dev/tools/run.mjs dev/scenarios/fx-booth.js --arg fx=heavy` | ~5 s |
