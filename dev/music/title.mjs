@@ -3,7 +3,10 @@
 // double piano keys also very cool. The tension keeps building up and doesn't resolve to anything. I wanna hear the full
 // version. But yeah very promising"; "Opening felt like heathens, by 21 pilots" ... "Iam not exactly the fan of it sounding
 // like HEathens btw" (so the opening is orchestral now: the synth bass and 808 no longer open it alone).
-// The shape (7/8, eighths at 210, a bar is 2 s):
+// Take 2 (the same day): "the payoff wasn't great...it didnt make sense... the tone is all over the place... We started off
+// concerning, and then the theme became hopeful after the payoff"; "1:14 is cool, silence is cool, solo piano is cool too";
+// "The ending felt abrupt this time". So the breakdown follows the cut, the payoff is the opening's tune harmonized in minor,
+// and the riff comes back before the stop. Take 1's shape (git history; its render is dev/refs/music/takes/title-1.mp3):
 //   A  0–7    the Spitfire heavy strings alone with the riff (E E | F E | G F# E), then the piano tune
 //   B  8–15   the drop: the electronic spine joins (808, Smoothie sub, Deep End on the riff), the violins' semitone crawl,
 //             the long violins chopped by a gate, Butter shadowing the tune
@@ -19,13 +22,14 @@
 import path from 'node:path';
 import { Score, chord, voicing, line } from './score.mjs';
 
-const BAR = 7, END = 56 * BAR, STOP = { at: END + 3, seconds: 1.6 };
+const BAR = 7, END = 52 * BAR, STOP = { at: END + 3, seconds: 1.6 };
 const B = (patch, o = {}) => ({ synth: 'BBC Symphony Orchestra', patch, vol: 120, pan: 64, rev: 20, stem: 'strings', stop: STOP, ...o });
 const S = Score({ bpm: 210, tracks: {
   vcs: B('Celli/Short Spiccato', { stem: 'heavy', duck: { by: 'dr', db: 3 } }), cbs: B('Basses/Short Spiccato', { stem: 'heavy', duck: { by: 'dr', db: 3 } }),
   vc: B('Celli/Long', { stem: 'heavy' }), cb: B('Basses/Long', { stem: 'heavy' }),
   vls: B('Violins 1/Short Spiccato', { gain: 4, stem: 'violins' }), vl: B('Violins 1/Long', { gain: 1, stem: 'violins', gate: [{ from: 10 * BAR, to: 14 * BAR, step: 0.5, pattern: 'xx.x.x.', len: 0.8 }] }),
-  vlt: B('Violins 2/Tremolo', { gain: 0, stem: 'violins' }), va: B('Violas/Long', { gain: 0 }), vlp: B('Violins 1/Short Pizzicato', { gain: 4, stem: 'violins' }),
+  vlt: B('Violins 2/Tremolo', { gain: 0, stem: 'violins' }), vlt1: B('Violins 1/Tremolo', { gain: -2, stem: 'devil' }),
+  choir: { ch: 2, prog: 52, vol: 112, gain: 2, pan: 64, rev: 90, stem: 'devil', eq: [['hp', 300], ['lp', 7000]], stop: STOP }, va: B('Violas/Long', { gain: 0 }), vlp: B('Violins 1/Short Pizzicato', { gain: 4, stem: 'violins' }),
   piano: { ch: 0, sfz: 'salamander/Salamander Grand Piano V3.sfz', vol: 124, gain: 17, pan: 64, rev: 50, stem: 'piano', stop: STOP, eq: [['lp', 7000]] },
   dr: { ch: 9, sfz: 'dirt-samples/kits/808.sfz', vol: 122, gain: 0, pan: 64, rev: 12, stem: 'drums', stop: STOP },
   sub: { synth: 'Surge XT', patch: 'Basses/Smoothie', vol: 118, gain: -13, pan: 64, rev: 0, stem: 'electric', eq: [['lp', 160]], duck: { by: 'dr', db: 6 }, stop: STOP },
@@ -77,32 +81,49 @@ for (let k = 0; k < 12; k++) S.note('dr', at(19) + k * 0.5, 0.2, 38, 60 + k * 5,
 S.fx('fx', 'riser', at(18), { dur: 2 * BAR - 0.5, m: 40, v: 0.8 });
 for (const k of ['vcs', 'cbs', 'sbass', 'vlt', 'vls', 'vl', 'va', 'sub', 'piano', 'butter', 'ghost']) { S.cc(k, at(20) - 0.6, 11, 0); S.cc(k, at(20) - 0.02, 11, 127); }   // the cut: every layer out
 // the shape: the drop and the peak sit back (expression 96) so the payoff, at full, is the release (measured flat: payoff 1 dB over the drop)
-for (const k of ['vcs', 'cbs', 'vls', 'vl', 'sbass', 'butter', 'ghost', 'sub']) { S.cc(k, at(8), 11, 96); S.cc(k, at(44), 11, 104); S.cc(k, at(48), 11, 127); }
-// ── D: the payoff, twice. The harmony moves; the tune opens upward and comes home; octaves everywhere ──
-S.fx('fx', 'boom', at(20), { v: 1.2 }); S.note('dr', at(20), 2, 49, 118, false);
-for (const b of [20, 28]) {
-  S.note('dr', at(b), 2, 49, 120, false); S.note('dr', at(b + 4), 2, 49, 112, false);
-  payStrings(b, b === 28 ? 122 : 116);
-  for (const [tr, t, vel] of [['vl', 0, 116], ['vl', -12, 110], ['piano', 0, 100], ['piano', -12, 92]]) S.play(tr, at(b), PAY, { t, vel });
-  if (b === 28) S.play('butter', at(b), PAY, { t: -12, vel: 92 });
-  for (let i = 0; i < 8; i++) drums(b + i, { busy: true, snare: true });
-  for (const [i, c] of PAYCH.entries()) if (i % 2 === 0) for (const m of voicing(chord(c), 52, 64).slice(0, 3)) S.note('ghost', at(b + i), 2 * BAR - 0.5, m, 84);
+for (const k of ['vcs', 'cbs', 'vls', 'vl', 'sbass', 'butter', 'ghost', 'sub']) { S.cc(k, at(8), 11, 96); S.cc(k, at(32), 11, 127); }
+// ── E: the breakdown, straight after the cut ("1:14 is cool, silence is cool, solo piano is cool too, followed up by a deeper
+//    version, cool"): the piano alone with the tune, then the tune an octave down with the celli and the sub under it ──
+S.play('piano', at(20), 'B4:3 E5:4 | G5:3 F#5:2 F5:2 | E5:7 | r:7', { vel: 82 });
+S.play('piano', at(24), 'B3:3 E4:4 | G4:3 F#4:2 F4:2 | E4:7 | r:7', { vel: 86 }); for (const m of [28, 40]) S.note('piano', at(24), 4 * BAR, m, 72);
+S.note('vc', at(24), 4 * BAR - 0.5, 40, 96); S.note('cb', at(24), 4 * BAR - 0.5, 28, 100); S.note('sub', at(24), 4 * BAR - 0.5, 28, 90);
+S.fx('fx', 'riser', at(26), { dur: 2 * BAR, m: 40, v: 0.7 });
+// ── D: the payoff. The same tune, finally harmonized, at full force and still in the dark: E minor, C, A minor, B
+//    (take 1 brought a new tune and hopeful major chords: "the theme became hopeful after the payoff ... didn't make sense") ──
+const TCH = ['Em', 'C', 'Am', 'B', 'Em', 'C', 'Am', 'Em'];
+function harmonized(b, vel) {
+  TCH.forEach((c, i) => { const ch = chord(c), r = voicing(ch, 28, 40)[0], a = at(b + i);
+    S.note('cb', a, BAR - 0.2, r, vel); S.note('vc', a, BAR - 0.2, r + 12, vel - 4); S.voiced('va', a, [c], { lo: 50, hi: 62, vel: vel - 10, beats: BAR - 0.2 });
+    for (const [x, , acc] of RIFF) { S.note('vcs', a + x, 0.5, r + 12, acc ? vel + 4 : vel - 24); S.note('cbs', a + x, 0.5, r, acc ? vel : vel - 28); }   // the riff's rhythm, on the new roots
+    S.note('sub', a, BAR - 0.2, r - 12 >= 24 ? r - 12 : r, 100);
+    if (i % 2 === 0) for (const m of voicing(ch, 52, 64).slice(0, 3)) S.note('ghost', a, 2 * BAR - 0.5, m, 84); });
 }
-// ── E: the breakdown. Piano and pizzicato over the sub, the riff remembered softly; no drums ──
-for (let b = 36; b < 44; b++) { RIFF.forEach(([x, d, acc]) => S.note('vlp', at(b) + x, 0.5, 52 + d, acc ? 104 : 80)); if (b % 2 === 0) S.note('sub', at(b), 13, 28, 90); }
-S.play('piano', at(38), 'B4:3 E5:4 | G5:3 F#5:2 F5:2 | E5:7 | r:7 | B3:3 E4:4 | G4:3 A4:2 Bb4:2 | A4:4 G4:3', { vel: 84 });
-S.fx('fx', 'riser', at(42), { dur: 2 * BAR, m: 40, v: 0.7 });
-// ── F: the last climb. Four bars of the riff's tension rebuilding under the tune, then the payoff takes over and resolves ──
-S.fx('fx', 'boom', at(44), { v: 1.2 }); S.note('dr', at(44), 2, 49, 120, false);
-for (let b = 44; b < 48; b++) { riff(b, { synth: true, vel: 6 }); drums(b, { busy: true, snare: true }); if (b % 2 === 0) S.note('sub', at(b), 13, 28, 100); }
-S.play('piano', at(44), 'B4:3 E5:4 | G5:3 F#5:2 F5:2 | E5:7 | r:7', { vel: 100 }); S.play('butter', at(44), 'B4:3 E5:4 | G5:3 F#5:2 F5:2 | E5:7', { t: -12, vel: 92 });
-payStrings(48, 120);
-for (const [tr, t, vel] of [['vl', 0, 120], ['vl', -12, 114], ['piano', 0, 102], ['piano', -12, 96], ['butter', -12, 94]]) S.play(tr, at(48), PAY, { t, vel });
-for (let i = 0; i < 8; i++) drums(48 + i, { busy: true, snare: true });
-// ── the end: everything on E, then the tape stop ──
-for (const [tr, m] of [['vcs', 40], ['cbs', 28], ['vls', 52], ['sbass', 28]]) S.note(tr, END, 3, m, 127);
-S.note('dr', END, 0.3, 36, 127, false); S.note('sub', END, 4, 28, 110); S.play('piano', END, 'E4:4', { vel: 92 }); S.note('piano', END, 4, 40, 86); S.note('vl', END, 4, 64, 116);
-S.fx('fx', 'fall', END + 3, { m: 52, dur: 3, v: 0.5 });
-
+// ── P: possession (the user: "can we add something devilman in there...? It's too safe. TOo normal."). Four bars where everything
+//    collapses onto one note squeezed by its neighbours, Akira the Wild's way (every bar A with Ab and G): E with F and Eb.
+//    Sopranos on the cluster (ushio 10's "WOW what the hell is that at 0:42"), the violins trembling on it, an obsessive E–F
+//    two-note hammering in sixteenths (Strategist, Buddy Ryo), devil 1's dark four on the floor and the sub, ~6 notes a second ──
+for (let b = 28; b < 32; b++) {
+  for (let k = 0; k < 14; k++) S.note('vls', at(b) + k * 0.5, 0.25, k % 2 ? 65 : 64, k % 4 === 0 ? 120 : 96);
+  for (const x of [0, 2, 4, 6]) S.note('dr', at(b) + x, 0.3, 36, 124, false); for (const x of [1, 3, 5]) S.note('dr', at(b) + x, 0.2, 42, 76, false); S.note('dr', at(b) + 4, 0.3, 39, 108, false);
+  for (const [x, m] of [[0, 28], [2, 29], [4, 28], [5, 27], [6, 28]]) S.note('sbass', at(b) + x, 0.9, m, 116);
+  S.note('sub', at(b), BAR - 0.2, 28, 104);
+}
+for (const m of [75, 76, 77]) { S.note('choir', at(28), 4 * BAR - 0.5, m, 104); S.note('vlt1', at(28), 4 * BAR - 0.5, m, 112); }
+S.ramp('choir', at(28), at(31), 50, 127); S.ramp('vlt1', at(28), at(31), 60, 127);
+S.fx('fx', 'riser', at(30), { dur: 2 * BAR, m: 40, v: 0.8 });
+S.fx('fx', 'boom', at(32), { v: 1.3 });
+// the payoff, now from bar 32; the devil stays underneath: the trembling cluster high and quiet, the E–F hammering inside the strings
+for (const m of [88, 89]) S.note('vlt1', at(32), 16 * BAR - 0.5, m, 70);
+for (let b = 32; b < 48; b++) for (let k = 0; k < 14; k++) S.note('vls', at(b) + k * 0.5, 0.25, k % 2 ? 77 : 76, k % 4 === 0 ? 84 : 66);
+for (const [b, lift] of [[32, 0], [40, 12]]) {
+  harmonized(b, b === 40 ? 122 : 114);
+  for (const [tr, t, vel] of [['vl', lift, 118], ['vl', lift - 12, 112], ['piano', 0, 100], ['piano', -12, 92], ['butter', -12, 90]]) S.play(tr, at(b), TUNE, { t, vel });
+  for (let i = 0; i < 8; i++) drums(b + i, { busy: true, snare: true }); S.note('dr', at(b), 2, 49, 118, false); S.note('dr', at(b + 4), 2, 49, 110, false);
+}
+// ── F: the run-up to the end, as in the sketch whose ending the user loved: the riff's tension back for four bars, everything ──
+for (let b = 48; b < 52; b++) { riff(b, { synth: true, vel: 8 }); drums(b, { busy: true, snare: true }); if (b % 2 === 0) S.note('sub', at(b), 13, 28, 100);
+  const c = CRAWL[(b - 48) % 4]; c.forEach((m, x) => S.note('vls', at(b) + x, 0.6, m, [0, 2, 4].includes(x) ? 120 : 92)); }
+for (const m of [52, 55, 59]) S.note('ghost', at(48), 4 * BAR - 1, m, 84);
+for (const m of [75, 76, 77]) S.note('choir', at(48), 4 * BAR - 0.5, m, 96);   // the sopranos' cluster returns for the run-up
 S.silence(at(20) - 0.6, at(20));   // the parry cut: half a beat of nothing before the payoff
 S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'title', { rt60: 1.8, wet: 0.14, predelay: 0.02 });
