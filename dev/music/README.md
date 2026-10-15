@@ -16,6 +16,8 @@ effects stay synthesized in `js/audio.js`.
 | `theme-zimmer.mjs` | Take 5 (take 4's world, Interstellar's engine: the rocking semitone over an arpeggio, one held note, swells; EQ per track) |
 | `theme-halves.mjs` | Take 6, parked unsent (combat mode, the accelerando, the tape stop; it kept take 5's core, which the user didn't like) |
 | `cores.mjs` | Six short core melodies to pick from (2026-10-15): `node dev/music/cores.mjs [1-6]` |
+| `devil.mjs` | Ten tracks on core 4's hook (2026-10-15; the user wanted ten melodies, not ten versions: kept for devil 1's club scene, 9's reveal, 10's chase) |
+| `ushio.mjs` | Ten different title melodies in Devilman Crybaby's measured style (RESEARCH "Devilman Crybaby's score, measured") |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
 | `style-profile.py` | A composer's style across many tracks' `--deep` measurements: what holds (the DNA) and what varies |

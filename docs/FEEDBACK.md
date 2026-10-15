@@ -94,6 +94,7 @@ Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on m
 | FB-804 | Devil 9: "opens very intresting, wow big big big at 0:29 ... holy beautiful violin, 1:35 strings introduction is SO GOOD ... WOuld be a great big reveal track. For once the ending is not half bad too" | **approved** as a reveal cue |
 | FB-805 | Devil 10: "a fun start ... The speed up is fun. Wow big orchestra halfwau through, very sick ... could be a fun chase scene. Ending is sinister, very cool" | **approved** as a chase cue |
 | FB-806 | "Small misunderstanding though. When I requested 10 tracks I was hoping for 10 different melodies, to compare for our title track ... I wanted you to use the Devil Man cry baby dna and make 10 unique tracks with it, not 10 versions of the same track"; "Would you like to research devil man cry baby's soundtracks a little bit before your next attempt? Or you wanna try 10 again right away" | **owned** I took "DNA" as core 4's melody; it meant Devilman Crybaby's style; next: ten different melodies |
+| FB-807 | "We have a couple hours to work still so we continue on this machine, just make sure you keep commting and pushing your work. Let that be known to other sessions too. And yes begin researching!" | **done** told every session; Devilman Crybaby measured (31 tracks, RESEARCH); ten melodies in its style (dev/music/ushio.mjs) |
 
 ## 2026-10-14 (chat): tips after the trailer, and a GDC talk on posing
 
