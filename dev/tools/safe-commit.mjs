@@ -10,7 +10,8 @@
 //   2. --check: runs node dev/check.mjs --snapshot on that very tree;
 //   3. builds dist/counterstance.html and js/news.js from that tree (in a copy) and puts them in the index;
 //   4. right before committing, if HEAD moved: stops when the new commits touched any named path, else re-reads HEAD and goes again;
-//   5. commits, resets only the named paths in the shared index, and with --push pushes to origin main.
+//   5. checks that the commit would carry only the named paths (a named folder names what is under it), then commits, resets only
+//      those paths in the shared index, and with --push pushes to origin main.
 // And (2026-10-15) it starts from origin, not from wherever this Mac's main was left: sessions that pushed on top of origin had left
 // the local main behind or ahead with a duplicate, so commits landed on a stale HEAD and their pushes were refused. So it runs
 // dev/tools/resync.mjs first (main to origin/main, nobody's work in progress touched), and after a refused push undoes its local
@@ -35,6 +36,8 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process
 // (core.quotepath=off: names as they are; quoted, a non-ASCII path like "God of War\uFF1A ..." read as NOT YOURS and the push was skipped, 552ea45)
 const git = (args, env = {}) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: ROOT, env: { ...process.env, ...env } }).toString().trim();
 const G = (args) => git(args, { GIT_INDEX_FILE: idx });
+const mine = (f) => files.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/')); // (a named folder names what is under it: 2026-10-15, `... dev/refs/eye` committed the folder, called its files NOT YOURS and skipped the push)
+const named = (f) => mine(f) || f === 'dist/counterstance.html' || f === 'js/news.js';
 const resync = () => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'resync.mjs')], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('resync stopped (above): nothing committed'); process.exit(1); } };
 resync();
 let checked = false;
@@ -58,23 +61,25 @@ for (let round = 0; round < 5; round++) {
   // has anyone committed since we read HEAD?
   const now = git(['rev-parse', 'HEAD']);
   if (now !== head) {
-    const theirs = git(['diff', '--name-only', head, now]).split('\n').filter(Boolean), clash = theirs.filter((f) => files.includes(f));
+    const theirs = git(['diff', '--name-only', head, now]).split('\n').filter(Boolean), clash = theirs.filter(mine);
     if (clash.length) { console.error(`another session committed ${clash.join(', ')} since this started (${head.slice(0, 7)} → ${now.slice(0, 7)}): merge their change into yours first; nothing committed`); process.exit(1); }
     console.log(`HEAD moved (${head.slice(0, 7)} → ${now.slice(0, 7)}: ${theirs.join(', ')}), none of them yours: again from the new HEAD`); continue;
   }
+  // what this commit would carry, checked BEFORE it exists: a stray path means nothing is committed (a commit made first and refused
+  // after sat unpushed on the local main, resync refused to move past it, and the door closed the manual way out: 2026-10-15)
+  const changed = G(['diff', '--cached', '--name-only', 'HEAD']).split('\n').filter(Boolean), stray = changed.filter((f) => !named(f));
+  if (stray.length) { console.error(`NOT YOURS, nothing committed: ${stray.join(', ')} (paths the private index holds that you didn't name)`); process.exit(1); }
   G(['commit', '-q', '-F', path.resolve(msg)]);
   git(['reset', '-q', '--', ...files, 'dist/counterstance.html', 'js/news.js']); // (the shared index back to HEAD for what this commit carried, the build's two included)
-  const made = git(['rev-parse', '--short', 'HEAD']), changed = git(['diff', '--name-only', 'HEAD~1', 'HEAD']).split('\n');
-  const stray = changed.filter((f) => !files.includes(f) && f !== 'dist/counterstance.html' && f !== 'js/news.js');
-  console.log(`committed ${made}: ${changed.length} files${stray.length ? ' · NOT YOURS: ' + stray.join(', ') : ''}`);
-  if (stray.length) process.exit(1);
+  const made = git(['rev-parse', '--short', 'HEAD']);
+  console.log(`committed ${made}: ${changed.length} files`);
   if (flag('--push')) {
     const r = spawnSync('git', ['push', '-q', 'origin', 'HEAD:main'], { cwd: ROOT, stdio: 'inherit' });
     if (r.status !== 0) {
       // refused: another session pushed first. Take this commit back off the local main (the shared index is already reset), resync
       // to the new origin, and go again unless what landed touched a named path.
       git(['update-ref', '-m', 'safe-commit: push refused, commit taken back', 'refs/heads/main', head, git(['rev-parse', 'HEAD'])]); resync();
-      const clash = git(['diff', '--name-only', head, 'HEAD']).split('\n').filter((f) => files.includes(f));
+      const clash = git(['diff', '--name-only', head, 'HEAD']).split('\n').filter(mine);
       if (clash.length) { console.error(`push refused, and the commits that landed touched ${clash.join(', ')}: merge their change into yours first; nothing pushed`); process.exit(1); }
       console.log(`push refused (origin moved past ${head.slice(0, 7)}, none of it yours): again from the new tip`); continue;
     }

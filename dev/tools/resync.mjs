@@ -22,14 +22,23 @@ const tryGit = (...a) => { try { return git(...a); } catch (e) { return ''; } };
 const BUILT = new Set(['dist/counterstance.html', 'js/news.js']);
 
 git('fetch', '-q', 'origin');
-const head = git('rev-parse', 'HEAD'), origin = git('rev-parse', 'origin/main');
+const head = git('rev-parse', 'HEAD'); let origin = git('rev-parse', 'origin/main');
 const ahead = git('rev-list', 'origin/main..HEAD').split('\n').filter(Boolean);
 const lost = [];
 for (const c of ahead) for (const f of git('diff-tree', '--no-commit-id', '--name-only', '-r', c).split('\n').filter(Boolean)) {
   if (BUILT.has(f)) continue;
   if (tryGit('rev-parse', `${c}:${f}`) !== tryGit('rev-parse', `origin/main:${f}`)) lost.push(`${c.slice(0, 7)} ${f}`);
 }
-if (lost.length) { console.error(`stopped: local commits hold changes origin doesn't have (push them first):\n  ${lost.join('\n  ')}`); process.exit(1); }
+let pushedDry = false;
+if (lost.length) {
+  // A local commit origin lacks can only be safe-commit's (the git door, .claude/hooks/git-door.mjs, lets nothing else commit here): one
+  // whose push was skipped or refused. When origin hasn't moved it is pushed as it is; otherwise the session re-runs safe-commit.
+  let ff = true; try { git('merge-base', '--is-ancestor', 'origin/main', 'HEAD'); } catch (e) { ff = false; }
+  if (ff && !dry) { try { git('push', '-q', 'origin', 'HEAD:main'); console.log(`pushed ${ahead.length} local commit(s) origin lacked (${ahead.map((c) => c.slice(0, 7)).join(', ')}: a safe-commit whose push was skipped)`); } catch (e) { ff = false; } }
+  else if (ff) { console.log(`would push ${ahead.length} local commit(s) origin lacks (${ahead.map((c) => c.slice(0, 7)).join(', ')})`); pushedDry = true; }
+  if (!ff) { console.error(`stopped: local commits hold changes origin doesn't have, and origin has moved (run safe-commit again for them):\n  ${lost.join('\n  ')}`); process.exit(1); }
+}
+origin = pushedDry ? head : git('rev-parse', 'origin/main'); // (after a push above, origin is HEAD)
 if (head !== origin) {
   console.log(`main ${head.slice(0, 7)} -> ${origin.slice(0, 7)}${ahead.length ? ` (dropping ${ahead.length} local commit(s) origin already holds: ${ahead.map((c) => c.slice(0, 7)).join(', ')})` : ''}`);
   if (!dry) { git('update-ref', '-m', 'resync.mjs: to origin/main', 'refs/heads/main', origin, head); git('reset', '-q'); }
