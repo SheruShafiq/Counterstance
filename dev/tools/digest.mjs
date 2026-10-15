@@ -22,6 +22,8 @@ L.push('HOW TO WORK WITH THE USER: their second brain, not their executor. Exami
 L.push(`git: ${git('log', '-1', '--format=%h %ad %s', '--date=short').slice(0, 120)}`);
 const dirty = git('status', '--short').split('\n').filter((l) => l && !/\.DS_Store/.test(l));
 if (dirty.length) L.push(`uncommitted here (maybe another agent's work: don't sweep it into your commit): ${dirty.slice(0, 8).map((l) => l.trim()).join(', ')}${dirty.length > 8 ? ` +${dirty.length - 8}` : ''}`);
+const loose = git('ls-files', '--others', '--exclude-standard', '--', 'dev/refs', 'docs', 'dev/trailer/out', 'dev/music/out').split('\n').filter(Boolean);
+if (loose.length) L.push(`${loose.length} reference(s) or note(s) on this machine not in the repo: node dev/tools/preserve.mjs (--dry to look; AGENTS §1.6)`);
 try { const j = JSON.parse(read('dev/shots/check.json')), r = j.results || []; L.push(`last check on this machine: ${j.at.slice(0, 16).replace('T', ' ')} · ${r.filter((x) => x.ok === true).length} pass, ${r.filter((x) => x.ok === 'warn').length} warn, ${r.filter((x) => x.ok === false).length} fail${r.filter((x) => x.ok !== true).map((x) => ` · ${x.ok === false ? 'FAIL' : 'warn'} ${x.name}`).join('')}`); } catch (e) { L.push('last check: none on this machine (node dev/check.mjs)'); }
 const settle = B.match(/^\*\*Still to be settled\*\*.*$/m); if (settle) L.push(clean(settle[0], 400));
 const inProg = cards(section(3)); L.push(`\n## In progress (${inProg.length})`, ...inProg);

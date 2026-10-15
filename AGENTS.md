@@ -24,6 +24,11 @@ fastest is to become an order-taker (§2).
 4. **If the user names a game, film, anime or artist, research it first, for real:** sources in RESEARCH.md before a line is built, and the
    report says what was learned (2026-10-13: "whatever I reference doesn't get researched properly ... Why do I bother bringing things up").
 5. **Story work:** read `docs/PROJECT0.md` first (the canon, private) and write with the user section by section.
+6. **Every machine, once, and the work MacBook before it goes back: `node dev/tools/preserve.mjs --dry`, then for real.** What this
+   machine holds that the repo doesn't (references and notes left on disk, every image and link the user pasted into its chats) is
+   committed, deduplicated by content; a shared doc it lists as modified is merged by hand (§4.7). The digest says when there is
+   something. (2026-10-15: "there's probably also work like this references, research docs that they didn't commit ... preserve all our
+   hardwork".)
 
 ## 2. Who you're working for, and how: their second brain
 
