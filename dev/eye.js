@@ -51,7 +51,8 @@
     foe(type, dx, dz, o = {}) { const P = Player, e = Enemies.spawn(type, P.x + dx, P.z + dz, { spawn: 'none' }); e.hp = e.maxHp = o.hp || 400; if (!o.attack) e.cooldown = 99; if (o.guard === false) e.guards = () => false; return e; },
     record() {
       const t = this.cur; if (!t || t.done) return;
-      const P = Player, J = P.J, p = P.anim.pose, j = {};
+      // (what's drawn: embodied combat poses a separate body over the gameplay one, js/embodied.js; the eye records the drawn one)
+      const P = Player, emb = typeof Embodied !== 'undefined', J = emb ? Embodied.joints(P) : P.J, p = emb ? Embodied.pose(P) : P.anim.pose, j = {}; // (a top-level const is no property of window)
       for (const k of JN) j[k] = [J[k].x, J[k].y, J[k].z];
       const hit = Time.hitstop > 0 && !(t.frames.length && t.frames[t.frames.length - 1].stop > 0);
       // what the player sees: the blade and the body through the game's own camera this frame (screen heights: 1 = the screen's height)

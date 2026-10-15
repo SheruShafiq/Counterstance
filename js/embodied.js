@@ -1,6 +1,11 @@
 // CS-234, 2026-10-12: "I love all 3, especially 1 ... create a branch of your own and go for it".
 // An experimental performance on a separate pose. Gameplay keeps its own joints, clocks and authored contact.
 // A = today's game; B = grounded; C = more elastic. No full ragdoll; the approved tumble still owns fallen bodies.
+// D = driven (CS-238, 2026-10-15; the user: "go for all of it, and account for some cool things codex is working on too"): Grounded, and the
+// three things the live eye found missing in Vee's moveset (dev/refs/eye/): the hips drive every grounded attack (the weight back in the
+// wind-up, forward and down over the planted front foot at contact, the pelvis turning before the chest so the arms arrive last); a parry
+// and a hit taken big enough to read (B's springs peak at millimetres: a hip dip of centimetres, the chest knocked back, the head snapping);
+// and a foot the clip slides along the ground lifted into a step. Everyone with a contract gets it: Vee, Clyde, the enemies.
 'use strict';
 
 const Embodied = {
@@ -11,11 +16,15 @@ const Embodied = {
   channels: ['hx', 'hy', 'hz', 'lean', 'roll', 'cLean', 'cYaw', 'hdP', 'pR'],
   on(e) { return Variant.get('embodiedMotion') !== 'A' && !e.remote; },
   reset() { this.rev++; ImpactScore.reset(); },
-  intent(name, support = 'auto', weight = 1) {
+  intent(name, support = 'auto', weight = 1, onlyD = false) {
     const c = typeof name === 'string' ? A[name] : name; if (!c || !c.keys) return;
     const contact = strikeT(c); if (contact == null) return;
-    this.contracts.set(c, { support, weight, contact, release: Math.min(c.dur, contact + 0.14), reach: 0.48 });
+    // (D: the wind-up's extreme is the key before contact; the cut turns the body one way or the other between them)
+    const i = c.keys.findIndex((q) => Math.abs(q.t - contact) < 1e-6), ext = i > 0 ? c.keys[i - 1].t : Math.max(0.03, contact * 0.5);
+    const turn = i > 0 ? Math.sign((c.keys[i].p.yaw + c.keys[i].p.cYaw) - (c.keys[i - 1].p.yaw + c.keys[i - 1].p.cYaw)) : 0;
+    this.contracts.set(c, { support, weight, contact, release: Math.min(c.dur, contact + 0.14), reach: 0.48, ext, turn, onlyD, clip: c });
   },
+  driven() { return Variant.is('embodiedMotion', 'D'); },
   state(e) {
     let s = e.embodied;
     if (s && s.rev === this.rev && s.anim === e.anim && s.hero === e.hero) return s;
@@ -37,10 +46,16 @@ const Embodied = {
     const s = this.state(e), l = Math.hypot(dx, dz) || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw);
     const forward = (dx * sn + dz * cs) / l, side = (-dx * cs + dz * sn) / l;
     const k = clamp(power, 0.2, 3) * (parry ? 0.6 : 1), high = clamp01(height);
+    if (this.driven()) { // (sized by the peak each should reach: a critically damped spring at rate r peaks at v / (r·e))
+      const w = clamp(power, 0.6, 2.5) / 1.2, P = parry ? { lean: 0.2, side: 0.12, head: 0.12, dip: 0.09 } : { lean: 0.28, side: 0.18, head: high > 0.8 ? 0.32 : 0.2, dip: 0.06 };
+      s.force[1] = clamp(s.force[1] + forward * w * P.lean * 54, -14, 14); s.force[3] = clamp(s.force[3] + side * w * P.side * 54, -12, 12);
+      s.force[5] = clamp(s.force[5] + forward * w * P.head * 76, -20, 20); s.force[7] = clamp(s.force[7] - w * P.dip * 54, -4, 0);
+    } else {
     s.force[1] = clamp(s.force[1] + forward * k * (1.8 + high), -8, 8);
     s.force[3] = clamp(s.force[3] + side * k * 2.1, -7, 7);
     s.force[5] = clamp(s.force[5] + forward * k * (high > 0.8 ? 3.5 : 0.8), -8, 8);
     s.force[7] = clamp(s.force[7] - k * (high < 0.4 ? 1.0 : 0.32), -2.5, 0);
+    }
     if (parry) s.braceAge = 0;
     if (!parry) { copyPose(s.active ? s.pose : e.anim.pose, s.hitPose); s.hitAge = 0; }
   },
@@ -50,11 +65,12 @@ const Embodied = {
     if (!this.on(e)) { if (e.embodied) e.embodied.active = false; return; }
     let s = this.state(e);
     if (Math.hypot(e.x - s.x, e.y - s.y, e.z - s.z) > 3) { e.embodied = null; s = this.state(e); }
-    const p = s.pose, a = e.anim, raw = a.pose, k = Variant.is('embodiedMotion', 'C') ? 1.55 : 1;
+    const p = s.pose, a = e.anim, raw = a.pose, D = this.driven(), k = Variant.is('embodiedMotion', 'C') ? 1.55 : 1;
     copyPose(raw, p); s.active = true; dt = Math.max(0, Math.min(dt, 0.05));
     const fallen = !!(e.inBody && (e.inBody() || e.dead)), special = fallen || Math.abs(raw.flip) > 0.05 || this.specialStates.has(e.state);
     const braced = !special && e.onGround && s.braceAge < this.brace.release && Math.hypot(e.vx || 0, e.vz || 0) < 3;
-    const c = !special && (braced ? this.brace : this.contracts.get(a.clip)), phase = braced ? s.braceAge : a.clipT;
+    let c = !special && (braced ? this.brace : this.contracts.get(a.clip)); if (c && c.onlyD && !D) c = null;
+    const phase = braced ? s.braceAge : a.clipT;
     const changed = a.clip !== s.clip || a.proc !== s.proc || c !== s.contract || phase < s.phase;
     if (changed) {
       s.age = 0; s.foot = ''; s.support = 0;
@@ -72,7 +88,7 @@ const Embodied = {
       // Receive from the posture the blow interrupted, then let the authored recovery take over.
       const h = Math.max(0, 1 - s.hitAge / 0.16); if (h > 0) lerpPose(p, s.hitPose, h * h * 0.75, p);
       p.cLean += clamp(s.force[0] * k, -0.25, 0.25); p.roll += clamp(s.force[2] * k, -0.22, 0.22);
-      p.hdP += clamp(s.force[4] * k, -0.22, 0.22); p.hy += clamp(s.force[6] * k, -0.1, 0);
+      p.hdP += clamp(s.force[4] * k, -0.3, 0.3); p.hy += clamp(s.force[6] * k, -0.1, 0);
       for (let i = 0; i < this.channels.length; i++) s.loadBase[i] = p[this.channels[i]];
       // The incoming running speed loads the supporting leg. This is visual only: the lunge never changes.
       if (c && e.onGround) {
@@ -81,6 +97,7 @@ const Embodied = {
         p.hy -= 0.045 * load; p.lean += 0.075 * load; p.cLean -= 0.025 * load;
         const side = (-(e.vx || 0) * Math.cos(e.yaw) + (e.vz || 0) * Math.sin(e.yaw)) / 9;
         p.roll += clamp(side, -1, 1) * drive * 0.05 * k;
+        if (D && c.clip) this.drive(p, c, t);
       }
     }
     s.support = 0;
@@ -95,6 +112,7 @@ const Embodied = {
         p.hx += clamp(x - p.hx, -0.18, 0.18) * 0.18 * w; s.support = w;
       }
     }
+    if (D && c && c.clip && !special) this.lift(p, c, phase, s.foot);
     // Only support/load offsets carry between actions. A force already has its own spring: carrying it too doubles the hit.
     if (!special) for (let i = 0; i < this.channels.length; i++) s.load[i] = p[this.channels[i]] - s.loadBase[i];
     solveRig(e, s.joints, p, s.work);
@@ -113,6 +131,21 @@ const Embodied = {
     s.maxCorrection = Math.max(s.maxCorrection, s.joints.hip.distanceTo(e.J.hip));
     s.x = e.x; s.y = e.y; s.z = e.z; s.began = true;
   },
+  // D: the hips drive the cut. d runs from the weight back at the wind-up's extreme (−0.45) to forward and down at contact (+1), then lets go
+  // through the follow-through; the pelvis turns ahead of the chest toward the cut's turn, the chest catching up by contact
+  drive(p, c, t) {
+    const ss = (a, b, x) => { const u = clamp01((x - a) / Math.max(1e-4, b - a)); return u * u * (3 - 2 * u); };
+    const d = t < c.ext ? -0.45 * ss(0, c.ext, t) : t < c.contact ? -0.45 + 1.45 * ss(c.ext, c.contact, t) : 1 - ss(c.contact, c.release + 0.12, t);
+    const w = c.weight * (c.drive ?? 1), lead = c.turn * 0.16 * w * (t < c.contact ? ss(c.ext * 0.5, c.contact, t) * (1 - ss(c.contact - 0.02, c.contact + 0.1, t)) : 0);
+    p.hz += 0.09 * d * w; p.hy -= (d > 0 ? 0.075 * d : -0.02 * d) * w; p.lean += 0.19 * d * w; p.cLean += 0.05 * Math.max(0, d) * w;
+    p.yaw += lead; p.cYaw -= lead * 0.85;
+  },
+  // D: a foot the clip moves along the ground between two keys (both flat) is lifted on the way: a step, not a slide (31 clips slid, pose-lib)
+  lift(p, c, t, planted) {
+    const K = c.clip.keys; let i = 1; while (i < K.length && K[i].t <= t) i++; if (i >= K.length) return;
+    const a = K[i - 1], b = K[i], u = clamp01((t - a.t) / Math.max(1e-4, b.t - a.t));
+    for (const F of ['R', 'L']) { if (F === planted) continue; const d = Math.hypot(b.p['f' + F + 'x'] - a.p['f' + F + 'x'], b.p['f' + F + 'z'] - a.p['f' + F + 'z']); if (d > 0.06 && a.p['f' + F + 'y'] < 0.03 && b.p['f' + F + 'y'] < 0.03) p['f' + F + 'y'] += Math.min(0.16, 0.45 * d) * Math.sin(Math.PI * u); }
+  },
   draw(e, fn) {
     const s = e.embodied; if (!this.on(e) || !s || !s.active || s.rev !== this.rev) return fn.call(e);
     const j = e.J, p = e.anim.pose; e.J = s.joints; e.anim.pose = s.pose;
@@ -120,6 +153,9 @@ const Embodied = {
   },
 };
 for (const name of ['slash1', 'slash2', 'slash3', 'thrust', 'vKnife', 'vThrustLong', 'vPause', 'vImpale', 'hPointBlank']) Embodied.intent(name);
+for (const name of ['riseCut', 'iaiRelease', 'starSwing']) Embodied.intent(name, 'auto', 1.2, true);
+Embodied.intent('fallCut', 'auto', 0.5, true);
+if (Embodied.contracts.get(A.thrust)) Embodied.contracts.get(A.thrust).drive = 0.7; // (D: the thrust lunges low already; at full drive her hips came down to the ronin's knees) // (it lunges deep already: at 1.2 the drive bent her 65° over) // (D only: her finisher, the launcher, the draw-cut; B and C unchanged)
 Embodied.intent('hKick', 'L', 1.25);
 for (const name of ['H', 'S', 'T', 'BSLAM', 'BSWEEP']) Embodied.intent(E_CLIPS[name], 'auto', name[0] === 'B' ? 1.3 : 0.8);
 

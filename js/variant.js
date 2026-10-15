@@ -14,7 +14,7 @@ const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
     embodiedMotion: { dev: true, name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
-      opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot, running weight and force reactions; small wrist adjustments to nearby targets'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head']] },
+      opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot, running weight and force reactions; small wrist adjustments to nearby targets'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head'], ['D', 'Driven', 'Grounded, and the hips drive every cut (weight back in the wind-up, forward and down onto the front foot at contact, the pelvis turning before the chest), a parry and a hit big enough to see (the hips dip, the chest is knocked back, the head snaps), and feet that step instead of sliding']] },
     embodiedImpact: { dev: true, name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
       opts: [['A', "Today's", 'the approved effects and sound'], ['B', 'Directed', 'shared contact points for flashes and sound; narrow force accents; material sounds leave room for a parry']] },
     embodiedMaterials: { dev: true, name: 'Rubble contacts', short: 'Rubble', group: 'both',
