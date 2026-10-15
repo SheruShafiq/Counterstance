@@ -252,7 +252,7 @@ const Destruct = {
     }
     inst.instanceMatrix.needsUpdate = true; World.G.add(inst);
     for (const m of D.meshes) if (m) m.visible = false;
-    b.off = true; const bi = World.boxes.indexOf(b); if (bi >= 0) World.boxes.splice(bi, 1);
+    b.off = true; const bi = World.boxes.indexOf(b); if (bi >= 0) World.boxes.splice(bi, 1); World.index(); // (a blow that splits a wall but takes no block left the index on the whole wall, which is off: its blocks weren't there to stand on, run on or be stopped by, 2026-10-14)
     Object.assign(D, { cells, inst, nx, ny, nz, cw, ch, cd, grid: (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) ? null : cells[(i * ny + j) * nz + k] });
   },
   carve(b, x, y, z, r) {

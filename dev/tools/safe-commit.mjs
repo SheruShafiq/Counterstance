@@ -1,5 +1,7 @@
 // Dev-only: commit only your files, in a checkout other sessions share, without sweeping theirs in or reverting theirs.
-//   node dev/tools/safe-commit.mjs --msg <file> [--check] [--push] <path> ...
+//   node dev/tools/safe-commit.mjs --msg <file> [--check] [--push] <path> ... [<path>=<file> ...]
+//   <path>=<file> commits <file>'s content as <path>: for a shared doc another session has uncommitted lines in, make <file> from HEAD's
+//   version plus only your lines (and put your lines in the working copy too), so theirs stay theirs (2026-10-14)
 // Every Claude session on this Mac works in the same checkout and so shares .git/index (memory: "commit through a private index").
 // On 2026-10-13 the night's two accidents were: another session's commit took this session's half-written js/title.js with it (the
 // live title then called a function that wasn't committed yet: hotfix 73c3469), and a commit built in a private index read before
@@ -18,7 +20,7 @@ import { fileURLToPath } from 'url';
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2), flag = (k) => argv.includes(k), opt = (k) => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
 const msg = opt('--msg'), skip = new Set([msg, '--msg', '--check', '--push']);
-const files = argv.filter((a) => !skip.has(a));
+const blobs = argv.filter((a) => !skip.has(a) && a.includes('=')).map((a) => a.split('=')), files = argv.filter((a) => !skip.has(a) && !a.includes('=')).concat(blobs.map((b) => b[0]));
 if (!msg || !files.length) { console.error('usage: node dev/tools/safe-commit.mjs --msg <file> [--check] [--push] <path> ...'); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-commit-')), idx = path.join(tmp, 'index');
 const git = (args, env = {}) => execFileSync('git', args, { cwd: ROOT, env: { ...process.env, ...env } }).toString().trim();
@@ -26,7 +28,8 @@ const G = (args) => git(args, { GIT_INDEX_FILE: idx });
 
 for (let round = 0; round < 5; round++) {
   const head = git(['rev-parse', 'HEAD']);
-  G(['read-tree', 'HEAD']); G(['add', '--all', '--', ...files]);
+  G(['read-tree', 'HEAD']); const plain = files.filter((f) => !blobs.some((b) => b[0] === f)); if (plain.length) G(['add', '--all', '--', ...plain]);
+  for (const [f, src] of blobs) { const h = execFileSync('git', ['hash-object', '-w', path.resolve(src)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]); }
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check')) {
     const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });

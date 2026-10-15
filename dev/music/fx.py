@@ -92,7 +92,76 @@ def fall(e):  # into the black hole: a sub and a noise both sliding down, slowin
     x += 0.4 * sweep_lp(rng.standard_normal(n), 3000 * 2 ** (-6 * p))
     return np.tanh(1.5 * x) * (1 - p) ** 0.5 * np.minimum(1, t / 0.05) * v * 0.6
 
-KIND = {'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
+# ── take 6's combat mode: the synthetic half takes the orchestra over (Sawano's and Ushio's hybrids) ──
+def kick(e):  # a sub kick: a sine diving from 150 to 42 Hz, a click on top, saturated
+    n = int(SR * 0.9); t = np.arange(n) / SR; v = e.get('v', 1.0)
+    f = 42 + 110 * np.exp(-t / 0.035); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.001, 0.32)
+    x += 0.5 * sweep_lp(rng.standard_normal(n), np.full(n, 6000.0)) * env(n, 0.0005, 0.004)
+    return np.tanh(2.2 * x) * v * 0.8
+def snare(e):  # a big, dry, industrial snare: a body at 190 Hz, noise through a band, a long tail for the half-time backbeat
+    n = int(SR * 0.7); t = np.arange(n) / SR; v = e.get('v', 1.0)
+    body = np.sin(2 * np.pi * 190 * t * (1 - 0.3 * t)) * env(n, 0.001, 0.07)
+    nz = rng.standard_normal(n); bp = butter(2, [1500, 9000], 'band', fs=SR, output='sos'); nz = sosfilt(bp, nz) * env(n, 0.001, 0.16)
+    return np.tanh(1.8 * (0.7 * body + 1.2 * nz)) * v * 0.6
+def hat(e):  # a closed hat: high noise, a few milliseconds
+    n = int(SR * 0.08); v = e.get('v', 0.5); hp = butter(4, 7000, 'high', fs=SR, output='sos')
+    return sosfilt(hp, rng.standard_normal(n)) * env(n, 0.0005, e.get('decay', 0.018)) * v * 0.35
+def reese(e):  # the drop's bass: detuned saws an octave apart, low-passed and driven; `to` slides the pitch over the note
+    dur = e.get('dur', 1.0); n = int(SR * (dur + 0.05)); t = np.arange(n) / SR; m0 = e.get('m', 28); m1 = e.get('to', m0); v = e.get('v', 1.0)
+    slide = np.minimum(1, t / max(0.05, e.get('glide', 0.25) * dur)) if m1 != m0 else np.zeros(n)
+    f = hz(m0) * 2 ** ((m1 - m0) * slide / 12); ph = 2 * np.pi * np.cumsum(f) / SR; x = np.zeros(n)
+    for det, g in ((1.0, 1), (1.007, 0.8), (0.993, 0.8), (2.0, 0.35)):
+        k = 1; y = np.zeros(n)
+        while k < 24: y += np.sin(k * ph * det) / k; k += 1
+        x += g * y
+    x = sweep_lp(x, 180 + 900 * (0.5 + 0.5 * np.sin(2 * np.pi * e.get('wobble', 0.0) * t)) ** 2)
+    x = np.tanh(2.5 * x) / np.tanh(2.5)
+    return x * np.minimum(1, t / 0.01) * np.minimum(1, np.maximum(0, (dur - t) / 0.03)) * v * 0.45
+
+# ── the devil tracks (2026-10-15: "Core 4 and devil man crybaby as a whole is an incredible vibe to chase after") ──
+def glide_f(e, n):  # a pitch curve from m to `to` (if given), sliding over `glide` of the note
+    t = np.arange(n) / SR; m0 = e.get('m', 40); m1 = e.get('to', m0); dur = e.get('dur', 0.5)
+    s = np.minimum(1, t / max(0.02, e.get('glide', 0.3) * dur)) if m1 != m0 else 0
+    return hz(m0) * 2 ** ((m1 - m0) * s / 12)
+def acid(e):  # a 303-style line: a saw through a resonant low-pass whose envelope snaps open; accent opens it further
+    dur = e.get('dur', 0.2); n = int(SR * (dur + 0.12)); t = np.arange(n) / SR; v = e.get('v', 0.8); acc = e.get('acc', 0)
+    ph = 2 * np.pi * np.cumsum(glide_f(e, n)) / SR; x = np.zeros(n); k = 1
+    while k < 40: x += np.sin(k * ph) / k; k += 1
+    cut = e.get('cut', 500) * (1 + (3 + 4 * acc) * np.exp(-t / (0.09 + 0.1 * acc)))
+    y = np.zeros(n); zi = None
+    for a in range(0, n, 128):
+        sos = butter(2, min(cut[a], SR / 2.3), 'low', fs=SR, output='sos')
+        q = 0.35 + 0.5 * e.get('res', 0.7)   # resonance: a band around the cutoff mixed back in
+        pk = butter(1, [max(40, cut[a] * (1 - q * 0.2)), min(SR / 2.3, cut[a] * (1 + q * 0.2))], 'band', fs=SR, output='sos')
+        seg = x[a:a + 128]
+        if zi is None: zi = (np.zeros((sos.shape[0], 2)), np.zeros((pk.shape[0], 2)))
+        lo, z0 = sosfilt(sos, seg, zi=zi[0]); bp, z1 = sosfilt(pk, seg, zi=zi[1]); zi = (z0, z1)
+        y[a:a + 128] = lo + 2.5 * q * bp
+    y = np.tanh(1.6 * y)
+    return y * np.minimum(1, t / 0.003) * np.minimum(1, np.maximum(0, (dur + 0.06 - t) / 0.06)) * v * 0.5
+def sub808(e):  # an 808: a long sine with a little drive, sliding when `to` is given (trap's gliding bass)
+    dur = e.get('dur', 1.0); n = int(SR * (dur + 0.1)); t = np.arange(n) / SR; v = e.get('v', 1.0)
+    x = np.sin(2 * np.pi * np.cumsum(glide_f(e, n)) / SR)
+    x = np.tanh(1.8 * x) * np.exp(-t / max(0.3, dur * 0.8)) * np.minimum(1, t / 0.004) * np.minimum(1, np.maximum(0, (dur + 0.05 - t) / 0.05))
+    return x * v * 0.75
+def lead(e):  # the roaring lead: detuned saws, driven, a slow vibrato that comes in late, gliding when `to` is given
+    dur = e.get('dur', 0.5); n = int(SR * (dur + 0.15)); t = np.arange(n) / SR; v = e.get('v', 0.7)
+    f = glide_f(e, n) * 2 ** (e.get('vib', 0.25) * np.sin(2 * np.pi * 5.5 * t) * np.minimum(1, np.maximum(0, t - 0.25) / 0.3) / 12)
+    x = np.zeros(n)
+    for det, g in ((1.0, 1), (1.006, 0.7), (0.994, 0.7), (0.5, 0.4)):
+        ph = 2 * np.pi * np.cumsum(f * det) / SR; k = 1
+        while k < 30 and k * hz(e.get('m', 60)) * det < SR / 2.3: x += g * np.sin(k * ph) / k; k += 1
+    x = sweep_lp(x, np.full(n, e.get('bright', 3500.0)))
+    x = np.tanh(e.get('drive', 2.2) * x) / np.tanh(e.get('drive', 2.2))
+    return x * np.minimum(1, t / 0.008) * np.minimum(1, np.maximum(0, (dur + 0.08 - t) / 0.08)) * v * 0.35
+def clap(e):  # a clap: three quick noise bursts and a tail
+    n = int(SR * 0.35); t = np.arange(n) / SR; v = e.get('v', 0.8); bp = butter(2, [900, 5000], 'band', fs=SR, output='sos')
+    x = sosfilt(bp, rng.standard_normal(n)); g = np.zeros(n)
+    for d in (0, 0.011, 0.022): g += np.where(t >= d, np.exp(-(t - d) / 0.006), 0) * (t < d + 0.03)
+    g += np.where(t >= 0.03, np.exp(-(t - 0.03) / 0.08), 0) * 0.6
+    return x * g * v * 0.5
+
+KIND = {'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
 end = max(e['t'] + e.get('dur', 2) + 3 for e in ev) if ev else 1
 out = np.zeros(int(SR * end))
 for e in ev:

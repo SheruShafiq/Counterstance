@@ -10,7 +10,7 @@ A 60-second gameplay trailer for LinkedIn, X and Reddit, cut from footage record
 
 **Everything in it is real gameplay**, driven by scripted input the way a player would press it: the parries, the Wall, the strings, the Counters. The only help is the harness's auto-parry (every blow read on time), a few composed camera angles (the cold open), and the Thunderclap's map points placed by script instead of by mouse.
 
-**The evolution trailer (2026-10-13):** every iteration of Counterstance, Unity to now; its tools and notes are in
+**The evolution trailer (2026-10-13):** every iteration of Counterstance, Unity to now; approved 2026-10-13 ("Good work"), published to social media that night (FB-715); its tools and notes are in
 `evolution/` (README there), its shots of this game are `shots/e_*.js`.
 
 **New in the recorder (2026-10-13), all opt-in:** `timescale` (native slow motion, a number or `(t) => scale`; each slowed frame runs one

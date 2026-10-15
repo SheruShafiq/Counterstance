@@ -70,6 +70,22 @@ const World = {
     for (const b of this.boxes) for (let c = Math.floor((b.z0 - 1) / 8); c <= Math.floor((b.z1 + 1) / 8); c++) { if (!this.cells.has(c)) this.cells.set(c, []); this.cells.get(c).push(b); }
   },
   near(z) { return this.cells.get(Math.floor(z / 8)) || NO_BOXES; },
+  // the wall a body is against, as one face: every box whose face lies in the contact's plane and covers its spot, stacked into one span
+  // from the lowest within reach of the feet up through the gaps a hand can bridge. A wall broken into blocks (Destruct.split: ~1.25 m
+  // each) is still a wall to run on (FB-720, 2026-10-13: "Or wall run, it's patchy work, it works on some surfaces and some in doesnt":
+  // the run's gate read the one block it touched). The town's walls do the same (town.js wallFace); null off an axis-aligned face
+  wallFace(P, normal) {
+    const nx = normal[0], nz = normal[1]; if (Math.max(Math.abs(nx), Math.abs(nz)) < 0.98) return null;
+    const xFace = Math.abs(nx) > 0.9, plane = (xFace ? P.x : P.z) - (xFace ? nx : nz) * P.r, tang = xFace ? P.z : P.x;
+    let lo = Infinity, hi = -Infinity, seed = null; const spans = [];
+    for (const b of this.near(P.z)) {
+      if (b.off) continue; const face = xFace ? (nx > 0 ? b.x1 : b.x0) : (nz > 0 ? b.z1 : b.z0), a = xFace ? b.z0 : b.x0, c = xFace ? b.z1 : b.x1;
+      if (Math.abs(face - plane) < 0.16 && tang > a - P.r * 0.7 && tang < c + P.r * 0.7 && b.y1 > P.y - 0.5 && b.y0 < P.y + 3) spans.push(b);
+    }
+    spans.sort((p, q) => p.y0 - q.y0);
+    for (const b of spans) { if (!seed) { if (b.y0 > P.y + 0.45) continue; lo = b.y0; hi = b.y1; seed = b; } else if (b.y0 <= hi + 0.22) hi = Math.max(hi, b.y1); }
+    return seed ? { ...seed, y0: lo, y1: hi } : null;
+  },
 
   buildArena(G) {
     const H = this.HALF;

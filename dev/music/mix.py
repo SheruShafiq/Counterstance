@@ -47,7 +47,31 @@ def eq(y, bands):
     return y
 SEND_HP = biquad('hp', hall.get('send_hp', 220))  # no lows into the hall: the low end stays dry and tight
 
-tracks = [(t, eq(load(t['wav']), t.get('eq'))) for t in spec['tracks']]
+# a gate: the track sounds only inside the open windows [[t0, t1], ...] (s), with 3 ms edges: strings and voices chopped
+# into rhythm, the machine playing the orchestra (take 6, "Let's be a bit more creative ... none of them are typical")
+def gate(y, wins, ranges):
+    if not ranges: return y
+    g = np.ones(len(y)); edge = int(SR * 0.003)
+    for a, z in ranges: g[int(SR * a):int(SR * z)] = 0
+    for a, z in wins:
+        i, j = int(SR * a), min(len(g), int(SR * z))
+        if i >= j: continue  # a window past the track's end
+        g[i:j] = 1
+        if j - i > 2 * edge: g[i:i + edge] = np.linspace(0, 1, edge); g[j - edge:j] = np.linspace(1, 0, edge)
+    return y * g[:, None]
+# a tape stop: from t the track slows to a halt over dur seconds, pitch falling with it, then silence (take 6's end:
+# time pulled into the black hole, where take 5's strings were "interrupted")
+def tapestop(y, st):
+    if not st: return y
+    i0 = int(SR * st['t']); n = int(SR * st['dur']); tau = np.arange(n) / SR
+    pos = i0 + SR * (tau - tau ** 2 / (2 * st['dur']))
+    if i0 >= len(y): return y  # the track ended before the stop
+    out = y.copy(); out[i0:] = 0
+    seg = np.stack([np.interp(pos, np.arange(len(y)), y[:, c]) for c in range(2)], 1) * np.linspace(1, 0.6, n)[:, None]
+    k = len(out[i0:i0 + n]); out[i0:i0 + k] = seg[:k]
+    return out
+
+tracks = [(t, tapestop(gate(eq(load(t['wav']), t.get('eq')), t.get('gate_open', []), t.get('gate_ranges', [])), t.get('stop'))) for t in spec['tracks']]
 n = max(len(y) for _, y in tracks) + int(SR * hall.get('rt60', 2.8) * 1.3)
 ir = impulse(hall.get('rt60', 2.8), hall.get('predelay', 0.025)); wet = hall.get('wet', 0.32)
 stems = {}

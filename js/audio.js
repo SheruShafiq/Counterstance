@@ -69,13 +69,16 @@ const Sound = (() => {
   }
   let hardCurve, softCurve;
 
-  function init() {
+  // never throws: init() runs on every press, from the stick, the title's Tap to start and Game.start, and a phone's audio failing must not cost
+  // a stranger the game (2026-10-14, after two strangers from the trailer: "couldn't move")
+  function init() { try { initAudio(); } catch (e) { if (!init.told) { init.told = true; console.warn('Sound.init', e); } } }
+  function initAudio() {
     // iOS gives a web page the 'ambient' audio session, which the silent switch mutes: on a phone set to silent the whole game
     // was quiet (the user, 2026-10-05: "with silent mode on iPhone makes no sound"). 'playback' keeps it playing; Settings →
     // Audio → "Mute with the silent switch" gives the switch back (and lets other apps' music mix in). init() runs on every
     // press, so a change applies at once. (Safari 16.4+; elsewhere navigator.audioSession doesn't exist.)
     try { if (navigator.audioSession) navigator.audioSession.type = Settings.get('silentMutes') ? 'ambient' : 'playback'; } catch (e) { /* not this browser */ }
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) { if (ctx.state === 'suspended') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC({ latencyHint: 'interactive' });

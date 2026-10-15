@@ -68,7 +68,7 @@ reference that matters most for us.
 16. **Every effect is short (2 to 5 frames) and points along the blow:** sparks fan along the cut, shards fly the way the target
     goes, a few stragglers linger. Nothing radial when the blow has a direction.
 17. **Flat, shaped dust and debris:** two-tone cel clouds with hard edges, and chunky black and white rocks that hang in the air
-    during the hold. Ours: dark ink clouds with an amber rim (the impact system, FB-720).
+    during the hold. Ours: dark ink clouds with an amber rim; the procedural impact system FB-720 asks for is CS-239.
 18. **The light leaves during the charge, before the blow:** on the ronin's second charge the grey world dims to near black while he
     crouches; at the parkour jump's apex the sky turns to night and back. Our parry's lights out, moved earlier: a held charge (Vee's
     standing charge, a charged jump, the Counter's gather) dims the world as it fills. Clyde keeps the lights on by default (rule 3).

@@ -4,6 +4,18 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Upright: the way out, and Play upright (2026-10-14; CS-119, FB-745 to FB-749)
+
+Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps'
+browsers from their user agents; Play upright's buttons fit 4 upright sizes (`phoneLayout`). What only a real phone can tell:
+- [ ] **In Instagram:** send yourself counterstance.vercel.app in a DM, open it there, upright. Does it say Instagram's browser? Is ⋯ →
+      Open in Safari (or Open in browser) where it says (top or bottom right)? Does **Copy link** copy? And sideways, does Instagram's
+      browser turn at all? (No source could say.)
+- [ ] **Rotation lock on**, in Safari: does the screen say how to turn Portrait Orientation Lock off?
+- [ ] **Play upright** (localhost only: `npm run dev`, then `http://Sherus-MacBook-Air.local:8770` on the phone): upright, tap Play upright.
+      The stick in the lower left, the buttons in two arcs on the right, the HUD in two columns along the top, the view widened. Worth
+      finishing, or is the way out enough?
+
 ## The settings and menus, presented (2026-10-14; CS-202, FB-726 to FB-728)
 
 - [ ] Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?
@@ -58,7 +70,7 @@ On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, s
 - [ ] **Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.
 - [ ] **The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger
       lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)
-- [ ] **The shader question fits:** on the phone on its side, the words scroll and both answers sit beside them.
+- [ ] **No shader question on the first screen** (FB-749): the phone goes straight to the title, and the shaders prepare behind the intro. Settings → Graphics keeps the row and its warning.
 - [ ] **Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once.
 
 ## Clyde's meteor on an empty gun (2026-10-13, night; CS-222, FB-697, QUESTIONS 161)
@@ -77,5 +89,5 @@ Settings → **Story prologue** on (off by default until the whole first half ho
 - [ ] **18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.
 - [ ] **The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, "I do" (F), out of the doors, and Chapel Square at 23:57.
 - [ ] **The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.
-- [ ] **What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next.
+- [ ] **What's missing on purpose:** the parents and the priest are stand-in bodies (parked for the prologue's thread, QUESTIONS.md 'For other threads'); the street, home and the oath come next.
 

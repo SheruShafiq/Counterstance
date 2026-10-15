@@ -8,12 +8,14 @@ effects stay synthesized in `js/audio.js`.
 |---|---|
 | `score.mjs` | The shared tools: notation (`"E5:3 B4:1 \| B5:4"`), chords (`Emadd9`, `Cmaj7`, `Dsus2`...), tracks, MIDI, the render |
 | `mix.py` | The mixer: each track's level, pan and EQ, one hall (no lows sent into it), the full mix and a stem per layer |
-| `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse |
+| `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse, the drone, the machine arpeggio, doom, electronic drums, a sliding reese bass |
 | `theme.mjs` | Main theme take 1 (General MIDI; read as a fantasy RPG, FB-755) |
 | `theme-space.mjs` | Take 2 (Interstellar's approach; the clock and the organ rejected, FB-760, FB-761) |
 | `theme-strings.mjs` | Take 3 (strings, braams, choir, drums; RESEARCH "The user's music, measured") |
 | `theme-pluto.mjs` | Take 4, Tombaugh (take 3 was "waay too hopeful": the black-hole drone, the machine arpeggio, hexatonic minor chords, doom) |
 | `theme-zimmer.mjs` | Take 5 (take 4's world, Interstellar's engine: the rocking semitone over an arpeggio, one held note, swells; EQ per track) |
+| `theme-halves.mjs` | Take 6, parked unsent (combat mode, the accelerando, the tape stop; it kept take 5's core, which the user didn't like) |
+| `cores.mjs` | Six short core melodies to pick from (2026-10-15): `node dev/music/cores.mjs [1-6]` |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
 

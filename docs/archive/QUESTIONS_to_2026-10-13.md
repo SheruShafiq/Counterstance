@@ -435,3 +435,12 @@ An outside review measured the defence in the dojo (45 s against 3 swordsmen and
   - When does it re-sheathe: on a timer after the last threat, or on a button?
   - Does the Wall carry you while sheathed?
 - **Waiting on:** the user's call, and the Demon Slayer reference clips.
+
+## Answered after the sweep
+
+161. **Clyde's meteor on an empty gun** (2026-10-13, FB-697: "Why does clyde keep shooting on his dive down even when he's out of amno?"): once
+     the magazine is empty, each held blast buys its shell with Weight (4 a shell, the same rule as his other held blasts, 2026-10-07). It
+     was invisible; now those blasts flash gold with "-4" over him. Keep buying shells with Weight, or stop the blasts when the magazine is empty
+     (the meteor still falls)? My pick: keep it, it's his kit's one rule, and now you can see it.
+     **Answered 2026-10-14: "Stop when empty"** (FB-751): an empty magazine, one dry click, no more blasts and no Weight spent; the dive still
+     lands (js/heavy.js stateMeteor; check `moves`).

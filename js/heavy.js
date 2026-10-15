@@ -466,8 +466,9 @@ const Heavy = {
   },
 
   // ── the meteor (the user: "make him shoot above himself, to further increase his speed, and crater the ground he drops on"): C held
-  // in the air (movement.js asks at the dive); the gun up, a blast over him drives him down; held, another every METEOR_T (the
-  // magazine's, then Weight's); the roof cratered where he lands, wider and harder the faster he came ──
+  // in the air (movement.js asks at the dive); the gun up, a blast over him drives him down; held, another every METEOR_T while the
+  // magazine lasts (empty, a dry click and no more: the user, 2026-10-14, Q161, "Stop when empty"); the roof cratered where he lands, wider
+  // and harder the faster he came ──
   meteor(P) {
     if (P.state === 'meathook') return false; P.leaveMoveState(); P.thr = null; P.meat = null; if (P.state === 'attack') P.attack = null;
     P.state = 'meteor'; P.stateT = 0; P.met = { next: HV.METEOR_T, n: 0, y0: P.y, v: 0, swelled: false }; P.anim.setProc(PROC_METEOR, 0.06); this.did(P, 'meteor');
@@ -475,16 +476,13 @@ const Heavy = {
     if (this.shell(P, false)) this.meteorBlast(P); else { P.vy = Math.min(P.vy, -12); Sound.say('dryFire'); }
     return true;
   },
-  // (bought: the magazine was empty and the shell cost Weight. Shown, gold and counted: the user, 2026-10-13, FB-697: "Why does clyde keep
-  // shooting on his dive down even when he's out of amno?", the Weight it spent was nowhere on screen)
-  meteorBlast(P, bought) {
+  meteorBlast(P) {
     const M = P.met; M.n++; M.lastAt = P.stateT; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
-    const mz = this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, bought ? COL.gold : '#ffb070', 0.3, 0.2); if (M.n === 1) this.oomph(P, mz, 0, 1, 0, 1.2);
-    if (bought) { FX.text(P.x, P.y + 2.6, P.z, `-${Tune.get('shellWeight')}`, { size: 18, color: COL.gold, life: 0.7, num: true, code: 'WEIGHT' }); FX.ring(P.x, P.y + 2.2, P.z, 0.15, 0.9, { color: COL.gold, life: 0.2, thick: 0.05 }); }
+    const mz = this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, '#ffb070', 0.3, 0.2); if (M.n === 1) this.oomph(P, mz, 0, 1, 0, 1.2);
   },
   stateMeteor(P, dt, mv) {
     const M = P.met; if (!M) { P.state = 'free'; return; }
-    if (Input.held('slide') && P.stateT >= M.next) { M.next += HV.METEOR_T; const sh = this.shell(P, true); if (sh) this.meteorBlast(P, sh === 'weight'); }
+    if (Input.held('slide') && P.stateT >= M.next) { M.next += HV.METEOR_T; if (this.shell(P, false)) this.meteorBlast(P); else if (!M.dry) { M.dry = true; Sound.say('dryFire'); } } // (the magazine only: FB-697, "Why does clyde keep shooting on his dive down even when he's out of amno?")
     const m2 = Math.hypot(mv[0], mv[1]); if (m2 > 0.2) { P.vx += mv[0] / m2 * 8 * dt; P.vz += mv[1] / m2 * 8 * dt; } // a little steer on the way down
     P.vy -= MV.GRAV * 1.4 * dt; M.v = Math.max(M.v, -P.vy);
     if (!M.swelled) { const a = MV.GRAV * 1.4, h = P.y - World.groundAt(P.x, P.z, P.y), v = -P.vy, tHit = (-v + Math.sqrt(Math.max(0, v * v + 2 * a * h))) / a; if (tHit < 0.55 && v > 12) { M.swelled = true; Sound.diveSwell(tHit, v); } } // the dive's swell, timed to the roof

@@ -22,6 +22,15 @@ export function loadRig({ heroes = false } = {}) {
   const read = (f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
   // the builds: dress.js needs the page, so only its BUILD lines are taken (one object per line)
   for (const m of read('dress.js').matchAll(/^BUILD\.(\w+) = (\{.*\});$/gm)) vm.runInContext(`BUILD.${m[1]} = ${m[2]};`, ctx);
+  // ...and the edits made to them later in the load, or the tools measure bodies nobody plays (2026-10-15: Vee's legs read ~7% short and
+  // Clyde's torso 24% long, round-2 audit I5): one-line Object.assign(BUILD.x, {...}) edits, and Clyde's suit body (CLYDE_BODIES.S with its
+  // narrowing, merged the way applyClydeBody does). A heading that moves makes this throw rather than measure the wrong body.
+  const dr = read('dress.js');
+  for (const m of dr.matchAll(/^Object\.assign\(BUILD\.\w+, \{.*\}\);$/gm)) vm.runInContext(m[0], ctx);
+  const ca = dr.indexOf('const CLYDE_BASE_R ='), cb = dr.indexOf('function applyClydeBody()');
+  if (ca < 0 || cb < ca) throw new Error('rig-node: CLYDE_BASE_R / applyClydeBody moved in dress.js; update dev/tools/rig-node.mjs');
+  const ss = dr.match(/^const sstep = .*;$/m); if (!ss) throw new Error('rig-node: sstep moved in dress.js'); vm.runInContext(ss[0], ctx);
+  vm.runInContext(dr.slice(ca, cb) + '\nObject.assign(BUILD.clyde, CLYDE_BODIES.S.build, { r: { ...CLYDE_BASE_R, ...CLYDE_BODIES.S.build.r } });', ctx, { filename: 'dress.js (the suit bodies)' });
   // the attacks: player.js's literal, then every `ATTACKS.x = ...` line (player.js and clyde.js)
   const pl = read('player.js'), cl = read('clyde.js');
   vm.runInContext(pl.match(/^const ATTACKS = \{[\s\S]*?^\};/m)[0], ctx);

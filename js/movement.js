@@ -550,7 +550,7 @@ Object.assign(Player, {
 
   // ── wall-run (Titanfall): steer along a wall while airborne ────────────────
   tryWallRun(mv) {
-    const n = this.wall, b = n && TownStructure.active ? TownStructure.wallFace(this,n) : this.wallBox;
+    const n = this.wall, b = n && (TownStructure.active ? TownStructure.wallFace(this,n) : World.wallFace(this, n) || this.wallBox); // (the whole face, not the block touched: World.wallFace)
     if (this.onGround || !n || !b || b.ward !== undefined || b.off || this.wallCD > 0 || this.vy > 7) return false;
     if (b.y1 < this.y + 2 || b.y0 > this.y + 0.4) return false; // too short to run on
     const mag = Math.hypot(mv[0], mv[1]); if (mag < 0.3) return false;
@@ -588,7 +588,7 @@ Object.assign(Player, {
     { const f = J.ftR, px = f.x - nx * 0.05, pz = f.z - nz * 0.05; if (this.wallPt) FX.slashLine(this.wallPt[0], this.wallPt[1], this.wallPt[2], px, f.y, pz, { color: '#ffb35a', width: 0.02, life: 0.45 }); this.wallPt = [px, f.y, pz]; }
     if (Input.peek('jump', 0.14)) { Input.take('jump'); this.wallKick(); return; }
     if (this.onGround) { this.state = 'free'; return; }
-    const face = TownStructure.active ? TownStructure.wallFace(this,this.wallN) : null;
+    const face = TownStructure.active ? TownStructure.wallFace(this,this.wallN) : World.wallFace(this, this.wallN); // (a seam between two blocks of a broken wall doesn't end the run)
     const supported = face && face.y0 <= this.y+.4 && face.y1 >= this.y+1.5;
     const off = (!this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9) && !supported;
     const m = Math.hypot(mv[0], mv[1]), away = m > 0.3 && (mv[0] * nx + mv[1] * nz) / m > 0.6;
