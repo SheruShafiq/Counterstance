@@ -1,0 +1,335 @@
+--- page 1 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+© 1997, 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+CHARACTER DESIGN:TETSUYA NOMURA/ROBERTO FERRARI
+LOGO ILLUSTRATION:©1997 YOSHITAKA AMANO
+--- page 2 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 3 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 4 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 5 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 6 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 7 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 8 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 9 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 10 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+全キャラクター共通移動系
+各ステートはモーションの有無で分岐
+モーションパックの動的切り替え
+キャラクター固有アクション
+ゲームプレイからのリクエストに対して即時実行
+Action はクラス定義され、実装側で任意の状態管理が可能
+同じレイヤーのリクエストがあれば再生中のものは破棄
+常駐の部位指定ブレンド
+尻尾など、Locomotion のステート遷移に依存しないもの
+優先度 低
+優先度 高
+--- page 11 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 12 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+モーションA
+モーションB
+クロスフェード
+モーションA モーションB
+慣性補間
+加算
+--- page 13 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 14 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 15 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 16 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 17 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 18 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 19 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 20 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 21 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 22 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 23 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 24 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 25 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+https://docs.unrealengine.com/ja/Engine/Animation/NodeReference/Blend/#inertialization
+--- page 26 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 27 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 28 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 29 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 30 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 31 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Unreal Engine 4 セットアップ作業。
+設定を共通化したい場合のみ Control Rig に設定をコピー。
+同じ Control Rig を使用するキャラクターは自動反映。
+モーションデザイナー作業。
+プレビュー環境でキャラクターを動かしながら調整する。
+--- page 32 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 33 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Look At
+Aim
+Hand IK
+Foot IK
+Balance
+Saccade
+ Hip Control
+Brow
+Blink
+Voice 
+Attack
+--- page 34 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 35 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 36 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Unreal Engine 4 セットアップ作業。
+各種パラメータ設定を行う。
+・使用するボーンと重み、収束までの時間バイアス
+・角度制限（Pitch / Yaw）
+・収束時間
+・上下の重み
+モーションデザイナー作業。
+必要であれば Look At させたくない区間を Notify で設定。
+ゲームデザイナー or プログラマ作業。
+Look At Target を指定する。
+--- page 37 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 38 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Unreal Engine 4 セットアップ作業。
+Aim Group 毎に各種パラメータ設定を行う。
+・使用するボーンと重み、角速度
+・角度制限（Pitch / Yaw）
+モーションデザイナー作業。
+モーション uasset に Aim Group を有効化する Notify を設定。
+※ 有効無効の設定のみで、細かいパラメータ設定は無し。
+ゲームデザイナー or プログラマ作業。
+モーション再生時に Aim Target を指定することで、
+Notify で有効化された Aim Group に割り当てられる。
+--- page 39 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 40 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 41 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Unreal Engine 4 セットアップ作業。
+Hand Group 毎に各種パラメータ設定を行う。
+・使用するボーンや重み、角度制限
+・イテレーション回数
+・肩の剛性（動きにくさ）
+ゲームデザイナー or プログラマ作業。
+Hand Group 指定で位置やオフセットを指定。
+--- page 42 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 43 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 44 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 45 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+補正ON補正OFF
+--- page 46 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Unreal Engine 4 セットアップ作業。
+各種パラメータ設定を行う。
+・使用するボーンや重み、角度制限
+・イテレーション回数
+・腰位置補間速度
+・傾斜変更追従速度
+・Balance 系の補正値
+モーションデザイナー作業。
+必要であれば Foot IK させたくない区間を Notify で設定。
+--- page 47 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Look At
+Aim
+Hand IK
+Foot IK
+Balance
+Saccade
+ Hip Control
+Brow
+Blink
+Voice 
+Attack
+--- page 48 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 49 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 50 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 51 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Unreal Engine 4 セットアップ作業。
+物理の設定と BodyDriver データの組み合わせで設定。
+調整作業は実際にゲームプレイしながら行う。
+ゲームデザイナー or プログラマ作業。
+BodyDriver 開始時に攻撃方向や強さを渡す。
+--- page 52 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 53 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 54 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 55 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 56 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 57 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Unreal Engine 4 セットアップ作業。
+専用アセットに各種拘束条件の設定を記述し、
+メッシュにユーザーデータとしてアサインする。
+調整作業はプレビュー環境でリアルタイム編集。
+ゲームデザイナー or プログラマ作業。
+ON / OFF 等の制御が必要な場合のみ呼び出し。
+--- page 58 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 59 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 60 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+補正ON補正OFF
+--- page 61 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Maya セットアップ作業。
+Unreal Engine 4 でのオーサリングは無し。
+メッシュにユーザーデータとしてアサインのみ行う。
+--- page 62 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Primary Animation Secondary Animation
+
+--- page 63 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 64 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+Maya セットアップ作業。
+Unreal Engine 4 でのオーサリングは基本的に無し。
+メッシュにユーザーデータとしてアサインのみ行う。
+カットシーンで挙動を調整したい場合のみ Notify で設定。
+--- page 65 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 66 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 67 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 68 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 69 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 70 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 71 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 72 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 73 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 74 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 75 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 76 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 77 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 78 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 79 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
+--- page 80 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 81 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 82 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 83 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+--- page 84 
+ © 2020 SQUARE ENIX CO., LTD. All Rights Reserved.
+
