@@ -167,7 +167,7 @@ const Viewer = {
   buildOpts() {
     const box = this.opts; if (!box) return; box.innerHTML = '';
     for (const [id, def] of Object.entries(Variant.defs)) {
-      if (def.hide || def.group !== Player.hero) continue;
+      if (def.hide || def.pass || def.group !== Player.hero) continue;
       const g = document.createElement('span'); g.className = 'vw-sub'; g.textContent = def.name; box.appendChild(g);
       for (const [k, label, what] of def.opts) { const b = document.createElement('button'); b.type = 'button'; b.className = 'vw-b'; b.textContent = label; b.title = what; b.dataset.g = 'opt:' + id; b.dataset.k = k; b.addEventListener('click', () => { Variant.set(id, k); Sound.ui && Sound.ui(); this.sync(); }); box.appendChild(b); }
     }

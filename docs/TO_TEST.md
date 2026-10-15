@@ -3,23 +3,21 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
-## The animation loop's first pieces: three developer options (2026-10-15; CS-238)
+## Vee: the animation pass, one switch (2026-10-15; CS-238, FB-829 to FB-833)
 
-On localhost (developer mode), pause → **Try options → Vee** (the first two) and **→ Both** (the third). Checked by script: with all three
-off, both heroes play exactly as before (the fingerprint: every channel and joint, 30 segments); what only your eyes can say:
-- [ ] **Vee: the legs → Clyde's way:** walk, run, sprint (Shift), the charged sprint (hold to coil, let go). Her feet now plant and roll
-      onto the toes into a push-off, the knee drives through, the stance sits behind her hips (no sitting back), the arms lag and dip at
-      each footfall; her fast steps and the coil are as today. Closer to Clyde's, or still sad? (Q166, FB-783)
-- [ ] **Vee: the frame a hit holds → The fastest frame:** her first slash on a ronin, a few times each way. The freeze holds the blade at
-      full speed (0.12 s into the cut) instead of just after it slows (0.14 s). More power, or does the cut stop short? (Q163, FB-787)
-- [ ] **Vee: the cut's weight → Wound up, then released** (2026-10-15): each wind-up slower into its extreme, a two-frame hold, then the cut
-      at full speed; light cuts freeze shorter, heavy ones and finishers longer. Her string takes about four frames longer per cut. Worth it?
-- [ ] **Vee: the frame a hit holds → The fastest frame, every cut** (2026-10-15): the same as on the first slash, on all her attacks.
-- [ ] **Both → Body and contact → Driven** (2026-10-15, on Codex's embodied combat): her hips drive every cut (weight back in the wind-up,
-      down onto the front foot at contact), parries and hits taken big enough to see, feet that step instead of sliding. Clyde and the
-      enemies get it too. Compare with Grounded and Elastic (Q167).
-- [ ] **The limbs' limits → Soft and floored:** ordinary fighting, getting hit, climbing a ledge. Arms and legs ease into straight
-      instead of snapping, and no elbow or knee folds past a body's range (hurt's elbow was 16°, the ledge climb's knee 21°).
+On localhost, pause → **Try options → Vee → the animation pass → The pass** (the only Vee row now; the user: "I need it all consolidated
+into a singular pass"). Off is today's Vee. On, all of it at once: the sword at her hip and the motion pass's moves (its sprint skim, dive
+coil, ink in the air: picked for you, you never chose), legs that plant and push like Clyde's, each wind-up slower with a held beat before
+the cut, every freeze on the blade's fastest frame, her hips driving each cut, parries and hits she visibly takes, limbs that never fold past
+a body, and trousers that flow without shaking. Checked by script: the pass on through the eye, no errors; off, every changed path gated
+on it; the trousers' jolts measured (at a walk 1.9× her leg's today, 1.2× with the pass; a jump from standing 1.7× → 1.0×).
+- [ ] **Walk, jog, jump, sprint**: do the trousers flow without the wiggle ("freak out if am just walking too fast or do a normal jump")?
+- [ ] **Her string and parries**: the held wind-ups (about four frames slower a cut: worth it?), the hips into each cut, a parry and a hit
+      you can see her take.
+- [ ] **The whole of her**: better or worse than today, and what's the first thing that's wrong?
+
+For both heroes, separately: **Body and contact → Driven** (Codex's layer: the hips drive every cut, readable reactions, stepping feet;
+Clyde and the enemies too) and **The limbs' limits → Soft and floored** stay their own rows (Q167).
 
 ## Embodied combat — developer options on main (2026-10-15, CS-234)
 

@@ -260,10 +260,11 @@ const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this
 // The limbs' limits (CS-238 step 5, 2026-10-15; Try options → both → the limbs' limits, developer-only, off: today's): a soft reach, the
 // limb easing towards straight over its last 4% instead of snapping to it (soft IK), and a fold floor, an elbow closing no tighter than
 // 25° inside and a knee 30°, where a body's own flesh stops it (the round-1 audit: hurt's elbow at 16°, mantle's knee at 21°)
-const RIG = { limits: false };
+// (with Vee's animation pass on, her body has them too, and only hers: RIG.now, set per solve)
+const RIG = { limits: false, now: false, pass: () => typeof Variant !== 'undefined' && Variant.get('veePass') === 'on' };
 function ik3(S, H, a, b, pole, outElbow, outHand, floor = 0.436) {
   _t1.subVectors(H, S); let d = _t1.length();
-  if (RIG.limits && d > 1e-4) {
+  if (RIG.now && d > 1e-4) {
     const L = a + b, k = 0.04 * L, ds = L - k, dmin = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(floor));
     const d2 = d > ds ? ds + k * (1 - Math.exp(-(d - ds) / k)) : Math.max(d, dmin);
     if (d2 !== d) { _t1.multiplyScalar(d2 / d); d = d2; }
@@ -285,6 +286,7 @@ function newJoints() {
 // ent: { x, y, z, yaw, build, anim.pose }
 function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   const b = ent.build, p = pose, s = ent.scale || 1;
+  RIG.now = RIG.limits || (b === BUILD.vee && RIG.pass());
   const F = J.F, Rt = J.Rt;
   frame(ent.yaw, F, Rt);
   J.root.set(ent.x, ent.y, ent.z);

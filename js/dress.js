@@ -1506,6 +1506,12 @@ function prebuildSuits() {
 }
 setTimeout(prebuildSuits, 1000);
 
+// calm (Vee's animation pass, 2026-10-15): the kernel's own steps (hz, iters, tether, flap, tcv: the step-length correction) and the drawn
+// cloth's smoothing (tau, s): measured with dev/scenarios/cloth-jitter.js, the cloth's jolts against the leg's
+// (measured 2026-10-15, cloth-jitter.js, her hem's jolts against her leg's: today 1.9× at a walk, 1.7× in a jump from standing, 1.7× at a
+// run; with the drawn offset smoothed over 50 ms and the step correction, 1.2×, 1.0×, 1.0×, the flow 7.6 → 6.8 cm at a walk. Steeper
+// steps, more constraint passes and a soft tether measured worse; stepping by the simulation's clock, mixed: left out)
+const CLOTH_CALM = { hz: 120, iters: 2, tether: 1, flap: 1, tcv: true, tau: 0.05 };
 class HeroFigure extends Figure {
   constructor(build, look, opts) {
     super(build, { ...opts, katana: 'hero' }); // (the heroes' katana, rig.js: katanaGeometry)
@@ -1752,15 +1758,26 @@ class HeroFigure extends Figure {
   // after the rest of the body is built, waits for it and draws it. Its memory is the jobs' (shared, so the worker writes it in place).
   clothStep(p, dt, caps, floorY) {
     const l = p.l, R = l.R, C = l.C, S = l.closed ? C - 1 : C, T = l.pos, cf = p.cloth, n = R * C * 3;
-    if (!p.cx) { const F = (k) => Jobs.f32(k); p.cx = F(n); p.cxp = F(n); p.cn = F(n); p.cT = F(n); p.ccap = F(8 * 4); p.cst = Jobs.f64(1); p.cw = F(R); p.rv = F(R * S); p.ra = F(R * S); p.rb2 = F(R * S); p.rc2 = F(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); p.cargs = null; }
+    if (!p.cx) { const F = (k) => Jobs.f32(k); p.cx = F(n); p.cxp = F(n); p.cn = F(n); p.cT = F(n); p.ccap = F(8 * 4); p.cst = Jobs.f64(2); p.cw = F(R); p.rv = F(R * S); p.ra = F(R * S); p.rb2 = F(R * S); p.rc2 = F(R * S); for (let i = 0; i < R; i++) p.cw[i] = cf.w(lerp(p.u0, p.u1, i / (R - 1))); p.cargs = null; }
     if (p.keepT) (p.tg || (p.tg = new Float32Array(n))).set(T); // (the drawn shape kept for a tool to measure the cloth against: cloth-motion.js)
     p.cT.set(T); let nc = 0; for (const c of caps) { if (nc >= 4) break; p.ccap.set(c, nc * 8); nc++; }
     const a = p.cargs || (p.cargs = { R, C, S, closed: l.closed, X: p.cx, Xp: p.cxp, N: p.cn, W: p.cw, RV: p.rv, RA: p.ra, RB: p.rb2, RC: p.rc2, T: p.cT, caps: p.ccap, st: p.cst });
     a.ncaps = nc; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
+    // calm (Vee's animation pass, 2026-10-15; the user: "They shake and wiggle too much. They look cool in ultra slow mo when the cloth sim isn't
+    // freaking the fuck out"): her trousers stepped the way slow motion steps them (KERNELS.cloth: small steps, the step's change taken out)
+    a.calm = this.look === DRESS.vee && typeof Variant !== 'undefined' && Variant.get('veePass') === 'on'; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
+    p.cdt = dt;
     a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
-  clothFinish(p) { Jobs.join(p.job); p.job = -1; p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
+  clothFinish(p) { Jobs.join(p.job); p.job = -1; if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p); else p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
+  // calm (Vee's animation pass): what's drawn is the leg's shape plus the cloth's own offset from it smoothed over tau seconds: the leg's motion
+  // passes untouched, the cloth's swing and trail stay, its frame-to-frame jolts are filtered out (the slow-motion look at full speed)
+  clothSmooth(p) {
+    const n = p.cx.length, tau = (window.__clothCfg && window.__clothCfg.tau) ?? CLOTH_CALM.tau, k = 1 - Math.exp(-(p.cdt || 0.016) / tau), O = p.coff || (p.coff = null), pos = p.l.pos, T = p.cT;
+    if (!O || O.length !== n) { p.coff = new Float32Array(n); for (let i = 0; i < n; i++) p.coff[i] = p.cx[i] - T[i]; }
+    const D = p.coff; for (let i = 0; i < n; i++) { D[i] += (p.cx[i] - T[i] - D[i]) * k; pos[i] = T[i] + D[i]; }
+  }
   pushOut(X, k, c) { // out of a tapered capsule (a bone and its flesh): [ax, ay, az, bx, by, bz, ra, rb] (the ropes' points use it: below; the cloth has its own in its kernel)
     const abx = c[3] - c[0], aby = c[4] - c[1], abz = c[5] - c[2], t = clamp01(((X[k] - c[0]) * abx + (X[k + 1] - c[1]) * aby + (X[k + 2] - c[2]) * abz) / (abx * abx + aby * aby + abz * abz || 1e-9));
     const qx = c[0] + abx * t, qy = c[1] + aby * t, qz = c[2] + abz * t, dx = X[k] - qx, dy = X[k + 1] - qy, dz = X[k + 2] - qz, d2 = dx * dx + dy * dy + dz * dz, r = c[6] + (c[7] - c[6]) * t;

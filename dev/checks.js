@@ -1562,7 +1562,9 @@ check('embodiedContact', () => {
 // ── Blind A/B (CS-232): a Try options row shuffled and unnamed; \ swaps; a pick reveals and is kept as blind; the theatre replays the
 // same seconds in the next version and you go back into the fight in the one you last watched (js/variant.js, js/theatre.js) ──
 check('blindTest', () => {
-  const bad = [], id = 'veeSprint', was = Variant.get(id), votes0 = JSON.stringify(Variant.votes);
+  // (a row the Try page shows, with three or more versions: it was Vee's sprint, folded into her animation pass on 2026-10-15)
+  const id = Object.entries(Variant.defs).find(([, d]) => !d.hide && !d.pass && d.opts.length >= 3)?.[0] || 'freezeCap';
+  const bad = [], was = Variant.get(id), votes0 = JSON.stringify(Variant.votes);
   Variant.build(); Variant.blindStart(id); const b = Variant.blind, row = document.querySelector(`.try-row[data-id="${id}"]`);
   const labels = [...row.querySelectorAll('.try-opt .mi-k')].map((e) => e.textContent);
   if (!labels.every((t) => /^Version \d$/.test(t))) bad.push('names shown: ' + labels.join('/'));

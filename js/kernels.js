@@ -39,8 +39,12 @@ KERNELS.cloth = function cloth(a) {
   };
   for (let i = 0; i < R; i++) for (let j = 0; j < S; j++) { const k = (i * C + j) * 3; RA[i * S + j] = L3(k, (i * C + (j + 1) % S) * 3); RV[i * S + j] = i ? L3(k, k - C * 3) : 0; if (bend) { RB[i * S + j] = i > 1 ? L3(k, k - C * 6) : 0; RC[i * S + j] = L3(k, (i * C + (j + 2) % S) * 3); } } // the drawn lengths, once a frame (and two apart, for the bend)
   if (!a.warm || Math.abs(X[0] - T[0]) + Math.abs(X[1] - T[1]) + Math.abs(X[2] - T[2]) > 1.5) { X.set(T); Xp.set(T); }
-  const dt = a.dt, steps = Math.max(1, Math.min(4, Math.round(dt * 120))), h = dt / steps, g = 9.8 * a.grav * h * h, kd = Math.min(1, a.drag * h), ax = a.wind * h, tether = a.max, shape = a.shape;
-  const dmp = 1 - a.damp, air = a.air, kn = air * h * h, kt = air * 0.12 * h * h, fk = a.flap * h * h, wx = a.airX, wz = a.airZ, st = a.st;
+  // (calm, Vee's animation pass, 2026-10-15: the Verlet velocity assumed each step as long as the last, and frames wobble; scaled by the
+  // steps' ratio now (tcv, st[1] the last step). The rest of the calm is the drawn cloth's smoothing (dress.js clothSmooth). The steps' rate,
+  // the constraint passes, the tether's give and the flap are there to try (dress.js CLOTH_CALM): each measured no better)
+  const calm = !!a.calm, cc = a.cc || {}, dt = a.dt, hz = calm ? cc.hz ?? 120 : 120, steps = Math.max(1, Math.min(calm ? 8 : 4, Math.round(dt * hz))), h = dt / steps, g = 9.8 * a.grav * h * h, kd = Math.min(1, a.drag * h), ax = a.wind * h, tether = a.max, shape = a.shape;
+  const dmp = 1 - a.damp, air = a.air, kn = air * h * h, kt = air * 0.12 * h * h, fk = a.flap * h * h * (calm ? cc.flap ?? 1 : 1), wx = a.airX, wz = a.airZ, st = a.st;
+  const iters = calm ? cc.iters ?? 2 : 2, tetherK = calm ? cc.tether ?? 1 : 1, tcv = calm && cc.tcv !== false;
   for (let s = 0; s < steps; s++) {
     if (air) { st[0] += h; normals(); }
     for (let i = 0; i < R; i++) { // integrate: the air (above), gravity, the drawn shape remembered near the top
@@ -49,6 +53,7 @@ KERNELS.cloth = function cloth(a) {
         const k = (i * C + j) * 3;
         if (w < 0.002) { Xp[k] = X[k] = T[k]; Xp[k + 1] = X[k + 1] = T[k + 1]; Xp[k + 2] = X[k + 2] = T[k + 2]; continue; }
         let vx = X[k] - Xp[k], vy = X[k + 1] - Xp[k + 1], vz = X[k + 2] - Xp[k + 2];
+        if (tcv && st[1] > 0) { const q = Math.min(2, h / st[1]); vx *= q; vy *= q; vz *= q; }
         if (air) {
           const rx = vx / h - wx, ry = vy / h, rz = vz / h - wz, nx = N[k], ny = N[k + 1], nz = N[k + 2], vn = rx * nx + ry * ny + rz * nz, sp = Math.sqrt(rx * rx + ry * ry + rz * rz);
           const f = -kn * vn + fk * sp * w * Math.sin(st[0] * 15 - j * 0.85 - i * 0.55), tx = rx - vn * nx, ty = ry - vn * ny, tz = rz - vn * nz;
@@ -58,7 +63,8 @@ KERNELS.cloth = function cloth(a) {
         X[k] += vx * dmp + (T[k] - X[k]) * k0; X[k + 1] += vy * dmp - g * w + (T[k + 1] - X[k + 1]) * k0; X[k + 2] += vz * dmp + (T[k + 2] - X[k + 2]) * k0;
       }
     }
-    for (let it = 0; it < 2; it++) {
+    if (calm) st[1] = h;
+    for (let it = 0; it < iters; it++) {
       for (let i = 1; i < R; i++) { const wa = W[i - 1], wb = W[i]; if (wa + wb < 0.004) continue; for (let j = 0; j < S; j++) dist(((i - 1) * C + j) * 3, (i * C + j) * 3, RV[i * S + j], wa, wb); } // down the garment
       for (let i = 0; i < R; i++) { const w = W[i]; if (w < 0.002) continue; for (let j = 0; j < S; j++) dist((i * C + j) * 3, (i * C + (j + 1) % S) * 3, RA[i * S + j], w, w); } // round it
       // (cloth.bend, 2026-10-06, night: points two apart held part of the way to their drawn distance, down it and round it, so it folds in
@@ -69,7 +75,7 @@ KERNELS.cloth = function cloth(a) {
         const w = W[i]; if (w < 0.002) continue; const mx = tether * w;
         for (let j = 0; j < S; j++) {
           const k = (i * C + j) * 3; for (let c = 0; c < nc; c++) pushOut(k, c * 8); if (X[k + 1] < a.floorY) X[k + 1] = a.floorY;
-          const dx = X[k] - T[k], dy = X[k + 1] - T[k + 1], dz = X[k + 2] - T[k + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > mx * mx) { const d = Math.sqrt(d2); const f = mx / d; X[k] = T[k] + dx * f; X[k + 1] = T[k + 1] + dy * f; X[k + 2] = T[k + 2] + dz * f; }
+          const dx = X[k] - T[k], dy = X[k + 1] - T[k + 1], dz = X[k + 2] - T[k + 2], d2 = dx * dx + dy * dy + dz * dz; if (d2 > mx * mx) { const d = Math.sqrt(d2); const f = 1 - (1 - mx / d) * tetherK; X[k] = T[k] + dx * f; X[k + 1] = T[k + 1] + dy * f; X[k + 2] = T[k + 2] + dz * f; }
         }
       }
     }
