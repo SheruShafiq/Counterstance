@@ -97,7 +97,8 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
       const mid = path.join(tmp, `${k}.mid`), wav = path.join(tmp, `${k}.wav`);
       if (x.fx) { if (!x.fx_ev?.length) continue; fs.writeFileSync(mid + '.json', JSON.stringify(x.fx_ev)); execFileSync(PY, [path.join(HERE, 'fx.py'), mid + '.json', wav], { stdio: 'inherit' }); }
       else if (!x.ev.some((e) => (e.d[0] & 0xf0) === 0x90)) continue;
-      else if ((fs.writeFileSync(mid, S.midiFile((y) => y === x)), x.sfz)) execFileSync(SFIZZ, ['--sfz', path.join(VSCO, x.sfz), '--midi', mid, '--wav', wav, '--use-eot', '-s', '48000'], { stdio: 'ignore' });
+      else if ((fs.writeFileSync(mid, S.midiFile((y) => y === x)), x.synth)) execFileSync(PY, [path.join(HERE, 'vst.py'), mid, wav, x.synth, ...(x.patch ? [x.patch] : [])], { stdio: 'inherit' });  // a VST3 instrument (vst.py): Surge XT and its patches
+      else if (x.sfz) execFileSync(SFIZZ, ['--sfz', path.join(VSCO, x.sfz), '--midi', mid, '--wav', wav, '--use-eot', '-s', '48000'], { stdio: 'ignore' });
       else execFileSync('fluidsynth', ['-ni', '-q', '-g', '1', '-r', '48000', '-R', '0', '-C', '0', '-F', wav, SF2, mid], { stdio: 'inherit' });
       spec.tracks.push({ wav, gain_db: 40 * Math.log10(Math.max(1, x.vol) / 127) + (x.gain ?? 0), pan: ((x.pan ?? 64) - 64) / 64, send: (x.rev ?? 70) / 127, stem: x.stem, eq: x.eq, ...S.mixExtras(x) });
     }

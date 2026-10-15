@@ -9,6 +9,7 @@ effects stay synthesized in `js/audio.js`.
 | `score.mjs` | The shared tools: notation (`"E5:3 B4:1 \| B5:4"`), chords (`Emadd9`, `Cmaj7`, `Dsus2`...), tracks, MIDI, the render |
 | `mix.py` | The mixer: each track's level, pan and EQ, one hall (no lows sent into it), the full mix and a stem per layer |
 | `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse, the drone, the machine arpeggio, doom, electronic drums, a sliding reese bass |
+| `vst.py` | Plays a track through a VST3 instrument, headless (pedalboard): Surge XT and its 3,500 patches, by name. A track `{ synth: 'Surge XT', patch: 'Basses/Bass 3' }` |
 | `theme.mjs` | Main theme take 1 (General MIDI; read as a fantasy RPG, FB-755) |
 | `theme-space.mjs` | Take 2 (Interstellar's approach; the clock and the organ rejected, FB-760, FB-761) |
 | `theme-strings.mjs` | Take 3 (strings, braams, choir, drums; RESEARCH "The user's music, measured") |
