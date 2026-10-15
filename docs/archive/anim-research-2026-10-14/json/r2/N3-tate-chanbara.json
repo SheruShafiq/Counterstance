@@ -1,0 +1,167 @@
+{
+ "track": "N3-tate-chanbara",
+ "summary": "No breakthrough. Tate (\u6bba\u9663, staged sword fighting for film and stage) gives usable craft principles but no frame-level timing. The most usable items for our sword moves are: (1) a zanshin hold after contact, meaning a readied guard and a beat before recovery, not a victory raise (F3); (2) the body's axis leads the blade, so the telegraph is the hip and chest lean, not the sword (F4); (3) a four-axis audit of the sword sell (camera, choreography, impact visuals, kata) that fits rule 1 (F1); (4) Makino's overlapped-shot and unresolved-approach devices for the approach to a blow, never for the parry (F2); (5) a near-miss versus contact A/B for the parry, behind a flag, for the user to judge (F6). Most search endpoints were refused: DuckDuckGo returned 403, Brave 429, Bing returned unrelated pages, OpenAlex 429, and YouTube transcripts were IP-blocked. Coverage is therefore J-STAGE scholarship and Wikipedia, with no interview of a tate-shi (\u6bba\u9663\u5e2b) read.",
+ "findings": [
+  {
+   "title": "Tate has four interacting axes: camera, choreography, splatter, kata",
+   "what": "Ogawa Junko's 2007 book on tate models chanbara fight staging as four interacting elements: camera work (cutbacks, close-ups, camera moves, later CG), choreography (from kabuki and nihon buyo to ballet and jazz), splatter (limbs, blood sprays), and martial technique (traditional kata). Shimura Miyoko's review of the book reports Ogawa's argument that the 'Kurosawa revolution' in splatter is a retrospective myth, since splatter existed before him.",
+   "evidence": "Shimura 2007 review of Ogawa, \u6620\u50cf\u5b66 80 (J-STAGE eizogaku/80/0/80_57), pp.57-58, summarising the four-element model and the critique of the Kurosawa narrative. Read in full (about 6,000 of 8,159 characters).",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/eizogaku/80/0/80_57/_article/-char/ja"
+   ],
+   "for_us": "Use the four axes as a checklist for the sword sell: when a parry or cut reads wrong, assign the fix to one axis (camera framing, key choreography, impact visuals, or the kata's form), so no fix creates a second parry style, which keeps to rule 1 and the system-over-pieces approach. Cost small (review checklist, no new code). Conflicts: none. The model is descriptive, so it does not give a number.",
+   "confidence": "high",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None with the rules; it supports rule 1 (one parry) and the impact-system approach."
+  },
+  {
+   "title": "Makino's overlapped shots and unresolved approach hold the eye on movement",
+   "what": "Saiga 2015 analyses the tate in Makino Masahiro's Duel at Takada Baba (1937). Makino shot out of sequence to save set moves, and cut the same motion into overlapping shots (the term 'tsunagi machigai' from Hase Masato) so the movement itself is stressed, like a dance. The climax approach is one continuous shot across open ground. Kato Mikio's observation (paraphrased) is that a repeated right-to-left motion with no start and no end keeps the viewer unsure where it leads. Makino's stated principle is that the moving picture, not the intertitles, carries the story.",
+   "evidence": "Saiga 2015, \u65e5\u672c\u6620\u753b\u5b66\u4f1a \u7b2c11\u56de\u5927\u4f1a (J-STAGE jscsconference/11/0/11_33), pp.33-37, sections 1-3. Read in full (about 10,700 characters). The argument is one film analysis, not a general rule.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/jscsconference/11/0/11_33/_article/-char/ja"
+   ],
+   "for_us": "Two tools for the approach to a blow, not the parry. (a) An offset duplicate of the approach at a cut, using the existing echo ghost frames, to stress the motion. (b) Hold the approach unresolved until the impact key, for suspense. Each as a setting per hero (rule 10). Cost small: reuses the ghost renderer. Must check the blade silhouette stays readable under overlap.",
+   "confidence": "medium",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 8: overlap must be a shifted duplicate at normal frame rate, not stepping on twos. Rule 10: each overlap needs a toggle or scale."
+  },
+  {
+   "title": "Zanshin is a held guard and a beat after the blow, not a victory sell",
+   "what": "The Japanese Wikipedia article on zanshin (\u6b8b\u5fc3) describes it across kendo, karate, jujutsu, aikido and Japanese dance: after a technique the body keeps a readied form, pauses a beat before sheathing, and keeps attention on a possible counter. The lingering is treated as part of the art. The article cites Meiji-era \u6483\u5263\u8208\u884c shows, where exaggerated celebration after a hit (raising the blade high, leaping, turning the back) is said to have killed zanshin. In kendo, a celebratory gesture can cost the point.",
+   "evidence": "ja.wikipedia \u6b8b\u5fc3, read in full (about 2,900 characters). Secondary (encyclopedia), but it names the martial standard the audience reads as 'complete'.",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E6%AE%8B%E5%BF%83"
+   ],
+   "for_us": "After contact, the parry ends in a short readied guard (the hold between blow and recovery), not a raise or a flourish. This is the freeze-after-cut the orchestrator asked about, held at normal speed. Rule 1 holds: every blow uses the same path. Rule 2: the 55 ms cap still applies to the parry freeze itself, and the hold after it is a pose at real time, not slow motion; its length is the user's call by feel. Test: pose-read at contact plus N frames, to confirm blade and hands return to guard with no raise. Cost small.",
+   "confidence": "high",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 2 (no slow motion) is kept if the hold runs at real speed. Rule 1 (one parry) means the hold cannot differ by blow except through the blow's weight."
+  },
+  {
+   "title": "The body's centre leads the blade: aim at the opponent's axis, not the sword",
+   "what": "Nagano Shunya (Yushin-ryu) argues in \u8a08\u6e2c\u3068\u5236\u5fa1 48(6), 2009, pp.502-504, that the aim point (\u76ee\u4ed8\u3051) should be the opponent's body axis, not the blade or hands. A person must move the centre of mass in the direction they plan to go, so the axis tilts first and the limbs follow. The same paper defines three kinds of initiative: act after the attack starts (block, then counter); act before it starts, stopping the first movement (the 'stop' technique); and strike at the same moment. A 2005 paper by the same author (\u30d0\u30a4\u30aa\u30e1\u30ab\u30cb\u30ba\u30e0\u5b66\u4f1a\u8a8c 29(3), pp.129-130) defines 'reading' as sensing the opponent's intention before the action and neutralising the attack itself, and says the skill is often described as beyond words. Caveat: the PDF text is partly garbled by font encoding; I read the headings and most of the argument. The papers give no timings.",
+   "evidence": "Nagano 2009 (J-STAGE sicejl/48/6/48_502), sections 2.1 and 2.2, about 13,800 characters, most read. Nagano 2005 (J-STAGE sobim/29/3/29_3_129), pp.129-130, about 7,500 characters, most read. Both are practitioner papers, not film work.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/sicejl/48/6/48_502/_article/-char/ja",
+    "https://www.jstage.jst.go.jp/article/sobim/29/3/29_3_129/_article/-char/ja"
+   ],
+   "for_us": "Authoring rule for every wind-up, hero and enemy alike: the hips or chest lean must begin before the blade by a visible margin, so the player can read the telegraph. The chain already starts at the hips, so check onset lags with pose-read: axis-tilt onset against blade onset. The three kinds of initiative give design vocabulary for enemy and player attacks. The 'stop' (act before the attack starts) is a candidate player option, but it is a new mechanic and must sit behind a flag. Cost small to test, medium to design.",
+   "confidence": "medium",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 6: the 'stop' option must stay player driven, not quantised to a beat. Rule 7: a measured lead is a feel target, not a simulation claim."
+  },
+  {
+   "title": "A signature kata is the readable identity of a hero",
+   "what": "Ogawa Junko's 2021 essay on Demon Slayer (\u6620\u753b\u7814\u7a76 journal, jscsnl 63, pp.29-32) notes that chanbara heroes are recognised by a costume or mask, a named signature kata, and a catchphrase. Examples include a masked tengu-style hero, a named moon-circle kill technique, and a reverse-grip swordsman. Kata are imitable (children play chanbara by copying them), which the essay credits for their stickiness.",
+   "evidence": "Ogawa 2021 (J-STAGE jscsnl/63/0/63_29), pp.29-32, read in full (about 8,000 characters). Cultural observation, not a measurement.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/jscsnl/63/0/63_29/_article/-char/ja"
+   ],
+   "for_us": "Each hero's signature sword move becomes a readable silhouette a viewer can copy. Add a per-hero silhouette lint: at play-camera distance, the signature move's peak pose must differ from the other heroes' peak poses and from their other moves. Cost small: pose-sheet silhouettes plus frame-metrics. Conflicts: none.",
+   "confidence": "medium",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Toei's near-miss sell versus Gosha's real contact",
+   "what": "The Japanese Wikipedia article on tate (\u6bba\u9663\u3068\u30a2\u30af\u30b7\u30e7\u30f3\u306e\u6b69\u307f) records that Toei staged cuts with dummy bamboo swords so the blade seemed to pass just short of the belly. Gosha Hideo (\u4e94\u793e\u82f1\u96c4) used iron-bodied blades of real weight, so they clashed with a sharp ring and sparks. Natsuki Isao, who worked both ways, describes the contact method as the honest one (paraphrased).",
+   "evidence": "ja.wikipedia \u6bba\u9663 (secondary), read in full (about 7,500 characters). Quotes an actor's account, not a choreographer's method.",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E6%AE%BA%E9%99%A3"
+   ],
+   "for_us": "The parry's sell has two readings: real contact with sparks and ring (current build) or a near-miss that keeps the ring and the light cut but has no contact. Worth an A/B behind a flag for the user to judge by feel. It must be a setting of the one parry, not a second parry style. If the sound changes, trim it against what it replaces (rule 9). Cost small.",
+   "confidence": "medium",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 1 (one parry): the near-miss must be a setting of the same parry, not a new one. Rule 9: any new sound needs a level trim against the replaced one. Rule 3 (the ring and light cut) stays either way."
+  },
+  {
+   "title": "Kurosawa's impact revolution is partly a retrospective story",
+   "what": "Per Shimura's review of Ogawa, contemporary critics of Yojimbo (1961) and Tsubaki Sanjuro (1962) praised their entertainment and story, and rarely their swordplay. Ogawa argues that the splatter revolution is a myth because splatter existed in films before Kurosawa. The Japanese Wikipedia article credits Kurosawa with realistic sound and blood but presents it as received history.",
+   "evidence": "Shimura 2007 review (eizogaku/80/0/80_57), pp.57-58 summary of Ogawa; Japanese Wikipedia \u6bba\u9663 for the received version.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/eizogaku/80/0/80_57/_article/-char/ja",
+    "https://ja.wikipedia.org/wiki/%E6%AE%BA%E9%99%A3"
+   ],
+   "for_us": "Do not cite Kurosawa as proof that blood or sound sells. Judge our impact by play and feel (rule 7). Cost none. This is a caution, not a build.",
+   "confidence": "medium",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Speed inside a kata: the sell is tempo, not a new pose",
+   "what": "Ogawa's 2007 book (p.40, as cited in Shimura's review) records the actor Ichikawa Ukon's reaction to Matsunosuke's silent-era tachimawari: it kept the kabuki form but moved much faster and with more force than the stage version. This challenges the older claim that the early fights were stiff kabuki.",
+   "evidence": "Shimura 2007 review, pp.57-58, citing Ogawa 2007 p.40. Secondary citation of a performer's remark.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/eizogaku/80/0/80_57/_article/-char/ja"
+   ],
+   "for_us": "Keep a kata's shape and raise tempo and snap, instead of adding poses. Matches the Round 1 note that impulses sell dashes better than extra keys. Cost small (retime existing keys with a speed setting). Rule 7 (perceived speed) supports it.",
+   "confidence": "low",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Rule 8: speed-up must not step the frame rate."
+  },
+  {
+   "title": "One-take tempo change in 1970s JAC fights",
+   "what": "The Japanese Wikipedia article on tate says the Japan Action Club fights in \u5b50\u9023\u308c\u6bba\u4eba\u62f3 and \u6fc0\u6bba! \u90aa\u9053\u62f3 (with Chiba Shinichi) were shot in one cut that switched between normal and high speed, with real blows exchanged and no CG. It does not say whether the high-speed part was shot at a higher frame rate (slow on playback) or sped up.",
+   "evidence": "ja.wikipedia \u6bba\u9663, section \u6bba\u9663\u3068\u30a2\u30af\u30b7\u30e7\u30f3\u306e\u6b69\u307f (secondary; no production source read).",
+   "sources": [
+    "https://ja.wikipedia.org/wiki/%E6%AE%BA%E9%99%A3"
+   ],
+   "for_us": "A tempo change inside one take is a legitimate sell tool, but rule 2 and rule 4 forbid slowing a parry or a co-op moment. Use only as a speed-up, and confirm the change is a retime of the clip, not a slow take. Cost small. Confidence low because the production detail is unknown.",
+   "confidence": "low",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Rule 2 and rule 4: no slow motion on parries or in co-op. The ambiguity is unresolved."
+  },
+  {
+   "title": "Tanigaki's choreography as camera-integrated kinetics (critics' accounts)",
+   "what": "The English Wikipedia article on Kenji Tanigaki (secondary) quotes critics. Polygon's Alex Rallo praised Rurouni Kenshin: The Final (2021) for new cinematic kinetics that used camera movement to enhance the choreography. Variety's Maggie Lee described the 2012 Rurouni Kenshin fights as a balletic, kinetic style from Hong Kong action. The article gives no method of his own. His interviews (Action Talks #6, and a 2021 Kenshin interview) could not be read because YouTube transcripts were IP-blocked here.",
+   "evidence": "en.wikipedia Kenji_Tanigaki, read via WebFetch in summary (first 100,000 of 127,579 characters). Critics' descriptions, not his words.",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Kenji_Tanigaki",
+    "https://www.youtube.com/watch?v=zSsAxoKKLvo"
+   ],
+   "for_us": "Composed camera moves that carry the blade (offsets, lag, glide back) timed against the blade keys, so the camera is part of the sword sell. In co-op, each player's camera is their own view, so the offset must be computed from simulation state, as Round 1 noted for view-dependent poses. Cost medium. Potential medium if his own method confirms it.",
+   "confidence": "medium",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 5 (camera never turns by itself): offsets must stay bounded and glide back, which the rule allows."
+  }
+ ],
+ "gaps": "Not found: frame-level timing for the freeze, the sell, the delayed fall, chiburi and noto. The Japanese Wikipedia pages for \u9593 (ma) and \u8840\u632f\u308a (chiburi) did not resolve under the titles tried. No \u6bba\u9663\u5e2b (tate-shi) interview was read; the Japanese interview searches returned 403 and no alternative endpoint worked. Kenji Tanigaki's own words are missing: his Action Talks #6 and 2021 Kenshin interviews were not reachable (YouTube transcripts are IP-blocked from this machine). Japanese PDFs are partly garbled by font encoding: Nagano 2009 and 2005 were read for headings and most of the argument, and Kitaura 2012 (\u6620\u753b\u7814\u7a76 7, pp.58-75) was unreadable, so its 'body and movement trajectory' claim is unverified. Saiga 2017 (small-gauge chanbara viewing) was read only in part and judged low relevance. Search endpoints: DuckDuckGo 403 (every query), Brave 429, Bing returned unrelated pages, OpenAlex 429, arXiv irrelevant. J-STAGE was the one reliable route for Japanese sources. A repeat of this track should not spend calls on those endpoints. Licences: Japanese Wikipedia is CC BY-SA; the J-STAGE papers are copyrighted, so they are used here as research notes and paraphrased. The Round 1 claim that the Tanigaki camera lead is low remains roughly right: this track adds only critics' accounts.",
+ "questions_for_user": [
+  "Could you watch Kenji Tanigaki's Action Talks #6 interview (youtube.com/watch?v=zSsAxoKKLvo) or send me its transcript? It is the one primary source on his method, and it would settle whether he times the camera against the blade or the cut.",
+  "Should the parry get a near-miss versus contact A/B behind a flag (finding F6), so you can judge the sell by feel? I'd keep the ring and the light cut in both."
+ ],
+ "searched": [
+  "websearch.py: \u6bba\u9663\u5e2b \u30a4\u30f3\u30bf\u30d3\u30e5\u30fc \u9593 (403)",
+  "websearch.py: \u6bba\u9663 \u578b \u69cb\u3048 \u6b8b\u5fc3 \u6620\u753b \u6bba\u9663\u5e2b (403)",
+  "websearch.py: tate sword fight choreography samurai film interview choreographer (403, background job)",
+  "websearch.py: Kenji Tanigaki sword fight choreography interview (403)",
+  "websearch.py: Kurosawa sword fight choreography Sanjuro final duel (403, retry)",
+  "papers.py: sword fight choreography film analysis samurai (OpenAlex 429; arXiv returned unrelated results)",
+  "brave.py: Kurosawa sword fight choreography Sanjuro duel (no parse)",
+  "brave.py raw: Kenji Tanigaki sword fight choreography interview (429)",
+  "bing2.py: tate choreography chanbara Kurosawa Tanigaki stance pause (unrelated results)",
+  "jstage.py: \u6bba\u9663 (15 results)",
+  "jstage.py: \u6bba\u9663 \u8eab\u4f53 \u904b\u52d5 (12 results)",
+  "jstage.py: \u6642\u4ee3\u5287 \u6bba\u9663 \u52d5\u304d (12 results)",
+  "jstage.py: \u6797\u90a6\u53f2\u6717 \u6bba\u9663 (1 result)",
+  "jstage.py: \u6b66\u8853 \u8eab\u4f53\u64cd\u4f5c \u30e2\u30fc\u30b7\u30e7\u30f3 (4 results)",
+  "yt_search.py: Kenji Tanigaki sword choreography interview (15 results)",
+  "yt_search.py: samurai sword fight choreography how it works film (17 results)",
+  "transcript.py: zSsAxoKKLvo and lotF1-XCKjA (YouTube IP-blocked)",
+  "WebFetch: en.wikipedia.org/wiki/Chanbara (summary of first 100,000 characters)",
+  "WebFetch: en.wikipedia.org/wiki/Kenji_Tanigaki (summary of first 100,000 characters)",
+  "page.py: ja.wikipedia \u6bba\u9663; ja.wikipedia \u6b8b\u5fc3 (ma and chiburi pages not found)",
+  "page.py (venv): J-STAGE jscsconference/11/0/11_33 PDF (Saiga 2015); jscsnl/63/0/63_29 PDF (Ogawa 2021); sicejl/48/6/48_502 PDF (Nagano 2009); sobim/29/3/29_3_129 PDF (Nagano 2005); eizogaku/80/0/80_57 PDF (Shimura review); jscsj/12/0/12_4 PDF (Saiga 2017, partial); jscsj/7/0/7_58 PDF (Kitaura 2012, unreadable)"
+ ]
+}

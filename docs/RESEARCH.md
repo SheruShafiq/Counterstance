@@ -1907,3 +1907,148 @@ preview sits beside the list. Not built: a picture for the title when no fight i
   the blade's tint (player.js and net.js: blue-grey toward amber with the streak, toward ice cyan with the glow); amber to cyan does
   cross the grey axis, but at its HDR brightness the middle reads white-hot, which is the look we want for a hot blade, so nothing
   to fix. The Ink phrase's colour ring steps hues frame by frame (no blend), the same idea done right. Shaders not audited.
+
+## The animation breakthrough research: ~400 agents, and what they found (2026-10-14, FB-774 to 779)
+
+**Asked:** "I want you to in general mass research and deep dive into everyway we can improve our animation work, it's the single
+most important thing to me ... We need a massive breakthrough before I attempt yet another animation improvement pass ... question
+every part of our process, skim nothing." Then: "Go even crazier"; then (on 600 verifiers) "it's starting to feel redundant".
+
+**How it ran:** about 400 Haiku agents in three rounds, orchestrated by Opus (rule 13): round 1, 26 tracks (7 audits of our own code and verdicts,
+19 field tracks); round 2, 49 tracks (the starved ones deepened, 30 new angles, 6 deeper audits) and 50 talk readers (full
+transcripts of Guilty Gear Xrd, Overwatch's Mei, GDC 2016 Tricks of the Trade, Rosen's Overgrowth, Bollo's Gears of War, Clavet's
+For Honor, Insomniac's Spider-Man, Holden's GDC 2018, Cooper's Assassin's Creed III notes); then one check each on the 17 external claims the
+plan rests on (all sources exist and every number held; the corrections were to interpretation, applied here). Raw results, digests and per-track JSON: `docs/archive/anim-research-2026-10-14/`. **What limited it:** the shared
+web-search budget (200 a turn) ran out in round 1; after that, our own volume got this machine rate-limited by YouTube's captions,
+DuckDuckGo and OpenAlex (a real headless browser got the same blocks; bot checks are not something we get round), so many talks
+were read as articles, not transcripts. Blanket verification was stopped at 69 checks: Haiku skeptics answered "partly" to all 69
+(no signal), though their corrections were useful. What could not be reached is listed at the end, for the user to supply.
+
+### 1. What we measured (our 89 clips against tracked references; `scratchpad` scripts, pose-lib on the game's own rig)
+
+| | ours | Coloso parkour | Grey's ronin | Victor (approved) |
+|---|---|---|---|---|
+| legs mirrored (same knee bend, same foot height) | 70% of frames | 10% | 5% | 15% |
+| a pose's size: range inside one move | 0.07 | 0.36 | 0.26 | 0.39 |
+| change of size per 0.2 s | 0.04 | 0.13 | 0.08 | 0.11 |
+| hip height, share of the leg | 0.87 | 0.63 | 0.73 | 0.66 |
+
+**And the humbling result:** these numbers do not separate the moves the user approved from the ones rejected (36 approved vs 9 not;
+I8). Approved slash1, wheel and riseCut are as tall and mirrored as the rejected dive. So pose metrics are for catching defects and
+for describing, never targets; the judge stays the user.
+
+**Defects no check catches today:** elbows and knees fold past human range (hurt 163°, mantle 162°: ik3 limits only the far reach,
+`js/rig.js:249-253`, no fold floor); 41 clips ask for more reach than the arm has, silently (landHeavy 50 cm on every frame); the
+blade is fastest 12-27 ms before the contact frame on 15 of 17 attacks (the freeze holds a slowing blade); Vee's parry blade misses
+its blow by a median 13 cm; fallCut is 33 cm short (perhaps why the string's last cut "rarely ever hits"); 9 clips are never played.
+
+**The tools see a different body than the game draws:** the joints' torso is one straight segment (`rig.js:272-278`) but the drawn
+torso bows, its upper back up to 24-30° past the rig at leans of 30-60° (`dress.js:266-282`); the node tools load an old Vee (legs
+~7% short) and measure Clyde's torso 24% long; the fingerprint hashes gameplay state and a few channels, rounded, with no movement
+keys, so it cannot prove an approved pose unchanged (I13).
+
+**The user's verdicts, classified by how each motion was made (I3, I4):** hand-keyed alone approved about 30% of the time;
+procedural or physical about 57%; keyed with a procedural or physical layer about 65%. The "goddamn perfection" level 3 was posed
+by eye against reference frames (only its overhead tracked). Most rejections are specific, checkable defects (arms through the body, a
+dive that stands), and the same moves fail round after round (Vee's sprint five times) because nothing in the loop converges.
+
+### 2. What the field converges on (primary sources)
+
+1. **The author sees exactly what the player sees, at once.** Guilty Gear Xrd: "the artist's intention is the X factor"; their
+   animators posed in a live preview identical to the game; "3D accuracy is not priority" (Motomura, GDC 2015, read in full).
+   Overwatch reviews from the player's camera (Gibson, Boehm); Insomniac checks readability in two passes.
+2. **A few visible controls; a solver fills the rest.** Disney's BDX drives torso and head and leaves the legs to the policy
+   (Grandia et al. 2025; Hopkins et al. keep pelvis height and feet in task space); Cascadeur's AutoPosing and AutoPhysics (keys as priority frames, a physics pass that keeps them);
+   Rosen animated Overgrowth's whole movement set from about 13 keys plus one spring transition law ([10:10]); for LLMs, the
+   gains come from a closed vocabulary plus a solver plus a readout: CoMo (edits pose codes, >70% preferred), SceneCraft
+   (constraint scores + optimiser + render critic: 88.9 against 5.6 for a plain LLM; the ablation rows are cumulative), MotionScript
+   (deterministic text from joints, 82% preferred over LLM captions; the paper's own counts do not fully reconcile).
+3. **Reference in view; capture, then refine.** Strive, Sifu, SF6, Tekken capture and then hand-polish; PlatinumGames' designers
+   rehearse moves with a wooden sword before keying (Taura); our own level 3. Apple's Vision 3D body pose (macOS 14+, 17 joints in
+   metres, height assumed 1.8 m without LiDAR) can track the user's own footage on this Mac with no third-party licence.
+4. **Weight from layers, not more keys.** Overshoot and settle from a spring after the keys (Gibson); Clyde's impact bus
+   (`moves.js:186-197`) is the approved version; inertialization for transitions (Bollo; FF7 Remake uses it); a still body is
+   loaded, not frozen (Kyogen's so-called still body keeps the centre of gravity 7.7 cm low with the legs pushing: Yoshioka et al. 2012); Sakurai's one shared
+   freeze, capped, with the shake kept off the hitboxes; Smash's perfect shield freezes only the attacker.
+5. **Timing: the blade is fastest at contact, and weight lives before and after.** Kendo defines the strike instant as the last
+   frame before the shinai slows (Murase et al. 2017); in throws the distal peak lands at release (sports biomechanics); anime
+   timing crowds the spacing into the hit (tsume); fighting-game light normals recover in 7-11 frames, heavies 18-24, while ours
+   all land contact at 7-10 frames and recover 14-20 regardless of weight (frame data: SF6 Ryu, GGST Sol). A causal read of a launch is
+   destroyed by about 200 ms of asynchrony (Scholl and Nakayama 2002, dots, not bodies): the victim must answer the blow at once.
+6. **Stylise deliberately, after the body works.** Xrd scales limbs per key and breaks each key on purpose; a key-preserving
+   exaggeration operator scales the motion between fixed keys with one knob (Zamani et al. 2026, arXiv 2610.12316; needs a
+   foot-skate pass); exaggerate inside the space of approved poses (caricature: Hill and Pollick 2000); render-only stretch along
+   velocity (Velocity Skinning, Rohmer et al. 2021).
+
+### 3. What it means for us: the loop is the problem, so the loop is the breakthrough
+
+No single technique fixes our animation; five things in the loop stop it converging: **blind** (the author cannot see the drawn body
+or the reference), **the wrong language** (34 numbers per key instead of intent), **no reference** in view, **a rig that cannot make
+the shapes** (straight spine, no hands or wrists, no head roll, no shoulder reach, no fold floor) and **no safety net** (so every rig
+change risks approved work). The plan rebuilds the loop in that order (BOARD CS-238, CS-207):
+0. **A pose golden** in node: every channel and joint of every clip at full precision, plus locomotion; proves a zero-default change
+   bit for bit (I13).
+1. **Eyes:** one readout per key: posecode text (PoseScript/MotionScript-style), the defect lints above (reach, folds, blade through
+   the body, contact at peak, ABA, balance, foot contact), and the real drawn body (the bowed torso) beside the reference frame.
+2. **Intent:** a move card per move (intent sentence, phases, the driving segment at each key, contact, reach budget: the bible format
+   from N20 and Gibson's constraints-and-wants sheet), compiled by a solver (damped least squares with the closed-form hand inverse
+   already in `veemove.js`, a house-style prior from approved poses: Grochow 2004) into channels. The author writes goals; the
+   solver writes numbers; the readout says what happened.
+3. **Pilot on one rejected move** (Vee's dive), with reference (the user's sketch, the wife's landing drawing, a filmed take),
+   judged by the user side by side with today's.
+4. **Rig:** zero-default channels appended at the end (NET_PROTO bump): a curved spine (Fonseca's expression cord or two interior
+   points; the drawn torso already bows), pelvic tilt with the lean, head roll, shoulder reach, wrist and a few hand shapes, a fold
+   floor and soft reach in ik3.
+5. **Feel layers:** the spring layer for every hero (Clyde's impact bus, lead-compensated so strikes stay sharp), a loaded hold after
+   finishers (body only, any input ends it), contact at peak as a per-strike option, ABCA recoveries, render-only stretch and the
+   one-frame crescent as effects, a per-pose rim light.
+6. **Then the pass** (CS-207), move by move, with the bible per hero.
+
+### 4. The references, one by one (24 studied; the rule each gives)
+
+- **Vee's sprint (Naruto, Zenitsu, the FB-472 images):** the references are three phases, not one pose: a block exit (trunk 55-62° off
+  vertical), top speed (8-14°) and the anime extreme (about 70°, arms trailing). Our procRush leans 36° (`anims.js:431-447`), which
+  is none of them: that is why five rounds of tuning failed. The next sprint round is a choice of phase, then a pose.
+- **Grey's ronin and the Coloso parkour:** line or ball, rarely between; hips about half of standing in lunges, a quarter in folds; lead
+  arm straight with the blade on its line, the rear arm bent or open; the fold needs the curved spine.
+- **Tanjiro against Daki's sashes (the Wall and flurry):** plant the feet for the whole barrage (a flurry that steps reads as a dance);
+  one crouch dial; lay the blade across each blow's line without returning to guard; test the blade leading inside the contact window.
+- **Riot's ABCA:** the recovery C sits below the A-B line, the lowest hips of the move, weapon pulled in; the return is a loop.
+- **Sifu:** three named phases per strike (build-up shows the limb and direction; impact short; release commits and must not retrace).
+- **Victor's Élimination Samouraï:** read through the blade path first, the body answers it; curvature alternates beat to beat (round,
+  arched, upright, round); an anticipation freeze under ~0.15 s.
+- **2B:** long and narrow; upright still torso between hits; heavies get a held top (about 3 f anticipation, 8 f fall, 14 f top) and the
+  body leads the blade by 10-15 f; cancels enter the next clip at the matching phase (one CGWorld example).
+- **Levi and Imai's ODM:** speed is framing (the hero leaves the frame, others stay centred); one load side per move sets the braced
+  knee, pelvis tilt and counter-arm, so nothing mirrors; cuts as parametric arcs and helices.
+- **Clyde's blasts and hook (Doom):** one impulse vector per blast through the joints; the body's answer lags the push (chest, then
+  head); the reel is a velocity the body follows, not keys ("now it just looks like he's farting").
+- **Neferpitou's coil:** a dense triangle (knees splayed, both hands planted, head between the arms), then one long diagonal; check the
+  sheet's time order against the clip.
+- **Finishers (Doom, Sekiro):** one selector (visible state, one press, approach angle) over a few shared actions; finishers v2 is
+  REJECTED and GDD 3.5 (no lock-in) is settled, so this is noted, not proposed.
+- **Fate HF:** Saber Alter against Rider is in Heaven's Feel III (Spring Song), not II (three sources agree); our docs say II.
+- **Most studies ended on one need:** frames from clips the user owns (Neferpitou, Iansan, Cloud's thrust, the AoT cuts), measured by
+  eye and tracker, for study only.
+
+### 5. Smaller facts worth keeping
+- Naming and defining each parameter for an LLM cut its error about 80x in one study (KeyframeFace); PD() takes degrees for only 24 of
+  our 42 channels, so the units themselves mislead the author.
+- A minimum-jerk stroke is at 13% of peak speed by 90% of its duration: our contacts (10-29% of peak) sit exactly there.
+- A blade's tip speeds up 1.5-1.72x when the hand end brakes (Sakai, Budo studies); our blade is pinned to the right hand, so the
+  pommel can't brake.
+- The CMU mocap database allows use in commercial products (credit, no resale) and has swordplay trials; Mixamo is royalty free for
+  games; AMASS, LAFAN1, Bandai Namco's set and SMPL are not commercial.
+- Safari keeps a web page's frame loop at 60 Hz; 120 needs the native shell (QUESTIONS 141).
+- Co-op: the guest sees strikes a one-way latency late and never sees the body react to host-side hits.
+- Hit sounds keyed to a clip wait out the hit-stop (up to 55 ms late on a parry); schedule them on the audio clock.
+
+**Not recommended:** motion matching or learned motion (needs data we don't have and can't ship: LAFAN1, AMASS, Bandai Namco are
+non-commercial); AI video as a key source (strikes the world doesn't answer, limbs that vanish; a previs toy at best); physics-driven
+bodies (Exanima: a physics change broke hundreds of hand-made attacks; the user removed our ragdoll); global limited animation (rule 8;
+Xrd itself keeps the camera smooth while bodies step); blanket verification by Haiku (no signal at volume).
+
+**Not reached (asked of the user, FB-779):** Ghost of Tsushima's "Master of the Katana" (GDC 2021), God of War's "Breathing New Life
+into a Hardened Spartan" (GDC 2019), Taura's NieR:Automata CEDEC 2017 talk, FF7 Remake's CEDEC 2020 character animation talk, Tekken 8's
+CEDEC 2024 animation talk, Sakurai's YouTube episodes on animation, the Line of Action papers (Guay 2013, 2015), SMEAR (2024), Reitsma and
+Pollard 2003, Liu and Popović 2002, Kwon and Lee 2008, Mattesi's FORCE and Williams's Survival Kit, the FB-472 sprint images.

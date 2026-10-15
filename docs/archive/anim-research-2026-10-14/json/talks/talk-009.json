@@ -1,0 +1,170 @@
+{
+ "talk": "Hi-Fi RUSH animation, as covered by CG World's three-part Tango Gameworks feature (CGWORLD vol.297, online 2023-06-12 and 2023-06-13). Interviewees: director John Johanas; lead animator Kouichi Hatakeyama; lead character artist Kazuya Matsumura; lead graphics programmer Kosuke Tanaka; lead VFX designer Takeo Kido; graphics programmer Takashi Komada; art lead Keita Sakai. The GDC 2024 / CEDEC 2023 animation talk itself was NOT reached (see summary).",
+ "read": "article/summary",
+ "summary": "The target talk was not reached in full. YouTube transcripts are blocked from this machine, GDC Vault is members-only here, the CEDEC archive keyword search ignores its keyword and returns 2026 sessions, and the web search scripts returned 403s or unparsed junk. The best primary text I could read is CG World's three-part Japanese feature on Hi-Fi RUSH, written from interviews with the team. I read part 1 (characters, motion, effects) in full and part 2 (background and lighting) in full but only skimmed it for motion content. Round 1's E4 track had only secondary write-ups, so this adds the team's own numbers. The new substance: the beat system is clip-level tempo stretching (motion keyed at 120 BPM with foot contacts and key poses on beats, then stretched to each stage's song BPM by Wwise's BPM-rate function). The 15-versus-30 frames-per-beat question resolves to a 30 fps authoring timeline with 15 frames per beat. The rest is a secondary-motion and effects stack: JointChainPhysics with separate strengths for hair and clothing, plus a per-bone curve that blends hand keys into physics; short-lived dissolve effects sized several times the character; no character motion blur, with speed carried by streak effects and an afterimage post-process; and stages greyboxed to the music before any art. Several items conflict with our rules (beat-quantised player attacks under rule 6, tempo stretch touching the parry freeze under rule 2, physics changes to approved clothes under rule 12), and the findings say where. Separately, I accidentally created a placeholder background-task chip early in the run and withdrew it straight away.",
+ "found": [
+  "https://cgworld.jp/article/202306-hifirush01.html (part 1: characters, motion, effects; read in full)",
+  "https://cgworld.jp/article/202306-hifirush02.html (part 2: background and lighting; read in full, motion-related parts checked by keyword)",
+  "https://gameranx.com/updates/id/436553/article/hi-fi-rush-is-a-huge-technical-achievement-heres-how-tango-gameworks-pulled-it-off/ (secondary: relays an IGN interview with the director, 2023-02-02)",
+  "https://cedil.cesa.or.jp/cedil_sessions/search (archive index only; no Hi-Fi RUSH session found)",
+  "https://www.youtube.com/watch?v=gdBACyIOCtc (title only; transcript blocked)",
+  "https://gdcvault.com/search?q=hi-fi+rush (login wall; no Hi-Fi RUSH animation talk listed)"
+ ],
+ "leads": [
+  "CEDEC 2023 session \u300eHi-Fi RUSH\u300f: \u30c1\u30e3\u30a4\u3067\u3082\u308f\u304b\u308b\u300c\u30ea\u30ba\u30e0\u30a2\u30af\u30b7\u30e7\u30f3\u300d\u304c\u3067\u304d\u308b\u307e\u3067 (cited by gamebusiness.jp / Game*Spark, 2023-08-30; found via E4). Its archive page ID was not found. Try the CEDEC 2023 event filter on cedil.cesa.or.jp.",
+  "GDC Festival of Gaming uploads: '3D Toon Rendering in Hi-Fi RUSH' (youtube gdBACyIOCtc) and 'Developing Hi-Fi RUSH Backwards and Finding Our Positive Gameplay Loop' (youtube pG4UxqRMNX0). Transcripts are blocked from this IP; try captions from a browser session.",
+  "Gameranx / IGN interview with director John Johanas (early 2023): the original source for the click-track cutscene method, not read.",
+  "Ghostwire: Tokyo, named in the article as the source of JointChainPhysics (chain-bone jiggle). No source read.",
+  "CEDEC 2026 session 3407, Motorica (cedil.cesa.or.jp/cedil_sessions/view/3407): a scalable animation workflow. Abstract not read.",
+  "CEDEC 2026 session 3408 (\u30ac\u30f3\u30d0\u30ea\u30aa\u30f3, Maya auxiliary joints, cedil.cesa.or.jp/cedil_sessions/view/3408): rig workflow. Abstract not read.",
+  "Arc System Works 'Motomura line' outline technique (Guilty Gear), cited in the CG World outline section. Already in E4 (GDC 2015 deck)."
+ ],
+ "findings": [
+  {
+   "title": "Author motion at one reference tempo, then stretch each clip to its song's BPM",
+   "what": "Hi-Fi RUSH motion is keyed on a 120 BPM base, with each foot contact and key pose placed on a beat. At runtime the audio middleware's BPM-rate function (Wwise, inside UE4) stretches the clips to each stage's song tempo, so one authored attack set serves every song. This is the sourced mechanism behind the 'time-warp' E4 flagged as unsourced, and it is clip-level tempo scaling, not a per-press warp. The article does not say whether player attacks are exempt from the stretch.",
+   "evidence": "CG World part 1, motion section ('Point 2'); paraphrased from Japanese. No timestamps, since this is a magazine article.",
+   "for_us": "Our audio is Web Audio with a pulse clock (js/audio.js, near line 2581), so the equivalent is a clip time scale of songBPM/120, driven from ctx.currentTime (E4 already recommends that clock), which fits rule 9 and the music sync. Two rule conflicts. (a) Never scale a parry freeze (rule 2, 55 ms cap). (b) Hi-Fi bends player attacks to beats, which breaks rule 6 (nothing quantised to a beat), so use the stretch for ambient, enemy and cutscene clips, not player input. Co-op is safe because the tempo is shared music, not a shared-clock slowdown.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Beat arithmetic: 15 frames per beat on a 30 fps authoring timeline",
+   "what": "CG World writes '15fps per beat' in Maya. At 120 BPM a beat is 0.5 s, so 15 frames per beat only works on a 30 fps authoring timeline, and the article's unit is ambiguous. This resolves E4's dispute: the gameanim '30 frames per beat' (60 fps) was an inference, and this source gives 15 per beat in Maya. The article gives no runtime frame rate.",
+   "evidence": "CG World part 1, motion section; checked against E4 finding 4's correction.",
+   "for_us": "At our 60 fps runtime, one 120 BPM beat is 30 frames, so a beat grid is 30 frames on our timeline. Rule 8 (no global on-twos) is not contradicted: the source shows beat-based timing, not stepping. Have the author write timing in beats (0.5 s at 120 BPM) and let the solver convert to frames, so the author never handles raw frame numbers.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Key timing written as beat positions: contacts and held poses named by beat",
+   "what": "Every foot contact and key pose is placed on a beat, and the team animated against the beat grid. The lead animator says the BPM approach was new to him: his earlier realistic-action work had none of it, and he had to learn tempo concepts from scratch.",
+   "evidence": "CG World part 1, motion section, quoted by lead animator Kouichi Hatakeyama (paraphrased).",
+   "for_us": "This gives the blind author a bounded timing vocabulary, for example 'contact at beat 1, hold beats 2-3, release on beat 4', instead of free millisecond numbers per key. It matches E13's blind-author budget (fewer, bounded parameters per event). Use it for enemy and NPC moves and cutscenes. Keep player timing free (rule 6).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Lock silhouette and joint placement before any animation (the rough-model stage)",
+   "what": "The rough model is built silhouette-first: proportions are set and every joint position is fixed at this stage, because the model goes to animators as work data. The character polygon budgets are 100-150k for humans (outline mesh included), 20-100k for enemies, and 200-600k for large bosses.",
+   "evidence": "CG World part 1, character section, lead character artist Kazuya Matsumura (paraphrased).",
+   "for_us": "Our rig has no model stage, so the analogue is a fixed skeleton proportion sheet (limb lengths, hip height as a fraction of leg length, shoulder width) plus a silhouette target, set before any keys are authored. This is the upstream fix for the measured gap (hip height 0.87 of leg against 0.63-0.73; every pose the same size). The polygon budgets do not apply to our procedural body, but an outline hull would double the geometry cost on a phone.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Per-bone blend from hand keys into physics, plus separate strengths per part (JointChainPhysics)",
+   "what": "Hair and clothing run on JointChainPhysics, a chain-of-bones jiggle used earlier in Ghostwire: Tokyo. Hair and clothing have separate strength masks (alpha), so each can be tuned alone. A curve per chain sets how much physics overrides the hand-keyed motion along the chain, so a keyed pose can be blended into the simulation instead of choosing one or the other.",
+   "evidence": "CG World part 1, physics section, graphics programmer Takashi Komada (paraphrased). The blend curve is shown in the article's curve example.",
+   "for_us": "This matches E11 finding 2 (one spring layer with a few numbers per part) and adds a concrete knob: a per-bone blend curve from keyed (0) to simulated (1) along the chain, plus a strength per part. It would let physics take over the hair and cloth without replacing the keys. It touches approved clothes (js/dress.js), so rule 12 applies: behind a flag and A/B on slash1 first.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Hit effects are short-lived, sized several times the character, and dissolve rather than alpha-fade",
+   "what": "Hit effects are large and disappear quickly, leaving no tail, and are shown and hidden in rhythm. Effects are often several times the character's size, and were designed alongside the characters in early concept art. The team avoided semi-transparent effects and used dissolve textures for disappearance.",
+   "evidence": "CG World part 1, effects section, lead VFX designer Takeo Kido (paraphrased).",
+   "for_us": "A short-lived effect reads as a closed beat, which suits the parry read. The dissolve-instead-of-alpha choice is my inference for phones: transparency costs fill rate and overdraw on an iPhone (rule 10). Each effect still needs its own scale setting (rule 10).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "No character motion blur: speed comes from streak effects and an afterimage post-process",
+   "what": "Characters get no motion blur. On dashes, coloured curved streaks are built as effect geometry, and a post-process chromatic-aberration pass adds an afterimage. Separate speed-line effects are used for sharp moves. Kido says speed is carried by these effects and post-processing, not by blur on the character.",
+   "evidence": "CG World part 1, effects section, dash subsection, Takeo Kido (paraphrased).",
+   "for_us": "This confirms E13 finding 3 (motion streaks at 60 fps) from a shipped game, and it is a deliberate choice not to blur characters, which fits rule 7 (perceived speed). The afterimage post-process could share the path the parry light-cut uses (rule 3). Measure its cost on the phone before shipping (rule 10).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Stage flow: grey-box each stage to the music first, then build the art",
+   "what": "Stages are built to the music before any background art. Each stage's structure is greyboxed against its song, and background assets follow. The team calls this the exception in their flow. Early in development the director put game design first, then the team prioritised sound over level design, and the first year went to prototypes.",
+   "evidence": "CG World part 2, background section (Point 1, stage production flow); part 1 intro (director's account), paraphrased.",
+   "for_us": "Beat-locked stages should be greyboxed to the track's BPM first (the CS-020 music is dynamic and synced to play), then dressed. This is process only and fits rule 6, since scenery is not agency. It also means the BPM and bar grid must exist before any level art.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush02.html",
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "A view-driven specular highlight, generated at runtime from UVs",
+   "what": "On glass, the director required the specular highlight to move when the camera moves. The graphics programmer generates the highlight UV in code and drives it from the view, rather than baking it. Glass translucency uses a Fresnel term plus a translucent lighting volume. Reflections use SSR, with a UV mask controlling where it applies.",
+   "evidence": "CG World part 2, background and lighting, Point 1 (glass specular and Fresnel), graphics programmer Kosuke Tanaka (paraphrased).",
+   "for_us": "A view-driven highlight keeps the ink-and-rim look alive in motion without turning the camera. The camera stays put (rule 5 is safe), and only the light moves. Test the cost on the phone (rule 10).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush02.html"
+   ]
+  },
+  {
+   "title": "Cheap custom lights in place of photoreal lighting; shadow controlled by normals, with a threshold map for the face",
+   "what": "The engine's photoreal lighting was too heavy, so the team added three custom light types. The forward light supports cutout (toon) shading, up to 8 per screen, but has no texture projection, so projections use decal lights. Body shadows are shaped by normal and vertex-colour edits. The face uses a Face Threshold Map: binary shadow renders taken at evenly spaced light angles, interpolated in-house into one texture, because normal edits break under extreme expressions.",
+   "evidence": "CG World part 2, lighting Point 2; part 1, shadow-control section.",
+   "for_us": "The near-black hero with a rim light has the same problem: the cheapest light that still carries the read on a phone. The 8-light cap and the decal split are budget patterns for rule 10. The threshold map is a face-only trick and we have no face shading, so it is low now. The principle is to pre-bake shadow response for extreme deformations instead of fixing it with normals.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush02.html",
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Outline as an inverted hull with per-vertex weight; crease and specular placed by UV channels",
+   "what": "Outlines are an extra mesh of inverted polygons. Per-vertex colour sets the line thickness, tuned by hand. Crease lines ride a second UV channel that the artist slides, and specular strips a third. The Guilty Gear 'Motomura line' is the cited precedent.",
+   "evidence": "CG World part 1, outline and edge-line section.",
+   "for_us": "Our heroes are ink silhouettes, so a per-vertex line weight would give the same tuning knob. This is body art, though, and the outline mesh doubles geometry on a phone, so it is low for now (rule 12 caution on the approved look).",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html"
+   ]
+  },
+  {
+   "title": "Review through shared images: colour scripts and mass concept art before the build",
+   "what": "The art team deliberately shared images to align on the look. It produced over 3,000 final-design images (art lead Keita Sakai's count), including colour scripts, test maps and concept art, before the look was locked. The team had no toon-experienced character staff and built the spec while building the art.",
+   "evidence": "CG World part 1 intro and character section, and part 2 Point 1 (paraphrased).",
+   "for_us": "For review, the transferable practice is to decide the look against a small shared image set (colour script plus one reference per beat type) before any tuning, which suits the 'options first' rule. The volume itself is not needed.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://cgworld.jp/article/202306-hifirush01.html",
+    "https://cgworld.jp/article/202306-hifirush02.html"
+   ]
+  },
+  {
+   "title": "Cutscenes scripted against a BPM and click track before animation (secondary: IGN interview)",
+   "what": "Per the director's IGN interview as relayed by Gameranx, cutscenes were built from a script and a BPM, with everything set to a click track before animation began. Johanas estimated these took about three times as long as a normal cutscene. This is secondary, and the talk itself was not read.",
+   "evidence": "Gameranx (2023-02-02), relaying the IGN interview with John Johanas and cutscene director Jun Watanabe.",
+   "for_us": "A beat-locked cutscene is allowed in the story's scenes (rule 6: the story comes first), but it costs roughly three times the production. A click-track plan is a cheap way to lay out a scene before animating it.",
+   "potential": "medium",
+   "cost": "large",
+   "sources": [
+    "https://gameranx.com/updates/id/436553/article/hi-fi-rush-is-a-huge-technical-achievement-heres-how-tango-gameworks-pulled-it-off/"
+   ]
+  }
+ ]
+}

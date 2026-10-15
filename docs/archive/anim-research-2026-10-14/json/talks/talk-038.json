@@ -1,0 +1,182 @@
+{
+ "talk": "No Rocksteady freeflow-animation talk was found or read. The closest GDC item is \"GDC 2012: The Art and Design of Batman: Arkham City\" (David Hego, Rocksteady art director; read only through the Electronic Gaming Monthly write-up by Ray Carsillo, 2012-03-08). The rest of the evidence is Rocksteady interviews, hands-on previews and write-ups: Sefton Hill (Game Developer/Gamasutra, Kris Graft, 2009-10-19; Game Informer, Bryan Vore, 2010-10-11), the GDC 2009 Arkham Asylum hands-on (GameSpot, Shaun McInnis, 2009-03-26), Eurogamer previews (Jon Blyth 2009-01-30; Johnny Minkley 2011-09-07; 2015-05-27), Game Informer's 2014 Arkham Knight suit article, an IGN 2014 hands-on, a Kotaku Dax Ginn demo write-up, and a Guardian interview (Nick Cowen, 2011-09-02).",
+ "read": "article/summary",
+ "summary": "The target talk (a Rocksteady freeflow-animation talk) could not be found: web search backends were blocked (DuckDuckGo 403, Bing/Brave/Mojeek/Marginalia failing) and YouTube transcripts were rate-limited for the whole run (429 / RequestBlocked), so the 7 candidate videos (Game Informer's \"The Animation of Batman: Arkham Knight\", the AI and Games Arkham Asylum video, a 2012 Rocksteady documentary, GDC 2011/2014 interviews) stay unread. What was read in full or in large part: the Hill design interview (2009), the GDC 2012 art talk write-up, the GDC 2009 hands-on, and several previews and interviews from 2009 to 2015. The combat facts that are confirmed are: freeflow is built on attack, stun and counter with a warning cue; Asylum's combat went through three systems (Hill confirms the third); counters are short contextual two-body moves that catch an attacker's limb or a thrown object at contact; City extended the base set rather than replacing it; Knight added a streak-gated freeflow with Dual Play, where the combo carries across characters. Nearly all animation-specific numbers (animation counts, cape work, previs and storyboard practice, the APEX cloth claim, the Batmobile prototype story) come from Wikipedia citations I could not open, so they are marked secondhand. No timing, frame or blend numbers were found anywhere. The strongest transferable points are process ones: prototype the feel before the look, extend one system rather than add families, and give each hero a different speed-versus-impact trade. Slow motion and tilted-camera finishers are documented but break our rules 2, 4 and 5.",
+ "findings": [
+  {
+   "title": "Counters catch the attacker's limb at its contact frame",
+   "what": "Asylum's counter is a short contextual two-body move keyed to the enemy's attack: the defender's hand takes the incoming arm at the moment of the punch, and thrown objects are caught and sent back. City adds simultaneous multi-blow counters and projectile counters. The contact is a fixed point on the attacker's body at a known frame, and the defender's pose is solved to reach it.",
+   "evidence": "GameSpot GDC 2009 hands-on (Shaun McInnis, 2009-03-26, controls section): counters are contextual animations that grab an enemy arm mid-punch. Game Informer City preview (Bryan Vore, 2010-10-11): Batman catches a thrown chair and throws it back. Wikipedia Asylum/City: counterable attacks get a warning icon; City adds multi-counter and projectile catches.",
+   "for_us": "Our parry stays one code path (rule 1). Treat a catch as the same contact with a different target: the blade or hand meets the incoming limb at the contact frame, solved by two-bone IK toward the attacker's wrist, with the lead compensation from round-1 E11 so the spring does not soften the contact. Do not add a second 'catch' family. Check the contact frame with pose-read before any feel pass.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://web.archive.org/web/20090407133848/http://gdc.gamespot.com/story/6206855/",
+    "https://www.gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2010/10/11/batman-arkham-city-cover-story.aspx"
+   ]
+  },
+  {
+   "title": "The tell must be the attacker's body, and aids must not do the reading",
+   "what": "Counterable attacks are flagged with an explicit on-screen warning. Asylum's Detective Vision was so useful that players spent the whole game in it, so City stripped out everything not vital from that mode, making navigation and combat harder again. The lesson: a readability aid that does the reading removes the skill.",
+   "evidence": "Hego, GDC 2012 talk (write-up by Ray Carsillo, Electronic Gaming Monthly, 2012-03-08): players spent the first game's length in Detective mode, so the mode was cut back. Wikipedia Asylum: enemy attacks are preempted with a warning icon that marks them counterable. Eurogamer Asylum preview (Jon Blyth, 2009-01-30): the player gets a visual clue when a counter is possible.",
+   "for_us": "Our tell should be the enemy's wind-up read in silhouette under the rim light, which is rule 6 and 7 territory. Any UI cue belongs behind a setting (rule 10), off by default for the blade read. Test: a parry must still be readable with the cue off. The Tab menu and any parry-window glow must not replace the reading of the blade.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://web.archive.org/web/20090508112539/http://www.eurogamer.net/articles/batman-arkham-asylum-preview"
+   ]
+  },
+  {
+   "title": "Prototype the timing as abstract shapes before any art",
+   "what": "Hill says Asylum's combat was the third combat system: first a full rhythm-action game, then a 2D model of coloured circles colliding, and the final system was built on that 2D model. Hill also says the team spent weeks tuning controls before the combat looked good; the one quoted phrase is that they made it play great before it looked great.",
+   "evidence": "Sefton Hill interview (Kris Graft, Game Developer/Gamasutra, 2009-10-19): the final combat is the third system; controls were tuned for weeks before looks. Wikipedia Asylum (rhythm and 2D circles, citing a source I did not open).",
+   "for_us": "Gray-box the parry window and the impact timing with primitives (pips, capsules, the stick figure) and sign off the timing before the blind author writes any pose. This is our feel-over-look rule in practice, and the sticks tool in dev/scenarios/moves.js already does the job. It also puts the user's feel judgement at the start instead of at the end.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gamedeveloper.com/business/rocksteady-s-sefton-hill-unmasks-i-batman-arkham-asylum-i-"
+   ]
+  },
+  {
+   "title": "Extend one system; do not swap it for each new move",
+   "what": "Hill (2010): Asylum's system was well refined, so City built on it instead of deconstructing it. City's new moves (multi-counters, gadgets in combat, projectile counters) extend the base set. Wikipedia says City doubled the animation count to cover the larger arsenal. Knight keeps the base strike, counter and dodge and adds gadgets while gliding and new takedowns (a weapon steal, a throw counter, an environmental takedown).",
+   "evidence": "Game Informer City preview (Bryan Vore, 2010-10-11): Hill says the existing system was deliberately built on. IGN Knight hands-on (2014-03-27): the combos and counters look unchanged, with new moves added on top. Kotaku Dax Ginn demo write-up: freefight expanded with a weapon steal and new counters. The animation-doubling figure is secondhand (Wikipedia citing a 2011 GameSpot feature I did not open).",
+   "for_us": "This is AGENTS section 4 ('build the system, not the piece') in Rocksteady's words. For the blind author, a new move should be a variant of an existing family: the family's knobs (reach, hip lead, rise, impact weight, hold) instead of about 34 raw numbers per key. Doubling clip counts is the cost we are avoiding. It fits the posecode direction in round-1 E10.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2010/10/11/batman-arkham-city-cover-story.aspx",
+    "https://uk.ign.com/articles/2014/03/27/batman-arkham-knight-what-you-really-need-to-know"
+   ]
+  },
+  {
+   "title": "Crowd triage: the nearest attacker is the one that can hit you now",
+   "what": "Hill describes focusing on the closest attackers, who can hit you now, while keeping ranged threats (gunmen at the back, thrown objects) readable, so the player manages the whole crowd rather than a funnel. City spreads counters across several attackers at once.",
+   "evidence": "Game Informer City preview (Bryan Vore, 2010-10-11), Hill quoted on crowd balance. Wikipedia Asylum: knife-wielders must be stunned before they can be hit, others are struck from behind.",
+   "for_us": "Parry target selection: the attack that can land soonest is the one to answer, and ranged threats get a distinct silhouette. In co-op each player's nearest threat is their own, so the two players do not fight over one target. Test with several enemies, guards and AI on, watched from more than one side (AGENTS 4.5).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2010/10/11/batman-arkham-city-cover-story.aspx"
+   ]
+  },
+  {
+   "title": "Enemy classes get a different first verb, not a new hero move",
+   "what": "Armoured thugs block most normal attacks, so the cape swipe stuns them first, then a rapid beat-down opens them up. Knife-wielders must be stunned before they can be hit, and other enemies are struck from behind. The approach is decided by enemy class, and the hero's move set stays the same.",
+   "evidence": "Game Informer City preview (2010-10-11): armoured enemies, cape-swipe stun, then beat-down. Wikipedia Asylum: knife and rear-attack rules (citing sources I did not open).",
+   "for_us": "A per-class parameter in the enemy data: a stagger or stun is a precondition, and the parry remains the one path (rule 1). Round-1 E12 (Ghost of Tsushima: one stance per enemy type) describes the same idea. Do not add new parry types.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2010/10/11/batman-arkham-city-cover-story.aspx"
+   ]
+  },
+  {
+   "title": "Give the cape a reason: a physical anchor under a simulation",
+   "what": "Asylum's cape reportedly took one developer two years with over 700 animations plus sound effects (Wikipedia, citing Eidos president Ian Livingstone; not checked at source). Knight moved the cape to PhysX APEX cloth (Wikipedia, citing a book I did not open) and redesigned the suit with armour over the shoulders, so the cape is anchored while gliding. Game Informer (2014-03-21) says the armour exists to hold the cape in place under gliding force.",
+   "evidence": "Game Informer Arkham Knight suit article (2014-03-21): the armour gives the cape an anchor for gliding, and the suit parts now articulate separately. Wikipedia Knight (APEX cloth, secondhand) and Wikipedia Asylum (700 animations, secondhand).",
+   "for_us": "Our spring cloth on capes (js/moves.js spring, js/dress.js) needs a believable anchor on the approved body, so the springs hang from a visible point. The authored route (700 clips) is the cost to avoid. The Knight case also shows the design logic: give the physics a visible reason. The dress.js substep loops flagged in round-1 E11 are the same question as the APEX choice, so a closed-form step should be A/B tested on approved clothes.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gameinformer.com/b/features/archive/2014/03/21/batman-arkham-knight-preview-inside-the-dark-knight-s-armor.aspx"
+   ]
+  },
+  {
+   "title": "Previs first, then capture; cast references by the skill each needs",
+   "what": "Wikipedia says Asylum's cutscenes were storyboarded and previsualised in the engine before the performances were motion-captured. It also says Origins' contortionist Copperhead was captured with three performers (a stunt performer, a Cirque performer and a martial artist), one for each skill.",
+   "evidence": "Wikipedia Asylum and Origins (both secondhand; the Asylum source is a 2009 Comic Book Resources article that I opened but which returned the wrong page).",
+   "for_us": "Before the blind author writes numbers, produce a sticks animatic of the move (dev/tools/run.mjs with the moves.js scenario and xray), the user signs off the beat, and only then the keys. Keep references by trait (contortion, martial, acrobatic) in RESEARCH.md rather than one reel for everything.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Batman:_Arkham_Asylum",
+    "https://en.wikipedia.org/wiki/Batman:_Arkham_Origins"
+   ]
+  },
+  {
+   "title": "Heroes differ by a speed-versus-weight trade, on the same families",
+   "what": "Dax Ginn (Eurogamer, 2011-09-07): Catwoman is fast and hits lightly, while Batman is slower to move but hits heavily. Each character has its own combos, and Robin has his own navigation and combos (Guardian interview, Nick Cowen, 2011-09-02).",
+   "evidence": "Eurogamer City preview (Johnny Minkley, 2011-09-07), Ginn quoted on the Batman and Catwoman split. Guardian (Nick Cowen, 2011-09-02), Robin's own combos.",
+   "for_us": "Clyde and Vee should differ in the knobs of the same families (wind-up length, recovery, impact weight, shake), not in a second system. Check each in the phone and desktop scenarios. Both heroes are approved, so changing either feel needs the user's yes first (rule 12).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.eurogamer.net/batman-arkham-city-preview-1",
+    "https://www.gamesblog.theguardian.com/technology/gamesblog/2011/sep/02/batman-arkham-city-interview"
+   ]
+  },
+  {
+   "title": "Co-op: the streak and the meter belong to the pair",
+   "what": "In Knight, Dual Play lets a second hero take over mid-fight during freeflow. The combo streak and special meter carry over between the characters being controlled, and each landed punch fills a takedown meter. Freeflow is entered on an uninterrupted combat streak. The Eurogamer reviewer says the bigger crowds and two heroes traded away the precise, methodical feel.",
+   "evidence": "Eurogamer Knight preview (2015-05-27), read in full: streak and special moves carry across characters, each punch fills the takedown meter, and the more-crowded fights lost some precision. Wikipedia Knight (streak gating, Dual Play, cited).",
+   "for_us": "Co-op first (rule 11): hold the streak and the super meter per pair, as a score rather than a time change. Two players cannot share a slowed clock, so no slow motion. Watch the precision cost: cap the enemies per player, and test with two MacBooks.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "http://www.eurogamer.net/articles/2015-05-27-batman-arkham-knight"
+   ]
+  },
+  {
+   "title": "Readability: clear the fight zone of clutter, keep one clash accent",
+   "what": "Hego (GDC 2012) names 'normalization': players stop noticing the art once they are in the action. The fix he describes is contrast and deliberate colour clash, and removing detail around enemies so the player looks at the objective. Asylum's Detective mode, which made combat too easy, was the same problem from the other side.",
+   "evidence": "Electronic Gaming Monthly write-up of Hego's GDC 2012 talk (Ray Carsillo, 2012-03-08), read in full.",
+   "for_us": "Our pitch-black world: keep the fight zone free of ambient detail, and let the amber highlight be the one accent. Silhouettes separate through the rim light. Judge it with dev/tools/frame-metrics.mjs on combat frames. This does not conflict with the monotone look, but it means no added set dressing near the fight.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://web.archive.org/web/20120510164507/http://www.egmnow.com/articles/news/gdc-2012-the-art-and-design-of-batman-arkham-city/"
+   ]
+  },
+  {
+   "title": "Prototype a new mover in the real map before judging its feel",
+   "what": "Wikipedia (Knight) says a prototype Batmobile dropped into the Arkham City map showed that a city built for gliding was too claustrophobic for a vehicle, so Gotham was rebuilt with wider streets (citing a Game Informer Batmobile article from March 2014 that I did not open). Knight also added gadgets while gliding.",
+   "evidence": "Wikipedia Arkham Knight (secondhand, citing Game Informer 2014-03-07). Kotaku Dax Ginn demo write-up on gadgets while gliding (read).",
+   "for_us": "Any new mover (a cape glide, a wall run, a dive) should be tried in the real arena and map with the full clutter, guards and AI on, before its feel is judged. The sticks scenario in dev/scenarios/moves.js runs on the real level.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://en.wikipedia.org/wiki/Batman:_Arkham_Knight",
+    "http://kotaku.com/a-very-excited-man-tells-us-all-about-batman-arkham-kn-1552582785"
+   ]
+  },
+  {
+   "title": "Does not fit: slow-motion finishers and tilted camera",
+   "what": "The Arkham games use slow motion and camera tilt for combat beats: chained moves in slow motion with a tilted camera (Eurogamer 2009), a finisher in slow motion (Game Informer 2010), a Batmobile call-in in slow motion (IGN 2014), and time slowed after each Knight predator takedown (Wikipedia). Critics praised the weight this gives, and the feel is real, but the mechanism is off-limits for us.",
+   "evidence": "Eurogamer Asylum preview (2009-01-30), read. Game Informer City preview (2010-10-11), read. IGN Knight hands-on (2014-03-27), read. Wikipedia Knight (predator time slow, secondhand).",
+   "for_us": "Rule 2 (no slow motion on a parry, freeze at most 55 ms), rule 4 (slow motion only in solo, never in co-op) and rule 5 (the camera never turns by itself) all rule this out. The substitutes that the rules allow are a deeper light cut (rule 3), camera offset, zoom and shake that glide back, and weight from the blow's sound (rule 9). Record it as a rejected import so it is not re-proposed.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://web.archive.org/web/20090508112539/http://www.eurogamer.net/articles/batman-arkham-asylum-preview",
+    "https://uk.ign.com/articles/2014/03/27/batman-arkham-knight-what-you-really-need-to-know"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.gamedeveloper.com/business/rocksteady-s-sefton-hill-unmasks-i-batman-arkham-asylum-i- (Hill interview, full text read)",
+  "https://web.archive.org/web/20120510164507/http://www.egmnow.com/articles/news/gdc-2012-the-art-and-design-of-batman-arkham-city/ (GDC 2012 Hego talk write-up, read)",
+  "https://web.archive.org/web/20090407133848/http://gdc.gamespot.com/story/6206855/ (GDC 2009 hands-on, read)",
+  "https://www.gameinformer.com/games/batman_arkham_city/b/xbox360/archive/2010/10/11/batman-arkham-city-cover-story.aspx (Game Informer City preview, read)",
+  "https://web.archive.org/web/20090508112539/http://www.eurogamer.net/articles/batman-arkham-asylum-preview (Eurogamer Asylum preview, read)",
+  "https://www.eurogamer.net/batman-arkham-city-preview-1 (Eurogamer City preview, read)",
+  "http://www.eurogamer.net/articles/2015-05-27-batman-arkham-knight (Eurogamer Knight preview, read)",
+  "https://www.gameinformer.com/b/features/archive/2014/03/21/batman-arkham-knight-preview-inside-the-dark-knight-s-armor.aspx (Game Informer Knight suit, read)",
+  "https://uk.ign.com/articles/2014/03/27/batman-arkham-knight-what-you-really-need-to-know (IGN Knight hands-on, read)",
+  "http://kotaku.com/a-very-excited-man-tells-us-all-about-batman-arkham-kn-1552582785 (Kotaku Dax Ginn demo write-up, read)",
+  "https://www.gamesblog.theguardian.com/technology/gamesblog/2011/sep/02/batman-arkham-city-interview (Guardian Dax Ginn interview, read; little combat content)",
+  "https://en.wikipedia.org/wiki/Batman:_Arkham_Asylum, Batman:_Arkham_City, Batman:_Arkham_Knight, Batman:_Arkham_Origins (raw wikitext read for citations; the claims they carry are secondhand)"
+ ],
+ "leads": [
+  "YouTube bbg7YU47oQg: 'The Animation of Batman: Arkham Knight' (Game Informer, about 2014). The most animation-specific lead; transcript blocked by YouTube rate limiting for this run.",
+  "YouTube Oz04rH542l8: 'The AI of Batman: Arkham Asylum' (AI and Games #02). Enemy attack scheduling and counter logic; not read.",
+  "YouTube k-ROUSpm4Fs: 'Batman: Arkham City - Inside Rocksteady (Full 2012 documentary)'. Not read.",
+  "YouTube WKzkmRSX7Ww / WKzkmRSX7Ww-series: 'Performance Animation P01 Video Essay of Batman Arkham Series Mocap' (Taufik Hidayat). Not read.",
+  "YouTube DEUHkj4NNyU (GDC '14 Arkham Knight interview, PlayStation) and YNh9khT2e9k (Batmobile GDC interview). Not read.",
+  "YouTube 3KDojLX0D3E (GameSpot 'GDC 2011' Arkham City interview) and 4vmXEntBU_M (GDC 11 upgrades interview). Not read.",
+  "YouTube GFOpKcpKGKQ 'Recreating Batman Arkham's Freeflow Combat' (fan rebuild, 2021) and CnX1ToRFyJg 'Why Arkham Combat Worked' (analysis). Not read.",
+  "Wikipedia-cited, not opened: Game Informer 'Keys To The Batmobile' (2014-03-07; prototype Batmobile story); GameSpot 'Most Anticipated 2011' Arkham City feature (2011-02-01; animation doubling); Comic Book Resources 'The Art of Batman: Arkham Asylum' (2009-07-10; storyboard and previs claim); the Vore 2014 book cited for the APEX cloth claim (p.50).",
+  "Video of the GDC 2012 Hego talk itself was not located; the GDC Vault pages reachable here are members-only.",
+  "Search backends were not working for this run (DuckDuckGo 403, Bing/Brave/Mojeek/Marginalia failing), so a rerun with search restored should query GDC Vault for Rocksteady talks from 2010 to 2016 (animation, combat, Freeflow) and the Game Informer video above."
+ ]
+}

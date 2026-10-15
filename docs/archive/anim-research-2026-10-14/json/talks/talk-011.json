@@ -1,0 +1,107 @@
+{
+ "talk": "\u300e\u9244\u62f38\u300f\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u6280\u8853 \uff5e\u9244\u62f37\u304b\u3089\u306e\u9032\u5316 (CEDEC 2024 short session, 25 min, 8/21 16:40, \u7b2c3\u4f1a\u5834). Speaker: \u7a32\u57ce \u8061, chief technical director, \u682a\u5f0f\u4f1a\u793e\u30d0\u30f3\u30c0\u30a4\u30ca\u30e0\u30b3\u30b9\u30bf\u30b8\u30aa (Bandai Namco Studios). Video: YouTube hazcBPLbY5A, \"\u3010CEDEC2024 \u8b1b\u6f14\u3011\u300e\u9244\u62f38\u300f\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u6280\u8853 \uff5e\u9244\u62f37\u304b\u3089\u306e\u9032\u5316\"",
+ "read": "article/summary",
+ "summary": "I could not read the talk itself. The YouTube transcript for hazcBPLbY5A is blocked for this machine's IP (HTTP 429 on the caption track; IpBlocked from the transcript API, which reports only a Japanese auto-generated track). No CEDEC slide PDF was found on CEDiL or the CEDEC 2024 pages, and the web search helpers failed (DuckDuckGo 403, Bing and Brave returned no parsed results for Japanese queries). What I did read is the official CEDEC 2024 session text for the target and for four related Tekken 8 talks on the same session list. The target's abstract says the talk covers the animation technology built for Tekken 8, the animation system's evolution from Tekken 7, problems met during development and how they were fixed, and performance improvements in Tekken 8. It gives no technique, number or timestamp, so no finding about the target's method is verified. The related abstracts are more concrete: Tekken 8 drives muscle expression with runtime-processed auxiliary bones (\u88dc\u52a9\u9aa8) and radial basis function (RBF) interpolation; it uses layered rigs so customised characters and costumes can be made in volume; it runs in-house cloth simulation for all sway (clothes, hair, accessories) and moves that cloth to the GPU as the count grows; animators captured their own body and face at home during telework to meet a flood of new round-start and facial work. These are abstract-level claims only, so every finding below is a lead to verify in the video or slides, not a proven method. Re-try the transcript later (the rate limit may lift) before any finding is treated as settled.",
+ "findings": [
+  {
+   "title": "Runtime auxiliary bones with RBF-driven muscle expression",
+   "what": "Tekken 8 uses \u88dc\u52a9\u9aa8 (auxiliary helper bones that carry muscle shape) that the abstracts say are processed at runtime rather than stored per clip, and RBF (radial basis function) interpolation is used to produce the realistic muscle result. The \u88dc\u52a9\u9aa8 talk covers the feature, its implementation, and applications beyond muscle. The abstract does not name the RBF inputs, the kernel, or the number of sample poses; those are in the video or slides only.",
+   "evidence": "CEDEC 2024 session abstracts s660175122de57 (\u300e\u9244\u62f38\u300f\u3067\u9032\u5316\u3057\u305f\u88dc\u52a9\u9aa8\u3068\u305d\u306e\u5fdc\u7528\u4f8b\u306e\u7d39\u4ecb) and s6605709208fe1 (\u300e\u9244\u62f38\u300f\u30ea\u30a2\u30eb\u306a\u7b4b\u8089\u8868\u73fe\u3092\u3069\u3046\u5b9f\u73fe\u3057\u305f\u304b). Abstract-only; no [mm:ss] available because the video transcript is blocked.",
+   "for_us": "Our rig has no secondary bones; the nearest layer is the spring layer. A pose-to-value RBF over the solved channels (hips, chest, shoulder raise, elbow and knee twist) could drive a few corrective values such as bulge scale or tension, with no per-key authoring. The samples could come from the approved clips already in the repo, so the author sets intent and the interpolator fills in the rest. This fits the procedural rule and the blind-author problem. Two cautions: the heroes are near-black silhouettes with a rim light, so muscle bulge may not show; and the approved bodies must not change, so any corrective ships behind a flag. Test on one body before building the general version.",
+   "potential": "medium",
+   "cost": "large",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s660175122de57",
+    "https://cedec.cesa.or.jp/2024/session/detail/s6605709208fe1"
+   ]
+  },
+  {
+   "title": "Auxiliary bones computed at runtime, not baked per clip",
+   "what": "The muscle-rig abstract lists an approach for processing \u88dc\u52a9\u9aa8 at runtime as its own section, separate from the rig structure. The intent is that helper transforms follow the parent pose each frame, so the animators do not key them.",
+   "evidence": "CEDEC 2024 abstract s6605709208fe1, bullet 'runtime processing of auxiliary bones' (\u88dc\u52a9\u9aa8\u3092\u30e9\u30f3\u30bf\u30a4\u30e0\u51e6\u7406\u3059\u308b\u305f\u3081\u306e\u30a2\u30d7\u30ed\u30fc\u30c1). Abstract-only.",
+   "for_us": "This is the same principle as solveRig: helper values computed from the solved joints each frame, never authored in the 34-number key. Any helper we add (a shoulder or forearm bulge, a hip-to-chest counter-tilt) would be a function of the solved channels inside solveRig, not a new key channel. That keeps the blind author's surface at intent numbers. Check that it does not add per-frame allocation (the performance rule).",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6605709208fe1"
+   ]
+  },
+  {
+   "title": "Layered rig so one base serves many costumes and characters",
+   "what": "The multi-rig talk says the Tekken 8 roster has a huge number of costumes and characters, that quality demands keep rising while asset hours keep growing, and that the answer is a multi-layer rig for character assets that keeps quality and volume together. The muscle-rig talk adds a rig structure built for mass production that the abstract says cut production cost significantly.",
+   "evidence": "CEDEC 2024 abstracts s6603bc38b1e13 (\u300e\u9244\u62f3\uff18\u300f \u30ab\u30b9\u30bf\u30de\u30a4\u30ba\u30ad\u30e3\u30e9\u30af\u30bf\u30fc\u306e\u305f\u3081\u306e\u591a\u91cd\u30ea\u30b0\u30b7\u30b9\u30c6\u30e0) and s6605709208fe1 (cost reduction and the mass-production rig structure). Abstract-only.",
+   "for_us": "Our outfits (the suits on Vee and Clyde, plus dress.js cloth and springs) are per-hero data tuned one at a time. The layering idea points to a base rig with outfit layers that inherit channels and spring parameters, so a new outfit does not need its own tuning. That is the system-not-piece move the project asks for (CLAUDE 4.1). Conflict: the approved suits and bodies must not change, so this has to be a new structure behind a flag, with the current outfits as its first test.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603bc38b1e13",
+    "https://cedec.cesa.or.jp/2024/session/detail/s6605709208fe1"
+   ]
+  },
+  {
+   "title": "One in-house cloth solver for all sway, with a count cap and GPU execution",
+   "what": "Tekken 8 uses its own cloth simulation for clothes, hair and accessories. The abstract says the team built features the in-house solver allowed, and that as the number of cloth objects grows, cost is held down by running the cloth on the GPU. It promises points on the GPU implementation.",
+   "evidence": "CEDEC 2024 abstract s66013b78c732d (\u300e\u9244\u62f38\u300f\u306e\u63fa\u308c\u7269\u8868\u73fe\u3092\u652f\u3048\u305f\u5185\u88fd\u30af\u30ed\u30b9\u30b7\u30df\u30e5\u30ec\u30fc\u30b7\u30e7\u30f3). Abstract-only; no numbers.",
+   "for_us": "Our sway is per-object CPU work in dress.js (substep loops at 240 Hz and 120 Hz, per the digest). The transferable lesson is structural: one shared solver with a cap on the count, rather than per-object tuning. The GPU route is probably not open in raw three.js on an iPhone without a compute path, so the phone budget (rule 10) should drive the choice. Closed-form steps in place of the substep loops would be the first move; any change to the approved suits needs an A/B.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s66013b78c732d"
+   ]
+  },
+  {
+   "title": "Breath and round-open staging as personality layers",
+   "what": "The in-game direction talk says Tekken 8 added new round-opening staging (\u56e0\u7e01, rivalries between characters) and a round-start idle with breathing (\u606f\u9063\u3044) so each character's personality shows before the fight. The abstract says these new elements needed assets, which is why the team had to add resources.",
+   "evidence": "CEDEC 2024 abstract s6603b39f2bb66 (in-game direction section). Abstract-only; the staging itself is not described.",
+   "for_us": "A breath layer is procedural and cheap: a slow sine or a spring on chest lean and shoulder raise, with a per-hero amplitude setting. It gives personality without a cutscene. Rule 6 applies: any round-open staging must keep the player in control and must be interruptible, so the breath stays an idle layer that a player input cancels at once. The story-scene exception (rule 6) covers only watched story moments, not round starts.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603b39f2bb66"
+   ]
+  },
+  {
+   "title": "Animators capture their own body and face at home, for volume",
+   "what": "The in-game direction talk says that after telework began the team let animators capture their own body and face at home, using MVN, MocapX and SGX, to meet a flood of new round-start and voice facials. The talk says the method was used in the first PV and in story mode, and it lists the pros and cons of each tool. The abstract gives no figures.",
+   "evidence": "CEDEC 2024 abstract s6603b39f2bb66 (\u300e\u9244\u62f38\u300f\u5727\u5012\u7684\u7269\u91cf\u3092\u3069\u3046\u5b9f\u73fe\u3057\u305f\u304b). Abstract-only; the tool comparison is in the video or slides.",
+   "for_us": "The user works from references (Grey's reel, a Tekken move). A designer capturing a reference performance at home could give a cheap timing and weight reference, used to check our poses with the pose-read tools and not shipped as data, which keeps the rig procedural as the user prefers. Self-captured data avoids the AMASS licence problem noted in E10. A caution: our 34 channels would need retargeting from a captured skeleton, and no retargeting exists in our code.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6603b39f2bb66"
+   ]
+  },
+  {
+   "title": "Target talk: system evolution and problems-and-fixes (no content read yet)",
+   "what": "The target talk's official abstract promises three things: the animation technology built for Tekken 8, the animation system's evolution from Tekken 7 with the development problems met and how they were fixed, and performance improvements in Tekken 8. The abstract gives no methods, numbers or timestamps.",
+   "evidence": "CEDEC 2024 session detail s6605311edf3d3 (\u300e\u9244\u62f38\u300f\u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3\u6280\u8853 \uff5e\u9244\u62f37\u304b\u3089\u306e\u9032\u5316), abstract only. The video (YouTube hazcBPLbY5A) has Japanese auto-generated captions, but the transcript is blocked by YouTube rate limiting on this IP.",
+   "for_us": "The 'problems and fixes' section is the part most likely to carry transferable detail, because it names what failed before. It should be read first when the transcript can be fetched. Until then, nothing here should be recorded as a verified technique. Next step: retry the transcript later, then re-read.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://cedec.cesa.or.jp/2024/session/detail/s6605311edf3d3",
+    "https://www.youtube.com/watch?v=hazcBPLbY5A"
+   ]
+  }
+ ],
+ "found": [
+  "https://cedec.cesa.or.jp/2024/session/detail/s6605311edf3d3 (target talk, official abstract)",
+  "https://cedec.cesa.or.jp/2024/session/ (CEDEC 2024 session list, used to find the Tekken 8 talks)",
+  "https://cedec.cesa.or.jp/2024/session/detail/s6605709208fe1 (muscle rig and auxiliary bones, abstract)",
+  "https://cedec.cesa.or.jp/2024/session/detail/s660175122de57 (auxiliary bones, abstract)",
+  "https://cedec.cesa.or.jp/2024/session/detail/s6603bc38b1e13 (multi-layer rig, abstract)",
+  "https://cedec.cesa.or.jp/2024/session/detail/s66013b78c732d (in-house cloth, abstract)",
+  "https://cedec.cesa.or.jp/2024/session/detail/s6603b39f2bb66 (asset volume and home capture, abstract)"
+ ],
+ "leads": [
+  "YouTube hazcBPLbY5A: target talk, Japanese auto-generated captions exist; retry the transcript when YouTube's rate limit lifts (transcript blocked at run time)",
+  "YouTube SBkP9XPn-nA: \u3010CEDEC2024 \u8b1b\u6f14\u3011\u9244\u62f38\u3067\u9032\u5316\u3057\u305f\u88dc\u52a9\u9aa8\u3068\u305d\u306e\u5fdc\u7528\u4f8b\u306e\u7d39\u4ecb (auxiliary bones; priority once the transcript opens)",
+  "YouTube AodayDGstEk: \u591a\u91cd\u30ea\u30b0\u30b7\u30b9\u30c6\u30e0 (layered rig; priority)",
+  "YouTube ecRYmvRdUd8: BACKBONE studio, \u300e\u9244\u62f38\u300f\u30ea\u30a2\u30eb\u306a\u7b4b\u8089\u8868\u73fe\u3092\u3069\u3046\u5b9f\u73fe\u3057\u305f\u304b (possible recap of the muscle-rig talk)",
+  "CEDEC 2024 session s6661447a0058f and DIPRk5PLs9E: 32-character asset production with FlowPT (pipeline, not read)",
+  "CEDEC 2024 session s6602201c49dc0: graphics case study for customisable characters (not read)",
+  "CEDEC 2024 session s6605709208fe1 is the same talk as the BACKBONE recap above; slides may be on CEDiL (cedil.cesa.or.jp), but the session IDs were not located and its keyword search did not filter",
+  "YouTube lmMeDlqVTag (Official Tekken 8 Motion Capture Preview), e4S4vtan2qM (behind the scenes mocap), J33rQphzzHQ (Reina Taido mocap comparison): not read",
+  "Tekken 7 CEDEC talks: not searched (the target talk's Tekken 7 comparison would need them)"
+ ]
+}

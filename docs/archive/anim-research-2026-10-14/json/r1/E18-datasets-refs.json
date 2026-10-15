@@ -1,0 +1,239 @@
+{
+ "track": "E18-datasets-refs",
+ "summary": "Track E18 (datasets and reference banks). The WebSearch tool returned a budget-exhausted notice for all six queries, so the 10-search minimum was not met and I did not retry or work around the limit. I opened 17 primary pages directly by URL instead. The binding constraint is licence. Every dataset I could verify that contains fights, falls, kicks or acrobatics is non-commercial or research-only: Bandai Namco motion dataset (CC BY-NC 4.0), Ubisoft LaFAN1 (CC BY-NC-ND 4.0), Motion-X (CC BY-NC-SA 4.0), AMASS (research only). OpenPose and the SMPL body model need separate commercial licences. The only verified commercially usable motion set is 100STYLE (CC BY 4.0), and it is locomotion, not strikes. No katana, sword, kendo or iaido mocap set turned up in the sources I could open. So any shipped reference bank has to come from our own capture or footage. The strongest route I can support: capture our own performers, with a bokken whose tip is marked because no body tracker measures the blade; fit each captured frame to the 42 rig channels with an analysis step that inverts solveRig (js/rig.js, line 266); and store the keys in a tagged, searchable bank using the Unreal Pose Search pattern, so the blind author edits real measured bodies instead of writing 34 numbers from nothing. I rate that high, not a breakthrough by itself: captured bodies read natural, and the stylised look still needs deliberate exaggeration after the fit. The approved level-3 move tracked from a Tekken video is a licence question that needs a user decision before the next release. Recommendation: the bank with own capture is the better route than any public dataset, and it should be tested on one move before any full pass.",
+ "searched": [
+  "Blocked (WebSearch budget exhausted, no results): Bandai Namco Research Motion Dataset stylized motion licence",
+  "Blocked: 100STYLE dataset 100 styles of locomotion license",
+  "Blocked: LaFAN1 Ubisoft motion dataset fight sequences license CC BY-NC-ND",
+  "Blocked: CMU Graphics Lab motion capture database terms of use commercial",
+  "Blocked: Mixamo terms of service commercial use animations redistribution",
+  "Blocked: SMPL body model license commercial use Meshcapade",
+  "Opened (WebFetch): https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset",
+  "Opened: https://github.com/Ubisoft-LaForge/ubisoft-laforge-animation-dataset",
+  "Opened: https://smpl.is.tue.mpg.de/",
+  "Opened: https://www.ianxmason.com/100style/",
+  "Opened: https://github.com/EricGuo5513/HumanML3D",
+  "Opened: https://arxiv.org/abs/2306.08861",
+  "Opened: https://arxiv.org/abs/2101.08779",
+  "Opened: https://arxiv.org/abs/2201.04439",
+  "Opened: https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-matching-in-unreal-engine",
+  "Opened: https://motion-database.humanoids.kit.edu/",
+  "Opened: https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker",
+  "Opened: https://amass.is.tue.mpg.de/",
+  "Opened: https://github.com/CMU-Perceptual-Computing-Lab/openpose",
+  "Opened: https://motion-x-dataset.github.io/",
+  "Opened: https://github.com/open-mmlab/mmpose",
+  "Opened: https://graphics.cs.wisc.edu/Papers/1998/Gle98/",
+  "Opened: https://aistdancedb.ongaaccel.jp/",
+  "Failed or partial: https://google.github.io/aistplusplus_dataset/ (certificate error); https://mocap.cs.cmu.edu/ and http://mocap.cs.cmu.edu/faqs.php (certificate error); https://helpx.adobe.com/creative-cloud/faq/mixamo-faq.html (403); https://www.mixamo.com/faq (404); https://www.mixamo.com/ (no terms on page); https://dl.acm.org/doi/10.1145/3386569.3392440 (403); https://developer.apple.com/documentation/vision/vnhumanbodypose3dobservation (title only)",
+  "Read locally (read-only): dev/tools/ref_pose.py (MediaPipe Tasks, pose_landmarker_heavy.task from dev/models, world landmarks); js/rig.js CHANNELS list (42 channels) and solveRig (line 266)"
+ ],
+ "findings": [
+  {
+   "title": "Almost every dynamic-action mocap set I could open is non-commercial",
+   "what": "Licence triage of the sets that contain fights, falls, acrobatics or kicks. Bandai Namco motion dataset: CC BY-NC 4.0. Ubisoft LaFAN1: CC BY-NC-ND 4.0 (no derivatives). Motion-X: CC BY-NC-SA 4.0, with GRAB and AMASS sub-sets for academic research only. AMASS: available for research, registration required. OpenPose: free non-commercial use, commercial licence by separate request. SMPL body model: research use, commercial licence from the Max Planck Institute. The only verified commercially usable motion set is 100STYLE (CC BY 4.0).",
+   "evidence": "One-line summaries from the fetched licence pages. The LICENSE files themselves were not read, so treat these as provisional until checked.",
+   "sources": [
+    "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset",
+    "https://github.com/Ubisoft-LaForge/ubisoft-laforge-animation-dataset",
+    "https://motion-x-dataset.github.io/",
+    "https://amass.is.tue.mpg.de/",
+    "https://github.com/CMU-Perceptual-Computing-Lab/openpose",
+    "https://smpl.is.tue.mpg.de/",
+    "https://www.ianxmason.com/100style/"
+   ],
+   "for_us": "Shipped motion must come from our own capture or footage, or from a licence we buy. Non-commercial sets could serve only as offline test material for the fitting pipeline. The ND clause means any pose bank cut from LaFAN1 is a derivative and must not exist. The rules leave third-party motion data as an open question, so the user needs to decide before anything is ingested.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Rule 9 covers sound only, so motion-data licensing is unruled. A commercial game is not a research use.",
+   "confidence": "high"
+  },
+  {
+   "title": "Bandai Namco motion set has a fighting category, but is non-commercial",
+   "what": "Set 1: 17 content types including fighting and dancing, 15 styles, 36,673 frames. Set 2: 10 content types, mostly locomotion and hand actions, 7 styles, 384,931 frames. BVH format, three professional actors, noise removal and proportion alignment applied. The accompanying paper (arXiv 2306.08861, Kobayashi et al., 2023) describes the set as industry-ready and says it is released to the public and the market, which suggests a commercial route may exist. Not verified: the frame rate was not on the fetched page.",
+   "evidence": "Repository page summary and arXiv abstract. The paper's market-release wording is the only hint of a commercial licence.",
+   "sources": [
+    "https://github.com/BandaiNamcoResearchInc/Bandai-Namco-Research-Motiondataset",
+    "https://arxiv.org/abs/2306.08861"
+   ],
+   "for_us": "The best katana-adjacent content found, and it targets stylised motion editing. Usable in the shipped game only under a commercial licence from the publisher, so ask Bandai Namco Research rather than assume. Converting its BVH skeleton uses the forward-kinematics plus joint-to-channel read in finding 9.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "The non-commercial licence blocks shipping as-is.",
+   "confidence": "medium"
+  },
+  {
+   "title": "LaFAN1 has real falls and fights, but its ND licence forbids derived data",
+   "what": "77 sequences from 5 subjects, 496,672 frames at 30 fps (about 4.6 hours), BVH. Themes: obstacles 17, walk 12, dance 8, fall and get up 6, jumps 3, fight 3, fight and sports 2, push and fall 2, sprint 2. Licence CC BY-NC-ND 4.0. Cited as Harvey et al., Robust Motion In-Betweening, ACM TOG 2020.",
+   "evidence": "Repository page summary with the per-theme counts listed on the page.",
+   "sources": [
+    "https://github.com/Ubisoft-LaForge/ubisoft-laforge-animation-dataset"
+   ],
+   "for_us": "A known-quality test set for the fitting pipeline. Run a fall or fight through the joint-to-channel fit and measure the residual, without shipping anything. The ND clause bars keyframes made from it from ever shipping.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Both NC and ND block commercial release.",
+   "confidence": "high"
+  },
+  {
+   "title": "100STYLE is the one commercially usable set, and it is locomotion only",
+   "what": "CC BY 4.0 with a credit request ('The 100STYLE Dataset - Ian Mason'). 100 styles, over 4 million frames at 60 fps, unedited BVH per style and movement type, XSens capture, a 28-bone skeleton. Movements: walk and run forward, backward and sidestep; idle; transitions. Style names include Kick, Punch, KarateChop and Swat, but the page only names them, so their actual content is unverified. Paper arXiv 2201.04439 (Mason, Starke, Komura, 2022) models style with feature-wise transformations and local motion phases.",
+   "evidence": "Site summary and arXiv abstract. The paper states no limitations for non-locomotion action.",
+   "sources": [
+    "https://www.ianxmason.com/100style/",
+    "https://arxiv.org/abs/2201.04439"
+   ],
+   "for_us": "Shippable with attribution, but its value is a stylised gait library for NPCs, or a benchmark for the phase idea (contact versus airborne as a bank tag). It does not supply strikes or blade work. Clyde's procedural locomotion, which the user loved, stays untouched.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Realistic gait data may pull toward a more natural look, against rule 7's perceived-impact standard. Use it as a stylisation source, not a base.",
+   "confidence": "high"
+  },
+  {
+   "title": "HumanML3D, Motion-X and AIST++ inherit AMASS and SMPL restrictions",
+   "what": "HumanML3D: 14,616 motions, 28.59 hours, 22 SMPL-style joints at 20 fps. Annotations are MIT, but the maintainers cannot distribute AMASS-derived data. Content includes cartwheels, jumps and flying kicks, with no martial taxonomy. AMASS: 15 optical mocap datasets unified, over 40 hours, 300-plus subjects, 11,000-plus motions, research only with registration. AIST++: 5.2 hours, 1,408 sequences, 10 dance genres. The paper is CC BY 4.0, but the dataset's own terms sit behind a link to an academic-research purpose (AIST Dance Video Database, ISMIR 2019 citation).",
+   "evidence": "Repository, AMASS and AIST database page summaries, plus the arXiv abstract for AIST++.",
+   "sources": [
+    "https://github.com/EricGuo5513/HumanML3D",
+    "https://amass.is.tue.mpg.de/",
+    "https://arxiv.org/abs/2101.08779",
+    "https://aistdancedb.ongaaccel.jp/",
+    "https://motion-x-dataset.github.io/"
+   ],
+   "for_us": "Study material for the author (how a flying kick's hip and arm arcs read) and a benchmark, not a source. Using their joints means running SMPL forward kinematics, which needs the SMPL model under a commercial licence.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "AMASS, SMPL and AIST terms all restrict commercial use.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Tracker choice has licence consequences: OpenPose and SMPL need paid licences, MMPose is Apache",
+   "what": "OpenPose: free non-commercial use, commercial licence on request. Body-25 plus foot keypoints; 3D only by triangulating single-person views. MMPose: Apache-2.0 code; RTMPose and RTMW whole-body models with 133 keypoints; RTMW3D; SimpleBaseline3D and VideoPose3D listed. Weight licences are not stated on the page (a LICENSES.md file exists). Our tracker, dev/tools/ref_pose.py, runs MediaPipe Tasks with pose_landmarker_heavy.task from dev/models (read locally; the model licence was not checked).",
+   "evidence": "Repository page summaries and the local file read. The MMPose weights licence is not verified.",
+   "sources": [
+    "https://github.com/CMU-Perceptual-Computing-Lab/openpose",
+    "https://github.com/open-mmlab/mmpose",
+    "https://smpl.is.tue.mpg.de/"
+   ],
+   "for_us": "Check the heavy model file's licence against its model card before anything tracked ships. MMPose's RTMW is a candidate for finger and foot detail (grip and blade hand), with code clearly Apache-2.0. Do not put OpenPose or SMPL into any shipped process without a licence.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "No rule covers motion-data licensing; the policy is open.",
+   "confidence": "medium"
+  },
+  {
+   "title": "MediaPipe's 33 landmarks cover the feet, hands and hips the rig needs, but not the blade",
+   "what": "33 landmarks including heels (29 and 30), foot index toes (31 and 32), wrists (15 and 16), and pinky, index and thumb for each hand (17 to 22). World landmarks are 3D. Lite, Full and Heavy variants. The page states no latency, accuracy or model licence, and num_poses defaults to 1. The hip-centred origin and metre units were not stated on the fetched page.",
+   "evidence": "Official Pose Landmarker page (developers.google.com/edge), read after a redirect.",
+   "sources": [
+    "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker"
+   ],
+   "for_us": "Maps onto the rig. Hips and shoulders give hx/hy/hz, yaw and cYaw/cLean. Heel and toe give foot pitch tR/tL and the push-off. Wrists and finger points give the hand orientation for rL/aL/yL and the grip. Elbows and knees give the pole channels eR/eL/kR/kL. Nothing gives the blade (bY/bP/bR, bK) or any head tilt, since the rig has no head roll. The existing pipeline already uses this model.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None in the rules.",
+   "confidence": "high"
+  },
+  {
+   "title": "No tracker measures the blade; a marked bokken makes the blade channels measurable",
+   "what": "None of the sources opened describe a blade or prop tracker. Proposal: film with a bokken or dowel carrying two contrasting markers (hand end and tip), track the tip per frame, and take blade direction and length from the vector. High-frame-rate phone slow motion is an iPhone feature (not verified here).",
+   "evidence": "Derived from the rig's blade channels (bY/bP/bR, bK, the great-circle blade track in js/rig.js) and the absence of blade output in MediaPipe's landmark list.",
+   "sources": [
+    "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker"
+   ],
+   "for_us": "The blade channels and the great-circle blade track are where the approved look lives, and they are the part no body tracker supplies. Measuring the real cut path, including the contact frame, gives the one-frame smear and snap timing as data rather than guesses.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Needs performer consent and a release granting game use. The footage must be owned by us.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Fit captured frames to the 42 channels with an analysis step that inverts solveRig",
+   "what": "Most channels read directly off tracked joints. hx/hy/hz from the hip offset in the body frame; yaw from the hip line; lean from hip to neck; cYaw/cLean from the shoulder line; hdP/hdY from the head vector; rR/aR/yR and rL/aL/yL as polar coordinates about the neck; bY/bP/bR and bK from the blade vector; fRx/fRz/fRy and fLx/fLz/fLy from the feet; tR/tL and fRa/fLa from foot pitch and turn; pR from pelvis tilt; eR/eL/kR/kL from the pole plane; sR/sL from shoulder raise. Refine by least squares only where IK clamps; js/rig.js's RigDebug already counts reach shortfalls. Score the fit in silhouette space, since the silhouette is all the player sees. The rig's one-segment torso and fixed shoulders will show up as residuals, and those residuals are informative.",
+   "evidence": "Mapping is my own analysis of the channel list (js/rig.js CHANNELS) and solveRig (line 266), not a sourced technique. Gleicher and Unreal are the nearest published precedents.",
+   "sources": [
+    "https://graphics.cs.wisc.edu/Papers/1998/Gle98/",
+    "https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-matching-in-unreal-engine"
+   ],
+   "for_us": "A dev tool that writes the same clip format from captured joints, validated with pose-read.mjs and pose-sheet.mjs. This is the step that turns any source into keys the blind author can read and edit, and the fit residual becomes a number the author can see.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Must not alter approved clips (rule 12). The fit is an offline tool that writes new clips.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Unreal's Pose Search is the bank architecture to copy: weighted channels, tags, coverage",
+   "what": "A database is a Schema (channels, sampled bones, sample rate, preprocessing) plus a Database (animations, tags, biases). Channels: trajectory samples and pose samples (velocity, position, rotation, phase), each with a weight, normalised unless disabled. Search: brute force, PCA-reduced KD-tree (approximate, top-K then full cost), and an experimental VP-tree. Clips can be indexed at time offsets (permutations). The docs warn to use as few channels as possible, and say weights cannot fix coverage gaps; more animation data is the fix.",
+   "evidence": "Epic's Motion Matching documentation, read directly.",
+   "sources": [
+    "https://dev.epicgames.com/documentation/en-us/unreal-engine/motion-matching-in-unreal-engine"
+   ],
+   "for_us": "Our 42 floats per key fit this model. A bank of 3,000 keys is about 1 MB at 8 bytes per channel and can be searched by brute force, even on a phone. Tags: phase (anticipation, contact, follow-through, recovery), source (captured or authored), provenance and licence. The author asks for a pose such as blade high over the left shoulder, hips low, contact within 0.2 s, and blends from the best hit, editing a few channels. The coverage warning maps onto Vee's sprint and dive, the moves hand-authoring has repeatedly failed.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "None with the rules. The bank must not replace Clyde's procedural locomotion.",
+   "confidence": "high"
+  },
+  {
+   "title": "Constraint-keeping retargeting for the rig's one-segment torso and the blade path",
+   "what": "Gleicher (SIGGRAPH 1998) retargets motion to a character with the same structure but different segment lengths. The adapted motion keeps chosen constraints, such as foot contact or end-effector paths, and is solved as a spacetime-constraints problem that preserves the original frequency content. The page gives only the abstract, and the full paper was not read.",
+   "evidence": "ACM listing and abstract-level summary; the full paper was not read.",
+   "sources": [
+    "https://graphics.cs.wisc.edu/Papers/1998/Gle98/"
+   ],
+   "for_us": "A captured human spine is curved, and the rig's torso is one straight segment. Retarget with hard constraints: head, both hands, the blade tip path and planted feet. The chest-to-hip line takes the averaged spine. The solver keeps the snap timing instead of smoothing it away. Useful as a second pass after the analysis fit.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Must keep the contact snap key timing, the strike's frame. A constraint pass must not soften it.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Learned style models are research-grade and need data we do not yet have",
+   "what": "100STYLE uses feature-wise transformations for real-time style and local motion phases. The Bandai Namco paper targets AI-based motion editing and stylisation. Learned Motion Matching (Holden et al., 2020) could not be opened (HTTP 403), so I have not used it.",
+   "evidence": "arXiv abstracts for 100STYLE and the Bandai Namco paper.",
+   "sources": [
+    "https://arxiv.org/abs/2201.04439",
+    "https://arxiv.org/abs/2306.08861",
+    "https://dl.acm.org/doi/10.1145/3386569.3392440"
+   ],
+   "for_us": "A learned style model needs a corpus of our own captured moves, and its output is hard for a blind author to steer. Revisit once the pose-search bank holds enough own data. The bank comes first.",
+   "potential": "low",
+   "cost": "large",
+   "conflicts": "None in the rules; it competes for effort with the author-steered bank.",
+   "confidence": "medium"
+  },
+  {
+   "title": "The approved tracked move came from a third-party game video; that needs a user decision",
+   "what": "The brief says a level-3 move was tracked from a Tekken reference video with MediaPipe via ref_pose.py and pose-to-clip.mjs. Joints derived from a copyrighted game video are derived from that footage, and none of the licences I opened covers that. The legal conclusion belongs to counsel, not to this report.",
+   "evidence": "The brief's description of the approved move, and the local tracker file dev/tools/ref_pose.py.",
+   "sources": [
+    "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker"
+   ],
+   "for_us": "Before the next release, decide whether moves tracked from outside footage may ship. If not, keep that move as study material and re-capture the idea with our own performer. Leave the approved clip as it is until the user decides (rule 12: do not remove an approved look without the user's decision).",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Rule 12 (an approved look) against the licence risk. The user decides, not the workflow.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Apple Vision 3D body pose: a possible on-device tracker, unverified",
+   "what": "The Apple developer page returned only its title, so the joint list, units and OS requirement could not be read. From memory, and not verified: a 17-joint 3D skeleton in metres, body-centred, iOS 17 or later, on device.",
+   "evidence": "Title only. Everything else is unverified recall.",
+   "sources": [
+    "https://developer.apple.com/documentation/vision/vnhumanbodypose3dobservation"
+   ],
+   "for_us": "If the specs hold, it captures on the user's iPhone through a platform API with no third-party model licence. But 17 joints give no hands or feet, so use it for the body and MediaPipe or MMPose for hands. Low priority until the page is read.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "low"
+  }
+ ],
+ "gaps": "Searches: the WebSearch tool returned a budget-exhausted notice for all six queries (the limit is shared across agents in this turn), so the 10-search minimum was not met. I did not retry searches or work around the limit. Still to search: sword, kendo and iaido mocap sets; commercial martial-arts libraries (Truebones, Mocap Online, Rokoko and similar, licences not checked); the Mixamo and CMU terms (both unreachable from here). Fetch failures: the AIST++ dataset page (certificate error); the CMU mocap site (certificate error on both schemes), so its licence and martial-arts content are unverified (I recall some martial-arts and fencing sequences but did not confirm them); Mixamo (403 on the helpx FAQ, 404 on /faq, and the root page has no terms); Learned Motion Matching (403); the Apple Vision page (title only). Not opened: Posemaniacs and Sakugabooru. My general view, not sourced: anime frames are copyrighted, so study use is fine but shipping traced poses from them needs rights. Not checked: VideoPose3D, SMPL-X, 4D-Humans, WHAM and GVHMR licences. KIT Whole-Body database: no licence or motion categories on its page, so low relevance. Not verified: the Bandai Namco frame rate, whether the market release means a commercial licence, and whether the strike-named 100STYLE styles contain real strikes or are only locomotion styles. The MediaPipe heavy model's licence is not stated on the page and needs its model card.",
+ "questions_for_user": [
+  "Can motion data from outside sources ship in the game at all, such as a licensed library or a public dataset, or only motion we capture or track from our own footage? For example, a licensed pack of sword forms versus a practitioner we film ourselves.",
+  "Is the level-3 move tracked from the Tekken video meant to ship? If yes, I would get a lawyer's view before release, and plan a re-capture with our own performer as the fallback.",
+  "Would you commission a capture session, such as a kendo or iaido practitioner or a stunt performer with a signed release for game use, and film it holding a marked bokken so the blade can be tracked?",
+  "Should I draft a request to Bandai Namco Research asking about a commercial licence for their motion dataset, since their paper says it is released to the market? You would send it, not me."
+ ]
+}

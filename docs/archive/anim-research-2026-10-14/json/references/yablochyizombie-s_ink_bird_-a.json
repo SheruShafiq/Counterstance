@@ -1,0 +1,83 @@
+{
+ "ref": "@yablochyizombie \"ink bird\" (x.com/i/status/2105025570975138209; repo copy docs/refs/x/yablochyizombie-2105025570975138209.mp4, 82 frames at 24 fps, 1280x720). Frames at scratchpad/ink-bird/f_###.png (540 px) and hi_###.png (640 px). Frame n is at (n-1)/24 s.",
+ "pose_language": "Shape changes, position does not. The bird stays centred for the whole clip (its centre runs x 0.44-0.52), so every change is silhouette: tall and narrow (width:height about 0.3-0.5 at the perch and the Y) to horizontal (about 1.4-2.0 in the reach), a swing of roughly 5-7x within about 2 s. The read comes from a few long strokes (two wings, legs, tail) on one ovoid body with a straight neck; the head is small, so no face or expression carries the move. Timing is held keys with hard cuts: holds of 3-8 frames (0.13-0.33 s at 24 fps), then jumps with no eased in-betweens at the peaks (f21, f33-35, f37-42). The pencil line redraws every frame even inside a hold, so holds still boil. The phrase runs in three parts. Body build, f1-36 (0-1.5 s): head drawn in with heavy brush, perch, foot lift, wing brake, the paper draining. Event, f37-60 (1.5-2.5 s): the polarity flicker, wires enter, the colour ring, the spark at contact, the collapse to one line. Settle, f57-82 (2.3-3.4 s): bold ink thinning to pencil over a feet-first reach. The contact is one frame: the spark is on f49 (2.00 s, 58% through the clip), and the glow starts before it (pink at f43, yellow at f45). Measured silhouette box (ink = pixels more than 60 grey levels from the frame's most common grey, 320x180): width:height about 0.49 (f9), 0.37 (f13-19), 0.36 (f21), 0.30-0.34 (f25-31, the Y reaching both frame edges), 0.42 (f33), 0.74 (f35), about 1.4-2.0 (f59-79). Frames 43-56 are not measurable (the wires fill the frame).",
+ "key_poses": [
+  {
+   "moment": "1. Perch, tall (f9-16, 0.33-0.63 s)",
+   "body": "Profile, facing left. Body held high: the tallest ovoid of the phrase (box height 0.79-0.80 of frame). Torso upright with a slight forward lean; the back is one long diagonal down to the tail at lower right. Neck straight, head up and forward, beak tipped about 30-40 degrees above horizontal. Wings folded to the flanks, not drawn apart. Legs and feet below the bottom edge.",
+   "timing": "Held; the pencil line redraws each frame."
+  },
+  {
+   "moment": "2. Foot lifts toward the lens (f17-20, 0.67-0.79 s)",
+   "body": "Same tall body. A dark claw loop rises in front of the belly at f17 with its toes curled and hanging; by f19 the cluster has climbed toward the chest, with both legs showing below it. Read: one foot raised toward the camera, knee bent, toes down. Head stays up. The exact foot path is ambiguous at this size.",
+   "timing": "Lift begins about f16-17, about 0.3 s before the Y."
+  },
+  {
+   "moment": "3. Crown flare (f21-24, 0.83-0.92 s)",
+   "body": "Head pitched back; the crown feathers splay into two or three spikes; one wing tip flicks up and out to the upper left. Silhouette reaches the top edge (height 0.98). Body turns from profile toward the camera.",
+   "timing": "One hard jump at f21, then held to f24."
+  },
+  {
+   "moment": "4. Wings up in a Y, the brake (f25-32, 1.00-1.29 s)",
+   "body": "Front view, centred. Each wing about 50-60 degrees from vertical, out and up, tips splayed into three points (wrists bent back, feathers fanned). Torso vertical; legs straight, close together, knees locked. At f31 the silhouette runs top edge to bottom edge (height 1.00, width 0.34). This is the aerial brake: the parrotlet landing starts with the wings slowing the bird down.",
+   "timing": "Held about 8 frames; small feather motion only."
+  },
+  {
+   "moment": "5. The break (f33-42, 1.33-1.75 s)",
+   "body": "Ground drains pale to charcoal over f33-36 (four steps). The Y widens in two frames: width 0.42 (f33), 0.74 (f35), about 0.9 by f37. Wing shapes thrust diagonally to the frame corners; brush chunks throw outward from the body centre (f38-40). The ground then alternates black and white across f37-42, with a new drawing on each frame. Body reads as a white ovoid with a small head at its top.",
+   "timing": "Drain 0.17 s; flicker 0.25 s, one new drawing per frame, at the peak only."
+  },
+  {
+   "moment": "6. Touchdown on the wire (f43-52; contact f49 = 2.00 s)",
+   "body": "Body drops onto the wire. Both wings lie flat, near horizontal, out to the frame edges, tips drooping slightly. Feet on the wire at the spark (f49, at the body's lower-right edge); the body hangs between the wings. Pink glow from f43; colour ring f45 yellow, f46 lime, f47 teal, f48 cyan, f49 blue (spark), f50 indigo, f51 violet, f52 purple, one hue per frame. A white-hot core sits in the body every frame.",
+   "timing": "Glow 6 frames before contact; first ring hue 4 frames before; the hold runs to f52."
+  },
+  {
+   "moment": "7. Collapse to a line (f53-56, 2.17-2.29 s)",
+   "body": "The body folds into one horizontal line along the wire. The spark stays on the contact point; a trail of light leaves to the right. The figure is now a line, not a mass.",
+   "timing": "Four frames, hard."
+  },
+  {
+   "moment": "8. Reach and settle (f69-82, 2.83-3.33 s)",
+   "body": "Horizontal. Head up on a near-vertical neck, beak tipped down-left (f75, f81). Legs stretched forward-left from the belly with toes ahead; wings and tail trail back to the right. Width:height about 1.4-2.0. Lines thin frame by frame from bold brush (f57-63) to grey pencil (f73 on). Facing is read from the beak only; the reach reads as a feet-first landing approach. Not verified against the creator's intent.",
+   "timing": "Each held 2-4 frames, with the line thinning across the hold."
+  }
+ ],
+ "rules_for_us": [
+  "Contact is one frame, and the open comes first. From the parrotlet landing paper (Roderick, Chin, Cutkosky, Lentink, eLife 2019): the toes open about 100 ms before touchdown, pre-shape about 30 ms before, wrap about 19 ms after, claw curl about 185 ms after. At 60 fps that is 6, 2, 1 and 11 frames; at 120 fps, 12, 4, 2 and 22. Derive the contact time from the solved foot crossing the surface rather than a typed key, and fire the spark or FX on that same frame. The bird's spark sits on the touchdown frame, and its colour starts before it. This is the same failure as the 15-of-17 late contact keys.",
+  "Give the move the bird's order: a body build of about 1.0-1.5 s, then the event of about 0.5-0.6 s, then a settle. The bird spends f1-36 on body and f37-60 on the event. Inference, not tested: the built FX phrase (FX.phrase, 42 ms steps, which matches the bird's 24 fps step) started at the impact, with no build before it, and the user could not tell the difference (CS-231). Test one move with the build and without, on the same contact frame.",
+  "The foot lift is the event before the plant. Lift one foot toward the lens about 0.3 s before the plant: knee up and forward (fRz/fRy foot target, kR knee pole for the bend), toes down (fRa foot pitch), hip height unchanged. It reads only if the knee rises above the hip line in silhouette, so check it with the silhouette box, not by eye.",
+  "Arms rise into a Y, then flatten. About 0.3 s before landing the hands go up and out, each 50-60 degrees from vertical (rR/aR/yR and rL/aL/yL, shoulders sR/sL). At the plant they flatten to near horizontal, resting on the rail or wire. Two-bone IK clamps silently, so measure the hand's reach before judging the pose. This pose is the reach test for the rig.",
+  "Put the scale contrast on purpose. Author one extreme tall-narrow key and one wide-low key per move (the bird goes from about 0.3 to about 2.0 width:height). Our clips' spread is 0.07 against 0.26-0.39 in the references (the orchestrator's metric, not this one). Measure with the box I used: scratchpad/ink-bird/measure.py on scratchpad/ink-bird/raw_gray.bin (320x180 grey), per-frame table in bbox_table.txt. Use the same method on our renders so the numbers compare.",
+  "Hold peaks 3-6 frames and cut between holds with no ease. At 24 fps a 3-6 frame hold is 0.13-0.25 s; at 60 fps it is 50-100 ms. The cut is the energy; easing the peaks flattens it. Keep a low per-frame jitter on the body's edge during holds only if an edge pass exists (idea, untested).",
+  "Settle as overshoot, then relax. The parrotlets squeeze hardest first after touchdown, then relax over about 200 ms (overcompensate, then relax). On the contact channels (grip, hands, feet) use a damped overshoot with a 150-200 ms relax, not an ease-out. The body collapses to a low line at the end, as the bird does in four frames (f53-56).",
+  "Per-frame drawing on effects only, at the peak only. The bird's per-frame changes are its FX: the six-frame black and white flicker (f37-42) and the 42 ms colour ring. Its body is held, not stepped. Keep the body at standard frame rate (rule 8) and put any per-frame FX stepping behind a setting per effect (rule 10). This matches the round-1 finding that body and blade step differently.",
+  "Keep the figure centred. The bird never travels (its centre stays at x 0.44-0.52), so its motion is in the shape. For a move, keep the body near the centre of the frame and let the silhouette change. The camera stays put (rule 5).",
+  "Rig gap, cannot do yet: no wrist, hand or finger shapes and no toes. The feather spikes, the claw curl (about 185 ms, superfast 1-2 ms) and the bird's toe grip cannot be expressed on the body; they need a mesh-level or FX-level layer.",
+  "Rig gap, cannot do yet: no spine curve. The body is one straight hip-to-neck segment (cYaw and cLean only), so the bird's rounded ovoid chest and the belly bulge cannot be keyed.",
+  "Rig gap, cannot do yet: no tail channel. The long trailing tail or wing line in the reach needs a spring chain (the existing cloth and hair springs), not a keyed tail.",
+  "Rig gap, cannot do yet: no foot-to-surface solve (round 1, high confidence). A foot put down on a wire or ledge floats or sinks, and the spark needs the solved contact point, so the contact solve must come first.",
+  "Rig gap, cannot do yet: no per-limb stepping. Per-limb on-twos is the open question in rule 8; the bird's stepping is in its FX, not its limbs."
+ ],
+ "pitfalls": [
+  "Do not copy one for one. The user said so (FB-599: 'the idea wasn't to recreate the effect one for one... understand the idea beneath it'), and paper white on the dark game was rejected. Take the order (build, contact on one frame, cut, settle), not the ink, the rainbow or the paper.",
+  "Do not turn the glide into a dive. The reach reads like a dive, and hand-keyed dives and sprints were rejected repeatedly. Key only the silhouette and keep the motion procedural.",
+  "Do not freeze on the contact. The bird never stops: its break is three 42 ms frames with the world still moving. A BREAK that pauses the simulation breaks rule 2 (no slow motion, 55 ms cap) and rule 4 (no shared-clock slowdown in co-op).",
+  "Do not put the FX on flow moves. 'Ink impact frames on flow moves' is REJECTED; FB-598 agreed to contact moments (a counter's biggest hit, a dive or jump landing, the feet leaving the ground). The bird's FX sit only on the contact.",
+  "Measurement limits: frames 43-56 are full-frame (the wires fill the box), so spread cannot be measured there. The foot path at f17-20 and the facing at f61-66 are ambiguous reads; the head is too small to read a face. The 'foot toward the lens' and 'feet-first reach' readings are mine from the frames.",
+  "No animator or fan commentary was found. The search backends were blocked or returned unrelated results (DuckDuckGo 403, Brave and Google no parse, Bing returned unrelated pages, Wikipedia impact-frame and anime pages 404). The post text is just 'reference' on a Sep 29 2026 post by an account that says 'i make animations' (about 4.5M views). Everything in the pose and timing sections is my read of the frames.",
+  "Licence: the GIF and MP4 are a third-party social post stored in docs/refs/x. Study them, do not ship their frames or media. The parrotlet paper is CC BY 4.0 (eLife), so its numbers can be used with credit to Roderick, Chin, Cutkosky and Lentink. The measurements here are ours."
+ ],
+ "sources_read": [
+  "docs/refs/x/yablochyizombie-2105025570975138209.mp4: all 82 frames extracted (f_###.png, hi_###.png), read as contact sheets and 2x2 and 4x4 grids for f1-82; raw grayscale measurement at 320x180 (scratchpad/ink-bird/measure.py, bbox_table.txt).",
+  "https://x.com/i/status/2105025570975138209 (logged-out post page via page.py: text 'reference', 8:03 PM Sep 29 2026, creator bio 'i make animations'; no replies read).",
+  "docs/RESEARCH.md lines 1741-1775 (The ink phrase: the frame breakdown, what we lacked, what was built behind FX.phrase, the extreme-moment rule).",
+  "docs/FEEDBACK.md lines 134 (FB-704), 315-317 (FB-597, FB-598, FB-599, the user's words).",
+  "BOARD.md line 175 (CS-231 removal of the ink phrase from extreme moments).",
+  "Roderick, Chin, Cutkosky, Lentink (2019) 'Birds land reliably on complex surfaces by adapting their foot-surface interactions upon contact', eLife 8:e46415, doi 10.7554/eLife.46415, PMC6684272 (full text via page.py, saved to scratchpad/ink-bird/roderick2019.txt): touchdown phases, foot and claw timings, squeeze then relax.",
+  "'Birds both avoid and control collisions by harnessing visually guided force vectoring' (2022, RSIF), doi 10.1098/rsif.2021.0947, PMC9198520 (full text via page.py, saved to scratchpad/ink-bird/collisions2022.txt, grepped): drag braking before landing, body-angle range, legs absorb touchdown energy.",
+  "anim-research/r1/_digest.md (round 1, grepped): lines 228-235 (Cartoon Animation Filter, anticipation), 258-267 (impact timing, per-element stepping), 453 (no foot-to-surface solve).",
+  "js/rig.js lines 1-30 and 70-100 (channel names: hx, hy, lean, cLean, hdP, rR/aR/yR, rL/aL/yL, sR/sL, fRx/fRy/fRz, fRa, kR/kL, pR, grip; the IK and the comments).",
+  "Search attempts (no usable results): websearch.py ('yablochyizombie', 'impact frames anime Kanada', 'ink bird foot wire rainbow glow animation loop': 403 and rate limits), brave.py, gsearch.py, bing2.py, bing3.py, papers.py (OpenAlex 429; arXiv and Europe PMC used), pubmed.py (no hits), page.py on en.wikipedia.org/wiki/Impact_frame, /Anime_(term), /Kanada_Hidetoshi (404), and lite.duckduckgo.com (timeout)."
+ ]
+}

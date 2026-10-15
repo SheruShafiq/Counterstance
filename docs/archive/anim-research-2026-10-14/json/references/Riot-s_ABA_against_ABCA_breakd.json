@@ -1,0 +1,66 @@
+{
+ "ref": "Riot Games (League of Legends) \"Trick #01 - ABA vs ABCA\", GDC 2016 Animation Bootcamp: Tricks of the Trade, shared by @chompotron as docs/refs/x/chompotron-2109921901544178062.mp4 (57 s). Breakdown pose C as the return's road, for every attack return and Clyde's blasts.",
+ "pose_language": "The strike (B) is one long diagonal burst: a straight line of action from the trailing foot through the spine to the claw tips, the whole body stretched into a horizontal lunge. The ready pose (A) is a deep forward stride with the torso leaning forward and the weapon held up at head height. The return is the point of the trick. In ABA the body retraces the strike back through the same diagonal, a mechanical tape. In ABCA the recovery C drops the hips to the lowest point in the sequence, folds the upper body down and forward, pulls the weapon in toward the body, and sits off the A-to-B line, below it. From C the body unfolds up into A. The out-and-back path becomes a closed curve (a J or U shape): a straight line out, a loop back. Shape words: compaction, weight caught low, a dip under the path, arms drawn in. The breakdown in the classic sense (Wikipedia, \"Inbetweening\": breakdowns are drawings that define the movement in more detail, placed between the keys) is C here: it adds no new extreme, it changes the road.\n\nConfidence: the slide thumbnails (about 130 px) and the side-by-side video (read at 6 and 8 fps) are the evidence. Joint angles are eyeballed, not measured. Timings are approximate.",
+ "key_poses": [
+  {
+   "moment": "A, ready stance (slide frame A, video 0 to about 0.3 s)",
+   "body": "Hips low, long stride: the lead knee bent forward, shin near vertical, foot flat; the rear leg extended back with the heel lifted onto the ball of the foot. Torso leaning forward about 20 to 30 degrees, head forward and slightly down, shoulders raised. Arms bent up in front of the chest, the lead blade-hand at head height, the other hand near the chest. Weight between both feet, the front one carrying it.",
+   "timing": "Held roughly 0.3 s before the strike in the video's cycle (about 2 frames at 6 fps)."
+  },
+  {
+   "moment": "B, strike apex (slide frame B; video about 0.33 to 0.5 s)",
+   "body": "Body near horizontal, about 70 to 80 degrees from vertical, leading with the head tucked low and the chest forward. Hips high relative to the legs. Rear leg straight and trailing behind, lead knee bent, toes pointed. Both arms reach forward and down, the claws fanned into a V in front of the head. The claw tips are the furthest point of the silhouette, so the line of action runs tail to claw.",
+   "timing": "The strike burst lasts about 0.2 to 0.3 s. It is the shortest part of the cycle."
+  },
+  {
+   "moment": "ABA return midpoint (video about 0.7 s, the tape reference)",
+   "body": "The body comes back up through the same diagonal it went out on: torso still reaching forward, rear leg recovering along the same path, arms swinging back the way they went. The silhouette passes through poses already seen on the way out. This is the contrast pose for the rule.",
+   "timing": "The retrace takes about 0.5 s, the same length as the strike."
+  },
+  {
+   "moment": "C, the drop (slide frame C; video about 0.8 to 1.4 s)",
+   "body": "The lowest pose in the sequence. Hips dropped near ground level in the frame, torso folded forward and down, head low, shoulders rounded forward. The lead knee bent deep, the rear leg bent and tucked under, weight on one foot. Arms drawn in, the weapon pulled close to the chest or shin, the figure visibly smaller and more compact than A (by eye, roughly half the height in the frame). It sits off the strike line, below it.",
+   "timing": "C holds for about 0.5 to 1 s, with slow drift, before the rise. This is the hold that carries the weight of the attack."
+  },
+  {
+   "moment": "C to A rise (video about 1.5 to 2.5 s)",
+   "body": "The body unfolds: hips lift, torso comes up from the fold, lean reduces, the head comes up, the arms come back out and the blade hand lifts toward head height. The path runs up and back toward A, arcing rather than retracing.",
+   "timing": "About 0.7 to 1 s, slower than the strike."
+  },
+  {
+   "moment": "A again, loop closes (video about 2.5 s onward)",
+   "body": "Back in the ready stance. The clip restarts from A, which is identical to the first A, so the loop closes on the same pose and the C only shows on the way back.",
+   "timing": "The cycle is about 2.5 to 3 s for ABCA, against about 1.3 s for ABA (approximate, read from 6 fps frames)."
+  }
+ ],
+ "rules_for_us": [
+  "Every strike gets a recovery key C, placed off the A-to-B line, below it, with hip height lower than both A and B. The return is A to B to C to A and never B back through A's path. A and B alone do not make an ABCA; the C key is the whole trick.",
+  "What the rig can express now: hip drop (hx, hy), a forward lean on the chest (cLean with lean, summed into one straight hip-to-neck segment), head pitch (hdP), the right hand pulled in on polar coordinates (rR, aR, yR), the left hand tucked (rL, aL, yL), foot IK for a planted foot, and knee pole twist for a deep lead knee. Limits: no curved spine (the round back has to come from lean and hips, not from a bend), no hand shapes, no wrists, and shoulder raise only. Expect C to read as a deep lean-and-drop, not a rounded back. That may still carry the ABCA read; test it with pose-sheet before deciding anything.",
+  "Build the C key once, as a system, not per clip. A generator (or a lint in dev/tools) takes any attack's A and B keys and proposes a C off the A-B line, then the author edits its numbers. That fits the user's 'build the system out once' rule and covers every hero and Clyde's blasts.",
+  "pose-read check for CS-238: sample each clip's channel vectors through the return at matching fractions of the out-path. Flag when the return passes within a threshold of the strike path, and require a C key whose hip height is below both A's and B's by a set margin. Thresholds are unvalidated (round 1 found none in the literature): tune them on approved clips and the user's eye, and say so in the check.",
+  "Timing: keep the strike burst short and let the recovery take longer (in the reference, the ABCA cycle is roughly twice the ABA cycle). The C hold must not touch the parry freeze (capped at 55 ms, no slow motion on parries) and must not add a slowdown in co-op. Ask the user whether the C should be default-on for every attack or only for finishers and blasts; it changes the timing of approved combos (rule 12), so do not switch it on by default without that answer.",
+  "Do not copy the reference's silhouette or its airborne dive. The reference's strike is a long airborne horizontal lunge; our attacks are mostly grounded, and our look is an ink silhouette with a rim light. The principle (an off-line, compressed recovery) transfers; the figure does not.",
+  "Next research step: the GDC Festival of Gaming channel has Animation Bootcamp talks from other years (2017 VIgHW4ddHLc, 2018 o1tti636Kag, 2019 zEYITZUHpo4). Run transcript.py on them to see whether the breakdown or recovery idea recurs with more detail. The 2016 session is members-only on GDC Vault and has no transcript available here."
+ ],
+ "pitfalls": [
+  "The speaker of Trick #01 is unverified. The GDC Vault page confirms the session, six speakers (Drobeck, Haas, Harper, Hosfelt, Lehmann, Unger) and the host (Lehmann), but attributes no trick to a person. The slide credits Riot Games, League of Legends. Do not name a speaker in docs.",
+  "The clip has an AAC audio track, but no speech-to-text tool is installed here (no whisper, no faster-whisper). The narration around the slide is untranscribed, so the speaker's reasoning beyond the tweet's quote is unknown.",
+  "The x.com post (chompotron) returned HTTP 402 to WebFetch. The pose-C quote comes from RESEARCH.md, which says it came from the post, and was not re-checked.",
+  "Joint angles and hip heights are eyeballed from 130 px thumbnails and 6 to 8 fps frames. They are not measured. MediaPipe (ref_pose.py) was not run; the stylised armoured figure may fail it, and that is untested.",
+  "Timings are approximate, read from 6 fps frames (about 0.17 s per frame). The ABA and ABCA cycle lengths are rough.",
+  "Search was blocked for this run: websearch.py returned 403 on every query, OpenAlex returned 429, and the bing, gsearch and brave parsers returned no results. The 'pose C' and breakdown findings rest on the reference clip, the GDC Vault and 80.lv pages, and Wikipedia's Inbetweening article. No second written analysis of the trick was found, so the claim that the trick is 'the standard' rests on one talk.",
+  "The round 1 notes (I1-rig-dof.json, E4-gdc-stylised.json) say the talk could not be reached in round 1 and that the speaker attribution in animation.md rule 12b is unverified. This read confirms the slide and the video but not who gave the trick.",
+  "Copyright: the slide and video frames are Riot's and GDC's. Use them only as study material in the repo's refs folder, never in the game or in shipped docs beyond short descriptions."
+ ],
+ "sources_read": [
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/RESEARCH.md (lines 1940-1960, Breakdown poses section; 1014 for sources list)",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/FEEDBACK.md (rows FB-738 and FB-740, lines 51-53)",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/BOARD.md (CS-238, line 45)",
+  "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/refs/x/chompotron-2109921901544178062.mp4 (frames at 2, 8, 14, 22, 30, 38, 46, 54 s; contact sheets of the slide and the side-by-side clip at 50.5 to 57 s, 6 and 8 fps; crops of the A, B, C, A thumbnails; scratchpad chomp/ folder)",
+  "https://gdcvault.com/play/1023116/Animation-Bootcamp-Tricks-of-the (overview, speakers, companies; video members-only)",
+  "https://80.lv/articles/animation-tips-from-riot-games-5th-cell-ilm-and-epic-games (confirms GDC 2016 session, six speakers; no trick detail)",
+  "https://en.wikipedia.org/wiki/Inbetweening (breakdown defined: assistant-drawn drawings that define movement in detail, after keys and before in-betweens)",
+  "Round 1 research: scratchpad anim-research/r1/_digest.md, I1-rig-dof.json, E4-gdc-stylised.json, E8-video-mocap.json, E3-stylise-filters.json, I5-tools.json, I3-feedback-a.json (ABCA references, the unverified speaker note, the proposed checks)",
+  "Failed or blocked (no content): websearch.py (403), papers.py (OpenAlex 429), bing.py, gsearch.py, brave.py (no parse), x.com chompotron post (402), YouTube search for the 2016 talk (no upload found; 2017 to 2019 Animation Bootcamp uploads exist on the GDC Festival of Gaming channel and were not read)"
+ ]
+}

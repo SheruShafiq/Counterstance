@@ -1,0 +1,219 @@
+{
+ "track": "E1-posing-theory-deep",
+ "summary": "Deeper pass on posing theory. I ran 19 searches (several were refused with HTTP 403 or rate-limited, and the arXiv and Europe PMC queries mostly returned noise) and read nine primary sources in substantial part: EMOTE (Chi, Costa, Zhao, Badler 2000), Fonseca's 2015 Bournemouth PhD on posing (chapters 2.3, 4.1-4.4, 5.1, 6.4, Appendix A), Pose Metrics (arXiv 2301.06514), Victor et al. 2021 (arXiv 2107.00397), Secord et al. 2011 (viewpoint preference), Guay et al. 2015 (physically simulated line of action), Raindel et al. 2021, Presti et al. 2022 and Turab et al. 2025 (Laban Effort features). Round 1 read the Guay 2013 paper only through citations because the HAL copy is behind a bot-protection gate, which I did not try to pass. Nothing here is a breakthrough in animation quality by itself, and no source gives a validated number for twinning, balance margin or line curvature. Three leads matter. (1) EMOTE gives a few intent controls for timing (inflection point, anticipation and overshoot velocities, time exponent, path tension) and for the torso (three Shape axes). These could replace hand-set channels for the blind author, provided the defaults reproduce approved clips exactly. (2) Fonseca's expression cord, a cubic Bezier through the weight-bearing foot, pelvis, torso top and head with perpendicular amplifiers, is the only concrete curved-spine specification found. It changes approved silhouettes, so it has to sit behind a default-off flag. (3) Secord's Bradley-Terry method fits attribute weights from pairwise choices, which fills the threshold gap with the user's picks instead of invented numbers. Several round-1 claims are corrected below: the Pose Metrics names run opposite to their values, the Effort skewness claim is not in the paper round 1 cited, and the patent and Raindel details need restating.",
+ "findings": [
+  {
+   "title": "EMOTE timing warp with anticipation, overshoot and path tension (few-parameter timing)",
+   "what": "Each movement between two key poses is timed by a frame-to-time function Q that integrates a velocity profile: constant acceleration up to an inflection point ti (0 to 1; 0.5 is a basic ease in/out, above 0.5 accelerates for longer, below 0.5 decelerates for longer), then constant deceleration. Two extra end velocities, v0 (start, evaluated at t0 = 0.01) and v1 (end, at t1 = 0.99), produce anticipation (v0 up: the hand pulls back before the strike) and overshoot (v1 down: the swing passes the target). A time exponent texp (default 1.0; above 1 magnifies acceleration, below 1 exaggerates deceleration) reshapes the curve. Path curvature between keys is a Kochanek-Bartels tension Tval in [-1, +1]; its defaults are -1 for Indirect, +1 for Direct and 0 for the rest. Velocities default to 0, so the default warp rests at both ends.",
+   "evidence": "Read in full text: EMOTE Sec 4.1.2.1 (path tension, interpolation space), 4.1.2.2 (Eqs 9-11, the velocity function and Q, with Figure 3), 4.1.2.4 (defaults). Eqs 15-24 (Effort-to-parameter mapping) are garbled by PDF text extraction, so only the defaults stated in prose are relied on. Round-1 F6's slide list is consistent with this paper's parameter set.",
+   "sources": [
+    "https://www.cis.upenn.edu/~badler/siggraph00/emote.pdf (read via https://web.archive.org/web/2020id_/https://www.cis.upenn.edu/~badler/siggraph00/emote.pdf)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/emote2000.txt"
+   ],
+   "for_us": "Our evaluator interpolates each channel per key stretch with a monotone cubic (rig.js evalClip about lines 160-185; herm at line 46; cvBuild at line 104). The warp Q can be applied to the stretch parameter u before the spline, so each stretch gets four numbers (ti, v0, v1, texp) and anticipation or overshoot without extra keys. Tval maps onto the tangent scale of herm at keys, which gives a curvature knob for end-effector paths. For the blind author this means four intent numbers per key instead of hand-timing inbetweens. The identity check matters: the defaults must reproduce approved clips, so first test whether the current herm equals Q at ti 0.5, texp 1, v0 = v1 = 0 (fingerprint.js or rig-node.mjs). clip-lint can then print each channel's speed profile.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Any warp changes approved clips unless the defaults reproduce them exactly; ship default-off per clip (AGENTS rule 12). A parry's freeze is capped at 55 ms (rule 2), so no warp may add freeze or slow a parry. Co-op: warps are per clip, not a shared clock. Standard frame rate holds (rule 8).",
+   "confidence": "high"
+  },
+  {
+   "title": "EMOTE intent knobs: Effort elements, torso Shape axes and the max-of-weights combining rule",
+   "what": "EMOTE maps 8 Effort elements (Indirect/Direct, Light/Strong, Sustained/Sudden, Free/Bound) onto low-level parameters. Each element is a magnitude in [0,1]; opposing elements are mutually exclusive. Each element contributes weighted to a parameter, and when several contribute, the parameter takes the maximum of the weighted contributions. Defaults: interpolation space is elbow position for Indirect, joint angle for Free, end-effector for the rest. Torso Shape has three axes, each in [-1, +1]: vertical maps to neck and spine (plus clavicles), horizontal maps to clavicles (plus a little pelvis rotation), sagittal maps to pelvis rotation (plus spine and neck). Elbow displacement is a sinusoidal multiplier dmag on the elbow angle (Eq 14). From Eqs 19-20 (text extraction, check before use): wrist and elbow twist magnitudes are about 0.4 x Indirect, and their frequencies about 2 x Indirect. The paper warns that Space, Weight or Flow crossing zero between keys can cause discontinuities unless the zero falls on a key.",
+   "evidence": "Read Sec 4.1.2.4 and 4.2.1 in full text; Eqs 12-14 and 19-20 partly garbled, so the coefficients are marked as needing a check. The paper itself reports that the mapping came from trial and error with a certified movement analyst, not from a measured study.",
+   "sources": [
+    "https://www.cis.upenn.edu/~badler/siggraph00/emote.pdf (via the Wayback copy)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/emote2000.txt"
+   ],
+   "for_us": "Three torso Shape scalars per key could drive existing channels: vertical to hdP, lean and cLean; horizontal to sR and sL; sagittal to pR, hx and hz. The author sets three numbers instead of about 34 channels. The max-of-weighted rule is a clean way to combine two intents on one channel without summing them. No new channels are needed, so NET_PROTO does not change. Verify the identity at zero intent so approved keys are unchanged.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Non-zero Shape defaults shift approved keys; keep the mapping opt-in and check with fingerprint before and after (rule 12).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Fonseca's expression cord: a curved torso spec from one Bezier and perpendicular amplifiers",
+   "what": "The expression cord runs through the centre of the head, the base of the neck, the centre of the pelvis, and a bottom point where the line of gravity meets the weight-bearing foot. It does not bend with the legs: bent knees shorten the leg segment of the cord, and the cord still runs straight or smoothly from foot to pelvis. The torso segment bends only when the torso bends, and the head segment follows the neck. The implementation (Sec 5.1) is a cubic Bezier with four control points (foot anchor, pelvis anchor, torso-top anchor, head) and unbroken tangents, realised as four wire deformers over 14 control clusters, so the cord can twist. Position amplifiers are horizontal lines across pelvis, shoulders, head and the feet line, each kept perpendicular to the cord at its control point. Contrapposto makes an S in the coronal plane, serpentine makes an S or C, and anticipation makes a reversed C that reverses in the reaction phase. The thesis's own test was four students in an exploratory run, with timing partly estimated (Appendix A.1.1, Table 1).",
+   "evidence": "Read Sec 4.2 (PDF pp. 146-151), Sec 5.1 cord construction (PDF pp. 188-190) and the validation summary (Sec 7.1, Appendix A). Validation evidence is weak: n = 4, qualitative, no statistics.",
+   "sources": [
+    "http://eprints.bournemouth.ac.uk/24898/1/FONSECA%2C%20Jose%20Antonio%20dos%20Santos_Ph.D._2015.pdf",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/fonseca2015.txt"
+   ],
+   "for_us": "Our torso is one straight hip-to-neck segment (solveRig torsoUp; newJoints has no mid-spine joint; round-1 CS-238 lists a curving spine as missing). The cord can be derived with no new channels: the pelvis and torso-top anchors come from hx, hy, hz, lean, cLean and hdP, and one curvature scalar bends the torso through a Bezier midpoint. The perpendicular-amplifier rule is a relational constraint the blind author can use, since setting the cord fixes the shoulder and hip line angles at 90 degrees. The loft in dress.js must follow the curve, so approved silhouettes change.",
+   "potential": "high",
+   "cost": "large",
+   "conflicts": "Changes the silhouettes of approved bodies once on, so build it behind a default-off flag and ask the user before any switch (rules 3 and 12; AGENTS section 1 on taste). Sits well with the 'everything player driven' rule because it changes posing, not control.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Balance and dynamic-intensity rules: projection over support, pelvis counter-translation, lean from offset",
+   "what": "Balance: the centre of gravity must project over the base of support. In a static stance the base lies between the feet; if one foot takes all the weight the projection sits on it; the centre of the base sits midway along the foot and moves toward the toes when the upper body leans further forward. Dynamics: the parallel offset between the centre of gravity and the supporting foot, in the direction of motion, grows with the intensity of the action, and higher intensity also raises the centre of gravity toward the chest. Anticipation keeps zero misalignment, because the body must not fall before the strike. Tutorial corrections (Sec 6.4): when the upper body leans forward the pelvis translates backward to counterbalance, rather than tilting backward; one foot placed slightly ahead of the other reads more expressively and avoids twinning; lifting the head against gravity turns a slumped read into a vital one.",
+   "evidence": "Read Sec 4.2 (PDF pp. 151-153) and Sec 6.4 (PDF pp. 223-226) in full text. Craft rules with no numeric thresholds beyond the mid-foot base. Round-1's Cascadeur balance text could not be re-read: both Cascadeur learn and physics pages returned listings, not body text.",
+   "sources": [
+    "http://eprints.bournemouth.ac.uk/24898/1/FONSECA%2C%20Jose%20Antonio%20dos%20Santos_Ph.D._2015.pdf",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/fonseca2015.txt",
+    "https://cascadeur.com/learn/physics/the_center_of_mass_and_balance (listing only)"
+   ],
+   "for_us": "Centre of gravity and support are computable from solved joints: the feet (fRx, fRz, fLx, fLz) and hips (hx, hz) are already world-space in solveRig. Run the check only on holds (settles, landings, held finishers), as round 1 proposed. The counter-translation rule says hx and hz should move opposite to the upper-body lean. The offset-to-intensity rule gives a candidate lean target per intensity, to be tuned on approved Clyde clips. Warn in clip-lint; never auto-correct, because a lean-out strike is deliberate.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Measurement and warnings only. Any correction changes approved poses (rule 12). Round-1 noted that the Clyde gait couples roll to pR, so check any counter-tilt against approved Clyde clips first.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Learning the taste from pairwise picks: Secord's Bradley-Terry fit of view attributes (replaces invented thresholds)",
+   "what": "Secord et al. collected 1,920 pairs of nearby views (16 models, 120 pairs per model, 30 to 40 raters per pair). They modelled each choice with a Bradley-Terry probability, where the goodness of a view is a weighted sum of attributes: projected area, surface visibility, viewpoint entropy, silhouette length, silhouette curvature and extrema, depth, a preference falloff peaking pi/8 above the equator, and a hand-marked eyes term. Weights were fitted with 100 random half-split validation trials. Surface visibility was the strongest single predictor. Table III warns that attribute weights are on different scales and cannot be compared across attributes.",
+   "evidence": "Read Sec 3.1 (attributes), 3.2 (study design, 1,920 pairs), 3.3 (Bradley-Terry fit, validation) and the Table II-III notes in full text. The fitted numbers are for viewpoints of 3D objects, not poses; the method is what transfers.",
+   "sources": [
+    "https://gfx.cs.princeton.edu/pubs/Secord_2011_PMO/secord2011.pdf",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/secord2011.txt"
+   ],
+   "for_us": "Round-1 found no validated thresholds for twinning, balance margin or line curvature. This method sets them from the user's own picks instead. Protocol: show two variants of the same moment (for example two Clyde strikes) and record which reads stronger; fit weights over pose attributes (silhouette length, limb visibility, torso extent, lean, spread) with Bradley-Terry; then score new candidates and have clip-lint flag low scores. Our bodies are near-black silhouettes with rim light, so 'surface visibility' must be measured against the rim-lit edges, not the surface. The score should never turn the camera (rule 5).",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "The user's picks would become a standing judgement, so the score is a warning, not an auto-fix (rule 12). Honest limit: the user judges by feel, and the fit is only as good as the number and spread of pairs.",
+   "confidence": "high"
+  },
+  {
+   "title": "Pose Metrics formulas, read correctly: values run opposite to their names",
+   "what": "Eq 1 defines the angle between two vectors as arccos of the normalised dot product. spine_flexion is the angle between neck minus pelvis and world up (0 when upright). shoulders_openness is the angle between spine1 minus right shoulder and left shoulder minus spine1. legs_spread is the angle between pelvis minus right knee and left knee minus pelvis. Both shoulder and leg metrics are 180 degrees minus the interior angle at the centre joint, so they read 180 when the two joints meet and fall as they separate. My own check of the formulas: knees at plus or minus a, 0.45 below the pelvis, gives 180.0 (a = 0), 154.9 (0.1), 132.1 (0.2), 112.6 (0.3) degrees. Shoulders at plus or minus a, 0.3 above spine1, give 180.0, 143.1, 112.6, 90.0 degrees. Spine lean of 0, 20 and 40 degrees gives 0, 20 and 40.",
+   "evidence": "Read Sec 4.1 (Eqs 1-4) in full text. Numbers come from my own script on the paper's formulas, with geometry chosen by me, so they show the convention rather than the paper's data. The paper's text says legs_spread 'denotes how close the knees are', which matches the values.",
+   "sources": [
+    "https://arxiv.org/abs/2301.06514",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/posemetrics.txt"
+   ],
+   "for_us": "spine_flexion equals the solved lean plus cLean (torsoUp) directly. The shoulder and leg metrics come from the solved shoulder and hip joints. Implement as a pure function in dev/tools/pose-read.mjs, name them by what they measure (closure, not openness), and store values for each approved hero pose so a new pose can be compared in degrees. Measurement only, with no look change.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None (measurement only).",
+   "confidence": "high"
+  },
+  {
+   "title": "Laban Effort and Shape readouts computed from joints (Turab et al. 2025)",
+   "what": "Space (direct against indirect): for each joint j, path length over a sliding window divided by net displacement over the clip (Eq 2), weighted by joint weights alpha_j, larger for extremities (Eq 3). Weight (strong against light): the sum over joints of one half alpha_j v_j squared, a kinetic-energy measure (Eq 4). Time (sudden against sustained): alpha-weighted mean acceleration over a window (Eq 5). Shape: body volume from the convex hull of the joint positions (SciPy ConvexHull). The descriptor is 54 features, classified with SVM and random forests; the best accuracy reported is 96.85% on professional contemporary dancers.",
+   "evidence": "Read Sec 3 (features, Eqs 2-5) in full text; the accuracy figure is from the abstract. The paper gives no link between these readouts and what viewers feel, and the classifier accuracy is not a quality measure for animation.",
+   "sources": [
+    "https://arxiv.org/abs/2504.21154",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/effort2504.txt"
+   ],
+   "for_us": "All four readouts can be computed from solved joints per frame; clip-lint already samples at 120 steps/s. Weight from the blade hand and extremities, Time from accelerations, Space from hands, feet and head, and Shape from the convex-hull volume (a 3D analogue of openness). Report them for approved clips and for new keys, so a key written as a sudden strike should show high Weight and Time. This checks what the author wrote, not what the viewer feels.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None (measurement only).",
+   "confidence": "medium"
+  },
+  {
+   "title": "Valence and arousal proxies from kinematics (Presti et al. 2022)",
+   "what": "Body Pleasantness (valence proxy): BP_t = 0.77 x LH + 0.63 x PH + 0.10 x OB (Eq 4). LH is the mean z distance from head to neck, PH is the mean head height from the hip origin, and OB is the mean product of the body's x, y and z extents. These weights are the first principal component of the three features (83% of variance), so they depend on the dataset's units. Body Dynamicity (arousal proxy): BD is the mean joint speed per frame, and the clip's BD is its maximum (Eqs 6-8). The representative frame is the one closest to mean BP (Eq 5) or the one with maximal BD. Validation used static avatars built from 912 EMILYA walking actions and online raters. Main-effect partial eta-squared: 0.902 and 0.916 for valence (experiments 1 and 2), 0.881 and 0.804 for arousal. ANOVA error df of 52 imply about 54 raters per experiment.",
+   "evidence": "Read Methods (Eqs 1-8) and the ANOVA results in full text. The validation picks postures with the same features it then rates, so the eta-squared values show that the proxy sorts postures, not that it captures intent on a different rig.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC9240741/",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/presti2022.txt"
+   ],
+   "for_us": "LH, PH, OB and BD can all be computed from solved joints and clip timings. The weights must be refit on our rig, since units and skeleton differ; fit them to approved clips' intent labels. Use the score as a warning for 'does this key read as its intent', never as a fixer.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "A refit must not change approved poses (rule 12).",
+   "confidence": "high"
+  },
+  {
+   "title": "Stick-figure meaning map and a cheap survey protocol (Raindel et al. 2021)",
+   "what": "1,470 unique upper-body stick figures: torso vertical or leaning 30 degrees, 6 shoulder angles, 7 elbow angles, legs fixed, head a circle. Each image was rated by 20 online raters per word (8 dramatic-action verbs, 20 emotion adjectives); a word counts when its median is above 50. 54% of images had at least one dramatic action or emotion (798 of 1,470); 40% had a dramatic action (591); 29.4% had an emotion (432). Angry was tied to a torso leaning toward the other figure in 77% of cases. Changing one elbow from 135 degrees (low hand) to 90 degrees (raised hand) flipped a dramatic action's valence from positive to negative (Fig 4I). Negative dramatic actions cluster in W shapes (high, sharp elbows); positive ones in upright torsos with low hands (Fig 4J).",
+   "evidence": "Read Methods and Results in full text. Participant counts resolved: the paper states 816 participants, while the per-experiment counts are 324, 470 and 558, which sum to 1,352 sessions. The paper does not say; the likeliest reading is that some people took several experiments. Shoulder values are six, not five.",
+   "sources": [
+    "https://www.frontiersin.org/journals/physics/articles/10.3389/fphy.2021.664948/full",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/raindel2021.txt"
+   ],
+   "for_us": "A protocol to test intent reads: render an approved key as a stick figure beside a neutral figure and run the same 20-rater survey per word, to see whether the intended word wins. This measures the read of a pose, which the user's eye cannot scale. The map covers only upper-body joints, so it does not cover hands or legs. The arm and torso channels map closely onto the study's joints (aR, eR, sR, lean, cLean).",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "No code conflicts. Recruiting raters is a user decision, and the study's Turk and Prolific recruitment needs an ethics check.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Physically simulated line of action with a retarget blend and a common-bone rule (Guay et al. 2015)",
+   "what": "The line is fitted as a piecewise-rigid chain of N = 10 elements (angles and equal lengths, root at the curve midpoint), Eq 1. Its elastic potential is the angle difference between the current and target strokes. Between two key strokes, a forward simulation of M = 40 frames runs, then a retarget correction pulls the frames before the closest-matching frame t* onto the key with a linearly decaying offset, delta gamma(t_i) = (1 - t)(gamma(t_k+1) - gamma(t*_i)). The constrained bone set between keys is the intersection of the sets at the two keys, Omega(t) = Omega(t_k) intersect Omega(t_k+1), and the smoothness penalty (Eq 3) acts only on constrained bones. The action plane can be rotated by the user. Users found sketching keystrokes to set dynamics not intuitive, and stiffness had to be tuned per motion.",
+   "evidence": "Read Sec 3.1-3.3 and the user remarks (Sec 4) in full text. Guay 2013 (the posing paper that round 1 cited for secondary arm lines) was not read: the HAL copy is behind a bot-protection gate and I did not try to pass it. Fonseca's thesis describes the secondary arm lines and criticises them as conceptually weak (PDF pp. 127-128).",
+   "sources": [
+    "https://diglib.eg.org/bitstream/handle/10.2312/exp20151176/027-034.pdf",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/guay2015.txt"
+   ],
+   "for_us": "Two transferable pieces. (a) The retarget blend is the same shape as our bounded inertialization: an overlay that drifts from a key is pulled back by a linearly decaying offset that lands on the key. (b) The common-bone rule maps to per-channel hold or contact flags: a channel is smoothed only while both neighbouring keys constrain it. The sketch-as-dynamics interface is not the author's route.",
+   "potential": "medium",
+   "cost": "large",
+   "conflicts": "A physics overlay changes approved looks, so it must be default-off. The overlay must not take control away from the player (rule 6). Stiffness tuning per motion is a design cost.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Learned pose editing: an autoencoder on about 1.5 million poses (Victor, Meyer, Bouakaz 2021)",
+   "what": "An autoencoder is trained on about 1.5 million poses taken from EMILYA, CMU and Edinburgh clips, retargeted to a 21-joint skeleton with the root at the pelvis projected to the floor, giving 63 values per pose after per-feature normalisation. A solver network works in the autoencoder's latent space: the user moves a few joints to targets, and the other joints stay near the start pose while the output remains plausible by construction. An optional smoothing step cleans residual errors. No user study is reported; the sibling paper lists user studies as future work.",
+   "evidence": "Read Sec 3.2-3.3.1 in full text. Round-1 quoted the training size as about 1.5 million poses; confirmed by the sibling paper's data section.",
+   "sources": [
+    "https://arxiv.org/abs/2107.00397",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/poseedit2021.txt"
+   ],
+   "for_us": "A learned manifold would let the blind author move three joints and get a plausible full pose, which is exactly the authoring gap. But it is trained on third-party recorded motion, and the brief leaves open whether such data may ship. The shipped weights would derive from it, and the inference would have to run at 120 fps in JS on a phone. A possible route is offline use only, for suggestions the author rewrites by hand.",
+   "potential": "low",
+   "cost": "large",
+   "conflicts": "Licence OPEN: EMILYA is research-licensed and CMU terms need checking; neither was verified here. Also conflicts with the content-in-code rule if weights are shipped. Performance budget (rule 10).",
+   "confidence": "high"
+  },
+  {
+   "title": "Viewpoint changes the emotion read of a static posture (Coulson 2004, abstract only)",
+   "what": "176 mannequin postures built from emotion descriptions, each shown from three viewing angles, with forced choice across six emotions. Agreement ran from near zero (many disgust postures) to over 90% (some anger and sadness postures). Anatomical variables and viewing angle both predicted responses.",
+   "evidence": "Abstract only: the UEA repository record says the full text is not available there, and I did not find another copy. Angle definitions and regression coefficients were not reached.",
+   "sources": [
+    "https://ueaeprints.uea.ac.uk/id/eprint/73537/",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e1d/coulson_page.txt"
+   ],
+   "for_us": "The same key can read differently from different cameras, so readability checks must run from the game's fixed camera and at least one off-axis view. This supports checking reads per view in clip-lint, and it is the strongest reason to keep the Secord-style score view-aware.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None. The camera stays under the player's control (rule 5); this only changes what the checks run on.",
+   "confidence": "low"
+  }
+ ],
+ "corrections_to_round1": [
+  "F1 (Pose Metrics): the paper's shoulders_openness and legs_spread are 180 degrees minus the interior angle at the centre joint, so they read 180 when the joints meet and fall as they separate. Their names point the other way. Round-1 described shoulders_openness as the angle at spine1 between the vectors to the two shoulders, which is not the paper's Eq 3 (it uses spine1 minus right shoulder against left shoulder minus spine1). Verified by reading Eqs 1-4 and a numeric check.",
+  "F2 (balance): the Cascadeur learn and physics pages returned listings with no body text, so the containment rule and the smooth-path rule are not verified in this run. Soft Walks and the Utrecht paper were not read.",
+  "F5 (Guay 2013 secondary arm lines): verified only through Fonseca's thesis, which says Guay 2013 has secondary arm lines and criticises them. The Guay 2013 paper itself was not read: its HAL copy is behind a bot-protection gate, which I did not try to pass.",
+  "F6 (EMOTE): the parameter set and defaults come from the paper itself (Sec 4.1.2 and 4.2.1), not from the CASA slide. The exact Effort-to-parameter coefficients (Eqs 15-24) are garbled in text extraction and need a check against the PDF before use.",
+  "F7 (Laban Effort): the 'skewness of acceleration' claim that sudden and sustained separate is not in Turab et al. 2025, which uses mean acceleration over a window (Eq 5). That claim stays unsourced here.",
+  "F8 (patent US 8,648,863): the assignee is Pixar, inventors Anderson, Witkin and Cook, filed in 2008; Google Patents lists it as expired for fee non-payment, so check its legal status before any reuse. The text says SVD once, and describes a truncated factor model where Q is small for on-model poses and large when excitation values are spread across factors. The text I read has no explicit 'excitation energy divided by total energy' formula, so round-1's formula is a paraphrase and is not verified.",
+  "F9 (Raindel): the participant count is 816 people in the text, against 324 + 470 + 558 = 1,352 sessions across the three experiments. The shoulder value count is six, not five. The 135-to-90 degree elbow flip (Fig 4I) and 'torso lean carries negative and angry reads' are verified (angry 77% with the torso tilted toward the other figure).",
+  "F11 (Presti): the coefficients 0.77, 0.63 and 0.10 are verified (Eq 4). The weights are the first principal component of unnormalised features, so they are dataset-specific, which round 1 did not say.",
+  "F3 (Balance/Twinning, round-1 F3): unchanged from the round-1 verification notes. Also: the Coulson 2004 full text is not in the UEA repository; round-1's Grammer 2004 angle definitions were not reached in this run."
+ ],
+ "searched": [
+  "[OK, found Fonseca 2015 PhD and Guay 2013 citations] papers.py: The line of action: an intuitive interface for expressive character posing",
+  "[403] websearch.py: Kleinsmith Bianchi-Berthouze affective body expression perception recognition survey posture features",
+  "[OK, citation only] websearch.py: Secord Lu Finkelstein Singh Nealen perceptual models of viewpoint preference pdf",
+  "[429 OpenAlex, noise from Europe PMC] papers.py: affective body expression perception and recognition survey posture features",
+  "[429 OpenAlex, noise] papers.py: perceptual models of viewpoint preference",
+  "[OK, found Yang thesis citing the Kleinsmith survey] websearch.py: Affective body expression perception and recognition: a survey posture features",
+  "[403] websearch.py: pelvis thorax transverse plane rotation range of motion gait degrees normal values",
+  "[OK, found a small gait study, no usable norms] papers.py: pelvis and thorax transverse plane rotation gait range of motion (Europe PMC)",
+  "[403] websearch.py: Maraffi Jhala Kinect dance aesthetic features balance asymmetry readability",
+  "[empty] papers.py: expressive character pose evaluation metric animation readability",
+  "[403] websearch.py: Maraffi Jhala aesthetic dance metrics",
+  "[noise, 2026 video generation] arXiv API: pose AND animation AND (expressive OR readability OR aesthetic OR quality)",
+  "[noise] arXiv API: line of action AND character",
+  "[OK, found Victor et al. 2021 and a 2012 sparse-coding posing paper] arXiv API: posing AND character AND pose AND animation",
+  "[OK, found Turab et al. 2025 dance-style paper] arXiv API: Laban AND effort AND motion AND features",
+  "[empty] arXiv API: Maraffi",
+  "[empty] arXiv API: body posture emotion stick figure avatar static",
+  "[HTML wrapper only, no usable text] archive.org advancedsearch: The Animator's Survival Kit (Williams), then full-text stream",
+  "[OK] fetch: EMOTE (Chi et al. 2000) via Wayback copy of cis.upenn.edu (the live host fails TLS)",
+  "[OK] fetch: Fonseca 2015 Bournemouth PhD thesis (eprints.bournemouth.ac.uk)",
+  "[OK] fetch: Pose Metrics arXiv 2301.06514; Victor et al. arXiv 2107.00397; Turab et al. arXiv 2504.21154",
+  "[OK] fetch: Presti et al. 2022 (PMC9240741); Raindel et al. 2021 (Frontiers); Guay et al. 2015 (Eurographics PDF); Secord et al. 2011 (Princeton PDF); Coulson 2004 (UEA abstract)",
+  "[BLOCKED by bot protection; not bypassed] fetch: Guay et al. 2013 (inria.hal.science)",
+  "[OK, listing only] fetch: Cascadeur COM and physics pages",
+  "[OK] fetch: Google Patents US 8,648,863 (ownership and status)"
+ ],
+ "gaps": "Not reached as text: Guay 2013 (HAL bot-protection gate, not bypassed); Coulson 2004 full text and Grammer 2004 angle definitions; Kleinsmith and Bianchi-Berthouze 2013 survey (posture features and affect); Maraffi et al. (thesis and paper; both searches refused); Williams's posing chapter (archive.org copy is an HTML wrapper, no text); Mattesi's FORCE book; Cascadeur balance text (both pages are listings); Soft Walks (arXiv 2104.10898) and the Utrecht posture paper (not read). Still no source gives validated numbers for contrapposto hip and shoulder angles: the one gait paper I found (PMC12399306) is a 20-person study without normative values, and a normative source for pelvis and thorax rotation remains needed. Fonseca's validation is n = 4 with partly estimated timings, and Secord's fitted weights are for 3D object views, not poses. The Pose Metrics 64-dimensional latent was not re-checked. The Effort-to-parameter equations in EMOTE (Eqs 15-24) are garbled in text extraction and need a PDF check before any coefficient is used. Licences for EMILYA, CMU and the Edinburgh clips were not verified.",
+ "questions_for_user": [
+  "Would you give about 200 quick A/B picks over one session or two? Each pick: two variants of the same moment (for example two Clyde strikes), choose the one that reads stronger. Those picks would fit the Secord-style taste model. Which clips should come first?",
+  "Is it acceptable to prototype the Fonseca-style curved spine (expression cord) on localhost behind a default-off flag, knowing that switching it on changes the silhouettes of approved bodies?",
+  "Licence decision: may third-party motion data (EMILYA, CMU, Edinburgh clips) be used only for offline analysis, or also to train a pose prior that ships in the game?"
+ ]
+}

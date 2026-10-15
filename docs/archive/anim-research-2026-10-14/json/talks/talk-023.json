@@ -1,0 +1,92 @@
+{
+ "talk": "Masahiro Sakurai, \"Thinking About Hitstop\" (two-part Famitsu column, Weekly Famitsu vol. 490-491, translated by Source Gaming 2015-11-11). The YouTube series \"Masahiro Sakurai on Creating Games\" is the assigned talk, but its animation episodes were not read (see summary).",
+ "read": "article/summary",
+ "summary": "The YouTube series itself could not be read. Every transcript request was refused: the transcript library reports YouTube IP-blocking this machine, and the caption endpoint returned HTTP 429 on every retry. The only caption tracks are Japanese auto-generated (ASR), and none was fetched. What was read in full is Sakurai's two-part Famitsu column on hitstop, as translated by Source Gaming. It is a written, designer-voiced source for the freeze side of the talk, and it overlaps the research digest's existing Famitsu entry (digest F4) on the four-frame flinch-to-hurt blend, grounded versus aerial vibration, camera-distance amplitude and the attacker drift. The new material is the per-attack freeze modifiers, the freeze cap, the separation of visual shake from static hurtboxes, the decaying shake envelope, the free-for-all reason for capping freezes, and the director-owned process. Sakurai's rule is one shared freeze length for both fighters, scaled by damage, with per-move multipliers and a hard cap. Visual shake is kept off the collision volumes. Every item was read from the translation, so the evidence cites section headings rather than timestamps. Nothing here is a proven breakthrough, and none of it was tested on our rig. A follow-up pass needs YouTube transcripts (the retry is still backing off in the background) or a non-blocked caption source for the animation episodes before the video side of the talk can be covered.",
+ "found": [
+  "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/ (full read, both parts, fan translation)"
+ ],
+ "findings": [
+  {
+   "title": "One shared freeze for both fighters, scaled by damage, with per-attack multipliers and a hard cap",
+   "what": "Attacker and target freeze for the exact same time. Length grows with damage, but each attack carries its own modifier: the tip of Marth's sword gets more hitstop than the edge, DLC Ryu's attacks were raised to match SF2, projectiles get less, and electric attacks get an automatic increase. A hard cap on freeze length applies after all of that, so heavy weapons and Final Smashes cannot freeze the game for long.",
+   "evidence": "'The Basics' section: 'Same Amount of Time', 'Intentional Time Change', and 'Other' (the cap, citing Hammer and Final Smashes).",
+   "for_us": "Rule 2 caps a parry's freeze at 55 ms. The column suggests the shape: one freeze length from the blow's weight, a per-move multiplier, and the cap applied last so the multiplier can never break it. This fits rule 1 (one parry, texture from the blow's weight). Open question: whether the cap covers kills too (QUESTIONS 139). Freeze length is a per-move number, so it belongs in the move data, not in code branches.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ]
+  },
+  {
+   "title": "Visual shake is kept off the hurtboxes, so collisions stay still during the freeze",
+   "what": "Sakurai shakes the attacker slightly as well as the target, but the hurtboxes stay where they were. If the bodies moved, hits that should land would miss and the result would be inconsistent. The shake is visual only.",
+   "evidence": "'Damage Vibration' section: 'Making the Attacker Move, Too' and 'Keeping Hurtboxes Stationary'.",
+   "for_us": "In our rig, compute hurt and blade collision from the un-shaken pose and apply the freeze shake only in the render pass. This separates the impact look from the hit result, so co-op hit timing stays consistent. Check it with dev/tools/fingerprint.js, which should show no change to hit results outside a freeze.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ]
+  },
+  {
+   "title": "The shake envelope is precomputed from the freeze length and decays to zero before the freeze ends",
+   "what": "The vibration starts large and shrinks to nothing by the end. Sakurai calculates the freeze frame count in advance and divides the amplitude across it, so the envelope always finishes. The shake also ends on whole-number positions, which the drift item below depends on.",
+   "evidence": "'Damage Vibration' section: 'Slowly Focusing the Vibration' ('calculating the freeze frames beforehand and dividing').",
+   "for_us": "Extend Cam.addTrauma and snapKick with a precomputed envelope from the freeze duration, so the shake lands on zero exactly when the freeze ends. This is a timing rule, not a slow motion effect, so it is allowed under rule 2. Test in the arcade scenario with the freeze length from the move data.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ]
+  },
+  {
+   "title": "Why the flinch-to-hurt blend is four frames: a snapped pose reads as ambiguous",
+   "what": "This extends digest F4 with the reason. A polygon character frozen the instant it takes damage looks ambiguous, because the body does not yet say whether it is hurt. Sakurai plays the first flinch frame, then blends into a hurt pose across the freeze over four frames, because switching in one frame looks odd.",
+   "evidence": "'Other' section: 'Making Damage Look Painful'. Digest F4 already has the blend itself.",
+   "for_us": "The four-frame blend is 67 ms at 60 fps, which is over the 55 ms cap, and 33 ms at 120 fps, which fits. Time the blend in milliseconds, not frames, as the digest already notes. The reason adds a test: the first frame must already show a flinch, so the blend only changes the pain read.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ]
+  },
+  {
+   "title": "Freeze limits come from the third fighter, which in our co-op is the partner",
+   "what": "Sakurai holds back from making freezes longer in Smash because a free-for-all lets a third fighter step in while the other two are frozen. He says this is never an issue in one-on-one games.",
+   "evidence": "'The Basics' section: 'Adjusting for Free-for-Alls'.",
+   "for_us": "In co-op a freeze that holds the struck enemy while the partner keeps moving creates the same window. Treat the freeze length as a co-op tuning value, and test whether a freeze that holds only the hero's pose clock (the digest's body-only freeze) removes the window or only moves it. This is a question for the user, not a change.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ]
+  },
+  {
+   "title": "Attack-specific drift during the freeze, switchable per move",
+   "what": "A sword's tip moves very slowly during a hitstop, too little to see in a single frame, and returns to its whole-number position when the freeze ends. Sakurai calls it a hidden flavour, similar to slow motion. He can remove the drift for specific attacks, such as Mario's Up Special, where it made things feel wrong. The digest's existing attacker-drift item already covers this, so only the per-move switch is new.",
+   "evidence": "'Other' section: 'Moving Slightly During Hitstop'.",
+   "for_us": "Add a per-move flag for freeze drift in the clip data, defaulting on for blades and off for body moves that feel wrong. Drift must not change the frame the freeze ends on, and the shake envelope from the item above must reach zero at that same point.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ]
+  },
+  {
+   "title": "Reference-driven tuning, decided by one director, without trial and error",
+   "what": "Sakurai says that improvements are not suggestions from staff: the director proposes and designs everything. The team cannot afford trial and error, so each decision has to be right the first time, and they look to other games for proof. The column also says he deliberately gives a character less hitstop than the original game (Ryu still has less in Smash than in SF2) so the feel fits a larger game.",
+   "evidence": "Closing section of Part 1 ('Other') and 'The Basics' ('Intentional Time Change' on Ryu).",
+   "for_us": "This matches the user's approach: a reference set per move, decided by the director in play. The rule to take is 'match the reference's feel, then deviate on purpose', which an LLM author can follow when each move's freeze is written next to the reference it came from. Not a new mechanic.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/"
+   ]
+  }
+ ],
+ "leads": [
+  "YouTube 'Masahiro Sakurai on Creating Games' animation episodes, titles and IDs only (none read; the transcript endpoint blocked this machine): Assigning Animations (fV8xIP480qk), Breaking Down Attack Animations (LewXWM7HDd8), Too Much is Just Right (zNBKzLzDKtM), The Perils of Interpolation (oFwamE6Hy04), Making Lead-ins Instant and Impactful (E8DKndKkHw8), Follow-Throughs Make the Impact (cIB0BUe6Ihk), Always Keep Attack Collision in Mind (rwwF_4blK-o), Portraying Fingers (nCvdmQKrjf8), Let Your Characters Shine (0ucvynuIe-o, Effects), Make It Pop (kcYDrtRvuKg, Effects), A Fight Between Live Action and Animation (luB-5GqW55Q, Graphics). The Japanese auto-captions exist for these IDs (ja asr). Titles suggest the lead-in and follow-through episodes cover anticipation and impact timing, and the Effects episodes may cover hitstop, but that is unverified.",
+  "Other Sakurai Famitsu columns in the Source Gaming index (sourcegaming.info, Famitsu Columns) may cover animation and frame timing; not checked.",
+  "Digest F4 and E5 already cite this column; the next pass should take the Japanese ASR captions for the episodes above, translated by hand, rather than repeat this one."
+ ]
+}

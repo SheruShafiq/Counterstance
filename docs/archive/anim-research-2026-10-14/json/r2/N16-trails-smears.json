@@ -1,0 +1,207 @@
+{
+ "track": "N16-trails-smears",
+ "summary": "No breakthrough from trails alone, but two render-only candidates are worth a test. (1) SMEAR (Basset, Benard, Barla, SIGGRAPH 2024) computes per-part lead and trail offsets and stylises them into elongated in-betweens; only its abstract was readable, because the paper body is blocked everywhere we tried. (2) Velocity Skinning (Rohmer et al., arXiv 2104.04934) gives a real-time squash along joint velocity with no latency; its equations were read from the ar5iv HTML. Both are render-only, so they add no sim time and keep the 120 Hz cadence and standard frame rate. Our blade ribbon is already sub-frame: it is pushed every 120 Hz simulation step (player.js:928, game.js:375), so the cheap gains are arc smoothing and a trail-timing check, not a new sampler. Two corrections to round 1 are listed below. Access limits are real: of the six full primary reads asked for, three were reached in full (two three.js r170 source files, and the Velocity Skinning HTML via a summariser); the rest are abstracts, metadata or summaries. The track's yield is thin, so the orchestrator may want to fold it into another track rather than give it its own agent.",
+ "findings": [
+  {
+   "title": "SMEAR: per-part lead and trail offsets as render-only elongation",
+   "what": "From a key-framed 3D mesh animation, SMEAR computes temporally coherent per-part motion offsets saying how far each part leads in front of or trails behind its motion. A stylisation function turns these offsets into elongated in-betweens (smear frames); the method extends to multiple in-betweens and motion lines. It runs at interactive rates, with preset stylisation functions for prototyping and a Blender geometry-node implementation for artist refinement.",
+   "evidence": "ACM DOI 10.1145/3641519.3657457 (SIGGRAPH 2024 conference papers, pp. 1-11, published 2024-07-13, CC BY 4.0 per Crossref). Abstract and TL;DR ('elongated in-betweens where an object is stretched along its trajectory') read via the Semantic Scholar API. The paper body is not read: the HAL copy (hal-04576817) returns a bot-check page to every URL tried, and ACM returns 403. No public SMEAR code repository was found on GitHub.",
+   "sources": [
+    "https://doi.org/10.1145/3641519.3657457",
+    "https://api.semanticscholar.org/graph/v1/paper/DOI:10.1145/3641519.3657457",
+    "https://hal.science/hal-04576817v1 (PDF blocked)"
+   ],
+   "for_us": "Our clips are keyed (about 3.7 keys per clip), so the 'leading' half of each offset can be baked offline per clip frame, unlike a live game. A render-only layer on the ink surfaces (js/dress.js lofts each frame) would take a per-part offset table and add it to the silhouette: blade and forearms first, then the body. This is what the rig lacks for 'fast without slowing': the stretch appears in the frame while the sim stays at 120 Hz. It also generalises the kinetic-chain lag in r1 F1 from timing to shape. A stretched pitch-black silhouette can lose the pose, so pose-sheet and the x-ray must pass before any feel pass. The procedural movers (Clyde's moves.js locomotion) have no keys to bake, so they would need a runtime version such as F2.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 10: every effect needs a setting. Rule 12: silhouette changes show on approved bodies, so A/B against the current look. Offline baking must be re-run whenever a clip changes."
+  },
+  {
+   "title": "Velocity Skinning: squash along joint velocity, real time, no latency",
+   "what": "Rohmer et al. (arXiv 2104.04934) add to standard linear blend skinning a per-vertex displacement d = sum over bones of a-tilde_i times psi(v_i^T, v_i^R), where a-tilde_i is a subtree-summed skin weight and v_i^T, v_i^R are the bone's linear and angular velocity at the vertex. Squash along motion: S = diag(1+s, 1/sqrt(1+s), 1/sqrt(1+s)) with s = k_squash times the speed (Eq. 14). Rotational squash: S = diag(1+s, 1, 1/(1+s)) with s = k_squash times the angular speed (Eq. 15). Floppy translation: psi = minus k_floppy times v (Eq. 16). Floppy rotation: a rotation about the bone axis with theta = minus k_floppy times the angular speed (Eq. 17). Velocities come from finite differences between frames for interactive use; the paper says the runtime needs no previous-state bookkeeping and adds no latency. A limiter caps the bend angle (Fig. 8, a 45 degree example).",
+   "evidence": "Read via the ar5iv HTML (ar5iv.labs.arxiv.org/abs/2104.04934), through a WebFetch summariser, so equation numbers are as the summary gave them. Table 1 timings on a Quadro P3200 with an i7 2.6 GHz: Cthulhu 150k triangles 3.9 ms linear blend skinning vs 8.0 ms velocity skinning; 750k triangles 18.7 vs 34.8 ms; cow meadow of 4000 instances x 3.2k vertices 17.2 vs 39.0 ms. Stated limitations: motion at end effectors does not propagate backward; opposite fast rotations on successive joints cause scaling artifacts (Fig. 13); highly floppy ears can self-intersect.",
+   "sources": [
+    "https://arxiv.org/abs/2104.04934",
+    "https://ar5iv.labs.arxiv.org/abs/2104.04934 (Sections 3-6, Eq. 1-18, Table 1, Figs 8, 13)"
+   ],
+   "for_us": "The closest real-time analogue of SMEAR's elongation: a per-vertex squash along the direction of motion, scaled by speed, from joint positions we already compute each sim step (finite difference over one 120 Hz step). Our dress surfaces are lofted, not skinned, so the skin weight a-tilde is an approximation: use a painted k per surface region, which is the paper's own per-vertex gain. The blade and forearm are the first targets; the floppy term fits the cloth and hair springs already approved. The paper's cost is about 2x plain skinning on a desktop GPU, not a phone, so measure on an iPhone-class CPU first. Fast opposite rotations are exactly what a reversal is, so the paper's limiter is required, not optional.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rule 10: a setting per effect. Rule 12: check the approved strike look against the static silhouettes. Scaling artifacts on stacked fast rotations (Fig. 13) need the limiter."
+  },
+  {
+   "title": "Our blade ribbon already runs at the 120 Hz sim step; its sampling and window are the levers",
+   "what": "js/rig.js Smear (lines 633-680): 18 slots, each a pair of vertices (the tip, and a point between tip and hilt at weight m = 0.18 + 0.22(1-u)). Samples are pushed once per simulation step from Player.animate (player.js:928), inside update(dt) with dt = 1/120 (game.js:4 STEP, game.js:375 accumulator). History is trimmed to 0.09 s of simulation time. Alpha = k times u squared, with k = clamp01((sp-0.6)/1.6) from the tip's speed relative to the body. update() maps the 18 slots onto the n history points by index with no interpolation between points, so when n is below 18 the oldest point repeats. holdUntil (player.js:471) freezes the arc for 0.09 s after a non-blunt strike.",
+   "evidence": "Code read: js/rig.js 633-680; js/player.js lines 163 (this.time += dt), 239, 471, 928 (push in animate), 963 (update in render); js/game.js 4 and 375; js/net.js 93. Derived: 90 ms at 120 Hz is about 11 samples; at a tip speed of 10 units/s a step covers 0.083 units, at 2 units/s it covers 0.017.",
+   "sources": [
+    "js/rig.js:633-680 (Smear)",
+    "js/player.js:163,239,471,928,963",
+    "js/game.js:4,375"
+   ],
+   "for_us": "(a) The trail is already sub-frame, so no new sampler is needed. The cheap first step is a uniform Catmull-Rom subdivision of the roughly 11 real points (about 4 subdivisions each, 36 to about 88 vertices), so the arc bows on fast swings instead of kinking. The Catmull-Rom formula is standard; its source was not opened in this pass. (b) The window is simulation time, so during solo slow motion (Time.scale) the 90 ms ribbon stays on screen for 90 ms divided by the scale: 300 ms at 0.3. That may be what slow motion wants, but it is a choice the director should see. (c) The held arc (holdUntil) is the 'curve the blade drew' look; keep it by default.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rule 12: the blade smear is likely part of an approved look, so any change is an A/B behind a setting (rule 10), with the current look as default. Rule 4 is not broken: slow motion is solo only, but the lengthening should be a conscious choice."
+  },
+  {
+   "title": "Trail brightness peaks at the blade's fastest moment: check that against contact frames headlessly",
+   "what": "The ribbon alpha k is a pure function of the tip's speed relative to the body (js/rig.js Smear.update), so its brightest moment is when the blade is fastest. The orchestrator's measured notes say contact keys land after the blade has slowed on 15 of 17 attacks.",
+   "evidence": "js/rig.js Smear.update (k from sp); orchestrator's NOTES.md metrics as relayed in the task (15 of 17). No rendering needed to compute k from the joint tracks.",
+   "sources": [
+    "js/rig.js (Smear.update)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/metrics/NOTES.md (relayed; not opened here)"
+   ],
+   "for_us": "A diagnostic, not a look. In a node script, compute k(t) per clip from the joint tracks and compare its peak with the contact key; flag clips whose peak trails the contact, because the blade is then past the target at contact and the arc shows it. This turns an invisible timing error into a number before a feel pass, with zero runtime cost. It can also be a readout in pose-sheet.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None: it changes no game behaviour."
+  },
+  {
+   "title": "three.js AfterimagePass: a whole-frame echo with a 0.1 cut and a frame-rate-bound decay",
+   "what": "Fragment shader (three.js r170, examples/jsm/shaders/AfterimageShader.js): texelOld is multiplied by damp times step(0.1, texelOld) per channel, then output = max(texelNew, texelOld), with damp 0.96 by default. The pass (examples/jsm/postprocessing/AfterimagePass.js) allocates two full-resolution HalfFloat render targets, runs a compositing pass and a copy pass, and swaps the buffers each frame.",
+   "evidence": "Both r170 source files read in full from raw.githubusercontent.com (mrdoob/three.js tag r170). Arithmetic: from 1.0 down to the 0.1 cut at damp 0.96 takes about 56 frames: about 0.94 s at 60 fps but 0.47 s at 120 fps.",
+   "sources": [
+    "https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/jsm/shaders/AfterimageShader.js",
+    "https://raw.githubusercontent.com/mrdoob/three.js/r170/examples/jsm/postprocessing/AfterimagePass.js"
+   ],
+   "for_us": "Two things to take. (1) Max-blend never adds light, so the pitch-black ground stays black, and the 0.1 threshold lets only bright highlights leave echoes, which suits the approved look better than a plain alpha ghost. (2) The decay runs per rendered frame, so the echo's length halves on a 120 Hz display. Any version of ours must use a time-based decay, damp to the power of (dt times 60), from the real dt. Cost: two full-screen HalfFloat targets; at 3x device pixel ratio on an iPhone 15 Pro class screen (1179 x 2556) each target is about 24 MB, two about 48 MB, plus three full-screen passes per frame. Render at half resolution if it ships. Use only as an optional whole-frame ink echo setting, never the default.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "Rule 10: a setting. Rule 12: a whole-frame echo changes the approved look and silhouettes, so A/B first. Phone performance: the 120 fps target on an iPhone 15 Pro must be measured."
+  },
+  {
+   "title": "Japanese precedent: cartoon blur as lines, afterimages and distortion; colour stretched along the path (IEICE 2015)",
+   "what": "Hand-drawn anime uses cartoon blur (non-photorealistic motion blur) to emphasise action. Prior work sorts it into three kinds: lines, afterimages and distortion. Prior work does not stretch the character's colour along its motion trajectory. The paper calls the missing effect 'pseudo-afterimage cartoon blur' (\u7591\u4f3c\u6b8b\u50cf\u30ab\u30fc\u30c8\u30a5\u30f3\u30d6\u30e9\u30fc) and proposes a real-time 3DCG method for it.",
+   "evidence": "Abstract read in full from the J-STAGE article wiieej/14.03/0/14.03_73 (DOI 10.11371/wiieej.14.03.0_73; Image Electronics Society research meeting no. 273, 2015-03-14; authors \u4f2f \u5927\u6210, \u4e09\u4e0a \u6d69\u53f8, \u8fd1\u85e4 \u90a6\u96c4, Tokyo University of Technology). The PDF (685 KB) is subscriber-only; the method is unread.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/wiieej/14.03/0/14.03_73/_article/-char/ja",
+    "DOI 10.11371/wiieej.14.03.0_73"
+   ],
+   "for_us": "Our renderer has the lines (the blade ribbon, Vee's crescent beams in js/vee.js drawBeams, speed lines) and the afterimages (FX.ghost every 0.05 s at speed, js/movement.js:1032). The missing one is distortion, meaning colour stretched along the path, which is SMEAR's job in another form (F1, F2). This is the Japanese precedent for a real-time version, so it is worth a library request before any build.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None known."
+  },
+  {
+   "title": "Speed lines placed by polygon curvature and switched by motion type (IIEEJ 2009)",
+   "what": "For a single still frame cut from a 3DCG animation, speed lines (\u52b9\u679c\u7dda) are placed automatically: an approximate curvature computed from the rigid body's polygons decides where the lines go. The line type switches between translation and rotation, and with speed.",
+   "evidence": "Abstract read in full: J-STAGE iieej/38/2/38_2_114 (\u68ee\u8c37 \u53cb\u662d, \u9ad8\u6a4b \u6642\u5e02\u90ce, 2009). The method body is not read.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/iieej/38/2/38_2_114/_article/-char/ja"
+   ],
+   "for_us": "The blade arc is a curvature-bearing object we already track (hilt-third to tip). A speed line placed by arc curvature on the blade, with line type chosen by angular versus linear speed, is one rule that could give both the one-frame crescent at contact (r1 F9) and the trailing lines, rather than per-case patches. Low priority: it is a still-image method, and its output is a line, not a pose.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Rule 1: it must not add a second look on parries. Rule 12: check the approved look first."
+  },
+  {
+   "title": "Engine default: ribbon points sampled by distance and faded by time (Unity TrailRenderer)",
+   "what": "Unity's TrailRenderer stores the object's position at intervals set by minVertexDistance and connects the stored points into a ribbon. time sets how long the trail takes to fade. widthCurve times widthMultiplier sets width along the length. numCornerVertices and numCapVertices round the joints and caps. alignment chooses camera-facing or transform-aligned.",
+   "evidence": "Read via WebFetch of docs.unity3d.com/ScriptReference/TrailRenderer.html. The fetched summary gave no default values and nothing on per-frame sampling, so treat this as the documented contract, not a measured one.",
+   "sources": [
+    "https://docs.unity3d.com/ScriptReference/TrailRenderer.html"
+   ],
+   "for_us": "Our trail samples by time (each sim step), not by distance. At a fixed 120 Hz step the spacing depends on speed (0.083 units per step at 10 units/s, 0.017 at 2 units/s), so a slow arc is smooth and a fast one faceted. Sampling by tip-path length (about 1 cm) with the arc-length resample in F3 would keep the ribbon's detail even across speeds, and rounded joints map to the join near the hilt-third. Small cost; the look at moderate speed does not change.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Rule 12 for the approved blade smear: any sampling change is an A/B."
+  },
+  {
+   "title": "Stylised motion blur from particles, built over three CG productions (Wheeler, Thiel, Hart, SIGGRAPH 2006 Sketch)",
+   "what": "Per the Semantic Scholar TL;DR: three particle-based techniques for stylised motion blur, developed and expanded over three CG film productions.",
+   "evidence": "TL;DR only, for DOI 10.1145/1179849.1179968 (Cartoon motion blur for 3D animation). The abstract and paper are not read: ACM pages are blocked.",
+   "sources": [
+    "https://doi.org/10.1145/1179849.1179968"
+   ],
+   "for_us": "Particle smears emitted along a path are cheap on a phone (sprites), and they fit the existing FX system, which already spawns ghosts and bolts. Worth reading before we pick a particle variant. The three techniques are unknown to us, so there is no mapping yet.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None known."
+  },
+  {
+   "title": "Two leads on real-time motion blur: geometric blur of a deforming mesh (Jones and Keyser 2005) and reconstruction-filter blur (McGuire et al. 2012)",
+   "what": "Jones and Keyser (CGI 2005, DOI 10.1109/CGI.2005.1500358 and .1500362), 'Real-time geometric motion blur for a deforming polygonal mesh': blur as geometry, not in the image. McGuire, Hennessy, Bukowski and Osman (I3D 2012, DOI 10.1145/2159616.2159639), 'A reconstruction filter for plausible motion blur': an image-space gather along screen velocity. Metadata only; the bodies are not read. The casual-effects PDF URL returned 404, the TAMU thesis 403, and ACM blocks the rest.",
+   "evidence": "Crossref metadata for all three. A WebFetch of the casual-effects project page returned an empty page.",
+   "sources": [
+    "https://doi.org/10.1109/CGI.2005.1500358",
+    "https://doi.org/10.1145/2159616.2159639"
+   ],
+   "for_us": "Geometric blur (Jones and Keyser) is the render-only version of SMEAR for the blade: sweep copies of the blade mesh between the last two sim steps, with no post pass. It costs more than the ribbon. The image-space filter is the post option in F5, with real motion vectors and no threshold trick. Both are leads only; read them before choosing.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "medium",
+   "conflicts": "A global image blur conflicts with the approved look (rule 12); keep any such effect to the blade."
+  },
+  {
+   "title": "GDC talk on Ghost of Tsushima katana combat: the most relevant shipped reference, not yet read",
+   "what": "'Master of the Katana: Melee Combat in Ghost of Tsushima', GDC Festival of Gaming (YouTube video 1ih5BxnJu2I).",
+   "evidence": "Found with yt_search.py. The transcript was not obtained: youtube_transcript_api is not installed for the system Python (tools/transcript.py fails), the ytvenv2 interpreter is missing, and yt-dlp subtitle requests returned HTTP 429 twice.",
+   "sources": [
+    "https://www.youtube.com/watch?v=1ih5BxnJu2I"
+   ],
+   "for_us": "A katana action game with a dark look and trails, so the talk should say what trail and smear choices a shipped team made. This is the first thing to read in the next pass once a transcript can be pulled.",
+   "potential": "high",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "Installing a transcript package changes the environment and needs the user's OK."
+  },
+  {
+   "title": "2024 poster: 3D-to-2D smear effect after Japanese hand-drawn animation",
+   "what": "'3D-to-2D Animation Smear Effect Technique Based on Japanese Hand-Drawn Animation Style', Shu-Ting Lin and Ming-Te Chi (National Chengchi University), SIGGRAPH Asia 2024 Posters, DOI 10.1145/3681756.3697891.",
+   "evidence": "Title and authors from Crossref only. Not read: ACM returns 403 and the Semantic Scholar rate limit was hit.",
+   "sources": [
+    "https://doi.org/10.1145/3681756.3697891"
+   ],
+   "for_us": "Probably the newest direct source for smear in 3D in a 2D style. Read it with the J-STAGE 2015 paper (F6) in the same pass.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None known."
+  }
+ ],
+ "gaps": "Six full primary reads were asked for; three were reached in full (the two three.js r170 files, and the Velocity Skinning HTML via a WebFetch summariser). Read as abstract, summary or metadata only: SMEAR (abstract, TL;DR, reference list), Unity TrailRenderer docs (summary, no defaults), two J-STAGE abstracts, Wheeler 2006 (TL;DR), Crossref metadata for McGuire 2012 and Jones and Keyser 2005. Blocked: the SMEAR PDF (HAL bot-check on every URL tried; ACM 403); McGuire 2012 (ACM 403; the casual-effects PDF URL returned 404); the TAMU thesis (403); the 2015 J-STAGE PDF (subscriber-only); the 2024 poster (ACM 403); the Ghost of Tsushima talk (no transcript: youtube_transcript_api not installed, yt-dlp HTTP 429). Search channels: DuckDuckGo, Bing, Brave and Google returned no parsed results (403 or raw HTML); the WebSearch tool was not called, per the brief. Semantic Scholar was rate-limited intermittently; OpenAlex's free daily budget was used up; GitHub code search returned zero repositories for the SMEAR and sword-trail queries. Not searched for lack of access: Genshin, ZZZ, Devil May Cry, Bayonetta and Monster Hunter trail implementations (no primary source found); CEDEC slides on sword trails (not reachable in this pass). Not verified: whether Velocity Skinning's skin-weight term works on lofted surfaces (our dress.js is lofted, so the mapping is an approximation); the Catmull-Rom formula is standard but its source was not opened here.",
+ "questions_for_user": [
+  "Solo slow motion stretches the blade ribbon. Its 90 ms window is game time, so at 0.3 speed the arc stays on screen for 300 ms. Is that welcome (it reads heavier), or should the trail run in real time?",
+  "Do you want any whole-frame echo (AfterimagePass-style), or should echoes stay on the blade and hands? I would keep any whole-frame echo as an optional setting, off by default.",
+  "May I install a Python transcript package (youtube-transcript-api) on this Mac, so the Ghost of Tsushima GDC talk can be read? Installing changes the environment, so I am asking first.",
+  "Can you get the 2015 J-STAGE PDF (wiieej/14.03/0/14.03_73, subscriber-only) or the SMEAR PDF (CC BY 4.0 per Crossref; HAL hal-04576817) into docs/refs? Neither could be fetched here."
+ ],
+ "searched": [
+  "papers.py: SMEAR art-directable smear frames 3D stylization",
+  "websearch.py: SMEAR smear frames Basset Benard Barla SIGGRAPH 2024 project page (HTTP 403)",
+  "websearch.py: SMEAR Stylized Motion Effects Animation Rendering smear frames SIGGRAPH (HTTP 403)",
+  "arxiv.py: smear frames animation stylization",
+  "papers.py: smear frames animation stylization 3D",
+  "brave.py, bing.py, gsearch.py: SMEAR smear frames Basset SIGGRAPH 2024 (raw HTML, unparsed)",
+  "Crossref query: SMEAR smear frames 3D animation Basset (found DOI 10.1145/3641519.3657457)",
+  "Semantic Scholar DOI lookups: 10.1145/3641519.3657457; 10.1145/1179849.1179968; 10.1145/3681756.3697891; 10.1145/2159616.2159639 (some rate-limited)",
+  "Semantic Scholar search: real-time geometric motion blur deforming polygonal mesh",
+  "Semantic Scholar search: sword trail rendering real-time blade (rate-limited); smear frame stylized motion real-time rendering (rate-limited); motion trail echo afterimage character animation real-time rendering",
+  "Crossref queries: A reconstruction filter for plausible motion blur; Next generation post processing in Call of Duty Advanced Warfare; Real-time geometric motion blur for a deforming polygonal mesh; cartoon motion blur real-time 3D character animation; speed lines automatic generation 3D animation rendering; sword trail rendering real-time; ribbon trail rendering motion history mesh",
+  "arxiv.py: real-time motion blur trail rendering skinned mesh; anime motion lines speed lines stylized 3D animation rendering",
+  "yt_search.py: GDC Ghost of Tsushima Honoring the Blade sword animation (found video 1ih5BxnJu2I)",
+  "transcript.py / transcript2.py: Ghost talk transcript (dependency missing); yt-dlp subtitles (HTTP 429)",
+  "jstage.py: \u6b8b\u50cf \u30ea\u30a2\u30eb\u30bf\u30a4\u30e0 \u63cf\u753b \u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3 3DCG (found the 2015 cartoon blur paper and the 2009 speed-line paper)",
+  "GitHub API and gh: SMEAR stylized motion exaggeration; sword trail three.js; weapon trail threejs; sword slash trail shader catmull; motion trail skinned mesh afterimage threejs (zero results)",
+  "WebFetch: advances.realtimerendering.com/s2014 index (Jimenez talk is PPTX only)",
+  "WebFetch: docs.unity3d.com TrailRenderer ScriptReference",
+  "WebFetch: casual-effects.com McGuire2012Blur (empty page)",
+  "WebFetch: ar5iv.labs.arxiv.org/abs/2104.04934 (Velocity Skinning)",
+  "raw.githubusercontent.com: three.js r170 AfterimagePass.js and AfterimageShader.js (read in full)",
+  "Local code read: js/rig.js 633-680 (Smear), js/player.js 163/239/471/928/963, js/game.js 4/375, js/net.js 93, js/fx.js 312, js/movement.js 1032, js/vee.js 782"
+ ],
+ "corrections_to_round1": [
+  "SMEAR's paper title is 'SMEAR: Stylized Motion Exaggeration with ARt-direction' (DOI 10.1145/3641519.3657457, Basset, Benard, Barla, Inria Bordeaux). Round 1 called it 'art-directable smear frames'. Its scope, from the abstract: lead and trail offsets per part, elongated in-betweens, multiple in-betweens and motion lines, from key-framed mesh animation. Round 1's 'offset formulas known only from the blog' still holds; the abstract is now read, the body is not.",
+  "Round 1 described the blade smear as a '90 ms ribbon'. Correct it: the ribbon is pushed once per 120 Hz simulation step (player.js:928, game.js:375), so its 90 ms window is simulation time and lengthens under Time.scale. Its vertices are assigned to history points by index with no interpolation (rig.js Smear.update).",
+  "Round 1's one-frame blade crescent at contact is still unbuilt. Note that Vee's crescent beams already exist (js/vee.js drawBeams, line 782, with three fading copies), so 'no crescent in the game' would be wrong."
+ ]
+}

@@ -1,0 +1,109 @@
+{
+ "talk": "\"Animation Bootcamp: The First Person Animation of 'Overwatch'\", Matthew (Matt) Boehm, Blizzard Entertainment, GDC 2017 (Animation Bootcamp, Visual Arts track; video uploaded 2017-04-28, 34 min, YouTube id 7t0hLZd_8Z4)",
+ "read": "article/summary",
+ "summary": "A GDC 2017 Animation Bootcamp talk by Matt Boehm (Blizzard) on how Overwatch's first-person animation keeps each hero's personality without blocking the player's view. The core idea is that the player's view is a budget: props and hands that crossed the screen centre or reticle were resized or moved, and character details (reload flourishes, idle quirks) were kept out of the moments the player needs to read. The team reviewed first-person clips from a third-person view and found faults the first-person camera hid, such as one hand passing through the other and a limb that never touched the ground. Exaggeration sells impact: a sword and a leg stretch on the wind-up, and an arm stretch with a pull-back that sold a revolver's recoil. Identity comes from a few steady or asymmetric traits (a calm upper body on a fast runner, a limp from a prosthetic leg). The Vault abstract frames the production constraint as frame budgets, asking whether a revolver reload fits in 45 frames. The full transcript and the slides were NOT reachable: YouTube blocked transcript requests from this machine (IpBlocked, HTTP 429, on retries at 21:12 and 21:17 local), and the GDC Vault slides and recording are members-only. This summary therefore rests on a detailed Inven Global write-up (Feb 2017, a secondary account in English, local copy at /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n26/ow_fp.txt), the GDC Vault abstract, and the uploader's chapter markers (metadata at .../scratchpad/boehm/meta.json). The talk is first-person; our hero is third-person, so the view rules and the review practice transfer, but the hand-only viewmodel tricks do not. The round 1 digest's line [7] is this same talk in one line; the findings below add the specifics. The chapter meanings and all timings are unverified until a transcript is read.",
+ "findings": [
+  {
+   "title": "Screen-cover gate: a hand, prop or blade must not hide the read zone",
+   "what": "The team treated the player's view as a budget. Widowmaker's rifle was resized because its size crossed the right side of the screen, and Soldier 76's reload moved from the right hand to the left because the prototype's right-hand reload blocked the reticle area (Inven write-up, the section on keeping things clean). Boehm's rule, paraphrased: do not cover the sight during an action, especially around the reticle. Turn it into a number: each frame of the play camera, project the blade's swept segment and the striking arm, and measure the fraction that lands inside the target's read box (the enemy's attack tell or the parry window) during windup and strike. Gate each move on that fraction.",
+   "evidence": "Inven Global write-up, section on keeping things neat and clean (Widowmaker rifle; Soldier 76 reload hand); the uploader's chapter markers 'Prototype Reload' at 8:07 and 'Soldier 76' at 8:11 (metadata, not read).",
+   "for_us": "Build one shared scenario under dev/scenarios and run it through dev/tools/run.mjs on every move, not a per-move patch. The blade is the signature (rule 7 and the user's sight of it), so the gate flags and the user decides, it does not forbid. Measure from the play camera only; rule 5 holds because nothing turns, we only read frames. Co-op: each player's own camera is local, so measure per view and never from shared state. The first-person viewmodel does not transfer, but 'the player's sightline is a budget' does.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.invenglobal.com/articles/1187/how-overwatchs-first-person-animation-breathed-life-into-heroes",
+    "https://www.youtube.com/watch?v=7t0hLZd_8Z4"
+   ]
+  },
+  {
+   "title": "Fix occlusion by moving the action to the other side, or by shrinking the prop",
+   "what": "The two fixes the team shipped: change which hand does the action (Soldier 76 reloads with the left hand now), and reduce the prop's size (Widowmaker's rifle). The talk shows the change was made after play, in the real camera, not on paper. For a failed gate, offer the options in this order: (a) the blade or striking arm on the far side during the windup, (b) a shorter blade path during windup only, (c) a shorter visible blade on a few keys, with the strike unchanged.",
+   "evidence": "Inven Global write-up, same section (Soldier 76 prototype reload; Widowmaker rifle).",
+   "for_us": "Present these as options for the user to pick (AGENTS section 2). Do not cut the strike: rule 7 (perceived impact) and the signature sword work mean the cut must keep the impact. Each option is a per-key change, so the blind author can make it from the gate's numbers.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.invenglobal.com/articles/1187/how-overwatchs-first-person-animation-breathed-life-into-heroes"
+   ]
+  },
+  {
+   "title": "Review every clip from a view the player never sees, plus a contact-claim check",
+   "what": "The team showed first-person clips in a third-person view, and that exposed faults the first-person camera hid. Reinhardt's second melee had one hand pass through the other, visible only from the outside. The Winston reveal was that he walks on his two legs only: his left arm, which looks like it helps him walk and jump, never touches the ground.",
+   "evidence": "Inven Global write-up, section on visual tricks the audience hardly notices (Reinhardt melee; Winston arm); the uploader's chapter 'Winston' at 22:50 (metadata, not read).",
+   "for_us": "Our tools already give front, side and above views (moves.js with xray, pose-sheet). Add two things: (a) the opponent's and the co-op partner's cameras, since the partner sees your back and side, and (b) a contact-claim check in clip-lint: any key that says a hand or foot is planted or bracing must have that limb within a stated tolerance of a surface in every view. This is numeric, runs in about 0.1 s, and fits rule 11 (co-op first) and rule 5 (we read, we never turn the camera).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.invenglobal.com/articles/1187/how-overwatchs-first-person-animation-breathed-life-into-heroes",
+    "https://www.youtube.com/watch?v=7t0hLZd_8Z4"
+   ]
+  },
+  {
+   "title": "Exaggerate the wind-up stretch and the recoil pull-back, with one channel per arm",
+   "what": "Stretch as a read. Genji's sword stretched like rubber on the draw and swing. Zenyatta's leg lengthened at the start of melee. McCree's arm stretched out as the revolver fired and was pulled back upward, which sold the recoil. The pattern is: a short extension beyond the natural arm reach on the wind-up, then a pull-back overshoot after the shot.",
+   "evidence": "Inven Global write-up, section on exaggerations for impact (Genji sword, Zenyatta leg, McCree arm).",
+   "for_us": "Two-bone IK cannot stretch by itself. Add one per-key reach-extension value per arm that pushes the IK target along the hand's direction past natural reach, clamped so the solver keeps the bend. The blind author sets one number per key. clip-lint's reach check measures the result. Rule 7 supports it; rule 8 holds because it is a per-key value, not stepping. The katana's contact with the hand must stay intact, and the user judges the feel.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.invenglobal.com/articles/1187/how-overwatchs-first-person-animation-breathed-life-into-heroes"
+   ]
+  },
+  {
+   "title": "Steady upper body against fast legs, and one gait asymmetry per hero",
+   "what": "Genji's legs move fast while his upper body stays calm, read as a trained ninja holding aim while running. Junkrat has a constant limp because his right leg is prosthetic. Two per-hero parameters express this without new keys: an upper-body steadiness factor (how much chest and head counter the hip bob and yaw, so the aim line holds), and a per-leg asymmetry (amplitude and phase offset on one leg).",
+   "evidence": "Inven Global write-up, section on how accumulated details breathe life into heroes (Genji walk; Junkrat limp).",
+   "for_us": "This sits on the procedural locomotion layer the user already likes, and it solves the blind-authoring problem: the author sets two or three numbers in a hero profile instead of about 34 per key. Build it behind DEV_HOST as a layer on the locomotion output, using the existing springs. Test with dev/scenarios/moves.js (gait, xray) and the aim-line check from the screen-cover gate. No stepping (rule 8).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.invenglobal.com/articles/1187/how-overwatchs-first-person-animation-breathed-life-into-heroes"
+   ]
+  },
+  {
+   "title": "Put reload and idle personality in the recovery window, never in the read window",
+   "what": "Reloads carried character: Soldier 76's pulse rifle clip pops out (the team cited a WWII rifle's clip as the inspiration), D.Va spins her pistol and drops the empty magazine, Roadhog stuffs scrap into his gun. The constraint is that these flourishes must not cover the sight or reticle while the player needs it. The team started from one real mechanic and bent it for the character.",
+   "evidence": "Inven Global write-up, section on reloads as personality (Soldier 76, D.Va, Roadhog).",
+   "for_us": "Tag each move with a recovery start frame. Flourishes (a sheath wipe, a blood flick, a foot reset) play only after the decision frame and the strike, never in the windup or the parry window, where the read matters and rule 3's lights-out happens. Start from one real mechanic (a real kata or sheath action; the existing iaido research notes are the source) and change one thing. Potential is medium because the reach is narrow.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.invenglobal.com/articles/1187/how-overwatchs-first-person-animation-breathed-life-into-heroes"
+   ]
+  },
+  {
+   "title": "Budget every action in frames before posing it",
+   "what": "The talk's abstract asks how McCree would reload a revolver and whether it can be done in 45 frames. Writing against a frame budget first gives the animator a fixed target. At 60 fps, 45 frames is 0.75 s. The parry freeze cap of 55 ms is about 3.3 frames at 60 fps, so the same logic already applies to our parries.",
+   "evidence": "GDC Vault session overview, the speaker's own abstract (https://www.gdcvault.com/play/1024319/Animation-Bootcamp-The-First-Person).",
+   "for_us": "Give each move spec a frame budget for windup, strike and recovery, and pass the budget to the LLM author as an input. clip-lint checks the summed frames against it. The budget is in frames at the normal rate, so rule 8 holds (no on-twos).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gdcvault.com/play/1024319/Animation-Bootcamp-The-First-Person"
+   ]
+  },
+  {
+   "title": "Layer structure suggested by the chapter list (unverified)",
+   "what": "The uploader's chapter markers name the structure: 'Weapon Attachments' 10:42, 'Ana's Rig' 10:57, 'Reload' 11:19, 'Add Additive Overlays' 19:57, 'Winston' 22:50, 'Directional Runs' 24:03, 'Idle Frame' 26:52, 'Automatic Firing' 27:49, 'Reloads' 28:57. Taken together they suggest a base clip with additive overlays on top, a directional run set, a held single idle frame, a firing loop, and weapons bound to hand bones. The titles do not say how each works.",
+   "evidence": "Chapter markers in the video's metadata (https://www.youtube.com/watch?v=7t0hLZd_8Z4); the content was not read.",
+   "for_us": "Lead only, not a finding. Our code already has layers (springs, procedural locomotion, authored clips). A candidate is one additive overlay channel set (recoil, breath, blade sway) over the authored clip, and an eight-heading run set for the procedural hero. Verify against the transcript before building.",
+   "potential": "low",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=7t0hLZd_8Z4"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.invenglobal.com/articles/1187/how-overwatchs-first-person-animation-breathed-life-into-heroes (full article read; secondary, Feb 2017)",
+  "https://www.gdcvault.com/play/1024319/Animation-Bootcamp-The-First-Person (session abstract and speaker; slides and recording members-only, not visible)",
+  "https://www.youtube.com/watch?v=7t0hLZd_8Z4 (metadata and chapter markers only; transcript blocked)",
+  "https://www.gdcvault.com/browse?keyword=overwatch (listing, used to locate the session ID)"
+ ],
+ "leads": [
+  "GDC 2016 'Animation Bootcamp: Overwatch: How A Hero Is Mei-d' (Tim Borrelli, David Gibson, Michael Jungbluth), GDC Vault https://www.gdcvault.com/play/1023473 (not read; likely the silhouette-first talk already in the round 1 digest)",
+  "GDC 2017 'The Animation Pipeline of Overwatch' (Jesse Davis, Blizzard), on the GDC 2017 session list; Vault page not located, not read",
+  "GDC 2017 'Animation Bootcamp: Tricks of the Trade' (Almudena Soria, Naughty Dog), on the GDC 2017 list; gated, not read",
+  "Transcript retry: the video id 7t0hLZd_8Z4 is blocked from this machine right now. If YouTube unblocks, transcript.py (scratchpad/tools) returns the full text with [mm:ss] marks; the chapter meanings above need that check"
+ ]
+}

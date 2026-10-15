@@ -1,0 +1,235 @@
+{
+ "track": "I9-clyde-procedural",
+ "summary": "Clyde's locomotion is a closed-form procedural system whose core is one identity: the planted foot's body-frame speed equals his speed, so duty = A\u00b7\u03c9/(\u03c0\u00b7v) (moves.js:117), with the phase rate \u03c9 taken from a speed table (moves.js:83-90) and the swing's touchdown slope set so the foot arrives at zero world speed (moves.js:131). That is why the feet read as planted, and the same pattern generalises: each contact is a constraint on a few authored anchor poses plus speed, time-to-ground and impact. Two findings change the picture. First, the identity breaks above about 15.5 m/s because the duty is floored at 0.07 (moves.js:117); a replica of the formulas shows 1.3 m/s of slip at 16 m/s and 11 m/s at 26 m/s, and Clyde's charged sprint reaches that speed after 4 Weight (movement.js:19, 26, 267, 700). Second, the praised part is the legs and leaps (BOARD.md:102, 127), while the torso is still called stiff and is structurally one segment (rig.js:275-278). Strikes, jumps, dives, landings and Vee's sprint can take the same form: a key table with a passing contact (moves.js:38-58), a touchdown or contact tangent, an air blend timed by time-to-roof (moves.js:315-331), an impact bus into springs (moves.js:186-197), and per-hero constants with a carry function (heroes.js:23; moves.js:27-35, 175-183). Nothing here was tested in play; the numbers are from code and a read-only replica.",
+ "findings": [
+  {
+   "title": "What moves.js computes each frame, per body",
+   "what": "Per body, per frame: (1) tick clamps dt to 0.05 s and restarts ('fresh') when the gap exceeds 0.1 s (moves.js:100-107). (2) gait(): the phase advances with speed, both feet come from the stance line plus the swing table (crKeys over SWING.run/walk/leap, moves.js:38-58 and 125-135), a toe roll (127, 135), hips that vault over the planted leg on a walk and sink on a run (143-146), a sideways hip over the planted foot (147-148), and hip yaw from the leg offset (149). (3) strafe(): legs turn toward the motion, hips take 0.55 of the turn, the chest counters at 0.32 (200-208, 226-228). (4) Upper body: lean from stride and speed (150), roll from pelvis tilt (234), head held level (236). (5) Landing give and stop rock (238, 295). (6) carry(): grip and gun carry, springs on the hands (167-183). (7) arms(): springs kicked by the impact bus (186-197). Idle steps (249-311), air (315-349) and slide (359-372) are separate procs.",
+   "evidence": "Read in full, js/moves.js (375 lines). Every frame is a function of the phase, the speed, a few springs and the impact bus; there is no keyed clip in the locomotion path.",
+   "sources": [
+    "js/moves.js:38-58 (swing tables, crKeys)",
+    "js/moves.js:100-107 (tick, fresh restart)",
+    "js/moves.js:114-152 (gait)",
+    "js/moves.js:167-197 (carry, arms)",
+    "js/moves.js:200-228 (strafe, orientation)",
+    "js/moves.js:249-311 (idle steps)",
+    "js/moves.js:315-372 (air, slide)"
+   ],
+   "for_us": "A reference for every new proc: state in one object per body, closed-form channels from a phase and speed, springs for the rest, one impact scalar. Cost per frame is small (no allocation in the hot path beyond the m.tmp and m.end arrays, moves.js:121, 131); the phone cost is not measured.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small"
+  },
+  {
+   "title": "One identity ties cadence, stride and stance to speed",
+   "what": "duty = A\u00b7\u03c9/(\u03c0\u00b7v) (moves.js:117), with \u03c9 = Moves.rate(v) (moves.js:83-90), which movement.js:337 uses to advance the shared runPhase. The stance sweeps 2A in the body frame over TAU\u00b7duty of phase (moves.js:127-128), so its body-frame speed is A\u00b7\u03c9/(\u03c0\u00b7duty), which equals v by construction. Walk duty is exactly 0.6 at every walk speed (rate() at moves.js:85 is \u03c0\u00b70.6\u00b7v/A).",
+   "evidence": "Read-only Node replica of rate() and the duty line (scratchpad/metrics/i9/moves-skate.mjs): zero slip at 1-15 m/s; cadence 137 steps/min at 2 m/s and 190 at 7 m/s. RESEARCH.md's 135 and 192 match.",
+   "sources": [
+    "js/moves.js:81 (the comment: 'it never outruns his legs')",
+    "js/moves.js:83-90 (rate)",
+    "js/moves.js:116-117 (stride, duty)",
+    "js/moves.js:125-128 (stance sweep)",
+    "js/movement.js:337 (runPhase advance)",
+    "docs/RESEARCH.md 'Clyde's basics' \u00a72",
+    "scratchpad/metrics/i9/moves-skate.mjs (replica)"
+   ],
+   "for_us": "Vee's version exists in the same form: anims.js:376 sets rate = \u03c0\u00b7duty\u00b7v/A (capped at 46 rad/s, about 14.6 steps/s). Any new stance or strike stance should derive one unknown from speed and state the identity in the code, so a foot cannot skate by accident.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small"
+  },
+  {
+   "title": "The touchdown slope makes the paw-back a consequence of the constraint",
+   "what": "moves.js:131 sets the swing's end slope to land = \u22122(1\u2212duty)/duty, the slope the swing needs at touchdown so the foot's world velocity is zero: the body-frame backward speed is v = A\u00b7\u03c9/(\u03c0\u00b7duty), and the swing spans TAU\u00b7(1\u2212duty) of phase, so dsz/du = \u22122(1\u2212duty)/duty. crKeys takes it as the end tangent (moves.js:54). That is why the run's swing reaches past (sz 1.22 at u=0.8) and paws back to the roof's pace at u=1 (SWING.run, moves.js:39): the paw-back is forced, not keyed.",
+   "evidence": "Derived algebraically from the code's own relations, and the end-tangent branch at moves.js:54 (end[c-1]\u00b7du) confirms the units. Values: land = \u22129.8 at 9 m/s, \u221226.6 at the 0.07 clamp.",
+   "sources": [
+    "js/moves.js:39 (SWING.run)",
+    "js/moves.js:49-58 (crKeys, end tangent)",
+    "js/moves.js:131 (land)"
+   ],
+   "for_us": "A general contact rule: the path's slope at contact equals the target's velocity. It applies to a blade meeting a struck target (the pace of the target), a hand meeting the roof (the dive recovery), or a foot on a moving platform. This is the rule the keyed strikes lack: I2 finds contact lands after the blade has slowed on 15 of 17 attacks.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small"
+  },
+  {
+   "title": "The planted-foot invariant breaks above about 15.5 m/s (a defect, not reported by the user)",
+   "what": "duty is clamped to [0.07, 0.62] (moves.js:117). Above about 15.5 m/s the raw duty falls under 0.07, so the foot is held at 0.07. Its body-frame speed then stays at A\u00b7\u03c9/(\u03c0\u00b70.07) = 14.7 m/s (A = 0.45, \u03c9 = 7.2 for v \u2265 16), and the rest of the body's speed slides under it. Replica slip: 1.27 m/s at 16, 5.27 at 20, 11.27 at 26. The comment (moves.js:81) and RESEARCH.md \u00a72 ('no skating by construction') overstate it.",
+   "evidence": "Replica output (scratchpad/metrics/i9/moves-skate.mjs): duty_raw 0.064 at 16 m/s, 0.040 at 26. Reachability: sprint speed is MV.SPRINT (10.5) + rushBonus, which grows by RUSH_GAIN (1.2 m/s) per Weight paid (movement.js:19, 26, 267, 700). Four Weight gives 15.3 m/s. mvRun serves procRush (moves.js:75, 78; clyde.js:1008), so Clyde's charged sprint runs this code.",
+   "sources": [
+    "js/moves.js:81",
+    "js/moves.js:116-117 (duty clamp)",
+    "js/movement.js:19,26 (SPRINT, RUSH_GAIN)",
+    "js/movement.js:267 (gaitSpeed)",
+    "js/movement.js:700 (Weight into rushBonus)",
+    "js/clyde.js:1008",
+    "docs/RESEARCH.md 'Clyde's basics' \u00a72",
+    "scratchpad/metrics/i9/moves-skate.mjs"
+   ],
+   "for_us": "Two fixes, each behind a flag because it changes approved leaps: (a) let the stride grow with speed, A = \u03c0\u00b70.07\u00b7v/\u03c9 (0.8 m at 26 m/s), which is the longer-bounds design the comment describes; (b) drop the floor and cap the touchdown slope, since raw duty 0.04 gives land = \u221248 per u at 26 m/s and the spline would overshoot. Test with a per-frame world-speed readout of the planted foot on a full-speed charged sprint.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small"
+  },
+  {
+   "title": "The impact bus: one scalar kicks three springs; the gun lags, the chest counters, the head nods late",
+   "what": "m.hit accumulates from footfalls (moves.js:139), idle steps (276), the stop (295) and landings (105). arms() reads and clears it (187), then kicks the right and left yaw by 2\u00d7, the pitch by 4\u00d7 and the chest by 3\u00d7 (190-195), and the head by 2.4\u00d7 (196). Spring half-lives: arms 65 ms (default, 186), idle 70 ms (308), slide 60 ms (369), air 80 ms (346), chest 80 ms (195), head 100 ms (196). A critically damped spring trails a ramp by hl/ln2 (65 ms gives 94 ms), so the lag and overlap come from the spring itself.",
+   "evidence": "Read in full (moves.js:186-197). The 94 ms lag is consistent with the round-1 E11 finding and with hl/ln2 = 0.094 s. The feel is not measured: the user's praise names the legs, not the springs.",
+   "sources": [
+    "js/moves.js:139,276,295 (impact sources)",
+    "js/moves.js:105 (landing kick)",
+    "js/moves.js:186-197 (arms, chest, head springs)",
+    "js/moves.js:308,346,369 (other half-lives)",
+    "docs/RESEARCH.md 'Clyde's basics' \u00a72 (Holden spring)",
+    "js/util.js:100 (damp is first order; not used for this)"
+   ],
+   "for_us": "This is the only real secondary-motion layer in the game (I6 finding 5), and it is the prototype of the impact system on the board (CS-239, BOARD.md:44). Generalise it as events with speed, direction and mass feeding one bus per body, not hero-specific code. A strike's contact kick and a dive's landing then use the same path.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small"
+  },
+  {
+   "title": "The approved part is the legs and leaps; the torso is the open problem",
+   "what": "The user's praise names the legs: 'the leg work is great too' (FB-349) and 'Clyde's legs (moves.js) and the charged sprint's leap' (FB-696). BOARD.md:102 and :127 approve them. The same BOARD.md:127 entry says 'Still to do: the torso and neck feel very stiff still'. The rig joins lean and cLean into one angle over one straight segment (rig.js:275-278: lean = p.lean + p.cLean; neck = hip + torsoUp\u00b7torso). moves.js can counter the hips but cannot bend the spine.",
+   "evidence": "rig.js:275-278 read directly. The approval quotes are in FEEDBACK.md (FB-349, FB-696) and BOARD.md:102, 127. The torso complaints FB-350, FB-362, FB-471 are cited in round 1 (I7).",
+   "sources": [
+    "js/rig.js:275-278",
+    "BOARD.md:102,127",
+    "docs/FEEDBACK.md FB-349, FB-696, FB-350, FB-362, FB-471"
+   ],
+   "for_us": "The next upper-body step is a zero-default spine-bend channel (round 1 I1 and I4 suggest the same). Moves' poses stay unchanged when the channel is zero, so it can ship behind a flag and be checked with the fingerprint.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "The gait never queries the ground: feet float or sink on steps",
+   "what": "groundAt is read only in mvAir (moves.js:329). In the gait, the stance foot's height comes only from the toe roll (moves.js:127-128, 135); nothing checks a surface under a planted foot. The idle steps use joint heights (254) and their own targets (270-279). The stomp effect fires only on a leap landing (156-163, 139).",
+   "evidence": "grep of moves.js for groundAt returned one hit (line 329). Round-1 I6 finding 2 reaches the same conclusion from the rig.",
+   "sources": [
+    "js/moves.js:127-128,135 (stance height)",
+    "js/moves.js:254-255,270-279 (idle foot state)",
+    "js/moves.js:329 (the only ground query)",
+    "js/moves.js:156-163 (stomp)"
+   ],
+   "for_us": "At touchdown, sample the height under each planted foot (World.groundAt, moves.js:329) and hold it while the x and z identity stays in force. This keeps the no-skate invariant and removes floating on steps and boxes.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "Speed to cadence is a table; a placement law (Hodgins 1995) would derive the stride instead",
+   "what": "rate(v) gives 135 steps/min at 1.8 m/s and 192 at 7.2 m/s, the phase rate peaking near 9 m/s (10.6 rad/s) and falling to 7.2 rad/s (138 steps/min) at 16 m/s and above, so past 9 m/s the steps thin out and each one becomes a leap (moves.js:83-90, 117-118). Stride A is fixed at 0.45 m for runs. Hodgins et al. 1995 (arXiv 2302.06108, HTML read) place the touchdown foot at x = \u00bd\u00b7t_s\u00b7\u1e8b + k(\u1e8b \u2212 \u1e8b_d), where t_s is the previous stance time and k a speed-error gain, and they end stance on a timer set to 30-50% of the expected stance duration. Little Polygon (loco1, read) drives the hip phase at 2 cycles/s \u00d7 normalised speed, lean from acceleration (0.64 \u00d7 accel, capped at 45\u00b0), and a 0.25 s lean spring.",
+   "evidence": "The code is read (moves.js:83-90); the replica confirms the table. Hodgins' equations and timer come from the arXiv HTML 'Running' section; Little Polygon's constants from the post. SIMBICON's abstract (via OpenAlex) says its controllers 'can be authored using a small number of parameters'; its full text was not reachable (404).",
+   "sources": [
+    "js/moves.js:83-90,117-118",
+    "arXiv 2302.06108 (Hodgins, Wooten, Brogan, O'Brien 1995), Running section",
+    "https://blog.littlepolygon.com/posts/loco1/ (hip phase, lean, spring)",
+    "SIMBICON abstract (Yin, Loken, van de Panne 2007; OpenAlex, full text not reached)"
+   ],
+   "for_us": "A placement law suits landings and stops better than fixed offsets: the body's landing point is v\u00b7t_fall, which is the same term as Hodgins' half-stance placement. The air's reach target (moves.js:329-331, 336-338) could be that point, instead of AIR.land's fixed offsets (moves.js:317).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Jumps: a parametric air pose, anchored and timed by the time to the roof",
+   "what": "mvAir blends five anchor poses (AIR.tuck, leap, drop, land, push; moves.js:315-321) by fall = sstep(1,\u22127,vy), up = vy/9 (clamped), reach = sstep(0.24, 0.07, tg), where tg is the time to the roof from height and fall speed (329-331), and take = 1 \u2212 sstep(0.07, 0.2, Ai.t) for the push (331). The landing give is m.land.k = clamp((\u2212vy \u2212 2)/16) (105), with the envelope decaying over 0.11 s when running (238) and 0.14 s standing (297).",
+   "evidence": "Read in full. Hodgins 1995 uses the same kind of rule: a timer set to a fraction of the expected duration, not absolute seconds (arXiv 2302.06108).",
+   "sources": [
+    "js/moves.js:315-331 (anchors, blend, time to roof)",
+    "js/moves.js:105 (landing give)",
+    "js/moves.js:238,297 (envelopes)",
+    "arXiv 2302.06108 (timers as fractions)"
+   ],
+   "for_us": "Normalise Ai.t by the predicted flight time T = (v0 + \u221a(v0\u00b2 + 2gh))/g, so push, tuck and reach are fractions of the arc, not seconds. This changes only the air branch. Fit the fractions to the current timings so the leaps the user praised (FB-696) stay the same. Flag it.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Strikes: the swing template, a contact on the fastest point, and a spring that leads",
+   "what": "The SWING tables plus crKeys (moves.js:38-58) are a strike template: a key table in a normalised phase, with contact as a passing key. To put the blade's peak speed on contact, choose the time-warp of the path so its speed peaks at u_c, one parameter. Set the path's slope at contact from the target (finding 3). Any arm spring trails a moving goal by hl/ln2, so a spring-driven follow-through needs lead: aim the goal ahead by (hl/ln2) \u00d7 goal velocity (round-1 E11 finding 1).",
+   "evidence": "Round-1 I2 finding 0: the tip peaks 12-27 ms before contact on 15 of 17 attacks, so the freeze lands on a slowing blade. The template fixes that by construction. Not prototyped in this pass.",
+   "sources": [
+    "js/moves.js:38-58",
+    "js/moves.js:186-197 (spring, arm half-lives)",
+    "round 1 I2 finding 0 (peak timing, scratch digest)",
+    "round 1 E11 finding 1 (lead compensation)"
+   ],
+   "for_us": "A flagged strike option beside the keyed cut, built on the same template and bus, so the approved cuts are not replaced. Test on one move (slash1) with pose-read before any feel pass.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium"
+  },
+  {
+   "title": "Dives and the meteor: follow the velocity, and time the reach to the roof",
+   "what": "The approved meteor (FB-700, 'upright then over') is a keyed proc with its own state (heavy.js:468-483, METEOR_V 26 at heavy.js:57), outside moves.js. The air already holds most of a dive: lean from speed (moves.js:342), the trailing leap pose (AIR.leap, 316), and the time-to-roof reach (329-331). Missing: a pitch spring toward the velocity's angle, which Little Polygon's lean spring suggests (0.25 s). Vee's dive recovery is approved and keyed (FB-479 'Dive recovery is all perfect'; rule 12).",
+   "evidence": "Read the meteor entry points and the air code. No dive test in this pass.",
+   "sources": [
+    "js/heavy.js:57,468-483 (meteor)",
+    "js/moves.js:316,329-331,342 (air pieces)",
+    "docs/FEEDBACK.md FB-700, FB-479",
+    "https://blog.littlepolygon.com/posts/loco1/ (lean spring)"
+   ],
+   "for_us": "A dive is mvAir with a pitch spring toward atan2(vy, horizontal speed), the trailing legs from AIR.leap, and the reach from tg. Keep the approved keyed recovery.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium"
+  },
+  {
+   "title": "Vee's sprint: keep the cadence she has, swap the posing layer",
+   "what": "Vee's cadence is the anims.js GAITS table through gaitAt (anims.js:363-376), with rate = \u03c0\u00b7duty\u00b7v/A capped at 46 rad/s (about 14.6 steps/s, anims.js:376). procRush is procRun plus a pumping arm (anims.js:431-440). Moves.swap already maps procRush to mvRun for any hero whose def.moves returns it (moves.js:72-80). Her sprint poses were rejected again and again (FB-417, FB-462, FB-472, FB-532, FB-557, FB-473). Round-1 I3 finding 2 says the cadence was approved and the pose rejected under two methods.",
+   "evidence": "Code read in anims.js and moves.js. The verdicts are the FEEDBACK rows named. The Vee motion pass is off by default (round 1 I6, variant.js:22-23; not re-read here).",
+   "sources": [
+    "js/anims.js:363-376 (GAITS, gaitRate)",
+    "js/anims.js:431-440 (procRush)",
+    "js/moves.js:72-80 (swap)",
+    "docs/FEEDBACK.md FB-417, FB-462, FB-472, FB-473, FB-532, FB-557"
+   ],
+   "for_us": "Try Clyde's posing layer on Vee's cadence as a flagged Try option: lean from acceleration, the arms on springs with the impact bus, the chest counter. Her sword carry must stand in for Clyde's gun carry (moves.js:167-183). The blocker is the sword elbow search every frame (veemove.js:204; round 1 I2 finding 1).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium"
+  },
+  {
+   "title": "The plumbing is hero-generic: constants and a carry per hero, the rest shared",
+   "what": "heroes.js documents moves(P, proc) and gaitRate(P, v) as a hero's own locomotion (heroes.js:23). player.js:911 applies the hook, and clyde.js:1008-1009 wires Moves.swap and Moves.rate. Per-hero data: the MOVES constants (moves.js:27-35), the SWING, SWING_TOE and AIR tables (38-46, 315-321), and the carry (moves.js:175-183, with grip and onGun at 167-173). Moves.carries limits the gun carry to the LONG forms (moves.js:69-70).",
+   "evidence": "Read in heroes.js, player.js:911, clyde.js:1008-1009 and moves.js.",
+   "sources": [
+    "js/heroes.js:23",
+    "js/player.js:911",
+    "js/clyde.js:1008-1009",
+    "js/moves.js:27-35,38-46,69-80,167-183,315-321"
+   ],
+   "for_us": "A hero's locomotion becomes one constants table plus one carry function. The arms, impact bus, stop rock and air stay shared, so Vee's sprint or a new hero is data, not a new file.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small"
+  }
+ ],
+ "searched": [
+  "Read in full: js/moves.js (375 lines); js/heroes.js (hook documentation, lines 20-30); docs/RESEARCH.md 'Clyde's basics' (line 171 onward); docs/FEEDBACK.md rows FB-338, FB-348, FB-349, FB-365, FB-417, FB-462, FB-472, FB-473, FB-479, FB-532, FB-557, FB-696, FB-700, FB-702; BOARD.md lines 44, 51, 102, 127-128; round-1 digest (_digest.md) and the I1-I7 and E2-E19 track findings.",
+  "Code anchors read by grep and sed: js/player.js:911, js/clyde.js:118-146 and 1008-1009, js/movement.js:19, 26, 267, 337, 672-700, js/anims.js:363-376 and 431-440, js/rig.js:275-278, js/util.js:100, js/heavy.js:57 and 468-483.",
+  "Read-only replica: scratchpad/metrics/i9/moves-skate.mjs reproduces rate(v) and the duty line of gait() and prints planted-foot slip versus speed (1-30 m/s).",
+  "papers.py 'SIMBICON simple biped locomotion control' (OpenAlex abstract; full text not reached).",
+  "papers.py 'perceptual metrics for character animation sensitivity to errors in ballistic motion' (Reitsma and Pollard 2003 abstract only).",
+  "papers.py 'Animating human athletes physical controllers diving' (found Hodgins et al. 1995).",
+  "WebFetch https://arxiv.org/html/2302.06108 (Hodgins et al. 1995 HTML: Running, Secondary Motions, read).",
+  "WebFetch https://blog.littlepolygon.com/posts/loco1/ (Little Polygon procedural locomotion: read).",
+  "WebFetch https://www.cs.ubc.ca/~van/papers/2007/SIMBICON.pdf and simbicon.pdf (404 both).",
+  "WebFetch https://dl.acm.org/doi/10.1145/1201775.882304 (Reitsma and Pollard 2003: 403).",
+  "page.py https://arxiv.org/pdf/2302.06108 (no pypdf module, PDF not read).",
+  "websearch.py 'SIMBICON ... pdf' (HTTP 403, rate-limited) and 'Reitsma Pollard ... pdf' (no results). The WebSearch tool was not used."
+ ],
+ "gaps": "1) Not in-game tested: no run of dev/tools/run.mjs or pose-read on moves.js (read-only brief). The feel claims and the visibility of the slip (finding 3) are inferred. 2) SIMBICON's full text was not reached (both URLs 404, OpenAlex gives the abstract only), so its feedback gains and state-machine end conditions are unverified. 3) Reitsma and Pollard 2003 thresholds were not reached (ACM 403; abstract only), so no measured tolerance for ballistic or landing error is available. 4) Hodgins et al. 1995: running and vaulting equations were read from the HTML, but its secondary-motion (spring-mass cloth) constants are not given there. 5) Vee's motion pass is off by default (round-1 I6, variant.js:22-23), and I did not re-read veemove.js beyond the wrist() line, so the Vee transfer (finding 12) is sketched, not checked against the current code. 6) The duty-clamp numbers assume the current shared sprint code applies to Clyde's rush (movement.js:700); I did not confirm the Clyde rush path through the Combat debt in play. 7) The phone frame cost of moves.js is unmeasured. 8) The RESEARCH.md claims about Paragon and Rosen (orientation warping, Overgrowth's keyframes) were not re-verified here; they rest on summaries.",
+ "questions_for_user": [
+  "In the charged sprint above about 15 m/s, should Clyde's feet keep touching (a longer stride, fix a in finding 3) or go into bounding leaps with no ground contact (fix b)? FB-365 asked for leaps, but the leap table is only full at 13 m/s (moves.js:31).",
+  "Should Vee's sprint get Clyde's posing layer (finding 12) as a flagged Try option beside her current one, given that her sprint poses have been rejected across five rounds (FB-417 to FB-557)?"
+ ],
+ "corrections_to_round1": [
+  "Round-1 I6 finding 1 says procedural transitions are 'ease-out with no velocity carried'. For Clyde's procs that is only partly true: the arm springs carry their velocity within a proc (moves.js:188-193) and reset only on a fresh start, and the gait starts from its phase with no ease (moves.js:102, 120). The clip-to-proc path is a separate question I did not check.",
+  "docs/RESEARCH.md 'Clyde's basics' \u00a72 and the comment at js/moves.js:81 say the planted foot never skates, with 'no skating by construction'. That holds only up to about 15.5 m/s; above it the duty floor at 0.07 (moves.js:117) lets the foot slide (finding 3). Replica: scratchpad/metrics/i9/moves-skate.mjs.",
+  "Round-1 I4 and I7 say the torso is one straight segment. Confirmed at js/rig.js:275-278 (lean = p.lean + p.cLean; the neck is set from the hip along one torsoUp), so nothing to correct, but the approval record is narrower than 'the animation is good': the legs and leaps are approved, the torso is not (BOARD.md:127)."
+ ]
+}

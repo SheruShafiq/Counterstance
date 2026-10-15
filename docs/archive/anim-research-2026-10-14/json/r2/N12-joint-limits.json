@@ -1,0 +1,189 @@
+{
+ "track": "N12-joint-limits",
+ "summary": "Joint limits can be sourced and checked. The Japanese reference range table (five sources, 2022 revision, p.1200) gives numbers for every joint we rig, and a per-frame readout in Node on pose-lib's solved joints runs over all 89 keyed clips in one call. It finds real defects: the left elbow folds to 163 degrees (hurt), the right knee to 162 (mantle), and blades reverse to 172 degrees from the forearm (vKnife, vAirKnife). The cause is that two-bone IK clamps only the far reach, so nothing stops a fold. No finding is a breakthrough: limits remove impossible poses, but they do not fix the measured proportion and authoring problems (tall hips, mirrored legs, same-size poses). Recommendation: readings first (rule 12, approved moves), then the minimum-reach floor in ik3 behind a flag (rule 15), then a soft cost term for the pose fitter.",
+ "findings": [
+  {
+   "title": "Japanese reference ROM table (five sources): numeric limits for every joint we rig",
+   "what": "The Japanese standard (Kansetsu Kadoiki Hyoji Narabini Sokuteiho, revised 2022 by the Japanese Association of Rehabilitation Medicine, JOA and the Foot Surgery Society) prints five reference values per motion, from Clark 1920, AMA 1958, California 1960, AAOS 1965 and Watanabe et al. 1979 (Japanese, aged 10-79). The 1995 standard says these are reference ranges, not normal values. Hard limits proposed = the largest of the five. Degrees. SHOULDER: flexion 180 (130/150/170/180/173); extension 80 (80/40/30/60/72); abduction 184 (180/150/170/180/184); adduction up to 75 (45/30/75/0, uncertain). ELBOW: flexion 150 (150/150/135/150/146, Watanabe 146); hyperextension 4 (0/0/0/0/4). FOREARM: pronation 87, supination 93. WRIST: flexion 86 (70/70/80/86), extension 90 (90/60/65/70/80), radial 20, ulnar 40. HIP: flexion 132 (120/100/110/120/132); extension 30 (20/30/30/30/15); abduction 55 (55/40/50/45/46); adduction 45 (45/20/30/30/23); rotation 45-46 each way (two values each). KNEE: flexion 154 (145/120/135/135/154); extension 10 (10/10/0). ANKLE: dorsiflexion 26 (15/20/15/20/26); plantarflexion 57 (50/40/50/50/57). NECK: flexion 45, extension 45, lateral 45, rotation 60 (two values each). THORACOLUMBAR: flexion 90 (90/80); extension 30 (30/20-30); lateral 35 (20/35); rotation 45 (30/45). Shoulder rotation and horizontal rows could not be aligned from the PDF text layer; check the page image.",
+   "evidence": "J-STAGE jjrmc/58/10/58_58.1188 (2022 revision): the annex table on p.1200, with notes 1-5 naming the five sources. J-STAGE jjrm/32/4/207 (1995 standard) p.209 section 6: normal values are not set; the figures are reference ranges. Numbers read from the PDF text layer; rows with fewer than five values have uncertain column alignment. The 1995 PDF text has the principles but its numeric table is an image; the 2022 text layer carries the numbers.",
+   "sources": [
+    "https://www.jstage.jst.go.jp/article/jjrmc/58/10/58_58.1188/_pdf (p.1200 annex table; p.1 definitions)",
+    "https://www.jstage.jst.go.jp/article/jjrm1964/32/4/32_4_207/_pdf (1995 standard, p.209 section 6)"
+   ],
+   "for_us": "Use as hard limits for a readout (finding 2), cited as published reference values (facts; do not copy the table layout). Rig mapping: lean+cLean to trunk flexion/extension (-30 to 90); roll to lateral (+-35); yaw+cYaw to trunk rotation (45); hdP to neck pitch (45); hdY to neck yaw (60); elbow and knee interior angle = 180 minus flexion (elbow at least 30, knee at least 26). Gaps for our rig: the ankle needs the shin and foot axes (the rig has only foot pitch); hip extension with a straight knee (hamstring) is not in this table.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None for readings. Using these as clamps changes approved poses (finding 3); that is the user's call under rule 12."
+  },
+  {
+   "title": "Per-frame limit readout in Node on pose-lib's solved joints (the algorithm)",
+   "what": "For each clip, sample(info, 60) returns each frame's solved joints J (pose-lib.mjs). Readings, degrees, flexion positive: (1) elbow flexion = 180 - angle(shR, elR, haR), with the same ang3 as pose-lib describe(); (2) knee flexion = 180 - angle(hpR, knR, ftR); (3) right upper arm u = elR - shR, flexion = atan2(u.cF, -u.torsoUp), abduction = atan2(u.cRt, -u.torsoUp) (cRt is the body's right); shoulder extension = -flexion; the left arm mirrors with -cRt; (4) thigh t = knR - hpR, pelvis forward fw = up x rt with rt = normalize(hpR - hpL), hip flexion = atan2(t.fw, -t.y), hip abduction = atan2(t.rt, -t.y); (5) trunk lean = atan2(up.cF, up.y), lateral = atan2(up.cRt, up.y), rotation = abs(atan2(cF.rt, cF.fw)); (6) head pitch = atan2((head-neck).cF, (head-neck).up); (7) wrist = angle between the forearm (haR - elR) and bDir; (8) clearance: |haR - head| minus (headR + 0.05) below zero flags a hand; distance from the head centre to the segment haR-to-tip below (headR + 0.02) flags the blade. Compare each frame with the finding-1 hard limits and emit {rule:'limit', ok, text} into analyse() as a warning, never a gate.",
+   "evidence": "pose-lib.mjs sample() returns {t,p,J,short} per frame; J carries shR, elR, haR, hpR, knR, ftR, head, neck, torsoUp, cF, cRt, bDir, tip (rig.js solveRig sets J.cF, J.cRt, J.torsoUp). Three scratch scripts (read-only, outside the repo) ran the readout on all 89 keyed clips at 60 Hz, one call each: scratchpad/n12/romcheck.mjs (counts per channel), romlist.mjs (which clips), romstats.mjs (maxima). Not timed separately; each finished inside the tool timeout.",
+   "sources": [
+    "dev/tools/pose-lib.mjs (sample, solve, analyse, describe)",
+    "js/rig.js (solveRig: J.cF, J.cRt, J.torsoUp, J.bDir; ik3 at lines 249-253)",
+    "dev/tools/clip-lint.mjs (the all-clips loop pattern)"
+   ],
+   "for_us": "Add a 'limit' rule to analyse() that prints one line per clip: channel, worst value, time, frames over. Warnings only, so rule 12 holds. Reuses solve() and sample(); the new code is the eight angle formulas above.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None: readings only."
+  },
+  {
+   "title": "Measured: the current clips already break the table in named places",
+   "what": "At 60 Hz (samples, not clip peaks; each clip on its own build). LEFT ELBOW: 163 degrees in hurt (Vee, t=0.033 s); 150-156 in eight clips (elimDown, elimRise, hurt, cChopOut, cChopDown, cBarMid, cArmCheck, hKick). RIGHT ELBOW: never above 148 (airSlash). RIGHT KNEE: 162.5 in mantle (5 frames over 154); left knee max 151.4. BLADE VS FOREARM: over 90 in 19 clips; over 120 in 8 (vKnife and vAirKnife 31 frames each, max 172 at t=0.25 s in vKnife; landFirm 17; parryHang 8; stumbleLand 10; plunge 5; hPointBlank 2; slash1 2). RIGHT HIP ABDUCTION over 55 in 21 clips (elimOver 61 frames, death 46, stumbleLand 37, hMeteorLand 36, landHeavy 33); hip adduction over 45 in 6 clips (elimRise 18, elimLow 16). SHOULDER EXTENSION over 80 in 5 clips (slash3 3, plunge 2, vAirSplit 2). TRUNK lean back over 30: cKickBig (7 frames). HEAD CLEARANCE: cCheckElbow puts a hand within 5 cm of the head centre in 21 frames; plunge, starSwing and elimOver have a hand in the same zone; the blade passes inside head radius plus 2 cm in elimOver and vAirSplit (1 frame each). NECK pitch max 44.6 forward (zenSheath), 38.5 back (death): within table.",
+   "evidence": "Output of scratchpad/n12/romcheck.mjs and romlist.mjs run on all 89 keyed clips (60 Hz). The right elbow, neck and left knee are within limits; the wrist figure depends on the grip model (blade along the hand axis).",
+   "sources": [
+    "scratchpad/n12/romcheck.mjs",
+    "scratchpad/n12/romlist.mjs",
+    "scratchpad/n12/romstats.mjs"
+   ],
+   "for_us": "A triage list for the next animation pass, not a gate. The elbow folds (eight clips) and the blade reversals in vKnife and vAirKnife are the clearest. Both need the user's view: several of these clips may be approved (rule 12).",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "vKnife, vAirKnife and the fold clips may be approved moves; the user decides whether the blade reversal is intended."
+  },
+  {
+   "title": "The IK clamps only the far reach, so folds have no floor",
+   "what": "ik3 (js/rig.js lines 249-253) caps the hand distance at a+b-0.001 (line 252) and only floors it at 0.02 (line 253). Nothing stops the hand coming closer to the shoulder than the arm can fold. Minimum reach from the cosine rule d^2 = a^2 + b^2 - 2ab cos(theta_interior): with the player build (ua 0.29, fa 0.27), elbow flexion at most 150 needs a hand distance of at least 0.146 m; at most 146, at least 0.165 m. For the knee (thigh 0.46, shank 0.46): flexion at most 154 needs hip-to-ankle at least 0.207 m; at most 145, at least 0.277 m. Each build differs; compute per build from its ua, fa, th, sh.",
+   "evidence": "js/rig.js lines 249-253 (ik3). The folds in finding 3 (elbow 163 in hurt, 150-156 in eight clips; knee 162 in mantle) are the measured symptom. The arithmetic is from BUILD.player (js/rig.js build table) and the finding-1 maxima.",
+   "sources": [
+    "js/rig.js lines 249-253 (ik3)",
+    "js/rig.js BUILD.player (ua 0.29, fa 0.27, th 0.46, sh 0.46)",
+    "finding 1 table (elbow 150, knee 154, Watanabe 146)"
+   ],
+   "for_us": "Add a minimum-distance floor in ik3: d = max(d, dmin), with dmin from the build's a, b and the table's maximum flexion. Report the floor through RigDebug, as the reach clamp already does. Ship behind a flag (rule 15). Verify with the scratchpad/n12 readouts and fingerprint.js before and after: only the fold frames should change. The hand stops at dmin, not at the target, so those frames change visibly; this is the user's choice.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Changes the eight fold clips, some of which may be approved; under rule 12 this needs the user's pick. Round-1 Holden soft clamp (E16) addresses only the far end."
+  },
+  {
+   "title": "SMPLify's pose priors: a one-sided elbow and knee penalty and a sphere-overlap penalty",
+   "what": "Bogo et al. 2016, section 3.2. Equation (3) (p.8): E_a = sum over knee and elbow bend parameters of exp(theta_i). The paper says negative (natural) bending is barely penalised and positive (unnatural, hyperextended) bending is penalised more: the penalty is one-sided. Equations (4)-(5) (p.8): the negative log of an 8-mode Gaussian mixture, approximated by a min over the modes. Equation (6) (p.9): interpenetration between spheres on the capsule axes, with a Gaussian-product penalty (sigma from the capsule radius). The text says it penalises but does not strictly avoid interpenetration. CAUTION: the extracted equation (6) shows no minus sign in the exponent; a product of Gaussians decays with distance, so the intended form is exp(-|Ci-Cj|^2 / (si^2 + sj^2)). Check the PDF before coding.",
+   "evidence": "arXiv 1607.08128 (full text read through section 3.2 and eq. (6)); SMPL-X (arXiv 1904.05866, section 3.3) repeats that the SMPLify prior 'is not sufficiently strong'.",
+   "sources": [
+    "https://arxiv.org/pdf/1607.08128 (section 3.2, eqs 3-6, pp.8-9)",
+    "https://arxiv.org/pdf/1904.05866 (section 3.3)"
+   ],
+   "for_us": "Add two soft cost terms to the coordinate-descent fitter (dev/audit-2026-10-05/anim/pose-fit.mjs, where each constraint is a cost C[k]): (a) a one-sided exp penalty on elbow and knee flexion past about 150 and 154 (scaled to cost about 1 at the limit); (b) a sphere-overlap penalty for hands, blade and forearm against head and torso, using the build radii (headR, r.ua, r.fa, r.torsoW). Implement from the formulas, not the code (the licence covers the code).",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None for the fitter. The one-sided penalty is the asymmetry we want: it reaches the fold without penalising normal bends."
+  },
+  {
+   "title": "tanh joint-space parametrisation: limits by construction, not by clamp",
+   "what": "Charbonneau, Nori and Pucci (2017), section III, equations (5)-(7), pp.2-3: map an unconstrained variable xi into a joint's feasible interval, q = q0 + delta*tanh(xi), with q0 = (qmax+qmin)/2 and delta = (qmax-qmin)/2. The map is bijective inside the limits (xi = atanh((q-q0)/delta)), and its Jacobian is delta*(1 - tanh^2(xi)), which vanishes only at the extremes. The paper uses it so that a torque controller can never leave the joint's range (iCub, two DOF experiments).",
+   "evidence": "arXiv 1608.06767v2, section III (full section read). Robotics, not animation: the claim that it helps our keyed curves is my inference, not tested.",
+   "sources": [
+    "https://arxiv.org/pdf/1608.06767 (section III, eqs 5-7, pp.2-3)"
+   ],
+   "for_us": "Interpolate each limited channel in xi space with the same monotone cubic: xi_key = atanh(clamp((q-q0)/delta, -0.999, 0.999)) for each key, evaluate the cubic on xi, then map back. Each key is still exact (the map is bijective inside the limits), and the curve between keys cannot overshoot a limit. The slope logic in rig.js (cvSlope, the Fritsch-Butland step) would be redone in xi space. Options must be built and compared against the current evaluator before anything changes.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Between-key curves change, so approved moves feel different. Rules 12 and 15: behind a flag, with the user judging feel. The contact key's pace (the snap rule) must be preserved."
+  },
+  {
+   "title": "Pose-conditioned limits: the elbow's allowed range depends on the shoulder (Akhter and Black 2015)",
+   "what": "Akhter and Black (CVPR 2015) say medical texts give joint limits only in a few positions, and that 'how much one can flex one's arm depends on whether it is in front of, or behind, the back' (section 1). Method: an occupancy grid over azimuth and polar bins for upper arm, upper leg and head in local spherical coordinates (section 3.2, fig.3a); each child bone's validity conditioned on its parent: a separating half-space n with offset d from the optimisation min d^2 subject to A^T n < -d (eq. 1, p.3), and a bounding box of the projected samples (fig.3b). Pose-level prior: an over-complete dictionary plus a limit penalty C_p (eq. 3, p.4) that is zero when every bone is valid. Data: a new mocap set of gymnasts and martial artists.",
+   "evidence": "CVPR 2015 open-access PDF (openaccess.thecvf.com/content_cvpr_2015/papers/Akhter_Pose-Conditioned_Joint_Angle_2015_CVPR_paper.pdf): sections 1-4.3 and references read; the experiments were not.",
+   "sources": [
+    "https://openaccess.thecvf.com/content_cvpr_2015/papers/Akhter_Pose-Conditioned_Joint_Angle_2015_CVPR_paper.pdf (section 1 p.1; section 3.2 eq.1 p.3; section 3.3 eq.3 p.4)"
+   ],
+   "for_us": "A pose-conditioned check for the shoulder-elbow-wrist chain in the chest frame: a 2-D grid of upper-arm (flexion, abduction) bins marking valid or not, and a dependent elbow limit per bin. Our own keys and the finding-1 table can seed it; the paper's dataset is research-only, so do not ship it. Medium-large work; no current clip needs it yet.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "large",
+   "conflicts": "Licence: the Akhter dataset is 'available for research purposes' (abstract). The method can be implemented."
+  },
+  {
+   "title": "PhysX D6 limit shapes: twist as an interval; swing as a symmetric cone or an asymmetric pyramid",
+   "what": "NVIDIA PhysX 5.1 PxD6Joint: twist is a limit pair (lower, upper), so asymmetric limits are allowed (setTwistLimit; getTwistAngle in (-2pi, 2pi]). Swing is a cone with symmetric extents yAngle and zAngle measured in the parent frame (setSwingLimit). If both swing axes are limited the shape is a pyramid (setPyramidSwingLimit, PxJointLimitPyramid); if only one is limited, an asymmetric angular section.",
+   "evidence": "https://nvidia-omniverse.github.io/PhysX/physx/5.1.0/_build/physx/latest/class_px_d6_joint.html (members setTwistLimit, setSwingLimit, setPyramidSwingLimit and their descriptions, read in full). The NVIDIA 4.1 page loaded only navigation.",
+   "sources": [
+    "https://nvidia-omniverse.github.io/PhysX/physx/5.1.0/_build/physx/latest/class_px_d6_joint.html"
+   ],
+   "for_us": "Our wrist (flexion 86, extension 90, radial 20, ulnar 40) and hip (flexion 132, extension 30, abduction 55, adduction 45) are asymmetric, so the symmetric cone does not fit them; use a pyramid-like asymmetric section with the finding-1 values. The twist part is an interval, as in PhysX; our rig has no upper-arm twist, so only the wrist (blade roll) needs it.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Swing-twist in closed form (Dobrowolski 2015, Algorithm 1) for the hand",
+   "what": "Dobrowolski (arXiv 1506.05481, section 9.1, Algorithm 1, near the end of the paper): for a unit spinor s = a + b e12 + c e23 + d e31 and a reference vector v = (x, y, z): u = xc + yd + zb; n = x^2 + y^2 + z^2; m = a*n; l = sqrt(m^2 + u^2 n); the twist factor q = (m + z*u*e12 + x*u*e23 + y*u*e31)/l (the extracted text drops the fraction bars; check the PDF); the swing factor p = s * conj(q); s = p*q. No trig or inverse trig. Appendix A: the decomposition is impossible when s v s^-1 = -v (a 180-degree swing). The paper cites Baerlocher and Boulic (2000, 2001) for ball-joint limits and Korein (1984) for elbow limits by swing-twist, and says the method 'favourably compares' (no numbers in the text).",
+   "evidence": "arXiv 1506.05481 read in full apart from the proofs. I did not run the algorithm and did not verify the factor order against Theorem 1.",
+   "sources": [
+    "https://arxiv.org/pdf/1506.05481 (section 2 related methods; section 9.1 Algorithm 1; appendix A)"
+   ],
+   "for_us": "Use only for the hand: decompose the blade's rotation relative to the forearm (the forearm as the zero-twist reference v) into swing (blade off the forearm line) and twist (roll about it). The swing is what the wrist limit checks. The rig has no upper-arm twist, so this does not replace the shoulder check.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "OpenSim model coordinate ranges: Arm26 and gait2392 (CC BY 3.0)",
+   "what": "Arm26 (credited to Holzbaur 2004/2005, adapted by the OpenSim team): r_shoulder_elev range -90 to 180 degrees; r_elbow_flex range 0 to 130 degrees; both with clamped=false, so they are model bounds, not enforced. gait2392 (subject01; Delp 1990 and Anderson and Pandy), CC BY 3.0: hip flexion, adduction and rotation +-120; knee_angle from -120 (flexion) to +10 (hyperextension), and the +10 matches our table's knee extension; ankle, subtalar, MTP and lumbar +-90; pelvis tilt, list and rotation +-90.",
+   "evidence": "Downloaded from github.com/opensim-org/opensim-models (Models/Arm26/arm26.osim lines 742-752 and 863-871; Models/Gait2392_Simbody/subject01.osim coordinate ranges); credits and CC BY 3.0 licence read in the file header and the repo README.",
+   "sources": [
+    "https://raw.githubusercontent.com/opensim-org/opensim-models/master/Models/Arm26/arm26.osim",
+    "https://raw.githubusercontent.com/opensim-org/opensim-models/master/Models/Gait2392_Simbody/subject01.osim"
+   ],
+   "for_us": "Cross-check only. Most of these are design bounds, not measured range of motion; the Arm26 elbow of 130 disagrees with the 146-150 in the reference table and should not override it. Attribute if any number is shipped in docs.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "CC BY 3.0 needs attribution (fine for docs)."
+  },
+  {
+   "title": "VPoser: the licence blocks shipping, and a Gaussian prior penalises valid extremes",
+   "what": "VPoser (SMPL-X, arXiv 1904.05866, section 3.3 and appendix 8): a variational autoencoder over body pose (32-dimensional latent, KL to a standard normal, trained on about 1M poses from CMU, Human3.6M and PosePrior), used as a prior by optimising the latent with a quadratic penalty. The LICENSE of nghorbani/human_body_prior (which ships VPoser) grants use 'for the sole purpose of performing non-commercial scientific research, non-commercial education, or non-commercial artistic projects' and prohibits commercial use. Caution from Raaj (CMU, arXiv 1909.12761, p.2): a single Gaussian fitted to joint angles gives low probability to valid poses near a limit, and hard limits are non-differentiable, so they need soft edges. Raaj is a short student-level paper: an illustration, not a result.",
+   "evidence": "LICENSE read in full at raw.githubusercontent.com/nghorbani/human_body_prior/master/LICENSE; SMPL-X section 3.3 and appendix 8 read in part; Raaj 2019 read in full.",
+   "sources": [
+    "https://arxiv.org/pdf/1904.05866 (section 3.3, appendix 8)",
+    "https://raw.githubusercontent.com/nghorbani/human_body_prior/master/LICENSE",
+    "https://arxiv.org/pdf/1909.12761 (section 1, p.2)"
+   ],
+   "for_us": "Not to be shipped: a learned prior trained on mocap would need the code and weights (non-commercial), and a training set whose licences were not checked here (CMU, Human3.6M). A hard box plus soft edge (findings 4 and 5) gives most of the effect without a learned model. Keep the Gaussian idea out of the rig.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "large",
+   "conflicts": "Licence: a learned prior cannot ship under the repo licence; the training-data terms are an open question (flag)."
+  }
+ ],
+ "gaps": "Search tooling mostly failed: the DuckDuckGo script (websearch.py) returned HTTP 403 for every query in this session; brave.py, gsearch.py and bing3.py returned no usable results; OpenAlex returned 429. J-STAGE and arXiv worked. Sources came from direct fetches (arXiv, J-STAGE, NVIDIA docs, GitHub, the CVF open-access PDF). Not reached: Tolani, Goswami and Badler (2000) on limb IK limits; Baerlocher and Boulic (2001) on ball-joint limits; Grochow et al. (2004) style-based IK; Holzbaur, Murray and Delp (2005) paper; Delp et al. (1990); Inman (1944) and the scapulohumeral ratio (the rig's shoulder is raise-only, so the 180-degree elevation claim is unverified); Unity Mecanim muscle ranges. In the JSRM table, the shoulder rotation and horizontal rows could not be aligned from the text layer, and the two-value rows (neck, hip rotation, thoracolumbar) have uncertain source columns; check the page image of p.1200 before using them as hard numbers. Hip extension with a straight knee and the ankle's shin-to-foot axis are not sourced. CMU and Human3.6M licence terms were not verified. The scratch scripts are in scratchpad/n12 only: no repo file was edited and nothing was committed. Two numbers in the SMPLify text (equation 6's exponent sign and the sigma definition) came out of PDF extraction with the sign and superscript uncertain; check the PDF before use. Round-1 items on the Holden soft clamp (E16) and the unchecked SMPL-X licence are corrected below.",
+ "questions_for_user": [
+  "vKnife and vAirKnife put the blade about 172 degrees from the forearm (a reversed blade), and the left elbow folds to 163 degrees in hurt: is either intended? If not, should I first add the readings as warnings only (no gate, approved moves untouched) and then build the minimum-reach floor in ik3 behind a flag?"
+ ],
+ "corrections_to_round1": [
+  "Round 1 (E7, I7 and the 'Not checked' lists) left the SMPL-X and VPoser licence unread. The human_body_prior LICENSE, which ships VPoser, limits use to non-commercial research, education and artistic projects: no shipping of VPoser code or weights.",
+  "Round 1's Holden soft reach clamp (E16, rig-design) covers only the far end of the reach. ik3 (js/rig.js 249-253) has no near-end limit, so a fold, which is the failure the measured clips show, is not covered by that fix; a second, minimum-distance floor is needed."
+ ],
+ "searched": [
+  "[websearch.py, DuckDuckGo, all returned HTTP 403, no results] Pose-conditioned joint angle limits for 3D human pose reconstruction Akhter Black",
+  "[websearch.py, 403] Keep it SMPL joint limit penalty knee elbow hyperextension arXiv 1607.08128",
+  "[websearch.py, 403] PhysX D6 joint swing limit twist limit cone documentation",
+  "[websearch.py, 403] Unity humanoid muscle range min max Mecanim avatar muscle definition",
+  "[websearch.py, 403] Dobrowolski swing-twist decomposition Clifford algebra arXiv",
+  "[websearch.py, 403; batch stopped] ISB recommendation definitions joint coordinate systems shoulder elbow wrist hand Wu 2005; Tolani Goswami Badler real-time inverse kinematics anthropomorphic limbs joint limits; Grochow style-based inverse kinematics learned pose prior; scapulohumeral rhythm 2:1 ratio; Holzbaur Murray Delp 2005 upper extremity model",
+  "[papers.py, arXiv results; OpenAlex 429] pose-conditioned joint angle limits human pose (no relevant hit)",
+  "[papers.py, arXiv results] swing twist decomposition rotation joint limit humanoid (found Dobrowolski 1506.05481 and Charbonneau 1608.06767)",
+  "[papers.py, arXiv results] human pose prior implausible poses joint limits inverse kinematics (found Raaj 1909.12761)",
+  "[papers.py, arXiv results] self-collision avoidance inverse kinematics human arm torso (no relevant hit)",
+  "[papers.py, arXiv results] VPoser variational autoencoder body pose prior SMPL-X (no direct hit; SMPL-X fetched by arXiv id 1904.05866)",
+  "[jstage.py, J-STAGE results] \u95a2\u7bc0\u53ef\u52d5\u57df \u6b63\u5e38\u5024 \u80a9\u95a2\u7bc0 \u5916\u65cb \u5185\u65cb \u65e5\u672c\u6574\u5f62\u5916\u79d1\u5b66\u4f1a (found the 1995 standard jjrm/32/4/207)",
+  "[jstage.py, J-STAGE results] \u5065\u5eb7\u65e5\u672c\u4eba\u306b\u304a\u3051\u308b\u56db\u80a2\u95a2\u7bc0\u53ef\u52d5\u57df\u306b\u3064\u3044\u3066 \u5e74\u9f62\u306b\u3088\u308b\u5909\u5316 (no direct hit for Watanabe 1979)",
+  "[jstage.py, J-STAGE results] \u80a9\u7532\u4e0a\u8155\u30ea\u30ba\u30e0 \u80a9\u7532\u9aa8 \u4e0a\u65b9\u56de\u65cb \u6319\u4e0a \u6bd4\u7387 (results listed; not read)",
+  "[jstage.py, J-STAGE results] \u8098\u95a2\u7bc0 \u904e\u4f38\u5c55 \u53ef\u52d5\u57df \u6b63\u5e38\u5024 (no useful hit)",
+  "[brave.py] swing twist decomposition joint limits cone game physics (no parsed results)",
+  "[gsearch.py] swing twist decomposition joint limits cone (no parsed results)",
+  "[bing3.py] Wu 2005 ISB recommendation joint coordinate systems shoulder elbow wrist hand (irrelevant results)",
+  "[direct fetch, not a search] arxiv.org/abs/1607.08128 and /pdf (SMPLify); openaccess.thecvf.com CVPR 2015 Akhter PDF; arxiv 1506.05481 (Dobrowolski); arxiv 1608.06767 (Charbonneau et al.); arxiv 1909.12761 (Raaj); arxiv 1904.05866 (SMPL-X); nvidia-omniverse PhysX 5.1 PxD6Joint page; J-STAGE jjrm 1995 and jjrmc 2022 PDFs; github opensim-models Arm26 and gait2392 files; human_body_prior LICENSE; ja.wikipedia \u95a2\u7bc0\u53ef\u52d5\u57df (method only)"
+ ]
+}

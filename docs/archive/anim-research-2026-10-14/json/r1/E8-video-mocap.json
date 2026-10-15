@@ -1,0 +1,374 @@
+{
+ "track": "E8-video-mocap",
+ "summary": "Nothing in the video-to-motion track is a step change on its own. The realistic upside is a cleaner feet and hand signal, plus a key-fitting step that removes most blind authoring. Full-body estimators are already good at torso and arms, but feet and hands are where the dark silhouette reads and where our MediaPipe path is weakest. RTMW (133 whole-body keypoints, 6 foot and 42 hand points) and Apple's on-device Vision 3D body pose are the two cheap, testable upgrades. Our rig keeps one straight torso and has no head roll, hand shape or blade, so most of what SMPL-family and mesh models add is discarded at conversion. Spend the budget on wrists, ankles, toes, head and timing, and measure rotations wherever the rig has rotation channels. Licences decide the route. The SMPL family, AMASS, Motion-X, Sapiens pose weights, NLF weights, NVIDIA GEM and BEDLAM are non-commercial or research-only. The current MediaPipe path (Apache-2.0 code, CC BY 4.0 docs) and Apple Vision (a system framework) are the only clean candidates for anything that could ship; SMPL-based tools are research oracles until the user decides. The best cross-cutting idea is to stop asking video to author bodies. Use it for timing and contacts (plant and lift frames, dive arc, airtime); reduce dense curves to 8 to 12 editable keys under per-channel tolerances (Cascadeur's unbaking and inbetweening are the product precedent); and apply explicit stylisation (extremes, holds, a 2-frame action, a breakdown pose) so the output is not a literal copy, per rule 7. Capture conditions matter as much as the estimator: film references at 120 or 240 fps, take keys from the sharpest frames, and pass the phone's focal length. A 30 fps reference cannot measure a 2-frame strike. For co-op, two-person estimators (CoMotion, PromptHMR) can capture a two-performer parry exchange as one timing reference for both characters. Anime footage has no published ground-truth 3D lifting result; use it only as a timing reference, with its copyright unresolved, and film a performer in the game's own dark, rim-lit look instead.",
+ "findings": [
+  {
+   "title": "Apple Vision 3D body pose: on-device, clean licence, metric height",
+   "what": "Vision's HumanBodyPose3DObservation (iOS 18, macOS 15, visionOS 2 and later) returns 3D body joints, a body height estimate in metres, a hip-to-camera transform, camera-relative joint positions, a 2D image point per joint, and a parent-joint lookup for the skeleton tree. It runs through the system framework on Apple silicon with no NVIDIA dependency and no third-party weights. It exposes joints only, not a mesh.",
+   "evidence": "Apple's symbol page confirms availability and the properties bodyHeight (metres), cameraOriginMatrix (hip to camera), cameraRelativePosition(for:) and parentJointName(for:). The joint enumeration and any accuracy figures were not retrieved, and no independent accuracy benchmark was found.",
+   "sources": [
+    "https://developer.apple.com/documentation/vision/humanbodypose3dobservation.md",
+    "https://developer.apple.com/documentation/vision/humanbodypose3dobservation"
+   ],
+   "for_us": "Write a small Swift command-line reader (AVFoundation frames into Vision) that emits the same JSON shape as ref_pose.py's pose.json, with world coordinates in metres and a hip origin. pose-to-clip.mjs then runs unchanged, and its cm-per-joint report becomes the bake-off score against MediaPipe on the same Tekken clip. bodyHeight gives a metric scale and the hip transform gives the root. First check the JointName list: if feet and wrists are there, this is the cheapest clean upgrade we can test.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "None found. Offline authoring only, so no runtime cost (rule 10 untouched). Vision is Apple's SDK, so its terms apply to the tool.",
+   "confidence": "medium"
+  },
+  {
+   "title": "RTMW whole-body 2D and 3D: feet and hands as a second signal",
+   "what": "RTMW predicts 133 COCO-WholeBody keypoints (17 body, 6 foot, 68 face, 42 hand). The 3D head predicts x and y by SimCC-style classification and z as offsets from a root point. Reported 3D MPJPE on the H3WB test set: RTMW3D-l 0.056, RTMW3D-x 0.057, best baseline 0.088 (units not stated). The 2D RTMW-l model takes about 35 ms per 256x192 crop on an unspecified CPU via ONNXRuntime. Trained on 17 datasets, including H3WB, UBody and DNA-rendering. Code lives in MMPose (projects/rtmpose).",
+   "evidence": "Paper tables. For contrast, MediaPipe's 33-point layout has only four foot points (ankles, heels, foot index), per Google's pose landmarker docs. A webcam range-of-motion study (search snippet) also found BlazePose foot tracking unreliable.",
+   "sources": [
+    "https://arxiv.org/html/2407.08634v1",
+    "https://arxiv.org/abs/2407.08634v1",
+    "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker"
+   ],
+   "for_us": "Our weakest channels are the feet (fRx, fRz, fRy, tR, tL) and the hands, which carry the silhouette read at night. Six foot keypoints and hand keypoints per person give a second opinion on MediaPipe's feet, and the 3D lift feeds the same converter. Run both on one Tekken clip and compare foot error in pose-to-clip's report before switching anything. Hand keypoints could also measure wrist roll and grip, which the rig does not have channels for.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "MMPose and RTMW weight licences were not read; a third-party model card lists Apache-2.0, which needs checking on MMPose. COCO-WholeBody face and hand labels were partly produced by models and then checked by annotators (search snippet), so its ground truth partly inherits model behaviour.",
+   "confidence": "medium",
+   "verification": {
+    "verdict": "partly",
+    "correction": "Most of the RTMW paper facts hold. The MediaPipe contrast is wrong, and the FOR US mapping has gaps.\n\nSupported (paper text, via WebFetch): the paper is \"RTMW: Real-Time Multi-Person 2D and 3D Whole-body Pose Estimation\" by Tao Jiang, Xinchen Xie and Yining Li (Shanghai AI Lab), arXiv 2407.08634, July 2024. It uses the 133-point COCO-WholeBody definition. x and y come from SimCC-style coordinate classification, and z is an offset from a root point. Table 2 (caption: \"Whole-body 3D pose estimation results on H3WB\") gives RTMW3D-l 0.056, RTMW3D-x 0.057 and JointFormer 0.088 as the best baseline. No unit is stated. Table 3 gives RTMW-l at 256x192 as 35.322 ms on CPU, with the caption \"RTMPose models are deployed and tested using ONNXRuntime\"; the CPU model is not named. Training used 14 2D datasets plus 3 3D datasets (H3WB, UBody, DNA-rendering), 17 in total. UBody is in both lists, so 16 are unique. Code is at MMPose projects/rtmpose.\n\nPartly supported: the 17/6/68/42 split. The COCO-WholeBody abstract gives 68 face, 42 hand and 23 body plus feet, which is consistent with the claim, but the 17/6 split was not confirmed in any fetched text.\n\nWrong: MediaPipe has six foot landmarks, not four. Per the Google pose landmarker docs they are left and right ankle (27, 28), heel (29, 30) and foot index (31, 32). Both models therefore have six foot points, so the count gives no contrast and no case for a \"second opinion\" on count alone. The useful difference is definitional, and the COCO-WholeBody foot definitions (I believe big toe, small toe and heel per foot) were not verified in this pass.\n\nUnverified: the webcam range-of-motion study on BlazePose foot tracking has no URL, and WebSearch was unavailable (budget exhausted), so it is unconfirmed.\n\nFOR US problems (my reasoning, not sourced): (1) Averaged MPJPE says nothing about per-joint foot error, so \"the feet are better\" is unsupported. (2) The 3D output is root-relative with no stated scale or frame, so \"the same converter\" needs a conversion step and a check against the MediaPipe world-landmark convention. (3) At a 256x192 whole-body crop the hands are small, and single-view wrist roll is ambiguous. A hand-specific crop would be needed. (4) \"Compare foot error\" on a Tekken clip needs ground truth. Without it, the test measures disagreement between models, not error. (5) The training sets (COCO-WholeBody, UBody, Halpe, Human-Art, DNA-rendering, H3WB from Human3.6M) contain no anime or motion-blur footage, so reference-clip accuracy is untested. (6) The 35 ms figure is per crop and excludes the person detector, a top-down model cost that grows with people in frame.\n\nNot checked: licence terms for the RTMW weights and for H3WB, UBody and DNA-Rendering. This matters for a shipped game, and the MMPose pages fetched do not state them.",
+    "checked": [
+     "https://arxiv.org/abs/2407.08634v1",
+     "https://arxiv.org/html/2407.08634v1",
+     "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker",
+     "https://arxiv.org/abs/2007.11858",
+     "https://mmpose.readthedocs.io/en/latest/dataset_zoo/2d_wholebody_keypoint.html",
+     "https://mmpose.readthedocs.io/en/latest/dataset_zoo/3d_wholebody_keypoint.html"
+    ],
+    "note": "Several details come from WebFetch's small-model summaries of each page, not raw text, so confirm the exact MPJPE values, the 35.322 ms row and the unit question against the paper's PDF tables before quoting them. WebSearch was refused for this turn (budget exhausted), so the BlazePose webcam study and the COCO-WholeBody foot definitions remain unverified. I did not use any workaround. The claim's proposed test (run RTMW and MediaPipe on one clip before switching) is sound, provided it measures disagreement or uses hand-labelled frames rather than \"error\". Nothing was verified about the rig's channel list or the pose-to-clip converter's expected units; those need a look at the code."
+   }
+  },
+  {
+   "title": "World-grounded trajectory and foot contact: GVHMR, WHAM, TRAM",
+   "what": "GVHMR (SIGGRAPH Asia 2024) predicts motion in a gravity-aligned frame with a parallel transformer instead of stepwise relative prediction. The authors report less foot sliding and roughly a 28 percent gain on WA-MPJPE on RICH (search summary, not checked in the paper). Its README takes a video or folder; the -s flag skips visual odometry for a static camera, and otherwise SimpleVO (default since 2025-03) estimates the camera. The official README does not mention Apple Silicon; a community fork is reported to add MPS. WHAM (CVPR 2024) combines SLAM camera angular velocity with body motion and a contact-aware trajectory refinement that keeps feet planted on stairs. Its repo page lists MIT but it requires SMPL. TRAM (ECCV 2024) makes SLAM metric-scale when people move through the frame; its earlier version reported a 60 percent cut in global motion error (not checked against the final paper).",
+   "evidence": "Fetched GVHMR and WHAM repo pages; TRAM arXiv and ECCV listings; a community fork's Hugging Face page reported in search results.",
+   "sources": [
+    "https://github.com/zju3dv/GVHMR",
+    "https://arxiv.org/html/2409.06662v1",
+    "https://huggingface.co/ryanrudes/gvhmr",
+    "https://github.com/yohanshin/WHAM",
+    "https://is.mpg.de/publications/wham-cvpr-2024",
+    "https://arxiv.org/pdf/2403.17346",
+    "https://www.ecva.net/papers/eccv_2024/papers_ECCV/html/1796_ECCV_2024_paper.php"
+   ],
+   "for_us": "The two things rejected when hand-authored (Vee's sprint and dive) are mostly root-path and contact problems. A world trajectory and contact frames from a real sprint or dive give the arc, the plant frames and the airtime to measure, while the body still comes from the channel converter. Their outputs are SMPL-based, so they stay research-only (see the licence finding).",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "The SMPL licence blocks shipping derived outputs (unresolved). GVHMR's checkpoint licence is not stated on its page. TRAM code status is unknown. CUDA is the default install path.",
+   "confidence": "medium",
+   "verification": {
+    "verdict": "partly",
+    "correction": "Partly supported. The sources exist and the authors and venues are right, but several specifics are overstated or unsupported.\n\nGVHMR\n- Exists: Zehong Shen et al., SIGGRAPH Asia 2024 (Tokyo). Gravity-view frame and parallel, non-autoregressive prediction: supported.\n- It predicts SMPL-X parameters, not SMPL (\"we do not directly predict the SMPL parameters, but rather the SMPLX parameters\").\n- The \"28 percent\" is not stated in the paper. It is arithmetic from Table 1 (RICH WA-MPJPE100): GVHMR 78.8 vs WHAM 109.9, i.e. 28.3 percent lower. The metric is WA-MPJPE100, not WA-MPJPE. Foot sliding in the same table is GVHMR 3.0 vs WHAM 3.3, a small gap, so \"less foot sliding\" is weak evidence.\n- -s skips visual odometry for a static camera: supported. SimpleVO as default: partly. The README news entry dated 2025-03-08 says \"By default not using DPVO ... SimpleVO\", but the README demo text still says the camera is estimated by DPVO when -s is omitted, and it never states SimpleVO is the default.\n- No Apple Silicon or MPS in the official README: confirmed. \"A community fork adds MPS\": unsupported. The cited Hugging Face page (ryanrudes/gvhmr) is a checkpoint repo. It does not say it is a fork, mentions no MPS, and uses device=\"cuda\" only. The fork search could not run because the search budget was exhausted in this run.\n\nWHAM\n- CVPR 2024 comes from the README citation block. The arXiv listing shows no venue. The is.mpg.de page returned a bot-check (BunkerWeb) and is unreachable.\n- Authors (arXiv 2312.07531): Soyong Shin, Juyong Kim, Eni Halilaj, Michael J. Black.\n- \"Combines SLAM camera angular velocity\": supported (\"exploits camera angular velocity estimated from a SLAM method together with human motion\"; a gyroscope can replace SLAM).\n- Contact-aware trajectory refinement: supported. Foot-ground contact probability is a network output (Fig. 2 caption).\n- \"Keeps feet planted on stairs\": not supported. The abstract mentions climbing stairs only as one of the diverse conditions handled.\n- MIT on the code: confirmed. SMPL required: confirmed. The LICENSE file covers code only and says nothing about model weights.\n\nTRAM\n- ECCV 2024 (ECVA listing; DOI 10.1007/978-3-031-73247-8_27). Authors: Yufu Wang, Ziyun Wang, Lingjie Liu, Kostas Daniilidis.\n- The abstract says TRAM \"robustifies SLAM to recover the camera motion in the presence of dynamic humans\" and uses the scene background to derive motion scale: supported.\n- The 60 percent figure exists only in arXiv v1 (26 Mar 2024): the abstract says \"reducing global motion errors by 60% from prior work\", and the introduction and Sec. 4.2 tie it to root trajectory error (RTE). The v2 abstract (2 Sep 2024) and the ECCV listing drop the figure (\"by a large margin\").\n- v1 Table 3 (EMDB subset 2) against WHAM, my calculation: RTE 8.4 to 3.1 (about 63 percent), WA-MPJPE100 166.1 to 76.4 (about 54 percent), W-MPJPE100 439.2 to 222.4 (about 49 percent). Cite 60 percent only as a v1 RTE figure.\n\nFor-us mapping\n1. Anime and fast blur are not evaluated in any of the three papers. WHAM says its AMASS training \"limit[s] generalization to motions that are out of distribution\". Sprints and dives are likely out of distribution, and the reference clips are stylised. GVHMR states no limitation for fast motion or blur. This is the main gap for the stated use.\n2. World trajectory: GVHMR's world translation is a cumulative sum of predicted root velocities. The arc is available, with drift over time. Plausible for a 1 to 2 second sprint or dive, but airtime is not validated.\n3. Contact frames: WHAM outputs a per-frame foot-ground contact probability. GVHMR predicts stationary probabilities for hands, toes and heels and uses them internally in post-processing; the paper does not say they are exported, so plant frames from GVHMR need code access or patching.\n4. Mac: the official code has no MPS path and the HF example uses device=\"cuda\". A Mac run means CPU or a GPU host, and the speed is unmeasured.\n5. Licence: GVHMR's LICENSE restricts use to \"educational, research and non-profit purposes only\", with commercial use by emailing the authors, and the HF weights card says \"gvhmr-non-commercial\". So \"research-only\" is right for GVHMR. For WHAM it is an overstatement: the code is MIT, and the real block is SMPL, whose homepage says it is for research with commercial licensing via smpl@max-planck-innovation.de. Whether motion extracted with these models inherits SMPL terms is a legal question the sources do not answer.\n6. The claim that the rejected Vee sprint and dive are \"mostly root-path and contact problems\" is an internal diagnosis. It is not sourced here and was not checked.",
+    "checked": [
+     "https://github.com/zju3dv/GVHMR (README fetched)",
+     "https://github.com/zju3dv/GVHMR/blob/main/LICENSE",
+     "https://arxiv.org/html/2409.06662v1 (fetched twice: paper text, Table 1, contact and output sections)",
+     "https://huggingface.co/ryanrudes/gvhmr",
+     "https://github.com/yohanshin/WHAM (README fetched)",
+     "https://github.com/yohanshin/WHAM/blob/main/LICENSE",
+     "https://arxiv.org/abs/2312.07531 (WHAM paper abstract, found by me; not in the claim's source list)",
+     "https://arxiv.org/html/2312.07531v2 (WHAM contact, stairs, limitation sections)",
+     "https://is.mpg.de/publications/wham-cvpr-2024 (bot-check, unreachable)",
+     "https://arxiv.org/pdf/2403.17346 (returned a binary JPEG, no text)",
+     "https://arxiv.org/abs/2403.17346 (title, authors, v1 and v2 dates, abstracts)",
+     "https://arxiv.org/html/2403.17346v1 (60 percent claims, Table 3)",
+     "https://www.ecva.net/papers/eccv_2024/papers_ECCV/html/1796_ECCV_2024_paper.php",
+     "https://smpl.is.tue.mpg.de/ (SMPL licence contact)",
+     "https://smpl.is.tue.mpg.de/modellicense (404)"
+    ],
+    "note": "Most citations exist and are attributed correctly (GVHMR SIGGRAPH Asia 2024, WHAM arXiv 2312.07531 with CVPR 2024 from the repo's citation block, TRAM ECCV 2024). Four things need fixing before this goes in the report: the 28 percent is my arithmetic from GVHMR's Table 1 (vs WHAM, WA-MPJPE100), not a stated paper figure; the 60 percent is TRAM v1 only and refers to root trajectory error; the \"community fork adds MPS\" claim is unsupported (the HF page says nothing of the kind, and the search was not run); and WHAM does not claim feet planted on stairs. The for-us section needs one major addition: none of the three is validated on anime or fast blur, and WHAM's own text flags out-of-distribution motion as a limit. The licence point holds for GVHMR but not for WHAM's MIT code. Not checked: the MPS fork, the is.mpg.de page (bot-blocked), the full SMPL licence text (the licence URL returned 404), TRAM's licence and code, and whether either repo exports contact labels."
+   }
+  },
+  {
+   "title": "Use video for event timing and let the procedural system author the body",
+   "what": "Creative synthesis. The user's praised Clyde locomotion is procedural (planted feet, pelvis turn and tilt, chest counter). A contact-aware tracker (WHAM's refinement, GVHMR) or a simple foot-velocity threshold on RTMW's foot keypoints can give per-foot plant and lift frames. Those few numbers are timing facts, and the body stays procedural, so the reference shapes cadence without becoming a 34-number blind copy.",
+   "evidence": "Brief's account of Clyde's procedural locomotion and its praise; contact-aware refinement from the WHAM repo and paper summary; foot keypoints from the RTMW paper. Not tested in this session.",
+   "sources": [
+    "https://github.com/yohanshin/WHAM",
+    "https://arxiv.org/html/2407.08634v1",
+    "file:///Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs"
+   ],
+   "for_us": "Add a contact-timing track to pose-to-clip output (per-foot plant and lift frames from ankle and toe velocity) and feed it into the same planted-foot path Clyde uses, parameterised per hero. Vee's sprint and dive would then inherit a real cadence. One dev-only experiment: compare a Tekken sprint against Vee's current sprint on contact timing frame by frame, using pose-read.mjs. Frame it as an experiment, because Vee's sprint was rejected before.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "None against the rules: the player still drives, and the body look stays stylised (rules 6 and 7). It changes how Vee's sprint is authored, so it needs the user's go-ahead as a test.",
+   "confidence": "medium",
+   "verification": {
+    "verdict": "partly",
+    "correction": "The core idea (take per-foot contact timing from video, keep the body procedural) is sound, but the sourcing is off, the premise about the repo's tracker is wrong, and the proposed signal is weaker than claimed.\n\nSOURCES\n1. RTMW (arXiv 2407.08634): exists. Authors Tao Jiang, Xinchen Xie, Yining Li (Shanghai AI Lab). It uses the 133-point COCO-WholeBody definition. The fetched text never names foot keypoints; the foot points come from the COCO-WholeBody spec, not from RTMW's text.\n2. WHAM: exists (arXiv 2312.07531; CVPR 2024 per the repo BibTeX). The repo README does not mention contact or contact-aware refinement; its only refinement is optional Temporal SMPLify. The \"contact-aware trajectory refinement\" appears in the arXiv abstract and Sec 3.2. Per that text, WHAM outputs a single contact probability p(t) per frame, not per-foot plant and lift frames, and the refinement updates root orientation and velocity. No input or output fps is given. So \"per-foot plant and lift frames from WHAM\" is unsupported.\n3. GVHMR (arXiv 2409.06662, SIGGRAPH Asia 2024) fits better than WHAM. Sec 1 says it predicts stationary labels for hands and feet that refine foot sliding and global trajectory. Sec 3.2 says it predicts stationary probabilities for hands, toes and heels and updates global translation frame by frame. The text is inconsistent (hands and feet vs hands, toes and heels; labels vs probabilities). The brief does not cite GVHMR as a source.\n\nREPO PREMISES\n4. The tracker is MediaPipe Pose Landmarker heavy (33 landmarks), not RTMW (dev/tools/ref_pose.py lines 5-6, 17-21). MediaPipe's 33-point set includes heel and foot-index points (29-32); that is from MediaPipe's documented topology, not checked in the repo. pose-to-clip.mjs reads only ankles (27/28) and never heel or toe.\n5. The world landmarks are hip-centred (\"in metres around the hips\", ref_pose.py line 6), so pose.json has no ground-relative translation. Stance cannot be detected as \"foot not moving over the ground\" from foot velocity alone: root-relative foot velocity equals minus the hip's world velocity, which is unknown, and camera-tracking sprint shots confound image-space hip motion. The usable signal is vertical: lowest-foot height and its vertical velocity (pose-to-clip already treats the lowest foot as ground, line 11). Lift and plant as height minima or vertical-velocity sign changes is feasible.\n6. Timing resolution: pose.json is 30 fps (dev/refs/victor_heat_smash/pose.json, resampled from a 46.3 fps source). The rush runs about 9.6 steps per second (anims.js GAITS comment; GDD.md line 129), so a step is about 0.10 s, roughly 3 frames. A plant or lift is then uncertain by about 33 ms, a third of a step. Frame-by-frame comparison at 30 fps is too coarse for the rush.\n\nARCHITECTURE\n7. Clyde's planted-foot path is moves.js gait() (line 114), with his own cadence (clyde.js line 1009, gaitRate). Vee's walk and sprint use the shared procRun, gaitAt and footAt in anims.js lines 355-400. Both are speed-driven: phase advances by gaitRate = pi*duty*v/A (anims.js line 376), which keeps the feet from skating (GDD.md line 125). Neither accepts a contact-event input. The GAITS rows already hold the knobs a contact track would set (duty, off, A, lift, over). The better mapping is to fit those few numbers per speed row from the reference. A measured schedule that breaks gaitRate's invariant would make feet skate, which GDD forbids.\n8. pose-to-clip already emits a timing block (handSpeedMs, holds, peaks; lines 127-133), hand-only. A foot track should extend that block.\n9. The \"34-number blind copy\" framing does not fit the file. It writes 26 channels per key (27 in CH, bR dropped, line 137) and one key per frame (every=1, line 125). The current tool is the per-frame copy the proposal wants to avoid.\n\nBRIEF CLAIMS\n10. Clyde's praise is supported: BOARD.md line 102 (\"its SO GOOD!\"), line 127 (\"the leg work is great too\"). The procedural model (planted feet, pelvis tilt pR, chest counter cYaw) is supported by rig.js line 16 and moves.js.\n11. \"Vee's sprint was rejected before\" is partly supported. The record shows criticism and rebuild, not rejection: FB-472 (\"Still not a fan of Vee's pose during any of the new extreme sprint\", FEEDBACK.md line 492); FB-557 (\"the running animation and pose still doesn't look as cool ... BE MORE CREATIVE!\", line 356); the bounding rows were removed (\"now her speed isn't sold as well\", anims.js line 363). The rejected item was the speed hit (FB-707, line 111), and the user preferred the thrust. BOARD.md line 27 keeps her sprint as work in progress.\n12. There is no Tekken sprint in dev/refs (only victor_heat_smash.mov, alienx, victor_heat_smash). The Tekken entry in RESEARCH.md line 522 is Victor's Heat Smash, a special move, not a sprint. The experiment needs a clip the user supplies.\n\nThe dev-only experiment framing is fine, but it should wait on the frame-rate and tracker questions above.",
+    "checked": [
+     "https://arxiv.org/html/2407.08634v1",
+     "https://github.com/yohanshin/WHAM",
+     "https://arxiv.org/abs/2312.07531",
+     "https://arxiv.org/html/2312.07531v2 (model summary of the page, not verbatim)",
+     "https://arxiv.org/pdf/2312.07531 (binary, no readable text)",
+     "https://arxiv.org/abs/2409.06662",
+     "https://arxiv.org/html/2409.06662v1 (model summary, not verbatim)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs (lines 4, 11, 52, 64-65, 98, 116, 125, 127-137)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/ref_pose.py (lines 5-6, 17-21)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/refs/victor_heat_smash/pose.json (fps 30, 93 frames)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/js/anims.js (lines 355-400, 432, 363)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/js/moves.js (line 114)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/js/heroes.js (line 23)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/js/clyde.js (line 1009)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js (line 16)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/GDD.md (lines 125, 129)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/BOARD.md (lines 27, 102, 127)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/FEEDBACK.md (lines 111, 356, 492)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/RESEARCH.md (line 522)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/refs/ (directory listing)"
+    ],
+    "note": "Partly supported. The sources exist and the WHAM contact refinement is real (per the arXiv abstract/Sec 3.2 summary), but the WHAM repo does not support it and WHAM does not output per-foot plant/lift frames. GVHMR is the closer fit (per-joint stationary labels for toes and heels). The biggest technical flags: the repo uses MediaPipe, not RTMW; world landmarks are hip-centred, so stance needs camera compensation; 30 fps is too coarse for rush cadence; and the gait takes no contact input, so fit duty/off per speed row instead. Quotes come from WebFetch summaries and were not checked verbatim. The RTMW foot-keypoint table, GVHMR's thresholds, and the WHAM full text were not verified."
+   }
+  },
+  {
+   "title": "Multi-person estimators for co-op parry exchanges: CoMotion (Apple) and PromptHMR",
+   "what": "CoMotion (arXiv 2504.12186, Apple's ml-comotion repo) tracks multiple people in 3D from one monocular stream: a per-frame detection pass plus a learned pose update that carries identities through occlusion without a separate matching step. Trained on pseudo-labels from many image and video sets. The repo says a pre-compiled CoreML build of the detector runs on macOS. Outputs are per-frame SMPL pose files (.pt), a rendered video and MOT boxes, and it needs the neutral SMPL v1.1.0 model downloaded separately. PromptHMR (CVPR 2025) takes the whole image with box, mask or text prompts (select a performer by a face-sized box) and gives temporally consistent video output, based on SMPL.",
+   "evidence": "Fetched ml-comotion repo README; CoMotion abstract (arXiv listing); PromptHMR arXiv abstract and CVPR listing.",
+   "sources": [
+    "https://arxiv.org/pdf/2504.12186",
+    "https://github.com/apple/ml-comotion",
+    "https://arxiv.org/abs/2504.06397v1",
+    "https://openaccess.thecvf.com/content/CVPR2025/html/Wang_PromptHMR_Promptable_Human_Mesh_Recovery_CVPR_2025_paper.html"
+   ],
+   "for_us": "Co-op first (rule 11): a two-performer sparring clip gives two tracked bodies with identity kept through contact. That is the reference a two-player parry timing needs, and CoMotion's CoreML path runs on the Mac without NVIDIA. Use it for timing and spacing of both characters, not for copying bodies.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "SMPL licence applies (non-commercial). CoMotion's code licence (LICENSE.md) and weight licence (LICENSE_MODEL.md) were not read. PromptHMR's licence was not read.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Licence wall for body models and training data (decision-critical)",
+   "what": "SMPL Model License: non-commercial research, education or artistic work; commercial use needs a Max Planck or Meshcapade licence, and building it into a commercial product or service is barred. SMPL-X: non-commercial scientific research, with permission to modify. SMPL-Body is CC BY 4.0 but drops the shape blendshapes. AMASS: non-commercial. Motion-X: CC BY-NC-SA, with parts built from AMASS and HumanML3D. Sapiens pose checkpoints: CC BY-NC 4.0. NLF pretrained models: non-commercial research (its code is MIT). NVIDIA GEM (GENMO): NVIDIA OneWay Noncommercial License. BEDLAM and BEDLAM2.0: PS:License 1.0, gated, research use, no redistribution, and no military, surveillance or pornographic use. Clean candidates: MediaPipe Pose (code Apache-2.0, page content CC BY 4.0; model file licence not read), Apple Vision (system framework), and MMPose RTMW (Apache per a third-party card; verify).",
+   "evidence": "Licence pages for SMPL (spec.is.tue.mpg.de), SMPL-X model licence, AMASS licence page, the Motion-X paper, the Sapiens model card, the NLF README, the GEM README, the BEDLAM2.0 listing, and Google's MediaPipe docs.",
+   "sources": [
+    "https://spec.is.tue.mpg.de/license.html",
+    "https://smpl-x.is.tue.mpg.de/modellicense.html",
+    "https://amass.is.tue.mpg.de/license.html",
+    "https://arxiv.org/pdf/2307.00818",
+    "https://huggingface.co/facebook/sapiens-pose-1b-torchscript",
+    "https://github.com/isarandi/nlf",
+    "https://github.com/NVlabs/GENMO",
+    "https://is.mpg.de/code/bedlam2-0-synthetic-humans-and-cameras-in-motion",
+    "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker",
+    "https://meshcapade.notion.site/The-SMPL-Model-Licenses-2144560e54388085af5eff111fcdf266"
+   ],
+   "for_us": "Our current MediaPipe path is probably the only clean one in the stack, so keep it for anything that could ship as clip data. Treat every SMPL-family or non-commercial tool as a research oracle only, and do not commit derived keys until the user decides, ideally after Max Planck or the rights holders say whether derived joint data counts as the licensed model. A public PWA is not clearly a commercial service, but no source settles it.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Ties directly to the open question on third-party motion data in the brief. Flagged, not assumed.",
+   "confidence": "high",
+   "verification": {
+    "verdict": "partly",
+    "correction": "Most of the licence wall holds, but the claim is partly wrong or unverified in five places.\n\nCONFIRMED\n- SMPL (spec.is.tue.mpg.de/license.html): use is limited to non-commercial scientific research, education or artistic projects. \"Any other use, in particular any use for commercial purposes, is prohibited.\" Incorporation \"in a commercial product\" and use \"in a commercial service\" are barred. Commercial enquiries go to ps-license@tue.mpg.de; the page does not mention Meshcapade. Page shows no version date.\n- SMPL-X (smpl-x.is.tue.mpg.de/modellicense.html): non-commercial scientific research; modification is permitted; commercial use is prohibited; \"commercial licensing through Meshcapade.com\" is named. So \"Max Planck or Meshcapade\" is supported in aggregate.\n- AMASS (amass.is.tue.mpg.de/license.html): non-commercial only. It also says the dataset may not be used \"to train methods/algorithms/neural networks/etc. for commercial use\". Commercial enquiries go to ps-license@tue.mpg.de.\n- Sapiens (huggingface.co/facebook/sapiens-pose-1b-torchscript): licence field is CC BY-NC 4.0. Only this checkpoint was checked.\n- NLF (github.com/isarandi/nlf): README says the pretrained models are \"available for noncommercial research use under Releases\". The code is labelled MIT; the LICENSE file was not opened.\n- GENMO (github.com/NVlabs/GENMO): README names the \"NVIDIA OneWay Noncommercial License\" for the code.\n- SMPL-Body (smpl.is.tue.mpg.de/bodylicense.html): CC BY 4.0, and it \"excludes the shape blendshapes\". This matches the claim.\n- BEDLAM (bedlam.is.tue.mpg.de/license.html and the main page): non-commercial research, education or artistic use only; no redistribution beyond one archive copy; \"commercial, pornographic, military, or surveillance\" use prohibited; access requires accepting the agreement. The page calls itself a \"Data & Software Copyright License\", not PS-License 1.0.\n- MediaPipe docs (developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker): page content CC BY 4.0; code samples Apache 2.0. The GitHub repo (github.com/google-ai-edge/mediapipe) shows Apache-2.0.\n\nWRONG OR NARROWER\n- Motion-X: the CC BY-NC-SA licence is on the project page (motion-x-dataset.github.io), not in the cited arXiv paper. The arXiv abstract and metadata have no dataset licence (the \"view license\" link is arXiv's distribution licence). The project page says \"CC BY-NC-SA\" with no version number. It lists AMASS as a source; it does not mention HumanML3D.\n- GENMO: the README gives the licence for the code only. The checkpoint's licence is not stated, so \"NVIDIA OneWay Noncommercial License\" covering the weights is an inference.\n- \"PS:License 1.0\" does not appear in any page I could open (the BEDLAM page uses its own name).\n\nUNVERIFIED\n- BEDLAM2.0: the is.mpg.de page returned a bot-check interstitial and never loaded. The BEDLAM page mentions BEDLAM2.0 only as a NeurIPS 2025 acceptance, with no licence terms. Its gating, licence and the three use exclusions are not confirmed.\n- MediaPipe model files (.task bundles): the docs say nothing about their licence. \"Clean\" is therefore unproven at the model-file level, and the training data is unknown.\n- MMPose: the code is Apache 2.0 (README). The README does not state the licence of the RTMW weights, and the training datasets' licences were not checked.\n\nFOR-US MAPPING PROBLEMS\n- \"Treat every SMPL-family tool as research oracle only\" is too broad. SMPL-Body is CC BY 4.0 by its own page. The same page says the Max Planck Society owns patents on the technology disclosed. CC BY 4.0 is a copyright licence, and whether those patents limit use is a question for MPG. SMPL-Body also has no shape blendshapes, so it may cover only part of what a rig needs.\n- Derived joint data: none of the pages read settles whether keyframes fitted with these models count as the licensed model. The AMASS training ban and the SMPL \"commercial product\" bar are the relevant wording, and both need the rights holders' answer.\n- The \"public PWA is not clearly commercial\" point is correct as stated: no page defines commercial use. The non-commercial grants do include \"artistic projects\", which is relevant, but whether a monetised or sold game counts is not defined in these sources.\n- Technically, MediaPipe Pose outputs 33 landmarks, not a body mesh or joint rotations. A channel-based rig needs its own landmark-to-rotation solver. That keeps the body-model licence out of shipped clip data, provided the model-file licence is also cleared.",
+    "checked": [
+     "https://spec.is.tue.mpg.de/license.html",
+     "https://smpl-x.is.tue.mpg.de/modellicense.html",
+     "https://amass.is.tue.mpg.de/license.html",
+     "https://arxiv.org/pdf/2307.00818 (fetch failed: size limit)",
+     "https://arxiv.org/abs/2307.00818",
+     "https://motion-x-dataset.github.io/",
+     "https://huggingface.co/facebook/sapiens-pose-1b-torchscript",
+     "https://github.com/isarandi/nlf",
+     "https://github.com/NVlabs/GENMO",
+     "https://is.mpg.de/code/bedlam2-0-synthetic-humans-and-cameras-in-motion (bot-check interstitial, no content)",
+     "https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker",
+     "https://meshcapade.notion.site/The-SMPL-Model-Licenses-2144560e54388085af5eff111fcdf266 (no content)",
+     "https://github.com/pixelite1201/BEDLAM",
+     "https://bedlam.is.tue.mpg.de/",
+     "https://bedlam.is.tue.mpg.de/license.html",
+     "https://smpl.is.tue.mpg.de/",
+     "https://smpl.is.tue.mpg.de/bodylicense.html",
+     "https://github.com/open-mmlab/mmpose",
+     "https://github.com/google-ai-edge/mediapipe"
+    ],
+    "note": "Partly confirmed. The non-commercial wall for SMPL, SMPL-X, AMASS, the Sapiens 1b checkpoint, NLF models and GENMO code is real and sourced. The main gaps: Motion-X's licence sits on its project page rather than the cited paper; BEDLAM2.0 and the MediaPipe and RTMW model-file licences are unconfirmed; and the \"treat every SMPL-family tool as research only\" mapping ignores that SMPL-Body is CC BY 4.0 (with a patent caveat). Two WebSearch calls (SMPL-Body and BEDLAM2.0 licence) were not run: the tool reported its per-turn search budget as used up, so I did not work around it. Those two points were checked only through direct fetches of the official pages, and the BEDLAM2.0 licence remains open."
+   }
+  },
+  {
+   "title": "Converting SMPL-family or any skeleton into our 42 channels: measure rotations, not positions",
+   "what": "pose-to-clip measures each channel from world landmark positions (y flipped to y-up), solves the rig, then reports cm error per joint and any IK reach failures. SMPL-family output carries local rotations per joint as well as positions. SMPL has 24 joints: pelvis, hips, three spine joints, knees, ankles, foot (toe base), neck, collars, head, shoulders, elbows, wrists, hands. SMPL-X adds finger joints. (Joint layout from background knowledge; not checked this session.)",
+   "evidence": "Local read of dev/tools/pose-to-clip.mjs (header and channel measurement). Joint layout is background knowledge. SMPL-X finger joints are confirmed by the SMPL-X licence and model descriptions in search results.",
+   "sources": [
+    "file:///Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs",
+    "https://smpl-x.is.tue.mpg.de/modellicense.html"
+   ],
+   "for_us": "Measure rotations wherever the rig has a rotation channel. Pelvis rotation gives hip yaw, lean and roll. The three spine joints collapse into the one straight torso (the rig cannot use the extra joints). Neck and head give hdP and hdY; the rig has no head roll, so drop it and say so. Foot rotation gives tR and tL. Elbow rotation about the forearm gives the elbow pole twist. Wrist positions give rR, aR and yR. Rotation-based measurement is less sensitive to the performer's bone lengths than positional measurement. SMPL-X finger joints would supply the hand shape the rig lacks (open hand versus fist), but no channel exists yet. Blade stays a guess: keep --blade and add a two-click annotation (tsuba and tip) on key frames.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "The converter is dev-only. SMPL licence applies to the origin of the rotation data (see the licence finding).",
+   "confidence": "medium",
+   "verification": {
+    "verdict": "partly",
+    "correction": "The SMPL facts hold, but the FOR US mapping and the local description do not.\n\nSupported: SMPL has 24 joints in the listed order (pelvis, left/right hip, spine1, knees, spine2, ankles, spine3, feet, neck, collars, head, shoulders, elbows, wrists, hands). Per-joint rotations are real: body_pose is axis-angle with 23 body joints (23 x 3), plus a global_orient. SMPL-X has K = 54 joints including neck, jaw, eyeballs and fingers.\n\nWrong or unsupported:\n1. There is no SMPL path in the repo. A repo-wide search for \"smpl\" returns nothing. dev/tools/ref_pose.py runs MediaPipe Pose Landmarker (33 landmarks, positions only). \"Converting SMPL-family into our 42 channels\" is a proposal, not what pose-to-clip.mjs does.\n2. The header (\"measures every rig channel\") and the WHAT line overstate coverage. rig.js has 42 channels; pose-to-clip measures 26 from positions. hx, hz, cLean, lY, lP, sq, flip, pR, tR, tL, fRa, fLa, sR, sL, bK and bR are constants or defaults (pose-to-clip.mjs:92 and :116).\n3. \"The three spine joints collapse into one straight torso (the rig cannot use the extra joints)\" is wrong. The rig has two torso segments: hip-level lean/roll/yaw plus chest-level cYaw and cLean, with lean = p.lean + p.cLean (rig.js:275). Spine1 to spine3 should split into a lower and an upper part. pose-to-clip currently zeroes cLean (pose-to-clip.mjs:116).\n4. \"Pelvis rotation gives hip yaw, lean and roll\" is partly wrong. The pelvis's sideways tilt maps to the rig's pR channel (rig.js:16-18), not torso roll. The tool measures torso lean and roll from the hips-to-shoulders vector (pose-to-clip.mjs:60-63), which in SMPL is the accumulated pelvis-to-spine chain, not the pelvis alone.\n5. \"Elbow rotation about the forearm gives the elbow pole twist\" is wrong. The rig's eR/eL is the IK pole turn about the shoulder-to-hand line (rig.js:14). pose-to-clip derives it from the upper-arm direction (pose-to-clip.mjs:82). In forward kinematics a joint's own rotation cannot move that joint, so the pole comes from the shoulder and upper-arm chain. Forearm rotation is forearm twist, and the 42 channels have no forearm-twist channel.\n6. Feet: tR/tL is foot pitch and fRa/fLa is the foot's turn off the body's facing (rig.js:16-18). The claim omits fRa/fLa, and the tool measures neither. The tool reads only the ankles (landmarks 27/28), not the heel or foot-index landmarks (29-32), which are the natural source for pitch.\n7. The SMPL-X finger claim cites the wrong source. The licence page does not mention joints. The SMPL-X GitHub README (K = 54, including fingers) and the SMPL-X site (\"fully articulated hands\") do support it.\n8. The bone-length argument is only partly new. The tool already copies bone directions and scales them to our lengths (pose-to-clip.mjs:66-70). With MediaPipe input there are no rotations to read, so \"measure rotations\" here means \"measure directions\" from the same positions.\n9. Head: \"neck and head give hdP and hdY; no head roll, drop it\" is correct (no hdR in rig.js). The tool derives them from the ear midpoint against the shoulder centre (pose-to-clip.mjs:79), not from neck or head joints.\n10. Blade: the recommendation is fine. Note that bR is hard-coded to 0 and bK is not measured.\n11. Minor: W flips z as well as y (pose-to-clip.mjs:52).\n\nCorrected claim: SMPL-family input would give real per-joint rotations, and our rig needs them mapped as: pelvis yaw and pR; spine1 to the hip-level lean and roll, spine2 and spine3 to cYaw and cLean; neck and head to hdP and hdY (no roll); ankle pitch and turn to tR/tL and fRa/fLa; elbow pole from the upper-arm chain; forearm twist dropped and said so. None of this exists in the repo yet.",
+    "checked": [
+     "file:///Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs (full read; lines 1-30, 52, 53-63, 66-70, 79, 82, 92, 98, 116, 138-143; grep for landmarks 29-32: none)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/ref_pose.py (grep; header lines 5-6, 17-21, 49-51)",
+     "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js (lines 1-30 read; CHANNELS list at line 13 = 42 names; channel comments lines 14-21; line 275 lean = p.lean + p.cLean)",
+     "repo-wide rg for 'smpl' (zero hits)",
+     "https://smpl-x.is.tue.mpg.de/modellicense.html (fetched: licence only, no joint or finger content)",
+     "https://smpl-x.is.tue.mpg.de/ (fetched: 'fully articulated hands'; no joint count)",
+     "https://smpl.is.tue.mpg.de/ (fetched: no 24-joint list, no parameterization)",
+     "https://github.com/vchoutas/smplx (fetched README: K = 54 joints incl. neck, jaw, eyeballs, fingers)",
+     "https://raw.githubusercontent.com/vchoutas/smplx/main/smplx/joint_names.py (fetched: SMPL_JOINT_NAMES, 24 entries in the order claimed)",
+     "https://raw.githubusercontent.com/vchoutas/smplx/main/smplx/body_models.py (fetched: body_pose axis-angle, NUM_BODY_JOINTS = 23, global_orient)",
+     "https://arxiv.org/abs/1904.05866 (fetched: 'fully articulated hands'; no joint count)",
+     "https://arxiv.org/pdf/1904.05866 (fetched but binary/unreadable, no text)",
+     "https://files.is.tue.mpg.de/black/papers/SMPL2015.pdf (not read: exceeded the 10 MB fetch limit)"
+    ],
+    "note": "Checked the claim against the local tool, rig.js and the SMPL and SMPL-X sources. Web search was unavailable this turn (per-turn budget already used), so no new searches were run and the SMPL paper itself (Loper et al. 2015) and the SMPL-X paper text were not read. The 24-joint list and the axis-angle parameterization come from the smplx reference implementation, a secondary source. The strongest refutations are the elbow mapping (forward-kinematics argument plus pose-to-clip.mjs:82), the spine-collapse reason (rig.js:275 and the cLean channel), and the \"every channel\" overstatement (26 of 42 measured). The SMPL-X finger fact stands, but the cited licence page does not support it. Nothing was built or changed in the repo."
+   }
+  },
+  {
+   "title": "Dense curves to editable keys: Cascadeur's unbaking and inbetweening as the product precedent",
+   "what": "Cascadeur's video mocap (experimental since 2023.1) detects key body poses from footage and applies them to a rig, and it was described as slow. Its 2025.1 Animation Unbaking converts baked animation into keys and chooses keyframes and interpolation intervals at a precision the user sets. Its AI inbetweening fills frames between keys, up to 88 frames between neighbouring keys. Both treat the reference as a key set to edit, not a frame-by-frame copy.",
+   "evidence": "Cascadeur's blog and release-note summaries, plus a 2025.1 renderu news item (secondary sources; the tolerance-based key reduction itself is standard practice and was not sourced this session).",
+   "sources": [
+    "https://cascadeur.com/ru/blog/general/cascadeur-20231-introduces-finger-autoposing-video-mocap-and-macos-version",
+    "https://renderu.com/en/news/post/26607"
+   ],
+   "for_us": "Our evaluator is a monotone cubic per channel through keys, so a key-reduction tool can emit the smallest key set that reproduces the dense reference within per-channel tolerances (for example 1 degree and 0.5 cm), proposing new keys where the error peaks. The orchestrator then edits 8 to 12 keys using pose-read and pose-sheet instead of writing from nothing. Add stylisation as explicit operators on those keys: amplitude scale about neutral for extremes, holds at anticipation, a 2-frame action, and an automatic breakdown (ABCA) pose at the recovery midpoint. This attacks the blind-authoring bottleneck directly.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "Rule 7 applies: a literal reference reads as mocap, so the stylisation operators are required, not optional. No conflict with rule 8, since there are no on-twos.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Capture conditions: blur, frame rate and phone-lens perspective",
+   "what": "Human from Blur (arXiv 2303.17209) estimates pose from heavily blurred frames by test-time optimisation, with sub-frame timing and no large annotated training set. BEDLAM2.0 renders about 56.3 million temporal subframes with camera-shake modifiers and a separate unblurred depth pass (research licence). CameraHMR (arXiv 2411.08128) predicts field of view from a people-centric image and refits with a perspective camera, because weak-perspective assumptions bias scale and shape at close range. No 2024 to 2026 paper was found that makes SMPL-family estimators robust to blur on fast action.",
+   "evidence": "Abstracts and listings for Human from Blur, BEDLAM2.0 and CameraHMR; the blur search returned no direct 2025 result.",
+   "sources": [
+    "https://ar5iv.labs.arxiv.org/html/2303.17209",
+    "https://arxiv.org/pdf/2511.14394",
+    "https://arxiv.org/html/2411.08128v1"
+   ],
+   "for_us": "A 2-frame strike and the one-frame smear cannot be measured at 30 fps. Film references at 120 or 240 fps (iPhone slow motion), take keys from the sharpest frames (a sharpness score such as Laplacian variance, from background knowledge), and read the phone's focal length from the file metadata, since close-range wide-lens distortion is the CameraHMR problem. Keep the game at 60 fps: this is capture, not playback, so rule 8 is untouched.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Commercial and cheap video-mocap services",
+   "what": "Move One (Move.ai): single camera mapped to a custom model; price reports conflict ($99 per year with a $50 academic rate per AWN, versus $18 per seat per month per FitGap). Rokoko Video: single camera, FBX export, free plan capped at 15 seconds (secondary review). DeepMotion Animate 3D: body, hands and face; about 1 credit per second with 25 free credits per month; the free tier is personal non-commercial; exports FBX, BVH, GLB and MP4 (secondary). RADiCAL: browser-based single-camera capture, FBX via Radical Core, finger-tracking beta, and a free tier of 24 hours per year (undated article). Cascadeur: video mocap experimental, Pro from $25 per month (2023 article).",
+   "evidence": "Secondary review and comparison sites; the sources disagree on several prices.",
+   "sources": [
+    "https://www.awn.com/tag/markerless-motion-capture",
+    "https://us.fitgap.com/products/009161/move-ai",
+    "https://www.neolemon.com/blog/best-ai-motion-capture-tools-for-character-animation",
+    "https://www.renderhub.com/3d/news-251215",
+    "https://www.cgchannel.com/2024/08/radical-now-supports-real-time-finger-tracking/"
+   ],
+   "for_us": "Each returns skeletal FBX or BVH, which still needs the same converter, so none removes work. Their estimators have no benchmark we can read. Useful only for quick, non-shipping comparisons, such as DeepMotion's free personal tier or Cascadeur's key extraction on an offline reference.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Free tiers are non-commercial. Output rights for a commercial game were not read.",
+   "confidence": "low"
+  },
+  {
+   "title": "Anime and non-photoreal inputs: no ground-truth result found; VidAnimator is the closest loop",
+   "what": "No 2024 to 2026 paper was found that lifts 3D poses from anime footage and checks them against ground truth. Closest: Shuhong Chen's 2024 UMD dissertation includes transfer learning for pose estimation of illustrated characters (2D or 3D not clear from the snippet). VidAnimator (arXiv 2508.01878, August 2025) retargets one-camera human video onto stylised 3D characters, humanoid and non-humanoid, with keyframe selection and a joint editor with previews. Zero-Shot Pose Transfer for unrigged stylised characters (CVPR 2023) is cited there but was not read.",
+   "evidence": "arXiv abstract and HTML for VidAnimator; UMD DRUM record for the dissertation; search results for the anime queries.",
+   "sources": [
+    "https://arxiv.org/abs/2508.01878v1",
+    "https://arxiv.org/html/2508.01878v1",
+    "https://drum.lib.umd.edu/items/1a66c8ee-c4f0-4fae-9894-af4dc5407a0c"
+   ],
+   "for_us": "Keep the anime look as the target, not the input. Film a performer in the game's dark, rim-lit look so the estimator sees a human, and treat anime clips as timing references only, with their copyright unresolved. VidAnimator's keyframe-and-editor loop has the same shape as ours (video to keys to edit) and is worth reading in full.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "Copyright of third-party anime footage: ask the user before using it for anything beyond personal study.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Single-image full-body with hands and feet: SAM 3D Body (Meta)",
+   "what": "Promptable single-image mesh recovery (arXiv 2602.15989) estimating body, feet and hands on the Momentum Human Rig (MHR), which separates skeleton from surface shape. It accepts 2D keypoints and masks as prompts. Code and checkpoints are under the SAM License; weights are gated behind an accept form. It is single-image only, and no BVH or FBX export is mentioned.",
+   "evidence": "Fetched the sam-3d-body GitHub repo; arXiv listing from search results.",
+   "sources": [
+    "https://github.com/facebookresearch/sam-3d-body",
+    "https://arxiv.org/pdf/2602.15989"
+   ],
+   "for_us": "A per-frame second opinion for hands and feet on the key frames the orchestrator picks (sharpest and most extreme). Its skeleton-shape separation may map more naturally onto our rig than SMPL does; that is unverified. Test it on key frames only, since it cannot track through a move.",
+   "potential": "medium",
+   "cost": "medium",
+   "conflicts": "SAM License terms were not read. One third-party blog says the rig component has a permissive commercial licence; this is unverified.",
+   "confidence": "low"
+  },
+  {
+   "title": "Constrained generation for in-betweens and occluded frames: NVIDIA GEM (formerly GENMO)",
+   "what": "GENMO (ICCV 2025, renamed GEM in December 2025) frames estimation as constrained generation that mixes regression and diffusion, so output must match observed inputs (monocular video, 2D keypoints, text, audio, 3D keyframes) while still generating plausible motion for missing parts. GEM-SMPL (March 2026) outputs global and in-camera SMPL parameters. It needs CUDA (cu124 PyTorch). Licence: NVIDIA OneWay Noncommercial.",
+   "evidence": "Fetched the NVlabs GENMO README; arXiv HTML listing for the ICCV 2025 paper.",
+   "sources": [
+    "https://github.com/NVlabs/GENMO",
+    "https://arxiv.org/html/2505.01425v1"
+   ],
+   "for_us": "The transferable part is the contract: generated in-betweens must hit the orchestrator's keys, the same contract our key-to-key evaluator enforces, but learned rather than hand-made. Research-only and GPU-bound, so no shipping path and no Apple path for now.",
+   "potential": "low",
+   "cost": "large",
+   "conflicts": "Non-commercial licence; NVIDIA GPU required.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Meta Sapiens as an offline judge for feet and hands",
+   "what": "Sapiens pose checkpoints give 308 keypoints (body, face, hands, feet) from a 1024x768 input, licensed CC BY-NC 4.0. The Sapiens2 paper (arXiv 2604.21681) claims 82.3 mAP on hard dense 308-point poses for its largest model (author's claim, from a search snippet).",
+   "evidence": "Fetched the Sapiens pose-1b model card; Sapiens2 listing in search results.",
+   "sources": [
+    "https://huggingface.co/facebook/sapiens-pose-1b-torchscript",
+    "https://arxiv.org/pdf/2604.21681"
+   ],
+   "for_us": "A non-shipping judge for foot and hand placement on reference frames, as a second opinion beside RTMW and MediaPipe. Not for shipping keys, because of the licence.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "Non-commercial licence.",
+   "confidence": "medium"
+  }
+ ],
+ "searched": [
+  "WebSearch: GVHMR gravity-view world-grounded human motion recovery SIGGRAPH Asia 2024",
+  "WebSearch: WHAM world-grounded humans with accurate motion CVPR 2024 github",
+  "WebSearch: TRAM global trajectory and motion of 3D humans from in-the-wild videos camera SLAM",
+  "WebSearch: PromptHMR promptable human mesh recovery 2025 arxiv",
+  "WebSearch: CameraHMR aligning people with perspective human mesh recovery",
+  "WebSearch: Neural Localizer Fields NLF human mesh recovery github license",
+  "WebSearch: RTMW real-time whole-body pose estimation 3D hands feet keypoints arxiv",
+  "WebSearch: Meta Sapiens human foundation model 308 keypoints 2D pose estimation Apple license",
+  "WebSearch: anime character 3D pose estimation from cartoon animation video mocap research",
+  "WebSearch: human pose estimation motion blur fast motion monocular video mesh recovery 2025",
+  "WebSearch: SMPL body model license commercial use Max Planck terms non-commercial research",
+  "WebSearch: SMPLer-X scaling up expressive human pose shape estimation NeurIPS 2024",
+  "WebSearch: Move.ai video mocap pricing markerless Move One Rokoko Video DeepMotion Animate 3D comparison 2026",
+  "WebSearch: Cascadeur AI video to animation import pose estimation keyframes",
+  "WebSearch: 4D Humans HMR 2.0 tracking humans in videos 3D pose ViTDet github license",
+  "WebSearch: Apple Silicon MPS CoreML human pose estimation 3D body mesh real-time iPhone Vision framework body pose 3D",
+  "WebSearch: ViTPose whole-body 133 keypoints foot keypoints sports dance mocap comparison MediaPipe BlazePose world landmarks limitations",
+  "WebSearch: Radical video motion capture markerless app stylized character animation 2025",
+  "WebSearch: CoMotion concurrent multi-person 3D human motion capture Apple machine learning research",
+  "WebSearch: SAM 3D Body promptable human mesh recovery Meta license github",
+  "WebSearch: GENMO generalist human motion model NVIDIA video to motion SMPL 2025",
+  "WebSearch: synthetic human dataset BEDLAM motion blur training 3D pose estimation license research only",
+  "WebSearch: stylized cartoon character motion retargeting from human video pose lifting non-photorealistic avatar 2025 arxiv",
+  "WebSearch: AMASS dataset license motion capture SMPL-H usage terms commercial Motion-X dataset license",
+  "WebFetch: https://github.com/zju3dv/GVHMR",
+  "WebFetch: https://github.com/yohanshin/WHAM",
+  "WebFetch: https://arxiv.org/html/2407.08634v1",
+  "WebFetch: https://github.com/isarandi/nlf",
+  "WebFetch: https://huggingface.co/facebook/sapiens-pose-1b-torchscript",
+  "WebFetch: https://developer.apple.com/documentation/vision/humanbodypose3dobservation (title only) and .md (full)",
+  "WebFetch: https://developers.google.com/edge/mediapipe/solutions/vision/pose_landmarker (after redirect)",
+  "WebFetch: https://github.com/apple/ml-comotion",
+  "WebFetch: https://github.com/NVlabs/GENMO",
+  "WebFetch: https://github.com/facebookresearch/sam-3d-body",
+  "Local read (read-only): /Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs (head only)"
+ ],
+ "gaps": "The WebSearch budget ran out after 24 successful searches; the harness refused the rest because the limit is shared across agents in this turn. Five planned queries were not run: an anime or cartoon keypoint dataset search, keyframe-reduction (RDP-style) literature, foot-skate cleanup literature, Plask pricing, and Meshcapade MoCapade pricing. Twelve primary sources were fetched (listed in searched). Unverified or unread: the GVHMR checkpoint licence (not stated on its page); the CoMotion code and weight licence texts; the SAM License terms; the MMPose and RTMW weight licences; the PromptHMR licence; TRAM code status; the Apple JointName list and any Vision 3D accuracy numbers (the joint list was not retrieved from the doc page); whether any tool has been measured on blurred or anime input (no benchmark found); the Cascadeur keyframe details, which rest on news summaries; and the DeepMotion, Move One and Rokoko prices, which conflict between sources. Background knowledge, not checked this session: the SMPL 24-joint order, the sharpness metric, the key-reduction method and the rig-to-SMPL mapping details. I read dev/tools/pose-to-clip.mjs (read-only) for the current channel measurement; I did not run any scenario, browser, the game or the run tool, and I edited nothing.",
+ "questions_for_user": [
+  "Will Counterstance ever earn money or run ads, even a donate button? If yes, the SMPL family, NVIDIA GEM, Sapiens and BEDLAM routes stay closed for anything that ships, and MediaPipe plus Apple Vision remain the shipping-safe path.",
+  "Can you, or a sparring partner, film reference moves on an iPhone at 120 or 240 fps in the game's dark, rim-lit look? That would replace third-party clips, whose copyright has not been settled."
+ ]
+}

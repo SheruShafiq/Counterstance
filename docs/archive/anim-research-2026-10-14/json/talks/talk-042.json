@@ -1,0 +1,192 @@
+{
+ "talk": "\u300e\u52d5\u304d\u304c\u5c0f\u3055\u3044\u3001\u30ad\u30ec\u304c\u306a\u3044\u3001\u30dd\u30fc\u30ba\u304c\u6c7a\u307e\u3089\u306a\u3044\u3001\u30aa\u30ea\u30b8\u30ca\u30ea\u30c6\u30a3\u304c\u306a\u3044\u2026\u2026\u30a4\u30f3\u30b2\u30fc\u30e0\u30a2\u30cb\u30e1\u30fc\u30bf\u30fc\u306e\u304a\u60a9\u307f\u51e6\u65b9\u7b8b\u300f, \u77f3\u9ed2\u6b63\u9686 (independent; ex-Namco motion design on early Tekken and Soul Calibur), CEDEC 2025, 24 July 2025. Substitute: no CEDEC session on Nioh or Team NINJA animation exists (see summary).",
+ "read": "article/summary",
+ "summary": "The requested talk, a Nioh or Team NINJA motion session with martial-arts mocap, does not exist on CEDiL. I scanned all 3,136 CEDiL sessions (157 listing pages, every session page). \u4ec1\u738b appears in one session only, as a speaker biography in the 2025 Rise of the Ronin talk (view 3151), whose summary is about open-world level design. The web search tools were blocked (DuckDuckGo 403, Brave empty, Bing unrelated). The talk I read in full is the closest match for animation craft: Ishiguro's 2025 session on small motion, missing kire, poses that do not land and no originality. Those are the same problems as our measured gap. I read it through the 4Gamer write-up (a detailed article covering the talk's core ideas) and the CEDiL summary. The lecture exists on YouTube, but the caption endpoint returned 429 on every retry and the transcript API is blocked from this IP, so no transcript was read. The case-by-case fixes and the six ideation methods are only in the slides, which need a CEDiL login. The talk's core: every action has preparation, main and follow-through phases that must fuse and be sized to the move; force travels along a kinetic chain; a deliberately delayed wind-up is what reads as kire; posing uses an extend-versus-contract vocabulary; unphysical models need a stated force path and tension logic; an animation design concept has three layers (physics floor, character acting, exaggeration) under game constraints; feedback should name a layer and a number; ideas come from forced combination of element lists filtered for readability, relatability and cost. Limits: the write-up has no millisecond or frame values, so every delay and threshold must be measured on approved clips. Two related talks are the most rig-relevant leads: Koei Tecmo's full-body IK with a mechanical interpolation layer (CEDiL 1120), and Team NINJA's own 2025 talk (summary only).",
+ "findings": [
+  {
+   "title": "Every action is three phases (prep, main, follow-through); phases must fuse and be sized to the move",
+   "what": "Any motion splits into a preparation phase, a main phase and a follow-through; the throw is the example. Adjacent phases should fuse smoothly, and each phase's size should suit the move. A large motion with no preparation loses physical conviction unless it is a deliberate special-ability effect. Check the balance of the three phases, not just the peak pose.",
+   "evidence": "4Gamer write-up of the 2025 talk, sections on the three phases and on phase fusion and balance (paraphrase). No timestamps: the transcript was unavailable.",
+   "for_us": "Extend clip-lint (dev/tools/clip-lint.mjs) to require a prep key before each strike's main key and to flag a direction reversal between keys with no prep. It can also print the prep:main:follow duration ratio per move for the user to judge. Lint only, so nothing approved moves; measure on approved clips first.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/",
+    "https://cedil.cesa.or.jp/cedil_sessions/view/3103"
+   ]
+  },
+  {
+   "title": "The kinetic chain is the authored object: force travels through joints in a stated order",
+   "what": "Force is not made in one joint; it passes along a chain. The throw example runs ankle, knee, hip, then hand, and ground-based fighting moves transfer force the same way. The talk tells authors to design a flow in which force travels, not a sequence of poses.",
+   "evidence": "4Gamer write-up, section on the kinetic chain (paraphrase); the CEDiL summary of 3103 names the same concern (a combo that will not flow).",
+   "for_us": "The evaluator already has kinetic-chain delays. What is missing is an authored chain order per move (for example feet, hips, chest, arm, blade) that sets those delays, so an author gives an order instead of about 34 channel values per key. The talk gives order but no millisecond values, so delays must be measured on approved strikes. Keep the change behind a flag (rule 12).",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "Kire comes from a deliberate lag in the wind-up, not from speed",
+   "what": "A strong wind-up is a deliberately delayed phase fusion and kinetic chain: the body winds up, distal parts lag, then they release. That delay is what reads as sharpness and rhythm (kanen and kire), with no change to the clock.",
+   "evidence": "4Gamer write-up, section on the kinetic chain and extreme wind-ups (paraphrase).",
+   "for_us": "Add a wind-up lag knob: hips release first, distal channels lag through the wind-up and release fast at contact, with the same total clip length. This respects rule 2, since no time is scaled. Measure hand peak speed and wind-up-to-contact time with frame-metrics, and A/B against the approved strike.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "Extended versus contracted poses as one posing axis per body region",
+   "what": "Extended poses open the body out from the centre and read as bold, positive and male. Contracted poses close in toward the centre and read as timid, passive and female. Pairing them (extended legs for power, contracted upper body for technique) gives a clear spread choice for each region.",
+   "evidence": "4Gamer write-up, section on extended and contracted posing and the character-personality examples (paraphrase).",
+   "for_us": "Our measured gap (spread range 0.07 against 0.26 to 0.39 in references, every pose the same size, hips too tall) maps onto this axis. A per-region extend/contract scalar gives a blind author one number per region, and the existing pose metrics can measure spread against a target range per hero. Test on approved clips before any use (rule 12).",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "Character models ignore physics, so each pose needs a stated force path and muscle logic",
+   "what": "Character models can break the laws of motion and body structure, so a pose without a force path (where force goes between parts) and tension/relaxation logic lacks conviction. The talk names the centre of gravity as the usual failure: the acting is right but the balance is wrong.",
+   "evidence": "4Gamer write-up, sections on character-based posing and on feedback (paraphrase).",
+   "for_us": "A held-pose gate (centre of mass inside the support polygon, the balance test from the posing research) would catch the failure the talk names. Tension is only a word for now; later it could set per-part stiffness, but that needs a design decision first.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "Three-layer animation design concept: physics floor, character acting, exaggeration on top, under game constraints",
+   "what": "Each project defines an animation design concept in three layers. The bottom layer is real (physics and body structure), the middle is character acting (personality), and the top is exaggeration. Game constraints such as frame count and travel distance sit above them, and a move that breaks a constraint does not ship, however good it looks.",
+   "evidence": "4Gamer write-up, section on the animation design concept (paraphrase).",
+   "for_us": "Write each hero's concept in these layers (docs/guide/animation.md or the GDD), with the constraints as numbers that the lint checks. Exaggeration becomes one scale per move, which fits rule 7 (perceived speed and impact) and gives the blind author a bounded knob. Documentation and lint only.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "Feedback that names a layer and a number instead of 'more cool'",
+   "what": "Vague notes such as 'make it cooler' drive retakes. Good notes name the layer: the acting is right but the centre of gravity is off, or cut the exaggeration by about 30 percent (the talk's example).",
+   "evidence": "4Gamer write-up, section on the animation design concept and its feedback examples (paraphrase).",
+   "for_us": "Before building from a user batch (AGENTS section 2), tag each line with a layer and, where possible, a number, and store the tag in docs/FEEDBACK.md. The same tags go into the blind author's brief, so its changes are judged by layer.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "Forced combination of element lists for ideas, filtered for readability, relatability and cost",
+   "what": "Write down a move's elements: attack type, whole-body movement (forward, back, sideways), stance (upright, crouched, leaning back), hit point. List options for each element and combine them mechanically, ignoring preconceptions. One element may take several options at once. Then filter the candidates: is it readable, is it relatable, can it be built.",
+   "evidence": "4Gamer write-up, section on decomposing elements and forced combination (paraphrase). Its six-method list is only in the slides.",
+   "for_us": "This is a menu for the blind author. The LLM proposes combinations from a closed element list, and scripted gates filter them: reach and limit lint, pose-sheet silhouette readability, frame cost. The user picks from the surviving options (options-first). It targets the gaps 'little change between keys' and 'every pose the same size'.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "The base pose comes first: gate the key poses as stills, then build the flow between them",
+   "what": "The base pose matters most, because a bad pose cannot be rescued by good motion. Stacking momentary poses fails; the flow must be built so the poses work together. Author and check the key poses first, then build the flow between them.",
+   "evidence": "4Gamer write-up, closing remarks on the base pose and flow (paraphrase).",
+   "for_us": "Gate each key pose as a still for structure (pose-read, silhouette) before timing, then judge the flow in motion. This reconciles with the earlier finding that stills cannot judge timing: stills judge structure only, and the flow is judged in motion.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.4gamer.net/games/991/G999104/20250728051/"
+   ]
+  },
+  {
+   "title": "Hit reactions as their own design problem: biomechanics, a stagger self-check and a step-by-step method (2026 talk, summary only)",
+   "what": "Reference material for hit reactions is scarce compared with attacks. The 2026 session covers basic biomechanics, self-check points for staggering hits, a method for exaggerating hit reactions, and a step-by-step production sequence to stop drift. Slides are login-gated.",
+   "evidence": "CEDiL summary of session 3322 (2026, Ishiguro). Not read in full.",
+   "for_us": "Our impact work (the one parry, enemy reactions) needs the same checklist, and the step sequence could become the authoring order for a hit reaction. Summary only, so this is a lead to verify with the slides.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/3322"
+   ]
+  },
+  {
+   "title": "Sweep and combo satisfaction: four methods, including hit spacing ('kerning') in combos (2017 talk, summary only)",
+   "what": "Four methods: kinetic-chain posing for continuous attacks; hit-effect design using rough skill and image sharing; hit-rhythm spacing ('kerning') for a combo skill; hit feedback for minion hit reactions.",
+   "evidence": "CEDiL summary of session 1696 (CEDEC 2017, Gree, Wright Flyer Studios). Not read in full.",
+   "for_us": "Hit kerning is a timing concept for Clyde's combos: space the hits in a chain as typography spaces letters, so the rhythm is designed rather than left to frame data. Rough skill (greybox moves reviewed before polish) matches the options-first workflow.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/1696"
+   ]
+  },
+  {
+   "title": "Full-body IK with a simple mechanical layer to interpolate far-apart poses (Koei Tecmo, Nioh's developer; summary only)",
+   "what": "Interpolating very different poses works if a centre-of-mass shift layer sits on top of full-body IK, using a few simple mechanical rules at key points. This gives the feel of a body moved by its own strength rather than a slide between keys. The talk trades the maths for animator know-how.",
+   "evidence": "CEDiL summary of session 1120 (CEDEC 2013, Tsuda Junpei, Koei Tecmo), the sequel to 613 (CEDEC 2011). Not read in full.",
+   "for_us": "Our evaluator blends sparse keys with monotone-cubic curves and has no balance layer. A small centre-of-mass shift term in the blend between two keys could address the snap-to-pose problem. This touches approved clips, so it needs a flag and an A/B against them.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/1120"
+   ]
+  },
+  {
+   "title": "Martial-arts footwork, hand shapes and force transmission (2019 series, summary only)",
+   "what": "Kata are shown with their rhythm, footwork meanings, finger and hand shapes and their uses, and how a one-inch punch transmits force. The talk is demonstrated live with weapons (sword, staff) and explains why each movement exists.",
+   "evidence": "CEDiL summaries of sessions 2050, 2108 and 2182 (CEDEC 2019 and CEDEC+KYUSHU 2019, Motoume Koji, Bandai Namco Studios, ex-Techmo). Not read in full; no video found.",
+   "for_us": "Footwork vocabulary can name stance transitions. Hand shapes do not exist in our rig, so adding them is a rig decision that needs approval. The force-transmission demo is a lead for the kinetic-chain order in the kinetic-chain finding.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/2050"
+   ]
+  },
+  {
+   "title": "Move-design pipeline and player-side enemy design (NINJA GAIDEN 4, Platinum Games, 2026; summary only)",
+   "what": "A move-design workflow from design and order to finished move, with enemies designed from the player's side, tuning loops, and stage design for fights, with the IP holder consulted.",
+   "evidence": "CEDiL summary of session 3326 (CEDEC 2026, Ishikawa Takuma). Not read in full; slides are login-gated.",
+   "for_us": "Supports the author-review loop: a move spec, a rough version, then tuning. Low potential on its own; mainly a process reference.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://cedil.cesa.or.jp/cedil_sessions/view/3326"
+   ]
+  }
+ ],
+ "found": [
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3103",
+  "https://www.4gamer.net/games/991/G999104/20250728051/",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3151",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3322",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3359",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3077",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3254",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1120",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1040",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/2050",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1696",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/1631",
+  "https://cedil.cesa.or.jp/cedil_sessions/view/3326",
+  "https://www.youtube.com/watch?v=LpDx2DQ7XwI (caption and transcript blocked; not read)"
+ ],
+ "leads": [
+  "Team NINJA's own 2025 action talk: https://cedil.cesa.or.jp/cedil_sessions/view/3151 (\u300eRise of the Ronin\u300f; the Nioh link is only in a speaker bio; summary covers open-world level design; slides login-gated)",
+  "CEDEC 2011 predecessor to the IK sequel: https://cedil.cesa.or.jp/cedil_sessions/view/613 (\u30d5\u30eb\u30dc\u30c7\u30a3IK\u30a8\u30f3\u30b8\u30f3\u306e\u4f5c\u308a\u65b9, Tsuda Junpei, Koei Tecmo); not read",
+  "CEDEC 2015 destruction physics, same speaker: https://cedil.cesa.or.jp/cedil_sessions/view/1424; not read",
+  "CEDEC 2013 body mechanics for fighting animation (ex-Techmo, DOA and NINJA GAIDEN): https://cedil.cesa.or.jp/cedil_sessions/view/1040; a 2013 Niconico recording is linked from the page (watch ID 1435129336), not opened",
+  "CEDEC 2025 fight composition for 1v1, 1vN and NvN, modelled on live-action fight departments (motion actor): https://cedil.cesa.or.jp/cedil_sessions/view/3077; summary only",
+  "CEDEC 2026 Japanese sword basics from making, iaido, action and game spec (motion actor): https://cedil.cesa.or.jp/cedil_sessions/view/3254; summary only",
+  "CEDEC 2026 continuous attacks and multi-opponent recipes with Chinese martial arts demonstrations (Ishiguro and Sato): https://cedil.cesa.or.jp/cedil_sessions/view/3359; summary only; probably the best next read on combos",
+  "CEDEC 2026 NINJA GAIDEN 4 120 FPS talk, relevant to rule 10 (the phone performance target): https://cedil.cesa.or.jp/cedil_sessions/view/3331; not read",
+  "CEDEC 2023 mocap for animated motion, plus 2024 and 2025 motion-actor know-how (2771, 2907, 2625): https://cedil.cesa.or.jp/cedil_sessions/view/2771; not read",
+  "YouTube recordings of the 2025 talk: LpDx2DQ7XwI (corrected, subtitled) and KrHK6WG1kLc (original). The caption endpoint returned 429 on all retries and the transcript API is IP-blocked. Retry later, or ask the user to fetch the transcript",
+  "CEDiL slides for the 2025 talk need a CEDiL login. The 4Gamer write-up says the case-by-case fixes and the six ideation methods are only in the slides. The user could download them and place them in the research folder",
+  "Search tooling: DuckDuckGo returned 403, Brave returned nothing parseable and Bing returned unrelated pages for Japanese queries. The CEDiL full listing was the only reliable search"
+ ]
+}

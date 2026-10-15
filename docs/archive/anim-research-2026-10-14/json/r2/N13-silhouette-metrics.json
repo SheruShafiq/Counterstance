@@ -1,0 +1,205 @@
+{
+ "track": "N13-silhouette-metrics",
+ "summary": "Silhouette readability can be measured cheaply from the solved joints and a model of the play camera. I built a scratch Node prototype (not in the repo) and ran it on eight clips. No published source gives validated thresholds for pose silhouettes, so thresholds must come from approved and rejected clips. The best quantitative anchor is Secord et al. 2011 (view goodness fitted to a user study): surface visibility, viewpoint entropy, projected area and silhouette length carry the signal, and silhouette curvature carries none. Practitioner sources agree on the gates (black-fill read at distance, four critical frames for an attack, limbs clear of the torso, weapon separated from the body) but give no numbers. The prototype runs 20 to 140 ms per clip including the solve, and its orientation checks pass. The most useful authoring finding: the play camera hides a limb that other views show (slash1 first key: left arm 1.00 covered from behind, 0.81 from the side), so a metric must report the share of views in which a limb reads, because the minimum over views is always zero. Rating: no breakthrough. It is a dev-only comparator with text output for a blind author, medium potential. Nothing in the repo was changed.",
+ "findings": [
+  {
+   "title": "Surface visibility, viewpoint entropy and silhouette length carry view goodness; silhouette curvature carries none",
+   "what": "In Secord et al.'s study of 16 objects and 1,920 pairs, single-attribute fits (F: 0 = chance, 1 = oracle) were: surface visibility 0.38, viewpoint entropy 0.37, projected area 0.28, mesh saliency 0.26, silhouette length 0.20, above-preference 0.16, eyes 0.09, silhouette curvature 0.01, silhouette-curvature extrema 0, max depth -0.02.",
+   "evidence": "Table II (p.7) and section 3.3.4; study design in section 3.2 (120 pairs per object, 30 to 40 raters per pair, pairs about pi/8 apart). Attribute definitions in section 3.1 (a1 projected area and a3 entropy on p.3; a4 silhouette length on p.3).",
+   "sources": [
+    "https://gfx.cs.princeton.edu/pubs/Secord_2011_PMO/secord2011.pdf (Table II, section 3.3.4)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n13s/secord_all.txt"
+   ],
+   "for_us": "A 2D readout should lead with coverage, a part-visibility entropy and silhouette length, and drop silhouette-curvature terms. All three are counts over a raster, not curvature integrals. Transfer is partial: the paper rates views of objects, not of posed figures.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "The best linear silhouette model reaches F 0.58; a nearest-neighbour ceiling is 0.77",
+   "what": "Linear-3 (surface visibility, above-preference, silhouette length) reaches F 0.55 (sd 0.06). Linear-5 and linear-5b (adding projected area with max depth, or eyes) reach 0.58. Quadratic 0.63, 10-nearest-neighbour 0.77, best single attribute 0.38. The authors recommend surface visibility plus silhouette length, adding area if affordable.",
+   "evidence": "Table IV (p.8) and the recommendation text after Table III (p.7 to 8). Weights in Table III are scaled per attribute and the caption says they are not comparable across attributes.",
+   "sources": [
+    "https://gfx.cs.princeton.edu/pubs/Secord_2011_PMO/secord2011.pdf (Table IV, p.8)"
+   ],
+   "for_us": "Expect a linear 2D readout to explain roughly 55 to 60 percent of the preference fit at best. Use it as a gate that catches regressions, not a grade that ranks poses. Their fitness F is a usable score for any readout we build against approved and rejected pairs.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "Calibrate weights from pairwise choices with a Bradley-Terry fit, scored by fitness F",
+   "what": "Secord et al. ask two-alternative questions about nearby view pairs (which view reveals the shape better), fit a logistic model of the difference in goodness, score each model as F = (L - L_naive)/(L_oracle - L_naive), and average weights over 100 random half-splits to limit overfitting.",
+   "evidence": "Section 3.2 (2AFC design), section 3.3.1 to 3.3.2 (likelihood and fitness definitions), section 3.3.4 (100 random sub-sampling trials).",
+   "sources": [
+    "https://gfx.cs.princeton.edu/pubs/Secord_2011_PMO/secord2011.pdf (sections 3.2, 3.3.2, 3.3.4)"
+   ],
+   "for_us": "The calibration recipe for our readout: pairs of keys or frames from the same camera, labelled either by the director's reads-better choice or by approved-versus-rejected status (BOARD section 5). Keep the model to three terms and validate by split-halves. Whether to spend director time on pair judgements is the director's decision.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "Asking for pair judgements adds director time, which the user has asked to avoid for testing."
+  },
+  {
+   "title": "Practitioner gates: black-fill read at distance, four critical frames, limbs clear of the torso",
+   "what": "Ruffra (Animworks, a game animator) says four key poses should read as solid black silhouettes at distance without context. For an attack the four are the extreme anticipation, the point of no return, the impact and the follow-through. Build order is trunk, legs, arms, head, hands, details last. The weapon must be separated from the body, and in 3D games a clean silhouette cannot be guaranteed at every angle. Animator Island says limbs in front of the body should at least stand out from what they overlap, a different tilt per joint breaks twinning, tangents between outlines of separate objects flatten depth, and silhouette should not be the top rule.",
+   "evidence": "Practitioner writing with no measurements. Ruffra's sections: 'They clarify before they polish', 'The Layered Workflow', 'Negative Space', 'Weapons and Objects', 'They think in critical frames'. Animator Island's sections: 'The silhouette', 'Tilts and rhythm', 'Tangents'.",
+   "sources": [
+    "https://anim.works/?p=28648 (Ruffra, sections named above)",
+    "https://www.animatorisland.com/perfect-posing-2-appealing-and-readable/ (sections 'The silhouette', 'Tilts and rhythm', 'Tangents')"
+   ],
+   "for_us": "These map onto four checks from our joints: per-key read at distance (coverage and solidity); clearance of each distal limb and of the blade from the torso; a tangent count (outline cells of two parts running together within one cell for three or more cells; not built yet); and the ATTACKS windup, contact and recovery as the critical frames.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "A Node readout from solved joints and a play-camera model runs in tens of milliseconds per clip",
+   "what": "Scratch prototype: pose-lib sample at 60 Hz, joints converted to the body frame with loc(), a camera 4.2 m behind the hero with a 58 degree vertical FOV, a 96 by 96 raster of capsules, each cell owned by the nearest surface. Readouts: coverage, solidity (area over convex hull, a negative-space proxy), part-visibility entropy, per-limb occlusion, per-limb clearance (distal 75 percent of the centre line outside a one-cell-dilated torso), foreshortening (sine of the angle to the lens), pop (lowest IoU across 0.1 s), and out-and-back. Over eight clips: solidity 0.39 to 0.81 on canonical rows, coverage 1.6 to 2.8 percent of the frame, 20 to 140 ms per clip including the solve (10 Hz rows, 15-view sweep). Orientation checks: head above hip above feet on screen, and forward points to the screen's right in the side view, as the code comments say.",
+   "evidence": "Run output and checks in the scratchpad. Body radii in the prototype are guesses; the camera look-at point is assumed 1.0 m above the root; the real values are in render.js (camera offsets at lines 446 to 449) and in the body build (js/dress.js), which I did not verify. The shoulder offset (0.55 m) is not modelled.",
+   "sources": [
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n13s/silprobe3.mjs",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n13s/orient.mjs",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-lib.mjs (sample, loc, solve)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/render.js (lines 333, 446, 449)"
+   ],
+   "for_us": "Build it as a dev-only tool beside pose-read.mjs and pose-sheet.mjs. It reads the solved joints, so it sees what is drawn, not what was written: pose-read reports IK short on 30 of 56 frames for slash1. At 60 Hz the cost is about six times the 10 Hz figure.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "none for runtime rules: it is dev-only."
+  },
+  {
+   "title": "The play camera hides a limb other views show, so report the share of views, not the minimum",
+   "what": "slash1, first key: the left arm is fully covered from the play camera (occlusion 1.00) and 0.81 covered from the side; the right arm is clear (clearance 0.9) from behind. parryHeavy at 0.4 s: both arms are covered from behind (1.00 and 1.00) while the right arm is uncovered from the side. Across 15 views the minimum clearance of any limb is 0.00 in all eight clips, so a minimum-over-views score tells us nothing.",
+   "evidence": "camcheck run in the scratchpad, using the prototype's geometry. Covering a far-side arm from a side view is expected; the point is that every single view hides something.",
+   "sources": [
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n13s/camcheck.mjs"
+   ],
+   "for_us": "A readout should give each limb three things: clear from the canonical play camera; the share of the 15 views (azimuth minus 40 to plus 40 degrees, plus side views) in which it is clear; and the worst view. In co-op each player's camera differs, so the sweep is the right proxy, and the metric must use simulation joints, not a local camera (round 1, E15's caveat).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "Out-and-back in silhouette space flags return paths, but cannot yet separate a return to stance from a retrace",
+   "what": "Pairs of frames at least 0.2 s apart with IoU of at least 0.85 and an excursion between them (lowest IoU to the start at most 0.6). Found in slash3 (0 to 0.70 s, excursion 0.42) and parryHeavy (0 to 0.80 s, excursion 0.51); none in slash1 or glance. Clips often return to stance, which trips the detector.",
+   "evidence": "Prototype output. Round 1 (E1 digest) claims 15 clips retrace their strike on the way back; this gives a per-clip number, but only with the contact time.",
+   "sources": [
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n13s/silprobe3.mjs (outAndBack)"
+   ],
+   "for_us": "To separate a return to stance from a retrace of the strike, the detector needs the contact time from the ATTACKS table, and should count pairs that straddle contact.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "Pose Metrics' three angle formulas; the legs_spread name is inverted",
+   "what": "SF = angle(neck minus pelvis, world up). SO = angle(spine1 minus right shoulder, left shoulder minus spine1). LS = angle(pelvis minus right knee, left knee minus pelvis). LS equals 180 degrees minus the knee angle at the pelvis, so it is large when the knees meet and near zero when they are wide. The text and formula agree (closeness); the name is what is wrong. The paper has no user study and lists one as future work.",
+   "evidence": "Equations 2 to 4 and the three sample metrics section; the future-work sentence in the conclusion.",
+   "sources": [
+    "https://arxiv.org/html/2301.06514 (equations 2 to 4; future work)"
+   ],
+   "for_us": "Ready single-pose scalars for lints (tilt, twinning, knee closeness) computed from J. Rename LS to knee closeness in any code that adopts it. Use as a lint, not a target: nothing validates them.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "Raindel 2021: about half of 1,470 static stick figures carry any reading",
+   "what": "Stick figures with nine segments and a head; five discrete angles (torso 2 values, shoulders 6, elbows 7; legs fixed). At least one emotion or dramatic-action word was agreed for 54 percent (798 of 1,470); a dramatic-action verb for 40 percent (591). Meaning is generally smooth, but some small changes flip it. Segment lengths relative to a figure height of 1: torso 0.364 including a neck of 0.055, legs 0.283 each, arms 0.224 each, head radius 0.07.",
+   "evidence": "Methods section 'Stick Figures' and Results section 'Surveys of DA and Emotion'; abstract.",
+   "sources": [
+    "https://www.frontiersin.org/journals/physics/articles/10.3389/fphy.2021.664948/full (Methods, Results)"
+   ],
+   "for_us": "Two uses: a base rate (roughly half of static upper-body configurations carry no reading, so a readability score needs a null set of our own poses), and an anthropometric stick template for a mesh-free readout.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "Ubisoft's animation director protects the silhouette even when corrections are applied",
+   "what": "In a motion-matching talk transcript (Simon Clavet, Ubisoft Montreal; the host says it was a GDC talk), from about 48:06 to 51:10: sliding prevention and slope warping may break the local motion, but the silhouette the director had in mind is kept, and smoothness is preferred over exact penetration prevention. The knee must not click. Single quote: 'you want to keep the silhouette that they had in mind' (Clavet, talk transcript, 49:08).",
+   "evidence": "Talk transcript (the file has no title; the timestamps are in the file). One practitioner, one talk.",
+   "sources": [
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/clavet_aiide.txt (48:06 to 51:10)"
+   ],
+   "for_us": "Order of operations: run the silhouette check after IK and foot corrections, on the solved joints, and flag silhouette changes caused by a correction as well as those authored in the key. The silent IK clamp on slash1 (30 of 56 frames short) is that kind of change.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "Rudoy and Zelnik-Manor 2012: view quality from limb visibility of silhouettes (abstract only)",
+   "what": "Human actions are treated as space-time shapes induced by silhouettes. View quality comes from features that track limb visibility, offered as a generic and a trainable variant, and the authors report that it improves action recognition. The full text is paywalled; no numbers were reached.",
+   "evidence": "Springer abstract and reference list only (page is the DOI landing page).",
+   "sources": [
+    "https://doi.org/10.1007/s11263-011-0484-5 (abstract)"
+   ],
+   "for_us": "The nearest published method to a per-view limb-visibility score. Read it in full through a library before using any of its numbers.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "none"
+  },
+  {
+   "title": "Design: one readout, four measures, a sweep, and a comparator role",
+   "what": "Proposed dev/tools/silhouette.mjs. Per key and per clip: coverage, solidity (negative space), silhouette length, part-visibility entropy, per-limb occlusion and clearance, foreshortening, pop, and out-and-back with the contact time. The sweep is reported as the share of views in which each limb is clear. Output is text (for the blind author, in the same form as pose-read) plus the numbers. Thresholds are set only from approved and rejected clips, Secord-style, and the readout is used for before-and-after diffs.",
+   "evidence": "Built from the findings above and checked by the prototype. Not validated against any judgement of feel.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-read.mjs",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/guide/animation.md (lines 27 to 31, rule 7: pose for the silhouette from the camera we'll see it from)"
+   ],
+   "for_us": "Rules: no runtime cost (dev tool, rule 10 untouched); no camera change (rule 5); no effect on player agency (rule 6). Risk to approved poses (rule 12) if the number becomes a target, so it is a comparator, not an optimiser. Co-op: sweep, never a local camera. It catches silhouette regressions and gives a blind author numbers; it does not judge feel.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Goodhart risk: optimising to the number could dull approved poses (rule 12)."
+  }
+ ],
+ "searched": [
+  "websearch.py: animation silhouette test black fill pose readability animators (DuckDuckGo 403, no results)",
+  "websearch.py: character silhouette readability game animation GDC talk (403)",
+  "websearch.py: pose legibility silhouette thumbnail test animation (403)",
+  "bing3.py: animation silhouette readability black fill test (generic results only)",
+  "bing3.py: silhouette character animation readability fighting game pose GDC (generic)",
+  "bing3.py: Keith Lango silhouette pose test animation (generic)",
+  "bing3.py: silhouette test animation poses black fill (generic)",
+  "bing3.py: Guilty Gear Xrd silhouette readability pose camera perspective limb scale (generic)",
+  "bing3.py: animation pose silhouette readability test black fill animator (generic)",
+  "bing3.py: viewpoint entropy Vazquez Sbert pdf (generic)",
+  "bing3.py: Japanese fighting-game character silhouette readability (generic)",
+  "bing3.py: Bobick Davis temporal templates pdf (generic)",
+  "bing3.py: viewpoint entropy Vazquez Feixas Sbert Heidrich 2001 pdf (generic)",
+  "brave.py: silhouette readability animation pose (no parsed results)",
+  "gsearch.py: animation silhouette readability black fill test (no parsed results)",
+  "papers.py: silhouette-based human pose recognition (OpenAlex 429; arXiv unrelated)",
+  "papers.py: viewpoint entropy best view selection (arXiv unrelated)",
+  "papers.py: silhouette human pose recognition shape context (arXiv unrelated)",
+  "papers.py: viewpoint selection human pose best view (arXiv unrelated)",
+  "papers.py: key pose selection silhouette action recognition (arXiv unrelated)",
+  "ytsearch.py: silhouette animation readability GDC talk character poses (six videos; transcripts blocked, YouTube transcript API IP-blocked)",
+  "arXiv API: all:\"limb visibility\" (unrelated), silhouette AND view selection (none), \"pose readability\" (none), silhouette AND character animation (unrelated)",
+  "Semantic Scholar API: Viewpoint selection for human actions; Shape matching ... shape contexts; Viewpoint selection using viewpoint entropy (HTTP 429 x3)",
+  "Direct fetches read: Secord et al. 2011 PDF (princeton); Rudoy and Zelnik-Manor DOI 10.1007/s11263-011-0484-5 (abstract); Animator Island 'Perfect Posing 2'; anim.works Ruffra silhouette article; Raindel et al. 2021 Frontiers; Pose Metrics arXiv 2301.06514; Belongie shape-context PDF (unreadable, broken font encoding); Clavet talk transcript (local file)"
+ ],
+ "gaps": "Not reached: any video transcript (the YouTube transcript API is blocked for this IP: Jean-Denis Haas's 'Silhouette - Most Common Animation Mistakes' and Decogged's 'Silhouette, Camera Moves, Posing'). Vazquez et al. 2003 (viewpoint entropy) and Belongie et al. 2002 (shape context; the PDF has broken font encoding). Full text of Rudoy and Zelnik-Manor (paywalled). Any published threshold for silhouette clearance, solidity or tangents: none in the sources I could read. Any measurement of how a model reads silhouettes, and any director pairwise data (none exists yet). Search quality was poor: DuckDuckGo returned 403, Semantic Scholar and OpenAlex 429, Bing, Brave and Google HTML returned generic pages, and arXiv returned unrelated papers. Local artist texts (Hogarth, Loomis in scratchpad/n4) mention silhouettes only in passing and were not used. Prototype limits: body radii guessed; camera look-at assumed; shoulder offset not modelled; nearest-surface ownership is approximate; tangents and twinning not built; 10 Hz rows; nothing validated against anyone's judgement of feel. Tool bug noticed, not fixed (not in scope): node dev/tools/pose-read.mjs --list crashes with a TypeError at line 16 on clips that have no dur field.",
+ "questions_for_user": [
+  "Should the readout be a comparator only (before and after numbers, plus text for the author) and never a score the author optimises toward? I recommend comparator only, because approved poses could be dulled otherwise (rule 12). This is your call.",
+  "Which approved and rejected clips should calibrate the thresholds? BOARD section 5 is the candidate set. A few pair judgements from you would sharpen the fit, if you are willing to give them."
+ ],
+ "corrections_to_round1": [
+  "E1 finding [0] asked to check the legs_spread formula. It is 180 degrees minus the knee angle at the pelvis (Pose Metrics eq. 4), so it measures knee closeness and the name is inverted.",
+  "E1 finding [11] credits Secord et al. 2011 with projected area and silhouette length. The paper's strongest single attributes are surface visibility (F 0.38) and viewpoint entropy (0.37); projected area is 0.28, silhouette length 0.20, and silhouette curvature about 0.",
+  "E1 gaps call the Secord PDF binary. It reads as text from the Princeton URL (page.py extracts it).",
+  "E1 finding [11] lists Rudoy and Zelnik-Manor as seen in search results only. The abstract is now confirmed from the Springer DOI; the full text is still paywalled."
+ ]
+}

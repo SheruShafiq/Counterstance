@@ -1,0 +1,225 @@
+{
+ "track": "E15-camera-readability-deep",
+ "summary": "E15 deepened from a round-1 pass that ran no searches. Read in full or near-full: the Guilty Gear Xrd GDC 2015 slide deck (Motomura, primary), a 2014 4Gamer feature quoting Xrd's general director, art director and lead programmer, Bryan et al. 2012 (PLoS ONE), Vishwanath et al. 2005 (Nature Neuroscience), Lange and Lappe 2006 (J Neurosci), Theusner et al. 2014 (J Neurosci) and Thurman and Lu 2016 (J Vision). Reitsma and Pollard 2003 was read as an abstract only. Corrections: battle light in Xrd is static and moves only in cut scenes; the 4x bone figure is for a rejected workaround, not for per-axis scale; holds run 1 to 4 frames; three round-1 DOIs were wrong. New: a 36-degree picture-distortion guide that our 89 to 100 degree frames exceed on desktop and landscape phone; camera distance changes how a face reads; a form-only recogniser and posture-time plots that can run offline; a projection blend with a positive-w check. No breakthrough. The strongest finding is per-axis limb scale on strikes (high potential, medium cost, a rig and dress change, approval needed under rule 12). The Xrd talk's YouTube captions were rate-limited (429), so the slides are the Xrd primary text. Extracted full texts (read-only scratch): /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e15/ (motomura.txt, 4gamer.txt, bryan2012.txt, langelappe.txt, wrongplace.txt, theusner.txt, formproc2016.txt, sizeinv.txt).",
+ "findings": [
+  {
+   "title": "Per-axis limb scale on strikes, with the camera left alone (Xrd)",
+   "what": "GGXrd does not widen the FOV for a reaching strike, because a wider lens shrinks the faces behind. It stretches the arm or leg toward the lens. Motomura slide 29: 'Limbs, hands, and feet get a lot of scale animation to exaggerate the perspective'; 3D accuracy is 'not a priority in this workflow'. Slide 28: about 500 bones per character, squash and stretch used heavily, no simulation. Slide 29 gives the reason: a part moving through perspective with its shape intact reads as a rigid 3D object, so every key breaks the shape on purpose. 4Gamer adds the implementation: the art director (Sakamura) said per-axis bone scale was 'absolutely necessary'; the team first thought of extra bones on every limb, then estimated that would quadruple the bone count, so the lead programmer (Ieyumi) modified UE3 to scale each bone per axis. A custom Softimage slider lets the animator scale limbs while posing. UE4 later had it natively.",
+   "evidence": "Primary slides 28-29 (full extracted text) and a 2014 press feature quoting the art director and lead programmer. Both agree on the principle. The 4x figure in the article is for the bone workaround, not for the scale (see corrections).",
+   "sources": [
+    "http://ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (slides 28-29)",
+    "http://www.4gamer.net/games/216/G021678/20140714079/ (section on the bone scale and UE3)"
+   ],
+   "for_us": "Add per-limb scale channels (for example armLen, fistS, footS, or one length and one girth per limb), keyed per clip and evaluated by the existing evaluator. dress.js lofts each limb through its joints, so the scale is applied where that loft is built. Use only on reach and strike keys. The brief's count of 41 clips that ask for more reach than the arm has is the case this serves. The blade already has bK; keep it as the blade's own cheat. The brief's channel list has no per-limb scale, so this is a rig.js and dress.js change, not a new system.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "Rule 12: changes approved hero silhouettes, so it goes in as a setting (default off) with approval first. Rule 7 supports it. No conflict with rule 5 or rule 8."
+  },
+  {
+   "title": "A form-only recogniser: templates, Gaussian match, winner-take-all, leaky integration over frames",
+   "what": "Lange and Lappe (2006) model biological-motion recognition from static posture templates. Stage 1: each template responds with a Gaussian of the distance between the stimulus dots and the template dots, width sigma (their Eq. 1); a winner-take-all keeps the best template per frame; two leaky integrators accumulate left and right responses over time (their Eq. 2). Stage 2 weights transitions between consecutively selected frames asymmetrically, so posture order matters. They state a single static picture is insufficient to produce the percept (Johansson 1973), and that temporal integration of sparse form makes recognition possible; form alone reproduces the human data. Their psychophysics used 50 ms per frame, a 1.6 s walking cycle and a 100 Hz display.",
+   "evidence": "Primary, read in full for the model and methods (PMC6673973). High confidence in what the model computes; its validity for ink silhouettes and martial moves is unknown. It was fitted to walkers. Their tau (10 ms in the integrator equation) is a numerical step, not a perceptual constant.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6673973/ (Lange and Lappe 2006: Introduction; Materials and Methods, 'The model' and 'Experimental procedure')"
+   ],
+   "for_us": "Build an offline checker in node, read-only, beside pose-read. Steps: (1) project each clip's joints through the play camera and the five facings in finding 5; (2) for each frame, score every key of every other move with the Gaussian; (3) take the winner per frame; (4) integrate over the clip; (5) report the winning move per clip and a confusion matrix across the roster. A clip that reads as another move is the failure the user sees by eye, so this turns a feeling into a number for the blind author. Validate first on pairs the user has called readable or confusable, and fit sigma and the integration window to them before trusting it.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None: measurement only."
+  },
+  {
+   "title": "Play frame is 89 to 100 degrees across; the 36-degree picture-distortion guide is exceeded on desktop and landscape phone",
+   "what": "Vishwanath, Girshick and Banks (2005) show a picture viewed off its centre of projection (CoP) keeps its perceived shape when viewers have binocular slant cues (frame visible), because the visual system estimates local surface orientation; with one eye through a pinhole, shape follows the retinal image. Wide-angle pictures look distorted even when viewed from the CoP. Their photographic arithmetic: theta = 2*atan(w/2f) (w film width, f focal length, theta the subtended angle at the CoP). A 5% aspect deviation is readily detectable and occurs at 18 degrees of local slant, so theta must be 36 degrees or less (f = 54 mm for 35 mm film, matching the 40 to 50% lens rule).",
+   "evidence": "Primary paper, read in full for results and the field-of-view section (PMC2727473; display 45 cm; field 45.7 x 30.5 degrees in Exps 1-2). The 36-degree figure is their calculation from a 5% criterion, not a measured game threshold. Transfer to our game is medium confidence.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC2727473/ (Vishwanath et al. 2005: results; equation 7 and the field-of-view passage)",
+    "render.js:449 (fovBase 58); render.js:509-510 (portrait touch builds the view at about 60 degrees across); input.js:253 (Settings fov 58)"
+   ],
+   "for_us": "THREE's fov is vertical. From the 58-degree base: 16:9 desktop is about 89 degrees across; 852x393 landscape phone about 100; portrait phone 60, which render.js:510 already forces. So desktop and landscape sit far above the photographic 36-degree guide, and the wide frame is what to judge. The paper does not say whether a player sees edge distortion at their real distance: a 0.6 m monitor seen from 0.6 m is about twice the CoP distance (0.30 m) for an 89-degree frame, and binocular viewers largely discount the effect. Test by eye: render one scene at 58, 46 and 36 vertical at desktop and phone distances and judge the edge characters. Change nothing until the user has seen it.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rule 12 if the FOV default changes. The test itself conflicts with no rule."
+  },
+  {
+   "title": "Blend the projection toward orthographic to hold figure size across the screen (Xrd 30/70)",
+   "what": "4Gamer quotes the general director (Ishiwatari): Xrd combines 30% perspective and 70% orthographic projection. Pure perspective makes figures fatter near the left and right edges and thinner near the centre; the blend keeps size nearly constant across the screen. The shipped blend is horizontal only. The director says the vertical axis should strictly get it too, but testers did not notice, so it was not done. The article shows hit regions under 100% perspective, 100% orthographic and the 30/70 blend, so hit areas were checked under the projection too. The Motomura slides do not cover this.",
+   "evidence": "One press article; the numbers come from the general director. Single source, so the Xrd fact is medium confidence.",
+   "sources": [
+    "http://www.4gamer.net/games/216/G021678/20140714079/ (the 3D-to-2D projection section, 'hybrid projection', with the three comparison frames)"
+   ],
+   "for_us": "The play camera is a THREE.PerspectiveCamera (render.js:446-558). A full-matrix blend M = (1-k)*P + k*O (P perspective, O orthographic over the same frustum at the subject distance) is one 4x4 mix per frame into a reused matrix, no allocation. Its w = (1-k)*(-z) + k stays positive for every point in front of the lens, so the w-sign risk round 1 flagged does not arise (my derivation; check in code). The full blend changes both axes. Xrd's horizontal-only version needs a per-vertex x factor ((1-k) + k*d, d the eye depth) in the shader, which touches every material. Start with the full blend on localhost, check the ground plane and horizon, then decide on horizontal-only. Per-hero setting, default 0 (current look).",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Rule 10: a setting, default 0. Rule 12: changes the whole frame, so approval first. Rule 5 unaffected (no yaw change)."
+  },
+  {
+   "title": "Ballistic and posture: five facings for templates, and posture-time plots that show a clip's direction",
+   "what": "Theusner, de Lussanet and Lappe (2014, J Neurosci, 'Action recognition by motion detection in posture space') build posture templates from nine walkers (12 joints), projected orthographically to five facings: leftward, rightward, frontal, and two 45-degree intermediates (the 225, 270 and 315 facings are identical to 135, 90 and 45). They use 4,000 template neurons (8 walkers x 100 frames x 5 facings). A motion-energy stage runs over the best-matching template per frame, drawn as a posture-time plot: a forward walk gives a diagonal trace in template order, a backward walk the reverse diagonal.",
+   "evidence": "Primary, read for the model and stimuli (PMC6608351). The five-facing set round 1 attributed to this paper is confirmed; the full title and DOI are now given. The palindrome point below is my inference.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC6608351/ (Theusner et al. 2014: Methods 'stimuli' and the posture-time plot passages, Figure 1 A-C)"
+   ],
+   "for_us": "(a) View sweep: render each key from 0, 45, 90, 135 and 180 degrees to the hero's facing and to the play camera; a key that reads from one facing only is the failure to catch. (b) Posture-time plot per clip: the best-matching key per frame against time; one diagonal means one direction, a fold means a retrace. My inference, to test: a palindromic clip (strike, then the same postures back) has the same posture order forwards and backwards, so posture order cannot say its direction; only timing asymmetry (fast in, slow out) can. That ties the orchestrator's 15 ABA clips to a readability cost, and it argues for checking the timing on one clip before using the plot as a gate.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Xrd sets a hold per pose from a frame spec; arcs and projectiles stay at 60 fps",
+   "what": "4Gamer: battle poses hold 2F, 3F, 3F, 1F, 1F, 2F, 2F, 3F, 4F (1F is 16.7 ms on the 60 fps display), set per pose by script; cut scenes run at the base 15 fps. Each special comes with a storyboard that fixes the total frames and the frame the attack goes live (the article's example: a whole move of 60 frames, the punch out on frame 30 and the hit starting there). Jump arcs, projectiles and command input stay at 60 fps. An early attempt with F-curves at 60 fps, decimated, 'looked like dropped-frame 3D'. Motomura slide 27: 'Every frame now is a key frame', posed by hand, no interpolation.",
+   "evidence": "The art director is quoted in 4Gamer; Motomura slides 27-28 agree.",
+   "sources": [
+    "http://www.4gamer.net/games/216/G021678/20140714079/ (the limited-animation section: holds, storyboard, arcs)",
+    "Motomura GDC 2015 slides 27-28"
+   ],
+   "for_us": "Rule 8 bans on-twos globally, so holds are admissible only per move, and the user has left that open. What fits now: keep Clyde's procedural locomotion and the tumbling enemies at 60 fps, as Xrd keeps its arcs. Write each move's total frames and hit frame into its spec before keying, so 'contact after the blade slowed' (the brief's 15 of 17 attacks) becomes a checked number.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Rule 8 if applied globally. Per-move holds need the user's decision (QUESTIONS)."
+  },
+  {
+   "title": "Xrd keeps battle on a fixed plane and tunes faces and light for the camera only in cinematics",
+   "what": "Motomura slides 6-7: the game is still 'played in a 2D plane'; the 3D camera moves only for special attacks and finishes. 4Gamer: in K.O. scenes the camera orbits the fighters, and per frame the team adjusts facial parts, the character's own light position and the nose so the pose reads from the camera; the stated rule is to pursue only 'how it looks from the camera'. Motomura slide 20: battle light is fixed and moves only in cut scenes.",
+   "evidence": "Primary slides 6, 7 and 20; the 4Gamer cut-scene and K.O. passages. Consistent.",
+   "sources": [
+    "http://ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (slides 6, 7, 20)",
+    "http://www.4gamer.net/games/216/G021678/20140714079/ (cut-scene and K.O. camera sections)"
+   ],
+   "for_us": "This is Xrd's answer to view-dependence: battle stays fixed, and view-dependent per-frame tuning lives in cinematic keys (story first, rule 6). It corrects round 1's finding 9: Xrd does not put view-dependent offsets into battle. The play camera stays with offsets, lag and composed shots (rule 5).",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Rule 5: a cinematic orbit must stay a composed shot, not a change of the player's yaw. Rule 11: cinematic keys must play the same on both screens."
+  },
+  {
+   "title": "Camera distance and lens change how a face reads: far reads as more attractive and trustworthy",
+   "what": "Bryan, Perona and Adolphs (2012) photographed 18 men at 45 cm and 135 cm at once through a half-silvered mirror (same expression), equalising size by eye separation. Faces shot from inside personal space got lower trust investments and lower ratings: attractiveness d = 0.31, trustworthiness d = 0.24, competence d = 0.20; close faces also rated thinner (weight rating, d = 0.19). The effect survived synthetic warps with highlight and focus cues removed (Exp 2: d = 0.36, N = 27), replicated online (Exp 3), and participants did not notice the distance manipulation. Related: action recognition survives size change; point-light figures that change size every frame are still recognised (PMC4371649).",
+   "evidence": "Primary, read in full (PMC3448657). Effect sizes are small and the lab samples 18 to 45; the online replication is the larger sample. Transfer to a stylised ink figure is untested.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC3448657/ (Bryan et al. 2012: Stimuli, Procedure, Experiments 1a-2)",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC4371649/ (size-invariant body representations: abstract and methods)"
+   ],
+   "for_us": "Only in cinematic shots (story first, rule 6). Lens distance is a lever on how a character reads. A dolly with a compensating FOV that keeps the subject the same size is the exact manipulation Bryan used, and it fits the existing cine shots (Cam.cine with fovAdd and a distance). Zoom does not break action reading, so cut-ins and dollies are safe for the moves themselves. Check with the story owner before using it on a character's read.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Rule 6 governs story scenes. A composed shot keeps rule 5."
+  },
+  {
+   "title": "Weight each joint by how reliably the camera shows it",
+   "what": "Thurman and Lu (2016, J Vision, PMC5089218) combine form cues (position and orientation) across space and time with a Bayesian observer that weights each cue by its reliability, using shape templates. The same model fits human classification images for walkers and for rotating squares, so the process is domain-general. Social context (a crowd moving one way) biases walkers toward the crowd's direction but not squares.",
+   "evidence": "Primary, abstract and methods read (PMC5089218). The reliability model is the authors' earlier one, cited within it.",
+   "sources": [
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC5089218/ (Thurman and Lu 2016: abstract; observer model section)"
+   ],
+   "for_us": "In the template distance of the recogniser (finding 2), weight each joint by reliability = projected length (round 1's sqrt(1 - (d.v)^2) factor) times visibility. An arm aimed at the lens counts little, so the score measures what the viewer can use. This folds round 1's foreshortening index into one score, and removes its untested 0.35 threshold.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Ballistic motion: horizontal and acceleration errors are seen first (abstract only)",
+   "what": "Reitsma and Pollard (2003, ACM Transactions on Graphics 22(3)) added errors to jumping motion and measured detection. Errors in horizontal velocity were easier to detect than vertical errors; added accelerations were easier to detect than added decelerations. They propose a perceptual metric for error in ballistic motion.",
+   "evidence": "Abstract only, from the archived ACM landing page (doi 10.1145/882262.882304). The paper body, thresholds and stimuli were not read.",
+   "sources": [
+    "https://web.archive.org/web/2026/https://dl.acm.org/doi/pdf/10.1145/882262.882304 (archived ACM page: abstract and references)"
+   ],
+   "for_us": "For jumps, dives and dash arcs: check horizontal speed first, and the acceleration into a strike more than the deceleration out of it. A prior for the feel checks, not a pose tool. Arcs are the procedural parts that stay at 60 fps in Xrd as well (finding 5).",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Draw the attacker 1 m nearer, in the depth buffer only, so limbs never sink into the defender",
+   "what": "4Gamer: where two fighters stand on one line, the 3D depth test lets the attacker's arm sink into the defender. Xrd offsets the attacker's depth toward the viewer by about 1 m while drawing the attacker, so it always passes the depth test; geometry and collision are untouched. For grabs and throws the offset is switched off so the thrown character sits in the arms; some overlaps are covered with flame effects. Hit regions were re-checked under each projection.",
+   "evidence": "One press article quoting the general director and a lead modeller. Not in the Motomura slides.",
+   "sources": [
+    "http://www.4gamer.net/games/216/G021678/20140714079/ (overlapping-characters section: Z-buffer figures before and after the offset)"
+   ],
+   "for_us": "For parry and clash overlaps: a render-only depth bias on the attacker's arm or blade during the contact window, off for grabs and throws. Every screen does the same, so co-op is unaffected (rule 11). It changes how the approved clash reads, so it goes behind a setting with approval first, and it must not change the parry's sound or look family (rule 1).",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Rule 1 (one parry) and rule 12 (the approved look)."
+  },
+  {
+   "title": "Mirroring a 3D fighter: negate X, flip the light, remap the text UVs",
+   "what": "4Gamer: to make two fighters face each other symmetrically, as 2D sprites do, Xrd mirrors a model by negating vertex X, flips the character's dedicated light with it, and re-maps the UVs of costume text (the 'FREE' on Sol's belt) so the text does not read backwards.",
+   "evidence": "One press article (quote is direct). Transfer to our rig is untested.",
+   "sources": [
+    "http://www.4gamer.net/games/216/G021678/20140714079/ (mirroring section)"
+   ],
+   "for_us": "Our clips can be mirrored by sign flips on the lateral channels. Run the confusable-pair check (round 1 finding 6) on the mirrored clip too, since the mirrored pose is what the opponent sees. Any emblem or text on a body would need the UV remap.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None."
+  }
+ ],
+ "corrections_to_round1": [
+  "Round-1 finding 2 (a per-pose rim light so 'the rim follows the action'): Motomura slide 20 says Xrd's battle light does not change frame by frame; it is animated only in cut scenes, and 4Gamer confirms per-frame light position in cut scenes only. The battle version is not supported. The repo's rim (dress.js) is view-facing (edge = 1 - N.V) and lit by global moon and fire vectors, so a per-clip light is a cinematic option only.",
+  "Round-1 finding 1 (the bone count): the 4x figure in 4Gamer is the estimate for the extra-bones workaround applied to all limbs, which the team rejected. It is not the cost of per-axis scale, which is what they built by modifying UE3.",
+  "Round-1 finding 10 (holds): 4Gamer lists battle holds of 1F to 4F (2F, 3F, 3F, 1F, 1F, 2F, 2F, 3F, 4F), not 2 to 3. Cut scenes run at 15 fps; jump arcs and projectiles run at 60 fps. 'Every frame is a key frame' is Motomura slide 27.",
+  "Round-1 finding 4 ('some clipping was accepted'): not in the 4Gamer text. The 1 m offset is draw-time only, is removed for grabs and throws, and some overlaps are hidden with flame effects instead.",
+  "Round-1 DOIs were wrong for three entries. Rademacher 1999 is 10.1145/311535.311612 (not ...311545). Reitsma and Pollard 2003 is 10.1145/882262.882304 (not ...882327). Lino and Christie 2015 is 10.1145/2766965 (not ...2766966). Lewis et al. 2000 (10.1145/344779.344862) was correct. Crossref confirms all four; the ACM pages themselves remain blocked (403).",
+  "Round-1 finding 5 (Theusner, Lussanet and Lappe 2014): the paper is 'Action recognition by motion detection in posture space' (J Neurosci, doi 10.1523/JNEUROSCI.2900-13.2014, PMC6608351). The five-facing set (leftward, rightward, frontal, two 45-degree intermediates) and the nine walkers are confirmed; its confidence rises from low to high.",
+  "Round-1 finding 4 (static frames): 'static frames gave chance performance' is Wikipedia's wording. Lange and Lappe (2006) say a single static picture is insufficient to induce the percept (citing Johansson 1973). Use their wording.",
+  "Still unverified, and kept that way: Casile and Giese (2005) dot-count result (JOV page 403 on every host tried); Rademacher (1999) content; the black-fill and horizontal-flip silhouette test attributed to animators.",
+  "Round-1 finding 9 ('view-dependent pose offsets in battle'): Xrd does not do this in battle. Its view-dependent tuning is confined to K.O. and cut scenes (see the camera-plane finding here).",
+  "Confirmed from round 1 without change: the 30/70 projection blend (horizontal only, vertical skipped because testers did not notice); per-axis bone scale on UE3; the inverted-hull outline with vertex-colour width (slides 24-25); the mirror by negating X and flipping the light; the foreshortening formula sqrt(1 - (d.v)^2) (my check; consistent with Wikipedia and Vishwanath)."
+ ],
+ "gaps": "The YouTube caption route for the Xrd GDC talk (yhGjCzxJV3E) and the Skullgirls animation talk (Mw0h9WmBlsw) returned HTTP 429 on every attempt, so neither talk was transcribed; the Motomura slides are the Xrd primary text. GDC Vault pages (Cartwright 2014, gdcvault.com/play/1020575) are behind membership and gave metadata only. Not reached: Johansson 1973; Hodgins, O'Brien and Tumblin 1998 (IEEE; DOI 10.1109/2945.765325 confirmed by Crossref, body blocked); Rademacher 1999 (ACM 403); Lino and Christie 2015 (ACM 403; the 2020 CGF follow-up, doi 10.1111/cgf.13949, is a lead on occlusion-aware camera control, unread); Casile and Giese 2005 (JOV, every host blocked); Beintema and Lappe 2002 (cited via Lange and Lappe only). Not found by search: God of War, Sekiro, Overwatch, Team Fortress 2, Spider-Man readability talks; web search (DuckDuckGo, Brave, Bing, Google, Marginalia) returned 403s or off-topic results for graphics queries, and OpenAlex returned 429 on every attempt. The 4Gamer article is one press feature (quoting the general director, art director, lead programmer and lead modeller), so the 30/70 numbers and the 1 m offset rest on one source each. The 36-degree rule is the authors' photographic calculation, not a measured game threshold. Extracted texts are in the scratchpad e15 folder (paths in the summary) for the lead to re-check.\"]",
+ "questions_for_user": [
+  "Per-axis limb scale (finding 1) changes approved hero silhouettes. Should it be built as a setting, default off, on localhost, for you to compare against the current bodies?",
+  "Should the FOV test (58, 46 and 36 degrees vertical at desktop and phone distances) run before any FOV or projection change, so the wide frame is judged by eye first?",
+  "Stepped per-move holds (finding 5) are the one Xrd idea rule 8 blocks globally. Is per-move stepping worth a decision now, or should it stay parked?"
+ ],
+ "searched": [
+  "websearch.py (DuckDuckGo, Marginalia fallback): 'Guilty Gear Xrd GDC 2015 Motomura animation talk' (403)",
+  "websearch.py: 'GDC Vault silhouette readability character animation third person camera' (403)",
+  "websearch.py: 'God of War 2018 animation camera framing pose readability GDC' (off-topic: Marginalia results)",
+  "websearch.py: 'Overwatch GDC silhouette readability character design shapes' (403)",
+  "websearch.py: 'Team Fortress 2 silhouette readability Meet the Team GDC' (403)",
+  "websearch.py: 'Skullgirls animation GDC talk Lab Zero fluid powerful animations' (found GDC Vault listing gdcvault.com/play/1020575; metadata only)",
+  "websearch.py: 'Art of Destiny first-person animation GDC talk' (403)",
+  "websearch.py: 'Guilty Gear Xrd limited animation 3D cel shading interview' (403)",
+  "websearch.py (Japanese): '\u30ae\u30eb\u30c6\u30a3\u30ae\u30a2Xrd 3D \u30ad\u30e3\u30e9\u30af\u30bf\u30fc \u4f5c\u753b \u30a2\u30cb\u30e1\u30fc\u30b7\u30e7\u30f3 CEDEC \u8b1b\u6f14 \u30b9\u30e9\u30a4\u30c9' (no relevant results; mineral sites)",
+  "brave.py, bing2.py, gsearch.py, bing3.py: 'Guilty Gear Xrd GDC 2015 Motomura' (no usable results)",
+  "yt_search.py: 'Guilty Gear Xrd GDC 2015 Motomura' (found 'GuiltyGearXrd's Art Style: The X Factor Between 2D and 3D | GDC Festival of Gaming', id yhGjCzxJV3E; transcript then rate-limited)",
+  "ytsearch.py: 'GDC silhouette readability character animation' (found GDC FoG talks on procedural animation and Skullgirls)",
+  "ytsearch.py: 'Mariel Cartwright Skullgirls animation GDC' (found id Mw0h9WmBlsw; captions rate-limited)",
+  "papers.py (OpenAlex, arXiv, Europe PMC): 'view-dependent geometry character animation' (off-target)",
+  "papers.py: 'Rademacher view-dependent geometry' (off-target)",
+  "papers.py: 'silhouette recognition human body pose viewpoint dependence' (off-target)",
+  "papers.py: 'perceptual readability of animated character poses from camera viewpoint' (off-target)",
+  "papers.py: 'biological motion point-light walker recognition Johansson' (off-target)",
+  "Europe PMC (REST): TITLE 'Critical features for the recognition of biological motion' (found, doi 10.1167/5.4.6; not open, host blocked)",
+  "Europe PMC: TITLE 'Perspective distortion from interpersonal distance' (found PMC3448657; read in full)",
+  "Europe PMC: TITLE 'A model of biological motion perception from configural form cues' (found PMC6673973; read)",
+  "Europe PMC: TITLE 'Pictures look right when viewed from the wrong place' (found PMC2727473; read)",
+  "Europe PMC: 'Action recognition by motion detection in posture cycles' and 'Theusner posture cycles action recognition' (missed; title confirmed via Crossref)",
+  "Europe PMC: AUTH 'Theusner S'; 'biological motion recognition viewpoint dependence view-based templates' (off-target)",
+  "Europe PMC: 'form processing biological motion point-light static posture recognition single frame' (found PMC5089218; read)",
+  "Europe PMC: 'Hodgins perception of human motion with different geometric models'; 'perceptual metrics character animation ... ballistic motion' (off-target)",
+  "Crossref (api.crossref.org): 'View-dependent geometry Rademacher 1999 SIGGRAPH' (DOI 10.1145/311535.311612)",
+  "Crossref: 'Perceptual metrics for character animation sensitivity to errors in ballistic motion' (DOI 10.1145/882262.882304)",
+  "Crossref: 'Perception of human motion with different geometric models Hodgins' (DOI 10.1109/2945.765325; body not reachable)",
+  "Crossref: 'Intuitive and efficient camera control with the toric space' (DOI 10.1145/2766965)",
+  "Crossref: 'Lewis pose space deformation' (DOI 10.1145/344779.344862)",
+  "Crossref: 'Action recognition by motion detection in posture space' (DOI 10.1523/JNEUROSCI.2900-13.2014; PMC6608351 read)",
+  "OpenAlex API (api.openalex.org): six attempts, HTTP 429 throughout",
+  "Direct reads: ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf (all 34 slides, full text)",
+  "Direct reads: 4gamer.net/games/216/G021678/20140714079/ (full Japanese text; passages translated by hand)",
+  "Direct reads: PMC3448657 (Bryan et al. 2012, full text); PMC6673973 (Lange and Lappe 2006); PMC2727473 (Vishwanath et al. 2005); PMC6608351 (Theusner et al. 2014); PMC5089218 (Thurman and Lu 2016); PMC4371649 (size-invariant body representations)",
+  "Archived ACM landing page for 10.1145/882262.882304 via web.archive.org (abstract; Reitsma and Pollard 2003)",
+  "Blocked (403 or 404): dl.acm.org PDFs (311535.311612, 2766966); onlinelibrary.wiley.com 10.1111/j.1467-8659.2008.01117.x; jov.arvojournals.org; doi.org/10.1167/5.4.6; ieeexplore 765325; cs.cmu.edu/~jkh"
+ ]
+}

@@ -1,0 +1,71 @@
+{
+ "ref": "2B aerial attacks in NieR: Automata (FB-523): the air light string after the wheel and the air heavy (the \"plunge\"). Reference frames: docs/refs/vee/air/ref-2b-airlight.jpg and ref-2b-airheavy.jpg.",
+ "pose_language": "Tight, then open: she rises with the legs together and toes pointed, and at the top the body goes long and near vertical. Blade and arm do the work: the sword is raised high on an extended arm, and the strike is a single long line from hands to target, with the body thrown behind the blade rather than the blade dragging the body. The torso stays upright through the air cuts; she never tumbles. Juggling is a sequence of long diagonal cuts from different sides of an airborne enemy, each cut on a new plane, with light trails at the blade. Taura's stated image is \"a dancing woman\" (secondhand, via Siliconera 2019): grace and elegance on top of Alita-style sword work, with cancel points opened almost everywhere so no action reads as a full stop. Kawabuchi describes her sword work as sword dance (kendo-free), built to read on screen, not to be accurate in a competition sense. From the repo's measured 2B notes: the rise is long, the apex has one knee up with the arms opening, the flip is tight, and the fall opens into a spread before the landing crouch. Confidence: the sheet reads are low resolution (160 px cells, unknown frame rate), so air joint values are approximate.",
+ "key_poses": [
+  {
+   "moment": "Launch from the ground (air heavy after a jump)",
+   "body": "Hips drop a little into the jump's crouch, then drive up. Torso leans slightly forward. Blade comes up from the low guard to over the head on an extended right arm. Left arm opens for balance. Legs gather under the hips with the toes pointed (repo NOTES, double jump rise). Confidence: medium, from the sheet's first frames and the repo notes; the air heavy's own launch is not frame-counted.",
+   "timing": "Unmeasured for the air heavy. The repo's double jump rises in about 15 f; the ground large-sword heavy takes 34 f from input to impact."
+  },
+  {
+   "moment": "Apex of the air heavy, blade overhead",
+   "body": "Hips at the highest point. Body long and near vertical, legs together and pointed, one knee may rise. Blade held over the head or behind the shoulder with the right arm fully extended. Head level, eyes on the grounded target below. This reads on the sheet at frames 2-3 of the bottom strip of ref-2b-airheavy.",
+   "timing": "Short float. The ground large-sword heavy holds the blade at the top about 14 f (NOTES 1:47.87-1:48.10). The air value is not measured."
+  },
+  {
+   "moment": "Dive: the blade driving down onto the target",
+   "body": "Torso folds forward and down, arms straight, blade in one diagonal line from the hands to the target. Hips drop below the apex. Legs trail or straighten behind. Sheet frames 4-5 of the bottom strip.",
+   "timing": "Fall is about 8 f on the ground heavy (NOTES 1:48.10-1:48.23). Air value unmeasured, and the sheet has no frame counts."
+  },
+  {
+   "moment": "Impact on the grounded enemy",
+   "body": "Body compressed over the impact point, weight forward, blade driven into the ground at or beside the enemy. Dust and sparks burst at the blade tip. The enemy is knocked over or flung aside (sheet frames 6-7 of the bottom strip). Whether the enemy is pinned under the blade is NOT visible at this resolution; the sheet shows it knocked, not held.",
+   "timing": "Impact frame is shared with the dust burst; the ground heavy leaves the blade in the ground about 12 f after impact (NOTES)."
+  },
+  {
+   "moment": "Settle after the strike",
+   "body": "Rises out of the crouch with the blade drawn back toward the shoulder. Stance narrows and she turns to face the next target. Sheet frames 8-10 of the bottom strip: she is near the downed enemy, not on top of it.",
+   "timing": "Unmeasured. The ground heavy's blade settles over about 12 f (NOTES)."
+  },
+  {
+   "moment": "Air light juggle, mid-string",
+   "body": "Enemy airborne above her, launched by a heavy after a jump. She is mid-air in a long diagonal, sword swept in a flat arc on one side, the next cut coming from the opposite side. Blue and orange trails at the blade. Torso upright, head toward the enemy, legs trailing. Sheet rows 3-4 of ref-2b-airlight.jpg, frames 2-9. Confidence: the enemy is clearly airborne and cut repeatedly from several angles; the exact poses are approximate.",
+   "timing": "Unmeasured. Creator chapters describe the launcher as jump then heavy, with cuts between (Antinomy, 42bZUqcrT58; Morninglord22, lUX_RwsNQ6M)."
+  }
+ ],
+ "rules_for_us": [
+  "Settle the question first: the brief and VEE_MOTION section 11 describe the air heavy as a plunge that pins. The sources I could read do not support the pin. The creator chapters describe the heavy after a jump as a launcher, and the sheet shows a downward strike with the enemy knocked aside, not held. Ask the user which they want before building a pin, and correct VEE_MOTION section 11 if it stays a launcher.",
+  "Key only the apex and the impact (two keys per attack). Let the fall between them come from a procedural arc: a hip path from apex to impact with the blade's direction eased to the target. This matches the repo's own finding that the body reads better from motion than from static keys.",
+  "Build the air string as target-relative positions, not a fixed path. Each cut is a point on a circle or sphere around the enemy: a pitch and yaw offset from the enemy's centre, with hip and chest offsets chosen so the body stays upright. Key the apex of each cut, and let the arc between them come from the target's position each frame. This keeps the orbit correct when the enemy moves.",
+  "Use the existing rig channels for the blade and the arm: the right hand's polar coordinates (rR, aR, yR) for the cut's reach and plane, and the blade direction (bY, bP, bR) for the edge. The arm's reach clamps silently in the two-bone IK, so check each apex key for clamping before judging the pose. The rig has no wrist, so the blade's roll must come through bR alone.",
+  "The rig's torso is one straight hip-to-neck segment with no spine curve. The long air line at the apex is achievable. The fold into the dive has to come from the hip offset and the lean, not from a bend in the spine, so do not key a curved torso and expect it to show.",
+  "Make every air cut cancellable into the next cut or into the fall, the way the ground chain is (Taura: cancel points almost everywhere). The longsword air light already turns into a ground move early in a jump (Morninglord22), so air and ground cuts should share one move family with a transition, not two separate clips.",
+  "Measure before tuning timing. The sheet has no frame counts and the repo's numbers are ground values. Get frame counts from one clip (a 60-second segment of the Antinomy or RazzleDazzleHour aerial footage) before setting air hold or fall values.",
+  "Run the existing checks on each new air key: pose-read and pose-sheet on the apex and impact keys, clip-lint for reach, and the mirrored-leg count against the repo's measured reference rate (legs mirrored 70% of frames vs 5-15% in the references).",
+  "Two questions for the user, not yet asked: (a) launch-and-juggle as the game does it, or the pin the brief describes? (b) permission to fetch a short segment of the RazzleDazzleHour 'Combat Basics' video (chapter 734-940 s, Aerial combat, no captions, so the narration can't be read as text); the file name, source and size would be stated first, and the download needs the user's approval."
+ ],
+ "pitfalls": [
+  "Search is largely blocked in this run. DuckDuckGo returned 403; Bing returned unrelated results for 'nier' (Dutch kidney pages); Yahoo returned nothing; Mojeek returned 403; Brave and Google did not parse. The NieR fandom wiki returned 403 to curl and 402 to WebFetch. Game8, GameWith and the Japanese wiki (wikiwiki.jp) were not reachable.",
+  "English and Japanese Wikipedia have no on-foot air mechanics for 2B. The Japanese combat headings include 'jump' under ground combat, and \u7a7a\u4e2d\u6226 (aerial combat) is the flight unit, not 2B's sword.",
+  "Captions are disabled on every air video I checked (Antinomy 42bZUqcrT58, \u9b42KUDO F3y0-zvZMtU, Morninglord22, RazzleDazzleHour ELOdgQHWxnU, Sykioh 5wnEV02So34), and one IP was blocked by YouTube. The narration in the aerial chapter of the combat-basics video is therefore unread.",
+  "Pose reads come from 160 px sheet cells with unknown frame spacing. The bottom strip of ref-2b-airheavy.jpg was zoomed 2.5x, but no extra detail exists in the source. Treat every joint value above as approximate.",
+  "The sources conflict on the mocap process. The English 2B article says the performer recorded battle and cutscene actions separately, with more time on movement between swords. The Spice interview (2017) says PlatinumGames made the action motions and Kawabuchi did the cutscene acting, plus the face separately. Treat the process claim as unresolved.",
+  "The Taura interview is secondhand (a Siliconera write-up of a Japanese interview) and was read from a Wayback copy. The Saito and Taura interview has no air or combat detail. The Push Square piece has no combat detail.",
+  "Third-party motion may not ship. Everything here is reference only; no motion, frame or footage is to be shipped or copied into the repo. Quotes are paraphrased, with none over 15 words.",
+  "I did not download any video file or launch a browser. Chapter titles and descriptions were read with yt-dlp metadata only."
+ ],
+ "sources_read": [
+  "docs/refs/vee/air/ref-2b-airheavy.jpg and ref-2b-airlight.jpg (viewed; zoomed copies in the scratchpad at 2b/airheavy_row3_x2.5.png and 2b/airlight_rows34_x2.5.png)",
+  "docs/refs/2b/NOTES.md (the repo's 2B study: double jump, large-sword heavy timings, idles, the ground string)",
+  "docs/FEEDBACK.md around line 418 (FB-523) and docs/VEE_MOTION.md section 11 (lines 650-710); BOARD.md around line 192",
+  "en.wikipedia.org/wiki/Nier:_Automata (Gameplay: no air attacks described)",
+  "en.wikipedia.org/wiki/2B and its raw wikitext (Taura's dancing-woman image and Alita; Kawabuchi's mocap; the citation list)",
+  "ja.wikipedia.org/wiki/NieR:Automata (combat headings: \u5730\u4e0a\u6226 with jump, \u7a7a\u4e2d\u6226 as flight-unit combat)",
+  "Siliconera, 2019-05-12, Taura action director interview (Wayback copy: web.archive.org/web/20190513003936/...)",
+  "Spice (spice.eplus.jp/articles/139248), 2017-08-03, Kawabuchi and Yoko Taro motion-capture interview (Japanese, translated by WebFetch)",
+  "Push Square, 2017-04-10, mocap artist article (little combat detail)",
+  "God is a Geek, 2017-02-13, Saito and Taura interview (Wayback copy; no air or combat detail)",
+  "YouTube chapter and description metadata via yt-dlp (no download): 42bZUqcrT58 Antinomy 'Air Launcher Tutorial' (2017); F3y0-zvZMtU \u9b42KUDO 'Aerial dashing attacks' (2017); lUX_RwsNQ6M Morninglord22 'longsword air light' (2017); XS9lnafXw4Y and IsyiMqkRxKo Morninglord22 (2017); mNsjAgzWEGs 'Entry Level Air Juggle' (2017); ELOdgQHWxnU RazzleDazzleHour 'Combat Basics' (chapter list only); 5wnEV02So34 Sykioh showcase (chapter list only); 6EkDYL_cahY (text only); 9N5WB0yb5JA and cLERsas10dM (titles only)",
+  "Not read: fandom combat pages (403/402), Game8, GameWith, wikiwiki.jp (404 at the root), the Game Informer Taura interview (not tried), 4Gamer (mojibake, navigation only)"
+ ]
+}

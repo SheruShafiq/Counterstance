@@ -86,3 +86,36 @@ reference that matters most for us.
 - **contrast:** the change in the body's spread (its bounding size) between neighbouring keys; line-to-ball reads, half-to-half doesn't.
 - **settle:** the time from the contact to the next big motion; a finisher with no hold gets flagged.
 - **ABCA:** the hands' and the blade's path back to the ready pose overlapping the path out (a rewind); flagged when they retrace.
+- **Measured, not targets (2026-10-14):** none of these separate what the user approved from what they rejected (approved slash1,
+  wheel and riseCut are as tall and mirrored as the rejected dive). Use them to catch defects and to describe a pose; the user judges.
+  Defects that are always wrong: reach past the arm (ik3 clamps silently), elbows or knees folded past human range (no fold floor
+  today), the blade through the body, the contact key after the blade has slowed.
+
+## 6. What the big research pass added (2026-10-14, RESEARCH "The animation breakthrough research")
+
+The problem is the loop more than any technique: the author poses blind, in numbers, without the reference in view, on a rig that can't
+make the shapes, with no net under approved work. BOARD CS-238 rebuilds the loop in order: a pose golden, then eyes (a readout and the
+drawn body beside the reference), then intent compiled by a solver, then a pilot on one rejected move, then the rig, then the layers.
+Rules the research supports, to use from now on:
+
+19. **Reference in view, always.** The approved level 3 was posed by eye against frames; invented-from-words poses keep failing. No key
+    pose is written without a frame, a drawing or a filmed take beside it, measured the same way as our clip (hips over leg, mirroring,
+    spread, trunk angle).
+20. **Pick the phase before the pose.** A sprint is a block exit (trunk 55-62° off vertical), top speed (8-14°) or the anime extreme
+    (about 70°); ours leans 36°, none of them. Name which phase a key shows.
+21. **Contact on the blade's fastest frame,** as a per-move option on approved strikes (rule 12): crowd the spacing into the hit (anime
+    tsume; kendo's strike instant is the last frame before the blade slows; a throw's distal peak lands at release).
+22. **Weight lives in the wind-up and the recovery,** not the hit: fighting-game lights recover in 7-11 frames, heavies 18-24; ours all
+    land at 7-10 and recover 14-20 whatever the weight.
+23. **Three named phases per strike** (Sifu): the build-up shows the limb and its direction, the impact is short, the release commits
+    and never retraces (12b). The recovery key C sits below the A-B line, with the lowest hips of the move.
+24. **The body leads, the blade follows; except inside a flurry's contact window,** where the blade meets each blow first and the feet
+    stay planted for the whole barrage (Tanjiro against the sashes).
+25. **One impulse line per blast** (Clyde): the push runs from the muzzle through the hips to the head; the chest answers, then the
+    head, a beat late.
+26. **A hold is loaded, never frozen:** the knees stay bent and the weight low while the body is still (Kyogen); micro-settle, any input
+    ends it (rule 6), and only the body holds (rule 2).
+27. **Secondary physics stays passive:** springs, cloth and wobble never write back into the authored keys (Spore's lesson); a spring
+    that touches a strike is lead-compensated so the contact stays on its key.
+28. **Name the channel, give its unit:** the author works from a named, unit-tagged channel list (an LLM given named parameters erred
+    about 80x less in one study); PD() converts only 24 of the 42.

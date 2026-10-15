@@ -1,0 +1,107 @@
+{
+ "talk": "No single talk found. Compiled from Sekiro: Shadows Die Twice (FromSoftware, Activision publisher, 2019) combat-presentation sources: Hidetaka Miyazaki's Famitsu interview (June 2018, translated by Bagoum), PC Gamer hands-on with Yasuhiro Kitao (2018), 4Gamer review (2019), Eurogamer feature (2019), Japanese and English Wikipedia. CEDEC 2019 FromSoftware session checked: Bink 2 video and Oodle compression, no animation content. No GDC talk or New Frame Plus Sekiro video reached.",
+ "read": "article/summary",
+ "summary": "No talk on Sekiro's animation or posture presentation exists in any form I could reach, so this is a compilation of the developer interviews, press hands-ons and reviews that describe the combat. The most useful statements come from Miyazaki's 2018 Famitsu interview (the core of the swordplay is clashing swords that wear down the opponent's posture), the 2018 PC Gamer hands-on (a perfect block throws the enemy off balance, and petals billow with each attack) and the 2019 4Gamer review, which gives the mechanics in detail: a posture gauge separate from HP, a single deflect press that degrades to a normal guard on a miss, flagged unblockable attacks with one answer each, and the thrust-stepping rule. The Japanese Wikipedia article confirms the posture and deflect rules in summary. Eurogamer adds that enemies regain posture when the player disengages. Nothing I read gives Sekiro's animation method (rig, blending, mocap, frame rate, hit-stop or slow motion), so no finding claims one. The CEDEC 2019 FromSoftware session is about Bink and Oodle, not animation. The New Frame Plus parry video transcript could not be retrieved: YouTube blocked the transcript API from this IP and the caption endpoint returned 429 on eight retries. Search engines were unusable (DuckDuckGo 403, Google needs JavaScript, Bing returned unrelated results, Brave renders with JavaScript), so the source trail comes from the Wikipedia citation lists.",
+ "findings": [
+  {
+   "title": "Posture gauge separate from HP, filled by both sides",
+   "what": "Each fighter has a posture (\u4f53\u5e79) gauge apart from HP. Taking a hit or guarding fills it. When full, the wolf is left defenseless and an enemy can be finished with a Ninja Kill from the front. Miyazaki (Famitsu 2018) describes the core as fighters wearing down the opponent's posture; the 4Gamer review presents the gauge as the mechanism that turns sword contact into a readable exchange. The Japanese Wikipedia article gives the same rules: both gauges fill while guarding and the wolf's recovers slowly at low HP.",
+   "evidence": "4Gamer review 2019, section on the clash-like combat system (paraphrased: the gauge is the device used to express weapons colliding). Miyazaki Famitsu interview June 2018 (fighters wear down opponent posture; Ninja Kill is the finisher). ja.wikipedia Sekiro article, \u4f53\u5e79 section.",
+   "for_us": "Build one posture value per body (player and enemy, and per co-op player) that every blow and guard adds to, and make it the pose input: the rig reads the posture level and shifts hips, chest and shoulders toward the open pose. That is a system, not a per-enemy animation, and it fits rule 7 (perceived impact over simulation). Co-op needs a per-entity meter, not a shared one. No Sekiro source describes how the pose changes, so the mapping is ours to design.",
+   "potential": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "Deflect is one press at contact, with a guard fallback",
+   "what": "The deflect fires when the guard button is pressed at the moment an attack lands. A deflect that succeeds drains the attacker's posture. Holding guard while attempting a deflect means a miss simply becomes a normal guard, so the risk is low. The guard alone costs the defender posture. The Japanese Wikipedia article says the input window is relatively lenient.",
+   "evidence": "4Gamer review 2019 (deflect timed to the attack contact on the guard press; holding guard while aiming makes a miss fall back to normal guard, so risk is limited). ja.wikipedia \u5f3e\u304d section (input judgement described as relatively generous; secondary source).",
+   "for_us": "Matches rule 1 (one parry, one code path). The fallback to a guard pose instead of a stagger keeps perceived speed high and avoids punishing a near miss, which is the design lesson for our timing window. The window size is a feel decision for the user; the fallback is the part to copy. No freeze or slow motion is described, so rule 2 is not in question here.",
+   "potential": "high",
+   "cost": "small"
+  },
+  {
+   "title": "The attacker's loss is shown on the attacker's body",
+   "what": "A perfect block throws the enemy off balance and lowers its posture, rather than only changing a number. The 2018 hands-on describes the enemy as losing balance on a perfect block, and the 2019 reviews describe the same posture loss on the enemy's side. The outcome is written into the other body's state, not only a UI bar.",
+   "evidence": "PC Gamer hands-on, 2018, interview with Yasuhiro Kitao (perfect block lowers the enemy's posture and throws it off balance). 4Gamer review 2019 (enemy posture filled by deflects).",
+   "for_us": "Drive the struck enemy's pose from its posture level: a stagger lean, a shoulder drop and a foot shift that scale with the value, not a canned clip per attack. This is the procedural layer the user likes, and it gives the blind author a number to animate against instead of 34 hand-set values per key. It also satisfies AGENTS' rule that every hit is an impact the world answers.",
+   "potential": "high",
+   "cost": "medium"
+  },
+  {
+   "title": "Unblockable attacks: flagged, and one answer each",
+   "what": "Unblockable attacks show a danger kanji (\u5371) over the enemy's head before they land. Each has one correct answer: a thrust is deflected or stepped into, a low attack is jumped, a grab is stepped out of, and a sweep can only be avoided by jumping. The PC Gamer hands-on says the player must read each enemy's animation to know which answer applies.",
+   "evidence": "4Gamer review 2019 (\u5371\u967a\u653b\u6483 flagged, with the answer per type). PC Gamer hands-on 2018 (kanji symbol above head; sweeps can only be avoided by jump; reading animations is required). ja.wikipedia \u7a81\u304d / \u4e0b\u6bb5 / \u63b4\u307f sections.",
+   "for_us": "A telegraph icon is cheap, but the windup has to read on its own; the attack windup is the real design cost, so authoring the anticipation for these attacks needs the most care. One answer per type is a clean rule to bring to the author: each unblockable gets exactly one of three verbs (deflect, jump, step). Fits rule 6 (player driven, no scripted counters).",
+   "potential": "high",
+   "cost": "small"
+  },
+  {
+   "title": "Thrust stepping (mikiri) and the air stomp turn a defensive moment into posture damage",
+   "what": "Stepping into a thrust at the right moment (\u898b\u5207\u308a) lands the wolf on the blade and deals heavy posture damage; a mistimed step is a direct hit. A separate source says an aerial stomp onto an enemy's head also drains posture. Both are movement-as-attack and are player-timed.",
+   "evidence": "4Gamer review 2019 (step timing on a thrust, high risk on miss). ja.wikipedia Sekiro article, \u7a81\u304d\u653b\u6483 and \u4e0b\u6bb5 sections (stepping on the thrust after learning a skill; air stomp on the head).",
+   "for_us": "Foot placement onto the blade's world point or the enemy's head is an IK target (two-bone IK on the foot), set at the moment of the step, not on a clock. That is player-driven and keeps rule 4 (no slow-motion co-op issues) intact. The step must still be a single code path: one timed action, not a second parry.",
+   "potential": "medium",
+   "cost": "medium"
+  },
+  {
+   "title": "Perceived speed comes from timing, not from multipliers",
+   "what": "Miyazaki frames the grappling hook's effect as a sense of timing rather than speed. Eurogamer describes the combat as faster and more fluid than the Souls games, while still punishing. The design lever is the exchange rhythm (guard, deflect, attack, and the enemy's answer), not a faster clock.",
+   "evidence": "Miyazaki Famitsu interview June 2018 (answer on the grappling hook: rather than speed, a sense of timing). Eurogamer, March 2019 (faster and more fluid, but brutally hard; enemies whizz by when pressure is kept up).",
+   "for_us": "Matches rule 7 (perceived speed over simulation) and the no-slow-motion rule 2. The implication for the blind author: author windups and recoveries as beats of a rhythm the player can learn, instead of raising playback speed. Frame pacing still needs measuring; see the DF Clips lead.",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "Two attack and guard buttons, with the complexity in the exchange",
+   "what": "The reviewer says the controls are deliberately simple (one attack button, one guard button) because a deeper input scheme would make the posture exchange too hard. The cutscene-like clash emerges from alternating guard and deflect with attack, not from more inputs.",
+   "evidence": "4Gamer review 2019 (simple two-button mapping; reviewer's judgement that anything more would make the posture contest too demanding).",
+   "for_us": "Supports our systems-over-pieces approach: keep the input vocabulary to the minimum and let the posture system carry the depth. Counterstance already has a single parry; this is a reason not to add separate combo inputs for each new action.",
+   "potential": "high",
+   "cost": "small"
+  },
+  {
+   "title": "Pressure economy: enemies regain posture when the player disengages",
+   "what": "Enemy posture regenerates over time and faster when the player steps back, so a fight rewards continuous pressure. The wolf's posture also recovers slowly, and more slowly at low HP. Eurogamer quotes a player guide making the same point.",
+   "evidence": "Eurogamer, March 2019 (enemies regain posture if the player dips out; keep the offensive pressure up). 4Gamer review 2019 (posture recovery slower as HP falls).",
+   "for_us": "A pacing rule that works without a clock, so it does not conflict with rule 4 or the co-op constraint. Each player's posture is its own timer; no shared slowdown is needed. Fits the user's wish for perceived speed (rule 7).",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "The environment answers each attack: petals billow",
+   "what": "Cherry blossom petals on the bridge billow in response to each attack, and the reviewer describes the duel as a dance because of it. The world is part of the feedback loop, not only the characters.",
+   "evidence": "PC Gamer hands-on, 2018 (petals react to each attack, making the fight feel like a dance).",
+   "for_us": "Precedent for AGENTS' rule that every hit is an impact the world answers. Implementation is cheap: particles on the existing spring system with a per-attack impulse, plus a settings toggle (rule 10). Keep it off the sound and the parry light (rule 3).",
+   "potential": "medium",
+   "cost": "small"
+  },
+  {
+   "title": "One posture meter, many per-boss answers",
+   "what": "Every boss needs a set number of Ninja Kills, so posture alone cannot finish it. Each boss has a specific counter (an item, tool or prosthetic attachment), and the posture system stays the same across them.",
+   "evidence": "4Gamer review 2019 (boss kill count fixed; bosses have distinct counters; posture is the shared axis).",
+   "for_us": "Systems over pieces again: one meter with many answers, rather than a bespoke boss mechanic per fight. For Counterstance this suggests bosses differ in what breaks their posture, not in the posture rules. Medium-low priority for animation, but it shapes how the posture system is authored.",
+   "potential": "low",
+   "cost": "medium"
+  }
+ ],
+ "found": [
+  "https://medium.com/@bagoum/sekiro-famitsu-interview-with-miyazaki-translated-47d81263e924",
+  "https://en.wikipedia.org/wiki/Sekiro:_Shadows_Die_Twice",
+  "https://ja.wikipedia.org/wiki/%E9%9A%BB%E7%8B%BC",
+  "https://www.4gamer.net/games/422/G042247/20190320021/",
+  "https://web.archive.org/web/20180614195127/https://www.pcgamer.com/embargoed-11am-pdt-sekiro-from-softwares-next-game-subverts-nearly-everything-weve-come-to-expect-from-dark-souls/",
+  "https://web.archive.org/web/20190323111008/https://www.eurogamer.net/articles/2019-03-23-as-expected-sekiro-is-not-messing-about",
+  "https://cedec.cesa.or.jp/2019/session/detail/s5ce39d564f6cf.html"
+ ],
+ "leads": [
+  "Famitsu.com long interview with Miyazaki, part 2 of 3 (2019-04-20; cited on the Japanese Wikipedia page). URL not retrieved; likely the richest combat-design interview.",
+  "New Frame Plus, 'Which Dark Souls Has the Best Parry Animation?' (YouTube R7GNAaVo9uc). Transcript not retrieved: caption endpoint returned 429 on eight retries. Possibly covers Sekiro's deflect.",
+  "New Frame Plus, 'Which Game Has the Best Dodge Animation?' (YouTube cdu5yLO9lkc). Not read.",
+  "New Frame Plus, 'Can Old Games Have Great Animation?' (YouTube FolUltFEDOk, 2019-01-28). Predates Sekiro's release, so likely no Sekiro content; transcript blocked.",
+  "Digital Foundry Clips, 'Why Didn't From Software Fix Its Bad Frame Pacing?' (YouTube 1QWWhJDU7wI). Relevant to rule 8 (standard frame rate). Not read.",
+  "Fan video essays on Sekiro's posture and deflect: 'Sekiro: Posture mechanics explained' (Winter Valis, LmL3Zd5_VJo) and 'Sekiro Deflecting EXPLAINED' (Igor, d4zsm63x730). Not read.",
+  "'Sekiro: Shadows Die Twice Animations Part 3 All Combat/Martial Arts, Deathblow Animations' (Video Game Animation References, YouTube AjuwU-p88sE). A reference reel for deathblow and combat motion; not read.",
+  "Game Informer, 'Exclusive Interview On Creating Sekiro's New World' (YouTube 1qKBSMBMFDM). Not read.",
+  "Game Informer deep dive into a Sekiro boss fight (early 2019). URL not located."
+ ]
+}

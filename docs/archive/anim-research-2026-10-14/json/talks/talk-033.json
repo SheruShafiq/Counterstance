@@ -1,0 +1,251 @@
+{
+ "talk": "For Honor combat animation: Simon Clavet, 'Motion Matching for Realistic Animation in For Honor' (Ubisoft Montreal; AIIDE 2016 recording of the GDC 2016 talk, which the moderator introduces as the GDC talk of that year). Also read in full: GDC 2017 'Modify Everything! Data-Driven Dynamic Gameplay Effects on For Honor' (Aurelie Le Chevalier, Ubisoft Montreal); GDC 2017 'Deterministic vs. Replicated AI: Building the Battlefield of For Honor' (Xavier Guilbeault and Frederic Doll, Ubisoft Montreal); the 'Creating the Art of Battle' keynote (stage talk, not GDC); and two short For Honor videos (a community animation breakdown and a trailer making-of).",
+ "read": "full transcript",
+ "summary": "The GDC 2017 combat-animation talk titled 'The Art of Battle' could not be found in the form requested. The DuckDuckGo and Bing helpers were rate-limited or returned 403, GDC Vault was login-limited, and YouTube title searches returned no match. I read in full the closest matches: Simon Clavet's For Honor motion-matching talk (AIIDE 2016 recording, the GDC 2016 talk's content), the two GDC 2017 Flash Forward talks (the modifiers system and the deterministic/replicated AI), the Art of Battle keynote, and two short videos. The round 1 digest held only a GameAnim summary of Clavet's talk, so the findings below are new detail. Clavet's talk is the animation core: motion matching replaces hand-built state machines with a per-frame cost search over clip frames, scored on a 10-15 value pose feature set plus a future path, switched with short blends, with typed events and requested timing, and the simulation stays authoritative behind a clamp. The GDC 2017 talks add the gameplay side: a data-driven modifiers system with feedback hooks and per-entity bitmasks for speed, a deterministic input-only simulation with rollback for networked play, and automated bot duels for balance. Poor fits for us: the source used mocap (this project is all code, so that needs a user decision); 0.3 s blends and per-clip time scaling break contact and parry rules; and Clavet's redundant style-switching problem is unsolved. The strongest levers for the blind-authoring gap are findings 4, 5, 6 and 11, with 18 as the cheapest phone win.",
+ "found": [
+  "https://www.youtube.com/watch?v=4pdcA3mhe0E",
+  "https://www.youtube.com/watch?v=JgSvuSaXs3E",
+  "https://www.youtube.com/watch?v=4Z0aUEBp_Os",
+  "https://www.youtube.com/watch?v=pKN8VhPZzrI",
+  "https://www.youtube.com/watch?v=YfbgLWf1kU0",
+  "https://www.youtube.com/watch?v=AiDZTMFA7Zg"
+ ],
+ "leads": [
+  "Simon Clavet, GDC 2016 motion matching talk (the original of the AIIDE recording; GDC Vault gated, exact title not verified here)",
+  "GDC 2016, Kristjan Zadziuk, 'Motion Matching, The Future of Games Animation... Today' (https://www.youtube.com/watch?v=KSTn3ePDt50), not read",
+  "Ubisoft Toronto motion matching explainer, Kristjan Zadziuk (https://www.youtube.com/watch?v=VBciHbVP8A4), not read",
+  "Holden et al., 'Learned Motion Matching', SIGGRAPH 2020, not read",
+  "Lee, Choi and Lee, 'Motion Fields for Interactive Character Locomotion', SIGGRAPH Asia 2010 (the paper Clavet describes; authors from memory), not read",
+  "Kovar, Gleicher and Pighin, 'Motion Graphs', SIGGRAPH 2002 (background), not read",
+  "GGPO rollback netcode (Tony Cannon, from memory): the usual reference for input-only rollback in fighting games, not read",
+  "GDC, Ubisoft, 'Environmental and Motion Matched Interactions; Madden, FIFA and Beyond' (https://www.youtube.com/watch?v=TnLhP81r45Q): interaction-partner matching, not read",
+  "GDC, 'Middle-earth: Shadow of War: Creating Multi-Character Combat Animations' (https://www.youtube.com/watch?v=j0Bl_nBonos): multi-character combat, not read",
+  "GDC 2018 Flash Forward, 'For Honor: From a Great Launch to a Challenging Live Period' (https://www.youtube.com/watch?v=LUWYgYX8qCo): post-launch balance, not read",
+  "Clavet names a GDC talk by 'Michael Buckner' on learned value functions for motion selection (caption spelling; probably a different speaker; unidentified)"
+ ],
+ "findings": [
+  {
+   "title": "Motion matching: a per-frame cost search over clip frames replaces the state machine",
+   "what": "Every frame the system scores candidate frames from a database of captured clips, picks the lowest-cost one, and jumps to it with a short blend of about 0.3 s. Any frame can be a transition target, so no transition points are authored, starts and stops become effectively infinite, and a stop can lead to any start. Cost = pose distance + future-trajectory distance (+ optional stance/event terms). Gameplay supplies a desired future path and events, not clip names. Cost control: check about a tenth of the candidates per frame, update far-away characters about every 0.4 s, and keep the current clip while it still scores well. A KD-tree works if the cost is a distance.",
+   "evidence": "Clavet [14:00-19:06]: motion graphs need dense transitions, motion fields are complex, motion matching is greedy and simple. [18:04-19:06]: per-frame search over all candidates; the 0.3 s blend on switch. [20:13]: infinite starts, stops and plants. [32:43-33:43]: the speed-ups.",
+   "for_us": "This is the strongest lever against blind authoring: the LLM authors clips, and the matcher chooses the transition each frame. It closes our measured gap (same-size poses, little change between keys) only if the database is dense and varied. Our evaluator can bake each keyed move to frames (for example 60 fps, offline) into a feature table, so the database is ours and not mocap. Conflicts: the source used mocap, and this project is all code, so that needs a user decision. A 0.3 s blend through an attack contact breaks the one-contact-frame rule, so parry and contact clips must be hard cuts, excluded from blending. Clavet calls redundant style switching (stance flicker) unsolved, so expect it.",
+   "potential": "high",
+   "cost": "large",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Matching on a small pose feature vector, precomputed per frame",
+   "what": "The match uses only about 10-15 numbers: each foot's position relative to the root (about 4 values for two feet), foot velocities (about 8), and optionally torso or weapon position. Matching every bone is unnecessary, and feet are what identify the phase of a cycle, since cyclic gaits repeat and become ambiguous. Feature data is stored per frame with feet in world space, so queries need no forward kinematics at runtime.",
+   "evidence": "Clavet [24:17-26:20]: pose match on foot positions and velocities, about 10-15 dimensions; feet stored in global space so no local-to-global work per query. [25:19-26:20]: cycle ambiguity on repeated steps.",
+   "for_us": "Our rig already has feet, hips, hand and blade channels, so the feature vector is a small table per frame. Precomputing world-space feet avoids running two-bone IK per query, which fits the phone budget (rule 10). Start with feet plus hips, then check the matches with the existing pose-read and x-ray sheet tools before adding blade or torso terms.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "One tunable weight between current pose and future path",
+   "what": "The goal is a few future points (position and facing at short time offsets, the furthest about one second ahead) plus desired velocity. Candidates score on how close their future path comes to the goal. A single weight balances current pose against future path: too much future costs motion quality, too much current costs responsiveness. Designers tuned it by feel on a slider rather than by re-keying clips.",
+   "evidence": "Clavet [26:20-29:25]: trajectory points as the goal, future position and orientation, and the current-versus-future weight that designers tuned until happy. Caption numbers around the slider are garbled, so no value is quoted here.",
+   "for_us": "Gives approach and stance-change moves one feel number instead of retuned keys. It fits rule 6 (player-driven): the stick supplies the goal path and the matcher only chooses how the body gets there. Per rule 10 the weight belongs in settings, judged in play, not in the key numbers.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Typed contact events with requested timing, and several variants per event",
+   "what": "Attacks carry typed events on the most significant frame (contact). Gameplay requests an event type with hard constraints, for example contact exactly 0.8 s after the start, plus reach and stance. The matcher scores only the poses just before each matching event, so one attack can have several versions (different windup lengths, speeds, stances) and the best one is chosen per request. An attack's reach is tuned by choosing a different clip, not by retiming it.",
+   "evidence": "Clavet [41:58-43:59]: events placed at the impact moment; the clip requests an event at a fixed time after start; hard constraints set by gameplay or the clip; multiple versions per event. [43:59-45:01]: reach-based clip choice; attacks' displacement is trusted to the animation.",
+   "for_us": "Maps onto the parry's contact timing: every attack clip gets one contact event, gameplay asks for contact at time T, and the system picks among 2-3 LLM-authored windup lengths per move. That avoids time-warping (see finding 8) and keeps one typed contact event, so the parry stays one code path (rule 1). The 55 ms freeze cap (rule 2) applies to the freeze, not to windup selection.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Time is the currency: windup and recovery are gameplay data, not clip edits",
+   "what": "Clavet describes the game's currency as the time a player invests before and after contact. When a blocked attack should leave the attacker in recovery for longer, designers lengthen the recovery in gameplay data and the animation is unchanged. Attack and block timing are therefore data fields, and the clip supplies only the shape.",
+   "evidence": "Clavet [40:55-41:58]: lengthening recovery after a block tuned in gameplay without changing any animation; the time invested before and after contact is the game's currency.",
+   "for_us": "The parry feel should live in data: windup, contact, recovery and freeze durations as fields the designer tunes per hero (Clyde and Vee settings), with the clip giving the shape. That lets feel changes avoid re-keying every move, and the 55 ms freeze cap stays a single constant.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Block window from the attacker's contact time, read from extracted clip data",
+   "what": "When a player attacks a bot, the system finds the attacker's current clip, reads its hit time, then looks up the bot's defence duration and activation delay from data extracted automatically from each character's state machine. It sends the defence input so the guard is up at the hit time (hit time minus delay). Fight actions (block, attack, dodge, and so on) are character-agnostic and use only extracted data, so no per-character code exists. Extraction matches standard attack patterns (charge, range, timing, defence) that designers keep consistent across 12 characters.",
+   "evidence": "AI talk [34:43-35:44]: the block example, with the hit time from the attacker's graph and the defence delay from extracted data. [29:37-31:38]: extraction of attack patterns from state machines, with agreed standards across characters.",
+   "for_us": "This is the parry timing rule in one line: the defender's start equals the attacker's contact time minus the defender's activation delay, both read from clip data and not hand-tuned per pair. That keeps one parry path for any attacker (rule 1), and an LLM-authored move works without pair-specific code. Requires a consistent event convention across move clips.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4Z0aUEBp_Os"
+   ]
+  },
+  {
+   "title": "Contact snap about 300 ms before a predicted hit",
+   "what": "About 300 ms before contact, the system predicts whether the hit will land (a probabilistic guess). If the hit is likely, it snaps both characters to a set distance so they are at the right spacing and facing each other at the moment of contact. Clavet rules out contacts from long reach with a weapon tip; contacts are close and aligned by design, so contact-frame alignment matters more than IK fixes.",
+   "evidence": "Clavet [60:18-61:19]: snap mode triggered about 300 ms before contact; predicted hit; distance and alignment at contact. [61:19-62:21]: contact means close and aligned bodies.",
+   "for_us": "A short pre-contact positional correction (body position, not camera yaw) would put the two blades where the 55 ms parry freeze expects them. Keep the correction small and sim-driven so both co-op players see the same result. Check against rule 6: a snap is a gameplay displacement, so it must stay small and only fire on a predicted contact, never read as a scripted move.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Do not time-scale clips to match speed",
+   "what": "Clavet found that stretching or squeezing a clip's playback rate to match a different speed (or to double speed) caused sliding and looked wrong. The team removed time-scaling and chose or added clips for the speed instead.",
+   "evidence": "Clavet [47:04-48:06]: time-scaling animations is not a good idea; it causes sliding; the team lives with the result rather than time-scale.",
+   "for_us": "Rule 2 forbids slow motion on a parry and rule 4 limits it to solo. A global sim-time scale that slows bodies, sim and cadence together should not create the cadence-versus-ground mismatch Clavet describes; a per-move playback rate would. This is my reading of his point, not something he tested. Do not add per-clip rate changes to speed parry or attack clips.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Foot and knee craft: smooth warps, hips down smoothly, no knee lock",
+   "what": "On slopes Clavet warps the whole leg trajectory onto a smooth plane under the feet, without per-foot stance or swing logic. He pulls the hips down with smooth springs and prefers smoothness over exact penetration prevention. The animation director cares more about keeping the silhouette than about exact foot contact. Knees must never lock at full extension (keep a length margin): a one-millimetre overshoot flips the knee and breaks the pose. Upper-body changes are local rotations so sword contacts still line up.",
+   "evidence": "Clavet [48:06-49:08]: silhouette over sliding, per the animation director. [49:08-50:09]: slope warp on a smooth plane; pull hips down smoothly. [50:09-51:10]: never click the knees; prefer smoothness over absolute penetration prevention. [51:10-52:11]: local upper-body rotation for weapon contacts.",
+   "for_us": "Our two-bone IK and knee pole twists need a knee-extension margin so the pose cannot flip, and any hip drop on uneven ground should be a smooth spring, not per-foot logic. The silhouette-first rule matches the user's samurai reads. Test with the x-ray pose sheet for knee flips and penetration.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Procedural turn and aim corrections over time, not snaps",
+   "what": "When the matched future orientation misses the target (for example lock-on), Clavet corrects over time rather than snapping: he rotates the body smoothly toward the future orientation, aims the upper body procedurally when the target switches, and corrects the path with a small rotation. The correction applies to the character, not to the camera.",
+   "evidence": "Clavet [45:01-47:04]: smooth rotation toward the future orientation; error corrected over time; upper-body procedural aim on target switch; lock-on correction for orientation.",
+   "for_us": "Our hip and chest yaw channels can host a decaying yaw layer toward the target, applied to the body, so rule 5 (camera never turns by itself) holds. It is most useful for turning to face after a parry, where readability matters.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "A coverage plan for the clip database, checked by script",
+   "what": "Clavet's capture plan is a coverage list: turn-in-place from eight directions; starts and stops from eight directions at short distances (so the actor can stop on a spot); circles at two or three radii; plants at 45 and 135 degrees with foot-based variants; then tired versions of the same moves. Plants were shot at the end of the day when the actor was tired. The list made matching work, because candidates must exist in every direction the game can request. Production scale: about 68-70 shoot days for 12 characters.",
+   "evidence": "Clavet [20:13-22:16]: the capture plan, eight directions, radii, 45 and 135 degree plants, foot-ID variants, tired versions. [3:41]: 68-70 shoot days for 12 characters.",
+   "for_us": "Our measured gap (every pose the same size, spread range 0.07 vs 0.26-0.39) is a coverage gap. Generate the grid in code (direction x speed x stance x radius) and have a script list the empty cells, so the LLM author gets a checklist and does not have to remember. Tired variants can be a fatigue scale over the same keys. Mocap is a rule question; the grid works for keyed or procedural clips.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "One logic state machine, a flat animation layer, branch windows on the clip, and tags",
+   "what": "Clavet keeps one state machine, for game logic (timers, attack states), and no animation state machine. The animation side is flat: any clip can jump to any other. Combo branches are callbacks at clip times (a press inside a window, or a block, branches into another clip). Attack groups use hard tags: navigation is one large pile, but attacks and interactions are separated into groups that gameplay selects by tag. Katana, For Honor's state tool, sets each state's duration from its clip length and branches on conditions; the team reports that syncing two state machines is a bad idea.",
+   "evidence": "Clavet [39:55-41:00]: one logic state machine; the flat animation system; branch callbacks at clip times; sub-groups and hard tags [59:18-60:18]. AI talk [4:09-5:10]: Katana states, durations from clip length, branch conditions.",
+   "for_us": "Keep logic states (parry window, cooldowns) out of the animation data. Let the LLM author declare branch windows on the keys (may branch to recovery between t1 and t2, tagged attack or block) instead of wiring logic states. Tags stop a block request from picking a taunt and limit authoring mistakes to one group.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E",
+    "https://www.youtube.com/watch?v=4Z0aUEBp_Os"
+   ]
+  },
+  {
+   "title": "Simulation is the truth; the animation follows inside a clamp",
+   "what": "Gameplay owns the position: a critically damped spring follows the animation's root, and the visible character is clamped to about 50 cm from the simulation point. Clavet argues the sim must be predictable so players learn the inertia, while detail is left to the animation. Animation may move the root only inside the clamp, so the gameplay keeps the final say over reach and hit position.",
+   "evidence": "Clavet [34:47-37:52]: the simulation point is the truth; a critically damped spring on velocity; clamp about 50 cm around the simulation; predictability over stiffness; the animation is cosmetic.",
+   "for_us": "Matches rule 5 and rule 10: predictable inertia, and the hit and parry reach are never changed by a clip's root motion. Procedural locomotion keeps its detail inside the clamp, so attacks land where the sim says.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E"
+   ]
+  },
+  {
+   "title": "Deterministic input-only simulation with rollback (for networked co-op)",
+   "what": "For Honor sends only time-stamped player inputs over the network. Every peer runs the same deterministic simulation; a late input rewinds the affected objects, invalidates the frames since, and resimulates. Each object keeps a history buffer of about 5 s. Typical is 3-4 resimulation steps per frame; a 300 ms input delay (600 ms ping) can mean up to nine. Nearby actors are prioritised and far AI is time-sliced to about 3 Hz. Visual effects use an observer pattern that cancels and re-triggers when state changes. The AI emits the same inputs as the player, so it cannot cheat, and animators prototype by playing AI with a pad. Failure mode: a 'vortex of death' if steps pile up, handled by removing laggy players.",
+   "evidence": "AI talk [6:11-10:16]: input-only sync; rollback; 3-4 steps per frame; nine steps at 600 ms ping; 5 s history per object. [13:18-14:19]: AI from inside the sim, about 3 Hz time-slicing. [43:54-44:55]: AI cannot cheat; animator prototyping. [53:08-54:10]: vortex of death. [58:15]: observer pattern for effects.",
+   "for_us": "The repo already runs a fixed clock with a rand/crand split (game logic vs visual randomness), the same discipline rollback needs. If co-op is networked (check: the notes do not say), input-only lockstep with rollback is the proven route for close-range melee, but every object's state must be copyable, which is a large job. Even without networking, recording inputs and replaying them reproduces bugs, which the harness already approximates.",
+   "potential": "medium",
+   "cost": "huge",
+   "sources": [
+    "https://www.youtube.com/watch?v=4Z0aUEBp_Os"
+   ]
+  },
+  {
+   "title": "Data-driven effects with feedback hooks, fired only when the effect changes the outcome",
+   "what": "Effects are data. Five effect types: scale a stat by a percentage, disable a capability, add or remove a tag, remove other modifiers, create new effects or attacks. Each is gated by conditions (action state such as the clip type, attack conditions such as hit, block or which move, and duration), combined with AND, OR and NOT. Feedback hooks fire on start and end of the modifier being alive, start and end of its condition being met, and an 'applied' callback to the origin only when the effect changed gameplay (so a buff that never hit anything shows nothing). A lite debug overlay stays on during development; a full overlay shows the data, origin, time left and condition state. Designers keep the data in separate, version-tracked files.",
+   "evidence": "Modifiers talk [1:16-6:22]: categories and examples. [6:22-9:28]: duration, conditions, action-state and attack conditions. [18:37-21:42]: feedback hooks, including the applied callback. [20:41-22:43]: the lite and full debug displays. [14:35-15:35]: separate data files.",
+   "for_us": "For the impact system (FB-720): 'every hit an impact the world answers' can use the applied callback, so a cue fires when the parry or hit really resolved, not when the button was pressed, and a whiffed parry shows nothing. The closed set of five effect types and a fixed condition vocabulary let the LLM author data without new code. The always-on lite overlay is the blind author's window onto runtime state.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=JgSvuSaXs3E"
+   ]
+  },
+  {
+   "title": "Stacking order and per-stat clamps",
+   "what": "Naive additive stacking broke the easy-mode multiplier: an 80% reduction plus a 50% boost, added together, gave 7 damage from a base of 10. Applying the reduction first and then the boost gave about 3 (from captions; the arithmetic is my reading). The fix: core origins (gear, archetype, difficulty) apply first, multiplicatively; external origins (feats, boons, missions) apply after; each stat has a min and max clamp (for example, revive can be much faster but damage is capped). Only external modifiers are shown to the player, because they change play style.",
+   "evidence": "Modifiers talk [27:51-30:53]: additive stacking problem; min and max per stat; core versus external origins; feedback only for external.",
+   "for_us": "Any settings stack (per-hero feel values, Clyde and Vee settings, global scales, game modes) needs a written order and per-value clamps before more values are added, or a parry strength tweak will shift under a mode change. Write the order into the settings code, not in the designer's head.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=JgSvuSaXs3E"
+   ]
+  },
+  {
+   "title": "Snapshot the state when a timed effect starts",
+   "what": "A damage-over-time effect copies the attacker's modifiers at the moment it starts, so a later damage buff does not change ticks already owed, and the player can read cause and effect. Only effects that flag they need a snapshot pay for it.",
+   "evidence": "Modifiers talk [33:58-35:01]: snapshots for damage over time; a later boost should not apply to a bleed that started before it.",
+   "for_us": "Parries and counters that resolve over several frames (a riposte, a delayed hit) should snapshot the stance and attack state at contact, so the outcome matches what the player saw. Cheap to add when the effect is created, and it keeps the feedback honest.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=JgSvuSaXs3E"
+   ]
+  },
+  {
+   "title": "Per-entity bitmask early-outs and caps for per-frame queries",
+   "what": "About 3,000 modifier queries per frame (about 200 soldiers and 8 players). Each entity has a cap on entries (6 for soldiers, 30 for players). A per-entity bitfield of the effect types currently active lets a query skip the entity entirely when nothing on it touches the value asked for; this cut the cost by about 80%. Entities that cannot react to an effect (minions and revive) are skipped the same way.",
+   "evidence": "Modifiers talk [35:01-37:05]: query counts, caps per entity, the bitfield, the saving of about 80%.",
+   "for_us": "A direct phone-performance lever (rule 10: 120 fps target on an iPhone 15 Pro). Each body could keep a bitmask of active effect and feel categories, so per-frame checks for the springs, cloth, hair and effects skip inactive bodies. Caps per body keep the cost bounded.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=JgSvuSaXs3E"
+   ]
+  },
+  {
+   "title": "Automated bot duels, win-ratio targets and presets",
+   "what": "For Honor runs bot-versus-bot duels automatically: more than 250 per night on one PC, across 12 characters and three difficulty ranks. Each matchup has a target win ratio (an assassin should beat a tank more often than even), a human-tested bot anchors the scale, and one map is used for all trials. The duels caught level anomalies that feel alone missed. Designers were scared of raw values, so the team made presets (compact, claustrophobic, scattered) and used fast-forward simulation to check balance quickly.",
+   "evidence": "AI talk [40:51-42:54]: duels per night, win-ratio targets, human-tested anchor, one map. [19:24-20:25]: designers scared of values; presets. [55:13-56:14]: fast-forward simulation for balance.",
+   "for_us": "We can run this ourselves in the headless harness: scripted move-versus-move trials recording parry rate, contact timing and recovery length per archetype, with targets as numbers. That is a check the agent can run without the user (working rule: test what a script can test). Presets map to the options-first rule: expose a few presets as settings, not twenty raw sliders.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=4Z0aUEBp_Os"
+   ]
+  },
+  {
+   "title": "Readability: precision and legibility over realism",
+   "what": "Clavet sets the goal as precision and readability: players must be able to predict what the opponent's hand is doing, so the mocap was meant to be slightly more appealing than realistic. The keynote frames the control as the stance: the right stick moves the sword to a stance position, and the game is about guessing and anticipating the enemy's stance. A community breakdown (not a developer source) describes torso snaps that telegraph where an attack will go, and a guard-break that stays seamless until it lands; both are readable tells designed into the clips.",
+   "evidence": "Clavet [5:49-6:50]: precise, readable animation; predict the right hand. Keynote [3:07-4:08]: stance-as-control and anticipation. Community video YfbgLWf1kU0 [0:00-2:01]: torso snaps as tells; seamless guard-break.",
+   "for_us": "Our blade direction and torso yaw channels are the tells, and a parry depends on reading the windup. The key frames before contact should show the blade and shoulder clearly (check with the x-ray sheet). A deliberately hidden tell (a feint that conceals its windup) is a design choice to put to the user, not a default.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=4pdcA3mhe0E",
+    "https://www.youtube.com/watch?v=pKN8VhPZzrI",
+    "https://www.youtube.com/watch?v=YfbgLWf1kU0"
+   ]
+  }
+ ]
+}

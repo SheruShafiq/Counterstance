@@ -1,0 +1,195 @@
+{
+ "track": "E9-authoring-tools-deep",
+ "summary": "Round 1's core claims hold on re-check: the repo already measures channels from joints and re-solves them (dev/tools/pose-to-clip.mjs), Cascadeur's controller set is the right interface model and its networks are not, the licence limits are as stated, and bpy 5.2.2 and the Cascadeur plan limits are confirmed. This pass adds primary-source detail that round 1 lacked: Guay et al. 2015 (a closed-form planar line-of-action solver, and a twist scalar that matches our existing elbow-pole channel), the exact FABRIK algorithm and its numbers, Buss's damped least squares as an offline authoring solve over the 42 channels, Cascadeur's rule set (heading first, T-pose defaults, a ground rule, S-curves off by default), and TransformControls' touch behaviour in the r170 source. One idea is mine, not from the sources: a damped solve pulled toward the approved-pose distribution instead of toward the current pose (finding 5). No finding is a breakthrough in animation quality by itself. Each changes who can author good poses and how fast, while the quality levers stay the rig's constraints and the evaluator. Read in full: five sources (Guay 2015 via an archived PDF, FABRIK 2011 via an archived PDF, Buss 2009, the Cascadeur 2026 blog, the Cascadeur 2019 article). The three.js r170 TransformControls file was read in its pointer lifecycle only. Both video transcripts were unavailable, so the six-in-full target is one short.",
+ "findings": [
+  {
+   "title": "Author in the camera plane: a 2D line of action solved root-to-tip onto the bones",
+   "what": "Guay et al. (2015) take a sketched 2D line in the view and match the skeleton one bone at a time from the root. For each bone, the in-plane angle is the signed angle between the bone's projection and the matching line segment. The bone is rotated about the view normal, its length is set by a ratio that keeps projected and rest lengths consistent, and the whole chain is reset to its rest pose each frame so errors cannot build up. Keys are interpolated in polar form (angle and length per segment) with Hermite splines and Catmull-Rom tangents, which stops limbs shrinking between keys (eqs 1-3, section 4.1; eq 5-6 section 4.2 for the warp).",
+   "evidence": "Guay, Ronfard, Gleicher, Cani, ACM TOG 34(4), 2015 (DOI 10.1145/2766893; HAL copy read via archived PDF). Section 6 (journal pp. 7-8): the planar angle theta_i, the orientation update, length from the projected-to-rest ratio, and the per-frame reset to the initial pose. Section 7.2 with Tables 1-2 (p. 10): eight participants, informal, order effects not controlled. Keyframed lines took 353, 321 and 260 s per animation with self-scores 1.6, 2.1, 3.3; sketched space-time curves took 139, 229 and 161 s with scores 4.2, 3.6, 4.5. Section 8: planar and projective only, and multi-legged bodies need more work. Caveat: the PDF text of the length equation in section 6 is garbled, so check it against the PDF before implementing.",
+   "sources": [
+    "https://doi.org/10.1145/2766893",
+    "https://hal.science/hal-01153763 (record; PDF read from an Internet Archive snapshot)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e9d2/guay2015_full.txt",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-to-clip.mjs"
+   ],
+   "for_us": "The author writes a side-view 2D line per key (two numbers per point, in the pose-sheet frame) instead of 34 channel values. The solver then yields lean and cLean, the arm placements, and in-plane leg angles, with depth left at its default. pose-sheet's x-ray checks the result at once. pose-to-clip already fits limb directions, so this is an inverse with a different input. Caveats: the rig's torso is a single segment, so a curved line needs the spine work (see I1); depth is ambiguous, so a second view or a default depth is needed; and the study is too small to rate animation quality. This improves who can author, not proven quality.",
+   "potential": "high",
+   "cost": "medium",
+   "confidence": "medium",
+   "conflicts": "None for shipping (dev tooling). Any new spine channel must be zero by default so approved poses do not move (rule 12)."
+  },
+  {
+   "title": "Twist as one keyed scalar per limb: the paper's twist cans are our elbow and knee pole channels",
+   "what": "Guay et al. keep each limb's twist as a scalar gamma keyed along the stroke, interpolated with the same Hermite basis, and applied as a rotation about the bone's own axis. The twist of segment i is the difference between the twist at its two ends, Delta gamma_i = gamma(s_i) - gamma(s_{i-1}) (section 5.3 and the end of section 6).",
+   "evidence": "Guay et al. 2015 section 5.3 (journal pp. 6-7; the cans come from the Two Cans drawing technique, Fig. 11) and section 6 (p. 8, Delta gamma_i). In our code, solveRig rotates the elbow pole about the shoulder-to-hand axis by eR/eL, and the knee pole about hip-to-foot by kR/kL (js/rig.js solveRig, roughly lines 289-320). Same operation, already in the rig.",
+   "sources": [
+    "https://doi.org/10.1145/2766893",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js (solveRig, elbow pole eR/eL, knee pole kR/kL)"
+   ],
+   "for_us": "The twist input an author needs is already one channel per limb. Expose it as a keyed scalar with a default of 0 and a plain meaning (elbow out or in, in degrees), not a raw pole vector. Forearm roll and wrist twist (missing per I1) would take the same form. Cost is small. Keep the zero default so approved poses do not change.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Adding channels touches the approved channel set; keep every new channel at zero by default."
+  },
+  {
+   "title": "Unreachable targets: FABRIK's rule is our ik3 rule, but our shortfall is silent",
+   "what": "FABRIK decides reachability by comparing root-to-target distance with the sum of segment lengths. If the target is out of reach, each joint is placed on the line toward the target, leaving the chain fully extended, so the remaining gap (distance minus total length) is the shortfall to report. Our ik3 does the same: it caps the hand distance at a + b - 0.001 along the shoulder-to-target line (the FABRIK outcome). The difference is that the cap is silent: the clamp always applies, but only the debug counters record it, and only when RigDebug.on is set.",
+   "evidence": "js/rig.js ik3, lines 249-262 (read only). Aristidou and Lasenby 2011, Algorithm 1 steps 1.4-1.12 and section 4 (p. 245): the straight-line placement for unreachable targets. Caveat: the paper's text says the unreachable case converges in one iteration, but its Table 1 lists 67.6 iterations for the same case. Treat this as unresolved.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js (ik3, lines 249-262)",
+    "https://web.archive.org/web/2026/http://www.andreasaristidou.com/publications/papers/FABRIK.pdf (read in full; saved as scratchpad e9deep/fabrik.txt)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/dev/tools/pose-lib.mjs (solve, line 24: the short output)"
+   ],
+   "for_us": "Put the shortfall in the authoring report per limb per key. pose-lib's solve() already returns the shortfall; the in-game path does not expose it. This makes the 41 short clips visible in the author's loop before any feel test, and it changes no shipped pose. Keep the 1 mm cap as it is.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None: reporting only."
+  },
+  {
+   "title": "Damped least squares over all 42 channels, with a per-step clamp and a reported residual",
+   "what": "Buss's damped least squares update is delta-theta = J^T (J J^T + lambda^2 I)^-1 e (eq 11; equivalent to (J^T J + lambda^2 I)^-1 J^T e, eq 10). In SVD form each singular value sigma is filtered to sigma/(sigma^2 + lambda^2) (eq 14), so near-singular directions are damped rather than blown up; the pseudoinverse uses 1/sigma (eq 13). Target errors are clamped to a maximum magnitude Dmax (about half a typical link), and the maximum angle change per update is clamped. Lambda is raised until oscillation is rare, which costs accuracy. The Jacobian transpose and the plain pseudoinverse oscillate when targets are out of reach.",
+   "evidence": "Buss, Introduction to Inverse Kinematics with Jacobian Transpose, Pseudoinverse and Damped Least Squares (UCSD, 2009, read in full): section 2 (ClampMag and Dmax, p. 6-7), section 3 (transpose), section 4 (pseudoinverse), section 5 (eq 10-11, p. 9-10), section 6 (SVD, eq 12-14, p. 11-12), section 8 (experiments and recommendations, p. 13-14). The selectively damped variant (Buss and Kim 2005) is cited but not read.",
+   "sources": [
+    "https://www.math.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js (solveRig, line 13 CHANNELS)"
+   ],
+   "for_us": "Solve the 42 channels for 12-17 joint targets. The Jacobian comes from finite differences of solveRig (first check that solveRig has no hidden state beyond its inputs), with channel columns scaled to a common unit (metres against radians) so the damping means the same thing for each channel. Add the clamps, then print the residual per target and the change per channel. This turns the silent hard clamp into a visible, tunable trade-off. Dev only; the output is still judged in pose-sheet and by eye.",
+   "potential": "high",
+   "cost": "medium",
+   "confidence": "high",
+   "conflicts": "None for shipping. Pure dev tooling; the author still needs x-ray checks."
+  },
+  {
+   "title": "Proposal (mine, not in the sources): pull the solve toward the approved poses, not toward the current pose",
+   "what": "Buss's damped objective, ||J delta - e||^2 + lambda^2 ||delta||^2, pulls each update toward zero change. Replace that zero with a style centre: minimise ||t - s(theta)||^2 + mu (theta - m)^T S^-1 (theta - m), where m and S are the mean and covariance of the approved clips' sampled channels (a Gaussian prior, MAP-style ridge). Reachable targets land on target. Unreachable targets return the nearest in-style pose instead of a clamped or jittering one.",
+   "evidence": "The damped-objective form is Buss section 5 (p. 9-10). The prior is my derivation. Nothing has been computed or tested. Nothing in the sources supports or refutes it.",
+   "sources": [
+    "https://www.math.ucsd.edu/~sbuss/ResearchWeb/ikmethods/iksurvey.pdf (section 5, the damped objective)"
+   ],
+   "for_us": "The approved look becomes explicit and measurable (a mean and a spread), and an impossible pose from an author falls back to something on-model instead of being silently clamped. Risks: the prior imports the approved clips' habits (finding 7), so augment by mirror and heading rotation; and the user must say which clips count as approved (question 1). Dev only; never a runtime prior.",
+   "potential": "high",
+   "cost": "medium",
+   "confidence": "low",
+   "conflicts": "Rule 12: the prior is built only from approved clips and used only offline, and it cannot change any shipped clip without review."
+  },
+  {
+   "title": "A rule set from Cascadeur's AutoPosing that needs no learning: heading first, T-pose defaults, a ground rule, S-curves off by default",
+   "what": "Cascadeur's current AutoPosing is about twelve small networks plus heuristics. The authors credit predictability to the extra structure (special cases and heuristics), not to the networks. Transferable rules: (a) six large controllers (wrists, ankles, pelvis, neck), with the rest derived; (b) ankles always user-set, and wrists derived from ankles; (c) body heading from wrists and ankles, or from the ankle line alone (horizontal and perpendicular to it), or set by a direction controller, with the rest solved in that frame; (d) hands and feet take their T-pose orientation unless set (a learned orientation was unpredictable): a hand inherits the forearm direction, a foot stands perpendicular to the shin; (e) foot-to-ground, no network: the foot blends to its T-pose across a height band, a shin-angle limit tips it onto the heel when the foot goes too far ahead, it lies flat when behind, and toes bend on ground contact; (f) the head keeps its T-pose relation to the chest and tends upright; (g) the spine avoids an S-curve unless pelvis and chest are set to curve it; (h) a point the user moves overrides the solver for that point, and a lock (Shift+R) holds it in world space; Shift+Z returns a small point to its dependent state.",
+   "evidence": "Cascadeur, AI-Assistance in Character Posing: How It Works in Cascadeur (2026 blog, read in full): sections 'What We Have Now' (layer sizes: heading 2 layers, wrists 4, pelvis and neck 4, pelvis and spine orientation 3, limbs 2, head 2), 'Alignment of Feet and Hands to the Ground' (heuristic, no networks), 'Direction of Head', 'Control of All Points'. SIGGRAPH blog (Cascadeur, 26 Nov 2019, read in full), section 2: large and small controllers, Shift+R and Shift+Z.",
+   "sources": [
+    "https://cascadeur.com/blog/general/ai-assistance-in-3d-character-posing-how-it-works-in-cascadeur",
+    "https://blog.siggraph.org/?p=8721",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js (pR pelvis tilt, fRa/fLa foot pitch, tR/tL foot turn; comment lines 16-18)"
+   ],
+   "for_us": "Maps to our channels: pelvis tilt pR, foot pitch fRa/fLa (heel up, toes down), foot turn tR/tL, head hdP/hdY, spine cLean and lean. There is no toe-bend channel, so rule (e)'s toe bend needs one (I1 flagged it). Heading is already our body-frame design (cF, cRt). The rules are deterministic and can be printed and checked. But every default changes what an unset channel means, so they must be opt-in for authoring and must never change an approved clip.",
+   "potential": "high",
+   "cost": "medium",
+   "confidence": "high",
+   "conflicts": "Rule 12 if a default changes an approved clip. Keep them as opt-in authoring aids. The sources credit predictability, not a better look, so the look claim is unverified."
+  },
+  {
+   "title": "What the learned version got wrong: 3.5 cm error, lost bone lengths, a sword-grip bias from the data",
+   "what": "Cascadeur's first net (six points predicting 37) had a mean error of 3.5 cm, about halved with sixteen points. The net could not keep bone lengths, so an optimisation aligning bodies and joints was added afterwards. The training clips all faced the same way with the left leg forward, so poses were mirrored and randomly rotated, taking about 115,000 poses to 2 million. The learned wrists also took on sword-grip curls: a stretched-out hand turned its wrist as if it held a sword.",
+   "evidence": "SIGGRAPH 2019 Cascadeur article (read in full), section 1: the 115,000 poses, the augmentation to 2 million, the 95/5 split, the L2 regularisation, the 3.5 cm error, the 16-point halving, the bone-length optimisation, the sword-grip observation. The 2026 blog's first iteration (six points, 1,300 animations mirrored to 2,600, 80/20) is consistent.",
+   "sources": [
+    "https://blog.siggraph.org/?p=8721",
+    "https://cascadeur.com/blog/general/ai-assistance-in-3d-character-posing-how-it-works-in-cascadeur"
+   ],
+   "for_us": "Our analytic limb solve has zero length error inside reach, so the learned route only costs accuracy; do not copy the nets. Any data-derived prior (finding 5) inherits the habits of its source, so augment it by mirror and heading, and inspect wrists and hands in pose-sheet before trusting it. No third-party motion data in any case (AMASS and OpenPose are closed; round 1 finding 8).",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None."
+  },
+  {
+   "title": "TransformControls (r170) for the joint-handle editor: touch drags work, hover is mouse-only, and the drag event can pause the camera",
+   "what": "connect() adds pointer listeners and sets touch-action to none, so page scroll and pinch are off while attached (restored on disconnect). A touch press runs the same path as a mouse press (hover, then pointerDown), so dragging works by touch, but the axis highlight updates only for mouse and pen. At pointerdown the object and its parent update their matrices and the world transform is decomposed, so the target must be in the scene graph. Setting the 'dragging' property fires a 'dragging-changed' event, the hook for pausing OrbitControls. Default space is world. Events: mouseDown, mouseUp, objectChange. Pointer capture keeps a drag alive off the canvas.",
+   "evidence": "three.js r170 examples/jsm/controls/TransformControls.js (saved copy in scratchpad e9deep/tc170.js), read in its lifecycle: lines 36-38 (events), 60-80 (defineProperty dispatches '<name>-changed'), 107-109 (space, dragging defaults), about 180-199 (connect, disconnect, touch-action), about 209-262 (pointerHover, pointerDown), about 646-700 (pointer handlers: hover only for mouse and pen). Read in the source, not run; not tested on an iPhone.",
+   "sources": [
+    "https://github.com/mrdoob/three.js/blob/r170/examples/jsm/controls/TransformControls.js (version r170; saved copy read)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e9deep/tc170.js"
+   ],
+   "for_us": "Each proxy is an Object3D in the scene with a parent. The editor drives the game's solveRig from the proxy positions (finding 1 or 4) and stays dev-only behind DEV_HOST. Expect one-finger drag on an iPhone to work, with no hover feedback, so make the hit targets large. The orbit camera needs its own gesture rules because touch-action is none while attached.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None: dev-only. Device behaviour is unverified."
+  },
+  {
+   "title": "Solve the whole clip against contact constraints, not key by key (abstract-level evidence)",
+   "what": "Witkin and Kass (1988) set motion as a time-coupled optimisation: the animator states constraints (what must hold at chosen times) and the manner (an effort-like objective), and the solver fills the motion in between. Gleicher (1997) extends this to editing existing motion. Evidence here is the Crossref abstract, paraphrased; the full text is behind the ACM paywall.",
+   "evidence": "Crossref records: Witkin and Kass, DOI 10.1145/54852.378507 (abstract read); Gleicher, Motion editing with spacetime constraints, SI3D 1997, DOI 10.1145/253284.253321 (record only). Neither full text was reachable (ACM returns 403).",
+   "sources": [
+    "https://doi.org/10.1145/54852.378507",
+    "https://doi.org/10.1145/253284.253321"
+   ],
+   "for_us": "The orchestrator's measured problem (contact keys land after the blade has slowed on 15 of 17 attacks) is partly a time problem. A clip-wide solve with a hard constraint (blade on target at the strike frame) and a smoothness objective would place contact in time instead of per key. This is an offline, sparse, dev-only build and a large one. It changes timing, so it must be checked against the approved clips and gated by rules 6 and 12.",
+   "potential": "medium",
+   "cost": "large",
+   "confidence": "low",
+   "conflicts": "Rules 6 and 12 if it changes approved timing. Dev-only offline use keeps the runtime rule-clean."
+  },
+  {
+   "title": "FABRIK for a three-segment spine: the algorithm, the numbers, and what the paper does not settle",
+   "what": "Forward pass: pin the end at the target, then for each joint from the tip inward place it on the line to the next joint at segment length d_i: p_i = (1 - k_i) p_{i+1} + k_i p_i, with k_i = d_i / |p_{i+1} - p_i|. Backward pass: fix the root at its base and repeat outward. Iterate to a tolerance (1e-3 mm in the tests). No angles or matrices, so link lengths are preserved. Joint limits are applied by moving the target into the allowed region at each step (section 4.3). A straight chain aimed exactly at a joint can stall, fixed by a tiny bend (section 5.4). Tests on a 10-joint chain, 20 runs (MATLAB, 2011): iterations to reach a reachable target were FABRIK 15.5, FTL 21.1, CCD 26.3, J. DLS 999, J. SVD-DLS 809, J. transpose 1311. Humanoid reconstruction median error: FABRIK 58.7 mm unconstrained (Table 2) and about 30 mm with constraints (section 5.3 text).",
+   "evidence": "Aristidou and Lasenby 2011, Graphical Models 73, pp. 243-260 (DOI 10.1016/j.gmod.2011.05.003), read in full except references: Algorithm 1 (pp. 244-245), section 4 (pp. 245-246), section 4.3 (pp. 246-247), Table 1 (p. 253), section 5.3 (pp. 255-256), section 5.4 (p. 257), Table 2 (p. 258). Caveats: the unreachable-case iteration count conflicts within the paper (finding 3); Table 2's columns are garbled in extraction, so only iteration counts are used.",
+   "sources": [
+    "https://web.archive.org/web/2026/http://www.andreasaristidou.com/publications/papers/FABRIK.pdf (read in full; saved as scratchpad e9deep/fabrik.txt)",
+    "https://doi.org/10.1016/j.gmod.2011.05.003"
+   ],
+   "for_us": "For a spine (pelvis, abdomen, chest, neck) solved from hip and neck targets, FABRIK gives the curved spine that our single straight segment cannot. It needs new channels (I1) and changes every approved pose, so it must sit behind a flag and be checked against the approved clips in pose-sheet. Limbs stay analytic (ik3 is exact inside reach). This deepens round 1 finding 10.",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "medium",
+   "conflicts": "Rule 12 (approved look): flag-gated, zero-default channels, reviewed clip by clip."
+  }
+ ],
+ "gaps": "Five primary sources were read in full (Guay et al. 2015; FABRIK 2011; Buss 2009; the Cascadeur 2026 blog; the Cascadeur 2019 article). The three.js r170 TransformControls file was read only in its pointer lifecycle, so the six-in-full target is one short. Both candidate Cascadeur AutoPosing videos had no retrievable transcript (youtube_transcript_api errors), so no talk was read. Access limits: the DuckDuckGo and Mojeek search pages returned 403, OpenAlex and Semantic Scholar returned 429, DBLP showed a bot check, CiNii returned nothing, and Marginalia timed out. So there were no Japanese academic results and no CEDEC talk was read this pass. The HAL copy of Guay 2015 sat behind an Anubis proof-of-work bot check; I did not attempt to pass that check, and read the same open-access PDF from an Internet Archive snapshot. ACM pages (Witkin and Kass 1988 full text; Gleicher 1997 and 1998) returned 403. Thorne et al. 2004 (Motion Doodles) and Grassia 1998 had no reachable open copy. Guay et al. 2013 (TOG, the line-of-action paper) is abstract-only via Crossref. Not re-checked this pass: Mixamo terms, Theatre.js and lil-gui licences, the Magic Poser claim, and the MediaPipe licence. Known extraction problems: the length equation in Guay section 6 is garbled in the PDF text, and Table 2 of FABRIK is garbled (iteration counts only). The FABRIK paper is internally inconsistent on the unreachable case. Nothing was run: the repo was read only (rig.js, pose-to-clip.mjs, pose-lib.mjs), no game or tool was executed, and nothing was committed or written to the repo. Earlier-pass fetches (before the usage limit) are recorded in the scratchpad e9deep/ and e9d2/ folders; their query strings were not logged.",
+ "searched": [
+  "websearch.py (DuckDuckGo): Motion Doodles sketch-based animation Thorne van de Panne (403)",
+  "websearch.py (DuckDuckGo): space-time sketching of character animation Guay Ronfard Gleicher Cani (403)",
+  "websearch.py (DuckDuckGo): Cascadeur AutoPosing demo GDC talk animation (403)",
+  "websearch.py (DuckDuckGo): FABRIK heuristic inverse kinematics Aristidou Lasenby 2011 pdf (403)",
+  "websearch.py (DuckDuckGo): Motion Doodles sketch animation (403)",
+  "websearch.py (Mojeek fallback): motion doodles thorne sketch animation (403)",
+  "Marginalia API: motion doodles (timeout)",
+  "papers.py (OpenAlex 429; arXiv leg returned unrelated results): Motion Doodles sketch-based animation",
+  "papers.py (arXiv leg): sketch-based 3D character pose editing (unrelated results)",
+  "Crossref: Space-time sketching of character animation (found DOI 10.1145/2766893)",
+  "Crossref: Motion doodles: an interface for sketching character motion (found SIGGRAPH 2004 DOI 10.1145/1186562.1015740)",
+  "Crossref: Spacetime constraints Witkin Kass (found DOI 10.1145/54852.378507, abstract)",
+  "Crossref: Practical parameterization of rotations using the exponential map (found Grassia 1998 DOI 10.1080/10867651.1998.10487493; no open copy)",
+  "Crossref: Differential blending for expressive sketch-based posing (found Oztireli et al. 2013 DOI 10.1145/2485895.2485916)",
+  "Crossref: A sketching interface for articulated figure animation (Davis et al., course records)",
+  "Crossref: The line of action: an intuitive interface for expressive character posing (found TOG 2013 DOI 10.1145/2508363.2508397; abstract only)",
+  "Crossref: Damped least squares inverse kinematics singularity robust Wampler (found 1986 DOI 10.1109/tsmc.1986.289285)",
+  "Crossref: Motion editing with spacetime constraints retargeting Gleicher (found DOI 10.1145/253284.253321)",
+  "Crossref: As-rigid-as-possible shape interpolation (found Alexa et al. DOI 10.1145/3596711.3596731)",
+  "Unpaywall: open-access status for DOIs of Guay 2015, Motion Doodles 2004, Witkin-Kass 1988, Grassia 1998, Gleicher 1998 (Witkin and Gleicher publisher PDFs exist but return 403)",
+  "HAL search API: Space-time sketching of character animation (found hal-01153763; Anubis bot check on the HAL page; PDF read from an Internet Archive snapshot)",
+  "Wikipedia API search: Motion Doodles (unrelated results)",
+  "Wikipedia API search: swing-twist decomposition quaternion (429)",
+  "YouTube search (ytsearch.py): Cascadeur AutoPosing (5 video IDs; transcripts unavailable for yWydieuGcsM and 8Zque0lfc1k)",
+  "CiNii OpenSearch: \u30dd\u30fc\u30b8\u30f3\u30b0 \u652f\u63f4 3DCG (empty)",
+  "DBLP search API: motion doodles (bot-check page)",
+  "Fetched and read (earlier pass, before the usage limit): FABRIK 2011 full text via web.archive.org snapshot; Buss 2009 IK survey (UCSD) full text; Cascadeur AutoPosing blog (2026) full text; SIGGRAPH blog Cascadeur 2019 full text; three.js r170 TransformControls.js (saved copy)",
+  "Verified this pass: cascadeur.com/plans (Free: 300 frames and 120 joints per scene export limit; Indie: CASC, FBX, DAE, USD, GLTF with revenue under $100k a year; Pro: no commercial limit); pypi.org/pypi/bpy/json (5.2.2, requires ==3.13.*, GPL-3.0, uploaded 2026-09-15)"
+ ],
+ "corrections_to_round1": [
+  "Finding 0 overstates: 'joint targets invert to channels in closed form'. pose-to-clip measures channels from direction-based limb fits and then checks them with a forward solve. pR, tR/tL, fRa/fLa, sq, flip and bK are not measured from joints. The other repo claims hold: 42 channels (rig.js line 13), hand placement and elbow-pole twist in solveRig, landmark indices 11-16 and 23-28, and the (x, -y, -z) flip (pose-to-clip.mjs line 52).",
+  "Finding 1: the open question on a physics pass is resolved. The 2019 article says the net could not keep bone lengths and an optimisation aligning bodies and joints was run afterwards. The 2026 blog does not mention it. So it is a 2019 fact only.",
+  "Finding 1 training counts: the 2026 blog's 1,300 animations are mirrored to 2,600 before the 220,000-pose 80/20 split. The 2019 article's 1,100 movements give about 115,000 poses (one per frame), expanded to 2 million by mirroring and random rotation (95/5).",
+  "Finding 2 (Cascadeur plans) confirmed: Free is non-commercial with a 300-frame and 120-joint per-scene export limit; Indie adds CASC, FBX, DAE, USD and glTF export under a revenue cap (aggregate gross revenue or funding below $100k a year); Pro has no commercial limit.",
+  "Finding 4 (bpy) confirmed on PyPI: bpy 5.2.2, requires Python ==3.13.*, GPL-3.0, uploaded 2026-09-15.",
+  "Finding 5 (TransformControls): round 1 said the file was the dev branch; the saved copy is the r170 version. The 'dragging-changed' event exists (dispatched from the property setter). touch-action is set to none and touch presses run the drag path; only hover is mouse and pen. Behaviour on an iPhone is still untested.",
+  "Finding 10 (FABRIK): the round-1 'from general knowledge' claim about bone lengths is now primary-sourced (Algorithm 1 and section 4 of the 2011 paper, read in full). The constrained error (about 30 mm) and the unconstrained median (58.7 mm) are from section 5.3 and Table 2.",
+  "Finding 9 (Cascadeur 2019) confirmed: Shift+R locks a controller. The article adds that Shift+Z returns a small point to its dependent state.",
+  "Round 1 said Guay 2013 was blocked. Guay et al. 2015 (TOG 34(4)) is now read in full via an archived PDF. The 2013 TOG paper remains abstract-only."
+ ],
+ "questions_for_user": [
+  "Which clips count as approved for a style prior (finding 5)? Naming them, or saying 'all approved Clyde and Vee clips', decides what the authoring solve regresses toward.",
+  "Should the first authoring front door be the 2D side-view line (finding 1) or the dev-only joint-handle editor (finding 8)? Both can share the same solve. The line is cheap for an LLM to write; the editor is what you can drag by hand."
+ ]
+}

@@ -1,0 +1,212 @@
+{
+ "track": "N21-video-reference-practice",
+ "summary": "Apple's own Vision 3D request is the best capture path I found. It returns 17 joints per frame in meters, runs offline on video frames from a Mac (macOS 14+), and carries no third-party licence. Its limits: it returns one person per frame (a parry exchange has two), it publishes no accuracy figure, and its height is a 1.8 m reference unless LiDAR is used. A bokken with colored tape bands can be tracked from one camera for blade data (2018 paper, short range only). Slow motion at 1080p 120 or 240 fps is documented on the iPhone 17 and iPhone Air spec pages. Rokoko's free tier is 30 seconds a month and its terms say nothing about output ownership; Move.ai's single-phone terms were unreachable. Creator sources (Sir Wade Neistadt, Ken Fountain, Pixar) were found, but their transcripts were blocked, so their method content is unread. Verdict: no breakthrough in animation quality from capture alone. It gives the rig measured timing, blade and joint data, but the bottleneck stays the rig and the authoring. The step-by-step protocol is finding 13; its lens, distance, height, band and lighting values are proposals to test on one solo pilot. Sources saved under /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n21/ (Apple doc JSON in vision_*.json and arkit_*.json; WWDC23 transcript in wwdc23_111241.txt; papers in papers/2302.10749.txt, papers/1809.04704.txt, papers/2507.06669.txt; yt metadata in yt/*.json).",
+ "findings": [
+  {
+   "title": "Vision 3D: 17 metric joints per frame, offline, no ARKit",
+   "what": "VNDetectHumanBodyPose3DRequest returns one VNHumanBodyPose3DObservation with 17 joints: root, spine, centerShoulder, centerHead, topHead, left and right shoulder, elbow, wrist, hip, knee and ankle. Positions are in meters, camera-relative, with the origin at the root joint (midpoint of the hips). Each joint has a parentJoint and localPosition. cameraOriginMatrix gives the camera pose, and pointInImage projects joints back to 2D. The doc says you get all 17 joints or none per frame. It needs iOS 17 or macOS 14. WWDC23 states the request works 'without ARKit or ARSession'.",
+   "evidence": "Apple doc JSON for VNDetectHumanBodyPose3DRequest (platforms: iOS 17.0, macOS 14.0) and VNHumanBodyPose3DObservation; JointName enumeration (17 names incl. centerHead, centerShoulder, root, spine; no hands, feet or toes); sample 'Identifying 3D human body poses in images' ('you get all 17 joints or none'). WWDC23 session 111241: 0:44 (17 joints), 1:06 (meters, root origin), 3:13 (without ARKit), 10:41 (handler initializers for cvPixelBuffer and cmSampleBuffer).",
+   "sources": [
+    "https://developer.apple.com/tutorials/data/documentation/vision/vndetecthumanbodypose3drequest.json",
+    "https://developer.apple.com/tutorials/data/documentation/vision/vnhumanbodypose3dobservation.json",
+    "https://developer.apple.com/tutorials/data/documentation/vision/vnhumanbodypose3dobservation/jointname.json",
+    "https://developer.apple.com/documentation/vision/identifying-3d-human-body-poses-in-images",
+    "https://developer.apple.com/videos/play/wwdc2023/111241/"
+   ],
+   "for_us": "This is the reference path with no third-party licence. Frames from a phone video can be run offline on the user's Mac, since a browser page cannot call Vision or ARKit. Mapping to the 42 channels: hips (root, leftHip, rightHip) to hx, hy, hz and pelvis tilt; the root-to-centerShoulder segment to our single straight torso segment; shoulder-elbow-wrist to the arm channels; hip-knee-ankle to the leg channels. Not covered: feet and toes (ankles only), hands (use Vision 2D hand pose; maximumHandCount defaults to 2 and only the largest hands get keypoints), and spine curvature (the spine joint shows what the rig's one-segment torso throws away).",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "No conflict with the rules. Apple's developer terms on Vision outputs were not read."
+  },
+  {
+   "title": "Vision 3D returns one person; a parry exchange has two",
+   "what": "The first revision returns one skeleton for the most prominent person in the frame, meaning the one closest to the camera (WWDC23 1:06 to 1:28, with a gym example). The 2D body request's results property is documented as 'The observed body poses' (plural), but I did not test how many people it returns. Instance masks cover up to four people; in crowded scenes observations may miss people or combine them (WWDC23 13:13 to 13:54).",
+   "evidence": "Doc for VNDetectHumanBodyPose3DRequest: 'The request only supports the detection and results for the most prominent person in the frame.' WWDC23 111241 at 1:28 names the closest person as the one returned. VNDetectHumanBodyPoseRequest doc: results is 'The observed body poses'. WWDC23 13:34: crowded scenes may miss or combine people. Confidence note: high for the single-person limit; the 2D multi-person count is untested.",
+   "sources": [
+    "https://developer.apple.com/tutorials/data/documentation/vision/vndetecthumanbodypose3drequest.json",
+    "https://developer.apple.com/tutorials/data/documentation/vision/vndetecthumanbodyposerequest.json",
+    "https://developer.apple.com/videos/play/wwdc2023/111241/"
+   ],
+   "for_us": "In a two-person exchange the 3D request locks onto whichever body is closer, and the other is lost. For protocol v0, record solo passes per person (each performer alone does the strike and the guard), which the 3D request handles. Exchange takes need a per-person step first (2D multi-person detection, tested on device) before they can give joint data for both bodies. This sets the order of the protocol.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium"
+  },
+  {
+   "title": "ARKit body tracking is a live, rear-camera session, one person per anchor",
+   "what": "ARBodyAnchor 'tracks the movement of a single person' and is enabled by running ARBodyTrackingConfiguration on the rear camera. The sample requires an A12 chip or later. defaultBody3D has a default height of 1.66 m. automaticSkeletonScaleEstimationEnabled makes ARKit estimate the body's height. The pages I read give no frame rate, no offline (file) input and no accuracy figure.",
+   "evidence": "Apple doc JSON for ARBodyAnchor, ARBodyTrackingConfiguration, ARSkeletonDefinition.defaultBody3D and 'Capturing Body Motion in 3D' (A12 requirement). Confidence note: medium, because only doc pages were read and nothing was run on a device.",
+   "sources": [
+    "https://developer.apple.com/tutorials/data/documentation/arkit/arbodyanchor.json",
+    "https://developer.apple.com/tutorials/data/documentation/arkit/arbodytrackingconfiguration.json",
+    "https://developer.apple.com/tutorials/data/documentation/arkit/arskeletondefinition/defaultbody3d.json",
+    "https://developer.apple.com/tutorials/data/documentation/arkit/capturing-body-motion-in-3d.json"
+   ],
+   "for_us": "ARKit is a live session, so it cannot process a recorded slow-motion file the way the Vision request can. For reference capture it is the wrong tool, and it is not reachable from the PWA. Keep it out of protocol v0.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "medium"
+  },
+  {
+   "title": "Scale: Vision assumes 1.8 m unless LiDAR; ARKit assumes 1.66 m",
+   "what": "bodyHeight is the estimated height of the subject in meters. Without depth metadata it returns a reference height of 1.8 m. A measured height comes only from LiDAR capture (AVCaptureSession with LiDAR). WWDC23 says the same at 5:01. Depth metadata also carries camera intrinsics, extrinsics and lens distortion (11:24). Depth is documented for LiDAR capture and Portrait-style files, not for plain slow-motion video.",
+   "evidence": "Apple doc for VNHumanBodyPose3DObservation (bodyHeight, heightEstimation) and the 'Identifying 3D human body poses in images' sample ('a reference height of 1.8 meters'); WWDC23 111241 at 5:01 and 11:24.",
+   "sources": [
+    "https://developer.apple.com/tutorials/data/documentation/vision/vnhumanbodypose3dobservation.json",
+    "https://developer.apple.com/documentation/vision/identifying-3d-human-body-poses-in-images",
+    "https://developer.apple.com/videos/play/wwdc2023/111241/"
+   ],
+   "for_us": "Correction to round 1: the digest called Vision 3D 'metric height'. By default it is a reference value. Measure each performer's standing height with a tape and use it to scale the output, and use the bokken's known length as a second check. Without this, the scale of every take is a 1.8 m guess.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high"
+  },
+  {
+   "title": "Frame rate: 1080p at 120 or 240 fps slow motion on iPhone 17 and iPhone Air",
+   "what": "Apple's iPhone 17 and iPhone Air spec pages both state 'Slo-mo video support for 1080p at 120 fps or 240 fps'. The iPhone 17 Pro spec page I fetched lists '4K 120 fps Dolby Vision' and has no 240 fps line, so the user's own model should be checked in the Camera app. Frame intervals: 8.3 ms at 120 fps, 4.2 ms at 240 fps. Exposure and lighting needs at 240 fps are not documented in what I read.",
+   "evidence": "Raw HTML of apple.com/iphone-17/specs and apple.com/iphone-air/specs (both contain the slo-mo line); apple.com/iphone-17-pro/specs (4K 120 fps line, no 240 fps line). Confidence note: high for the spec text; exposure at 240 fps needs a test on the phone.",
+   "sources": [
+    "https://www.apple.com/iphone-17/specs/",
+    "https://www.apple.com/iphone-air/specs/",
+    "https://www.apple.com/iphone-17-pro/specs/"
+   ],
+   "for_us": "Use the high frame rate to time the contact frame and blade speed of the director's own strikes. Round 1 reported that contact keys land after the blade has slowed on 15 of 17 reference attacks; 240 fps footage of real strikes can test that directly. The game stays at standard frame rate (rule 8); high-frame-rate footage is for analysis only.",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Round 1's 15-of-17 figure is the orchestrator's own measurement from references; the protocol's timing test checks it on the user's strikes."
+  },
+  {
+   "title": "Single-phone validation: jump height ICC 0.84 to 0.99; left-right swaps are the failure mode",
+   "what": "arXiv 2302.10749 (Aderinola et al., 2023): one Motorola G4 at 720p and 30 fps on a tripod, side view, with OpenPose 2D and no camera calibration. Scale comes from the free-fall of the hip (pixel-to-metric using g). Sixteen adults, 96 jumps, 77 valid. Jump height ICC was 0.84 to 0.99 against force plates and optical mocap (four CODA cameras at 100 Hz; markers were on the reference system only). The paper set no strict requirement on camera perpendicularity or distance. Nineteen unilateral jumps were dropped as failures, and Fig. 3a shows left and right limbs swapped.",
+   "evidence": "arXiv 2302.10749 Abstract; Sections II-A to II-D (setup, OpenPose at 30 fps, failure cases, free-fall scale); Table I; Section III-A (77 valid jumps). Confidence note: high for the numbers; medium for transfer to sword work.",
+   "sources": [
+    "https://arxiv.org/abs/2302.10749",
+    "https://arxiv.org/pdf/2302.10749"
+   ],
+   "for_us": "Left and right swaps are the main check for every take (Vision's left and right are relative to the person, WWDC23 2:10). The free-fall scale is a fallback if no tape measure is used. The results are for vertical jumps at 30 fps, not blade work, so strike accuracy is unknown.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium"
+  },
+  {
+   "title": "Bokken tip: colored tape bands tracked from one camera",
+   "what": "Llanos and Yang (CRV 2018, arXiv 1809.04704): an elongated pointer with colored tape bands is tracked for 3D pose from one camera. The test pointer was a 251 mm bamboo skewer. Detection was reliable at 40 to 61 cm depth and up to about 71 degrees from the image plane, and motion blur did not stop it. RMS error grew with the pointer's angle to the image plane, and tip depth was the least certain axis (first principal component aligned with camera z). Rules from the paper: two or three hues; the pattern must differ from its reversal to fix orientation; a red band was confused with the hand's hue and hid two edges; one added blue band improved data association (10 edges, 6 to 8 visible). Processing ran at 2 to 5 fps on a 640x480 webcam and about 0.5 fps at 2448x2048, so it runs offline.",
+   "evidence": "arXiv 1809.04704, Section III-A (band rules, blur at typical distance), Figure 2 (depths 40 to 61 cm, angles to about 71 degrees), Section IV-A (processing speeds), Section IV-B (tip error depends on angle; depth least reliable), Section V-C (hand hue confusion, added blue band). Confidence note: medium, because the test range is short and the test used a chequerboard.",
+   "sources": [
+    "https://arxiv.org/abs/1809.04704",
+    "https://arxiv.org/pdf/1809.04704"
+   ],
+   "for_us": "This is the first measured blade for the rig (bY, bP, bR), which round 1 flagged as unmeasured. Proposed marking for the bokken: blue tip band, green mid band, yellow near the grip, no red or orange near the hands. Caveat: the paper tested 40 to 61 cm, not 2 to 3 m, so expect a smaller tip image and worse depth. A second phone (finding 9) fixes the depth axis.",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "medium"
+  },
+  {
+   "title": "Framing: full body in every frame, from a distance",
+   "what": "Apple's 3D sample says the input image should have 'all limbs of the subject visible'. A 2025 mobile exergame paper (arXiv 2507.06669, Yokohama) says full-body tracking needs the user to stand far from the phone; standing closer improves the screen view but cuts off the lower body, and lower-body tracking suffers most. It also reports hand-landmark offsets from the on-device model.",
+   "evidence": "Apple 3D sample page ('Configure the sample code project'); arXiv 2507.06669 Section 2 (design challenges: distance and pose offsets) and Section 3.2 (interaction challenges: positioning, lower body). Confidence note: medium; the distance value is a proposal.",
+   "sources": [
+    "https://developer.apple.com/documentation/vision/detecting-human-body-poses-in-3d-with-vision",
+    "https://arxiv.org/abs/2507.06669"
+   ],
+   "for_us": "Each take must keep the feet, the full swing (fully raised to the floor) and the blade tip in frame. The 3 m camera distance is a starting proposal, to be checked on the first pilot. Vision returns all 17 joints or none per frame, so a foot that leaves frame loses that frame.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium"
+  },
+  {
+   "title": "Two-phone geometry: a proposal, not validated in this pass",
+   "what": "Vision's 3D output is relative to each camera. A second view about 90 degrees away gives a check on the blade tip's depth and on left and right. Multi-view triangulation is standard practice (arXiv 1905.05754, 'Learnable Triangulation', abstract read only). I found no paper that validated Apple's 3D request across two phones. Calibration needs a checkerboard on the floor or a known-length object such as the bokken.",
+   "evidence": "Abstract of arXiv 1905.05754 (multi-view triangulation); arXiv 1809.04704 Section IV-B (depth is the least certain axis, which is the reason for a second view). Confidence note: low; no validation found.",
+   "sources": [
+    "https://arxiv.org/abs/1905.05754",
+    "https://arxiv.org/abs/1809.04704"
+   ],
+   "for_us": "Add after the solo pilot, once the depth error of the blade is measured. Cost: a calibration step at each session.",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "low"
+  },
+  {
+   "title": "Accuracy is unpublished: test bone-length steadiness",
+   "what": "Neither the Apple doc pages nor the WWDC talk give an accuracy figure for Vision 3D or ARKit. A rigid person's bone lengths do not change, so the spread of each bone length across a take (computed from the 17 joints in meters) estimates tracking error with no ground truth. This test is my proposal, not taken from a source.",
+   "evidence": "Vision 3D output units and joint layout (Apple doc JSON, WWDC23 1:06); absence of any accuracy figure in the pages read.",
+   "sources": [
+    "https://developer.apple.com/tutorials/data/documentation/vision/vnhumanbodypose3dobservation.json",
+    "https://developer.apple.com/videos/play/wwdc2023/111241/"
+   ],
+   "for_us": "Pass/fail gate before any reference data reaches the rig: a bound on each bone-length spread, set on the pilot take. Also count missing frames and left/right swaps in the same gate.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium"
+  },
+  {
+   "title": "Rokoko and Move.ai: free tiers too small, output licence unclear",
+   "what": "Rokoko pricing page (WebFetch): Starter $0 with 30 seconds a month of Vision AI video-to-motion and FBX export; Basic 600 s; Plus 3,000 s; Pro 15,000 s; Pro adds CSV export. The page's summary block conflicts with its table (Basic $20 and Plus $50 against $10/$12 and $20/$28). Rokoko's Terms of Service have no clause on ownership of Vision output or its commercial use; the commercial-use wording covers the Motion Library only. Move.ai: the current site shows only the Genesis multi-camera studio (6 to 12 cameras, 1 to 8 people, .glb export), with no single-phone pricing or free tier. The Move Pro and Move One EULAs are linked but were unreachable. Confidence note: high for Rokoko; low for Move.ai, whose EULAs were not read.",
+   "evidence": "WebFetch of rokoko.com/pricing (plan table and Starter limits) and rokoko.com/terms (Sections 2, 11, 15(d); no output clause); WebFetch of move.ai (Genesis configurator, linked EULAs); move.ai/pricing returned 404.",
+   "sources": [
+    "https://www.rokoko.com/pricing",
+    "https://www.rokoko.com/terms",
+    "https://www.move.ai/",
+    "https://www.move.ai/products"
+   ],
+   "for_us": "Neither tool is safe on the shipping path until the user decides the open licence question the brief lists. Apple's on-device path avoids that question. A free tier covers at most 30 seconds a month, which is one or two takes.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Third-party motion data may ship is an open question in the brief; this finding does not settle it."
+  },
+  {
+   "title": "Practice sources: chapter titles of reference-filming talks (transcripts blocked)",
+   "what": "Sir Wade Neistadt, 'Take Your Animation to the Next Level & Capture GREAT Reference' (2020-02-18, about 18 min). Chapters: Introduction to reference; Props and weight in action; Technical filming tips; Using physical objects; Character mindset and goal; Acting and eye lines; Environmental immersion; Managing fatigue; Learning resources. Sir Wade, 'Animation Blocking + Finding Key Poses w/ Reference' (2020-06-08, about 24 min). Chapters: Analyzing a parkour jump; Body mechanics extremes; Physics and jump timing; Selecting and using reference. Ken Fountain (DreamWorks), iAnimate podcast ep. 28 (2022-01-13, about 64 min). Chapters include Tips for Using Video Reference in Animation; Balancing Reference with Interpretive Animation; Observational Skills and Caricature in Animation. Pixar 'Acting and Animation' with Montaque Ruffin (2021-03-19, 51 s) has English captions. A 67-second Ken Fountain 'VIDEO REFERENCE in Animation' clip (2014) has no method in its description.",
+   "evidence": "yt-dlp metadata (title, upload date, duration, chapters, description) for each video. Transcripts: youtube_transcript_api returned IpBlocked; yt-dlp caption downloads returned HTTP 429. Confidence note: low; chapter titles only, no transcript text.",
+   "sources": [
+    "https://www.youtube.com/watch?v=BI-CEQZ6jtE",
+    "https://www.youtube.com/watch?v=0CQJkeLfono",
+    "https://www.youtube.com/watch?v=KysRUu-qsgY",
+    "https://www.youtube.com/watch?v=N8-Z0OsgGuM",
+    "https://www.youtube.com/watch?v=301A4zdTHmk"
+   ],
+   "for_us": "Chapter titles support two existing rules in practice. Reference is an input, not an output: Fountain's 'Balancing Reference with Interpretive Animation' matches the 'don't recreate one to one' note. Props make weight real: Wade's 'Props and weight in action' and 'Using physical objects' are why the bokken is in the protocol. The method content itself is unread and should be checked once transcripts are available.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "low"
+  },
+  {
+   "title": "Protocol v0: one solo pilot, then the two-person exchange",
+   "what": "Kit: two iPhones that list 1080p 120 or 240 fps slow motion (check in the Camera app), two phone tripods, a tape measure, a bokken with three tape bands (blue tip, green mid, yellow near the grip; no red or orange), two bright LED panels or daylight, a plain matte wall in one colour, floor tape, and hands for the clap. Performers wear fitted, contrasting clothes; hair tied; no hakama for v0. Values marked (p) are proposals to test on the pilot. SETUP: 1) Measure each performer's standing height with the tape and write it down. 2) Tape each performer's feet on the floor, and mark a camera spot about 3 m away (p). 3) Camera A side-on to the strike line at about hip height (p); camera B at about 45 degrees from the other side, same distance (p). 4) Lock focus and exposure (tap and hold), use the 1x lens, record 1080p at 240 fps for timing takes, or 120 fps if the picture is too dark. Record 3 s before each take. FRAMING: in every take the whole body, the feet and the bokken tip (fully raised and at the floor) stay in both frames. TAKES: 5) Calibration, 10 s, performer still, bokken held at the grip with the tip on a floor mark (scale and bokken-length check). 6) Solo strikes: 3 takes each at slow, medium and full speed, each ending with a 1 s hold. 7) Solo guard: 3 takes of the guard position and return. 8) Exchange (after the pilot is judged): 10 takes of one beat, attacker strikes, defender parries; a clap at the start syncs both phones, and a clap at blade contact marks the contact frame. 9) After each take, a voice note with the take number and what felt right or wrong; this is the director's judgement and is not measured. 10) Keep the original files, with no editing or re-encoding; move them to the Mac and name them by take and camera. PROCESSING (later, on the Mac, Swift, macOS 14+): 11) Run Vision 3D per frame, Vision 2D hand pose for grips, and the band tracker for the blade tip and grip. 12) Output per take: time, 17 joints in meters, height estimate, tip and grip positions, and a per-frame flag for no skeleton, suspected left-right swap, or blade not found. 13) Checks before use: bone-length spread (finding 10), left-right swap count, contact frame against the clap. Pilot time: about 45 minutes of filming plus the processing setup.",
+   "evidence": "Built from findings 1 to 10. Every numeric value marked (p) is a proposal; no primary source gave camera height, lens, distance, lighting or band lengths. Privacy: the Vision path runs on the user's own machine, with no upload. Confidence note: medium; the steps are sound, the (p) numbers are not validated.",
+   "sources": [
+    "https://developer.apple.com/videos/play/wwdc2023/111241/",
+    "https://arxiv.org/abs/1809.04704",
+    "https://arxiv.org/abs/2302.10749",
+    "https://www.apple.com/iphone-17/specs/"
+   ],
+   "for_us": "The first pilot answers four questions on one solo take: how often a skeleton is missing, how often left and right swap, how steady the bone lengths are, and how often the blade tip is found. Those four results decide whether the exchange takes are worth filming.",
+   "potential": "high",
+   "cost": "small",
+   "confidence": "medium"
+  }
+ ],
+ "gaps": "Search engines were mostly unusable from this machine. DuckDuckGo and Mojeek returned 403, Google returned a JavaScript-only page, Bing returned mostly unrelated pages, and three Japanese queries returned unrelated pages, so I found no Japanese source on anime action reference practice. YouTube transcripts were blocked (IP block on the transcript API, HTTP 429 on caption downloads), so the Sir Wade, Ken Fountain and Pixar method content is unread; only metadata and chapter titles were read. No primary source gave an accuracy figure for Vision 3D or ARKit, an ARKit frame rate, or exposure or lighting needs at 240 fps. No primary source gave camera height, lens, distance, background or lighting values; those in the protocol are proposals. I found no validation of Apple's 3D request across two phones. Apple's developer terms on Vision outputs were not read. The Move.ai single-phone product and its EULAs were unreachable, and the Rokoko pricing page contradicts itself. The iPhone 17 Pro spec page I fetched shows no 240 fps line, so the user's own model needs checking. Nothing here was run on a device: all Vision and ARKit behaviour comes from docs and the WWDC talk, not from a test.",
+ "questions_for_user": [
+  "Should the first pilot be one solo take with you alone (about 45 minutes, no wife needed), with the two-person exchange filmed only after we see the joint output? This changes the order of the protocol.",
+  "For the pilot, may we use Apple's on-device Vision (free, no third-party licence) and leave Rokoko and Move.ai off until the output-licence question is decided? Yes or no is enough."
+ ],
+ "searched": [
+  "WEB, all blocked or unusable (websearch.py DuckDuckGo and Mojeek returned 403): 'VNDetectHumanBodyPose3DRequest Apple Vision 3D body pose'; 'ARKit ARBodyTrackingConfiguration ARSkeleton3D joints accuracy'; 'iPhone slow motion 240 fps 120 fps 1080p video specs'; 'Ken Fountain animation reference video filming yourself'.",
+  "WEB, Bing via bing3.py, mostly unrelated results: 'Apple Vision framework 3D human body pose request developer documentation'; 'iPhone 240 fps slow motion 1080p capture frame rate'; 'VNDetectHumanBodyPose3DRequest'; Japanese: '\u30a2\u30cb\u30e1\u30fc\u30bf\u30fc \u53c2\u8003\u6620\u50cf \u64ae\u5f71 \u30a2\u30af\u30b7\u30e7\u30f3\u4f5c\u753b \u6bba\u9663'; Japanese: '\u30ed\u30c8\u30b9\u30b3\u30fc\u30d7 \u53c2\u8003\u6620\u50cf \u64ae\u5f71 \u30a2\u30af\u30b7\u30e7\u30f3 \u30a2\u30cb\u30e1 \u4f5c\u753b'.",
+  "WEB, Google (curl) and DuckDuckGo Lite: 'animators filming themselves reference video tips' (JavaScript-only page, no results); 'Ken Fountain animation reference video' (no results).",
+  "ACADEMIC (papers.py, arXiv results used; OpenAlex returned 429): 'smartphone markerless motion capture validity 3D pose accuracy'; 'multi-view triangulation two smartphones human pose 3D reconstruction accuracy'; 'motion blur effect on human pose estimation video frame rate'; 'kendo sword swing pose estimation video analysis'; 'fencing motion capture markerless pose estimation accuracy'; 'single camera 3D pose estimation accuracy depends on camera distance viewing angle'; 'two people interaction 3D pose estimation video occlusion close contact martial arts'.",
+  "VIDEO (yt_search.py, usable results): 'Ken Fountain animation reference video'; 'Sir Wade Neistadt reference video filming yourself animation'; 'Pixar animators filming reference video of themselves acting'; 'animation reference filming yourself 120fps slow motion iPhone animators'.",
+  "PAGES READ BY URL (not searches): Apple developer documentation JSON (vision and arkit endpoints, WWDC23 session 111241 page); apple.com iPhone 17, iPhone Air and iPhone 17 Pro spec pages; rokoko.com/pricing and rokoko.com/terms (WebFetch); move.ai, move.ai/products and move.ai/terms-of-use (WebFetch; move.ai/pricing returned 404); arXiv PDFs 2302.10749, 1809.04704, 2507.06669; yt-dlp metadata for 6 videos."
+ ],
+ "corrections_to_round1": [
+  "Round 1 called Apple Vision 3D body pose 'metric height'. That is wrong by default: bodyHeight is a 1.8 m reference unless LiDAR depth is used (Apple doc for VNHumanBodyPose3DObservation; WWDC23 111241 at 5:01).",
+  "Round 1 said the Vision 3D joint list was not retrieved. It is now: 17 names (centerHead, centerShoulder, leftAnkle, leftElbow, leftHip, leftKnee, leftShoulder, leftWrist, rightAnkle, rightElbow, rightHip, rightKnee, rightShoulder, rightWrist, root, spine, topHead), with no hands, feet or toes.",
+  "Round 1 marked Vision 3D as 'possible, unverified'. It is now verified as one most-prominent person per request, so two-person parry exchanges need a per-person step.",
+  "Round 1 left Rokoko's prices in conflict. The conflict is on Rokoko's own pricing page (table against summary block), and Rokoko's Terms of Service contain no clause on output ownership."
+ ]
+}

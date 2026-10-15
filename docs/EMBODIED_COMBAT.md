@@ -1,8 +1,64 @@
 # Embodied combat — CS-234
 
-**2026-10-12 · owner: Codex · branch: `codex/embodied-combat` · in progress.**
+**2026-10-15 · CS-234 · owner: Codex, coordinated with Claude · main · in progress.**
 
-The user: “I love all 3, especially 1. I'd say create a branch of your own and go for it”. This explicitly overrides the no-branch rule for this work only. Claude continues on main; do not auto-merge or delete this experimental branch.
+The user explicitly requested: “document your question and the things I need to test that you built properly, merge it with main ... and afterwards continue building the things on you list.” This supersedes the earlier branch-only instruction. It authorizes integration and continued development, **not approval of an unplayed option**. All three experiments stay default-off and require developer mode. The original branch history remains in Git; a normal clone of main contains the work.
+
+## Resume on another machine
+
+Read AGENTS.md, run `node dev/tools/digest.mjs` and `node dev/tools/systems.mjs`, then read this document and BOARD’s CS-238/239. No Codex cache, old worktree path, private Git index, browser profile or session transcript is required. The rest of this file records historical evidence, with dates; these instructions are current.
+
+From a normal clone of `SheruShafiq/Counterstance`, on `main`:
+
+```sh
+git pull --ff-only
+npm run setup -- --node-only
+npm run dev
+```
+
+Open `http://localhost:8770/#playground/9`. Node/npm are prerequisites; setup installs the pinned project dependencies and Chromium. Full `npm run setup` is only needed for reference-tracking tools. Read `docs/guide/testing.md` for other platforms and browser settings. Developer mode is automatic on localhost; on the hosted game use `#dev` and the existing developer password. Do not disable Vercel protection or commit credentials.
+
+**State that does not travel:** option picks and votes are browser-local; select them again. Generated screenshots, raw check logs and recordings in ignored `dev/shots/` are not Git evidence; the scripts below regenerate them. Historic `node_modules` symlinks and temporary indices must not be copied. The feature code, scenarios, tests, measured summaries and remaining decisions are tracked. Other sessions’ unfinished files are outside this handoff and must be committed by their owners before the laptop is lost.
+
+## Review checklist and the question, in plain English
+
+Pause → **Try options → Both**. Begin with all three on **Today’s**; change one row at a time. Run the same action again, then switch back immediately. No option has the user’s approval yet.
+
+| What to try | Action | What you are judging |
+|---|---|---|
+| Body and contact: Grounded | With Vee, run into grounded cuts; attack a guarding ronin; parry. Compare Today’s, then Elastic. | **Do attacks feel more solid and connected, or does the character look stiff and held back?** This is Q167. Look for reduced foot slide and smaller blade gaps. Elastic makes the body reaction stronger. Speed, hit windows and damage do not change. |
+| Body and contact: Grounded | With Clyde, run, jump, land, fire, kick and take a hit. | Does recoil/body response improve the weight while preserving the movement you approved? Clyde does not use Vee’s blade-target correction. |
+| Impact composition: Directed | Parry during a busy exchange; hit and break props from different directions. | Can you read where the hit landed, and does the parry still stand out? The primary flash, accent and sound placement share a contact. |
+| Rubble contacts: By material | Break wood, pots, metal vents, tiles and stone. Watch pieces against walls and other fragments. | Metal skips, stone grips, wood slides; pieces settle and knock neighbours loose. With Directed too, are aftermath scrapes/rolls distinct without becoming chatter? |
+| Co-op and phone feel | Same current build on both machines; both heroes, simultaneous parries and a busy rubble scene. | Does the partner look right, does play remain smooth, and are the quiet sounds useful? Local scripted co-op is covered; physical-phone/WAN/two-human feel is not. |
+
+Use **Copy my picks**, plus a short example: “Vee, Grounded: cuts feel solid, but the recovery looks stiff.” A recording saved through the existing Replay/Theatre can show the exact moment. No need to diagnose code. Reset each row to Today’s to disable it.
+
+**Known limits:** support/contact is bounded, so some sliding and blade gaps remain; the opponent’s wrist is not yet paired with yours. No new moveset or full ragdoll. Rubble transfer is cosmetic, local per client, and budgeted; it is not intact-prop damage, exact oriented-box collision or reliable stacking. Quiet grains can be masked during combat. Historic pose fingerprints quantize data and cover one script; they are not the full-precision pose golden planned in CS-238.
+
+## Reproduce the technical evidence
+
+From the repo root after setup (normal clone or managed worktree):
+
+```sh
+node dev/check.mjs
+node dev/embodied-verify.mjs
+node dev/embodied-coop.mjs
+node dev/tools/run.mjs dev/scenarios/embodied.js --arg hero=vee --arg shots=1
+node dev/tools/run.mjs dev/scenarios/embodied-targets.js
+node dev/tools/run.mjs dev/scenarios/embodied-rubble.js
+```
+
+The full check includes the embodied co-op script; the standalone command is useful after a networking change. `embodied-verify` compares against its documented pre-integration main reference; fetch full history if that revision is missing in a shallow clone. Override with `CS_EMBODIED_BASE=<commit>` only when intentionally choosing a new baseline. It must not compare the branch to itself. Results and sheets go in `dev/shots/`; inspect both ordinary play and the diagnostic skeletons. Do not use a fixed fingerprint alone to claim every pose is unchanged. Browser runs use the shared queue; no permanent queue bypass is required on the new machine.
+
+## Remaining work, in order
+
+1. **Make the current motion observable in play.** Extend the existing harness/Replay evidence with full-precision authored/gameplay/rendered pose capture, phase and frame spacing, feet and weapon paths, and target context. This complements CS-238’s pose golden and reference/body viewer; do not build another viewer or a second authored-clip solver. Prove one cut, a parry and a Clyde transition first.
+2. **Paired contact.** Within the existing bounded visual layer, explore both wrists meeting at a guard/parry. Preserve attack identity, cancellation, air ownership and hit rules; prove host/guest receive exactly one correction. Do not extend support to every clip before the user reviews Grounded versus Elastic.
+3. **Primary impact coordination.** Build on the shared contact and existing parry priority; join CS-239’s one event/table design rather than create a second impact bus. Preserve the approved ring, darkness and freeze cap. New voices need level and masking checks.
+4. **Environment beyond fragments.** Join CS-239/Props/Breakables for intact-prop transfer and synchronized mechanisms, with the host authoritative. Keep this separate from cosmetic rubble; preserve approved tumbling and throws. The proposal needs its gameplay scope settled before turning on damage chains.
+
+Check both committed main and active work before each step. As of 2026-10-15, main’s CS-238 plan includes full-precision pose goldens, drawn-body/reference comparisons, intent authoring, Vee locomotion/charged-sprint pilot and later rig/feel layers. Those are shared work, not a new competing feature set here. Rendering/stutter and encounter-lab work remain with their existing session.
 
 ## Scope and coordination
 
@@ -10,7 +66,7 @@ The user: “I love all 3, especially 1. I'd say create a branch of your own and
 2. Shared impact information for directional FX and synthesized sound, with explicit presentation priorities.
 3. More expressive environmental responses, beginning with bounded material-aware prop contacts; structural gameplay expansion follows only when proved.
 
-Prefer new `js/embodied.js` with narrow hooks in `rig.js`, `player.js`, `combat.js`, `enemies.js`, `bodies.js`; options in `variant.js`, load order in `index.html`, checks and a dedicated scenario. Main owns these systems. Existing CS-207, CS-043, CS-224, CS-215 and CS-050 overlap: inspect current main before extending this experiment and reuse its foundations. Claude retains rendering/performance/stutter, story, trailer, UI and encounter-lab work. Nothing here authorizes merging experiments into the live game.
+Prefer new `js/embodied.js` with narrow hooks in `rig.js`, `player.js`, `combat.js`, `enemies.js`, `bodies.js`; options in `variant.js`, load order in `index.html`, checks and a dedicated scenario. Main owns these systems. Existing CS-207, CS-043, CS-224, CS-215 and CS-050 overlap: inspect current main before extending this experiment and reuse its foundations. Claude retains rendering/performance/stutter, story, trailer, UI and encounter-lab work. The 2026-10-15 instruction authorizes merging the code into main, while the experiments remain developer-only and default-off.
 
 ## Acceptance
 
@@ -95,3 +151,7 @@ On a remote preview, main’s developer gate hides Try options until developer m
 Verification of the combined build: **94 passed, 3 warnings, 0 failures** (145.7 s); all four local WebRTC scripts pass. Warnings: existing clip reach findings (41 clamps, worst 50.5 cm), documentation size and sound-count baseline 115→170. The 2,322-frame/12-segment comparisons against `6000881` and `81ade25` have no default-pose or gameplay drift; enabling all B options also leaves gameplay poses and state unchanged in this script. Fresh target/parry x-rays and ordinary play from two angles were viewed, plus material and chain-transfer sheets; no scenario errors. The controlled foot-slip and contact-gap results above are reproduced. All 170 registered actions render. The snapshot runner now resolves a worktree’s actual Git directory, so its generated build identifier passes the existing check. The user explicitly authorized this verification alongside main’s occupied browser slot; no permanent queue policy changed. Physical-device/remote-preview runtime, WAN play and feel remain unverified.
 
 Final sync note: main’s `81ade25..153a528` changes contain music tools, documentation and generated news/bundle only. After regeneration, packaged build and build-label verification passes: 12 passed, 2 existing warnings, 0 failures (11.4 s). The full game checks above cover the unchanged runtime source.
+
+## Main migration verification — 2026-10-15
+
+Combined staged tree through main `0f6f4d2`: **95 passed, 3 warnings, 0 failures** (293.3 s), including all four real local WebRTC scripts and packaged startup. The new `embodiedGate` check proves saved non-default choices cannot enable these experiments in public mode and remain available in developer mode. Warnings are the existing clip reach, documentation size and sound-count baseline. Main’s following `8464e97` adds transcription tooling/setup and regenerated news only; no game logic changed. Physical-phone/Safari, WAN and feel remain unverified.

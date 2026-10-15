@@ -1,0 +1,85 @@
+{
+ "ref": "Arifumi Imai, action animation in Attack on Titan Seasons 1-3 (ODM flight, Titan fights). The approved standard for flow and impact; poses below are reconstructions, not read from his frames.",
+ "pose_language": "Confidence runs from sourced to inferred.\n\n1. The body is a fast, readable silhouette placed in a solid, moving 3D world, and the camera travels with it. Speed shows as who stays centred and who leaves the frame (Levi leaves it; ordinary soldiers stay near the middle), and as the body sliding toward and away from the viewer. Sources: the XD interview; Sakuga Blog S3 ep. 2.\n2. Fast limbs blur, but the full drawing is kept underneath, and wide or fast shots drop line detail to a few stock patterns. Source: XD interview.\n3. The key drawings carry the motion. He storyboarded a whole chase and key-animated it himself over about a month, and he asked for other animators on the key bits he did not draw (Sakuga S3 ep. 2; S3 ep. 46). The E-SAKUGA book pairs each key with the final cel and its X-sheet, so the keys are the authored part.\n4. Impact is a one-to-two-frame distortion at 24 frames: the body stretches on the frame before contact, compresses on contact, then releases. His FX come first in his cuts (bolts, a strong impact frame; Sakuga S2 ep. 4). Sources: XD interview; Sakuga S2 ep. 4.\n5. The whole body acts. Hands carry the character's state as much as the face (XD interview, a non-Imai example). Our rig cannot express this yet.\n6. Rhythm is bursts, holds and bursts. Hirao, the other action director of S3 ep. 2, uses inserted slow-motion cuts (S2 ep. 7); Imai's chase keeps the speed up so the eye can follow the body through a smeared world (S3 ep. 2). Stillness is also used as expression (XD interview, per RESEARCH.md).\n7. His corrections raised other animators' cuts (Sakuga S2 ep. 7), so a sequence reads as one author's work.\n8. The sources do not give joint positions. Every key pose below is a hypothesis built from the sprint biomechanics papers and the gear premise (parkour-based), to be checked against frames.",
+ "key_poses": [
+  {
+   "moment": "Launch: the line to the anchor (inferred)",
+   "timing": "From the moment the wire fires, over the first two or three steps or beats. Not read from frames.",
+   "body": "Hips low and carried ahead of the feet. Trunk pitched hard forward so the chest points at the anchor; the sprint paper puts the first step in a deep forward lean, and the upright trunk comes only after several steps. Trailing leg extended back with the knee near 90 degrees (the best-start value in the sprint-start paper), foot pitched toe-back. Leading foot just leaving the ground. Blade arm extended toward the anchor, blade held low and back (bP). Left hand reaching toward the anchor or trailing at the hip. Head up, eyes on the anchor (hdP up, hdY toward it). Hip height low, under the 0.63-0.73 band of leg length that the orchestrator measured on the tracked references (our rig sits at 0.87)."
+  },
+  {
+   "moment": "Apex: the hang (inferred, low confidence)",
+   "timing": "A short hold at the top of the swing, then the fall. Length is an open question.",
+   "body": "Body near level through the anchor line. Trunk and head close to horizontal, legs trailing together with knees bent and feet loose. Blade arm drifting back and down, left arm trailing or lifted for balance. No push: the limbs carry momentum built in the launch. The rhythm (burst, hang, fall, strike, settle) comes from the research synthesis at RESEARCH.md:1249, not from an Imai statement."
+  },
+  {
+   "moment": "Strike in flight: the turn (partly sourced)",
+   "timing": "The strongest point of the swing; the blade contact is the target frame.",
+   "body": "Torso turns toward the target with the hips leading and the shoulders lagging. In running flight the trunk and the shin rotate in opposite directions (Donaldson 2022: trunk clockwise, shank anticlockwise), so the counter-rotation is a real pattern to copy. Blade arm at full extension through the arc, which is where the IK clamps silently and a strike key goes wrong. Head leads the turn and stays on the target. Far leg tucks, near leg extends to drive the turn. The blade is pitched through the arc, and it is the only wrist proxy the rig has."
+  },
+  {
+   "moment": "Impact: one to two frames of 24 (sourced)",
+   "timing": "1-2 frames of 24 fps is 42-83 ms in real time. The built enemy window is 75 ms (enemies.js:757).",
+   "body": "Frame before contact: body lengthened (chest up and back, arms reaching, head up). On contact: compression, with hips dropped, chest pitched in, head forward and down, shoulders in. Held one or two frames, then released into the settle. Stretch first, compress second: that order is the characteristic. No hand or blade shape change."
+  },
+  {
+   "moment": "Settle: landing and the slowing (partly sourced)",
+   "timing": "After contact, the final third of the move; the decay is set by the clip's inertialisation.",
+   "body": "Knees bend to take the weight; hips lower over the feet; trunk comes up over them; head settles with a small overshoot and then stops; blade brought to rest where it stops. The Season 2 notes give this ending as much care as the strike, but they credit it to Takuma Ebisu's episode 3 scene, not to Imai."
+  },
+  {
+   "moment": "Ground burst: the sprint (sourced numbers from running, not ODM)",
+   "timing": "The run after launch; speed builds over the steps.",
+   "body": "Lean builds through the run. At top speed in the Nagahara 2014 paper the upper trunk sits near 76 degrees from horizontal and the head near 91 degrees, so a fast runner is close to upright. The shins and feet do most of the speed; the stride is long. Contrast with the launch's hard lean: a fast body that is not leaning reads differently, which is the speed-as-character point."
+  }
+ ],
+ "rules_for_us": [
+  "Get the read from frames, by hand. The reference cuts are not in the repo and their frames are copyrighted. The user or orchestrator grabs stills from a copy they own for private measurement only. Annotate keys against the same measures used on the tracked references (hip height over leg length, leg mirroring, spread per clip, change per 0.2 s), plus trunk angle from horizontal and head angle. Ship nothing extracted until the licence question is settled.",
+  "Author each move as five or six keys at the peaks: launch, apex, strike, impact, settle, with the burst as one more. Add a settle key to every strike clip, and have clip-lint fail a strike clip that ends at contact with nothing after it.",
+  "Write the impact window in seconds, not game frames. The built enemy window is 75 ms (enemies.js:757), inside the 42-83 ms band of 1-2 frames at 24 fps. The player's own body squash runs on a separate path (player.js:481); decide whether it shares the enemy path, so every hit follows one rule.",
+  "Stretch, then compress: add the frame-before stretch to the impact, as the source does, and keep it to one or two frames. Never step the animation; the standard frame rate stays (rule 8).",
+  "Blade arcs: the smear already holds for 0.09 s and draws slash lines with a 0.28 s life over the last seven history points (player.js). The unbuilt part is the one-frame crescent (CI-15). Test the crescent against the current hold in the fx-booth scenario before adding anything.",
+  "The torso is one straight hip-to-neck segment, so the launch's lean with a curve and the flight counter-rotation cannot read as one line. A bend channel would fix this, but it changes approved bodies: put it behind a default-off flag (rules 12 and 15), and test it on the launch and strike poses first.",
+  "Reach: check every strike key for arm-clamp fraction, because the IK clamps silently. The brief's 41 over-reach clips are the first list to clean up.",
+  "For a body leaving the frame, use camera offsets and lag, not yaw (rule 5). An elite enemy can lead its body out of frame for a beat.",
+  "Tempo without slow motion: a few frames of pose hold on a non-parry move is a stylistic option, with no time dilation in either solo or co-op (rules 2 and 4). The parry freeze stays within 55 ms.",
+  "The hands cannot carry the character's state yet: there are no finger or wrist channels and no toes. Log that as a rig gap for the DOF work (I1), not as a pose fix.",
+  "Credit per cue in the docs: name the cut and the animator for each claim. RESEARCH.md currently credits Imai with things the sources give to other animators (see pitfalls)."
+ ],
+ "pitfalls": [
+  "The brief says the one-to-two-frame squash is not built. The code says otherwise: enemies.js:757 scales an enemy to 0.72 for 75 ms after a hit flagged in player.js:473 (big hits, finishers, launches of 15 or more). RESEARCH.md:1162 also says built. Trust the code over the brief.",
+  "The brief says blade arcs (CI-15) are not built. The code holds the smear for 0.09 s and draws slash lines with a 0.28 s life (player.js). RESEARCH.md:1269 and :1929 call the one-frame crescent CI-15, not built. Keep those two claims apart.",
+  "RESEARCH.md:1224-1228 credits Imai with the blade arcs and the ending care. In the Sakuga S2 notes 3-4 article, both are on Takuma Ebisu's episode 3 scene. Imai's section (episode 4) is about effects, bolts and a strong impact frame. Correct the note before anyone quotes it as his.",
+  "RESEARCH.md:1249's rhythm (burst, hang, fall, strike, settle) is the research writer's synthesis, not a statement by Imai. Use it as our hypothesis.",
+  "The sprint numbers are from running, not ODM flight. They give starting targets, not Imai's values.",
+  "One or two frames of 24 is a time window (42-83 ms). The 'two frames' comment at player.js:473 must be read in seconds, or the window will change with the renderer's rate.",
+  "The Vinland Saga post shows 23.976 fps for one cut. That is a delivery rate, not a drawing rate, and it says nothing about animating on twos.",
+  "The XD interview summary does not name the cut for its punch-squash example. Re-read the original before quoting it as Imai's own shot.",
+  "Not reached: any frame or footage (the Sakugabooru pages gave only tags; the Imai wiki gave no descriptions); the Japanese biography (404); the Fandom ODM page (archive refused); the search tools (DuckDuckGo 403 and timeouts, OpenAlex 429, Bing returned unrelated retail pages); the transcript tool (no transcripts). The bungee and Adobe Animate details are cited in RESEARCH.md but I did not re-read them here.",
+  "E-SAKUGA's book is a paid, copyrighted product: use it only for its structure (keys set against final cels and X-sheets), never its images.",
+  "The orchestrator's measured bands (hip height 0.63-0.73, the 41 over-reach clips) are our tracked references, not Imai's. Do not mix them into his numbers."
+ ],
+ "sources_read": [
+  "docs/RESEARCH.md:1155-1249 and 1262-1272, 1929 (repo, read)",
+  "docs/GDD.md:307-313 (repo, read)",
+  "scratchpad anim-research/r1/_digest.md (grepped; no Imai rows)",
+  "scratchpad aot/sakuga_s3e2.txt (Sakuga Blog S3 ep. 2 saved text)",
+  "scratchpad aot/pain_ep.txt (Fandom 'Pain' episode, saved text)",
+  "scratchpad anim-ref/nagahara2014.txt (PMC4133722; sprint kinematics, angles from horizontal)",
+  "scratchpad anim-ref/donaldson2022.txt (PMC9555766; flight counter-rotation)",
+  "scratchpad anim-ref/valamatos2022.txt (PMC8998119; sprint-start rear knee angle)",
+  "https://exp-d.com/interview/18653/ (Imai XD interview, via WebFetch summary)",
+  "https://www.sakugabooru.com/wiki/show?title=arifumi_imai (tags only)",
+  "https://blog.sakugabooru.com/2017/04/26/attack-on-titan-season-2-production-notes-3-4/",
+  "https://blog.sakugabooru.com/2017/05/30/attack-on-titan-season-2-production-notes-7-9/",
+  "https://blog.sakugabooru.com/2018/09/19/attack-on-titan-season-3-09-episode-46-production-highlights/",
+  "https://blog.sakugabooru.com/2019/05/19/attack-on-titan-at-its-wits-end/",
+  "https://blog.sakugabooru.com/2018/07/30/attack-on-titan-season-3-02-episode-39-production-highlights/ (saved)",
+  "https://blog.sakugabooru.com/?s=attack+on+titan (index of AoT production articles)",
+  "https://www.sakugabooru.com/post/show/308312 (Vinland Saga cut, metadata and tags)",
+  "https://www.esakuga.net/en/press-release-en/anime-attackontitan-arifumiimai-e-sakuga-released/",
+  "https://ja.wikipedia.org/wiki/%E9%80%B2%E6%92%83%E3%81%AE%E5%B7%A8%E4%BA%BA_(%E3%82%A2%E3%83%8B%E3%83%A1) (production section)",
+  "code (read-only): js/player.js:334-481 (smear hold, squash path), js/enemies.js:757, js/vee.js:288",
+  "Not reached: websearch.py (403 and timeouts), papers.py (OpenAlex 429), Bing search (unrelated results), ja.wikipedia \u4eca\u4e95\u6709\u6587 (404), web.archive Fandom ODM page (refused), sakugabooru tag listing (empty), transcript.py (no transcripts)"
+ ]
+}

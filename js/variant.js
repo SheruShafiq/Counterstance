@@ -13,11 +13,11 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    embodiedMotion: { name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
+    embodiedMotion: { dev: true, name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
       opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot, running weight and force reactions; small wrist adjustments to nearby targets'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head']] },
-    embodiedImpact: { name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
+    embodiedImpact: { dev: true, name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
       opts: [['A', "Today's", 'the approved effects and sound'], ['B', 'Directed', 'shared contact points for flashes and sound; narrow force accents; material sounds leave room for a parry']] },
-    embodiedMaterials: { name: 'Rubble contacts', short: 'Rubble', group: 'both',
+    embodiedMaterials: { dev: true, name: 'Rubble contacts', short: 'Rubble', group: 'both',
       opts: [['A', "Today's", 'the current debris bounce'], ['B', 'By material', 'metal skips, wood slides, stone grips; fragments knock other pieces loose. Enable Directed for scrape and roll sounds']] },
     // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
     // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
@@ -46,7 +46,7 @@ const Variant = {
   load() { try { const s = JSON.parse(localStorage.getItem('cs3_variants') || '{}'); if (s.rev === this.REV) { this.v = s.v || {}; this.votes = s.votes || {}; } else { this.v = {}; this.votes = {}; this.save(); } } catch (e) { /* storage blocked: defaults */ } },
   save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ rev: this.REV, v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
-  get(id) { const d = this.defs[id]; return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
+  get(id) { const d = this.defs[id]; if (d?.dev && !DEV_HOST) return this.def(id); return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id); },
   is(id, key) { return this.get(id) === key; },
   set(id, key) { this.v[id] = key; this.save(); const d = this.defs[id]; if (d && d.onSet) d.onSet(key); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again

@@ -1,0 +1,289 @@
+{
+ "track": "I10-vee-goals",
+ "summary": "Vee's motion pass (js/veemove.js, behind the veeMotion flag, off by default) places hands, the blade, the scabbard, roof contacts and the body itself with goals. There is no goal object and no solver: about a dozen goal kinds each write channels once per frame from the previous frame's solved joints, with no reach accounting. Measured (game solver via dev/tools/rig-node.mjs, read-only scripts in scratchpad/metrics/i10): 45 percent of the chest-polar hand goals the layer can ask for lie beyond the arm (worst 48 cm); replaying parryClip's geometry through the solver, the blade misses its intended contact by a median 13 cm (90th percentile 44 cm), and 80 percent of blows ask for more reach than the arm has. The chest moves a median 14 cm per 60 Hz frame on Vee clips, which the one-frame-old goals carry. Nothing in the repo measures where the blade meets the blow. The offline tools load a Vee body the game no longer plays (legs and hips only). Co-op: a remote Vee's scabbard drops the running hilt shift. Abstracts of four primary sources (Tolani et al. 2000, Lee and Shin 1999, Grochow et al. 2004, Ho et al. 2010) support a displacement-based goal layer with joint aim and reach solving; round 1 already covered goal space, soft clamps, reach share and motion warping, so those are not repeated.",
+ "findings": [
+  {
+   "title": "Vee's goal mechanisms: about a dozen kinds, all writing channels or the body from the last solve",
+   "what": "Goal-like code in js/veemove.js, with no goal object and no solver. Hands: toChest (174) converts a world point to the chest's polar frame (the inverse of rig.js solveRig:290); handTo (188) lerps rR/aR/yR toward it with a weight; armPath (193) lerps Cartesian chest-frame waypoints and converts back (hair, stretch, draw, sheathe); elbowTo (230-241) turns the elbow toward a chest-frame direction from last frame's shoulder and hand. Wrist search (wrist, 204-227): 25 elbow rolls of 10 degrees over plus or minus 120, cost keeps the blade-to-forearm angle between 45 and 118 degrees with a 0.03 deg-squared tie-break, damped at 30/s (226); runs over every clip while in forward grip (pose hook, 343). Scabbard mouth and hilt (hip, 176-187): offsets scaled by hiltFwd (180), blade pushed above the ground per point (184). Blade-to-blow contact: parryFace (673-677), parryClip (679-725), flick (787-800). Sheathed left hand on the scabbard (pose, 336), and the draw, sheathe and flip paths (transition, 632-671; H at 641). Roof and ground hands: dive kneel (602), coil (611-631), blocks (760), heroLand (771). Body-level goals, not hands: orbit (841-855) steps the body round the target for the air string; pin (856-877) drags a juggled enemy under the blade; startImpale (902-914) aims the run at the target; startThrowC, stateThrowC and throwPose (923-952) move the thrown blade from its origin to the hand's last-frame position and back.",
+   "evidence": "Code reading of js/veemove.js, js/player.js:914-926 (animator, manner, pose hook, solveRig order) and js/rig.js:266-302 (solveRig uses p.rR*s, p.yR*s and the pole rule that the wrist search copies).",
+   "sources": [
+    "js/veemove.js:174 (toChest)",
+    "js/veemove.js:176-187 (hip)",
+    "js/veemove.js:188-189 (handTo, mixPose)",
+    "js/veemove.js:193-203 (armPath)",
+    "js/veemove.js:204-227 (wrist)",
+    "js/veemove.js:230-241 (elbowTo)",
+    "js/veemove.js:310-343 (pose hook)",
+    "js/veemove.js:602,611,760,771 (dive kneel, coil, blocks, heroLand)",
+    "js/veemove.js:841-955 (orbit, pin, impale, throws, throwPose)",
+    "js/player.js:914-926 (order: animator, manner, H.pose, solveRig)",
+    "js/rig.js:266-302 (solveRig)"
+   ],
+   "for_us": "Every one of these is a goal in disguise. A goal layer needs one representation (chain, point, aim, weight, time window) and one place where they are evaluated. Today the goal code is spread over about twenty methods and each invents its own frame and ownership rules.",
+   "potential": "high",
+   "confidence": "high",
+   "conflicts": "None; this is inventory.",
+   "cost": "medium"
+  },
+  {
+   "title": "Goals read the previous frame's joints, and the chest moves about 14 cm per 60 Hz frame on the median Vee clip",
+   "what": "The pose hook runs after the animator (player.js:914) and before solveRig (player.js:925-926), so toChest, elbowTo, parryClip and the throw's home point read J from the previous solve (veemove.js:174, 230-241, 683, 931-936). Measured with the game's solver on all 62 Vee clips (game body): median neck travel 14.0 cm and median chest yaw 8.4 degrees per 1/60 s; 7.4 cm per 1/120 s step (the target is 120 fps on the phone, so about half that per frame). Largest: zenSheath 70.7 cm, heroLand 48.4 cm, elimOver 44.3 cm (zenSheath is a Counter's finishing clip, anims.js:558). A world-fixed contact placed in last frame's chest frame is off by about the neck travel in that frame.",
+   "evidence": "scratchpad/metrics/i10/clips2.mjs (60 Hz: two solves of 1/120 s; per-frame neck and chest-yaw travel over each clip's keys); solveRig costs 13.8 microseconds per call in Node (not a phone), with 7 new V3 allocations per call (rig.js:291, 298, 300, 312-314).",
+   "sources": [
+    "js/player.js:914-926",
+    "js/veemove.js:174",
+    "js/veemove.js:230-241",
+    "js/veemove.js:683",
+    "js/veemove.js:929-936",
+    "js/rig.js:291,298,300,312-314",
+    "js/anims.js:558",
+    "scratchpad/metrics/i10/clips2.mjs"
+   ],
+   "for_us": "Solve the chest frame from the current pose before placing goals (two cheap passes, or a predictor for one frame). The cost is about 14 microseconds per extra solve in Node, which is small against the frame budget, but pool the seven allocations first. Judge the look in play; the replay cannot say how much the look changes.",
+   "potential": "high",
+   "confidence": "high",
+   "conflicts": "Changes approved clips' look only where a goal is placed; keep behind the flag (rule 12).",
+   "cost": "small"
+  },
+  {
+   "title": "The arm cannot reach 45 percent of the chest-polar hand goals the layer can ask for, and nothing counts it",
+   "what": "Over the goal box the layer uses (rR 0.12 to 0.58 m, yR -0.75 to 0.25 m, all 72 bearings), 45 percent of goals are beyond the right arm's reach, worst shortfall 48 cm. By bearing: in front 45 percent, her right side 25 percent, across her body on the left 65 percent, behind 45 percent. The shoulder sits 0.16 m out from the neck and the arm is 0.54 m (ua 0.28 plus fa 0.26), so the arm reaches about 0.51 m straight ahead of the neck. ik3 clamps silently to a+b-0.001 (rig.js:251-252). RigDebug counts clamps only when a tool turns it on (rig.js:248); the game never does, and veemove.js has no reach check. Offline, clip-lint (default: each clip on its own body) finds 41 clips with IK_CLAMP of 2 cm or more across Vee and Clyde; the worst is Vee's heroLand at 50.5 cm.",
+   "evidence": "scratchpad/metrics/i10/reach.mjs (both bodies give identical arm numbers, since goals are chest-relative); clip-lint default run; BUILD.vee at dress.js:471.",
+   "sources": [
+    "js/rig.js:248-252 (RigDebug, ik3 clamp)",
+    "js/dress.js:471 (BUILD.vee ua, fa, sw)",
+    "js/veemove.js:188 (handTo, no reach test)",
+    "dev/tools/clip-lint.mjs:20 (per-clip body)",
+    "scratchpad/metrics/i10/reach.mjs",
+    "clip-lint default run (41 clips with IK_CLAMP)"
+   ],
+   "for_us": "Make goals reachable by construction. Add a reach accounting pass in dev (what the layer asked for, what the solver gave, per limb) and a reach-share pre-pass that moves the spine toward out-of-reach targets before the limb clamps (round 1 E6, soft clamp E13 and E16). Without that, every goal in this file that lands outside the arm is silently shortened.",
+   "potential": "high",
+   "confidence": "high",
+   "conflicts": "Reach-share changes approved poses wherever a clamp happens today (rule 12): behind the flag, diffed with fingerprint.js.",
+   "cost": "medium"
+  },
+  {
+   "title": "The parry's blade misses its contact by a median 13 cm in the replay, and 80 percent of blows ask for more reach than the arm has",
+   "what": "Replay of parryClip's geometry (veemove.js:679-725) through the game's solver, light blows (one hand), the game's Vee body, every 5 degrees of blow bearing, heights 0.5 to 1.7 m, and two attacker-blade models (a cut down toward her, and a lash across). The chest is turned as parryFace turns it (about 0.66 of the bearing). As coded: median contact error 13.3 cm, 90th percentile 44.1 cm; 80 percent of blows ask the arm for more than 0.54 m (2 mm tolerance); 52 percent of raw goals fall outside the clamp range. Without the planted turn the median is 21.8 cm. By sector: front 13.8, her right side 10.5, her left side 20.3, behind 15.0 (medians). Mechanisms: (1) the contact C sits 0.55 m straight out from the neck (veemove.js:693) and the right arm reaches about 0.51 m, so the contact is out of reach before the blade offset is added; (2) the hand sits 0.4 blade lengths (0.39 m) back along the blade (694), so for a blow from her left the contact is across her body from the right hand; (3) the blade's forward or back sign comes from the cross product of the attacker's blade and the way in, and the level tie-break (685-690) tests only her left or right component, so the sign along her depth is never checked: a blow from her left puts the hand 0.39 m in front of the contact (about 0.8 m from the right shoulder), a blow from her right puts it 0.39 m behind (about 0.55 m, within about 1 cm of reach). Constant scan (median / 90th percentile, cm; arm past reach): F 0.45 K 0.4: 8.1 / 39.6, 68 percent; F 0.35 K 0.2: 6.3 / 21.0, 47 percent. The scan trades contact error for where the contact sits, but reach still fails often.",
+   "evidence": "scratchpad/metrics/i10/parry3.mjs (run output above); the earlier untuned replay parry.mjs / parry2.mjs gave the same ranking. Caveats: one attacker-blade model per mode, light blows only, no body secondary motion, one-frame lag not included, not run in the browser.",
+   "sources": [
+    "js/veemove.js:673-677 (parryFace turn)",
+    "js/veemove.js:679-725 (parryClip)",
+    "js/veemove.js:685-690 (blade tie-break and low branch)",
+    "js/veemove.js:693-694 (contact C, hand)",
+    "js/veemove.js:706-707 (inChest, clamps)",
+    "js/player.js:635,656 (parryFace and parryClip order)",
+    "docs/FEEDBACK.md:426 (FB-518: 'Yeah love that', the blade meets the blow)",
+    "scratchpad/metrics/i10/parry3.mjs"
+   ],
+   "for_us": "Decide the contact distance and the hand's side for light blows from her left before tuning anything else. Test options in play: contact nearer (0.35 to 0.45 m), the hand at 0.2 blade lengths, the left hand taking the blade on blows from her left (a medium blow already uses both hands), or a sign rule for the depth of the blade that checks reach. The replay is the harness for judging any of these before play.",
+   "potential": "high",
+   "confidence": "medium",
+   "conflicts": "Rule 12: the user approved this parry in words (FB-518). The contact distance is a look decision for the user; present options, do not change it silently.",
+   "cost": "small"
+  },
+  {
+   "title": "Nothing in the repo measures where the blade meets the blow",
+   "what": "dev/scenarios/vee-parry.js films the parry: it records pose angles and draws x-ray sheets (vee-parry.js:21, out.contacts holds yaw, aR, bY, bP, grip, vGrip) but computes no distance from the blade to the blow. dev/checks.js veeParryKinds (1155-1166) asserts only that each parry kind leaves a pose and does not throw. So the 13 cm median above could never have failed a check.",
+   "evidence": "Read of the two files; no check compares blade contact with the blow point.",
+   "sources": [
+    "dev/scenarios/vee-parry.js:21-29",
+    "dev/checks.js:1155-1166",
+    "js/veemove.js:679-725"
+   ],
+   "for_us": "Move the goal math into a pure function (blade direction, blow point, stance; returns channels and the contact point) that Node can import without a Player. Assert contact error and reach over the 576-blow set in dev/checks.js, and keep the x-ray sheets for judgement. This is the test that would have caught the miss.",
+   "potential": "high",
+   "confidence": "high",
+   "conflicts": "None.",
+   "cost": "small"
+  },
+  {
+   "title": "The offline tools load a Vee body the game no longer plays",
+   "what": "dev/tools/rig-node.mjs:24 evaluates only BUILD.x = {...} literal lines from dress.js. Vee's Object.assign at dress.js:479 (hipH 1.03, torso 0.48, th 0.5, sh 0.53, 'Vee as of now is perfected') is never applied, so offline the body is hipH 0.96, torso 0.5, th 0.48, sh 0.48 (dress.js:471). Effects measured: arm goals identical (they are chest-relative); worst leg clamp 13.3 cm offline against 10.8 cm in the game; clip-lint leg counts 3 against 2. VEE_MOTION.md:96 still says her hip is at 0.96 m (the game's is 1.03). The override was added in 9bca025 (2026-10-06); the parser came with cb19b9f (2026-10-05).",
+   "evidence": "scratchpad/metrics/i10/reach.mjs (two bodies), clips2.mjs (offline against game), git log -S on dress.js:479.",
+   "sources": [
+    "dev/tools/rig-node.mjs:24",
+    "js/dress.js:471",
+    "js/dress.js:472-479",
+    "docs/VEE_MOTION.md:96",
+    "git 9bca025 (2026-10-06, Object.assign)",
+    "git cb19b9f (2026-10-05, rig-node)"
+   ],
+   "for_us": "Have rig-node apply the same override, or read Vee's build from one shared object. Any Vee leg, hip or foot number from pose-read, clip-lint or pose-lib since 2026-10-06 was measured on the old body. Fix the stale line in VEE_MOTION.md.",
+   "potential": "medium",
+   "confidence": "high",
+   "conflicts": "None.",
+   "cost": "small"
+  },
+  {
+   "title": "World-to-channel conversions ignore the entity's scale, and only the prologue's teen fight uses a scale",
+   "what": "solveRig multiplies rR, yR and the arm lengths by the entity's scale s (rig.js:290, 293). toChest (174), elbowTo (230-241; direction only), parryClip's inChest (706) and transition's H (641) return or assume unscaled channel units, so with s not 1 the hand lands about s times the intended distance from the neck. hip() (177-184) and wrist() (204-227) do use s, so the file disagrees with itself. Only the prologue's teen robot fight sets Player.scale to 0.93 (prologue.js:608; KID_AGES.teen.s at prologue.js:19), so the error is about 7 percent of each goal's distance (3 to 4 cm at 0.5 m) and only when the motion pass is on and the player is Vee.",
+   "evidence": "Code reading; the 7 percent is 1 minus 0.93.",
+   "sources": [
+    "js/rig.js:290,293",
+    "js/veemove.js:174",
+    "js/veemove.js:230-241",
+    "js/veemove.js:641",
+    "js/veemove.js:706",
+    "js/veemove.js:177 (hip uses s)",
+    "js/prologue.js:19,608"
+   ],
+   "for_us": "One convention: divide world offsets by e.scale where goals are converted, in toChest, H, inChest and elbowTo. Small, but the intent layer should own a single convention from the start.",
+   "potential": "low",
+   "confidence": "high",
+   "conflicts": "None.",
+   "cost": "small"
+  },
+  {
+   "title": "Co-op: a remote Vee's scabbard drops the running hilt shift",
+   "what": "hip() reads e.vm.hiltFwd (veemove.js:180), which pushes the scabbard's mouth forward and sideways while she runs sheathed. The Partner object has no vm (net.js:36-38), and the state sent to the partner carries vGrip, sheathed and pose channels (net.js:91, poseArr at 510) but not hiltFwd. On the host the right hand grips the hilt at the shifted position (its channels are sent), while the partner draws the scabbard at hiltFwd 0. Between hiltFwd 0 and 1 the mouth moves about 9 cm (0.07 m sideways, 0.06 m forward, from the constants at veemove.js:180), so the partner sees the hand about that far from the hilt during a sheathed run.",
+   "evidence": "Code reading and the constants; not observed on two machines.",
+   "sources": [
+    "js/veemove.js:180",
+    "js/net.js:36-38",
+    "js/net.js:91",
+    "js/net.js:510",
+    "js/net.js:103,114 (partner calls def.render)"
+   ],
+   "for_us": "Send hiltFwd, or derive it from speed on both machines, or make the shift a pose channel so it travels with the hand. Rule 11: check on two MacBooks before calling it fixed.",
+   "potential": "medium",
+   "confidence": "medium",
+   "conflicts": "Rule 11 (co-op first).",
+   "cost": "small"
+  },
+  {
+   "title": "Goal layers do not follow one rule for clip ownership",
+   "what": "The pose hook gates goal layers inconsistently. Ungated: slide (323), heroLand (330), throwPose and impaleCoil (in the state dispatch). Gated by !own: dash (324) and dive. Gated by free: coil and blocks. Ungated across clips: the sheathed left-hand goal runs under any clip while sheathed and not attacking (336), and the wrist search runs over every clip in forward grip (343). mixPose lerps every numeric channel it is given (189), so a layer can overwrite channels it did not name; vLayer (37) is the workaround used for the arm layers. The result: the same clip gets different goal overlays depending on which state it plays in.",
+   "evidence": "Code reading of the dispatch in pose (310-343).",
+   "sources": [
+    "js/veemove.js:37 (vLayer)",
+    "js/veemove.js:189 (mixPose)",
+    "js/veemove.js:310-343 (pose hook)",
+    "js/veemove.js:336 (sheathed hand under clips)",
+    "js/veemove.js:343 (wrist over every clip)"
+   ],
+   "for_us": "Replace the scattered own, free and !own checks with one ownership table: for each state, which layer owns which channel, and how a clip and a goal blend (see the displacement point below).",
+   "potential": "high",
+   "confidence": "medium",
+   "conflicts": "Changes overlays on approved clips when the flag is on; behind the flag.",
+   "cost": "medium"
+  },
+  {
+   "title": "Two-hand roof goals sample the ground once, at the body's centre",
+   "what": "coil (611-631), blocks (760) and heroLand (771) take one ground height at the body centre (World.groundAt(P.x, P.z, P.y+0.3)) and set both hands to it, though the hands sit 0.4 m or more from the centre. hip() (184) samples the ground per point (mouth), and the slide's blade tip samples per hand (haR). On a 20 degree slope a hand 0.4 m from the centre sits about 0.15 m off the roof (0.4 times tan 20 degrees).",
+   "evidence": "Code reading plus the slope arithmetic; not run.",
+   "sources": [
+    "js/veemove.js:611-631 (coil)",
+    "js/veemove.js:760-770 (blocks)",
+    "js/veemove.js:771-786 (heroLand)",
+    "js/veemove.js:184 (hip, per point)",
+    "js/veemove.js:523-559 (slide, per tip)"
+   ],
+   "for_us": "Sample the ground at each hand's own point, the way hip() and the slide already do.",
+   "potential": "medium",
+   "confidence": "medium",
+   "conflicts": "None.",
+   "cost": "small"
+  },
+  {
+   "title": "The parry goal is frozen at the moment the blow arrives",
+   "what": "parryClip runs once, in onParry (player.js:656), copies the stance as its base (veemove.js:683), and returns a 0.035 s snap to the strike followed by a recoil and a hold (keys). The attacker's blade keeps moving after the snap and the contact does not follow it. The user's reference (VEE_MOTION.md section 9) has one continuous path, the blade travelling from contact to contact, and the Tanjiro reference keeps the sash on the blade throughout.",
+   "evidence": "Code reading; docs/VEE_MOTION.md section 9 ('One continuous path').",
+   "sources": [
+    "js/player.js:656",
+    "js/veemove.js:683",
+    "js/veemove.js:721-724 (clip keys)",
+    "docs/VEE_MOTION.md:540-572 (section 9: what Tanjiro does, proposed)"
+   ],
+   "for_us": "A contact goal with a time window: re-evaluate the contact each frame of the blow's arrival window from the attacker's blade, with displacement blending (Lee and Shin 1999) so the clip keeps its shape. See the literature point.",
+   "potential": "high",
+   "confidence": "medium",
+   "conflicts": "Changes the approved parry's timing in play (rule 1: one parry, one path); option behind the flag.",
+   "cost": "medium"
+  },
+  {
+   "title": "The wrist search repeats the rig's IK in its own frame",
+   "what": "wrist (204-227) rebuilds the shoulder offset (matching rig.js:284-286), the pole vector (0.55, -1, -0.35 at 214-223, matching rig.js:291), the rotation and the forearm, from the rig's numbers, instead of calling the solver. If the rig's pole, shoulder or ik3 change, the search silently disagrees with the solved arm. It is the only elbow rule that runs over every clip (343), and no check covers it except the arm audit (dev/scenarios/vee-arms.js, which measures twist and crush after the fact).",
+   "evidence": "Code reading; the pole and shoulder formulas match rig.js:284-302 at the time of reading.",
+   "sources": [
+    "js/veemove.js:204-227",
+    "js/rig.js:284-302",
+    "js/rig.js:249-259 (ik3)",
+    "dev/scenarios/vee-arms.js:1-10 (the arm audit)"
+   ],
+   "for_us": "One IK helper shared by the solver and the goal code. Keep the wrist search as one goal option (an elbow-roll goal), not a separate patch.",
+   "potential": "medium",
+   "confidence": "medium",
+   "conflicts": "None.",
+   "cost": "small"
+  },
+  {
+   "title": "Four primary sources the round-1 set did not cover, for an intent layer (abstracts only)",
+   "what": "(1) Tolani, Goswami and Badler, Real-Time Inverse Kinematics Techniques for Anthropomorphic Limbs, Graphical Models 2000 (doi 10.1006/gmod.2000.0528): analytic plus numeric two-bone solutions for position, orientation and aiming constraints, with interactive exploration of solutions. Relevance: the parry needs hand position and blade direction together, but here the blade direction is set separately (veemove.js:693-707) and the hand is then clamped, so the aim does not follow a clamped hand. (2) Lee and Shin, A hierarchical approach to interactive motion editing for human-like figures, SIGGRAPH 1999 (doi 10.1145/311535.311539): fit each constrained joint's displacement over the clip, interpolate it and propagate it, with a per-frame IK solve. Relevance: the goal becomes an added displacement over the authored clip, replacing mixPose's lerp-to-goal (veemove.js:189). (3) Grochow, Martin, Hertzmann and Popovic, Style-based inverse kinematics, SIGGRAPH 2004 (doi 10.1145/1015706.1015755): IK returns the most likely pose under a learned pose model, and the training data sets the style. Relevance: train on our own approved keys rather than third-party mocap (the licence question stays open). (4) Ho, Komura and Tai, Spatial relationship preserving character motion adaptation, TOG 2010 (doi 10.1145/1778765.1778770): interaction meshes keep spatial relations in close interactions, sword fighting named. Relevance: the blade-to-blow relation as a constraint, not a position. Round 1 covered goal space (E16, E10), soft clamps (E13, E16), reach share (E6), motion warping (E6, E14) and Gleicher 1998 (E18); these four are new.",
+   "evidence": "papers.py abstracts (truncated by the tool, so details such as Tolani's parameter set and Grochow's model size are not checked); no full texts were read.",
+   "sources": [
+    "papers.py: Real-Time Inverse Kinematics Techniques for Anthropomorphic Limbs (2000)",
+    "papers.py: A hierarchical approach to interactive motion editing for human-like figures (1999)",
+    "papers.py: Style-based inverse kinematics (2004)",
+    "papers.py: Spatial relationship preserving character motion adaptation (2010)"
+   ],
+   "for_us": "Use Lee and Shin's displacement form for the goal-over-clip layer, Tolani's joint aim and reach solve for the parry's hand and blade, and Ho et al. for the contact relation. Grochow's style prior is a later option, trained on approved keys.",
+   "potential": "high",
+   "confidence": "medium",
+   "conflicts": "Grochow's model would need third-party or own training data; the brief's licence question for third-party motion data is still open.",
+   "cost": "medium"
+  },
+  {
+   "title": "What an intent layer for Vee would need (the spec the code implies)",
+   "what": "(1) A goal record: chain (R, L, blade, hip, foot, gaze), point (world or chest frame), aim (blade or head direction), weight over time, and a window whose contact time comes from strikeT (rig.js:221-223, markers.contact first). (2) Solve order: chest and hip from the current pose first, then limbs, two passes at most. (3) One reach policy: a soft limit (round 1 E13 and E16) and the spine's share of an out-of-reach target (E6), with shortfalls counted in dev. (4) Blending with clips by displacement (Lee and Shin), not lerp-to-goal. (5) One channel-ownership table (finding 8). (6) One scale convention (finding 7). (7) Joint aim: position and direction solved together (Tolani). (8) A contact that moves along the blow's line over its window (Ho et al.; finding 10). (9) Goal math as a pure function, testable in Node (finding 5). Pilot: the parry geometry only, behind veeMotion, judged by the replay before play.",
+   "evidence": "Synthesis of the findings above; the replay in finding 4 is the harness for the pilot.",
+   "sources": [
+    "js/rig.js:221-223 (strikeT)",
+    "js/veemove.js (all goal code, above)",
+    "docs/RESEARCH.md:238 ('write intent, let the solver find the numbers'; the fitter was never built)",
+    "docs/BOARD.md:45 (CS-238 step 5: posing by intent, goals solved into channels)"
+   ],
+   "for_us": "Build the parry as the first pilot: one pure function, a replay contact-error test, then play. The fitter RESEARCH.md:238 asks for is this layer.",
+   "potential": "high",
+   "confidence": "medium",
+   "conflicts": "Rule 12 for any approved move; rule 15 (flag).",
+   "cost": "large"
+  },
+  {
+   "title": "The goal layers are approved in words but not yet in play",
+   "what": "The motion pass is off by default and still listed as work in progress (BOARD.md:27). TO_TEST.md has one Vee motion row, the charged thrust (64-66), and no row for the parry's blade contact, the wrist search, the roof hands or the throws, although VEE_MOTION.md says 'to play: docs/TO_TEST.md'. The parry was settled in chat ('Yeah love that', FB-518; VEE_MOTION.md section 9 Settled). Any geometry change therefore changes an approved-in-chat move (rule 12).",
+   "evidence": "Read of TO_TEST.md, BOARD.md, FEEDBACK.md and VEE_MOTION.md.",
+   "sources": [
+    "docs/TO_TEST.md:64-66",
+    "BOARD.md:27",
+    "docs/FEEDBACK.md:426 (FB-518)",
+    "docs/VEE_MOTION.md:15-16 (built, to play)",
+    "docs/VEE_MOTION.md section 9 (settled)"
+   ],
+   "for_us": "Add TO_TEST rows for the parry's contact and the hands on roofs before changing their geometry, and build any change as an option for a blind test.",
+   "potential": "medium",
+   "confidence": "high",
+   "conflicts": "Rule 12 and rule 15.",
+   "cost": "small"
+  }
+ ],
+ "gaps": "Not done: no browser run and no dev/tools/run.mjs (the rules forbid both for this track), so the parry numbers come from a Node replay of parryClip's arithmetic through the game's solver, not from the game's own frame timing, secondary motion or live contacts. The team's own check would be dev/scenarios/vee-parry.js extended with a contact-error column. The attacker's blade is modelled as two cases (a cut down toward her, a lash across), light blows only. The co-op hilt mismatch is from the constants at veemove.js:180, not observed on two machines. The lag figures are per solve of the keyed clips at 60 and 120 Hz, not measured on a phone; the 13.8 microsecond solver cost is Node on this Mac. The four literature sources were checked at abstract level only (papers.py truncates); no full text was read, and Witkin and Popovic's motion warping paper did not surface in the search, so it is not cited. The shared WebSearch budget was not used.",
+ "questions_for_user": [
+  "The parry's contact: keep the 0.55 m contact you approved in words (FB-518) and accept that the arm falls short, or take the contact nearer to where the arm reaches (about 0.35 to 0.45 m) and judge it in play? This changes the look, so it is your call.",
+  "For blows from her left, should a light parry use her left hand on the blade (as a medium parry already uses both hands), or should her right hand keep crossing her body? A look decision: it needs an option you can pick and judge.",
+  "Co-op: should her running hilt shift be shared with the partner (so both screens match), or is it fine for a remote Vee's scabbard to sit where the host's pose puts it? Both need a check on two MacBooks."
+ ],
+ "searched": [
+  "Code read in full: js/veemove.js (all 992 lines), js/vee.js (all 971), js/variant.js (all 109), js/rig.js:245-328 and 195-218, js/player.js:80-100, 225-234, 615-672, 900-972, js/net.js:28-114, js/prologue.js:17-20 and 602-612, js/anims.js:558 (zenSheath), js/clyde.js:740-800 (Clyde's Limbs, for contrast), dev/tools/rig-node.mjs, dev/tools/clip-lint.mjs, dev/scenarios/vee-parry.js, dev/scenarios/vee-arms.js (header), dev/checks.js:746-766, 1123-1166, docs/VEE_MOTION.md, docs/TO_TEST.md, docs/RESEARCH.md:228-250, docs/guide/animation.md (head), docs/FEEDBACK.md (Vee rows), BOARD.md:27,45,66, the round-1 JSON for I2, E6, E10, E13, E14, E16, E18 and I6 (read only the findings on goals, reach and warping).",
+  "git: 9bca025 (Object.assign on Vee's body, 2026-10-06), cb19b9f (rig-node added, 2026-10-05), via git log -S.",
+  "Scripts run (read only, in scratchpad/metrics/i10): reach.mjs (goal reach map, both bodies), clips.mjs and clips2.mjs (clamps and per-frame lag, all Vee clips, both bodies, solver timing), parry.mjs, parry2.mjs and parry3.mjs (parryClip replay, sectors, constant scan). Also node dev/tools/clip-lint.mjs --json (read only, default body selection).",
+  "papers.py queries: 'real-time inverse kinematics anthropomorphic limbs reachable region'; 'hierarchical displacement interactive motion editing human figures inverse kinematics'; 'style-based inverse kinematics pose prior character animation'; 'Real-time inverse kinematics techniques for anthropomorphic limbs'; 'Style-based inverse kinematics'; 'Spatial relationship preserving character motion adaptation'; 'Motion warping keyframe constraints Witkin Popovic' (no match); 'A hierarchical approach to interactive motion editing for human-like figures'.",
+  "Not used: WebSearch (budget exhausted, as the brief said), any browser, dev/tools/run.mjs, any repo edit or commit."
+ ],
+ "corrections_to_round1": [
+  "I2 says 'The keyed clips do not use goals at all'. That is not right while the motion pass is on: the sheathed left hand is pinned to the scabbard goal under clips (js/veemove.js:336), and the wrist search runs over every clip in forward grip (js/veemove.js:343, 204-227).",
+  "I2 cites parryClip as veemove.js:679-720. It now spans 679-725 (the low-blow rule is at 690, the hand clamp at 707).",
+  "Round-1 E13 and E16 say the rig clamps hard. Confirmed: ik3 clamps at a+b-0.001 (js/rig.js:251-252), with no soft limit. The 41-clip figure in the brief is reproduced by clip-lint default (41 clips with IK_CLAMP of 2 cm or more, Vee and Clyde)."
+ ]
+}

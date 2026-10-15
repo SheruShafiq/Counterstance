@@ -1309,6 +1309,18 @@ check('theatre', () => {
 });
 
 // CS-234: optional visual motion cannot move the game, stretch bones, accumulate on a held frame, or contaminate a render caller.
+check('embodiedGate', () => {
+  const was = DEV_HOST, saved = Variant.v, bad = [];
+  try {
+    Variant.v = { ...saved, embodiedMotion: 'C', embodiedImpact: 'B', embodiedMaterials: 'B' };
+    DEV_HOST = false;
+    for (const id of ['embodiedMotion', 'embodiedImpact', 'embodiedMaterials']) if (Variant.get(id) !== 'A') bad.push(id + ' enabled in public mode');
+    DEV_HOST = true;
+    if (Variant.get('embodiedMotion') !== 'C' || Variant.get('embodiedImpact') !== 'B' || Variant.get('embodiedMaterials') !== 'B') bad.push('developer picks lost');
+  } finally { DEV_HOST = was; Variant.v = saved; }
+  return { ok: !bad.length, detail: bad.join(' · ') || 'saved experiments suppressed in public mode; developer picks retained' };
+});
+
 check('embodied', () => {
   const saved = { ...Variant.v }, bad = [], out = {}; const need = (v, why) => { if (!v) bad.push(why); };
   try {

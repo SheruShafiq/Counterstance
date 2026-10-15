@@ -1,0 +1,131 @@
+{
+ "talk": "Animation Bootcamp: 'Rainworld' Animation Process (GDC 2016), Joar Jakobsson (Videocult) and James Therrien (Bright Primate). Free GDC upload: youtube.com/watch?v=sVntwsrjNe4 (uploaded July 2017). Related talk: The Rain World Animation Process, Anifilm 2019 (-iXwvoFhPuU).",
+ "read": "article/summary",
+ "summary": "The target talk is the GDC 2016 Animation Bootcamp session by Joar Jakobsson and James Therrien, and GDC's free upload is youtube sVntwsrjNe4. I could not read its transcript or slides. Every caption route failed this run: yt-dlp, the transcript API, the timedtext endpoint from my IP and from WebFetch, and innertube get_transcript returned 429 or 400. The GDC Vault page is members-only and the Game Anim page only embeds the video. What I did read in full: Chris Priestman's March 2017 Game Developer article, which carries Jakobsson's and Therrien's own account of the technique and the design process, plus the development and reception sections of the Rain World Wikipedia article (which summarise their interviews and cite timestamps from them). So this is an article/summary read, and the findings rest on it, not on the talk; the only timestamps given come from Wikipedia's citations, not the talk itself. The technique as described: each creature is a set of points joined at rest distances (Jakobsson's example is ten points), with its parts attached to those points like a paper doll, computed in real time with no keyed frames, and every creature in the game is built this way. The most transferable ideas for Counterstance are physics-driven expression (predators read as frustrated when they fail to catch prey, an effect the team described as unintended), a whole-body point-and-constraint skeleton driven by a few numbers per creature, and a tuning loop of 15 to 20 repeated runs per region before changing geometry. Some of this overlaps the round-1 spring and constraint findings (E10, E11); the new part is the whole body as a parameterised point chain. A caption retry script (yt-dlp, captions only) was still looping in the scratchpad at this writing, at rw/retry_subs.sh; a rerun after the throttle lifts should fetch sVntwsrjNe4 first, and the transcript would upgrade this to a full read.",
+ "found": [
+  "https://www.gamedeveloper.com/design/crafting-the-complex-chaotic-ecosystem-of-i-rain-world-i- (Chris Priestman, March 2017; read in full, quotes from Jakobsson and Therrien)",
+  "https://en.wikipedia.org/wiki/Rain_World (development and reception sections read; they summarise the 2021 IGDA Dev on Air interview, a 2017 Gamereactor Primate interview and the GameOctane 2016 interview, with timestamps)",
+  "https://www.gamedeveloper.com/art/video-animating-i-rain-world-i-and-its-many-squishy-stretchy-creatures (July 2017 blurb for the GDC 2016 talk; no technical detail)",
+  "https://www.gameanim.com/2017/07/24/rain-world-animation-process/ (stub with the video embedded; no text)",
+  "https://www.gdcvault.com/play/1023475/Animation-Bootcamp-Rainworld-Animation (members-only; session metadata only)",
+  "https://www.youtube.com/watch?v=sVntwsrjNe4 (metadata only; caption tracks returned 429)"
+ ],
+ "findings": [
+  {
+   "title": "Each creature is a point-and-distance skeleton with parts pinned to points (no keyed frames)",
+   "what": "Jakobsson's account (Priestman 2017): instead of drawing frames and replaying them, a set of points is connected at set distances, and a frame is the set of points at a moment (his example is ten points). A paper-doll arrangement of parts is drawn on top, attached to the points. Every creature in the game is built this way, which is why it stays soft and bendable. This is the Disney contrast Joar draws: no authored frames at all.",
+   "evidence": "Priestman, Game Developer, March 2017, section 'Small beginnings' (Jakobsson quoted on points, distances and the paper doll). Wikipedia Rain World, Development: Jakobsson taught himself to animate sprites and pursued procedural animation after a friend's encouragement.",
+   "for_us": "Our 42-channel rig and two-bone IK stay as the reference pose layer. A point-and-rest-length chain is a different skeleton: it solves itself every frame and needs no keys. Build it first as an overlay on one hero's tail, scarf or blade tip behind DEV_HOST (rule 15), not as a replacement for the approved Clyde and Vee bodies (rule 12). The same family as the dress.js verlet chains and the VRM spring bones in round 1 (E11), applied to the whole body.",
+   "potential": "high",
+   "cost": "large",
+   "sources": [
+    "gamedeveloper.com Priestman 2017 (read)",
+    "Wikipedia Rain_World Development (read)"
+   ]
+  },
+  {
+   "title": "Physics-driven expression: the 'frustration' read comes from physics, not a pose",
+   "what": "Primate says procedural animation makes predators look frustrated when they fail to catch prey, because the physics produces the failed-attempt reads by itself. The intent (frustration) is never keyed. Wikipedia cites this to an interview at about 6:36 and a lizard pursuit clip.",
+   "evidence": "Wikipedia Rain_World Development and Gameplay captions, citing Primate's interview (timestamp 6:36 in that source). Wording paraphrased; no transcript read.",
+   "for_us": "This is the cheapest answer to the blind-author problem: the author writes intent ('frustrated', 'winded', 'braced') as a short parameter set that drives physics (impulses, damping, stiffness, a few springs), and the reads emerge in play. It fits the impact and recoil layer from the feel round (critical springs on rig channels) and rule 6 (player driven, no scripted reaction). The test is a failed strike or a missed grab in play, watched with the real rules on.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "Wikipedia Rain_World (read)"
+   ]
+  },
+  {
+   "title": "Author a few physical knobs per creature, not frames (the parameterised body)",
+   "what": "Rain World's authoring unit is the creature's parts and constraints. Each creature is a parts-and-links graph whose rest lengths, stiffness and attachment points are the things that shape it. Jakobsson's framing: the art is the parts and the link rules, and the motion is computed. This is the shift from frames to parameters.",
+   "evidence": "Priestman 2017 ('Small beginnings'); Wikipedia Rain_World, Development (art and code by one author, procedural method).",
+   "for_us": "This is the strongest structural lead for the blind author, who sets about 34 numbers per key today. A creature-level file of about 6 to 10 knobs (rest lengths, stiffness, drag, gravity weight, impulse gains) compiled into the existing evaluator would give the author fewer, bounded numbers. It overlaps the constraint-sheet and procedural-knob findings in round 1 (E10) and the spring-layer finding (E11); what is new is making the whole body parameter-driven, not just an overlay. Validate on one move the user rejected before any wider use.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "Priestman 2017 (read)",
+    "Wikipedia Rain_World Development (read)"
+   ]
+  },
+  {
+   "title": "Point chains are cheap: about ten points per creature frame",
+   "what": "Joar's example frame is about ten points joined at distances, with parts drawn on top. The per-frame cost is a small constraint solve on a few dozen points, which is far below a skinned mesh with a full bone hierarchy. Every creature in the game runs this, so the method is tuned for many simultaneous bodies.",
+   "evidence": "Priestman 2017, 'Small beginnings' (ten-point frame example). Cost is our inference from the point count, not measured.",
+   "for_us": "Fits the phone rule (rule 10, 120 fps target on an iPhone 15 Pro). The cost is in substeps and the number of chains, not the point count. The round-1 finding that dress.js runs explicit 240 Hz and 120 Hz substep loops (E11) is the cost to avoid: use closed-form or fixed-step updates, and measure the chain count with the phone scenario before adding more.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "Priestman 2017 (read)"
+   ]
+  },
+  {
+   "title": "Bodies that are soft and bendable by construction cannot break against terrain",
+   "what": "Because every creature is a linked point chain, the body always obeys its links, so it can navigate any environment the level puts it in. The pose is never a clip that the terrain can contradict. Jakobsson says this is why the creatures move through any environment he builds.",
+   "evidence": "Priestman 2017 ('Small beginnings'): the soft, bendable point structure and the claim that creatures navigate pretty much any environment.",
+   "for_us": "We already solve feet and hands with two-bone IK, but a keyed clip can still clip into a wall or float off a ledge when the level is unseen. A physical chain as the default torso and tail layer keeps the body consistent without authored fixes per case, which matches rule 1 of the approach ('build the system, not the piece'). The rule conflict to watch is rule 7 (perceived impact over simulation): the chain must stay subtle on the parry body.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "Priestman 2017 (read)"
+   ]
+  },
+  {
+   "title": "Tune by repeated runs of one region, then change geometry rather than the AI",
+   "what": "Therrien ran a region 15 to 20 times to find where creatures got stuck and how far they could go in a given time. The fixes were small geometry changes (a wall five tiles high raised to six) and placed obstacles that stop the pathfinding in the right spots. The team kept the creatures free and tuned the room rather than scripting their behaviour.",
+   "evidence": "Priestman 2017 (Therrien quoted on running a region 15 or 20 times and placing obstacles; the wall example in the same section).",
+   "for_us": "Maps to the existing scenario and fingerprint tooling: run one scenario 15 to 20 times with the fixed seeds, look at the spread of outcomes, then change one world or rig knob at a time. It is the review practice for the LLM author, who cannot see a single frame's motion. Rule 5 (the camera never turns by itself) and rule 6 (everything player driven) still bound what the tuning may change.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "Priestman 2017 (read)"
+   ]
+  },
+  {
+   "title": "Emergent behaviour must be bounded by fairness systems, not scripted",
+   "what": "Jakobsson designed the creatures to care for themselves, not to serve as obstacles. He says this makes some situations unbeatable, and the team answered with systems rather than scripts: karma gates on region access, a rain clock, and room attractiveness that keeps creatures roughly in a territory without fixing their paths.",
+   "evidence": "Priestman 2017 ('Out of control' and 'Feeling lucky' sections; Jakobsson on designing enemies to care for themselves; Therrien on room attractiveness).",
+   "for_us": "Our creatures are the hero's enemies and co-op partner, so the lesson is the gate, not the autonomy: a physics or autonomy layer must have a player-fair ceiling (for example its strength gated by difficulty or a counter window), so the parry reads stay fair under rule 6. The unbeatable-by-luck risk becomes a playtest item on the user's two MacBooks in co-op (rule 11).",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "Priestman 2017 (read)"
+   ]
+  },
+  {
+   "title": "Show motion as a short loop before it is judged in play",
+   "what": "Rain World's animation spread on social media before release. Primate attributed much of this to GIFs, with one post retweeted more than 15,000 times. IGN praised the slugcat's animation for reacting to the angle and physics of its motion.",
+   "evidence": "Wikipedia Rain_World, Release and Reception (the GIF and retweet claim is Primate's; the IGN quotes are from the reception section).",
+   "for_us": "A short physics loop per move gives a reviewable artefact for the review pass. The memory rule says no videos or Try rows by default, so this stays a reference for how a loop could be shown, not a default output; the user judges by feel in play, not by clips.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "Wikipedia Rain_World Release and Reception (read)"
+   ]
+  },
+  {
+   "title": "One author for art and code: tools built only for what the art needs",
+   "what": "Jakobsson was artist, designer and programmer on the game, and describes the method as art plus code. Wikipedia reports his pragmatic view that programming is a means to an end, building only the tools the art needs.",
+   "evidence": "Wikipedia Rain_World, Development (Jakobsson as artist, designer and programmer; pragmatic view of programming, citing the 2021 interview at 11:52). Anifilm 2019 description: 'art+code' procedural style.",
+   "for_us": "Matches the all-code rule (rule 9: everything is code) and the owner model (Claude owns everything). The transferable part is to build the tuning view (the chains drawn on the frame, the knobs on screen) alongside the physics, so the author sees what the code changes; that view is a dev tool, not a player feature.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "Wikipedia Rain_World Development (read)",
+    "youtube -iXwvoFhPuU description (metadata only)"
+   ]
+  }
+ ],
+ "leads": [
+  "youtube.com/watch?v=sVntwsrjNe4 (GDC free upload of the target talk; captions blocked this run, retry first)",
+  "gdcvault.com/play/1023475 (members-only GDC Vault page for the same talk; slides may exist there)",
+  "youtube.com/watch?v=-iXwvoFhPuU (Anifilm 2019, The Rain World Animation Process, Jakobsson and Therrien, art plus code)",
+  "youtube.com/watch?v=D2r7bfaJmYc (AnimState short chat with Jakobsson at GDC 2016)",
+  "youtube.com/watch?v=vlMTnuGGNxM (IGDA Dev on Air, 26 Jan 2021, Jakobsson; Wikipedia cites 23:17 and 11:52 from it; likely the longest primary interview)",
+  "youtube.com/watch?v=7wZmOEovSdc (AI and Games Conference 2024, AI and Emergent Systems, a Rain World retrospective by Jakobsson and Therrien; mostly AI, check for animation)",
+  "Gamasutra, Road to the IGF: Videocult's Rain World (Joel Couture, Feb 2018); URL not resolved; Wikipedia cites it",
+  "Game Developer, Channeling Calm and Creating New Ways to Play in Rain World: Downpour (Joel Couture, April 2023); URL not resolved",
+  "Gamereactor, James Primate interview (March 2017); source of the frustration remark; URL not resolved",
+  "youtube.com/watch?v=AgfIl6biupU (GAU interview with Jakobsson and Primate, PAX East 2014)",
+  "youtube.com/watch?v=6_lhTpmjHcA (fan breakdown 'Copying rainworld procedural animation'; secondary, not primary)",
+  "Repo: js/dress.js (existing verlet and substep chains, the cost to fix) and js/moves.js spring (the secondary-layer primitive), for the chain overlay"
+ ]
+}

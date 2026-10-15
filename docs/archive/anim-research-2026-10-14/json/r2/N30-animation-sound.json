@@ -1,0 +1,196 @@
+{
+ "track": "N30-animation-sound",
+ "summary": "No breakthrough in animation quality from this track. The sound side can make hits read right at low cost, and the largest offsets in the chain are not in the animation code. Round 1 had no audio-sync item, so this adds the whole coupling layer. Measured chain, largest first: (1) output path: Bluetooth added about 178 ms in one measurement, built-in about 25 ms, and iOS exposes no outputLatency (finding 6); (2) freeze coupling: clip-keyed contact sounds wait out a hit-stop, up to 55 ms late on a parry (finding 3); (3) main-thread timing: JS timers skew by tens of ms, and frame-polled triggers add 0 to 17 ms at 60 Hz (finding 5); (4) perceptual onset: slow-rise whooshes are heard tens of ms after their first sample (finding 4). Rules that follow: R1 contact sounds fire at the freeze start, in real time, from a time scheduled on the audio clock; R2 align perceptual onsets to the target, not sample starts; R3 budget about +/-20 ms per hit, tighter in combos; R4 a pre-contact causal layer (about 50 to 60 ms before the visible contact), tested as an option; R5 the wind-up keeps moving into contact; R6 a per-device sound offset with tap-to-sync calibration. Checks to add to dev/checks.js: C1 strike onset within a set window of strikeT; C2 contact-sound fire times against the freeze onset; C3 blade speed peak against the contact sound (dev/lab/report.mjs motion); C4 the offset setting exists, defaults to 0 and is applied; C5 scheduled contact sounds re-time or fade on freeze and cancel. Nothing was run: the repo claims come from reading the code.",
+ "findings": [
+  {
+   "title": "Single-hit sync budget: the broadcast lead bound is the strictest number we have",
+   "what": "A single contact can be out by a few tens of milliseconds unnoticed, but tolerance is asymmetric: a sound that leads the picture is caught sooner than one that lags, and repeated events (a combo) make asynchrony easier to catch. The strictest published number is the broadcast lead bound (about +45 ms). Lab action clips give audio-lead thresholds of 79 to 111 ms, so the two sources disagree and the stricter one should be used until play tests say otherwise.",
+   "evidence": "ITU-R BT.1359-1 (1998), Appendix 1 section 3: detectability about +45 ms (sound leads) to -125 ms (sound lags); acceptability +90 / -185 ms; one grade is about 45 ms on the lead side and 60 ms on the lag side. Eg and Behne 2015, Front Psychol 6:736 (PMC4451240), Introduction: van Eijk et al. 2008 audio-lead thresholds 111 ms (static disc with noise burst) and 79 ms (moving disc with descending tone); Dixon and Spitz 1980 hammer-on-peg window from about 75 ms audio lead to 188 ms audio lag. Results: window 432 ms for 1-s single-event clips vs 317 ms for 13-s sequences. Figure 6 caption: points of subjective simultaneity spread from about 100 ms lead to 250 ms lag. Donohue et al. 2010, Atten Percept Psychophys 72:1120 (PMC3314265), abstract: video-game players are more precise in simultaneity and temporal-order judgements.",
+   "sources": [
+    "ITU-R BT.1359-1 (1998), Recommends 1 to 5 and Appendix 1 sections 3 and 5",
+    "Eg and Behne 2015, Front Psychol 6:736, https://www.ncbi.nlm.nih.gov/pmc/articles/PMC4451240/ Introduction paragraphs 4 and 5, Results (window), Figure 6 caption, Discussion",
+    "Donohue et al. 2010, Atten Percept Psychophys 72:1120, PMC3314265, abstract"
+   ],
+   "for_us": "Use a per-hit budget: aim within about +/-20 ms of contact. Treat about +45 ms (sound early) as the strictest outer bound until our own play tests say otherwise. Combo hits, where the window narrows, get the tighter target. Players here are gamers (Donohue 2010), so expect tighter tolerance than a general audience. Caveats: broadcast speech numbers; the spread of subjective-simultaneity points across participants exceeds 200 ms (Eg and Behne, Discussion), so calibrate on the user and not on a group figure. Mapping: a budget row in the sound checks, beside the soundSpam check at /Users/sheru/Documents/DEV_Personal/Counterstance/dev/checks.js:748.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "A causal pre-contact sound is a separate lever from synchrony",
+   "what": "The sound that most often makes a collision read as a bounce arrives before contact, while synchrony judgements peak after it. A causal reading also widens the window in which the sound still reads as synchronous.",
+   "evidence": "Cognition 2020, doi 10.1016/j.cognition.2020.104340, abstract (full text not reached): a sound was presented around the point of contact (POC) with two disks. The optimal time to induce a bounce was -59 ms (before contact); audiovisual synchrony was maximal at +16 ms; the temporal binding window was wider when the disks were perceived as bouncing. The abstract's conclusions: causality differs from synchrony, and causality widens the binding window. Kawachi 2016 (PLoS ONE 11:e0154147) reports a related tone-timing effect (finding 9).",
+   "sources": [
+    "Cognition 2020, doi 10.1016/j.cognition.2020.104340, abstract (OpenAlex, read via oa_abs)",
+    "Kawachi 2016, PLoS ONE 11(4):e0154147, Results Experiments 1 and 2"
+   ],
+   "for_us": "Two layers inside one parry family (rule 1): a pre-contact layer about 50 to 60 ms before the visible contact carries the collision read, and the impact layer lands at 0 to +16 ms, where synchrony peaks. Caveat: -59 ms lies beyond the broadcast lead bound (finding 1), so the pre-layer may be heard as early on its own, and that may be the point. Test it as an option beside the approved parry, not as a replacement. Mapping: a second keyed entry in the clip sound table, using the pattern at /Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:57, with offsets from strikeT (/Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js:223). The stimuli were 2-D disks, so this is untested on a blade.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Rule 12 if the approved parry timing moves. Rule 1 holds only if the pre-layer is part of the same parry family."
+  },
+  {
+   "title": "Freezes split the sounds: keyed sounds wait for the sim, direct calls fire at once (repo read, not run)",
+   "what": "In this codebase a hit-stop stops sim time (Time.scale is 0), so sounds keyed to clip time fire after the freeze, while direct Sound.say calls fire when called. A parry freeze is capped at 55 ms, so a keyed sound can lag the held contact pose by up to 55 ms.",
+   "evidence": "/Users/sheru/Documents/DEV_Personal/Counterstance/js/time.js:17-22 (freeze(sec, cap) with the 55 ms cap comment). /Users/sheru/Documents/DEV_Personal/Counterstance/js/game.js:373 (sim time accumulates dtReal times Time.scale). /Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:56-57 (keyed sounds in the D.at table fire inside the clip update, F.u += dt/D.T, when u crosses a key). /Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:830 (finisherSwing fires at stateT >= BEATS[1] - 0.04, in sim time). /Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:193 (tone default t = now(), so the sound starts at the call). /Users/sheru/Documents/DEV_Personal/Counterstance/docs/guide/architecture.md:96 (a hit-stop holds the contact frame). Not run: a log of fire times against the freeze start would show which parry sounds are keyed.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/time.js:17-22",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/game.js:373",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:56-57 and 830",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:193",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/docs/guide/architecture.md:96"
+   ],
+   "for_us": "Rule: a sound tied to contact fires at the freeze start, in real time. Keyed contact sounds should be re-timed to real time during a hit-stop. A lag of up to 55 ms lies inside the broadcast lag band (detection near -125 ms), so a viewer may not call it a desync. The cost falls on the causal read (finding 2) and on the performer's own sense of timing (finding 7). Check: log each contact sound's fire time against the freeze onset, in dev/checks.js. If the current parry sync was approved in play, moving it changes approved feel (rule 12), so ask first.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None with rules 2 or 4. Rule 12 applies if the approved timing moves."
+  },
+  {
+   "title": "Align perceptual onsets, not sample starts",
+   "what": "A sound is perceived to start when its envelope first passes a relative threshold below its peak, not when its first sample plays. A slow rise moves that point later. This is why a whoosh must start before contact: its perceived onset sits later than its sample start.",
+   "evidence": "Vos and Rasch 1981, Perception and Psychophysics 29(4):323-335. Abstract: the perceptual onset is the time the envelope passes a relative threshold about 15 dB below maximum (tones at 82 dB); the threshold drops 1 dB per 7 dB of level above masked threshold. Introduction: rise portions are mostly 5 to 100 ms; percussive sounds are timed to the peak, non-percussive ones to -3 dB. Section 'A Simple Threshold Model', equations 1 to 3 (rise function and threshold). Experiment 1 varies rise time.",
+   "sources": [
+    "Vos and Rasch 1981, Perception and Psychophysics 29(4), abstract, Introduction, section 'A Simple Threshold Model' (Eq. 1-3), Experiment 1",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/AGENTS.md section 5 (the sound check's start-at-1-ms metric)"
+   ],
+   "for_us": "The lab check reports the start at 1 ms (AGENTS.md section 5), which is not a perceptual onset. Add a perceptual-onset value per sound (first time the rendered envelope passes peak minus 15 dB) and pre-roll each sound so that onset lands on the target time. Impact buffers are about 2 ms (/Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:1754), so their onset is already sharp. The whooshes and slow tails are the ones that land late. Check: strike onset within a set window of strikeT. Calibrate the 15 dB on approved sounds (rule 9: a new sound is trimmed against what it replaces), since the value came from 82 dB tones and shifts with level.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Schedule contact sounds on the audio clock, with lookahead",
+   "what": "JS timers skew by tens of milliseconds (layout, rendering, garbage collection), while the audio thread plays what was scheduled, even at a breakpoint. The recommended pattern is a timer about every 25 ms that schedules audio about 100 ms ahead on the audio clock. currentTime moves in whole render quanta of 128 frames, so 'now' can trail real time by one block.",
+   "evidence": "web.dev 'A tale of two clocks' (Chris Wilson): 'The Worst of Times' (callbacks skewed by tens of ms); 'Obtaining Rock-Solid Timing By Looking Ahead' ('a good place to start is probably 100ms of lookahead, with intervals set to 25ms'; block scheduling latency 'from low single digits of milliseconds to around 50ms'). W3C Web Audio API 1.0, AudioContext.currentTime: 'updated by the rendering thread in uniform increments, corresponding to one render quantum'. Repo: Sound.say fires at call time (/Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:2535; default t = now() at audio.js:193). Clip-keyed sounds fire on the first frame with u at or past the key (/Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:57), a 0 to 16.7 ms lag at 60 Hz or 0 to 8.3 ms at 120 Hz, before any stall.",
+   "sources": [
+    "web.dev 'A tale of two clocks' (Chris Wilson), sections 'The Worst of Times' and 'Obtaining Rock-Solid Timing By Looking Ahead'",
+    "W3C Web Audio API 1.0, AudioContext currentTime and baseLatency sections",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:193 and 2535",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:57"
+   ],
+   "for_us": "A clip's contact time is known in advance from its keys (strikeT, markers.contact in /Users/sheru/Documents/DEV_Personal/Counterstance/js/rig.js:223-225). At attack start, schedule the wind-up and contact sounds on ctx.currentTime, offset from now, keeping handles so a freeze can re-time them and a cancel (the speed drop noted at rig.js:43) can fade them with a gain ramp. This takes frame and stall jitter out of contact sounds, which matters most on the iPhone PWA. Not measured on a device.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "None with rules 2, 4 or 8. The freeze path must be handled (finding 3)."
+  },
+  {
+   "title": "Output-path latency is the largest measured offset; iOS cannot read it, so calibrate",
+   "what": "Bluetooth headphones added about 178 ms in one measurement, against about 25 ms for built-in speakers. Software latency is small (about 6 ms in the spec's example), so the output path dominates. Web Audio outputLatency is not listed as supported on iOS Safari in the spec's compatibility table (2021 snapshot), so an iPhone cannot read the offset.",
+   "evidence": "jamieonkeys.dev, 'Keeping audio and visuals in sync with the Web Audio API': outputLatency 0.1778 s on Bluetooth headphones (AirPods) vs 0.0249 s on built-in speakers, Firefox on macOS; a WebKit 'fixme' for Safari. W3C Web Audio API 1.0: baseLatency (example 2 x 128 / 44100 = 5.805 ms); outputLatency (definition: the interval until the first sample is processed by the device); the compatibility table lists iOS Safari as None for both properties in this snapshot, so current MDN should be checked. Repo: /Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:84 uses latencyHint 'interactive', the spec's default.",
+   "sources": [
+    "jamieonkeys.dev post 'Keeping audio and visuals in sync with the Web Audio API'",
+    "W3C Web Audio API 1.0, https://www.w3.org/TR/webaudio-1.0/ (baseLatency, outputLatency, latencyHint)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js:84"
+   ],
+   "for_us": "Add a per-device sound offset in Settings (rule 10: every effect gets a setting; default 0), set by a tap-to-sync test: a flash on the contact frame and a tone the user nudges until they agree. Read outputLatency where it exists (Chrome, Firefox) as the starting value. The offset is local to each machine and does not touch the shared simulation, so co-op (rule 11) is unaffected. Mapping: the audio scheduler (finding 5) and the Settings menu.",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None. The setting is required by rule 10. Generality rests on one device."
+  },
+  {
+   "title": "Keep the wind-up moving: audio-visual integration needs anticipatory visual motion",
+   "what": "Non-speech actions (handclaps) speed up and suppress the auditory response as speech does, but only when the visual event is preceded by visible motion. Players who produce a sound notice its misalignment more than observers do.",
+   "evidence": "Stekelenburg and Vroomen 2007, J Cogn Neurosci 19(12):1964-1973, abstract: the auditory N1 interaction was 'absent when there was no anticipatory visual motion' (Experiment 3). 'Audiovisual Modulation in Music Perception for Musicians and Non-musicians', Front Psychol 2020 (PMC7273518), abstract: visual information before sound onset lowers N1 and P2 amplitude and latency. Levitin et al. 2000 (as reported in Eg and Behne 2015, Introduction): performers were quicker than observers to notice misalignment of sounds they produced. Eg and Behne Discussion: predictable moments of impact help timing judgements.",
+   "sources": [
+    "Stekelenburg and Vroomen 2007, J Cogn Neurosci 19(12):1964-1973, abstract (Europe PMC lookup)",
+    "Front Psychol 2020, PMC7273518, abstract",
+    "Eg and Behne 2015, Front Psychol 6:736, Introduction and Discussion"
+   ],
+   "for_us": "The contact sound binds to the picture most strongly when the wind-up is visibly moving. Our measured problem fits: the orchestrator found contact keys landing after the blade has slowed on 15 of 17 attacks, so the visible contact and the sound's anchor are both weak. Check: 'node dev/lab/report.mjs motion <attack>' gives the blade speed curve; require a speed peak within a set window of the contact sound, and no near-zero speed in the 100 ms before contact. The check is small; the animation fixes are medium cost and belong to the animation track. Serves rule 7 (perceived impact over simulation).",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "None."
+  },
+  {
+   "title": "Rising-level whooshes read as approaching; the bias adds salience, not a shifted contact point",
+   "what": "Sounds that rise in level are prioritised over receding ones, a fast and largely automatic alertness effect. A 2026 study found no overestimate of final intensity for looming sounds, so the effect may add salience without moving where a sound seems to end.",
+   "evidence": "Neural Mechanisms Underlying the Auditory Looming Bias (2021, doi 10.1080/25742442.2021.1977582; PMC7612677), Introduction: the looming bias is 'an early perceptual phenomenon, reflecting higher alertness of listeners to approaching auditory objects', elicited by intensity-varying and spectral cues. PMC12913253 (2026, doi 10.3758/s13423-026-02868-w), abstract: 'no systematic overestimation' of the perceived final intensity of looming sounds, across two experiments. Abstracts and review text only; no full text read.",
+   "sources": [
+    "PMC7612677, Introduction (grep of the full text)",
+    "PMC12913253, abstract (Europe PMC lookup)"
+   ],
+   "for_us": "The pre-contact layer (finding 2) should rise in level and brightness into the contact. That reads as approach and draws attention. Do not count on it to move the contact point. Mapping: the envelope shape in the synth (/Users/sheru/Documents/DEV_Personal/Counterstance/js/audio.js). Rule 9 holds, since it is synthesized.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "A tone at closest approach moves where viewers see the overlap (sound-induced mislocalisation)",
+   "what": "A short tone at the instant of closest approach made two moving objects look less overlapped and pushed judgements toward direction change (bounce or reverse). The effect held at +/-90 ms and vanished at +/-390 ms. Known mislocalisation effects (representational momentum, Frohlich effect, turn-point shift) did not explain it.",
+   "evidence": "Kawachi 2016, PLoS ONE 11(4):e0154147. Methods, Experiment 1: a 10 ms, 800 Hz tone at 68 dB; sound-to-picture simultaneity within 5 ms; 19 observers. Results, Experiments 1 and 2: the point of subjective equality shifted with the tone; Experiment 2 offsets -390, -90, 0, +90 and +390 ms; significant underestimation of overlap at -90, 0 and +90 ms, none at +/-390 ms. Experiment 3: the effect is not explained by representational momentum, the Frohlich effect or a turn-point shift.",
+   "sources": [
+    "Kawachi 2016, PLoS ONE 11(4):e0154147, Methods (Experiment 1), Results (Experiments 1 and 2), Experiment 3, Discussion"
+   ],
+   "for_us": "A thud placed near the parry's closest approach may change how deep the blade seems to go. This is a testable hypothesis: offset the thud by about +/-40 to +/-90 ms and check whether the blade reads deeper or as a deflection. Run it as a settings option (A/B), not a default. Caveats: 2-D disks, slow speed (3.8 deg/s), 19 observers. Test set shared with finding 2.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Attach contact sounds to the blade, and treat the cut as a notify state",
+   "what": "Unreal's Animation Notifies place a sound on the clip timeline as a keyframe. A sound can follow a bone or socket. A Notify State gives start, update and end events over a duration, and Skeleton Notifies become named events in the animation graph.",
+   "evidence": "Unreal Engine 5.8 documentation, 'Animation Notifies in Unreal Engine' (dev.epicgames.com), sections 'Sound' (Follow, and Attach Name: 'specify a bone or Socket to attach to'), 'Notify State' (start, update and end events), 'Skeleton Notify'. Repo: sounds are positioned by stereo pan only, Sound.say(name, {pan: panOf(x, z)}) (/Users/sheru/Documents/DEV_Personal/Counterstance/js/town.js:60; /Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:210). No emitter follows the blade tip.",
+   "sources": [
+    "Unreal Engine 5.8 docs, 'Animation Notifies in Unreal Engine' (sections Sound, Notify State, Skeleton Notify)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/town.js:60",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/vee.js:210"
+   ],
+   "for_us": "The clip table already works as a notify track (vee.js D.at keys; rig markers). Two extensions: (1) a state for the cut, starting at the strike and ending just after contact, so the whoosh follows the blade's arc; (2) a positional emitter attached to the blade tip, so the whoosh travels toward the target and rises (finding 8). Mapping: the blade channels in rig.js, the Sound.say pan path, and a per-hero setting.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Phone performance budget (rule 10). Rule 9 holds."
+  }
+ ],
+ "gaps": "Not reached: GDC and shipped-game talks on sound timing (for example 'Juice it or lose it', and sound design for Sekiro or Ghost of Tsushima), because the search index returned HTTP 403 or 429 for most of the session. The Japanese anime sound-timing search returned 403. Deber et al. 2015 on touch-latency thresholds was not found. Van den Doel et al. 2001 (FoleyAutomatic, contact-triggered modal impact sounds) is not reachable as a PDF. The Unity animation-event docs fetch failed. Sekuler et al. 1997 and the full Cognition 2020 text were not read (paywalled; cited via abstracts). Partial reads: Vos and Rasch 1981 (about a third of the text); W3C Web Audio API 1.0 (targeted sections only); the Unreal notify docs (about half); PMC7612677 (grep only). Nothing was run: this was read-only, with no run.mjs, no audio render and no device test. No iOS output-latency measurement exists in what I could reach, so an iPhone measurement is needed. The definition of the lab tool's start-at-1-ms metric is taken from AGENTS.md section 5 and was not read from the tool's source.",
+ "questions_for_user": [
+  "Do you play with Bluetooth headphones (AirPods or similar), on the Mac or the iPhone? If yes, the output path is the largest offset in the chain (finding 6), and the calibration setting matters first.",
+  "Is the current parry contact-sound timing one you approved in play? Finding 3's fix moves it, so I would ask before changing it.",
+  "Should a pre-contact layer (a whoosh about 50 to 60 ms before the blade lands) be built as an option beside the current parry, to test the causal read (finding 2)?"
+ ],
+ "searched": [
+  "websearch: Unreal Engine anim notify sound playback timing animation montage (release notes only, weak)",
+  "websearch: Web Audio tale of two clocks scheduling currentTime lookahead setTimeout (no output)",
+  "websearch: A Tale of Two Clocks Web Audio scheduling Chris Wilson (no results)",
+  "papers: audiovisual synchrony perception temporal window impact sound",
+  "papers: P-centre perceptual onset sound rise time",
+  "papers: audiovisual bounce-inducing effect sound before point of contact",
+  "papers: Vatakis Spence audiovisual synchrony perception music speech object actions",
+  "websearch: AudioContext outputLatency baseLatency Web Audio API",
+  "papers: auditory looming rising intensity approaching sound perceived time to collision (OpenAlex 429)",
+  "Europe PMC: auditory looming bias rising intensity",
+  "Europe PMC: Neuhoff looming sound approaching",
+  "Europe PMC: sensorimotor synchronization negative mean asynchrony auditory visual pacing",
+  "Europe PMC: Neural correlates of multisensory integration of ecologically valid audiovisual events",
+  "Europe PMC: No error on the side of safety: No representational momentum for auditory looming stimuli",
+  "Europe PMC: latency detection threshold touch input perception just noticeable difference milliseconds",
+  "Europe PMC: Video game players show more precise multisensory temporal processing abilities",
+  "arXiv API: impact sound AND modal",
+  "websearch: Deber Jota Wigdor how much faster is fast enough latency direct touch perception (403)",
+  "websearch: Japanese anime sound effect timing practice (403)",
+  "websearch: Juice it or lose it Jonasson Purho GDC 2012 hit pause transcript (403)",
+  "oa_abs: DOI 10.1016/j.cognition.2020.104340 (bounce-inducing effect abstract)",
+  "fetch: ITU-R BT.1359-1 (full)",
+  "fetch: web.dev A tale of two clocks (full)",
+  "fetch: Eg and Behne 2015, PMC4451240 (through Discussion)",
+  "fetch: Kawachi 2016, PLoS ONE e0154147 (through Discussion)",
+  "fetch: Vos and Rasch 1981 (first part)",
+  "fetch: jamieonkeys.dev output latency post (full)",
+  "fetch: W3C Web Audio API 1.0 (targeted sections)",
+  "fetch: Unreal Engine animation notifies docs (first half)",
+  "fetch: Unity animation events docs (failed); van den Doel 2001 foley PDF (unavailable)",
+  "read-only repo: js/audio.js, js/game.js, js/time.js, js/vee.js, js/rig.js, js/town.js, docs/guide/architecture.md, dev/checks.js"
+ ],
+ "corrections_to_round1": [
+  "None of round 1's claims in this track were contradicted; round 1 had no audio-sync item. Round 1's E13 input-lag item (low; Wikipedia) concerns input, not the audio output path, which is a separate and larger offset (finding 6)."
+ ]
+}

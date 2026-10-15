@@ -1,0 +1,230 @@
+{
+ "track": "N23-mobile-perf",
+ "summary": "Track N23-mobile-perf: animation performance on an iPhone in our web app. No finding is a step change in animation quality, so none is rated breakthrough. Four things matter for the phone. (1) WebKit keeps web-content rendering (requestAnimationFrame and non-accelerated animation) at 60 Hz by policy; the native shell at /Users/sheru/Documents/DEV_Personal/Counterstance/native/mobile already lifts this, so the 120 fps target looks native-only until measured on the user's iPhone (iOS 27 untested). (2) The repo's own measurement puts the hero loft at 2 to 4 ms on an M4 Air for about 3,600 vertices (an upper bound, measured under load), so its per-vertex JavaScript is the largest per-hero cost; a bit-identical rewrite, checked with the fingerprint scenario, is the first step. (3) Springs and spine joints cost almost nothing on the CPU; hand shapes cost in proportion to their added vertices. (4) A GPU loft fits WebKit's Metal uniform limit (1,024 vec4) only with the ring frames in a texture. The phone's own frame numbers (the F3 copy report, CS-151) are not built and are the missing input for every budget here. Primary sources used: WebKit's animation frame-rate explainer, ANGLE's Metal source, WebKit blog posts (WWDC26 and Safari 27 notes, JSC GC and speculation, power), Kavan 2007 and 2008 (with CPU and GPU timings), GPU Gems 3 chapter 2, two 2026 GitHub PRs, arXiv 1901.09056, and the repo's own code and BOARD. Web search was blocked (DuckDuckGo 403; Bing, Google and Brave gave nothing usable), so community evidence came from three.js forum and GitHub JSON endpoints.",
+ "findings": [
+  {
+   "title": "Safari keeps web rendering at 60 Hz by policy, so the phone's 120 fps target is native-only until measured",
+   "what": "WebKit's own explainer (animation-frame-rate, 2021 examples) says web content updates at 60 Hz on ProMotion devices: requestAnimationFrame and non-accelerated animations run at 60 while Core Animation runs at 120, and WebKit chose 60 Hz for two reasons, power usage ('we measured a significant increase in power usage') and pages that misbehave at other rates. WKWebView enables the private flag PreferPageRenderingUpdatesNear60FPSEnabled by default. vercel-labs/native PR 59 (2026-06-16) measured a WebGPU canvas at 60 fps on an M3 120 Hz display and 120 fps once the flag was off. A second 2026 report (coolapk-desktop PR 54, Chinese, macOS 27.0.1, M4 144 Hz external display) measured Safari at 72.0 fps against Edge at 144.0 fps, which conflicts with PR 59's statement that the flag is 'disabled in Safari'. The repo's native shell already clears the flag and asks CADisplayLink for 80 to 120, preferred 120.",
+   "evidence": "Explainer text: 'WebKit chose to restrict web content updates to 60Hz for two reasons'. PR 59 verification: with the flag off, 60 to 120 fps on macOS 26.3, M3, 120 Hz ProMotion. PR 54 table: Safari 72.0 FPS / Edge 144.0 FPS at 144 Hz. GameViewController.swift lines 36 to 56 set the display link to 80-120 preferred 120 and turn the flag off before the web view exists. Local copy: /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n23/wk_afr_raw.md.",
+   "sources": [
+    "https://github.com/WebKit/explainers/tree/main/animation-frame-rate",
+    "https://github.com/vercel-labs/native/pull/59",
+    "https://github.com/daimiaopeng/coolapk-desktop/pull/54",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/native/mobile/ios/App/App/GameViewController.swift"
+   ],
+   "for_us": "The 120 fps target (rule 10) is reachable on the phone only in the native app, and only if iOS 27 keeps the flag off (BOARD.md CS-204 says this is untested there). In Safari each frame is 16.7 ms, not 8.3 ms, and an input can wait one extra frame, which bears on perceived speed (rule 7). The user must decide which build the phone target applies to. Test first: a ten-line page that counts requestAnimationFrame calls per second, run in Safari and in the app on the user's iPhone, with the same number logged in the F3 overlay. The fixed 1/120 simulation step still works at 60 Hz (two steps per presented frame); nothing is held for two frames of animation time, so this is not on-twos stepping under rule 8.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Rule 10's 120 fps phone target may be unreachable in the browser build. The fix is a decision for the user, not a code change. Confidence is high on the mechanism but medium on current iOS Safari, because the two 2026 sources disagree.",
+   "confidence": "medium"
+  },
+  {
+   "title": "A phone holds 120 fps only if its JavaScript and submission cost stay within about 1.8 times the M4 Air's",
+   "what": "BOARD.md CS-139 records a quiet-Mac median of about 4.6 ms of CPU per fight frame. Budgets are 16.7 ms at 60 Hz and 8.3 ms at 120 Hz. If a phone's JavaScript and submission run f times slower than the M4 Air, then 4.6 f must fit: f of at most 1.8 for 120 Hz, f of at most 3.6 for 60 Hz. The phone's f is not measured anywhere reachable (Geekbench is behind a Cloudflare challenge). BOARD's hero loft (2 to 4 ms) and submission (3 to 4 ms) figures were measured under load, and the same note says load inflated the earlier 7.5 to 10 ms totals, so treat the loft and submission numbers as upper bounds. Only the 4.6 ms quiet median is clean.",
+   "evidence": "4.6 x 1.8 = 8.3 and 4.6 x 3.6 = 16.6. The hero loft is about 3,589 vertices from the static loft calls at dress.js lines 1543 to 1653 (135 rings, suit path, excluding hair strands). At 2 to 4 ms that is 0.56 to 1.1 microseconds per vertex.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/BOARD.md (CS-139, the 2026-10-13 correction)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/dress.js (lines 1543 to 1653)"
+   ],
+   "for_us": "Characters per budget, as estimates from the BOARD figures and not measurements: a hero's loft alone is 2 to 4 ms on the M4 Air (upper bound), about a quarter to a half of the 8.3 ms phone budget at f = 1 and more if f is above 1. So at 120 Hz the answer today is roughly one hero plus enemies with no room to spare, and at 60 Hz roughly two. The next number to obtain is the phone's own frame time (the F3 copy report, CS-151, not built) before any new joints, lofts or hand shapes.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "None; this is the decision input for rule 10.",
+   "confidence": "medium"
+  },
+  {
+   "title": "The hero loft is the largest per-vertex JavaScript cost, and a bit-identical rewrite could cut it several times",
+   "what": "Per-vertex cost: 2 to 4 ms for about 3,589 vertices on the M4 Air is 0.56 to 1.1 microseconds per vertex (upper bound). For comparison, Kavan et al. 2007 Fig. 11 reports 3.67 ms of CPU linear blend skinning for a 5,002-vertex, 54-joint model on a 3.4 GHz Pentium 4 (about 0.73 microseconds per vertex, 2004 hardware doing plain 4-influence matrix blending). Our JavaScript loft costs about what a 2004 CPU spends on full skinning. Most ring callbacks reuse one shared vector (_LV, dress.js lines 1807 to 1830), so per-vertex allocation is not the main cost. The cost sits in per-vertex closures with trig and sstep, and in the normals pass Loft.commit (dress.js 166 to 175), which does four neighbour reads and a cross product per vertex.",
+   "evidence": "Kavan 2007 (I3D) Figure 11 CPU row: LBS 3.67, DQB 4.66, Log 11.78, SBS 10.83, DLB 5.07 ms; test model 5,002 vertices, 9,253 triangles, 54 joints (section 4). Per-vertex figures are my arithmetic from the BOARD and Kavan numbers, and the several-fold gain is an estimate, not a measurement.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/dress.js (class Loft lines 153 to 176; ring callbacks lines 1807 to 1830)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n23/kavan07_rest.txt"
+   ],
+   "for_us": "Split each ring profile into shape terms that depend only on the body's dimensions (computed once into a typed-array table when the body is built) and pose or motion terms (kept, written straight into the Float32Array). Fold the normals into the same loop. Prove identical output with dev/tools/run.mjs dev/scenarios/fingerprint.js before and after (rule 12), and time it with dev/tools/profile.mjs on the Mac and then on the phone. This is the enabler for the spine, the springs and hand shapes, and it leaves the look alone.",
+   "potential": "high",
+   "cost": "medium",
+   "conflicts": "None if the fingerprint is unchanged. Any change to profiles or normals moves approved silhouettes (rule 12) and needs an A/B by eye.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Each mesh costs JavaScript time, so one geometry per hero is a cheap cut to draw submission",
+   "what": "BOARD CS-139 measured submission at 3 to 4 ms for about 130 draw calls on the M4 Air, about 23 to 31 microseconds of JavaScript per draw (upper bound). Every loft() call adds its own Mesh to the scene (dress.js line 1516). The 14 static loft calls, the rope tubes built in loops (dress.js lines 1615, 1650, 1659) and one loft per hair strand (dress.js line 1588) each become a separate draw. The suit path already merges its parts into one mesh (dress.js lines 694 to 711).",
+   "evidence": "Counts from grep of js/dress.js: loft( appears 14 times in the file as static calls; per-strand and per-rope lofts sit in loops. Per-draw cost is the BOARD total divided by the draw count.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/dress.js (lines 694 to 711, 1516, 1588, 1615, 1650, 1659)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/BOARD.md (CS-139)"
+   ],
+   "for_us": "Merge each hero's lofts into one BufferGeometry with an index range per part, keeping vertex data identical so the fingerprint holds. Log the draw count per hero in the F3 report. Count the hair strands before estimating the gain, since their number was not measured here. The cost is small, the look does not change, and it removes per-object scene-graph work from every frame.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None if the fingerprint is unchanged.",
+   "confidence": "medium"
+  },
+  {
+   "title": "JavaScriptCore runs numeric loops fast only while call sites stay predictable, and garbage has a cost on the phone",
+   "what": "WebKit's speculation post: the optimising tiers keep integers in general registers and doubles in floating-point registers, based on the types they observed, and exit to slower code (OSR exit) when a guess fails. A callback passed through many call sites with varying shapes defeats that. WebKit's GC post: JSC's GC is generational and mostly concurrent, and an eden collection's run time follows the size of the eden. The BOARD counts about 350 KB allocated per frame (CS-139, the town frame figure). WebKit's Speedometer 3 post: Safari 17.0 to 17.4 gained about 60 percent overall, partly by moving costly CodeBlock destruction into idle time, which shows that JIT and GC housekeeping can land inside frames.",
+   "evidence": "Speculation post, section on register types ('Integers mean using general purpose registers. Floating point means using floating point registers') and OSR exit. GC post: 'non-compacting, generational and mostly concurrent'; eden GC run time 'approximately linear to the size of the eden'. Speedometer 3 post: '~60% between Safari 17.0 and Safari 17.4'; costly destruction 'delayed and processed while the browser is idle'.",
+   "sources": [
+    "https://webkit.org/blog/10308/speculation-in-javascriptcore/",
+    "https://webkit.org/blog/12967/understanding-gc-in-jsc-from-scratch/",
+    "https://webkit.org/blog/15249/optimizing-webkit-safari-for-speedometer-3-0/"
+   ],
+   "for_us": "Write the hot loops as monomorphic loops over typed arrays with local variables, one function per loft kind, reusing temporary vectors (AGENTS already requires this). Avoid passing closures per vertex in the hot path, and keep arrays numeric with no undefined holes, since a type change exits the optimised code. Check allocation and GC on the phone in Web Inspector's timeline before and after the change. The impact on our own code is unmeasured.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None. Confidence is high on the mechanism but medium on how much it costs our loft.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Springs and spine joints are almost free on the CPU; hand shapes cost in proportion to their added vertices",
+   "what": "The costs follow different units. A critically damped half-life spring (E17's exact form, already in js/moves.js for Clyde) is a few multiplies per channel. Two-bone IK and the solve are per joint. The loft's cost is per vertex (finding 3). Bending the one-segment torso changes ring frames, not vertex count, since the torso already has rings to bend through (10 and 4 at dress.js lines 1606 and 1607). A hand shape that adds geometry costs about 0.56 to 1.1 microseconds per added vertex (upper bound, M4 Air), so 500 vertices per hand is roughly 0.3 to 0.6 ms per hand (estimate). The fist and flat blend already lerps existing vertices (dress.js line 633).",
+   "evidence": "Arithmetic from the BOARD loft figure and the vertex counts above. The spring cost is an estimate (a few flops per channel), not measured.",
+   "sources": [
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/dress.js (lines 633, 1606, 1607)",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n23/kavan07_rest.txt"
+   ],
+   "for_us": "For the blind author the budget rule is: a joint or a spring costs almost nothing, a vertex costs about 1 microsecond, and a draw costs about 25 microseconds. Add the spine bend and the springs freely, each behind a setting (rule 10). Give hand shapes as a per-vertex blend between two existing meshes (the dress.js line 633 pattern) rather than new geometry, unless the vertex count stays small.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None; the setting rule (10) applies to each new effect.",
+   "confidence": "medium"
+  },
+  {
+   "title": "A GPU loft fits WebKit's 1,024-vector uniform limit only with the ring frames in a texture",
+   "what": "ANGLE's Metal backend, which WebKit's Cocoa build selects (OptionsCocoa.cmake sets USE_ANGLE_EGL ON), gives a 16 KB default uniform block: maxVertexUniformVectors = 16384 / 16 = 1,024 vec4. It allows 16 texture units per shader stage (kMaxShaderSamplers = 16). three r170 reads MAX_VERTEX_UNIFORM_VECTORS and MAX_VERTEX_TEXTURE_IMAGE_UNITS at runtime (WebGLCapabilities.js lines 98 to 103). GPU Gems 3 chapter 2 stores every frame's bone matrices in a texture read in the vertex shader (three texel loads per matrix, loadBoneMatrix) and groups instances per draw, reaching about 10,000 characters at 30 fps on a GeForce 8800 GTX (2007). Kavan 2007 Fig. 11 puts the GPU skin cost at 0.32 ms for LBS and 0.46 ms for DLB on a GeForce 6600 GT, 5,002 vertices, 54 joints.",
+   "evidence": "ANGLE mtl_common.h line 118 (kDefaultUniformsMaxSize = 16 * 1024) and line 116 (kMaxShaderSamplers = 16); DisplayMtl.mm lines 840 to 848 derive maxVertexUniformVectors from it. GPU Gems chapter 2 text: 'we are able to realize almost 10,000 characters ... at 30 frames/sec on ... GeForce 8800 GTX'.",
+   "sources": [
+    "https://github.com/google/angle (src/libANGLE/renderer/metal/DisplayMtl.mm, mtl_common.h)",
+    "https://github.com/WebKit/WebKit/blob/main/Source/cmake/OptionsCocoa.cmake",
+    "https://developer.nvidia.com/gpugems/gpugems3/part-i-geometry/chapter-2-animated-crowd-rendering",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n23/gpugems_ch2.txt"
+   ],
+   "for_us": "Our static ring count per hero is 135 (dress.js lines 1543 to 1653). At four vec4 per ring that is 540 vec4: it fits for one hero, not two (1,080, before enemies and ropes). So store the ring frames in a float data texture, one texel row per ring, read in the vertex shader: positions as centre plus local terms, normals rotated from a local table where the profile does not depend on pose. Pose-dependent terms (dip, drape, cloth, breath) stay on the CPU. Every change moves the approved ink silhouette, so the fingerprint and a side-by-side look are required. The vertex work was never the problem: the 2005 GPU skin cost is well under a millisecond. The move is worth it only after finding 3. Read the real MAX_VERTEX_UNIFORM_VECTORS on the phone and log it (E17 assumed about 256; the source says 1,024).",
+   "potential": "medium",
+   "cost": "large",
+   "conflicts": "Moves approved silhouettes (rule 12) and adds a shader path that the AGENTS rule says should stay small, in one place. The ANGLE figure is from source, not from a device.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Dual-quaternion skinning costs 27 to 44 percent more than linear blending, which is the price of fixing twist",
+   "what": "Kavan et al. 2007 Fig. 11: CPU on a 3.4 GHz Pentium 4, GPU on a GeForce 6600 GT, a 5,002-vertex, 54-joint model. CPU: LBS 3.67 ms, direct quaternion 4.66, DLB 5.07, spherical 10.83, log-matrix 11.78. GPU: LBS 0.32, DQB 0.39, DLB 0.46 ms. CPU DLB is 1.38 times LBS and GPU DLB 1.44 times. Kavan 2008 (TOG) Fig. 18 reuses the same CPU figures. DLB needs 20 scalars per joint, including scale and shear, against 12 for LBS (Kavan 2008, section 4.2). The 2007 claim 'negligible impact' is the authors' claim; these are their own numbers.",
+   "evidence": "Figure 11 bar labels in kavan07_rest.txt; Kavan 2008 text: 'we need in total 20 scalars per joint (compare with the 12 required by linear blend skinning...)'.",
+   "sources": [
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n23/kavan07_rest.txt",
+    "/private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n23/kavan08_rest.txt",
+    "https://users.cs.utah.edu/~ladislav/kavan07skinning/kavan07skinning.pdf"
+   ],
+   "for_us": "Our lofted bodies do not use linear blending, so DLB buys nothing today. It becomes relevant only if a bending spine or a forearm twist is ever done with skinned meshes, where DLB is the cheap fix for the candy-wrapper artefact at about 1.3 to 1.4 times the cost. The 20 scalars per joint (5 vec4) cap a uniform bone array at about 200 joints (1,024 / 5), not 250.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None. Numbers are high-confidence but from 2005 hardware, and transfer to Apple GPUs and to our bodies is low-confidence.",
+   "confidence": "high"
+  },
+  {
+   "title": "Practitioners hit a CPU wall in bone maths and bone-texture uploads at a few hundred skinned units, not on the GPU",
+   "what": "three.js forum topic 58196 (Nov 2023, opening post read in full): 300 units with 25 bones each on a 2014 i7-4720HQ laptop spent 75 percent of CPU in AnimationMixer, updateMatrixWorld and Skeleton.update, and frames fell below 60 after about 200 units with shadows off. The author's arithmetic: 300 x 25 = 7,500 Object3D matrices per frame. Proposed fixes: one shared skeleton per model (kills the bone matrix maths, but shares one animation state), InstancedSkinnedMesh (still CPU matrix maths), and workers (asynchronous, possibly one frame late). Topic 53454 (2023) reports that a bone-texture upload with texSubImage2D takes about 8 ms, which 'eats all the perfs budget' (device not stated). three.js PR 27753 (2024) reports skinned-model load time falling from 8 to 10 s to 2 to 3 s after sharing shaders between skeletons with the same bone count, because the bone count is part of the shader key.",
+   "evidence": "Forum posts quoted above, via discourse.threejs.org topic JSON (58196, 53454) and the GitHub API (PR 27753 body and a comment by 0b5vr).",
+   "sources": [
+    "https://discourse.threejs.org/t/58196.json",
+    "https://discourse.threejs.org/t/53454.json",
+    "https://github.com/mrdoob/three.js/pull/27753"
+   ],
+   "for_us": "Our rig has no Object3D bones, so these first costs do not apply to us. They would apply if a hero moved to SkinnedMesh: one skeleton per hero, bone uniforms up to about 200 joints, no per-frame full bone-texture re-upload, and never a skinned mesh per enemy. The bone count also sets the shader key, so keep bone counts fixed per body.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None. Practitioner reports, with the device often unstated.",
+   "confidence": "medium"
+  },
+  {
+   "title": "The phone's worker path needs cross-origin isolation that WebKit now enforces more strictly, and the join can stall a frame for a second",
+   "what": "WebKit's Safari 27 beta notes (WWDC26 post) list: postMessage and structuredClone throw DataCloneError for a SharedArrayBuffer outside a cross-origin isolated context (bug 174562553); improved cross-origin isolation enforcement for workers (176175488); SharedArrayBuffer cloning and agent-cluster fixes (176465817). In js/jobs.js, Jobs.shared depends on crossOriginIsolated (lines 14 and 19). join() busy-waits on the main thread and only gives up after 1,000 ms (line 44), then turns worker jobs off for the session. The native shell loads https://counterstance.vercel.app/ (native/mobile/capacitor.config.json server.url), so the Vercel headers should apply, but nothing in the repo checks crossOriginIsolated inside the shell.",
+   "evidence": "jobs.js line 44: 'if (performance.now() - t0 > 1000) ... this.broken = true; break;' inside a while loop on Atomics.load. WWDC26 entries at lines 921, 965, 967 of wwdc26_webkit.txt.",
+   "sources": [
+    "https://webkit.org/blog/17967/news-from-wwdc26-webkit-in-safari-27-beta/",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/js/jobs.js (lines 14, 19, 44)",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/native/mobile/capacitor.config.json"
+   ],
+   "for_us": "Log crossOriginIsolated and Jobs.shared in the phone's report. Cap the join's busy-wait at about one frame budget (around 4 ms), then run the job inline for that frame instead of waiting up to a second. A late worker on the phone becomes a frame stall, so this is a safety fix with no look change (AGENTS: a bug gets a check in dev/checks.js).",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None. High confidence on the source facts; medium on the phone path, which is unverified.",
+   "confidence": "medium"
+  },
+  {
+   "title": "WebAssembly SIMD ships in WebKit, but no measured gain on our kernel justifies a build step yet",
+   "what": "The Safari 27 beta notes fix a v128 regression in WebAssembly SIMD thunks (WWDC26 post, bug 176035764), so SIMD is in WebKit. Jangda et al. (arXiv 1901.09056, USENIX ATC 2019) ran SPEC CPU benchmarks: WebAssembly averaged 45 percent (Firefox) to 55 percent (Chrome) slower than native, with peaks of 2.08 and 2.5 times; that study used no SIMD and only desktop browsers. The 2024 IJFCC WebGL paper's iPhone numbers come from 2009 to 2011 devices (iPhone 3GS, iPhone 4, iPod touch 4) and do not describe a modern iPhone.",
+   "evidence": "Jangda abstract: 'applications compiled to WebAssembly run slower by an average of 45% (Firefox) to 55% (Chrome), with peak slowdowns of 2.08x (Firefox) and 2.5x (Chrome)'. IJFCC Table 2 lists the devices.",
+   "sources": [
+    "https://arxiv.org/abs/1901.09056",
+    "https://webkit.org/blog/17967/news-from-wwdc26-webkit-in-safari-27-beta/",
+    "https://www.ijfcc.org/vol13/IJFCC-V13N4-620.pdf"
+   ],
+   "for_us": "No source here measures a WebAssembly kernel on Safari for animation. A WASM loft would need a toolchain (our setup is classic script with no build step) and array copies across the JS boundary each frame. Revisit only after findings 3 and 4, if the phone profile still shows the loft as JS-bound.",
+   "potential": "low",
+   "cost": "large",
+   "conflicts": "Adds a build step, a structural change the user has to approve.",
+   "confidence": "medium"
+  },
+  {
+   "title": "The 60 Hz browser default rests on power, so 120 fps on the phone needs a measured battery and heat cost",
+   "what": "WebKit's explainer gives 'a significant increase in power usage' as the first reason for the 60 Hz limit. WebKit's power post (How web content can affect power usage) asks pages to drive idle CPU to zero, to move parallel work into Workers (which can use multiple cores), and notes that background pages stop requestAnimationFrame. BOARD CS-139 records that the Graphics menu holds a frame-rate cap and that the phone's auto resolution was removed.",
+   "evidence": "Explainer 'Introduction'; WebKit power post sections 'Drive idle power usage towards zero' and 'Zero CPU usage while in the background'.",
+   "sources": [
+    "https://github.com/WebKit/explainers/tree/main/animation-frame-rate",
+    "https://webkit.org/blog/8970/how-web-content-can-affect-power-usage/"
+   ],
+   "for_us": "Keep 120 fps as a Graphics option, with its measured battery and thermal cost shown on the phone. The default should follow the user's A/B by feel (rule 10). This is a decision for the user, not a code change.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "high"
+  },
+  {
+   "title": "Three cheap phone checks settle the frame-rate, budget and worker questions before any code change",
+   "what": "Safari's Web Inspector timeline shows CPU per thread for a connected iPhone (WebKit's power post recommends it, under 'JavaScript and Events'). The F3 overlay already reads raw frame intervals and stall counts (BOARD CS-139); the CS-151 copy report (device, render scale, p95 frame time over a minute) is the missing piece. The 60 Hz question is answered by a requestAnimationFrame counter.",
+   "evidence": "WebKit power post, section on measuring CPU with Web Inspector. BOARD CS-139 on the F3 overlay and the unbuilt copy report.",
+   "sources": [
+    "https://webkit.org/blog/8970/how-web-content-can-affect-power-usage/",
+    "/Users/sheru/Documents/DEV_Personal/Counterstance/BOARD.md (CS-139)"
+   ],
+   "for_us": "Three checks, in order: (1) an rAF-per-second counter in Safari and in the app on the user's iPhone; (2) the F3 copy report, adding crossOriginIsolated, Jobs.shared, MAX_VERTEX_UNIFORM_VECTORS, draw count per hero, the rAF rate and p95 frame time over a minute; (3) a Web Inspector timeline of one fight. These fix f in finding 2 and decide findings 3, 4 and 7.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "high"
+  }
+ ],
+ "gaps": "Web search was blocked in this environment: DuckDuckGo returned 403 on all five queries, and the Bing, Google and Brave wrappers returned no usable results. Geekbench sits behind a Cloudflare challenge, so no sourced phone-versus-M4 CPU ratio exists here; the phone factor f in finding 2 is unmeasured. No 2024 to 2026 measurement of JavaScript or WebGL frame time on a modern iPhone was found. The two iPhone WebGL sources that exist (the 2024 IJFCC paper, and a 2026 commercial post with unverified claims) are old or unmeasured. The current iOS Safari status of the 60 Hz clamp is unresolved: PR 59 says the flag is disabled in Safari, PR 54 measured Safari capped at 72 fps on a 144 Hz display, and the WebKit explainer is from 2021. The flag name was not found in WebKit's Settings.yaml (the WebPreferences.yaml fetch returned 404). The ANGLE uniform figure is from source, not a device; the three.js capability query reads the real value at runtime. The Kavan 2008 vertex-shader instruction counts are garbled in the extracted text, so they are not used. Hair-strand loft counts were not measured. The loft and submission figures from BOARD were measured under load; the per-vertex and per-draw numbers derived from them are upper bounds. Read in full: the WebKit frame-rate explainer, PR 59 and PR 54 bodies, the three.js topic 58196 opening post, GPU Gems 3 chapter 2 method sections, and Kavan 2007 implementation and results sections (Figure 11 with the test model). Read partly (grep plus sections): Kavan 2008 timings, the WWDC26 and Safari 27 notes, the JSC GC and speculation posts, the WebKit power post, ANGLE source lines, and the Jangda abstract and introduction. The Theseus WebAssembly thesis could not be fetched. Local copies of the sources are in /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/n23/.",
+ "questions_for_user": [
+  "On your iPhone, must Safari itself reach 120 fps, or is 60 fps in the browser acceptable with 120 only in the iPhone app? The answer decides whether the phone target is a browser target at all (finding 1).",
+  "Can you run the F3 copy report (CS-151) or a ten-second requestAnimationFrame counter in Safari and in the app on your iPhone? It is the one measurement that turns the phone factor in finding 2 into a number before any optimisation is chosen."
+ ],
+ "searched": [
+  "[failed, 403] websearch.py: three.js SkinnedMesh GPU vs CPU skinning performance iOS Safari benchmark",
+  "[failed, 403] websearch.py: WebGL MAX_VERTEX_UNIFORM_VECTORS iOS Safari bone matrices uniform limit skinning",
+  "[failed, 403] websearch.py: Safari iOS 120Hz ProMotion requestAnimationFrame 120 fps web page",
+  "[failed, 403] websearch.py: WebKit JavaScriptCore typed array performance blog",
+  "[no usable results] bing2.py, gsearch.py, brave.py: three.js skinned mesh bone texture iPhone performance",
+  "[ok] papers.py: GPU skinning performance mobile devices linear blend skinning cost",
+  "[ok] papers.py: Not so fast: analyzing the performance of WebAssembly vs native code",
+  "[ok] papers.py: WebAssembly SIMD speedup browser benchmark evaluation",
+  "[ok] papers.py: web workers postMessage structured clone overhead performance measurement",
+  "[ok] papers.py: JavaScript performance mobile browsers iOS Safari measurement study",
+  "[ok] discourse.threejs.org/search: skinnedmesh performance; bone texture performance; safari ios slow; iphone performance; skinning mobile; ios fps; 120hz requestAnimationFrame safari; promotion 120hz safari webgl; iphone 60fps ios safari three; iphone fps skinned",
+  "[ok] GitHub API issue search: repo:mrdoob/three.js skinning performance iOS; boneTexture; skinnedmesh performance bones; iPhone skinned fps; repo:BabylonJS/Babylon.js skeleton iPhone fps (0 results); repo:playcanvas/engine skinning iPhone fps (0 results); 120hz safari requestAnimationFrame; PR 59 and PR 54 bodies; PR 27753 body and comments",
+  "[ok] Hacker News (Algolia): iphone safari webgl fps; Stack Exchange advanced search: webgl ios safari fps",
+  "[ok fetch] webkit.org/blog index and category pages; webkit-features-for-safari-27-0; news-from-wwdc26-webkit-in-safari-27-beta; how-web-content-can-affect-power-usage; understanding-gc-in-jsc-from-scratch; speculation-in-javascriptcore; optimizing-webkit-safari-for-speedometer-3-0",
+  "[ok fetch] github.com/WebKit/explainers animation-frame-rate README (raw); WebKit Settings.yaml (no preference found); WebKit WebPreferences.yaml (404); WebKit OptionsIOS.cmake (no ANGLE line); WebKit OptionsCocoa.cmake line 221 (USE_ANGLE_EGL)",
+  "[ok fetch] developer.nvidia.com GPU Gems 3 chapter 2 (animated crowd rendering)",
+  "[ok fetch] Kavan et al. 2007 skinning with dual quaternions (I3D) PDF, full text; Kavan et al. 2008 geometric skinning with approximate dual quaternion blending PDF",
+  "[ok fetch] github.com/google/angle src/libANGLE/renderer/metal/DisplayMtl.mm and mtl_common.h; github.com/mrdoob/three.js r170 WebGLCapabilities.js, WebGLPrograms.js, WebGLRenderer.js",
+  "[ok fetch] arXiv 1901.09056 (Jangda et al., WebAssembly vs native); ijfcc.org 2024 WebGL AR paper (iPhone 3GS/4 era tables)",
+  "[blocked] Geekbench browser pages (Cloudflare challenge); webglstats MAX_VERTEX_UNIFORM_VECTORS (no data); theseus.fi WebAssembly thesis (unreachable); KhronosGroup WebGL best practices (not reached)"
+ ],
+ "corrections_to_round1": [
+  "E17 assumed MAX_VERTEX_UNIFORM_VECTORS is about 256 on iOS (background, unverified). ANGLE's Metal source gives 16 KB of default uniforms, which is 1,024 vec4 vertex uniform vectors. Not measured on a device; the game should log the real value at runtime.",
+  "E17 left Safari's 120 Hz requestAnimationFrame behaviour unresearched. WebKit's own explainer says web content updates at 60 Hz on ProMotion devices by policy; WKWebView enables the clamp flag by default; 2026 reports disagree about Safari itself (see finding 1).",
+  "E17 calls dual-quaternion skinning's cost 'negligible' (the authors' own claim). Kavan's Figure 11 gives 1.27 to 1.44 times linear blending on CPU and GPU, which is about 27 to 44 percent more.",
+  "BOARD CS-139 hero loft (2 to 4 ms) and submission (3 to 4 ms) figures were measured on a Mac under load. The same note's correction says load inflated the earlier 7.5 to 10 ms totals, so these are upper bounds; only the 4.6 ms quiet-fight median is clean. Any phone budget built on the loft figure should be re-measured quietly."
+ ]
+}

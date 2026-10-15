@@ -16,7 +16,7 @@ PY=""; for c in python3.12 python3.11 python3.10 python3.9; do command -v $c >/d
 if [ -z "$PY" ]; then echo "need python 3.9-3.12 for mediapipe (brew install python@3.11), then run this again"; exit 1; fi
 [ -x dev/.venv/bin/python ] || "$PY" -m venv dev/.venv
 dev/.venv/bin/pip install -q --upgrade pip
-dev/.venv/bin/pip install -q mediapipe==0.10.21 numpy==1.26.4 opencv-contrib-python==4.11.0.86 pillow imageio-ffmpeg
+dev/.venv/bin/pip install -q mediapipe==0.10.21 numpy==1.26.4 opencv-contrib-python==4.11.0.86 pillow imageio-ffmpeg pypdf youtube-transcript-api  # the last two: dev/tools/research (page.py, transcript.py)
 mkdir -p dev/models
 M=dev/models/pose_landmarker_heavy.task
 [ -s "$M" ] || curl -fsSL -o "$M" https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_heavy/float16/latest/pose_landmarker_heavy.task

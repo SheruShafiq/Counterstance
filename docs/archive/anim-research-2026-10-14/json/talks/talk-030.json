@@ -1,0 +1,220 @@
+{
+ "talk": "Requested talk (Respawn GDC talk on Titanfall 2 / Apex Legends movement, slide and wall-run) not found. Substitute read in full: Animbreak Episode 8, 'Shawn Wilson - Lead Animator at Respawn Entertainment', livestream interview by Jason Shum, uploaded 2018-02-09 (YouTube AiIKgG95PlE, 5192 s). Full transcript saved at /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/respawn/animbreak_wilson.txt",
+ "read": "full transcript",
+ "summary": "I could not find a Respawn GDC talk on Titanfall 2 or Apex Legends movement, slide or wall-run. The GDC listings for 2013 to 2024, YouTube and the search tools all came up empty for those systems. The closest Respawn-credited talks are Rodeo (GDC 2017), the Apex animation talks (GDC 2022 and 2024), Jedi: Fallen Order physical animation (GDC 2020) and Jedi: Survivor traversal (GDC 2024, which the listing credits to Studio MDHR). GDC Vault is members-only here, so for those talks I read overviews only, with no transcripts or slides. YouTube transcripts were blocked for the Rodeo and Kulon talks (IpBlocked, HTTP 429), the retries failed, and I stopped them, so those two remain unread. Web search failed: DuckDuckGo returned 403, Bing returned unrelated pages, and Google redirected to a consent page, which I did not follow. What I read in full is the Shawn Wilson interview (Respawn lead animator, Titanfall 2 era). It covers camera, silhouettes, mocap retiming, daily review and extreme holds, but not wall-run or slide. Findings 1 to 13 come from that transcript, and 14 to 17 are overview-only leads that say so. Flagged rule conflicts: a hit-frame pause would be a freeze (rule 2, 55 ms cap on parries); camera roll (rule 5); and the 'on twos and threes' phrase, which is about key spacing and should not be read as support for rule 8. The round 1 Jedi physical-animation abstract now has its overview (finding 16). I paraphrased the transcript and used no quotes. One side effect: I accidentally created a placeholder task chip and withdrew it (task_4a5307d6).",
+ "findings": [
+  {
+   "title": "Two-character silhouette gate for attacker and target",
+   "what": "In a Titan execution vignette, an attacker placed behind the target Titan did not read at all. He focused on silhouettes and reviewed each beat daily with his own team plus two others; the turnaround for such a vignette was one to two weeks.",
+   "evidence": "Animbreak 2018 [40:20]-[41:22]",
+   "for_us": "Add a clip-lint check for two-character beats: project both characters' silhouettes from each player's camera and fail when the attacker is hidden behind the defender during the beat's keyed frames. Fits rule 11 (two cameras in co-op). No rule conflict.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Camera blocked as previs, noise added last (cinematics only)",
+   "what": "For scripted cinematics he keys the whole camera rig first with no noise, as a linear previs. He then blocks the body to it and adds camera shake and drift at the very end, with about 80 percent of the work done before any noise. For mocap action he brings the camera in only after cleanup and timing, roughly halfway through the process.",
+   "evidence": "Animbreak 2018 [31:59]-[33:59] (camera-first previs); [60:57] (camera brought in at about 50 to 75 percent of mocap work)",
+   "for_us": "Use camera-first ordering only for story scenes, where rule 6 lets the watched composition win. In gameplay the camera is the player's and never turns by itself (rule 5), so offsets and shake are added after the body timing is locked.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Keep camera roll near zero to avoid motion sickness",
+   "what": "He avoids camera roll because it makes viewers sick even when the horizon is kept. He allows pitch and yaw translation, jolts and tilts, but keeps roll small and keeps the focal point centred on screen.",
+   "evidence": "Animbreak 2018 [32:59]-[34:01]",
+   "for_us": "A wall-run or slide tilt should be an offset or a small, default-off roll setting, not a roll the body or camera carries by default. Rule 5 (the camera never turns by itself) still applies.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Freeze the camera when a fast execution has a short window",
+   "what": "An early camera rig on a fast Titan execution was too noisy. He concluded that a fast performance and a busy camera contradict each other, so the final shot holds a static camera on the performance. In a four-character shot he removed camera movement and kept focus on silhouettes.",
+   "evidence": "Animbreak 2018 [39:16]-[40:20]",
+   "for_us": "During parry and execution windows under the impact system, hold the camera steady through the beat. The 55 ms parry freeze already keeps the world still, so the impact reads rather than fighting the shake.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Two-party interaction as separately captured tracks, fitted by chop, scale and stretch",
+   "what": "For the Titan execution he shot the Titan's movements and the pilot's movements separately. He then chopped, scaled and stretched each until their energy and flow fit together, and sculpted the result smooth.",
+   "evidence": "Animbreak 2018 [37:11]-[38:14]",
+   "for_us": "For attacker and defender beats, or a co-op partner beat, author the two tracks separately and reconcile them with per-group time offsets and scale. The solver can check the fit numerically, for example contact timing per channel, so the blind author sets only offsets. Fits rule 11.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Shoot reference slow, then retime it up",
+   "what": "On mocap days he works at about 50 percent speed so bodies do not tighten and joints keep natural breaks, then speeds the data up by about 60 percent during cleanup. The data was ready within 24 hours: a morning shoot, data by end of day, trimmed the next day.",
+   "evidence": "Animbreak 2018 [42:24]-[43:25] (slow shoot, retime); [37:11]-[38:14] and [44:25]-[45:26] (turnaround)",
+   "for_us": "If the user films reference of a move, film it slow and set the clip time scale in code rather than performing at full speed. This is a capture practice, not a change to our bodies. Ask the user first, because filming their own footage is their call.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Captured motion: trim, retime, bake, then golden poses last",
+   "what": "With mocap he reverses the usual order. He trims the data, stretches and scales timing and spacing while ignoring arcs and pops, bakes to keys, cleans arcs in the graph editor, and only then lays down the beats and golden poses, with noise on top. In hand keyframing the golden poses come first.",
+   "evidence": "Animbreak 2018 [18:40]-[20:44]",
+   "for_us": "A capture-to-keys path for filmed or solved motion: dense bake of solved joints, curve reduction to sparse keys, then the author adds golden poses over the reduced curve. This fits the blind-author budget because there are fewer keys to judge. No rule conflict, but it needs the solver.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Playtest a primitive key build before polish, and go back if players do not react",
+   "what": "He blocks a crude version with stepped key poses and plays it in the game with designers, watching whether players react to the moment. If they do not, he goes back to ideas. Only then does he deepen staging and blocking. The first test is the moment's reaction, not the detail.",
+   "evidence": "Animbreak 2018 [22:48]-[25:53]",
+   "for_us": "The blind author ships a primitive key version behind DEV_HOST, and the user's play decides whether the beat reads before the 34-channel polish. Fits the approval gates in AGENTS section 5.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Short extreme holds read in motion, not as stills",
+   "what": "Team Ninja's Ninja Gaiden reference, which they shared with his team, has an anticipation where the whole spine breaks for two frames. As a screenshot it looks ugly, but in play it reads right. He also notes a hit-frame pause of a split second before follow-through. Most edits in his vignettes are six to twelve frames.",
+   "evidence": "Animbreak 2018 [74:24]-[75:25] (two-frame break, hit-frame pause)",
+   "for_us": "Our pose checks gate extreme poses by static metrics, so allow short extreme keys of two to three frames and judge them in play. A hit-frame pause is a freeze: on parries it is capped at 55 ms (rule 2), and a pause on non-parry hits needs a decision (QUESTIONS 139). Our measured gap is little change between keys, so this is directly relevant.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Energy lives in the sequence of six to twelve frame edits",
+   "what": "Most of his cuts run six to twelve frames. Each frame should read as a strong pose on its own, and the energy comes from flow across the edits. He keeps the action centred so the eye does not dart between subjects.",
+   "evidence": "Animbreak 2018 [78:33]-[79:35]",
+   "for_us": "Judge a clip by its sequence of key silhouettes in play, not by per-key stills, and keep hero action centred in the composition. This is about edit length, not shooting rate, so it is no case for on twos (rule 8).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "'On twos and threes' in the transcript means key spacing, not the shooting rate",
+   "what": "He describes moving from blocking to fleshing out staging on twos and threes. In context this is key spacing in the blocking pass, not a global stepped shooting rate.",
+   "evidence": "Animbreak 2018 [24:53]",
+   "for_us": "Ambiguous. Do not read it as support for a global on-twos rule, since rule 8 says no anime on twos. Flagged only.",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Stylise the mocap rather than chase clean capture",
+   "what": "He stopped chasing clean captured results, because they fall into the uncanny valley. Instead he added a stylised flair to the captured performance so it becomes its own style, and reworked the timing per clip.",
+   "evidence": "Animbreak 2018 [16:39]-[18:40]",
+   "for_us": "This matches rule 7 (stylised, not clean mocap). The equivalent for us is an exaggeration knob per move (anticipation depth, overshoot, pause length), not cleaner interpolation.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Proxy models and pose batches build a per-hero pose bible",
+   "what": "The concept artist gave the team primitive proxy models early. The team posed each one in large batches until the essence of the character's silhouette emerged, forming a pose bible. Cartoony and key-art style tests chose the mood first. These exercises were kept raw and were not for the reel.",
+   "evidence": "Animbreak 2018 [46:28]-[50:33]",
+   "for_us": "A per-hero pose bible of approved near-black silhouettes, produced as a batch before any move, gives the blind author a silhouette language to work from (approved looks, rule 12). It pairs with the posecode idea from round 1 (E10).",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=AiIKgG95PlE"
+   ]
+  },
+  {
+   "title": "Rodeo: making a two-character interaction read to both players",
+   "what": "GDC 2017 talk by Respawn's Chin Xiang Chong on rodeo. The pilot sneaks onto a Titan and steals its battery, and the Titan hunts the pilot to get it back. The talk covers early prototypes and the difficulty of making both titan and pilot understand what is happening, and the large changes made to rodeo for Titanfall 2. Overview read only; the full video is on YouTube as 47WKztewKmU, but its transcript was blocked.",
+   "evidence": "GDC Vault play 1024440 overview (free content tag). Video metadata: YouTube 47WKztewKmU, 3517 s.",
+   "for_us": "Co-op interaction readability: both players must read the other's tell, as with a parry. This is the top lead to read in full once a transcript is reachable.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.gdcvault.com/play/1024440/The-Evolution-of-Rodeo-in",
+    "https://www.youtube.com/watch?v=47WKztewKmU"
+   ]
+  },
+  {
+   "title": "Jedi: Survivor traversal refinement: fluidity, level intent, approachability",
+   "what": "GDC 2024 talk by Chris McEntee (overview read only). It covers refining the traversal foundation: embracing level-design intent, expanding traversal for designers and players, fluidity of motion, and simplification and approachability. The GDC listing credits Studio MDHR; the overview calls him Principal Game Designer on Jedi: Survivor, a Respawn game, so the Respawn link comes from the overview.",
+   "evidence": "GDC Vault play 1034177 overview",
+   "for_us": "Wall-run and slide approachability and fluidity as explicit design goals. Overview only, so treat as a lead.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gdcvault.com/play/1034177/Refining-Player-Traversal-in-Star"
+   ]
+  },
+  {
+   "title": "Physics blended with authored targets for hero traversal (Jedi: Fallen Order, 2020 overview)",
+   "what": "GDC 2020 talk by Bartlomiej Waszak (overview read only; round 1 had only the abstract). Physics is blended with authored animation for hero traversal, stormtrooper deaths and BD-1, using several blend solutions with their control parameters and trade-offs, in UE4 with PhysX.",
+   "evidence": "GDC Vault play 1026848 overview",
+   "for_us": "Traversal overlays, such as a wall-run arm or slide body, could use the same blend-parameter table approach on our rig. Overview only.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.gdcvault.com/play/1026848/Physical-Animation-in-Star-Wars"
+   ]
+  },
+  {
+   "title": "A traversal speed change forces retuning of existing mechanics",
+   "what": "Insomniac's GDC 2024 talk on Spider-Man 2 traversal (Doug Sheahan, overview read only). They added new mechanics and had to change several existing mechanics to handle the higher speeds players could reach.",
+   "evidence": "GDC Vault play 1034283 overview",
+   "for_us": "Any speed change to wall-run or slide, such as clip length or blend time, needs a retune pass over the dependent clips, not just the new move. Overview only.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.gdcvault.com/play/1034283/Higher-Faster-Farther-Evolving-Traversal"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.youtube.com/watch?v=AiIKgG95PlE (Animbreak, Shawn Wilson, 2018-02-09: full transcript read, saved to /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/respawn/animbreak_wilson.txt)",
+  "https://www.gdcvault.com/play/1027904/Animation-Summit-Sustained-Animation-Excellence (Apex 2022 overview only; members-only)",
+  "https://www.gdcvault.com/play/1034518/Animation-Summit-The-Legends-Behind (Apex 2024 overview only; members-only)",
+  "https://www.gdcvault.com/play/1024440/The-Evolution-of-Rodeo-in (Rodeo 2017 overview only)",
+  "https://www.gdcvault.com/play/1034177/Refining-Player-Traversal-in-Star (Jedi: Survivor traversal 2024 overview only)",
+  "https://www.gdcvault.com/play/1026848/Physical-Animation-in-Star-Wars (Jedi: Fallen Order physical animation 2020 overview only)",
+  "https://www.gdcvault.com/play/1025208/Parkour-How-to-Improve-Freedom (Kulon, Dying Light parkour 2018 overview only)",
+  "https://www.gdcvault.com/play/1024117/Player-Traversal-Mechanics-in-the (Horizon Zero Dawn traversal 2017 overview only)",
+  "https://www.gdcvault.com/play/1034283/Higher-Faster-Farther-Evolving-Traversal (Spider-Man 2 traversal 2024 overview only)",
+  "YouTube metadata only (transcripts blocked): https://www.youtube.com/watch?v=47WKztewKmU (Rodeo, GDC Festival of Gaming upload); https://www.youtube.com/watch?v=uikbLyi-cug (Kulon parkour talk); https://www.youtube.com/watch?v=4mNlNPxdHDw (Shawn Wilson Apex and Titanfall 2 showreel, 2023-03-13, 144 s, not read)"
+ ],
+ "leads": [
+  "GDC 2017 'The Evolution of Rodeo in Titanfall' (Respawn, Chin Xiang Chong): full video at YouTube 47WKztewKmU, 3517 s; transcript blocked by YouTube rate limit (IpBlocked). Read this first when reachable.",
+  "GDC 2018 Bartosz Kulon, 'Parkour: How to Improve Freedom of Movement in First-Person Games in 20 Simple Steps' (Techland, Dying Light movement, running and climbing): YouTube uikbLyi-cug, 1560 s; transcript blocked.",
+  "GDC 2017 Paul van Grinsven, 'Player Traversal Mechanics in the Vast World of Horizon: Zero Dawn' (Guerrilla): focuses on the code and animation interaction; GDC Vault play 1024117; not read.",
+  "GDC 2024 Doug Sheahan, 'Higher, Faster, Farther: Evolving Traversal in Marvel's Spider-Man 2' (Insomniac): GDC Vault play 1034283; overview read only.",
+  "GDC 2019 Doug Sheahan, 'Concrete Jungle Gym: Building Traversal in Marvel's Spider-Man' (Insomniac): GDC Vault play 1026422; not read.",
+  "GDC 2024 Sophie Shepherd with Haydn Cooper and Minor Gaytan, 'The Legends Behind Apex Animation' (Respawn): GDC Vault play 1034518; overview is about team culture and process, not technique. Members-only.",
+  "GDC 2022 Alejandro Potter, 'Sustained Animation Excellence in Apex Legends' (Respawn): GDC Vault play 1027904; overview is one line. Members-only. Slides or the user's GDC Vault access would unlock it.",
+  "IGN, 'How Titanfall 2 Made Movement the Star of the Show' (Art of the Level): YouTube 279q6NzJkrk; transcript blocked, not read. Likely the best Titanfall 2 movement design source once reachable.",
+  "GDC Festival of Gaming, 'Solving Titan-Sized Problems: Evolving Titan Combat in Titanfall 2' (Carlos Pineda, Respawn): YouTube 5kFqrI11xTc; design talk, not read.",
+  "GDC 2017 Respawn, 'Efficient Texture Streaming in Titanfall 2' and GDC 2018 'Extreme SIMD' (Respawn, programming): not relevant to movement; listed for completeness only.",
+  "Retry the transcripts in a few hours: YouTube is rate-limiting this address (IpBlocked, HTTP 429). Scripts: /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/respawn/retry_rodeo.sh and tools/transcript.py (ytvenv). Or ask the user for the slide PDFs or a transcript from GDC Vault membership."
+ ]
+}

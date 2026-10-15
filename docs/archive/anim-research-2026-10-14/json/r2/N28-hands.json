@@ -1,0 +1,176 @@
+{
+ "track": "N28-hands",
+ "summary": "Hands are a small, cheap, mostly numeric problem; nothing here is a step change for animation quality (no breakthrough). Sourced material: (a) the industry's VR hand API reduces a hand to nine scalars (five finger curls, four splays); (b) grasp studies show hand posture lies on a continuum described by about two synergies, not named grips; (c) a perception study gives angles for named hand shapes and the attitude each reads as; (d) two procedural models stop fingers at a surface. The repo's hands are a superellipsoid fist for every held object (Vee always; Clyde while holding), one shared curl otherwise, a thumb with no opposition channel, a fixed finger fan and no splay. The cheapest real step is a per-hand finger state whose defaults equal today's hands, with the first use on blade and gun holds (contact-stop curl, behind a flag). Overall potential: medium. Searches for stylised game hands (Overwatch, Fortnite, anime), kendo tenouchi, and Lone Echo's hands talk produced no readable primary source (see gaps).",
+ "findings": [
+  {
+   "title": "Nine scalars per hand: five finger curls and four splays (OpenVR's skeletal summary)",
+   "what": "Valve's OpenVR API (header version 2.15.6) describes a hand summary as five finger curls (thumb to pinky; 0 straight, 1 fully curled; for the thumb, how far it wraps the fist) and four splays between adjacent fingers (0 touching, 1 fully separated). It also defines four reference poses (bind pose, open hand, fist, grip limit) and a retarget mode, WithoutController, which maps a hand holding a controller to a closed fist. The field's minimal hand state is therefore nine numbers per hand, and a grip is a fist retarget.",
+   "evidence": "openvr.h: enum EVRSkeletalMotionRange (~l.1321-1331), enum EVRSkeletalReferencePose (~l.4048-4054), enum EVRFinger (~l.4056-4064), enum EVRFingerSplay (~l.4066-4073), struct VRSkeletalSummaryData_t (~l.4219-4230). The blocks were read in full; the rest of the header was not.",
+   "sources": [
+    "https://raw.githubusercontent.com/ValveSoftware/openvr/master/headers/openvr.h"
+   ],
+   "for_us": "Our hand has one curl for all four fingers and the thumb (dress.js:596 openHandGeometry(curl); fingers take the same curl at dress.js:618-622; thumb at dress.js:624-625) and a fixed fan of +-0.1 and +-0.035 rad (dress.js:620), with no splay channel. Proposed state per hand: four finger curls (default = today's shared curl, so approved clips do not change, rule 12), one splay (0 = today's fan), and one thumb-opposition scalar (finding 3). Cheap to implement: the mesh is built in fixed order (palm dress.js:617, fingers 618-622, thumb 624-625), so each finger is a contiguous vertex range, and HAND_SHAPES.blend (dress.js:631-634) can blend a sub-range against the same rest/fist/flat arrays. Blind author: grip stays as today; per-finger values are optional. Evaluator: pose-read can print the hand state per key. Any visible change needs a setting (rule 10).",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "high",
+   "conflicts": "Licence: the header carries 'Copyright Valve Corporation' and no licence text was read. Use the parameter set (the idea), not copied code."
+  },
+  {
+   "title": "A grip is two synergies on a continuum, not a set of named grips",
+   "what": "Santello et al. 1998 (J Neurosci 18:10105, doi 10.1523/jneurosci.18-23-10105.1998): five subjects shaped the right hand for 57 imagined objects, 15 joint angles recorded. The first two PCs held over 80% of variance (about 84% on average; over 87% in three of five subjects). PC1 is MCP flexion with finger adduction (the other end is MCP extension with abduction); PC2 is PIP flexion with thumb adduction and internal rotation, which closes finger aperture. Postures form a continuum with no clusters (chalk, a precision grip, and wrench, a power grip, were nearest neighbours). Object identity needs more: full posture transmitted about 5 of 5.8 bits (~32 distinguishable postures), and information kept rising up to PC5-6. Frontiers 2017 (doi 10.3389/fnbot.2017.00041; six subjects grasping flat-surface objects) finds the same first synergy in pre-shaping and in contact: PC1 explains 54% of pre-shaping variance and the first three over 72%; with fingertip impairment PC1 falls to 42%. The 2019 quantitative taxonomy (JNER, doi 10.1186/s12984-019-0488-x; 40 subjects, 20 grasps, EMG and CyberGlove) finds five categories (flat, distal, cylindrical, spherical, ring); cylindrical is qualitatively the PC2 closure and spherical the PC1 synergy.",
+   "evidence": "Santello 1998: Results ('Defining postural synergies', 'How many effective degrees of freedom?'), Discussion ('Synergies for the control of the hand'). Frontiers 2017: Results (Figure 6 and following paragraphs), Discussion. JNER 2019: Results ('General quantitative taxonomy', 'Comparison with the GRASP taxonomy').",
+   "sources": [
+    "https://web.archive.org/web/2020/https://www.jneurosci.org/content/18/23/10105 (article HTML, full text read; the publisher PDF returned 403)",
+    "https://doi.org/10.3389/fnbot.2017.00041",
+    "https://jneuroengrehab.biomedcentral.com/articles/10.1186/s12984-019-0488-x"
+   ],
+   "for_us": "The blade hand could be authored as two numbers (closure and knuckle spread) rather than ten joint values, with named grips as points on that plane. The blind author gets two readable axes, and pose-read can plot each key on them and flag jumps. Today's single curl mixes both: its profile bends the knuckle first (dress.js:621, fist term 1.45*min(1,u/0.12)+2.9u), so it is closer to PC1, and closure without the knuckle has no channel. Caveat: two synergies explain posture variance, not object identity; use three or more for silhouette detail. Cost small (an authoring mapping, no runtime change).",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "Santello's subjects imagined the objects (no contact). Frontiers 2017 says contact changes only higher PCs, but its PC1 share dropped from 54% to 42% under impairment, so that claim is not clean. Mapping of PCs to our channels is my proposal (medium confidence)."
+  },
+  {
+   "title": "Thumb variance is rotation and abduction, not flexion; DIP can be set to 30% of PIP",
+   "what": "In Santello 1998 the thumb MCP and IP barely moved in imagined grasps (about 15 and 5 degrees in the example subject M.F.), while thumb rotation (about 60 degrees) and abduction (about 80 degrees) varied widely. DIP was not measured; the authors set DIP flexion to 30% of PIP for their renders. Treat that as a rendering assumption, not a measurement.",
+   "evidence": "Santello 1998 Results ('Patterns of covariation', Fig. 3, subject M.F.) and Materials and Methods (last paragraph before Results: DIP set to 30% of PIP).",
+   "sources": [
+    "https://web.archive.org/web/2020/https://www.jneurosci.org/content/18/23/10105"
+   ],
+   "for_us": "The thumb already bends with the shared curl (dress.js:625, the thumb's curl term), but its root axis is fixed (D0 = [0.26, 0.93, 0.26], dress.js:624), so it cannot oppose the fingers. Add a thumb-rotation scalar before any thumb flexion channel. If per-finger bends arrive, DIP = 0.3*PIP removes one channel per finger.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "None on the rules. The 30% DIP figure is the authors' assumption."
+  },
+  {
+   "title": "Hand shapes carry attitude, with angles: fist reads closed and disagreeable, spread reads open and extraverted",
+   "what": "Wang et al. 2016 (ACM Trans. Applied Perception 13(2), doi 10.1145/2874357) had participants rate Big Five traits for five static hand poses, given as flexion/abduction in degrees: flat 0/0, spread 0/30, rest 30/5, fist 90/0, touching 60/0 (Table II). Spread: most extraverted and most open, least emotionally stable. Fist: least open, least agreeable, least emotionally stable, most conscientious. Rest: least extraverted, most stable, most agreeable. Flat: neutral. Dynamic (Table III; 30 participants): large fast spread (abduction 0-35 deg at 40 deg/s) reads most extraverted and open; small slow flexion (10-45 deg at 10 deg/s) reads least extraverted and open. Table IV gives general motion (finger flexion 30-60 deg at 6-20 deg/s). Table VI gives design guidelines. Hands were judged as a mannequin hand, no body, fixed palm-facing camera.",
+   "evidence": "Table II (poses), Table III (open-hand motions), Table IV (general motion and manipulation), Section 4.1 (pose results), Section 4.2 (motion results), Section 5.1 and Table VI (guidelines). Table V ratings not read.",
+   "sources": [
+    "https://escholarship.org/content/qt7pf74932/qt7pf74932.pdf (UC Davis eScholarship copy of ACM TAP 2016)",
+    "https://doi.org/10.1145/2874357"
+   ],
+   "for_us": "Gives the blind author named hand states with angles and a reading. Vee's hand is a fist everywhere (fistGeometry, dress.js:586 and 1545), so by this table she reads least open and least agreeable; whether that is her intent is a director's call. Clyde's idle open hand sits about 45% of the way from rest to fist (clyde.js:98 sets curl 0.45 when idle, 0.65 above 1 m/s, 0.85 at run speed, 0.1 when blocking; blend at dress.js:631-634). Evaluator: pose-read can print the reading per key. Cost small (data only).",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "A personality perception study, not combat. Use as a prior and judge in play (the director judges by feel). Experiment 2 had 30 participants."
+  },
+  {
+   "title": "Named handshapes: four flexion levels per finger, and unselected fingers can decide a shape",
+   "what": "Granero-Moya et al. 2026 (arXiv 2609.18772v1, zero-shot sign-language handshape recognition) decompose handshapes into five phonological features, citing Brentari (1998) and ASL-LEX 2.0 (Sehyr et al. 2021): selected fingers (index, middle, ring, pinky, each present or absent), finger flexion (four levels: FullyOpen, Flat, Curved/Bent, FullyClosed), spread, thumb position and thumb contact. The mapping is not one-to-one: two handshapes differ only in the flexion of unselected fingers (closed or open).",
+   "evidence": "arXiv 2609.18772v1: Abstract; Section 1 (feature list); Section 4 (distance: flexion over the four levels, FullyOpen to FullyClosed costs 2); the non-injectivity passage (7-flat_open vs index+thumb-flat_open).",
+   "sources": [
+    "https://arxiv.org/abs/2609.18772"
+   ],
+   "for_us": "Gives the blind author a discrete vocabulary: each finger at one of four flexion levels, plus named selected and unselected fingers. Suggested mapping onto our curl: FullyOpen = -1 (openHandGeometry flat), Flat = 0 (rest), Curved/Bent = about 0.45 (Clyde's idle curl), FullyClosed = +1 (fist). Per-finger control of unselected fingers is what would let a point or claw be written at all, since today the four fingers share one value. Cost small as vocabulary; medium with the per-finger geometry in finding 1.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "None on the rules. A preprint; the feature definitions rest on the cited phonology work."
+  },
+  {
+   "title": "Six PCA components per hand: the MANO pose basis, and why we cannot use it yet",
+   "what": "Romero, Tzionas and Black (arXiv 2201.02610, SIGGRAPH Asia 2017 / ACM TOG) model a hand of 15 joints plus global orientation, with pose as a linear PCA on axis-angle poses. They report that 6 components per hand suffice for most common poses, capturing about 81% of the training-pose variance, and cite Santello et al. 1998 for the low-dimensional hand manifold. The basis is learned from about 1,000 scans of 31 subjects.",
+   "evidence": "arXiv 2201.02610, Section 3.3 'Hand pose embedding' (the paragraph before Section 3.4); abstract for the scan count. Read in full for these passages.",
+   "sources": [
+    "https://arxiv.org/pdf/2201.02610"
+   ],
+   "for_us": "Two counts to remember: two synergies for grasps (Santello 1998) and six components for general poses (MANO). A learned basis needs a hand-pose dataset we do not have. The route would be MediaPipe's hand landmarker, which ref_pose.py does not run (round 1), and a retarget into the per-finger state of finding 1. Cost large. MANO/SMPL-H licence terms were not read here (round 1 flagged them): use the number, not the model or weights.",
+   "potential": "low",
+   "cost": "large",
+   "confidence": "high",
+   "conflicts": "Licence of MANO/SMPL-H unverified; no weights or data copied."
+  },
+  {
+   "title": "Contact-stop grip: each finger closes until it meets the hilt",
+   "what": "Verheij, Brenner and Smeets (2012, PLoS ONE 7(3):e33150, doi 10.1371/journal.pone.0033150) model index and thumb tips as point masses: an attraction to a goal on the object, repulsion from object and table surfaces, a spring between the tips, and damping that makes both tips arrive together. One set of six parameters reproduces the maximum-grip-aperture-versus-size slope (0.67 for a cylinder, 0.98 for a block) and maximum velocity within 80 ms of maximum grip aperture (Jeannerod 1984, as quoted). Lightning Grasp (Yin and Abbeel, arXiv 2511.07418, 2025) separates geometry (per-finger contact domains from a precomputed contact field) from search, then places fingers at the chosen contacts with IK. It is GPU-heavy and not a runtime method; only the separation of geometry from search transfers.",
+   "evidence": "PLoS 2012: Methods (model equations, four forces, Table 1 parameters), Results ('Varying target size and shape'). Lightning Grasp: Section 2 Overview (three steps), Section 4 (contact field).",
+   "sources": [
+    "https://doi.org/10.1371/journal.pone.0033150",
+    "https://arxiv.org/abs/2511.07418"
+   ],
+   "for_us": "Our holds are not contact-driven. The left hand is lerped onto a hilt point (rig.js:296-297: by grip, toward a point min(0.16, 0.6*hilt) along the blade). The held hand is a superellipsoid mitt in both heroes (fistGeometry, dress.js:586; held hands are shown as h, dress.js:1958-1960). Proposal, behind a flag: for each finger, solve the flexion at which its distal segment meets the hilt surface (planar two-link, DIP = 0.3*PIP, about 8 bisection steps per finger per frame; negligible cost). Needs a hilt radius: rig.js:230-232 gives hilt as a length (0.25 to 0.35), not a thickness. Evaluator: a grip-key check that fingertip-to-hilt distance is near zero.",
+   "potential": "medium",
+   "cost": "medium",
+   "confidence": "medium",
+   "conflicts": "Changes approved holds, so it must sit behind a flag (rules 12 and 15) and needs a setting (rule 10). The closed form is my derivation from the sources, not theirs."
+  },
+  {
+   "title": "Grip timing: the hand opens fastest near peak hand speed; the fingers meet a hilt almost together",
+   "what": "Verheij et al. 2012 quote Jeannerod (1984): maximum velocity and maximum grip aperture within 80 ms for all subjects. Santello 1998: hand aperture rises and then falls before contact (Results, 'Hand shaping'). Verheij also cite Biegstraaten et al.: the index finger contacts about 5 ms before the thumb; their model predicts 2 ms.",
+   "evidence": "PLoS 2012 Results (MV and MGA paragraph, with the 80 ms sentence) and Discussion (simultaneous arrival); Santello 1998 Results ('Hand shaping').",
+   "sources": [
+    "https://doi.org/10.1371/journal.pone.0033150",
+    "https://web.archive.org/web/2020/https://www.jneurosci.org/content/18/23/10105"
+   ],
+   "for_us": "For grabs and draws (a hand reaching for a hilt or grip), put the grip's aperture peak within about 80 ms of the hand's peak speed, not at contact. Do not add per-finger lag at contact: 5 ms is under one 60 fps frame. pose-read or clip-lint could compare the grip channel's peak time with the hand speed peak. Cost small.",
+   "potential": "low",
+   "cost": "small",
+   "confidence": "medium",
+   "conflicts": "None on the rules. Jeannerod 1984 was not opened; the 80 ms figure is as quoted by Verheij 2012."
+  },
+  {
+   "title": "The seam already exists in the repo: one curl, three mesh ranges, a morph blend, and a curl that no clip can key",
+   "what": "The hand mesh is built in fixed order: palm tube (dress.js:617, 10 rows around 14 segments), four finger tubes (dress.js:618-622, 6 rows around 10 each), thumb tube (dress.js:624-625, 6 rows around 12). About 460 vertices per hand (counted from loop sizes; not measured). HAND_SHAPES (dress.js:631-634) builds rest, fist and flat arrays once and blends them per vertex; Clyde's open hands call the blend when the damped curl moves more than 0.02 (dress.js:1957; damping rate 18/s). Clyde's curl target is set in code from gameplay state, not from clip keys (clyde.js:92-98): 0.45 by default, 0.85 above run speed, 0.65 above 1 m/s, 0.8 after a rack or release, 0.1 when blocking, -1 for chop and palm, +1 for bar, arm and elbow. Vee's hands are a superellipsoid fist (dress.js:586, 1545). The open-hand loft exists only for Clyde (dress.js:1494 he = who === 'clyde'; 1585).",
+   "evidence": "Repo, read-only: dress.js:586-634, 1494, 1545, 1585, 1954-1960 (the held/open switch: open hands only when not holding); clyde.js:92-98; rig.js:13 (CHANNELS, no finger channel) and rig.js:296-297 (left-hand grip lerp).",
+   "sources": [
+    "js/dress.js:586-634",
+    "js/dress.js:1494",
+    "js/dress.js:1545",
+    "js/dress.js:1585",
+    "js/dress.js:1954-1960",
+    "js/clyde.js:92-98",
+    "js/rig.js:13",
+    "js/rig.js:296-297"
+   ],
+   "for_us": "Finding 1's per-finger path reuses these exact arrays. The round-1 gap ('no finger channel') is more specific: the curl exists, but gameplay state sets it in clyde.js, so an author cannot key it per clip. Moving it into the rig as a channel with the same defaults is the bridge. Cost small to medium.",
+   "potential": "medium",
+   "cost": "small",
+   "confidence": "high",
+   "conflicts": "None on the rules if defaults match current output. The vertex count is an estimate."
+  }
+ ],
+ "searched": [
+  "papers.py: postural hand synergies for tool use",
+  "papers.py: GRASP taxonomy of human grasp types",
+  "papers.py: timing of natural prehension movements maximum grip aperture",
+  "papers.py: hand pose synergies low-dimensional parameterization animation",
+  "papers.py: a new view on grasping Smeets Brenner digits move independently to contact points",
+  "papers.py: procedural hand posing grasp virtual character animation contact",
+  "papers.py: hand posture emotion perception animated virtual character study",
+  "papers.py: expressive hand gestures virtual character perceptual evaluation finger",
+  "papers.py: kendo shinai grip force hand kinematics strike",
+  "papers.py: Japanese sword cutting grip force measurement hand",
+  "papers.py: handshape synthesis finger flexion states avatar sign language parametric",
+  "papers.py: hand shape classification discrete finger states extended bent curved animation",
+  "bing3.py (decoded): SteamVR skeletal input finger curl splay values (DuckDuckGo returned 403 for this and for the next query; Bing worked)",
+  "bing3.py: SteamVR Input skeletal finger curl finger splay action docs",
+  "bing3.py: Oculus hand tracking finger curl pinch strength pose recognition docs",
+  "bing3.py: tenouchi kendo grip little finger ring finger squeeze shibori (no relevant result)",
+  "bing3.py: Ghost of Tsushima hand grip katana animation GDC (no relevant result)",
+  "bing3.py: anime mitten hand drawing three finger simplification animation (no relevant result)",
+  "bing3.py: Jeannerod 1984 timing natural prehension maximum grip aperture 60 percent movement time (no relevant result)",
+  "bing3.py: Lone Echo hand animation Ready at Dawn finger curl grip procedural VR (no relevant result)",
+  "bing3.py: kendo tenouchi grip technique little fingers hand pressure (no relevant result)",
+  "bing3.py: Japanese \u624b\u306e\u5185 \u5263\u9053 \u63e1\u308a \u5c0f\u6307 \u85ac\u6307 and \u5263\u9053 \u624b\u306e\u5185 \u5c0f\u6307 \u85ac\u6307 \u7d5e\u308b \u8aac\u660e (no relevant result)",
+  "bing3.py: Overwatch hand animation procedural fingers weapon grip GDC (no relevant result)",
+  "bing3.py: Uncharted hand IK finger animation GDC procedural grip (no relevant result)",
+  "bing3.py: tenouchi kendo hand grip explanation little finger (no relevant result)",
+  "DuckDuckGo websearch.py: stylized hand pose animation game procedural fingers grip fist open (403)",
+  "Local cache: gdc17_anim.txt listing and gdcraw/gdc17_p1.html (Lone Echo talk entry and its GDC Vault link)",
+  "Direct fetches: openvr.h (ValveSoftware/openvr), SteamVR input doc (partner.steamgames.com), arXiv 2201.02610 PDF, arXiv 2511.07418 HTML, arXiv 2609.18772v1 HTML, PLoS ONE 2012 article, JNER 2019 article, Frontiers 2017 article, ja.wikipedia \u5263\u9053 and Kendo/Japanese swordsmanship (en.wikipedia), GDC Vault 1024446 page, escholarship ACM TAP 2016 PDF, Santello 1998 via Wayback HTML"
+ ],
+ "gaps": "(1) Stylised game hands (Overwatch, Fortnite, anime titles): no reachable primary source; searches returned storefronts and unrelated pages, and round 1's Overwatch and Xrd items do not cover hands. (2) Lone Echo's GDC 2017 hands talk (Copenhaver; gdcvault.com/play/1024446) is members-only; nothing readable. It is the most relevant VR-hand source and should be bought or obtained by the director if wanted. (3) Kendo and iaido tenouchi (left-hand little-finger squeeze, two-hand spacing): ja.wikipedia \u624b\u306e\u5185 was not found; the English Kendo and Japanese swordsmanship articles have no grip technique; Japanese queries returned unrelated pages. Do not use any katana grip claim from this round. (4) Practitioner hand-acting texts (Williams, Hooks, Thomas and Johnston on hands) were not reached. (5) Smeets and Brenner 1999 returned 401 (used via Verheij 2012 only). Jeannerod 1984 not opened. (6) Santello 1998 was read from the 2020 Wayback copy of the article HTML (publisher PDF returned 403); figures were not seen. (7) Wang 2016 Table V ratings and Experiment 1 participant count not read. (8) Licence texts for MANO/SMPL-H and OpenVR (LICENSE file, not just the header) were not read. (9) The per-hand vertex count (~460) is estimated from loop sizes, not measured. (10) Nothing was rendered: whether a nine-channel hand reads at phone size is untested. Any default-changing edit should be checked with the fingerprint scenario before and after, as the repo's rules require. Repo files were read only; nothing was edited, committed or run.",
+ "questions_for_user": [
+  "Vee's hand is a fist mitt on both sides, and by the Wang et al. 2016 table a fist reads least open and least agreeable. Is that the read you want for her, or should her hands open? (A design call for the director.)",
+  "Should the blade and gun hold (finding 7, contact-stop fingers behind a flag) come before the per-finger open-hand work (finding 1)? The first changes approved holds, so it needs your test."
+ ],
+ "corrections_to_round1": [
+  "Round 1 (I1, and the thumb note in the rig findings) said the thumb is static (openHandGeometry, dress.js:596-652). That is wrong: the thumb tube takes the shared curl (dress.js:625) and bends with a fist. What is missing is any thumb opposition or abduction channel, because its root axis is fixed (dress.js:624).",
+  "Round 1 (I5) said the rig has no finger or open-hand channel. True of the rig (rig.js:13), but the open-hand curl exists outside it: clyde.js:92-98 sets it from gameplay state, so a clip cannot key it. That is the sharper gap.",
+  "Round 1 (E16) rated the MANO-style synergy low. The count is now sourced (6 PCA components per hand capture about 81% of variance, arXiv 2201.02610 Section 3.3), but the missing data route still blocks it, so low stands.",
+  "Round 1 said 'no finger articulation; the palm is fixed to the chest' (I1). Confirmed by the code (dress.js:1954-1958), and the palm has no pronation channel."
+ ]
+}

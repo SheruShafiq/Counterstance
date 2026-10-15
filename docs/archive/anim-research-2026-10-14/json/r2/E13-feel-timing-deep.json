@@ -1,0 +1,225 @@
+{
+ "track": "E13-feel-timing-deep",
+ "summary": "Round 1 had no search results, so this pass ran about 30 queries (Europe PMC, archive.org, arXiv, Marginalia and a few web-search fallbacks; OpenAlex returned HTTP 429 all session and DuckDuckGo mostly returned 403 or timed out). About ten primary sources were read in full or in every section that bears on timing, and two more in part. Holden's pages (spring, inertial easing, foot locking, looping, two-joint IK) were re-read: round 1's numbers hold, with three corrections below. New primary material: Reitsma and Pollard 2003 and Reitsma, Andrews and Pollard 2008 (measured detection thresholds for ballistic errors, and the finding that brief fast motion absorbs more error); Huh and Sejnowski 2015 (the speed-curvature exponent depends on path shape, with a planning horizon of about one radian); Fraser et al. 2025 (a Butterworth filter manufactures the one-third law); Eiserloh's GDC 2016 slides (one trauma value driving shake, seeded noise); the Claypool lab's 2026, 2023 and 2021 studies (frame-rate, frame-floor and latency effects on players); and a 2026 kendo occlusion study (the decisive tell arrives in the last 90 to 200 ms). The strongest lead against the measured failure (contact keys landing after the blade slows, 15 of 17) is that a minimum-jerk stroke is at 13% of its peak speed by 90% of its duration: put contact at the speed peak and let the path follow through, tested on copies because approved clips are protected. No finding is a proven step change, so none is rated breakthrough. Local extracts for the orchestrator: /private/tmp/claude-501/-Users-sheru-Documents-DEV-Personal-Counterstance/4026734b-8804-4224-a8a8-c3076d9707d1/scratchpad/e13/ (psar.txt, cannonball.txt, huh_sejnowski.txt, vc_review.txt, kendo.txt, fps500_tomm.txt, framevar_chi.txt, csgo_lag.txt, eiser.txt, holden_*.txt, deblur.txt). No repo files were touched and WebSearch was not called.",
+ "findings": [
+  {
+   "title": "Put contact on the blade's speed peak: a minimum-jerk stroke is at 13% of peak speed by 90% of its duration",
+   "what": "For a minimum-jerk stroke (the model Huh and Sejnowski analyse for curved hand movement) with duration T and path length D: peak speed is 1.875 D/T at mid-stroke (50% of T); peak acceleration is 5.77 D/T^2 at 21% and 79% of T; speed is 41% of peak at 80% of T and 13% at 90% of T. These follow from the standard polynomial x = 10t^3 - 15t^4 + 6t^5 (t = fraction of T), which I checked numerically; the paper does not print these numbers. Separately, a 2025 karate study (Sensors) defines the strike as the moment just before the punch reaches its maximum speed, detected from a wrist sensor's negative acceleration peak, so in its data peak speed is at or just after the strike.",
+   "evidence": "Huh and Sejnowski's minimum-jerk model is the basis of their paper (verified). The peak numbers are my computation from the polynomial. The karate rule is one sensor, one technique, and the authors' own detection rule, not a validated measure of impact. Mapping a point-to-point model onto a sword arc is my inference.",
+   "sources": [
+    "Huh and Sejnowski, PNAS 2015, doi 10.1073/pnas.1510208112 (minimum-jerk section; Eq. 7)",
+    "Karate kumite pre-action paper, Sensors 2025, PMC12252263 (striking-timing detection, section 3)",
+    "Computed in this pass from the polynomial"
+   ],
+   "for_us": "Round 1 measured contact keys landing after the blade had slowed on 15 of 17 attacks, which this model predicts for any stroke that ends at the target. Blind-author rule to test: place contact at the peak of the tip-path speed, let the arc pass through the target and follow through, and check contact against pose-read's blade speed rather than the stroke's end. Test on copies of two or three attacks behind a flag.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Rule 12: any change to approved clips needs the user's permission, so this is a test on copies first. Rule 7 supports it.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Reach: never buy reach by dropping the hips; soften the last centimetres of the clamp",
+   "what": "Holden's foot-locking article calls the hip-drop fix 'avoid the dinosaur': lowering the hips to avoid hyper-extension gives a crouched, t-rex look, so he recommends letting the foot slide and limiting extension to the source's own reach (section 'Avoid the dinosaur'). His implementation softens the extension limit over about 0.005 m. His two-joint IK article clamps reach hard at about 0.01 m short of full extension (eps = 0.01 in the code) and warns that the cross-product bend axis pops near full extension; the fix is a reference vector d roughly orthogonal to hip-to-foot ('Bonus: Extension/Contraction Axis'). He also argues to lock the toe rather than the heel, since about 90% of contact is toe-first.",
+   "evidence": "Read in full for these sections (verified against the text). Blog-level authority with no measured data.",
+   "sources": [
+    "theorangeduck.com/page/inverse-kinematics-foot-locking (sections: Avoid the dinosaur; The toe is what needs locking; softening 0.005 m)",
+    "theorangeduck.com/page/simple-two-joint (reach clamp; Bonus: Extension/Contraction Axis)"
+   ],
+   "for_us": "Our rig clamps reach silently, and 41 clips ask for more reach than the arm has (round 1). Three changes to test: (a) make the clamp report the reach it removes per clip, so the blind author can see it; (b) replace the hard clamp with a soft limit over the last few centimetres to remove any pop; (c) build any bend axis near full extension from a fixed reference vector, not a cross product. Do not compensate for lost reach by lowering the hips. Check with clip-lint and the fingerprint scenario.",
+   "potential": "high",
+   "cost": "small",
+   "conflicts": "Rule 12: a clamp change alters approved clips, so compare fingerprints and get a yes before merging. No other rule conflict.",
+   "confidence": "high"
+  },
+  {
+   "title": "Objective gates for airborne arcs from Reitsma and Pollard's detection thresholds",
+   "what": "In 2003, viewers of a human jump (12 and 11 participants in two studies) flagged errors at sensitivity 0.25, the level the authors chose as acceptable, when: a horizontal velocity change over 0.1 s fell outside about -0.13 to +0.10 m/s; a vertical velocity change fell outside about -0.32 to +0.22 m/s after the 0.98 m/s^2 gravity term is removed (the extracted text lost minus signs; the bounds are reconstructed from the layout); or effective gravity fell outside about 9.0 to 12.7 m/s^2. Effective gravity is (change in vertical velocity)/(time from takeoff to landing) (their Eq. 2). Added acceleration was easier to notice than deceleration (mean rating 2.6 vs 4.1, where lower means more confident an error is present); low gravity was easier than high (2.7 vs 4.7); horizontal errors were easier than vertical (2.8 vs 3.9).",
+   "evidence": "SIGGRAPH 2003, repeated-measures ANOVA, p < 0.001 for these main effects. Small samples, one jump source, a fixed camera and a small amount of motion blur. The 0.25 sensitivity is the authors' application choice, not a law.",
+   "sources": [
+    "Reitsma and Pollard, SIGGRAPH 2003, PDF graphics.cs.cmu.edu/nsp/papers/psarSig03.pdf (section 3.2 results; Table 2; section 5, Eqs 2 to 8)"
+   ],
+   "for_us": "The evaluator could check each jump, fall and dodge: compute effective gravity and the 0.1 s velocity changes across each airborne phase and flag any outside the band. This turns 'it looks floaty' into a number before a player sees it, and shows the author how far a stylised jump can go. Confirm the rig's units are metres before using these numbers. Transfer from a 2003 study of one human jump to a stylised game is untested.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None on the rules. It is a guard rather than a quality step.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Brief, fast motion can carry bigger path errors, and a visible wind-up is judged strictly",
+   "what": "Reitsma, Andrews and Pollard (Eurographics 2008) put the same centre-of-mass jump on a human and on a sphere. Humans were more sensitive to gravity errors: about twice as sensitive to decreased gravity in Study 1, and about 30% more in Study 2. When the sphere's motion was hidden before flight (it came out of a cannon), viewers had no detectable sensitivity to increased gravity. The longest such motion lasted 20% less than the shortest motion that had a visible launch. Showing a launch made the sphere's gravity errors more detectable, but whether the launch matched the flight did not matter. A duration check ruled out motion length as the cause (F = 0.01 for hidden cases).",
+   "evidence": "Eurographics 2008 section 4 (Study 2), section 5 and conclusions (read in full). The study judged physical plausibility, not feel, and the authors flag that brief-motion tolerance is still to be tested more widely.",
+   "sources": [
+    "Reitsma, Andrews and Pollard, Computer Graphics Forum 27(2) 2008, PDF graphics.cs.cmu.edu/nsp/papers/cannonball.pdf (sections 4, 5, 6)"
+   ],
+   "for_us": "Two uses. (a) A fast blade arc on screen for only a few frames may carry more path error without a player calling it wrong: a licence to exaggerate the fast middle of a strike, not the slow telegraph. (b) A visible wind-up is judged strictly, so a telegraph must match the arc it sets up. Test: hold the path fixed, vary the blade-speed profile, and judge on the moving ink body.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None on the rules. Rule 7 supports it; rule 2 is untouched because this is not slow motion.",
+   "confidence": "medium"
+  },
+  {
+   "title": "The readable tell lives in the last 90 to 200 ms before contact",
+   "what": "Sato 2026 (Sports 14(8):320; 30 high-school kendo observers; two models; ten clips ending 350, 300, 250, 200, 150, 120, 90, 60, 30 and 0 ms before the strike). Correct calls rose toward the end of each clip. Significant gains for the stronger model appeared in the last 90 to 120 ms of kote clips and the last 150 to 200 ms of men clips; the earliest clips (up to 300 to 350 ms out) drew mostly 'uncertain'. In the decisive clips, the intermediate model's forward head and pelvis speed was about 0.3 m/s higher (kote), and its sword-tip rise and head drop were 0.5 to 1.0 m/s faster (men). Video was 60 fps and the motion analysis 240 fps.",
+   "evidence": "Read in full (Methods 2.2 to 2.4, Results, Discussion, Table 2). Exploratory: unadjusted Fisher tests, one trial per model, and the task was guessing a strike's direction, not parrying.",
+   "sources": [
+    "Sato 2026, doi 10.3390/sports14080320, PMC13517098 (Table 2; Figures 2 to 6)"
+   ],
+   "for_us": "Telegraph design for parries: the motion that tells direction (wind-up, blade-tip lift, shoulder drop) must be distinctive in the last 150 to 200 ms before contact; earlier motion sets context only. Check it in a phone-width feel test. Finding 4 says a visible wind-up is judged strictly, so the telegraph has to match the arc.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 6: a tell is information the player reads, not a cue that plays a counter for them. No other conflict.",
+   "confidence": "low"
+  },
+  {
+   "title": "Frame-rate budget: aim scores level off near 45 to 90 fps, while smoothness keeps rising",
+   "what": "Tokey, Boudaoud, Kim, Spjut and Claypool (ACM TOMM 2026; 44 participants; 12 steady frame rates from 7 to 500 f/s; custom FPS; 24 one-minute rounds each). The abstract says performance levels out after about 90 f/s while perceived smoothness keeps improving to 500 f/s. The statistics are more specific: score gains are significant only from 7 to 15 f/s and 15 to 30 f/s (30 vs 45 f/s, p = 0.055); accuracy rises sharply to about 45 f/s and is flat above. Smoothness ratings flatten from 120 to 500 f/s, with a slight upward trend.",
+   "evidence": "Read in full (sections 4.2 to 4.3, Table 2, conclusion). Aim task with one automatic rifle; the authors note that precise weapons may be more frame-rate sensitive, and that they tested steady frame rates only.",
+   "sources": [
+    "Tokey et al., ACM Trans. Multimedia Comput. Commun. 2026, doi 10.1145/3837059, PDF web.cs.wpi.edu/~claypool/papers/fps-500-tomm-26/paper.pdf"
+   ],
+   "for_us": "For rule 8 (no global on-twos) and rule 10 (the phone target), this makes the case for 120 fps on perceived smoothness, not on score. A 60 fps aiming task is already at its performance plateau, so a parry-timing test (not an aim test) is still needed to decide whether 120 fps helps a parry.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None. It supports keeping on-ones motion and the 120 fps target as they are.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Judge stutter by the 5th-percentile frame rate, not the mean",
+   "what": "Liu, Claypool, Kuwahara and Scovell (CHI 2023; 33 participants; three games; two target frame rates). Average frame rate was a poor predictor of quality of experience once frame times varied. The 95% frame-rate floor (the rate that 95% of frames meet or beat) predicted QoE with R-squared 0.96 at 60 Hz and 0.97 at 120 Hz, and 0.97 when normalised as a percentage of target. Standard deviation of frame time also predicted QoE, but less consistently across games.",
+   "evidence": "Abstract, section 4.5 and conclusion read in full. PC rather than phone, and a subjective survey.",
+   "sources": [
+    "Liu et al., CHI 2023, doi 10.1145/3544548.3580665, PDF web.cs.wpi.edu/~claypool/papers/frame-variation-chi-23/paper.pdf (section 4.5, Figs 11 to 14)"
+   ],
+   "for_us": "Set the phone budget as a 5th-percentile frame rate and log frame times on the phone build. A stutter gate in dev/check would use percentile frame times, not averages. This also matters for any effect that spikes frame time (shake, trails): the cost is in the tail.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 10 (phones must perform): this turns the target into a measurable number. No other conflict.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Each 10 ms of local latency costs measurable aim performance",
+   "what": "Liu, Claypool, Kuwahara, Scovell and Sherman (CHI 2021; 43 experienced CS:GO players; local latency 25, 50, 75, 100 and 125 ms). Each 10 ms reduction gave about 1.1 to 1.2 score points per 4 minutes and 0.6% (automatic rifle) or 0.9% (sniper) more accuracy. Scores at 25 ms averaged about 20% above those at 125 ms, and QoE rose from about 3 to about 4 out of 5.",
+   "evidence": "Conclusion and section 4.3 read in full. Controlled home study with identical systems. The tasks are aiming, not parrying, so transfer to parry timing is untested.",
+   "sources": [
+    "Liu et al., CHI 2021, doi 10.1145/3411764.3445245, PDF web.cs.wpi.edu/~claypool/papers/csgo-lag-21/paper.pdf (sections 4.3.1, 4.3.2, 6)"
+   ],
+   "for_us": "Our 55 ms parry freeze and the 4-frame response budget (round 1) can be stated as measured costs: every 10 ms the phone adds between touch and visible response is a measurable loss for experienced players. Measure touch-to-pixel latency on the phone build before adding any response-side effect.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None on the rules.",
+   "confidence": "medium"
+  },
+  {
+   "title": "The speed-curvature exponent depends on path shape, and planning reaches about one radian",
+   "what": "Huh and Sejnowski (PNAS 2015) show from the minimum-jerk model that the speed-curvature exponent depends on the path: beta(nu) = (2/3)(1 + nu^2/2)/(1 + nu^2 + nu^4/15), where nu is the shape's angular frequency. Spirals give 2/3; ellipses give 30/91 (about 0.33, the familiar one-third); rounded polygons tend to 0 as nu grows. Viewed as a filter, the gain has an impulse response about one radian wide, so the speed at a point is set by the path within roughly 57 degrees either side. I checked Eq. 7 at nu = 0, 2 and 4, giving 0.667, 0.330 and 0.176.",
+   "evidence": "Main text and Eq. 7 read in full, with the experimental confirmation on spiral, elliptic-spiral and doodle drawings. The maths was verified in this pass.",
+   "sources": [
+    "Huh and Sejnowski, PNAS 2015, doi 10.1073/pnas.1510208112 (Eq. 7; impulse-response section)"
+   ],
+   "for_us": "Two uses for the procedural blade and tip. (a) One beta per move as a dial for how strongly speed follows curvature: about 1/3 is natural, 0 gives constant tip speed (which looks mechanical), 2/3 gives strong slow-in-the-curve. (b) The one-radian horizon means contact speed cannot be tuned key by key; shape the arc around the contact. Pairs with the first finding.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None on the rules. Rule 7 favours perceived speed over physics, so beta is a look dial, not a physical claim.",
+   "confidence": "medium"
+  },
+  {
+   "title": "A filter can manufacture the one-third law: guard any speed-curvature check",
+   "what": "Fraser, Di Luca and Cook (Exp Brain Res 2025; detailed review). The legacy calculation (finite differences, a 4th-order Butterworth filter, log-linear regression) can produce an exponent of about one-third from a synthetic signal whose true exponent is zero (their Fig. 6, left). Savitzky-Golay differentiation with robust regression avoids the spurious one-third. Finite differences amplify noise, and log transforms bias the fit.",
+   "evidence": "Analytical sections and Figs 5 to 6 read in full. The authors' synthetic test script is referenced in the paper (PowerLawSynthetic.m).",
+   "sources": [
+    "Fraser et al. 2025, doi 10.1007/s00221-025-07065-0, PMC11968483 (section 'Analytical issues concerning noise, differentiation, and filtering'; Fig. 6)"
+   ],
+   "for_us": "Any dev/tools check of 'natural' curvature or speed, including on a reference clip's speed profile, must avoid a Butterworth stage and must be run on a synthetic zero-exponent path before its result is believed. This is a guard against false confirmation, not a quality gain.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None on the rules.",
+   "confidence": "high"
+  },
+  {
+   "title": "Shake as one trauma value with seeded smooth noise (Eiserloh, GDC 2016)",
+   "what": "Eiserloh's GDC 2016 slides (62 slides; the spoken talk was not available). Keep one trauma value in [0,1]; each hit adds 0.2 or 0.5; trauma decays linearly; shake = trauma squared or cubed (slide 11). Offsets and rotations are maxAmount x shake x noise, using smoothed (Perlin) noise per channel instead of random values, because it feels better, works with pause and slow motion, and replays identically (slides 17 to 18). In 3D, rotational shake reads well and translational shake is described as 'VERY BAD' (slide 13; the reason is not on the slides). The slide's percentages (3%, 22%, 73% at trauma 0.3, 0.6, 0.9) match cubed trauma (2.7%, 21.6%, 72.9%), not squared (9%, 36%, 81%).",
+   "evidence": "Slides read in full from the PDF text layer (animated GIFs do not show in the text). The speaker's reason for slide 13 was not available.",
+   "sources": [
+    "Squirrel Eiserloh, 'Math for Game Programmers: Juicing Your Cameras With Math', GDC 2016, archive.org/details/GDC2016Eiserloh (slides 11, 13, 15 to 19, 36)"
+   ],
+   "for_us": "If the shake layers are not already one trauma value per blow family, use this: decay linearly on game time, seeded noise per channel, rotational shake in 3D, and short yaw pulses only (rule 5 allows shake but not turning the camera). Each shake gets a setting (rule 10). Shake is not a freeze, so it does not touch the 55 ms cap.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "Rule 5: shake must not turn the camera by itself, so keep yaw and roll inside the shake envelope. Rule 10: each shake needs a setting, default on.",
+   "confidence": "high"
+  },
+  {
+   "title": "Judge timing on the ink body, not the stick figure",
+   "what": "Reitsma, Andrews and Pollard (2008) cite Hodgins et al. (1998) for the finding that viewers are more sensitive to motion differences on polygonal figures than on stick figures. The Hodgins paper itself was not read here. The 2008 study found humans more sensitive to gravity errors than spheres on identical paths (finding 4).",
+   "evidence": "Secondary report of a primary, checked against the 2008 text.",
+   "sources": [
+    "Reitsma et al. 2008, sections 1 and 2 (citing Hodgins et al. 1998)"
+   ],
+   "for_us": "The pose-sheet x-ray is a stick view, but the player sees the ink body. Timing verdicts should come from the moving silhouette, as the animation guide and rule 5 already say; keep the x-ray for joint checks, not timing.",
+   "potential": "low",
+   "cost": "small",
+   "conflicts": "None.",
+   "confidence": "medium"
+  },
+  {
+   "title": "Critical spring: lag is exact, and the damping conversion is 4 ln2 over half-life",
+   "what": "Holden's spring article (sections The Half-Life; The Critical Spring Damper; Extrapolation): halflife_to_damping = 4 ln2 / halflife (the 4 is what he calls a fudge). A critical spring's lag behind a constant-velocity target is halflife / ln 2, about 1.44 times the half-life (a 0.1 s half-life lags by 0.144 s, about 9 frames at 60 Hz). The critical spring's offset is y = d/2. Extrapolation: x(t) = x0 + (v0/y)(1 - e^(-yt)), with y = ln2 / halflife.",
+   "evidence": "Sections read in full; the conversion and lag functions are in the article's code, checked against the text.",
+   "sources": [
+    "theorangeduck.com/page/spring-roll-call (The Half-Life; The Critical Spring Damper; Extrapolation)"
+   ],
+   "for_us": "A recoil or follow-through spring can be set and checked from one number: its lag is 1.44 times its half-life. The blind author can then ask for a lag in frames and check it against the blade's timing. Recoil does not touch the clock.",
+   "potential": "medium",
+   "cost": "small",
+   "conflicts": "None: recoil does not touch Time, so rules 2 and 4 are safe.",
+   "confidence": "high"
+  }
+ ],
+ "gaps": "Not reached this pass. (1) Fighting-game frame data: Dustloop and SuperCombo were not reachable, and Sirlin's book gives only a bibliography. The FightingICE research platform site was reached, but its frame-data documentation was not read. No Japanese fighting-game frame-data source was reached. (2) Hit-stop primaries: the IEICE 2023 hit-stop study (ken.ieice.org/ken/paper/20230315OCSt) returns a CAPTCHA page. It was not read and was not bypassed. Round 1's snippet ('0.1 to 0.2 s judged best') is therefore unverified. Sakurai's column (via Source Gaming, round 1), the Jonasson and Purho talk and Nijman's 2013 screen-shake talk were not reached. (3) Bollinger's GDC 2019 inertialization and Clavet's GDC 2016 motion-matching talks were not found on archive.org or the web; they remain unread. (4) Latency thresholds: Deber et al. CHI 2015 and Ng et al. 2012 were not reached. (5) Cited but not read, only via the Reitsma papers: Flash and Hogan 1985 (minimum jerk, original), Lacquaniti et al. 1983 (two-thirds law, original), Runeson and Frykholm 1981 and Bingham 1987 (weight from kinematics), Hodgins et al. 1998 (figure type). Morgan and Benton 1989 and the PMC1688277 deblurring paper (Proc R Soc B 1997) were read as abstracts only. (6) Karate pre-action paper: only one sensor and one technique were read; Petri et al. 2020 on kumite anticipatory cues was not read. (7) Round 1's Stevens' power-law, ADSR (game feel) and the vector-track weighting claim in the IK finding were not re-checked here. (8) Search reliability: OpenAlex returned 429 for the whole session, DuckDuckGo returned 403 or timed out for most queries, and Marginalia timed out often, so the searches leaned on Europe PMC, arXiv, archive.org and direct page reads (WPI, CMU, PMC, theorangeduck.com, Wikipedia).",
+ "questions_for_user": [
+  "Two findings would change approved clips: moving contact to the speed peak (finding 1) and changing the reach clamp (finding 2). May I test both on copies of two or three attacks behind a flag and show you before and after, or should approved clips stay untouched?",
+  "The IEICE 2023 hit-stop study (from round 1 only; the page is behind a CAPTCHA, so I did not read it) judged 0.1 to 0.2 s best in a 3D action game. Our parry cap is 55 ms. Should I log it in QUESTIONS 139 as evidence about longer freezes outside parries, or set it aside?",
+  "Carried over from round 1, still open: do the MediaPipe reference videos behind ref_pose.py run at 30 or 60 fps? At 30 fps, one- and two-frame contacts are lost before labeling, so this decides whether resampling comes first."
+ ],
+ "searched": [
+  "[papers.py, OpenAlex 429; arXiv noise] two-thirds power law tangential velocity curvature hand movement",
+  "[papers.py, OpenAlex 429; no hit] perceptual metrics for character animation sensitivity to errors in ballistic motion",
+  "[papers.py, OpenAlex 429; found kendo study via Europe PMC] temporal occlusion anticipation fencing advance cue utilization",
+  "[papers.py, OpenAlex 429; no direct hit] effects of frame rate and resolution on users playing first person shooter games",
+  "[websearch.py, DuckDuckGo fallbacks] Lacquaniti Terzuolo Viviani 1983 two-thirds power law velocity curvature pdf (found Rutgers thesis and CMU publications page)",
+  "[websearch.py] Reitsma Pollard 2003 perceptual metrics character animation ballistic motion pdf (found CMU publications page and PDF links)",
+  "[websearch.py, timed out; archive.org item found] Squirrel Eiserloh juicing your cameras with math GDC 2016 trauma squared shake",
+  "[websearch.py, no results] Street Fighter 6 frame data hit stop hitstop frames explained",
+  "[websearch.py, no results] Japanese: frame data, hitstop frames, commentary",
+  "[websearch.py, no results] Jonasson Purho Juice it or lose it GDC 2012 transcript",
+  "[websearch.py, 403] Japanese: hit-stop subjective study, 3D action game, IEICE",
+  "[websearch.py, 403] FightingICE fighting game AI platform frame data startup active recovery paper",
+  "[websearch.py, no results] Claypool frame rate resolution first person shooter performance paper pdf",
+  "[websearch.py, no results] Deber Jota Pasquero Wigdor how much faster is fast enough latency touch CHI 2015 pdf",
+  "[websearch.py, no results] Flash Hogan 1985 minimum jerk model trajectory formation pdf",
+  "[Marginalia API, found xcorr.net summary of Claypool 2006] frame rate first person shooter Claypool",
+  "[Marginalia API, timed out] kendo shinai strike peak velocity impact timing kinematics; peak velocity sword tip impact fencing kinematics; minimum jerk Flash Hogan 1985 peak velocity; FightingICE frame data; hitstop frames; Japanese hit-stop subjective evaluation",
+  "[Europe PMC REST] kendo strike velocity impact (found Sato 2026 kendo occlusion study and shinai IMU study)",
+  "[Europe PMC REST] karate punch peak velocity impact timing",
+  "[Europe PMC REST] peak racket speed occurs at ball contact timing tennis serve kinematics",
+  "[Europe PMC REST] peak hand velocity before impact punch timing target contact time",
+  "[Europe PMC REST] Spectrum of power laws for curved hand movements (found Huh and Sejnowski 2015)",
+  "[Europe PMC REST] minimum jerk model trajectory formation Flash Hogan",
+  "[Europe PMC REST] kinematic specification of dynamics perceived weight lifted object point-light; perception of lifted weight point-light display kinematics elbow (no usable hit)",
+  "[Europe PMC REST] motion blur perceived speed smear streak human observers (found PMC1688277 deblurring abstract)",
+  "[Europe PMC REST] hit stop freeze frame game feel subjective (no usable hit)",
+  "[archive.org advancedsearch] Bollinger inertialization Gears of War GDC 2019 (no results)",
+  "[archive.org advancedsearch] Clavet motion matching GDC 2016 For Honor (no results)",
+  "[archive.org advancedsearch] Claypool frame rate game performance; Deber latency perception touch (no results)",
+  "[arXiv API] FightingICE; ti:fighting AND ti:frame (no results)",
+  "[page reads] CMU Pollard publications page (PDF links for 2003 and 2008 papers); WPI Claypool paper index and per-paper pages (500 Hz 2026, frame variation 2023, CS:GO latency 2021, 500 Hz 2025)",
+  "[page reads] PMC full texts: velocity-curvature review (PMC11968483), kendo occlusion (PMC13517098), Huh and Sejnowski (PMC4517202), kumite pre-action (PMC12252263), shinai IMU (PMC13259464), deblurring abstract (PMC1688277)",
+  "[page reads] theorangeduck.com: inertial-easing, spring-roll-call, inverse-kinematics-foot-locking, simple-two-joint, creating-looping-animations-motion-capture",
+  "[page reads] Wikipedia: Input lag, Motion blur, Inbetweening (round-1 figures checked)"
+ ],
+ "corrections_to_round1": [
+  "Inertial Easing (round-1 finding 0): the article makes no perceptual-superiority claim. It claims arrival within about 1.5 times the blend time, a symmetric S-shaped start and stop (against the lopsided critical spring), and no time reset when targets change. It takes the alternate root only when t1 lies between -0.55 and -0.5 (overshoot parameter 0.05), not simply 'near -0.5'.",
+  "Motion streaks (round-1 finding 3): the '25 percent of the path per frame' worked example is not in the cited Wikipedia article (checked in full). The 1 ms sports-camera exposure is there and verified. The streak-length formula remains round 1's own untested extension, and the deblurring abstract (PMC1688277) suggests the eye suppresses blur at brief exposures, so a short streak may read as less fast than the formula implies.",
+  "Holden looping (round-1 finding 7): the article says linear fades cause drift and a velocity discontinuity. It does not say foot sliding."
+ ]
+}

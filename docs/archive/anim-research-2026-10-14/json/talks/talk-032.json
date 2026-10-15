@@ -1,0 +1,187 @@
+{
+ "talk": "Character Control with Neural Networks and Machine Learning (Daniel Holden, Ubisoft La Forge, GDC 2018), plus Learned Motion Matching (Daniel Holden, Oussama Kanoun, Maksym Perepichka, Tiberiu Popa; ACM Transactions on Graphics 39(4), SIGGRAPH 2020; Ubisoft La Forge video)",
+ "read": "full transcript",
+ "summary": "Both talks teach one idea: replace a hand-built state machine with a database of tagged clips and numeric features, then select the best match for the current query instead of walking a graph. The GDC 2018 talk (about 50 minutes; captions and the full 238-slide text were read) argues this scales to ~15,000 animations, and that a regression over the database is nearest-neighbour matching. Its most useful warning: when two valid continuations exist (lead with left or right foot), a regressor returns the average, which reads as a character floating on the ground. That may explain our 70% mirrored-leg frames, and it is testable. The Learned Motion Matching paper (full text read from the author's public copy, including appendices; the ACM page is paywalled) keeps motion matching's behaviour but replaces its three stages (search, stepping, pose lookup) with three small trained networks, so no animation data is kept in memory. Its 2020 video is a four-minute narration. The paper's transferable parts are the authoring method, not the networks: per-feature standard-deviation scaling with user weights, nearest selection that never averages modes, augmentation of few keyed clips into hundreds of thousands of frames, search cadence with hysteresis and clip-end guards, and character-space scoring with velocity terms. Its user study matters for rule 7: a blind test could not tell the learned matcher from plain matching, but plain matching was judged snappier and better at plant-and-turn. Our library is tiny, so the learned runtime buys nothing for speed or memory here; no phone numbers exist in either source, and the 2020 costs were measured on a single desktop core.",
+ "findings": [
+  {
+   "title": "Ambiguous modes average into a floating pose: give each lead side its own keys",
+   "what": "When two valid continuations exist (the next step leads with the left or the right foot), a regressor returns the average of both, and the character floats. The fix is an explicit mode variable: a phase that runs 0 at left-foot-down, pi at right-foot-down and 2pi back. It selects separate data bins (six in the demo), or sets the weights of a phase-functioned network. Feeding phase in as one more input blends across the whole database and gives lower quality than slicing by phase. Nothing is interpolated across the mode boundary.",
+   "evidence": "GDC 2018 talk [29:35] (averaging of left- and right-lead, the floating look); [30:37]-[31:37] (phase definition and bins); [42:58] (phase as an input versus as a bin); slides p179-p194 (ill-defined f, phase bins).",
+   "for_us": "Our measured 70% of frames with mirrored legs (references 5-15%) fits this averaging signature. Test before building: for each clip, check whether mirrored-leg frames lie between a left-lead key and a right-lead key, which the clip lint can report. If they do, give each lead side its own key set with a discrete side tag, and interpolate only within one side (the monotone evaluator otherwise averages a left-lead key with a right-lead key). Inference, not stated in the talk: mirroring one authored side's left and right channel pairs could supply the other side without a second authoring pass. Rules: diagnosis only on approved clips (rule 12); any new side key sets go behind a flag.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk",
+    "https://media.gdcvault.com/gdc2018/presentations/Holden_Daniel_CharacterControlWith.pdf"
+   ]
+  },
+  {
+   "title": "Filter by discrete tags, then take the nearest numeric match, with per-feature weights",
+   "what": "The selector first drops every clip whose discrete tags do not match (locomotion kind, state, hero), then returns the clip with the nearest numeric match. Each numeric feature is scaled by its standard deviation over the database. A per-feature user weight defaults to 1, which the paper says is usually enough. Weights are the animator's lever: they decide which feature wins when no clear match exists, and they trade foot accuracy for path following (cutting the foot weight improves path following). The output is always a real authored frame, never an average. Feature set for locomotion: future trajectory at 20, 40 and 60 frames, facing, foot positions and velocities local to the character, and hip velocity (27 values).",
+   "evidence": "GDC 2018 [13:20]-[14:21] and slide p80 (filter by tags, then nearest numeric); LMM paper PDF p3 (feature list, std scaling, default weight 1), p9 (Fig 9 foot weight versus path following), p11 (Section 7.2, weights as the projection control).",
+   "for_us": "Build the impact library as this selector. Each authored reaction or stance key carries tags (hero, side, height band, blow class) and numeric features (blow angle, speed, contact height, time to contact). One selection path serves every blow, so the parry stays one code path (rule 1) and the library supplies keys, not new parries. The blind author then writes a few keys plus 3 to 6 weights per selector, not 34 channels for every key. Do not use regression or Gaussian-process blending for this selector, since they average modes (finding 1).",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk",
+    "https://media.gdcvault.com/gdc2018/presentations/Holden_Daniel_CharacterControlWith.pdf",
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf"
+   ]
+  },
+  {
+   "title": "Variants are variables, and databases are swapped, not graphs duplicated",
+   "what": "The director's injured-character request forced a choice between duplicating the state graph, adding a node at every leaf, or hacking, and each option built debt. The answer given: keep the logic fixed, add the variant as one more tag or input (injured, tired), swap the database per character with the logic unchanged, and fall back to a more general database when a requested tag has no data. Once variables were in place, a new variant became one tag.",
+   "evidence": "GDC 2018 talk [5:07]-[7:11] (the director case and the three options), [11:16] (swap databases, fallback to a general database), [16:22]-[17:24] (a new variable is one more input and tag); slides p32-p39, p65-p66, p92.",
+   "for_us": "This is the shape of our per-hero settings. Clyde's lights-on parries versus Vee's darkness, and any hero-specific variant, should be data or a variable under one code path (rules 1 and 3), not a copied graph. A missing clip for a hero should fall back to the generic clip with the same tags. The same tags can drive classifiers that label new clips later (talk [43:58]), which links to the posecode checks from round 1. No conflicts: approved bodies and clips are untouched.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk",
+    "https://media.gdcvault.com/gdc2018/presentations/Holden_Daniel_CharacterControlWith.pdf"
+   ]
+  },
+  {
+   "title": "Multiply a few keyed clips into a large database by augmentation",
+   "what": "The 2020 video says about 35 short keyframed animations were augmented into roughly half a million frames, a set too large for plain motion matching but workable with the learned version. The paper augments about one minute of keyframed turns (3,581 frames) with carpet unrolling into roughly 700,000 frames of varied turns and rough-terrain locomotion (Table 2 lists the bear set at 694,272 frames). The 2018 talk recommends a large base plus procedural tweaks that stylise motion automatically, because hand-crafted animation needs vast quantities of data. The paper adds that animators must check augmented results.",
+   "evidence": "LMM video [2:02]-[3:04]; LMM paper PDF p7-8 (Section 5, Table 2, carpet unrolling), p11 (Section 7.2, animator checks); GDC 2018 talk [53:08]-[54:10], slide p232 (quality).",
+   "for_us": "This is the best-fitting answer to our measured 'every pose the same size' problem (spread range 0.07 against 0.26-0.39 in references) and the little change between keys. The blind author writes a few strike, stance and reaction keys, and procedural knobs (hip height, lean, reach, speed, lead side by mirroring) generate the variety, with each variant gated by the posecode and silhouette checks. This matches the user's taste for procedural work; Clyde's procedural locomotion stays as it is. Rules: approved moves are untouched (rule 12), generated variants go behind a flag, and the size fix is measured rather than judged blind.",
+   "potential": "high",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=16CHDQK4W5k",
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf",
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk"
+   ]
+  },
+  {
+   "title": "Search cadence, switch hysteresis and clip-end guards for a small library",
+   "what": "Basic motion matching searches every N frames (about 10 at 60 Hz) or when the input changes significantly. It switches only when the candidate costs less than the current frame, then inserts an inertialization blend. Each clip is stored as (start, end, index) tuples; a search fires at a clip's end, and results near the end are excluded so the search does not re-trigger every frame. The search uses two levels of axis-aligned boxes over 16 and 64 consecutive frames, with a per-dimension early-out. The 2018 talk's own demo shows the pop of an unblended switch, which is why blending is added on every switch.",
+   "evidence": "LMM paper PDF p3-4 (Section 3: cadence, switch rule, inertialization), Appendix A (clip tuples, end guard), Appendix B (bounding boxes, early-out); GDC 2018 talk [22:27]-[23:27] (clicks at clip switches, blending added); Holden ragdoll talk [32:53]-[33:54] (switching without blending is visibly jumpy).",
+   "for_us": "Adopt the three rules for the impact or stance selector: a 10-frame cadence with an immediate re-search on a large input change, a strict-cheaper switch rule with a threshold (hysteresis), and an end-of-clip guard. Blend every switch with a short bounded inertialization, which keeps snap (rule 7). At the size of a few dozen keyed clips, a linear scan at 60 Hz sits far inside a phone budget (rule 10); the bounding boxes only matter at hundreds of thousands of frames. Parries stay out of the matcher (rule 1).",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf",
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk",
+    "https://www.youtube.com/watch?v=lN9pXZzR3Ys"
+   ]
+  },
+  {
+   "title": "Choose the attack that can land in time, starting from the current pose",
+   "what": "Gameplay should not set timing directly. The 2018 talk says the previous pose carries timing (where the feet are in the cycle), so the system is told what to do and not when. For For Honor, the attacks were matched too: the input asks for an attack style and a duration, and the matcher picks the best starting frame for the current pose and other factors.",
+   "evidence": "GDC 2018 talk [15:22]-[16:22] (timing from the previous pose), [45:00]-[46:02] (For Honor attacks matched by style and duration).",
+   "for_us": "Strikes and counters: input is style plus time to contact (from the opponent's windup or the incoming blow), matched against the current pose across each strike's windup frames, so a strike starts from the best-fitting frame rather than a fixed start. That keeps timing player-driven (rule 6) and suits the impact system's answer-the-blow logic. Limits: the parry stays one code path (rule 1) and must not freeze (rule 2), and the selector must not quantise the input to a beat. Round 1 (E4) covered For Honor matching as an authoring tool; the time-budget query is new.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk"
+   ]
+  },
+  {
+   "title": "Recover from a displaced body by matching the displaced pose into the library",
+   "what": "In a recorded 2020 talk (a GDC Machine Learning Summit talk that was cancelled; captions only, speaker not named in them), a physically simulated character falls. The kinematic side finds a get-up start frame by matching the physical body's current pose into the animation database, then blends from it. The same talk says the reward is a sum of several small terms (velocity, pose, staying up), and that dropping the style term yields odd motion.",
+   "evidence": "Ragdoll motion matching talk [36:59]-[38:00] (reward as several terms; a missing style term gives odd results), [39:02]-[40:06] (matching the physical pose into the database to start a get-up).",
+   "for_us": "After a hit, the spring layer (round 1, E11) displaces the body. Match the displaced pose (hand and weapon-tip positions and velocities) into the recovery library and blend in, so the body does not teleport back to the guard. Keep the parry out of this path (rule 1). The multi-term score is the same idea as the gates in finding 9. This is a hit reaction, not a parry, so the 55 ms freeze cap (rule 2) is untouched.",
+   "potential": "medium",
+   "cost": "medium",
+   "sources": [
+    "https://www.youtube.com/watch?v=lN9pXZzR3Ys"
+   ]
+  },
+  {
+   "title": "A blind A/B snap test: the learned matcher traded snap for smoothness",
+   "what": "The paper's user study had 34 subjects (17 from industry). A reference-identification test came first, then a 10-trial test. Identification was near chance: the histogram of correct answers out of 10 peaks at 5. On quality, votes split almost evenly (12 toward plain matching, 11 toward the learned version, 11 unsure). On responsiveness they leaned to plain matching (15 against 6, 13 unsure). Subjects described the learned version as having smoother transitions, and plain matching as more dynamic, snappier and better at plant-and-turn. 32 of 34 said either would do as a replacement.",
+   "evidence": "LMM paper PDF p9-10 (Section 6.4, Figs 11-14; counts read from the figure values in the text extraction).",
+   "for_us": "Rule 7 is perceived impact, and this is the closest evidence available that a matching or blending layer can cost snap while passing a blind test. Any new blend, matcher or recovery layer should be judged in this protocol: a blind A/B against the approved build, separate questions for quality and for responsiveness, a 10-trial identification, and the user's own preference. The user decides and the results go to TO TEST; the design works without any networks.",
+   "potential": "high",
+   "cost": "small",
+   "sources": [
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf"
+   ]
+  },
+  {
+   "title": "Score poses in character space with positional and velocity terms, not joint MSE",
+   "what": "The decompressor's loss runs forward kinematics and compares positions and rotations in character space, plus local and character-space joint velocities, all as L1 terms. Velocities come from finite differences, and accelerations are dropped as too noisy. Plain MSE on joints gave jittery motion. Losses are weighted roughly equally, with small weights on the latent regularisers. Reported result on terrain: mean positional error 1.4 cm (sd 1.1 cm).",
+   "evidence": "LMM paper PDF p5 (Section 4.1, Algorithm 1), p8-9 (Section 6.3, error and the MSE comparison).",
+   "for_us": "Use this as a gate on authored poses and whole strikes: compare hand, weapon-tip, foot and head positions in character space, plus frame-to-frame velocities, rather than joint-angle distance. That puts the blind author's errors (tall hips, same-size poses) in the units the viewer sees. The same L1 velocity term flags jitter between keys. It needs no networks: solveRig already gives the joints. Rules: a gate that reads approved clips, not a change to them; no conflicts.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf"
+   ]
+  },
+  {
+   "title": "Interactions match the partner, and the partner's path must exist at runtime",
+   "what": "For a chair, the paper matches sit and get-up clips by the chair's relative position and facing. It switches to that controller when the cost falls below a threshold, keeps searching for a better match, and warps the root and applies IK so the character arrives exactly at the chair. For two characters, the player's character matches an interaction using the other character's position, facing and velocity. The other character follows a synchronised trajectory that must come out of the player's own runtime output. The video shows 20 characters reacting to the player.",
+   "evidence": "LMM paper PDF p7 (Section 5: chair, interaction; the synchronised trajectory from the Decompressor); LMM video [2:02]-[3:04].",
+   "for_us": "For co-op duels: each duellist can match the opponent's position, facing and velocity to pick a stance or a close-range exchange. The partner's synchronised path must be computed on the owner's machine and either sent or re-derived identically on both MacBooks and the iPhone build; that is a networking and determinism requirement (rule 11). Threshold switching into a special exchange (a close grapple, a wall stand) with re-search fits rule 6 when the player starts it. Cost is large because of networking.",
+   "potential": "medium",
+   "cost": "large",
+   "sources": [
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf",
+    "https://www.youtube.com/watch?v=16CHDQK4W5k"
+   ]
+  },
+  {
+   "title": "Keep each stage separately testable, and author with the plain search first",
+   "what": "The paper keeps three networks because each can be trained, debugged and toggled alone. The decompressor by itself was already useful, and keeping all dynamics in one per-stage component made the system more stable and easier to read. Variable time steps can be handled by scaling one stage's output. The projector also resets the recurrence, so the system does not die out or drift off the data. Workflow: author with plain matching until happy, then apply the learned version as a post-process. The 2018 talk adds that editing the data is viable with matching on small data, but a learned model needs dedicated tools for fine tuning, and layers are learned from data rather than separated by hand.",
+   "evidence": "LMM paper PDF p9 (Section 6.2, workflow), p11 (Section 7.1, isolation and reset); GDC 2018 talk [50:06]-[51:07] (fine tuning, layering).",
+   "for_us": "Keep each stage (feature build, selection, pose lookup, blend) a pure function with its own check that the director can toggle, extending the existing fingerprint harness. Author in the plain selector first, because it is the iteration loop. Use a periodic re-projection onto the library for procedural layers that drift (springs, cloth; round 1 E11 and the I6 layer audit). No machine learning needed; no rule conflicts.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf",
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk"
+   ]
+  },
+  {
+   "title": "Costs: plain search grows with data, the learned stack stays flat, and the networks do not fit our rules",
+   "what": "Table 3 (single thread, 3.5 GHz Xeon, custom inference). Plain matching costs 90 microseconds per frame on the locomotion set (52 MB), 213 on terrain (105 MB) and 946 on the bear set (996 MB). The learned stack costs 197, 200 and 340 microseconds with 5.3, 5.5 and 7.1 MB: decompressor 85 and stepper 100 every frame, projector 127 every 10 frames. Blending is about 20 microseconds per frame. Phase-functioned and mode-adaptive networks cost 1,370 and 2,440 microseconds on the reported sets. Sixteen-bit weights halve memory. Training ran about 15 to 29 hours of CPU per scenario.",
+   "evidence": "LMM paper PDF p8 (Section 6.2), p9 (Table 3 and caption), p11-12 (Section 8: projector accuracy drives quality).",
+   "for_us": "Our library is tiny, so plain selection costs almost nothing, and the paper shows the learned stack only pays off at very large data. Its per-frame cost is not measured on a phone, and round 1 (E7) already rules per-frame learned inference out on iPhone. Verdict: keep the matching semantics and the authoring method (findings 1 to 5 and 9), drop the networks. The networks would break 'everything is code' and need captured motion data, which most public sets do not license for commercial use (round 1, E18).",
+   "potential": "low",
+   "cost": "small",
+   "sources": [
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf"
+   ]
+  },
+  {
+   "title": "The matcher only returns authored frames: guarantees, and noise-robust queries",
+   "what": "The projector is trained to emulate nearest-neighbour matching and deliberately not to generalise, so its output stays near states seen in training and is robust to small input differences. Training adds noise to each query, with the noise magnitude sampled uniformly from 0 to 1 and Gaussian noise scaled by it. The cost: missing coverage stays missing, and the talk accepts losing precise control in exchange for scale.",
+   "evidence": "LMM paper PDF p6 (Section 4.3, Algorithm 3), p11 (Section 7.2); GDC 2018 talk [38:46]-[39:47] (sacrifices: precise control, special cases).",
+   "for_us": "A blind author's bad key ships verbatim under any matcher, so the lint, posecode and silhouette gates are the defence, not the matcher. A cheap robustness test for any selector: jitter the query with noise scaled from 0 to 1 and check whether the chosen key flips between opposite-side poses (this also tests finding 1). The conflict is only with rule 12, if a matcher were allowed to replace approved keys; the authored-keys-only property supports the user's precise control.",
+   "potential": "medium",
+   "cost": "small",
+   "sources": [
+    "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf",
+    "https://www.youtube.com/watch?v=o-QLSjSSyVk"
+   ]
+  }
+ ],
+ "found": [
+  "https://www.youtube.com/watch?v=o-QLSjSSyVk (GDC 2018 talk: full captions, about 50k characters, read in full)",
+  "https://media.gdcvault.com/gdc2018/presentations/Holden_Daniel_CharacterControlWith.pdf (GDC 2018 slide deck: full text, 238 slides)",
+  "https://theorangeduck.com/media/uploads/other_stuff/Learned_Motion_Matching.pdf (Learned Motion Matching paper, author's public copy: full text including Appendices A-D and references)",
+  "https://www.youtube.com/watch?v=16CHDQK4W5k (SIGGRAPH 2020 Learned Motion Matching video: full captions, about 4 minutes)",
+  "https://theorangeduck.com/page/learned-motion-matching (project page: abstract and links)",
+  "https://montreal.ubisoft.com/en/introducing-learned-motion-matching/ (Ubisoft Montreal article: abstract only)",
+  "https://dl.acm.org/doi/10.1145/3386569.3392440 (ACM record via the Wayback copy: abstract and references only; full text paywalled)",
+  "https://www.youtube.com/watch?v=lN9pXZzR3Ys (recorded GDC 2020 ragdoll motion matching talk: full captions, about 36k characters, read in full)",
+  "https://theorangeduck.com/page/publications (publication list; Control Operators abstract)"
+ ],
+ "leads": [
+  "Control Operators for Interactive Character Animation (Ruiyu Gou, Michiel van de Panne, Daniel Holden; ACM TOG 2025, doi 10.1145/3763319): a framework that lets non-technical designers specify controller inputs. This is the closest published match to the blind-authoring problem. Only the abstract was read; page https://theorangeduck.com/page/control-operators-interactive-character-animation.",
+  "Motion Matching - The Road to Next Gen Animation (Michael Buttner and Simon Clavet, nucl.ai 2015): https://www.youtube.com/watch?v=z_wpgHFSWss (not read).",
+  "Motion Matching and The Road to Next-Gen Animation (Simon Clavet, GDC 2016) and Motion Matching, The Future of Games Animation... Today (Kristjan Zadziuk, GDC 2016; YouTube KSTn3ePDt50): the original matching talks (not read).",
+  "ML Tutorial Day: From Motion Matching to Motion Synthesis, and All the Hurdles In Between (Fabio Zinno, GDC 2019): failure modes of matching (not read).",
+  "Real Player Motion Tech in EA Sports UFC 3 (Geoff Harrower, GDC 2018): matched close interactions between characters (not read).",
+  "Carpet Unrolling for Character Control on Uneven Terrain (Miller, Holden et al., MIG 2015, doi 10.1145/2822013.2822031): the augmentation method behind finding 4 (not read).",
+  "DReCon: Data-driven Responsive Control of Physics-based Characters (Bergamin, Clavet, Holden, Forbes; ACM TOG 38(6), doi 10.1145/3355089.3356536): kinematic matching guiding a physics character.",
+  "Machine Learning for Motion Synthesis and Character Control in Games (Michael Buttner, i3D 2019): matching with quantised feature search (not read).",
+  "Learned Motion Matching Styles (SIGGRAPH 2020 Fast Forward, YouTube 5ixpDTOP9uc): no captions were available.",
+  "Motion Control via Metric-Aligning Motion Matching (SIGGRAPH 2025, doi 10.1145/3721238.3730665): aligns motion to arbitrary control sequences such as sketches or labels (abstract only).",
+  "SuperTrack: Motion Tracking for Physically Simulated Characters using Supervised Learning (Fussell, Bergamin, Holden; SIGGRAPH Asia 2021): a physics-tracking alternative to RL (cross-link to round 1 DeepMimic).",
+  "Large Memory Layers with Product Keys (Lample et al. 2019): named in the paper's future work for projector accuracy (not read).",
+  "GitHub orangeduck/Motion-Matching (https://github.com/orangeduck/Motion-Matching): reference C++ code for basic and learned matching; README partly read, nothing downloaded, licence not checked."
+ ]
+}

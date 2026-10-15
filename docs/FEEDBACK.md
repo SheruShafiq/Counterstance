@@ -4,7 +4,7 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
-## 2026-10-13–14 (Codex chat): continue CS-234
+## 2026-10-13–15 (Codex chat): continue CS-234
 
 Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on main.
 
@@ -17,6 +17,40 @@ Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on m
 | FB-635.5 | "keep the proposal noted ... your branch si really falling behind compared to main, lets merge it first with main then I'll review your work ... explain me what am I looking for exactly, what improved?" | **built**, 2026-10-14: integrate committed main into the experimental branch, preserve main's decisions, verify and refresh the branch preview; provide a concrete review guide. No experimental merge into production. |
 | FB-635.6 | "Continue, and make sure you keep checking your work against the ongoing work in main thread. No point doing dupe work." | **noted**, 2026-10-14: check main before integration and publication; CS-238 now owns posing tooling, reuse its plan and existing replay/approved-image systems. |
 | FB-635.7 | "Don't bother waiting, just go for it, I allow it." | **noted**, 2026-10-14: explicitly authorizes this run alongside main's occupied browser slot; bypass the queue for one sequential verification job, leaving main's process and permanent browser policy untouched. |
+| FB-635.8 | "I don't understand your review question, what are you asking?" | **clarified**: with Grounded enabled, do attacks feel more solid and connected, or does the character look stiff and held back? Compare the same running attacks and parries with Today’s. Speed and attack timing stay unchanged. Q167 and TO_TEST use this wording. |
+| FB-635.9 | "I'll be moving machines soon, and will loose access to this laptop and the cache memories you have for this session, document your question and the things I need to test that you built properly, merge it with main so that we can continue later on a different machine after I clone the repo, and afterwards continue building the things on you list." | **built**, 2026-10-15: explicitly authorizes merging CS-234 into main, superseding its branch-only exception. Save the review checklist, reproduction commands, known limits and ordered continuation in EMBODIED_COMBAT; keep experiments default-off and developer-only. Then continue the agreed feature set, checking CS-238/239 to avoid duplicate systems. |
+
+
+## 2026-10-15 (chat): Q163 yes, speech to text, the plan again
+
+| # | The user | Status |
+|---|---|---|
+| FB-787 | "For Q163, I see, makes sense, sure let's give it a shot, we'll do some AB testing. FF7 remake series uses Hit stop very effectively to sell the power of it's limit brakes and heavier hits." | **settled**: the freeze on the blade's fastest frame, an A/B on Vee's first slash (CS-238 step 6); FF7 Remake's hit-stop on limit breaks and heavy hits to be researched before it's built (its CEDEC 2020 slides and clips are in ~/Downloads/anim-refs) |
+| FB-788 | "You have my ok on speech to text why not." | **started**: the talks in ~/Downloads/anim-refs transcribed on this Mac (mlx-whisper, outside the repo) |
+| FB-789 | "what were those suggestions you made? I remember pose fingerprint and \"eyes\" yeah. Can you run me down again?" | **answered** in chat: the six steps of CS-238 in plain words |
+
+## 2026-10-15 (chat): the answers on the animation plan
+
+| # | The user | Status |
+|---|---|---|
+| FB-780 | "I see an enormous amount of failed subagents tasks what is that all about?" | **answered** in chat: outages, not bad work: a network outage (121 agents), the weekly limit (97) and the session limit (98), plus a few format failures; each was retried from the cache, so nothing finished was lost; the discovered extra talks were dropped |
+| FB-781 | "most of the things you asked me to get are inside ~/Downloads/anim-refs/" | **received**: Ghost of Tsushima and God of War GDC talks, Sakurai's animation episodes, Sir Wade's reference videos, the Line of Action, SMEAR, Reitsma, Liu and Kwon papers, NieR, FF7 Remake (with clips) and Tekken CEDEC slides; kept outside the repo (copyright); to be read next |
+| FB-782 | "I would love for you to have \"eyes\", it also always felt like the single biggest limiting factor. I also agree our rigging is flawed and insufficient... And the feel layers too!" | **agreed**: the plan stands (CS-238) |
+| FB-783 | "Q166: No charged sprint, or Vee's whole locomotion in general. It's sad compared to Clyde." | **settled** the pilot: Vee's locomotion with the charged sprint, built Clyde's way (CS-238) |
+| FB-784 | "Q165: Yes, we intend to sometime next week, I'll enact some of her charged attack and key poses myself." / "Q164: Yeah study only" | **settled**: own takes next week; third-party footage for study only (CS-238) |
+| FB-785 | "Q163: What?" | **re-asked** plainly (QUESTIONS 163) |
+| FB-786 | "I can't find the exact clips I showed you about Pitou, Iansan and CLoud, but I assume they are in some archived session of yours." | **found** part: Pitou's three stills in docs/refs/vee and the Hunter x Hunter video id (FB-494); the three sprint images in docs/refs/vee/dash; Iansan's three recordings were chat uploads (2026-09-25), never saved; a Cloud clip was offered (FB-556) but never sent |
+
+## 2026-10-14 (chat): the animation research, at scale
+
+| # | The user | Status |
+|---|---|---|
+| FB-774 | "Good work, I want you to in general mass research and deep dive into everyway we can improve our animation work, it's the single most important thing to me, and I need to be able to put out the best possible results out there ... We need a massive breakthrough before I attempt yet another animation improvement pass ... Think deep, be creative, question every part of our process, skim nothing." | **researched** RESEARCH.md "The animation breakthrough research" (~400 Haiku agents, three rounds; raw results in `docs/archive/anim-research-2026-10-14/`); the plan on BOARD CS-238; the rules in `docs/guide/animation.md` §6; questions 163-166. Nothing built in the game |
+| FB-775 | "Go even crazier. Our usage limit is back to 100%. So continue with the original scale you were working if not even bigger! Haiku agents are exceedingly cheap so go nuts!" | **done**: round 2 (49 tracks, 50 talks, 24 references) on top of round 1's 26 tracks |
+| FB-776 | "You reckon you might be rechecking too much... that's almost 600+ agents... it's starting to feel redundant at this point." | **agreed and changed**: blanket verification stopped at 69 checks (every one said "partly": no signal at volume); only the 17 claims the plan rests on were checked, one each |
+| FB-777 | "Try again" (after a network outage killed 52 agents) | **resumed** from the cache; finished work kept |
+| FB-778 | "If the web search is tripping too much just use this machine's browser installations" | **tried**: a headless browser through the browser door got the same blocks (the machine's address rate-limited by YouTube and the search engines; bot checks we don't get round); unblocked sources added instead: `dev/tools/research/` |
+| FB-779 | "Whatever reports you can't get your hands on let me know, I have other ways to retrieve them for you." | **listed** (RESEARCH, the section's end): Ghost of Tsushima's katana talk first; waiting |
 
 ## 2026-10-14 (chat): music written as a score, the main theme, a score that follows the fight
 
@@ -43,6 +77,10 @@ Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on m
 | FB-771 | On take 4: "That is much much better ... an excellent step in the right direction" | **approved** the direction (dark, the human and machine halves, the fall into silence, the set-up ending) |
 | FB-772 | "some of the instruments in the loudest sections were muffled behind the others, the mix isn't great" | **fixed** measured: 160–640 Hz held the doom, strings, choir and machine at once; mix.py gained EQ per track and a hall that takes no lows; take 5's strings lead every band above 160 Hz |
 | FB-773 | "It also sounds a bit too stereotypically space and alieny. I was hoping for more of a Interstellar Hans Zimmer feel" | **take 5** (dev/music/theme-zimmer.mjs): Cornfield Chase's engine from the user's MIDI (a semitone rocking over a climbing arpeggio, here E–F), one note held through every chord, long-note octave melodies, swells, the organ as pedal only; the glass, the uncanny chord chain and the glitching dropped |
+| FB-790 | On take 5: "Opening is nice and sinister, good work, so are the strings that enter at 0:55"; "1:21 the execution is the best so far, of going silent and then loud again, just the drum to introduce the big wave isn't as loud as it should"; "The ending piano, the weight and heaviness of it is great though, loved that" | **approved** the opening, the strings at 0:55, the silence into the wave, the dark piano ending; the wave's drum to be bigger |
+| FB-791 | "The cut out at 2:22 is very abrupt, the strings feel like they got interrupted" | **noted** for the next full take: let the phrase resolve, then pull under (a tape stop is built in mix.py) |
+| FB-792 | "I like the track, it's the nicest one so far, but I don't like the chorus" ("The main rythm, like the key melody, the repeating pattern, the core tone"); "Let's be a bit more creative ... this sounds good, but also very typical orchestra ... none of them are typical, they are all full of surprises and breaking convention" | **demo** six new cores (dev/music/cores.mjs); take 6 (theme-halves.mjs) parked unsent: it kept take 5's core |
+| FB-793 | "Don't try to fix this one, make 4 to 6 different short core melodies, first, like a quick demo, then we'll build on it" | **done** six cores: the machine in seven, the parry, two halves, the devil's interval, home on Pluto, the reactor anthem; waiting on the user's pick |
 
 ## 2026-10-14 (chat): tips after the trailer, and a GDC talk on posing
 

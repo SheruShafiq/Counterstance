@@ -1,0 +1,248 @@
+{
+ "track": "E8-video-mocap-deep",
+ "summary": "Round 1 was right that no video-to-motion result is a step change on its own. The deeper pass confirms the role for video: timing, contacts and foot angles, not body authoring. The strongest new evidence is about feet and key selection. FootMR (arXiv 2603.09681) refines ankles from toe and heel 2D keypoints and cuts ankle-angle error by about 31 percent on MOYO and foot keypoint error by 58 percent on MOOF against the best temporal baseline, though only on research benchmarks. SIDQL's own table shows that a plain greedy, error-driven key selection beats its learned DQL selector, which supports building a channel-space key reducer. Licences are the binding constraint. The primary texts read this session (SMPL, AMASS, CoMotion model weights, GVHMR code, InterHand2.6M inside RTMW's training) are research-only, so every strong estimator is an offline reference tool until the user decides. The only verified commercially usable third-party motion source is the CMU Graphics Lab mocap database (joint Euler angles, lab cameras at 120 Hz). Several round-1 claims were wrong and are listed in corrections_to_round1: Apple's 3D joint list has no toes or hands, MediaPipe's z is not metric, RTMW's weights are not clean, and CameraHMR's close-range claim is not in the paper. No finding is a breakthrough. The best candidates raise foot quality and speed up key authoring. No anime or cartoon ground truth for 3D lifting was found.",
+ "findings": [
+  {
+   "title": "FootMR: lift toe and heel 2D keypoints to residual ankle rotations (feet, our weakest channel)",
+   "what": "FootMR (arXiv 2603.09681) refines a motion estimate's ankles from four 2D keypoints per foot (big toe, small toe, heel, ankle). Inputs are the global knee and initial ankle rotations, plus the keypoints and box. It runs six RoPE transformer layers (hidden 256, 4 heads, attention window W=120 frames) and outputs a residual global ankle rotation added to the initial estimate (sec 3.1-3.2, architectural details). Training augments with a uniform random 3D rotation on the root (sec 3.2). The most useful sub-result: GVHMR with only three extra foot keypoints appended to its input (GVHMR23j) already beats every baseline on foot metrics.",
+   "evidence": "Table 1, MOYO ankle joint angle error (AJAE, degrees): GVHMR 37.3, GVHMR23j 29.6, GVHMR+FootMR 26.8, GVHMR23j+FootMR 25.9; sec 4.2 gives 30.6 percent lower than the best temporal baseline. MOOF N-FKE2d 1.60 to 0.67 (58.1 percent, sec 4.2). Table 3 ablation: 2D keypoints only 38.0 deg on MOYO; adding knee and initial ankle rotations 25.9 deg; hip and pelvis add nothing. Runtime (supplement): refiner adds about 10 ms on a 1,123-frame clip on an RTX 4090 (0.192 vs 0.182 s), but Sapiens-2B 2D foot detection takes about 648 s for one 1,430-frame video (supplement, runtime paragraph). Benchmarks are MOYO, RICH and MOOF only; no in-the-wild foot ground truth.",
+   "sources": [
+    "arXiv 2603.09681 (Wehrbein and Rosenhahn, FootMR), sec 1, sec 3.1-3.2, sec 4.1-4.3, Tables 1 and 3, supplement runtime paragraph and Table S1",
+    "Abstract: code and dataset for research purposes"
+   ],
+   "for_us": "Our feet are the weakest channels (fRx/fRz/fRy, tR/tL, fRa/fLa in js/rig.js). pose-to-clip's MediaPipe source already gives heel, foot index (big-toe side) and ankle per foot, which is three of FootMR's four points (no small toe). FootMR's lifter is trained on AMASS and BEDLAM, so its weights cannot ship. A clean path would train our own lifter on CMU mocap (finding 10) with the same synthetic 2D projection. A dev experiment: on one reference clip, compare foot-pitch error from MediaPipe's three points against the cm report in pose-to-clip. Map the output to foot pitch and turn channels (tR/tL, fRa/fLa), not to positions.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Research-only licence chain: FootMR code and data for research; AMASS and BEDLAM training; Sapiens-2B detector is CC BY-NC per round 1 (not re-read this session). No rule conflict: offline reference only."
+  },
+  {
+   "title": "RTMW: a cheap second whole-body opinion for feet and hands; code is Apache, weights are not clean",
+   "what": "RTMW (arXiv 2407.08634) predicts 133 COCO-WholeBody keypoints (17 body, 6 foot, 68 face, 42 hand) with a SimCC coordinate-classification head on PAFPN plus a hierarchical encoding module (sec 3.1.2). RTMW3D adds a z offset from a root point and a z-mask for 2D-only data (sec 3.2). The 3D head is per-frame monocular, with no temporal model. Training uses 14 2D and 3 3D sets (sec 4.1).",
+   "evidence": "Table 1 (COCO-WholeBody, 384x288): foot AP 76.1 for RTMW-l vs 71.2 for RTMPose-l; hand AP 66.3 vs 57.9. Table 2 (H3WB 3D MPJPE; units not stated in the paper): RTMW3D-l 0.056 vs JointFormer 0.088. Table 3 (ONNXRuntime, CPU not named): RTMW-l 256x192 35.3 ms, 384x288 47.6 ms per crop.",
+   "sources": [
+    "arXiv 2407.08634 (Jiang, Xie, Li, RTMW), sec 3.1.2, sec 3.2, sec 4.1, Tables 1-3",
+    "MMPose LICENSE (Apache-2.0, read in full)",
+    "InterHand2.6M LICENSE (CC BY-NC 4.0, read in full)",
+    "IDEA-Research Human-Art README (non-commercial authorisation only)"
+   ],
+   "for_us": "A cheap offline second opinion on the foot points that pose-to-clip currently takes from MediaPipe, and the only hand signal in this set (42 keypoints per hand). Hands could inform the wrist or grip reading that the rig lacks. Speed is fine for offline reference at 120 fps capture. It is per frame, so temporal filtering must be ours. Dev-only, never shipped as data.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Code is Apache-2.0, but at least two training sets are non-commercial: InterHand2.6M (CC BY-NC 4.0) and Human-Art (non-commercial use only). UBody, H3WB and DNA-Rendering licences were not checked. The weights cannot be called clean, unlike round 1 said."
+  },
+  {
+   "title": "GVHMR: stationary hands, toes and heels fix the world trajectory and drive a CCD foot IK",
+   "what": "GVHMR (SIGGRAPH Asia 2024) predicts a per-frame gravity-aligned orientation (Gravity-View coordinates) and root velocity, plus stationary probabilities for hands, toes and heels (sec 3.1-3.2). Post-processing updates the global translation frame by frame so stationary joints stay put, then solves local poses with CCD inverse kinematics toward those fixed points (sec 3.2, post-processing). Output is SMPL-X local joint rotations as 6D (Fig. 6).",
+   "evidence": "Table 1, RICH WA-MPJPE100: GVHMR 78.8 mm vs WHAM 109.9 (about 28 percent lower; round 1's figure confirmed). Foot-sliding is only 3.0 vs 3.3 mm on RICH and 3.5 vs 4.4 mm on EMDB, so the foot gain is small. Table 3: removing post-processing raises RICH W-MPJPE100 from 126.3 to 145.2 mm. Running time (sec 4.4): 46.0 s of preprocessing (YOLOv8 4.9, ViTPose 20.0, ViT features 10.1, DPVO 11.0) and 0.28 s for the network on a 1,430-frame clip, RTX 4090.",
+   "sources": [
+    "arXiv 2409.06662 (Shen et al.), sec 3.1, sec 3.2 post-processing, sec 3.3, sec 4.1-4.4, Tables 1-3, Fig. 6",
+    "zju3dv/GVHMR LICENSE (read in full)"
+   ],
+   "for_us": "The useful piece is the stationary-joint labels as a timing track: plant and lift frames for the planted-foot path in Clyde's locomotion, without copying the body. The IK step is the same idea as UnderPressure's cleanup (finding 5). Do not take the world translation as a finished root path for the game, since its gain is mostly in the global trajectory, not the feet.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Code licence is non-commercial research: research, educational and non-profit use only, modifications must be open source, commercial use needs a separate agreement. Training data are AMASS, BEDLAM, H36M and 3DPW. Checkpoint licence not read; round 1 said it was unknown."
+  },
+  {
+   "title": "WHAM: contact-gated foot velocity corrects the root, with a measured jitter cost",
+   "what": "WHAM (CVPR 2024; arXiv 2312.07531) predicts per-frame foot-ground contact probability. Where contact is likely, the average world velocity of toes and heels (vf) corrects the root's ego velocity: v_tilde = v0 - G0^-1 * vf (sec 3.2). A trained refiner then updates root orientation and velocity, and translation is the cumulative sum of velocities. The network runs at 200 fps excluding preprocessing (sec 1).",
+   "evidence": "Table 4 (EMDB-2): full WHAM foot sliding 4.4 mm vs 6.5 mm without the trajectory refinement; WA-MPJPE100 135.6 vs 154.7 mm. The cost: jitter rises from 18.8 to 22.5 with refinement. Limitations: assumes the full body is in view.",
+   "sources": [
+    "arXiv 2312.07531 (Shin et al.), abstract, sec 1, sec 3.2, Table 4, Limitations",
+    "yohanshin/WHAM LICENSE (MIT, read in full)"
+   ],
+   "for_us": "A model of the timing-from-contacts step: a toe and heel velocity gate, weighted by contact probability, gives planted-foot frames for pose-to-clip (same logic as UnderPressure's labels). Weigh the jitter cost: jitter reads as noise on the night-black silhouette. Full-body framing is a capture rule for us too.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Code is MIT, but the pipeline needs SMPL (non-commercial research) and trains on AMASS. The paper's abstract says the code is available for research purposes. Round 1 said MIT only."
+  },
+  {
+   "title": "UnderPressure: contact-label recipe and a footskate cleanup that does not slow the root",
+   "what": "Contact labels come from vertical ground reaction force: Gaussian smoothing, a per-contact threshold at 5 percent of body weight, a per-foot total under 10 percent discarded, and contact phases under 0.1 s dropped (sec 3, foot contact labels). Cleanup inserts contact joints at ground height under the foot joints, holds them still during smoothed contact windows through forward kinematics (Eq. 4), and penalises root velocity change, not root position (Eq. 5, sec 6).",
+   "evidence": "Table 2, overall F1: the best-tuned velocity and height thresholds score 0.909 (an oracle upper bound tuned on the training set) vs 0.947 for the learned model. Fig. 8: the threshold baseline collapses as footskate increases. Data: 10 people, 5.6 hours, mocap resampled from 240 to 100 Hz against insole pressure labels (sec 1, sec 3, Table 1).",
+   "sources": [
+    "arXiv 2208.04598 (Mourot et al., SCA 2022), sec 1, sec 3 (foot contact labels, synchronisation), sec 5.2 Table 2, sec 6 Eqs. 4-5, Fig. 8"
+   ],
+   "for_us": "The contact-label rule and the contact-joint trick fit our foot pitch channels (tR/tL: heel up, toes down). The velocity-not-position root loss matches our rule that the player drives timing: a cleanup should never slow or hold the root to hit a foot target. Use as a post-pass on reference timing, offline only.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "medium",
+   "conflicts": "Dataset and code licences not checked (a round-1 gap). Offline only, so rules 8 and 10 are untouched."
+  },
+  {
+   "title": "SIDQL: a plain greedy, error-driven key selection beats its own learned keyframe extractor",
+   "what": "SIDQL (arXiv 2407.00925) rebuilds in-between frames by interpolating in spherical coordinates with fixed bone length (sec 3.1, Eqs. 1-8), then chooses keyframes with Deep Q-Learning. Its baselines include a greedy rule (p.19): start from the first and last frames, then repeatedly add the frame that most lowers mean reconstruction error. The paper calls greedy the skyline, the best reference it has.",
+   "evidence": "Table 3, mean error on CMU motions, for 5 / 10 / 15 keys: random 0.144 / 0.083 / 0.055; uniform 0.095 / 0.049 / 0.033; greedy 0.054 / 0.031 / 0.020; SIDQL 0.084 / 0.044 / 0.030. Units are not stated in the excerpt read.",
+   "sources": [
+    "arXiv 2407.00925 (Zhang et al., SIDQL), sec 3.1, Table 3, p.19 baseline definitions"
+   ],
+   "for_us": "Our evaluator is a monotone cubic per channel through keys, so the greedy rule runs directly in channel space: insert the frame where the cubic through the current keys misses the solved reference most, per channel and weighted by tolerance. That yields the 8 to 12 keys the orchestrator then edits, with no learned model. Spherical interpolation is unnecessary, since our IK keeps bone length. Build it as a dev-only tool that reads pose-to-clip's report.json.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. It is an authoring tool, not an animation fix: stylisation (rule 7) still needs its own explicit step on the reduced keys."
+  },
+  {
+   "title": "Timing is the hard part: retime keys with a time warp and take the timing from video",
+   "what": "Goel et al. (Computer Graphics Forum 44(2), 2025; arXiv 2503.01016) cite interview evidence that timing an animation is harder than posing (sec 1, citing Terra and Metoyer). Their model outputs a global time warp of the keys plus spatial residuals (sec 1 contributions, sec 4). They cite the spline time-warp operator (Witkin and Popovic 1995) as the classic animator tool (sec 2.3).",
+   "evidence": "Method level only. I did not extract timing-error numbers from the parts read; the experiments were not read in full. Round 1's video-timing argument is consistent with this framing.",
+   "sources": [
+    "arXiv 2503.01016 (Goel, Zhang, Liu, Fatahalian), sec 1, sec 2.3, sec 4, limitations paragraph in sec 6"
+   ],
+   "for_us": "A clean split: video supplies timing (plant, lift and peak frames from FootMR, WHAM or UnderPressure contacts) and the orchestrator keeps the spatial poses. Add a per-key time-warp operator to the monotone-cubic evaluator, so a key can slide in time without changing its pose. For player-driven actions (rule 6), a warp must never quantise or override player input; it applies to reference-driven or scripted clips.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Rule 6 if applied to player-driven actions. Fine for reference-driven or scripted clips."
+  },
+  {
+   "title": "CoMotion: two performers in one online track, a co-op timing reference (research-only weights)",
+   "what": "CoMotion (ICLR 2025; arXiv 2504.12186, Apple) tracks several people online from one camera. A detector proposes new tracks, and a recurrent pose update carries existing tracks through occlusion from raw image features (sec 3). Output is SMPL per track in camera coordinates; the intrinsics matrix K is an input, and absolute scale is not modelled (sec 3, sec 6). Training uses NLF-relabelled pseudo-labels (sec 4.1).",
+   "evidence": "Table 3: 3DPW MPJPE 60.0 mm on full images and 63.6 mm on oracle crops, vs 70.0 mm for HMR2.0 on oracle crops. Table 1: PoseTrack21 MOTA 71.4 with the corrected evaluation. Table 2: 5.68 FPS vs 0.51 for 4DHumans on PoseTrack21 (hardware not named in the excerpt).",
+   "sources": [
+    "arXiv 2504.12186 (Newell et al.), sec 3, sec 4.1, sec 5, Tables 1-3, sec 6",
+    "apple/ml-comotion LICENSE_MODEL.md (read in full) and LICENSE.md (read in part)"
+   ],
+   "for_us": "Co-op rule 11: a two-performer clip gives timing and spacing for both bodies, with identities kept through contact, which a two-player parry exchange needs. Use it for timing and spacing only, never as copied bodies (rule 7). Its camera-frame output means we must anchor the floor ourselves.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "medium",
+   "conflicts": "Model weights fall under Apple's research-only licence: research purposes exclude commercial products or services, and model derivatives carry the same limit (LICENSE_MODEL.md section 1). Code is under Apple's sample-code-style licence. Offline reference only."
+  },
+  {
+   "title": "The licence wall: which motion sources could reach shipped content",
+   "what": "Verified in the primary texts this session. SMPL-Model: academic research only, with commercial licensing through Meshcapade; it also bars producing other artefacts for commercial purposes (smpl.is.tue.mpg.de/modellicense.html). SMPL-Body, the shape-less subset: CC BY 4.0 (smpl.is.tue.mpg.de/license.html). AMASS: non-commercial, and it bars training commercial methods on the dataset (amass.is.tue.mpg.de/license.html). CoMotion weights: research only (LICENSE_MODEL.md). GVHMR code: non-commercial (LICENSE). WHAM code: MIT, but it requires SMPL. CameraHMR code and pseudo-GT: research purposes (abstract). InterHand2.6M: CC BY-NC 4.0. Human-Art: non-commercial authorisation. MediaPipe model card: Apache-2.0.",
+   "evidence": "Each licence text was read in full or in the relevant part, as listed in sources. Round 1's summary of SMPL, AMASS, NLF, GEM and BEDLAM is consistent with these texts; BEDLAM and Sapiens were not re-read this session.",
+   "sources": [
+    "smpl.is.tue.mpg.de/modellicense.html and license.html (read)",
+    "spec.is.tue.mpg.de/license.html (read; SMPL bodies generated with SPEC may be distributed under the SMPL Body licence)",
+    "amass.is.tue.mpg.de/license.html (read)",
+    "apple/ml-comotion LICENSE_MODEL.md (read)",
+    "zju3dv/GVHMR LICENSE (read)",
+    "yohanshin/WHAM LICENSE (read)",
+    "facebookresearch/InterHand2.6M LICENSE (read)",
+    "MediaPipe BlazePose GHUM 3D model card (read in full)"
+   ],
+   "for_us": "This decides the video track more than any model result. Every SMPL-based estimator, and every estimator trained on AMASS, BEDLAM or non-commercial sets, is a research oracle: it may guide timing and checking, but its output should not become committed clip data unless the user accepts that risk. The clean list is short: MediaPipe (Apache-2.0 model card), Apple Vision (system framework), and CMU mocap (finding 10).",
+   "potential": "high",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "Decision-critical and needs the user's call. Not checked: whether joint angles derived from a research-only model count as a derivative under these terms. That is a legal question."
+  },
+  {
+   "title": "CMU Graphics Lab mocap: the one verified commercially usable third-party motion source",
+   "what": "The CMU Graphics Lab database's home page says its data is free for all uses, may be included in commercially sold products, may not be resold directly even in converted form, and asks for a citation and an acknowledgement. Format: ASF skeleton plus AMC joint motion in Euler angles, with length scaled by 0.45 (FAQ). The lab's Vicon cameras record at 120 Hz (info and FAQ pages).",
+   "evidence": "Home, FAQ, info and tools pages read. The AMC frame rate per file was not checked. That the skeleton has toe joints is background knowledge, to verify in an ASF file.",
+   "sources": [
+    "mocap.cs.cmu.edu home page (read)",
+    "mocap.cs.cmu.edu FAQ and info pages (read)",
+    "mocap.cs.cmu.edu tools page (read)"
+   ],
+   "for_us": "Joint Euler angles feed a rotation-based converter directly, which round 1 recommended. It is a licence-clean source for a dev lifter (finding 1), for key-selection tests (finding 6), and for timing studies. Limits: 2000s-era capture, mostly everyday and locomotion motion, and no contact labels. The site text is a statement, not a formal licence, so the user should decide whether to confirm it with CMU before any shipped use.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None against the rules: rule 9 covers sounds, not motion. This is a candidate answer to the open question on third-party motion data, pending the user's decision."
+  },
+  {
+   "title": "MediaPipe Pose: our current source, its Apache-2.0 model card, and what its 3D really is",
+   "what": "The Pose Landmarker (BlazePose GHUM 3D) outputs 33 keypoints, including ankles, heels and foot index per foot (no small toe), plus world landmarks (docs list). The model card (April 2021, read in full) says z is up to scale, not metric, and comes from a synthetic GHUM model fitted to 2D. It is licensed Apache 2.0. Out of scope: people beyond about 4 m, heads not visible. It needs a 25 percent margin and tolerates 10 percent shift and 8 degrees roll. The BlazePose GHUM Holistic paper (arXiv 2206.11678, Table 1) reports 3D MAE of 36 mm (Heavy), 39 (Full) and 45 (Lite) against GHUM-fitted pseudo-labels, not mocap.",
+   "evidence": "Model card pages 1-4; docs landmark list; Table 1 and sec 3 of 2206.11678. Ground truth is GHUM-fitted, so the 3D error is self-referential.",
+   "sources": [
+    "MediaPipe BlazePose GHUM 3D model card (read in full)",
+    "developers.google.com MediaPipe Pose Landmarker docs (read)",
+    "arXiv 2206.11678 (Grishchenko et al.), Table 1, sec 3",
+    "dev/tools/ref_pose.py (read-only): heavy model, world landmarks in metres around the hips"
+   ],
+   "for_us": "ref_pose.py uses the heavy model's world landmarks in metres. Treat world scale as approximate: pose-to-clip's cm error checks consistency with the model's own 3D, not with reality. Keep MediaPipe as the clean base, and check its heel points before trusting the foot channels. Correct round 1's count: MediaPipe has six foot points (ankle, heel and foot index per foot), not four.",
+   "potential": "medium",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None. This corrects how we read our current source."
+  },
+  {
+   "title": "Apple Vision 3D body pose: ankles and wrists only, no toes or hands; height needs a reference",
+   "what": "HumanBodyPose3DObservation.JointName has 17 cases: centerHead, centerShoulder, left and right ankle, elbow, hip, knee, shoulder and wrist, root, spine, topHead (Apple docs). bodyHeight in metres comes from one of two techniques: measured with LiDAR depth, or from a reference height the app supplies (EstimationTechnique docs). cameraOriginMatrix gives the hip-to-camera transform.",
+   "evidence": "Apple docs read in full for the JointName list, the body-height properties and EstimationTechnique. Accuracy figures and on-device claims were not found.",
+   "sources": [
+    "developer.apple.com HumanBodyPose3DObservation (read)",
+    "developer.apple.com HumanBodyPose3DObservation.JointName (read)",
+    "developer.apple.com HumanBodyPose3DObservation.EstimationTechnique (read)"
+   ],
+   "for_us": "A macOS-only Swift reader could emit our JSON shape, but its feet give ankles only (no heel or toe), which is the weakest part of our pipeline. The spine joints help the torso. Low priority next to MediaPipe's heel points and a FootMR-style lifter.",
+   "potential": "low",
+   "confidence": "high",
+   "cost": "small",
+   "conflicts": "None. Round 1's on-device and metric-height claims remain unverified or only conditionally true."
+  },
+  {
+   "title": "Capture conditions move reference quality more than estimators do",
+   "what": "Human from Blur (arXiv 2303.17209) defines blur rate (Eq. 12) as the union of sub-frame silhouettes over the first silhouette, minus one. It exceeds 1 when a body moves more than its own size within one exposure. Its test-time fit runs 200 Adam iterations at learning rate 0.01 on a 12 GB GPU (sec 3.3) and assumes a static camera. CameraHMR (arXiv 2411.08128, sec 1) says weak-perspective or default-intrinsic fitting biases 3D, especially for wide-angle images and extreme viewing angles. CoMotion takes intrinsics as input (sec 3).",
+   "evidence": "Human from Blur Table 1 (synthetic, MPJPE mm): blur 0.05-0.1, 56.3 vs 70.0 for the METRO initialisation; blur 0.9-1.1, 140.5 vs 146.4. Table 3 (real B-AIST++): at average blur 0.27, 69.1 vs 52.3 mm for AfB, so it loses at low blur; it wins at the 3-frame average (81.4 vs 87.3).",
+   "sources": [
+    "arXiv 2303.17209 (Zhao et al.), sec 3, sec 3.3, sec 4.1-4.4, Eq. 12, Tables 1-3",
+    "arXiv 2411.08128 (Patel and Black, CameraHMR), sec 1 and abstract (read in part)",
+    "arXiv 2504.12186, sec 3 (intrinsics input)"
+   ],
+   "for_us": "The practical lever is capture, not de-blurring. Film references at 120 or 240 fps with a short exposure and a fixed phone, keep the focal length from the file metadata, and pick the sharpest keys. A 30 fps reference cannot measure a 2-frame strike. Keep the game at 60 fps: this is capture, not playback.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None with rules 8 or 10. Asks the user to film references, which is their decision."
+  },
+  {
+   "title": "Anime and stylised inputs: no ground-truth 3D result, and the closest tool's own study is weak",
+   "what": "VidAnimator (arXiv 2508.01878) maps one-camera human video onto stylised 3D characters: a MoCap step (DeepMotion), skeleton-free transfer, and user-driven keyframe and joint editing with six degrees of freedom per joint. Its user study (N = 30, 7-point Likert) gives similarity 4.30 vs 4.03 and smoothness 4.48 vs 4.00 for refined vs baseline (sec 7.1, paired t-test, alpha 0.05). Participants said the pose editor needs excessive manual work (sec 7).",
+   "evidence": "Section 7.1 numbers. No accuracy metric or ground truth in the paper. Several searches for anime or cartoon 3D pose ground truth returned nothing usable (see gaps).",
+   "sources": [
+    "arXiv 2508.01878 (Ye et al., VidAnimator), HTML version, sec 6-7",
+    "arXiv search results for anime and illustrated character pose (none relevant)"
+   ],
+   "for_us": "Confirms the author-in-loop pattern (video to keys to edit) but with small effects and no accuracy measure. Anime footage: keep as a timing reference only, and ask the user before any use beyond personal study, since its copyright is unresolved. Film the performer in our own dark, rim-lit look instead.",
+   "potential": "low",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Copyright of third-party anime footage: ask the user first."
+  }
+ ],
+ "corrections_to_round1": [
+  "Apple Vision: round 1 said the feet and wrists are in the joint list if the list has them. The list has ankles and wrists only: no toes, heels or hands (Apple JointName docs). The feet half of that test fails.",
+  "Apple bodyHeight: round 1 treated it as a metric height from the image. Per Apple's EstimationTechnique docs it is metric only when LiDAR measures it or the app supplies a reference height.",
+  "MediaPipe foot points: round 1 said only four. The 33-point layout has six foot points (ankle, heel and foot index per foot), with no small toe (Pose Landmarker docs). RTMW also has six (big toe, small toe, heel per foot), so the count is equal but the content differs.",
+  "MediaPipe world coordinates: round 1 treated them as metres. The model card says z is up to scale, not metric, and comes from a synthetic GHUM fit. Its licence (Apache-2.0) was not read in round 1; it is now read and confirmed as clean.",
+  "RTMW licence: round 1 called RTMW a clean candidate on a third-party card. The MMPose code is Apache-2.0, but training includes InterHand2.6M (CC BY-NC 4.0) and Human-Art (non-commercial use only), so the weights are not clean.",
+  "WHAM licence: MIT for the code is correct, but the pipeline needs SMPL (non-commercial research) and trains on AMASS, and the paper's abstract says the code is for research purposes.",
+  "GVHMR licence: round 1 said the checkpoint licence is not stated. The code licence is non-commercial research, with a clause requiring open-source modifications and separate commercial terms. The checkpoint licence itself remains unread.",
+  "CoMotion: weights were unread in round 1. Apple's research-only model licence now read: it excludes commercial products or services, and derivatives carry the same limit. Not a shipping candidate.",
+  "GVHMR 28 percent: confirmed (WA-MPJPE100 on RICH 109.9 to 78.8 mm). But the foot-sliding gain is small (3.3 to 3.0 mm RICH; 4.4 to 3.5 mm EMDB), so the foot benefit is minor compared with the global trajectory gain.",
+  "Human from Blur: round 1 presented it as blur robustness. Its own real-data result (B-AIST++, Table 3) loses to AfB at low blur (69.1 vs 52.3 mm PA-MPJPE). It wins only at the highest blur, and its synthetic errors run 56 to 140 mm.",
+  "CameraHMR: round 1's 'close range' bias is not in the paper. Sec 1 names wide-angle images and extreme viewing angles.",
+  "SMPL-Body CC BY 4.0 for the shape-less subset: confirmed against the SMPL licence page. The full SMPL model remains academic-research only."
+ ],
+ "questions_for_user": [
+  "Third-party motion: the CMU mocap site says its data may go into commercially sold products (no direct resale), while AMASS and SMPL are research-only. Do you want CMU as the one clean reference source, and should we confirm its terms with CMU in writing before any shipped use?",
+  "Gate for the video track: are offline, dev-only research-licence tools (GVHMR, WHAM, CoMotion, FootMR, RTMW with non-commercial data) acceptable for reference analysis, timing and checking, provided nothing derived from them ships? This decides which findings can touch shipped content.",
+  "Filming: would you shoot reference performances at 120 or 240 fps with a fixed phone, focal length kept in the file metadata? That is the cheapest quality step the evidence supports, and it is your call."
+ ],
+ "gaps": "Read in full: FootMR, RTMW, BlazePose GHUM Holistic, the MediaPipe model card, the CoMotion model licence, the SMPL and AMASS licence pages, the Apple JointName and EstimationTechnique pages, the CMU site pages. Read in main sections (not every appendix): GVHMR, WHAM, CoMotion, UnderPressure, Human from Blur, SIDQL. Skimmed only: CameraHMR and PromptHMR (introductions), VidAnimator (sections 6-7 via grep), Goel et al. 2025 (introduction and method). Not found or not done: (1) no anime or cartoon 3D pose ground truth or lifting benchmark in any search; (2) no primary text for Kovar et al. 2002 (footskate cleanup) or Assa et al. 2005 (action synopsis) was reached: their ideas are only described in the sources above; (3) no classic RDP-style keyframe-reduction paper was reached, only SIDQL; (4) no independent accuracy study of MediaPipe or Apple 3D against marker mocap was found; (5) not checked: the UnderPressure dataset and code licence, the GVHMR checkpoint licence, the PromptHMR licence, the BEDLAM licence, the Sapiens-2B licence (round 1 says CC BY-NC 4.0, not re-read), the UBody, H3WB and DNA-Rendering licences, the Mixamo terms (the archived FAQ has no licence text), the CMU ASF toe joints and AMC frame rate, the CoMotion and GVHMR README claims from round 1, and whether Apple's 3D API runs on-device as round 1 claimed; (6) seen in search results but not read: CleanMDM (arXiv 2610.05411) and StableMotion (arXiv 2505.03154), both motion-cleanup papers; (7) DuckDuckGo returned 403 on three queries and rate limits hit several others, so search coverage is thinner than the brief's 12-plus; 16 search queries ran (listed in searched), and 14 primary documents were read or read in substantial part.",
+ "searched": [
+  "websearch.py (DuckDuckGo, Marginalia fallback, archive.org): 'Footskate cleanup motion capture Kovar' (results: Gleicher reading lists and a thesis citing Kovar et al. 2002; the paper itself not reached)",
+  "websearch.py: 'Footskate cleanup for motion capture editing Kovar Schreiner Gleicher 2002'; 'Action synopsis pose selection and illustration Assa Caspi Cohen-Or 2005'; 'animation curve keyframe reduction tolerance motion capture data reduction Douglas-Peucker' (DuckDuckGo 403, no results)",
+  "websearch.py: 'Assa Caspi Cohen-Or action synopsis key poses motion SIGGRAPH 2005'; 'motion capture keyframe reduction curve simplification animation tolerance Lee 1999 hierarchical'; 'anime character 3D pose estimation from anime video motion capture'; 'MediaPipe BlazePose 3D accuracy validation against Vicon marker motion capture' (rate limited, no results)",
+  "papers.py (arXiv, Europe PMC; OpenAlex rate limited): 'Footskate cleanup for motion capture editing' (UnderPressure 2208.04598, StableMotion 2505.03154, CleanMDM 2610.05411)",
+  "papers.py: 'action synopsis pose selection illustration motion capture key poses'; 'animation keyframe reduction curve fitting error bound motion data'; 'cartoon anime character 2D pose estimation keypoint dataset' (no relevant hits)",
+  "papers.py: 'MediaPipe pose validity 3D joint angles motion capture agreement' (FootMR 2603.09681; Europe PMC validation studies); 'zero-shot pose transfer unrigged stylized 3D characters' (arXiv 2306.00200 and skeleton-free pose transfer); 'keyframe reduction motion capture' (SIDQL 2407.00925)",
+  "papers.py abstracts: 'Improving 3D Foot Motion Reconstruction in Markerless Monocular Human Motion Capture'; 'SIDQL keyframe extraction motion reconstruction motion capture'; 'Generative Motion Infilling From Imprecisely Timed Keyframes' (2503.01016); 'Zero-shot Pose Transfer for Unrigged Stylized 3D Characters' (2306.00200)",
+  "papers.py: 'anime illustrated character human pose estimation transfer to 3D'; 'motion blur robust 3D human pose estimation fast motion video' (no relevant hits)",
+  "papers.py: 'BlazePose MediaPipe evaluation 3D keypoint error mm compared to motion capture' (found BlazePose GHUM Holistic arXiv 2206.11678); 'MediaPipe pose world landmarks accuracy gait kinematics validation' (no direct hits)",
+  "page.py full text: arXiv 2407.08634 (RTMW); 2409.06662 (GVHMR); 2312.07531 (WHAM); 2504.12186 (CoMotion); 2208.04598 (UnderPressure); 2303.17209 (Human from Blur); 2411.08128 (CameraHMR, intro); 2504.06397 (PromptHMR, intro); 2508.01878 (VidAnimator, HTML); 2603.09681 (FootMR); 2407.00925 (SIDQL); 2503.01016 (Goel et al. 2025); 2206.11678 (BlazePose GHUM Holistic)",
+  "Licence and terms fetched: github apple/ml-comotion LICENSE.md and LICENSE_MODEL.md; zju3dv/GVHMR LICENSE; yohanshin/WHAM LICENSE; open-mmlab/mmpose LICENSE and projects/rtmpose README; facebookresearch/InterHand2.6M LICENSE; IDEA-Research/HumanArt README and LICENSE; MediaPipe BlazePose GHUM 3D model card PDF; developers.google.com MediaPipe Pose Landmarker docs; smpl.is.tue.mpg.de license.html and modellicense.html; spec.is.tue.mpg.de license.html; amass.is.tue.mpg.de license.html",
+  "Apple developer docs: HumanBodyPose3DObservation (.md), HumanBodyPose3DObservation.JointName (.md), HumanBodyPose3DObservation.EstimationTechnique (.md); joint3d and vnhumanbodyposeobservation pages 404 or not readable",
+  "mocap.cs.cmu.edu home, faqs.php, info.php, tools.php; mixamo.com FAQ (archived; no licence text)",
+  "Local read-only: dev/tools/ref_pose.py (MediaPipe heavy model, world landmarks), dev/tools/pose-to-clip.mjs header, js/rig.js channel list (rg); no scenario, browser or run tool used; no repo file edited"
+ ]
+}

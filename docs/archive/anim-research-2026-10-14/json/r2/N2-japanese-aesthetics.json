@@ -1,0 +1,221 @@
+{
+ "track": "N2-japanese-aesthetics",
+ "summary": "Japanese performance sources (Kyogen hakobi, kendo strikes, Noh jo-ha-kyu, kabuki mie, judo maai, Japanese limited animation) give three rules that fit our constraints. (1) A hold should be loaded, not frozen: Kyogen's \"still body\" keeps the knees bent and the centre of gravity low while force is still pushed into the floor. This is the body-only hold the user asked for, at full frame rate. (2) Tempo is not a clock: performers did not scale durations with the music, and they changed stride length instead. This supports the no-slow-motion rule. (3) Strikes are timed by the foot lift and the upswing, and by an impact-peak definition that the orchestrator's round-1 \"contact after the blade slowed\" finding fails. Jo-ha-kyu gives a usable step-duration curve, and mie gives a sound-cued freeze. The evidence is small-sample (3 to 20 people, one piece each) and mostly descriptive. No source gives a validated hold duration for a mie or a finisher. Nothing here is a breakthrough alone; the still-body hold and the strike-timing lint are the strongest candidates. Six primary sources were read in full (Morita 2014, Murase 2017, Yoshioka 2012, Gahabka 2019, Lim 2019, Kawai 2021), plus the English abstract and partial body text of Matsunaga 2016. Two leads (Dong et al. 2019/2021) could not be read.",
+ "findings": [
+  {
+   "title": "Still body: a hold is loaded, not frozen (Kyogen hakobi)",
+   "what": "In hakobi (the sliding walk) the stillness comes from loaded legs. Averaged over cycles, the centre of gravity sits 7.7 cm below upright standing, vertical CG travel is only 1.4 cm, and the knee angle is almost constant from 0 to 50% of the cycle. Hip work is positive (19.7 J, propelling the body). Knee power is near zero or negative (holding CG low), and ankle work is about 0.6 J. The average push force during the slide is 53 N, and the two actors who started training at 5 and 6 pushed 62 and 71 N, versus 27 N for the one who started at 20. The authors call the body 'still', but the legs are holding force against gravity; the Noh Wikipedia article (secondary) says that even when stopped the body is not resting, forces are balanced and the body is under extreme tension.",
+   "evidence": "Yoshioka, Ueda, Y. Morita, T. Morita, Fukashiro (2012), Journal of Trainology 1:10-13 (DOI 10.17338/trainology.1.1_10), Results pp.11-12, Discussion p.13. Three male actors, 200 Hz motion capture, 1000 Hz force plates, 6 Hz Butterworth filter, inverse dynamics. Two valid trials per actor.",
+   "sources": [
+    "Yoshioka et al. 2012, J Trainology 1:10-13, Results pp.11-12, Discussion p.13 (https://doi.org/10.17338/trainology.1.1_10)",
+    "ja.wikipedia \u80fd\u697d (secondary, cached at scratchpad/n2/noh_ja.txt, stillness passage)"
+   ],
+   "for_us": "Author a body-only hold at full frame rate: hold the knees bent and the hips low, and keep a small load-bearing motion (a low-amplitude sway, foot pressure) instead of freezing the key. This is the route to the approved body-only freeze without slow motion and without stepping on twos. Build it as hold channels on the rig (constant knee flexion, low hip height) plus an optional residual sway, then check that untouched clips keep their fingerprint.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None with rules 2, 4 or 8. The measurements come from walking, so transfer to a fighting hold is an inference that needs a test on one move."
+  },
+  {
+   "title": "Tempo is not a clock: keep natural timing, change the stride",
+   "what": "When the music was halved (T-Slow), actor A's hakobi took 9.37 s rather than the 12.0 s that proportional scaling predicts. When the music was doubled (T-Fast) it took 3.56 s rather than 3.0 s. The other three actors show the same convergence toward their normal-tempo durations. Performers also changed stride length rather than step count to fit a smaller stage area.",
+   "evidence": "Morita, Oda, Morita (2014), Int J Hum Cult Stud 24:204-216, Table 2 (p.208), Section 4.1-4.2, Discussion (pp.211-212). Four actors, one Ko-Mai piece, 30 fps video (33 ms resolution), two sessions.",
+   "sources": [
+    "Morita et al. 2014, Int J Hum Cult Stud 24:204-216, Table 2 p.208, Section 4.2 and Discussion pp.211-212"
+   ],
+   "for_us": "This backs the no-slow-motion rule from a performance tradition. A slower or heavier variant of a move should be authored at natural timing with longer reach or a longer stride, not by a global time-scale knob. A time-scale version of an approved clip would produce the feel that the performers avoid. Any change to approved moves still needs a flag.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. It reinforces rules 2 and 4 and does not touch rule 8."
+  },
+  {
+   "title": "Jo-ha-kyu as a step-duration curve (hakobi)",
+   "what": "Within hakobi, the step that loses the most time relative to the previous step is step 2 (13 of 24 performances) or step 3 (10 of 24). The last step is always the one that gains the most time (24 of 24), so the walk accelerates into step 4, holds top speed, and stops with a longer final step. The share of time per step, plotted on a semi-log axis against position in the walk, fits y = a*ln(x) + b, with a between about -0.08 and -0.155 and R-squared mostly 0.88 to 0.99 (a few 0.66 to 0.79).",
+   "evidence": "Morita et al. 2014, Section 4.3.2 (Table 4, p.209), Section 4.3.3 (Table 5 and Fig. 5, p.210). Four actors, one piece, 8-10 steps per walk, descriptive fit only.",
+   "sources": [
+    "Morita et al. 2014, Int J Hum Cult Stud 24:204-216, Sections 4.3.2-4.3.3, Tables 4-5, Fig. 5"
+   ],
+   "for_us": "A procedural run-up or approach curve: the author sets three numbers (log slope, the step where top speed arrives, and the final stretch), and the step timing follows. This is a procedural hybrid, the type the user has approved most often. It would replace hand-keyed sprints (Vee's sprint was rejected in five rounds) rather than add to them. Keep it off parries and the Wall.",
+   "potential": "medium",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "The log fit is descriptive, from four people. Whether the final stop reads as jo-ha-kyu or as a plain stop is covered in the kyu finding below."
+  },
+  {
+   "title": "Strike timing: foot lift leads, the upswing separates the players, the downswing does not",
+   "what": "In 20 university kendo players striking men from an LED cue, the mean time from light to strike was 1.031 s (SD 0.105, range 0.801 to 1.172 s). Right-foot lift time correlated with strike time (r=0.759, p<0.001), as did the centre-of-gravity velocity (r=-0.748) and the peak downswing angular velocity of the shinai (r=-0.678). Rank correlated with reaction time (r=0.651), upswing time (0.577) and total strike time (0.620), but not with downswing time (r=-0.154, n.s.). Faster players lifted the front foot quickly and pushed off the back foot harder. Slower players shifted weight back and forth before lifting.",
+   "evidence": "Murase, Horiuchi, Sumi, Horiyama, Sakurai (2017), Int J Sport Health Sci 15:36-45. Table 1 (p.38), Sections 3.2.1-3.2.2 (pp.40-41), Section 4.2.1 (pp.43-44). Vicon 250 Hz, force plates 1000 Hz, 20 players, 2.3 m strike distance. The authors note the study used a static LED-cued setting rather than a live match (pp.44-45).",
+   "sources": [
+    "Murase et al. 2017, Int J Sport Health Sci 15:36-45, Table 1 p.38, Sections 3.2.1-3.2.2 pp.40-41, Section 4.2.1 pp.43-44"
+   ],
+   "for_us": "For enemy tiers, vary the foot-lift lead and the upswing size rather than the blade speed, since the upswing is where rank shows up. For hero and enemy strikes, the foot leads and the blade follows. Check this with pose-read: the front-foot lift should come before the blade's upswing.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "Measured in a static cued setting, not a fight. The authors say so themselves."
+  },
+  {
+   "title": "Contact at the peak of blade speed, not after it",
+   "what": "Murase et al. define the strike instant as the frame before the shinai's angular velocity turns negative, and they state that the blade's velocity drops rapidly from impact onward. Read literally, the blade is still at its peak right up to contact. The round-1 digest reports that contact keys landed after the blade had already slowed on 15 of 17 attacks. The kendo definition supports pose-read's existing peak-before-contact check and suggests making it a hard lint.",
+   "evidence": "Murase et al. 2017, Section 2.5.1 (p.39: strike instant defined one frame before angular velocity goes negative), Section 2.5.2 (p.39: no smoothing after impact because of the rapid decrease in shinai velocity). I did not read the figure that shows blade speed around the strike, so the reading is medium confidence.",
+   "sources": [
+    "Murase et al. 2017, Section 2.5.1-2.5.2 (pp.39)"
+   ],
+   "for_us": "Set contact at the peak of blade speed in each strike clip and lint it at 60 Hz (16.7 ms resolution). The check is cheap and directly testable. It needs no freeze: the blade stays at speed through contact.",
+   "potential": "high",
+   "confidence": "medium",
+   "cost": "small",
+   "conflicts": "None. The kendo data is for a shinai, not a katana, so the blade-speed profile may differ."
+  },
+  {
+   "title": "Tame: a deliberate delay before the next step, not a slow step",
+   "what": "In hakobi, the start of the second step is sometimes held after the first step has been put down. The offsets in Table 6 run from -0.53 s to +0.76 s, with many within about 0.2 s of zero, measured at 30 fps. The paper defines tame as a little delay, called ma, before the next movement (footnote 3).",
+   "evidence": "Morita et al. 2014, Table 6 (p.211), Discussion (p.213), footnote 3 (p.214). Leg movement only, four actors, one piece.",
+   "sources": [
+    "Morita et al. 2014, Table 6 p.211, Discussion p.213, footnote 3 p.214"
+   ],
+   "for_us": "A per-channel onset offset: after an anticipation or a weight shift, hold a limb for roughly 100 to 200 ms before the next limb moves. This is an expressive ma that replaces a few hand-typed kinetic-chain delays. The numbers come from legs in one piece, so they need checking on arms and the blade.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Maai: engagement distance expressed through the opponent's body",
+   "what": "Kano Jigoro's judo term for distance is taken from kendo's issoku itto no maai (the one-step, one-cut engagement distance) (Gahabka 2019, footnote i). The Big 6 throws are specified by where the body meets the opponent: back at the opponent's navel, chest close, buttocks below the hips (Table 1). The English Wikipedia article on ma (secondary) describes it as a perceived gap rather than a physical one.",
+   "evidence": "Gahabka (2019), judo breathing and maai study (Kyoto Women's University), Table 1 p.7, footnote i p.9. One wrestler, qualitative, with self-reports. Venue not identified in the manuscript.",
+   "sources": [
+    "Gahabka 2019, Table 1 p.7, footnote i p.9 (manuscript in scratchpad/n2/pdf/judo_maai_2019.txt)",
+    "en.wikipedia Ma (negative space) (secondary)"
+   ],
+   "for_us": "Author spacing as relation keys: distance from a landmark of the opponent (hip, chest, shoulder), not world coordinates. In co-op, compute it from both fighters' rig positions, as rule 11 requires.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "The breath as a tell (weak evidence)",
+   "what": "In one wrestler's observations (fifth dan, n=1), the opponent's deep inhale marked the moment before a throw. Holding his own breath stiffened the body and made him wait too long, while exhaling as the throw was made felt like a larger range of motion (self-report). The study is qualitative.",
+   "evidence": "Gahabka (2019), Section 3.2 (Observation 3, bout 2) and the questionnaire responses. n=1, self-reported.",
+   "sources": [
+    "Gahabka 2019, Section 3.2, bout-by-bout notes (scratchpad/n2/pdf/judo_maai_2019.txt)"
+   ],
+   "for_us": "A readable enemy tell: a chest inhale (the chest channel) just before a strike, and a rigid hold when a fighter is tense. This is a feel option to test, not a number to ship.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None."
+  },
+  {
+   "title": "Japanese limited animation: speed from timing and cut, not from body exaggeration",
+   "what": "Japanese limited animation ran at 8 or fewer frames per second, against 12 to 24 for the US tradition (Table 2). In Atom and One Punch Man 2, the sense of speed in fights came from timing and camera framing, not from exaggerated movement (Section 5.2). Slow in and slow out was ignored in both the US and the Japanese examples (p.391). Anticipation was missing from Atom and One Punch Man 2.",
+   "evidence": "Lim (2019), Journal of Digital Convergence 17(8):385-392, DOI 10.14400/JDC.2019.17.8.385. Four clips analysed against Disney's 12 principles. Qualitative. The paper gives Atom's date inconsistently (1952 and 1963).",
+   "sources": [
+    "Lim 2019, J Digital Convergence 17(8):385-392, Table 2 pp.387-388, Section 5.2 and Table 3 p.391, Conclusion p.392"
+   ],
+   "for_us": "This supports perceived speed over simulation through timing and camera, which is the approved approach. The tradition's holds are per-element stepping, the opposite of rule 8 (standard frame rate), so only the principle transfers, not the stepping.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "Rule 8. The tradition uses on-twos holding, which we do not adopt."
+  },
+  {
+   "title": "Kyu: a fast, tense rush or a sharp stop (the sources disagree)",
+   "what": "Matsunaga et al. (AIJ 2016) describe Noh's jo as light, ha as delicately undulating at moderate speed, and kyu as very fast and tense, with the tempo rising (most clearly in the kuse). Morita et al. (2014) read kyu as the final step decelerating into a stop, and the Noh Wikipedia article (secondary) says the dance stops sharply (pitari to tomaru). The two readings disagree.",
+   "evidence": "Matsunaga, Yabuki, Kameyama, Fukuda (2016), Journal of Architecture and Planning (AIJ) 81(728):2317-2326, DOI 10.3130/aija.81.2317, English abstract (the Japanese body text did not extract from the PDF). Morita 2014, Section 4.3.2 and Discussion p.212.",
+   "sources": [
+    "Matsunaga et al. 2016, AIJ 81(728), English abstract (https://doi.org/10.3130/aija.81.2317)",
+    "Morita et al. 2014, Section 4.3.2 and Discussion p.212",
+    "ja.wikipedia \u80fd\u697d (secondary)"
+   ],
+   "for_us": "A design choice rather than a fact. For finishers, kyu can be a fast, tense rush into contact or a sharp stop after a slowing run. Pick per move with the user.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "Needs a decision from the user (see questions)."
+  },
+  {
+   "title": "Mie: a sound-cued freeze with a floor stamp (no duration in any primary source)",
+   "what": "Mie is a strong pose that the actor reaches and holds for a moment (English Wikipedia, Mie (pose), secondary). The Genroku mie stamps the floor with the front foot. The clapper (hyoshigi, or tsuke) is struck to accent movement and sound (Japanese Wikipedia, Kabuki, secondary). Japanese Wikipedia describes the mie as the stop-motion technique of film. Tezuka used the same device in Atom, stopping movement at emotional peaks (Lim 2019, Section 3, p.387, qualitative). No source I could open gives a hold duration for a mie.",
+   "evidence": "English Wikipedia Mie (pose) (secondary, read in full); Japanese Wikipedia Kabuki (secondary, cached, mie and tsuke passages); Lim 2019 p.387.",
+   "sources": [
+    "en.wikipedia Mie (pose), read in full (secondary)",
+    "ja.wikipedia \u6b4c\u821e\u4f0e (secondary, cached at scratchpad/n2/kabuki_ja.txt)",
+    "Lim 2019 p.387"
+   ],
+   "for_us": "A finisher hold: a stamp at the start of the freeze, a body-only hold on loaded legs (finding 1), and a sound cue on the stamp. Hold length is left to the user's eye. A body-only hold does not break rule 4 (no shared slow motion). Whether it falls under rule 2's 55 ms cap is the open question.",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "Rule 2's 55 ms cap applies to parries. Whether a finisher hold counts as a freeze is the user's call (QUESTIONS 139)."
+  },
+  {
+   "title": "Dong et al.: jo-ha-kyu and squash-and-stretch in computer motion (lead, not read)",
+   "what": "Dong, Chen, Cai, Nakagawa, Higaki, Asai (2019), 'Robot motion design using bunraku emotional expressions: focusing on Jo-Ha-Kyu in sounds and movements', Advanced Robotics 34(5):299-312, DOI 10.1080/01691864.2019.1703811. Dong et al. (2021), 'Affective Robot Motion Design with 3D Squash and Stretch Using Japanese Jo-ha-kyu Principles in Bunraku', ACM SIGGRAPH 2021 Talks, DOI 10.1145/3450623.3464669. These are the nearest published precedents for applying jo-ha-kyu to computer motion. Neither full text was reachable (Taylor and Francis and ACM both returned 403); only Crossref metadata was read.",
+   "evidence": "Crossref metadata only (titles, authors, venues, DOIs). The paper is cited in the ICAROB 2021 paper (Kawai et al., ref. 3).",
+   "sources": [
+    "https://doi.org/10.1080/01691864.2019.1703811",
+    "https://doi.org/10.1145/3450623.3464669"
+   ],
+   "for_us": "Next step: obtain the papers through library access and check whether the method is parameter-based. If so, it is a second source for the step curve (finding 3) and the kyu choice (finding 10).",
+   "potential": "medium",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None known. Unread, so the claims are unverified."
+  },
+  {
+   "title": "Hit-stop as perceived impact in VR (lead, not read)",
+   "what": "'Realistic Impact Perception in Multi-User VR Tennis: Enhancing UX through Hit-Stop and Modification of Others' Movement', SIGGRAPH Asia 2024 Emerging Technologies, DOI 10.1145/3681755.3688941. Only the Crossref title was read; ACM returned 403.",
+   "evidence": "Crossref title only.",
+   "sources": [
+    "https://doi.org/10.1145/3681755.3688941"
+   ],
+   "for_us": "A measured hit-stop study could test the body-only freeze of finding 6 against perceived impact. Unread, so no finding is taken from it.",
+   "potential": "low",
+   "confidence": "low",
+   "cost": "small",
+   "conflicts": "None known."
+  }
+ ],
+ "gaps": "Search: the WebSearch tool was unusable (the websearch.py HTTP 403 twice, then a timeout). Nothing was routed around the limit by scraping search engines. Searches that returned results came from Crossref, the J-STAGE API, the Wikipedia search API, the YouTube results page and arXiv. OpenAlex and Crossref returned HTTP 429 repeatedly, so several queries failed (jo-ha-kyu, mie, Tezuka, pause perception, Oda and Genda kabuki motion capture). The J-STAGE searches for mie, kabuki motion capture, kendo timing, ma and Noh kata returned nothing.\n\nNot read: Dong et al. 2019 and 2021 (Taylor and Francis and ACM both 403); the SIGGRAPH Asia 2024 VR hit-stop paper (ACM 403); the Morishita 2002 review (J-STAGE abstract only, DOI 10.3951/sobim.26.132); the Oda and Genda kabuki motion-capture study (cited in ICAROB, not found); the Juice It or Lose It talk transcript (YouTube captions returned HTTP 429 three times and I gave up; the transcript module is not installed).\n\nPartial: the Matsunaga et al. 2016 AIJ paper. I read the English abstract, and the PDF text extraction (a PDFKit tool I compiled in scratchpad/n2) is garbled for the Japanese body, so no numbers from its body are used.\n\nDead ends: the ja.wikisource Fushikaden page and the ja.wikipedia \u898b\u5f97 page both returned 404, so Zeami's own text was not read; the jo-ha-kyu passage is taken from Morita 2014, which quotes Zeami. The ICAROB 2021 paper (Kawai et al.) is a stage-structure study that states it does not analyse actors' body actions (p.179), so it has no mie timing. The kabuki_2004.pdf in the cache is a J-STAGE 500 error page.\n\nFull primary reads (six): Morita et al. 2014, Murase et al. 2017, Yoshioka et al. 2012, Gahabka 2019, Lim 2019, Kawai et al. 2021 (low relevance). Secondary only: the English Wikipedia Mie (pose) and Ma (negative space) pages, and the cached Japanese Wikipedia articles on Kabuki and Noh.\n\nBrowser: I opened the Browser pane once by mistake (a navigate to tandfonline, which the brief forbids) and closed it at once. Nothing was read through it.\n\nCache: scratchpad/n2 already held files from an earlier pass of this track (timestamps 16:26 to 16:43). I re-read its primary texts and fetched the Trainology and AIJ PDFs myself. The Hakobi text is the cached extraction, not re-extracted from the PDF.\n\nEvidence quality: every Japanese source here is small-n. Morita used 4 actors and one piece at 30 fps. Murase used 20 university players in a cued static setting. Yoshioka used 3 actors. Gahabka is n=1. Lim is qualitative on 4 clips. No source gives a validated hold duration for a sword strike, a mie or a finisher, and no source measures ma as a perceived gap.\n\nLicence: no motion data was used, only published numbers. Trainology is free-access (Journal of Trainology, Active Aging Research Center). The other papers are used for research only.",
+ "questions_for_user": [
+  "For finishers, do you want kyu as a fast, tense rush into contact, or as a sharp stop after a slowing run? The Noh reading and the Hakobi reading disagree.",
+  "Does a mie-style hold on a finisher count under the 55 ms freeze cap, or is it a body-only hold outside it? QUESTIONS 139 asks this for kills; I would rather you decide than assume."
+ ],
+ "corrections_to_round1": [],
+ "searched": [
+  "websearch.py: kabuki mie pose held tsuke clapper timing (HTTP 403)",
+  "websearch.py: jo-ha-kyu tempo Zeami Noh pacing slow start acceleration abrupt end (HTTP 403)",
+  "websearch.py retry: kabuki mie pose held tsuke clapper (timeout)",
+  "papers.py: kabuki onnagata motion capture movement analysis (OpenAlex 429; arXiv results noise)",
+  "papers.py: hit stop freeze frame perceived impact game animation (OpenAlex 429; arXiv noise)",
+  "Crossref: Robot motion design using bunraku emotional expressions Jo-Ha-Kyu sounds and movement (found Dong 2019, 2021, SIGGRAPH 2019 talk)",
+  "Crossref: Kinetic features of sliding walk in Nogaku (found Yoshioka 2012, Trainology)",
+  "Crossref: hit-stop freeze frame game feel impact perception (found SIGGRAPH Asia 2024 VR hit-stop, Game Feel chapters)",
+  "Crossref: perceived duration of a pause in human motion (429)",
+  "Crossref: jo-ha-kyu Japanese rhythm movement analysis (429)",
+  "Crossref: kabuki mie pose (429)",
+  "Crossref: Tezuka limited animation Atom mie pose tension (429)",
+  "Crossref lookup: 10.3130/aija.81.2317 (Matsunaga 2016)",
+  "J-STAGE API: \u5e8f\u7834\u6025 (found Matsunaga 2016 AIJ, Morishita 2002 sobim review)",
+  "J-STAGE API: \u898b\u5f97 \u6b4c\u821e\u4f0e / \u898b\u5f97 (empty)",
+  "J-STAGE API: \u6b4c\u821e\u4f0e \u6240\u4f5c \u30e2\u30fc\u30b7\u30e7\u30f3\u30ad\u30e3\u30d7\u30c1\u30e3 (empty)",
+  "J-STAGE API: \u6bba\u9663 \u9593 \u52d5\u4f5c (empty)",
+  "J-STAGE API: \u5263\u9053 \u6253\u7a81 \u6240\u8981\u6642\u9593 (empty)",
+  "J-STAGE API: \u5e8f\u7834\u6025 \u52d5\u4f5c \u89e3\u6790 (empty)",
+  "J-STAGE API: \u80fd \u578b \u8eab\u4f53 \u52d5\u4f5c (empty)",
+  "J-STAGE API: \u80fd \u3059\u308a\u8db3 \u904b\u52d5\u5b66 (empty)",
+  "Wikipedia JA search API: \u898b\u5f97 \u6b4c\u821e\u4f0e (Kabuki and Kabuki dance pages)",
+  "Wikipedia EN search API: Ma Japanese concept interval; Mie (kabuki); Hit-stop video games",
+  "YouTube search: Juice it or lose it Jonasson Purho talk (found the talk; captions HTTP 429, gave up)",
+  "WebFetch: dl.acm.org/doi/10.1145/3450623.3464669 (403)",
+  "WebFetch: tandfonline abs 10.1080/01691864.2019.1703811 (403)",
+  "WebFetch: ja.wikisource \u98a8\u59ff\u82b1\u4f1d (404, twice)",
+  "WebFetch: ja.wikipedia \u898b\u5f97 (404, twice)",
+  "page.py: en.wikipedia Mie (pose) (read)",
+  "page.py: en.wikipedia Ma (negative space) (read)",
+  "page.py: J-STAGE AIJ 2016 and Trainology abstracts (read); Trainology PDF and AIJ PDF downloaded and text-extracted with a PDFKit tool"
+ ]
+}
