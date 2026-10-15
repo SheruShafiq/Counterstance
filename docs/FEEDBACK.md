@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-15 (chat): the animation loop, the live eye, Vee's moveset (CS-238)
+
+| # | The user | Status |
+|---|---|---|
+| FB-825 | "Are those stick figures still your eyes??" | **yes, owned**: the legs were judged from stick sheets; the drawn body hid what the sticks showed (her trousers) |
+| FB-826 | "I feel like a brekathrough in your eyes is all we need. You need to be able to understand motion and posing from every angle at every frame. With actual real models and fx. Those sheets of screenshots isn't enough." Then "Yes, go!" | **built** the live eye (dev/eye.js, dev/tools/eye.mjs: takes, shots, chronos, keys, words; 7dd608b) |
+| FB-827 | "Good work, can you further enhance your eye. What else could you use to further improve your understanding?" | **built** the impact timeline, the screen, the victim, the weight, effects off for the pose (17f281e); proposed the tracker on our renders, references side by side, a video with frame numbers, timing charts, a pose prior |
+| FB-828 | "if you analyse Vee's entire moveset, what do you see? What can be improved?" | **answered**: she sits through everything; cuts from the arms; freezes on a slowed blade; wind-ups as fast as cuts; no body takes the blow; freezes alike; a plank of a jump; clip craft (dev/refs/eye/) |
+| FB-829 | "Alright go for all of it, and account for some cool things codex is working on too, and all other existing trial things too maybe something similar has already existed or evolved" | **in progress** (CS-238): the cut's weight and every cut's fastest frame built first (Try options → Vee); embodied combat and the motion pass surveyed before the body work |
+| FB-830 | "Just because I have approved something doesnt mean its gods final words, theres always room for improvement. It just means that its at an acceptable or stable state." | **noted** (memory): approved = the baseline, improved as options beside it, never dulled in place; her outfit is open to an option |
+
 ## 2026-10-15 (chat): the sessions' tug of war, the disk, the references, the door
 
 | # | The user | Status |

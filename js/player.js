@@ -347,9 +347,20 @@ const Player = {
     else { const f = Cam.forward(_v1); this.yaw = Math.atan2(f.x, f.z); }
     this.anim.play(A[def.clip], 1);
   },
+  // Vee's held wind-up (CS-238, 2026-10-15; Try options → Vee → the cut's weight): the eye measured her wind-ups moving the blade nearly as
+  // fast as the cuts (the wheel 112 m/s against 133; slash1 71 against 78), so the cut never stood out from its preparation. Up to the key
+  // before the strike (the wind-up's extreme) the attack's clock and its clip run at 62%, then hold there two frames, then the strike at full
+  // speed: the hit window, the lunge and the swing's sound keep to the clip (they share the clock). About four frames longer to the hit.
+  windWarp(at, dt) {
+    const an = this.anim, c = an.clip;
+    if (at.wk === undefined) { const sT = strikeT(c), i = sT === null || !c ? -1 : c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6); at.wk = { base: an.speed, ext: i > 0 ? c.keys[i - 1].t : null, held: 0, clip: c }; }
+    const w = at.wk; if (w.ext === null || an.clip !== w.clip) return 1;
+    const k = an.clipT < w.ext - 1e-4 ? 0.62 : w.held < 0.034 ? 0.06 : 1; if (k === 0.06) w.held += dt;
+    an.speed = w.base * k; return k;
+  },
   stateAttack(dt, mv) {
     const at = this.attack, def = at.def;
-    at.t += dt;
+    at.t += dt * (this.hero === 'vee' && Variant.is('veeCut', 'weighted') ? this.windWarp(at, dt) : 1);
     if (def.plummet) return this.statePlummet(dt, at, def);
     if (!at.swung && at.t >= def.active[0] - 0.03) {
       at.swung = true;
@@ -460,10 +471,13 @@ const Player = {
     const an = this.anim, sT = strikeT(an.clip);
     // (Q163's A/B, 2026-10-15: on Vee's first slash, Try options → Vee → the frame a hit holds: the blade's fastest frame, where it reads as
     // speed, not the contact key just after it, where it has slowed; FF7 Remake's heavy hits, FB-787)
-    const pk = an.clip === A.slash1 && this.state === 'attack' && Variant.is('hitFrame', 'peak') ? peakT(an.clip, this.build) : null;
+    const pk = this.state === 'attack' && an.clip && (an.clip === A.slash1 && Variant.is('hitFrame', 'peak') || this.hero === 'vee' && Variant.is('hitFrame', 'all')) ? peakT(an.clip, this.build) : null;
     if (pk !== null) { if (an.clipT < pk && pk - an.clipT < 0.1) an.clipT = pk; }
     else if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
-    const stop = def.stop ?? (big ? 0.085 : 0.05), hs = Settings.get('hitstop');
+    let stop = def.stop ?? (big ? 0.085 : 0.05); const hs = Settings.get('hitstop');
+    // (the cut's weight, Vee: the light cuts' freeze shorter, the heavy ones' and the finishers' longer: the eye measured her string's at 3 to 6
+    // frames, light and heavy barely apart; Try options → Vee → the cut's weight)
+    if (this.hero === 'vee' && Variant.is('veeCut', 'weighted')) { const pw = def.power || 1; stop = Math.min(0.16, stop * (def.finisher || pw >= 2 ? 1.4 : pw <= 1.05 ? 0.7 : 1)); }
     // caught mid-wind-up: a punish (it reads as the interrupt it is)
     const punish = e.state === 'attack' && e.atk && e.atk.def && e.atk.def.hits && e.atk.t < e.atk.def.hits[0].t;
     Time.freeze(stop);

@@ -38,7 +38,11 @@ const Variant = {
     // Q163 settled 2026-10-15 (FB-787: "sure let's give it a shot, we'll do some AB testing. FF7 remake series uses Hit stop very effectively"):
     // the hit-stop held on the blade's fastest frame, on her first slash only; developer-only until the user plays it
     hitFrame: { dev: true, name: 'Vee: the frame a hit holds (first slash)', short: 'Hit frame', group: 'vee',
-      opts: [['key', "Today's", 'the freeze holds the contact key, just after the blade has slowed'], ['peak', 'The fastest frame', 'the freeze holds the frame the blade moves fastest, its smear longest: the cut caught at full speed']] },
+      opts: [['key', "Today's", 'the freeze holds the contact key, just after the blade has slowed'], ['peak', 'The fastest frame', 'the freeze holds the frame the blade moves fastest, its smear longest: the cut caught at full speed'], ['all', 'The fastest frame, every cut', 'the same on every one of her attacks: the eye found all of them freezing a blade at 7-29% of its peak speed']] },
+    // CS-238, 2026-10-15 (the user: "go for all of it", after the eye's read of her moveset): the cut's weight: her wind-ups slower than her cuts,
+    // with a held beat at the extreme, and the freeze scaled to the blow; developer-only until the user plays it
+    veeCut: { dev: true, name: "Vee: the cut's weight", short: 'Weight', group: 'vee',
+      opts: [['today', "Today's", 'her cuts as they are: the wind-up nearly as fast as the cut'], ['weighted', 'Wound up, then released', 'each wind-up at 62% speed into its extreme, a two-frame hold there, then the cut at full speed (about four frames longer to the hit); light cuts freeze shorter, heavy cuts and finishers longer']] },
     // CS-238 step 5, 2026-10-15: the rig's limits (rig.js ik3): the limbs ease towards straight and never fold past a body's range; the hands and
     // feet land a little differently, the blade with them (coop: the pose stream carries the same channels, the joints differ)
     rigLimits: { dev: true, coop: true, name: "The limbs' limits", short: 'Limits', group: 'both', onSet: (k) => { RIG.limits = k === 'on'; },
