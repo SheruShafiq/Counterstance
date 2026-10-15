@@ -89,6 +89,11 @@ because a frame's cost measured on the slow cores is a wrong number (`CS_FG=1` f
   any `CS_BROWSER_JOBS`, `HEAR=1`, `CS_FG=1` outside the timing tools, the Chrome DevTools MCP. Only when the user asked for
   exactly that in chat (to watch a run, to hear one): `CS_USER_ASKED="<their words>"` in the command. Its cases:
   `node dev/hook-tests/browser-door.mjs` (check.mjs runs them, with a scan for any dev script that launches outside the door).
+- **Waiting for a slot costs nothing; polling does** (the user, 2026-10-14: "isn't that costing my my usage???"). A model is billed
+  per turn, not per minute: a run blocked on its slot, or started with `run_in_background` and left until the notification, spends no
+  tokens however long it waits. A loop of "is it done yet?" checks spends a turn (the whole conversation re-read) on every check. So:
+  start a long run in the background and wait for its notification, or one blocking command (`until ! kill -0 <pid>; do sleep 10; done`);
+  never a sleep-and-check loop of tool calls.
 - **The quiet switch, for the user:** `node dev/tools/quiet.mjs` ("I'm playing": every agent's run waits until it's off, never
   skips; it ends by itself after 2 hours; `on 45`, `off`, `status`).
 - **Claude's browser pane** renders the game inside the Claude app, on the same machine: for looking at a page or a menu, then
