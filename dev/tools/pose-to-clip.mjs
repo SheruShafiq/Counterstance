@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Reference poses → a Counterstance clip, checked against the game's own solver (dev only).
 //
-//   node dev/tools/pose-to-clip.mjs dev/refs/NAME [--pick t:x,y ...] [--t0 a --t1 b] [--every 1] [--build player]
+//   node dev/tools/pose-to-clip.mjs dev/refs/NAME [--pick t:x,y ...] [--t0 a --t1 b] [--every 1] [--build vee|clyde]
 //        [--name refName] [--smooth 0] [--air] [--blade bY,bP] [--blade-from forearm|hands] [--grip auto|0|1]
 // --grip 0 when the reference's hands meet without a sword (Victor's overhead): otherwise the grip pins our left hand to the
 // hilt, and with a hand-set --blade the hilt is somewhere else (2026-10-01: the left arm 43° off until this).
@@ -30,9 +30,9 @@ const picks = []; args.forEach((a, i) => { if (a === '--pick') { const [t, xy] =
 const t0 = +opt('--t0', 0), t1 = +opt('--t1', 1e9), every = +opt('--every', 1), smooth = +opt('--smooth', 0), air = args.includes('--air');
 const bladeFix = opt('--blade', null) ? opt('--blade').split(',').map((d) => +d * Math.PI / 180) : null, bladeFrom = opt('--blade-from', 'auto');
 const gripFix = opt('--grip', 'auto'); // auto: from the wrists · 0: the left hand follows the reference · 1: always on the hilt
-const name = opt('--name', 'ref_' + path.basename(dir).replace(/\W/g, '_')), buildKey = opt('--build', 'player');
+const name = opt('--name', 'ref_' + path.basename(dir).replace(/\W/g, '_')), buildKey = opt('--build', 'vee'); // (the bodies the game plays: until 2026-10-15 BUILD.player, which nobody plays)
 const data = JSON.parse(fs.readFileSync(path.join(dir, 'pose.json'), 'utf8'));
-const R = loadRig(), { V3 } = R, b = R.BUILD[buildKey], U = new V3(0, 1, 0);
+const R = loadRig({ heroes: true }), { V3 } = R, b = R.BUILD[buildKey], U = new V3(0, 1, 0);
 
 // ── 1. who to follow ──
 const frames = data.frames.filter((f) => f.t >= t0 - 1e-6 && f.t <= t1 + 1e-6);
