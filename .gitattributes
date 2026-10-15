@@ -1,0 +1,5 @@
+# Git LFS for the references and the trailer's renders (the user, 2026-10-15: "Put all of them in repo ... Iam tried of loosing my refrences").
+# Big media lives in LFS so a clone and a deploy stay light; `git lfs pull` fetches it (`brew install git-lfs`, `git lfs install`).
+dev/refs/**/*.* filter=lfs diff=lfs merge=lfs -text
+dev/trailer/out/** filter=lfs diff=lfs merge=lfs -text
+dev/refs/README.md -filter -diff -merge text

@@ -2,15 +2,13 @@
 node_modules
 dev/shots/
 .env
-# the trailer's recordings, renders, fonts and machine-local paths (dev/trailer/README.md)
-dev/trailer/out/
+# the trailer's fonts and machine-local paths (dev/trailer/README.md); its renders (dev/trailer/out/) and the references (dev/refs/) are kept, in Git LFS, since 2026-10-15
 dev/trailer/fonts/
 dev/trailer/env.sh
 
 # dev tools: the Python environment and downloaded models (dev/tools/setup.sh recreates them)
 dev/.venv/
 dev/models/
-dev/refs/
 .DS_Store
 
 # the music tests' renders (dev/music/theme.mjs makes them again)
