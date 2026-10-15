@@ -3,3 +3,7 @@
 dev/refs/**/*.* filter=lfs diff=lfs merge=lfs -text
 dev/trailer/out/** filter=lfs diff=lfs merge=lfs -text
 dev/refs/README.md -filter -diff -merge text
+# Snapshots and builds (git archive, in dev/check.mjs --snapshot and safe-commit's build) leave the media out: with it, every copy was
+# 3.1 GB and four at once filled the disk (2026-10-15). No check reads it; the scenarios that do run against the real checkout.
+dev/refs/** export-ignore
+dev/trailer/out/** export-ignore
