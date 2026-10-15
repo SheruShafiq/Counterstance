@@ -12,3 +12,4 @@ size 823
 | sketch-2-hybrid.mp3 | sketch2-hybrid.mjs: sketch 2 on an electronic spine (808, sub, synth bass, Butter, Ghost Pad) with Spitfire strings, a tape-stop end | 2026-10-15 |
 | title-1.mp3 | title.mjs: the title track, take 1 (sketch 2's hybrid in full: strings open, the drop, the peak and the parry cut, the payoff, the breakdown, the last climb, the tape stop) | 2026-10-15 |
 | title-2.mp3 | title.mjs take 2: the breakdown after the cut, a Devilman "possession" interlude, the payoff as the opening's tune harmonized in minor with the devil underneath, the riff before the tape stop | 2026-10-15 |
+| title-3.mp3 | title.mjs take 3: one riser, a ringing hit into the breakdown, possession toned down, a cut into the payoff | 2026-10-15 |
