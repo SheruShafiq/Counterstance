@@ -90,8 +90,8 @@ mixes, so approximate):
   also retires the choir and sopranos used in earlier takes.)
 - **The sound:** "the closest to my game off of the 72 tracks ... is a marriage between budy ryo and interstellar's coward".
   Measured over time (`timeline.py`; both in `dev/refs/music/`):
-  - *Buddy, Ryo* (Ushio): one bass note (A1) for the whole track; an F–A dyad with a third note rotating every ~12 s
-    (E, C, F#, C ... Ab, G); 6.6–7.8 notes a second; level flat within half a dB; dark (almost nothing above 2 kHz).
+  - *Buddy, Ryo* (Ushio): one bass note for the whole track: **F1** (transcribed, 661 of 711 bass notes; the earlier pitch
+    tracking misread it as A1), in a syncopated rhythm; the upper parts circle F, Ab and C (F minor) with a rotating colour note; 6.6–7.8 notes a second; level flat within half a dB; dark (almost nothing above 2 kHz).
   - *Coward* (Zimmer): a pedal on E1 for minutes (85–90% of the energy in the sub at its height); E grinding against F and
     F#, later B against F, at the end A against Bb; glacial, swelling in steps (+15 dB over four minutes), a pulse only at 6:20.
   - **The marriage:** a pedal that never moves, semitones rubbing against it, a relentless rhythmic ostinato (Ushio), a slow
@@ -99,3 +99,29 @@ mixes, so approximate):
 - **Rejected on the way** (takes 1–6 of the main theme, the cores, the devil, ushio and sketch rounds, title takes 1–3):
   hopeful major lifts, fantasy and Viking epic, "stereotypical" high solo violin, General MIDI and VSCO sounds ("ancient"),
   synth leads made in code, sections that change mood without a transition, risers used more than once, a dead cut.
+
+## Transcribed references (2026-10-15)
+
+Separated with Demucs (`dev/refs/music/separated/htdemucs/<track>/{drums,bass,other,vocals}.mp3`) and transcribed with
+Basic Pitch (`dev/refs/music/transcribed/<track>/*_basic_pitch.mid`), both installed in `dev/.venv` (`pip install demucs
+"basic-pitch[coreml]"`). Do this first for any new reference (memory: "transcribe references first").
+- **Buddy, Ryo:** the drums are as loud as the bass (-16.2 dB each), everything else 6 dB under: the drums lead. The kick
+  on every beat, snare-range and hat hits on the off-beats (a 16-step map: kick `...X...X...X...X`, snare `..xX...X..xX..xX`,
+  hats `..xX..xX.xxX..xX`, the grid's phase is the beat tracker's). The bass: F1 almost only, syncopated (lengths 1–5
+  sixteenths, e.g. 3+1+3+1+3+1...). The upper parts: F5, Ab5, F6, C5/C6, G5, Eb; at ~110 s a chromatic climb F5 Ab5 A5 Bb5 C6
+  C#6 D6 Eb6 E6 F6 F#6 G5 Ab6; at ~150 s the colour moves F → Ab → G → Eb.
+- **Coward:** separated and transcribed, **not yet read** (the bass leads at -18 dB, the orchestra -21, percussion -28).
+
+## Where we are (handoff, 2026-10-15, the MacBook going back)
+
+- **The title theme** is the work: brief above. `identity.mjs` is its first skeleton (E pedal; rejected: "very retro" keys,
+  the violins burying the drums). Next: read Coward's transcription, then rewrite the identity theme on what both actually
+  play: the drums as loud as the bass (Ryo), the F-or-E pedal in a syncopated rhythm, the upper parts circling the minor triad
+  with a rotating colour note, Coward's build; no voices; no retro keys.
+- **The mixer** (`mixer.html`) is how the user sets balances; read `window.mixerState`.
+- **On a new machine:** `bash dev/music/setup.sh` (FluidSynth, sfizz, VSCO, Salamander, Surge XT, Dirt-Samples, kits,
+  pedalboard), then install **Spitfire BBC SO Discover by hand** (the Spitfire Audio app, a free account) to
+  `~/Spitfire/Spitfire Audio - BBC Symphony Orchestra`; `pip install demucs "basic-pitch[coreml]"` into `dev/.venv`;
+  `git lfs pull` for the references and takes. Renders go to `dev/music/out/` (ignored); every take sent is kept in
+  `dev/refs/music/takes/` (README there).
+- Every line of the user's music feedback: `docs/FEEDBACK.md` FB-753 to FB-856.
