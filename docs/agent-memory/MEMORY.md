@@ -27,3 +27,5 @@
 - [Music from the world](music-from-the-world.md) — write cues from Pluto/canon (PROJECT0 §6: cyberpunk, NieR vocals, doom), not measured technique checklists; dark, space, future
 - [Embodied combat handoff](embodied-combat.md) — CS-234 now on main, developer-only/default-off; Q167, exact review steps, checks and remaining work; no session cache needed
 - [Everything in git](everything-in-git.md) — every reference/research note/render into the repo the same pass; media in dev/refs/ via LFS; storage cost irrelevant
+- [Approved is a baseline](approved-is-a-baseline.md) — approved = stable, not final; improve it as options beside it, never dull it in place
+- [Search refs before asking](search-refs-before-asking.md) — run node dev/tools/refs.mjs <words> before asking for any reference; build from the user's own sheets first
