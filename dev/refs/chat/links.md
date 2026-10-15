@@ -10,3 +10,11 @@ Kept by dev/tools/preserve.mjs from each machine's transcripts; `--links` downlo
 - file /Users/sheru/.codex/visualizations/2026/10/12/01a12fca-064f-7c22-8837-9614305af8e3/counterstance-review/02-main-menu.png · still here on Sherus-MacBook-Air.local
 - file /Users/sheru/.codex/visualizations/2026/10/12/01a12fca-064f-7c22-8837-9614305af8e3/counterstance-review/03-settings.png · still here on Sherus-MacBook-Air.local
 - file /Users/sheru/.codex/visualizations/2026/10/12/01a12fca-064f-7c22-8837-9614305af8e3/counterstance-review/04-playground.png · still here on Sherus-MacBook-Air.local
+- https://www.youtube.com/watch?v=5wnEV02So34 · 2026-10-09 14:07 · 155c377a · Yea it's gameplay, not just visualisation. B2) Each move has it's own length and B3 on the run. I think automatic and optional key is a good
+- https://www.youtube.com/watch?v=5wnEV02So34&t=1329s · 2026-10-09 14:07 · 155c377a · Yea it's gameplay, not just visualisation. B2) Each move has it's own length and B3 on the run. I think automatic and optional key is a good
+- https://www.youtube.com/watch?v=MwoPUt7r91Q · 2026-10-09 14:31 · 155c377a · @"/Users/sheru/Desktop/Screen Recording 2026-10-09 at 16.28.03.mov" I agree with your concerns on the blade pointing forward while walking, 
+- https://www.youtube.com/watch?v=LNWUiOFB0ac · 2026-10-09 14:31 · 155c377a · @"/Users/sheru/Desktop/Screen Recording 2026-10-09 at 16.28.03.mov" I agree with your concerns on the blade pointing forward while walking, 
+- https://www.youtube.com/watch?v=0Kim77YDaCY · 2026-10-09 15:59 · 6f872111 · here's better videos to learns sfx from, music and dialogue (mostly) free https://www.youtube.com/watch?v=0Kim77YDaCY https://www.youtube.co
+- https://www.youtube.com/watch?v=kJpq9lsldUk · 2026-10-09 15:59 · 6f872111 · here's better videos to learns sfx from, music and dialogue (mostly) free https://www.youtube.com/watch?v=0Kim77YDaCY https://www.youtube.co
+- https://www.youtube.com/watch?v=OAtKdUY_Gnc · 2026-10-09 15:59 · 6f872111 · here's better videos to learns sfx from, music and dialogue (mostly) free https://www.youtube.com/watch?v=0Kim77YDaCY https://www.youtube.co
+- https://www.youtube.com/watch?v=SpcDOqDPVXM · 2026-10-09 15:59 · 6f872111 · here's better videos to learns sfx from, music and dialogue (mostly) free https://www.youtube.com/watch?v=0Kim77YDaCY https://www.youtube.co

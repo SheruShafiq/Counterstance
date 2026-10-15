@@ -1,0 +1,9 @@
+# Pasted by the user, session 088cd03f (2026-10-06): Alright let's pick up where we left off
+
+From this machine's chat transcript (mac-3.home), kept by dev/tools/preserve.mjs.
+
+- **01.jpg** · 2026-10-06 15:16 · Okay we are getting very close to perfection, the jawline on Clyde still looks a bit too extreme, but the model itself is great. I think Clyde is more or less perfect, his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him. Ears on, ridge on. I wish there was som
+- **02.webp** · 2026-10-06 15:16 · Okay we are getting very close to perfection, the jawline on Clyde still looks a bit too extreme, but the model itself is great. I think Clyde is more or less perfect, his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him. Ears on, ridge on. I wish there was som
+- **03.jpg** · 2026-10-06 15:16 · Okay we are getting very close to perfection, the jawline on Clyde still looks a bit too extreme, but the model itself is great. I think Clyde is more or less perfect, his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him. Ears on, ridge on. I wish there was som
+- **04.webp** · 2026-10-06 15:16 · Okay we are getting very close to perfection, the jawline on Clyde still looks a bit too extreme, but the model itself is great. I think Clyde is more or less perfect, his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him. Ears on, ridge on. I wish there was som
+- **05.jpg** · 2026-10-06 15:16 · Okay we are getting very close to perfection, the jawline on Clyde still looks a bit too extreme, but the model itself is great. I think Clyde is more or less perfect, his neck and shoulders are bit too extreme. But Iam happy with his hair and the rest of him. Ears on, ridge on. I wish there was som
