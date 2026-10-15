@@ -2129,3 +2129,19 @@ Xrd itself keeps the camera smooth while bodies step); blanket verification by H
 into a Hardened Spartan" (GDC 2019), Taura's NieR:Automata CEDEC 2017 talk, FF7 Remake's CEDEC 2020 character animation talk, Tekken 8's
 CEDEC 2024 animation talk, Sakurai's YouTube episodes on animation, the Line of Action papers (Guay 2013, 2015), SMEAR (2024), Reitsma and
 Pollard 2003, Liu and Popović 2002, Kwon and Lee 2008, Mattesi's FORCE and Williams's Survival Kit, the FB-472 sprint images.
+
+## shader-effects-inc/shaders: a WebGPU effects library, read as a source of techniques (2026-10-07; written up 2026-10-15)
+
+The user, 2026-10-07: "Hey I just saw this, could this be used for our project in any way shape or form???"
+(https://github.com/shader-effects-inc/shaders; its editor is shaders.com). The answer that day, found in an archived thread on the
+user's Mac and written up here at the machine move (it was offered for this file and never landed):
+- **What it is:** about 200 MIT-licensed effects (god rays, lens flare, smoke, ink flow, chromatic aberration, film grain, shatter), each
+  drawing on its own WebGPU canvas, packaged for React and Vue sites.
+- **Not as a package:** a second engine and canvas beside three.js r170 on WebGL (`js/render.js` owns the one post chain); a second
+  canvas costs the phone (rule 10); it needs a bundler, the game is classic scripts built into one HTML file; its glossy web look is not
+  ours (OLED black, small amber highlights).
+- **As a reference, yes:** MIT, so a shader (`packages/core/src/shaders/<Name>`) can be read and rewritten in GLSL as a pass in our chain,
+  behind a setting. The shortlist: Godrays / LightLeak (the light coming back after a parry's blackout, rule 3); ChromaticAberration /
+  LensFlare (a brief hit on the heaviest parries, rule 2's "light and camera"); SmokeFlow / InkFlow (ufotable smoke and ink for the
+  Counters); Shatter / PixelThrow (a kill transition). shaders.com's sliders are a quick mood board for the user ("this, but amber").
+- **When:** with the parry and Counter visuals, or the impact system (CS-239), not before.

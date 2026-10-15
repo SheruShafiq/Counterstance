@@ -233,8 +233,8 @@ when a character is jumping max speed upwards and how they should be posing". An
 parrying ... of how I envisioned The Wall/Flurry parrying originally."
 
 **References** (`docs/refs/vee/dash/`): three sprint-start photos (`sprint-start-*`); contact sheets of the clips (`ref-pitou-launch.jpg`,
-`ref-pitou-flight.jpg`, `ref-superman-launch.jpg`, `ref-parry-flurry.jpg`). The clips themselves are in `~/Movies/CounterstanceRefs/`
-(not the repo): Hunter x Hunter, "Neferpitou's legs" (YouTube `MwoPUt7r91Q`); Man of Steel, breaking the sound barrier
+`ref-pitou-flight.jpg`, `ref-superman-launch.jpg`, `ref-parry-flurry.jpg`). The clips themselves are in `dev/refs/clips/`
+(in the repo since 2026-10-15; was `~/Movies/CounterstanceRefs/`): Hunter x Hunter, "Neferpitou's legs" (YouTube `MwoPUt7r91Q`); Man of Steel, breaking the sound barrier
 (`LNWUiOFB0ac`); the user's Demon Slayer screen recording (Tanjiro against Gyutaro's blood sickles, Entertainment District).
 
 **What exists now (GDD 1.3, 1.7):** a tap of Shift while moving is the dash (0.15 s at 22 m/s, `MV.DASH_T`, js/movement.js), and the
@@ -347,7 +347,7 @@ sprint 300 hu/s = 10.5 m/s, as the GDD does):
   [ApexRuntime](https://github.com/ixbh/ApexRuntime), `sheets/constants.tsv`)
 
 ### The premature pose: what third-person Apex shows (frame by frame)
-Two third-person clips (`docs/refs/vee/slide/`; the clips in `~/Movies/CounterstanceRefs/apex/`): **with crouch held in the air, the
+Two third-person clips (`docs/refs/vee/slide/`; the clips in `dev/refs/clips/apex/`): **with crouch held in the air, the
 legend pulls her knees up into a compact tuck and holds it all the way down** (Wraith, held for most of a second), so from behind
 you can see the slide coming before she lands; on contact she drops straight into it, one leg out, the other folded under, an arm
 out for balance, dust thrown back at the camera. The crouch in the air is the confirmation; nothing else is needed.
@@ -535,7 +535,7 @@ normal combat. In the tanjiro clip I sent you he matches all of Daki's attacks p
 sword with the incoming attack. I have much more prolonged scene of that fight I really lick for you to review."
 
 **References:** two more screen recordings of Tanjiro against Daki's sashes (Entertainment District arc), 18 s and 27 s, in
-`~/Movies/CounterstanceRefs/demonslayer/`; contact sheets in `docs/refs/vee/parry/`.
+`dev/refs/clips/demonslayer/`; contact sheets in `docs/refs/vee/parry/`.
 
 ### What Tanjiro does (frame by frame)
 - **He stays planted.** The feet hardly move through a whole barrage; the hips and chest twist a little toward each blow. He never
@@ -608,7 +608,7 @@ slower than now (the spin back is fast, inside the first cut's wind-up).
 4. **The split,** as proposed ("Yeah would love that").
 
 ### The longer fight (2026-10-09)
-Two more recordings, 21 s and 30 s, a higher-quality cut of the same fight (`~/Movies/CounterstanceRefs/demonslayer/fight-*.mov`;
+Two more recordings, 21 s and 30 s, a higher-quality cut of the same fight (`dev/refs/clips/demonslayer/fight-*.mov`;
 `docs/refs/vee/parry/ref-fight-*.jpg`). New in them:
 - **The calm parry** (`ref-fight-calm.jpg`): with the lighter lashes he stands almost still, the blade low, and the sashes burst into
   sparks off small turns of the blade; the effort grows only with the blow. For Vee: **light blows take the wrist and the blade, heavy

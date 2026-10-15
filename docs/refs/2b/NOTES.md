@@ -5,7 +5,7 @@
 (m:ss.ss). Durations are in 60 fps frames ("f"). "H" is 2B's on-screen height (head top to heel) in that shot, so distances read as
 a share of her height.
 
-**Chapters downloaded** (720p60, video only, in `~/Movies/CounterstanceRefs/2b/`, not the repo): General Moves 21:27-23:08, Weapon
+**Chapters downloaded** (720p60, video only, in `dev/refs/clips/2b/` since 2026-10-15, with their MediaPipe tracks): General Moves 21:27-23:08, Weapon
 Resting 23:08-23:52, Idles & Others 23:52-26:02, Small Sword 0:00-1:45, Large Sword 1:45-4:04, Finishers 12:42-13:12 (not studied).
 MediaPipe CSVs (33 landmarks per frame, pixel coordinates, absolute seconds) sit next to them: `pose_<chapter>.csv`.
 
