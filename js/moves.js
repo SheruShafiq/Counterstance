@@ -42,14 +42,21 @@ const MOVES_CLYDE = MOVES;
 const VEE_MOVES = {
   WALK_V: 1.8, RUN_V: 7.2,
   walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
-  run: { A: 0.36, hy: -0.06, dip: 0.05, fly: 0.06, lift: 0.46, lean: 0.26, push: 0.88, off: -0.16 },
-  TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.36, COUNTER: 0.5, HL: 0.055,
+  // (2026-10-15, the eye: she ran seated, hips low over bent knees, the feet circling under her; and off −0.16 had moved her touchdown back
+  // to 0.20 m ahead (the survey): taller now, the stance under her, a longer reach, a forward lean that grows with speed)
+  run: { A: 0.42, hy: -0.02, dip: 0.05, fly: 0.07, lift: 0.46, lean: 0.3, push: 0.88, off: -0.05 },
+  TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
   rate: (v) => gaitRate(v),
   // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
   carry(e, o, c) {
     const v = c.v, a = carryAt(v), sw = c.sw, k = clamp01((v - MV.RUN) / (MV.SPRINT + 4 - MV.RUN));
     o.rR = a.rR; o.aR = d2r(a.aR + a.armR * sw); o.yR = a.yR; o.bY = d2r(a.bY); o.bP = d2r(a.bP); o.bR = 0; o.grip = a.grip; o.eR = 0; o.eL = 0;
     o.rL = a.rL + Math.max(0, sw) * 0.08; o.aL = d2r(a.aL + a.armL * 0.5 * sw); o.yL = a.yL + a.pumpY * sw;
+    if (c.mode === 'air') { // in the air: the sword arm out and back, the free arm out for balance, both rising as she falls (the motion pass's falls, simpler)
+      const f = c.fall || 0, u = c.up || 0;
+      o.rR = 0.34; o.aR = d2r(78 - 20 * f); o.yR = -0.12 + 0.28 * f - 0.08 * u; o.bY = d2r(150); o.bP = d2r(-20 + 30 * f); o.bR = 0; o.grip = 0;
+      o.rL = 0.34; o.aL = d2r(-72 + 18 * f); o.yL = -0.16 + 0.3 * f - 0.06 * u; o.eR = 0; o.eL = 0; return;
+    }
     if (k <= 0) return;
     const pump = (lead, side) => { const f = 0.08 + 0.26 * lead, r = 0.16 * side; return [Math.hypot(f, r), Math.atan2(r, f), lerp(-0.46, -0.1, (lead + 1) / 2), side * 1.5 * clamp01(-lead)]; };
     const L = pump(sw, -1), R = pump(-sw, 1);
@@ -112,6 +119,7 @@ const Moves = {
     if (!this.veeOn() || e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; }
     if (proc === procRun || proc === procRush) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procWallRun) { e.mvT = VEE_MOVES; return mvWallRun; }
+    if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
     e.mvT = null; return proc;
   },
   // his cadence (movement.js stride, the viewer): a step is π of phase; it never outruns his legs, so a planted foot never skates (the
@@ -379,7 +387,7 @@ function mvAir(e, out) {
   out.lean = lerp(lerp(0.12, 0.04, fall), 0.1, reach) + 0.06 * take + (Ai.run ? 0.08 * (1 - fall) : 0);
   out.yaw = 0; out.cYaw = 0; out.roll = 0; out.cLean = 0.04 * (1 - fall);
   out.hdP = -out.lean * 0.7 + 0.1 * reach; out.hdY = 0;
-  M.carry(e, out, { mode: 'air', rn: 1, sw: 0, v, fall, up });
+  const T = e.mvT || MOVES; (T.carry ? T : M).carry(e, out, { mode: 'air', rn: 1, sw: 0, v, fall, up });
   M.arms(e, out, m, 0.08);
   m.lastV = v;
   return out;

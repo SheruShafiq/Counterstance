@@ -153,7 +153,13 @@
     },
     // the frame drawn now, from the camera set: a copy of the GL canvas (it's cleared once shown, so it's copied before anything awaits)
     // fx false: the effects and the blade's smear left out (R.render shows the effects' group every frame, so it's scaled to nothing instead)
-    grab(fx = true) { const off = fx ? [] : [R.fxGroup, Player.smear && Player.smear.mesh].filter(Boolean); for (const o of off) o.scale.setScalar(1e-6); Game.draw(0); for (const o of off) o.scale.setScalar(1); const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = gl.width; c.height = gl.height; c.getContext('2d').drawImage(gl, 0, 0); return c; },
+    // (and the screen's own effects: the speed lines, the blur, the flash, the impact frame, the darkness, read by the post shader each draw)
+    POST: ['blur', 'chroma', 'flash', 'flood', 'gForce', 'line', 'shaft', 'shaftA', 'shock', 'speedLines', 'split', 'whipA', 'redFlash'],
+    grab(fx = true) {
+      const off = fx ? [] : [R.fxGroup, Player.smear && Player.smear.mesh].filter(Boolean), kept = {};
+      if (!fx) { for (const k of this.POST) if (typeof FX[k] === 'number') { kept[k] = FX[k]; FX[k] = 0; } kept.impact = FX.impact; FX.impact = null; kept.lit = FX.lit; FX.lit = 1; }
+      for (const o of off) o.scale.setScalar(1e-6); Game.draw(0); for (const o of off) o.scale.setScalar(1);
+      for (const k in kept) FX[k] = kept[k]; const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = gl.width; c.height = gl.height; c.getContext('2d').drawImage(gl, 0, 0); return c; },
     px(v) { const gl = document.getElementById('gl'), p = v.clone().project(R.camera); return [(p.x + 1) / 2 * gl.width, (1 - p.y) / 2 * gl.height, p.z]; },
     save(c, name) { return fetch('/shot?name=' + encodeURIComponent('eye_' + name), { method: 'POST', body: c.toDataURL('image/png') }).then(() => `dev/shots/eye_${name}.png`); }, // (the server keeps only a file's base name)
     crop(c, box, size) { const [x0, y0, x1, y1] = box, w = x1 - x0, h = y1 - y0, k = size / Math.max(w, h), o = document.createElement('canvas'); o.width = Math.round(w * k); o.height = Math.round(h * k); o.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, o.width, o.height); return o; },
