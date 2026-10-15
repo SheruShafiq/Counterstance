@@ -18,3 +18,13 @@ Kept by dev/tools/preserve.mjs from each machine's transcripts; `--links` downlo
 - https://www.youtube.com/watch?v=kJpq9lsldUk · 2026-10-09 15:59 · 6f872111 · here's better videos to learns sfx from, music and dialogue (mostly) free https://www.youtube.com/watch?v=0Kim77YDaCY https://www.youtube.co
 - https://www.youtube.com/watch?v=OAtKdUY_Gnc · 2026-10-09 15:59 · 6f872111 · here's better videos to learns sfx from, music and dialogue (mostly) free https://www.youtube.com/watch?v=0Kim77YDaCY https://www.youtube.co
 - https://www.youtube.com/watch?v=SpcDOqDPVXM · 2026-10-09 15:59 · 6f872111 · here's better videos to learns sfx from, music and dialogue (mostly) free https://www.youtube.com/watch?v=0Kim77YDaCY https://www.youtube.co
+- https://github.com/shader-effects-inc/shaders · 2026-10-07 10:58 · 4a5d14c7 · Hey I just saw this, could this be used for our project in any way shape or form??? https://github.com/shader-effects-inc/shaders
+- file /Users/sheru/Desktop/Screen Recording 2026-10-09 at 17.20.31.mov · still here on mac-3.home
+- file /Users/sheru/Desktop/Screen Recording 2026-10-09 at 17.21.24.mov · still here on mac-3.home
+- file /Users/sheru/Desktop/Screen Recording 2026-10-09 at 17.42.21.mov · still here on mac-3.home
+- file /Users/sheru/Desktop/Screen Recording 2026-10-09 at 17.43.38.mov · still here on mac-3.home
+- file /Users/sheru/Pictures/Photos Library.photoslibrary/originals/0/0DCBF9A4-D00B-4E9E-A96D-D90B8EE8A938.heic · still here on mac-3.home
+- file /Users/sheru/Pictures/Photos Library.photoslibrary/originals/D/D1BAED9F-6518-4B80-9398-DA00DCAD00A2.heic · still here on mac-3.home
+- file /var/folders/nr/9vzpczl91h51fj61_bh2rhvw0000gn/T/TemporaryItems/NSIRD_screencaptureui_R4nQ2b/Screen Recording 2026-10-09 at 19.47.00.mov · gone on mac-3.home
+- file /Users/sheru/Downloads/How The Solar System Moves In Space 🤯.mp4 · still here on mac-3.home
+- file /Users/sheru/Downloads/How The Solar System Moves through Space.mp4 · still here on mac-3.home
