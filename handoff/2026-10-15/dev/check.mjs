@@ -1,0 +1,228 @@
+// Dev-only: the one-command check (CS-052, the research's "tests before deploy"). Not shipped.
+//   npm install            (once: three r170 for the tools, so no CDN is needed; node_modules is git-ignored)
+//   node dev/check.mjs     syntax, the build, then the game booted headless in Chromium and every check in dev/checks.js
+// Options:  --only a,b   run only these checks · --perf   add the performance check (draws frames: a few minutes headless)
+//           --shots   save frames to dev/shots/check_*.png · --bench   add the defence benchmark (slow) · --seed N   the seed
+//           for Math.random (default 1) · --headed   show the browser · --save-baseline   keep this run's numbers (below)
+//           --webkit   in WebKit, Safari's engine (the iPhone's), instead of Chromium (dev/headless.mjs)
+//           --snapshot   run on a frozen copy of the index (HEAD + staged), so other sessions' edits can't change the tree under the check
+// Writes dev/shots/check.json (every result, the performance numbers) and exits 1 if anything failed.
+// Why it exists (2026-10-01): every check used to need a browser tab and a hand pasting into its console, and a cloud
+// session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
+// runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
+import { execFileSync } from 'child_process';
+import { open, ENGINE, SLACK, browserBudget } from './headless.mjs';
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SHOTS = path.join(ROOT, 'dev', 'shots');
+const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
+const flag = (k) => process.argv.includes(k);
+const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
+// 0. --snapshot (2026-10-12): the check on a frozen copy of the index (HEAD plus what's staged), in a temp directory, never on a tree another
+// session is editing (two passes on 10-12 skipped the check for that reason; a reviewer ran it in a copy and it passed). Stage what the pass
+// changed, run this, commit. The copy borrows node_modules and the baselines; its check.json comes back here for the digest.
+if (flag('--snapshot')) {
+  const os = await import('os'); const { spawnSync } = await import('child_process');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-snapshot-'));
+  const tree = execFileSync('git', ['write-tree'], { cwd: ROOT }).toString().trim();
+  execFileSync('sh', ['-c', `git archive ${tree} | tar -x -C "${dir}"`], { cwd: ROOT });
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+  fs.writeFileSync(path.join(dir, '.git'), 'gitdir: ' + path.join(ROOT, '.git') + '\n'); // git reads HEAD from here (news.mjs's build id and commits); nothing writes
+  fs.mkdirSync(path.join(dir, 'dev', 'shots'), { recursive: true });
+  for (const f of ['baseline.json']) if (fs.existsSync(path.join(ROOT, 'dev', f))) fs.copyFileSync(path.join(ROOT, 'dev', f), path.join(dir, 'dev', f));
+  console.log(`snapshot: the index (tree ${tree.slice(0, 7)}) in ${dir}`);
+  const r = spawnSync(process.execPath, [path.join(dir, 'dev', 'check.mjs'), ...process.argv.slice(2).filter((a) => a !== '--snapshot')], { cwd: dir, stdio: 'inherit', env: { ...process.env, CS_SNAPSHOT_OF: ROOT } });
+  try { fs.mkdirSync(SHOTS, { recursive: true }); fs.copyFileSync(path.join(dir, 'dev', 'shots', 'check.json'), path.join(SHOTS, 'check.json')); } catch (e) { /* no result to bring back */ }
+  fs.rmSync(dir, { recursive: true, force: true });
+  process.exit(r.status ?? 1);
+}
+const t0 = Date.now(), results = [];
+const say = (ok, name, detail = '', ms = 0) => { results.push({ name, ok, detail, ms }); console.log(`${ok === true ? 'PASS' : ok === 'warn' ? 'WARN' : 'FAIL'}  ${name.padEnd(26)} ${detail}${ms ? `  (${(ms / 1000).toFixed(1)} s)` : ''}`); };
+
+// 1. syntax: every game script (classic scripts, so node --check reads them as they run)
+const jsFiles = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'));
+const bad = [];
+for (const f of jsFiles) { try { execFileSync(process.execPath, ['--check', path.join(ROOT, 'js', f)], { stdio: 'pipe' }); } catch (e) { bad.push(f + ': ' + String(e.stderr).split('\n').slice(0, 4).join(' ')); } }
+say(!bad.length, 'syntax', bad.length ? bad.join(' | ') : `${jsFiles.length} files`);
+
+// 2. the boot list: every js/ file is loaded by index.html (a new file left out of the list never runs)
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const listed = JSON.parse(html.match(/const files = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
+const missing = jsFiles.map((f) => f.slice(0, -3)).filter((f) => !listed.includes(f)), gone = listed.filter((f) => !jsFiles.includes(f + '.js'));
+say(!missing.length && !gone.length, 'boot list', missing.length || gone.length ? `not loaded: ${missing.join(', ') || '-'} · listed but missing: ${gone.join(', ') || '-'}` : `${listed.length} scripts in order`);
+
+// 2b. one name, one definition: a pose, clip or attack assigned in two files (A.X = ..., ATTACKS.X = ...) means the later file
+// silently replaces the earlier one for everyone (Clyde's A.G_AIM replaced the enemy gunner's rifle aim, 2026-10-02)
+{ const seen = {}, twice = [];
+  for (const f of jsFiles) for (const m of fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').matchAll(/(?:^|[^.\w])((?:A|ATTACKS)\.\w+) = /gm)) { const k = m[1]; if (seen[k] && seen[k] !== f) twice.push(`${k} (${seen[k]}, ${f})`); else seen[k] = f; }
+  say(!twice.length, 'names', twice.length ? 'defined in two files: ' + twice.join(', ') : `${Object.keys(seen).length} poses, clips and attacks, each defined once`); }
+
+// 3. the single-file build still builds (into a temp copy: the check never touches dist/)
+try {
+  const out = execFileSync(process.execPath, [path.join(ROOT, 'tools', 'build.mjs')], { stdio: 'pipe', env: { ...process.env, CS_BUILD_OUT: path.join(SHOTS, 'check_build.html') } }).toString().trim();
+  // every name the build hands the page (its expose list) must still exist: a name removed from js/ broke the single file at start
+  // (GUN_FORMS, 2026-10-03)
+  const exp = fs.readFileSync(path.join(ROOT, 'tools', 'build.mjs'), 'utf8').match(/Object\.assign\(window, \{([^}]*)\}/)[1].split(',').map((x) => x.trim()).filter(Boolean);
+  const src = jsFiles.map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8')).join('\n'), gone = exp.filter((n) => !new RegExp(`(^|\\n)\\s*((const|let|var)\\s[^;\\n]*\\b${n}\\s*=[^=]|(class|function)\\s+${n}\\b)`).test(src)); // (a declaration, alone or in a list)
+  say(!gone.length, 'build', gone.length ? `the build exposes names that no longer exist: ${gone.join(', ')} (tools/build.mjs)` : out);
+} catch (e) { say(false, 'build', String(e.stderr || e.message).split('\n')[0]); }
+
+// 3b. the clips, through the game's own solver in Node (dev/tools/clip-lint.mjs: limbs the pose can't reach, blade angles
+// that wrap, strikes with no contact). A warning, not a failure: the existing findings are known (35 clamps on 2026-10-01);
+// the counts go into the baseline, so a new one shows as drift.
+try {
+  const rows = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'clip-lint.mjs'), '--json'], { stdio: 'pipe' }).toString());
+  const n = (r) => rows.filter((x) => x.issues.some((i) => i.rule === r)).length, worst = Math.max(0, ...rows.flatMap((x) => x.issues.filter((i) => i.rule === 'IK_CLAMP').map((i) => i.worstCm)));
+  const data = { ikClamp: n('IK_CLAMP'), angleWrap: n('ANGLE_WRAP'), noContact: n('NO_CONTACT'), worstCm: worst };
+  // A ratchet (2026-10-05): the known findings pass; a warning means it got worse than the baseline (a warning on every run, as
+  // this was since 10-01, teaches everyone to ignore warnings)
+  const was = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'dev', 'baseline.json'), 'utf8')).checks.clips; } catch (e) { return null; } })();
+  const worse = was ? Object.keys(data).filter((k) => data[k] > (was[k] ?? 0) + (k === 'worstCm' ? 0.5 : 0)) : [];
+  say(worse.length ? 'warn' : true, 'clips', rows.length ? `${rows.length} clips with findings: IK clamp ${data.ikClamp} (worst ${worst} cm), angle wrap ${data.angleWrap}, no contact ${data.noContact}${worse.length ? ` · WORSE than the baseline: ${worse.map((k) => `${k} ${was[k]}→${data[k]}`).join(', ')}` : ' (known: no worse than the baseline)'} · node dev/tools/clip-lint.mjs` : 'clean');
+  results[results.length - 1].data = data;
+} catch (e) { say(false, 'clips', String(e.stderr || e.message).split('\n')[0]); }
+
+// 3b2. code a comment swallowed (dev/tools/comment-lint.mjs): `x(); // why  y();` never runs y(). Level 3 lost its beats that way.
+// (Level 3's two, found 2026-10-05, are now the option "Level 3: the rising cut's beat" B: QUESTIONS 142.)
+try {
+  const KNOWN = [];
+  const rows = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'comment-lint.mjs'), '--json'], { stdio: 'pipe' }).toString());
+  const fresh = rows.filter((r) => !KNOWN.includes(`${r.file}:${r.line}`));
+  say(!fresh.length, 'comments', fresh.length ? `code inside a comment (it never runs): ${fresh.map((r) => `${r.file}:${r.line}`).join(', ')} · node dev/tools/comment-lint.mjs` : 'no code hidden in comments');
+} catch (e) { say(false, 'comments', String(e.stderr || e.message).split('\n')[0]); }
+
+// 3b3. the docs stay small enough to read (the docs diet, 2026-10-05): AGENTS.md is loaded by every session (Anthropic's
+// guidance: under ~200 lines); BOARD.md must fit in one read (25k tokens); a card ID
+// is a row in one column only; the digest runs.
+{ const size = (f) => { try { return fs.statSync(path.join(ROOT, f)).size; } catch (e) { return 0; } }, bad = [];
+  const LIMITS = { 'AGENTS.md': 16e3, 'CLAUDE.md': 2e3, 'BOARD.md': 80e3 };
+  for (const [f, max] of Object.entries(LIMITS)) if (size(f) > max) bad.push(`${f} ${(size(f) / 1024).toFixed(0)} KB > ${(max / 1024).toFixed(0)} KB`);
+  // (a card's parts may sit in two columns, CS-178's do; the same card twice in one column is a slip)
+  const twice = fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').split(/^## /m).flatMap((col) => { const ids = [...col.matchAll(/^\| (CS-\d+)(?:, CS-\d+)* \|/gm)].map((m) => m[1]); return ids.filter((id, i) => ids.indexOf(id) !== i); });
+  if (twice.length) bad.push(`a card twice in one column of BOARD.md: ${[...new Set(twice)].join(', ')}`);
+  try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'digest.mjs')], { stdio: 'pipe' }); } catch (e) { bad.push('the digest fails: node dev/tools/digest.mjs'); }
+  say(bad.length ? 'warn' : true, 'docs', bad.length ? bad.join(' · ') + ' (docs/guide/working.md, "Documentation rules")' : `AGENTS ${(size('AGENTS.md') / 1024).toFixed(0)} KB · BOARD ${(size('BOARD.md') / 1024).toFixed(0)} KB · the digest runs`); }
+
+// 3b4. every Settings row has a reason (docs/guide/settings.md), and an A/B row is on BOARD's "Still to be settled" line (the user,
+// 2026-10-14, after the HUD styles outlived the pick by six days: "Make sure future sessions don't mess up like this again")
+{ const bad = [], KINDS = ['choice', 'comfort', 'effect', 'perf', 'rule', 'dev', 'flag', 'ab'];
+  const src = [html, ...jsFiles.map((f) => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'))].join('\n');
+  const ids = new Set([...src.matchAll(/for=\\?"s-([\w-]+)\\?"/g)].map((m) => m[1]));
+  const doc = (() => { try { return fs.readFileSync(path.join(ROOT, 'docs', 'guide', 'settings.md'), 'utf8'); } catch (e) { return ''; } })();
+  const rows = [...doc.matchAll(/^\| `s-([\w-]+)` \| ([^|]+) \| (\w+) \| ([^\n]*)\|$/gm)].map((m) => ({ id: m[1], label: m[2].trim(), kind: m[3], why: m[4] }));
+  const settle = (fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').match(/^\*\*Still to be settled\*\*.*$/m) || [''])[0];
+  for (const id of ids) if (!rows.some((r) => r.id === id)) bad.push(`s-${id} has no line in docs/guide/settings.md (its kind and why)`);
+  for (const r of rows) {
+    if (!ids.has(r.id)) bad.push(`s-${r.id} is in docs/guide/settings.md but not in the game (gone: delete its line)`);
+    if (!KINDS.includes(r.kind)) bad.push(`s-${r.id}: kind "${r.kind}" (one of ${KINDS.join(', ')})`);
+    if (r.kind === 'ab' && !settle.includes(r.label)) bad.push(`s-${r.id} (${r.label}) is an A/B but not on BOARD's "Still to be settled" line`);
+    if (r.kind === 'flag' && !/CS-\d+/.test(r.why)) bad.push(`s-${r.id} is a flag with no card`);
+  }
+  say(!bad.length, 'settings ledger', bad.length ? bad.join(' · ') : `${ids.size} rows, each with its reason; ${rows.filter((r) => r.kind === 'ab').length} A/B, all on the board`); }
+
+// 3b5. every switch the game reads from the address is in docs/guide/testing.md, "Which browser" (the user, 2026-10-14: "have u
+// documented everything properly so that future sessions can use the feature flags properly")
+{ const found = new Map(), add = (n, f) => { n = n.replace(/=1$/, ''); if (!found.has(n)) found.set(n, f); };
+  for (const f of jsFiles) for (const line of fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').split('\n')) {
+    if (/location\.search/.test(line)) { for (const m of line.matchAll(/\[\?&\]\(?([\w|]+)\)?/g)) for (const n of m[1].split('|')) add('?' + n, f); for (const m of line.matchAll(/\.(?:get|has)\('(\w+)'\)/g)) add('?' + m[1], f); }
+    for (const m of line.matchAll(/agentWants\('(\w+)'\)/g)) add('?' + m[1], f);
+    if (/location\.hash/.test(line)) { for (const m of line.matchAll(/'#(\w+)'/g)) add('#' + m[1], f); for (const m of line.matchAll(/\/(\w+)\/\.test\(location\.hash\)/g)) add('#' + m[1], f); }
+    const mm = line.match(/^\s*MODES: \[([^\]]*)\]/); if (mm) for (const m of mm[1].matchAll(/'(\w+)'/g)) add('#' + m[1], f);
+  }
+  const t = fs.readFileSync(path.join(ROOT, 'docs', 'guide', 'testing.md'), 'utf8'), sec = t.slice(t.indexOf('## Which browser'), t.indexOf('\n## ', t.indexOf('## Which browser') + 5));
+  const doc = new Set([...sec.matchAll(/`[^`]*`/g)].flatMap((m) => [...m[0].matchAll(/[?#](\w+)/g)].map((x) => x[0])));
+  const missing = [...found].filter(([n]) => !doc.has(n)).map(([n, f]) => `${n} (js/${f})`);
+  say(!missing.length, 'address switches', missing.length ? `not in docs/guide/testing.md, "Which browser": ${missing.join(', ')}` : `${found.size} switches, each in the testing guide's table`); }
+
+// 3b6. one browser door (the user, 2026-10-14: "the mouse hijack, the lag, the audio and now making my dock look insane"): every
+// dev tool and script that launches a browser gets Playwright from dev/headless.mjs's playwright(), which makes it headless, muted,
+// out of the Dock, queued and backstage while the user is at the Mac; the hook .claude/hooks/browser-door.mjs refuses an agent's
+// other doors, and its cases (dev/hook-tests/browser-door.mjs) run here so a loosened rule or a new false alarm shows.
+// (dev/audit-2026-10-05 and dev/trailer/evolution are history: the hook blocks them as they stand)
+{ const direct = /(\bfrom\s*|\(\s*)['"`](playwright|playwright-core|puppeteer)(\/[^'"`]*)?['"`]|['"`]node_modules['"`]\s*,\s*['"`](playwright|playwright-core|puppeteer)['"`]/;
+  const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(audit-2026-10-05|evolution|node_modules|shots|scenarios)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : /\.(mjs|cjs)$/.test(e.name) ? [path.join(d, e.name)] : []);
+  const bad = walk(path.join(ROOT, 'dev')).filter((f) => !f.endsWith(path.join('dev', 'headless.mjs'))).filter((f) => { const t = fs.readFileSync(f, 'utf8'); return direct.test(t) && /\.launch\(|\bconnect\(/.test(t); }).map((f) => path.relative(ROOT, f));
+  let hook = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'browser-door.mjs')], { stdio: 'pipe' }); } catch (e) { hook = String(e.stdout).trim().split('\n').slice(-2).join(' · '); }
+  say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : `every tool's browser goes through dev/headless.mjs; the hook's cases hold; this machine's budget: ${browserBudget()} at once`); }
+
+// 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
+try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
+catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
+
+// 4. the game, headless (dev/headless.mjs: Chromium, three from node_modules, a seeded Math.random)
+const H = await open({ seed: SEED, w: +(process.env.W || 960), h: +(process.env.H || 540), headed: flag('--headed') }).catch((e) => { say(false, 'boot', String(e.message).split('\n')[0]); return null; });
+if (H) {
+  const { page } = H, pageErrs = H.errs;
+  const tb = Date.now();
+  try {
+    await page.evaluate(async () => { await import('/dev/drive.js'); await import('/dev/checks.js?v=' + Date.now()); });
+    say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
+    const names = await page.evaluate(() => window.__checks.map((c) => c.name));
+    const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
+    const want = ONLY ? ONLY.split(',').filter((n) => !done.has(n)) : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
+    for (const n of want) {
+      if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
+      pageErrs.length = 0; const ts = Date.now();
+      try {
+        const r = await page.evaluate(async ([n, shots]) => window.__runCheck(n, shots), [n, flag('--shots')]);
+        say(r.ok, n, r.detail + (pageErrs.length && r.ok === true ? ` · console: ${pageErrs[0]}` : ''), Date.now() - ts);
+        if (r.data) results[results.length - 1].data = r.data;
+      } catch (e) { say(false, n, String(e.message).split('\n')[0], Date.now() - ts); }
+    }
+  } catch (e) { say(false, 'boot', String(e.message).split('\n')[0] + (pageErrs.length ? ' · ' + pageErrs[0] : ''), Date.now() - tb); }
+  await H.close();
+}
+// 5. co-op, two browsers on this machine over a real WebRTC link (rule 11, "co-op first"): the campaign and the town scripts.
+// They ran only by hand until 2026-10-05 (and timed out without the mDNS flag dev/headless.mjs now sets). --no-coop skips them.
+// In WebKit they're skipped: WebKit gives a page no host ICE candidates without a camera grant, so two pages on one machine with
+// no STUN never link (both timed out at 120 s, 2026-10-09); a harness limit, not the game's.
+if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
+else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs']) {
+  const tc = Date.now();
+  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 * SLACK }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
+    // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
+    const steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length, bad = Object.entries(j).filter(([k, v]) => v === false).map(([k]) => k), errs = (j.errors || []).flat();
+    const ok = (j.ok === true || (j.ok === undefined && steps > 0)) && !bad.length && !errs.length;
+    say(ok, 'coop ' + f.replace('-coop.mjs', ''), ok ? `${steps} steps passed over a real link` : `failed: ${bad.join(', ') || errs[0] || 'see node dev/' + f}`, Date.now() - tc); }
+  catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), Date.now() - tc); }
+}
+
+// 7. approved, locked (CS-232), --approved: every look the user approved, drawn again and compared (dev/tools/approved.mjs, ~3 min)
+if (flag('--approved')) { const ta = Date.now();
+  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'approved.mjs')], { stdio: 'pipe', timeout: 900000 * SLACK }).toString(); const n = (out.match(/^same /gm) || []).length; say(true, 'approved', `${n} approved looks drawn the same`, Date.now() - ta); }
+  catch (e) { say(false, 'approved', (String(e.stdout || '').split('\n').filter((l) => /^MOVED|^new|failed|threw/.test(l)).join(' · ') || String(e.message).split('\n')[0]).slice(0, 300), Date.now() - ta); }
+}
+// 6. the moment (CS-232), --moment-pages: a fight recorded in one page replays in another, the same every second (js/replay.js).
+// If it splits, a moment the user saves won't show what they saw.
+if (flag('--moment-pages')) { const tm = Date.now(); // (30 s, so only asked for: the page check 'moment' replays in the same page)
+  try { const j = JSON.parse(execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'moment.mjs'), 'selftest'], { stdio: 'pipe', timeout: 120000 * SLACK }).toString().trim().split('\n').pop());
+    say(j.ok, 'moment pages', j.ok ? `${j.frames} frames replayed, ${j.checked} of ${j.checked} hashes the same` : `split: ${j.drift ? 'at ' + j.drift.sec + ' s' : j.errs[0] || 'frames ' + j.frames + ' of ' + j.recorded}`, Date.now() - tm); }
+  catch (e) { say(false, 'moment pages', (String(e.stdout || '') + String(e.stderr || '')).split('\n').filter(Boolean).pop()?.slice(0, 200) || String(e.message).split('\n')[0], Date.now() - tm); }
+}
+
+// Approval baselines (the motion manual's idea, for AGENTS rule 12: never dull what the user approved). --save-baseline keeps
+// every check's numbers in dev/baseline.json (commit it when the user approves a build); a full run then lists any number
+// that moved more than 15%. A drift is a question, not a failure: tuning moves numbers on purpose. Subset runs (--only)
+// start from different leftovers, so they aren't compared.
+const BASE = path.join(ROOT, 'dev', 'baseline.json');
+const nums = (r) => { const o = {}; if (r.data && typeof r.data === 'object' && !Array.isArray(r.data)) for (const [k, v] of Object.entries(r.data)) if (typeof v === 'number') o[k] = v; return o; };
+if (flag('--save-baseline')) {
+  const b = { at: new Date().toISOString(), seed: SEED, commit: (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }).toString().trim(); } catch (e) { return '?'; } })(), checks: {} };
+  for (const r of results) { const n = nums(r); if (Object.keys(n).length) b.checks[r.name] = n; }
+  fs.writeFileSync(BASE, JSON.stringify(b, null, 1)); console.log(`baseline saved: dev/baseline.json (${Object.keys(b.checks).length} checks)`);
+} else if (!ONLY && fs.existsSync(BASE)) {
+  const b = JSON.parse(fs.readFileSync(BASE, 'utf8')), drift = [];
+  for (const r of results) { const was = b.checks[r.name]; if (!was) continue; const now = nums(r);
+    for (const [k, v] of Object.entries(was)) { const n = now[k]; if (n === undefined) { drift.push(`${r.name}.${k} gone`); continue; } const d = Math.abs(n - v) / Math.max(1, Math.abs(v)); if (d > 0.15) drift.push(`${r.name}.${k} ${v}→${n}`); } }
+  // (a boot failure used to print "matches" here: it compared only the checks that ran, 2026-10-05)
+  const notRun = Object.keys(b.checks).filter((n) => !results.some((r) => r.name === n && r.ok !== false));
+  say(notRun.length ? false : drift.length ? 'warn' : true, 'baseline', notRun.length ? `not compared: ${notRun.join(', ')} didn't run or failed` : drift.length ? `moved since ${b.commit}: ${drift.join(', ')}` : `matches ${b.commit}`);
+}
+const failed = results.filter((r) => r.ok === false), warned = results.filter((r) => r.ok === 'warn');
+fs.mkdirSync(SHOTS, { recursive: true });
+fs.writeFileSync(path.join(SHOTS, 'check.json'), JSON.stringify({ at: new Date().toISOString(), seed: SEED, results }, null, 1));
+console.log(`\n${results.length - failed.length - warned.length} passed · ${warned.length} warnings · ${failed.length} failed · ${((Date.now() - t0) / 1000).toFixed(1)} s · dev/shots/check.json`);
+process.exit(failed.length ? 1 : 0);

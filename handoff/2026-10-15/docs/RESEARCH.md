@@ -1,0 +1,2108 @@
+# Reference research
+
+Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
+
+## The user's music, measured: 72 tracks and 4 scores (2026-10-14, CS-020)
+
+**Asked:** the user hand-wrote 72 tracks they love ("took me 4 days ... I hope all this hardwork helps you figure out what I like and we can make the coolest, sickest most fun music ever!"), with four MIDI scores (Cornfield Chase, Greenpath, Dirtmouth, Göransson's Can You Hear the Music) and permission to pull the audio with yt-dlp through Haiku agents. Eight agents downloaded and measured 71 (Toxic's AMV is age-gated; no cookies were used) with `dev/music/analyze-audio.py`: tempo, key, the loudness story in 5 s windows, builds, drops before hits, energy by band, percussive share, close-ups of the moments the user named. The scores were read with `dev/music/read-midi.mjs`. The audio and the per-track JSON are in `dev/refs/music/` (ignored by git). Numbers can't hear taste: what follows is what they show, and my reading of it.
+
+**What the four scores show (notes, not guesses):**
+- **No plain chords.** Every one colours its harmony: Cornfield Chase lives on Fmaj7, Am(add9), C(add9) over an E pedal; Greenpath on Esus2, Bsus4, Gmaj7; Dirtmouth on E minor with an added F# (the ninth) in almost every bar; Göransson on Dm7, Bbmaj7, Gm(add9), C(add9). My takes 1 and 2 played triads.
+- **A figure that never stops:** Greenpath's rocking B–F#–E in 3/4; Dirtmouth's left hand climbing E2 B2 E3 F#3 G3 B3 G3 F#3 every bar; Cornfield's repeated octave Es; Göransson's violins running A Bb C E F D in eighths over cellos hammering one D in sixteenths.
+- **Time that moves:** Greenpath slows from 85 to 68 BPM across the piece; Can You Hear the Music speeds from 100 toward 212 (18 tempo changes in 96 bars).
+
+**What the recordings show:**
+- **Minor keys, E minor most of all:** Cornfield Chase, Mountains, Coward, No Time for Caution, Before Lights Out, Greenpath, Dirtmouth, A Window to the Past, Destruction, The Rumble of Scientific Triumph, Genos, Mister Impossible. D minor next (Colonel Lodbrok, Arcane's First Steps, Underneath the Spires, Dreamweaver).
+- **Two shapes, nothing in between:**
+  - *The swell from nothing:* Theme of Violet Evergarden +48 dB, Two Lives +33, Nightmare +29, Before Lights Out +27, Clavar la Espada +25, Greenpath +24, No Time for Caution +23, Colonel Lodbrok and The Rumble of Scientific Triumph +22. Most reach full within a minute.
+  - *The wall:* flat within 2–3 dB for minutes: Succession, Who is Queen?, Blood Code, Destruction, Logos Naki World, Gregorius. **All four Ushio tracks are walls** (Buddy Ryo, Smells Blood, Spoken Spell, William Hell: 6–8.5 dB of range), with the most notes per second of anything here (Buddy Ryo 6.4/s) and half their energy in the sub. The Devilman Crybaby feel the user wants is relentless, unbuilt intensity carried by pitched notes, not drums.
+- **The drop before the hit** (a fall of 12+ dB, then back): in about 25 tracks, densest in How I'd Kill (11), Heart of Steel (12), Lumière s'éteint (8), Dreamweaver (5), Arlekino (3, up to 24 dB deep), Inside (30 dB at 2:00, "the scariest build up and best drops").
+- **Endings that shut like a door** (20+ dB in a few seconds): Apple Seed, Another Name, Can You Hear the Music, Succession, William Hell, Spoken Spell, Smells Blood, Underneath the Spires, the Hunter x Hunter track.
+- **Two worlds of bass:** the electronic and hybrid tracks put 43–65 % of their energy under 60 Hz (Stars 65, Phantogram 56, Rät 55, Smells Blood 55, Blood Code 53, Inside 49, Avalon 47); the piano and orchestral ones almost none, 50–85 % in the middle (Grandma 85, Dagger 83, Greenpath 70).
+- **Rhythm without drums:** most orchestral favourites are under 10 % percussive yet busy (Cornfield Chase 5.5 notes/s at 3 % percussive). The pulse is a pitched ostinato.
+- **"Heavy strings" are low strings:** Colonel Lodbrok has 80 % of its energy under 250 Hz and almost nothing above 2 kHz.
+
+**The moments the user named:**
+- **Uzui Tengen at 0:22** ("JAW DROPPING"): the level jumps 16 dB in half a second (−26 to −10), brightness steps from 2.7 to 3.6 kHz and the pitch set changes, with no burst of hits. A bright layer arrives all at once, not a drum.
+- **Frieren the Slayer at 2:10** ("MIND BLOWING"): a held B and F# move to E, the level dips 5 dB for half a second and the brightness jumps from 1.6 to 1.9 kHz, then the notes start again at 2:12. A harmonic turn: a held fifth lands on a new root.
+- **Buckbeak's Flight** ("the slow let for a second"): a 12 dB dip at 0:57, back within seconds, then the second swell.
+
+**What take 3 (`dev/music/theme-strings.mjs`) took from this:** E minor; add9, maj7 and sus2 chords throughout; a piano alone at both ends; a wordless voice; Göransson's engine (sixteenths on the root, running violins); a swell of about 22 dB within the first minute; one beat of silence before the biggest hit; an electric sub pulse under the orchestra; a Frieren turn (two bars of A major in the last climb); a door-shut ending. The strings carry every big moment (VSCO 2 samples); the brass only growls inside the braams.
+
+## Interstellar's score: what Zimmer did (2026-10-14, CS-020)
+
+**Asked:** "the theme I want you to hunt here is something Hans Zimmer esk, Interstellar" (after the first main theme read as "a typical grasslands, magical rpg. Not our interstellar year 7000").
+
+**What the sources say:**
+- **The organ is the heart.** The 1926 four-manual Harrison & Harrison organ at Temple Church, London, played by Roger Sayer; Zimmer asked for it. Its pipes looked to him like rockets, and it works on air: it "breathes", for a film where every breath matters. It was first planned as a sample (the Salisbury organ in Hauptwerk); Zimmer wanted a real organist for the human element.
+- **A small ensemble:** 34 strings, 24 woodwinds, four pianos, a choir of 60 (London Voices), harp, tuned percussion, steel guitar, synths.
+- **It began as a tiny piece.** Nolan gave Zimmer a one-page letter (a fable about a father and his child, no plot) and one day. Zimmer wrote a four-minute piece for piano and organ overnight, "tiny, tiny little fragile"; Nolan built the film's heart on it, and it plays at the end.
+- **Harmony kept simple:** Zimmer: "It all resolves within three chords."
+- **The clock:** in "Mountains" (Miller's planet), each tick is a day passing on Earth: a plain, metronomic pulse that makes time dilation felt, broken by organ crashes and silences.
+- **A steady surging pulse**, compared by one critic to Philip Glass's *Koyaanisqatsi*; the score moves from gentle keyboard lines to huge organ "wall of sound" crescendos.
+
+**What I took for take 2** (dev/music/theme-space.mjs; my reading, not a quote): the organ as lead and as pedal; a piano figure in rocking eighths that never stops; four chords (Dm Bb F C); the motif slowed to two bars a note; layers added one at a time; a clock that ticks through the whole piece, slows to half rate at the end, and is the only thing left in the pause; the take-1 Phrygian Eb kept as one dark chord in the last climax. What made take 1 read as a fantasy RPG (my analysis): the shakuhachi and koto, a modal tune with a fast pentatonic shape, triads on a bright 80s pad.
+
+Sources: [Wikipedia, Interstellar (soundtrack)](https://en.wikipedia.org/wiki/Interstellar_(soundtrack)) · [Classic FM](https://www.classicfm.com/composers/zimmer/how-wrote-interstellar-music/) · [Den of Geek, Zimmer interview](https://www.denofgeek.com/us/movies/hans-zimmer/241533/hans-zimmer-talks-about-scoring-interstellar-and-why-batman-needs-a-new-theme) · [No Film School, the ticks in "Mountains"](https://nofilmschool.com/interstellar-music-timed-to-physics) · [Musique Fantastique](https://musiquefantastique.com/further-examinations/scoping-out-interstellar/) · [VI-Control, the organ samples](https://vi-control.net/community/threads/how-was-this-sound-in-interstellar-made.141460/)
+
+## Mobile: why strangers couldn't move, in-app browsers, and the way out of portrait (2026-10-14, CS-119)
+
+Two strangers from the trailer, on the production build of about 2026-10-12: "I couldn't get the mobile movement to work" and "Controls on
+mobile didn't work, couldn't move" (FB-745, FB-746). Fourteen apps researched by Haiku agents, each claim checked by a second agent that tried
+to refute it; the code and real touches (`dev/tools/phone-touch.mjs`, CDP touches in Chromium) checked by the lead.
+
+1. **What can lose the stick** (each now handled in js/touch.js, checked by `stickNeverStuck`):
+   - [WebKit bug 239014](https://bugs.webkit.org/show_bug.cgi?id=239014): a swipe from the right edge (forward) fires pointerdown and never
+     pointerup or pointercancel (iOS 15.4, still NEW). [WebKit bug 136531](https://bugs.webkit.org/show_bug.cgi?id=136531): a bezel back-drag
+     fires touchstart and touchmove and then nothing, by design since iOS 7. So a thumb can vanish with no event at all. Before 2026-10-14 the
+     lost one kept the stick (`!this.stick`), and every thumb after it on the left turned the camera instead: "couldn't move".
+     Now a new thumb on the left always takes the stick; a new one on the right takes the camera once the old one has been still for 0.8 s;
+     no finger on the glass (touchend with `touches.length === 0`), blur, pagehide or a hidden page lets everything go.
+   - [WebKit bug 240917](https://bugs.webkit.org/show_bug.cgi?id=240917): `touch-action: manipulation` suppresses pointercancel. Ours is
+     `none`.
+   - Safari's back and forward swipes start at the screen's edges, where a thumb reaches for the stick. [pqina.nl](https://pqina.nl/blog/blocking-navigation-gestures-on-ios-13-4/)
+     (Safari 13.4+): `preventDefault()` on `touchstart`, only within ~20 px of the edges, the listener not passive. Ours: 24 px, while the
+     controls are up. iOS 26's "swipe anywhere to go back" is in Apple's own apps, not Safari ([Lifehacker Japan](https://www.lifehacker.jp/article/2506-ios-26-new-back-gesture/)).
+     Not yet tested on a device.
+   - The audio: `Sound.init()` ran before the stick was made, and in Tap to start and Game.start; anything it threw cost the press. It
+     can't throw now (audio.js), and the stick calls it after the stick exists.
+2. **Portrait is a dead end for some visitors**, and a page can't fix it by turning the phone: iOS Safari has no `screen.orientation.lock`
+   ([caniuse](https://caniuse.com/mdn-api_screenorientation_lock), Safari iOS 3.2 to 27.2; [WebKit 257695](https://bugs.webkit.org/show_bug.cgi?id=257695):
+   only in fullscreen, which an iPhone page can't get), and an iOS Home Screen web app ignores the manifest's orientation
+   ([caniuse](https://caniuse.com/mdn-manifests_webapp_orientation)). Since iOS 26 a site added to the Home Screen opens as a web app by
+   default ([heise](https://www.heise.de/-10749652)).
+   - Rotation lock: Apple calls it **Portrait Orientation Lock**, in Control Center: swipe down from the top-right corner (a Home button: up
+     from the bottom) ([Apple](https://support.apple.com/en-us/118226)). Samsung's tiles are Auto rotate, Portrait and Landscape
+     ([Samsung](https://www.samsung.com/us/support/answer/ANS10001977/)); a Pixel's is Auto-rotate.
+   - In-app browsers: none of the fourteen has a source saying whether its browser turns sideways on an iPhone. The apps are portrait-only,
+     and iOS asks the app's top view controller which orientations it allows ([Apple, UIKit](https://developer.apple.com/documentation/uikit/uiviewcontroller/supportedinterfaceorientations)),
+     so very likely not. Only a device settles it (TO_TEST).
+3. **Which app's browser it is**, from the user agent (the samples and [inapp-spy 5.0.10](https://www.npmjs.com/package/inapp-spy)'s
+   patterns; the rule order matters, Meta's tokens are broad):
+   | App | Token | Notes |
+   |---|---|---|
+   | Instagram | `Instagram <version>` | its own WKWebView on iOS (Felix Krause, [2022](https://krausefx.com/blog/ios-privacy-instagram-and-facebook-can-track-anything-you-do-on-any-website-in-their-in-app-browser)) |
+   | Threads | `Barcelona` | Meta's WKWebView; on Android `; wv)` |
+   | Messenger | `FBAN/MessengerForiOS`, `FB_IAB/MESSENGER` | before Facebook's rule |
+   | Facebook | `FBAN/FBIOS`, `FBAV/`, `FB_IAB`, `MetaIAB` | never a bare "Facebook": the link crawler `facebookexternalhit` has it |
+   | TikTok | `musical_ly`, `trill_`, `BytedanceWebview` | never a bare "TikTok": a native API's UA has it |
+   | Snapchat | `Snapchat/` | the link-preview bot's is lowercase with no slash |
+   | LinkedIn | `LinkedInApp` | |
+   | Pinterest | `Pinterest/`, `Pinterest for iOS` | |
+   | Reddit | `Reddit/` | inapp-spy's rule only; no Reddit source |
+   | X | `Twitter for iPhone` (old samples) | on iOS most likely SFSafariViewController, which sends Safari's own UA |
+   | any app on iOS | no `Safari/` in the UA | an app's own WKWebView; a Home Screen web app has none either, so it's excluded first |
+   | any app on Android | `; wv)` | the WebView token ([Android Developers](https://android-developers.googleblog.com/)) |
+   Discord and X on iOS probably use SFSafariViewController (Safari's UA, can't be told apart); WhatsApp and Telegram open ordinary links in
+   the system browser (Telegram's own browser offers "Open in Safari", from its source).
+4. **How to get out**: no app's own help page names its menu item; vendor guides disagree on the menu's place (top right or bottom right) and
+   its words ("Open in Safari", "Open in browser", "Open in external browser"); YouTube's help says Menu → "Open in external browser"
+   ([Google](https://support.google.com/youtube/answer/16568717)). So the screen names the app, says "tap ⋯ (top or bottom right) and choose
+   Open in Safari or Open in browser", and offers **Copy link**, which works in every one of them (the clipboard API, or the old
+   `execCommand('copy')` in a web view without it; failing both, the address to press and hold).
+5. **What the strangers' build did** (6740214, served locally, a first visit at an iPhone 15 Pro's size in Chromium with real touches): it
+   opened on the developer's own "Since you last played" panel (keyboard instructions, z-index 9998) over the title. See the commit for
+   whether its GOT IT and its stick worked with a real tap.
+
+## Tombaugh's ground: the real Pluto around the heart's western rim (2026-10-12, CS-030, CS-123)
+
+Asked: "lets layout a map, and it has to make sense with the actual layout of pluto and what we know about it alongside the canon." The full sheet with coordinates and links: `docs/refs/pluto-geo.md`. In short: the site, ~11°N 163°E on Sputnik Planitia's western shore (an estimate: the Gazetteer gives no rim coordinates), sits on the eastern edge of Viking Terra, between Baret Montes (129 km NW) and Hillary Montes (210 km SE). The western margin is chains of tilted water-ice blocks up to 40 km across and 5 km high, ending at a level nitrogen-ice "shoreline"; the plain lies 2.5-3.5 km below, in convection cells 10-40 km across that move a few cm a year, water-ice blocks drifting at their edges. Build on water ice (bedrock), never on the nitrogen plain (it flows and sublimates). 37-42 K, ~10 µbar, ~20 blue haze layers above 200 km. In 7755 the noon Sun stands ~54° high at ~60-70 lux (200 full Moons), the day ~3.6 Earth days and the night ~2.7. **The horizon is the catch:** Pluto is so small that a standing person sees 2.2 km; no named feature shows from the town; from the rim's edge, though, the white plain runs ~84 km out.
+
+## Cutscenes: FF7 Remake, Expedition 33, The Last of Us, and children's bodies (2026-10-12, CS-030)
+
+Asked after playing the montage (FB-579 to FB-582): "Maybe some research into cinematography/cutscening is in order?" The full report with its links: `docs/refs/cutscenes.md`. In short: all three light every shot by hand (FF7's firelight so faces "did not look too flat"; TLOU's lead cinematic lighter); flat fill is what ruined Rebirth's outdoor faces, heavy depth of field what players blamed in E33. TLOU plays its flashbacks (the museum) and flashes a memory into a fight (Joel's guitar); E33's prologue is a walk you play, as ours is. Children by age: about 4 heads tall at birth, 6 at 6-8, 7 at 14, 7.5-8 grown; short legs, little neck, big forehead, soft thick limbs. Ours read as scaled adults for their limbs, necks, hands and the grown-ups' outfits shrunk, not their head counts. For us, by gain per cost: light every shot (key, hard rim, a practical); shots as data with a tool to jump to one; bodies by age with clothes per age; a procedural acting layer (eyes lead, head and chest follow, held silences); hard and match cuts in place of cuts under black; light falloff as our depth of field; a grade per age. The newborn's HUD: one that learns to read as the child grows.
+
+## Four sound redesigns: what makes them deep (2026-10-09, CS-228)
+
+The user, 2026-10-09: "here's better videos to learns sfx from, music and dialogue (mostly) free": [Tengen vs Gyutaro, Sound Redesign](https://www.youtube.com/watch?v=0Kim77YDaCY) (VulpezEdits, Demon Slayer, 25 s), and three "Total Sound Re-DESIGN"s by seikatsu audio: [Saber Alter vs Rider](https://www.youtube.com/watch?v=kJpq9lsldUk) (Fate HF, 3:34), [Excalibur](https://www.youtube.com/watch?v=OAtKdUY_Gnc) (52 s; its pacing is studied above, "Excalibur: the top Counter's reference") and [Benimaru, Crimson Moon](https://www.youtube.com/watch?v=SpcDOqDPVXM) (Fire Force, 28 s). Studied as numbers (every sound event found by spectral flux: 154, 1405, 400 and 143 of them, 7-9 a second), spectrograms beside the frames, and the same meter on ours (`dev/sound/measure.mjs`; today's sounds, the new takes, and a five-second fight in each set). The clips stay out of the repo.
+
+**Measured** (medians; the redesigns' events are each event's first 500 ms):
+
+| | the four redesigns | our fight, today's | our fight, new A / B |
+|---|---|---|---|
+| one clean tone dominating (`clean`) | 0-18% | 50% | 14% / 32% |
+| width (side against mid) | -3 to -10 dB | -10 dB | -19 / -11 dB |
+| energy below 200 Hz | 65-81% | 87% | 86% / 74% |
+| brightness (centroid) | 0.4-1.5 kHz | | |
+| time within 20 dB of the loudest moment | 86-99% | 24% | 16% / 18% |
+| half the time, below the loudest by | 4-11 dB | 38 dB | 46 / 41 dB |
+
+Single sounds (the meter corrected the same day: a tone must now stand above both its sides; the band's lower edge, where a bass rumble's slope comes in, had read as one and inflated the first figures): today's strong hit, block and hurt 94-100%, gliding up to 2 octaves a second; the new swings 0-44%; B's hits 0-33% and landings 0-45%, near the redesigns; B's deaths 45-67%, gliding 2-7 (the bodies' resonances and the katana's ring). Every new sound was narrower than the redesigns. **Take C**, built on these the same day: hits 4-13%, landings 17-36%, deaths 19-31%, gliding at most 1.3, width -2 to -6 dB.
+
+**What the depth is made of:**
+1. **It never stops.** A redesigned fight is a wall: Tengen's sits within 10 dB of its loudest moment 95% of the time. Sounds overlap (each event has 2-3 more starting within its first 300 ms); every action's tail is still sounding when the next lands. The only drops are deliberate: near-silence for up to a second before the biggest hit (Benimaru 12.5-13.3 s). Ours is blips over silence.
+2. **The lows are a field, not a note.** Under Tengen's fight the lows are hundreds of short, irregular thumps (a rumble built from impacts); the mids a speckled crackle; thin quiet blade rings (0.2-0.5 s) sit embedded in hiss above. No layer stands alone.
+3. **Pitched material, but rich and fast.** Rider's biggest hits are sub booms, pitched: a dive of ~0.1 s (about 300 Hz to 40 Hz) into a sub that flutters ~20 times a second (a rumble, not a tone); harmonics that curve down together; stacks with vibrato. Pitch is welcome when it's many partials moving together inside texture; a lone clean line is the beep.
+4. **The weight arrives just after the crack.** Events peak a median 38-47 ms after their onset (the crack first, the body and the low end building behind it). Ours peak within 2 ms. (Measured inside dense mixes, so read it as "crack, then boom", not an exact figure.)
+5. **Wide.** Textures differ in each ear (-3 to -10 dB side against mid); ours are near mono.
+6. **Bass-heavy where speakers allow:** most of the energy below 200 Hz, the effects centred at 0.4-1.5 kHz. Ours already carry as much low end; it's not the gap (and a phone loses it, the exciter in audio.js stands in).
+
+**Caveats:** these are cinematic set pieces, mixed for a film, not moment-to-moment play. In a game sound is also information (an enemy's glint before a strike, the parry's timing); a Tengen-style wall would bury the tells. The translation is beds and tails that duck under the tells, and the full wall for the set pieces (the Counters, level 3).
+
+**What it means for the deep kit** (built 2026-10-09 as take C and the fight bed, pause → Try options): keep the swing (approved; it already measures like the redesigns). Take the tones out of the deaths (the body as a dense, noise-driven rumble; a fast dive into a fluttering sub where a boom is wanted; no saturated narrow resonance), the crack first and the weight 20-50 ms behind it, stereo textures that differ in each ear, tails of material and air (0.4-1.5 s, low) so a fight's sounds overlap into a texture. Separately, a fight bed (the seething low field, ember crackle, air) that swells with the fight, ducks under every tell and drops to near-silence before the big hits: the largest single gap, and a design decision because of readability, so an option to try.
+
+## Demon Slayer's sound: Tanjiro against Daki (2026-10-09, CS-228)
+
+The user, 2026-10-09: "I also love the sounds from demon slayer if you wanna use those as refrence" ([Tanjiro vs Daki 4k ND](https://www.youtube.com/watch?v=0yYKIM9CsCo), 1:53, a fan upload of the Entertainment District arc). A full mix (score, voices, effects), so the effects were found as the sharpest attacks above 1.5 kHz (spectral flux, the 24 strongest), then each studied as a spectrogram beside its frame. Numbers measured; the rest read off the pictures.
+
+1. **The attack is a wall.** In every one of the eight studied (the blade clashing in fire at 51.4 s, Daki's kick at 17.5 s, the sash strikes at 78-81 s), 20 Hz to 16 kHz light up in the same frame. A cut is the whole spectrum at once, not a click in one band.
+2. **Then a dense body, held.** After the attack, noise fills roughly 200 Hz-16 kHz for 0.3-1 s and more: depth is density over time, not a few resonances decaying. Almost nothing in the effects is a clean line; the curved lines in the pictures are the voices.
+3. ~~**Bright, with the weight underneath.**~~ **Corrected the same day:** the 24 attacks were found by searching above 1.5 kHz, so of course they were bright (2.9-6.5 kHz). Measured whole, four redesigns centre at 0.4-1.5 kHz with 65-81% below 200 Hz ("Four sound redesigns", above).
+4. **Moves are trains of events.** Daki's sashes (78-81 s) are dozens of small cracks and whips a second, not one sound per strike.
+5. **Breath as rhythm.** Tanjiro's Total Concentration breathing (10.4 s) is bands of breath noise pulsing about 1.3 times a second: the character's state, heard.
+6. **Mixed hot:** the effects sit on top of the score and the voices, never under them.
+
+**What it means for the deep kit:** ~~a sheared, sparking top over B's weight~~ (withdrawn 2026-10-09: it came from the biased brightness above; B's darkness is in line with the redesigns). The bodies of our hits could be held longer and denser (0.1-0.2 s today), from the material and the air rather than the room (the user found echo "too much" in October). The swing's air (the user: "THIS, this is the depth") already works the reference's way: dense noise held over the whole move.
+
+## Mobile: how the big phone games do touch, menus and UI, and where we stand (2026-10-08, CS-119)
+
+**Asked:** "the controls other than the movement stick just don't feel great, the menus, the UI, the game as a whole just isn't optimized for mobile gaming at all... Perform deep research on what most popular games do and how they approach mobile ports." Named: Control (iPhone), Genshin and HoYoverse's games, CoD Mobile, PUBG Mobile, Apex Legends Mobile. Nothing built.
+
+### 1. Where we stand, measured (`dev/scenarios/phone.js` at 852×393, an iPhone 15 Pro sideways; a scratch text-size scan)
+- **The controls:** Modern shows 7 round buttons on the right plus pause and fullscreen; Classic shows 9. The stick takes the left 48% of the screen and floats where the thumb lands; the camera is a touchpad on the rest; sprint comes from a full tilt; the parry button flashes when a blow is coming; a context button changes icon (Hook, Finish, Revive, Dive, Slide). All of these match the field (§2).
+- **Text:** the button labels draw at 6 to 7 px, and the canvas HUD's small readouts look the same size in the shot. Apple's floor is 11 pt. In play, 7 of the 11 visible DOM text nodes are 7 px or less.
+- **Overlaps:** the Parry button sits on the bottom-right HUD panel. The Weight panel sits bottom-left inside the stick's zone. Keyboard hints still show on a phone ("HOLD E · RELEASE"; the pause menu's "↑↓ or click · enter run · esc resume").
+- **The pause menu** is the desktop command palette: a "type a command" field, rows about 36 px tall, 12 px grey descriptions. It reads fine but works like a keyboard tool.
+- **No haptics on an iPhone at all:** `Touch.buzz` uses `navigator.vibrate`, which Safari doesn't have. Every press on glass happens without the buzz that tells your thumb it landed.
+- **No layout editor:** only one size slider and one opacity slider (CS-025, parked in CS-204).
+
+### 2. What the field does
+1. **Don't mirror the controller.** Apple's WWDC26 session "Make your game great with touch" (built around Dredge) opens with this: mapping a pad one to one "clutters the screen with controls that compete for space". It's also the line between ports that worked and ports that didn't. GSMArena called Assassin's Creed Mirage's touch "surprisingly good" and Resident Evil's and Death Stranding's "appalling and borderline unusable". Ubisoft said it iterated on Mirage's controls more times than it could count. Remedy says Control's iPhone port changed "the in-game UI and game mechanics, like aiming and puzzles". Reviews still mostly recommend a controller for its later fights.
+2. **Big hit areas, few visible controls.** Apple's rules: the stick answers anywhere on its half of the screen, the camera is a touchpad that moves exactly as far as the finger, sprint comes from tilting the stick past about 0.8 (so no second finger), the center stays clear, and frequent actions go at the bottom corners with rare ones at the top. **Hide what can't be used now** (the stick appears only while touched, a pickup button appears beside the item). Use **dynamic icons**: one button shows whatever it does right now.
+3. **Merge two-finger actions into one.** Hold a button and drag to aim, then let go to fire: Apple's example, Diablo Immortal (a small aim control appears right on the skill button, so you can move and aim at once), Wild Rift (drag a skill button to aim, tap to quick-cast at the nearest enemy). Apple's ability wheel is drawn as touch controls themselves and closes by itself after 3 s.
+4. **Telegraph more, because glass can't be felt.** Punishing: Gray Raven's attacks warn with a red flash. Zenless Zone Zero's parry is a timed press on a yellow flash. Honkai Impact 3rd's evade rewards a dodge in a 0.6 s window against glowing attacks. ZZZ is the proof that parry combat works on a phone: Android Police found that "parries, dodges, and team assists" all felt good, with "noticeably responsive" controls. The same review said the phone ran hot and the puzzles were "way too involved" by touch.
+5. **Assist schemes plus raw control** (already researched: SF6 Modern, CoD Mobile Simple). Apex Legends Mobile and CoD go further: auto-fire, auto-loot, auto-open, each its own switch.
+6. **Players arrange the controls themselves.** CoD Mobile's Custom Layout (drag, resize and set the opacity of every element, plus a left-handed swap), Apex Mobile's 3- and 4-finger presets, PUBG's and ZZZ's editors, and Mirage's "fully customizable" controls all let players do it. Genshin shipped with fixed buttons, and its first criticism was buttons "too close together and small" plus a stick that doesn't follow the thumb.
+7. **The right side crowds first.** Apex Mobile's HUD was called "extremely crowded" and "overwhelming". EA's CEO said Respawn couldn't carry its fast team play over to touch, and it shut down within a year (2023-05-01). Apple made it its iPhone game of 2022 all the same.
+8. **A controller is a first-class way to play on a phone.** Every AAA port supports Bluetooth pads, and HoYoverse games switch to controller glyphs. PGR, Wuthering Waves and ZZZ all added pad support after launch.
+9. **Gyro aiming** (PUBG, CoD) is for fine corrections while scoped. It doesn't apply to a melee parry game.
+10. **Menus and text:** Apple's text floor is 11 pt and its tap targets are 44 pt with 12 to 24 pt between them. Apple's handheld-games talk (Dylan Edwards, Meet with Apple 243) warns that a console layout shrunk onto a phone is "barely legible". HoYoverse builds one UI for touch and dresses it per platform (Genshin's phone menus as spellbooks, console as star maps; the PC version uses the same big tiles). Nothing in those menus needs typing.
+
+### 3. What a web app on an iPhone can and can't do (the ceiling)
+- **Haptics:** there's no Vibration API. A label's `click()` on a hidden `<input type="checkbox" switch>` gives one fixed system tick (Safari 17.4 and up, wrapped by the `ios-haptics` package). It has no strengths or patterns. One tester reports Apple closed it in iOS 26.5 (a single source, unverified). Real patterns need the native shell (CS-204).
+- **Fullscreen:** no `requestFullscreen` on an iPhone; only a home-screen app hides Safari, and the status bar and home-indicator area stay.
+- **Apple's Touch Controller framework** (WWDC26) is native and Metal-only, so it's no use to us inside a web page. Its design rules (§2.2 to §2.4) apply anyway.
+- **Storage:** reports say Safari can evict a web app's data after a week unused (not verified here). Settings and a layout someone arranged could vanish.
+
+### 4. What it means for us (proposals; nothing built)
+- **Haptics through the switch trick:** a tick on every button press and on every parry. It's the cheapest fix for "doesn't feel great", if it still works on their iOS (to test on the phone first).
+- **A thumb-first HUD on touch:** readouts move to the top edge, text at least 11 pt, no keyboard hints, and nothing under a button. The Counter button's ring already shows Weight, so the bottom-left Weight panel can go while playing by touch.
+- **Fewer buttons on the screen:** Counter and Ability appear only when there's Weight to spend (Apple: hide what can't be used now). Ability becomes hold-and-drag from its own button: the wheel opens around the thumb, letting go uses it, dragging back cancels. Today it's a radial in the middle of the screen that needs a second tap.
+- **The layout editor** (CS-025): drag, resize and set the opacity of each button, a left-handed mirror, and a reset.
+- **Menus by touch:** the same code look, used differently. No text field (a search icon instead), rows of at least 44 pt, flags as chips you tap, a back button, and hints that follow the last device used.
+- **A check:** no visible text under 11 px and no control overlapping another at 852×393, kept in `dev/checks.js` so it stays true.
+- **Against:** a swiped parry like Infinity Blade's (a swipe has to travel before it can be read, which adds delay and makes a second way to parry, rule 1), and gyro aiming.
+
+Sources: [Apple WWDC26: Make your game great with touch](https://developer.apple.com/videos/play/wwdc2026/358/) · [Apple: Design great interfaces for handheld games](https://developer.apple.com/videos/play/meet-with-apple/243) · [Apple: adapting your game interface for smaller screens](https://developer.apple.com/documentation/metal/adapting-your-game-interface-for-smaller-screens.md) · [Gematsu: Control on iPhone](https://www.gematsu.com/2026/04/control-ultimate-edition-now-available-for-iphone-ipad) · [Digital Trends: Control on iPhone](https://www.digitaltrends.com/gaming/control-ultimate-edition-just-landed-on-iphone-and-ipad-and-i-highly-recommend-it/) · [App Store reviews: Control](https://apps.apple.com/us/app/control-ultimate-edition/id6502953520?see-all=reviews&platform=iphone) · [GSMArena: AC Mirage on iPhone](https://www.gsmarena.com/assassins_creed_mirage_for_iphone_review-news-63311.php) · [TouchArcade: Mirage interview](https://toucharcade.com/2024/06/24/assassins-creed-mirage-iphone-interview-ubisoft-sofia-producer-controller-support-touch-controls-uncapped-frame-rate-ipad-m1-metalfx/) · [Destructoid: Genshin on mobile](https://vip-develop.destructoid.com/?p=260491) · [Activision: CoD Mobile controls](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls) · [Tom's Guide: Apex Mobile](https://www.tomsguide.com/features/apex-legends-mobile-is-flawed-but-it-has-still-consumed-my-life) · [TheSixthAxis: Apex Mobile](https://www.thesixthaxis.com/2022/05/16/apex-legends-mobile-review-iphone-android/) · [Pocket Gamer: Apex Mobile](https://ee.pocketgamer.com/articles/084158/apex-legends-mobile-review/) · [iMore: Apex Mobile shutdown](https://www.imore.com/gaming/apples-2022-iphone-game-of-the-year-is-already-shutting-down-in-may-but-why) · [Android Police: ZZZ hands-on](https://www.androidpolice.com/zenless-zone-zero-hands-on/) · [Automaton: ZZZ controllers](https://automaton-media.com/en/news/zenless-zone-zero-how-to-set-up-a-controller-on-iphone-and-android/) · [Android Police: PGR](https://www.androidpolice.com/2021/07/16/punishing-gray-raven-is-a-gacha-action-rpg-with-graphics-that-actually-impressed-me/) · [Honkai Impact 3rd wiki: combat](https://houkai3rd.fandom.com/wiki/Combat_system?oldid=8887) · [TechRadar: Diablo Immortal on phones](https://www.techradar.com/news/ive-played-diablo-immortal-how-blizzards-dark-action-rpg-plays-on-smartphones) · [Wild Rift guide](https://www.oneesports.gg/wild-rift/the-ultimate-guide-to-wild-rift-for-league-of-legends-players/) · [Android Central: PUBG gyro](https://www.androidcentral.com/how-use-gyroscope-controls-aiming-pubg-mobile) · [Wikipedia: Infinity Blade](https://en.wikipedia.org/wiki/Infinity_Blade) · [ios-haptics](https://npmjs.com/package/ios-haptics) · [Ionic: the switch haptic](https://github.com/ionic-team/ionic-framework/issues/29942) · [iPhone web game guide](https://gist.github.com/fozzedout/5e77925381991a9570151550992baf14) · [MagicBell: PWA limits on iOS](https://www.magicbell.com/blog/pwa-ios-limitations-safari-support-complete-guide)
+
+## Clyde's basics: how a third-person gunman stands, walks, runs, jumps and lands (2026-10-07, CS-207)
+
+**Asked:** "continue on to animations of the basics, better walk run, jump etc etc all the basics that have a lower likelihood for drastic change. Do proper extended research before you begin so that you can deliver a spectacular product" (after FB-338: "his walking animation sucks, his gun holding sucks, all his animations look exceedingly awkward"). **Built from it:** `js/moves.js`, behind Try options → Clyde → Moves (CHANGELOG, 2026-10-07).
+
+### 1. What he had, measured (`dev/scenarios/moves.js`, before)
+- **One borrowed body.** He ran on Vee's shared gait (`procRun`, posed for a sword) with `Gun.READY` pinning the shotgun to his chest: in every gait, start, stop and jump the arms did not move at all (the frames, `moves_clyde_before_*`).
+- **The run sat back:** knees bent the whole stride, never straightening into a push-off, the torso nearly upright over hips that stayed behind the feet. This is the textbook run-cycle mistake (AnimSchool: the contact leg is near straight, the push straightens it; a seated look is the hips behind the feet).
+- **A walk at 3 steps a second** (184 a minute: the shared table's cadence), a scurry for a heavy man; a run at 4.2 a second.
+- **No take-off, no tuck, no reach:** a jump was Vee's two air poses with the gun pinned on top.
+- **He always faces his crosshair** (`postUpdate`), so every camera turn spun him in place: the root turned and his feet turned with it, sliding round on the roof. And every sideways move rotated the whole stride, knees still pointing at the aim (a crab walk).
+
+### 2. What the field does, and what it became here
+- **Locomotion as a controlled fall in four poses** (Richard Williams, *The Animator's Survival Kit*: contact, down, passing, up; personality in the spacing: linger on the down and the walk gets heavy). A walk vaults over the planted leg (the hips highest mid-stance); a run sinks on it (the down) and floats between steps. **Here:** both, blended by how much of the stride is on the ground; a deeper down on the run (6.5 cm) for his weight.
+- **Real numbers** (gait biomechanics): the centre of mass rises and falls ~5 cm walking, 5-10 cm running; it sways ~6 cm side to side walking; the pelvis turns ~4° each way and more with speed, and tilts (the free side drops); 160-185 steps a minute running, the trunk ~3-5° forward from the ankles, the elbows ~90°. **Here:** hips 6 cm walking, 11.5 cm running; 135 steps a minute walking, 192 running (heavier and longer than Vee's 184/254); the pelvis turned 7-11° and tilted 5° (a new channel); his weight over the planted foot.
+- **Procedural gaits** (David Rosen, *Overgrowth*, GDC 2014: a responsive character from 13 keyframes, a run from two, springs and leans on top; Little Polygon's procedural locomotion: a damped spring for speed, a lean from acceleration, hips on sines whose frequency follows speed, IK feet). **Here:** the same family, our rig's: the stance foot moves exactly with the roof (no skating by construction: the share of the stride on the ground shrinks as speed grows, so a blast-fast run becomes long bounds), the swing a curve through keys (heel kick, knee drive, reach, paw back) that *passes through* them moving (the CS-207 evaluator lesson) and meets the roof at its speed.
+- **The AAA standard: starts, stops, pivots, turn in place, strafing** (Epic's *Paragon*, Laurent Delayen: distance matching, stride and orientation warping, sync markers; Lyra after it). Orientation warping: the legs turn toward the motion, the hips part way, the upper body stays on the aim; backwards, a backpedal. **Here:** the legs turn to where he's going, the hips 55% of it, the chest on the aim; knees and feet along the stride (the rig's knee and a new foot-turn channel); past ~110° the cycle runs in reverse, with a little hysteresis so the hips flip once.
+- **Turn in place, error-driven** (a 2026 procedural toolkit's description: feet planted while the body turns, a step when the twist builds, the hips following part way and the spine unwinding the rest, weight onto the standing foot, a shuffle for long fast turns). **Here:** exactly that: the feet keep their place and their own facing on the roof while he turns with the camera; past 0.2 m or 34° off their spot, or out of place after a stop, a foot steps (0.22 s, 0.15 s when turning fast), its partner after it; the stop is the same steps.
+- **Jumps that respond** (game animators: anticipation of 2-4 frames at most, or players feel the delay; stretch on the way up, squash at the top and on impact; Unreal's distance matching for landings: the legs reach for the ground from the time left to it). **Here:** no crouch before (the jump leaves on the press, as it must); the push shown in the first fifth of a second in the air (the push leg extended, the lead knee up); a running leap gathering into a tuck at the top; the legs reaching for the roof in its last 0.24 s (from the height and the fall speed); a landing that gives by how hard it was, carried through when he's running.
+- **Long-gun carries** (the field: low ready, the stock in the shoulder and the muzzle ~45° down; high ready; port arms, diagonal across the chest; sul; games carry the weapon lower in a sprint to say "not ready", on a separate upper-body layer). **Here, three to pick from:** low ready, port arms, and one hand (on his shoulder standing, down at his side swinging as he runs, the free arm pumping: the most expressive, and a one-armed blast flows from it). The aim, the reload and the blasts still take the arms over (`Gun.pose`, `Heavy.pose`).
+- **Weight on springs** (Holden, "Spring-It-On": critically damped springs set by a half-life; a weapon's sway and recoil as springs is standard in shooters). **Here:** the hands chase the carry through springs (55-80 ms half-life); every footfall, landing and stop dips the gun and the chest.
+- **Idles with life** (the craft: a breath as the ground texture, weight shifts, contrapposto, fidgets on top that say who they are). **Here:** his weight on his back leg, a slow shift every ~11 s, the breath (manner), and left alone a neck roll every 7-12 s.
+- **Vanquish's knee slide, Apex's and Sojourn's slides** (the slide as the move: low, fast, shooting). **Here:** his own slide pose: the lead leg out along the roof, the other folded under, leaning back 26-35°, the gun forward.
+- **Not for us** (the 10-07 research holds): motion matching and mocap libraries.
+
+### 3. What none of this can judge, and what wasn't verified
+- Feel and taste: which carry, how heavy, how bouncy. Hence the options.
+- The toolkit description of turn in place is a product page (2026), not a talk; the gait numbers are from clinical gait pages and running guides (ranges, not one study).
+- *Paragon*'s and Rosen's talks were known through summaries (the pages fetched have only abstracts); the techniques used are the well-documented ones.
+
+Sources: [Richard Williams' contact method (UW course notes on *The Animator's Survival Kit*)](https://courses.cs.washington.edu/courses/cse459/19au/assignments/assignment_5/index.html) · [AnimSchool, "The Key Poses of a Run Cycle"](https://blog.animschool.edu/?p=634) · [Kinematic analyses of gait (OUHSC)](https://ouhsc.edu/bserdac/dthompso/web/gait/KNMATICS/gait.htm) · [Quantitative evaluation of the major determinants of human gait (J. Biomech. 2014)](https://www.doi.org/10.1016/j.jbiomech.2014.02.002) · [Vertical oscillation for runners (Marathon Handbook)](https://marathonhandbook.com/vertical-oscillation-running/) · [Running form and biomechanics (runbikecalc)](https://runbikecalc.com/blog/running-form-biomechanics-complete-guide-2026) · [David Rosen, "An Indie Approach to Procedural Animation" (GDC 2014, Game Anim)](https://www.gameanim.com/2018/03/04/indie-approach-procedural-animation/) · [Little Polygon, "Procedural Animation: Locomotion"](https://blog.littlepolygon.com/posts/loco1/) · [Bringing a Hero from Paragon to Life (Game Anim)](https://www.gameanim.com/2016/11/23/bringing-hero-paragon-life-ue4/) · [Game Anim Spotlight: Laurent Delayen](https://www.gameanim.com/2016/11/29/game-anim-interview-laurent-delayen/) · [Unreal's AnimDistanceMatchingLibrary](https://docs.unrealengine.com/PythonAPI/class/AnimDistanceMatchingLibrary.html) · [ArtemSereda, Procedural Animation Toolkit: turn in place](https://forums.unrealengine.com/t/artemsereda-procedural-animation-toolkit/2741124) · [Game development animation principles: jump anticipation](https://playbooks.com/skills/dylantarre/animation-principles/game-development) · [Third-person shooter animation guide (MoCap Online)](https://mocaponline.com/blogs/mocap-news/third-person-shooter-animation-guide) · [Long gun ready positions (Guns Magazine)](https://gunsmagazine.com/discover/ready-or-not/) · [Idle animation tips (GarageFarm)](https://garagefarm.net/blog/idle-animation-tips-to-animate-your-characters) · [Daniel Holden, "Spring-It-On"](https://theorangeduck.com/page/spring-roll-call) · [Vanquish's slide (Film Stories)](https://filmstories.co.uk/features/vanquishs-killer-feature-all-on-the-slide/) · [Overwatch's hero animation, personality first (GDC 2016 summary)](https://babel.speldesign.uu.se/?p=113918)
+
+## Animation, from the engine up: what would make our moves look and feel better (2026-10-07, CS-207)
+
+**Asked:** "I want you to do a generalised research on animation, how can we improve animations in our game? You, Claude is who primarily handles all animations, how can we improve our tooling? stack? code? the very understanding of animation? to have better looking and feeling animations?" The 2026-10-05 sweep (the next section; AUDIT §2) already measured the symptoms and the principles. This section looks one level down: **why** the symptoms happen, what the field does about each, and what that means for our rig. **Built 2026-10-07, kept 2026-10-08** (the evaluator, §5's first step; js/rig.js; the user: "fix the animation evaluator asap", then "Keep"; the old evaluator deleted): one monotone cubic per channel through the keys (Fritsch-Butland slopes: the speed carries through a passing key, stops at a reversal, a hold, a chain delay and the end; the contact arrives at the cut's pace, capped at 4x the follow-through's), the body's speed carried into a new clip at `play()` (bounded inertialization), the blade's direction and each hand's place as their own tracks (the great circle of the "overhead cuts' path" option; the hand straight across where the line clears the body). Measured on slash1 (`pose-read.mjs slash1`, and `--old`): the cut's spacing 146·230·112 → 32·102·239 cm a frame (it accelerates into the contact), at contact 5% → 29% of the peak, 32 → 15 ms early, the follow-through 72·43·21·6·2·4 → 27·29·29·26·20·11 (no dead stop), IK short on 40 → 30 frames. Across the 14 attacks (the curves check, 240 Hz): 0% → 17% at contact, every one faster; a cancel 41 → 134 m/s became 38 → 70. What it can't do: make the contact the peak where the follow-through key sits close (slash1's K3 is 1.4 m away 110 ms later; a blade kept at the cut's pace would need 20 m), which is the authoring of CS-207. Not built: the spring layer (§2), reach as a share of the arm (§4.1).
+
+**The short answer:** the stack is right and the rig is right. The weak part is the **evaluator** (how rig.js moves from key to key) and the **authoring** (I write ~34 numbers per key, blind). Most of the flaws the sweep found come from three design choices in `Animator.evalClip`, and the field has known, cheap fixes for all three.
+
+### 1. What the evaluator does today, measured (`pose-read.mjs slash1`, 2026-10-07)
+
+- **Every key is a full stop.** Each segment runs its own ease from the previous key to the next (rig.js `evalClip`), so the body's speed falls to about zero at every key. slash1's blade tip, in cm per 60 fps frame: wind-up `148·112·70·29` (it *starts* at full speed out of the stance and parks at the wind-up), the cut `146·230·112`, then `72·43·21·6·2·4` (it parks again after the cut), then the recovery starts from rest, `1·6·11·24·39·51·60·64…`. An animator's curve passes *through* the middle keys still moving (Williams' "passing positions"); ours start and stop at each one. That is the root of "fastest before contact" (every one of the 16 attacks, today's `--attacks`: at contact the tip moves at 0-13% of its peak). The 'snap' ease only makes it worse. The option "Hits freeze on the fastest frame" (CS-199) moves the freeze to fit; it doesn't fix the curve.
+- **A transition forgets how fast the body was moving.** `play()` copies the current pose and eases from it as if it were standing still. Cancel a cut into the next and the body's momentum is dropped for a frame, then picked up again: a small hitch in exactly the moments that should flow (strings, cancels, the dash out of a cut).
+- **Angles are blended one number at a time.** Already known for the blade (the "overheads' path" option, `arcBlade`); it holds for the hand's angle around the body too: a hand that should travel straight across the chest swings round the cylinder.
+- **Hands are written in metres around the neck, not as reach.** The IK clamps on 40 of slash1's 56 frames (worst 16 cm) and on most attacks; when the bodies changed (CS-208) every clip's reach changed with them. What I write isn't what's drawn, and it breaks again whenever a body changes.
+- **Nothing settles.** The kinetic chain (`CHAIN`) delays when each part *starts*; nothing makes a part *finish late* (overlap, follow-through, a settle). The clothes and hair have springs (dress.js); the body itself has none.
+
+### 2. What the field does (the techniques that fit us)
+
+- **Curves through keys, not segments between them.** Hermite and Catmull-Rom splines, or Kochanek-Bartels (TCB: tension, continuity, bias per key; the curve type 3ds Max and most game tools use) carry velocity through a key. Two kinds of key, as animators use them: an **extreme** (the wind-up, the end of the follow-through: the curve may stop there) and a **passing** key (the contact: the curve keeps its speed through it). The contact becomes a marker on the fastest part of the curve, which is where the eye reads impact. Fixes "fastest before contact" at its root, and the dead stops after each cut.
+- **Inertialization and dead blending** (David Bollo, *Gears of War 4*, GDC 2018; Daniel Holden, "Dead Blending", 2023). Instead of crossfading from a frozen snapshot, carry the old motion's offset and velocity and decay them smoothly into the new clip. Dead blending needs only what we already have: the current pose and its velocity (a finite difference of the last two frames). Smooth cancels with no hitch, and one clip evaluated instead of two (cheaper on a phone).
+- **Springs on top of the pose** (David Rosen, Overgrowth, GDC 2014: a responsive character from 13 keyframes plus springs and procedural layers; Holden, "Spring-It-On", 2021: critically damped springs set by a half-life, which reads in plain words). A post-process: each channel (or the chest, head, free hand and blade) chases the clip's value through a spring. Overlap and follow-through come for free, a hit is an impulse into the springs (the body rocks and settles without a new clip), and the half-life is one number per part the user can feel. Must stay very stiff on the blade and the contact, or it softens the strike (rule 7).
+- **Motion matching** (Simon Clavet, *For Honor*, GDC 2016: search a big motion-capture library every frame for the frame that best fits the pose and the stick). The state of the art for locomotion, but it needs minutes of mocap and an animator's markup. **Not for us:** we have no mocap, the game is stylised, and our procedural gait (anims.js `GAITS`, measured so the feet never skate) already does what it buys.
+- **Hit reactions sell the hit** (Sakurai, *Creating Games*: shake the one who's hit more than the attacker, horizontally on the ground and vertically in the air, decaying; keep the attacker moving a little through the stop; scale the shake by camera distance; blend into the damage pose rather than snapping). Sifu's lesson ("Sifu's hand-to-hand", at the end of this file) is the same: the victim's side is where feel is cheapest. The enemies are still capsules (Q138), so CS-224 is where most of the "impact" headroom is.
+- **Reference capture.** Our tracker (MediaPipe, `ref_pose.py`) loses fast, blurred frames, which are the ones we want (Victor's crouch and air cuts were posed by eye). The 2024 research recovers whole-body motion in world space, through blur, with the root's path and foot contacts: WHAM (CVPR 2024) and GVHMR (SIGGRAPH Asia 2024; 28% better than WHAM on one benchmark, less foot sliding). Both are research code that wants an NVIDIA GPU. They may not run on this Mac; a rented GPU for an hour per reference would do. Not verified.
+- **AI that makes motion from text** (MDM, MoMask and others): realistic mocap-style motion, not stylised samurai work, and nothing we could tune. **Not recommended.**
+
+### 3. The understanding: what I should know and check, and don't yet
+
+The sweep gave me the principles (Cooper's 12, the Williams spacing, Sakurai's hit-stop). What's missing is turning more of them into **measures**, because I can't see motion, only numbers and stills:
+- **Speed through every key** (the new check): a curve that stops at a key that isn't an extreme is a flaw.
+- **Moving holds:** in a hold (the wind-up, the zanshin, the idle), nothing should be perfectly still and nothing should drift more than a few cm. Measure: per-part travel during each hold.
+- **Twinning:** left and right doing the same thing at the same time reads as lifeless. Measure: mirror symmetry of the limbs per frame.
+- **Line of action and silhouette from the play camera:** how curved the spine-to-leg line is in the wind-up and the contact; whether the limbs and the blade stand clear of the torso (negative space) from behind the shoulder, the camera the player actually has.
+- **Overlap order:** after a stop, the hips settle first, then the chest, the head, the free hand, the blade. Measure: when each part comes to rest.
+- **Spacing per frame on screen:** the blade crosses ~2 m between two frames at slash1's peak (234 m/s at the tip). That is the ufotable smear look only if the trail fills the gap; without it, the eye sees a jump. Measure the gap against the trail's length.
+
+### 4. The tooling: what to add (the Lab's Motion tab and the pose tools exist)
+
+1. **Write intent, let the solver find the numbers** (the sweep's "fitter", never built): a cut as *a plane, where it starts, where it lands, where it ends, how hard*; a hand as *how far out, as a share of the arm*. The rig solves the channels on each body, so a body change no longer breaks every clip. This also kills the IK clamps at the source.
+2. **A curve view** in the Lab's Motion tab: each part's speed over time, keys marked, the contact marked; old and new curves overlaid.
+3. **Side by side, voted:** two versions of one move playing at once (on loop, from the play camera and from the side), and a button for which one is better that writes the pick to a file I read. Your verdict reaches me as data, not as a sentence after a deploy (the sweep's problem D).
+4. **More checks in `pose-read`** (§3), so every clip has a craft report and a regression shows up in `node dev/check.mjs`.
+
+### 5. Recommendation, and what worries me
+
+- **The order:** the evaluator first (curves through keys, dead blending, the blade and hands as rotations, reach as a share of the arm), *then* the spring layer, *then* the CS-207 pass on every move, *then* hit reactions with CS-224. Redoing the moves before the evaluator would mean redoing them twice.
+- **The risk is rule 12.** A new evaluator changes how *every* approved move plays, Victor's level 3 and the jump included. So it goes behind a flag (rule 15), clip by clip, with the old curve one switch away, and the approved moves get compared side by side before anything flips.
+- **Prove it on one clip first:** slash1 under the new curve, the spring layer and dead blending, against today's, side by side. If you can't feel the difference, we stop there and keep the cost low.
+- **Keep:** the three.js stack, the channel rig, IK, the procedural gait, code-only poses. Skeletal meshes, keyframing in Blender, mocap libraries and motion matching would each cost the thing that works: a rig small enough that I can reason about it and run it in Node.
+
+**Not verified:** whether GVHMR or WHAM run on Apple silicon; how much a spring layer costs per body on an iPhone (it should be tens of channels per frame, which is nothing, but not measured); the Kochanek-Bartels claim about which tools use it is from memory, not a source checked today.
+
+Sources: [David Rosen, "An Indie Approach to Procedural Animation" (GDC 2014, Game Developer)](https://gamedeveloper.com/design/video-an-indie-approach-to-procedural-animation) · [David Bollo, "Inertialization: High-Performance Animation Transitions in Gears of War" (GDC 2018)](https://gdcvault.com/play/1025165/Inertialization-High-Performance-Animation-Transitions) · [Bollo, "High Performance Animation in Gears of War 4" (SIGGRAPH 2017)](https://history.siggraph.org/wp-content/uploads/2022/09/2017-Talks-Bollo_High-Performance-Animation-in-Gears-of-War-4.pdf) · [Daniel Holden, "Spring-It-On: The Game Developer's Spring-Roll-Call"](https://theorangeduck.com/page/spring-roll-call) · [Daniel Holden, "Dead Blending"](https://theorangeduck.com/page/dead-blending) · [Simon Clavet, "Motion Matching and The Road to Next-Gen Animation" (GDC 2016)](https://gdcvault.com/play/1022985/Motion-Matching-and-The-Road) · [Sakurai's eight ways to improve hit-stop (Nintendo Wire)](https://nintendowire.com/news/2022/12/12/this-week-in-sakurai-12-5-12-11-fine-tuning-hit-stop-and-cheating-the-system/) · [WHAM (CVPR 2024)](https://arxiv.org/html/2312.07531v2) · [GVHMR (SIGGRAPH Asia 2024)](https://github.com/zju3dv/GVHMR) · [Jonathan Cooper, *Game Anim* (2nd ed.)](https://www.routledge.com/Game-Anim-Video-Game-Animation-Explained/Cooper/p/book/9780367707651)
+
+## Principles, and how to measure them (2026-10-05, the sweep)
+
+**Asked:** "Maybe our tech is as good as it gets, but we lack in understanding of game dev principals, animation principals, camera principals, gameplay principals, or even ThreeJS and web principals... maybe a good hefty long research into those concepts will improve your output quality." Until now this file held 43 sections on references and almost none on principles (Swink, Sakurai, Cooper, Nesky, Williams: 0 mentions). Four research tracks; the full findings are in docs/AUDIT_2026-10-05.md.
+
+**Animation (verified from the sources below; the measurements are ours):**
+- **Responsiveness vs anticipation.** Games shorten the wind-up and sell weight with the recovery, the holds and the follow-through (Cooper). Measure it: wind-up, strike and recovery in 60 fps frames per attack. Ours run about 4:4:19 frames, but some wind-ups are faster than their cuts (s1, the wheel, elimRise).
+- **Fastest at contact.** The eye reads impact where the blade is fastest. Measure it: the frame of the blade tip's peak speed against the contact frame. Ours peak 17-112 ms before contact in all 13 attacks, because the 'snap' ease is fastest at the start of its segment.
+- **Arcs.** Natural motion travels on arcs. Measure it: whether the blade stays in its swing plane, and the turn per frame. Our overhead cuts leave their plane (slash3 points straight out to the right mid-swing) because the blade's two angles are blended separately.
+- **Few poses plus procedural motion** (David Rosen, Overgrowth, GDC 2014) is the nearest precedent to our rig. **Critically damped springs and inertialization** (Daniel Holden; David Bollo, Gears of War, GDC 2018) carry velocity across clip changes; ours throws it away at every `Animator.play`.
+- **Timing notation.** Timing sheets and frame data (startup / active / recovery) give a designer and an LLM the same exact words.
+
+**Feel and combat:**
+- Swink's six parts of game feel: input, response, context, polish, metaphor, rules.
+- An NLP study of player reviews ranks **hit-stop, sound coherence and camera control** as the top three of 19 impact features. All three are measurable headless here.
+- **Sakurai on hit-stop:** who freezes, who shakes, and for how long. Smash's hitlag for a mid hit is about 13 frames against our 45 ms, so we sit deliberately at the short (DMC-like) end. "More impact" should go to the victim's hold, light and sound before longer freezes.
+- **Freeflow / attack tokens** (Batman Arkham, Doom 2016) and God of War 2018's off-screen attack rules. Our token pool is shared by both co-op players and has no on-screen bias.
+- **Camera:** Nesky's "50 Game Camera Mistakes" counts *not* auto-turning while running as a mistake. That opposes rule 5, so we compensate with translation and composition: shoulder swap, look-point bias, lag, never the yaw. Eiserloh's trauma shake is what ours is built on. Our light cuts peak at trauma 0.16-0.19, so their shake is about 0.05°: effectively none.
+
+**The web platform:**
+- Safari on iOS reportedly holds pages and home-screen apps near 60 fps unless a feature flag is turned off (unverified on the user's phone: QUESTIONS 141).
+- iOS mutes Web Audio on the silent switch unless the page sets `navigator.audioSession.type = 'playback'`.
+- `navigator.vibrate` doesn't exist on iOS.
+- WebGPU shipped in Safari 26. Moving the game to it means rewriting every custom shader and the post chain in TSL: not worth it now.
+- three.js is reportedly at r186, with renames since r170 (from a secondary summary; check the release notes).
+- Strudel is AGPL, so a pattern language for the score would be our own small parser.
+- Rez and Hi-Fi Rush sync by quantising the player to the beat (rule 6 forbids it). DOOM 2016 and Metal: Hellsinger adapt the music to the player instead.
+
+**LLMs:**
+- Vision models are near chance on relative depth (BLINK) and weak on motion across frames (TOMATO).
+- Turning visual tool output into structured text raised accuracy by about 22 points in one study ("Perception Programs", arXiv 2604.12896; only the summary was read).
+- LLM judges favour the first option shown and their own outputs.
+- Anthropic's guidance: keep CLAUDE.md files short (an @-import still loads at launch); use path-scoped rules and skills for reference material; put images before the question, labelled.
+
+**What it means for Counterstance:** every principle above that matters to this game becomes a number the tools can check (AUDIT §2, §5). Talk to me in those terms (AUDIT §9).
+
+**Sources:**
+- Cooper, "12 principles of animation in video games": https://www.gamedeveloper.com/production/the-12-principles-of-animation-in-video-games
+- Sakurai, "Stop for Big Moments!": https://www.youtube.com/watch?v=OdVkEOzdCPw
+- Timing sheets: https://wiki.cartoonedin.com/books/faqs/page/how-to-read-a-timing-sheet
+- Rosen, GDC 2014: https://www.youtube.com/watch?v=LNidsMesxSE
+- Bollo, Inertialization (GDC 2018): https://www.youtube.com/watch?v=BYyv4KTegJI
+- Holden, springs: https://theorangeduck.com/page/spring-roll-call
+- Swink: https://www.gamedeveloper.com/design/game-feel-the-secret-ingredient
+- Juice It or Lose It: https://www.youtube.com/watch?v=Fy0aCDmgnxg
+- Eiserloh, GDC 2016: https://www.youtube.com/watch?v=tu-Qe66AvtY
+- Nesky, GDC 2014: https://www.youtube.com/watch?v=C7307qRmlMI
+- God of War combat, GDC 2019: https://www.youtube.com/watch?v=hE5tWF-Ou2k
+- The impact study: https://arxiv.org/abs/2208.06155
+- 120 Hz in Safari: https://www.macrumors.com/how-to/enable-smoother-120hz-browsing-in-safari/
+- AudioSession: https://developer.mozilla.org/en-US/docs/Web/API/AudioSession
+- Safari 26: https://webkit.org/blog/17333/webkit-features-in-safari-26-0/
+- Strudel: https://github.com/tidalcycles/strudel
+- BLINK: https://arxiv.org/abs/2404.12390
+- TOMATO: https://arxiv.org/abs/2410.23266
+- Perception Programs: https://arxiv.org/abs/2604.12896
+- LLM-as-judge bias: https://arxiv.org/abs/2306.05685
+- Claude memory docs: https://code.claude.com/docs/en/memory
+- Claude vision docs: https://platform.claude.com/docs/en/build-with-claude/vision
+
+## Characters: how others make simple figures look alive (2026-10-03, CS-006)
+
+**Asked (the user, after the second dressed pass):** "Vee still looks half decent, save for her weird hair coming around her ears... but Clyde, especially his face and hair look god awful... I don't think expressions are working at all... we need something different, some stylized solution that makes them work... And both their animations continue to look much worse now that they are much more humanoid... Clyde hunches too much when sprinting etc... forget how I told you to make them look, and how our current implementation works... Do some reasearch, ask me questions, take a good long look at how we do characters or how others have pulled it off... We need to figure out our approach first."
+
+**What others did (verified):**
+- **Superhot:** the first crystal men had faces; "it gave too much definition to the enemy", so they were made faceless, "generic representations of people, a bit like 3-D versions of stick figures". Red against white for readability; the simple look also bought time for the mechanics.
+- **Inside and Limbo (Playdead):** every character is faceless; the boy comes alive "through exquisite animation" (examining the world, ducking, bursting into a run). Their rendering talk is titled "Low Complexity, High Fidelity".
+- **Journey (thatgamecompany):** "not too young or too old, not male or female, no arms, pointy feet, and a simple cloth simulated robe"; its emotions show "only through the swaying cloth". No face, so the figure is anyone; the scarf's length is the only sign of experience.
+- **Ape Out:** Bennett Foddy suggested making the ape a one-coloured silhouette (Saul Bass's posters), and "it took a lot of time and experimentation to actually make it look good".
+- **Hollow Knight:** "clean and simple" designs that "animation fills ... with personality"; most characters wear masks, and the Grey Mourner's sorrow is "body bent facing the ground".
+- **Sable:** thin black outlines, soft flat colours, no shading but comic dots (Moebius); outlines also give depth and distance.
+- **Ōkami:** first planned as photoreal 3D; the PS2 couldn't, so it became cel-shaded sumi-e ink, which became the game's identity (the Celestial Brush).
+- **Guilty Gear Xrd (Arc System Works, GDC 2015):** "competing with anime" rather than realism: frames deliberately cut so the 3D moves like 2D, cel shading kept consistent by hand-editing normals, hair outlines simplified. It took a dedicated art team.
+- **Overgrowth (David Rosen, GDC 2014):** responsive, fluid animation from "only 13 keyframes in total": a run is two poses (pass and reach) blended by distance travelled, with physics and IK layered on top.
+- **Rain World:** creatures are "a bunch of points in space" connected at distances, drawn as "a paper doll"; soft, bendable, procedural.
+- **Scott McCloud, *Understanding Comics*:** "amplification through simplification": a photo is one person, a smiley is nearly everyone; the simpler the face, the more the viewer fills in and identifies.
+- **The uncanny valley of motion:** audiences are far more sensitive to imperfect motion on realistic characters than on stylised ones; the more detail a body has, the more its motion has to earn it.
+- **VRoid Studio and three-vrm (pixiv):** a free anime character creator (sliders for faces, hair, outfits) exporting VRM, which three.js loads; VRM carries standard expressions (joy, angry, sorrow, fun, surprised, blink, mouth shapes) and a toon shader (MToon). The creator sets commercial use in the file.
+
+**What it means for us (analysis):** every one of these matched the detail of the drawing to the detail of the motion. Our motion is procedural (a few key poses, IK, springs), which is Overgrowth's and Rain World's level, not Guilty Gear's. The ink silhouette worked because it was as abstract as the motion: the eye fills in what isn't drawn (McCloud, Superhot, Playdead). The dressed passes drew more than the motion could carry (skin, anatomy, faces), so the motion's flaws became the subject. Either the drawing stays that abstract and the character lives in the shape, the cloth and the light (Journey, Inside, Ape Out, Hollow Knight's masks), or the characters come from a tool that gives real anime faces (VRoid), and then the animation has to rise to match, which is the expensive half. The options and questions are in CHARACTERS.md ("The approach, reconsidered").
+
+**Sources:** [Superhot (Fast Company)](https://www.fastcompany.com/3057098/superhot-is-a-video-game-stripped-down-to-nothing-but-violence); [Superhot (Wikipedia)](https://en.wikipedia.org/wiki/Superhot); [INSIDE presentations (Playdead)](https://blog.playdead.com/articles/inside_presentations/inside_publications.html); [The rendering of INSIDE (80.lv)](https://80.lv/articles/the-rendering-of-inside-low-complexity-high-fidelity); [Journey's character, its iterations (ctrl500)](https://ctrl500.com/art/the-main-character-of-journey/); [Journey (Wikipedia)](https://en.wikipedia.org/wiki/Journey_(2012_video_game)); [When we made Ape Out (MCV/Develop)](https://mcvuk.com/development-news/when-we-made-ape-out/); [Hollow Knight character designs (TheGamer)](https://www.thegamer.com/hollow-knight-best-character-designs/); [How Shedworks refined Sable's art (Game Developer)](https://www.gamedeveloper.com/marketing/how-shedworks-refined-the-art-of-sable-in-pursuit-of-readability); [Ōkami (Wikipedia)](https://en.wikipedia.org/wiki/%C5%8Ckami); [Guilty Gear Xrd's art style, GDC 2015 (Arc System Works)](https://www.arcsystemworks.com/guilty-gear-xrds-art-style-the-x-factor-between-2d-and-3d-talk-from-gdc-2015-is-now-available-online/); [An indie approach to procedural animation (Game Developer)](https://www.gamedeveloper.com/design/video-an-indie-approach-to-procedural-animation); [Overgrowth-style pose blending (Unreal forums, summarising the talk)](https://forums.unrealengine.com/t/wip-pose-based-animation-blending-overgrowth-style/27768); [Animating Rain World (Game Developer)](https://www.gamedeveloper.com/art/video-animating-i-rain-world-i-and-its-many-squishy-stretchy-creatures); [Amplification through simplification](https://redflagged.wordpress.com/2009/03/01/amplification-through-simplification/); [The uncanny valley in animation (Cascadeur)](https://cascadeur.com/blog/general/the-uncanny-valley-effect-in-animation); [three-vrm (pixiv, GitHub)](https://github.com/pixiv/three-vrm); [VRM explained (Viverse)](https://news.viverse.com/post/vrm-models-explained)
+
+## The heroes' outfits: 2B's boots, David's build (2026-10-03, CS-006)
+
+**Asked:** Vee's boots "like 2B's from Nier Automata, except not as long, so they terminate at her ankles, no further"; Clyde "extremely wide in frame, like David after Episode 6 in Cyberpunk edgerunners, big buff guy". (The outfits themselves are the user's and their wife's pictures: a cream cropped shirt and black wide-leg trousers for Vee; a navy linen hooded henley and black cargo joggers for Clyde; Clyde's shoes from a drawing of wrapped shins over slip-on shoes.)
+
+**What they are (verified):** 2B wears black leather thigh-high boots with heels (cosplay versions measure an 11 cm heel), sleek and glossy. David Martinez, after the time skip between episodes 6 and 7 (about a year), "has become ... an impressively muscular man" from a scrawny kid, taller and broader, with implants added.
+
+**For Counterstance:** Vee's boots are glossy black (one hard highlight), heeled (6 cm here), cut at the ankle. Clyde's build is wider (shoulders 0.235 m from the neck, against Vee's 0.165), taller, with thick arms and neck and sloping traps; no implants (LORE: an ordinary townsman, the tech man).
+
+**Sources:** [YoRHa No.2 Type B (NieR Wiki)](https://nier.fandom.com/wiki/YoRHa_No.2_Type_B); [2B costume guide (Costume Wall)](https://costumewall.com/dress-like-2b-nier-automata/); [David Martinez (Cyberpunk Wiki)](https://cyberpunk.fandom.com/wiki/David_Martinez); [Cyberpunk Edgerunners' time skip (CBR)](https://www.cbr.com/cyberpunk-edgerunners-episode-7-time-skip-strengths-weaknesses/)
+
+## Gigaflare, and guns that are arms (2026-10-03, CS-188)
+
+**Asked (the user, with a clip):** "I also have some inspiration for Clyde's version of the star. All be it, for this requires a new idea I have been having where all the ranged weapons are just his arms, upgrading and modifying as we go, rather than him holding a weapon, all shots come from his arms. His arm is a single shot handgun like at 0, eventually becomes wider and multi muzzle at level 2 or something like a shotgun, then a longer arm with a focused barrel as sniper, and than a much thicker beam canon like arm, basically like the sun gun we already have but as his arm instead, and for gigaflare for example, a bunch of canons build around both of his arms etc..."
+
+**What the reference is (verified):** Bahamut Arisen, a summon in Final Fantasy VII Rebirth and an optional boss in Chadley's combat simulator. Its Gigaflare "fire[s] devastating beams from his wings and mouth" at everyone on the field (the wiki page itself wouldn't load; this is from the search results quoting it and the guides below).
+
+**The clip, measured** (10.7 s, 1280×720 at 60 fps; `dev/refs-analysis/video_sheet.py` at 2 and 5 frames a second, `video_stats.py`):
+- 0.8-1.4 s: the charge: purple lightning crawls over the body and wings, red embers rise.
+- 1.6-2.6 s: the jaws open; a crackling violet mass gathers at the mouth, then a white-pink sphere.
+- 2.8-4.2 s (~1.4 s): a wide bundle of beams rakes low across the floor; a hexagon barrier grid shows on the ground.
+- 4.2 s: a flare where it ends; 4.4 s a white-out (~0.2 s); 4.6-8.2 s (~3.6 s) a gold blast wave rolls across the arena, lightning over the hex grid, rocks thrown up; 8.5 s a second white-out; 8.8-9.7 s a fire bloom, violet embers, the party's damage numbers (7185, 7463, 7596); 10-10.6 s the party down.
+- Colour: orange 32%, red-pink 18%, violet 16%, teal 13% of the saturated pixels; mean brightness 0.54, 55% of frames bright (far brighter than our OLED black; ours would keep the black and spend the light on the beam and the wave).
+
+**Guns that are arms (precedent, verified):** Barret Wallace (Final Fantasy VII, and Remake's party member) has "a mechanical gun grafted in place of his right arm", and Remake swaps whole gun-arms as weapons (the Gatling Gun is his default). Samus's arm cannon and Mega Man's buster are the other famous ones (not looked up here).
+
+**What it means for Clyde (agreed 2026-10-03):** the forms stop being props in his hand: **a rig he built** (the user's choice, which keeps LORE's "tech man" who "makes the salvaged kinetic-field rigs and firearms work again" with no new story) over his forearm becomes each form: a slim one-shot handgun arm, a wide multi-muzzle shotgun arm, a long focused-barrel sniper arm, the heavy Sun Gun arm at the top. Every pose reads as his own (a shot is a punch, gun-fu an elbow, his parry on the forearm is on the weapon), and the streak shows in his outline. **Gigaflare** becomes his biggest Counter: barrels assemble round both arms, light gathers into them, and a bundle of beams he aims and sweeps himself rakes the field (played, never watched: rule 6), with a white-out and a gold wave where it ends. Built next pass (the user: "Next pass").
+
+**Sources:** [Bahamut Arisen (Final Fantasy Wiki)](https://finalfantasy.fandom.com/wiki/Bahamut_Arisen); [Bahamut Arisen (boss)](https://finalfantasy.fandom.com/wiki/Bahamut_Arisen_(boss)); [Gigaflare](https://finalfantasy.fandom.com/wiki/Gigaflare); [How to get the Bahamut Arisen summon (GameSpot)](https://www.gamespot.com/articles/final-fantasy-7-rebirth-bahamut-arisen-summon-guide/1100-6521353/); [Bahamut Arisen boss guide (TheGamer)](https://www.thegamer.com/final-fantasy-7-rebirth-bahamut-arisen-boss-fight-guide/); [Barret Wallace (Wikipedia)](https://en.wikipedia.org/wiki/Barret_Wallace); [Barret Wallace, VII Remake party member (Final Fantasy Wiki)](https://finalfantasy.fandom.com/wiki/Barret_Wallace_(VII_Remake_party_member))
+
+## Overwatch for Clyde: Shion and Reaper (2026-10-03, CS-178)
+
+**Asked (the user):** "I DO HAVE SOME INSPIRATION OF ONE OF CLYDE'S MOVES! Shion! The new overwatch character! I love her ultimate! It's so good! We need something like that! ANd reaper oh my god! We can draw SO MUCH inspiration for cool gun ideas from Overwatch!!!"
+
+**What they do (verified, summaries):**
+- **Shion** (Overwatch's 52nd hero, released 16 June 2026; a damage hero, a flanker). **Primary fire:** two Kira Pistols that alternate. **Execution:** a multi-shot attack at a target. **Evade:** a dodge. **Joyride:** she mounts a red motorbike to travel, and can dismount to launch it at enemies. **Ultimate, Satsuriku Spree:** "dash forward in a spinning motion up to three times, firing her guns as she does", charged slowly over time and faster by dealing damage. The team built her abilities to "combo into one another", from Devil May Cry. They tried a style gauge like Devil May Cry's and removed it because "the on-screen indicator was more stressful for players than fun".
+- **Reaper:** Hellfire Shotguns, two short-range spread guns. **Shadow Step:** he teleports to a targeted place. **Wraith Form:** faster and invulnerable, but he can't shoot. **Death Blossom (ultimate):** "in a blur of motion, Reaper empties both Hellfire Shotguns at breakneck speed, dealing massive damage to all nearby enemies".
+
+**What it means for Counterstance:** Clyde's Counters take two shapes from them, both played, never watched (rule 6): **the Spree** (Shion: three spinning dashes, each aimed with the crosshair, both guns firing through the spin) and **the Dome** (the user's dome plus Reaper's blossom: circling the fight at speed, emptying both guns in every direction). Reaper's twin shotguns are an option for the ladder's last rung (twin shotguns instead of twin SMGs), for the user to try. Shion's team on a style gauge is a useful warning for the Devil May Cry grade idea (FB-011): if Counterstance grades combos, the grade belongs in the world (the blade, the gun, the music), not in a meter to watch.
+
+**The footage (the user's clip, 2026-10-03: "Here's shion's ultimate footage"; 11.7 s at 120 fps, read at 4 and 8 frames a second):**
+- 0-4.2 s: first person, her two pistols up, plain shooting.
+- **4.2 s, the ultimate:** a big blue lightning burst on her, and the camera pulls out to **third person** behind her for the whole ultimate. She becomes a glowing cyan-white electric figure (a voice line: "See what I've become").
+- **Each of the three beats:**
+  - **a dash:** about 0.25 s, a cyan streak along the floor, about 10 m forward, where she's looking;
+  - **a spin:** she plants and spins with **both pistols held straight out to opposite sides**, firing the whole way round. Tracers fly in every direction, a ring of light runs round her, lightning cracks upward, and everyone near her takes repeated hits (bots took 90, then 180). The bots burst into black shards, very like our ink;
+  - **a held gun-kata stance** (both guns out), then the next dash.
+- The beats are about 2 s apart; the last ends in a pillar of light. **About 6.5 s in all**, then back to first person.
+- **For Clyde (the Spree):** the same three beats, each dash aimed with the crosshair: dash, spin with the twin guns out to the sides firing all round, hold, again. The camera stays his (rule 5: it never turns by itself; in first person it steps out to third person for the Spree, the way hers does, and back). Our electric look is the Thunderclap's cyan; the shards are our ink.
+
+**Sources:** [Shion (Overwatch), Wikipedia](https://en.wikipedia.org/wiki/Shion_(Overwatch)); [Overwatch new hero Shion abilities revealed (Insider Gaming)](https://insider-gaming.com/overwatch-new-hero-shion-abilities-revealed/); [Blizzard almost put Devil May Cry's style rank into Overwatch for Shion (PC Gamer)](https://www.pcgamer.com/games/fps/blizzard-almost-put-devil-may-crys-style-rank-into-overwatch-for-its-newest-combo-heavy-hero-shion/); [Reaper, Overwatch (Blizzard)](https://overwatch.blizzard.com/en-us/heroes/reaper/); [Reaper (Overwatch Wiki)](https://overwatch.fandom.com/wiki/Reaper)
+
+## Clyde, gun-first: the GPT report checked, and what Clyde takes from it (2026-10-02, CS-178)
+
+**Asked (the user):** "I don't have refrence clips for u this time, unfortunately, but I did have GPT research my favourite titles for gunfu (see attachted)." Also: aiming with "parry has to be a consistent key", the gun upgrading "as the parry count goes up", Counters "like the character goes around in a dome circle really fast and shoots from all directions", and "both players need to be on field at at all times, and then on V you just swap the character like FF7 remake series". The report is `docs/refs/GPT_RANGED_ACTION_RESEARCH.md` (its titles: John Wick, Modern Warfare 2019, Doom Eternal, Max Payne, Resident Evil 4, Halo, Gears of War, Vanquish, Titanfall 2, Hotline Miami, Bayonetta, Star Wars).
+
+**What the report gets right, and what holds up (checked where it matters for Clyde):**
+- Its frame is useful: what makes ranged action satisfying is *credible causality* (intent → a visible shot → a readable hit → a changed fight), not realism. Its design advice is sound and mostly agrees with what's built: give every weapon its own time signature (rate, kick, reload, recovery); make reactions scale with the weapon; let the player author the spectacle; make enemies part of the weapon system (Doom Eternal's "guns are tools, demons are problems").
+- **Gears of War's active reload** is the precedent for our reload in the gold: Bleszinski did call its multiplayer damage bonus a mistake (players emptied guns just to trigger it). Our gold gives a breaker round in a game without player-versus-player, so the problem doesn't arise. Verified.
+- **Bayonetta's guns on hands and feet:** shooting flows through the melee instead of stopping it. It's the reason Clyde's gun-fu shares one button with his shots.
+
+**What I couldn't use, and why:** its citation markers have no links (they're ChatGPT's internal ones), so every claim I lean on was checked again below. It says it couldn't find Counterstance, so its "blade + gun" section is generic (though its point stands: the two weapons should feed each other, which is what both heroes on the field and their combos are for). Modern Warfare's ballistics, Halo's loop, Titanfall's two scales and Hotline Miami's retry loop are true but don't shape Clyde.
+
+**Checked for the design (verified, summaries):**
+- **FF7 Remake's party:** you switch who you control at any moment (left and right on the d-pad). The allies you aren't controlling do basic attacks and blocks, and their ATB gauge fills more slowly than the one you're playing, deliberately, so switching pays. *(Community guides and forum threads, consistent with each other; the official manual wasn't reachable.)*
+- **Bayonetta's Bullet Climax:** she fires in every direction while you rotate the stick and press; the more you press, the more bullets; in the air she twirls and fires all round. It's played, not watched, which is the model for the Dome (rule 6).
+- **Dante's Rain Storm** (Devil May Cry, Ebony & Ivory): he flips upside down in the air and spins, firing at everything below, and pressing again keeps it going; in DMC5 you can move during it.
+- **Equilibrium's gun kata** (2002, Kurt Wimmer and Jim Vickers): positions that cover every angle and stay off the likely lines of return fire, and a close-range form where both fighters keep knocking the other's aim aside. The second is the model for Clyde's forearm parry and his knock-aside.
+- **Control's Service Weapon:** one weapon that reshapes into several forms (Grip, Shatter, Pierce and others), each its own way of firing. A second precedent for the modular gun, beside Jak 2's Morph Gun.
+- **John Wick's close-range shooting** is a real technique, Center Axis Relock: the gun canted and held close to the chest for retention at close range, the arms extended for distance (Paul Castle's system; Reeves trained with Taran Butler). It's the model for Clyde's ready pose.
+
+**What it means for Counterstance (GDD 3.7b):** the parry stays one key and Clyde is always aiming (no aim button to collide with it), with first person on a view key; the gun grows with the streak, and the Counters are big played moves on top (the Dome, the Sun Gun); his animation set starts from Center Axis Relock and gun kata; both heroes stay on the field, FF7 Remake's way, the one you're not playing fighting modestly so swapping pays.
+
+**Sources:**
+- [Bullet Climax (Bayonetta wiki)](https://bayonetta.fandom.com/wiki/Bullet_Climax)
+- [Rain Storm (Devil May Cry wiki)](https://devilmaycry.fandom.com/wiki/Rain_Storm)
+- [Gun Kata (TV Tropes)](https://tvtropes.org/pmwiki/pmwiki.php/Main/GunKata), [Equilibrium (film), Wikipedia](https://en.wikipedia.org/wiki/Equilibrium_(film))
+- [Service Weapon (Control wiki)](https://control.fandom.com/wiki/Service_Weapon), [Control: the Service Weapon's forms (Screen Rant)](https://screenrant.com/control-game-directors-pistol-mods-variants-guide/)
+- [Center Axis Relock: is John Wick right or wrong? (Pew Pew Tactical)](https://www.pewpewtactical.com/center-axis-relock/), [Keanu Reeves, serious shooter (Breach Bang Clear)](https://www.breachbangclear.com/john-wick-serious-shooter/)
+- [Cliff Bleszinski on active reload (Destructoid)](https://www.destructoid.com/cliff-bleszinski-devs-should-feel-free-to-use-gears-of-wars-active-reload/)
+- FF7 Remake's switching and the allies' slower ATB: [GameFAQs board, "Does ATB build way slower for AI characters?"](https://gamefaqs.gamespot.com/boards/168653-final-fantasy-vii-remake/78449372), [GameFAQs board, party AI](https://gamefaqs.gamespot.com/boards/168653-final-fantasy-vii-remake/79192196) (community sources)
+
+## Clyde's modular gun: transforming weapons (2026-10-02)
+
+**Asked (the user):** "I was also thinking having a modular weapon that can become anything. So a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4? Do u se the vision?"
+
+**What exists (verified, summaries):**
+- **Jak 2's Morph Gun:** one energy weapon that works as a shotgun-like concussion blaster, a long-range blaster rifle and a laser Gatling. It's almost exactly the user's ladder.
+- **Bloodborne's trick weapons:** each has a normal form and a wildly different transformed one (an axe that extends into a halberd, a cane into a whip). The transformation is itself an attack, and switching is part of the combo.
+- **Republic Commando's DC-17m:** one rifle that becomes a sniper or an anti-armour launcher by swapping attachments.
+
+**What it means for Counterstance (analysis):**
+- The Counter ladder is already a ladder of escalation (Release, Flame Dance, Thunderclap, Star), so mapping Clyde's Counters onto forms keeps one economy for both heroes.
+- Taken from Bloodborne: **the transformation hits** (a ring of force round him as the gun unfolds).
+- Kept from our rules: the forms are **played**, never watched (rule 6). Each is a different verb:
+  - tap a blast (shotgun);
+  - one patient piercing shot (sniper);
+  - hold to hose (akimbo);
+  - charge and release (the cannon, the Star's echo).
+- The camera never turns (the body squares to the aim).
+- **Lore, kept consistent:** the user chose "any range". Personal fields stop fast projectiles (LORE 5), so every round Clyde builds by hand is a field-breaker. That's why his gun works at range and nobody else's does (STORY: his hand-built rounds).
+
+**Sources:**
+- [MorphWeapon in video games (TV Tropes)](https://tvtropes.org/pmwiki/pmwiki.php/MorphWeapon/VideoGames)
+- [Top 10 transforming weapons (Game Informer)](https://gameinformer.com/b/features/archive/2015/03/27/top-10-transforming-weapons.aspx)
+
+## Body and weapon blur: FF7 Rebirth and Modern Warfare 2019 (2026-10-02)
+
+**Asked (the user):** "Body can blur too, as long as the world around me doesn't blur. I love the blur in FF7 Rebirth and weapon blur in COD MW2019."
+
+**What they do (verified, community reports and setting guides; no developer talk found):**
+- **FF7 Rebirth:** no camera motion blur at all, only **per-object** blur (a sword being swung, a body moving fast). It's Square Enix's own post-processing, not Unreal's stock motion blur, which is why the usual engine variables don't control it on PC.
+- **Modern Warfare 2019:** two separate settings, **World Motion Blur** and **Weapon Motion Blur**. The weapon one smears the gun as it moves, aims and fires; the world one blurs everything else.
+
+**What it means for Counterstance (analysis):** our blur was already the FF7 kind (per object, never the camera). It was too faint on bodies, and its rim streaks washed the body grey. Now the body's copies are shaded like the body (ink black, a rim where the surface turns away) and pushed behind it, so the smear shows only outside its outline. There's a separate "Body blur" slider. MW's weapon blur is the model for Clyde's guns when they're built (CS-005).
+
+**Sources:**
+- [FF7 Rebirth: motion blur and depth of field (Steam discussions)](https://steamcommunity.com/app/2909400/discussions/0/597390757221907584/?l=english&ctp=5)
+- [FF7 Rebirth: remove motion blur (Nexus Mods)](https://www.nexusmods.com/finalfantasy7rebirth/mods/431?tab=posts)
+- [Motion blur in Modern Warfare (Windows Central)](https://www.windowscentral.com/motion-blur-call-duty-modern-warfare-dumb-heres-how-disable-it)
+- [How to remove motion blur in Modern Warfare (Dot Esports)](https://dotesports.com/call-of-duty/news/how-to-remove-motion-blur-in-call-of-duty-modern-warfare-beta)
+
+## Punchy sound, not cartoon sound (2026-10-01)
+
+**Asked (the user):** "Could you do some research specifically into making better SFX? Your capabilities are too basic and retro, I want more punchy and power sfx. Dont misunderstand the current sfx is good, but it's still too old timey nintendo cartooney gamey." And: "am noticiing reused sfx and fx again, everything must be unique and impactful."
+
+**What the craft says (verified, sources below):**
+- **A hit is three parts:** a sharp transient that cuts through the mix, a body that carries the weight, and a tail that puts it in a place. Fight hits stack a movement cue, a contact transient, a low thud, a texture (cloth, skin, debris), sometimes a breath, sometimes the room.
+- **Transients of about 10 ms or less** read as immediate. A known trick is to cut every non-impact layer exactly where the impact's transient begins, so it punches through.
+- **Trailer hits** layer a low boom, a mid attack and a high crack; a **sub drop** is a falling sine *under* the hit. The strongest moments cut almost everything and leave only the transient and the low end. Contrast does more than loudness: "Lack of sound can be as gripping as an explosion"; over-compression flattens impact.
+- **Variation:** randomise pitch and layers slightly, every time.
+- **Real sword games record real material.** Ghost of Tsushima had custom katana and wakizashi made, recorded blades scraped, clanged, swung and hung from the ceiling, and cut fruit, vegetables and cloth for flesh. Sekiro's swords are real recordings; Metal Gear Rising's are designed fantasy sounds (an ACM paper compares the two for satisfaction).
+- **Synthesis can be as real as recordings,** but only physically informed synthesis. Andy Farnell names "perceived realism" as procedural audio's main problem; modal synthesis (an exciter striking a bank of resonators at a material's own modes) has been rated indistinguishable from recorded impacts in perceptual tests.
+
+**Why ours sounds "Nintendo" (measured with the Lab, `dev/lab/report.mjs`):**
+- Every big hit has an **audible pitch slide.** `sub()` is a sine swept 120 → 36 Hz; `slashHit` adds a sawtooth swept 180 → 60 Hz; `finisherKill`'s `chirp` falls 2.6 kHz → 36 Hz, a bright diagonal line on its spectrogram. The ear follows a clean tone sliding and hears "bwow" or "pew": the sound of 8-bit hardware. Real impacts have no single followable pitch.
+- **Clean waveforms** (sine, triangle, saw) and one filter per layer. Real material is **inharmonic**: steel and stone ring at modes that aren't multiples of each other.
+- **Bass where the weight should be:** the finisher is 86% sub; a phone speaker loses ~17 dB of it.
+- **One shared room** (an algorithmic noise tail), mostly centred: little sense of the rooftops around you.
+
+**What we built (2026-10-01, the new kit in audio.js; the old sounds are untouched, Q44):**
+- `snap`: three micro-transients stacked in 3 ms, broadband, no pitch.
+- `modal`: a struck material, measured mode ratios with decays per material (katana, stone, slab, body). An impulse rings narrow resonators; each Q is set from the mode's decay time.
+- `thump`: the body you feel. The pitch drops to its note in about 12 ms, too fast to hear as a slide, then holds and is saturated so a small speaker still plays its harmonics.
+- `crunch`: the saturated mids a phone actually plays.
+- `grit`: debris as many tiny grains whose gaps widen like things settling.
+- `air`: a wide rush, a different noise in each ear, cut dead.
+- `slap`: the buildings answering (two or three darkening echoes).
+- `roar`: fire.
+- `bus`: per-sound saturation and a compressor with a 6 ms attack, so the snap gets through before the squeeze.
+- **Charge level 3's four sounds** are the first built from it (`elimBlink`, `elimCut`, `elimRaise`, `elimSlam`): no pitch slides anywhere. Phone loss is 4.5-7 dB, against the old finisher's 17.
+- **Bug found while measuring:** a Web Audio wave shaper turns silence into a constant offset (an even-length curve has no zero point), about -60 dB that never ends. The new bus has a 22 Hz DC block. The old sounds don't keep a shaper alive, so they aren't affected.
+
+**Two routes from here (analysis; the user's choice, QUESTIONS 119):**
+1. **All code, upgraded:** rebuild the existing sounds on the new kit, one family at a time, measured before and after in the Lab. It keeps "no samples" and every sound unique by construction. Its limit: synthesis gets "physically convincing", rarely "recorded".
+2. **Hybrid:** short real recordings for transients and textures (steel, stone, cloth, a cut through fruit), with synthesis for the bodies, tails and variation, so each action still gets its own combination. A free source is the Sonniss GDC bundles: royalty-free, commercial use, no attribution, though their licence forbids AI/ML training. That's not our use, but the full licence text must be read before shipping. It costs download size (short compressed one-shots, likely 1-3 MB) and loading, and it breaks the "everything synthesized" principle.
+
+**Sources:**
+- [The Ultimate Guide to the Impact Sound Effect (SFX Engine)](https://sfxengine.com/blog/impact-sound-effect)
+- [Punching sound effects: fight hits, body blows and whooshes](https://add.app/sound-effects/punching-sound-effects/)
+- [The Anatomy of Combat: modular AAA weapon sound design (Arcella Sound)](https://www.arcellasound.com/post/aaa-weapon-sound-design-architecting-modular-combat-audio-for-xdev-pipelines)
+- [How I redesigned For Honor's sword duel sound effects (David Dumais)](https://www.daviddumaisaudio.com/how-i-redesigned-for-honors-sword-duel-combat-sound-effects/)
+- [Sword impact sound design, Sekiro (David Dumais)](https://www.daviddumaisaudio.com/sword-impact-sound-design/)
+- [Crafting Ghost of Tsushima's tremendous sound (A Sound Effect)](https://www.asoundeffect.com/ghost-of-tsushima-sound/)
+- [The satisfaction of sword sound effects: Metal Gear Rising and Sekiro (ACM)](https://dl.acm.org/doi/10.1145/3395245.3396406)
+- [Trailer sound design: tips and tricks (Krotos)](https://www.krotosaudio.com/trailer-sound-design-tips-tricks/)
+- [Perceptual evaluation of modal synthesis for impact-based sounds](https://www.researchgate.net/publication/333661332_Perceptual_Evaluation_of_Modal_Synthesis_for_Impact-Based_Sounds)
+- [An introduction to procedural audio and its application in computer games (Farnell)](https://www.researchgate.net/publication/253200017_An_introduction_to_procedural_audio_and_its_application_in_computer_games)
+- [Sonniss GDC game audio bundle](https://gdc.sonniss.com/)
+
+**Not verified:** the Sonniss licence's exact terms for redistributing files inside a shipped web game (the page links the full licence; read it before using any file). The For Honor and Sekiro tutorial videos themselves weren't watched; only their written pages were.
+
+## Victor's clip, tracked (2026-10-01, CS-155)
+
+The user put the clip back in Downloads ("just added the victor clip to downloads"); it's in `dev/refs/victor/` (git-ignored). Tracked with `ref_pose.py`: the tracker reads Victor in the clean overhead (2.25 s: right knee raised high, both hands over the head, elbows out; used for `A.ELIM_OVER`), but **loses him in the motion blur** of the low crouch (it followed Dragunov), the air cuts and the slam. Those beats are posed by eye from the frame sheet. What the frames show and we lacked: thick **crescent trails** (red, a white-hot edge, held a breath), **cyan holographic afterimages** with glitch lines, a **held low crouch** before the launching cut, and a **burning wall of sparks** standing on the slam's line for about half a second. All four are built (GDD 3.2a).
+
+## Zenitsu's crouch, re-measured (2026-10-01, CS-158)
+
+From the user's clips (`dev/refs/zenitsu/`, ep 12 compilation, 28.5 s side view and 60.5 s after the strike). **MediaPipe can't track the anime pose** (only fragments of the legs on the folded body), so the poses are matched by eye, side by side (`dev/scenarios/pose-side.js`). In the crouch, the torso is near flat (about 75°), the head is the lowest point, the hips ride higher than the head, the front shin is near vertical and the rear leg runs long behind. After the strike he is **still low**, folded over the knee, while the blade goes home. Our flash pose stood him up to 38°, so every cut lifted him about 40 cm and dropped him again: the user's "randomly up and then back down".
+
+## The research, read again for tooling (2026-10-01)
+
+**Asked (the user):** "go over all of them, compare our current harness, tooling and configuration and the way you have been working ... focus on other things that the research docs list and suggest". The comparison, item by item, is **[docs/archive/TOOLING.md](archive/TOOLING.md)**. In short:
+- **The reports agree on one point above the rest:** give the work eyes before changing it. The motion manual: "Counterstance does not currently need more animation technology nearly as much as it needs animation observability"; the engine report calls debug tools, telemetry and pre-warming "the highest-return unknown unknowns". What we had was good but manual (a console harness); what was missing was one command that says pass or fail, repeatable runs, and numbers that guard what the user approved.
+- **Taken now:** a headless check (the review's CS-052), seeded and repeatable runs, approval baselines, performance budgets, the audio latency on screen, the update order written down, "name the problem first" in AGENTS.
+- **Verified against our code while doing it:** the first Counter compiles shaders mid-play (the engine report's "warmup" problem, real here); runs weren't repeatable for two reasons the motion manual predicts ("seed presentation RNG"): wall-clock timers and sound sharing the game's random stream.
+- **Still not for us:** a camera director (rule 5), WebGPU now, GPU compute, a general ECS or render graph. Unchanged from "GPT's three reports, checked" below.
+- **Then the creative side** (the user: "animation toooling, sfx creation, music creation, cloth sim, particle sfx"): each report's advice for making things, as tools: the hit stack and the spectrogram rule (Sound), directional and delayed effects (Particles), springs and Verlet for cloth with cheap collision proxies (Cloth), the motion manual's motion lab (Motion), and the bowstring's adaptive layers (Music). The Lab, `docs/TOOLING.md` §5.
+
+## John Wick's gun-fu, for Clyde's guns (2026-10-01)
+
+**Asked (the user):** "let's also start working on the gun's mechanics" (John Wick named earlier for "deeply satisfying gun combat"; Project_0's gameplay intent lists "John Wick gun-fu").
+
+**What it is (verified):** Keanu Reeves trained with Taran Butler (Taran Tactical Innovations); the training mixed Japanese and Brazilian jiu-jitsu, judo, tactical 3-gun and Center Axis Relock, a close-quarters shooting system by Paul Castle (the gun held compact, close to the face). CAR's own expert says the films use a modified high-ready rather than true CAR. Directors Chad Stahelski and David Leitch built the fights as grappling and point-blank shooting in one flow, every shot accounted for.
+
+**What it means for Counterstance (analysis):** in a world where kinetic fields stop bullets from outside, contact range isn't a style, it's physics: inside the field a shot lands. So Clyde's gun-fu is grappling, throws and point-blank shots, and his "range" comes from hand-built field-breaker rounds. The design is GDD 3.7a (PROPOSED).
+
+**Sources:**
+- [Gun fu, Wikipedia](https://en.wikipedia.org/wiki/Gun_fu)
+- [The Mag Life: John Wick's guns and how he uses them](https://gunmagwarehouse.com/blog/center-axis-relock-john-wick/)
+- [CCW Safe: the Center Axis Relock technique](https://ccwsafe.com/resources/the-center-axis-relock-shooting-technique/)
+- [Looper: how John Wick changed action movies](https://www.looper.com/120821/john-wick-changed-action-movies-one-noticed/)
+
+## Victor's Heat Smash (Tekken 8), for charge level 3 (2026-10-01)
+
+**Asked (the user):** "Also remember how I talked about a revamp to the charged attack? For level 3 I want a teleporting combo like this (video attached of Victor from Tekken 8's heat smash). I actually really like Victor's moveset from Tekken 8, his basic attacks across the board are awesome, maybe we can also find something cool for charge level 3."
+
+**What the move is (verified):** Victor Chevalier's Heat Smash, *Élimination Samouraï*: a low horizontal sword slash that launches the opponent, a teleport into the air, a slash that drives them into the ground, an upward slash that knocks them back up, a second teleport, and a final downward slash that knocks them away. If the first hit is blocked, he goes straight to the teleport downward slash. Victor fights with a sword, knife and gun, teleports (Amour Shaft teleports him forward after a gunshot), and has two stances (Iai, Perfumer).
+
+**Measured from the user's clip** (4.0 s, 986×566, about 46 fps; read as 12 fps contact sheets, so times are ±0.08 s; the clip is the user's, not stored):
+
+| Time | What happens |
+|---|---|
+| 0.0-0.3 s | Blur and ghosting: he blinks in |
+| 0.3-1.0 s | A low dash with the blade glowing, then a **held low crouch** (about half a second of anticipation while the opponent is mid-swing) |
+| ~1.1 s | The launching slash: a white-hot line across the whole frame, orange and magenta sparks; the opponent flies up |
+| 1.3-1.9 s | A **cyan holographic afterimage** where he was; he reappears at the opponent; a red crescent cut in a vertical arc |
+| 2.0-2.3 s | In the air against the wall: several blinks, each a cyan wireframe ghost, cutting the airborne opponent |
+| 2.3-2.9 s | He lands and raises the sword overhead in both hands: a **long held pose** (about 0.6 s), low camera |
+| 2.9-3.4 s | The overhead slam: a fire-red eruption from the ground with purple sparks, debris |
+| 3.4-4.0 s | Settle: crouched follow-through, dust and embers |
+
+**What it means for Counterstance (analysis):**
+- The structure is **fast, fast, HOLD, fast, HOLD, slam**: speed reads because it's framed by stillness.
+- **Each teleport leaves a ghost** where he was, so the eye can follow a body that's moving faster than it can see. We have this already (`FX.ghost`).
+- Colours: teleport cold, cuts hot. In our palette: the ghosts cold steel-white, the cuts amber and flame on black.
+- **What we can't copy:** the Heat Smash is a cutscene with camera cuts, which breaks our rules (no cutscene attacks, the camera never turns by itself). Ours stays in the gameplay camera, with composed shots that glide back at most, no slow motion, and the world keeps running in co-op.
+- The design is in GDD 3.2 ("Level 3, the Victor rework", PROPOSED).
+
+**Sources:**
+- [Heat Smash, Tekken Wiki](https://tekken.fandom.com/wiki/Heat_Smash)
+- [Victor Chevalier, Tekken 8 movelist (Tekken Wiki)](https://tekken.fandom.com/wiki/Victor_Chevalier/Tekken_8_Movelist)
+- [TheGamer: how to play Victor](https://www.thegamer.com/tekken-8-victor-chevalier-special-moves-launchers-heat-rage-complete-guide/)
+- [Victor movelist, Wavu Wiki](https://wavu.wiki/t/Victor_movelist)
+
+## GPT's three reports, checked (2026-10-01)
+
+**Asked (the user):** "we need to eventually do a performance and visual fidelity pass, I had GPT prepare some research for u, not sure how much of it is worth while". Filed in `docs/refs/`: `GPT_THREEJS_WEBGPU_ENGINE_RESEARCH.md` (engine conventions, Bruno Simon, WebGPU, performance), `GPT_MOTION_FIELD_MANUAL.md` (animation), `GPT_NOLAN_DIALOGUE_RESEARCH.md` (dialogue).
+
+**Checked against our code:**
+- **True:** the arm IK clamps an unreachable target silently (`ik3`, rig.js); a clip's contact moment is inferred from its first `'snap'` easing key (`strikeT`); the loop simulates at a fixed 120 Hz (`STEP`, up to 8 catch-up steps) but draws the latest state with no interpolation between steps; nothing pre-warms shaders, and there's no renderer telemetry (`renderer.info`).
+- **Already done:** the screen-resolution cap GPT recommends (1.5× on desktop, 2× on phones, scaled down by the dynamic resolution); pooling and instancing for effects; a live tuning panel (CS-116); the MSAA it recommends as the crisp default.
+- **Already on the board:** the Action Director (CS-043), the sim/render split (CS-044), the frame-step debugger (CS-045), A/B layers (CS-046), graphics settings (CS-021), the safety net (CS-022), FSR upscaling (CS-023), the phone tier (CS-024).
+
+**Worth taking (the plan is CS-139):**
+1. **Measure first:** an on-screen performance HUD (frame time, CPU vs GPU, draw calls, `renderer.info`), so every later change is judged by numbers.
+2. **Pre-warm** shaders and effects at load, so the first Counter or first explosion doesn't hitch.
+3. **Give motion "eyes" before changing motion** (the motion manual's core point): explicit contact markers instead of the snap key, a warning when IK clamps, blade-path and screen-speed traces, repeatable replays for before/after.
+4. **Selective interpolation** between simulation steps for ordinary motion, never for parries, hit-stops or teleports.
+5. **Bruno Simon's lessons:** an explicit update order; fake what the player can't touch, simulate what they can (this suits the breakable-world card, CS-121).
+6. **WebGPU later, as its own project:** a move to three's current WebGPU renderer means porting our custom shaders and post chain; worth it for big particle counts or compute, not as a starting point.
+
+**Dropped or doubted:** a general "camera director" with look-ahead and group framing, as written, would turn the camera by itself (AGENTS rule 5); only offsets, zoom and lag are allowed. Motion matching (the report itself advises against it). Temporal anti-aliasing (it blurs, and our look is crisp).
+
+## Writing dialogue: GPT's Nolan study (2026-10-01)
+
+**Asked (the user):** "For dialogue, I'll provide you with Nolan's research, hopefully that'll let you write better dialogue." Filed as `docs/refs/GPT_NOLAN_DIALOGUE_RESEARCH.md`. Its sources (the *Oppenheimer* shooting script, Nolan's *Scriptnotes* interview) are cited inside it; not re-verified line by line here.
+
+**The techniques taken for Counterstance's script:**
+- **Complicated nouns, simple turns.** Keep the real terms (regional certificate, revocation, light-hours, cron) and keep the sentences around them short.
+- **Correct the smallest consequential detail.** ("Thirty-one." / "Thirty-four. The feed's eleven minutes behind.")
+- **Question ladders:** the listener asks the next short question, and each answer narrows the problem (the module scene: signed → by who → forged? → valid → how → why ours).
+- **A pause right before the turn,** then the line that changes everything ("Every implant we ever sold.").
+- **Callbacks that change meaning:** a phrase first used lightly returns later with weight ("Never through." in the tunnels as a childhood rule, then at the end).
+- **Each joke changes something:** status, intimacy or information ("Rude." / "Works both ways.").
+- **Give characters different ways of thinking,** not different slang: Clyde narrows things with numbers; Vee cuts to what it means; the priest answers everything with scripture and never with facts.
+
+## Brutal realism: how Yoko Taro and Hajime Isayama write (2026-10-01)
+
+**Asked (the user, 2026-10-01):** "The whole love outweighs a planet is not me, don't like it. The reason I like Yoko Taro and Hajime Isayama's writing so much is because it's brutally real, no fantasy or arbitrary concept can just override the cruelty of reality." "Isayama especially does it perfectly, still using love to resolve things, but in the most believable way possible within Ymir's heart."
+
+**What they do (verified):**
+- **Yoko Taro writes backwards.** In his GDC 2014 talk ("Making Weird Games for Weird People") he described starting from the emotion he wants the player to feel at the end, then working back: the reasons to feel it, then the characters, then the setting and lore last. He finds the emotional peaks and scatters material before each one (backstory before a death) so it hits harder. He also described "photo thinking", building scenes around single strong images.
+- **Isayama's ending resolves through love that lets go.** In Attack on Titan, Ymir Fritz stayed bound to King Fritz out of love for two thousand years. She is freed by watching Mikasa kill Eren, the person she loves, because it is the right thing to do. Love doesn't overpower anything; it chooses, and pays. (No direct Isayama interview quote was verified here.)
+- **Isayama's "love outweighs the world" is the horror, not the answer:** Eren's Rumbling, done out of love for his friends, kills most of humanity and is framed as monstrous.
+
+**What it means for Counterstance (analysis):**
+- Write from the ending's feeling backwards (the method fits how the user already works: they love the ending and the start).
+- Vee's duel is already Mikasa's choice: she kills the one she loves, in an embrace. That's the Isayama resolution, and it's in the draft.
+- If Vee's last act destroys something huge, by Isayama's logic it's the Rumbling (a crime born of grief), not a triumph of love.
+- Realism test for every beat: could this happen with the world's rules and the people's reasons, with nothing special stepping in?
+
+**Sources:**
+- [GDC 2014: Taro Yoko, "Making Weird Games for Weird People" (Internet Archive)](https://archive.org/details/GDC2014Yoko2)
+- [Game Informer: the talk's write-up](https://gameinformer.com/b/news/archive/2014/03/20/making-weird-games-for-weird-people.aspx)
+- [Adam Jones: Yoko Taro's reverse storytelling](https://adamjones46.wordpress.com/2017/05/02/yoko-taro-reverse-story-telling/)
+- [CBR: the ending as a love story](https://www.cbr.com/attack-on-titan-ending-ymir-mikasa-romance/)
+- [Fiction Horizon: how Mikasa freed Ymir](https://fictionhorizon.com/attack-on-titan-heres-how-mikasa-freed-ymir/)
+
+## Truth that doesn't care: Chernobyl and Orb, for the priest (2026-10-01)
+
+**Asked (the user, 2026-10-01),** on the idea that Project_0's aliens can't lie but can wound with the truth: "I definetely wanna take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions, it's there and there's no way to deny it."
+
+**What the references do (verified):**
+- **Chernobyl** (HBO, 2019, written by Craig Mazin). In the last episode, "Vichnaya Pamyat", Valery Legasov testifies: "Every lie we tell incurs a debt to the truth. Sooner or later, that debt is paid." And: "To be a scientist is to be naive. We are so focused on our search for truth, we fail to consider how few actually want us to find it. But it is always there, whether we see it or not, whether we choose to or not. The truth doesn't care about our needs or wants." The reactor explodes because of lies told for years by people protecting a system.
+- **Orb: On the Movements of the Earth** (*Chi. Chikyū no Undō ni Tsuite*, manga by Uoto; anime by Madhouse, 2024-25, 25 episodes, Netflix). In 15th-century Europe, scholars risk death to pursue heliocentrism, which the Church calls heresy. The thread that connects its arcs is the search itself, handed from person to person; reviewers describe the theme as truth against fear, and an idea mattering more than any one person who carries it.
+
+**What it means for Counterstance (analysis, not decided):**
+- **The priest as the truth that doesn't care.** He can't lie (Project_0), so everything he says is true. He doesn't need to deceive anyone; people deceive themselves (they don't ask, or they explain it away). When he finally speaks to Vee, he only states facts, and the facts are the wound.
+- **Lies as debt.** Love Town runs on lies kept for comfort: the AIs filtering the news (LORE 13), the VR overlay painting a dead resort town, Clyde's "I'm fine". In Chernobyl's terms, each is a debt, and the story is the night it's paid. (A side note: the code still calls Weight `Combat.debt`.)
+- **Orb, inverted.** In Orb the church hides the truth and the heretics die for it. Here the church's man *is* the truth, and the humans' own systems hide it. The club's motor-off dancing is called heretical; the heretics are the ones who still feel things.
+- **Kept out:** the tone of either work wholesale; Counterstance borrows the idea of an indifferent truth, not courtroom speeches.
+
+**Sources:**
+- [Chernobyl (miniseries), Wikiquote](https://en.wikiquote.org/wiki/Chernobyl_(miniseries))
+- [American Rhetoric: Legasov, "Every lie we tell incurs a debt to the truth"](https://www.americanrhetoric.com/MovieSpeeches/moviespeechchernobyvalerylegasovlies.htm)
+- [IMDb, "Vichnaya Pamyat" quotes](https://www.imdb.com/title/tt9166696/quotes/?item=qt5291071)
+- [Orb: On the Movements of the Earth, Wikipedia](https://en.wikipedia.org/wiki/Orb:_On_the_Movements_of_the_Earth)
+- [Anime Herald: Orb and present-day censorship](https://animeherald.com/2026/01/31/orb-on-the-movements-of-the-earth-and-its-parallels-with-present-day-censorship/)
+- [Isabel, iroiro: Orb](https://isabelnocedo.substack.com/p/orb-on-the-movements-of-the-earth)
+
+## A second look at the user's references, measured from the files (2026-09-28)
+
+**Asked (the user, 2026-09-28):**
+- "I'll provide you first with all the material I already fed you in another session, maybe you can understand it better this time. The true MP3s are inspirations I want for the finale, and I requested Claude to create soundtracks similar to them... but the generated tracks sounded nothing like it. The video clips are moments from Fate and inspiration for one of the counters. To learn the look, feel, timing, animation, camera, sfx and lighting of what I like."
+- Then: "the whole point is that you do a whole new analysis of your own and not look at the existing interpretation." This section was written without reading the earlier notes on these references. Where the two disagree, this one is measured from the files.
+- After the first findings on the Flame Dance: "I agree with all the inconsistencies you described in the counter, I also have the exact same complaints."
+
+**The material** (the user's uploads; not stored in the repo, no rights):
+
+| File | Length | What it is |
+|---|---|---|
+| Fate.mp4 | 2:34, 30 fps | Heaven's Feel II: Saber Alter against Rider in the cave, up to Excalibur Morgan against Bellerophon |
+| Saber - Excalibur Total Sound Re-DESIGN.mp4 | 0:52, 60 fps | Saber's Excalibur. The sound is a fan's redesign, not the original track. |
+| Hinokami Kagura - SFX Only (Demon Slayer S3).mp4 | 0:28, 24 fps | Tanjiro's Hinokami Kagura, with sound effects only (no music) |
+| Absolute Rage.mp3 | 2:58 | The model for the finale song "The End". Its source isn't identified: two web searches found nothing, and the file carries no tags. |
+| Best Fire Force Sound Effects Compilation Part 1.mp3 | 2:56 | Fire Force's sound effects, back to back |
+
+**How it was measured.** The tools are in `dev/refs-analysis/` (with a README), and the charts in `docs/figures/`.
+- **Pictures:** every frame, measured for:
+  - brightness;
+  - the near-black and near-white shares;
+  - the share of the frame that is one saturated colour, and its hue;
+  - the change from the previous frame (for cuts and flashes).
+
+  Contact sheets at 1 frame a second, and 6 a second around the peaks.
+- **Sound:**
+  - loudness (ITU BS.1770, EBU loudness range);
+  - the long-term spectrum in third-octave bands;
+  - stereo width per band;
+  - the harmonic/percussive split and beat tracking;
+  - which notes are used, and the chords per bar;
+  - rhythm maps (every bar by 16th step, per band);
+  - spectrograms at several zooms.
+- **The game's own audio:**
+  - "The End" was rendered offline exactly as `Music.render` plays it: 12 s chunks, each with a 5 s pre-roll.
+  - 17 of the game's sounds were rendered through a test hook on a copy of `audio.js`; the repo's code wasn't changed.
+- **Nothing was listened to.** Audio is measured, never heard.
+
+### Hinokami Kagura (Demon Slayer): what the clip does
+- **The structure** (times in the clip):
+
+  | Time | What happens |
+  |---|---|
+  | 0-0.5 s | A grey fog world; only the blade has colour. |
+  | 1-3 s | The blade ignites in close-up. The flame is flat graphic shapes: magenta-pink with a white core and a dark outline, not particles. |
+  | 4-6 s | The blade raised against a wall of yellow-orange flame pillars, held about 2 s. |
+  | 6.5-7.7 s | **"The breath":** an extreme wide, near-black shot, a tiny figure with a glowing blade, held 1.2 s. |
+  | 8-24 s | The dance. |
+  | 24.5-28 s | **The final tableau,** held 3.5 s. |
+
+  About 9 of the 28 s are held shots.
+- **The strike is a string of 1-2 frame cards:**
+  - 7.57 s: black
+  - 7.65 s: flat crimson with the hero's silhouette
+  - 7.73 s: a huge sun-disc flash
+  - 7.82-8.32 s: the flame comet
+  - 8.40 s: a white flare
+  - 8.65-8.82 s: the demon, then the whole frame flooded red
+  - 8.9 s: slashes
+  - 9.07 s: an ink frame (white, the demon in black, one magenta line)
+  - 9.15-9.99 s: **glowing red wound marks held 0.9 s**
+  - 10.07 s: black with one red horizontal line
+  - 10.15-10.9 s: **a wide shot with a line of light across the whole frame**
+  - 10.99 s: black
+  - 11.07 s on: the debris explodes
+- **Reaction inserts:** extreme close-ups of the demon's eye at 15.0 s and 20.5 s.
+- **The dragon is not a creature.** A golden flame head (18.8-19.3 s) leads a thick ribbon. The last shot is the head at the left and the ribbon coiled into three loops:
+  - a crimson outer band;
+  - a white-pink core in segments;
+  - ragged flame edges;
+  - black smoke inside;
+  - held completely still.
+
+  There are no legs, teeth, horns, whiskers or scales.
+- **Numbers:**
+  - The frame is one saturated colour 47% of the time: orange-gold 9.2 s, crimson 3.9 s. The median run is 125 ms, the longest 4.1 s.
+  - Median brightness is 0.32: it's bright, not dark.
+  - 18 cuts, median shot 1.46 s.
+  - 16 flashes, at most 4 in any one second.
+  - 4 pure-black frames (84, 42, 42, 42 ms).
+- **Sound (effects only):**
+  - A sub-bass bed (30-100 Hz) runs under everything.
+  - The ignition is falling pitched sweeps (about 4 kHz down to 200 Hz).
+  - A full-spectrum hit lands on the 7.7 s cut, and the pitch dives at 15.6-16 s.
+  - **There is one true silence, 0.1-0.15 s at 19.4 s** (−70 dB), just after the golden head. Every other "silence" is a dip of about 25 dB.
+
+### Excalibur: what the clip does
+- **A 25 s calm build of slow shots** (1.5-5 s each):
+  - the command;
+  - a tiny figure in a wide night;
+  - Saber on a hill against a pink-purple sky;
+  - the grip bursting gold;
+  - a face lit gold from below;
+  - a gold pillar, held 2.3 s;
+  - the colossal blade of light with gold specks rising, calm, about 5 s;
+  - the target, a dark giant with red points on hot magenta;
+  - the name shouted.
+- **The release** (25.2-31 s):
+  - a push into the eye;
+  - a whiteout (25.8-26.2 s);
+  - the tiny silhouette inside the light, with a ring (26.3-26.5 s);
+  - the landscape lit gold (26.7 s);
+  - white-gold with black debris and orange fire (26.8-28.0 s);
+  - **an inverted, overexposed pink-magenta picture of the target breaking apart** (28.2-30.2 s);
+  - white again (30.3-31 s).
+- **The aftermath** (31-51 s):
+  - pink-red dust;
+  - flat magenta with a gold dot that becomes a gold orb in a pink ring (34-34.5 s);
+  - **a deep blue night with red ribbons spiralling** (36-37.5 s);
+  - an explosion (38-39 s);
+  - red streaks and a red gun-sight circle in a dark sky (39.5-41 s);
+  - a gold column spreading sideways (42-42.5 s);
+  - **one pure-black frame** (43.0 s);
+  - **a four-pointed gold star on the horizon over the dark city, its flare a line across the whole frame** (43.5-46 s);
+  - the star becomes gun-sight rings (46.5-48.5 s) and fades to a dark landscape (49-51 s).
+
+  The calmest, longest shot is the aftermath: about 5.5 s.
+- **Numbers:**
+  - The frame is one saturated colour 33% of the time: crimson-magenta 10.8 s (the longest run 4.7 s), gold 5.2 s.
+  - White frames last longer than in the other clips: median 325 ms, the longest 2.55 s. The sword's light is held, not flashed.
+  - Median brightness 0.33; 55 cuts.
+- **Sound (the fan's redesign):**
+  - a sustained chord over a continuous sub;
+  - a rising sweep into the name;
+  - a flanged, comb-like texture at 33-40 s;
+  - almost constant loudness;
+  - a 3 s fade.
+
+### Fate HF II (Saber Alter against Rider): what the clip does
+- **The world is dark teal, not black.**
+  - Median brightness is 0.17 and 59% of frames sit under 0.2, but only 5% are mostly black.
+  - The figures read as darker shapes against the lighter teal fog, with rim light and a few small bright accents: pale hair, red lines, violet eyes.
+- **Colour comes as full-frame washes, 36% of the clip:**
+
+  | Colour | Time on screen | Whose colour |
+  |---|---|---|
+  | Teal | 18.4 s | the world |
+  | Red | 14.7 s, in 57 runs | Saber Alter's power |
+  | Blue | 8.2 s | Rider |
+  | Violet | 8.1 s | Rider |
+  | Orange | 5.3 s | steel and fire |
+
+  The median run is 133 ms (4 frames); the longest are 2-3 s.
+- **Black frames as punctuation:** 22 pure-black frames of 1-2 frames each in 154 s, one every 7 s or so. In 13 of them, a much brighter frame (brightness 0.55-0.99) follows within 0.2 s.
+- **White frames:** 73 runs, median 67 ms (2 frames), the longest 1.6 s.
+- **Eye close-ups** at 6, 8, 36, 37, 50, 116 and 117 s, like Kagura's eye inserts.
+- **About 1-2 cuts a second:** 185 by the detector, median shot 0.53 s. The count depends on the threshold.
+- **The clash (124-151 s):**
+  - red eyes, red and blue lightning, fire;
+  - near-white frames;
+  - a white-green Pegasus in yellow rings;
+  - then the dark cave again with one silhouette, and black.
+- **Sound:**
+  - loudness almost constant around −15 dB, with a few deep dips (−40 to −45 dB at about 24 s and 29-34 s);
+  - a heavy sub with falling "J" sweeps on the big hits.
+
+### What the three clips share (analysis)
+1. **A calm, held build before the strike:** Excalibur's 25 s, Kagura's 1.2 s breath, Fate's shouting close-ups.
+2. **The release is a sequence of cards of 1-4 frames, not one flash:**
+   - black;
+   - a flat colour with a silhouette;
+   - a sun or a whiteout;
+   - an inverted or overexposed picture;
+   - a flooded colour.
+
+   The median card is 109-133 ms in all three clips.
+3. **Black frames are punctuation:** 1-2 frames, often right before the brightest moment (13 of Fate's 22, 2 of Kagura's 4).
+4. **The aftermath is the longest, calmest shot:**
+   - Kagura's coiled dragon, 3.5 s;
+   - Excalibur's star on the horizon, 5.5 s;
+   - wound marks glowing 0.9 s;
+   - **a line of light across the whole frame** in both Kagura (10.2-10.9 s) and Excalibur (43.5-48 s).
+5. **Colour says who is acting:** crimson and orange for fire and Saber Alter, violet and blue for Rider, gold for Excalibur. Fire is flat graphic shapes (a white core, a coloured band, a dark outline).
+6. **The sound never stops:**
+   - a sub bed runs under everything;
+   - the "silences" are dips of about 25 dB;
+   - the one true silence is about 0.1 s, at the most important moment;
+   - big moments open with a pitched sweep.
+
+### What the game does differently (read from the code, 2026-09-28)
+- **The Flame Dance (counters.js), after the dance:**
+  1. The ribbon kindles (0.22 s).
+  2. The dragon flies the path (0.7-1.6 s).
+  3. It rears (0.4 s) and hangs (0.26 s).
+  4. It dives (0.14 s) and crashes.
+  5. The Counter ends 0.95 s later.
+  - The dragon is drawn as a creature: clawed legs, jaws with teeth, horns, whiskers, a mane, scales. It's gone when the Counter ends.
+  - Two hushes (0.2 s and 0.26 s) cut every sound.
+- **The Star, "about a second, start to finish":**
+  - apex 0.14 s, swing 0.16 s, strike 0.75 s;
+  - the far-end star lives 1.5 s, the scar line 2 s;
+  - the release is white and gold only.
+- **Colour frames are capped at one per 0.34 s** (`FX.impactFrame`, fx.js), for players sensitive to flashing light (the three-flashes rule). Kagura's card sequence (three cards in 160 ms at 7.57-7.73 s) can't happen under that cap. The cap is deliberate, so this is a real tension (QUESTIONS 74).
+- **No pure-black frame is used as punctuation.** `FX.blackout` darkens the world, but not the whole frame.
+
+### The finale song: "Absolute Rage" against the game's "The End" (measured)
+Chart: `docs/figures/music-rage-vs-the-end.png`. Overviews, the build and the big moment, and close-ups of sustained notes are beside it.
+
+| | Absolute Rage | The End (game) |
+|---|---|---|
+| Key | D minor, coloured with E-flat and C-sharp (chroma, D = 1: E-flat 0.66, C-sharp 0.58), a darker, more exotic minor | D minor, plain (E-flat 0.38, C-sharp 0.44) |
+| Tempo | about 139 BPM for two minutes, **then about 152 after the drop** (beat tracker; confirm by ear) | 136 throughout |
+| Harmony | long stretches on D (7 bars at the start; the last 10 bars all on D), with E-flat chords and a turn through E-flat minor after the drop | a new chord nearly every bar (D minor, B-flat, C, G minor, A) |
+| Drums | accents on the first beat and moving syncopation; no steady backbeat; big drum hits whose pitch falls | the same rock beat in every bar for three minutes (snare on 2 and 4, kicks in the same places) |
+| Stereo | wide in every band: the side signal 2-7 dB under the middle; left/right correlation 0.61 | **nearly mono:** side 22-33 dB under the middle; correlation 0.99 |
+| Where the energy sits | smooth from 60 Hz to 4 kHz: bass 39%, low mids 18%, mids 29%, upper mids 6.9% | peaky: mids 55%, with humps near 630 Hz and 1.25 kHz (nasal); low mids 9% (hollow); upper mids 2.4% (no bite); a flat white-noise shelf above 4 kHz (fizz) |
+| Sustained notes | thick, wavering, noisy (many players in a room, real or sampled) | razor-thin, perfectly steady lines; every repeat identical |
+| Loudness shape | −12.5 LUFS. It holds back for two minutes, moves ±3 LU bar to bar, then steps up (+1 at about 1:55, +3.5 at 2:01) to −5 at the peak. Loudness range 7.3 LU. | −11.2 LUFS. Flat at −8.5 from the first second (4 LU louder than the reference's opening). Range 4.4 LU. |
+| 1:26 | a dip of about 1 LU | a dip of about 4 LU, with the brightness halved |
+| The build (1:55-2:00) | stuttering full-band bursts; the percussion doubles | a white-noise riser and a regular snare roll |
+| The big moment | **2:00.6: a 0.6 s dip of about 15 dB, with a sub dive and a noise sweep back up. No silence.** | 1:59.2: 0.79 s of digital silence |
+| The last 50 s | +3.5 LU, wider, brighter, faster; long chords, settling on D | +2.5 LU; the same width, the same beat |
+
+**What it means:**
+- **Some of the gap is writing and mixing, fixable in code:**
+  - the stereo image;
+  - the balance across the spectrum;
+  - the shape of the loudness;
+  - drums without a rock backbeat;
+  - harmony on a held D with E-flat colour;
+  - the jump in tempo at the drop;
+  - a sweep instead of silence.
+- **Some of it is timbre, which raw oscillators can't reach.** The reference's sustained sound is sections of real (or sampled) instruments in a room.
+- The earlier diagnosis (QUESTIONS 72: "the synth can copy structure (key, tempo, sections) but not the sound") was half right. The structure wasn't copied faithfully either: the tempo, the drums, the harmony, the silence and the 1:26 dip all differ.
+- The routes are in QUESTIONS 75.
+
+### Fire Force's sound effects against the game's (measured)
+Chart: `docs/figures/sfx-fire-force-vs-game.jpg`.
+- **The compilation is a continuous wall:** −6.4 LUFS (very loud), clipped (peaks of +3.2 dBFS in the MP3), and almost no silence (one 3.5 s gap at 2:28).
+- **Its fire is pitched and moving:**
+  - harmonic stacks, like engine whines (100 Hz-2 kHz), that glide: charge-ups rise over 1-4 s (for example 780 up to 1050 Hz), dives fall;
+  - crackle on top, and a strong 30-120 Hz roar under everything;
+  - long tails in which the highs die first. The big hit at 0:11 is a falling "J" boom, then a 7 s rumble in 60-500 Hz whose top edge sinks.
+- **The game's fire is noise and sine waves:**
+  - a noise burst, a pure sine sub, static sine partials (`kaguraSun`, `parryHeavy`) and crackle ticks;
+  - the tails either stop dead (the sub in `dragonCrash` stops at 2 s) or end brighter than they began (`dragon`, `dragonCrash`, `starPillar`: the noise reverb).
+- **Small speakers.**
+  - Our six biggest sounds keep 83-85% of their energy under 60 Hz: `dragon`, `dragonCrash`, `starPillar`, `starBeam`, `starBlast`, `groundSlam`.
+  - Through a crude speaker model (a steep high-pass at 90 Hz for a laptop, 200 Hz for a phone), they lose:
+
+    | | Laptop | Phone |
+    |---|---|---|
+    | The game's six biggest sounds | 7-10 dB | 9-14 dB |
+    | Fire Force's excerpts | 0.3-2.5 dB | 0.6-8.7 dB |
+
+  - The user plays on an iPhone and on MacBooks. On those speakers our biggest moments play at roughly a third to a half of their loudness.
+  - This is a model, not a measurement of the user's devices.
+- Existing sounds stay as they are (QUESTIONS 44) until the sound pass (CS-050); these are notes for it.
+
+### The sound takeaways (for the sound pass, CS-050)
+The user asked, 2026-09-28: "Also no takeaway on sfx?" Here they are, from the Fire Force measurements above:
+1. **Give fire a pitch that moves.**
+   - Their fire is engines and voices: harmonic whines that rise while something charges and dive when it's released.
+   - Ours is mostly hiss and a pure low tone.
+   - Build fire from pitched, gliding layers, with the hiss on top.
+2. **Put the weight where speakers can play it.**
+   - Our six biggest sounds are 83-85% below 60 Hz. A phone plays almost none of that.
+   - Fire Force's weight sits in 60-500 Hz.
+   - Move the body up to 80-500 Hz, and drive the deep tones into overtones (soft distortion) so the ear still hears the bass on small speakers (the "missing fundamental").
+3. **Let tails rumble and darken.**
+   - Their big hits ring for 5-7 s, with the highs dying first.
+   - Ours stop dead (the sub in `dragonCrash` at 2 s) or end in brighter hiss (the noise reverb).
+   - Use a long low-mid rumble under a closing filter.
+4. **Dip, don't go silent.** Keep a bed under big moments; at most one true silence of about 0.1 s.
+5. **Layer continuously.** Their big moments are several overlapping events; ours are mostly one event each.
+- **The first sound built this way:** `dragonCoil` (the Flame Dance's coil, 2026-09-28), measured against `dragonCrash`:
+
+  | | Level | Energy under 60 Hz | Energy at 80-500 Hz | Loss on the phone-speaker model |
+  |---|---|---|---|---|
+  | `dragonCoil` (new) | −18.1 LUFS | 1% | 66% | 3.3 dB |
+  | `dragonCrash` (existing) | −9.5 LUFS | 84% | 8% | 11.4 dB |
+
+- **The Flame Dance's new sounds, built this way (2026-09-28)**, against the originals. Measured offline; "laptop" and "phone" are the speaker models, and every figure is loudness in LUFS:
+
+  | | Full range | Laptop | Phone |
+  |---|---|---|---|
+  | `kaguraSun` (original) | −23.7 | −23.7 | −23.7 |
+  | `kaguraSun2` (new) | −19.1 | −19.1 | −19.2 |
+  | `dragon` (original) | −9.7 | −17.2 | −20.4 |
+  | `dragon2` (new) | −8.6 | −8.7 | −11.2 |
+  | `dragonCrash` (original) | −9.4 | −18.2 | −20.9 |
+  | `dragonCrash2` (new) | −10.5 | −11.2 | −13.4 |
+
+  On full-range speakers the flight and crash are within about 1 LU of the originals; on a phone the new ones are 7-9 LU louder. The trade: the originals have more of the deepest sub on headphones.
+- **What the pass would touch** (only with the user's OK, QUESTIONS 44 and 76): `dragon`, `dragonCrash`, `starPillar`, `starBeam`, `starBlast`, `groundSlam` and `waveBoom` for points 2-3; `kaguraSun` and `starIgnite` for point 1.
+
+### What it means for Counterstance (proposals; nothing built)
+- **The Flame Dance and the Star:** a menu, in QUESTIONS 73 (BOARD CS-109):
+  - a ribbon dragon that ends coiled and held in the world;
+  - wound marks;
+  - the line of light;
+  - black and colour cards;
+  - the Star's aftermath held on the horizon;
+  - colour inversions in the release.
+
+  Everything stays player driven: the holds are the world's aftermath while you keep control, never a cutscene.
+- **Flashes:** QUESTIONS 74 (CS-110).
+- **The finale music:** QUESTIONS 75 (CS-111).
+- **Small speakers:** QUESTIONS 76 (CS-112).
+- **The OLED direction (QUESTIONS 59, CS-029):** Fate isn't black, and a black figure on a black world disappears unless its rim carries it. If the grade goes pitch black, keep something lighter behind the figures: a faint fog, lit ground near them, a backlight (CHARACTERS 7).
+
+### Not verified
+- "Absolute Rage": the source wasn't identified.
+  - The instruments are guessed from spectrograms.
+  - The tempo comes from a beat tracker; the jump to about 152 should be confirmed by ear (TO_TEST).
+  - The chords per bar come from template matching and are approximate.
+- The cut counts depend on the detector's threshold.
+- The speaker figures come from a filter, not the user's devices.
+- The WCAG page couldn't be fetched (the network blocked it). The three-flashes rule is stated from knowledge.
+- Nothing was heard.
+
+### Sources
+- The user's five files (uploaded 2026-09-28; not stored).
+- The game's code at `e44ce47`: `js/music.js`, `js/audio.js`, `js/counters.js`, `js/fx.js`.
+- [ITU-R BS.1770, loudness measurement](https://www.itu.int/rec/R-REC-BS.1770); [EBU Tech 3342, loudness range](https://tech.ebu.ch/publications/tech3342).
+- [WCAG 2.1, 2.3.1 Three Flashes or Below Threshold](https://www.w3.org/WAI/WCAG21/Understanding/three-flashes-or-below-threshold.html) (not fetched this session).
+- Tools: [librosa](https://librosa.org/doc/latest/index.html), [pyloudnorm](https://github.com/csteinmetz1/pyloudnorm), ffmpeg 7.0.2.
+
+## The GPT "Action Direction" bible (the user's, 2026-09-28)
+
+A second ChatGPT study the user shared: "Counterstance — Action Direction, Animation, VFX, Sound and Combat-Feel Research Bible". It was written against commit 4224fcb. Kept in full at `docs/refs/GPT_ACTION_DIRECTION_RESEARCH.md`; the first paper is at `docs/refs/GPT_RESEARCH_ANIMATION_SFX.md`.
+
+**Its thesis:** "Preserve causality and agency. Break realism whenever doing so makes speed, force, emotion or intention more legible." The gap it names is **orchestration, not effects**. Every move calls freeze, trauma, flash, particles and sound on its own, so the effects inflate ("if every action gets all the tricks, no action is special").
+
+**New and worth doing** (board cards CS-043 to CS-048):
+- **An Action Director.** Moves describe intent (`ActionDirector.hit({ kind, tier, target, point, direction, importance, kill })`). One layer decides the hit-stop, holds, camera, impact-frame eligibility, lighting, sound layers, ducking, haptics, delayed debris and the music cue, all from **one force vector** and on shared beats (prepare, launch, transit, contact, hold, release, reaction, settle, aftermath). It's the same idea as CS-028 (the impact hierarchy), made structural. It proposes presentation tiers **P0-P6**, where "P6 is not P5 with more particles": each tier adds a new grammar.
+- **Separate the simulation body from the render body.** Hitboxes, positions and the network stay exact, while the rendered rig can cheat: limb and weapon stretch, torso stretch, smears, pose holds, render-only root offsets. It's the prerequisite for real smears. *Guilty Gear Xrd* (Junya Motomura, GDC 2015) is the primary source: interpolation off, a mesh deformed per key, limbs scaled toward the camera. It's the proof that this works in real-time 3D.
+- **Smears as symbolic in-betweens:** stretch, multiples, silhouette, pose-to-pose disappearance, secondary. It suggests prototyping on exactly three moves (the dash-slash, a Thunderclap leg, the grapple spin) before rolling it out.
+- **A frame-step presentation debugger:** pause, step a render frame, and show the sim root vs the render root, hitboxes, the force vector, the action phase, hit-stop timers and the music beat. "More important than another effect."
+- **A/B layer testing:** for each important action, test animation only, then add reaction, hit-stop, camera, VFX, audio and music. A layer that changes nothing shouldn't exist.
+- **Presentation-only holds for co-op:** hold the local render pose instead of freezing the shared simulation.
+- **Directional VFX** (spark fans along the meeting angle, dust along the ground on a downward smash), **persistent marks** (scars, seams, lingering arcs), and **light as an effect** (Guilty Gear Strive forces lighting per part: "what needs to be visible in this frame?").
+
+**Conflicts with the user's answers (not built without asking):**
+- **Per-move stepped poses** ("motion exposure": the wind-up on twos, the contact on ones), after *Spider-Man: Miles Morales*' "Vibe the Verse" option. The user said no to an anime frame rate (Q42). This version is narrower: only chosen moves, never the game. Now QUESTIONS 64.
+- **A sound priority / HDR mix** (Hideki Hosoi, Monster Hunter Wilds: categories, priorities, voice limits, spectral ducking). It would rebalance sounds the user is happy with (Q44: don't touch them). Now QUESTIONS 65.
+
+**Already true of Counterstance** (the doc says so itself): the parry's reserved signature, silence paired with something to watch, the Star's travelling front, Thunderclap's held corners, the Imai pass's settles, player-driven Counters.
+
+**Unverified claims:** "roughly 100 m between adjacent drawings" (Kunihiro) is cited to Gizmodo and a bangumi blog; I verified the pipeline (Sotozaki, Deadline) but not that number.
+
+Sources (from the doc, spot-checked): [Guilty Gear Xrd GDC 2015 (Motomura)](https://www.ggxrd.com/Motomura_Junya_GuiltyGearXrd.pdf) · [Guilty Gear Strive, Unreal interview](https://www.unrealengine.com/developer-interviews/how-guilty-gear--strive--hits-an-ultra-combo-with-groundbreaking-visuals-and-gameplay) · [Nixxes, Vibe the Verse](https://support.nixxes.com/hc/en-us/articles/48534761314963-Why-is-my-character-movement-choppy) · [Hi-Fi Rush music-synced animation](https://www.gameanim.com/2023/09/08/hi-fi-rush-music-synced-animation/) · [Impact-feel research](https://arxiv.org/abs/2208.06155) · [Riot VFX style guide](https://nexus.leagueoflegends.com/en-us/2017/10/dev-leagues-vfx-style-guide/) · [Hideki Hosoi, ESA](https://www.theesa.com/behind-the-scenes/designing-the-wilds-how-hideki-hosoi-created-the-soundscape-for-monster-hunter/) · [Monster Hunter Wilds hit-stop](https://mp1st.com/news/monster-hunter-wilds-interview-designing-the-game-to-welcome-newcomers) · [Squirrel Eiserloh, camera juice](https://gdcvault.com/play/1023146/Math-for-Game-Programmers-Juicing)
+
+## Music that waits for the player: the Odyssey's bow (2026-09-28)
+
+**Asked:** "whenever Odysseus strung his bow ... a soft background music would start playing, with no strings playing in it, a constant build up ... and then the heavy string would finally play perfectly synced with the bow ... I want more so than ever, music that perfectly syncs with the gameplay."
+
+**What the film did** (Christopher Nolan's *The Odyssey*, 2026; score by Ludwig Göransson, his third film with Nolan):
+- **No orchestra, by instruction.** Nolan asked Göransson not to use one. The score is built from 35 bronze gongs (a Bronze Age metal), synths layered with them, found percussion (railings, scrap metal, air-conditioning units), a lyre and an aulos.
+- **The bow is a musical instrument.** Nolan suggested the lyre's sound to represent the pluck of Odysseus's bow; the lyre is played on the soundtrack by musicologist Rosa Fragorapti. One review puts it as treating the bowstring's snap "not merely as a sound effect, but as a central musical leitmotif". Audiences picked the cue out on their own: social media praised the sound that "triggers every time Odysseus plucked the bow".
+- **The build is a Shepard tone.** Nolan: "a rhythmic pattern appears to accelerate continuously, creating an escalating sense of anxiety and tension". He developed the technique with Hans Zimmer on *Dunkirk*. The Shepard illusion stacks the same material in several octaves, fading the top out as a new bottom fades in, so it rises forever and never arrives.
+
+**Why it works** (my analysis, not a quote):
+1. **The absence.** The bed withholds a whole family of sound (anything plucked or string-like), so the ear keeps the slot open without knowing it.
+2. **A build with no scheduled end.** A normal crescendo tells you when it will peak (the bar count). A Shepard build doesn't, so the anxiety has nowhere to go.
+3. **The missing sound arrives exactly on the action.** The withheld timbre lands on the frame the bowstring moves. When a sound and an image land together, the brain fuses them into one event (film sound theory calls this *synchresis*, Michel Chion's term). The release is the string itself.
+4. **Rarity.** It only happens when the bow comes out, so the first note of the build already means "something is about to happen".
+
+**The game problem, and the answer.** A film can sync because the editor knows the frame. A game doesn't know when the player will let go. Music normally solves that by *quantising*: the game waits for the next beat or bar. That delays the player's action or its payoff, and **the user rejects that** (Q43: the player must never feel they lost agency). The Shepard build solves it, because it has no bar lines to wait for:
+- the build runs, endlessly, while the player charges;
+- the resolution fires on the exact frame of the player's release (no quantising);
+- the music's grid then **restarts from that frame**, so everything after is in time with the player's hit, not the other way round.
+
+**Game precedents:**
+- *Metal Gear Rising: Revengeance* (PlatinumGames; composer Jamie Christopherson). PlatinumGames mixed his stems in Wwise and made sure "the lyrics would kick in at the height of the boss battles". The vocal of "Rules of Nature" is scripted to begin at the moment Raiden parries Metal Gear Ray. In the Jetstream Sam fight the vocal thins as the fight intensifies, to represent his thoughts "being overtaken by concentration". It's the closest game version of the bow: the song's biggest entry lands on the player's own action.
+- **Vertical layering** (*Dead Space 2*): four stereo layers, one per level of fear, mixed live from game variables such as the distance to enemies.
+- **Horizontal resequencing** (*Final Fantasy XV* bosses; Winifred Phillips, GDC 2021): sections are re-ordered on the fly, intensity rising as a boss nears its end.
+- **Stingers:** short phrases played over the music for instant reactions, without breaking its flow.
+- **Quantised input** (*Tetris Effect*): the player's inputs trigger samples on the beat. It's the opposite of what we want for Counters, but fine for small decoration.
+- *Doom* (2016, Mick Gordon): the score is modular layers and loops combined on the fly; calm while exploring, a new phase as soon as you engage.
+- From the GPT paper (kept): **don't beat-sync routine combat**, or it becomes a music video. Keep sync for phase changes, finishers, parry climaxes, boss entrances and Counters. **Silence is a weapon**: the music drops out before the biggest blow and returns after it.
+
+**For Counterstance ("the bowstring"), proposed:**
+- **The combat score** is procedural (js/music.js already has a synth orchestra and sequencer): a gong and drone bed, a taiko pulse, a low ostinato, and one **withheld voice**. The withheld voice is a struck or plucked low string (a koto or shamisen-like pluck, doubled by a bass string and a gong). Layers enter and leave with the fight's heat, on the score's own grid.
+- **The Counter gather is the drawn bow.**
+  - The withheld voice never plays in the bed.
+  - While you hold E, a Shepard pulse and riser climb, accelerating with each tier. Each tier adds a layer, never a resolution.
+  - The instant you let go, the string lands (pluck, bass string, gong, sub) on that exact frame, and the score restarts its bar from it.
+- **The same idea smaller:** the finisher's held draw, the wheel's charge, the charged draw-cut (iai) at level 3, and a boss's last phase.
+- **Never:** quantising a player action, cutting the player's control to play a cue, or syncing ordinary hits.
+
+Sources: [Wikipedia, The Odyssey (soundtrack)](https://en.wikipedia.org/wiki/The_Odyssey_(soundtrack)) · [Classic FM](https://www.classicfm.com/discover-music/periods-genres/film-tv/ludwig-goransson-score-odyssey/) · [Variety](https://variety.com/2026/artisans/news/the-odyssey-ludwig-goransson-film-score-1236813153/) · [Charlie Parkin, "Texture Over Tradition"](https://www.charlieparkin.co.uk/post/g%C3%B6ransson-s-odyssey-texture-over-tradition) · [NME, Metal Gear Rising's composer](https://www.nme.com/features/gaming-features/metal-gear-rising-composer-talks-meme-resurgence-and-lyrical-boss-fights-3248193) · [Wikipedia, Music of MGR](https://en.wikipedia.org/wiki/Music_of_Metal_Gear_Rising:_Revengeance) · [Game Developer, horizontal resequencing (Phillips, GDC 2021)](https://www.gamedeveloper.com/audio/horizontal-resequencing-and-dynamic-transitions-for-game-music-composers-from-spyder-to-sackboy-gdc-2021-) · [Wikipedia, Adaptive music](https://en.wikipedia.org/wiki/Adaptive_music) · [iZotope, the Shepard tone](https://www.izotope.com/en/learn/shepard-tone) · [Ensigame, Doom's adaptive score](https://ensigame.com/articles/gaming/secrets-of-dooms-music-mick-gordons-adaptive-soundtrack-and-its-impact-on-gameplay-2)
+
+## Finishers that don't take the controller away (2026-09-28)
+
+**Asked (Q41):** "varying finishers for all normal characters, and like Sifu, special finishers for significant characters, and somehow not take player agency away ... it must feel like the player's actions were the finisher, like a basic hit that automatically does a special something, or a counter that has a special variant when done to a certain boss if it kills him."
+
+- **Sifu (Sloclap):** about 56 takedowns. They are short canned finishers that change with context: they use nearby items, furniture and architecture, so they rarely repeat. The motion capture was reworked by hand, about 80%, to match the hand-animated game.
+- ***Doom Eternal*'s glory kills:** each demon has several, chosen by the **angle you approach from** and **where you aim** (a Hell Razer's right leg gives a leg sweep). "Death From Above" needs you to be in the air, above them.
+- ***Doom: The Dark Ages* dropped fixed glory kills for exactly the user's reason.**
+  - Long canned kills let the other stunned enemies recover mid-animation.
+  - So id made "asynchronous" executions: quick melee finishers chosen by the enemy's type and size, the weapon, and the player's position. Several staggered enemies can be finished in quick succession.
+  - Director Hugo Martin on the goal: "Leonidas at the Hot Gates — you really feel like him because you're flowing through enemies and are unstoppable."
+- ***Metal Gear Rising*'s Zandatsu** (general knowledge, no source fetched): in Blade Mode the player aims the cut themselves. The kill is literally the player's input.
+
+**For Counterstance, proposed:**
+1. **The killing blow is the finisher.** Whatever move kills gets a kill version of itself, chosen by context: the move, the angle, your height, the enemy type, a wall or ledge nearby. A cut that kills from above is an overhead that splits; a sprint lunge that kills runs through them; the wheel's last hit on a killing grind throws the halves apart.
+2. **Asynchronous and short** (Dark Ages): under ~0.4 s, never a camera cut, never a lockout. The world keeps running, and you can cancel into the next enemy.
+3. **Significant characters get their own verb-specific ending.** A named enemy or boss has a special death for each thing that can kill it: parried to death (its signature counter-kill), a Counter, the wheel, a finisher. The player chose the verb, so the player "did" the finisher.
+4. **Tone** (Q39): "maybe the characters kill everyone very softly cuz they are essentially their known people". The kill versions can be merciful: a clean cut and a catch, the body lowered rather than thrown. This depends on the story's tone pass.
+
+Sources: [Game Rant, Sifu interview](https://gamerant.com/sifu-interview-sloclap-cultural-sensitivity-inspiration-brawler/) · [Point'n Think, Kevin Roger (Sifu's animation director)](https://www.pointnthink.fr/en/interview-kevin-roger-sifu/) · [DoomWiki, glory kill](https://doomwiki.org/wiki/Glory_kill) · [Fextralife, The Dark Ages has fewer glory kills](https://fextralife.com/doom-the-dark-ages-has-fewer-glory-kills/) · [Game Rant, The Dark Ages' parries and glory strikes](https://gamerant.com/doom-dark-ages-glory-kill-strike-parry-shield-combat-gameplay-good/) · [VideoGamer, glory strikes and executions](https://www.videogamer.com/guides/doom-the-dark-ages-glory-strikes-executions-explained-glory-kills/)
+
+## Air combat (2026-09-28)
+
+**Asked:** "normal air combat is still not researched and thought out, I really don't like the tumbling down basic left and right crisscross slashes." Earlier: "the character slowly hovering downwards doesn't feel very great", "player just keeps floating", and (2026-09-26) "I don't like how abruptly the air combos end by themselves into a slam". The wheel is "our answer to all air combat".
+
+- ***Devil May Cry 5* (Dante):**
+  - **Aerial Rave** is a fixed **four-hit** air combo that ends in a knockback; jump-cancelling extends it.
+  - **Helm Breaker** is the slam from the air: in DMC5 it hits several times on the way down (the first hit only stuns), and it lands instantly with near-instant recovery.
+  - **Enemy Step:** jump next to an enemy in the air and you kick off them. It cancels your current action and your falling speed, which is how a player stays up for a long time. Moves that keep the enemy close (Aerial Rave) widen the window to step.
+- ***Bayonetta*** (the Aztez combat analysis): the air game "feels just as good as the ground game". What makes it remarkable is a way to cancel an air attack into jumping off an enemy's head: "a way to stay in the air forever once you've nailed the execution". It's accessible, with a hidden depth for skilled players.
+- ***Kingdom Hearts II*:**
+  - **Aerial Sweep** is a spinning jump at enemies directly above you from the ground (up to three hits).
+  - **Aerial Spiral** is an air-dash to flying targets with spinning swipes. It's the same idea as our wheel.
+  - **Aerial Finish** is a distinct air combo finisher.
+- ***Attack on Titan 2* (Koei Tecmo), the ODM game:** lock on, pick the limb or the nape, anchor, boost, and press strike before you collide. **Damage depends on speed and distance.** An attack is a pass, not a hover.
+- ***NieR: Automata* (Takahisa Taura, PlatinumGames):** "If pressing a button doesn't cause an immediate action, then the player will become frustrated." Basic attacks register within about ten frames (0.16 s). A "track enemy" flag turns the body toward the enemy in the early frames, but for a limited time so it doesn't look robotic.
+- ***Marvel's Spider-Man* (Insomniac):** launch them, keep them up as long as you can (like DMC), then hold to send them plummeting. The slam knocks nearby enemies down too.
+
+**What that says about ours:**
+- The old string was two mirrored cuts alternating forever (air, air2), each giving a 3.6 m/s hop. That produces the "tumbling" left-right bob. Every reference instead has **distinct cuts with an ending** (Aerial Rave's 4 with a knockback, KH's finisher).
+- In every reference, **staying up is earned by connecting or by stepping off enemies**, never by pressing attack at nothing. Whiffing falls.
+- **Gap-closing is its own move** (Aerial Spiral; Helm Breaker going down; AoT's pass). That's the wheel.
+- The ending shouldn't be a forced slam (the user's earlier note), but a knockback that the player can choose to chase.
+
+**Built from this (air combat pass 3), in GDD 3.4:**
+1. **A four-cut air string, each with its own shape:** a rising cut, a flat full-body turn, an overhead split, and a send-off thrust (they fly ~7 m, you flip back). Then it starts over. The body stays upright with the legs tucked: no tumbling.
+2. **You hang by connecting:** a cut that lands holds you nearly still (gravity ×0.12, fading with the air budget); a miss falls at full gravity. No more hop per cut.
+3. **The send-off earns another wheel,** so the natural rhythm is: wheel in → four cuts → send-off → wheel after them → kick → drop.
+4. **Enemy Step:** jump beside an enemy in the air (within ~3 m) to kick off them: +9.5 m/s up, your double jump back, three cuts of the air budget back, the wheel back, and they're stunned for a beat. It's the skill route to staying up.
+5. **The wheel** is the gap-closer: up at flyers from the ground, and at anything from the air (see GDD).
+
+Sources: [DMC Wiki, Aerial Rave](https://devilmaycry.fandom.com/wiki/Aerial_Rave) · [Game Rant, DMC5 Dante combos](https://gamerant.com/devil-may-cry-5-best-dante-combos/) · [DMC Wiki, Jump Cancel / Enemy Step](https://devilmaycry.fandom.com/wiki/Jump_Cancel) · [Aztez, Combat Analysis: Bayonetta](https://aztez.com/blog/2012/02/08/combat-analysis-bayonetta/) · [KH Wiki, Aerial Sweep](https://www.khwiki.com/Aerial_Sweep) · [KH Wiki, Aerial Finish](https://www.khwiki.com/Aerial_Finish) · [KH Wiki, Air Spiral](https://www.khwiki.com/Air_Spiral) · [player.one, AoT combat guide](https://www.player.one/attack-titan-combat-guide-how-subjugate-titans-ease-553150) · [Koei Tecmo, AoT 2 system](https://www.koeitecmoamerica.com/attackontitan2/system.html) · [Game Developer, how Platinum tuned NieR: Automata](https://www.gamedeveloper.com/design/how-platinum-designed-and-tuned-i-nier-automata-i-to-feel-good) · [SUPERJUMP, Thinking like Spider-Man](https://medium.com/super-jump/thinking-like-spider-man-ac13fe7c2cc7)
+
+## Openings, and building a world without exposition (2026-09-28)
+
+**Asked:** "I need you to do research on what players enjoy more. I personally am the playable kinda guy." And: the montage "builds our characters, not the world, and I don't know how to build the world here ... NPC dialogue? Stray pieces of text? Dedicated cutscenes? ... it never feels like exposition."
+
+**Playable vs cutscene, honestly:**
+- I found **no public data** comparing retention for games that open playable versus with a cutscene.
+- What exists points one way:
+  - Tutorial completion is a leading indicator of retention. One analytics example: 25% day-30 retention for players who finished the tutorial, against 8% for those who skipped it.
+  - First-session guidance says to get to core play in about 60 seconds and a "this is fun" moment in about 90.
+  - A mobile study found that watching more story didn't by itself predict retention.
+- The user's instinct (playable) matches all of it.
+
+**Precedents for the user's opening (a life together as playable vignettes):**
+- ***Florence*** (Ken Wong, Mountains; 2018 Apple Design Award) is almost exactly it.
+  - A relationship from meeting to its end, told as short playable vignettes, each with its own tiny mechanic: scrubbing to brush teeth, dragging a rice cooker into a box to make room when he moves in, conversation as jigsaw pieces that get easier as they grow closer.
+  - Wong's goal: "explore emotions not achieve goals".
+- The montage-of-a-life form is also Pixar's *Up* ("Married Life"), which the user's arc resembles; the playable version is Florence.
+
+**Building a world without exposition:**
+- **"What Happened Here?"** (Harvey Smith and Matthias Worch, GDC 2010) is the standard talk.
+  - The player **pulls** information and interprets it ("what happened here?"), instead of being told.
+  - The tools: props, scripted events, texturing, lighting, composition, and **game systems reacting** to the world.
+  - Smith: "It has to be possible to miss some things to make finding them meaningful."
+- ***Hollow Knight*** (the user's dialogue model) layers it: short NPC dialogue that changes each time you meet them, item descriptions, lore tablets in the world. Nothing is required reading.
+- ***Titanfall 2*:** one new mechanic per level, used at its peak, then retired. It's the pacing model for a short game.
+
+**For Counterstance, proposed (in STORY.md):**
+- the world comes through **their work**: what people bring to their repair shop, what's on the shelves, what they can't afford;
+- through **the same NPCs aging across the montage** (Hollow Knight-style short lines that change each visit);
+- through **the shop radio** (broadcasts that change year by year), posters, prices and the ticket fund;
+- through **places**: each vignette in a different corner of Love Town, visibly declining over the years.
+- Never a narrator, never a codex you must read.
+
+Sources: [Game Developer, how vignettes inspired Florence](https://www.gamedeveloper.com/design/how-simple-mechanics-and-vignettes-inspired-i-florence-i-) · [Wikipedia, Florence](https://en.wikipedia.org/wiki/Florence_(video_game)) · [GamesBeat on Florence](https://gamesbeat.com/florence-uses-clever-interactions-to-create-a-relatable-mobile-game-about-romance/) · [GDC Vault, What Happened Here?](https://gdcvault.com/play/1012647/What-Happened-Here-Environmental) · [Nieman Storyboard, Harvey Smith](https://niemanstoryboard.org/2011/01/14/harvey-smith-on-environmental-storytelling-and-embedding-narrative/) · [Wikipedia, Hollow Knight](https://en.wikipedia.org/wiki/Hollow_Knight) · [Medium, Effect and Cause](https://medium.com/@CaseyEvans_/effect-cause-titanfall-2-masterclass-in-videogame-level-design-9ba31a0bf8a8) · [Game Developer, analysis of Effect and Cause](https://www.gamedeveloper.com/design/a-close-analysis-of-i-titanfall-2-s-i-level-effect-and-cause) · [Countly, retention metrics](https://countly.com/blog/player-retention-analytics-the-metrics-that-predict-long-term-game-success) · [ScienceDirect, storytelling in mobile games](https://www.sciencedirect.com/science/article/pii/S1875952125000746)
+
+## The GPT research paper (the user's, 2026-09-28)
+
+A ChatGPT study the user shared on animation, VFX and SFX feel ("Downloads/GPT Research.txt"). What I kept, what we already have, and what I dropped:
+
+- **Kept, new:**
+  - **Masayuki Kunihiro and Yuichi Terao** as references alongside Imai. Verified: for *Infinity Castle*, director Haruo Sotozaki says key frames went to the 3D team, who matched the 3D environments to the 2D animation before it came back for polish. Kunihiro animated Giyu's fight after his Mark appears.
+    - The paper's "roughly 100 metres between drawings" and "80% of the fight" claims were **not** verified.
+    - The lesson holds: the world conforms to the action, not the other way round.
+  - **Terao's compositing view:** the biggest effects should change the world's **lighting**, not sit on top as sprites. Our lights-out parry already does this; the Counters should too.
+  - **An explicit impact hierarchy:** light, medium, heavy, critical, narrative. Each tier gets set values for hit-stop, camera, deformation, audio priority and music ducking. We have most of it spread across the code; it should become one table.
+  - **Delayed consequence:** a hit, then the target moves, then debris, then dust, then a distant object falls. Stylised animation loves cascades; real physics likes everything at once.
+  - **Camera settle:** impulse → overshoot → damp → rest, never continuous noise. Sometimes no shake at all for something catastrophic.
+  - ***Monster Hunter Wilds*:** Capcom cut hit-stop from *World*, players said it felt light, and Capcom put it back with extra impact SFX. Evidence that animation alone doesn't make weight.
+  - **Music:** duck it on major strikes, and don't beat-sync routine hits (used above).
+- **Already built:**
+  - anticipation vs action contrast;
+  - holds;
+  - smears;
+  - impact frames used as punctuation;
+  - one-to-two-frame squash (the Imai pass);
+  - layered hit audio;
+  - silence before the biggest blows.
+- **Dropped:** "stepped timing inside a 60/120 fps renderer" (animating on twos). The user answered Q42: "frame rate remains standard game. We aren't trying to make an anime here." It's now an optional setting, off.
+
+Sources: [Deadline, Sotozaki interview](https://deadline.com/2025/12/demon-slayer-infinity-castle-director-interview-1236648170/) · [Gizmodo, how ufotable broke anime physics](https://gizmodo.com/demon-slayer-infinity-castle-anime-ufotable-trilogy-akaza-tanjiro-2000703501) · [Variety, Sotozaki](https://variety.com/2026/artisans/news/demon-slayer-infinity-castle-director-haruo-sotozaki-1236625206/)
+
+## Upscaling on phones: MetalFX and the web (2026-09-28)
+
+**Asked (Q49):** "if somehow we can leverage iPhone's metal upscaler that'd be awesome".
+- **MetalFX isn't reachable from a web page.** Safari 26 (iOS 26, macOS Tahoe) ships WebGPU on by default, mapping closely onto Metal, but nothing I found exposes MetalFX upscaling to WebGPU or WebGL.
+- **What works in a browser: AMD FSR 1** (EASU, an edge-adaptive Lanczos upscale, then RCAS sharpening). It's MIT-licensed, spatial-only and cheap (12 + 5 samples). It has WebGL ports (Shadertoy, Godot), and three.js ships an FSR1 node for its WebGPU renderer (TSL). pmndrs/upscaler ports FSR 2/3's temporal path to WebGPU.
+- **Plan:**
+  - render the 3D scene at a lower internal resolution on phones;
+  - upscale with EASU and sharpen with RCAS in the post chain;
+  - offer it as the "Upscaler" setting (off, FSR 1 plus a sharpness slider).
+- A native iOS wrapper could use MetalFX later, if the game ships natively.
+
+Sources: [DEV, WWDC 2025 WebGPU on Apple platforms](https://dev.to/arshtechpro/wwdc-2025-webgpu-on-apple-platforms-16pa) · [gpuweb implementation status](https://github.com/gpuweb/gpuweb/wiki/Implementation-Status) · [Apple, MetalFX](https://developer.apple.com/documentation/metalfx) · [pmndrs/upscaler](https://github.com/pmndrs/upscaler) · [AMD FSR 1 demystified](https://jntesteves.github.io/shadesofnoice/graphics/shaders/upscaling/2021/09/11/amd-fsr-demystified.html)
+
+## Arifumi Imai's action in Attack on Titan: an in-depth study (2026-09-27)
+
+The user, 2026-09-27: hold "animated cuts done by Arifumi Imai in Attack on Titan" up as "our standard to visual, audio feel": "there's something so awe inducing, the sounds, the timing, the way the whole scene and background flows." Then: "I'm not satisfied with your research ... Please do an in depth research." This replaces the first, thin note.
+
+### Who he is
+- **Arifumi Imai (今井有文)** graduated from Musashino Art University.
+  - He came up at **Production I.G** and is now freelance, with strong ties to **WIT STUDIO**.
+  - He worked on Guilty Crown and Sengoku Basara before Attack on Titan. [Sakugabooru wiki](https://www.sakugabooru.com/wiki/show?title=arifumi_imai) · [XD interview](https://exp-d.com/interview/18653/)
+- **Action animation director** of Attack on Titan seasons 1-3.
+  - He co-conceived *how the ODM gear moves in animation* with director Tetsurō Araki, CG director Shūhei Yabuta and animator Yasuyuki Ebara.
+  - He storyboarded and key-animated many of the set pieces himself. [AniList](https://anilist.co/staff/126915/Arifumi-Imai) · [Sakugabooru wiki](https://www.sakugabooru.com/wiki/show?title=arifumi_imai)
+- **The first ODM ever animated is his:** the 2012 promotional video, Eren chasing the Titan that ate Thomas. [note: the line-art book launch talk](https://note.com/ynkl/n/n2ec12da1a797)
+- **His signature sequences:**
+  - **Levi vs Kenny's squad** (S3 ep. 2, "Pain"): he storyboarded the entire chase and then spent **about a month key-animating it alone**. [Sakuga Blog](https://blog.sakugabooru.com/2018/07/30/attack-on-titan-season-3-02-episode-39-production-highlights/)
+  - **Levi vs the Beast Titan** (S3 ep. 54). [AnimeSenpai](https://www.animesenpai.net/renowned-attack-on-titan-animator-joins-jujutsu-kaisen-season-2-team/)
+  - Eren vs the Colossal Titan (S3), in his line-art book. [Tokyo Otaku Mode](https://otakumode.com/shop/5d673ae3c9f2d0191bcb25c9/Attack-on-Titan-Omni-Directional-Mobility-Animation-Artbook-Arifumi-Imai-1)
+  - Season 2's titan-slaying and transformation cuts as action animation director. [Sakuga Blog, S2 notes 3-4](https://blog.sakugabooru.com/2017/04/26/attack-on-titan-season-2-production-notes-3-4/)
+- **Beyond Attack on Titan:**
+  - One Punch Man's Saitama vs Boros (the opening and episodes 5, 8 and 12), where he emphasised "trails of energy and sonic booms";
+  - Boruto: Naruto the Movie (Naruto and Sasuke vs Momoshiki);
+  - Vinland Saga (Thorfinn vs Thorkell);
+  - key animation on Jujutsu Kaisen season 2;
+  - assistant director, episode direction and key animation on Ranking of Kings. [ANN](https://www.animenewsnetwork.com/encyclopedia/people.php?id=70938) · [AnimeSenpai](https://www.animesenpai.net/renowned-attack-on-titan-animator-joins-jujutsu-kaisen-season-2-team/) · [XD interview](https://exp-d.com/interview/18653/)
+- **His standing:**
+  - The Sakuga Blog: he "more or less defined the show's action", "essentially defined the visual vocabulary of this show's battles", and "without him, Attack on Titan definitely wouldn't be what it is".
+  - Other animators "began looking up to him as the right way to handle the show's most frenetic sequences".
+  - The producers had him **storyboard sequences ahead of the normal production flow** so the promotional footage for new seasons would be his. [Sakuga Blog: At Its WIT's End](https://blog.sakugabooru.com/2019/05/19/attack-on-titan-at-its-wits-end/)
+  - WIT published two 400-page books of his ODM line art, "Omni-Directional Mobility", and a digital edition with his X-sheets. [E-SAKUGA](https://www.esakuga.net/en/press-release-en/anime-attackontitan-arifumiimai-e-sakuga-released/)
+
+### How the ODM action is made
+- **Hand-drawn bodies, a 3D world and a moving camera.**
+  - The production named "how to visualize the spatial movement during ODM use" as **"the most important point"**.
+  - The backgrounds and camera paths are 3DCG (MADBOX with Production I.G), and the characters are drawn by hand into them. [Japanese Wikipedia, production](https://ja.wikipedia.org/wiki/%E9%80%B2%E6%92%83%E3%81%AE%E5%B7%A8%E4%BA%BA_(%E3%82%A2%E3%83%8B%E3%83%A1))
+  - Imai does the **composition and camera work himself**, drawing digitally in Adobe Animate (Flash).
+  - The city therefore turns, recedes and rushes past in true perspective *around* a drawn body, which is the "whole scene and background flows" feeling. [ANN/AniList summaries](https://anilist.co/staff/126915/Arifumi-Imai)
+- **The coexistence is brute-forced with speed.**
+  - Of Levi vs Kenny: it "bruteforces the coexistence between 3D backgrounds and 2D animation by going fast enough that you won't pay much mind to questionable details but also **not so nimble that it's impossible to follow**".
+  - It has "immersive dynamism with Levi **constantly sliding towards and away from the viewer**". [Sakuga Blog](https://blog.sakugabooru.com/2018/07/30/attack-on-titan-season-3-02-episode-39-production-highlights/)
+- **Movement from the real world:**
+  - The ODM movement is modelled on **parkour**. He spent whole days analysing parkour videos, and **went bungee jumping** to feel a human flying.
+  - He studied **GoPro footage** for the first-person sense of velocity. [XD interview](https://exp-d.com/interview/18653/) · [Japanese Wikipedia](https://ja.wikipedia.org/wiki/%E9%80%B2%E6%92%83%E3%81%AE%E5%B7%A8%E4%BA%BA_(%E3%82%A2%E3%83%8B%E3%83%A1))
+- **His visual tells** (Sakuga Blog, S2):
+  - "the arcs left by the blades";
+  - "striking impact frames";
+  - "unmistakable bolts" on transformations;
+  - effects prioritised "over everything else";
+  - and "the attention put at the end of it, giving **just as much care as the landing and movement dying down**". [Sakuga Blog](https://blog.sakugabooru.com/2017/04/26/attack-on-titan-season-2-production-notes-3-4/)
+
+### In his own words (XD interview, translated)
+- **Speed says who someone is.** Levi moves faster than the frame can hold and **leaves the frame**, while ordinary soldiers stay centred. The power hierarchy is felt without a word of exposition.
+- **Screen shake (画ブレ) is placed with precision.** Impacts and a giant's footfalls get it; used everywhere, it looks exaggerated.
+- **Squash and stretch for one or two frames out of 24:** a crushed face at the impact, a stretch before the compression. "Unrealistic but visually impactful."
+- **Motion blur over real drawings.** The eye blurs fast things, so he blurs them too, but the full drawing is still made underneath.
+- **"Characters are alive."** Each body type moves in its own way, and emotion must come through even in action. The **whole body acts**: "hands are as expressive as faces: angry hands tense, sad hands droop."
+- **Stillness is expression.** His formative influence is Takahata's *3000 Leagues in Search of Mother* (layouts by Miyazaki): a boy silently taking in his mother's departure, the camera slowly pushing in over ambient sound. "Emotion doesn't require constant motion."
+- **3D gives "spatial conviction and depth".** The young generation's 3D foundations plus 2D final drawings widen what can be expressed.
+
+[XD interview](https://exp-d.com/interview/18653/)
+
+### Why it lands (the synthesis)
+1. **The camera is a participant in real space.** It travels with the body through a solid, turning city. You always know where you are, how high, how fast, so the danger and the freedom are both real.
+2. **Fast, but never illegible.** Every cut is tuned so the eye can follow the body even while the world smears. Awe needs comprehension.
+3. **Real physics, stylised peaks.** Parkour and bungee-true momentum, then a 1-2 frame exaggeration at the hit: believable bodies make the impossible moments land.
+4. **Motion is given its ending.** Landings, skids and the movement dying down get as much care as the strike, so there's weight and follow-through, not just speed.
+5. **Speed is characterisation.** Who can outrun the camera, and who can't, tells you who matters.
+6. **Precision over noise.** Shake, impact frames and blade arcs are placed on the beats that matter, which is why they hit.
+7. **Contrast: stillness against motion.** The quiet push-in makes the storm read, and vice versa.
+8. **One author per sequence.** He storyboarded and animated whole sequences himself, so the rhythm (burst, hang, fall, strike, settle) is one continuous musical line.
+9. **The sound and score carry the flow** (a WIT/Sawano hallmark rather than an Imai credit): the gas hiss per burst, the wire's zip and bite, the blade's shing, the wind rising with speed, the score swelling under the flight.
+
+### What it asks of Counterstance (the standard, made concrete)
+- **Space you can read at speed:**
+  - the camera moves *with* the body (position, roll, FOV and lag; never an auto-turn);
+  - the city rushes visibly past (streaks, parallax, cloud decks);
+  - the hero stays readable (rim light, the smear) however fast.
+  - *Built:* big air, the speed dolly, streaks.
+  - *Next:* a swing camera that lags along the grapple's tangent so the city turns around you; readable silhouettes at the top speeds.
+- **Rhythm, not constant intensity:**
+  - burst (gas and a whip smear), hang (the weightless beat), fall, strike (1-2 frames of extreme squash, an impact frame), settle (the landing given its own care).
+  - *Built:* gas bursts, the hang after a swing, the spin cut, contact-frame hit-stop.
+  - *Next:* a settle on every arrival (grapple landings skid, the cloth and hair settling after), and a 1-2 frame extreme squash on big hits.
+- **Precision shake:**
+  - shake only on impacts and heavy footfalls.
+  - *To revisit:* the constant rumble during big air contradicts this; replace it with pulses on the beats (the vapour boom, cloud decks).
+- **Speed as hierarchy:**
+  - elite enemies and bosses visibly outrun ordinary ones, sometimes leaving the frame for a beat before striking;
+  - the hero at full rush can leave the frame in cinematics and finishers.
+- **Blade arcs that linger:** the smear holds its arc for a beat after a strike (the presentation pass's CI-15, not yet built).
+- **Stillness:** every big moment gets a quiet push-in before it (the finisher's draw and the boss still already do; the story's scenes should).
+- **Sound per beat:** hiss per burst, zip and bite per wire, shing per blade, wind with speed, and the score lifting under flight (on the menu: the adaptive score).
+
+## The presentation pass (2026-09-27)
+
+Five research sweeps behind the presentation pass (CHANGELOG 2026-09-27). The techniques that were built, with where they come from:
+
+- **Hit-stop:**
+  - **Hold the key pose.** Freeze the most extended silhouette, not the wind-up (Sakurai's hit-stop columns). [sourcegaming.info](https://sourcegaming.info/2015/11/11/thoughts-on-hitstop-sakurais-famitsu-column-vol-490-1/)
+  - **The victim holds longer than the attacker:** 2-4 extra frames of per-body freeze while the blade carries on (Guilty Gear, Capcom). [dustloop: GGST mechanics](https://www.dustloop.com/w/GGST/Mechanics) · [Sicienski on hit-stop](https://shane-sicienski.com/blog/blog-post-title-one-55pmn)
+  - **The victim vibrates during the freeze:** horizontal on the ground, vertical in the air, decaying (Smash). [nintendowire: This Week in Sakurai](https://nintendowire.com/news/2022/12/12/this-week-in-sakurai-12-5-12-11-fine-tuning-hit-stop-and-cheating-the-system/)
+  - **A punish reads as its own event:** colour and sound (SF6 Punish Counter, GGST Counter). [dustloop](https://www.dustloop.com/w/GGST/Mechanics)
+- **Camera:**
+  - **Rotation-first trauma shake,** clamped, with noise, not sine (Squirrel Eiserloh, GDC 2016 "Juicing Your Cameras With Math"). [archive.org transcript](https://archive.org/stream/GDC2016Eiserloh/GDC2016-Eiserloh_djvu.txt)
+  - **A wall-run roll that anticipates and unwinds** (Titanfall 2). [Footnotes for the Future](https://www.footnotesforthefuture.com/words/wall-running-1/)
+  - **FOV and dolly on speed events** (Spider-Man). [jbsiraudin: Spider-Man dolly](https://jbsiraudin.github.io/blog/spiderman-dolly)
+  - **A canonical FOV for cinematic beats** (DOOM Eternal).
+  - **Off-screen threat indicators** (God of War 2018, GDC). [Sheth, "Evolving Combat"](https://media.gdcvault.com/gdc2019/presentations/Sheth_Mihir_EvolvingCombat.pdf)
+- **Anime (ufotable, Arc System Works):**
+  - **Held poses at 12-15 fps with strikes on ones** (Guilty Gear Xrd, FighterZ; Demon Slayer's visual grammar). [jbsiraudin: Demon Slayer visual grammar](https://jbsiraudin.github.io/blog/demon-slayer-visual-grammar/)
+  - **A long wind-up, a one-frame strike, a long hold, then a delayed kill** (Demon Slayer, Ghost of Tsushima standoffs). [NME on Ghost of Tsushima](https://www.nme.com/news/gaming-news/stances-parrying-and-combat-mechanics-in-ghost-of-tsushima-revealed-2694405)
+  - **Sequenced contrast frames:** silhouette, then inverted, then a colour flash.
+  - **A calligraphic kill stamp instead of floating words** (Sekiro's 忍殺).
+  - **A grey-out with only the energy keeping its colour** (ZZZ Perfect Assist), which is the basis of the murk grade. [ZZZ wiki](https://zenless-zone-zero.fandom.com/wiki/Tutorial/Perfect_Assists_and_Assist_Follow-Ups)
+- **Sound:**
+  - **The four-layer hit grammar:** transient, body, tail, sweetener. [sfxengine](https://sfxengine.com/blog/impact-sound-effect)
+  - **A synthesized tear for blades** (Ghost of Tsushima's sound team). [Bradley Meyer](https://bradleymeyer.com/wp-core/2022/09/10/test-3/)
+  - **Sekiro's hierarchy:** the bright ring is only for deflects. [Medium: Sifu, Sekiro and the anatomy of a perfect parry](https://medium.com/@gatherer286/song-of-sword-and-fist-sifu-sekiro-and-the-anatomy-of-a-perfect-parry-2f9c4c26867a)
+  - **Pitch as information:** ±cents and a combo ladder. [Game Developer](https://www.gamedeveloper.com/audio/the-power-of-pitch-shifting)
+  - **Last-kill braams** (DOOM). [GDC Vault: DOOM behind the music](https://www.gdcvault.com/play/1024068/-DOOM-Behind-the)
+  - **Missing-fundamental bass for small speakers.** [Wikipedia](https://en.wikipedia.org/wiki/Missing_fundamental)
+  - **HDR loudness priority** (Frostbite, Wwise) is on the menu, not built. [Designing Sound](https://designingsound.org/2013/06/21/finding-your-way-with-high-dynamic-range-audio-in-wwise/)
+- **Mobile:**
+  - **Threat colour on the answering button:** parryable vs unparryable (ZZZ, Wuthering Waves). [Game8](https://game8.co/games/Zenless-Zone-Zero/archives/435747)
+  - **Anti-ghost-touch gaps and big hit halos** (Wuthering Waves mobile patch). [Sportskeeda](https://www.sportskeeda.com/esports/wuthering-waves-addresses-ghost-touch-issues-mobile-controller-issues-custom-keybinding-features)
+  - **Haptic vocabularies.** [web-haptics-polyfill](https://github.com/doublej/web-haptics-polyfill)
+  - **Ready pops on filled meters** (Genshin) is on the menu.
+- **Not built (listed in QUESTIONS as choices):**
+  - one kill-beat director;
+  - a full shot vocabulary for Counters;
+  - an HDR mix bus and voice budget;
+  - an adaptive score;
+  - encounter valleys;
+  - a phone quality tier and layout editor;
+  - a diegetic story HUD;
+  - light shafts and ink speckle;
+  - God of War's Strike Assist;
+  - ToTK's height marker.
+
+## Pathfinder's grapple (Apex Legends)
+
+- **Aim and range:** fires a hook at a surface. A crosshair dot turns blue when the target is in range. The maximum range is about 21 m.
+- **Straight pull vs swing:** aim straight at a surface and you're pulled toward it. Aim to one side and you **swing** in that direction instead.
+- **Letting go:** the rope snaps once the angle between the hook and the body passes 90°, and you keep your momentum. That's deliberate: it's what makes swinging work.
+- **Jump timing:** jumping a split second after the hook attaches gives extra momentum. That's the "arc" the user described, versus a flat pull.
+- **The slingshot:** hook the ground just ahead while jumping and tilting the camera up, and you're launched forward faster than a sprint, over low obstacles.
+- **Cooldown:** its length grows with how far the grapple carried you, mostly horizontally. It stops growing when you slow back to sprint speed, or after 5 s.
+- **What this means for us:** GDD 1.9. The open question is whether we copy the distance-based cooldown or keep our surface-reset charge.
+- **A press always throws the hook** (2026-09-26, the user: "I wish the grapple shot like path finder, and if it failed then it simply returned"). Pathfinder's hook visibly flies and is reeled back in, and you're never left wondering whether the button worked. The sources don't say what a missed shot costs him, and his cooldown is now a flat 30 s in current patches. We keep our surface-reset charges (now two per trip through the air), and a miss costs nothing.
+
+Sources: [Dexerto: the Pathfinder rework](https://www.dexerto.com/apex-legends/pathfinder-rework-apex-legends-grapple-hitbox-changes-explained-1445414/) · [Apex Legends Wiki (wiki.gg): Pathfinder](https://apexlegends.wiki.gg/wiki/Pathfinder/Mobile) · [TheGamer grapple guide](https://www.thegamer.com/apex-legends-pathfinder-grapple-guide/) · [Apex Legends Wiki: Pathfinder](https://apexlegends.fandom.com/wiki/Pathfinder#Grappling_Hook) · [Apex Movement Wiki: fundamental grapple tech](https://apexmovement.tech/wiki/tech/Legend%20Tech%3EPathfinder%3EFundamental%20Grapple%20Tech%3EBasic%20Grapple%20Tech%20page) · [esports.gg Pathfinder guide](https://esports.gg/news/apex-legends/pathfinder-guide/) · [Dexerto grapple tips](https://www.dexerto.com/apex-legends/best-tips-for-using-pathfinders-grapple-in-apex-legends-1417430/)
+
+## Simplified control schemes: Street Fighter 6's Modern, Call of Duty: Mobile's Simple
+
+- **SF6 Modern:**
+  - Three attack buttons plus Assist, Drive Impact and Parry.
+  - Specials on one button (plus a direction) instead of motion inputs.
+  - Holding Assist and tapping an attack repeatedly plays a preset **Assist Combo** (an auto combo).
+  - The price: a one-button special does 20% less damage, and you can't choose its strength.
+  - Classic (full manual) stays available.
+- **CoD Mobile:** Simple mode fires on its own when the crosshair is on an enemy; Advanced gives full manual control. Players trade precision for ease.
+- **What this means for us** (GDD 7, touch):
+  - A **Modern** scheme (seven buttons, an auto combo on held Attack, a context button, a tap-to-gather Counter, and the assists on).
+  - A **Classic** scheme (every button, no help).
+  - Each assist stays its own switch. Unlike SF6 we don't reduce damage, since this is about playing on glass, not a competitive handicap.
+
+Sources: [TheGamer: SF6 control types](https://www.thegamer.com/street-fighter-6-complete-control-guide-classic-modern-dynamic/) · [EventHubs: SF6 Classic, Modern and Dynamic](https://www.eventhubs.com/news/2023/may/04/sf6-modern-dynamic-controls-guide/) · [SuperCombo: SF6 controls](https://wiki.supercombo.gg/w/Street_Fighter_6/Controls) · [Capcom: assist combos](https://www.streetfighter.com/6/column/detail/wtb004) · [Activision: CoD Mobile controls](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls) · [EGO: CoD Mobile fire modes](https://www.egamersonline.com/call-of-duty-mobile-fire-mode-settings/)
+
+## Cloud's moveset (Final Fantasy VII Rebirth)
+
+- **Basic string:** five hits. The fourth, an upward slash, pops small enemies into the air.
+- **Two modes, one button:**
+  - **Operator mode:** mobile, aerial and ranged, with slightly less melee damage. Holding attack is a spinning slash that pulls in and damages enemies around him.
+  - **Punisher mode:** stronger single-target attacks, and he automatically counters melee attacks while guarding. He moves slower and can't block ranged attacks. Holding attack is a heavy strike that sends him into Berserk.
+- **Attacking after a dodge-roll** is a different combo: a ranged magic combo of energy blades at distant targets. *Holding* attack during it sends Cloud flying at the target for a mid-air thrust.
+- **Lunging:** attacks close distance to the locked or soft-locked target.
+- **What this means for us:** GDD 3.1–3.3. Context changes what attack does (after a dash, held from the start, held mid-combo). A Cloud-style mode switch is one candidate answer to "a heavy-attack button?".
+
+Sources: [Final Fantasy Wiki: Cloud (Rebirth)](https://finalfantasy.fandom.com/wiki/Cloud_Strife_(VII_Rebirth_party_member)) · [Operator Mode](https://finalfantasy.fandom.com/wiki/Operator_Mode_(VII_Rebirth)) · [Punisher Mode](https://finalfantasy.fandom.com/wiki/Punisher_Mode_(VII_Rebirth)) · [Gamer Guides: Cloud combat](https://www.gamerguides.com/final-fantasy-vii-rebirth/guide/characters/cloud-strife/cloud-combat-guide) · [TheGamer: how to use Cloud](https://www.thegamer.com/final-fantasy-7-vii-rebirth-cloud-combat-battle-moveset-abilities-guide/)
+
+## Impact without slowing time (for co-op)
+
+- A study of action games found that **impact feel rests on three things together: hit-stop, sound coherence and camera control.** Leaving any one of them out weakens the whole.
+- Developers note that freezing the world on every hit feels bad with many enemies. They save it for heavy hits, and some use a frame-skip instead of a full stop.
+- **Monster Hunter** applies hit-stop to the hunter's own attack only, and monsters keep moving. Players complain when a monster keeps attacking through a long freeze.
+- **What this means for us:** GDD 18.2.
+  - Freeze **both** bodies in the exchange (you and the enemy you hit or parried) rather than only the attacker. That avoids Monster Hunter's "it hit me during my freeze" complaint.
+  - Leave the rest of the world and your partner running.
+  - Carry the rest with camera (punch-in, directional shake) and sound (a duck and a bass hit), the other two parts of the triad.
+
+Sources: [Lin et al., "Features of impact feel" (2022)](https://faculty.washington.edu/zkwen/articles/lin22features.pdf) · [arXiv 2208.06155](https://arxiv.org/abs/2208.06155v1) · [itch.io developer discussion](https://itch.io/post/5731835) · [Steam: "Hitstop is annoying at times" (Monster Hunter Wilds)](https://steamcommunity.com/app/2246340/discussions/0/596268332586453585/)
+
+## Doom Eternal's mission select (for chapter select)
+
+- **Replay:** mission select replays any level at any time. Nothing is missable: collectibles can be found after the story.
+- **Per mission:** it shows how many of each collectible you've found there. Each level holds 13–25.
+- **Challenges:** from the third mission on, each level has three challenges, each unlocking a reward. Secret encounters and gates add to a per-mission counter that also pays out upgrades.
+- **What this means for us:** GDD 11. Per-level records (longest streak, biggest Counter, highest landing), secrets found, and per-level challenges can feed the progression system (chapter 12).
+
+Sources: [Attack of the Fanboy: mission select](https://attackofthefanboy.com/guides/doom-eternal-mission-select-how-to-replay-missions/) · [TechRaptor collectibles guide](https://techraptor.net/gaming/guides/doom-eternal-collectibles-guide) · [PowerPyx collectibles guide](https://www.powerpyx.com/doom-eternal-all-collectible-locations-guide/)
+
+## Iansan's Thunderbolt Rush (Genshin Impact)
+
+- Holding the sprint button switches her into **Thunderbolt Rush**: much higher movement speed and jumping power for a while.
+- In the rush she makes **flying leaps off the terrain**, with their own animations, and can spend extra resource (Nightsoul points) to cross water or lava.
+- **What this means for us:** GDD 1.3, the charged sprint. Tap Shift to sprint, hold it while sprinting to charge, let go to burst; stored parries (Weight) play the part Nightsoul points do, raising the sprint until the momentum breaks. The user offered a video of the charged sprint: frames can be pulled with ffmpeg for a closer look.
+
+**Studied from the user's clips (2026-09-25, three screen recordings, pulled into frame sheets with ffmpeg).** What sells "breaking through a barrier of speed":
+1. **The charge** (about a second): she keeps running while violet crackle climbs her body. There's no stopping to charge.
+2. **The break:** a one-frame bright flash (she stays visible at its centre), a burst of energy around the body, and in one clip the ground erupting into shards. Heavy radial blur and lightning streaking off her.
+3. **The cut:** the camera snaps far back, low to the ground and wide. She becomes small in frame with lightning trailing her, and the ground streams toward one vanishing point. This is what implies the extra speed.
+4. **The run:** bounding strides, each one a leap with knees high, both feet off the ground between push-offs, hair streaming, and a puff and ring at every push-off.
+- **What we built from it:** GDD 1.3 "How the charged sprint feels".
+
+Sources: [Genshin Impact Wiki: Iansan](https://genshin-impact.fandom.com/wiki/Iansan) · [esports.gg: Iansan kit](https://esports.gg/news/genshin-impact/genshin-impact-iansan-kit-skills-and-more/) · [Prydwen: Iansan](https://www.prydwen.gg/genshin-impact/characters/iansan)
+
+## Apex Legends' slide (for GDD 1.8)
+
+The user asked for the slide to work exactly like Apex's. From the community movement wiki (hu/s = Source units; we convert at sprint 300 hu/s = 10.5 m/s, so 1 hu/s is about 0.035 m/s):
+- **The slide has no timer.** It lasts until ground friction takes the speed away. On flat ground you always stop; a downward slope can cancel the friction out.
+- **Entering:** a ground slide needs more than 200 hu/s of horizontal speed. From the air, the landing slides if you're crouched with 90 hu/s horizontal and 200 hu/s downward.
+- **Slide boost:** +150 hu/s on the first frame, but only up to 400 hu/s, with a **2 s cooldown from the last time you entered a slide**.
+- **Steering:** short inputs are almost ignored; held inputs steer very slightly and slow you; opposite inputs slow you drastically.
+- Sliding drops you to the crouched collision height at once.
+- **What this means for us:** GDD 1.8. The boost, the cap, the cooldown, the no-timer rule and the steering are taken as they are; friction is Source-style (proportional to speed). Crouch is a toggle, so a tap is enough and the slide stays armed through the air.
+
+Sources: [Apex Movement Wiki: Fundamental Slide Tech](https://apexmovement.tech/wiki/tech/General_Tech%3EFundamentals%3ESlide%3EFundamental_Slide_Tech_Article) · [Apex Legends Wiki: Movement](https://apexlegends.fandom.com/wiki/Movement)
+
+## Demon Slayer as the animation reference (for GDD 1.1 onwards)
+
+The user set the direction on 2026-09-25: posing and animation should be extremely stylised samurai and katana work, cool rather than realistic, with Demon Slayer as the primary reference. The user offered to supply clips; the first gait pass (a lowered-blade walk, a one-handed run with the blade trailing, a two-handed *waki-gamae* charge) is a starting point to be checked against them.
+
+## Fire Force's sound (the user's compilation, studied as spectrograms)
+
+The user sent "Best Fire Force Sound Effects Compilation (Part 1)" as audio (176 s). I can't listen, so I read it with ffmpeg as spectrograms and waveforms. What the pictures show:
+- **A sub bed that never lets up:** 20–400 Hz stays saturated through almost everything. Every hit sits on a rumble.
+- **The drop-boom:** a big hit is a tone plunging from about 3 kHz to about 40 Hz in half a second (a falling "pew" turning into a boom), on a full-band burst. Then a rumble tail of six seconds or more, with the highs dying first.
+- **The cut:** right before a slam there's 0.1–0.3 s of near silence, sometimes after a fade where the highs vanish first. Then everything, every band at once.
+- **Shinra's jet:** a stack of harmonics (about 300, 450, 600, 900, 1100 and 1700 Hz) that slowly *rises* in pitch, over sub rumble and granular fire crackle.
+- **Round 2** (the user: the dash and jet sounded wrong, and asked where the "loud deathly" opening sound and the explosions and speed sounds were):
+  - **The deathly sound** (the opening clip, 5.4–18 s): a pulsing roar builds, then a very fast pitch dive (above 3 kHz to 60 Hz in 0.15 s). Then **a deep harmonic drone**: a buzz at about 60 Hz with its full ladder (60, 120, 180, 240, 300 Hz and up), steady and sinking slightly, under noise, for 2.6 s. Then a broadband burst, **0.2 s of total silence**, the loudest hit (a pitch dive from above 3 kHz to 40 Hz in 0.35 s), and a six-second tail of low rumble and thinning crackle.
+  - **Explosions** (22.9 s): an instant full-band hit, then **a sub boom at 20–80 Hz that holds for about two seconds** with a fast flutter, while the highs close off above it.
+  - **Speed** (19.3–21 s): evenly spaced tonal lines across the spectrum, the fingerprint of **a comb filter** (noise through a short feedback delay, a flanged jet). It isn't stacked saws. My first "jet" used saws at 150 Hz pitched *up*, which is why it read as harsh.
+  - **The rule:** the silence cut comes *before* the hit, never after it.
+- **What this means for us** (`js/audio.js`, the heavy toolkit; round 2 added `flange`, `explode` and `diveDrone`, and rebuilt `jet` on `flange`):
+  - `chirp`: the drop-boom tone.
+  - `tail`: the long rumble.
+  - `crackle`: a scatter of fire cracks.
+  - `jet`: rising distorted saw harmonics.
+  - `swell`: a reverse riser cut dead at impact.
+  - `slam`: all of them at once.
+  - `hush`: the cut before the biggest hits (the rush break, charged jumps from tier 1, the dive).
+
+## Hinokami Kagura (Demon Slayer season 3; the user's clip, dialogue removed)
+
+The user shared this **as a study of their approach to animation, effects and sound, not as a build request** (their clarification, 2026-09-25). When a Counter like it is built, their picks are Demon Slayer's palette (crimson and magenta turning to sun gold) and **the ribbon becoming a dragon** (the strokes' trail shaped into serpentine curves with a stylised head). I read 28 s of video as frame sheets, and the sound as a spectrogram and waveform. The beats:
+1. **Ignition (0–2 s):** a tiny figure in fog, and only the blade glows. Then it catches, in jagged crimson-magenta flame with a white core, licking up the blade in close-up.
+2. **The world becomes fire (2–7 s):** the background is replaced by pillars of yellow-orange flame; he raises the blazing sword overhead. Whiteout.
+3. **The breath (7.5–8.5 s):** a hard cut to near-dark, the hero tiny in the frame with only the blade lit. Then a giant sun-disc flash.
+4. **The dance (9–16 s):** one razor-thin line of light across the whole frame (the cut). Then flowing flame ribbons tracing every stroke as he spins through cut after cut, debris bursting, the demon torn apart. The sound is a sustained, sub-heavy roar.
+5. **The dragon (19.5 s onward):** a black band of total silence, then the impact. Then the strokes' trails hang in the air as a huge serpentine dragon of fire (S-curves, crimson into gold), over a long crackling tail.
+- **Palette:** two fires, demon-slaying crimson and magenta, and sun yellow and orange.
+- **Structure:** dark, then light, then dark, then flash, then continuous motion, then silence, then the frozen shape.
+- **The approach it teaches** (what to apply everywhere):
+  - Contrast before payoff: darkness and silence before light and sound.
+  - The world is replaced by the effect: fire backdrops, ink frames.
+  - Motion leaves shapes that persist: ribbons, trails.
+  - Every beat has its own sound layer.
+  - The biggest moment is framed as a still image to linger on.
+
+## Fate/stay night: Heaven's Feel II, Saber Alter vs Rider (ufotable)
+
+The user: "one of my favourite fight scenes and sfx work. Ideally this is what the game looks and feels like." I studied 154 s as frame sheets (1 fps, plus 4 fps on the peaks), a cut count, spectrograms and a waveform. (A steady tonal band at about 570 Hz runs under the whole clip. It's probably score or an extraction artifact, so I left it out.)
+
+**Pace.** 359 cuts in 154 s: the mean shot is 0.42 s, and 275 shots are under half a second. A game can't cut like that; its equivalents are camera snaps, impact frames, colour flashes and hit-stops.
+
+**The look:**
+- **A dark baseline:** murky teal-green night, fog and rain, desaturated. The energy is the only real light, rim-lighting bodies red, magenta and electric blue.
+- **Colour takes the frame:**
+  - a single solid red frame;
+  - a white frame with ink shards (an impact frame in colour);
+  - whiteouts on the biggest clash;
+  - the whole world flooding red or violet for a beat.
+- **Energy as line:** jagged lightning (magenta, violet, blue), and crimson veins crawling across the ground *and across Saber Alter's armour and face*.
+- **Motion as shape:** Rider's enormous hair and her chains whip across the frame as ribbons, and bodies smear into streaks. Debris hangs suspended; the ground erupts in chunks; shock domes.
+- **Camera:**
+  - extreme angles: upside-down, dutch tilts;
+  - rotated about 90° while Rider runs up a cliff face;
+  - whip pans that smear the frame;
+  - extreme eye close-ups with ink speckle;
+  - wide shots where the fighters are tiny against the dark.
+
+**The sound** (the peaks at 22 s and 112 s, and the build around 33 s):
+- **A storm bed under everything:** dense granular rain and wind noise across the whole spectrum.
+- **The vacuum** (Fate's version of the cut): before the big hits, the lows *and* highs drop away for about 0.5–1 s, leaving a thin mid band hanging. Then the slam. It isn't full silence like Fire Force; the air is sucked out instead.
+- **A ringing shimmer:** during tension, sustained metallic lines from 400 Hz to 4 kHz (a blade or energy singing) hold for seconds.
+- **The heartbeat:** a low throb at about 120 and 280 Hz, pulsing about every 0.33 s under the build.
+- **Power-up sweeps:** thin whistles rising through 3–4 kHz.
+- **Dense transients:** clashes, and chain rattles as bright ticks at 6–10 kHz, packed tight.
+
+**What it means for us** (candidates):
+1. **Colour impact frames:** a solid red, white or violet frame with ink shards, alongside our paper-and-ink frame.
+2. **The vacuum:** band-limit the master before the biggest hits, as a second kind of cut next to `hush`.
+3. **A heartbeat and a shimmer** under every held charge: the rush coil, the charged jump, and later the Counter.
+4. **Power-up sweeps** on tier-ups.
+5. **Energy veins** crawling over the hero's body as charge and Weight build.
+6. **Camera:**
+   - a much stronger wall-run roll, toward Fate's 90°;
+   - dutch angles on big moments;
+   - a whip smear (a roll kick plus a directional blur) on dashes;
+   - wide shots that make the hero tiny on the biggest moments.
+7. **Longer motion ribbons** (scarf, hair, sword trail) at speed.
+8. **A storm bed:** rain and wind that rise with the action.
+
+## "Demon Slayer-Inspired Movement, Posing & FX Bible" (a ChatGPT study the user shared, 64 pages)
+
+It's a generated reference, grounded mainly in JB Siraudin's breakdown "The visual design of Demon Slayer's combats" and in ufotable production interviews. It's useful: it's written as instructions a game can follow. The parts that matter to us, in brief:
+- **Contrast is the core rule:** prepare long, strike short, recover long. The strongest moments are rare and short against visual quiet. (Our clips agree: Hinokami's dark before the light, Fate's teal murk before the colour.)
+- **Superhuman speed is a different grammar, not a faster run.** Don't raise the cadence past a point. Lengthen displacement, cut the number of readable contacts, and move from a treadmill to discrete bursts: launch, stretched transit, one or two recontacts, arrival.
+- **Charged dashes in four phases:**
+  1. Compression: the body goes almost still.
+  2. Launch: the sharpest spacing; debris *opposite* the vector; the camera lags a few frames as if outrun.
+  3. Travel: deliberately under-described.
+  4. Arrival: a crisp pose, braking, a dust crescent, cloth overshoot.
+- **The environment is the speedometer:** directional dust cones rather than radial bursts, scrape decals that outlast the particles, ground streaks.
+- **Camera:** encode force direction. Short *directional* impulses, very little rotation, quick decay; avoid random noise shake. Keep the action core near the centre. Use lag as a designed beat, then recover framing at once.
+- **Secondary motion:** lead, lag, snap, settle, with each material damped differently. (Ours already staggers scarf, hair and tails.)
+- **Feet and root must agree;** sliding feet cheapen everything. (Our gait model already locks cadence to the stance.)
+- **Impact is layered:** body, contact, camera, world, aftermath, all on one force vector. The brightest frame lands on the exact contact frame.
+- **Trails:** fast rise, fast decay; keep the torso and face clear.
+- **Deflects** (for combat later): the defender barely moves, the attacker pays the recoil, and all feedback converges on one contact point.
+- **Useful process:** a 60 fps timing table (a perfect deflect is 0–4 frames of prep, 1–2 frames of correction and 1 frame of contact; a charged dash is 12–24 frames of compression and 1–3 frames of launch), a 17-point diagnostic checklist, a per-animation work packet, and an intensity-tier ladder (0 locomotion to 5 finisher).
+
+**Where it disagrees with the user, and the user wins:**
+- It says to keep impact frames rare and one frame long, and to keep baseline locomotion quiet with a stable camera. The user asked for *more* ink frames, *longer*, and a fun camera on everything.
+- We keep the user's taste, but take the document's *hierarchy*: the biggest moments must still be the most extreme, so the ladder keeps its top rungs clear.
+
+## Excalibur: the top Counter's reference (Fate/stay night UBW; the user's clip, "Total Sound Re-Design")
+
+The user: "this is what I had in my mind when I wrote down god counter". That's the top rung of the Counter ladder, formerly "God Slayer"; LORE.md retired the name, and the new one is open. I studied 52 s (a 60 fps source) as frame sheets, cut times, spectrograms and a waveform.
+
+**Structure (the pacing is the lesson):**
+- **Slow, then fast, then strobing, then stillness.** Only five cuts in the first 20 s, the cuts speeding up at 23–26 s, a strobe at 38–39 s (a flash every 2–3 frames), then long, still, silent shots to the end.
+1. **The command (0–4 s):** a single order; a red flash floods the frame.
+2. **The ignition (4–9 s):** close-ups of the grip and face; the blade kindles gold, lighting her from below.
+3. **The pillar (9–13 s):** a column of gold light erupts from the ground where she stands, bigger than her by orders of magnitude.
+4. **The gathering (13–18 s):** calm and dark. The blade is a colossal shaft of light pointing at the sky, and motes of gold rise *from the ground toward it*, like fireflies. This is the charge, and it's beautiful rather than violent.
+5. **The target (18–21 s):** the enemy, huge, on magenta.
+6. **The name (21–23 s):** she raises the sword overhead and shouts the name.
+7. **The release (23–35 s):** the swing and a gold whiteout. The beam tears through the enemy in inverted, overexposed colour (negative magenta and white frames), fire, and the core destroyed.
+8. **The star (35–43 s):** a thin horizontal line of light with a ring, red ribbons spiralling, then an **extreme wide shot of the whole city at night: a four-pointed star cross on the horizon with concentric rings expanding**.
+9. **The quiet (43–52 s):** the rings dissipate, the star fades, night, black.
+
+**The sound** (read off the spectrogram):
+- **Before the charge:** the lows are sucked out (the vacuum) and small tonal chirps hang.
+- **The charge:** the full band returns with **a sustained shimmering chord** (about 900, 1300, 1600, 2000 and 2800 Hz), the sword singing, for almost four seconds over rumble.
+- **The pillar:** a pitch dive (from about 900 Hz to 200 Hz) drops into a throbbing roar (pulses about every 0.2 s).
+- **The beam:** a huge **flanged roar**, a crossing diagonal lattice from 500 Hz to 6 kHz. It's a comb filter sweeping up and down at once (our `flange`, massively scaled), with a low throb.
+- **Before the star:** the highs drain away and a thin, high sine whistle hangs alone. A hard cut to near-silence, then the star lands on **a sustained chord, not a boom**, shimmering.
+- **The end:** everything fades, highs first, into silence.
+- **Levels:** heavily compressed and sustained, with no single giant peak. The power is in *duration and density*; the dips before each escalation are the punctuation.
+
+**What it means for the top Counter** (a concept only; nothing is built):
+1. **Charge = gathering.** The world goes dark and still. Motes of light rise from the ground (and from every parry you've stored) toward the blade, and the blade grows into a pillar that dwarfs the hero. The sound is the singing chord over rumble, with the vacuum first.
+2. **The name:** a held pose, the blade raised, the camera close on the face.
+3. **The release:** a whiteout, inverted-colour frames, the beam (a flanged roar), and the strobe.
+4. **The star:** the camera cuts to an extreme wide shot of the whole area. A four-pointed star cross with expanding rings marks where the beam landed, carried by the shimmering chord.
+5. **The quiet:** the rings fade, silence, and the world back to night. The damage numbers land in that silence.
+
+## Tanjiro's fall (Demon Slayer)
+
+The user's reference for the dive: a long fall onto a demon, where the wind grows louder and louder until his surroundings and feet ignite from the speed. It's the model for GDD 1.5–1.6: sound that rises with speed, fire that appears past a threshold, and an impact that pays it all off.
+
+## The two songs for the ending (the user's files, 2026-09-25)
+
+Studied as spectrograms and loudness envelopes (0.1–2 s windows); tempo is estimated from onset autocorrelation. The files stay in the user's uploads, and nothing is in the repo or the build until the rights question is answered (QUESTIONS 27).
+
+**"Absolute Rage"** (2:57.7), for the last Counter:
+- **0:00.5:** it starts at full level. There's no intro: from the first beat it sits around −12 dB RMS. That's why it feels like "THE END": there's no ramp, the world is already over.
+- **0:00–0:33:** the opening figure, four phrases of about 8 s, each topped with a bright figure around 2–3.5 kHz. This is where the cue, the shaking hands and the first charge sit.
+- **0:33–1:28:** development at a steady level, about 136 BPM (a beat every 0.44 s, a bar every 1.76 s). Thunder cracks can land on the beat.
+- **1:28–1:31:** a thinning (down to about −24 dB). A natural place for the black hole: a beat where something is taken out and put in.
+- **1:31–2:00:** the last build.
+- **2:00.4–2:01.2:** **the song's own pre-hit silence**: about 0.8 s, down to −29 dB. It's the Fire Force cut before the slam, already written into the music. **The instant move belongs here.**
+- **2:01.3:** the loudest section starts (about −9 dB RMS, denser in every band), exactly where the strike should land.
+- **2:01–2:50:** about 50 s at full force, enough for the top of the planet turning to dust. Then a short fall to silence at 2:54.
+
+**"I'll never stop loving you"** (4:48.6), for the walk and the memories:
+- **0:00–1:05:** piano alone, quiet (about −25 dB), about 74 BPM. At 0:28 a high repeating figure joins (around 2 kHz).
+- **1:05:** strings and body enter (about −17 dB).
+- **2:04.8–2:07.4:** a rise into the big section (about −12 dB).
+- **3:04–3:18:** a softer passage, a breath.
+- **3:20–4:25:** heavy accents about every 6–8 s (3:20, 3:28, 3:36, 3:42, 3:48, …). Memory cuts can land on them.
+- **4:26–4:40:** the peak, the loudest of the song (about −7 dB).
+- **4:42:** **it ends like a door closing**, falling 40 dB in about a second. That's the cut to the monster's reveal and the vow.
+- **The handoff:** this song slams shut at 4:42, and "Absolute Rage" opens at full level with no intro. Played back to back, the silence between them is the reveal.
+- **Key and harmony** (chroma analysis): "Absolute Rage" is in D minor at about 136 BPM, mostly i, v and VI with a borrowed major V. Its climax lifts through chromatic mediants. "I'll never stop loving you" is in A minor at about 74 BPM, circling i, VI and v.
+- **No rights (2026-09-25),** so these are references only. The originals written to the same shape are in `js/music.js`:
+  - **Vow:** a new melody and arrangement, in A minor at 74 BPM, with the section turns at 1:05, 2:06, 3:05, 3:21, 4:26 and 4:42.
+  - **The End:** new melodies, in D minor at 136 BPM, full from the first beat. A thinning at 1:26, the build, the silence at 1:59.1, the hit at 2:00.0, and the lift a semitone up at 2:14.
+- **As settled** (LORE 24): the sorrow song covers the walk, the reveal and the auto-parried barrage. Its end at 4:42 is the hard prompt to Counter, and the hold runs for the length of "Absolute Rage".
+  - That gives the barrage's parries 3:20–4:25 of heavy accents to land on, and the 4:26 peak.
+  - In "Absolute Rage", the cutscene beats map onto the song: the cue and the shaking in 0:00–0:33, the charge and thunder on the beat to 1:28, the black hole at the 1:28 thinning, the build to 2:00, the move in the 2:00.4 silence, and the strike on the 2:01.3 hit.
+
+## Zenitsu's Thunderclap and Flash (Demon Slayer S1 ep 12 and ep 17; the user's clips and stills, 2026-09-25)
+
+Studied as frame sheets (1 fps overviews, and 3–6 fps around the strikes) and loudness envelopes.
+
+- **The pose (the user's stills):** folded almost flat over a deep front knee, the rear leg long behind, head down. The right hand is on the hilt at the left hip, the left thumb on the guard, the blade still in its scabbard laid back along the hip. Asleep, eyes closed. A breath of steam before the move.
+- **Ep 12 (one strike), the rhythm:**
+  - About 2 s on a tight close-up of the hand and guard, a glow flaring where the blade leaves the scabbard: the anticipation has something to look at.
+  - A wide shot, then one white frame.
+  - Dust bursting, lightning crawling along the floor under it.
+  - The enemy, still: it hasn't registered. A shocked face, a cyan flash across the neck, another white frame.
+  - Wide: a dead-straight horizontal line of light from where he was to past the enemy. The head falls, dust rolls out along the line, lightning crawls it for about 1.3 s.
+  - Close on him, low, the blade going home: a gold four-point star at the guard (the click).
+- **Ep 12, the sound:** near silence during the close-up (−25 to −32 dB). The strike jumps about 20 dB (−9 dB), a 0.3 s dip (the lull), then a second, longer roar as the cut lands (−7 dB for 2 s).
+- **Ep 17 (six-fold):**
+  - White ink frames of the face.
+  - Lightning erupting out of the ground around him as he charges.
+  - Each strike a straight line of light, with a four-point star at every corner of the zigzag.
+  - A cut through the air, and a silhouette against the full moon.
+- **What we took** (GDD 6.2):
+  - The Release's gather stance, and Thunderclap's.
+  - The glint and near-silence before; the white beat.
+  - Straight lines with stars at the corners; lightning on the floor and rolling dust.
+  - The lull, then the roar; the click and gold star.
+  - For the god variant (the user's idea of Zenitsu going up and down with lightning), the moon silhouette.
+
+## The heroes from Alien X (2026-10-06, CS-208)
+
+The user's references for both heroes' bodies: six images of Ben 10: Alien Force's **Alien X** and a **female Celestialsapien**. Alien X: concept art by Eric Canete, the final design by Glenn Wong, colour styling by Chris Hooten ([Ben 10 Wiki](https://ben10.fandom.com/wiki/Alien_X_(Classic))); "a black, blank humanoid with eyes, horns and a star-patterned skin" ([TV Tropes](https://tvtropes.org/pmwiki/pmwiki.php/Characters/Ben10OmnitrixAliensAlienForce)).
+
+What makes them work, and what it means for us:
+- **Matte black.** No shine anywhere; the form is told by the edge. Our latex gloss read as a mannequin ("Clyde just looks like a robot"): drop it.
+- **A wide, hard rim on the lit side,** ending in tapered points, plus a few interior white curves that draw the anatomy (under the pecs, the inside of the leg, the forearm). Ours is a thin even rim. The interior curves are where our razor-thin streaks can run: the light lines *are* the anatomy lines.
+- **Long and tapered, small heads on long necks,** about 8.5-9 heads tall. Limbs taper hard to slim wrists and ankles; feet and hands end in points. Him: all chest and lats over a narrow waist, long arms, big hands. Her: slender, a narrow waist, a modest bust, slim long legs (not heavy thighs), an elongated neck. (So the heroes' earlier complaint, "bizarrely small and rounded face", was the roundness, not the size.)
+- **Tiny white star specks** across the body: the "little lights" idea, already in the reference. Open with the user: specks, streaks, or both.
+- **Glowing almond eyes** in a blank face: our canon has eyes glowing red in combat mode and blue when hacked (PROJECT0 §2).
+- **Measured, not guessed (2026-10-06, image 20, the female Celestialsapien front on; `dev/refs/alienx/20.spec.json` by eye off
+  `dev/scenarios/ref-grid.js`, compared in `body-match.js --arg spec=...`):** as fractions of her height, crown to toe tip: the head
+  13.5% crown to chin and 9.5% wide (not small: ours was 12%; "small heads" above was wrong for her), the neck 3.5-4.3% wide, the
+  shoulders 21%, the bust 17% at 73.5%, the waist **10%** at 67%, the hips 20.6% just above the crotch at 56%, each knee 4.9% at
+  **38%**, each calf 6.7%, each ankle 2.6% at 12.5%. Her thigh and shin are about Vee's length; her legs read long because she stands
+  **on pointed feet**, a foot's length (12.5% of her height) below the ankle, and her torso is shorter. A heel is the version a person
+  can stand on: it gets about a third of that; the rest is proportion (Try options "Vee's feet" and "Vee's body").
+- **The AI turnarounds (2026-10-06, evening; the user: "I asked multiple AI models to help you understand the design better ... I don't
+  know how useful it is"):** five sheets in `dev/refs/alienx/ai-*` (two of the six were the same file). Useful as **agreement across
+  sheets**, not as measurements: every one draws the foot as a toe-less wedge with a **small heel** that runs straight on from the
+  Achilles, a flat sole, a seamless ankle; the male neck **narrower than the jaw** with the trapezius starting part way up it (the pair
+  sheet's; the male sheet's bull neck is the outlier); the female side profile with the chin forward of the throat; the back's spine
+  line and shoulder blades. **Not trustworthy:** their proportions disagree with each other (the female sheet is a far heavier hourglass
+  than the pair sheet's, both labelled 7.5 heads), and the three.js "blueprint" is invented: both shoulders at the same coordinates,
+  "density" in metres, a 1.95 m figure with a 0.7 m chest. What they changed here: Clyde's neck slimmed and his trapezius lowered,
+  Vee's heel shortened.
+
+## Overwatch: Sojourn's slide, Shion and Hanzo (2026-10-06, night; CS-222, CS-223)
+
+**Asked:** "I am playing overwatch and I love Sojourns boosted slide in air and on ground, I really want it badly in my actual gameplay for
+Clyde too" (a note for his combat, CS-222); "if some future LLM release is giga smart to pull it off, I wish Vee looked exactly like
+Overwatch's Shion and Clyde looked like Hanzo" (CS-223, parked).
+
+**Sojourn's Power Slide:**
+- Blizzard's text: "Ground slide that can cancel into a high jump". She slides the way she's moving with a speed boost; jumping out of it,
+  at any point, throws her high (a jump late in the slide goes furthest).
+- A 7 s cooldown now (the sources disagree on what it was before).
+- She shoots through it: the Railgun and the Disruptor Shot work during the slide and the jump.
+- Since the patch of 2026-06-30, **Dual Thrusters** (a perk until then) is in her base kit: "Power Slide gains an additional charge and its
+  jump height shifts to lateral movement" (two slides, and the jump out of one goes long rather than high). The same patch: sliding into
+  enemies knocks them into the air.
+- **Not confirmed:** whether a slide can be started in the air. The user's "in air and on ground" may mean the long leap out of it, or the
+  second charge used after the leap. Look in the game before designing.
+- **For us:** the approved Apex slide (GDD 1.8: no timer, Source friction, a 2 s boost cooldown) stays for both heroes. Sojourn's is a
+  different move: an ability on its own cooldown, a big fixed boost, a leap out of it that goes far, shooting all the way. It fits Clyde's
+  gun-first kit (GDD 3.7b) as his own, built with his combat (CS-222).
+
+**Shion** (Overwatch's 52nd hero, June 2026; her kit and ultimate: "Overwatch for Clyde", above, where her Satsuriku Spree became his Spree): an omnic, a robot, with a human-like face and white hair, a boss of the Hashimoto clan; a
+clean white business suit, "bright red neon lights that run through the mechanical parts of her body", a scarlet motorcycle, dual pistols
+and a cyber knife; Japanese cyberpunk, with an oni and geisha-mask twist.
+
+**Hanzo:** the Shimada archer: a kimono-style top worn open on one side over the arm with his dragon tattoo (in Overwatch 2 a shirt under
+it), hakama, his hair tied back, a beard; in Overwatch 2 older, greying; dragon spirits on his arrows.
+
+**What it means for us:** both are Blizzard's characters and the game is public, so not copies; and Vee's design is final. The approach is
+what carries: light that runs through the body's mechanical seams (Shion's; close to the circuit the user just approved on Clyde); one
+strong asymmetry (Hanzo's open side); one signature piece each (her motorcycle, his bow). Parked for a later model.
+
+Sources: [Overwatch: Sojourn](https://overwatch.blizzard.com/en-us/heroes/sojourn) · [Overwatch patch notes, June 2026](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2026/06/) · [Overwatch patch notes, August 2025](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2025/08/) · [TechRadar: Sojourn](https://www.techradar.com/how-to/overwatch-2-sojourn-guide-story-abilities-and-tips-on-how-to-get-better) · [IDC Games: Shion](https://idcgames.com/en/overwatch/news/shion,-the-new-cyberpunk-aesthetic-dps-hero,-arrives-in-overwatch-to-dominate-the-battlefield-2026-06-12-11-25-13253) · [PCGamesN: Shion](https://www.pcgamesn.com/overwatch/new-hero-shion) · [Wikipedia: Hanzo](https://en.wikipedia.org/wiki/Hanzo_(Overwatch)) · [Dexerto: the Overwatch 2 redesigns](https://www.dexerto.com/overwatch/overwatch-2-hero-design-changes-revealed-1579045)
+
+## Sifu's hand-to-hand, against ours (2026-10-07, CS-222)
+
+**Asked:** "hand to hand combat never feels great in action RPGs, never felt great in Naraka or Warframe. We gotta fully commit to Sifu, which is kinda impossible because we don't have the kinda animation expertise".
+- Sloclap brought in a Pak Mei master, Benjamin Colussi, to choreograph Sifu's combat; his movements were motion-captured and then refined by animators, over 160 action motions in all. Moves change with the situation (contextual animation): attacks that slam enemies into walls, counters.
+- **For us:** the feel is bought with choreography, motion capture and synced, situational animation, the three things code-built poses do worst. A blade reads through its arc, its trail and light (ours); a fist only through the body and the one it lands on. What carries over cheaply is the victim's side: big, physical, weight-driven reactions (CS-224).
+
+Sources: [Unreal Engine: Old Boy, John Wick, Sifu: the design of a Pak Mei master](https://www.unrealengine.com/developer-interviews/old-boy-john-wick-sifu-the-design-of-a-pak-mei-master) · [EIP: Sloclap brought in a kung fu master to choreograph combat](https://eip.gg/sifu/news/sloclap-brought-in-a-kung-fu-master-to-choreograph-combat/)
+
+## Clyde, the heavy: Doom Eternal, Modern Warfare 2019, Vanquish, Hulk, Max Payne 3, Sifu's room (2026-10-07, CS-222)
+
+**Asked:** "a marraige between Modern Warfare 2019's gun play and feel, with Sifu's hand to hand combat mixed in and Apex's + Sojourns movement while having Hulks build ... if CLyde just could be esssentially DOom eternal, I'd be happy too". Each game read for where its feel comes from (GDD 3.7d has the design built from it).
+- **Doom Eternal (id, Hugo Martin):** "The solution to all the problems is to be aggressive": ammo from the chainsaw, health from glory kills, armour from the flame belch, the Blood Punch from more glory kills; "speed chess" (split-second choices, enemies that force the weapon). The dash (in any of four ways) and the Super Shotgun's meathook close the gap; the loop costs no animation. Its finishers' successor (The Dark Ages: short, asynchronous) is in "Finishers that don't take the controller away" above.
+- **Modern Warfare 2019 (Infinity Ward):** each weapon its own voice by its mechanism (gas piston, direct impingement, bolt), the shell's flight heard, "a nice thump to the chest" (Stephen Miller); two recording trips just for reflections; larger rounds knock bodies further, heavier rounds tear doors; tactical and empty reloads apart, weight in every animation (Mark Grigsby: "The devil's in the details"). What carries here: the sound, the light, the throw by calibre; its slow, aim-down-sights pace doesn't (Doom's pace wins).
+- **Vanquish (PlatinumGames, Shinji Mikami):** the rocket-powered knee slide, shooting through it, boosting into or away from a fight, a melee out of it that kills most in one; jets on every limb were "a great excuse" for impossible motion. The third-person proof of thrusters plus guns.
+- **The Incredible Hulk: Ultimate Destruction (2005):** a nearly fully interactive city, anything picked up, smashed or thrown; "weaponizing" (a car made into steel fists, a bus a shield); the feel of being the Hulk from the world giving way, not from his animation.
+- **Max Payne 3 (Rockstar, NaturalMotion's Euphoria):** bodies react to the force, its direction and the part hit, in real time, so no two falls are alike: the victim's half of a hit made by simulation. Ours is a light version (bodies.js).
+- **Sifu (Sloclap), the room:** bottles (fast, break on impact) and bricks (slower, thrown again and again) picked up and thrown to stagger or interrupt; tables and chairs thrown or used as shields; enemies slammed into walls, kicked down stairs, off ledges and through windows. All of it physics, so it carries; the choreography doesn't (round 6 above).
+
+Sources: [Game Developer: Doom Eternal's aggressive resource management](https://gamedeveloper.com/design/the-aggressive-resource-management-of-i-doom-eternal-i-) · [Shacknews: Hell Razer, the making of Doom Eternal](https://www.shacknews.com/article/116635/hell-razer-the-making-of-doom-eternal?page=4) · [DoomWiki: Dash](https://doomwiki.org/wiki/Dash) · [Activision: MW2019, animation and authenticity](https://blog.activision.com/call-of-duty/2019-07/Modern-Warfare-Initial-Intel-Detailing-Advancements-in-Animation-and-Authenticity) · [Activision: MW2019, the weapon sounds](https://blog.activision.com/call-of-duty/2019-07/Modern-Warfare-Initial-Intel-Creating-an-Orchestra-of-Incredible-Audio-Effects-Weapon-Sounds-in-Call-of-Duty-Modern-Warfare) · [Giant Bomb: knee sliding](https://giantbomb.com/wiki/Concepts/Knee_Sliding) · [Wikipedia: Hulk: Ultimate Destruction](https://en.wikipedia.org/wiki/The_Incredible_Hulk:_Ultimate_Destruction) · [TechRadar: the technology of Max Payne 3](https://www.techradar.com/news/gaming/the-technology-of-max-payne-3-1082751) · [Ludo: Sifu's environmental interactions](https://www.ludo.guide/guide/sifu/environmental-interactions)
+
+## Clyde, all shotgun: Doom Eternal's meat hook, Shotgun Cop Man, Downwell, the Force-A-Nature (2026-10-07, CS-222)
+
+**Asked:** "let's replace his grapple hook for a shotgun meat cleaver just like Doom eternal"; "no double jump, no dashes for him, all movement is shotgun based". (The user's "meat cleaver" is the meat hook.)
+- **Doom Eternal's meat hook** (the Super Shotgun's mod): an underslung grappling-hook launcher fired into demons, not the walls; you fly to them, to the shotgun's point-blank range; demons smaller than a Prowler are held in place, larger ones aren't stunned and can hit you on the way; a dash, a double jump or a knockback hit unhooks you; the momentum carries, so you can swing past a demon to reach somewhere out of reach, jumps and dashes reshaping the swing; it recharges (the Quick Hook upgrade speeds that up by 25%); its mastery sets the hooked demon on fire (armour drops when shot).
+- **Shotgun Cop Man** (DeadToast, Devolver, 1 May 2025): exactly the ask: "you use your pistol and shotgun instead of jumping or dashing"; the recoil throws you away from where you aim; the shotgun fires three times before it needs reloading, each kill reloads one shell and landing reloads the rest; the pistol's smaller recoil keeps you in the air.
+- **Downwell** (Ojiro Fumoto, 2015): the gunboots fire down and hold you up; they refill on landing: on the ground, on an enemy (the stomp) or on a breakable.
+- **TF2's Force-A-Nature** (the Scout): fired in midair, its knockback throws you up and away from where you face (the force jump).
+- **For Clyde:** each of these answers the same question, what gives the gun its shots back when the gun is how you move: kills (Shotgun Cop Man, Doom's chainsaw) or landing (Downwell, Shotgun Cop Man). He keeps his reload (the gold reload), so kills.
+
+Sources: [DoomWiki: Super shotgun (Doom Eternal)](https://doomwiki.org/wiki/Super_shotgun_(Doom_Eternal)) · [Gamer Journalist: Doom Eternal weapon mods](https://gamerjournalist.com/doom-eternal-weapon-mods-guide/) · [Stevivor: id Software on the Slayer 2.0](https://stevivor.com/features/interviews/id-software-on-the-slayer-2-0-in-doom-eternal) · [PCGamesN: Doom Eternal weapons](https://www.pcgamesn.com/doom-eternal/weapons) · [Nintendo Life: Shotgun Cop Man review](https://www.nintendolife.com/reviews/switch-eshop/shotgun-cop-man) · [Gematsu: Shotgun Cop Man announced](https://www.gematsu.com/2025/02/devolver-digital-and-deadtoast-entertainment-announce-side-scrolling-precision-platformer-shotgun-cop-man-for-switch-pc) · [TV Tropes: Downwell](https://tvtropes.org/pmwiki/pmwiki.php/VideoGame/Downwell) · [TF2 Wiki: Jump](https://wiki.tf2.com/wiki/Jump) · [StrategyWiki: TF2 Scout](https://strategywiki.org/wiki/Team_Fortress_2/Scout)
+
+## The solar system as it is, for the title (2026-10-07, CS-202)
+
+- **The helix videos are right in kind, exaggerated in time.** The Sun moves ~230 km/s around the galaxy (~246 km/s with its own motion, toward Cygnus); the planets' plane is tilted ~60° to that heading (not 90°, as the "vortex" videos have it). In one Earth year the Sun covers ~48 AU, so Earth's real path is a nearly straight line with a 1 AU wobble ([Universe Today on Rhys Taylor's correction](https://www.universetoday.com/articles/is-the-solar-system-really-a-vortex)). Worked out here from the IAU galactic frame: the galactic centre at ecliptic latitude -5.5°, the galactic pole at +29.8°, the heading at +60.6°.
+- **Positions in 7755:** JPL's approximate Keplerian elements run forward (mean longitude, perihelion and node carried on; a, e, I held). Pluto: 42.4 AU, ecliptic longitude ~341°. Checked: the same code gives Pluto's sub-solar latitude as +51° for 2015, matching New Horizons.
+- **Pluto:** sunlight about 1/1000 of Earth's; noon matches Earth ~10 minutes after sunset ([NASA Pluto Time](https://solarsystem.nasa.gov/plutotime), [Sky & Telescope](https://skyandtelescope.org/astronomy-news/pluto-time-061620155/)). Surface pressure ~10 microbar, gravity 0.62 m/s², day 6.39 Earth days ([NASA fact sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/plutofact.html)). Sputnik Planitia lies near the anti-Charon point, so Charon never rises over it ([Wikipedia](https://en.wikipedia.org/wiki/Sputnik_Planitia)). Pole: IAU RA 132.99°, Dec -6.16°. What this means for the story: QUESTIONS 152.
+
+
+## Cyberpunk 2077's HUD (CS-202, 2026-10-07: "I like Cyberpunk 2077 UI the most")
+
+- **It's an implant's projection.** The HUD is drawn as if cast onto the Kiroshi optics (the eye implants): chromatic aberration and ghosting on every element, the offset growing with distance from the screen's centre, so it reads as light on a lens, not stickers on the screen ([dotesports](https://dotesports.com/cyberpunk/news/cyberpunk-2077-hud-feature-looks-like-a-glitch-on-ultrawide-monitor)).
+- **Mostly text, one hue.** An off-red, low-fi palette with cyan for accents and alerts; thick square fonts and circuitry-like shapes from 80s computing ([hudsandguis](https://www.hudsandguis.com/home/2019/cyberpunk-2077), [interfaceingame](https://interfaceingame.com/articles/cyberpunk-2077-ux-ui-critique)).
+- **Layout:** health as a segmented bar top left with the level; the map and objective top right; quickhacks and RAM bottom left; weapon and ammo bottom right; enemy bars and scan brackets over the world; notifications slide in with a glitch.
+- **Built from one framework** that also draws the city's billboards and screens ([GDC Showcase 2023, Arkadiusz Antonik](https://expo.gdconline.com/news/learn-how-cyberpunk-2077-built-its-impressive-ui-gdc-showcase-session)).
+- **For us:** Project_0's canon already has it: everyone's neural implant, and **combat mode glows red** (a hacked one glitches to blue). So the HUD can be Vee's and Clyde's implant in combat mode: red, projected, aberrated toward the edges, a hacked flicker of blue when something's wrong. Round 1's "A the implant" (2026-10-07) was rejected as a look, so the risk is in the look, not the idea.
+
+## Anime high-speed runs, for Vee's charged sprint (2026-10-08, CS-207, FB-462)
+
+The user: "I want more cooler poses, like naruto run or something similar from Demon slayer at high speed, whatever anime characters do at high speed running." No frame-by-frame breakdown of either exists online; what there is:
+- **The Naruto run:** the torso pitched far forward, both arms trailing straight back, the head up. Read as speed itself; explained in-universe as less drag and a harder target, and by animators as a simple pose that's cheap across many frames ([AnimeNation, "Why do anime characters run without moving their arms?"](https://animenation.net/blog/?p=1193); [Sportskeeda on the physics](https://www.sportskeeda.com/anime/why-naruto-run-arms-back-the-physics-behind-it-explained); [Know Your Meme](https://knowyourmeme.com/memes/naruto-run): the run predates Naruto, the show made it famous).
+- **Demon Slayer, Zenitsu's Thunder Breathing, First Form (Thunderclap and Flash):** a dash from a low crouch into one draw-cut, first in episode 12; the pose is the iaijutsu stance carried at speed, a hand on the hilt at the hip (fan summaries only: [one](https://stripe.jhu.edu/news/zenitsus-electrifying-thunderclap-and-flash-learn-the-secrets-of-godspeed)); the reference to watch is the episode.
+- What we took: the cadence sells the speed (the user: "I like her accelerated steps"), so both keep her fast steps; Naruto's trailing arms and blade; Thunderclap's crouch with both hands at the hilt and feet barely leaving the ground; afterimages at top speed (Settings → motion effects scales them).
+
+**The references (2026-10-08, afternoon; FB-472: "Still not a fan of Vee's pose during any of the new extreme sprint, here's some references").** Three images: an anime girl sprinting, seen from the side, with "pro tips" marked on the torso and hair, the rear leg and the push-off foot; a boy sprinting straight at the camera with speed lines; a woman sprinting, seen from the side (a stock illustration). What all three share, read off them: the torso pitched 30-40° forward in one line of action from the rear foot to the head, the head up and the eyes ahead; the rear leg straight behind with the toe pushing off (the stock one's leg ~45° behind the hip, the anime one's a little less); the lead knee driven high and forward, the thigh about level; the arms bent at the elbow, about 90°, pumping straight front and back opposite the legs, the front fist at chin height, the back elbow high behind the shoulder; the hands open or loosely closed; hair and skirt streaming straight back; dust kicked off the push-off foot (the "pro tip 3"). None of the three is a Naruto run; none crouches. What was built from them (anims.js procRush, 'sprint' and 'blade'; the gait table's rush rows): the lean 36°, the stance set back under the hips so the planted leg leaves straight at 33° behind, the lead thigh level (89°) at its highest, the elbows at 80-100°, the front fist 10 cm below the neck, the back elbow turned up behind the shoulder, the toes pointed behind and flat ahead, the pelvis dropping on the swinging side, dust off the push-off foot, afterimages at speed; her fast steps kept (9.8 a second at 17 m/s, 12 at 26, under gaitRate's cap). Measured by `dev/scenarios/vee-rush.js` (pushLegDeg, kneeDeg, elbowDeg, handUp), the x-ray sheet `dev/shots/vee_rush.png`.
+
+## The Attack on Titan games' ODM gear, for Vee's hook (2026-10-10, CS-186, FB-566)
+
+The user, 2026-10-10: "do your research in extreme depth with the aot grapple hook, I have very high hopes for Vee's grapple hook". The
+full report, with every source marked verified or not: `docs/refs/vee/aot-grapple-research.md`. In short:
+- **Three physics models hide behind "ODM":** pull (Koei Tecmo's games, Titanfall, our Pathfinder grapple), pendulum (Spider-Man: Insomniac's
+  GDC 2019 talk lists ~8 hidden assists: a pivot that moves and rises, a swing floor, upswing gravity tuned), and **orbit**, the fan game's
+  secret (Attack on Titan Tribute Game, read in its decompiled and open-source code): with gas held, speed is never lost, only turned, the
+  velocity set ~88° from the line each tick at |v| + a little; reeling in aims it at the anchor; nape damage 10 × closing speed, only from
+  within 70° of behind. Its "Levi" skill is the user's catch: a fast hook, an impulse into the target, a spin cut.
+- **Koei Tecmo (official manual):** holding the wire button re-fires it by itself (travel without aiming); a strike fails too close or too
+  slow; a boost just before it adds damage; reviewers loved the feel, hated the camera in tight streets, the refill pauses and the repetition.
+- **The anime:** S3 ep. 2 "Pain": Levi hooks one of Kenny's men, uses him as a shield, cuts the others down before they reload.
+- **Our problems:** the playground tops out at 5.2 m (a swing needs height; the levels' towers are good); Spider-Man's camera turns by
+  itself, which rule 5 forbids (FOV, roll, follow distance and screen position instead).
+- **Proposals:** B "Wings" (the orbit, one line; the first pick), C "Flight" (hold to travel, an assisted pendulum, two lines), D "Hunt"
+  (lock-on circling, one button on touch), and the catch cut as Levi's pass (a separate row). Today's grapple stays (approved).
+
+## The ink phrase: @yablochyizombie's bird, and the tricks around it (2026-10-12, FB-597 to 599)
+
+- **The source:** https://x.com/i/status/2105025570975138209 (a 3.4 s loop, 82 frames at 24 fps; `docs/refs/x/`). A bird puts its
+  foot down on a wire. The user: "it's a simple bird putting his foot down, but the way it's animated is soo cool"; then "understand
+  the idea beneath it and what makes it look so cool and other similar tricks".
+- **Frame by frame:** heavy ink scribbles draw the head in (0.2 s) · thin boiling pencil while the foot rises at the lens (1.2 s) ·
+  the paper drains white to black in six steps (0.25 s) · six frames of inverted brush chunks, each a new drawing (0.25 s) · the claw
+  glowing on a grid of wires, its hue stepping through the whole rainbow a frame at a time (0.4 s) · the light collapsing into one
+  thin electric wire with a spark at the contact (0.15 s) · back to paper, a thick line thinning frame by frame to pencil (0.8 s).
+- **What makes it work:** (1) an ordinary act told as one phrase in order, not everything at once: calm, a total break, calm again,
+  about one second of event in 3.4 (contrast, not size); (2) for a few frames the picture stops being a picture (abstraction at the
+  peak: the eye fills in the force); (3) the light leaves before the hit (anticipation by value, our parry's lights out); (4) every
+  frame a new drawing at the peak (no tweening: crackle reads as energy); (5) a stepped colour cycle with a white-hot core keeps the
+  hit ringing after it; (6) the energy collapses to the point of contact (a line, a spark); (7) the settle is authored as carefully as
+  the hit (line weight thinning: energy decaying).
+- **The same family elsewhere:** impact frames and inverted frames (the Kanada school; Jujutsu Kaisen, Chainsaw Man, Mob Psycho 100);
+  Kanada light (flat geometric flash shapes); Into the Spider-Verse (held frames, Kirby krackle, misregistered colour, line effects
+  drawn over 3D); fighting games' super flash (the background dropped to black or one colour for a beat, Street Fighter, Guilty
+  Gear Strive's counter hit); hit-stop with the victim shaking (Smash, Street Fighter); the screen split along the cut (Metal Gear
+  Rising, Zenless Zone Zero); afterimages and echo outlines; Sekiro's and Okami's ink splashes. **Ours already has much of it:** the
+  ink and colour frames, the cut, drop and ring shapes, spatter, the world split, the shockwave, light shafts, the Kagura's black card
+  with one line of light (point 6 exactly), the Star's strobe.
+- **What we lacked:** the order (our big moments fire every layer in the same frame), the frame-by-frame crackle, the colour ring and
+  the authored settle. **Built** behind a flag (pause → Try options → Ink phrase, `FX.phrase`): a BREAK (three 42 ms frames, each a new
+  drawing: the world black, the bodies in the moment's colour, then white, then a deeper hue; dry-brush chunks thrown along the blow,
+  white-hot only near the contact), a RING (the bright things step through the moment's colour, its neighbours and white-hot, 42 ms a
+  step, with a hot core), a WIRE (one line of light through the contact on the ground) and an ECHO (the body's outline left behind).
+  Kept dark: no paper (the user: "Paper white on a very dark lit game isn't a great call"); colours are each moment's own (the
+  Counter forms' colours, the jump's gold, the sprint's ice, a hot dive's ember).
+- **Only extreme moments** ("Ink impact frames on flow moves" is REJECTED): a Counter's biggest hit (the Release collecting 12+ Weight;
+  the Kagura's crash, the Thunderclap's landing and the Star's strike at level 3 and up), a dive or Clyde's meteor that costs health
+  (over 35 m/s), a jump or sprint charged past the strain's ceiling. A launch gets no break (you need to see where you're going). At
+  most one break a second; Flashes under half turns the break and the ring off; Ink frames off turns the break off. In co-op the
+  partner sees the wire and the echo, never your screen effects.
+
+## Graphics menus, and workers, a service worker and WebGPU for us (2026-10-12, CS-139, FB-629, FB-631)
+
+**The Last of Us Part I on PC** (the user: "match the last of us levels of configurations with A|B preivews"): a VRAM meter at the
+top of the Graphics menu (an estimate; patch 1.0.2.0 corrected its readings), presets, and dozens of per-category settings
+(textures per category, LOD per category, shadows by light type, effects density, volumetrics, post), each with a description and
+a preview of what it changes (the previews from memory: the sources found don't show them). Sources:
+[Steam, the VRAM meter](https://steamcommunity.com/app/1888930/discussions/0/4141690215241981458),
+[DSOGaming, patch 1.0.2.0](https://www.dsogaming.com/patches/the-last-of-us-part-i-update-1-0-2-0-released-promises-to-reduce-cpu-usage-full-patch-notes/),
+[TechSpot's benchmark](https://www.techspot.com/review/2656-the-last-of-us-gpu-benchmark/).
+**For us:** their meter answers "will it fit"; our limit is time, not memory, so the bar is **milliseconds**: each option shows its
+measured cost on this machine (a benchmark fight fills the numbers), and an A/B preview (the same frozen frame, both values, a
+wipe between them). Only settings that change something (we have no shadow maps: no Shadows row).
+
+**What a browser lets us use, against what we measured** (the CPU spends 7.5 to 10 ms a frame on an M4: the loft 2 to 4, the scene's
+submission 3 to 4, the HUD 1.2 to 1.9; the simulation under 1):
+- **A service worker:** loading and offline only (the game from the cache, instant reloads, the PWA offline on the phone); no frames.
+  Its risk is a stale build (a push is a deploy the user plays): it must take a new build on the next load.
+- **Web workers:** could take the loft and cloth (the biggest CPU cost, doubled in co-op), and the HUD through an OffscreenCanvas
+  (Safari 16.4+). Shared memory needs cross-origin isolation (COOP/COEP headers: fine on Vercel and in the Electron shell, but every
+  subresource must be same-origin or opt in); without it, arrays are posted each frame and the body arrives a frame late (a blade a
+  frame ahead of its arm). The whole renderer in a worker is a rewrite: our singletons share state with input, sound and the DOM.
+  Sources: [web.dev, OffscreenCanvas](https://web.dev/articles/offscreen-canvas),
+  [ITNEXT, rendering in workers](https://itnext.io/rendering-3d-offscreen-getting-max-performance-using-canvas-workers-88c207cbcdc2),
+  [cross-origin isolation](https://developer.chrome.com/docs/extensions/mv3/cross-origin-isolation).
+- **WebGPU:** on by default in Safari on iOS 26 and macOS 26, and in Chrome. three.js's WebGPURenderer needs node materials (TSL):
+  every ShaderMaterial we have (the ink, the clothes, FX, the post) rewritten; the GLSL to TSL transpiler is partial. The gains:
+  render bundles (cheaper submission) and compute shaders (the loft, cloth and particles on the GPU). With ~130 draw calls the
+  submission win is a few ms; compute is the big one. The rewrite risks every approved look. Sources:
+  [web.dev, WebGPU in all major browsers](https://web.dev/blog/webgpu-supported-major-browsers),
+  [WebGPU in iOS 26](https://appdevelopermagazine.com/webgpu-in-ios-26/),
+  [three.js Transpiler](https://threejs.org/docs/pages/Transpiler.html),
+  [three.js forum, WebGL2 or WebGPU](https://discourse.threejs.org/t/whats-going-on-with-webgl2-webgpu/13115).
+- **The order this gives:** first what costs nothing in risk (garbage, the town's culling, the HUD, the shader burn, the submission),
+  then the loft (made cheaper in place, then a worker if it still costs), WebGPU last as a measured spike (one ink material ported,
+  its frame time compared) before any commitment.
+
+## Phone controls: Genshin Impact and Zenless Zone Zero, PUBG Mobile, Fortnite and Call of Duty Mobile (2026-10-13, night, CS-119, FB-708)
+
+The user: "use PUBG/Fortnite mobile and Genshin's control scheme as your standard. Ditch both Classic and Modern ... Just recreate" them.
+Researched before building (two research passes; most sources are guides from 2019 to 2024, no source gives button sizes in pixels).
+
+**Genshin Impact** ([GameWith](https://gamewith.net/genshin-impact/article/show/40478), [TouchTapPlay](https://www.touchtapplay.com/genshin-impact-mobile-controls-and-settings/),
+[GuruGamer on gliding](https://gurugamer.com/mobile-games/how-to-glide-upwards-in-genshin-impact-19085/amp), [BlueStacks on climbing](https://www.bluestacks.com/blog/game-guides/genshin-impact/gi-exploration-guide-en.html)):
+a fixed stick on the left; Normal Attack in the bottom-right (tap: the combo; hold: the charged attack); the Elemental Skill to its left
+(tap or hold), the Burst further left, its energy shown on the button and glowing when ready; Sprint in the corner (a press at the right
+moment dodges); Jump on the right edge (pressed again in the air: the glider); the party's portraits on the right edge, a tap swaps (a
+portrait whose burst is ready glows); attack in the air from height is the plunge; climbing is walking into a wall; a second finger turns
+the camera. A critique after launch wanted a floating stick ([Destructoid](https://vip-develop.destructoid.com/?p=260491)).
+**Zenless Zone Zero** ([GamesFuze](https://gamesfuze.com/guides/complete-combat-guide-for-zenless-zone-zero/), [HostedGG](https://hostedgg.com/blog/zenless-zone-zero-assist-dodge-parry-guide),
+[Siliconera](https://www.siliconera.com/hoyoverse-explains-how-zenless-zone-zero-combat-gameplay-works/)): the buttons in a bottom-right
+cluster; the perfect dodge in the last ~0.2 s before contact; a flash of colour on the thing that answers (yellow: swap in for the parry
+assist; red: dodge); the ultimate gated by a meter on its button.
+**PUBG Mobile** ([PocketGamer](https://www.pocketgamer.com/pubg-mobile/pubg-mobile-cheats-and-tips-everything-you-need-to-adjust-to-mobile-pubg/),
+[Gfinity](https://www.gfinityesports.com/article/pubg-mobile-how-to-lean-leaning-guide-tutorial-player-unknowns-battlegrounds), [GuruGamer](https://gurugamer.com/mobile-games/firing-modes-in-pubg-and-how-to-use-them-6346/amp)):
+the stick on the left; a fire button on the right edge, and a second one on the left ("pretty much essential when aiming"); aim with the
+right thumb's drag; at a full push a lock appears over the stick, drag onto it and lift, and the run keeps going (the sprint lock); the
+free-look eye; drag, resize, transparency and three saved layouts in the editor.
+**Fortnite** ([Epic, touch controls](https://dev.epicgames.com/documentation/en-us/fortnite/developer-customizable-touchscreen-controls-in-fortnite),
+[accessible.games on its HUD tool](https://accessible.games/accessible-player-experiences/access-patterns/personal-interface/)): Auto Fire,
+Tap Anywhere or a dedicated button; touch area and icon size set apart; Combat and Build layouts; never hide a control the game needs.
+**Call of Duty Mobile** ([Activision](https://blog.activision.com/call-of-duty/2019-10/Getting-a-Grip-on-the-Call-of-Duty-Mobile-Controls),
+[Outsider Gaming](https://outsidergaming.com/call-of-duty-mobile-complete-controls-guide/)): Simple (auto-fire) or Advanced; the
+bottom-right kneel button slides when tapped at a sprint and goes prone when held; the jump button mantles by a ledge; a full push sprints.
+
+**What we built from it** (js/touch.js; the user's "respectively" read as the shooter for Clyde and the action game for Vee, and either
+scheme can be picked for either hero in Settings → Touch): ACTION for Vee (the thumb's arc: Parry in the corner, the biggest, since
+our core is the parry; Attack beside it, tap or hold, in the air the air string or the plunge; Dash the sprint and the dodge; Jump;
+Crouch its own button, held in the air the dive; Hook; the Counter wearing the Weight as the burst's ring, glowing when it's affordable;
+the Ability); SHOOTER for Clyde (a big Fire where the aiming thumb is, a second Fire on the left by the stick, Crouch in the corner
+(CoD's kneel: at a sprint a slide, held in the air his meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the
+Counter, the Ability). Both: a floating stick, full tilt sprints, PUBG's sprint lock, a drag anywhere else is the camera (it never turns
+by itself: rule 5), a tap on an enemy locks on, Genshin's swap portrait in the Playground, climbing by walking into walls; no context
+button and no auto-play (Modern's auto combo, auto Counter, wider parry and the camera that followed were rejected with it). Left for
+later, if asked: auto-fire as an option for Clyde (Fortnite's default for newcomers), ZZZ's coloured flash on the button that answers.
+
+## The web swing: Insomniac's Spider-Man, for the phone's grapple (2026-10-13, night, CS-119, FB-685)
+
+The user: "its supposed to auto aim me to the ideal point always to get me a full spiderman swing". Insomniac hasn't published its anchor
+logic (the GDC 2019 talk "Concrete Jungle Gym" is behind a login); what's public: holding the trigger, the game "looks for an object
+nearby to shoot a web at" ([Game Developer](https://gamedeveloper.com/design/making-insomniac-s-i-spider-man-i-do-what-a-spider-can));
+the engine "maps the whole building", and the point comes from the heading, the steering and the buildings round you
+([The Ringer](https://www.theringer.com/2018/9/24/video-games/marvels-spider-man-swing-success)); webs attach to buildings, never the sky
+([PlayStation Blog](https://blog.playstation.com/?p=191925)); near the street the web shortens, facades push you out, no input bends the
+arc to a straight line ([Game Developer's analysis](https://www.gamedeveloper.com/design/marvel-s-spider-man-design-analysis)); players
+"don't need to time when the web sticks" but do time the release ([NME](https://www.nme.com/features/how-the-web-swinging-of-marvels-spider-man-makes-its-superhero-fantasy-soar-3287136)).
+Spider-Man 2: a steering assist and a launch boost ([GamingBolt](https://gamingbolt.com/marvels-spider-man-2-developer-confirms-fall-damage-and-swing-steering-assist-settings),
+[EGMNow](https://egmnow.com/marvels-spider-man-2-with-great-power-comes-way-faster-swinging/)). A devlog that weighed auto-picking the
+point ([Shutdown](https://thesenate2002.itch.io/shutdown/devlog/503831/grapple-hook-swing-optimal-attach-point)).
+
+**What we built** (js/movement.js `swingAnchor`, `stateSwing`; the desktop's Pathfinder hook on X untouched, approved): hold Hook on a
+phone. The anchor is the game's: every rooftop edge in reach (World's 8 m bands, the high boxes only), the heading and a little either
+side of it tried so the line you swing along passes the building instead of running into it (a pendulum goes under its anchor: the first
+build swung Vee into the tower), scored by how far ahead, how high, how far to the side; the rope keeps its length (no reel) and is
+shortened so the arc clears the street (from a roof, the bite hauls you up to it first). Gravity carries you through the bottom, each
+drop adds a little speed up to ~30 m/s, the stick steers, and letting go keeps every bit of it (rising, a little lift). Held through the
+arc's forward end, it lets go and bites the next rooftop by itself, and held off the rope (a wall run, a jump, back on a roof) it looks
+again every 0.2 s: in Tombaugh, held from Chapel Square, four rooftops in a row, 106 m. No charges for the swing: the hold is its cost.
+
+## Settings that show what they do: The Last of Us Part I on PC, and the menus around it (2026-10-14, CS-139, FB-691)
+
+The user, 2026-10-13: "There's an image and it takes real time effects of your settings, the picture selected to show per setting must be
+tailor made for that setting ... I keep asking you, please do proper research into the last of us's remake settings on PC" (the entry of
+2026-10-12, "Graphics menus", had said the previews were "from memory: the sources found don't show them", and built an A/B wipe from that).
+
+- **The Last of Us Part I, PC (2023):** "Clicking on each option gives you a comparison image on the right" ([GamingBolt](https://gamingbolt.com/the-last-of-us-part-1-pc-graphics-analysis-what-is-going-on-with-the-pc-port));
+  options explained "in text and pictures" ([PCGH](https://www.pcgameshardware.de/The-Last-of-Us-Part-1-Spiel-73749/Specials/CPU-und-GPU-Benchmarks-Technik-Test-Check-1423635/)).
+  Patch 1.0.4.0 "Added descriptions in the Graphics menus to better explain when certain settings may affect another" and made the VRAM bar
+  at the top of the menu read true ([mobiflip, quoting Naughty Dog](https://www.mobiflip.de/?p=436721)); each option says which hardware it
+  costs and how much ([Magnetic](https://magneticmag.com/2023/04/the-last-of-us-part-1-pc-review-a-disasterpiece-of-a-masterpiece/)).
+  Whether the pictures are stills or live renders, no source says.
+- **Ghost of Tsushima, PC:** the change shown "on the fly" in one fixed scene behind the menu ([GamingBolt](https://gamingbolt.com/ghost-of-tsushima-pc-vs-ps5-graphics-comparison-performance-visual-parameters-and-more)).
+  **Ratchet & Clank: Rift Apart, PC:** changes "in real-time" ([GamingBolt](https://gamingbolt.com/ratchet-and-clank-rift-apart-pc-vs-ps5-improvements-performance-and-more)),
+  but in a separate menu, which a review faulted for the back-and-forth ([Player2](https://www.player2.net.au/2023/08/ratchet-clank-rift-apart-pc-review-amazing-adventure-acceptable-port/)).
+  **Resident Evil 2 (2019):** a picture and a cost bar per setting, applied without a restart ([Kotaku](https://kotaku.com/resident-evil-2-remake-on-pc-has-a-fantastic-graphics-m-1832085885)).
+  **Digital Foundry** asks for "visually responsive graphical options" and faulted Redfall for "no preview screens showcasing how changing the
+  options affect the game's visual quality" ([Wccftech, quoting DF](https://wccftech.com/redfall-is-yet-another-poor-pc-port-according-to-digital-foundrys-analysis/amp/)).
+- **Corrected:** The Last of Us Part II's accessibility menu doesn't play a video per option (the videos are on the PlayStation Blog's post).
+
+**What we built** (js/preview.js, js/shell.js): beside the list, on the same screen (The Last of Us's placement), a window into the game
+itself: a hole cut in the menu, the camera aimed so the hero sits in it, framed for the window, and drawn by the game's own renderer with
+every setting as it is (Ghost's live change). Each row has its own shot and its own moment, looped: the parry for the darkness, the flashes,
+the ink frames; a cut landing for the damage numbers, the hit-stop, the shake, the zoom blur; the roof cracking for the marks; the lamp in the
+rain; the game's own camera for the field of view and the camera's distance; a close-up for the antialiasing, the lines on the heroes and the
+cloth. The rows you hear play a parry; the ones that change how it runs say so in words. Graphics keeps its measured cost per option
+(Measure every option: The Last of Us's and RE2's cost per option, in milliseconds, since our limit is time, not memory). The A/B wipe went
+(and with it a stall: every graphics change re-rendered ~90 frames to build it). On a phone, the sections are tabs along the top and the
+preview sits beside the list. Not built: a picture for the title when no fight is paused (it films the hero the title stands in front of).
+
+## Grey's reel: the ronin with Salvador Avila's 2D effects, and the hold (2026-10-14, FB-733)
+
+- **The source:** https://x.com/A_Grey_Person/status/2110130711399448689, a 3D animator's 63 s highlight reel (24 fps; `docs/refs/x/`,
+  the key frames in `agreyperson-2110130711399448689-keys.png`). About ten pieces: a Ganondorf-like ronin with a katana, its 2D effects by
+  Salvador Avila (0 to 8.5 s, the one for us), Sonic, Rollin' Rascal (Curiomatic), a parkour course (Coloso), Marvel Animation (Stellar), a
+  dialogue scene, Shadow, Mega Man, Break the Night (aucritas), Samus against a boss. The user: "yet another excellent little clip to study".
+- **The ronin, frame by frame** (on a flat grey stage, so the 2D effects carry everything): a purple-lightning strike, its shards gone in 5
+  frames · a sweep: **one frame where the blade is a solid black-and-white crescent**, then 2 frames of yellow shards along the cut and thin
+  white wind arcs · **then he holds the follow-through for about 14 frames (0.6 s) while the dummy keeps flying at full speed** · a dash
+  with flat cel dust puffs, an uppercut (one crescent frame again), another hold · an air string, a hit every 5 to 6 frames, ending on one
+  big yellow crescent burst · a dive: a single white streak, then a crash of flat two-tone dust clouds and black and white chunks that
+  hang for a second · the finisher: a low close-up, the blade drawn slowly while purple lightning crawls along it (0.9 s), one white
+  slash across the frame, black with a red star, white with his black silhouette and a red sigil, **ten frames of red brush strokes
+  filling the screen, which tear away to reveal him already in the after-pose** · a second charge where **the grey world dims to near
+  black while he crouches**, then a thrust: manga focus lines, a purple cross star on black, white, and back wide, the dust exploding and
+  the rocks hanging in the air.
+- **What makes it work:** (1) **the hold belongs to the body, not the clock:** the hero freezes in his finished pose while the world (the
+  target, the rocks, the dust) keeps moving at full speed, so the hit reads as done and weighty with no slow motion at all; (2) **the swing
+  is one drawn shape, not a trail:** the blade's whole path appears for one frame as a solid crescent, then only thin echoes; (3) every
+  effect is short (2 to 5 frames) and points along the blow; (4) the rhythm: quick hits on 5 to 6 frame beats, then one big one, then
+  stillness; (5) the big moment is an ordered phrase (charge, dark, cut, black, white, colour, reveal), the same grammar as the bird
+  (above); (6) **the reveal**: the colour wipe hides the in-between, so the next thing seen is the finished pose; (7) **the light leaves
+  during the charge**, before the blow.
+- **What we already have:** the ordered phrase (Ink phrase, `FX.phrase`, behind its flag), lights out on the parry, Vee's ink brush trails
+  (FB-565), flat dust and debris, spark fans. **What we lack:** the body-only hold (the research bible's "presentation-only holds for co-op",
+  CS-043 to 048, never built), the one-frame crescent smear ("blade arcs that linger", CI-15, not built), the colour wipe that reveals, and
+  the world dimming during a held charge.
+- **The parkour (Coloso, 27.9 to 33.1 s), the posing** (the user: "did you learn nothing from the parkour pass? The posing?"; missed
+  in the first pass, which looked at it at 6 fps for effects): a grey mannequin with no effects that still reads, which is our ink-black
+  heroes' case exactly. A sprint with a near-150° stride, a slide onto one knee and a launch that is one straight line from foot to
+  head (frame 47), a tucked leap, a sprawled landing that skids 15 frames on a spread planted hand, a push up into a crouch that gathers
+  12 frames, a pencil-straight jump, a slow tucked turn at the apex while the sky goes to night, the arms overhead until the feet land,
+  a deep crouch held to the end. The rules drawn from it and the ronin are in `docs/guide/animation.md` (for CS-207).
+- **For our dark look:** his smears are black on grey; ours have to be the inverse (bright on black, amber or the moment's colour), and
+  the flat dust becomes dark ink with an amber rim.
+
+## Breakdown poses: ABA against ABCA, and the gradient that avoids grey (2026-10-14, FB-738, FB-740)
+
+- **The sources:** a thread the user found after the trailer. @SilencedVouivre (https://x.com/SilencedVouivre, 2026-10-12): a gradient
+  tutorial's tip, a straight blend between two colours (blue to yellow) cuts through the middle of the RGB cube, where the greys are,
+  so the gradient goes muddy; route it through a third colour on the cube's outside (blue, then green, then yellow) and it stays vivid.
+  Austin Hardwicke (@chompotron, an animator) quoted it: "This is also why breakdown poses in animation are important", then "Going
+  from pose A to pose B works alright, but adding in a pose C can really make an animation shine", with a 57 s clip
+  (https://x.com/chompotron/status/2109921901544178062, `docs/refs/x/chompotron-2109921901544178062.mp4`) from GDC 2016's Animation
+  Bootcamp panel "Tricks of the Trade" ([GDC Vault](https://gdcvault.com/play/1023116/Animation-Bootcamp-Tricks-of-the),
+  [80.lv's summary](https://80.lv/articles/animation-tips-from-riot-games-5th-cell-ilm-and-epic-games); six animators, three tricks
+  each, hosted by Riot's Alex Lehmann): its "Trick #01: ABA vs ABCA", on a League of Legends champion (the slide credits Riot Games).
+- **The trick:** an attack from the ready pose A to the strike B and straight back to A rewinds along the same path: it reads
+  mechanical, like a tape played backwards. Add C, a recovery pose that is neither A nor B (here lower, compressed, the weight
+  caught and the blades drawn in), and go A, B, C, A: the return takes a different road, the motion becomes a loop (an arc), and the
+  strike reads as having cost something. Played side by side, ABCA is visibly heavier and more alive with the same A and B.
+- **Why the two tips are one:** a straight blend between two states passes through the dull middle (grey in colour, a halfway pose
+  in motion: neither the ready nor the strike, the "half-to-half" of `docs/guide/animation.md` rule 2). A third state off the line
+  bends the path round the outside, where it stays saturated.
+- **For us:** our evaluator runs one curve per channel through the keys (CS-207), so a clip whose last key is its first pose
+  retraces the way it came unless a key in between sends it elsewhere. pose-read can catch it (a check proposed in CS-238: the
+  return path overlapping the strike path). The rule is in `docs/guide/animation.md`. **Colours:** our only colour blends in code are
+  the blade's tint (player.js and net.js: blue-grey toward amber with the streak, toward ice cyan with the glow); amber to cyan does
+  cross the grey axis, but at its HDR brightness the middle reads white-hot, which is the look we want for a hot blade, so nothing
+  to fix. The Ink phrase's colour ring steps hues frame by frame (no blend), the same idea done right. Shaders not audited.
+
+## The animation breakthrough research: ~400 agents, and what they found (2026-10-14, FB-774 to 779)
+
+**Asked:** "I want you to in general mass research and deep dive into everyway we can improve our animation work, it's the single
+most important thing to me ... We need a massive breakthrough before I attempt yet another animation improvement pass ... question
+every part of our process, skim nothing." Then: "Go even crazier"; then (on 600 verifiers) "it's starting to feel redundant".
+
+**How it ran:** about 400 Haiku agents in three rounds, orchestrated by Opus (rule 13): round 1, 26 tracks (7 audits of our own code and verdicts,
+19 field tracks); round 2, 49 tracks (the starved ones deepened, 30 new angles, 6 deeper audits) and 50 talk readers (full
+transcripts of Guilty Gear Xrd, Overwatch's Mei, GDC 2016 Tricks of the Trade, Rosen's Overgrowth, Bollo's Gears of War, Clavet's
+For Honor, Insomniac's Spider-Man, Holden's GDC 2018, Cooper's Assassin's Creed III notes); then one check each on the 17 external claims the
+plan rests on (all sources exist and every number held; the corrections were to interpretation, applied here). Raw results, digests and per-track JSON: `docs/archive/anim-research-2026-10-14/`. **What limited it:** the shared
+web-search budget (200 a turn) ran out in round 1; after that, our own volume got this machine rate-limited by YouTube's captions,
+DuckDuckGo and OpenAlex (a real headless browser got the same blocks; bot checks are not something we get round), so many talks
+were read as articles, not transcripts. Blanket verification was stopped at 69 checks: Haiku skeptics answered "partly" to all 69
+(no signal), though their corrections were useful. What could not be reached is listed at the end, for the user to supply.
+
+### 1. What we measured (our 89 clips against tracked references; `scratchpad` scripts, pose-lib on the game's own rig)
+
+| | ours | Coloso parkour | Grey's ronin | Victor (approved) |
+|---|---|---|---|---|
+| legs mirrored (same knee bend, same foot height) | 70% of frames | 10% | 5% | 15% |
+| a pose's size: range inside one move | 0.07 | 0.36 | 0.26 | 0.39 |
+| change of size per 0.2 s | 0.04 | 0.13 | 0.08 | 0.11 |
+| hip height, share of the leg | 0.87 | 0.63 | 0.73 | 0.66 |
+
+**And the humbling result:** these numbers do not separate the moves the user approved from the ones rejected (36 approved vs 9 not;
+I8). Approved slash1, wheel and riseCut are as tall and mirrored as the rejected dive. So pose metrics are for catching defects and
+for describing, never targets; the judge stays the user.
+
+**Defects no check catches today:** elbows and knees fold past human range (hurt 163°, mantle 162°: ik3 limits only the far reach,
+`js/rig.js:249-253`, no fold floor); 41 clips ask for more reach than the arm has, silently (landHeavy 50 cm on every frame); the
+blade is fastest 12-27 ms before the contact frame on 15 of 17 attacks (the freeze holds a slowing blade); Vee's parry blade misses
+its blow by a median 13 cm; fallCut is 33 cm short (perhaps why the string's last cut "rarely ever hits"); 9 clips are never played.
+
+**The tools see a different body than the game draws:** the joints' torso is one straight segment (`rig.js:272-278`) but the drawn
+torso bows, its upper back up to 24-30° past the rig at leans of 30-60° (`dress.js:266-282`); the node tools load an old Vee (legs
+~7% short) and measure Clyde's torso 24% long; the fingerprint hashes gameplay state and a few channels, rounded, with no movement
+keys, so it cannot prove an approved pose unchanged (I13).
+
+**The user's verdicts, classified by how each motion was made (I3, I4):** hand-keyed alone approved about 30% of the time;
+procedural or physical about 57%; keyed with a procedural or physical layer about 65%. The "goddamn perfection" level 3 was posed
+by eye against reference frames (only its overhead tracked). Most rejections are specific, checkable defects (arms through the body, a
+dive that stands), and the same moves fail round after round (Vee's sprint five times) because nothing in the loop converges.
+
+### 2. What the field converges on (primary sources)
+
+1. **The author sees exactly what the player sees, at once.** Guilty Gear Xrd: "the artist's intention is the X factor"; their
+   animators posed in a live preview identical to the game; "3D accuracy is not priority" (Motomura, GDC 2015, read in full).
+   Overwatch reviews from the player's camera (Gibson, Boehm); Insomniac checks readability in two passes.
+2. **A few visible controls; a solver fills the rest.** Disney's BDX drives torso and head and leaves the legs to the policy
+   (Grandia et al. 2025; Hopkins et al. keep pelvis height and feet in task space); Cascadeur's AutoPosing and AutoPhysics (keys as priority frames, a physics pass that keeps them);
+   Rosen animated Overgrowth's whole movement set from about 13 keys plus one spring transition law ([10:10]); for LLMs, the
+   gains come from a closed vocabulary plus a solver plus a readout: CoMo (edits pose codes, >70% preferred), SceneCraft
+   (constraint scores + optimiser + render critic: 88.9 against 5.6 for a plain LLM; the ablation rows are cumulative), MotionScript
+   (deterministic text from joints, 82% preferred over LLM captions; the paper's own counts do not fully reconcile).
+3. **Reference in view; capture, then refine.** Strive, Sifu, SF6, Tekken capture and then hand-polish; PlatinumGames' designers
+   rehearse moves with a wooden sword before keying (Taura); our own level 3. Apple's Vision 3D body pose (macOS 14+, 17 joints in
+   metres, height assumed 1.8 m without LiDAR) can track the user's own footage on this Mac with no third-party licence.
+4. **Weight from layers, not more keys.** Overshoot and settle from a spring after the keys (Gibson); Clyde's impact bus
+   (`moves.js:186-197`) is the approved version; inertialization for transitions (Bollo; FF7 Remake uses it); a still body is
+   loaded, not frozen (Kyogen's so-called still body keeps the centre of gravity 7.7 cm low with the legs pushing: Yoshioka et al. 2012); Sakurai's one shared
+   freeze, capped, with the shake kept off the hitboxes; Smash's perfect shield freezes only the attacker.
+5. **Timing: the blade is fastest at contact, and weight lives before and after.** Kendo defines the strike instant as the last
+   frame before the shinai slows (Murase et al. 2017); in throws the distal peak lands at release (sports biomechanics); anime
+   timing crowds the spacing into the hit (tsume); fighting-game light normals recover in 7-11 frames, heavies 18-24, while ours
+   all land contact at 7-10 frames and recover 14-20 regardless of weight (frame data: SF6 Ryu, GGST Sol). A causal read of a launch is
+   destroyed by about 200 ms of asynchrony (Scholl and Nakayama 2002, dots, not bodies): the victim must answer the blow at once.
+6. **Stylise deliberately, after the body works.** Xrd scales limbs per key and breaks each key on purpose; a key-preserving
+   exaggeration operator scales the motion between fixed keys with one knob (Zamani et al. 2026, arXiv 2610.12316; needs a
+   foot-skate pass); exaggerate inside the space of approved poses (caricature: Hill and Pollick 2000); render-only stretch along
+   velocity (Velocity Skinning, Rohmer et al. 2021).
+
+### 3. What it means for us: the loop is the problem, so the loop is the breakthrough
+
+No single technique fixes our animation; five things in the loop stop it converging: **blind** (the author cannot see the drawn body
+or the reference), **the wrong language** (34 numbers per key instead of intent), **no reference** in view, **a rig that cannot make
+the shapes** (straight spine, no hands or wrists, no head roll, no shoulder reach, no fold floor) and **no safety net** (so every rig
+change risks approved work). The plan rebuilds the loop in that order (BOARD CS-238, CS-207):
+0. **A pose golden** in node: every channel and joint of every clip at full precision, plus locomotion; proves a zero-default change
+   bit for bit (I13).
+1. **Eyes:** one readout per key: posecode text (PoseScript/MotionScript-style), the defect lints above (reach, folds, blade through
+   the body, contact at peak, ABA, balance, foot contact), and the real drawn body (the bowed torso) beside the reference frame.
+2. **Intent:** a move card per move (intent sentence, phases, the driving segment at each key, contact, reach budget: the bible format
+   from N20 and Gibson's constraints-and-wants sheet), compiled by a solver (damped least squares with the closed-form hand inverse
+   already in `veemove.js`, a house-style prior from approved poses: Grochow 2004) into channels. The author writes goals; the
+   solver writes numbers; the readout says what happened.
+3. **Pilot on one rejected move** (Vee's dive), with reference (the user's sketch, the wife's landing drawing, a filmed take),
+   judged by the user side by side with today's.
+4. **Rig:** zero-default channels appended at the end (NET_PROTO bump): a curved spine (Fonseca's expression cord or two interior
+   points; the drawn torso already bows), pelvic tilt with the lean, head roll, shoulder reach, wrist and a few hand shapes, a fold
+   floor and soft reach in ik3.
+5. **Feel layers:** the spring layer for every hero (Clyde's impact bus, lead-compensated so strikes stay sharp), a loaded hold after
+   finishers (body only, any input ends it), contact at peak as a per-strike option, ABCA recoveries, render-only stretch and the
+   one-frame crescent as effects, a per-pose rim light.
+6. **Then the pass** (CS-207), move by move, with the bible per hero.
+
+### 4. The references, one by one (24 studied; the rule each gives)
+
+- **Vee's sprint (Naruto, Zenitsu, the FB-472 images):** the references are three phases, not one pose: a block exit (trunk 55-62° off
+  vertical), top speed (8-14°) and the anime extreme (about 70°, arms trailing). Our procRush leans 36° (`anims.js:431-447`), which
+  is none of them: that is why five rounds of tuning failed. The next sprint round is a choice of phase, then a pose.
+- **Grey's ronin and the Coloso parkour:** line or ball, rarely between; hips about half of standing in lunges, a quarter in folds; lead
+  arm straight with the blade on its line, the rear arm bent or open; the fold needs the curved spine.
+- **Tanjiro against Daki's sashes (the Wall and flurry):** plant the feet for the whole barrage (a flurry that steps reads as a dance);
+  one crouch dial; lay the blade across each blow's line without returning to guard; test the blade leading inside the contact window.
+- **Riot's ABCA:** the recovery C sits below the A-B line, the lowest hips of the move, weapon pulled in; the return is a loop.
+- **Sifu:** three named phases per strike (build-up shows the limb and direction; impact short; release commits and must not retrace).
+- **Victor's Élimination Samouraï:** read through the blade path first, the body answers it; curvature alternates beat to beat (round,
+  arched, upright, round); an anticipation freeze under ~0.15 s.
+- **2B:** long and narrow; upright still torso between hits; heavies get a held top (about 3 f anticipation, 8 f fall, 14 f top) and the
+  body leads the blade by 10-15 f; cancels enter the next clip at the matching phase (one CGWorld example).
+- **Levi and Imai's ODM:** speed is framing (the hero leaves the frame, others stay centred); one load side per move sets the braced
+  knee, pelvis tilt and counter-arm, so nothing mirrors; cuts as parametric arcs and helices.
+- **Clyde's blasts and hook (Doom):** one impulse vector per blast through the joints; the body's answer lags the push (chest, then
+  head); the reel is a velocity the body follows, not keys ("now it just looks like he's farting").
+- **Neferpitou's coil:** a dense triangle (knees splayed, both hands planted, head between the arms), then one long diagonal; check the
+  sheet's time order against the clip.
+- **Finishers (Doom, Sekiro):** one selector (visible state, one press, approach angle) over a few shared actions; finishers v2 is
+  REJECTED and GDD 3.5 (no lock-in) is settled, so this is noted, not proposed.
+- **Fate HF:** Saber Alter against Rider is in Heaven's Feel III (Spring Song), not II (three sources agree); our docs say II.
+- **Most studies ended on one need:** frames from clips the user owns (Neferpitou, Iansan, Cloud's thrust, the AoT cuts), measured by
+  eye and tracker, for study only.
+
+### 5. Smaller facts worth keeping
+- Naming and defining each parameter for an LLM cut its error about 80x in one study (KeyframeFace); PD() takes degrees for only 24 of
+  our 42 channels, so the units themselves mislead the author.
+- A minimum-jerk stroke is at 13% of peak speed by 90% of its duration: our contacts (10-29% of peak) sit exactly there.
+- A blade's tip speeds up 1.5-1.72x when the hand end brakes (Sakai, Budo studies); our blade is pinned to the right hand, so the
+  pommel can't brake.
+- The CMU mocap database allows use in commercial products (credit, no resale) and has swordplay trials; Mixamo is royalty free for
+  games; AMASS, LAFAN1, Bandai Namco's set and SMPL are not commercial.
+- Safari keeps a web page's frame loop at 60 Hz; 120 needs the native shell (QUESTIONS 141).
+- Co-op: the guest sees strikes a one-way latency late and never sees the body react to host-side hits.
+- Hit sounds keyed to a clip wait out the hit-stop (up to 55 ms late on a parry); schedule them on the audio clock.
+
+**Not recommended:** motion matching or learned motion (needs data we don't have and can't ship: LAFAN1, AMASS, Bandai Namco are
+non-commercial); AI video as a key source (strikes the world doesn't answer, limbs that vanish; a previs toy at best); physics-driven
+bodies (Exanima: a physics change broke hundreds of hand-made attacks; the user removed our ragdoll); global limited animation (rule 8;
+Xrd itself keeps the camera smooth while bodies step); blanket verification by Haiku (no signal at volume).
+
+**Not reached (asked of the user, FB-779):** Ghost of Tsushima's "Master of the Katana" (GDC 2021), God of War's "Breathing New Life
+into a Hardened Spartan" (GDC 2019), Taura's NieR:Automata CEDEC 2017 talk, FF7 Remake's CEDEC 2020 character animation talk, Tekken 8's
+CEDEC 2024 animation talk, Sakurai's YouTube episodes on animation, the Line of Action papers (Guay 2013, 2015), SMEAR (2024), Reitsma and
+Pollard 2003, Liu and Popović 2002, Kwon and Lee 2008, Mattesi's FORCE and Williams's Survival Kit, the FB-472 sprint images.

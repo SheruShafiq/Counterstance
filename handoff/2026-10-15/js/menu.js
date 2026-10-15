@@ -1,0 +1,324 @@
+// ─── Counterstance 3D · menus: title, pause, death, victory, options ────────
+// Every overlay is driven the same way by mouse, keyboard or pad: up/down
+// moves between entries, Enter / A selects, Esc / B goes back. The options
+// overlay opens over whichever menu asked for it and returns there.
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+
+const Menu = {
+  cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
+  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu', 'tune', 'try'],
+
+  init() {
+    const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
+    on('m-continue', () => Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))));
+    on('m-story', () => (typeof Descent !== 'undefined' && Descent.on() ? setTimeout(() => { Campaign.start(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame */ } }, 30) : Loading.run(() => Campaign.start()))); // (the descent: no loading veil, the work done under the title's flash; 2026-10-13: "why's there a loading screen")
+    on('m-town', () => Campaign.openLocations());
+    on('m-arcade', () => Loading.run(() => Game.start(Settings.get('arcadeStart'))));
+    on('m-playground', () => Loading.run(() => Game.startPlayground(0)));
+    on('m-hero', () => { Player.setHero(Settings.get('hero') === 'clyde' ? 'vee' : 'clyde', true); this.refreshTitle(); }); // who you play, on the title (the user, 2026-10-12: "Why is there still a setting called play as clyde??"); V in the Playground
+    on('m-coop', () => CoopUI.open());
+    // the title's rows cut to seven (the user, 2026-10-14: "There's far too many I feel like", then "Sounds good"): controls is Settings'
+    // second tab, How it plays its third and a row in pause (where you'd want it mid-fight), the model viewer in pause's ## dev
+    on('p-howto', () => this.howto('pause'));
+    on('h-back', () => this.goBack());
+    $('title').addEventListener('click', () => { if ($('title').classList.contains('splash') && this.ready) this.unsplash(); });
+    on('m-settings', () => this.options('settings'));
+    on('p-resume', () => Game.resume());
+    on('p-restart', () => Game.retry());
+    on('p-options', () => this.options('settings')); // (Settings first: FB-620)
+    on('p-coop', () => CoopUI.open());
+    on('p-quit', () => Game.toTitle());
+    on('p-pg', () => PG.active ? PG.open() : Campaign.openLocations());
+    on('p-news', () => WhatsNew.open()); // (whatsnew.js, CS-232)
+    on('p-watch', () => Theatre.watchLive(10)); on('p-watchfile', () => Theatre.pickFile()); // the replay theatre (theatre.js, CS-232)
+    on('p-bot', () => { Bot.toggle(); Game.resume(); }); // a second player for testing co-op alone (bot.js, CS-232)
+    on('p-report', () => Report.open()); // the fight in numbers (report.js, CS-232)
+    on('p-mixer', () => { Mixer.open(); Game.resume(); }); // the live mixer stays over the game (mixer.js, CS-232)
+    on('p-moment', () => Replay.mark()); // the fight so far, to replay exactly (replay.js, CS-232)
+    on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
+    on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
+    on('d-retry', () => Game.retry());
+    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
+    on('v-title', () => Game.toTitle());
+    on('v-arcade', () => Game.start(Settings.get('arcadeStart')));
+    on('opt-back', () => this.goBack());
+    on('tab-controls', () => this.tab('controls'));
+    on('tab-settings', () => this.tab('settings'));
+    on('bind-reset', () => { Input.resetBinds(); this.renderBinds(); this.msg('Every binding is back to its default.'); });
+    // hovering an entry selects it, so the keyboard picks up where the mouse left off
+    document.addEventListener('mouseover', (e) => { const el = e.target.closest && e.target.closest('.mi, .bind:not(.fixed)'); if (el && this.cur && !this.capturing) el.focus({ preventScroll: true }); });
+    window.addEventListener('contextmenu', (e) => { if (this.cur === 'options') e.preventDefault(); });
+    // the selection is drawn from a class, so it shows even when the window itself isn't focused
+    document.addEventListener('focusin', (e) => { for (const el of document.querySelectorAll('.focus')) el.classList.remove('focus'); if (this.cur && e.target.closest && e.target.closest('.overlay')) e.target.classList.add('focus'); });
+    this.initSettings();
+    this.renderBinds();
+    Title.init(); // the title (CS-202): the solar system and the terminal, over the game; this menu stays its backend
+    this.open('title');
+  },
+  setReady() {
+    this.ready = true; Loading.hide(); // the boot veil lifts, and the title's cut plays
+    if (Net.invited) setTimeout(() => { this.unsplash(); CoopUI.open(); Net.connectRoom(Net.invited).catch((e) => { Net.status = e.message; CoopUI.refresh(); }); CoopUI.refresh(); }, 300); // arrived by an invite link: straight in
+    for (const b of document.querySelectorAll('#title .mi')) b.disabled = false;
+    this.refreshTitle();
+    if (this.cur === 'title') this.focusFirst();
+    setTimeout(() => WhatsNew.atLaunch(), 1200); // what changed since this browser last played (whatsnew.js, CS-232)
+    if (/viewer/.test(location.hash) && DEV_HOST && !Net.invited) setTimeout(() => { this.unsplash(); Viewer.open('title'); }, 200); // counterstance.vercel.app/#viewer: straight to the model viewer
+    else Route.boot(); // #playground/3, #arcade/20 ...: straight into a mode; the agents' profile: straight to the menu (route.js)
+  },
+  refreshTitle() {
+    const save = Campaign.clean(store.get(Campaign.SAVE, null));
+    $('m-continue').hidden = !save;
+    $('m-continue-s').textContent = save ? TOMBAUGH.find((d) => d.id === save.place).name + ' · checkpoint' : '';
+    $('m-story').querySelector('.mi-k').textContent = 'New campaign';
+    $('m-story-s').textContent = 'Chapter 1 · first playable · solo AI partner not built yet';
+    const sw = Settings.get('arcadeStart');
+    $('m-arcade-s').textContent = `Endless waves on one rooftop${sw > 1 ? ` · from wave ${sw}` : ''}${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
+    // The campaign shares checkpoints and district exits; the old rooftop night stays dev-only.
+    const co = typeof Net !== 'undefined' && Net.connected;
+    $('m-story').disabled = !this.ready; $('m-continue').disabled = !this.ready; $('m-town').disabled = !this.ready;
+    if (co) {
+      $('m-story-s').textContent = 'Chapter 1 · play together · both meet at area exits';
+      $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
+    }
+    $('m-hero-s').textContent = Settings.get('hero') === 'clyde' ? 'Clyde · the shotgun, his limbs parry · Enter: play as Vee' : 'Vee · the blade · Enter: play as Clyde';
+    $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
+    Title.refresh();
+  },
+
+  // ── overlays ───────────────────────────────────────────────────────────────
+  open(id) {
+    for (const o of this.OVERLAYS) $(o).hidden = o !== id;
+    this.cur = id; Title.visible(id === 'title');
+    Input.ui = (code) => this.onUi(code);
+    if (id === 'title') this.refreshTitle();
+    if (id === 'pause') {
+      const story = Game.mode === 'story', pg = Game.mode === 'playground', co = typeof Net !== 'undefined' && Net.connected;
+      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
+      $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
+      $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
+      $('p-pg').hidden = !pg && Game.mode !== 'campaign';
+      $('p-pg').querySelector('.mi-k').textContent = PG.active ? 'Go to · fights · powers' : 'Explore Tombaugh';
+      if (Game.mode === 'campaign') { $('p-restart-k').textContent = 'Restart from checkpoint'; $('p-restart-s').textContent = Campaign.def.name; }
+    }
+    UIShell.opened(id); // the menus as tools (shell.js)
+    requestAnimationFrame(() => this.focusFirst());
+  },
+  close() {
+    for (const o of this.OVERLAYS) $(o).hidden = true;
+    this.cur = null; Title.visible(false); UIShell.cur = null; this.cancelCapture(); Input.ui = null;
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  },
+  howto(from) { this.howBack = from; this.open('howto'); }, // How it plays: from Settings' tab or pause, back to it
+  options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
+  goBack() {
+    if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
+    if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
+    if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
+    if (this.cur === 'howto') { this.open(this.howBack || 'title'); return; }
+    if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
+    if (this.cur === 'try') { this.open('pause'); return; }
+  },
+  tab(which) {
+    const c = which === 'controls';
+    $('tab-controls').setAttribute('aria-selected', c); $('tab-settings').setAttribute('aria-selected', !c);
+    $('pane-controls').hidden = !c; $('pane-settings').hidden = c;
+    requestAnimationFrame(() => { const first = this.items()[1]; if (first) first.focus({ preventScroll: true }); });
+    if (UIShell.cur === 'options' && UIShell.file !== (c ? 'keys' : 'settings')) { UIShell.file = c ? 'keys' : 'settings'; UIShell.render(); }
+  },
+  showDead() {
+    const story = Game.mode === 'story';
+    if (Game.mode === 'arcade') { // the run is over (no retrying the wave: the score has to mean something)
+      const co = typeof Net !== 'undefined' && Net.connected, sw = Settings.get('arcadeStart');
+      $('d-h').textContent = co ? `You both fell on wave ${Game.wave}.` : `The run ended on wave ${Game.wave}.`;
+      $('d-streak').textContent = Math.round(Arcade.score).toLocaleString('en-US'); $('d-streak').nextElementSibling.textContent = 'Score';
+      $('d-wall').textContent = Game.wave; $('d-wall').nextElementSibling.textContent = 'Wave reached';
+      $('d-rel').textContent = Combat.best; $('d-rel').nextElementSibling.textContent = 'Best streak';
+      $('d-best').textContent = `Best score: ${Arcade.best.toLocaleString('en-US')}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
+      $('d-retry-k').textContent = `A new run${sw > 1 ? ` from wave ${sw}` : ''}`; $('d-retry-s').textContent = co ? 'For both of you' : '';
+      $('d-top-k').textContent = 'Quit to title';
+      this.open('dead'); return;
+    }
+    $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Counters';
+    $('d-h').textContent = story ? (Level.fight ? `You fell in ${titleCase(NIGHT_ONE.rooms[Level.fight.i].name)}.` : 'You fell between rooms.') : `You fell on wave ${Game.wave}.`;
+    $('d-streak').textContent = Combat.best; $('d-wall').textContent = Combat.stats.bestWall; $('d-rel').textContent = Combat.stats.releases;
+    $('d-best').textContent = `Best streak ever: ${Game.bestStreak}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
+    $('d-retry-k').textContent = story ? 'Retry' : `Retry wave ${Game.wave}`;
+    $('d-retry-s').textContent = story ? (Level.checkpoint > 0 ? `From after ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'From the start of the night') : '';
+    $('d-top-k').textContent = story ? 'Quit to title' : 'From the top';
+    if (Game.mode === 'campaign') { $('d-h').textContent = `You fell in ${Campaign.def.name}.`; $('d-retry-k').textContent = 'Retry checkpoint'; $('d-retry-s').textContent = 'Return to the start of this encounter'; $('d-top-k').textContent = 'Quit to title'; }
+    this.open('dead');
+  },
+  syncSettings() { for (const f of this.syncers || []) f(); }, // after a preset (the touch scheme) changes several at once
+  showVictory() {
+    const t = Math.round(Game.runT), m = Math.floor(t / 60);
+    $('v-time').textContent = `${m}:${String(t % 60).padStart(2, '0')}`;
+    $('v-streak').textContent = Combat.best; $('v-wall').textContent = Combat.stats.bestWall; $('v-rel').textContent = Combat.stats.releases;
+    this.open('victory');
+  },
+
+  // ── navigation ─────────────────────────────────────────────────────────────
+  items() {
+    const root = $(this.cur); if (!root) return [];
+    return [...root.querySelectorAll('.mi, .tabs button, .bind:not(.fixed), #bind-reset, #opt-back, input')].filter((el) => !el.disabled && el.offsetParent !== null);
+  },
+  focusFirst() { const it = this.items(); if (it.length) it[0].focus({ preventScroll: true }); },
+  move(d) {
+    const it = this.items(); if (!it.length) return;
+    let i = it.indexOf(document.activeElement);
+    // in the bindings table, up/down stays in the column you're in
+    const a = document.activeElement;
+    if (a && a.classList.contains('bind')) {
+      const col = a.dataset.dev, rows = it.filter((el) => el.classList.contains('bind') && el.dataset.dev === col);
+      const j = rows.indexOf(a) + d;
+      if (j >= 0 && j < rows.length) { rows[j].focus(); rows[j].scrollIntoView({ block: 'nearest' }); return; }
+    }
+    i = i < 0 ? 0 : clamp(i + d, 0, it.length - 1);
+    it[i].focus(); it[i].scrollIntoView({ block: 'nearest' });
+  },
+  side(d) {
+    const a = document.activeElement;
+    if (!a) return false;
+    if (a.type === 'range') { if (Input.lastDevice === 'pad') { a.value = +a.value + d * +a.step; a.dispatchEvent(new Event('input')); } return Input.lastDevice === 'pad'; }
+    if (a.getAttribute('role') === 'tab') { this.tab(d > 0 ? 'settings' : 'controls'); return true; }
+    if (a.classList.contains('bind')) {
+      const row = a.closest('tr'), other = row && row.querySelector(`.bind:not(.fixed)[data-dev="${a.dataset.dev === 'kb' ? 'pad' : 'kb'}"]`);
+      if (other) other.focus();
+      return true;
+    }
+    return false;
+  },
+  // The splash: the logo, and "press any key". The first key (or click, or button) draws the blade and
+  // opens the menu; it's also the gesture that lets the browser start the sound.
+  unsplash(how) {
+    const t = $('title'); if (!t.classList.contains('splash')) return;
+    t.classList.remove('splash'); Sound.init(); if (Title.on) Title.boot(how); else if (how !== 'route') Sound.titleCut(); // the new title brings its own score (CS-202)
+    if (Touch.on) Touch.fullscreen(); // the first tap on a phone: full screen, sideways
+    requestAnimationFrame(() => this.focusFirst());
+  },
+  onUi(code) {
+    if (!this.ready && this.cur === 'title') return false;
+    if (this.cur === 'title' && Title.on) return Title.ui(code); // the terminal takes the keys and the pad
+    if (UIShell.key(this.cur, code)) return true; // so do the menus' tools (shell.js)
+    if (this.cur === 'title' && $('title').classList.contains('splash')) { if (!code.startsWith('Arrow')) this.unsplash(); return true; }
+    if (this.capturing) { if (code === 'pad:9') { this.cancelCapture(); this.msg('Cancelled.'); } return true; }
+    const up = code === 'ArrowUp' || code === 'pad:12', down = code === 'ArrowDown' || code === 'pad:13';
+    const left = code === 'ArrowLeft' || code === 'pad:14', right = code === 'ArrowRight' || code === 'pad:15';
+    if (up || down) { this.move(up ? -1 : 1); return true; }
+    if (left || right) return this.side(left ? -1 : 1);
+    if (code === 'Enter' || code === 'NumpadEnter' || code === 'Space' || code === 'pad:0') {
+      const a = document.activeElement;
+      if (!a || !$(this.cur).contains(a)) { this.focusFirst(); return true; }
+      if (a.type === 'checkbox') { a.checked = !a.checked; a.dispatchEvent(new Event('change')); return true; }
+      if (a.type === 'range') return false;
+      a.click(); return true;
+    }
+    if (code === 'Escape' || code === 'pad:1') { this.goBack(); return true; }
+    if (code === 'pad:9' && this.cur === 'pause') { Game.resume(); return true; }
+    return false;
+  },
+
+  // ── controls ───────────────────────────────────────────────────────────────
+  renderBinds() {
+    const body = $('binds-body'); body.textContent = '';
+    let grp = null;
+    for (const [a, label, g] of ACTIONS) {
+      if (g !== grp) { grp = g; const tr = document.createElement('tr'); tr.className = 'grp'; tr.innerHTML = `<td colspan="3">${g}</td>`; body.appendChild(tr); }
+      const tr = document.createElement('tr');
+      const name = document.createElement('td'); name.textContent = label; tr.appendChild(name);
+      for (const dev of ['kb', 'pad']) {
+        const td = document.createElement('td'), b = document.createElement('button');
+        b.type = 'button'; b.className = 'bind'; b.dataset.action = a; b.dataset.dev = dev;
+        const fixed = dev === 'pad' && ['fwd', 'back', 'left', 'right', 'camL', 'camR'].includes(a);
+        if (fixed) { b.classList.add('fixed'); b.textContent = ['camL', 'camR'].includes(a) ? 'Right stick' : 'Left stick'; b.tabIndex = -1; }
+        else { b.textContent = Input.label(a, dev); b.setAttribute('aria-label', `${label}, ${dev === 'kb' ? 'keyboard' : 'gamepad'}: ${b.textContent}. Select to change.`); b.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; this.startCapture(b); }); }
+        td.appendChild(b); tr.appendChild(td);
+      }
+      body.appendChild(tr);
+    }
+  },
+  msg(t, warn = false) { const m = $('bind-msg'); m.textContent = t; m.classList.toggle('warn', warn); },
+  startCapture(btn) {
+    this.cancelCapture();
+    const a = btn.dataset.action, dev = btn.dataset.dev, label = ACTIONS.find((q) => q[0] === a)[1];
+    this.capturing = btn; btn.classList.add('wait'); btn.textContent = dev === 'kb' ? 'Press a key…' : 'Press a button…';
+    this.msg(dev === 'kb' ? `${label}: press a key or mouse button. Esc cancels.` : `${label}: press a pad button. Esc or the Menu button cancels.`);
+    const arm = () => {
+      Input.capture = (code) => {
+        const isPad = typeof code === 'number';
+        if (code === 'Escape' || code === PAD_BACK && dev === 'kb') { this.cancelCapture(); this.msg('Cancelled.'); return; }
+        if ((dev === 'kb') === isPad) { arm(); return; } // wrong device: keep waiting
+        if (typeof code === 'string' && code.startsWith('Mouse')) this.swallowUntil = performance.now() + 250;
+        const swapped = Input.bind(dev, a, code);
+        this.capturing = null; this.renderBinds();
+        const again = document.querySelector(`.bind[data-action="${a}"][data-dev="${dev}"]`); if (again) again.focus();
+        this.msg(swapped ? `${label} is now ${Input.label(a, dev)}. ${ACTIONS.find((q) => q[0] === swapped)[1]} took its old binding (${Input.label(swapped, dev)}).` : `${label} is now ${Input.label(a, dev)}.`, !!swapped);
+        Sound.ui();
+      };
+    };
+    arm();
+  },
+  cancelCapture() {
+    Input.capture = null;
+    if (this.capturing) { const b = this.capturing; this.capturing = null; b.classList.remove('wait'); b.textContent = Input.label(b.dataset.action, b.dataset.dev); }
+  },
+
+  // ── settings ───────────────────────────────────────────────────────────────
+  initSettings() {
+    this.syncers = [];
+    const range = (id, key, fmt, apply) => {
+      const el = $('s-' + id), o = $('o-' + id); el.dataset.key = key; // (the settings screen marks what differs from its default: shell.js)
+      el.value = Settings.get(key); o.textContent = fmt(+el.value);
+      this.syncers.push(() => { el.value = Settings.get(key); o.textContent = fmt(+el.value); });
+      el.addEventListener('input', () => { const v = +el.value; o.textContent = fmt(v); if (apply) apply(v); else Settings.set(key, v); });
+    };
+    const check = (id, key) => { const el = $('s-' + id); el.dataset.key = key; el.checked = !!Settings.get(key); el.addEventListener('change', () => Settings.set(key, el.checked)); this.syncers.push(() => { el.checked = !!Settings.get(key); }); };
+    range('sens', 'sens', (v) => `×${v.toFixed(2)}`);
+    const pct = (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`);
+    range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
+    range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
+    check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
+    check('ink', 'inkFrames'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
+    range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
+    range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
+    const tApply = () => Touch.apply();
+    range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
+    check('tvibe', 'tVibe');
+    range('tsize', 'tSize', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tSize', v); tApply(); });
+    range('topa', 'tOpacity', (v) => `${Math.round(v * 100)}%`, (v) => { Settings.set('tOpacity', v); tApply(); });
+    range('tlook', 'tLook', (v) => `×${v.toFixed(2)}`);
+    // the graphics settings (gfx.js, CS-139): a preset, then every knob by hand (moving one makes the preset Custom)
+    range('gpreset', 'gfxPreset', (v) => ['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][v] || 'CUSTOM', (v) => { if (v < 4) Gfx.applyPreset(v); else Settings.set('gfxPreset', 4); });
+    range('resh', 'resH', (v) => RES_NAMES[v] + (RES_H[v] && RES_H[v] > (window.innerHeight || 0) * (window.devicePixelRatio || 1) ? ' (SCREEN)' : ''), (v) => { Settings.set('resH', v); Gfx.applyRes(); });
+    check('dynres', 'dynRes'); range('fpscap', 'fpsCap', (v) => (FPS_CAPS[v] ? `${FPS_CAPS[v]} FPS` : 'OFF'));
+    range('aa', 'aa', (v) => ['OFF', 'MSAA 2×', 'MSAA 4×'][v]); range('bloomq', 'bloomQ', (v) => ['OFF', 'HALF RES', 'FULL RES'][v]);
+    range('vol', 'volume', (v) => `${Math.round(v * 100)}%`, (v) => Sound.setVolume(v));
+    range('shake', 'shake', pct);
+    range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
+    range('fov', 'fov', (v) => `${Math.round(v)}°`);
+    range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Gfx.burnOn(); b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Gfx.burnOn(); Gfx.burnLabel(); }); } // (the shader burn: on unless switched off)
+    check('workers', 'workers'); // (it sat after the comment above until 2026-10-14, so it never ran)
+    range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
+    check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
+    check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
+  },
+};
+// The loading veil (the user, 2026-09-26: on a phone "sometimes the app is obv loading but it looks frozen").
+// Building a level and compiling its shaders holds the page for a moment; the veil is up first, and its bar
+// is a compositor animation, so it keeps moving while the page is busy.
+const Loading = {
+  el() { return document.getElementById('loadveil'); },
+  show(text = 'Loading') { const v = this.el(); if (!v) return; clearTimeout(this.hT); document.getElementById('lv-t').textContent = text; v.hidden = false; v.classList.remove('gone'); },
+  hide() { const v = this.el(); document.body.classList.remove('loading'); if (!v || v.hidden) return; v.classList.add('gone'); clearTimeout(this.hT); this.hT = setTimeout(() => { v.hidden = true; }, 380); },
+  run(fn, text) { // the veil, a beat for it to paint, the work, the shaders compiled, then away
+    this.show(text);
+    setTimeout(() => {
+      try { fn(); try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on the first frame instead */ } }
+      finally { setTimeout(() => this.hide(), 120); }
+    }, 50);
+  },
+};
+function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toUpperCase()); }
