@@ -29,3 +29,4 @@
 - [Everything in git](everything-in-git.md) — every reference/research note/render into the repo the same pass; media in dev/refs/ via LFS; storage cost irrelevant
 - [Approved is a baseline](approved-is-a-baseline.md) — approved = stable, not final; improve it as options beside it, never dull it in place
 - [Search refs before asking](search-refs-before-asking.md) — run node dev/tools/refs.mjs <words> before asking for any reference; build from the user's own sheets first
+- [Transcribe references first](transcribe-references-first.md) — music refs: Demucs + Basic Pitch → notes before composing; measurements alone are not studying
