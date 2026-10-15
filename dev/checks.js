@@ -1309,6 +1309,29 @@ check('theatre', () => {
 });
 
 // CS-234: optional visual motion cannot move the game, stretch bones, accumulate on a held frame, or contaminate a render caller.
+check('motionCapture', async () => {
+  const { startMotionCapture, markMotion } = await import('/dev/motion-capture.js');
+  const saved = Variant.v, draw = Game.draw, bad = []; let capture;
+  try {
+    Variant.v = { ...saved, embodiedMotion: 'B' }; const P = fresh(); P.setHero('vee', true);
+    P.state = 'free'; P.onGround = true; P.anim.proc = null; P.anim.clip = null; copyPose(A.STANCE, P.anim.pose); solveRig(P, P.J);
+    Embodied.step(P, 0); Embodied.receive(P, 1, 0, 2, .8); Embodied.step(P, 1 / 60);
+    const raw = JSON.stringify(P.anim.pose), joints = JSON.stringify(P.J), state = [P.x, P.y, P.z, P.hp, P.anim.clipT].join();
+    capture = startMotionCapture({ maxFrames: 2, maxActors: 1 }); markMotion('precision probe'); Game.draw(0);
+    if (JSON.stringify(P.anim.pose) !== raw || JSON.stringify(P.J) !== joints || [P.x, P.y, P.z, P.hp, P.anim.clipT].join() !== state) bad.push('capture changed gameplay');
+    const first = P.anim.pose.rR; P.anim.pose.rR += 1e-9; Game.draw(0); P.anim.pose.rR = first; Game.draw(0);
+    const out = capture.stop(), a = out.frames[0].actors[0], b = out.frames[1].actors[0];
+    if (a.authoredPose.rR !== first || b.authoredPose.rR !== first + 1e-9) bad.push('precision lost or snapshots alias live state');
+    if (!a.visualLayer || JSON.stringify(a.visualPose) === JSON.stringify(a.authoredPose)) bad.push('visual layer not recorded');
+    if (!a.gameplayJoints.haR || !a.visualJoints.haR || a.figureMatrixWorld.length !== 16) bad.push('joint/figure context missing');
+    if (out.frames.length !== 2 || out.droppedFrames !== 1 || out.frames[0].label !== 'precision probe') bad.push('bounded capture or labels wrong');
+    if (out.errors.length || !out.restored || Game.draw !== draw || capture.stop() !== out) bad.push('capture cleanup failed');
+    capture = startMotionCapture({ maxFrames: 1 }); try { try { throw Error('scenario failed'); } finally { capture.stop(); } } catch (e) { if (e.message !== 'scenario failed') throw e; }
+    if (Game.draw !== draw) bad.push('exception cleanup failed');
+  } finally { if (capture) capture.stop(); Variant.v = saved; Embodied.reset(); }
+  return { ok: !bad.length, detail: bad.join(' · ') || 'full-precision separate pose/joint snapshots; no gameplay mutation; bounded recording; hooks restored' };
+});
+
 check('embodiedGate', () => {
   const was = DEV_HOST, saved = Variant.v, bad = [];
   try {

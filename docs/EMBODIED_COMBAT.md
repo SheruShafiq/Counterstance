@@ -18,7 +18,7 @@ npm run dev
 
 Open `http://localhost:8770/#playground/9`. Node/npm are prerequisites; setup installs the pinned project dependencies and Chromium. Full `npm run setup` is only needed for reference-tracking tools. Read `docs/guide/testing.md` for other platforms and browser settings. Developer mode is automatic on localhost; on the hosted game use `#dev` and the existing developer password. Do not disable Vercel protection or commit credentials.
 
-**State that does not travel:** option picks and votes are browser-local; select them again. Generated screenshots, raw check logs and recordings in ignored `dev/shots/` are not Git evidence; the scripts below regenerate them. Historic `node_modules` symlinks and temporary indices must not be copied. The feature code, scenarios, tests, measured summaries and remaining decisions are tracked. Other sessions’ unfinished files are outside this handoff and must be committed by their owners before the laptop is lost.
+**State that does not travel:** option picks and votes are browser-local; select them again. Generated screenshots, raw check logs and recordings in ignored `dev/shots/` are not Git evidence; the scripts below regenerate them. Historic `node_modules` symlinks and temporary indices must not be copied. The feature code, scenarios, tests, measured summaries and remaining decisions are tracked. Other sessions’ unfinished files are preserved separately under `handoff/2026-10-15/` by main’s machine-move pass; compare those held copies against current main and merge only their new lines. Never copy an old whole file over the integrated code. References now live in `dev/refs/` via Git LFS; see its README for fetching the large files.
 
 ## Review checklist and the question, in plain English
 
@@ -53,7 +53,7 @@ The full check includes the embodied co-op script; the standalone command is use
 
 ## Remaining work, in order
 
-1. **Make the current motion observable in play.** Extend the existing harness/Replay evidence with full-precision authored/gameplay/rendered pose capture, phase and frame spacing, feet and weapon paths, and target context. This complements CS-238’s pose golden and reference/body viewer; do not build another viewer or a second authored-clip solver. Prove one cut, a parry and a Clyde transition first.
+1. **Make the current motion observable in play (first pass built 2026-10-15; see Motion evidence below).** Extend the existing harness/Replay evidence with full-precision authored/gameplay/rendered pose capture, phase and frame spacing, feet and weapon paths, and target context. This complements CS-238’s pose golden and reference/body viewer; do not build another viewer or a second authored-clip solver. Prove one cut, a parry and a Clyde transition first.
 2. **Paired contact.** Within the existing bounded visual layer, explore both wrists meeting at a guard/parry. Preserve attack identity, cancellation, air ownership and hit rules; prove host/guest receive exactly one correction. Do not extend support to every clip before the user reviews Grounded versus Elastic.
 3. **Primary impact coordination.** Build on the shared contact and existing parry priority; join CS-239’s one event/table design rather than create a second impact bus. Preserve the approved ring, darkness and freeze cap. New voices need level and masking checks.
 4. **Environment beyond fragments.** Join CS-239/Props/Breakables for intact-prop transfer and synchronized mechanisms, with the host authoritative. Keep this separate from cosmetic rubble; preserve approved tumbling and throws. The proposal needs its gameplay scope settled before turning on damage chains.
@@ -127,7 +127,7 @@ Expand support/contact contracts only after playing Grounded versus Elastic. Bro
 
 ## Posing tooling proposal retained — 2026-10-14
 
-Proposal only, not implemented here. Main now tracks **CS-238**, the posing tools before animation polish; extend that work rather than create another lab. Its mannequin/reference/silhouette comparison, measured craft checks and intent posing are complementary to this proposed runtime evidence:
+The runtime capture portion is implemented below (2026-10-15); the broader authoring/viewer work remains a proposal. Main now tracks **CS-238**, the posing tools before animation polish; extend that work rather than create another lab. Its mannequin/reference/silhouette comparison, measured craft checks and intent posing are complementary to this proposed runtime evidence:
 
 - Capture authored, gameplay and final rendered poses together, with the opponent, feet, weapon paths and play camera. Show which layer caused a difference; auto-frame the subjects.
 - Label intent: support foot, hips/chest/blade lead, free-hand clearance and silhouette. A bounded solver should export ordinary editable keys and explain conflicting goals.
@@ -155,3 +155,20 @@ Final sync note: main’s `81ade25..153a528` changes contain music tools, docume
 ## Main migration verification — 2026-10-15
 
 Combined staged tree through main `0f6f4d2`: **95 passed, 3 warnings, 0 failures** (293.3 s), including all four real local WebRTC scripts and packaged startup. The new `embodiedGate` check proves saved non-default choices cannot enable these experiments in public mode and remain available in developer mode. Warnings are the existing clip reach, documentation size and sound-count baseline. Main’s following `8464e97` adds transcription tooling/setup and regenerated news only; no game logic changed. Physical-phone/Safari, WAN and feel remain unverified.
+
+## Motion evidence, first continuation after the merge — 2026-10-15
+
+`dev/tools/motion-capture.mjs` wraps any existing harness scenario at the actual draw boundary. It writes full-precision JSON plus a readable Markdown index: evaluated authored pose, gameplay joints, visual pose/joints, source keys for observed clips, clip/overlay clocks, attack windows, support/contact state and target IDs, camera and figure transform. Frames have stable indices and optional segment labels; the report lists transitions, changed channels and weapon/foot spacing. It does not evaluate a second rig or change a live move.
+
+```sh
+node dev/tools/motion-capture.mjs dev/scenarios/motion-review.js --arg mode=A --out dev/shots/motion_review_A
+node dev/tools/motion-capture.mjs dev/scenarios/motion-review.js --arg mode=B --out dev/shots/motion_review_B
+```
+
+Read the `.md` first, then the exact frames in `.json` and the matching `motion_review_vee_A/B.png` and `motion_review_clyde_A/B.png` sheets. The sample uses normal inputs, guards/AI/cooldowns, Vee’s cut and three ordinary parry answers, then Clyde’s idle/run/jump/landing/fire transitions. Alternate cameras are set only for zero-time review draws and restored before play. Any existing scenario can be captured; `markMotion()` from `dev/motion-capture.js` gives sections names. Default bounds are 1,800 frames and four actors (the local player plus nearest enemies); `--max-frames`/`--max-actors` adjust them. Omitted observations, dropped frames and capture errors are explicit. A failed scenario still saves its partial report and exits with failure; hooks are restored in `finally`.
+
+This is evidence for CS-238, **not its full-precision regression golden or body/reference viewer**. The visual joints are the figure’s inputs, not the final curved mesh; figure transforms are recorded separately. Partner puppets, cloth vertices, audio waveforms and GPU output are not captured. Contact markers are authored timing, not proof of collision. Feet moving in world space can mean walking, not slipping. Fixed harness frame spacing is not phone performance. Persistent gameplay changes, paired contact and the other remaining work above are still open.
+
+Motion capture verification: the A and B runs each record **714 draw calls**, no dropped frames/actors and no errors. A records **zero** changed visual-pose frames; B records **488**, maximum wrist displacement **6.094 cm**, and 15 observed clip definitions with source keys. Both produce the same final health, ammo, state and position; the same B script without recording produces the same final result. Three ordinary parries answer. Viewed the real-body sheets from two genuinely different cameras; the camera returns to its original pose before play. The report indexes the layer differences; it is not an approval of the poses. The focused check also proves 1e-9 channel changes survive capture, snapshots do not alias live state, the recorder does not mutate gameplay, bounds are enforced, and normal/error cleanup restores the draw hook.
+
+Full suite after the motion tooling: **96 passed, 3 existing warnings, 0 failures** (153.6 s), including packaged startup and all four local co-op scripts. No runtime animation clip or game rule changed in this continuation.

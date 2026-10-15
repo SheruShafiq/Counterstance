@@ -222,3 +222,7 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 - **Cached sounds render in the background** (CS-183): a sound's first call plays live while its takes render, and the render only finishes between `__run` calls (it's async). To measure the cached path, `await Sound.prebake([...])` first. The bake rolls its own dice, so it never shifts the game's random sequence.
 - **A Playground restart doesn't reset everything** (`node dev/check.mjs --only restart` lists it: `Player.backstep`, `parryVar`, `hitTick`...). A repeatable test resets those (`fresh()` in `dev/checks.js` does).
 - Phone checks: `resize_window` with the mobile preset emulates touch. `Touch.on`, `R.renderer.getPixelRatio()` and `Touch.dynScale` tell you what the phone gets. Reset to desktop when done.
+
+## Runtime motion evidence (CS-234/238, 2026-10-15)
+
+`node dev/tools/motion-capture.mjs dev/scenarios/motion-review.js --arg mode=B --out dev/shots/motion_review_B` runs an ordinary-play scenario through the same harness and browser door, saving exact authored/gameplay/visual pose data and a readable frame index. Use `--arg mode=A` for the baseline. It accepts any existing scenario; bounds default to 1,800 frames and four actors and are reported explicitly. The sample also draws both heroes from two sides, with frame numbers linking sheets to JSON. See `docs/EMBODIED_COMBAT.md`, “Motion evidence”, for fields, limits and next work. This complements the clip tools; it is neither a second viewer nor a frame-rate benchmark.
