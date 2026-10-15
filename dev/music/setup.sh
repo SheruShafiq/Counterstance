@@ -74,6 +74,7 @@ say "7/8 more instruments: the Salamander grand piano, a sampled 1977 Rhodes (jR
 [ -d "$BANKS/dirt-samples/.git" ] || git clone -q --depth 1 https://github.com/tidalcycles/Dirt-Samples.git "$BANKS/dirt-samples"
 [ -d "$BANKS/salamander/.git" ] || git clone -q --depth 1 https://github.com/sfzinstruments/SalamanderGrandPiano.git "$BANKS/salamander"   # a grand piano, CC-BY 3.0 (Alexander Holm), 1.4 GB via LFS
 MUSIC_BANKS="$BANKS" "$ROOT/dev/.venv/bin/python" "$ROOT/dev/music/kits.py"
+MUSIC_BANKS="$BANKS" "$ROOT/dev/.venv/bin/python" "$ROOT/dev/music/strings_modern.py"   # VSCO strings without their slow swell
 
 say "8/8 check"
 fluidsynth --version | head -1

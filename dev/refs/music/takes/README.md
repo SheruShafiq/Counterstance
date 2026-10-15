@@ -6,3 +6,4 @@ size 823
 | audition-samples.mp3 (.txt) | the jRhodes3c Rhodes, then the 808, club and industrial kits | 2026-10-15 |
 | sketch-1..8.mp3 | sketches.mjs (eight melodies on the user's palette: grand piano, solo violin, heavy strings, 808/club, a sub) | 2026-10-15 |
 | violins.mp3 (.txt) | violins.mjs: sketch 6's hymn seven ways (solo, section held, spiccato, marcato, with cellos, tremolo, violas and cellos) | 2026-10-15 |
+| violins-before-after.mp3 (.txt) | ways A, B, E before and after the fixes measured from the user's twelve tracks | 2026-10-15 |

@@ -89,6 +89,8 @@ n = max(len(y) for _, y in tracks) + int(SR * hall.get('rt60', 2.8) * 1.3)
 ir = impulse(hall.get('rt60', 2.8), hall.get('predelay', 0.025)); wet = hall.get('wet', 0.32)
 stems = {}
 for t, y in tracks:
+    if t.get('width') is not None:  # stereo width: scale the side; VSCO's sections measured 0.9–1.26 side/mid with the channels out of phase, the references 0.26–0.63 (2026-10-15)
+        mid = y.mean(axis=1); side = (y[:, 0] - y[:, 1]) / 2 * t['width']; y = np.stack([mid + side, mid - side], 1)
     g = 10 ** (t.get('gain_db', 0) / 20); p = (t.get('pan', 0) + 1) * np.pi / 4  # constant-power pan
     dry = np.zeros((n, 2)); dry[:len(y), 0] = y[:, 0] * g * np.cos(p) * 1.414; dry[:len(y), 1] = y[:, 1] * g * np.sin(p) * 1.414
     s = t.get('send', 0.3)

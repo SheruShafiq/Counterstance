@@ -7,7 +7,7 @@ effects stay synthesized in `js/audio.js`.
 | File | What |
 |---|---|
 | `score.mjs` | The shared tools: notation (`"E5:3 B4:1 \| B5:4"`), chords (`Emadd9`, `Cmaj7`, `Dsus2`...), tracks, MIDI, the render |
-| `mix.py` | The mixer: each track's level, pan, EQ, gate, tape stop and sidechain ducking (`duck: { by: 'dr', db: 6 }`), one hall (no lows sent into it), glue compression on the mix, a stem per layer |
+| `mix.py` | The mixer: each track's level, pan, EQ, gate, tape stop, sidechain ducking (`duck: { by: 'dr', db: 6 }`) and stereo width (`width: 0.45`), one hall (no lows sent into it), glue compression on the mix, a stem per layer |
 | `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse, the drone, the machine arpeggio, doom, electronic drums, a sliding reese bass |
 | `vst.py` | Plays a track through a VST3 instrument, headless (pedalboard): Surge XT and its 3,500 patches, by name. A track `{ synth: 'Surge XT', patch: 'Basses/Bass 3' }` |
 | `kits.py` | Drum kits (808, club, industrial) as .sfz from TidalCycles' Dirt-Samples: `{ sfz: 'dirt-samples/kits/club.sfz' }`; a sampled Rhodes: `{ sfz: 'jrhodes3c/jRhodes3c-looped-flac-sfz/_jRhodes-stereo-looped.sfz' }` |
@@ -24,6 +24,8 @@ effects stay synthesized in `js/audio.js`.
 | `ushio.mjs` | Ten different title melodies in Devilman Crybaby's measured style (RESEARCH "Devilman Crybaby's score, measured") |
 | `sketches.mjs` | Eight melody sketches on the user's palette ("Drums, Piano, Violin, and heavy strings"): the tunes the only thing that changes |
 | `violins.mjs` | One melody, seven string sounds at equal loudness, to find "the kinda violin I like" |
+| `production.py` | Measures production and performance (loudness, density, stereo width, presence and air, attack, room, vibrato, swells) against references |
+| `strings_modern.py` | VSCO sustain strings that speak at once (`vsco2/modern/*.sfz`): each sample started where it reaches 60% of its peak |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
 | `style-profile.py` | A composer's style across many tracks' `--deep` measurements: what holds (the DNA) and what varies |
