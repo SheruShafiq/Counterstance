@@ -9,6 +9,10 @@
 //   a chrono     many frames in one picture, Marey's chronophotography: silhouettes tinted by time (early pale, late dark) or the night's
 //                light added up like a long exposure, with the paths of the tip, the hands, the feet and the hips at every 1/60 s (their
 //                spacing is the speed) and the hits ringed: the arcs, the timing and the contacts in one look
+//   the timeline every frame of a take as one chart, for the impact: the blade's speed in the world and across the player's screen,
+//                the body's, the hits and the freezes, every sound and effect as it fires, the camera's shake and kick, the victim's state
+//   the victim   the nearest enemy's body recorded too: the chrono traces it, the timeline reads its reaction
+//   the weight   the centre of mass every frame (Dempster's fractions): its path on the chrono, its place over the feet in the words
 //   the keys     the frames worth looking at, found by the motion: the start, the body's stillest moments (extremes and holds), the
 //                blade's fastest frame, every hit, the end
 // Everything returns plain data; pictures go to dev/shots/eye_*.png through the harness server's POST /shot.
@@ -16,6 +20,13 @@
 (() => {
   const V3 = THREE.Vector3, JN = ['hip', 'neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'tip', 'pom', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL'];
   const STOP = { stop: true }, nameOf = (c) => { if (!c) return null; for (const k in A) if (A[k] === c) return k; return '?'; };
+  const SKIP = new Set(['init', 'reset', 'update', 'sync', 'realTick', 'weldStep', 'drawArcs', 'p', 'quad', 'beamQuad', 'add', 'clear', '_measure', 'get', 'set', 'say']);
+  const log = (kind, name) => { const t = window.Eye && Eye.cur; if (t && !t.done) (Eye.ev || (Eye.ev = [])).push(kind + ':' + name); };
+  const wrap = (obj, kind, keys) => { if (!obj || obj.__eyeWrapped) return; obj.__eyeWrapped = true; for (const k of keys || Object.keys(obj)) { const f = obj[k]; if (typeof f !== 'function' || SKIP.has(k)) continue; obj[k] = function (...a) { log(kind, k); return f.apply(this, a); }; } };
+  wrap(FX, 'fx'); wrap(Sound, 'sound'); wrap(Cam, 'cam', ['addTrauma', 'kickDir', 'snapKick', 'tilt', 'punchIn']); wrap(Time, 'time', ['freeze', 'slowmo']);
+  if (Sound.say && !Sound.say.__eye) { const sy = Sound.say; Sound.say = function (n, ...a) { log('sound', n); return sy.call(this, n, ...a); }; Sound.say.__eye = true; } // (the named sounds: the name is the event)
+  const DEMP = [[0.5, 'hip', 'neck'], [0.08, 'head'], [0.028, 'shR', 'elR'], [0.028, 'shL', 'elL'], [0.022, 'elR', 'haR'], [0.022, 'elL', 'haL'], [0.1, 'hpR', 'knR'], [0.1, 'hpL', 'knL'], [0.06, 'knR', 'ftR'], [0.06, 'knL', 'ftL']];
+  const comOf = (J) => { const c = [0, 0, 0]; for (const [w, a, b] of DEMP) for (let i = 0; i < 3; i++) c[i] += w * (b ? (J[a][i] + J[b][i]) / 2 : J[a][i]); return c; };
   const E = window.Eye = {
     takes: {}, cur: null, frame: 0, stopAt: -1, onFrame: null,
     // ── a take ──
@@ -43,7 +54,17 @@
       const P = Player, J = P.J, p = P.anim.pose, j = {};
       for (const k of JN) j[k] = [J[k].x, J[k].y, J[k].z];
       const hit = Time.hitstop > 0 && !(t.frames.length && t.frames[t.frames.length - 1].stop > 0);
-      t.frames.push({ f: this.frame, x: P.x, y: P.y, z: P.z, yaw: P.yaw, vx: P.vx, vz: P.vz, vy: P.vy, state: P.state, clip: nameOf(P.anim.clip), clipT: P.anim.clipT || 0, stop: Time.hitstop, hit, j, pose: Object.fromEntries(CHANNELS.map((c) => [c, p[c]])), foes: Enemies.list.filter((e) => e.alive).map((e) => [e.x, e.y, e.z]) });
+      // what the player sees: the blade and the body through the game's own camera this frame (screen heights: 1 = the screen's height)
+      const gl = document.getElementById('gl'), sc = (v) => { const q = v.clone().project(R.camera); return [(q.x + 1) / 2 * gl.width / gl.height, (1 - q.y) / 2, q.z]; };
+      const screen = { tip: sc(J.tip), hip: sc(J.hip), head: sc(J.head), ft: sc(J.ftR.y < J.ftL.y ? J.ftR : J.ftL) };
+      // the victim: the nearest enemy alive, its body if it has one
+      let foe = null, bd = 64; for (const e of Enemies.list) { if (!e.alive) continue; const d = (e.x - P.x) ** 2 + (e.z - P.z) ** 2; if (d < bd) { bd = d; foe = e; } }
+      const fj = foe && foe.J ? Object.fromEntries(['hip', 'neck', 'head', 'haR', 'haL', 'ftR', 'ftL'].map((k) => [k, [foe.J[k].x, foe.J[k].y, foe.J[k].z]])) : null;
+      t.frames.push({ f: this.frame, x: P.x, y: P.y, z: P.z, yaw: P.yaw, vx: P.vx, vz: P.vz, vy: P.vy, state: P.state, clip: nameOf(P.anim.clip), clipT: P.anim.clipT || 0, stop: Time.hitstop, slow: Time.scale, hit, j, com: comOf(j), screen,
+        cam: { trauma: Cam.trauma, punch: Cam.punch || 0, kick: Cam.kick ? Cam.kick.length() : 0, roll: Cam.roll || 0, fov: R.camera.fov },
+        foe: foe ? { type: foe.type || foe.cfg?.name || '?', state: foe.state, hp: foe.hp, x: foe.x, y: foe.y, z: foe.z, j: fj } : null,
+        ev: [...new Set(this.ev || [])], pose: Object.fromEntries(CHANNELS.map((c) => [c, p[c]])), foes: Enemies.list.filter((e) => e.alive).map((e) => [e.x, e.y, e.z]) });
+      this.ev = [];
     },
     // record a take (script: a function or its source); returns its summary
     take(name, opts, script) {
@@ -130,15 +151,16 @@
       else { R.bg.set('#ffffff'); R.scene.overrideMaterial = this.black || (this.black = new THREE.MeshBasicMaterial({ color: 0x000000 })); t.bloom = R.bloom; t.bloom.enabled = false; R.bloom = { enabled: true }; }
     },
     // the frame drawn now, from the camera set: a copy of the GL canvas (it's cleared once shown, so it's copied before anything awaits)
-    grab() { Game.draw(0); const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = gl.width; c.height = gl.height; c.getContext('2d').drawImage(gl, 0, 0); return c; },
+    // fx false: the effects and the blade's smear left out (R.render shows the effects' group every frame, so it's scaled to nothing instead)
+    grab(fx = true) { const off = fx ? [] : [R.fxGroup, Player.smear && Player.smear.mesh].filter(Boolean); for (const o of off) o.scale.setScalar(1e-6); Game.draw(0); for (const o of off) o.scale.setScalar(1); const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = gl.width; c.height = gl.height; c.getContext('2d').drawImage(gl, 0, 0); return c; },
     px(v) { const gl = document.getElementById('gl'), p = v.clone().project(R.camera); return [(p.x + 1) / 2 * gl.width, (1 - p.y) / 2 * gl.height, p.z]; },
     save(c, name) { return fetch('/shot?name=' + encodeURIComponent('eye_' + name), { method: 'POST', body: c.toDataURL('image/png') }).then(() => `dev/shots/eye_${name}.png`); }, // (the server keeps only a file's base name)
     crop(c, box, size) { const [x0, y0, x1, y1] = box, w = x1 - x0, h = y1 - y0, k = size / Math.max(w, h), o = document.createElement('canvas'); o.width = Math.round(w * k); o.height = Math.round(h * k); o.getContext('2d').drawImage(c, x0, y0, w, h, 0, 0, o.width, o.height); return o; },
     // the joints' box on screen for these frames, padded
-    box(name, frames, pad = 0.12) { const t = this.takes[name], gl = document.getElementById('gl'); let a = [1e9, 1e9, -1e9, -1e9]; for (const f of frames) { const fr = t.frames[f]; for (const k of JN) { const [x, y] = this.px(new V3(...fr.j[k])); a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; } } const w = a[2] - a[0], h = a[3] - a[1], p = Math.max(w, h) * pad + 30; return [Math.max(0, a[0] - p), Math.max(0, a[1] - p * 1.6), Math.min(gl.width, a[2] + p), Math.min(gl.height, a[3] + p)]; },
+    box(name, frames, pad = 0.12) { const t = this.takes[name], gl = document.getElementById('gl'); let a = [1e9, 1e9, -1e9, -1e9]; const take = (v) => { const [x, y, z] = this.px(new V3(...v)); if (z > 1) return; a = [Math.min(a[0], x), Math.min(a[1], y), Math.max(a[2], x), Math.max(a[3], y)]; }; for (const f of frames) { const fr = t.frames[f]; for (const k of JN) take(fr.j[k]); if (fr.foe && fr.foe.j && this.withFoe) for (const k in fr.foe.j) take(fr.foe.j[k]); } const w = a[2] - a[0], h = a[3] - a[1], p = Math.max(w, h) * pad + 30; return [Math.max(0, a[0] - p), Math.max(0, a[1] - p * 1.6), Math.min(gl.width, a[2] + p), Math.min(gl.height, a[3] + p)]; },
     label(g, lines, x = 10, y = 22, dark = false) { g.font = '600 15px monospace'; for (const [i, l] of lines.entries()) { g.fillStyle = dark ? 'rgba(255,255,255,0.75)' : 'rgba(0,0,0,0.55)'; const w = g.measureText(l).width; g.fillRect(x - 4, y - 15 + i * 19, w + 8, 19); g.fillStyle = dark ? '#111' : '#fff'; g.fillText(l, x, y + i * 19); } },
     // ── one frame, several cameras: { frames: [f...], cams: [...], back, size } → one picture per frame (the cameras side by side)
-    async shots(name, { frames, cams = ['play', 'side', 'front'], back = 'night', size = 520, label = true, out = name + '_shots' } = {}) {
+    async shots(name, { frames, cams = ['play', 'side', 'front'], back = 'night', size = 520, label = true, fx = back !== 'silhouette', out = name + '_shots' } = {}) {
       const t = this.takes[name], rows = [], keys = new Map(this.keys(name).map((k) => [k.f, k.why]));
       const cms = cams.map((c) => typeof c === 'string' && c === 'play' ? { play: true } : this.camFor(name, [frames[0]], c, true));
       this.visit(name, frames, (f) => {
@@ -146,7 +168,7 @@
         cms.forEach((cm, i) => {
           this.restore(k0); if (cm.play) this.back('night'); else this.back(back);
           if (!cm.play) { const c2 = this.camFor(name, [f], cams[i]); this.aim(c2, fr); }
-          const img = this.grab(); const bx = cm.play ? (() => { const [x, y] = this.px(new V3(...fr.j.hip)), s = 520; return [x - s / 2, y - s * 0.62, x + s / 2, y + s * 0.38]; })() : this.box(name, [f]);
+          const img = this.grab(cm.play ? true : fx); const bx = cm.play ? (() => { const [x, y] = this.px(new V3(...fr.j.hip)), s = 520; return [x - s / 2, y - s * 0.62, x + s / 2, y + s * 0.38]; })() : this.box(name, [f]);
           row.push(this.crop(img, bx, size));
         });
         this.back('night'); this.restore(k0); rows.push({ f, row });
@@ -160,12 +182,12 @@
     },
     // ── many frames in one picture ──
     // { from, to, every, cam, back: 'silhouette' | 'night', follow, trace: [...joints], size }
-    async chrono(name, { from = 0, to = Infinity, every = 3, cam = 'plane', back = 'silhouette', follow = false, trace = ['tip', 'haR', 'haL', 'ftR', 'ftL', 'hip'], size = 1100, out } = {}) {
+    async chrono(name, { from = 0, to = Infinity, every = 3, cam = 'plane', back = 'silhouette', follow = false, trace = ['tip', 'haR', 'haL', 'ftR', 'ftL', 'com', 'foe'], size = 1100, fx = back !== 'silhouette', foe = true, out } = {}) {
       const t = this.takes[name], last = Math.min(to, t.frames.length - 1), frames = []; for (let f = from; f <= last; f += every) frames.push(f); if (frames[frames.length - 1] !== last) frames.push(last);
       const all = []; for (let f = from; f <= last; f++) all.push(f);
       const cm = this.camFor(name, follow ? [frames[0]] : all, cam, follow);
       // the frame's box: every joint of every frame through this camera
-      this.aim(cm, t.frames[frames[0]]); const box = follow ? this.box(name, [frames[0]], 0.5) : this.box(name, all);
+      this.aim(cm, t.frames[frames[0]]); this.withFoe = foe && !follow; const box = follow ? this.box(name, [frames[0]], 0.5) : this.box(name, all); this.withFoe = false;
       const gl = document.getElementById('gl'), acc = document.createElement('canvas'); acc.width = gl.width; acc.height = gl.height; const ag = acc.getContext('2d');
       const sil = back === 'silhouette'; ag.fillStyle = sil ? '#fff' : '#000'; ag.fillRect(0, 0, acc.width, acc.height);
       const A0 = sil ? ag.getImageData(0, 0, acc.width, acc.height) : null, n = frames.length;
@@ -173,7 +195,7 @@
       let finalImg = null;
       this.back(back);
       this.visit(name, frames, (f) => {
-        const fr = t.frames[f], k0 = this.keep(); this.aim(cm, fr); const img = this.grab(), u = n > 1 ? frames.indexOf(f) / (n - 1) : 1; this.restore(k0);
+        const fr = t.frames[f], k0 = this.keep(); this.aim(cm, fr); const img = this.grab(fx), u = n > 1 ? frames.indexOf(f) / (n - 1) : 1; this.restore(k0);
         if (f === last) finalImg = img;
         if (sil) { const d = img.getContext('2d').getImageData(0, 0, img.width, img.height).data, o = A0.data, [r, g2, b] = tint(u), al = 0.38 + 0.4 * u;
           for (let i = 0; i < d.length; i += 4) { const lum = (d[i] + d[i + 1] + d[i + 2]) / 3; if (lum < 128) { o[i] = o[i] * (1 - al) + r * al; o[i + 1] = o[i + 1] * (1 - al) + g2 * al; o[i + 2] = o[i + 2] * (1 - al) + b * al; } } }
@@ -184,16 +206,49 @@
         const d = finalImg.getContext('2d').getImageData(0, 0, finalImg.width, finalImg.height).data, o = ag.getImageData(0, 0, acc.width, acc.height); for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 128) { o.data[i] = o.data[i + 1] = o.data[i + 2] = 0; } ag.putImageData(o, 0, 0); }
       else { ag.globalAlpha = 0.85; ag.drawImage(finalImg, 0, 0); ag.globalAlpha = 1; }
       // the paths: every frame of the span, a dot per 1/60 s (the spacing is the speed), the hits ringed, the drawn frames numbered at the head
-      const COL = { tip: '#ffb000', haR: '#ff3b3b', haL: '#2f8bff', ftR: '#ff8a8a', ftL: '#8ac2ff', hip: sil ? '#2a2' : '#5f5', head: '#c0f' };
+      const COL = { tip: '#ffb000', haR: '#ff3b3b', haL: '#2f8bff', ftR: '#ff8a8a', ftL: '#8ac2ff', hip: sil ? '#2a2' : '#5f5', head: '#c0f', com: '#a020f0', foe: '#8b0000' };
+      const at = (fr, k) => k === 'com' ? fr.com : k === 'foe' ? (fr.foe && fr.foe.j ? fr.foe.j.hip : null) : fr.j[k];
       this.aim(cm, t.frames[last]);
       for (const k of trace) { ag.strokeStyle = COL[k] || '#f0f'; ag.fillStyle = COL[k] || '#f0f'; ag.lineWidth = 1.6; ag.beginPath();
-        all.forEach((f, i) => { const fr = t.frames[f]; if (cm.follow) this.aim(cm, fr); const [x, y] = this.px(new V3(...fr.j[k])); i ? ag.lineTo(x, y) : ag.moveTo(x, y); }); ag.stroke();
-        for (const f of all) { const fr = t.frames[f]; if (cm.follow) this.aim(cm, fr); const [x, y] = this.px(new V3(...fr.j[k])); ag.beginPath(); ag.arc(x, y, frames.includes(f) ? 3.4 : 2, 0, Math.PI * 2); ag.fill(); if (fr.hit) { ag.lineWidth = 2.5; ag.beginPath(); ag.arc(x, y, 11, 0, Math.PI * 2); ag.stroke(); ag.lineWidth = 1.6; } } }
+        let on = false; all.forEach((f) => { const fr = t.frames[f], v = at(fr, k); if (!v) { on = false; return; } if (cm.follow) this.aim(cm, fr); const [x, y] = this.px(new V3(...v)); on ? ag.lineTo(x, y) : ag.moveTo(x, y); on = true; }); ag.stroke();
+        for (const f of all) { const fr = t.frames[f], v = at(fr, k); if (!v) continue; if (cm.follow) this.aim(cm, fr); const [x, y] = this.px(new V3(...v)); ag.beginPath(); ag.arc(x, y, frames.includes(f) ? 3.4 : 2, 0, Math.PI * 2); ag.fill(); if (fr.hit) { ag.lineWidth = 2.5; ag.beginPath(); ag.arc(x, y, 11, 0, Math.PI * 2); ag.stroke(); ag.lineWidth = 1.6; } } }
       ag.font = '600 12px monospace'; ag.fillStyle = sil ? '#333' : '#ddd';
       for (const f of frames) { const fr = t.frames[f]; if (cm.follow) this.aim(cm, fr); const [x, y] = this.px(new V3(fr.j.head[0], fr.j.head[1] + 0.22, fr.j.head[2])); ag.fillText(String(f), x - 6, y); }
       const pic = this.crop(acc, box, size), g = pic.getContext('2d');
-      this.label(g, [`${name} · f${from}-${last} (${((last - from) / 60).toFixed(2)} s) · every ${every} drawn · ${typeof cam === 'object' ? `orbit ${cam.yaw}°/${cam.pitch || 0}°` : cam}${follow ? ', following' : ''}`, `paths at 1/60 s: tip amber · R hand red · L hand blue · R foot pink · L foot pale blue · hips green · hits ringed`], 10, 22, sil);
+      this.label(g, [`${name} · f${from}-${last} (${((last - from) / 60).toFixed(2)} s) · every ${every} drawn · ${typeof cam === 'object' ? `orbit ${cam.yaw}°/${cam.pitch || 0}°` : cam}${follow ? ', following' : ''}`, `paths at 1/60 s: tip amber · R hand red · L hand blue · R foot pink · L foot pale blue · hips green · centre of mass purple · the victim's hips dark red · hits ringed`], 10, 22, sil);
       return { picture: await this.save(pic, out || `${name}_chrono_${typeof cam === 'object' ? 'orbit' + cam.yaw : cam}${follow ? '_follow' : ''}_${back}`), frames };
+    },
+    // ── the impact timeline: every frame of a span as one chart (x: frames; the rows below, top to bottom) ──
+    async timeline(name, { from = 0, to = Infinity, out } = {}) {
+      const t = this.takes[name], F = t.frames.filter((f) => f.f >= from && f.f <= to), n = F.length, px = Math.max(8, Math.min(22, Math.floor(1500 / n))), L = 150, W = L + n * px + 20;
+      const rows = [['blade m/s (world)', 70], ['blade on screen (screen heights a frame)', 60], ['body: pose speed · centre of mass height', 60], ['state · clip', 34], ['hits · freeze · slow', 30], ['sounds', 0], ['effects', 0], ['camera: shake · kick · punch', 50], ['victim', 34]];
+      const lane = (evs) => { const lanes = []; for (const [i, names] of evs) for (const nm of names) { let k = lanes.findIndex((end) => end < i); if (k < 0) { k = lanes.length; lanes.push(-1); } lanes[k] = i + Math.ceil(nm.length * 6.5 / px); evs.lanes = evs.lanes || []; evs.lanes.push([i, nm, k]); } return lanes.length; };
+      // an event that fires on most frames is a loop being driven (a hum, the wind), not a moment: listed once, kept out of the lanes
+      const cnt = {}; for (const fr of F) for (const e of fr.ev) cnt[e] = (cnt[e] || 0) + 1; const loops = new Set(Object.keys(cnt).filter((e) => cnt[e] > n * 0.3));
+      const pick = (fr, pre) => fr.ev.filter((e) => pre.some((q) => e.startsWith(q)) && !loops.has(e)).map((e) => e.split(':')[1]);
+      const snd = F.map((fr, i) => [i, pick(fr, ['sound:'])]).filter((x) => x[1].length), fx = F.map((fr, i) => [i, pick(fr, ['fx:', 'cam:', 'time:'])]).filter((x) => x[1].length);
+      rows[5][1] = 16 * Math.max(1, lane(snd)) + 8; rows[6][1] = 16 * Math.max(1, lane(fx)) + 8;
+      const Hh = rows.reduce((a, r) => a + r[1] + 8, 40), c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, W, Hh); g.font = '600 12px monospace'; g.fillStyle = '#111'; g.fillText(`${name} · f${F[0].f}-${F[n - 1].f} · one column a frame (1/60 s)${loops.size ? ' · driven every frame (not shown): ' + [...loops].map((e) => e.split(':')[1]).join(', ') : ''}`, 8, 16);
+      const X = (i) => L + i * px + px / 2; let y = 30;
+      for (let i = 0; i < n; i++) if (F[i].f % 10 === 0) { g.fillStyle = '#eee'; g.fillRect(L + i * px, 22, 1, Hh); g.fillStyle = '#888'; g.font = '10px monospace'; g.fillText(String(F[i].f), L + i * px + 2, 28); }
+      const plot = (vals, h, col, max) => { const m = max || Math.max(1e-6, ...vals); g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); vals.forEach((v, i) => { const yy = y + h - (v / m) * (h - 4); i ? g.lineTo(X(i), yy) : g.moveTo(X(i), yy); }); g.stroke(); return m; };
+      const tipW = F.map((fr, i) => i ? Math.hypot(...[0, 1, 2].map((k) => fr.j.tip[k] - F[i - 1].j.tip[k])) * 60 : 0), tipS = F.map((fr, i) => i ? Math.hypot(fr.screen.tip[0] - F[i - 1].screen.tip[0], fr.screen.tip[1] - F[i - 1].screen.tip[1]) : 0);
+      const pose = F.map((fr, i) => { if (!i) return 0; let s2 = 0; for (const k of JN) { if (k === 'hip') continue; s2 += Math.hypot(...[0, 1, 2].map((q) => (fr.j[k][q] - fr.j.hip[q]) - (F[i - 1].j[k][q] - F[i - 1].j.hip[q]))); } return s2 * 60 / 16; });
+      for (const [ri, [label, h]] of rows.entries()) {
+        g.fillStyle = '#f7f7f9'; g.fillRect(L, y, n * px, h); g.fillStyle = '#222'; g.font = '600 11px monospace'; label.split(' · ').forEach((l, k) => g.fillText(l, 6, y + 13 + k * 13));
+        if (ri === 0) { const m = plot(tipW, h, '#e09000'); g.fillStyle = '#e09000'; g.fillText(`peak ${m.toFixed(0)}`, 6, y + h - 4); }
+        if (ri === 1) { const m = plot(tipS, h, '#d03030'); g.fillStyle = '#d03030'; g.fillText(`peak ${m.toFixed(2)}`, 6, y + h - 4); }
+        if (ri === 2) { plot(pose, h, '#2060c0'); plot(F.map((fr) => fr.com[1] - fr.y), h, '#a020f0'); }
+        if (ri === 3) { let lastS = '', lastC = ''; F.forEach((fr, i) => { g.font = '10px monospace'; if (fr.state !== lastS) { g.fillStyle = '#333'; g.fillRect(X(i) - px / 2, y, 1, h); g.fillText(fr.state, X(i) - px / 2 + 2, y + 12); lastS = fr.state; } if ((fr.clip || '') !== lastC) { g.fillStyle = '#2060c0'; g.fillText(fr.clip || '-', X(i) - px / 2 + 2, y + 26); lastC = fr.clip || ''; } }); }
+        if (ri === 4) F.forEach((fr, i) => { if (fr.stop > 0) { g.fillStyle = 'rgba(0,0,0,0.25)'; g.fillRect(X(i) - px / 2, y, px, h); } if (fr.slow < 0.99 && fr.slow > 0) { g.fillStyle = 'rgba(0,120,255,0.25)'; g.fillRect(X(i) - px / 2, y, px, h); } if (fr.hit) { g.fillStyle = '#e00'; g.fillRect(X(i) - 2, y, 4, h); } });
+        if (ri === 5 || ri === 6) { const evs = ri === 5 ? snd : fx; g.font = '11px monospace'; for (const [i, nm, k] of evs.lanes || []) { g.fillStyle = ri === 5 ? '#1060d0' : '#c07000'; g.fillRect(X(i) - 1, y + k * 16 + 4, 3, 12); g.fillText(nm, X(i) + 4, y + k * 16 + 14); } }
+        if (ri === 7) { plot(F.map((fr) => fr.cam.trauma), h, '#a00', 1); plot(F.map((fr) => fr.cam.kick), h, '#0a0'); plot(F.map((fr) => Math.abs(fr.cam.punch)), h, '#00a'); }
+        if (ri === 8) { let lastS = ''; F.forEach((fr, i) => { if (!fr.foe) return; const st = fr.foe.state + ' ' + Math.round(fr.foe.hp); if (fr.foe.state !== lastS) { g.fillStyle = '#8b0000'; g.font = '10px monospace'; g.fillRect(X(i) - px / 2, y, 1, h); g.fillText(st, X(i) - px / 2 + 2, y + 12 + (i % 2) * 12); lastS = fr.foe.state; } }); }
+        y += h + 8;
+      }
+      const events = F.filter((fr) => pick(fr, ['sound:', 'fx:', 'cam:', 'time:']).length || fr.hit).map((fr) => `${fr.f}${fr.hit ? ' HIT' : ''}: ${pick(fr, ['sound:', 'fx:', 'cam:', 'time:']).join(' ')}`);
+      return { picture: await this.save(c, out || `${name}_timeline`), frames: [F[0].f, F[n - 1].f], events, loops: [...loops] };
     },
     // a take's frames as numbers, for the words (dev/tools/eye.mjs): the joints every frame
     data(name, from = 0, to = Infinity) { const t = this.takes[name]; return t.frames.filter((f) => f.f >= from && f.f <= to).map(({ foes, ...r }) => r); },

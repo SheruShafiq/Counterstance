@@ -6,8 +6,10 @@
 //        a take: the script is a function body with E (the eye) and P (the player): E.hold('KeyW'); E.run(1.2); E.tap('ShiftLeft');
 //        E.mouse(0); E.click(0); E.foe('ronin', 0, -2.5, { guard: false }). Prints the frames, the states, the clips, the hits and the keys.
 //   node dev/tools/eye.mjs keys <name> [--from f --to f]                 the frames worth looking at, and why
-//   node dev/tools/eye.mjs shots <name> --frames 12,20,31 [--cams play,side,front,plane,top,3q,orbit:45:10] [--back night|grey|silhouette]
+//   node dev/tools/eye.mjs shots <name> --frames 12,20,31 [--cams play,side,front,plane,top,3q,orbit:45:10] [--back night|grey|silhouette] [--fx|--no-fx: effects drawn or not; off on the silhouette by default]
 //   node dev/tools/eye.mjs chrono <name> [--from f --to f --every 3 --cam plane|side|... --back silhouette|night --follow --trace tip,haR,...]
+//   node dev/tools/eye.mjs timeline <name> [--from f --to f]             the impact: blade speed (world, screen), hits, freezes, sounds, effects, camera, victim
+//   node dev/tools/eye.mjs reload                                         dev/eye.js read again (after editing it; the takes are forgotten)
 //   node dev/tools/eye.mjs words <name> [--from f --to f --every 2]      every frame in body terms: what moved, where the weight and the blade are
 //   node dev/tools/eye.mjs js "<code>"                                    anything else, in the page (the harness and Eye in scope)
 //   node dev/tools/eye.mjs stop
@@ -65,8 +67,10 @@ if (args[0] === '--serve') {
     const v = Object.fromEntries((list(opt('--v')) || []).map((kv) => kv.split(':')));
     show(await send(`return Eye.take(${JSON.stringify(name)}, ${JSON.stringify({ hero: opt('--hero', 'vee'), v, seed: num('--seed', 3) })}, ${JSON.stringify(script)});`));
   } else if (cmd === 'keys') show(await send(`return Eye.keys(${JSON.stringify(name)}, ${num('--from', 0)}, ${num('--to', 1e9)});`));
-  else if (cmd === 'shots') show(await send(`return await Eye.shots(${JSON.stringify(name)}, ${JSON.stringify({ frames: (list(opt('--frames')) || ['0']).map(Number), cams: (list(opt('--cams')) || ['play', 'side', 'front']).map(cam), back: opt('--back', 'night'), size: num('--size-px', 520) })});`));
-  else if (cmd === 'chrono') show(await send(`return await Eye.chrono(${JSON.stringify(name)}, ${JSON.stringify({ from: num('--from', 0), to: num('--to', 1e9), every: num('--every', 3), cam: cam(opt('--cam', 'plane')), back: opt('--back', 'silhouette'), follow: has('--follow'), ...(opt('--trace') ? { trace: list(opt('--trace')) } : {}), size: num('--size-px', 1100) })});`));
+  else if (cmd === 'shots') show(await send(`return await Eye.shots(${JSON.stringify(name)}, ${JSON.stringify({ frames: (list(opt('--frames')) || ['0']).map(Number), cams: (list(opt('--cams')) || ['play', 'side', 'front']).map(cam), back: opt('--back', 'night'), size: num('--size-px', 520), ...(has('--fx') ? { fx: true } : has('--no-fx') ? { fx: false } : {}) })});`));
+  else if (cmd === 'chrono') show(await send(`return await Eye.chrono(${JSON.stringify(name)}, ${JSON.stringify({ from: num('--from', 0), to: num('--to', 1e9), every: num('--every', 3), cam: cam(opt('--cam', 'plane')), back: opt('--back', 'silhouette'), follow: has('--follow'), ...(has('--fx') ? { fx: true } : has('--no-fx') ? { fx: false } : {}), ...(opt('--trace') ? { trace: list(opt('--trace')) } : {}), size: num('--size-px', 1100) })});`));
+  else if (cmd === 'timeline') show(await send(`return await Eye.timeline(${JSON.stringify(name)}, ${JSON.stringify({ from: num('--from', 0), to: num('--to', 1e9) })});`));
+  else if (cmd === 'reload') show(await send(`await import('/dev/eye.js?h=' + Date.now()); return 'reloaded (takes forgotten)';`));
   else if (cmd === 'words') {
     const r = await send(`return Eye.data(${JSON.stringify(name)}, ${num('--from', 0)}, ${num('--to', 1e9)});`); if (r.threw) { show(r); process.exit(1); }
     const { words } = await import('./eye-words.mjs'); console.log(words(r.result, { every: num('--every', 2) }));
