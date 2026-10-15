@@ -32,6 +32,26 @@
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/browser-door.mjs\""
           }
         ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/git-door.mjs\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/capture-paste.mjs\"",
+            "timeout": 300
+          }
+        ]
       }
     ]
   }

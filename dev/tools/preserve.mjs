@@ -5,6 +5,7 @@
 //   node dev/tools/preserve.mjs             find what this machine holds that the repo doesn't, then commit and push it (resync + safe-commit)
 //   node dev/tools/preserve.mjs --dry       find and list only
 //   node dev/tools/preserve.mjs --links     also download every Twitter/X and YouTube link found in this machine's chats (yt-dlp)
+//   node dev/tools/preserve.mjs --session <transcript.jsonl>   one chat only, run by the Stop hook after every turn (capture on paste)
 // Where it looks, and what it does with each find (a file whose exact content the repo already holds under any path is a duplicate: skipped):
 //   1. the checkout: untracked files under dev/refs, docs, dev/trailer/out, dev/music/out and handoff are committed; a tracked shared doc
 //      with uncommitted lines is only listed: that is a merge by hand (AGENTS §4.7, <path>=<file>), never an automatic commit;
@@ -22,6 +23,7 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2), dry = argv.includes('--dry'), links = argv.includes('--links');
+const session = argv.includes('--session') ? path.resolve(argv[argv.indexOf('--session') + 1]) : null; // (one chat: the Stop hook, .claude/hooks/capture-paste.mjs)
 const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 28 }).toString();
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const blobSha1 = (buf) => crypto.createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
@@ -37,14 +39,14 @@ for (const l of git('lfs', 'ls-files', '-l').split('\n')) if (l.length > 64) hav
 const known = (buf) => have.has(blobSha1(buf)) || have.has(sha256(buf));
 
 // 1. The checkout.
-const untracked = git('ls-files', '--others', '--exclude-standard', '-z', '--', ...WATCH.filter((d) => fs.existsSync(path.join(ROOT, d)))).split('\0').filter(Boolean);
+const untracked = session ? [] : git('ls-files', '--others', '--exclude-standard', '-z', '--', ...WATCH.filter((d) => fs.existsSync(path.join(ROOT, d)))).split('\0').filter(Boolean);
 const dupes = [];
 for (const f of untracked) {
   const buf = fs.readFileSync(path.join(ROOT, f));
   if (known(buf)) dupes.push(f); else toCommit.add(f);
 }
-const modified = git('diff', '--name-only', '-z', '--', ...WATCH).split('\0').filter(Boolean);
-say(`checkout: ${toCommit.size} untracked file(s) to commit under ${WATCH.join(', ')}${dupes.length ? `; ${dupes.length} duplicate(s) of committed content skipped` : ''}`);
+const modified = session ? [] : git('diff', '--name-only', '-z', '--', ...WATCH).split('\0').filter(Boolean);
+if (!session) say(`checkout: ${toCommit.size} untracked file(s) to commit under ${WATCH.join(', ')}${dupes.length ? `; ${dupes.length} duplicate(s) of committed content skipped` : ''}`);
 if (modified.length) say(`  tracked docs with uncommitted lines (merge by hand, never automatic): ${modified.join(', ')}`);
 
 // 2. This machine's chats.
@@ -58,9 +60,10 @@ const seenImg = new Set();
 const WANTED = []; { const p = path.join(ROOT, 'dev/refs/WANTED.md'); if (fs.existsSync(p)) for (const l of fs.readFileSync(p, 'utf8').split('\n')) {
   const m = l.match(/^\| ([^|]+?) \| `([^`]+)` \|/); if (m) WANTED.push({ name: m[1].trim(), words: m[2].split(' / ').map((w) => w.trim()).filter(Boolean), hits: [], files: [] }); } }
 for (const w of WANTED) w.re = new RegExp(w.words.map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
-if (fs.existsSync(proj)) for (const file of fs.readdirSync(proj).filter((f) => f.endsWith('.jsonl')).sort()) {
-  const sid = file.slice(0, 8); let first = '', day = '', n = 0, index = [];
-  for (const line of fs.readFileSync(path.join(proj, file), 'utf8').split('\n')) {
+const chats = session ? [session] : fs.existsSync(proj) ? fs.readdirSync(proj).filter((f) => f.endsWith('.jsonl')).sort().map((f) => path.join(proj, f)) : [];
+for (const file of chats) {
+  const sid = path.basename(file).slice(0, 8); let first = '', day = '', n = 0, index = [];
+  for (const line of fs.readFileSync(file, 'utf8').split('\n')) {
     if (!line.includes('"type":"user"')) continue;
     let d; try { d = JSON.parse(line); } catch { continue; }
     if (d.type !== 'user') continue;
@@ -99,7 +102,9 @@ if (linkRows.size || named.size) {
   if (add && !dry) { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, old + add); toCommit.add(path.relative(ROOT, p)); }
   if (add) say(`  new in links.md:\n${add.trimEnd().split('\n').map((l) => '    ' + l.slice(0, 160)).join('\n')}`);
 }
+const linksOld = fs.existsSync(path.join(ROOT, CHAT, 'links.md')) ? fs.readFileSync(path.join(ROOT, CHAT, 'links.md'), 'utf8') : '';
 if (links && !dry) for (const u of linkRows.keys()) {
+  if (linksOld.includes(u)) continue; // (seen before: fetched then, or it had no media)
   const id = (u.match(/(?:status|v=|youtu\.be\/|shorts\/)[\/=]?([A-Za-z0-9_-]{6,})/) || [])[1];
   if (!id || git('ls-files', '-z', '--', 'dev/refs').includes(id)) continue; // (already fetched somewhere under dev/refs)
   const dir = path.join(ROOT, CHAT, 'links'); fs.mkdirSync(dir, { recursive: true }); const before = new Set(fs.readdirSync(dir));
@@ -112,6 +117,7 @@ if (links && !dry) for (const u of linkRows.keys()) {
 // The wanted list, on disk: a file named like one of its words, in the user's folders, is copied in.
 const HOMES = ['Desktop', 'Downloads', 'Movies', 'Pictures', 'Documents'].map((d) => path.join(os.homedir(), d)).filter((d) => fs.existsSync(d));
 for (const w of WANTED) {
+  if (session) { if (w.hits.length) say(`wanted, ${w.name}: ${w.hits.length} message(s) in this chat with images, a path or a link`); continue; }
   const names = w.words.filter((x) => x.length > 3), args = ['-L', ...HOMES, '-maxdepth', '4', '-type', 'f', '-not', '-path', `${ROOT}/*`, '(', ...names.flatMap((x, i) => (i ? ['-o'] : []).concat(['-iname', `*${x}*`])), ')'];
   const found = names.length ? spawnSync('find', args, { encoding: 'utf8', maxBuffer: 1 << 24 }).stdout.split('\n').filter((f) => f && MEDIA.test(f)) : [];
   for (const f of found) { let buf; try { buf = fs.readFileSync(f); } catch { continue; } if (known(buf)) continue;
@@ -124,15 +130,15 @@ for (const w of WANTED) {
 
 // 3. Loose media on the Desktop and in Downloads.
 const loose = [];
-for (const d of ['Desktop', 'Downloads']) { const dir = path.join(os.homedir(), d); if (!fs.existsSync(dir)) continue;
+if (!session) for (const d of ['Desktop', 'Downloads']) { const dir = path.join(os.homedir(), d); if (!fs.existsSync(dir)) continue;
   for (const f of fs.readdirSync(dir)) if (MEDIA.test(f)) { const p = path.join(dir, f); try { const st = fs.statSync(p); if (st.isFile() && !known(fs.readFileSync(p))) loose.push(`${p} (${(st.size / 1048576).toFixed(1)} MB)`); } catch {} } }
 const record = out.length; // (the commit message carries what was committed, never the loose list: the user's Desktop and Downloads are theirs)
-say(loose.length ? `loose media not in the repo, in ~/Desktop and ~/Downloads (say which to keep; dev/refs/<topic>/):\n${loose.map((l) => '    ' + l).join('\n')}` : 'no loose media on the Desktop or in Downloads');
+if (!session) say(loose.length ? `loose media not in the repo, in ~/Desktop and ~/Downloads (say which to keep; dev/refs/<topic>/):\n${loose.map((l) => '    ' + l).join('\n')}` : 'no loose media on the Desktop or in Downloads');
 
 if (dry || !toCommit.size) { say(dry ? '(dry run: nothing written)' : 'nothing to commit'); process.exit(0); }
 // Commit, through the one door (AGENTS §4.7).
 const r0 = spawnSync(process.execPath, ['dev/tools/resync.mjs'], { cwd: ROOT, stdio: 'inherit' }); if (r0.status !== 0) process.exit(1);
 const msg = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'cs-preserve-')), 'msg.txt'), files = [...toCommit];
-fs.writeFileSync(msg, `Preserved from ${os.hostname()}: ${files.length} file(s) this machine held that the repo didn't (dev/tools/preserve.mjs)\n\nAsked: "commit everything (checking for dupes and conflicts ofc) to github to preserve all our hardwork" (2026-10-15).\n${out.slice(0, record).join('\n')}\nChecked: every file deduplicated by content against the repo (blob sha1 and LFS sha256) before adding.\nNot checked: node dev/check.mjs (references and notes only, nothing the game loads).\n`);
+fs.writeFileSync(msg, `${session ? `Pasted in chat, kept: ${files.length} file(s) from session ${path.basename(session).slice(0, 8)} (capture on paste, dev/tools/preserve.mjs --session)` : `Preserved from ${os.hostname()}: ${files.length} file(s) this machine held that the repo didn't (dev/tools/preserve.mjs)`}\n\nAsked: "commit everything (checking for dupes and conflicts ofc) to github to preserve all our hardwork" (2026-10-15).\n${out.slice(0, record).join('\n')}\nChecked: every file deduplicated by content against the repo (blob sha1 and LFS sha256) before adding.\nNot checked: node dev/check.mjs (references and notes only, nothing the game loads).\n`);
 const r = spawnSync(process.execPath, ['dev/tools/safe-commit.mjs', '--msg', msg, '--push', ...files], { cwd: ROOT, stdio: 'inherit' });
 process.exit(r.status);
