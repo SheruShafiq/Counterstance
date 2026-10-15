@@ -148,6 +148,8 @@ Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on m
 | FB-843 | "the transition between the zzmmmppp and the solo piano key is mistimed or something it's not smooth (0:38-0:41)"; "And then we use zzmmppp right after again...." | **fixed** the peak lands on a ringing hit, the piano enters a beat and a half later over it; no riser into possession |
 | FB-844 | "The horror sounds at 0:56 are mad scary though, very cool, they should be toned down a litle and the drumset brought up a little, and then there's the zzzmmmpppp again" | **fixed** possession's cluster 5 dB down, the kick and clap up; a cut instead of a riser into the payoff |
 | FB-845 | "a fun little chaotic ending with more horror sound over the main track"; "the ending with the choir is also very fun and scary" | **approved** kept as they are |
+| FB-846 | Title take 3: "Oh god the cut is even worse this time, complete cut off for half a second between 39th second and 40th. It's so bad"; "The piano is starting to feel a little too loud again"; "the transition without the riser is essentially non existent so none of the section changes work anymore..." | **noted** not fixed: the track is set aside (next row) |
+| FB-847 | "Iam starting to dislike the track as a whole. It doesnt fit the game, the story or the feel. It's a cool track by itself but no." | **open** title track parked; asked for a brief first (what it accompanies, one or two of their tracks that are that feeling, whether a voice belongs at its heart) or to work on scene cues instead (club: devil 1, reveal: devil 9) |
 
 ## 2026-10-14 (chat): strangers from the trailer couldn't move on their phones
 
