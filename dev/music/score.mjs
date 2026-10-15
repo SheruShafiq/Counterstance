@@ -7,7 +7,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const BANKS = path.join(process.env.HOME, 'Library/Audio/Sounds/Banks');
+// where dev/music/setup.sh puts the instrument banks (override with MUSIC_BANKS)
+const BANKS = process.env.MUSIC_BANKS || path.join(process.env.HOME, process.platform === 'darwin' ? 'Library/Audio/Sounds/Banks' : '.local/share/counterstance-banks');
 export const SF2 = process.env.SF2 || path.join(BANKS, 'musescore/MuseScore_General.sf2');
 // VSCO 2 Community Edition (CC0, github.com/sgossner/VSCO-2-CE, the SFZ branch's .sfz files beside the samples), played by sfizz_render
 // (built from source: ~/src/sfizz, see dev/music/README.md). A track with `sfz` plays through it; the rest through FluidSynth.
@@ -34,11 +35,16 @@ export const voicing = (c, lo, hi, t = 0) => {
   return [...new Set(out)].sort((a, b) => a - b);
 };
 
-export function Score({ bpm, ppq = 480, seed = 7, tracks }) {
+// tempo: [[beat, bpm], ...] ramps linearly between points and holds after the last (Göransson's accelerando, take 6);
+// without it the piece keeps `bpm`. S.time(beat) is seconds from the start, for the synthesized layer.
+export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
   let s = seed; const rnd = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const T = tracks; for (const k in T) T[k].ev = [];
   const tick = (beat) => Math.round(beat * ppq);
-  const S = { T, bpm, bar: (n) => n * 4, rnd };
+  const TM = tempo || [[0, bpm]];
+  const bpmAt = (b) => { let i = 0; while (i + 1 < TM.length && TM[i + 1][0] <= b) i++; const [b0, v0] = TM[i], nx = TM[i + 1]; return nx && nx[1] !== v0 && nx[0] > b0 ? v0 + (nx[1] - v0) * (b - b0) / (nx[0] - b0) : v0; };
+  const time = (beat) => { let t = 0; for (let b = 0; b < beat; b += 1 / 32) t += Math.min(1 / 32, beat - b) * 60 / bpmAt(b + 1 / 64); return t; };
+  const S = { T, bpm, bar: (n) => n * 4, rnd, time, bpmAt };
   S.note = (tr, beat, dur, m, vel, human = true) => {
     if (m == null) return;
     const j = human ? Math.round((rnd() - 0.5) * 16) : 0, v = Math.max(1, Math.min(127, Math.round(vel + (human ? (rnd() - 0.5) * 10 : 0))));
@@ -52,7 +58,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks }) {
   S.voiced = (tr, at, names, { lo, hi, t = 0, vel = 70, beats = 4 } = {}) => names.forEach((c, i) => { for (const m of voicing(chord(c), lo, hi, t)) S.note(tr, at + i * beats, beats, m, vel); });
   // level, pan and the hall are the mixer's (dev/music/mix.py), so every track renders dry at full volume; CC11 is the phrasing
   // the synthesized layer (dev/music/fx.py): S.fx('braam', beat, { m: 28, dur: 3, v: 1 }) on a track with fx: true; dur in beats
-  S.fx = (tr, kind, beat, o = {}) => (T[tr].fx_ev ||= []).push({ kind, t: beat * 60 / bpm, ...o, ...(o.dur != null ? { dur: o.dur * 60 / bpm } : {}) });
+  S.fx = (tr, kind, beat, o = {}) => (T[tr].fx_ev ||= []).push({ kind, t: time(beat), ...o, ...(o.dur != null ? { dur: time(beat + o.dur) - time(beat) } : {}) });
   S.setup = () => { for (const k in T) { S.cc(k, 0, 7, 127); S.cc(k, 0, 10, 64); S.cc(k, 0, 91, 0); S.cc(k, 0, 93, 0); S.cc(k, 0, 11, 110); } };
 
   const vlq = (n) => { const b = [n & 0x7f]; while ((n >>= 7)) b.unshift((n & 0x7f) | 0x80); return b; };
@@ -65,10 +71,20 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks }) {
     return [...Buffer.from('MTrk'), ...u32(out.length), ...out];
   };
   S.midiFile = (keep = () => true) => {
-    const us = Math.round(60e6 / bpm);
-    const tempo = trackBytes([], [0, 0xff, 0x51, 3, us >> 16, (us >> 8) & 255, us & 255, 0, 0xff, 0x58, 4, 4, 2, 24, 8]);
+    // the tempo track: one set-tempo event per sixteenth wherever the tempo is moving, one wherever it holds
+    const tev = [], end = Math.max(...Object.values(T).flatMap((x) => x.ev.map((e) => e.t))) / ppq + 8; let last = null;
+    for (let b = 0; b <= end; b += 0.25) { const v = Math.round(60e6 / bpmAt(b)); if (v !== last) { tev.push({ t: tick(b), o: 0, d: [0xff, 0x51, 3, v >> 16, (v >> 8) & 255, v & 255] }); last = v; } }
+    const tempo = trackBytes(tev, [0, 0xff, 0x58, 4, 4, 2, 24, 8]);
     const tr = Object.values(T).map((x) => trackBytes(x.ev.filter((e) => keep(x) || (e.d[0] & 0xf0) === 0xb0), [0, 0xc0 | x.ch, x.prog]));
     return Buffer.from([...Buffer.from('MThd'), 0, 0, 0, 6, 0, 1, 0, tr.length + 1, ppq >> 8, ppq & 255, ...tempo, ...tr.flat()]);
+  };
+  // a track's gate (beats: { from, to, step, pattern: 'x.x.' }) and tape stop (beats: { at, beats }) as seconds for mix.py
+  S.mixExtras = (x) => {
+    const o = {};
+    if (x.gate) { o.gate_ranges = []; o.gate_open = []; for (const g of x.gate) { o.gate_ranges.push([time(g.from), time(g.to)]); const p = g.pattern;
+      for (let b = g.from, k = 0; b < g.to - 1e-6; b += g.step, k++) if (p[k % p.length] === 'x') o.gate_open.push([time(b), time(Math.min(g.to, b + g.step * (g.len ?? 0.7)))]); } }
+    if (x.stop) o.stop = { t: time(x.stop.at), dur: x.stop.seconds ?? (time(x.stop.at + x.stop.beats) - time(x.stop.at)) };
+    return o;
   };
   // writes <name>.mid/.mp3 and <name>-<layer>.mp3 for each layer the tracks name; --midi stops before the audio.
   // Every track renders alone and dry; mix.py sets its level (vol, the General MIDI curve, plus gain in dB), pan and hall send (rev).
@@ -83,7 +99,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks }) {
       else if (!x.ev.some((e) => (e.d[0] & 0xf0) === 0x90)) continue;
       else if ((fs.writeFileSync(mid, S.midiFile((y) => y === x)), x.sfz)) execFileSync(SFIZZ, ['--sfz', path.join(VSCO, x.sfz), '--midi', mid, '--wav', wav, '--use-eot', '-s', '48000'], { stdio: 'ignore' });
       else execFileSync('fluidsynth', ['-ni', '-q', '-g', '1', '-r', '48000', '-R', '0', '-C', '0', '-F', wav, SF2, mid], { stdio: 'inherit' });
-      spec.tracks.push({ wav, gain_db: 40 * Math.log10(Math.max(1, x.vol) / 127) + (x.gain ?? 0), pan: ((x.pan ?? 64) - 64) / 64, send: (x.rev ?? 70) / 127, stem: x.stem, eq: x.eq });
+      spec.tracks.push({ wav, gain_db: 40 * Math.log10(Math.max(1, x.vol) / 127) + (x.gain ?? 0), pan: ((x.pan ?? 64) - 64) / 64, send: (x.rev ?? 70) / 127, stem: x.stem, eq: x.eq, ...S.mixExtras(x) });
     }
     fs.writeFileSync(path.join(tmp, 'spec.json'), JSON.stringify(spec));
     execFileSync(PY, [path.join(HERE, 'mix.py'), path.join(tmp, 'spec.json')], { stdio: 'inherit' });
