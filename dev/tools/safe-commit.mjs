@@ -11,6 +11,11 @@
 //   3. builds dist/counterstance.html and js/news.js from that tree (in a copy) and puts them in the index;
 //   4. right before committing, if HEAD moved: stops when the new commits touched any named path, else re-reads HEAD and goes again;
 //   5. commits, resets only the named paths in the shared index, and with --push pushes to origin main.
+// And (2026-10-15) it starts from origin, not from wherever this Mac's main was left: sessions that pushed on top of origin had left
+// the local main behind or ahead with a duplicate, so commits landed on a stale HEAD and their pushes were refused. So it runs
+// dev/tools/resync.mjs first (main to origin/main, nobody's work in progress touched), and after a refused push undoes its local
+// commit, resyncs, stops if the commits that landed touched a named path, else commits again on the new tip. The check runs once:
+// a round that only moves past other sessions' files keeps its result (the same reasoning as step 4).
 import { execFileSync, spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -23,15 +28,24 @@ const msg = opt('--msg'), skip = new Set([msg, '--msg', '--check', '--push']);
 const blobs = argv.filter((a) => !skip.has(a) && a.includes('=')).map((a) => a.split('=')), files = argv.filter((a) => !skip.has(a) && !a.includes('=')).concat(blobs.map((b) => b[0]));
 if (!msg || !files.length) { console.error('usage: node dev/tools/safe-commit.mjs --msg <file> [--check] [--push] <path> ...'); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-commit-')), idx = path.join(tmp, 'index');
-const git = (args, env = {}) => execFileSync('git', args, { cwd: ROOT, env: { ...process.env, ...env } }).toString().trim();
+// (gone on every way out, not only on success: each refused or failed run used to leave its copy of the tree behind, 3.1 GB apiece
+// while the media were in the archive; four of them had the disk down to 6.9 GB free, 2026-10-15)
+process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
+// (core.quotepath=off: names as they are; quoted, a non-ASCII path like "God of War\uFF1A ..." read as NOT YOURS and the push was skipped, 552ea45)
+const git = (args, env = {}) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: ROOT, env: { ...process.env, ...env } }).toString().trim();
 const G = (args) => git(args, { GIT_INDEX_FILE: idx });
+const resync = () => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'resync.mjs')], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('resync stopped (above): nothing committed'); process.exit(1); } };
+resync();
+let checked = false;
 
 for (let round = 0; round < 5; round++) {
   const head = git(['rev-parse', 'HEAD']);
   G(['read-tree', 'HEAD']); const plain = files.filter((f) => !blobs.some((b) => b[0] === f)); if (plain.length) G(['add', '--all', '--', ...plain]);
   for (const [f, src] of blobs) { const h = execFileSync('git', ['hash-object', '-w', path.resolve(src)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]); }
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
-  if (flag('--check')) {
+  if (flag('--check') && !checked) {
+    checked = true;
     const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
     if (r.status !== 0) { console.error('the check failed: nothing committed'); process.exit(1); }
   }
@@ -54,7 +68,18 @@ for (let round = 0; round < 5; round++) {
   const stray = changed.filter((f) => !files.includes(f) && f !== 'dist/counterstance.html' && f !== 'js/news.js');
   console.log(`committed ${made}: ${changed.length} files${stray.length ? ' · NOT YOURS: ' + stray.join(', ') : ''}`);
   if (stray.length) process.exit(1);
-  if (flag('--push')) { const r = spawnSync('git', ['push', '-q', 'origin', 'HEAD:main'], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('push refused: fetch and look before trying again'); process.exit(1); } console.log('pushed'); }
+  if (flag('--push')) {
+    const r = spawnSync('git', ['push', '-q', 'origin', 'HEAD:main'], { cwd: ROOT, stdio: 'inherit' });
+    if (r.status !== 0) {
+      // refused: another session pushed first. Take this commit back off the local main (the shared index is already reset), resync
+      // to the new origin, and go again unless what landed touched a named path.
+      git(['update-ref', '-m', 'safe-commit: push refused, commit taken back', 'refs/heads/main', head, git(['rev-parse', 'HEAD'])]); resync();
+      const clash = git(['diff', '--name-only', head, 'HEAD']).split('\n').filter((f) => files.includes(f));
+      if (clash.length) { console.error(`push refused, and the commits that landed touched ${clash.join(', ')}: merge their change into yours first; nothing pushed`); process.exit(1); }
+      console.log(`push refused (origin moved past ${head.slice(0, 7)}, none of it yours): again from the new tip`); continue;
+    }
+    console.log('pushed');
+  }
   fs.rmSync(tmp, { recursive: true, force: true });
   process.exit(0);
 }

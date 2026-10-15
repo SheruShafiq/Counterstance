@@ -27,6 +27,9 @@ const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
 if (flag('--snapshot')) {
   const os = await import('os'); const { spawnSync } = await import('child_process');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-snapshot-'));
+  // (gone on every way out, a timeout's kill or a failed copy too: left-behind copies of the tree filled the disk, 2026-10-15)
+  process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
+  for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
   const tree = execFileSync('git', ['write-tree'], { cwd: ROOT }).toString().trim();
   execFileSync('sh', ['-c', `git archive ${tree} | tar -x -C "${dir}"`], { cwd: ROOT });
   fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));

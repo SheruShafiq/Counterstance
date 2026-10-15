@@ -17,7 +17,7 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dry = process.argv.includes('--dry');
-const git = (...a) => execFileSync('git', ['-c', 'core.fsmonitor=false', ...a], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+const git = (...a) => execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const tryGit = (...a) => { try { return git(...a); } catch (e) { return ''; } };
 const BUILT = new Set(['dist/counterstance.html', 'js/news.js']);
 
