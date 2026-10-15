@@ -9,6 +9,7 @@
       "url": "http://localhost:8771",
       "webRoot": "${workspaceFolder}",
       "preLaunchTask": "serve: debug 8771",
+      "postDebugTask": "stop the debug server",
       "userDataDir": true
     },
     {
@@ -18,6 +19,7 @@
       "url": "http://localhost:8771/lab",
       "webRoot": "${workspaceFolder}",
       "preLaunchTask": "serve: debug 8771",
+      "postDebugTask": "stop the debug server",
       "userDataDir": true
     },
     {

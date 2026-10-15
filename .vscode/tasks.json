@@ -41,10 +41,21 @@
       }
     },
     {
+      // runs when debugging stops (Shift+F5), so the server on 8771 doesn't outlive Chrome
+      "label": "stop the debug server",
+      "type": "shell",
+      "command": "echo ${input:stopDebugServer}",
+      "presentation": { "reveal": "never", "close": true },
+      "problemMatcher": []
+    },
+    {
       "label": "build dist",
       "type": "shell",
       "command": "node tools/build.mjs",
       "problemMatcher": []
     }
+  ],
+  "inputs": [
+    { "id": "stopDebugServer", "type": "command", "command": "workbench.action.tasks.terminate", "args": "serve: debug 8771" }
   ]
 }
