@@ -22,6 +22,7 @@ effects stay synthesized in `js/audio.js`.
 | `cores.mjs` | Six short core melodies to pick from (2026-10-15): `node dev/music/cores.mjs [1-6]` |
 | `devil.mjs` | Ten tracks on core 4's hook (2026-10-15; the user wanted ten melodies, not ten versions: kept for devil 1's club scene, 9's reveal, 10's chase) |
 | `ushio.mjs` | Ten different title melodies in Devilman Crybaby's measured style (RESEARCH "Devilman Crybaby's score, measured") |
+| `sketches.mjs` | Eight melody sketches on the user's palette ("Drums, Piano, Violin, and heavy strings"): the tunes the only thing that changes |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
 | `style-profile.py` | A composer's style across many tracks' `--deep` measurements: what holds (the DNA) and what varies |
