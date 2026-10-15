@@ -73,3 +73,21 @@ mixes, so approximate):
   cents). VSCO's sustain samples swell slowly from silence (strings_modern.py cuts that); even fixed, the user found them
   dated, so the strings move to Spitfire's BBC Symphony Orchestra Discover (free; installed by the user through the Spitfire
   Audio app, which a script can't do: on a new machine, install it by hand).
+
+## The title theme: the brief (the user, 2026-10-15)
+
+- **Where:** the main menu, "maybe if it's good enough even during the solar system sequence. It's kinda like the game's
+  identity." **One main theme, then versions of it:** "sad version, battle version, hype version etc". So its core must be
+  a short motif that survives any arrangement.
+- **Voices:** "We can play with voices why not" (the General MIDI voice is unusable; a real one is needed).
+- **The sound:** "the closest to my game off of the 72 tracks ... is a marriage between budy ryo and interstellar's coward".
+  Measured over time (`timeline.py`; both in `dev/refs/music/`):
+  - *Buddy, Ryo* (Ushio): one bass note (A1) for the whole track; an F–A dyad with a third note rotating every ~12 s
+    (E, C, F#, C ... Ab, G); 6.6–7.8 notes a second; level flat within half a dB; dark (almost nothing above 2 kHz).
+  - *Coward* (Zimmer): a pedal on E1 for minutes (85–90% of the energy in the sub at its height); E grinding against F and
+    F#, later B against F, at the end A against Bb; glacial, swelling in steps (+15 dB over four minutes), a pulse only at 6:20.
+  - **The marriage:** a pedal that never moves, semitones rubbing against it, a relentless rhythmic ostinato (Ushio), a slow
+    massive build (Zimmer). The motif: the rub itself, E–F–E, sung.
+- **Rejected on the way** (takes 1–6 of the main theme, the cores, the devil, ushio and sketch rounds, title takes 1–3):
+  hopeful major lifts, fantasy and Viking epic, "stereotypical" high solo violin, General MIDI and VSCO sounds ("ancient"),
+  synth leads made in code, sections that change mood without a transition, risers used more than once, a dead cut.

@@ -30,6 +30,7 @@ effects stay synthesized in `js/audio.js`.
 | `violins.mjs` | One melody, seven string sounds at equal loudness, to find "the kinda violin I like" |
 | `production.py` | Measures production and performance (loudness, density, stereo width, presence and air, attack, room, vibrato, swells) against references |
 | `violin-lines.py` | What a recording's violin plays: register, note lengths, steps and leaps, repetition, an excerpt of the notes |
+| `timeline.py` | How a recording unfolds window by window: level, bands, density, brightness, pitches, the bass note |
 | `strings_modern.py` | VSCO sustain strings that speak at once (`vsco2/modern/*.sfz`): each sample started where it reaches 60% of its peak |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
