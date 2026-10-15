@@ -1,0 +1,77 @@
+diff --git a/.vscode/launch.json b/.vscode/launch.json
+index 2eb1589..1e6672d 100644
+--- a/.vscode/launch.json
++++ b/.vscode/launch.json
+@@ -9,6 +9,7 @@
+       "url": "http://localhost:8771",
+       "webRoot": "${workspaceFolder}",
+       "preLaunchTask": "serve: debug 8771",
++      "postDebugTask": "stop the debug server",
+       "userDataDir": true
+     },
+     {
+@@ -18,6 +19,7 @@
+       "url": "http://localhost:8771/lab",
+       "webRoot": "${workspaceFolder}",
+       "preLaunchTask": "serve: debug 8771",
++      "postDebugTask": "stop the debug server",
+       "userDataDir": true
+     },
+     {
+diff --git a/.vscode/tasks.json b/.vscode/tasks.json
+index 27f3b6f..307fad1 100644
+--- a/.vscode/tasks.json
++++ b/.vscode/tasks.json
+@@ -40,11 +40,22 @@
+         "background": { "activesBegin": ".", "beginsPattern": "^.", "endsPattern": "^Counterstance on http" }
+       }
+     },
++    {
++      // runs when debugging stops (Shift+F5), so the server on 8771 doesn't outlive Chrome
++      "label": "stop the debug server",
++      "type": "shell",
++      "command": "echo ${input:stopDebugServer}",
++      "presentation": { "reveal": "never", "close": true },
++      "problemMatcher": []
++    },
+     {
+       "label": "build dist",
+       "type": "shell",
+       "command": "node tools/build.mjs",
+       "problemMatcher": []
+     }
++  ],
++  "inputs": [
++    { "id": "stopDebugServer", "type": "command", "command": "workbench.action.tasks.terminate", "args": "serve: debug 8771" }
+   ]
+ }
+diff --git a/js/defaults.js b/js/defaults.js
+index 2ec197e..9a0a72e 100644
+--- a/js/defaults.js
++++ b/js/defaults.js
+@@ -3,15 +3,20 @@
+ // this file). Only what differs from the numbers in input.js; a key set back to the code's value leaves. Hand edits are fine: same shape.
+ const SHARED_DEFAULTS = {
+   "settings": {
++    "bodyMarks": 1.5,
+     "fov": 64,
++    "grade": 0.2,
+     "hitstop": 1.5,
+-    "parryDarkClyde": 0.2,
+-    "parryDarkVee": 0.4,
++    "motionFx": 1.5,
++    "parryDarkClyde": 0.5,
++    "parryDarkVee": 1,
++    "parryGlow": 2,
+     "rain": 0.15,
+-    "sfxSpace": 0.1,
+-    "shafts": 0.15,
++    "sfxSpace": 0.2,
++    "shafts": 0.1,
+     "shake": 1.5,
+-    "townDestructionFx": 1.5
++    "townDestructionFx": 1.5,
++    "townLight": 2
+   },
+   "tune": {}
+ };
