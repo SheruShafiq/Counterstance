@@ -18,6 +18,7 @@ effects stay synthesized in `js/audio.js`.
 | `cores.mjs` | Six short core melodies to pick from (2026-10-15): `node dev/music/cores.mjs [1-6]` |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
+| `style-profile.py` | A composer's style across many tracks' `--deep` measurements: what holds (the DNA) and what varies |
 
 `node dev/music/theme-strings.mjs` writes `out/strings.mp3` and its stems (about a minute). `out/` and `dev/refs/` are ignored.
 
