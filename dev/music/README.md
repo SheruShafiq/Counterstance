@@ -27,6 +27,7 @@ effects stay synthesized in `js/audio.js`.
 | `sketches-bbc.mjs` | Sketches 5–8 rebuilt on Spitfire the same way |
 | `sketch2-hybrid.mjs` | Sketch 2 as a hybrid: Spitfire strings riding a Devilman-style electronic spine |
 | `title.mjs` | **The title track** (take 1, 2026-10-15): sketch 2's hybrid in full, with a payoff where the harmony finally moves |
+| `identity.mjs` | **The identity theme** (after the brief, 2026-10-15): an E pedal, a Buddy Ryo ostinato, the motif E–F–E, a Coward build; title.mjs (takes 1–3) parked |
 | `violins.mjs` | One melody, seven string sounds at equal loudness, to find "the kinda violin I like" |
 | `production.py` | Measures production and performance (loudness, density, stereo width, presence and air, attack, room, vibrato, swells) against references |
 | `violin-lines.py` | What a recording's violin plays: register, note lengths, steps and leaps, repetition, an excerpt of the notes |
