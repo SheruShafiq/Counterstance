@@ -4,6 +4,17 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-15 (chat): spinning rubble, the shotgun in the Playground, kills, Vee's free arm
+
+| # | The user | Status |
+|---|---|---|
+| FB-850 | "If I destroy the base of a structure the top comes down falling, which is awesome, but all the individual pieces start endlessly spinning on top of each other..." | **built**: Rubble contacts → By material (Codex's, CS-234) gave a piece lying on another no floor; each frame's touch added spin nothing damped and woke the piece below. A piece now rests on the one under it as on the ground, a touch no longer spins or wakes it, a woken piece has 4 s to settle (js/embodied.js; dev/scenarios/rubble-settle.js) |
+| FB-851 | "Clyde's shotgun shot be upgradable in playground via the playground options" | **built**: Tab → Powers → the Shotgun slider (Clyde): any rung, pump to howitzer, the form's name beside it |
+| FB-852 | "Mercy kills are not great, brutal kills are great but only their effects not the animation itself. The absolute carnage that happens during brutal kill should be default for all kills from now on. The whole blood stuff etc. When I stagger someone I should have the joy of hitting them with a full combo chain and not have to watch a shitty little finisher." | **examining**: it rewrites GDD 3.5 (SETTLED: a mercy kill on the hacked townsfolk, the finisher on an opened enemy); the recommendation and the question in chat |
+| FB-853 | "Oh the spinning rubble is happening to everything apparently... even the damage created from a dive..." | **built** with FB-850 (one cause: every piece goes through the same rubble motion) |
+| FB-854 | "Her basic attack combo's final slash now lands, so if that was an issue, it's been resolved. I remember complaining about that a couple days ago." | **approved**: the string's last cut lands |
+| FB-855 | "Her second arm's animations while she's holding the sword with one hand during movement are silly and goofy... Not stylish at all..." | **open** CS-238 (Vee's animation pass, the session working on her) |
+
 ## 2026-10-15 (chat): the animation loop, the live eye, Vee's moveset (CS-238)
 
 | # | The user | Status |
