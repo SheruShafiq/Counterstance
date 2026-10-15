@@ -9,7 +9,7 @@
 - [Plan and multi-agent rule](plan-and-multi-agent.md) — subagents ALWAYS Haiku, Opus 5.5 orchestrates (hard rule + hook, 2026-10-13); prefer focused single-agent runs
 - [Plain, short reports](plain-short-reports.md) — lead with what happened / where we are / what I need; detail goes in docs
 - [Options first](options-first.md) — look/sound/feel requests start with several switchable variants; "the more the merrier"
-- [Claude owns everything](claude-owns-everything.md) — Claude owns the project; Codex continues CS-234 on main by explicit 2026-10-15 authorization
+- [Claude owns everything](claude-owns-everything.md) — Codex out since 2026-10-05; destruction/town are ours
 - [No branching](no-branching.md) — Counterstance: everything to main, experiments behind a flag (AGENTS rule 15)
 - [Challenge the user](challenge-the-user.md) — be a second brain: cross-examine choices before building, name the flaws, recommend (now AGENTS §2)
 - [Reusable recipes](reusable-recipes.md) — once a hard thing works, capture the method (tool + data + steps) so next time is cheap; user minds token burn
@@ -25,4 +25,4 @@
 - [Just build, localhost first](just-build-localhost-first.md) — no videos/Try rows by default; build in-game behind DEV_HOST; production only approved; cheat scale with film tricks
 - [Question capping constraints](question-capping-constraints.md) — when a rule caps an asset (rule 9 kept music synth-only), pitch the better pipeline unasked
 - [Music from the world](music-from-the-world.md) — write cues from Pluto/canon (PROJECT0 §6: cyberpunk, NieR vocals, doom), not measured technique checklists; dark, space, future
-- [Embodied combat handoff](embodied-combat.md) — CS-234 now on main, developer-only/default-off; Q167, exact review steps, checks and remaining work; no session cache needed
+- [Everything in git](everything-in-git.md) — every reference/research note/render into the repo the same pass; media in dev/refs/ via LFS; storage cost irrelevant
