@@ -12,7 +12,7 @@ Asked / Checked / Not checked and your card moved on BOARD.md; the other docs on
 
 **Current work (2026-10-13, night): the phone rebuilt on PUBG/Fortnite (Clyde) and Genshin (Vee) (CS-119: Classic and Modern rejected);
 settings that show what they do, The Last of Us Part I's way (CS-139); systems over pieces, an impact system first (FB-720); Clyde's feel (CS-222);
-the SFX pass coming out (CS-228); the prologue is its own thread's (CS-030). Codex is "a fun hire, temporary" on its own branch (CS-234): "merge
-properly" means Claude's own threads on `main`, which share one checkout (commit through a private index).** (The user, 2026-10-13: "I need
+the SFX pass coming out (CS-228); the prologue is its own thread's (CS-030). Codex's embodied-combat work rides on `main` since 2026-10-15, default-off (CS-234; the branch is retired); every session lands through
+safe-commit, one at a time on the shared docs (AGENTS §4.7).** (The user, 2026-10-13: "I need
 everything merged properly, all the heads are not heading well together right now".) **Keep this line true:** whoever hears the phase change rewrites it in the same pass.
 A stale line here misleads every session that starts.

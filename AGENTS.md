@@ -96,10 +96,15 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
    can test yourself;** TO TEST is only for feel, look and sound, and a pass closes what it finished there, in QUESTIONS and on the board the
    same day (2026-10-13: "stop making me test these things, you are able to test them yourself"; "random things open in tickets").
 6. **Document the minimum** (§6), including what you did **not** check.
-7. **Build, commit, push, through a private index:** sessions share one checkout, so `GIT_INDEX_FILE=<scratch>/idx git read-tree HEAD`,
-   add only your files, `node dev/check.mjs --snapshot`, `node tools/build.mjs` on that tree, commit, `git pull --rebase`, `git push origin main`
-   (never `git add -A` or `js/`). The user's files are yours too ("my work is your work") unless they look unfinished or private; keep what
-   isn't the game in `.vercelignore`. **A push to `main` is a deploy**: unfinished work goes behind a flag (rule 15).
+7. **Build, commit, push, through one door: `node dev/tools/safe-commit.mjs --msg <file> [--check] --push <paths>`.** Sessions share
+   one checkout and one index, so it builds the commit in a private index (HEAD plus only the paths named), runs the check and the build
+   on that tree, refuses if another session committed one of your paths meanwhile, and pushes. `node dev/tools/resync.mjs` right before it,
+   every time, until safe-commit runs it itself: a push from a stale HEAD is refused. **Never `commit-tree` plus a direct push, never a push from a scratch or app worktree, never
+   `git add -A` or `js/`** (2026-10-15: pushes past the checkout left local `main` behind origin three times in a morning, every later
+   commit was refused, and a day's phone fix sat on disk while eight sessions worked around it). **Commit the same pass:** work left on
+   disk overnight is what every other session has to work around. A shared doc another session has uncommitted lines in: `<path>=<file>`,
+   HEAD's version plus only your lines. The user's files are yours too ("my work is your work") unless they look unfinished or private;
+   keep what isn't the game in `.vercelignore`. **A push to `main` is a deploy**: unfinished work goes behind a flag (rule 15).
 8. **Report plainly** (§2), with how to try it (keys, the Playground station, the Tab menu) and any question.
 
 Clean up once the user settles: when they pick one version, remove the others (code paths, toggles, settings rows, sounds, debug
