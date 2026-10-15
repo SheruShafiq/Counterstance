@@ -824,6 +824,12 @@ check('walls', () => {
 // ── A broken wall is still a wall to run on (FB-720, the user, 2026-10-13: "Or wall run, it's patchy work, it works on some surfaces and
 // some in doesnt"): a blow splits the 9 m wall into blocks of ~1.25 m, and the run's gate read the one block it touched (too short), so a
 // wall you'd hit once refused the run. World.wallFace stacks the face's blocks into one span ──
+// Q139 as a trial (the user, 2026-10-15: "Make it a trial option"): B caps every freeze at 55 ms, A leaves kills and landings as they were
+check('freezeCapTrial', () => {
+  fresh(); const v0 = Variant.v.freezeCap, hs = Settings.get('hitstop'), hold = (k) => { Variant.v.freezeCap = k; Time.hitstop = 0; Time.freeze(0.3); return Time.hitstop; };
+  const a = hold('A'), b = hold('B'), p = (Variant.v.freezeCap = 'A', Time.hitstop = 0, Time.freeze(0.2, 0.055), Time.hitstop); Variant.v.freezeCap = v0; Time.hitstop = 0;
+  return { ok: Math.abs(a - Math.min(0.3 * hs, Infinity)) < 1e-6 && b <= 0.055 + 1e-9 && p <= 0.055 + 1e-9, detail: `a 0.3 s freeze at Hit-stop ${hs}: today ${(a * 1000).toFixed(0)} ms, every freeze capped ${(b * 1000).toFixed(0)} ms; a parry ${(p * 1000).toFixed(0)} ms either way` };
+});
 check('wallRunBroken', () => {
   const P = fresh(4); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
   if (!W) return { ok: false, detail: 'the 9 m wall is not registered' };

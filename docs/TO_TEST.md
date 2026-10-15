@@ -15,6 +15,12 @@ Use the same current main build on both machines (protocol 17; refresh both afte
 The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation; the larger feature set is unfinished and must not auto-merge into main.
 
 
+## The freeze on a hit, as a trial (2026-10-15; Q139, FB-808)
+
+- [ ] Pause → Try options → **The freeze on a hit**. Today's: a parry holds at most 55 ms, a kill up to ~160 ms, the dive's landing up to
+      300 ms. Every freeze 55 ms: those hold no longer than a parry. Play a few kills and a big dive with each (\ swaps them blind). Which sells
+      the weight?
+
 ## Upright: the way out, and Play upright (2026-10-14; CS-119, FB-745 to FB-749)
 
 Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps'

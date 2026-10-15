@@ -21,6 +21,15 @@ Branch-local follow-ups to FB-635, to avoid claiming numbers used by Claude on m
 | FB-635.9 | "I'll be moving machines soon, and will loose access to this laptop and the cache memories you have for this session, document your question and the things I need to test that you built properly, merge it with main so that we can continue later on a different machine after I clone the repo, and afterwards continue building the things on you list." | **built**, 2026-10-15: explicitly authorizes merging CS-234 into main, superseding its branch-only exception. Save the review checklist, reproduction commands, known limits and ordered continuation in EMBODIED_COMBAT; keep experiments default-off and developer-only. Then continue the agreed feature set, checking CS-238/239 to avoid duplicate systems. |
 
 
+## 2026-10-15 (chat): Q139, Q168, the Instagram test
+
+| # | The user | Status |
+|---|---|---|
+| FB-808 | Q139 (the 55 ms cap on every freeze, kills and landings too?): "Make it a trial option" | **built**: pause → Try options → The freeze on a hit: Today's (only a parry capped) or Every freeze 55 ms (check `freezeCapTrial`); TO TEST |
+| FB-809 | Q168 (Clyde's lift and throw, live since 2026-10-07): "I have no idea that was a thing, but yes, that'd be cool to later expand upon." | **kept**; growing it waits with the debris on CS-236 (with the impact system, CS-239) |
+| FB-810 | "Put that in TO_TEST" (opening the game upright from an Instagram DM) | **done**: docs/TO_TEST.md, "Upright: the way out" |
+| FB-811 | "So... all the feedback I gave has been adressed and or documented??" | **answered** in chat: every line is in this ledger; what's still open is listed there and on the board |
+
 ## 2026-10-15 (chat): Q163 yes, speech to text, the plan again
 
 | # | The user | Status |
@@ -200,7 +209,7 @@ Numbered FB-682 to FB-684 in a635fa1 and e542d40 by the prologue's thread while 
 | FB-706 | "It works, and stop making me test these things, you are able to test them yourself..." (CS-235) | **done**: CS-235 to DONE; TO TEST keeps only what needs your eyes, ears or thumbs (AGENTS §4.5) |
 | FB-707 | "Vee's speed hits are technically rejected? Because we have a whole new attack system for her when she's on the move? The thrust attack from Sephiroth? I like it more than anything else we made, just need to make it chargable." | **yes, and done**: the Flash (js/speed.js) is removed (it fired first at a sprint, before the thrust); at speed, Vee's press is the thrust. **Chargeable**: hold Attack at a sprint, a dash or the charged sprint and she runs on coiled, the hilt at her hip, a level every 0.3 s (the first free, 2 Weight each after, no ceiling); let go: faster, further, more drills, harder, the blade longer (tapped: 4 hits, 24; at level 1 to 3, 80 to 85 with the run). With her motion pass on, as the thrust is |
 | FB-708 | "Camera follows you is not great, use PUBG/Fortnite mobile and Genshin's control scheme as your standard. Ditch both Classic and Modern. You are failing at both. Just recreate PUBG/Fortnite mobile and Genshin's/Hoyoverse action rpg game's control schemes for Vee and Clyde respectively." (QUESTIONS 140) | **built**: Classic and Modern gone with all their help (the auto combo, the auto Counter, the wider parry, the camera that followed you, the lock on attack); ACTION (Genshin Impact, Zenless Zone Zero) for Vee and SHOOTER (PUBG, Fortnite, Call of Duty Mobile) for Clyde, researched first (RESEARCH "Phone controls"); either scheme for either hero in Settings → Touch ("respectively" read as the shooter for the gun). PUBG's sprint lock; Clyde's second Fire on the left |
-| FB-709 | "What? What freeze cap what are we talking about?" (QUESTIONS 139) | **not answered**: "What?" is not an answer. Today the 55 ms cap is the parry's (rule 2); whether it covers kills is QUESTIONS 139, open again in plain words. Found on the way: Settings → Hit-stop scaled the parry after its cap (your 1.5 made a heavy parry 82 ms); now capped after the slider (time.js, deflect.js, the `parryCap` check) |
+| FB-709 | "What? What freeze cap what are we talking about?" (QUESTIONS 139) | **answered** 2026-10-15 (FB-808): "Make it a trial option"; pause → Try options → The freeze on a hit |
 | FB-710 | "There's no open rising cut trial option, it's already approved and settled a while ago...?" (QUESTIONS 142) | **right**, closed: the row went in an earlier cleanup; the question was stale (docs/archive/QUESTIONS_to_2026-10-13.md) |
 | FB-711 | "No it's moot for now, maybe he can pick up or do something with debris later." (QUESTIONS 151) | **closed**; the debris parked as CS-236 (BOARD §7); the lift and the throw are live in his build (CS-222), not parked |
 | FB-712 | "Sure just the basic level one shotgun, nothing special" (QUESTIONS 156) | **answered** for the prologue's thread (CS-030): the teenage Clyde gets the basic level-one shotgun |

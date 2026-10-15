@@ -24,7 +24,7 @@ This is the single place that says where every card stands. **Every pass moves i
 Agents: **AGENTS.md** (the rules and the loop) and the **digest** (`node dev/tools/digest.mjs`). The places (the repo on each
 machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The project's places".
 
-**Still to be settled** (A/B switches left in the game; AGENTS §4: they go once the user picks): pause → Try options: **Settings: the layout** (panel, the default; full screen: 2026-10-14, CS-202); Vee's **motion pass** and its ink trails, sprint and dive (CS-207) stay while that pass is work in progress (2026-10-13). Settings → Sound → **Cached sounds** (on; the user to confirm it sounds the same). Gone 2026-10-13, night: the SFX pass (CS-228, removed: §6), the ink phrase (§6), the meteor's pose row (approved, §5). Kept on purpose as choices: the parry's darkness.
+**Still to be settled** (A/B switches left in the game; AGENTS §4: they go once the user picks): pause → Try options: **The freeze on a hit** (Today's, the default: only a parry capped at 55 ms; Every freeze 55 ms: 2026-10-15, Q139); **Settings: the layout** (panel, the default; full screen: 2026-10-14, CS-202); Vee's **motion pass** and its ink trails, sprint and dive (CS-207) stay while that pass is work in progress (2026-10-13). Settings → Sound → **Cached sounds** (on; the user to confirm it sounds the same). Gone 2026-10-13, night: the SFX pass (CS-228, removed: §6), the ink phrase (§6), the meteor's pose row (approved, §5). Kept on purpose as choices: the parry's darkness.
 
 **CS-234 review:** Body and contact (Grounded/Elastic), Impact composition (Directed), Rubble contacts (By material); default off, developer mode only. Q167 and `docs/TO_TEST.md` have the plain-language comparison.
 
@@ -36,8 +36,6 @@ A new one goes here, numbered in docs/QUESTIONS.md, and stays until the user ans
 
 | ID | What | Since | Where it stands |
 |---|---|---|---|
-| Q139 | **Should the 55 ms cap on a parry's freeze cover kills and the dive's landing too?** | 2026-10-13, night (asked again 2026-10-14) | "What? What freeze cap" (FB-709) was not an answer; asked again plainly in docs/QUESTIONS.md. CS-213 waits on it |
-| Q168 | **Clyde's lift and throw: keep or take out?** Live in his build since 2026-10-07; "moot for now" (FB-711) didn't say which | 2026-10-14 | docs/QUESTIONS.md; CS-236 |
 
 ## 2. READY (decided, not built), in rough priority order
 
@@ -229,7 +227,7 @@ Cards the user wants but not yet: the story's building until the mechanics settl
 | CS-223 | **The heroes after Overwatch's Shion and Hanzo, one day** (the user, 2026-10-06, night: "if some future LLM release is giga smart to pull it off, I wish Vee looked exactly like Overwatch's Shion and Clyde looked like Hanzo. I love their designs for these two characters"): a wish for a later, abler model. Challenged: exactly would be Blizzard's characters in a public game, and Vee's design is final; the version worth doing takes what makes theirs work (RESEARCH.md: Shion's light running through her mechanical seams, Hanzo's asymmetry, one signature piece each), not the designs (Heroes, look · parked: a future model) | a wish for a future model |
 | CS-037 | A Counter inspired by the wheel (Counters 2026-09-29: "THE WHEEL IS SO GOOD. I WANT MORE THINGS LIKE THE WHEEL" (more moves in its spirit, not only a Counter). · The user's idea (GDD 3.4)) | an idea, after the Counter list (CS-011) |
 | CS-038 | Near-infinite abilities for a short time, for extended air play (Combat · GDD 3.4 "Later") | an idea, with CS-037 |
-| CS-236 | **Clyde and the debris** (was QUESTIONS 151): "No it's moot for now, maybe he can pick up or do something with debris later" (2026-10-13, FB-711) | the debris: an idea, with the impact system (CS-239). Not parked: the lift and the throw are live in his build (since 2026-10-07: CS-222, js/heavy.js, GDD 3.7d); whether they stay is open (the user's call) |
+| CS-236 | **Clyde and the debris** (was QUESTIONS 151): "No it's moot for now, maybe he can pick up or do something with debris later" (2026-10-13, FB-711) | the debris: an idea, with the impact system (CS-239). Not parked: the lift and the throw are live in his build (since 2026-10-07: CS-222, js/heavy.js, GDD 3.7d); kept, and to grow later (2026-10-15: "yes, that'd be cool to later expand upon", FB-809) |
 
 ## 8. The code map
 

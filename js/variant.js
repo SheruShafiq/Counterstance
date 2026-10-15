@@ -23,11 +23,26 @@ const Variant = {
     // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
+    // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
+    freezeCap: { name: 'The freeze on a hit', short: 'Freeze', group: 'both',
+      opts: [['A', "Today's", "only a parry's freeze is capped at 55 ms; a kill holds up to about 160 ms, the dive's landing up to 300 ms"], ['B', 'Every freeze 55 ms', "kills, landings and big hits hold no longer than a parry: 55 ms at most"]] },
     // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
     // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
     veeMotion: { name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
       opts: [['off', 'Today\'s', 'her moves as they are today'], ['on', 'The motion pass', 'the sword at her hip (sheathed, reversed along her forearm in a fight, forward when she cuts; R by hand), the idle ladder and her dance, the walk and run per grip, the air and the fall that warns, the knee slide, the dash glide, the dive, Pitou\'s coil']] },
     // CS-207, 2026-10-10 (FB-555, FB-565): Vee's dive with the motion pass, three to pick from (veemove.js dive, heroLand); each its own landing
+    // CS-238's pilot, 2026-10-15 (FB-783, Q166: "No charged sprint, or Vee's whole locomotion in general. It's sad compared to Clyde"): her run and
+    // sprint on Clyde's gait (moves.js) with her own numbers and cadence; developer-only until the user plays it
+    veeGait: { dev: true, name: "Vee: the legs", short: 'Legs', group: 'vee',
+      opts: [['off', "Today's", 'her run and sprint as they are'], ['on', "Clyde's way", "her run and sprint on Clyde's gait: the planted foot rolls onto its toes into a push-off, the knee drives through, the stance behind her hips (no sitting back), the arms on springs that dip at every footfall; her own fast steps kept, the charge's coil as today"]] },
+    // Q163 settled 2026-10-15 (FB-787: "sure let's give it a shot, we'll do some AB testing. FF7 remake series uses Hit stop very effectively"):
+    // the hit-stop held on the blade's fastest frame, on her first slash only; developer-only until the user plays it
+    hitFrame: { dev: true, name: 'Vee: the frame a hit holds (first slash)', short: 'Hit frame', group: 'vee',
+      opts: [['key', "Today's", 'the freeze holds the contact key, just after the blade has slowed'], ['peak', 'The fastest frame', 'the freeze holds the frame the blade moves fastest, its smear longest: the cut caught at full speed']] },
+    // CS-238 step 5, 2026-10-15: the rig's limits (rig.js ik3): the limbs ease towards straight and never fold past a body's range; the hands and
+    // feet land a little differently, the blade with them (coop: the pose stream carries the same channels, the joints differ)
+    rigLimits: { dev: true, coop: true, name: "The limbs' limits", short: 'Limits', group: 'both', onSet: (k) => { RIG.limits = k === 'on'; },
+      opts: [['off', "Today's", 'the arms and legs as today: straight the moment they reach, and folding as far as a pose asks'], ['on', 'Soft and floored', 'a limb eases into straight instead of snapping to it, and an elbow or knee stops where a body does']] },
     veeInk: { name: 'Vee: ink brush trails (with the motion pass)', short: 'Ink', group: 'vee',
       opts: [['off', 'Off', 'the white smear as today'], ['air', 'In the air', 'her air string, the plunge and the wheel leave strokes of black ink with an amber rim (the white smear hidden under them), and each step round the target leaves her body\'s stroke'], ['all', 'Every cut', 'the same ink on every cut, the ground string too']] },
     veeSprint: { name: 'Vee: the sprint (with the motion pass)', short: 'Sprint', group: 'vee',
