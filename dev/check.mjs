@@ -31,8 +31,8 @@ if (flag('--snapshot')) {
   process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
   const tree = execFileSync('git', ['write-tree'], { cwd: ROOT }).toString().trim();
-  execFileSync('sh', ['-c', `git archive ${tree} | tar -x -C "${dir}"`], { cwd: ROOT });
-  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+  execFileSync('sh', ['-c', `git archive ${tree} | (cd "$D" && tar -x)`], { cwd: ROOT, env: { ...process.env, D: dir } }); // (cd, not tar -C: GNU tar on Windows reads C:\ as a remote host, 2026-10-15)
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
   const gitdir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT }).toString().trim();
   fs.writeFileSync(path.join(dir, '.git'), 'gitdir: ' + gitdir + '\n'); // a worktree's .git is a file; resolve it so the snapshot can read the build id (CS-234)
   fs.mkdirSync(path.join(dir, 'dev', 'shots'), { recursive: true });

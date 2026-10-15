@@ -54,8 +54,8 @@ for (let round = 0; round < 5; round++) {
   }
   // the build, from exactly this tree
   const tree = G(['write-tree']), dir = path.join(tmp, 'build' + round);
-  fs.mkdirSync(dir); execFileSync('sh', ['-c', `git archive ${tree} | tar -x -C "${dir}"`], { cwd: ROOT });
-  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules')); fs.writeFileSync(path.join(dir, '.git'), 'gitdir: ' + path.join(ROOT, '.git') + '\n');
+  fs.mkdirSync(dir); execFileSync('sh', ['-c', `git archive ${tree} | (cd "$D" && tar -x)`], { cwd: ROOT, env: { ...process.env, D: dir } }); // (cd, not tar -C: GNU tar on Windows reads C:\ as a remote host, 2026-10-15)
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'junction'); fs.writeFileSync(path.join(dir, '.git'), 'gitdir: ' + path.join(ROOT, '.git') + '\n');
   execFileSync(process.execPath, ['tools/build.mjs'], { cwd: dir, stdio: 'ignore' });
   for (const f of ['dist/counterstance.html', 'js/news.js']) { const h = execFileSync('git', ['hash-object', '-w', path.join(dir, f)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]); }
   // has anyone committed since we read HEAD?

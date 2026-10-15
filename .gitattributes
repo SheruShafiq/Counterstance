@@ -1,3 +1,6 @@
+# Every text file is LF on every machine (2026-10-15, the Windows machine: Git for Windows' autocrlf had turned 1002 files CRLF, and
+# bash refuses a CRLF script: dev/tools/setup.sh, the hooks). The repo has always been LF, so this changes no file in it.
+* text=auto eol=lf
 # Git LFS for the references and the trailer's renders (the user, 2026-10-15: "Put all of them in repo ... Iam tried of loosing my refrences").
 # Big media lives in LFS so a clone and a deploy stay light; `git lfs pull` fetches it (`brew install git-lfs`, `git lfs install`).
 dev/refs/**/*.* filter=lfs diff=lfs merge=lfs -text
