@@ -89,6 +89,9 @@ n = max(len(y) for _, y in tracks) + int(SR * hall.get('rt60', 2.8) * 1.3)
 ir = impulse(hall.get('rt60', 2.8), hall.get('predelay', 0.025)); wet = hall.get('wet', 0.32)
 stems = {}
 for t, y in tracks:
+    if t.get('balance', True):  # even out left and right before panning: Spitfire places each section on the BBC's stage, and with our pans
+        l, r = np.sqrt(np.mean(y[:, 0] ** 2)) + 1e-9, np.sqrt(np.mean(y[:, 1] ** 2)) + 1e-9   # on top the strings piled into one ear ("All the strings in my left ear, and piano in right. Why...?", 2026-10-15)
+        k = np.sqrt(l * r); y = np.stack([y[:, 0] * k / l, y[:, 1] * k / r], 1)
     if t.get('width') is not None:  # stereo width: scale the side; VSCO's sections measured 0.9–1.26 side/mid with the channels out of phase, the references 0.26–0.63 (2026-10-15)
         mid = y.mean(axis=1); side = (y[:, 0] - y[:, 1]) / 2 * t['width']; y = np.stack([mid + side, mid - side], 1)
     g = 10 ** (t.get('gain_db', 0) / 20); p = (t.get('pan', 0) + 1) * np.pi / 4  # constant-power pan

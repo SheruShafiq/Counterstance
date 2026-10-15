@@ -9,3 +9,4 @@ size 823
 | violins-before-after.mp3 (.txt) | ways A, B, E before and after the fixes measured from the user's twelve tracks | 2026-10-15 |
 | sketch-2-bbc.mp3 | sketch2-bbc.mjs: sketch 2 on Spitfire BBC SO Discover, the violins written as the user's references play theirs | 2026-10-15 |
 | sketch-5..8-bbc.mp3 | sketches-bbc.mjs: sketches 5–8 on Spitfire, no solo violin, endings that ring | 2026-10-15 |
+| sketch-2-hybrid.mp3 | sketch2-hybrid.mjs: sketch 2 on an electronic spine (808, sub, synth bass, Butter, Ghost Pad) with Spitfire strings, a tape-stop end | 2026-10-15 |

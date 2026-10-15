@@ -25,6 +25,7 @@ effects stay synthesized in `js/audio.js`.
 | `sketches.mjs` | Eight melody sketches on the user's palette ("Drums, Piano, Violin, and heavy strings"): the tunes the only thing that changes |
 | `sketch2-bbc.mjs` | Sketch 2 (the favourite) rebuilt on Spitfire, the violins low, busy and chromatic as in the user's references |
 | `sketches-bbc.mjs` | Sketches 5–8 rebuilt on Spitfire the same way |
+| `sketch2-hybrid.mjs` | Sketch 2 as a hybrid: Spitfire strings riding a Devilman-style electronic spine |
 | `violins.mjs` | One melody, seven string sounds at equal loudness, to find "the kinda violin I like" |
 | `production.py` | Measures production and performance (loudness, density, stereo width, presence and air, attack, room, vibrato, swells) against references |
 | `violin-lines.py` | What a recording's violin plays: register, note lengths, steps and leaps, repetition, an excerpt of the notes |
