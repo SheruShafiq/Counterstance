@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Capture on paste: at the end of every turn, whatever the user pasted into this session's chat (images, Twitter/X and YouTube links)
+// Capture on paste: at the end of every turn, whatever the user pasted into this session's chat (images, the files they named, every link)
 // is kept in the repo by node dev/tools/preserve.mjs --session <this transcript>, under dev/refs/chat/, committed and pushed through
 // safe-commit when there is something new. The user, 2026-10-15, after references given in chat were lost with a machine: "we are
 // putting as much as possible on git for future too, idc how much storage it costs"; "I really dont wanna deal with this again".

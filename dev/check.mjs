@@ -31,8 +31,8 @@ if (flag('--snapshot')) {
   process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
   const tree = execFileSync('git', ['write-tree'], { cwd: ROOT }).toString().trim();
-  execFileSync('sh', ['-c', `git archive ${tree} | (cd "$D" && tar -x)`], { cwd: ROOT, env: { ...process.env, D: dir } }); // (cd, not tar -C: GNU tar on Windows reads C:\ as a remote host, 2026-10-15)
-  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
+  execFileSync('sh', ['-c', `git archive ${tree} | tar -x -C "${dir}"`], { cwd: ROOT });
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
   const gitdir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT }).toString().trim();
   fs.writeFileSync(path.join(dir, '.git'), 'gitdir: ' + gitdir + '\n'); // a worktree's .git is a file; resolve it so the snapshot can read the build id (CS-234)
   fs.mkdirSync(path.join(dir, 'dev', 'shots'), { recursive: true });
@@ -168,6 +168,11 @@ try {
   const bad = walk(path.join(ROOT, 'dev')).filter((f) => !f.endsWith(path.join('dev', 'headless.mjs'))).filter((f) => { const t = fs.readFileSync(f, 'utf8'); return direct.test(t) && /\.launch\(|\bconnect\(/.test(t); }).map((f) => path.relative(ROOT, f));
   let hook = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'browser-door.mjs')], { stdio: 'pipe' }); } catch (e) { hook = String(e.stdout).trim().split('\n').slice(-2).join(' · '); }
   say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : `every tool's browser goes through dev/headless.mjs; the hook's cases hold; this machine's budget: ${browserBudget()} at once`); }
+
+// 3b7. preserve's reach (dev/hook-tests/preserve.mjs, 2026-10-15): the machine move had to gather by hand what dev/tools/preserve.mjs couldn't see
+// (the clips folder, a Photos original a chat named, a github link, Codex's chats); a made-up home folder holds one of each, plus what it must leave alone.
+{ let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'preserve.mjs')], { stdio: 'pipe', timeout: 120000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
+  say(!fail, 'preserve', fail ? `${fail} · node dev/hook-tests/preserve.mjs` : 'clips, named files, links and Codex chats caught; unnamed photos, tool output and other sessions left alone'); }
 
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
