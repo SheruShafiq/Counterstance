@@ -1,0 +1,50 @@
+# Writing the music
+
+Since 2026-10-14 the game's music is written as a score in code and rendered with sampled and synthesized instruments
+(the user: "write music as musical notes sheet. You become quite litteraly an orchestrator"; "use whatever the hell you
+want"). Sound effects stay synthesized in `js/audio.js` (rule 9). The work is CS-020 on the board.
+
+## Set up and run
+
+- **New machine:** `bash dev/music/setup.sh` (Homebrew on a Mac; apt on Linux, untested). It installs FluidSynth, ffmpeg,
+  cmake and yt-dlp, a Python venv with librosa, downloads MuseScore General (General MIDI, 200 MB) and VSCO 2 (orchestra,
+  2.3 GB) outside the repo, and builds sfizz's renderer with an Apple Silicon patch. Safe to re-run.
+- **Render a piece:** `node dev/music/<piece>.mjs` writes `dev/music/out/<name>.mp3` and one stem per layer (about a minute).
+  `out/` and `dev/refs/` are ignored by git; the scores are the source.
+- The tools and the pieces are listed in `dev/music/README.md`.
+
+## How a piece is built
+
+A piece is a JavaScript file that declares its tracks and writes notes (`dev/music/score.mjs`):
+
+- **Tracks:** `{ ch, prog }` is a General MIDI instrument (FluidSynth), `{ sfz: 'CelloEnsSpic.sfz' }` a VSCO 2 instrument
+  (sfizz), `{ fx: true }` a synthesized layer (`dev/music/fx.py`: braam, riser, boom, drone, arp, doom, kick, snare, hat,
+  reese, fall...). Each track has `vol`, `gain` (dB), `pan`, `rev` (hall send), `stem`, `eq`, and optionally `gate` (chops it
+  into rhythm) and `stop` (a tape stop).
+- **Notes:** `S.play(track, beat, 'E5:2 B5:2 | A5:1 G5:1')`, `S.note(...)`, `S.voiced(track, beat, ['Em', 'Cmaj7'], { lo, hi })`
+  (open voicing), `S.fx(track, kind, beat, {...})`, `S.ramp(track, from, to, a, b)` for swells (CC11).
+- **Tempo:** `tempo: [[beat, bpm], ...]` ramps between points (accelerandos).
+- **Mix:** every track renders dry and alone, then `dev/music/mix.py` sets level, pan and EQ, sends to one hall (no lows),
+  writes the stems and the mix, normalised to -14 LUFS.
+
+## Look before you send (no one here can hear)
+
+- **Balance:** measure each stem's loudness bar by bar, and the loudest section per octave band. What the user hears as
+  "muffled" is two layers in the same band (take 4: doom, strings, choir and synth all at 160–640 Hz).
+- **Contrast:** a drop lands only with 15–20 dB between the silence and the hit (take 3's 3 dB was "underwhelming").
+- **Harmony:** scan the MIDI for semitone clashes between inner voices (take 3's choir sang F#4 on G4: "not all harmonies
+  compliment each other"); `S.voiced` spaces chords properly, `S.chords` stacks every tone and clusters.
+- **References:** `dev/music/read-midi.mjs` reads a score in words; `dev/music/analyze-audio.py` measures a recording.
+
+## What the user wants (read before writing a note)
+
+- The canon's own line (PROJECT0 §6): "Cyberpunk combat music, NieR / Expedition 33 vocal scores, doom metal for the big
+  moments ... magic that sounds electronic". The world is dark: never hopeful, never fantasy-epic (take 3 was "early world of
+  warcraft. Or some average HBO series about Vikings").
+- **Not typical:** "none of them are typical, they are all full of surprises and breaking convention". No sustained strings
+  that don't earn their place ("They all have this constant set of strings in the background, why?").
+- **The direction, 2026-10-15:** core 4 (`cores.mjs`), "the devil's interval", and Devilman Crybaby: "an incredible vibe to
+  chase after". Liked: core 1's 7/8 machine riff, core 2's cut and strike, core 5's waltz. Rejected: core 3, core 6, clocks,
+  "a lot of organ".
+- Their 72 favourites, measured: RESEARCH "The user's music, measured". Every line of their music feedback: FEEDBACK
+  FB-753 onward.
