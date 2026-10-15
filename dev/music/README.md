@@ -11,6 +11,7 @@ effects stay synthesized in `js/audio.js`.
 | `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse, the drone, the machine arpeggio, doom, electronic drums, a sliding reese bass |
 | `vst.py` | Plays a track through a VST3 instrument, headless (pedalboard): Surge XT and its 3,500 patches, by name. A track `{ synth: 'Surge XT', patch: 'Basses/Bass 3' }` |
 | `kits.py` | Drum kits (808, club, industrial) as .sfz from TidalCycles' Dirt-Samples: `{ sfz: 'dirt-samples/kits/club.sfz' }`; a sampled Rhodes: `{ sfz: 'jrhodes3c/jRhodes3c-looped-flac-sfz/_jRhodes-stereo-looped.sfz' }` |
+| `audition.py` | Plays candidate Surge XT patches one after another (a phrase per role, equal loudness, harsh ones dropped by brightness) for the user to pick by ear |
 | `theme.mjs` | Main theme take 1 (General MIDI; read as a fantasy RPG, FB-755) |
 | `theme-space.mjs` | Take 2 (Interstellar's approach; the clock and the organ rejected, FB-760, FB-761) |
 | `theme-strings.mjs` | Take 3 (strings, braams, choir, drums; RESEARCH "The user's music, measured") |
