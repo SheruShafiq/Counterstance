@@ -444,7 +444,34 @@ const VeeMove = {
     // the top of it: three sprints to pick from (Try options → Vee: the sprint; 2026-10-10, the user: "her actual sprinting, the running animation
     // and pose still doesn't look as cool as I was hoping for, BE MORE CREATIVE!"). The old top (both arms frozen back) read stiff: measured,
     // a 55° lean over legs that stayed under her hips, as if seated
+    if (Variant.get('veePass') === 'on') { this.line(P, p, m, v, sw); return; } // (the pass: her run is the line, below, at every speed)
     if (back > 0) this.sprint(P, p, m, v, back, Variant.get('veeSprint'));
+  },
+
+  // THE LINE (CS-238, 2026-10-15, with the animation pass; the user: "When she's running for example with one sword in her hand she looks so
+  // goofy ... It's even worse at higher speeds, she looks like a hunch back ... She doesnt feel like a slick, badass samurai"). Their own sheet
+  // (docs/refs/vee/sheet2-jog-run-sprint.jpg): the run "needs to be procedurally extreme, the faster you go, the more she leans forward, arms
+  // extend further"; the charged sprint "same as last gets procedurally extreme", sheathed "same pose except blade is in sheathe"; the run
+  // sheathed, "the second hand also holds hilt"; the jog "look at 2B's animation" (docs/refs/2b/NOTES.md: quick light steps, low arms). And
+  // their drawing (sprint-sword-back.jpg): ONE straight line from the back foot through the hips to the head, the sword arm long behind, the
+  // blade streaming up behind it. The eye found what she did instead (dev/refs/eye/): upright and swaybacked at a run, a free arm floating in
+  // front of her chest, the blade hanging at a random angle; and at speed she bent at the waist (the hunch) over squatting knees.
+  // s: 0 a jog, 1 a run (7.2 m/s), about 1.7 the sprint, 3 the rush (17 m/s). The lean comes from the line (the hips carried forward over the
+  // front foot, the back straight, the chest open), never from a fold at the waist; the head on the line, eyes ahead
+  line(P, p, m, v, sw) {
+    const s = v < MV.RUN ? sstep(2.5, MV.RUN, v) : 1 + Math.min(2, (v - MV.RUN) / 4.9), k = sstep(2.5, 4, v);
+    const th = d2r(s <= 1 ? lerp(8, 32, s) : s <= 2 ? lerp(32, 50, s - 1) : lerp(50, 62, s - 2));
+    p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k); p.roll *= 1 - 0.5 * k; p.hdP = lerp(p.hdP, -th * 0.55, k);
+    p.hy += -0.13 * sstep(MV.RUN, 17, v); p.hz += 0.1 * Math.min(3, s) * k; // (the hips carried forward over the front foot: the line, not a fold)
+    // the arms: low at a jog (2B's), extending back with speed; e how far
+    const e = clamp01((s - 0.6) / 1.1), sheath = P.vGrip === VG.SHEATH, eA = sheath ? clamp01((s - 1.4) / 0.5) : e;
+    if (eA <= 0) return;
+    // the sword arm long behind her, a little out, the hand below the shoulder; the free arm the same on its side (at a run it still pumps a little)
+    const pump = (1 - eA) * sw;
+    this.mixPose(p, { rR: 0.46, aR: d2r(166 + 10 * pump), yR: -0.2 + 0.05 * pump, eR: 0, rL: 0.44, aL: -d2r(162 - 30 * pump), yL: -0.22 - 0.05 * pump, eL: 0, grip: 0 }, eA);
+    // the blade, drawn: the line carried on past her hand, back and rising (the drawing); reversed: back along the forearm, level; sheathed: none
+    if (P.vGrip === VG.FWD) this.mixPose(p, { bY: d2r(180), bP: d2r(8 + 18 * e), bR: d2r(90) }, eA);
+    else if (P.vGrip === VG.REV) this.mixPose(p, { bY: d2r(172), bP: d2r(14), bR: d2r(90) }, eA);
   },
 
   // the sprints: bound (Ninja Gaiden: long leaping strides, a real flight between them, the knee driven high, the back leg long, the arms

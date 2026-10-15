@@ -46,6 +46,9 @@ const VEE_MOVES = {
   // to 0.20 m ahead (the survey): taller now, the stance under her, a longer reach, a forward lean that grows with speed)
   run: { A: 0.42, hy: -0.02, dip: 0.05, fly: 0.07, lift: 0.46, lean: 0.3, push: 0.88, off: -0.05 },
   TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
+  // (her line past a run, the user's sheet: the stride lengthens and the stance moves behind her, so at the sprint the push-off leg leaves
+  // the ground long behind her and her body carries on its line, instead of a back leg straight down under her hips)
+  FAST_A: 0.2, FAST_OFF: 0.2,
   rate: (v) => gaitRate(v),
   // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
   carry(e, o, c) {
@@ -158,9 +161,9 @@ const Moves = {
   // ── the gait: both feet, the hips, the chest, from the phase ──
   gait(e, out, m, v) {
     const MOVES = e.mvT || MOVES_CLYDE, W = MOVES.walk, R = MOVES.run, rate = this.rate(v, MOVES);
-    const uR = clamp01((v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V)), A = v <= MOVES.WALK_V ? lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)) : lerp(W.A, R.A, uR);
+    const fast0 = clamp01((v - MOVES.RUN_V) / 8), uR = clamp01((v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V)), A = (v <= MOVES.WALK_V ? lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)) : lerp(W.A, R.A, uR)) + fast0 * (MOVES.FAST_A || 0); // (FAST_A: a stride that grows past a run, Vee's line)
     const duty = clamp(A * rate / (Math.PI * Math.max(v, 0.3)), 0.07, 0.62), rn = sstep(0.54, 0.4, duty); // rn: how much of a run it is (a walk always has a foot down)
-    const lp = MOVES.LEAP_V > 1e8 ? 0 : sstep(MOVES.LEAP_V, MOVES.LEAP_FULL, v), fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * 0.04, lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
+    const lp = MOVES.LEAP_V > 1e8 ? 0 : sstep(MOVES.LEAP_V, MOVES.LEAP_FULL, v), fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * (MOVES.FAST_OFF ?? 0.04), lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
     // the phase: his own, run backwards for a backpedal (continuous across the switch)
     const dph = (e.runPhase || 0) - m.rp; m.rp = e.runPhase || 0; m.ph += m.back ? -dph : dph;
     const T = m.tmp || (m.tmp = [[0, 0], [0, 0]]); let hyR = 0, flight = true;
