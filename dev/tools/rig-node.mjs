@@ -17,7 +17,7 @@ export function loadRig({ heroes = false, root = ROOT } = {}) {
   ctx.globalThis = ctx; vm.createContext(ctx);
   vm.runInContext('const V3 = THREE.Vector3;', ctx);
   for (const f of ['util', 'rig', 'anims']) vm.runInContext(fs.readFileSync(path.join(root, 'js', f + '.js'), 'utf8'), ctx, { filename: f + '.js' });
-  const R = vm.runInContext('({ THREE, V3, CHANNELS, ANGLE_CH, BUILD, solveRig, newJoints, basePose, copyPose, P, PD, clip, K, A, Animator, d2r, ik3, RigDebug, strikeT })', ctx);
+  const R = vm.runInContext('({ THREE, V3, CHANNELS, ANGLE_CH, BUILD, solveRig, newJoints, basePose, copyPose, P, PD, clip, K, A, Animator, d2r, ik3, RigDebug, strikeT, peakT: typeof peakT === "function" ? peakT : null, RIG: typeof RIG === "object" ? RIG : null })', ctx);
   R.CLYDE = []; R.ATTACKS = {}; R.buildFor = () => 'player';
   if (!heroes) return R;
   const read = (f) => fs.readFileSync(path.join(root, 'js', f), 'utf8');

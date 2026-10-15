@@ -32,6 +32,32 @@ const MOVES = {
   // where each foot stands, in his stance (root frame): bladed, the gun side back
   stance: [[0.16, -0.09, 0.12], [-0.15, 0.1, -0.06]],
 };
+// Vee's legs built his way (CS-238's pilot, 2026-10-15; the user: "No charged sprint, or Vee's whole locomotion in general. It's sad compared
+// to Clyde"; Try options → Vee → the legs, developer-only): the same gait (the planted foot rolling onto its toes into a push-off, the swing's
+// heel kick and knee drive, the stance set behind the hips so a run never sits back: her sprint measured "seated", FB-532), on her numbers.
+// Lighter than his: a narrower track (her hips, 2026-10-06), a shorter stance, more lift, a deeper lean at speed; and her own cadence
+// (anims.js gaitRate: "the fast steps the user loved", never his leaps: "now her speed isn't sold as well"), so no leap. Her arms: carry
+// below, through his springs (the weight: they lag the body and dip on every footfall).
+const MOVES_CLYDE = MOVES;
+const VEE_MOVES = {
+  WALK_V: 1.8, RUN_V: 7.2,
+  walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
+  run: { A: 0.36, hy: -0.06, dip: 0.05, fly: 0.06, lift: 0.46, lean: 0.26, push: 0.88, off: -0.16 },
+  TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.36, COUNTER: 0.5, HL: 0.055,
+  rate: (v) => gaitRate(v),
+  // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
+  carry(e, o, c) {
+    const v = c.v, a = carryAt(v), sw = c.sw, k = clamp01((v - MV.RUN) / (MV.SPRINT + 4 - MV.RUN));
+    o.rR = a.rR; o.aR = d2r(a.aR + a.armR * sw); o.yR = a.yR; o.bY = d2r(a.bY); o.bP = d2r(a.bP); o.bR = 0; o.grip = a.grip; o.eR = 0; o.eL = 0;
+    o.rL = a.rL + Math.max(0, sw) * 0.08; o.aL = d2r(a.aL + a.armL * 0.5 * sw); o.yL = a.yL + a.pumpY * sw;
+    if (k <= 0) return;
+    const pump = (lead, side) => { const f = 0.08 + 0.26 * lead, r = 0.16 * side; return [Math.hypot(f, r), Math.atan2(r, f), lerp(-0.46, -0.1, (lead + 1) / 2), side * 1.5 * clamp01(-lead)]; };
+    const L = pump(sw, -1), R = pump(-sw, 1);
+    o.rL = lerp(o.rL, L[0], k); o.aL = lerp(o.aL, L[1], k); o.yL = lerp(o.yL, L[2], k); o.eL = lerp(0, L[3], k);
+    o.rR = lerp(o.rR, R[0], k); o.aR = lerp(o.aR, R[1], k); o.yR = lerp(o.yR, R[2], k); o.eR = lerp(0, R[3], k);
+    o.bY = lerp(o.bY, d2r(180), k); o.bP = lerp(o.bP, d2r(-12 + 14 * sw), k); o.bR = lerp(0, d2r(90), k); o.grip = lerp(o.grip, 0, k); // (the blade streams back from the fist)
+  },
+};
 // the swing, foot by foot (u through the swing; z in units of A about the stance's middle, −1 where it left and +1 where it lands; y in
 // units of the lift): the run's heel kicks up behind, the knee drives through high, the leg reaches past and paws back to the roof; the
 // walk's foot passes low. Through the keys, never stopping at them (Catmull-Rom: the research's first lesson)
@@ -70,6 +96,7 @@ const Moves = {
   carries(e, form) { return this.on(e) && this.LONG.has(form) && !!(e.anim.proc && e.anim.proc.mv); }, // (in his own moves only; the pistol, the twin guns and every other pose keep their holds: Gun.READY)
   // the body's proc, swapped for his own (player.js animate, through his definition's moves)
   swap(e, proc) {
+    e.mvT = null; // (his numbers: the body is shared when the player switches hero)
     if (!this.on(e)) return proc;
     if (proc === procIdle) return mvIdle;
     if (proc === procRun || proc === procRush) return mvRun;
@@ -78,10 +105,20 @@ const Moves = {
     if (proc === procWallRun) return mvWallRun; // (the shared one strides at the shared cadence: at his, its feet would skate)
     return proc;
   },
+  // Vee's, through her definition's moves while the option is on: the run and the rush (her stand, air, slide and dash stay hers; the coil
+  // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
+  veeOn() { return typeof Variant !== 'undefined' && Variant.is('veeGait', 'on'); },
+  swapVee(e, proc) {
+    if (!this.veeOn() || e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; }
+    if (proc === procRun || proc === procRush) { e.mvT = VEE_MOVES; return mvRun; }
+    if (proc === procWallRun) { e.mvT = VEE_MOVES; return mvWallRun; }
+    e.mvT = null; return proc;
+  },
   // his cadence (movement.js stride, the viewer): a step is π of phase; it never outruns his legs, so a planted foot never skates (the
   // share of the stride on the ground shrinks instead: faster than a run, longer bounds)
-  rate(v) {
-    const W = MOVES.walk, R = MOVES.run;
+  rate(v, T = MOVES) {
+    if (T.rate) return T.rate(v);
+    const MOVES = T, W = MOVES.walk, R = MOVES.run;
     if (v <= MOVES.WALK_V) { const A = lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)); return Math.PI * 0.6 * Math.max(v, 0.3) / A; }
     const wr = Math.PI * 0.6 * MOVES.WALK_V / W.A;
     if (v <= MOVES.RUN_V) return lerp(wr, R.rate, (v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V));
@@ -112,10 +149,10 @@ const Moves = {
 
   // ── the gait: both feet, the hips, the chest, from the phase ──
   gait(e, out, m, v) {
-    const W = MOVES.walk, R = MOVES.run, rate = this.rate(v);
+    const MOVES = e.mvT || MOVES_CLYDE, W = MOVES.walk, R = MOVES.run, rate = this.rate(v, MOVES);
     const uR = clamp01((v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V)), A = v <= MOVES.WALK_V ? lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)) : lerp(W.A, R.A, uR);
     const duty = clamp(A * rate / (Math.PI * Math.max(v, 0.3)), 0.07, 0.62), rn = sstep(0.54, 0.4, duty); // rn: how much of a run it is (a walk always has a foot down)
-    const lp = sstep(MOVES.LEAP_V, MOVES.LEAP_FULL, v), fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * 0.04, lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
+    const lp = MOVES.LEAP_V > 1e8 ? 0 : sstep(MOVES.LEAP_V, MOVES.LEAP_FULL, v), fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * 0.04, lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
     // the phase: his own, run backwards for a backpedal (continuous across the switch)
     const dph = (e.runPhase || 0) - m.rp; m.rp = e.runPhase || 0; m.ph += m.back ? -dph : dph;
     const T = m.tmp || (m.tmp = [[0, 0], [0, 0]]); let hyR = 0, flight = true;
@@ -135,8 +172,8 @@ const Moves = {
         toe = lerp(crKeys(SWING_TOE.walk, u, T[1])[0], crKeys(SWING_TOE.run, u, T[0])[0], rn);
       }
       const k = f ? 'L' : 'R'; out['f' + k + 'z'] = z; out['f' + k + 'y'] = y; out['t' + k] = toe;
-      out['f' + k + 'x'] = f ? -0.11 : 0.11;
-      if (onG && !m.inSt[f]) { m.hit += lerp(0.25, 0.6, rn) * clamp01(v / 5) + 0.5 * lp; if (lp > 0.25 && e === Player) this.stomp(e, z, f ? -0.11 : 0.11, m.legDir, lp); } // a footfall: the gun and chest take it (the springs, below); a leap's lands like one
+      const fx = MOVES.FOOT_X || 0.11; out['f' + k + 'x'] = f ? -fx : fx;
+      if (onG && !m.inSt[f]) { m.hit += lerp(0.25, 0.6, rn) * clamp01(v / 5) + 0.5 * lp; if (lp > 0.25 && e === Player) this.stomp(e, z, f ? -fx : fx, m.legDir, lp); } // a footfall: the gun and chest take it (the springs, below); a leap's lands like one
       m.inSt[f] = onG;
     }
     // the hips: the walk vaults over the planted leg (highest mid-stance), the run sinks on it and floats between steps
@@ -147,7 +184,7 @@ const Moves = {
     const side = Math.cos(ph - pd); // +1 over the right foot, −1 over the left
     out.hx = side * lerp(0.024, 0.008, rn); out.pR = side * lerp(0.09, 0.06, rn); // over the planted foot; the free side's hip drops
     out.yaw = clamp((out.fRz - out.fLz) / (2 * A), -1.2, 1.2) * lerp(0.13, 0.19, rn); // the hip of the leg ahead goes ahead (+ yaw: the right hip forward)
-    out.lean = lerp(W.lean, R.lean, rn) + fast * 0.12 + lp * 0.08;
+    out.lean = lerp(W.lean, R.lean, rn) + fast * (MOVES.FAST_LEAN || 0.12) + lp * 0.08;
     return { rn, duty, A, side, fast };
   },
 
@@ -223,7 +260,7 @@ function mvRun(e, out) {
   const acc = m.dt > 0 && !m.fresh ? (v - m.lastV) / m.dt : 0; m.brake = damp(m.brake || 0, clamp01(-acc / 28) * clamp01(v / 2), 14, m.dt); // braking: the feet out ahead, the body back
   M.turnLegs(out, d);
   // the hips go some way with the legs; the chest stays on the aim and counters the hips' swing (less with both hands on the gun)
-  const counter = 0.32; // (both hands on the gun, but the shoulders still work against the hips: it was 0.18, "very stiff")
+  const T = e.mvT || MOVES, counter = T.COUNTER || 0.32; // (both hands on the gun, but the shoulders still work against the hips: it was 0.18, "very stiff")
   m.hipY = damp(m.hipY, clamp(-d * 0.55, -0.85, 0.85), 10, m.dt); // (+ yaw turns the hips left: toward a stride to the right is −)
   const swing = out.yaw; out.yaw = m.hipY + swing; out.cYaw = -m.hipY - swing * (1 + counter);
   // the lean: into the run ahead of him; sideways a roll into the side he's going; back on a backpedal; into a start; into a turn
@@ -238,8 +275,8 @@ function mvRun(e, out) {
   const L = m.land; if (L.t < 0.5) { const env = L.t < 0.05 ? L.t / 0.05 : Math.exp(-(L.t - 0.05) / 0.11); out.hy -= (0.02 + 0.07 * L.k) * env * 0.7; out.lean += (0.04 + 0.1 * L.k) * env * 0.6; }
   // the gun, swung against the leg ahead (the right leg ahead: the right arm back)
   const sw = Math.cos(m.ph) * (back ? 0.4 : 1); // (going backwards the arms stay closer: a backpedal is guarded)
-  M.carry(e, out, { mode: 'run', rn: g.rn, sw, v });
-  M.arms(e, out, m);
+  (T.carry ? T : M).carry(e, out, { mode: 'run', rn: g.rn, sw, v });
+  M.arms(e, out, m, T.HL || 0.065);
   m.lastV = v;
   return out;
 }

@@ -23,6 +23,7 @@ defineHero('vee', {
   parryClip: (P, cls, dy, pickFrom, s) => VeeMove.parryClip(P, cls, dy, s) || (cls === 'medium' ? pickFrom(A.parryMediums)
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
     : pickFrom(dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)),
+  moves: (P, proc) => Moves.swapVee(P, proc), // her legs built Clyde's way (moves.js, CS-238's pilot; Try options → Vee → the legs, developer-only: today's otherwise)
   pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); }, // the motion pass (veemove.js, Try options), then her flourishes, over whatever the body is doing
   postUpdate: (P, dt) => { VeeFlourish.watch(P, dt); VeeMove.update(P, dt); },
   reset: (P) => { P.vm = null; P.vGrip = 0; P.vfl = null; P.vflKill = null; P.vflRest = 0; P.vflRestK = null; P.vflSpinAt = -99; P.vflWas = null; }, // (a fresh start forgets her flourishes) // a heavy parry's strain ending, rest after a fight

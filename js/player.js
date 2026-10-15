@@ -458,7 +458,11 @@ const Player = {
     // the held frame shows the blade through them (its strike key), not still cocked back (on the curves it arrives there at the
     // cut's pace, rig.js; the "hits freeze on" option went with the cleanup of 2026-10-07)
     const an = this.anim, sT = strikeT(an.clip);
-    if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
+    // (Q163's A/B, 2026-10-15: on Vee's first slash, Try options → Vee → the frame a hit holds: the blade's fastest frame, where it reads as
+    // speed, not the contact key just after it, where it has slowed; FF7 Remake's heavy hits, FB-787)
+    const pk = an.clip === A.slash1 && this.state === 'attack' && Variant.is('hitFrame', 'peak') ? peakT(an.clip, this.build) : null;
+    if (pk !== null) { if (an.clipT < pk && pk - an.clipT < 0.1) an.clipT = pk; }
+    else if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
     const stop = def.stop ?? (big ? 0.085 : 0.05), hs = Settings.get('hitstop');
     // caught mid-wind-up: a punish (it reads as the interrupt it is)
     const punish = e.state === 'attack' && e.atk && e.atk.def && e.atk.def.hits && e.atk.t < e.atk.def.hits[0].t;

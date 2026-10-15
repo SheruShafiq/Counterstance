@@ -221,6 +221,17 @@ function clip(dur, keys, loop = false) { return { dur, loop, keys }; }
 // The moment a clip's blade lands: its first 'snap' key (cached). A hit-stop holds THIS frame, the blade
 // already through the body, not the frame before it with the blade still cocked (presentation pass, CI-01).
 function strikeT(c) { if (!c) return null; if (c._strikeT === undefined) { const k = c.keys.find((q) => q.e === 'snap'); c._strikeT = c.markers && c.markers.contact !== undefined ? c.markers.contact : k ? k.t : null; } return c._strikeT; }
+// the blade's fastest frame on the way into the contact key (the strike's own stretch, solved on build b at 120 Hz; cached per clip and
+// build): Q163, 2026-10-15 (FB-787), the freeze held there instead of on the contact key, which on 15 of 17 attacks comes after the
+// blade has slowed (pose-read's peak check)
+function peakT(c, b) {
+  const sT = strikeT(c); if (sT === null || !b) return null;
+  const memo = c._peakT || (c._peakT = new Map()); if (memo.has(b)) return memo.get(b);
+  const i = c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6), t0 = i > 0 ? c.keys[i - 1].t : 0, p = basePose(), J = newJoints(), ent = { x: 0, y: 0, z: 0, yaw: 0, build: b, anim: { pose: p } }, last = new V3();
+  let best = sT, bv = -1;
+  for (let t = t0, n = 0; t <= sT + 1e-6; t += 1 / 120, n++) { Animator.evalClip(c, t, A.STANCE, p); solveRig(ent, J); const v = n ? J.tip.distanceTo(last) : 0; if (v > bv) { bv = v; best = t; } last.copy(J.tip); }
+  memo.set(b, best); return best;
+}
 // Clips may name their moments explicitly (GPT's motion manual: "never infer a semantic event from an easing mode"):
 // clip.markers = { contact, anticipationEnd, recover, ... } in seconds. strikeT reads markers.contact first, the first 'snap' key otherwise.
 const K = (t, p, e = 'inOutSine', chain = 0) => ({ t, p, e, chain });
@@ -246,8 +257,17 @@ function dirIn(F, Rt, yaw, pitch, out) {
 // time a limb can't reach what the pose asked for, the shortfall is counted (and the worst kept), so a tool can report
 // "this clip asks the arm for 18 cm more than it has". Off, it costs one comparison.
 const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this.clamps = 0; this.worst = 0; this.by.clear(); } }; // by: the worst per limb (keyed by its hand or foot joint)
-function ik3(S, H, a, b, pole, outElbow, outHand) {
+// The limbs' limits (CS-238 step 5, 2026-10-15; Try options → both → the limbs' limits, developer-only, off: today's): a soft reach, the
+// limb easing towards straight over its last 4% instead of snapping to it (soft IK), and a fold floor, an elbow closing no tighter than
+// 25° inside and a knee 30°, where a body's own flesh stops it (the round-1 audit: hurt's elbow at 16°, mantle's knee at 21°)
+const RIG = { limits: false };
+function ik3(S, H, a, b, pole, outElbow, outHand, floor = 0.436) {
   _t1.subVectors(H, S); let d = _t1.length();
+  if (RIG.limits && d > 1e-4) {
+    const L = a + b, k = 0.04 * L, ds = L - k, dmin = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(floor));
+    const d2 = d > ds ? ds + k * (1 - Math.exp(-(d - ds) / k)) : Math.max(d, dmin);
+    if (d2 !== d) { _t1.multiplyScalar(d2 / d); d = d2; }
+  }
   const maxd = a + b - 0.001;
   if (d > maxd) { if (RigDebug.on) { RigDebug.clamps++; RigDebug.worst = Math.max(RigDebug.worst, d - maxd); RigDebug.by.set(outHand, Math.max(RigDebug.by.get(outHand) || 0, d - maxd)); } _t1.multiplyScalar(maxd / d); d = maxd; }
   d = Math.max(d, 0.02);
@@ -314,8 +334,8 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   const pkR = (work ? work.pkR : new V3()).copy(F).addScaledVector(Rt, 0.25), pkL = (work ? work.pkL : new V3()).copy(F).addScaledVector(Rt, -0.25);
   if (p.kR) pkR.applyAxisAngle(_t1.subVectors(fR, J.hpR).normalize(), p.kR);
   if (p.kL) pkL.applyAxisAngle(_t1.subVectors(fL, J.hpL).normalize(), p.kL);
-  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR);
-  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL);
+  ik3(J.hpR, fR, b.th * s, b.sh * s, pkR, J.knR, J.ftR, 0.524);
+  ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524);
   // scarf anchor: back of the neck
   J.scarf.copy(J.neck).addScaledVector(J.cF, -0.07 * s).addScaledVector(J.torsoUp, -0.02 * s);
   // somersault: rotate everything about the hips
