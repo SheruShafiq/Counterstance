@@ -1,0 +1,109 @@
+<!doctype html>
+<!-- Counterstance · the stem mixer. The user, 2026-10-15: after "drums that I can barely hear cuz how loud the violin is", the
+     balance is theirs to set by ear instead of Claude guessing it render by render. Every render of a score in dev/music writes
+     out/<name>.mp3, one out/<name>-<layer>.mp3 per layer and out/<name>.stems.json; this plays the layers together with a fader,
+     mute and solo each. The settings are kept per take in this browser and readable as window.mixerState (Claude reads them
+     from the page and writes them into the score). Open through the dev server: /dev/music/mixer.html?take=identity -->
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stem mixer</title>
+<style>
+  :root { --bg: #0b0b0c; --panel: #151517; --line: #26262a; --text: #e8e6e3; --dim: #8b8a87; --amber: #ffb547; --red: #ff6a4d; --green: #7fd18b; }
+  * { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 -apple-system, system-ui, sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 18px; margin: 0 0 4px; letter-spacing: .02em; } .sub { color: var(--dim); margin: 0 0 16px; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 14px; }
+  select, button, input[type=text] { background: #1f1f23; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; font: inherit; }
+  button { cursor: pointer; } button:hover { border-color: var(--amber); } button.on { background: var(--amber); color: #111; border-color: var(--amber); }
+  #play { min-width: 84px; font-weight: 600; } #pos { flex: 1; min-width: 160px; accent-color: var(--amber); } #time { color: var(--dim); font-variant-numeric: tabular-nums; min-width: 92px; text-align: right; }
+  .row { display: grid; grid-template-columns: 110px 38px 38px 1fr 64px 90px; gap: 8px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  .row:last-child { border-bottom: 0; } .name { font-weight: 600; text-transform: capitalize; } .db { color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+  .row input[type=range] { width: 100%; accent-color: var(--amber); } .row button { padding: 5px 0; font-size: 12px; } .row button.mute.on { background: var(--red); border-color: var(--red); } .row button.solo.on { background: var(--green); border-color: var(--green); color: #111; }
+  .meter { height: 8px; background: #222; border-radius: 4px; overflow: hidden; } .meter i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, var(--green), var(--amber) 70%, var(--red)); }
+  #stems { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; }
+  #status { color: var(--dim); margin: 10px 2px; min-height: 20px; } textarea { width: 100%; height: 90px; background: #111; color: var(--dim); border: 1px solid var(--line); border-radius: 8px; font: 12px ui-monospace, monospace; padding: 8px; margin-top: 10px; }
+  @media (max-width: 560px) { .row { grid-template-columns: 80px 34px 34px 1fr 56px; } .meter { display: none; } }
+</style></head>
+<body><main>
+  <h1>Stem mixer</h1>
+  <p class="sub">Each layer of a take, played together. Fade, mute or solo them until it sounds right; the settings stay here and Claude reads them.</p>
+  <div class="bar">
+    <select id="take"></select><input type="text" id="custom" placeholder="other take name" size="14"><button id="load">Load</button>
+    <button id="play" disabled>Play</button><input type="range" id="pos" min="0" max="1000" value="0" disabled><span id="time">0:00 / 0:00</span>
+  </div>
+  <div id="stems"></div>
+  <div id="status">Pick a take.</div>
+  <div class="bar"><button id="reset">Reset faders</button><button id="copy">Copy settings</button><span class="sub" style="margin:0">Settings (also read by Claude from the page):</span></div>
+  <textarea id="out" readonly></textarea>
+</main>
+<script>
+'use strict';
+const TAKES = ['identity', 'title', 'sketch-2-hybrid', 'sketch-2-bbc'];
+const $ = (id) => document.getElementById(id);
+let ctx = null, stems = [], startAt = 0, offset = 0, playing = false, take = null, dur = 0, raf = 0;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} } };
+const fmt = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+const params = new URLSearchParams(location.search);
+for (const t of TAKES) $('take').add(new Option(t, t));
+window.mixerState = { take: null, stems: {} };
+
+function publish() {
+  const s = { take, stems: Object.fromEntries(stems.map((x) => [x.name, { db: x.db, mute: x.mute, solo: x.solo }])) };
+  window.mixerState = s; $('out').value = JSON.stringify(s, null, 1); if (take) store.set('mixer:' + take, s.stems);
+}
+function apply() {
+  const anySolo = stems.some((x) => x.solo);
+  for (const x of stems) { const audible = !x.mute && (!anySolo || x.solo); x.gain.gain.setTargetAtTime(audible ? Math.pow(10, x.db / 20) : 0, ctx.currentTime, 0.02); }
+  publish();
+}
+async function load(name) {
+  stop(); take = name; $('status').textContent = 'Loading ' + name + '…'; $('stems').innerHTML = ''; stems = []; $('play').disabled = true;
+  ctx = ctx || new AudioContext();
+  let list;
+  try { list = await (await fetch(`out/${name}.stems.json`)).json(); } catch { $('status').textContent = `No out/${name}.stems.json: render the score first (node dev/music/<file>.mjs).`; return; }
+  const saved = store.get('mixer:' + name) || {};
+  stems = await Promise.all(list.stems.map(async (s) => {
+    const buf = await ctx.decodeAudioData(await (await fetch('out/' + s.file)).arrayBuffer());
+    const gain = ctx.createGain(), an = ctx.createAnalyser(); an.fftSize = 1024; gain.connect(an); an.connect(ctx.destination);
+    const v = saved[s.name] || {}; return { name: s.name, buf, gain, an, db: v.db ?? 0, mute: !!v.mute, solo: !!v.solo, src: null };
+  }));
+  dur = Math.max(...stems.map((x) => x.buf.duration)); offset = 0;
+  for (const x of stems) {
+    const row = document.createElement('div'); row.className = 'row';
+    row.innerHTML = `<span class="name">${x.name}</span><button class="mute">M</button><button class="solo">S</button><input type="range" min="-30" max="12" step="0.5"><span class="db"></span><span class="meter"><i></i></span>`;
+    const [m, so, f, db] = [row.querySelector('.mute'), row.querySelector('.solo'), row.querySelector('input'), row.querySelector('.db')];
+    const show = () => { m.classList.toggle('on', x.mute); so.classList.toggle('on', x.solo); f.value = x.db; db.textContent = (x.db > 0 ? '+' : '') + x.db.toFixed(1) + ' dB'; };
+    m.onclick = () => { x.mute = !x.mute; show(); apply(); }; so.onclick = () => { x.solo = !x.solo; show(); apply(); };
+    f.oninput = () => { x.db = +f.value; show(); apply(); }; f.ondblclick = () => { x.db = 0; show(); apply(); };
+    x.meter = row.querySelector('.meter i'); x.show = show; show(); $('stems').appendChild(row);
+  }
+  apply(); $('play').disabled = false; $('pos').disabled = false; $('status').textContent = `${name}: ${stems.length} layers, ${fmt(dur)}. Double-click a fader to reset it.`; tick();
+}
+function play() {
+  if (!stems.length) return; ctx.resume(); const now = ctx.currentTime + 0.05;
+  for (const x of stems) { x.src = ctx.createBufferSource(); x.src.buffer = x.buf; x.src.connect(x.gain); x.src.start(now, offset); }
+  startAt = now - offset; playing = true; $('play').textContent = 'Pause'; $('play').classList.add('on');
+}
+function stop(keep = true) {
+  for (const x of stems) { try { x.src && x.src.stop(); } catch {} x.src = null; }
+  if (playing && keep && ctx) offset = Math.min(dur, ctx.currentTime - startAt); playing = false; $('play').textContent = 'Play'; $('play').classList.remove('on');
+}
+function tick() {
+  cancelAnimationFrame(raf);
+  const loop = () => {
+    const t = playing ? ctx.currentTime - startAt : offset;
+    if (playing && t >= dur) { stop(false); offset = 0; }
+    $('pos').value = dur ? Math.round(1000 * Math.min(t, dur) / dur) : 0; $('time').textContent = `${fmt(Math.min(t, dur))} / ${fmt(dur)}`;
+    const a = new Float32Array(1024);
+    for (const x of stems) { x.an.getFloatTimeDomainData(a); let s = 0; for (const v of a) s += v * v; const db = 10 * Math.log10(s / a.length + 1e-12); x.meter.style.width = Math.max(0, Math.min(100, (db + 60) / 60 * 100)) + '%'; }
+    raf = requestAnimationFrame(loop);
+  }; loop();
+}
+$('play').onclick = () => (playing ? stop() : play());
+$('pos').oninput = () => { const was = playing; stop(false); offset = dur * $('pos').value / 1000; if (was) play(); };
+$('load').onclick = () => load($('custom').value.trim() || $('take').value);
+$('take').onchange = () => load($('take').value);
+$('reset').onclick = () => { for (const x of stems) { x.db = 0; x.mute = x.solo = false; x.show(); } apply(); };
+$('copy').onclick = async () => { try { await navigator.clipboard.writeText($('out').value); $('status').textContent = 'Settings copied.'; } catch { $('out').select(); } };
+const first = params.get('take') || 'identity'; if (!TAKES.includes(first)) $('take').add(new Option(first, first)); $('take').value = first; load(first);
+</script>
+</body></html>

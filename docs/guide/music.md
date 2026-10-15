@@ -32,6 +32,13 @@ A piece is a JavaScript file that declares its tracks and writes notes (`dev/mus
 - **Mix:** every track renders dry and alone, then `dev/music/mix.py` sets level, pan and EQ, sends to one hall (no lows),
   writes the stems and the mix, normalised to -14 LUFS.
 
+## Let the user set the balance
+
+`dev/music/mixer.html` (through the dev server, e.g. `/dev/music/mixer.html?take=identity`) plays a take's layers together with a
+fader, mute and solo each; every render writes `out/<name>.stems.json` for it. The user sets the balance by ear; read it from the
+page (`window.mixerState`, or their copy of the settings) and write it into the score's `gain`s. Since 2026-10-15 ("drums that I can
+barely hear cuz how loud the violin is"): balances are the user's to set, not guessed render by render.
+
 ## Look before you send (no one here can hear)
 
 - **Balance:** measure each stem's loudness bar by bar, and the loudest section per octave band. What the user hears as

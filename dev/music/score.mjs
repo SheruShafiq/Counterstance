@@ -121,6 +121,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
     const j = JSON.parse(err.slice(err.lastIndexOf('{'), err.lastIndexOf('}') + 1)), gain = -14 - +j.input_i; // one gain for the mix and its stems; a limiter holds the peaks
     for (const n of files) execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(out, `${n}.wav`), '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=0.89:attack=2:release=60:level=disabled`, '-c:a', 'libmp3lame', '-q:a', '2', path.join(out, `${n}.mp3`)]);
     for (const n of files) fs.rmSync(path.join(out, `${n}.wav`));
+    fs.writeFileSync(path.join(out, `${name}.stems.json`), JSON.stringify({ name, mix: `${name}.mp3`, stems: stems.map((st) => ({ name: st, file: `${name}-${st}.mp3` })) }, null, 1));   // for mixer.html
     fs.rmSync(tmp, { recursive: true });
     console.log(`${name}: ${(+j.input_i).toFixed(1)} LUFS before, ${gain >= 0 ? '+' : ''}${gain.toFixed(1)} dB; ${files.map((n) => n + '.mp3').join(', ')}`);
   };
