@@ -113,7 +113,51 @@ export function analyse(info, F = sample(info)) {
   if (clamped.length) { const w = Math.max(...clamped.map((f) => Math.max(f.short.armR, f.short.armL, f.short.legR, f.short.legL))); checks.push({ rule: 'clamp', ok: w < 0.05, text: `IK short on ${clamped.length}/${F.length} frames, worst ${(w * 100).toFixed(0)} cm (what was written is not what is drawn)` }); }
   const thru = F.filter((f) => segDist(f.J.haR.clone().addScaledVector(f.J.bDir, 0.12), f.J.tip, f.J.hip, f.J.neck) < b.r.torsoW * 0.9);
   if (thru.length) checks.push({ rule: 'through', ok: false, text: `the blade is inside the torso on ${thru.length} frames (${thru[0].t.toFixed(3)}–${thru[thru.length - 1].t.toFixed(3)} s)` });
+  checks.push(...bodyChecks(info, F));
   return { segs, checks, speed };
+}
+
+// ── the body's own checks (CS-238 step 2, "eyes", 2026-10-15): what the sticks and the numbers let through. The round-1 audit found
+// hurt's elbow folded to 16° and mantle's knee to 21° (a body can't), the blade turning back on itself mid-cut, and stances whose weight
+// sits off both feet; none of the checks above could see them. Readings, not a gate, like the rest.
+// a body's centre of mass, roughly (Dempster's segment fractions): the trunk half the weight, the head 8%, the limbs the rest
+export function com(J) {
+  const m = (a, z) => a.clone().add(z).multiplyScalar(0.5), c = new V3();
+  for (const [w, v] of [[0.5, m(J.hip, J.neck)], [0.08, J.head], [0.028, m(J.shR, J.elR)], [0.028, m(J.shL, J.elL)], [0.022, m(J.elR, J.haR)], [0.022, m(J.elL, J.haL)], [0.1, m(J.hpR, J.knR)], [0.1, m(J.hpL, J.knL)], [0.06, m(J.knR, J.ftR)], [0.06, m(J.knL, J.ftL)]]) c.addScaledVector(v, w);
+  return c.divideScalar(1.0);
+}
+// how far the centre of mass falls outside what the feet on the ground hold up (m; 0 inside): a foot holds ~12 cm around it, two feet the
+// strip between them; null when no foot is down (a jump, a fall: nothing to balance on)
+export function offBalance(J) {
+  const g = com(J), down = [J.ftR, J.ftL].filter((f) => f.y < 0.04), d2 = (ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz, t = L ? Math.max(0, Math.min(1, ((g.x - ax) * dx + (g.z - az) * dz) / L)) : 0; return Math.hypot(g.x - ax - dx * t, g.z - az - dz * t); };
+  if (!down.length) return null;
+  const d = down.length === 1 ? d2(down[0].x, down[0].z, down[0].x, down[0].z) : d2(down[0].x, down[0].z, down[1].x, down[1].z);
+  return Math.max(0, d - 0.12);
+}
+export const FOLD = { elbow: 25, knee: 30 }; // the smallest inside angle a real elbow and knee close to (flexion ~150-155°, the limbs' own flesh in the way)
+export function bodyChecks(info, F) {
+  const out = [], ang = (a, m, z) => ang3(a, m, z), keys = info.c.keys;
+  // folds: a joint closed past what a body can
+  const folds = [];
+  for (const f of F) for (const [name, a, m, z, lim] of [['R elbow', f.J.shR, f.J.elR, f.J.haR, FOLD.elbow], ['L elbow', f.J.shL, f.J.elL, f.J.haL, FOLD.elbow], ['R knee', f.J.hpR, f.J.knR, f.J.ftR, FOLD.knee], ['L knee', f.J.hpL, f.J.knL, f.J.ftL, FOLD.knee]]) { const v = ang(a, m, z); if (v < lim) folds.push({ name, v, t: f.t }); }
+  if (folds.length) { const by = {}; for (const x of folds) if (!by[x.name] || x.v < by[x.name].v) by[x.name] = x; out.push({ rule: 'fold', ok: false, text: Object.values(by).map((x) => `${x.name} closes to ${x.v}° at ${x.t.toFixed(3)} s`).join('; ') + ` (a body stops near ${FOLD.elbow}° at the elbow, ${FOLD.knee}° at the knee)` }); }
+  // retrace: within one key's stretch the tip turns back on the path it came along (a scrub, not a cut), at speed
+  const back = [];
+  for (let i = 2; i < F.length; i += 2) { if (i < 4) continue; const a = F[i - 4].J.tip, m = F[i - 2].J.tip, z = F[i].J.tip, u = m.clone().sub(a), v = z.clone().sub(m); if (u.length() * 60 > 1.5 && v.length() * 60 > 1.5 && u.normalize().dot(v.normalize()) < -0.5 && !keys.some((k) => k.t > F[i - 4].t + 1e-6 && k.t < F[i].t - 1e-6)) back.push(F[i - 2].t); }
+  if (back.length) out.push({ rule: 'retrace', ok: false, text: `the tip doubles back on its own path between keys at ${back.slice(0, 4).map((t) => t.toFixed(3)).join(', ')} s (the curves overshoot: a key's timing or ease fights its neighbours)` });
+  // balance at the keys (the poses a player reads): the weight held up by neither foot
+  const off = [];
+  for (const [i, k] of keys.entries()) { const f = F.reduce((b, x) => Math.abs(x.t - k.t) < Math.abs(b.t - k.t) ? x : b, F[0]), d = offBalance(f.J); if (d !== null && d > 0.12) off.push(`K${i + 1} ${(d * 100).toFixed(0)} cm`); }
+  if (off.length) out.push({ rule: 'balance', ok: false, text: `the centre of mass is outside the feet at ${off.join(', ')} (fine mid-lunge or falling; a held key reads as tipping over)` });
+  // feet: a planted foot that slides (the clip's own frame: the root stays put, so a foot on the ground should too)
+  let slip = 0, slipAt = 0; const plant = { R: null, L: null };
+  // (from the first key on: before it the clip blends from whatever played last, here Vee's stance, not the move's own)
+  for (const f of F) if (f.t >= keys[0].t - 1e-6) for (const [s, j] of [['R', f.J.ftR], ['L', f.J.ftL]]) { const down = j.y < 0.03; if (down && plant[s]) { const d = Math.hypot(j.x - plant[s].x, j.z - plant[s].z); if (d > slip) { slip = d; slipAt = f.t; } } plant[s] = down ? (plant[s] || j.clone()) : null; }
+  // (an attack that moves the root, a lunge, a hop, a carry, slides the feet back in the clip's frame while they stay put on the ground:
+  // the game moves the body forward under them, so those are judged in play: dev/scenarios/moves.js)
+  const moves = Object.values(R.ATTACKS).some((a) => a && a.clip === info.name && (a.lunge || a.hop || a.carry || a.momentum || a.boost || a.launch || a.plummet));
+  if (slip > 0.06 && !info.c.travel && !moves) out.push({ rule: 'feet', ok: slip < 0.12, text: `a planted foot slides ${(slip * 100).toFixed(0)} cm (by ${slipAt.toFixed(3)} s) without lifting: skating, unless the move travels` });
+  return out;
 }
 
 // the whole readout, as text

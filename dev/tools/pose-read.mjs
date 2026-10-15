@@ -7,6 +7,8 @@
 //   node dev/tools/pose-read.mjs slash1 --build clyde   on another body (default: the one that plays it)
 //   node dev/tools/pose-read.mjs --attacks           every attack, one line each: the checks that fail
 //   node dev/tools/pose-read.mjs --list              every clip and pose, and the body it plays on
+//   node dev/tools/pose-read.mjs --lint              the body's checks over every clip (folds, a blade doubling back, balance, sliding feet:
+//                                                    CS-238 step 2), one line per rule with the clips that fail it
 // The picture of the same clip: node dev/tools/pose-sheet.mjs slash1
 import { R, clipInfo, readout, analyse } from './pose-lib.mjs';
 
@@ -16,6 +18,11 @@ if (args.includes('--list')) {
   const rows = Object.entries(R.A).filter(([, c]) => c && c.keys).map(([k, c]) => `${k} (${c.dur.toFixed(2)} s, ${R.buildFor(k)})`);
   const poses = Object.entries(R.A).filter(([, c]) => c && !c.keys && typeof c.rR === 'number').map(([k]) => k);
   console.log(`clips (${rows.length}): ${rows.join(', ')}\nposes (${poses.length}): ${poses.join(', ')}`);
+} else if (args.includes('--lint')) {
+  const by = {};
+  for (const [k, c] of Object.entries(R.A)) { if (!c || !c.dur) continue; for (const x of analyse(clipInfo(k)).checks) if (!x.ok && ['fold', 'retrace', 'balance', 'feet'].includes(x.rule)) (by[x.rule] ||= []).push(k + (x.rule === 'feet' ? ' ' + x.text.match(/slides (\d+)/)[1] + ' cm' : x.rule === 'fold' ? ' (' + x.text.match(/^[^(]*/)[0].trim() + ')' : '')); }
+  const say = { fold: 'a joint closed past what a body can', retrace: 'the tip doubles back on its path between keys', balance: 'the weight outside the feet at a key', feet: 'a foot moves on the ground without lifting' };
+  for (const r of ['fold', 'retrace', 'balance', 'feet']) console.log(`${r} (${say[r]}): ${by[r] ? by[r].length + ': ' + by[r].join(', ') : 'none'}`);
 } else if (args.includes('--attacks')) {
   const seen = new Set();
   for (const [k, a] of Object.entries(R.ATTACKS)) {

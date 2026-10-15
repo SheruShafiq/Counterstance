@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Dev-only research helper (2026-10-15): a local video's or audio file's speech as text with [mm:ss] marks, on this Mac (mlx-whisper,
-Apple silicon; the model downloads once, ~500 MB). For talks the user supplies (~/Downloads/anim-refs), which stay outside the repo.
+Apple silicon; the model downloads once, ~500 MB). For talks the user supplies: they and the text go in dev/refs/ (Git LFS; the animation talks: dev/refs/anim-refs/transcripts/).
   dev/.venv/bin/python dev/tools/research/transcribe-local.py <video> <out.txt> [--translate]   (--translate: Japanese speech to English)"""
 import sys, subprocess, tempfile, os, mlx_whisper
 src, out = sys.argv[1], sys.argv[2]; task = 'translate' if '--translate' in sys.argv else 'transcribe'
