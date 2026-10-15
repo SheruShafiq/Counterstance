@@ -96,8 +96,11 @@ if (linkRows.size || named.size) {
 if (links && !dry) for (const u of linkRows.keys()) {
   const id = (u.match(/(?:status|v=|youtu\.be\/|shorts\/)[\/=]?([A-Za-z0-9_-]{6,})/) || [])[1];
   if (!id || git('ls-files', '-z', '--', 'dev/refs').includes(id)) continue; // (already fetched somewhere under dev/refs)
+  const dir = path.join(ROOT, CHAT, 'links'); fs.mkdirSync(dir, { recursive: true }); const before = new Set(fs.readdirSync(dir));
   const r = spawnSync('yt-dlp', ['-q', '--no-warnings', '--no-playlist', '-o', `${CHAT}/links/%(id)s.%(ext)s`, u], { cwd: ROOT, stdio: ['ignore', 'ignore', 'pipe'] });
-  if (r.status === 0) { for (const f of fs.readdirSync(path.join(ROOT, CHAT, 'links'))) if (f.includes(id)) toCommit.add(`${CHAT}/links/${f}`); say(`  fetched ${u}`); } else say(`  could not fetch ${u}: ${r.stderr.toString().trim().split('\n').pop()}`);
+  const got = fs.readdirSync(dir).filter((f) => !before.has(f) && !/\.part$/.test(f)); // (yt-dlp names a tweet's video by its media id, not the post's)
+  for (const f of got) toCommit.add(`${CHAT}/links/${f}`);
+  if (r.status === 0 && got.length) say(`  fetched ${u} → ${got.join(', ')}`); else say(`  could not fetch ${u}: ${r.stderr.toString().trim().split('\n').pop() || 'no media'}`);
 }
 
 // 3. Loose media on the Desktop and in Downloads.
