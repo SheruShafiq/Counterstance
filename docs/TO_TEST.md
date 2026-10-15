@@ -12,6 +12,12 @@ off, both heroes play exactly as before (the fingerprint: every channel and join
       each footfall; her fast steps and the coil are as today. Closer to Clyde's, or still sad? (Q166, FB-783)
 - [ ] **Vee: the frame a hit holds → The fastest frame:** her first slash on a ronin, a few times each way. The freeze holds the blade at
       full speed (0.12 s into the cut) instead of just after it slows (0.14 s). More power, or does the cut stop short? (Q163, FB-787)
+- [ ] **Vee: the cut's weight → Wound up, then released** (2026-10-15): each wind-up slower into its extreme, a two-frame hold, then the cut
+      at full speed; light cuts freeze shorter, heavy ones and finishers longer. Her string takes about four frames longer per cut. Worth it?
+- [ ] **Vee: the frame a hit holds → The fastest frame, every cut** (2026-10-15): the same as on the first slash, on all her attacks.
+- [ ] **Both → Body and contact → Driven** (2026-10-15, on Codex's embodied combat): her hips drive every cut (weight back in the wind-up,
+      down onto the front foot at contact), parries and hits taken big enough to see, feet that step instead of sliding. Clyde and the
+      enemies get it too. Compare with Grounded and Elastic (Q167).
 - [ ] **The limbs' limits → Soft and floored:** ordinary fighting, getting hit, climbing a ledge. Arms and legs ease into straight
       instead of snapping, and no elbow or knee folds past a body's range (hurt's elbow was 16°, the ledge climb's knee 21°).
 
