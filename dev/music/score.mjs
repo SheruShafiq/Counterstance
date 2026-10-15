@@ -75,7 +75,10 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
     const tev = [], end = Math.max(...Object.values(T).flatMap((x) => x.ev.map((e) => e.t))) / ppq + 8; let last = null;
     for (let b = 0; b <= end; b += 0.25) { const v = Math.round(60e6 / bpmAt(b)); if (v !== last) { tev.push({ t: tick(b), o: 0, d: [0xff, 0x51, 3, v >> 16, (v >> 8) & 255, v & 255] }); last = v; } }
     const tempo = trackBytes(tev, [0, 0xff, 0x58, 4, 4, 2, 24, 8]);
-    const tr = Object.values(T).map((x) => trackBytes(x.ev.filter((e) => keep(x) || (e.d[0] & 0xf0) === 0xb0), [0, 0xc0 | x.ch, x.prog]));
+    // each track ends 8 beats after its last event: sfizz stops at the end-of-track, and stopping at the last note-off cut the
+    // piano's ring ("the piano key that started at 0:35 abruptly stopped", 2026-10-15). CC3 is undefined, so the pad is silent.
+    const pad = (x, evs) => { const last = evs.reduce((m, e) => Math.max(m, e.t), 0); return [...evs, { t: last + 8 * ppq, o: 0, d: [0xb0 | x.ch, 3, 0] }]; };
+    const tr = Object.values(T).map((x) => trackBytes(pad(x, x.ev.filter((e) => keep(x) || (e.d[0] & 0xf0) === 0xb0)), [0, 0xc0 | x.ch, x.prog]));
     return Buffer.from([...Buffer.from('MThd'), 0, 0, 0, 6, 0, 1, 0, tr.length + 1, ppq >> 8, ppq & 255, ...tempo, ...tr.flat()]);
   };
   // a track's gate (beats: { from, to, step, pattern: 'x.x.' }) and tape stop (beats: { at, beats }) as seconds for mix.py

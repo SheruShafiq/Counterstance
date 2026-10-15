@@ -16,7 +16,7 @@ const S = Score({ bpm: 210, tracks: {
   vcs: B('Celli/Short Spiccato', { gain: 2, pan: 80, stem: 'heavy' }), cbs: B('Basses/Short Spiccato', { gain: 2, pan: 70, stem: 'heavy' }),
   vls: B('Violins 1/Short Spiccato', { gain: 6, pan: 40, stem: 'violins' }), vll: B('Violins 1/Long', { gain: 2, pan: 40, stem: 'violins' }),
   vas: B('Violas/Short Spiccato', { gain: 4, pan: 72, stem: 'violins' }),
-  piano: { ch: 0, sfz: 'salamander/Salamander Grand Piano V3.sfz', vol: 124, gain: 24, pan: 54, rev: 60, stem: 'piano' },  // the tune: measured 8–12 dB under the heavy strings on the first render
+  piano: { ch: 0, sfz: 'salamander/Salamander Grand Piano V3.sfz', vol: 124, gain: 21, pan: 54, rev: 60, stem: 'piano' },  // the tune: measured 8–12 dB under the heavy strings, raised 8, then "a little too loud": 3 back
   dr: { ch: 9, sfz: 'dirt-samples/kits/club.sfz', vol: 120, gain: -3, pan: 64, rev: 20, stem: 'drums' },
   sub: { synth: 'Surge XT', patch: 'Basses/Smoothie', vol: 118, gain: -15, pan: 64, rev: 0, stem: 'sub', eq: [['lp', 180]], duck: { by: 'dr', db: 5 } },
 } });
@@ -39,6 +39,6 @@ S.play('piano', 4 * BAR, 'B4:3 E5:4 | G5:3 F#5:2 F5:2 | E5:7 | r:7 | B4:3 E5:4 |
 for (const [b, m] of [[12, 59], [14, 64], [16, 63]]) { S.note('vll', b * BAR, 13, m, 110); S.note('vls', b * BAR, 0.6, m, 100); }
 // the end: everything lands on E together, once
 for (const [tr, m] of [['vcs', 40], ['cbs', 28], ['vls', 52], ['vas', 47]]) S.note(tr, 18 * BAR, 2, m, 127);
-S.note('dr', 18 * BAR, 0.3, 36, 124, false); S.note('dr', 18 * BAR, 2, 49, 110, false); S.play('piano', 18 * BAR, 'E4:7', { vel: 90 }); S.note('piano', 18 * BAR, 7, 28, 84);
+S.note('dr', 18 * BAR, 0.3, 36, 124, false); S.note('dr', 18 * BAR, 2, 49, 110, false); S.play('piano', 18 * BAR, 'E4:28', { vel: 90 }); S.note('piano', 18 * BAR, 28, 28, 84); S.note('piano', 18 * BAR, 28, 35, 76);  // held and left to ring: at 7 eighths it "abruptly stopped"
 
 S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'sketch-2-bbc', { rt60: 2.0, wet: 0.16, predelay: 0.02 });
