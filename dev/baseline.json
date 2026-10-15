@@ -4,7 +4,7 @@
  "commit": "26ac135",
  "checks": {
   "clips": {
-   "ikClamp": 38,
+   "ikClamp": 43,
    "angleWrap": 0,
    "noContact": 3,
    "worstCm": 50.5
