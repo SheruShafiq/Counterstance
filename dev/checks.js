@@ -1488,6 +1488,25 @@ check('embodiedMaterials', () => {
   } finally { World.groundAt = ground; World.near = near; Variant.v = saved; Embodied.reset(); }
 });
 
+// Rubble that settles (FB-850, 2026-10-15; the user: "all the individual pieces start endlessly spinning on top of each other"): a piece
+// set down on another rests on it, and a heap dropped in one place goes still, nothing left turning
+check('rubbleSettles', () => {
+  const saved = { ...Variant.v }, ground = World.groundAt, near = World.near, bad = [], out = {};
+  const chip = (x, y, z, rest = false) => ({ x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion(), w: [0, 0, 0], s: [0.3, 0.2, 0.3], material: 'stone', age: 1, rest });
+  try {
+    fresh(); Variant.v.embodiedMaterials = 'B'; Variant.v.embodiedImpact = 'A'; World.groundAt = () => 0; World.near = () => [];
+    const stack = [chip(0, 0.1, 0, true), chip(0.05, 0.6, 0)]; let t = 0;
+    for (; t < 600 && !stack[1].rest; t++) MaterialMotion.update(stack, 1 / 120);
+    out.stack = { frames: t, top: +stack[1].y.toFixed(3), spin: +Math.hypot(...stack[1].w).toFixed(2), under: stack[0].rest };
+    if (!stack[1].rest || stack[1].y < 0.25 || !stack[0].rest) bad.push('a piece on another never rests');
+    const heap = Array.from({ length: 40 }, (_, i) => { const c = chip(Math.sin(i) * 0.4, 0.5 + i * 0.12, Math.cos(i * 1.7) * 0.4); c.vx = Math.sin(i * 3); c.vz = Math.cos(i * 2); c.w = [Math.sin(i) * 8, 4, Math.cos(i) * 8]; c.age = 0; return c; });
+    for (t = 0; t < 1440 && heap.some((c) => !c.rest); t++) MaterialMotion.update(heap, 1 / 120);
+    const moving = heap.filter((c) => !c.rest); out.heap = { frames: t, moving: moving.length, maxSpin: +Math.max(0, ...moving.map((c) => Math.hypot(...c.w))).toFixed(2) };
+    if (moving.length) bad.push(moving.length + ' of 40 still moving after 12 s');
+    return { ok: !bad.length, detail: JSON.stringify({ ...out, bad }), data: out };
+  } finally { World.groundAt = ground; World.near = near; Variant.v = saved; Embodied.reset(); }
+});
+
 check('embodiedRubble', () => {
   const saved = { ...Variant.v }, ground = World.groundAt, near = World.near, say = Sound.say, send = Net.send, connected = Net.connected, bad = [], out = {};
   const chip = (x, vx, rest = false, material = 'metal') => ({ x, y: 0.1, z: 0, px: x, py: 0.1, pz: 0, vx, vy: 0, vz: 0, q: new THREE.Quaternion(), w: [0, 0, 0], s: [0.2, 0.2, 0.2], material, age: 1, rest });

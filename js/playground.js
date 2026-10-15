@@ -215,6 +215,9 @@ const PG = {
     ['release','kagura','thunder','star'].forEach((id,i)=>powers.appendChild(btn(`Counter ${i+1}`, 'Set its Weight · hold Counter to charge',()=>this.ready(Math.ceil(COUNTER_FORMS[id].debt)))));
     [50,250,1000].forEach(w=>powers.appendChild(btn(`${w} Weight`, 'Bigger Counters, charged jumps and abilities',()=>this.ready(w))));
     powers.appendChild(btn('+10 parries', 'Raise the streak and gun ladder',()=>{Combat.gain(10,0);this.sync();}));
+    // Clyde's shotgun, any rung straight away (the user, 2026-10-15: "Clyde's shotgun should be upgradable in playground via the playground
+    // options"): the pump at 0, the double barrel, the drum, the howitzer at their rungs (Tune), each better through its band
+    document.getElementById('pg-gun').addEventListener('input', (e) => { if (Player.gun) Gun.setLevel(Player, +e.target.value); this.sync(); });
     for(const [name,types] of [['Street fight',['ronin','ronin','ronin','dancer','gunner']],['Heavy demolition',['brute','brute','gunner','caster']],['Swarm',Array(12).fill('ronin')],['Duel',['duelist']]]) fights.appendChild(btn(name,`${types.length} enemies`,()=>this.encounter(types)));
     document.getElementById('pg-safe').onchange=e=>{this.invulnerable=e.target.checked;};
     document.getElementById('pg-heal').onclick=()=>{Player.hp=Player.maxHp; Abilities.cd=0; this.sync();};
@@ -237,6 +240,7 @@ const PG = {
     document.getElementById('pg-hero').querySelector('.mi-k').textContent=`Hero: ${Player.def.name} · switch`;
     document.getElementById('pg-power-state').textContent=`${Math.floor(Combat.debt)} Weight · ${Math.ceil(Player.hp)} health`;
     const n = document.getElementById('pg-n'); if (n) { n.value = this.n; document.getElementById('pg-n-o').textContent = `×${this.n}`; }
+    const gr = document.getElementById('pg-gun-row'), G = Player.hero === 'clyde' && Player.gun; gr.hidden = !G; if (G) { const g = document.getElementById('pg-gun'); g.max = Tune.get('gunTop'); g.value = G.level; document.getElementById('pg-gun-o').textContent = `${GUN_LADDER[G.ladder].name} · ${G.level}`; }
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');

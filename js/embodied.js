@@ -377,13 +377,19 @@ const MaterialMotion = {
       const correction = Math.min(0.035, overlap * 0.5); a[pos] += normal * correction * ia / (ia + ib); b[pos] -= normal * correction * ib / (ia + ib);
     }
     a[key] += impulse * ia * normal; b[key] -= impulse * ib * normal;
-    this.wake(a); this.wake(b);
-    // A glancing blow tips the chip; angular speed is bounded.
-    const spin = Math.min(6, -speed * 0.25); a.w[(axis + 1) % 3] = clamp(a.w[(axis + 1) % 3] + normal * spin, -12, 12); b.w[(axis + 1) % 3] = clamp(b.w[(axis + 1) % 3] - normal * spin, -12, 12);
+    // A piece lying on another is held up by it, as by the ground: the lower one's top is its floor for a moment (tick), so it slides, stops,
+    // drops onto a face and sleeps there. Without it a stack fell into itself every frame, each touch added spin nothing took away and woke the
+    // piece below: whole piles spinning on each other forever (the user, 2026-10-15: "all the individual pieces start endlessly spinning").
+    const lying = axis === 1 && -speed < 2.5, top = normal > 0 ? a : b, under = top === a ? b : a;
+    if (lying) { top.sup = under.y + under.ey; top.supAt = top.age || 0; for (let i = 0; i < 3; i++) { top.w[i] *= 0.9; under.w[i] *= 0.9; } }
+    this.wake(a); this.wake(b); if (a.rest) a.vx = a.vy = a.vz = 0; if (b.rest) b.vx = b.vy = b.vz = 0;
+    // A glancing blow tips the chip; angular speed is bounded. (A piece set down on another is not a blow.)
+    const spin = lying ? 0 : Math.min(6, -speed * 0.25); a.w[(axis + 1) % 3] = clamp(a.w[(axis + 1) % 3] + normal * spin, -12, 12); b.w[(axis + 1) % 3] = clamp(b.w[(axis + 1) % 3] - normal * spin, -12, 12);
     if (-speed > 1.8 && (a.age || 0) - (a.contactAt ?? -9) > 0.07) { a.contactAt = a.age || 0; ImpactScore.emit('debris', (a.x + b.x) * 0.5, (a.y + b.y) * 0.5, (a.z + b.z) * 0.5, axis === 0 ? normal : 0, axis === 1 ? normal : 0.15, axis === 2 ? normal : 0, Math.min(2, -speed / 6), a.material || 'stone'); }
     this.stats.contacts++; return true;
   },
-  wake(c) { if (c.rest && Math.hypot(c.vx, c.vy, c.vz) > 0.12) { c.rest = false; c.age = 0; c.contactAt = c.grainAt = -9; this.stats.wakes++; } },
+  // A real knock wakes a sleeping piece, not a touch; woken, it has four seconds at most to settle again (age 8 of the 12)
+  wake(c) { if (c.rest && Math.hypot(c.vx, c.vy, c.vz) > 0.8) { c.rest = false; c.age = Math.min(c.age || 0, 8); c.contactAt = c.grainAt = -9; this.stats.wakes++; } },
   update(chunks, dt) {
     const stat = this.stats; stat.tests = stat.contacts = stat.wakes = 0; stat.limited = false;
     if (!(dt > 0)) return false;
@@ -455,7 +461,8 @@ const MaterialMotion = {
       const a = c.q, xx = a.x * a.x, zz = a.z * a.z;
       const extent = (Math.abs(2 * (a.x * a.y + a.w * a.z)) * c.s[0] + Math.abs(1 - 2 * (xx + zz)) * c.s[1] + Math.abs(2 * (a.y * a.z - a.w * a.x)) * c.s[2]) * 0.5;
       this.walls(c, oldX, oldY, oldZ, m);
-      const gy = World.groundAt(c.x, c.z, oldY - extent + 0.06), floor = (Number.isFinite(gy) ? gy : -60) + extent;
+      const g0 = World.groundAt(c.x, c.z, oldY - extent + 0.06), held = c.age - (c.supAt ?? -9) < 0.1 && c.sup <= oldY - extent + 0.1 && !(c.sup <= g0);
+      const gy = held ? c.sup : g0, floor = (Number.isFinite(gy) ? gy : -60) + extent;
       if (c.y <= floor) {
         c.y = floor; const speed = Math.hypot(c.vx, c.vz), impact = Math.max(0, -vin);
         if (impact > 1.8 && c.age - (c.contactAt || -9) > 0.07) { c.contactAt = c.age; ImpactScore.emit('debris', c.x, floor - extent, c.z, c.vx, 0.15, c.vz, Math.min(2, impact / 6), c.material || 'stone'); }
