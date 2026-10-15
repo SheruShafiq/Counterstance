@@ -1,0 +1,27 @@
+- [Story: co-write section by section](story-cowrite-section-by-section.md) — never hand over a finished story; one section at a time, back and forth; Project_0 canon is docs/PROJECT0.md
+- [Catch stale state](catch-stale-state.md) — flag unpushed work, contradicting notes, outdated copies, unprompted
+- [The user's story taste](user-story-taste.md) — AoT, Vinland Saga, FF7, NieR, Nolan, Orb, E33...; the bar is "brutally real"
+- [References are standards, not templates](references-are-standards-not-templates.md) — don't map their story onto Isayama or any named work
+- [Showcase extremes](showcase-extremes.md) — gameplay videos: raw showcase of extreme play (huge jumps, 100 parries, combo into Counter), not a polished trailer
+- [One living storyboard](one-living-storyboard.md) — Storyboard.md only, clean prose, no status tags, no v2 files
+- [Dev workflow tools](dev-workflow-tools.md) — fetch first; the digest; check.mjs (~30 s); the LLM's eyes (pose-read, pose-sheet, fx-booth...); Try options; feedback ledger; routes (#playground/3)
+- [Research fleet limits](research-fleet-limits.md) — sources limit research, not agent count: search budget, IP blocks, hedging Haiku verifiers; verify only what the plan rests on
+- [Plan and multi-agent rule](plan-and-multi-agent.md) — subagents ALWAYS Haiku, Opus 5.5 orchestrates (hard rule + hook, 2026-10-13); prefer focused single-agent runs
+- [Plain, short reports](plain-short-reports.md) — lead with what happened / where we are / what I need; detail goes in docs
+- [Options first](options-first.md) — look/sound/feel requests start with several switchable variants; "the more the merrier"
+- [Claude owns everything](claude-owns-everything.md) — Codex out since 2026-10-05; destruction/town are ours
+- [No branching](no-branching.md) — Counterstance: everything to main, experiments behind a flag (AGENTS rule 15)
+- [Challenge the user](challenge-the-user.md) — be a second brain: cross-examine choices before building, name the flaws, recommend (now AGENTS §2)
+- [Reusable recipes](reusable-recipes.md) — once a hard thing works, capture the method (tool + data + steps) so next time is cheap; user minds token burn
+- [Bodies are the sharp goal](bodies-sharp-goal.md) — from 2026-10-06 only the bodies matter; old specs don't veto body ideas; Clyde's suit body approved
+- [Shared ownership](shared-ownership.md) — only the user and me work here; their files are mine to commit, ask only when unsure
+- [Playable movie, story first](playable-movie-story-first.md) — never pitch "how did we get here" cold opens; chronological, played story beats game pacing
+- [Phone sound isn't separate](phone-sound-not-separate.md) — the user hears every sound fine on their iPhone; no phone-specific sound fixes or flags unless they raise it
+- [Sounds must match the visuals](sounds-match-visuals.md) — deep kit rejected in play 2026-10-12; classic is default; judge new sounds in play beside classic
+- [Work laptop, leaving job](work-laptop-leaving.md) — this Mac goes back to work; VS Code travels by Settings Sync (personal GitHub), profile "main"; no dotfiles repo
+- [Measure perf on a quiet Mac](measure-perf-on-quiet-mac.md) — check uptime first; load 100+ inflated numbers 3-6x on 10-12; time options in turns
+- [Commit through a private index](commit-through-private-index.md) — sessions share one git index; use dev/tools/safe-commit.mjs (re-reads HEAD before committing); never add js/ or -A
+- [One browser door](silent-agent-browsers.md) — every agent browser through dev/headless.mjs (hook-enforced): headless, muted, no Dock, slots scaled to the hardware, backstage on E-cores while the user is active; DevTools MCP removed 2026-10-14
+- [Just build, localhost first](just-build-localhost-first.md) — no videos/Try rows by default; build in-game behind DEV_HOST; production only approved; cheat scale with film tricks
+- [Question capping constraints](question-capping-constraints.md) — when a rule caps an asset (rule 9 kept music synth-only), pitch the better pipeline unasked
+- [Music from the world](music-from-the-world.md) — write cues from Pluto/canon (PROJECT0 §6: cyberpunk, NieR vocals, doom), not measured technique checklists; dark, space, future
