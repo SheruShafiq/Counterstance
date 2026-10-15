@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-15 (chat): the answers on the animation plan
+
+| # | The user | Status |
+|---|---|---|
+| FB-780 | "I see an enormous amount of failed subagents tasks what is that all about?" | **answered** in chat: outages, not bad work: a network outage (121 agents), the weekly limit (97) and the session limit (98), plus a few format failures; each was retried from the cache, so nothing finished was lost; the discovered extra talks were dropped |
+| FB-781 | "most of the things you asked me to get are inside ~/Downloads/anim-refs/" | **received**: Ghost of Tsushima and God of War GDC talks, Sakurai's animation episodes, Sir Wade's reference videos, the Line of Action, SMEAR, Reitsma, Liu and Kwon papers, NieR, FF7 Remake (with clips) and Tekken CEDEC slides; kept outside the repo (copyright); to be read next |
+| FB-782 | "I would love for you to have \"eyes\", it also always felt like the single biggest limiting factor. I also agree our rigging is flawed and insufficient... And the feel layers too!" | **agreed**: the plan stands (CS-238) |
+| FB-783 | "Q166: No charged sprint, or Vee's whole locomotion in general. It's sad compared to Clyde." | **settled** the pilot: Vee's locomotion with the charged sprint, built Clyde's way (CS-238) |
+| FB-784 | "Q165: Yes, we intend to sometime next week, I'll enact some of her charged attack and key poses myself." / "Q164: Yeah study only" | **settled**: own takes next week; third-party footage for study only (CS-238) |
+| FB-785 | "Q163: What?" | **re-asked** plainly (QUESTIONS 163) |
+| FB-786 | "I can't find the exact clips I showed you about Pitou, Iansan and CLoud, but I assume they are in some archived session of yours." | **found** part: Pitou's three stills in docs/refs/vee and the Hunter x Hunter video id (FB-494); the three sprint images in docs/refs/vee/dash; Iansan's three recordings were chat uploads (2026-09-25), never saved; a Cloud clip was offered (FB-556) but never sent |
+
 ## 2026-10-14 (chat): the animation research, at scale
 
 | # | The user | Status |
