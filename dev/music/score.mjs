@@ -51,6 +51,15 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
     const a = Math.max(0, tick(beat) + j), b = Math.max(a + 1, tick(beat + dur) + j - 4);
     T[tr].ev.push({ t: a, o: 1, d: [0x90 | T[tr].ch, m, v] }, { t: b, o: 0, d: [0x80 | T[tr].ch, m, 0] });
   };
+  // a real silence from `from` to `to` (beats) on every track: notes sounding at `from` end there, notes starting inside are dropped
+  // (the title track's parry cut didn't cut with CC11 alone: Surge ignores it and the hall kept ringing, 2026-10-15)
+  S.silence = (from, to) => { const a = tick(from), z = tick(to);
+    for (const x of Object.values(T)) { const ons = new Map(); const drop = new Set();
+      x.ev.sort((p, q) => p.t - q.t || p.o - q.o);
+      for (const e of x.ev) { const st = e.d[0] & 0xf0, key = (e.d[0] & 15) * 128 + e.d[1];
+        if (st === 0x90 && e.d[2] > 0) { if (e.t >= a && e.t < z) drop.add(e); else ons.set(key, e); }
+        else if (st === 0x80 || (st === 0x90 && e.d[2] === 0)) { const on = ons.get(key); if (on && on.t < a && e.t > a) e.t = a; } }
+      x.ev = x.ev.filter((e) => !drop.has(e)); } };
   S.cc = (tr, beat, n, v) => T[tr].ev.push({ t: tick(beat), o: 0, d: [0xb0 | T[tr].ch, n, Math.max(0, Math.min(127, Math.round(v)))] });
   S.ramp = (tr, b0, b1, v0, v1, n = 11) => { for (let b = b0; b <= b1 + 1e-6; b += 0.25) S.cc(tr, b, n, v0 + (v1 - v0) * (b - b0) / (b1 - b0)); };
   S.play = (tr, at, text, { t = 0, vel = 90, legato = 1 } = {}) => { let b = at; for (const n of line(text)) { if (n.m != null) S.note(tr, b, n.d * legato, n.m + t, vel); b += n.d; } return b; };

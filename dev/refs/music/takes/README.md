@@ -10,3 +10,4 @@ size 823
 | sketch-2-bbc.mp3 | sketch2-bbc.mjs: sketch 2 on Spitfire BBC SO Discover, the violins written as the user's references play theirs | 2026-10-15 |
 | sketch-5..8-bbc.mp3 | sketches-bbc.mjs: sketches 5–8 on Spitfire, no solo violin, endings that ring | 2026-10-15 |
 | sketch-2-hybrid.mp3 | sketch2-hybrid.mjs: sketch 2 on an electronic spine (808, sub, synth bass, Butter, Ghost Pad) with Spitfire strings, a tape-stop end | 2026-10-15 |
+| title-1.mp3 | title.mjs: the title track, take 1 (sketch 2's hybrid in full: strings open, the drop, the peak and the parry cut, the payoff, the breakdown, the last climb, the tape stop) | 2026-10-15 |
