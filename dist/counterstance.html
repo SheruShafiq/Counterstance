@@ -844,13 +844,16 @@ const Sound = (() => {
   }
   let hardCurve, softCurve;
 
-  function init() {
+  // never throws: init() runs on every press, from the stick, the title's Tap to start and Game.start, and a phone's audio failing must not cost
+  // a stranger the game (2026-10-14, after two strangers from the trailer: "couldn't move")
+  function init() { try { initAudio(); } catch (e) { if (!init.told) { init.told = true; console.warn('Sound.init', e); } } }
+  function initAudio() {
     // iOS gives a web page the 'ambient' audio session, which the silent switch mutes: on a phone set to silent the whole game
     // was quiet (the user, 2026-10-05: "with silent mode on iPhone makes no sound"). 'playback' keeps it playing; Settings →
     // Audio → "Mute with the silent switch" gives the switch back (and lets other apps' music mix in). init() runs on every
     // press, so a change applies at once. (Safari 16.4+; elsewhere navigator.audioSession doesn't exist.)
     try { if (navigator.audioSession) navigator.audioSession.type = Settings.get('silentMutes') ? 'ambient' : 'playback'; } catch (e) { /* not this browser */ }
-    if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+    if (ctx) { if (ctx.state === 'suspended') { const p = ctx.resume(); if (p && p.catch) p.catch(() => {}); } return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     if (!AC) return;
     ctx = new AC({ latencyHint: 'interactive' });
@@ -4314,7 +4317,7 @@ const Input = {
 // ?nowrite), the public site and the shells (no dev server to write to).
 const SETTINGS_LOCAL = ['sens', 'invertY', 'volume', 'partnerVol', 'hudScale', 'hero', 'perfHud', 'skipIntro', 'newsAtLaunch', 'silentMutes', 'muteAway', 'shaderBurn', 'workers',
   'gfxPreset', 'resH', 'dynRes', 'fpsCap', 'aa', 'bloomQ', 'clothSim', 'bodies', 'rubble', 'decals', // (gfx.js: GFX_KEYS and the resolution)
-  'touchMode', 'tVee', 'tClyde', 'tTraverse', 'tStick', 'tSize', 'tOpacity', 'tLook', 'tVibe'];
+  'touchMode', 'tVee', 'tClyde', 'tTraverse', 'tStick', 'tSize', 'tOpacity', 'tLook', 'tVibe', 'tUpright'];
 const DefaultsSync = {
   on: null, // (a check forces it: true or false)
   writer() {
@@ -4355,7 +4358,7 @@ const Settings = {
   ns: 'settings', key: 'settings_v1', local: SETTINGS_LOCAL, file: null, def: null, // (DefaultsSync; DEFAULTS are the code's own)
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: 'ask', workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,
@@ -5203,12 +5206,13 @@ const Cam = {
     this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
-    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : 3, dt); } // a fast body gets the space round it
+    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : 3, dt); } // a fast body gets the space round it
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
     const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);
     const cam = R.camera;
     this.fovBase = Settings.get('fov');
+    if (typeof Touch !== 'undefined' && Touch.isUp && R.w < R.h) this.fovBase = Math.min(100, Math.max(this.fovBase, 2 * Math.atan(Math.tan(Math.PI / 6) * R.h / R.w) * 180 / Math.PI)); // Play upright (touch.js): the view about 60° across, as on its side, not a 28° slit
     if (HL) { const want = Math.atan2(P.x - HL.x, P.z - HL.z); this.yaw += wrapAngle(want - this.yaw) * (1 - Math.exp(-5 * dt)); } // behind you, facing it
     if (cine) {
       if (cine.cut && cine.cut !== this.lastCut) { this.lastCut = cine.cut; const ox = this.pos.x; this.pos.copy(cine.pos); this.look.copy(cine.look); FX.whip(Math.sign(cine.pos.x - ox) || 1, 0, 0.6); } // a hard cut, sold with a whip smear
@@ -9338,6 +9342,22 @@ const World = {
     for (const b of this.boxes) for (let c = Math.floor((b.z0 - 1) / 8); c <= Math.floor((b.z1 + 1) / 8); c++) { if (!this.cells.has(c)) this.cells.set(c, []); this.cells.get(c).push(b); }
   },
   near(z) { return this.cells.get(Math.floor(z / 8)) || NO_BOXES; },
+  // the wall a body is against, as one face: every box whose face lies in the contact's plane and covers its spot, stacked into one span
+  // from the lowest within reach of the feet up through the gaps a hand can bridge. A wall broken into blocks (Destruct.split: ~1.25 m
+  // each) is still a wall to run on (FB-720, 2026-10-13: "Or wall run, it's patchy work, it works on some surfaces and some in doesnt":
+  // the run's gate read the one block it touched). The town's walls do the same (town.js wallFace); null off an axis-aligned face
+  wallFace(P, normal) {
+    const nx = normal[0], nz = normal[1]; if (Math.max(Math.abs(nx), Math.abs(nz)) < 0.98) return null;
+    const xFace = Math.abs(nx) > 0.9, plane = (xFace ? P.x : P.z) - (xFace ? nx : nz) * P.r, tang = xFace ? P.z : P.x;
+    let lo = Infinity, hi = -Infinity, seed = null; const spans = [];
+    for (const b of this.near(P.z)) {
+      if (b.off) continue; const face = xFace ? (nx > 0 ? b.x1 : b.x0) : (nz > 0 ? b.z1 : b.z0), a = xFace ? b.z0 : b.x0, c = xFace ? b.z1 : b.x1;
+      if (Math.abs(face - plane) < 0.16 && tang > a - P.r * 0.7 && tang < c + P.r * 0.7 && b.y1 > P.y - 0.5 && b.y0 < P.y + 3) spans.push(b);
+    }
+    spans.sort((p, q) => p.y0 - q.y0);
+    for (const b of spans) { if (!seed) { if (b.y0 > P.y + 0.45) continue; lo = b.y0; hi = b.y1; seed = b; } else if (b.y0 <= hi + 0.22) hi = Math.max(hi, b.y1); }
+    return seed ? { ...seed, y0: lo, y1: hi } : null;
+  },
 
   buildArena(G) {
     const H = this.HALF;
@@ -12146,7 +12166,7 @@ Object.assign(Player, {
 
   // ── wall-run (Titanfall): steer along a wall while airborne ────────────────
   tryWallRun(mv) {
-    const n = this.wall, b = n && TownStructure.active ? TownStructure.wallFace(this,n) : this.wallBox;
+    const n = this.wall, b = n && (TownStructure.active ? TownStructure.wallFace(this,n) : World.wallFace(this, n) || this.wallBox); // (the whole face, not the block touched: World.wallFace)
     if (this.onGround || !n || !b || b.ward !== undefined || b.off || this.wallCD > 0 || this.vy > 7) return false;
     if (b.y1 < this.y + 2 || b.y0 > this.y + 0.4) return false; // too short to run on
     const mag = Math.hypot(mv[0], mv[1]); if (mag < 0.3) return false;
@@ -12184,7 +12204,7 @@ Object.assign(Player, {
     { const f = J.ftR, px = f.x - nx * 0.05, pz = f.z - nz * 0.05; if (this.wallPt) FX.slashLine(this.wallPt[0], this.wallPt[1], this.wallPt[2], px, f.y, pz, { color: '#ffb35a', width: 0.02, life: 0.45 }); this.wallPt = [px, f.y, pz]; }
     if (Input.peek('jump', 0.14)) { Input.take('jump'); this.wallKick(); return; }
     if (this.onGround) { this.state = 'free'; return; }
-    const face = TownStructure.active ? TownStructure.wallFace(this,this.wallN) : null;
+    const face = TownStructure.active ? TownStructure.wallFace(this,this.wallN) : World.wallFace(this, this.wallN); // (a seam between two blocks of a broken wall doesn't end the run)
     const supported = face && face.y0 <= this.y+.4 && face.y1 >= this.y+1.5;
     const off = (!this.wall || (this.wall[0] * nx + this.wall[1] * nz) < 0.9) && !supported;
     const m = Math.hypot(mv[0], mv[1]), away = m > 0.3 && (mv[0] * nx + mv[1] * nz) / m > 0.6;
@@ -13249,7 +13269,7 @@ Object.assign(Player, {
       const midString = this.state === 'attack' && this.attack && this.groundString().includes(this.attack.key) && this.attack.key !== 's1' && !(VeeMove.on(this) && VEE_ENDS.includes(this.attack.key));
       if (midString && this.attack.key === 's5' && VeeMove.on(this)) { /* (the motion pass: held on the last cut is the boomerang, veemove.js update) */ }
       else if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
-      else if ((this.state === 'attack' || this.state === 'free') && !midString && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (at speed with Speed hits on, the hold is the Flash's draw: speed.js)
+      else if ((this.state === 'attack' || this.state === 'free') && !midString && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (held: the iai draw)
     }
     if (this.attackHeld && !this.onGround && this.attackDownAt >= 0 && !this.wheelUsed && this.time - this.attackDownAt > 0.25 && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key)))) { this.leaveMoveState(); this.startWheelCharge(null); } // held in the air: the wheel, down into the ground
   },
@@ -16326,7 +16346,7 @@ const Destruct = {
     }
     inst.instanceMatrix.needsUpdate = true; World.G.add(inst);
     for (const m of D.meshes) if (m) m.visible = false;
-    b.off = true; const bi = World.boxes.indexOf(b); if (bi >= 0) World.boxes.splice(bi, 1);
+    b.off = true; const bi = World.boxes.indexOf(b); if (bi >= 0) World.boxes.splice(bi, 1); World.index(); // (a blow that splits a wall but takes no block left the index on the whole wall, which is off: its blocks weren't there to stand on, run on or be stopped by, 2026-10-14)
     Object.assign(D, { cells, inst, nx, ny, nz, cw, ch, cd, grid: (i, j, k) => (i < 0 || j < 0 || k < 0 || i >= nx || j >= ny || k >= nz) ? null : cells[(i * ny + j) * nz + k] });
   },
   carve(b, x, y, z, r) {
@@ -16530,7 +16550,7 @@ const HUD = {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, window.innerWidth || 1280), h = Math.max(1, window.innerHeight || 720);
     hudCanvas.width = Math.floor(w * DPR); hudCanvas.height = Math.floor(h * DPR);
-    U = Math.min(hudCanvas.height / 720, hudCanvas.width / 1100);
+    U = document.body.classList.contains('upright') && hudCanvas.height > hudCanvas.width ? Math.min(hudCanvas.width / 720, hudCanvas.height / 1100) : Math.min(hudCanvas.height / 720, hudCanvas.width / 1100); // (Play upright, touch.js: the short side sets the size, as on its side)
     // iPhone: the Dynamic Island and the home bar. The fixed HUD keeps inside the safe area (canvas pixels).
     let pr = document.getElementById('safe-probe');
     if (!pr) { pr = document.createElement('div'); pr.id = 'safe-probe'; pr.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(pr); }
@@ -16974,6 +16994,15 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     // Counter and Kick. Now the whole HUD is one strip along the top, a little under desktop size, Weight under the vitals, and the bottom
     // is the thumbs' alone; the Counter button wears the Weight as its ring, Genshin's burst)
     const kV = 0.95 * f, kR = 0.85 * f, kB = 0.92 * f, kW = 0.82 * f; // (f: an iPhone SE is narrower than a 15 Pro, so the panels shrink with it; their words don't)
+    if (H > W) { const g = Math.min(1, W / (393 * d)), kv = 0.9 * g, kr = 0.8 * g, kb = 0.86 * g, top = Math.max(8 * d, (this.safe && this.safe.t) || 0); // Play upright (touch.js): two columns along the top, the vitals and Weight left, the radar and the blade right (under the island, as a Home Screen app)
+      return {
+        vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kv, w: 356 * s, h: 78 * s },
+        radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kr, w: 250 * s, h: 104 * s, right: true },
+        blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W - 10 * d, top + 104 * s * kr + 10 * d], k: kb, w: bw, h: bh, right: true },
+        weight: { from: [24 * s, H - 84 * s], to: [10 * d, top + 78 * s * kv + 6 * d], k: 0.8 * g, w: gw, h: 66 * s },
+        notes: { from: [W - 34 * s, H * 0.42], to: [W - 10 * d, top + 104 * s * kr + bh * kb + 22 * d], k: g, w: 260 * s, h: 22 * s, right: true }, // (under the blade: the buttons climb the right side)
+      };
+    }
     return {
       vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kV, w: 356 * s, h: 78 * s },
       radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kR, w: 250 * s, h: 104 * s, right: true },
@@ -19117,7 +19146,8 @@ const Menu = {
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
-    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Settings.get('shaderBurn') === true; b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Settings.get('shaderBurn') === true; Gfx.burnLabel(); }); } // (the shader burn: true, false, or 'ask' until the first launch's question is answered) check('workers', 'workers');
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Gfx.burnOn(); b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Gfx.burnOn(); Gfx.burnLabel(); }); } // (the shader burn: on unless switched off)
+    check('workers', 'workers'); // (it sat after the comment above until 2026-10-14, so it never ran)
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());
@@ -19146,9 +19176,10 @@ function titleCase(s) { return s.toLowerCase().replace(/(^|\s)\S/g, (c) => c.toU
 // The shader burn (CS-139; was CS-148). The user, 2026-10-12: "Also shader burn? Maybe we should have a round of shader burn?"; then, 2026-10-13,
 // of the first version (it compiled each fight's shaders behind a "Preparing shaders" line before the fight): "Why are shaders being pepped before
 // a fight... do it once when the game is fist started and even then don't force it, let user know what the up and downsides are of doing it vs
-// not and if they don't always have it as an option in the menu with a performance warning next to it." So: the first launch asks (Gfx.ask),
-// with what it costs and what it saves; a yes prepares them at every launch, behind the title, never before a fight; a no leaves the row in
-// Settings → Graphics with its warning. Measured 2026-10-12 (dev/scenarios/shaders.js): 66 shader programs compiled in the middle of play, 33 on
+// not and if they don't always have it as an option in the menu with a performance warning next to it." So the first launch asked (Gfx.ask),
+// until a stranger's first screen turned out to be that wall of text (2026-10-14, after two strangers from the trailer couldn't play on a
+// phone); the user then: "Move it". Now they're prepared at every launch, behind the title's intro, never before a fight, unless switched off
+// in Settings → Graphics, whose row carries the warning. Measured 2026-10-12 (dev/scenarios/shaders.js): 66 shader programs compiled in the middle of play, 33 on
 // a fight's first frame (~4 s on a cold browser, ~0.2 s on a warm one), 13 entering the town, 2-5 at each first enemy type and first Counter.
 // "Once" is once a launch: a browser keeps compiled shaders only while the page is open (Chrome and the desktop shell also keep a disk cache,
 // which makes the next launch's compiling quicker; Safari keeps less).
@@ -19273,37 +19304,13 @@ const Gfx = {
     this.last = { ms: Math.round(performance.now() - t0), programs: (r.info.programs || []).length - n0 };
     return this.last;
   },
-  launch() { // main.js, once the title is up: ask the first time; burn when the answer is yes (never under automation: the harness drives frames itself)
+  launch() { // main.js, once the title is up: burn unless switched off (never under automation: the harness drives frames itself)
     if (navigator.webdriver || (AGENT && !agentWants('burn'))) return; // (the agents' profile: util.js)
-    const v = Settings.get('shaderBurn');
-    if (v === 'ask') { setTimeout(() => this.ask(), 2500); return; }
-    if (v === true) setTimeout(() => { if (Game.state === 'title') this.burn().catch((e) => console.error('shader burn', e)); }, 1500);
+    if (this.burnOn()) setTimeout(() => { if (Game.state === 'title') this.burn().catch((e) => console.error('shader burn', e)); }, 1500);
   },
-  // the question, once: what it costs, what it saves, and where the switch lives
-  ask() {
-    if (document.getElementById('gfx-ask')) return; const el = document.createElement('div'); el.id = 'gfx-ask';
-    // it fits any screen (2026-10-13, FB-683: on a phone on its side it was taller than the screen, its buttons out of reach): the words scroll,
-    // the two answers always show (beside the words when the screen is short), real buttons a thumb can hit
-    el.innerHTML = `<style>
-      #gfx-ask { position: fixed; inset: 0; z-index: 61; display: grid; place-items: center; background: rgba(0,0,0,0.6); padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-      #gfx-ask .ga { width: min(560px, 100%); max-height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #050505; border: 1px solid rgba(242,241,236,0.18); font: 400 13px/1.6 var(--mono, monospace); color: #f2f1ec; }
-      #gfx-ask .gt { overflow: auto; padding: 18px 20px 6px; } #gfx-ask .gt p { margin: 8px 0 0; } #gfx-ask .h { font: 600 12px/1 var(--mono, monospace); letter-spacing: .22em; text-transform: uppercase; color: #ffc779; padding-bottom: 8px; } #gfx-ask .dim { color: rgba(242,241,236,0.55); }
-      #gfx-ask .gb { display: flex; gap: 10px; justify-content: flex-end; padding: 12px 20px 16px; }
-      #gfx-ask button { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 16px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35); font: 500 13px/1 var(--mono, monospace); color: #f2f1ec; text-align: center; }
-      #gfx-ask button.go { box-shadow: inset 0 0 0 1px #ffc779; color: #ffc779; } #gfx-ask button:active { background: rgba(242,241,236,0.16); }
-      @media (max-height: 520px) { #gfx-ask .ga { width: min(820px, 100%); grid-template-rows: none; grid-template-columns: minmax(0, 1fr) auto; } #gfx-ask .gt { padding: 14px 16px 12px; font-size: 12px; } #gfx-ask .gb { flex-direction: column; justify-content: center; padding: 14px 16px; border-left: 1px solid rgba(242,241,236,0.12); } }
-    </style><div class="ga"><div class="gt">
-      <div class="h">Prepare shaders at launch?</div>
-      <div>Every look in the game (each place, enemy, hero and effect) is a small program the graphics card compiles the first time it's drawn. Compiling takes a moment, and the frame waits for it.</div>
-      <p><b>Yes:</b> they're compiled now and at each launch, behind the title, while you're in the menus. Fights and new places start without a hitch. It costs a few seconds of the title (on some browsers the title may stutter while it works) and a little memory.</p>
-      <p><b>No:</b> nothing at launch. The first time each thing appears in play, the game can freeze for a moment (a fraction of a second on a Mac, up to a few seconds on a phone or a fresh browser), once per launch.</p>
-      <p class="dim">You can change this any time: Settings → Graphics → Prepare shaders at launch.</p>
-      </div><div class="gb"><button type="button" data-a="1" class="go">Prepare at launch</button><button type="button" data-a="0">Not now</button></div></div>`;
-    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const yes = b.dataset.a === '1'; Settings.set('shaderBurn', yes); el.remove(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); this.burnLabel(); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); if (yes && Game.state === 'title') this.burn().catch((x) => console.error('shader burn', x)); }; });
-    document.body.appendChild(el);
-  },
+  burnOn() { return Settings.get('shaderBurn') !== false; }, // (on by default; 'ask', from before 2026-10-14, is on)
   // the row's warning while it's off (the user: "a performance warning next to it")
-  burnLabel() { const l = document.querySelector('label[for="s-burn"]'); if (l) l.textContent = Settings.get('shaderBurn') === true ? 'Prepare shaders at launch' : 'Prepare shaders at launch ⚠ off: hitches the first time things appear'; },
+  burnLabel() { const l = document.querySelector('label[for="s-burn"]'); if (l) l.textContent = this.burnOn() ? 'Prepare shaders at launch' : 'Prepare shaders at launch ⚠ off: hitches the first time things appear'; },
 };
 
 // ── js/game.js ──
@@ -23388,8 +23395,9 @@ const Heavy = {
   },
 
   // ── the meteor (the user: "make him shoot above himself, to further increase his speed, and crater the ground he drops on"): C held
-  // in the air (movement.js asks at the dive); the gun up, a blast over him drives him down; held, another every METEOR_T (the
-  // magazine's, then Weight's); the roof cratered where he lands, wider and harder the faster he came ──
+  // in the air (movement.js asks at the dive); the gun up, a blast over him drives him down; held, another every METEOR_T while the
+  // magazine lasts (empty, a dry click and no more: the user, 2026-10-14, Q161, "Stop when empty"); the roof cratered where he lands, wider
+  // and harder the faster he came ──
   meteor(P) {
     if (P.state === 'meathook') return false; P.leaveMoveState(); P.thr = null; P.meat = null; if (P.state === 'attack') P.attack = null;
     P.state = 'meteor'; P.stateT = 0; P.met = { next: HV.METEOR_T, n: 0, y0: P.y, v: 0, swelled: false }; P.anim.setProc(PROC_METEOR, 0.06); this.did(P, 'meteor');
@@ -23397,16 +23405,13 @@ const Heavy = {
     if (this.shell(P, false)) this.meteorBlast(P); else { P.vy = Math.min(P.vy, -12); Sound.say('dryFire'); }
     return true;
   },
-  // (bought: the magazine was empty and the shell cost Weight. Shown, gold and counted: the user, 2026-10-13, FB-697: "Why does clyde keep
-  // shooting on his dive down even when he's out of amno?", the Weight it spent was nowhere on screen)
-  meteorBlast(P, bought) {
+  meteorBlast(P) {
     const M = P.met; M.n++; M.lastAt = P.stateT; P.vy = Math.min(P.vy, 0) - (M.n === 1 ? HV.METEOR_V : HV.METEOR_ADD) * this.boom(P); P.vx *= 0.5; P.vz *= 0.5;
-    const mz = this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, bought ? COL.gold : '#ffb070', 0.3, 0.2); if (M.n === 1) this.oomph(P, mz, 0, 1, 0, 1.2);
-    if (bought) { FX.text(P.x, P.y + 2.6, P.z, `-${Tune.get('shellWeight')}`, { size: 18, color: COL.gold, life: 0.7, num: true, code: 'WEIGHT' }); FX.ring(P.x, P.y + 2.2, P.z, 0.15, 0.9, { color: COL.gold, life: 0.2, thick: 0.05 }); }
+    const mz = this.blastFx(P, 0, 1, 0, 'blastJump', 1); Cam.kickDir(0, 1, 0, 0.9); Cam.addTrauma(0.12); FX.ghost(P, '#ffb070', 0.3, 0.2); if (M.n === 1) this.oomph(P, mz, 0, 1, 0, 1.2);
   },
   stateMeteor(P, dt, mv) {
     const M = P.met; if (!M) { P.state = 'free'; return; }
-    if (Input.held('slide') && P.stateT >= M.next) { M.next += HV.METEOR_T; const sh = this.shell(P, true); if (sh) this.meteorBlast(P, sh === 'weight'); }
+    if (Input.held('slide') && P.stateT >= M.next) { M.next += HV.METEOR_T; if (this.shell(P, false)) this.meteorBlast(P); else if (!M.dry) { M.dry = true; Sound.say('dryFire'); } } // (the magazine only: FB-697, "Why does clyde keep shooting on his dive down even when he's out of amno?")
     const m2 = Math.hypot(mv[0], mv[1]); if (m2 > 0.2) { P.vx += mv[0] / m2 * 8 * dt; P.vz += mv[1] / m2 * 8 * dt; } // a little steer on the way down
     P.vy -= MV.GRAV * 1.4 * dt; M.v = Math.max(M.v, -P.vy);
     if (!M.swelled) { const a = MV.GRAV * 1.4, h = P.y - World.groundAt(P.x, P.z, P.y), v = -P.vy, tHit = (-v + Math.sqrt(Math.max(0, v * v + 2 * a * h))) / a; if (tHit < 0.55 && v > 12) { M.swelled = true; Sound.diveSwell(tHit, v); } } // the dive's swell, timed to the roof
@@ -25795,6 +25800,17 @@ const TOUCH_LAYOUT = {
     ['slide', 'Crouch', 64, 84, 66, 'ink'], ['dash', 'Blast', 282, 70, 62, 'ink'], ['reload', 'Reload', 268, 182, 56, 'weight', 'clyde'], ['melee', 'Kick', 370, 56, 56, 'main', 'clyde'],
     ['grapple', 'Hook', 360, 150, 58, 'main'], ['release', 'Counter', 262, 270, 64, 'weight'], ['ability', 'Ability', 366, 250, 54, 'weight']],
 };
+// Play upright (localhost while the user judges it, 2026-10-14: "Both": the way out live, "Play upright" to try): the same buttons for a phone
+// held upright, the thumbs' arcs taller than they are wide (the stick's half of the screen is only ~190 px across), the rarer ones higher up.
+// Each pair at least their radii apart, nothing wider than the right half: the phoneLayout check, at three upright sizes
+const TOUCH_LAYOUT_UP = {
+  action: [['parry', 'Parry', 70, 92, 96, 'alert'], ['attack', 'Attack', 166, 64, 80, 'ink'], ['jump', 'Jump', 150, 160, 68, 'ink'], ['dash', 'Dash', 60, 200, 66, 'ink'],
+    ['slide', 'Crouch', 170, 246, 56, 'ink'], ['grapple', 'Hook', 66, 296, 60, 'main'], ['release', 'Counter', 156, 330, 64, 'weight'], ['ability', 'Ability', 64, 390, 54, 'weight'],
+    ['reload', 'Reload', 160, 420, 52, 'weight', 'clyde'], ['melee', 'Kick', 64, 470, 52, 'main', 'clyde']],
+  shooter: [['attack', 'Fire', 96, 150, 92, 'main'], ['attack2', 'Fire', 70, 300, 70, 'main', { left: true }], ['parry', 'Parry', 168, 64, 80, 'alert'], ['jump', 'Jump', 56, 64, 64, 'ink'],
+    ['slide', 'Crouch', 178, 160, 58, 'ink'], ['dash', 'Blast', 56, 250, 60, 'ink'], ['reload', 'Reload', 150, 252, 56, 'weight', 'clyde'], ['grapple', 'Hook', 60, 340, 58, 'main'],
+    ['melee', 'Kick', 156, 342, 56, 'main', 'clyde'], ['release', 'Counter', 62, 428, 62, 'weight'], ['ability', 'Ability', 156, 430, 54, 'weight']],
+};
 // each hero's look for a shared button (Clyde's attack is his gun, his Shift a blast, his X the meathook)
 const TOUCH_HERO_ICON = { Clyde: { attack: 'fire', attack2: 'fire', dash: 'blast', grapple: 'hook' }, Vee: { attack2: 'attack' } };
 const TOUCH_HERO_LABEL = { Clyde: { attack: 'Fire', attack2: 'Fire', dash: 'Blast', grapple: 'Meathook' }, Vee: { attack: 'Attack', attack2: 'Attack', dash: 'Dash' } };
@@ -25812,6 +25828,7 @@ const Touch = {
     if (this.sawTouch) return true; // a finger on the glass is touch, whatever the browser's pointer query says (an iPad with a keyboard, a tablet's desktop mode: no stick at all, 2026-10-13)
     return matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
   },
+  uprightOn() { return DEV_HOST && Settings.get('tUpright') === true; }, // (Play upright: the developer's to judge first)
   isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
   standalone() { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true; },
   canFullscreen() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); },
@@ -25850,8 +25867,9 @@ const Touch = {
   },
   apply() { // (again whenever a setting changes)
     this.on = this.detect();
-    document.body.classList.toggle('touch', this.on);
-    if (this.schemeFor() !== this.scheme || !this.el.querySelector('.tb')) this.layout();
+    document.body.classList.toggle('touch', this.on); document.body.classList.toggle('upright', this.on && this.uprightOn());
+    const up = this.on && this.uprightOn() && window.innerHeight > window.innerWidth, turned = up !== this.isUp; this.isUp = up;
+    if (this.schemeFor() !== this.scheme || turned || !this.el.querySelector('.tb')) this.layout();
     this.applyScale();
     const size = Settings.get('tSize') * clamp(Math.min(window.innerHeight, window.innerWidth) / 430, 0.72, 1.15); // a small phone gets smaller buttons
     this.el.style.setProperty('--ts', size); this.el.style.setProperty('--to', Settings.get('tOpacity'));
@@ -25943,14 +25961,22 @@ const Touch = {
       #t-edit .ps { color: rgba(242,241,236,0.45); width: 100%; text-align: center; margin-bottom: 2px; } #t-edit .ps b { color: #f2f1ec; font-weight: 500; }
       #t-edit button { all: unset; box-sizing: border-box; min-height: 40px; min-width: 44px; padding: 0 12px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.3); color: #f2f1ec; font: inherit; }
       #t-edit button:active { background: rgba(242,241,236,0.18); } #t-edit button.go { background: #f2f1ec; color: #000; font-weight: 700; } #t-edit button[disabled] { opacity: 0.3; }
-      #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #000; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
-      #rotate b { display: block; font: 400 64px/1 var(--num, sans-serif); color: #ff2d4a; margin-bottom: 16px; }
-      @media (orientation: portrait) { body.touch #rotate { display: grid; } }
+      /* upright on a touch screen: the way out (2026-10-14: a black "Turn your phone sideways" was a dead end for a phone with rotation lock on
+         and for the browsers inside Instagram, TikTok and the rest, which stay upright; two strangers from the trailer couldn't play) */
+      #rotate { position: fixed; inset: 0; z-index: 10000; display: none; place-items: center; overflow: auto; background: #000; color: #f4efe4; font: 400 13px/1.6 var(--mono, monospace); text-align: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
+      #rotate .rw { max-width: 340px; display: grid; gap: 14px; justify-items: center; }
+      #rotate b { display: block; font: 400 64px/1 var(--num, sans-serif); color: #ff2d4a; }
+      #rotate .h { font: 600 13px/1.4 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; }
+      #rotate p { margin: 0; color: rgba(244,239,228,0.72); } #rotate p em { font-style: normal; color: #ffc779; }
+      #rotate button { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 18px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(244,239,228,0.4); font: 600 12px/1 var(--mono, monospace); letter-spacing: 0.16em; text-transform: uppercase; color: #f4efe4; cursor: pointer; }
+      #rotate button.go { box-shadow: inset 0 0 0 1px #ffc779; color: #ffc779; } #rotate button:active { background: rgba(244,239,228,0.16); }
+      #rotate .url { font-size: 11px; color: rgba(244,239,228,0.45); user-select: all; -webkit-user-select: all; word-break: break-all; }
+      @media (orientation: portrait) { body.touch:not(.upright) #rotate { display: grid; } }
       #t-fs { margin-top: 14px; font: 600 11px/1.4 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold, #ffcf5a); }
       body.touch .t-foot, body.touch #title .hint { display: none; }`;
     document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'touch'; document.body.appendChild(el); this.el = el;
-    const rot = document.createElement('div'); rot.id = 'rotate'; rot.innerHTML = '<div><b>⟳</b>Turn your phone sideways</div>'; document.body.appendChild(rot);
+    const rot = document.createElement('div'); rot.id = 'rotate'; document.body.appendChild(rot); this.rotEl = rot; this.wayOut();
     const ab = document.createElement('div'); ab.id = 't-abil'; document.body.appendChild(ab); this.abilityEl = ab;
     const press = document.getElementById('t-press'); if (press) { const h = document.createElement('div'); h.id = 't-fs'; h.hidden = true; h.addEventListener('click', (e) => { e.stopPropagation(); this.fullscreen(); }); press.after(h); }
     // Settings → Touch: the layout editor and the stick (rows of their own, after the scheme)
@@ -25972,17 +25998,29 @@ const Touch = {
     // the stick (the left half) and looking (anywhere else); a quick tap on an enemy locks onto it
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.tb, .sm')) return;
-      e.preventDefault(); Sound.init();
+      e.preventDefault();
       if (this.editing) { const h = this.hint.getBoundingClientRect(); if (Math.hypot(e.clientX - h.left - h.width / 2, e.clientY - h.top - h.height / 2) < h.width * 0.8) this.editDrag(e, this.hint, 'stick'); else { this.mark(null); this.drawEditBar(); } return; }
-      if (e.clientX < window.innerWidth * 0.48 && !this.stick) {
+      // a new thumb on the left is the stick, and on the right the camera once the last one is still, even when it never said it let go. iOS can lose a
+      // pointerup (a swipe from an edge, Control Center, a notification: WebKit bug 239014), and until 2026-10-14 a lost one kept the stick
+      // and every thumb after it turned the camera instead (two strangers from the trailer: "couldn't move")
+      if (this.isUp ? e.clientX < window.innerWidth * 0.5 && e.clientY > window.innerHeight * 0.45 : e.clientX < window.innerWidth * 0.48) { // (upright: the stick is the lower left, the view above is the camera's)
         if (this.runLock) this.unlockRun(); // a thumb back on the stick takes the run back
         const fix = Settings.get('tStick') === 1, h = fix && this.hint.getBoundingClientRect(), ox = fix ? h.left + h.width / 2 : e.clientX, oy = fix ? h.top + h.height / 2 : e.clientY; // Fixed: the stick is where you put it; Floating: where your thumb lands
-        this.stick = { id: e.pointerId, ox, oy, ox0: ox, oy0: oy, x: 0, y: 0 };
+        this.stick = { id: e.pointerId, ox, oy, ox0: ox, oy0: oy, x: 0, y: 0 }; Input.touchStick = [0, 0];
         this.place(this.base, ox, oy); this.place(this.knob, ox, oy); if (fix) el.dispatchEvent(new PointerEvent('pointermove', { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }));
         this.base.classList.add('on'); this.knob.classList.add('on'); this.hint.classList.add('off');
-      } else if (!this.look) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 };
+      } else if (!this.look || Time.real - this.look.at > 0.8) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), at: Time.real, moved: 0 }; // (a second finger on the right while the camera's thumb moves is a missed button, not the camera)
       try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+      this.wake(); // (the sound after the stick: nothing the audio does can cost a thumb its move)
     });
+    // Safari's swipe back (and forward) starts at a screen edge, right where a thumb reaches for the stick: blocked within 24 px of either
+    // side while the controls are up, and only there (preventDefault on touchstart, not passive: iOS 13.4+, pqina.nl, RESEARCH "Mobile")
+    el.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) if (t.clientX < 24 || t.clientX > window.innerWidth - 24) { e.preventDefault(); return; } }, { passive: false });
+    // no finger left on the glass, or the page put away: everything held lets go, whatever pointer events went missing
+    addEventListener('touchend', (e) => { if (!e.touches.length && (this.stick || this.look || this.el.querySelector('.tb.on'))) this.letGo(); }, { capture: true, passive: true });
+    addEventListener('touchcancel', (e) => { if (!e.touches.length) this.letGo(); }, { capture: true, passive: true });
+    const away = () => { this.letGo(); if (this.runLock) this.unlockRun(); };
+    addEventListener('blur', away); addEventListener('pagehide', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     el.addEventListener('pointermove', (e) => {
       const s = this.stick, l = this.look;
       if (s && e.pointerId === s.id) {
@@ -25999,28 +26037,64 @@ const Touch = {
         Input.touchStick = [s.x, s.y];
       } else if (l && e.pointerId === l.id) {
         const dx = e.clientX - l.lx, dy = e.clientY - l.ly;
-        Input.touchLook[0] += dx; Input.touchLook[1] += dy; l.moved += Math.abs(dx) + Math.abs(dy); l.lx = e.clientX; l.ly = e.clientY;
+        Input.touchLook[0] += dx; Input.touchLook[1] += dy; l.moved += Math.abs(dx) + Math.abs(dy); l.lx = e.clientX; l.ly = e.clientY; l.at = Time.real;
       }
     });
-    const end = (e) => {
-      if (this.stick && e.pointerId === this.stick.id) { const hot = this.stick.lockHot; this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.base.classList.remove('run'); this.hint.classList.remove('off'); this.lockEl.classList.remove('on', 'hot');
-        if (hot) { this.runLock = true; Input.touchStick = [0, 1]; this.lockedEl.classList.add('on'); this.buzz(12); } } // locked: straight ahead, wherever you look
-      if (this.look && e.pointerId === this.look.id) { const l = this.look; this.look = null; if (l.moved < 12 && performance.now() - l.t < 260) this.tapLock(l.sx, l.sy); }
-    };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    const end = (e) => this.lift(e.pointerId);
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
     this.layout();
   },
+  wake() { try { Sound.init(); } catch (e) { /* the sound must never cost a press */ } },
+  // a thumb off the glass (no id: every thumb, lost or not). The stick lets go (let go on the sprint lock, the run keeps going); a quick tap
+  // on the right locks onto an enemy
+  lift(id) {
+    if (this.stick && (id === undefined || id === this.stick.id)) { const hot = id !== undefined && this.stick.lockHot; this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.base.classList.remove('run'); this.hint.classList.remove('off'); this.lockEl.classList.remove('on', 'hot');
+      if (hot) { this.runLock = true; Input.touchStick = [0, 1]; this.lockedEl.classList.add('on'); this.buzz(12); } } // locked: straight ahead, wherever you look
+    if (this.look && (id === undefined || id === this.look.id)) { const l = this.look; this.look = null; if (id !== undefined && l.moved < 12 && performance.now() - l.t < 260) this.tapLock(l.sx, l.sy); }
+  },
+  letGo() { this.lift(); for (const b of this.el.querySelectorAll('.tb.on')) if (b.letGo) b.letGo(); }, // (the sprint lock stays: it's meant to hold with no thumb)
+  // ── upright: the way out. Which app's browser this is, from its user agent (RESEARCH "Mobile: in-app browsers", 2026-10-14; inapp-spy's
+  // list); what to tap to get out of it (the menu's place and words differ by app and version, so both common words), or past rotation lock
+  // (Apple's and Samsung's own names); and the link to copy, which works from any of them. A page can't turn the phone itself: iOS Safari has
+  // no screen.orientation.lock, and an iOS Home Screen app ignores the manifest's orientation ──
+  inApp(ua = navigator.userAgent || '') {
+    for (const [re, name] of [[/\bInstagram\b/, 'Instagram'], [/\bBarcelona\b/, 'Threads'], [/FBAN\/Messenger|FB_IAB\/MESSENGER/i, 'Messenger'], [/FBAN\/|FBAV\/|FB_IAB|MetaIAB|\bFBIOS\b/, 'Facebook'],
+      [/musical_ly|\btrill_|BytedanceWebview|\bBytedance\b/i, 'TikTok'], [/Snapchat\//, 'Snapchat'], [/LinkedInApp/, 'LinkedIn'], [/Pinterest/, 'Pinterest'], [/\bReddit\//i, 'Reddit'], [/Twitter for iPhone|TwitterAndroid/, 'X'],
+      [/\bLine\//, 'LINE'], [/\bGSA\//, 'the Google app']]) if (re.test(ua)) return name;
+    if (/iPhone|iPod|iPad/.test(ua) && !/Safari\//.test(ua)) return 'this app'; // (an app's own web view says no Safari/ on iOS)
+    if (/Android/.test(ua) && /; wv\)/.test(ua)) return 'this app'; // (and "; wv)" on Android)
+    return null;
+  },
+  wayOut() {
+    const app = this.standalone() ? null : this.inApp(), ios = this.isIOS(), up = DEV_HOST; // (a Home Screen web app has no Safari/ either; Play upright: the developer's to judge first, 2026-10-14)
+    let how;
+    if (app) how = `<p>You're in ${app === 'this app' ? 'an app\'s own browser' : `${app}'s browser`}, which may not turn sideways. Open the game in ${ios ? 'Safari' : 'your browser'}: tap <em>⋯</em> (top or bottom right) and choose <em>Open in ${ios ? 'Safari' : 'Chrome'}</em> or <em>Open in browser</em>, or copy the link and paste it there.</p><button type="button" class="go" data-k="copy">Copy link</button><div class="url">${location.origin + location.pathname}</div>`;
+    else if (ios) how = '<p>Still upright? <em>Portrait Orientation Lock</em> is probably on: swipe down from the top-right corner and tap the lock to turn it off. (With a Home button: swipe up from the bottom.)</p>';
+    else how = '<p>Still upright? Swipe down from the top and turn on <em>Auto-rotate</em> (on a Samsung, tap <em>Portrait</em>).</p>';
+    this.rotEl.innerHTML = `<div class="rw"><b>⟳</b><div class="h">Turn your phone sideways</div>${how}${up ? '<button type="button" data-k="upright">Play upright</button>' : ''}</div>`;
+    this.rotEl.onclick = (e) => {
+      const k = e.target.closest('button') && e.target.closest('button').dataset.k; if (!k) return; e.stopPropagation();
+      if (k === 'copy') this.copyLink(e.target.closest('button'));
+      if (k === 'upright') { Settings.set('tUpright', true); this.apply(); if (typeof HUD !== 'undefined' && HUD.resize) HUD.resize(); }
+    };
+  },
+  copyLink(btn) {
+    const url = location.origin + location.pathname, done = (ok) => { btn.textContent = ok ? `Copied: now open ${this.isIOS() ? 'Safari' : 'your browser'} and paste` : 'Press and hold the link below to copy it'; };
+    try { navigator.clipboard.writeText(url).then(() => done(true), () => done(this.copyOld(url))); } catch (e) { done(this.copyOld(url)); }
+  },
+  copyOld(url) { try { const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, url.length); const ok = document.execCommand('copy'); t.remove(); return ok; } catch (e) { return false; } }, // (an app's web view without the clipboard API)
   place(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; },
   unlockRun() { this.runLock = false; Input.touchStick = [0, 0]; if (this.lockedEl) this.lockedEl.classList.remove('on'); },
-  buttons(scheme = this.scheme, hero = Player.def && Player.def.name) {
-    const c = this.custom(scheme), h = String(hero || 'Vee').toLowerCase(), names = TOUCH_HERO_LABEL[hero] || {};
-    return TOUCH_LAYOUT[scheme].filter((q) => typeof q[6] !== 'string' || q[6] === h).map((q) => { const n = names[q[0]] || q[1]; return c[q[0]] ? [q[0], n, c[q[0]][0], c[q[0]][1], q[4] * (c[q[0]][2] || 1), q[5], q[6]] : [q[0], n, q[2], q[3], q[4], q[5], q[6]]; });
+  buttons(scheme = this.scheme, hero = Player.def && Player.def.name, up = this.isUp) {
+    const c = this.custom(scheme + (up ? '_up' : '')), h = String(hero || 'Vee').toLowerCase(), names = TOUCH_HERO_LABEL[hero] || {};
+    return (up ? TOUCH_LAYOUT_UP : TOUCH_LAYOUT)[scheme].filter((q) => typeof q[6] !== 'string' || q[6] === h).map((q) => { const n = names[q[0]] || q[1]; return c[q[0]] ? [q[0], n, c[q[0]][0], c[q[0]][1], q[4] * (c[q[0]][2] || 1), q[5], q[6]] : [q[0], n, q[2], q[3], q[4], q[5], q[6]]; });
   },
   // ── the layout, yours (the user, 2026-10-13: "the layout should be configurable, the whole experience should be configurable (see cod
   // mobile)"): every button dragged where your thumbs want it and sized one by one, the stick fixed where you put it or floating where you
   // touch. Kept per scheme: store tLayout_v1 = { action: { parry: [right, bottom, size ×], stick: [left, bottom] }, shooter: { ... } } ──
-  custom(scheme = this.scheme) { const L = store.get('tLayout_v1', null); return (L && L[scheme]) || {}; },
-  saveCustom(c, scheme = this.scheme) { const L = store.get('tLayout_v1', null) || {}; L[scheme] = c; store.set('tLayout_v1', L); },
+  key() { return this.scheme + (this.isUp ? '_up' : ''); }, // (upright keeps its own: action_up, shooter_up)
+  custom(scheme = this.key()) { const L = store.get('tLayout_v1', null); return (L && L[scheme]) || {}; },
+  saveCustom(c, scheme = this.key()) { const L = store.get('tLayout_v1', null) || {}; L[scheme] = c; store.set('tLayout_v1', L); },
   editLayout() {
     if (!this.on) return;
     this.editing = { back: Menu.cur, pick: null, c: JSON.parse(JSON.stringify(this.custom())) }; Menu.close(); Input.unlock();
@@ -26042,14 +26116,14 @@ const Touch = {
         if (k === 'cancel') return this.endEdit(false);
         if (k === 'reset') { E.c = {}; E.pick = null; }
         if (k === 'stick') { Settings.set('tStick', Settings.get('tStick') === 1 ? 0 : 1); if (this.syncStick) this.syncStick(); }
-        if ((k === 'minus' || k === 'plus') && E.pick && E.pick !== 'stick') { const q = this.buttons().find((b) => b[0] === E.pick), base = TOUCH_LAYOUT[this.scheme].find((b) => b[0] === E.pick);
+        if ((k === 'minus' || k === 'plus') && E.pick && E.pick !== 'stick') { const q = this.buttons().find((b) => b[0] === E.pick), base = (this.isUp ? TOUCH_LAYOUT_UP : TOUCH_LAYOUT)[this.scheme].find((b) => b[0] === E.pick);
           const cur = E.c[E.pick] || [q[2], q[3], 1]; cur[2] = clamp(+((cur[2] || 1) * (k === 'plus' ? 1.1 : 1 / 1.1)).toFixed(3), 0.6, 1.8); E.c[E.pick] = cur; if (!base) delete E.c[E.pick]; }
         this.saveCustomLive(); this.drawEditBar();
       });
     }
     const E = this.editing, nm = !E || !E.pick ? 'tap or drag a button' : E.pick === 'stick' ? 'the stick' : (this.buttons().find((b) => b[0] === E.pick) || [0, E.pick])[1].toLowerCase();
     const sz = E && E.pick && E.pick !== 'stick' && E.c[E.pick] ? Math.round((E.c[E.pick][2] || 1) * 100) + '%' : '100%';
-    bar.innerHTML = `<div class="ps">~/.config/counterstance $ <b>layout --edit --${this.scheme}</b> · ${nm}${E && E.pick && E.pick !== 'stick' ? ' · ' + sz : ''}</div>`
+    bar.innerHTML = `<div class="ps">~/.config/counterstance $ <b>layout --edit --${this.key()}</b> · ${nm}${E && E.pick && E.pick !== 'stick' ? ' · ' + sz : ''}</div>`
       + `<button data-k="minus" type="button"${E && E.pick && E.pick !== 'stick' ? '' : ' disabled'}>size −</button><button data-k="plus" type="button"${E && E.pick && E.pick !== 'stick' ? '' : ' disabled'}>size +</button>`
       + `<button data-k="stick" type="button">stick: ${Settings.get('tStick') === 1 ? 'fixed' : 'floating'}</button><button data-k="reset" type="button">reset</button><button data-k="cancel" type="button">cancel</button><button data-k="done" class="go" type="button">done</button>`;
   },
@@ -26069,7 +26143,7 @@ const Touch = {
     node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
   },
   // where each button sits on a screen of vw × vh CSS px (no safe area): [action, cx, cy, radius]. The layout check reads it
-  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero).map(([a, , r, b, sz, , o]) => [a, o && o.left ? r * ts : vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
+  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero, this.uprightOn() && vh > vw).map(([a, , r, b, sz, , o]) => [a, o && o.left ? r * ts : vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
   // (re)build the buttons for the scheme
   layout() {
     const el = this.el; el.textContent = ''; this.btn = {};
@@ -26111,7 +26185,7 @@ const Touch = {
     const down = (e) => {
       if (this.editing) { this.editDrag(e, d, a); return; } // the editor moves it instead
       e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-      d.classList.add('on'); Sound.init(); this.buzz(7); Input.lastDevice = 'touch';
+      d.classList.add('on'); this.wake(); this.buzz(7); Input.lastDevice = 'touch';
       d.downAt = performance.now();
       if (a === 'ability') { this.toggleAbilities(); return; }
       if (a === 'grapple') { Player.swingStart(); return; } // held: the swing, rooftop to rooftop (movement.js); Clyde: his meathook
@@ -26127,7 +26201,7 @@ const Touch = {
       if ((this.held[act] = Math.max(0, (this.held[act] || 0) - 1)) > 0) return;
       Input.touchHeld.delete(act); Input.release(act);
     };
-    d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up);
+    d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up); d.letGo = up;
   },
   tapLock(x, y) { // a tap on an enemy locks onto it; a tap on nothing lets go
     if (Game.state !== 'play' || Abilities.open) return;
@@ -26148,7 +26222,7 @@ const Touch = {
     el.classList.toggle('live', want);
     if (!want) { if (el.childElementCount) el.textContent = ''; return; }
     if (!el.childElementCount) {
-      const cx = window.innerWidth / 2, cy = window.innerHeight * 0.5, R0 = Math.min(130, window.innerHeight * 0.32);
+      const cx = window.innerWidth / 2, cy = window.innerHeight * 0.5, R0 = Math.min(130, window.innerHeight * 0.32, window.innerWidth * 0.32), tall = window.innerHeight > window.innerWidth; // (upright: the arrows under the ring, beside esc)
       ABILITIES.forEach((ab, i) => {
         const a = -Math.PI / 2 + i / ABILITIES.length * TAU, b = document.createElement('div');
         b.className = 'ab'; b.style.setProperty('--c', ab.color); b.style.left = cx + Math.cos(a) * R0 + 'px'; b.style.top = cy + Math.sin(a) * R0 + 'px';
@@ -26163,7 +26237,7 @@ const Touch = {
         el.appendChild(b);
       });
       for (const [d, side] of [[-1, 'left'], [1, 'right']]) {
-        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = `calc(50% - ${R0 + 120}px)`; b.innerHTML = `${TFRAME}<span>${d < 0 ? '<' : '>'}</span>`;
+        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = tall ? 'calc(50% - 116px)' : `calc(50% - ${R0 + 120}px)`; if (tall) b.style.top = `calc(50% + ${R0 + 98}px)`; b.innerHTML = `${TFRAME}<span>${d < 0 ? '<' : '>'}</span>`;
         b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Abilities.cycleTarget(d); });
         el.appendChild(b);
       }
@@ -28142,7 +28216,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"185iirl","build":{"hash":"abd0c73","date":"2026-10-15","n":531},"sections":[{"title":"Embodied combat — developer options on main","date":"2026-10-15","how":"Use the same current main build on both machines (protocol 17; refresh both after updating). On the remote preview, unlock developer mode at `#dev` first (main’s existing gate); localhost already has it. Pause → **Try options → Both**; all three rows start at **Today's**. The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation; the larger feature set is unfinished and must not auto-merge into main.","items":["**Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Do attacks feel more solid and connected, or does the character look stiff and held back? (Q167.) Compare Today's immediately. For Vee, step into range of a ronin and try grounded cuts against its guard and a normal parry: the wrist should close small gaps without dragging the whole body. Larger gaps still exist.","**Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?","**Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces, bounce off walls and knock other settled pieces loose. With **Directed** enabled too, listen for short scrapes and rolls as the fight quiets. Are they distinct without becoming chatter?","**Co-op feel:** the partner’s body/reactions and simultaneous parries. The scripts check transmission, resets and hero switching. **Phone feel:** ordinary play and a busy rubble scene; physical-device smoothness and listening remain unverified."],"go":""},{"title":"The settings and menus, presented","date":"2026-10-14","how":"","items":["Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?","Change a few, see the dot; \"reset this section\" puts them back. The screen keeps one size whatever the section.","The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.","Pause in a fight: your commands first, the tools under ## dev.","Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one."],"go":""},{"title":"Routes: an address straight into a mode","date":"2026-10-14","how":"","items":["`counterstance.vercel.app/#playground/3` (or `localhost:8765/#arcade/20/clyde`, `#town/yard`, `#story`, `#continue`, `#settings`): straight in, no intro, no title. Play a bit, reload: you're back there. Quit to title: the address clears. Type another while playing: it goes there.","A first visit opened by a route: the intro still plays in full the next time you come to the title the normal way."],"go":""},{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"The settings show themselves","date":"2026-10-14","how":"in the game itself: a parry every two seconds for the darkness, the flashes, the ink frames; a cut landing for the damage numbers, the hit-stop, the shake; the roof cracking for the marks; the lamp in the rain; the game's own camera for the field of view. Change the value and watch the next one. The rows you hear play a parry; the ones that change how it runs say what they do.","items":["Pause in a fight, Settings: point at a row (or move to it with the arrows) and the window to the right of the list films it, live,","On the phone: the sections as tabs along the top, rows a thumb can hit, the window beside the list."],"go":""},{"title":"Clyde's weight, his beam, his chain; Vee's charged thrust","date":"2026-10-14","how":"weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells: that shot holds a beat, flashes and takes an ink frame. More oomph, or too much? and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK. a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.","items":["**Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with","**Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.","**The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there","**Vee's thrust, charged** (Try options → Vee → the motion pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,"],"go":""},{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**The shader question fits:** on the phone on its side, the words scroll and both answers sit beside them.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""},{"title":"Clyde's meteor on an empty gun","date":"2026-10-13","how":"should the blasts stop when the magazine is empty?","items":["Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with \"-4\" over him. Keep it, or"],"go":""},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (QUESTIONS 155); the street, home and the oath come next."],"go":""}],"commits":[{"date":"2026-10-15","s":"AGENTS: one door for every push, safe-commit from the shared checkout; commit the same pass; CLAUDE.md's current-work line true again"},{"date":"2026-10-15","s":"Ten title melodies in Devilman Crybaby's measured style (ushio.mjs): different tunes, one DNA, checked against Ushio's numbers"},{"date":"2026-10-15","s":"pose-read's eyes for the body: folds past a body's range, a blade doubling back, the weight off the feet, feet that slide"},{"date":"2026-10-15","s":"Devilman Crybaby's score measured, 31 tracks: the semitone is the devil, one note squeezed by its neighbours, a dark sub-heavy sound"},{"date":"2026-10-15","s":"resync.mjs: the shared checkout brought up to origin without touching anyone's work in progress"},{"date":"2026-10-15","s":"The pose golden: every pose, clip and attack solved at full precision, kept in dev/golden/poses.json and compared by the check"},{"date":"2026-10-15","s":"analyze-audio.py --deep: the lead line's intervals, the groove on a 16-step grid, the harmony bar by bar, sound colour"},{"date":"2026-10-15","s":"Research: hit reactions and the victim's side in two GDC talks (Uncharted 4 physics animation, For Honor gameplay effects), notes and transcripts kept"},{"date":"2026-10-15","s":"Animation references: the last three talk transcripts into dev/refs (God of War, Sakurai's Animation 2, Wade's reference capture)"},{"date":"2026-10-15","s":"The user's scores and every music take, kept in the repo (Git LFS): dev/refs/music/scores/ and dev/refs/music/takes/"},{"date":"2026-10-15","s":"agent memory: Codex's lines restored in the index (my copy was older), the new one kept"},{"date":"2026-10-15","s":"agent memory: everything in git"},{"date":"2026-10-15","s":"AGENTS: everything goes in git, references above all (media in dev/refs/ through LFS, notes in docs/; nothing left in Downloads, scratch or /tmp)"},{"date":"2026-10-15","s":"The music pipeline, portable: setup.sh builds it on a new machine; six core demos; ten devil tracks (devil.mjs); take 6 parked"},{"date":"2026-10-15","s":"rig-node loads the bodies the game plays: Vee's later leg edit and Clyde's suit body"},{"date":"2026-10-15","s":"Everything left uncommitted on the work MacBook kept on main: new tools and moments in place, every edited file copied under handoff/2026-10-15/ (nothing overwritten)"},{"date":"2026-10-15","s":"The references and the trailer's renders kept in the repo, in Git LFS: dev/refs/ (with the animation research's anim-refs), dev/trailer/out/"},{"date":"2026-10-15","s":"CS-234: integrate latest main before authorized migration"},{"date":"2026-10-15","s":"CS-234: preserve review and continuation for the machine move"},{"date":"2026-10-15","s":"Research tools: transcribe-local.py turns the user's talk videos into text on this Mac; setup.sh installs it"},{"date":"2026-10-15","s":"Music docs: the guide to writing music (docs/guide/music.md, linked from AGENTS), the core demos and the devil tracks on the board, FB-790 to 793"},{"date":"2026-10-15","s":"BOARD: CS-030's state and its next steps, written down before the machine changes"},{"date":"2026-10-15","s":"Claude's memory copied into the repo (docs/agent-memory/), with how to restore it on a new machine: the MacBook goes back today"},{"date":"2026-10-15","s":"testing.md: waiting for a browser slot costs nothing, polling does; long runs wait in the background for their notification"},{"date":"2026-10-15","s":"Q163 settled: the hit freeze on the blade's fastest frame as an A/B on Vee's first slash; the talks transcribed"},{"date":"2026-10-15","s":"The animation plan's answers: the pilot is Vee's locomotion with the charged sprint; own takes next week; study-only footage"},{"date":"2026-10-14","s":"The animation research at scale: the loop is the problem; the plan to rebuild it before the pass"},{"date":"2026-10-14","s":"CS-234: catch branch up with main music authoring work"},{"date":"2026-10-14","s":"CS-234: sync main music tools and verify branch comparison"},{"date":"2026-10-14","s":"Main theme take 5: take 4's world written Zimmer's way (Cornfield Chase's engine); EQ per track and a dry low end in the mix"},{"date":"2026-10-14","s":"Main theme take 4, Tombaugh: the black-hole drone, a machine arpeggio, hexatonic minor chords, doom; chords voiced open"},{"date":"2026-10-14","s":"Main theme take 3: strings, braams, choir, drums on real samples (VSCO 2 via sfizz); the user's 72 favourites measured"},{"date":"2026-10-14","s":"Main theme take 2, the Interstellar approach: organ, a piano figure that never stops, a clock through it all; dev/music/score.mjs shares the score tools"},{"date":"2026-10-14","s":"CS-234: integrate current main and prepare embodied combat review"},{"date":"2026-10-14","s":"A main theme written as a score: MIDI for sampled instruments, rendered with FluidSynth, with five stems"},{"date":"2026-10-14","s":"CS-234: retain posing proposal and main integration request"},{"date":"2026-10-14","s":"atlas --body: a name's source, numbered, under its location, so a lookup needs no second read before an edit"},{"date":"2026-10-14","s":"session-start.sh executable again (2946d3e committed it as 100644; a fresh clone would not run the hook)"},{"date":"2026-10-14","s":"Chrome's leftover copies of itself swept: at session start and at every run's first browser launch"}]};
+const NEWS = {"id":"fe3aha","build":{"hash":"91b9a2c","date":"2026-10-15","n":532},"sections":[{"title":"Embodied combat — developer options on main","date":"2026-10-15","how":"Use the same current main build on both machines (protocol 17; refresh both after updating). On the remote preview, unlock developer mode at `#dev` first (main’s existing gate); localhost already has it. Pause → **Try options → Both**; all three rows start at **Today's**. The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation; the larger feature set is unfinished and must not auto-merge into main.","items":["**Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Do attacks feel more solid and connected, or does the character look stiff and held back? (Q167.) Compare Today's immediately. For Vee, step into range of a ronin and try grounded cuts against its guard and a normal parry: the wrist should close small gaps without dragging the whole body. Larger gaps still exist.","**Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?","**Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces, bounce off walls and knock other settled pieces loose. With **Directed** enabled too, listen for short scrapes and rolls as the fight quiets. Are they distinct without becoming chatter?","**Co-op feel:** the partner’s body/reactions and simultaneous parries. The scripts check transmission, resets and hero switching. **Phone feel:** ordinary play and a busy rubble scene; physical-device smoothness and listening remain unverified."],"go":""},{"title":"Upright: the way out, and Play upright","date":"2026-10-14","how":"Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps' browsers from their user agents; Play upright's buttons fit 4 upright sizes (`phoneLayout`). What only a real phone can tell: Open in Safari (or Open in browser) where it says (top or bottom right)? Does **Copy link** copy? And sideways, does Instagram's browser turn at all? (No source could say.) The stick in the lower left, the buttons in two arcs on the right, the HUD in two columns along the top, the view widened. Worth finishing, or is the way out enough?","items":["**In Instagram:** send yourself counterstance.vercel.app in a DM, open it there, upright. Does it say Instagram's browser? Is ⋯ →","**Rotation lock on**, in Safari: does the screen say how to turn Portrait Orientation Lock off?","**Play upright** (localhost only: `npm run dev`, then `http://Sherus-MacBook-Air.local:8770` on the phone): upright, tap Play upright."],"go":""},{"title":"The settings and menus, presented","date":"2026-10-14","how":"","items":["Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?","Change a few, see the dot; \"reset this section\" puts them back. The screen keeps one size whatever the section.","The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.","Pause in a fight: your commands first, the tools under ## dev.","Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one."],"go":""},{"title":"Routes: an address straight into a mode","date":"2026-10-14","how":"","items":["`counterstance.vercel.app/#playground/3` (or `localhost:8765/#arcade/20/clyde`, `#town/yard`, `#story`, `#continue`, `#settings`): straight in, no intro, no title. Play a bit, reload: you're back there. Quit to title: the address clears. Type another while playing: it goes there.","A first visit opened by a route: the intro still plays in full the next time you come to the title the normal way."],"go":""},{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"The settings show themselves","date":"2026-10-14","how":"in the game itself: a parry every two seconds for the darkness, the flashes, the ink frames; a cut landing for the damage numbers, the hit-stop, the shake; the roof cracking for the marks; the lamp in the rain; the game's own camera for the field of view. Change the value and watch the next one. The rows you hear play a parry; the ones that change how it runs say what they do.","items":["Pause in a fight, Settings: point at a row (or move to it with the arrows) and the window to the right of the list films it, live,","On the phone: the sections as tabs along the top, rows a thumb can hit, the window beside the list."],"go":""},{"title":"Clyde's weight, his beam, his chain; Vee's charged thrust","date":"2026-10-14","how":"weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells: that shot holds a beat, flashes and takes an ink frame. More oomph, or too much? and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK. a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.","items":["**Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with","**Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.","**The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there","**Vee's thrust, charged** (Try options → Vee → the motion pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,"],"go":""},{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**No shader question on the first screen** (FB-749): the phone goes straight to the title, and the shaders prepare behind the intro. Settings → Graphics keeps the row and its warning.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""},{"title":"Clyde's meteor on an empty gun","date":"2026-10-13","how":"should the blasts stop when the magazine is empty?","items":["Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with \"-4\" over him. Keep it, or"],"go":""},{"title":"The montage: New Game to the chapel doors","date":"2026-10-10","how":"Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.","items":["**The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?","**Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?","**First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?","**6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.","**14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?","**18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.","**The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, \"I do\" (F), out of the doors, and Chapel Square at 23:57.","**The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.","**What's missing on purpose:** the parents and the priest are stand-in bodies (parked for the prologue's thread, QUESTIONS.md 'For other threads'); the street, home and the oath come next."],"go":""}],"commits":[{"date":"2026-10-15","s":"Pose by intent: move cards solved into channels by the game's own rig (dev/tools/pose-solve.mjs, dev/cards/; CS-238 step 3)"},{"date":"2026-10-15","s":"AGENTS: one door for every push, safe-commit from the shared checkout; commit the same pass; CLAUDE.md's current-work line true again"},{"date":"2026-10-15","s":"Ten title melodies in Devilman Crybaby's measured style (ushio.mjs): different tunes, one DNA, checked against Ushio's numbers"},{"date":"2026-10-15","s":"pose-read's eyes for the body: folds past a body's range, a blade doubling back, the weight off the feet, feet that slide"},{"date":"2026-10-15","s":"Devilman Crybaby's score measured, 31 tracks: the semitone is the devil, one note squeezed by its neighbours, a dark sub-heavy sound"},{"date":"2026-10-15","s":"resync.mjs: the shared checkout brought up to origin without touching anyone's work in progress"},{"date":"2026-10-15","s":"The pose golden: every pose, clip and attack solved at full precision, kept in dev/golden/poses.json and compared by the check"},{"date":"2026-10-15","s":"analyze-audio.py --deep: the lead line's intervals, the groove on a 16-step grid, the harmony bar by bar, sound colour"},{"date":"2026-10-15","s":"Research: hit reactions and the victim's side in two GDC talks (Uncharted 4 physics animation, For Honor gameplay effects), notes and transcripts kept"},{"date":"2026-10-15","s":"Animation references: the last three talk transcripts into dev/refs (God of War, Sakurai's Animation 2, Wade's reference capture)"},{"date":"2026-10-15","s":"The user's scores and every music take, kept in the repo (Git LFS): dev/refs/music/scores/ and dev/refs/music/takes/"},{"date":"2026-10-15","s":"agent memory: Codex's lines restored in the index (my copy was older), the new one kept"},{"date":"2026-10-15","s":"agent memory: everything in git"},{"date":"2026-10-15","s":"AGENTS: everything goes in git, references above all (media in dev/refs/ through LFS, notes in docs/; nothing left in Downloads, scratch or /tmp)"},{"date":"2026-10-15","s":"The music pipeline, portable: setup.sh builds it on a new machine; six core demos; ten devil tracks (devil.mjs); take 6 parked"},{"date":"2026-10-15","s":"rig-node loads the bodies the game plays: Vee's later leg edit and Clyde's suit body"},{"date":"2026-10-15","s":"Everything left uncommitted on the work MacBook kept on main: new tools and moments in place, every edited file copied under handoff/2026-10-15/ (nothing overwritten)"},{"date":"2026-10-15","s":"The references and the trailer's renders kept in the repo, in Git LFS: dev/refs/ (with the animation research's anim-refs), dev/trailer/out/"},{"date":"2026-10-15","s":"CS-234: integrate latest main before authorized migration"},{"date":"2026-10-15","s":"CS-234: preserve review and continuation for the machine move"},{"date":"2026-10-15","s":"Research tools: transcribe-local.py turns the user's talk videos into text on this Mac; setup.sh installs it"},{"date":"2026-10-15","s":"Music docs: the guide to writing music (docs/guide/music.md, linked from AGENTS), the core demos and the devil tracks on the board, FB-790 to 793"},{"date":"2026-10-15","s":"BOARD: CS-030's state and its next steps, written down before the machine changes"},{"date":"2026-10-15","s":"Claude's memory copied into the repo (docs/agent-memory/), with how to restore it on a new machine: the MacBook goes back today"},{"date":"2026-10-15","s":"testing.md: waiting for a browser slot costs nothing, polling does; long runs wait in the background for their notification"},{"date":"2026-10-15","s":"Q163 settled: the hit freeze on the blade's fastest frame as an A/B on Vee's first slash; the talks transcribed"},{"date":"2026-10-15","s":"The animation plan's answers: the pilot is Vee's locomotion with the charged sprint; own takes next week; study-only footage"},{"date":"2026-10-14","s":"The animation research at scale: the loop is the problem; the plan to rebuild it before the pass"},{"date":"2026-10-14","s":"CS-234: catch branch up with main music authoring work"},{"date":"2026-10-14","s":"CS-234: sync main music tools and verify branch comparison"},{"date":"2026-10-14","s":"Main theme take 5: take 4's world written Zimmer's way (Cornfield Chase's engine); EQ per track and a dry low end in the mix"},{"date":"2026-10-14","s":"Main theme take 4, Tombaugh: the black-hole drone, a machine arpeggio, hexatonic minor chords, doom; chords voiced open"},{"date":"2026-10-14","s":"Main theme take 3: strings, braams, choir, drums on real samples (VSCO 2 via sfizz); the user's 72 favourites measured"},{"date":"2026-10-14","s":"Main theme take 2, the Interstellar approach: organ, a piano figure that never stops, a clock through it all; dev/music/score.mjs shares the score tools"},{"date":"2026-10-14","s":"CS-234: integrate current main and prepare embodied combat review"},{"date":"2026-10-14","s":"A main theme written as a score: MIDI for sampled instruments, rendered with FluidSynth, with five stems"},{"date":"2026-10-14","s":"CS-234: retain posing proposal and main integration request"},{"date":"2026-10-14","s":"atlas --body: a name's source, numbered, under its location, so a lookup needs no second read before an edit"},{"date":"2026-10-14","s":"session-start.sh executable again (2946d3e committed it as 100644; a fresh clone would not run the hook)"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────

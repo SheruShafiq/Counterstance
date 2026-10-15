@@ -51,6 +51,17 @@ const TOUCH_LAYOUT = {
     ['slide', 'Crouch', 64, 84, 66, 'ink'], ['dash', 'Blast', 282, 70, 62, 'ink'], ['reload', 'Reload', 268, 182, 56, 'weight', 'clyde'], ['melee', 'Kick', 370, 56, 56, 'main', 'clyde'],
     ['grapple', 'Hook', 360, 150, 58, 'main'], ['release', 'Counter', 262, 270, 64, 'weight'], ['ability', 'Ability', 366, 250, 54, 'weight']],
 };
+// Play upright (localhost while the user judges it, 2026-10-14: "Both": the way out live, "Play upright" to try): the same buttons for a phone
+// held upright, the thumbs' arcs taller than they are wide (the stick's half of the screen is only ~190 px across), the rarer ones higher up.
+// Each pair at least their radii apart, nothing wider than the right half: the phoneLayout check, at three upright sizes
+const TOUCH_LAYOUT_UP = {
+  action: [['parry', 'Parry', 70, 92, 96, 'alert'], ['attack', 'Attack', 166, 64, 80, 'ink'], ['jump', 'Jump', 150, 160, 68, 'ink'], ['dash', 'Dash', 60, 200, 66, 'ink'],
+    ['slide', 'Crouch', 170, 246, 56, 'ink'], ['grapple', 'Hook', 66, 296, 60, 'main'], ['release', 'Counter', 156, 330, 64, 'weight'], ['ability', 'Ability', 64, 390, 54, 'weight'],
+    ['reload', 'Reload', 160, 420, 52, 'weight', 'clyde'], ['melee', 'Kick', 64, 470, 52, 'main', 'clyde']],
+  shooter: [['attack', 'Fire', 96, 150, 92, 'main'], ['attack2', 'Fire', 70, 300, 70, 'main', { left: true }], ['parry', 'Parry', 168, 64, 80, 'alert'], ['jump', 'Jump', 56, 64, 64, 'ink'],
+    ['slide', 'Crouch', 178, 160, 58, 'ink'], ['dash', 'Blast', 56, 250, 60, 'ink'], ['reload', 'Reload', 150, 252, 56, 'weight', 'clyde'], ['grapple', 'Hook', 60, 340, 58, 'main'],
+    ['melee', 'Kick', 156, 342, 56, 'main', 'clyde'], ['release', 'Counter', 62, 428, 62, 'weight'], ['ability', 'Ability', 156, 430, 54, 'weight']],
+};
 // each hero's look for a shared button (Clyde's attack is his gun, his Shift a blast, his X the meathook)
 const TOUCH_HERO_ICON = { Clyde: { attack: 'fire', attack2: 'fire', dash: 'blast', grapple: 'hook' }, Vee: { attack2: 'attack' } };
 const TOUCH_HERO_LABEL = { Clyde: { attack: 'Fire', attack2: 'Fire', dash: 'Blast', grapple: 'Meathook' }, Vee: { attack: 'Attack', attack2: 'Attack', dash: 'Dash' } };
@@ -68,6 +79,7 @@ const Touch = {
     if (this.sawTouch) return true; // a finger on the glass is touch, whatever the browser's pointer query says (an iPad with a keyboard, a tablet's desktop mode: no stick at all, 2026-10-13)
     return matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && !matchMedia('(pointer: fine)').matches);
   },
+  uprightOn() { return DEV_HOST && Settings.get('tUpright') === true; }, // (Play upright: the developer's to judge first)
   isIOS() { return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); },
   standalone() { return matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true; },
   canFullscreen() { const d = document.documentElement; return !!(d.requestFullscreen || d.webkitRequestFullscreen); },
@@ -106,8 +118,9 @@ const Touch = {
   },
   apply() { // (again whenever a setting changes)
     this.on = this.detect();
-    document.body.classList.toggle('touch', this.on);
-    if (this.schemeFor() !== this.scheme || !this.el.querySelector('.tb')) this.layout();
+    document.body.classList.toggle('touch', this.on); document.body.classList.toggle('upright', this.on && this.uprightOn());
+    const up = this.on && this.uprightOn() && window.innerHeight > window.innerWidth, turned = up !== this.isUp; this.isUp = up;
+    if (this.schemeFor() !== this.scheme || turned || !this.el.querySelector('.tb')) this.layout();
     this.applyScale();
     const size = Settings.get('tSize') * clamp(Math.min(window.innerHeight, window.innerWidth) / 430, 0.72, 1.15); // a small phone gets smaller buttons
     this.el.style.setProperty('--ts', size); this.el.style.setProperty('--to', Settings.get('tOpacity'));
@@ -199,14 +212,22 @@ const Touch = {
       #t-edit .ps { color: rgba(242,241,236,0.45); width: 100%; text-align: center; margin-bottom: 2px; } #t-edit .ps b { color: #f2f1ec; font-weight: 500; }
       #t-edit button { all: unset; box-sizing: border-box; min-height: 40px; min-width: 44px; padding: 0 12px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.3); color: #f2f1ec; font: inherit; }
       #t-edit button:active { background: rgba(242,241,236,0.18); } #t-edit button.go { background: #f2f1ec; color: #000; font-weight: 700; } #t-edit button[disabled] { opacity: 0.3; }
-      #rotate { position: fixed; inset: 0; z-index: 60; display: none; place-items: center; background: #000; color: #f4efe4; font: 600 13px/1.6 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; text-align: center; padding: 24px; }
-      #rotate b { display: block; font: 400 64px/1 var(--num, sans-serif); color: #ff2d4a; margin-bottom: 16px; }
-      @media (orientation: portrait) { body.touch #rotate { display: grid; } }
+      /* upright on a touch screen: the way out (2026-10-14: a black "Turn your phone sideways" was a dead end for a phone with rotation lock on
+         and for the browsers inside Instagram, TikTok and the rest, which stay upright; two strangers from the trailer couldn't play) */
+      #rotate { position: fixed; inset: 0; z-index: 10000; display: none; place-items: center; overflow: auto; background: #000; color: #f4efe4; font: 400 13px/1.6 var(--mono, monospace); text-align: center; padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom)); }
+      #rotate .rw { max-width: 340px; display: grid; gap: 14px; justify-items: center; }
+      #rotate b { display: block; font: 400 64px/1 var(--num, sans-serif); color: #ff2d4a; }
+      #rotate .h { font: 600 13px/1.4 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; }
+      #rotate p { margin: 0; color: rgba(244,239,228,0.72); } #rotate p em { font-style: normal; color: #ffc779; }
+      #rotate button { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 18px; display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(244,239,228,0.4); font: 600 12px/1 var(--mono, monospace); letter-spacing: 0.16em; text-transform: uppercase; color: #f4efe4; cursor: pointer; }
+      #rotate button.go { box-shadow: inset 0 0 0 1px #ffc779; color: #ffc779; } #rotate button:active { background: rgba(244,239,228,0.16); }
+      #rotate .url { font-size: 11px; color: rgba(244,239,228,0.45); user-select: all; -webkit-user-select: all; word-break: break-all; }
+      @media (orientation: portrait) { body.touch:not(.upright) #rotate { display: grid; } }
       #t-fs { margin-top: 14px; font: 600 11px/1.4 var(--mono, monospace); letter-spacing: 0.2em; text-transform: uppercase; color: var(--gold, #ffcf5a); }
       body.touch .t-foot, body.touch #title .hint { display: none; }`;
     document.head.appendChild(st);
     const el = document.createElement('div'); el.id = 'touch'; document.body.appendChild(el); this.el = el;
-    const rot = document.createElement('div'); rot.id = 'rotate'; rot.innerHTML = '<div><b>⟳</b>Turn your phone sideways</div>'; document.body.appendChild(rot);
+    const rot = document.createElement('div'); rot.id = 'rotate'; document.body.appendChild(rot); this.rotEl = rot; this.wayOut();
     const ab = document.createElement('div'); ab.id = 't-abil'; document.body.appendChild(ab); this.abilityEl = ab;
     const press = document.getElementById('t-press'); if (press) { const h = document.createElement('div'); h.id = 't-fs'; h.hidden = true; h.addEventListener('click', (e) => { e.stopPropagation(); this.fullscreen(); }); press.after(h); }
     // Settings → Touch: the layout editor and the stick (rows of their own, after the scheme)
@@ -228,17 +249,29 @@ const Touch = {
     // the stick (the left half) and looking (anywhere else); a quick tap on an enemy locks onto it
     el.addEventListener('pointerdown', (e) => {
       if (e.target.closest('.tb, .sm')) return;
-      e.preventDefault(); Sound.init();
+      e.preventDefault();
       if (this.editing) { const h = this.hint.getBoundingClientRect(); if (Math.hypot(e.clientX - h.left - h.width / 2, e.clientY - h.top - h.height / 2) < h.width * 0.8) this.editDrag(e, this.hint, 'stick'); else { this.mark(null); this.drawEditBar(); } return; }
-      if (e.clientX < window.innerWidth * 0.48 && !this.stick) {
+      // a new thumb on the left is the stick, and on the right the camera once the last one is still, even when it never said it let go. iOS can lose a
+      // pointerup (a swipe from an edge, Control Center, a notification: WebKit bug 239014), and until 2026-10-14 a lost one kept the stick
+      // and every thumb after it turned the camera instead (two strangers from the trailer: "couldn't move")
+      if (this.isUp ? e.clientX < window.innerWidth * 0.5 && e.clientY > window.innerHeight * 0.45 : e.clientX < window.innerWidth * 0.48) { // (upright: the stick is the lower left, the view above is the camera's)
         if (this.runLock) this.unlockRun(); // a thumb back on the stick takes the run back
         const fix = Settings.get('tStick') === 1, h = fix && this.hint.getBoundingClientRect(), ox = fix ? h.left + h.width / 2 : e.clientX, oy = fix ? h.top + h.height / 2 : e.clientY; // Fixed: the stick is where you put it; Floating: where your thumb lands
-        this.stick = { id: e.pointerId, ox, oy, ox0: ox, oy0: oy, x: 0, y: 0 };
+        this.stick = { id: e.pointerId, ox, oy, ox0: ox, oy0: oy, x: 0, y: 0 }; Input.touchStick = [0, 0];
         this.place(this.base, ox, oy); this.place(this.knob, ox, oy); if (fix) el.dispatchEvent(new PointerEvent('pointermove', { pointerId: e.pointerId, clientX: e.clientX, clientY: e.clientY }));
         this.base.classList.add('on'); this.knob.classList.add('on'); this.hint.classList.add('off');
-      } else if (!this.look) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: 0 };
+      } else if (!this.look || Time.real - this.look.at > 0.8) this.look = { id: e.pointerId, lx: e.clientX, ly: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), at: Time.real, moved: 0 }; // (a second finger on the right while the camera's thumb moves is a missed button, not the camera)
       try { el.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
+      this.wake(); // (the sound after the stick: nothing the audio does can cost a thumb its move)
     });
+    // Safari's swipe back (and forward) starts at a screen edge, right where a thumb reaches for the stick: blocked within 24 px of either
+    // side while the controls are up, and only there (preventDefault on touchstart, not passive: iOS 13.4+, pqina.nl, RESEARCH "Mobile")
+    el.addEventListener('touchstart', (e) => { for (const t of e.changedTouches) if (t.clientX < 24 || t.clientX > window.innerWidth - 24) { e.preventDefault(); return; } }, { passive: false });
+    // no finger left on the glass, or the page put away: everything held lets go, whatever pointer events went missing
+    addEventListener('touchend', (e) => { if (!e.touches.length && (this.stick || this.look || this.el.querySelector('.tb.on'))) this.letGo(); }, { capture: true, passive: true });
+    addEventListener('touchcancel', (e) => { if (!e.touches.length) this.letGo(); }, { capture: true, passive: true });
+    const away = () => { this.letGo(); if (this.runLock) this.unlockRun(); };
+    addEventListener('blur', away); addEventListener('pagehide', away); document.addEventListener('visibilitychange', () => { if (document.hidden) away(); });
     el.addEventListener('pointermove', (e) => {
       const s = this.stick, l = this.look;
       if (s && e.pointerId === s.id) {
@@ -255,28 +288,64 @@ const Touch = {
         Input.touchStick = [s.x, s.y];
       } else if (l && e.pointerId === l.id) {
         const dx = e.clientX - l.lx, dy = e.clientY - l.ly;
-        Input.touchLook[0] += dx; Input.touchLook[1] += dy; l.moved += Math.abs(dx) + Math.abs(dy); l.lx = e.clientX; l.ly = e.clientY;
+        Input.touchLook[0] += dx; Input.touchLook[1] += dy; l.moved += Math.abs(dx) + Math.abs(dy); l.lx = e.clientX; l.ly = e.clientY; l.at = Time.real;
       }
     });
-    const end = (e) => {
-      if (this.stick && e.pointerId === this.stick.id) { const hot = this.stick.lockHot; this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.base.classList.remove('run'); this.hint.classList.remove('off'); this.lockEl.classList.remove('on', 'hot');
-        if (hot) { this.runLock = true; Input.touchStick = [0, 1]; this.lockedEl.classList.add('on'); this.buzz(12); } } // locked: straight ahead, wherever you look
-      if (this.look && e.pointerId === this.look.id) { const l = this.look; this.look = null; if (l.moved < 12 && performance.now() - l.t < 260) this.tapLock(l.sx, l.sy); }
-    };
-    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+    const end = (e) => this.lift(e.pointerId);
+    el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
     this.layout();
   },
+  wake() { try { Sound.init(); } catch (e) { /* the sound must never cost a press */ } },
+  // a thumb off the glass (no id: every thumb, lost or not). The stick lets go (let go on the sprint lock, the run keeps going); a quick tap
+  // on the right locks onto an enemy
+  lift(id) {
+    if (this.stick && (id === undefined || id === this.stick.id)) { const hot = id !== undefined && this.stick.lockHot; this.stick = null; Input.touchStick = [0, 0]; this.base.classList.remove('on'); this.knob.classList.remove('on', 'run'); this.base.classList.remove('run'); this.hint.classList.remove('off'); this.lockEl.classList.remove('on', 'hot');
+      if (hot) { this.runLock = true; Input.touchStick = [0, 1]; this.lockedEl.classList.add('on'); this.buzz(12); } } // locked: straight ahead, wherever you look
+    if (this.look && (id === undefined || id === this.look.id)) { const l = this.look; this.look = null; if (id !== undefined && l.moved < 12 && performance.now() - l.t < 260) this.tapLock(l.sx, l.sy); }
+  },
+  letGo() { this.lift(); for (const b of this.el.querySelectorAll('.tb.on')) if (b.letGo) b.letGo(); }, // (the sprint lock stays: it's meant to hold with no thumb)
+  // ── upright: the way out. Which app's browser this is, from its user agent (RESEARCH "Mobile: in-app browsers", 2026-10-14; inapp-spy's
+  // list); what to tap to get out of it (the menu's place and words differ by app and version, so both common words), or past rotation lock
+  // (Apple's and Samsung's own names); and the link to copy, which works from any of them. A page can't turn the phone itself: iOS Safari has
+  // no screen.orientation.lock, and an iOS Home Screen app ignores the manifest's orientation ──
+  inApp(ua = navigator.userAgent || '') {
+    for (const [re, name] of [[/\bInstagram\b/, 'Instagram'], [/\bBarcelona\b/, 'Threads'], [/FBAN\/Messenger|FB_IAB\/MESSENGER/i, 'Messenger'], [/FBAN\/|FBAV\/|FB_IAB|MetaIAB|\bFBIOS\b/, 'Facebook'],
+      [/musical_ly|\btrill_|BytedanceWebview|\bBytedance\b/i, 'TikTok'], [/Snapchat\//, 'Snapchat'], [/LinkedInApp/, 'LinkedIn'], [/Pinterest/, 'Pinterest'], [/\bReddit\//i, 'Reddit'], [/Twitter for iPhone|TwitterAndroid/, 'X'],
+      [/\bLine\//, 'LINE'], [/\bGSA\//, 'the Google app']]) if (re.test(ua)) return name;
+    if (/iPhone|iPod|iPad/.test(ua) && !/Safari\//.test(ua)) return 'this app'; // (an app's own web view says no Safari/ on iOS)
+    if (/Android/.test(ua) && /; wv\)/.test(ua)) return 'this app'; // (and "; wv)" on Android)
+    return null;
+  },
+  wayOut() {
+    const app = this.standalone() ? null : this.inApp(), ios = this.isIOS(), up = DEV_HOST; // (a Home Screen web app has no Safari/ either; Play upright: the developer's to judge first, 2026-10-14)
+    let how;
+    if (app) how = `<p>You're in ${app === 'this app' ? 'an app\'s own browser' : `${app}'s browser`}, which may not turn sideways. Open the game in ${ios ? 'Safari' : 'your browser'}: tap <em>⋯</em> (top or bottom right) and choose <em>Open in ${ios ? 'Safari' : 'Chrome'}</em> or <em>Open in browser</em>, or copy the link and paste it there.</p><button type="button" class="go" data-k="copy">Copy link</button><div class="url">${location.origin + location.pathname}</div>`;
+    else if (ios) how = '<p>Still upright? <em>Portrait Orientation Lock</em> is probably on: swipe down from the top-right corner and tap the lock to turn it off. (With a Home button: swipe up from the bottom.)</p>';
+    else how = '<p>Still upright? Swipe down from the top and turn on <em>Auto-rotate</em> (on a Samsung, tap <em>Portrait</em>).</p>';
+    this.rotEl.innerHTML = `<div class="rw"><b>⟳</b><div class="h">Turn your phone sideways</div>${how}${up ? '<button type="button" data-k="upright">Play upright</button>' : ''}</div>`;
+    this.rotEl.onclick = (e) => {
+      const k = e.target.closest('button') && e.target.closest('button').dataset.k; if (!k) return; e.stopPropagation();
+      if (k === 'copy') this.copyLink(e.target.closest('button'));
+      if (k === 'upright') { Settings.set('tUpright', true); this.apply(); if (typeof HUD !== 'undefined' && HUD.resize) HUD.resize(); }
+    };
+  },
+  copyLink(btn) {
+    const url = location.origin + location.pathname, done = (ok) => { btn.textContent = ok ? `Copied: now open ${this.isIOS() ? 'Safari' : 'your browser'} and paste` : 'Press and hold the link below to copy it'; };
+    try { navigator.clipboard.writeText(url).then(() => done(true), () => done(this.copyOld(url))); } catch (e) { done(this.copyOld(url)); }
+  },
+  copyOld(url) { try { const t = document.createElement('textarea'); t.value = url; t.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(t); t.select(); t.setSelectionRange(0, url.length); const ok = document.execCommand('copy'); t.remove(); return ok; } catch (e) { return false; } }, // (an app's web view without the clipboard API)
   place(n, x, y) { n.style.left = x + 'px'; n.style.top = y + 'px'; },
   unlockRun() { this.runLock = false; Input.touchStick = [0, 0]; if (this.lockedEl) this.lockedEl.classList.remove('on'); },
-  buttons(scheme = this.scheme, hero = Player.def && Player.def.name) {
-    const c = this.custom(scheme), h = String(hero || 'Vee').toLowerCase(), names = TOUCH_HERO_LABEL[hero] || {};
-    return TOUCH_LAYOUT[scheme].filter((q) => typeof q[6] !== 'string' || q[6] === h).map((q) => { const n = names[q[0]] || q[1]; return c[q[0]] ? [q[0], n, c[q[0]][0], c[q[0]][1], q[4] * (c[q[0]][2] || 1), q[5], q[6]] : [q[0], n, q[2], q[3], q[4], q[5], q[6]]; });
+  buttons(scheme = this.scheme, hero = Player.def && Player.def.name, up = this.isUp) {
+    const c = this.custom(scheme + (up ? '_up' : '')), h = String(hero || 'Vee').toLowerCase(), names = TOUCH_HERO_LABEL[hero] || {};
+    return (up ? TOUCH_LAYOUT_UP : TOUCH_LAYOUT)[scheme].filter((q) => typeof q[6] !== 'string' || q[6] === h).map((q) => { const n = names[q[0]] || q[1]; return c[q[0]] ? [q[0], n, c[q[0]][0], c[q[0]][1], q[4] * (c[q[0]][2] || 1), q[5], q[6]] : [q[0], n, q[2], q[3], q[4], q[5], q[6]]; });
   },
   // ── the layout, yours (the user, 2026-10-13: "the layout should be configurable, the whole experience should be configurable (see cod
   // mobile)"): every button dragged where your thumbs want it and sized one by one, the stick fixed where you put it or floating where you
   // touch. Kept per scheme: store tLayout_v1 = { action: { parry: [right, bottom, size ×], stick: [left, bottom] }, shooter: { ... } } ──
-  custom(scheme = this.scheme) { const L = store.get('tLayout_v1', null); return (L && L[scheme]) || {}; },
-  saveCustom(c, scheme = this.scheme) { const L = store.get('tLayout_v1', null) || {}; L[scheme] = c; store.set('tLayout_v1', L); },
+  key() { return this.scheme + (this.isUp ? '_up' : ''); }, // (upright keeps its own: action_up, shooter_up)
+  custom(scheme = this.key()) { const L = store.get('tLayout_v1', null); return (L && L[scheme]) || {}; },
+  saveCustom(c, scheme = this.key()) { const L = store.get('tLayout_v1', null) || {}; L[scheme] = c; store.set('tLayout_v1', L); },
   editLayout() {
     if (!this.on) return;
     this.editing = { back: Menu.cur, pick: null, c: JSON.parse(JSON.stringify(this.custom())) }; Menu.close(); Input.unlock();
@@ -298,14 +367,14 @@ const Touch = {
         if (k === 'cancel') return this.endEdit(false);
         if (k === 'reset') { E.c = {}; E.pick = null; }
         if (k === 'stick') { Settings.set('tStick', Settings.get('tStick') === 1 ? 0 : 1); if (this.syncStick) this.syncStick(); }
-        if ((k === 'minus' || k === 'plus') && E.pick && E.pick !== 'stick') { const q = this.buttons().find((b) => b[0] === E.pick), base = TOUCH_LAYOUT[this.scheme].find((b) => b[0] === E.pick);
+        if ((k === 'minus' || k === 'plus') && E.pick && E.pick !== 'stick') { const q = this.buttons().find((b) => b[0] === E.pick), base = (this.isUp ? TOUCH_LAYOUT_UP : TOUCH_LAYOUT)[this.scheme].find((b) => b[0] === E.pick);
           const cur = E.c[E.pick] || [q[2], q[3], 1]; cur[2] = clamp(+((cur[2] || 1) * (k === 'plus' ? 1.1 : 1 / 1.1)).toFixed(3), 0.6, 1.8); E.c[E.pick] = cur; if (!base) delete E.c[E.pick]; }
         this.saveCustomLive(); this.drawEditBar();
       });
     }
     const E = this.editing, nm = !E || !E.pick ? 'tap or drag a button' : E.pick === 'stick' ? 'the stick' : (this.buttons().find((b) => b[0] === E.pick) || [0, E.pick])[1].toLowerCase();
     const sz = E && E.pick && E.pick !== 'stick' && E.c[E.pick] ? Math.round((E.c[E.pick][2] || 1) * 100) + '%' : '100%';
-    bar.innerHTML = `<div class="ps">~/.config/counterstance $ <b>layout --edit --${this.scheme}</b> · ${nm}${E && E.pick && E.pick !== 'stick' ? ' · ' + sz : ''}</div>`
+    bar.innerHTML = `<div class="ps">~/.config/counterstance $ <b>layout --edit --${this.key()}</b> · ${nm}${E && E.pick && E.pick !== 'stick' ? ' · ' + sz : ''}</div>`
       + `<button data-k="minus" type="button"${E && E.pick && E.pick !== 'stick' ? '' : ' disabled'}>size −</button><button data-k="plus" type="button"${E && E.pick && E.pick !== 'stick' ? '' : ' disabled'}>size +</button>`
       + `<button data-k="stick" type="button">stick: ${Settings.get('tStick') === 1 ? 'fixed' : 'floating'}</button><button data-k="reset" type="button">reset</button><button data-k="cancel" type="button">cancel</button><button data-k="done" class="go" type="button">done</button>`;
   },
@@ -325,7 +394,7 @@ const Touch = {
     node.addEventListener('pointermove', move); node.addEventListener('pointerup', up); node.addEventListener('pointercancel', up);
   },
   // where each button sits on a screen of vw × vh CSS px (no safe area): [action, cx, cy, radius]. The layout check reads it
-  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero).map(([a, , r, b, sz, , o]) => [a, o && o.left ? r * ts : vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
+  rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero, this.uprightOn() && vh > vw).map(([a, , r, b, sz, , o]) => [a, o && o.left ? r * ts : vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
   // (re)build the buttons for the scheme
   layout() {
     const el = this.el; el.textContent = ''; this.btn = {};
@@ -367,7 +436,7 @@ const Touch = {
     const down = (e) => {
       if (this.editing) { this.editDrag(e, d, a); return; } // the editor moves it instead
       e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
-      d.classList.add('on'); Sound.init(); this.buzz(7); Input.lastDevice = 'touch';
+      d.classList.add('on'); this.wake(); this.buzz(7); Input.lastDevice = 'touch';
       d.downAt = performance.now();
       if (a === 'ability') { this.toggleAbilities(); return; }
       if (a === 'grapple') { Player.swingStart(); return; } // held: the swing, rooftop to rooftop (movement.js); Clyde: his meathook
@@ -383,7 +452,7 @@ const Touch = {
       if ((this.held[act] = Math.max(0, (this.held[act] || 0) - 1)) > 0) return;
       Input.touchHeld.delete(act); Input.release(act);
     };
-    d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up);
+    d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up); d.letGo = up;
   },
   tapLock(x, y) { // a tap on an enemy locks onto it; a tap on nothing lets go
     if (Game.state !== 'play' || Abilities.open) return;
@@ -404,7 +473,7 @@ const Touch = {
     el.classList.toggle('live', want);
     if (!want) { if (el.childElementCount) el.textContent = ''; return; }
     if (!el.childElementCount) {
-      const cx = window.innerWidth / 2, cy = window.innerHeight * 0.5, R0 = Math.min(130, window.innerHeight * 0.32);
+      const cx = window.innerWidth / 2, cy = window.innerHeight * 0.5, R0 = Math.min(130, window.innerHeight * 0.32, window.innerWidth * 0.32), tall = window.innerHeight > window.innerWidth; // (upright: the arrows under the ring, beside esc)
       ABILITIES.forEach((ab, i) => {
         const a = -Math.PI / 2 + i / ABILITIES.length * TAU, b = document.createElement('div');
         b.className = 'ab'; b.style.setProperty('--c', ab.color); b.style.left = cx + Math.cos(a) * R0 + 'px'; b.style.top = cy + Math.sin(a) * R0 + 'px';
@@ -419,7 +488,7 @@ const Touch = {
         el.appendChild(b);
       });
       for (const [d, side] of [[-1, 'left'], [1, 'right']]) {
-        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = `calc(50% - ${R0 + 120}px)`; b.innerHTML = `${TFRAME}<span>${d < 0 ? '<' : '>'}</span>`;
+        const b = document.createElement('div'); b.className = 'arr'; b.style[side] = tall ? 'calc(50% - 116px)' : `calc(50% - ${R0 + 120}px)`; if (tall) b.style.top = `calc(50% + ${R0 + 98}px)`; b.innerHTML = `${TFRAME}<span>${d < 0 ? '<' : '>'}</span>`;
         b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Abilities.cycleTarget(d); });
         el.appendChild(b);
       }

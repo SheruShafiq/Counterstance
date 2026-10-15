@@ -70,6 +70,15 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     // Counter and Kick. Now the whole HUD is one strip along the top, a little under desktop size, Weight under the vitals, and the bottom
     // is the thumbs' alone; the Counter button wears the Weight as its ring, Genshin's burst)
     const kV = 0.95 * f, kR = 0.85 * f, kB = 0.92 * f, kW = 0.82 * f; // (f: an iPhone SE is narrower than a 15 Pro, so the panels shrink with it; their words don't)
+    if (H > W) { const g = Math.min(1, W / (393 * d)), kv = 0.9 * g, kr = 0.8 * g, kb = 0.86 * g, top = Math.max(8 * d, (this.safe && this.safe.t) || 0); // Play upright (touch.js): two columns along the top, the vitals and Weight left, the radar and the blade right (under the island, as a Home Screen app)
+      return {
+        vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kv, w: 356 * s, h: 78 * s },
+        radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kr, w: 250 * s, h: 104 * s, right: true },
+        blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W - 10 * d, top + 104 * s * kr + 10 * d], k: kb, w: bw, h: bh, right: true },
+        weight: { from: [24 * s, H - 84 * s], to: [10 * d, top + 78 * s * kv + 6 * d], k: 0.8 * g, w: gw, h: 66 * s },
+        notes: { from: [W - 34 * s, H * 0.42], to: [W - 10 * d, top + 104 * s * kr + bh * kb + 22 * d], k: g, w: 260 * s, h: 22 * s, right: true }, // (under the blade: the buttons climb the right side)
+      };
+    }
     return {
       vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kV, w: 356 * s, h: 78 * s },
       radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kR, w: 250 * s, h: 104 * s, right: true },

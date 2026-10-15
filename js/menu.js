@@ -299,7 +299,8 @@ const Menu = {
     range('rain', 'rain', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`), (v) => { Settings.set('rain', v); Sound.setAmbience(v); });
     range('fov', 'fov', (v) => `${Math.round(v)}°`);
     range('camd', 'camDist', (v) => `×${v.toFixed(2)}`);
-    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Settings.get('shaderBurn') === true; b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Settings.get('shaderBurn') === true; Gfx.burnLabel(); }); } // (the shader burn: true, false, or 'ask' until the first launch's question is answered) check('workers', 'workers');
+    check('soft', 'softLock'); check('cine', 'cinematic'); check('clothsim', 'clothSim'); { const b = $('s-burn'); b.checked = Gfx.burnOn(); b.addEventListener('change', () => { Settings.set('shaderBurn', b.checked); Gfx.burnLabel(); if (b.checked && Game.state === 'title') Gfx.burn().catch((e) => console.error('shader burn', e)); }); this.syncers.push(() => { b.checked = Gfx.burnOn(); Gfx.burnLabel(); }); } // (the shader burn: on unless switched off)
+    check('workers', 'workers'); // (it sat after the comment above until 2026-10-14, so it never ran)
     range('pvol', 'partnerVol', (v) => (v <= 0 ? 'OFF' : `${Math.round(v * 100)}%`));
     check('inv', 'invertY'); check('one', 'oneHit'); check('dmg', 'dmgNumbers');
     check('ff', 'friendlyFire'); $('s-ff').addEventListener('change', () => CoopUI.syncFF());

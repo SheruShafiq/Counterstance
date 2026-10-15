@@ -79,6 +79,17 @@
 | 7 | The duel | Not started |
 | 8 | The chapel, and after | Not started |
 
+### For the next story session: the outside reviews' notes (2026-10-12, FB-624; CS-123)
+
+Not in `Storyboard.md` yet. They lived only in the archive (QUESTIONS 159, closed in the 2026-10-13 sweep), so they are kept here for the next story session. From GPT Astra's review, one of the three outside reviews. Each is still open against the storyboard as it stands. The view at the time (2026-10-12): all six are right; (e) and (d) change the most work downstream.
+
+- **(a)** "We were saving for two seats" must not equate the couple's hope with Rafe's betrayal: let it complicate their judgment, not erase his responsibility.
+- **(b)** The priest announces his role too early (the sermon, the protected chapel, the pointed warnings all point one way): give him credible everyday use, shelter, organising, remembering people, so his later role lands harder.
+- **(c)** The ending's spectacle must not read as vindication: her grief explains the act, the game never says it was right; the townspeople were established as people.
+- **(d)** Clyde's player's final minutes need authoring from their side before the scene is staged. The idea is in "The duel in co-op", in the v4 section below, which is set aside.
+- **(e)** The clock's contract: does the world wait, does a retry restore it, what happens if you arrive after 17 past; settle it in one small scene before every chapter leans on it.
+- **(f)** The couple needs a little ordinary friction (an unfinished disagreement, a habit) for the affection to convince.
+
 ### Round 8: how the violence stops the gate (2026-10-01, in discussion)
 
 - **The user:** "how's making everyone go cookoo stopping the gate from being built?"

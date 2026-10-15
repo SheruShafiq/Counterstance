@@ -73,7 +73,7 @@ const HUD = {
     DPR = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, window.innerWidth || 1280), h = Math.max(1, window.innerHeight || 720);
     hudCanvas.width = Math.floor(w * DPR); hudCanvas.height = Math.floor(h * DPR);
-    U = Math.min(hudCanvas.height / 720, hudCanvas.width / 1100);
+    U = document.body.classList.contains('upright') && hudCanvas.height > hudCanvas.width ? Math.min(hudCanvas.width / 720, hudCanvas.height / 1100) : Math.min(hudCanvas.height / 720, hudCanvas.width / 1100); // (Play upright, touch.js: the short side sets the size, as on its side)
     // iPhone: the Dynamic Island and the home bar. The fixed HUD keeps inside the safe area (canvas pixels).
     let pr = document.getElementById('safe-probe');
     if (!pr) { pr = document.createElement('div'); pr.id = 'safe-probe'; pr.style.cssText = 'position:fixed;inset:0;pointer-events:none;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)'; document.body.appendChild(pr); }

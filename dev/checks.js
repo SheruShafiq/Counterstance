@@ -575,6 +575,10 @@ check('moves', () => {
   place(-95, 0, Math.PI); __run(0.3); P.y += 60; P.vy = 0; P.onGround = false; P.maxHp = 100; P.hp = 5; P.state = 'free'; __run(0.1); hold('KeyC', true); let met = false;
   for (let i = 0; i < 400 && !(met && P.onGround); i++) { __run(1 / 60); if (P.state === 'meteor') met = true; } hold('KeyC', false); __run(0.3);
   if (!met) bad.push('no meteor'); if (P.hp < 1 || P.state === 'dead') bad.push(`the meteor killed him (${P.hp} HP)`); out.push(`meteor from 60 m at 5 HP: ${Math.round(P.hp)} HP after`); P.maxHp = P.hp = 1e6;
+  // an empty gun: the meteor stops shooting and spends no Weight, and still lands (the user, 2026-10-14, Q161: "Stop when empty")
+  place(-95, 0, Math.PI); __run(0.3); P.gun.ammo = 0; Combat.debt = 20; P.y += 30; P.vy = 0; P.onGround = false; P.state = 'free'; __run(0.1); hold('KeyC', true); let met2 = false, blasts = 0;
+  for (let i = 0; i < 300 && !(met2 && P.onGround); i++) { __run(1 / 60); if (P.state === 'meteor') { met2 = true; blasts = P.met ? P.met.n : blasts; } } hold('KeyC', false); __run(0.3); const spent = 20 - Combat.debt; Combat.debt = 0;
+  if (!met2 || blasts || spent) bad.push(`empty: ${met2 ? '' : 'no meteor, '}${blasts} blasts, ${spent} Weight spent`); else out.push('empty: a meteor with no blasts, no Weight spent');
   P.setHero('vee', true);
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED: ' + bad.join(', ') : '') + errsOut() };
 });
@@ -817,6 +821,24 @@ check('walls', () => {
   return { ok: solid0 && gone && left === 0 && craters === 1 && back, data: { cells }, detail: `${Destruct.list.length} pieces of world can break · the wall: ${cells} blocks, ${left} left standing, its space clear: ${gone} · a crater made: ${craters === 1} · a restart puts it back: ${back}` + errsOut() };
 });
 
+// ── A broken wall is still a wall to run on (FB-720, the user, 2026-10-13: "Or wall run, it's patchy work, it works on some surfaces and
+// some in doesnt"): a blow splits the 9 m wall into blocks of ~1.25 m, and the run's gate read the one block it touched (too short), so a
+// wall you'd hit once refused the run. World.wallFace stacks the face's blocks into one span ──
+check('wallRunBroken', () => {
+  const P = fresh(4); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
+  if (!W) return { ok: false, detail: 'the 9 m wall is not registered' };
+  const along = W.x1 - W.x0 > W.z1 - W.z0, face = along ? W.z1 : W.x1, run = (catchAt) => { // airborne against the face, moving along it, steering along and into it: the run's gate, given the block a body there touches
+    P.state = 'free'; P.onGround = false; P.wallCD = 0; if (along) { P.x = catchAt; P.z = face + P.r; P.vx = 8; P.vz = -1; } else { P.z = catchAt; P.x = face + P.r; P.vz = 8; P.vx = -1; }
+    P.y = World.groundAt(P.x, P.z) + 1.2; P.vy = 0; P.wall = along ? [0, 1] : [1, 0];
+    P.wallBox = run.box = World.near(P.z).find((b) => !b.off && Math.abs((along ? b.z1 : b.x1) - face) < 0.05 && (along ? P.x > b.x0 && P.x < b.x1 : P.z > b.z0 && P.z < b.z1) && P.y + 0.5 > b.y0 && P.y + 0.5 < b.y1) || null;
+    return P.tryWallRun(along ? [0.95, -0.3] : [-0.3, 0.95]) && P.state === 'wallrun'; };
+  const lo = along ? W.x0 : W.z0, hi = along ? W.x1 : W.z1, intact = run(lo + 1);
+  // a blow at the far end, high up, so the run's end stays standing but the whole wall becomes blocks
+  if (along) Destruct.hit(hi - 0.8, 5, face + 0.2, 1.6, 3); else Destruct.hit(face + 0.2, 5, hi - 0.8, 1.6, 3); __run(0.6);
+  const all = W.dest.cells ? W.dest.cells.length : 0, blocks = W.dest.cells ? W.dest.cells.filter((c) => c.alive).length : 0, broken = run(lo + 1), touched = run.box ? run.box.y1 - run.box.y0 : 0;
+  return { ok: intact && blocks > 4 && blocks < all && broken, detail: `intact: ${intact ? 'ran' : 'NO RUN'} · broken into blocks, ${all - blocks} knocked out, ${blocks} standing (the one touched ${touched.toFixed(2)} m tall): ${broken ? 'ran' : 'NO RUN'}${errsOut()}` };
+});
+
 // ── Clyde's gun (CS-005, CS-222; the shotgun build since 2026-10-09, the user: "Clyde's new shotgun build is fully approved"): blasts land,
 // the gold reload chambers a breaker, each Counter (the Spree, the Dome, the Sun Gun) becomes its gun and hurts, no click is lost ──
 check('clyde', () => {
@@ -1023,6 +1045,27 @@ check('touchSchemes', () => {
       if (L == null) bad.push('the swing never bit'); else out.push(`a swing on a ${L.toFixed(1)} m rope, ${maxSp.toFixed(0)} m/s at its fastest`); } }
   Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : `${out.join(' · ')} · a saved layout drawn · each hero's own scheme, no context button, two Fires one press, the swap swaps${errsOut()}` };
+});
+// the stick can't be lost (2026-10-14, two strangers from the trailer: "couldn't move"): the audio throwing on a press, a pointerup iOS never
+// sends (a swipe from an edge, WebKit bug 239014), a held button whose finger vanished; and Safari's swipe back is blocked at the edges only
+check('stickNeverStuck', () => {
+  const bad = [], out = [], tm = Settings.get('touchMode'); Settings.set('touchMode', 1); Touch.apply(); fresh(); Game.startPlayground(9); __run(0.3); Player.setHero('vee', true); Touch.layout();
+  const W = innerWidth, H = innerHeight, pe = (t, id, x, y, n = Touch.el) => n.dispatchEvent(new PointerEvent(t, { pointerId: id, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+  const te = (t, list, n = window, k = 'touches') => { const ev = new Event(t, { bubbles: true, cancelable: true }); Object.defineProperty(ev, k, { value: list }); if (k !== 'touches') Object.defineProperty(ev, 'touches', { value: list }); n.dispatchEvent(ev); return ev.defaultPrevented; };
+  const si = Sound.init; Sound.init = () => { throw new Error('no audio here'); };
+  try { pe('pointerdown', 11, W * 0.2, H * 0.7); pe('pointermove', 11, W * 0.2, H * 0.7 - 50); } catch (e) { bad.push('a press threw: ' + e.message); } finally { Sound.init = si; }
+  if (!(Input.touchStick[1] > 0.5)) bad.push(`the audio throwing cost the stick (${Input.touchStick})`);
+  pe('pointerdown', 12, W * 0.25, H * 0.65); pe('pointermove', 12, W * 0.25, H * 0.65 - 55); // (11 never let go)
+  if (!Touch.stick || Touch.stick.id !== 12 || !(Input.touchStick[1] > 0.5)) bad.push('a lost pointerup kept the stick from the next thumb');
+  const x0 = Player.x, z0 = Player.z; for (let i = 0; i < 30; i++) { pe('pointermove', 12, W * 0.25 + (i % 2), H * 0.65 - 55); __run(1 / 30); } const moved = Math.hypot(Player.x - x0, Player.z - z0);
+  if (moved < 1.5) bad.push(`the next thumb moved the hero ${moved.toFixed(2)} m`); else out.push(`the next thumb moved ${moved.toFixed(1)} m in 1 s`);
+  te('touchend', []); if (Touch.stick || Input.touchStick[0] || Input.touchStick[1]) bad.push('no finger on the glass, and the stick still held');
+  pe('pointerdown', 13, 0, 0, Touch.btn.parry); if (!Input.touchHeld.has('parry')) bad.push('the parry button did not press'); te('touchend', []); if (Input.touchHeld.has('parry')) bad.push('no finger on the glass, and parry still held');
+  pe('pointerdown', 14, W * 0.7, H * 0.4); __run(1.2); pe('pointerdown', 15, W * 0.75, H * 0.45); if (!Touch.look || Touch.look.id !== 15) bad.push('a lost camera thumb kept the camera from the next one'); te('touchend', []);
+  const edge = te('touchstart', [{ clientX: 10, clientY: H / 2 }], Touch.el, 'changedTouches'), right = te('touchstart', [{ clientX: W - 8, clientY: H / 2 }], Touch.el, 'changedTouches'), mid = te('touchstart', [{ clientX: W / 2, clientY: H / 2 }], Touch.el, 'changedTouches');
+  if (!edge || !right) bad.push('the swipe back not blocked at the edges'); if (mid) bad.push('a touch mid-screen blocked');
+  Touch.letGo(); Settings.set('touchMode', tm); Touch.apply(); window.__errs = window.__errs.filter((e) => !/no audio here/.test(e)); // (main.js's own pointerdown calls the sabotaged init too)
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : `the audio throwing costs nothing, a lost pointerup or camera thumb takes nothing from the next, no finger lets everything go, the edges blocked · ${out.join(' · ')}${errsOut()}` };
 });
 check('nearLens', () => {
   const P = fresh(), out = [], bad = [];
@@ -1253,11 +1296,12 @@ check('phoneLayout', () => {
   fresh(); const tm = Settings.get('touchMode'), hero0 = Player.def.name.toLowerCase(), bad = []; Settings.set('touchMode', 1); Touch.apply(); __run(0.05);
   const hit = (c, r, m = 2) => { const nx = clamp(c[1], r[0], r[0] + r[2]), ny = clamp(c[2], r[1], r[1] + r[3]); return Math.hypot(c[1] - nx, c[2] - ny) < c[3] + m; };
   const over = (a, b) => a[0] < b[0] + b[2] && b[0] < a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
-  let n = 0;
+  let n = 0; const up0 = Settings.get('tUpright'); Settings.set('tUpright', true); // (Play upright's layout, at upright sizes: a dev host's, 2026-10-14)
   for (const hero of ['vee', 'clyde']) {
     Player.setHero(hero); __run(0.05);
-    for (const [vw, vh] of [[667, 375], [852, 393], [932, 430]]) for (const scheme of ['action', 'shooter']) {
-      const at = `${hero} ${scheme} ${vw}×${vh}`, B = Touch.rects(vw, vh, scheme, Player.def.name), d = DPR, W = vw * d, H = vh * d, s = Math.min(H / 720, W / 1100) * Settings.get('hudScale');
+    for (const [vw, vh] of [[667, 375], [852, 393], [932, 430], [375, 667], [393, 659], [393, 852], [430, 932]]) for (const scheme of ['action', 'shooter']) {
+      const at = `${hero} ${scheme} ${vw}×${vh}`, B = Touch.rects(vw, vh, scheme, Player.def.name), d = DPR, W = vw * d, H = vh * d, s = (vh > vw ? Math.min(W / 720, H / 1100) : Math.min(H / 720, W / 1100)) * Settings.get('hudScale');
+      if (vh > vw) for (const b of B) if (b[0] !== 'attack2' && b[1] - b[3] < vw * 0.5) bad.push(`${at}: ${b[0]} into the stick's half`);
       const L = HUD.iTouchLay(W, H, s), P = Object.entries(L).map(([k, l]) => [k, HUD.iRect(l).map((v) => v / d)]);
       for (let i = 0; i < B.length; i++) for (let j = i + 1; j < B.length; j++) if (Math.hypot(B[i][1] - B[j][1], B[i][2] - B[j][2]) < B[i][3] + B[j][3]) bad.push(`${at}: ${B[i][0]} on ${B[j][0]}`);
       for (const [k, r] of P) { n++; if (r[0] < 0 || r[1] < 0 || r[0] + r[2] > vw || r[1] + r[3] > vh) bad.push(`${at}: ${k} off screen`); for (const b of B) if (hit(b, r)) bad.push(`${at}: ${k} under ${b[0]}`); }
@@ -1266,8 +1310,8 @@ check('phoneLayout', () => {
   }
   const small = [...document.querySelectorAll('#touch *, #t-abil *')].filter((e) => [...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) && parseFloat(getComputedStyle(e).fontSize) < 11).map((e) => e.className || e.tagName);
   if (small.length) bad.push(`text under 11 px: ${[...new Set(small)].join(', ')}`);
-  Player.setHero(hero0); Settings.set('touchMode', tm); Touch.apply();
-  return { ok: !bad.length, detail: bad.length ? bad.slice(0, 6).join(' · ') + (bad.length > 6 ? ` (+${bad.length - 6})` : '') : `${n} panels against every button, 3 iPhones × 2 schemes × 2 heroes; touch text 11 px and up` };
+  Player.setHero(hero0); Settings.set('tUpright', up0); Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length, detail: bad.length ? bad.slice(0, 6).join(' · ') + (bad.length > 6 ? ` (+${bad.length - 6})` : '') : `${n} panels against every button, 3 iPhones on their side and 4 upright × 2 schemes × 2 heroes; touch text 11 px and up` };
 });
 
 // ── The moment (CS-232): a fight recorded, then played again from its start, the same at every second's hash (js/replay.js). In

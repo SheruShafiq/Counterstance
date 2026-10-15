@@ -63,6 +63,65 @@ Sources: [Wikipedia, Kensuke Ushio](https://en.wikipedia.org/wiki/Kensuke_Ushio)
 
 Sources: [Wikipedia, Interstellar (soundtrack)](https://en.wikipedia.org/wiki/Interstellar_(soundtrack)) · [Classic FM](https://www.classicfm.com/composers/zimmer/how-wrote-interstellar-music/) · [Den of Geek, Zimmer interview](https://www.denofgeek.com/us/movies/hans-zimmer/241533/hans-zimmer-talks-about-scoring-interstellar-and-why-batman-needs-a-new-theme) · [No Film School, the ticks in "Mountains"](https://nofilmschool.com/interstellar-music-timed-to-physics) · [Musique Fantastique](https://musiquefantastique.com/further-examinations/scoping-out-interstellar/) · [VI-Control, the organ samples](https://vi-control.net/community/threads/how-was-this-sound-in-interstellar-made.141460/)
 
+## Mobile: why strangers couldn't move, in-app browsers, and the way out of portrait (2026-10-14, CS-119)
+
+Two strangers from the trailer, on the production build of about 2026-10-12: "I couldn't get the mobile movement to work" and "Controls on
+mobile didn't work, couldn't move" (FB-745, FB-746). Fourteen apps researched by Haiku agents, each claim checked by a second agent that tried
+to refute it; the code and real touches (`dev/tools/phone-touch.mjs`, CDP touches in Chromium) checked by the lead.
+
+1. **What can lose the stick** (each now handled in js/touch.js, checked by `stickNeverStuck`):
+   - [WebKit bug 239014](https://bugs.webkit.org/show_bug.cgi?id=239014): a swipe from the right edge (forward) fires pointerdown and never
+     pointerup or pointercancel (iOS 15.4, still NEW). [WebKit bug 136531](https://bugs.webkit.org/show_bug.cgi?id=136531): a bezel back-drag
+     fires touchstart and touchmove and then nothing, by design since iOS 7. So a thumb can vanish with no event at all. Before 2026-10-14 the
+     lost one kept the stick (`!this.stick`), and every thumb after it on the left turned the camera instead: "couldn't move".
+     Now a new thumb on the left always takes the stick; a new one on the right takes the camera once the old one has been still for 0.8 s;
+     no finger on the glass (touchend with `touches.length === 0`), blur, pagehide or a hidden page lets everything go.
+   - [WebKit bug 240917](https://bugs.webkit.org/show_bug.cgi?id=240917): `touch-action: manipulation` suppresses pointercancel. Ours is
+     `none`.
+   - Safari's back and forward swipes start at the screen's edges, where a thumb reaches for the stick. [pqina.nl](https://pqina.nl/blog/blocking-navigation-gestures-on-ios-13-4/)
+     (Safari 13.4+): `preventDefault()` on `touchstart`, only within ~20 px of the edges, the listener not passive. Ours: 24 px, while the
+     controls are up. iOS 26's "swipe anywhere to go back" is in Apple's own apps, not Safari ([Lifehacker Japan](https://www.lifehacker.jp/article/2506-ios-26-new-back-gesture/)).
+     Not yet tested on a device.
+   - The audio: `Sound.init()` ran before the stick was made, and in Tap to start and Game.start; anything it threw cost the press. It
+     can't throw now (audio.js), and the stick calls it after the stick exists.
+2. **Portrait is a dead end for some visitors**, and a page can't fix it by turning the phone: iOS Safari has no `screen.orientation.lock`
+   ([caniuse](https://caniuse.com/mdn-api_screenorientation_lock), Safari iOS 3.2 to 27.2; [WebKit 257695](https://bugs.webkit.org/show_bug.cgi?id=257695):
+   only in fullscreen, which an iPhone page can't get), and an iOS Home Screen web app ignores the manifest's orientation
+   ([caniuse](https://caniuse.com/mdn-manifests_webapp_orientation)). Since iOS 26 a site added to the Home Screen opens as a web app by
+   default ([heise](https://www.heise.de/-10749652)).
+   - Rotation lock: Apple calls it **Portrait Orientation Lock**, in Control Center: swipe down from the top-right corner (a Home button: up
+     from the bottom) ([Apple](https://support.apple.com/en-us/118226)). Samsung's tiles are Auto rotate, Portrait and Landscape
+     ([Samsung](https://www.samsung.com/us/support/answer/ANS10001977/)); a Pixel's is Auto-rotate.
+   - In-app browsers: none of the fourteen has a source saying whether its browser turns sideways on an iPhone. The apps are portrait-only,
+     and iOS asks the app's top view controller which orientations it allows ([Apple, UIKit](https://developer.apple.com/documentation/uikit/uiviewcontroller/supportedinterfaceorientations)),
+     so very likely not. Only a device settles it (TO_TEST).
+3. **Which app's browser it is**, from the user agent (the samples and [inapp-spy 5.0.10](https://www.npmjs.com/package/inapp-spy)'s
+   patterns; the rule order matters, Meta's tokens are broad):
+   | App | Token | Notes |
+   |---|---|---|
+   | Instagram | `Instagram <version>` | its own WKWebView on iOS (Felix Krause, [2022](https://krausefx.com/blog/ios-privacy-instagram-and-facebook-can-track-anything-you-do-on-any-website-in-their-in-app-browser)) |
+   | Threads | `Barcelona` | Meta's WKWebView; on Android `; wv)` |
+   | Messenger | `FBAN/MessengerForiOS`, `FB_IAB/MESSENGER` | before Facebook's rule |
+   | Facebook | `FBAN/FBIOS`, `FBAV/`, `FB_IAB`, `MetaIAB` | never a bare "Facebook": the link crawler `facebookexternalhit` has it |
+   | TikTok | `musical_ly`, `trill_`, `BytedanceWebview` | never a bare "TikTok": a native API's UA has it |
+   | Snapchat | `Snapchat/` | the link-preview bot's is lowercase with no slash |
+   | LinkedIn | `LinkedInApp` | |
+   | Pinterest | `Pinterest/`, `Pinterest for iOS` | |
+   | Reddit | `Reddit/` | inapp-spy's rule only; no Reddit source |
+   | X | `Twitter for iPhone` (old samples) | on iOS most likely SFSafariViewController, which sends Safari's own UA |
+   | any app on iOS | no `Safari/` in the UA | an app's own WKWebView; a Home Screen web app has none either, so it's excluded first |
+   | any app on Android | `; wv)` | the WebView token ([Android Developers](https://android-developers.googleblog.com/)) |
+   Discord and X on iOS probably use SFSafariViewController (Safari's UA, can't be told apart); WhatsApp and Telegram open ordinary links in
+   the system browser (Telegram's own browser offers "Open in Safari", from its source).
+4. **How to get out**: no app's own help page names its menu item; vendor guides disagree on the menu's place (top right or bottom right) and
+   its words ("Open in Safari", "Open in browser", "Open in external browser"); YouTube's help says Menu → "Open in external browser"
+   ([Google](https://support.google.com/youtube/answer/16568717)). So the screen names the app, says "tap ⋯ (top or bottom right) and choose
+   Open in Safari or Open in browser", and offers **Copy link**, which works in every one of them (the clipboard API, or the old
+   `execCommand('copy')` in a web view without it; failing both, the address to press and hold).
+5. **What the strangers' build did** (6740214, served locally, a first visit at an iPhone 15 Pro's size in Chromium with real touches): it
+   opened on the developer's own "Since you last played" panel (keyboard instructions, z-index 9998) over the title. See the commit for
+   whether its GOT IT and its stick worked with a real tap.
+
 ## Tombaugh's ground: the real Pluto around the heart's western rim (2026-10-12, CS-030, CS-123)
 
 Asked: "lets layout a map, and it has to make sense with the actual layout of pluto and what we know about it alongside the canon." The full sheet with coordinates and links: `docs/refs/pluto-geo.md`. In short: the site, ~11°N 163°E on Sputnik Planitia's western shore (an estimate: the Gazetteer gives no rim coordinates), sits on the eastern edge of Viking Terra, between Baret Montes (129 km NW) and Hillary Montes (210 km SE). The western margin is chains of tilted water-ice blocks up to 40 km across and 5 km high, ending at a level nitrogen-ice "shoreline"; the plain lies 2.5-3.5 km below, in convection cells 10-40 km across that move a few cm a year, water-ice blocks drifting at their edges. Build on water ice (bedrock), never on the nitrogen plain (it flows and sublimates). 37-42 K, ~10 µbar, ~20 blue haze layers above 200 km. In 7755 the noon Sun stands ~54° high at ~60-70 lux (200 full Moons), the day ~3.6 Earth days and the night ~2.7. **The horizon is the catch:** Pluto is so small that a standing person sees 2.2 km; no named feature shows from the town; from the rim's edge, though, the white plain runs ~84 km out.

@@ -3,9 +3,10 @@
 // The shader burn (CS-139; was CS-148). The user, 2026-10-12: "Also shader burn? Maybe we should have a round of shader burn?"; then, 2026-10-13,
 // of the first version (it compiled each fight's shaders behind a "Preparing shaders" line before the fight): "Why are shaders being pepped before
 // a fight... do it once when the game is fist started and even then don't force it, let user know what the up and downsides are of doing it vs
-// not and if they don't always have it as an option in the menu with a performance warning next to it." So: the first launch asks (Gfx.ask),
-// with what it costs and what it saves; a yes prepares them at every launch, behind the title, never before a fight; a no leaves the row in
-// Settings → Graphics with its warning. Measured 2026-10-12 (dev/scenarios/shaders.js): 66 shader programs compiled in the middle of play, 33 on
+// not and if they don't always have it as an option in the menu with a performance warning next to it." So the first launch asked (Gfx.ask),
+// until a stranger's first screen turned out to be that wall of text (2026-10-14, after two strangers from the trailer couldn't play on a
+// phone); the user then: "Move it". Now they're prepared at every launch, behind the title's intro, never before a fight, unless switched off
+// in Settings → Graphics, whose row carries the warning. Measured 2026-10-12 (dev/scenarios/shaders.js): 66 shader programs compiled in the middle of play, 33 on
 // a fight's first frame (~4 s on a cold browser, ~0.2 s on a warm one), 13 entering the town, 2-5 at each first enemy type and first Counter.
 // "Once" is once a launch: a browser keeps compiled shaders only while the page is open (Chrome and the desktop shell also keep a disk cache,
 // which makes the next launch's compiling quicker; Safari keeps less).
@@ -130,35 +131,11 @@ const Gfx = {
     this.last = { ms: Math.round(performance.now() - t0), programs: (r.info.programs || []).length - n0 };
     return this.last;
   },
-  launch() { // main.js, once the title is up: ask the first time; burn when the answer is yes (never under automation: the harness drives frames itself)
+  launch() { // main.js, once the title is up: burn unless switched off (never under automation: the harness drives frames itself)
     if (navigator.webdriver || (AGENT && !agentWants('burn'))) return; // (the agents' profile: util.js)
-    const v = Settings.get('shaderBurn');
-    if (v === 'ask') { setTimeout(() => this.ask(), 2500); return; }
-    if (v === true) setTimeout(() => { if (Game.state === 'title') this.burn().catch((e) => console.error('shader burn', e)); }, 1500);
+    if (this.burnOn()) setTimeout(() => { if (Game.state === 'title') this.burn().catch((e) => console.error('shader burn', e)); }, 1500);
   },
-  // the question, once: what it costs, what it saves, and where the switch lives
-  ask() {
-    if (document.getElementById('gfx-ask')) return; const el = document.createElement('div'); el.id = 'gfx-ask';
-    // it fits any screen (2026-10-13, FB-683: on a phone on its side it was taller than the screen, its buttons out of reach): the words scroll,
-    // the two answers always show (beside the words when the screen is short), real buttons a thumb can hit
-    el.innerHTML = `<style>
-      #gfx-ask { position: fixed; inset: 0; z-index: 61; display: grid; place-items: center; background: rgba(0,0,0,0.6); padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
-      #gfx-ask .ga { width: min(560px, 100%); max-height: 100%; display: grid; grid-template-rows: minmax(0, 1fr) auto; background: #050505; border: 1px solid rgba(242,241,236,0.18); font: 400 13px/1.6 var(--mono, monospace); color: #f2f1ec; }
-      #gfx-ask .gt { overflow: auto; padding: 18px 20px 6px; } #gfx-ask .gt p { margin: 8px 0 0; } #gfx-ask .h { font: 600 12px/1 var(--mono, monospace); letter-spacing: .22em; text-transform: uppercase; color: #ffc779; padding-bottom: 8px; } #gfx-ask .dim { color: rgba(242,241,236,0.55); }
-      #gfx-ask .gb { display: flex; gap: 10px; justify-content: flex-end; padding: 12px 20px 16px; }
-      #gfx-ask button { all: unset; box-sizing: border-box; min-height: 44px; padding: 0 16px; display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(242,241,236,0.35); font: 500 13px/1 var(--mono, monospace); color: #f2f1ec; text-align: center; }
-      #gfx-ask button.go { box-shadow: inset 0 0 0 1px #ffc779; color: #ffc779; } #gfx-ask button:active { background: rgba(242,241,236,0.16); }
-      @media (max-height: 520px) { #gfx-ask .ga { width: min(820px, 100%); grid-template-rows: none; grid-template-columns: minmax(0, 1fr) auto; } #gfx-ask .gt { padding: 14px 16px 12px; font-size: 12px; } #gfx-ask .gb { flex-direction: column; justify-content: center; padding: 14px 16px; border-left: 1px solid rgba(242,241,236,0.12); } }
-    </style><div class="ga"><div class="gt">
-      <div class="h">Prepare shaders at launch?</div>
-      <div>Every look in the game (each place, enemy, hero and effect) is a small program the graphics card compiles the first time it's drawn. Compiling takes a moment, and the frame waits for it.</div>
-      <p><b>Yes:</b> they're compiled now and at each launch, behind the title, while you're in the menus. Fights and new places start without a hitch. It costs a few seconds of the title (on some browsers the title may stutter while it works) and a little memory.</p>
-      <p><b>No:</b> nothing at launch. The first time each thing appears in play, the game can freeze for a moment (a fraction of a second on a Mac, up to a few seconds on a phone or a fresh browser), once per launch.</p>
-      <p class="dim">You can change this any time: Settings → Graphics → Prepare shaders at launch.</p>
-      </div><div class="gb"><button type="button" data-a="1" class="go">Prepare at launch</button><button type="button" data-a="0">Not now</button></div></div>`;
-    el.querySelectorAll('[data-a]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); const yes = b.dataset.a === '1'; Settings.set('shaderBurn', yes); el.remove(); if (typeof Menu !== 'undefined' && Menu.syncSettings) Menu.syncSettings(); this.burnLabel(); if (typeof Sound !== 'undefined' && Sound.ui) Sound.ui(); if (yes && Game.state === 'title') this.burn().catch((x) => console.error('shader burn', x)); }; });
-    document.body.appendChild(el);
-  },
+  burnOn() { return Settings.get('shaderBurn') !== false; }, // (on by default; 'ask', from before 2026-10-14, is on)
   // the row's warning while it's off (the user: "a performance warning next to it")
-  burnLabel() { const l = document.querySelector('label[for="s-burn"]'); if (l) l.textContent = Settings.get('shaderBurn') === true ? 'Prepare shaders at launch' : 'Prepare shaders at launch ⚠ off: hitches the first time things appear'; },
+  burnLabel() { const l = document.querySelector('label[for="s-burn"]'); if (l) l.textContent = this.burnOn() ? 'Prepare shaders at launch' : 'Prepare shaders at launch ⚠ off: hitches the first time things appear'; },
 };

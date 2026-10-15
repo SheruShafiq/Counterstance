@@ -1,7 +1,7 @@
 // Dev-only: can you hear it in a fight? (2026-10-12, CS-230). Not shipped. Runs in the Lab's page; dev/lab/report.mjs drives it
 // (mask, bed, sheet). The method is borrowed, never the code, from opus-sound-layer (MIT, a video-SFX tool built on recorded
 // samples, which rule 9 forbids here): render a sound over a realistic bed and ask how far it rises above it in its own band.
-//   · the bed: a busy fight of our own sounds (a timeline, seeded), the fight bed (js/deep-bed.js) at off, low or full, and music
+//   · the bed: a busy fight of our own sounds (a timeline, seeded), the fight bed (the game's js/deep-bed.js was deleted 2026-10-13, CS-228) at off, low or full, and music
 //     if a fight ever has any (none today: Music holds the prologue's lullabies only; `music` takes a decoded file of the user's)
 //   · the masking margin, per octave band: the sound's loudest 100 ms in that band against the bed's typical moment (its 75th
 //     percentile frame), in dB; the margin is the best band among the sound's own (within 12 dB of its strongest)
@@ -52,7 +52,7 @@ const SR = 44100;
 function play(label, o = {}, classic = true) {
   const x = EXTRA[label]; if (typeof x === 'function') return x();
   const [name, args] = Array.isArray(x) ? x : [label, o];
-  if (Sound._deepOff(name, Object.assign({}, args, o))) return;
+  if (Sound._deepOff && Sound._deepOff(name, Object.assign({}, args, o))) return; // (the deep takes went with CS-228, 2026-10-13)
   const c0 = Settings.v.classicSfx, b0 = Settings.v.bakeSfx; Settings.v.classicSfx = classic; Settings.v.bakeSfx = false;
   try { Sound.say(name, Object.assign({}, args, o)); } finally { Settings.v.classicSfx = c0; Settings.v.bakeSfx = b0; }
 }
@@ -74,7 +74,7 @@ function rng(seed) { return () => { seed |= 0; seed = seed + 0x6d2b79f5 | 0; let
 export async function bedOf({ secs = 8, busy = 1, without = null, bed = 'off', E = 1, fight = true, music = null, musicDb = -14, seed = 7, classic = true } = {}) {
   const R = rng(seed), ev = [], skip = without ? (EXTRA[without] && Array.isArray(EXTRA[without]) ? EXTRA[without][0] : without) : null;
   if (fight) for (const [name, every, args] of FIGHT) { if (name === skip) continue; let t = R() * every, i = 0; while (t < secs) { const o = Object.assign({ pan: (R() - 0.5) * 1.2 }, args(i++)); ev.push([t, () => (name === 'parry' ? Sound.parry(o) : play(name, o, classic))]); t += (every / busy) * (0.6 + 0.8 * R()); } }
-  if (bed !== 'off') ev.push([0.001, () => Sound._bedOff(bed, E)]);
+  if (bed !== 'off' && Sound._bedOff) ev.push([0.001, () => Sound._bedOff(bed, E)]); // (the fight bed went with CS-228: off is all there is)
   if (music) ev.push([0.001, () => { const c = Sound._kit.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = music; s.loop = true; g.gain.value = Math.pow(10, musicDb / 20); s.connect(g); g.connect(c.destination); s.start(Sound._kit.now()); }]);
   const b0 = Settings.v.bakeSfx; Settings.v.bakeSfx = false;
   try { return (await Sound._renderTimeline(ev, secs)).buf; } finally { Settings.v.bakeSfx = b0; }
