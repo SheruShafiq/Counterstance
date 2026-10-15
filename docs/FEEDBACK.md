@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-15 (chat): Q163 yes, speech to text, the plan again
+
+| # | The user | Status |
+|---|---|---|
+| FB-787 | "For Q163, I see, makes sense, sure let's give it a shot, we'll do some AB testing. FF7 remake series uses Hit stop very effectively to sell the power of it's limit brakes and heavier hits." | **settled**: the freeze on the blade's fastest frame, an A/B on Vee's first slash (CS-238 step 6); FF7 Remake's hit-stop on limit breaks and heavy hits to be researched before it's built (its CEDEC 2020 slides and clips are in ~/Downloads/anim-refs) |
+| FB-788 | "You have my ok on speech to text why not." | **started**: the talks in ~/Downloads/anim-refs transcribed on this Mac (mlx-whisper, outside the repo) |
+| FB-789 | "what were those suggestions you made? I remember pose fingerprint and \"eyes\" yeah. Can you run me down again?" | **answered** in chat: the six steps of CS-238 in plain words |
+
 ## 2026-10-15 (chat): the answers on the animation plan
 
 | # | The user | Status |
