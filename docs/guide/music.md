@@ -17,6 +17,11 @@ want"). Sound effects stay synthesized in `js/audio.js` (rule 9). The work is CS
 
 A piece is a JavaScript file that declares its tracks and writes notes (`dev/music/score.mjs`):
 
+- **Spitfire BBC Symphony Orchestra Discover** (the strings, since 2026-10-15): `{ synth: 'BBC Symphony Orchestra', patch: 'Celli/Short Spiccato' }`;
+  instruments: Violins 1, Violins 2, Violas, Celli, Basses (Long, Short Spiccato, Short Pizzicato, Tremolo; the basses have no tremolo),
+  Piano, and the brass, woodwinds and percussion; `params: { dynamics: 90 }`. It must be installed by hand through the Spitfire Audio app
+  (free account) to `~/Spitfire/Spitfire Audio - BBC Symphony Orchestra` (or set SPITFIRE_BBCSO). Its long notes take ~0.55 s to reach half level:
+  layer a quiet spiccato under a long note for an immediate start.
 - **Tracks:** `{ ch, prog }` is a General MIDI instrument (FluidSynth), `{ sfz: 'CelloEnsSpic.sfz' }` a VSCO 2 instrument
   (sfizz), `{ fx: true }` a synthesized layer (`dev/music/fx.py`: braam, riser, boom, drone, arp, doom, kick, snare, hat,
   reese, fall...). Each track has `vol`, `gain` (dB), `pan`, `rev` (hall send), `stem`, `eq`, and optionally `gate` (chops it

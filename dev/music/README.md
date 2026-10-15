@@ -9,7 +9,7 @@ effects stay synthesized in `js/audio.js`.
 | `score.mjs` | The shared tools: notation (`"E5:3 B4:1 \| B5:4"`), chords (`Emadd9`, `Cmaj7`, `Dsus2`...), tracks, MIDI, the render |
 | `mix.py` | The mixer: each track's level, pan, EQ, gate, tape stop, sidechain ducking (`duck: { by: 'dr', db: 6 }`) and stereo width (`width: 0.45`), one hall (no lows sent into it), glue compression on the mix, a stem per layer |
 | `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse, the drone, the machine arpeggio, doom, electronic drums, a sliding reese bass |
-| `vst.py` | Plays a track through a VST3 instrument, headless (pedalboard): Surge XT and its 3,500 patches, by name. A track `{ synth: 'Surge XT', patch: 'Basses/Bass 3' }` |
+| `vst.py` | Plays a track through a VST3 instrument, headless (pedalboard): Surge XT and its 3,500 patches by name (`{ synth: 'Surge XT', patch: 'Basses/Bass 3' }`), and Spitfire's BBC SO Discover by instrument and technique (`{ synth: 'BBC Symphony Orchestra', patch: 'Celli/Short Spiccato' }`; installed by hand) |
 | `kits.py` | Drum kits (808, club, industrial) as .sfz from TidalCycles' Dirt-Samples: `{ sfz: 'dirt-samples/kits/club.sfz' }`; a sampled Rhodes: `{ sfz: 'jrhodes3c/jRhodes3c-looped-flac-sfz/_jRhodes-stereo-looped.sfz' }` |
 | (bank) | The Salamander grand piano (CC-BY 3.0, Alexander Holm): `{ sfz: 'salamander/Salamander Grand Piano V3.sfz' }`, in place of the General MIDI piano |
 | `audition.py` | Plays candidate Surge XT patches one after another (a phrase per role, equal loudness, harsh ones dropped by brightness) for the user to pick by ear |
