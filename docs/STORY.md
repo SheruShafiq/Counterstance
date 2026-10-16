@@ -20,6 +20,19 @@
 
 **Environment rebuild, 2026-10-03 (CS-185).** The user rejected the dark, non-destructible locations and asked for beautiful, reactive environments designed around the movement and the canon. `ENVIRONMENTS.md` records how the ten rebuilt spaces use the storyboard. Warm chapel, working garage, industrial shielding, abandoned honeymoon pools and grounded departure hall retain their story roles. The destructible outer works are retired shielding; ordinary play does not enact the live-ring finale. No new plot decisions or changes to Project_0.
 
+### Open in the story (not decided; 2026-10-16)
+
+The user, on the docs sweep's six questions: "All those questions are open for me to I havent figured them out yet". Where the docs
+state one side of these (the storyboard, LORE, the timeline, PROJECT0), it is a draft, not a decision: build neither as settled, and
+bring them to the next story session.
+
+1. **Where the game and its tutorial start:** on the walk to the club, or inside the club fight (Storyboard.md says both; the montage is watched, FB-681). "No idea, havent figured it out yet."
+2. **How long the story runs:** one night (LORE) or about three days, wedding to day 4 (the storyboard). "No idea either."
+3. **The co-op duel:** a real fight between the players where the loser's hero dies (LORE 12), or only the embrace (Agreed 5). "Maybe? Idk?"
+4. **The finale's held prompt** (LORE 24.4: let go early and the reactor overloads): still in, or the storyboard's one clean cut. "Maybe?"
+5. **Vee's suit recorder surviving:** "still a proposal" (the storyboard's last scene states it).
+6. **Project_0's three canon lines** (PROJECT0 §8's survivor reaching Earth, §7's "true sentences", §7's chapel core): "Hold it till it's setteled". PROJECT0 stays as it is.
+
 ### Agreed
 
 1. **Vee has the swords, Clyde the guns** (LORE 17 stands). The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it."

@@ -4,6 +4,18 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-16 (chat): the docs sweep's six story questions, all open (QUESTIONS 169-174)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-892 | "No idea, havent figured it out yet" (where the tutorial starts, Q174) | **open** STORY v5, "Open in the story" |
+| FB-893 | "No idea either" (one night or three days, Q173) | **open** STORY v5, "Open in the story" |
+| FB-894 | "Maybe? Idk?" (the co-op duel as a real fight, Q172) | **open** STORY v5, "Open in the story" |
+| FB-895 | "Maybe?" (the finale's held prompt, Q171) | **open** STORY v5, "Open in the story" |
+| FB-896 | "still a proposal" (Vee's suit recorder, Q170) | **noted** a proposal, not canon; STORY v5, "Open in the story" |
+| FB-897 | "Hold it till it's setteled" (Project_0's three canon lines, Q169) | **held** PROJECT0 unchanged until the story settles; STORY v5, "Open in the story" |
+| FB-898 | "All those questions are open for me to I havent figured them out yet" | **done** QUESTIONS 169-174 moved out of Open into STORY v5's "Open in the story": no doc's version of them is a decision |
+
 ## 2026-10-16 (chat): the animation pass resumed (CS-238)
 
 | # | Feedback | Status |
