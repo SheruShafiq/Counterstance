@@ -14,3 +14,6 @@ dev/models/
 
 # the music tests' renders (dev/music/theme.mjs makes them again)
 dev/music/out/
+
+# python caches from dev/music/ (2026-10-16)
+__pycache__/

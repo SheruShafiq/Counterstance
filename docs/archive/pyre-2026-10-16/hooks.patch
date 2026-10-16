@@ -1,0 +1,247 @@
+# The Pyre's hooks: the disk against 7046709 at 21:25 on 2026-10-16, after Clyde's parry weight and the shafts had landed (git diff; the hair, parry and shaft lines are already in main).
+diff --git a/index.html b/index.html
+index 625dedd..5974dd2 100644
+--- a/index.html
++++ b/index.html
+@@ -478,6 +478,7 @@
+       <div class="set"><label for="s-shafts">Light shafts</label><div class="ctl"><input type="range" id="s-shafts" min="0" max="1" step="0.05"><output id="o-shafts"></output></div><p class="d">Beams of light through the rain from a heavy parry or a Counter's peak.</p></div>
+       <div class="set"><label for="s-shaftstyle">Light shafts look</label><div class="ctl"><input type="range" id="s-shaftstyle" min="0" max="2" step="1"><output id="o-shaftstyle"></output></div><p class="d">Screen: the old filter. Beams: soft cones of light in the world, cut by whoever stands in them. Blades: a few hard thin rays.</p></div>
+       <div class="set"><label for="s-beamshafts">Light shafts, in the world</label><div class="ctl"><input type="range" id="s-beamshafts" min="0" max="1.5" step="0.05"><output id="o-beamshafts"></output></div><p class="d">How bright the Beams and Blades are (the slider above is the old Screen ones').</p></div>
++      <div class="set"><label for="s-pyre">Pyre layers</label><div class="ctl"><input type="checkbox" id="s-pyre"></div><p class="d">Clyde's Pyre with every layer (ribbons, petals, scorch, smoke, sparks); off, the beam and its dark base alone.</p></div>
+       <div class="set"><label for="s-townglow">Town reflected light</label><div class="ctl"><input id="s-townglow" type="range" min="0" max="1.5" step="0.05"><output id="o-townglow"></output></div></div>
+       <div class="set"><label for="s-grain">Film grain</label><div class="ctl"><input type="range" id="s-grain" min="0" max="1" step="0.05"><output id="o-grain"></output></div><p class="d">A fine moving noise over the dark parts of the picture. Off by default.</p></div>
+       <div class="set"><label for="s-bodymarks">Lines on the heroes</label><div class="ctl"><input type="range" id="s-bodymarks" min="0" max="1.5" step="0.25"><output id="o-bodymarks"></output></div><p class="d">The traces on the suits: Clyde's circuit from his throat, Vee's marks. How bright (0% is off).</p></div>
+@@ -549,7 +550,7 @@
+   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
+-  const files = ['util', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'fightmusic', 'input', 'kernels', 'jobs', 'variant', 'time', 'render', 'fx', 'shafts', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'campaign', 'prologue', 'descent', 'viewer', 'news', 'whatsnew', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'desync', 'route', 'main'];
++  const files = ['util', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'fightmusic', 'input', 'kernels', 'jobs', 'variant', 'time', 'render', 'fx', 'pyre', 'shafts', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'campaign', 'prologue', 'descent', 'viewer', 'news', 'whatsnew', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'desync', 'route', 'main'];
+   const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
+   try { for (const f of files) await load(f); }
+   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }
+diff --git a/js/audio.js b/js/audio.js
+index 85363e1..d98e735 100644
+--- a/js/audio.js
++++ b/js/audio.js
+@@ -2096,6 +2096,11 @@ const Sound = (() => {
+   // not a smear; the howitzer, a cough of a shell and the shell's own burst (the 'blast')
+   function shotDouble() { const t = now(), B = bus2(0, { drive: 4.5, space: 0.32 }); snap({ t, gain: 1, dest: B }); snap({ t: t + 0.006, gain: 0.8, dest: B, bright: 0.8 }); crunch({ t, f: 260, d: 0.15, gain: 0.9, dest: B }); thump({ t, f: 40, from: 4.2, d: 0.5, gain: 0.85, dest: B }); sub({ f: 90, f2: 34, t, d: 0.35, gain: 0.35, dest: B }); grit({ t: t + 0.02, d: 0.16, n: 12, f: 2800, q: 4, gain: 0.13, dest: B, settle: false, spread: 0.8 }); slap({ t, src: B, gain: 0.55, times: [0.09, 0.21, 0.42] }); }
+   function shotDrum() { const t = now(), B = bus2(0, { drive: 3.5, space: 0.18 }); snap({ t, gain: 0.85, dest: B }); crunch({ t, f: 340, d: 0.07, gain: 0.7, dest: B }); thump({ t, f: 52, from: 3.5, d: 0.2, gain: 0.55, dest: B }); slap({ t, src: B, gain: 0.25, times: [0.07, 0.15] }); }
++  // the Pyre (pyre.js): the slug's cough, low and long, a ring in the barrel; the needle, a thin rising whine before it goes; the
++  // eruption, a crack and a deep drop, the roar of fire running up the column, its crackle, the air sucked up after it (bigger with k)
++  function shotPyre() { const t = now(), B = bus2(0, { drive: 4, space: 0.32 }); snap({ t, gain: 0.9, dest: B, bright: 0.6 }); thump({ t, f: 32, from: 5, d: 0.6, gain: 0.95, dest: B }); crunch({ t, f: 170, d: 0.16, gain: 0.7, dest: B }); modal({ t, mat: 'plate', pitch: 0.7, gain: 0.03, dest: B, damp: 0.25 }); slap({ t, src: B, gain: 0.45, times: [0.11, 0.26] }); }
++  function pyreNeedle(o = {}) { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 1.5, space: 0.35, world: true }); air({ t, d: 0.16, f0: 1800, f1: 7500, gain: 0.22, dest: B, cut: false }); tone({ type: 'sine', f: 900, f2: 3400, t, d: 0.15, gain: 0.05, dest: B }); }
++  function pyreErupt(o = {}) { const k = o.k || 1, t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 3.5, space: 0.45, world: true }); snap({ t, gain: 1, dest: B, bright: 1.6 }); thump({ t, f: 30, from: 5.5, d: 0.9 + 0.2 * k, gain: 0.85, dest: B }); sub({ f: 75, f2: 26, t, d: 0.9, gain: 0.45 + 0.1 * k, dest: B }); air({ t: t + 0.02, d: 1.1, f0: 180, f1: 1600, gain: 0.26, dest: B, cut: false }); crackle({ t: t + 0.05, d: 1.0, n: 34 + 8 * k, gain: 0.26, dest: B }); flange({ t, d: 1.2, f0: 160, f1: 2400, gain: 0.16, dest: B, shape: 'swell', buf: pink }); }
+   function shotHowitzer() { const t = now(), B = bus2(0, { drive: 4, space: 0.3 }); thump({ t, f: 36, from: 4.5, d: 0.5, gain: 0.9, dest: B }); crunch({ t, f: 200, d: 0.14, gain: 0.7, dest: B }); air({ t: t + 0.01, d: 0.14, f0: 300, f1: 1100, gain: 0.2, dest: B }); snap({ t, gain: 0.8, dest: B, bright: 0.7 }); slap({ t, src: B, gain: 0.45, times: [0.1, 0.24] }); }
+   // the blasts that move him: one fired behind him (the boost: the bang, and the rush of air past him), one under him (the jump: the
+   // bang, the roof's dust thrown off it, the air falling away below); the meathook (a heavy launcher's thunk, the line's whine, the bite)
+@@ -2282,7 +2287,7 @@ const Sound = (() => {
+     gunWhip: [() => swing({ power: 1.4 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); swish({ t, d: 0.14, f0: 300, f1: 1600, gain: 0.22, dest: B, edge: 0.2 }); cloth({ t, gain: 0.15, dest: B }); }],
+     whipHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.5 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.8, dest: B }); crunch({ t, f: 420, d: 0.06, gain: 0.5, dest: B }); modal({ t, mat: 'body', pitch: 0.9, gain: 0.5, dest: B }); modal({ t, mat: 'plate', pitch: 1.8, gain: 0.03, dest: B, damp: 0.4 }); thump({ t, f: 60, d: 0.15, gain: 0.3, dest: B, click: 0 }); }], // steel on bone
+     // (Clyde, the heavy: one voice in both sets, his own)
+-    shot_double: [shotDouble, shotDouble], shot_drum: [shotDrum, shotDrum], shot_howitzer: [shotHowitzer, shotHowitzer], blastBoost: [blastBoost, blastBoost], blastJump: [blastJump, blastJump], meathook: [meathookSnd, meathookSnd], chainRattle: [chainRattle, chainRattle], hookFire: [hookFire, hookFire], hookDry: [hookDry, hookDry], shellLoad: [shellLoad, shellLoad], shellBack: [shellBack, shellBack], pbCue: [pbCue, pbCue], leapLand: [leapLand, leapLand], spinCock: [spinCock, spinCock], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit], pChop: [pChop, pChop], pFlick: [pFlick, pFlick], pForearm: [pForearm, pForearm], pArm: [pArm, pArm], pKnee: [pKnee, pKnee], pElbow: [pElbow, pElbow], pKick: [pKick, pKick], pStamp: [pStamp, pStamp], pSlap: [pSlap, pSlap], pPalm: [pPalm, pPalm], pShove: [pShove, pShove], pMass: [pMass, pMass], neckCrack: [neckCrack, neckCrack], flipCock: [flipCock, flipCock], gunShoulder: [gunShoulder, gunShoulder], shoulderRoll: [shoulderRoll, shoulderRoll], gunTap: [gunTap, gunTap], gunCheck: [gunCheck, gunCheck],
++    shot_double: [shotDouble, shotDouble], shot_drum: [shotDrum, shotDrum], shot_howitzer: [shotHowitzer, shotHowitzer], shot_pyre: [shotPyre, shotPyre], pyreNeedle: [pyreNeedle, pyreNeedle], pyreErupt: [pyreErupt, pyreErupt], blastBoost: [blastBoost, blastBoost], blastJump: [blastJump, blastJump], meathook: [meathookSnd, meathookSnd], chainRattle: [chainRattle, chainRattle], hookFire: [hookFire, hookFire], hookDry: [hookDry, hookDry], shellLoad: [shellLoad, shellLoad], shellBack: [shellBack, shellBack], pbCue: [pbCue, pbCue], leapLand: [leapLand, leapLand], spinCock: [spinCock, spinCock], slideLaunch: [slideLaunch, slideLaunch], ramHit: [ramHit, ramHit], bootHit: [bootHit, bootHit], bodyHit: [bodyHit, bodyHit], bodyLand: [bodyLand, bodyLand], bodySplat: [bodySplat, bodySplat], slideHit: [slideHit, slideHit], pChop: [pChop, pChop], pFlick: [pFlick, pFlick], pForearm: [pForearm, pForearm], pArm: [pArm, pArm], pKnee: [pKnee, pKnee], pElbow: [pElbow, pElbow], pKick: [pKick, pKick], pStamp: [pStamp, pStamp], pSlap: [pSlap, pSlap], pPalm: [pPalm, pPalm], pShove: [pShove, pShove], pMass: [pMass, pMass], neckCrack: [neckCrack, neckCrack], flipCock: [flipCock, flipCock], gunShoulder: [gunShoulder, gunShoulder], shoulderRoll: [shoulderRoll, shoulderRoll], gunTap: [gunTap, gunTap], gunCheck: [gunCheck, gunCheck],
+     propLift: [propLift, propLift], propThrow: [propThrow, propThrow], propKick: [propKick, propKick], propHit: [propHit, propHit], hitTick: [hitTick, hitTick], headTick: [headTick, headTick], killTick: [killTick, killTick],
+     gunKick: [() => swing({ power: 1 }), () => { const t = now(), B = bus2(0, { drive: 0, space: 0.08 }); air({ t, d: 0.1, f0: 400, f1: 1500, gain: 0.22, dest: B }); cloth({ t, gain: 0.18, dest: B }); }],
+     kickHit: [(o) => slashHit({ pan: o.pan || 0, power: 1.8 }), (o) => { const t = now(), B = bus2((o.pan || 0) * 0.6, { drive: 2.5 }); snap({ t, gain: 0.5, dest: B }); thump({ t, f: 70, d: 0.2, gain: 0.45, dest: B }); modal({ t, mat: 'body', pitch: 0.75, gain: 0.55, dest: B }); }],
+@@ -2346,15 +2351,16 @@ const Sound = (() => {
+   // (2026-10-07, Clyde's parries by limb, layered under the ring, which sits at -6.8 dB peak without its shing: by peak (the rooftops'
+   // tail rules their LUFS): the chop -11.5, a bullet's flick -14.5, the forearm and the kick -9 to -10, the knee, the elbow and the stamp -7,
+   // the brute's arm and the slap -6 to -5 (the slap's burst out there in it), the shove that ends a strain -9)
+-  // (2026-10-16, Clyde's parry weight, report.mjs sheet: pMass −11.3 dB peak over the forearm's −15.1, so −4 to sit under his limb's sound)
++  // (2026-10-16, the Pyre and Clyde's parry weight, report.mjs sheet: shot_pyre −12.2 dB peak beside the howitzer's −14.2, so −2; pMass
++  // −11.3 over the forearm's −15.1, so −4 to sit under his limb's sound; the eruption −10.5 beside the Spree's pillar −11 and the needle −19.6, left as they are)
+   // CS-234, 2026-10-14: scrape/roll grains measured against the existing chips (-29.3 to -31.2 LUFS); target about -34.5 LUFS, below a collision.
+-  const TRIM = { pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
++  const TRIM = { shot_pyre: -2, pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+   let trimDb = 0;
+   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
+   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
+   // level 3's (approved as they are) play at 1.
+   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
+-  const OWN = new Set(['scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
++  const OWN = new Set(['scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'shot_pyre', 'pyreNeedle', 'pyreErupt', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
+   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
+   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,
+@@ -2368,7 +2374,7 @@ const Sound = (() => {
+   const q10 = (x) => Math.round(x * 10) / 10;
+   const big = (o, set) => (set === 'c' ? { big: !!o.big } : {}); // (only the old prop breaks get bigger)
+   const HOT = { scrape_wood: 0, scrape_clay: 0, scrape_metal: 0, scrape_tile: 0, scrape_stone: 0, roll_wood: 0, roll_clay: 0, roll_metal: 0, roll_tile: 0, roll_stone: 0, town_glass: 0, town_metal: 0, town_stone: 0, town_collapse: 0, town_pressure: 0, // the action → what its sound depends on besides the pan (applied live), in the set that's playing; 0 = nothing
+-    pistolShot: 0, breakerShot: 0, shot_akimbo: 0, shot_shotgun: 0, shot_double: 0, shot_drum: 0, shot_howitzer: 0, blastBoost: 0, shot_sniper: 0, shotgunPump: 0, sniperBolt: 0, dryFire: 0,
++    pistolShot: 0, breakerShot: 0, shot_akimbo: 0, shot_shotgun: 0, shot_double: 0, shot_drum: 0, shot_howitzer: 0, shot_pyre: 0, pyreNeedle: 0, pyreErupt: (o) => ({ k: Math.max(1, Math.min(3, Math.round(o.k || 1))) }), blastBoost: 0, shot_sniper: 0, shotgunPump: 0, sniperBolt: 0, dryFire: 0,
+     shotHit: 0, shotWall: 0, ricochet: 0, gunWhip: 0, whipHit: 0, gunKick: 0, kickHit: 0, // (the gun's own: always the new set, which ignores the power)
+     enemyStep: 0, enemyDash: 0, glintEnemy: (o) => ({ heavy: !!o.heavy }),
+     chip_wood: 0, chip_clay: 0, chip_metal: 0, chip_tile: 0, chip_stone: 0, break_stone: 0, break_wood: big, break_clay: big, break_metal: big, break_tile: big,
+@@ -2583,7 +2589,7 @@ const Sound = (() => {
+     }
+     return new Promise((res) => { bakeWait.push(res); pumpBakes(); });
+   }
+-  const GUN_SOUNDS = ['pistolShot', 'breakerShot', 'shot_akimbo', 'shot_shotgun', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'shot_sniper', 'shotgunPump', 'sniperBolt', 'dryFire', 'shotHit', 'shotWall', 'ricochet', 'gunWhip', 'whipHit', 'gunKick', 'kickHit'];
++  const GUN_SOUNDS = ['pistolShot', 'breakerShot', 'shot_akimbo', 'shot_shotgun', 'shot_double', 'shot_drum', 'shot_howitzer', 'shot_pyre', 'pyreNeedle', 'pyreErupt', 'blastBoost', 'shot_sniper', 'shotgunPump', 'sniperBolt', 'dryFire', 'shotHit', 'shotWall', 'ricochet', 'gunWhip', 'whipHit', 'gunKick', 'kickHit'];
+   const FIGHT_SOUNDS = ['enemyHit', 'enemyDeath', 'enemyBlock', 'enemySwing', 'enemyStep', 'enemyDash', 'glintEnemy', 'chip_stone', 'chip_tile', 'break_wood', 'break_clay', 'break_tile'];
+   function _takes(key) { const B = baked.get(key); return B && B.takes; }
+   function _bakeList() { const o = []; for (const [k, B] of baked) o.push([k, B.state, B.takes ? +Math.max(...B.takes.map((T) => T.dur)).toFixed(2) : 0, B.takes ? B.takes[0].parts.map((p) => p.p + (p.buf ? '' : '~')).join('') : '']); return o; }
+diff --git a/js/clyde.js b/js/clyde.js
+index 7528b76..a193eae 100644
+--- a/js/clyde.js
++++ b/js/clyde.js
+@@ -31,8 +31,12 @@ Object.assign(GUN_LADDER, {
+   double: { name: 'DOUBLE BARREL', at: 'gunShotgun', mag: 8, reload: 1.5, reloadK: 1.1, rate: [0.62, 0.42], dmg: [9, 13], pellets: 9, spread: 0.17, color: '#ffd28a', snd: 'shot_double' },
+   drum: { name: 'DRUM', at: 'gunSniper', mag: 24, reload: 1.8, reloadK: 1.3, rate: [0.15, 0.1], dmg: [6, 8], pellets: 6, spread: 0.09, color: '#ff9a5a', snd: 'shot_drum', auto: true },
+   howitzer: { name: 'HOWITZER', at: 'gunCannon', mag: 6, reload: 1.7, reloadK: 1.2, rate: [0.7, 0.5], dmg: [12, 16], pellets: 5, spread: 0.06, color: '#ff6a3a', snd: 'shot_howitzer', blast: 4.4 },
++  // the Pyre (the user, 2026-10-16: "make him a new shotgun as one of this levels that is strong enough to need fx work of this level"):
++  // a slug that plants where it lands and a pillar of fire erupts there a beat later (pyre.js), throwing everyone in it up and holding
++  // them there. Localhost only until it's approved (rule 15)
++  pyre: { name: 'PYRE', at: 'gunPyre', mag: 4, reload: 1.9, reloadK: 1.3, rate: [0.9, 0.9], dmg: [14, 14], pellets: 3, spread: 0.03, color: '#ff3a2a', snd: 'shot_pyre', pyre: true },
+ });
+-const SHOT_LADDER = ['pump', 'double', 'drum', 'howitzer'];
++const SHOT_LADDER = DEV_HOST ? ['pump', 'double', 'drum', 'howitzer', 'pyre'] : ['pump', 'double', 'drum', 'howitzer'];
+ // his Counters: Vee's four Weight rungs pick one of his three (the Spree from the Release's, the Dome from Thunderclap's, the Sun Gun
+ // from the Star's); tint: the charge's colours
+ const GUN_COUNTERS = { release: 'spree', kagura: 'spree', thunder: 'dome', star: 'sun' };
+@@ -62,6 +66,7 @@ const Gun = {
+       double: g([C(0.026, 0.026, 0.56, metal, -0.03, 0.24, 0.04), C(0.026, 0.026, 0.56, metal, 0.03, 0.24, 0.04), C(0.05, 0.05, 0.16, dark, 0, 0.02, 0.02), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.36, 0.012, glow('#ffd28a'), 0, 0.24, 0.07)]),
+       drum: g([C(0.03, 0.03, 0.58, metal, 0, 0.25, 0.04), C(0.09, 0.09, 0.08, dark, 0, 0.06, -0.06, 14), B(0.05, 0.3, 0.07, dark, 0, -0.16, 0), B(0.008, 0.4, 0.012, glow('#ff9a5a'), 0.03, 0.25, 0.05)]),
+       howitzer: g([C(0.06, 0.07, 0.48, metal, 0, 0.2, 0.05, 14), C(0.075, 0.075, 0.04, glow('#ff6a3a'), 0, 0.42, 0.05, 14), C(0.05, 0.05, 0.14, dark, 0, -0.02, 0.0), B(0.05, 0.28, 0.08, dark, 0, -0.17, 0)]),
++      pyre: g([C(0.04, 0.046, 0.66, metal, 0, 0.28, 0.04, 12), C(0.05, 0.05, 0.03, glow('#ff3a2a'), 0, 0.6, 0.04, 12), C(0.05, 0.05, 0.03, glow('#ff3a2a'), 0, 0.5, 0.04, 12), C(0.055, 0.055, 0.16, dark, 0, 0.04, 0.02), B(0.05, 0.3, 0.08, dark, 0, -0.17, 0), B(0.008, 0.5, 0.012, glow('#ff7a3a'), 0.036, 0.3, 0.05)]), // (a long heavy barrel, two hot bands at its mouth)
+       sniper: g([C(0.016, 0.02, 0.95, metal, 0, 0.42, 0.04), C(0.03, 0.03, 0.26, dark, 0, 0.12, 0.1), B(0.05, 0.36, 0.08, dark, 0, -0.18, 0), B(0.006, 0.6, 0.01, glow('#ff3a55'), 0.024, 0.32, 0.05)]),
+       smgR: g([B(0.045, 0.24, 0.06, metal, 0, 0.08, 0.03), B(0.03, 0.04, 0.14, dark, 0, 0.0, -0.06), B(0.025, 0.12, 0.03, dark, 0, 0.1, -0.06), B(0.006, 0.16, 0.01, glow('#bfe8ff'), 0.024, 0.08, 0.04)]),
+       smgL: g([B(0.045, 0.24, 0.06, metal, 0, 0.08, 0.03), B(0.03, 0.04, 0.14, dark, 0, 0.0, -0.06), B(0.025, 0.12, 0.03, dark, 0, 0.1, -0.06), B(0.006, 0.16, 0.01, glow('#bfe8ff'), 0.024, 0.08, 0.04)]),
+@@ -81,9 +86,9 @@ const Gun = {
+     akimbo: { rR: 0.3, aR: 30, yR: -0.42, bY: 8, bP: -36, bR: 90, rL: 0.3, aL: -30, yL: -0.42, lY: -8, lP: -36, grip: 0 },
+     cannon: { rR: 0.3, aR: 22, yR: -0.32, bY: 4, bP: 0, bR: 90, rL: 0.38, aL: -18, yL: -0.26, grip: 0 },
+   },
+-  AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN' },
++  AIMP: { pistol: 'C_AIM', shotgun: 'G_SHOTGUN', sniper: 'G_SNIPER', akimbo: 'G_AKIMBO', cannon: 'G_CANNON', pump: 'G_SHOTGUN', double: 'G_SHOTGUN', drum: 'G_SHOTGUN', howitzer: 'G_SHOTGUN', pyre: 'G_SHOTGUN' },
+   ARMS: ['rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'lY', 'lP', 'grip', 'eR', 'eL'],
+-  LONG_HANDS: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer']), // (the long guns his left hand works: racked, loaded, reloaded)
++  LONG_HANDS: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'pyre']), // (the long guns his left hand works: racked, loaded, reloaded)
+   // what his hands do (dress.js HAND_SHAPES; the user, 2026-10-08: "his hands are just wide open at all times ... make sure his fingers
+   // positioning and bends make sense"): -1 flat, 0 relaxed, 1 a fist, for a hand that isn't holding the gun. The left: a knife-hand to chop,
+   // slap or take a beam on, a fist behind a forearm, a shoulder or an elbow; round the pump to rack it or load; closed as he runs, loosely
+@@ -175,7 +180,7 @@ const Gun = {
+     else { p.rR = Math.hypot(hf, hr); p.aR = Math.atan2(hr, hf); p.yR = hu; p.bY = yaw; p.bP = pitch; }
+   },
+   // which models show for a form, and which hand each sits in
+-  shown(form) { return form === 'shotgun' || form === 'pump' ? ['shotgun'] : form === 'double' || form === 'drum' || form === 'howitzer' ? [form] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
++  shown(form) { return form === 'shotgun' || form === 'pump' ? ['shotgun'] : form === 'double' || form === 'drum' || form === 'howitzer' || form === 'pyre' ? [form] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
+   place(ent, form) {
+     const fig = ent.fig, J = ent.J; if (!fig || !J) return;
+     const guns = this.build(fig), on = ent.hero === 'clyde' && fig.group.visible !== false, show = on ? this.shown(form) : [];
+@@ -239,7 +244,7 @@ const Gun = {
+     return G.aimHit;
+   },
+   aim(P) { return (P.gun && P.gun.aimHit) || this.aimRay(P); },
+-  muzzle(P, left = false) { const J = P.J, h = left ? J.haL : J.haR, d = left ? J.lDir : J.bDir, f = this.held(P.gun), L = f === 'sniper' ? 0.85 : f === 'shotgun' || f === 'pump' || f === 'drum' ? 0.6 : f === 'double' ? 0.54 : f === 'howitzer' ? 0.45 : f === 'cannon' ? 0.65 : 0.28; return [h.x + d.x * L, h.y + d.y * L, h.z + d.z * L]; },
++  muzzle(P, left = false) { const J = P.J, h = left ? J.haL : J.haR, d = left ? J.lDir : J.bDir, f = this.held(P.gun), L = f === 'sniper' ? 0.85 : f === 'shotgun' || f === 'pump' || f === 'drum' ? 0.6 : f === 'double' ? 0.54 : f === 'howitzer' ? 0.45 : f === 'pyre' ? 0.62 : f === 'cannon' ? 0.65 : 0.28; return [h.x + d.x * L, h.y + d.y * L, h.z + d.z * L]; },
+ 
+   // ── the frame: input, timers, the body turned to its aim ──
+   update(P, dt) {
+@@ -285,6 +290,7 @@ const Gun = {
+     for (let i = 0; i < np; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (1 + 0.1 * (k - k0)) * (i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: gb, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0, throwK: tk }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
+     if (f === 'pump') { Sound.say('shotgunPump'); G.rackAt = P.time; } // (and his left hand racks it: Gun.pose)
+     if (S.blast && near < 40) Heavy.burst(P, hx, hy, hz, S.blast * Math.sqrt(k / k0), brk);
++    if (S.pyre) { let px = hx, py = hy, pz = hz; if (!(near < 40)) { const m = this.muzzle(P), a = this.aim(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1; px = m[0] + dx / L * 30; pz = m[2] + dz / L * 30; py = m[1]; } const gy = World.groundAt(px, pz, py + 2); Pyre.erupt(P, px, Number.isFinite(gy) ? gy : py - 1, pz, k, brk); } // (nothing in the way: it plants 30 m out)
+     if (P.heavy && near < 3.2 && P.state !== 'thrust') { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dz = a.z - m[2], L = Math.hypot(dx, dz) || 1, kb = (f === 'double' ? 1.7 : 1.1) * Math.sqrt(k / k0); P.vx -= dx / L * kb; P.vz -= dz / L * kb; } // the kick of it at point blank, half what it was (the user, 2026-10-13: "his default shots make no sense that they propell him that much"; 2.2 to 3.4 m/s a shot; a quarter left him so close his muzzle went past them and the drum lost a third of its damage)
+     if (P.heavy && n >= 2) { const a = this.aim(P), m = this.muzzle(P), dx = a.x - m[0], dy = a.y - m[1], dz = a.z - m[2], L = Math.hypot(dx, dy, dz) || 1; Heavy.oomph(P, m, dx / L, dy / L, dz / L, Math.sqrt(k / k0) * 1.25); } // a shot charged by holding (n shells loaded, not the double's two barrels): its moment (heavy.js oomph)
+   },
+@@ -343,7 +349,7 @@ const Gun = {
+     if (!silent) Sound.say(breaker ? 'breakerShot' : (kit && GUN_LADDER[kit].snd) || SHOT_SND[form] || 'pistolShot', { pan: 0 });
+     // the kick back up the arm (Gun.pose adds it to the held aim), the camera along the shot (once a blast, not once a pellet)
+     if (!move) G.aimT = 0.7; if (left) G.kickL = 1; else { G.kick = crand(0.8, 1.25); G.kickJ = crand(-1, 1); } // (each shot's kick a little its own: how hard, which way the muzzle climbs, 2026-10-07)
+-    if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { double: 3.2, drum: 0.8, howitzer: 3 }[kit] || { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { double: 0.42, drum: 0.08, howitzer: 0.4 }[kit] ?? ({ shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0); if (tr) Cam.addTrauma(tr); }
++    if (!silent) { Cam.kickDir(-dx, 0.2, -dz, breaker ? 0.9 : { double: 3.2, drum: 0.8, howitzer: 3, pyre: 2.6 }[kit] || { shotgun: 2.4, sniper: 1.4, dome: 0.12, spree: 0.1 }[form] || 0.3); const tr = breaker ? 0.15 : { double: 0.42, drum: 0.08, howitzer: 0.4, pyre: 0.3 }[kit] ?? ({ shotgun: 0.3, sniper: 0.15, dome: 0.02 }[form] || 0); if (tr) Cam.addTrauma(tr); }
+     return { end, ex, ey, ez };
+   },
+   lightHit(e) { // a round from a stream landing: the body's reaction, no hit-stop on the world
+diff --git a/js/fx.js b/js/fx.js
+index 3bf1af0..f8c6afc 100644
+--- a/js/fx.js
++++ b/js/fx.js
+@@ -110,7 +110,7 @@ const FX = {
+     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
+     R.fxGroup.add(this.ghostMesh);
+   },
+-  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
++  reset() { if (typeof Pyre !== 'undefined') Pyre.reset(); if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+ 
+   // ── emitters ────────────────────────────────────────────────────────────
+   p(o) { this.list.push(o); return o; },
+@@ -318,6 +318,7 @@ const FX = {
+ 
+   // ── simulation ──────────────────────────────────────────────────────────
+   update(dt, dtReal = 0) {
++    if (typeof Pyre !== 'undefined') Pyre.update(dt, dtReal); // (pyre.js: Clyde's pillar, its layers)
+     const L = this.list;
+     let heat = 0, hx = 0, hy = 0, hz = 0;
+     for (let i = L.length - 1; i >= 0; i--) {
+diff --git a/js/heavy.js b/js/heavy.js
+index 2ca86c1..81d68f0 100644
+--- a/js/heavy.js
++++ b/js/heavy.js
+@@ -616,7 +616,7 @@ const Heavy = {
+   muzzle(m, form, brk) { if (FX.dark > 0) return; FX.keyLight(m[0], m[1], m[2], (brk ? 0.95 : { shotgun: 1.05, sniper: 0.9, dome: 0.3, spree: 0.3 }[form] || 0.6) * Settings.get('flashes'), '#ffcf98'); }, // a parry's dark stays dark (rule 3)
+   shotThrow(form, brk, dx, dz, dist, K0 = 1) {
+     if (brk) return [dx * 9, 3, dz * 9];
+-    const near = clamp01(1 - (dist - 6) / 8), K = { shotgun: 1.6, pump: 1.6, double: 1.8, drum: 0.9, howitzer: 1.2 }[form]; // a pellet's share: a blast's add up close in (the double's eighteen, the drum's six again and again: a juggle)
++    const near = clamp01(1 - (dist - 6) / 8), K = { shotgun: 1.6, pump: 1.6, double: 1.8, drum: 0.9, howitzer: 1.2, pyre: 1.4 }[form]; // a pellet's share: a blast's add up close in (the double's eighteen, the drum's six again and again: a juggle)
+     if (K) { const k = K * near * K0; return [dx * k, 0.5 * k, dz * k]; } // (K0: a loaded blast's pellets each a little less, so the throw grows as the root of its shells)
+     if (form === 'sniper') return [dx * 10, 3, dz * 10];
+     if (form === 'dome' || form === 'spree') return [dx * 0.6, 0.2, dz * 0.6];
+diff --git a/js/input.js b/js/input.js
+index b17a9b1..3a0162b 100644
+--- a/js/input.js
++++ b/js/input.js
+@@ -251,7 +251,7 @@ const Settings = {
+   ns: 'settings', key: 'settings_v1', local: SETTINGS_LOCAL, file: null, def: null, // (DefaultsSync; DEFAULTS are the code's own)
+   DEFAULTS: {
+     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
+-    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, groundShadow: false, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, shaftStyle: DEV_HOST ? 1 : 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
++    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, groundShadow: false, killFinale: true, strainFx: true, motionFx: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, shafts: 1, shaftStyle: DEV_HOST ? 1 : 0, beamShafts: 1, pyreFx: true, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+     touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.8, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
+   },
+   v: null,
+@@ -290,7 +290,7 @@ const Tune = {
+     healMult: 1,        // × the health that Heal gives per Weight
+     // Clyde's gun (the user, 2026-10-03: "10 parries gives u a shotgun ... at 30 it auto upgrades to next level"): the rung each form
+     // starts at (a rung per parry; a hit takes off the Weight it cost), and the rung where the last one stops getting better
+-    gunShotgun: 10, gunSniper: 30, gunCannon: 50, gunTop: 80,
++    gunShotgun: 10, gunSniper: 30, gunCannon: 50, gunTop: 80, gunPyre: 80, // (gunPyre: the Pyre, localhost only: the top rung, at its best from the start)
+     // Clyde, the shotgun (heavy.js; the user, 2026-10-07): an empty gun's held blast keeps loading shells for Weight ("4 or 5 weight per
+     // shell"); the reload, long on purpose ("Make the reload a punishment"), the pump's in seconds (the others a little longer)
+     shellWeight: 4, shellReload: 3.6,
+diff --git a/js/menu.js b/js/menu.js
+index d51067f..bc0678c 100644
+--- a/js/menu.js
++++ b/js/menu.js
+@@ -279,7 +279,7 @@ const Menu = {
+     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
+     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
+     check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
+-    check('ink', 'inkFrames'); check('shadow', 'groundShadow'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('shaftstyle', 'shaftStyle', (v) => ['Screen (old)', 'Beams', 'Blades'][Math.round(v)] || ''); range('beamshafts', 'beamShafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
++    check('ink', 'inkFrames'); check('shadow', 'groundShadow'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('shafts', 'shafts', pct); range('shaftstyle', 'shaftStyle', (v) => ['Screen (old)', 'Beams', 'Blades'][Math.round(v)] || ''); range('beamshafts', 'beamShafts', pct); check('pyre', 'pyreFx'); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
+     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
+     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
+diff --git a/js/preview.js b/js/preview.js
+index 73c6431..36a6207 100644
+--- a/js/preview.js
++++ b/js/preview.js
+@@ -35,6 +35,7 @@ const PV_ROWS = {
+   's-shafts': ['hero', 'shafts', 'A flash in the dark: the light shafts it throws.'],
+   's-shaftstyle': ['hero', 'shafts', 'A flash in the dark: the light shafts it throws.'],
+   's-beamshafts': ['hero', 'shafts', 'A flash in the dark: the light shafts it throws.'],
++  's-pyre': ['hero', 'pyre', 'Clyde\'s Pyre: every layer, or the beam and its dark base alone.'],
+   's-bodymarks': ['close', null, 'Up close: the lines on the hero\'s body.'],
+   's-decals': ['low', 'crack', 'The roof under a blow: the marks it keeps.'],
+   's-motion': ['hero', 'hit', 'A big hit: the zoom blur and the colour split.'],
+@@ -147,6 +148,7 @@ const Preview = {
+         if (k === 'hit') { dmgNumber(e, 20 + Math.round(crand(0, 40)), 'slash', false, null); Time.freeze(0.06); Cam.addTrauma(0.35); FX.zoomBlur(tx, P.y + 1.1, tz, 0.3); FX.chroma = Math.max(FX.chroma, 0.9); FX.burst(tx, P.y + 1.1, tz, 14, { dir: [fy, 0.3, fz], spread: 0.6, speed: [3, 9], colors: ['#ffffff', COL.gold], life: [0.1, 0.3] }); FX.slashLine(tx - fz * 0.8, P.y + 1.6, tz + fy * 0.8, tx + fz * 0.8, P.y + 0.6, tz - fy * 0.8, { color: '#ffffff', width: 0.06, life: 0.15 }); }
+         else { HUD.anim.hurtT = 1; HUD.anim.shake = 0.8; FX.redFlash = Math.max(FX.redFlash, 0.6); Cam.addTrauma(0.4); if (Settings.get('playerNums') !== false) FX.text(P.x, P.y + 2.3, P.z, String(12 + Math.round(crand(0, 18))), { size: 22, color: '#ff4a5a', life: 1, num: true }); }
+       }
++      else if (k === 'pyre') { FX.pyre(P.x + fy * 6, P.y, P.z + fz * 6, 2); }
+       else if (k === 'shafts') { FX.blackout(0.4); FX.shafts(x, y, z, 1.2, '#fff2dc'); FX.keyLight(x, y, z, 1.4, '#fff2dc'); }
+       else if (k === 'strain') { FX.ring(P.x, P.y + 0.05, P.z, 0.3, 2.4, { color: COL.gold, life: 0.4, thick: 0.08, ground: true }); FX.zoomBlur(P.x, P.y + 1, P.z, 0.2); }
+       else if (k === 'crack') { const cx = P.x + fy * 2.2, cz = P.z + fz * 2.2; if (P.groundCracks) P.groundCracks(cx, P.y, cz, 6, 2.2, { color: COL.gold, width: 0.05 }); FX.dust(cx, P.y, cz, 14, { speed: 4 }); FX.chips && FX.chips(cx, P.y, cz, { dir: [0, 1, 0], n: 10, speed: [2, 7], size: [0.02, 0.06] }); Cam.addTrauma(0.3); }
