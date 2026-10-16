@@ -500,6 +500,7 @@ const Snd = (() => {
     sub.frequency.setTargetAtTime(N(CH[name][0]), t, 1.5); // the chord's root (an octave lower sat near 22 Hz: no speaker plays it, and it ate the headroom)
   }
   const on = () => ac && ac.state === 'running' && !muted;
+  let skips = 0; // (a skip voids the opening's late timers: the bloom's chord)
   // the braam: detuned saws on a root, its octaves and fifth, through a shaper; a filter that opens fast and closes slow; a sub that drops;
   // a blast of brown noise. Low roots only (2026-10-07: the arrival's high shimmer was "a little annoying how long it goes and how high it is")
   function braam(t, root, level = 0.34, len = 7, bend = 1) {
@@ -526,7 +527,7 @@ const Snd = (() => {
     bloom() { this.bloomed = true; if (!on()) return 0; const t0 = ac.currentTime, t = t0 + 0.32, root = N(CH.whole[0]); // a beat of near-silence before the hit: weight is contrast
       chord.out.gain.setTargetAtTime(0.004, t0, 0.05); lin(sub.g, 0, t0, 0.05);
       braam(t, root, 0.34, 7);
-      setTimeout(() => { setChord('whole', 2.5, 0.15); chord.lp.frequency.setTargetAtTime(set === 'abyss' ? 1200 : 3200, ac.currentTime, 1); lin(sub.g, 0.1, ac.currentTime, 1.5); }, 320);
+      const g0 = skips; setTimeout(() => { if (skips !== g0) return; setChord('whole', 2.5, 0.15); chord.lp.frequency.setTargetAtTime(set === 'abyss' ? 1200 : 3200, ac.currentTime, 1); lin(sub.g, 0.1, ac.currentTime, 1.5); }, 320);
       mstop('pull', 3); mplay('wide', t0); return 0; }, // (the wide's piece carries the beat of near-silence itself)
     key(k = 1) { if (!on()) return; const t = ac.currentTime + 0.005, n = src(white), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + Math.random() * 1400; bp.Q.value = 1.1; const g = ac.createGain(); n.connect(bp); bp.connect(g); g.connect(dry); env(g, t, 0.001, 0.18 * k, 0.03); n.start(t, Math.random()); n.stop(t + 0.06);
       const o = mkOsc('sine', 140 + Math.random() * 30), g2 = ac.createGain(); o.frequency.exponentialRampToValueAtTime(70, t + 0.05); o.connect(g2); g2.connect(dry); g2.connect(wet); env(g2, t, 0.002, 0.3 * k, 0.07); o.start(t); o.stop(t + 0.12); },
@@ -546,7 +547,7 @@ const Snd = (() => {
       setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2);
       mstop(null, 0.3); mplay('menu', t + 1.4, { loop: true, fade: 2.5 }); }, // the hit alone, then the menu's loop
     // a skip: everything out in a few hundredths, the hall left to ring under the cut; the arrival's hit follows
-    skip() { if (!on()) return; const t = ac.currentTime; for (const g of live.splice(0)) { const p = g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, 0.03); }
+    skip() { skips++; if (!on()) return; const t = ac.currentTime; for (const g of live.splice(0)) { const p = g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, 0.03); }
       for (const g of [beam, sub.g, flightV.g, flightV.rg, flightV.agn, chord.out]) lin(g, 0, t, 0.03); mstop(null, 0.09); },
     update() {},
   };
@@ -627,7 +628,7 @@ function stampBuild() { const b = root.getElementById('bid'); if (b && typeof bu
 function reset() { stampBuild(); state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
 function boot() { if (state !== 'boot') return; stampBuild(); Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = seen.get() ? 1 : 0; Snd.key(1); }
 // (localhost: the check's handle on the opening's clock, dev/checks.js titleSkip; the harness stubs requestAnimationFrame, so T is aged by hand)
-if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting, hint: +hint.style.opacity }), age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },
+if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting, hint: +hint.style.opacity }), snd: Snd, age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },
   restart(toBoot) { cutting = false; clearTimeout(hintT); hint.style.opacity = 0; ui.cut.classList.remove('on'); reset(); if (toBoot) { state = 'boot'; ui.boot.classList.remove('gone'); } } };
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 
@@ -709,7 +710,7 @@ function frame(now) {
   // waiting on the key, the opening's first frame lives on: Earth turning, its beam, the city lights (2026-10-07: "an endless shot of earth
   // until u hit start"); the key starts the pull-back from exactly here
   if (state === 'pull' || state === 'wide' || state === 'boot') {
-    if (state !== 'boot') T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
+    if (state !== 'boot' && !cutting) T += dt; const u = clamp01(T / PULL); if (u >= 1) state = 'wide';
     rate = pullRate(u);
     tailA = tailK = sm(0.6, 1, u);
     YEAR += dt * rate; helio(P.earth.el, YEAR, P.earth.g.position); // Earth moved first, then the camera placed on it (it was the other
@@ -717,9 +718,12 @@ function frame(now) {
     const e = P.earth.g.position, away = e.clone().normalize(), dirE = away.clone().addScaledVector(new V3(0, 1, 0), 0.32).addScaledVector(new V3().crossVectors(away, new V3(0, 1, 0)).normalize(), 0.42).normalize();
     const k = easeIO(u), dist = D0 * Math.pow(WIDE[2] / D0, k), s = sm(0.08, 1, dist / Math.max(1e-9, wideLook.distanceTo(e))), dir = dirE.clone().lerp(wideDir, sm(0.15, 1, u)).normalize(); // the look point moves only once the view is wide enough to hold the move
     camLook.copy(e).lerp(wideLook, s); camPos.copy(camLook).addScaledVector(dir, dist);
-    if (state === 'wide' && T > PULL + HOLD && !STILL) { go(); }
+    if (state === 'wide' && T > PULL + HOLD && !STILL && !cutting) { go(); }
     else if (state === 'wide') { const a = Math.sin((T - PULL) * 0.05) * 0.05; camPos.copy(wideLook).addScaledVector(wideDir.clone().applyAxisAngle(new V3(0, 1, 0), a), WIDE[2]); }
-    active = 1; Snd.scene(1 - sm(0.02, 0.3, u), u, state === 'wide' && !Snd.bloomed ? Snd.bloom() : 0);
+    // (not under a skip's cut: the opening's frames ran on for its 200 ms and a skip just before 16 s or 25 s fired the bloom's or the
+    // jump's braam beside the arrival's, two hits on the menu; the user, 2026-10-16: "rarely, but I hear two generic either spawning or
+    // hitting sfx upon reaching the menu"; dev/scenarios/title-skip-sounds.js)
+    active = 1; if (!cutting) Snd.scene(1 - sm(0.02, 0.3, u), u, state === 'wide' && !Snd.bloomed ? Snd.bloom() : 0);
   } else if (state === 'fly' || state === 'menu') {
     // one move, start to finish (it was two, the first ending at a standstill and the second starting at speed: the jump). Distances
     // ease in log space; the hand-over to Pluto's scene happens at 20000 Pluto radii, where Pluto is a dot in both
@@ -754,7 +758,7 @@ function frame(now) {
       for (const o of PL) { const k = pre ? 0 : !pull ? 1 : o.k === 'earth' ? t0 : t0 * sm(0.6, 1.4, dS / Math.max(o.el[0], 1.5)); P[o.k].ol.material.opacity = P[o.k].ol0 * vis * k; } } cam.position.copy(camPos); cam.lookAt(camLook);
     sunHalo.material.opacity = 0.12 * sm(0.002, 0.05, cam.position.length());
     sky.position.copy(cam.position); rp.scene = scene; rp.camera = cam;
-    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : vis; if (show > 0.05 && !Snd.labelled) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => Snd.tick(1700 - j * 80, 0.25), j * 110)); } // labels and the heading, once the system is in view
+    const show = (state === 'wide' || state === 'pull') ? sm(0.75, 1, T / PULL) : vis; if (show > 0.05 && !Snd.labelled && !cutting) { Snd.labelled = true; labels.forEach((l, j) => setTimeout(() => { if (!cutting && state !== 'menu') Snd.tick(1700 - j * 80, 0.25); }, j * 110)); } // labels and the heading, once the system is in view
     for (const l of labels) { const pp = P[l.o.k].g.position, v = pp.clone().project(cam); l.s.textContent = `r = ${pp.length().toFixed(pp.length() < 2 ? 2 : 1)} au`; l.d.style.opacity = show; l.d.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; l.d.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; const corner = v.x < -0.45 && v.y > 0.45; l.d.style.transform = v.x > 0.6 ? 'translate(calc(-100% - 8px), -50%)' : corner ? 'translate(8px, 70%)' : ''; l.d.style.textAlign = v.x > 0.6 ? 'right' : ''; } // near the right edge the label goes left; under the readouts it drops below its point // near the right edge, the label goes on the left
     { const v = HEAD.clone().multiplyScalar(14).project(cam); headLab.style.opacity = show; headLab.style.left = (v.x * 0.5 + 0.5) * innerWidth + 'px'; headLab.style.top = (-v.y * 0.5 + 0.5) * innerHeight + 'px'; }
   } else { rp.scene = scene2; rp.camera = cam2; for (const l of labels) l.d.style.opacity = 0; headLab.style.opacity = 0; }

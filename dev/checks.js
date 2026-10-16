@@ -78,6 +78,22 @@ check('titleSkip', () => {
   return { ok: !bad.length, detail: bad.length ? bad.join('; ') : 'first visit held with the hint (key, Esc, tap), it fades; second visit skips (key, tap); the setting skips; 0.5 s held' };
 });
 
+// After a skip, in the 2 s that follow, nothing sounds but the arrival (its hit, the terminal's key, the approach's drone settling): the
+// opening's frames ran on under the skip's 200 ms cut and a skip just before the bloom (16 s) or the jump (25 s) fired a second braam (the
+// user, 2026-10-16: "rarely, but I hear two generic either spawning or hitting sfx upon reaching the menu"; FB-931)
+check('titleSkipQuiet', () => {
+  const P = window.__titleIntro; if (!Title.on || !P) return { ok: 'warn', detail: 'no title here (WebGL or not localhost)' };
+  const OK = new Set(['skip', 'arrive', 'key', 'update', 'flight']), heard = [], S = P.snd, orig = {};
+  for (const k of Object.keys(S)) if (typeof S[k] === 'function') { orig[k] = S[k]; S[k] = function (...a) { heard.push(k); return orig[k].apply(this, a); }; }
+  const was = Settings.v.skipIntro, bad = [], step = (sec) => { for (let i = 0; i < Math.round(sec * 60); i++) { __run(1 / 60); P.draw(1); } };
+  try { Settings.v.skipIntro = false; if (!Title.covers()) { Game.toTitle(); __run(0.2); } try { localStorage.setItem('cs3_titleSeen', '1'); } catch (e) { /* blocked */ }
+    for (const [label, t] of [['13.5 s (the labels)', 13.5], ['15.9 s (the bloom)', 15.9], ['24.95 s (the jump)', 24.95]]) {
+      P.restart(true); Title.ui('Space'); P.age(t); P.draw(2); heard.length = 0; Title.ui('Space'); step(2);
+      const extra = [...new Set(heard.filter((k) => !OK.has(k)))]; if (P.get().state !== 'menu') bad.push(`${label}: ${P.get().state}`); if (extra.length) bad.push(`${label}: ${extra.join(', ')}`); if (heard.filter((k) => k === 'arrive').length !== 1) bad.push(`${label}: the arrival ×${heard.filter((k) => k === 'arrive').length}`); }
+  } finally { Object.assign(S, orig); Settings.v.skipIntro = was; }
+  return { ok: !bad.length, detail: bad.length ? 'after a skip, besides the arrival: ' + bad.join('; ') : 'a skip at the labels, the bloom and the jump: only the arrival sounds' };
+});
+
 // ── Modes: each one starts and runs without throwing ─────────────────────────────────────────────────────────────
 check('modes', () => {
   const out = [];

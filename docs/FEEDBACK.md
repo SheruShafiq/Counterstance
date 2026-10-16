@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-16 (chat, late night): the title's skip (CS-202)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-931 | "Whenever i skip intro, rarely, but I hear two generic either spawning or hitting sfx upon reaching the menu." | **fixed** (CS-202): found by script (`dev/scenarios/title-skip-sounds.js`, every sound call for 3 s after a skip at 1.5, 4, 13.5, 15.9, 20, 24.95 and 28 s): the opening's frames ran on under the skip's 200 ms cut, so a skip just before the bloom (16 s) fired its braam, and one just before the jump to Pluto (25 s) the jump's braam, beside the arrival's own hit: two hits. Rare because the window is 0.2 s. Also under the cut: the planets' label ticks and the chord pushed back up; the bloom's late chord could return after a skip. Now the opening's clock and its sounds hold still under the cut; check `titleSkipQuiet` |
+
 ## 2026-10-16 (chat): Vee's hair, prettier (CS-208)
 
 | # | Feedback | Status |
