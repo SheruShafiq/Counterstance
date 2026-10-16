@@ -118,8 +118,10 @@ arp hook slowed to the pull-back, the BBC SO cello on E F E), `title-wide.wav` (
 faster, a held low Bb), nothing for the flight (the approved Shepard build), `title-menu.wav` (devil-idle as it is, sample-exact,
 looped after the arrival's hit). `js/title.js` plays them on its own sound's events (Snd: init, bloom, go, arrive, skip, reset; the
 picture's clock is clamped per frame, so a single file would drift); the approved title sound is untouched. **Approved** (FB-874: "The
-timing, the pacing, the selection of when to be quite, vs when to play what. It's all beyond perfect"): the Try row is gone; localhost
-only until it ships (music/ is never deployed). The lesson for every cue: the timing and the silences sold it, scored to the picture. `window.__titleSnd` (localhost) taps the mix for measuring (the harness's clock is
+timing, the pacing, the selection of when to be quite, vs when to play what. It's all beyond perfect"): the Try row is gone. **Shipped** 2026-10-16
+("compressed for phones, still loop-exact"): `audio/title-*.m4a` (AAC, 2 MB, served; the WAV masters stay in music/). AAC pads both
+ends (Safari keeps 796 samples Chrome trims), so the menu's file holds its loop twice and js/title.js loops a one-cycle window from its
+middle, the loop point moved to the flattest spot (wrap jump 0.0003 Chrome, 0.0001 iPhone Safari; `dev/ui/audio-check.html` measures it). The lesson for every cue: the timing and the silences sold it, scored to the picture. `window.__titleSnd` (localhost) taps the mix for measuring (the harness's clock is
 simulated, so this is measured in a real page: `?sound=1&intro=1`, the limiter disconnected from the speakers).
 **js/title.js is no longer a pure port of dev/ui/title.html** (the real sky, the menu rows, this): don't re-port without merging.
 

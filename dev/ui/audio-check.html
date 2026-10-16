@@ -1,0 +1,27 @@
+<!doctype html>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Title audio check</title>
+<!-- Dev only: does this browser decode the shipped title music (audio/title-*.m4a) the way js/title.js needs: the menu's file as exactly two
+     cycles, the window from its middle repeating? (2026-10-16, shipping the title music; for Safari on an iPhone, where AAC padding differs.) -->
+<style>body { background: #000; color: #eee; font: 15px/1.5 ui-monospace, monospace; padding: 16px; }</style>
+<pre id="o">decoding…</pre>
+<script>
+(async () => {
+  const o = document.getElementById('o'), L = 1486450, lines = [navigator.userAgent.replace(/.*\) /, '')];
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    for (const n of ['pull', 'wide', 'menu']) {
+      const buf = await ac.decodeAudioData(await (await fetch('/audio/title-' + n + '.m4a')).arrayBuffer());
+      const k = buf.sampleRate / 48000, line = `${n}: ${buf.duration.toFixed(4)} s, ${buf.length} samples at ${buf.sampleRate}`;
+      if (n !== 'menu') { lines.push(line); continue; }
+      const d = buf.getChannelData(0), C = Math.round(L * k), mid = Math.round((buf.length - C) / 2); let e = 0, s = 0, x = mid, bj = Infinity;
+      const ch = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c)); // js/title.js's seamAt, the same search
+      for (let y = mid - 2048; y <= mid + 2048 && y + C < buf.length; y++) { let j = 0; for (const q of ch) j += Math.abs(q[y + C - 1] - q[y]) + Math.abs(q[y + C] - q[y]); if (j < bj) { bj = j; x = y; } }
+      for (let i = 0; x + C + i < d.length; i++) { const q = d[x + i] - d[x + C + i]; e += q * q; s += d[x + i] ** 2; }
+      lines.push(line, `  two cycles exactly: ${buf.length === 2 * C ? 'yes' : 'no, ' + (buf.length - 2 * C) + ' samples over'}`, `  cycle vs cycle: ${(10 * Math.log10(e / s)).toFixed(1)} dB`, `  seam jump: ${Math.abs(d[x + C - 1] - d[x]).toFixed(4)}`);
+    }
+    lines.push('OK');
+  } catch (err) { lines.push('FAILED: ' + err); }
+  o.textContent = lines.join('\n');
+})();
+</script>

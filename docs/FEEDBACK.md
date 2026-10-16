@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-16 (chat): resume Codex after the machine move (CS-234)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-887 | "Continue the codex features that were wrapped up before the machine change." | **in progress** CS-234: resume the embodied-combat handoff; contact lifetime fixes and paired motion evidence first. Experiments remain developer-only and default-off; Q167 is still awaiting the user's judgment. |
+
 ## 2026-10-16 (chat): geodraws' beam breakdown, to learn effects
 
 | # | Feedback | Status |
@@ -40,6 +46,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-872 | "Devil romance doesnt sound romantic at all, it sounds sad and somber and a little evil... Also why are the 90s anime violins back for this track again...?" | **owned**: the minor key, the lament's slither and the BBC SO long violins swelled by CC11 (the "90s anime" sound of FB-822) |
 | FB-873 | "Menu, title screen to menu, score it, and put it in the game, I'll test it there directly" | **built, to play** (localhost): devil 1 over the approved title sound, started on its events (js/title.js MUS, dev/music/title-cue.mjs); (the Try row went with the approval, FB-874) |
 | FB-874 | "SO good, I LOVE IT. The timing, the pacing, the selection of when to be quite, vs when to play what. It's all beyond perfect, I absolutely love it" | **approved** (BOARD §5): the title scored with devil 1; the Try row removed; localhost until it ships |
+| FB-875 | "Ship it: put the title music on the live site, compressed for phones, still loop-exact." | **shipped**: audio/title-*.m4a (AAC, 2 MB); the menu's loop a one-cycle window from a two-cycle file; checked on Chrome and the iPhone simulator's Safari |
 
 ## 2026-10-15 (chat): spinning rubble, the shotgun in the Playground, kills, Vee's free arm
 

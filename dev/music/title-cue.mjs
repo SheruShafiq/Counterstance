@@ -14,7 +14,10 @@
 //    menu   after the arrival's hit: devil-idle, the loop the user liked, as it is (title-variants.mjs), sample-exact as a .wav
 // The files go to music/ (served on localhost, never deployed: .vercelignore). Seconds are beats here (60 BPM) for the two one-shots.
 //
-//   node dev/music/title-cue.mjs        music/title-pull.wav, title-wide.wav, title-menu.wav (and dev/music/out/title-*.mp3 to listen)
+//   node dev/music/title-cue.mjs        music/title-pull.wav, title-wide.wav, title-menu.wav (the masters), audio/title-*.m4a (what ships)
+// Shipped (2026-10-16, "put the title music on the live site, compressed for phones, still loop-exact"): AAC in audio/, which every
+// browser decodes, iPhones included. AAC pads both ends, so the menu's file holds the loop twice and the game loops a window of exactly
+// one cycle from its middle (js/title.js): two identical cycles make any such window seamless, wherever the padding falls.
 'use strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -47,4 +50,7 @@ oneShot('title-wide', {
 
 V.idle('title-menu', { wav: true });
 fs.copyFileSync(path.join(OUT, 'title-menu.wav'), path.join(GAME, 'title-menu.wav'));
-for (const n of ['title-pull', 'title-wide', 'title-menu']) console.log(n, (fs.statSync(path.join(GAME, `${n}.wav`)).size / 1e6).toFixed(1), 'MB');
+const SHIP = path.join(HERE, '../../audio'); fs.mkdirSync(SHIP, { recursive: true });
+for (const n of ['title-pull', 'title-wide', 'title-menu']) {
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', ...(n === 'title-menu' ? ['-stream_loop', '1'] : []), '-i', path.join(GAME, `${n}.wav`), '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', path.join(SHIP, `${n}.m4a`)]);
+  console.log(n, (fs.statSync(path.join(GAME, `${n}.wav`)).size / 1e6).toFixed(1), 'MB master,', (fs.statSync(path.join(SHIP, `${n}.m4a`)).size / 1e6).toFixed(2), 'MB shipped'); }

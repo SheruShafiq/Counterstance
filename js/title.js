@@ -420,19 +420,32 @@ const Snd = (() => {
   // there directly"). Everything above and below stays as approved; this is a music layer in devil 1's DNA, rendered offline
   // (dev/music/title-cue.mjs) and started on this sound's own events, since the picture's clock is clamped per frame: the pull's piece on
   // the key, the wide's on the bloom, out on the jump (the Shepard flight is the sound's), the menu loop after the arrival's hit.
-  // music/ is served on localhost only (.vercelignore). Approved 2026-10-16: "SO good, I LOVE IT. The timing, the pacing, the selection of
-  // when to be quite, vs when to play what. It's all beyond perfect" (FB-874): the Try row went; on the live site once it ships. ──
-  const MUS = { files: { pull: 'title-pull.wav', wide: 'title-wide.wav', menu: 'title-menu.wav' }, raw: {}, buf: {}, on: false, bus: null, live: [], LVL: 1.3 }; // (0.6 measured 8-12 dB under the title's sound: inaudible, as FB-866's moves were)
+  // Approved 2026-10-16: "SO good, I LOVE IT. The timing, the pacing, the selection of when to be quite, vs when to play what. It's all
+  // beyond perfect" (FB-874); shipped the same day ("compressed for phones, still loop-exact"): AAC in audio/ (2 MB). AAC pads both ends,
+  // so the menu's file holds its loop twice and plays a window of exactly one cycle (CYCLE: the master's length) from its middle: two identical
+  // cycles make the window seamless wherever the padding falls. ──
+  const MUS = { files: { pull: 'title-pull.m4a', wide: 'title-wide.m4a', menu: 'title-menu.m4a' }, raw: {}, buf: {}, on: false, bus: null, live: [], LVL: 1.3, CYCLE: 1486450 / 48000, gen: {} }; // (the master's own sample count: 16 bars at 124 is 1.6 samples longer, a slip each pass) // (0.6 measured 8-12 dB under the title's sound: inaudible, as FB-866's moves were)
   if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleSnd = { MUS, ac: () => ac, master: () => master }; // (localhost: a page measures the mix: MUS.lim is the output)
-  // (never in the harness, navigator.webdriver: its copy of the game has no music/, and a 404 fails the boot checks, 2026-10-16)
-  const musWanted = () => typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver;
-  const musFetch = () => { for (const [k, f] of Object.entries(MUS.files)) MUS.raw[k] ||= fetch('music/' + f).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); };
-  const musBuf = (k) => MUS.buf[k] || (MUS.buf[k] = Promise.resolve(MUS.raw[k]).then((b) => (b ? ac.decodeAudioData(b) : null)).catch(() => null));
-  function mplay(k, at, { loop = false, fade = 0.05 } = {}) { // late (still decoding) starts at the offset it should be at
-    if (!MUS.on) return; musBuf(k).then((buf) => { if (!buf || !MUS.on) return; const now = ac.currentTime, t = Math.max(now, at), off = Math.max(0, now - at);
+  // (never in the harness, navigator.webdriver: the check's copy of the game had no music/ and the 404s failed its boot, 2026-10-16)
+  const musWanted = () => !navigator.webdriver;
+  const musFetch = () => { for (const [k, f] of Object.entries(MUS.files)) MUS.raw[k] ||= fetch('audio/' + f).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); };
+  // decoded before the key (an offline context needs no gesture, and a buffer plays in any context): fetched on the key, the pull began
+  // 1.04 s late and lost the hook's first note (measured 2026-10-16)
+  const musBuf = (k) => MUS.buf[k] || (MUS.buf[k] = Promise.resolve(MUS.raw[k]).then((b) => (b ? (ac || new OfflineAudioContext(2, 1, 48000)).decodeAudioData(b) : null)).catch(() => null));
+  if (musWanted()) { musFetch(); for (const k of Object.keys(MUS.files)) musBuf(k); }
+  // late (still decoding) starts at the offset it should be at; stopped while it decoded (a skip, a reset: MUS.gen), it never starts
+  function mplay(k, at, { loop = false, fade = 0.05 } = {}) {
+    if (!MUS.on) return; const g0 = MUS.gen[k] = (MUS.gen[k] || 0); musBuf(k).then((buf) => { if (!buf || !MUS.on || MUS.gen[k] !== g0) return; const now = ac.currentTime, t = Math.max(now, at), off = Math.max(0, now - at);
       if (!loop && off >= buf.duration) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = loop;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + fade); s.connect(g); g.connect(MUS.bus); s.start(t, loop ? off % buf.duration : off); MUS.live.push({ k, s, g }); }); }
-  function mstop(k, fade) { if (!ac) return; const t = ac.currentTime; MUS.live = MUS.live.filter((m) => { if (k && m.k !== k) return true;
+      const x = loop ? seamAt(buf) : 0; if (loop) { s.loopStart = x; s.loopEnd = x + Math.min(MUS.CYCLE, buf.duration); } // the window from the middle
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + fade); s.connect(g); g.connect(MUS.bus); s.start(t, loop ? x + off % MUS.CYCLE : off); MUS.live.push({ k, s, g }); }); }
+  // the loop's window: from the file's middle, moved up to 2048 samples to where the wrap's jump is smallest (Safari keeps AAC's padding
+  // and its wrap measured 0.025 at the exact middle, Chrome 0.0016; any window inside the two cycles repeats, so only the seam's spot matters)
+  function seamAt(buf) { const sr = buf.sampleRate, C = Math.round(MUS.CYCLE * sr), mid = Math.round((buf.length - C) / 2), ch = [...Array(buf.numberOfChannels)].map((_, c) => buf.getChannelData(c));
+    let best = mid, bj = Infinity; for (let x = Math.max(0, mid - 2048); x <= mid + 2048 && x + C < buf.length; x++) { let j = 0; for (const d of ch) j += Math.abs(d[x + C - 1] - d[x]) + Math.abs(d[x + C] - d[x]); if (j < bj) { bj = j; best = x; } }
+    return best / sr; }
+  // (a stop also silences pieces still decoding: MUS.gen)
+  function mstop(k, fade) { if (!ac) return; const t = ac.currentTime; for (const q of Object.keys(MUS.files)) if (!k || q === k) MUS.gen[q] = (MUS.gen[q] || 0) + 1; MUS.live = MUS.live.filter((m) => { if (k && m.k !== k) return true;
     const p = m.g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, fade / 3); try { m.s.stop(t + fade * 2 + 0.1); } catch (e) { /* stopped */ } return false; }); }
   const live = [], keep = (...gs) => { live.push(...gs); if (live.length > 60) live.splice(0, live.length - 60); }; // the hits still sounding, for a skip to silence
   function init() {
