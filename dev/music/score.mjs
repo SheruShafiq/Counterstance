@@ -100,7 +100,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
   };
   // writes <name>.mid/.mp3 and <name>-<layer>.mp3 for each layer the tracks name; --midi stops before the audio.
   // Every track renders alone and dry; mix.py sets its level (vol, the General MIDI curve, plus gain in dB), pan and hall send (rev).
-  S.render = (out, name, hall = {}) => {
+  S.render = (out, name, hall = {}, { lufs = -14 } = {}) => {  // lufs: the mix's loudness (an adaptive set keeps idle under battle)
     fs.mkdirSync(out, { recursive: true }); const tmp = path.join(out, '.tracks'); fs.mkdirSync(tmp, { recursive: true });
     fs.writeFileSync(path.join(out, `${name}.mid`), S.midiFile());
     if (process.argv.includes('--midi')) return console.log(`wrote ${name}.mid to ${out}`);
@@ -124,7 +124,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
     execFileSync(PY, [path.join(HERE, 'mix.py'), path.join(tmp, 'spec.json')], { stdio: 'inherit' });
     const stems = [...new Set(spec.tracks.map((t) => t.stem))], files = [name, ...stems.map((st) => `${name}-${st}`)];
     const err = execFileSync('sh', ['-c', `ffmpeg -hide_banner -i "${path.join(out, `${name}.wav`)}" -af loudnorm=print_format=json -f null - 2>&1`], { encoding: 'utf8' });
-    const j = JSON.parse(err.slice(err.lastIndexOf('{'), err.lastIndexOf('}') + 1)), gain = -14 - +j.input_i; // one gain for the mix and its stems; a limiter holds the peaks
+    const j = JSON.parse(err.slice(err.lastIndexOf('{'), err.lastIndexOf('}') + 1)), gain = lufs - +j.input_i; // one gain for the mix and its stems; a limiter holds the peaks
     for (const n of files) execFileSync('ffmpeg', ['-y', '-hide_banner', '-loglevel', 'error', '-i', path.join(out, `${n}.wav`), '-af', `volume=${gain.toFixed(2)}dB,alimiter=limit=0.89:attack=2:release=60:level=disabled`, '-c:a', 'libmp3lame', '-q:a', '2', path.join(out, `${n}.mp3`)]);
     for (const n of files) fs.rmSync(path.join(out, `${n}.wav`));
     fs.writeFileSync(path.join(out, `${name}.stems.json`), JSON.stringify({ name, mix: `${name}.mp3`, stems: stems.map((st) => ({ name: st, file: `${name}-${st}.mp3` })) }, null, 1));   // for mixer.html

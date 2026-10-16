@@ -16,27 +16,12 @@
 //    6 crybaby (piano)    7 electro hip hop    8 footwork           9 requiem (trap)      10 accelerando
 //
 //   node dev/music/devil.mjs [1-10 ...]     dev/music/out/devil-N.mp3 (and stems)
-//   node dev/music/devil.mjs 1 --moves       dev/music/out/devil-1-moves.mp3: devil 1 as it is, with production moves on top through
-//                                           DawDreamer (host.py): MOVES below (2026-10-16)
+// Its DNA (the hook, the cell, the voices, the kits) is exported for the pieces built on it: devil 1 became the title theme
+// (2026-10-16), and its variants are in dev/music/title-variants.mjs.
 'use strict';
 import path from 'node:path';
 import { Score, chord, voicing, line } from './score.mjs';
 
-// Production moves on top of a track, its own voices kept (the user, 2026-10-16: "keep devil 1's code voices and use DawDreamer for
-// production moves on top (filter on the drop, the cello crescendo on BBC dynamics, saturation)", after "The original devil 1 is
-// better; keep the code voices"). In beats; a track's inserts run after its sound is made (score.mjs, host.py).
-const MV = process.argv.includes('--moves');
-const MOVES = {
-  1: (S) => {
-    const open = [[0, 20000], [127.9, 20000], [128, 300], [134, 700], [138, 2500], [142, 8000], [144, 20000]];  // the drop (bar 32) enters closed: dark two bars, open by bar 36
-    S.T.hook.inserts = [{ type: 'filter', mode: 'low', freq: 20000, q: 0.9, auto: { freq: open } }];
-    S.T.bass.inserts = [{ type: 'saturate', drive: 1, auto: { drive: [[0, 1], [127.9, 1], [128, 3], [191.9, 3], [192, 5], [224, 5]] } },  // clean, driven at the drop, harder at the wobble (bar 48)
-      { type: 'filter', mode: 'low', freq: 20000, q: 0.9, auto: { freq: open } }];
-    S.T.dr.inserts = [{ type: 'saturate', drive: 1, auto: { drive: [[0, 1], [127.9, 1], [128, 1.3], [224, 1.3], [224.1, 1]] } }];  // the drop's drums a little hotter (1.8 was +4 dB, crest 10.6 to 7), the kick unfiltered
-    const vc = S.T.vc; delete vc.sfz; Object.assign(vc, { synth: 'BBC Symphony Orchestra', patch: 'Celli/Long', host: 'dd', gain: vc.gain - 2.6,  // the lone cello on BBC SO, swelling across the breakdown into the cut
-      auto: { Dynamics: [[96, 15], [104, 35], [112, 60], [120, 85], [127, 100]] } });
-  },
-};
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
 const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
 const HALL = { rt60: 2.2, wet: 0.22, predelay: 0.02, send_hp: 250 };
@@ -283,4 +268,5 @@ const TRACKS = {
 // a line of notes for a sampled track (strings), the same notation as the hook
 function fxLineNotes(S, tr, at, text, { t = 0, vel = 100, scale = 1 } = {}) { let b = at; for (const n of line(text)) { if (n.m != null) S.note(tr, b, n.d * scale * 0.9, n.m + t, vel); b += n.d * scale; } }
 
-for (const [n, make] of Object.entries(TRACKS)) if (!only.length || only.includes(+n)) { const S = make(); if (MV && MOVES[n]) MOVES[n](S); S.render(OUT, `devil-${n}${MV && MOVES[n] ? '-moves' : ''}`, HALL); }
+export { HOOK, CELL, E1, E2, T, G, fxLine, stabs, parryCut, KIT, bassCell, HALL, TRACKS };
+if (import.meta.url === `file://${process.argv[1]}`) for (const [n, make] of Object.entries(TRACKS)) if (!only.length || only.includes(+n)) { const S = make(); S.render(OUT, `devil-${n}`, HALL); }

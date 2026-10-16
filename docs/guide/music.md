@@ -100,6 +100,17 @@ mixes, so approximate):
   hopeful major lifts, fantasy and Viking epic, "stereotypical" high solo violin, General MIDI and VSCO sounds ("ancient"),
   synth leads made in code, sections that change mood without a transition, risers used more than once, a dead cut.
 
+## The title theme: devil 1 and its variants (2026-10-16)
+
+The user, 2026-10-16: "use the original devil 1 as our title track and make sub tracks based off of it, like main menu variant, a
+battle variant, an idle variant and even a romantic variant" (FB-865; this replaces the parked title brief below and the separate
+title.mjs takes). Devil 1 is the title, untouched (`devil.mjs` exports its DNA). `title-variants.mjs` makes the set on one grid: 124
+BPM, in E, 16-bar loops, so the game moves between them on any bar line, each at its own loudness (menu -16, idle -21, battle -13,
+romance -18 LUFS). Loops render two cycles and keep the second, the seam blended (`loopcut.py`: held notes clicked at the cut).
+The romance is the theme's one big move: the devil's tritone resolved to a fifth (E F E B). Devil 1 was also earmarked for the
+club scene (FB-794): a title theme that returns in the club is a leitmotif, not a clash, but the club's cue should be a variant
+of its own when that scene is scored.
+
 ## The host: DawDreamer (2026-10-16)
 
 `dev/music/host.py` renders a synth track through DawDreamer instead of pedalboard (`host: 'dd'` on the track, or `MUSIC_HOST=dd`),
@@ -130,6 +141,9 @@ Basic Pitch (`dev/refs/music/transcribed/<track>/*_basic_pitch.mid`), both in th
 - **Coward:** separated and transcribed, **not yet read** (the bass leads at -18 dB, the orchestra -21, percussion -28).
 
 ## Where we are (handoff, 2026-10-15, the MacBook going back)
+
+**Superseded 2026-10-16 for the title theme:** devil 1 is the title, with its variants (above, FB-865 to FB-867); the identity
+skeleton below is no longer the title's path.
 
 - **The title theme** is the work: brief above. `identity.mjs` is its first skeleton (E pedal; rejected: "very retro" keys,
   the violins burying the drums). Next: read Coward's transcription, then rewrite the identity theme on what both actually
