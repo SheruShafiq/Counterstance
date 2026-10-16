@@ -13,6 +13,11 @@
 #                     {"type": "compressor", "threshold": -18, "ratio": 3, "attack": 5, "release": 120},
 #                     {"type": "plugin", "plugin": path.vst3, "params": {...}}],
 #         "tail": 4}
+#   or {"audio": path.wav, "wav": out.wav, "inserts": [...]}: a track already rendered (fx.py's code voices, sfizz, FluidSynth) through
+#   the inserts, with their automation; the timing is the audio's own (2026-10-16: "keep devil 1's code voices and use DawDreamer for
+#   production moves on top")
+#   inserts also: {"type": "saturate", "drive": 1..20, "auto": {"drive": [[sec, v], ...]}}: tanh (Faust), relative to the track's peak,
+#   the peak held; drive 1 is a bypass
 # Patches: a BBC SO instrument by state, the way vst.py worked out (its NKS preset's Spitfire block in the state's IComponent, the
 # technique picked by a keyswitch note at the start). Surge crashes DawDreamer on load_state, even its own saved state (measured
 # 2026-10-16), so its patch goes in as a .vstpreset built here: the .fxp minus its 60-byte header is the component state, and the
@@ -68,8 +73,16 @@ def clean_midi(src, ks):  # flattened to seconds at one tempo, LEAD later; one c
     out = mido.MidiFile(ticks_per_beat=tpb); out.tracks.append(tr)
     f = tempfile.mktemp(suffix='.mid'); out.save(f); return f, mf.length
 
+# the drive is relative to the track's own peak (trim = 1 / peak): the code voices' renders peak far below full scale, and a fixed
+# drive barely bent them (measured on devil 1's bass, 2026-10-16: crest 8.0 dB -> 7.6 at drive 5)
+# The peak is held (tanh(drive) at the top maps back to the track's peak), so the loud parts stay where they were and the body
+# thickens; dividing by the drive instead dropped devil 1's bass 8-12 dB in the drop. At drive 1 the signal passes untouched.
+SATURATE = 'import("stdfaust.lib"); drive = hslider("drive", {d}, 1, 20, 0.01); trim = {t}; sat(x) = select2(drive > 1.001, x, ma.tanh(x * trim * drive) / (trim * ma.tanh(drive))); process = sat, sat;'
+
 def render(job):
-    eng = daw.RenderEngine(SR, BLOCK); plug = job['plugin']
+    eng = daw.RenderEngine(SR, BLOCK)
+    if job.get('audio'): return render_audio(eng, job)
+    plug = job['plugin']
     inst = eng.make_plugin_processor('inst', plugin_path(plug))
     ks = set_patch(inst, plug, job['patch']) if job.get('patch') else None
     mid, length = clean_midi(job['mid'], ks); inst.load_midi(mid, clear_previous=True, beats=False, all_events=True); os.remove(mid)
@@ -77,23 +90,33 @@ def render(job):
     idx = params_of(inst)
     for k, v in (job.get('params') or {}).items(): inst.set_parameter(idx[key(k)], v / 100 if v > 1 else v)
     for k, pts in (job.get('auto') or {}).items(): inst.set_automation(idx[key(k)], automate(n, [[t + LEAD, v / 100 if v > 1 else v] for t, v in pts]))
-    graph = [(inst, [])]; last = 'inst'
+    finish(eng, job, [(inst, [])], 'inst', n, LEAD, f'{plug} {job.get("patch")}')
+
+def render_audio(eng, job):
+    y, sr = sf.read(job['audio'], always_2d=True, dtype='float32')
+    if sr != SR: raise SystemExit(f'{job["audio"]}: {sr} Hz, expected {SR}')
+    y = y.T if y.shape[1] == 2 else np.repeat(y.T, 2, axis=0)
+    finish(eng, job, [(eng.make_playback_processor('src', np.ascontiguousarray(y)), [])], 'src', y.shape[1], 0.0, job['audio'], peak=float(np.abs(y).max()))
+
+def finish(eng, job, graph, last, n, lead, what, peak=1.0):
     for i, fx in enumerate(job.get('inserts') or []):
         nm = f'fx{i}'; ty = fx.get('type', 'plugin')
         if ty == 'filter': p = eng.make_filter_processor(nm, fx.get('mode', 'low'), fx.get('freq', 1000), fx.get('q', 0.707), fx.get('gain', 0))
         elif ty == 'compressor': p = eng.make_compressor_processor(nm, fx.get('threshold', -18), fx.get('ratio', 3), fx.get('attack', 5), fx.get('release', 120))
         elif ty == 'reverb': p = eng.make_reverb_processor(nm, fx.get('size', 0.5), fx.get('damping', 0.5), fx.get('wet', 0.33), fx.get('dry', 0.7), fx.get('width', 1))
+        elif ty == 'saturate': p = eng.make_faust_processor(nm); p.set_dsp_string(SATURATE.format(d=fx.get('drive', 2), t=1 / max(peak, 1e-3)))
         else:
             p = eng.make_plugin_processor(nm, plugin_path(fx['plugin'])); pi = params_of(p)
             for k, v in (fx.get('params') or {}).items(): p.set_parameter(pi[key(k)], v / 100 if v > 1 else v)
         for k, pts in (fx.get('auto') or {}).items():
-            pts = [[t + LEAD, v] for t, v in pts]
+            pts = [[t + lead, v] for t, v in pts]
             if ty == 'plugin': p.set_automation(params_of(p)[key(k)], automate(n, pts))
+            elif ty == 'saturate': p.set_automation('/dawdreamer/' + k, automate(n, pts))
             else: p.set_automation(k, automate(n, pts))
         graph.append((p, [last])); last = nm
     eng.load_graph(graph); eng.render(n / SR)
-    a = eng.get_audio()[:, int(SR * LEAD):]
-    if not np.isfinite(a).all() or np.abs(a).max() < 1e-5: raise SystemExit(f'{job["wav"]}: silent or broken render ({plug} {job.get("patch")})')
+    a = eng.get_audio()[:, int(SR * lead):]
+    if not np.isfinite(a).all() or np.abs(a).max() < 1e-5: raise SystemExit(f'{job["wav"]}: silent or broken render ({what})')
     sf.write(job['wav'], a.T, SR, subtype='FLOAT')
 
 if __name__ == '__main__':

@@ -111,7 +111,10 @@ built `.vstpreset`), and Surge applies a patch on its first block (every render 
 Devil 1 rebuilt on it (the hook, lead and bass on Surge, chosen by `patchmatch.py` as the closest of 216 patches to the code voices;
 the cello on BBC SO; levels matched): **rejected**, "The original devil 1 is better; keep the code voices" (2026-10-16, FB-863). The
 code voices in fx.py are the sound; Surge replacing them is not. The `--dd` switch is gone; the take stays in dev/refs/music/takes.
-What the host is for now: Spitfire renders (no wait, 8x faster), automation (a BBC SO crescendo, a filter on a drop) and inserts.
+What the host is for now: Spitfire renders (no wait, 8x faster), automation and inserts on any track, the code voices included
+(`inserts` on a track runs its finished sound through them: `filter`, `saturate` (tanh relative to the track's peak, the peak held, 1 a
+bypass), `compressor`, `reverb`, a VST3). Devil 1's moves (`devil.mjs 1 --moves`, FB-864): a filter opening on the drop, the cello's
+BBC SO swell into the cut, saturation from the drop.
 
 ## Transcribed references (2026-10-15)
 

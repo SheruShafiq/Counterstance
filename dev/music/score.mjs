@@ -105,17 +105,19 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
     fs.writeFileSync(path.join(out, `${name}.mid`), S.midiFile());
     if (process.argv.includes('--midi')) return console.log(`wrote ${name}.mid to ${out}`);
     const spec = { out, name, sr: 48000, hall: { rt60: 2.8, predelay: 0.025, wet: 0.32, ...hall }, tracks: [] };
+    const secs = (pts) => pts.map(([b, v]) => [time(b), v]), autos = (o) => o && Object.fromEntries(Object.entries(o).map(([k, pts]) => [k, secs(pts)]));
+    const ins = (x) => x.inserts?.map((f) => ({ ...f, auto: autos(f.auto) })), dd = (x) => x.synth && (x.host === 'dd' || process.env.MUSIC_HOST === 'dd');
     for (const [k, x] of Object.entries(T)) {
       const mid = path.join(tmp, `${k}.mid`), wav = path.join(tmp, `${k}.wav`);
       if (x.fx) { if (!x.fx_ev?.length) continue; fs.writeFileSync(mid + '.json', JSON.stringify(x.fx_ev)); execFileSync(PY, [path.join(HERE, 'fx.py'), mid + '.json', wav], { stdio: 'inherit' }); }
       else if (!x.ev.some((e) => (e.d[0] & 0xf0) === 0x90)) continue;
-      else if ((fs.writeFileSync(mid, S.midiFile((y) => y === x)), x.synth) && (x.host === 'dd' || process.env.MUSIC_HOST === 'dd')) {  // DawDreamer (host.py, 2026-10-16): automation and inserts, in beats here
-        const secs = (pts) => pts.map(([b, v]) => [time(b), v]), autos = (o) => o && Object.fromEntries(Object.entries(o).map(([k, pts]) => [k, secs(pts)]));
-        const job = { mid, wav, plugin: x.synth, patch: x.patch, params: x.params, auto: autos(x.auto), inserts: x.inserts?.map((f) => ({ ...f, auto: autos(f.auto) })) };
+      else if ((fs.writeFileSync(mid, S.midiFile((y) => y === x)), dd(x))) {  // DawDreamer (host.py, 2026-10-16): automation and inserts, in beats here
+        const job = { mid, wav, plugin: x.synth, patch: x.patch, params: x.params, auto: autos(x.auto), inserts: ins(x) };
         fs.writeFileSync(mid + '.job.json', JSON.stringify(job)); execFileSync(PY, [path.join(HERE, 'host.py'), mid + '.job.json'], { stdio: 'inherit' }); }
       else if (x.synth) execFileSync(PY, [path.join(HERE, 'vst.py'), mid, wav, x.synth, ...(x.patch ? [x.patch] : []), ...(x.params ? [JSON.stringify(x.params)] : [])], { stdio: 'inherit' });  // a VST3 instrument (vst.py): Surge XT and its patches
       else if (x.sfz) execFileSync(SFIZZ, ['--sfz', x.sfz.includes('/') ? path.join(BANKS, x.sfz) : path.join(VSCO, x.sfz), '--midi', mid, '--wav', wav, '--use-eot', '-s', '48000'], { stdio: 'ignore' });  // a bare name is VSCO's; 'bank/…/x.sfz' any bank (the Rhodes, the drum kits)
       else execFileSync('fluidsynth', ['-ni', '-q', '-g', '1', '-r', '48000', '-R', '0', '-C', '0', '-F', wav, SF2, mid], { stdio: 'inherit' });
+      if (x.inserts && !dd(x)) { fs.writeFileSync(wav + '.job.json', JSON.stringify({ audio: wav, wav, inserts: ins(x) })); execFileSync(PY, [path.join(HERE, 'host.py'), wav + '.job.json'], { stdio: 'inherit' }); }  // any track's own sound through inserts (the code voices too)
       spec.tracks.push({ wav, gain_db: 40 * Math.log10(Math.max(1, x.vol) / 127) + (x.gain ?? 0), pan: ((x.pan ?? 64) - 64) / 64, send: (x.rev ?? 70) / 127, stem: x.stem, eq: x.eq, name: k, duck: x.duck, width: x.width, balance: x.balance, ...S.mixExtras(x) });
     }
     fs.writeFileSync(path.join(tmp, 'spec.json'), JSON.stringify(spec));

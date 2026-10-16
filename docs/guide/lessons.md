@@ -81,3 +81,7 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   (86cc33b); resync left the Mac's copy alone as "someone's work", and safe-commit committed it whole (232ca36), reverting the fix unseen.
   resync now merges origin's changes into a file with uncommitted edits (three ways; a clash gets git's markers and safe-commit refuses
   it), and `node dev/check.mjs` replays the case (`dev/hook-tests/resync.mjs`).
+- **A revert that resync undid** (2026-10-16): to take `dev/music/devil.mjs` back, a session wrote out an older committed version
+  byte for byte; resync's step 3 ("a file whose content is exactly an older committed version is brought up to date") read it as a
+  stale copy and put HEAD's back before safe-commit ran, so the "revert" commit (4f6b880) carried nothing. To revert, edit the file
+  (any further change makes it new content), or commit the old version through safe-commit without resyncing in between.
