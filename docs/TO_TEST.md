@@ -11,7 +11,10 @@ coil, ink in the air: picked for you, you never chose), legs that plant and push
 the cut, every freeze on the blade's fastest frame, her hips driving each cut, parries and hits she visibly takes, limbs that never fold past
 a body, and trousers that flow without shaking. Checked by script: the pass on through the eye, no errors; off, every changed path gated
 on it; the trousers' jolts measured (at a walk 1.9× her leg's today, 1.2× with the pass; a jump from standing 1.7× → 1.0×).
-- (Her run and sprint poses inside the pass are being rebuilt from your sheet and drawing: not ready to judge yet, 2026-10-15 evening.)
+- [ ] **Run and sprint, leaning further** (2026-10-16, FB-888): the line from her back foot to her head at the push-off leans 33° at a
+      run (was 29°) and 41° sprinting (was 36°), the head on the line instead of tipped back. Your drawing is ~65°: more, or about right?
+- [ ] **Two hands after a parry** (2026-10-16, FB-890): parry once on the reversed blade, and she spins it into both hands; keep fighting
+      and she keeps them; 7 seconds with no cut, parry or hit and she goes back to one hand (5 to 10 was your range: 7 to start).
 - [ ] **Walk, jog, jump, sprint**: do the trousers flow without the wiggle ("freak out if am just walking too fast or do a normal jump")?
 - [ ] **Her string and parries**: the held wind-ups (about four frames slower a cut: worth it?), the hips into each cut, a parry and a hit
       you can see her take.

@@ -44,7 +44,7 @@ const VEE_MOVES = {
   walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
   // (2026-10-15, the eye: she ran seated, hips low over bent knees, the feet circling under her; and off −0.16 had moved her touchdown back
   // to 0.20 m ahead (the survey): taller now, the stance under her, a longer reach, a forward lean that grows with speed)
-  run: { A: 0.42, hy: -0.02, dip: 0.05, fly: 0.07, lift: 0.46, lean: 0.3, push: 0.88, off: -0.05 },
+  run: { A: 0.42, hy: -0.02, dip: 0.05, fly: 0.07, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
   TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
   // (her line past a run, the user's sheet: the stride lengthens and the stance moves behind her, so at the sprint the push-off leg leaves
   // the ground long behind her and her body carries on its line, instead of a back leg straight down under her hips)
@@ -102,7 +102,7 @@ function spring(s, goal, hl, dt) {
 const Moves = {
   // ── switches ──
   on(e) { return true; }, // (his, since the user settled it, 2026-10-07: "the leg work is great too, extremely happy with the animations"; the Moves row went)
-  LONG: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'sniper']),
+  LONG: new Set(['shotgun', 'pump', 'double', 'drum', 'howitzer', 'pyre', 'sniper']),
   carries(e, form) { return this.on(e) && this.LONG.has(form) && !!(e.anim.proc && e.anim.proc.mv); }, // (in his own moves only; the pistol, the twin guns and every other pose keep their holds: Gun.READY)
   // the body's proc, swapped for his own (player.js animate, through his definition's moves)
   swap(e, proc) {

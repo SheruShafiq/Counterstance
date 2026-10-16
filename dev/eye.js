@@ -274,6 +274,19 @@
       return { picture: await this.save(c, out || `${name}_timeline`), frames: [F[0].f, F[n - 1].f], events, loops: [...loops] };
     },
     // a take's frames as numbers, for the words (dev/tools/eye.mjs): the joints every frame
+    // the line (CS-238, 2026-10-16; the user's drawing, docs/refs/vee/sprint-sword-back.jpg: ONE line from the back foot through the hips to
+    // the head): at the push-off (the back foot on the roof, furthest behind the hips) how far each piece leans from upright (degrees,
+    // forward +), the bend between the leg and the torso (0: one straight line), and the whole line's lean, foot to head
+    line(name, from = 0, to = Infinity) {
+      const F = this.takes[name].frames.filter((r) => r.f >= from && r.f <= to); let best = null;
+      for (const r of F) {
+        const j = r.j, fw = [Math.sin(r.yaw), Math.cos(r.yaw)], fwd = (v) => v[0] * fw[0] + v[2] * fw[1], ang = (x, y) => Math.atan2(x, y) * 57.3;
+        const rear = fwd(j.ftR) < fwd(j.ftL) ? j.ftR : j.ftL; if (rear[1] - r.y > 0.12) continue;
+        const behind = fwd(j.hip) - fwd(rear), leg = ang(behind, j.hip[1] - rear[1]), torso = ang(fwd(j.head) - fwd(j.hip), j.head[1] - j.hip[1]);
+        if (!best || behind > best.behind) best = { f: r.f, behind: +behind.toFixed(2), leg: Math.round(leg), torso: Math.round(torso), bend: Math.round(torso - leg), whole: Math.round(ang(fwd(j.head) - fwd(rear), j.head[1] - rear[1])) };
+      }
+      return best;
+    },
     data(name, from = 0, to = Infinity) { const t = this.takes[name]; return t.frames.filter((f) => f.f >= from && f.f <= to).map(({ foes, ...r }) => r); },
   };
 })();

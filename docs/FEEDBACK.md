@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-16 (chat): the animation pass resumed (CS-238)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-888 | "Continue on the animation pass" | **in progress** CS-238: the run and sprint lean further on the line (push-off, back foot to head: run 29° → 33°, sprint 36° → 41°), the head kept on it; to feel (TO_TEST) |
+| FB-889 | "it's really cool that when she's on handed her one handed parry actually looks reasonable. Good work." | **liked** (not approved: a parry on the reversed blade, the motion pass) |
+| FB-890 | "she remains one handed, whereas the idea is after a singular one handed parry she switches to two handed unless know combat happens for a good 5-10 seconds, then she goes from a two handed grip to one" | **built, to play** (the pass): after any parry both hands on the hilt, a guard with the point at throat height; held while she fights; 7 s with no cut, parry or hit and back to one hand, then sheathed a little after (checked in the eye: parry 1.6 s, two hands 2.3 s, one hand 9.1 s, sheathed 12.7 s) |
+
 ## 2026-10-16 (chat): resume Codex after the machine move (CS-234)
 
 | # | Feedback | Status |
@@ -15,6 +23,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | # | Feedback | Status |
 |---|---|---|
 | FB-886 | "I found this clip on twitter to learn fx https://x.com/geodraws_art/status/2111106847302455602" | **researched**: RESEARCH, "geodraws' beam breakdown"; clip in dev/refs/fx/geodraws/; nothing built (a reference, not an ask) |
+| FB-887 | "Let's make one of Clyde's shotguns do that, make him a new shotgun as one of this levels that is strong enough to need fx work of this level to test it out." | **built, to play** (localhost, CS-222): the PYRE, the ladder's top rung (80): a slug that plants and erupts a pillar built in geodraws' eight layers (js/pyre.js); Settings → Pyre layers |
+| FB-888 | "Also a sidenote I noticed Clyde's parry sfx and fx aren't varied like Vee's. Can't tell the difference between different kinds of parries." | **built, to play** (CS-222): a weight layer under his limb's own: medium skids his feet and knocks through him, heavy drives the ground out (ring, chips, a deep drop); the cause: Vee's weights differ mostly by their dark, and a medium and an airborne heavy both got his forearm |
+| FB-889 | "Also I really hate our light shafts, not the concept itself but the way we have done it looks very bad..." | **built, to pick** (localhost, CS-239): shafts in the world (js/shafts.js), depth-tested so bodies cut them; Settings → Light shafts look: Screen (old) · Beams · Blades |
 
 ## 2026-10-16 (chat): Blender, 2B's model and her precision on Vee (CS-238)
 
@@ -47,6 +58,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-873 | "Menu, title screen to menu, score it, and put it in the game, I'll test it there directly" | **built, to play** (localhost): devil 1 over the approved title sound, started on its events (js/title.js MUS, dev/music/title-cue.mjs); (the Try row went with the approval, FB-874) |
 | FB-874 | "SO good, I LOVE IT. The timing, the pacing, the selection of when to be quite, vs when to play what. It's all beyond perfect, I absolutely love it" | **approved** (BOARD §5): the title scored with devil 1; the Try row removed; localhost until it ships |
 | FB-875 | "Ship it: put the title music on the live site, compressed for phones, still loop-exact." | **shipped**: audio/title-*.m4a (AAC, 2 MB); the menu's loop a one-cycle window from a two-cycle file; checked on Chrome and the iPhone simulator's Safari |
+| FB-876 | "Alright lovely work, now lets try the combat music work and have some fun with it in playground." | **built, to play** (CS-020, localhost, Playground): js/fightmusic.js plays devil 1's DNA as six aligned layers by the fight's heat on its bar lines; a parry cuts it with the lights and brings it back on a stab; a Counter's charge strips it, the strike drops it and restarts the grid on its frame; the last kill rings out (dev/music/combat-score.mjs) |
+| FB-877 | "Can we improve our ambient sounds? They sound god awful" | **examined**: the ambience is band-passed static ("rain"), brown-noise rumble and random noise ticks (audio.js startAmbience, tickAmbience): no events, no space, no place. A rebuild proposed (see the report), not built yet |
+| FB-878 | "Can we mayhaps also use our new music capabilities to enhance our sfx work in some capacity?" | **examined**: yes, within rule 9 (still synthesized: our code voices, Surge, rendered offline through real reverbs and saturation); proposed with the cautions (the deep kit and orchestral layers were rejected), not built yet |
 
 ## 2026-10-15 (chat): spinning rubble, the shotgun in the Playground, kills, Vee's free arm
 

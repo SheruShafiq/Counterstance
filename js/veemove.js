@@ -27,6 +27,9 @@ const IMPALE_COST = 2; // the charged thrust: Weight a level past the first (the
 const VM = {
   SHEATHE_AFTER: 5, // calm (s), and she puts the blade away
   REVERSE_AFTER: 1.6, // after her last cut (s), the blade back along her forearm
+  // (the animation pass, 2026-10-16; the user: "after a singular one handed parry she switches to two handed unless no combat happens for a
+  // good 5-10 seconds, then she goes from a two handed grip to one"): after a parry, both hands on the hilt while the fight goes on
+  ONE_HAND_AFTER: 7, // s with no cut, parry or hit, and the two hands go back to one
   THREAT: 14, // m: anyone this close and the blade is out
   DRAW_T: 0.4, SHEATHE_T: 1.25, FLIP_T: 0.24,
   LEAN_AT: 16, HAIR_AT: 34, GOOFY_AT: 52, LADDER: 75, // calm seconds, sheathed: the idle ladder's steps (then round again; the lean once per calm: 2026-10-09, the user: "every like 10 seconds or so an extremely loud screeching sound")
@@ -44,6 +47,8 @@ const VA = {
   // lowered blade). It had fallen to the reversed arm's layer with the blade forward: the blade lay back along the forearm, the wrist turned
   // past what a wrist does (the arm audit, 2026-10-09)
   fwd: vLayer({ rR: 0.34, aR: 36, yR: -0.5, bY: 14, bP: -24, bR: 0, eR: 0, grip: 0 }),
+  // two hands (the pass, after a parry): the hilt at her navel a little right of centre, both hands on it, the point up at a throat's height
+  two: vLayer({ rR: 0.3, aR: 12, yR: -0.42, bY: 2, bP: 22, bR: 0, eR: 0, grip: 1 }),
   // sheathed: her right arm loose at her side
   loose: vLayer({ rR: 0.1, aR: 96, yR: -0.62, bY: 20, bP: -60, bR: 0, grip: 0 }),
   // the wife's idle ②, leaning back on the sword, its point on the roof ahead of her right foot
@@ -167,6 +172,7 @@ class VInk {
 
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player && Variant.is('veeMotion', 'on'); },
+  passOn() { return Variant.get('veePass') === 'on'; },
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
 
   // ── the frames ──
@@ -256,14 +262,17 @@ const VeeMove = {
     if (P.onGround) { m.sup = false; if (!charging) m.jc = 0; } else { if (m.wasGround && P.vy > 8 && (m.jc || 0) > 0.3) m.sup = true; m.jc = 0; }
     m.wasGround = P.onGround;
     m.calm = calmNow ? m.calm + dt : 0;
+    // two hands after a parry, held while she keeps fighting; ONE_HAND_AFTER without a cut, a parry or a hit and it's one hand again
+    if (m.twoH && (P.time - m.lastCut > VM.ONE_HAND_AFTER || P.vGrip === VG.SHEATH || !this.passOn())) { m.twoH = false; m.oneAt = P.time; }
+    if (P.state === 'hurt') m.lastCut = P.time;
     // the grip: a cut or a parry takes the blade forward at once (the cut's own first frames are the draw: never slower, rule 6); after it,
     // back along the forearm; calm long enough, home in the scabbard. R puts it away or takes it out by hand.
     const revParry = m.parryFrom === VG.REV && P.time - (m.parryAt ?? -9) < 0.45 && P.state !== 'attack'; // (the wife's prototype: the reversed blade takes it, then spins into her two hands)
     if (m.parryFrom === VG.REV && !revParry && P.vGrip === VG.REV && P.time - (m.parryAt ?? -9) < 0.8) { m.parryFrom = 0; this.grip(P, VG.FWD, 'flip'); m.lastCut = P.time; }
     if (cutting && P.vGrip !== VG.FWD && !revParry && !(m.tr && m.tr.how === 'flip')) this.grip(P, VG.FWD, P.vGrip === VG.SHEATH ? 'snapDraw' : 'snap');
-    else if (!cutting && P.vGrip === VG.FWD && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning && !m.tr) this.grip(P, VG.REV, 'flip'); // (!m.tr: without it the flip restarted every frame, its flick ~30 a second: the user's screech, 2026-10-09)
+    else if (!cutting && P.vGrip === VG.FWD && !m.twoH && P.time - m.lastCut > VM.REVERSE_AFTER && P.state === 'free' && !leaning && !m.tr) this.grip(P, VG.REV, 'flip'); // (!m.tr: without it the flip restarted every frame, its flick ~30 a second: the user's screech, 2026-10-09)
     else if (threat && P.vGrip === VG.SHEATH && P.state === 'free' && !m.tr) this.grip(P, VG.REV, 'draw', true);
-    else if (P.vGrip !== VG.SHEATH && m.calm > VM.SHEATHE_AFTER && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30) this.grip(P, VG.SHEATH, 'sheathe', true);
+    else if (P.vGrip !== VG.SHEATH && !m.twoH && P.time - (m.oneAt ?? -9) > 2.5 && m.calm > VM.SHEATHE_AFTER && P.state === 'free' && P.onGround && !m.tr && !m.act && !leaning && P.hp >= 30) this.grip(P, VG.SHEATH, 'sheathe', true);
     if (Input.take('reload', 0.1) && P.state === 'free' && !m.tr) { if (P.vGrip === VG.SHEATH) this.grip(P, VG.REV, 'draw'); else { this.grip(P, VG.SHEATH, 'sheathe'); m.calm = VM.SHEATHE_AFTER; } }
     // throw c (§8): a press during the string's last cut, held a fifth of a second (in the air of its hop too), and the blade goes out and home
     if (P.state === 'attack' && P.attack && P.attack.key === 's5' && Input.held('attack') && (P.attackDownAt ?? -9) >= P.time - P.attack.t && P.time - P.attackDownAt > 0.2) { P.attackDownAt = -1; this.startThrowC(P); }
@@ -373,6 +382,8 @@ const VeeMove = {
       p.sR = p.sL = 0.006 + b * 0.007; p.hy += b * 0.006;
       this.mixPose(p, VA.loose, 1); p.aR += b * 0.02;
       this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); p.grip = 0; this.elbowTo(P, p, 'L', VE_PIN, 1);
+    } else if (m.twoH && P.vGrip === VG.FWD) {
+      this.mixPose(p, VA.two, 1); p.yR += b * 0.01; p.sR = p.sL = b * 0.006;
     } else {
       this.mixPose(p, P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); p.yR += b * 0.01;
       this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 0.85);
@@ -435,8 +446,10 @@ const VeeMove = {
       if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run * (1 - back)); this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run * (1 - back)); }
       p.grip = 0;
     } else {
-      this.mixPose(p, P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); p.aR += d2r(8) * sw * (1 - run); p.yR += 0.02 * sw;
-      this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); this.elbowTo(P, p, 'L', VE_PIN, 1 - run);
+      const two = m.twoH && P.vGrip === VG.FWD;
+      this.mixPose(p, two ? VA.two : P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); p.aR += d2r(8) * sw * (1 - run); p.yR += 0.02 * sw;
+      if (two) p.grip = 1 - run; // (both hands at a walk; running, the free arm lets go to pump)
+      if (!two) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); this.elbowTo(P, p, 'L', VE_PIN, 1 - run); }
       if (run > 0) this.mixPose(p, { rL: 0.22 + 0.06 * Math.max(0, -sw), aL: d2r(-60 - 40 * sw), yL: -0.42 + 0.08 * sw }, run * (1 - back)); // the free arm pumps
       // fast: the blade streams back off the forearm, level behind her
       if (P.vGrip === VG.REV) this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
@@ -460,9 +473,11 @@ const VeeMove = {
   // front foot, the back straight, the chest open), never from a fold at the waist; the head on the line, eyes ahead
   line(P, p, m, v, sw) {
     const s = v < MV.RUN ? sstep(2.5, MV.RUN, v) : 1 + Math.min(2, (v - MV.RUN) / 4.9), k = sstep(2.5, 4, v);
-    const th = d2r(s <= 1 ? lerp(8, 32, s) : s <= 2 ? lerp(32, 50, s - 1) : lerp(50, 62, s - 2));
-    p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k); p.roll *= 1 - 0.5 * k; p.hdP = lerp(p.hdP, -th * 0.55, k);
-    p.hy += -0.13 * sstep(MV.RUN, 17, v); p.hz += 0.1 * Math.min(3, s) * k; // (the hips carried forward over the front foot: the line, not a fold)
+    // (2026-10-16, the eye: at push-off the line was already straight, bent 6° at a run, but leaning 29° from the back foot to the head
+    // where the drawing leans ~65°; and the head tipped back up to look ahead stacked the neck upright: the run read standing)
+    const th = d2r(s <= 1 ? lerp(10, 40, s) : s <= 2 ? lerp(40, 54, s - 1) : lerp(54, 64, s - 2));
+    p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k); p.roll *= 1 - 0.5 * k; p.hdP = lerp(p.hdP, -th * 0.3, k);
+    p.hy += -0.13 * sstep(MV.RUN, 17, v); p.hz += 0.14 * Math.min(3, s) * k; // (the hips carried forward over the front foot: the line, not a fold)
     // the arms: low at a jog (2B's), extending back with speed; e how far
     const e = clamp01((s - 0.6) / 1.1), sheath = P.vGrip === VG.SHEATH, eA = sheath ? clamp01((s - 1.4) / 0.5) : e;
     if (eA <= 0) return;
@@ -742,7 +757,7 @@ const VeeMove = {
     recoil.rR = clamp(rc[0], 0.12, 0.58); recoil.aR = rc[1]; recoil.yR = clamp(rc[2], -0.75, 0.25); recoil.bY += (B.x * D.z - B.z * D.x) * 0.18; recoil.hy -= 0.02;
     const hold = lerpPose(recoil, base, 0.35);
     if (from === VG.SHEATH) this.drawFx(P); // from the scabbard: the draw is these first frames
-    m.parryFrom = from; m.parryAt = P.time;
+    m.parryFrom = from; m.parryAt = P.time; if (this.passOn()) m.twoH = true;
     return clip(med ? 0.55 : 0.46, [K(0.035, strike, 'snap', 0.5), K(med ? 0.14 : 0.12, recoil, 'outCubic'), K(med ? 0.55 : 0.46, hold, 'inOutSine')]);
   },
 
