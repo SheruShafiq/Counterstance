@@ -10,7 +10,7 @@ Asked / Checked / Not checked and your card moved on BOARD.md; the other docs on
 
 @AGENTS.md
 
-**Current work (2026-10-13, night): the phone rebuilt on PUBG/Fortnite (Clyde) and Genshin (Vee) (CS-119: Classic and Modern rejected);
+**The board is frozen (2026-10-16, AGENTS rule 16): no new cards until every open one is addressed.** **Current work (2026-10-13, night): the phone rebuilt on PUBG/Fortnite (Clyde) and Genshin (Vee) (CS-119: Classic and Modern rejected);
 settings that show what they do, The Last of Us Part I's way (CS-139); systems over pieces, an impact system first (FB-720); Clyde's feel (CS-222);
 the SFX pass coming out (CS-228); the prologue is its own thread's (CS-030). Codex's embodied-combat work rides on `main` since 2026-10-15, default-off (CS-234; the branch is retired); every session lands through
 safe-commit, one at a time on the shared docs (AGENTS §4.7).** (The user, 2026-10-13: "I need

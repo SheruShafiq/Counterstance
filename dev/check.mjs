@@ -127,6 +127,11 @@ try {
   try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'digest.mjs')], { stdio: 'pipe' }); } catch (e) { bad.push('the digest fails: node dev/tools/digest.mjs'); }
   say(bad.length ? 'warn' : true, 'docs', bad.length ? bad.join(' · ') + ' (docs/guide/working.md, "Documentation rules")' : `AGENTS ${(size('AGENTS.md') / 1024).toFixed(0)} KB · BOARD ${(size('BOARD.md') / 1024).toFixed(0)} KB · the digest runs`); }
 
+// 3b3b. the board freeze (the user, 2026-10-16: "Far too many things on the board seem open, no new tickets, even if I say so"):
+// no card past CS-239 until every open card is addressed; lifting it is the user's word, then raise FREEZE or delete this.
+{ const FREEZE = 239, ids = [...fs.readFileSync(path.join(ROOT, 'BOARD.md'), 'utf8').matchAll(/CS-(\d+)/g)].map((m) => +m[1]).filter((n) => n > FREEZE);
+  say(!ids.length, 'board freeze', ids.length ? `new cards while the board is frozen (AGENTS rule 16): ${[...new Set(ids)].map((n) => 'CS-' + n).join(', ')}: put the work on an open card` : `no card past CS-${FREEZE}`); }
+
 // 3b4. every Settings row has a reason (docs/guide/settings.md), and an A/B row is on BOARD's "Still to be settled" line (the user,
 // 2026-10-14, after the HUD styles outlived the pick by six days: "Make sure future sessions don't mess up like this again")
 { const bad = [], KINDS = ['choice', 'comfort', 'effect', 'perf', 'rule', 'dev', 'flag', 'ab'];
