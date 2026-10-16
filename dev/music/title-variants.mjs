@@ -27,13 +27,14 @@ const BBC = (patch, o = {}) => ({ ch: o.ch ?? 9, synth: 'BBC Symphony Orchestra'
 const PIANO = (o = {}) => ({ ch: 0, sfz: 'salamander/Salamander Grand Piano V3.sfz', vol: 118, pan: 56, rev: 80, stem: 'keys', ...o });
 
 // a seamless loop of L bars: the body twice, the second cycle kept (the mix and every stem)
-function loop(name, L, tracks, body, { lufs = -14, hall = HALL } = {}) {
+function loop(name, L, tracks, body, { lufs = -14, hall = HALL, wav = false } = {}) {  // wav: also keep the mix as a .wav (a sample-exact loop, for the game)
   const S = Score({ bpm: BPM, tracks }); S.setup();
   for (let r = 0; r < 2; r++) body(S, bar(r * L), r);
   S.render(OUT, name, hall, { lufs });
   const files = fs.readdirSync(OUT).filter((f) => f.endsWith('.mp3') && (f === `${name}.mp3` || f.startsWith(`${name}-`)));
   for (const f of files) { const src = path.join(OUT, f), tmp = src + '.wav';
     execFileSync(PY, [path.join(HERE, 'loopcut.py'), src, SEC(bar(L)).toFixed(4), SEC(bar(L)).toFixed(4), tmp]);  // the seam blended (loopcut.py)
+    if (wav && f === `${name}.mp3`) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-c:a', 'pcm_s16le', path.join(OUT, `${name}.wav`)]);
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-c:a', 'libmp3lame', '-q:a', '2', src]); fs.rmSync(tmp); }
   console.log(`${name}: a ${L}-bar loop, ${SEC(bar(L)).toFixed(2)} s`);
 }
@@ -51,14 +52,14 @@ const V = {
 
   // 16 bars, no kick. The hook at half speed through a dark filter and a long hall; the cell as held bass a bar a note; the
   // cello answering in the gaps; an eighth-note tick so the grid is still there when battle comes in on a bar line.
-  idle: () => loop('devil-idle', 16, { dr: { ...T.dr(), gain: -10 }, bass: { ...T.bass(), eq: [['lp', 900]] }, hook: { ...T.hook({ gain: -1, rev: 100 }), inserts: [{ type: 'filter', mode: 'low', freq: 1400, q: 0.7 }] },
+  idle: (name = 'devil-idle', o = {}) => loop(name, 16, { dr: { ...T.dr(), gain: -10 }, bass: { ...T.bass(), eq: [['lp', 900]] }, hook: { ...T.hook({ gain: -1, rev: 100 }), inserts: [{ type: 'filter', mode: 'low', freq: 1400, q: 0.7 }] },
     vc: BBC('Celli/Long', { ch: 3, params: { Dynamics: 45 }, rev: 100, gain: 3 }), perc: T.perc(), fx: T.fx() }, (S, a) => {
     for (let k = 0; k < 16 * 8; k++) S.fx('dr', 'hat', a + k * 0.5, { v: k % 2 ? 0.1 : 0.16, decay: 0.03 });
     bassCell(S, a, { bars: 4, v: 0.55 });
     for (const r of [0, 1]) fxLine(S, 'hook', 'arp', a + bar(r * 8), HOOK, { scale: 2, v: 0.5, bright: 1800 });
     S.play('vc', a + bar(5), 'E3:6 F3:2 | E3:8', { vel: 80 }); S.play('vc', a + bar(13), 'Bb2:6 A2:2 | E3:8', { vel: 76 });
     S.note('perc', a + bar(15) + 2.5, 3, 67, 70, false);
-  }, { lufs: -21 }),
+  }, { lufs: -21, ...o }),
 
   // 16 bars at full tilt: devil 1's drop as a loop, hotter. The bass a cell a bar, driven hard (the saturate insert at drive 5:
   // audible, where the subtle moves weren't, FB-866), wobbling in the second half; the hook an octave up, the roaring lead
@@ -105,4 +106,5 @@ const V = {
   },
 };
 
-for (const k of Object.keys(V)) if (!want.length || want.includes(k)) V[k]();
+export { loop, V, BBC, PIANO };
+if (import.meta.url === `file://${process.argv[1]}`) for (const k of Object.keys(V)) if (!want.length || want.includes(k)) V[k]();

@@ -1,6 +1,8 @@
 'use strict';
 // ─── Counterstance · the title (CS-202, 2026-10-07) ─────────────────────────────────────────────────────────────────────────────────────
 // GENERATED from dev/ui/title.html by dev/ui/port-title.py: change the mockup, then port (this file's own shell is dev/ui/title-shell.js).
+// BUT since 2026-10-13 this copy is edited directly (the real sky, the menu rows; 2026-10-16 the title music) and the mockup is behind:
+// a port now reverts them (checked 2026-10-16). Merge by hand, or bring the mockup up to date first.
 // The solar system to scale in 7755: it opens on Earth (its ring city, its beam to the Sun), pulls back until Pluto is barely in frame
 // while the galaxy carries the system toward Cygnus, then flies to Pluto, backlit with the Sun in frame, and the menu is a terminal.
 // The user, 2026-10-07: "I love the solar system representation SO MUCH"; the score: "DAMN NEAR perfect, I actually got chills".
@@ -414,6 +416,23 @@ const Snd = (() => {
   const N = (n) => 27.5 * Math.pow(2, n / 12); // semitones above A0
   const CH = { open: [12, 19, 24, 27, 31], whole: [8, 15, 20, 24, 27, 32, 36], flight: [10, 17, 22, 26, 29, 34], cold: [27, 34, 39, 43] }; // the cold chord now C3-E4 (it was C5-E6) // Am, F(add9), G, C high
   const lin = (g, v, t, d = 0.05) => g.gain.setTargetAtTime(v, t, d);
+  // ── devil 1 over this sound (CS-020; the user, 2026-10-16: "Menu, title screen to menu, score it, and put it in the game, I'll test it
+  // there directly"). Everything above and below stays as approved; this is a music layer in devil 1's DNA, rendered offline
+  // (dev/music/title-cue.mjs) and started on this sound's own events, since the picture's clock is clamped per frame: the pull's piece on
+  // the key, the wide's on the bloom, out on the jump (the Shepard flight is the sound's), the menu loop after the arrival's hit.
+  // music/ is served on localhost only (.vercelignore); the row Try options → "Title: devil 1" turns it off. ──
+  const MUS = { files: { pull: 'title-pull.wav', wide: 'title-wide.wav', menu: 'title-menu.wav' }, raw: {}, buf: {}, on: false, bus: null, live: [], LVL: 1.3 }; // (0.6 measured 8-12 dB under the title's sound: inaudible, as FB-866's moves were)
+  if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleSnd = { MUS, ac: () => ac, master: () => master }; // (localhost: a page measures the mix: MUS.lim is the output)
+  // (never in the harness, navigator.webdriver: its copy of the game has no music/, and a 404 fails the boot checks, 2026-10-16)
+  const musWanted = () => typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver && (typeof Variant === 'undefined' || Variant.is('titleMusic', 'on'));
+  const musFetch = () => { for (const [k, f] of Object.entries(MUS.files)) MUS.raw[k] ||= fetch('music/' + f).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); };
+  const musBuf = (k) => MUS.buf[k] || (MUS.buf[k] = Promise.resolve(MUS.raw[k]).then((b) => (b ? ac.decodeAudioData(b) : null)).catch(() => null));
+  function mplay(k, at, { loop = false, fade = 0.05 } = {}) { // late (still decoding) starts at the offset it should be at
+    if (!MUS.on) return; musBuf(k).then((buf) => { if (!buf || !MUS.on) return; const now = ac.currentTime, t = Math.max(now, at), off = Math.max(0, now - at);
+      if (!loop && off >= buf.duration) return; const s = ac.createBufferSource(), g = ac.createGain(); s.buffer = buf; s.loop = loop;
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(1, t + fade); s.connect(g); g.connect(MUS.bus); s.start(t, loop ? off % buf.duration : off); MUS.live.push({ k, s, g }); }); }
+  function mstop(k, fade) { if (!ac) return; const t = ac.currentTime; MUS.live = MUS.live.filter((m) => { if (k && m.k !== k) return true;
+    const p = m.g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, fade / 3); try { m.s.stop(t + fade * 2 + 0.1); } catch (e) { /* stopped */ } return false; }); }
   const live = [], keep = (...gs) => { live.push(...gs); if (live.length > 60) live.splice(0, live.length - 60); }; // the hits still sounding, for a skip to silence
   function init() {
     if (ac) { ac.resume(); return; }
@@ -421,7 +440,7 @@ const Snd = (() => {
     AudioWake.add(ac); // (made on a press, it waits for the finger to lift on an iPhone: util.js)
     document.addEventListener('visibilitychange', () => { if (document.hidden) ac.suspend().catch(() => {}); else ac.resume().catch(() => {}); }); // put away, the score sleeps too (the game's sound does: audio.js)
     const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.003; lim.release.value = 0.3; lim.connect(ac.destination);
-    master = ac.createGain(); master.gain.value = LVL; master.connect(lim);
+    master = ac.createGain(); master.gain.value = LVL; master.connect(lim); MUS.lim = lim;
     if (PROF) { const an = ac.createAnalyser(); an.fftSize = 2048; lim.connect(an); const buf = new Float32Array(2048); let pk = 0, ss = 0, n = 0; setInterval(() => { an.getFloatTimeDomainData(buf); for (const x of buf) { pk = Math.max(pk, Math.abs(x)); ss += x * x; n++; } }, 50); setInterval(() => { console.log('level', (performance.now() / 1000).toFixed(1), (20 * Math.log10(Math.sqrt(ss / Math.max(1, n)) + 1e-9)).toFixed(1), 'dB rms, peak', (20 * Math.log10(pk + 1e-9)).toFixed(1)); pk = ss = n = 0; }, 500); }
     // a dark hall: 9 s, highs dying faster than lows, a little pre-delay
     const len = ac.sampleRate * 9, ir = ac.createBuffer(2, len, ac.sampleRate);
@@ -480,11 +499,14 @@ const Snd = (() => {
   }
   const env = (g, t0, a, peak, d) => { g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(peak, t0 + a); g.gain.exponentialRampToValueAtTime(0.0001, t0 + a + d); };
   return {
-    init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8); }, bloomed: false, labelled: false,
+    init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8);
+      if (!MUS.bus && musWanted()) { musFetch(); MUS.on = true; MUS.bus = ac.createGain(); MUS.bus.gain.value = MUS.LVL; MUS.bus.connect(master); mplay('pull', ac.currentTime + 0.15); } }, bloomed: false, labelled: false,
+    music(want, menu) { if (!ac) return; if (!want) { mstop(null, 1); MUS.on = false; return; } // the Try options row, live
+      if (!musWanted()) return; musFetch(); if (!MUS.bus) { MUS.bus = ac.createGain(); MUS.bus.gain.value = MUS.LVL; MUS.bus.connect(master); } if (!MUS.on) { MUS.on = true; if (menu) mplay('menu', ac.currentTime, { loop: true, fade: 2 }); } },
     mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : LVL, ac.currentTime, 0.05); },
     duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : LVL, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
     toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
-    reset() { this.bloomed = false; this.labelled = false; if (ac) setChord('open', 3, 0.05); },
+    reset() { this.bloomed = false; this.labelled = false; if (ac) { setChord('open', 3, 0.05); mstop(null, 1); mplay('pull', ac.currentTime + 0.15); } },
     // the opening: the chord grows and brightens as the view widens; the beam's cluster while near Earth
     scene(n, w) { if (!on()) return; const t = ac.currentTime; near = n; wide = w;
       lin(beam, 0.9 * n, t, 0.4); lin(chord.out, 0.05 + 0.26 * w * w, t, 0.6); chord.lp.frequency.setTargetAtTime((set === 'abyss' ? 260 : 450) + (set === 'abyss' ? 900 : 2600) * w * w, t, 0.8); lin(sub.g, 0.13 * w * w, t, 0.8); },
@@ -492,7 +514,8 @@ const Snd = (() => {
     bloom() { this.bloomed = true; if (!on()) return 0; const t0 = ac.currentTime, t = t0 + 0.32, root = N(CH.whole[0]); // a beat of near-silence before the hit: weight is contrast
       chord.out.gain.setTargetAtTime(0.004, t0, 0.05); lin(sub.g, 0, t0, 0.05);
       braam(t, root, 0.34, 7);
-      setTimeout(() => { setChord('whole', 2.5, 0.15); chord.lp.frequency.setTargetAtTime(set === 'abyss' ? 1200 : 3200, ac.currentTime, 1); lin(sub.g, 0.1, ac.currentTime, 1.5); }, 320); return 0; },
+      setTimeout(() => { setChord('whole', 2.5, 0.15); chord.lp.frequency.setTargetAtTime(set === 'abyss' ? 1200 : 3200, ac.currentTime, 1); lin(sub.g, 0.1, ac.currentTime, 1.5); }, 320);
+      mstop('pull', 3); mplay('wide', t0); return 0; }, // (the wide's piece carries the beat of near-silence itself)
     key(k = 1) { if (!on()) return; const t = ac.currentTime + 0.005, n = src(white), bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2200 + Math.random() * 1400; bp.Q.value = 1.1; const g = ac.createGain(); n.connect(bp); bp.connect(g); g.connect(dry); env(g, t, 0.001, 0.18 * k, 0.03); n.start(t, Math.random()); n.stop(t + 0.06);
       const o = mkOsc('sine', 140 + Math.random() * 30), g2 = ac.createGain(); o.frequency.exponentialRampToValueAtTime(70, t + 0.05); o.connect(g2); g2.connect(dry); g2.connect(wet); env(g2, t, 0.002, 0.3 * k, 0.07); o.start(t); o.stop(t + 0.12); },
     tick(f = 1600, k = 1) { if (!on()) return; const t = ac.currentTime, o = mkOsc('sine', f), g = ac.createGain(); o.connect(g); g.connect(dry); g.connect(wet); env(g, t, 0.002, 0.05 * k, 0.06); o.start(t); o.stop(t + 0.1); },
@@ -500,7 +523,7 @@ const Snd = (() => {
     // the jump: a reversed swell into the flight's chord
     go() { if (!on()) return; const t = ac.currentTime, n = src(white), hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.setValueAtTime(400, t); hp.frequency.exponentialRampToValueAtTime(4000, t + 1.4); const g = ac.createGain(); n.connect(hp); hp.connect(g); g.connect(wet); g.connect(dry); keep(g);
       g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.18, t + 1.4); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.8); n.start(t); n.stop(t + 2);
-      lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); braam(t + 0.05, N(10), 0.26, 6, 0.84); },
+      lin(beam, 0, t, 0.3); setChord('flight', 3, 0.1); braam(t + 0.05, N(10), 0.26, 6, 0.84); mstop(null, 0.8); },
     flight(speed) { if (!on() || !Number.isFinite(speed)) return; const t = ac.currentTime, sp = Math.min(1.2, speed), F = flightV; phase = (phase + sp * 0.012) % 1;
       F.vs.forEach((v) => { const oct = (v.i + phase) % 8, f = 24 * Math.pow(2, oct), x = (oct - 4) / 1.6; v.o.frequency.setTargetAtTime(f, t, 0.02); v.og.gain.setTargetAtTime(Math.exp(-x * x) * 0.09, t, 0.05); });
       lin(F.g, 0.6 * Math.min(1, sp * 1.4), t, 0.15); lin(F.rg, 0.4 * sp, t, 0.1); lin(F.agn, 0.07 * sp, t, 0.1); F.ab.frequency.setTargetAtTime(500 + 1800 * sp, t, 0.1); },
@@ -508,10 +531,11 @@ const Snd = (() => {
     arrive() { if (!on()) return; const t0 = ac.currentTime, t = t0 + 0.34; // the flight sucks out, then the hit
       lin(flightV.g, 0, t0, 0.06); lin(flightV.rg, 0, t0, 0.08); lin(flightV.agn, 0, t0, 0.06); chord.out.gain.setTargetAtTime(0.003, t0, 0.05);
       braam(t, N(3), 0.4, 5.5);
-      setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2); },
+      setTimeout(() => setChord('cold', 5, 0.07), 340); lin(sub.g, 0.08, t + 1, 3); sub.frequency.setTargetAtTime(N(3), t, 2);
+      mstop(null, 0.3); mplay('menu', t + 1.4, { loop: true, fade: 2.5 }); }, // the hit alone, then the menu's loop
     // a skip: everything out in a few hundredths, the hall left to ring under the cut; the arrival's hit follows
     skip() { if (!on()) return; const t = ac.currentTime; for (const g of live.splice(0)) { const p = g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, 0.03); }
-      for (const g of [beam, sub.g, flightV.g, flightV.rg, flightV.agn, chord.out]) lin(g, 0, t, 0.03); },
+      for (const g of [beam, sub.g, flightV.g, flightV.rg, flightV.agn, chord.out]) lin(g, 0, t, 0.03); mstop(null, 0.09); },
     update() {},
   };
 })();
@@ -804,7 +828,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     return {
       show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
       hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
-      key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
+      key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown, music: (on) => Snd.music(on, state === 'menu'),
     };
   }
   return {
@@ -824,6 +848,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     ui(code) { return api ? api.key(code) : false; },
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu
     refresh() { if (api) api.refresh(); },
+    music(on) { if (api) api.music(on); }, // the Try options row "Title: devil 1"
     covers() { return !!api && api.covers(); },
   };
 })();

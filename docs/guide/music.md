@@ -111,6 +111,17 @@ The romance is the theme's one big move: the devil's tritone resolved to a fifth
 club scene (FB-794): a title theme that returns in the club is a leitmotif, not a clash, but the club's cue should be a variant
 of its own when that scene is scored.
 
+### In the game: the title (2026-10-16, FB-873)
+
+`dev/music/title-cue.mjs` renders the title's music into `music/` (localhost only): `title-pull.wav` (16 s, started on the key: devil 1's
+arp hook slowed to the pull-back, the BBC SO cello on E F E), `title-wide.wav` (on the bloom: the cello lands on Bb, the hook again
+faster, a held low Bb), nothing for the flight (the approved Shepard build), `title-menu.wav` (devil-idle as it is, sample-exact,
+looped after the arrival's hit). `js/title.js` plays them on its own sound's events (Snd: init, bloom, go, arrive, skip, reset; the
+picture's clock is clamped per frame, so a single file would drift); the approved title sound is untouched. Try options → "Title:
+devil 1" (localhost, on by default) turns it off live. `window.__titleSnd` (localhost) taps the mix for measuring (the harness's clock is
+simulated, so this is measured in a real page: `?sound=1&intro=1`, the limiter disconnected from the speakers).
+**js/title.js is no longer a pure port of dev/ui/title.html** (the real sky, the menu rows, this): don't re-port without merging.
+
 ## The host: DawDreamer (2026-10-16)
 
 `dev/music/host.py` renders a synth track through DawDreamer instead of pedalboard (`host: 'dd'` on the track, or `MUSIC_HOST=dd`),

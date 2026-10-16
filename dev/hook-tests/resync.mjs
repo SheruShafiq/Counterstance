@@ -13,6 +13,9 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..')
 const T = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cs-resync-')));
 process.on('exit', () => { try { fs.rmSync(T, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
 const ENV = { ...process.env, GIT_AUTHOR_NAME: 'fixture', GIT_AUTHOR_EMAIL: 'f@x', GIT_COMMITTER_NAME: 'fixture', GIT_COMMITTER_EMAIL: 'f@x', GIT_CONFIG_NOSYSTEM: '1' };
+// never the caller's git: run by safe-commit --check, GIT_INDEX_FILE pointed at its private index, and the fixture's files (apart.js)
+// landed in the real commit, whose write-tree then failed on the fixture's objects (2026-10-16: every checked commit refused)
+for (const k of Object.keys(ENV)) if (/^GIT_(INDEX_FILE|DIR|WORK_TREE|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|COMMON_DIR|PREFIX)$/.test(k)) delete ENV[k];
 const git = (cwd, ...a) => execFileSync('git', ['-c', 'core.autocrlf=false', '-c', 'init.defaultBranch=main', ...a], { cwd, env: ENV, stdio: ['ignore', 'pipe', 'pipe'] }).toString();
 const lines = (tag) => Array.from({ length: 12 }, (_, i) => `line ${i + 1}${tag[i + 1] || ''}`).join('\n') + '\n';
 const put = (dir, f, s) => fs.writeFileSync(path.join(dir, f), s);
