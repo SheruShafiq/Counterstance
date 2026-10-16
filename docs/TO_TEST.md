@@ -3,6 +3,15 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## Vee's hair, fuller (2026-10-16; CS-208, FB-930)
+
+On localhost, pause → **Try options → Vee → Her hair → Fuller** (today's approved blade tail is "Today's"). The same high tie, arc and
+length; a fuller root that holds its width before it points, five locks fanning into a brush (from behind a mass, not one spike), the tips
+curling softly out off her back, the face locks fuller ribbons to the collarbones. Checked by script: close-ups from every side in clay,
+the game's look and silhouette (dev/shots/close_vee_hair_A.png, _B.png), standing, run, sprint, stop and turn (hair_vee_A.png, _B.png), no
+errors. One thing to watch: running, the face locks stream back over the side of her head (today's do too, thinner).
+- [ ] **Prettier, or busier?** Behind her, beside her, and at a sprint.
+
 ## Vee: the animation pass, one switch (2026-10-15; CS-238, FB-829 to FB-833)
 
 On localhost, pause → **Try options → Vee → the animation pass → The pass** (the only Vee row now; the user: "I need it all consolidated

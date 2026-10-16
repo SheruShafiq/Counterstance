@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-16 (chat): Vee's hair, prettier (CS-208)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-930 | "I want you to improve Vee's hair, they look fine but Iam sure they can look much prettier." | **built, to pick** (localhost, CS-208): Try options → Vee → **Her hair**, B "Fuller" beside the approved blade tail (dress.js `VEE_HAIR.bladeB`): a fuller root, five locks fanning into a brush, the tips curling softly out, fuller face ribbons |
+
 ## 2026-10-16 (chat): the docs sweep's six story questions, all open (QUESTIONS 169-174)
 
 | # | Feedback | Status |

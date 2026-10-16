@@ -32,6 +32,10 @@ const Variant = {
     // the title's music, over the approved title sound (js/title.js MUS; dev/music/title-cue.mjs). On by default on localhost, never shipped
     titleMusic: { dev: true, name: 'Title: devil 1', short: 'Title music', group: 'both', def: 'on', onSet: (k) => { if (typeof Title !== 'undefined') Title.music(k === 'on'); },
       opts: [['off', "Today's", 'the approved title sound alone'], ['on', 'Devil 1', "devil 1's theme over it: the hook slowed to the pull-back, the cello landing on the devil's interval as the system blooms, quiet for the flight, devil-idle under the menu"]] },
+    // 2026-10-16 (the user: "I want you to improve Vee's hair, they look fine but Iam sure they can look much prettier"): the approved blade
+    // tail beside a fuller one (dress.js VEE_HAIR.bladeB); developer-only until the user picks
+    veeHair: { dev: true, name: 'Vee: her hair', short: 'Hair', group: 'vee', onSet: () => Variant.rebuild('vee'),
+      opts: [['A', "Today's", 'the blade tail as approved'], ['B', 'Fuller', 'the same high tie and arc, fuller: a mass that swells out of the tie and holds its width before it points, five locks fanning into a brush from behind, the tips curling softly out off her back, and the face locks fuller ribbons down to the collarbones']] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
