@@ -105,8 +105,8 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
 6. **Document the minimum** (§6), including what you did **not** check.
 7. **Build, commit, push, through one door: `node dev/tools/safe-commit.mjs --msg <file> [--check] --push <paths>`.** Sessions share
    one checkout and one index, so it builds the commit in a private index (HEAD plus only the paths named), runs the check and the build
-   on that tree, refuses if another session committed one of your paths meanwhile, and pushes. `node dev/tools/resync.mjs` right before it,
-   every time, until safe-commit runs it itself: a push from a stale HEAD is refused. **Never `commit-tree` plus a direct push, never a push from a scratch or app worktree, never
+   on that tree, refuses if another session committed one of your paths meanwhile, and pushes. It runs `resync.mjs` itself, keeping the paths
+   you name; never run a bare resync before it (it restores committed files missing on disk, so it undoes an uncommitted deletion). **Never `commit-tree` plus a direct push, never a push from a scratch or app worktree, never
    `git add -A` or `js/`** (2026-10-15: pushes past the checkout left local `main` behind origin three times in a morning, every later
    commit was refused, and a day's phone fix sat on disk while eight sessions worked around it; since that day the hook
    `.claude/hooks/git-door.mjs` refuses those commands from a session's shell). **Commit the same pass:** work left on

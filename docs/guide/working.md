@@ -67,7 +67,6 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 7. **Build, commit, push:**
 
    ```
-   node dev/tools/resync.mjs
    node dev/tools/safe-commit.mjs --msg <file> --check --push <paths>
    ```
 
@@ -131,5 +130,5 @@ where we are, what they can try, what you need from them.
 - **Handing work over:** write the brief on the card in BOARD.md (the user's words, what to build, which files are yours and which aren't, what "done" means). The old Codex briefs are in `docs/archive/tasks/`.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
 - **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
-- **Pushing:** only through `node dev/tools/safe-commit.mjs` after `node dev/tools/resync.mjs` (AGENTS §4.7; the git door blocks the rest). Never `git add -A`, never force-push `main`.
+- **Pushing:** only through `node dev/tools/safe-commit.mjs`, which resyncs first and keeps the paths you name (AGENTS §4.7; the git door blocks the rest). A bare `resync.mjs` restores any committed file missing on disk, so it undoes a deletion you haven't committed yet. Never `git add -A`, never force-push `main`.
 - **Worktrees and machines:** don't leave uncommitted work behind, and don't park it on a branch: commit it to `main` behind a flag, or discard it and say so. (2026-10-05: `pose-polish` and `heroes-models-pass`, both "saved before a machine reset" on 10-04, sat unmerged; the user found Clyde's new hair missing from the game.)
