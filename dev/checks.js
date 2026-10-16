@@ -1320,6 +1320,17 @@ check('phoneLayout', () => {
   return { ok: !bad.length, detail: bad.length ? bad.slice(0, 6).join(' · ') + (bad.length > 6 ? ` (+${bad.length - 6})` : '') : `${n} panels against every button, 3 iPhones on their side and 4 upright × 2 schemes × 2 heroes; touch text 11 px and up` };
 });
 
+// ── The stick's zone (CS-119, 2026-10-16, the user's wife: "she can trigger the movement stick on the top right of the screen"): on its
+// side a thumb is the stick only in the lower left or by where the stick was put; the top of the screen and the right are the camera's ──
+check('stickZone', () => {
+  fresh(); const tm = Settings.get('touchMode'), up = Touch.isUp; Settings.set('touchMode', 1); Touch.apply(); __run(0.05); Touch.isUp = false;
+  const W = innerWidth, H = innerHeight, h = Touch.hint.getBoundingClientRect(), hx = h.left + h.width / 2, hy = h.top + h.height / 2, z = (x, y) => Touch.stickZone(x, y, W, H);
+  const want = [['the stick where it was put', hx, hy, true], ['the lower left', W * 0.2, H * 0.8, true], ['the top left', 40, 20, false], ['the top middle', W * 0.4, 20, false], ['the right', W * 0.7, H * 0.8, false]];
+  const bad = want.filter(([, x, y, v]) => z(x, y) !== v).map(([n]) => n);
+  Touch.isUp = up; Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length, detail: bad.length ? `wrong: ${bad.join(', ')}` : `${want.length} spots on a ${W}×${H} screen: the stick in the lower left only, the top and the right the camera's` };
+});
+
 // ── The moment (CS-232): a fight recorded, then played again from its start, the same at every second's hash (js/replay.js). In
 // this page, so it's cheap; `node dev/tools/moment.mjs selftest` replays in a second page, the way a saved moment is ──────────
 check('moment', () => {

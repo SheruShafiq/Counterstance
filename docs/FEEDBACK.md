@@ -22,6 +22,16 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-915 | "Hold it till it's setteled" (Project_0's three canon lines, Q169) | **held** PROJECT0 unchanged until the story settles; STORY v5, "Open in the story" |
 | FB-916 | "All those questions are open for me to I havent figured them out yet" | **done** QUESTIONS 169-174 moved out of Open into STORY v5's "Open in the story": no doc's version of them is a decision |
 
+## 2026-10-16 (chat): the user's wife on the phone (CS-119)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-891 | "the movement stick shouldnt be accseible past a certain deadzone, right now she can trigger the movement stick on the top right of the screen and it's really annoying" | **fixed** CS-119: the stick answers only in the lower left on its side (left 42 %, below the top 38 %) or within 120 px of where it was put; the rest is the camera (`Touch.stickZone`, the stickZone check) |
+| FB-892 | "she thinks that the buttons are too big and take far too much space, there's a reason why rounded buttons are mobile games stanard" | **built** CS-119: every button round (the implant's thin edge and dark glass, the tab an arc on top) and 0.8 of its size and distance from the corner, both schemes, both orientations |
+| FB-893 | "She also had major audio hitches, when fighting a wave of 4 enemies, her audio was bugging and lagging so hard ... the fps was just fine, the sfx was just dying" | **examined** CS-050: the sound has no voice limit (every hit builds its own nodes, nothing caps them), so a busy fight overruns the phone's audio thread while the picture holds; the voice cap and priorities are that card's first step |
+| FB-894 | "I realized Clyde and Vee's abilities suck" | **examined**: no open card (the board is frozen, rule 16); waits here for which ones and why |
+| FB-895 | "there are no CO OP mechanics beyond being next to eachother. I want to be able to parry for each other and have combined attacks etc." | **examined**: CS-034 (co-op synergy: handoffs, covering fire, merged Counters), parked 2026-10-16; unparking it is the user's call under the freeze |
+
 ## 2026-10-16 (chat): the animation pass resumed (CS-238)
 
 | # | Feedback | Status |

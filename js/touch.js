@@ -39,32 +39,36 @@ const TOUCH_ICONS = { // 24×24, stroked
   swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
   lockrun: '<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
 };
-// [action, label, right, bottom, size, colour, only] in px at scale 1 from the bottom-right corner (from the bottom-left with left: true in
+// [action, label, right, bottom, size, colour, only] in px at scale 1 (all 0.8 of what they were, 2026-10-16, the user's wife on the phone: "the
+// buttons are too big and take far too much space"; now near Genshin's on an iPhone: Attack ~67 px, the small ones ~50) from the bottom-right corner (from the bottom-left with left: true in
 // only's place: { left: true }); only: the hero the button is for. The colour is a role in the hero's palette (the implant's: hudimplant.js
 // IMP): ink the plain moves, alert the parry, weight what spends Weight, main the hero's own. Every pair of buttons is at least their two radii
 // apart, nothing above ~110 px from the top on the right (the radar), nothing in the bottom-left (the stick's): the phoneLayout check
 const TOUCH_LAYOUT = {
-  action: [['parry', 'Parry', 78, 86, 104, 'alert'], ['attack', 'Attack', 196, 62, 92, 'ink'], ['dash', 'Dash', 70, 206, 70, 'ink'], ['jump', 'Jump', 176, 180, 74, 'ink'],
-    ['slide', 'Crouch', 300, 50, 60, 'ink'], ['grapple', 'Hook', 292, 140, 64, 'main'], ['release', 'Counter', 272, 236, 68, 'weight'], ['ability', 'Ability', 166, 272, 58, 'weight'],
-    ['reload', 'Reload', 392, 116, 54, 'weight', 'clyde'], ['melee', 'Kick', 396, 34, 54, 'main', 'clyde']],
-  shooter: [['attack', 'Fire', 160, 168, 96, 'main'], ['attack2', 'Fire', 186, 236, 72, 'main', { left: true }], ['parry', 'Parry', 176, 56, 88, 'alert'], ['jump', 'Jump', 60, 206, 70, 'ink'],
-    ['slide', 'Crouch', 64, 84, 66, 'ink'], ['dash', 'Blast', 282, 70, 62, 'ink'], ['reload', 'Reload', 268, 182, 56, 'weight', 'clyde'], ['melee', 'Kick', 370, 56, 56, 'main', 'clyde'],
-    ['grapple', 'Hook', 360, 150, 58, 'main'], ['release', 'Counter', 262, 270, 64, 'weight'], ['ability', 'Ability', 366, 250, 54, 'weight']],
+  action: [['parry', 'Parry', 62, 69, 83, 'alert'], ['attack', 'Attack', 157, 50, 74, 'ink'], ['dash', 'Dash', 56, 165, 56, 'ink'], ['jump', 'Jump', 141, 144, 59, 'ink'],
+    ['slide', 'Crouch', 240, 40, 48, 'ink'], ['grapple', 'Hook', 234, 112, 51, 'main'], ['release', 'Counter', 218, 189, 54, 'weight'], ['ability', 'Ability', 133, 218, 46, 'weight'],
+    ['reload', 'Reload', 314, 93, 43, 'weight', 'clyde'], ['melee', 'Kick', 317, 27, 43, 'main', 'clyde']],
+  shooter: [['attack', 'Fire', 128, 134, 77, 'main'], ['attack2', 'Fire', 149, 189, 58, 'main', { left: true }], ['parry', 'Parry', 141, 45, 70, 'alert'], ['jump', 'Jump', 48, 165, 56, 'ink'],
+    ['slide', 'Crouch', 51, 67, 53, 'ink'], ['dash', 'Blast', 226, 56, 50, 'ink'], ['reload', 'Reload', 214, 146, 45, 'weight', 'clyde'], ['melee', 'Kick', 296, 45, 45, 'main', 'clyde'],
+    ['grapple', 'Hook', 288, 120, 46, 'main'], ['release', 'Counter', 210, 216, 51, 'weight'], ['ability', 'Ability', 293, 200, 43, 'weight']],
 };
 // Play upright (localhost while the user judges it, 2026-10-14: "Both": the way out live, "Play upright" to try): the same buttons for a phone
 // held upright, the thumbs' arcs taller than they are wide (the stick's half of the screen is only ~190 px across), the rarer ones higher up.
 // Each pair at least their radii apart, nothing wider than the right half: the phoneLayout check, at three upright sizes
 const TOUCH_LAYOUT_UP = {
-  action: [['parry', 'Parry', 70, 92, 96, 'alert'], ['attack', 'Attack', 166, 64, 80, 'ink'], ['jump', 'Jump', 150, 160, 68, 'ink'], ['dash', 'Dash', 60, 200, 66, 'ink'],
-    ['slide', 'Crouch', 170, 246, 56, 'ink'], ['grapple', 'Hook', 66, 296, 60, 'main'], ['release', 'Counter', 156, 330, 64, 'weight'], ['ability', 'Ability', 64, 390, 54, 'weight'],
-    ['reload', 'Reload', 160, 420, 52, 'weight', 'clyde'], ['melee', 'Kick', 64, 470, 52, 'main', 'clyde']],
-  shooter: [['attack', 'Fire', 96, 150, 92, 'main'], ['attack2', 'Fire', 70, 300, 70, 'main', { left: true }], ['parry', 'Parry', 168, 64, 80, 'alert'], ['jump', 'Jump', 56, 64, 64, 'ink'],
-    ['slide', 'Crouch', 178, 160, 58, 'ink'], ['dash', 'Blast', 56, 250, 60, 'ink'], ['reload', 'Reload', 150, 252, 56, 'weight', 'clyde'], ['grapple', 'Hook', 60, 340, 58, 'main'],
-    ['melee', 'Kick', 156, 342, 56, 'main', 'clyde'], ['release', 'Counter', 62, 428, 62, 'weight'], ['ability', 'Ability', 156, 430, 54, 'weight']],
+  action: [['parry', 'Parry', 56, 74, 77, 'alert'], ['attack', 'Attack', 133, 51, 64, 'ink'], ['jump', 'Jump', 120, 128, 54, 'ink'], ['dash', 'Dash', 48, 160, 53, 'ink'],
+    ['slide', 'Crouch', 136, 197, 45, 'ink'], ['grapple', 'Hook', 53, 237, 48, 'main'], ['release', 'Counter', 125, 264, 51, 'weight'], ['ability', 'Ability', 51, 312, 43, 'weight'],
+    ['reload', 'Reload', 128, 336, 42, 'weight', 'clyde'], ['melee', 'Kick', 51, 376, 42, 'main', 'clyde']],
+  shooter: [['attack', 'Fire', 77, 120, 74, 'main'], ['attack2', 'Fire', 56, 240, 56, 'main', { left: true }], ['parry', 'Parry', 134, 51, 64, 'alert'], ['jump', 'Jump', 45, 51, 51, 'ink'],
+    ['slide', 'Crouch', 142, 128, 46, 'ink'], ['dash', 'Blast', 45, 200, 48, 'ink'], ['reload', 'Reload', 120, 202, 45, 'weight', 'clyde'], ['grapple', 'Hook', 48, 272, 46, 'main'],
+    ['melee', 'Kick', 125, 274, 45, 'main', 'clyde'], ['release', 'Counter', 50, 342, 50, 'weight'], ['ability', 'Ability', 125, 344, 43, 'weight']],
 };
 // each hero's look for a shared button (Clyde's attack is his gun, his Shift a blast, his X the meathook)
 const TOUCH_HERO_ICON = { Clyde: { attack: 'fire', attack2: 'fire', dash: 'blast', grapple: 'hook' }, Vee: { attack2: 'attack' } };
 const TOUCH_HERO_LABEL = { Clyde: { attack: 'Fire', attack2: 'Fire', dash: 'Blast', grapple: 'Meathook' }, Vee: { attack: 'Attack', attack2: 'Attack', dash: 'Dash' } };
+// the buttons round, as every phone game's are (2026-10-16, the user's wife: "there's a reason why rounded buttons are mobile games standard"),
+// with the implant's thin edge, dark glass and the tab as a short arc on top; the ability wheel keeps TFRAME
+const TROUND = '<svg class="fr" viewBox="0 0 100 100" aria-hidden="true"><circle class="gl" cx="50" cy="50" r="49"/><path class="tab" d="M38 3.52A48 48 0 0 1 62 3.52"/></svg>';
 // the implant's frame (hudimplant.js iFrame) as a button: skewed, the top right corner cut, a tab on the top edge
 const TFRAME = '<svg class="fr" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><polygon class="gl" points="10,0 80,0 100,20 90,100 0,100"/><rect class="tab" x="10" y="-2" width="24" height="4"/></svg>';
 
@@ -145,7 +149,7 @@ const Touch = {
       /* the implant's frame (hudimplant.js iFrame): skewed, the top right corner cut, a thin edge, dark glass, a tab on the top edge (CS-119, 2026-10-13: "Make sure the HUD and inputs match ... the game's new style") */
       #touch .fr, #t-abil .fr { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
       #touch .fr .gl, #t-abil .fr .gl { fill: rgba(2,2,5,0.42); stroke: var(--acc); stroke-opacity: 0.55; stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill 0.14s ease, stroke-opacity 0.14s ease; }
-      #touch .fr .tab, #t-abil .fr .tab { fill: var(--acc); }
+      #touch .fr .tab, #t-abil .fr .tab { fill: var(--acc); } #touch .fr path.tab { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       #touch .tb svg.ic { position: relative; width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } /* icons only, as every phone game does: 7 px words were unreadable (2026-10-08) */
       #touch .tb .lb { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 3px 9px 2px; background: var(--acc); color: #000; font: 700 13px/1 var(--rj); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
       #touch .tb .lb.show { opacity: 1; transition: none; }
@@ -182,7 +186,7 @@ const Touch = {
       #touch .stick-knob .fr .gl { fill: color-mix(in srgb, var(--ink) 30%, rgba(2,2,5,0.5)); stroke-opacity: 0.9; }
       #touch .stick-knob.run { --acc: var(--weight); filter: drop-shadow(0 0 12px color-mix(in srgb, var(--weight) 70%, transparent)); }
       #touch .stick-hint { position: absolute; left: calc(env(safe-area-inset-left, 0px) + 96px); bottom: 96px; width: 104px; height: 104px; margin: 0 0 -52px -52px; border-radius: 50%; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgba(242,241,236,0.14); transition: opacity 0.2s ease; }
-      #touch .stick-hint::after { content: ""; position: absolute; inset: 38%; background: rgba(242,241,236,0.14); clip-path: polygon(20% 0, 80% 0, 100% 20%, 80% 100%, 0 100%, 0 20%); }
+      #touch .stick-hint::after { content: ""; position: absolute; inset: 38%; background: rgba(242,241,236,0.14); border-radius: 50%; }
       #touch .stick-hint span { position: absolute; top: calc(100% + 6px); left: 50%; transform: translateX(-50%); font: 400 11px/1 var(--mono, monospace); color: rgba(242,241,236,0.42); white-space: nowrap; }
       #touch .stick-hint.off { opacity: 0; }
       #t-abil { position: fixed; inset: 0; z-index: 21; display: none; pointer-events: none; }
@@ -254,7 +258,7 @@ const Touch = {
       // a new thumb on the left is the stick, and on the right the camera once the last one is still, even when it never said it let go. iOS can lose a
       // pointerup (a swipe from an edge, Control Center, a notification: WebKit bug 239014), and until 2026-10-14 a lost one kept the stick
       // and every thumb after it turned the camera instead (two strangers from the trailer: "couldn't move")
-      if (this.isUp ? e.clientX < window.innerWidth * 0.5 && e.clientY > window.innerHeight * 0.45 : e.clientX < window.innerWidth * 0.48) { // (upright: the stick is the lower left, the view above is the camera's)
+      if (this.stickZone(e.clientX, e.clientY)) {
         if (this.runLock) this.unlockRun(); // a thumb back on the stick takes the run back
         const fix = Settings.get('tStick') === 1, h = fix && this.hint.getBoundingClientRect(), ox = fix ? h.left + h.width / 2 : e.clientX, oy = fix ? h.top + h.height / 2 : e.clientY; // Fixed: the stick is where you put it; Floating: where your thumb lands
         this.stick = { id: e.pointerId, ox, oy, ox0: ox, oy0: oy, x: 0, y: 0 }; Input.touchStick = [0, 0];
@@ -294,6 +298,13 @@ const Touch = {
     const end = (e) => this.lift(e.pointerId);
     el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end); el.addEventListener('lostpointercapture', end);
     this.layout();
+  },
+  // where a thumb is the stick: the lower left only, and near where it was put. Until 2026-10-16 it was the whole left half on its side, top
+  // to bottom, and a thumb up by the top of the screen took the stick (the user's wife: "she can trigger the movement stick on the top right
+  // of the screen and it's really annoying"); everywhere else is the camera, as in Genshin and PUBG. The stickZone check holds it
+  stickZone(x, y, W = window.innerWidth, H = window.innerHeight) {
+    const h = this.hint && this.hint.getBoundingClientRect(), near = h && h.width && Math.hypot(x - h.left - h.width / 2, y - h.top - h.height / 2) < 120; // (a stick dragged higher in the layout editor still answers where it is)
+    return near || (this.isUp ? x < W * 0.5 && y > H * 0.55 : x < W * 0.42 && y > H * 0.38);
   },
   wake() { try { Sound.init(); } catch (e) { /* the sound must never cost a press */ } },
   // a thumb off the glass (no id: every thumb, lost or not). The stick lets go (let go on the sprint lock, the run keeps going); a quick tap
@@ -399,7 +410,7 @@ const Touch = {
   layout() {
     const el = this.el; el.textContent = ''; this.btn = {};
     const ticks = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * TAU, c = Math.cos(a), s = Math.sin(a); return `<line class="tk" x1="${(70 + c * 58).toFixed(1)}" y1="${(70 + s * 58).toFixed(1)}" x2="${(70 + c * 64).toFixed(1)}" y2="${(70 + s * 64).toFixed(1)}"/>`; }).join('');
-    el.insertAdjacentHTML('beforeend', `<div class="stick-hint"><span>drag to move</span></div><div class="stick-base"><svg viewBox="0 0 140 140"><circle class="r0" cx="70" cy="70" r="62"/>${ticks}<circle class="run" cx="70" cy="70" r="68"/></svg></div><div class="stick-knob">${TFRAME}</div>`);
+    el.insertAdjacentHTML('beforeend', `<div class="stick-hint"><span>drag to move</span></div><div class="stick-base"><svg viewBox="0 0 140 140"><circle class="r0" cx="70" cy="70" r="62"/>${ticks}<circle class="run" cx="70" cy="70" r="68"/></svg></div><div class="stick-knob">${TROUND}</div>`);
     this.hint = el.querySelector('.stick-hint'); this.base = el.querySelector('.stick-base'); this.knob = el.querySelector('.stick-knob');
     const sp = this.custom().stick; if (sp) { this.hint.style.left = `calc(env(safe-area-inset-left, 0px) + ${sp[0]}px)`; this.hint.style.bottom = `${sp[1]}px`; } // (where you put the stick)
     this.hero = Player.def && Player.def.name; this.scheme = this.schemeFor(this.hero);
@@ -411,21 +422,21 @@ const Touch = {
       d.style.cssText = `${left ? 'left:calc(env(safe-area-inset-left, 0px) + ' : 'right:calc(env(safe-area-inset-right, 0px) + '}${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:var(--${acc})`;
       const meter = a === 'release' || a === 'dash' || a === 'ability' || a === 'reload' ? '<i class="bar"><b></b></i>' : ''; // a meter in the implant's cells
       d.setAttribute('aria-label', label);
-      d.innerHTML = `${TFRAME}${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[icons[a] || a]}</svg>${a === 'ability' || a === 'release' ? '<span class="wt"></span>' : ''}`; // (the Counter shows the Weight it has, Genshin's burst ring)
+      d.innerHTML = `${TROUND}${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[icons[a] || a]}</svg>${a === 'ability' || a === 'release' ? '<span class="wt"></span>' : ''}`; // (the Counter shows the Weight it has, Genshin's burst ring)
       el.appendChild(d); this.btn[a] = d; this.wireButton(d, a);
     }
     // the sprint lock above the stick, and what it says while it holds
-    el.insertAdjacentHTML('beforeend', `<div class="run-lock">${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.lockrun}</svg></div><div class="locked">run locked · touch the stick to take it back</div>`);
+    el.insertAdjacentHTML('beforeend', `<div class="run-lock">${TROUND}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.lockrun}</svg></div><div class="locked">run locked · touch the stick to take it back</div>`);
     this.lockEl = el.querySelector('.run-lock'); this.lockedEl = el.querySelector('.locked'); if (this.runLock) this.lockedEl.classList.add('on');
     { // the other hero, a tap away where the keyboard's V works (the Playground)
       const w = document.createElement('div'); w.className = 'sm swap'; w.setAttribute('aria-label', 'Swap hero'); const other = this.hero === 'Clyde' ? 'vee' : 'clyde', op = typeof IMP !== 'undefined' && IMP[other];
-      w.innerHTML = `${TFRAME}<b>${other === 'vee' ? 'V' : 'C'}</b><svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.swap}</svg>`; if (op) w.style.setProperty('--other', op.main);
+      w.innerHTML = `${TROUND}<b>${other === 'vee' ? 'V' : 'C'}</b><svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.swap}</svg>`; if (op) w.style.setProperty('--other', op.main);
       w.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); w.classList.add('on'); this.buzz(10); if (Game.state === 'play' && typeof PG !== 'undefined' && PG.active) Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); });
       w.addEventListener('pointerup', () => w.classList.remove('on')); el.appendChild(w); this.swapEl = w; }
-    { const s = document.createElement('div'); s.className = 'sm'; s.style.cssText = 'left:auto;right:calc(env(safe-area-inset-right, 0px) + 14px);top:calc(env(safe-area-inset-top, 0px) + 14px);display:none'; s.innerHTML = `${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.skip}</svg>`; s.setAttribute('aria-label', 'Skip');
+    { const s = document.createElement('div'); s.className = 'sm'; s.style.cssText = 'left:auto;right:calc(env(safe-area-inset-right, 0px) + 14px);top:calc(env(safe-area-inset-top, 0px) + 14px);display:none'; s.innerHTML = `${TROUND}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.skip}</svg>`; s.setAttribute('aria-label', 'Skip');
       s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (typeof Prologue !== 'undefined' && Prologue.live && Game.state === 'cutscene') Prologue.skip(); }); el.appendChild(s); this.skipEl = s; } // the prologue's memories skip on Escape: a phone has none (2026-10-13)
     for (const [k, left] of [['pause', 14], ['fs', 62]]) {
-      const s = document.createElement('div'); s.className = 'sm'; s.dataset.k = k; s.style.left = `calc(env(safe-area-inset-left, 0px) + ${left}px)`; s.innerHTML = `${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS[k]}</svg>`;
+      const s = document.createElement('div'); s.className = 'sm'; s.dataset.k = k; s.style.left = `calc(env(safe-area-inset-left, 0px) + ${left}px)`; s.innerHTML = `${TROUND}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS[k]}</svg>`;
       s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); s.classList.add('on'); if (k === 'pause' && Game.state === 'play') Game.pause(); if (k === 'fs') this.fullscreen(); });
       s.addEventListener('pointerup', () => s.classList.remove('on'));
       el.appendChild(s);
