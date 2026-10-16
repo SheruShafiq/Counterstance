@@ -789,6 +789,13 @@ check('sfx', async () => {
 // 2026-10-09 a grip flip fired 'swordFlick' ~30 times a second, an evening's screech). A busy fight, enemies attacking, as Vee, as Vee
 // with her motion pass, as Clyde: no one-shot sound more than 20 times in any second of game time (the busiest on 2026-10-10: 14), and
 // the deliberate hushes reported (silence that would sound like a cutout) ──
+// ── the door's mute (2026-10-16, late night, the user: "I am hearing random game sfx and ambient sounds again"): every agent's page, WebKit
+// included, sends its audio into a gain at 0 (dev/headless.mjs); the game never hears the difference ──
+check('doorMuted', () => {
+  const c = Sound.ctx, d = c && c.destination, g = d && d.gain ? d.gain.value : null;
+  return { ok: !!window.__doorMuted && g === 0, detail: window.__doorMuted ? `the destination is a gain at ${g} (${navigator.userAgent.includes('AppleWebKit') && !navigator.userAgent.includes('Chrome') ? 'WebKit' : 'Chromium'})` : 'the door did not mute this page' };
+});
+
 check('soundSpam', () => {
   const SET = new Set(['init', 'now', 'guard', 'tickAmbience', 'setMuted', 'setVolume', 'setPulse', 'musicIn', 'strainHold', 'slideScrape', 'rushHum', 'diveDrone', 'lift', 'wind', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'beamGrind', 'abilityTick', 'gatherStop', 'setAmbience', 'deepPrepare', 'prebake', 'muffle', 'unmuffle', 'restoreMix', 'uiOut', 'pulseClock']);
   const bad = [], rep = [], m0 = Variant.get('veeMotion');

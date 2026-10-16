@@ -140,6 +140,17 @@ export async function open({ path: at = '/', seed = 1, w = 960, h = 540, headed 
   });
   await page.route(/fonts\.(googleapis|gstatic)\.com/, (route) => route.fulfill({ body: '', contentType: 'text/css' }));
   await page.route(/peerjs/, (route) => route.abort());
+  // WebKit has no --mute-audio, so the user heard the sound session's WebKit runs (2026-10-16, late night: "I am hearing random game sfx and
+  // ambient sounds again"): every engine's page gets this too: each live AudioContext's destination is a gain at 0 into the real one, and
+  // a media element plays muted. The graph, the offline renders and every measurement are unchanged; only what reaches the speaker. HEAR=1,
+  // which the hook allows only when the user asked to listen, leaves it out.
+  if (!process.env.HEAR) await page.addInitScript(() => {
+    const P = window.BaseAudioContext ? BaseAudioContext.prototype : (window.AudioContext || window.webkitAudioContext || {}).prototype, D = P && Object.getOwnPropertyDescriptor(P, 'destination');
+    if (D && D.get) Object.defineProperty(P, 'destination', { configurable: true, get() { if (window.OfflineAudioContext && this instanceof OfflineAudioContext) return D.get.call(this);
+      if (!this.__mute) { const g = this.createGain(); g.gain.value = 0; g.connect(D.get.call(this)); this.__mute = g; } return this.__mute; } });
+    if (window.HTMLMediaElement) { const play = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function () { this.muted = true; return play.apply(this, arguments); }; }
+    window.__doorMuted = true;
+  });
   await page.addInitScript((seed) => {
     try { localStorage.clear(); } catch (e) { /* fine */ }
     let s = seed * 7919; Math.random = () => { s |= 0; s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
