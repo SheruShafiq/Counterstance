@@ -786,6 +786,19 @@ const Limbs = {
     const { x, y, z, ix, iz, pan } = o, limb = cls === 'beam' ? 'palm' : cls === 'bullet' ? 'flick' : P.limb || 'chop', L = Limbs;
     if (cls === 'beam') { P.limb = 'palm'; if (o.first) Sound.say('pPalm', { pan }); return; }
     const sx = -iz, sz = ix; // across the blow: where a chop or a slap sends it
+    // the weight, under whichever limb took it (the user, 2026-10-16: "Clyde's parry sfx and fx aren't varied like Vee's. Can't tell the
+    // difference between different kinds of parries"): Vee's weights differ most by how dark they go, and his lights stay on (2026-10-08),
+    // so the ground and his body answer instead. A light one stays a crisp crack; a medium one skids his feet and knocks through him; a
+    // heavy one drives the ground out from under him: a ring, chips, dust shoved back, a deep drop in the sound
+    const wk = cls === 'heavy' ? 1 : cls === 'medium' ? 0.5 : 0;
+    if (wk > 0 && (limb === 'chop' || limb === 'bar' || ['arm', 'knee', 'elbow', 'sole', 'bigkick'].includes(limb))) {
+      const gy = P.y + 0.03;
+      for (const f of [P.J.ftL, P.J.ftR]) FX.dust(f.x, gy, f.z, wk > 0.7 ? 9 : 5, { dir: [ix, iz], speed: 2 + 4 * wk, size: [0.2, 0.45 + 0.3 * wk], color: '#8a7a84' });
+      FX.ring(P.x, gy, P.z, 0.2, 1.4 + 2.8 * wk, { color: wk > 0.7 ? '#fff2dc' : '#ffd9a0', life: 0.22 + 0.2 * wk, thick: 0.05 + 0.06 * wk, ground: true });
+      FX.keyLight(x, y, z, 0.9 + 1.1 * wk, '#ffc890');
+      if (wk > 0.7) { FX.chips(P.x, gy, P.z, { dir: [0, 1, 0], n: 12, speed: [3, 8], spread: 0.9 }); FX.ring(x, y, z, 0.1, 1.6, { color: '#ffffff', life: 0.14, thick: 0.08 }); Cam.addTrauma(0.18); }
+      Sound.say('pMass', { pan, k: wk });
+    }
     if (limb === 'chop' || limb === 'flick') { // a crack of light where the edge of the hand met it, a short spray off along the chop
       const k = limb === 'flick' ? 0.6 : 1, sd = (P.limbN & 1) ? 1 : -1;
       FX.star(x, y, z, 0.25 * k, { color: '#ffffff', life: 0.06 }); FX.impactLines(x, y, z, { n: 5, len: [0.25 * k, 0.6 * k], dir: [sx * sd, 0.2, sz * sd], spread: 0.6, life: 0.08, r0: 0.08, width: 0.018 });
