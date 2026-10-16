@@ -11,6 +11,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-860 | "looking back I love devil-1 as a whole adn devil 4's opening. It's SO GOOD. Our best work bar none." | **approved** (BOARD §5): devil 1 whole (EBM at 124, the hook on an arp, choir stabs, the lone cello breakdown, the cut, the drop) and devil 4's opening (the spiccato strings in 7/8); the bar every cue is held to (dev/refs/music/takes/devil-1.mp3, devil-4.mp3; dev/music/devil.mjs) |
 | FB-861 | "good work, very good work, I still feel like our tech is lacking, do deep-research into how we can expand our tooling and resources." | **done** (research): `docs/research/reports/Music tooling expansion.md`, RESEARCH.md; DawDreamer checked on this Mac (Surge renders, BBC SO loads but is silent from its default state: the first pilot) |
 | FB-862 | "Go: pilot DawDreamer as the host, Surge first then BBC SO, and rebuild devil 1 on it so I can compare with the original." | **built, to hear**: dev/music/host.py; devil-1-dd.mp3 beside devil-1.mp3 (dev/refs/music/takes) |
+| FB-863 | "The original devil 1 is better; keep the code voices. Tell me what DawDreamer is still good for." | **rejected** devil-1-dd (Surge voices in place of the code ones): `devil.mjs --dd` removed, the take kept as history; host.py stays (the host, not the voices); lesson: patchmatch's "closest sound" is not the user's "better" |
 
 ## 2026-10-15 (chat): spinning rubble, the shotgun in the Playground, kills, Vee's free arm
 
