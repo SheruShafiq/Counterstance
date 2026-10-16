@@ -34,7 +34,7 @@ function loop(name, L, tracks, body, { lufs = -14, hall = HALL, wav = false } = 
   const files = fs.readdirSync(OUT).filter((f) => f.endsWith('.mp3') && (f === `${name}.mp3` || f.startsWith(`${name}-`)));
   for (const f of files) { const src = path.join(OUT, f), tmp = src + '.wav';
     execFileSync(PY, [path.join(HERE, 'loopcut.py'), src, SEC(bar(L)).toFixed(4), SEC(bar(L)).toFixed(4), tmp]);  // the seam blended (loopcut.py)
-    if (wav && f === `${name}.mp3`) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-c:a', 'pcm_s16le', path.join(OUT, `${name}.wav`)]);
+    if ((wav && f === `${name}.mp3`) || wav === 'stems') execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-c:a', 'pcm_s16le', path.join(OUT, f.replace(/\.mp3$/, '.wav'))]);  // wav: 'stems' keeps every stem's too (the combat score's layers)
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', tmp, '-c:a', 'libmp3lame', '-q:a', '2', src]); fs.rmSync(tmp); }
   console.log(`${name}: a ${L}-bar loop, ${SEC(bar(L)).toFixed(2)} s`);
 }

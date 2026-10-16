@@ -111,6 +111,17 @@ The romance is the theme's one big move: the devil's tritone resolved to a fifth
 club scene (FB-794): a title theme that returns in the club is a leitmotif, not a clash, but the club's cue should be a variant
 of its own when that scene is scored.
 
+### In the game: the fight (2026-10-16, FB-876; CS-020)
+
+`dev/music/combat-score.mjs` renders devil 1's DNA as six aligned 8-bar loops at 124 in E (bed, pulse, drive, hook, stabs, lead: one
+render, one gain, every stem kept as WAV) and three one-shots (stab, hit, end) into `music/combat/` (localhost). `js/fightmusic.js` plays
+them in the Playground: the fight's heat (enemies within 30 m, hits, parries and kills decaying over 5 s, the streak's tier) sets a level
+1-6, changed on the music's next bar line (each layer in or out over a beat); the player's moments land on their frame (rule 6): a parry
+cuts the music with the lights (0.36/0.48/0.62 s by weight) and returns on a stab, a Counter's charge strips it to the bed behind a
+closing filter, the strike (Sound.release) drops it with every loop restarted from that frame and holds it two bars, a hurt muffles it,
+the last kill plays devil 1's last chord. It listens by wrapping the Sound calls the fight already makes; the old pulse bed rests while
+it plays. Checked in the browser pane: every transition; the bus carries -20 dB of music.
+
 ### In the game: the title (2026-10-16, FB-873)
 
 `dev/music/title-cue.mjs` renders the title's music into `music/` (localhost only): `title-pull.wav` (16 s, started on the key: devil 1's
