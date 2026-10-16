@@ -38,7 +38,7 @@ const git = (args, env = {}) => execFileSync('git', ['-c', 'core.quotepath=off',
 const G = (args) => git(args, { GIT_INDEX_FILE: idx });
 const mine = (f) => files.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/')); // (a named folder names what is under it: 2026-10-15, `... dev/refs/eye` committed the folder, called its files NOT YOURS and skipped the push)
 const named = (f) => mine(f) || f === 'dist/counterstance.html' || f === 'js/news.js';
-const resync = () => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'resync.mjs')], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('resync stopped (above): nothing committed'); process.exit(1); } };
+const resync = () => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'resync.mjs'), '--keep', ...files], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('resync stopped (above): nothing committed'); process.exit(1); } };
 resync();
 // a conflict resync wrote into a file (its three-way merge of origin's changes, 2026-10-16) is never committed with the markers in it
 const marked = files.filter((f) => { const p = path.join(ROOT, f); try { return fs.statSync(p).isFile() && /^(<{7}|>{7}) /m.test(fs.readFileSync(p, 'utf8')); } catch (e) { return false; } });

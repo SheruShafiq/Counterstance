@@ -20,6 +20,10 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const dry = process.argv.includes('--dry');
+// the paths safe-commit is about to commit (--keep ...): never restored or "brought up to date", since a deletion or an undo is exactly a
+// missing file or an older committed copy (2026-10-16: a Try option's removal was put back twice, the file and the hook, before each commit)
+const keep = process.argv.includes('--keep') ? process.argv.slice(process.argv.indexOf('--keep') + 1) : [];
+const kept = (f) => keep.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/'));
 const git = (...a) => execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const tryGit = (...a) => { try { return git(...a); } catch (e) { return ''; } };
 const BUILT = new Set(['dist/counterstance.html', 'js/news.js']);
@@ -53,6 +57,7 @@ const missing = [], stale = [], work = [];
 const ns = git('diff', '--name-status', '-z', ref).split('\0').filter(Boolean); // (-z: names exactly as they are, accents and CJK unquoted)
 for (let i = 0; i + 1 < ns.length; i += 2) {
   const st = ns[i], f = ns[i + 1];
+  if (kept(f)) continue;
   if (st === 'D') { missing.push(f); continue; }
   if (st !== 'M') continue;
   const h = git('hash-object', '--', f);
