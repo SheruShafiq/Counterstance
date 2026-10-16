@@ -69,3 +69,8 @@ a retarget artifact to check before trusting that phase.
 - First look (dev/refs/eye/2026-10-16_precision_run.png, _sprint.png; rows today / full / smooth): full and smoothed read almost the same
   in stills: the open stride and the line survive smoothing. Today's against either is the big difference. Stills can't show snap and
   timing, which is where the detail would show: that's the user's to feel in play (TO_TEST).
+
+**Played and rejected, 2026-10-16** ("yeah okay that's a fail, let's just use 2B's animations for learning purposes", FB-877): the Try option
+and js/refpose.js are gone. What stays, for study: the Blender scripts, retarget-2b.mjs, precision-2b.mjs, the solved loops here and the
+live eye's puppet (`Eye.take(name, { hero: 'vee', pup: 'dev/refs/2b-rip/retarget/0006-vee.json' }, script)`), to draw any of her moves on
+our body beside our own.

@@ -20,10 +20,6 @@ const Variant = {
     // Where the user never picked among a pass's choices, the pass picks (the sprint: skim; the dive: coil; the ink: in the air).
     veePass: { dev: true, coop: true, name: 'Vee: the animation pass', short: 'Vee pass', group: 'vee', onSet: () => { if (typeof Embodied !== 'undefined') Embodied.reset(); },
       opts: [['off', "Today's", 'Vee as she is today'], ['on', 'The pass', "everything for her animation in one: the sword at her hip and the motion pass's moves, legs that plant and push like Clyde's, wind-ups held before the cut, every freeze on the blade's fastest frame, the hips driving each cut, parries and hits she visibly takes, limbs that never fold past a body, trousers that flow without shaking"]] },
-    // CS-238, 2026-10-16 (the user: "we use that level of precision her model file has to offer in her animations, see how much of a difference
-    // it'll make"): 2B's run and sprint from the NieR:Automata rip on Vee's body, at two precisions (refpose.js); a study, localhost only, never shipped
-    vee2b: { dev: true, name: "Vee: 2B's precision (study)", short: '2B', group: 'vee', onSet: () => RefPose.load(),
-      opts: [['off', "Today's", "Vee's own run and sprint"], ['full', '2B, every frame', "2B's run and sprint from her model file on Vee's body, every 1/60 s of it (a study: localhost only, never shipped)"], ['smooth', '2B, smoothed', "the same motion cut to a few smooth curves per joint, the precision our own gait has: flip between the two to feel what the detail alone does"]] },
     embodiedMotion: { dev: true, name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
       opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot, running weight and force reactions; small wrist adjustments to nearby targets'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head'], ['D', 'Driven', 'Grounded, and the hips drive every cut (weight back in the wind-up, forward and down onto the front foot at contact, the pelvis turning before the chest), a parry and a hit big enough to see (the hips dip, the chest is knocked back, the head snaps), and feet that step instead of sliding']] },
     embodiedImpact: { dev: true, name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
@@ -32,6 +28,10 @@ const Variant = {
       opts: [['A', "Today's", 'the current debris bounce'], ['B', 'By material', 'metal skips, wood slides, stone grips; fragments knock other pieces loose. Enable Directed for scrape and roll sounds']] },
     // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
     // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
+    // CS-020, 2026-10-16 (the user: "Menu, title screen to menu, score it, and put it in the game, I'll test it there directly"): devil 1 as
+    // the title's music, over the approved title sound (js/title.js MUS; dev/music/title-cue.mjs). On by default on localhost, never shipped
+    titleMusic: { dev: true, name: 'Title: devil 1', short: 'Title music', group: 'both', def: 'on', onSet: (k) => { if (typeof Title !== 'undefined') Title.music(k === 'on'); },
+      opts: [['off', "Today's", 'the approved title sound alone'], ['on', 'Devil 1', "devil 1's theme over it: the hook slowed to the pull-back, the cello landing on the devil's interval as the system blooms, quiet for the flight, devil-idle under the menu"]] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
