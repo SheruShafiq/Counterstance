@@ -16,10 +16,18 @@
 //    6 crybaby (piano)    7 electro hip hop    8 footwork           9 requiem (trap)      10 accelerando
 //
 //   node dev/music/devil.mjs [1-10 ...]     dev/music/out/devil-N.mp3 (and stems)
+//   node dev/music/devil.mjs 1 --dd          dev/music/out/devil-1-dd.mp3: the same score, the hook, lead and bass on Surge XT and the
+//                                           cello on BBC SO, through DawDreamer (host.py); the drums, choir and effects as they were
+//                                           (2026-10-16: "rebuild devil 1 on it so I can compare with the original")
 'use strict';
 import path from 'node:path';
 import { Score, chord, voicing, line } from './score.mjs';
 
+const DD = process.argv.includes('--dd');
+// --dd's voices, chosen by ear-proxy: each the Surge factory patch closest to the code voice it replaces (dev/music/patchmatch.py)
+// --dd's levels (the gains above): each replaced layer matched to the code voice it replaces, measured on the stems (bass +15.2 dB,
+// hook and lead +1.6, the BBC cello -2.6), so the comparison is the sound, not the volume
+const DDV = { arp: process.env.DD_ARP || 'Plucks/Delay Pops 3', lead: process.env.DD_LEAD || 'Leads/Harsher', reese: process.env.DD_REESE || 'Basses/Metal Square' };  // 2026-10-16: closest of 97 plucks and sequences, 60 leads, 59 basses
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
 const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
 const HALL = { rt60: 2.2, wet: 0.22, predelay: 0.02, send_hp: 250 };
@@ -33,12 +41,12 @@ const E1 = 28, E2 = 40;
 const G = (base, o) => ({ ...o, gain: base + (o.gain ?? 0) });
 const T = {
   dr: () => ({ fx: true, vol: 112, gain: -6, pan: 64, rev: 18, stem: 'drums' }),
-  bass: () => ({ fx: true, vol: 108, pan: 64, rev: 4, stem: 'bass', eq: [['lp', 3000]] }),
-  hook: (o = {}) => ({ fx: true, vol: 110, pan: 60, rev: 30, stem: 'lead', eq: [['hp', 180]], ...G(8, o) }),
+  bass: () => ({ ...(DD ? { ch: 6, synth: 'Surge XT', patch: DDV.reese, host: 'dd', kind: 'reese', gain: 15.2 } : { fx: true }), vol: 108, pan: 64, rev: 4, stem: 'bass', eq: [['lp', 3000]] }),
+  hook: (o = {}) => ({ ...(DD ? { ch: o.gain ? 8 : 7, synth: 'Surge XT', patch: o.gain ? DDV.lead : DDV.arp, host: 'dd', kind: o.gain ? 'lead' : 'arp' } : { fx: true }), vol: 110, pan: 60, rev: 30, stem: 'lead', eq: [['hp', 180]], ...G(DD ? 9.6 : 8, o) }),
   choir: (o = {}) => ({ ch: 2, prog: 52, vol: 112, pan: 64, rev: 90, stem: 'voices', eq: [['hp', 180]], ...G(7, o) }),
   oohs: (o = {}) => ({ ch: 4, prog: 53, vol: 108, pan: 64, rev: 90, stem: 'voices', eq: [['hp', 200]], ...G(7, o) }),
   perc: () => ({ ch: 3, sfz: 'GM-StylePerc.sfz', vol: 122, pan: 64, rev: 70, stem: 'drums' }),   // 46 gong, 49 crash, 67 anvil, 68 brake drum
-  sfz: (file, o = {}) => ({ ch: 3, sfz: file, vol: 120, pan: 64, rev: 60, stem: 'strings', ...G(5, o) }),
+  sfz: (file, o = {}) => ({ ch: 3, ...(DD && file === 'CelloEnsSusVib.sfz' ? { synth: 'BBC Symphony Orchestra', patch: 'Celli/Long', host: 'dd', params: { Dynamics: 90 } } : { sfz: file }), vol: 120, pan: 64, rev: 60, stem: 'strings', ...G(DD && file === 'CelloEnsSusVib.sfz' ? 2.4 : 5, o) }),
   piano: (o = {}) => ({ ch: 0, prog: 0, vol: 118, pan: 56, rev: 80, stem: 'keys', ...o }),
   pad: () => ({ ch: 5, prog: 89, vol: 96, pan: 64, rev: 90, stem: 'keys', eq: [['lp', 2500]] }),
   fx: () => ({ fx: true, vol: 106, pan: 64, rev: 40, stem: 'fx' }),
@@ -46,6 +54,7 @@ const T = {
 // play a line of notes as synthesized events: kind 'arp' (core 4's lead), 'lead' (roaring, sustained), 'acid', 'reese', 'sub808'
 function fxLine(S, tr, kind, at, text, { t = 0, scale = 1, v = 0.75, glide = false, legato = 0.9, ...o } = {}) {
   const ns = line(text); let b = at;
+  if (S.T[tr].synth) { for (const n of ns) { const d = n.d * scale; if (n.m != null) S.note(tr, b, d * (glide ? 1.02 : legato), n.m + t, Math.round(60 + 67 * Math.min(1, v)), false); b += d; } return b; }  // --dd: notes on the track's synth, no humanizing (it would shift every other track's)
   ns.forEach((n, i) => { const d = n.d * scale; if (n.m != null) { const nx = ns.slice(i + 1).find((x) => x.m != null);
     S.fx(tr, kind, b, { m: n.m + t, dur: d * legato, v, ...(glide && nx ? { to: nx.m + t, glide: 0.35 } : {}), ...o }); } b += d; });
   return b;
@@ -71,6 +80,7 @@ const KIT = {
     for (let k = 0; k < 12; k++) S.fx('dr', 'hat', a + k / 3, { v: k % 3 ? 0.25 : 0.45 }); },
 };
 function bassCell(S, a, { kind = 'reese', bars = 1, oct = 0, v = 0.95, wobble = 0 } = {}) {  // the cell as a bass line: a beat each, sliding
+  if (S.T.bass.synth) { for (let i = 0; i < 4; i++) S.note('bass', a + i * bars, bars * 0.95, E1 + 12 * oct + CELL[i], Math.round(60 + 67 * Math.min(1, v)), false); return; }  // --dd
   for (let i = 0; i < 4; i++) S.fx('bass', kind, a + i * bars, { m: E1 + 12 * oct + CELL[i], to: E1 + 12 * oct + CELL[(i + 1) % 4], dur: bars * 0.95, glide: 0.8, v, wobble });
 }
 
@@ -266,4 +276,4 @@ const TRACKS = {
 // a line of notes for a sampled track (strings), the same notation as the hook
 function fxLineNotes(S, tr, at, text, { t = 0, vel = 100, scale = 1 } = {}) { let b = at; for (const n of line(text)) { if (n.m != null) S.note(tr, b, n.d * scale * 0.9, n.m + t, vel); b += n.d * scale; } }
 
-for (const [n, make] of Object.entries(TRACKS)) if (!only.length || only.includes(+n)) { const S = make(); S.render(OUT, `devil-${n}`, HALL); }
+for (const [n, make] of Object.entries(TRACKS)) if (!only.length || only.includes(+n)) { const S = make(); S.render(OUT, `devil-${n}${DD ? '-dd' : ''}`, HALL); }

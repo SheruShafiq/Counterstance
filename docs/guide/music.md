@@ -100,6 +100,17 @@ mixes, so approximate):
   hopeful major lifts, fantasy and Viking epic, "stereotypical" high solo violin, General MIDI and VSCO sounds ("ancient"),
   synth leads made in code, sections that change mood without a transition, risers used more than once, a dead cut.
 
+## The host: DawDreamer (2026-10-16)
+
+`dev/music/host.py` renders a synth track through DawDreamer instead of pedalboard (`host: 'dd'` on the track, or `MUSIC_HOST=dd`),
+after the research's finding that the host, not the library, was the gap (`docs/research/reports/Music tooling expansion.md`).
+What it adds: automation of any parameter in beats, inserts after the instrument (filter, compressor, reverb, any VST3), and BBC SO
+rendered with no wall-clock wait. Measured: Surge identical to `vst.py` (correlation 1.000); sketch 2 on it in 11 s instead of 85,
+same loudness, 0.98 spectral match. Two quirks, handled in host.py: Surge crashes DawDreamer's `load_state` (its patch goes in as a
+built `.vstpreset`), and Surge applies a patch on its first block (every render starts 0.5 s early, cut off).
+Devil 1 rebuilt on it: `node dev/music/devil.mjs 1 --dd` (the hook, lead and bass on Surge, chosen by `patchmatch.py` as the
+closest of 216 patches to the code voices; the cello on BBC SO; levels matched). Not yet the default: the user compares first.
+
 ## Transcribed references (2026-10-15)
 
 Separated with Demucs (`dev/refs/music/separated/htdemucs/<track>/{drums,bass,other,vocals}.mp3`) and transcribed with

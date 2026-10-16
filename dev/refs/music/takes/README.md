@@ -1,6 +1,18 @@
-version https://git-lfs.github.com/spec/v1
-oid sha256:d3e52e4cfbe8cef66dec9d3d934d4ee0d7f1215169ce2b80c20c0e2419b50cbf
-size 823
+# Music takes, as the user heard them
+
+Each is a render of a score in `dev/music/` (the source); the stems re-render with `node dev/music/<file>.mjs`.
+What the user said about each is in docs/FEEDBACK.md (FB-753 onward).
+
+| File | Score | When |
+|---|---|---|
+| theme.mp3 | theme.mjs (take 1, General MIDI) | 2026-10-14 |
+| space.mp3 | theme-space.mjs (take 2, Interstellar's approach) | 2026-10-14 |
+| strings.mp3 | theme-strings.mjs (take 3, VSCO 2 strings) | 2026-10-14 |
+| pluto.mp3 | theme-pluto.mjs (take 4, Tombaugh) | 2026-10-14 |
+| zimmer.mp3 | theme-zimmer.mjs (take 5, Zimmer's way) | 2026-10-15 |
+| halves.mp3 | theme-halves.mjs (take 6, parked, never sent) | 2026-10-15 |
+| core-1..6.mp3 | cores.mjs (six core melodies) | 2026-10-15 |
+| devil-1..10.mp3 | devil.mjs (ten tracks on core 4's hook) | 2026-10-15 |
 | ushio-1..10.mp3 | ushio.mjs (ten different melodies in Devilman Crybaby's measured style) | 2026-10-15 |
 | audition-synths.mp3 (.txt: where each starts) | audition.py: 26 Surge XT patches, a phrase per role, equal loudness | 2026-10-15 |
 | audition-samples.mp3 (.txt) | the jRhodes3c Rhodes, then the 808, club and industrial kits | 2026-10-15 |
@@ -14,3 +26,4 @@ size 823
 | title-2.mp3 | title.mjs take 2: the breakdown after the cut, a Devilman "possession" interlude, the payoff as the opening's tune harmonized in minor with the devil underneath, the riff before the tape stop | 2026-10-15 |
 | title-3.mp3 | title.mjs take 3: one riser, a ringing hit into the breakdown, possession toned down, a cut into the payoff | 2026-10-15 |
 | identity-1.mp3 | identity.mjs: the identity theme's skeleton (the brief: Buddy Ryo and Coward; no voices) | 2026-10-15 |
+| devil-1-dd.mp3 | devil.mjs 1 --dd: devil 1's score unchanged, the hook (Delay Pops 3), lead (Harsher) and bass (Metal Square) on Surge XT and the cello on BBC SO, through DawDreamer (host.py); levels matched to the original's layers. Compare with devil-1.mp3 | 2026-10-16 |

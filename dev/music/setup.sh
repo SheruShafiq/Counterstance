@@ -24,7 +24,7 @@ say "2/8 python: dev/.venv with librosa, soundfile, scipy, mido; dev/.venv-trans
 # dev/.venv is shared with MediaPipe (dev/tools/setup.sh, run that first), which needs numpy<2: librosa 1.0 needs numpy 2, so 0.11.
 # Demucs and Basic Pitch get their own venv on python 3.11: in dev/.venv they pulled numpy 2, and Basic Pitch does not resolve on 3.12 (2026-10-16).
 [ -x "$ROOT/dev/.venv/bin/python" ] || { P=$(command -v python3.12 || command -v python3.11 || echo python3); "$P" -m venv "$ROOT/dev/.venv"; }
-"$ROOT/dev/.venv/bin/python" -c "import librosa, soundfile, scipy, mido, pedalboard" 2>/dev/null || "$ROOT/dev/.venv/bin/pip" install -q "librosa==0.11.0" soundfile scipy mido pedalboard "numpy<2"
+"$ROOT/dev/.venv/bin/python" -c "import librosa, soundfile, scipy, mido, pedalboard, dawdreamer" 2>/dev/null || "$ROOT/dev/.venv/bin/pip" install -q "librosa==0.11.0" soundfile scipy mido pedalboard dawdreamer "numpy<2"  # dawdreamer: host.py (2026-10-16)
 if [ "$(uname)" = Darwin ]; then command -v python3.11 >/dev/null || brew install python@3.11; fi
 T="$ROOT/dev/.venv-transcribe"; [ -x "$T/bin/python" ] || python3.11 -m venv "$T"
 "$T/bin/python" -c "import demucs, basic_pitch" 2>/dev/null || "$T/bin/pip" install -q "basic-pitch[coreml]" demucs "setuptools<81"
