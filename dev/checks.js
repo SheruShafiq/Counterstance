@@ -57,19 +57,25 @@ check('bootAdapters', () => {
   return { ok: !missing.length && document.compatMode === 'CSS1Compat', detail: missing.length ? 'missing: ' + missing.join(', ') : 'renderer adapters available; standards mode' };
 });
 
-// The title's opening skips on any press after its first second, every visit (FB-745, CS-202, 2026-10-16): a press at 2 s lands on the
-// resting title within 1 s, with Settings → Skip the intro off and on; a press at 0.5 s (the start key's double) doesn't skip
+// The title's opening (FB-745, CS-202, the user 2026-10-16: "all first time visitors must watch the whole intro once"): on a first visit a
+// press at 2 s doesn't skip, the red hint shows; from the second visit a press or a tap at 2 s lands on the resting title within 1 s;
+// Settings → Skip the intro skips even a first one; a press at 0.5 s (the start key's double) never skips
 check('titleSkip', () => {
   const P = window.__titleIntro; if (!Title.on || !P) return { ok: 'warn', detail: 'no title here (WebGL or not localhost)' };
-  const was = Settings.v.skipIntro, bad = [], out = [], press = (c) => Title.ui(c), first = () => { try { localStorage.removeItem('cs3_titleSeen'); } catch (e) { /* blocked */ } }; // (a first visit each time)
+  const was = Settings.v.skipIntro, bad = [], press = (c) => Title.ui(c);
+  const visit = (first) => { try { if (first) localStorage.removeItem('cs3_titleSeen'); else localStorage.setItem('cs3_titleSeen', '1'); } catch (e) { /* blocked */ } };
+  const at = (first, t, code = 'Space', setting = false) => { Settings.v.skipIntro = setting; visit(first); P.restart(true); press('Space'); P.age(t); press(code); __run(1); return P.get(); };
   try {
-    for (const setting of [false, true]) { Settings.v.skipIntro = setting; first(); P.restart(true); press('Space'); P.age(2); press('Space'); __run(1);
-      const g = P.get(); out.push(`${setting ? 'setting on' : 'setting off'}: ${g.state}`); if (g.state !== 'menu' || g.cutting) bad.push(`${setting ? 'with' : 'without'} the setting: ${g.state} 1 s after a press at 2 s`); }
-    Settings.v.skipIntro = false; first(); P.restart(true); press('Space'); P.age(0.5); press('Space'); __run(0.5);
-    if (P.get().state !== 'pull') bad.push('a press at 0.5 s skipped (' + P.get().state + ')');
-    first(); P.restart(true); press('Space'); P.age(2); Title.ui('pointer'); __run(1); if (P.get().state !== 'menu') bad.push('a tap at 2 s: ' + P.get().state);
-  } finally { Settings.v.skipIntro = was; P.restart(true); press('Space'); P.age(2); press('Space'); __run(0.4); }
-  return { ok: !bad.length, detail: bad.length ? bad.join('; ') : out.join(', ') + '; 0.5 s held; a tap skips' };
+    let g = at(true, 2); if (g.state !== 'pull' || !(g.hint > 0)) bad.push(`first visit, a press at 2 s: ${g.state}, hint ${g.hint}`);
+    g = at(true, 2, 'Escape'); if (g.state !== 'pull') bad.push(`first visit, Esc at 2 s: ${g.state}`);
+    g = at(true, 2, 'pointer'); if (g.state !== 'pull' || !(g.hint > 0)) bad.push(`first visit, a tap at 2 s: ${g.state}, hint ${g.hint}`);
+    __run(2.5); if (P.get().hint > 0) bad.push('the hint never faded');
+    g = at(false, 2); if (g.state !== 'menu' || g.cutting) bad.push(`second visit, a press at 2 s: ${g.state}`);
+    g = at(false, 2, 'pointer'); if (g.state !== 'menu') bad.push(`second visit, a tap at 2 s: ${g.state}`);
+    g = at(true, 2, 'Space', true); if (g.state !== 'menu') bad.push(`Skip the intro on, first visit: ${g.state}`);
+    g = at(false, 0.5); if (g.state !== 'pull') bad.push(`a press at 0.5 s skipped (${g.state})`);
+  } finally { Settings.v.skipIntro = was; visit(false); P.restart(true); press('Space'); P.age(2); press('Space'); __run(0.4); }
+  return { ok: !bad.length, detail: bad.length ? bad.join('; ') : 'first visit held with the hint (key, Esc, tap), it fades; second visit skips (key, tap); the setting skips; 0.5 s held' };
 });
 
 // ── Modes: each one starts and runs without throwing ─────────────────────────────────────────────────────────────
