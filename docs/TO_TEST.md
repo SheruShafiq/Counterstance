@@ -3,6 +3,15 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## Vee: 2B's precision (2026-10-16; CS-238, FB-876; localhost only)
+
+Pause → Try options → Vee → **2B's precision (study)**. Run and sprint as Vee (hold W; tap then hold Shift); flip between the three.
+2B's own run and sprint from her model file, on Vee's body, fading in above a walk (your attacks, jumps and walk stay Vee's).
+- [ ] **2B, every frame** against **2B, smoothed**: the same motion, only the detail differs. Can you feel the difference in play (the
+  foot plants, the arms' snap), or is it the same run? That answers "does her precision matter".
+- [ ] **Today's** against either 2B: how much of what you want is in her motion at all?
+- (Known: her arms swing empty-handed in the file, so the sword rides along with them, overhead at one point in the sprint.)
+
 ## Vee: the animation pass, one switch (2026-10-15; CS-238, FB-829 to FB-833)
 
 On localhost, pause → **Try options → Vee → the animation pass → The pass** (the only Vee row now; the user: "I need it all consolidated

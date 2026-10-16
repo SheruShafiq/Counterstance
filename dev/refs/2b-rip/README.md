@@ -54,3 +54,18 @@ hand reaches to shoulder height). Vee keeps her legs folded under her hips with 
 rounds and the head drops: the "hunch back" and the seated read the user named (FB-838) are the folded legs under a curled torso, not too
 little lean. One frame of 2B's sprint (flight, f184) comes out upright through our rig while the Blender render of the same moment leans:
 a retarget artifact to check before trusting that phase.
+
+## Her precision on Vee, the A/B, 2026-10-16 (the user: "we use that level of precision her model file has to offer in her animations, see how much of a difference it'll make")
+
+- The retarget now sets her lean, side tilt and the hips' and chest's turns outright from her body (the solve traded them and stood her
+  upright in the sprint's flight; cLean 0, our torso being one piece), pulls each frame towards the last and solves the loop twice so it
+  closes, keeps each arm's reach positive (the rig's hand target is a direction × a reach, so two answers), and matches the elbows too
+  (a new `elbow` goal in pose-solve.mjs). Misses: run 1-4 cm, sprint up to 6 cm (elbows 12).
+- `node dev/tools/precision-2b.mjs 0006` splits each channel into its first 2 harmonics (what a procedural gait of a few sines carries:
+  ours is) and the detail above, and writes `<id>-vee-smooth.json`. The detail moves her body: run 2-6 cm rms (worst 14, the elbows);
+  sprint hands 10-14 cm rms (worst 27), feet and knees about 6 (worst 17). Her precision lives in the sprint's arms and its plants.
+- Try options → Vee → **2B's precision (study)** (js/refpose.js; developer-only, fetches from dev/refs, so nothing off localhost): today's /
+  2B every frame / 2B smoothed, played by the ground covered (feet plant at any speed), faded in above a walk.
+- First look (dev/refs/eye/2026-10-16_precision_run.png, _sprint.png; rows today / full / smooth): full and smoothed read almost the same
+  in stills: the open stride and the line survive smoothing. Today's against either is the big difference. Stills can't show snap and
+  timing, which is where the detail would show: that's the user's to feel in play (TO_TEST).

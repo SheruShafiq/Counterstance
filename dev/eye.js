@@ -36,7 +36,7 @@
       if (window.__reseed) __reseed(o.seed ?? 3);
       Game.startPlayground(9); __run(0.3); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
       const P = Player; P.setHero(o.hero || 'vee', true); const at = o.place || [-95, 7];
-      this.puppet(o);
+      this.puppet(o); if (typeof RefPose !== 'undefined') RefPose.reset();
       place(at[0], at[1], 0); P.hp = P.maxHp; Combat.debt = 0;
       Object.assign(P, { time: 0, lastParryAt: -9, prevParryAt: -9, caught: false, backstep: false, runPhase: 0, idleT: 0, lastDashAt: -9, wheelUsed: false, airCuts: 0, pendingCuts: [], walkToggle: false });
       for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Space', 'KeyC', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'Mouse0', 'Mouse1', 'Mouse2']) { hold(k, false); if (/^Mouse/.test(k)) Input.mouse.b[+k.slice(5)] = false; }

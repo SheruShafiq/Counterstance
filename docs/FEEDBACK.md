@@ -4,6 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-16 (chat): Blender, 2B's model and her precision on Vee (CS-238)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-873 | "Blender has been installed, now you can review the 2B model and it's animation, and I was also thinking, maybe it could help us pull off better 3D work and or make trailers? Idk, it'd be nice. Never enabled mcp" | **done**: the rip read headless (dev/tools/blender/), her walk 0001, run 0002, sprint 0006 found among 928 unnamed actions (dev/refs/2b-rip/README.md); Blender for 3D work, trailers and the MCP answered in chat (no MCP needed: headless scripts do it) |
+| FB-874 | "export 2B's run and sprint curves, retarget them onto our rig and draw her beside Vee in the live eye" | **done**: dev/tools/retarget-2b.mjs, the eye's puppet; dev/refs/eye/2026-10-16_frames_vee_vs_2b.png: the lean is the same, the difference is her open stride and open chest |
+| FB-875 | "Is it possible that we an recreate 2B's animations one for one on Vee? Like a try option? To do an AB testing on how much difference does it make?" | **answered**: possible for locomotion, never shippable (her motion is Square Enix's); then clarified (FB-876) |
+| FB-876 | "I didn't ask for a clone either, what I meant was we use that level of precision her model file has to offer in her animations, see how much of a difference it'll make" | **built, to play**: Try options → Vee: 2B's precision (study): today's / 2B every frame / 2B smoothed (js/refpose.js, dev/tools/precision-2b.mjs; localhost only). First look: full and smoothed read nearly the same in stills; today's against either is the big difference |
+
 ## 2026-10-16 (chat): the new Mac's music pipeline, the devil tracks, the tooling
 
 | # | The user | Status |

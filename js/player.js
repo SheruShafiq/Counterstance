@@ -944,6 +944,7 @@ const Player = {
       else { this.flipT = 0; a.pose.flip = 0; }
     } else a.pose.flip = 0;
     const H = this.def; if (H.pose) H.pose(this, a.pose, dt); // what rides on the pose (Clyde's arms carry the gun, whatever the legs are doing)
+    if (this === Player && typeof RefPose !== 'undefined') RefPose.apply(this, a.pose, dt); // (Try options → Vee: 2B's precision, a study on localhost: refpose.js)
     solveRig(this, this.J);
     const J = this.J;
     if (H.blade) this.smear.push(J.haR, J.tip, this, this.time); // (no blade, no blade trail: a phantom sword swung with Clyde, CS-005)

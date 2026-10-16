@@ -10,7 +10,7 @@
 //   node dev/tools/pose-solve.mjs dev/cards/<move>.mjs --brief  the clip and the misses only
 // A card (dev/cards/README.md): { name, build: 'vee', prior: 'STANCE', keys: [{ t, e, prior?, ch: { lean: 20 }, goals: [...] }] }
 //   goals: { hand: 'R', at: [r, f, u] } · { tip: [r, f, u] } · { blade: [r, f, u] } (a direction) · { hip: [r, f, u] } (or { hipU: 0.8 })
-//          · { foot: 'L', at: [r, f, u] } · { look: [r, f, u] } (the face towards a point) · { chest: [r, f, u] } (the chest's facing)
+//          · { foot: 'L', at: [r, f, u] } · { elbow: 'R', at: [r, f, u] } · { look: [r, f, u] } (the face towards a point) · { chest: [r, f, u] } (the chest's facing)
 //   each may carry w (weight, default 1); ch fixes channels outright (degrees for angles, as in PD()); free: [...] limits what may move.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -36,6 +36,7 @@ function residuals(pose, b, goals, prior, free) {
     else if (g.hip) push(J.hip.clone().sub(W(g.hip)));
     else if (g.hipU !== undefined) out.push((J.hip.y - g.hipU) * w);
     else if (g.foot) push((g.foot === 'R' ? J.ftR : J.ftL).clone().sub(W(g.at)));
+    else if (g.elbow) push((g.elbow === 'R' ? J.elR : J.elL).clone().sub(W(g.at))); // (2026-10-16: which way the arm bends, when a hand alone allows two)
     else if (g.look) push(J.faceF.clone().sub(W(g.look).sub(J.head).normalize()));
     else if (g.chest) push(J.cF.clone().sub(W(g.chest).normalize()));
   }
@@ -79,7 +80,7 @@ function gauss(M, y) { const n = y.length, a = M.map((r, i) => [...r, y[i]]); fo
 // how far each goal is from met, in its own units
 export function misses(pose, b, goals) {
   const { J } = joints(pose, b), cm = (v) => +(v * 100).toFixed(1), dg = (a, z) => +(Math.acos(Math.max(-1, Math.min(1, a.clone().normalize().dot(z.clone().normalize())))) / D2R).toFixed(1);
-  return goals.map((g) => g.hand ? `${g.hand} hand ${cm((g.hand === 'R' ? J.haR : J.haL).distanceTo(W(g.at)))} cm off` : g.tip ? `tip ${cm(J.tip.distanceTo(W(g.tip)))} cm off` : g.blade ? `blade ${dg(J.bDir, W(g.blade))}° off` : g.hip ? `hips ${cm(J.hip.distanceTo(W(g.hip)))} cm off` : g.hipU !== undefined ? `hip height ${cm(Math.abs(J.hip.y - g.hipU))} cm off` : g.foot ? `${g.foot} foot ${cm((g.foot === 'R' ? J.ftR : J.ftL).distanceTo(W(g.at)))} cm off` : g.look ? `look ${dg(J.faceF, W(g.look).sub(J.head))}° off` : g.chest ? `chest ${dg(J.cF, W(g.chest))}° off` : '?');
+  return goals.map((g) => g.hand ? `${g.hand} hand ${cm((g.hand === 'R' ? J.haR : J.haL).distanceTo(W(g.at)))} cm off` : g.tip ? `tip ${cm(J.tip.distanceTo(W(g.tip)))} cm off` : g.blade ? `blade ${dg(J.bDir, W(g.blade))}° off` : g.elbow ? `${g.elbow} elbow ${cm((g.elbow === 'R' ? J.elR : J.elL).distanceTo(W(g.at)))} cm off` : g.hip ? `hips ${cm(J.hip.distanceTo(W(g.hip)))} cm off` : g.hipU !== undefined ? `hip height ${cm(Math.abs(J.hip.y - g.hipU))} cm off` : g.foot ? `${g.foot} foot ${cm((g.foot === 'R' ? J.ftR : J.ftL).distanceTo(W(g.at)))} cm off` : g.look ? `look ${dg(J.faceF, W(g.look).sub(J.head))}° off` : g.chest ? `chest ${dg(J.cF, W(g.chest))}° off` : '?');
 }
 // a solved pose as the code a clip key is written in (PD: degrees for angles), only the channels away from the base pose
 export function asPD(pose) {
