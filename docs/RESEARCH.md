@@ -2145,3 +2145,14 @@ user's Mac and written up here at the machine move (it was offered for this file
   LensFlare (a brief hit on the heaviest parries, rule 2's "light and camera"); SmokeFlow / InkFlow (ufotable smoke and ink for the
   Counters); Shatter / PixelThrow (a kill transition). shaders.com's sliders are a quick mood board for the user ("this, but amber").
 - **When:** with the parry and Counter visuals, or the impact system (CS-239), not before.
+
+## Expanding the music tooling: hosts, libraries, synths, AI tools and licences (2026-10-16, FB-861)
+
+The user: "I still feel like our tech is lacking, do deep-research into how we can expand our tooling and resources." Five research
+tracks and a report: `docs/research/reports/Music tooling expansion.md` (notes in `docs/research/research_notes/Music tooling expansion/`).
+The headline: the biggest gain is a better host, not a new library. DawDreamer (instrument graph, sends, sidechain, automation, saved
+plugin state) replaces pedalboard's instrument hosting and the homemade mixer; Vital through `vita` gives patches the LLM can write as
+JSON; BBC SO renders made reliable (state saved once, CC1/CC11 set, a silent lead-in, silent-note checks); Karoryfer's CC0 SFZ cellos and
+choirs for the lone cello and the stabs; stems-then-transcribe (BS-RoFormer, allin1) and Matchering for study. **Red flag:** Dirt-Samples
+(dev/music/kits.py's drums) has no licence at all; replace before anything ships. Spitfire forbids anything that works as a sample
+library (ship phrases and stems, never per-note renders sequenced at runtime).
