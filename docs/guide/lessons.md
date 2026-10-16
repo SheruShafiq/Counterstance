@@ -77,3 +77,7 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   "to remove later") and their code stayed, six of them by the evening. The user had assumed the losers were gone ("I assumed when I approve
   a design the other options get deleted, apparently not"). A pick means a deletion in the same pass, code paths included;
   `node dev/check.mjs` warns on every hidden option (tryHidden) until it's gone.
+- **A commit that carried an older file back** (2026-10-16): a Mac session edited `dev/check.mjs` while the Windows PC pushed a fix to it
+  (86cc33b); resync left the Mac's copy alone as "someone's work", and safe-commit committed it whole (232ca36), reverting the fix unseen.
+  resync now merges origin's changes into a file with uncommitted edits (three ways; a clash gets git's markers and safe-commit refuses
+  it), and `node dev/check.mjs` replays the case (`dev/hook-tests/resync.mjs`).

@@ -9,8 +9,11 @@
 //      build's dist/counterstance.html and js/news.js excepted: rebuilt every commit); otherwise it stops and names them;
 //   2. the main ref moves to origin/main and the shared index is reset to it (no one stages in the shared index: private indexes);
 //   3. on disk: a file missing but committed comes back; a file whose content is exactly an older committed version (no edits in
-//      it) is brought up to date. Anything else differing from HEAD is someone's work in progress and is left alone.
-import { execFileSync } from 'child_process';
+//      it) is brought up to date. Anything else differing from HEAD is someone's work in progress and is left alone,
+//   4. unless origin changed that file too: then origin's changes are merged into it (three ways, from the commit main was on), because
+//      safe-commit commits a file whole and would carry the older lines back (2026-10-16: the Mac's 232ca36 reverted the Windows fix in
+//      dev/check.mjs from 86cc33b, unseen). A conflict is written into the file with git's markers, and safe-commit refuses it until resolved.
+import { execFileSync, spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -59,5 +62,20 @@ for (let i = 0; i + 1 < ns.length; i += 2) {
 if (missing.length) console.log(`restored, committed but missing on disk: ${missing.length} (${missing.slice(0, 6).join(', ')}${missing.length > 6 ? ', ...' : ''})`);
 if (stale.length) console.log(`brought up to date, an older committed copy with no edits: ${stale.join(', ')}`);
 if (!dry && (missing.length || stale.length)) git('checkout', ref, '--', ...missing, ...stale);
-console.log(work.length ? `left alone, someone's uncommitted work: ${work.join(', ')}` : 'no uncommitted work on disk');
+const merged = [], conflicted = [], unmerged = [];
+if (head !== origin) for (const f of work) {
+  const was = tryGit('rev-parse', `${head}:${f}`), now = tryGit('rev-parse', `${origin}:${f}`);
+  if (!was || !now || was === now) continue;
+  if (tryGit('check-attr', 'filter', '--', f).endsWith(': lfs')) { unmerged.push(f); continue; } // (an LFS blob is a pointer, the file on disk the media)
+  const tmp = fs.mkdtempSync(path.join(ROOT, '.git', 'resync-')), base = path.join(tmp, 'base'), theirs = path.join(tmp, 'theirs');
+  fs.writeFileSync(base, execFileSync('git', ['cat-file', 'blob', was], { cwd: ROOT, maxBuffer: 1 << 28 })); fs.writeFileSync(theirs, execFileSync('git', ['cat-file', 'blob', now], { cwd: ROOT, maxBuffer: 1 << 28 }));
+  const r = spawnSync('git', ['merge-file', ...(dry ? ['-p'] : []), '-L', 'uncommitted here', '-L', `main before (${head.slice(0, 7)})`, '-L', `origin (${origin.slice(0, 7)})`, path.join(ROOT, f), base, theirs], { cwd: ROOT, stdio: ['ignore', 'pipe', 'pipe'], maxBuffer: 1 << 28 });
+  fs.rmSync(tmp, { recursive: true, force: true });
+  (r.status === 0 ? merged : r.status > 0 ? conflicted : unmerged).push(f);
+}
+const left = work.filter((f) => !merged.includes(f) && !conflicted.includes(f) && !unmerged.includes(f));
+if (merged.length) console.log(`${dry ? 'would merge' : 'merged'} origin's changes into the uncommitted edits (both kept): ${merged.join(', ')}`);
+if (conflicted.length) console.log(`CONFLICT${dry ? ' (would be)' : ''}: origin changed the same lines as the uncommitted edits; git's markers are in the file, resolve them (safe-commit refuses it until then): ${conflicted.join(', ')}`);
+if (unmerged.length) console.log(`origin changed these too and they can't be merged as text: compare by hand before committing, or the commit carries the older version back: ${unmerged.join(', ')}`);
+console.log(left.length ? `left alone, someone's uncommitted work: ${left.join(', ')}` : merged.length + conflicted.length + unmerged.length ? '' : 'no uncommitted work on disk');
 if (dry) console.log('(dry run: nothing changed)');

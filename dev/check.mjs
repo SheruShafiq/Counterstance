@@ -31,8 +31,8 @@ if (flag('--snapshot')) {
   process.on('exit', () => { try { fs.rmSync(dir, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
   for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
   const tree = execFileSync('git', ['write-tree'], { cwd: ROOT }).toString().trim();
-  execFileSync('sh', ['-c', `git archive ${tree} | tar -x -C "${dir}"`], { cwd: ROOT });
-  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'));
+  execFileSync('sh', ['-c', `git archive ${tree} | (cd "$D" && tar -x)`], { cwd: ROOT, env: { ...process.env, D: dir } }); // (cd, not tar -C: GNU tar on Windows reads C:\ as a remote host, 2026-10-15)
+  fs.symlinkSync(path.join(ROOT, 'node_modules'), path.join(dir, 'node_modules'), 'junction');
   const gitdir = execFileSync('git', ['rev-parse', '--absolute-git-dir'], { cwd: ROOT }).toString().trim();
   fs.writeFileSync(path.join(dir, '.git'), 'gitdir: ' + gitdir + '\n'); // a worktree's .git is a file; resolve it so the snapshot can read the build id (CS-234)
   fs.mkdirSync(path.join(dir, 'dev', 'shots'), { recursive: true });
@@ -173,6 +173,11 @@ try {
 // (the clips folder, a Photos original a chat named, a github link, Codex's chats); a made-up home folder holds one of each, plus what it must leave alone.
 { let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'preserve.mjs')], { stdio: 'pipe', timeout: 120000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
   say(!fail, 'preserve', fail ? `${fail} · node dev/hook-tests/preserve.mjs` : 'clips, named files, links and Codex chats caught; unnamed photos, tool output and other sessions left alone'); }
+
+// 3b8. resync merges what origin changed into a file with uncommitted edits (dev/hook-tests/resync.mjs, 2026-10-16): left alone, it was
+// committed whole and carried the older lines back (232ca36 reverted 86cc33b's Windows fix in this very file).
+{ let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'resync.mjs')], { stdio: 'pipe', timeout: 120000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
+  say(!fail, 'resync', fail ? `${fail} · node dev/hook-tests/resync.mjs` : "origin's changes merged into uncommitted edits; a clash marked and refused by safe-commit; untouched files left alone"); }
 
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }

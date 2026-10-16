@@ -34,7 +34,7 @@ put('.codex/sessions/2026/10/15/rollout-2026-10-15T12-00-00-0the4f1x-0000-0000-0
   { type: 'session_meta', payload: { id: '0the4f1x-0000-0000-0000-000000000000', cwd: '/elsewhere' } },
   { type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'https://other-folder.fixture.test/no' }] } }));
 
-const run = (...a) => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'preserve.mjs'), '--dry', ...a], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME }, timeout: 120000 }); return (r.stdout || '') + (r.stderr || ''); };
+const run = (...a) => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'preserve.mjs'), '--dry', ...a], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME, USERPROFILE: HOME }, timeout: 120000 }); return (r.stdout || '') + (r.stderr || ''); };
 const all = run(), one = run('--session', chat);
 const bad = [];
 const want = (out, what, re) => { if (!re.test(out)) bad.push(`missed ${what}`); };

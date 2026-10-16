@@ -123,7 +123,7 @@ for (const file of chats) {
     for (const f of paths) {
       let real = f, st = null; try { real = fs.realpathSync(f); st = fs.statSync(real); } catch {}
       if (!named.has(f)) named.set(f, st ? 'still here' : 'gone');
-      if (!st || !st.isFile() || !real.startsWith(HOME + path.sep) || inRoot(real) || /\/\./.test(real.slice(HOME.length))) continue;
+      if (!st || !st.isFile() || !real.startsWith(HOME + path.sep) || inRoot(real) || /[\\/]\./.test(real.slice(HOME.length))) continue;
       const buf = fs.readFileSync(real), h = sha256(buf);
       if (known(buf) || seen.has(h)) continue;
       seen.add(h); namedFiles++;
@@ -141,7 +141,7 @@ for (const file of chats) {
 }
 for (const x of plan) if (!dry) { fs.mkdirSync(path.join(ROOT, x.dir), { recursive: true }); fs.writeFileSync(path.join(ROOT, x.dir, x.name), x.buf); toCommit.add(path.posix.join(x.dir, x.name)); }
 say(`chats: ${chats.length} transcript(s); ${images} pasted image(s) and ${namedFiles} named file(s) from ${sessions} session(s) ${dry ? 'would go' : 'went'} to ${CHAT}/ (${imgDupes} image(s) already in the repo or repeated); ${linkRows.size} link(s); ${named.size} file path(s) the user named (${[...named.values()].filter((v) => v === 'gone').length} gone)`);
-for (const x of plan.filter((x) => x.from).slice(0, 30)) say(`    + ${x.dir}/${x.name} ← ${x.from.replace(HOME, '~')}`);
+for (const x of plan.filter((x) => x.from).slice(0, 30)) say(`    + ${x.dir}/${x.name} ← ${x.from.replace(HOME, '~').split(path.sep).join('/')}`);
 if (linkRows.size || named.size) {
   const p = path.join(ROOT, CHAT, 'links.md'), old = fs.existsSync(p) ? fs.readFileSync(p, 'utf8') : '# Links and files the user sent in chat\n\nKept by dev/tools/preserve.mjs from each machine\'s transcripts; `--links` downloads each under links/.\n';
   let add = '';
@@ -171,7 +171,7 @@ if (!session) for (const f of walk(CLIPS)) {
   if (known(buf) || seen.has(h)) continue; seen.add(h);
   const rel = path.relative(CLIPS, f).split(path.sep).join('/'), at = path.posix.join('dev/refs/clips', rel), dest = path.join(ROOT, at);
   if (fs.existsSync(dest) && sha256(fs.readFileSync(dest)) === h) continue; // (copied before, not committed yet: the checkout pass has it)
-  const name = path.posix.join(path.posix.dirname(at), freeName(path.posix.dirname(at), path.posix.basename(at))); clips.push(`${name} ← ${f.replace(HOME, '~')}`);
+  const name = path.posix.join(path.posix.dirname(at), freeName(path.posix.dirname(at), path.posix.basename(at))); clips.push(`${name} ← ${f.replace(HOME, '~').split(path.sep).join('/')}`); // (forward slashes on Windows too: one report everywhere)
   if (!dry) { fs.mkdirSync(path.dirname(path.join(ROOT, name)), { recursive: true }); fs.writeFileSync(path.join(ROOT, name), buf); toCommit.add(name); }
 }
 if (!session) say(`clips: ${clips.length} file(s) in ~/Movies/CounterstanceRefs not in the repo ${dry ? 'would go' : 'went'} to dev/refs/clips/${fs.existsSync(CLIPS) ? '' : ' (no such folder here)'}`);

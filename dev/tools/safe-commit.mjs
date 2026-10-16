@@ -40,6 +40,9 @@ const mine = (f) => files.some((n) => f === n || f.startsWith(n.replace(/\/$/, '
 const named = (f) => mine(f) || f === 'dist/counterstance.html' || f === 'js/news.js';
 const resync = () => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'resync.mjs')], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('resync stopped (above): nothing committed'); process.exit(1); } };
 resync();
+// a conflict resync wrote into a file (its three-way merge of origin's changes, 2026-10-16) is never committed with the markers in it
+const marked = files.filter((f) => { const p = path.join(ROOT, f); try { return fs.statSync(p).isFile() && /^(<{7}|>{7}) /m.test(fs.readFileSync(p, 'utf8')); } catch (e) { return false; } });
+if (marked.length) { console.error(`conflict markers (<<<<<<< / >>>>>>>) still in: ${marked.join(', ')}: resolve them, nothing committed`); process.exit(1); }
 let checked = false;
 
 for (let round = 0; round < 5; round++) {
