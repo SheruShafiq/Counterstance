@@ -48,7 +48,7 @@ const VEE_MOVES = {
   TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
   // (her line past a run, the user's sheet: the stride lengthens and the stance moves behind her, so at the sprint the push-off leg leaves
   // the ground long behind her and her body carries on its line, instead of a back leg straight down under her hips)
-  FAST_A: 0.2, FAST_OFF: 0.2,
+  FAST_A: 0.16, FAST_OFF: 0.16, // (2026-10-16, night: 0.2, 0.2 with the hips 0.42 m ahead put the whole stance behind her at the rush; the line keeps them 0.12 ahead; the stance a little back so the push-off leg straightens before it leaves)
   rate: (v) => gaitRate(v),
   // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
   carry(e, o, c) {
