@@ -475,7 +475,7 @@ const VeeMove = {
     const s = v < MV.RUN ? sstep(2.5, MV.RUN, v) : 1 + Math.min(2, (v - MV.RUN) / 4.9), k = sstep(2.5, 4, v);
     // (2026-10-16, the eye: at push-off the line was already straight, bent 6° at a run, but leaning 29° from the back foot to the head
     // where the drawing leans ~65°; and the head tipped back up to look ahead stacked the neck upright: the run read standing)
-    const th = d2r(s <= 1 ? lerp(10, 46, s) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)); // (40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing)
+    const th = d2r(s <= 1 ? lerp(8, 46, Math.pow(s, 1.6)) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)); // (40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing; the jog's lean light, the sheet: "same as walk but with a light lean forward")
     p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k); p.roll *= 1 - 0.5 * k; p.hdP = lerp(p.hdP, -th * 0.22, k); // (the head on the line, eyes ahead: 0.3 tipped it up off the line)
     // (2026-10-16, night, the eye at the rush: every footfall landed behind her hips (touchdown 0.12 m behind, the stance back to 0.7 m),
     // the hips 0.82 m up, so she read as falling or flying over legs trailing behind. The drawing at push-off, on her 1.03 m legs: the hips
@@ -483,17 +483,32 @@ const VeeMove = {
     // x how extreme, with speed past a run; the hips sink with it, and the stance comes forward under her (moves.js FAST_A, FAST_OFF))
     const x = Math.pow(clamp01((v - MV.RUN) / 9.8), 0.8);
     p.hy += -(0.06 * k + 0.36 * x); p.hz += 0.12 * k;
-    // the arms: low at a jog (2B's), extending back with speed; e how far
-    const e = clamp01((s - 0.6) / 1.1), sheath = P.vGrip === VG.SHEATH, eA = sheath ? clamp01((s - 1.4) / 0.5) : e;
-    if (eA <= 0) return;
+    // the jog (the sheet: "look at 2B's animation with swords"; docs/refs/2b/NOTES.md, her run, dev/refs/2b-rip/sheets/0002-run.jpg: quick
+    // light steps, the chest a little forward, the elbows bent near square with the hands low by her hips and a little out, a small swing
+    // against the legs, the feet onto one line under her). Drawn or reversed; two hands keep the hilt; sheathed, the walk's arms (the sheet:
+    // "same as walk but with a light lean forward"). The extended arms below take over from it with speed
+    const sheath = P.vGrip === VG.SHEATH, two = m.twoH && P.vGrip === VG.FWD;
+    p.fRx = lerp(p.fRx, 0.045, k); p.fLx = lerp(p.fLx, -0.045, k); // (the track narrowed; a planted foot keeps its place sideways, nothing skates)
+    if (!sheath) {
+      const hand = (side, lead) => { const x = 0.19 * side, z = 0.17 + 0.11 * lead; return { r: Math.hypot(x, z), a: Math.atan2(x, z), y: -0.33 + 0.05 * Math.max(0, lead) }; };
+      if (!two) { const L = hand(-1, sw); this.mixPose(p, { rL: L.r, aL: L.a, yL: L.y, eL: -d2r(10), grip: 0 }, k); }
+      // the sword hand the same on its side: reversed, the blade along the back of her forearm (back from the fist, rising over the elbow);
+      // forward, 2B's lowered blade kept (VA.fwd), only its swing
+      if (P.vGrip === VG.REV) { const R = hand(1, -sw); this.mixPose(p, { rR: R.r, aR: R.a, yR: R.y, eR: d2r(10), bY: d2r(176), bP: d2r(36 - 8 * sw), bR: d2r(90) }, k); }
+      else if (!two) p.aR += d2r(6) * -sw * k;
+    }
+    // the arms extending back with speed; e how far
+    const e = clamp01((s - 0.6) / 1.1), eA = sheath ? clamp01((s - 1.4) / 0.5) : e;
     // the sword arm long behind her, a little out; the faster, the higher the hand rides over her back (the drawing: the hand above the
     // shoulder, the arm rising back off the line of her body, never hanging down along it); the free arm the same on its side, level
     // behind her (at a run it still pumps a little)
     const pump = (1 - eA) * sw;
-    this.mixPose(p, { rR: lerp(0.46, 0.5, x), aR: d2r(166 + 6 * x + 10 * pump), yR: lerp(-0.2, 0.16, x) + 0.05 * pump, eR: 0, rL: lerp(0.44, 0.5, x), aL: -d2r(162 + 6 * x - 30 * pump), yL: lerp(-0.22, 0.02, x) - 0.05 * pump, eL: 0, grip: 0 }, eA);
+    if (eA > 0) this.mixPose(p, { rR: lerp(0.46, 0.5, x), aR: d2r(166 + 6 * x + 10 * pump), yR: lerp(-0.2, 0.16, x) + 0.05 * pump, eR: 0, rL: lerp(0.44, 0.5, x), aL: -d2r(162 + 6 * x - 30 * pump), yL: lerp(-0.22, 0.02, x) - 0.05 * pump, eL: 0, grip: 0 }, eA);
     // the blade, drawn: the line carried on past her hand, back and rising (the drawing); reversed: back along the forearm, level; sheathed: none
-    if (P.vGrip === VG.FWD) this.mixPose(p, { bY: d2r(180), bP: d2r(8 + 18 * e - 6 * x), bR: d2r(90) }, eA);
-    else if (P.vGrip === VG.REV) this.mixPose(p, { bY: d2r(172), bP: d2r(14), bR: d2r(90) }, eA);
+    // (drawn in one hand, the blade's own weight eB is ahead of the arms': at eA alone a run's blend turned its point out to her right side and ahead of
+    // her, 2026-10-16, night, the eye; now it's behind her by the run, low while the arms are still low)
+    if (P.vGrip === VG.FWD) { const eB = two ? eA : sstep(0.45, 0.9, s); if (eB > 0) this.mixPose(p, { bY: d2r(180), bP: d2r(lerp(-24, 8 + 18 * e - 6 * x, eA)), bR: d2r(90) }, eB); }
+    else if (P.vGrip === VG.REV && eA > 0) this.mixPose(p, { bY: d2r(172), bP: d2r(14), bR: d2r(90) }, eA);
   },
 
   // the sprints: bound (Ninja Gaiden: long leaping strides, a real flight between them, the knee driven high, the back leg long, the arms
