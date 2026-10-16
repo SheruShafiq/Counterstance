@@ -420,11 +420,12 @@ const Snd = (() => {
   // there directly"). Everything above and below stays as approved; this is a music layer in devil 1's DNA, rendered offline
   // (dev/music/title-cue.mjs) and started on this sound's own events, since the picture's clock is clamped per frame: the pull's piece on
   // the key, the wide's on the bloom, out on the jump (the Shepard flight is the sound's), the menu loop after the arrival's hit.
-  // music/ is served on localhost only (.vercelignore); the row Try options → "Title: devil 1" turns it off. ──
+  // music/ is served on localhost only (.vercelignore). Approved 2026-10-16: "SO good, I LOVE IT. The timing, the pacing, the selection of
+  // when to be quite, vs when to play what. It's all beyond perfect" (FB-874): the Try row went; on the live site once it ships. ──
   const MUS = { files: { pull: 'title-pull.wav', wide: 'title-wide.wav', menu: 'title-menu.wav' }, raw: {}, buf: {}, on: false, bus: null, live: [], LVL: 1.3 }; // (0.6 measured 8-12 dB under the title's sound: inaudible, as FB-866's moves were)
   if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleSnd = { MUS, ac: () => ac, master: () => master }; // (localhost: a page measures the mix: MUS.lim is the output)
   // (never in the harness, navigator.webdriver: its copy of the game has no music/, and a 404 fails the boot checks, 2026-10-16)
-  const musWanted = () => typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver && (typeof Variant === 'undefined' || Variant.is('titleMusic', 'on'));
+  const musWanted = () => typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver;
   const musFetch = () => { for (const [k, f] of Object.entries(MUS.files)) MUS.raw[k] ||= fetch('music/' + f).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null); };
   const musBuf = (k) => MUS.buf[k] || (MUS.buf[k] = Promise.resolve(MUS.raw[k]).then((b) => (b ? ac.decodeAudioData(b) : null)).catch(() => null));
   function mplay(k, at, { loop = false, fade = 0.05 } = {}) { // late (still decoding) starts at the offset it should be at
@@ -501,8 +502,6 @@ const Snd = (() => {
   return {
     init() { init(); braam(ac.currentTime + 0.15, N(12), 0.16, 8);
       if (!MUS.bus && musWanted()) { musFetch(); MUS.on = true; MUS.bus = ac.createGain(); MUS.bus.gain.value = MUS.LVL; MUS.bus.connect(master); mplay('pull', ac.currentTime + 0.15); } }, bloomed: false, labelled: false,
-    music(want, menu) { if (!ac) return; if (!want) { mstop(null, 1); MUS.on = false; return; } // the Try options row, live
-      if (!musWanted()) return; musFetch(); if (!MUS.bus) { MUS.bus = ac.createGain(); MUS.bus.gain.value = MUS.LVL; MUS.bus.connect(master); } if (!MUS.on) { MUS.on = true; if (menu) mplay('menu', ac.currentTime, { loop: true, fade: 2 }); } },
     mute() { if (!ac) return; muted = !muted; master.gain.setTargetAtTime(muted ? 0 : LVL, ac.currentTime, 0.05); },
     duck(d) { if (!ac) return; master.gain.setTargetAtTime(d || muted ? 0 : LVL, ac.currentTime, d ? 0.25 : 0.8); }, // the game's title: quiet while you play, back when you return
     toggle() { if (!ac) return; set = set === 'organ' ? 'abyss' : 'organ'; if (chord) setChord(chord.name, 2, chord.out.gain.value || 0.2); return set; },
@@ -828,7 +827,7 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     return {
       show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
       hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
-      key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown, music: (on) => Snd.music(on, state === 'menu'),
+      key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
     };
   }
   return {
@@ -848,7 +847,6 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     ui(code) { return api ? api.key(code) : false; },
     boot(how) { if (api) api.boot(how); }, // how: 'route' or 'agent' (route.js), straight to the menu
     refresh() { if (api) api.refresh(); },
-    music(on) { if (api) api.music(on); }, // the Try options row "Title: devil 1"
     covers() { return !!api && api.covers(); },
   };
 })();

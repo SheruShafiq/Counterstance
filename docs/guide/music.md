@@ -117,8 +117,9 @@ of its own when that scene is scored.
 arp hook slowed to the pull-back, the BBC SO cello on E F E), `title-wide.wav` (on the bloom: the cello lands on Bb, the hook again
 faster, a held low Bb), nothing for the flight (the approved Shepard build), `title-menu.wav` (devil-idle as it is, sample-exact,
 looped after the arrival's hit). `js/title.js` plays them on its own sound's events (Snd: init, bloom, go, arrive, skip, reset; the
-picture's clock is clamped per frame, so a single file would drift); the approved title sound is untouched. Try options → "Title:
-devil 1" (localhost, on by default) turns it off live. `window.__titleSnd` (localhost) taps the mix for measuring (the harness's clock is
+picture's clock is clamped per frame, so a single file would drift); the approved title sound is untouched. **Approved** (FB-874: "The
+timing, the pacing, the selection of when to be quite, vs when to play what. It's all beyond perfect"): the Try row is gone; localhost
+only until it ships (music/ is never deployed). The lesson for every cue: the timing and the silences sold it, scored to the picture. `window.__titleSnd` (localhost) taps the mix for measuring (the harness's clock is
 simulated, so this is measured in a real page: `?sound=1&intro=1`, the limiter disconnected from the speakers).
 **js/title.js is no longer a pure port of dev/ui/title.html** (the real sky, the menu rows, this): don't re-port without merging.
 
