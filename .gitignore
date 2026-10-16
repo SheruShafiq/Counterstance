@@ -8,6 +8,7 @@ dev/trailer/env.sh
 
 # dev tools: the Python environment and downloaded models (dev/tools/setup.sh recreates them)
 dev/.venv/
+dev/.venv-transcribe/
 dev/models/
 .DS_Store
 

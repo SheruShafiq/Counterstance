@@ -103,8 +103,9 @@ mixes, so approximate):
 ## Transcribed references (2026-10-15)
 
 Separated with Demucs (`dev/refs/music/separated/htdemucs/<track>/{drums,bass,other,vocals}.mp3`) and transcribed with
-Basic Pitch (`dev/refs/music/transcribed/<track>/*_basic_pitch.mid`), both installed in `dev/.venv` (`pip install demucs
-"basic-pitch[coreml]"`). Do this first for any new reference (memory: "transcribe references first").
+Basic Pitch (`dev/refs/music/transcribed/<track>/*_basic_pitch.mid`), both in their own venv, `dev/.venv-transcribe` (python 3.11, made by
+`dev/music/setup.sh`; in `dev/.venv` they fought MediaPipe over numpy): `dev/.venv-transcribe/bin/python -m demucs -n htdemucs --mp3 -o
+<dir> <track>`, then `dev/.venv-transcribe/bin/basic-pitch <outdir> <stem.mp3>`. Do this first for any new reference (memory: "transcribe references first").
 - **Buddy, Ryo:** the drums are as loud as the bass (-16.2 dB each), everything else 6 dB under: the drums lead. The kick
   on every beat, snare-range and hat hits on the off-beats (a 16-step map: kick `...X...X...X...X`, snare `..xX...X..xX..xX`,
   hats `..xX..xX.xxX..xX`, the grid's phase is the beat tracker's). The bass: F1 almost only, syncopated (lengths 1–5
@@ -121,7 +122,7 @@ Basic Pitch (`dev/refs/music/transcribed/<track>/*_basic_pitch.mid`), both insta
 - **The mixer** (`mixer.html`) is how the user sets balances; read `window.mixerState`.
 - **On a new machine:** `bash dev/music/setup.sh` (FluidSynth, sfizz, VSCO, Salamander, Surge XT, Dirt-Samples, kits,
   pedalboard), then install **Spitfire BBC SO Discover by hand** (the Spitfire Audio app, a free account) to
-  `~/Spitfire/Spitfire Audio - BBC Symphony Orchestra`; `pip install demucs "basic-pitch[coreml]"` into `dev/.venv`;
+  `~/Spitfire/Spitfire Audio - BBC Symphony Orchestra`; Demucs and Basic Pitch come with the setup (`dev/.venv-transcribe`);
   `git lfs pull` for the references and takes. Renders go to `dev/music/out/` (ignored); every take sent is kept in
   `dev/refs/music/takes/` (README there).
 - Every line of the user's music feedback: `docs/FEEDBACK.md` FB-753 to FB-856.
