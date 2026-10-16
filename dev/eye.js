@@ -36,6 +36,7 @@
       if (window.__reseed) __reseed(o.seed ?? 3);
       Game.startPlayground(9); __run(0.3); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
       const P = Player; P.setHero(o.hero || 'vee', true); const at = o.place || [-95, 7];
+      this.puppet(o);
       place(at[0], at[1], 0); P.hp = P.maxHp; Combat.debt = 0;
       Object.assign(P, { time: 0, lastParryAt: -9, prevParryAt: -9, caught: false, backstep: false, runPhase: 0, idleT: 0, lastDashAt: -9, wheelUsed: false, airCuts: 0, pendingCuts: [], walkToggle: false });
       for (const k of ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ShiftLeft', 'Space', 'KeyC', 'KeyE', 'KeyQ', 'KeyR', 'KeyF', 'Mouse0', 'Mouse1', 'Mouse2']) { hold(k, false); if (/^Mouse/.test(k)) Input.mouse.b[+k.slice(5)] = false; }
@@ -43,6 +44,21 @@
       if (window.__reseed) __reseed(o.seed2 ?? 7);
       __run(0.2);
       this.frame = 0;
+    },
+    // a puppet (2026-10-16): a pose a frame from a file played on the real body over whatever the game posed (dev/tools/retarget-2b.mjs:
+    // 2B's run and sprint solved through our rig, study only), so a reference moves with the hero's own cloth, hair, speed and camera.
+    // opts.pup = the file, opts.pupRate = its speed (1: as recorded, 60 Hz). The hero's blade aim is kept (the reference has no sword).
+    puppet(o) {
+      this.pup = null; this.pupT = 0; this.pupRate = o.pupRate || 1;
+      if (o.pup) { const x = new XMLHttpRequest(); x.open('GET', '/' + o.pup + '?h=' + Date.now(), false); x.send(); this.pup = JSON.parse(x.responseText); }
+      const H = Player.def; if (!H || H.__eyePup) return; H.__eyePup = true;
+      const f = H.pose, CH = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'eR', 'eL', 'kR', 'kL', 'pR', 'sR', 'sL'];
+      H.pose = function (P, pose, dt) {
+        if (f) f.call(this, P, pose, dt);
+        const W = window.Eye, u = W && W.pup; if (!u || P !== Player) return; // (window.Eye, not this load's: a reload must not leave a stale puppet playing)
+        W.pupT += dt * W.pupRate; const fr = u.frames[Math.floor(W.pupT * u.hz) % u.frames.length];
+        for (const c of CH) pose[c] = fr[c];
+      };
     },
     // the inputs a script uses (each run advances the take one 1/60 s frame at a time, recording it)
     run(sec) { const n = Math.max(1, Math.round(sec * 60)); for (let i = 0; i < n; i++) { __run(1 / 60); this.frame++; this.record(); if (this.onFrame) this.onFrame(this.frame); if (this.frame >= this.stopAt && this.stopAt >= 0) throw STOP; } },

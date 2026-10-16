@@ -34,4 +34,23 @@ above, front below, 8 frames across the loop):
   streaming behind, the back leg kicking long behind her and never coming down under the hips. That last point is exactly what
   CS-238's first look said Vee's run still lacks.
 
-Next (not done): export `0002` and `0006` bone curves to JSON, retarget onto our channels and draw her beside Vee through the live eye.
+## Through our rig, beside Vee, 2026-10-16 (the user: "export 2B's run and sprint curves, retarget them onto our rig and draw her beside Vee")
+
+1. `dev/tools/blender/export-joints.py` writes her joints at 60 Hz (`joints/0001,0002,0006.json`).
+2. `node dev/tools/retarget-2b.mjs 0006` scales her to Vee's legs (×1.32: Vee's leg is 1.03 m, 2B's 0.80 m in this file), takes her travel out
+   as a straight line (the sprint carries ~5 m of root motion a loop; the sway stays), and solves each frame through the game's rig
+   (pose-solve: hips, hands, feet and the chest's facing as goals; her spine's lean set outright, since the rig's chest facing is level).
+   Misses: 6 cm or less (feet at toe-off the most). Writes `retarget/<id>-vee.json`.
+3. The live eye plays it on Vee's real body: `Eye.take(name, { hero: 'vee', pup: 'dev/refs/2b-rip/retarget/0006-vee.json', pupRate: 0.88 }, script)`
+   (her blade aim kept: 2B's file has no sword). pupRate matches 2B's ground speed to Vee's so the feet plant: at Vee's size 2B runs
+   8.3 m/s and sprints 11.9 against Vee's 7.2 and 10.5, so she's played at 0.86 and 0.88 of her real cadence.
+   Pictures: dev/refs/eye/2026-10-16_frames_vee_vs_2b.png (rows: Vee's run, 2B's run, Vee's sprint, 2B's sprint; the same frames, from
+   the side, in silhouette) and 2026-10-16_runs_chrono_vee_vs_2b.png (the chronos with the hands', feet's and hips' paths).
+
+**What it shows.** The lean is not the difference: in the channel both lean about the same (Vee's run 40°, sprint 38-47°; 2B's run 20-27°,
+sprint 38-45°). The difference is the **legs' spread and the open chest.** 2B's stride opens wide: the back leg extends long behind her
+and the front foot reaches well ahead, in the run as much as the sprint, and her chest stays open with the arms swinging wide (the front
+hand reaches to shoulder height). Vee keeps her legs folded under her hips with the knees driven up in front, and in the sprint her back
+rounds and the head drops: the "hunch back" and the seated read the user named (FB-838) are the folded legs under a curled torso, not too
+little lean. One frame of 2B's sprint (flight, f184) comes out upright through our rig while the Blender render of the same moment leans:
+a retarget artifact to check before trusting that phase.
