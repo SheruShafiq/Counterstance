@@ -59,10 +59,15 @@ const Sound = (() => {
     if (curves.has(k)) return curves.get(k);
     const c = mkCurve(k); if (curves.size < 48) curves.set(k, c); return c;
   }
+  // An odd length with its middle point at exactly 0 (CS-050, FB-893, 2026-10-16): a shaper reads silence at the curve's middle, and
+  // with 2048 points that fell between two of them, so a finished sound's shaper put out a constant offset forever, and it and every
+  // node after it (the filter, the compressor, the panner, the rooftops' send) never went quiet and never stopped. Each hit and shot
+  // left one running: twenty shotgun blasts cost the audio thread ~100 ms a second of render, for good, until a phone's audio choked
+  // while its frames held. Silence in is silence out now, and a finished chain stops (dev/scenarios/wave-audio.js; the check soundLeak).
   function mkCurve(k) {
-    const n = 2048, c = new Float32Array(n);
+    const n = 2049, c = new Float32Array(n);
     for (let i = 0; i < n; i++) {
-      const x = (i * 2) / n - 1;
+      const x = (i * 2) / (n - 1) - 1;
       c[i] = ((1 + k) * x) / (1 + k * Math.abs(x));
     }
     return c;
@@ -208,7 +213,7 @@ const Sound = (() => {
     if (f2 !== null) fl.frequency.exponentialRampToValueAtTime(Math.max(f2, 20), t + (fTime || a + d));
     const g = ctx.createGain(); env(g, t, a, gain, d);
     let node = s;
-    if (shaper) { const ws = ctx.createWaveShaper(); ws.curve = shaper; node.connect(ws); node = ws; }
+    if (shaper) { const ws = ctx.createWaveShaper(); ws.curve = shaper; node.connect(ws); node = ws; retire(ws, t + a + d + 0.15); }
     node.connect(fl); fl.connect(g); g.connect(dest);
     if (verbAmt) { const sd = ctx.createGain(); sd.gain.value = verbAmt * wetK; g.connect(sd); sd.connect(verbSend); }
     s.start(t, Math.random() * 1.2); s.stop(t + a + d + 0.05);
@@ -232,7 +237,7 @@ const Sound = (() => {
   function chirp({ t = now(), f0 = 2800, f1 = 40, d = 0.5, gain = 0.6, dest, type = 'triangle', shaper = softCurve, verbAmt = 0 }) {
     const o = ctx.createOscillator(); o.type = type;
     o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(f1, 20), t + d * 0.6);
-    const ws = ctx.createWaveShaper(); ws.curve = shaper;
+    const ws = ctx.createWaveShaper(); ws.curve = shaper; retire(ws, t + d + 0.15);
     const g = ctx.createGain(); env(g, t, 0.002, gain, d);
     o.connect(ws); ws.connect(g); g.connect(dest);
     if (verbAmt) { const s = ctx.createGain(); s.gain.value = verbAmt; g.connect(s); s.connect(verbSend); }
@@ -251,7 +256,7 @@ const Sound = (() => {
   // (The first version stacked distorted saws; the user disliked it: it read as harsh.)
   function flange({ t = now(), d = 0.3, f0 = 600, f1 = 300, gain = 0.3, dest, fb = 0.82, shape = 'decay', buf = white, hp = 180 }) {
     const s = ctx.createBufferSource(); s.buffer = buf;
-    const dl = ctx.createDelay(0.05);
+    const dl = ctx.createDelay(0.05); retire(dl, t + d + 0.2); // (the comb's loop rings ~0.15 s past its source at the most feedback)
     dl.delayTime.setValueAtTime(1 / f0, t); dl.delayTime.exponentialRampToValueAtTime(1 / Math.max(20, f1), t + d);
     const loop = ctx.createGain(); loop.gain.value = fb;
     const mix = ctx.createGain(); mix.gain.value = 0.5;
@@ -344,6 +349,20 @@ const Sound = (() => {
     if (v > 6 && ok() && Math.random() < 0.25) crack({ t, gain: 0.05 + Math.random() * 0.08, dest: out('sfx', (Math.random() - 0.5) * 0.4), f: 3000 + Math.random() * 4000, d: 0.004 });
   }
 
+  // Every chain a sound builds is let go once the sound is over (CS-050, FB-893, 2026-10-16: her iPhone in a wave of four, "the fps was just
+  // fine, the sfx was just dying"). Safari's engine never lets a WaveShaper or a delay go quiet, even fed silence, so each one and the chain
+  // after it ran on the audio thread for good, and a fight's hits and shots piled up until the audio choked while the frames held (forty
+  // finished shapers cost ~18 ms of render a second in WebKit 26.6, forty 2x-oversampled bus shapers ~55, forty combs ~30; Chrome's own
+  // leak was the curve's middle, mkCurve). A chain is cut at its source's end; a bus, which many sources feed, 4 s after it's made (the
+  // longest sound through one lasts 2.8 s, its rooms' tails included, over every sound in both sets). What's cut was already silent.
+  const LIFE = 4, toCut = []; let cutting = true, cutN = 0; // [node, when, its context]; (cutting: a test hook, the before of dev/scenarios/wave-audio.js)
+  function retire(node, at) {
+    if (bakeCap || !cutting) return; const c = ctx, t = c.currentTime; toCut.push([node, at ?? t + LIFE, c]); cutN++; if (!(t - (c.__swept || 0) < 0.25)) sweep(c, t);
+  }
+  function sweep(c, t) { // (a finished offline render's leftovers are dropped)
+    c.__swept = t; for (let i = toCut.length - 1; i >= 0; i--) { const e = toCut[i]; if (e[2] === c ? e[1] > t : e[2].state !== 'closed') continue;
+      if (e[2] === c) { try { e[0].disconnect(); } catch (x) { /* gone */ } } toCut[i] = toCut[toCut.length - 1]; toCut.pop(); }
+  }
   let wetK = 1; // the echo on the sound being made (say() sets it for the new sounds)
   let force = false; // test hook: schedule sounds even while the context is suspended
   const ok = () => started && !muted && ctx && (ctx.state === 'running' || force);
@@ -395,6 +414,7 @@ const Sound = (() => {
     const a = AGENT_PANE || (Settings.get('muteAway') && !document.hasFocus());
     if (a !== away) { away = a; if (master && !muted) master.gain.setTargetAtTime(a ? 0 : Settings.get('volume'), ctx.currentTime, 0.06); }
     if (started && !muted) watch();
+    if (toCut.length && !(ctx.currentTime - (ctx.__swept || 0) < 0.25)) sweep(ctx, ctx.currentTime);
     if (!playing) { lowT = lpT = 0; return; }
     lowT = duck.gain.value < 0.5 ? lowT + dt : 0; lpT = !quietOk && worldLP.frequency.value < 5000 ? lpT + dt : 0;
     if (lowT > 1.5 || lpT > 4) { restoreMix(); lowT = lpT = 0; }
@@ -987,7 +1007,7 @@ const Sound = (() => {
   function dragonCoil(v = 1) {
     if (!ok()) return; const t = now(), d = out('sfx', 0), D = 3.8;
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.8; lp.frequency.setValueAtTime(2200, t); lp.frequency.exponentialRampToValueAtTime(160, t + D);
-    const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+    const ws = ctx.createWaveShaper(); ws.curve = softCurve; retire(ws, t + D + 0.2);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.16 * v, t + 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
     for (const [f, det] of [[73.4, -7], [73.4, 7], [110, 0]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.8, t + D); o.detune.value = det; o.connect(ws); o.start(t); o.stop(t + D + 0.05); }
     ws.connect(lp); lp.connect(g); g.connect(d);
@@ -1008,7 +1028,7 @@ const Sound = (() => {
   }
   function dragon2(k = 1) { // the flight: a roar whose pitch climbs as it runs your path, a whine climbing with it
     if (!ok()) return; const t = now(), d = out('sfx', 0), D = 1.6;
-    const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+    const ws = ctx.createWaveShaper(); ws.curve = softCurve; retire(ws, t + D + 0.2);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.9; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(2600, t + D * 0.7);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.21 * k, t + 0.06); g.gain.setValueAtTime(0.21 * k, t + D * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
     for (const [f, det] of [[110, -10], [110, 10], [165, 0]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.5, t + D); o.detune.value = det; o.connect(ws); o.start(t); o.stop(t + D + 0.05); }
@@ -1024,7 +1044,7 @@ const Sound = (() => {
     crack({ t, gain: 0.9, dest: d, f: 1800, d: 0.04 });
     chirp({ t, f0: 2400, f1: 55, d: 0.7, gain: 0.5, dest: d, type: 'sawtooth', shaper: hardCurve, verbAmt: 0.3 });
     noise({ t, a: 0.001, d: 0.35, gain: 0.55, dest: d, filter: 'lowpass', f: 8000, f2: 600, fTime: 0.35, shaper: hardCurve });
-    const ws = ctx.createWaveShaper(); ws.curve = softCurve;
+    const ws = ctx.createWaveShaper(); ws.curve = softCurve; retire(ws, t + D + 0.2);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(1400, t); lp.frequency.exponentialRampToValueAtTime(90, t + D);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.5 * v, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + D);
     for (const [f, det] of [[98, -6], [98, 6], [147, 0]]) { const o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + D); o.detune.value = det; o.connect(ws); o.start(t); o.stop(t + D + 0.05); }
@@ -1735,7 +1755,7 @@ const Sound = (() => {
   // These are new pieces; the old sounds don't use them (Q44 stands until the user says otherwise).
   function bus(pan = 0, { drive = 0, comp = true, width = 0, to = null } = {}) { // one sound's own glue: saturation, then a compressor that lets the snap through
     const inp = ctx.createGain(); let node = inp;
-    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; node.connect(ws); node = ws; }
+    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; retire(ws); node.connect(ws); node = ws; }
     const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22; dc.Q.value = 0.6; node.connect(dc); node = dc; // a shaper turns silence into a constant offset (an even curve has no zero point): a DC block, or it hums at -60 dB forever (measured 2026-10-01)
     if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; } // 6 ms attack: the transient gets through before the squeeze
     node.connect(to || out('sfx', pan)); return inp; // to: another node to land in (strain's level, after the drive)
@@ -1766,7 +1786,7 @@ const Sound = (() => {
   // then holds there and dies, driven into saturation so its harmonics carry it on small speakers.
   function thump({ t = now(), f = 55, from = 3.2, drop = 0.012, d = 0.35, gain = 0.8, dest, click = 0.4 }) {
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * from, t); o.frequency.exponentialRampToValueAtTime(f, t + drop);
-    const ws = ctx.createWaveShaper(); ws.curve = distCurve(3);
+    const ws = ctx.createWaveShaper(); ws.curve = distCurve(3); retire(ws, t + d + 0.15);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.002); g.gain.setTargetAtTime(gain * 0.55, t + 0.03, 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22;
     o.connect(ws); ws.connect(dc); dc.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02);
@@ -1803,7 +1823,7 @@ const Sound = (() => {
   }
   // The rooftops answering: two short slaps off the buildings, darker each time (a city at night is a hard, open space).
   function slap({ t = now(), src, gain = 0.25, times = [0.083, 0.151], lp = 2200 }) {
-    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain * wetK / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(bakeCap ? bakeCap.slap : sfx); });
+    times.forEach((dt, i) => { const dl = ctx.createDelay(0.5); dl.delayTime.value = dt; retire(dl); const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = lp / (i + 1); const g = ctx.createGain(); g.gain.value = gain * wetK / (i + 1); const p = ctx.createStereoPanner(); p.pan.value = i ? 0.6 : -0.6; src.connect(dl); dl.connect(f); f.connect(g); g.connect(p); p.connect(bakeCap ? bakeCap.slap : sfx); });
   }
   // Fire: a roar (noise in the low mids, breathing) with crackle in it.
   function roar({ t = now(), d = 0.7, gain = 0.3, dest, f = 700 }) {
@@ -2018,7 +2038,7 @@ const Sound = (() => {
   }
   function bus2(pan = 0, { drive = 1.5, space = 0.14, comp = true, world: w = false } = {}) { // bus(), plus the rooftops (and the world bus for others' sounds)
     const inp = ctx.createGain(); let node = inp;
-    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; node.connect(ws); node = ws; }
+    if (drive) { const ws = ctx.createWaveShaper(); ws.curve = distCurve(drive); ws.oversample = '2x'; retire(ws); node.connect(ws); node = ws; }
     const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22; dc.Q.value = 0.6; node.connect(dc); node = dc;
     if (comp) { const c = ctx.createDynamicsCompressor(); c.threshold.value = -18; c.knee.value = 4; c.ratio.value = 5; c.attack.value = 0.006; c.release.value = 0.09; node.connect(c); node = c; }
     const tg = ctx.createGain(); tg.gain.value = Math.pow(10, trimDb / 20); node.connect(tg); node = tg; // the action's level (TRIM)
@@ -2590,6 +2610,8 @@ const Sound = (() => {
   function bakeStats() { let ready = 0, live = 0, bytes = 0; for (const B of baked.values()) { if (B.state === 'ready') { ready++; for (const T of B.takes) for (const p of T.parts) bytes += p.buf ? p.buf.length * 8 : 0; } else if (B.state === 'live') live++; } return { ready, live, queued: bakeQ.length, bakes, ms: Math.round(bakeMs), mb: +(bytes / 1048576).toFixed(1) }; }
 
   function _force(v) { force = v; }
+  function _cutting(v) { cutting = v; }
+  function _sweep() { if (ctx) sweep(ctx, ctx.currentTime); } // (what guard() does each frame live, for an offline render's timeline)
   function setMuted(m) { muted = m; if (master) master.gain.value = m || away ? 0 : Settings.get('volume'); }
   function setVolume(v) { Settings.set('volume', v); if (master && !muted && !away) master.gain.value = v; }
 
@@ -2611,8 +2633,8 @@ const Sound = (() => {
     renderTake: (recipe, take = 0, o = {}) => new Promise((res, rej) => { if (!ctx || typeof Deep === 'undefined' || !Deep.DEFS[recipe]) return rej(new Error('no such take: ' + recipe));
       if (!deepRender(recipe, take, o, res, () => rej(new Error('render failed: ' + recipe)))) { const c = Deep.render(recipe, take, o, ctx.sampleRate); res({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } }),
     uiOut: () => (ctx ? out('sfx', 0) : null), pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
-    init, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
-    muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
+    init, _cutting, _sweep, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
+    muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,

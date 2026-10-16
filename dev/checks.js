@@ -1014,6 +1014,30 @@ check('soundLoad', async () => {
   return { ok: !bad.length, data: { stats: Sound.bakeStats() }, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── A finished sound lets go (CS-050, FB-893, 2026-10-16: her iPhone in a wave of four, "the fps was just fine, the sfx was just dying"):
+// every curve is silent at 0 (Chrome kept every chain after a humming shaper running), and every shaper and delay the fight's sounds
+// build is cut once its sound is over (Safari's engine stops none on its own: one Clyde wave left 13% of its audio thread running for
+// good, dev/scenarios/wave-audio.js). Forty of the wave's sounds rendered offline: the shapers and delays made, those queued to be cut,
+// those left 5 s later ──
+check('soundLeak', async () => {
+  const out = [], bad = [], K = Sound._kit, b0 = Settings.v.bakeSfx; Sound.init(); // (the curves are made with the graph)
+  for (const [n, c] of [['hard', K.hardCurve], ['soft', K.softCurve], ['drive 1.5', K.distCurve(1.5)], ['drive 3', K.distCurve(3)]]) if (!c || c.length % 2 !== 1 || c[(c.length - 1) / 2] !== 0) bad.push(`the ${n} curve isn't silent at 0`);
+  const FIGHT = [() => Sound.parry({}), () => Sound.say('swing', {}), () => Sound.say('hit', {}), () => Sound.say('wheelHit', {}), () => Sound.enemyHit({ pan: 0.3 }), () => Sound.enemyBlock({ n: 2 }), () => Sound.gunshot({}),
+    () => Sound.say('shot_shotgun', {}), () => Sound.say('ricochet', {}), () => Sound.say('shellLoad', { n: 2 }), () => Sound.say('shotHit', {}), () => Sound.say('pFlick', {}), () => Sound.say('shotWall', {}), () => Sound.say('shotgunPump', {}),
+    () => Sound.ricochet({}), () => Sound.dragonCrash2(1), () => Sound.kaguraSun2(), () => Sound.say('swing', {})];
+  const proto = BaseAudioContext.prototype, cw = proto.createWaveShaper, cd = proto.createDelay; let made = -1, n0 = 0, queued = -1, left = -1;
+  try {
+    Settings.v.bakeSfx = false;
+    const ev = Array.from({ length: 40 }, (_, i) => [0.05 + i * 0.025, FIGHT[i % FIGHT.length]]);
+    ev.unshift([0.01, () => { made = 0; proto.createWaveShaper = function (...a) { made++; return cw.apply(this, a); }; proto.createDelay = function (...a) { made++; return cd.apply(this, a); }; n0 = Sound.cuts; }]);
+    ev.push([1.2, () => { queued = Sound.cuts - n0; proto.createWaveShaper = cw; proto.createDelay = cd; }], [6.2, () => { Sound._sweep(); left = Sound.toCut; }]);
+    await Sound._renderTimeline(ev, 6.5);
+  } finally { proto.createWaveShaper = cw; proto.createDelay = cd; Settings.v.bakeSfx = b0; }
+  out.push(`40 of the wave's sounds made ${made} shapers and delays, ${queued} queued to be cut, ${left} left 5 s later`);
+  if (!(made > 20)) bad.push('too few made: the list no longer builds them'); if (queued !== made) bad.push(`${made - queued} never cut`); if (left !== 0) bad.push(`${left} still running`);
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── Nothing fills the lens (the audit, 2026-10-02): a lamp's head beside the camera filled a fifth of the screen as a flat orange
 // disc, and a body the camera came to rest beside filled a corner; both step out of the picture there, and come back ──
 // ── Routes (the user, 2026-10-13: "maybe we should make use of routing? ... Skip around faster??"): the address read, a mode entered by one,

@@ -3,6 +3,18 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## The sound in a busy fight, on the iPhone (2026-10-16; CS-050, FB-893)
+
+Your wife's wave: "her audio was bugging and lagging so hard ... the fps was just fine, the sfx was just dying". Measured, it wasn't too
+many sounds at once (a 4-enemy wave's busiest second takes 6% of the audio thread in Safari's engine); it was a leak. Every finished
+hit and shot left part of its sound running for good (Safari never lets a distortion stage or an echo go quiet on its own), so a fight
+piled it up until the audio choked: one Clyde wave left 13% of the thread busy, every wave adding. Each sound now lets go once it's
+over. It sounds the same (a busy fight renders -7.9 LUFS and -0.8 dB peak before and after). In production, on the iPhone: arcade from
+wave 1, a few waves as Clyde (shotgun and reloads are the heaviest), then as Vee. Checked by script (check `soundLeak`: 68 of the
+wave's distortion stages and echoes made, 68 cut, 0 left; `dev/scenarios/wave-audio.js` in Chrome and WebKit). Not checked: a real
+iPhone (the harness can't drive the simulator's Safari).
+- [ ] **Does the sound hold**, however long the run, on both heroes? If it still crackles, say when (which wave, which hero).
+
 ## The title's opening: once in full, then skippable (2026-10-16; CS-202, FB-745)
 
 Your call: "No all first time visitors must watch the whole intro once, if they try to skip it by clicking around or esc or something then a
