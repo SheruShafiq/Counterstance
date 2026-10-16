@@ -35,14 +35,14 @@ on it; the trousers' jolts measured (at a walk 1.9× her leg's today, 1.2× with
       charged sprint (Shift while sprinting, hold, let go) her hips sink, the front foot lands under her chest, the back leg pushes off long
       and straight, her body one line from that foot to her head (59° from upright; your drawing ~65°), both arms and the blade riding
       up behind her. The sprint is the same, less (46°); the run less again (38°). **Watch from the side** (orbit the camera round her) and
-      from behind as you play. Picture: dev/refs/eye/2026-10-16_line_v2.png. Too low, about right, or further still?
+      from behind as you play. Pictures: dev/refs/eye/2026-10-16_line_v2.png (side), _line_play.png (the play camera: from behind the lean foreshortens, so judge it in play). Too low, about right, or further still?
 - [ ] **The jog, 2B's way** (2026-10-16, late night; a part-tilted stick, the phone or a pad): blade out, the elbows bent near square, the
       hands low by her hips swinging small against the legs, a light lean, her feet onto one line; sheathed, the walk's arms with a light
-      lean (your sheet). **Watch from the front and the side.** Pictures: dev/refs/eye/2026-10-16_jog_v1_side.png, _front.png. On a
+      lean (your sheet). **Watch from the front and the side.** Pictures: dev/refs/eye/2026-10-16_jog_v1_side.png, _front.png, _jog_play.png (the play camera). On a
       keyboard there's no jog speed: Walk (the walk/jog key) is a 1.8 m/s walk, Run is 7.2. Should that key give a jog with the pass?
 - [ ] **Each grip through the speeds** (2026-10-16, late night): reversed (in a fight), forward (just after a cut: its blade now trails
       behind her by the run instead of poking ahead), sheathed (out of a fight: both hands on the hilt at a run, the drawn pose with the
-      blade home at the charged sprint). Picture: dev/refs/eye/2026-10-16_grips_v1.png.
+      blade home at the charged sprint). Pictures: dev/refs/eye/2026-10-16_grips_v1.png (side), _grips_play.png (the play camera).
 - [ ] **Two hands after a parry** (2026-10-16, FB-890): parry once on the reversed blade, and she spins it into both hands; keep fighting
       and she keeps them; 7 seconds with no cut, parry or hit and she goes back to one hand (5 to 10 was your range: 7 to start).
 - [ ] **Walk, jog, jump, sprint**: do the trousers flow without the wiggle ("freak out if am just walking too fast or do a normal jump")?
