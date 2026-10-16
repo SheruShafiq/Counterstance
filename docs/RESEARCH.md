@@ -2156,3 +2156,27 @@ JSON; BBC SO renders made reliable (state saved once, CC1/CC11 set, a silent lea
 choirs for the lone cello and the stabs; stems-then-transcribe (BS-RoFormer, allin1) and Matchering for study. **Red flag:** Dirt-Samples
 (dev/music/kits.py's drums) has no licence at all; replace before anything ships. Spitfire forbids anything that works as a sample
 library (ship phrases and stems, never per-note renders sequenced at runtime).
+
+## geodraws' beam breakdown: an effect built one layer at a time (2026-10-16, FB-886)
+
+The user: "I found this clip on twitter to learn fx" (https://x.com/geodraws_art/status/2111106847302455602; the clip and its
+metadata in `dev/refs/fx/geodraws/`). An Unreal Engine 5 real-time effect by geodraws, 12 s at 60 fps, posted as the first of a
+10-post thread; only the first post could be fetched (X hides the replies without a login), so the clip's own labels are the source.
+
+**What it shows, in order** (each label is one layer added on top of the last): **Main Beam** (a bright cylinder, white-hot core to
+pink edges, vertical streaks scrolling up); **Dark Base** (dark crimson flame shapes eating the beam's bottom); **Speedlines/Diamonds**
+(thin streaks and four-point stars riding up the beam); **Spiral Base** (hard-edged petals around the foot); **Spiral Ribbons** (dark
+and bright ribbons winding up the beam); **Spikes (Ground Interaction)** (shards and a dark scorch where it meets the floor); **Soft
+Smoke** (a low crimson haze at the foot); **Sparkles** (small debris flung out). Then in context: a thin needle of light rises from
+the sword (the anticipation), **one white frame with both bodies in black**, the full beam for about a second, and it dies into
+smoke, then a long quiet.
+
+**What we take from it:**
+1. **Carve light with dark.** Half the layers are dark shapes over the bright core; the beam reads because of what eats it, not
+   because it glows more. This is the answer to bloom that flattens on our black: a heavy effect gets a dark layer cutting into
+   its own light (matches "pitch black with tiny, very bright highlights").
+2. **Hard cel shapes, not soft particles.** Petals, ribbons and spikes are flat shapes with clean edges; only the smoke is soft.
+3. **Where an effect meets the ground is what sells it**: scorch, spikes, a haze ring. Our `FX.ring(... ground: true)` and
+   `Decals` do half of this; the spikes and the dark scorch are missing.
+4. **The process is the lesson**: add one named layer, look, add the next. The FX booth can do the same (one booth image per layer).
+5. Already ours: the one-frame black-on-white impact frame (`FX.impactFrame`, mode `'black'`, counters.js), so that part needs nothing.

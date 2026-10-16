@@ -9,5 +9,6 @@ Everything here is stored in **Git LFS** (`.gitattributes`): after a clone, `bre
 - `clips/` — the motion reference clips that lived only in `~/Movies/CounterstanceRefs/` (2B, Tanjiro, Apex slides, Man of Steel); docs
   naming that path mean this folder. `title/`, `zhong-kui/`, `vee-sheets/`, `alienx/originals/` — kept from the user's Desktop, Downloads
   and Photos at the 2026-10-15 preserve pass (each folder's README says what it is). `chat/` — what was pasted in the chats; `wanted/` — WANTED.md's finds.
+- `fx/` — effect breakdowns the user found to learn from (`fx/geodraws/`: a UE5 beam built layer by layer; RESEARCH, FB-886).
 
 Study material only: never shipped (dev/ is in .vercelignore), never copied into the game (rule 9: every sound and picture is made in code).

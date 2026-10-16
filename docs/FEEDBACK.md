@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-16 (chat): geodraws' beam breakdown, to learn effects
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-886 | "I found this clip on twitter to learn fx https://x.com/geodraws_art/status/2111106847302455602" | **researched**: RESEARCH, "geodraws' beam breakdown"; clip in dev/refs/fx/geodraws/; nothing built (a reference, not an ask) |
+
 ## 2026-10-16 (chat): Blender, 2B's model and her precision on Vee (CS-238)
 
 | # | Feedback | Status |
