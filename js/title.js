@@ -582,10 +582,16 @@ const flyDist = (u, d0) => { const f = Math.pow(sm(0, 1, u), 1.6), k = 1 - (1 - 
 let cutting = false;
 // the first time, the opening plays through, no skip (the user, 2026-10-12: "our opening title card, which shouldnt be skippable first
 // time around btw, only on subsequent visits"); seen once to the end, any key skips it from then on (Settings → Skip the intro still does)
+// One rule since 2026-10-16 (FB-745: a stranger "wasn't sure if I was supposed to be doing something", the user's wife met its 33 s on her
+// phone): any key, button or tap once the opening has run a second skips to the resting title, the score settling (Snd.skip, then arrive),
+// on every visit. The first second is the key that started it (a double tap isn't a skip). Localhost until the user lifts the 2026-10-12 rule
+// above: SKIP_FIRST is the switch; production still plays a first visit through.
+const SKIP_FIRST = typeof DEV_HOST !== 'undefined' && DEV_HOST, SKIP_AFTER = 1;
+const skippable = () => T >= SKIP_AFTER || state !== 'pull';
 const seen = { get() { try { return localStorage.getItem('cs3_titleSeen') === '1'; } catch (e) { return true; } }, set() { try { localStorage.setItem('cs3_titleSeen', '1'); } catch (e) { /* storage blocked: fine */ } } };
 // how: 'route' (an address straight into a mode, route.js): silent, and the intro isn't marked seen, so a first visit still gets it later
 function skip(force, how) {
-  if (cutting || !['pull', 'wide', 'fly'].includes(state) || (!force && !seen.get())) return; cutting = true; if (how !== 'route') Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
+  if (cutting || !['pull', 'wide', 'fly'].includes(state) || (!force && (!skippable() || !(SKIP_FIRST || seen.get())))) return; cutting = true; if (how !== 'route') Snd.skip(); ui.cut.classList.add('on'); ui.skip.style.opacity = 0;
   setTimeout(() => {
     const step = 1 / 30, d0 = state === 'fly' ? flight.d0 : new V3().copy(wideLook).addScaledVector(wideDir, WIDE[2]).distanceTo(P.pluto.g.position);
     if (state !== 'fly') { for (let t = T; t < PULL; t += step) YEAR += pullRate(t / PULL) * step; YEAR += 0.1 * Math.max(0, PULL + HOLD - Math.max(T, PULL)); }
@@ -617,7 +623,10 @@ function arrive(quick, how) { // in steps: the logo, then the prompt typing, the
 }
 function stampBuild() { const b = root.getElementById('bid'); if (b && typeof buildId === 'function') b.textContent = buildId(); } // the foot's build id (util.js; news.js loads after this file)
 function reset() { stampBuild(); state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
-function boot() { if (state !== 'boot') return; stampBuild(); Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = seen.get() ? 1 : 0; Snd.key(1); }
+function boot() { if (state !== 'boot') return; stampBuild(); Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = SKIP_FIRST || seen.get() ? 1 : 0; Snd.key(1); }
+// (localhost: the check's handle on the opening's clock, dev/checks.js titleSkip; the harness stubs requestAnimationFrame, so T is aged by hand)
+if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting }), age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },
+  restart(toBoot) { cutting = false; ui.cut.classList.remove('on'); reset(); if (toBoot) { state = 'boot'; ui.boot.classList.remove('gone'); } } };
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 
 // everything but the sky in one group, moved each frame so the camera sits at the origin: Earth is 1 AU out and the camera a few Earth

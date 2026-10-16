@@ -57,6 +57,21 @@ check('bootAdapters', () => {
   return { ok: !missing.length && document.compatMode === 'CSS1Compat', detail: missing.length ? 'missing: ' + missing.join(', ') : 'renderer adapters available; standards mode' };
 });
 
+// The title's opening skips on any press after its first second, every visit (FB-745, CS-202, 2026-10-16): a press at 2 s lands on the
+// resting title within 1 s, with Settings → Skip the intro off and on; a press at 0.5 s (the start key's double) doesn't skip
+check('titleSkip', () => {
+  const P = window.__titleIntro; if (!Title.on || !P) return { ok: 'warn', detail: 'no title here (WebGL or not localhost)' };
+  const was = Settings.v.skipIntro, bad = [], out = [], press = (c) => Title.ui(c), first = () => { try { localStorage.removeItem('cs3_titleSeen'); } catch (e) { /* blocked */ } }; // (a first visit each time)
+  try {
+    for (const setting of [false, true]) { Settings.v.skipIntro = setting; first(); P.restart(true); press('Space'); P.age(2); press('Space'); __run(1);
+      const g = P.get(); out.push(`${setting ? 'setting on' : 'setting off'}: ${g.state}`); if (g.state !== 'menu' || g.cutting) bad.push(`${setting ? 'with' : 'without'} the setting: ${g.state} 1 s after a press at 2 s`); }
+    Settings.v.skipIntro = false; first(); P.restart(true); press('Space'); P.age(0.5); press('Space'); __run(0.5);
+    if (P.get().state !== 'pull') bad.push('a press at 0.5 s skipped (' + P.get().state + ')');
+    first(); P.restart(true); press('Space'); P.age(2); Title.ui('pointer'); __run(1); if (P.get().state !== 'menu') bad.push('a tap at 2 s: ' + P.get().state);
+  } finally { Settings.v.skipIntro = was; P.restart(true); press('Space'); P.age(2); press('Space'); __run(0.4); }
+  return { ok: !bad.length, detail: bad.length ? bad.join('; ') : out.join(', ') + '; 0.5 s held; a tap skips' };
+});
+
 // ── Modes: each one starts and runs without throwing ─────────────────────────────────────────────────────────────
 check('modes', () => {
   const out = [];

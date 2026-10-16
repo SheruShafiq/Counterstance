@@ -3,6 +3,16 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## The title's opening, skipped by any press (2026-10-16; CS-202, FB-745)
+
+On localhost, a first visit (or clear the site's data): start the title, and after a second press any key, a pad button, or tap the
+screen: a cut to black, the arrival's hit, the menu at once, Pluto's loop fading in under it. Left alone, it plays all 33 s as before.
+Settings → Skip the intro still means never play it. Checked by script: a press at 2 s lands on the menu within 1 s with the setting off and
+on, a tap does too, a press at 0.5 s (the start key's double) doesn't (check `titleSkip`); the phone size after a tap
+(dev/shots/phone.png, `--arg title=1`). Production still plays a first visit through: your 2026-10-12 rule, "shouldnt be skippable first
+time around btw, only on subsequent visits".
+- [ ] **Skippable on a first visit on the live site too?** The stranger (FB-745) and your wife on her phone didn't know they could wait.
+
 ## Vee's hair, fuller (2026-10-16; CS-208, FB-930)
 
 On localhost, pause → **Try options → Vee → Her hair → Fuller** (today's approved blade tail is "Today's"). The same high tie, arc and
