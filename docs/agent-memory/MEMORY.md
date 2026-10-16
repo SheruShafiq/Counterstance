@@ -27,7 +27,7 @@
 - [Sounds must match the visuals](sounds-match-visuals.md) — deep kit rejected in play 2026-10-12; classic is default; judge new sounds in play beside classic
 - [Work laptop, leaving job](work-laptop-leaving.md) — work Mac returned 2026-10-15; this is the new machine; VS Code travels by Settings Sync (personal GitHub), profile "main"; no dotfiles repo
 - [Measure perf on a quiet Mac](measure-perf-on-quiet-mac.md) — check uptime first; load 100+ inflated numbers 3-6x on 10-12; time options in turns
-- [Commit through one door](commit-through-private-index.md) — sessions share one checkout; resync.mjs then safe-commit.mjs only (hook-enforced); others sweep in what is on disk
+- [Commit through one door](commit-through-private-index.md) — sessions share one checkout; safe-commit.mjs only, no bare resync before it (hook-enforced); others sweep in what is on disk
 - [One browser door](silent-agent-browsers.md) — every agent browser through dev/headless.mjs (hook-enforced): headless, muted, no Dock, slots scaled to the hardware, backstage on E-cores while the user is active; DevTools MCP removed 2026-10-14
 - [Just build, localhost first](just-build-localhost-first.md) — no videos/Try rows by default; build in-game behind DEV_HOST; production only approved; cheat scale with film tricks
 - [Question capping constraints](question-capping-constraints.md) — when a rule caps an asset (rule 9 kept music synth-only until 2026-10-14), pitch the better pipeline unasked
