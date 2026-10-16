@@ -18,7 +18,7 @@ The story, world and characters. Nothing here is decided until it's marked **SET
 7. **Stored parries:** kinetic energy absorbed from the blows you catch, collected and transformed into something much greater. The name is still open.
 8. **Tone:** extremely dark and murky. Poverty, desperation and grimness, drowned in neon and endless ways to distract from reality. Yoko Taro all the way.
 9. **The club:** the pair take one short break together, a single moment of leisure, and that's exactly when the aliens exploit it.
-10. **The ending:** one of the two main characters is killed. The survivor flees the planet and becomes **the first official reporter of an alien invasion on the rise.**
+10. **The ending:** one of the two main characters is killed. The survivor flees the planet and becomes **the first official reporter of an alien invasion on the rise.** *(Superseded by item 41, 2026-10-01: Vee dies in the blast; nobody escapes Pluto.)*
 
 ## SETTLED (2026-09-25, round 2)
 
@@ -28,7 +28,7 @@ The story, world and characters. Nothing here is decided until it's marked **SET
     - The aliens have been creeping into the distant colonies for a while, doing horrific things. The higher-ups don't care, and admitting it would insult "the system", so it's covered up.
     - Counterstance's survivor is the first to make it all the way to Earth, which finally brings it to light: someone in endless pain after losing their loved one to a system that failed them.
 14. **The ending:**
-    - The survivor reaches Earth in a stolen craft that no government registered, and lands somewhere random.
+    - The survivor reaches Earth in a stolen craft that no government registered, and lands somewhere random. *(Superseded by item 41, 2026-10-01: Vee dies in the blast; nobody escapes Pluto.)*
     - The locals are frightened by their tattered state as they scream and cry, warning people of what's coming and mourning the one they lost.
     - The credits roll over this scene as the camera pulls back to show it broadcasting on screens everywhere.
 15. **Stored-energy name:** **Inertia** and **Weight** are both liked; the choice isn't final.
@@ -36,13 +36,13 @@ The story, world and characters. Nothing here is decided until it's marked **SET
 ## SETTLED (2026-09-25, round 3)
 
 16. **The pair are newlyweds.**
-17. **He is ranged; she is melee.** **Canon: she survives.** There's an alternate version where he survives, which is what happens when he wins the duel.
+17. **He is ranged; she is melee.** **Canon: she survives.** There's an alternate version where he survives, which is what happens when he wins the duel. *(Superseded by item 41, 2026-10-01: Vee dies in the blast; nobody escapes Pluto.)*
 18. **The resource is called "Weight."** "Inertia" can stay as the engineer's word for the field's absorbed energy.
 19. **Nobody knows it's aliens.**
     - The locals believe it's a strange virus outbreak that turns people violent.
     - The survivor learns the truth only **after** the duel.
 20. **After the duel:** one more fight, against the alien agent who was running Pluto. A final revenge song, with **everything at maximum**, so the player can vent all their anger.
-21. **The colony is Love Town,** on Pluto's heart-shaped glacier. It was once an iconic honeymoon destination.
+21. **The colony is Love Town** *(the old brand; the town is Tombaugh, item 45)*, on Pluto's heart-shaped glacier. It was once an iconic honeymoon destination.
 
 ## SETTLED (2026-09-25, round 4): the characters
 
@@ -186,7 +186,7 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 37. **Characters talk real engineering** (signing keys, cron jobs, radio, frequencies, hardware), with liberties only for future tech (micro-reactors, black holes).
 38. **The aliens must be a real threat in Counterstance and fit Project_0;** a hive isn't relatable. Someone alien is present on Pluto (the ending needs it).
 39. **Power:** implants run on lifetime nuclear batteries, suits on fusion micro-reactors; the black-hole plants power places, not people.
-40. **Love Town's reactor is in the centre of town:** the celebrated, shining heart of the whole planet, powering everything.
+40. **Tombaugh's reactor is in the centre of town** (item 45 renamed the town): the celebrated, shining heart of the whole planet, powering everything.
 41. **Vee dies in the blast** (2026-10-01, "Vee does die in the blast yeah, I like it"). Humanity learns the truth from the remnants. **This replaces items 14 and 17's survival:** nobody escapes Pluto.
 42. **The gate is mentioned in passing** on the walk to the club; a real in-game clock paces the story.
 43. **The aliens lie** to anyone outside the collective and do anything that serves the whole; no lies among themselves (replaces 29's truth-as-weapon). Changed in Project_0's World.md.
@@ -199,7 +199,7 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
 ## SETTLED (2026-09-25, round 5): the finale
 
 22. **Every suit is permanently powered by a fusion micro-reactor**, as in Project_0 (World.md). The user corrected their first "mini black hole"; black holes power the plants, not the suits. Being the thing every suit carries is what makes the finale land: the survivor pulls out the one thing no one ever takes out, and feeds it **raw into their Weight output unit**.
-23. **Who survives:** canonically the wife (Vee). Either is fine; the story works the same, so "his" and "her" can be used freely.
+23. **Who survives:** canonically the wife (Vee). *(Superseded by item 41, 2026-10-01: Vee dies in the blast; nobody escapes Pluto.)* Either is fine; the story works the same, so "his" and "her" can be used freely.
 24. **The finale is semi-scripted:**
     1. After the duel, "I'll never stop loving you" plays, over the walk toward the source and the reveal of the alien.
     2. **The barrage:** the alien opens by hitting the survivor with a million attacks, and **every one is auto-parried**. The sorrow song keeps playing **until it finishes**.
@@ -213,7 +213,7 @@ Starting points to react to, not proposals to accept. Mixing them is expected.
        - the micro-reactor pulled from the suit and put raw into the Weight output unit;
        - the almost-instant move that warps space-time, the survivor bleeding from everywhere.
     5. **The grand Counter:** the strike, and the top half of Pluto turned to dust. The alien dies.
-    6. **After:** the survivor, their revenge done, is left empty and broken, and walks into nothingness. **The credits roll.**
+    6. *(Superseded by item 41, 2026-10-01: Vee dies in the blast; nobody escapes Pluto.)* **After:** the survivor, their revenge done, is left empty and broken, and walks into nothingness. **The credits roll.**
     7. **During the credits:** snap cuts of what happened next: they find a ship, rush to Earth, arrive in tatters, and break the dire news to humanity. This fills in item 14; its broadcast-on-every-screen pull-back can be the last cut.
 
 ## The last Counter (the user's, 2026-09-25)
@@ -235,7 +235,7 @@ The user has carried this one "for a long time". It's used once, to kill the ali
 **How it sits with what's settled** (to confirm; see QUESTIONS 27–31):
 - It's the "everything at maximum" revenge (item 20). The survivor carries the partner's Weight too ("Carrying their Weight"), so the power is already in the fiction. The raw reactor is the step past even that.
 - The alien is the priest who married them, which makes the confrontation personal from the first frame.
-- Canon says Vee survives (item 17). The user's description says "his lover", which would be the alternate ending where Clyde wins the duel. The scene works for either.
+- *(Superseded by item 41, 2026-10-01: Vee dies in the blast; nobody escapes Pluto.)* Canon said Vee survives (item 17). The user's description says "his lover", which would be the alternate ending where Clyde wins the duel. The scene works for either.
 - The ending (item 14) has the survivor fleeing in a stolen craft. Half of Pluto turned to dust is the thing they flee from, and possibly the first thing Earth sees on those screens.
 
 ## Added 2026-10-07 (with the user, QUESTIONS 152)

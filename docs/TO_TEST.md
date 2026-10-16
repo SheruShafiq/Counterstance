@@ -29,7 +29,7 @@ Use the same current main build on both machines (protocol 17; refresh both afte
 - [ ] **Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces, bounce off walls and knock other settled pieces loose. With **Directed** enabled too, listen for short scrapes and rolls as the fight quiets. Are they distinct without becoming chatter?
 - [ ] **Co-op feel:** the partner’s body/reactions and simultaneous parries. The scripts check transmission, resets and hero switching. **Phone feel:** ordinary play and a busy rubble scene; physical-device smoothness and listening remain unverified.
 
-The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation; the larger feature set is unfinished and must not auto-merge into main.
+The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation on main, developer-only and off by default; the larger feature set is unfinished.
 
 
 ## The freeze on a hit, as a trial (2026-10-15; Q139, FB-808)
@@ -57,11 +57,6 @@ browsers from their user agents; Play upright's buttons fit 4 upright sizes (`ph
 - [ ] The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.
 - [ ] Pause in a fight: your commands first, the tools under ## dev.
 - [ ] Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one.
-
-## Routes: an address straight into a mode (2026-10-14; CS-232, FB-674, js/route.js)
-
-- [ ] `counterstance.vercel.app/#playground/3` (or `localhost:8765/#arcade/20/clyde`, `#town/yard`, `#story`, `#continue`, `#settings`): straight in, no intro, no title. Play a bit, reload: you're back there. Quit to title: the address clears. Type another while playing: it goes there.
-- [ ] A first visit opened by a route: the intro still plays in full the next time you come to the title the normal way.
 
 ## The phone, rebuilt on Genshin and PUBG (2026-10-13, night; CS-119, FB-685 to FB-688, FB-708)
 
@@ -95,7 +90,7 @@ On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each 
 - [ ] **Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.
 - [ ] **The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there
       and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK.
-- [ ] **Vee's thrust, charged** (Try options → Vee → the motion pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,
+- [ ] **Vee's thrust, charged** (Try options → Vee → the animation pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,
       a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.
 
 ## The phone at launch (2026-10-13, night; CS-119, FB-681 to FB-683)
@@ -107,21 +102,7 @@ On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, s
 - [ ] **No shader question on the first screen** (FB-749): the phone goes straight to the title, and the shaders prepare behind the intro. Settings → Graphics keeps the row and its warning.
 - [ ] **Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once.
 
-## Clyde's meteor on an empty gun (2026-10-13, night; CS-222, FB-697, QUESTIONS 161)
+## The prologue: New Game to the wedding (2026-10-15; CS-030, js/prologue.js, js/descent.js)
 
-- [ ] Hold C in the air with the magazine empty: every blast that buys its shell with Weight flashes gold with "-4" over him. Keep it, or
-      should the blasts stop when the magazine is empty?
-
-## The montage: New Game to the chapel doors (2026-10-10; CS-030, js/prologue.js)
-
-Settings → **Story prologue** on (off by default until the whole first half hour is in), then New Game. Esc skips a memory. Play it once as each, and once in co-op.
-- [ ] **The windows:** the fall over Tombaugh to one street; left and right pick a window, click goes in. Does choosing a window feel like choosing who you main?
-- [ ] **Birth:** the room and the pod (any key skips to your part), then you are the baby: grey, upside down, shaking, the boot log typing (one line says PLUTO REGIONAL). Find her face and hold it: does it right itself in a satisfying way? Too long, too short?
-- [ ] **First steps:** as Clyde, walk to her (too fast or too sharp and you sit down) and fall just short; as Vee, draw on the wall while he comes. Funny?
-- [ ] **6-8:** walk to your half of the machine and hold F; it dumps; a drone; run. The first run.
-- [ ] **14-15:** the robot in the scrapyard: the first parry. Does it land as a moment (the lights out, the laugh after)?
-- [ ] **18-19:** walking home: the hands; he trips, she catches him (as Vee, press F); back to back, the sky.
-- [ ] **The proposal and the wedding:** she kneels under LOVE TOWN (as Vee, F), he lifts and spins her (as Clyde, F); the aisle, "I do" (F), out of the doors, and Chapel Square at 23:57.
-- [ ] **The melody:** a music box, then piano, then strings, the same tune. A guide until your own tracks.
-- [ ] **What's missing on purpose:** the parents and the priest are stand-in bodies (parked for the prologue's thread, QUESTIONS.md 'For other threads'); the street, home and the oath come next.
-
+On localhost, Settings → **Story prologue** on (off until the first half hour is whole), then New Game, solo. It is watched, not played (FB-681): Esc skips the whole of it.
+- [ ] **The descent and the montage:** the title's lens punch, the fall through Pod Row's glass, the mothers as shadows on curtains, then birth to the wedding as one cutscene the length of Juvenile Affection (the wedding on its lift at 0:47). Work in progress: CS-030 says what comes next.

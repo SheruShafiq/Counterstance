@@ -54,7 +54,7 @@ sw.js, manifest.webmanifest, icons/   the PWA (the service worker keeps no offli
 | `FX` | fx.js | The instanced particle engine: `ring`, `burst`, `spark`, `dust`, `slashLine`, `ghost`, `impactFrame`, `text`, `word`, `speedLines` |
 | `HUD` | hud.js | The 2D canvas HUD; `HUD.notes.push({ text, t: 0, color })` for a line of text |
 | `Sound` | audio.js | Every synthesized sound (an IIFE exposing functions). `Sound._measure(fn)` for offline levels, `Sound._renderTimeline(events)` for a stretch of play. **Frequent sounds are cached** (`HOT`, `Sound.prebake`, CS-183): rendered once in four takes, played as buffers |
-| `Music` | music.js | A synth orchestra and sequencer ("Vow", "The End"); the base for the adaptive score |
+| `Music` | music.js | A synth orchestra and sequencer (its songs "Vow" and "The End" were removed 2026-09-29); the base for the adaptive score |
 | `Input`, `Settings` | input.js | Bindings; `Input.take(action, buffer)`, `peek`, `held`; **`Settings.DEFAULTS` is where every setting and its default lives** |
 | `Time` | time.js | `Time.freeze(sec)` (hit-stop), slow motion (solo only), `Time.coop`, `Time.real` |
 | `World`, `Level` | world.js, level.js | Rooftops, collision, `World.groundAt(x, z, y)`, `World.clampInside(x, z, margin)`; the story night (to be replaced) |
@@ -135,7 +135,7 @@ uses `crand`.** `Math.random` is shared with three.js (four draws for every new 
 
 ## Performance and settings
 
-- **Phones matter:** the auto resolution (`Touch.dynScale`) steps down when frames run long, and climbs back while holding 60.
+- **Phones matter:** Dynamic resolution (`Gfx.dynTick`, js/gfx.js) is opt-in and off everywhere ("I hate it when games auto scale me", FB-627); when on, it steps down when frames run long and climbs back while holding the cap.
 - Pool what you spawn (FX is instanced; enemy smears are pooled). Don't allocate in per-frame paths.
 - **A new effect gets a setting:**
   1. a default in `Settings.DEFAULTS` (input.js);

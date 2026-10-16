@@ -9,4 +9,4 @@ A game sound has to match the visual it plays on; depth or realism alone doesn't
 
 **Why:** they'd approved the sword's air in the booth, alone, but in play the sounds felt off the visuals; booth approval didn't survive the game.
 
-**How to apply:** the classic sounds are the default (Try options → Sounds). Any new sound gets judged in play against its animation, offered beside the classic one, never swapped in wholesale. Related: [[options-first]], [[phone-sound-not-separate]].
+**How to apply:** the classic sounds are the only set (the Sounds Try row was removed 2026-10-13; judge a new sound with `dev/lab/report.mjs` and in play). Any new sound gets judged in play against its animation, offered beside the classic one, never swapped in wholesale. Related: [[phone-sound-not-separate]].

@@ -54,7 +54,7 @@ reference that matters most for us.
 
 13. **After a finishing hit the hero holds the follow-through pose (0.3 to 0.6 s) while everything else keeps moving at full
     speed:** the target flies, rocks tumble, dust rolls. The hit reads as done and heavy with no freeze of the world and no slow
-    motion. For us: a render-only hold (the presentation layer the research bible asked for, CS-043 to 048), scaled by the blow's
+    motion. For us: a render-only hold (the presentation layer the research bible asked for, now inside CS-239), scaled by the blow's
     weight, safe in co-op because the shared clock never changes. **Any input breaks it at once** (rule 6: a hold that eats a press
     is taking the controller away). Small micro-settle during the hold (the ronin sinks a few centimetres; the parkour crouch keeps
     compressing): a dead-still hold reads as a bug.
@@ -74,7 +74,7 @@ reference that matters most for us.
     standing charge, a charged jump, the Counter's gather) dims the world as it fills. Clyde keeps the lights on by default (rule 3).
 19. **The big moment is an ordered phrase that hides the in-between:** charge, one cut frame, black, white with the silhouette, ten
     frames of colour brush strokes filling the screen, which tear away to show him already in the after-pose. The wipe means the
-    first thing seen is the finished pose (the reveal). Our Ink phrase (`FX.phrase`) has the order; the colour wipe and the reveal
+    first thing seen is the finished pose (the reveal). Our ink phrase had the order (rejected and removed 2026-10-13, CS-231); the colour wipe and the reveal
     are the additions, for Counter finishers only (rarity is the power).
 
 ## 5. Checks to add to pose-read (proposed, not built)

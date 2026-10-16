@@ -23,7 +23,7 @@
 ### Agreed
 
 1. **Vee has the swords, Clyde the guns** (LORE 17 stands). The user: "I thought it'd be cool yeah if the girl had the swords and the guy has guns, in my story board I accidentally reverted it."
-2. **The falls are on purpose** (2026-10-01, "Yeah absolutely"): he falls, she catches him (first steps, 18-19), a thread through the whole game.
+2. **The falls are on purpose** (2026-10-01, "Yeah absolutely"): he falls (first steps: head-first, no catch), she catches him (18-19), a thread through the whole game.
 3. **The montage stays on the two of them** ("Focus on the two of them in the montage"). The town stays out of it.
 4. **Picking Vee:** "the montage until they see each other is the exact same, maybe with adjusted surroundings and parent models."
 5. **The duel ends in an embrace** (section 7, agreed early): "Vee hugs him, which melts Clyde, for ever a second, and that's when she deals him the killing blow." Project_0's prologue echoes it later, when the hacked son kills his mother in a hug: "OH SO PERFECT!"
@@ -59,25 +59,25 @@
 37. **Liked:** "Rude", "Works both ways", "If your eyes change colour, I'm hitting you with the pipe", the co-op detail on Clyde, the ripple ("exactly how I wanted them to figure the source out").
 38. **The town is Tombaugh** (LORE 45).
 39. **The alien reveal is after the credits** (the user's: "we kill him. And then cut back to the title screen, next time u press continue to play, instead of jumping back to a blown up pluto camera warps much much much far away, all the way to the aliens planet, where there's a guy looking exactly like the priest ... and then it cuts off on an eerie line like 'Hypothesis confirmed; annihilation necessary'"). Replaces round 7's overlay flicker in the chapel.
-40. **Victor's level 3 chain: a setting**, automatic or a press per action.
+40. ~~**Victor's level 3 chain: a setting**, automatic or a press per action.~~ (Superseded: level 3 is the chase since 2026-10-05, GDD 3.2a; no such setting.)
 41. **An ancient Stuxnet in the background** ("if we can somehow reference an ancient incident related to Stuxnet somewhere in the background"): a framed "W32.STUXNET, 2010" print over Clyde's bench, and his line in the module scene ("Somebody did this once. Almost six thousand years ago...").
 42. **Framed as a spreading infection** ("I also agree we should frame it as a spreading infection"): the quarantine alert says "A NEURAL INFECTION IS SPREADING".
 43. **Hal mentions the locals' "inability to do one job"**: the gate's cranes and coils, the report's "Persistent inability of local crews to do one job", and "I don't remember Tuesday, though."
 8. **When:** about 7755, "a decade or so before the opening scene of Project_0"; Counterstance "is when it all started".
-7. **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
+7. *(Superseded by 30, which lets the aliens lie.)* **The aliens' weapon is the truth** (from Project_0's aliens, who can't lie): "take a page from Chernobyl and Orb on this, the whole, truth is always there, it never cares for anyone's faith, feelings or emotions" (RESEARCH, "Truth that doesn't care").
 
 ### The sections, in order
 
 | # | Section | Status |
 |---|---|---|
-| 1 | The title screen and the montage (birth to the wedding) | **Draft 2 written** (`Storyboard_v2.md`, 2026-10-01) |
-| 2 | The club | Not started |
-| 3 | The day after (the Playground, the garage, the walk home, the ambush) | Not started |
-| 4 | The night (home, the roof, the flight) | Not started |
-| 5 | The hideout (the reveal, the release script, the icy Playground) | Not started |
-| 6 | The road (their customers) | Not started |
-| 7 | The duel | Not started |
-| 8 | The chapel, and after | Not started |
+| 1 | The title screen and the montage (birth to the wedding) | Written in `Storyboard.md` (the one living storyboard; the montage is built as a watched cutscene, BOARD CS-030) |
+| 2 | The club | Written in `Storyboard.md` |
+| 3 | The day after (the Playground, the garage, the walk home, the ambush) | Written in `Storyboard.md` |
+| 4 | The night (home, the roof, the flight) | Written in `Storyboard.md` |
+| 5 | The hideout (the reveal, the release script, the ruins Playground) | Written in `Storyboard.md` |
+| 6 | The road (their customers) | Written in `Storyboard.md` |
+| 7 | The duel | Written in `Storyboard.md` |
+| 8 | The chapel, and after | Written in `Storyboard.md` |
 
 ### For the next story session: the outside reviews' notes (2026-10-12, FB-624; CS-123)
 
@@ -309,7 +309,7 @@ Short lines, the way Hollow Knight does it: no faces, no voices, text in the wor
 
 ---
 
-## v3: the user's storyboard (2026-09-29, `Storyboard.md` in the repo root)
+## v3: the user's storyboard (2026-09-29) · SUPERSEDED by v5 and today's `Storyboard.md`; history
 
 **Status:** the user's own draft; `Storyboard.md` is the source, this section is a map of it and a first read. Nothing here is decided until the user says so.
 
@@ -392,7 +392,7 @@ How scenes are told (81): the storyboard has many quiet scenes (the hug at home,
 
 ---
 
-## v2: the user's answers and the direction now (2026-09-28)
+## v2: the user's answers (2026-09-28) · SUPERSEDED; history
 
 **Status:**
 - The current story mode is a **proof of concept to be scrapped**: Night One, the Burning Ward, Kagerō, and every current level and enemy.
@@ -412,7 +412,7 @@ v1 (below) stays for reference. Where they disagree, v2 wins.
    - they marry;
    - cut to them walking into the club.
 2. **Solo:**
-   - Vee and Clyde are always together. Playing alone, the other is on **autopilot**, with **no switching**.
+   - Vee and Clyde are always together. Playing alone, the other is on **autopilot**, with **no switching**. *(Superseded 2026-10-02: V swaps, GDD pillar 9.)*
    - The FF7 Rebirth synergy system is being dropped: it relies on time, which doesn't fit co-op. The user is open to a co-op-friendly alternative (ideas below).
    - **Gun combat** (Clyde) still needs designing.
 3. **Progression:**

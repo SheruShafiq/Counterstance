@@ -1,6 +1,6 @@
 ---
 name: approved-is-a-baseline
-description: "Counterstance: \"approved\" means stable and acceptable, not final; improve approved work as options beside it, never dull it in place"
+description: "Counterstance: \"approved\" means stable and acceptable, not final; improve approved work beside it (behind DEV_HOST), never dull it in place"
 metadata:
   node_type: memory
   type: feedback
@@ -12,4 +12,4 @@ The user, 2026-10-15: "Just because I have approved something doesnt mean its go
 
 **Why:** I had been treating approved items (Vee's "final design", her approved moves) as off-limits, and skipped improvements on them (offered keeping her outfit unchanged as settled).
 
-**How to apply:** approved = the baseline that must not regress (AGENTS rule 12 still holds: never dull it in place). Improvements to approved work are welcome: build them as Try options beside the approved version (it stays the default until the user picks). Don't drop an idea because the thing was approved. Related: [[options-first]], [[just-build-localhost-first]].
+**How to apply:** approved = the baseline that must not regress (AGENTS rule 12 still holds: never dull it in place). Improvements to approved work are welcome: build them on localhost behind DEV_HOST beside the approved version, which stays the default until the user picks (a Try row only if they ask for options). Don't drop an idea because the thing was approved. Related: [[just-build-localhost-first]].

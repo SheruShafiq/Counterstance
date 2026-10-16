@@ -10,9 +10,8 @@ Asked / Checked / Not checked and your card moved on BOARD.md; the other docs on
 
 @AGENTS.md
 
-**The board is frozen (2026-10-16, AGENTS rule 16): no new cards until every open one is addressed.** **Current work (2026-10-13, night): the phone rebuilt on PUBG/Fortnite (Clyde) and Genshin (Vee) (CS-119: Classic and Modern rejected);
-settings that show what they do, The Last of Us Part I's way (CS-139); systems over pieces, an impact system first (FB-720); Clyde's feel (CS-222);
-the SFX pass coming out (CS-228); the prologue is its own thread's (CS-030). Codex's embodied-combat work rides on `main` since 2026-10-15, default-off (CS-234; the branch is retired); every session lands through
-safe-commit, one at a time on the shared docs (AGENTS §4.7).** (The user, 2026-10-13: "I need
+**The board is frozen (2026-10-16, AGENTS rule 16): no new cards until every open one is addressed.** **Current work (2026-10-16):** the 15 open cards on BOARD.md, each with its "Done when": Vee's animation (CS-238), Clyde's kit
+(CS-222), the phone (CS-119), the UI (CS-202), the score (CS-020; the title theme approved); the prologue is its own thread's (CS-030);
+Codex's embodied combat rides on `main`, default-off (CS-234). Every session lands through safe-commit (AGENTS §4.7). (The user, 2026-10-13: "I need
 everything merged properly, all the heads are not heading well together right now".) **Keep this line true:** whoever hears the phase change rewrites it in the same pass.
 A stale line here misleads every session that starts.

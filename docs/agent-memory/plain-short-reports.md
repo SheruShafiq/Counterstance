@@ -12,4 +12,4 @@ After the 2026-10-05 sweep report (dense, numbered, jargon), the user wrote: "Wo
 
 **Why:** they judge by feel and are not a programmer; long technical reports bury the point and the asks.
 
-**How to apply:** end-of-pass reports to the user: short, plain words, no file:line soup. Order: what happened, where we are, what you can try, what I need from you (few yes/no questions). Put the detail in the docs, not in chat. Related: [[options-first]].
+**How to apply:** end-of-pass reports to the user: short, plain words, no file:line soup. Order: what happened, where we are, what you can try, what I need from you (few yes/no questions). Put the detail in the docs, not in chat. Related: [[just-build-localhost-first]].

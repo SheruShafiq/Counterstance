@@ -13,7 +13,7 @@ recovery), `sprint-sword-back.jpg` (the sprint, the blade trailing back over her
 one knee, the blade planted upright beside her).
 
 **Built (2026-10-09, evening; the user: "Alright let's start building what we can in whatever order you think is best"):** all of it,
-in `js/veemove.js`, behind pause → Try options → Vee → the motion pass (off by default, rule 15): the sword at her hip and the three grips (§2,
+in `js/veemove.js`, behind pause → Try options → Vee → the animation pass (the motion pass rides inside it; off by default, rule 15): the sword at her hip and the three grips (§2,
 §9), the idle ladder and the dance (§3, §10), walking and running per grip (§4, §11), the air and the fall that warns (§11), the slide (§6),
 the dash and the standing charge with the pressure in her legs (§5), the charged jump's coil and Superman's rise (§5, §7), the dive and the
 wife's landing (§7), the six-cut string with the blade's length per cut and the three throws (§1, §8), the parry where the blade meets the blow
@@ -466,7 +466,7 @@ the body barely moving, the long blade doing the work. ([mp1st](https://mp1st.co
 [esports.gg: the Nibelheim demo](https://esports.gg/news/gaming/ff7-rebirth-demo-fall-of-a-hero-in-nibelheim),
 [Game Guides: Sephiroth](https://gamerguides.com/final-fantasy-vii-rebirth/guide/walkthrough/chapter-14/sephiroth-boss-guide))
 
-**The question that decides it: how does she pick the length, with one button?** Options:
+**The question that decided it: how does she pick the length, with one button?** (Answered by the build, 2026-10-14: hold Attack and the thrust charges, a level every 0.3 s; the options below are history.) Options:
 - **A. Distance decides** (my recommendation): an enemy close, the blade shrinks and the string becomes a knife flurry (Octaslash's
   eight quick cuts); at normal range, the string as now; far, the blade grows and she impales from out of reach (Skewer, Pierce);
   surrounded, the wheel at full length. The player chooses by where they stand (rule 6 holds), nothing new to press, which matters on the

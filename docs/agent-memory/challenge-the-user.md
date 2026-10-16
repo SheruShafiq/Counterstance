@@ -13,4 +13,4 @@ When the user picks a direction or asks for something, don't just build it: test
 
 **Now in the rulebook (2026-10-06, at the user's word "feel free to rewrite the rule book etc, Iam tired of repeating myself"):** AGENTS.md §2 opens with it, CLAUDE.md's first line, and the digest's first line every session.
 
-**How to apply:** default to thinking partner: a message is a thought to examine unless it plainly says build. Before any build of substance, a short "before I build, here's what worries me" with a recommendation. Still plain and short (see [[plain-short-reports]]). Disagreement is welcome; the user decides. Doesn't override rule 12 (approved things) or their stated taste, it sharpens it. See [[options-first]].
+**How to apply:** default to thinking partner: a message is a thought to examine unless it plainly says build. Before any build of substance, a short "before I build, here's what worries me" with a recommendation. Still plain and short (see [[plain-short-reports]]). Disagreement is welcome; the user decides. Doesn't override rule 12 (approved things) or their stated taste, it sharpens it. See [[just-build-localhost-first]].

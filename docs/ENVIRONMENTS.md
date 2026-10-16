@@ -47,7 +47,7 @@ Night is retained, but darkness no longer hides the floor, walls or routes. Warm
 
 ## Co-op and restarting
 
-Protocol 11. Either player can request damage. The host changes health, resolves support loss and returns the exact removed panel IDs. Guests reproduce that result; they do not independently decide structural collapse. Reconnection receives the current damaged state. A retry restores architecture and collision. Damage is not stored in the campaign checkpoint file or retained when reloading a district.
+Since protocol 11 (17 now, js/net.js), either player can request damage. The host changes health, resolves support loss and returns the exact removed panel IDs. Guests reproduce that result; they do not independently decide structural collapse. Reconnection receives the current damaged state. A retry restores architecture and collision. Damage is not stored in the campaign checkpoint file or retained when reloading a district.
 
 ## Settings and remaining work
 

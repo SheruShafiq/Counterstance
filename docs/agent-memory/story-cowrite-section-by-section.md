@@ -10,7 +10,7 @@ metadata:
 
 On the Counterstance story, don't write a full proposal or rewrite on my own. Work through it with the user one section at a time: diagnose what's wrong, throw ideas and counter-ideas against theirs, ask what they think, and only write down what's agreed (STORY.md v5 "Agreed"). The user confirmed this works: "this workflow is much better, I like this".
 
-It must never contradict Project_0. Since 2026-10-01 all of Project_0 (twist included) lives in docs/PROJECT0.md as the working canon, at the user's request; Project_0 itself may change when the user agrees (logged in its §10). The game must still never show the twist. Source repo: ~/Documents/DEV_Personal/Project_0 (private).
+It must never contradict Project_0. Since 2026-10-01 all of Project_0 (twist included) lives in docs/PROJECT0.md as the working canon, at the user's request; Project_0 itself may change when the user agrees (logged in its §10). The game must still never show the twist. Source repo: GitHub SheruShafiq/project_0 (private; not cloned on the new machine as of 2026-10-16).
 
 **Why:** 2026-10-01, after I wrote STORY v4 (a whole story) unasked: "Why did u just write proposal on the story, I asked you to help me understand what's going wrong and rewrite with me, rather than just do the whole thing yourself."
 

@@ -11,4 +11,4 @@ Same day: Clyde's suit body (S, one skin) tested in game: "it looks INCREDIBLE c
 
 **Why:** the bodies are the foundation everything else (clothes, lights, animation feel) sits on; earlier specs (GDD 16.1's clothing, the old outfits) were written before the bodies existed.
 
-**How to apply:** while this phase lasts, don't let an old spec, outfit or style choice veto a body idea (heels, proportions, head shape); judge by the references and the user's eye. Still never regress what they approved (Clyde's body). Clothes, suit lights and new features wait until they say the bodies are right. Related: [[challenge-the-user]], [[options-first]], [[reusable-recipes]].
+**How to apply:** while this phase lasts, don't let an old spec, outfit or style choice veto a body idea (heels, proportions, head shape); judge by the references and the user's eye. Still never regress what they approved (Clyde's body). Clothes, suit lights and new features wait until they say the bodies are right. Related: [[challenge-the-user]], [[just-build-localhost-first]], [[reusable-recipes]].

@@ -67,7 +67,7 @@ so none of its code or samples: rule 9).
 - **The pre-roll (a bug this found)**: an offline render's master compressor starts clamped; a sound made on the render's first sample
   lost up to 26 dB in its first 20 ms. `Sound._render` now starts the sound 0.25 s in and returns the buffer from there (`preroll: 0`
   is the old way). Every number measured through `_render` before 2026-10-12 understated a sharp sound's start, including the deep
-  sounds' level matching of 2026-10-09 (dev/sound/booth.html measured the refs that way): QUESTIONS 157.
+  sounds' level matching of 2026-10-09 (dev/sound/booth.html measured the refs that way): QUESTIONS 157 (answered 2026-10-13, archive QUESTIONS (docs/archive/QUESTIONS_to_2026-10-13.md)).
 - **Not modelled**: the rain and the ambience under a fight, the partner's sounds in co-op, the parry's dip and the hush ducking the
   bed (each piece is rendered through the chain on its own and summed, so the compressor never reacts to both at once).
 
@@ -224,7 +224,7 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 - **Runs repeat exactly** (2026-10-05): the harness clock starts at a fixed time and every `__run` re-syncs `Game.lastT`; the simulation has its own random stream (`Sim`, `Game.seed = 1` in the harness), so sparks, the title screen and 3D objects made for the first time (which draw from `Math.random`) no longer shift the fight. `__reseed(n)` resets both streams. If a run stops repeating, something in game logic is drawing from `Math.random` (use `rand`) or reading the wall clock.
 - **Cached sounds render in the background** (CS-183): a sound's first call plays live while its takes render, and the render only finishes between `__run` calls (it's async). To measure the cached path, `await Sound.prebake([...])` first. The bake rolls its own dice, so it never shifts the game's random sequence.
 - **A Playground restart doesn't reset everything** (`node dev/check.mjs --only restart` lists it: `Player.backstep`, `parryVar`, `hitTick`...). A repeatable test resets those (`fresh()` in `dev/checks.js` does).
-- Phone checks: `resize_window` with the mobile preset emulates touch. `Touch.on`, `R.renderer.getPixelRatio()` and `Touch.dynScale` tell you what the phone gets. Reset to desktop when done.
+- Phone checks: `resize_window` with the mobile preset emulates touch. `Touch.on`, and `R.renderer.getPixelRatio()` tell you what the phone gets. Reset to desktop when done.
 
 ## Runtime motion evidence (CS-234/238, 2026-10-15)
 

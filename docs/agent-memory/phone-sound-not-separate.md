@@ -12,4 +12,4 @@ Don't treat the iPhone's sound as a separate problem or keep proposing phone-spe
 
 **Why:** their ear on the real device beats my phone-speaker model (a crude 400 Hz high-pass), and the repeated phone flags (CS-112, Q157 d) read as nagging.
 
-**How to apply:** judge sounds against the laptop mix. `dev/lab/report.mjs mask/sheet` shows the phone numbers as information only; pass `--phone` only if the user raises a phone sound problem themselves. Related: [[options-first]], [[challenge-the-user]].
+**How to apply:** judge sounds against the laptop mix. `dev/lab/report.mjs mask/sheet` shows the phone numbers as information only; pass `--phone` only if the user raises a phone sound problem themselves. Related: [[just-build-localhost-first]], [[challenge-the-user]].

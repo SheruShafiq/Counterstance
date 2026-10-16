@@ -15,7 +15,7 @@ Every decision is marked:
 - `RESEARCH.md`: notes on the references.
 - `LORE.md`: the story, world and characters, in progress.
 - `PROJECT0.md`: the Project_0 canon (world, plot, characters) that Counterstance lives in and must never contradict.
-- Every implementation pass: the git log (`git log`; the old CHANGELOG and VISION.md are in `archive/`).
+- Every implementation pass: the git log (`git log`; the old changelog and VISION.md are in `docs/archive/`).
 
 Last full update: 2026-09-25 (the answers to the 131 questions).
 
@@ -44,28 +44,21 @@ Last full update: 2026-09-25 (the answers to the 131 questions).
 
 **Part III: together**
 
-14. Co-op
-15. Solo: the AI partner
+14. Co-op (the solo AI partner: 0's pillar 9, 3.7b §5, BOARD CS-033)
 
 **Part IV: presentation**
 
-16. Art direction
-17. Animation
-18. Effects
-19. Audio and music
-20. HUD, UI and menus
+16. Art direction (16.3 things that break, 16.4 the dead stay, 16.5 experimental embodied combat)
+17. Sound (effects close it)
 
-**Part V: around the game**
-
-21. Difficulty and options
-22. Platforms and tech
-23. Glossary
+Not sections here (planned once, never written; corrected 2026-10-16): animation is `docs/guide/animation.md`; the HUD and menus are BOARD CS-202;
+platforms and tech are `docs/guide/architecture.md`; difficulty is pillar 7; music is `docs/guide/music.md`.
 
 ---
 
 ## Reconciled 2026-09-28: where this document had drifted
 
-An outside review (another Claude Code session, 2026-09-28) found places where this document contradicts itself, the code, or the user's later answers. This table is the current truth, and **it overrides any older line below.** Lines marked **CONFLICT** wait for the user (QUESTIONS 68-70), and until then the code's behaviour stands.
+An outside review (another Claude Code session, 2026-09-28) found places where this document contradicts itself, the code, or the user's later answers. This table is the current truth, and **it overrides any older line below.** QUESTIONS 68-70 were closed in the sweep of 2026-10-13 (`docs/archive/QUESTIONS_to_2026-10-13.md`); the code's behaviour stands.
 
 | Topic | Current truth | Supersedes |
 |---|---|---|
@@ -101,8 +94,8 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 5. **Learn it the hard way.** You read enemies from their bodies and their sounds. (The glints stayed after all: QUESTIONS 36, and the table above.)
 6. **Maximum player control.** The camera is always yours. Every automatic assist (cinematic cameras, soft lock) can be switched off.
 7. **One difficulty.** Plus an optional one-hit-death setting. There are no difficulty levels, no assist mode and no New Game+. (The phone's touch assists are optional controls, not a mode: see the table above.) **PROPOSED (2026-10-07, CS-227):** the arcade scales to its players and to how the fight goes ("dynamic difficulty"); scaling is not a mode, but this line must say so once the arcade's pitch is settled.
-8. **Time effects are solo-only.** Slow motion, freezes and time-stops all exist in solo. In co-op they're switched off and replaced by co-op alternatives (see 18.2).
-9. **Together.** Two heroes, always both present. In solo, the other hero is on autopilot and **V swaps** you between them (the user, 2026-10-02, CS-033; STORY v2's "no switching" of 2026-09-28 is superseded).
+8. **Time effects are solo-only.** Slow motion, freezes and time-stops all exist in solo. In co-op they're switched off and replaced by co-op alternatives (14).
+9. **Together.** Two heroes, always both present. In solo, the other hero is on autopilot and **V swaps** you between them (the user, 2026-10-02, CS-033, **not built yet**: solo plays one hero today; STORY v2's "no switching" of 2026-09-28 is superseded).
 10. **Everything can be charged.** Attacks, sprints, Counters (there will be several), abilities: holding makes it bigger, with no ceiling.
 11. **Numbers are impact.** Damage numbers are on by default, and they're allowed to become absurd (a big enough Counter can deal 1.2e13).
 
@@ -134,7 +127,7 @@ The default gait. Responsive with weight: a skid when stopping and a pivot when 
 
 ### 1.3 Sprint and the charged sprint · SETTLED
 - **Sprint (latched):** moving on the ground, **tap Shift**: a dash, and the hero keeps sprinting without holding anything. It works anywhere, including fights. Attacking out of a sprint is a lunge. Parry plants your feet. (The user, 2026-09-25, replacing "hold dash after a dash".)
-- **The charged sprint** (modelled on Iansan's Thunderbolt Rush in Genshin Impact, see RESEARCH.md): **while sprinting, press and hold Shift.** The hero keeps running and coils (about half a second to full). **Let go:** a burst of speed sized by the charge, which bleeds back down to the sprint. A quick tap while sprinting is still the dash, so the dodge is never lost.
+- **The charged sprint** (modelled on Iansan's Thunderbolt Rush in Genshin Impact, see RESEARCH.md): **while sprinting, press and hold Shift.** The hero keeps running and coils (about 0.9 s to full). **Let go:** a burst of speed sized by the charge, which bleeds back down to the sprint. A quick tap while sprinting is still the dash, so the dodge is never lost.
 - **Burning parries for speed:** held past the full charge, the coil burns stored Weight one at a time, and **each one raises the sprint itself** (+1.2 m/s each; the burst rides on top). **No ceiling since 2026-10-05** (was five, 2026-09-25): every fifth burn a gold ring and a tick. It's greed again: how much will you burn?
 - **Once through the barrier, the rush holds** as long as the momentum does: the burst bleeds away slowly (1.5 m/s² instead of 6), and the far, low, wide camera stays put instead of following the speed back down.
 - **The raise lasts exactly as long as the momentum.** Stop, let go of the stick, hit a wall, get slowed below 80% of the raised speed, climb, attack, parry, get hit: the invested Weight is spent (a falling note says so). Jumps, wall-runs, grapples, vaults and slide-hops carry it. Riding a slide out to a stop loses it.
@@ -149,7 +142,7 @@ The default gait. Responsive with weight: a skid when stopping and a pivot when 
 The user: "a lot of our feel is sold by perceived speed, impact and weight rather than the actual implementation", and they want tons of diverse effects and sounds, a unique sound for every action. Every move gets a layered response from this kit:
 - **Squash and stretch** (`Player.squash`, a spring on the rig's scale): jumps stretch, landings squash by impact, dashes crouch, kicks stretch.
 - **Camera:** dips on landings, leans into sideways dashes, kicks on wall kicks, punches its zoom, snaps back on breaks.
-- **Post:** a zoom blur toward the impact (`FX.zoomBlur`), chroma, flash, shockwave refraction, and ink impact frames for the very biggest (a tier-5 jump, a dive over 45 m/s).
+- **Post:** a zoom blur toward the impact (`FX.zoomBlur`), chroma, flash, shockwave refraction, and ink impact frames for the very biggest (a big tiered jump, a dive or landing over 25 m/s; js/movement.js).
 - **Anime marks:** impact lines (`FX.impactLines`) and glowing ground cracks (`Player.groundCracks`).
 - **Particles:** dust, shards, sparks, ghosts, torn-air streaks, rain splashes on every footfall, and a hot scrape line under a slide.
 - **Sound, Fire Force style** (RESEARCH.md):
@@ -188,7 +181,7 @@ The user: "a lot of our feel is sold by perceived speed, impact and weight rathe
 
 ### 1.4 Jump and double jump · SETTLED
 NieR-style: a variable-height jump, then a flip double jump, keeping horizontal momentum. The double jump is the stronger of the two (12 m/s against 10; about 2.3 m more height).
-- **The charged jump** (the user, 2026-09-25: "a lot more expensive, three parry stacks for each tier"; on **Space**, not C, by the user's call): on the ground, **a jump leaves when you let go of Space**. A tap is a full jump. Held, the hero winds up (crouching when slow; a sprint or rush keeps running while it winds). A free charge (0.6 s) adds a little. Past full, every 0.4 s burns **3 Weight for a tier**, up to 5 tiers. The cost: ground jumps wait for the release (a tap's length). Jumps just off an edge (coyote), in the air, off walls and out of slides and dashes still leave on the press, and a jump at a ledge is still an instant vault. Measured: 1.6 m plain, 3.0 m fully charged, then 4.3, 7.5 and 11.6 m at tiers 1, 3 and 5. Being interrupted (hit, attacking, dashing, leaving the ground) wastes the charge and its Weight. Tiers get a gold ring, a clunk and a rising bell; the launch gets dust, then shards, a shockwave and a detonation as the tiers climb. **One double jump and one air dash**, both reset by touching *any* surface (ground, wall, ledge, grapple point).
+- **The charged jump** (the user, 2026-09-25: "a lot more expensive, three parry stacks for each tier"; on **Space**, not C, by the user's call): on the ground, **a jump leaves when you let go of Space**. A tap is a full jump. Held, the hero winds up (crouching when slow; a sprint or rush keeps running while it winds). A free charge (0.6 s) adds a little. Past full, every 0.4 s burns **3 Weight for a tier**, with no ceiling (since 2026-10-05, 6.1). The cost: ground jumps wait for the release (a tap's length). Jumps just off an edge (coyote), in the air, off walls and out of slides and dashes still leave on the press, and a jump at a ledge is still an instant vault. Measured: 1.6 m plain, 3.0 m fully charged, then 4.3, 7.5 and 11.6 m at tiers 1, 3 and 5. Being interrupted (hit, attacking, dashing, leaving the ground) wastes the charge and its Weight. Tiers get a gold ring, a clunk and a rising bell; the launch gets dust, then shards, a shockwave and a detonation as the tiers climb. **One double jump and one air dash**, both reset by touching *any* surface (ground, wall, ledge, grapple point).
 
 ### 1.5 Falling · SETTLED
 - **No cap on fall speed.** A long fall keeps getting faster.
@@ -336,8 +329,8 @@ Automatic while sprinting. Otherwise, the jump button vaults.
   - a blade kill confirms (a longer hold, the seam opening);
   - the last of a wave or room is a full stop;
   - the finisher is ta-ta ... TAAN with the body standing until the sheath's chin;
-  - a boss is a still with letterbox bars and a 斬 stamp.
-- **The grade:** the HF teal murk (a setting), floods for hurt, kills and Counters, never parries. Grain in the dark, crimson veins by tier.
+  - a boss is a still with letterbox bars (the 斬 stamp went 2026-09-29).
+- **The grade:** the HF teal murk (a setting), floods for hurt, kills and Counters, never parries. Grain is a slider, off by default (film grain over the image is rejected, BOARD §6); crimson veins by tier.
 - **Tone:** in the story, verbs speak three times and then the body language carries them. Arcade keeps its shouts.
 - **Phones:** the parry button colours the threat, a haptic vocabulary, a bass exciter, a text floor and 44 px buttons.
 
@@ -383,12 +376,12 @@ Inspired by Cloud in FF7 Rebirth (see RESEARCH.md): the same button does differe
 Hold attack to charge. Each level is a different move:
 - **Level 1: the pass-through slash** (it exists now, needs polish).
 - **Levels 1 and 2 are a pair (2026-10-05, CS-218; the user: "Lvl 2, needs to be utility, 3 is plenty cool ... maybe someway 2 compliments 1?", then "on charge let go at lvl 2 basic attack, she does a quick spray of light or something? Whoever gets hit gets tagged, then if you lvl 1 basic she chains across them at lightning fast speed. Otherwise lvl 1 basic remains the simple dash attack it is currently"). SETTLED:**
-  - **Level 2, the spray:** a flick of the blade throws a fan of light ahead (14 m, ±65°, and anyone within 3 m in front): 4 damage, a 0.12 s stop, and a mark for 8 s (a small pale diamond over them). **4 marks free**, the nearest first; past that each mark costs **2 Weight** (gold diamonds), as many as the fan found and you can pay for (the user: "let's let the user charge it further using parries"); a new spray replaces the old marks (the user: "there should be a limit on how many people can be tagged"; tune: Playground → "Marks per spray").
+  - **Level 2, the spray:** a flick of the blade throws a fan of light ahead (14 m, ±65°, and anyone within 3 m in front): 4 damage, a 0.12 s stop, and a mark for 8 s (a small pale diamond over them). **4 marks free**, the nearest first; past that each mark costs **2 Weight** (gold diamonds), as many as the fan found and you can pay for (the user: "let's let the user charge it further using parries"); a new spray replaces the old marks (the user: "there should be a limit on how many people can be tagged"; tune: Playground → "Free marks per spray").
   - **Level 1 with marks out, the chain:** through each marked enemy in turn, nearest next, 0.05 s a leg (up to 6, within 30 m), untouchable on the way; as with the plain draw-cut they find out at the end, all at once (39 each). With no marks, level 1 is the pass-through cut as before.
   - The launcher is no longer on the charge; it stays on the hold mid-string (the rising cut).
 - *Before 2026-10-05:* **Level 2: a heavy strike that launches the enemy into the air.** Hold attack again and you leap after them into a **juggle state**. Press the landing button to come down on the enemies below, or to drag the launched enemy down with you (a dive-slam, see 1.6).
-- **Level 3: a beam fired from the blade.**
-- **The beam's follow-up:** if the beam hits, another attack input takes you behind the enemy so fast it's almost a teleport (but it isn't one). If the beam left them low enough, you get a quick finisher; otherwise you launch them into the air. SETTLED
+- **Level 3: a beam fired from the blade.** (Superseded: level 3 is the chase since 2026-10-05, 3.2a; the beam fires only when nobody is in reach.)
+- **The beam's follow-up:** if the beam hits, another attack input takes you behind the enemy so fast it's almost a teleport (but it isn't one). If the beam left them low enough, you get a quick finisher; otherwise you launch them into the air. (Superseded by 3.2a.)
 - **Beyond:** no ceiling is the rule; later levels are OPEN.
 - **As built** (2026-09-25; the user: "I can't play around much without launchers and charge attack loop working in"):
   - **Holding attack:** held from the first cut, it's the charge (0.3 s, then levels at 0.25, 0.65 and 1.15 s). Held on a later cut of the string (0.2 s), it's the **rising cut**: a quick launcher (14 damage, launch 15), no charge needed.
@@ -400,7 +393,7 @@ Hold attack to charge. Each level is a different move:
   - **The drag-slam:** in a juggle (1.2–1.4 s after an air hit or a follow), **C** grabs whoever is up there with you and drives them into the ground (DOWN). A slam (an ink frame): 40 to them and a bounce, 15 and a pop-up to anyone within 3.8 m. Without anyone to grab, it's still a plummet-slam.
   - Measured: two cuts, a hold (rising cut, the enemy 3.8 m up), follow, two air cuts, drag-slam: 106 damage. Charge 2: launcher, follow. Charge 3: beam, blink, launcher (4 m up); on a low-health enemy, blink and finisher.
 
-### 3.2a Level 3, the Victor rework · SETTLED (2026-10-01: "I like Victor's level 3"), BUILT 2026-10-01
+### 3.2a Level 3: the Victor rework (2026-10-01), then the chase · SETTLED 2026-10-05 (the chase, CS-212: "Pretty much perfect"); the 2026-10-01 bullets are history
 
 **2026-10-05: level 3 is the chase** (CS-212; the user: "my hope was a wide cut to launch the enemy off into distance, than tp behind them to launch them in the air, then tp infront above them ... and overhead slashing them back into the ground"; picked: "Pretty much perfect"). What follows below is the in-place version it replaced (history).
 - **The wide cut:** the held low draw, then a cut that sends them (and whoever stands within ~3 m of them) flying ~7 m across the screen, a trail behind them.
@@ -418,7 +411,7 @@ The user: "For level 3 I want a teleporting combo like this" (Victor's Heat Smas
 - **Blink again;** land; **the overhead:** both hands up, a held beat, then the slam: an amber eruption from the ground, debris, the one ink frame of the move.
 - **If the first cut is guarded,** skip straight to the blink and overhead (Victor's rule): it breaks the guard.
 - **Nobody in reach:** the existing beam fires instead, so it isn't lost.
-- **How it's driven is a setting** (the user, 2026-10-01: "lets make that a setting, you can either choose to have each action be a click or for it to do it automatically"): **Automatic** (the whole chain plays out once you let go, like the wheel) or **Press each** (each blink needs a well-timed press; miss it and the chain ends there). Phones default to Automatic.
+- (History, 2026-10-01; no such setting exists now) **How it's driven is a setting** (the user, 2026-10-01: "lets make that a setting, you can either choose to have each action be a click or for it to do it automatically"): **Automatic** (the whole chain plays out once you let go, like the wheel) or **Press each** (each blink needs a well-timed press; miss it and the chain ends there). Phones default to Automatic.
 - **Rules kept:** no camera cuts and no yaw (composed offsets that glide back at most); no slow motion; parries within 55 ms (whether the cap covers kills is QUESTIONS 139); in co-op the world never stops. New sounds may reuse and combine existing ones.
 - **Level 2** is still open (CS-124); Victor's kit is a source of ideas.
 - **As built, second pass** (2026-10-01, CS-155; the user: "it's locking character into a position, so my final smash can't damage everyone in the area if they happen to be nearby. It's not as free flowing as the rest of the game", and FB-020: "isn't nearly as visually impactful, cool or fun as victors... level 3 shouldnt be blocked, it should break enemies gaurd"):
@@ -499,13 +492,13 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
   - Bosses take about a quarter of their health instead.
 
 ### 3.6 Environment · SETTLED
-Knock enemies into walls and off roofs. There are **no invisible walls**, and no throwable objects, but Clyde's props are the exception: since 2026-10-07 he lifts one and throws it (3.7d, CS-222); whether they stay is the user's call (BOARD §7, CS-236).
-- **Marks on the world** (2026-09-29, the first step toward "the attacks, dives all the mechanics, should effect the envoirnment"): dive craters and alien ichor lie on the roofs a while (`Decals`, fx.js; Settings → Marks on the world). Breakable things are CS-121.
+Knock enemies into walls and off roofs. There are **no invisible walls**, and no throwable objects, but Clyde's props are the exception: since 2026-10-07 he lifts one and throws it (3.7d, CS-222); kept, and to grow later (2026-10-15, FB-809; BOARD §7, CS-236).
+- **Marks on the world** (2026-09-29, the first step toward "the attacks, dives all the mechanics, should effect the envoirnment"): dive craters and alien ichor lie on the roofs a while (`Decals`, fx.js; Settings → Effects → Marks on the world). Breakable things are CS-121.
 
 ### 3.7 Weapons · SETTLED
-One sword for Vee (a buster sword was a wish, but it doesn't fit deflection). Clyde is ranged (LORE 17, STORY v2); gun combat is still to design.
+One sword for Vee (a buster sword was a wish, but it doesn't fit deflection). Clyde is ranged (LORE 17, STORY v2): the shotgun build, 3.7d (approved 2026-10-09).
 
-### 3.7a Clyde's gun · SETTLED (2026-10-02, the user's answers), BUILT as a first playable (CS-005)
+### 3.7a Clyde's gun · SUPERSEDED by 3.7d (the gun kit removed 2026-10-09); history
 The user: "a modular weapon that can become anything. So a heavy pistol by default that becomes like a powerful shotgun on counter lvl 1, an ultra powerful sniper on counter lvl 2, akimbo machine guns at 3, and laser canon or sum lvl4"; ammo: a magazine with a timed reload; range: "Any range"; the parry: "His forearm". Research: RESEARCH "Clyde's modular gun", "John Wick's gun-fu". Code: js/clyde.js (`Gun`, `GUN`, `GUN_FORMS`).
 - **Playing him:** the title's `hero` row (2026-10-12; it was Settings → "Play as Clyde"), or **V** in the Playground. He keeps Vee's movement, parry, Counters' Weight ladder and abilities; the gun replaces the blade (a cold steel rim tells them apart until the redesign, CS-006).
 - **The heavy pistol:**
@@ -535,7 +528,7 @@ The user: "a modular weapon that can become anything. So a heavy pistol by defau
 - **Lore:** "any range" is kept consistent with the fields (LORE 5): every round Clyde makes is a field-breaker.
 - **Open:** Clyde's own look (the redesign, CS-006); his charge level 3; co-op combos (Vee's launchers feeding his shots, his breakers cracking guards for her); ammo inside the forms.
 
-### 3.7b Clyde, gun-first · AGREED with changes (2026-10-03), building
+### 3.7b Clyde, gun-first · SUPERSEDED by 3.7d (2026-10-09); history
 
 **The user's answers (2026-10-03), which change the proposal below:**
 - **Aim:** "No lock on actually Just a straight up free aim shooter, no soft lock, no hard lock. Constant crosshairs. A very shooter as shooter." The crosshair is always there, every shot goes exactly where it points, there's no lock, no soft lock and no aim assist on a mouse. First person is on the middle mouse button for him (Vee's lock-on: he has none).
@@ -600,7 +593,7 @@ What the user asked: "Why can't I aim the gun? I want both TPP and FPP options";
 
 **Build order once agreed:** both on the field and the swap (heroes as instances, CS-051) → his aim, camera and first person → the gun's ladder → his animation set (sheets first) → the Dome → the charge.
 
-### 3.7c Clyde, from scratch · BRAINSTORM (2026-10-07, CS-222)
+### 3.7c Clyde, from scratch · BRAINSTORM, built as 3.7d (2026-10-07, CS-222); history
 
 Supersedes 3.7a and 3.7b once agreed; until then what's built stays playable. The order (the user): "brainstorm the mechanics in chat first then build, then animate".
 
@@ -659,7 +652,7 @@ Round 7 of 3.7c's brainstorm, written out as one design. A build started on "let
 
 **The loop:** thrust in → shoot, kick, throw → finish → the impact refuels the thrusters → thrust to the next. Standing still starves him.
 
-**The kit (the keys as they are; nothing rebound):**
+**The first playable's kit (history: replaced the same day by the shotgun below):**
 - **The gun (LMB):** as built (the ladder, the gold reload, free aim), heavier: every shot lights the room (a flash of warm light; never inside a parry's dark, rule 3); it throws what it hits by its calibre (a pistol round nudges; a breaker or a sniper round throws; a shotgun blast within about 6 m throws hard); heads take 1.75×; a hit marker and its tick on every hit, red on a kill. Close in it stays a gun (no pistol-whip: F is his body). Kills by force don't cut a body in two (the blade's): the whole body flies, tumbles and stays.
 - **The thrust (Shift):** with burn, his dash is a thruster burst (30 m/s for 0.2 s, any direction, on the ground or in the air, as many as the burn allows), flame from his calves and elbows, the deep burn. Anyone in his path takes his shoulder (momentum is damage: 10 × (1 + speed / 12)) and flies; he ploughs on. Without burn, the plain dash; standing still, the backstep (the dodge), as ever.
 - **The rocket slide:** C is Apex's slide (approved); **Shift in a slide** boosts it (+9 m/s, up to 24); sliding into someone knocks them into the air; **a jump out of a fast slide** (over 13 m/s) launches him high (Sojourn).
@@ -709,7 +702,7 @@ On by default, optional off. Numbers scale without limit. Big Counters produce a
   - Quick hits on one enemy add up into one number.
   - Numbers run plain to 99,999, then K, M, B, T, then scientific.
   - Counters are gold and larger, returns cyan, hazards amber.
-- **Numbers as data** (2026-09-29, the default: "more codey or cyberpunky, blade runner, cyberpunk2077"): a monospaced readout that decodes in left to right, splits red and cyan for a beat, rises straight and flickers out, with a small code (CTR, RET, ABL, FIN, ENV, ×2). Settings → Classic damage numbers gives the old ones.
+- **Numbers as data** (2026-09-29, the default: "more codey or cyberpunky, blade runner, cyberpunk2077"): a monospaced readout that decodes in left to right, splits red and cyan for a beat, rises straight and flickers out, with a small code (CTR, RET, ABL, FIN, ENV, ×2). (The old style and its setting are gone.)
 
 ### 3.9 Friendly fire · SETTLED
 In co-op, **basic attacks only** can hit your partner.
@@ -756,13 +749,13 @@ Parrying a hazard counts toward your streak. If you're locked on, the parried th
 
 ### 4.8 Getting hit · SETTLED
 - **Solo:** the time effects stay (a freeze plus slow motion).
-- **Co-op:** replaced by the best non-time alternative, which is a *local* hit-stop and heavy feedback. Research notes in RESEARCH.md; proposal in 18.2.
+- **Co-op:** replaced by the best non-time alternative, which is a *local* hit-stop and heavy feedback. Research notes in RESEARCH.md; what's built is in 14.
 
 ---
 
 ## 5. Health, death and retry
 
-- **Health:** no healing items and no automatic healing. The healing **ability** spends Weight on yourself (or anyone). **CONFLICT:** this line also said no healing from parries or cleared rooms, but the code heals 1 HP per parry and 35 per cleared Arcade wave (QUESTIONS 69).
+- **Health:** no healing items and no automatic healing. The healing **ability** spends Weight on yourself (or anyone). As built: a parry mends 2 health once your streak is going (the streak's second wind, 6.1; js/combat.js), and a cleared Arcade wave heals (QUESTIONS 69 closed 2026-10-13 with the code standing).
 - **Death costs nothing** beyond the retry. There's no aging and no penalty.
 - **Retry at the start of the room** you died in. SETTLED
 - **Falling off the level** costs health and returns you to the last firm ground.
@@ -775,7 +768,7 @@ Parrying a hazard counts toward your streak. If you're locked on, the parried th
 ### 6.1 The shared resource · SETTLED in principle, LORE for the names
 Parries are the currency. The prototype's words "debt" and "answer" will be replaced once the lore is settled.
 - **Kept until spent, no ceilings (SETTLED 2026-10-05).** The user: "Parries will no longer be lost on hit. And we are removing charge caps on things like sprint and jump. Parries stack infinitely until spent. On hit you take damage, that's it." And: "lets say u begin charging star, and you spend 50 out of your 70 parries, and get interrupted, you loose 50 parries, not 70 ... You could have invested 500 parries into worlds highest jump, that's okay, but if you get interrupted before launch, all 500 gone."
-  - A hit (or a fall off the city) costs health only: no Weight, no streak.
+  - A hit (or a fall off the city) costs health and ends the streak; the Weight stays.
   - **What you put into a charge is gone if it's interrupted; the rest stays.** Each charge pays as it climbs: the jump (3 a tier), the sprint (1 a burn), the wheel (5 a level past the first), the dive wave (10 to start, 5 a level). A **Counter costs its price, no more** (6 / 12 / 16 / 22 for Release / Flame Dance / Thunderclap / Star; the user: "counter doesnt spend all parries, only however many it costs. Counter charging further doesnt cost parries, that's just you taking the risk to get hit traded in for more damage/impact/range"): your Weight picks the form, the price is taken at release, the charge's length makes it bigger (damage, reach; the Thunderclap's extra bolts now come from the charge, not from spare Weight); interrupted, the price is gone and the rest stays.
   - **The streak rewards you, and a hit ends it** (the user: "Streaks should defietely reward you"; "be creative man, add more shit, that the player might enjoy and wanna hound after"; "streaks ending is the whole point, you dont loose the weight you have built up, but you still have a streak to defend!"). Every tier: +10% Weight per parry, +5% damage (Counters +12%), no ceiling. And a perk per tier, kept while the streak lasts (`STREAK_PERKS`, combat.js): 1 EMBER **Second Wind** (a parry mends 2), 2 TIDE **Quickened** (the draw-cut, jump, sprint coil and Counter charge a quarter faster), 3 GALE **Fleet** (a second air dash, 10% faster on foot), 4 THUNDER **Static** (a cut arcs to the nearest other enemy, 4 + 2 a tier), 5 ECLIPSE **Generous** (two more free marks, Counters a quarter cheaper), 6 HEAVEN **Halo** (one hit forgiven, earned again each tier from 6), 7 VOID **Void** (a parry staggers everyone within 4.5 m: posture, never health), 8 on **Beyond** (Counters start a level charged per tier past 7). The HUD shows what you have and what the next tier gives.
   - **No ceilings** on the jump's tiers, the sprint's burns, the wheel's levels (past level 4, one every 0.35 s) or the dive wave's (past 6, one a second). Height, speed, hits and damage grow without limit; reach, camera and particles grow ever slower past the old caps (`softLv`); the sounds stop rising in pitch at the old ceilings and a **strain** grows instead (the user: "more bassy, hefty gnarly sounds, like the body struggling to keep up"; then "as full as" the dive; "Sprint charge should sound different than jump charge"): `Sound.strainHold`, a held bed built like the dive's drone, from two levels under the ceiling out of silence, its own body per move (the jump: ground and knees; the sprint: an engine-like chug, gas, metal; the wheel: a whirring vortex; the wave: deeper stone), and `Sound.strain` on each level, picked at random from that move's own set. Seen too (`strainFX`, Settings → Strain effects): the jump in flame (embers, white-hot pops, red cracks down the legs, heat), the sprint's rig arcing in blue with steam, the wheel throwing white streaks, the wave lifting dust and embers.
@@ -826,7 +819,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 - **The charge wears the Counter's colours** (2026-09-29: "flame dragon is red yet the charge remains golden"): red for the Flame Dance, pale blue with bolts for the Thunderclap, gold for Release and the Star.
 - **Tiers:** the tier sets what the Counter *is*. A tier-1 Counter hits only the enemy in front of you; the prototype's Release is roughly tier 5–9. The user has many animation ideas for the forms.
 - **Tier names and the ladder:** LORE.
-- **A hit while charging:** you lose the charge, **all** your stored parries and your streak.
+- **A hit while charging:** you lose what went into the charge and your streak; the rest of your Weight stays (the 2026-10-05 rule above).
 - **Once released,** the Counter can take damage but can't be interrupted.
 - **Co-op:** Counters merge. There are also co-op-only tiers that can only be reached together.
   - **As built** (2026-09-26): let Counters go within 1.5 s of each other and both hit ×1.5 (TOGETHER). The co-op-only tiers are still to design.
@@ -837,7 +830,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   |---|---|---|---|
   | **Release** | 6+ | Reach from about 14 m to about 20 m and more; damage grows | Zenitsu's crouch (the user's pick): folded low over the front knee, the hand on the hilt at the left hip, a breath of steam. A dome of gold rings at the exact reach; the blade brighter with every level |
   | **Flame Dance** (the Hinokami approach) | 12+ | Cuts `4 + 2×level` and targets `2 + level`, nearest first **at any distance** (6 cuts on 3 targets at level 1, 12 on 5 at level 4) | A pulsing crimson ring under every enemy it will hit; the blade on fire |
-  | **Thunderclap and Flash** (Zenitsu; added 2026-09-25) | 16+ | One strike, **plus one per spare Weight** (16 → 1, 21 → six-fold; 22 is the Star). Damage grows with the charge. **Charge to level 10: the god-like variant** (everyone, then into the sky and down with the lightning) | The same crouch, lower still, the guard glinting a hair out; lightning answering out of the ground around the hero, more with every level; the path ahead drawn on the ground with a star at every corner and "×n" (or GOD). It goes where you look |
+  | **Thunderclap and Flash** (Zenitsu; added 2026-09-25) | 16+ | One strike, **plus one per spare Weight** (16 → 1, 21 → six-fold; 22 is the Star). Damage grows with the charge. **Charge to level 10: the god-like variant** (everyone, then into the sky and down with the lightning) | The same crouch, lower still, the guard glinting a hair out; lightning answering out of the ground around the hero, more with every level; the path ahead drawn on the ground with a star at every corner and "×n" (or GOD). It runs the map (below) |
   | **The Star** (Saber's Excalibur, played) | 22+ | The blade of light grows for as long as you hold: out of the steel to 12 m in a quarter second, then `12 + 24u + 5u²` m (u = seconds after that), up to 260 m; width 1.2 → 7 m; louder | The hero raises the blade overhead and it *is* the indicator: it grows in front of you. Its reach lies on the ground ahead, with a marker where the tip will land |
 
   - **Flame Dance, played: you make every cut** (rebuilt 2026-09-25; the user chose this over an automatic dance):
@@ -850,7 +843,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - Let the charge go and the camera rises to a near-isometric map.
   - Put down points: one per level, up to 9, and 10 at level 10. Each leg is at most 18 m.
   - The hero flashes through them, and everything within 2.4 m of a leg is cut.
-  - **Level 10:** a hundred flashes along the path, then up, and the sky comes down where you choose.
+  - **Level 10:** skips the map and runs the flurry below (as built, js/counters.js `r.god`).
 - **Thunderclap and Flash, as played** (reworked 2026-09-25). The user: the Zenitsu clips are "a point of reference", not a script (the moon shot went). "Too fast to tell what just happened": the action must stay clear while the speed is *perceived*. And level 10 must be player-driven, like the Star.
   - Let go: a 0.17 s near-silence while a glint grows where the blade leaves the scabbard, then a short white beat.
   - **Speed you can read:**
@@ -878,7 +871,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - Then the sheath click.
 - **The Flame Dance after the second look · SETTLED, approved 2026-09-28** ("10/10 the new dragon is FANTASTIC").
   - Why: measured against the Kagura clip (RESEARCH.md, "A second look"). The user agreed with the complaints ("I also have the exact same complaints"), then: "the flame dance rework sounds the most interesting for now".
-  - It sits behind Settings → **Flame Dance: ribbon dragon** (on by default; off gives the older dragon).
+  - The ribbon is the only dragon (the older creature dragon went 2026-10-03).
   - **The dragon is a ribbon of flat fire led by a golden head** (`FX.flameRibbon`): a dark body (the smoke inside), a crimson band at each edge, a white-pink core in segments, ragged tongues off the edges. No legs, jaws, teeth, horns, whiskers or scales.
   - **Wound marks:** every cut leaves a glowing red mark on the enemy, pulsing, until the dragon burns through it (a flare, 0.18 s). The fallen keep theirs for 0.9 s.
   - **The black beat:** as the dragon dives, one black frame (50 ms, 3 frames at 60 fps) with a red line across it.
@@ -901,14 +894,14 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
     - `dip` instead of `hush`: the breaths drop the mix about 25 dB instead of cutting it, and only the last 0.1 s before the dive is truly silent;
     - `dragon2`: a roar and whine that climb as it flies;
     - `dragonCrash2`: a falling "J" with overtones, then a 60-300 Hz boom that sinks and darkens for 5 s.
-  - **Look and sound are separate settings** ("Flame Dance: ribbon dragon" and "Flame Dance: new sounds"), because the user liked the new sound but not the new dragon (QUESTIONS 77).
-  - **The A/B in the Playground** (N now cycles ORIGINAL, NEW, ORIGINAL DRAGON with NEW SOUND):
+  - (History: look and sound were separate settings, QUESTIONS 77; both settings are gone, the ribbon and the new sound are the Flame Dance.)
+  - (History) **The A/B in the Playground** (gone: N is now Clyde's +10 parries):
     - N switches between the original (the creature dragon and its sounds) and the new version (ribbon, new sounds);
     - B sets 14 Weight and brings three swordsmen;
     - both are buttons in the Playground menu too (Tab);
     - a note at the Counter's start says which version is playing.
   - **Co-op:** the ribbon and coil travel as one small call a frame (a handful of points); the partner draws them locally. NET_PROTO 4.
-  - *History:* the creature dragon (clawed legs, jaws, horns, whiskers, mane; redrawn 2026-09-25) stays behind the setting.
+  - *History:* the creature dragon (clawed legs, jaws, horns, whiskers, mane; redrawn 2026-09-25) was removed 2026-10-03.
 - **Returned shots do damage; blades don't** (the user, 2026-09-25). Bullets and fireballs knocked back by a parry are the enemy's own attack coming back, and they hurt whoever they reach. A parried blade never costs the attacker health.
   - **The Star, played, not watched** (rebuilt 2026-09-25 after the user's test: "all actions are player driven"):
     - **Hold:** a red command frame, the hero faces where the camera looks and raises the blade overhead in both hands, feet planted wide (Saber's stance). At 0.35 s the light catches and shoots out of the steel; from then on it grows, widens and brightens for as long as you hold. Motes rise off the ground and stream into it, light races up it, every level cracks the ground under the hero. **You steer it while it charges:** the mouse turns the aim (the side shot swings round with it) and so do A/D, at about 100° a second. The camera comes home behind wherever you aimed.
@@ -964,7 +957,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   - **Utility supers:** for example, double parry value for a set time.
   - **Synergy abilities:** big moves with your partner, including joint Counters.
 - **Investing:** the longer you hold an ability, the more parries go into it, shown by a charging-up animation. SETTLED
-- **Revive:** the revive ability (12 Weight, from 40 m), or standing beside them, or they get up alone after 15 s, or a cleared Arcade wave (see the table above; the ability-only rule was superseded in co-op pass 2).
+- **Revive:** the revive ability (12 Weight, from 40 m), or standing beside them, or they get up alone after 15 s, or a cleared Arcade wave (the ability-only rule was superseded in co-op pass 2, 14.0).
 - The total number of abilities will emerge as we go.
 
 ---
@@ -981,7 +974,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   | Shift | Tap: dash and latch the sprint. Sprinting: tap to dash, hold to charge. Standing: step back |
   | C | Slide; tap again to stand. In the air: tap to land sliding, hold to dive |
   | Space | Jump; on the ground it leaves on the release, and holding charges it (3 Weight a tier) |
-  | R | Grapple (hold to aim, release to fire) |
+  | X | Grapple (hold to aim, release to fire; R is reload) |
   | Middle mouse | Hard lock |
   | Left Alt | Toggle walk and jog |
   | Esc | Pause |
@@ -1023,9 +1016,9 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 - **The guard** (SETTLED): enemies block basic attacks, and mashing gets you deflected and countered. Parries crack their posture. Opened enemies fall fast. A small posture bar is shown.
 
 
-### 8.1 Bodies that sell every hit · APPROVED (the one piece, the props) and FIRST PLAYABLE (the rest of Reactive everything), CS-224
+### 8.1 Bodies that sell every hit · APPROVED, always on (2026-10-07, CS-224)
 - **Approved, 2026-10-07** (played with Clyde's heavy, GDD 3.7d): "I love the enemies tumbling SO much! Why did we not have this before! ENEMIES SHOULD HAVE BEEN THIS REACTIVE TO EVERYTHING"; the shotgun at point blank throwing them; "I love that they stick to the wall too". A hit's throw takes a body off its feet (flung, tumbling), it lands, skids, lies a beat (finishable) and gets up; into a wall over 6 m/s it's pinned (the splat), over 15 through where the wall gives; a thrown body knocks over whoever it meets; a fall over 7 m kills; killed by force, the whole body stays. `js/bodies.js`.
-- **Reactive everything** (the user, the same day: "Ideally if possible for it to be procedural, idk if you did ragdolls ... we need enemies to be more reactive"; "Reactive enemies, reactive environment, EVERYWHERE!"), Try options → Both → Reactive everything, off by default until picked:
+- **Reactive everything** (the user, the same day: "Ideally if possible for it to be procedural, idk if you did ragdolls ... we need enemies to be more reactive"; "Reactive enemies, reactive environment, EVERYWHERE!"), always on since it was picked 2026-10-07 (no Try row):
   - **The ragdoll, removed** (played 2026-10-07: "The ragdoll is ragdolling a bit too much, it doesnt look as clean as it did before and getting back up animation for enemies is even worse...."): fifteen points with the limbs swinging read as mush beside the one piece's clean tumble; the body stays one piece (BOARD §6).
   - **The get-up, for every thrown body (on or off):** a spring back to the feet, a small hop (4.2 m/s) with the body turned upright in it, tucked, landing crouched, standing at 0.45 s (the pose: tuck, crouch, stance). Before: a plank hinged up off the roof in 0.5 s.
   - **Every hit rocks a standing body where it lands:** the head snaps back, the chest rocks, a knee gives (springs on the joints, settling in about a quarter of a second).
@@ -1072,7 +1065,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
 
 - A linear story in distinct levels, following Sifu's level philosophy. **SETTLED**
-- **Level count and locations:** LORE. A club-like level is settled. Night One's place is undecided.
+- **Level count and locations:** LORE. A club-like level is settled. Night One is retired (BOARD §6).
 - **Length:** about 30 minutes per level.
 - **Inside a level:** shortcuts, small branches, and **secret rooms with bonuses or powers**.
 - **A set piece in every level.**
@@ -1138,7 +1131,7 @@ The user: "the arcade mode needs to be more extravagant, cuz that's kinda the on
 
 ### 14.0 The first test, as built (2026-09-25) · `js/net.js`
 The user: "two MacBooks ... me and my wife want to play it together tonight ... local peer to peer". For the test: "the same player character on screen twice". Then: "can't the enemies just target the closest possible target? and why won't the effects translate?" So they do.
-- **The link:** WebRTC data channels, peer to peer, no server. The handshake is by hand: **Host** makes a code (about 770 characters), the partner pastes it and makes a reply, and the host pastes that back. On the same Wi-Fi the machines then talk directly; a public STUN server helps otherwise. It's in **F2**, or **Co-op** on the title screen. A badge shows the role and ping.
+- **The link** (superseded by pass 2's rooms below; the manual codes remain as "No internet? Manual codes"): WebRTC data channels, peer to peer, no server. The handshake is by hand: **Host** makes a code (about 770 characters), the partner pastes it and makes a reply, and the host pastes that back. On the same Wi-Fi the machines then talk directly; a public STUN server helps otherwise. It's in **F2**, or **Co-op** on the title screen. A badge shows the role and ping.
 - **Both heroes:** each machine runs its own hero. The partner's is drawn from 30 snapshots a second (position, the full rig pose, sheathed, blade glow, state), smoothed. It has a crimson scarf and a pink marker over the head.
 - **The host owns the world:** the guest follows the host's mode and station. The host's enemies are the only enemies, mirrored on the guest as puppets 20 times a second (poses, HP, telegraphs, broken). The guest's hits go to the host, who applies them. Deaths come across as the body splitting. The guest's own hazards and wave logic are off.
 - **Enemies go for the nearer hero** (re-chosen every 0.4 s, never mid-attack).
@@ -1157,9 +1150,9 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
   - **The freeze:** the game loop asks for its next frame first and catches any error in a frame, so one bad frame can never stop the game again.
   - **Invisible enemies:** a reset on the guest (a death, a station change) removed its puppets from the scene but kept them in the map, so the host's enemies went on attacking an unseen guest. Now resets clear the map and a missing puppet is remade. The guest's own station changes go to the host as a request, so the two worlds can't split.
   - **Down, not out:** a co-op death leaves you down where you fell, with no restart and no death menu. Your partner stands beside you for 1.6 s and you're up with half your resolve. Alone, you're up beside them after 15 s. Both down: the host restarts the wave or station for both. A death no longer slows the shared world, and pausing no longer stops it (your hero just waits).
-  - **Mend** (hold **Q**, or LB): every 0.2 s, 1 Weight becomes 8 health. It goes to you, or to your partner if they're within 4 m and worse off. Beside a downed partner it revives them in about half a second. It plants your feet.
+  - **Mend** (gone: Heal replaced it, 6.3; hold **Q**, or LB): every 0.2 s, 1 Weight becomes 8 health. It goes to you, or to your partner if they're within 4 m and worse off. Beside a downed partner it revives them in about half a second. It plants your feet.
   - **Overflow:** health mended past full becomes a gold layer, up to another full bar. It takes hits first and fades 1.5 a second. An untouched wave pays 30 of it to both.
-  - **Friendly fire** (a setting, on by default): basic attacks catch your partner at half damage. They can parry it, but a friendly parry is worth no Weight, so there's nothing to farm.
+  - **Friendly fire** (a setting, off by default; the host decides): basic attacks catch your partner at half damage. They can parry it, but a friendly parry is worth no Weight, so there's nothing to farm.
   - **Seeing each other:** your partner's bar (with overflow) under yours. Over them, always, through walls: a pink diamond, their health and overflow, and the distance once past 14 m. Off screen, an arrow at the edge with the distance. Down, a pulsing marker and the revive ring filling.
   - **Hazards find either of you:** lightning and debris pick either hero. A strike near the partner is judged on their machine, and debris over them is real there.
   - **Rain and wind:** a new settings slider, default 30% of before; all the way down is off.
@@ -1178,12 +1171,12 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
   - **Fairness:** a blow that reaches the guest after they've moved clear on their own screen is a miss, and nobody can be hit mid-Counter.
   - **Kind friendly fire:** health and a shove only (no streak, Weight or UNTOUCHED lost). It happens only when both have it on.
   - **Two laptops' sound:** the partner's moves go through their own quieter bus (a setting, "Partner's sounds", 60%) that fades with distance.
-  - **IN STEP:** two parries within 0.45 s pay a Weight each (and Arcade points).
+  - **IN STEP:** two parries within 0.9 s pay a Weight each (and Arcade points).
   - **Waves:** a cleared wave revives the fallen, and the boss's fall shows on both machines.
 - **Not yet:** each player's own screen effects stay theirs; the night (story) is one player only, and greyed out while connected.
 - **After pass 3** (2026-09-26, from the design doc):
   - **Time effects are solo-only:** in co-op a hit-stop holds only your hero and the enemies within 4 m, and slow motion and the gather's slowing are off.
-  - **Cover:** your Wall carries blows aimed at a partner within 3.5 m.
+  - **Cover:** your Wall carries blows aimed at a partner within 4.5 m.
   - **Merged Counters:** see 6.2.
   - **The grapple** can take you to your partner.
 
@@ -1191,7 +1184,7 @@ The user: "two MacBooks ... me and my wife want to play it together tonight ... 
 
 ## 16. Art direction
 
-### 16.1 Characters · the heroes as shadows (2026-10-04, CS-006, CS-189) · SETTLED direction, waiting on the user's hands
+### 16.1 Characters (2026-10-04, CS-006, CS-189) · APPROVED: both designs final 2026-10-07 (BOARD §5)
 The user chose **shadow shapes** (2026-10-03, QUESTIONS 135), then: "Okay, make the best possible call you can on the clothes, I am on board with the shadowy figures, make them look as good as you can in that form and as expressive as possible with their movements, and distinctive atributes that are lore friendly and very obviously separate the two."
 - **The look:** the ink figure's law on continuous bodies in the shapes of their clothes (`js/dress.js`, `makeShadow`): near-black, a crisp rim from the moon and the fires, a faint edge on the far side so a shape closes; colour only in the light (the rim takes the colour it lands on, the dark keeps 2% of it, a flash lights its side in their colours). No faces, no outlines. (The capsule figures and the Ink silhouettes setting went with the options cleanup of 2026-10-07: the heroes are always dressed.)
 - **The clothes:** fitted at the frame, loose at the ends (hems, cuffs, trouser legs, the hood, hair, trailing ends). Vee light and quick, Clyde heavy and bouncy.
@@ -1203,14 +1196,14 @@ The user chose **shadow shapes** (2026-10-03, QUESTIONS 135), then: "Okay, make 
   - **Order:** the bare suited bodies first, made properly (the four quick body options looked "god awful"), shown before anything goes on; then the lights; then the clothes.
   - **The clothes, built (2026-10-06, night, CS-220; the user: "lets put some clothes and accessories on them"):** the bodies were done first, so the clothes came before the lights (they decide where the lights can show). Vee: floor-length wide trousers ("Floor-length wide"), fitted from the waist over the seat and free below, swaying with the stride and trailing at a run, calm otherwise ("they don't flow like crazy"); the waistband at her waist, dipping a little behind; her ribbon. Clyde: baggy trousers gathered into wraps from the ankle to under the knee; his forearms wrapped to the wrist, his hands bare. Vee's hips and seat toned down on the body itself ("tone her hip down by like at least 35%"). **Vee is final** (the same night: "This is it, this is our final design"). Clyde's trousers became techwear cargo joggers after his balloons (the user's eight references: roomy seat and thigh, tapering into the wraps, bellows pockets, hanging webbing straps; Try options to pick: cargo, plain, none). Then (built the same night): the core on the small of the back just above the waistband (a ring, a disc, a point), razor-thin data lines drawn into the suit "here and there across the body for a stylish look" (hers few and off the middle, his in pairs), both brightening with the Weight and out with every parry; Clyde's console on his left forearm, held by the wraps, its screen filling with the Weight; Vee's katana (CS-180). Settings → Characters → Cloth that moves. **Clyde settled (the same night):** the cargo cut without its pockets, two straps a leg ("his straps on pants are great but maybe one too many, don't bother with pockets"); his wraps knotted over each ankle bone and on the outside of each wrist ("at the bottom end ... next to his ankles", "something similar on his arms"); his lines a circuit's traces, straight with 45° bends and pads, down the neck into the chest and up the spine from the core, the light running from the core ("not like shaky rounded lines, like tech patterns"; seen: "ITS SO GOOD!"); Vee keeps her flowing streaks (his are the tech man's). His console: the deck (of deck, bracer and holo), 11 cm long, its screen a live panel of light ("a little bigger and more obvious to see"). **Both designs final, 2026-10-07** ("That would be it for our design pass I think").
   - **Now (2026-10-06): the bodies, and nothing else.** The user: "none of my old requests really matter until we get the bodies right, and we'll come up with something new as we go, forget every existing feature or choice, we have a sharp goal right now, which is to get the bodies right, nothing else matters." The suits are the default look; the clothes above (and the old outfits, kept in code) wait. **Clyde's suit body is approved** ("it looks INCREDIBLE compared to everything so far"). Vee: reshaped after image 20 (RESEARCH "The heroes from Alien X"), on heels and longer legs by default ("Heels are fully optional"), both switchable in Try options. Her hair (2026-10-06, evening): the ponytail by default ("the one that looks the most normal... I need something cooler for her"), with a blade tail, a sharp bob and a side sweep to try.
-- **Clyde's body, redone (2026-10-05, CS-208; the user: "faar too muscular torso? Bizzarely small and rounded face... everything about him so oblong. I hate it").** Measured: a chest 52 cm across on shoulders 0.79 m wide in silhouette (Vee's 0.77, with her arms out), a 0.6 m torso, about 8.6 heads tall (stylised heroes are ~7-8), the jaw barely drawn in; his clothes sized for that frame whatever the body (sleeves puffed to 0.092, jogger thighs 0.16). Four bodies to try (pause → Try options → "Clyde's body"; `CLYDE_BODIES`, dress.js): A as he was; B lean (0.59 m, 6.9 heads); C athletic (0.66 m, a clear V, 6.8 heads); D sturdy (0.61 m, thick through the middle, 6.6 heads). B-D: a bigger head with a longer, firmer lower face; the sleeves and joggers follow the body. OPEN: the user picks; the face and the clothes next.
+- **Clyde's body, redone (2026-10-05, CS-208; the user: "faar too muscular torso? Bizzarely small and rounded face... everything about him so oblong. I hate it").** Measured: a chest 52 cm across on shoulders 0.79 m wide in silhouette (Vee's 0.77, with her arms out), a 0.6 m torso, about 8.6 heads tall (stylised heroes are ~7-8), the jaw barely drawn in; his clothes sized for that frame whatever the body (sleeves puffed to 0.092, jogger thighs 0.16). Four bodies to try (pause → Try options → "Clyde's body"; `CLYDE_BODIES`, dress.js): A as he was; B lean (0.59 m, 6.9 heads); C athletic (0.66 m, a clear V, 6.8 heads); D sturdy (0.61 m, thick through the middle, 6.6 heads). B-D: a bigger head with a longer, firmer lower face; the sleeves and joggers follow the body. (History: the suit body was approved 2026-10-06.)
 - **Emotion is body language** (QUESTIONS 136; `manner`, anims.js): breath that follows effort, the head on the threat and into a turn, the lean into turns and starts, the chest past a stop, a posture per hero (Clyde runs tall); Clyde reads his rig when idle. Close-ups of their eyes at big moments are next (CS-190, a mockup first).
 - **History (superseded):**
 - **Reconsidered (2026-10-03, after the second pass):** "Clyde, especially his face and hair look god awful... I don't think expressions are working at all... both their animations continue to look much worse now that they are much more humanoid... forget how I told you to make them look... We need to figure out our approach first." Research, the diagnosis, the options and a mockup of four looks are in CHARACTERS §0; the direction waits on QUESTIONS 135-136. OPEN.
 - **Second pass (2026-10-03):** the user on the first: "that looks horror ... the animation flaws are more obvious than every ... you made the call yourself to make them fully dark ... Still do that". So the heroes live in the dark again (a night cel: coloured shadow, a dim key riding with the camera, the moon, the rim tinted by the material; faces lit evenly; ink outlines), their cloth moves (Vee's trousers flow and flare, her shirt pulls and billows, Clyde's hem and hood sway), Clyde's hair is spikes and his hood a roll and a fall, and each hero was reviewed from every side in every kind of move. CHANGELOG has it all.
 - **The user (2026-10-03): "they need to be skin colored, not pitch black"**, with outfits chosen with their wife (this replaces the ink silhouette below for the heroes; enemies keep it). As built: continuous bodies lofted through the solved joints (`js/dress.js`), cel-shaded skin and cloth with the rim on top, the outfits (Vee: the cream cropped shirt over a camisole, black wide-leg trousers, glossy heeled ankle boots; Clyde: the navy hooded henley, black cargo joggers, wrapped shins over grey shoes, the wraps' ends trailing), Vee busty with exaggerated hips, Clyde very wide ("like David after Episode 6"), stickman faces that change with play. Settings → Characters: "Ink silhouettes" (the old look) and "Faces". CHANGELOG has the details.
 - **History (superseded for the heroes):**
-- **Now (SETTLED):** rim-lit ink silhouettes with no faces, built from primitives placed on the procedurally solved joints. The dark silhouette "makes the animations look WAY better than they are" (the user, 2026-09-28).
+- **Then (2026-09-28, superseded for the heroes):** rim-lit ink silhouettes with no faces, built from primitives placed on the procedurally solved joints. The dark silhouette "makes the animations look WAY better than they are" (the user, 2026-09-28).
 - **The redesign** (BOARD CS-006) keeps the silhouette and the procedural animation. The user doesn't model or keyframe; they draw sketches, and the LLM builds everything in code.
 - **Everything to account for is in [CHARACTERS.md](CHARACTERS.md):** the sketch-to-game pipeline, a continuous body through the joints, clothing as the main "looks better than it is" trick, motion and lighting tricks, the technical checklist (afterimages, the kill split, co-op, phones, settings) and the questions for the design session.
 
@@ -1224,20 +1217,6 @@ The user: "I hate world motion blur, but character blur or object blur like on t
 - **On contact:** during a hit-stop, the smear from the frame of contact stays frozen on screen (the anime way).
 - **Bodies** (2026-10-02, CS-166; the user: "Body can blur too, as long as the world around me doesn't blur", FF7 Rebirth): the copies of a limb are shaded like the body (ink black with a rim where the surface turns away) and pushed 24 cm back from the camera, so the body hides them wherever they overlap and the smear shows only outside its outline. Settings → Effects → "Body blur" (0-150%), separate from the blade's.
 - **Setting:** Settings → Effects → "Character and blade blur" (0-100%, and the motion-effects scale).
-
-## 17. Sound · SETTLED (2026-10-02)
-
-- **The direction for score and big moments: cinematic hybrid trailer scoring** ("epic hybrid", Zimmer-style: Interstellar's organ, Inception's braam). SETTLED 2026-10-07, on the title's score (`dev/ui/title.html`, `Snd`): "The SFX is DAMN NEAR perfect, I actually got chills ... I don't know what this taste or direction of sound is called, but this, this is what I want, always!" The recipe, all synthesized: slow, huge harmony (a pipe-organ periodic wave or detuned brass-like saws) that changes over many seconds; a sub-bass floor on the chord's root, never below ~30 Hz; a long dark hall (9 s, highs dying first, a little pre-delay); **braams** (detuned saws on a low root, its octave and fifth, through a soft shaper, a filter opening in ~0.4 s and closing over seconds, a sub that drops, a brown-noise blast); **a beat of near-silence before every big hit** (contrast is the weight); Shepard tones for builds; low registers, few notes, nothing shrill or long-ringing up high ("too high pitched ... how long it goes"). Mixed for headroom: the bed well below the hits (measured: the hits 4-8 dB over their surroundings, peaks about -3.5 dB, no clipping). **It is the music's direction, not instruments for the effects** (2026-10-09, CS-228: braams and organ layered on the game's sounds were "epically silly instead of just being silly"). What carries over to the effects is the depth: many layers, each changing over time, in a real space, never one clean tone; the effects' own problem is that they are beeps ("poom, pim, pam, bim, bom ... rather than diverse, in depth multi layered sounds", QUESTIONS 153).
-- **Rejected and removed 2026-10-13** (CS-228, the user: "Yes our new SFX pass was sad and fail, get rid of it"; js/deep-b.js, js/deep-fight.js and js/deep-bed.js are deleted). Until then the swing, the hit, the landing and an enemy's death were the deep kit's take B (CS-228, 2026-10-09: "After extensive testing I like B the most"; js/deep-b.js on js/deepkit.js, samples computed and rendered once into takes, RESEARCH "Four sound redesigns"). Since 2026-10-10 also the enemy's swing, reaction, block, stagger and tell; steps, jump, air jump, dash, wall kicks, knees, block, refusal, hurt, death, the kill, a body landing and Vee's wheel (js/deep-fight.js, B's way: "rebuild as many sounds as you can in one pass in B style"). The rest moved to it batch by batch until the rejection.
-- **Every action has its own sound,** never shared (the user, 2026-10-01: "everything must be unique and impactful"). The game asks for an *action* (`Sound.say('blink')`); the `SFX` registry in audio.js holds `[classic, new]` for each of 67 actions (CS-161); since 2026-10-13 (CS-228) only the actions that kept their own sound (`OWN`: level 3's four, Clyde's gun) play the second.
-- **The new set** (rejected and removed 2026-10-13, CS-228) was built on a physically informed kit (RESEARCH "Punchy sound, not cartoon sound"): struck materials (`modal`: katana, stone, slab, body, cable, plate), a dense snap with no pitch, a body you feel with no audible slide (`thump`), saturated mids (`crunch`), debris (`grit`), wide air (`air`), blades through air (`swish`), the rig's gas (`gas`), cloth, foot scuffs, fire (`roar`), and **the rooftops as a space** (`roof`: echoes off nearby walls, a dark tail).
-- **Levels:** each new sound was trimmed to its classic version's level + 3 dB (`TRIM`, measured offline), so the mix kept its balance. The set is gone (2026-10-13).
-- **Classic sounds:** the setting went with the SFX pass (2026-10-13, CS-228). Classic is the only set: each action's old sound, everywhere, including level 3's.
-- **The default is the original set** (2026-10-02, the user: "Can u take away the new sfx except charge basic lvl 3?"): "Classic sounds" was on, migrated once for everyone; level 3's four sounds and Clyde's gun kept theirs. Since 2026-10-13 (CS-228) Classic is the only set.
-- **All synthesized in code;** no recorded or third-party sounds (the user, 2026-10-02: "I rely on you for all content generation").
-- **The parry's ring (rule 3) is unchanged**; level 3's four sounds (approved: "I love it!") were the new set's reference (the set went 2026-10-13, CS-228).
-- **Sounds asked for many times a second are cached** (CS-183, 2026-10-02; the user: "as soon as too many audios play, the game lags and then the audio goes mute"). Twin Storm took 35% of the audio thread, because every sound built its own glue chain. The frequent ones (`HOT`: the gun, the enemy's hit, death, block and swing, steps, glints, chips and breaks) are rendered once in four takes and played as buffers (~5 nodes instead of ~25-40), measured equal to live. Pan, echo, the duck and the muffle stay live. A watchdog restarts a stalled audio clock and rebuilds a master compressor poisoned by a not-a-number sample. Settings → Sound → "Cached sounds" compares. **A new frequent sound goes in `HOT`.**
-- **Effects follow the same rule:** the ink frame has four shapes (`burst` the parry's, `cut` along the blade's on-screen angle for heavy cuts, `drop` for plummet and the drag slam, `ring` for finishers and the wheel's last hit), and the ground slam three (`slam`, `column` for the plummet, `crater` for the drag slam), each with its own sound.
 
 ### 16.3 Things that break, and the roof answering · BUILT (2026-10-02, CS-121, CS-168)
 
@@ -1282,7 +1261,20 @@ The user: "did the guy really just squeeze vertically!? ... don't bother... just
 - The mercy body lies where it fell, and a kill's pieces lie where they landed. Neither fades or shrinks any more.
 - Settings → "Bodies that stay" (12): past that, the one farthest from you is cleared. A settled body costs nothing to update.
 
-
-### Experimental embodied combat (2026-10-15, CS-234; developer options on main)
+### 16.5 Experimental embodied combat (2026-10-15, CS-234; developer options on main)
 
 The user authorized merging this work into main on 2026-10-15 for the machine move. It remains an experiment, developer-only and not a settled change to the live design. Three independent, default-off options: contextual support and force response on a separate visual pose (Grounded/Elastic); directed impact accents with a secondary-sound budget; material-aware cosmetic rubble collisions, force transfer and scrape/roll sounds. Authored combat timing, hero movement, parry rules, approved tumbling and existing sounds remain. The precise implementation, measured evidence and unfinished scope are in `docs/EMBODIED_COMBAT.md`; play instructions in `docs/TO_TEST.md`. Claude owns main and the performance work. Check main’s CS-238 posing tools and CS-239 procedural impact plan before extending this experiment.
+
+## 17. Sound · SETTLED (2026-10-02)
+
+- **The direction for score and big moments: cinematic hybrid trailer scoring** ("epic hybrid", Zimmer-style: Interstellar's organ, Inception's braam). SETTLED 2026-10-07, on the title's score (`dev/ui/title.html`, `Snd`): "The SFX is DAMN NEAR perfect, I actually got chills ... I don't know what this taste or direction of sound is called, but this, this is what I want, always!" The recipe, all synthesized: slow, huge harmony (a pipe-organ periodic wave or detuned brass-like saws) that changes over many seconds; a sub-bass floor on the chord's root, never below ~30 Hz; a long dark hall (9 s, highs dying first, a little pre-delay); **braams** (detuned saws on a low root, its octave and fifth, through a soft shaper, a filter opening in ~0.4 s and closing over seconds, a sub that drops, a brown-noise blast); **a beat of near-silence before every big hit** (contrast is the weight); Shepard tones for builds; low registers, few notes, nothing shrill or long-ringing up high ("too high pitched ... how long it goes"). Mixed for headroom: the bed well below the hits (measured: the hits 4-8 dB over their surroundings, peaks about -3.5 dB, no clipping). **It is the music's direction, not instruments for the effects** (2026-10-09, CS-228: braams and organ layered on the game's sounds were "epically silly instead of just being silly"). What carries over to the effects is the depth: many layers, each changing over time, in a real space, never one clean tone; the effects' own problem is that they are beeps ("poom, pim, pam, bim, bom ... rather than diverse, in depth multi layered sounds", QUESTIONS 153).
+- **Rejected and removed 2026-10-13** (CS-228, the user: "Yes our new SFX pass was sad and fail, get rid of it"; js/deep-b.js, js/deep-fight.js and js/deep-bed.js are deleted). Until then the swing, the hit, the landing and an enemy's death were the deep kit's take B (CS-228, 2026-10-09: "After extensive testing I like B the most"; js/deep-b.js on js/deepkit.js, samples computed and rendered once into takes, RESEARCH "Four sound redesigns"). Since 2026-10-10 also the enemy's swing, reaction, block, stagger and tell; steps, jump, air jump, dash, wall kicks, knees, block, refusal, hurt, death, the kill, a body landing and Vee's wheel (js/deep-fight.js, B's way: "rebuild as many sounds as you can in one pass in B style"). The rest moved to it batch by batch until the rejection.
+- **Every action has its own sound,** never shared (the user, 2026-10-01: "everything must be unique and impactful"). The game asks for an *action* (`Sound.say('blink')`); the `SFX` registry in audio.js holds `[classic, new]` for each of 67 actions (CS-161); since 2026-10-13 (CS-228) only the actions that kept their own sound (`OWN`: level 3's four, Clyde's gun) play the second.
+- **The new set** (rejected and removed 2026-10-13, CS-228) was built on a physically informed kit (RESEARCH "Punchy sound, not cartoon sound"): struck materials (`modal`: katana, stone, slab, body, cable, plate), a dense snap with no pitch, a body you feel with no audible slide (`thump`), saturated mids (`crunch`), debris (`grit`), wide air (`air`), blades through air (`swish`), the rig's gas (`gas`), cloth, foot scuffs, fire (`roar`), and **the rooftops as a space** (`roof`: echoes off nearby walls, a dark tail).
+- **Levels:** each new sound was trimmed to its classic version's level + 3 dB (`TRIM`, measured offline), so the mix kept its balance. The set is gone (2026-10-13).
+- **Classic sounds:** the setting went with the SFX pass (2026-10-13, CS-228). Classic is the only set, except the actions on audio.js's `OWN` list (level 3's four, Clyde's shotgun and his moves), which kept their own sound.
+- **The default is the original set** (2026-10-02, the user: "Can u take away the new sfx except charge basic lvl 3?"): "Classic sounds" was on, migrated once for everyone; level 3's four sounds and Clyde's gun kept theirs. Since 2026-10-13 (CS-228) Classic is the only set.
+- **All synthesized in code;** no recorded or third-party sounds (the user, 2026-10-02: "I rely on you for all content generation").
+- **The parry's ring (rule 3) is unchanged**; level 3's four sounds (approved: "I love it!") were the new set's reference (the set went 2026-10-13, CS-228).
+- **Sounds asked for many times a second are cached** (CS-183, 2026-10-02; the user: "as soon as too many audios play, the game lags and then the audio goes mute"). Twin Storm took 35% of the audio thread, because every sound built its own glue chain. The frequent ones (`HOT`: the gun, the enemy's hit, death, block and swing, steps, glints, chips and breaks) are rendered once in four takes and played as buffers (~5 nodes instead of ~25-40), measured equal to live. Pan, echo, the duck and the muffle stay live. A watchdog restarts a stalled audio clock and rebuilds a master compressor poisoned by a not-a-number sample. Settings → Sound → "Cached sounds" compares. **A new frequent sound goes in `HOT`.**
+- **Effects follow the same rule:** the ink frame has four shapes (`burst` the parry's, `cut` along the blade's on-screen angle for heavy cuts, `drop` for plummet and the drag slam, `ring` for finishers and the wheel's last hit), and the ground slam three (`slam`, `column` for the plummet, `crater` for the drag slam), each with its own sound.

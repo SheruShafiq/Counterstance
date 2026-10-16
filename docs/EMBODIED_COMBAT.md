@@ -38,7 +38,7 @@ Use **Copy my picks**, plus a short example: “Vee, Grounded: cuts feel solid, 
 
 ## Reproduce the technical evidence
 
-From the repo root after setup (normal clone or managed worktree):
+From the repo root after setup (the shared checkout; worktrees per session are rejected):
 
 ```sh
 node dev/check.mjs
@@ -72,7 +72,7 @@ Prefer new `js/embodied.js` with narrow hooks in `rig.js`, `player.js`, `combat.
 
 The existing game remains option A. Experiments must be playable options, off by default. No changed hit windows, input timing, hitboxes, hero velocity, parry freeze, shared co-op clock or automatic camera yaw. Preserve approved body tumbling, Vee's air combos, Clyde's locomotion and all selected sounds. No full ragdoll. New sound must be synthesized and level checked.
 
-Measure an unchanged-default fingerprint before and after; test enabled behavior numerically, resets, options and co-op. Inspect motion in x-ray and ordinary play from multiple sides. Run the full check and build before publishing the branch. Document what is actually built and unverified; taste belongs to the user.
+Measure an unchanged-default fingerprint before and after; test enabled behavior numerically, resets, options and co-op. Inspect motion in x-ray and ordinary play from multiple sides. Run the full check and build before landing it on main (safe-commit). Document what is actually built and unverified; taste belongs to the user.
 
 ## First playable branch pass — 2026-10-13
 
@@ -146,7 +146,7 @@ Main through `153a528` is integrated; its latest additions are music-authoring t
 
 Then enable Directed: the primary flash, directional accent and sound pan share a reachable contact, and extra material sounds leave room for the parry. Judge whether the exchange reads clearly. Finally enable By material and break varied props: metal skips, stone grips, fragments settle and knock neighbours loose. With Directed on, scrape/roll grains should be quiet aftermath details. This affects cosmetic fragments, not intact-prop gameplay or damage. Disable each row to compare immediately.
 
-On a remote preview, main’s developer gate hides Try options until developer mode is unlocked using `#dev`. The same options are available directly on localhost. Use the same branch build on both co-op machines. Physical-phone performance, listening and the user’s judgment of feel remain unverified.
+On a remote preview, main’s developer gate hides Try options until developer mode is unlocked using `#dev`. The same options are available directly on localhost. Use the same main build on both co-op machines. Physical-phone performance, listening and the user’s judgment of feel remain unverified.
 
 Verification of the combined build: **94 passed, 3 warnings, 0 failures** (145.7 s); all four local WebRTC scripts pass. Warnings: existing clip reach findings (41 clamps, worst 50.5 cm), documentation size and sound-count baseline 115→170. The 2,322-frame/12-segment comparisons against `6000881` and `81ade25` have no default-pose or gameplay drift; enabling all B options also leaves gameplay poses and state unchanged in this script. Fresh target/parry x-rays and ordinary play from two angles were viewed, plus material and chain-transfer sheets; no scenario errors. The controlled foot-slip and contact-gap results above are reproduced. All 170 registered actions render. The snapshot runner now resolves a worktree’s actual Git directory, so its generated build identifier passes the existing check. The user explicitly authorized this verification alongside main’s occupied browser slot; no permanent queue policy changed. Physical-device/remote-preview runtime, WAN play and feel remain unverified.
 

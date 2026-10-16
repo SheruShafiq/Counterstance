@@ -47,7 +47,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-bodymarks` | Lines on the heroes | effect | the suits' traces |
 | `s-decals` | Marks on the world | effect | craters and ichor, and how long they stay |
 | `s-motion` | Zoom blur and colour split | comfort | motion effects some players can't take |
-| `s-pglow` | The parry's darkness | choice | kept on purpose as a choice (BOARD "Still to be settled": Swell, Steady, Tight) |
+| `s-pglow` | The parry's darkness | choice | kept on purpose as a choice (Swell, Steady, Tight; BOARD "Still to be settled": "Kept on purpose as choices: the parry's darkness") |
 | `s-pdv` | Vee's parry darkness | choice | rule 3: how dark, per hero |
 | `s-pdc` | Clyde's parry darkness | choice | rule 3: none by default (2026-10-08) |
 | `s-grade` | Colour grade | choice | teal murk to warm dusk; kept as it is (2026-10-14: "ditch 1", the neutral-black grade not wanted) |

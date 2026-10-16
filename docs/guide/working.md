@@ -10,7 +10,7 @@ Moved from BOARD.md §0 on 2026-10-05.
 
 | What                                  | Where                                                                                                                                                    |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The game (**the one project**)        | GitHub `SheruShafiq/Counterstance`. Mac: `~/Documents/DEV_Personal/Counterstance`. PC: clone it as `Counterstance` (the old `D:\code\MeProjects\Counterstance3D_Opus5.5_Test` folder is retired; see "One project" below)                                                                                                        |
+| The game (**the one project**)        | GitHub `SheruShafiq/Counterstance`. Mac (since 2026-10-15): `~/Documents/CODE/Counterstance`. PC: clone it as `Counterstance` (the old `D:\code\MeProjects\Counterstance3D_Opus5.5_Test` folder is retired; see "One project" below)                                                                                                        |
 | GitHub                                | `SheruShafiq/Counterstance` (branch `main`)                                                                                                              |
 | Live build                            | **https://counterstance.vercel.app**. Vercel project "counterstance" auto-deploys `main`: **a push is a deploy.**                                        |
 | The older 2D build (retired)          | `D:\code\MeProjects\Counterstance_Opus5.5_Test` on the PC: reference only, never worked in                                                                                                          |
@@ -24,7 +24,7 @@ Moved from BOARD.md §0 on 2026-10-05.
 - **Retired:** `Counterstance3D_Opus5.5_Test` (the PC's prototype of this iteration), `Counterstance_Opus5.5_Test` (the 2D build), the old single-file builds in Downloads, and June's movement design docs (in `docs/archive/older-iterations/`).
 - **Code sessions** on the Mac are filed under the sidebar group "Counterstance".
 
-**Project_0** (the canon, private; AGENTS rule 14): GitHub `SheruShafiq/project_0` (private); on the Mac `~/Documents/DEV_Personal/Project_0`, on the PC `D:\code\MeProjects\project_0`. Its whole story is in `docs/PROJECT0.md`.
+**Project_0** (the canon, private; AGENTS rule 14): GitHub `SheruShafiq/project_0` (private); not cloned on the new Mac (2026-10-16; its canon is `docs/PROJECT0.md`), on the PC `D:\code\MeProjects\project_0`. Its whole story is in `docs/PROJECT0.md`.
 
 ## Research before you design
 
@@ -59,18 +59,16 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
    - For long patches, write the script to a file, then run it; bash heredocs with nested quotes break.
    - Git's LF→CRLF warnings are harmless.
 4. **Check syntax:** `node --check js/<file>.js` for every file you touched.
-5. **Test in the harness** (§8) with numbers: damage dealt, distances, heights over time, state sequences, `__errs` empty. For visual changes, capture frames and look at them.
+5. **Test in the harness** (`docs/guide/testing.md`) with numbers: damage dealt, distances, heights over time, state sequences, `__errs` empty. For visual changes, capture frames and look at them.
    - **Then run `node dev/check.mjs`** (about 30 s on the Mac, headless, docs/guide/testing.md). It must pass before a push. A `baseline` warning means a number the checks track has moved more than 15%: say so in the report, and if the user approves the change, save a new baseline (`--save-baseline`).
    - **When you fix a bug, add a check for it** in `dev/checks.js`, so it stays fixed.
-6. **Document it** (§10), including **what you did not check**.
-   - **Clean up once the user settles** (the user, 2026-10-03: "there's alot of testing logic still in the game, like switching versions of the dragon etc when we have clealry settled on one already"). When the user approves one version of something, the next pass removes the others: the losing code paths, their A/B toggles and settings rows, their sounds, their debug keys, and the "try both" lines in the docs. Settings the user wants as choices stay (Classic sounds, the level 3 press mode); test scaffolding goes. Say in the CHANGELOG what was removed. BOARD.md's "Still to be settled" line lists every A/B switch left in the game.
+6. **Document it** (AGENTS §6), including **what you did not check**.
+   - **Clean up once the user settles** (the user, 2026-10-03: "there's alot of testing logic still in the game, like switching versions of the dragon etc when we have clealry settled on one already"). When the user approves one version of something, the next pass removes the others: the losing code paths, their A/B toggles and settings rows, their sounds, their debug keys, and the "try both" lines in the docs. Settings the user wants as choices stay (Classic sounds, the level 3 press mode); test scaffolding goes. Say in the commit message what was removed. BOARD.md's "Still to be settled" line lists every A/B switch left in the game.
 7. **Build, commit, push:**
 
    ```
-   node tools/build.mjs
-   git add <the files you changed> dist/counterstance.html
-   git commit -m "..."
-   git push origin main
+   node dev/tools/resync.mjs
+   node dev/tools/safe-commit.mjs --msg <file> --check --push <paths>
    ```
 
    **Read `git status` before you stage** (2026-10-06, the user: "my work is your work, your work is my work": their notes and songs get committed too; ask only when something looks unfinished or private). The history: other sessions once worked in the same folder, and `-A` swept their files into a commit. On 2026-10-01 it committed the `music/` songs, which the live site then served publicly until `.vercelignore` blocked them. Anything that isn't the game must also be in `.vercelignore`.
@@ -133,5 +131,5 @@ where we are, what they can try, what you need from them.
 - **Handing work over:** write the brief on the card in BOARD.md (the user's words, what to build, which files are yours and which aren't, what "done" means). The old Codex briefs are in `docs/archive/tasks/`.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
 - **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
-- **Pushing:** `git pull --rebase` onto `main`, run `node dev/check.mjs` again, then push. Never `git add -A`, never force-push `main`.
+- **Pushing:** only through `node dev/tools/safe-commit.mjs` after `node dev/tools/resync.mjs` (AGENTS §4.7; the git door blocks the rest). Never `git add -A`, never force-push `main`.
 - **Worktrees and machines:** don't leave uncommitted work behind, and don't park it on a branch: commit it to `main` behind a flag, or discard it and say so. (2026-10-05: `pose-polish` and `heroes-models-pass`, both "saved before a machine reset" on 10-04, sat unmerged; the user found Clyde's new hair missing from the game.)

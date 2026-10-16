@@ -14,7 +14,7 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 | [OPEN] | The decline: the honeymoon trade fades; the poor stay, living on cheap repaired tech | LORE 1, 11 |
 | 7735-09-14 | Clyde and Vee born in Tombaugh the same night, across one street: Vee 02:51, Clyde 03:12 (the user, 2026-10-12) | |
 | [OPEN] | Humanity begins its first gate out of the solar system at Pluto, powered by the plant | [AGREED] |
-| [OPEN] | The aliens see the gate as the line humanity must not cross. A human sells them the implant maker's private signing key, for money. Their agent arrives as the town's priest | [AGREED] |
+| [OPEN] | The aliens see the gate as the line humanity must not cross. A human sells them the implant maker's private signing key, for two tickets off Pluto (Storyboard, STORY Agreed 28). Their agent arrives as the town's priest | [AGREED] |
 | Before the wedding | The priest is already in place; he marries Clyde and Vee | LORE |
 
 ## Counterstance (about 7755) [AGREED]
@@ -26,7 +26,7 @@ One line per event, oldest first. **[AGREED]** the user decided it; **[P0]** fro
 | Day 2 18:17 | The first wave on the clock, led by Hal; the console smashed; the military module taken |
 | Day 2 20:40-23:59 | Clyde slots the module; the update is signed with the regional key; quarantine; "no anomaly" |
 | Day 3 00:17 | Noor's drones through the roof; the oath parries while Vee is out cold; the flight |
-| Day 3 01:40-13:00 | Inside the Heart's outer works; the icy Playground; the mesh ripple; Rafe and the export log; the port, Rafe turns at 12:17; the plan for the hub |
+| Day 3 01:40-13:00 | Inside the Heart's outer works; the ruins Playground (the old honeymoon strip, STORY Agreed 36); the mesh ripple; Rafe and the export log; the port, Rafe turns at 12:17; the plan for the hub |
 | Day 3 afternoon → [OPEN] | The road through their customers; Clyde taken; the duel |
 | The end | The chapel: aliens revealed. Vee cuts the reactor open. Half of Pluto and the gate destroyed; Vee dies |
 

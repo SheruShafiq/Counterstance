@@ -1,6 +1,6 @@
 ---
 name: commit-through-private-index
-description: Counterstance has several sessions in one checkout sharing one git index; stage and commit through GIT_INDEX_FILE or your staged files get committed (or dropped) by someone else
+description: Counterstance sessions share one checkout and index; commit only through dev/tools/safe-commit.mjs (hook-enforced); land shared-doc edits fast, others sweep them in
 metadata:
   node_type: memory
   type: feedback
@@ -8,7 +8,11 @@ metadata:
   modified: 2026-10-13T10:53:19.772Z
 ---
 
-On 2026-10-13 my Graphics commit (20cfa4b) went out with only BOARD.md: between my `git add` and my `git commit`, other sessions' commits took some of my staged files (gfx.js rode in 4afa377) and left others out, and my commit 8d81fd1 carried another session's touch.js/util.js. The live site had half a feature for hours.
+**The rule (AGENTS §4.7, enforced by `.claude/hooks/git-door.mjs` since 2026-10-15):** `node dev/tools/resync.mjs`, then `node dev/tools/safe-commit.mjs --msg <file> [--check] --push <paths> [path=file ...]`. The hook blocks add, commit, reset, commit-tree and update-ref from a session's shell, so the manual GIT_INDEX_FILE recipes below are history: they explain why the door exists, never how to commit.
+
+**Still true:** another session's safe-commit sweeps in whatever is on disk in the files it names (2026-10-16: my BOARD.md cleanup went out inside the music session's 80ca786), so land a shared-doc change quickly; re-read a shared doc from disk right before editing it; take the next FB number from the file, never from memory; never truncate a shared file before its new content is built; `git -c core.fsmonitor=false status -s <paths>` before trusting a clean status. Browser slots scale with the hardware (dev/headless.mjs).
+
+**History:** On 2026-10-13 my Graphics commit (20cfa4b) went out with only BOARD.md: between my `git add` and my `git commit`, other sessions' commits took some of my staged files (gfx.js rode in 4afa377) and left others out, and my commit 8d81fd1 carried another session's touch.js/util.js. The live site had half a feature for hours.
 
 **Why:** every Claude session (and Codex) on this machine works in the same checkout, so they share .git/index; `git add` then `git commit` minutes later is a race.
 

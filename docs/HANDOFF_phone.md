@@ -48,10 +48,9 @@ The user: "Iam hoping, assuming, praying that you have already adressed these ..
 3. **The first screen a stranger sees is a wall of text about shaders.** "Prepare shaders at launch?" has opened every first visit
    since 77eca7c (2026-10-13, 13:45). The user asked for it in FB-650: "do it once when the game is fist started and even then don't
    force it, let user know what the up and downsides are ... always have it as an option in the menu with a performance warning next
-   to it". It isn't the cause of the 10-12 comments, because that build didn't have it. **PITCH it, don't just change it** (it's
-   their call): keep their choice but move it off the first screen (the first pause, or one line on the title), and prepare behind
-   the title's intro by default.
-4. **A first visit can't skip the intro.** In js/title.js:549, `skip()` returns unless the title was seen. That leaves pull 16 s +
+   to it". It isn't the cause of the 10-12 comments, because that build didn't have it. **Built 2026-10-14 (FB-749):** no shader question on the first screen;
+   the choice stays in Settings → Graphics with its warning. Only the iPhone check is open (TO_TEST).
+4. **A first visit can't skip the intro.** In js/title.js the first-visit gate (`!force && !seen.get()`, ~line 588) keeps `skip()` from working. That leaves pull 16 s +
    hold 9 s + fly 8 s = 33 s after "Tap to start", with nothing saying it's a cinematic. This matches "the intro felt a little long
    and wasn't sure if I was supposed to be doing something". title.js is the title thread's (§4); they were told at 11:00 and said
    they'd pass it on to the user. Also, the title's clock clamps dt at 0.05 s, so under SwiftShader the intro stretches: use `SEEN=1`
@@ -63,8 +62,8 @@ The user: "Iam hoping, assuming, praying that you have already adressed these ..
    `document.getElementById('m-story').click()` (that build has no routes), then `stick`.
 6. **Production threw "TypeError: Descent.prepare is not a function" on every title visit.** 5b25d45 swept another session's line.
    The title thread fixed it in 5deb004 and 019c4d8.
-7. **Real iOS Safari isn't testable on this Mac yet.** Xcode-beta is installed, but `xcrun simctl list runtimes` is empty: no iOS
-   simulator runtime. It's a several-GB download from Apple, with 25 GB free, so **ask the user first**. With it, the iOS Simulator
+7. **Real iOS Safari isn't testable on this Mac yet.** **Since 2026-10-16 it is:** the iOS 27 runtime is installed (`xcrun simctl list runtimes`)
+   and sessions have the iOS Simulator tool. With it, the iOS Simulator
    tool can open the live URL in real Mobile Safari and drag with `touch_path`. Playwright's WebKit can tap
    (`touchscreen.tap`) but not drag.
 
@@ -84,7 +83,7 @@ e. **In-app browsers' bottom toolbars covering the bottom of the view.** Probabl
 
 ### The plan I was about to carry out, in order
 
-1. **FIX (production, it's a bug):**
+1. **FIX (production, it's a bug): built** (js/touch.js; the `stickNeverStuck` check):
    - in the stick's `pointerdown`, create the stick first and play the sound after, in a try/catch;
    - reset the stick on `touchend` and `touchcancel`, and on `blur` and `visibilitychange` (bug 239014);
    - while playing, block the edge swipe only within 24 px of the left and right edges (`touchstart`, `passive: false`).
@@ -95,7 +94,7 @@ e. **In-app browsers' bottom toolbars covering the bottom of the view.** Probabl
      [inapp-spy](https://npmjs.com/package/inapp-spy) keeps a list): "You're in Instagram's browser: ⋯ → Open in browser". Research
      each app's exact wording first ([link.boo's TikTok guide](https://link.boo/guides/tiktok-in-app-browser)). The shader question
      must never sit over this screen.
-   - Better, localhost first and the user's pick: **"Play upright"**, a real portrait layout:
+   - **Built on localhost 2026-10-14** (TO_TEST, "Upright"): **"Play upright"**, a real portrait layout:
      - the stick bottom-left and the action cluster bottom-right, the HUD a strip at the top;
      - the camera's vertical FOV raised so the horizontal view stays about 60°;
      - the touch layouts in `TOUCH_LAYOUT` (touch.js) gain a portrait variant.
@@ -138,8 +137,7 @@ e. **In-app browsers' bottom toolbars covering the bottom of the view.** Probabl
   - **Q158 and Q159:** own it. Q158 relayed the outside LLM reviews' ideas without saying so; Q159 was raised at the wrong moment.
   - **CS-144:** BOARD now says it's published (FB-715).
   - **The schemes:** "respectively" was read as Clyde on PUBG/Fortnite and Vee on Genshin; either can swap.
-  - **Q161, still open:** Clyde's meteor on an empty gun buys each shell with 4 Weight, now shown as gold "-4". Keep that, or stop
-    the blasts on an empty magazine?
+  - **Q161, answered 2026-10-14 (FB-751):** the blasts stop on an empty magazine (a dry click; js/heavy.js).
   - **What to try:** BOARD §4 and docs/TO_TEST.md.
   - **Not checked:** audio in real iOS Safari; the feel of everything.
 - **The impact system (FB-720, the user: "I asked for impact on ground you made one decal design and have been hammering it
@@ -149,7 +147,7 @@ e. **In-app browsers' bottom toolbars covering the bottom of the view.** Probabl
   - the same idea for movement: wall-run and climbing from generic surface queries, so every surface works.
 
   First read what exists: the `townImpact` and `townArchitecture` checks (wall seams, surface scars, a floor hole). Codex's CS-234
-  branch experiments with environmental reactions; it's temporary and never merged, and the system itself is Claude's on `main`.
+  branch experiments with environmental reactions; merged to `main` 2026-10-15 at the user's word, default-off (CS-234); the branch is retired.
 - **Log the new feedback** (AGENTS §1.2): the strangers' two comments and the user's message of 2026-10-14 (§1) have no FB rows yet in
   docs/FEEDBACK.md. Another session had uncommitted edits in that file at 11:15, so add the rows with care.
 - **The phone's menus:** handed to the session "Obsolete settings cleanup" (§4). Their b004989 already presents the settings and menus.
@@ -167,7 +165,7 @@ e. **In-app browsers' bottom toolbars covering the bottom of the view.** Probabl
 | Intro cutscene aliasing and light artifacts | the title and the intro (title.js, CS-202) | Told about the 33 s unskippable first intro and the strangers' words |
 | Story Mode | descent.js, prologue.js (CS-030); Q156 (teen Clyde's basic level-one shotgun) is theirs | |
 | Headless browser dock clutter, Headless browser optimization | dev/headless.mjs, dev/tools/*.mjs, check.mjs, the browser-door hook (uncommitted, in progress) | Don't edit those files under them |
-| Codex | the `codex/embodied-combat` branch (CS-234) | Never merged |
+| Codex | CS-234 on `main`, developer-only, default-off | Merged 2026-10-15; the branch is retired |
 
 ## 5. How to use the probe
 

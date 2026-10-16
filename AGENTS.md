@@ -64,15 +64,15 @@ The user set each of these. They are not style preferences.
 | # | Rule | Notes |
 |---|---|---|
 | 1 | **One parry.** Pressed or carried by the Wall: one code path, sound, look, freeze and animation family | "Just another parry, happening right after the other". Texture comes from the blow's weight |
-| 2 | **No slow motion on a parry or the Wall, ever.** A parry's freeze is capped at **55 ms** | Heavy parries are sold by a deeper blackout, light and camera. (Whether the cap covers every freeze, kills included, is QUESTIONS 139) |
+| 2 | **No slow motion on a parry or the Wall, ever.** A parry's freeze is capped at **55 ms** | Heavy parries are sold by a deeper blackout, light and camera. (Whether the cap covers every freeze, kills included, is an A/B: Try options → The freeze on a hit, 2026-10-15) |
 | 3 | **Every parry cuts the world's light** (lights out, welding sparks); the sound is Ashina's struck-steel ring | The signature of the game. How dark and for how long is a setting per hero, and **Clyde's parries keep the lights on by default** (the user, 2026-10-08: "no darkness on Clyde parrying, but yeah darkness on Vee") |
 | 4 | **Slow motion only in solo.** In co-op (`Time.coop`) use alternatives | Two players can't share a slowed clock |
-| 5 | **The camera never turns by itself.** Offsets, lag, zoom, shake and composed shots that glide back are fine; changing the player's yaw is not | (The touch "Camera follows you" assist does turn it: QUESTIONS 140) |
+| 5 | **The camera never turns by itself.** Offsets, lag, zoom, shake and composed shots that glide back are fine; changing the player's yaw is not | (The touch "Camera follows you" assist does turn it: Q140, closed undecided, archive QUESTIONS (docs/archive/QUESTIONS_to_2026-10-13.md)) |
 | 6 | **Everything is player driven.** No cutscene Counters, no taking the controller away, no quantising a player action to a beat | The finale is the only scripted exception (not built). **In the story's scenes the story comes first** (2026-10-12: "telling a better story always takes priority"): a watched moment where the scene is better for it |
 | 7 | **Perceived speed and impact over simulation.** The standard is Arifumi Imai's Attack on Titan action; the visual north star is ufotable (Fate HF II, Demon Slayer); poses are stylised samurai katana work | |
 | 8 | **Standard frame rate.** No anime "on twos" | "We aren't trying to make an anime here" |
-| 9 | **A unique sound for every action**, all synthesized in code (`Sound.say('blink')`; one set, Classic). No third-party or recorded sounds. A new sound gets a level trim measured against what it replaces | "I rely on you for all content generation" |
-| 10 | **Every effect gets a setting** (a toggle or a scale), and **phones must perform** (the target: 120 fps on an iPhone 15 Pro; whether a web app can is QUESTIONS 141) | `docs/guide/architecture.md`, "Performance and settings" |
+| 9 | **A unique sound for every action**, all synthesized in code (`Sound.say('blink')`; one set, Classic). No third-party or recorded sound effects. **Music is the exception since 2026-10-14:** scores in code, rendered with sampled and synthesized instruments (FB-754, `docs/guide/music.md`). A new sound gets a level trim measured against what it replaces | "I rely on you for all content generation" |
+| 10 | **Every effect gets a setting** (a toggle or a scale), and **phones must perform** (the target: 120 fps on an iPhone 15 Pro; the user saw 120 in Safari 2026-10-05, Q141; a measured number per build is CS-139) | `docs/guide/architecture.md`, "Performance and settings" |
 | 11 | **Co-op first.** Design every system for two players from the start | "My wife will kill me if it isn't" |
 | 12 | **Never remove or dull something the user approved** (the digest lists them; BOARD.md §5 has their words) | Regressions cost the most trust |
 | 13 | **Multi-agent workflows when the user wants them;** small passes stay single-agent. **Opus 5.5 orchestrates, every subagent is Haiku: no exceptions** (2026-10-13). Enforced: `.claude/settings.json` (Opus the model, Haiku the subagent default) and the hook `.claude/hooks/subagent-model.mjs`, which blocks forks and any other model | "I want the agent to have free hand ... even if at cost of intensive time and tokens" (2026-10-06). Workflow agents never commit, push or branch: the lead reviews and commits |
@@ -136,7 +136,7 @@ The game's look hides flaws ("makes the animations look WAY better than they are
 | a body or an outfit | `node dev/tools/run.mjs dev/scenarios/model-sheet.js --arg hero=vee` | ~10 s |
 | an effect | `node dev/tools/run.mjs dev/scenarios/fx-booth.js --arg fx=heavy` | ~5 s |
 | the look of a frame | `node dev/tools/frame-metrics.mjs dev/shots/<file>.png` | instant |
-| a sound | `node dev/lab/report.mjs sound "Sound.parry({})"` (LUFS, the start at 1 ms, a spectrogram); `... mask "hit"` (heard in a fight? on a phone?) | ~2 s |
+| a sound | `node dev/lab/report.mjs sound "Sound.parry({})"` (LUFS, the start at 1 ms, a spectrogram); `... mask "hit"` (heard in a fight? on a phone? `mask`, `bed`, `sheet` and `levels` need rewiring since CS-228 went: testing.md) | ~2 s |
 | a gait, a stance, a jump (procedural moves) | `node dev/tools/run.mjs dev/scenarios/moves.js --arg hero=clyde --arg xray=1` (sticks of live play from the side, the front and above, the feet's trails; frames of each move) | ~30 s |
 | the camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | ~10 s |
 | the phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | ~5 s |
