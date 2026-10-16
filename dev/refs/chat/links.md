@@ -28,3 +28,4 @@ Kept by dev/tools/preserve.mjs from each machine's transcripts; `--links` downlo
 - file /var/folders/nr/9vzpczl91h51fj61_bh2rhvw0000gn/T/TemporaryItems/NSIRD_screencaptureui_R4nQ2b/Screen Recording 2026-10-09 at 19.47.00.mov · gone on mac-3.home
 - file /Users/sheru/Downloads/How The Solar System Moves In Space 🤯.mp4 · still here on mac-3.home
 - file /Users/sheru/Downloads/How The Solar System Moves through Space.mp4 · still here on mac-3.home
+- https://x.com/geodraws_art/status/2111106847302455602 · 2026-10-16 17:07 · 8108008d · I found this clip on twitter to learn fx https://x.com/geodraws_art/status/2111106847302455602
