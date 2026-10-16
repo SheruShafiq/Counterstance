@@ -567,7 +567,9 @@ class Figure {
     const gy = World.groundAt(ent.x, ent.z, ent.y + 0.2);
     const hgt = Math.max(0, ent.y - gy);
     this.shadow.position.set(ent.x, gy + 0.02, ent.z); this.shadow.scale.setScalar(s * (1 - Math.min(0.7, hgt * 0.15)));
-    this.shadow.material.opacity = 0.45 * (1 - Math.min(0.9, hgt * 0.2));
+    // (off by default since 2026-10-16, the user: "get rid of that weird rounded shadow underneath her? Messes with your analyzation and it
+    // doesnt even look that good in game"; Settings → Graphics → Ground shadow keeps it for reading where a jump lands)
+    this.shadow.material.opacity = typeof Settings !== 'undefined' && Settings.get('groundShadow') ? 0.45 * (1 - Math.min(0.9, hgt * 0.2)) : 0;
     // afterimage segments
     if (!this.segs) this.segs = [[new V3(), new V3(), r.torsoW * 0.8], [new V3(), new V3(), r.ua], [new V3(), new V3(), r.fa], [new V3(), new V3(), r.ua], [new V3(), new V3(), r.fa], [new V3(), new V3(), r.th], [new V3(), new V3(), r.sh], [new V3(), new V3(), r.th], [new V3(), new V3(), r.sh], [new V3(), new V3(), b.headR * 0.9], [new V3(), new V3(), 0.012]];
     const S = this.segs;

@@ -161,9 +161,13 @@
     back(b) {
       // (as the model viewer does, js/viewer.js: R.render shows R.world and sets the bloom every frame, so both are swapped for stand-ins)
       const s = this._sv || (this._sv = {});
-      if (s.world) { R.world = s.world; R.world.visible = true; R.bg.copy(s.bg); World.fogDensity = s.fog; R.scene.overrideMaterial = null; if (s.bloom) { R.bloom = s.bloom; R.bloom.enabled = true; } this._sv = {}; }
+      if (s.world) { R.world = s.world; R.world.visible = true; R.bg.copy(s.bg); World.fogDensity = s.fog; R.scene.overrideMaterial = null; if (s.bloom) { R.bloom = s.bloom; R.bloom.enabled = true; } for (const m of s.shadows || []) m.visible = true; this._sv = {}; }
       if (!b || b === 'night') return;
-      const t = this._sv; t.world = R.world; t.world.visible = false; R.world = new THREE.Object3D(); t.bg = R.bg.clone(); t.fog = World.fogDensity; World.fogDensity = 0;
+      const t = this._sv; t.world = R.world; t.world.visible = false;
+      // the bodies' ground discs (rig.js Figure.shadow): drawn black over everything they're a puddle under the feet that reads as body; off
+      // in game since 2026-10-16 unless the setting is on, and never in a sheet
+      const figs = [...Object.values(Player.figs || {}), ...Enemies.list.map((e) => e.fig)].filter((f) => f && f.shadow && f.shadow.visible);
+      t.shadows = figs.map((f) => f.shadow); for (const m of t.shadows) m.visible = false; R.world = new THREE.Object3D(); t.bg = R.bg.clone(); t.fog = World.fogDensity; World.fogDensity = 0;
       if (b === 'grey') R.bg.set('#3c3d44');
       else { R.bg.set('#ffffff'); R.scene.overrideMaterial = this.black || (this.black = new THREE.MeshBasicMaterial({ color: 0x000000 })); t.bloom = R.bloom; t.bloom.enabled = false; R.bloom = { enabled: true }; }
     },

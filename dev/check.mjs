@@ -11,7 +11,7 @@
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
 // runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
 import { execFileSync } from 'child_process';
-import { open, ENGINE, SLACK, browserBudget } from './headless.mjs';
+import { open, ENGINE, SLACK } from './headless.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -165,14 +165,14 @@ try {
 
 // 3b6. one browser door (the user, 2026-10-14: "the mouse hijack, the lag, the audio and now making my dock look insane"): every
 // dev tool and script that launches a browser gets Playwright from dev/headless.mjs's playwright(), which makes it headless, muted,
-// out of the Dock, queued and backstage while the user is at the Mac; the hook .claude/hooks/browser-door.mjs refuses an agent's
+// out of the Dock (no longer queued or backstage: 2026-10-16); the hook .claude/hooks/browser-door.mjs refuses an agent's
 // other doors, and its cases (dev/hook-tests/browser-door.mjs) run here so a loosened rule or a new false alarm shows.
 // (dev/audit-2026-10-05 and dev/trailer/evolution are history: the hook blocks them as they stand)
 { const direct = /(\bfrom\s*|\(\s*)['"`](playwright|playwright-core|puppeteer)(\/[^'"`]*)?['"`]|['"`]node_modules['"`]\s*,\s*['"`](playwright|playwright-core|puppeteer)['"`]/;
   const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? (/^(audit-2026-10-05|evolution|node_modules|shots|scenarios)$/.test(e.name) ? [] : walk(path.join(d, e.name))) : /\.(mjs|cjs)$/.test(e.name) ? [path.join(d, e.name)] : []);
   const bad = walk(path.join(ROOT, 'dev')).filter((f) => !f.endsWith(path.join('dev', 'headless.mjs'))).filter((f) => { const t = fs.readFileSync(f, 'utf8'); return direct.test(t) && /\.launch\(|\bconnect\(/.test(t); }).map((f) => path.relative(ROOT, f));
   let hook = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'browser-door.mjs')], { stdio: 'pipe' }); } catch (e) { hook = String(e.stdout).trim().split('\n').slice(-2).join(' · '); }
-  say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : `every tool's browser goes through dev/headless.mjs; the hook's cases hold; this machine's budget: ${browserBudget()} at once`); }
+  say(!bad.length && !hook, 'browser door', bad.length ? `launches a browser outside dev/headless.mjs (use its playwright()): ${bad.join(', ')}` : hook ? `the hook's cases: ${hook} · node dev/hook-tests/browser-door.mjs` : `every tool's browser goes through dev/headless.mjs; the hook's cases hold; no queue (2026-10-16)`); }
 
 // 3b7. preserve's reach (dev/hook-tests/preserve.mjs, 2026-10-15): the machine move had to gather by hand what dev/tools/preserve.mjs couldn't see
 // (the clips folder, a Photos original a chat named, a github link, Codex's chats); a made-up home folder holds one of each, plus what it must leave alone.
