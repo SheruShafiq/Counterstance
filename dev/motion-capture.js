@@ -31,7 +31,7 @@ export function startMotionCapture({ maxFrames = 1800, maxActors = 4 } = {}) {
       authoredPose: { ...e.anim.pose }, gameplayJoints: joints(e.J), visualPose: { ...visual }, visualJoints: joints(J),
       figureMatrixWorld: f ? [...f.matrixWorld.elements] : null,
       support: applied ? { foot: s.foot, weight: s.support, anchor: xyz(s.anchor), error: s.contactError } : null,
-      contact: applied && c ? { target: id(c.target), applied: c.applied, predictedGap: c.gap, bindAge: c.bindAge } : null,
+      contact: applied && c ? { target: id(c.target), bindTarget: id(c.bindTarget), applied: c.applied, predictedGap: c.gap, bindAge: c.bindAge } : null,
       freeze: { local: e.frozenT || 0, parryWindow: e.parryWin || 0 }, visualLayer: applied };
   };
   function wrapped(...args) {
@@ -40,7 +40,9 @@ export function startMotionCapture({ maxFrames = 1800, maxActors = 4 } = {}) {
     if (frames.length >= maxFrames) { session.droppedFrames++; return value; }
     try {
       const candidates = Enemies.list.filter(e => e.anim && e.J && e.fig);
-      candidates.sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z));
+      // Keep the actual contact partner ahead of nearer bystanders, within the same actor budget.
+      const contact = Embodied.on(Player) ? Player.embodied?.contact : null, target = contact?.bindTarget || contact?.target;
+      candidates.sort((a, b) => (a === target ? -1 : b === target ? 1 : Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z)));
       session.omittedActors += Math.max(0, candidates.length - (maxActors - 1));
       const actors = [Player, ...candidates.slice(0, maxActors - 1)].map(actor);
       frames.push({ frame: frames.length, label: session.label, section: session.section, realTime: Time.real, heroTime: Player.time,

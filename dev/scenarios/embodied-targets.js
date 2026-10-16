@@ -19,7 +19,7 @@ function xray(label, front, target = foe) {
   g.globalAlpha = 1; g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(label, 10, 20); g.fillText('grey: authored  amber: corrected', 10, 40); window.__cells.push(c);
 }
 for (let i = 0; i < 40; i++) {
-  P.anim.update(1 / 120, P); solveRig(P, P.J); Embodied.step(P, 1 / 120);
+  P.anim.update(1 / 120, P); solveRig(P, P.J); Embodied.step(P, 1 / 120); Game.draw(0);
   if ([5, 11, 15, 20, 35].includes(i)) {
     result.probe.push({ ms: (i + 1) * 1000 / 120, authoredGap: ContactRig.surface(P.J, foe), visualGap: ContactRig.surface(Embodied.joints(P), foe), correction: P.embodied.contact.applied });
     xray(`${Math.round((i + 1) * 1000 / 120)} ms side`, false); xray(`${Math.round((i + 1) * 1000 / 120)} ms front`, true);

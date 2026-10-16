@@ -31,7 +31,7 @@ const Embodied = {
     s = e.embodied = { rev: this.rev, anim: e.anim, hero: e.hero, pose: basePose(), joints: newJoints(), work: { poleR: new V3(), hL: new V3(), poleL: new V3(), fR: new V3(), fL: new V3(), pkR: new V3(), pkL: new V3() }, hitPose: basePose(),
       force: new Float64Array(8), carry: new Float64Array(this.channels.length * 2), load: new Float64Array(this.channels.length), loadBase: new Float64Array(this.channels.length),
       x: e.x, y: e.y, z: e.z, vx: e.vx || 0, vz: e.vz || 0, clip: null, clipT: -1, proc: null, age: 9, hitAge: 9, braceAge: 9, contract: null, phase: 9,
-      contact: { attack: null, target: null, picked: false, offset: new V3(), spring: new Float64Array(10), bindYaw: 0, bindPitch: 0, applied: 0, gap: 0, bind: new V3(), bindOffset: new V3(), bindAge: 9, bindClip: null, bindOverlay: false },
+      contact: { attack: null, target: null, picked: false, offset: new V3(), spring: new Float64Array(10), bindYaw: 0, bindPitch: 0, applied: 0, gap: 0, bind: new V3(), bindOffset: new V3(), bindAge: 9, bindClip: null, bindOverlay: false, bindTarget: null, bindRoot: new V3(), bindOwnerRoot: new V3() },
       foot: '', anchor: new V3(), footYaw: 0, support: 0, active: false, began: false, maxCorrection: 0, contactError: 0 };
     copyPose(e.anim.pose, s.pose); return s;
   },
@@ -62,7 +62,7 @@ const Embodied = {
   pose(e) { const s = e.embodied; return this.on(e) && s && s.active && s.rev === this.rev ? s.pose : e.anim.pose; },
   joints(e) { const s = e.embodied; return this.on(e) && s && s.active && s.rev === this.rev ? s.joints : e.J; },
   step(e, dt) {
-    if (!this.on(e)) { if (e.embodied) e.embodied.active = false; return; }
+    if (!this.on(e)) { e.embodied = null; return; }
     let s = this.state(e);
     if (Math.hypot(e.x - s.x, e.y - s.y, e.z - s.z) > 3) { e.embodied = null; s = this.state(e); }
     const p = s.pose, a = e.anim, raw = a.pose, D = this.driven(), k = Variant.is('embodiedMotion', 'C') ? 1.55 : 1;
@@ -193,8 +193,14 @@ const ContactRig = {
     Animator.evalClip(clip, t, overlay ? a.ovStart : a.clipStart, this.predicted, overlay ? a.cvOv : a.cv);
     solveRig(P, this.predictedJ, this.predicted, s.work); return this.predictedJ;
   },
+  clearBind(c) {
+    c.bindTarget = null; c.bindClip = null; c.bindAge = 9; c.bindYaw = c.bindPitch = 0; c.bindOffset.set(0, 0, 0);
+    c.spring.fill(0);
+  },
   bind(P, threat) {
     this.parryActive = false;
+    // A new answer owns the wrist, even when it is a bullet or an unreachable sword (2026-10-16).
+    if (P.embodied) this.clearBind(P.embodied.contact);
     if (!Embodied.on(P) || !P.def.blade || !P.onGround || threat.kind !== 'melee' || !threat.src?.J || !threat.src.build?.blade) return;
     const s = Embodied.state(P), c = s.contact, a = P.anim, overlay = !!a.overlay, clip = overlay ? a.overlay : a.clip;
     if (!clip || Embodied.specialStates.has(P.state)) return;
@@ -212,6 +218,7 @@ const ContactRig = {
     if (gap > 0.5) return;
     c.bind.copy(this.axis); c.bindAge = 0; c.bindClip = clip; c.bindOverlay = overlay; c.bindYaw = yaw; c.bindPitch = pitch;
     c.bindOffset.subVectors(this.axis, this.blade).clampLength(0, 0.22);
+    c.bindTarget = threat.src; c.bindRoot.set(threat.src.x, threat.src.y, threat.src.z); c.bindOwnerRoot.set(P.x, P.y, P.z);
     this.parryPoint.copy(this.blade).add(c.bindOffset); this.parryActive = true;
   },
   eligible(P) { return P === Player && P.def.blade && P.onGround && P.state === 'attack' && P.attack && !P.attack.def.blunt && Embodied.contracts.has(P.anim.clip); },
@@ -219,7 +226,15 @@ const ContactRig = {
     const c = s.contact; c.applied = 0; c.gap = 0; c.bindAge += dt;
     const valid = !special && this.eligible(P), at = valid ? P.attack : null;
     if (at !== c.attack) { c.attack = at; c.target = null; c.picked = false; c.offset.set(0, 0, 0); }
-    const bind = !special && P === Player && P.def.blade && P.onGround && c.bindAge < 0.12 && (c.bindOverlay ? P.anim.overlay : P.anim.clip) === c.bindClip;
+    const foe = c.bindTarget;
+    const bind = !special && P === Player && P.def.blade && P.onGround && c.bindAge < 0.12 && (c.bindOverlay ? P.anim.overlay : P.anim.clip) === c.bindClip &&
+      foe && foe.alive !== false && !foe.dead && !foe.inBody?.() && Math.hypot(foe.x - c.bindRoot.x, foe.y - c.bindRoot.y, foe.z - c.bindRoot.z) < .6 &&
+      Math.hypot(P.x - c.bindOwnerRoot.x, P.y - c.bindOwnerRoot.y, P.z - c.bindOwnerRoot.z) < .6;
+    // Let the ordinary expiry decay through the spring; invalidated ownership must release immediately.
+    if (foe && !bind) {
+      if (c.bindAge >= .12) { c.bindTarget = null; c.bindClip = null; }
+      else this.clearBind(c);
+    }
     let weight = 0;
     if (valid) {
       const contract = Embodied.contracts.get(P.anim.clip), phase = P.anim.clipT, distance = phase - contract.contact;

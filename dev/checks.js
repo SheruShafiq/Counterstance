@@ -1378,6 +1378,15 @@ check('motionCapture', async () => {
     if (out.errors.length || !out.restored || Game.draw !== draw || capture.stop() !== out) bad.push('capture cleanup failed');
     capture = startMotionCapture({ maxFrames: 1 }); try { try { throw Error('scenario failed'); } finally { capture.stop(); } } catch (e) { if (e.message !== 'scenario failed') throw e; }
     if (Game.draw !== draw) bad.push('exception cleanup failed');
+    const foe = spawnDummy('ronin', 0, 2), nearer = spawnDummy('ronin', 0, .5); foe.animate(.1); nearer.animate(.1);
+    P.embodied.contact.bindTarget = foe; P.embodied.contact.bindAge = .02;
+    capture = startMotionCapture({ maxFrames: 1, maxActors: 2 }); Game.draw(0); const paired = capture.stop(), actors = paired.frames[0].actors;
+    if (actors.length !== 2 || actors[0].contact.bindTarget !== actors[1].id || actors[1].root[2] !== foe.z) bad.push('contact partner omitted for nearer bystander');
+    const { bladeGap, summarizeMotion } = await import('/dev/tools/motion-report.mjs');
+    const segment = { haR: [0, 0, 0], tip: [1, 0, 0] };
+    if (bladeGap(segment, { haR: [.5, -1, 0], tip: [.5, 1, 0] }) !== 0 || bladeGap(segment, { haR: [0, 1, 0], tip: [1, 1, 0] }) !== 1 || bladeGap(segment, null) !== null) bad.push('paired geometry incorrect');
+    const summary = summarizeMotion(paired); if (summary.contacts.length !== 1 || !summary.contacts[0].observed || !Number.isFinite(summary.contacts[0].visualGap)) bad.push('paired report missing');
+    paired.frames[0].actors.pop(); if (summarizeMotion(paired).contacts[0].visualGap !== null) bad.push('missing partner reported as zero gap');
   } finally { if (capture) capture.stop(); Variant.v = saved; Embodied.reset(); }
   return { ok: !bad.length, detail: bad.join(' · ') || 'full-precision separate pose/joint snapshots; no gameplay mutation; bounded recording; hooks restored' };
 });
@@ -1572,7 +1581,16 @@ check('embodiedContact', () => {
     P.anim.play(A.parryHeavy); const s = Embodied.state(P), J = ContactRig.sample(P, s, A.parryHeavy, .045);
     const opponent = { build: { blade: 1 }, J: { haR: J.haR.clone().add(new V3(.12, 0, 0)), tip: J.tip.clone().add(new V3(.12, 0, 0)) } };
     ContactRig.bind(P, { kind: 'melee', src: opponent }); need(ContactRig.parryActive && s.contact.bindOffset.length() <= .22, 'reachable parry did not bind');
-    ContactRig.bind(P, { kind: 'beam' }); need(!ContactRig.parryActive, 'non-melee reused old contact');
+    ContactRig.bind(P, { kind: 'beam' }); need(!ContactRig.parryActive && !s.contact.bindTarget && !s.contact.bindClip && s.contact.spring.every(v => v === 0), 'non-melee reused old contact');
+    // Bind lifetime follows its actual opponent, including teleports, death, cancellation and option changes.
+    Object.assign(opponent, { x: P.x, y: P.y, z: P.z, alive: true });
+    P.state = 'free'; P.attack = null;
+    const bind = () => { ContactRig.bind(P, { kind: 'melee', src: opponent }); need(ContactRig.parryActive, 'lifetime fixture did not bind'); };
+    bind(); Embodied.step(P, 1 / 120); need(s.contact.bindTarget === opponent, 'live contact lost its opponent');
+    opponent.x += 1; Embodied.step(P, 0); need(!s.contact.bindTarget && s.contact.spring.every(v => v === 0), 'departed opponent retained bind'); opponent.x -= 1;
+    bind(); opponent.alive = false; Embodied.step(P, 0); need(!s.contact.bindTarget, 'dead opponent retained bind'); opponent.alive = true;
+    bind(); P.anim.play(A.slash1); Embodied.step(P, 0); need(!s.contact.bindTarget, 'cancel retained parry bind'); P.anim.play(A.parryHeavy);
+    bind(); Variant.v.embodiedMotion = 'A'; Embodied.step(P, 0); Variant.v.embodiedMotion = 'B'; Embodied.step(P, 0); need(!P.embodied.contact.bindTarget, 'option toggle resurrected contact');
     out.rawGapCm = raw * 100; out.visualGapCm = visual * 100; out.maxCorrectionCm = correction * 100; out.bad = bad;
     return { ok: !bad.length, detail: JSON.stringify(out), data: out };
   } finally { Variant.v = saved; Embodied.reset(); }
