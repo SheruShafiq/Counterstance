@@ -260,6 +260,21 @@ check('determinism', () => {
 });
 
 
+// ── The fixed steps don't count float dust (2026-10-17, CS-234): the step accumulator (Game.acc) outlived every restart, and a frame's
+// 1/60 s came 1e-14 s short of two 1/120 steps, so the dust it carried decided whether a frame ran one step or two: two identical fights
+// parted by a centimetre, seemingly when Impact composition and Rubble contacts were on (found with dev/scenarios/embodied-leak.js; Today's
+// parted the same way). A fight starts with none left over, and a frame of 1/60 ± 1e-14 s is two steps, every frame, with nothing kept ──
+check('stepDust', () => {
+  const bad = []; fresh(); Game.acc = 0.004; Game.startPlayground(9); if (Game.acc !== 0) bad.push(`a fight began with ${Game.acc} s left over`);
+  __run(0.3);
+  for (const [dust, start] of [[-1e-14, 4.85e-15], [1e-14, 0], [-1e-14, 3.8e-12]]) {
+    Game.acc = start; let odd = 0;
+    for (let i = 0; i < 300; i++) { Game.tick(1 / 60 + dust); if (Perf.steps !== 2) odd++; }
+    if (odd || Game.acc !== 0) bad.push(`1/60 ${dust < 0 ? '-' : '+'} 1e-14 s from ${start}: ${odd} frames not two steps, ${Game.acc} s kept`);
+  }
+  return { ok: !bad.length, detail: bad.join(' · ') || 'a fight starts with no leftover time; 900 frames of 1/60 s ± 1e-14 s, two steps each, nothing kept' };
+});
+
 // ── A restart is a clean slate: after a fight, a fresh Playground holds the same plain values as the first time ────
 // (what the determinism check needs, and what a player restarting expects). Clocks that only ever run forward are left out.
 const CLOCKS = /^(time|real|game|lastT|acc|t|runT|waveT|deathT|now|rimT)$|At$|Until$|^last/; // (rimT: the real time of the rim's last render)

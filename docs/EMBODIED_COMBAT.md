@@ -1,6 +1,6 @@
 # Embodied combat — CS-234
 
-**2026-10-15 · CS-234 · owner: Codex, coordinated with Claude · main · in progress.**
+**2026-10-15 · CS-234 · owner: Codex, coordinated with Claude · main · in progress.** **Since 2026-10-17 (Q167, FB-939): Driven, Directed and By material are the defaults; Claude owns the rest (Codex is out of usage). Where this file says default-off, that is history.** The leak that held two of them back was the game loop's step accumulator, not this layer (BOARD CS-234; check `stepDust`; `dev/scenarios/embodied-leak.js` traces any two runs frame by frame and names the first value that parts).
 
 The user explicitly requested: “document your question and the things I need to test that you built properly, merge it with main ... and afterwards continue building the things on you list.” This supersedes the earlier branch-only instruction. It authorizes integration and continued development, **not approval of an unplayed option**. All three experiments stay default-off and require developer mode. The original branch history remains in Git; a normal clone of main contains the work.
 
