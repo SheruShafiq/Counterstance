@@ -2044,3 +2044,25 @@ check('godlike: the hero back at rest after every event', () => {
   } finally { hold('KeyE', false); if (Game.release) Game.endCounter(); Combat.debt = 0; }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : `${seen.length} events, her materials at rest after each (no hit flash, no held light, full world light)`) + errsOut() };
 });
+// "mid testing she suddenly became this godlike figure" (the user, 2026-10-17, FB row): Vee lit solid white in the Playground, and it
+// stayed. Not reproduced; her look is what her materials show with the parry's light held at ~7-10 beside her (or the hit flash held on):
+// dev/scenarios/godlike.js. Each event of Playground testing, then 1.5 s standing, and every material of hers is back at rest
+check('godlike: the hero back at rest after every event', () => {
+  const bad = [], seen = []; errs0();
+  const P = fresh(), at = (name) => { __run(1.5); const ms = P.fig.mats || [P.fig.mat], U = (k) => Math.max(...ms.map((m) => (m.uniforms[k] ? +m.uniforms[k].value : 0)));
+    const s = { hit: U('uHit'), flash: U('uFlashI'), lit: Math.min(...ms.map((m) => +m.uniforms.uLit.value)) }; seen.push(name);
+    if (s.hit > 0 || s.flash > 0.05 || s.lit < 0.99 || !Number.isFinite(s.flash)) bad.push(`${name}: hit ${s.hit} light ${s.flash.toFixed(2)} lit ${s.lit.toFixed(2)}`); };
+  const blow = () => P.takeHit({ dmg: 1, fx: P.x + 1, fz: P.z, friendly: true });
+  try {
+    P.setHero('vee', true); at('rest');
+    for (let i = 0; i < 20; i++) { PG.addWeight(); __run(0.02); } at('G x20');
+    FX.blackout(0.85); FX.keyLight(P.x, P.y + 1.3, P.z + 0.6, 2.1, '#fff2dc'); Time.freeze(0.055); at("a heavy parry's light");
+    blow(); __run(0.05); at('a blow taken');
+    hold('KeyE', true); __run(0.3); blow(); hold('KeyE', false); at('a gather broken');
+    { const e = spawnDummy('ronin', 0, 2, 1); face(e); for (let i = 0; i < 4 && e.alive; i++) { tap('Mouse0'); __run(0.25); } at('a kill'); }
+    Time.freeze(0.3); at('a freeze');
+    blow(); __run(1 / 60); P.setHero('clyde', true); __run(0.2); P.setHero('vee', true); at('a swap in the blink');
+    Combat.debt = 300; hold('KeyE', true); __run(1.2); hold('KeyE', false); __run(6); if (Game.release) Game.endCounter(); at('a Counter');
+  } finally { hold('KeyE', false); if (Game.release) Game.endCounter(); Combat.debt = 0; }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : `${seen.length} events, her materials at rest after each (no hit flash, no held light, full world light)`) + errsOut() };
+});

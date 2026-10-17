@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-17 (chat, through HQ): Vee lit white
+
+| ID | Feedback | Where it went |
+| --- | --- | --- |
+| FB-968 | "mid testing she suddenly became this godlike figure" (a screenshot: Vee's body and clothes lit grey-white, a glowing white rim, in the Playground at a movement station, The Star ready) | **not reproduced** 2026-10-18 (a bug, no card: the board is frozen): her look is what her materials show with the parry's light held at ~7-10 in its warm white beside her (a grey fill, a thick glowing rim, the ground lit), or the hit flash held on; every suspect tried by script (20 G presses, a parry's light, a blow, a gather broken, a kill, a freeze, a swap mid-blink, a Counter, and ~25 fuzzed fights at the dojo and all nine stations) leaves her at rest in 1.5 s. Pinned by the check 'godlike'; dev/scenarios/godlike.js. If it happens again: ` saves the moment, and a moment replays exactly |
+
 ## 2026-10-17 (chat, through HQ): the eyes (CS-190)
 
 | ID | Feedback | Where it went |
