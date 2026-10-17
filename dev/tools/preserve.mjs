@@ -25,10 +25,14 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+// The checkout this looks at: the real one even when this file runs from check.mjs's snapshot copy (CS_SNAPSHOT_OF; the snapshot leaves
+// dev/refs out, export-ignore, so from there every reference read as deleted and safe-commit's check failed on every commit, 2026-10-17),
+// and with the real index (safe-commit's private index has no stat cache: git would rehash every file).
+const ROOT = process.env.CS_SNAPSHOT_OF || path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2), dry = argv.includes('--dry'), links = argv.includes('--links');
 const session = argv.includes('--session') ? path.resolve(argv[argv.indexOf('--session') + 1]) : null; // (one chat: the Stop hook, .claude/hooks/capture-paste.mjs)
-const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 28 }).toString();
+const gitEnv = { ...process.env }; delete gitEnv.GIT_INDEX_FILE;
+const git = (...a) => execFileSync('git', ['-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 28, env: gitEnv }).toString();
 const sha256 = (buf) => crypto.createHash('sha256').update(buf).digest('hex');
 const blobSha1 = (buf) => crypto.createHash('sha1').update(`blob ${buf.length}\0`).update(buf).digest('hex');
 const WATCH = ['dev/refs', 'docs', 'dev/trailer/out', 'dev/music/out', 'handoff'];

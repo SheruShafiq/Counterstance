@@ -10,7 +10,8 @@ import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 
-const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const HERE = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'); // (the copy under test: check.mjs's snapshot, or the checkout)
+const ROOT = process.env.CS_SNAPSHOT_OF || HERE; // (the checkout preserve.mjs looks at, so the fixtures' project folder is named for it)
 const HOME = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'cs-preserve-home-')));
 process.on('exit', () => { try { fs.rmSync(HOME, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
 const put = (rel, data) => { const p = path.join(HOME, rel); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, data); return p; };
@@ -34,7 +35,10 @@ put('.codex/sessions/2026/10/15/rollout-2026-10-15T12-00-00-0the4f1x-0000-0000-0
   { type: 'session_meta', payload: { id: '0the4f1x-0000-0000-0000-000000000000', cwd: '/elsewhere' } },
   { type: 'response_item', payload: { type: 'message', role: 'user', content: [{ type: 'input_text', text: 'https://other-folder.fixture.test/no' }] } }));
 
-const run = (...a) => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'preserve.mjs'), '--dry', ...a], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME, USERPROFILE: HOME }, timeout: 120000 }); return (r.stdout || '') + (r.stderr || ''); };
+// (GIT_CONFIG_GLOBAL: the fixture HOME hid ~/.gitconfig, where Git LFS's filters live; under safe-commit's private index, which has no
+// stat cache, git rehashed every file in dev/refs without the clean filter and called all of them modified: the check failed on every
+// commit, 2026-10-17. The fixture HOME is for the chats; git's own config stays the real one.)
+const run = (...a) => { const r = spawnSync(process.execPath, [path.join(HERE, 'dev', 'tools', 'preserve.mjs'), '--dry', ...a], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, HOME, USERPROFILE: HOME, GIT_CONFIG_GLOBAL: process.env.GIT_CONFIG_GLOBAL || path.join(os.homedir(), '.gitconfig') }, timeout: 120000 }); return (r.stdout || '') + (r.stderr || ''); };
 const all = run(), one = run('--session', chat);
 const bad = [];
 const want = (out, what, re) => { if (!re.test(out)) bad.push(`missed ${what}`); };

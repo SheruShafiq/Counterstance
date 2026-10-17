@@ -72,7 +72,13 @@ for (let round = 0; round < 5; round++) {
   // after sat unpushed on the local main, resync refused to move past it, and the door closed the manual way out: 2026-10-15)
   const changed = G(['diff', '--cached', '--name-only', 'HEAD']).split('\n').filter(Boolean), stray = changed.filter((f) => !named(f));
   if (stray.length) { console.error(`NOT YOURS, nothing committed: ${stray.join(', ')} (paths the private index holds that you didn't name)`); process.exit(1); }
-  G(['commit', '-q', '-F', path.resolve(msg)]);
+  // The commit, atomically (2026-10-17): `git commit` writes the message to the repository's one COMMIT_EDITMSG and reads it back, so two
+  // sessions committing in the same minute swapped messages (9e12307 carried 687c18a's); and between the HEAD test above and the commit
+  // another session could still land. commit-tree reads the message straight from the file, and update-ref lands it only if HEAD is still
+  // `head` (a compare-and-swap); if not, the next round reads the new HEAD and checks the clash again.
+  const commitTree = G(['write-tree']), sha = execFileSync('git', ['commit-tree', commitTree, '-p', head, '-F', path.resolve(msg)], { cwd: ROOT }).toString().trim();
+  try { git(['update-ref', '-m', 'safe-commit: ' + path.basename(msg), 'refs/heads/main', sha, head]); }
+  catch (e) { console.log(`HEAD moved during the commit (${head.slice(0, 7)} → ${git(['rev-parse', 'HEAD']).slice(0, 7)}): again from the new HEAD`); continue; }
   git(['reset', '-q', '--', ...files, 'dist/counterstance.html', 'js/news.js']); // (the shared index back to HEAD for what this commit carried, the build's two included)
   const made = git(['rev-parse', '--short', 'HEAD']);
   console.log(`committed ${made}: ${changed.length} files`);

@@ -81,6 +81,11 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   (86cc33b); resync left the Mac's copy alone as "someone's work", and safe-commit committed it whole (232ca36), reverting the fix unseen.
   resync now merges origin's changes into a file with uncommitted edits (three ways; a clash gets git's markers and safe-commit refuses
   it), and `node dev/check.mjs` replays the case (`dev/hook-tests/resync.mjs`).
+- **Two commits in one minute swapped their messages** (2026-10-17): `git commit -F` copies the message into the repository's single
+  `.git/COMMIT_EDITMSG` and reads it back, so two sessions committing through safe-commit at the same moment gave 9e12307 the study's
+  message (01a1f01 carries the right one). safe-commit now makes the commit with `commit-tree` (the message read straight from the
+  session's own file) and lands it with `update-ref` against the HEAD it read (a compare-and-swap); a HEAD that moved sends it round again.
+  Anything two processes share through one file in `.git` is a race; the one door must not use it.
 - **A revert that resync undid** (2026-10-16): to take `dev/music/devil.mjs` back, a session wrote out an older committed version
   byte for byte; resync's step 3 ("a file whose content is exactly an older committed version is brought up to date") read it as a
   stale copy and put HEAD's back before safe-commit ran, so the "revert" commit (4f6b880) carried nothing. To revert, edit the file
