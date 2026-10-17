@@ -4,12 +4,15 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
-## 2026-10-17 (chat, through HQ): Vee's hair, more options (CS-208)
+## 2026-10-17 (chat, through HQ): Vee's animation pass played, and the trial rows (CS-238, CS-234)
 
 | # | Feedback | Status |
 |---|---|---|
-| FB-940 | "tell her hair session to give me some options to choose from. But I like the little upgrade he did, it looks nice." | **built** (CS-208): four more ideas beside Today's and Fuller (both untouched) in Try options → Vee → Her hair, localhost only: Whip (the samurai's high tail, one lock in a bound cuff), Swallowtail (the high tie forking into two long blades), Bound (low at the nape, wrapped in bindings to a brush), Crop (short, swept from a side part, points at the nape, one long blade past the jaw). Sheets in dev/refs/vee-hair/2026-10-17_*; TO_TEST "Vee's hair, four more" |
-| FB-941 | "I liked crop and fuller the most." | **done** (CS-208): Whip, Swallowtail and Bound deleted (code, rows, TO_TEST lines); the row is Today's, Fuller and Crop until the final pick; the two side by side from the play camera: dev/refs/vee-hair/2026-10-17_fuller_vs_crop_play.png |
+| FB-935 | "Vee's locomotion animations are getting better for sure, but her leg movements are goofy and feel like popeye, she's like slightly bouncing almost bouncing on each stride??" | **fixed at the cause** (CS-238): the hips' bob and flight under her run taken to near nothing, the legs' cycle kept (the Combat Gods standard 1: the torso and head hold one line); measured in the eye before and after |
+| FB-936 | "Also her hands are goodfily going back and forth... which doesnt look great..." | **fixed at the cause** (CS-238): the arms' pump under her run taken to near nothing; the hands hold where the grip puts them |
+| FB-937 | "Her movement in general feels extremely smooth so good work." | **noted**, kept |
+| FB-938 | "all of Vee's animation progress so far is approved and can go live." | **approved, live** (CS-238): the animation pass is her plain behaviour everywhere, production too; the Try options row and every path it gated off removed (BOARD §5) |
+| FB-939 | "The both heroes trial options, I can't tell much of a difference but overall the game feels good if I have them all toggeled on, so I guess approved? Body and contact on driven, and all the other new trial options also approved over today's variant." | **approved** (CS-234, Q167): the defaults now Driven, Directed, By material, Soft and floored; option A's code comes out when Codex's current pass on embodied.js lands |
 
 ## 2026-10-17 (chat): continue embodied combat (CS-234)
 

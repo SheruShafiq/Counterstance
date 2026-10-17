@@ -3304,8 +3304,7 @@ const Sound = (() => {
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
   const deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
-  // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
-  const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
+  // Vee's own are rendered ahead (her motion pass is live since 2026-10-17)
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
   // the takes rendered off the main thread: a Web Worker built from the kit's and the recipes' own source (DeepKit, Deep.recipes), so the
   // game's frames never pay for them (one take per idle moment left them ~20 s behind the start, with a hitch at each). Where a worker
@@ -3325,7 +3324,7 @@ const Sound = (() => {
   const deepRender = (recipe, take, o, done, fail) => { const w = deepWorker(); if (!w) return false; const id = ++deepJobN; deepJobs.set(id, { done, fail, rate: ctx.sampleRate }); w.postMessage({ id, recipe, take, o, rate: ctx.sampleRate }); return true; };
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;
-    for (const [name, D] of Object.entries(DEEP)) { const s = veeOn() || deepWant.has(name) ? 'own' : null; if (!s) continue;
+    for (const [name, D] of Object.entries(DEEP)) { const s = 'own';
       D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length + (deepPend.get(key) || 0) < V.n) deepQ.push({ key, recipe: D.own, o: V.o, take: i }); } }); }
     if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
     if (deepWorker()) { while (deepQ.length) { const j = deepQ.shift(); if (!Deep.DEFS[j.recipe]) continue; deepPend.set(j.key, (deepPend.get(j.key) || 0) + 1);
@@ -4745,18 +4744,11 @@ onmessage = (e) => { const m = e.data; if (m.init) { flags = m.flags; return; }
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // ONE PASS for Vee's animation (CS-238, 2026-10-15; the user: "there's alot of try options with regards to Vee and her animations, I need it
-    // all consolidated into a singular pass. It's getting exceedingly confusing with all the little improvements and options"): one switch
-    // for everything below marked pass (the motion pass, its sprint, dive and ink, the legs, the cut's weight, the fastest frame), and with her
-    // the body (Body and contact → Driven), the limbs' limits (on her body only) and calm trousers. Off: today's Vee, whatever was saved.
-    // Where the user never picked among a pass's choices, the pass picks (the sprint: skim; the dive: coil; the ink: in the air).
-    veePass: { dev: true, coop: true, name: 'Vee: the animation pass', short: 'Vee pass', group: 'vee', onSet: () => { if (typeof Embodied !== 'undefined') Embodied.reset(); },
-      opts: [['off', "Today's", 'Vee as she is today'], ['on', 'The pass', "everything for her animation in one: the sword at her hip and the motion pass's moves, legs that plant and push like Clyde's, wind-ups held before the cut, every freeze on the blade's fastest frame, the hips driving each cut, parries and hits she visibly takes, limbs that never fold past a body, trousers that flow without shaking"]] },
-    embodiedMotion: { dev: true, name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
+    embodiedMotion: { dev: true, def: 'D', name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
       opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot, running weight and force reactions; small wrist adjustments to nearby targets'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head'], ['D', 'Driven', 'Grounded, and the hips drive every cut (weight back in the wind-up, forward and down onto the front foot at contact, the pelvis turning before the chest), a parry and a hit big enough to see (the hips dip, the chest is knocked back, the head snaps), and feet that step instead of sliding']] },
-    embodiedImpact: { dev: true, name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
+    embodiedImpact: { dev: true, def: 'B', name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
       opts: [['A', "Today's", 'the approved effects and sound'], ['B', 'Directed', 'shared contact points for flashes and sound; narrow force accents; material sounds leave room for a parry']] },
-    embodiedMaterials: { dev: true, name: 'Rubble contacts', short: 'Rubble', group: 'both',
+    embodiedMaterials: { dev: true, def: 'B', name: 'Rubble contacts', short: 'Rubble', group: 'both',
       opts: [['A', "Today's", 'the current debris bounce'], ['B', 'By material', 'metal skips, wood slides, stone grips; fragments knock other pieces loose. Enable Directed for scrape and roll sounds']] },
     // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
     // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
@@ -4767,42 +4759,20 @@ const Variant = {
     // 2026-10-16 (the user: "I want you to improve Vee's hair, they look fine but Iam sure they can look much prettier"): the approved blade
     // tail beside a fuller one (dress.js VEE_HAIR.bladeB); developer-only until the user picks
     veeHair: { dev: true, name: 'Vee: her hair', short: 'Hair', group: 'vee', onSet: () => Variant.rebuild('vee'),
-      opts: [['A', "Today's", 'the blade tail as approved'], ['B', 'Fuller', 'the same high tie and arc, fuller: a mass that swells out of the tie and holds its width before it points, five locks fanning into a brush from behind, the tips curling softly out off her back, and the face locks fuller ribbons down to the collarbones'],
-        // 2026-10-17 (the user: "give me some options to choose from. But I like the little upgrade he did"; then, of four: "I liked crop and
-        // fuller the most"): one of the two becomes her hair
-        ['C', 'Crop', 'short and sharp, no tail: swept across from a side part, short points at the nape flicking out, one long blade down one side past her jaw']] },
+      opts: [['A', "Today's", 'the blade tail as approved'], ['B', 'Fuller', 'the same high tie and arc, fuller: a mass that swells out of the tie and holds its width before it points, five locks fanning into a brush from behind, the tips curling softly out off her back, and the face locks fuller ribbons down to the collarbones']] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
     freezeCap: { name: 'The freeze on a hit', short: 'Freeze', group: 'both',
       opts: [['A', "Today's", "only a parry's freeze is capped at 55 ms; a kill holds up to about 160 ms, the dive's landing up to 300 ms"], ['B', 'Every freeze 55 ms', "kills, landings and big hits hold no longer than a parry: 55 ms at most"]] },
-    // CS-207, 2026-10-09: Vee's motion pass (veemove.js; docs/VEE_MOTION.md, every move settled in the info dump): off by default until the
-    // user plays it (rule 15). The user: "Alright let's start building what we can in whatever order you think is best"
-    veeMotion: { pass: 'on', name: 'Vee: the motion pass', short: 'Motion', group: 'vee',
-      opts: [['off', 'Today\'s', 'her moves as they are today'], ['on', 'The motion pass', 'the sword at her hip (sheathed, reversed along her forearm in a fight, forward when she cuts; R by hand), the idle ladder and her dance, the walk and run per grip, the air and the fall that warns, the knee slide, the dash glide, the dive, Pitou\'s coil']] },
-    // CS-207, 2026-10-10 (FB-555, FB-565): Vee's dive with the motion pass, three to pick from (veemove.js dive, heroLand); each its own landing
-    // CS-238's pilot, 2026-10-15 (FB-783, Q166: "No charged sprint, or Vee's whole locomotion in general. It's sad compared to Clyde"): her run and
-    // sprint on Clyde's gait (moves.js) with her own numbers and cadence; developer-only until the user plays it
-    veeGait: { pass: 'on', dev: true, name: "Vee: the legs", short: 'Legs', group: 'vee',
-      opts: [['off', "Today's", 'her run and sprint as they are'], ['on', "Clyde's way", "her run and sprint on Clyde's gait: the planted foot rolls onto its toes into a push-off, the knee drives through, the stance behind her hips (no sitting back), the arms on springs that dip at every footfall; her own fast steps kept, the charge's coil as today"]] },
-    // Q163 settled 2026-10-15 (FB-787: "sure let's give it a shot, we'll do some AB testing. FF7 remake series uses Hit stop very effectively"):
-    // the hit-stop held on the blade's fastest frame, on her first slash only; developer-only until the user plays it
-    hitFrame: { pass: 'all', dev: true, name: 'Vee: the frame a hit holds (first slash)', short: 'Hit frame', group: 'vee',
-      opts: [['key', "Today's", 'the freeze holds the contact key, just after the blade has slowed'], ['peak', 'The fastest frame', 'the freeze holds the frame the blade moves fastest, its smear longest: the cut caught at full speed'], ['all', 'The fastest frame, every cut', 'the same on every one of her attacks: the eye found all of them freezing a blade at 7-29% of its peak speed']] },
-    // CS-238, 2026-10-15 (the user: "go for all of it", after the eye's read of her moveset): the cut's weight: her wind-ups slower than her cuts,
-    // with a held beat at the extreme, and the freeze scaled to the blow; developer-only until the user plays it
-    veeCut: { pass: 'weighted', dev: true, name: "Vee: the cut's weight", short: 'Weight', group: 'vee',
-      opts: [['today', "Today's", 'her cuts as they are: the wind-up nearly as fast as the cut'], ['weighted', 'Wound up, then released', 'each wind-up at 62% speed into its extreme, a two-frame hold there, then the cut at full speed (about four frames longer to the hit); light cuts freeze shorter, heavy cuts and finishers longer']] },
     // CS-238 step 5, 2026-10-15: the rig's limits (rig.js ik3): the limbs ease towards straight and never fold past a body's range; the hands and
     // feet land a little differently, the blade with them (coop: the pose stream carries the same channels, the joints differ)
-    rigLimits: { dev: true, coop: true, name: "The limbs' limits", short: 'Limits', group: 'both', onSet: (k) => { RIG.limits = k === 'on'; },
+    rigLimits: { dev: true, coop: true, def: 'on', name: "The limbs' limits", short: 'Limits', group: 'both', onSet: (k) => { RIG.limits = k === 'on'; },
       opts: [['off', "Today's", 'the arms and legs as today: straight the moment they reach, and folding as far as a pose asks'], ['on', 'Soft and floored', 'a limb eases into straight instead of snapping to it, and an elbow or knee stops where a body does']] },
-    veeInk: { pass: 'air', name: 'Vee: ink brush trails (with the motion pass)', short: 'Ink', group: 'vee',
-      opts: [['off', 'Off', 'the white smear as today'], ['air', 'In the air', 'her air string, the plunge and the wheel leave strokes of black ink with an amber rim (the white smear hidden under them), and each step round the target leaves her body\'s stroke'], ['all', 'Every cut', 'the same ink on every cut, the ground string too']] },
-    veeSprint: { pass: 'skim', name: 'Vee: the sprint (with the motion pass)', short: 'Sprint', group: 'vee',
-      opts: [['bound', 'The bound', 'Ninja Gaiden: long leaping strides with a real flight between them, the knee driven high, the back leg long, both arms pumping big, the reversed blade pumping with hers'], ['skim', 'The skim', 'low and fast, short quick steps, the free arm pumping low, the reversed blade trailing behind as a rudder, its tip scraping sparks off the roof'], ['glide', 'The glide', 'almost no bob, the upper body still, both arms swept back, afterimages left along her path']] },
-    veeDive: { pass: 'coil', name: 'Vee: the dive (with the motion pass)', short: 'Dive', group: 'vee',
-      opts: [['coil', 'The coil', 'curled over the blade, knees to her chest, both hands on the hilt, the point straight down; lands crouched, the blade driven into the roof between her feet'], ['stoop', 'The stoop', 'head first like a falcon, arms back along her sides; flips feet first into the coil in the last third of a second; lands the same'], ['kneel', 'The kneel', 'one knee drawn up, the other leg long, the blade reversed point-down at her side, the free hand reaching for the roof; lands in your wife\'s pose']] },
+    // (2026-10-17, the user: "all of Vee's animation progress so far is approved and can go live" (FB-938): Vee's animation pass is her plain
+    // behaviour, its row gone with the eight it held (the motion pass, the legs, the frame a hit holds, the cut's weight, the ink, the sprint,
+    // the dive) and every path they gated off; and Q167 picked (FB-939): Driven, Directed, By material, Soft and floored are the defaults,
+    // Today's (A) kept until Codex's current pass on embodied.js lands, then it comes out.)
     // (2026-10-13, night: the SFX pass's rows went with it (Sounds, Fight bed: "get rid of it"), the ink phrase's (invisible) and the meteor's
     // (Upright, then over approved).)
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
@@ -4817,14 +4787,10 @@ const Variant = {
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) {
     const d = this.defs[id];
-    // a row inside Vee's pass: the pass decides (a pick saved before the pass is ignored; a test may still set one for the page: forced)
-    if (d && d.pass) return this.forced[id] ?? (this.get('veePass') === 'on' ? d.pass : this.def(id));
-    if (id === 'embodiedMotion' && this.get('veePass') === 'on' && typeof Player !== 'undefined' && Player.hero === 'vee') return 'D'; // (the body, with her pass)
     if (d?.dev && !DEV_HOST) return this.def(id); return (d && this.v[id] && d.opts.some((o) => o[0] === this.v[id])) ? this.v[id] : this.def(id);
   },
-  forced: {},
   is(id, key) { return this.get(id) === key; },
-  set(id, key) { const d = this.defs[id]; if (d && d.pass) { this.forced[id] = key; if (d.onSet) d.onSet(key); return; } this.v[id] = key; this.save(); if (d && d.onSet) d.onSet(key); },
+  set(id, key) { const d = this.defs[id]; this.v[id] = key; this.save(); if (d && d.onSet) d.onSet(key); },
   rebuild(h) { for (const P of [typeof Player !== 'undefined' && Player, typeof Partner !== 'undefined' && Partner]) { if (!P || !P.figs || !P.figs[h]) continue; P.figs[h].setVisible(false); P.figs[h].dispose(); delete P.figs[h]; if (P.hero === h && P.useFig) P.useFig(h); } }, // a body option: the figure made again
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
@@ -4840,7 +4806,7 @@ const Variant = {
   blindStop() { const b = this.blind; if (!b) return; this.set(b.id, b.was); this.blind = null; this.sync(); },
   picks() {
     const d = new Date().toISOString().slice(0, 10), G = { both: 'Both', vee: 'Vee', clyde: 'Clyde' }, rows = [];
-    for (const g of Object.keys(G)) { const r = Object.entries(this.defs).filter(([, def]) => !def.hide && !def.pass && def.group === g).map(([id, def]) => `${def.name} ${this.label(id)}`); if (r.length) rows.push(`${G[g]}: ${r.join(' · ')}`); }
+    for (const g of Object.keys(G)) { const r = Object.entries(this.defs).filter(([, def]) => !def.hide && def.group === g).map(([id, def]) => `${def.name} ${this.label(id)}`); if (r.length) rows.push(`${G[g]}: ${r.join(' · ')}`); }
     const off = this.active().filter((t) => !rows.join(' ').includes(t)); if (off.length) rows.push('also: ' + off.join(' · '));
     const bl = Object.entries(this.votes).filter(([id, v]) => v && v.blind && this.defs[id]).map(([id, v]) => `${this.defs[id].name}: ${(this.defs[id].opts.find((o) => o[0] === v.picked) || [0, v.picked])[1]} (of ${v.of}, ${v.at})`); if (bl.length) rows.push('picked blind: ' + bl.join(' · '));
     return `MY PICKS (${d}): ` + rows.join(' | ');
@@ -4849,10 +4815,10 @@ const Variant = {
   build() {
     const box = document.getElementById('try-rows'); if (!box || box.dataset.built) return this.sync(); box.dataset.built = '1';
     for (const [g, title] of [['both', 'Both heroes'], ['vee', 'Vee'], ['clyde', 'Clyde']]) {
-      if (!Object.values(this.defs).some((d) => !d.hide && !d.pass && d.group === g)) continue; // (Vee's design is final: no rows, no heading)
+      if (!Object.values(this.defs).some((d) => !d.hide && d.group === g)) continue; // (Vee's design is final: no rows, no heading)
       const head = document.createElement('div'); head.className = 'try-g'; head.textContent = title; box.appendChild(head);
       for (const [id, def] of Object.entries(this.defs)) {
-        if (def.hide || def.pass || def.group !== g) continue;
+        if (def.hide || def.group !== g) continue;
         const row = document.createElement('div'); row.className = 'try-row'; row.dataset.id = id;
         row.innerHTML = `<div class="try-h">${def.name}</div><div class="try-opts"></div><div class="try-what"></div><div class="try-vote"></div>`;
         const opts = row.querySelector('.try-opts');
@@ -4904,7 +4870,7 @@ const Time = {
   // stops; a hit-stop becomes LOCAL: your hero and the enemies in the exchange hold (game.js, net.js),
   // with the camera and sound doing the rest. Slow motion and the gather's slowing are simply off.
   get coop() { return typeof Net !== 'undefined' && Net.connected; },
-  get scale() { if (this.coop) return 1; return this.hitstop > 0 ? 0 : this.slow * this.ambient; },
+  get scale() { if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
   // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
   // 1.5 a heavy parry had stood 82 ms, found 2026-10-13)
   freeze(sec, cap = Infinity) {
@@ -4920,7 +4886,7 @@ const Time = {
   },
   update(dtReal) {
     this.real += dtReal;
-    if (this.hitstop > 0) { this.hitstop -= dtReal; return; }
+    if (this.hitstop > 1e-6) { this.hitstop -= dtReal; return; } // (a freeze's last float dust is no frame: 1e-17 left held the sim one frame more in one run than the next, 2026-10-17, the determinism check)
     if (this.slowHold > 0) this.slowHold -= dtReal;
     else if (this.slow < 1) {
       this.slowT += dtReal;
@@ -6304,7 +6270,7 @@ class Animator {
     this.done = true; this._tmp = basePose();
     this.vel = { ..._cvZero }; this.prev = basePose(); this.hasPrev = false; this.cv = cvState(); this.cvOv = cvState(); // (the curves: the speed the body has, what this play of a clip adds)
   }
-  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.vel); }
+  play(clip, speed = 1) { copyPose(this.pose, this.clipStart); this.clip = clip; this.clipT = 0; this.speed = speed; this.warpK = 1; this.proc = null; this.done = false; cvBegin(this.cv, clip, this.clipStart, this.vel); }
   setProc(fn, blend = 0.12) {
     if (this.proc === fn && !this.clip) return;
     copyPose(this.pose, this.procFrom); this.proc = fn; this.clip = null; this.procBlend = 0; this.procBlendDur = blend; this.done = true;
@@ -6405,11 +6371,11 @@ function dirIn(F, Rt, yaw, pitch, out) {
 // time a limb can't reach what the pose asked for, the shortfall is counted (and the worst kept), so a tool can report
 // "this clip asks the arm for 18 cm more than it has". Off, it costs one comparison.
 const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this.clamps = 0; this.worst = 0; this.by.clear(); } }; // by: the worst per limb (keyed by its hand or foot joint)
-// The limbs' limits (CS-238 step 5, 2026-10-15; Try options → both → the limbs' limits, developer-only, off: today's): a soft reach, the
+// The limbs' limits (CS-238 step 5, 2026-10-15; Try options → both → the limbs' limits, on by default since Q167, 2026-10-17): a soft reach, the
 // limb easing towards straight over its last 4% instead of snapping to it (soft IK), and a fold floor, an elbow closing no tighter than
 // 25° inside and a knee 30°, where a body's own flesh stops it (the round-1 audit: hurt's elbow at 16°, mantle's knee at 21°)
-// (with Vee's animation pass on, her body has them too, and only hers: RIG.now, set per solve)
-const RIG = { limits: false, now: false, pass: () => typeof Variant !== 'undefined' && Variant.get('veePass') === 'on' };
+// (Vee's body always has them, her animation pass live since 2026-10-17: RIG.now, set per solve; RIG.limits follows the row, variant.js)
+const RIG = { limits: typeof Variant !== 'undefined' && Variant.get('rigLimits') === 'on', now: false }; // (variant.js loads first; the row's onSet only runs on a click)
 function ik3(S, H, a, b, pole, outElbow, outHand, floor = 0.436) {
   _t1.subVectors(H, S); let d = _t1.length();
   if (RIG.now && d > 1e-4) {
@@ -6434,7 +6400,7 @@ function newJoints() {
 // ent: { x, y, z, yaw, build, anim.pose }
 function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   const b = ent.build, p = pose, s = ent.scale || 1;
-  RIG.now = RIG.limits || (b === BUILD.vee && RIG.pass());
+  RIG.now = RIG.limits || b === BUILD.vee;
   const F = J.F, Rt = J.Rt;
   frame(ent.yaw, F, Rt);
   J.root.set(ent.x, ent.y, ent.z);
@@ -7301,23 +7267,6 @@ VEE_HAIR.bladeB = { ...VEE_HAIR.blade, strands: [
   { at: [0.67, 0.81, -0.035], n: 11, seg: 0.029, r0: 0.026, bulge: 0.008, taper: 1.2, flat: 0.45, tip: 0.0008, lift: [0.72, 0.66, -0.05], stiff: 0.7, stiffN: 7 },
   ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 13, seg: 0.0235, r0: 0.024, bulge: 0.007, taper: 1.5, flat: 0.3, tip: 0.0006, wrap: true })),
 ] };
-// a short cut beside them (Try options → Vee → Her hair, 2026-10-17; the user: "give me some options to choose from. But I like the little
-// upgrade he did, it looks nice"; the direction: "slick, clean, always effortlessly cool"). Of four ideas the user kept this one and Fuller ("I
-// liked crop and fuller the most"; Whip, Swallowtail and Bound went); one of the two becomes her hair
-// the crop's scalp: a side part on her right, the top swept across to her left and back, each comb line drifting left as it goes, the sides
-// close (an undercut's tightness without the shaved line)
-HAIR.veeCrop = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  for (const x0 of [0.45, 0.25, 0.05, -0.15, -0.35, -0.55]) out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(34, x0, 1.02), C(80, x0 - 0.12, 1.04), C(135, x0 * 0.8 - 0.18, 1.04), C(190, x0 * 0.6 - 0.12, 1.03), C(212, x0 * 0.55 - 0.1, 1.02)] });
-  for (const sd of [1, -1]) out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(62, sd * 1.12, 1.015), C(115, sd * 1.15, 1.03), C(170, sd * 0.75, 1.03), C(205, sd * 0.42, 1.02)] });
-  return out; })();
-// Crop: short and sharp, no tail: swept across from the part, a row of short points at the nape flicking out behind, and one long blade down
-// the swept side past her jaw; the other side bare
-VEE_HAIR.crop = { clumps: 'veeCrop', cap: [0.012, 0.008], strands: [
-  ...[[-0.45, 9], [-0.16, 10], [0.12, 9], [0.4, 8]].map(([x, n]) => ({ at: [Math.sqrt(1 - x * x - 0.01), -0.1, x], n, seg: 0.025, r0: 0.04, bulge: 0.01, taper: 1.25, flat: 0.4, tip: 0.0006, lift: [0.75, -0.62, x * 0.6], stiff: 0.6, stiffN: 4, flick: [0.9, 0.1, x], flickN: 5, flickW: 0.08 })),
-  { at: [-0.35, 0.25, -0.88], n: 14, seg: 0.024, r0: 0.032, bulge: 0.01, taper: 1.5, flat: 0.35, tip: 0.0006, wrap: true },
-] };
-// Try options' key to the style (Variant 'veeHair'); A, or anything unknown, is Today's
-const VEE_HAIR_PICK = { B: 'bladeB', C: 'crop' };
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
   for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
@@ -8423,7 +8372,7 @@ class HeroFigure extends Figure {
     } else { // Clyde: tight at the sides under the clumps
       this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
-    this.hairStyle = veeSuit ? (VEE_HAIR[VEE_HAIR_PICK[Variant.get('veeHair')]] || VEE_HAIR.blade) : null;
+    this.hairStyle = veeSuit ? (Variant.is('veeHair', 'B') ? VEE_HAIR.bladeB : VEE_HAIR.blade) : null;
     this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
@@ -8643,9 +8592,9 @@ class HeroFigure extends Figure {
     p.cT.set(T); let nc = 0; for (const c of caps) { if (nc >= 4) break; p.ccap.set(c, nc * 8); nc++; }
     const a = p.cargs || (p.cargs = { R, C, S, closed: l.closed, X: p.cx, Xp: p.cxp, N: p.cn, W: p.cw, RV: p.rv, RA: p.ra, RB: p.rb2, RC: p.rc2, T: p.cT, caps: p.ccap, st: p.cst });
     a.ncaps = nc; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
-    // calm (Vee's animation pass, 2026-10-15; the user: "They shake and wiggle too much. They look cool in ultra slow mo when the cloth sim isn't
+    // calm (Vee's animation pass, 2026-10-15, live 2026-10-17; the user: "They shake and wiggle too much. They look cool in ultra slow mo when the cloth sim isn't
     // freaking the fuck out"): her trousers stepped the way slow motion steps them (KERNELS.cloth: small steps, the step's change taken out)
-    a.calm = this.look === DRESS.vee && typeof Variant !== 'undefined' && Variant.get('veePass') === 'on'; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
+    a.calm = this.look === DRESS.vee; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
     p.cdt = dt;
     a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
@@ -11357,14 +11306,16 @@ const Player = {
   // speed: the hit window, the lunge and the swing's sound keep to the clip (they share the clock). About four frames longer to the hit.
   windWarp(at, dt) {
     const an = this.anim, c = an.clip;
-    if (at.wk === undefined) { const sT = strikeT(c), i = sT === null || !c ? -1 : c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6); at.wk = { base: an.speed, ext: i > 0 ? c.keys[i - 1].t : null, held: 0, clip: c }; }
+    // (the base is the clip's own speed, the last warp taken out: a new cut on the same clip, with no play() between, read the slowed speed as
+    // its base and compounded it, and the slowdown outlived the attack: determinism's runs drifted ~1 cm after the abilities check, 2026-10-17)
+    if (at.wk === undefined) { const sT = strikeT(c), i = sT === null || !c ? -1 : c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6); at.wk = { base: an.speed / (an.warpK || 1), ext: i > 0 ? c.keys[i - 1].t : null, held: 0, clip: c }; }
     const w = at.wk; if (w.ext === null || an.clip !== w.clip) return 1;
     const k = an.clipT < w.ext - 1e-4 ? 0.62 : w.held < 0.034 ? 0.06 : 1; if (k === 0.06) w.held += dt;
-    an.speed = w.base * k; return k;
+    an.speed = w.base * k; an.warpK = k; return k;
   },
   stateAttack(dt, mv) {
     const at = this.attack, def = at.def;
-    at.t += dt * (this.hero === 'vee' && Variant.is('veeCut', 'weighted') ? this.windWarp(at, dt) : 1);
+    at.t += dt * (this.hero === 'vee' ? this.windWarp(at, dt) : 1); // (the cut's weight, Vee's, live 2026-10-17)
     if (def.plummet) return this.statePlummet(dt, at, def);
     if (!at.swung && at.t >= def.active[0] - 0.03) {
       at.swung = true;
@@ -11473,15 +11424,15 @@ const Player = {
     // the held frame shows the blade through them (its strike key), not still cocked back (on the curves it arrives there at the
     // cut's pace, rig.js; the "hits freeze on" option went with the cleanup of 2026-10-07)
     const an = this.anim, sT = strikeT(an.clip);
-    // (Q163's A/B, 2026-10-15: on Vee's first slash, Try options → Vee → the frame a hit holds: the blade's fastest frame, where it reads as
-    // speed, not the contact key just after it, where it has slowed; FF7 Remake's heavy hits, FB-787)
-    const pk = this.state === 'attack' && an.clip && (an.clip === A.slash1 && Variant.is('hitFrame', 'peak') || this.hero === 'vee' && Variant.is('hitFrame', 'all')) ? peakT(an.clip, this.build) : null;
+    // (Q163, 2026-10-15, live 2026-10-17 with her animation pass: every cut of Vee's holds the blade's fastest frame, where it reads as speed,
+    // not the contact key just after it, where it has slowed; FF7 Remake's heavy hits, FB-787)
+    const pk = this.state === 'attack' && an.clip && this.hero === 'vee' ? peakT(an.clip, this.build) : null;
     if (pk !== null) { if (an.clipT < pk && pk - an.clipT < 0.1) an.clipT = pk; }
     else if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
     let stop = def.stop ?? (big ? 0.085 : 0.05); const hs = Settings.get('hitstop');
     // (the cut's weight, Vee: the light cuts' freeze shorter, the heavy ones' and the finishers' longer: the eye measured her string's at 3 to 6
-    // frames, light and heavy barely apart; Try options → Vee → the cut's weight)
-    if (this.hero === 'vee' && Variant.is('veeCut', 'weighted')) { const pw = def.power || 1; stop = Math.min(0.16, stop * (def.finisher || pw >= 2 ? 1.4 : pw <= 1.05 ? 0.7 : 1)); }
+    // frames, light and heavy barely apart; live 2026-10-17)
+    if (this.hero === 'vee') { const pw = def.power || 1; stop = Math.min(0.16, stop * (def.finisher || pw >= 2 ? 1.4 : pw <= 1.05 ? 0.7 : 1)); }
     // caught mid-wind-up: a punish (it reads as the interrupt it is)
     const punish = e.state === 'attack' && e.atk && e.atk.def && e.atk.def.hits && e.atk.t < e.atk.def.hits[0].t;
     Time.freeze(stop);
@@ -11787,7 +11738,7 @@ const Player = {
     this.move(dt);
   },
   gatherReal(dtReal) {
-    if (Time.hitstop > 0) return;
+    if (Time.hitstop > 1e-6) return;
     this.gatherT += dtReal * Combat.chargeRate();
     const L = PL.GATHER_LEVELS.filter((t) => this.gatherT >= t).length, H = this.def;
     const tint = (H.gatherTint && H.gatherTint(Game.counterForm(this.gatherLevel))) || GATHER_TINT[Game.counterForm(this.gatherLevel)]; // the charge in the Counter's own colours (the user, 2026-09-29: "flame dragon is red yet the charge remains golden")
@@ -13551,7 +13502,7 @@ defineHero('vee', {
   parryClip: (P, cls, dy, pickFrom, s) => VeeMove.parryClip(P, cls, dy, s) || (cls === 'medium' ? pickFrom(A.parryMediums)
     : cls === 'shell' ? A.parryCleave : cls === 'bolt' ? A.parryBolt : cls === 'wave' ? A.parryWave
     : pickFrom(dy > 0.4 ? A.parryHighs : dy < -0.45 ? A.parryLows : A.parryMids)),
-  moves: (P, proc) => Moves.swapVee(P, proc), // her legs built Clyde's way (moves.js, CS-238's pilot; Try options → Vee → the legs, developer-only: today's otherwise)
+  moves: (P, proc) => Moves.swapVee(P, proc), // her legs built Clyde's way (moves.js, CS-238; live 2026-10-17)
   pose: (P, p, dt) => { VeeMove.pose(P, p, dt); VeeFlourish.apply(P, p, dt); }, // the motion pass (veemove.js, Try options), then her flourishes, over whatever the body is doing
   postUpdate: (P, dt) => { VeeFlourish.watch(P, dt); VeeMove.update(P, dt); },
   reset: (P) => { P.vm = null; P.vGrip = 0; P.vfl = null; P.vflKill = null; P.vflRest = 0; P.vflRestK = null; P.vflSpinAt = -99; P.vflWas = null; }, // (a fresh start forgets her flourishes) // a heavy parry's strain ending, rest after a fight
@@ -19817,7 +19768,7 @@ const Game = {
     Sound.restoreMix(); // a death's muffle, a hush cut short: the mix starts clean (the user, 2026-10-02: "audio loss")
     Sound.prebake([...Sound.FIGHT_SOUNDS, ...(Player.def.sounds || [])]); // the sounds a fight makes many times a second, rendered ahead (CS-183): the world's and the hero's
     HUD.texts.length = 0; HUD.kanjis.length = 0;
-    this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
+    this.release = null; this.coil = null; this.interT = 0; this.acc = 0; this.queue = []; this.hz = {}; World.moonCut = 0; // (acc: the first step on the beat, not on the last fight's leftover time)
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
     Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0, focus: null }); // the camera's own leftovers, too (CS-179)
     // and the abilities' and the hero's: a Surge used before a restart kept doubling Weight into the next fight (found 2026-10-05,
@@ -20133,8 +20084,11 @@ const Game = {
     if (this.coil) this.tickCoil(dtReal); // the Flame Dance's coil hangs on after the Counter (counters.js)
     const frozen = !!this.release && !Time.coop; // solo: a Counter holds the world. Co-op: never (the partner's world is the same world); the caster is armoured, not frozen in time
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
+    // (a nanosecond of float dust is no step and no leftover: a frame's 1/60 s came 1e-14 s short of two steps, so the dust the
+    // accumulator carried decided whether a frame ran one step or two, and two identical fights parted on it, 2026-10-17, CS-234)
     let steps = 0;
-    while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    while (this.acc >= STEP - 1e-9 && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    if (this.acc < 1e-9) this.acc = 0;
     Perf.steps = steps;
     if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
@@ -20157,7 +20111,7 @@ const Game = {
     Time.game += dt;
     this.waveT += dt;
     World.update(dt, World.storm);
-    if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 0)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
+    if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 1e-6)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
     Enemies.update(dt);
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
@@ -23226,7 +23180,7 @@ const Limbs = {
     P.limbPrev = a;
     // the stroke: once the hitstop lets it go, where its end was; five frames on, an arc from there to here round the joint it swings from
     // (a crescent, as Vee's cuts draw, in his cold rim colour)
-    if (Time.hitstop > 0) return; P.limbF = (P.limbF || 0) + 1;
+    if (Time.hitstop > 1e-6) return; P.limbF = (P.limbF || 0) + 1;
     if (P.limbF === 1) P.limbA = a;
     else if (P.limbF === 6 && P.limbA) {
       const piv = v(J[LIMB_PIVOT[P.limb] || 'shL']), a0 = P.limbA, d0 = [a0[0] - piv[0], a0[1] - piv[1], a0[2] - piv[2]], d1 = [a[0] - piv[0], a[1] - piv[1], a[2] - piv[2]];
@@ -24237,7 +24191,10 @@ const VEE_MOVES = {
   walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
   // (2026-10-15, the eye: she ran seated, hips low over bent knees, the feet circling under her; and off −0.16 had moved her touchdown back
   // to 0.20 m ahead (the survey): taller now, the stance under her, a longer reach, a forward lean that grows with speed)
-  run: { A: 0.42, hy: -0.02, dip: 0.05, fly: 0.07, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
+  // (dip 0.05 → 0.008, fly 0.07 → 0.008, FLY_FAST 0.04 → 0.004, 2026-10-17, FB-935: "she's like slightly bouncing almost bouncing on each
+  // stride": the eye measured her hips rising 12 cm a stride at a run and 16 at the charged sprint; the Combat Gods standard 1, the body holds
+  // its line: the legs keep their cycle, the hips glide over them)
+  run: { A: 0.42, hy: -0.02, dip: 0.008, fly: 0.008, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, FLY_FAST: 0.004, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
   TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
   // (her line past a run, the user's sheet: the stride lengthens and the stance moves behind her, so at the sprint the push-off leg leaves
   // the ground long behind her and her body carries on its line, instead of a back leg straight down under her hips)
@@ -24310,9 +24267,8 @@ const Moves = {
   },
   // Vee's, through her definition's moves while the option is on: the run and the rush (her stand, air, slide and dash stay hers; the coil
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
-  veeOn() { return typeof Variant !== 'undefined' && Variant.is('veeGait', 'on'); },
   swapVee(e, proc) {
-    if (!this.veeOn() || e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; }
+    if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
     if (proc === procRun || proc === procRush) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procWallRun) { e.mvT = VEE_MOVES; return mvWallRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
@@ -24383,7 +24339,7 @@ const Moves = {
     // the hips: the walk vaults over the planted leg (highest mid-stance), the run sinks on it and floats between steps
     const pd = Math.PI * duty, ph = m.ph;
     let hy = lerp(W.hy, R.hy, rn) - fast * 0.015 + lerp(W.vault * Math.cos(2 * (ph - pd)), 0, rn) + hyR;
-    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * 0.04 + lp * 0.1) * Math.sin(Math.PI * fu); }
+    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * (MOVES.FLY_FAST ?? 0.04) + lp * 0.1) * Math.sin(Math.PI * fu); }
     out.hy = hy; out.hz = 0.02 * rn;
     const side = Math.cos(ph - pd); // +1 over the right foot, −1 over the left
     out.hx = side * lerp(0.024, 0.008, rn); out.pR = side * lerp(0.09, 0.06, rn); // over the planted foot; the free side's hip drops
@@ -24789,8 +24745,7 @@ class VInk {
 }
 
 const VeeMove = {
-  on(e) { return !!e && e.hero === 'vee' && e === Player && Variant.is('veeMotion', 'on'); },
-  passOn() { return Variant.get('veePass') === 'on'; },
+  on(e) { return !!e && e.hero === 'vee' && e === Player; }, // (her plain behaviour since 2026-10-17, FB-938: the motion pass and the animation pass live)
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
 
   // ── the frames ──
@@ -24881,7 +24836,7 @@ const VeeMove = {
     m.wasGround = P.onGround;
     m.calm = calmNow ? m.calm + dt : 0;
     // two hands after a parry, held while she keeps fighting; ONE_HAND_AFTER without a cut, a parry or a hit and it's one hand again
-    if (m.twoH && (P.time - m.lastCut > VM.ONE_HAND_AFTER || P.vGrip === VG.SHEATH || !this.passOn())) { m.twoH = false; m.oneAt = P.time; }
+    if (m.twoH && (P.time - m.lastCut > VM.ONE_HAND_AFTER || P.vGrip === VG.SHEATH)) { m.twoH = false; m.oneAt = P.time; }
     if (P.state === 'hurt') m.lastCut = P.time;
     // the grip: a cut or a parry takes the blade forward at once (the cut's own first frames are the draw: never slower, rule 6); after it,
     // back along the forearm; calm long enough, home in the scabbard. R puts it away or takes it out by hand.
@@ -25054,14 +25009,14 @@ const VeeMove = {
     const sw = Math.cos(P.runPhase || 0), run = sstep(3.5, 7, v), fast = sstep(7.2, 16, v), rush = P.rush ? sstep(MV.SPRINT, MV.SPRINT + 5, v) : 0;
     p.lean += fast * d2r(14) + rush * d2r(6);
     const back = Math.max(fast, rush);
-    m.hiltFwd = P.vGrip === VG.SHEATH ? run * (1 - back) : 0;
+    m.hiltFwd = P.vGrip === VG.SHEATH ? run : 0; // (the line, below, takes her hands off it at the charged sprint: 2026-10-17)
     if (P.vGrip === VG.SHEATH) {
       this.hip(P, p, _vmA, _vmB);
       // the left hand pins the scabbard (walk, jog); running, the right comes over to the hilt too (the user: "the second hand also holds hilt")
-      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1 - back); this.elbowTo(P, p, 'L', VE_PIN, 1 - back);
+      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
       const hx = _vmA.x - _vmB.x * 0.14, hy = _vmA.y - _vmB.y * 0.14 + 0.02, hz = _vmA.z - _vmB.z * 0.14; // the hilt, out of the mouth
       this.mixPose(p, { rR: 0.17, aR: d2r(100 + 34 * sw), yR: -0.6 + 0.03 * Math.abs(sw), grip: 0 }, 1 - run);
-      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run * (1 - back)); this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run * (1 - back)); }
+      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run); this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run); }
       p.grip = 0;
     } else {
       const two = m.twoH && P.vGrip === VG.FWD;
@@ -25072,11 +25027,7 @@ const VeeMove = {
       // fast: the blade streams back off the forearm, level behind her
       if (P.vGrip === VG.REV) this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
     }
-    // the top of it: three sprints to pick from (Try options → Vee: the sprint; 2026-10-10, the user: "her actual sprinting, the running animation
-    // and pose still doesn't look as cool as I was hoping for, BE MORE CREATIVE!"). The old top (both arms frozen back) read stiff: measured,
-    // a 55° lean over legs that stayed under her hips, as if seated
-    if (Variant.get('veePass') === 'on') { this.line(P, p, m, v, sw); return; } // (the pass: her run is the line, below, at every speed)
-    if (back > 0) this.sprint(P, p, m, v, back, Variant.get('veeSprint'));
+    this.line(P, p, m, v, sw); // her run is the line, at every speed (THE LINE, below)
   },
 
   // THE LINE (CS-238, 2026-10-15, with the animation pass; the user: "When she's running for example with one sword in her hand she looks so
@@ -25094,7 +25045,10 @@ const VeeMove = {
     // (2026-10-16, the eye: at push-off the line was already straight, bent 6° at a run, but leaning 29° from the back foot to the head
     // where the drawing leans ~65°; and the head tipped back up to look ahead stacked the neck upright: the run read standing)
     const th = d2r(s <= 1 ? lerp(8, 46, Math.pow(s, 1.6)) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)); // (40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing; the jog's lean light, the sheet: "same as walk but with a light lean forward")
-    p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k); p.roll *= 1 - 0.5 * k; p.hdP = lerp(p.hdP, -th * 0.22, k); // (the head on the line, eyes ahead: 0.3 tipped it up off the line)
+    p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k);
+    // (the chest square to her path whatever the hips do, no roll over the planted foot: 2026-10-17, FB-935, the Combat Gods standard 1, the
+    // torso and head hold one line; the hips still turn with the legs)
+    p.cYaw = lerp(p.cYaw, -p.yaw, k); p.roll *= 1 - 0.9 * k; p.hdP = lerp(p.hdP, -th * 0.22, k); // (the head on the line, eyes ahead: 0.3 tipped it up off the line)
     // (2026-10-16, night, the eye at the rush: every footfall landed behind her hips (touchdown 0.12 m behind, the stance back to 0.7 m),
     // the hips 0.82 m up, so she read as falling or flying over legs trailing behind. The drawing at push-off, on her 1.03 m legs: the hips
     // ~0.55 m up, the front foot ~0.2 m ahead of them under her chest, the back foot ~0.9 m behind, the leg straight: a low, driving sprint.
@@ -25108,52 +25062,28 @@ const VeeMove = {
     const sheath = P.vGrip === VG.SHEATH, two = m.twoH && P.vGrip === VG.FWD;
     p.fRx = lerp(p.fRx, 0.045, k); p.fLx = lerp(p.fLx, -0.045, k); // (the track narrowed; a planted foot keeps its place sideways, nothing skates)
     if (!sheath) {
-      const hand = (side, lead) => { const x = 0.19 * side, z = 0.17 + 0.11 * lead; return { r: Math.hypot(x, z), a: Math.atan2(x, z), y: -0.33 + 0.05 * Math.max(0, lead) }; };
+      // (the swing 11 cm → 1.5 cm, 2026-10-17, FB-936: "her hands are goodfily going back and forth": the hands hold, the Combat Gods' hero is still)
+      const hand = (side, lead) => { const x = 0.19 * side, z = 0.17 + 0.015 * lead; return { r: Math.hypot(x, z), a: Math.atan2(x, z), y: -0.33 }; };
       if (!two) { const L = hand(-1, sw); this.mixPose(p, { rL: L.r, aL: L.a, yL: L.y, eL: -d2r(10), grip: 0 }, k); }
       // the sword hand the same on its side: reversed, the blade along the back of her forearm (back from the fist, rising over the elbow);
       // forward, 2B's lowered blade kept (VA.fwd), only its swing
-      if (P.vGrip === VG.REV) { const R = hand(1, -sw); this.mixPose(p, { rR: R.r, aR: R.a, yR: R.y, eR: d2r(10), bY: d2r(176), bP: d2r(36 - 8 * sw), bR: d2r(90) }, k); }
-      else if (!two) p.aR += d2r(6) * -sw * k;
+      if (P.vGrip === VG.REV) { const R = hand(1, -sw); this.mixPose(p, { rR: R.r, aR: R.a, yR: R.y, eR: d2r(10), bY: d2r(176), bP: d2r(36), bR: d2r(90) }, k); }
+      else if (two) p.grip = 1; // (both hands stay on the hilt: the free one let go to pump at a run)
     }
     // the arms extending back with speed; e how far
-    const e = clamp01((s - 0.6) / 1.1), eA = sheath ? clamp01((s - 1.4) / 0.5) : e;
+    // (sheathed, the hands keep the hilt through the sprint and go back at the charged sprint, the sheet's "same pose except blade is in
+    // sheathe": half-way at a sprint the blended angles swept her hand 57 cm a stride, 2026-10-17)
+    const e = clamp01((s - 0.6) / 1.1), eA = sheath ? clamp01((s - 2) / 0.4) : e;
     // the sword arm long behind her, a little out; the faster, the higher the hand rides over her back (the drawing: the hand above the
     // shoulder, the arm rising back off the line of her body, never hanging down along it); the free arm the same on its side, level
-    // behind her (at a run it still pumps a little)
-    const pump = (1 - eA) * sw;
-    if (eA > 0) this.mixPose(p, { rR: lerp(0.46, 0.5, x), aR: d2r(166 + 6 * x + 10 * pump), yR: lerp(-0.2, 0.16, x) + 0.05 * pump, eR: 0, rL: lerp(0.44, 0.5, x), aL: -d2r(162 + 6 * x - 30 * pump), yL: lerp(-0.22, 0.02, x) - 0.05 * pump, eL: 0, grip: 0 }, eA);
+    // behind her
+    // (no pump: the arms hold their line back, 2026-10-17, FB-936)
+    if (eA > 0) this.mixPose(p, { rR: lerp(0.46, 0.5, x), aR: d2r(166 + 6 * x), yR: lerp(-0.2, 0.16, x), eR: 0, rL: lerp(0.44, 0.5, x), aL: -d2r(162 + 6 * x), yL: lerp(-0.22, 0.02, x), eL: 0, grip: 0 }, eA);
     // the blade, drawn: the line carried on past her hand, back and rising (the drawing); reversed: back along the forearm, level; sheathed: none
     // (drawn in one hand, the blade's own weight eB is ahead of the arms': at eA alone a run's blend turned its point out to her right side and ahead of
     // her, 2026-10-16, night, the eye; now it's behind her by the run, low while the arms are still low)
     if (P.vGrip === VG.FWD) { const eB = two ? eA : sstep(0.45, 0.9, s); if (eB > 0) this.mixPose(p, { bY: d2r(180), bP: d2r(lerp(-24, 8 + 18 * e - 6 * x, eA)), bR: d2r(90) }, eB); }
     else if (P.vGrip === VG.REV && eA > 0) this.mixPose(p, { bY: d2r(172), bP: d2r(14), bR: d2r(90) }, eA);
-  },
-
-  // the sprints: bound (Ninja Gaiden: long leaping strides, a real flight between them, the knee driven high, the back leg long, the arms
-  // pumping big), skim (low and fast, short quick steps, the reversed blade trailing as a rudder, its tip scraping sparks off the roof), glide
-  // (almost no bob, the upper body still and the arms swept back, afterimages left along her path). Legs from the gait's own feet, rescaled
-  sprint(P, p, m, v, w, vs) {
-    const ph = P.runPhase || 0, sw = Math.cos(ph), g = Object.assign({}, gaitAt(v));
-    if (vs === 'skim') { g.A *= 0.85; g.lift *= 0.45; } else if (vs === 'glide') { g.A *= 1.1; g.lift *= 0.7; } else { g.A *= 1.3; g.lift *= 1.7; g.duty *= 0.78; }
-    const R = footAt(ph, g), L = footAt(ph + Math.PI, g), flight = R[2] < 0 && L[2] < 0 ? 1 : 0;
-    const q = { fRz: R[0], fRy: R[1], fLz: L[0], fLy: L[1], tR: clamp(-R[0] * 1.4, -0.25, 0.75), tL: clamp(-L[0] * 1.4, -0.25, 0.75) };
-    const pump = (lead, side, big) => { const f = 0.08 + big * lead, r = 0.16 * side, y = lerp(-0.48, -0.06, (lead + 1) / 2); return [Math.hypot(f, r), Math.atan2(r, f), y]; };
-    if (vs === 'skim') {
-      const fl = pump(sw, -1, 0.2);
-      Object.assign(q, { hy: -0.24, lean: d2r(26), hdP: -d2r(18), rL: fl[0], aL: fl[1], yL: fl[2], grip: 0 });
-      if (P.vGrip !== VG.SHEATH) Object.assign(q, { rR: 0.36, aR: d2r(150), yR: -0.56, bY: d2r(180), bP: d2r(-28), bR: d2r(90), eR: d2r(20) }); // the arm long behind, the blade trailing low
-    } else if (vs === 'glide') {
-      Object.assign(q, { hy: -0.1, lean: d2r(30), hdP: -d2r(22), yaw: (p.yaw || 0) * 0.3, cYaw: 0, rR: 0.3, aR: d2r(140), yR: -0.46, rL: 0.3, aL: -d2r(140), yL: -0.46, eR: d2r(20), eL: -d2r(20), grip: 0 });
-      if (P.vGrip !== VG.SHEATH) Object.assign(q, { bY: d2r(180), bP: d2r(10), bR: d2r(90) });
-      if (w > 0.6 && P === Player && Settings.get('motionFx') > 0 && Time.real - (m.glideAt ?? -9) > 0.04) { m.glideAt = Time.real; FX.ghost(P, '#e8f2ff', 0.28 * Settings.get('motionFx'), 0.22); }
-    } else {
-      const fl = pump(sw, -1, 0.3), fr = pump(-sw, 1, 0.3);
-      Object.assign(q, { hy: -0.08 + 0.11 * flight * Math.sin(Math.PI * clamp01(((ph % Math.PI) + Math.PI) % Math.PI / Math.PI)), lean: d2r(20), hdP: -d2r(14), rL: fl[0], aL: fl[1], yL: fl[2], grip: 0 });
-      if (P.vGrip !== VG.SHEATH) Object.assign(q, { rR: fr[0], aR: fr[1], yR: fr[2], bY: d2r(180), bP: d2r(lerp(12, -72, (1 - sw) / 2)), bR: d2r(90) }); // the reversed blade pumping with her arm: level behind when the arm is back, hanging down when it comes forward (back along it, it went through her)
-    }
-    this.mixPose(p, q, w);
-    // the rudder's sparks: the skim's tip on the roof
-    if (vs === 'skim' && P.vGrip !== VG.SHEATH && P.J && w > 0.6 && Settings.get('motionFx') > 0) { const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3); if (tp.y - gy < 0.15 && crand(0, 1) < 0.6) FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.2, 0.5), crand(1, 3), -P.vz * crand(0.2, 0.5), { color: COL.gold, life: crand(0.12, 0.3) }); }
   },
 
   // the air: rising long, a float at the top, falling open, the arms up for balance; past the knees' height the arms windmill (the fall that
@@ -25266,26 +25196,14 @@ const VeeMove = {
     }
   },
 
-  // the dive, three to pick from (Try options → Vee: the dive; 2026-10-10, the user: "she's still too much "standing" for a dive ... I expected it to
-  // be more a crouch down preparing to impale the earth"). No squash anywhere (§7):
-  //   coil   curled over the blade: the knees tucked to her chest, both hands on the hilt at her chest, the point straight down under her
-  //   stoop  head first like a falcon, the blade back along her forearm; the last third of a second she flips feet first into the coil
-  //   kneel  one knee drawn up, the other leg long beneath her, the blade reversed point-down at her side, the free hand reaching for the roof
+  // the dive, the coil (2026-10-10, the user: "she's still too much "standing" for a dive ... I expected it to be more a crouch down preparing to
+  // impale the earth"; the coil the pass's pick of three, live 2026-10-17, the stoop and the kneel gone with the row): curled over the blade,
+  // the knees tucked to her chest, both hands on the hilt at her chest, the point straight down under her. No squash anywhere (§7)
   dive(P, p, m, v) {
-    const u = clamp01(P.stateT / 0.1), w = Ease.outCubic(u), k = clamp01(-P.vy / 40), t = P.time, sh = Math.sin(t * 47) * 0.012 * k, vr = Variant.get('veeDive');
+    const k = clamp01(-P.vy / 40), sh = Math.sin(P.time * 47) * 0.012 * k;
     const coil = { hy: 0.14 + 0.03 * k, lean: d2r(26 + 10 * k), roll: 0, hdP: d2r(34), hdY: 0, rR: 0.2, aR: 0, yR: -0.24 + sh, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
       fRx: 0.12, fRz: 0.14, fRy: 0.42 + 0.05 * k, tR: 0.65, fLx: -0.12, fLz: 0.02, fLy: 0.38 + 0.05 * k, tL: 0.65, kR: d2r(18), kL: -d2r(18) };
-    if (vr === 'stoop') {
-      const g = World.groundAt(P.x, P.z, P.y), h = P.y - g, vv = Math.max(1, -P.vy), tHit = h / vv, turn = 1 - sstep(0.22, 0.4, tHit); // (the flip in the last ~third of a second)
-      this.mixPose(p, { hy: 0.1, lean: d2r(8), hdP: -d2r(20), rR: 0.3, aR: d2r(150), yR: -0.1, bY: d2r(176), bP: d2r(20), bR: d2r(90), grip: 0, rL: 0.3, aL: -d2r(150), yL: -0.1,
-        fRx: 0.06, fRz: -0.02, fRy: 0.06, tR: 0.95, fLx: -0.06, fLz: -0.02, fLy: 0.06, tL: 0.95 }, w); // arms back along her sides, legs long: a falcon's stoop
-      p.flip = lerp(p.flip || 0, -1.75 * (1 - turn), w); // (head down: the somersault channel, set by hand: mixPose leaves it alone)
-      if (turn > 0) this.mixPose(p, coil, turn);
-    } else if (vr === 'kneel') {
-      this.mixPose(p, { hy: 0.06, lean: d2r(12), hdP: d2r(30), fRx: 0.13, fRz: 0.2, fRy: 0.5, tR: 0.4, kR: d2r(10), fLx: -0.1, fLz: -0.04, fLy: -0.02, tL: 0.95, grip: 0, rL: 0.4, aL: -d2r(30), yL: -0.66 + sh }, w);
-      if (P.J) { this.hip(P, p, _vmA, _vmB); const R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw); this.handTo(P, p, 'R', P.J.hip.x + R0 * 0.24, P.J.hip.y + 0.12, P.J.hip.z + R2 * 0.24, w); }
-      this.mixPose(p, { bY: d2r(180), bP: d2r(-80), bR: d2r(90) }, w); this.elbowTo(P, p, 'R', [1, 0.1, -0.6], w);
-    } else this.mixPose(p, coil, w);
+    this.mixPose(p, coil, Ease.outCubic(clamp01(P.stateT / 0.1)));
   },
 
   // Pitou's coil (§7): a deep squat, the knees wide and high, the free hand flat on the roof between her feet, the head low; the blade's point
@@ -25397,7 +25315,7 @@ const VeeMove = {
     recoil.rR = clamp(rc[0], 0.12, 0.58); recoil.aR = rc[1]; recoil.yR = clamp(rc[2], -0.75, 0.25); recoil.bY += (B.x * D.z - B.z * D.x) * 0.18; recoil.hy -= 0.02;
     const hold = lerpPose(recoil, base, 0.35);
     if (from === VG.SHEATH) this.drawFx(P); // from the scabbard: the draw is these first frames
-    m.parryFrom = from; m.parryAt = P.time; if (this.passOn()) m.twoH = true;
+    m.parryFrom = from; m.parryAt = P.time; m.twoH = true;
     return clip(med ? 0.55 : 0.46, [K(0.035, strike, 'snap', 0.5), K(med ? 0.14 : 0.12, recoil, 'outCubic'), K(med ? 0.55 : 0.46, hold, 'inOutSine')]);
   },
 
@@ -25448,21 +25366,15 @@ const VeeMove = {
     if (P.vGrip === VG.SHEATH) this.handTo(P, p, 'R', P.x + F0 * 0.42 + R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 + R2 * 0.16, w);
     else { this.handTo(P, p, 'R', P.x + F0 * 0.4 + R0 * 0.2, gy + 0.08, P.z + F2 * 0.4 + R2 * 0.2, w); this.mixPose(p, { bY: d2r(176), bP: d2r(P.vGrip === VG.REV ? 30 : 8), bR: d2r(90) }, w); } // (the blade along her arm, back past her)
   },
-  // the wife's dive landing (§7: "focus on the drawing my wife made"): on one knee, the other foot planted, a fist on the roof, the blade planted
-  // upright beside her, the head bowed; the wave and the pull-out as they are (approved)
+  // the dive's landing (§7), the coil's own: the impale; the wave and the pull-out as they are (approved). (The wife's kneel, a fist on the roof,
+  // went with the dive's row, 2026-10-17: the coil was the pass's pick)
   heroLand(P, p) {
     if (P.landPhase !== 'buried' && P.landPhase !== 'charge') return;
     const w = clamp01(P.stateT / 0.06), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
-    if (Variant.get('veeDive') !== 'kneel') { // the coil and the stoop land as the impale: crouched over the blade driven into the roof between her feet, both hands on it, the head bowed
-      this.mixPose(p, { hy: -0.6, hz: 0.02, lean: d2r(36), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(30), hdY: 0, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
-        fRx: 0.3, fRz: 0.06, fRy: 0, tR: 0.3, fLx: -0.3, fLz: -0.06, fLy: 0, tL: 0.3, fRa: d2r(28), fLa: -d2r(28), kR: d2r(40), kL: -d2r(40) }, w);
-      if (P.J) this.handTo(P, p, 'R', P.x + F0 * 0.28, gy + 0.36, P.z + F2 * 0.28, w);
-      return;
-    }
-    // the kneel: your wife's landing (§7): on one knee, the other foot planted, a fist on the roof, the blade planted upright beside her, the head bowed
-    this.mixPose(p, { hy: -0.56, hz: 0.04, lean: d2r(40), yaw: d2r(6), cYaw: d2r(10), roll: 0, hdP: d2r(32), hdY: 0, rR: 0.42, aR: d2r(62), yR: -0.78, bY: d2r(40), bP: d2r(-86), bR: 0, grip: 0,
-      fRx: 0.16, fRz: 0.34, fRy: 0, tR: 0, fLx: -0.14, fLz: -0.3, fLy: 0, tL: 0.95 }, w);
-    if (P.J) this.handTo(P, p, 'L', P.x + F0 * 0.34 - R0 * 0.22, gy + 0.06, P.z + F2 * 0.34 - R2 * 0.22, w);
+    // the coil lands as the impale: crouched over the blade driven into the roof between her feet, both hands on it, the head bowed
+    this.mixPose(p, { hy: -0.6, hz: 0.02, lean: d2r(36), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(30), hdY: 0, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
+      fRx: 0.3, fRz: 0.06, fRy: 0, tR: 0.3, fLx: -0.3, fLz: -0.06, fLy: 0, tL: 0.3, fRa: d2r(28), fLa: -d2r(28), kR: d2r(40), kL: -d2r(40) }, w);
+    if (P.J) this.handTo(P, p, 'R', P.x + F0 * 0.28, gy + 0.36, P.z + F2 * 0.28, w);
   },
   // the split (§9, settled 2026-10-09: "Yeah would love that"): a bullet met edge-on, her blade's line pointed straight back down its path; it
   // splits in two, the halves going on past her either side, the sparks carried on with them (Tanjiro and the sash)
@@ -25633,7 +25545,7 @@ const VeeMove = {
   // the ink, every frame (render): the blade's stroke while a cut it covers runs (air: her air string, the plunge, the wheel in the air; all:
   // every cut), the white smear hidden under it; her body's own stroke along an orbit's step round the target
   ink(P) {
-    const mode = this.on(P) ? Variant.get('veeInk') : 'off', m = this.st(P), J = P.J; if (!J) return;
+    const mode = this.on(P) ? 'air' : 'off', m = this.st(P), J = P.J; if (!J) return; // (in the air: the pass's pick, live 2026-10-17)
     if (mode === 'off' || !(Settings.get('motionFx') > 0)) { if (m.inkB) m.inkB.mesh.visible = m.inkS.mesh.visible = false; return; }
     if (!m.inkB) { m.inkB = new VInk(0.32, 34); m.inkS = new VInk(0.32, 24); }
     const cutting = P.state === 'attack' || P.state === 'wheel' || P.state === 'wheelCharge' || P.state === 'vThrowC', air = !P.onGround || (P.attack && (AIR_STRING.includes(P.attack.key) || P.attack.key === 'plummet'));
@@ -28911,7 +28823,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"1qouvx5","build":{"hash":"7814791","date":"2026-10-17","n":661},"sections":[{"title":"Vee's hair: Fuller or Crop","date":"2026-10-17","how":"Of the four new ideas you liked Crop with Fuller (\"I liked crop and fuller the most\"); Whip, Swallowtail and Bound are gone. Pause → **Try options → Vee → Her hair**: Today's, **Fuller** (the blade tail, fuller) and **Crop** (short, no tail: swept across from a side part, points at the nape that stream back when she runs, one long blade past her jaw on one side). The winner becomes her hair and the row goes. One picture to choose from, from the play camera at a stand, a run and a sprint: **dev/refs/vee-hair/2026-10-17_fuller_vs_crop_play.png** (the side and behind: 2026-10-17_options_B_fuller.png, _F_crop.png). Checked by script: no errors. Worth weighing: Crop has no tail, so in co-op at a distance she loses the moving line that tells her from Clyde (his cut is short too).","items":["**Fuller or Crop?**"],"go":""},{"title":"The fight's music: in, out and the end","date":"2026-10-17","how":"You loved the phased music (\"a DELIGHT ... I got goosebumps\") but \"It ends a bit awkwardly, the transitions in and out are not great\". The layers by heat, the parry's cut and the Counter's bowstring are untouched; the three doors are new, all on the music's own bar lines (124 BPM; you are never put on a beat). **In:** when the first enemy comes within 30 m, the music waits for the next bar line (0.5 to 2.4 s), a short riser and a snare climb lead into it, a crash lands on the one, and devil 1's phrase starts from the top there, hook first. **Out:** with no one near for 1.5 s, the band leaves on the next even bar line: the lead and the stabs on the last bar's one, the hook on its three, the drums and the bass on the line itself, where the hook's last E rings over the low E and the bed carries on. If anyone comes back before that line, the exit is called off and the layers come back on the next bar. **The end:** the last enemy down, the band stops on the kill's exact frame under E minor on a gong (the old ending sat on the devil's Bb, unresolved), and the bed comes back two bars later. In the Playground (localhost): any fight from its fights menu (Street fight is a good one). Checked by script (`dev/scenarios/fight-music.js`: every door on its bar line, the hold, the final chord on the kill's frame, the parry's stab and the Counter's restart on their frames) and rendered offline (`dev/refs/music/takes/fight-doors.mp3`: that scripted fight with the real stems). Not checked: by ear in play; against the Combat Gods films' sound.","items":["**The way in**: does the first enemy's approach feel like the song starting, not cutting in? Too long a wait for the bar?","**The way out**: walk out of the ring mid-fight and come back: no seam? Leave for good: does the band bow out, or still feel cut?","**The end**: the last kill's chord: final enough, too big, too long? (A Counter that ends the fight plays both, the chord softer.)"],"go":""},{"title":"The sound in a busy fight, on the iPhone","date":"2026-10-16","how":"Your wife's wave: \"her audio was bugging and lagging so hard ... the fps was just fine, the sfx was just dying\". Measured, it wasn't too many sounds at once (a 4-enemy wave's busiest second takes 6% of the audio thread in Safari's engine); it was a leak. Every finished hit and shot left part of its sound running for good (Safari never lets a distortion stage or an echo go quiet on its own), so a fight piled it up until the audio choked: one Clyde wave left 13% of the thread busy, every wave adding. Each sound now lets go once it's over. It sounds the same (a busy fight renders -7.9 LUFS and -0.8 dB peak before and after). In production, on the iPhone: arcade from wave 1, a few waves as Clyde (shotgun and reloads are the heaviest), then as Vee. Checked by script (check `soundLeak`: 68 of the wave's distortion stages and echoes made, 68 cut, 0 left; check `soundBusLife`: 78 sounds through a bus, the last source ending 1.32 s after its bus is made, the cut at 4 s; `dev/scenarios/wave-audio.js` in Chrome and WebKit). In iOS Safari 27 on the simulator (the wave's 246 sounds replayed, no game around them): before, each wave left 21 to 200% of the audio thread running; after, 0 (within ±2%, the noise). Each sound alone, before and after: peak and loudness within 0.09 dB (the parry, a cut, a hit, the shotgun, the shell, the dragon's crash, the Kagura ignition). The one waveform that moved: the shell's click when you reload, its first 50 ms (the distortion's curve is now even on both sides; the difference sits 29 dB under the click). Not checked: a real iPhone.","items":["**Does the sound hold**, however long the run, on both heroes? If it still crackles, say when (which wave, which hero).","**The reload's shell click:** the same as before, or crisper?"],"go":""},{"title":"The title's opening: once in full, then skippable","date":"2026-10-16","how":"Your call: \"No all first time visitors must watch the whole intro once, if they try to skip it by clicking around or esc or something then a small red text should let them know that they can skip next time.\" A first visit (clear the site's data): after the first second, any key, Esc, a pad button, a click or a tap shows a small red line over the skip hint, \"// the opening plays once · skippable from your next visit\", for 2 s, again on each try; the score isn't touched. The second visit on: the same press cuts to black, the arrival's hit, the menu at once, Pluto's loop fading in. Settings → Skip the intro still never plays it. Checked by script (check `titleSkip`): a first visit held with the hint at 2 s (a key, Esc, a tap) and the hint fades; a second visit on the menu within 1 s (a key, a tap); the setting; a press at 0.5 s never skips. The phone size after a first-visit tap: dev/shots/phone.png (`--arg title=1`; `title=2` a second visit).","items":["**The red line:** readable, and small enough?"],"go":""},{"title":"Vee's hair, fuller","date":"2026-10-16","how":"On localhost, pause → **Try options → Vee → Her hair → Fuller** (today's approved blade tail is \"Today's\"). The same high tie, arc and length; a fuller root that holds its width before it points, five locks fanning into a brush (from behind a mass, not one spike), the tips curling softly out off her back, the face locks fuller ribbons to the collarbones. Checked by script: close-ups from every side in clay, the game's look and silhouette (dev/shots/close_vee_hair_A.png, _B.png), standing, run, sprint, stop and turn (hair_vee_A.png, _B.png), no errors. One thing to watch: running, the face locks stream back over the side of her head (today's do too, thinner).","items":["**Prettier, or busier?** Behind her, beside her, and at a sprint."],"go":""},{"title":"Vee: the animation pass, one switch","date":"2026-10-15","how":"On localhost, pause → **Try options → Vee → the animation pass → The pass** (the only Vee row now; the user: \"I need it all consolidated into a singular pass\"). Off is today's Vee. On, all of it at once: the sword at her hip and the motion pass's moves (its sprint skim, dive coil, ink in the air: picked for you, you never chose), legs that plant and push like Clyde's, each wind-up slower with a held beat before the cut, every freeze on the blade's fastest frame, her hips driving each cut, parries and hits she visibly takes, limbs that never fold past a body, and trousers that flow without shaking. Checked by script: the pass on through the eye, no errors; off, every changed path gated on it; the trousers' jolts measured (at a walk 1.9× her leg's today, 1.2× with the pass; a jump from standing 1.7× → 1.0×). charged sprint (Shift while sprinting, hold, let go) her hips sink, the front foot lands under her chest, the back leg pushes off long and straight, her body one line from that foot to her head (59° from upright; your drawing ~65°), both arms and the blade riding up behind her. The sprint is the same, less (46°); the run less again (38°). **Watch from the side** (orbit the camera round her) and from behind as you play. Pictures: dev/refs/eye/2026-10-16_line_v2.png (side), _line_play.png (the play camera: from behind the lean foreshortens, so judge it in play). Too low, about right, or further still? hands low by her hips swinging small against the legs, a light lean, her feet onto one line; sheathed, the walk's arms with a light lean (your sheet). **Watch from the front and the side.** Pictures: dev/refs/eye/2026-10-16_jog_v1_side.png, _front.png, _jog_play.png (the play camera). On a keyboard there's no jog speed: Walk (the walk/jog key) is a 1.8 m/s walk, Run is 7.2. Should that key give a jog with the pass? behind her by the run instead of poking ahead), sheathed (out of a fight: both hands on the hilt at a run, the drawn pose with the blade home at the charged sprint). Pictures: dev/refs/eye/2026-10-16_grips_v1.png (side), _grips_play.png (the play camera). and she keeps them; 7 seconds with no cut, parry or hit and she goes back to one hand (5 to 10 was your range: 7 to start). you can see her take. For both heroes, separately: **Body and contact → Driven** (Codex's layer: the hips drive every cut, readable reactions, stepping feet; Clyde and the enemies too) and **The limbs' limits → Soft and floored** stay their own rows (Q167).","items":["**Run, sprint and charged sprint on your drawn line** (2026-10-16, late night): the faster she goes, the lower she drives: at the","**The jog, 2B's way** (2026-10-16, late night; a part-tilted stick, the phone or a pad): blade out, the elbows bent near square, the","**Each grip through the speeds** (2026-10-16, late night): reversed (in a fight), forward (just after a cut: its blade now trails","**Two hands after a parry** (2026-10-16, FB-890): parry once on the reversed blade, and she spins it into both hands; keep fighting","**Walk, jog, jump, sprint**: do the trousers flow without the wiggle (\"freak out if am just walking too fast or do a normal jump\")?","**Her string and parries**: the held wind-ups (about four frames slower a cut: worth it?), the hips into each cut, a parry and a hit","**The whole of her**: better or worse than today, and what's the first thing that's wrong?"],"go":""},{"title":"Embodied combat — developer options on main","date":"2026-10-15","how":"Use the same current main build on both machines (protocol 18; refresh both after updating). On the remote preview, unlock developer mode at `#dev` first (main’s existing gate); localhost already has it. Pause → **Try options → Both**; all three rows start at **Today's**. The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation on main, developer-only and off by default; the larger feature set is unfinished.","items":["**Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Do attacks feel more solid and connected, or does the character look stiff and held back? (Q167.) Compare Today's immediately. For Vee, step into range of a ronin and try grounded cuts against its guard and a normal parry: the wrist should close small gaps without dragging the whole body. Larger gaps still exist.","**Close sword parries (2026-10-17):** with Body and contact on Grounded, parry a nearby ronin. Both wrists now share a short correction, then release into recoil. Does the contact read better without looking held? Compare Today’s. In co-op, refresh both machines and use the same choice. Scripted ownership, cancellation and transmission are already checked.","**Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?","**Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces, bounce off walls and knock other settled pieces loose. With **Directed** enabled too, listen for short scrapes and rolls as the fight quiets. Are they distinct without becoming chatter?","**Co-op feel:** the partner’s body/reactions and simultaneous parries. The scripts check transmission, resets and hero switching. **Phone feel:** ordinary play and a busy rubble scene; physical-device smoothness and listening remain unverified."],"go":""},{"title":"The freeze on a hit, as a trial","date":"2026-10-15","how":"300 ms. Every freeze 55 ms: those hold no longer than a parry. Play a few kills and a big dive with each (\\ swaps them blind). Which sells the weight?","items":["Pause → Try options → **The freeze on a hit**. Today's: a parry holds at most 55 ms, a kill up to ~160 ms, the dive's landing up to"],"go":""},{"title":"Upright: the way out, and Play upright","date":"2026-10-14","how":"Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps' browsers from their user agents; Play upright's buttons fit 4 upright sizes (`phoneLayout`). What only a real phone can tell: Open in Safari (or Open in browser) where it says (top or bottom right)? Does **Copy link** copy? And sideways, does Instagram's browser turn at all? (No source could say.) The stick in the lower left, the buttons in two arcs on the right, the HUD in two columns along the top, the view widened. Worth finishing, or is the way out enough?","items":["**In Instagram:** send yourself counterstance.vercel.app in a DM, open it there, upright. Does it say Instagram's browser? Is ⋯ →","**Rotation lock on**, in Safari: does the screen say how to turn Portrait Orientation Lock off?","**Play upright** (localhost only: `npm run dev`, then `http://Sherus-MacBook-Air.local:8770` on the phone): upright, tap Play upright."],"go":""},{"title":"The settings and menus, presented","date":"2026-10-14","how":"","items":["Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?","Change a few, see the dot; \"reset this section\" puts them back. The screen keeps one size whatever the section.","The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.","Pause in a fight: your commands first, the tools under ## dev.","Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one."],"go":""},{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"The settings show themselves","date":"2026-10-14","how":"in the game itself: a parry every two seconds for the darkness, the flashes, the ink frames; a cut landing for the damage numbers, the hit-stop, the shake; the roof cracking for the marks; the lamp in the rain; the game's own camera for the field of view. Change the value and watch the next one. The rows you hear play a parry; the ones that change how it runs say what they do.","items":["Pause in a fight, Settings: point at a row (or move to it with the arrows) and the window to the right of the list films it, live,","On the phone: the sections as tabs along the top, rows a thumb can hit, the window beside the list."],"go":""}],"commits":[{"date":"2026-10-17","s":"Vee's hair: Fuller and Crop side by side from the play camera, a stand, a run, a sprint"},{"date":"2026-10-17","s":"Combat Gods frame by frame: every action frame annotated, the shot lists corrected, the standards revised to 24 (RESEARCH, CS-238)"},{"date":"2026-10-17","s":"Combat Gods, the sound of every hit and the score against the picture: 53 hits read layer by layer, the cue sheets"},{"date":"2026-10-17","s":"Vee's hair, four more ideas beside Today's and Fuller: Whip, Swallowtail, Bound, Crop (Try options, localhost, CS-208)"},{"date":"2026-10-17","s":"Combat Gods, every frame: 1,714 per-second sheets of all three films, the machine's frame table, 544 shots, the stems"},{"date":"2026-10-17","s":"Vee's locomotion as held key poses first: three options for run, sprint and charged sprint to the Combat Gods standards, beside the user's drawing and the film"},{"date":"2026-10-17","s":"Combat Gods studied: 297 contact sheets, key frames, spectrograms, and sixteen standards to build to (RESEARCH, CS-238)"},{"date":"2026-10-17","s":"The sound leak's proof: no sound outlives its bus's cut, iOS Safari's numbers, the renders the same; CS-050's first half closed"},{"date":"2026-10-17","s":"The fight's music enters and leaves on its bar lines, and the last kill lands a final chord on its frame"},{"date":"2026-10-17","s":"Pair both wrists on close sword parries, then release into recoil"},{"date":"2026-10-17","s":"Pasted in chat, kept: 1 file(s) from session b3393e5b (capture on paste, dev/tools/preserve.mjs --session)"},{"date":"2026-10-17","s":"References kept: Jhanzou's Combat Gods (2019, II, REMAKE), the user's north star for look, motion, feel and sound (dev/refs/combat-gods, LFS)"},{"date":"2026-10-16","s":"The sound lets go of every finished sound: the leak that choked the phone's audio in a fight"},{"date":"2026-10-16","s":"The browser door mutes WebKit too: every agent page's audio into a gain at 0 (the user heard the sound session's WebKit runs)"},{"date":"2026-10-16","s":"Vee's line, jog and grips shot from the play camera, beside the side sheets"},{"date":"2026-10-16","s":"The title's skip makes no second hit: the opening's clock and sounds hold still under the skip's cut"},{"date":"2026-10-16","s":"The title's opening plays once in full; a skip try on a first visit says in red it skips next time; skippable from the second visit"},{"date":"2026-10-16","s":"Vee's jog from 2B's run, and her three grips through every speed on the line (the animation pass, CS-238)"},{"date":"2026-10-16","s":"Vee's line at speed: the hips sink, the stance comes forward under her, the arms ride high behind (the animation pass, CS-238)"},{"date":"2026-10-16","s":"The title's opening skips on any press, key, button or tap after its first second, every visit (localhost; CS-202, FB-745)"},{"date":"2026-10-16","s":"The Pyre archived (pulled 2026-10-16, FB-920): its code, scenario and hooks patch under docs/archive; Python caches ignored"},{"date":"2026-10-16","s":"Clyde's parries tell their weight with the lights on; light shafts in the world (Beams, Blades) to pick on localhost"},{"date":"2026-10-16","s":"Phone: the stick only in the lower left, the buttons round and smaller"},{"date":"2026-10-16","s":"The browser throttle taken out of the harness (the user: \"undo that whole performance thing\"); the round ground shadow off by default, a Graphics setting keeps it"},{"date":"2026-10-16","s":"Vee's hair, fuller, beside the approved blade tail: Try options → Vee → Her hair (localhost, CS-208)"},{"date":"2026-10-16","s":"The six story questions are open in the story, not waiting on the user: STORY v5 \"Open in the story\", QUESTIONS 169-174 out of Open"},{"date":"2026-10-16","s":"The fight's music in the Playground (CS-020): devil 1's layers by the fight's heat, a parry's cut, the Counter's bowstring, on localhost"},{"date":"2026-10-16","s":"Vee's animation pass: two hands after a parry until 7 s without combat; the run and sprint lean further on the line"},{"date":"2026-10-16","s":"Keep experimental parry contacts tied to their opponent; capture both blades"},{"date":"2026-10-16","s":"Agent memory: commit through safe-commit alone (no bare resync first)"},{"date":"2026-10-16","s":"AGENTS §4.7 and working.md: no bare resync before safe-commit (it undid a deletion today); safe-commit resyncs itself"},{"date":"2026-10-16","s":"Agent memory: options-first removed from the repo copy too (superseded by just-build-localhost-first)"},{"date":"2026-10-16","s":"Agent memory: options-first removed from the repo copy too (superseded by just-build-localhost-first)"},{"date":"2026-10-16","s":"The docs swept for contradictions: GDD, story, guides, status docs and the agents' memory brought in line with the game and the board; six story questions for the user"},{"date":"2026-10-16","s":"The title music shipped to the live site: AAC in audio/ (2 MB), the menu's loop exact on Chrome and iPhone Safari, decoded before the key"},{"date":"2026-10-16","s":"Pasted in chat, kept: 1 file(s) from session 8108008d (capture on paste, dev/tools/preserve.mjs --session)"},{"date":"2026-10-16","s":"Research: geodraws' beam breakdown, an effect built one layer at a time"},{"date":"2026-10-16","s":"The board cleaned up: 31 open cards down to 15, each with a \"Done when\"; duplicates merged, catch-alls and wishes parked"},{"date":"2026-10-16","s":"The title music approved: its Try row removed, it plays on localhost; BOARD and FEEDBACK"}]};
+const NEWS = {"id":"5w5ign","build":{"hash":"d690cfc","date":"2026-10-17","n":662},"sections":[{"title":"Vee's run, stilled","date":"2026-10-17","how":"Her animation pass is live everywhere (production too: \"all of Vee's animation progress so far is approved and can go live\", BOARD §5), and the two things you saw are taken out at their cause: the bounce (the gait's dip and flight under her hips: the eye measured them rising 12 cm a stride at a run, 13 sprinting, 16 at the charged sprint; now 2, 2, 3) and the hands going back and forth (the jog's swing and the arms' pump still running under the run: 21 to 26 cm of travel; now 0 to 4). The legs keep their cycle; her chest stays square to her path. Pictures: dev/refs/eye/2026-10-17_still_run_reversed.png, _sheathed.png (the play camera and the side, run, sprint, charged sprint).","items":["**Run, sprint, charged sprint, from behind and from the side** (orbit the camera round her): does she glide now, or is it too still?"],"go":""},{"title":"The fight's music: in, out and the end","date":"2026-10-17","how":"You loved the phased music (\"a DELIGHT ... I got goosebumps\") but \"It ends a bit awkwardly, the transitions in and out are not great\". The layers by heat, the parry's cut and the Counter's bowstring are untouched; the three doors are new, all on the music's own bar lines (124 BPM; you are never put on a beat). **In:** when the first enemy comes within 30 m, the music waits for the next bar line (0.5 to 2.4 s), a short riser and a snare climb lead into it, a crash lands on the one, and devil 1's phrase starts from the top there, hook first. **Out:** with no one near for 1.5 s, the band leaves on the next even bar line: the lead and the stabs on the last bar's one, the hook on its three, the drums and the bass on the line itself, where the hook's last E rings over the low E and the bed carries on. If anyone comes back before that line, the exit is called off and the layers come back on the next bar. **The end:** the last enemy down, the band stops on the kill's exact frame under E minor on a gong (the old ending sat on the devil's Bb, unresolved), and the bed comes back two bars later. In the Playground (localhost): any fight from its fights menu (Street fight is a good one). Checked by script (`dev/scenarios/fight-music.js`: every door on its bar line, the hold, the final chord on the kill's frame, the parry's stab and the Counter's restart on their frames) and rendered offline (`dev/refs/music/takes/fight-doors.mp3`: that scripted fight with the real stems). Not checked: by ear in play; against the Combat Gods films' sound.","items":["**The way in**: does the first enemy's approach feel like the song starting, not cutting in? Too long a wait for the bar?","**The way out**: walk out of the ring mid-fight and come back: no seam? Leave for good: does the band bow out, or still feel cut?","**The end**: the last kill's chord: final enough, too big, too long? (A Counter that ends the fight plays both, the chord softer.)"],"go":""},{"title":"The sound in a busy fight, on the iPhone","date":"2026-10-16","how":"Your wife's wave: \"her audio was bugging and lagging so hard ... the fps was just fine, the sfx was just dying\". Measured, it wasn't too many sounds at once (a 4-enemy wave's busiest second takes 6% of the audio thread in Safari's engine); it was a leak. Every finished hit and shot left part of its sound running for good (Safari never lets a distortion stage or an echo go quiet on its own), so a fight piled it up until the audio choked: one Clyde wave left 13% of the thread busy, every wave adding. Each sound now lets go once it's over. It sounds the same (a busy fight renders -7.9 LUFS and -0.8 dB peak before and after). In production, on the iPhone: arcade from wave 1, a few waves as Clyde (shotgun and reloads are the heaviest), then as Vee. Checked by script (check `soundLeak`: 68 of the wave's distortion stages and echoes made, 68 cut, 0 left; check `soundBusLife`: 78 sounds through a bus, the last source ending 1.32 s after its bus is made, the cut at 4 s; `dev/scenarios/wave-audio.js` in Chrome and WebKit). In iOS Safari 27 on the simulator (the wave's 246 sounds replayed, no game around them): before, each wave left 21 to 200% of the audio thread running; after, 0 (within ±2%, the noise). Each sound alone, before and after: peak and loudness within 0.09 dB (the parry, a cut, a hit, the shotgun, the shell, the dragon's crash, the Kagura ignition). The one waveform that moved: the shell's click when you reload, its first 50 ms (the distortion's curve is now even on both sides; the difference sits 29 dB under the click). Not checked: a real iPhone.","items":["**Does the sound hold**, however long the run, on both heroes? If it still crackles, say when (which wave, which hero).","**The reload's shell click:** the same as before, or crisper?"],"go":""},{"title":"The title's opening: once in full, then skippable","date":"2026-10-16","how":"Your call: \"No all first time visitors must watch the whole intro once, if they try to skip it by clicking around or esc or something then a small red text should let them know that they can skip next time.\" A first visit (clear the site's data): after the first second, any key, Esc, a pad button, a click or a tap shows a small red line over the skip hint, \"// the opening plays once · skippable from your next visit\", for 2 s, again on each try; the score isn't touched. The second visit on: the same press cuts to black, the arrival's hit, the menu at once, Pluto's loop fading in. Settings → Skip the intro still never plays it. Checked by script (check `titleSkip`): a first visit held with the hint at 2 s (a key, Esc, a tap) and the hint fades; a second visit on the menu within 1 s (a key, a tap); the setting; a press at 0.5 s never skips. The phone size after a first-visit tap: dev/shots/phone.png (`--arg title=1`; `title=2` a second visit).","items":["**The red line:** readable, and small enough?"],"go":""},{"title":"Vee's hair, fuller","date":"2026-10-16","how":"On localhost, pause → **Try options → Vee → Her hair → Fuller** (today's approved blade tail is \"Today's\"). The same high tie, arc and length; a fuller root that holds its width before it points, five locks fanning into a brush (from behind a mass, not one spike), the tips curling softly out off her back, the face locks fuller ribbons to the collarbones. Checked by script: close-ups from every side in clay, the game's look and silhouette (dev/shots/close_vee_hair_A.png, _B.png), standing, run, sprint, stop and turn (hair_vee_A.png, _B.png), no errors. One thing to watch: running, the face locks stream back over the side of her head (today's do too, thinner).","items":["**Prettier, or busier?** Behind her, beside her, and at a sprint."],"go":""},{"title":"The freeze on a hit, as a trial","date":"2026-10-15","how":"300 ms. Every freeze 55 ms: those hold no longer than a parry. Play a few kills and a big dive with each (\\ swaps them blind). Which sells the weight?","items":["Pause → Try options → **The freeze on a hit**. Today's: a parry holds at most 55 ms, a kill up to ~160 ms, the dive's landing up to"],"go":""},{"title":"Upright: the way out, and Play upright","date":"2026-10-14","how":"Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps' browsers from their user agents; Play upright's buttons fit 4 upright sizes (`phoneLayout`). What only a real phone can tell: Open in Safari (or Open in browser) where it says (top or bottom right)? Does **Copy link** copy? And sideways, does Instagram's browser turn at all? (No source could say.) The stick in the lower left, the buttons in two arcs on the right, the HUD in two columns along the top, the view widened. Worth finishing, or is the way out enough?","items":["**In Instagram:** send yourself counterstance.vercel.app in a DM, open it there, upright. Does it say Instagram's browser? Is ⋯ →","**Rotation lock on**, in Safari: does the screen say how to turn Portrait Orientation Lock off?","**Play upright** (localhost only: `npm run dev`, then `http://Sherus-MacBook-Air.local:8770` on the phone): upright, tap Play upright."],"go":""},{"title":"The settings and menus, presented","date":"2026-10-14","how":"","items":["Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?","Change a few, see the dot; \"reset this section\" puts them back. The screen keeps one size whatever the section.","The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.","Pause in a fight: your commands first, the tools under ## dev.","Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one."],"go":""},{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH \"Phone controls\"), and Settings → Touch gives either hero either one. sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can afford one), the Ability. Walk into a wall to climb it. sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability. bites the next one by itself. Does it feel like Spider-Man? stick to take it back.","items":["**Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the","**Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a","**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the","**The swap:** in the Playground, the other hero's letter under the radar.","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""},{"title":"The settings show themselves","date":"2026-10-14","how":"in the game itself: a parry every two seconds for the darkness, the flashes, the ink frames; a cut landing for the damage numbers, the hit-stop, the shake; the roof cracking for the marks; the lamp in the rain; the game's own camera for the field of view. Change the value and watch the next one. The rows you hear play a parry; the ones that change how it runs say what they do.","items":["Pause in a fight, Settings: point at a row (or move to it with the arrows) and the window to the right of the list films it, live,","On the phone: the sections as tabs along the top, rows a thumb can hit, the window beside the list."],"go":""},{"title":"Clyde's weight, his beam, his chain; Vee's charged thrust","date":"2026-10-14","how":"weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells: that shot holds a beat, flashes and takes an ink frame. More oomph, or too much? and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK. a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.","items":["**Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with","**Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.","**The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there","**Vee's thrust, charged** (Try options → Vee → the animation pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,"],"go":""},{"title":"The phone at launch","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, so this one is yours): lifts; the score's engine started on the finger landing and never asked again. Every audio engine now asks again on the next lift.)","items":["**Black from the first frame:** no dark blue while it loads; the page was `#07060a` until the menus' skin loaded, now `#000` from the start.","**The title's score after Tap to start:** the opening chord and Earth's beam, not only the rain. (iOS starts sound only when a finger","**No shader question on the first screen** (FB-749): the phone goes straight to the title, and the shaders prepare behind the intro. Settings → Graphics keeps the row and its warning.","**Earth at once:** the title opens on a soft Earth that sharpens a moment later; the next launch shows the sharp one at once."],"go":""}],"commits":[{"date":"2026-10-17","s":"Vee's hair down to Today's, Fuller and Crop: Whip, Swallowtail and Bound deleted (Try options, localhost, CS-208)"},{"date":"2026-10-17","s":"Vee's hair: Fuller and Crop side by side from the play camera, a stand, a run, a sprint"},{"date":"2026-10-17","s":"Combat Gods frame by frame: every action frame annotated, the shot lists corrected, the standards revised to 24 (RESEARCH, CS-238)"},{"date":"2026-10-17","s":"Combat Gods, the sound of every hit and the score against the picture: 53 hits read layer by layer, the cue sheets"},{"date":"2026-10-17","s":"Vee's hair, four more ideas beside Today's and Fuller: Whip, Swallowtail, Bound, Crop (Try options, localhost, CS-208)"},{"date":"2026-10-17","s":"Combat Gods, every frame: 1,714 per-second sheets of all three films, the machine's frame table, 544 shots, the stems"},{"date":"2026-10-17","s":"Vee's locomotion as held key poses first: three options for run, sprint and charged sprint to the Combat Gods standards, beside the user's drawing and the film"},{"date":"2026-10-17","s":"Combat Gods studied: 297 contact sheets, key frames, spectrograms, and sixteen standards to build to (RESEARCH, CS-238)"},{"date":"2026-10-17","s":"The sound leak's proof: no sound outlives its bus's cut, iOS Safari's numbers, the renders the same; CS-050's first half closed"},{"date":"2026-10-17","s":"The fight's music enters and leaves on its bar lines, and the last kill lands a final chord on its frame"},{"date":"2026-10-17","s":"Pair both wrists on close sword parries, then release into recoil"},{"date":"2026-10-17","s":"Pasted in chat, kept: 1 file(s) from session b3393e5b (capture on paste, dev/tools/preserve.mjs --session)"},{"date":"2026-10-17","s":"References kept: Jhanzou's Combat Gods (2019, II, REMAKE), the user's north star for look, motion, feel and sound (dev/refs/combat-gods, LFS)"},{"date":"2026-10-16","s":"The sound lets go of every finished sound: the leak that choked the phone's audio in a fight"},{"date":"2026-10-16","s":"The browser door mutes WebKit too: every agent page's audio into a gain at 0 (the user heard the sound session's WebKit runs)"},{"date":"2026-10-16","s":"Vee's line, jog and grips shot from the play camera, beside the side sheets"},{"date":"2026-10-16","s":"The title's skip makes no second hit: the opening's clock and sounds hold still under the skip's cut"},{"date":"2026-10-16","s":"The title's opening plays once in full; a skip try on a first visit says in red it skips next time; skippable from the second visit"},{"date":"2026-10-16","s":"Vee's jog from 2B's run, and her three grips through every speed on the line (the animation pass, CS-238)"},{"date":"2026-10-16","s":"Vee's line at speed: the hips sink, the stance comes forward under her, the arms ride high behind (the animation pass, CS-238)"},{"date":"2026-10-16","s":"The title's opening skips on any press, key, button or tap after its first second, every visit (localhost; CS-202, FB-745)"},{"date":"2026-10-16","s":"The Pyre archived (pulled 2026-10-16, FB-920): its code, scenario and hooks patch under docs/archive; Python caches ignored"},{"date":"2026-10-16","s":"Clyde's parries tell their weight with the lights on; light shafts in the world (Beams, Blades) to pick on localhost"},{"date":"2026-10-16","s":"Phone: the stick only in the lower left, the buttons round and smaller"},{"date":"2026-10-16","s":"The browser throttle taken out of the harness (the user: \"undo that whole performance thing\"); the round ground shadow off by default, a Graphics setting keeps it"},{"date":"2026-10-16","s":"Vee's hair, fuller, beside the approved blade tail: Try options → Vee → Her hair (localhost, CS-208)"},{"date":"2026-10-16","s":"The six story questions are open in the story, not waiting on the user: STORY v5 \"Open in the story\", QUESTIONS 169-174 out of Open"},{"date":"2026-10-16","s":"The fight's music in the Playground (CS-020): devil 1's layers by the fight's heat, a parry's cut, the Counter's bowstring, on localhost"},{"date":"2026-10-16","s":"Vee's animation pass: two hands after a parry until 7 s without combat; the run and sprint lean further on the line"},{"date":"2026-10-16","s":"Keep experimental parry contacts tied to their opponent; capture both blades"},{"date":"2026-10-16","s":"Agent memory: commit through safe-commit alone (no bare resync first)"},{"date":"2026-10-16","s":"AGENTS §4.7 and working.md: no bare resync before safe-commit (it undid a deletion today); safe-commit resyncs itself"},{"date":"2026-10-16","s":"Agent memory: options-first removed from the repo copy too (superseded by just-build-localhost-first)"},{"date":"2026-10-16","s":"Agent memory: options-first removed from the repo copy too (superseded by just-build-localhost-first)"},{"date":"2026-10-16","s":"The docs swept for contradictions: GDD, story, guides, status docs and the agents' memory brought in line with the game and the board; six story questions for the user"},{"date":"2026-10-16","s":"The title music shipped to the live site: AAC in audio/ (2 MB), the menu's loop exact on Chrome and iPhone Safari, decoded before the key"},{"date":"2026-10-16","s":"Pasted in chat, kept: 1 file(s) from session 8108008d (capture on paste, dev/tools/preserve.mjs --session)"},{"date":"2026-10-16","s":"Research: geodraws' beam breakdown, an effect built one layer at a time"},{"date":"2026-10-16","s":"The board cleaned up: 31 open cards down to 15, each with a \"Done when\"; duplicates merged, catch-alls and wishes parked"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────

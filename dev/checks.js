@@ -259,6 +259,7 @@ check('determinism', () => {
   return { ok: B === C3 ? (A === B ? true : 'warn') : false, detail: B !== C3 ? `repeat runs differ: ${B} | ${C3}` : A === B ? 'three runs identical' : `repeat runs identical; the first differs (deeper leftovers from the last check): ${A} | ${B}` };
 });
 
+
 // ── A restart is a clean slate: after a fight, a fresh Playground holds the same plain values as the first time ────
 // (what the determinism check needs, and what a player restarting expects). Clocks that only ever run forward are left out.
 const CLOCKS = /^(time|real|game|lastT|acc|t|runT|waveT|deathT|now|rimT)$|At$|Until$|^last/; // (rimT: the real time of the rim's last render)
@@ -798,9 +799,8 @@ check('doorMuted', () => {
 
 check('soundSpam', () => {
   const SET = new Set(['init', 'now', 'guard', 'tickAmbience', 'setMuted', 'setVolume', 'setPulse', 'musicIn', 'strainHold', 'slideScrape', 'rushHum', 'diveDrone', 'lift', 'wind', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'beamGrind', 'abilityTick', 'gatherStop', 'setAmbience', 'deepPrepare', 'prebake', 'muffle', 'unmuffle', 'restoreMix', 'uiOut', 'pulseClock']);
-  const bad = [], rep = [], m0 = Variant.get('veeMotion');
-  for (const [hero, motion] of [['vee', 'off'], ['vee', 'on'], ['clyde', 'off']]) {
-    if (Variant.defs.veeMotion) Variant.set('veeMotion', motion); else if (motion === 'on') continue;
+  const bad = [], rep = [];
+  for (const hero of ['vee', 'clyde']) { // (Vee's motion pass is her plain behaviour since 2026-10-17: one Vee)
     const win = {}, orig = {}; let gt = 0, hush = 0;
     for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (!d || typeof d.value !== 'function' || k.startsWith('_') || SET.has(k)) continue; const f = orig[k] = d.value;
       Sound[k] = function (...a) { const n = k === 'say' ? a[0] : k, w = Math.floor(gt); (win[n] ||= {})[w] = (win[n][w] || 0) + 1; if (k === 'hush') hush += a[0] || 0; return f.apply(this, a); }; }
@@ -811,10 +811,10 @@ check('soundSpam', () => {
       __run(8, (i) => { gt = i / 60; if (i % 9 === 0) tap('Mouse0'); if (i % 13 === 5) tap('Mouse2'); if (i % 47 === 0) tap('Space'); if (i % 61 === 30) tap('ShiftLeft'); });
     } finally { for (const k in orig) Sound[k] = orig[k]; }
     const peaks = Object.entries(win).map(([n, w]) => [n, Math.max(...Object.values(w))]).sort((a, b) => b[1] - a[1]), top = peaks[0] || ['none', 0];
-    for (const [n, pk] of peaks) if (pk > 20) bad.push(`${hero}${motion === 'on' ? '+motion' : ''}: ${n} ${pk}/s`);
-    rep.push(`${hero}${motion === 'on' ? '+motion' : ''} busiest ${top[0]} ${top[1]}/s, hushes ${hush.toFixed(2)} s`);
+    for (const [n, pk] of peaks) if (pk > 20) bad.push(`${hero}: ${n} ${pk}/s`);
+    rep.push(`${hero} busiest ${top[0]} ${top[1]}/s, hushes ${hush.toFixed(2)} s`);
   }
-  if (Variant.defs.veeMotion) Variant.set('veeMotion', m0); fresh().setHero('vee', true);
+  fresh().setHero('vee', true);
   return { ok: !bad.length, detail: rep.join(' · ') + (bad.length ? ' · SPAM ' + bad.join(', ') : '') };
 });
 
@@ -950,7 +950,7 @@ check('manner', () => {
   const out = [], bad = [], lean = {};
   for (const hero of ['vee', 'clyde']) {
     const P = fresh(); Player.setHero(hero, true); P.exert = 0; Cam.yaw = 0; __run(0.5);
-    hold('KeyW', true); tap('ShiftLeft'); let L = 0, n = 0; __run(3, () => { if (P.anim.proc === procRun || P.anim.proc === procRush) { L += P.anim.pose.lean; n++; } });
+    hold('KeyW', true); tap('ShiftLeft'); let L = 0, n = 0; __run(3, () => { if (P.anim.proc === procRun || P.anim.proc === procRush || P.anim.proc === mvRun) { L += P.anim.pose.lean; n++; } }); // (mvRun: both heroes' legs since Vee's pass went live, 2026-10-17)
     lean[hero] = L / Math.max(1, n) * 180 / Math.PI; const ex = P.exert; hold('KeyW', false); __run(6); const rest = P.exert;
     if (!(ex > 0.6 && rest < ex * 0.5)) bad.push(`${hero} breath`); out.push(`${hero}: sprint ${lean[hero].toFixed(0)}°, effort ${ex.toFixed(2)} → ${rest.toFixed(2)} after 6 s`);
     const ch = P.yaw, e = spawnDummy('ronin', -Math.cos(ch) * 5 + Math.sin(ch) * 3, Math.sin(ch) * 5 + Math.cos(ch) * 3), tx=e.x, tz=e.z; __run(1.5,()=>{e.x=tx;e.z=tz;e.vx=e.vz=0;}); // Hold the threat on their right: random AI strafing isn't part of the head-turn check.
@@ -1239,9 +1239,9 @@ check('slideUnstuck', () => {
 // ── Vee's motion pass: after a cut, her grip changes once, not every frame (2026-10-09: the flip back to reverse grip restarted every frame,
 // its flick ~30 a second: "every like 10 seconds or so an extremely loud screeching sound ... I can't test a thing") ──
 check('veeGripSounds', () => {
-  const keep = Variant.get('veeMotion'); Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(0.3);
+  const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(0.3);
   const n = {}, say = Sound.say; Sound.say = function (k, o) { n[k] = (n[k] || 0) + 1; return say.call(this, k, o); };
-  try { tap('Mouse0'); __run(0.4); tap('Mouse0'); __run(12); } finally { Sound.say = say; Variant.set('veeMotion', keep); }
+  try { tap('Mouse0'); __run(0.4); tap('Mouse0'); __run(12); } finally { Sound.say = say; }
   const grip = (n.swordFlick || 0) + (n.vDraw || 0) + (n.vSheathe || 0);
   return { ok: grip <= 6 && P.vGrip !== 0, detail: `12 s after two cuts: flicks ${n.swordFlick || 0}, draws ${n.vDraw || 0}, sheathes ${n.vSheathe || 0} (grip ${P.vGrip})` + errsOut() };
 });
@@ -1250,7 +1250,7 @@ check('veeGripSounds', () => {
 // she's holding the two hand hold pose but there's no sword in that hand"; "Sometimes she even just starts laying down on the ground"). The
 // full audit, every move: dev/scenarios/vee-arms.js ──
 check('veeArms', () => {
-  const keep = Variant.get('veeMotion'); Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 1; __run(0.3);
+  const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 1; __run(0.3);
   const bad = { empty: 0, waist: 0, head: 0, across: 0 }, side = new THREE.Vector3();
   const look = () => { const J = P.J, hand = P.fig && P.fig.weaponParts[0]; if (hand && !hand.g.visible && P.anim.pose.grip > 0.5) bad.empty++;
     side.subVectors(J.elL, J.hip); if (side.dot(J.cRt) > -0.1 && J.elL.y < J.neck.y) bad.waist++; // (the scabbard hand's elbow: at least 10 cm out to her left)
@@ -1261,7 +1261,7 @@ check('veeArms', () => {
     const m = VeeMove.st(P); VeeMove.startAct(P, m, 'hair'); __run(m.act.T, () => { look(); }); VeeMove.startAct(P, m, 'stretch'); __run(m.act.T, () => { look(); });
     hold('KeyW', true); __run(1.5, () => { look(); }); hold('KeyW', false); hold('Space', true); __run(1 / 60); hold('Space', false); __run(1.4, () => { look(); });
     const d = __stageWall(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(5, () => { low = Math.min(low, P.anim.pose.hy); });
-  } finally { Variant.set('veeMotion', keep); }
+  } finally { /* nothing to put back */ }
   const ok = !bad.empty && !bad.waist && !bad.head && !bad.across && low > -0.25;
   return { ok, detail: `frames: the empty two-hand hold ${bad.empty}, the scabbard elbow in her waist ${bad.waist}, a hand in her head ${bad.head}, the sword arm across her belly ${bad.across}; under the Wall her hips at worst ${low.toFixed(2)} m (was −0.53)` + errsOut() };
 });
@@ -1269,15 +1269,15 @@ check('veeArms', () => {
 // ── Vee's parries of every kind with the motion pass, and her sword never left hidden (2026-10-10, the user: "her parrying the casters beam
 // now does nothing??"; "sometimes she just... has no sword?? ... she sheethed it and then parried with nothing") ──
 check('veeParryKinds', () => {
-  const keep = Variant.get('veeMotion'); const out = []; let ok = true;
+  const out = []; let ok = true;
   try {
-    for (const v of ['off', 'on']) { Variant.set('veeMotion', v); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(0.3);
+    for (const v of ['vee']) { const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; __run(0.3);
       for (const cls of ['beam', 'bullet', 'wave', 'light']) { P.beamHold = 0; P.anim.overlay = null; const s = { fx: P.x + Math.sin(P.yaw) * 3, fz: P.z + Math.cos(P.yaw) * 3, y: P.y + 1.2, kind: cls === 'wave' ? 'wave' : undefined };
         let threw = null; try { P.onParry(s, false, cls); __run(0.05); } catch (e) { threw = e.message; }
         const moved = !!(P.anim.overlay || (P.anim.clip && !P.anim.done)); if (threw || !moved) ok = false; out.push(`${v} ${cls} ${threw ? 'threw' : moved ? 'ok' : 'no pose'}`); __run(0.6); } }
-    Variant.set('veeMotion', 'on'); const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; P.sheathed = true; __run(0.2);
+    const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; P.sheathed = true; __run(0.2);
     if (P.sheathed) ok = false; out.push(`a stuck iai flag ${P.sheathed ? 'stays' : 'clears'}`);
-  } finally { Variant.set('veeMotion', keep); }
+  } finally { /* nothing to put back */ }
   return { ok, detail: out.join(' · ') + errsOut() };
 });
 
@@ -1508,13 +1508,14 @@ check('motionCapture', async () => {
 check('embodiedGate', () => {
   const was = DEV_HOST, saved = Variant.v, bad = [];
   try {
-    Variant.v = { ...saved, embodiedMotion: 'C', embodiedImpact: 'B', embodiedMaterials: 'B' };
+    // (Q167 answered 2026-10-17, FB-939: the approved versions are the defaults, in production too; a saved experiment still isn't)
+    Variant.v = { ...saved, embodiedMotion: 'C', embodiedImpact: 'A', embodiedMaterials: 'A' };
     DEV_HOST = false;
-    for (const id of ['embodiedMotion', 'embodiedImpact', 'embodiedMaterials']) if (Variant.get(id) !== 'A') bad.push(id + ' enabled in public mode');
+    for (const [id, k] of [['embodiedMotion', 'D'], ['embodiedImpact', 'B'], ['embodiedMaterials', 'B']]) if (Variant.get(id) !== k) bad.push(id + ' not the approved default in public mode');
     DEV_HOST = true;
-    if (Variant.get('embodiedMotion') !== 'C' || Variant.get('embodiedImpact') !== 'B' || Variant.get('embodiedMaterials') !== 'B') bad.push('developer picks lost');
+    if (Variant.get('embodiedMotion') !== 'C' || Variant.get('embodiedImpact') !== 'A' || Variant.get('embodiedMaterials') !== 'A') bad.push('developer picks lost');
   } finally { DEV_HOST = was; Variant.v = saved; }
-  return { ok: !bad.length, detail: bad.join(' · ') || 'saved experiments suppressed in public mode; developer picks retained' };
+  return { ok: !bad.length, detail: bad.join(' · ') || 'the approved defaults in public mode, saved experiments suppressed there; developer picks retained' };
 });
 
 check('embodied', () => {
@@ -1902,9 +1903,9 @@ check('parryCap', () => {
 // attack"): attacks on the move cancel into the run between presses, and the run's steps sounded in the gaps; none now within a quarter
 // second of a cut ending (movement.js stride, player.js atkEndAt) ──
 check('stepsInCombo', () => {
-  const m0 = Variant.v.veeMotion; Variant.v.veeMotion = 'off'; if (Menu.cur) Menu.close(); if (Game.state === 'paused') Game.resume(); const P = fresh(); if (Menu.cur) Menu.close(); P.setHero('vee', true); place(-95, 10, Math.PI); Cam.yaw = 0; const near = [], st0 = Sound.step; let n = 0; // (her default moveset, as reported; an earlier check can leave the pause menu holding the keys)
+  if (Menu.cur) Menu.close(); if (Game.state === 'paused') Game.resume(); const P = fresh(); if (Menu.cur) Menu.close(); P.setHero('vee', true); place(-95, 10, Math.PI); Cam.yaw = 0; const near = [], st0 = Sound.step; let n = 0; // (her default moveset, as reported; an earlier check can leave the pause menu holding the keys)
   Sound.step = function (...a) { n++; const since = P.time - (P.atkEndAt ?? -9); if (since < 0.25) near.push(since.toFixed(2)); return st0.apply(this, a); };
-  try { hold('KeyW', true); __run(0.5); for (let i = 0; i < 6; i++) { tap('Mouse0'); __run(0.22); } __run(0.3); } finally { hold('KeyW', false); Sound.step = st0; Variant.v.veeMotion = m0; }
+  try { hold('KeyW', true); __run(0.5); for (let i = 0; i < 6; i++) { tap('Mouse0'); __run(0.22); } __run(0.3); } finally { hold('KeyW', false); Sound.step = st0; }
   if (!n) near.push('no steps at all: the run never happened'); // (so it can't pass by not running: on 2026-10-14 that found atkEndAt surviving a restart, every step muted after it)
   return { ok: !near.length, detail: near.length ? `steps ${near.join(', ')} s after a cut` : `${n} steps in a run with six cuts, none within 0.25 s of a cut ending` };
 });

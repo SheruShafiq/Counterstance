@@ -11,7 +11,7 @@ const Time = {
   // stops; a hit-stop becomes LOCAL: your hero and the enemies in the exchange hold (game.js, net.js),
   // with the camera and sound doing the rest. Slow motion and the gather's slowing are simply off.
   get coop() { return typeof Net !== 'undefined' && Net.connected; },
-  get scale() { if (this.coop) return 1; return this.hitstop > 0 ? 0 : this.slow * this.ambient; },
+  get scale() { if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
   // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
   // 1.5 a heavy parry had stood 82 ms, found 2026-10-13)
   freeze(sec, cap = Infinity) {
@@ -27,7 +27,7 @@ const Time = {
   },
   update(dtReal) {
     this.real += dtReal;
-    if (this.hitstop > 0) { this.hitstop -= dtReal; return; }
+    if (this.hitstop > 1e-6) { this.hitstop -= dtReal; return; } // (a freeze's last float dust is no frame: 1e-17 left held the sim one frame more in one run than the next, 2026-10-17, the determinism check)
     if (this.slowHold > 0) this.slowHold -= dtReal;
     else if (this.slow < 1) {
       this.slowT += dtReal;

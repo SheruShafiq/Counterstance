@@ -2,7 +2,7 @@
 // The live eye's door (CS-238, 2026-10-15; dev/eye.js says what it sees and why): one game page kept open, so a look costs a fraction of a
 // second instead of a fresh browser per question. The first command starts it (it takes one of the machine's browser slots, dev/headless.mjs,
 // and gives it back after IDLE minutes with no command, so other sessions' checks aren't held up); later ones talk to it.
-//   node dev/tools/eye.mjs take <name> --hero vee [--v veeGait:on,hitFrame:peak] [--seed 3] -- "<script>"
+//   node dev/tools/eye.mjs take <name> --hero vee [--v embodiedMotion:A,rigLimits:off] [--seed 3] -- "<script>"
 //        a take: the script is a function body with E (the eye) and P (the player): E.hold('KeyW'); E.run(1.2); E.tap('ShiftLeft');
 //        E.mouse(0); E.click(0); E.foe('ronin', 0, -2.5, { guard: false }). Prints the frames, the states, the clips, the hits and the keys.
 //   node dev/tools/eye.mjs keys <name> [--from f --to f]                 the frames worth looking at, and why

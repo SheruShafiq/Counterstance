@@ -2521,8 +2521,7 @@ const Sound = (() => {
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
   const deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
-  // Vee's own are rendered ahead when her motion pass is on (Try options), otherwise on their first call (that one call silent)
-  const veeOn = () => typeof Variant !== 'undefined' && !!Variant.defs.veeMotion && Variant.get('veeMotion') !== 'off';
+  // Vee's own are rendered ahead (her motion pass is live since 2026-10-17)
   // render the chosen set's takes, one per idle moment (a take is ~10-40 ms on a laptop)
   // the takes rendered off the main thread: a Web Worker built from the kit's and the recipes' own source (DeepKit, Deep.recipes), so the
   // game's frames never pay for them (one take per idle moment left them ~20 s behind the start, with a hitch at each). Where a worker
@@ -2542,7 +2541,7 @@ const Sound = (() => {
   const deepRender = (recipe, take, o, done, fail) => { const w = deepWorker(); if (!w) return false; const id = ++deepJobN; deepJobs.set(id, { done, fail, rate: ctx.sampleRate }); w.postMessage({ id, recipe, take, o, rate: ctx.sampleRate }); return true; };
   function deepPrepare(now = false) { // (now: render everything at once, for the checks: their clock is fixed, no idle moment comes)
     if (!ctx || ctx instanceof OfflineAudioContext || typeof Deep === 'undefined') return;
-    for (const [name, D] of Object.entries(DEEP)) { const s = veeOn() || deepWant.has(name) ? 'own' : null; if (!s) continue;
+    for (const [name, D] of Object.entries(DEEP)) { const s = 'own';
       D.vs.forEach((V, vi) => { for (let i = 0; i < V.n; i++) { const key = `${s}|${name}|${vi}`; if (!deepTakes.has(key)) deepTakes.set(key, []); if (deepTakes.get(key).length + deepQ.filter((j) => j.key === key).length + (deepPend.get(key) || 0) < V.n) deepQ.push({ key, recipe: D.own, o: V.o, take: i }); } }); }
     if (now) { while (deepQ.length) { const j = deepQ.shift(); if (Deep.DEFS[j.recipe]) { const c = Deep.render(j.recipe, j.take, j.o, ctx.sampleRate); deepTakes.get(j.key).push({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } } return; }
     if (deepWorker()) { while (deepQ.length) { const j = deepQ.shift(); if (!Deep.DEFS[j.recipe]) continue; deepPend.set(j.key, (deepPend.get(j.key) || 0) + 1);

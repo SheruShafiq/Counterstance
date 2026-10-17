@@ -44,7 +44,10 @@ const VEE_MOVES = {
   walk: { A: 0.33, hy: -0.025, vault: 0.025, lift: 0.09, lean: 0.04, push: 0.4, off: -0.06 },
   // (2026-10-15, the eye: she ran seated, hips low over bent knees, the feet circling under her; and off −0.16 had moved her touchdown back
   // to 0.20 m ahead (the survey): taller now, the stance under her, a longer reach, a forward lean that grows with speed)
-  run: { A: 0.42, hy: -0.02, dip: 0.05, fly: 0.07, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
+  // (dip 0.05 → 0.008, fly 0.07 → 0.008, FLY_FAST 0.04 → 0.004, 2026-10-17, FB-935: "she's like slightly bouncing almost bouncing on each
+  // stride": the eye measured her hips rising 12 cm a stride at a run and 16 at the charged sprint; the Combat Gods standard 1, the body holds
+  // its line: the legs keep their cycle, the hips glide over them)
+  run: { A: 0.42, hy: -0.02, dip: 0.008, fly: 0.008, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, FLY_FAST: 0.004, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
   TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
   // (her line past a run, the user's sheet: the stride lengthens and the stance moves behind her, so at the sprint the push-off leg leaves
   // the ground long behind her and her body carries on its line, instead of a back leg straight down under her hips)
@@ -117,9 +120,8 @@ const Moves = {
   },
   // Vee's, through her definition's moves while the option is on: the run and the rush (her stand, air, slide and dash stay hers; the coil
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
-  veeOn() { return typeof Variant !== 'undefined' && Variant.is('veeGait', 'on'); },
   swapVee(e, proc) {
-    if (!this.veeOn() || e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; }
+    if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
     if (proc === procRun || proc === procRush) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procWallRun) { e.mvT = VEE_MOVES; return mvWallRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
@@ -190,7 +192,7 @@ const Moves = {
     // the hips: the walk vaults over the planted leg (highest mid-stance), the run sinks on it and floats between steps
     const pd = Math.PI * duty, ph = m.ph;
     let hy = lerp(W.hy, R.hy, rn) - fast * 0.015 + lerp(W.vault * Math.cos(2 * (ph - pd)), 0, rn) + hyR;
-    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * 0.04 + lp * 0.1) * Math.sin(Math.PI * fu); }
+    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * (MOVES.FLY_FAST ?? 0.04) + lp * 0.1) * Math.sin(Math.PI * fu); }
     out.hy = hy; out.hz = 0.02 * rn;
     const side = Math.cos(ph - pd); // +1 over the right foot, −1 over the left
     out.hx = side * lerp(0.024, 0.008, rn); out.pR = side * lerp(0.09, 0.06, rn); // over the planted foot; the free side's hip drops

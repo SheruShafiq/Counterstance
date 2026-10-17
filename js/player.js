@@ -353,14 +353,16 @@ const Player = {
   // speed: the hit window, the lunge and the swing's sound keep to the clip (they share the clock). About four frames longer to the hit.
   windWarp(at, dt) {
     const an = this.anim, c = an.clip;
-    if (at.wk === undefined) { const sT = strikeT(c), i = sT === null || !c ? -1 : c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6); at.wk = { base: an.speed, ext: i > 0 ? c.keys[i - 1].t : null, held: 0, clip: c }; }
+    // (the base is the clip's own speed, the last warp taken out: a new cut on the same clip, with no play() between, read the slowed speed as
+    // its base and compounded it, and the slowdown outlived the attack: determinism's runs drifted ~1 cm after the abilities check, 2026-10-17)
+    if (at.wk === undefined) { const sT = strikeT(c), i = sT === null || !c ? -1 : c.keys.findIndex((k) => Math.abs(k.t - sT) < 1e-6); at.wk = { base: an.speed / (an.warpK || 1), ext: i > 0 ? c.keys[i - 1].t : null, held: 0, clip: c }; }
     const w = at.wk; if (w.ext === null || an.clip !== w.clip) return 1;
     const k = an.clipT < w.ext - 1e-4 ? 0.62 : w.held < 0.034 ? 0.06 : 1; if (k === 0.06) w.held += dt;
-    an.speed = w.base * k; return k;
+    an.speed = w.base * k; an.warpK = k; return k;
   },
   stateAttack(dt, mv) {
     const at = this.attack, def = at.def;
-    at.t += dt * (this.hero === 'vee' && Variant.is('veeCut', 'weighted') ? this.windWarp(at, dt) : 1);
+    at.t += dt * (this.hero === 'vee' ? this.windWarp(at, dt) : 1); // (the cut's weight, Vee's, live 2026-10-17)
     if (def.plummet) return this.statePlummet(dt, at, def);
     if (!at.swung && at.t >= def.active[0] - 0.03) {
       at.swung = true;
@@ -469,15 +471,15 @@ const Player = {
     // the held frame shows the blade through them (its strike key), not still cocked back (on the curves it arrives there at the
     // cut's pace, rig.js; the "hits freeze on" option went with the cleanup of 2026-10-07)
     const an = this.anim, sT = strikeT(an.clip);
-    // (Q163's A/B, 2026-10-15: on Vee's first slash, Try options → Vee → the frame a hit holds: the blade's fastest frame, where it reads as
-    // speed, not the contact key just after it, where it has slowed; FF7 Remake's heavy hits, FB-787)
-    const pk = this.state === 'attack' && an.clip && (an.clip === A.slash1 && Variant.is('hitFrame', 'peak') || this.hero === 'vee' && Variant.is('hitFrame', 'all')) ? peakT(an.clip, this.build) : null;
+    // (Q163, 2026-10-15, live 2026-10-17 with her animation pass: every cut of Vee's holds the blade's fastest frame, where it reads as speed,
+    // not the contact key just after it, where it has slowed; FF7 Remake's heavy hits, FB-787)
+    const pk = this.state === 'attack' && an.clip && this.hero === 'vee' ? peakT(an.clip, this.build) : null;
     if (pk !== null) { if (an.clipT < pk && pk - an.clipT < 0.1) an.clipT = pk; }
     else if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
     let stop = def.stop ?? (big ? 0.085 : 0.05); const hs = Settings.get('hitstop');
     // (the cut's weight, Vee: the light cuts' freeze shorter, the heavy ones' and the finishers' longer: the eye measured her string's at 3 to 6
-    // frames, light and heavy barely apart; Try options → Vee → the cut's weight)
-    if (this.hero === 'vee' && Variant.is('veeCut', 'weighted')) { const pw = def.power || 1; stop = Math.min(0.16, stop * (def.finisher || pw >= 2 ? 1.4 : pw <= 1.05 ? 0.7 : 1)); }
+    // frames, light and heavy barely apart; live 2026-10-17)
+    if (this.hero === 'vee') { const pw = def.power || 1; stop = Math.min(0.16, stop * (def.finisher || pw >= 2 ? 1.4 : pw <= 1.05 ? 0.7 : 1)); }
     // caught mid-wind-up: a punish (it reads as the interrupt it is)
     const punish = e.state === 'attack' && e.atk && e.atk.def && e.atk.def.hits && e.atk.t < e.atk.def.hits[0].t;
     Time.freeze(stop);
@@ -783,7 +785,7 @@ const Player = {
     this.move(dt);
   },
   gatherReal(dtReal) {
-    if (Time.hitstop > 0) return;
+    if (Time.hitstop > 1e-6) return;
     this.gatherT += dtReal * Combat.chargeRate();
     const L = PL.GATHER_LEVELS.filter((t) => this.gatherT >= t).length, H = this.def;
     const tint = (H.gatherTint && H.gatherTint(Game.counterForm(this.gatherLevel))) || GATHER_TINT[Game.counterForm(this.gatherLevel)]; // the charge in the Counter's own colours (the user, 2026-09-29: "flame dragon is red yet the charge remains golden")

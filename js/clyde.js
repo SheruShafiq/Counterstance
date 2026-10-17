@@ -881,7 +881,7 @@ const Limbs = {
     P.limbPrev = a;
     // the stroke: once the hitstop lets it go, where its end was; five frames on, an arc from there to here round the joint it swings from
     // (a crescent, as Vee's cuts draw, in his cold rim colour)
-    if (Time.hitstop > 0) return; P.limbF = (P.limbF || 0) + 1;
+    if (Time.hitstop > 1e-6) return; P.limbF = (P.limbF || 0) + 1;
     if (P.limbF === 1) P.limbA = a;
     else if (P.limbF === 6 && P.limbA) {
       const piv = v(J[LIMB_PIVOT[P.limb] || 'shL']), a0 = P.limbA, d0 = [a0[0] - piv[0], a0[1] - piv[1], a0[2] - piv[2]], d1 = [a[0] - piv[0], a[1] - piv[1], a[2] - piv[2]];

@@ -452,23 +452,6 @@ VEE_HAIR.bladeB = { ...VEE_HAIR.blade, strands: [
   { at: [0.67, 0.81, -0.035], n: 11, seg: 0.029, r0: 0.026, bulge: 0.008, taper: 1.2, flat: 0.45, tip: 0.0008, lift: [0.72, 0.66, -0.05], stiff: 0.7, stiffN: 7 },
   ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 13, seg: 0.0235, r0: 0.024, bulge: 0.007, taper: 1.5, flat: 0.3, tip: 0.0006, wrap: true })),
 ] };
-// a short cut beside them (Try options → Vee → Her hair, 2026-10-17; the user: "give me some options to choose from. But I like the little
-// upgrade he did, it looks nice"; the direction: "slick, clean, always effortlessly cool"). Of four ideas the user kept this one and Fuller ("I
-// liked crop and fuller the most"; Whip, Swallowtail and Bound went); one of the two becomes her hair
-// the crop's scalp: a side part on her right, the top swept across to her left and back, each comb line drifting left as it goes, the sides
-// close (an undercut's tightness without the shaved line)
-HAIR.veeCrop = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  for (const x0 of [0.45, 0.25, 0.05, -0.15, -0.35, -0.55]) out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(34, x0, 1.02), C(80, x0 - 0.12, 1.04), C(135, x0 * 0.8 - 0.18, 1.04), C(190, x0 * 0.6 - 0.12, 1.03), C(212, x0 * 0.55 - 0.1, 1.02)] });
-  for (const sd of [1, -1]) out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(62, sd * 1.12, 1.015), C(115, sd * 1.15, 1.03), C(170, sd * 0.75, 1.03), C(205, sd * 0.42, 1.02)] });
-  return out; })();
-// Crop: short and sharp, no tail: swept across from the part, a row of short points at the nape flicking out behind, and one long blade down
-// the swept side past her jaw; the other side bare
-VEE_HAIR.crop = { clumps: 'veeCrop', cap: [0.012, 0.008], strands: [
-  ...[[-0.45, 9], [-0.16, 10], [0.12, 9], [0.4, 8]].map(([x, n]) => ({ at: [Math.sqrt(1 - x * x - 0.01), -0.1, x], n, seg: 0.025, r0: 0.04, bulge: 0.01, taper: 1.25, flat: 0.4, tip: 0.0006, lift: [0.75, -0.62, x * 0.6], stiff: 0.6, stiffN: 4, flick: [0.9, 0.1, x], flickN: 5, flickW: 0.08 })),
-  { at: [-0.35, 0.25, -0.88], n: 14, seg: 0.024, r0: 0.032, bulge: 0.01, taper: 1.5, flat: 0.35, tip: 0.0006, wrap: true },
-] };
-// Try options' key to the style (Variant 'veeHair'); A, or anything unknown, is Today's
-const VEE_HAIR_PICK = { B: 'bladeB', C: 'crop' };
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
   for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
@@ -1574,7 +1557,7 @@ class HeroFigure extends Figure {
     } else { // Clyde: tight at the sides under the clumps
       this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
-    this.hairStyle = veeSuit ? (VEE_HAIR[VEE_HAIR_PICK[Variant.get('veeHair')]] || VEE_HAIR.blade) : null;
+    this.hairStyle = veeSuit ? (Variant.is('veeHair', 'B') ? VEE_HAIR.bladeB : VEE_HAIR.blade) : null;
     this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
@@ -1794,9 +1777,9 @@ class HeroFigure extends Figure {
     p.cT.set(T); let nc = 0; for (const c of caps) { if (nc >= 4) break; p.ccap.set(c, nc * 8); nc++; }
     const a = p.cargs || (p.cargs = { R, C, S, closed: l.closed, X: p.cx, Xp: p.cxp, N: p.cn, W: p.cw, RV: p.rv, RA: p.ra, RB: p.rb2, RC: p.rc2, T: p.cT, caps: p.ccap, st: p.cst });
     a.ncaps = nc; a.floorY = floorY; a.dt = dt; a.warm = !!p.cwarm; a.wind = World.wind || 0; a.airX = this.air[0]; a.airZ = this.air[1];
-    // calm (Vee's animation pass, 2026-10-15; the user: "They shake and wiggle too much. They look cool in ultra slow mo when the cloth sim isn't
+    // calm (Vee's animation pass, 2026-10-15, live 2026-10-17; the user: "They shake and wiggle too much. They look cool in ultra slow mo when the cloth sim isn't
     // freaking the fuck out"): her trousers stepped the way slow motion steps them (KERNELS.cloth: small steps, the step's change taken out)
-    a.calm = this.look === DRESS.vee && typeof Variant !== 'undefined' && Variant.get('veePass') === 'on'; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
+    a.calm = this.look === DRESS.vee; a.cc = (typeof window !== 'undefined' && window.__clothCfg) || CLOTH_CALM; p.calm = a.calm;
     p.cdt = dt;
     a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;

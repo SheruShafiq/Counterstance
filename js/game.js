@@ -55,7 +55,7 @@ const Game = {
     Sound.restoreMix(); // a death's muffle, a hush cut short: the mix starts clean (the user, 2026-10-02: "audio loss")
     Sound.prebake([...Sound.FIGHT_SOUNDS, ...(Player.def.sounds || [])]); // the sounds a fight makes many times a second, rendered ahead (CS-183): the world's and the hero's
     HUD.texts.length = 0; HUD.kanjis.length = 0;
-    this.release = null; this.coil = null; this.interT = 0; this.queue = []; this.hz = {}; World.moonCut = 0;
+    this.release = null; this.coil = null; this.interT = 0; this.acc = 0; this.queue = []; this.hz = {}; World.moonCut = 0; // (acc: the first step on the beat, not on the last fight's leftover time)
     Cam.cine = null; Cam.pitch = 0.2; Cam.distTarget = 4.2; Cam.dist = 4.2; this.moveDebug = false;
     Object.assign(Cam, { roll: 0, rollV: 0, rollBias: 0, idleT: 0, fovSpeed: 0, focus: null }); // the camera's own leftovers, too (CS-179)
     // and the abilities' and the hero's: a Surge used before a restart kept doubling Weight into the next fight (found 2026-10-05,
@@ -371,8 +371,11 @@ const Game = {
     if (this.coil) this.tickCoil(dtReal); // the Flame Dance's coil hangs on after the Counter (counters.js)
     const frozen = !!this.release && !Time.coop; // solo: a Counter holds the world. Co-op: never (the partner's world is the same world); the caster is armoured, not frozen in time
     this.acc = (this.acc || 0) + (frozen ? 0 : dtReal * Time.scale);
+    // (a nanosecond of float dust is no step and no leftover: a frame's 1/60 s came 1e-14 s short of two steps, so the dust the
+    // accumulator carried decided whether a frame ran one step or two, and two identical fights parted on it, 2026-10-17, CS-234)
     let steps = 0;
-    while (this.acc >= STEP && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    while (this.acc >= STEP - 1e-9 && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    if (this.acc < 1e-9) this.acc = 0;
     Perf.steps = steps;
     if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }
     FX.realTick(dtReal); // flashes, shockwaves and the blackout run on real time, every frame
@@ -395,7 +398,7 @@ const Game = {
     Time.game += dt;
     this.waveT += dt;
     World.update(dt, World.storm);
-    if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 0)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
+    if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 1e-6)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
     Enemies.update(dt);
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);

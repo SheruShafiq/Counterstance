@@ -3,15 +3,14 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
-## Vee's hair: Fuller or Crop (2026-10-17; CS-208, FB-940, FB-941)
+## Vee's run, stilled (2026-10-17; CS-238, FB-935, FB-936)
 
-Of the four new ideas you liked Crop with Fuller ("I liked crop and fuller the most"); Whip, Swallowtail and Bound are gone. Pause →
-**Try options → Vee → Her hair**: Today's, **Fuller** (the blade tail, fuller) and **Crop** (short, no tail: swept across from a side part,
-points at the nape that stream back when she runs, one long blade past her jaw on one side). The winner becomes her hair and the row goes.
-One picture to choose from, from the play camera at a stand, a run and a sprint: **dev/refs/vee-hair/2026-10-17_fuller_vs_crop_play.png**
-(the side and behind: 2026-10-17_options_B_fuller.png, _F_crop.png). Checked by script: no errors. Worth weighing: Crop has no tail, so
-in co-op at a distance she loses the moving line that tells her from Clyde (his cut is short too).
-- [ ] **Fuller or Crop?**
+Her animation pass is live everywhere (production too: "all of Vee's animation progress so far is approved and can go live", BOARD §5),
+and the two things you saw are taken out at their cause: the bounce (the gait's dip and flight under her hips: the eye measured them rising
+12 cm a stride at a run, 13 sprinting, 16 at the charged sprint; now 2, 2, 3) and the hands going back and forth (the jog's swing and the
+arms' pump still running under the run: 21 to 26 cm of travel; now 0 to 4). The legs keep their cycle; her chest stays square to her path.
+Pictures: dev/refs/eye/2026-10-17_still_run_reversed.png, _sheathed.png (the play camera and the side, run, sprint, charged sprint).
+- [ ] **Run, sprint, charged sprint, from behind and from the side** (orbit the camera round her): does she glide now, or is it too still?
 
 ## The fight's music: in, out and the end (2026-10-17; CS-020, FB-933)
 
@@ -67,49 +66,6 @@ curling softly out off her back, the face locks fuller ribbons to the collarbone
 the game's look and silhouette (dev/shots/close_vee_hair_A.png, _B.png), standing, run, sprint, stop and turn (hair_vee_A.png, _B.png), no
 errors. One thing to watch: running, the face locks stream back over the side of her head (today's do too, thinner).
 - [ ] **Prettier, or busier?** Behind her, beside her, and at a sprint.
-
-## Vee: the animation pass, one switch (2026-10-15; CS-238, FB-829 to FB-833)
-
-On localhost, pause → **Try options → Vee → the animation pass → The pass** (the only Vee row now; the user: "I need it all consolidated
-into a singular pass"). Off is today's Vee. On, all of it at once: the sword at her hip and the motion pass's moves (its sprint skim, dive
-coil, ink in the air: picked for you, you never chose), legs that plant and push like Clyde's, each wind-up slower with a held beat before
-the cut, every freeze on the blade's fastest frame, her hips driving each cut, parries and hits she visibly takes, limbs that never fold past
-a body, and trousers that flow without shaking. Checked by script: the pass on through the eye, no errors; off, every changed path gated
-on it; the trousers' jolts measured (at a walk 1.9× her leg's today, 1.2× with the pass; a jump from standing 1.7× → 1.0×).
-- [ ] **Run, sprint and charged sprint on your drawn line** (2026-10-16, late night): the faster she goes, the lower she drives: at the
-      charged sprint (Shift while sprinting, hold, let go) her hips sink, the front foot lands under her chest, the back leg pushes off long
-      and straight, her body one line from that foot to her head (59° from upright; your drawing ~65°), both arms and the blade riding
-      up behind her. The sprint is the same, less (46°); the run less again (38°). **Watch from the side** (orbit the camera round her) and
-      from behind as you play. Pictures: dev/refs/eye/2026-10-16_line_v2.png (side), _line_play.png (the play camera: from behind the lean foreshortens, so judge it in play). Too low, about right, or further still?
-- [ ] **The jog, 2B's way** (2026-10-16, late night; a part-tilted stick, the phone or a pad): blade out, the elbows bent near square, the
-      hands low by her hips swinging small against the legs, a light lean, her feet onto one line; sheathed, the walk's arms with a light
-      lean (your sheet). **Watch from the front and the side.** Pictures: dev/refs/eye/2026-10-16_jog_v1_side.png, _front.png, _jog_play.png (the play camera). On a
-      keyboard there's no jog speed: Walk (the walk/jog key) is a 1.8 m/s walk, Run is 7.2. Should that key give a jog with the pass?
-- [ ] **Each grip through the speeds** (2026-10-16, late night): reversed (in a fight), forward (just after a cut: its blade now trails
-      behind her by the run instead of poking ahead), sheathed (out of a fight: both hands on the hilt at a run, the drawn pose with the
-      blade home at the charged sprint). Pictures: dev/refs/eye/2026-10-16_grips_v1.png (side), _grips_play.png (the play camera).
-- [ ] **Two hands after a parry** (2026-10-16, FB-890): parry once on the reversed blade, and she spins it into both hands; keep fighting
-      and she keeps them; 7 seconds with no cut, parry or hit and she goes back to one hand (5 to 10 was your range: 7 to start).
-- [ ] **Walk, jog, jump, sprint**: do the trousers flow without the wiggle ("freak out if am just walking too fast or do a normal jump")?
-- [ ] **Her string and parries**: the held wind-ups (about four frames slower a cut: worth it?), the hips into each cut, a parry and a hit
-      you can see her take.
-- [ ] **The whole of her**: better or worse than today, and what's the first thing that's wrong?
-
-For both heroes, separately: **Body and contact → Driven** (Codex's layer: the hips drive every cut, readable reactions, stepping feet;
-Clyde and the enemies too) and **The limbs' limits → Soft and floored** stay their own rows (Q167).
-
-## Embodied combat — developer options on main (2026-10-15, CS-234)
-
-Use the same current main build on both machines (protocol 18; refresh both after updating). On the remote preview, unlock developer mode at `#dev` first (main’s existing gate); localhost already has it. Pause → **Try options → Both**; all three rows start at **Today's**.
-
-- [ ] **Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Do attacks feel more solid and connected, or does the character look stiff and held back? (Q167.) Compare Today's immediately. For Vee, step into range of a ronin and try grounded cuts against its guard and a normal parry: the wrist should close small gaps without dragging the whole body. Larger gaps still exist.
-- [ ] **Close sword parries (2026-10-17):** with Body and contact on Grounded, parry a nearby ronin. Both wrists now share a short correction, then release into recoil. Does the contact read better without looking held? Compare Today’s. In co-op, refresh both machines and use the same choice. Scripted ownership, cancellation and transmission are already checked.
-- [ ] **Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?
-- [ ] **Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces, bounce off walls and knock other settled pieces loose. With **Directed** enabled too, listen for short scrapes and rolls as the fight quiets. Are they distinct without becoming chatter?
-- [ ] **Co-op feel:** the partner’s body/reactions and simultaneous parries. The scripts check transmission, resets and hero switching. **Phone feel:** ordinary play and a busy rubble scene; physical-device smoothness and listening remain unverified.
-
-The scope and measured evidence are in `docs/EMBODIED_COMBAT.md`. This is a playable foundation on main, developer-only and off by default; the larger feature set is unfinished.
-
 
 ## The freeze on a hit, as a trial (2026-10-15; Q139, FB-808)
 
