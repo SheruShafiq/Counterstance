@@ -67,9 +67,10 @@ Clyde and the enemies too) and **The limbs' limits → Soft and floored** stay t
 
 ## Embodied combat — developer options on main (2026-10-15, CS-234)
 
-Use the same current main build on both machines (protocol 17; refresh both after updating). On the remote preview, unlock developer mode at `#dev` first (main’s existing gate); localhost already has it. Pause → **Try options → Both**; all three rows start at **Today's**.
+Use the same current main build on both machines (protocol 18; refresh both after updating). On the remote preview, unlock developer mode at `#dev` first (main’s existing gate); localhost already has it. Pause → **Try options → Both**; all three rows start at **Today's**.
 
 - [ ] **Body and contact → Grounded**, then **Elastic**: running into a cut, chaining cuts, taking a hit, parrying, Clyde's shotgun and boot. Do attacks feel more solid and connected, or does the character look stiff and held back? (Q167.) Compare Today's immediately. For Vee, step into range of a ronin and try grounded cuts against its guard and a normal parry: the wrist should close small gaps without dragging the whole body. Larger gaps still exist.
+- [ ] **Close sword parries (2026-10-17):** with Body and contact on Grounded, parry a nearby ronin. Both wrists now share a short correction, then release into recoil. Does the contact read better without looking held? Compare Today’s. In co-op, refresh both machines and use the same choice. Scripted ownership, cancellation and transmission are already checked.
 - [ ] **Impact composition → Directed:** a parry during several hits and breaking props. Does the direction read better, and can the steel still lead the sound?
 - [ ] **Rubble contacts → By material:** break wood, pots, vents, tiles and pillars. Metal should rebound farther; stone should grip; pieces should settle onto faces, bounce off walls and knock other settled pieces loose. With **Directed** enabled too, listen for short scrapes and rolls as the fight quiets. Are they distinct without becoming chatter?
 - [ ] **Co-op feel:** the partner’s body/reactions and simultaneous parries. The scripts check transmission, resets and hero switching. **Phone feel:** ordinary play and a busy rubble scene; physical-device smoothness and listening remain unverified.

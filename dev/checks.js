@@ -1625,6 +1625,45 @@ check('embodiedRubble', () => {
   } finally { World.groundAt = ground; World.near = near; Sound.say = say; Net.send = send; Net.connected = connected; Variant.v = saved; Embodied.reset(); }
 });
 
+// Both wrists share one bounded impulse; simulation poses and a received replica remain untouched.
+check('embodiedPair', () => {
+  const saved = { ...Variant.v }, bad = [], need = (v, why) => { if (!v) bad.push(why); }; let result;
+  try {
+    Variant.v.embodiedMotion = 'B'; const P = fresh(); P.setHero('vee', true); P.state = 'free'; P.onGround = true; P.yaw = 0;
+    P.anim.play(A.parryHeavy); P.anim.update(.045, P); solveRig(P, P.J);
+    const e = spawnDummy('ronin', 0, 1); e.onGround = true; e.state = 'idle'; e.yaw = 0; e.anim.clip = null; e.anim.proc = null;
+    copyPose(P.anim.pose, e.anim.pose); solveRig(e, e.J);
+    const side = new V3().crossVectors(P.J.bDir, new V3(0, 1, 0)).normalize().multiplyScalar(.12);
+    e.x += P.J.haR.x + side.x - e.J.haR.x; e.y += P.J.haR.y - e.J.haR.y; e.z += P.J.haR.z + side.z - e.J.haR.z; solveRig(e, e.J);
+    Embodied.step(P, 0); Embodied.step(e, 0);
+    const raw = JSON.stringify([P.anim.pose, P.J, e.anim.pose, e.J]), gap = ContactRig.closest(P.J.haR, P.J.tip, e.J.haR, e.J.tip);
+    need(ContactRig.beginPair(P, e), 'reachable pair rejected');
+    const J = Embodied.joints(P), E = Embodied.joints(e), after = ContactRig.closest(J.haR, J.tip, E.haR, E.tip);
+    need(after < gap * .65, 'pair did not close gap');
+    for (const actor of [P, e]) {
+      const j = Embodied.joints(actor), sc = actor.scale || 1;
+      need(actor.embodied.contact.applied > .001 && actor.embodied.contact.applied <= .220001, 'wrist did not move within bound');
+      need(Math.abs(j.shR.distanceTo(j.elR) - actor.build.ua * sc) < 1e-6 && Math.abs(j.elR.distanceTo(j.haR) - actor.build.fa * sc) < 1e-6, 'pair stretched bone');
+    }
+    const held = JSON.stringify([P.embodied.pose, e.embodied.pose]); for (let i = 0; i < 10; i++) { Embodied.step(P, 0); Embodied.step(e, 0); }
+    need(held === JSON.stringify([P.embodied.pose, e.embodied.pose]), 'held pair accumulates');
+    need(raw === JSON.stringify([P.anim.pose, P.J, e.anim.pose, e.J]), 'pair changed gameplay');
+    for (let i = 0; i < 20; i++) { Embodied.step(P, 1 / 120); Embodied.step(e, 1 / 120); }
+    need(!P.embodied.pair.active && !e.embodied.pair.active, 'pair held recoil');
+    ContactRig.beginPair(P, e); P.anim.play(A.slash1); Embodied.step(P, 0); Embodied.step(e, 0); need(!P.embodied.pair.active && !e.embodied.pair.active, 'cancel retained pair');
+    P.anim.play(A.parryHeavy); ContactRig.beginPair(P, e); e.alive = false; Embodied.step(P, 0); need(!P.embodied.pair.active, 'dead source retained pair'); e.alive = true;
+    ContactRig.beginPair(P, e); e.x += 1; Embodied.step(P, 0); need(!P.embodied.pair.active, 'departed source retained pair'); e.x -= 1;
+    ContactRig.beginPair(P, e); Variant.v.embodiedMotion = 'A'; Embodied.step(P, 0); Embodied.step(e, 0); Variant.v.embodiedMotion = 'B'; Embodied.step(P, 0); Embodied.step(e, 0);
+    need(!P.embodied.pair.active && !e.embodied.pair.active, 'option toggle resurrected pair');
+    P.anim.play(A.parryHeavy); e.embodied = null; e.remote = true;
+    const replica = JSON.stringify([e.anim.pose, e.J]); ContactRig.beginPair(P, e);
+    need(!e.embodied && JSON.stringify([e.anim.pose, e.J]) === replica, 'guest changed replica'); e.remote = false;
+    e.x += 4; solveRig(e, e.J); need(!ContactRig.beginPair(P, e), 'out-of-reach pair accepted');
+    result = { rawGapCm: gap * 100, pairedGapCm: after * 100, bad };
+  } finally { Variant.v = saved; Embodied.reset(); }
+  return { ok: !bad.length, detail: JSON.stringify(result), data: result };
+});
+
 check('embodiedContact', () => {
   const saved = { ...Variant.v }, bad = [], need = (v, why) => { if (!v) bad.push(why); }, out = {};
   try {

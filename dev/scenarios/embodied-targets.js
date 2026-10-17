@@ -15,8 +15,8 @@ function xray(label, front, target = foe) {
       g.beginPath(); path.forEach((n, i) => { const p = xy(J[n]); i ? g.lineTo(...p) : g.moveTo(...p); }); g.stroke();
     }
   };
-  rig(target.J, '#8f9caf', 1); rig(P.J, '#eee4d1', .4); rig(Embodied.joints(P), '#ffb94c', 1);
-  g.globalAlpha = 1; g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(label, 10, 20); g.fillText('grey: authored  amber: corrected', 10, 40); window.__cells.push(c);
+  rig(target.J, '#8f9caf', .4); rig(Embodied.joints(target), '#73bcff', 1); rig(P.J, '#eee4d1', .4); rig(Embodied.joints(P), '#ffb94c', 1);
+  g.globalAlpha = 1; g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(label, 10, 20); g.fillText('grey: raw  amber/blue: both corrected', 10, 40); window.__cells.push(c);
 }
 for (let i = 0; i < 40; i++) {
   P.anim.update(1 / 120, P); solveRig(P, P.J); Embodied.step(P, 1 / 120); Game.draw(0);

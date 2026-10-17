@@ -32,6 +32,7 @@ const Embodied = {
       force: new Float64Array(8), carry: new Float64Array(this.channels.length * 2), load: new Float64Array(this.channels.length), loadBase: new Float64Array(this.channels.length),
       x: e.x, y: e.y, z: e.z, vx: e.vx || 0, vz: e.vz || 0, clip: null, clipT: -1, proc: null, age: 9, hitAge: 9, braceAge: 9, contract: null, phase: 9,
       contact: { attack: null, target: null, picked: false, offset: new V3(), spring: new Float64Array(10), bindYaw: 0, bindPitch: 0, applied: 0, gap: 0, bind: new V3(), bindOffset: new V3(), bindAge: 9, bindClip: null, bindOverlay: false, bindTarget: null, bindRoot: new V3(), bindOwnerRoot: new V3() },
+      pair: { active: false, age: 9, offset: new V3(), root: new V3(), ownerRoot: new V3(), owner: null, clip: null, overlay: null },
       foot: '', anchor: new V3(), footYaw: 0, support: 0, active: false, began: false, maxCorrection: 0, contactError: 0 };
     copyPose(e.anim.pose, s.pose); return s;
   },
@@ -193,6 +194,49 @@ const ContactRig = {
     Animator.evalClip(clip, t, overlay ? a.ovStart : a.clipStart, this.predicted, overlay ? a.cvOv : a.cv);
     solveRig(P, this.predictedJ, this.predicted, s.work); return this.predictedJ;
   },
+  // A short two-sided impulse, never a constraint chasing the recoil. The existing pose slot carries the host's enemy wrist.
+  pairVector(P, foe) {
+    if (!Embodied.on(P) || !P.def?.blade || !P.onGround || Embodied.specialStates.has(P.state) || !foe?.anim || !foe.J || !foe.build?.blade || !foe.onGround || !foe.alive || foe.inBody?.()) return false;
+    const gap = this.closest(P.J.haR, P.J.tip, foe.J.haR, foe.J.tip);
+    if (gap < .001 || gap > .44) return false;
+    this.delta.subVectors(this.axis, this.blade).multiplyScalar(.5); return true;
+  },
+  setPair(e, owner, x, y, z) {
+    const s = Embodied.state(e), q = s.pair;
+    q.active = true; q.age = 0; q.owner = owner; q.clip = e.anim.clip; q.overlay = e.anim.overlay; q.ownerClip = owner.anim?.clip; q.ownerOverlay = owner.anim?.overlay;
+    q.offset.set(x, y, z); q.root.set(e.x, e.y, e.z); q.ownerRoot.set(owner.x, owner.y, owner.z); s.contact.spring.fill(0);
+    return s;
+  },
+  beginPair(P, foe) {
+    if (!this.pairVector(P, foe)) return false;
+    const x = this.delta.x, y = this.delta.y, z = this.delta.z;
+    this.parryPoint.copy(this.blade).add(this.delta);
+    const s = this.setPair(P, foe, x, y, z), c = s.contact;
+    c.bindTarget = foe; c.bindAge = 0; c.bindClip = P.anim.overlay || P.anim.clip; c.bindOverlay = !!P.anim.overlay;
+    c.bindRoot.set(foe.x, foe.y, foe.z); c.bindOwnerRoot.set(P.x, P.y, P.z); c.bindOffset.set(x, y, z);
+    // A guest never changes a replica: its reply asks the host for the other half, and the finished pose comes back once.
+    if (!foe.remote && Embodied.on(foe)) { this.setPair(foe, P, -x, -y, -z); Embodied.step(foe, 0); }
+    Embodied.step(P, 0); this.parryActive = true; return true;
+  },
+  peerPair(P, foe, kind) {
+    if (kind !== 'melee' || !this.pairVector(P, foe)) return null;
+    return [-this.delta.x, -this.delta.y, -this.delta.z];
+  },
+  receivePair(foe, v) {
+    if (Net.role !== 'host' || !foe || foe.remote || !foe.alive || !foe.onGround || !foe.build.blade || !Embodied.on(foe) || !Partner.def?.blade || !Partner.net?.og ||
+      !Array.isArray(v) || v.length !== 3 || !v.every(Number.isFinite) || Math.hypot(...v) > .220001 || Math.hypot(foe.x - Partner.x, foe.z - Partner.z) > 4) return;
+    this.setPair(foe, Partner, v[0], v[1], v[2]); Embodied.step(foe, 0);
+  },
+  applyPair(e, s, dt, special) {
+    const q = s.pair; if (!q.active) return false; q.age += dt;
+    const owner = q.owner;
+    if (special || !e.onGround || q.age >= .12 || e.anim.clip !== q.clip || e.anim.overlay !== q.overlay || !owner || owner.anim?.clip !== q.ownerClip || owner.anim?.overlay !== q.ownerOverlay || owner.alive === false || owner.state === 'dead' || owner.onGround === false || owner.inBody?.() ||
+      Math.hypot(e.x - q.root.x, e.y - q.root.y, e.z - q.root.z) > .6 || Math.hypot(owner.x - q.ownerRoot.x, owner.y - q.ownerRoot.y, owner.z - q.ownerRoot.z) > .6) {
+      q.active = false; if (e === Player) this.clearBind(s.contact); return false;
+    }
+    const w = 1 - q.age / .12;
+    this.delta.copy(q.offset).multiplyScalar(w * w); this.moveWrist(e, s, this.delta); return true;
+  },
   clearBind(c) {
     c.bindTarget = null; c.bindClip = null; c.bindAge = 9; c.bindYaw = c.bindPitch = 0; c.bindOffset.set(0, 0, 0);
     c.spring.fill(0);
@@ -200,10 +244,15 @@ const ContactRig = {
   bind(P, threat) {
     this.parryActive = false;
     // A new answer owns the wrist, even when it is a bullet or an unreachable sword (2026-10-16).
-    if (P.embodied) this.clearBind(P.embodied.contact);
+    if (P.embodied) {
+      const old = P.embodied.pair.owner;
+      if (old?.embodied?.pair.owner === P) old.embodied.pair.active = false;
+      P.embodied.pair.active = false; this.clearBind(P.embodied.contact);
+    }
     if (!Embodied.on(P) || !P.def.blade || !P.onGround || threat.kind !== 'melee' || !threat.src?.J || !threat.src.build?.blade) return;
     const s = Embodied.state(P), c = s.contact, a = P.anim, overlay = !!a.overlay, clip = overlay ? a.overlay : a.clip;
     if (!clip || Embodied.specialStates.has(P.state)) return;
+    if (this.beginPair(P, threat.src)) return;
     const J = this.sample(P, s, clip, Math.min(strikeT(clip) ?? 0.035, clip.dur), overlay), foe = threat.src.J;
     let gap = this.closest(J.haR, J.tip, foe.haR, foe.tip); if (gap > 0.7) return;
     // Turn the steel a little at the wrist, then close the remaining gap with the arm. Never swing it into a different pose.
@@ -224,6 +273,7 @@ const ContactRig = {
   eligible(P) { return P === Player && P.def.blade && P.onGround && P.state === 'attack' && P.attack && !P.attack.def.blunt && Embodied.contracts.has(P.anim.clip); },
   update(P, s, dt, special) {
     const c = s.contact; c.applied = 0; c.gap = 0; c.bindAge += dt;
+    if (this.applyPair(P, s, dt, special)) return;
     const valid = !special && this.eligible(P), at = valid ? P.attack : null;
     if (at !== c.attack) { c.attack = at; c.target = null; c.picked = false; c.offset.set(0, 0, 0); }
     const foe = c.bindTarget;
@@ -267,14 +317,18 @@ const ContactRig = {
       c.spring[i * 2] -= goal; Embodied.spring(c.spring, i * 2, dt, 70); c.spring[i * 2] += goal;
     }
     if (special || !P.onGround || P !== Player || !P.def.blade) { c.spring.fill(0); return; }
-    const J = s.joints, p = s.pose, sc = P.scale || 1;
+    const p = s.pose;
     this.delta.set(c.spring[0], c.spring[2], c.spring[4]).clampLength(0, 0.22);
     if (this.delta.lengthSq() < 1e-10 && Math.abs(c.spring[6]) + Math.abs(c.spring[8]) < 1e-8) return;
     p.bY += clamp(c.spring[6], -0.22, 0.22); p.bP += clamp(c.spring[8], -0.22, 0.22);
-    this.hand.copy(J.haR).add(this.delta); const dx = (this.hand.x - J.neck.x) / sc, dz = (this.hand.z - J.neck.z) / sc;
+    this.moveWrist(P, s, this.delta);
+  },
+  moveWrist(P, s, offset) {
+    const J = s.joints, p = s.pose, sc = P.scale || 1;
+    this.hand.copy(J.haR).add(offset); const dx = (this.hand.x - J.neck.x) / sc, dz = (this.hand.z - J.neck.z) / sc;
     const f = dx * J.cF.x + dz * J.cF.z, r = dx * J.cRt.x + dz * J.cRt.z;
     p.rR = Math.hypot(f, r); p.aR += wrapAngle(Math.atan2(r, f) - p.aR); p.yR = (this.hand.y - J.neck.y) / sc;
-    this.from.copy(J.haR); solveRig(P, J, p, s.work); c.applied = this.from.distanceTo(J.haR);
+    this.from.copy(J.haR); solveRig(P, J, p, s.work); s.contact.applied = this.from.distanceTo(J.haR);
   },
   hit(P, enemy, def, at, blocked = false) {
     if (Variant.is('embodiedImpact', 'A') || !P.def.blade || def.blunt || !at || !this.eligible(P)) return null;

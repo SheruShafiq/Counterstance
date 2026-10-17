@@ -32,6 +32,7 @@ export function startMotionCapture({ maxFrames = 1800, maxActors = 4 } = {}) {
       figureMatrixWorld: f ? [...f.matrixWorld.elements] : null,
       support: applied ? { foot: s.foot, weight: s.support, anchor: xyz(s.anchor), error: s.contactError } : null,
       contact: applied && c ? { target: id(c.target), bindTarget: id(c.bindTarget), applied: c.applied, predictedGap: c.gap, bindAge: c.bindAge } : null,
+      pair: applied && s.pair?.active ? { owner: id(s.pair.owner), age: s.pair.age, offset: xyz(s.pair.offset) } : null,
       freeze: { local: e.frozenT || 0, parryWindow: e.parryWin || 0 }, visualLayer: applied };
   };
   function wrapped(...args) {

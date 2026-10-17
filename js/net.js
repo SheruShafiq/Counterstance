@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 17; // 17 (CS-234 experimental branch): directed impact events and transmitted visual poses.
+const NET_PROTO = 18; // 18 (CS-234): a parry reply can carry a bounded visual enemy-wrist impulse; the host owns its pose.
 // Previous versions: 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
@@ -407,13 +407,14 @@ const Net = {
     // The host aimed at where it last saw me; if I'd already moved well clear on my own screen, it's a miss.
     if ((m.s.kind === 'melee' || m.s.kind === 'bolt') && Player.state !== 'dead' && Math.hypot(m.s.x - Player.x, m.s.z - Player.z) > 2.6) return reply('Dodge');
     Combat.strike({ ...m.s, src, barrage: null,
-      onParry: (info) => reply('Parry', info && { manual: info.manual, auto: info.auto, heavy: info.heavy }),
+      onParry: (info) => reply('Parry', info && { manual: info.manual, auto: info.auto, heavy: info.heavy, pair: ContactRig.peerPair(Player, src, m.s.kind) }),
       onHit: () => reply('Hit'), onBlock: () => reply('Block'), onDodge: () => reply('Dodge'), onAbsorb: () => reply('Absorb') });
   },
   onStrikeResult(m) { // the host: what the guest did with it
     const s = this.pending.get(m.key); if (!s) return; this.pending.delete(m.key);
     const fn = s['on' + m.r] || (m.r === 'Absorb' ? s.onHit : null);
     if (fn) fn(m.info || { manual: false, auto: false });
+    if (m.r === 'Parry' && s.kind === 'melee') ContactRig.receivePair(s.src, m.info?.pair);
   },
 
   // ── shots: made on both machines, real only where they're aimed; each copy follows its real one ──

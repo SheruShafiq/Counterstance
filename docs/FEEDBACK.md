@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-17 (chat): continue embodied combat (CS-234)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-934 | "Continue" | **in progress** CS-234: bounded paired parry wrists, releasing into recoil, with host-owned enemy correction in co-op. |
+
 ## 2026-10-16 (chat, late night): the title's skip (CS-202)
 
 | # | Feedback | Status |
