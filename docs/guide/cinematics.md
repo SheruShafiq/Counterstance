@@ -79,8 +79,8 @@ piece at a time and make sure you document everything you learn as you go so tha
 - **Sound.init** costs ~0.6 s on a cold start; in play the title's first key has already run it.
 - **A `//` inside a shader template string is a GLSL comment**: a note added at the end of a GLSL line ate the rest of it (the ground
   failed to compile, 2026-10-14). Never put a note on a line of shader code; `dev/check.mjs` only catches it in JavaScript.
-- **Headless runs are slow now on purpose** (one at a time, the efficiency cores while the user is active: `.claude/hooks/browser-door.mjs`):
-  queue one run that does everything (frames and timings), give it a long timeout, and meanwhile write.
+- **Headless runs start at once, at full speed** (`dev/headless.mjs`: headless, muted, out of the Dock; no queue since 2026-10-16); only
+  the user's quiet switch (`node dev/tools/quiet.mjs`) holds them. A long one still goes in the background: wait for its notification, never poll.
 
 ## 6. Multiplane: the 2.5D trick (the user's reference, 2026-10-14)
 
