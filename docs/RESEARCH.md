@@ -2,6 +2,191 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Jhanzou's Combat Gods, the north star (2026-10-17, CS-238, CS-222, CS-020)
+
+The user, 2026-10-17: "I have one of the most valuable set of references to learn from and if our game and look feel and sound anything
+like those references, I'll die a happy man ... I want these references studied endlessly in hopes that our characters and look, move,
+feel and sound anything like them." Read beside their verdict on the last animation pass (2026-10-16): "trying too hard to be realistic
+... Her arms are all over the place, legs look ridiculous her posture looks awkward and goofy ... I want a badass samurai, ninja, katana
+badass girly. Slick, clean, always effortlessly cool."
+
+**The films** (`dev/refs/combat-gods/`, Git LFS; the YouTube descriptions in `descriptions.txt`): *Combat gods* (2019-06-06, 6:08, 56 M
+views), *Combat gods II* (2022-12-17, 14:24), *Combat gods REMAKE* (2026-10-16, 8:00), all 1080p24. Two flat-coloured fighters, Shinji
+(yellow, cyan eyes) and Jun (dark red, white or orange eyes), on a dusk beach under a dark sky. **What they are, corrected:** hand-drawn 2D,
+not 3D. II's and the Remake's credits show each shot as "Rough" pencil beside "Clean-up" colour (II 13:39-13:59, Remake 6:31-6:52;
+animators Jhanzou, Dillongoo, Wolf D), and the Remake's description says "Stick figure models redrawn from start to finish". The Remake is
+the 2019 film redrawn: the same beats in the same order, the same duel choreography (2019 3:19+16 is Remake 4:12+14), new scenes added.
+**Where the choreography comes from:** the 2019 description lists its "Copied scenes": Naruto vs Sasuke's final battle (credited "Shing
+Yamashita"), Kakashi vs Obito (Henry Thurlow), Naruto vs Momoshiki (Weilin Zhang), Sakura vs Sasori ("MasaharuWatanabee"), The Legend of
+Korra (In-Seung Choi), Fog Hill of Five Elements, Hyun's "One vs many" and the "Dominate" collab; the credits thank Norio Matsumoto,
+Hiroyuki Yamashita, **Arifumi Imai** and Weilin Zhang (`keys/_credits.jpg`). So Combat Gods is TV-anime sakuga, Imai's school among it,
+stripped to a silhouette: no faces, no costume, no rendering, only pose, timing, camera, effect and sound. That is why it is the right
+standard for our ink-black heroes, and why it agrees with rule 7. **Music:** taiko (Kodō, Wadaiko Matsuriza) and Jeff Williams in 2019 and
+the Remake; Sybrid's "Supercharger", Oscar Graae Madsen and Kevin MacLeod in II.
+
+**How it was studied** (rerun: `dev/refs/combat-gods/method/`): a 1 fps map of each film (`sheets/overview/`), then every second frame of
+every fight, 29 sequences, 297 sheets of 8 × 6 frames, each frame labelled `m:ss+ff` (`sheets/<film>_<nn>-<sequence>_<start>.jpg`);
+full-size key frames and every-frame strips (`keys/`); per-frame numbers for all 40,000 frames (new drawing or held, brightness, cuts,
+the camera's shift by phase correlation); `dev/tools/research/freezes.py` for hit-stops; the audio against the flash frames (librosa
+onsets, band energy, EBU R128 loudness) and six spectrograms with the flash frames marked (`sound/`). Haiku agents were not needed: one
+session read the sheets itself. Jhanzou's own process is not written down anywhere findable: two searches found only scraped pages
+(one claims FlipaClip, unverified), so the films and their credits are the source.
+
+**The map** (Remake, the one to study first; the 2019 film has the same beats ~1 min earlier): 0:35-1:12 the walk-in and the sprint ·
+1:12-1:30 the first exchange · 1:30-2:00 one against four · 2:00-2:28 the knife · 2:29-2:56 the aura clash · 2:56-3:59 the horde · 4:00-4:47
+**the sword duel** (the closest thing to our parry) · 4:47-5:20 the last punches and the X-ray finisher. II: 1:04-2:20 the stare-down ·
+2:20-3:12 the first exchange · 4:00-4:45 the kunai and the one-inch punch · 5:30-6:56 the village burning (flashback) · 7:00-7:34 the
+power-up · 8:12-9:30 the mob and the swords · 10:04-11:11 the beaten talk · 11:11-11:50 the last rush.
+
+### 1. Bodies between blows
+
+- **The hero is the still one.** In the close trapping exchange (Remake 1:21+10 to 1:23+02, `keys/remake-2026_1m21s16_*`, `_1m22s20_*`)
+  Shinji's torso stays upright and his head barely moves through six exchanges in 40 frames; the deflections are forearm turns and an open
+  palm, the counter a straight arm from a square shoulder; the chin tucks behind the raised shoulder when he covers. Jun lunges, leans and
+  over-commits. The calm one reads as the stronger one.
+- **The rest pose is low and quiet.** Between heavy blows (Remake 4:37+18, `keys/..._4m37s18_*`) Shinji sits in a deep wide crouch, the
+  blade level ahead of him; Jun stands tall with the blade cocked over his shoulder, point back. Both hold for 8 frames, nearly still (the
+  frame changes by 1 to 2 of 255 a frame).
+- **Menace is a loop, not a performance.** Jun's ready pose in close-up (Remake 1:07+04 to 1:09+22) is one 12-frame cycle of circling arms
+  played six times. Shinji in a stare-down stands loose with the arms down; the eyes glow and the hand closes into a fist in an insert
+  (Remake 0:41-0:44, II 2:04-2:06).
+- **Every fight pose is one readable silhouette:** limbs apart from the body, nothing crossing the torso in the wide shots, the figure
+  20 to 27% of the frame's height there. Detail never carries a pose, because there is none.
+
+### 2. The hit
+
+- **The strike itself is not shown.** Every frame of the heavy-blow cycle (Remake 4:36+06 to 4:37+13,
+  `keys/remake-2026_4m36s06_heavy-blow-cycle_every-frame.jpg`): Jun's blade recoils up as a one-frame crescent; he holds it cocked for 8
+  frames; a 2-frame coil of the shoulder; then **the blow is a white-out** (1 frame, the frame's brightness from ~75 to 180 of 255), a white
+  bloom with a ring (1 frame), the ring and sparks (1 frame), and he is already in the follow-through. Before, light, after: you never see
+  the middle of the swing. Grey's reel (below) found the same "reveal".
+- **Rhythm by weight.** Light clashes in the wide duel come every 4 to 8 frames (median 5, 0.21 s: 28 flashes from 4:12+14 to 4:20+00,
+  `sound/remake_4m12_light-clashes.png`); heavy ones every 13 to 15 frames, with 8 frames of stillness between (4:36 to 4:38). Each heavy
+  blow drives the defender a level lower: standing, one knee, both knees, flat (4:36+06 to 4:39+08). Weight is in the defender's body.
+- **No hit-stop at all.** `freezes.py` finds no whole-frame stop inside any fight of the three films (the only ones are title cards and
+  dialogue). In the fights 90 to 100% of frames are a new drawing: they are drawn on ones, at full 24 fps (rule 8 agrees). What reads as a
+  hold is a **moving hold**: the red impact frame after the opening slaughter (Remake 4:00+04 to 4:01+00, `keys/..._4m00s10_*`) is held 20
+  frames but settles (the frame's change falls 24, 20, 14, 10, 7, 3, then ~1.5 a frame), with a chromatic jitter on its first and last frame;
+  the hand-catch (4:45+06 to 4:45+20) holds 14 frames while sparks drift.
+- **The smear is a solid white crescent,** the blade's whole arc filled from the hilt out, brightest at the tip edge (`keys/..._4m02s06_*`),
+  living 1 to 3 frames, then gone; the blade itself is drawn at the end of it. In a string a crescent appears on almost every swing, contact
+  or not (`keys/remake-2026_4m13s00_light-clashes_every-frame.jpg`).
+- **Every clash, three layers in three frames:** a bloom (1 to 2 frames; the whole frame goes up 50 to 100 of 255, the figures washed
+  out), a thin expanding ring at the contact (2 to 3 frames), and a cloud of spark dots that keeps drifting for 6 to 10 frames, so sparks
+  from three clashes overlap. Big clashes add radial spikes and a cone of light.
+- **The victim answers with the world, not a flinch:** a kill in the horde costs one dark frame and a spray of blood the body flies
+  through; a decisive cut gets one inverted-colour frame (Remake 4:22+12); a finisher gets an X-ray of the skull and bones (Remake 4:03+20,
+  5:17-5:18; II 2:51, 8:26, 9:29).
+
+### 3. Locomotion and traversal
+
+- **Speed is a line, not legs.** The sprint (Remake 1:10+16, `keys/_bodies-and-runs.jpg`) is one straight diagonal from the back foot to
+  the head at about 40° above the ground, the front knee high, the forearm across the face. Running with the sword (4:06+10) the torso is
+  near horizontal (~65 to 70° of lean) and the sword arm stretches straight back, **the blade continuing the body's line** behind her; at
+  4:01+20 the blade trails from the hip to the ground, a rudder. Jun's dash (1:00+20) is the Naruto run: lean ~50°, an arm straight out.
+- **The cycle is fast and small on screen.** A stride is 6 frames (Remake 0:59+16 to 1:02+10; 4 steps a second), the runner small in a
+  side shot that tracks with them, the far hills sliding 24 to 36 px a frame (1.3 to 1.9% of the width) while the runner holds the frame.
+  A cut during the run doesn't stop it (4:07+04: a crescent through a body, a flash, and the run goes on).
+- **The dash is two frames.** The stand-off before the first clash (Remake 4:10+06 to 4:11+00): an extreme wide, both fighters a few per cent of the
+  frame's height, at its two edges, 18 frames of nothing; then a 2-frame cyan streak, a full white frame, and they have passed each other. The
+  approach at 1:12+10: a top-down extreme wide, two specks running in, then the first contact is a white-out.
+- **Leaps tuck** (II 2:40+06 to 2:40+16, Remake 3:22+04): knees to the chest, arms folded, a small ball in the air; the long pose is saved
+  for the landing.
+
+### 4. The camera
+
+- **Exchanges play in a locked wide side shot, in one take.** The duel's main string is a single shot from 4:12+14 to about 4:25 (~10 s,
+  ~50 clashes) with only flashes in it; the first exchange holds wide for 6 s at a time (Remake 1:14 to 1:21). The figures are small, both
+  always in frame, read side-on like a fighting game.
+- **Close-ups are inserts of 4 to 10 frames** on the beat that matters (a trap, a catch, the eyes, a fist closing). The aura clash and the
+  finishers cut fastest (shots median 0.25 to 0.33 s; the Remake's duel 0.46 s); stare-downs and talk hold 2 to 10 s. The horde is one
+  long tracking wide (2:56-3:59, shots median 0.67 s, the longest 6.4 s).
+- **The camera answers a hit barely.** Heavy clashes jolt it 8 to 20 px (about 1% of the frame) for 3 to 4 frames, then it is still
+  (phase correlation, 4:36 to 4:39); in the wide it drifts slowly (4 to 30 px a frame) to keep both in. No zoom on a clash in the wide.
+- **Angles for drama, rarely:** a low angle under a leap (II 2:40), a Dutch tilt for the kunai in the dark (II 4:20-4:23), top-down for
+  the approach (Remake 1:12), a close tracking shot along a blade (4:44+08).
+
+### 5. Light, colour and FX
+
+- **The ground is mid-tone, the figures flat, white is reserved.** Fight frames average 61 to 73 of 255 (a brown beach, a near-black sky
+  band); the bodies are flat saturated colour with no shading; **pure white belongs only to the blade, the smear, the sparks, the flashes
+  and the eyes.** The eyes are the only light a body carries: two glints locate the head in a wide shot.
+- **For a set piece the world itself changes:** the air clash goes to a near-black void with vertical streaks (Remake 4:25+20 to
+  4:29+08, 2.6 s; `keys/..._4m26s04_*`), where every clash is white on black, exactly our look; the multi-kill is white silhouettes on
+  red (4:00+04); the kunai deflections in the dark (II 4:21-4:23) are tiny 4-point white stars and thin rings on near black; the
+  transformation is a strobe of black-and-white manga frames, 2 frames each (II 7:01+18 to 7:02+04).
+- **One dark frame per kill.** In the horde (Remake 2:56-3:59) each kill drops the frame to 12 to 36% of its brightness for **exactly one
+  frame**, 45 times in 63 s, about every 18 frames (the 2019 film: 43 times, the same). It is the world's light cut on the blow: our
+  rule 3, at 42 ms.
+- **Debris is flat:** white cel dust puffs on a landing and a slide, a tall brown dust plume after a slam (4:29+12), blood as flat dark red
+  splashes and a smear on the sand.
+
+### 6. Sound
+
+- **Mastered loud and dense:** -8.3 LUFS (2019 and the Remake), -10.5 LUFS with a loudness range of 23 LU (II, the dynamic one). Through
+  the Remake's fights the level never leaves -4 to -9 dBFS: the score never stops (taiko and orchestral percussion), and **the score is the
+  bed of impacts.** A light clash adds only 1 to 3 dB: a short broadband tick (thin vertical lines to 16 kHz in the spectrogram), no long
+  ring, riding the drums.
+- **Every visual hit has its sound:** 28 of 28 flashes matched to an audio onset within 70 ms; median, **the sound leads the flash by
+  ~40 ms** (one frame), so the ear gets the contact as the eye gets the light.
+- **Heavy adds both ends:** heavy clashes add +8 to +12 dB under 80 Hz and +7 to +8 dB above 4 kHz at once (4:36 to 4:38), each preceded
+  by a dip of 6 to 10 dB for 150 to 300 ms: a breath before the blow.
+- **The biggest blow carves out the top:** the one-inch punch (II 4:27 to 4:36, `sound/ii_4m27_one-inch-punch.png`): the mix fades from
+  -10 to -50 dBFS over 1.3 s; the fist lands full-band; the punch itself is +10 dB sub and +12 dB low while the mids and highs drop 10 to
+  12 dB under what came before. A boom with the air taken out.
+- **Silence before the end:** II 11:27 to 11:38 (`sound/ii_11m26_silence-then-blow.png`): after a hit the mix falls to -55 dBFS and stays
+  there about 8 s, with only small foley ticks and a whisper, before the last rush comes back at full level. The 2019 film and the Remake
+  have no silences in the action at all.
+
+### 7. The Combat Gods standards (one page, a rule each; the timestamp is where to look; ⚠ where Counterstance does otherwise today)
+
+1. **The hero is still; the enemy moves.** In a trade the hero's torso and head hold one line; the forearm, the hand and the blade do the
+   work (Remake 1:21+10). ⚠ Vee's strings turn her whole torso 30 to 36° each way per cut (veemove.js's knife string, the keys at lines 77-84: yaw 34, -30, -36, 30).
+2. **Show before and after, hide the middle in light.** A coiled pose, 1 to 2 frames of white (a crescent or a white-out), then the
+   finished follow-through (Remake 4:36+06, every frame).
+3. **Light hits every 5 frames, heavy every 14 with 8 frames of stillness; the defender sinks a level per heavy blow** (4:12-4:20,
+   4:36-4:39). Weight is the defender's body, never the clock.
+4. **No hit-stop. Holds are moving holds:** a pose that settles while sparks, dust and blood keep moving (4:00+04, 4:45+06).
+   ⚠ combat.js freezes every parry 45 ms (heavy 100, capped at 55): the films use none, and the flash does the job (rule 2 already caps it;
+   zero is the films' answer).
+5. **A smear is a solid white crescent from the hilt, 1 to 3 frames, then gone** (4:02+06). ⚠ `FX.crescent` (fx.js) lives 0.32 s, about
+   8 frames, and is red-rimmed amber; for our look the colour can stay, the life should be a third.
+6. **A clash is three layers in three frames:** a 1 to 2 frame bloom, a 2 to 3 frame ring, a cloud of spark dots that drifts 6 to 10
+   frames (4:13+00, every frame). ⚠ fx.js rings live 0.35 s (8 frames) and sparks 0.35 s: the ring longer than the films', the sparks shorter.
+7. **One dark frame per kill** (the horde, 2:56-3:59: 45 single frames at 12 to 36% brightness). ⚠ deflect.js puts the lights out for
+   0.5 s on a parry (0.85 heavy, eased back): the user's approved darkness stays (rule 12); the films' 42 ms blink is a second tool, for
+   kills, chains and crowds, where a half-second dark would never let the light back.
+8. **Speed is one straight line from the back foot to the head, 40 to 70° of lean, the blade continuing it behind** (1:10+16, 4:06+10,
+   4:01+20). Agrees: veemove.js leans 46°, 58° and 66° at the run, the sprint and the rush, built on the user's drawing of the same line.
+9. **A dash is stillness, a 2-frame streak, then the after-pose** (4:10+06 to 4:11+06).
+10. **Exchanges read wide and side-on, both fighters in frame, one take for a whole string; close-ups are 4 to 10 frame inserts**
+    (4:12+14 to 4:25). ⚠ We can't cut and the camera never turns by itself (rules 5 and 6); what we can take is the distance: render.js's
+    orbit sits 4.2 m behind the shoulder and adds a punch-zoom on a heavy parry, where the films pull back and hold.
+11. **The camera answers a heavy hit with a 1% jolt for 3 to 4 frames, no more** (4:36). ⚠ render.js's trauma shake is rotational and
+    builds with trauma; the films' answer is smaller and shorter.
+12. **White is reserved for the blade, the smear, sparks, flashes and the eyes; bodies are flat silhouettes; the eyes are the only light a
+    body carries** (1:12+04, 4:08). Agrees with our look, which is darker still, so a full-frame flash on our black is harsher than theirs:
+    keep ours local.
+13. **For the set piece, change the world:** a black void with streaks for the air clash (4:25+20), white on red for the multi-kill
+    (4:00+04), one inverted frame for the decisive cut (4:22+12). `FX.impactFrame` (fx.js) and the Ink phrase are our start.
+14. **Sound leads light by one frame, and every visual hit has its sound** (28 of 28, 4:12-4:20).
+15. **The score is the impact bed; a clash is a short tick on it; heavy adds the sub and the air together, after a 150 to 300 ms dip;
+    the biggest blow is a boom with the highs carved out, after a fade to near silence** (4:36; II 4:31-4:33). ⚠ audio.js's parry is a
+    layered ring, mass, shing and scrape (Ashina's ring, rule 3, approved): keep it; what the films add is the dip before the heavy and the carve on the
+    biggest. fightmusic.js (CS-020) is where the score as a bed of hits belongs.
+16. **Silence before the end:** ~8 s of near silence before the last exchange (II 11:27-11:38). heavy.js hushes the sound at a finishing
+    kill (`Sound.hush(0.3)`); the films hush before it.
+
+**Not checked:** the 2019 film's sequences beyond the duel and the horde were read only on the 1 fps map and their numbers (it is the
+Remake's twin); II's flashback, stare-down and talk were read only on the map; nothing was listened to by ear (the sound is measured, not
+heard); the spectrograms can't separate the effects from the score (no stem separation was run), so "a short tick" describes what rises
+above the music; the camera's shift is measured on the horizon band and is noisy on flash frames; poses were read from frames, not
+tracked (MediaPipe doesn't read flat silhouettes reliably).
+
+Sources: the films and their YouTube descriptions, https://www.youtube.com/watch?v=d_qGO4GrbQM ·
+https://www.youtube.com/watch?v=axyvgpBNkpg · https://www.youtube.com/watch?v=X2Cv8DbygpA (Jhanzou; Patreon "Jhanzori"). No primary
+source on his process was found.
+
 ## Devilman Crybaby's score, measured: Ushio's DNA (2026-10-15, CS-020)
 
 **Asked:** "Core 4 and devil man crybaby as a whole is an incredible vibe to chase after"; after ten tracks built on core 4's hook: "I wanted you to use the Devil Man cry baby dna and make 10 unique tracks with it, not 10 versions of the same track ... Would you like to research devil man cry baby's soundtracks a little bit before your next attempt?" ("yes begin researching!").
