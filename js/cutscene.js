@@ -49,7 +49,7 @@ const Cutscene = {
   actor(s, build, o) { const a = new CsActor(build, o); s.actors.push(a); return a; },
   tick(dt) {
     const s = this.cur; if (!s) return;
-    s.t += dt;
+    s.t += dt; Time.real += dt; // (real time passes in a scene too: the heroes' hair, cloth and eyes run on it; frozen, they stood still, 2026-10-18)
     const shots = s.def.shots; let i = 0; while (i + 1 < shots.length && s.t >= shots[i + 1].at) i++;
     const sh = shots[i];
     if (i !== s.shotI) { s.shotI = i; s.shotT0 = s.t; if (sh.enter) sh.enter(s); }
@@ -149,3 +149,102 @@ const CS_BIRTH = {
   _boot(txt) { const el = Cutscene.el && Cutscene.el.querySelector('.cs-boot'); if (el && el.textContent !== txt) el.textContent = txt; },
   cleanup() { Cutscene.el.querySelector('.cs-boot').textContent = ''; },
 };
+
+// ── The talk test (CS-190, 2026-10-18): Vee and Clyde in a short exchange, what they feel carried by the eyes and the body over the
+// text. The user: "for a prototype, have a cutscene like conversation between CLyd and Vee and have their expressions conveyed through
+// their eyes and body animation on top of the text conversations". The lines are a test script, not the story (the story is co-written,
+// docs/STORY.md): an everyday exchange after sparring, built to walk through every expression (calm, focus, hurt, dark, shock, the glint
+// and the glare). The Playground's pause: Talk test (localhost).
+class CsHero { // one of the heroes as the game draws them (dress.js), held in conversational poses, the eyes driven by the scene
+  constructor(h, { x = 0, y = 0, z = 0, yaw = 0 } = {}) {
+    const H = HEROES[h]; this.def = H; this.build = H.build; this.scale = 1; this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.time = 0;
+    this.anim = new Animator(); this.J = newJoints(); this.eyesOn = true; this.tp = copyPose(TALK_POSE.rest); this.cp = copyPose(this.tp); this.ks = 7; this.speakK = 0; this.laugh = 0; this.trem = 0;
+    this.fig = new HeroFigure(H.build, H.look, { rim: H.rim, weapon: 'katana', accessories: ['headband'] });
+    this.anim.setProc((e, out) => talkPose(e, out), 0.001);
+  }
+  pose(p, ks = 7) { this.tp = p; this.ks = ks; }
+  update(dt) { this.dt = dt; this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); this.fig.update(this.J, this); for (const w of this.fig.weaponParts) w.g.visible = false; } // (no blades in a talk)
+  dispose() { this.fig.setVisible(false); this.fig.dispose(); }
+}
+// their poses (hands from the neck: r out, a round from ahead toward the right, y up; the left hand's angles mirrored)
+const TALK_POSE = {
+  rest: PD({ hy: 0, lean: 2, hdP: 2, rR: 0.23, aR: 82, yR: -0.53, rL: 0.23, aL: -82, yL: -0.54, grip: 0, fRx: 0.13, fRz: 0.03, fLx: -0.13, fLz: -0.05 }),
+  read: PD({ hy: 0, lean: 6, hdP: 22, rR: 0.23, aR: 80, yR: -0.53, rL: 0.26, aL: -6, yL: -0.27, eL: -30, grip: 0, fRx: 0.13, fRz: 0.03, fLx: -0.13, fLz: -0.05 }), // his console up to read
+  chin: PD({ hy: 0.01, lean: -2, hdP: -8, hx: 0.02, roll: -3, rR: 0.28, aR: 112, yR: -0.42, eR: 40, rL: 0.23, aL: -80, yL: -0.53, grip: 0, fRx: 0.15, fRz: 0.06, fLx: -0.12, fLz: -0.08 }), // chin up, a hand on the hip
+  shrug: PD({ hy: 0.015, lean: -2, hdP: -4, hdY: 6, sR: 0.03, sL: 0.03, rR: 0.33, aR: 52, yR: -0.34, rL: 0.33, aL: -52, yL: -0.34, grip: 0, fRx: 0.13, fRz: 0.03, fLx: -0.13, fLz: -0.05 }),
+  point: PD({ hy: 0, lean: 8, hdP: -2, cYaw: -10, rR: 0.56, aR: 6, yR: -0.1, rL: 0.24, aL: -84, yL: -0.52, grip: 0, fRx: 0.13, fRz: 0.12, fLx: -0.13, fLz: -0.08 }),
+  chest: PD({ hy: -0.01, lean: -8, hdP: -6, roll: 2, rR: 0.15, aR: -28, yR: -0.13, rL: 0.24, aL: -84, yL: -0.52, grip: 0, fRx: 0.13, fRz: -0.04, fLx: -0.13, fLz: -0.12 }), // a hand to the heart: "ouch"
+  cross: PD({ hy: 0, lean: -3, hdP: -3, hx: -0.02, roll: 2, rR: 0.2, aR: -32, yR: -0.27, rL: 0.2, aL: 32, yL: -0.3, grip: 0, fRx: 0.12, fRz: 0.02, fLx: -0.15, fLz: 0.04 }), // arms crossed
+  down: PD({ hy: -0.02, lean: 10, hdP: 28, rR: 0.22, aR: 84, yR: -0.55, rL: 0.22, aL: -84, yL: -0.55, grip: 0, fRx: 0.15, fRz: 0.04, fLx: -0.15, fLz: -0.06 }), // head down: the eyes going dark
+  back: PD({ hy: 0.01, hz: -0.07, lean: -12, hdP: -10, rR: 0.3, aR: 38, yR: -0.3, rL: 0.3, aL: -38, yL: -0.3, grip: 0, fRx: 0.13, fRz: -0.12, fLx: -0.13, fLz: 0.06 }), // a step back, the hands up
+  ready: PD({ hy: -0.12, lean: 16, hdP: -10, yaw: -14, cYaw: 6, rR: 0.34, aR: 24, yR: -0.22, rL: 0.3, aL: -14, yL: -0.3, eL: 20, grip: 0, fRx: 0.17, fRz: 0.24, fLx: -0.18, fLz: -0.22 }), // squared up
+};
+function talkPose(e, out) { // eases to the held pose, and lives on top of it: the breath, the head with the voice, a laugh, a tremble
+  const dt = Math.min(0.05, e.dt || 0.016), k = 1 - Math.exp(-dt * e.ks), t = e.time;
+  for (const c of CHANNELS) e.cp[c] += (e.tp[c] - e.cp[c]) * k;
+  copyPose(e.cp, out);
+  const br = Math.sin(t * 1.7); out.hy += br * 0.006; out.lean -= br * 0.01; out.hdP -= br * 0.008;
+  if (e.speakK > 0.01) { out.hdP += Math.sin(t * 8.5) * 0.035 * e.speakK; out.hdY += Math.sin(t * 3.1) * 0.04 * e.speakK; }
+  if (e.laugh > 0.01) { const b = Math.abs(Math.sin(t * 13)) * e.laugh; out.hy += b * 0.012; out.hdP -= 0.06 * e.laugh + b * 0.03; out.sR = (out.sR || 0) + b * 0.012; out.sL = (out.sL || 0) + b * 0.012; }
+  if (e.trem > 0.01) { out.hz += Math.sin(t * 57) * 0.006 * e.trem; out.hdY += Math.sin(t * 41) * 0.03 * e.trem; }
+  return out;
+}
+// the exchange: who speaks, the line, then for each of them [the eyes, the pose, (a laugh), (a tremble)], the shot, how long it holds
+const TALK_LINES = [
+  { who: null, text: '', v: ['calm', 'rest'], c: ['calm', 'read'], shot: 'two', len: 2.4 },
+  { who: 'v', text: 'Again.', v: ['focus', 'chin'], c: ['calm', 'read'], shot: 'otsV', len: 1.8 },
+  { who: 'c', text: "That's what you said four rounds ago.", v: ['focus', 'chin'], c: ['calm', 'shrug'], shot: 'medC', glance: 'c' },
+  { who: 'v', text: 'And you lost all four.', v: ['focus', 'point'], c: ['calm', 'rest'], shot: 'medV' },
+  { who: 'c', text: 'Ouch.', v: ['calm', 'chin', 0.7], c: ['hurt', 'chest'], shot: 'medC', len: 1.8 },
+  { who: 'c', text: 'Fine. One more. If I win, you cook tonight.', v: ['calm', 'chin'], c: ['focus', 'point'], shot: 'otsC' },
+  { who: 'v', text: "You've never won.", v: ['calm', 'cross', 0.5], c: ['focus', 'rest'], shot: 'otsV' },
+  { who: 'c', text: "Tonight's different.", v: ['calm', 'cross'], c: ['dark', 'down'], shot: 'closeC', len: 2.6, ks: 3 },
+  { who: 'v', text: 'Since when can you—', v: ['shock', 'back', 0, 1], c: ['dark', 'down'], shot: 'closeV', len: 1.7, ks: 14 },
+  { who: null, text: '', v: ['shock', 'back', 0, 1], c: ['rage', 'ready'], shot: 'eyesC', len: 0.8, glint: 'c', ks: 16 },
+  { who: 'c', text: 'Since now.', v: ['focus', 'ready'], c: ['rage', 'ready'], shot: 'two', len: 1.9 },
+  { who: 'v', text: "...I'm still not cooking.", v: ['calm', 'cross', 0.6], c: ['calm', 'rest', 0.8], shot: 'otsV', len: 2.6 },
+  { who: null, text: '', v: ['calm', 'cross', 0.3], c: ['calm', 'rest', 0.3], shot: 'two', len: 1.6 },
+];
+const CS_TALK = (() => {
+  let at = 0; const beats = TALK_LINES.map((L) => { const len = L.len || Math.max(1.8, L.text.length * 0.055 + 1.1), b = { ...L, at, len }; at += len; return b; });
+  // the shots, from where they stand: a two-shot from the side, over a shoulder onto the speaker, a close-up, and the eyes
+  const head = (a) => a.fig.headM.getWorldPosition(new V3()), shot = (s, kind, u) => {
+    const V = head(s.v), C = head(s.c), F = s.F, mid = V.clone().add(C).multiplyScalar(0.5);
+    const ots = (A, B) => ({ pos: B.clone().addScaledVector(A.clone().sub(B).normalize(), -1.1).addScaledVector(F, 0.6).add(new V3(0, 0.1, 0)), look: A.clone().add(new V3(0, -0.04, 0)), fov: -14 + u * -1.5 });
+    const close = (A, B, k = 0.9) => { const d = B.clone().sub(A).normalize(); return { pos: A.clone().addScaledVector(d, k).addScaledVector(F, 0.32 - u * 0.04).add(new V3(0, 0.02, 0)), look: A.clone().add(new V3(0, -0.02, 0)), fov: -22 }; };
+    if (kind === 'two') return { pos: mid.clone().addScaledVector(F, 3.3 - u * 0.25).add(new V3(0, -0.15, 0)), look: mid.clone().add(new V3(0, -0.35, 0)), fov: -8 };
+    // (waist up, from the side and a little ahead: where a gesture reads)
+    if (kind === 'medV' || kind === 'medC') { const A = kind === 'medV' ? V : C, B = kind === 'medV' ? C : V, d = B.clone().sub(A).normalize(); return { pos: A.clone().addScaledVector(d, 0.7).addScaledVector(F, 1.7 - u * 0.08).add(new V3(0, -0.25, 0)), look: A.clone().addScaledVector(d, 0.12).add(new V3(0, -0.4, 0)), fov: -12 }; }
+    if (kind === 'otsV') return ots(V, C); if (kind === 'otsC') return ots(C, V);
+    if (kind === 'closeV') return close(V, C); if (kind === 'closeC') return close(C, V);
+    return close(C, V, 0.55); // the eyes: an insert, closer
+  };
+  return {
+    length: at + 0.2, beats,
+    build(s, C) {
+      const P = Player, F = (s.F = new V3(Math.sin(P.yaw), 0, Math.cos(P.yaw))), Rt = new V3(Math.cos(P.yaw), 0, -Math.sin(P.yaw)), yV = Math.atan2(Rt.x, Rt.z);
+      s.v = new CsHero('vee', { x: P.x - Rt.x * 0.8, y: P.y, z: P.z - Rt.z * 0.8, yaw: yV }); s.c = new CsHero('clyde', { x: P.x + Rt.x * 0.8, y: P.y, z: P.z + Rt.z * 0.8, yaw: yV + Math.PI });
+      s.actors.push(s.v, s.c); s.beat = -1;
+      const el = C.el.querySelector('.cs-talk') || (() => { const d = document.createElement('div'); d.className = 'cs-talk'; d.innerHTML = '<div class="who"></div><div class="line"></div>'; C.el.appendChild(d); const st = document.createElement('style');
+        st.textContent = `.cs-talk{position:absolute;left:0;right:0;bottom:1.6vh;text-align:center;font-family:${RJ};color:#f4efe4;opacity:0;transition:opacity .2s}.cs-talk.on{opacity:1}
+          .cs-talk .who{font-weight:600;font-size:max(11px,1.35vh);letter-spacing:.32em;margin-bottom:.5vh;opacity:.75}.cs-talk .line{font-weight:500;font-size:max(16px,2.9vh);letter-spacing:.03em;min-height:1.2em}`; document.head.appendChild(st); return d; })();
+      s.talk = el;
+    },
+    shots: beats.map((b) => ({ at: b.at, dur: b.len, cam: (s, u) => ({ ...shot(s, b.shot, u), cut: true, k: 4 }) })),
+    update(s, t) {
+      let i = 0; while (i + 1 < beats.length && t >= beats[i + 1].at) i++; const b = beats[i], u = t - b.at;
+      if (i !== s.beat) { s.beat = i;
+        for (const [k, a] of [['v', s.v], ['c', s.c]]) { const [say, pose, laugh = 0, trem = 0] = b[k]; a.eyeSay = say; a.pose(TALK_POSE[pose], b.ks || 7); a.laugh = laugh; a.trem = trem; }
+        if (b.glint) s[b.glint].eyeGlint = true;
+        s.talk.querySelector('.who').textContent = b.who ? (b.who === 'v' ? 'VEE' : 'CLYDE') : ''; s.talk.querySelector('.who').style.color = b.who ? SUIT_WHITE[b.who === 'v' ? 'vee' : 'clyde'] : '';
+        s.talk.classList.toggle('on', !!b.who);
+      }
+      if (b.who) { const n = Math.min(b.text.length, Math.floor(u * 42)), L = s.talk.querySelector('.line'), txt = b.text.slice(0, n); if (L.textContent !== txt) L.textContent = txt; }
+      for (const [k, a, o] of [['v', s.v, s.c], ['c', s.c, s.v]]) {
+        a.speakK = damp(a.speakK, b.who === k && u < b.text.length / 42 + 0.25 ? 1 : 0, 10, 1 / 60);
+        const h = head(o); a.eyeAt = b.glance === k && u < 0.9 ? { x: h.x + s.F.x * 1.5, y: h.y + 0.1, z: h.z + s.F.z * 1.5 } : h; // (looking at each other; a glance away on "four rounds ago")
+      }
+    },
+    cleanup(s) { s.talk.classList.remove('on'); s.talk.querySelector('.line').textContent = ''; },
+  };
+})();

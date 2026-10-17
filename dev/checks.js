@@ -2091,3 +2091,19 @@ check('Combat Gods hits (CS-050)', () => {
   } finally { Variant.set('cgHits', v0); Sound._force(false); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `A untouched; B: ${note}${errsOut()}` };
 });
+// CS-190 (2026-10-18): the talk test plays to its end: both heroes up with their eyes, the script's expressions on the beats, the glint on
+// the insert, back to play with nothing of theirs left in the scene; real time passes in a scene (the heroes' hair and eyes ran frozen)
+check('the talk test (CS-190)', () => {
+  const bad = []; errs0(); fresh(); const r0 = Time.real; Cutscene.play(CS_TALK); const s = Cutscene.cur, B = CS_TALK.beats;
+  try {
+    let t = 0; for (const i of [4, 7, 8, 9]) { const at = B[i].at + (B[i].glint ? 0.08 : B[i].len * 0.8); __run(at - t); t = at;
+      const v = s.v.fig.eyes, c = s.c.fig.eyes; if (!v || !c) { bad.push('no eyes'); break; }
+      if (v.expr !== B[i].v[0] || c.expr !== B[i].c[0]) bad.push(`beat ${i}: ${v.expr}/${c.expr}, not ${B[i].v[0]}/${B[i].c[0]}`);
+      if (B[i].glint && !c.glint.visible) bad.push('no glint on the insert'); if (i === 7 && !(c.cur[3] < 0.5)) bad.push(`dark not dark (${c.cur[3].toFixed(2)})`); }
+    if (!(Time.real - r0 > t * 0.9)) bad.push(`real time stood still (${(Time.real - r0).toFixed(2)} s in ${t.toFixed(2)})`);
+    __run(CS_TALK.length - t + 0.3);
+    if (Game.state !== 'play' || Cutscene.cur) bad.push(`after: ${Game.state}`);
+    if (s.v.fig.group.visible || s.c.fig.group.visible) bad.push('a hero of the scene left standing');
+  } finally { if (Cutscene.cur) Cutscene.end(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : `${B.length} beats, the expressions on cue, the glint, back to play`) + errsOut() };
+});

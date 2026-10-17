@@ -49,6 +49,9 @@ _eyes_vs_film.png. **Not checked:** the phone's frame time; in a real fight (the
   nearest enemy, or into a turn, before the head; idle, a glance now and then); **light trails** behind them at speed in a fight; a **star glint**
   the moment the Counter starts; **shock** (two trembling pinpoints) when a hit breaks your Counter's charge or takes a big bite; **dark** (all
   but out) while you charge the Counter, then the glint and the glare. Which of the four earn their place?
+- [ ] **The talk test** (2026-10-18; pause in the Playground → **Talk test**, localhost; Esc skips): Vee and Clyde, 25 seconds after sparring,
+  each beat's feeling in the eyes and the body under the line (sheet dev/refs/eye/2026-10-18_talk_test.png). The lines are a test script,
+  not the story. Do the eyes and the body carry it? Which beats land, which don't?
 
 ## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
 

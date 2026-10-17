@@ -1961,7 +1961,9 @@ class HeroFigure extends Figure {
     // trails at speed in a fight (a ribbon of each eye's last fifth of a second, in the world); a star glint as the Counter starts; shock
     // (pinpoints, trembling, when a blow breaks the Counter's gather or takes a big bite) and the eyes going dark (all but out through
     // the gather, the calm before the Counter, then the glint and the glare; out on death)
-    { const ek = Variant.get('eyes'); let E = this.eyes;
+    // (a scene drives them itself: ent.eyesOn shows them whatever the option, ent.eyeSay an expression, ent.eyeAt where to look, ent.eyeGlint
+    // fires the glint once; cutscene.js, the talk test)
+    { const ek = ent.eyesOn && Variant.get('eyes') === 'A' ? 'B' : Variant.get('eyes'); let E = this.eyes;
       if (ek !== 'A' && !E) {
         const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, ey = 0.05 * R, ex = 0.39 * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; and they grow with the camera's distance: below)
         const vs = 'varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * ' + M.toFixed(2) + '; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
@@ -2002,10 +2004,11 @@ class HeroFigure extends Figure {
         // (shock: a blow that breaks the gather, or takes a big bite; the glint: the Counter's first frame)
         if ((E.ps === 'gather' && st === 'hurt') || (hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > 0.08 * (ent.maxHp || 100))) E.shockT = 0.5; E.hp0 = hp;
         const counter = st === 'release' || (ent === Player && !!Game.release); if (counter && !E.wasC) E.glT = 0.34; E.wasC = counter; E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
-        const ex = window.__eyeForce || (st === 'dead' ? 'dead' : E.shockT > 0 ? 'shock' : counter ? 'rage' : st === 'gather' ? 'dark' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm'); E.expr = ex;
+        if (ent.eyeGlint) { E.glT = 0.34; ent.eyeGlint = false; }
+        const ex = ent.eyeSay || window.__eyeForce || (st === 'dead' ? 'dead' : E.shockT > 0 ? 'shock' : counter ? 'rage' : st === 'gather' ? 'dark' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm'); E.expr = ex;
         const T = HeroFigure.EYES[ex], k = 1 - Math.exp(-dt * (ex === 'rage' || ex === 'hurt' || ex === 'shock' ? 30 : ex === 'dark' ? 5 : 12)); for (let q = 0; q < 5; q++) E.cur[q] += (T[q] - E.cur[q]) * k;
         // the look: the eyes go first (to the threat, or where the run turns), the head follows (manner); idle, a glance now and then
-        { let tx = 0, ty = 0, tz = 0, has = false; const L = window.__eyeLook, tg = L || (ent.hardLock && ent.hardLock.alive ? ent.hardLock : (typeof Enemies !== 'undefined' ? nearestThreat(ent, 14) : null)), sp = Math.hypot(ent.vx || 0, ent.vz || 0);
+        { let tx = 0, ty = 0, tz = 0, has = false; const L = ent.eyeAt || window.__eyeLook, tg = L || (ent.hardLock && ent.hardLock.alive ? ent.hardLock : (typeof Enemies !== 'undefined' ? nearestThreat(ent, 14) : null)), sp = Math.hypot(ent.vx || 0, ent.vz || 0);
           if (tg) { tx = tg.x - hc.x; ty = (tg.y || 0) + (L ? 0 : 1.2) - hc.y; tz = tg.z - hc.z; has = true; } else if (sp > 2) { tx = ent.vx; tz = ent.vz; has = true; }
           if (has) { const lx = tx * _dx.x + ty * _dx.y + tz * _dx.z, ly = tx * _dr.x + ty * _dr.y + tz * _dr.z, lz = tx * _dz.x + ty * _dz.y + tz * _dz.z; E.gzT[0] = clamp(Math.atan2(lx, Math.max(lz, 0.05)) / 0.7, -1, 1) * 0.5; E.gzT[1] = clamp(Math.atan2(ly, Math.hypot(lx, lz)) / 0.6, -1, 1) * 0.24; }
           else { E.glance -= dt; if (E.glance <= 0) { E.glance = 1.5 + crand() * 2.5; const g = crand() < 0.6; E.gzT[0] = g ? (crand() * 2 - 1) * 0.22 : 0; E.gzT[1] = g ? (crand() * 2 - 1) * 0.06 : 0; } }

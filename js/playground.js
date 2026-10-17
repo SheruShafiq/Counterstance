@@ -238,6 +238,7 @@ const PG = {
     document.getElementById('pg-hero').onclick=()=>{const ids=Object.keys(HEROES);Player.setHero(ids[(ids.indexOf(Player.hero)+1)%ids.length]);this.sync();};
     document.getElementById('pg-rebuild').onclick=()=>this.rebuild();
     document.getElementById('pg-cs').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_BIRTH); }); // the cutscene test (cutscene.js)
+    document.getElementById('pg-talk').addEventListener('click', () => { Game.resume(); Menu.closeAll && Menu.closeAll(); Cutscene.play(CS_TALK); }); // the talk test: Vee and Clyde, the eyes and the body (cutscene.js, CS-190)
   },
   sync() {
     if(!this.built)return;
@@ -249,7 +250,7 @@ const PG = {
     }
     document.getElementById('pg-h').textContent=town?`${Campaign.def.name} · Sandbox`:'Playground';
     document.getElementById('pg-rebuild').hidden=!town;
-    document.getElementById('pg-cs').hidden=town||!DEV_HOST;
+    document.getElementById('pg-cs').hidden=town||!DEV_HOST; document.getElementById('pg-talk').hidden=town||!DEV_HOST;
     document.getElementById('pg-safe').checked=this.invulnerable;
     document.getElementById('pg-hero').querySelector('.mi-k').textContent=`Hero: ${Player.def.name} · switch`;
     document.getElementById('pg-power-state').textContent=`${Math.floor(Combat.debt)} Weight · ${Math.ceil(Player.hp)} health`;

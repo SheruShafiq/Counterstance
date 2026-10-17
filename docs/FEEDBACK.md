@@ -16,6 +16,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | --- | --- | --- |
 | FB-967 | "I remember we had an idea to eventually experiment with eyes as well to see if we can convey emotions that way, like how combat gods do in those videos. Eyes alone can convey so much!" | **built** (CS-190, localhost): Try options → Eyes, a mockup; TO_TEST, QUESTIONS 175 |
 | FB-970 | "Eyes look great, they are conveying alot, but they are too small and I think if we are creative we can do alot more! anime does it tremendously." | **built** the size (CS-190, localhost): bigger and taller, growing with the camera's distance; then (the user picked four, 2026-10-18: "Build the four you recommend") **built** (localhost): the eyes leading the look, light trails, the Counter's glint, shock and the eyes going dark |
+| FB-971 | "Very cool work, for a prototype, have a cutscene like conversation between CLyd and Vee and have their expressions conveyed through their eyes and body animation on top of the text conversations." | **built** (CS-190, localhost): the Playground's Talk test (cutscene.js CS_TALK), a test script, not the story; TO_TEST |
 
 ## 2026-10-17 (chat, through HQ): the user's wife on her iPhone 16 Pro Max, the phone controls (CS-119; CS-222, CS-238 where said)
 
