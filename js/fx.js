@@ -78,6 +78,9 @@ function upAttr(a, n) { if (!a || (n === 0 && !a._n)) return; a.clearUpdateRange
 function upInst(M, n) { upAttr(M.instanceMatrix, n); upAttr(M.instanceColor, n); }
 function linRGB(col) { if (typeof col !== 'string') { _c.set(col); return [_c.r, _c.g, _c.b]; } let v = _lin.get(col); if (!v) { _c.set(col); v = [_c.r, _c.g, _c.b]; if (_lin.size > 4096) _lin.clear(); _lin.set(col, v); } return v; }
 const _sm4 = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _se = new THREE.Euler(), _ssc = new THREE.Vector3(), _sps = new THREE.Vector3(), _sup = new THREE.Vector3(0, 1, 0), _sdir = new THREE.Vector3(), _smid = new THREE.Vector3();
+// Combat Gods presentation (Try options → Both, 2026-10-17; RESEARCH "Jhanzou's Combat Gods", part 7): the films' timings, in seconds
+// of real time (their frames are 24 a second, 42 ms each), so they hold at 60 or 120 fps. dev/checks.js reads these
+const CG = { SMEAR: 0.105, SMEAR_IN: 0.03, SMEAR_OUT: 0.035, BLOOM: 0.07, RING: 0.11, DOTS: [6 / 24, 10 / 24], BLINK: 1 / 24, BLINK_K: 0.24, JOLT: 0.15, JOLT_H: 0.011 };
 const FX = {
   list: [],       // particles
   ghosts: [],
@@ -110,7 +113,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -194,7 +197,23 @@ const FX = {
     this.p({ t: T_STAR, x, y, z, r: 0.25 * k, color: accent, life: 0.16, max: 0.16, rot: Math.PI / 4, add: true });
     const r = Cam.right(_v3);
     this.p({ t: T_STREAK, flare: true, x, y, z, dx: r.x, dy: 0, dz: r.z, len: 2.4 * k, width: 0.012, color: [1.8, 1.6, 1.3], life: 0.1, max: 0.1, add: true });
+    if (Variant.is('combatGods', 'B')) this.clashCG(x, y, z, k);
   },
+  // A clash as Combat Gods draws it (RESEARCH "Jhanzou's Combat Gods", standard 6, Remake 4:13+00 every frame; Try options → Both →
+  // Combat Gods presentation): three layers in three of the film's frames (24 fps, 42 ms each): a bloom for 1 to 2 (a soft white wash
+  // over the figures round the contact, local: standard 12, a full-frame flash on our black is harsher than on their brown), a thin ring
+  // for 2 to 3, and a cloud of spark dots that drift and hang for 6 to 10 (no gravity: they float, where the weld's beads fall). Over
+  // today's clash, not instead of it: the star, the flare and the welding sparks (rule 3) stay
+  clashCG(x, y, z, k = 1) {
+    const fl = clamp01(Settings.get('flashes') + 0.25);
+    this.p({ t: T_GLOW, x, y, z, r: 1.7 * k, color: [0.55 * fl, 0.52 * fl, 0.48 * fl], life: CG.BLOOM, max: CG.BLOOM, add: true });
+    this.p({ t: T_RING, x, y, z, r0: 0.12 * k, r1: 0.95 * k, r: 0.12 * k, color: '#fff4e6', life: CG.RING, max: CG.RING, thick: 0.025 * k, ease: 'outCubic', add: true });
+    for (let i = 0, n = Math.round(18 * k); i < n; i++) { const d = randomCone(null, Math.PI), s = crand(0.4, 2.2) * k, l = crand(CG.DOTS[0], CG.DOTS[1]);
+      this.p({ t: T_GLOW, x: x + d[0] * 0.06, y: y + d[1] * 0.06, z: z + d[2] * 0.06, vx: d[0] * s, vy: d[1] * s, vz: d[2] * s, r: crand(0.012, 0.03), color: [1.6, 1.55, 1.4], life: l, max: l, drag: 2.5, grav: 0, add: true }); }
+  },
+  // one dark frame per kill (standard 7: the horde, 2:56-3:59, 45 single frames at 12 to 36% of the frame's brightness): one of the
+  // film's frames, 42 ms, the whole picture at a quarter; never on a parry (rule 3's dark is the parry's own)
+  killBlink() { if (!Variant.is('combatGods', 'B') || Settings.get('flashes') < 0.5) return; this.blink = CG.BLINK; },
   // Snap the world's light off; it comes back over the last `darkFade` seconds
   // of `sec`. Another parry while it is still dark keeps it dark, so a barrage
   // is fought in the dark, lit by nothing but its own sparks.
@@ -291,11 +310,15 @@ const FX = {
   arcs: [],
   crescent(c, u, v, r, a, { w = 0.5, life = 0.32, sweep = 0.06, rim = '#ff1e14', edge = '#ffb070', core = '#fff4e0', alpha = 1 } = {}) {
     alpha *= Settings.get('motionFx') > 0 ? 1 : 0.6; if (this.arcs.length > 12) this.arcs.shift();
-    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life, max: life, sweep, rim, edge, core, alpha, t: 0 });
+    // (Combat Gods, standard 5, Remake 4:02+06: a smear is a solid white crescent from the hilt, 1 to 3 frames, then gone: the arc filled
+    // in from the pivot to the tip, brightest at its edge, drawn in over one of the film's frames and held for the rest, no long fade)
+    const fan = Variant.is('combatGods', 'B'); if (fan) { life = CG.SMEAR; sweep = Math.min(sweep, CG.SMEAR_IN); }
+    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life, max: life, sweep, rim, edge, core, alpha, t: 0, fan });
   },
   drawArcs() {
     const n = 26, pt = (C, k, ang, rr) => [C.c[0] + (C.u[0] * Math.cos(ang) + C.v[0] * Math.sin(ang)) * rr, C.c[1] + (C.u[1] * Math.cos(ang) + C.v[1] * Math.sin(ang)) * rr, C.c[2] + (C.u[2] * Math.cos(ang) + C.v[2] * Math.sin(ang)) * rr];
     for (const C of this.arcs) {
+      if (C.fan) { this.drawFan(C, n, pt); continue; }
       const grow = clamp01(C.t / C.sweep), fade = clamp01((C.life) / (C.max - C.sweep || 1)), A = C.alpha * Math.min(1, fade * 1.4), end = C.a * grow;
       for (let i = 0; i < n; i++) {
         const u0 = i / n, u1 = (i + 1) / n; if (u1 * C.a > end + 1e-4) break;
@@ -307,6 +330,15 @@ const FX = {
         this.beamQuad(q0[0], q0[1], q0[2], q1[0], q1[1], q1[2], w * 0.35, C.edge, 0.55 * A);
         if (lead || grow < 1) this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], w * 0.14, C.core, A);
       }
+    }
+  },
+  drawFan(C, n, pt) { // (the Combat Gods smear: rows of white from a fifth of the radius out to the tip, the outer edge solid, gone in its last frame)
+    const end = C.a * clamp01(C.t / C.sweep), A = C.alpha * (C.life > CG.SMEAR_OUT ? 1 : C.life / CG.SMEAR_OUT), R0 = C.r * 0.2;
+    for (let i = 0; i < n; i++) {
+      const u0 = i / n, u1 = (i + 1) / n; if (u1 * C.a > end + 1e-4) break;
+      const o = 0.6 / n, a0 = (u0 - o) * C.a, a1 = (u1 + o) * C.a, tail = Math.sin(Math.PI * 0.5 * Math.min(1, (u0 + u1) * 1.5)); // (its first edge thin, full from a third on)
+      for (let j = 0; j < 9; j++) { const rr = lerp(R0, C.r, (j + 0.5) / 9), p0 = pt(C, 0, a0, rr), p1 = pt(C, 0, a1, rr); this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], (C.r - R0) / 9 * 2.2, '#ffffff', A * tail * (0.05 + 0.13 * (j / 8) ** 1.5)); } // (rows overlapping two to one: one sheet, faint at the hilt, solid toward the tip; four rows read as stripes)
+      const p0 = pt(C, 0, a0, C.r), p1 = pt(C, 0, a1, C.r); this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], C.w * 0.1, '#ffffff', A * tail * 0.85);
     }
   },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },
@@ -383,7 +415,7 @@ const FX = {
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }
     // lights out: snap into the dark, ease back out of it
-    this.dark = Math.max(0, this.dark - dtReal);
+    this.dark = Math.max(0, this.dark - dtReal); this.blink = Math.max(0, (this.blink || 0) - dtReal);
     if (this.dark <= 0) this.darkLift = 0; const fade = this.darkFade, lo = Math.max(this.darkLift, lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes'))));
     const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
     this.lit = want < this.lit ? want : Math.min(want, this.lit + dtReal / 0.06);

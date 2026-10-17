@@ -1940,3 +1940,24 @@ check('settingsPreview', () => {
   if (Game.state === 'paused') Game.resume(); __run(0.1);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `live on a row with a shot (the window cut, the camera on it), words on a co-op row, all put back on leaving${errsOut()}` };
 });
+
+// ── Combat Gods presentation (2026-10-17; Try options → Both; RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11): with B, each layer
+// holds the films' frame count (24 a second, 42 ms each): the smear 1 to 3, the clash's bloom 1 to 2, its ring 2 to 3, its dots 6 to 10, a
+// kill's dark frame exactly 1 at 12 to 36%, a heavy blow's jolt 3 to 4 with no shake after; with A, all as today ──
+check('combatGods', () => {
+  const bad = [], F = 1 / 24, v0 = Variant.get('combatGods'), fr = (s) => s / F, inF = (s, lo, hi) => fr(s) >= lo - 1e-6 && fr(s) <= hi + 1e-6;
+  try {
+    Variant.set('combatGods', 'B'); FX.reset();
+    FX.crescent([0, 1, 0], [0, 1, 0], [1, 0, 0], 1, 2); const C = FX.arcs[FX.arcs.length - 1]; if (!C.fan || !inF(C.max, 1, 3)) bad.push(`smear ${fr(C.max).toFixed(1)} frames`);
+    const n0 = FX.list.length; FX.clash(0, 1, 0, 1); const L = FX.list.slice(n0), glows = L.filter((p) => p.r >= 1), ring = L.find((p) => p.r1 !== undefined), dots = L.filter((p) => p.drag === 2.5 && p.grav === 0);
+    if (!glows.length || !inF(glows[0].max, 1, 2)) bad.push('bloom ' + (glows[0] ? fr(glows[0].max).toFixed(1) : 'missing')); if (!ring || !inF(ring.max, 2, 3)) bad.push('ring ' + (ring ? fr(ring.max).toFixed(1) : 'missing'));
+    if (dots.length < 8 || dots.some((p) => !inF(p.max, 6, 10))) bad.push(`dots ${dots.length}, ${dots.map((p) => fr(p.max).toFixed(1)).join(',').slice(0, 40)}`);
+    const fl0 = Settings.get('flashes'); Settings.v.flashes = 1; FX.blink = 0; FX.killBlink(); Settings.v.flashes = fl0; if (!inF(FX.blink, 1, 1) || CG.BLINK_K < 0.12 || CG.BLINK_K > 0.36) bad.push(`kill frame ${fr(FX.blink).toFixed(2)} at ${CG.BLINK_K}`);
+    FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; Cam.addTrauma(0.38); if (Cam.trauma !== 0 || !inF(Cam.jolt.t, 3, 4)) bad.push(`jolt ${fr(Cam.jolt.t).toFixed(1)} frames, trauma ${Cam.trauma}`);
+    Cam.jolt.t = 0; Variant.set('combatGods', 'A'); FX.reset();
+    FX.crescent([0, 1, 0], [0, 1, 0], [1, 0, 0], 1, 2); if (FX.arcs[FX.arcs.length - 1].fan || FX.arcs[FX.arcs.length - 1].max !== 0.32) bad.push('A: the crescent changed');
+    const n1 = FX.list.length; FX.clash(0, 1, 0, 1); if (FX.list.length - n1 !== 4) bad.push(`A: the clash has ${FX.list.length - n1} parts, not 4`);
+    FX.killBlink(); if (FX.blink) bad.push('A: a kill went dark'); Cam.addTrauma(0.38); if (Cam.trauma !== 0.38 || Cam.jolt.t) bad.push('A: the shake changed');
+  } finally { Variant.set('combatGods', v0); FX.reset(); FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; }
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : "B in the films' frames (smear, bloom, ring, dots, the kill's one dark frame, the jolt); A as today" };
+});

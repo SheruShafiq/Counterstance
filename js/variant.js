@@ -34,6 +34,11 @@ const Variant = {
         // fuller the most"): one of the two becomes her hair
         ['C', 'Crop', 'short and sharp, no tail: swept across from a side part, short points at the nape flicking out, one long blade down one side past her jaw'],
         ['C2', 'Crop v2', 'Crop made cleaner: three blades at the nape, the middle longest, leaving together as one plate (an arrowhead from behind), the crown swept up behind so the head is a wedge pointing back, the jaw blade hanging instead of streaming across her cheek']] },
+    // 2026-10-17 (the user: "I want these references studied endlessly in hopes that our characters and look, move, feel and sound
+    // anything like them"; HQ's job from RESEARCH "Jhanzou's Combat Gods", part 7's four ⚠ standards): the films' presentation beside
+    // today's; developer-only until the user picks. fx.js CG holds the timings
+    combatGods: { dev: true, name: 'Combat Gods presentation', short: 'Combat Gods', group: 'both',
+      opts: [['A', "Today's", 'the smear, the clash, kills and the shake as they are'], ['B', "The films'", "a cut's crescent a solid white fan from the hilt, gone in about a tenth of a second; a clash in three layers (a soft white bloom over the figures for a frame or two, a thin ring, spark dots that hang and drift); one dark frame on every kill (never a parry: its lights-out stays); a heavy blow jolts the frame about 1% for three or four frames and then it's still, instead of the shake (the parry's snap stays)"]] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?

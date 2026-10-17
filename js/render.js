@@ -161,7 +161,7 @@ const PostShader = {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
     uImpact: { value: 0 }, uImpactC: { value: new THREE.Vector2(0.5, 0.5) }, uImpactCol: { value: new THREE.Color('#8ff4ff') }, uSeed: { value: 0 }, uAccentAng: { value: 0.3 }, uImpStyle: { value: 0 },
     uSpeed: { value: 0 }, uSpeedC: { value: new THREE.Vector2(0.5, 0.5) }, uSpeedInner: { value: 0.35 },
-    uGather: { value: 0 }, uRed: { value: 0 }, uGrey: { value: 0 },
+    uGather: { value: 0 }, uRed: { value: 0 }, uGrey: { value: 0 }, uDim: { value: 0 },
     uFlash: { value: 0 }, uFlashCol: { value: new THREE.Color('#fff') },
     uShock: { value: 0 }, uShockR: { value: 0 }, uShockC: { value: new THREE.Vector2(0.5, 0.5) },
     uChroma: { value: 0 },
@@ -174,7 +174,7 @@ const PostShader = {
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
-    uniform sampler2D tDiffuse; uniform float uTime, uAspect, uImpact, uImpStyle, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
+    uniform sampler2D tDiffuse; uniform float uDim, uTime, uAspect, uImpact, uImpStyle, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
@@ -299,6 +299,7 @@ const PostShader = {
         return;
       }
       if (uLine > 0.0) col += lineLight();
+      col *= 1.0 - uDim; // a kill's one dark frame (Combat Gods, standard 7; FX.killBlink)
       col += uFlashCol * uFlash;
       col += vec3(1.0, 0.94, 0.82) * seam * 1.5;
       if (uGrain > 0.0) col += (h2(vUv * uRes + fract(uTime * 13.0) * 97.0) - 0.5) * uGrain * (1.0 - smoothstep(0.0, 0.5, l)); // film grain, in the dark only
@@ -428,7 +429,7 @@ const R = {
     P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx'), deathK * 0.9); // the G greys the edges
     P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx') + deathK * 0.6; // and closes the view in: tunnel vision on a hard climb
     P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
-    P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor);
+    P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor); P.uDim.value = FX.blink > 0 ? 1 - CG.BLINK_K : 0;
     if (this.bloom) { // the blackout makes the light that's left bloom (Swell, approved). Settings → "The parry's darkness" (the user liked
       // all three options, 2026-10-05: "why dont we give player the option to choose"): Steady keeps the glow as it was through the
       // blackout; Tight a small, dim glow everywhere (the closest to pitch black)
@@ -447,7 +448,13 @@ const Cam = {
   pos: new V3(0, 3, 8), look: new V3(), lookTarget: new V3(),
   trauma: 0, punch: 0, punchV: 0, kick: new V3(), kickV: new V3(), roll: 0, rollV: 0,
   fovBase: 58, idleT: 0, cine: null, focus: null, rushDrop: 0, rollBias: 0, slideDrop: 0, fovX: 0, lift: 0,
-  addTrauma(t) { this.trauma = Math.min(1, this.trauma + t); },
+  addTrauma(t) { if (t >= 0.15 && Variant.is('combatGods', 'B')) { this.joltAt(t); return; } this.trauma = Math.min(1, this.trauma + t); },
+  // (Combat Gods, standard 11, Remake 4:36: a heavy hit gets a 1% jolt of the frame for 3 to 4 of the film's frames, then the camera is
+  // still: the whole view shifted 1.1% of its height (8 to 20 px), no rotation and no ringing. With the option, a blow that would have
+  // added 0.15 trauma or more jolts instead and a lighter one does nothing; the parry's own snap and kick stay. A new jolt waits for the
+  // last to end, so a held source shudders at the film's rate instead of buzzing)
+  jolt: { t: 0, x: 0, y: 0 },
+  joltAt(t) { const J = this.jolt; if (J.t > 0) return; const a = crand(0, TAU), k = CG.JOLT_H * lerp(0.75, 1.8, clamp01((t - 0.15) / 0.45)) * Settings.get('shake'); J.t = CG.JOLT; J.x = Math.cos(a) * k; J.y = Math.sin(a) * k; },
   // an angular kick: the view snaps along a blow and springs back (~150 ms). It moves only the look point and
   // never touches yaw, so it's a shake, not a turn.
   aimKick: { x: 0, y: 0, vx: 0, vy: 0 },
@@ -545,11 +552,14 @@ const Cam = {
     // point and the roll; light cuts stay crisp and big blows rattle (trauma^2 * (0.6 + 0.4 trauma))
     const s = this.trauma * this.trauma * (0.6 + 0.4 * this.trauma) * shakeK, t = Time.real * 34;
     cam.position.copy(this.pos).addScaledVector(this.kick, shakeK);
+    const J = this.jolt; if (J.t > 0) J.t = Math.max(0, J.t - dt); const jk = J.t > 0 ? 2 * Math.tan(cam.fov * Math.PI / 360) * this.dist : 0, jr = this.right(_v2); // (the jolt: a frame-height share, as world metres at the hero)
+    if (jk) { cam.position.addScaledVector(jr, J.x * jk); cam.position.y += J.y * jk; }
     cam.position.x += Noise.n1(t) * 0.07 * s; cam.position.y += Noise.n1(t + 50) * 0.06 * s; cam.position.z += Noise.n1(t + 90) * 0.07 * s;
     const rr = this.right(_v2);
     if (fpp) { const cq = Math.cos(this.pitch); _v3.set(this.pos.x - Math.sin(this.yaw) * cq * 10, this.pos.y - Math.sin(this.pitch) * 10, this.pos.z - Math.cos(this.yaw) * cq * 10).addScaledVector(this.kick, shakeK); }
     else { _v3.copy(this.look).addScaledVector(this.kick, shakeK); if (!cine) _v3.addScaledVector(rr, this.shoulder * (this.blendT > 0 ? 1 - this.blendT / 0.7 : 1)); }
     _v3.addScaledVector(rr, (Noise.n1(t + 300) * 0.028 * s + this.aimKick.x) * this.dist); _v3.y += (Noise.n1(t + 400) * 0.022 * s + this.aimKick.y) * this.dist;
+    if (jk) { _v3.addScaledVector(rr, J.x * jk); _v3.y += J.y * jk; } // (both ends moved together: the frame shifts, it doesn't turn: rule 5)
     cam.lookAt(_v3);
     cam.rotateZ(this.roll + Noise.n1(t + 200) * 0.055 * s);
     this.airFov = damp(this.airFov || 0, (P.airK || 0) * 16, 4, dt); // big air: wide

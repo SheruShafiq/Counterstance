@@ -3,6 +3,19 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
+
+On localhost, pause → **Try options → Both → Combat Gods presentation → The films'** (Today's is A, unchanged). Four things, each timed
+in the films' frames (24 a second): a cut's crescent becomes a solid white fan from the hilt, there for 2 film frames, then gone (today's
+hangs about 7, red-rimmed); a clash adds a soft white bloom over the figures for under 2 frames, a thin ring for under 3, and spark dots
+that drift and hang 6 to 10 (the welding sparks and the parry's lights-out stay); every kill gets one dark frame, the whole picture at 24%
+(never a parry); a heavy blow jolts the frame about 1% for 3 to 4 frames and then the camera is still, instead of the shake (the parry's
+snap stays; light blows get nothing). Checked by script: each event rendered a film frame at a time, A above B
+(dev/refs/combat-gods/ours/), the frame counts held by a check, today's play identical with A. Not checked: by hand.
+- [ ] **The smear:** a white fan for a tenth of a second. Too bright on our black, or the films' punch?
+- [ ] **A kill's dark frame:** felt, or a flicker? In a crowd, many in a row?
+- [ ] **The jolt instead of the shake:** heavy blows, landings, Clyde's blasts. Does anything feel weaker without the rattle?
+
 ## Vee's run, stilled (2026-10-17; CS-238, FB-935, FB-936)
 
 Her animation pass is live everywhere (production too: "all of Vee's animation progress so far is approved and can go live", BOARD §5),
