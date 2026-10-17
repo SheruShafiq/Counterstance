@@ -29,9 +29,14 @@ hit and shot left part of its sound running for good (Safari never lets a distor
 piled it up until the audio choked: one Clyde wave left 13% of the thread busy, every wave adding. Each sound now lets go once it's
 over. It sounds the same (a busy fight renders -7.9 LUFS and -0.8 dB peak before and after). In production, on the iPhone: arcade from
 wave 1, a few waves as Clyde (shotgun and reloads are the heaviest), then as Vee. Checked by script (check `soundLeak`: 68 of the
-wave's distortion stages and echoes made, 68 cut, 0 left; `dev/scenarios/wave-audio.js` in Chrome and WebKit). Not checked: a real
-iPhone (the harness can't drive the simulator's Safari).
+wave's distortion stages and echoes made, 68 cut, 0 left; check `soundBusLife`: 78 sounds through a bus, the last source ending 1.32 s
+after its bus is made, the cut at 4 s; `dev/scenarios/wave-audio.js` in Chrome and WebKit). In iOS Safari 27 on the simulator (the
+wave's 246 sounds replayed, no game around them): before, each wave left 21 to 200% of the audio thread running; after, 0 (within
+±2%, the noise). Each sound alone, before and after: peak and loudness within 0.09 dB (the parry, a cut, a hit, the shotgun, the
+shell, the dragon's crash, the Kagura ignition). The one waveform that moved: the shell's click when you reload, its first 50 ms
+(the distortion's curve is now even on both sides; the difference sits 29 dB under the click). Not checked: a real iPhone.
 - [ ] **Does the sound hold**, however long the run, on both heroes? If it still crackles, say when (which wave, which hero).
+- [ ] **The reload's shell click:** the same as before, or crisper?
 
 ## The title's opening: once in full, then skippable (2026-10-16; CS-202, FB-745)
 

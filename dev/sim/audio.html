@@ -1,0 +1,27 @@
+<!-- dev/sim/audio-serve.mjs serves this to the iOS simulator's Safari (CS-050): a recorded wave replayed offline, the finished chains cut and not -->
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width"><body style="background:#000;color:#ccc;font:14px monospace"><pre id=o>running</pre>
+<script>window.Settings = { v: { bakeSfx: false, sfxSpace: 0.3, volume: 0.8, rain: 0.3, silentMutes: false, muteAway: true }, get(k) { return this.v[k]; }, set(k, v) { this.v[k] = v; } };</script>
+<script src="/js/util.js"></script><script src="/js/audio.js"></script>
+<script>
+(async () => {
+  const o = document.getElementById('o'), log = (x) => { o.textContent += '\n' + JSON.stringify(x); return fetch('/result', { method: 'POST', body: JSON.stringify(x) }); };
+  try {
+    const { sec, rec } = await (await fetch('/rec.json')).json(), counts = {}; for (const [, k] of rec) counts[k] = (counts[k] || 0) + 1;
+    const HOLD = new Set(Object.keys(counts).filter((k) => counts[k] > sec * 20)), sub = rec.filter(([, k]) => !HOLD.has(k) && typeof Sound[k] === 'function'); // (the held beds' settings left out: a page with no game)
+    const sweeps = (s) => Array.from({ length: Math.floor(s * 4) }, (_, i) => [0.25 * (i + 1), '_sweep', []]);
+    const tl = (s, play) => [...sub, ...sweeps(s)].map(([t, k, a]) => [t, !play ? () => {} : () => Sound[k](...a)]);
+    const ms = async (s, play) => (await Sound._renderTimeline(tl(s, play), s)).ms;
+    await ms(0.5, false); // (a warm-up)
+    const out = { ua: navigator.userAgent, calls: sub.length, rate: new OfflineAudioContext(1, 1, 44100).sampleRate };
+    const ctl = []; for (let rep = 0; rep < 2; rep++) { const a = await ms(sec + 1.5, false), b = await ms(sec + 1.5, false), c = await ms(sec + 11.5, false), d = await ms(sec + 11.5, false); ctl.push({ wavePct: +(100 * (a - b) / 1000 / (sec + 1.5)).toFixed(1), leftRunningPct: +(100 * ((c - d) - (a - b)) / 1000 / 10).toFixed(1) }); }
+    out.control = ctl; await log({ partial: 'control', ctl });
+    for (const cut of [false, true, false, true]) {
+      Sound._cutting(cut); const r = [];
+      for (let rep = 0; rep < 2; rep++) { const R = await ms(sec + 1.5, true), E = await ms(sec + 1.5, false), R2 = await ms(sec + 11.5, true), E2 = await ms(sec + 11.5, false);
+        r.push({ wavePct: +(100 * (R - E) / 1000 / (sec + 1.5)).toFixed(1), leftRunningPct: +(100 * ((R2 - E2) - (R - E)) / 1000 / 10).toFixed(1) }); }
+      (out[cut ? 'after' : 'before'] ||= []).push(...r); await log({ partial: cut ? 'after' : 'before', r });
+    }
+    Sound._cutting(true); await log({ done: true, ...out });
+  } catch (e) { await log({ error: String((e && e.stack) || e) }); }
+})();
+</script>

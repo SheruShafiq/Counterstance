@@ -1038,6 +1038,41 @@ check('soundLeak', async () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── A bus is cut only once its sound is over (CS-050, 2026-10-17, HQ: "prove it from the recorded calls rather than assert it"): a bus (a
+// 2x-oversampled shaper, the rooftops' slap) is cut LIFE after it's made, so every sound in the registry and every one-shot Sound call is
+// made once, each source it starts timed against its call: none may end later than LIFE less half a second (a filter's and a room's
+// tail) after its bus was born. And nothing that must live on is ever cut: the held beds set live, and the music's own files never
+// reach the cut (js/music.js, js/fightmusic.js, js/title.js, js/uisound.js) ──
+check('soundBusLife', async () => {
+  const out = [], bad = [], LIFE = Sound.LIFE, b0 = Settings.v.bakeSfx; Sound.init();
+  const HELD = /^(init|say|now|guard|setMuted|setVolume|musicIn|uiOut|renderTake|deepPrepare|prebake|restoreMix|pulseClock|partner|setAmbience|tickAmbience|muffle|unmuffle|hush|dip|setPulse|strainHold|wind|rushHum|slideScrape|diveDrone|lift|grappleReel|gatherStart|gatherTick|gatherStop|thunderHum|starHum|flameBed|beamGrind|releaseLevel|mendTick|LIFE)$/;
+  const calls = [...Object.keys(Sound._kit.SFX).map((n) => ['say:' + n, () => Sound.say(n, { pan: 0 })]),
+    ...Object.keys(Sound).filter((k) => { const d = Object.getOwnPropertyDescriptor(Sound, k); return d && typeof d.value === 'function' && !k.startsWith('_') && !HELD.test(k); }).map((k) => [k, () => Sound[k]({})])];
+  const SS = AudioScheduledSourceNode.prototype, st0 = SS.start, sp0 = SS.stop, ovs = Object.getOwnPropertyDescriptor(WaveShaperNode.prototype, 'oversample'), cd = BaseAudioContext.prototype.createDelay;
+  let cur = null; const rows = [];
+  try {
+    Settings.v.bakeSfx = false;
+    SS.start = function (when = 0, ...r) { if (cur) { const t = Math.max(this.context.currentTime, when || 0), v = { end: this instanceof AudioBufferSourceNode && this.buffer && !this.loop ? t + this.buffer.duration / Math.max(0.01, this.playbackRate.value) : Infinity }; this.__bl = v; cur.srcs.push(v); } return st0.call(this, when, ...r); };
+    SS.stop = function (when = 0) { if (this.__bl) this.__bl.end = Math.min(this.__bl.end, Math.max(this.context.currentTime, when || 0)); return sp0.call(this, when); };
+    Object.defineProperty(WaveShaperNode.prototype, 'oversample', { configurable: true, get() { return ovs.get.call(this); }, set(v) { if (cur && v !== 'none') cur.bus = true; ovs.set.call(this, v); } });
+    BaseAudioContext.prototype.createDelay = function (max, ...r) { if (cur && max >= 0.5) cur.bus = true; return cd.call(this, max, ...r); }; // (the slap's delays: 0.5 s; a comb's are 0.05, cut at their own end)
+    const ev = calls.map(([n, f], i) => [0.05 + i * 0.003, () => { cur = { n, t: Sound._kit.ctx.currentTime, srcs: [], bus: false }; rows.push(cur); try { f(); } catch (e) { cur.threw = true; } finally { cur = null; } }]);
+    await Sound._renderTimeline(ev, 0.05 + calls.length * 0.003 + 0.1);
+  } finally { SS.start = st0; SS.stop = sp0; Object.defineProperty(WaveShaperNode.prototype, 'oversample', ovs); BaseAudioContext.prototype.createDelay = cd; Settings.v.bakeSfx = b0; }
+  const buses = rows.filter((r) => r.bus), late = []; let longest = 0, who = '';
+  for (const r of buses) { const end = r.srcs.length ? Math.max(...r.srcs.map((v) => v.end)) - r.t : 0; if (end > longest) { longest = end; who = r.n; } if (end > LIFE - 0.5) late.push(`${r.n} ${isFinite(end) ? end.toFixed(2) + ' s' : 'never ends'}`); }
+  out.push(`${rows.length} sounds made, ${buses.length} through a bus: the last source ends ${longest.toFixed(2)} s after its bus is made (${who}), the cut at ${LIFE} s`);
+  if (buses.length < 40) bad.push('too few buses: the sounds no longer build them'); if (late.length) bad.push('outlive their bus: ' + late.join(', '));
+  // the held beds, set live (made once, never cut)
+  const c0 = Sound.cuts; Sound._force(true);
+  try { Sound.strainHold('rush', 9); Sound.diveDrone(30); Sound.wind(30, true, 30); Sound.rushHum(1); Sound.lift(1); Sound.grappleReel(1); Sound.flameBed(1); Sound.thunderHum(1); Sound.starHum(1); Sound.beamGrind(1); }
+  finally { Sound.strainHold('rush', 0); Sound.diveDrone(0); Sound.wind(0, false, 0); Sound.rushHum(0); Sound.lift(0); Sound.grappleReel(0); Sound.flameBed(0); Sound.thunderHum(0); Sound.starHum(0); Sound.beamGrind(0); Sound._force(false); }
+  const heldCut = Sound.cuts - c0; out.push(`the held beds: ${heldCut} cut`); if (heldCut) bad.push('a held bed is cut');
+  const music = []; for (const f of ['music', 'fightmusic', 'title', 'uisound']) { const src = await (await fetch(`/js/${f}.js`)).text(); if (/retire|_kit\.(bus2?|roof|slap)\b/.test(src)) music.push(f); }
+  out.push(`the music's files on a cut bus: ${music.length ? music.join(', ') : 'none'}`); if (music.length) bad.push('music on a cut bus: ' + music.join(', '));
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join('; ') : '') + errsOut() };
+});
+
 // ── Nothing fills the lens (the audit, 2026-10-02): a lamp's head beside the camera filled a fifth of the screen as a flat orange
 // disc, and a body the camera came to rest beside filled a corner; both step out of the picture there, and come back ──
 // ── Routes (the user, 2026-10-13: "maybe we should make use of routing? ... Skip around faster??"): the address read, a mode entered by one,
