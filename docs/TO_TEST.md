@@ -12,6 +12,23 @@ arms' pump still running under the run: 21 to 26 cm of travel; now 0 to 4). The 
 Pictures: dev/refs/eye/2026-10-17_still_run_reversed.png, _sheathed.png (the play camera and the side, run, sprint, charged sprint).
 - [ ] **Run, sprint, charged sprint, from behind and from the side** (orbit the camera round her): does she glide now, or is it too still?
 
+## Vee's hair: Fuller or Crop, each with a v2 (2026-10-17; CS-208, FB-940 to FB-942)
+
+You kept Crop and Fuller ("I liked crop and fuller the most") and asked for "further improvements in both". Pause → **Try options → Vee →
+Her hair**: Today's, Fuller, **Fuller v2**, Crop, **Crop v2** (the v1s untouched). Each v2 fixes what was weak in its v1 at a stand, a run
+and a sprint, judged against Combat Gods (at speed one clean shape, every line leaving the body as a line):
+- **Fuller v2:** v1's root was a flat slab on her crown (a hat from behind), so the root is now a narrower, rounder cord and the locks fan only
+  at their tips. The curl at the tips pulled the line down at a sprint, so it now lets go as she speeds up (the soft S standing, one line
+  running). The face locks streamed back across her head as wires, so they are now short blades to the cheekbone.
+- **Crop v2:** v1's four nape points splayed into a jagged brush, so v2 has three, the middle longest, leaving together as one plate (an
+  arrowhead from behind). The head had no shape at speed, so the crown is swept up behind and from the side the head is a wedge pointing back.
+  The jaw blade lay flat across her cheek at a run; now it slants back off the jaw.
+Sheets, v1 above v2, the play camera and the side at a stand, a run and a sprint: **dev/refs/vee-hair/2026-10-17_fuller_v1_v2.png**,
+**2026-10-17_crop_v1_v2.png**; close-ups (stand, run, sprint, stop, turn): 2026-10-17_close_fuller_v1.png / _v2, _close_crop_v1.png / _v2.
+From the play camera her head is small and the differences are fine; the side and the close-ups show them. Checked by script: no errors.
+Crop still has no tail, so in co-op from a distance she loses the moving line that tells her apart from Clyde.
+- [ ] **Which one?** The winner becomes her hair; the row and the rest go.
+
 ## The fight's music: in, out and the end (2026-10-17; CS-020, FB-933)
 
 You loved the phased music ("a DELIGHT ... I got goosebumps") but "It ends a bit awkwardly, the transitions in and out are not great".

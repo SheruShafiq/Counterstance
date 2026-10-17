@@ -14,6 +14,14 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-938 | "all of Vee's animation progress so far is approved and can go live." | **approved, live** (CS-238): the animation pass is her plain behaviour everywhere, production too; the Try options row and every path it gated off removed (BOARD §5) |
 | FB-939 | "The both heroes trial options, I can't tell much of a difference but overall the game feels good if I have them all toggeled on, so I guess approved? Body and contact on driven, and all the other new trial options also approved over today's variant." | **approved** (CS-234, Q167): the defaults now Driven, Directed, By material, Soft and floored; option A's code comes out when Codex's current pass on embodied.js lands |
 
+## 2026-10-17 (chat, through HQ): Vee's hair, more options (CS-208)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-940 | "tell her hair session to give me some options to choose from. But I like the little upgrade he did, it looks nice." | **built** (CS-208): four more ideas beside Today's and Fuller (both untouched) in Try options → Vee → Her hair, localhost only: Whip (the samurai's high tail, one lock in a bound cuff), Swallowtail (the high tie forking into two long blades), Bound (low at the nape, wrapped in bindings to a brush), Crop (short, swept from a side part, points at the nape, one long blade past the jaw). Sheets in dev/refs/vee-hair/2026-10-17_*; TO_TEST "Vee's hair, four more" |
+| FB-941 | "I liked crop and fuller the most." | **done** (CS-208): Whip, Swallowtail and Bound deleted (code, rows, TO_TEST lines); the row is Today's, Fuller and Crop until the final pick; the two side by side from the play camera: dev/refs/vee-hair/2026-10-17_fuller_vs_crop_play.png |
+| FB-942 | "I want further improvements in both those hairstyles." | **built** (CS-208): Fuller v2 and Crop v2 beside their v1s (Try options → Vee → Her hair), each fixing what was weak in v1: Fuller's slab of a root, its curl hooking the speed line, its face locks as wires; Crop's splayed nape, its shapeless head at speed, its jaw blade across the cheek. Sheets: dev/refs/vee-hair/2026-10-17_fuller_v1_v2.png, _crop_v1_v2.png |
+
 ## 2026-10-17 (chat): continue embodied combat (CS-234)
 
 | # | Feedback | Status |

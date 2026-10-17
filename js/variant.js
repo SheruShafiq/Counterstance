@@ -28,7 +28,12 @@ const Variant = {
     // 2026-10-16 (the user: "I want you to improve Vee's hair, they look fine but Iam sure they can look much prettier"): the approved blade
     // tail beside a fuller one (dress.js VEE_HAIR.bladeB); developer-only until the user picks
     veeHair: { dev: true, name: 'Vee: her hair', short: 'Hair', group: 'vee', onSet: () => Variant.rebuild('vee'),
-      opts: [['A', "Today's", 'the blade tail as approved'], ['B', 'Fuller', 'the same high tie and arc, fuller: a mass that swells out of the tie and holds its width before it points, five locks fanning into a brush from behind, the tips curling softly out off her back, and the face locks fuller ribbons down to the collarbones']] },
+      opts: [['A', "Today's", 'the blade tail as approved'], ['B', 'Fuller', 'the same high tie and arc, fuller: a mass that swells out of the tie and holds its width before it points, five locks fanning into a brush from behind, the tips curling softly out off her back, and the face locks fuller ribbons down to the collarbones'],
+        ['B2', 'Fuller v2', 'Fuller made cleaner (2026-10-17, "further improvements"): a narrower, rounder root instead of a slab on her crown, the locks fanning only at their tips, the curl letting go as she speeds up so running it is one line, the face locks hanging instead of streaming across her head'],
+        // 2026-10-17 (the user: "give me some options to choose from. But I like the little upgrade he did"; then, of four: "I liked crop and
+        // fuller the most"): one of the two becomes her hair
+        ['C', 'Crop', 'short and sharp, no tail: swept across from a side part, short points at the nape flicking out, one long blade down one side past her jaw'],
+        ['C2', 'Crop v2', 'Crop made cleaner: three blades at the nape, the middle longest, leaving together as one plate (an arrowhead from behind), the crown swept up behind so the head is a wedge pointing back, the jaw blade hanging instead of streaming across her cheek']] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?

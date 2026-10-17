@@ -452,6 +452,53 @@ VEE_HAIR.bladeB = { ...VEE_HAIR.blade, strands: [
   { at: [0.67, 0.81, -0.035], n: 11, seg: 0.029, r0: 0.026, bulge: 0.008, taper: 1.2, flat: 0.45, tip: 0.0008, lift: [0.72, 0.66, -0.05], stiff: 0.7, stiffN: 7 },
   ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 13, seg: 0.0235, r0: 0.024, bulge: 0.007, taper: 1.5, flat: 0.3, tip: 0.0006, wrap: true })),
 ] };
+// a short cut beside them (Try options → Vee → Her hair, 2026-10-17; the user: "give me some options to choose from. But I like the little
+// upgrade he did, it looks nice"; the direction: "slick, clean, always effortlessly cool"). Of four ideas the user kept this one and Fuller ("I
+// liked crop and fuller the most"; Whip, Swallowtail and Bound went); one of the two becomes her hair
+// the crop's scalp: a side part on her right, the top swept across to her left and back, each comb line drifting left as it goes, the sides
+// close (an undercut's tightness without the shaved line)
+HAIR.veeCrop = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
+  for (const x0 of [0.45, 0.25, 0.05, -0.15, -0.35, -0.55]) out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(34, x0, 1.02), C(80, x0 - 0.12, 1.04), C(135, x0 * 0.8 - 0.18, 1.04), C(190, x0 * 0.6 - 0.12, 1.03), C(212, x0 * 0.55 - 0.1, 1.02)] });
+  for (const sd of [1, -1]) out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(62, sd * 1.12, 1.015), C(115, sd * 1.15, 1.03), C(170, sd * 0.75, 1.03), C(205, sd * 0.42, 1.02)] });
+  return out; })();
+// Crop: short and sharp, no tail: swept across from the part, a row of short points at the nape flicking out behind, and one long blade down
+// the swept side past her jaw; the other side bare
+VEE_HAIR.crop = { clumps: 'veeCrop', cap: [0.012, 0.008], strands: [
+  ...[[-0.45, 9], [-0.16, 10], [0.12, 9], [0.4, 8]].map(([x, n]) => ({ at: [Math.sqrt(1 - x * x - 0.01), -0.1, x], n, seg: 0.025, r0: 0.04, bulge: 0.01, taper: 1.25, flat: 0.4, tip: 0.0006, lift: [0.75, -0.62, x * 0.6], stiff: 0.6, stiffN: 4, flick: [0.9, 0.1, x], flickN: 5, flickW: 0.08 })),
+  { at: [-0.35, 0.25, -0.88], n: 14, seg: 0.024, r0: 0.032, bulge: 0.01, taper: 1.5, flat: 0.35, tip: 0.0006, wrap: true },
+] };
+// Try options' key to the style (Variant 'veeHair'); A, or anything unknown, is Today's
+// v2 of the two the user kept (2026-10-17: "I want further improvements in both those hairstyles"), each beside its v1, judged against Combat
+// Gods, where at speed a figure is one clean shape and every line leaves the body as a line. What was weak, read off v1 at a stand, a run
+// and a sprint, and what each fixes:
+// Fuller v2. v1's root was a flat slab on her crown (6.8 cm either side, half as thick: from behind and above a lump, a hat); the tips' curl
+// still pulled down at a sprint, a hook at the end of what should be one line; the face locks streamed back across the side of her head as
+// wires. Now the root a rounder, narrower cord that swells less; the side locks leave the tie together and fan only toward their tips; the
+// curl lets go as she speeds up (flickFade: the speed in m/s where it is gone), so standing it is the soft S and running one line; the face
+// locks short broad blades to the cheekbone, hanging at a stand and at speed swept back flat along her temples, a line off the head and not
+// a wire across it (held down against the air, windK, they swung forward under her jaw like tusks)
+VEE_HAIR.bladeB2 = { ...VEE_HAIR.blade, strands: [
+  { at: [0.64, 0.86, 0], n: 21, seg: 0.031, r0: 0.026, bulge: 0.01, taper: 1.6, flat: 0.75, tip: 0.0008, lift: [0.7, 0.72, 0], stiff: 0.75, stiffN: 10, flick: [0.55, -0.8, 0], flickN: 8, flickW: 0.08, flickFade: 6 },
+  { at: [0.63, 0.85, 0.04], n: 18, seg: 0.03, r0: 0.024, bulge: 0.009, taper: 1.35, flat: 0.5, tip: 0.0008, lift: [0.7, 0.7, 0.025], stiff: 0.74, stiffN: 10, flick: [0.5, -0.8, 0.3], flickN: 8, flickW: 0.08, flickFade: 6 },
+  { at: [0.63, 0.85, -0.04], n: 17, seg: 0.03, r0: 0.023, bulge: 0.009, taper: 1.35, flat: 0.5, tip: 0.0008, lift: [0.71, 0.7, -0.02], stiff: 0.74, stiffN: 10, flick: [0.5, -0.8, -0.3], flickN: 8, flickW: 0.08, flickFade: 6 },
+  { at: [0.67, 0.81, 0.02], n: 14, seg: 0.029, r0: 0.026, bulge: 0.008, taper: 1.2, flat: 0.5, tip: 0.0008, lift: [0.72, 0.66, 0.01], stiff: 0.7, stiffN: 8, flick: [0.5, -0.8, 0.12], flickN: 6, flickW: 0.07, flickFade: 6 },
+  ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 8, seg: 0.024, r0: 0.03, bulge: 0.008, taper: 1.4, flat: 0.25, tip: 0.0006, wrap: true, lift: [-0.1, -1, 0.1 * sd], stiff: 0.5, stiffN: 4 })),
+] };
+// Crop v2. v1's four nape points each lifted their own way, so from behind they splayed sideways and at speed fanned into a jagged brush; the
+// jaw blade streamed back across her cheek; and the head itself had no shape at speed, a bare egg. Now three blades at the nape, the middle
+// longest, an arrowhead from behind, leaving together (one lift, no spread) so at speed they are one plate continuing the head's line; the
+// crown swept up behind (the comb lines standing off more over the back of the crown), so from the side the head is a wedge pointing back,
+// the cut's own speed line; the jaw blade keeps less of the air her speed makes (windK), so it trails back at a slant off the jaw instead of
+// flat across her cheek
+HAIR.veeCrop2 = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
+  for (const x0 of [0.45, 0.25, 0.05, -0.15, -0.35, -0.55]) out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(34, x0, 1.02), C(80, x0 - 0.12, 1.05), C(135, x0 * 0.8 - 0.18, 1.08), C(190, x0 * 0.6 - 0.12, 1.05), C(212, x0 * 0.55 - 0.1, 1.02)] });
+  for (const sd of [1, -1]) out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(62, sd * 1.12, 1.015), C(115, sd * 1.15, 1.035), C(170, sd * 0.75, 1.04), C(205, sd * 0.42, 1.02)] });
+  return out; })();
+VEE_HAIR.crop2 = { clumps: 'veeCrop2', cap: [0.012, 0.008], strands: [
+  ...[[-0.26, 8], [0, 10], [0.26, 8]].map(([x, n]) => ({ at: [Math.sqrt(1 - x * x - 0.01), -0.1, x], n, seg: 0.025, r0: 0.046, bulge: 0.01, taper: 1.4, flat: 0.32, tip: 0.0006, lift: [0.7, -0.7, 0], stiff: 0.65, stiffN: 4, flick: [0.9, 0.05, x * 0.3], flickN: 5, flickW: 0.07 })),
+  { at: [-0.35, 0.25, -0.88], n: 14, seg: 0.024, r0: 0.032, bulge: 0.01, taper: 1.5, flat: 0.35, tip: 0.0006, wrap: true, lift: [-0.1, -1, -0.15], stiff: 0.6, stiffN: 6, windK: 0.7 },
+] };
+const VEE_HAIR_PICK = { B: 'bladeB', B2: 'bladeB2', C: 'crop', C2: 'crop2' };
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
   for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
@@ -1557,7 +1604,7 @@ class HeroFigure extends Figure {
     } else { // Clyde: tight at the sides under the clumps
       this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
-    this.hairStyle = veeSuit ? (Variant.is('veeHair', 'B') ? VEE_HAIR.bladeB : VEE_HAIR.blade) : null;
+    this.hairStyle = veeSuit ? (VEE_HAIR[VEE_HAIR_PICK[Variant.get('veeHair')]] || VEE_HAIR.blade) : null;
     this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
@@ -2001,14 +2048,14 @@ class HeroFigure extends Figure {
         if (sp) { const hS = this.headS; _da.copy(hc).addScaledVector(this._hZ, -sp.at[0] * R0 * hS[2]).addScaledVector(this._hR, sp.at[1] * R0 * hS[1]).addScaledVector(this._hX, sp.at[2] * R0 * hS[0]); } // (on the head as it's drawn, headS)
         else _da.copy(hc).addScaledVector(_dz, -b.headR * 0.98 * s).addScaledVector(_dr, b.headR * 0.5 * s);
         if (fresh || Math.abs(r.a.pts[0].x - _da.x) + Math.abs(r.a.pts[0].z - _da.z) > 2) r.a.reset(_da.x, _da.y, _da.z);
-        r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 8, flutter: 4 + spd * 0.8, wind: [wind[0] * 0.8, 1.2, wind[2] * 0.8] });
+        const wK = sp && sp.windK != null ? sp.windK : 1; r.a.update(_da.x, _da.y, _da.z, dt, { ...o, gravity: 8, flutter: 4 + spd * 0.8, wind: [wind[0] * 0.8 * wK, 1.2, wind[2] * 0.8 * wK] }); // (windK: a lock's share of the air her speed makes; Crop v2's jaw blade keeps 0.7, so it slants back off the jaw instead of lying flat across her cheek)
         if (sp && sp.lift) { // (a tie's lift: the root's first points drawn toward a curve that leaves the tie along the style's direction and bends down, held less and less, so the tail arcs out of it and falls; pushed straight out, it hung in a hook)
           const L = sp.lift, d = this._lift || (this._lift = new V3()), q = this._liftQ || (this._liftQ = new V3()), pts = r.a.pts; d.copy(this._hZ).multiplyScalar(-L[0]).addScaledVector(this._hR, L[1]).addScaledVector(this._hX, L[2]).normalize();
           for (let i = 1; i <= sp.stiffN && i < pts.length; i++) { const p = pts[i], a = pts[i - 1], f = i / (sp.stiffN + 1), w = sp.stiff * (1 - f) * (1 - f); q.copy(d).lerp(_DOWN, f * 0.9).normalize(); p.x += (a.x + q.x * sp.seg - p.x) * w; p.y += (a.y + q.y * sp.seg - p.y) * w; p.z += (a.z + q.z * sp.seg - p.z) * w; }
         }
         if (sp && sp.flick) { // (the tips' curl, VEE_HAIR.bladeB: the last flickN points drawn along the style's direction (back off her, up), more toward the tip; a bias each frame, so it still swings)
           const F = sp.flick, d = this._flk || (this._flk = new V3()), pts = r.a.pts, n = pts.length; d.copy(this._hZ).multiplyScalar(-F[0]).addScaledVector(this._hR, F[1]).addScaledVector(this._hX, F[2]).normalize();
-          for (let i = Math.max(1, n - sp.flickN); i < n; i++) { const p = pts[i], a = pts[i - 1], w = sp.flickW * (1 - (n - 1 - i) / sp.flickN); p.x += (a.x + d.x * sp.seg - p.x) * w; p.y += (a.y + d.y * sp.seg - p.y) * w; p.z += (a.z + d.z * sp.seg - p.z) * w; }
+          for (let i = Math.max(1, n - sp.flickN); i < n; i++) { const p = pts[i], a = pts[i - 1], w = sp.flickW * (1 - (n - 1 - i) / sp.flickN) * (sp.flickFade ? Math.max(0, 1 - spd / sp.flickFade) : 1); p.x += (a.x + d.x * sp.seg - p.x) * w; p.y += (a.y + d.y * sp.seg - p.y) * w; p.z += (a.z + d.z * sp.seg - p.z) * w; }
         }
         if (sp) this.hairCollide(r.a.pts, hc, J, s);
         r.a.cap(1); // (hair keeps its length at any speed: 1.1 would let it give a tenth, the user: "ideally none. 110% is acceptable", 2026-10-07)
