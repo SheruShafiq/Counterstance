@@ -490,9 +490,12 @@ const Cam = {
     this.fovSpeed = damp(this.fovSpeed, spF + clamp((fall - 15) * 0.25, 0, 12) + rushF + coilF, 4, dt);
     this.rushDrop = damp(this.rushDrop, P.rush && P.onGround && P.coilT < 0 ? 0.75 : 0, 3, dt); // low to the ground while rushing
     const HC = (P.def && P.def.cam) || null, fpp = !!(P.fpp && !cine); // the hero's camera (Clyde: over his shoulder; first person)
+    // a hero swap glides to the new hero's distance in ~0.4 s, not the ~1 s a distance change usually takes (2026-10-17, the user's wife: "It takes
+    // longer than it needs to, to adjust switch"); the distance and the shoulder only, never the yaw (rule 5)
+    if (this.heroWas && P.def !== this.heroWas) this.swapT = 0.5; this.heroWas = P.def; this.swapT = Math.max(0, (this.swapT || 0) - dt);
     this.aimK = damp(this.aimK || 0, P.aiming || (HC && HC.aim) ? 1 : 0, 9, dt);
     if (!P.aiming && this.aimK < 0.98) this.pitch = clamp(this.pitch, lerp(-0.85, -1.4, this.aimK), lerp(0.95, 1.15, this.aimK)); // the range closes back smoothly
-    this.shoulder = damp(this.shoulder, P.aiming ? 0.8 : HC ? HC.shoulder : 0.55, 10, dt);
+    this.shoulder = damp(this.shoulder, P.aiming ? 0.8 : HC ? HC.shoulder : 0.55, this.swapT > 0 ? 12 : 10, dt);
     // springs
     this.punchV += (-300 * this.punch - 22 * this.punchV) * dt; this.punch += this.punchV * dt;
     this.kickV.addScaledVector(this.kick, -240 * dt).multiplyScalar(Math.exp(-16 * dt)); this.kick.addScaledVector(this.kickV, dt);
@@ -508,7 +511,7 @@ const Cam = {
     this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
-    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : 3, dt); } // a fast body gets the space round it
+    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : this.swapT > 0 ? 8 : 3, dt); } // a fast body gets the space round it
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
     const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);

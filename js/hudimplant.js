@@ -15,6 +15,7 @@ const IMP = {
 };
 const FORM_COL = { release: '#ffcf5a', kagura: '#ff5a3c', thunder: '#8fd8ff', star: '#fff0b8' }, FORM_NAME = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };
 const _iv = new THREE.Vector3();
+const IRADAR_TOUCH = 1.5; // the radar's circle on a phone, half as big again (2026-10-17, the user's wife: "The mini map is a little too small. It should be at least 150% of itself")
 Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   pal() { return IMP[String(Player.def && Player.def.name || 'vee').toLowerCase()] || IMP.vee; },
   // what a Counter is called for this hero (Clyde's rungs pick one of his three: clyde.js GUN_COUNTERS)
@@ -70,18 +71,19 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     // Counter and Kick. Now the whole HUD is one strip along the top, a little under desktop size, Weight under the vitals, and the bottom
     // is the thumbs' alone; the Counter button wears the Weight as its ring, Genshin's burst)
     const kV = 0.95 * f, kR = 0.85 * f, kB = 0.92 * f, kW = 0.82 * f; // (f: an iPhone SE is narrower than a 15 Pro, so the panels shrink with it; their words don't)
+    const rw = (250 + 104 * (IRADAR_TOUCH - 1)) * s, rh = 104 * IRADAR_TOUCH * s; // the radar's circle half as big again on a phone, its words as they were (iRadar)
     if (H > W) { const g = Math.min(1, W / (393 * d)), kv = 0.9 * g, kr = 0.8 * g, kb = 0.86 * g, top = Math.max(8 * d, (this.safe && this.safe.t) || 0); // Play upright (touch.js): two columns along the top, the vitals and Weight left, the radar and the blade right (under the island, as a Home Screen app)
       return {
         vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kv, w: 356 * s, h: 78 * s },
-        radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kr, w: 250 * s, h: 104 * s, right: true },
-        blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W - 10 * d, top + 104 * s * kr + 10 * d], k: kb, w: bw, h: bh, right: true },
+        radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kr, w: rw, h: rh, right: true },
+        blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W - 10 * d, top + rh * kr + 10 * d], k: kb, w: bw, h: bh, right: true },
         weight: { from: [24 * s, H - 84 * s], to: [10 * d, top + 78 * s * kv + 6 * d], k: 0.8 * g, w: gw, h: 66 * s },
-        notes: { from: [W - 34 * s, H * 0.42], to: [W - 10 * d, top + 104 * s * kr + bh * kb + 22 * d], k: g, w: 260 * s, h: 22 * s, right: true }, // (under the blade: the buttons climb the right side)
+        notes: { from: [W - 34 * s, H * 0.42], to: [W - 10 * d, top + rh * kr + bh * kb + 22 * d], k: g, w: 260 * s, h: 22 * s, right: true }, // (under the blade: the buttons climb the right side)
       };
     }
     return {
       vitals: { from: [24 * s, 20 * s], to: [10 * d, top], k: kV, w: 356 * s, h: 78 * s },
-      radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kR, w: 250 * s, h: 104 * s, right: true },
+      radar: { from: [W - 34 * s, 34 * s], to: [W - 10 * d, top + 4 * d], k: kR, w: rw, h: rh, right: true },
       blade: { from: [W - 24 * s, H - (gun ? 128 : 120) * s], to: [W / 2 + bw * kB / 2, top], k: kB, w: bw, h: bh, right: true },
       weight: { from: [24 * s, H - 84 * s], to: [10 * d, top + 78 * s * kV + 6 * d], k: kW, w: gw, h: 66 * s }, // under the vitals (from: its frame's top left)
       notes: { from: [W - 34 * s, H * 0.42], to: [W * 0.64, H * 0.25], k: 1.0 * f, w: 260 * s, h: 22 * s, right: true },
@@ -116,7 +118,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   iCellsRow(ctx, x, y, w, h, n, s, cell) { const cw = (w - (n - 1) * 2 * s) / n, k = h * 0.35; for (let i = 0; i < n; i++) { const c = cell(i), cx = x + i * (cw + 2 * s); ctx.fillStyle = c.back; this.iPara(ctx, cx, y, cw, h, k); ctx.fill(); if (c.t > c.q) { ctx.fillStyle = c.trail; this.iPara(ctx, cx, y, cw * c.t, h, k); ctx.fill(); } if (c.q > 0) { ctx.fillStyle = c.col; this.iPara(ctx, cx, y, cw * c.q, h, k); ctx.fill(); } } },
   // ── top right: a radar of who's near (turning with the camera, a sweep lighting them as it passes), the wave and how many are left ──
   iRadar(ctx, W, H, s, dt, boot) {
-    const P = Player, pal = this.pal(), now = Time.real, r = 52 * s, cx = W - 34 * s - r + (1 - Ease.outCubic(boot)) * 70 * s, cy = 34 * s + r, RANGE = 32;
+    const P = Player, pal = this.pal(), now = Time.real, r = 52 * s * (this.tL ? IRADAR_TOUCH : 1), cx = W - 34 * s - r + (1 - Ease.outCubic(boot)) * 70 * s, cy = 34 * s + r, RANGE = 32;
     ctx.save(); ctx.globalAlpha = boot;
     ctx.fillStyle = 'rgba(2,2,5,0.42)'; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); ctx.strokeStyle = pal.main; ctx.lineWidth = Math.max(1, s); ctx.globalAlpha = boot * 0.45; ctx.stroke(); ctx.beginPath(); ctx.arc(cx, cy, r * 0.5, 0, TAU); ctx.stroke(); ctx.globalAlpha = boot;
     const Lf = this.life, sw = Settings.get('hudBeat') ? (((Lf.beatN + Lf.phase) / 8) % 1) * TAU : (now * 1.4) % TAU, drop = Lf.dmg > 0.25 && (Math.abs(Math.sin(Math.floor(now * 2.3) * 7919.1)) % 1) < Lf.dmg * 0.7; { const g = ctx.createConicGradient ? ctx.createConicGradient(sw - 1.1, cx, cy) : null; if (g) { g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.17, pal.back.replace('0.16', '0.5')); g.addColorStop(0.175, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.fill(); } } // the sweep (on the beat: two bars a turn)

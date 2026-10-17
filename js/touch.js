@@ -38,18 +38,23 @@ const TOUCH_ICONS = { // 24×24, stroked
   hook: '<path d="M8 3v8a4 4 0 0 0 8 0V9"/><path d="M14 11l2-2 2 2"/><path d="M8 3h3"/>', // the meathook
   swap: '<path d="M7 7h11l-3-3M17 17H6l3 3"/>',
   lockrun: '<rect x="6" y="11" width="12" height="9" rx="1.5"/><path d="M9 11V8a3 3 0 0 1 6 0v3"/>',
+  summon: '<circle cx="9" cy="7.5" r="3.2"/><path d="M3 20.5c0-3.4 2.7-6 6-6s6 2.6 6 6"/><path d="M19 7.5v7M15.5 11h7"/>',
 };
 // [action, label, right, bottom, size, colour, only] in px at scale 1 (all 0.8 of what they were, 2026-10-16, the user's wife on the phone: "the
 // buttons are too big and take far too much space"; now near Genshin's on an iPhone: Attack ~67 px, the small ones ~50) from the bottom-right corner (from the bottom-left with left: true in
 // only's place: { left: true }); only: the hero the button is for. The colour is a role in the hero's palette (the implant's: hudimplant.js
 // IMP): ink the plain moves, alert the parry, weight what spends Weight, main the hero's own. Every pair of buttons is at least their two radii
-// apart, nothing above ~110 px from the top on the right (the radar), nothing in the bottom-left (the stick's): the phoneLayout check
+// apart, nothing above ~110 px from the top on the right (the radar), nothing in the bottom-left (the stick's): the phoneLayout check.
+// Parry, attack, jump and crouch sit in the same places in both schemes, Action's (2026-10-17, the user's wife: "The parry, attack, jump, and
+// slide buttons should be consistently placed in both character UIs"; "Vee's UI feels better placed"): Clyde's Blast took Action's Dash spot,
+// the rest of his PUBG scheme stays. The touchSchemes check holds them together
+const TOUCH_SHARED = ['parry', 'attack', 'jump', 'slide'];
 const TOUCH_LAYOUT = {
   action: [['parry', 'Parry', 62, 69, 83, 'alert'], ['attack', 'Attack', 157, 50, 74, 'ink'], ['dash', 'Dash', 56, 165, 56, 'ink'], ['jump', 'Jump', 141, 144, 59, 'ink'],
     ['slide', 'Crouch', 240, 40, 48, 'ink'], ['grapple', 'Hook', 234, 112, 51, 'main'], ['release', 'Counter', 218, 189, 54, 'weight'], ['ability', 'Ability', 133, 218, 46, 'weight'],
     ['reload', 'Reload', 314, 93, 43, 'weight', 'clyde'], ['melee', 'Kick', 317, 27, 43, 'main', 'clyde']],
-  shooter: [['attack', 'Fire', 128, 134, 77, 'main'], ['attack2', 'Fire', 149, 189, 58, 'main', { left: true }], ['parry', 'Parry', 141, 45, 70, 'alert'], ['jump', 'Jump', 48, 165, 56, 'ink'],
-    ['slide', 'Crouch', 51, 67, 53, 'ink'], ['dash', 'Blast', 226, 56, 50, 'ink'], ['reload', 'Reload', 214, 146, 45, 'weight', 'clyde'], ['melee', 'Kick', 296, 45, 45, 'main', 'clyde'],
+  shooter: [['attack', 'Fire', 157, 50, 74, 'main'], ['attack2', 'Fire', 149, 189, 58, 'main', { left: true }], ['parry', 'Parry', 62, 69, 83, 'alert'], ['jump', 'Jump', 141, 144, 59, 'ink'],
+    ['slide', 'Crouch', 240, 40, 48, 'ink'], ['dash', 'Blast', 56, 165, 56, 'ink'], ['reload', 'Reload', 214, 146, 45, 'weight', 'clyde'], ['melee', 'Kick', 296, 45, 45, 'main', 'clyde'],
     ['grapple', 'Hook', 288, 120, 46, 'main'], ['release', 'Counter', 210, 216, 51, 'weight'], ['ability', 'Ability', 293, 200, 43, 'weight']],
 };
 // Play upright (localhost while the user judges it, 2026-10-14: "Both": the way out live, "Play upright" to try): the same buttons for a phone
@@ -59,8 +64,8 @@ const TOUCH_LAYOUT_UP = {
   action: [['parry', 'Parry', 56, 74, 77, 'alert'], ['attack', 'Attack', 133, 51, 64, 'ink'], ['jump', 'Jump', 120, 128, 54, 'ink'], ['dash', 'Dash', 48, 160, 53, 'ink'],
     ['slide', 'Crouch', 136, 197, 45, 'ink'], ['grapple', 'Hook', 53, 237, 48, 'main'], ['release', 'Counter', 125, 264, 51, 'weight'], ['ability', 'Ability', 51, 312, 43, 'weight'],
     ['reload', 'Reload', 128, 336, 42, 'weight', 'clyde'], ['melee', 'Kick', 51, 376, 42, 'main', 'clyde']],
-  shooter: [['attack', 'Fire', 77, 120, 74, 'main'], ['attack2', 'Fire', 56, 240, 56, 'main', { left: true }], ['parry', 'Parry', 134, 51, 64, 'alert'], ['jump', 'Jump', 45, 51, 51, 'ink'],
-    ['slide', 'Crouch', 142, 128, 46, 'ink'], ['dash', 'Blast', 45, 200, 48, 'ink'], ['reload', 'Reload', 120, 202, 45, 'weight', 'clyde'], ['grapple', 'Hook', 48, 272, 46, 'main'],
+  shooter: [['attack', 'Fire', 133, 51, 64, 'main'], ['attack2', 'Fire', 56, 240, 56, 'main', { left: true }], ['parry', 'Parry', 56, 74, 77, 'alert'], ['jump', 'Jump', 120, 128, 54, 'ink'],
+    ['slide', 'Crouch', 136, 197, 45, 'ink'], ['dash', 'Blast', 48, 160, 53, 'ink'], ['reload', 'Reload', 48, 216, 45, 'weight', 'clyde'], ['grapple', 'Hook', 48, 272, 46, 'main'],
     ['melee', 'Kick', 125, 274, 45, 'main', 'clyde'], ['release', 'Counter', 50, 342, 50, 'weight'], ['ability', 'Ability', 125, 344, 43, 'weight']],
 };
 // each hero's look for a shared button (Clyde's attack is his gun, his Shift a blast, his X the meathook)
@@ -140,15 +145,15 @@ const Touch = {
   build() {
     const st = document.createElement('style');
     st.textContent = `
-      #touch { position: fixed; inset: 0; z-index: 20; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; --ts: 1; --to: 0.8; }
+      #touch { position: fixed; inset: 0; z-index: 20; display: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; --ts: 1; --to: 0.65; }
       #touch, #t-abil { --main: #ff4f5e; --alert: #5fe3ff; --weight: #ffcf5a; --ink: #f6ece8; --rj: "Rajdhani", "Saira Condensed", "Arial Narrow", sans-serif; } /* the hero's palette (hudimplant.js IMP), set in layout() */
       body.touch #touch.live { display: block; }
       #touch .tb { position: absolute; width: max(44px, calc(var(--s) * var(--ts))); height: max(44px, calc(var(--s) * var(--ts))); display: grid; place-items: center; transform: translate(50%, 50%); transition: transform 0.14s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.2s ease, filter 0.14s ease;
-        color: var(--acc); opacity: calc(0.4 + 0.6 * var(--to)); }
+        color: var(--acc); opacity: var(--to); } /* Button opacity is the opacity itself, 65% by default (2026-10-17, the user's wife: "a little too bright ... 60-70% opacity instead"); a press is full */
       #touch .tb::before { content: ""; position: absolute; inset: calc(-10px * var(--ts)); } /* a hit area bigger than it looks */
       /* the implant's frame (hudimplant.js iFrame): skewed, the top right corner cut, a thin edge, dark glass, a tab on the top edge (CS-119, 2026-10-13: "Make sure the HUD and inputs match ... the game's new style") */
       #touch .fr, #t-abil .fr { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-      #touch .fr .gl, #t-abil .fr .gl { fill: rgba(2,2,5,0.42); stroke: var(--acc); stroke-opacity: 0.55; stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill 0.14s ease, stroke-opacity 0.14s ease; }
+      #touch .fr .gl, #t-abil .fr .gl { fill: rgba(2,2,5,0.4); stroke: var(--acc); stroke-opacity: 0.5; /* the HUD's own glass (hudimplant.js iFrame: 0.4 dark, its edge at half) */ stroke-width: 1.5; vector-effect: non-scaling-stroke; transition: fill 0.14s ease, stroke-opacity 0.14s ease; }
       #touch .fr .tab, #t-abil .fr .tab { fill: var(--acc); } #touch .fr path.tab { fill: none; stroke: var(--acc); stroke-width: 3; stroke-linecap: round; vector-effect: non-scaling-stroke; }
       #touch .tb svg.ic { position: relative; width: 44%; height: 44%; fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; } /* icons only, as every phone game does: 7 px words were unreadable (2026-10-08) */
       #touch .tb .lb { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 3px 9px 2px; background: var(--acc); color: #000; font: 700 13px/1 var(--rj); letter-spacing: 0.1em; text-transform: uppercase; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 0.25s ease; clip-path: polygon(5px 0, 100% 0, calc(100% - 5px) 100%, 0 100%); }
@@ -159,7 +164,7 @@ const Touch = {
       #touch .tb.lf { transform: translate(-50%, 50%); } #touch .tb.lf.on { transform: translate(-50%, 50%) scale(0.9); } /* (a button measured from the left: Clyde's second Fire) */
       #touch .tb.on .fr .gl { fill: color-mix(in srgb, var(--acc) 40%, rgba(2,2,5,0.6)); stroke-opacity: 1; }
       #touch .tb.on svg.ic { filter: drop-shadow(-1.5px 0 rgba(255,40,72,0.85)) drop-shadow(1.5px 0 rgba(40,216,255,0.85)); } /* the lens's red and cyan split, on a press */
-      #touch .tb.dim { opacity: calc(0.18 + 0.3 * var(--to)); }
+      #touch .tb.dim { opacity: calc(0.45 * var(--to)); }
       #touch .tb.warn { opacity: 1; filter: drop-shadow(0 0 12px rgba(255,45,74,0.75)); } #touch .tb.warn .fr .gl { animation: t-warn 0.28s ease-in-out infinite alternate; }
       #touch .tb.warn.w-heavy { filter: drop-shadow(0 0 12px rgba(255,207,90,0.75)); } #touch .tb.warn.w-heavy .fr .gl { animation-name: t-warn-h; } #touch .tb.warn.w-pierce .fr .gl { animation: t-warn-p 0.42s steps(1, end) infinite; }
       @keyframes t-warn { from { stroke: #ff2d4a; stroke-opacity: 1; stroke-width: 2; } to { stroke: #ff2d4a; stroke-opacity: 1; stroke-width: 4; fill: rgba(255,45,74,0.28); } }
@@ -170,7 +175,7 @@ const Touch = {
       #touch .tb .wt { position: absolute; top: 6%; right: 16%; font: 700 max(12px, calc(14px * var(--ts)))/1 var(--rj); color: var(--acc); }
       #touch .tb.ready { opacity: 1; filter: drop-shadow(0 0 12px color-mix(in srgb, var(--acc) 65%, transparent)); } #touch .tb.ready .fr .gl { stroke-opacity: 1; animation: t-ready 1.1s ease-in-out infinite alternate; } /* a Counter to be had: the burst's glow (Genshin) */
       @keyframes t-ready { from { fill: rgba(2,2,5,0.42); } to { fill: color-mix(in srgb, var(--acc) 28%, rgba(2,2,5,0.5)); } }
-      #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); --acc: var(--ink); opacity: calc(0.4 + 0.6 * var(--to)); }
+      #touch .sm { position: absolute; top: calc(env(safe-area-inset-top, 0px) + 96px); width: 42px; height: 42px; display: grid; place-items: center; color: var(--ink); --acc: var(--ink); opacity: var(--to); }
       #touch .sm svg.si { position: relative; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
       #touch .sm.on { --acc: var(--main); color: #fff; } #touch .sm.on .fr .gl { fill: color-mix(in srgb, var(--main) 45%, rgba(2,2,5,0.6)); }
       /* the stick: a ring with the code look's ticks; past 92% the outer ring lights in Weight's gold, and that's the sprint */
@@ -207,7 +212,12 @@ const Touch = {
       /* the other hero, a tap away (Genshin's party portrait): their initial in their own colour */
       #touch .swap { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 14px); top: calc(env(safe-area-inset-top, 0px) + 118px); width: 46px; height: 46px; display: none; place-items: center; --acc: var(--other, #fff); color: var(--other, #fff); }
       #touch .swap b { position: relative; font: 700 19px/1 var(--rj); } #touch .swap svg.si { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
-      #touch .swap.on { transform: scale(0.9); }
+      #touch .swap.on { transform: scale(0.9); } body.upright #touch .swap { top: calc(env(safe-area-inset-top, 0px) + 160px); } /* (upright: under the blade and the notes, which sit under the radar there) */
+      /* Summon, in words (2026-10-17: the user's wife "couldn't figure out how to summon enemies"): the Playground's menu at its summon list */
+      #touch .sm.sum { width: auto; padding: 0 14px 0 10px; display: none; grid-auto-flow: column; gap: 6px; } #touch .sm.sum b { position: relative; font: 700 13px/1 var(--rj); letter-spacing: 0.12em; text-transform: uppercase; }
+      #touch .sm.sum.on { transform: scale(0.94); }
+      body.touch .sh-list { max-height: calc(100dvh - 120px); } @media (max-height: 460px) { body.touch .sh-row { padding-block: 3px; } } /* the whole pause list on a phone held sideways: quit and co-op were under the fold, with nothing saying so */
+      body.touch .sh-in { display: none; } /* a menu's "type a command": a phone has no keys to type with, so a stranger tapped a box that never opened a keyboard */
       /* the layout editor (Settings → Touch → Edit layout): every button named, the picked one outlined, a terminal's bar of tools on top */
       #touch.edit .tb { opacity: 1; } #touch.edit .tb::after { content: attr(aria-label); position: absolute; top: calc(100% + 10px); left: 50%; transform: translateX(-50%); font: 400 11px/1 var(--mono, monospace); color: rgba(242,241,236,0.7); white-space: nowrap; text-transform: lowercase; pointer-events: none; }
       #touch.edit .tb.pick { outline: 1.5px dashed #fff; outline-offset: 6px; } #touch.edit .stick-hint { opacity: 1; box-shadow: inset 0 0 0 1.5px rgba(242,241,236,0.5); } #touch.edit .stick-hint.pick { outline: 1.5px dashed #fff; outline-offset: 6px; }
@@ -435,6 +445,9 @@ const Touch = {
       w.addEventListener('pointerup', () => w.classList.remove('on')); el.appendChild(w); this.swapEl = w; }
     { const s = document.createElement('div'); s.className = 'sm'; s.style.cssText = 'left:auto;right:calc(env(safe-area-inset-right, 0px) + 14px);top:calc(env(safe-area-inset-top, 0px) + 14px);display:none'; s.innerHTML = `${TROUND}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.skip}</svg>`; s.setAttribute('aria-label', 'Skip');
       s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); if (typeof Prologue !== 'undefined' && Prologue.live && Game.state === 'cutscene') Prologue.skip(); }); el.appendChild(s); this.skipEl = s; } // the prologue's memories skip on Escape: a phone has none (2026-10-13)
+    { const m = document.createElement('div'); m.className = 'sm sum'; m.setAttribute('aria-label', 'Summon enemies'); m.style.left = 'calc(env(safe-area-inset-left, 0px) + 112px)'; m.innerHTML = `${TFRAME}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS.summon}</svg><b>Summon</b>`;
+      m.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); m.classList.add('on'); this.buzz(8); }); m.addEventListener('pointerup', () => m.classList.remove('on'));
+      m.addEventListener('click', (e) => { e.stopPropagation(); if (Game.state === 'play' && typeof PG !== 'undefined' && PG.active) PG.open('summon'); }); el.appendChild(m); this.sumEl = m; } // (on the click, not the press: the menu opens after the finger is up, so the lift can't land on a line of it)
     for (const [k, left] of [['pause', 14], ['fs', 62]]) {
       const s = document.createElement('div'); s.className = 'sm'; s.dataset.k = k; s.style.left = `calc(env(safe-area-inset-left, 0px) + ${left}px)`; s.innerHTML = `${TROUND}<svg class="si" viewBox="0 0 24 24">${TOUCH_ICONS[k]}</svg>`;
       s.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); s.classList.add('on'); if (k === 'pause' && Game.state === 'play') Game.pause(); if (k === 'fs') this.fullscreen(); });
@@ -524,7 +537,9 @@ const Touch = {
     const P = Player;
     if (this.skipEl) { const sk = Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live ? 'grid' : 'none'; if (this.skipEl.style.display !== sk) this.skipEl.style.display = sk; }
     if (Game.state === 'play') this.assistTraversal(P, dt);
-    if (this.swapEl) { const sw = typeof PG !== 'undefined' && PG.active && !Net.connected ? 'grid' : 'none'; if (this.swapEl.style.display !== sw) this.swapEl.style.display = sw; } // (V's rule: the Playground, solo)
+    if (this.swapEl) { const sw = typeof PG !== 'undefined' && PG.active && !Net.connected ? 'grid' : 'none'; if (this.swapEl.style.display !== sw) { this.swapEl.style.display = sw; this.swapShownT = 0; } // (V's rule: the Playground, solo)
+      if (sw === 'grid' && (this.swapShownT += dt) > 1 && this.swapShownT - dt <= 1) PG.prepSwap(); }
+    if (this.sumEl) { const sm = typeof PG !== 'undefined' && PG.active ? 'grid' : 'none'; if (this.sumEl.style.display !== sm) this.sumEl.style.display = sm; } // the other hero ready a second in, so the swap is near instant (playground.js)
     if (this.runLock && (P.state === 'dead' || Abilities.open)) this.unlockRun();
     // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
     if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) { for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'release', 'reload', 'melee']) if (Input.touchHeld.has(k) && !(k === 'jump' && this.trav)) { Input.touchHeld.delete(k); Input.release(k); } this.held = {}; if (P.swingHeld) Player.swingEnd(); } } else this.idleHeldT = 0; // (the climb's own held jump is Modern's, not a lost thumb)

@@ -82,8 +82,12 @@ const Menu = {
       $('m-story-s').textContent = 'Chapter 1 · play together · both meet at area exits';
       $('m-arcade-s').textContent = Net.role === 'guest' ? 'Together · join your partner, or start a run' : 'Together · waves scale for two';
     }
-    $('m-hero-s').textContent = Settings.get('hero') === 'clyde' ? 'Clyde · the shotgun, his limbs parry · Enter: play as Vee' : 'Vee · the blade · Enter: play as Clyde';
-    $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''} · F2` : 'Two computers, one room name (F2 any time)';
+    // a phone's words have no keys in them (2026-10-17: the user's wife had "a lot of trouble navigating the menu"; "Enter" and "F2" on an iPhone),
+    // and the Playground says it's where the enemies are summoned
+    const tch = typeof Touch !== 'undefined' && Touch.on, sel = tch ? 'Tap' : 'Enter';
+    $('m-hero-s').textContent = Settings.get('hero') === 'clyde' ? `Clyde · the shotgun, his limbs parry · ${sel}: play as Vee` : `Vee · the blade · ${sel}: play as Clyde`;
+    $('m-coop').querySelector('.mi-s').textContent = co ? `Connected${Partner.name ? ' with ' + titleCase(Partner.name) : ''}${tch ? '' : ' · F2'}` : tch ? 'Two devices, one room name' : 'Two computers, one room name (F2 any time)';
+    $('m-playground').querySelector('.mi-s').textContent = 'Every move to try · summon any enemy';
     Title.refresh();
   },
 
@@ -99,7 +103,11 @@ const Menu = {
       $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
       $('p-pg').hidden = !pg && Game.mode !== 'campaign';
-      $('p-pg').querySelector('.mi-k').textContent = PG.active ? 'Go to · fights · powers' : 'Explore Tombaugh';
+      // in the Playground, summoning second and said plainly (2026-10-17: the user's wife "couldn't figure out how to summon enemies"; it was
+      // sixth, "Go to · fights · powers"); elsewhere it keeps its place
+      if (pg) $('p-resume').after($('p-pg')); else $('p-coop').before($('p-pg'));
+      $('p-pg').querySelector('.mi-k').textContent = PG.active ? `Summon enemies · go to a ${pg ? 'station' : 'place'}` : 'Explore Tombaugh';
+      $('p-pg').querySelector('.mi-s').textContent = PG.active ? `Any enemy or hazard, a fight, Weight${typeof Touch !== 'undefined' && Touch.on ? '' : ' (Tab)'}` : 'Any station, any enemy, any hazard (Tab)';
       if (Game.mode === 'campaign') { $('p-restart-k').textContent = 'Restart from checkpoint'; $('p-restart-s').textContent = Campaign.def.name; }
     }
     UIShell.opened(id); // the menus as tools (shell.js)

@@ -21,7 +21,7 @@ const PLAYGROUND = {
     { name: 'THE GARDEN', note: 'hold {grapple} to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
     { name: 'THE DROPS', note: 'hold {slide} in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
     { name: 'THE GAPS', note: 'jump, double jump, air dash', x: 18, y: 0, z: 65, yaw: Math.PI / 2 },
-    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', tnote: 'PAUSE → summon anything', x: -95, y: 0, z: 8, yaw: Math.PI },
+    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', tnote: 'SUMMON, top left: anything', x: -95, y: 0, z: 8, yaw: Math.PI },
   ],
 };
 
@@ -190,11 +190,25 @@ const PG = {
   callDojo(who) { this.last = { k: 'enemy', id: who }; Dojo.call(who); },
   ready(weight) { Combat.debt=weight; Abilities.cd=0; HUD.notes.push({text:`${weight} WEIGHT · HOLD ${Input.label('release')} FOR A COUNTER · HOLD ${Input.label('ability')} FOR ABILITIES`,t:0,color:COL.gold}); this.sync(); },
   encounter(types) { this.last={k:'squad',types}; if(Game.state==='paused')Game.resume(); this.again(); },
+  // the other hero made ready before the swap is pressed (2026-10-17, the user's wife: "It takes longer than it needs to, to adjust switch"):
+  // their figure built, its shaders compiled and Clyde's rounds rendered, so the swap is only a change of who's shown. Measured on an M4
+  // (dev/scenarios/swap-time.js): a first swap 128 ms (82 of them building his figure, two shaders), later ones ~23 ms, the frames themselves.
+  // Shader preparing at launch (gfx.js burn) does it too, when the title stood long enough; this is for when it didn't. Touch.tick calls it
+  // once the swap button has shown a second; it's one figure more in memory, the same as after the burn
+  prepSwap() {
+    if (!this.active || (typeof Net !== 'undefined' && Net.connected) || !Player.useFig) return false;
+    const cur = Player.hero, other = cur === 'clyde' ? 'vee' : 'clyde'; if (!HEROES[other]) return false;
+    if (!(Player.figs && Player.figs[other])) { Player.useFig(other); Player.useFig(cur); } // (useFig builds and hides the other; the player's own is shown again on its next frame, player.js render)
+    const f = Player.figs[other]; if (!f || f.prepped) return false; f.setVisible(true); // (compile skips what's hidden)
+    try { R.renderer.compile(R.scene, R.camera); } catch (e) { /* compiled on its first frame instead */ } finally { f.setVisible(false); }
+    if (other === 'clyde' && Sound.GUN_SOUNDS) Sound.prebake(Sound.GUN_SOUNDS); f.prepped = true; return true;
+  },
   rebuild() { if(Game.mode==='campaign'&&Campaign.explore) { Game.resume(); Loading.run(()=>Campaign.start(null,Campaign.place)); } },
-  open() {
+  open(col) { // col: a list to land on (the phone's Summon button: 'summon')
     if (!this.active || !['play', 'paused'].includes(Game.state)) return;
     this.build(); this.sync();
     Game.state = 'paused'; Sound.muffle(400, 0.1); Input.unlock(); Menu.open('pgmenu');
+    const v = col && typeof UIShell !== 'undefined' && UIShell.views.pgmenu; if (v && v.items) { const i = v.items.findIndex((r) => r.g === col); if (i >= 0) { v.sel = i; v.keyed = true; UIShell.render(); } }
   },
   build() {
     if (this.built) return; this.built = true;

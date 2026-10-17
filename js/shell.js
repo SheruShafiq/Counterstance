@@ -127,6 +127,7 @@ const UIShell = {
     if (id === 'pause') { const all = [...document.querySelectorAll('#pause .menu .mi')].filter((b) => !b.hidden).map((b) => ({ b, k: k(b), d: d(b), g: b.hasAttribute('data-dev') ? 'dev' : null })); return [...all.filter((r) => !r.g), ...all.filter((r) => r.g)]; }
     if (id === 'townmenu') return [...document.querySelectorAll('#townmenu [data-town], #townmenu [data-back]')].map((b) => b.dataset.town ? { b, k: 'cd ' + this.snake(k(b)).replace(/_/g, '-'), d: d(b) } : { b, k: 'back', d: '' });
     const out = []; for (const nav of document.querySelectorAll('#pgmenu nav.menu')) { const h = nav.previousElementSibling, g = h && h.matches('.sgrp') ? h.textContent.trim().toLowerCase() : 'playground'; for (const b of nav.querySelectorAll('.mi')) if (!b.hidden) out.push({ b, k: k(b).replace(/^\d+ · /, ''), d: d(b), g }); }
+    if (typeof Touch !== 'undefined' && Touch.on) return [...out.filter((r) => r.g === 'summon'), ...out.filter((r) => r.g !== 'summon')]; // on a phone the enemies first: under ten stations they were off the screen (2026-10-17, the user's wife)
     return out;
   },
   flags() { // the Playground's options as flags you click: how many, elite, alien, invulnerable
@@ -137,12 +138,12 @@ const UIShell = {
     const id = this.cur, all = this.items(id);
     const q = v.q.toLowerCase(), hit = (s) => { let i = 0; for (const ch of s) if (ch === q[i]) i++; return i === q.length; }, mark = (s) => { if (!q) return this.esc(s); let i = 0, out = ''; for (const ch of s) { if (ch === q[i]) { out += `<mark>${this.esc(ch)}</mark>`; i++; } else out += this.esc(ch); } return out; };
     v.items = q ? all.filter((r) => hit(r.k) || (r.g && hit(r.g + ' ' + r.k)) || r.d.toLowerCase().includes(q)) : all; v.sel = Math.max(0, Math.min(v.sel, v.items.length - 1));
-    const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' }, ph = { pause: 'type a command', pgmenu: 'go to, summon, hazards, fights, powers…', townmenu: 'cd to a place' }[id], back = id === 'pause' ? 'esc resume' : 'esc back';
+    const keys = { resume: 'esc', 'quit to title': '', 'co-op': 'F2' }, ph = { pause: 'type a command', pgmenu: 'go to, summon, hazards, fights, powers…', townmenu: 'cd to a place' }[id], back = `${typeof Touch !== 'undefined' && Touch.on ? '←' : 'esc'} ${id === 'pause' ? 'resume' : 'back'}`;
     let g0 = null; const rows = v.items.map((r, i) => { const head = !q && r.g && r.g !== g0 ? `<div class="sh-grp">## ${this.esc(r.g)}</div>` : ''; g0 = r.g; return `${head}<div class="sh-row${i === v.sel ? ' on' : ''}" data-i="${i}"><span>${i === v.sel ? '›' : ''}</span><b>${mark(r.k)}</b><span class="d">${this.esc(r.d)}</span><span class="s">${id === 'pause' ? keys[r.k] || '' : q && r.g ? this.esc(r.g) : ''}</span></div>`; }).join('');
     { const l0 = v.el.querySelector('.sh-list'); if (l0) v.scroll = l0.scrollTop; }
     v.el.innerHTML = `<div class="sh-in"><span class="p">›</span><span>${this.esc(v.q)}${v.q ? '<span class="sh-cur"></span>' : `<span class="sh-cur"></span><span class="sh-ph">${ph}</span>`}</span></div>${id === 'pgmenu' ? this.flags() : ''}
       <div class="sh-list">${rows || '<div class="sh-dim">no command matches</div>'}</div>
-      <div class="sh-hint">type to filter · ↑↓ or click · enter run · <span class="sh-x" data-close>${back}</span></div>`;
+      <div class="sh-hint">${typeof Touch !== 'undefined' && Touch.on ? 'tap a line · ' : 'type to filter · ↑↓ or click · enter run · '}<span class="sh-x" data-close>${back}</span></div>`;
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
     v.el.querySelectorAll('[data-f]').forEach((f) => { f.onclick = (e) => { e.stopPropagation(); const inp = document.getElementById(f.dataset.f); if (inp) this.nudge(inp, +(f.dataset.n || 1)); this.palette(v); }; });
     this.clicks(v, () => this.run(v));

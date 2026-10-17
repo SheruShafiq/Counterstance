@@ -566,6 +566,22 @@ const Gun = {
     return out;
   },
 };
+// ── the reload's bar with its gold, both kits' (the pistol's under the crosshair, the shotgun's under its shells: heavy.js), y its centre on a
+// desktop, half its line's height hy. On a phone it's big enough to see while you fight: 220 px wide, the gold 14 px tall, the line through it
+// 44 px, and the first three reloads say what to do under it (2026-10-17, the user: "Clyde's reload preview was too small for her to notice
+// that she's supposed to time the reload"; it was 3 px tall on her iPhone). The gold's place and size are the approved timing (GUN.SWEET).
+// Gun.relDrop: how much lower than the desktop's bar it reaches, so what's drawn under it moves down ──
+Gun.reloadBar = function (ctx, x, y, s, G, W, hy = 6) {
+  const tch = typeof Touch !== 'undefined' && Touch.on, dp = typeof DPR !== 'undefined' ? DPR : 1, u = 1 - G.rel / G.relDur, w = tch ? Math.min(220 * dp, W * 0.4) : 70 * s, x0 = x - w / 2;
+  const bh = tch ? 14 * dp : (hy - 2) * s, nh = tch ? 44 * dp : hy * 2 * s, yb = tch ? y + nh / 2 : y;
+  if (!Gun.relSeen) { Gun.relSeen = true; const n = tch ? store.get('reloadHintN', 0) : 3; Gun.relHint = n < 3; if (Gun.relHint) store.set('reloadHintN', n + 1); } // (once a reload: the first three on a phone)
+  ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x0, yb - bh / 2, w, bh);
+  if (!G.tried) { ctx.fillStyle = '#ffb070'; ctx.fillRect(x0 + w * GUN.SWEET[0], yb - bh / 2, w * (GUN.SWEET[1] - GUN.SWEET[0]), bh); }
+  if (tch) { ctx.fillStyle = 'rgba(0,0,0,0.8)'; ctx.fillRect(x0 + w * u - 3 * dp, yb - nh / 2 - dp, 6 * dp, nh + 2 * dp); } // (edged in black: over his white suit the line vanished)
+  ctx.fillStyle = '#f4efe4'; ctx.fillRect(x0 + w * u - (tch ? 1.5 * dp : s), yb - nh / 2, tch ? 3 * dp : 2 * s, nh);
+  let bot = yb + nh / 2; if (tch && Gun.relHint) { ctx.save(); ctx.textAlign = 'center'; ctx.font = `${13 * dp}px ${FONT.mono}`; ctx.fillStyle = '#ffb070'; ctx.fillText('tap Reload in the gold: reloaded at once', x, bot + 16 * dp); ctx.restore(); bot += 22 * dp; }
+  Gun.relDrop = Math.max(0, bot - (y + hy * s));
+};
 // ── the HUD: the crosshair; under it the rounds (pips), the reload bar with its gold, a charge's ring; the ladder's form and rung
 // with a hairline to the next form; a Counter's name and time ──
 Gun.hud = function (ctx, W, H, s, proj) {
@@ -588,11 +604,8 @@ Gun.hud = function (ctx, W, H, s, proj) {
     const S = GUN_LADDER[G.ladder];
     if (P.heavy) Heavy.shellsHud(ctx, x, y, s, G, S); // (the heavy's shells: what's loaded, the overflow, the reload under them; heavy.js)
     else if (G.rel > 0) { // the reload: a bar that fills; the gold is the sweet spot
-      const u = 1 - G.rel / G.relDur, w = 70 * s, x0 = x - w / 2;
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(x0, y - 3 * s, w, 6 * s);
-      if (!G.tried) { ctx.fillStyle = '#ffb070'; ctx.fillRect(x0 + w * GUN.SWEET[0], y - 3 * s, w * (GUN.SWEET[1] - GUN.SWEET[0]), 6 * s); }
-      ctx.fillStyle = '#f4efe4'; ctx.fillRect(x0 + w * u - 1 * s, y - 6 * s, 2 * s, 12 * s);
-      ctx.font = `${9 * s}px ${FONT.mono}`; ctx.fillStyle = '#c8c0d0'; ctx.fillText(`${Input.label('reload')} IN THE GOLD`, x, y - 12 * s);
+      Gun.reloadBar(ctx, x, y, s, G, W, 6); const tch = typeof Touch !== 'undefined' && Touch.on, dp = typeof DPR !== 'undefined' ? DPR : 1;
+      ctx.font = `${tch ? 13 * dp : 9 * s}px ${FONT.mono}`; ctx.fillStyle = '#c8c0d0'; ctx.fillText(`${Input.label('reload')} IN THE GOLD`, x, y - 12 * s);
     } else { // the rounds: pips, the first a gold one if a breaker's chambered
       const n = S.mag, gap = (n > 8 ? 5 : 7) * s, x0 = x - (n - 1) * gap / 2;
       for (let i = 0; i < n; i++) { ctx.fillStyle = i < G.ammo ? (i === G.ammo - 1 && G.breaker > 0 ? '#ffb070' : '#f4efe4') : 'rgba(255,255,255,0.15)'; ctx.fillRect(x0 + i * gap - 1.2 * s, y - 4 * s, (n > 8 ? 2.4 : 3.4) * s, 8 * s); }
@@ -600,7 +613,8 @@ Gun.hud = function (ctx, W, H, s, proj) {
       if (G.chargeT > 0.2) ring((G.chargeT - (G.ladder === 'cannon' ? 0.2 : 0)) / (G.ladder === 'cannon' ? 0.8 : GUN.CHARGE), S.color);
     }
     // the ladder: the form and the rung it's on, a hairline filling toward the next form (the user: "the gun's level should follow the streak")
-    const LL = Gun.rungs(P), i = LL.indexOf(G.ladder), nx = LL[i + 1], lo = i > 0 ? Tune.get(S.at) : 0, hi = nx ? Tune.get(GUN_LADDER[nx].at) : Tune.get('gunTop'), k = hi > lo ? clamp01((G.level - lo) / (hi - lo)) : 1, w = 46 * s, yl = y + (P.heavy ? 22 : G.chargeT > 0.2 ? 30 : 16) * s;
+    if (!(G.rel > 0)) { Gun.relSeen = false; Gun.relDrop = 0; }
+    const LL = Gun.rungs(P), i = LL.indexOf(G.ladder), nx = LL[i + 1], lo = i > 0 ? Tune.get(S.at) : 0, hi = nx ? Tune.get(GUN_LADDER[nx].at) : Tune.get('gunTop'), k = hi > lo ? clamp01((G.level - lo) / (hi - lo)) : 1, w = 46 * s, yl = y + (P.heavy ? 22 : G.chargeT > 0.2 ? 30 : 16) * s + (Gun.relDrop || 0); // (under a phone's big reload bar)
     ctx.font = `${8 * s}px ${FONT.mono}`; ctx.fillStyle = S.color; ctx.globalAlpha = 0.85; ctx.fillText(`${S.name} · ${G.level}`, x, yl);
     ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - w / 2, yl + 4 * s, w, 1.5 * s); ctx.fillStyle = S.color; ctx.fillRect(x - w / 2, yl + 4 * s, w * k, 1.5 * s); ctx.globalAlpha = 1;
   }

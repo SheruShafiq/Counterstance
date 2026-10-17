@@ -1162,6 +1162,7 @@ check('touchSchemes', () => {
     for (const k of ['parry', 'attack', 'jump', 'dash', 'slide', 'grapple', 'release', 'ability']) if (!a.includes(k)) bad.push(`${hero}: no ${k}`); if (hero === 'clyde' && !a.includes('attack2')) bad.push('clyde: no second Fire'); }
   { const f1 = Touch.btn.attack, f2 = Touch.btn.attack2, ev = (t, n) => n.dispatchEvent(new PointerEvent(t, { pointerId: 7, bubbles: true }));
     ev('pointerdown', f1); ev('pointerdown', f2); ev('pointerup', f1); const still = Input.touchHeld.has('attack'); ev('pointerup', f2); if (!still || Input.touchHeld.has('attack')) bad.push('two Fires: one lifted let go of both'); }
+  for (const L of [TOUCH_LAYOUT, TOUCH_LAYOUT_UP]) for (const k of TOUCH_SHARED) { const a = L.action.find((q) => q[0] === k), b = L.shooter.find((q) => q[0] === k); if (!a || !b || a[2] !== b[2] || a[3] !== b[3]) bad.push(`${k} not in one place in both schemes${L === TOUCH_LAYOUT_UP ? ' (upright)' : ''}`); } // (2026-10-17, the user's wife: "consistently placed in both character UIs")
   { const sw = Touch.swapEl; __run(0.05); Touch.tick(0.016); if (!sw || sw.style.display === 'none') bad.push('no swap in the Playground'); else { sw.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); if (Player.hero !== 'vee') bad.push('the swap did not swap'); } }
   { Touch.runLock = true; Input.touchStick = [0, 1]; const x0 = Player.x, z0 = Player.z; __run(1); const ran = Math.hypot(Player.x - x0, Player.z - z0); Touch.unlockRun(); if (ran < 5) bad.push(`the run lock ran ${ran.toFixed(1)} m`); else out.push(`locked run ${ran.toFixed(1)} m in 1 s`); }
   { fresh(); Game.startPlayground(1); __run(0.5); Player.setHero('vee', true); const a = Player.swingAnchor();
@@ -1447,6 +1448,24 @@ check('stickZone', () => {
   const bad = want.filter(([, x, y, v]) => z(x, y) !== v).map(([n]) => n);
   Touch.isUp = up; Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length, detail: bad.length ? `wrong: ${bad.join(', ')}` : `${want.length} spots on a ${W}×${H} screen: the stick in the lower left only, the top and the right the camera's` };
+});
+
+// ── The phone, as a stranger finds it (CS-119, 2026-10-17, the user's wife on her iPhone: "couldn't figure out how to summon enemies", "It
+// takes longer than it needs to, to adjust switch", "The mini map is a little too small", Clyde's reload "too small for her to notice"): in the
+// Playground a Summon button opens the menu on its enemies; pause says it second; the other hero is ready before the swap; the swap's camera
+// settles in under half a second; the radar is half as big again; the reload's hint shows on the first three reloads only ──
+check('phoneFindable', () => {
+  fresh(); const bad = [], out = [], tm = Settings.get('touchMode'), hn = store.get('reloadHintN', 0); Settings.set('touchMode', 1); Touch.apply(); Game.startPlayground(9); Player.setHero('vee', true); __run(1.3);
+  const sb = Touch.sumEl; if (!sb || sb.style.display === 'none') bad.push('no Summon button'); else { sb.click(); const v = UIShell.views.pgmenu, r = v && v.items && v.items[v.sel]; if (Menu.cur !== 'pgmenu' || !r || r.g !== 'summon') bad.push(`Summon opened ${Menu.cur} at ${r && r.g}`); Game.resume(); }
+  Game.pause(); const it = UIShell.items('pause'); if (!it[1] || !/summon enemies/.test(it[1].k)) bad.push(`pause's second line: ${it[1] && it[1].k}`); Game.resume();
+  const f = Player.figs && Player.figs.clyde; if (!f || !f.prepped) bad.push('Clyde not ready before the swap'); else out.push('Clyde ready a second in');
+  __run(1); const a = Cam.dist; Player.setHero('clyde', true); let t = 0; const ds = []; for (let i = 0; i < 60; i++) { __run(1 / 60); ds.push(Cam.dist); } const b = ds[59], i95 = ds.findIndex((d) => Math.abs(d - b) <= Math.abs(a - b) * 0.05); t = (i95 + 1) / 60;
+  if (Math.abs(a - b) < 0.2 || t > 0.45) bad.push(`the swap's camera ${a.toFixed(2)} → ${b.toFixed(2)} m in ${t.toFixed(2)} s`); else out.push(`the swap's camera settles in ${t.toFixed(2)} s`);
+  const s0 = HUD.iTouchLay(1000, 500, 1).radar; if (Math.abs(s0.h - 156) > 0.01) bad.push(`the radar ${s0.h} high, not 156`);
+  store.set('reloadHintN', 0); const seen = []; for (let i = 0; i < 4; i++) { Player.gun.ammo = 0; Gun.startReload(Player); __run(0.1); seen.push(!!Gun.relHint); Player.gun.rel = 0; Player.gun.ammo = GUN_LADDER[Player.gun.ladder].mag; __run(0.1); } // (full, or an empty gun reloads itself again)
+  if (seen.join() !== 'true,true,true,false') bad.push(`the reload hint shown ${seen.join()}`); else out.push('the reload hint three times');
+  store.set('reloadHintN', hn); Player.setHero('vee', true); Settings.set('touchMode', tm); Touch.apply();
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : `Summon opens on the enemies · pause says it second · ${out.join(' · ')} · the radar ×1.5${errsOut()}` };
 });
 
 // ── The moment (CS-232): a fight recorded, then played again from its start, the same at every second's hash (js/replay.js). In

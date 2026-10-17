@@ -696,12 +696,9 @@ const Heavy = {
   shellsHud(ctx, x, y, s, G, S) {
     const H = Player.heavy, L = H && H.ld, n = S.mag, tot = Math.min(24, Math.max(n, G.ammo)), gap = (tot > 8 ? 5 : 7) * s, w = (tot > 8 ? 2.4 : 3.4) * s, x0 = x - (tot - 1) * gap / 2;
     ctx.font = `${9 * s}px ${FONT.mono}`;
-    if (G.rel > 0) { // the reload: a bar that fills under the shells; the gold is the sweet spot
-      const u = 1 - G.rel / G.relDur, bw = 70 * s, bx = x - bw / 2, by = y + 8 * s;
-      ctx.fillStyle = 'rgba(0,0,0,0.55)'; ctx.fillRect(bx, by - 2 * s, bw, 4 * s);
-      if (!G.tried) { ctx.fillStyle = '#ffb070'; ctx.fillRect(bx + bw * GUN.SWEET[0], by - 2 * s, bw * (GUN.SWEET[1] - GUN.SWEET[0]), 4 * s); }
-      ctx.fillStyle = '#f4efe4'; ctx.fillRect(bx + bw * u - 1 * s, by - 5 * s, 2 * s, 10 * s);
-      ctx.fillStyle = '#ff8a6a'; ctx.fillText(`RELOADING · ${Input.label('reload')} IN THE GOLD`, x, y - 12 * s);
+    if (G.rel > 0) { // the reload: a bar that fills under the shells; the gold is the sweet spot (clyde.js Gun.reloadBar: on a phone, big)
+      Gun.reloadBar(ctx, x, y + 8 * s, s, G, hudCanvas.width, 5); const tch = typeof Touch !== 'undefined' && Touch.on;
+      ctx.font = `${tch ? 13 * DPR : 9 * s}px ${FONT.mono}`; ctx.fillStyle = '#ff8a6a'; ctx.fillText(`RELOADING · ${Input.label('reload')} IN THE GOLD`, x, y - 12 * s); ctx.font = `${9 * s}px ${FONT.mono}`;
     }
     for (let i = 0; i < tot; i++) { ctx.fillStyle = i < G.ammo ? (i >= n ? '#ffd28a' : i === G.ammo - 1 && G.breaker > 0 ? '#ffb070' : '#f4efe4') : 'rgba(255,255,255,0.15)'; ctx.fillRect(x0 + i * gap - w / 2, y - 4 * s, w, 8 * s); }
     if (G.ammo > 24) { ctx.fillStyle = '#ffd28a'; ctx.textAlign = 'left'; ctx.fillText(`+${G.ammo - 24}`, x0 + tot * gap, y + 3 * s); ctx.textAlign = 'center'; }
@@ -711,7 +708,7 @@ const Heavy = {
       ctx.fillStyle = L.n > L.mag ? '#ffb040' : '#ffffff'; ctx.fillText(`×${L.n}`, x, ly - 5 * s);
     }
     const R = H && H.run; if (R && R.t > 0 && R.pts > 0) { // the run: its points toward the finale, a hairline that empties as its time does
-      const ry = y + 34 * s, w2 = 60 * s; ctx.globalAlpha = Math.min(1, R.t * 2); ctx.fillStyle = R.pts >= HV.FINALE - 2 ? '#ffd28a' : '#e8e0d8'; ctx.fillText(`RUN ${R.pts} / ${HV.FINALE}`, x, ry);
+      const ry = y + 34 * s + (G.rel > 0 ? Gun.relDrop || 0 : 0), w2 = 60 * s; ctx.globalAlpha = Math.min(1, R.t * 2); ctx.fillStyle = R.pts >= HV.FINALE - 2 ? '#ffd28a' : '#e8e0d8'; ctx.fillText(`RUN ${R.pts} / ${HV.FINALE}`, x, ry);
       ctx.fillStyle = 'rgba(255,255,255,0.15)'; ctx.fillRect(x - w2 / 2, ry + 4 * s, w2, 1.5 * s); ctx.fillStyle = '#ffd28a'; ctx.fillRect(x - w2 / 2, ry + 4 * s, w2 * clamp01(R.t / HV.RUN_T), 1.5 * s);
       if (R.add) { ctx.fillStyle = '#ffd28a'; ctx.fillText(`+${R.add.n}`, x + 44 * s, ry - (0.7 - R.add.t) * 12 * s); }
       ctx.globalAlpha = 1;

@@ -4,6 +4,33 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-17 (chat, through HQ): the user's wife on her iPhone 16 Pro Max, the phone controls (CS-119; CS-222, CS-238 where said)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-943 | (her) "the circular buttons are much better." | **approved** (BOARD §5) |
+| FB-944 | (her) "They are a little too bright and feel like they take up a good chunk of the screen. It would be better if they had 60-70% opacity instead." | **built** (CS-119): Button opacity is now the opacity itself, 65% by default (it was 0.8 through a formula: about 88% on screen); the glass and edge the HUD's own (0.4 dark, the edge at half); a press still lights full. The row in Settings → Touch stays |
+| FB-945 | (her) "The joystick is better placed and doesn't intervene with the pov adjustment." | **approved** (BOARD §5) |
+| FB-946 | (her) "The lock feature on the joystick is beautiful." | **approved** (BOARD §5) |
+| FB-947 | (her) "Switching between the characters makes the perspective zoom in and out, is this intentional?" | **question** (HQ has asked the user): yes, Clyde's camera is closer over his shoulder by design (GDD 3.7b) |
+| FB-948 | (her) "The parry, attack, jump, and slide buttons should be consistently placed in both character UIs." | **built** (CS-119): parry, attack, jump and crouch at Action's places in Clyde's Shooter scheme too, sideways and upright; his Blast took Action's Dash spot, the rest of his PUBG scheme where it was; pinned by the touchSchemes check |
+| FB-949 | (her) "It takes longer than it needs to, to adjust switch." | **built** (CS-119): measured (dev/scenarios/swap-time.js, an M4): a first swap 130 to 140 ms (building Clyde's figure, 31 shaders), later ones ~25 ms, and the camera took 1.0 s to settle every time. Now the other hero is built and compiled a second into the Playground (a first swap ~65 ms, one shader left) and the swap's camera settles in 0.37 s (distance and shoulder only, never the yaw); held by the check phoneFindable |
+| FB-950 | (her) "Vee's UI feels better placed as compared to Clyde's." | **built** with FB-948: Vee's places for both |
+| FB-951 | (her) "The mini map is a little too small. It should be at least 150% of itself in size." | **built** (CS-119): the radar's circle 1.5× on a phone (its words as they were), the HUD strip still on top; the swap button moved under it when upright |
+| FB-952 | (her) "The game also crashed randomly when switching between both the characters. Error was given something along the lines of not being able to find 'job'." | **another session's** (the hero-switch crash, js/player.js and js/jobs.js) |
+| FB-953 | (the user) "She also had a lot of trouble navigating the menu, and couldn't figure out how to summon enemies." | **built** (CS-119): a Summon button in words (top left, the Playground) opens the menu on its enemies, which come first on a phone (they were under ten stations, off the screen); pause says "Summon enemies · go to a station" second (it was sixth, "Go to · fights · powers"); on a phone the menus lose "type a command" (no keys to type with), "esc" and "Enter"/"F2", and pause shows every line without scrolling; the title says the Playground is where enemies are summoned. Held by the check phoneFindable |
+| FB-954 | (the user) "Also Clyde's reload preview was too small for her to notice that she's supposed to time the reload." | **built** (CS-222): on a phone the reload bar is 220 px wide, the gold 14 px tall and the line through it 44 px (edged in black over his suit), both kits (the pistol's and the shotgun's); "tap Reload in the gold" under it the first three reloads. The gold's timing unchanged (approved) |
+| FB-955 | (the user) "She loves Vee's idle, especially the one where she fixes her hair." | **approved** (CS-238, BOARD §5) |
+
+## 2026-10-17 (chat, night, through HQ): Vee's live pass played (CS-238)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-956 | "you toned down her bounce waaay too much, now she looks creepy on how smoothly she moves." | **fixed** (CS-238): the bob set to the film's measure, not to zero: Combat Gods' sprint (Remake 1:01) rises 3.8% of the runner's height a cycle (18 of ~480 px); hers was 12/13/16 cm before the stilling, 2/2/3 after, now 6/7/8 cm at run/sprint/charged sprint (3.4 to 4.5% of her 1.78 m); the hands still at 0 to 2 cm |
+| FB-957 | "Also her posture during extreme sprints is much nicer, now what I'd say needs improvement is her actual leg movement, like the way her legs move look goofy, but her posture and angle more or less make sense according to her movement." | **built** (CS-238): her own swing, shaped on the film's 6-frame cycle (moves.js VEE_MOVES.SWING_RUN): the heel kicks up behind, the folded leg passes under the hips, the foot comes through low and plants; no knee driven high and parked out front (0.67 m → 0.56 m with her hips at 0.8, and it no longer hangs there); the line's angles unchanged (38/46/59°); sheet dev/refs/eye/2026-10-17_legs_vs_film.png |
+| FB-958 | "And also she still bounces when you are charging a sprint." | **fixed** (CS-238): any held charge (the sprint's coil, a charged jump) fades the gait's bob and flight out in ~0.2 s: the coil's hips at full charge move 0 cm, still running at 10.5 m/s |
+| FB-959 | "why can she move around when am charging a jump or a back dash sprint charge for example... Character should be stationary until resolution no?" | **built** (CS-238): a charge begun standing (a charged jump, the back dash's load) takes nothing from the stick until it's let go: 4 mm once a jump's charge has begun (the first 0.2 s is still a tap's), 0 m in the load; a charge begun while sprinting keeps the run (GDD 1.3, 1.4; HQ confirming with the user) |
+
 ## 2026-10-17 (chat, through HQ): Vee's animation pass played, and the trial rows (CS-238, CS-234)
 
 | # | Feedback | Status |
@@ -21,6 +48,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-940 | "tell her hair session to give me some options to choose from. But I like the little upgrade he did, it looks nice." | **built** (CS-208): four more ideas beside Today's and Fuller (both untouched) in Try options → Vee → Her hair, localhost only: Whip (the samurai's high tail, one lock in a bound cuff), Swallowtail (the high tie forking into two long blades), Bound (low at the nape, wrapped in bindings to a brush), Crop (short, swept from a side part, points at the nape, one long blade past the jaw). Sheets in dev/refs/vee-hair/2026-10-17_*; TO_TEST "Vee's hair, four more" |
 | FB-941 | "I liked crop and fuller the most." | **done** (CS-208): Whip, Swallowtail and Bound deleted (code, rows, TO_TEST lines); the row is Today's, Fuller and Crop until the final pick; the two side by side from the play camera: dev/refs/vee-hair/2026-10-17_fuller_vs_crop_play.png |
 | FB-942 | "I want further improvements in both those hairstyles." | **built** (CS-208): Fuller v2 and Crop v2 beside their v1s (Try options → Vee → Her hair), each fixing what was weak in v1: Fuller's slab of a root, its curl hooking the speed line, its face locks as wires; Crop's splayed nape, its shapeless head at speed, its jaw blade across the cheek. Sheets: dev/refs/vee-hair/2026-10-17_fuller_v1_v2.png, _crop_v1_v2.png |
+| FB-956 | "As for the hair I think fuller v2 is the way to go, except her side hairs, the one next to her ears are too thick." | **approved, built** (CS-208): Fuller v2 is her hair (VEE_HAIR.blade), the locks at her ears 3 cm → 1.5 cm across; the Try row and Today's, Fuller, Crop and Crop v2 deleted; BOARD §5. Before/after: dev/refs/vee-hair/2026-10-17_final_face_locks_before_after.png |
 
 ## 2026-10-17 (chat): continue embodied combat (CS-234)
 

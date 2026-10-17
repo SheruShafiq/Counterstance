@@ -3,6 +3,20 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+
+## The phone, after her iPhone session (2026-10-17; CS-119, CS-222, FB-943 to FB-954)
+
+Live on the site (fixes to what she found, no flag), on the iPhone held sideways. Checked by script: the layout check at seven phone sizes
+both ways round, both schemes, both heroes; the four shared buttons pinned to one place; Summon opens on the enemies and pause says it second;
+the other hero ready a second into the Playground (a first swap 130 ms → 65 ms on an M4, the rest ~25 ms: the frames themselves); the swap's
+camera settles in 0.37 s (was 1.0); the radar 1.5×; the reload hint three times only (dev/scenarios/swap-time.js; the check phoneFindable).
+Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time there), and how bright 65% looks on an OLED.
+- [ ] **The buttons at 65%** (Settings → Touch → Button opacity still moves them, now the real opacity): glass like the HUD's, or still too bright?
+- [ ] **One layout for both:** parry, attack, jump and crouch where Vee has them, as Clyde too (his Blast where her Dash is; his second Fire, Reload, Kick, Meathook, Counter where they were). Easier to swap between?
+- [ ] **The swap** (top right, the Playground): near instant? The camera now moves in under half a second; it still comes closer for Clyde, by design (asked).
+- [ ] **The radar** half as big again: big enough, or in the way?
+- [ ] **Summon:** the Summon button top left in the Playground opens the enemies; pause says "Summon enemies · go to a station" second. Found without being told?
+- [ ] **Clyde's reload:** empty the gun: the bar under the crosshair is big, a line runs through it; tap Reload while it's in the gold. The hint under it shows three times, then stops.
 ## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
 
 On localhost, pause → **Try options → Both → Combat Gods presentation → The films'** (Today's is A, unchanged). Four things, each timed
@@ -16,31 +30,16 @@ snap stays; light blows get nothing). Checked by script: each event rendered a f
 - [ ] **A kill's dark frame:** felt, or a flicker? In a crowd, many in a row?
 - [ ] **The jolt instead of the shake:** heavy blows, landings, Clyde's blasts. Does anything feel weaker without the rattle?
 
-## Vee's run, stilled (2026-10-17; CS-238, FB-935, FB-936)
+## Vee's legs and bob, against the film; charges hold still (2026-10-17, night; CS-238, FB-956 to FB-959)
 
-Her animation pass is live everywhere (production too: "all of Vee's animation progress so far is approved and can go live", BOARD §5),
-and the two things you saw are taken out at their cause: the bounce (the gait's dip and flight under her hips: the eye measured them rising
-12 cm a stride at a run, 13 sprinting, 16 at the charged sprint; now 2, 2, 3) and the hands going back and forth (the jog's swing and the
-arms' pump still running under the run: 21 to 26 cm of travel; now 0 to 4). The legs keep their cycle; her chest stays square to her path.
-Pictures: dev/refs/eye/2026-10-17_still_run_reversed.png, _sheathed.png (the play camera and the side, run, sprint, charged sprint).
-- [ ] **Run, sprint, charged sprint, from behind and from the side** (orbit the camera round her): does she glide now, or is it too still?
-
-## Vee's hair: Fuller or Crop, each with a v2 (2026-10-17; CS-208, FB-940 to FB-942)
-
-You kept Crop and Fuller ("I liked crop and fuller the most") and asked for "further improvements in both". Pause → **Try options → Vee →
-Her hair**: Today's, Fuller, **Fuller v2**, Crop, **Crop v2** (the v1s untouched). Each v2 fixes what was weak in its v1 at a stand, a run
-and a sprint, judged against Combat Gods (at speed one clean shape, every line leaving the body as a line):
-- **Fuller v2:** v1's root was a flat slab on her crown (a hat from behind), so the root is now a narrower, rounder cord and the locks fan only
-  at their tips. The curl at the tips pulled the line down at a sprint, so it now lets go as she speeds up (the soft S standing, one line
-  running). The face locks streamed back across her head as wires, so they are now short blades to the cheekbone.
-- **Crop v2:** v1's four nape points splayed into a jagged brush, so v2 has three, the middle longest, leaving together as one plate (an
-  arrowhead from behind). The head had no shape at speed, so the crown is swept up behind and from the side the head is a wedge pointing back.
-  The jaw blade lay flat across her cheek at a run; now it slants back off the jaw.
-Sheets, v1 above v2, the play camera and the side at a stand, a run and a sprint: **dev/refs/vee-hair/2026-10-17_fuller_v1_v2.png**,
-**2026-10-17_crop_v1_v2.png**; close-ups (stand, run, sprint, stop, turn): 2026-10-17_close_fuller_v1.png / _v2, _close_crop_v1.png / _v2.
-From the play camera her head is small and the differences are fine; the side and the close-ups show them. Checked by script: no errors.
-Crop still has no tail, so in co-op from a distance she loses the moving line that tells her apart from Clyde.
-- [ ] **Which one?** The winner becomes her hair; the row and the rest go.
+The bob is back at the film's measure (Combat Gods' sprint rises 3.8% of the runner's height a cycle: hers now 6, 7 and 8 cm at a run, a
+sprint and the charged sprint, where the stilling had left 2 to 3), the hands still. Her legs have their own swing, after the film's cycle:
+the heel kicks up behind, the foot comes through low and plants under her, no high knee parked out front; the posture you liked unchanged.
+Any charge held keeps her hips still; a charge begun standing (a charged jump, the back dash into a charged sprint) holds her in place until
+you let go; begun while sprinting, she keeps running. Picture: dev/refs/eye/2026-10-17_legs_vs_film.png (the film's cycle above hers).
+- [ ] **Run, sprint, charged sprint, from the side and behind**: alive now, or still too smooth, or bouncing again?
+- [ ] **The legs**: less goofy? (The floor-length trousers still make the folded stride a block where the film's legs are lines.)
+- [ ] **Charge a jump standing, then hold Shift after a step back**: does staying put feel right?
 
 ## The fight's music: in, out and the end (2026-10-17; CS-020, FB-933)
 
@@ -87,15 +86,6 @@ at once, Pluto's loop fading in. Settings → Skip the intro still never plays i
 with the hint at 2 s (a key, Esc, a tap) and the hint fades; a second visit on the menu within 1 s (a key, a tap); the setting; a press at
 0.5 s never skips. The phone size after a first-visit tap: dev/shots/phone.png (`--arg title=1`; `title=2` a second visit).
 - [ ] **The red line:** readable, and small enough?
-
-## Vee's hair, fuller (2026-10-16; CS-208, FB-930)
-
-On localhost, pause → **Try options → Vee → Her hair → Fuller** (today's approved blade tail is "Today's"). The same high tie, arc and
-length; a fuller root that holds its width before it points, five locks fanning into a brush (from behind a mass, not one spike), the tips
-curling softly out off her back, the face locks fuller ribbons to the collarbones. Checked by script: close-ups from every side in clay,
-the game's look and silhouette (dev/shots/close_vee_hair_A.png, _B.png), standing, run, sprint, stop and turn (hair_vee_A.png, _B.png), no
-errors. One thing to watch: running, the face locks stream back over the side of her head (today's do too, thinner).
-- [ ] **Prettier, or busier?** Behind her, beside her, and at a sprint.
 
 ## The freeze on a hit, as a trial (2026-10-15; Q139, FB-808)
 
