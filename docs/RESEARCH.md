@@ -138,15 +138,17 @@ power-up · 8:12-9:30 the mob and the swords · 10:04-11:11 the beaten talk · 1
   there about 8 s, with only small foley ticks and a whisper, before the last rush comes back at full level. The 2019 film and the Remake
   have no silences in the action at all.
 
-### 7. The Combat Gods standards (one page, a rule each; the timestamp is where to look; ⚠ where Counterstance does otherwise today)
+### 7. The Combat Gods standards (a rule each; the timestamp is where to look; ⚠ where Counterstance does otherwise today; revised the same evening by the frame-by-frame study, part 8)
 
-1. **The hero is still; the enemy moves.** In a trade the hero's torso and head hold one line; the forearm, the hand and the blade do the
-   work (Remake 1:21+10). ⚠ Vee's strings turn her whole torso 30 to 36° each way per cut (veemove.js's knife string, the keys at lines 77-84: yaw 34, -30, -36, 30).
+1. **In a close trade the defender is still; the attacker moves.** The defending torso and head hold one line; the forearm, the hand
+   and the blade do the work (Remake 1:21+10). (Narrowed by part 8: across all 21,840 action frames the readers describe Shinji and Jun
+   as still about equally often, 15 to 33% of frames each, so the stillness belongs to whoever defends, not to the hero alone.) ⚠ Vee's strings turn her whole torso 30 to 36° each way per cut (veemove.js's knife string, the keys at lines 77-84: yaw 34, -30, -36, 30).
 2. **Show before and after, hide the middle in light.** A coiled pose, 1 to 2 frames of white (a crescent or a white-out), then the
    finished follow-through (Remake 4:36+06, every frame).
 3. **Light hits every 5 frames, heavy every 14 with 8 frames of stillness; the defender sinks a level per heavy blow** (4:12-4:20,
    4:36-4:39). Weight is the defender's body, never the clock.
-4. **No hit-stop. Holds are moving holds:** a pose that settles while sparks, dust and blood keep moving (4:00+04, 4:45+06).
+4. **No hit-stop. Holds are moving holds:** a pose that settles while sparks, dust and blood keep moving (4:00+04, 4:45+06); a held
+   body is redrawn on twos and moves 0 to 17 px a drawing, never frozen (4:36+11 to 4:36+19).
    ⚠ combat.js freezes every parry 45 ms (heavy 100, capped at 55): the films use none, and the flash does the job (rule 2 already caps it;
    zero is the films' answer).
 5. **A smear is a solid white crescent from the hilt, 1 to 3 frames, then gone** (4:02+06). ⚠ `FX.crescent` (fx.js) lives 0.32 s, about
@@ -159,8 +161,10 @@ power-up · 8:12-9:30 the mob and the swords · 10:04-11:11 the beaten talk · 1
 8. **Speed is one straight line from the back foot to the head, 40 to 70° of lean, the blade continuing it behind** (1:10+16, 4:06+10,
    4:01+20). Agrees: veemove.js leans 46°, 58° and 66° at the run, the sprint and the rush, built on the user's drawing of the same line.
 9. **A dash is stillness, a 2-frame streak, then the after-pose** (4:10+06 to 4:11+06).
-10. **Exchanges read wide and side-on, both fighters in frame, one take for a whole string; close-ups are 4 to 10 frame inserts**
-    (4:12+14 to 4:25). ⚠ We can't cut and the camera never turns by itself (rules 5 and 6); what we can take is the distance: render.js's
+10. **Exchanges read wide and side-on, both fighters in frame; the wide holds through a string, and when the view changes, the cut
+    hides in a flash or a dark frame:** a third of all action cuts (195 of 589) sit on or beside one, two to three times chance; the duel's side-on string
+    changes framing three times inside clash flashes (4:14+13, 4:15+02, 4:20+07; corrected from "one take" by part 8). Close-ups are 4
+    to 10 frame inserts. Our composed shots (render.js's `cine`) can change view on the parry's blackout the same way. ⚠ We can't cut and the camera never turns by itself (rules 5 and 6); what we can take is the distance: render.js's
     orbit sits 4.2 m behind the shoulder and adds a punch-zoom on a heavy parry, where the films pull back and hold.
 11. **The camera answers a heavy hit with a 1% jolt for 3 to 4 frames, no more** (4:36). ⚠ render.js's trauma shake is rotational and
     builds with trauma; the films' answer is smaller and shorter.
@@ -169,15 +173,159 @@ power-up · 8:12-9:30 the mob and the swords · 10:04-11:11 the beaten talk · 1
     keep ours local.
 13. **For the set piece, change the world:** a black void with streaks for the air clash (4:25+20), white on red for the multi-kill
     (4:00+04), one inverted frame for the decisive cut (4:22+12). `FX.impactFrame` (fx.js) and the Ink phrase are our start.
-14. **Sound leads light by one frame, and every visual hit has its sound** (28 of 28, 4:12-4:20).
+14. **Sound leads light, and every visual hit has its sound** (28 of 28, 4:12-4:20): by 12 ms on a light clash, 30 ms on a kill,
+    48 to 68 ms (two frames) on a heavy clash or a landing, 77 ms on a leap's push-off (part 8).
 15. **The score is the impact bed; a clash is a short tick on it; heavy adds the sub and the air together, after a 150 to 300 ms dip;
     the biggest blow is a boom with the highs carved out, after a fade to near silence** (4:36; II 4:31-4:33). ⚠ audio.js's parry is a
     layered ring, mass, shing and scrape (Ashina's ring, rule 3, approved): keep it; what the films add is the dip before the heavy and the carve on the
     biggest. fightmusic.js (CS-020) is where the score as a bed of hits belongs.
 16. **Silence before the end:** ~8 s of near silence before the last exchange (II 11:27-11:38). heavy.js hushes the sound at a finishing
     kill (`Sound.hush(0.3)`); the films hush before it.
+17. **Weight is the sub's length and the snap's height** (part 8's table): a light clash's sub lasts ~40 ms (snap +9 dB over the score),
+    a kill's ~100, a heavy clash's ~130 (+16), a finisher's ~300 (+15), the one-inch punch's ~850 (+28); the crunch hardly changes and
+    sits high, ~2 to 2.5 kHz. ⚠ audio.js's `thump()` holds 0.35 s unless a call says otherwise, and `crunch()` centres at 650 Hz: the
+    films scale the thump's length with the blow and keep the crunch bright.
+18. **A clash doesn't ring:** a bright burst over 1 to 18 kHz, gone in 150 to 250 ms (all 20 sword clashes; `sound/hits/`). ⚠ the parry's
+    `modal('katana')` rings out to ~0.5 s: that is Ashina's ring (rule 3, approved) and it stays; the films' burst without the bell is
+    an option beside it (a light parry, a chain), never in its place.
+19. **A pitched whoosh rises into every sword hit:** a tone climbing ~200 to 400 Hz over the last 150 ms, cut at the contact (all eight
+    heavy clashes, 4:36-4:38 and 2019's twins). ⚠ `air()` sweeps unpitched pink noise; the films' lead-in is a tone.
+20. **The biggest blow ends on a long low falling tone with the top emptied:** a 20 ms crack, then a held tone near 100 to 160 Hz falling
+    over 0.7 to 0.9 s while nothing above 1 kHz stands over the score, after a fade to near silence (II 4:31-4:34, 2:51+04, 9:28+18).
+21. **The score is cut to the fight, the fight never to the score:** the track jumps to keep its accents with the action (~20 jumps in
+    the Remake's duel cue, a dozen in II's "Supercharger"); the hits sit on its beat no more than chance. Agrees: fightmusic.js never
+    puts the player on a beat and restarts its loops on a Counter's strike; the films carry the same idea through every beat.
+22. **The score comes in with the first move and holds the whole fight; withholding is the big film's tool:** the Remake's drums enter
+    with the first sprint (~0:57) and stay above −12 dBFS to the finish; II drops to near silence in the stare-down, the talk and for 10 s
+    before the last rush. ⚠ fightmusic.js enters on a bar line with a pickup once an enemy is within 30 m: the films enter on the
+    action's first move.
+23. **Bodies on ones in action, twos in holds, the two fighters staggered,** so the frame itself changes every frame (54 to 97% of new
+    drawings on ones). Agrees with rule 8; at our 60 to 120 fps the lesson is the breathing hold of standard 4, not stepping.
+24. **A power effect can pulse on alternate frames** (the aura clash's beams, Remake 2:45+02 to 2:45+13 and 2:47+11 to 2:47+23: on,
+    off, on). Behind the flashes setting (rule 10), and never on a parry.
 
-**Not checked:** the 2019 film's sequences beyond the duel and the horde were read only on the 1 fps map and their numbers (it is the
+### 8. The frame-by-frame study: every frame, every sound (2026-10-17, evening)
+
+The user, through HQ, the same day: "you don't understand how important those videos are, I need you to analyse those videos on a frame
+by frame basis. Including sfx and music! ITS VERY IMPORTANT! that you understand it as much as possible!" Everything below is in
+`dev/refs/combat-gods/` (LFS) with the scripts in `method/`; parts 1 to 7 above stand, and part 7's list is revised by what follows.
+
+**Every frame.** All 41,100 frames as one sheet per second (`frames/<film>/<mm-ss>.jpg`: the second's 24 frames, 6 × 4, each
+labelled `m:ss+ff`; 369 + 480 + 865 sheets). A machine table of every frame (`tables/frames-<film>.csv`): the flash, the dark frame,
+the white coverage and the largest white shape (the smear), each fighter's box, travel and how far the body moved with the travel
+taken out (px at 1920, upper and lower half), the camera's shift on the horizon band, the shot. Every detected shot with its first,
+middle and last frame (`shots/`, `tables/shots-<film>.csv`), described in words by a reader (`agents/shots-<film>/descriptions.csv`).
+Every frame of the 25 action sequences (21,840 frames) in readable columns (`tables/exchanges/<sequence>.csv`: who moves, which half,
+the smear, the flash, the dark frame, the camera in px), and beside each a reader's words for every frame (`agents/<sequence>_p<n>/
+notes.csv`: the cut it saw, the framing, what Shinji's and Jun's bodies do, what the effects do; 33 Haiku readers, one stretch each,
+`agents/INSTRUCTIONS.md`). The numbers below are the machine's, checked against the sheets; the readers' words describe, and where a
+reader saw a cut the machine missed, it is listed with the shot list.
+
+**The editing rhythm** (`method/editing.py`; the shot lists corrected by the readers, `tables/cuts-corrected-<film>.csv`: the machine's
+541 cuts plus 134 a reader saw away from any flash; action shots median 0.83 to 1.0 s):
+- **The cut hides in the light.** A third of the action cuts (195 of 589 on the corrected list: 55 of 160 in 2019, 62 of 175 in the
+  Remake, 78 of 254 in II) fall on a flash or a dark frame or the frame beside one, where chance would put 12 to 16% (the share of frames
+  that are or touch one): two to three times chance. The white-out or the dark frame is where the camera changes, so the eye doesn't see
+  the edit. The duel's long side-on take changes framing three times this way (Remake 4:14+13, 4:15+02, 4:20+07).
+- **Calm sequences hold, fights cut fast** (on the machine's cuts; the readers' additions shorten the fast ones further): shots median 3 to 12 s in the openings and the first trades (Remake 1:12-1:30: 4.8 s; 2019's
+  1 v 1: 12 s), 0.5 to 0.6 s in the duels (Remake 0.58 s) and 0.17 to 0.5 s in the finishers (Remake 0.50 s; II's knife and one-inch
+  punch 0.17 s). Every film accelerates: walk-in, first trade, the clash, the horde, the duel, the finish.
+- **Into a hit:** the shot right after a big hit (a flash 60+ over the frames before, or a dark frame) is short (median 0.4 to 1.5 s:
+  the finisher 0.38 s, the duel 1.0 s, the horde 0.83 s); the hits themselves play inside the held shots (a length-weighted figure, so
+  only a tendency: long shots hold more hits).
+
+**The bodies, frame by frame** (`tables/exchanges/_stats.json`, the readers' notes):
+- **Mostly on ones, with twos.** Of each fighter's new drawings, 54 to 97% come one frame after the last (ones), 3 to 34% after a held
+  frame (twos), under 8% after two (threes). Runs and dashes are nearest to all ones (Shinji's walk-in and sprint 94 to 97%); the slower
+  beats and holds go to twos, and **the two fighters' twos are staggered** (in the heavy-blow hold Shinji redraws on even frames, Jun on
+  odd), so the frame itself changes every frame. Rule 8 (standard frame rate) agrees: the picture is on ones; only a held body breathes
+  on twos.
+- **A hold is a redrawn hold:** in the heavy-blow hold (Remake 4:36+11 to 4:36+19) each body moves 0 to 17 px a drawing (at 1920 wide):
+  alive, not frozen.
+- **Stillness belongs to the defender, not the hero:** on the 13,841 action frames where both are in shot, the readers describe Shinji as
+  still on 16 to 31% and Jun on 15 to 33% (2019 16/23, the Remake 21/15, II 31/33): the one being attacked holds, whoever it is.
+- **The menace is a loop:** Jun's ready pose in close-up (Remake 1:07+04 to 1:09+22) repeats exactly (the reader matched the tiles at
+  37 to 41 dB PSNR).
+
+**The sound of each hit** (`method/sfx.py`, `tables/sfx-hits.csv`, crops `sound/hits/<type>/` and one sheet per type `sound/hits/
+<type>.png`; 53 hits of nine types across the three films). The masters are limited to 0 dBFS (every hit peaks there), so a hit never
+rises in level: it rises in **spectrum and shape**. Each hit is read against the score's own median spectrum around it (2.4 s): the dB
+figures are how far it stands above the score in that band, the lengths how long it stays 3 dB above. In audio.js's terms (snap: the
+2-20 kHz transient in the first 12 ms; crunch: 250 Hz-4 kHz, 12-120 ms; thump: under 120 Hz, 12-350 ms; air: the whoosh in the 150 ms
+before; modal: a ring 150-600 ms after; slap/space: 350-900 ms):
+
+| hit (n) | sound vs flash | air before | snap | crunch | thump | sub lasts | mids last | highs last | ring / space | the dip before |
+|---|---|---|---|---|---|---|---|---|---|---|
+| light clash (12) | 12 ms ahead | +5 dB | +9 | +5 | +3 | 38 ms | 156 ms | 152 ms | +5 / +5 | none to speak of |
+| kill, the horde (12) | 30 ms ahead | +4 | +7 | +4 | +3 | 100 ms | 61 ms | 168 ms | +4 / +4 | none |
+| heavy clash (8) | 48 ms ahead | +5 | +16 | +8 | +4 | 132 ms | 231 ms | 170 ms | +6 / +6 | −7 dB, ~0.5 s before |
+| land (3) | 68 ms ahead | +3 | +11 | +7 | +5 | 293 ms | 328 ms | 142 ms | +3 / +3 | −5 |
+| X-ray finisher (5) | 54 ms ahead | +7 | +15 | +8 | +6 | 299 ms | 93 ms | 189 ms | +3 / +4 | −4 |
+| first contact, body hit (4) | 13 ms ahead | +5 | +13 | +9 | +7 | 384 ms | 406 ms | 396 ms | +7 / +7 | −6 |
+| dash into contact (4) | 16 ms ahead | +5 | +22 | +10 | +8 | 416 ms | 599 ms | 272 ms | +11 / +9 | −6 |
+| one-inch punch (2) | 28 ms ahead | +10 | +28 | +8 | +8 | 855 ms | 194 ms | 264 ms | +5 / +5 | **−21 dB** |
+| leap, take-off (3) | 77 ms ahead | +2 | +1 | +2 | +5 | 55 ms | — | — | +6 / +7 | −6 |
+
+What the crops show beyond the numbers:
+- **Weight is the sub's length and the snap's height,** almost nothing else: from the light clash (snap +9, sub 38 ms) through the kill,
+  the heavy clash and the X-ray to the one-inch punch (snap +28, sub 855 ms). The crunch barely moves (+4 to +10) and centres high,
+  ~2.0 to 2.5 kHz (what rises above the score; the score fills the low mids).
+- **No hit rings.** No type carries a long tonal ring: the highs are gone in 140 to 400 ms, and the narrow peaks the ring test found are
+  the score's own tones. The clash is a short bright burst (1 to 18 kHz, ~100 to 230 ms), not a bell.
+- **A pitched whoosh leads every sword hit:** in the 150 ms before a heavy clash a tone rises from about 200 to 400 Hz and stops at the
+  contact (`sound/hits/heavy_clash.png`, all eight); light clashes carry the same arc, shorter. The dash into contact rises higher
+  (800 Hz to 2 kHz, Remake 1:13+18).
+- **The biggest blows end in a long low tone with the top emptied:** the one-inch punch (II 4:33+04) and II's X-ray finishers (2:51+04,
+  9:28+18) are a 20 ms broadband crack, then a held low tone near 100 to 160 Hz that falls slowly over 0.7 to 0.9 s, while nothing
+  above 1 kHz stands over the score for most of a second.
+- **Sound leads light,** every type: 12 ms (light clash) to 77 ms (a leap's push-off); heavy hits 48 to 68 ms, two frames ahead.
+- **The horde against the duel:** the horde's bed is 2 dB hotter (−5 against −7 dBFS) and its kills stand lower over it (snap +7
+  against the duel's +9 light and +16 heavy), one every ~18 frames against a clash every 5: in a crowd each kill is a smaller, quicker
+  sound, and the dark frame carries it.
+
+**The music** (`music/`: the cue sheets `cues-<film>.json` by landmark fingerprints against the tracks the descriptions name, in
+`music-sources/`; Demucs stems in `stems/<film>/`; Basic Pitch MIDI in `music/midi/`; the score against the picture `music/
+score-map-<film>.png`; per cue, the stems' shares `music/stems-per-cue.csv`; the tracks' tempo and key `music/sources.json`):
+- **The cues.** 2019 and the Remake: taiko under the openings (Kodō's "O-Daiko", 136 bpm, the Remake's walk-in 0:35-0:52; Wadaiko
+  Matsuriza's "Kabuki Gomen-Jyo", ~103 bpm, the first trades, Remake 0:59-1:43, 2019 0:10-1:16), then "Epic Fight Battle Music ~Metal
+  Orchestral~" (103 bpm, E minor) from the horde through the duel (Remake 2:51-4:57, 2019 2:00-4:02), then the "Red Like Roses Part II"
+  metal cover (~108 bpm, with vocals) for the finisher (Remake 4:55-5:08, 2019 4:01-4:19). II: an hour-long "Dance of the Demons" war-
+  drum loop under the stare-down and first exchange (117.5 bpm; a loop, so its positions can't be pinned), Sybrid's "Supercharger"
+  (117.5 bpm, D# minor, electronic) from the end of the flashback through the power-up, the mob and the long fall (6:16-10:05), and
+  Kevin MacLeod's "Dark Times" (A minor) under the relic scene and the credits (12:22-14:11). Stretches the fingerprints could not
+  name are listed as unidentified (the taiko under heavy effects, the aura clashes).
+- **The music is cut to the action, not the action to the music.** The Remake's horde-and-duel cue jumps inside the track about 20
+  times (film 3:34 plays the track at 2:22, 3:38 at 1:32, 3:49 at 1:43, 3:51 at 2:39 ...); II's "Supercharger" jumps a dozen times. And
+  the hits don't land on its beat: 23 to 34% of the flash and dark frames inside identified cues fall within 2 frames of a beat, which
+  is what an even spread gives (29 to 33%). Rule 6 agrees (no quantising an action to a beat); what the films add is the other half:
+  **the score is edited around the fight.**
+- **Enter, hold, leave.** The Remake's score is near silent under the walk-in (−37 to −25 dBFS, the "other" stem, the drums out) and the
+  drums come in with the first sprint (~0:57), then the score never drops under −12 dBFS through the horde and the duel (one stretch
+  holds 41 s, 3:18-4:00) and leaves after the finisher (5:33). 2019 is the same shape. **II withholds:** quiet pockets under −30 dBFS
+  through the stare-down (1:14-2:17, six of them, 1 to 11 s), the flashback, the beaten talk (10:02-11:11) and **10 s before the last
+  rush (11:28-11:38)**; its loudness range is 23 LU against 13 and 17.
+- **What the score is made of:** in the fights the drums stem holds 75 to 99% of the energy (where Demucs also puts the effects); the
+  tonal stems rise in the quieter stretches (the Remake's finisher 4:34-4:50: other 29 to 45%, vocals up to 25%). Taiko and metal-
+  orchestral percussion are the bed; melody is rare and short. The level of the score itself: −7 to −13 dBFS per cue in the fights,
+  −25 to −37 under the walk-in. dev/music can make the bed (BBC Symphony Orchestra's percussion, `fx.py`'s sub booms and braams, the
+  kits); there is no sampled taiko in it today.
+
+**Jhanzou's process.** Nothing he has written about it is findable (four searches; one scraped page claims FlipaClip and InShot,
+unverified). The films say what there is: the 2019 description lists the anime fights its choreography copied (the top of this section); the
+credits of II and the Remake show each shot's **rough beside its clean-up** (II 13:39-13:59, Remake 6:31-6:52, `keys/credits_*`):
+the roughs are a few strokes, a circle head, one line of action, limbs as single lines, **and the smear's crescent is already in the
+rough**: the effect is part of the pose from the first drawing. Other animators rough (Dillongoo, Wolf D in II); Jhanzou corrects and
+cleans up every shot and does the backgrounds, the effects and the sound edit himself ("Animation/VFX/BG & Sound editing by Jhanzou").
+
+**Not verified:** the readers' words (33 Haiku readers; spot-checked against the sheets in three sequences, not line by line); the shot
+lists outside the action sequences (the shot writers flagged 188 of 544 detected shots as possibly holding more than one, mostly titles,
+the flashback, the talk and the credits, where no frame reader corrected the cuts); the sound
+can't be separated from the score (the "above the score" reading measures what rises over it, so a quiet layer under the score is
+invisible); the thump's pitch per type (too noisy against the score's bass, not reported); the tracks' keys from the chroma (the taiko
+tracks' keys mean little); "Lance Conrad, Darkness" and "Rising Knight" (II's credits) not matched; the Basic Pitch MIDI not read note
+by note; nothing heard by ear.
+
+**Not checked (the first pass):** the 2019 film's sequences beyond the duel and the horde were read only on the 1 fps map and their numbers (it is the
 Remake's twin); II's flashback, stare-down and talk were read only on the map; nothing was listened to by ear (the sound is measured, not
 heard); the spectrograms can't separate the effects from the score (no stem separation was run), so "a short tick" describes what rises
 above the music; the camera's shift is measured on the horizon band and is noisy on flash frames; poses were read from frames, not

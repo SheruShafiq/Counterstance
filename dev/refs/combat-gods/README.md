@@ -12,7 +12,7 @@ our characters and look, move, feel and sound anything like them."
 
 Kept here the same pass they were named (AGENTS §4: references above all), through Git LFS.
 
-**Studied 2026-10-17:** `docs/RESEARCH.md`, "Jhanzou's Combat Gods, the north star" (what they are, the six readings, the sixteen
+**Studied 2026-10-17, then frame by frame the same evening (part 8 of the section):** `docs/RESEARCH.md`, "Jhanzou's Combat Gods, the north star" (what they are, the six readings, the sixteen
 standards). They are hand-drawn 2D (rough pencil, then clean-up), the Remake the 2019 film redrawn; the 2019 description lists the
 sakuga cuts the choreography was copied from.
 
@@ -23,4 +23,12 @@ sakuga cuts the choreography was copied from.
 | `sheets/overview/` | one frame a second of each whole film, the map |
 | `keys/` | full-size key frames named by their timestamp; `*_every-frame.jpg`, every frame of a heavy-blow cycle and a light string; `_bodies-and-runs.jpg`, `_hits-and-light.jpg`, `_credits.jpg` |
 | `sound/` | spectrograms with the level and the flash frames under them |
+| `frames/<film>/<mm-ss>.jpg` | every frame: one sheet per second, its 24 frames 6 x 4, labelled `m:ss+ff` (1,714 sheets) |
+| `tables/` | `frames-<film>.csv` every frame measured; `shots-<film>.csv` and `cuts-corrected-<film>.csv` the shot lists; `exchanges/` every frame of 25 action sequences; `sfx-hits.csv` 53 hits layer by layer |
+| `shots/` | every detected shot's first, middle and last frame, 12 shots a sheet |
+| `agents/` | the 33 frame readers' notes (one row per frame) and the 3 shot writers' descriptions; `INSTRUCTIONS.md` what they were told |
+| `sound/hits/` | per hit, a crop of what rises above the score; one sheet per hit type |
+| `stems/<film>/` | Demucs's four stems of each film |
+| `music/` | the cue sheets, the score against the picture (`score-map-<film>.png`), the stems per cue, Basic Pitch MIDI |
+| `music-sources/` | the tracks the YouTube descriptions name, for the cue sheets |
 | `method/` | the scripts that made all of it (run from the repo root with `dev/.venv/bin/python -I`; scratch paths at their tops) |
