@@ -416,6 +416,7 @@ const Sound = (() => {
     if (started && !muted) watch();
     if (toCut.length && !(ctx.currentTime - (ctx.__swept || 0) < 0.25)) sweep(ctx, ctx.currentTime);
     if (!playing) { lowT = lpT = 0; return; }
+    cgLead();
     lowT = duck.gain.value < 0.5 ? lowT + dt : 0; lpT = !quietOk && worldLP.frequency.value < 5000 ? lpT + dt : 0;
     if (lowT > 1.5 || lpT > 4) { restoreMix(); lowT = lpT = 0; }
   }
@@ -616,7 +617,7 @@ const Sound = (() => {
     sub({ t, f: 70, f2: 30, d: 0.6, gain: 0.6, dest: d });
   }
   function killConfirm({ pan = 0 } = {}) { // every kill: a short shing and a low drop, the world ducking under it
-    if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; const d = out('sfx', pan);
+    if (!ok()) return; const t = now(); if (t - lastKC < 0.12) return; lastKC = t; if (cgOn()) return cgKill({ pan }); const d = out('sfx', pan);
     noise({ t, a: 0.001, d: 0.06, gain: 0.3, dest: d, filter: 'bandpass', f: 3200, q: 4 }); sub({ t, f: 80, f2: 28, d: 0.4, gain: 0.35, dest: d });
     duckWorld(0.5, 0.04, 0.15);
   }
@@ -1125,6 +1126,7 @@ const Sound = (() => {
   }
   function block({ pan = 0, heavy = false }) {
     if (!ok()) return;
+    if (cgOn()) return cgClash({ pan, heavy });
     const t = now(); const d = out('sfx', pan);
     ring({ f: 520, t, gain: 0.25, d: 0.35, dest: d, verbAmt: 0.2, partials: [1, 1.9, 3.1] });
     noise({ buf: brown, t, a: 0.002, d: heavy ? 0.4 : 0.15, gain: heavy ? 0.9 : 0.5, dest: d, filter: 'lowpass', f: 500 });
@@ -1191,6 +1193,7 @@ const Sound = (() => {
   // ── hurt ────────────────────────────────────────────────────────────────────
   function hurt({ pan = 0, big = false }) {
     if (!ok()) return;
+    if (cgOn()) { cgBody({ pan, big }); muffle(420, 0.02); setTimeout(() => unmuffle(0.6), 180); return; }
     const t = now(); const d = out('sfx', pan);
     noise({ buf: brown, t, d: 0.3, gain: 1, dest: d, filter: 'lowpass', f: 700, f2: 120, shaper: softCurve });
     tone({ type: 'sawtooth', f: 90, f2: 40, t, a: 0.002, d: 0.22, gain: 0.25, dest: d });
@@ -1830,6 +1833,87 @@ const Sound = (() => {
     noise({ buf: pink, t, a: 0.03, d, gain, dest, filter: 'bandpass', f, f2: f * 0.5, q: 0.8, fTime: d, shaper: softCurve });
     crackle({ t: t + 0.02, d: d * 0.9, n: Math.round(d * 40), gain: gain * 0.7, dest });
   }
+
+  // ── Combat Gods hits (CS-050, CS-222, 2026-10-17; RESEARCH "Jhanzou's Combat Gods" part 8, dev/refs/combat-gods/tables/sfx-hits.csv) ──
+  // Try options → Both → "Combat Gods hits", B. The films' 53 hits read against their score: weight is the sub's length and the snap's
+  // height, almost nothing else (a light clash 38 ms of sub and a snap +9 dB, a heavy 130-300 ms and +16, the one-inch punch 855 ms and
+  // +28); no hit rings (the highs gone in 140-400 ms; the clash a short bright burst, not a bell); a pitched whoosh rising ~200 to 400 Hz
+  // in the 150 ms before a heavy, stopped dead at the contact; the score dipping before it (-7 dB, -21 before the one-inch); the crunch
+  // centred high, 2-2.5 kHz. Everything lands on the contact: nothing waits for the freeze to end. Classic (A) is untouched (rule 12);
+  // the parry's Ashina ring is the parry's (rule 3). CG_DB: the level trim against Classic, measured (the commit has the numbers). No rooftops send:
+  // the rooftops' tail held every hit's lows for a second (a light cut measured 0.98 s of lows with it, 0.07 s without)
+  const CG_DB = { light: 2.4, heavy: -2.9, fin: -5.4, clash: -7.6, clashH: -6.5, kill: 1.3, body: -4.4 }, CG_K = { lead: 1 };
+  function cgBus(pan, drive, db, world = false) { const was = trimDb; trimDb = db; try { return bus2(pan, { drive, space: 0, world, comp: false }); } finally { trimDb = was; } } // (the trim after the drive, which flattens any gain set before it; no compressor: it clamped the snap and, letting go over 90 ms, pumped the held sub up after it)
+  const cgOn = () => typeof Variant !== 'undefined' && Variant.is('cgHits', 'B');
+  let cgAt = -1, cgW = null; const cgN = { hit: 0, clash: 0, kill: 0, body: 0, dip: 0, lead: 0 }, cgSeen = new WeakSet(), cgDipped = new WeakSet(); // (the attacks already led, kept here: nothing written onto the game's state)
+  function cgSub({ t, d, f = 52, gain = 0.6, dest, fall = 1 }) { // the sub, as long as the blow is heavy: a knock dropping to its note in 10 ms, held, gone at d
+    const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * 2.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.01); if (fall !== 1) o.frequency.exponentialRampToValueAtTime(f * fall, t + d);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.006); g.gain.setValueAtTime(gain, t + Math.max(0.007, d * 0.55)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02); // (no shaper of its own: a saturated sub measured 10 LU louder than the whole Classic hit and swelled for 150 ms; the bus's drive is enough)
+  }
+  function cgBurst({ t, d = 0.15, gain = 0.4, dest, f = 2300 }) { // a clash's top: a short bright burst, 1 to 18 kHz, no tone in it
+    noise({ t, a: 0.0003, d, gain, dest, filter: 'highpass', f: 1000, q: 0.5 });
+    noise({ t, a: 0.0003, d: d * 0.5, gain: gain * 0.9, dest, filter: 'bandpass', f, q: 0.9, shaper: hardCurve });
+  }
+  function cgWhoosh(t, d, k) { // the whoosh leading a heavy: narrow bands of air rising 200 to 400 Hz (and two above it), cut dead at the contact
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(k * CG_K.lead, t + d); g.gain.setValueAtTime(k * CG_K.lead, t + d); g.gain.linearRampToValueAtTime(0.0001, t + d + 0.004); g.connect(out('sfx', 0));
+    for (const [m, q, lv] of [[1, 6, 13], [2, 4, 5.5], [5, 1.4, 1.5]]) {
+      const s = ctx.createBufferSource(); s.buffer = pink; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.setValueAtTime(200 * m, t); bp.frequency.exponentialRampToValueAtTime(400 * m, t + d);
+      const lg = ctx.createGain(); lg.gain.value = lv; s.connect(bp); bp.connect(lg); lg.connect(g); s.start(t, crand(0, 1.5)); s.stop(t + d + 0.05);
+    }
+    return g;
+  }
+  function cgDuck(db, hold) { // the score and the world dip under a heavy on its way in (the music bus and the world bus; never the effects)
+    if (!ctx || realSfx) return; if (bakeCap) { bakeCap.unsafe = true; return; } const t = now(), k = Math.pow(10, db / 20);
+    for (const p of [world.gain, musicBus && musicBus.gain]) { if (!p) continue; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(k, t + 0.05); p.setValueAtTime(k, t + hold); p.linearRampToValueAtTime(1, t + hold + 0.03); }
+  }
+  function cgContact(t) { // the blow lands: the whoosh stops dead, the dip comes back up with it
+    if (cgW && t - cgW.t < 0.4) { const p = cgW.g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else { p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); } p.linearRampToValueAtTime(0.0001, t + 0.004); cgW = null; }
+    if (realSfx || bakeCap) return; for (const p of [world.gain, musicBus && musicBus.gain]) { if (!p || p.value > 0.98) continue; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(1, t + 0.012); }
+  }
+  function cgLead() { // each frame (guard): a heavy cut on its way in dips the score at once, and its whoosh starts 150 ms before the blade can land
+    if (!cgOn() || typeof Player === 'undefined') return;
+    for (const P of [Player, typeof Partner !== 'undefined' && Partner]) {
+      const at = P && P.state === 'attack' && P.attack, def = at && at.def; if (!def || !def.active || cgSeen.has(at)) continue;
+      const pw = def.power || 1, rate = P.hero === 'vee' ? 0.62 : 1, left = Math.max(0, def.active[0] - at.t) / rate; if (pw < 1.5) { cgSeen.add(at); continue; }
+      if (!cgDipped.has(at) && left > 0.05) { cgDipped.add(at); cgN.dip++; cgDuck(pw >= 2.2 ? -21 : -7, Math.min(0.6, left + 0.12)); }
+      if (left <= 0.15) { cgSeen.add(at); cgN.lead++; const t = now(); cgW = { g: cgWhoosh(t, Math.max(0.08, left + 0.08), pw >= 2.2 ? 0.5 : 0.35), t }; } // (on past the window's start: the blade lands when it reaches them, and the contact cuts it)
+    }
+  }
+  function cgHit({ pan = 0, power = 1, seq = 0, cut = 0 } = {}) { // a blade (or a boot) into a body, by its weight
+    const t = now() + seq * 0.014, w = clamp((power - 1) / 1.0, 0, 1), fin = power >= 2.2, g = seq ? 0.55 : 1, v = CUT_VOICE[cut % 5], B = cgBus(pan, 0.8 + 0.6 * w, fin ? CG_DB.fin : CG_DB.light + (CG_DB.heavy - CG_DB.light) * w);
+    cgAt = t; cgContact(t); cgN.hit++;
+    if (fin) { // the one-inch punch: a 20 ms crack, then a held low tone falling slowly for most of a second, the top emptied
+      snap({ t, gain: 2.4 * g, dest: B, bright: 1.6 }); noise({ t, a: 0.0002, d: 0.02, gain: 0.9 * g, dest: B, filter: 'highpass', f: 900, q: 0.5 }); crunch({ t, f: 2200 * v, d: 0.03, gain: 0.45 * g, dest: B });
+      modal({ t: t + 0.002, mat: 'body', pitch: crand(0.8, 1), gain: 0.5 * g, dest: B }); cgSub({ t, d: 0.855, f: 150, fall: 0.68, gain: 0.05 * g, dest: B }); cgSub({ t, d: 0.4, f: 46, gain: 0.05 * g, dest: B }); return;
+    }
+    snap({ t, gain: (0.7 + 1.4 * w) * g, dest: B, bright: 1 + 0.5 * w }); // (the snap's height is the weight: +9 dB over the score for a light cut, +16 for a heavy)
+    crunch({ t, f: (2000 + 400 * w) * v, d: 0.035 + 0.06 * w, gain: 0.45 * g, dest: B }); // (the crunch barely moves with weight: +4 to +10)
+    modal({ t: t + 0.002, mat: 'body', pitch: crand(0.85, 1.15), gain: 0.35 * g, dest: B }); // flesh, barely ringing
+    noise({ t, a: 0.0005, d: 0.14 + 0.05 * w, gain: 0.16 * g, dest: B, filter: 'highpass', f: 3000, q: 0.5 }); // the top, gone in ~150 ms
+    cgSub({ t, d: 0.038 + 0.262 * w, f: 54 - 8 * w, gain: (0.16 - 0.1 * w) * g, dest: B }); // (long, not loud: held at full it filled the loudness window and every trim took the snap down with it)
+  }
+  function cgClash({ pan = 0, heavy = false, n = 0, world = false } = {}) { // steel on steel: a snap, a bright burst, a sub as long as the weight; higher each time they block (they're counting)
+    const t = now(), g = 1, B = cgBus(pan, 1, heavy ? CG_DB.clashH : CG_DB.clash, world); cgAt = t; cgContact(t); cgN.clash++;
+    snap({ t, gain: (heavy ? 2 : 1.1) * g, dest: B, bright: 1.5 });
+    cgBurst({ t, d: heavy ? 0.22 : 0.13, gain: (heavy ? 0.45 : 0.32) * g, dest: B, f: 2300 * Math.pow(1.08, Math.min(6, n)) });
+    crunch({ t, f: 2200 * Math.pow(1.08, Math.min(6, n)), d: heavy ? 0.09 : 0.04, gain: 0.3 * g, dest: B });
+    cgSub({ t, d: heavy ? 0.25 : 0.038, f: heavy ? 48 : 56, gain: (heavy ? 0.07 : 0.15) * g, dest: B });
+  }
+  function cgKill({ pan = 0 } = {}) { // a kill in a crowd: a smaller, quicker sound (the dark frame carries it)
+    const t = now(), g = 1, B = cgBus(pan, 0.8, CG_DB.kill); cgN.kill++;
+    snap({ t, gain: 0.9 * g, dest: B, bright: 1.2 }); crunch({ t, f: 2000, d: 0.03, gain: 0.25 * g, dest: B });
+    noise({ t, a: 0.0005, d: 0.17, gain: 0.13 * g, dest: B, filter: 'highpass', f: 3000, q: 0.5 }); cgSub({ t, d: 0.1, f: 48, gain: 0.15 * g, dest: B });
+    duckWorld(0.6, 0.03, 0.12);
+  }
+  function cgBody({ pan = 0, big = false } = {}) { // you, hit: first contact, the fullest of the body hits (sub ~380 ms, every band held), no ear-ring
+    const t = now(), g = 1, B = cgBus(pan, 1.2, CG_DB.body); cgContact(t); cgN.body++;
+    snap({ t, gain: 1.6 * g, dest: B, bright: 1.3 }); crunch({ t, f: 1600, d: 0.12, gain: 0.45 * g, dest: B }); modal({ t: t + 0.002, mat: 'body', pitch: crand(0.8, 1), gain: 0.6 * g, dest: B });
+    noise({ t, a: 0.0005, d: 0.4, gain: 0.1 * g, dest: B, filter: 'highpass', f: 2500, q: 0.5 }); cgSub({ t, d: big ? 0.5 : 0.384, f: 50, gain: 0.07 * g, dest: B });
+  }
+  const CG_SAY = { hit: cgHit, wheelHit: cgHit };
+  const CG_FN = { enemyBlock: (o) => cgClash({ pan: o.pan, n: o.n, world: true }), // (their blade on yours, in the world's bus as Classic's is)
+    enemyHit: () => now() - cgAt < 0.06 || (typeof Player !== 'undefined' && Player.state === 'attack') };
 
   // ── charge level 3, every beat its own (CS-155, built from the kit above) ──
   function elimBlink(step = 0) { // displaced air: a tear that rises and is cut dead, the pop of the space closing, a cyan fizz
@@ -2584,7 +2668,7 @@ const Sound = (() => {
     drag.lp.frequency.setTargetAtTime(1800 + 4200 * k, t, 0.05); deepN.bladeDrag = (deepN.bladeDrag || 0) + 1;
   }
   function say(name, o = {}) {
-    if (!ok()) return; if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
+    if (!ok()) return; if (CG_SAY[name] && cgOn()) return CG_SAY[name](o); if (name === 'bladeDrag') return dragTick(o); if (deepPlay(name, o)) return; const e = SFX[name]; if (!e) return; const classic = !OWN.has(name);
     if (name in HOT && !baking()) return hot(name, classic ? 'c' : 'n', o, HOT[name]);
     if (classic) return e[0](o);
     trimDb = TRIM[name] || 0; wetK = Settings.get('sfxSpace'); try { e[1](o); } finally { trimDb = 0; wetK = 1; }
@@ -2592,7 +2676,7 @@ const Sound = (() => {
   // the plain calls a fight makes many times a second (the enemy's own hit, death, block, swing), through the same door
   const HOT_FN = { enemyHit: 0, enemyDeath: 0, enemyBlock: (o) => ({ n: Math.min(6, o.n || 0) }), enemySwing: (o) => ({ heavy: !!o.heavy }) };
   const HOT_FN_SRC = {};
-  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
+  function hotFn(name, fn) { HOT_FN_SRC[name] = fn; const norm = HOT_FN[name]; return function (o = {}) { if (!ok()) return; if (CG_FN[name] && cgOn() && CG_FN[name](o || {}) !== false) return; if (deepPlay(name, o || {})) return; if (baking()) return fn(o); return hot(name, 'f', o || {}, norm); }; }
   // Baked ahead (Clyde chosen, a fight starting), so even the first shots are cheap. Resolves when the queue is empty.
   function prebake(names) {
     if (!ctx || ctx instanceof OfflineAudioContext || Settings.get('bakeSfx') === false) return Promise.resolve();
@@ -2620,7 +2704,7 @@ const Sound = (() => {
     now, out, env, tone, noise, ring, sub, crack, chirp, tail, crackle, flange, jet, swell, explode, scrape, steelRing, cut, distCurve, makeNoise, bus, modal, thump, snap, crunch, grit, air, slap, roar, MAT, bus2, roof, swish, cloth, gas, scuff, vary, SFX,
     get ok() { return ok; }, get ctx() { return ctx; }, get white() { return white; }, get pink() { return pink; }, get brown() { return brown; },
     get hardCurve() { return hardCurve; }, get softCurve() { return softCurve; }, get sfx() { return sfx; }, get world() { return world; }, get verbSend() { return verbSend; },
-    RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM,
+    RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM, cgWhoosh, cgSub,
   };
   let musicBus = null;
   function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
@@ -2643,6 +2727,6 @@ const Sound = (() => {
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
-    say, get SFX() { return SFX; },
+    say, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
   };
 })();

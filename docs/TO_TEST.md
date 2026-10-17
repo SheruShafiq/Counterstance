@@ -4,6 +4,20 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
+
+On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched).
+B is the films' recipe: weight as the sub's length and the snap's height (a light cut ~70 ms of lows, the launcher 250, the finisher's
+crack then a low tone held ~0.7 s), no ring on any hit (Classic's heavy cuts ring for a second), a heavy cut's whoosh rising into the
+contact with the music and the world dipping under it from the moment it starts (−7 dB; −21 before a finisher), everything on the contact.
+As loud as Classic, cut by cut (within 1.5 LU: the films' hits rise 0 to 2 LU over their score; weight is shape, not level). Checked by
+script: A never runs the new path; B plays each hit, dips and leads the launcher before its blade lands (the check "Combat Gods hits").
+**Not checked:** in a real fight beside the music; on the phone; co-op (the lead follows your hero, and your partner's if their attack is
+known here); a light cut's sound still lands with its flash, not the films' 12 ms ahead (the flash is fx.js's).
+- [ ] **A string into the launcher, then the finisher:** heavier as it goes, by its body and not its volume?
+- [ ] **The whoosh and the dip** before a launcher or a finisher: do you feel it coming, or is the music dropping out a distraction?
+- [ ] **Guarded cuts and your own guard** (a short bright clash, no clank): still telling you they're counting (it rises each block)?
+
 ## The phone, after her iPhone session (2026-10-17; CS-119, CS-222, FB-943 to FB-954)
 
 Live on the site (fixes to what she found, no flag), on the iPhone held sideways. Checked by script: the layout check at seven phone sizes
@@ -31,10 +45,6 @@ _eyes_vs_film.png. **Not checked:** the phone's frame time; in a real fight (the
 - [ ] **Do they say anything?** Turn to face the camera in the Playground, summon a few, charge, take a hit, Counter. Which expressions read?
 - [ ] **The streak** in a fight: the films' glint, or a line too many? It is what finds a head from the play camera; the shapes alone are a few pixels.
 - [ ] **White or Combat mode red?**
-- [ ] **Anime's four** (2026-10-18, bigger eyes too; sheet dev/refs/eye/2026-10-18_eyes_anime_four.png): the eyes **lead the look** (they slide to the
-  nearest enemy, or into a turn, before the head; idle, a glance now and then); **light trails** behind them at speed in a fight; a **star glint**
-  the moment the Counter starts; **shock** (two trembling pinpoints) when a hit breaks your Counter's charge or takes a big bite; **dark** (all
-  but out) while you charge the Counter, then the glint and the glare. Which of the four earn their place?
 
 ## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
 
