@@ -29,3 +29,6 @@ Kept by dev/tools/preserve.mjs from each machine's transcripts; `--links` downlo
 - file /Users/sheru/Downloads/How The Solar System Moves In Space 🤯.mp4 · still here on mac-3.home
 - file /Users/sheru/Downloads/How The Solar System Moves through Space.mp4 · still here on mac-3.home
 - https://x.com/geodraws_art/status/2111106847302455602 · 2026-10-16 17:07 · 8108008d · I found this clip on twitter to learn fx https://x.com/geodraws_art/status/2111106847302455602
+- https://www.youtube.com/watch?v=X2Cv8DbygpA · 2026-10-17 00:19 · b3393e5b · Figured the whole moonlight business out, back to our Counterstance project. Don't continue anything yet, but whenever we do continue, I hav
+- https://www.youtube.com/watch?v=axyvgpBNkpg · 2026-10-17 00:19 · b3393e5b · Figured the whole moonlight business out, back to our Counterstance project. Don't continue anything yet, but whenever we do continue, I hav
+- https://www.youtube.com/watch?v=d_qGO4GrbQM · 2026-10-17 00:19 · b3393e5b · Figured the whole moonlight business out, back to our Counterstance project. Don't continue anything yet, but whenever we do continue, I hav
