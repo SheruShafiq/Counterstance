@@ -10,6 +10,13 @@ feel and sound anything like them." Read beside their verdict on the last animat
 ... Her arms are all over the place, legs look ridiculous her posture looks awkward and goofy ... I want a badass samurai, ninja, katana
 badass girly. Slick, clean, always effortlessly cool."
 
+The user again that evening, asked which moments stand out: "All of them. The guy, who made these. Is what I wish I could be. Much like
+him i always have extremely cool combat moves ideas in my head, but I am unable to verbalise them and I don't have the skill to animate
+them either... These videos, the fx work, the animation, the pacing, the animation timing... is the closest thing to what's brewing in my
+head all the time. And I just wish somehow, I pray to god, you can understand it too, and hopefully we can create some semblance of it in
+our game." **Part 9 is for that: a name for every beat in the films, so a move can be said out loud and built** (the short version:
+`docs/COMBAT_GODS_VOCABULARY.md`).
+
 **The films** (`dev/refs/combat-gods/`, Git LFS; the YouTube descriptions in `descriptions.txt`): *Combat gods* (2019-06-06, 6:08, 56 M
 views), *Combat gods II* (2022-12-17, 14:24), *Combat gods REMAKE* (2026-10-16, 8:00), all 1080p24. Two flat-coloured fighters, Shinji
 (yellow, cyan eyes) and Jun (dark red, white or orange eyes), on a dusk beach under a dark sky. **What they are, corrected:** hand-drawn 2D,
@@ -324,6 +331,179 @@ can't be separated from the score (the "above the score" reading measures what r
 invisible); the thump's pitch per type (too noisy against the score's bass, not reported); the tracks' keys from the chroma (the taiko
 tracks' keys mean little); "Lance Conrad, Darkness" and "Rising Knight" (II's credits) not matched; the Basic Pitch MIDI not read note
 by note; nothing heard by ear.
+
+### 9. The vocabulary: a name for every beat (2026-10-17, night)
+
+The user cannot put the moves in their head into words ("I am unable to verbalise them"); this part gives them the words. Every beat
+below recurs in the films; each has a plain name to say out loud, what the body does frame by frame, how long, what the camera does,
+what the sound does, where to see it, and the Counterstance move nearest to it (✔ already ours in some form; ⚠ ours differs; none).
+**Say them in order and a session can build it:** "a Heavy into the Sink, then the Two-Frame Dash and a Slaughter Pass, Dark Frame on
+each kill". The short list the user can read on its own: `docs/COMBAT_GODS_VOCABULARY.md`.
+**Where:** R = the Remake, II = Combat Gods II, 19 = the 2019 film; `R 4:36+06` is minute 4, second 36, frame 6, and its sheet is
+`dev/refs/combat-gods/frames/remake-2026/04-36.jpg` (II: `frames/ii-2022/`, 19: `frames/2019/`). Sound rows refer to part 8's table.
+
+**Stillness and the stand-off**
+1. **The Far Stand-off.** Both fighters tiny at the two edges of an extreme wide; nothing moves for 18 to 24 frames; then both vanish
+   toward the middle. Camera: extreme wide, locked, the fighters a few per cent of the frame. Sound: the score alone. See R 4:10+06 to
+   4:10+23, 19 3:17+04, II 2:09 to 2:13. Nearest: none (a fight's or a boss's opening).
+2. **The Stance-up.** The enemy settles into his stance early (about 12 frames, II 2:14+06 to 2:14+12) and holds; the hero stays
+   upright, arms down, until the last moment, then drops into stance in about 10 frames (II 2:18+14 to 2:19+01); cut to a held close
+   insert of the stance (24 frames and more, II 2:19+02). Sound: the score low. Nearest: Vee's calm idle into her guard (none exact).
+3. **The Eye Glint.** Extreme close on the eyes: two glowing slits, a horizontal lens streak across them for 1 to 2 frames; held 1 to
+   4 s; often left on a dark frame. See R 0:45 to 0:48 (Jun), R 1:12+04 (Shinji), II 1:10. Sound: the score or a drone. Nearest: none.
+4. **The Fist Close.** Insert: a hand closes into a fist, held; in II it then glows gold. See R 0:41 to 0:44, II 2:04 to 2:06, II 6:51
+   to 6:55. Nearest: the Counter's charge (the gather).
+5. **The Menace Loop.** A ready pose in close-up, the arms circling, one 12-frame cycle played six times. See R 1:07+04 to 1:09+22.
+   Nearest: an enemy's idle (none).
+6. **The Kunai Twirl.** Insert: the knife spun round the finger ring, flipped and caught, two glints, 16 frames, ending in a reverse
+   grip. See R 2:09+02 to 2:09+18. Nearest: Vee's idle ladder (her dance) ✔ in spirit.
+7. **The Slow Draw.** Close: the hand on the hilt, the blade drawn over about 1 s with sparks running along it and a flash at the last
+   inch, then the eyes. See R 4:08+12 to 4:09+22. Nearest: Vee's draw from the sheath; the Release crouch ✔.
+8. **The Kata.** On a black ground the blade spun round the body in white crescents for 14 frames, ending in the iai pose (the blade
+   level at the face, 4 frames still), then a white frame and the slaughter. See II 9:04+16 to 9:05+12. Nearest: a Counter's wind-up.
+9. **The Flare-up.** The world drops to black, a pillar of light falls on each fighter (1 frame), it becomes a flame aura (white on Jun,
+   cyan on Shinji) held about 40 frames, then fades over 9. See R 2:29+05 to 2:30+23, 19 1:39. Nearest: the Counter's charge, which
+   wears the Counter's colours ✔.
+10. **The Floating Kanji Kata.** A slow kata while characters appear around the fighter one by one (拳 力 術 狼), then fade as he
+    settles into a claw stance; a red pulse runs over the body on the first frame. See R 4:55+09 to 4:56+06. Nearest: the Counter's
+    charge.
+
+**Moving**
+11. **The Line Sprint.** One straight line from the back foot to the head, about 40° above the ground, the front knee high, a forearm
+    across the face; a stride every 6 frames; drawn on ones. Camera: tracks side-on, pushes in as he comes. Sound: in the Remake the
+    drums enter with it (~0:57). See R 1:10+00 to 1:10+22, 19 0:22. Nearest: Vee's sprint (veemove.js, the 58° line) ✔.
+12. **The Arms-Back Dash.** Leaning about 50°, the arms straight back (or one forward), the legs long. See R 1:00+18 to 1:02+10 (Jun).
+    Nearest: Vee's charged sprint and the rush ✔.
+13. **The Rudder Run.** Running with the sword low behind, the blade continuing the body's line (trailing to the ground at a run,
+    straight back at a sprint), the sword arm long, the other hand at the chest. See R 4:01+20, R 4:06+00 to 4:07+20. Nearest: Vee's
+    armed run and sprint ✔.
+14. **The Run-Through.** A cut taken mid-sprint without stopping: a crescent across the body (2 frames), a flash (1), and 4 frames later
+    the blade is back in the Rudder. See R 4:07+04 to 4:07+14. Nearest: the dash-slash ✔.
+15. **The Two-Frame Dash.** From stillness, 2 frames of a coloured streak (cyan) and a white frame: they have crossed and stand in
+    their after-poses. Sound: dash row (a rising whoosh, then a bright burst and a sub of ~0.4 s). See R 4:11+00 to 4:11+06, R 1:13+18
+    to 1:13+22, 19 3:18+02. Nearest: the dash, the level 1 pass-through slash ✔.
+16. **The Afterimage Step.** The body leaves 3 to 5 teal copies for 2 to 4 frames as it steps in. See II 2:43+22, 19 3:03 to 3:05.
+    Nearest: the wheel's afterimages ✔.
+17. **The Flash Barrage.** The hero is only a cyan beam crossing the screen on alternate frames (the world tinted teal on those frames);
+    on the frames between, the victim jerks into a new struck pose, juggled across the frame, a hit every 2 frames; now and then one
+    dark-red frame shows the hero mid-hit in afterimages. See R 5:06+09 to 5:07+23, R 5:14+09 to 5:14+15. Nearest: Thunderclap and
+    Flash ✔; the level 1 chain ✔.
+18. **The Leap-Tuck.** Up in a tight ball, knees to chest, arms folded; the long pose saved for the landing. Sound: leap row (no
+    crack; a low swell after the push-off, 77 ms before the frame). See II 2:40+06 to 2:40+16, R 3:22+04. Nearest: the jump ✔.
+19. **The Slam.** Driven into the ground: an orange fireball at the contact (2 frames), one dark frame, then a tall brown dust column
+    that hangs about 2 s while the fighters reappear in it. Sound: land row (snap +11 dB, sub ~0.3 s). See R 4:29+12 to 4:31+00,
+    19 3:36. Nearest: the dive's superhero landing ✔.
+20. **The Cartwheel Recovery.** Kicked into the air, the body turns over, lands on one hand, then the feet, into a crouch (6 to 8
+    frames). See R 1:16+15 to 1:16+21. Nearest: none (Vee has no air recovery).
+
+**Hand to hand**
+21. **The Trap.** Close waist-up trade: the defender's torso and head hold one line; forearm turns and an open palm deflect; the
+    counter is a straight arm from a square shoulder; a move every 4 to 6 frames. See R 1:21+10 to 1:23+02. Nearest: the parry and the
+    deflect in the right hand ✔.
+22. **The Ring Block.** A block marked by a thin ring at the contact and the frame dimming for 2 to 3 frames. See R 1:20+06.
+    Nearest: the parry's lights out ✔ (ours is longer and deeper).
+23. **The Launch Kick.** A rising kick sends the enemy up past horizontal in 3 frames; he tumbles (then the Cartwheel Recovery). See
+    R 1:16+13 to 1:16+15. Nearest: the rising cut (the launcher) ✔; Clyde's boot.
+24. **The Lock.** Forearms crossed and pressed, both leaning in, held 13 frames and more with a tremor, speed lines and the eyes lit.
+    See R 2:31+11 to 2:31+23. Nearest: none (a bind).
+25. **The Dome Flurry.** Point-blank trading inside a dust dome: a contact every 3 frames, each a pale ring, a dust ring on the ground
+    and the frame warming; it ends on one white-silhouette frame and one smear frame. See R 2:34+03 to 2:35+11, R 2:38+03 to 2:38+23.
+    Nearest: the wheel's storm of cuts (12 hits 0.04 s apart) ✔.
+26. **The Disarm.** Inside the knife's arc: each slash a thin crescent; the hero steps in and catches the arm; the two lock in a warm
+    glow for about 16 frames. See R 2:10+10 to 2:11+17. Nearest: the parry, then the deflect ✔.
+27. **The Catch.** A blade caught bare-handed: the camera runs along the blade (8 frames), a speed-line close of the hero, a white frame,
+    then the catch held 14 frames, the body glowing gold, sparks drifting, the enemy's blade dead still. See R 4:44+04 to 4:45+20.
+    Nearest: the parry (Clyde's on the forearm) ✔; the Wall.
+28. **The Palm Burst.** A palm strike throws a flat white cel-smoke cloud sideways for 6 to 8 frames; the enemy flies back. See
+    R 4:46+06 to 4:46+20, II 8:42 to 8:43. Nearest: Clyde's boot (the throw), none exact.
+29. **The One-Inch Punch.** Fingers on the chest curl into a fist (6 frames) and hold (8); the Triple Strobe (3); the Name Card
+    (~1.5 s); the fist held on the chest 31 frames in near silence; the push (2 frames); a ripple rings out over the body (6); a Negative
+    (1); the rings burst (3) and spiral back to a point (29); a White-Out; the victim blown away in one held pose for 34 frames while
+    dust rings spread. Sound: the Hush (−10 to −50 dBFS over 1.3 s), then the Boom (sub ~0.85 s, the highs carved out). See II 4:26 to
+    4:34. Nearest: Clyde's point-blank blast in shape; as a whole, none (a Counter form).
+30. **The Fist Into Camera.** A screaming close-up with radial speed lines, the fist pulled back, then punched into the lens: the frame
+    filled by a yellow smear for 3 frames. See R 5:14+16 to 5:14+23. Nearest: none (a composed shot, rule 5 allows it).
+
+**Sword**
+31. **The Crescent.** The swing drawn as one solid white crescent from the hilt, brightest at the tip edge, for 1 to 3 frames; the blade
+    drawn at its end. See R 4:02+06. Nearest: `FX.crescent` ⚠ (it lives 0.32 s).
+32. **The White-Out Trade.** Light clashes in a side-on wide every 4 to 8 frames (median 5): each a 1 to 2 frame bloom, a 2 to 3 frame
+    ring, sparks drifting 6 to 10 frames; the camera changes framing inside a bloom. Sound: the Tick. See R 4:12+14 to 4:25+00, 19 3:19 to
+    3:25. Nearest: the parry chain and the Wall ✔.
+33. **The Heavy.** The attacker's Recoil Cock, a 2-frame shoulder coil, the strike as a White-Out (1 frame), bloom and ring (1), ring
+    and sparks (1), already in the follow-through; one every 14 frames. Sound: the Rise-in, then the heavy clash row (snap +16 dB, sub
+    ~130 ms), with the Inhale before. See R 4:36+06 to 4:37+13 (every frame: `keys/remake-2026_4m36s06_heavy-blow-cycle_every-frame.jpg`).
+    Nearest: the heavy parry ✔.
+34. **The Recoil Cock.** After a clash the blade bounces up as one crescent (1 frame) and is held cocked over the shoulder, point back,
+    8 frames nearly still. See R 4:36+08 to 4:36+19. Nearest: none (our recoils spring back).
+35. **The Sink.** Each Heavy drives the defender a level lower: standing, one knee, both knees, flat. See R 4:36+06 to 4:39+08.
+    Nearest: none ⚠ (our parry's posture doesn't sink).
+36. **The Void Clash.** They leap, and the world turns near black with vertical streaks; every clash is white on black (crescents,
+    rings, spikes); 2.6 s. See R 4:25+20 to 4:29+08. Nearest: air combat (the wheel) with the parry's darkness ✔: exactly our look.
+37. **The Kunai Tink.** Thrown blades knocked away one by one: each a tiny four-point white star, a thin ring and a line; the thrower
+    tiny in a tilted dark frame. See II 4:21+08 to 4:22+04, R 4:30+16 to 4:31+20. Nearest: the parry against projectiles ✔.
+38. **The Slaughter Pass.** The hero cuts through a group: White-Outs, then a Red Frame of white silhouettes held 20 frames (settling),
+    then the wide: bodies falling, blood, the hero already past in a low lunge, the blade straight back. See R 4:00+00 to 4:01+18.
+    Nearest: the level 1 chain (they find out at the end, all at once) ✔.
+39. **The Spin Ring.** One spin, a white ring round the body held 3 frames, then a white explosion. See II 4:23+12 to 4:23+20. Nearest:
+    the wheel ✔.
+
+**Light, colour and the world**
+40. **The Dark Frame.** One frame, the world down to 12 to 36% of its light, on every kill in a crowd, about every 18 frames. Sound:
+    kill row (a quicker, smaller sound: snap +7 dB, sub ~100 ms). See R 2:56 to 3:59 (45 of them), 19 2:24 to 3:07. Nearest: the
+    parry's lights out ✔ ⚠ (ours 0.5 s, theirs 42 ms).
+41. **The White-Out.** One full white frame where the strike or the cut would be. See R 4:10+02, R 1:13+20, II 4:33+04. Nearest:
+    `FX.impactFrame`, the flood ✔.
+42. **The Red Frame.** White silhouettes on a deep red ground with splatter, held up to 20 frames and settling, a chromatic jitter on
+    its first and last frame. See R 4:00+04 to 4:01+00, 19 2:01 to 2:03 (a red wipe). Nearest: the brutal finisher's colour frame ✔.
+43. **The Negative.** One inverted-colour frame (pale blue figures) on a decisive hit. See R 4:22+12, R 4:56+10, R 5:16+08, II 4:27+08,
+    II 4:31+15. Nearest: `FX.impactFrame`'s black mode ✔.
+44. **The Triple Strobe.** Three single frames in a row: inverted, black figures on white, white figures on black. See II 4:27+08 to
+    4:27+10, R 4:56+09 to 4:56+10, R 4:57+03 to 4:57+06. Nearest: the Ink phrase (`FX.phrase`) ✔.
+45. **The Name Card.** The technique named on screen: a red ground, a red laser line across it, both fighters in black silhouette
+    mid-strike, the name in burning orange kanji. II writes it a character at a time with an English word under each and a pulse on
+    each ("ONE. INCH. KILLER. PUNCH.", about 1.5 s); the Remake flashes it for 4 frames (牙拳, R 4:56+11 to 4:56+14) or one (爆,
+    R 5:14+05). See II 4:27+11 to 4:29, 19 4:02. Nearest: none (a Counter's name card would be new).
+46. **The X-Ray.** The skull under the fist: a strobe of 5 single frames alternating a red X-ray and a black-and-white manga X-ray, then
+    a green X-ray held about 32 frames while cracks spread. Sound: X-ray row (snap +15 dB, sub ~0.3 s); in II the Boom. See R 5:16+22 to
+    5:18+23, II 2:51, 8:26, 9:29. Nearest: the brutal finisher ✔ (no X-ray in it).
+47. **The Manga Burst.** The frame turned to high-contrast black and white ink, radial strokes and a white column, flipping every 1 to
+    2 frames for about 20 frames: a power-up or a colossal impact. See II 7:01+18 to 7:02+04, II 7:09+06 to 7:09+18. Nearest: the Ink
+    phrase, `FX.impactFrame` ✔.
+48. **The Horizon Blast.** The impact seen from very far: two specks meet, a starburst on the horizon, the Manga Burst, a golden
+    starburst fading, then a dome ring and a dust mushroom on the horizon held about 1 s. See II 7:09+00 to 7:11+23. Nearest: none
+    (a scale trick; the Star's reach is the nearest size).
+49. **The Pulse.** A power effect on alternate frames: on, off, on (the cyan beams, the teal world). See R 2:45+02 to 2:45+13,
+    R 2:47+11 to 2:47+23. Nearest: none; behind the flashes setting, never on a parry.
+
+**Sound and music**
+50. **The Tick.** The light clash's sound: a short bright burst 12 ms ahead of the flash, gone in about 150 ms, no ring. Nearest: the
+    parry's snap and shing ✔ ⚠ (ours rings: Ashina's ring, approved).
+51. **The Rise-in.** The pitched whoosh into a sword hit: a tone climbing about 200 to 400 Hz over the last 150 ms, cut at the contact.
+    See R 4:36 to 4:38 (`sound/hits/heavy_clash.png`). Nearest: `air()` ⚠ (unpitched noise).
+52. **The Inhale.** The mix dips 6 to 10 dB for 150 to 300 ms before a heavy blow. See R 4:36 to 4:38. Nearest: none.
+53. **The Hush.** The score fades to near silence over 1 to 3 s and stays there: 1.3 s before the One-Inch Punch (II 4:29 to 4:31),
+    about 8 to 10 s before II's last rush (11:28 to 11:38). Nearest: `Sound.hush` (heavy.js) ⚠ (at the kill, not before it).
+54. **The Boom.** The biggest blow's sound: a 20 ms crack, then a held low tone near 100 to 160 Hz falling over 0.7 to 0.9 s, nothing
+    above 1 kHz standing over the score for most of a second. See II 4:33+04, II 2:51+04, II 9:28+18. Nearest: a long `thump()`; the
+    finishing kill's sound.
+55. **The Drum Entry.** After a near-silent walk-in the score's drums come in on the first move. See R ~0:57. Nearest: fightmusic.js's
+    "in" ⚠ (on a bar line once an enemy is near).
+56. **The Score Jump.** The track cut so its accent lands with the action (the Remake's duel cue jumps about 20 times). Nearest:
+    fightmusic.js restarting its loops on a Counter's strike ✔.
+
+**Editing**
+57. **The Hidden Cut.** The view changes inside a flash or a dark frame (a third of all action cuts). See R 4:14+13, 4:15+02, 4:20+07.
+    Nearest: render.js's composed shots (`cine`) could change on the parry's blackout.
+58. **The Insert.** A 4 to 10 frame close-up on the beat that matters: a hand, the eyes, the catch. See R 1:21 to 1:23, R 4:44 to
+    4:45. Nearest: render.js's `cine` (composed shots that glide back, rule 5).
+
+**How they chain in the films** (phrases to borrow): the Far Stand-off → the Two-Frame Dash → a White-Out (R 4:10 to 4:11) · the Slow
+Draw → the Eye Glint → the Far Stand-off (R 4:08 to 4:10) · the White-Out Trade → a Hidden Cut → the White-Out Trade (R 4:12 to 4:25) ·
+the Recoil Cock → the Heavy → the Sink, three times (R 4:36 to 4:39) · the Leap-Tuck → the Void Clash → the Slam (R 4:25 to 4:30) ·
+the Floating Kanji Kata → the Triple Strobe → the Name Card → a Negative (R 4:55 to 4:57) · the Hush → the One-Inch Punch → the Boom
+(II 4:26 to 4:34) · the Run-Through, a Dark Frame on each kill (the horde) · the Flash Barrage → the Fist Into Camera → the X-Ray
+(R 5:06 to 5:18).
 
 **Not checked (the first pass):** the 2019 film's sequences beyond the duel and the horde were read only on the 1 fps map and their numbers (it is the
 Remake's twin); II's flashback, stare-down and talk were read only on the map; nothing was listened to by ear (the sound is measured, not
