@@ -16,6 +16,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-933 | "On the other hand the phased battle music is a DELIGHT. It ends a bit awkwardly, the transitions in and out are not great, but my god, I got goosebumps playing that, can't believe its my game..." | **approved** (CS-020, BOARD §5): the layers by the fight's heat, the parry's cut, the Counter's bowstring; never dulled (rule 12). The three named (the way in, the way out, the ending) **built** on the music's grid: a fight enters on a bar line behind a pickup with devil 1's phrase from the top; leaves after a hold, the layers peeling off into the bar line under a resolving tail; the last kill lands a final E chord on its frame, then the bed comes back on the grid. `dev/scenarios/fight-music.js`; TO_TEST |
 
+## 2026-10-16 (chat, late night, through HQ): Vee's locomotion, the verdict on the pass (CS-238)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-932 | "Wow, Vee's locomotion animations still don't look cool. I feel like we are trying too hard to be realistic... and we can cheat and use tricks to make her look cool and sleek. It's her god knows how many'th pass and her movement just doesn't feel good to look at. Her arms are all over the place, legs look ridiculous her posture looks awkward and goofy. She's a goofy character. Not cool. That's not the image I want I want a badass samurai, ninja, katana badass girly. Slick, clean, always effortlessly cool." | **new direction** (CS-238, agreed with HQ): poses before motion, stillness over simulation; three held key poses (run, sprint, charged sprint) to the Combat Gods standards (RESEARCH, §7: 1, 8, 12), three options each (A the ninja trail, B the samurai hold, C the films' run), shot from the play camera and the side beside the user's drawing and the film's frame (dev/refs/eye/2026-10-17_pose_*.png) for the user to pick; motion only after the pick |
+
 ## 2026-10-16 (chat, late night): the title's skip (CS-202)
 
 | # | Feedback | Status |

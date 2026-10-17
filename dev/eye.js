@@ -47,9 +47,10 @@
     },
     // a puppet (2026-10-16): a pose a frame from a file played on the real body over whatever the game posed (dev/tools/retarget-2b.mjs:
     // 2B's run and sprint solved through our rig, study only), so a reference moves with the hero's own cloth, hair, speed and camera.
-    // opts.pup = the file, opts.pupRate = its speed (1: as recorded, 60 Hz). The hero's blade aim is kept (the reference has no sword).
+    // opts.pup = the file, opts.pupRate = its speed (1: as recorded, 60 Hz). The hero's blade aim is kept (the reference has no sword), unless
+    // opts.pupAll: a pose of our own (dev/cards/vee-loco-poses.json), its blade, grip and toes played too
     puppet(o) {
-      this.pup = null; this.pupT = 0; this.pupRate = o.pupRate || 1;
+      this.pup = null; this.pupT = 0; this.pupRate = o.pupRate || 1; this.pupAll = !!o.pupAll;
       if (o.pup) { const x = new XMLHttpRequest(); x.open('GET', '/' + o.pup + '?h=' + Date.now(), false); x.send(); this.pup = JSON.parse(x.responseText); }
       const H = Player.def; if (!H || H.__eyePup) return; H.__eyePup = true;
       const f = H.pose, CH = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'rL', 'aL', 'yL', 'lY', 'lP', 'fRx', 'fRz', 'fRy', 'fLx', 'fLz', 'fLy', 'eR', 'eL', 'kR', 'kL', 'pR', 'sR', 'sL'];
@@ -58,6 +59,7 @@
         const W = window.Eye, u = W && W.pup; if (!u || P !== Player) return; // (window.Eye, not this load's: a reload must not leave a stale puppet playing)
         W.pupT += dt * W.pupRate; const fr = u.frames[Math.floor(W.pupT * u.hz) % u.frames.length];
         for (const c of CH) pose[c] = fr[c];
+        if (W.pupAll) for (const c of ['bY', 'bP', 'bR', 'grip', 'tR', 'tL', 'fRa', 'fLa', 'bK']) if (fr[c] !== undefined) pose[c] = fr[c]; // (a pose of our own, 2026-10-17: its blade and grip too)
       };
     },
     // the inputs a script uses (each run advances the take one 1/60 s frame at a time, recording it)

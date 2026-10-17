@@ -2365,3 +2365,48 @@ smoke, then a long quiet.
    `Decals` do half of this; the spikes and the dark scorch are missing.
 4. **The process is the lesson**: add one named layer, look, add the next. The FX booth can do the same (one booth image per layer).
 5. Already ours: the one-frame black-on-white impact frame (`FX.impactFrame`, mode `'black'`, counters.js), so that part needs nothing.
+
+## Cool, not real: how the references hold a body at a run (2026-10-17, CS-238, FB-932)
+
+The user, 2026-10-16, late night, on the animation pass: "we are trying too hard to be realistic... and we can cheat and use tricks to make
+her look cool and sleek ... I want a badass samurai, ninja, katana badass girly. Slick, clean, always effortlessly cool." The brief that
+followed (approved): poses before motion, stillness over simulation. Frames, not clips, kept in `dev/refs/vee-cool-locomotion/` (Git LFS;
+`sheet.jpg` is all twelve):
+
+- **Ghost of Tsushima**, Jin with the blade out and sheathed ("Ghost of Tsushima Animations [Walk, Run, Sprint ...]",
+  [x349AuiCrCA](https://www.youtube.com/watch?v=x349AuiCrCA), 9:04-10:07 drawn, 2:42-3:06 sheathed). Drawn, the sword hand never leaves his
+  right hip; at a run the blade points low and ahead of him, at a sprint it hangs low behind, one fixed line; the off arm bent and quiet;
+  the torso straight with a forward lean that grows with speed (about 10° to 35°), the head level under the hat. Sheathed sprint: the left
+  hand holds the scabbard at the hip, the right pumps small. Compact: nothing leaves the silhouette.
+- **Sekiro**, Wolf's sprint ("Sekiro: Shadows Die Twice Animations ...", [QVgcC2jY_MY](https://www.youtube.com/watch?v=QVgcC2jY_MY),
+  6:00-7:06): the sword in his right hand low and out to the side, the blade trailing back and down at a set angle the whole time; the lean
+  deep, the head up. The blade is a rudder, not a pendulum.
+- **Naruto**, the run ([pPeACdLYbDk](https://www.youtube.com/watch?v=pPeACdLYbDk)): a straight leaning torso, the head forward, both arms
+  straight back and a little up, the legs long. It reads instantly because the arms are one shape held still, and it's comic only when
+  played for laughs: straight-faced it is a ninja's trail.
+- **Demon Slayer**, Zenitsu's Thunder Breathing, First Form ([Ju7T2F-4fKQ](https://www.youtube.com/watch?v=Ju7T2F-4fKQ)): the body near
+  horizontal and very low, both hands at the sheathed sword on the left hip (the right on the hilt, the left on the scabbard), the scabbard
+  angled up behind him. The stillest pose there is, and the most loaded.
+- **Samurai Champloo**, Jin (Ep 11's brothel escape, [Bd02f1xn4Z8](https://www.youtube.com/watch?v=Bd02f1xn4Z8)): no running in what we
+  hold; what reads is his hand resting on the hilt while everything around him moves. Stillness as character.
+
+What was learned, the rules the poses are built on: **economy**, one held shape for the arms instead of a swing; **the blade one straight
+line** fixed to the hand, never flopping; **the head level** and the chest open, the lean from the ankle through a straight back, never a
+curl; **low and long legs** under a calm top half. Realism (2B's mocap stride, push-off angles, cadence) was the wrong standard: every
+reference cheats toward a silhouette. The Combat Gods study ("Jhanzou's Combat Gods, the north star", §7) then set the numbers: standard 1
+(the torso and head hold one line), 8 (one straight line from the back foot to the head at 40 to 70°, the blade continuing it, Remake
+1:10+16, 4:06+10, 4:01+20) and 12 (one silhouette, the limbs apart, nothing across the torso).
+
+**The poses** (2026-10-17): three held keys per speed, the line at 42° (run), 55° (sprint) and 65° (charged sprint; measured on her drawn
+body 41°, 54°, 65°, bent at the waist 2 to 5°), the hips as low as the line puts them, the back leg straight on it, the front foot under her
+chest; the torso and head fixed on the line, square, the eyes lifted a little. **A, the ninja trail** (Naruto; the films' 1:00+20): both arms
+straight back off the line, a little out, the blade continuing the sword arm. **B, the samurai hold** (Jin, Wolf; the films' 4:01+20; GDD
+1.1's run "one-handed with the blade trailing low"): the sword hand still at the hip, the blade a rudder whose tip skims the roof, the off
+hand on the scabbard. **C, the films' run** (4:06+10, 1:10+16): the sword arm and blade one line straight back, the off fist up before the
+face. Real rig poses solved by `dev/tools/pose-solve.mjs` (`dev/cards/vee-loco-a/b/c.mjs`, shared body in `vee-loco-legs.mjs`, every
+channel in `vee-loco-poses.json`), shot on her real body in the eye beside the user's drawing and the film's frame:
+`dev/refs/eye/2026-10-17_pose_run.png`, `_sprint.png`, `_charged.png`. What the eye showed on the way: a blade trailing straight back points
+into the play camera and blooms into a glow that hides her (every option angles it out); from the play camera behind her the line mostly
+foreshortens away, so what reads there is where the hands and the blade are; at the charged sprint the camera has pulled back until she is
+57 of 1000 px tall (the sheets add a magnified crop). For the motion after the pick: the pose's arm, blade, torso and head channels replace
+procRun's base, never a blend over its swing (the note in the JSON).
