@@ -31,6 +31,10 @@ _eyes_vs_film.png. **Not checked:** the phone's frame time; in a real fight (the
 - [ ] **Do they say anything?** Turn to face the camera in the Playground, summon a few, charge, take a hit, Counter. Which expressions read?
 - [ ] **The streak** in a fight: the films' glint, or a line too many? It is what finds a head from the play camera; the shapes alone are a few pixels.
 - [ ] **White or Combat mode red?**
+- [ ] **Anime's four** (2026-10-18, bigger eyes too; sheet dev/refs/eye/2026-10-18_eyes_anime_four.png): the eyes **lead the look** (they slide to the
+  nearest enemy, or into a turn, before the head; idle, a glance now and then); **light trails** behind them at speed in a fight; a **star glint**
+  the moment the Counter starts; **shock** (two trembling pinpoints) when a hit breaks your Counter's charge or takes a big bite; **dark** (all
+  but out) while you charge the Counter, then the glint and the glare. Which of the four earn their place?
 
 ## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
 

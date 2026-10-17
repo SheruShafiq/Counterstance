@@ -2016,11 +2016,15 @@ check('the eyes (CS-190)', () => {
       if (!E || !E.g.visible || E.m.length !== 2 || E.g.parent !== P.fig.headM) { bad.push(`${h} B: no eyes on the head`); continue; }
       if (E.expr !== 'calm') bad.push(`${h} B at rest: ${E.expr}`);
       P.hp -= 10; __run(0.05); if (E.expr !== 'hurt') bad.push(`${h} a blow: ${E.expr}, not hurt`);
+      __run(0.8); P.hp -= 0.1 * P.maxHp; __run(0.05); if (E.expr !== 'shock') bad.push(`${h} a big bite: ${E.expr}, not shock`); __run(0.8);
+      { window.__eyeForce = 'focus'; const hd = P.fig.headM.getWorldPosition(new THREE.Vector3()), F = [Math.sin(P.yaw), Math.cos(P.yaw)], Rt = [Math.cos(P.yaw), -Math.sin(P.yaw)]; window.__eyeLook = { x: hd.x + Rt[0] * 3 + F[0] * 2, y: hd.y, z: hd.z + Rt[1] * 3 + F[1] * 2 }; __run(0.3); const g1 = E.gz[0];
+        window.__eyeLook = { x: hd.x - Rt[0] * 3 + F[0] * 2, y: hd.y, z: hd.z - Rt[1] * 3 + F[1] * 2 }; __run(0.3); if (!(Math.abs(g1) > 0.2 && Math.sign(g1) === -Math.sign(E.gz[0]))) bad.push(`${h} the look: ${g1.toFixed(2)} then ${E.gz[0].toFixed(2)}`); window.__eyeLook = null; }
+      for (let i = 0; i < 15; i++) { P.x += 0.2; __run(1 / 60); } if (!(E.tk > 0.3) || !E.tr[0].m.visible) bad.push(`${h} no trail at 12 m/s (${E.tk.toFixed(2)})`);
       Variant.set('eyes', 'C'); window.__eyeForce = 'focus'; __run(0.8); if (!(E.red > 0.8)) bad.push(`${h} C in a fight: red ${E.red.toFixed(2)}`);
-      window.__eyeForce = null; Variant.set('eyes', 'A'); __run(0.05); if (E.g.visible) bad.push(`${h} back to A: still showing`);
+      window.__eyeForce = null; Variant.set('eyes', 'A'); __run(0.05); if (E.g.visible || E.tr.some((t) => t.m.visible)) bad.push(`${h} back to A: still showing`);
     }
-  } finally { window.__eyeForce = null; Variant.set('eyes', v0); }
-  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : 'A none; B on both heads, calm at rest, hurt on a blow; C red in a fight') + errsOut() };
+  } finally { window.__eyeForce = null; window.__eyeLook = null; Variant.set('eyes', v0); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : 'A none; B on both heads, calm at rest, hurt on a blow, shock on a big one, the look both ways, trails at speed; C red in a fight') + errsOut() };
 });
 // "mid testing she suddenly became this godlike figure" (the user, 2026-10-17, FB row): Vee lit solid white in the Playground, and it
 // stayed. Not reproduced; her look is what her materials show with the parry's light held at ~7-10 beside her (or the hit flash held on):
