@@ -452,40 +452,15 @@ VEE_HAIR.bladeB = { ...VEE_HAIR.blade, strands: [
   { at: [0.67, 0.81, -0.035], n: 11, seg: 0.029, r0: 0.026, bulge: 0.008, taper: 1.2, flat: 0.45, tip: 0.0008, lift: [0.72, 0.66, -0.05], stiff: 0.7, stiffN: 7 },
   ...[1, -1].map((sd) => ({ at: [-0.42, 0.12, 0.86 * sd], n: 13, seg: 0.0235, r0: 0.024, bulge: 0.007, taper: 1.5, flat: 0.3, tip: 0.0006, wrap: true })),
 ] };
-// four more ideas beside them (Try options → Vee → Her hair, 2026-10-17; the user: "give me some options to choose from. But I like the
-// little upgrade he did, it looks nice"; the direction: "slick, clean, always effortlessly cool", Jhanzou's Combat Gods the standard, where
-// a figure at speed is one line). Each one idea, no face locks unless the idea needs one; Today's and Fuller as they are.
-// the low tie's scalp (Bound): everything drawn back over the top and over the ears to a tie at the nape (γ ~196°)
-HAIR.veeNape = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
-  for (const x0 of [-0.5, -0.3, -0.1, 0.1, 0.3, 0.5]) out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(38, x0, 1.02), C(95, x0 * 0.85, 1.035), C(150, x0 * 0.5, 1.035), C(192, x0 * 0.07, 1.025)] });
-  for (const sd of [1, -1]) {
-    out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(58, sd * 1.1, 1.02), C(110, sd * 1.15, 1.033), C(165, sd * 0.6, 1.033), C(194, sd * 0.08, 1.025)] });
-    out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 12, path: [C(238, sd * 0.4, 1.02), C(220, sd * 0.3, 1.033), C(205, sd * 0.15, 1.033), C(197, sd * 0.05, 1.025)] });
-  }
-  return out; })();
+// a short cut beside them (Try options → Vee → Her hair, 2026-10-17; the user: "give me some options to choose from. But I like the little
+// upgrade he did, it looks nice"; the direction: "slick, clean, always effortlessly cool"). Of four ideas the user kept this one and Fuller ("I
+// liked crop and fuller the most"; Whip, Swallowtail and Bound went); one of the two becomes her hair
 // the crop's scalp: a side part on her right, the top swept across to her left and back, each comb line drifting left as it goes, the sides
 // close (an undercut's tightness without the shaved line)
 HAIR.veeCrop = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [];
   for (const x0 of [0.45, 0.25, 0.05, -0.15, -0.35, -0.55]) out.push({ w: 0.13, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(34, x0, 1.02), C(80, x0 - 0.12, 1.04), C(135, x0 * 0.8 - 0.18, 1.04), C(190, x0 * 0.6 - 0.12, 1.03), C(212, x0 * 0.55 - 0.1, 1.02)] });
   for (const sd of [1, -1]) out.push({ w: 0.12, flat: 0.5, leaf: 0.7, sway: false, seg: 14, path: [C(62, sd * 1.12, 1.015), C(115, sd * 1.15, 1.03), C(170, sd * 0.75, 1.03), C(205, sd * 0.42, 1.02)] });
   return out; })();
-// Whip: the samurai's high tail (a chasen's bind): the approved tie, but one lock only, bound in a short cuff (cuff: [length, root radius, end
-// radius], along the lock's lift) so it leaves the crown near level and streams back at speed as one line from the head, the line of action
-// carried on past it; rounder than the blade, a cord, full to two thirds then pointed
-VEE_HAIR.whip = { clumps: 'veeHigh', tie: [0.62, 0.84], cap: [0.012, 0.008], cuff: [0.05, 0.021, 0.026], strands: [
-  { at: [0.64, 0.86, 0], n: 22, seg: 0.031, r0: 0.022, bulge: 0.02, taper: 1.3, flat: 0.62, tip: 0.0008, lift: [0.9, 0.44, 0], stiff: 0.85, stiffN: 12 },
-] };
-// Swallowtail: the approved tie, a short mass out of it, and the fall split in two long blades that fork apart, a swallow's tail: from behind a
-// V, at speed two lines streaming off her; their lengths not mirrored
-VEE_HAIR.swallow = { clumps: 'veeHigh', tie: [0.62, 0.84], cap: [0.012, 0.008], strands: [
-  { at: [0.64, 0.86, 0], n: 6, seg: 0.03, r0: 0.04, bulge: 0.008, taper: 1.2, flat: 0.5, tip: 0.0008, lift: [0.7, 0.72, 0], stiff: 0.75, stiffN: 5 },
-  ...[[1, 23], [-1, 20]].map(([sd, n]) => ({ at: [0.64, 0.86, 0.03 * sd], n, seg: 0.03, r0: 0.03, bulge: 0.012, taper: 1.15, flat: 0.4, tip: 0.0006, lift: [0.66, 0.66, 0.36 * sd], stiff: 0.8, stiffN: 12, flick: [0.25, -0.45, 0.85 * sd], flickN: 12, flickW: 0.09 })),
-] };
-// Bound: tied low at the nape, the tail wrapped in bindings down its length (bands: [how many, how deep, where the last is], pinches in a round
-// cord) and free past the last as a short brush; heavier, it swings down her spine as a rope, the core below it clear
-VEE_HAIR.bound = { clumps: 'veeNape', tie: [0.96, -0.24], cap: [0.012, 0.008], cuff: [0.03, 0.02, 0.022], strands: [
-  { at: [0.97, -0.27, 0], n: 16, seg: 0.024, r0: 0.036, bulge: 0.006, taper: 2.2, flat: 0.85, tip: 0.0008, lift: [0.75, -0.66, 0], stiff: 0.6, stiffN: 4, bands: [4, 0.5, 0.8] },
-] };
 // Crop: short and sharp, no tail: swept across from the part, a row of short points at the nape flicking out behind, and one long blade down
 // the swept side past her jaw; the other side bare
 VEE_HAIR.crop = { clumps: 'veeCrop', cap: [0.012, 0.008], strands: [
@@ -493,11 +468,7 @@ VEE_HAIR.crop = { clumps: 'veeCrop', cap: [0.012, 0.008], strands: [
   { at: [-0.35, 0.25, -0.88], n: 14, seg: 0.024, r0: 0.032, bulge: 0.01, taper: 1.5, flat: 0.35, tip: 0.0006, wrap: true },
 ] };
 // Try options' key to the style (Variant 'veeHair'); A, or anything unknown, is Today's
-const VEE_HAIR_PICK = { B: 'bladeB', C: 'whip', D: 'swallow', E: 'bound', F: 'crop' };
-// a bound lock's radius along it (VEE_HAIR.bound's bands): a pinch at each binding, then the brush past the last swelling and pointing
-// a style's cuff (Whip, Bound): a short tapered sleeve from the tie along its first lock's lift, in the head's frame (x across, y up, z forward)
-function cuffGeometry(st) { const L = st.strands[0].lift, C = st.cuff, g = new THREE.CylinderGeometry(C[2], C[1], C[0], 12, 1, false); g.translate(0, C[0] / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), new V3(L[2], L[1], -L[0]).normalize())); return g; }
-const bandK = (B, u) => u <= B[2] ? 1 - B[1] * Math.pow(1 - Math.abs(Math.sin(Math.PI * u / B[2] * B[0])), 8) : 1 + 0.8 * Math.sin(Math.PI * (u - B[2]) / (1 - B[2]));
+const VEE_HAIR_PICK = { B: 'bladeB', C: 'crop' };
 HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], out = [...HAIR.clyde];
   [-0.36, -0.12, 0.12, 0.36].forEach((x0, i) => out.push({ flow: true, w: 0.25, flat: 0.5, taper: 0.85, seg: 14, path: [C(96, x0, 1.2), C(134, x0 * 0.92, 1.22), C(157, x0 * 0.88, 1.33 + 0.03 * (i % 2)), C(169, x0 * 0.86, 1.56 + 0.06 * (i % 2))] }));
   for (const sd of [1, -1]) out.push({ flow: true, w: 0.23, flat: 0.48, taper: 0.85, seg: 12, path: [C(80, sd * 0.86, 1.16), C(128, sd * 0.84, 1.18), C(156, sd * 0.72, 1.3), C(168, sd * 0.68, 1.5)] });
@@ -1650,7 +1621,7 @@ class HeroFigure extends Figure {
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
     if (he) { HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null]; }
     if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
-      const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(st.cuff ? cuffGeometry(st) : new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
+      const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
   }
@@ -2064,7 +2035,7 @@ class HeroFigure extends Figure {
           // from the temples as a fin)
           const wr = sp && sp.wrap ? (this._wr || (this._wr = new V3())).subVectors(pts[0], hc).cross(this._hR).normalize() : this._hX;
           for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, wr, X, Z);
-            const u = i / (n - 1), rr = ((r0 + bu * Math.sin(Math.min(1, u * 2.5) * Math.PI)) * (1 - Math.pow(u, tp)) + tip) * s * (sp && sp.bands ? bandK(sp.bands, u) : 1);
+            const u = i / (n - 1), rr = ((r0 + bu * Math.sin(Math.min(1, u * 2.5) * Math.PI)) * (1 - Math.pow(u, tp)) + tip) * s;
             r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * rr; _LV[1] = 0; _LV[2] = Math.sin(th) * rr * fl; return _LV; }); }
           r.tube.commit();
         } else { r.ra.update(r.a.pts); r.ra.mat.color.set(look.hair).multiplyScalar(FX.lit * 1.6); }
