@@ -1901,6 +1901,27 @@ check('jobs', () => {
   return { ok: !bad.length && compared > 0 && inWorker > 0, detail: bad.length ? `worker and main thread differ: ${bad.slice(0, 3).join(', ')}` : `${n} workers · ${compared} cloth steps, ${inWorker} of them in a worker, each equal to the main thread's bit for bit` };
 });
 
+// ── A hundred hero swaps, worker threads on and off (FB-952, 2026-10-17, the user's wife on her iPhone 16 Pro Max: "crashed randomly when
+// switching between both the characters. Error was given something along the lines of not being able to find 'job'"). The swap the phone's
+// letter makes (Player.setHero, not quiet), a few frames apart, both heroes' cloth jobs in flight: no error, every job joined, only the
+// hero held is shown. (Not reproduced anywhere, iOS 27 Safari included; her words matched the boot loader's "failed to load jobs", one
+// dropped request, which index.html now asks for again: check.mjs "boot retry") ──
+check('heroSwap100', () => {
+  Jobs.broken = false; const w0 = Settings.get('workers'), bad = [], out = [];
+  for (const on of [true, false]) {
+    fresh(); Settings.set('workers', on); errs0(); const r0 = Jobs.stats.run, i0 = Jobs.stats.inline;
+    for (let i = 0; i < 100; i++) { Player.setHero(Player.hero === 'clyde' ? 'vee' : 'clyde'); __run(i % 7 ? 1 / 60 : 0.05); }
+    const live = Object.values(Player.figs).flatMap((f) => f.parts.filter((p) => p.cloth && p.job >= 0)).length, shown = Object.keys(Player.figs).filter((k) => k !== Player.hero && Player.figs[k].group.visible);
+    if (window.__errs.length) bad.push(`workers ${on ? 'on' : 'off'}${errsOut()}`);
+    if (live) bad.push(`${live} cloth jobs never joined`);
+    if (Player.figs[Player.hero] !== Player.fig || shown.length) bad.push(`the figure drawn isn't ${Player.hero}'s alone (${shown.join(', ')} shown too)`);
+    const runs = Jobs.stats.run - r0, inl = Jobs.stats.inline - i0; out.push(`${on ? 'on' : 'off'}: ${runs} cloth jobs, ${runs - inl} in a worker`);
+    if (!on && inl !== runs) bad.push(`workers off, yet ${runs - inl} jobs went to a worker`);
+  }
+  Settings.set('workers', w0); Player.setHero('vee', true);
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : `100 swaps each way, no error · ${out.join(' · ')}` };
+});
+
 // ── the defaults shared through git (input.js DefaultsSync, 2026-10-13): a device keeps only what its player changed, its old shared values go
 // once (so a new default reaches it) and its own ones stay; on the dev server a shared change is written (fetch stubbed here), a local one never;
 // a failed write keeps the value in the browser (flushed by hand: the harness's clock never runs setTimeout) ──

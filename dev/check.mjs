@@ -198,7 +198,7 @@ if (H) {
     say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
     const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
-    const want = ONLY ? ONLY.split(',').filter((n) => !done.has(n)) : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
+    const want = ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
     for (const n of want) {
       if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
       pageErrs.length = 0; const ts = Date.now();
@@ -209,6 +209,17 @@ if (H) {
       } catch (e) { say(false, n, String(e.message).split('\n')[0], Date.now() - ts); }
     }
   } catch (e) { say(false, 'boot', String(e.message).split('\n')[0] + (pageErrs.length ? ' · ' + pageErrs[0] : ''), Date.now() - tb); }
+  // 4b. a script that doesn't arrive is asked for again (FB-952, 2026-10-17, the user's wife on her iPhone: "not being able to find 'job'"
+  // was index.html's "failed to load jobs": one dropped request of the ~70 and the game never started): js/jobs.js dropped once, it boots
+  if (!ONLY || ONLY.split(',').includes('bootRetry')) { const tr = Date.now(), p2 = await H.browser.newPage(); let n = 0;
+    try {
+      await p2.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, (r) => { const f = path.join(ROOT, 'node_modules', 'three', r.request().url().replace(/^.*?three@[^/]+\//, '')); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }) : r.continue(); });
+      await p2.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '', contentType: 'text/css' })); await p2.route(/peerjs/, (r) => r.abort());
+      await p2.route(/\/js\/jobs\.js/, (r) => (n++ ? r.continue() : r.abort('connectionreset')));
+      await p2.goto(`http://127.0.0.1:${H.port}/`, { timeout: 120000 * SLACK }); await p2.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 * SLACK });
+      const be = await p2.evaluate(() => (document.getElementById('boot-err').hidden ? '' : document.getElementById('boot-err').textContent));
+      say(!be && n === 2, 'bootRetry', be || `js/jobs.js dropped once, asked for again, the game booted (${n} requests)`, Date.now() - tr);
+    } catch (e) { say(false, 'bootRetry', String(e.message).split('\n')[0] + ` (${n} requests for js/jobs.js)`, Date.now() - tr); } finally { await p2.close(); } }
   await H.close();
 }
 // 5. co-op, two browsers on this machine over a real WebRTC link (rule 11, "co-op first"): the campaign and the town scripts.

@@ -96,7 +96,7 @@
   .try-h { font: 800 19px/1.2 var(--serif); color: var(--paper); }
   .try-w { font: 400 12px/1.35 var(--mono); color: var(--paper-dim); margin: 3px 0 6px; }
   .try-what { font: 400 13px/1.35 var(--mono); color: var(--paper); margin: 6px 0; }
-  .try-opts, .try-vote { display: flex; flex-wrap: wrap; gap: 6px; }
+  .try-opts { display: flex; flex-wrap: wrap; gap: 6px; }
   .try-row .mi { padding: 6px 10px; border-left-width: 2px; }
   .try-row .mi .mi-k { font: 600 14px/1.2 var(--mono); }
   .try-row .mi[aria-pressed="true"] { background: rgba(255,207,90,0.16); border-left-color: #ffcf5a; }
@@ -550,9 +550,15 @@
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
   const files = ['util', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'fightmusic', 'input', 'kernels', 'jobs', 'variant', 'time', 'render', 'fx', 'shafts', 'rig', 'dress', 'anims', 'world', 'level', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'deflect', 'enemies', 'bodies', 'hazards', 'breakables', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'campaign', 'prologue', 'descent', 'viewer', 'news', 'whatsnew', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'desync', 'route', 'main'];
-  const load = (f) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js`; s.onload = res; s.onerror = () => rej(new Error('failed to load ' + f)); document.body.appendChild(s); });
+  // (a script that doesn't arrive is asked for again, three times, before the boot gives up: the user's wife on her iPhone 16 Pro Max,
+  // 2026-10-17, FB-952: "Error was given something along the lines of not being able to find 'job'". One dropped request out of the ~70
+  // here, the page reloading on a phone's connection, showed "failed to load jobs" and the game never started; nothing ran yet, so
+  // asking again is safe. Given up: what didn't come, and a tap to try again)
+  const load = (f, n = 0) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js` + (n ? `?try=${n}` : '');
+    s.onload = res; s.onerror = () => { s.remove(); if (n < 3) setTimeout(() => load(f, n + 1).then(res, rej), [300, 1000, 2500][n]); else rej(new Error(`The game didn't finish loading: js/${f}.js never arrived (four tries; the connection dropped?). Tap here to try again.`)); };
+    document.body.appendChild(s); });
   try { for (const f of files) await load(f); }
-  catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; }
+  catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; el.onclick = () => location.reload(); }
 </script>
 <!--/BOOT-->
 </body>
