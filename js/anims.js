@@ -397,6 +397,8 @@ function carryAt(v) {
   for (const k in a) o[k] = lerp(a[k], b[k], u);
   return o;
 }
+// how far into a held charge (a sprint's coil, a charged jump) the body is, 0..1: its gait's bob and flight fade out with it, in ~0.2 s
+function chargeStill(e) { return clamp01(Math.max(e.rushCharge || 0, e.jumpCharge || 0) * 5); }
 function procRun(e, out) {
   const v = Math.hypot(e.vx, e.vz), g = gaitAt(v), ph = e.runPhase;
   copyPose(e.guarding ? A.GUARD : A.STANCE, out);
@@ -405,8 +407,10 @@ function procRun(e, out) {
   // the hips: rise or dip over the planted foot, float in the flight between steps
   let hy = g.hy;
   const stanceU = R[2] >= 0 ? R[2] : L[2] >= 0 ? L[2] : -1;
-  if (stanceU >= 0) hy += g.bob * Math.sin(Math.PI * stanceU);
-  else { const st = TAU * g.duty, q = (((ph - st) % Math.PI) + Math.PI) % Math.PI; hy += g.fly * Math.sin(Math.PI * clamp01(q / (Math.PI - st))); }
+  // (a charge held, the hips hold their height: a coiled body is still; 2026-10-17, FB-958: "she still bounces when you are charging a sprint")
+  const still = 1 - chargeStill(e);
+  if (stanceU >= 0) hy += still * g.bob * Math.sin(Math.PI * stanceU);
+  else { const st = TAU * g.duty, q = (((ph - st) % Math.PI) + Math.PI) % Math.PI; hy += still * g.fly * Math.sin(Math.PI * clamp01(q / (Math.PI - st))); }
   out.hy = hy - (e.rushCharge || 0) * 0.08; // the coil: sinking into it
   // hips swing with the legs, the chest counters them
   const k = clamp01(v / 4);

@@ -15,6 +15,7 @@
 
 // Big air: the states that own their vertical motion (or are on something), so the stretch below leaves them be.
 const AIR_SKIP = ['grapple', 'follow', 'blink', 'dragSlam', 'climb', 'wallrun', 'mantle', 'heroLand', 'finisher', 'strain', 'release', 'gather', 'dead'];
+const MV_STILL = [0, 0]; // (no stick: a standing charge holds her in place)
 const MV = {
   WALK: 1.8, RUN: 7.2, SPRINT: 10.5,
   ACCEL: 46, DECEL: 50, BLEED: 6, TURN: 14, SKID: 6.5,
@@ -263,7 +264,10 @@ Object.assign(Player, {
   gaitSpeed0() {
     if (this.guarding) return MV.RUN * 0.45;
     if (this.kneeT > 0) return lerp(MV.WALK * 0.5, MV.RUN, 1 - this.kneeT / (this.kneeMax || 1)); // the knees, after a fall: a limp that eases
-    if (this.jumpCharging() && !this.sprint) return MV.WALK * 0.7; // crouched, winding the jump (a sprint keeps running while it winds)
+    // a charge begun standing holds her where she is until it's let go (2026-10-17, FB-959: "Character should be stationary until resolution"):
+    // a charged jump, and the back dash's load into a charged sprint (veemove.js load: rushCharge without a sprint under it); a charge begun
+    // while sprinting keeps the run (GDD 1.3, 1.4: momentum is sacred)
+    if ((this.jumpCharging() || this.rushCharge > 0) && !this.sprint) return 0;
     if (this.sprint) return MV.SPRINT + this.rushBonus;
     if (this.walkToggle) return MV.WALK;
     return MV.RUN;
@@ -468,7 +472,9 @@ Object.assign(Player, {
         FX.zoomBlur(this.x, this.y + 0.8, this.z, 0.1); Cam.punchZoom(-0.012); { const r = Cam.right(_v1), lat = this.vx * r.x + this.vz * r.z; if (Math.abs(lat) > 1) Cam.tilt(-Math.sign(lat) * 0.9); } Cam.kickDir(0, 1, 0, 0.25);
       }
     }
-    this.physics(dt, mv);
+    // (a charge begun standing: the stick moves nothing, she brakes as if it were let go, FB-959; gaitSpeed0's 0 alone kept her sliding on
+    // the momentum the run's bleed keeps)
+    this.physics(dt, (this.jumpCharging() || this.rushCharge > 0) && !this.sprint && this.onGround ? MV_STILL : mv);
     if (this.tryVault(mv, false)) return;
     // Apex's climb: jump into a wall and keep holding jump
     if (!this.onGround && Input.held('jump') && this.wall && this.intoWall(mv) > 0.6 && !this.climbUsed && this.vy < 7 && this.wallBox && this.wallBox.y1 > this.y + 1) { this.startClimb(); return; }

@@ -47,10 +47,14 @@ const VEE_MOVES = {
   // (dip 0.05 → 0.008, fly 0.07 → 0.008, FLY_FAST 0.04 → 0.004, 2026-10-17, FB-935: "she's like slightly bouncing almost bouncing on each
   // stride": the eye measured her hips rising 12 cm a stride at a run and 16 at the charged sprint; the Combat Gods standard 1, the body holds
   // its line: the legs keep their cycle, the hips glide over them)
-  run: { A: 0.42, hy: -0.02, dip: 0.008, fly: 0.008, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, FLY_FAST: 0.004, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
+  run: { A: 0.42, hy: -0.02, dip: 0.026, fly: 0.036, lift: 0.46, lean: 0.3, push: 0.88, off: -0.1 }, FLY_FAST: 0.01, // (off −0.05 → −0.1, 2026-10-16: the stance a little behind her, the line's back leg)
   TOE: 0.15, LEAP_V: 1e9, LEAP_FULL: 2e9, FOOT_X: 0.08, FAST_LEAN: 0.42, COUNTER: 0.5, HL: 0.055,
   // (her line past a run, the user's sheet: the stride lengthens and the stance moves behind her, so at the sprint the push-off leg leaves
   // the ground long behind her and her body carries on its line, instead of a back leg straight down under her hips)
+  // her swing (2026-10-17, FB-957: "the way her legs move look goofy"; the Combat Gods sprint, Remake 1:00+20 to 1:02+10, a 6-frame cycle):
+  // the heel kicks up high behind, the folded leg passes under the hips, the foot comes through low and plants; no knee driven high and
+  // parked out front with the foot dangling under it (his, SWING.run: the eye had her knee at 0.67 m, her hips at 0.8, for six frames)
+  SWING_RUN: [[0, -1, 0], [0.26, -1.06, 1], [0.52, -0.25, 0.78], [0.78, 0.72, 0.26], [1, 1, 0]],
   FAST_A: 0.16, FAST_OFF: 0.16, // (2026-10-16, night: 0.2, 0.2 with the hips 0.42 m ahead put the whole stance behind her at the rush; the line keeps them 0.12 ahead; the stance a little back so the push-off leg straightens before it leaves)
   rate: (v) => gaitRate(v),
   // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
@@ -176,10 +180,10 @@ const Moves = {
         const u = p / st; flight = false;
         toe = lerp(-0.24 * (1 - sstep(0, 0.16, u)), 0, rn) + push * sstep(lerp(0.6, 0.45, rn), 1, u); const tp = Math.max(0, toe);
         z = off + A - 2 * A * u + MOVES.TOE * (1 - Math.cos(tp)); y = MOVES.TOE * Math.sin(tp);
-        hyR += -lerp(0, R.dip, rn) * Math.sin(Math.PI * Math.pow(u, 0.8)) * (0.5 + 0.5 * clamp01(v / 5)); // the down: the leg takes his weight
+        hyR += -lerp(0, R.dip, rn) * Math.sin(Math.PI * Math.pow(u, 0.8)) * (0.5 + 0.5 * clamp01(v / 5)) * (1 - chargeStill(e)); // the down: the leg takes his weight (none in a held charge)
       } else {
         const u = (p - st) / (TAU - st), land = -2 * (1 - duty) / duty, E = m.end || (m.end = [[0, -3.2], [0, -2.4]]); E[0][0] = land; E[1][0] = land; // (the swing's last moment at the roof's speed under him)
-        const a = crKeys(SWING.run, u, T[0], E[0]), b = crKeys(SWING.walk, u, T[1], E[1]), w = (1 - u) * (1 - u);
+        const a = crKeys(MOVES.SWING_RUN || SWING.run, u, T[0], E[0]), b = crKeys(SWING.walk, u, T[1], E[1]), w = (1 - u) * (1 - u);
         let sz = lerp(b[0], a[0], rn), sy = lerp(b[1], a[1], rn); if (lp > 0) { const c = crKeys(SWING.leap, u, T[2] || (T[2] = [0, 0]), E[0]); sz = lerp(sz, c[0], lp); sy = lerp(sy, c[1] * 1.1, lp); }
         z = off + A * sz + MOVES.TOE * (1 - Math.cos(push)) * w; y = lift * sy + MOVES.TOE * Math.sin(push) * w;
         toe = lerp(crKeys(SWING_TOE.walk, u, T[1])[0], crKeys(SWING_TOE.run, u, T[0])[0], rn);
@@ -192,7 +196,7 @@ const Moves = {
     // the hips: the walk vaults over the planted leg (highest mid-stance), the run sinks on it and floats between steps
     const pd = Math.PI * duty, ph = m.ph;
     let hy = lerp(W.hy, R.hy, rn) - fast * 0.015 + lerp(W.vault * Math.cos(2 * (ph - pd)), 0, rn) + hyR;
-    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * (MOVES.FLY_FAST ?? 0.04) + lp * 0.1) * Math.sin(Math.PI * fu); }
+    if (flight && duty < 0.5) { const q = ((ph % Math.PI) + Math.PI) % Math.PI, fu = clamp01((q - 2 * pd) / (Math.PI - 2 * pd)); hy += rn * (R.fly + fast * (MOVES.FLY_FAST ?? 0.04) + lp * 0.1) * Math.sin(Math.PI * fu) * (1 - chargeStill(e)); }
     out.hy = hy; out.hz = 0.02 * rn;
     const side = Math.cos(ph - pd); // +1 over the right foot, −1 over the left
     out.hx = side * lerp(0.024, 0.008, rn); out.pR = side * lerp(0.09, 0.06, rn); // over the planted foot; the free side's hip drops
