@@ -121,6 +121,13 @@ cuts the music with the lights (0.36/0.48/0.62 s by weight) and returns on a sta
 closing filter, the strike (Sound.release) drops it with every loop restarted from that frame and holds it two bars, a hurt muffles it,
 the last kill plays devil 1's last chord. It listens by wrapping the Sound calls the fight already makes; the old pulse bed rests while
 it plays. Checked in the browser pane: every transition; the bus carries -20 dB of music.
+**Approved** the same night (FB-933: "a DELIGHT"); its doors rebuilt on the grid (2026-10-17): a fight enters on the first bar line a beat
+away, the `in` one-shot placed so its one lands there (its file holds a bar of pickup first), every loop restarted from the top; it leaves
+after 1.5 s with no one near, on the first even bar line the layers up can peel into (on their beats), the `out` tail on the line, called
+off if anyone comes back first; the last kill (Game.onEnemyKilled, the last alive) lands `end` (E minor on a gong) on its frame, the grid
+restarted there, the bed back on bar 2. Every render starts 2 ms late (the limiter's look-ahead): the game skips it. `FightMusic.test`
+runs the decisions on the game's clock with a log (`dev/scenarios/fight-music.js`), or renders a scripted fight offline (`--arg render=1`).
+`node dev/music/combat-score.mjs shots` re-renders the one-shots alone.
 
 ### In the game: the title (2026-10-16, FB-873)
 

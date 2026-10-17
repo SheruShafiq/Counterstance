@@ -9,9 +9,13 @@
 //    hook    devil 1's arp hook an octave up, bright
 //    stabs   devil 1's drop stabs (choir), an anvil and a brake drum every other bar's off-beat (the parry's steel)
 //    lead    the roaring lead, gliding, the hook's second half
-//    one-shots: stab (a parry's return), hit (a Counter's release: the drop), end (a wave cleared: devil 1's last chord), rise (unused yet)
+//    one-shots: stab (a parry's return), hit (a Counter's release: the drop), rise (unused yet), and the fight's doors (FB-933, the
+//    user: "It ends a bit awkwardly, the transitions in and out are not great"): in (the pickup into the band: a bar's riser and a
+//    snare climb, the crash on the one; it is placed so its one lands on a bar line), out (the band's exit tail: the hook's last E
+//    over the low E, on the bar line the layers peeled into), end (the last kill's final chord: E minor on a gong, on the kill's frame)
 //
-//   node dev/music/combat-score.mjs        music/combat/<layer>.wav, music/combat/<one-shot>.wav (localhost; never deployed)
+//   node dev/music/combat-score.mjs [shots]   music/combat/<layer>.wav, music/combat/<one-shot>.wav (localhost; never deployed);
+//                                             shots: the one-shots only (the approved layers left as they are)
 'use strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,7 +28,7 @@ const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HE
 const bar = (n) => n * 4, L = 8;
 fs.mkdirSync(GAME, { recursive: true });
 
-loop('combat', L, {
+if (!process.argv.includes('shots')) loop('combat', L, {
   dr: { ...T.dr(), stem: 'pulse' },
   dr2: { ...T.dr(), stem: 'drive', gain: -8 },
   bass: { ...T.bass(), stem: 'drive' },
@@ -47,7 +51,7 @@ loop('combat', L, {
   for (const r of [0, 1]) { fxLine(S, 'hook', 'arp', a + bar(r * 4), HOOK, { t: 12, v: 0.72, bright: 4600 }); stabs(S, 'choir', a + bar(r * 4), [0, 0.75, 2, 3.5, 6, 6.75, 10, 14]);
     fxLine(S, 'lead', 'lead', a + bar(r * 4), HOOK, { v: 0.8, glide: true }); }
 }, { lufs: -14, wav: 'stems' });
-for (const st of ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead']) fs.copyFileSync(path.join(OUT, `combat-${st}.wav`), path.join(GAME, `${st}.wav`));
+if (!process.argv.includes('shots')) for (const st of ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead']) fs.copyFileSync(path.join(OUT, `combat-${st}.wav`), path.join(GAME, `${st}.wav`));
 
 // the one-shots, at the layers' level (rendered alone, each normalized: js/fightmusic.js sets their gains)
 function shot(name, tracks, body, lufs) {
@@ -58,8 +62,22 @@ shot('stab', { choir: T.choir({ gain: 4 }), perc: T.perc() }, (S) => { S.voiced(
 shot('hit', { fx: T.fx(), perc: T.perc(), choir: T.choir({ gain: 4 }), bass: T.bass() }, (S) => {
   S.fx('fx', 'boom', 0, { v: 1.3 }); S.note('perc', 0, 3, 49, 127, false); S.voiced('choir', 0, ['Em'], { lo: 52, hi: 76, vel: 124, beats: 1.5 }); S.fx('bass', 'reese', 0, { m: E1, dur: 2, v: 1 });
 }, -12);
-shot('end', { choir: T.choir({ gain: 2 }), bass: T.bass(), dr: T.dr() }, (S) => {  // devil 1's outro: the kick, then the choir on Bb, and nothing
-  S.fx('dr', 'kick', 0, { v: 1 }); S.voiced('choir', 0, ['Bb'], { lo: 46, hi: 70, vel: 118, beats: 6 }); S.fx('bass', 'reese', 0, { m: E1 + 6, dur: 6, v: 0.9 });
-}, -16);
+// the last kill's final chord (was devil 1's outro on Bb: the tritone left hanging, a fight that never ends): home, E minor, on a gong
+// where the Counter has its crash, the anvil of a parry's steel, the hook's last E ringing in the hall; the kick and the gong at 0
+shot('end', { choir: T.choir({ gain: -2 }), bass: T.bass(), dr: T.dr(), perc: T.perc(), hook: T.hook({ gain: -3 }) }, (S) => {
+  S.fx('dr', 'kick', 0, { v: 1.1 }); S.note('perc', 0, 6, 46, 124, false); S.note('perc', 0, 2, 67, 116, false);
+  S.voiced('choir', 0, ['Em'], { lo: 40, hi: 71, vel: 116, beats: 4 }); S.fx('bass', 'reese', 0, { m: E1, dur: 7, v: 1 });
+  S.fx('hook', 'arp', 0, { m: 64, dur: 3, v: 0.7, bright: 3600 }); S.fx('hook', 'arp', 0, { m: 76, dur: 2, v: 0.4, bright: 4200 });
+}, -12);  // at the Counter's hit's loudness: it ends a band at full, so it has to land over it
+// the pickup: a bar long, its one at beat 4 (fightmusic.js IN_PRE); a quiet riser under a snare climb on the last two beats, the crash on the one
+shot('in', { fx: T.fx(), dr: T.dr(), perc: T.perc() }, (S) => {
+  S.fx('fx', 'riser', 0, { dur: 4, m: 40, v: 0.4 }); for (let k = 0; k < 8; k++) S.fx('dr', 'snare', 2 + k / 4, { v: 0.14 + k * 0.05 });
+  S.note('perc', 4, 3, 49, 124, false); S.fx('dr', 'kick', 4, { v: 0.9 });
+}, -17);
+// the band's exit tail, on the bar line it peeled into: the low E under the hook's last note (its E4, without the Bb that asks for more)
+shot('out', { bass: T.bass(), dr: T.dr(), perc: T.perc(), hook: T.hook({ gain: -2 }) }, (S) => {
+  S.fx('dr', 'kick', 0, { v: 0.9 }); S.note('perc', 0, 3, 49, 74, false); S.fx('bass', 'reese', 0, { m: E1, dur: 6, v: 0.75 });
+  S.fx('hook', 'arp', 0, { m: 64, dur: 2.5, v: 0.6, bright: 2200 });
+}, -18);
 shot('rise', { fx: T.fx() }, (S) => S.fx('fx', 'riser', 0, { dur: 8, m: 40, v: 0.8 }), -18);
 for (const f of fs.readdirSync(GAME)) console.log(f, (fs.statSync(path.join(GAME, f)).size / 1e6).toFixed(1), 'MB');

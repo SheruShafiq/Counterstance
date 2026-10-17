@@ -10,6 +10,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-934 | "Continue" | **in progress** CS-234: bounded paired parry wrists, releasing into recoil, with host-owned enemy correction in co-op. |
 
+## 2026-10-16 (chat, late night, through HQ): the fight's music, played (CS-020)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-933 | "On the other hand the phased battle music is a DELIGHT. It ends a bit awkwardly, the transitions in and out are not great, but my god, I got goosebumps playing that, can't believe its my game..." | **approved** (CS-020, BOARD §5): the layers by the fight's heat, the parry's cut, the Counter's bowstring; never dulled (rule 12). The three named (the way in, the way out, the ending) **built** on the music's grid: a fight enters on a bar line behind a pickup with devil 1's phrase from the top; leaves after a hold, the layers peeling off into the bar line under a resolving tail; the last kill lands a final E chord on its frame, then the bed comes back on the grid. `dev/scenarios/fight-music.js`; TO_TEST |
+
 ## 2026-10-16 (chat, late night): the title's skip (CS-202)
 
 | # | Feedback | Status |

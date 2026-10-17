@@ -3,6 +3,24 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## The fight's music: in, out and the end (2026-10-17; CS-020, FB-933)
+
+You loved the phased music ("a DELIGHT ... I got goosebumps") but "It ends a bit awkwardly, the transitions in and out are not great".
+The layers by heat, the parry's cut and the Counter's bowstring are untouched; the three doors are new, all on the music's own bar lines
+(124 BPM; you are never put on a beat). **In:** when the first enemy comes within 30 m, the music waits for the next bar line (0.5 to 2.4
+s), a short riser and a snare climb lead into it, a crash lands on the one, and devil 1's phrase starts from the top there, hook first.
+**Out:** with no one near for 1.5 s, the band leaves on the next even bar line: the lead and the stabs on the last bar's one, the hook
+on its three, the drums and the bass on the line itself, where the hook's last E rings over the low E and the bed carries on. If anyone
+comes back before that line, the exit is called off and the layers come back on the next bar. **The end:** the last enemy down, the
+band stops on the kill's exact frame under E minor on a gong (the old ending sat on the devil's Bb, unresolved), and the bed comes back
+two bars later. In the Playground (localhost): any fight from its fights menu (Street fight is a good one). Checked by script
+(`dev/scenarios/fight-music.js`: every door on its bar line, the hold, the final chord on the kill's frame, the parry's stab and the
+Counter's restart on their frames) and rendered offline (`dev/refs/music/takes/fight-doors.mp3`: that scripted fight with the real stems).
+Not checked: by ear in play; against the Combat Gods films' sound.
+- [ ] **The way in**: does the first enemy's approach feel like the song starting, not cutting in? Too long a wait for the bar?
+- [ ] **The way out**: walk out of the ring mid-fight and come back: no seam? Leave for good: does the band bow out, or still feel cut?
+- [ ] **The end**: the last kill's chord: final enough, too big, too long? (A Counter that ends the fight plays both, the chord softer.)
+
 ## The sound in a busy fight, on the iPhone (2026-10-16; CS-050, FB-893)
 
 Your wife's wave: "her audio was bugging and lagging so hard ... the fps was just fine, the sfx was just dying". Measured, it wasn't too

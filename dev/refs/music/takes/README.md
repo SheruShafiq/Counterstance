@@ -33,3 +33,4 @@ What the user said about each is in docs/FEEDBACK.md (FB-753 onward).
 | devil-battle.mp3 | title-variants.mjs: battle: devil 1's drop as a loop, hotter (the bass driven, the hook an octave up, the lead, the stabs, anvils on the off-beat, a riser into the restart); 16 bars, -13 LUFS | 2026-10-16 |
 | devil-romance.mp3 | title-variants.mjs: romance: the tritone resolved (E F E B), half time, the Salamander piano then the BBC SO violins over broken chords, the cello on the cell resolved; 16 bars, -18 LUFS | 2026-10-16 |
 | devil-walk.mp3 | the four loops in a row as the game would move between them (menu, idle, battle ×2, idle, romance), one-bar crossfades on the bar lines | 2026-10-16 |
+| fight-doors.mp3 (.txt: what happens when) | dev/scenarios/fight-music.js --arg render=1: a scripted Playground fight through js/fightmusic.js, the way in, the hold, the way out, a Counter, the last kill (CS-020, FB-933) | 2026-10-17 |
