@@ -178,6 +178,9 @@ power-up · 8:12-9:30 the mob and the swords · 10:04-11:11 the beaten talk · 1
 12. **White is reserved for the blade, the smear, sparks, flashes and the eyes; bodies are flat silhouettes; the eyes are the only light a
     body carries** (1:12+04, 4:08). Agrees with our look, which is darker still, so a full-frame flash on our black is harsher than theirs:
     keep ours local.
+    **The eyes, seen for CS-190 (2026-10-17):** close up a pointed white blade, slanted, with a cyan glow and a level streak through both
+    (Remake 1:12); a glare is the same blades on a dark head (1:07); in profile and far off, one slit and a long thin level streak
+    (Remake 0:39, II 2:01). The streak is what finds the head; built so in Try options → Eyes (`dev/refs/eye/2026-10-17_eyes_vs_film.png`).
 13. **For the set piece, change the world:** a black void with streaks for the air clash (4:25+20), white on red for the multi-kill
     (4:00+04), one inverted frame for the decisive cut (4:22+12). `FX.impactFrame` (fx.js) and the Ink phrase are our start.
 14. **Sound leads light, and every visual hit has its sound** (28 of 28, 4:12-4:20): by 12 ms on a light clash, 30 ms on a kill,

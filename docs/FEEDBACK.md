@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-17 (chat, through HQ): the eyes (CS-190)
+
+| ID | Feedback | Where it went |
+| --- | --- | --- |
+| FB-967 | "I remember we had an idea to eventually experiment with eyes as well to see if we can convey emotions that way, like how combat gods do in those videos. Eyes alone can convey so much!" | **built** (CS-190, localhost): Try options → Eyes, a mockup; TO_TEST, QUESTIONS 175 |
+
 ## 2026-10-17 (chat, through HQ): the user's wife on her iPhone 16 Pro Max, the phone controls (CS-119; CS-222, CS-238 where said)
 
 | # | Feedback | Status |

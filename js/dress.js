@@ -1947,7 +1947,58 @@ class HeroFigure extends Figure {
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
     for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
     this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); if (this.skullFit) { this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); } else { this.hairM.scale.setScalar(s); this.clumpM.scale.setScalar(s); } // (a cut fitted to the skull wears the head's own scale)
-    { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
+    // the eyes (CS-190, 2026-10-17, the user: "Eyes alone can convey so much!"; RESEARCH "Jhanzou's Combat Gods", standard 12: "the eyes
+    // are the only light a body carries", two glints that locate the head in a wide shot). Pause → Try options → Eyes (localhost; A none).
+    // Two lit shapes on the shadow head and nothing else on the face, in the hero's white (C: the canon's red in a fight, PROJECT0 §2: the
+    // implant's combat mode, after a limp beat dark). The expression from what the body already knows (manner, anims.js: the exert, the
+    // threat, the hurt; the charges, the Counter): calm, focus, strain, hurt, rage, and a blink. Each shape is a lens drawn in a shader
+    // (open, the top lid's slant, the lower lid's lift), kept under the bloom's reach so the shape survives it (brighter, they blurred
+    // into round blobs and every expression read the same; a round glint in front of each floated off the cheek at three-quarters: out).
+    // In a fight a thin streak runs level through each eye, as the films draw a glint in profile and far off (Remake 0:39, 1:06, 1:12;
+    // II 2:01): from the play camera the shapes alone are a few pixels, the streak is what finds the head; the head hides it from behind
+    { const ek = Variant.get('eyes'); let E = this.eyes;
+      if (ek !== 'A' && !E) {
+        const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, ey = 0.07 * R, ex = 0.36 * R, hw = 0.17 * R, M = 1.7;
+        const vs = 'varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * ' + M.toFixed(2) + '; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
+        // (the lens: x across, 1 the outer corner; the top lid open × (1 − x²), pointed at both ends as the films' blades (Remake 1:07, 1:12), slanting down to the inner corner by tilt (focus, rage)
+        // or up (hurt); the lower lid follows it up by low (a squint); a soft glow round it, the middle white-hot)
+        const fs = 'uniform float uOpen, uTilt, uLow, uSide; uniform vec3 uCol; varying vec2 vP; void main() { float x = vP.x * uSide, y = vP.y, w = pow(max(0.0, 1.0 - x * x), 1.0);'
+          + ' float sw = pow(max(0.0, 1.0 - x * x), 0.5), top = uOpen * w + uTilt * 0.3 * x * sw, bot = -uOpen * 0.78 * w + uLow * uOpen * 1.4 * w + uTilt * 0.08 * x * w; float d = max(max(y - top, bot - y), abs(x) - 1.0);'
+          + ' float aa = fwidth(d) * 1.2 + 0.004, core = (1.0 - smoothstep(-aa, aa, d)) * step(0.004, top - bot), glow = exp(-max(d, 0.0) * 22.0) * 0.07 * step(0.004, top - bot) * (1.0 - smoothstep(0.6, 1.0, max(abs(vP.x), abs(vP.y)) / ' + M.toFixed(2) + '));'
+          + ' float hot = core * (1.0 - smoothstep(0.0, 0.6, length(vec2(x * 0.7, y / max(0.05, top - bot) * 2.0)))); gl_FragColor = vec4(uCol * (core + glow + hot * 0.5), 1.0); }';
+        if (!HeroFigure.streakTex) { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16; const g = cv.getContext('2d'); for (let y = 0; y < 16; y++) { const gr = g.createLinearGradient(0, 0, 128, 0), a = Math.exp(-(((y - 7.5) / 3.2) ** 2)); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, y, 128, 1); } HeroFigure.streakTex = new THREE.CanvasTexture(cv); }
+        const geo = new THREE.PlaneGeometry(2 * hw * M, 2 * hw * M), near = (sx) => { let bi = 0, bd = 1e9; for (let i = 0; i < P.count; i++) { if (P.getZ(i) <= 0) continue; const d = (P.getX(i) - sx) ** 2 + (P.getY(i) - ey) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+        // (each expression: [open, the top lid's slant to the inner corner, the lower lid's lift, brightness]; a narrower lens burns brighter)
+        HeroFigure.EYES = { calm: [0.4, 0, 0, 0.95], focus: [0.34, 0.75, 0.3, 1.1], strain: [0.2, 0.9, 0.6, 1.25], hurt: [0.36, -0.95, 0.1, 0.8], rage: [0.42, 1.25, 0.25, 1.5] };
+        E = this.eyes = { g: new THREE.Group(), m: [], st: [], fightK: 0, cur: [0.42, 0, 0, 1.4], expr: 'calm', hurtT: 0, hp: undefined, bl: 2 + crand() * 2, bk: 0, red: 0, limp: 0, was: 'calm', col: new THREE.Color(), white: new THREE.Color(SUIT_WHITE[look === DRESS.clyde ? 'clyde' : 'vee']), redC: new THREE.Color('#ff2a1c'), t: 0 };
+        for (const sd of [1, -1]) {
+          const i = near(sd * ex), mt = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uCol: { value: new THREE.Color() } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+          const m = new THREE.Mesh(geo, mt), n = new V3(N.getX(i), N.getY(i), N.getZ(i)).normalize(); m.position.set(P.getX(i), P.getY(i), P.getZ(i)).addScaledVector(n, 0.0025); m.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); m.frustumCulled = false; m.renderOrder = 3;
+          const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: HeroFigure.streakTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.copy(m.position).addScaledVector(n, 0.004); sp.renderOrder = 3;
+          E.g.add(m, sp); E.m.push(mt); E.st.push(sp);
+        }
+        this.headM.add(E.g);
+      }
+      if (E) { E.g.visible = ek !== 'A'; if (ek !== 'A') {
+        // what the body says: the Counter is rage; a blow taken, hurt; a charge, strain; a fight near (effort, a threat, a busy move), focus
+        const st = ent.state, hp = ent.hp; if (hp !== undefined && E.hp !== undefined && hp < E.hp - 0.01) { E.hurtT = 0.7; E.bk = 0.1; } E.hp = hp; E.hurtT = Math.max(0, E.hurtT - dt); E.t += dt;
+        const charge = st === 'gather' || st === 'wheelCharge' || st === 'iaiCharge' || (ent.rushCharge || 0) > 0.05 || (ent.jumpCharge || 0) > 0.05;
+        const fight = (ent.exert || 0) > 0.35 || BUSY.has(st) || (typeof Enemies !== 'undefined' && !!nearestThreat(ent, 14));
+        const ex = window.__eyeForce || (st === 'release' || (ent === Player && Game.release) ? 'rage' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm'); E.expr = ex;
+        const T = HeroFigure.EYES[ex], k = 1 - Math.exp(-dt * (ex === 'rage' || ex === 'hurt' ? 30 : 12)); for (let q = 0; q < 4; q++) E.cur[q] += (T[q] - E.cur[q]) * k;
+        // the blink: every two to six seconds, 0.13 s; a blow forces one; never in rage
+        E.bl -= dt; if (E.bl <= 0 && ex !== 'rage') { E.bk = 0.13; E.bl = 2.2 + crand() * 3.6; } const bf = E.bk > 0 ? 1 - Math.sin(Math.PI * (1 - E.bk / 0.13)) : 1; E.bk = Math.max(0, E.bk - dt);
+        // combat mode (C): into a fight the eyes go dark for a beat (the canon's limp beat), then light red; calm, back to white
+        const hot = ek === 'C' && ex !== 'calm'; if (hot && E.was === 'calm' && E.red < 0.1) E.limp = 0.14; E.was = hot ? ex : 'calm'; E.limp = Math.max(0, E.limp - dt); E.red += ((hot && E.limp <= 0 ? 1 : 0) - E.red) * (1 - Math.exp(-dt * (hot ? 18 : 2)));
+        const shake = ex === 'strain' ? Math.sin(E.t * 61) * 0.025 : 0, flick = ex === 'hurt' ? 0.75 + 0.25 * Math.sin(E.t * 47) * Math.sin(E.t * 13) : 1;
+        // (the world's light: a parry's dark dims them, never all the way out: the last light a figure carries; QUESTIONS asks)
+        const I = E.cur[3] * flick * (E.limp > 0 ? 0.04 : 1) * Math.max(FX.lit, 0.35); E.col.copy(E.white).lerp(E.redC, E.red).multiplyScalar(I);
+        E.fightK += ((ex === 'calm' ? 0 : ex === 'rage' ? 1.3 : 1) - E.fightK) * (1 - Math.exp(-dt * 6));
+        // (about two pixels tall wherever the camera is, and long: a head and a half across at the play camera's distance; quieter up close, where the shapes speak)
+        const cd = R.camera.position.distanceTo(hc), ht = Math.max(0.005, cd * 0.0045), len = Math.max(0.16, cd * 0.04) * (0.7 + 0.3 * E.fightK);
+        for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
+        for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf); U.uTilt.value = E.cur[1]; U.uLow.value = E.cur[2]; U.uCol.value.copy(E.col); }
+      } } }    { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
       const hp = this._hpos || (this._hpos = new V3().copy(hc)), hv = this._hv || (this._hv = new V3()); hv.subVectors(hc, hp).divideScalar(Math.max(dt, 1e-4)); hp.copy(hc); if (hv.lengthSq() > 900) hv.set(0, 0, 0);
       const W = this.hsw, tg = [-hv.dot(_dx) * 0.011, -hv.dot(_dr) * 0.008 - 0.004, -hv.dot(_dz) * 0.011], K = 110, Dm = 2 * Math.sqrt(K) * 0.28;
       for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W.v[q] += (K * (tg[q] - W.o[q]) - Dm * W.v[q]) * h; W.o[q] = clamp(W.o[q] + W.v[q] * h, -0.045, 0.045); } }

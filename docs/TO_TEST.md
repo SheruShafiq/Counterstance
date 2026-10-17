@@ -17,6 +17,21 @@ Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time the
 - [ ] **The radar** half as big again: big enough, or in the way?
 - [ ] **Summon:** the Summon button top left in the Playground opens the enemies; pause says "Summon enemies · go to a station" second. Found without being told?
 - [ ] **Clyde's reload:** empty the gun: the bar under the crosshair is big, a line runs through it; tap Reload while it's in the gold. The hint under it shows three times, then stops.
+## The eyes, a mockup (2026-10-17; CS-190, FB-967, RESEARCH "Jhanzou's Combat Gods" standard 12)
+
+On localhost, pause → **Try options → Both → Eyes** (None is A, as approved; nothing is default). Two lit shapes on each shadow head in the
+hero's white and nothing else on the face, the expression from what the body already does: **calm** at rest, **focus** in a fight (the lids
+slant in), **strain** on a charge (a trembling slit), **hurt** for a moment after a blow (the inner corners lift, a flicker), **rage** on the
+Counter (a bright glare), and a blink every few seconds. In a fight a thin level streak runs through each eye, as the films draw a glint in
+profile and far off (Remake 0:39, II 2:01). **Combat mode** (C) turns them the canon's red in a fight after a beat dark, white again when calm.
+Checked by script: none made on A, both heads on B, calm at rest, hurt on a blow, red on C (the check "the eyes"); sheets
+dev/refs/eye/2026-10-17_eyes_close.png (every expression, both heroes), _eyes_play.png (the play camera turned 0° to 180°, and 10 m off),
+_eyes_vs_film.png. **Not checked:** the phone's frame time; in a real fight (the sheets force each expression); a parry's dark (they dim to
+35%, not out: QUESTIONS 175).
+- [ ] **Do they say anything?** Turn to face the camera in the Playground, summon a few, charge, take a hit, Counter. Which expressions read?
+- [ ] **The streak** in a fight: the films' glint, or a line too many? It is what finds a head from the play camera; the shapes alone are a few pixels.
+- [ ] **White or Combat mode red?**
+
 ## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
 
 On localhost, pause → **Try options → Both → Combat Gods presentation → The films'** (Today's is A, unchanged). Four things, each timed

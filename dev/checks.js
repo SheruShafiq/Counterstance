@@ -1983,3 +1983,43 @@ check('combatGods', () => {
   } finally { Variant.set('combatGods', v0); FX.reset(); FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; }
   return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : "B in the films' frames (smear, bloom, ring, dots, the kill's one dark frame, the jolt, the cut's smear filled from the hilt); A as today" };
 });
+// CS-190 (2026-10-17): the eyes, Try options → Eyes. A: no eyes made at all (nothing on the face, nothing spent); B: two shapes on each
+// hero's head, calm at rest, hurt on a blow taken; C: red in a fight
+check('the eyes (CS-190)', () => {
+  const v0 = Variant.get('eyes'), bad = []; errs0();
+  try {
+    for (const h of ['vee', 'clyde']) {
+      const P = fresh(); P.setHero(h, true); Variant.set('eyes', 'A'); window.__eyeForce = null; __run(0.3);
+      if (P.fig.eyes && P.fig.eyes.g.visible) bad.push(`${h} A: eyes showing`);
+      Variant.set('eyes', 'B'); P.exert = 0; __run(0.6); const E = P.fig.eyes;
+      if (!E || !E.g.visible || E.m.length !== 2 || E.g.parent !== P.fig.headM) { bad.push(`${h} B: no eyes on the head`); continue; }
+      if (E.expr !== 'calm') bad.push(`${h} B at rest: ${E.expr}`);
+      P.hp -= 10; __run(0.05); if (E.expr !== 'hurt') bad.push(`${h} a blow: ${E.expr}, not hurt`);
+      Variant.set('eyes', 'C'); window.__eyeForce = 'focus'; __run(0.8); if (!(E.red > 0.8)) bad.push(`${h} C in a fight: red ${E.red.toFixed(2)}`);
+      window.__eyeForce = null; Variant.set('eyes', 'A'); __run(0.05); if (E.g.visible) bad.push(`${h} back to A: still showing`);
+    }
+  } finally { window.__eyeForce = null; Variant.set('eyes', v0); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : 'A none; B on both heads, calm at rest, hurt on a blow; C red in a fight') + errsOut() };
+});
+// "mid testing she suddenly became this godlike figure" (the user, 2026-10-17, FB row): Vee lit solid white in the Playground, and it
+// stayed. Not reproduced; her look is what her materials show with the parry's light held at ~7-10 beside her (or the hit flash held on):
+// dev/scenarios/godlike.js. Each event of Playground testing, then 1.5 s standing, and every material of hers is back at rest
+check('godlike: the hero back at rest after every event', () => {
+  const bad = [], seen = []; errs0();
+  const P = fresh(), at = (name) => { __run(1.5); const ms = P.fig.mats || [P.fig.mat], U = (k) => Math.max(...ms.map((m) => (m.uniforms[k] ? +m.uniforms[k].value : 0)));
+    const s = { hit: U('uHit'), flash: U('uFlashI'), lit: Math.min(...ms.map((m) => +m.uniforms.uLit.value)) }; seen.push(name);
+    if (s.hit > 0 || s.flash > 0.05 || s.lit < 0.99 || !Number.isFinite(s.flash)) bad.push(`${name}: hit ${s.hit} light ${s.flash.toFixed(2)} lit ${s.lit.toFixed(2)}`); };
+  const blow = () => P.takeHit({ dmg: 1, fx: P.x + 1, fz: P.z, friendly: true });
+  try {
+    P.setHero('vee', true); at('rest');
+    for (let i = 0; i < 20; i++) { PG.addWeight(); __run(0.02); } at('G x20');
+    FX.blackout(0.85); FX.keyLight(P.x, P.y + 1.3, P.z + 0.6, 2.1, '#fff2dc'); Time.freeze(0.055); at("a heavy parry's light");
+    blow(); __run(0.05); at('a blow taken');
+    hold('KeyE', true); __run(0.3); blow(); hold('KeyE', false); at('a gather broken');
+    { const e = spawnDummy('ronin', 0, 2, 1); face(e); for (let i = 0; i < 4 && e.alive; i++) { tap('Mouse0'); __run(0.25); } at('a kill'); }
+    Time.freeze(0.3); at('a freeze');
+    blow(); __run(1 / 60); P.setHero('clyde', true); __run(0.2); P.setHero('vee', true); at('a swap in the blink');
+    Combat.debt = 300; hold('KeyE', true); __run(1.2); hold('KeyE', false); __run(6); if (Game.release) Game.endCounter(); at('a Counter');
+  } finally { hold('KeyE', false); if (Game.release) Game.endCounter(); Combat.debt = 0; }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : `${seen.length} events, her materials at rest after each (no hit flash, no held light, full world light)`) + errsOut() };
+});

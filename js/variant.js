@@ -30,6 +30,23 @@ const Variant = {
     // today's; developer-only until the user picks. fx.js CG holds the timings
     combatGods: { dev: true, name: 'Combat Gods presentation', short: 'Combat Gods', group: 'both',
       opts: [['A', "Today's", 'the smear, the clash, kills and the shake as they are'], ['B', "The films'", "every cut's smear a solid white crescent filling the swing from the hilt, gone in about a tenth of a second; a clash in three layers (the whole frame washed white for a frame or two, a thin ring, spark dots that hang and drift); one dark frame on every kill (never a parry: its lights-out stays); a heavy blow jolts the frame about 1% for three or four frames and then it's still, instead of the shake (the parry's snap stays)"]] },
+    // CS-190, 2026-10-17 (the user: "experiment with eyes as well to see if we can convey emotions that way, like how combat gods do in those
+    // videos. Eyes alone can convey so much!"): two lights on each shadow head, the expression from the body (dress.js, the eyes). A mockup
+    eyes: { dev: true, name: 'Eyes', short: 'Eyes', group: 'both',
+      opts: [['A', 'None', 'the shadow heads as approved: no face'], ['B', "The films'", "two lit shapes in the hero's white and nothing else on the face: calm, focus in a fight, a squint on a charge, hurt, a glare on the Counter, and a blink"], ['C', 'Combat mode', "the films' eyes, turning the canon's red in a fight after a beat dark (the implant's combat mode), back to white when calm"]] },
+    // CS-050 and CS-222, 2026-10-17 (HQ's brief, from RESEARCH "Jhanzou's Combat Gods" part 8's sound table): the films' hit sounds beside
+    // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
+    cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
+      opts: [['A', 'Classic', 'the hit sounds as they are'], ['B', "The films'", "weight as the sub's length and the snap's height (a light cut or clash about 40 ms of sub, a heavy 300 ms, the finisher a crack and a low tone held most of a second); no ring on a hit (the parry keeps its ring); a heavy cut's whoosh rising into the contact and the music dipping under it; everything on the contact, nothing waiting out the freeze"]] },
+    // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
+    // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
+    // 2026-10-17 (the user: "her face shape, also clyde's shape still look a bit unnatural. Combat god's face guide or any of the previous
+    // alien x examples are still great guides to match from"): each hero's head, today's beside one matched to the references (dress.js
+    // VEE_HEAD_B, CLYDE_HEAD_B: the shape alone, still no face); developer-only until the user picks
+    veeHead: { dev: true, name: 'Vee: her head', short: 'Head', group: 'vee', onSet: () => Variant.rebuild('vee'),
+      opts: [['A', "Today's", 'her head as approved'], ['B', 'Matched', "an inverted egg as image 20's and the Combat Gods heads: the cheeks tapering at once into a long V to a fine chin, the chin less of a visor from the side, the skull a touch fuller"]] },
+    clydeHead: { dev: true, name: 'Clyde: his head', short: 'Head', group: 'clyde', onSet: () => Variant.rebuild('clyde'),
+      opts: [['A', "Today's", 'his head as approved'], ['B', 'Matched', "Alien X's male head and the Combat Gods men: a longer head, the jaw clearly narrower than the skull and square at its angle, a squared chin, so the neck shows under it"]] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
