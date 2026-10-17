@@ -1973,10 +1973,13 @@ check('combatGods', () => {
     if (dots.length < 8 || dots.some((p) => !inF(p.max, 6, 10))) bad.push(`dots ${dots.length}, ${dots.map((p) => fr(p.max).toFixed(1)).join(',').slice(0, 40)}`);
     const fl0 = Settings.get('flashes'); Settings.v.flashes = 1; FX.blink = 0; FX.killBlink(); Settings.v.flashes = fl0; if (!inF(FX.blink, 1, 1) || CG.BLINK_K < 0.12 || CG.BLINK_K > 0.36) bad.push(`kill frame ${fr(FX.blink).toFixed(2)} at ${CG.BLINK_K}`);
     FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; Cam.addTrauma(0.38); if (Cam.trauma !== 0 || !inF(Cam.jolt.t, 3, 4)) bad.push(`jolt ${fr(Cam.jolt.t).toFixed(1)} frames, trauma ${Cam.trauma}`);
+    { const S = new Smear('#e6f6ff'), V = (x, y, z) => ({ x, y, z }), sw = () => { S.hist.length = 0; for (let i = 0; i < 8; i++) { const a = i * 0.25; S.push(V(0, 1.2, 0), V(Math.sin(a), 1.2 + Math.cos(a), 0.2), V(0, 0, 0), i * 0.01); } S.update(); return [S.col[(S.max - 1) * 6], S.pos[(S.max - 1) * 6 + 1]]; };
+      const b = sw(); Variant.set('combatGods', 'A'); const a = sw(); Variant.set('combatGods', 'B'); S.dispose(); // (the ordinary cut's smear, rig.js: B fills from the hilt, its inner edge lit; A dark there)
+      if (!(b[0] > 0.2) || a[0] !== 0) bad.push(`the cut's smear: hilt edge ${b[0].toFixed(2)} with B, ${a[0]} with A`); }
     Cam.jolt.t = 0; Variant.set('combatGods', 'A'); FX.reset();
     FX.crescent([0, 1, 0], [0, 1, 0], [1, 0, 0], 1, 2); if (FX.arcs[FX.arcs.length - 1].fan || FX.arcs[FX.arcs.length - 1].max !== 0.32) bad.push('A: the crescent changed');
     const n1 = FX.list.length; FX.clash(0, 1, 0, 1); if (FX.list.length - n1 !== 4) bad.push(`A: the clash has ${FX.list.length - n1} parts, not 4`);
     FX.killBlink(); if (FX.blink) bad.push('A: a kill went dark'); Cam.addTrauma(0.38); if (Cam.trauma !== 0.38 || Cam.jolt.t) bad.push('A: the shake changed');
   } finally { Variant.set('combatGods', v0); FX.reset(); FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; }
-  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : "B in the films' frames (smear, bloom, ring, dots, the kill's one dark frame, the jolt); A as today" };
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : "B in the films' frames (smear, bloom, ring, dots, the kill's one dark frame, the jolt, the cut's smear filled from the hilt); A as today" };
 });

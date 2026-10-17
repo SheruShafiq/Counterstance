@@ -205,7 +205,7 @@ const FX = {
   // for 2 to 3, and a cloud of spark dots that drift and hang for 6 to 10 (no gravity: they float, where the weld's beads fall). Over
   // today's clash, not instead of it: the star, the flare and the welding sparks (rule 3) stay
   clashCG(x, y, z, k = 1) {
-    const fl = clamp01(Settings.get('flashes') + 0.25);
+    const fl = clamp01(Settings.get('flashes') + 0.25); this.screenFlash(0.24 * Math.min(1.3, k)); // (the films' bloom lifts the whole frame 50 to 100 of 255 for a frame or two: a local glow alone read as nothing from the play camera, the user: "I kinda don't notice a thing...?"; FX.flash falls 4 a second, so 0.24 is gone in 60 ms)
     this.p({ t: T_GLOW, x, y, z, r: 1.7 * k, color: [0.55 * fl, 0.52 * fl, 0.48 * fl], life: CG.BLOOM, max: CG.BLOOM, add: true });
     this.p({ t: T_RING, x, y, z, r0: 0.12 * k, r1: 0.95 * k, r: 0.12 * k, color: '#fff4e6', life: CG.RING, max: CG.RING, thick: 0.025 * k, ease: 'outCubic', add: true });
     for (let i = 0, n = Math.round(18 * k); i < n; i++) { const d = randomCone(null, Math.PI), s = crand(0.4, 2.2) * k, l = crand(CG.DOTS[0], CG.DOTS[1]);

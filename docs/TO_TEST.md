@@ -20,8 +20,13 @@ Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time the
 ## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
 
 On localhost, pause → **Try options → Both → Combat Gods presentation → The films'** (Today's is A, unchanged). Four things, each timed
-in the films' frames (24 a second): a cut's crescent becomes a solid white fan from the hilt, there for 2 film frames, then gone (today's
-hangs about 7, red-rimmed); a clash adds a soft white bloom over the figures for under 2 frames, a thin ring for under 3, and spark dots
+in the films' frames (24 a second). **Reworked the same evening** (the user, with B on: "I kinda don't notice a thing...?"): every cut's
+smear, the one on screen all fight (rig.js), now fills the blade's whole arc from the hilt in solid white for 2 to 3 film frames
+(today's is a thin band at the tip), and a clash lifts the whole frame (a parry's frame from the play camera: 31 to 66 of 255).
+What a player sees differ in the first second, from the play camera (dev/refs/combat-gods/ours/2026-10-17_play-camera_A.png and _B.png):
+the parry washes white for a frame, a ring and floating dots follow it, each cut leaves a white crescent the size of the swing, and the
+kill drops the picture to 28% for 42 ms (2 frames at 60 Hz, 5 on a 120 Hz phone). Also: Vee's chase crescent becomes a solid white fan
+from the hilt, there for 2 film frames, then gone (today's hangs about 7, red-rimmed); a clash adds a soft white bloom over the figures for under 2 frames, a thin ring for under 3, and spark dots
 that drift and hang 6 to 10 (the welding sparks and the parry's lights-out stay); every kill gets one dark frame, the whole picture at 24%
 (never a parry); a heavy blow jolts the frame about 1% for 3 to 4 frames and then the camera is still, instead of the shake (the parry's
 snap stays; light blows get nothing). Checked by script: each event rendered a film frame at a time, A above B

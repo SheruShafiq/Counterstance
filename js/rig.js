@@ -682,15 +682,19 @@ class Smear {
     const k = clamp01((sp - 0.6) / 1.6);
     if (color) this.color.set(color);
     const P = this.pos, C = this.col;
+    // (Combat Gods, standard 5, Remake 4:02+06: the films' smear is a solid white crescent filling the blade's whole arc from the hilt,
+    // there 1 to 3 film frames and gone; Try options → Both → Combat Gods presentation. Today's is a thin band at the tip that fades out
+    // toward the hilt: the user, with B on, 2026-10-17: "I kinda don't notice a thing...?")
+    const cg = typeof Variant !== 'undefined' && Variant.is('combatGods', 'B'), wk = cg ? 1.7 : 0.9;
     for (let i = 0; i < this.max; i++) {
       const h = H[Math.min(n - 1, Math.max(0, i - (this.max - n)))] || { hx: 0, hy: -99, hz: 0, tx: 0, ty: -99, tz: 0 };
       const u = n > 1 ? clamp01((i - (this.max - n)) / (n - 1)) : 0;
-      const m = 0.18 + 0.22 * (1 - u);
+      const m = cg ? 0.97 : 0.18 + 0.22 * (1 - u);
       P[i * 6] = lerp(h.tx, h.hx, m); P[i * 6 + 1] = lerp(h.ty, h.hy, m); P[i * 6 + 2] = lerp(h.tz, h.hz, m);
       P[i * 6 + 3] = h.tx; P[i * 6 + 4] = h.ty; P[i * 6 + 5] = h.tz;
-      const a = k * u * u;
-      C[i * 6] = 0; C[i * 6 + 1] = 0; C[i * 6 + 2] = 0;
-      C[i * 6 + 3] = this.color.r * a * 0.9; C[i * 6 + 4] = this.color.g * a * 0.9; C[i * 6 + 5] = this.color.b * a * 0.9;
+      const a = cg ? k * Math.sqrt(u) : k * u * u, ai = cg ? a * 0.35 * wk : 0;
+      C[i * 6] = ai; C[i * 6 + 1] = ai; C[i * 6 + 2] = ai;
+      C[i * 6 + 3] = (cg ? 1 : this.color.r) * a * wk; C[i * 6 + 4] = (cg ? 1 : this.color.g) * a * wk; C[i * 6 + 5] = (cg ? 1 : this.color.b) * a * wk;
     }
     this.g.attributes.position.needsUpdate = true; this.g.attributes.color.needsUpdate = true;
     this.mesh.visible = k > 0.01 && n > 2;
