@@ -3,6 +3,25 @@
 Only what needs your eyes, ears or thumbs, after the agent has checked everything a script can (the user, 2026-10-13: "stop making me test
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
+## Vee's hair, four more (2026-10-17; CS-208, FB-940)
+
+You liked Fuller ("I like the little upgrade he did, it looks nice") and asked for options. Fuller and Today's are untouched; four new
+ideas sit beside them in pause → **Try options → Vee → Her hair** (localhost), each one idea for "slick, clean, always effortlessly cool",
+judged against Combat Gods, where a figure at speed is one line:
+- **Whip:** the samurai's high tail. One lock from the crown, bound in a short cuff, leaving near level and streaming back at a sprint
+  as one line off her head. No face locks.
+- **Swallowtail:** the same high tie, the fall forking into two long blades: a V from behind, two lines streaming at speed.
+- **Bound:** tied low at the nape, the tail wrapped in bindings down its length to a short brush; it swings down her spine like a rope.
+- **Crop:** short, no tail: swept across from a side part, short points at the nape that stream back when she runs, one long blade
+  past her jaw on one side.
+
+Sheets (the play camera, the side and behind, standing, running, sprinting; all six options so you can compare):
+dev/refs/vee-hair/2026-10-17_options_A_today.png … _F_crop.png; close-ups of the new four: 2026-10-17_close_C_whip.png … _F_crop.png.
+Checked by script: no errors in any of the six. Two things I'd watch: Crop has no tail, so in co-op from a distance she loses the moving
+line that tells her apart from Clyde (his cut is short too), and from behind its points read busy. A loose fall and a braid lost to the
+ponytail on 2026-10-06 (FB-212, FB-225), so I didn't bring them back; Bound is the nearest, a wrapped tail rather than a plait.
+- [ ] **Which one?** When you pick, the others are deleted.
+
 ## The fight's music: in, out and the end (2026-10-17; CS-020, FB-933)
 
 You loved the phased music ("a DELIGHT ... I got goosebumps") but "It ends a bit awkwardly, the transitions in and out are not great".

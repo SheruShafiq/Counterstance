@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-17 (chat, through HQ): Vee's hair, more options (CS-208)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-940 | "tell her hair session to give me some options to choose from. But I like the little upgrade he did, it looks nice." | **built** (CS-208): four more ideas beside Today's and Fuller (both untouched) in Try options → Vee → Her hair, localhost only: Whip (the samurai's high tail, one lock in a bound cuff), Swallowtail (the high tie forking into two long blades), Bound (low at the nape, wrapped in bindings to a brush), Crop (short, swept from a side part, points at the nape, one long blade past the jaw). Sheets in dev/refs/vee-hair/2026-10-17_*; TO_TEST "Vee's hair, four more" |
+
 ## 2026-10-17 (chat): continue embodied combat (CS-234)
 
 | # | Feedback | Status |
