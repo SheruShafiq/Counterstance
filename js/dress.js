@@ -339,14 +339,14 @@ function squareJaw(g, R, rows, long) {
 //   back of the neck's line (the face sheets' profiles: the neck's middle 0.8 behind the chin and 1.3 in front of the skull's back); girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). Today's crown and chin
 //   kept; no ears
 const HEAD_SHEET = {
-  vee: { girth: 0.95, z0: -0.22, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
-    skull: [[0, 0.1, -0.1], [0.7, 0.9, 0.9]], face: [[0, -0.32, 0.24], [0.56, 0.6, 0.62], 0.22],
-    v: [0.03, 0.95, 0.05, 0.12], under: [0.78, 42, 0, 0.06, 0.25], chin: [[0, -0.42, 0.56], [0, -0.9, 0.62], 0.16, 0.15], nape: [0.22, 0.24, 0.62, 0.15, 0.3, -0.66],
-    brow: [[0.22, 0.12, 0.62], [0.3, 0.075, 0.3], 0.08, -16], socket: [[0.31, -0.03, 0.84], [0.19, 0.075, 0.16], 14, 0.07], nose: [[0, -0.3, 0.84], [0.06, 0.14, 0.08], 0.05], jaw: null },
-  clyde: { girth: 0.8, z0: -0.18, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
-    skull: [[0, 0.1, -0.1], [0.63, 0.85, 0.78]], dome: [[0, 0.5, -0.12], [0.6, 0.48, 0.68], 0.15], face: [[0, -0.38, 0.26], [0.54, 0.62, 0.56], 0.25],
-    v: [0.25, 0.37, 0.05, 0.12], under: [0.74, 25, 0, 0.07, 0.25], chin: [[0, -0.55, 0.55], [0, -0.88, 0.55], 0.15, 0.15], nape: [0.18, 0.34, 0.5, 0.15, 0.3, -0.72, 0.1],
-    brow: [[0.24, 0.17, 0.55], [0.34, 0.11, 0.28], 0.12, -12], socket: [[0.3, 0.0, 0.85], [0.18, 0.075, 0.11], 18, 0.08], nose: null, jaw: null },
+  vee: { girth: 0.95, z0: -0.16, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
+    skull: [[0, 0.12, -0.04], [0.7, 0.88, 0.8]], face: [[0, -0.3, 0.22], [0.56, 0.62, 0.62], 0.25],
+    v: [0.03, 0.95, 0.05, 0.12], under: [0.72, 40, 0, 0.07, 0.25], chin: [[0, -0.45, 0.5], [0, -0.9, 0.52], 0.15, 0.17], nape: [0.22, 0.24, 0.62, 0.15, 0.3, -0.66],
+    brow: [[0.22, 0.13, 0.56], [0.3, 0.08, 0.3], 0.1, -16], socket: [[0.31, -0.03, 0.8], [0.19, 0.075, 0.14], 14, 0.07], nose: [[0, -0.3, 0.76], [0.05, 0.13, 0.08], 0.06], jaw: null },
+  clyde: { girth: 0.8, z0: -0.2, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
+    skull: [[0, 0.1, -0.12], [0.63, 0.85, 0.74]], dome: [[0, 0.5, -0.14], [0.6, 0.48, 0.64], 0.15], face: [[0, -0.34, 0.3], [0.54, 0.62, 0.56], 0.25],
+    v: [0.25, 0.37, 0.05, 0.12], under: [0.84, 22, 0, 0.07, 0.3], chin: [[0, -0.5, 0.64], [0, -0.88, 0.66], 0.15, 0.18], nape: [0.18, 0.34, 0.5, 0.15, 0.3, -0.72, 0.1],
+    brow: [[0.24, 0.17, 0.58], [0.34, 0.1, 0.24], 0.12, -12], socket: [[0.3, 0.0, 0.86], [0.18, 0.075, 0.11], 18, 0.08], nose: [[0, -0.28, 0.82], [0.12, 0.2, 0.06], 0.1], jaw: null },
 };
 // the field's pieces: smooth minimum and maximum (k their blend's width), an ellipsoid's distance (approximate, good near its surface), a
 // rounded box's, a capsule's
@@ -388,16 +388,21 @@ function headExtent(H) {
   for (let i = 0; i <= 24; i++) for (let j = 0; j < 32; j++) { const th = Math.PI * i / 24, ph = TAU * j / 32; headPoint(H, Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph), P); w = Math.max(w, Math.abs(P[0])); bk = Math.max(bk, -P[2]); }
   return (H.ext = [w, bk]);
 }
-// the sheet's head as a geometry: today's sphere's grid (48 by 36, so skullAt, jawLine and the eyes' nearest point read it as before), each
+// the sheet's head as a geometry: a sphere's grid (finer than today's; skullAt reads its size off the geometry, the eyes their nearest point), each
 // point carried along its direction to the field's surface. box: [the middle's height, half the length] of today's head in metres; hS the
 // ellipsoid the figure scales it by (headS), so the hair's anchors and its collision keep a head of about the right size
 function sheetHead(R, H, box, hS) {
-  const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, [cy, L] = box, d = new V3(), P = [0, 0, 0];
+  // (96 by 72, 2026-10-18: at 48 by 36, at 2 m from the game's camera the grid showed as facets and the brow, the nose and the chin as steps:
+  // HQ, "everything is faceted". Marched once per hero and size, kept: a second figure, or the hero made again, copies it)
+  const [cy, L] = box, key = [R, cy, L, ...hS].map((v) => v.toFixed(5)).join(), C = H.geoCache || (H.geoCache = new Map());
+  const g = new THREE.SphereGeometry(R, 96, 72), p = g.attributes.position; g.userData.grid = [96, 72];
+  if (C.has(key)) { p.array.set(C.get(key)); p.needsUpdate = true; g.computeVertexNormals(); return g; }
+  const d = new V3(), P = [0, 0, 0];
   for (let i = 0; i < p.count; i++) {
     d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, P);
     p.setXYZ(i, P[0] * L / hS[0], (cy + P[1] * L) / hS[1], P[2] * L / hS[2]);
   }
-  g.computeVertexNormals(); return g;
+  C.set(key, Float32Array.from(p.array)); g.computeVertexNormals(); return g;
 }
 // the horns (Try options → the crown → Horns; 2026-10-18, the user: "can we try the Alien X heads too? Like the little horns? Exactly like the
 // design sheet? Instead of our current hair? We have been struggling with hair, so maybe that's the solution??"): rigid, beside the approved
@@ -410,23 +415,24 @@ function sheetHead(R, H, box, hS) {
 //   Clyde's: the centre straight up from the front, arcing back over his skull from the side; the outer two shorter, out then up; two small
 //   inner ones beside the centre's base, curving in
 const HORNS = {
-  vee: [{ r: 0.19, pts: [[0, 0.1, 0.95], [0, 0.5, 0.9], [0, 1.0, 0.83], [0, 1.45, 0.8], [0, 1.85, 0.78]] },
-    { r: 0.15, side: true, pts: [[0.66, 0.55, 0.55], [1.1, 0.8, 0.3], [1.3, 1.05, 0.05], [1.17, 1.4, -0.2], [0.95, 1.72, -0.4]] }],
-  clyde: [{ r: 0.14, pts: [[0, 0.37, 0.88], [0, 0.8, 0.82], [0, 1.16, 0.72], [0, 1.5, 0.45], [0, 1.8, 0.05], [0, 2.1, -0.6]] },
-    { r: 0.115, side: true, pts: [[0.54, 0.59, 0.45], [0.75, 0.85, 0.3], [0.84, 1.15, 0.12], [0.75, 1.45, -0.05], [0.66, 1.6, -0.15]] },
-    { r: 0.065, side: true, pts: [[0.22, 0.62, 0.78], [0.3, 0.8, 0.72], [0.25, 0.98, 0.64], [0.14, 1.1, 0.58]] }],
+  vee: [{ r: 0.22, pts: [[0, 0.1, 0.95], [0, 0.5, 0.9], [0, 1.0, 0.83], [0, 1.45, 0.8], [0, 1.85, 0.78]] },
+    { r: 0.18, side: true, pts: [[0.66, 0.55, 0.55], [1.1, 0.8, 0.3], [1.3, 1.05, 0.05], [1.17, 1.4, -0.2], [0.95, 1.72, -0.4]] }],
+  clyde: [{ r: 0.17, pts: [[0, 0.37, 0.88], [0, 0.8, 0.82], [0, 1.16, 0.72], [0, 1.5, 0.45], [0, 1.8, 0.05], [0, 2.1, -0.6]] },
+    { r: 0.14, side: true, pts: [[0.54, 0.59, 0.45], [0.75, 0.85, 0.3], [0.84, 1.15, 0.12], [0.75, 1.45, -0.05], [0.66, 1.6, -0.15]] },
+    { r: 0.08, side: true, pts: [[0.22, 0.62, 0.78], [0.3, 0.8, 0.72], [0.25, 0.98, 0.64], [0.14, 1.1, 0.58]] }],
 };
 // the horns as one geometry in the head's frame, in metres (x across, y up, z forward), unscaled: the figure places it on the head with the
 // head's turn and its size, not its stretch (headS). geo, hS: the head's geometry and its scale, to find each base on its surface; box: [the
 // middle's height, half the length] in metres
 function hornSet(who, geo, hS, box) {
-  const at = skullAt(geo), [cy, L] = box, pos = [], idx = [], S = 10, N = 28, q = new V3(), d = new V3();
+  const at = skullAt(geo), [cy, L] = box, pos = [], idx = [], S = 24, N = 48, q = new V3(), d = new V3();
   for (const h of HORNS[who]) for (const sd of h.side ? [1, -1] : [1]) {
     const P = h.pts.map((p) => new V3(p[0] * sd * L, cy + p[1] * L, p[2] * L));
-    d.set(P[0].x / hS[0], P[0].y / hS[1], P[0].z / hS[2]).normalize(); at(Math.acos(clamp(d.y, -1, 1)), Math.atan2(d.x, d.z), q); q.set(q.x * hS[0], q.y * hS[1], q.z * hS[2]).multiplyScalar(0.965);
+    d.set(P[0].x / hS[0], P[0].y / hS[1], P[0].z / hS[2]).normalize(); at(Math.acos(clamp(d.y, -1, 1)), Math.atan2(d.x, d.z), q); q.set(q.x * hS[0], q.y * hS[1], q.z * hS[2]).multiplyScalar(0.93);
     const sh = q.sub(P[0]); for (const p of P) p.add(sh); // (its base just inside the skull it sits on)
     const cv = new THREE.CatmullRomCurve3(P), F = cv.computeFrenetFrames(N, false), base = pos.length / 3, pt = new V3();
-    for (let i = 0; i <= N; i++) { const u = i / N, r = h.r * L * (Math.pow(1 - u, 0.8) * (1 + 0.55 * (1 - sstep(0, 0.22, u)))) + 0.0004; cv.getPointAt(u, pt);
+    // (a round cone, full at the root and flaring into the skull, drawn to a fine point: thinner, with 10 sides, they read as flat fins at 2 m)
+    for (let i = 0; i <= N; i++) { const u = i / N, r = h.r * L * (Math.pow(1 - u, 1.15) * (1 + 0.9 * (1 - sstep(0, 0.28, u)) ** 2)) + 0.0004; cv.getPointAt(u, pt);
       for (let j = 0; j < S; j++) { const a = j / S * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(pt.x + (F.normals[i].x * c + F.binormals[i].x * s) * r, pt.y + (F.normals[i].y * c + F.binormals[i].y * s) * r, pt.z + (F.normals[i].z * c + F.binormals[i].z * s) * r); } }
     for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
   }
@@ -455,7 +461,7 @@ function headGeometry(R, jaw, long = 0, chin = 0, face = null) {
 // is (the tips sway: w)
 // a point on the head's surface by direction (th down from the top, ph round from the front, as hairGeometry's), read off its sphere's
 // grid (SphereGeometry(R, 48, 36), deformed in place by headGeometry)
-function skullAt(g, W = 48, H = 36) {
+function skullAt(g, W = (g.userData.grid || [48])[0], H = (g.userData.grid || [0, 36])[1]) { // (the sheet heads' finer grid carried on the geometry)
   const p = g.attributes.position, a = new V3(), b = new V3(), c = new V3(), d = new V3();
   return (th, ph, out) => {
     const fj = ((ph + Math.PI / 2) / TAU % 1 + 1) % 1 * W, ft = clamp(th / Math.PI, 0, 1) * H, j = Math.min(W - 1, Math.floor(fj)), i = Math.min(H - 1, Math.floor(ft)), u = fj - j, v = ft - i, k = (ii, jj) => ii * (W + 1) + jj;
