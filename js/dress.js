@@ -331,7 +331,9 @@ function squareJaw(g, R, rows, long) {
 //   skull, face, dome (the crown, broad): ellipsoids [centre, radii], joined by k; v: the cheek planes from the front, the jaw's outline narrowing to the chin [the
 //   half-width at the chin, how fast it widens going up, softness, the z behind which they stop]; under: the jaw's underside from the chin [the chin's z, its climb in
 //   degrees, for how far back, softness, the z behind which it stops]; chin: a capsule from the mouth down to the point [from, to, radius, k]; brow: the shelf over the eyes [centre (each eye's, the hero's left), radii, k, tilt in degrees]; socket: each eye's
-//   socket subtracted [centre (the hero's left), radii, tilt in degrees, k]; nape: [the neck's z, its radius, how fast the funnel widens
+//   socket subtracted [centre (the hero's left), radii, tilt in degrees, k]; fp: the face plane, the rule of the face sheets' profiles (HQ,
+//   2026-10-18: "no point of the face below the brow stands forward of the brow's forward-most point"; without it, the joined masses stood the
+//   lower face out as a fox's snout, a jutting chin) [from the height, the brow's front, how far it falls back per unit down, softness]; eye: the eyes on this head [how much taller, tilt, how much wider]; nape: [the neck's z, its radius, how fast the funnel widens
 //   going up, softness, how far in front of the neck it reaches (round the sides of the neck too, under the jaw's corners), the height it ends at (inside the
 //   neck: lower, it stood below the jaw's line beside the chin, a lump under the ear in profile), and from how far in front of the neck]; nose: [centre, radii, k]; jaw: a rounded box joined under the
 //   cheeks [centre, half-sizes, rounding, k]; c0, c1: the points the head is marched out from (headPoint), c0 low and forward, so the sphere's rows fall densest
@@ -339,14 +341,14 @@ function squareJaw(g, R, rows, long) {
 //   back of the neck's line (the face sheets' profiles: the neck's middle 0.8 behind the chin and 1.3 in front of the skull's back); girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). Today's crown and chin
 //   kept; no ears
 const HEAD_SHEET = {
-  vee: { girth: 0.95, z0: -0.16, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
+  vee: { girth: 0.95, eye: [1.7, 0.15, 1.3], fp: [-0.02, 0.8, 0.12, 0.03], z0: -0.16, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
     skull: [[0, 0.12, -0.04], [0.7, 0.88, 0.8]], face: [[0, -0.3, 0.22], [0.56, 0.62, 0.62], 0.25],
     v: [0.03, 0.95, 0.05, 0.12], under: [0.72, 40, 0, 0.07, 0.25], chin: [[0, -0.45, 0.5], [0, -0.9, 0.52], 0.15, 0.17], nape: [0.22, 0.24, 0.62, 0.15, 0.3, -0.66],
-    brow: [[0.22, 0.13, 0.56], [0.3, 0.08, 0.3], 0.1, -16], socket: [[0.31, -0.03, 0.8], [0.19, 0.075, 0.14], 14, 0.07], nose: [[0, -0.3, 0.76], [0.05, 0.13, 0.08], 0.06], jaw: null },
-  clyde: { girth: 0.8, z0: -0.2, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
+    brow: [[0.22, 0.13, 0.56], [0.3, 0.08, 0.3], 0.1, -16], socket: [[0.31, -0.04, 0.8], [0.19, 0.09, 0.1], 14, 0.07], nose: [[0, -0.3, 0.76], [0.05, 0.13, 0.08], 0.06], jaw: null },
+  clyde: { girth: 0.8, eye: [1.35, 0.25, 1.15], fp: [0.03, 0.79, 0.05, 0.03], z0: -0.2, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
     skull: [[0, 0.1, -0.12], [0.63, 0.85, 0.74]], dome: [[0, 0.5, -0.14], [0.6, 0.48, 0.64], 0.15], face: [[0, -0.34, 0.3], [0.54, 0.62, 0.56], 0.25],
     v: [0.25, 0.37, 0.05, 0.12], under: [0.84, 22, 0, 0.07, 0.3], chin: [[0, -0.5, 0.64], [0, -0.88, 0.66], 0.15, 0.18], nape: [0.18, 0.34, 0.5, 0.15, 0.3, -0.72, 0.1],
-    brow: [[0.24, 0.17, 0.58], [0.34, 0.1, 0.24], 0.12, -12], socket: [[0.3, 0.0, 0.86], [0.18, 0.075, 0.11], 18, 0.08], nose: [[0, -0.28, 0.82], [0.12, 0.2, 0.06], 0.1], jaw: null },
+    brow: [[0.24, 0.17, 0.62], [0.34, 0.1, 0.24], 0.12, -12], socket: [[0.3, 0.0, 0.86], [0.18, 0.075, 0.11], 18, 0.08], nose: [[0, -0.28, 0.82], [0.12, 0.2, 0.06], 0.1], jaw: null },
 };
 // the field's pieces: smooth minimum and maximum (k their blend's width), an ellipsoid's distance (approximate, good near its surface), a
 // rounded box's, a capsule's
@@ -370,6 +372,7 @@ function headField(H, x, y, z) {
   { const V = H.v, sl = Math.sqrt(1 + V[1] * V[1]); f = smaxK(f, sminK((Math.abs(x) - (V[0] + V[1] * (y + 1))) / sl, z - (V[3] ?? -9), 0.12), V[2]); } // (V[3]: the planes only in front of it; all round, they pinched the skull's round bottom to a keel over the neck)
   { const U = H.under, t = Math.tan(U[1] * Math.PI / 180), d1 = (-1 + (U[0] - z) * t - y) / Math.sqrt(1 + t * t), d2 = U[2] ? -1 + U[2] * t - y : 9; f = smaxK(f, sminK(Math.min(d1, d2), z - (U[4] ?? -9), 0.3), U[3]); } // (U[4]: behind it no cut, eased out over 0.3 (a hard stop left a lump under the ear), the nape's funnel shaping the head into the neck; cut level all the way back it sat on the neck as a ball on a stick. U[2] 0: no level part)
   if (H.nape) { const N = H.nape; f = smaxK(f, Math.min(Math.hypot(x, z - N[0]) - (N[1] + N[2] * (y + 1)), N[0] + (N[4] ?? 0.1) - z), N[3]); if (N[5] != null) f = smaxK(f, sminK(N[5] - y, N[0] + (N[6] ?? 0.05) - z, 0.2), 0.08); } // (the nape: below the skull and behind, it narrows into the neck as a funnel; left round, it hung over the neck as a bowl's rim)
+  if (H.fp) { const F = H.fp; f = smaxK(f, sminK(z - (F[1] - F[2] * Math.max(0, F[0] - y)), F[0] - y, 0.05), F[3]); } // (the face plane: nothing below the brow forward of it)
   if (H.socket) { const S = H.socket, a = S[2] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), lx = Math.abs(x) - S[0][0], ly = y - S[0][1], rx = lx * ca + ly * sa, ry = -lx * sa + ly * ca; f = smaxK(f, -sdEll(rx, ry, z, [0, 0, S[0][2]], S[1]), S[3]); }
   return f;
 }
@@ -2160,7 +2163,8 @@ class HeroFigure extends Figure {
         // (anime cheats a size by the shot: past 3 m the shapes grow, to 1.7 times at 9 m, so a face still reads from the play camera)
         { const g = clamp(cd / 3, 1, 1.7); for (const m of E.g.children) if (!m.isSprite) m.scale.setScalar(g); }
         for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
-        for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf); U.uTilt.value = E.cur[1]; U.uLow.value = E.cur[2]; U.uW.value = E.cur[4]; U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]); U.uCol.value.copy(E.col); }
+        const EK = (this.sheetHead && HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye) || null; // (the sheet heads' eyes: the almond of the user's eye panel, taller and tilted up at the outer corner; at today's height they read as slits at 2 m)
+        for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf) * (EK ? EK[0] : 1); U.uTilt.value = E.cur[1] + (EK ? EK[1] : 0); U.uLow.value = E.cur[2]; U.uW.value = E.cur[4] * (EK ? EK[2] : 1); U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]); U.uCol.value.copy(E.col); }
         // the glint: on the eye nearer the camera, out in 0.06 s to its size, a quarter turn, gone by a third of a second; a few pixels at least
         if (E.glT > 0) { if (E.glT >= 0.339) E.glEye = E.mm[0].getWorldPosition(E.va).distanceTo(R.camera.position) < E.mm[1].getWorldPosition(E.vb).distanceTo(R.camera.position) ? 0 : 1;
           const f = 1 - E.glT / 0.34, a = f < 0.18 ? f / 0.18 : 1 - (f - 0.18) / 0.82, G = E.glint, sz = Math.max(0.11, cd * 0.045) * a * a, m = E.mm[E.glEye];

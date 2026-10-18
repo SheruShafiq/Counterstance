@@ -11,13 +11,14 @@ for (const [crown, hair] of [['A', true], ['A', false], ['H', false]]) {
   const f = P.fig, hide = hair ? [] : [f.hairM, f.clumpM, f.tieM, ...(f.ropes || []).filter((r) => r.hair).map((r) => r.ra.mesh)].filter(Boolean);
   const o0 = P.render; P.render = function () { o0.call(this); for (const m of hide) m.visible = false; }; __run(0.05);
   const nm = crown === 'H' ? 'horns' : hair ? 'hair' : 'no hair';
-  for (const [vn, a] of [['front', 0], ['3/4', 0.75], ['profile', Math.PI / 2], ['back', Math.PI]]) {
-    f.headM.getWorldPosition(T); const yaw = P.yaw + a; c.position.set(T.x + Math.sin(yaw) * 2, T.y + 0.05, T.z + Math.cos(yaw) * 2); c.lookAt(T.x, T.y - 0.05, T.z); c.updateMatrixWorld(); Game.draw(0);
+  // (the front 3/4 from a little above, the face toward the camera: the angle the user judges a face from, HQ 2026-10-18)
+  for (const [vn, a, up] of [['front', 0, 0], ['3/4', 0.75, 0], ['front 3/4, above', 0.6, 0.6], ['profile', Math.PI / 2, 0], ['back', Math.PI, 0]]) {
+    f.headM.getWorldPosition(T); const yaw = P.yaw + a; c.position.set(T.x + Math.sin(yaw) * 2, T.y + 0.05 + up, T.z + Math.cos(yaw) * 2); c.lookAt(T.x, T.y - 0.05, T.z); c.updateMatrixWorld(); Game.draw(0);
     __cell(`${nm} · ${vn} · 2 m`, T.x, T.y - 0.03, T.z, 150);
   }
   Cam.yaw = P.yaw + 0.5; __run(0.1); Game.draw(0); { const H = P.J.head; __cell(`${nm} · play camera`, H.x, H.y - 0.4, H.z, 420); }
   P.render = o0;
 }
 Variant.set(CR, 'A'); Variant.set(HR, 'A'); Variant.set('eyes', eyes0);
-await __sheet(`head2m_${HERO}_${HEAD}`, 5);
+await __sheet(`head2m_${HERO}_${HEAD}`, 6);
 return { errs: __errs.slice(0, 3) };
