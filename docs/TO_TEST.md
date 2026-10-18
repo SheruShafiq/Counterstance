@@ -9,9 +9,9 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 You: "I asked an image gen model to create a reference sheet for both Vee and Clyde's face shape that I want", then of the first build:
 "Those heads look godawful. My god, did you not review them from every angle?" You were right: I had matched outlines, not the head; in
 clay Clyde's was a slab with a flat front and Vee's a wedge. Rebuilt from the sections: at every height an oval, as your detail sheets' top
-and bottom views draw it, its width from the front, its reach from the profile; the face and chin reaching out below the skull, the jaw's
-underside climbing from the chin toward the ear, the back of the skull flowing into the neck, a brow standing forward of the eyes; Clyde's
-jaw squared at its corners. Smooth everywhere, no line down the face. Pause → **Try options → Vee → Her head** and **Clyde → His head**
+and bottom views draw it ... and then, that not being enough, carved as the visual hull of your sheets' own silhouettes (the face sheets'
+front, profile and 3/4, Clyde's back, the detail sheets' top view, each extruded along its view and intersected), the jaw's outline and
+underside added where the neck hides them, smoothed, with a brow shelf over the eyes. Pause → **Try options → Vee → Her head** and **Clyde → His head**
 (localhost): Today's (the default, untouched) or **The sheet**. The horns are a separate option, not built yet.
 Your detail sheet's eight views with the game's head outlined over each, then the game's head in clay and as a silhouette, the same views:
 **dev/refs/heads/2026-10-18_vee_head_eight_views.png**, **2026-10-18_clyde_head_eight_views.png**.
