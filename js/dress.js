@@ -717,7 +717,7 @@ function hairGeometry(R, line, vol, skull = null) {
   const NA = skull ? 48 : 32, NL = skull ? 14 : 10, pos = [], idx = [], q = new V3();
   for (let i = 0; i <= NL; i++) for (let j = 0; j <= NA; j++) {
     const ph = (j / NA) * TAU - Math.PI, yl = clamp(line(ph), -0.98, 0.98), thMax = Math.acos(yl), th = (i / NL) * thMax;
-    if (skull) { skull(th, ph, q).multiplyScalar(1.009 + vol(th, ph) * (1 - sstep(0.7, 1, th / thMax))); pos.push(q.x, q.y, q.z); continue; }
+    if (skull) { const e = sstep(0.55, 1, th / thMax); skull(th, ph, q).multiplyScalar(lerp(1.009 + vol(th, ph), 1.004, e)); pos.push(q.x, q.y, q.z); continue; } // (the edge laid onto the skin, eased over its last 45% (tucked under it, the skin broke through it in teeth): standing off it, the fringe's underside read as a hat's brim round the head at 0.7 m, HQ 2026-10-18)
     const r = R * (1 + vol(th, ph)); pos.push(Math.sin(th) * Math.sin(ph) * r, Math.cos(th) * r, Math.sin(th) * Math.cos(ph) * r);
   }
   for (let i = 0; i < NL; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
@@ -1671,7 +1671,7 @@ class HeroFigure extends Figure {
     const loft = (R, S, mat, closed = true) => { const l = new Loft(R, S, mat, closed); D.add(l.mesh); this.lofts.push(l); return l; };
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
-    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); if (typeof DEV_HOST !== 'undefined' && DEV_HOST) this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; // (the heads' sheen: on localhost until the user has seen it, both heads alike)
+    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); if (typeof DEV_HOST !== 'undefined' && DEV_HOST) { this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.8; } // (the hair too, a little less: unlit beside the sheened skin, its edge was a dark band round the head) // (the heads' sheen: on localhost until the user has seen it, both heads alike)
     // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
     const isC = L === DRESS.clyde;
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
@@ -2121,14 +2121,16 @@ class HeroFigure extends Figure {
       if (ek !== 'A' && !E) {
         const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, ey = 0.05 * R, ex = 0.39 * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; and they grow with the camera's distance: below)
         const vs = 'varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * ' + M.toFixed(2) + '; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
-        // (the halo tight round the almond, 2026-10-18, HQ at 0.7 m: "hard-edged tilted almonds ... the glow inside the shape, not a blob around it")
+        // (a hard edge, the glow inside it, 2026-10-18, HQ at 0.7 m: "hard-edged tilted almonds ... the glow inside the shape, not a blob around it":
+        // no halo outside the almond, its body just under the frame's bloom threshold (0.86) so only the white-hot centre blooms, inside the shape;
+        // at 0.84 + 0.9 hot the whole almond bloomed into a soft disc)
         // (the lens: x across, 1 the outer corner; the top lid open × (1 − x²), pointed at both ends as the films' blades (Remake 1:07, 1:12), slanting down to the inner corner by tilt (focus, rage)
         // or up (hurt); the lower lid follows it up by low (a squint); a soft glow round it; a white-hot core that travels further than the
         // lens with the look, as a pupil does (the lens alone moving read as nothing, 2026-10-18))
         const fs = 'uniform float uOpen, uTilt, uLow, uSide, uW; uniform vec2 uShift; uniform vec3 uCol; varying vec2 vP; void main() { float x = (vP.x - uShift.x) * uSide / uW, y = vP.y - uShift.y, w = pow(max(0.0, 1.0 - x * x), 1.0);'
           + ' float sw = pow(max(0.0, 1.0 - x * x), 0.5), top = uOpen * w + uTilt * 0.3 * x * sw, bot = -uOpen * 0.78 * w + uLow * uOpen * 1.4 * w + uTilt * 0.08 * x * w; float d = max(max(y - top, bot - y), abs(x) - 1.0);'
           + ' float aa = fwidth(d) * 1.2 + 0.004, core = (1.0 - smoothstep(-aa, aa, d)) * step(0.004, top - bot), glow = exp(-max(d, 0.0) * 70.0) * 0.04 * step(0.004, top - bot) * (1.0 - smoothstep(0.6, 1.0, max(abs(vP.x), abs(vP.y)) / ' + M.toFixed(2) + '));'
-          + ' float hx = x - uShift.x * uSide * 2.2 / uW, hot = core * (1.0 - smoothstep(0.0, 0.5, length(vec2(hx * 0.8, (y - (top + bot) * 0.5) / max(0.05, top - bot) * 2.0)))); gl_FragColor = vec4(uCol * (core * 0.8 + glow + hot * 0.9), 1.0); }';
+          + ' float hx = x - uShift.x * uSide * 2.2 / uW, hot = core * (1.0 - smoothstep(0.0, 0.5, length(vec2(hx * 0.8, (y - (top + bot) * 0.5) / max(0.05, top - bot) * 2.0)))); gl_FragColor = vec4(uCol * (core * 0.84 + glow * core + hot * 0.35), 1.0); }';
         if (!HeroFigure.streakTex) { const cv = document.createElement('canvas'); cv.width = 128; cv.height = 16; const g = cv.getContext('2d'); for (let y = 0; y < 16; y++) { const gr = g.createLinearGradient(0, 0, 128, 0), a = Math.exp(-(((y - 7.5) / 3.2) ** 2)); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, `rgba(255,255,255,${a})`); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, y, 128, 1); } HeroFigure.streakTex = new THREE.CanvasTexture(cv); }
         const geo = new THREE.PlaneGeometry(2 * hw * M, 2 * hw * M), near = (sx) => { let bi = 0, bd = 1e9; for (let i = 0; i < P.count; i++) { if (P.getZ(i) <= 0) continue; const d = (P.getX(i) - sx) ** 2 + (P.getY(i) - ey) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
         // (each expression: [open, the top lid's slant to the inner corner, the lower lid's lift, brightness, width]; a narrower lens burns
