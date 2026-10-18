@@ -4,6 +4,21 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The heads: today's or matched (2026-10-18; CS-208, FB-972)
+
+You: "her face shape, also clyde's shape still look a bit unnatural. Combat god's face guide or any of the previous alien x examples are still
+great guides to match from." Pause → **Try options → Vee → Her head** and **Clyde → His head** (localhost): Today's (still the default) or
+**Matched**. Still shadow shapes, no faces; the eyes mockup sits on either.
+- **Vee, matched:** today's lower face fell in a U to the jaw's corners and, from the side, her chin was buried in a neck whose front slopes
+  forward. Matched is image 20's and the Combat Gods' inverted egg: the skull the bigger mass, the cheeks tapering at once into a long V to a
+  fine chin (her jaw 5.7 → 4.2 cm either side), the chin further forward and the throat drawn back so it stands in front of a neck you can see.
+- **Clyde, matched:** today's lower face was as wide as his skull, a box on his traps. Matched is Alien X's male head: the jaw clearly
+  narrower than the skull (5.7 → 3.6 cm either side), square at its angle, a longer lower face to a squared chin. His neck itself is
+  unchanged (it lives in his torso's shape): if you pick Matched and still want more neck, that's the next step.
+Sheets, the references on top: **dev/refs/heads/2026-10-18_vee_head_matched.png**, **2026-10-18_clyde_head_matched.png**.
+Checked by script: both build, no errors. Not checked: in play by hand.
+- [ ] **Matched or today's, for each?** Look from the play camera too: the change is mostly in the jaw and the neck.
+
 ## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
 
 On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched).

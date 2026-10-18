@@ -575,8 +575,9 @@ applyClydeBody();
 // square at the corners, so from the front the head is a box sitting straight on his traps, the neck gone behind the jaw. Alien X's male
 // head (ai-details, "masculed jaw") and the Combat Gods men: a long head, the cranium round on top, the sides falling to a jaw's angle
 // clearly narrower than the skull, a squared chin narrower again, and a neck you can see under it. So: the jaw narrowed from the cheeks
-// down (rows' side), squarer at its angle and its chin (ex), the lower face longer (long), the head a little narrower (s)
-const CLYDE_HEAD_B = { face: [[0.15, 0.985, 0.99, 0.99, 1, 0, 0], [0.25, 0.94, 0.97, 0.97, 1, 0, 0], [0.35, 0.87, 0.94, 0.95, 0.98, 0, 0], [0.5, 0.78, 0.9, 0.86, 0.93, 0.02, 0], [0.62, 0.68, 0.87, 0.72, 0.88, 0.12, 0], [0.74, 0.56, 0.84, 0.5, 0.84, 0.3, 0.3], [0.84, 0.45, 0.8, 0.3, 0.84, 0.48, 0.6], [0.92, 0.35, 0.75, 0.12, 0.86, 0.55, 1], [0.97, 0.28, 0.67, 0.03, 0.88, 0.6, 1], [1, 0.21, 0.56, 0, 0.9, 0.66, 1]], long: 0.2, s: [0.9, 1.05, 0.99] };
+// down (rows' side), squarer at its angle and its chin (ex), the lower face longer (long), the head a little narrower (s). His jaw 5.7 cm
+// either side today, 3.6 here; his neck itself unchanged (it is his torso's rows)
+const CLYDE_HEAD_B = { face: [[0.15, 0.985, 0.99, 0.99, 1, 0, 0], [0.25, 0.93, 0.97, 0.97, 1, 0, 0], [0.35, 0.85, 0.94, 0.95, 0.97, 0, 0], [0.5, 0.74, 0.9, 0.84, 0.92, 0.02, 0], [0.62, 0.63, 0.87, 0.7, 0.86, 0.12, 0], [0.74, 0.52, 0.84, 0.48, 0.82, 0.3, 0.3], [0.84, 0.42, 0.81, 0.28, 0.82, 0.48, 0.6], [0.92, 0.33, 0.77, 0.11, 0.84, 0.55, 1], [0.97, 0.27, 0.7, 0.03, 0.86, 0.6, 1], [1, 0.21, 0.6, 0, 0.88, 0.66, 1]], long: 0.26, s: [0.9, 1.05, 1.0] };
 
 // hair, made once: rings from the crown down to a hairline that runs round the head (line(φ): the height it stops at, in head
 // radii; φ 0 the front, ±π/2 the sides, π the back), bulked out by vol(θ, φ)
@@ -1368,8 +1369,9 @@ const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22,
 // helmet), and from the side the face runs on forward to a chin that juts like a visor's edge over a short underside. Image 20's head and
 // the Combat Gods heads are an inverted egg: widest at the temples, the cheeks tapering at once into a long V to a fine chin, the jawline
 // one smooth climb from the chin to behind the ear, the cranium the larger mass. So: the lower face narrowing from the cheekbones (rows'
-// side), round, not squared; the chin a little less forward; the skull a touch wider and deeper above it (s, the head's scale)
-const VEE_HEAD_B = { ...VEE_HEAD, face: [[0.15, 0.985, 0.99, 0.99, 1, 0], [0.25, 0.93, 0.97, 0.97, 1, 0], [0.35, 0.84, 0.94, 0.94, 1, 0], [0.5, 0.7, 0.89, 0.82, 1, 0.03], [0.62, 0.57, 0.86, 0.64, 1, 0.16], [0.74, 0.44, 0.82, 0.42, 1, 0.36], [0.84, 0.32, 0.78, 0.22, 1, 0.56], [0.92, 0.21, 0.71, 0.08, 1, 0.72], [0.97, 0.13, 0.6, 0.02, 1, 0.82], [1, 0.06, 0.45, 0, 1, 0.86]], long: 0.14, s: [0.91, 1.06, 0.99], top: -0.15, throat: 0.72 };
+// side), round, not squared; the chin further forward, standing in front of a throat drawn back (top, throat, below); the skull wider
+// above it (s, the head's scale). Her jaw 5.7 cm either side today, 4.2 here (dev/scenarios/head-lab.js)
+const VEE_HEAD_B = { ...VEE_HEAD, face: [[0.15, 0.985, 0.99, 0.99, 1, 0], [0.25, 0.92, 0.97, 0.97, 1, 0], [0.35, 0.82, 0.95, 0.94, 1, 0], [0.5, 0.67, 0.91, 0.8, 1, 0.03], [0.62, 0.54, 0.89, 0.62, 1, 0.16], [0.74, 0.41, 0.86, 0.4, 1, 0.36], [0.84, 0.3, 0.83, 0.2, 1, 0.56], [0.92, 0.2, 0.77, 0.07, 1, 0.72], [0.97, 0.12, 0.67, 0.02, 1, 0.82], [1, 0.05, 0.52, 0, 1, 0.86]], long: 0.14, s: [0.95, 1.06, 1.0], top: -0.2, throat: 0.66 };
 // (the neck under it, B's: its top drawn in under the jaw instead of flaring to meet it (top), the throat further back (throat), so the chin
 // stands in front of a neck you can see, as image 20's; the girth and the seat as today's, so the ribbon and the hair sit where they did)
 const vHead = () => (typeof Variant !== 'undefined' && Variant.is('veeHead', 'B')) ? VEE_HEAD_B : VEE_HEAD;
