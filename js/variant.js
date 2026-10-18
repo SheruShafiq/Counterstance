@@ -36,6 +36,13 @@ const Variant = {
       opts: [['A', "Today's", 'her head as approved'], ['S', 'The sheet', "the face shape from your sheet: a long inverted teardrop, widest at the temples, straight in to a fine pointed chin; from the side a deep skull behind a sloped face, the chin well in front of a slim neck; no ears"]] },
     clydeHead: { dev: true, name: 'Clyde: his head', short: 'Head', group: 'clyde', onSet: () => Variant.rebuild('clyde'),
       opts: [['A', "Today's", 'his head as approved'], ['S', 'The sheet', "the face shape from your sheet: a long head, the jaw coming in in straight lines to a squared chin; from the side one flat plane from the brow to the chin, a tall skull, a wide neck; no ears"]] },
+    // 2026-10-18 (the user: "can we try the Alien X heads too? Like the little horns? Exactly like the design sheet? Instead of our current
+    // hair? We have been struggling with hair, so maybe that's the solution??"): the horns of the user's sheets beside the approved hair, per hero,
+    // on either head (dress.js HORNS); developer-only until the user picks
+    veeCrown: { dev: true, name: 'Vee: her crown', short: 'Crown', group: 'vee', onSet: () => Variant.rebuild('vee'),
+      opts: [['A', 'Hair', 'her hair as approved (Fuller v2)'], ['H', 'Horns', "the horns of your sheet instead: the centre spike straight up from the forehead, the outer two from the temples sweeping out and back, then up; rigid, the hair gone"]] },
+    clydeCrown: { dev: true, name: 'Clyde: his crown', short: 'Crown', group: 'clyde', onSet: () => Variant.rebuild('clyde'),
+      opts: [['A', 'Hair', 'his hair as approved'], ['H', 'Horns', "the horns of your sheet instead: the centre straight up and arcing back over his skull, two shorter outer ones out then up, two small inner ones curving in; rigid, the hair gone"]] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?

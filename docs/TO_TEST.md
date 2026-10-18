@@ -4,6 +4,22 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Horns instead of hair, to try (2026-10-18; CS-208, FB-977)
+
+You: "can we try the Alien X heads too? Like the little horns? Exactly like the design sheet? Instead of our current hair?" Pause →
+**Try options → Vee → Her crown** and **Clyde → His crown** (localhost): Hair (as approved, the default) or **Horns**, each hero on their
+own, on either head (Her head / His head: Today's or The sheet). Rigid, the head's own dark with its rim; the hair gone with them.
+- **Vee:** your sheet's set: the centre spike straight up from the forehead, nearly a head's length above her crown; the outer two from the
+  temples, sweeping out and back, then up.
+- **Clyde:** his sheet's set: the centre straight up from the front and arcing back over his skull; two shorter outer horns; two small inner
+  ones curving in beside the centre's base.
+At a sprint from the play camera the horns hold still: the silhouette keeps its crown of points, and nothing trails off the head any more
+(the hair's streaming line was a speed cue; the trail and the scarf still carry it). Cost: Vee's figure about 0.25 ms a frame lighter (her
+hair's strands are gone), Clyde's about the same (his hair has none); measured on a busy Mac. The four combinations, close at 3/4, from the
+side and at a sprint from the play camera: **dev/refs/heads/2026-10-18_vee_crown_hair_or_horns.png**, **_clyde_crown_hair_or_horns.png**;
+each head with the horns in the eight views: **2026-10-18_{vee,clyde}_{today,sheet}_horns_eight_views.png**.
+- [ ] **Horns or hair, for each?**
+
 ## The heads, from your sheets (2026-10-18; CS-208, FB-976, FB-978)
 
 You: "I asked an image gen model to create a reference sheet for both Vee and Clyde's face shape that I want", then of the first build:

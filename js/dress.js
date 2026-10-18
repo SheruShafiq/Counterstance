@@ -333,7 +333,7 @@ function squareJaw(g, R, rows, long) {
 //   degrees, for how far back, softness, the z behind which it stops]; chin: a capsule from the mouth down to the point [from, to, radius, k]; brow: the shelf over the eyes [centre (each eye's, the hero's left), radii, k, tilt in degrees]; socket: each eye's
 //   socket subtracted [centre (the hero's left), radii, tilt in degrees, k]; nape: [the neck's z, its radius, how fast the funnel widens
 //   going up, softness, how far in front of the neck it reaches (round the sides of the neck too, under the jaw's corners), the height it ends at (inside the
-//   neck: lower, it stood below the jaw's line beside the chin)]; nose: [centre, radii, k]; jaw: a rounded box joined under the
+//   neck: lower, it stood below the jaw's line beside the chin, a lump under the ear in profile), and from how far in front of the neck]; nose: [centre, radii, k]; jaw: a rounded box joined under the
 //   cheeks [centre, half-sizes, rounding, k]; c0, c1: the points the head is marched out from (headPoint), c0 low and forward, so the sphere's rows fall densest
 //   near the chin (marched from the middle, the grid's 5° rows stepped over Vee's fine chin and cut it off); z0: how far the whole head sits
 //   back of the neck's line (the face sheets' profiles: the neck's middle 0.8 behind the chin and 1.3 in front of the skull's back); girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). Today's crown and chin
@@ -341,12 +341,12 @@ function squareJaw(g, R, rows, long) {
 const HEAD_SHEET = {
   vee: { girth: 0.95, z0: -0.22, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
     skull: [[0, 0.1, -0.1], [0.7, 0.9, 0.9]], face: [[0, -0.32, 0.24], [0.56, 0.6, 0.62], 0.22],
-    v: [0.03, 0.95, 0.05, 0.12], under: [0.78, 42, 0, 0.06, 0.25], chin: [[0, -0.42, 0.56], [0, -0.9, 0.62], 0.16, 0.15], nape: [0.22, 0.24, 0.62, 0.15, 0.3],
+    v: [0.03, 0.95, 0.05, 0.12], under: [0.78, 42, 0, 0.06, 0.25], chin: [[0, -0.42, 0.56], [0, -0.9, 0.62], 0.16, 0.15], nape: [0.22, 0.24, 0.62, 0.15, 0.3, -0.66],
     brow: [[0.22, 0.12, 0.62], [0.3, 0.075, 0.3], 0.08, -16], socket: [[0.31, -0.03, 0.84], [0.19, 0.075, 0.16], 14, 0.07], nose: [[0, -0.3, 0.84], [0.06, 0.14, 0.08], 0.05], jaw: null },
   clyde: { girth: 0.8, z0: -0.18, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
     skull: [[0, 0.1, -0.1], [0.63, 0.85, 0.78]], dome: [[0, 0.5, -0.12], [0.6, 0.48, 0.68], 0.15], face: [[0, -0.38, 0.26], [0.54, 0.62, 0.56], 0.25],
-    v: [0.25, 0.37, 0.05, 0.12], under: [0.74, 25, 0, 0.07, 0.25], chin: [[0, -0.55, 0.52], [0, -0.9, 0.52], 0.2, 0.15], nape: [0.18, 0.34, 0.5, 0.15, 0.3],
-    brow: [[0.24, 0.17, 0.58], [0.34, 0.12, 0.3], 0.1, -12], socket: [[0.3, 0.0, 0.85], [0.18, 0.075, 0.11], 18, 0.08], nose: null, jaw: null },
+    v: [0.25, 0.37, 0.05, 0.12], under: [0.74, 25, 0, 0.07, 0.25], chin: [[0, -0.55, 0.55], [0, -0.88, 0.55], 0.15, 0.15], nape: [0.18, 0.34, 0.5, 0.15, 0.3, -0.72, 0.1],
+    brow: [[0.24, 0.17, 0.55], [0.34, 0.11, 0.28], 0.12, -12], socket: [[0.3, 0.0, 0.85], [0.18, 0.075, 0.11], 18, 0.08], nose: null, jaw: null },
 };
 // the field's pieces: smooth minimum and maximum (k their blend's width), an ellipsoid's distance (approximate, good near its surface), a
 // rounded box's, a capsule's
@@ -369,7 +369,7 @@ function headField(H, x, y, z) {
   // level inside the neck), the sockets (the outer corner tilted up)
   { const V = H.v, sl = Math.sqrt(1 + V[1] * V[1]); f = smaxK(f, sminK((Math.abs(x) - (V[0] + V[1] * (y + 1))) / sl, z - (V[3] ?? -9), 0.12), V[2]); } // (V[3]: the planes only in front of it; all round, they pinched the skull's round bottom to a keel over the neck)
   { const U = H.under, t = Math.tan(U[1] * Math.PI / 180), d1 = (-1 + (U[0] - z) * t - y) / Math.sqrt(1 + t * t), d2 = U[2] ? -1 + U[2] * t - y : 9; f = smaxK(f, sminK(Math.min(d1, d2), z - (U[4] ?? -9), 0.3), U[3]); } // (U[4]: behind it no cut, eased out over 0.3 (a hard stop left a lump under the ear), the nape's funnel shaping the head into the neck; cut level all the way back it sat on the neck as a ball on a stick. U[2] 0: no level part)
-  if (H.nape) { const N = H.nape; f = smaxK(f, Math.min(Math.hypot(x, z - N[0]) - (N[1] + N[2] * (y + 1)), N[0] + (N[4] ?? 0.1) - z), N[3]); if (N[5] != null) f = smaxK(f, Math.min(N[5] - y, N[0] + 0.35 - z), 0.05); } // (the nape: below the skull and behind, it narrows into the neck as a funnel; left round, it hung over the neck as a bowl's rim)
+  if (H.nape) { const N = H.nape; f = smaxK(f, Math.min(Math.hypot(x, z - N[0]) - (N[1] + N[2] * (y + 1)), N[0] + (N[4] ?? 0.1) - z), N[3]); if (N[5] != null) f = smaxK(f, sminK(N[5] - y, N[0] + (N[6] ?? 0.05) - z, 0.2), 0.08); } // (the nape: below the skull and behind, it narrows into the neck as a funnel; left round, it hung over the neck as a bowl's rim)
   if (H.socket) { const S = H.socket, a = S[2] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), lx = Math.abs(x) - S[0][0], ly = y - S[0][1], rx = lx * ca + ly * sa, ry = -lx * sa + ly * ca; f = smaxK(f, -sdEll(rx, ry, z, [0, 0, S[0][2]], S[1]), S[3]); }
   return f;
 }
@@ -398,6 +398,39 @@ function sheetHead(R, H, box, hS) {
     p.setXYZ(i, P[0] * L / hS[0], (cy + P[1] * L) / hS[1], P[2] * L / hS[2]);
   }
   g.computeVertexNormals(); return g;
+}
+// the horns (Try options → the crown → Horns; 2026-10-18, the user: "can we try the Alien X heads too? Like the little horns? Exactly like the
+// design sheet? Instead of our current hair? We have been struggling with hair, so maybe that's the solution??"): rigid, beside the approved
+// hair, never in place of it. Each horn a curve of points [across, up, forward] in half the head's length from its middle (as HEAD_SHEET),
+// read off the user's sheets (dev/refs/heads/2026-10-18_user_*_face_sheet.jpg, the HORN DETAIL panels in dev/refs/bodies/2026-10-18_user_*
+// _head_and_upper_body_detail.webp); r: the base's radius; side: mirrored to both sides. The base is found on the skull the hero wears (today's
+// or the sheet's: hornSet carries each horn so its base sits just inside that surface) and swells into it, so it grows out of the head
+//   Vee's: the centre spike straight up from the forehead, in front of the skull, nearly a head's length above the crown; the outer two from
+//   the temples, sweeping out and back, then up
+//   Clyde's: the centre straight up from the front, arcing back over his skull from the side; the outer two shorter, out then up; two small
+//   inner ones beside the centre's base, curving in
+const HORNS = {
+  vee: [{ r: 0.19, pts: [[0, 0.1, 0.95], [0, 0.5, 0.9], [0, 1.0, 0.83], [0, 1.45, 0.8], [0, 1.85, 0.78]] },
+    { r: 0.15, side: true, pts: [[0.66, 0.55, 0.55], [1.1, 0.8, 0.3], [1.3, 1.05, 0.05], [1.17, 1.4, -0.2], [0.95, 1.72, -0.4]] }],
+  clyde: [{ r: 0.14, pts: [[0, 0.37, 0.88], [0, 0.8, 0.82], [0, 1.16, 0.72], [0, 1.5, 0.45], [0, 1.8, 0.05], [0, 2.1, -0.6]] },
+    { r: 0.115, side: true, pts: [[0.54, 0.59, 0.45], [0.75, 0.85, 0.3], [0.84, 1.15, 0.12], [0.75, 1.45, -0.05], [0.66, 1.6, -0.15]] },
+    { r: 0.065, side: true, pts: [[0.22, 0.62, 0.78], [0.3, 0.8, 0.72], [0.25, 0.98, 0.64], [0.14, 1.1, 0.58]] }],
+};
+// the horns as one geometry in the head's frame, in metres (x across, y up, z forward), unscaled: the figure places it on the head with the
+// head's turn and its size, not its stretch (headS). geo, hS: the head's geometry and its scale, to find each base on its surface; box: [the
+// middle's height, half the length] in metres
+function hornSet(who, geo, hS, box) {
+  const at = skullAt(geo), [cy, L] = box, pos = [], idx = [], S = 10, N = 28, q = new V3(), d = new V3();
+  for (const h of HORNS[who]) for (const sd of h.side ? [1, -1] : [1]) {
+    const P = h.pts.map((p) => new V3(p[0] * sd * L, cy + p[1] * L, p[2] * L));
+    d.set(P[0].x / hS[0], P[0].y / hS[1], P[0].z / hS[2]).normalize(); at(Math.acos(clamp(d.y, -1, 1)), Math.atan2(d.x, d.z), q); q.set(q.x * hS[0], q.y * hS[1], q.z * hS[2]).multiplyScalar(0.965);
+    const sh = q.sub(P[0]); for (const p of P) p.add(sh); // (its base just inside the skull it sits on)
+    const cv = new THREE.CatmullRomCurve3(P), F = cv.computeFrenetFrames(N, false), base = pos.length / 3, pt = new V3();
+    for (let i = 0; i <= N; i++) { const u = i / N, r = h.r * L * (Math.pow(1 - u, 0.8) * (1 + 0.55 * (1 - sstep(0, 0.22, u)))) + 0.0004; cv.getPointAt(u, pt);
+      for (let j = 0; j < S; j++) { const a = j / S * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(pt.x + (F.normals[i].x * c + F.binormals[i].x * s) * r, pt.y + (F.normals[i].y * c + F.binormals[i].y * s) * r, pt.z + (F.normals[i].z * c + F.binormals[i].z * s) * r); } }
+    for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 function headGeometry(R, jaw, long = 0, chin = 0, face = null) {
   // (48 round, 36 down, 2026-10-06, night: at 40 by 28 the jaw had five rows from the jaw's angle to the chin, and the chin's turn under
@@ -1622,7 +1655,8 @@ class HeroFigure extends Figure {
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
     // (the sheet's head, Try options → the head → The sheet: today's crown and chin kept, the solid from HEAD_SHEET; sheetHead)
     const sheet = Variant.is(isC ? 'clydeHead' : 'veeHead', 'S') && HEAD_SHEET[isC ? 'clyde' : 'vee'];
-    if (sheet) { const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1], R0 = b.headR, ext = headExtent(sheet);
+    const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1]; this.headBox = [cy, L0]; // (today's crown and chin: the sheet's head keeps them, the horns are measured from them)
+    if (sheet) { const R0 = b.headR, ext = headExtent(sheet);
       this.headS = [ext[0] * L0 / R0, L0 / R0, ext[1] * L0 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy, L0], this.headS); this.sheetHead = true; }
     // (his chin's line, a ridge: dark, only the rim finds it. The user picked it from three, 2026-10-06: "Ears on, ridge on"; the lit line
     // and none went with the option)
@@ -1643,6 +1677,8 @@ class HeroFigure extends Figure {
     this.hairStyle = veeSuit ? VEE_HAIR.blade : null;
     this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
+    // (the horns instead of the hair, Try options → the crown → Horns: the hair made but hidden, its strands and tie not made, its spring not run)
+    if (Variant.is(isC ? 'clydeCrown' : 'veeCrown', 'H')) { this.hornM = mesh(hornSet(isC ? 'clyde' : 'vee', this.headM.geometry, this.headS, this.headBox), this.mSkin); this.horns = true; this.hairM.visible = this.clumpM.visible = false; }
     this.neck = loft(4, 12, this.mSkin);
     this.chains = { armR: new Chain(), armL: new Chain(), legR: new Chain(), legL: new Chain(), neck: new Chain() };
     const handG = fistGeometry(), thumbG = new THREE.SphereGeometry(1, 10, 8); this.hands = [mesh(handG, this.mSkin), mesh(handG, this.mSkin)]; this.thumbs = [mesh(thumbG, this.mSkin), mesh(thumbG, this.mSkin)];
@@ -1686,7 +1722,7 @@ class HeroFigure extends Figure {
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
     if (he) { HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null]; }
-    if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
+    if (!he && !this.horns) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
       const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
@@ -1821,7 +1857,7 @@ class HeroFigure extends Figure {
   showRopes(v) { for (const r of this.ropes) { r.ra.mesh.visible = v; if (r.rb) r.rb.mesh.visible = v; } }
   setVisible(v) { super.setVisible(v); this.showRopes(v); }
   setHeadVisible(v) { // (first person: the head and its hair step out of the way; the ink head and its band stay hidden)
-    this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = v; if (this.tieM) this.tieM.visible = v;
+    this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = v; if (this.tieM) this.tieM.visible = v; if (this.horns) { this.hairM.visible = this.clumpM.visible = false; this.hornM.visible = v; }
     // (the one skin's neck: its last triangles, left out)
     if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(v); }
     if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, v ? Infinity : this.neckIn.firstPerson); }
@@ -1888,7 +1924,7 @@ class HeroFigure extends Figure {
   update(J, ent) {
     super.update(J, ent);
     const on = true; for (const m of this.prim) m.visible = false; this.dress.visible = true; if (this.acc.headband) this.acc.headband.visible = false; // (always dressed: the ink capsules went, 2026-10-07)
-    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(true); } if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, Infinity); } }
+    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.horns) { this.hairM.visible = this.clumpM.visible = false; this.hornM.visible = true; } if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(true); } if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, Infinity); } }
     this.showRopes(on && this.group.visible);
     if (!on) { this.lastPos = null; return; }
     const b = this.build, s = ent.scale || 1, look = this.look, now = Time.real, dt = this.lastT === null ? 0.016 : clamp(now - this.lastT, 0.0001, 0.05); this.lastT = now;
@@ -2037,6 +2073,7 @@ class HeroFigure extends Figure {
     _dz.copy(J.faceF); _dx.crossVectors(hu, _dz).normalize(); _dr.crossVectors(_dz, _dx).normalize(); _m4.makeBasis(_dx, _dr, _dz);
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
     for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
+    if (this.hornM) { this.hornM.position.copy(hc); this.hornM.quaternion.copy(hq); this.hornM.scale.setScalar(s); } // (the horns: the head's turn and size, not its stretch)
     this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); if (this.skullFit) { this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); } else { this.hairM.scale.setScalar(s); this.clumpM.scale.setScalar(s); } // (a cut fitted to the skull wears the head's own scale)
     // the eyes (CS-190, 2026-10-17, the user: "Eyes alone can convey so much!"; RESEARCH "Jhanzou's Combat Gods", standard 12: "the eyes
     // are the only light a body carries", two glints that locate the head in a wide shot). Pause → Try options → Eyes (localhost; A none).
@@ -2138,7 +2175,7 @@ class HeroFigure extends Figure {
               const c = age > life ? 0 : E.tk * (1 - f) ** 1.5 * 0.9; C[o] = C[o + 3] = E.col.r * c; C[o + 1] = C[o + 4] = E.col.g * c; C[o + 2] = C[o + 5] = E.col.b * c; }
             Tr.m.geometry.attributes.position.needsUpdate = true; Tr.m.geometry.attributes.color.needsUpdate = true; } }
       } } }
-    { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
+    if (!this.horns) { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
       const hp = this._hpos || (this._hpos = new V3().copy(hc)), hv = this._hv || (this._hv = new V3()); hv.subVectors(hc, hp).divideScalar(Math.max(dt, 1e-4)); hp.copy(hc); if (hv.lengthSq() > 900) hv.set(0, 0, 0);
       const W = this.hsw, tg = [-hv.dot(_dx) * 0.011, -hv.dot(_dr) * 0.008 - 0.004, -hv.dot(_dz) * 0.011], K = 110, Dm = 2 * Math.sqrt(K) * 0.28;
       for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W.v[q] += (K * (tg[q] - W.o[q]) - Dm * W.v[q]) * h; W.o[q] = clamp(W.o[q] + W.v[q] * h, -0.045, 0.045); } }
