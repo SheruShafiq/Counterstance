@@ -894,7 +894,7 @@ const Limbs = {
     const q = P.limbPrev; if (q) line(q, a, { color: '#c8a070', width: 0.03 * k + 0.012, life: 0.2 }); // the smear of its path
     P.limbPrev = a;
     // the stroke: once the hitstop lets it go, where its end was; five frames on, an arc from there to here round the joint it swings from
-    // (a crescent, as Vee's cuts draw, in his cold rim colour)
+    // (a crescent, as Vee's cuts draw, tinted his cold rim colour)
     if (Time.hitstop > 1e-6) return; P.limbF = (P.limbF || 0) + 1;
     if (P.limbF === 1) P.limbA = a;
     else if (P.limbF === 6 && P.limbA) {
@@ -902,7 +902,7 @@ const Limbs = {
       const r0 = Math.hypot(...d0), r1 = Math.hypot(...d1); if (r0 < 0.15 || r1 < 0.15) return;
       const u = d0.map((x) => x / r0), w = d1.map((x) => x / r1), dot = clamp(u[0] * w[0] + u[1] * w[1] + u[2] * w[2], -1, 1), ang = Math.acos(dot); if (ang < 0.35) return; // (it barely moved: no stroke)
       const pv = [w[0] - u[0] * dot, w[1] - u[1] * dot, w[2] - u[2] * dot], pl = Math.hypot(...pv) || 1;
-      FX.crescent(piv, u, pv.map((x) => x / pl), (r0 + r1) / 2, ang, { w: 0.3, life: 0.26, sweep: 0.05, rim: '#7fb0ff', edge: '#d8ecff', core: '#ffffff' });
+      FX.crescent(piv, u, pv.map((x) => x / pl), (r0 + r1) / 2, ang, { w: 0.3, sweep: 0.05, tint: '#d8ecff' });
     }
   },
   // the beam held off on his palm (Deflect.frame): it splits there; when it's gone, the hand shaken out

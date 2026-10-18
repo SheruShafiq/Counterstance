@@ -1950,21 +1950,39 @@ check('combatGods', () => {
   const bad = [], F = 1 / 24, v0 = Variant.get('combatGods'), fr = (s) => s / F, inF = (s, lo, hi) => fr(s) >= lo - 1e-6 && fr(s) <= hi + 1e-6;
   try {
     Variant.set('combatGods', 'B'); FX.reset();
-    FX.crescent([0, 1, 0], [0, 1, 0], [1, 0, 0], 1, 2); const C = FX.arcs[FX.arcs.length - 1]; if (!C.fan || !inF(C.max, 1, 3)) bad.push(`smear ${fr(C.max).toFixed(1)} frames`);
     const n0 = FX.list.length; FX.clash(0, 1, 0, 1); const L = FX.list.slice(n0), glows = L.filter((p) => p.r >= 1), ring = L.find((p) => p.r1 !== undefined), dots = L.filter((p) => p.drag === 2.5 && p.grav === 0);
     if (!glows.length || !inF(glows[0].max, 1, 2)) bad.push('bloom ' + (glows[0] ? fr(glows[0].max).toFixed(1) : 'missing')); if (!ring || !inF(ring.max, 2, 3)) bad.push('ring ' + (ring ? fr(ring.max).toFixed(1) : 'missing'));
     if (dots.length < 8 || dots.some((p) => !inF(p.max, 6, 10))) bad.push(`dots ${dots.length}, ${dots.map((p) => fr(p.max).toFixed(1)).join(',').slice(0, 40)}`);
     const fl0 = Settings.get('flashes'); Settings.v.flashes = 1; FX.blink = 0; FX.killBlink(); Settings.v.flashes = fl0; if (!inF(FX.blink, 1, 1) || CG.BLINK_K < 0.12 || CG.BLINK_K > 0.36) bad.push(`kill frame ${fr(FX.blink).toFixed(2)} at ${CG.BLINK_K}`);
     FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; Cam.addTrauma(0.38); if (Cam.trauma !== 0 || !inF(Cam.jolt.t, 3, 4)) bad.push(`jolt ${fr(Cam.jolt.t).toFixed(1)} frames, trauma ${Cam.trauma}`);
-    { const S = new Smear('#e6f6ff'), V = (x, y, z) => ({ x, y, z }), sw = () => { S.hist.length = 0; for (let i = 0; i < 8; i++) { const a = i * 0.25; S.push(V(0, 1.2, 0), V(Math.sin(a), 1.2 + Math.cos(a), 0.2), V(0, 0, 0), i * 0.01); } S.update(); return [S.col[(S.max - 1) * 6], S.pos[(S.max - 1) * 6 + 1]]; };
-      const b = sw(); Variant.set('combatGods', 'A'); const a = sw(); Variant.set('combatGods', 'B'); S.dispose(); // (the ordinary cut's smear, rig.js: B fills from the hilt, its inner edge lit; A dark there)
-      if (!(b[0] > 0.2) || a[0] !== 0) bad.push(`the cut's smear: hilt edge ${b[0].toFixed(2)} with B, ${a[0]} with A`); }
     Cam.jolt.t = 0; Variant.set('combatGods', 'A'); FX.reset();
-    FX.crescent([0, 1, 0], [0, 1, 0], [1, 0, 0], 1, 2); if (FX.arcs[FX.arcs.length - 1].fan || FX.arcs[FX.arcs.length - 1].max !== 0.32) bad.push('A: the crescent changed');
     const n1 = FX.list.length; FX.clash(0, 1, 0, 1); if (FX.list.length - n1 !== 4) bad.push(`A: the clash has ${FX.list.length - n1} parts, not 4`);
     FX.killBlink(); if (FX.blink) bad.push('A: a kill went dark'); Cam.addTrauma(0.38); if (Cam.trauma !== 0.38 || Cam.jolt.t) bad.push('A: the shake changed');
   } finally { Variant.set('combatGods', v0); FX.reset(); FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; }
-  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : "B in the films' frames (smear, bloom, ring, dots, the kill's one dark frame, the jolt, the cut's smear filled from the hilt); A as today" };
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : "B in the films' frames (bloom, ring, dots, the kill's one dark frame, the jolt); A as today" };
+});
+
+// ── The sword trail, the films' white smear built in (FB-975, 2026-10-18), growing with the parry streak ("cooler and cooler the more
+// parries you got"): filled from the hilt at any streak; at 20 parries held longer, brighter, its fill in the tier's colour, a ghost arc past
+// the tip; a broken streak puts it back at once; the setting at 0 keeps it as at 0 parries; an enemy's trail keeps its tell's colour; a heavy
+// cut's crescent is a white fan for 1 to 3 film frames (rig.js Smear, fx.js crescent) ──
+check('trailStreak', () => {
+  const bad = [], out = [], F = 1 / 24, s0 = Settings.get('trailStreak'), V = (x, y, z) => ({ x, y, z });
+  const sw = (S, col, n) => { S.hist.length = 0; S.keep = 1; for (let i = 0; i < 16; i++) { const a = i * 0.2; S.push(V(0, 1.2, 0), V(Math.sin(a), 1.2 + Math.cos(a), 0.2), V(0, 0, 0), i * 0.005); } S.update(col, n);
+    const L = S.max - 1; return { fill: S.col[L * 6], edge: S.col[L * 6 + 3], tintB: S.col[L * 6 + 2] / Math.max(1e-6, S.col[L * 6]), keep: S.keep, ghost: !!(S.ghost && S.ghost.mesh.visible), red: [S.col[L * 6 + 3], S.col[L * 6 + 4]] }; };
+  const S = new Smear('#e6f6ff', 24, true), E = new Smear('#ffffff', 18);
+  try {
+    Settings.v.trailStreak = 1; const blue = tierColor(3, 80), a = sw(S, blue, 0), b = sw(S, blue, 5), c = sw(S, blue, 20), d = sw(S, blue, 0);
+    out.push(`0: held ${(a.keep * 1000).toFixed(0)} ms, edge ${a.edge.toFixed(2)}`, `5: ${(b.keep * 1000).toFixed(0)} ms, ${b.edge.toFixed(2)}${b.ghost ? ', a ghost' : ''}`, `20: ${(c.keep * 1000).toFixed(0)} ms, ${c.edge.toFixed(2)}${c.ghost ? ', a ghost' : ''}`);
+    if (!(a.fill > 0.2)) bad.push(`not filled from the hilt (${a.fill.toFixed(2)})`); if (a.ghost || b.ghost) bad.push('a ghost before 8 parries');
+    if (!(c.keep > a.keep + 0.04 && c.edge > a.edge * 1.08 && c.ghost)) bad.push('at 20 parries: not longer, brighter and ghosted');
+    if (Math.abs(a.tintB - 1) > 1e-6 || Math.abs(c.tintB - 1) < 0.05) bad.push(`the fill's colour: ${a.tintB.toFixed(2)} at 0, ${c.tintB.toFixed(2)} at 20`);
+    if (d.keep !== a.keep || d.edge !== a.edge || d.ghost) bad.push('a broken streak left it grown');
+    Settings.v.trailStreak = 0; const z = sw(S, blue, 20); if (z.keep !== a.keep || z.edge !== a.edge || z.ghost) bad.push('the setting at 0 still grows it');
+    const r = sw(E, '#ff1030', 20).red; if (!(r[0] > r[1] * 4)) bad.push(`an enemy's parry-only trail isn't red (${r.map((x) => x.toFixed(2))})`);
+    FX.reset(); FX.crescent([0, 1, 0], [0, 1, 0], [1, 0, 0], 1, 2); const C = FX.arcs[FX.arcs.length - 1]; if (!(C.max / F >= 1 && C.max / F <= 3) || C.tint !== '#ffffff') bad.push(`the crescent ${(C.max / F).toFixed(1)} frames, ${C.tint}`);
+  } finally { Settings.v.trailStreak = s0; S.dispose(); E.dispose(); FX.reset(); }
+  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + "; reset by a broken streak; 0 off; an enemy's red kept; the crescent a white fan" };
 });
 // CS-190 (2026-10-17): the eyes, Try options → Eyes. A: no eyes made at all (nothing on the face, nothing spent); B: two shapes on each
 // hero's head, calm at rest, hurt on a blow taken; C: red in a fight

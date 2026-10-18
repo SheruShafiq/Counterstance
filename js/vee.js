@@ -651,7 +651,7 @@ Object.assign(Player, {
         for (const o of Enemies.list) if (o !== m.e && o.alive && o.state !== 'spawn' && !struck.includes(o) && Math.abs(o.y - m.e.y) < 3 && Math.hypot(o.x - m.e.x, o.z - m.e.z) < 3 + o.r) { o.takeHit({ dmg: 13, dir: m.dir, power: 1.3, kind: 'slash', launch: 4, breakGuard: true }); struck.push(o); } // and whoever stands by them
         m.group = struck.filter(free); for (const o of m.group) { const k = rand(0.8, 0.95), sp = rand(-0.25, 0.25); o.vx = (m.dir[0] + m.dir[1] * sp) * 24 * k; o.vz = (m.dir[1] - m.dir[0] * sp) * 24 * k; o.vy = Math.max(o.vy, rand(5, 7)); }
         m.flyUntil = this.stateT + 0.42; FX.shockwave(m.e.x, m.e.y + 1, m.e.z, 0.9, 1.4);
-        this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 2.2, 3.6, { core: '#ffffff', edge: '#fff0c0', rim: '#ff8a3a', w: 0.5, y: 0.7 }); // wide, white hot
+        this.elimArc([fz, 0, -fx], [fx, 0.3, fz], 2.2, 3.6, { w: 0.5, y: 0.7 }); // wide, white hot
         FX.screenFlash(0.18, '#fff2dc');
       } };
       m.at = this.stateT + k + 0.42; return;

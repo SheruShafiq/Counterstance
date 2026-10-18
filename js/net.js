@@ -50,7 +50,7 @@ const Partner = {
     this.useFig(this.hero || 'vee'); this.J = newJoints(); solveRig(this, this.J);
     this.scarf = new Rope3(11, 0.085, 0, 1.5, 0); this.hair = new Rope3(5, 0.07, 0, 1.7, 0);
     this.ribbons = { scarf: new Ribbon(11, 0.12, 0.04, '#c8283c'), hair: new Ribbon(5, 0.07, 0.01, '#0b0a10') }; // a crimson scarf, to tell you apart
-    this.smear = new Smear('#ffd0dc');
+    this.smear = new Smear('#ffd0dc', 24, true);
     this.show(false);
   },
   useFig(h) { // their hero's own body (dress.js), as yours
@@ -110,7 +110,7 @@ const Partner = {
     const glow = this.net.bf || 0;
     f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(2.6, 1.55, 0.55), streakGlow(this.net.sk) * 0.85); if (glow > 0.01) f.bladeMat.color.lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8); // (their streak warms it, as yours does)
     f.edgeMat.opacity = 0.3 + glow * 0.7; glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
-    this.smear.mesh.visible = true; this.smear.update('#ffd0dc');
+    this.smear.mesh.visible = true; this.smear.update('#ffd0dc', this.net.sk); // (their trail by their own streak)
     FX.quad(T_STAR, J.head.x, J.head.y + 0.42, J.head.z, PINK, 0.85, 0.16); // who's who, at a glance
     if (this.def.render) this.def.render(this); // what's in their hands (heroes.js)
   },

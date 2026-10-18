@@ -55,6 +55,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-pdc` | Clyde's parry darkness | choice | rule 3: none by default (2026-10-08) |
 | `s-grade` | Colour grade | choice | teal murk to warm dusk; kept as it is (2026-10-14: "ditch 1", the neutral-black grade not wanted) |
 | `s-grain` | Film grain | effect | off by default |
+| `s-trail` | Trail grows with the streak | effect | the sword trail grows with the parry streak (the user, 2026-10-18: "make the trailer cooler and cooler the more parries you got", FB-975); rule 10 |
 | `s-stop` | Hit-stop | effect | how long a hit holds |
 | `s-newsl` | What's new at launch | dev | the making tools' panel (localhost and unlocked devices) |
 | `s-skipintro` | Skip the intro | dev | testing (2026-10-12: "its quite a hassle waiting for the whole thing") |

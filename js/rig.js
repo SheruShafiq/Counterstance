@@ -651,50 +651,73 @@ class Ribbon {
   dispose() { R.actors.remove(this.mesh); this.g.dispose(); this.mat.dispose(); }
 }
 
-// ─── Blade smear: a ribbon between the hilt-third and the tip over ~90ms ─────
+// ─── Blade smear: the arc the blade drew, filled from the hilt to the tip ─────
+// (Combat Gods, standard 5, Remake 4:02+06: the films' smear is a solid white crescent filling the blade's whole arc from the hilt, there
+// 1 to 3 film frames and gone. Built in 2026-10-18, the user: "I really like the new sword trail, the whitish one? It's sick!" (FB-975);
+// before, a thin band at the tip that faded toward the hilt.) A hero's trail is white and grows with their parry streak ("Maybe we should
+// make the trailer cooler and cooler the more parries you got"): held longer so it draws more of the swing, a little brighter, its inner fill
+// taking the streak tier's colour, and from about 8 parries a ghost crescent beyond the tip, a few frames behind. It all follows
+// streakGlow (util.js: the curve Vee's blade and Clyde's rig already glow by), so a hit that breaks the streak puts it back at once.
+// Settings → Effects → Trail grows with the streak scales it (0 keeps the white trail as it was). An enemy's trail keeps its colour: red
+// on a parry-only blow, gold on a heavy one, the tells.
 class Smear {
-  constructor(color = '#e6f6ff', max = 18) {
-    this.max = max; this.hist = [];
-    const g = new THREE.BufferGeometry();
-    this.pos = new Float32Array(max * 2 * 3); this.col = new Float32Array(max * 2 * 3);
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
-    g.setAttribute('color', new THREE.BufferAttribute(this.col, 3).setUsage(THREE.DynamicDrawUsage));
-    const idx = []; for (let i = 0; i < max - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
-    g.setIndex(idx);
+  constructor(color = '#e6f6ff', max = 18, hero = false) {
+    this.max = max; this.hist = []; this.hero = hero; this.keep = 0.09; this.glow = 0;
+    const mk = () => {
+      const g = new THREE.BufferGeometry(), pos = new Float32Array(max * 2 * 3), col = new Float32Array(max * 2 * 3);
+      g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage));
+      const idx = []; for (let i = 0; i < max - 1; i++) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+      g.setIndex(idx);
+      const mesh = new THREE.Mesh(g, this.mat); mesh.frustumCulled = false; mesh.visible = false; R.actors.add(mesh);
+      return { g, pos, col, mesh };
+    };
     this.mat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.g = g;
-    this.color = new THREE.Color(color);
-    R.actors.add(this.mesh);
+    const m = mk(); this.g = m.g; this.pos = m.pos; this.col = m.col; this.mesh = m.mesh;
+    this.ghost = hero ? mk() : null; // (one more draw call, drawn only from about 8 parries)
+    this.color = new THREE.Color(color); this.tint = new THREE.Color();
   }
   push(hilt, tip, body, t) {
     if (this.holdUntil > t) return; // holding the arc after a strike: the curve the blade drew stays drawn
     this.hist.push({ hx: hilt.x, hy: hilt.y, hz: hilt.z, tx: tip.x, ty: tip.y, tz: tip.z, bx: body.x, by: body.y, bz: body.z, t });
-    while (this.hist.length > this.max || (this.hist.length && t - this.hist[0].t > 0.09)) this.hist.shift();
+    while (this.hist.length > this.max || (this.hist.length && t - this.hist[0].t > this.keep)) this.hist.shift();
   }
-  update(color) {
+  // streak: the parries in the hero's streak (Combat.streak, or a partner's net.sk); an enemy passes none
+  update(color, streak = 0) {
     const H = this.hist, n = H.length;
     // blade motion relative to the body: running doesn't smear, swinging does
     let sp = 0;
     for (let i = 1; i < n; i++) sp += Math.hypot((H[i].tx - H[i].bx) - (H[i - 1].tx - H[i - 1].bx), (H[i].ty - H[i].by) - (H[i - 1].ty - H[i - 1].by), (H[i].tz - H[i].bz) - (H[i - 1].tz - H[i - 1].bz));
     const k = clamp01((sp - 0.6) / 1.6);
     if (color) this.color.set(color);
-    const P = this.pos, C = this.col;
-    // (Combat Gods, standard 5, Remake 4:02+06: the films' smear is a solid white crescent filling the blade's whole arc from the hilt,
-    // there 1 to 3 film frames and gone; Try options → Both → Combat Gods presentation. Today's is a thin band at the tip that fades out
-    // toward the hilt: the user, with B on, 2026-10-17: "I kinda don't notice a thing...?")
-    const cg = typeof Variant !== 'undefined' && Variant.is('combatGods', 'B'), wk = cg ? 1.7 : 0.9;
+    const sc = this.hero && typeof Settings !== 'undefined' ? Settings.get('trailStreak') : 0, g = this.glow = this.hero ? Math.min(1.5, streakGlow(streak) * sc) : 0;
+    this.keep = 0.09 + 0.06 * g; // (at 20 parries 0.14 s of the swing instead of 0.09)
+    const wk = 1.7 * (1 + 0.12 * g), fill = 0.35 + 0.12 * g, P = this.pos, C = this.col; // (brightness grows only a little: at 0.4 the finisher at 20 parries washed 8% of the frame white; the length, colour and ghost carry it)
+    const er = this.hero ? 1 : this.color.r, eg = this.hero ? 1 : this.color.g, eb = this.hero ? 1 : this.color.b; // the edge: white on a hero
+    this.tint.setRGB(1, 1, 1).lerp(this.color, this.hero ? Math.min(1, g) : 1); // the fill: white warming to the tier's colour on a hero
     for (let i = 0; i < this.max; i++) {
       const h = H[Math.min(n - 1, Math.max(0, i - (this.max - n)))] || { hx: 0, hy: -99, hz: 0, tx: 0, ty: -99, tz: 0 };
       const u = n > 1 ? clamp01((i - (this.max - n)) / (n - 1)) : 0;
-      const m = cg ? 0.97 : 0.18 + 0.22 * (1 - u);
-      P[i * 6] = lerp(h.tx, h.hx, m); P[i * 6 + 1] = lerp(h.ty, h.hy, m); P[i * 6 + 2] = lerp(h.tz, h.hz, m);
+      P[i * 6] = lerp(h.tx, h.hx, 0.97); P[i * 6 + 1] = lerp(h.ty, h.hy, 0.97); P[i * 6 + 2] = lerp(h.tz, h.hz, 0.97);
       P[i * 6 + 3] = h.tx; P[i * 6 + 4] = h.ty; P[i * 6 + 5] = h.tz;
-      const a = cg ? k * Math.sqrt(u) : k * u * u, ai = cg ? a * 0.35 * wk : 0;
-      C[i * 6] = ai; C[i * 6 + 1] = ai; C[i * 6 + 2] = ai;
-      C[i * 6 + 3] = (cg ? 1 : this.color.r) * a * wk; C[i * 6 + 4] = (cg ? 1 : this.color.g) * a * wk; C[i * 6 + 5] = (cg ? 1 : this.color.b) * a * wk;
+      const a = k * Math.sqrt(u), ai = a * fill * wk;
+      C[i * 6] = this.tint.r * ai; C[i * 6 + 1] = this.tint.g * ai; C[i * 6 + 2] = this.tint.b * ai;
+      C[i * 6 + 3] = er * a * wk; C[i * 6 + 4] = eg * a * wk; C[i * 6 + 5] = eb * a * wk;
     }
     this.g.attributes.position.needsUpdate = true; this.g.attributes.color.needsUpdate = true;
     this.mesh.visible = k > 0.01 && n > 2;
+    // the ghost: the same arc three samples behind, past the tip (from 0.9 to 1.2 of the blade), dimmer, in the fill's colour
+    const G = this.ghost; if (!G) return;
+    const e = clamp01((g - 0.6) / 0.25), lag = 3; G.mesh.visible = this.mesh.visible && e > 0.01 && n > lag + 2; if (!G.mesh.visible) return;
+    for (let i = 0; i < this.max; i++) {
+      const h = H[Math.min(n - 1 - lag, Math.max(0, i - (this.max - n + lag)))], u = clamp01((i - (this.max - n + lag)) / (n - 1 - lag));
+      G.pos[i * 6] = lerp(h.hx, h.tx, 0.9); G.pos[i * 6 + 1] = lerp(h.hy, h.ty, 0.9); G.pos[i * 6 + 2] = lerp(h.hz, h.tz, 0.9);
+      G.pos[i * 6 + 3] = lerp(h.hx, h.tx, 1.2); G.pos[i * 6 + 4] = lerp(h.hy, h.ty, 1.2); G.pos[i * 6 + 5] = lerp(h.hz, h.tz, 1.2);
+      const a = k * Math.sqrt(u) * e * 0.55 * wk;
+      G.col[i * 6] = this.tint.r * a * 0.3; G.col[i * 6 + 1] = this.tint.g * a * 0.3; G.col[i * 6 + 2] = this.tint.b * a * 0.3;
+      G.col[i * 6 + 3] = this.tint.r * a; G.col[i * 6 + 4] = this.tint.g * a; G.col[i * 6 + 5] = this.tint.b * a;
+    }
+    G.g.attributes.position.needsUpdate = true; G.g.attributes.color.needsUpdate = true;
   }
-  dispose() { R.actors.remove(this.mesh); this.g.dispose(); }
+  dispose() { R.actors.remove(this.mesh); this.g.dispose(); if (this.ghost) { R.actors.remove(this.ghost.mesh); this.ghost.g.dispose(); } this.mat.dispose(); }
 }

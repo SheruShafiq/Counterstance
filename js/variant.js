@@ -15,9 +15,10 @@ const Variant = {
   defs: {
     // 2026-10-17 (the user: "I want these references studied endlessly in hopes that our characters and look, move, feel and sound
     // anything like them"; HQ's job from RESEARCH "Jhanzou's Combat Gods", part 7's four ⚠ standards): the films' presentation beside
-    // today's; developer-only until the user picks. fx.js CG holds the timings
-    combatGods: { dev: true, name: 'Combat Gods presentation', short: 'Combat Gods', group: 'both',
-      opts: [['A', "Today's", 'the smear, the clash, kills and the shake as they are'], ['B', "The films'", "every cut's smear a solid white crescent filling the swing from the hilt, gone in about a tenth of a second; a clash in three layers (the whole frame washed white for a frame or two, a thin ring, spark dots that hang and drift); one dark frame on every kill (never a parry: its lights-out stays); a heavy blow jolts the frame about 1% for three or four frames and then it's still, instead of the shake (the parry's snap stays)"]] },
+    // today's; developer-only until the user picks. fx.js CG holds the timings. (2026-10-18: its smear built in, the user: "I really like the
+    // new sword trail, the whitish one? It's sick!", FB-975; the rest of it, never named, stays here to pick: rig.js Smear, fx.js crescent)
+    combatGods: { dev: true, name: 'Combat Gods: the clash, kills, the jolt', short: 'Combat Gods', group: 'both',
+      opts: [['A', "Today's", 'the clash, kills and the shake as they are'], ['B', "The films'", "a clash in three layers (the whole frame washed white for a frame or two, a thin ring, spark dots that hang and drift); one dark frame on every kill (never a parry: its lights-out stays); a heavy blow jolts the frame about 1% for three or four frames and then it's still, instead of the shake (the parry's snap stays)"]] },
     // CS-190, 2026-10-17 (the user: "experiment with eyes as well to see if we can convey emotions that way, like how combat gods do in those
     // videos. Eyes alone can convey so much!"): two lights on each shadow head, the expression from the body (dress.js, the eyes). A mockup
     eyes: { dev: true, name: 'Eyes', short: 'Eyes', group: 'both',

@@ -68,9 +68,18 @@ _eyes_vs_film.png. **Not checked:** the phone's frame time; in a real fight (the
   each beat's feeling in the eyes and the body under the line (sheet dev/refs/eye/2026-10-18_talk_test.png). The lines are a test script,
   not the story. Do the eyes and the body carry it? Which beats land, which don't?
 
-## Combat Gods presentation (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11)
+## The sword trail, growing with the streak (2026-10-18; CS-239, FB-975)
 
-On localhost, pause → **Try options → Both → Combat Gods presentation → The films'** (Today's is A, unchanged). Four things, each timed
+Live everywhere: the white trail you liked is every hero's trail now. Chain parries in a fight and keep cutting: from about 8 parries a
+ghost arc trails past the tip a few frames behind; by 20 the trail holds 143 ms of the swing instead of 90, a little brighter, its inner
+fill in the streak tier's colour. Take a hit: back to plain white at once. Settings → Impact → **Trail grows with the streak** (0 keeps it
+plain). Enemy trails keep their colours (red on a parry-only blow, gold on a heavy one). Pictures at 0, 5 and 20 parries from the play
+camera and from the side: dev/refs/combat-gods/ours/2026-10-18_trail-streak_play.jpg, _side.jpg.
+- [ ] **Cooler and cooler, or busier?** The ghost from 8 parries, the colour by 20; the finisher at 20 is the brightest moment.
+
+## Combat Gods: the clash, kills, the jolt (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 6, 7, 11; its smear built in 2026-10-18, above)
+
+On localhost, pause → **Try options → Both → Combat Gods: the clash, kills, the jolt → The films'** (Today's is A, unchanged). Four things, each timed
 in the films' frames (24 a second). **Reworked the same evening** (the user, with B on: "I kinda don't notice a thing...?"): every cut's
 smear, the one on screen all fight (rig.js), now fills the blade's whole arc from the hilt in solid white for 2 to 3 film frames
 (today's is a thin band at the tip), and a clash lifts the whole frame (a parry's frame from the play camera: 31 to 66 of 255).

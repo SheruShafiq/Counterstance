@@ -308,37 +308,24 @@ const FX = {
   // v the way it sweeps (both unit, perpendicular); r the radius; a the angle swept (radians); w the thickness at its middle.
   // It draws itself in over `sweep` seconds, then hangs and fades. Kept in FX.arcs and drawn as streaks each frame (sync).
   arcs: [],
-  crescent(c, u, v, r, a, { w = 0.5, life = 0.32, sweep = 0.06, rim = '#ff1e14', edge = '#ffb070', core = '#fff4e0', alpha = 1 } = {}) {
+  crescent(c, u, v, r, a, { w = 0.5, sweep = 0.06, tint = '#ffffff', alpha = 1 } = {}) {
     alpha *= Settings.get('motionFx') > 0 ? 1 : 0.6; if (this.arcs.length > 12) this.arcs.shift();
     // (Combat Gods, standard 5, Remake 4:02+06: a smear is a solid white crescent from the hilt, 1 to 3 frames, then gone: the arc filled
-    // in from the pivot to the tip, brightest at its edge, drawn in over one of the film's frames and held for the rest, no long fade)
-    const fan = Variant.is('combatGods', 'B'); if (fan) { life = CG.SMEAR; sweep = Math.min(sweep, CG.SMEAR_IN); }
-    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life, max: life, sweep, rim, edge, core, alpha, t: 0, fan });
+    // in from the pivot to the tip, brightest at its edge, drawn in over one of the film's frames and held for the rest, no long fade.
+    // Built in 2026-10-18 with the cut's trail, FB-975; before, a red-rimmed crescent that hung about 7 frames)
+    this.arcs.push({ c: [...c], u: [...u], v: [...v], r, a, w, life: CG.SMEAR, max: CG.SMEAR, sweep: Math.min(sweep, CG.SMEAR_IN), tint, alpha, t: 0 });
   },
   drawArcs() {
     const n = 26, pt = (C, k, ang, rr) => [C.c[0] + (C.u[0] * Math.cos(ang) + C.v[0] * Math.sin(ang)) * rr, C.c[1] + (C.u[1] * Math.cos(ang) + C.v[1] * Math.sin(ang)) * rr, C.c[2] + (C.u[2] * Math.cos(ang) + C.v[2] * Math.sin(ang)) * rr];
-    for (const C of this.arcs) {
-      if (C.fan) { this.drawFan(C, n, pt); continue; }
-      const grow = clamp01(C.t / C.sweep), fade = clamp01((C.life) / (C.max - C.sweep || 1)), A = C.alpha * Math.min(1, fade * 1.4), end = C.a * grow;
-      for (let i = 0; i < n; i++) {
-        const u0 = i / n, u1 = (i + 1) / n; if (u1 * C.a > end + 1e-4) break;
-        const w = C.w * Math.sin(Math.PI * (u0 + u1) / 2) * (0.35 + 0.65 * fade); // a crescent: fat in the middle, to points at its ends; it thins as it goes
-        const lead = (u1 * C.a) > end - C.a * 0.2; // the newest fifth burns white
-        const o = 0.6 / n, a0 = (u0 - o) * C.a, a1 = (u1 + o) * C.a; // each piece overlaps its neighbours (a streak tapers at its ends: without this the arc reads as beads)
-        const p0 = pt(C, 0, a0, C.r), p1 = pt(C, 0, a1, C.r), q0 = pt(C, 0, a0, C.r - w * 0.3), q1 = pt(C, 0, a1, C.r - w * 0.3);
-        this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], w, C.rim, 0.55 * A);
-        this.beamQuad(q0[0], q0[1], q0[2], q1[0], q1[1], q1[2], w * 0.35, C.edge, 0.55 * A);
-        if (lead || grow < 1) this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], w * 0.14, C.core, A);
-      }
-    }
+    for (const C of this.arcs) this.drawFan(C, n, pt);
   },
   drawFan(C, n, pt) { // (the Combat Gods smear: rows of white from a fifth of the radius out to the tip, the outer edge solid, gone in its last frame)
     const end = C.a * clamp01(C.t / C.sweep), A = C.alpha * (C.life > CG.SMEAR_OUT ? 1 : C.life / CG.SMEAR_OUT), R0 = C.r * 0.2;
     for (let i = 0; i < n; i++) {
       const u0 = i / n, u1 = (i + 1) / n; if (u1 * C.a > end + 1e-4) break;
       const o = 0.6 / n, a0 = (u0 - o) * C.a, a1 = (u1 + o) * C.a, tail = Math.sin(Math.PI * 0.5 * Math.min(1, (u0 + u1) * 1.5)); // (its first edge thin, full from a third on)
-      for (let j = 0; j < 9; j++) { const rr = lerp(R0, C.r, (j + 0.5) / 9), p0 = pt(C, 0, a0, rr), p1 = pt(C, 0, a1, rr); this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], (C.r - R0) / 9 * 2.2, '#ffffff', A * tail * (0.05 + 0.13 * (j / 8) ** 1.5)); } // (rows overlapping two to one: one sheet, faint at the hilt, solid toward the tip; four rows read as stripes)
-      const p0 = pt(C, 0, a0, C.r), p1 = pt(C, 0, a1, C.r); this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], C.w * 0.1, '#ffffff', A * tail * 0.85);
+      for (let j = 0; j < 9; j++) { const rr = lerp(R0, C.r, (j + 0.5) / 9), p0 = pt(C, 0, a0, rr), p1 = pt(C, 0, a1, rr); this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], (C.r - R0) / 9 * 2.2, C.tint, A * tail * (0.05 + 0.13 * (j / 8) ** 1.5)); } // (rows overlapping two to one: one sheet, faint at the hilt, solid toward the tip; four rows read as stripes)
+      const p0 = pt(C, 0, a0, C.r), p1 = pt(C, 0, a1, C.r); this.beamQuad(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], C.w * 0.1, C.tint, A * tail * 0.85);
     }
   },
   shockwave(x, y, z, strength = 1, speed = 1.4) { this.shock = { x, y, z, r: 0, a: strength, speed }; },

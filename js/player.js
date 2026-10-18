@@ -89,7 +89,7 @@ const Player = {
       this.scarf = new Rope3(11, 0.085, x, 1.5, z); this.hair = new Rope3(5, 0.07, x, 1.7, z);
       this.tails = [new Rope3(5, 0.1, x, 0.9, z), new Rope3(5, 0.1, x, 0.9, z)];
       this.ribbons = { scarf: new Ribbon(11, 0.12, 0.04, '#f2efe6'), hair: new Ribbon(5, 0.07, 0.01, '#0b0a10'), t0: new Ribbon(5, 0.16, 0.06, '#0b0a10'), t1: new Ribbon(5, 0.14, 0.05, '#15121c') };
-      this.smear = new Smear('#e6f6ff');
+      this.smear = new Smear('#e6f6ff', 24, true);
     }
     solveRig(this, this.J);
     this.scarf.reset(x, 1.5, z); this.hair.reset(x, 1.7, z); this.tails[0].reset(x, 0.9, z); this.tails[1].reset(x, 0.9, z);
@@ -983,7 +983,7 @@ const Player = {
     else { f.bladeMat.color.set('#8e9aac').lerp(_c.setRGB(2.6, 1.55, 0.55), sk * 0.85); if (glow > 0.01) f.bladeMat.color.lerp(_c.setRGB(1.6, 3.2, 3.4), glow * 0.8); }
     f.edgeMat.opacity = Math.max(0.3 + glow * 0.7, 0.3 + sk * 0.6);
     glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
-    this.smear.update(Combat.tier >= 1 ? tierColor(Combat.tier, 80) : '#e6f6ff');
+    this.smear.update(Combat.tier >= 1 ? tierColor(Combat.tier, 80) : '#e6f6ff', Combat.streak); // (the trail grows with the streak: rig.js Smear)
     this.renderMove();
     // aura on deep streaks & gathering
     const tier = Combat.tier;
