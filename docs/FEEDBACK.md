@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-17 (chat, through HQ): Vee lit white
+
+| ID | Feedback | Where it went |
+| --- | --- | --- |
+| FB-968 | "mid testing she suddenly became this godlike figure" (a screenshot: Vee's body and clothes lit grey-white, a glowing white rim, in the Playground at a movement station, The Star ready) | **not reproduced** 2026-10-18 (a bug, no card: the board is frozen): her look is what her materials show with the parry's light held at ~7-10 in its warm white beside her (a grey fill, a thick glowing rim, the ground lit), or the hit flash held on; every suspect tried by script (20 G presses, a parry's light, a blow, a gather broken, a kill, a freeze, a swap mid-blink, a Counter, and ~25 fuzzed fights at the dojo and all nine stations) leaves her at rest in 1.5 s. Pinned by the check 'godlike'; dev/scenarios/godlike.js. If it happens again: ` saves the moment, and a moment replays exactly |
+
 ## 2026-10-17 (chat, through HQ): the approved trial options, and the blind test
 
 | ID | Feedback | Where it went |
@@ -11,11 +17,11 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | FB-965 | "I still see a bunch of trial options I already approved..." | **done** 2026-10-17: Body and contact (Driven), Impact composition (Directed), Rubble contacts (By material), The limbs' limits (on) and Title: devil 1 (a dead row: the music already played without it) are the plain behaviour; their rows, Today's, Grounded and Elastic, every off path, the checks that proved A against B (now checks of the one behaviour) and their docs lines gone (AGENTS §4) |
 | FB-966 | "and the blind pick system is more or less never used... so. Remove it too. It's clutter." | **done** 2026-10-17: the blind test (CS-232) removed: Variant.blind, the \ key, the theatre's next-version replay, its check `blindTest`; Copy my picks stays (it copies every row); BOARD §5 → §6 |
 
-## 2026-10-17 (chat, through HQ): Vee lit white
+## 2026-10-17 (chat, through HQ): the victim's answer (CS-234)
 
 | ID | Feedback | Where it went |
 | --- | --- | --- |
-| FB-968 | "mid testing she suddenly became this godlike figure" (a screenshot: Vee's body and clothes lit grey-white, a glowing white rim, in the Playground at a movement station, The Star ready) | **not reproduced** 2026-10-18 (a bug, no card: the board is frozen): her look is what her materials show with the parry's light held at ~7-10 in its warm white beside her (a grey fill, a thick glowing rim, the ground lit), or the hit flash held on; every suspect tried by script (20 G presses, a parry's light, a blow, a gather broken, a kill, a freeze, a swap mid-blink, a Counter, and ~25 fuzzed fights at the dojo and all nine stations) leaves her at rest in 1.5 s. Pinned by the check 'godlike'; dev/scenarios/godlike.js. If it happens again: ` saves the moment, and a moment replays exactly |
+| FB-964 | "on a heavy blow the defender drops a stance level and holds it; on a hit the reaction is the flung body and the spray, never a flinch animation"; "The approved tumbling and throws ... are never dulled." | **open** CS-234: Combat Gods victim response, following the approved-default cleanup; measurements and dated report in `docs/EMBODIED_COMBAT.md` |
 
 ## 2026-10-17 (chat, through HQ): the eyes (CS-190)
 
