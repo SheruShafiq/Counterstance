@@ -332,12 +332,14 @@ function squareJaw(g, R, rows, long) {
 // inside) of a dozen primitives joined smoothly, the way such a head is sculpted: rows read off by hand made a wall of a face with a hanging
 // chin, and the hull of the sheets' silhouettes (dev/tools/head-hull.py, now the check) a soft blob with the right outline and no planes
 // inside it. Head units: half the head's length, y 1 the crown and -1 the chin (today's), z toward the face from the neck's line, x across.
-//   skull, face, dome (the crown, broad): ellipsoids [centre, radii], joined by k; v: the cheek planes from the front, the jaw's outline narrowing to the chin [the
+//   skull, face, dome (the crown, broad), cheek (the cheekbones, mirrored): ellipsoids [centre, radii], joined by k; v: the cheek planes from the front, the jaw's outline narrowing to the chin [the
 //   half-width at the chin, how fast it widens going up, softness, the z behind which they stop]; under: the jaw's underside from the chin [the chin's z, its climb in
 //   degrees, for how far back, softness, the z behind which it stops]; chin: a capsule from the mouth down to the point [from, to, radius, k]; brow: the shelf over the eyes [centre (each eye's, the hero's left), radii, k, tilt in degrees]; socket: each eye's
 //   socket subtracted [centre (the hero's left), radii, tilt in degrees, k]; fp: the face plane, the rule of the face sheets' profiles (HQ,
 //   2026-10-18: "no point of the face below the brow stands forward of the brow's forward-most point"; without it, the joined masses stood the
-//   lower face out as a fox's snout, a jutting chin) [from the height, the brow's front, how far it falls back per unit down, softness]; eye: the eyes on this head [how much taller, tilt, how much wider, how far out of the socket (m)]; nape: [the neck's z, its radius, how fast the funnel widens
+//   lower face out as a fox's snout, a jutting chin) [from the height, the brow's front, how far it falls back per unit down, softness]; eye: the eyes on this head [how much taller, tilt, how much wider, how far out of the socket (m), how much lower and further apart they sit (head radii)]; size: the head scaled about its chin (Vee's:
+//   the user, 2026-10-18, "see as if her general headsize is scaled properly according to the rest of her body": measured standing, the hair
+//   off, the sheet head was 19.5 cm on 169 cm, 8.7 heads tall; today's 20.4 on 168, 8.2; her model sheet draws 8 heads. 1.09 brings it to 8.0); nape: [the neck's z, its radius, how fast the funnel widens
 //   going up, softness, how far in front of the neck it reaches (round the sides of the neck too, under the jaw's corners), the height it ends at (inside the
 //   neck: lower, it stood below the jaw's line beside the chin, a lump under the ear in profile), and from how far in front of the neck]; nose: [centre, radii, k]; jaw: a rounded box joined under the
 //   cheeks [centre, half-sizes, rounding, k]; c0, c1: the points the head is marched out from (headPoint), c0 low and forward, so the sphere's rows fall densest
@@ -345,14 +347,16 @@ function squareJaw(g, R, rows, long) {
 //   back of the neck's line (the face sheets' profiles: the neck's middle 0.8 behind the chin and 1.3 in front of the skull's back); girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). Today's crown and chin
 //   kept; no ears
 const HEAD_SHEET = {
-  vee: { girth: 0.95, eye: [1.15, 0.15, 1.1, 0.007], fp: [-0.02, 0.8, 0.12, 0.03], z0: -0.16, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
+  vee: { girth: 0.95, size: 1.09, eye: [1.15, 0.15, 1.1, 0.007], fp: [-0.02, 0.8, 0.12, 0.03], z0: -0.16, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
     skull: [[0, 0.12, -0.04], [0.7, 0.88, 0.8]], face: [[0, -0.3, 0.22], [0.56, 0.62, 0.62], 0.25],
     v: [0.03, 0.95, 0.05, 0.12], under: [0.72, 40, 0, 0.07, 0.25], chin: [[0, -0.45, 0.5], [0, -0.9, 0.52], 0.15, 0.17], nape: [0.22, 0.24, 0.62, 0.15, 0.3, -0.66],
     brow: [[0.2, 0.13, 0.5], [0.34, 0.11, 0.34], 0.2, -14], socket: [[0.31, -0.04, 0.82], [0.2, 0.1, 0.08], 14, 0.14], nose: [[0, -0.3, 0.76], [0.05, 0.13, 0.08], 0.06], jaw: null },
-  clyde: { girth: 0.8, eye: [1.1, 0.22, 1.05, 0.006], fp: [0.03, 0.79, 0.05, 0.03], z0: -0.2, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
-    skull: [[0, 0.1, -0.12], [0.63, 0.85, 0.74]], dome: [[0, 0.5, -0.14], [0.6, 0.48, 0.64], 0.15], face: [[0, -0.34, 0.3], [0.54, 0.62, 0.56], 0.25],
-    v: [0.25, 0.37, 0.12, 0.12], under: [0.84, 22, 0, 0.07, 0.3], chin: [[0, -0.5, 0.64], [0, -0.88, 0.66], 0.15, 0.18], nape: [0.18, 0.34, 0.5, 0.15, 0.3, -0.72, 0.1],
-    brow: [[0.2, 0.15, 0.54], [0.28, 0.12, 0.28], 0.24, -10], socket: [[0.3, 0.0, 0.86], [0.19, 0.085, 0.08], 18, 0.13], nose: [[0, -0.28, 0.82], [0.12, 0.2, 0.06], 0.1], jaw: null },
+  clyde: { girth: 0.8, eye: [1.1, 0.22, 1.05, 0.006, -0.02, 0.06], fp: [0.03, 0.8, 0.05, 0.03], z0: -0.2, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
+    skull: [[0, 0.1, -0.12], [0.67, 0.85, 0.74]], dome: [[0, 0.5, -0.14], [0.63, 0.48, 0.64], 0.15], face: [[0, -0.32, 0.3], [0.6, 0.62, 0.56], 0.22],
+    cheek: [[0.44, -0.18, 0.42], [0.18, 0.12, 0.2], 0.12],
+    v: [0.24, 0.6, 0.08, 0.12], under: [0.84, 18, 0, 0.06, 0.3], chin: [[0, -0.55, 0.64], [0, -0.88, 0.66], 0.16, 0.16], nape: [0.18, 0.34, 0.5, 0.15, 0.3, -0.72, 0.1],
+    jaw: [[0, -0.72, 0.36], [0.4, 0.2, 0.38], 0.1, 0.12],
+    brow: [[0.24, 0.13, 0.56], [0.32, 0.13, 0.3], 0.22, -6], socket: [[0.34, -0.02, 0.86], [0.2, 0.085, 0.08], 14, 0.13], nose: [[0, -0.28, 0.82], [0.12, 0.2, 0.06], 0.1] },
 };
 // the field's pieces: smooth minimum and maximum (k their blend's width), an ellipsoid's distance (approximate, good near its surface), a
 // rounded box's, a capsule's
@@ -370,6 +374,7 @@ function headField(H, x, y, z) {
   let f = sminK(sdEll(x, y, z, H.skull[0], H.skull[1]), sdEll(x, y, z, H.face[0], H.face[1]), H.face[2]);
   if (H.dome) f = sminK(f, sdEll(x, y, z, H.dome[0], H.dome[1]), H.dome[2]); // (a broad crown: one ellipsoid's top is a point from the front)
   if (H.jaw) f = sminK(f, sdBox(x, y, z, H.jaw[0], H.jaw[1], H.jaw[2]), H.jaw[3]);
+  if (H.cheek) f = sminK(f, sdEll(Math.abs(x), y, z, H.cheek[0], H.cheek[1]), H.cheek[2]); // (the cheekbones, a pair)
   f = sminK(f, sdCap(x, y, z, H.chin[0], H.chin[1], H.chin[2]), H.chin[3]);
   { const B = H.brow; if (B[3]) { const a = B[3] * Math.PI / 180, lx = Math.abs(x) - B[0][0], ly = y - B[0][1], rx = lx * Math.cos(a) + ly * Math.sin(a), ry = -lx * Math.sin(a) + ly * Math.cos(a); f = sminK(f, sdEll(rx, ry, z, [0, 0, B[0][2]], B[1]), B[2]); } else f = sminK(f, sdEll(x, y, z, B[0], B[1]), B[2]); } // (B[3]: a ridge over each eye, its inner end lower, meeting over the nose: the sheets' V; level, one bar, it read as a visor)
   if (H.nose) f = sminK(f, sdEll(x, y, z, H.nose[0], H.nose[1]), H.nose[2]);
@@ -411,46 +416,12 @@ function sheetHead(R, H, box, hS) {
     d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, P);
     p.setXYZ(i, P[0] * L / hS[0], (cy + P[1] * L) / hS[1], P[2] * L / hS[2]);
   }
-  // (and the surface's distance from the geometry's middle along each grid direction, for skullAt: the hair's cap and clumps, the horns' roots)
+  // (and the surface's distance from the geometry's middle along each grid direction, for skullAt: the hair's cap and clumps)
   const rad = new Float32Array(97 * 73), fx = hS[0] / L, fy = hS[1] / L, fz = hS[2] / L, oy = -cy / L;
   for (let i = 0; i <= 72; i++) for (let j = 0; j <= 96; j++) { const th = Math.PI * i / 72, ph = TAU * j / 96 - Math.PI / 2, x = Math.sin(th) * Math.sin(ph), y = Math.cos(th), z = Math.sin(th) * Math.cos(ph), at = (t) => headField(H, x * t * fx, oy + y * t * fy, z * t * fz);
     let a = 0, b = 0; for (let t = R * 0.04; t < R * 3; t += R * 0.04) { if (at(t) > 0) { b = t; break; } a = t; }
     if (b) for (let q = 0; q < 14; q++) { const m = (a + b) / 2; if (at(m) > 0) b = m; else a = m; } rad[i * 97 + j] = b ? (a + b) / 2 : a; }
   g.userData.rad = rad; C.set(key, { pos: Float32Array.from(p.array), rad }); g.computeVertexNormals(); return g;
-}
-// the horns (Try options → the crown → Horns; 2026-10-18, the user: "can we try the Alien X heads too? Like the little horns? Exactly like the
-// design sheet? Instead of our current hair? We have been struggling with hair, so maybe that's the solution??"): rigid, beside the approved
-// hair, never in place of it. Each horn a curve of points [across, up, forward] in half the head's length from its middle (as HEAD_SHEET),
-// read off the user's sheets (dev/refs/heads/2026-10-18_user_*_face_sheet.jpg, the HORN DETAIL panels in dev/refs/bodies/2026-10-18_user_*
-// _head_and_upper_body_detail.webp); r: the base's radius; side: mirrored to both sides. The base is found on the skull the hero wears (today's
-// or the sheet's: hornSet carries each horn so its base sits just inside that surface) and swells into it, so it grows out of the head
-//   Vee's: the centre spike straight up from the forehead, in front of the skull, nearly a head's length above the crown; the outer two from
-//   the temples, sweeping out and back, then up
-//   Clyde's: the centre straight up from the front, arcing back over his skull from the side; the outer two shorter, out then up; two small
-//   inner ones beside the centre's base, curving in
-const HORNS = {
-  vee: [{ r: 0.22, pts: [[0, 0.1, 0.95], [0, 0.5, 0.9], [0, 1.0, 0.83], [0, 1.45, 0.8], [0, 1.85, 0.78]] },
-    { r: 0.18, side: true, pts: [[0.66, 0.55, 0.55], [1.1, 0.8, 0.3], [1.3, 1.05, 0.05], [1.17, 1.4, -0.2], [0.95, 1.72, -0.4]] }],
-  clyde: [{ r: 0.17, pts: [[0, 0.37, 0.88], [0, 0.8, 0.82], [0, 1.16, 0.72], [0, 1.5, 0.45], [0, 1.8, 0.05], [0, 2.1, -0.6]] },
-    { r: 0.14, side: true, pts: [[0.54, 0.59, 0.45], [0.75, 0.85, 0.3], [0.84, 1.15, 0.12], [0.75, 1.45, -0.05], [0.66, 1.6, -0.15]] },
-    { r: 0.08, side: true, pts: [[0.22, 0.62, 0.78], [0.3, 0.8, 0.72], [0.25, 0.98, 0.64], [0.14, 1.1, 0.58]] }],
-};
-// the horns as one geometry in the head's frame, in metres (x across, y up, z forward), unscaled: the figure places it on the head with the
-// head's turn and its size, not its stretch (headS). geo, hS: the head's geometry and its scale, to find each base on its surface; box: [the
-// middle's height, half the length] in metres
-function hornSet(who, geo, hS, box) {
-  const at = skullAt(geo), [cy, L] = box, pos = [], idx = [], S = 24, N = 48, q = new V3(), d = new V3();
-  for (const h of HORNS[who]) for (const sd of h.side ? [1, -1] : [1]) {
-    const P = h.pts.map((p) => new V3(p[0] * sd * L, cy + p[1] * L, p[2] * L));
-    d.set(P[0].x / hS[0], P[0].y / hS[1], P[0].z / hS[2]).normalize(); at(Math.acos(clamp(d.y, -1, 1)), Math.atan2(d.x, d.z), q); q.set(q.x * hS[0], q.y * hS[1], q.z * hS[2]).multiplyScalar(0.93);
-    const sh = q.sub(P[0]); for (const p of P) p.add(sh); // (its base just inside the skull it sits on)
-    const cv = new THREE.CatmullRomCurve3(P), F = cv.computeFrenetFrames(N, false), base = pos.length / 3, pt = new V3();
-    // (a round cone, full at the root and flaring into the skull, drawn to a fine point: thinner, with 10 sides, they read as flat fins at 2 m)
-    for (let i = 0; i <= N; i++) { const u = i / N, r = h.r * L * (Math.pow(1 - u, 1.15) * (1 + 0.9 * (1 - sstep(0, 0.28, u)) ** 2)) + 0.0004; cv.getPointAt(u, pt);
-      for (let j = 0; j < S; j++) { const a = j / S * TAU, c = Math.cos(a), s = Math.sin(a); pos.push(pt.x + (F.normals[i].x * c + F.binormals[i].x * s) * r, pt.y + (F.normals[i].y * c + F.binormals[i].y * s) * r, pt.z + (F.normals[i].z * c + F.binormals[i].z * s) * r); } }
-    for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) { const a = base + i * S + j, b = base + i * S + (j + 1) % S; idx.push(a, a + S, b, b, a + S, b + S); }
-  }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 function headGeometry(R, jaw, long = 0, chin = 0, face = null) {
   // (48 round, 36 down, 2026-10-06, night: at 40 by 28 the jaw had five rows from the jaw's angle to the chin, and the chin's turn under
@@ -1671,7 +1642,7 @@ class HeroFigure extends Figure {
     const loft = (R, S, mat, closed = true) => { const l = new Loft(R, S, mat, closed); D.add(l.mesh); this.lofts.push(l); return l; };
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
-    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); if (typeof DEV_HOST !== 'undefined' && DEV_HOST) { this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.8; } // (the hair too, a little less: unlit beside the sheened skin, its edge was a dark band round the head) // (the heads' sheen: on localhost until the user has seen it, both heads alike)
+    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); if (typeof DEV_HOST !== 'undefined' && DEV_HOST) { this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.4; } // (the hair too, much less: unlit beside the sheened skin, its edge was a dark band round the head; at 0.8 of the skin's it read as glossy plastic, a helmet) // (the heads' sheen: on localhost until the user has seen it, both heads alike)
     // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
     const isC = L === DRESS.clyde;
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
@@ -1681,9 +1652,10 @@ class HeroFigure extends Figure {
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
     // (the sheet's head, Try options → the head → The sheet: today's crown and chin kept, the solid from HEAD_SHEET; sheetHead)
     const sheet = Variant.is(isC ? 'clydeHead' : 'veeHead', 'S') && HEAD_SHEET[isC ? 'clyde' : 'vee'];
-    const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1]; this.headBox = [cy, L0]; // (today's crown and chin: the sheet's head keeps them, the horns are measured from them)
-    if (sheet) { const R0 = b.headR, ext = headExtent(sheet);
-      this.headS = [ext[0] * L0 / R0, L0 / R0, ext[1] * L0 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy, L0], this.headS); this.sheetHead = true; }
+    const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1]; // (today's crown and chin: the sheet's head keeps them)
+    // (size: the sheet head scaled about its chin, which stays where today's is, so the neck still meets it; HEAD_SHEET's size)
+    if (sheet) { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
+      this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy1, L1], this.headS); this.sheetHead = true; }
     // (his chin's line, a ridge: dark, only the rim finds it. The user picked it from three, 2026-10-06: "Ears on, ridge on"; the lit line
     // and none went with the option)
     // (not on the sheet's head: along its jaw it ran as a mask's rim, the sheet has none)
@@ -1701,10 +1673,10 @@ class HeroFigure extends Figure {
       else this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
     this.hairStyle = veeSuit ? VEE_HAIR.blade : null;
-    this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
+    // (on the sheet head his clumps rise out of the scalp over their first quarter (feather): lifting off it at once, as on today's head, the
+    // front read as a helmet's shelf at the hairline in profile, HQ 2026-10-18; today's head keeps his cut as approved)
+    this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : this.sheetHead ? HAIR.clydeF.map((c) => (c.feather ? c : { ...c, feather: 0.28 })) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     this.hairM.material.side = THREE.DoubleSide;
-    // (the horns instead of the hair, Try options → the crown → Horns: the hair made but hidden, its strands and tie not made, its spring not run)
-    if (Variant.is(isC ? 'clydeCrown' : 'veeCrown', 'H')) { this.hornM = mesh(hornSet(isC ? 'clyde' : 'vee', this.headM.geometry, this.headS, this.headBox), this.mSkin); this.horns = true; this.hairM.visible = this.clumpM.visible = false; }
     this.neck = loft(4, 12, this.mSkin);
     this.chains = { armR: new Chain(), armL: new Chain(), legR: new Chain(), legL: new Chain(), neck: new Chain() };
     const handG = fistGeometry(), thumbG = new THREE.SphereGeometry(1, 10, 8); this.hands = [mesh(handG, this.mSkin), mesh(handG, this.mSkin)]; this.thumbs = [mesh(thumbG, this.mSkin), mesh(thumbG, this.mSkin)];
@@ -1748,7 +1720,7 @@ class HeroFigure extends Figure {
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
     if (he) { HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null]; }
-    if (!he && !this.horns) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
+    if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
       const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
     }
@@ -1883,7 +1855,7 @@ class HeroFigure extends Figure {
   showRopes(v) { for (const r of this.ropes) { r.ra.mesh.visible = v; if (r.rb) r.rb.mesh.visible = v; } }
   setVisible(v) { super.setVisible(v); this.showRopes(v); }
   setHeadVisible(v) { // (first person: the head and its hair step out of the way; the ink head and its band stay hidden)
-    this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = v; if (this.tieM) this.tieM.visible = v; if (this.horns) { this.hairM.visible = this.clumpM.visible = false; this.hornM.visible = v; }
+    this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = v; if (this.tieM) this.tieM.visible = v;
     // (the one skin's neck: its last triangles, left out)
     if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(v); }
     if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, v ? Infinity : this.neckIn.firstPerson); }
@@ -1950,7 +1922,7 @@ class HeroFigure extends Figure {
   update(J, ent) {
     super.update(J, ent);
     const on = true; for (const m of this.prim) m.visible = false; this.dress.visible = true; if (this.acc.headband) this.acc.headband.visible = false; // (always dressed: the ink capsules went, 2026-10-07)
-    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.horns) { this.hairM.visible = this.clumpM.visible = false; this.hornM.visible = true; } if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(true); } if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, Infinity); } }
+    if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(true); } if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, Infinity); } }
     this.showRopes(on && this.group.visible);
     if (!on) { this.lastPos = null; return; }
     const b = this.build, s = ent.scale || 1, look = this.look, now = Time.real, dt = this.lastT === null ? 0.016 : clamp(now - this.lastT, 0.0001, 0.05); this.lastT = now;
@@ -2099,7 +2071,6 @@ class HeroFigure extends Figure {
     _dz.copy(J.faceF); _dx.crossVectors(hu, _dz).normalize(); _dr.crossVectors(_dz, _dx).normalize(); _m4.makeBasis(_dx, _dr, _dz);
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
     for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
-    if (this.hornM) { this.hornM.position.copy(hc); this.hornM.quaternion.copy(hq); this.hornM.scale.setScalar(s); } // (the horns: the head's turn and size, not its stretch)
     this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); if (this.skullFit) { this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); } else { this.hairM.scale.setScalar(s); this.clumpM.scale.setScalar(s); } // (a cut fitted to the skull wears the head's own scale)
     // the eyes (CS-190, 2026-10-17, the user: "Eyes alone can convey so much!"; RESEARCH "Jhanzou's Combat Gods", standard 12: "the eyes
     // are the only light a body carries", two glints that locate the head in a wide shot). Pause → Try options → Eyes (localhost; A none).
@@ -2119,7 +2090,7 @@ class HeroFigure extends Figure {
     // fires the glint once; cutscene.js, the talk test)
     { const ek = ent.eyesOn && Variant.get('eyes') === 'A' ? 'B' : Variant.get('eyes'); let E = this.eyes;
       if (ek !== 'A' && !E) {
-        const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, ey = 0.05 * R, ex = 0.39 * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; and they grow with the camera's distance: below)
+        const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = (this.sheetHead && HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye) || [], ey = (0.05 + (EH[4] || 0)) * R, ex = (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; and they grow with the camera's distance: below)
         const vs = 'varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * ' + M.toFixed(2) + '; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
         // (a hard edge, the glow inside it, 2026-10-18, HQ at 0.7 m: "hard-edged tilted almonds ... the glow inside the shape, not a blob around it":
         // no halo outside the almond, its body just under the frame's bloom threshold (0.86) so only the white-hot centre blooms, inside the shape;
@@ -2206,7 +2177,7 @@ class HeroFigure extends Figure {
               const c = age > life ? 0 : E.tk * (1 - f) ** 1.5 * 0.9; C[o] = C[o + 3] = E.col.r * c; C[o + 1] = C[o + 4] = E.col.g * c; C[o + 2] = C[o + 5] = E.col.b * c; }
             Tr.m.geometry.attributes.position.needsUpdate = true; Tr.m.geometry.attributes.color.needsUpdate = true; } }
       } } }
-    if (!this.horns) { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
+    { // the clumps' ends lag the head and swing back (a spring in the head's own frame; the roots stay on the scalp)
       const hp = this._hpos || (this._hpos = new V3().copy(hc)), hv = this._hv || (this._hv = new V3()); hv.subVectors(hc, hp).divideScalar(Math.max(dt, 1e-4)); hp.copy(hc); if (hv.lengthSq() > 900) hv.set(0, 0, 0);
       const W = this.hsw, tg = [-hv.dot(_dx) * 0.011, -hv.dot(_dr) * 0.008 - 0.004, -hv.dot(_dz) * 0.011], K = 110, Dm = 2 * Math.sqrt(K) * 0.28;
       for (let t = dt; t > 1e-5; t -= 1 / 120) { const h = Math.min(t, 1 / 120); for (let q = 0; q < 3; q++) { W.v[q] += (K * (tg[q] - W.o[q]) - Dm * W.v[q]) * h; W.o[q] = clamp(W.o[q] + W.v[q] * h, -0.045, 0.045); } }
