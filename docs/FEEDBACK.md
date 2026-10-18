@@ -30,7 +30,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | ID | Feedback | Where it went |
 | --- | --- | --- |
-| FB-964 | "on a heavy blow the defender drops a stance level and holds it; on a hit the reaction is the flung body and the spray, never a flinch animation"; "The approved tumbling and throws ... are never dulled." | **open** CS-234: Combat Gods victim response, following the approved-default cleanup; measurements and dated report in `docs/EMBODIED_COMBAT.md` |
+| FB-964 | "on a heavy blow the defender drops a stance level and holds it; on a hit the reaction is the flung body and the spray, never a flinch animation"; "The approved tumbling and throws ... are never dulled." | **built** CS-234, localhost: held heavy stance levels and interrupted hit silhouette; approved throws preserved. 595-frame gameplay comparison, live-eye sheets and dated report in `docs/EMBODIED_COMBAT.md` |
 
 ## 2026-10-17 (chat, through HQ): the eyes (CS-190)
 

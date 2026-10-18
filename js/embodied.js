@@ -29,7 +29,7 @@ const Embodied = {
     if (s && s.rev === this.rev && s.anim === e.anim && s.hero === e.hero) return s;
     s = e.embodied = { rev: this.rev, anim: e.anim, hero: e.hero, pose: basePose(), joints: newJoints(), work: { poleR: new V3(), hL: new V3(), poleL: new V3(), fR: new V3(), fL: new V3(), pkR: new V3(), pkL: new V3() }, hitPose: basePose(),
       force: new Float64Array(8), carry: new Float64Array(this.channels.length * 2), load: new Float64Array(this.channels.length), loadBase: new Float64Array(this.channels.length),
-      x: e.x, y: e.y, z: e.z, vx: e.vx || 0, vz: e.vz || 0, clip: null, clipT: -1, proc: null, age: 9, hitAge: 9, braceAge: 9, contract: null, phase: 9,
+      x: e.x, y: e.y, z: e.z, vx: e.vx || 0, vz: e.vz || 0, clip: null, clipT: -1, proc: null, age: 9, hitAge: 9, braceAge: 9, victimBlend: 0, stanceLevel: 0, stanceDrop: 0, stanceFrom: 0, stanceAge: 9, contract: null, phase: 9,
       contact: { attack: null, target: null, picked: false, offset: new V3(), spring: new Float64Array(10), bindYaw: 0, bindPitch: 0, applied: 0, gap: 0, bind: new V3(), bindOffset: new V3(), bindAge: 9, bindClip: null, bindOverlay: false, bindTarget: null, bindRoot: new V3(), bindOwnerRoot: new V3() },
       pair: { active: false, age: 9, offset: new V3(), root: new V3(), ownerRoot: new V3(), owner: null, clip: null, overlay: null },
       foot: '', anchor: new V3(), footYaw: 0, support: 0, active: false, began: false, maxCorrection: 0, contactError: 0 };
@@ -40,10 +40,16 @@ const Embodied = {
     const x = a[i], v = a[i + 1], j = v + rate * x, d = Math.exp(-rate * dt);
     a[i] = (x + j * dt) * d; a[i + 1] = (v - rate * j * dt) * d;
   },
-  receive(e, dx, dz, power = 1, height = 0.6, parry = false) {
+  receive(e, dx, dz, power = 1, height = 0.6, parry = false, incoming = true) {
     if (!this.on(e)) return;
     if (!Number.isFinite(dx) || !Number.isFinite(dz)) { dx = -Math.sin(e.yaw); dz = -Math.cos(e.yaw); }
     const s = this.state(e), l = Math.hypot(dx, dz) || 1, sn = Math.sin(e.yaw), cs = Math.cos(e.yaw);
+    // The victim keeps the interrupted silhouette; displacement and the existing spray sell the hit, not another head snap.
+    if (Reactive.victimScale() && incoming && (!parry || power >= 2)) {
+      if (!parry) { if (!Reactive.victimFlinch(e) || s.hitAge >= 2) copyPose(e.anim.pose, s.hitPose); s.hitAge = 0; }
+      if (power >= 2 && e.onGround && !e.inBody?.()) { s.stanceFrom = s.stanceDrop; s.stanceLevel = Math.min(3, s.stanceLevel + 1); s.stanceAge = 0; }
+      s.force.fill(0); if (parry) s.braceAge = 0; return;
+    }
     const forward = (dx * sn + dz * cs) / l, side = (-dx * cs + dz * sn) / l;
     // (sized by the peak each should reach: a critically damped spring at rate r peaks at v / (r·e))
     const high = clamp01(height), w = clamp(power, 0.6, 2.5) / 1.2, P = parry ? { lean: 0.2, side: 0.12, head: 0.12, dip: 0.09 } : { lean: 0.28, side: 0.18, head: high > 0.8 ? 0.32 : 0.2, dip: 0.06 };
@@ -79,7 +85,8 @@ const Embodied = {
     s.load.fill(0);
     if (!special) {
       // Receive from the posture the blow interrupted, then let the authored recovery take over.
-      const h = Math.max(0, 1 - s.hitAge / 0.16); if (h > 0) lerpPose(p, s.hitPose, h * h * 0.75, p);
+      if (Reactive.victimScale()) Reactive.victimBase(e, s, p, dt, special);
+      else { const h = Math.max(0, 1 - s.hitAge / 0.16); if (h > 0) lerpPose(p, s.hitPose, h * h * 0.75, p); }
       p.cLean += clamp(s.force[0], -0.25, 0.25); p.roll += clamp(s.force[2], -0.22, 0.22);
       p.hdP += clamp(s.force[4], -0.3, 0.3); p.hy += clamp(s.force[6], -0.1, 0);
       for (let i = 0; i < this.channels.length; i++) s.loadBase[i] = p[this.channels[i]];
@@ -108,6 +115,7 @@ const Embodied = {
     if (c && c.clip && !special) this.lift(p, c, phase, s.foot);
     // Only support/load offsets carry between actions. A force already has its own spring: carrying it too doubles the hit.
     if (!special) for (let i = 0; i < this.channels.length; i++) s.load[i] = p[this.channels[i]] - s.loadBase[i];
+    Reactive.victimStance(e, s, p, dt, special);
     solveRig(e, s.joints, p, s.work);
     // Near authored contact, compensate the arm for the body's new support. The steel keeps its authored destination.
     s.contactError = 0;
@@ -556,7 +564,12 @@ const MaterialMotion = {
   };
   Player.render = function () { return Embodied.draw(this, render); };
   Enemy.prototype.animate = function (dt) { eAnimate.call(this, dt); if (!this.remote) Embodied.step(this, dt); };
-  Enemy.prototype.render = function () { return Embodied.draw(this, eRender); };
+  Enemy.prototype.render = function () {
+    if (!Embodied.on(this) || !Reactive.victimScale() || this.inBody() || this.dead) return Embodied.draw(this, eRender);
+    // The separate decorative twist is a flinch too. Keep its decay for a scale change, but draw the moving body without it.
+    const twist = (this.twist || 0) * Math.exp(-Math.min(.05, Math.max(0, Time.real - (this.twistT ?? Time.real))) * 12); this.twist = 0;
+    try { return Embodied.draw(this, eRender); } finally { this.twist = twist; }
+  };
   Enemy.prototype.hitSpring = function (h, x, z) {
     // Keep the original gameplay joints too: a caster's projectile origin reads them after a hit.
     const r = springHit.call(this, h, x, z);
@@ -578,7 +591,7 @@ const MaterialMotion = {
   };
   Gun.blast = function (P, form, breaker, damage, shells = 0) {
     const r = blast.call(this, P, form, breaker, damage, shells);
-    Embodied.receive(P, -Math.sin(P.yaw), -Math.cos(P.yaw), 0.8 + Math.min(1.5, Math.sqrt(shells || 1) * 0.4), 0.65, true); return r;
+    Embodied.receive(P, -Math.sin(P.yaw), -Math.cos(P.yaw), 0.8 + Math.min(1.5, Math.sqrt(shells || 1) * 0.4), 0.65, true, false); return r;
   };
   const takeHit = Enemy.prototype.takeHit;
   Enemy.prototype.takeHit = function (h) {

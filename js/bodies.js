@@ -35,6 +35,28 @@ const _bq = new THREE.Quaternion(), _bq2 = new THREE.Quaternion(), _bqI = new TH
 
 // ── the switch, and what a hit with no throw of its own throws when it's on ──
 const Reactive = {
+  // CS-234, 2026-10-18: Combat Gods' defender sinks and stays there. Localhost first; the existing Motion effects scale owns it.
+  victimScale() { return DEV_HOST ? clamp(Settings.get('motionFx'), 0, 1) : 0; },
+  victimFlinch(e) { return e.anim.clip === E_CLIPS.FLINCH || e.anim.overlay === E_CLIPS.FLINCH || (e === Player && e.state === 'hurt'); },
+  victimBase(e, s, p, dt, special) {
+    if (!this.victimScale() || special || s.hitAge >= 2 || (e === Player && e.state !== 'free' && e.state !== 'parry' && e.state !== 'hurt')) { s.victimBlend = 0; return; }
+    if (this.victimFlinch(e)) s.victimBlend = 1;
+    else s.victimBlend = Math.max(0, s.victimBlend - dt / .12);
+    if (s.victimBlend > 0) lerpPose(p, s.hitPose, s.victimBlend * this.victimScale(), p);
+  },
+  victimStance(e, s, p, dt, special) {
+    const k = this.victimScale();
+    // A jump, a throw, a death or a player's next action owns its whole body. No recovery tax on their controls.
+    if (!k || special || !e.onGround || (e === Player && e.state !== 'free' && e.state !== 'parry' && e.state !== 'hurt')) {
+      s.stanceLevel = s.stanceDrop = s.stanceFrom = 0; s.stanceAge = 9; s.victimBlend = 0; return;
+    }
+    s.stanceAge += dt;
+    const t = s.stanceAge, u = clamp01(t / .05), rise = clamp01((t - .65) / .25);
+    s.stanceDrop = (s.stanceFrom + (.16 * s.stanceLevel - s.stanceFrom) * (1 - (1-u) ** 3)) * (1 - rise * rise * (3 - 2 * rise));
+    // Three levels, with feet left where they were. Never bury an already-low authored pose below a crouch.
+    p.hy -= Math.min(s.stanceDrop * k, Math.max(0, p.hy + .5));
+    if (t >= .9) s.stanceLevel = s.stanceDrop = s.stanceFrom = 0;
+  },
   // Vee's heavy hits (power 2 and up: the charged cuts, the Counters, the dive's wave), a launcher (up, staying near), Clyde's rounds (a
   // shove each, a shotgun's nine adding up to a throw). Not level 3's beats (each blinks to them where they stand), the grapple's pull,
   // a finisher's own timing, or a flyer (its own rule)

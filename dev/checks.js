@@ -1539,6 +1539,38 @@ check('motionCapture', async () => {
   return { ok: !bad.length, detail: bad.join(' · ') || 'full-precision separate pose/joint snapshots; no gameplay mutation; bounded recording; hooks restored' };
 });
 
+check('embodiedVictim', () => {
+  const old = Settings.get('motionFx'), bad = [], levels = []; const need = (v, why) => { if (!v) bad.push(why); };
+  try {
+    Settings.v.motionFx = 1; const P = fresh(); P.setHero('vee', true); P.state = 'free'; P.onGround = true; P.vx = P.vz = 0;
+    P.anim.clip = P.anim.overlay = null; copyPose(A.STANCE, P.anim.pose); solveRig(P, P.J); P.embodied = null;
+    const raw = JSON.stringify([P.anim.pose, P.J]), base = P.anim.pose.hy;
+    for (let n = 1; n <= 3; n++) {
+      Embodied.receive(P, 0, 1, 2.5, .65, true);
+      for (let i = 0; i < 35; i++) Embodied.step(P, 1/60);
+      levels.push(P.embodied.stanceDrop); need(Math.abs(P.embodied.pose.hy - base + Math.min(.16*n, Math.max(0,base+.5))) < 1e-8, 'heavy level '+n+' not held');
+    }
+    need(raw === JSON.stringify([P.anim.pose, P.J]), 'stance changed gameplay rig');
+    const pose = JSON.stringify(P.embodied.pose); for (let i=0;i<8;i++) Embodied.step(P,0); need(pose === JSON.stringify(P.embodied.pose), 'zero-time redraw changed stance');
+    for(let i=0;i<30;i++) Embodied.step(P,1/60); need(P.embodied.stanceDrop === 0, 'stance never recovered');
+    Embodied.receive(P,0,1,2.5,.65,true,false); need(P.embodied.stanceLevel === 0, 'own gun recoil lowered defender');
+    Embodied.receive(P,0,1,2.5,.65,true); P.onGround=false; Embodied.step(P,1/60); need(P.embodied.stanceLevel === 0, 'jump retained stance'); P.onGround=true;
+    Embodied.receive(P,0,1,2.5,.65,true); P.state='attack'; Embodied.step(P,1/60); need(P.embodied.stanceLevel === 0, 'action retained stance'); P.embodied.victimBlend=1; P.embodied.hitAge=0; Reactive.victimBase(P,P.embodied,P.embodied.pose,1/60,false); need(P.embodied.victimBlend===0,'new action blended interrupted hit'); P.state='free';
+    const e = spawnDummy('ronin',0,2); e.hp=1000; e.state='idle'; e.onGround=true; e.animate(.1);
+    const held=JSON.stringify(e.anim.pose); e.takeHit({dmg:1,kind:'slash',power:1,dir:[0,1]}); e.animate(1/60);
+    need(e.state === 'hitstun' && e.anim.clip === E_CLIPS.FLINCH, 'hit gameplay changed');
+    need(JSON.stringify(e.embodied.hitPose) === held && e.embodied.victimBlend === 1, 'interrupted silhouette not held');
+    need(Math.abs(e.embodied.pose.hdP-e.embodied.hitPose.hdP)<1e-8, 'head flinch remained');
+    e.takeHit({dmg:1,kind:'slash',power:2.5,dir:[0,1]}); e.takeThrow();
+    need(e.state==='flung' && e.vz===10 && e.vy===5 && e.tumble.w===6.2, 'approved throw changed'); e.animate(1/60);
+    need(e.embodied.stanceDrop===0 && JSON.stringify(e.embodied.pose)===JSON.stringify(e.anim.pose), 'stance/flinch interfered with tumble');
+    e.remote=true; e.embodied=null; Embodied.receive(e,0,1,2.5); need(!e.embodied, 'guest corrected remote victim');
+    Settings.v.motionFx=0; Embodied.receive(P,0,1,2.5,.65,true); Embodied.step(P,1/60); need(P.embodied.stanceDrop===0, 'zero motion scale retained stance');
+    Settings.v.motionFx=1; Embodied.reset(); Embodied.step(P,0); need(P.embodied.stanceDrop===0, 'reset retained stance');
+  } finally { Settings.v.motionFx=old; Embodied.reset(); }
+  return {ok:!bad.length,detail:JSON.stringify({levels,bad})};
+});
+
 check('embodied', () => {
   const saved = { ...Variant.v }, bad = [], out = {}; const need = (v, why) => { if (!v) bad.push(why); };
   try {
@@ -1559,10 +1591,10 @@ check('embodied', () => {
     need(n >= 3 && visualSlip < rawSlip * 0.55, 'support did not reduce slip'); need(maxBone < 1e-5, 'bone lengths changed'); need(maxContact < 0.045, 'contact moved'); // (Driven's hips carry the hand 3.9 cm from the steel's mark at contact; Grounded's held 3.5)
     const pose = e.anim.pose, joints = e.J; let threw = false; try { Embodied.draw(e, () => { throw Error('probe'); }, []); } catch (_) { threw = true; }
     need(threw && e.anim.pose === pose && e.J === joints, 'render failed to restore gameplay rig');
-    Embodied.receive(e, 1, 0, 2, 0.9); Embodied.step(e, 1 / 120); const f = Array.from(e.embodied.force), p = JSON.stringify(e.embodied.pose);
+    Embodied.receive(e, 1, 0, 2, 0.9, false, false); Embodied.step(e, 1 / 120); const f = Array.from(e.embodied.force), p = JSON.stringify(e.embodied.pose);
     for (let i = 0; i < 12; i++) Embodied.step(e, 0);
     need(JSON.stringify(f) === JSON.stringify(Array.from(e.embodied.force)) && JSON.stringify(e.embodied.pose) === p, 'frozen frame drifted');
-    const side = e.embodied.pose.roll - e.anim.pose.roll; need(Math.abs(side) > 0.005, 'incoming force not visible');
+    const side = e.embodied.pose.roll - e.anim.pose.roll; need(Math.abs(side) > 0.005, 'recoil force not visible');
     const beforeChange = e.embodied.pose.roll; e.anim.proc = () => {}; Embodied.step(e, 0); need(Math.abs(e.embodied.pose.roll - beforeChange) < 1e-9, 'action change doubled the impact');
     for (let i = 0; i < 180; i++) Embodied.step(e, 1 / 120); need(Math.abs(e.embodied.force[2]) < 1e-8, 'reaction never settled');
     Embodied.reset(); Embodied.receive(e, 1, 0, 2, 0.9); Embodied.step(e, 1 / 120);
@@ -1573,7 +1605,7 @@ check('embodied', () => {
     for (const remote of [true, false]) { // (a guest's copy has no visual layer: the same gameplay joints with it and without)
       const q = Object.assign(Object.create(Enemy.prototype), { ...e, x: 0, y: 0, z: 0, h: 1.8, spr: null, embodied: null, J: newJoints(), anim: new Animator(), remote });
       copyPose(A.R_STANCE, q.anim.pose); q.hitSpring({ power: 2, y: 1.7 }, 1, 0); q.bodyJoints(1 / 120);
-      enemyJoints.push(JSON.stringify(q.J)); if (!remote) need(q.embodied.force.some(v => v !== 0), 'visual enemy force missing');
+      enemyJoints.push(JSON.stringify(q.J)); if (!remote) need(q.embodied.stanceLevel === 1 && q.embodied.force.every(v => v === 0), 'visual enemy stance missing or snapped');
     }
     need(enemyJoints[0] === enemyJoints[1], 'the visual reaction changed enemy gameplay joints');
     out.direction = side; out.bad = bad;
