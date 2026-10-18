@@ -4,6 +4,14 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-18 (chat, through HQ): the pose pick, the smear, the heads
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-974 | "For Vee's pose attempt recreating the Combat gods poses for extreme running one for one. Whatever combat gods with their sword moveset, do that." | **building** (CS-238, the Vee session): option C, the films' run, in motion at run, sprint and charged sprint, the sword held as the films' runners hold it; A and B removed. Read as the running pose and the sword in it, not her attacks (HQ asked) |
+| FB-975 | "I really like the new sword trail, the whitish one? It's sick! Maybe we should make the trailer cooler and cooler the more parries you got." | **LOVE, building** (CS-239): the whitish trail is Combat Gods presentation → The films' (b7b41af), approved: it becomes the one presentation; then the smear grows with the fight's existing parry streak, one setting, co-op per player |
+| FB-976 | "The heads look much worse than they already used to, I feel like you fundamentally don't understand what those heads look like... I asked an image gen model to create a refrence sheet for both Vee and Clyde's face shape that I want." (two sheets) | **rejected, rebuilding** (CS-208): the matched heads (64dbdcb) go, today's head stays as it was; the sheets are `dev/refs/heads/2026-10-18_user_vee_face_sheet.jpg` and `_clyde_face_sheet.jpg`, measured in three views and built as an option beside today's, with a side-by-side at the same scale before it is reported |
+
 ## 2026-10-17 (chat, through HQ): Vee lit white
 
 | ID | Feedback | Where it went |
