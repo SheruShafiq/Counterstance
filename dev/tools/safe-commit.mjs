@@ -48,7 +48,13 @@ let checked = false;
 for (let round = 0; round < 5; round++) {
   const head = git(['rev-parse', 'HEAD']);
   G(['read-tree', 'HEAD']); const plain = files.filter((f) => !blobs.some((b) => b[0] === f)); if (plain.length) G(['add', '--all', '--', ...plain]);
-  for (const [f, src] of blobs) { const h = execFileSync('git', ['hash-object', '-w', path.resolve(src)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]); }
+  // A <path>=<file> copy must be newer than the last commit that touched <path> (2026-10-18): two copies built from an older HEAD carried
+  // older checks.js and TO_TEST.md over 5e02c79 (187e887, put back in 6811e9e). The copy's mtime against the path's last commit time.
+  for (const [f, src] of blobs) {
+    const at = +git(['log', '-1', '--format=%ct', '--', f]) || 0, mt = Math.floor(fs.statSync(path.resolve(src)).mtimeMs / 1000);
+    if (at && mt < at) { console.error(`${f}=${src} is older than ${git(['log', '-1', '--format=%h', '--', f])}, which changed ${f} after your copy was written: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
+    const h = execFileSync('git', ['hash-object', '-w', path.resolve(src)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]);
+  }
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check') && !checked) {
     checked = true;
