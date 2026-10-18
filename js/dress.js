@@ -325,21 +325,23 @@ function squareJaw(g, R, rows, long) {
 // to, I feel like you fundamentally don't understand what those heads look like... I asked an image gen model to create a reference sheet
 // for both Vee and Clyde's face shape that I want": dev/refs/heads/2026-10-18_user_vee_face_sheet.jpg, _clyde_face_sheet.jpg). Not a ball
 // with its jaw reshaped: the whole head its own solid, read off the sheets' front and profile on a grid. Rows [yn, half-width from the
-// front, reach forward, reach back], yn the height (1 the crown, -1 the chin), everything in half the head's length, forward and back from
-// the neck's line. neck: the half-width the lower back meets the neck at; nf, nb: how square the ring is in front and behind (2 an ellipse,
-// under 2 pointed: the user's detail sheets' top views draw both heads as a shield, round behind, narrowing to a point down the face);
+// front, reach forward, reach back (from the neck's line; each section an oval between the two)], yn the height (1 the crown, -1 the chin), everything in half the head's length, forward and back from
+// the neck's line. neck: the half-width the lower back meets the neck at; every section an oval (the detail
+// sheets' top views: round, the face and chin reaching out below it read as a point from above); sq: [how square, from, to (down the face)]
+// the jaw's corners; nape: how far back the skull's lowest back is held (the neck's own reach); brow: [how far forward, at, its height, its half-width; the sockets' depth, at, height, how far out, width], across -1 to 1;
 // nose: [how far, at yn, its height, its width]; girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). The head keeps today's crown and chin, so the neck, the hair's height and the eyes sit as
 // before; the ears go (the sheets have none)
 //   Vee's: 1.40 times as long as wide; widest 0.42 of the way down, at the temples; the cheeks straight in from below the eyes to a chin a
 //   quarter of the head's width, rounded to a point; from the side 0.92 as deep as long, the skull's egg reaching 0.73 back of the neck's line,
 //   the face 1.0 in front of it and the nose 1.1, the chin far in front of the throat over a long, nearly level underside; a slim neck
+//   (both: the jaw's underside climbing from the chin toward the ear, 40° on hers and 30° on his, as the detail sheets' profiles; level, a box)
 //   Clyde's: 1.58 times as long as wide; the forehead sloping back to a tall skull; the face from the side one flat, vertical plane from the
 //   brow to the chin (a long muzzle), its underside flat back to a wide neck (0.79 of the head); the jaw coming in in straight lines from the
 //   cheeks to a squared chin a third of the head's width
 const HEAD_SHEET = {
-  vee: { girth: 0.95, neck: 0.3, nf: 1.3, nb: 2.0, nose: [0.1, -0.38, 0.12, 0.12], rows: [[-1, 0.1, 0.85, 0.42], [-0.95, 0.18, 0.91, 0.44], [-0.85, 0.27, 0.94, 0.47], [-0.72, 0.37, 0.96, 0.52], [-0.59, 0.45, 0.99, 0.6], [-0.33, 0.6, 1.0, 0.75], [-0.07, 0.69, 1.0, 0.82], [0.19, 0.714, 0.95, 0.85], [0.44, 0.7, 0.8, 0.84], [0.7, 0.64, 0.55, 0.73], [0.86, 0.5, 0.36, 0.58], [0.95, 0.29, 0.18, 0.37], [1, 0, 0, 0]] },
-  clyde: { girth: 0.8, neck: 0.5, nf: 1.35, nb: 2.0, nose: null, rows: [[-1, 0.23, 0.85, 0.44], [-0.95, 0.275, 0.89, 0.44], [-0.77, 0.364, 0.89, 0.44], [-0.59, 0.436, 0.89, 0.44],
-    [-0.41, 0.543, 0.89, 0.48], [-0.27, 0.564, 0.89, 0.53], [-0.06, 0.618, 0.89, 0.62], [0.3, 0.629, 0.88, 0.64], [0.5, 0.6, 0.82, 0.61], [0.66, 0.564, 0.68, 0.55], [0.87, 0.43, 0.39, 0.36], [1, 0, 0, 0]] },
+  vee: { girth: 0.95, neck: 0.3, nape: 0.36, brow: [0.035, 0.12, 0.07, 0.6, 0.05, -0.05, 0.08, 0.38, 0.18], nose: [0.08, -0.38, 0.12, 0.12], rows: [[-1, 0.1, 0.85, -0.78], [-0.95, 0.18, 0.91, -0.72], [-0.85, 0.27, 0.94, -0.6], [-0.72, 0.37, 0.96, -0.4], [-0.59, 0.45, 0.99, -0.12], [-0.46, 0.53, 1.0, 0.2], [-0.33, 0.6, 1.0, 0.75], [-0.07, 0.69, 1.0, 0.82], [0.19, 0.714, 0.95, 0.85], [0.44, 0.7, 0.8, 0.84], [0.7, 0.64, 0.55, 0.73], [0.86, 0.5, 0.36, 0.58], [0.95, 0.29, 0.18, 0.37], [1, 0, 0, 0]] },
+  clyde: { girth: 0.8, neck: 0.5, nape: 0.5, sq: [0.6, 0.3, 0.7], brow: [0.06, 0.16, 0.07, 0.7, 0.06, -0.02, 0.08, 0.38, 0.17], nose: null, rows: [[-1, 0.23, 0.86, -0.7], [-0.95, 0.275, 0.93, -0.62], [-0.85, 0.32, 0.96, -0.45], [-0.77, 0.364, 0.97, -0.3], [-0.59, 0.436, 0.96, 0.0],
+    [-0.41, 0.543, 0.94, 0.3], [-0.27, 0.564, 0.91, 0.5], [-0.06, 0.618, 0.87, 0.62], [0.3, 0.629, 0.82, 0.64], [0.5, 0.6, 0.82, 0.61], [0.66, 0.564, 0.68, 0.55], [0.87, 0.43, 0.39, 0.36], [1, 0, 0, 0]] },
 };
 // the sheet's head as a geometry: today's sphere's grid (48 by 36, so skullAt, jawLine and the eyes' nearest point read it as before), each
 // point carried to the sheet's ring at its height. box: [the middle's height, half the length] of today's head in metres; hS the ellipsoid
@@ -348,9 +350,18 @@ function sheetHead(R, sh, box, hS) {
   const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, r = [0, 0, 0], G = (x) => Math.exp(-x * x), [cy, L] = box;
   for (let i = 0; i < p.count; i++) {
     const yn = clamp(p.getY(i) / R, -1, 1), ph = Math.atan2(p.getX(i), p.getZ(i)), s = Math.sin(ph), c = Math.cos(ph); profileAt(sh.rows, yn, r);
-    const wf = Math.max(0.005, r[0]), wb = yn < -0.45 ? lerp(wf, Math.max(wf, sh.neck), sstep(-0.45, -0.85, yn)) : wf, w = wf + (wb - wf) * Math.max(0, -c), n = c > 0 ? sh.nf : sh.nb;
-    const ex = Math.sign(s) * Math.pow(Math.abs(s), 2 / n) * w; let ez = Math.sign(c) * Math.pow(Math.abs(c), 2 / n) * (c > 0 ? r[1] : r[2]);
-    if (sh.nose && c > 0) ez += sh.nose[0] * G((yn - sh.nose[1]) / sh.nose[2]) * G(ex / (w * sh.nose[3]));
+    const wf = Math.max(0.005, r[0]), wb = yn < -0.45 ? lerp(wf, Math.max(wf, sh.neck), sstep(-0.45, -0.85, yn)) : wf, w = wf + (wb - wf) * Math.max(0, -c);
+    // (an oval at every height, across the circle's own (no crease down the face); sq: the jaw's corners, the front's reach eased toward the
+    // sides below the cheeks, square at the corners and still round through the middle)
+    // (each oval centred between its two reaches, so low down a small oval out at the chin and the jaw climbing from it toward the ear; reach
+    // back negative: the section is wholly in front of the neck's line)
+    const pole = Math.abs(p.getX(i)) + Math.abs(p.getZ(i)) < 1e-6, q = c > 0 && sh.sq ? lerp(1, sh.sq[0], sstep(sh.sq[1], sh.sq[2], -yn)) : 1, ex = pole ? 0 : s * w, zc = (r[1] - r[2]) / 2, rz = (r[1] + r[2]) / 2; let ez = zc + (pole ? 0 : rz * Math.sign(c) * Math.pow(Math.abs(c), q)); // (the poles at the section's centre: at the front's edge, the chin's last row folded over itself, a hole from below)
+    // (the nape: low down, straight behind, the skull's back held at least as far back as the neck's, eased in with a soft minimum, so the back of
+    // the head flows down into the neck as the sheets' back views draw it; with the jaw's underside climbing, it ended in a ledge over the neck;
+    // let go again below, inside the neck, so the small rings under the jaw don't fold)
+    if (sh.nape && c < 0) { const k = sstep(-0.1, -0.45, yn) * (1 - sstep(-0.62, -0.8, yn)), t = r[2] + k * (sh.nape - r[2]), hk = 0.08, h = clamp(0.5 + 0.5 * (t - r[2]) / hk, 0, 1), rb = lerp(r[2], t, h) + hk * h * (1 - h); ez -= (rb - r[2]) * c * c; } // (a soft maximum of the two reaches, put in by c², so nothing moves at the sides)
+    if (sh.nose && c > 0) ez += sh.nose[0] * G((yn - sh.nose[1]) / sh.nose[2]) * G(s / sh.nose[3]);
+    if (sh.brow && c > 0) { const B = sh.brow; ez += (B[0] * G((yn - B[1]) / B[2]) * G(s / B[3]) - B[4] * G((yn - B[5]) / B[6]) * G((Math.abs(s) - B[7]) / B[8])) * c; } // (the brow standing forward of the eyes' sockets)
     p.setXYZ(i, ex * L / hS[0], (cy + yn * L) / hS[1], ez * L / hS[2]);
   }
   g.computeVertexNormals(); return g;
@@ -1485,8 +1496,9 @@ function suitShape(who, b, look) {
     torsoRows = [...(own ? below : [sh.shift(), ...below]), ...sh, [vz(-0.025), sw * 1.04, 0.104 * k, 0.108 * k, own ? 0.018 : 0, 0], [...trap(0).slice(0, 4), own ? 0.006 : 0, 0], trap(0.02), trap(0.038), trap(0.056), trap(0.074), [vz(0.092), nr * 0.98, nr * 0.68, nr * 0.98, 0, 0], [vTop, nr * 0.84, nr * 0.52, nr * 0.9, 0, 0]];
     // (S's yoke and neck are its own rows, up into the head: the tubes' torso carries the neck, the one skin's stops at the old top)
     // (the sheet's head, Try options → His head → The sheet: his neck slimmed to 0.8 above the trapezius, eased in from 3 to 8 cm above the
-    // neck joint: at 14 cm it was wider than the sheet's narrower jaw; the sheet's neck is 0.79 of his head. The trapezius as approved)
-    const yoke = !look.yoke ? null : (typeof Variant !== 'undefined' && Variant.is('clydeHead', 'S')) ? look.yoke.map((r) => { const k = lerp(1, HEAD_SHEET.clyde.girth, sstep(0.03, 0.08, r[0])); return [r[0], r[1] * k, r[2] * lerp(1, 0.9, sstep(0.03, 0.08, r[0])), r[3] * lerp(1, 0.9, sstep(0.03, 0.08, r[0])), ...r.slice(4)]; }) : look.yoke;
+    // neck joint: at 14 cm it was wider than the sheet's narrower jaw; the sheet's neck is 0.79 of his head. Above 9 cm the rows, inside his
+    // head, drawn in by up to half: their top stood out round the narrower jaw as a flange. The trapezius as approved)
+    const yoke = !look.yoke ? null : (typeof Variant !== 'undefined' && Variant.is('clydeHead', 'S')) ? look.yoke.map((r) => { const k = lerp(1, HEAD_SHEET.clyde.girth, sstep(0.03, 0.08, r[0])) * lerp(1, 0.55, sstep(0.09, 0.2, r[0])), kd = lerp(1, 0.9, sstep(0.03, 0.08, r[0])) * lerp(1, 0.6, sstep(0.09, 0.2, r[0])); return [r[0], r[1] * k, r[2] * kd, r[3] * kd, ...r.slice(4)]; }) : look.yoke;
     if (own && yoke) { torsoRows = [...below, ...yoke.map((r) => [vz(r[0]), ...r.slice(1)])]; vSkin = vTop; vTop = torsoRows[torsoRows.length - 1][0]; neckIn = true; } }
   const row = [0, 0, 0, 0]; let rowR = null, rowU = NaN;
   // (the row at u kept from the last call: the same for every θ round a ring)
