@@ -14,6 +14,7 @@ head is made, from a dozen primitives joined smoothly and tuned to your face she
 the features): a skull, a face, a brow over the eyes, the eyes' sockets, the cheek planes converging to the chin (Vee's a fine point,
 Clyde's squared), the jaw's underside climbing from the chin, the nape narrowing into the neck, the whole head set back over the neck. Pause → **Try options → Vee → Her head** and **Clyde → His head**
 (localhost): Today's (the default, untouched) or **The sheet**. The horns are a separate option, not built yet.
+In the game from the play camera, with the eyes, with and without the hair: **dev/refs/heads/2026-10-18_heads_in_play.png**.
 Your detail sheet's eight views with the game's head outlined over each, then the game's head in clay and as a silhouette, the same views:
 **dev/refs/heads/2026-10-18_vee_head_eight_views.png**, **2026-10-18_clyde_head_eight_views.png**.
 - [ ] **The sheet or today's, for each?** Also from the play camera and with the hair on.

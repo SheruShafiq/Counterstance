@@ -330,22 +330,23 @@ function squareJaw(g, R, rows, long) {
 // inside it. Head units: half the head's length, y 1 the crown and -1 the chin (today's), z toward the face from the neck's line, x across.
 //   skull, face, dome (the crown, broad): ellipsoids [centre, radii], joined by k; v: the cheek planes from the front, the jaw's outline narrowing to the chin [the
 //   half-width at the chin, how fast it widens going up, softness, the z behind which they stop]; under: the jaw's underside from the chin [the chin's z, its climb in
-//   degrees, for how far back, softness, the z behind which it stops]; chin: a capsule from the mouth down to the point [from, to, radius, k]; brow: the shelf over the eyes [centre, radii, k]; socket: each eye's
+//   degrees, for how far back, softness, the z behind which it stops]; chin: a capsule from the mouth down to the point [from, to, radius, k]; brow: the shelf over the eyes [centre (each eye's, the hero's left), radii, k, tilt in degrees]; socket: each eye's
 //   socket subtracted [centre (the hero's left), radii, tilt in degrees, k]; nape: [the neck's z, its radius, how fast the funnel widens
-//   going up, softness, how far in front of the neck it reaches (round the sides of the neck too, under the jaw's corners)]; nose: [centre, radii, k]; jaw: a rounded box joined under the
-//   cheeks [centre, half-sizes, rounding, k]; c0: the point the head is marched out from, low and forward, so the sphere's rows fall densest
+//   going up, softness, how far in front of the neck it reaches (round the sides of the neck too, under the jaw's corners), the height it ends at (inside the
+//   neck: lower, it stood below the jaw's line beside the chin)]; nose: [centre, radii, k]; jaw: a rounded box joined under the
+//   cheeks [centre, half-sizes, rounding, k]; c0, c1: the points the head is marched out from (headPoint), c0 low and forward, so the sphere's rows fall densest
 //   near the chin (marched from the middle, the grid's 5° rows stepped over Vee's fine chin and cut it off); z0: how far the whole head sits
 //   back of the neck's line (the face sheets' profiles: the neck's middle 0.8 behind the chin and 1.3 in front of the skull's back); girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). Today's crown and chin
 //   kept; no ears
 const HEAD_SHEET = {
-  vee: { girth: 0.95, z0: -0.22, c0: [0, -0.45, 0.2],
+  vee: { girth: 0.95, z0: -0.22, c0: [0, -0.45, 0.2], c1: [0, 0.1, 0.1],
     skull: [[0, 0.1, -0.1], [0.7, 0.9, 0.9]], face: [[0, -0.32, 0.24], [0.56, 0.6, 0.62], 0.22],
-    v: [0.03, 0.95, 0.05, 0.15], under: [0.78, 42, 0, 0.06, 0.15], chin: [[0, -0.42, 0.56], [0, -0.9, 0.62], 0.16, 0.15], nape: [0.22, 0.28, 0.75, 0.15, 0.3],
-    brow: [[0, 0.16, 0.56], [0.48, 0.1, 0.32], 0.15], socket: [[0.32, -0.02, 0.88], [0.18, 0.07, 0.09], 14, 0.1], nose: [[0, -0.3, 0.84], [0.06, 0.14, 0.08], 0.05], jaw: null },
-  clyde: { girth: 0.8, z0: -0.18, c0: [0, -0.4, 0.2],
+    v: [0.03, 0.95, 0.05, 0.12], under: [0.78, 42, 0, 0.06, 0.25], chin: [[0, -0.42, 0.56], [0, -0.9, 0.62], 0.16, 0.15], nape: [0.22, 0.24, 0.62, 0.15, 0.3],
+    brow: [[0.22, 0.12, 0.62], [0.3, 0.075, 0.3], 0.08, -16], socket: [[0.31, -0.03, 0.84], [0.19, 0.075, 0.16], 14, 0.07], nose: [[0, -0.3, 0.84], [0.06, 0.14, 0.08], 0.05], jaw: null },
+  clyde: { girth: 0.8, z0: -0.18, c0: [0, -0.4, 0.2], c1: [0, 0.1, 0.1],
     skull: [[0, 0.1, -0.1], [0.63, 0.85, 0.78]], dome: [[0, 0.5, -0.12], [0.6, 0.48, 0.68], 0.15], face: [[0, -0.38, 0.26], [0.54, 0.62, 0.56], 0.25],
-    v: [0.22, 0.62, 0.06, 0.15], under: [0.72, 25, 0, 0.08, 0.15], chin: [[0, -0.5, 0.5], [0, -0.9, 0.58], 0.22, 0.2], nape: [0.18, 0.38, 0.6, 0.15, 0.3],
-    brow: [[0, 0.2, 0.5], [0.5, 0.12, 0.32], 0.18], socket: [[0.3, 0.02, 0.86], [0.17, 0.07, 0.07], 18, 0.12], nose: null, jaw: null },
+    v: [0.25, 0.37, 0.05, 0.12], under: [0.74, 25, 0, 0.07, 0.25], chin: [[0, -0.55, 0.52], [0, -0.9, 0.52], 0.2, 0.15], nape: [0.18, 0.34, 0.5, 0.15, 0.3],
+    brow: [[0.24, 0.17, 0.58], [0.34, 0.12, 0.3], 0.1, -12], socket: [[0.3, 0.0, 0.85], [0.18, 0.075, 0.11], 18, 0.08], nose: null, jaw: null },
 };
 // the field's pieces: smooth minimum and maximum (k their blend's width), an ellipsoid's distance (approximate, good near its surface), a
 // rounded box's, a capsule's
@@ -362,37 +363,39 @@ function headField(H, x, y, z) {
   if (H.dome) f = sminK(f, sdEll(x, y, z, H.dome[0], H.dome[1]), H.dome[2]); // (a broad crown: one ellipsoid's top is a point from the front)
   if (H.jaw) f = sminK(f, sdBox(x, y, z, H.jaw[0], H.jaw[1], H.jaw[2]), H.jaw[3]);
   f = sminK(f, sdCap(x, y, z, H.chin[0], H.chin[1], H.chin[2]), H.chin[3]);
-  f = sminK(f, sdEll(x, y, z, H.brow[0], H.brow[1]), H.brow[2]);
+  { const B = H.brow; if (B[3]) { const a = B[3] * Math.PI / 180, lx = Math.abs(x) - B[0][0], ly = y - B[0][1], rx = lx * Math.cos(a) + ly * Math.sin(a), ry = -lx * Math.sin(a) + ly * Math.cos(a); f = sminK(f, sdEll(rx, ry, z, [0, 0, B[0][2]], B[1]), B[2]); } else f = sminK(f, sdEll(x, y, z, B[0], B[1]), B[2]); } // (B[3]: a ridge over each eye, its inner end lower, meeting over the nose: the sheets' V; level, one bar, it read as a visor)
   if (H.nose) f = sminK(f, sdEll(x, y, z, H.nose[0], H.nose[1]), H.nose[2]);
   // then the cuts: the cheek planes (the jaw's outline from the front, narrowing to the chin), the jaw's underside (climbing from the chin, then
   // level inside the neck), the sockets (the outer corner tilted up)
   { const V = H.v, sl = Math.sqrt(1 + V[1] * V[1]); f = smaxK(f, sminK((Math.abs(x) - (V[0] + V[1] * (y + 1))) / sl, z - (V[3] ?? -9), 0.12), V[2]); } // (V[3]: the planes only in front of it; all round, they pinched the skull's round bottom to a keel over the neck)
-  { const U = H.under, t = Math.tan(U[1] * Math.PI / 180), d1 = (-1 + (U[0] - z) * t - y) / Math.sqrt(1 + t * t), d2 = U[2] ? -1 + U[2] * t - y : 9; f = smaxK(f, Math.min(d1, d2, z - (U[4] ?? -9)), U[3]); } // (U[4]: behind it no cut, the nape's funnel shaping the head into the neck; cut level all the way back it sat on the neck as a ball on a stick. U[2] 0: no level part)
-  if (H.nape) { const N = H.nape; f = smaxK(f, Math.min(Math.hypot(x, z - N[0]) - (N[1] + N[2] * (y + 1)), N[0] + (N[4] ?? 0.1) - z), N[3]); } // (the nape: below the skull and behind, it narrows into the neck as a funnel; left round, it hung over the neck as a bowl's rim)
+  { const U = H.under, t = Math.tan(U[1] * Math.PI / 180), d1 = (-1 + (U[0] - z) * t - y) / Math.sqrt(1 + t * t), d2 = U[2] ? -1 + U[2] * t - y : 9; f = smaxK(f, sminK(Math.min(d1, d2), z - (U[4] ?? -9), 0.3), U[3]); } // (U[4]: behind it no cut, eased out over 0.3 (a hard stop left a lump under the ear), the nape's funnel shaping the head into the neck; cut level all the way back it sat on the neck as a ball on a stick. U[2] 0: no level part)
+  if (H.nape) { const N = H.nape; f = smaxK(f, Math.min(Math.hypot(x, z - N[0]) - (N[1] + N[2] * (y + 1)), N[0] + (N[4] ?? 0.1) - z), N[3]); if (N[5] != null) f = smaxK(f, Math.min(N[5] - y, N[0] + 0.35 - z), 0.05); } // (the nape: below the skull and behind, it narrows into the neck as a funnel; left round, it hung over the neck as a bowl's rim)
   if (H.socket) { const S = H.socket, a = S[2] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), lx = Math.abs(x) - S[0][0], ly = y - S[0][1], rx = lx * ca + ly * sa, ry = -lx * sa + ly * ca; f = smaxK(f, -sdEll(rx, ry, z, [0, 0, S[0][2]], S[1]), S[3]); }
   return f;
 }
-// the distance from the head's inner point to its surface along a direction: marched, then halved down
-function headRadius(H, dx, dy, dz) {
-  const c = H.c0; let a = 0, b = 0;
-  for (let t = 0.02; t < 2.2; t += 0.02) { if (headField(H, c[0] + dx * t, c[1] + dy * t, c[2] + dz * t) > 0) { b = t; break; } a = t; }
-  if (!b) return a; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (headField(H, c[0] + dx * m, c[1] + dy * m, c[2] + dz * m) > 0) b = m; else a = m; }
-  return (a + b) / 2;
+// the head's surface along a direction, into out: marched from an inner point, then halved down. The point slides with the direction, low and
+// forward for the chin (c0), up behind the eyes for the brow and the crown (c1): from below, rays grazed the brow's underside and the vertices
+// alternated between its edge and the sockets' floor, a comb of fins
+function headPoint(H, dx, dy, dz, out) {
+  const k = sstep(-0.35, 0.25, dy), C1 = H.c1 || H.c0, cx = lerp(H.c0[0], C1[0], k), cy = lerp(H.c0[1], C1[1], k), cz = lerp(H.c0[2], C1[2], k); let a = 0, b = 0;
+  for (let t = 0.02; t < 2.4; t += 0.02) { if (headField(H, cx + dx * t, cy + dy * t, cz + dz * t) > 0) { b = t; break; } a = t; }
+  if (b) for (let q = 0; q < 14; q++) { const m = (a + b) / 2; if (headField(H, cx + dx * m, cy + dy * m, cz + dz * m) > 0) b = m; else a = m; }
+  const r = b ? (a + b) / 2 : a; out[0] = cx + dx * r; out[1] = cy + dy * r; out[2] = cz + dz * r; return out;
 }
 // its extent: [the half-width, the reach behind], in head units, for the figure's ellipsoid (headS)
 function headExtent(H) {
-  if (H.ext) return H.ext; let w = 0, bk = 0;
-  for (let i = 0; i <= 24; i++) for (let j = 0; j < 32; j++) { const th = Math.PI * i / 24, ph = TAU * j / 32, dx = Math.sin(th) * Math.sin(ph), dz = Math.sin(th) * Math.cos(ph), r = headRadius(H, dx, Math.cos(th), dz); w = Math.max(w, Math.abs(H.c0[0] + dx * r)); bk = Math.max(bk, -(H.c0[2] + dz * r)); }
+  if (H.ext) return H.ext; let w = 0, bk = 0; const P = [0, 0, 0];
+  for (let i = 0; i <= 24; i++) for (let j = 0; j < 32; j++) { const th = Math.PI * i / 24, ph = TAU * j / 32; headPoint(H, Math.sin(th) * Math.sin(ph), Math.cos(th), Math.sin(th) * Math.cos(ph), P); w = Math.max(w, Math.abs(P[0])); bk = Math.max(bk, -P[2]); }
   return (H.ext = [w, bk]);
 }
 // the sheet's head as a geometry: today's sphere's grid (48 by 36, so skullAt, jawLine and the eyes' nearest point read it as before), each
 // point carried along its direction to the field's surface. box: [the middle's height, half the length] of today's head in metres; hS the
 // ellipsoid the figure scales it by (headS), so the hair's anchors and its collision keep a head of about the right size
 function sheetHead(R, H, box, hS) {
-  const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, [cy, L] = box, d = new V3(), c = H.c0;
+  const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, [cy, L] = box, d = new V3(), P = [0, 0, 0];
   for (let i = 0; i < p.count; i++) {
-    d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const r = headRadius(H, d.x, d.y, d.z);
-    p.setXYZ(i, (c[0] + d.x * r) * L / hS[0], (cy + (c[1] + d.y * r) * L) / hS[1], (c[2] + d.z * r) * L / hS[2]);
+    d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, P);
+    p.setXYZ(i, P[0] * L / hS[0], (cy + P[1] * L) / hS[1], P[2] * L / hS[2]);
   }
   g.computeVertexNormals(); return g;
 }
