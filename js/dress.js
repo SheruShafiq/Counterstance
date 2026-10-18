@@ -1645,7 +1645,7 @@ class HeroFigure extends Figure {
       this.knotM = mesh(new THREE.SphereGeometry(1, 10, 8), cloth);
       for (const [len, n, sd] of [[0.42, 11, 1], [0.32, 9, -1]]) { const tube = loft(n, 6, cloth); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
       // (its back fuller near the top, so from the side it falls from the glutes' fullest, as fabric does, not into the fold under them)
-      // (wrap, 2026-10-17, FB-960, the user: "You reckon Vee's pants might be the reason as to why her legs look so goofy?": the eye said yes, her
+      // (wrap, 2026-10-17, FB-973, the user: "You reckon Vee's pants might be the reason as to why her legs look so goofy?": the eye said yes, her
       // legs bare read as the runner the films draw, in the trousers a folded leg is a 26 cm block (dev/refs/eye/2026-10-17_trousers_on_off.png);
       // their motion isn't it (the cloth's numbers changed nothing). At speed the air presses them to her: from mid-thigh down they narrow, up to 60% at a
       // full sprint; standing and walking they're as approved. Localhost only until the user has seen it)
@@ -1872,7 +1872,7 @@ class HeroFigure extends Figure {
           if (p.hang) { const h = sstep(0.55, 1.0, u) * (p.hangC ? 1 - 0.7 * hk : 1); Tn.lerp(_db.set(0, -1, 0), h * 0.85).normalize(); } // a wide hem hangs: its rings tip level (less at a run, where the leg leads it)
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
           limbFrame(Tn, ref, X, Z);
-          // (wrap: a wide leg pressed to the limb by the air at speed, its lower part narrowing: Vee's trousers, 2026-10-17, FB-960, below)
+          // (wrap: a wide leg pressed to the limb by the air at speed, its lower part narrowing: Vee's trousers, 2026-10-17, FB-973, below)
           const fl = (p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1) * (p.wrap ? 1 - p.wrap * sk * sstep(0.15, 0.7, u) : 1), rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
           p.l.ring(i, C, X, Tn, Z, (th) => { const r = p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5)); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
         }

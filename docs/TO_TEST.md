@@ -94,6 +94,7 @@ the heel kicks up behind, the foot comes through low and plants under her, no hi
 Any charge held keeps her hips still; a charge begun standing (a charged jump, the back dash into a charged sprint) holds her in place until
 you let go; begun while sprinting, she keeps running. Picture: dev/refs/eye/2026-10-17_legs_vs_film.png (the film's cycle above hers).
 - [ ] **Run, sprint, charged sprint, from the side and behind**: alive now, or still too smooth, or bouncing again?
+- [ ] **The trousers at speed (localhost, FB-973)**: from a run up they wrap your legs (up to 60% narrower at a full sprint), standing and walking as approved: do the legs read now, and do the trousers still feel like hers? Picture: dev/refs/eye/2026-10-18_trousers_after_hotfix.png.
 - [ ] **The legs**: less goofy? (The floor-length trousers still make the folded stride a block where the film's legs are lines.)
 - [ ] **Charge a jump standing, then hold Shift after a step back**: does staying put feel right?
 
