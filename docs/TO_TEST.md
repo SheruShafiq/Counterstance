@@ -4,20 +4,22 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
-## The heads: today's or matched (2026-10-18; CS-208, FB-972)
+## The heads, from your sheets (2026-10-18; CS-208, FB-976)
 
-You: "her face shape, also clyde's shape still look a bit unnatural. Combat god's face guide or any of the previous alien x examples are still
-great guides to match from." Pause → **Try options → Vee → Her head** and **Clyde → His head** (localhost): Today's (still the default) or
-**Matched**. Still shadow shapes, no faces; the eyes mockup sits on either.
-- **Vee, matched:** today's lower face fell in a U to the jaw's corners and, from the side, her chin was buried in a neck whose front slopes
-  forward. Matched is image 20's and the Combat Gods' inverted egg: the skull the bigger mass, the cheeks tapering at once into a long V to a
-  fine chin (her jaw 5.7 → 4.2 cm either side), the chin further forward and the throat drawn back so it stands in front of a neck you can see.
-- **Clyde, matched:** today's lower face was as wide as his skull, a box on his traps. Matched is Alien X's male head: the jaw clearly
-  narrower than the skull (5.7 → 3.6 cm either side), square at its angle, a longer lower face to a squared chin. His neck itself is
-  unchanged (it lives in his torso's shape): if you pick Matched and still want more neck, that's the next step.
-Sheets, the references on top: **dev/refs/heads/2026-10-18_vee_head_matched.png**, **2026-10-18_clyde_head_matched.png**.
-Checked by script: both build, no errors. Not checked: in play by hand.
-- [ ] **Matched or today's, for each?** Look from the play camera too: the change is mostly in the jaw and the neck.
+You: "The heads look much worse than they already used to ... I asked an image gen model to create a reference sheet for both Vee and
+Clyde's face shape that I want." The matched heads are gone; today's is back exactly as it was. Pause → **Try options → Vee → Her head**
+and **Clyde → His head** (localhost): Today's (still the default) or **The sheet**: each head built as its own solid from your sheet's
+front and profile, measured on a grid (not today's ball with its jaw reshaped). The sheet's horns aren't built; the eyes are their own row.
+- **Vee:** 1.40 times as long as wide, widest at the temples, the cheeks straight in to a rounded point of a chin; from the side a deep skull
+  reaching well behind the neck, the forehead sloping back, the chin well in front of the throat. Her neck slimmed with it (your sheet's
+  is about half her head's width; today's was 0.68).
+- **Clyde:** 1.58 times as long as wide, the jaw coming in in straight lines to a squared chin; from the side one flat plane from the brow
+  to the chin, the forehead sloping back to a tall skull. His neck 0.8 as wide. Two things differ from the bust: his trapezius climbs to
+  about his chin (his approved body, left as it is), so less neck shows than on the sheet; and his cut now fits the narrower skull, so it
+  reads narrower on top.
+Side by side, the sheet with the game's head drawn over it in red at the same height, then both options in clay and silhouette:
+**dev/refs/heads/2026-10-18_vee_head_sheet_vs_game.png**, **2026-10-18_clyde_head_sheet_vs_game.png**. Checked by script: both build, no errors.
+- [ ] **The sheet or today's, for each?** Also from the play camera.
 
 ## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
 

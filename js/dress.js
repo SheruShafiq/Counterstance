@@ -321,6 +321,39 @@ function squareJaw(g, R, rows, long) {
   }
   g.computeVertexNormals(); return g;
 }
+// the heads from the user's sheets (2026-10-18; the user, after a matched pass that missed: "The heads look much worse than they already used
+// to, I feel like you fundamentally don't understand what those heads look like... I asked an image gen model to create a reference sheet
+// for both Vee and Clyde's face shape that I want": dev/refs/heads/2026-10-18_user_vee_face_sheet.jpg, _clyde_face_sheet.jpg). Not a ball
+// with its jaw reshaped: the whole head its own solid, read off the sheets' front and profile on a grid. Rows [yn, half-width from the
+// front, reach forward, reach back], yn the height (1 the crown, -1 the chin), everything in half the head's length, forward and back from
+// the neck's line. neck: the half-width the lower back meets the neck at; nf, nb: how square the ring is in front and behind (2 an ellipse);
+// nose: [how far, at yn, its height, its width]; girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). The head keeps today's crown and chin, so the neck, the hair's height and the eyes sit as
+// before; the ears go (the sheets have none)
+//   Vee's: 1.40 times as long as wide; widest 0.42 of the way down, at the temples; the cheeks straight in from below the eyes to a chin a
+//   quarter of the head's width, rounded to a point; from the side 0.92 as deep as long, the skull's egg reaching 0.73 back of the neck's line,
+//   the face 1.0 in front of it and the nose 1.1, the chin far in front of the throat over a long, nearly level underside; a slim neck
+//   Clyde's: 1.58 times as long as wide; the forehead sloping back to a tall skull; the face from the side one flat, vertical plane from the
+//   brow to the chin (a long muzzle), its underside flat back to a wide neck (0.79 of the head); the jaw coming in in straight lines from the
+//   cheeks to a squared chin a third of the head's width
+const HEAD_SHEET = {
+  vee: { girth: 0.95, neck: 0.3, nf: 2.2, nb: 2.0, nose: [0.1, -0.38, 0.12, 0.12], rows: [[-1, 0.1, 0.85, 0.42], [-0.95, 0.18, 0.91, 0.44], [-0.85, 0.27, 0.94, 0.47], [-0.72, 0.37, 0.96, 0.52], [-0.59, 0.45, 0.99, 0.6], [-0.33, 0.6, 1.0, 0.75], [-0.07, 0.69, 1.0, 0.82], [0.19, 0.714, 0.95, 0.85], [0.44, 0.7, 0.8, 0.84], [0.7, 0.64, 0.55, 0.73], [0.86, 0.5, 0.36, 0.58], [0.95, 0.29, 0.18, 0.37], [1, 0, 0, 0]] },
+  clyde: { girth: 0.8, neck: 0.5, nf: 3.0, nb: 2.2, nose: null, rows: [[-1, 0.23, 0.85, 0.44], [-0.95, 0.275, 0.89, 0.44], [-0.77, 0.364, 0.89, 0.44], [-0.59, 0.436, 0.89, 0.44],
+    [-0.41, 0.543, 0.89, 0.48], [-0.27, 0.564, 0.89, 0.53], [-0.06, 0.618, 0.89, 0.62], [0.3, 0.629, 0.88, 0.64], [0.5, 0.6, 0.82, 0.61], [0.66, 0.564, 0.68, 0.55], [0.87, 0.43, 0.39, 0.36], [1, 0, 0, 0]] },
+};
+// the sheet's head as a geometry: today's sphere's grid (48 by 36, so skullAt, jawLine and the eyes' nearest point read it as before), each
+// point carried to the sheet's ring at its height. box: [the middle's height, half the length] of today's head in metres; hS the ellipsoid
+// the figure scales it by (headS), so the hair's anchors and its collision keep a head of about the right size
+function sheetHead(R, sh, box, hS) {
+  const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, r = [0, 0, 0], G = (x) => Math.exp(-x * x), [cy, L] = box;
+  for (let i = 0; i < p.count; i++) {
+    const yn = clamp(p.getY(i) / R, -1, 1), ph = Math.atan2(p.getX(i), p.getZ(i)), s = Math.sin(ph), c = Math.cos(ph); profileAt(sh.rows, yn, r);
+    const wf = Math.max(0.005, r[0]), wb = yn < -0.45 ? lerp(wf, Math.max(wf, sh.neck), sstep(-0.45, -0.85, yn)) : wf, w = wf + (wb - wf) * Math.max(0, -c), n = c > 0 ? sh.nf : sh.nb;
+    const ex = Math.sign(s) * Math.pow(Math.abs(s), 2 / n) * w; let ez = Math.sign(c) * Math.pow(Math.abs(c), 2 / n) * (c > 0 ? r[1] : r[2]);
+    if (sh.nose && c > 0) ez += sh.nose[0] * G((yn - sh.nose[1]) / sh.nose[2]) * G(ex / (w * sh.nose[3]));
+    p.setXYZ(i, ex * L / hS[0], (cy + yn * L) / hS[1], ez * L / hS[2]);
+  }
+  g.computeVertexNormals(); return g;
+}
 function headGeometry(R, jaw, long = 0, chin = 0, face = null) {
   // (48 round, 36 down, 2026-10-06, night: at 40 by 28 the jaw had five rows from the jaw's angle to the chin, and the chin's turn under
   // showed as a ledge)
@@ -571,13 +604,6 @@ function applyClydeBody() { // his suit body (S, the only one since the cleanup 
 // shades of white); over them, full black: Vee's flowing trousers, a high ponytail, a thin ribbon at her neck; Clyde's baggy trousers
 // wrapped high up the calf, his hands wrapped. (The 10-04 outfits, the suit as tubes and his old bodies went with the cleanup of 2026-10-07.)
 applyClydeBody();
-// his head, matched (Try options → Clyde → His head, B; the same words): today's lower face is a ball's bottom as wide as his cranium,
-// square at the corners, so from the front the head is a box sitting straight on his traps, the neck gone behind the jaw. Alien X's male
-// head (ai-details, "masculed jaw") and the Combat Gods men: a long head, the cranium round on top, the sides falling to a jaw's angle
-// clearly narrower than the skull, a squared chin narrower again, and a neck you can see under it. So: the jaw narrowed from the cheeks
-// down (rows' side), squarer at its angle and its chin (ex), the lower face longer (long), the head a little narrower (s). His jaw 5.7 cm
-// either side today, 3.6 here; his neck itself unchanged (it is his torso's rows)
-const CLYDE_HEAD_B = { face: [[0.15, 0.985, 0.99, 0.99, 1, 0, 0], [0.25, 0.93, 0.97, 0.97, 1, 0, 0], [0.35, 0.85, 0.94, 0.95, 0.97, 0, 0], [0.5, 0.74, 0.9, 0.84, 0.92, 0.02, 0], [0.62, 0.63, 0.87, 0.7, 0.86, 0.12, 0], [0.74, 0.52, 0.84, 0.48, 0.82, 0.3, 0.3], [0.84, 0.42, 0.81, 0.28, 0.82, 0.48, 0.6], [0.92, 0.33, 0.77, 0.11, 0.84, 0.55, 1], [0.97, 0.27, 0.7, 0.03, 0.86, 0.6, 1], [1, 0.21, 0.6, 0, 0.88, 0.66, 1]], long: 0.26, s: [0.9, 1.05, 1.0] };
 
 // hair, made once: rings from the crown down to a hairline that runs round the head (line(φ): the height it stops at, in head
 // radii; φ 0 the front, ±π/2 the sides, π the back), bulked out by vol(θ, φ)
@@ -1362,19 +1388,10 @@ const SUIT_WHITE = { vee: '#ffeedd', clyde: '#d8e8ff' }, SUIT_CORE_V = { vee: 0.
 // it looks even more bizzare": fabric presses soft glutes, so dressed, hers are a third shallower, their fullness a little higher, spread
 // wider round her and the hollow between them closed; the bare suit keeps VEE_FORM's, as approved)
 const VEE_DRESSED = { glutes: { d: 0.02, v: -0.045, wide: 0.64, fill: 0.5 } };
+// her neck's girth: today's, or the sheet's (HEAD_SHEET.vee.girth: the sheet's neck is 0.53 of her head's width, today's 0.68, so a head
+// on a pillar beside it); the skin is cached by it
+const vNeck = () => (typeof Variant !== 'undefined' && Variant.is('veeHead', 'S')) ? HEAD_SHEET.vee.girth : VEE_HEAD.neck;
 const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.05 };
-// her head, matched (Try options → Vee → Her head, B; 2026-10-17, the user: "her face shape, also clyde's shape still look a bit unnatural.
-// Combat god's face guide or any of the previous alien x examples are still great guides to match from"). Read off today's in clay and
-// silhouette from the front, 3/4 and the side: the sides fall nearly straight to the jaw's corners, then a short cut to the chin (a U, a
-// helmet), and from the side the face runs on forward to a chin that juts like a visor's edge over a short underside. Image 20's head and
-// the Combat Gods heads are an inverted egg: widest at the temples, the cheeks tapering at once into a long V to a fine chin, the jawline
-// one smooth climb from the chin to behind the ear, the cranium the larger mass. So: the lower face narrowing from the cheekbones (rows'
-// side), round, not squared; the chin further forward, standing in front of a throat drawn back (top, throat, below); the skull wider
-// above it (s, the head's scale). Her jaw 5.7 cm either side today, 4.2 here (dev/scenarios/head-lab.js)
-const VEE_HEAD_B = { ...VEE_HEAD, face: [[0.15, 0.985, 0.99, 0.99, 1, 0], [0.25, 0.92, 0.97, 0.97, 1, 0], [0.35, 0.82, 0.95, 0.94, 1, 0], [0.5, 0.67, 0.91, 0.8, 1, 0.03], [0.62, 0.54, 0.89, 0.62, 1, 0.16], [0.74, 0.41, 0.86, 0.4, 1, 0.36], [0.84, 0.3, 0.83, 0.2, 1, 0.56], [0.92, 0.2, 0.77, 0.07, 1, 0.72], [0.97, 0.12, 0.67, 0.02, 1, 0.82], [1, 0.05, 0.52, 0, 1, 0.86]], long: 0.14, s: [0.95, 1.06, 1.0], top: -0.2, throat: 0.66 };
-// (the neck under it, B's: its top drawn in under the jaw instead of flaring to meet it (top), the throat further back (throat), so the chin
-// stands in front of a neck you can see, as image 20's; the girth and the seat as today's, so the ribbon and the hair sit where they did)
-const vHead = () => (typeof Variant !== 'undefined' && Variant.is('veeHead', 'B')) ? VEE_HEAD_B : VEE_HEAD;
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
   const R = b.r, he = who === 'clyde';
@@ -1446,7 +1463,7 @@ function suitShape(who, b, look) {
   // slimmer neck, as the reference's do; full width held to 0.92 then dropping to the neck, they read as a shelf with pads at its ends)
   let torsoRows = he ? [...below, top(0.86, sw * 0.96), top(0.92, sw * 0.92), top(0.96, lerp(sw * 0.62, nk[1], 0.35)), [1.0, nk[1], nk[2], nk[3], 0, 0]]
     : [...below, top(0.84, sw * 0.9), top(0.885, sw * 0.82), top(0.925, sw * 0.66), top(0.965, lerp(sw * 0.4, nk[1] * 0.88, 0.5)), [1.0, nk[1] * 0.88, nk[2] * 0.9, nk[3] * 0.9, 0, 0],
-      ...(() => { const rn = R.neck * VEE_HEAD.neck; return [[1.04, rn * 1.14, rn * 0.92, rn * 1.04, 0, 0], [1.1, rn * 0.98, rn * 0.8, rn * 0.92, 0, 0]]; })()], vTop, vSkin = 0, neckIn = false;
+      ...(() => { const rn = R.neck * vNeck(); return [[1.04, rn * 1.14, rn * 0.92, rn * 1.04, 0, 0], [1.1, rn * 0.98, rn * 0.8, rn * 0.92, 0, 0]]; })()], vTop, vSkin = 0, neckIn = false;
   // (hers above the neck joint, 2026-10-06, night: the skin carries her torso on to 1.1 of its length, and past its last row it held that
   // row's width, 8.4 cm round a 6.5 cm neck: a turtleneck's block under the neck in clay. Now it narrows into the neck's own girth)
   if (!he) vTop = 1.1; // (read to 1.1: torsoXZ holds a ring past vTop at vTop's)
@@ -1466,7 +1483,10 @@ function suitShape(who, b, look) {
     const sh = own ? [[vz(-0.05), sw, 0.113, 0.1061, 0.03, 0]] : [[-0.26, 0.02, 0.035, 0.05, 0, 0], top(0.86, sw * 0.98), top(vz(-0.05), sw)];
     torsoRows = [...(own ? below : [sh.shift(), ...below]), ...sh, [vz(-0.025), sw * 1.04, 0.104 * k, 0.108 * k, own ? 0.018 : 0, 0], [...trap(0).slice(0, 4), own ? 0.006 : 0, 0], trap(0.02), trap(0.038), trap(0.056), trap(0.074), [vz(0.092), nr * 0.98, nr * 0.68, nr * 0.98, 0, 0], [vTop, nr * 0.84, nr * 0.52, nr * 0.9, 0, 0]];
     // (S's yoke and neck are its own rows, up into the head: the tubes' torso carries the neck, the one skin's stops at the old top)
-    if (own && look.yoke) { torsoRows = [...below, ...look.yoke.map((r) => [vz(r[0]), ...r.slice(1)])]; vSkin = vTop; vTop = torsoRows[torsoRows.length - 1][0]; neckIn = true; } }
+    // (the sheet's head, Try options → His head → The sheet: his neck slimmed to 0.8 above the trapezius, eased in from 3 to 8 cm above the
+    // neck joint: at 14 cm it was wider than the sheet's narrower jaw; the sheet's neck is 0.79 of his head. The trapezius as approved)
+    const yoke = !look.yoke ? null : (typeof Variant !== 'undefined' && Variant.is('clydeHead', 'S')) ? look.yoke.map((r) => { const k = lerp(1, HEAD_SHEET.clyde.girth, sstep(0.03, 0.08, r[0])); return [r[0], r[1] * k, r[2] * lerp(1, 0.9, sstep(0.03, 0.08, r[0])), r[3] * lerp(1, 0.9, sstep(0.03, 0.08, r[0])), ...r.slice(4)]; }) : look.yoke;
+    if (own && yoke) { torsoRows = [...below, ...yoke.map((r) => [vz(r[0]), ...r.slice(1)])]; vSkin = vTop; vTop = torsoRows[torsoRows.length - 1][0]; neckIn = true; } }
   const row = [0, 0, 0, 0]; let rowR = null, rowU = NaN;
   // (the row at u kept from the last call: the same for every θ round a ring)
   const girth = (rows, u, th, flat = 1) => { if (rows !== rowR || u !== rowU) { profileAt(rows, u, row); rowR = rows; rowU = u; } const co = Math.cos(th), si = Math.sin(th), g = row[0] * (1 + row[1] * Math.max(0, co) ** 2 + row[2] * Math.max(0, -co) ** 2 + row[3] * si * si); return g * (1 - (1 - flat) * si * si); };
@@ -1503,7 +1523,7 @@ function suitShape(who, b, look) {
     // throat": the throat drawn back toward the top, so the chin stands in front of it; the nape round)
     // (and its front sloping, forward at the base and tucked under the jaw at the top, so throat and jaw meet at a person's open angle,
     // not a box's square corner)
-    : (f, th, o) => { const N = vHead(), r = R.neck * N.neck * (f < N.flare[1] ? lerp(N.flare[0], 1, f / N.flare[1]) : 1) * (1 + N.top * sstep(0.6, 1, f)), c = Math.cos(th); o[0] = c * r * (c > 0 ? N.throat : 0.92) + (c > 0 ? c * 0.014 * (1 - sstep(0, 0.6, f)) : 0) - 0.018 * sstep(0.3, 1, f); o[1] = Math.sin(th) * r; return o; };
+    : (f, th, o) => { const N = VEE_HEAD, r = R.neck * vNeck() * (f < N.flare[1] ? lerp(N.flare[0], 1, f / N.flare[1]) : 1) * (1 + N.top * sstep(0.6, 1, f)), c = Math.cos(th); o[0] = c * r * (c > 0 ? N.throat : 0.92) + (c > 0 ? c * 0.014 * (1 - sstep(0, 0.6, f)) : 0) - 0.018 * sstep(0.3, 1, f); o[1] = Math.sin(th) * r; return o; };
   // (the tubes' torso rings, his: ~2.5 cm apart up to the chest, ~1.3 cm through the yoke, where the trapezius turns into the neck and
   // the deltoids; evenly spaced every 2.6 cm, the slope's top corner was cut round and wide)
   // (S's, round 2: 1.5 cm apart over the chest, where the pecs' border runs across the rings, 2.5 cm stepped it; 1.3 cm through the
@@ -1516,9 +1536,9 @@ function suitShape(who, b, look) {
 // a body's skin: made once and kept (the last eight bodies: a live edit to a row or a build number makes a new one each time); a
 // suitShape may be handed in when the caller has it
 function suitBind(who, b, look, S = suitShape(who, b, look)) {
-  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, SKIN[who], S.legU1, !he && vHead() === VEE_HEAD_B]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
+  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
-  const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : VEE_HEAD.neck), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
+  const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
   return bind;
 }
@@ -1552,21 +1572,26 @@ class HeroFigure extends Figure {
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
     // (and from the side, the same day: the egg's bottom of a chin curved straight into her throat; now a jaw of her own, squareJaw's rows,
     // narrower and finer than his: the chin small and a little forward, the jaw's underside rising from it toward the ear)
-    const veeSuit = !isC, hB = Variant.is(isC ? 'clydeHead' : 'veeHead', 'B'), HD = veeSuit ? (hB ? VEE_HEAD_B : VEE_HEAD) : (hB ? { ...L, ...CLYDE_HEAD_B } : L); this.headS = hB ? HD.s : veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = VEE_HEAD.neck; // (hB: the matched head, Try options; VEE_HEAD_B, CLYDE_HEAD_B)
+    const veeSuit = !isC, HD = veeSuit ? VEE_HEAD : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = vNeck();
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
+    // (the sheet's head, Try options → the head → The sheet: today's crown and chin kept, the solid from HEAD_SHEET; sheetHead)
+    const sheet = Variant.is(isC ? 'clydeHead' : 'veeHead', 'S') && HEAD_SHEET[isC ? 'clyde' : 'vee'];
+    if (sheet) { const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1], R0 = b.headR, mx = (k) => Math.max(...sheet.rows.map((q) => q[k]));
+      this.headS = [mx(1) * L0 / R0, L0 / R0, mx(3) * L0 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy, L0], this.headS); this.sheetHead = true; }
     // (his chin's line, a ridge: dark, only the rim finds it. The user picked it from three, 2026-10-06: "Ears on, ridge on"; the lit line
     // and none went with the option)
     if (isC) { const pts = jawLine(this.headM.geometry); if (pts.length > 4) { const j = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0024, 5, false), T(L.skin, { rimK: 1.6 })); j.frustumCulled = false; this.headM.add(j); this.jawM = j; } }
     // (his suit's head, with a face of its own: the ears sunk nearly flush, 2026-10-06, round 2: they stood 3-5 mm out where the head meets
     // the neck, the reference has none, and the long jaw keeps the head from reading as an egg)
-    { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
+    if (!this.sheetHead) { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
     if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps (in the suit, on her skull, as Clyde's new cuts)
       // (a style's cap: [off the skull, more behind], VEE_HAIR's `cap`; the blade tail's thin and tight, 2026-10-06, night: hair drawn up to
       // a high tie lies flat, and the old 6% behind, for hair hanging down, stood off her nape as a bowl's rim)
       const st0 = veeSuit ? VEE_HAIR.blade : null, cap = (st0 && st0.cap) || [0.02, 0.04];
       this.skullFit = true; this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => cap[0] + cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th), skullAt(this.headM.geometry)), this.mHair);
     } else { // Clyde: tight at the sides under the clumps
-      this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
+      if (this.sheetHead) { this.skullFit = true; this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1], skullAt(this.headM.geometry)), this.mHair); } // (on the sheet's skull, as Vee's cut is on hers)
+      else this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
     }
     this.hairStyle = veeSuit ? VEE_HAIR.blade : null;
     this.hairC = clumpHair(b.headR, L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };

@@ -29,13 +29,13 @@ const Variant = {
       opts: [['A', 'Classic', 'the hit sounds as they are'], ['B', "The films'", "weight as the sub's length and the snap's height (a light cut or clash about 40 ms of sub, a heavy 300 ms, the finisher a crack and a low tone held most of a second); no ring on a hit (the parry keeps its ring); a heavy cut's whoosh rising into the contact and the music dipping under it; everything on the contact, nothing waiting out the freeze"]] },
     // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
     // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
-    // 2026-10-17 (the user: "her face shape, also clyde's shape still look a bit unnatural. Combat god's face guide or any of the previous
-    // alien x examples are still great guides to match from"): each hero's head, today's beside one matched to the references (dress.js
-    // VEE_HEAD_B, CLYDE_HEAD_B: the shape alone, still no face); developer-only until the user picks
+    // 2026-10-18 (the user: "I asked an image gen model to create a reference sheet for both Vee and Clyde's face shape that I want"; a pass
+    // matched to the films before it missed and went): each hero's head, today's beside the sheet's (dress.js HEAD_SHEET; the shape alone,
+    // the eyes are their own row); developer-only until the user picks
     veeHead: { dev: true, name: 'Vee: her head', short: 'Head', group: 'vee', onSet: () => Variant.rebuild('vee'),
-      opts: [['A', "Today's", 'her head as approved'], ['B', 'Matched', "an inverted egg as image 20's and the Combat Gods heads: the cheeks tapering at once into a long V to a fine chin, the chin less of a visor from the side, the skull a touch fuller"]] },
+      opts: [['A', "Today's", 'her head as approved'], ['S', 'The sheet', "the face shape from your sheet: a long inverted teardrop, widest at the temples, straight in to a fine pointed chin; from the side a deep skull behind a sloped face, the chin well in front of a slim neck; no ears"]] },
     clydeHead: { dev: true, name: 'Clyde: his head', short: 'Head', group: 'clyde', onSet: () => Variant.rebuild('clyde'),
-      opts: [['A', "Today's", 'his head as approved'], ['B', 'Matched', "Alien X's male head and the Combat Gods men: a longer head, the jaw clearly narrower than the skull and square at its angle, a squared chin, so the neck shows under it"]] },
+      opts: [['A', "Today's", 'his head as approved'], ['S', 'The sheet', "the face shape from your sheet: a long head, the jaw coming in in straight lines to a squared chin; from the side one flat plane from the brow to the chin, a tall skull, a wide neck; no ears"]] },
     menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
       opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
