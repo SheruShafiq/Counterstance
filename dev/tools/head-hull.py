@@ -1,3 +1,4 @@
+# (Since the field heads (dress.js headField, 2026-10-18) this is the check, not the shape: the outlines to tune the primitives against.)
 # The head as the visual hull of the user's sheets (2026-10-18, HQ: "carve the head as the visual hull of the sheets' own silhouettes ...
 # each extruded along its view and intersected"). Each view's silhouette of the head alone, set in head units (y 1 the crown, -1 the chin,
 # scaled by that view's own crown-to-chin; x the viewer's right in the front view, which is the hero's left; z toward the face); a voxel

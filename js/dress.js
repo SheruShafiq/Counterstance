@@ -322,42 +322,77 @@ function squareJaw(g, R, rows, long) {
   g.computeVertexNormals(); return g;
 }
 // the heads from the user's sheets (2026-10-18; the user, after a matched pass that missed: "The heads look much worse than they already used
-// to ... I asked an image gen model to create a reference sheet for both Vee and Clyde's face shape that I want"; then of the first build:
-// "Those heads look godawful. My god, did you not review them from every angle?"). The head is the visual hull of the sheets' own
-// silhouettes, carved by dev/tools/head-hull.py: each view's head (the face sheets' front, profile and 3/4, Clyde's back, the detail
-// sheets' top view; the horns and the neck cut off) extruded along its view and intersected, the face's outline from the front below the
-// cheeks (the neck fills that silhouette) and the jaw's underside climbing from the chin; then sampled as a radius in every direction from a
-// point inside (hull: c, that point in head units, half the head's length, y 1 the crown, -1 the chin, z toward the face; nt rows down
-// from the crown by np columns round from the front; r the radii, a byte each over 0 to 1.6, base64), smoothed. Rows read off the sheets
-// by hand could not carry the profile: the face came out a wall with a hanging chin. brow: [how far forward, at, its height, its half-width;
-// the eyes' sockets' depth, at, height, how far out, width], across in the direction's own -1 to 1, a shelf over the eyes as the eye-detail
-// panels draw it. girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). Today's crown and chin kept; no ears
+// to ... I asked an image gen model to create a reference sheet for both Vee and Clyde's face shape that I want"; then of the next: "Those heads
+// look godawful. My god, did you not review them from every angle?"). The rendered face sheets govern the shape, profile included (dev/refs/
+// heads/2026-10-18_user_*_face_sheet.jpg); the drawn detail sheets the features only. The head sculpted as a signed distance field (negative
+// inside) of a dozen primitives joined smoothly, the way such a head is sculpted: rows read off by hand made a wall of a face with a hanging
+// chin, and the hull of the sheets' silhouettes (dev/tools/head-hull.py, now the check) a soft blob with the right outline and no planes
+// inside it. Head units: half the head's length, y 1 the crown and -1 the chin (today's), z toward the face from the neck's line, x across.
+//   skull, face, dome (the crown, broad): ellipsoids [centre, radii], joined by k; v: the cheek planes from the front, the jaw's outline narrowing to the chin [the
+//   half-width at the chin, how fast it widens going up, softness, the z behind which they stop]; under: the jaw's underside from the chin [the chin's z, its climb in
+//   degrees, for how far back, softness, the z behind which it stops]; chin: a capsule from the mouth down to the point [from, to, radius, k]; brow: the shelf over the eyes [centre, radii, k]; socket: each eye's
+//   socket subtracted [centre (the hero's left), radii, tilt in degrees, k]; nape: [the neck's z, its radius, how fast the funnel widens
+//   going up, softness, how far in front of the neck it reaches (round the sides of the neck too, under the jaw's corners)]; nose: [centre, radii, k]; jaw: a rounded box joined under the
+//   cheeks [centre, half-sizes, rounding, k]; c0: the point the head is marched out from, low and forward, so the sphere's rows fall densest
+//   near the chin (marched from the middle, the grid's 5° rows stepped over Vee's fine chin and cut it off); z0: how far the whole head sits
+//   back of the neck's line (the face sheets' profiles: the neck's middle 0.8 behind the chin and 1.3 in front of the skull's back); girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). Today's crown and chin
+//   kept; no ears
 const HEAD_SHEET = {
-  vee: { girth: 0.95, brow: [0.045, 0.16, 0.07, 0.55, 0.05, 0.0, 0.08, 0.38, 0.17], hull: { c: [0.0, -0.1, 0.12], nt: 37, np: 48, r: 'q6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urq6urqKioqampqaqqqqqqqqurq6ysra6urq+vr6+vrq6uraysq6urqqqqqqqqqampqaiopqamp6eoqaqqq6ysrKysrK2ur7CxsbKysrKysbGwr66trKysrKysq6qqqainp6amo6OjpKWmqKmrrK2urq2trq+xsrS0tbW1tbW1tbS0srGvrq2trq6trKupqKalpKOjoKCgoKGipKaoq6yurq6vsLGztbe4ubm5ubm5ubi3tbOxsK+urq6sq6impKKhoKCgnZ2cm5ubnJ2go6epq62usLK1uLq8vLy8vLy8vLy6uLWysK6tq6mno6CdnJubm5ydm5qYlpSTk5SWmp6ipqmrrrG2ur2/v7++vr6/v7+9uraxrquppqKempaUk5OUlpiamZiWk5GQkJCSlJidoaaprLC1ur/BwsHAv8DBwsG/urWwrKmmoZ2YlJKQkJCRk5aYmJeVk5KQkJCSlJean6SorLC1ur7BwsHAwMDBwsG+urWwrKikn5qXlJKQkJCSk5WXlZWUko+NjI2Pk5aZnKGlqq+0t7u+wMC/v7/AwL67t7SvqqWhnJmWk4+NjI2PkpSVj4+PjIiFhIWIjZGUlpqepKqwtLe7vr++vb6/vru3tLCqpJ6alpSRjYiFhIWIjI+PiIiHhIB9fH2AhYmMjpCUmqKqsLS4u7y8u7y8u7i0sKqimpSQjoyJhYB9fH2AhIeIgIGAfXl2dXZ5foKEhoeLkpqjq7C0uLq5uLm6uLSwq6OakouHhoSCfnl2dXZ5fYCBe3t6d3NxcHFzeHx+f4GEi5Odpayxtba1tbW2tbGspZ2Ti4SBf358eHNxcHFzd3p7dnZ1cm5sa2xuc3d5enx/hY6XoKessbOysbKzsaynoJeOhX98enl3c25sa2xucnV2c3JxbmpnZmdqbnJ1dnd7gYmTnKKora+ura6vraiinJOJgXt3dnVybmpnZmdqbnFycHBua2dkY2Rna29xcnN3fIWPmJ6kqKqqqaqqqKSemI+FfHdzcnFva2dkY2Rna25wb29taWViYmJlaWxub3B0eYGLlJqfpKalpaWmpJ+alIuBeXRwb25saWViYmJlaW1vb29saGRiYWJkaGttbW5xd3+IkJabn6KhoaGin5uWkIh/d3FubW1raGRiYWJkaGxvcXBtaWViYWJlaGtrbG1wdX2FjZKXm52dnZ2dm5eSjYV9dXBtbGtraGViYWJlaW1wdXNvamZjYmNlaGpra2xvdHuDio+Tl5mZmZmZl5OPioN7dG9sa2tqaGVjYmNmam9zeXdybGdlZGVnaWtra2xuc3qBiIyPk5WVlZWVk4+MiIF6c25sa2traWdlZGVnbHJ3fXp0bmlnZmZoa2xra2xuc3mAhomNkJKSkpKSkI2JhoB5c25sa2tsa2hmZmdpbnR6f3x2cGtpaGlqbG1sbG1vc3mAhIiLjY+Pj4+PjYuIhIB5c29tbGxtbGppaGlrcHZ8gX54cm5ramttbm5tbW5wdHl/g4WIiouLi4uLioiFg395dHBubW1ubm1ramtucnh+g4B6dHBubW5vcHBvbm9xdHh8f4CCg4ODg4ODg4KAf3x4dHFvbm9wcG9ubW5wdHqAhYN9eHRxcHFyc3Jwb25vcXR2d3h4eHl5eXl5eHh4d3Z0cW9ub3Byc3JxcHF0eH2DiYaBfHh1dHR1dHJvbGtrbG1tbm5ubm5ubm5ubm5ubm1tbGtrbG9ydHV0dHV4fIGGjYqFgHx6eXh3dHBrZ2ZlZWVlZWZmZmZmZmZmZmZmZWVlZWVmZ2twdHd4eXp8gIWKj42JhIB+e3l2cWtmYV9fX19fX19fX19fX19fX19fX19fX19fYWZrcXZ5e36AhImNjYyIhIB9eXVwa2VfXFpaWlpZWVlZWVlZWVlZWVlZWVlaWlpaXF9la3B1eX2AhIiMhIOAfXl2cW1oY15aV1ZWVVVVVVVVVVVVVVVVVVVVVVVVVVZWV1peY2htcXZ5fYCDdXRzcW5rZ2RgXFlWVFNTUlJSUlJSUlJSUlJSUlJSUlJSUlNTVFZZXGBkZ2tucXN0ZmZlZGJgXlxZV1RTUVFQUFBQUFBQUFBQUFBQUFBQUFBQUFBRUVNUV1lcXmBiZGVmXFtbWllYV1VUU1FQUE9PT09PT09PT09PT09PT09PT09PT09PUFBRU1RVV1hZWltbVFRUU1NTUlFRUE9PT05OTk5OTk5OTk5OTk5OTk5OTk5OTk5OT09PUFFRUlNTU1RUT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09PT09P' } },
-  clyde: { girth: 0.8, brow: [0.06, 0.18, 0.07, 0.65, 0.06, 0.02, 0.08, 0.38, 0.17], hull: { c: [0.0, -0.1, 0.12], nt: 37, np: 48, r: 'r6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vr6+vra2tra6urq6urq6urq6urq+vr6+wsLCwsLCwsLCvr6+vrq6urq6urq6urq6ura2tqqqqq6usrKytra2tra2trq6vsLCxsrKysrKysrGwsK+urq2tra2tra2srKyrq6qqp6empqanp6ioqaqqq6usra6vsLKztLS1tbW0tLOysK+urayrq6qqqaiop6empqano6KioaCgoKGio6WmqKmqq62vsbO1t7e4uLi3t7Wzsa+tq6qpqKalo6KhoKCgoaKinZ2cnJydnZ6en6GjpaeoqqyvsrW4ubq6ubq6ubi1sq+sqqinpaOhn56enZ2cnJydl5eYmZqcnZ2enp+ho6aoqqyvs7e6u7u6urq7u7q3s6+sqqimo6Gfnp6dnZyamZiXkZKTk5SVlZaYmpyeoaSoq62vsra6u7u6urq7u7q2sq+tq6ikoZ6cmpiWlZWUk5OSjIyMi4qJiImMj5OWmp6ipqmsrrK2uLm4uLi5uLayrqyppqKempaTj4yJiImKi4yMiIeFgX57ent+goeLjpKWm6Cjpqqvs7W1tLW1s6+qpqOgm5aSjouHgn57ent+gYWHg4J+eHRxcHF0eHyAhIeLkJSYnKGorbCwsLCwraihnJiUkIuHhIB8eHRxcHF0eH6Cfnx3cWxpaGlsb3R4fH+Ch4uOkpigpqqqqqqqpqCYko6Lh4J/fHh0b2xpaGlscXd8eHZwamZjYmNlaW1ydXh8gISGipCYn6OkpaSjn5iQioaEgHx4dXJtaWVjYmNmanB2c3FrZWFeXV5hZGhtcHN3e36BhIqRmJ2fn5+dmJGKhIF+e3dzcG1oZGFeXV5hZWtxb21nYl5bWltdYWVpbG9zd3p8f4WMkpeZmpmXkoyFf3x6d3NvbGllYV1bWlteYmdtbGplYFxZWFlbXmJmaWxvc3Z5fIGIjpKUlZSSjoiBfHl2c29saWZiXltZWFlcYGVqamhjXlpXV1dZXWBkZ2lscHR2eX6Fi4+QkJCPi4V+eXZ0cGxpZ2RgXVlXV1daXmNoaWdiXFhWVVZYW19iZWdqbnJ0eHyCiIuLi4uLiIJ8eHRybmpnZWJfW1hWVVZYXGJnZ2VgW1dVVFVXWl5hY2VobHBzd3uAhYeHh4eHhYB7d3NwbGhlY2FeWldVVFVXW2BlZ2RfWlZUU1RWWV1gYmRna29zdnp/goSEg4SEgn96dnNva2dkYmBdWVZUU1RWWl9kZmNeWVVTUlNVWFxgYmNmam9zd3p+gYKBgYGCgX56d3NvamZjYmBcWFVTUlNVWV5jZWNdWFVTUlNVWFxfYWNmam90eHt+gIGAf4CBgH57eHRvamZjYV9cWFVTUlNVWF1jZWJdWFVTUlNVWFxfYmNmanB1en2AgoGAf4CBgoB9enVwamZjYl9cWFVTUlNVWF1iZWNeWVVTU1NVWV1gY2VnbHF4fYCDhYSDgoOEhYOAfXhxbGdlY2BdWVVTU1NVWV5jZ2VgW1dVVFVXWl9iZWdpbnR6gIWIiYiGhoaIiYiFgHp0bmlnZWJfWldVVFVXW2Bla2hjXlpYV1haXWJlaGpscHZ8g4eKi4qJiImKi4qHg3x2cGxqaGViXVpYV1haXmNob21nYl5cW1xeYmZpa21vc3d9gYSGh4aGhYaGh4aEgX13c29ta2lmYl5cW1xeYmdtdnNtaGRiYWJkZ2tub3BydHd5fH1+fn5+fn5+fn59fHl3dHJwb25rZ2RiYWJkaG1zfXp1b2tpaGlrbnFyc3Nzc3N0dXV1dXV1dXV1dXV1dXRzc3Nzc3JxbmtpaGlrb3V6hIJ9eHRxcXFzdXZ2dnRzcW9ubm5ubm5ubm5ubm5ubm5vcXN0dnZ2dXNxcXF0eH2CiYiEgH16eXp6enp5d3RxbmxqaWhoaGhoaGhoaGhoaWpsbnF0d3l6enp6eXp9gISIi4qIhYOBgH9+fXt4dXJvbGlnZWVkZGNjY2NjZGRlZWdpbG9ydXh7fX5/gIGDhYiKiIiHhYOCgH99e3h1cm9tamhmZGNiYmFhYWFhYmJjZGZoam1vcnV4e31/gIKDhYeIgoGBgH99fHp4dnRycG1raWdmZGNjYmJhYWFiYmNjZGZnaWttcHJ0dnh6fH1/gIGBenp5eXh3dnVzcnBvbWxraWhnZmVkZGRjY2NkZGRlZmdoaWtsbW9wcnN1dnd4eXl6c3JycnJxcXBvbm5tbGtramloaGdnZ2dmZmZnZ2dnaGhpamtrbG1ubm9wcXFycnJybGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxsbGxs' } },
+  vee: { girth: 0.95, z0: -0.22, c0: [0, -0.45, 0.2],
+    skull: [[0, 0.1, -0.1], [0.7, 0.9, 0.9]], face: [[0, -0.32, 0.24], [0.56, 0.6, 0.62], 0.22],
+    v: [0.03, 0.95, 0.05, 0.15], under: [0.78, 42, 0, 0.06, 0.15], chin: [[0, -0.42, 0.56], [0, -0.9, 0.62], 0.16, 0.15], nape: [0.22, 0.28, 0.75, 0.15, 0.3],
+    brow: [[0, 0.16, 0.56], [0.48, 0.1, 0.32], 0.15], socket: [[0.32, -0.02, 0.88], [0.18, 0.07, 0.09], 14, 0.1], nose: [[0, -0.3, 0.84], [0.06, 0.14, 0.08], 0.05], jaw: null },
+  clyde: { girth: 0.8, z0: -0.18, c0: [0, -0.4, 0.2],
+    skull: [[0, 0.1, -0.1], [0.63, 0.85, 0.78]], dome: [[0, 0.5, -0.12], [0.6, 0.48, 0.68], 0.15], face: [[0, -0.38, 0.26], [0.54, 0.62, 0.56], 0.25],
+    v: [0.22, 0.62, 0.06, 0.15], under: [0.72, 25, 0, 0.08, 0.15], chin: [[0, -0.5, 0.5], [0, -0.9, 0.58], 0.22, 0.2], nape: [0.18, 0.38, 0.6, 0.15, 0.3],
+    brow: [[0, 0.2, 0.5], [0.5, 0.12, 0.32], 0.18], socket: [[0.3, 0.02, 0.86], [0.17, 0.07, 0.07], 18, 0.12], nose: null, jaw: null },
 };
-// the hull's radius in a direction (th down from the crown, ph round from the front), bilinear on its grid
-function hullRadius(H, th, ph) {
-  const q = H.q || (H.q = Uint8Array.from(atob(H.r), (ch) => ch.charCodeAt(0))), fi = clamp(th / Math.PI, 0, 1) * (H.nt - 1), i = Math.min(H.nt - 2, Math.floor(fi)), u = fi - i;
-  const fj = (((ph / TAU) % 1) + 1) % 1 * H.np, j = Math.floor(fj) % H.np, j2 = (j + 1) % H.np, v = fj - Math.floor(fj), at = (a, b) => q[a * H.np + b];
-  return ((at(i, j) * (1 - v) + at(i, j2) * v) * (1 - u) + (at(i + 1, j) * (1 - v) + at(i + 1, j2) * v) * u) / 255 * 1.6;
+// the field's pieces: smooth minimum and maximum (k their blend's width), an ellipsoid's distance (approximate, good near its surface), a
+// rounded box's, a capsule's
+const sminK = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); };
+const smaxK = (a, b, k) => -sminK(-a, -b, k);
+const sdEll = (x, y, z, c, r) => { const X = (x - c[0]) / r[0], Y = (y - c[1]) / r[1], Z = (z - c[2]) / r[2], k0 = Math.sqrt(X * X + Y * Y + Z * Z), k1 = Math.sqrt(X * X / (r[0] * r[0]) + Y * Y / (r[1] * r[1]) + Z * Z / (r[2] * r[2])); return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(r[0], r[1], r[2]); };
+const sdCap = (x, y, z, a, b, r) => { const px = x - a[0], py = y - a[1], pz = z - a[2], bx = b[0] - a[0], by = b[1] - a[1], bz = b[2] - a[2], h = clamp((px * bx + py * by + pz * bz) / (bx * bx + by * by + bz * bz), 0, 1); return Math.hypot(px - bx * h, py - by * h, pz - bz * h) - r; };
+const sdBox = (x, y, z, c, h, rr) => { const qx = Math.abs(x - c[0]) - h[0] + rr, qy = Math.abs(y - c[1]) - h[1] + rr, qz = Math.abs(z - c[2]) - h[2] + rr; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; };
+// the head's field at a point (head units)
+function headField(H, x, y, z) {
+  z -= H.z0 || 0; // (the whole head set back over the neck: the sheets' necks stand under the face's half, the skull reaching far behind)
+  // the masses first, joined smoothly: the skull, the face, the jaw, the chin (a capsule from the mouth down to the point), the brow, the nose
+  let f = sminK(sdEll(x, y, z, H.skull[0], H.skull[1]), sdEll(x, y, z, H.face[0], H.face[1]), H.face[2]);
+  if (H.dome) f = sminK(f, sdEll(x, y, z, H.dome[0], H.dome[1]), H.dome[2]); // (a broad crown: one ellipsoid's top is a point from the front)
+  if (H.jaw) f = sminK(f, sdBox(x, y, z, H.jaw[0], H.jaw[1], H.jaw[2]), H.jaw[3]);
+  f = sminK(f, sdCap(x, y, z, H.chin[0], H.chin[1], H.chin[2]), H.chin[3]);
+  f = sminK(f, sdEll(x, y, z, H.brow[0], H.brow[1]), H.brow[2]);
+  if (H.nose) f = sminK(f, sdEll(x, y, z, H.nose[0], H.nose[1]), H.nose[2]);
+  // then the cuts: the cheek planes (the jaw's outline from the front, narrowing to the chin), the jaw's underside (climbing from the chin, then
+  // level inside the neck), the sockets (the outer corner tilted up)
+  { const V = H.v, sl = Math.sqrt(1 + V[1] * V[1]); f = smaxK(f, sminK((Math.abs(x) - (V[0] + V[1] * (y + 1))) / sl, z - (V[3] ?? -9), 0.12), V[2]); } // (V[3]: the planes only in front of it; all round, they pinched the skull's round bottom to a keel over the neck)
+  { const U = H.under, t = Math.tan(U[1] * Math.PI / 180), d1 = (-1 + (U[0] - z) * t - y) / Math.sqrt(1 + t * t), d2 = U[2] ? -1 + U[2] * t - y : 9; f = smaxK(f, Math.min(d1, d2, z - (U[4] ?? -9)), U[3]); } // (U[4]: behind it no cut, the nape's funnel shaping the head into the neck; cut level all the way back it sat on the neck as a ball on a stick. U[2] 0: no level part)
+  if (H.nape) { const N = H.nape; f = smaxK(f, Math.min(Math.hypot(x, z - N[0]) - (N[1] + N[2] * (y + 1)), N[0] + (N[4] ?? 0.1) - z), N[3]); } // (the nape: below the skull and behind, it narrows into the neck as a funnel; left round, it hung over the neck as a bowl's rim)
+  if (H.socket) { const S = H.socket, a = S[2] * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a), lx = Math.abs(x) - S[0][0], ly = y - S[0][1], rx = lx * ca + ly * sa, ry = -lx * sa + ly * ca; f = smaxK(f, -sdEll(rx, ry, z, [0, 0, S[0][2]], S[1]), S[3]); }
+  return f;
+}
+// the distance from the head's inner point to its surface along a direction: marched, then halved down
+function headRadius(H, dx, dy, dz) {
+  const c = H.c0; let a = 0, b = 0;
+  for (let t = 0.02; t < 2.2; t += 0.02) { if (headField(H, c[0] + dx * t, c[1] + dy * t, c[2] + dz * t) > 0) { b = t; break; } a = t; }
+  if (!b) return a; for (let k = 0; k < 14; k++) { const m = (a + b) / 2; if (headField(H, c[0] + dx * m, c[1] + dy * m, c[2] + dz * m) > 0) b = m; else a = m; }
+  return (a + b) / 2;
 }
 // its extent: [the half-width, the reach behind], in head units, for the figure's ellipsoid (headS)
-function hullExtent(H) {
+function headExtent(H) {
   if (H.ext) return H.ext; let w = 0, bk = 0;
-  for (let i = 0; i <= 36; i++) for (let j = 0; j < 48; j++) { const th = Math.PI * i / 36, ph = TAU * j / 48, r = hullRadius(H, th, ph), x = H.c[0] + Math.sin(th) * Math.sin(ph) * r, z = H.c[2] + Math.sin(th) * Math.cos(ph) * r; w = Math.max(w, Math.abs(x)); bk = Math.max(bk, -z); }
+  for (let i = 0; i <= 24; i++) for (let j = 0; j < 32; j++) { const th = Math.PI * i / 24, ph = TAU * j / 32, dx = Math.sin(th) * Math.sin(ph), dz = Math.sin(th) * Math.cos(ph), r = headRadius(H, dx, Math.cos(th), dz); w = Math.max(w, Math.abs(H.c0[0] + dx * r)); bk = Math.max(bk, -(H.c0[2] + dz * r)); }
   return (H.ext = [w, bk]);
 }
 // the sheet's head as a geometry: today's sphere's grid (48 by 36, so skullAt, jawLine and the eyes' nearest point read it as before), each
-// point carried along its direction to the hull. box: [the middle's height, half the length] of today's head in metres; hS the ellipsoid
-// the figure scales it by (headS), so the hair's anchors and its collision keep a head of about the right size
-function sheetHead(R, sh, box, hS) {
-  const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, G = (x) => Math.exp(-x * x), [cy, L] = box, H = sh.hull, d = new V3();
+// point carried along its direction to the field's surface. box: [the middle's height, half the length] of today's head in metres; hS the
+// ellipsoid the figure scales it by (headS), so the hair's anchors and its collision keep a head of about the right size
+function sheetHead(R, H, box, hS) {
+  const g = new THREE.SphereGeometry(R, 48, 36), p = g.attributes.position, [cy, L] = box, d = new V3(), c = H.c0;
   for (let i = 0; i < p.count; i++) {
-    d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const r = hullRadius(H, Math.acos(clamp(d.y, -1, 1)), Math.atan2(d.x, d.z));
-    const x = H.c[0] + d.x * r, y = H.c[1] + d.y * r; let z = H.c[2] + d.z * r;
-    if (sh.brow && d.z > 0) { const B = sh.brow, s = d.x; z += (B[0] * G((y - B[1]) / B[2]) * G(s / B[3]) - B[4] * G((y - B[5]) / B[6]) * G((Math.abs(s) - B[7]) / B[8])) * d.z; } // (the brow a shelf standing forward of the eyes' sockets)
-    p.setXYZ(i, x * L / hS[0], (cy + y * L) / hS[1], z * L / hS[2]);
+    d.set(p.getX(i), p.getY(i), p.getZ(i)).normalize(); const r = headRadius(H, d.x, d.y, d.z);
+    p.setXYZ(i, (c[0] + d.x * r) * L / hS[0], (cy + (c[1] + d.y * r) * L) / hS[1], (c[2] + d.z * r) * L / hS[2]);
   }
   g.computeVertexNormals(); return g;
 }
@@ -1584,7 +1619,7 @@ class HeroFigure extends Figure {
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
     // (the sheet's head, Try options → the head → The sheet: today's crown and chin kept, the solid from HEAD_SHEET; sheetHead)
     const sheet = Variant.is(isC ? 'clydeHead' : 'veeHead', 'S') && HEAD_SHEET[isC ? 'clyde' : 'vee'];
-    if (sheet) { const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1], R0 = b.headR, ext = hullExtent(sheet.hull);
+    if (sheet) { const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1], R0 = b.headR, ext = headExtent(sheet);
       this.headS = [ext[0] * L0 / R0, L0 / R0, ext[1] * L0 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy, L0], this.headS); this.sheetHead = true; }
     // (his chin's line, a ridge: dark, only the rim finds it. The user picked it from three, 2026-10-06: "Ears on, ridge on"; the lit line
     // and none went with the option)
