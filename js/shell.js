@@ -170,11 +170,6 @@ const UIShell = {
       for (const el of document.querySelectorAll('#try-rows > *')) {
         if (el.matches('.try-g')) { sec(el.textContent.trim()); continue; } if (!el.matches('.try-row')) continue;
         add({ label: ((el.querySelector('.try-h') || {}).textContent || '').trim(), desc: ((el.querySelector('.try-what') || {}).textContent || '').trim(), kind: 'opt', row: el });
-        // the blind test (variant.js, CS-232): its switch, then one Pick per version while it runs, or what was picked
-        const bb = el.querySelector('.try-blind'), vote = el.querySelector('.try-vote'), picks = vote ? [...vote.querySelectorAll('button')] : [];
-        const nm = ((el.querySelector('.try-h') || {}).textContent || '').trim().split(':')[0]; if (bb) add({ label: picks.length ? `Stop the blind test (${nm})` : `${nm}, blind`, desc: picks.length ? 'Unnamed and shuffled; \\ swaps while you play.' : 'Shuffle the versions and hide their names, so you pick by feel.', kind: 'act', el: bb });
-        for (const b of picks) add({ label: b.textContent.trim(), desc: '', kind: 'act', el: b });
-        if (vote && !picks.length && vote.textContent.trim()) add({ label: vote.textContent.trim(), desc: '', kind: 'note' });
       }
       add({ label: 'Copy my picks', desc: (document.getElementById('try-copied') || {}).textContent || 'One line with every pick, to paste into the chat.', kind: 'act', btn: 'try-copy' });
     } else {

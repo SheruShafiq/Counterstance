@@ -25,7 +25,7 @@ const Deflect = {
   fx(s, cls) {
     Touch.haptic(cls === 'heavy' || cls === 'shell' || cls === 'bolt' ? 'heavy' : 'parry'); // (one path for every parry)
     ContactRig.bind(Player, s);
-    const point = !Variant.is('embodiedImpact', 'A') && ContactRig.parryActive ? ContactRig.parryPoint : s;
+    const point = ContactRig.parryActive ? ContactRig.parryPoint : s;
     const P = Player; let x = point.x, y = point.y, z = point.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // the blow's direction
     const back = [-ix, -iy * 0.3 + 0.25, -iz];

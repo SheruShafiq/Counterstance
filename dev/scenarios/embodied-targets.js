@@ -1,5 +1,4 @@
 // CS-234: a controlled contact sheet, then ordinary combat with guards/AI/cooldowns intact.
-Variant.set('embodiedMotion', ARGS.mode || 'B'); Variant.set('embodiedImpact', 'B');
 Game.startPlayground(9); __run(.3); Dojo.clear(); Player.setHero('vee', true); place(-95, 7, 0);
 const P = Player, result = { probe: [], play: {} }; P.yaw = 0;
 const foe = Enemies.spawn('ronin', P.x, P.z + 1.8, { spawn: 'none' }); foe.state = 'idle'; foe.y = P.y; foe.yaw = 0; foe.animate(.1);

@@ -1,13 +1,13 @@
-// The determinism fight, run again and again after another check, with Impact composition → Directed and Rubble contacts → By material on
-// (CS-234, 2026-10-17): every frame of each run traced (the simulation's dice, the bodies, the rubble, the impact pool), and the first frame
+// The determinism fight, run again and again after another check, with Directed impacts and rubble by material (CS-234, 2026-10-17;
+// built in since, their rows gone): every frame of each run traced (the simulation's dice, the bodies, the rubble, the impact pool), and the first frame
 // where two runs part named with what parted first (and who drew the simulation's dice on it). It found the "embodied leak" was the game
 // loop's: on frame 236 one run took one fixed step and the other two (Game.acc's float dust, game.js; the check `stepDust`).
-//   node dev/tools/run.mjs dev/scenarios/embodied-leak.js [--arg pre=parry] [--arg then=abilities] [--arg runs=4] [--arg impact=B] [--arg materials=B]
+//   node dev/tools/run.mjs dev/scenarios/embodied-leak.js [--arg pre=parry] [--arg then=abilities] [--arg runs=4]
 await import('/dev/drive.js'); await import('/dev/checks.js?v=' + Date.now());
-// (pre: checks run first on the defaults; then: checks run with the two options on, as the old embodiedLeak check ran the abilities check)
+// (pre: checks run first; then: checks run with breakables on, as the old embodiedLeak check ran the abilities check)
 const list = (v) => String(v).split(',').filter(Boolean), pre = list(ARGS.pre ?? 'parry'), then = list(ARGS.then ?? 'abilities'), runs = ARGS.runs || 4;
 for (const n of pre) await window.__runCheck(n, false);
-Variant.set('embodiedImpact', ARGS.impact || 'B'); Variant.set('embodiedMaterials', ARGS.materials || 'B'); Settings.v.breakables = true;
+Settings.v.breakables = true;
 for (const n of then) await window.__runCheck(n, false);
 const face = (e) => { Cam.yaw = Math.atan2(Player.x - e.x, Player.z - e.z); Player.yaw = Cam.yaw + Math.PI; };
 // (the checks' fresh() and detPlay, with a trace per frame)

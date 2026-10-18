@@ -13,18 +13,6 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    embodiedMotion: { dev: true, def: 'D', name: 'Body and contact', short: 'Body', group: 'both', onSet: () => Embodied.reset(),
-      opts: [['A', "Today's", 'the approved motion'], ['B', 'Grounded', 'a supporting foot, running weight and force reactions; small wrist adjustments to nearby targets'], ['C', 'Elastic', 'the same support, with stronger compression and follow-through in the torso and head'], ['D', 'Driven', 'Grounded, and the hips drive every cut (weight back in the wind-up, forward and down onto the front foot at contact, the pelvis turning before the chest), a parry and a hit big enough to see (the hips dip, the chest is knocked back, the head snaps), and feet that step instead of sliding']] },
-    embodiedImpact: { dev: true, def: 'B', name: 'Impact composition', short: 'Impact', group: 'both', onSet: () => ImpactScore.reset(),
-      opts: [['A', "Today's", 'the approved effects and sound'], ['B', 'Directed', 'shared contact points for flashes and sound; narrow force accents; material sounds leave room for a parry']] },
-    embodiedMaterials: { dev: true, def: 'B', name: 'Rubble contacts', short: 'Rubble', group: 'both',
-      opts: [['A', "Today's", 'the current debris bounce'], ['B', 'By material', 'metal skips, wood slides, stone grips; fragments knock other pieces loose. Enable Directed for scrape and roll sounds']] },
-    // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
-    // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
-    // CS-020, 2026-10-16 (the user: "Menu, title screen to menu, score it, and put it in the game, I'll test it there directly"): devil 1 as
-    // the title's music, over the approved title sound (js/title.js MUS; dev/music/title-cue.mjs). On by default on localhost, never shipped
-    titleMusic: { dev: true, name: 'Title: devil 1', short: 'Title music', group: 'both', def: 'on', onSet: (k) => { if (typeof Title !== 'undefined') Title.music(k === 'on'); },
-      opts: [['off', "Today's", 'the approved title sound alone'], ['on', 'Devil 1', "devil 1's theme over it: the hook slowed to the pull-back, the cello landing on the devil's interval as the system blooms, quiet for the flight, devil-idle under the menu"]] },
     // 2026-10-17 (the user: "I want these references studied endlessly in hopes that our characters and look, move, feel and sound
     // anything like them"; HQ's job from RESEARCH "Jhanzou's Combat Gods", part 7's four ⚠ standards): the films' presentation beside
     // today's; developer-only until the user picks. fx.js CG holds the timings
@@ -52,25 +40,22 @@ const Variant = {
     // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
     freezeCap: { name: 'The freeze on a hit', short: 'Freeze', group: 'both',
       opts: [['A', "Today's", "only a parry's freeze is capped at 55 ms; a kill holds up to about 160 ms, the dive's landing up to 300 ms"], ['B', 'Every freeze 55 ms', "kills, landings and big hits hold no longer than a parry: 55 ms at most"]] },
-    // CS-238 step 5, 2026-10-15: the rig's limits (rig.js ik3): the limbs ease towards straight and never fold past a body's range; the hands and
-    // feet land a little differently, the blade with them (coop: the pose stream carries the same channels, the joints differ)
-    rigLimits: { dev: true, coop: true, def: 'on', name: "The limbs' limits", short: 'Limits', group: 'both', onSet: (k) => { RIG.limits = k === 'on'; },
-      opts: [['off', "Today's", 'the arms and legs as today: straight the moment they reach, and folding as far as a pose asks'], ['on', 'Soft and floored', 'a limb eases into straight instead of snapping to it, and an elbow or knee stops where a body does']] },
     // (2026-10-17, the user: "all of Vee's animation progress so far is approved and can go live" (FB-938): Vee's animation pass is her plain
     // behaviour, its row gone with the eight it held (the motion pass, the legs, the frame a hit holds, the cut's weight, the ink, the sprint,
-    // the dive) and every path they gated off; and Q167 picked (FB-939): Driven, Directed, By material, Soft and floored are the defaults,
-    // Today's (A) kept until Codex's current pass on embodied.js lands, then it comes out.)
+    // the dive) and every path they gated off; and Q167 picked (FB-939): Driven, Directed, By material, Soft and floored, built in that night
+    // with Title: devil 1 (approved 2026-10-16), the rows and every other version's code gone (the user: "I still see a bunch of trial
+    // options I already approved", FB-965), and the blind test with them ("more or less never used ... It's clutter").)
     // (2026-10-13, night: the SFX pass's rows went with it (Sounds, Fight bed: "get rid of it"), the ink phrase's (invisible) and the meteor's
     // (Upright, then over approved).)
     // (the cleanup of 2026-10-07, the user: "Go for it, clean up": the six hidden design rows and their losing code went (the old outfits,
     // the suit as tubes, Clyde's old bodies, the hit frame and the blade's path), and the two picked rows (Reactive everything, Speed hits:
     // on, their off paths gone). Clyde's kit went 2026-10-09 (the shotgun "fully approved"); the curves row went 2026-10-08, "Keep")
   },
-  v: {}, votes: {},
+  v: {},
   // (rev 2, 2026-10-06: the picks saved before the re-cut were made blind, "I have no idea what am turning off or on": dropped once)
   REV: 2,
-  load() { try { const s = JSON.parse(localStorage.getItem('cs3_variants') || '{}'); if (s.rev === this.REV) { this.v = s.v || {}; this.votes = s.votes || {}; } else { this.v = {}; this.votes = {}; this.save(); } } catch (e) { /* storage blocked: defaults */ } },
-  save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ rev: this.REV, v: this.v, votes: this.votes })); } catch (e) { /* fine */ } },
+  load() { try { const s = JSON.parse(localStorage.getItem('cs3_variants') || '{}'); if (s.rev === this.REV) this.v = s.v || {}; else { this.v = {}; this.save(); } } catch (e) { /* storage blocked: defaults */ } },
+  save() { try { localStorage.setItem('cs3_variants', JSON.stringify({ rev: this.REV, v: this.v })); } catch (e) { /* fine */ } },
   def(id) { const d = this.defs[id]; return d ? d.def || d.opts[0][0] : 'A'; },
   get(id) {
     const d = this.defs[id];
@@ -82,20 +67,10 @@ const Variant = {
   // what is switched from its default right now, in words, for the HUD's corner and a bug report
   label(id) { const d = this.defs[id], o = d.opts.find((q) => q[0] === this.get(id)); return o ? o[1] : this.get(id); },
   active() { return Object.keys(this.defs).filter((id) => this.get(id) !== this.def(id)).map((id) => `${this.defs[id].short || this.defs[id].name} ${this.label(id)}`); },
-  // ── blind (CS-232, the user 2026-10-12: "All of these sound great go for it!"; FB-610): a row's versions shuffled and named only by
-  // number, so a close call is judged by feel and not by knowing which one is new ("I can't tell the difference between A and B really").
-  // \ while playing swaps to the next; Pick says which felt better, then the names come back and the pick is kept as blind ──
-  blind: null,
-  blindStart(id) { const d = this.defs[id]; if (!d) return; const order = d.opts.map((o) => o[0]); for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(crand() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    this.blind = { id, order, cur: 0, was: this.get(id) }; this.set(id, order[0]); this.sync(); },
-  blindNext(d = 1) { const b = this.blind; if (!b) return; b.cur = (b.cur + d + b.order.length) % b.order.length; this.set(b.id, b.order[b.cur]); if (typeof HUD !== 'undefined') HUD.notes.push({ text: `${this.defs[b.id].short || this.defs[b.id].name}: VERSION ${b.cur + 1} OF ${b.order.length} · \\ NEXT`, t: 0, color: '#ffcf5a' }); this.sync(); },
-  blindPick(i) { const b = this.blind; if (!b) return; const k = b.order[i]; this.set(b.id, k); this.votes[b.id] = { blind: true, picked: k, of: b.order.length, at: new Date().toISOString().slice(0, 10) }; this.save(); this.blind = null; this.revealed = { id: b.id, i, k }; this.sync(); },
-  blindStop() { const b = this.blind; if (!b) return; this.set(b.id, b.was); this.blind = null; this.sync(); },
   picks() {
     const d = new Date().toISOString().slice(0, 10), G = { both: 'Both', vee: 'Vee', clyde: 'Clyde' }, rows = [];
     for (const g of Object.keys(G)) { const r = Object.entries(this.defs).filter(([, def]) => !def.hide && def.group === g).map(([id, def]) => `${def.name} ${this.label(id)}`); if (r.length) rows.push(`${G[g]}: ${r.join(' · ')}`); }
     const off = this.active().filter((t) => !rows.join(' ').includes(t)); if (off.length) rows.push('also: ' + off.join(' · '));
-    const bl = Object.entries(this.votes).filter(([id, v]) => v && v.blind && this.defs[id]).map(([id, v]) => `${this.defs[id].name}: ${(this.defs[id].opts.find((o) => o[0] === v.picked) || [0, v.picked])[1]} (of ${v.of}, ${v.at})`); if (bl.length) rows.push('picked blind: ' + bl.join(' · '));
     return `MY PICKS (${d}): ` + rows.join(' | ');
   },
   // the pause menu's page (built once; index.html has the empty section)
@@ -107,13 +82,12 @@ const Variant = {
       for (const [id, def] of Object.entries(this.defs)) {
         if (def.hide || def.group !== g) continue;
         const row = document.createElement('div'); row.className = 'try-row'; row.dataset.id = id;
-        row.innerHTML = `<div class="try-h">${def.name}</div><div class="try-opts"></div><div class="try-what"></div><div class="try-vote"></div>`;
+        row.innerHTML = `<div class="try-h">${def.name}</div><div class="try-opts"></div><div class="try-what"></div>`;
         const opts = row.querySelector('.try-opts');
         for (const [k, label] of def.opts) {
           const b = document.createElement('button'); b.type = 'button'; b.className = 'mi try-opt'; b.dataset.k = k; b.innerHTML = `<span class="mi-k">${label}</span>`;
-          b.addEventListener('click', () => { if (this.blind && this.blind.id === id) { this.blind.cur = this.blind.order.indexOf(k); } this.set(id, k); Sound.ui(); this.sync(); }); opts.appendChild(b);
+          b.addEventListener('click', () => { this.set(id, k); Sound.ui(); this.sync(); }); opts.appendChild(b);
         }
-        if (def.opts.length > 1) { const bb = document.createElement('button'); bb.type = 'button'; bb.className = 'mi try-blind'; bb.innerHTML = '<span class="mi-k">Blind test</span>'; bb.addEventListener('click', () => { Sound.ui(); if (this.blind && this.blind.id === id) this.blindStop(); else { this.blindStop(); this.revealed = null; this.blindStart(id); } this.sync(); }); opts.appendChild(bb); }
         box.appendChild(row);
       }
     }
@@ -128,17 +102,9 @@ const Variant = {
   sync() {
     for (const row of document.querySelectorAll('.try-row')) {
       const id = row.dataset.id, def = this.defs[id], cur = this.get(id), opt = def.opts.find((o) => o[0] === cur);
-      const bl = this.blind && this.blind.id === id ? this.blind : null, opts = row.querySelector('.try-opts'), vote = row.querySelector('.try-vote');
-      for (const b of row.querySelectorAll('.try-opt')) { b.setAttribute('aria-pressed', b.dataset.k === cur); const i = bl ? bl.order.indexOf(b.dataset.k) : -1; b.querySelector('.mi-k').textContent = bl ? `Version ${i + 1}` : def.opts.find((o) => o[0] === b.dataset.k)[1]; }
-      { const order = bl ? bl.order : def.opts.map((o) => o[0]), btns = [...opts.querySelectorAll('.try-opt')]; for (const k of order) { const b = btns.find((q) => q.dataset.k === k); if (b) opts.appendChild(b); } } // (in the shuffled order, as the menu reads them)
-      const bb = row.querySelector('.try-blind'); if (bb) { opts.appendChild(bb); bb.querySelector('.mi-k').textContent = bl ? 'Stop the blind test' : 'Blind test'; }
-      row.querySelector('.try-what').textContent = bl ? `Blind: the versions are shuffled and unnamed. Play, \\ swaps to the next (or the Watch the last 10 seconds theatre's "next version, again"), then pick the one that feels better.` : `${opt[2][0].toUpperCase() + opt[2].slice(1)}.`;
-      vote.innerHTML = '';
-      if (bl) for (let i = 0; i < bl.order.length; i++) { const b = document.createElement('button'); b.type = 'button'; b.className = 'mi'; b.innerHTML = `<span class="mi-k">Pick version ${i + 1}</span>`; b.addEventListener('click', () => { Sound.ui(); this.blindPick(i); }); vote.appendChild(b); }
-      else if (this.revealed && this.revealed.id === id) { const o = def.opts.find((q) => q[0] === this.revealed.k); vote.textContent = `You picked version ${this.revealed.i + 1}: ${o ? o[1] : this.revealed.k}. Kept, and on now. Copy my picks says it was blind.`; }
+      for (const b of row.querySelectorAll('.try-opt')) b.setAttribute('aria-pressed', b.dataset.k === cur);
+      row.querySelector('.try-what').textContent = `${opt[2][0].toUpperCase() + opt[2].slice(1)}.`;
     }
   },
 };
 Variant.load();
-// \ while playing: the blind test's next version (CS-232)
-addEventListener('keydown', (e) => { if (e.code === 'Backslash' && DEV_HOST && !e.repeat && Variant.blind && typeof Game !== 'undefined' && Game.state === 'play' && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) { e.preventDefault(); Variant.blindNext(1); } });

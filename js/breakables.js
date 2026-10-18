@@ -134,17 +134,8 @@ const Breakables = {
   update(dt) {
     TownStructure.tick(dt); Destruct.marks.update(dt);
     if (!this.rubbleMesh || !this.chunks.length) return;
-    let moving = false;
-    if (Variant.is('embodiedMaterials', 'B')) { moving = MaterialMotion.update(this.chunks, dt); if (moving || this.dirty) this.sync(); return; }
-    for (const c of this.chunks) {
-      if (c.rest) continue; moving = true;
-      c.vy -= 24 * dt; c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt;
-      _bkE.set(c.w[0] * dt, c.w[1] * dt, c.w[2] * dt); _bkQ.setFromEuler(_bkE); c.q.premultiply(_bkQ);
-      const gy = World.groundAt(c.x, c.z, c.y + 0.4), floor = (Number.isFinite(gy) ? gy : -60) + c.s[1] * 0.5;
-      if (c.y < floor) { c.y = floor; c.vy *= -0.3; c.vx *= 0.55; c.vz *= 0.55; c.w = c.w.map((v) => v * 0.5); if (Math.abs(c.vy) < 0.8 && Math.hypot(c.vx, c.vz) < 0.4) { c.rest = true; c.vx = c.vz = c.vy = 0; } }
-      if (c.y < -80) c.rest = true;
-    }
-    if (moving || this.dirty) this.sync();
+    // (by material since 2026-10-17, Q167, FB-939: metal skips, wood slides, stone grips; embodied.js MaterialMotion)
+    if (MaterialMotion.update(this.chunks, dt) || this.dirty) this.sync();
   },
   sync() {
     const M = this.rubbleMesh; let i = 0; this.dirty = false;

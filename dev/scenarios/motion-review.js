@@ -1,6 +1,5 @@
 // Real input through the existing game: a cut, a parry exchange, then Clyde's locomotion/recoil transitions.
 const { markMotion, motionFrame } = await import('/dev/motion-capture.js');
-Variant.set('embodiedMotion', ARGS.mode || 'B'); Variant.set('embodiedImpact', 'A');
 const result = {}, reset = hero => {
   Game.startPlayground(9); __run(.3); Dojo.clear(); Player.setHero(hero, true); place(-95, 7, 0);
   window.__cells = []; markMotion(hero + ' setup');
@@ -29,12 +28,12 @@ try {
     if (i % 90 === 0) shot('Vee parry exchange');
   }
 } finally { Combat.answer = answer; }
-result.parry = { answered: parries, hp: Player.hp, enemyHp: foe.hp }; await __sheet('motion_review_vee_' + (ARGS.mode || 'B'), 4);
+result.parry = { answered: parries, hp: Player.hp, enemyHp: foe.hp }; await __sheet('motion_review_vee', 4);
 reset('clyde'); markMotion('Clyde: idle to run to jump'); __run(.25); shot('Clyde idle');
 hold('KeyW', true); __run(.3); shot('Clyde run'); tap('Space'); __run(.2); shot('Clyde jump'); hold('KeyW', false); __run(1.2); shot('Clyde landing');
 markMotion('Clyde: fire and recover');
 Enemies.spawn('ronin', Player.x, Player.z - 3, { spawn: 'none' }); __run(.3);
 for (let i = 0; i < 3; i++) { tap('Mouse0'); __run(.08); shot('Clyde fire'); __run(.25); }
 result.clyde = { hp: Player.hp, state: Player.state, ammo: Player.gun.ammo, root: [Player.x, Player.y, Player.z] };
-await __sheet('motion_review_clyde_' + (ARGS.mode || 'B'), 4); __cam(null);
+await __sheet('motion_review_clyde', 4); __cam(null);
 return result;

@@ -4,6 +4,13 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-17 (chat, through HQ): the approved trial options, and the blind test
+
+| ID | Feedback | Where it went |
+| --- | --- | --- |
+| FB-965 | "I still see a bunch of trial options I already approved..." | **done** 2026-10-17: Body and contact (Driven), Impact composition (Directed), Rubble contacts (By material), The limbs' limits (on) and Title: devil 1 (a dead row: the music already played without it) are the plain behaviour; their rows, Today's, Grounded and Elastic, every off path, the checks that proved A against B (now checks of the one behaviour) and their docs lines gone (AGENTS §4) |
+| FB-966 | "and the blind pick system is more or less never used... so. Remove it too. It's clutter." | **done** 2026-10-17: the blind test (CS-232) removed: Variant.blind, the \ key, the theatre's next-version replay, its check `blindTest`; Copy my picks stays (it copies every row); BOARD §5 → §6 |
+
 ## 2026-10-17 (chat, through HQ): Vee lit white
 
 | ID | Feedback | Where it went |

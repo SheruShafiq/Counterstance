@@ -4,7 +4,7 @@ The core every session loads (Claude Code through CLAUDE.md; any other agent rea
 owns the whole project (the user: "you are in charge of EVERYTHING!"). It is short on purpose (the docs diet, 2026-10-05:
 "its also getting enormous and a drag to keep up with"): the detail lives in `docs/guide/` and is read when the work needs it.
 
-**CS-234, updated 2026-10-15:** the user explicitly requested "merge it with main" for the machine move, then continue building. The former branch-only exception is retired. Codex’s embodied-combat work now travels on `main`, default-off behind developer options; review and continuation: `docs/EMBODIED_COMBAT.md`. Claude owns the whole project; reuse CS-238 posing and CS-239 impact work rather than duplicate it.
+**CS-234, updated 2026-10-15:** the user explicitly requested "merge it with main" for the machine move, then continue building. The former branch-only exception is retired. Codex’s embodied-combat work is on `main`, built in since 2026-10-17 (Q167, its options gone); review and continuation: `docs/EMBODIED_COMBAT.md`. Claude owns the whole project; reuse CS-238 posing and CS-239 impact work rather than duplicate it.
 
 **Counterstance** is a stylised 3D samurai parry-action game in raw three.js r170 and classic-script JS, where everything is
 code: animation, bodies, effects, sound, music. Co-op first, desktop and iPhone (a PWA from https://counterstance.vercel.app).

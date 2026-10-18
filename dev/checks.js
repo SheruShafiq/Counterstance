@@ -1506,12 +1506,12 @@ check('theatre', () => {
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `watched ${Theatre.win.to - Theatre.win.from} frames, a frame back and on, the free camera; back in the fight exactly; the whole fight replays the same${errsOut()}` };
 });
 
-// CS-234: optional visual motion cannot move the game, stretch bones, accumulate on a held frame, or contaminate a render caller.
+// CS-234: the visual motion layer cannot move the game, stretch bones, accumulate on a held frame, or contaminate a render caller.
 check('motionCapture', async () => {
   const { startMotionCapture, markMotion } = await import('/dev/motion-capture.js');
   const saved = Variant.v, draw = Game.draw, bad = []; let capture;
   try {
-    Variant.v = { ...saved, embodiedMotion: 'B' }; const P = fresh(); P.setHero('vee', true);
+    const P = fresh(); P.setHero('vee', true);
     P.state = 'free'; P.onGround = true; P.anim.proc = null; P.anim.clip = null; copyPose(A.STANCE, P.anim.pose); solveRig(P, P.J);
     Embodied.step(P, 0); Embodied.receive(P, 1, 0, 2, .8); Embodied.step(P, 1 / 60);
     const raw = JSON.stringify(P.anim.pose), joints = JSON.stringify(P.J), state = [P.x, P.y, P.z, P.hp, P.anim.clipT].join();
@@ -1539,23 +1539,10 @@ check('motionCapture', async () => {
   return { ok: !bad.length, detail: bad.join(' · ') || 'full-precision separate pose/joint snapshots; no gameplay mutation; bounded recording; hooks restored' };
 });
 
-check('embodiedGate', () => {
-  const was = DEV_HOST, saved = Variant.v, bad = [];
-  try {
-    // (Q167 answered 2026-10-17, FB-939: the approved versions are the defaults, in production too; a saved experiment still isn't)
-    Variant.v = { ...saved, embodiedMotion: 'C', embodiedImpact: 'A', embodiedMaterials: 'A' };
-    DEV_HOST = false;
-    for (const [id, k] of [['embodiedMotion', 'D'], ['embodiedImpact', 'B'], ['embodiedMaterials', 'B']]) if (Variant.get(id) !== k) bad.push(id + ' not the approved default in public mode');
-    DEV_HOST = true;
-    if (Variant.get('embodiedMotion') !== 'C' || Variant.get('embodiedImpact') !== 'A' || Variant.get('embodiedMaterials') !== 'A') bad.push('developer picks lost');
-  } finally { DEV_HOST = was; Variant.v = saved; }
-  return { ok: !bad.length, detail: bad.join(' · ') || 'the approved defaults in public mode, saved experiments suppressed there; developer picks retained' };
-});
-
 check('embodied', () => {
   const saved = { ...Variant.v }, bad = [], out = {}; const need = (v, why) => { if (!v) bad.push(why); };
   try {
-    Variant.v.embodiedMotion = 'B'; const P = fresh(); P.setHero('vee', true);
+    const P = fresh(); P.setHero('vee', true);
     const e = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, onGround: true, scale: 1, hero: 'vee', build: BUILD.vee, state: 'attack', anim: new Animator(), J: newJoints() };
     copyPose(A.STANCE, e.anim.pose); solveRig(e, e.J); Embodied.step(e, 1 / 120); e.anim.play(A.slash1);
     let rawSlip = 0, visualSlip = 0, n = 0, rawStart, visualStart, maxBone = 0, maxContact = 0;
@@ -1569,7 +1556,7 @@ check('embodied', () => {
       if (Math.abs(e.anim.clipT - strikeT(A.slash1)) < 1 / 120) maxContact = Math.max(maxContact, s.contactError);
     }
     out.support = { frames: n, rawSlip, visualSlip, maxBone, maxContact };
-    need(n >= 3 && visualSlip < rawSlip * 0.55, 'support did not reduce slip'); need(maxBone < 1e-5, 'bone lengths changed'); need(maxContact < 0.035, 'contact moved');
+    need(n >= 3 && visualSlip < rawSlip * 0.55, 'support did not reduce slip'); need(maxBone < 1e-5, 'bone lengths changed'); need(maxContact < 0.045, 'contact moved'); // (Driven's hips carry the hand 3.9 cm from the steel's mark at contact; Grounded's held 3.5)
     const pose = e.anim.pose, joints = e.J; let threw = false; try { Embodied.draw(e, () => { throw Error('probe'); }, []); } catch (_) { threw = true; }
     need(threw && e.anim.pose === pose && e.J === joints, 'render failed to restore gameplay rig');
     Embodied.receive(e, 1, 0, 2, 0.9); Embodied.step(e, 1 / 120); const f = Array.from(e.embodied.force), p = JSON.stringify(e.embodied.pose);
@@ -1578,19 +1565,17 @@ check('embodied', () => {
     const side = e.embodied.pose.roll - e.anim.pose.roll; need(Math.abs(side) > 0.005, 'incoming force not visible');
     const beforeChange = e.embodied.pose.roll; e.anim.proc = () => {}; Embodied.step(e, 0); need(Math.abs(e.embodied.pose.roll - beforeChange) < 1e-9, 'action change doubled the impact');
     for (let i = 0; i < 180; i++) Embodied.step(e, 1 / 120); need(Math.abs(e.embodied.force[2]) < 1e-8, 'reaction never settled');
-    const B = Math.abs(side); Embodied.reset(); Embodied.receive(e, 1, 0, 2, 0.9); Embodied.step(e, 1 / 120);
-    Variant.v.embodiedMotion = 'C'; Embodied.step(e, 0); need(Math.abs(e.embodied.pose.roll - e.anim.pose.roll) > B * 1.3, 'Elastic is not stronger');
-    Variant.v.embodiedMotion = 'A'; need(Embodied.pose(e) === e.anim.pose && Embodied.joints(e) === e.J, 'off retained corrections');
-    Variant.v.embodiedMotion = 'B'; e.z += 10; Embodied.step(e, 1 / 120); need(e.embodied.foot === '' && e.embodied.force.every(v => v === 0), 'teleport retained support/force');
+    Embodied.reset(); Embodied.receive(e, 1, 0, 2, 0.9); Embodied.step(e, 1 / 120);
+    e.remote = true; need(Embodied.pose(e) === e.anim.pose && Embodied.joints(e) === e.J, "a guest's copy kept corrections"); e.remote = false;
+    e.z += 10; Embodied.step(e, 1 / 120); need(e.embodied.foot === '' && e.embodied.force.every(v => v === 0), 'teleport retained support/force');
     const a = new Float64Array([0.1, 2]), b = new Float64Array(a); Embodied.spring(a, 0, 1 / 30); for (let i = 0; i < 4; i++) Embodied.spring(b, 0, 1 / 120); need(Math.abs(a[0] - b[0]) < 1e-12, 'spring depends on step size');
     const enemyJoints = [];
-    for (const mode of ['A', 'B']) {
-      Variant.v.embodiedMotion = mode;
-      const q = Object.assign(Object.create(Enemy.prototype), { ...e, x: 0, y: 0, z: 0, h: 1.8, spr: null, embodied: null, J: newJoints(), anim: new Animator() });
+    for (const remote of [true, false]) { // (a guest's copy has no visual layer: the same gameplay joints with it and without)
+      const q = Object.assign(Object.create(Enemy.prototype), { ...e, x: 0, y: 0, z: 0, h: 1.8, spr: null, embodied: null, J: newJoints(), anim: new Animator(), remote });
       copyPose(A.R_STANCE, q.anim.pose); q.hitSpring({ power: 2, y: 1.7 }, 1, 0); q.bodyJoints(1 / 120);
-      enemyJoints.push(JSON.stringify(q.J)); if (mode === 'B') need(q.embodied.force.some(v => v !== 0), 'visual enemy force missing');
+      enemyJoints.push(JSON.stringify(q.J)); if (!remote) need(q.embodied.force.some(v => v !== 0), 'visual enemy force missing');
     }
-    need(enemyJoints[0] === enemyJoints[1], 'enabled reaction changed enemy gameplay joints');
+    need(enemyJoints[0] === enemyJoints[1], 'the visual reaction changed enemy gameplay joints');
     out.direction = side; out.bad = bad;
     return { ok: !bad.length, detail: JSON.stringify(out), data: out };
   } finally { Variant.v = saved; Embodied.reset(); }
@@ -1599,19 +1584,18 @@ check('embodied', () => {
 check('embodiedImpact', () => {
   const saved = { ...Variant.v }, bad = [], out = {}, say = Sound.say, muted = Net.muted;
   try {
-    fresh(); Variant.v.embodiedImpact = 'B'; ImpactScore.reset(); let n = 0; Sound.say = () => { n++; };
+    fresh(); ImpactScore.reset(); let n = 0; Sound.say = () => { n++; };
     for (let i = 0; i < 50; i++) ImpactScore.emit('debris', Player.x + (i % 8) * 0.6, Player.y, Player.z + Math.floor(i / 8) * 0.6, 1, 0, 0, 1, 'stone');
     ImpactScore.emit('parry', Player.x, Player.y + 1, Player.z, 0, 0, 1, 2); ImpactScore.flush(1 / 60);
     if (n !== 0 || ImpactScore.stats.shown !== 4 || ImpactScore.pool.some(e => e.active)) bad.push('priority/cap/parry reserve');
     for (let i = 0; i < 20; i++) { ImpactScore.emit('debris', Player.x, Player.y, Player.z, 1, 0, 0, 1, 'stone'); ImpactScore.flush(1 / 60); }
     if (n < 1 || n > 3) bad.push('material sound budget'); out.sounds = n;
     const before = ImpactScore.stats.received; ImpactScore.receive({ k: 'hit', p: [NaN, 0, 0], d: [1, 0, 0], w: 1 }); if (ImpactScore.stats.received !== before) bad.push('malformed peer event');
-    Variant.v.embodiedImpact = 'A'; ImpactScore.emit('hit', Player.x, Player.y, Player.z, 1, 0, 0); ImpactScore.flush(1 / 60); if (ImpactScore.stats.received !== before) bad.push('disabled event');
     if (Net.muted !== muted) bad.push('network mute leaked'); out.stats = { ...ImpactScore.stats };
     const random = Math.random, lines = FX.impactLines; let draws = 0;
     Math.random = () => { draws++; return 0.5; };
     try {
-      Variant.v.embodiedImpact = 'B'; ImpactScore.emit('hit', Player.x, Player.y + 1, Player.z, 1, 0, 0); ImpactScore.flush(1 / 60);
+      ImpactScore.emit('hit', Player.x, Player.y + 1, Player.z, 1, 0, 0); ImpactScore.flush(1 / 60);
       if (draws) bad.push('accent consumed existing cosmetic dice');
       const scope = Math.random; FX.impactLines = () => { throw Error('render probe'); };
       ImpactScore.emit('hit', Player.x, Player.y + 1, Player.z, 1, 0, 0); try { ImpactScore.flush(1 / 60); } catch (_) { /* expected */ }
@@ -1624,7 +1608,7 @@ check('embodiedImpact', () => {
 check('embodiedMaterials', () => {
   const saved = { ...Variant.v }, ground = World.groundAt, near = World.near, out = {}, bad = [];
   try {
-    fresh(); Variant.v.embodiedImpact = 'A'; World.groundAt = () => 0;
+    fresh(); World.groundAt = () => 0;
     for (const material of ['wood', 'clay', 'metal', 'tile', 'stone']) {
       const c = { x: 0, y: 1.5, z: 0, vx: 4, vy: -2, vz: 0, q: new THREE.Quaternion(), w: [3, 1, -2], s: [0.3, 0.12, 0.2], material };
       let firstBounce = 0, frames = 0;
@@ -1652,7 +1636,7 @@ check('rubbleSettles', () => {
   const saved = { ...Variant.v }, ground = World.groundAt, near = World.near, bad = [], out = {};
   const chip = (x, y, z, rest = false) => ({ x, y, z, px: x, py: y, pz: z, vx: 0, vy: 0, vz: 0, q: new THREE.Quaternion(), w: [0, 0, 0], s: [0.3, 0.2, 0.3], material: 'stone', age: 1, rest });
   try {
-    fresh(); Variant.v.embodiedMaterials = 'B'; Variant.v.embodiedImpact = 'A'; World.groundAt = () => 0; World.near = () => [];
+    fresh(); World.groundAt = () => 0; World.near = () => [];
     const stack = [chip(0, 0.1, 0, true), chip(0.05, 0.6, 0)]; let t = 0;
     for (; t < 600 && !stack[1].rest; t++) MaterialMotion.update(stack, 1 / 120);
     out.stack = { frames: t, top: +stack[1].y.toFixed(3), spin: +Math.hypot(...stack[1].w).toFixed(2), under: stack[0].rest };
@@ -1669,7 +1653,7 @@ check('embodiedRubble', () => {
   const saved = { ...Variant.v }, ground = World.groundAt, near = World.near, say = Sound.say, send = Net.send, connected = Net.connected, bad = [], out = {};
   const chip = (x, vx, rest = false, material = 'metal') => ({ x, y: 0.1, z: 0, px: x, py: 0.1, pz: 0, vx, vy: 0, vz: 0, q: new THREE.Quaternion(), w: [0, 0, 0], s: [0.2, 0.2, 0.2], material, age: 1, rest });
   try {
-    fresh(); Variant.v.embodiedMaterials = 'B'; Variant.v.embodiedImpact = 'A'; World.groundAt = () => 0; World.near = () => [];
+    fresh(); World.groundAt = () => 0; World.near = () => [];
     const a = chip(-1, 240), b = chip(0, 0, true); a.x = 1; MaterialMotion.bounds(a); MaterialMotion.bounds(b);
     const momentum = a.vx + b.vx, energy = a.vx * a.vx; MaterialMotion.collide(a, b);
     if (b.rest || b.vx < 20 || a.x > b.x || Math.abs(a.vx + b.vx - momentum) > 1e-7 || a.vx * a.vx + b.vx * b.vx > energy + 1e-6) bad.push('swept impulse/wake/energy');
@@ -1686,11 +1670,10 @@ check('embodiedRubble', () => {
     const pile = Array.from({ length: 1200 }, (_, i) => chip((i % 30) * 0.12, i < 10 ? 10 : 0, i >= 10)); pile.forEach((c, i) => { c.z = c.pz = Math.floor(i / 30) * 0.12; });
     MaterialMotion.update(pile, 1 / 120); out.budget = { ...MaterialMotion.stats }; if (MaterialMotion.stats.tests > 8192) bad.push('unbounded pair work');
     // Ground grains share the foreground budget; neither they nor local fragments send network impact messages.
-    const sounds = [], messages = [], queued = Net.fxq.length; Sound.say = n => sounds.push(n); Net.send = (...a) => messages.push(a); Net.connected = true; Variant.v.embodiedImpact = 'B'; ImpactScore.reset();
+    const sounds = [], messages = [], queued = Net.fxq.length; Sound.say = n => sounds.push(n); Net.send = (...a) => messages.push(a); Net.connected = true; ImpactScore.reset();
     for (let i = 0; i < 20; i++) { ImpactScore.emit('scrape', Player.x, Player.y, Player.z, 1, 0, 0, 0.5, 'wood'); ImpactScore.flush(1 / 60); }
     if (!sounds.includes('scrape_wood') || sounds.length > 3 || messages.some(a => a[1]?.t === 'embImpact') || Net.fxq.length !== queued) bad.push('grain budget/network');
     ImpactScore.reset(); sounds.length = 0; ImpactScore.emit('parry', Player.x, Player.y + 1, Player.z, 0, 0, 1); ImpactScore.emit('roll', Player.x, Player.y, Player.z, 1, 0, 0, 1, 'metal'); ImpactScore.flush(1 / 60); if (sounds.length) bad.push('grain hid parry');
-    Variant.v.embodiedImpact = 'A'; const received = ImpactScore.stats.received; ImpactScore.emit('scrape', Player.x, Player.y, Player.z, 1, 0, 0); if (ImpactScore.stats.received !== received) bad.push('disabled grain');
     return { ok: !bad.length, detail: JSON.stringify({ ...out, bad }), data: out };
   } finally { World.groundAt = ground; World.near = near; Sound.say = say; Net.send = send; Net.connected = connected; Variant.v = saved; Embodied.reset(); }
 });
@@ -1699,7 +1682,7 @@ check('embodiedRubble', () => {
 check('embodiedPair', () => {
   const saved = { ...Variant.v }, bad = [], need = (v, why) => { if (!v) bad.push(why); }; let result;
   try {
-    Variant.v.embodiedMotion = 'B'; const P = fresh(); P.setHero('vee', true); P.state = 'free'; P.onGround = true; P.yaw = 0;
+    const P = fresh(); P.setHero('vee', true); P.state = 'free'; P.onGround = true; P.yaw = 0;
     P.anim.play(A.parryHeavy); P.anim.update(.045, P); solveRig(P, P.J);
     const e = spawnDummy('ronin', 0, 1); e.onGround = true; e.state = 'idle'; e.yaw = 0; e.anim.clip = null; e.anim.proc = null;
     copyPose(P.anim.pose, e.anim.pose); solveRig(e, e.J);
@@ -1723,8 +1706,8 @@ check('embodiedPair', () => {
     ContactRig.beginPair(P, e); P.anim.play(A.slash1); Embodied.step(P, 0); Embodied.step(e, 0); need(!P.embodied.pair.active && !e.embodied.pair.active, 'cancel retained pair');
     P.anim.play(A.parryHeavy); ContactRig.beginPair(P, e); e.alive = false; Embodied.step(P, 0); need(!P.embodied.pair.active, 'dead source retained pair'); e.alive = true;
     ContactRig.beginPair(P, e); e.x += 1; Embodied.step(P, 0); need(!P.embodied.pair.active, 'departed source retained pair'); e.x -= 1;
-    ContactRig.beginPair(P, e); Variant.v.embodiedMotion = 'A'; Embodied.step(P, 0); Embodied.step(e, 0); Variant.v.embodiedMotion = 'B'; Embodied.step(P, 0); Embodied.step(e, 0);
-    need(!P.embodied.pair.active && !e.embodied.pair.active, 'option toggle resurrected pair');
+    ContactRig.beginPair(P, e); Embodied.reset(); Embodied.step(P, 0); Embodied.step(e, 0);
+    need(!P.embodied.pair.active && !e.embodied.pair.active, 'a reset resurrected the pair');
     P.anim.play(A.parryHeavy); e.embodied = null; e.remote = true;
     const replica = JSON.stringify([e.anim.pose, e.J]); ContactRig.beginPair(P, e);
     need(!e.embodied && JSON.stringify([e.anim.pose, e.J]) === replica, 'guest changed replica'); e.remote = false;
@@ -1737,7 +1720,7 @@ check('embodiedPair', () => {
 check('embodiedContact', () => {
   const saved = { ...Variant.v }, bad = [], need = (v, why) => { if (!v) bad.push(why); }, out = {};
   try {
-    Variant.v.embodiedMotion = 'B'; Variant.v.embodiedImpact = 'B'; const P = fresh(); P.setHero('vee', true); P.yaw = 0;
+    const P = fresh(); P.setHero('vee', true); P.yaw = 0;
     const foe = spawnDummy('ronin', 0, 1.8); foe.state = 'idle'; foe.y = P.y; foe.yaw = Math.PI; foe.animate(.1);
     const prepare = () => { P.state = 'attack'; P.attack = { def: ATTACKS.s3, hits: new Set(), t: 0 }; P.anim.play(A.thrust); P.embodied = null; };
     prepare(); let raw = 0, visual = 0, correction = 0;
@@ -1770,7 +1753,7 @@ check('embodiedContact', () => {
     const opponent = { build: { blade: 1 }, J: { haR: J.haR.clone().add(new V3(.12, 0, 0)), tip: J.tip.clone().add(new V3(.12, 0, 0)) } };
     ContactRig.bind(P, { kind: 'melee', src: opponent }); need(ContactRig.parryActive && s.contact.bindOffset.length() <= .22, 'reachable parry did not bind');
     ContactRig.bind(P, { kind: 'beam' }); need(!ContactRig.parryActive && !s.contact.bindTarget && !s.contact.bindClip && s.contact.spring.every(v => v === 0), 'non-melee reused old contact');
-    // Bind lifetime follows its actual opponent, including teleports, death, cancellation and option changes.
+    // Bind lifetime follows its actual opponent, including teleports, death, cancellation and a reset.
     Object.assign(opponent, { x: P.x, y: P.y, z: P.z, alive: true });
     P.state = 'free'; P.attack = null;
     const bind = () => { ContactRig.bind(P, { kind: 'melee', src: opponent }); need(ContactRig.parryActive, 'lifetime fixture did not bind'); };
@@ -1778,31 +1761,10 @@ check('embodiedContact', () => {
     opponent.x += 1; Embodied.step(P, 0); need(!s.contact.bindTarget && s.contact.spring.every(v => v === 0), 'departed opponent retained bind'); opponent.x -= 1;
     bind(); opponent.alive = false; Embodied.step(P, 0); need(!s.contact.bindTarget, 'dead opponent retained bind'); opponent.alive = true;
     bind(); P.anim.play(A.slash1); Embodied.step(P, 0); need(!s.contact.bindTarget, 'cancel retained parry bind'); P.anim.play(A.parryHeavy);
-    bind(); Variant.v.embodiedMotion = 'A'; Embodied.step(P, 0); Variant.v.embodiedMotion = 'B'; Embodied.step(P, 0); need(!P.embodied.contact.bindTarget, 'option toggle resurrected contact');
+    bind(); Embodied.reset(); Embodied.step(P, 0); need(!P.embodied.contact.bindTarget, 'a reset resurrected the contact');
     out.rawGapCm = raw * 100; out.visualGapCm = visual * 100; out.maxCorrectionCm = correction * 100; out.bad = bad;
     return { ok: !bad.length, detail: JSON.stringify(out), data: out };
   } finally { Variant.v = saved; Embodied.reset(); }
-});
-
-// ── Blind A/B (CS-232): a Try options row shuffled and unnamed; \ swaps; a pick reveals and is kept as blind; the theatre replays the
-// same seconds in the next version and you go back into the fight in the one you last watched (js/variant.js, js/theatre.js) ──
-check('blindTest', () => {
-  // (a row the Try page shows, with three or more versions: it was Vee's sprint, folded into her animation pass on 2026-10-15)
-  const id = Object.entries(Variant.defs).find(([, d]) => !d.hide && !d.pass && d.opts.length >= 3)?.[0] || 'freezeCap';
-  const bad = [], was = Variant.get(id), votes0 = JSON.stringify(Variant.votes);
-  Variant.build(); Variant.blindStart(id); const b = Variant.blind, row = document.querySelector(`.try-row[data-id="${id}"]`);
-  const labels = [...row.querySelectorAll('.try-opt .mi-k')].map((e) => e.textContent);
-  if (!labels.every((t) => /^Version \d$/.test(t))) bad.push('names shown: ' + labels.join('/'));
-  if (Variant.get(id) !== b.order[0]) bad.push('not on version 1');
-  fresh(); Game.startPlayground(9); __run(0.2); Variant.blindNext(1); if (Variant.get(id) !== b.order[1]) bad.push('\\ did not swap');
-  for (let i = 0; i < 4; i++) { tap('Mouse0'); __run(0.25); } __run(1); Game.pause(); __run(0.1);
-  Theatre.watchLive(2); __run(4, () => !Theatre.busy); const k0 = Variant.get(id);
-  Theatre.again(); __run(4, () => !Theatre.busy); const k1 = Variant.get(id); if (k1 !== b.order[(1 + 1) % b.order.length] || k1 === k0) bad.push(`again: ${k0} → ${k1}`);
-  Theatre.leave(); __run(6, () => !Theatre.on); if (Variant.get(id) !== b.order[b.cur]) bad.push(`back in the fight on ${Variant.get(id)}, last watched ${b.order[b.cur]}`);
-  Variant.blindPick(1); const v = Variant.votes[id]; if (!v || !v.blind || v.picked !== b.order[1] || Variant.blind) bad.push('the pick');
-  if (!Variant.picks().includes('picked blind')) bad.push('picks line'); if (!/You picked version 2/.test(row.querySelector('.try-vote').textContent)) bad.push('no reveal');
-  Variant.set(id, was); Variant.votes = JSON.parse(votes0); Variant.revealed = null; Variant.save(); Variant.sync(); Game.resume(); Game.toTitle(); __run(0.2);
-  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${b.order.length} versions unnamed, \\ swapped, the theatre's next version replayed, back in the last watched, a blind pick revealed and kept${errsOut()}` };
 });
 
 // ── The stutter recorder (CS-232): a frame far longer than the ones around it is kept with its tags (a shader compiled on it: "shaders");

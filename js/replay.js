@@ -154,7 +154,7 @@ const Replay = {
   // can (dev/tools/moment.mjs); live(), from the game's own frames, plays it in time (the replay theatre) ──
   begin(m, segIdx) {
     const s = m.segs[segIdx ?? m.segs.length - 1]; this.playing = { m, s, i: 0, drift: null, checked: 0 };
-    this.restore(s.pre); const vo = this.variantOverride; if (vo) { Variant.v[vo.id] = vo.k; const d = Variant.defs[vo.id]; if (d && d.onSet) d.onSet(vo.k); } // (the theatre's blind "next version, again")
+    this.restore(s.pre);
     const [o, f] = s.entry.split('.'), s0 = Game.seed; Game.seed = s.seed;
     this.dispatching = true; this.hush(true); try { this.obj(o)[f](...(s.args || [])); } finally { this.dispatching = false; this.hush(false); Game.seed = s0; }
     this.cur = {};
@@ -165,7 +165,7 @@ const Replay = {
     const p = this.playing, row = p && p.s.f[p.i]; if (!row) return false;
     const [now, lastT, ev, dd] = row;
     this.hush(true);
-    if (ev) { this.dispatching = true; try { for (const e of ev) { if (e[0] === 'p') Input.press(e[1]); else if (e[0] === 'r') Input.release(e[1]); else { const vo = this.variantOverride; if (vo && e[1] === 'Variant.set' && e[2] && e[2][0] === vo.id) continue; const [o, f] = e[1].split('.'), obj = this.obj(o); if (obj && obj[f]) obj[f](...(e[2] || [])); } } } finally { this.dispatching = false; } }
+    if (ev) { this.dispatching = true; try { for (const e of ev) { if (e[0] === 'p') Input.press(e[1]); else if (e[0] === 'r') Input.release(e[1]); else { const [o, f] = e[1].split('.'), obj = this.obj(o); if (obj && obj[f]) obj[f](...(e[2] || [])); } } } finally { this.dispatching = false; } }
     if (dd) Object.assign(this.cur, dd);
     const c = this.cur, I = Input;
     if (dd) {

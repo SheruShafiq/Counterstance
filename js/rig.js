@@ -257,14 +257,12 @@ function dirIn(F, Rt, yaw, pitch, out) {
 // time a limb can't reach what the pose asked for, the shortfall is counted (and the worst kept), so a tool can report
 // "this clip asks the arm for 18 cm more than it has". Off, it costs one comparison.
 const RigDebug = { on: false, clamps: 0, worst: 0, by: new Map(), reset() { this.clamps = 0; this.worst = 0; this.by.clear(); } }; // by: the worst per limb (keyed by its hand or foot joint)
-// The limbs' limits (CS-238 step 5, 2026-10-15; Try options → both → the limbs' limits, on by default since Q167, 2026-10-17): a soft reach, the
+// The limbs' limits (CS-238 step 5, 2026-10-15; every body's since Q167, 2026-10-17, FB-939, its row and the off path gone): a soft reach, the
 // limb easing towards straight over its last 4% instead of snapping to it (soft IK), and a fold floor, an elbow closing no tighter than
 // 25° inside and a knee 30°, where a body's own flesh stops it (the round-1 audit: hurt's elbow at 16°, mantle's knee at 21°)
-// (Vee's body always has them, her animation pass live since 2026-10-17: RIG.now, set per solve; RIG.limits follows the row, variant.js)
-const RIG = { limits: typeof Variant !== 'undefined' && Variant.get('rigLimits') === 'on', now: false }; // (variant.js loads first; the row's onSet only runs on a click)
 function ik3(S, H, a, b, pole, outElbow, outHand, floor = 0.436) {
   _t1.subVectors(H, S); let d = _t1.length();
-  if (RIG.now && d > 1e-4) {
+  if (d > 1e-4) {
     const L = a + b, k = 0.04 * L, ds = L - k, dmin = Math.sqrt(a * a + b * b - 2 * a * b * Math.cos(floor));
     const d2 = d > ds ? ds + k * (1 - Math.exp(-(d - ds) / k)) : Math.max(d, dmin);
     if (d2 !== d) { _t1.multiplyScalar(d2 / d); d = d2; }
@@ -286,7 +284,6 @@ function newJoints() {
 // ent: { x, y, z, yaw, build, anim.pose }
 function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   const b = ent.build, p = pose, s = ent.scale || 1;
-  RIG.now = RIG.limits || b === BUILD.vee;
   const F = J.F, Rt = J.Rt;
   frame(ent.yaw, F, Rt);
   J.root.set(ent.x, ent.y, ent.z);

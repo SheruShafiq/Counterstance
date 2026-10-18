@@ -1,6 +1,6 @@
 # Embodied combat — CS-234
 
-**2026-10-15 · CS-234 · owner: Codex, coordinated with Claude · main · in progress.** **Since 2026-10-17 (Q167, FB-939): Driven, Directed and By material are the defaults; Claude owns the rest (Codex is out of usage). Where this file says default-off, that is history.** The leak that held two of them back was the game loop's step accumulator, not this layer (BOARD CS-234; check `stepDust`; `dev/scenarios/embodied-leak.js` traces any two runs frame by frame and names the first value that parts).
+**2026-10-15 · CS-234 · owner: Codex, coordinated with Claude · main · in progress.** **Since 2026-10-17 (Q167, FB-939): built in. Driven, Directed and By material are the one behaviour; their Try options rows and every other version (Today's, Grounded, Elastic) went the same night (FB-965), with `dev/embodied-verify.mjs`, which proved Today's against the old main. Claude owns the file (Codex is out of usage). Where this file says default-off, an option, a row or Today's, that is history.** The leak that held two of them back was the game loop's step accumulator, not this layer (BOARD CS-234; check `stepDust`; `dev/scenarios/embodied-leak.js` traces any two runs frame by frame and names the first value that parts).
 
 The user explicitly requested: “document your question and the things I need to test that you built properly, merge it with main ... and afterwards continue building the things on you list.” This supersedes the earlier branch-only instruction. It authorizes integration and continued development, **not approval of an unplayed option**. All three experiments stay default-off and require developer mode. The original branch history remains in Git; a normal clone of main contains the work.
 
@@ -22,7 +22,7 @@ Open `http://localhost:8770/#playground/9`. Node/npm are prerequisites; setup in
 
 ## Review checklist and the question, in plain English
 
-Pause → **Try options → Both**. Begin with all three on **Today’s**; change one row at a time. Run the same action again, then switch back immediately. No option has the user’s approval yet.
+Built in since 2026-10-17: nothing to switch. What to watch for in ordinary play (the table's option names are the rows that were):
 
 | What to try | Action | What you are judging |
 |---|---|---|
@@ -32,7 +32,7 @@ Pause → **Try options → Both**. Begin with all three on **Today’s**; chang
 | Rubble contacts: By material | Break wood, pots, metal vents, tiles and stone. Watch pieces against walls and other fragments. | Metal skips, stone grips, wood slides; pieces settle and knock neighbours loose. With Directed too, are aftermath scrapes/rolls distinct without becoming chatter? |
 | Co-op and phone feel | Same current build on both machines; both heroes, simultaneous parries and a busy rubble scene. | Does the partner look right, does play remain smooth, and are the quiet sounds useful? Local scripted co-op is covered; physical-phone/WAN/two-human feel is not. |
 
-Use **Copy my picks**, plus a short example: “Vee, Grounded: cuts feel solid, but the recovery looks stiff.” A recording saved through the existing Replay/Theatre can show the exact moment. No need to diagnose code. Reset each row to Today’s to disable it.
+Say what you see with a short example: “Vee: cuts feel solid, but the recovery looks stiff.” A recording saved through the existing Replay/Theatre can show the exact moment. No need to diagnose code.
 
 **Known limits:** support/contact is bounded, so some sliding and blade gaps remain; close grounded sword parries now have a bounded two-wrist pilot; guarded attacks still use the one-sided correction. No new moveset or full ragdoll. Rubble transfer is cosmetic, local per client, and budgeted; it is not intact-prop damage, exact oriented-box collision or reliable stacking. Quiet grains can be masked during combat. Historic pose fingerprints quantize data and cover one script; they are not the full-precision pose golden planned in CS-238.
 
@@ -42,14 +42,13 @@ From the repo root after setup (the shared checkout; worktrees per session are r
 
 ```sh
 node dev/check.mjs
-node dev/embodied-verify.mjs
 node dev/embodied-coop.mjs
 node dev/tools/run.mjs dev/scenarios/embodied.js --arg hero=vee --arg shots=1
 node dev/tools/run.mjs dev/scenarios/embodied-targets.js
 node dev/tools/run.mjs dev/scenarios/embodied-rubble.js
 ```
 
-The full check includes the embodied co-op script; the standalone command is useful after a networking change. `embodied-verify` compares against its documented pre-integration main reference; fetch full history if that revision is missing in a shallow clone. Override with `CS_EMBODIED_BASE=<commit>` only when intentionally choosing a new baseline. It must not compare the branch to itself. Results and sheets go in `dev/shots/`; inspect both ordinary play and the diagnostic skeletons. Do not use a fixed fingerprint alone to claim every pose is unchanged. Browser runs use the shared queue; no permanent queue bypass is required on the new machine.
+The full check includes the embodied co-op script; the standalone command is useful after a networking change. Results and sheets go in `dev/shots/`; inspect both ordinary play and the diagnostic skeletons. Do not use a fixed fingerprint alone to claim every pose is unchanged. Browser runs use the shared queue; no permanent queue bypass is required on the new machine.
 
 ## Remaining work, in order
 
@@ -88,7 +87,7 @@ Integration is concentrated in `js/embodied.js`. `solveRig` accepts an optional 
 
 ### Evidence and limits
 
-- `node dev/embodied-verify.mjs`: exports ancestor `43cd409` into a temporary directory, then compares the ancestor, current A and all B options. All 12 combat segments match, including pose hashes and gameplay fields across 2,322 frames. This is the fixed script's coverage, not proof of every possible fight.
+- `node dev/embodied-verify.mjs` (removed 2026-10-17 with the options): exported ancestor `43cd409` into a temporary directory, then compares the ancestor, current A and all B options. All 12 combat segments match, including pose hashes and gameplay fields across 2,322 frames. This is the fixed script's coverage, not proof of every possible fight.
 - `node dev/embodied-coop.mjs`: two Chromium clients over real local WebRTC; transmitted visual pose, separate gameplay pose, no duplicate correction/event echo, unchanged co-op clock.
 - Focused checks: bones retain their lengths; a held frame does not accumulate corrections; a transition does not double a hit; option-off and teleports reset; cosmetic RNG/network scopes restore even after an effect error. Thin-wall sweeps tested at 12 and 240 m/s; removed wall stops blocking.
 - Controlled moving Vee slash: authored support-foot travel 35.9 cm versus 8.5 cm with the layer; near-contact hand error at most 1.95 cm in that probe. Some foot slip remains where the fixed bone lengths cannot reach the anchor. No claim of perfect foot locking.

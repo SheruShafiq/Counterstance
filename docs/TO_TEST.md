@@ -131,7 +131,7 @@ with the hint at 2 s (a key, Esc, a tap) and the hint fades; a second visit on t
 ## The freeze on a hit, as a trial (2026-10-15; Q139, FB-808)
 
 - [ ] Pause → Try options → **The freeze on a hit**. Today's: a parry holds at most 55 ms, a kill up to ~160 ms, the dive's landing up to
-      300 ms. Every freeze 55 ms: those hold no longer than a parry. Play a few kills and a big dive with each (\ swaps them blind). Which sells
+      300 ms. Every freeze 55 ms: those hold no longer than a parry. Play a few kills and a big dive with each. Which sells
       the weight?
 
 ## Upright: the way out, and Play upright (2026-10-14; CS-119, FB-745 to FB-749)

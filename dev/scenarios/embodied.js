@@ -1,7 +1,6 @@
 // CS-234: compare visual support against authored motion, then inspect ordinary combat from multiple views.
-// --arg mode=A|B|C --arg hero=vee|clyde --arg shots=1. The probe is isolated; the fight keeps guards, AI and cooldowns.
-const mode = ARGS.mode || 'B', hero = ARGS.hero || 'vee';
-Variant.set('embodiedMotion', mode); Variant.set('embodiedImpact', ARGS.impact || 'A'); Variant.set('embodiedMaterials', ARGS.materials || 'A');
+// --arg hero=vee|clyde --arg shots=1 (the one body since 2026-10-17, Driven: its labels say so). The probe is isolated; the fight keeps guards, AI and cooldowns.
+const mode = 'driven', hero = ARGS.hero || 'vee';
 Game.startPlayground(9); __run(0.3); Player.setHero(hero, true); place(-95, 7, 0);
 const draw = R.render; if (!ARGS.shots) R.render = () => {};
 const e = { x: -95, y: Player.y, z: 7, yaw: 0, vx: 0, vy: 0, vz: 0, onGround: true, scale: 1, build: BUILD[hero], hero, state: 'attack', anim: new Animator(), J: newJoints() };

@@ -1,5 +1,4 @@
 // CS-234: real prop fragments, plus a clearly labelled controlled transfer between three pieces.
-Variant.set('embodiedMaterials', 'B'); Variant.set('embodiedImpact', 'B');
 Game.startPlayground(9); __run(0.3); Dojo.clear(); place(-95, 7, 0);
 const result = { materials: {}, chain: {}, sounds: {}, errors: [] }, collide = MaterialMotion.collide, say = Sound.say;
 Sound.say = function (name, o) { if (/^(scrape|roll)_/.test(name)) result.sounds[name] = (result.sounds[name] || 0) + 1; return say.call(this, name, o); };

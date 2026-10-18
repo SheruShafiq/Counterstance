@@ -1,5 +1,4 @@
 // CS-234: ordinary enemy hits, then real fragments leaving props. No guard, cooldown or invulnerability overrides.
-Variant.set('embodiedMotion', ARGS.mode || 'B'); Variant.set('embodiedImpact', 'B'); Variant.set('embodiedMaterials', 'B');
 const result = { heroes: {}, debris: {} };
 for (const hero of ['vee', 'clyde']) {
   Game.startPlayground(9); __run(0.3); Dojo.clear(); Player.setHero(hero, true); place(-95, 7, 0);

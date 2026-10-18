@@ -7,14 +7,12 @@
 //   node dev/tools/pose-read.mjs slash1 --build clyde   on another body (default: the one that plays it)
 //   node dev/tools/pose-read.mjs --attacks           every attack, one line each: the checks that fail
 //   node dev/tools/pose-read.mjs --list              every clip and pose, and the body it plays on
-//   ... --limits                                     any of these with the rig's limits on (soft reach, fold floor: Try options → the limbs' limits)
 //   node dev/tools/pose-read.mjs --lint              the body's checks over every clip (folds, a blade doubling back, balance, sliding feet:
 //                                                    CS-238 step 2), one line per rule with the clips that fail it
 // The picture of the same clip: node dev/tools/pose-sheet.mjs slash1
 import { R, clipInfo, readout, analyse } from './pose-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
-if (args.includes('--limits') && R.RIG) R.RIG.limits = true; // (the rig's limits on, rig.js RIG: the soft reach and the fold floor, CS-238 step 5)
 const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !['--build'].includes(args[i - 1])));
 if (args.includes('--list')) {
   const rows = Object.entries(R.A).filter(([, c]) => c && c.keys).map(([k, c]) => `${k} (${c.dur.toFixed(2)} s, ${R.buildFor(k)})`);
