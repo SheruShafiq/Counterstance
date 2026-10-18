@@ -20,6 +20,7 @@ if (ARGS.sil) { const k = ARGS.opts || 'S', fg = (Variant.set(ROW, k), __run(0.5
   if (ARGS.bare || ARGS.alone) fg.dress.traverse((o) => { if (o.isMesh && o !== (fg.skin && fg.skin.mesh) && o !== fg.headM && o.parent !== fg.headM && o !== fg.neck.mesh) hide.push(o); });
   // (--arg alone=1: the head by itself, the body hidden: its shape against the sheet's, wherever the shoulders sit)
   if (ARGS.alone) { if (fg.skin) hide.push(fg.skin.mesh); hide.push(fg.neck.mesh); }
+  if (fg.shadow) hide.push(fg.shadow); // (the shadow blob on the ground: from above it sat black behind the head)
   const o0 = P.render; P.render = function () { o0.call(this); for (const m of hide) m.visible = false; };
   fg.headM.getWorldPosition(T); T.y -= 0.035; R.bg.set('#ffffff'); const res = [], V = new THREE.Vector3(), g = fg.headM.geometry.attributes.position;
   for (const [nm, a] of [['front', 0], ['3/4', -0.78], ['profile', -Math.PI / 2]]) {
@@ -29,8 +30,11 @@ if (ARGS.sil) { const k = ARGS.opts || 'S', fg = (Variant.set(ROW, k), __run(0.5
     for (let i = 0; i < g.count; i++) { V.fromBufferAttribute(g, i); fg.headM.localToWorld(V); const q = R.toScreen(V.x, V.y, V.z), px = 150 + (q[0] - ct[0]) * sc * k2, py = 150 + (q[1] - ct[1]) * sc * k2; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); }
     res.push({ view: nm, crown: y0, chin: y1, left: x0, right: x1 });
   }
+  // (from above, the face toward the bottom as the user's detail sheets draw their top views: the front of the ring, round or pointed)
+  { P.fig.headM.getWorldQuaternion(HQ); HD.set(0, 1, 0).applyQuaternion(HQ); HU.set(0, 0, -1).applyQuaternion(HQ); c.position.copy(T).addScaledVector(HD, dist); c.up.copy(HU); c.lookAt(T); c.updateMatrixWorld();
+    R.scene.overrideMaterial = BLACK; Game.draw(0); R.scene.overrideMaterial = BLACK; __cell('', T.x, T.y, T.z, size); res.push({ view: 'top' }); }
   P.render = o0; R.scene.overrideMaterial = null; R.world = w0; w0.visible = true; R.bg.copy(bg0); World.fogDensity = f0; R.bloom = b0; b0.enabled = true; c.up.set(0, 1, 0); c.fov = fov0; c.updateProjectionMatrix(); Variant.set(ROW, 'A');
-  await __sheet(`headsil_${HERO}_${k}${ARGS.alone ? '_alone' : ARGS.bare ? '_bare' : ''}`, 3); Viewer.close(); return { views: res };
+  await __sheet(`headsil_${HERO}_${k}${ARGS.alone ? '_alone' : ARGS.bare ? '_bare' : ''}`, 4); Viewer.close(); return { views: res };
 }
 for (const k of OPTS) {
   Variant.set(ROW, k); __run(0.5); const f = P.fig; f.headM.getWorldPosition(T); T.y -= 0.035;

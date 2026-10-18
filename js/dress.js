@@ -326,7 +326,8 @@ function squareJaw(g, R, rows, long) {
 // for both Vee and Clyde's face shape that I want": dev/refs/heads/2026-10-18_user_vee_face_sheet.jpg, _clyde_face_sheet.jpg). Not a ball
 // with its jaw reshaped: the whole head its own solid, read off the sheets' front and profile on a grid. Rows [yn, half-width from the
 // front, reach forward, reach back], yn the height (1 the crown, -1 the chin), everything in half the head's length, forward and back from
-// the neck's line. neck: the half-width the lower back meets the neck at; nf, nb: how square the ring is in front and behind (2 an ellipse);
+// the neck's line. neck: the half-width the lower back meets the neck at; nf, nb: how square the ring is in front and behind (2 an ellipse,
+// under 2 pointed: the user's detail sheets' top views draw both heads as a shield, round behind, narrowing to a point down the face);
 // nose: [how far, at yn, its height, its width]; girth: the neck with it (Vee's vNeck, Clyde's yoke rows in suitShape). The head keeps today's crown and chin, so the neck, the hair's height and the eyes sit as
 // before; the ears go (the sheets have none)
 //   Vee's: 1.40 times as long as wide; widest 0.42 of the way down, at the temples; the cheeks straight in from below the eyes to a chin a
@@ -336,8 +337,8 @@ function squareJaw(g, R, rows, long) {
 //   brow to the chin (a long muzzle), its underside flat back to a wide neck (0.79 of the head); the jaw coming in in straight lines from the
 //   cheeks to a squared chin a third of the head's width
 const HEAD_SHEET = {
-  vee: { girth: 0.95, neck: 0.3, nf: 2.2, nb: 2.0, nose: [0.1, -0.38, 0.12, 0.12], rows: [[-1, 0.1, 0.85, 0.42], [-0.95, 0.18, 0.91, 0.44], [-0.85, 0.27, 0.94, 0.47], [-0.72, 0.37, 0.96, 0.52], [-0.59, 0.45, 0.99, 0.6], [-0.33, 0.6, 1.0, 0.75], [-0.07, 0.69, 1.0, 0.82], [0.19, 0.714, 0.95, 0.85], [0.44, 0.7, 0.8, 0.84], [0.7, 0.64, 0.55, 0.73], [0.86, 0.5, 0.36, 0.58], [0.95, 0.29, 0.18, 0.37], [1, 0, 0, 0]] },
-  clyde: { girth: 0.8, neck: 0.5, nf: 3.0, nb: 2.2, nose: null, rows: [[-1, 0.23, 0.85, 0.44], [-0.95, 0.275, 0.89, 0.44], [-0.77, 0.364, 0.89, 0.44], [-0.59, 0.436, 0.89, 0.44],
+  vee: { girth: 0.95, neck: 0.3, nf: 1.3, nb: 2.0, nose: [0.1, -0.38, 0.12, 0.12], rows: [[-1, 0.1, 0.85, 0.42], [-0.95, 0.18, 0.91, 0.44], [-0.85, 0.27, 0.94, 0.47], [-0.72, 0.37, 0.96, 0.52], [-0.59, 0.45, 0.99, 0.6], [-0.33, 0.6, 1.0, 0.75], [-0.07, 0.69, 1.0, 0.82], [0.19, 0.714, 0.95, 0.85], [0.44, 0.7, 0.8, 0.84], [0.7, 0.64, 0.55, 0.73], [0.86, 0.5, 0.36, 0.58], [0.95, 0.29, 0.18, 0.37], [1, 0, 0, 0]] },
+  clyde: { girth: 0.8, neck: 0.5, nf: 1.35, nb: 2.0, nose: null, rows: [[-1, 0.23, 0.85, 0.44], [-0.95, 0.275, 0.89, 0.44], [-0.77, 0.364, 0.89, 0.44], [-0.59, 0.436, 0.89, 0.44],
     [-0.41, 0.543, 0.89, 0.48], [-0.27, 0.564, 0.89, 0.53], [-0.06, 0.618, 0.89, 0.62], [0.3, 0.629, 0.88, 0.64], [0.5, 0.6, 0.82, 0.61], [0.66, 0.564, 0.68, 0.55], [0.87, 0.43, 0.39, 0.36], [1, 0, 0, 0]] },
 };
 // the sheet's head as a geometry: today's sphere's grid (48 by 36, so skullAt, jawLine and the eyes' nearest point read it as before), each

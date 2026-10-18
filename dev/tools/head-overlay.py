@@ -15,6 +15,7 @@ src, views = SHEETS[hero]; sheet = cv2.imread(src); res = json.load(open(js)); r
 tag = sys.argv[4] if len(sys.argv) > 4 else ''; game = cv2.imread(f'dev/shots/headsil_{hero}_S{tag}.png')
 tiles = []
 for i, v in enumerate(res['views']):
+  if v['view'] not in views: continue
   cr, ch, l, r, mir = views[v['view']]; cell = game[:, i * 300:(i + 1) * 300].copy(); gc, gch, gl, gr = v['crown'], v['chin'], v['left'], v['right']
   if mir: cell = cv2.flip(cell, 1); gl, gr = 300 - gr, 300 - gl
   k = (ch - cr) / (gch - gc); big = cv2.resize(cell, None, fx=k, fy=k, interpolation=cv2.INTER_CUBIC)

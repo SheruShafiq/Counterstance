@@ -9,7 +9,8 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 You: "The heads look much worse than they already used to ... I asked an image gen model to create a reference sheet for both Vee and
 Clyde's face shape that I want." The matched heads are gone; today's is back exactly as it was. Pause → **Try options → Vee → Her head**
 and **Clyde → His head** (localhost): Today's (still the default) or **The sheet**: each head built as its own solid from your sheet's
-front and profile, measured on a grid (not today's ball with its jaw reshaped). The sheet's horns aren't built; the eyes are their own row.
+front and profile, measured on a grid (not today's ball with its jaw reshaped), and from above a shield narrowing to a point down the
+middle of the face, as your detail sheets' top views draw it. The sheet's horns aren't built; the eyes are their own row.
 - **Vee:** 1.40 times as long as wide, widest at the temples, the cheeks straight in to a rounded point of a chin; from the side a deep skull
   reaching well behind the neck, the forehead sloping back, the chin well in front of the throat. Her neck slimmed with it (your sheet's
   is about half her head's width; today's was 0.68).
