@@ -5,8 +5,9 @@
 // Built to the Combat Gods standards (docs/RESEARCH.md, "Jhanzou's Combat Gods, the north star", §7): 1 the hero is the still one (the torso
 // and head hold one line: no twist, no roll, no head tipped up off it); 8 speed is ONE straight line from the back foot to the head, 40 to 70°
 // of lean (Remake 1:10+16, 4:06+10), the blade continuing it behind; 12 one readable silhouette, the limbs apart from the body, nothing
-// crossing the torso. So every option shares these legs: the push-off, the back leg straight on the line, the front foot planted under her
-// chest, the hips as low as the line puts them (a 0.98 m leg at the line's angle); the options differ only in the arms and the blade.
+// crossing the torso. So the pose has these legs: the push-off, the back leg straight on the line, the front foot planted under her chest,
+// the hips as low as the line puts them (a 0.98 m leg at the line's angle). (Three options were shot on these legs, differing only in the arms
+// and blade; the user picked C, the films' run, 2026-10-18, FB-974; A and B deleted.)
 // Body terms: r her right, f forward, u up, metres from the root on the ground; Vee's legs are 1.03 m, her torso 0.48 m.
 const D = Math.PI / 180, LEG = 0.98;
 const at = (line, front) => ({ line, hipU: +(LEG * Math.cos(line * D)).toFixed(3), front: [-0.07, front, 0], back: [0.07, +(-LEG * Math.sin(line * D)).toFixed(3), 0.03] });

@@ -2734,10 +2734,15 @@ chest; the torso and head fixed on the line, square, the eyes lifted a little. *
 straight back off the line, a little out, the blade continuing the sword arm. **B, the samurai hold** (Jin, Wolf; the films' 4:01+20; GDD
 1.1's run "one-handed with the blade trailing low"): the sword hand still at the hip, the blade a rudder whose tip skims the roof, the off
 hand on the scabbard. **C, the films' run** (4:06+10, 1:10+16): the sword arm and blade one line straight back, the off fist up before the
-face. Real rig poses solved by `dev/tools/pose-solve.mjs` (`dev/cards/vee-loco-a/b/c.mjs`, shared body in `vee-loco-legs.mjs`, every
-channel in `vee-loco-poses.json`), shot on her real body in the eye beside the user's drawing and the film's frame:
+face. Real rig poses solved by `dev/tools/pose-solve.mjs` (`dev/cards/vee-loco-c.mjs` now, A's and B's cards deleted with the pick; shared body in
+`vee-loco-legs.mjs`, every channel in `vee-loco-poses.json`), shot on her real body in the eye beside the user's drawing and the film's frame:
 `dev/refs/eye/2026-10-17_pose_run.png`, `_sprint.png`, `_charged.png`. What the eye showed on the way: a blade trailing straight back points
 into the play camera and blooms into a glow that hides her (every option angles it out); from the play camera behind her the line mostly
 foreshortens away, so what reads there is where the hands and the blade are; at the charged sprint the camera has pulled back until she is
 57 of 1000 px tall (the sheets add a magnified crop). For the motion after the pick: the pose's arm, blade, torso and head channels replace
 procRun's base, never a blend over its swing (the note in the JSON).
+
+**Picked 2026-10-18 (FB-974), the user: "recreating the Combat gods poses for extreme running one for one. Whatever combat gods [do] with
+their sword moveset, do that."** C, the films' run, is her run, sprint and charged sprint with the blade out (veemove.js `VEE_RUN_C`: her arms
+and blade take its key for her speed, from the run up, replacing the jog's); A and B deleted. The motion beside the film:
+`dev/refs/eye/2026-10-18_run_films_c.png`.

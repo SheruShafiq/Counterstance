@@ -170,6 +170,15 @@ class VInk {
   }
 }
 
+// the films' run (CS-238, 2026-10-17: the user's pick of the three held poses, FB-974: "recreating the Combat gods poses for extreme running one
+// for one. Whatever combat gods [do] with their sword moveset, do that"; Remake 4:06+10, 1:10+16; solved in dev/cards/vee-loco-c.mjs, every
+// channel in vee-loco-poses.json): the sword arm and blade one line straight back off her shoulder, a little out; the off fist up before her
+// face, the elbow down. Her arms and blade at the run (s 1), the sprint (s 1.67) and the charged sprint (s 3), radians and metres; they
+// replace the gait's arms, never mixed over its swing
+const VEE_RUN_C = [[1, { rR: 0.5945, aR: 2.4426, yR: -0.2268, eR: 0, rL: 0.254, aL: -0.2781, yL: 0.0517, eL: -0.267, bY: 2.6824, bP: -0.363, bR: 0.1745 }],
+  [1.67, { rR: 0.6286, aR: 2.5061, yR: -0.1142, eR: 0, rL: 0.2514, aL: -0.2852, yL: 0.0536, eL: -0.2977, bY: 2.7129, bP: -0.1593, bR: 0.1745 }],
+  [3, { rR: 0.6378, aR: 2.5169, yR: -0.0233, eR: 0, rL: 0.2509, aL: -0.2862, yL: 0.0542, eL: -0.2966, bY: 2.7187, bP: -0.0003, bR: 0.1745 }]];
+const _vrc = {};
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player; }, // (her plain behaviour since 2026-10-17, FB-938: the motion pass and the animation pass live)
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
@@ -500,16 +509,13 @@ const VeeMove = {
     // (sheathed, the hands keep the hilt through the sprint and go back at the charged sprint, the sheet's "same pose except blade is in
     // sheathe": half-way at a sprint the blended angles swept her hand 57 cm a stride, 2026-10-17)
     const e = clamp01((s - 0.6) / 1.1), eA = sheath ? clamp01((s - 2) / 0.4) : e;
-    // the sword arm long behind her, a little out; the faster, the higher the hand rides over her back (the drawing: the hand above the
-    // shoulder, the arm rising back off the line of her body, never hanging down along it); the free arm the same on its side, level
-    // behind her
-    // (no pump: the arms hold their line back, 2026-10-17, FB-936)
-    if (eA > 0) this.mixPose(p, { rR: lerp(0.46, 0.5, x), aR: d2r(166 + 6 * x), yR: lerp(-0.2, 0.16, x), eR: 0, rL: lerp(0.44, 0.5, x), aL: -d2r(162 + 6 * x), yL: lerp(-0.22, 0.02, x), eL: 0, grip: 0 }, eA);
-    // the blade, drawn: the line carried on past her hand, back and rising (the drawing); reversed: back along the forearm, level; sheathed: none
-    // (drawn in one hand, the blade's own weight eB is ahead of the arms': at eA alone a run's blend turned its point out to her right side and ahead of
-    // her, 2026-10-16, night, the eye; now it's behind her by the run, low while the arms are still low)
-    if (P.vGrip === VG.FWD) { const eB = two ? eA : sstep(0.45, 0.9, s); if (eB > 0) this.mixPose(p, { bY: d2r(180), bP: d2r(lerp(-24, 8 + 18 * e - 6 * x, eA)), bR: d2r(90) }, eB); }
-    else if (P.vGrip === VG.REV && eA > 0) this.mixPose(p, { bY: d2r(172), bP: d2r(14), bR: d2r(90) }, eA);
+    // sheathed: her arms long behind her at the charged sprint, the hands off the hilt (the sheet: "same pose except blade is in sheathe")
+    if (sheath) { if (eA > 0) this.mixPose(p, { rR: lerp(0.46, 0.5, x), aR: d2r(166 + 6 * x), yR: lerp(-0.2, 0.16, x), eR: 0, rL: lerp(0.44, 0.5, x), aL: -d2r(162 + 6 * x), yL: lerp(-0.22, 0.02, x), eL: 0, grip: 0 }, eA); return; }
+    // the blade out, forward or reversed: the films' run (VEE_RUN_C, above), whole from the run up, its keys blended by speed; it takes the
+    // arms from the jog's and the two-handed guard's (2026-10-17, FB-974; the old line's arms, A and B went with the pick)
+    const K = VEE_RUN_C, i = s <= K[1][0] ? 0 : 1, f = clamp01((s - K[i][0]) / (K[i + 1][0] - K[i][0])), a = K[i][1], b = K[i + 1][1];
+    for (const c in a) _vrc[c] = lerp(a[c], b[c], f);
+    _vrc.grip = 0; this.mixPose(p, _vrc, sstep(0.6, 1, s));
   },
 
   // the air: rising long, a float at the top, falling open, the arms up for balance; past the knees' height the arms windmill (the fall that
