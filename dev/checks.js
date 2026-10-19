@@ -2018,6 +2018,27 @@ check('trailStreak', () => {
 });
 // CS-190 (2026-10-17): the eyes, Try options → Eyes. A: no eyes made at all (nothing on the face, nothing spent); B: two shapes on each
 // hero's head, calm at rest, hurt on a blow taken; C: red in a fight
+// CS-208, 2026-10-19: the eyes must stay on the skin in profile and when the camera's distance changes.
+check('sheet eye surface (CS-208)', () => {
+  const save = ['eyes', 'veeHead', 'clydeHead'].map((k) => [k, Variant.get(k)]), bad = []; errs0();
+  try { for (const hero of ['vee', 'clyde']) {
+    Variant.set(hero === 'vee' ? 'veeHead' : 'clydeHead', 'S'); Variant.set('eyes', 'B'); const P = fresh(); P.setHero(hero, true); __run(0.4);
+    const f = P.fig, E = f.eyes, skin = f.headM.geometry.attributes.position; if (!E || !f.sheetHead) { bad.push(hero + ': missing sheet eyes'); continue; }
+    for (const m of E.mm) {
+      const p = m.geometry.attributes.position; if (p.count < 100) bad.push(hero + ': still a flat eye');
+      for (let i = 0; i < p.count; i += Math.max(1, Math.floor(p.count / 32))) {
+        const x = p.getX(i) + m.position.x, y = p.getY(i) + m.position.y, z = p.getZ(i) + m.position.z; let d = Infinity;
+        for (let j = 0; j < skin.count; j++) d = Math.min(d, Math.hypot(x - skin.getX(j), y - skin.getY(j), z - skin.getZ(j)));
+        if (!(d < 0.00021)) { bad.push(hero + ': eye lifts off skin ' + d); break; }
+      }
+    }
+    R.camera.position.set(P.x, P.y + 2, P.z + 12); P.render();
+    if (E.mm.some((m) => m.scale.x !== 1 || m.material.uniforms.uSize.value < 1.6)) bad.push(hero + ': distance moves surface instead of light');
+    for (const ex of ['focus', 'hurt', 'shock', 'dead']) { window.__eyeForce = ex; __run(0.3); if (E.expr !== ex) bad.push(hero + ': expression ' + ex); }
+  } } finally { window.__eyeForce = null; for (const [k, v] of save) Variant.set(k, v); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both sheet heads: eyes within 0.21 mm of skin; distance scales light only; expressions preserved') + errsOut() };
+});
+
 check('the eyes (CS-190)', () => {
   const v0 = Variant.get('eyes'), bad = []; errs0();
   try {

@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-19 (chat): another pass at the heads (CS-208)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-983 | "Claude is struggling alot with getting the characters head and faces right, can you maybe give it a shot." | **built, to review** (CS-208): Codex pass in the existing localhost “The sheet” head options: smoother brow, Clyde’s broader jaw, eyes fitted to the skin; reviewed in eight views, at 0.7 m and 2 m, idle/run/jump and actual AI hits. Evidence: `dev/refs/heads/2026-10-19-codex/README.md`. |
+
 ## 2026-10-18 (chat, through HQ): the pose pick, the smear, the heads
 
 | # | Feedback | Status |

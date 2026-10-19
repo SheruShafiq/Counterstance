@@ -230,3 +230,12 @@ On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, s
 
 On localhost, Settings → **Story prologue** on (off until the first half hour is whole), then New Game, solo. It is watched, not played (FB-681): Esc skips the whole of it.
 - [ ] **The descent and the montage:** the title's lens punch, the fall through Pod Row's glass, the mothers as shadows on curtains, then birth to the wedding as one cutscene the length of Juvenile Affection (the wedding on its lift at 0:47). Work in progress: CS-030 says what comes next.
+
+### 2026-10-19: Codex head refinement (CS-208, FB-983)
+
+On localhost, pause → Try options → Vee → **Her head** / Clyde → **His head** → **The sheet**; Both → **Eyes** → the films' eyes.
+Smoother brow transitions, Clyde's wider lower jaw and eyes fitted onto the face. The original head remains “Today's”.
+Before/after and eight-angle clay sheets: `dev/refs/heads/2026-10-19-codex/README.md`.
+Script-checked: the eyes stay on the skin at near/far distances; expressions, ordinary idle/run/jump, and real AI hits on both heroes.
+- [ ] Does Clyde's face now read closer to the sheet, with his hair on? Does Vee keep the improvement you liked?
+Unfinished: Clyde's hairline and rear jaw/neck contour still differ from the sheet. Physical iPhone performance not measured.
