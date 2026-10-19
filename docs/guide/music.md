@@ -165,12 +165,23 @@ Separated with Demucs (`dev/refs/music/separated/htdemucs/<track>/{drums,bass,ot
 Basic Pitch (`dev/refs/music/transcribed/<track>/*_basic_pitch.mid`), both in their own venv, `dev/.venv-transcribe` (python 3.11, made by
 `dev/music/setup.sh`; in `dev/.venv` they fought MediaPipe over numpy): `dev/.venv-transcribe/bin/python -m demucs -n htdemucs --mp3 -o
 <dir> <track>`, then `dev/.venv-transcribe/bin/basic-pitch <outdir> <stem.mp3>`. Do this first for any new reference (memory: "transcribe references first").
+Then read the stems: `dev/.venv-transcribe/bin/python dev/music/read-riff.py <separated dir> --midi <transcribed dir> --from <s> --to <s>`
+fits the sixteenth grid to the drums, finds how many beats the riff runs before it repeats (don't assume 4/4), guesses the downbeat
+(check it against the snare and the bass's return; `--downbeat` and `--beats` override), and prints the drum map, each stem's level
+and the notes on that grid (2026-10-19, written for FB-1015).
 - **Buddy, Ryo:** the drums are as loud as the bass (-16.2 dB each), everything else 6 dB under: the drums lead. The kick
   on every beat, snare-range and hat hits on the off-beats (a 16-step map: kick `...X...X...X...X`, snare `..xX...X..xX..xX`,
   hats `..xX..xX.xxX..xX`, the grid's phase is the beat tracker's). The bass: F1 almost only, syncopated (lengths 1–5
   sixteenths, e.g. 3+1+3+1+3+1...). The upper parts: F5, Ab5, F6, C5/C6, G5, Eb; at ~110 s a chromatic climb F5 Ab5 A5 Bb5 C6
   C#6 D6 Eb6 E6 F6 F#6 G5 Ab6; at ~150 s the colour moves F → Ab → G → Eb.
 - **Coward:** separated and transcribed, **not yet read** (the bass leads at -18 dB, the orchestra -21, percussion -28).
+- **The Power to Resist, 0:00–0:22** (2026-10-19, FB-1015; the user: "only uptill the 0:22 mark"; source not known yet): modern metal
+  at 104 BPM, no voice. **A 6-beat riff** (the snare on 2, 4, 6) on **a C pedal in C Phrygian**: chugged C with Db and Eb stabs on
+  the off-beats, then Ab, Db, Eb/F, back to C. **A high C on every beat** over it. **The bass doubles the C and leaves for the
+  turnaround.** The build: one guitar in mono with dead stops (to digital silence in 60–80 ms), a tom fill, then everything at once
+  with the guitars panned hard (+3 dB only). At 0:21 a tom roll; at 0:22.8, after the cut, it resolves into an F-minor anthem.
+  Guitars −16 LUFS, drums −17, bass −23; 62% at 60–250 Hz, 3.5% sub. For the serious fights (FB-1001), in devil 1's semitone
+  language; the readout is in `dev/refs/music/transcribed/72-the-power-to-resist/README.md`, the lessons in RESEARCH.
 
 ## Where we are (handoff, 2026-10-15, the MacBook going back)
 

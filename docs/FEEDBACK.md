@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-19 (chat, late, through HQ): a music reference (CS-020)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1015 | "another music track i found for the game to take inspiration from, only uptill the 0:22 mark though" (the file "The Power to Resist .mp3", 141 s, untagged) | **studying** (CS-020): kept (`dev/refs/music/72-the-power-to-resist.mp3`, `_0-22.mp3`); separated, transcribed and read note by note (`dev/refs/music/transcribed/72-the-power-to-resist/README.md`): a 6-beat metal riff at 104 BPM on a C pedal in C Phrygian, a high C on every beat, dead stops, mono to wide; after 0:22 it resolves into an F-minor anthem. What to take, what to leave and the cue (the serious fights): RESEARCH "The Power to Resist"; nothing composed; where it is from is asked through HQ |
+
 ## 2026-10-19, late (chat to the stand-in HQ): Clyde's parries, heavier and varied (CS-222)
 
 | # | Feedback | Status |
