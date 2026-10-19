@@ -18,9 +18,20 @@ When HQ is back it reads this file, the FEEDBACK rows and git, and takes over ag
   retry. A resync that reports committed LFS images "missing on disk" means a session deleted them without committing: that session lands
   the deletion with the paths named, or puts them back from HEAD.
 - One writer per file set, always. A shared doc (FEEDBACK.md, BOARD.md, TO_TEST.md) is committed as `<path>=<file>`: HEAD's copy plus
-  your lines (AGENTS §4.7). The next free feedback id is FB-1009.
+  your lines (AGENTS §4.7). The next free feedback id is FB-1015 (after any Codex commit, check the ids: twice it renumbered rows from a stale copy).
 
 ## 2. In flight on the HQ account (they stop when its usage runs out; the work on disk is what they left)
+
+**Since 2026-10-19, 21:45: the stand-in HQ (Claude Work, "HQ handoff and session management") directs; the HQ account's HQ is quiet.**
+Where things stand: the neck landed (a835cfb, Codex; its tools and refs ac662e1), gated at 0.7 m and in the eight clay views; the heads
+session has stopped, so dress.js is Codex's alone (the eyes next). Vee's eight states landed (19636e9): run and sprint pass in both grips;
+the rush is in a round 2 in the same session (the recovery leg folded under her belly in 3 of 8 frames; the line 67° against the
+reference's ~80°); if that account runs out, a Claude Work session takes it from veemove.js/moves.js on disk. Item 5 below is already built
+(8052d15, FB-964). Started in Claude Work: "Close the old Try rows by HQ's picks" (item 7 and the docs, item 8) and "The FX pass" (item 4).
+**The serious beats are one signal:** the FX pass lands `js/beats.js` (`Beat.fire(kind, P)`: the Counter, a heavy parry on a streak of
+5+, a full charge, a boss's or elite's kill) before its effects; **Codex: the eyes' accent reads `Beat`, with no hooks of their own in
+player, deflect or enemies.** If the eyes land first, the FX pass moves their hooks into Beat.
+
 
 | Session | Doing | Where it stands | If it stalled |
 |---|---|---|---|
