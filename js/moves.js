@@ -55,10 +55,13 @@ const VEE_MOVES = {
   // the heel kicks up high behind, the folded leg passes under the hips, the foot comes through low and plants; no knee driven high and
   // parked out front with the foot dangling under it (his, SWING.run: the eye had her knee at 0.67 m, her hips at 0.8, for six frames)
   SWING_RUN: [[0, -1, 0], [0.26, -1.06, 1], [0.52, -0.25, 0.78], [0.78, 0.72, 0.26], [1, 1, 0]],
-  // the rush's (the user's reference, 2026-10-19, FB-1005: the knees drive under her, never ahead of the lean): the foot stays back and low longer,
-  // then comes through late and short to plant under her hips
-  SWING_RUSH: [[0, -1, 0], [0.3, -1.12, 0.85], [0.62, -0.62, 0.6], [0.86, 0.15, 0.28], [1, 1, 0]],
-  FAST_A: 0.16, FAST_OFF: 0.16, RUSH_OFF: 0.2, // (RUSH_OFF: at the rush the stance further behind, the knees under her, never ahead of the lean: the user's reference, 2026-10-19, FB-1005) // (2026-10-16, night: 0.2, 0.2 with the hips 0.42 m ahead put the whole stance behind her at the rush; the line keeps them 0.12 ahead; the stance a little back so the push-off leg straightens before it leaves)
+  // the rush's (the user's reference, dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp): a short stance under her hips, the front knee under her
+  // chest, the shin back to the foot; off the ground the leg goes long behind her, the heel rises behind (the fold stays behind her), and it
+  // comes through late and low to plant under her again (round 2, 2026-10-19: with the stance behind her the planted knee folded to the
+  // ground under her hips, "kneeling in mid-air", in 3 of 8 frames; her hips 0.5 m up on 1.03 m legs fold any leg whose foot is 0.3 to 0.6 m
+  // behind them, so the foot spends no time there)
+  SWING_RUSH: [[0, -1, 0], [0.06, -5.8, 0.3], [0.46, -5.6, 0.55], [0.68, -4.6, 0.92], [0.76, -4, 0.95], [0.86, -0.2, 0.45], [1, 1, 0]],
+  FAST_A: 0.16, FAST_OFF: 0.16, RUSH_OFF: -0.26, RUSH_A: 0.15, // (RUSH_OFF 0.2 → −0.26 and RUSH_A, round 2: the stance from under her hips to 0.25 behind) // (2026-10-16, night: 0.2, 0.2 with the hips 0.42 m ahead put the whole stance behind her at the rush; the line keeps them 0.12 ahead; the stance a little back so the push-off leg straightens before it leaves)
   rate: (v) => gaitRate(v),
   // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
   carry(e, o, c) {
@@ -170,7 +173,8 @@ const Moves = {
   // ── the gait: both feet, the hips, the chest, from the phase ──
   gait(e, out, m, v) {
     const MOVES = e.mvT || MOVES_CLYDE, W = MOVES.walk, R = MOVES.run, rate = this.rate(v, MOVES);
-    const fast0 = clamp01((v - MOVES.RUN_V) / 8), uR = clamp01((v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V)), A = (v <= MOVES.WALK_V ? lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)) : lerp(W.A, R.A, uR)) + fast0 * (MOVES.FAST_A || 0); // (FAST_A: a stride that grows past a run, Vee's line)
+    const fast0 = clamp01((v - MOVES.RUN_V) / 8), uR = clamp01((v - MOVES.WALK_V) / (MOVES.RUN_V - MOVES.WALK_V)); let A = (v <= MOVES.WALK_V ? lerp(0.22, W.A, clamp01(v / MOVES.WALK_V)) : lerp(W.A, R.A, uR)) + fast0 * (MOVES.FAST_A || 0); // (FAST_A: a stride that grows past a run, Vee's line)
+    const ar = MOVES.RUSH_A ? sstep(13, 17, v) : 0; if (ar > 0) A = lerp(A, MOVES.RUSH_A, ar); // (the rush's short stance under her, round 2)
     const duty = clamp(A * rate / (Math.PI * Math.max(v, 0.3)), 0.07, 0.62), rn = sstep(0.54, 0.4, duty); // rn: how much of a run it is (a walk always has a foot down)
     const lp = MOVES.LEAP_V > 1e8 ? 0 : sstep(MOVES.LEAP_V, MOVES.LEAP_FULL, v), fast = clamp01((v - MOVES.RUN_V) / 8), off = lerp(W.off, R.off, rn) - fast * (MOVES.FAST_OFF ?? 0.04) - (MOVES.RUSH_OFF || 0) * sstep(13, 17, v), lift = lerp(W.lift, R.lift, rn) * (0.6 + 0.4 * clamp01(v / 4)) + fast * 0.08, push = lerp(W.push, R.push, rn);
     // the phase: his own, run backwards for a backpedal (continuous across the switch)
@@ -183,10 +187,10 @@ const Moves = {
         const u = p / st; flight = false;
         toe = lerp(-0.24 * (1 - sstep(0, 0.16, u)), 0, rn) + push * sstep(lerp(0.6, 0.45, rn), 1, u); const tp = Math.max(0, toe);
         z = off + A - 2 * A * u + MOVES.TOE * (1 - Math.cos(tp)); y = MOVES.TOE * Math.sin(tp);
-        hyR += -lerp(0, R.dip, rn) * Math.sin(Math.PI * Math.pow(u, 0.8)) * (0.5 + 0.5 * clamp01(v / 5)) * (1 - chargeStill(e)); // the down: the leg takes his weight (none in a held charge)
+        hyR += -lerp(0, R.dip, rn) * Math.sin(Math.PI * Math.pow(u, 0.8)) * (0.5 + 0.5 * clamp01(v / 5)) * (1 - chargeStill(e)) * (1 - ar); // the down: the leg takes his weight (none in a held charge)
       } else {
         const u = (p - st) / (TAU - st), land = -2 * (1 - duty) / duty, E = m.end || (m.end = [[0, -3.2], [0, -2.4]]); E[0][0] = land; E[1][0] = land; // (the swing's last moment at the roof's speed under him)
-        const a = crKeys(MOVES.SWING_RUN || SWING.run, u, T[0], E[0]), ar = MOVES.SWING_RUSH ? sstep(13, 17, v) : 0; if (ar > 0) { const q = crKeys(MOVES.SWING_RUSH, u, T[3] || (T[3] = [0, 0]), E[0]); a[0] = lerp(a[0], q[0], ar); a[1] = lerp(a[1], q[1], ar); } const b = crKeys(SWING.walk, u, T[1], E[1]), w = (1 - u) * (1 - u);
+        const a = crKeys(MOVES.SWING_RUN || SWING.run, u, T[0], E[0]); if (ar > 0 && MOVES.SWING_RUSH) { const q = crKeys(MOVES.SWING_RUSH, u, T[3] || (T[3] = [0, 0]), E[0]); a[0] = lerp(a[0], q[0], ar); a[1] = lerp(a[1], q[1], ar); } const b = crKeys(SWING.walk, u, T[1], E[1]), w = (1 - u) * (1 - u);
         let sz = lerp(b[0], a[0], rn), sy = lerp(b[1], a[1], rn); if (lp > 0) { const c = crKeys(SWING.leap, u, T[2] || (T[2] = [0, 0]), E[0]); sz = lerp(sz, c[0], lp); sy = lerp(sy, c[1] * 1.1, lp); }
         z = off + A * sz + MOVES.TOE * (1 - Math.cos(push)) * w; y = lift * sy + MOVES.TOE * Math.sin(push) * w;
         toe = lerp(crKeys(SWING_TOE.walk, u, T[1])[0], crKeys(SWING_TOE.run, u, T[0])[0], rn);

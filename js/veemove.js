@@ -482,7 +482,7 @@ const VeeMove = {
     // xr: the rush (the charged sprint), rebuilt on the user's reference (dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp, FB-1005): the body near
     // level, the head low, the hips down, the knees under her, the lead hand low ahead
     const xr = sstep(13, 17, v);
-    const th = d2r((s <= 1 ? lerp(8, 46, Math.pow(s, 1.6)) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)) + 12 * xr); // (40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing; the jog's lean light, the sheet: "same as walk but with a light lean forward")
+    const th = d2r((s <= 1 ? lerp(8, 46, Math.pow(s, 1.6)) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)) + 22 * xr); // (the rush +12° → +22°, 2026-10-19, round 2: her head down level with her neck, the reference's line from the back foot 67° → 77°; 40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing; the jog's lean light, the sheet: "same as walk but with a light lean forward")
     p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k);
     // (the chest square to her path whatever the hips do, no roll over the planted foot: 2026-10-17, FB-935, the Combat Gods standard 1, the
     // torso and head hold one line; the hips still turn with the legs)
