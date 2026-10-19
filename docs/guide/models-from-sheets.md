@@ -4,7 +4,9 @@ Written 2026-10-19 from the thirteen rounds that built the heads (git log 7a12eb
 f51614c; their evidence in `dev/refs/heads/2026-10-19-codex/README.md` and `dev/refs/heads/2026-10-19-rebuild/README.md`) and HQ's gate.
 The user on f51614c: "Oh my god it's perfect ... I LOVE IT! FINALLY!", then: "we gotta learn how he pulled it off! And if with whatever
 technique he did we can improve our other models too, design enemy models eventually!" This is that recipe. The code's names are as of
-f51614c in `js/dress.js`; the cleanup of 2026-10-19 (The sheet the only head) keeps them.
+f51614c in `js/dress.js`; the cleanup of 2026-10-19 (The sheet the only head) keeps them. Codex's own implementation record, with
+every approved number and the coordinate conversions, is `dev/refs/heads/2026-10-19-rebuild/METHOD.md` (bfb1163): read it before
+touching the heads' numbers; the approved result is frozen, a new model gets its own table.
 
 **The one insight.** Every round that failed added parts: rows shaped one at a time, a hull of outlines, a dozen primitives joined and
 cut, a brow bolted on, eyes as panels hovering over the skin, a hair cap fitted to a different head. The head that won is **one
@@ -28,10 +30,13 @@ Clyde's face shape that I want"). Ask for the same set for every new model; the 
 
 How to read them, learned the hard way:
 
-- **Measure, never eyeball.** Each view's head is found inside its rim and boxed crown to chin in head units (y +1 the crown, −1 the chin;
-  `head-hull.py`'s `V` table has the boxes per view in the sheet's pixels; `head-overlay.py`'s `SHEETS` the same for the face sheet;
-  `head8-compare.py`'s `HEAD` for the turnaround's eight panels). A sheet is read on a grid, written down as numbers, and the model
-  is laid back over the sheet at the same crown-to-chin height before anyone calls it a match.
+- **Read the sheet as one connected form, then check it by measure.** The approved numbers were hand-tuned against the sheets and
+  the rendered character together (Codex: "not automatic image-to-3D reconstruction"; "shape, scale and identity were judged together"),
+  and the measuring tools are the check, not the source: each view's head is found inside its rim and boxed crown to chin in head
+  units (y +1 the crown, −1 the chin; `head-hull.py`'s `V` table has the boxes per view in the sheet's pixels; `head-overlay.py`'s
+  `SHEETS` the same for the face sheet; `head8-compare.py`'s `HEAD` for the turnaround's eight panels), and the model is laid back over
+  the sheet at the same crown-to-chin height before anyone calls it a match. Rows read off a grid alone made a wall (round 1); a
+  shape tuned by eye alone, never overlaid, drifts; it takes both.
 - **The views disagree with each other** (they are generated): the profile's chin is further forward on the detail sheet than on the
   face sheet, Vee's 3/4 panel is turned past 45°. The face sheet wins for shape, the turnaround for features, the model sheet for
   proportion; say which one a number came from. "Not an exact reconstruction" (Codex) is the honest claim.
@@ -107,8 +112,10 @@ core that travels with the look). Two rules from f51614c:
   camera; on the sheet head that is `uSize` in the vertex shader (the uv's frame shrinks), the mesh's scale stays 1. The check fails
   if the distance "moves surface instead of light".
 
-The per-head table, `HEAD_SHEET.<hero>.eye = [opening, angle, width, reserved, lower, outward]`: Vee `[0.94, 1.05, 1.05, 0, 0.02, 0.10]`,
-Clyde `[0.86, 1.2, 1.05, 0, 0.06, 0.14]` (his lower and further apart, more tilted, narrower). The hard edge with the glow inside the
+The per-head table, `HEAD_SHEET.<hero>.eye = [opening, tilt bias, width, reserved, up, outward]`: Vee `[0.94, 1.05, 1.05, 0, 0.02, 0.10]`,
+Clyde `[0.86, 1.2, 1.05, 0, 0.06, 0.14]` (his higher and further apart, more tilted, narrower; a positive fifth value moves the eyes
+up, whatever an older comment says: the centres are `ey = (0.05 + up) · R`, so Vee's eyes sit at (±0.49 R, 0.07 R), Clyde's at
+(±0.53 R, 0.11 R), in the mesh's units before `headS`, not the field's head units). The hard edge with the glow inside the
 shape (e0253b8: the almond's body just under the frame's bloom threshold of 0.86, no halo outside it) is kept.
 
 ### 2.5 The hair: rooted inside the skin, fitted to this skull, judged with the face
