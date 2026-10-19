@@ -960,6 +960,7 @@ const Player = {
     this.tails[1].update(J.hip.x - J.cF.x * 0.1 - J.cRt.x * 0.06, J.hip.y, J.hip.z - J.cF.z * 0.1 - J.cRt.z * 0.06, dt_, { ...o, gravity: 16, flutter: 5, time: this.time + 1 });
   },
   render() {
+    Beat.watch(this); // the serious beats' edges: a full charge, the Counter (beats.js)
     const f = this.fig, J = this.J, H = this.def;
     f.setVisible(this.visible);
     for (const k in this.ribbons) this.ribbons[k].mesh.visible = this.visible && f.ribbonOn(k); // (a dressed hero wears the hair it has, no scarf)

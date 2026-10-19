@@ -2140,3 +2140,41 @@ check('the talk test (CS-190)', () => {
   } finally { if (Cutscene.cur) Cutscene.end(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : `${B.length} beats, the expressions on cue, the glint, back to play`) + errsOut() };
 });
+// ── The serious beats, one signal (CS-239, FB-1001, 2026-10-19; js/beats.js): a heavy parry fires 'catch' from a streak of 5, pressed or
+// carried by the Wall alike (rule 1; HQ: "It must fire the same for a pressed parry and a Wall-carried one"), a light one never; a held
+// charge at its full fires once per hold, read from the moves' own state (a rename in vee.js, veemove.js, movement.js or heavy.js shows
+// here); the Counter's charge and its strike; a boss's, an elite's or a brute's kill, an ordinary one never; and nothing that answers a
+// beat touches the clock or the freeze (rules 2 and 4) ──
+check('beats', () => {
+  const bad = [], got = [], fn = Beat.listen((k, P, o) => got.push(k + (o.src ? ':' + o.src : '') + (o.fx === false ? '!' : ''))), take = () => got.splice(0).join(','); errs0();
+  const P = fresh();
+  try {
+    P.setHero('vee', true); __run(0.3); take();
+    const strike = (w) => ({ kind: 'melee', weight: w, dmg: 18, x: P.x, y: P.y + 1.2, z: P.z, fx: P.x, fy: P.y + 1.2, fz: P.z + 2 });
+    Combat.streak = 3; Combat.parry(strike('heavy')); __run(0.05); if (take()) bad.push('a heavy parry on a streak of 4 fired');
+    Combat.parry(strike('heavy')); __run(0.05); if (take() !== 'catch') bad.push('a pressed heavy parry on 5 did not fire');
+    Combat.answer(strike('heavy'), true); __run(0.05); if (take() !== 'catch') bad.push('a carried heavy parry on 6 did not fire');
+    Combat.streak = 9; Combat.parry(strike('light')); __run(0.05); if (take()) bad.push('a light parry fired');
+    // the charged draw, played: held to level 3, one beat however long it's held
+    mouse(0, true); __run(3, () => P.state === 'iaiCharge' && P.iaiLevel >= 3); __run(0.3); const iai = take(); mouse(0, false); __run(1.2);
+    if (iai !== 'charge:iai') bad.push(`the draw held to level 3: "${iai}"`); take();
+    fresh(); P.setHero('vee', true); __run(0.2); take();
+    P.state = 'wheelCharge'; P.wc = { L: 3 }; P.render(); P.render(); P.state = 'free'; P.wc = null; P.render(); if (take() !== 'charge:wheel') bad.push('the wheel at 3');
+    P.jumpCharge = 1; P.render(); P.render(); P.jumpCharge = 0; P.render(); if (take() !== 'charge:jump!') bad.push('the jump (the eyes\' only)');
+    P.state = 'gather'; P.render(); P.state = 'release'; P.render(); P.render(); P.state = 'free'; P.render(); if (take() !== 'gather,counter') bad.push('the Counter');
+    // the rows read names the moves own: still there?
+    const src = (f) => (f ? f.toString() : ''), rows = [[HEROES.vee.states && HEROES.vee.states.vImpaleCharge, 'vImpaleCharge'], [src(VeeMove.stateImpaleCharge).includes('P.vic') && src(VeeMove.stateImpaleCharge).includes('C.L++'), 'the impale\'s P.vic.L'],
+      [src(Player.stateWheelCharge).includes('w.L'), 'the wheel\'s wc.L'], [src(Player.stateHeroLand).includes("landPhase = 'charge'") && src(Player.stateHeroLand).includes('this.waveLevel'), 'the wave\'s waveLevel'],
+      [src(Heavy.loadTick).includes('L.n++'), 'Clyde\'s ld.n'], [src(Player.stateIaiCharge).includes('this.iaiLevel = L'), 'the draw\'s iaiLevel']];
+    for (const [ok, what] of rows) if (!ok) bad.push('a row reads a name that moved: ' + what);
+    fresh(); P.setHero('clyde', true); __run(0.2); take();
+    P.heavy.ld = { key: 'attack', n: 3, mag: 3, auto: false }; P.render(); P.render(); P.heavy.ld = null; P.render(); if (take() !== 'charge:shells') bad.push('Clyde\'s three shells');
+    // kills: an ordinary one never
+    const kill = (t, o = {}) => { const e = Enemies.spawn(t, P.x + 5, P.z, { spawn: 'none', ...o }); e.die({ kind: 'slash', dir: [1, 0] }); __run(0.05); return take(); };
+    if (kill('ronin')) bad.push('an ordinary kill fired'); if (kill('brute') !== 'kill') bad.push('a brute\'s kill'); if (kill('duelist') !== 'kill') bad.push('a boss\'s kill'); if (kill('ronin', { elite: true }) !== 'kill') bad.push('an elite\'s kill');
+    // whatever answers a beat leaves the clock alone
+    __run(3); const hs = Time.hitstop, sl = Time.slow, am = Time.ambientTarget; for (const k of ['charge', 'gather', 'counter', 'catch', 'kill']) Beat.fire(k, P, { src: 'iai', x: P.x, y: P.y + 1.2, z: P.z }); // (settled first: the kills above froze and slowed it)
+    if (Time.hitstop !== hs || Time.slow !== sl || Time.ambientTarget !== am) bad.push(`a beat touched the clock: hit-stop ${Time.hitstop}, slow ${Time.slow}, ambient ${Time.ambientTarget}`);
+  } finally { Beat.fns.splice(Beat.fns.indexOf(fn), 1); Combat.streak = 0; P.state = 'free'; P.jumpCharge = 0; if (P.heavy) P.heavy.ld = null; mouse(0, false); fresh(); P.setHero('vee', true); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'a heavy parry from 5, pressed and carried alike; the charges at full, once a hold; the Counter; the big kills only; the clock untouched') + errsOut() };
+});

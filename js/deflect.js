@@ -73,6 +73,7 @@ const Deflect = {
         FX.ring(P.x, P.y + 0.02, P.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
         kick(2.2); Cam.punchZoom(0.06); Cam.addTrauma(0.38); P.squash(0.86);
         Sound.parryHeavy({ pan, tier, body });
+        if (Combat.streak >= 5) Beat.fire('catch', P, { x, y, z, body }); // a serious beat (beats.js): pressed or carried, the same path (rule 1)
         break;
       }
       case 'bullet': { // a flick of the wrist; the bullet goes somewhere else entirely
