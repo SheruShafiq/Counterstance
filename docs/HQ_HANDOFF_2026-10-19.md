@@ -49,7 +49,12 @@ streak (ff9e8cf), Vee's run on the films' pose (46cdb48), the sprint's trousers 
 5. **The victim's side of a hit** (Claude Work, embodied.js/bodies.js, CS-234): Codex's baseline of 2026-10-17 is on disk uncommitted
    (dev/scenarios/embodied-victim.js, dev/refs/embodied/2026-10-17-victim/, docs/EMBODIED_COMBAT.md "Victim response"); the brief is
    FB-964 and RESEARCH's Combat Gods standards 3 and the hit section: on a heavy blow the defender drops a stance level and holds it.
-6. **Docs**: RESEARCH's Combat Gods "how to apply" gets FB-1001's line (serious fights only); TO_TEST trimmed to what is really left to play.
+6. **The Alien X white shading** (Codex, dress.js, after 1 and before 3; the user: "any chance we could pull off that Alien X like white
+   shading? ... the one also found in the reference sheets I gave you? I think it's really nice!", FB-1009). A Try option beside today's
+   look: the suit's fresnel rim thresholded to a crisp white band of constant screen width (antialiased with fwidth), the heads' sheen on
+   the suits, the sheets' white flow lines along the anatomy where the data lines already run, the starfield as a cheap speckle in the
+   same shader; judged with hq-close.js and from the play camera; the frame's white share no higher than today's; the phone cost measured.
+7. **Docs**: RESEARCH's Combat Gods "how to apply" gets FB-1001's line (serious fights only); TO_TEST trimmed to what is really left to play.
 
 ## 4. The gate (what HQ did, and what the stand-in HQ must do before the user sees anything)
 
