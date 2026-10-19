@@ -45,12 +45,24 @@ How to read them, learned the hard way:
 - **What the sheet leaves out, decide and write down:** the jaw's underside (no silhouette carries it; the neck fills it), the ears
   (the sheets have none, so the heads have none), what the neck does under the chin (the sheets' necks stand under the face's half,
   the skull reaching far behind, so the whole head sits back over the neck).
+- **For the next model, ask for more than these sheets had** (Codex's `METHOD.md` §7, the fuller specification): a hair-free front and
+  true profile at one scale with crown, chin and eye-line guides, orthographic or with the projection stated; rear, top and underside;
+  both 3/4s and a clay or neutral-light render (rim-lit beauty art hides the planes); the neck and shoulders on a full-body view with the
+  head-count; eye close-ups from front, 3/4 and profile with centres and corners marked, and the expressions; hair-on turnarounds plus a
+  scalp and hairline drawing showing where the locks join the skull; a materials panel and one image at the game's size; and KEEP /
+  EXCLUDE notes with the authoritative panel named where views conflict (these sheets' horns were the lesson).
 
 ## 2. The geometry, step by step, as it was finally done
 
 Head units throughout: the crown at y +1, the chin at −1, x across (the hero's left positive in the data), z toward the face. The
 figure scales the result onto today's head box (`headS`, the crown and chin kept where the neck meets them), so hair anchors and
-collision keep a head of the right size.
+collision keep a head of the right size. The numbers below are the code's at f51614c, checked against Codex's record (`METHOD.md`,
+its §2 to §4, which has the full tables and the conversion from head units to the mesh's: `L1 = L0 · size`, `cy1 = cy + (size − 1) · L0`,
+scaled about the chin). Where the record and the code disagree, the code wins and this guide says so: checked 2026-10-19, they agree
+everywhere the code can be read (the sections, the Gaussians, the ray origins, the eye offsets, the feather and root rules, the
+lock anchors, the cap's rim and sheen). The one disagreement is inside the code: the comment on the eyes' distance cheat says 9 m,
+the formula reaches 1.7× at 5.1 m (§2.4). Codex's intermediate values (Clyde's prototype half-widths, the locks' first refit) are
+not in git and cannot be checked; they are the record's word.
 
 ### 2.1 The envelope: measured sections, a smooth curve through them, a rounded square per section
 
@@ -84,8 +96,9 @@ field ops at protrusions of 0.02 to 0.04 with blends of 0.2 to 0.32 read as a fa
 
 `sheetHead(R, H, box, hS)`: a `SphereGeometry(R, 96, 72)` (7,081 vertices; at 48 × 36 the brow, nose and chin showed as steps at 2 m,
 8299a1a), each vertex carried along its direction to the field's surface by `headPoint` (a 0.02 step out, then 14 bisections). The ray
-starts from a point that **slides with the direction**: `c0 [0, −0.45, 0.2]` low and forward for downward rays (so the rows fall densest
-at the chin; from the middle, the 5° rows stepped over Vee's fine chin), `c1 [0, 0.1, 0.1]` for upward ones (from below, rays grazed a
+starts from a point that **slides with the direction** (`sstep(−0.35, 0.25, dy)` between them): `c0` low and forward for downward rays
+(Vee `[0, −0.45, 0.2]`, Clyde `[0, −0.4, 0.2]`; so the rows fall densest at the chin; from the middle, the 5° rows stepped over Vee's fine
+chin), `c1 [0, 0.1, 0.1]` for upward ones (from below, rays grazed a
 brow's underside and the vertices alternated between its edge and the sockets' floor: a comb of fins). Built once per hero and size
 (150 to 230 ms here), cached in `H.geoCache`; the figure's per-frame cost is unchanged, the head is a fixed mesh of 13.6k triangles.
 
@@ -108,14 +121,17 @@ core that travels with the look). Two rules from f51614c:
 
 - **The almond is rotated as a whole, never bent:** with `uSheet` on, the shader turns (x, y) by `uTilt · 0.28` and drops the per-lid
   tilt terms (`uTilt · (1 − uSheet) · ...`). Bending the upper and lower lids by the tilt made a hooked shape.
-- **The distance cheat grows the light, not the geometry:** past 3 m the eyes grow to 1.7× at 9 m so a face reads from the play
-  camera; on the sheet head that is `uSize` in the vertex shader (the uv's frame shrinks), the mesh's scale stays 1. The check fails
+- **The distance cheat grows the light, not the geometry:** past 3 m the eyes grow, to 1.7× by 5.1 m (`clamp(cd / 3, 1, 1.7)`; the
+  code's own comment says 9 m and is wrong, the formula wins), so a face reads from the play camera; on the sheet head that is
+  `uSize` in the vertex shader (the uv's frame shrinks), the mesh's scale stays 1. The check fails
   if the distance "moves surface instead of light".
 
 The per-head table, `HEAD_SHEET.<hero>.eye = [opening, tilt bias, width, reserved, up, outward]`: Vee `[0.94, 1.05, 1.05, 0, 0.02, 0.10]`,
 Clyde `[0.86, 1.2, 1.05, 0, 0.06, 0.14]` (his higher and further apart, more tilted, narrower; a positive fifth value moves the eyes
 up, whatever an older comment says: the centres are `ey = (0.05 + up) · R`, so Vee's eyes sit at (±0.49 R, 0.07 R), Clyde's at
-(±0.53 R, 0.11 R), in the mesh's units before `headS`, not the field's head units). The hard edge with the glow inside the
+(±0.53 R, 0.11 R), in the mesh's units before `headS`, not the field's head units). The calm opening is 0.5 before the multiplier
+(`HeroFigure.EYES.calm`), so 0.47 for Vee and 0.43 for Clyde; the calm rotation in the shader 0.294 rad for Vee and 0.336 for Clyde
+(`tilt bias · 0.28`), angles in eye space, not on screen. The hard edge with the glow inside the
 shape (e0253b8: the almond's body just under the frame's bloom threshold of 0.86, no halo outside it) is kept.
 
 ### 2.5 The hair: rooted inside the skin, fitted to this skull, judged with the face
@@ -133,8 +149,11 @@ The approved cuts are reused (`HAIR.clydeF`, `VEE_HAIR.blade` with `HAIR[...]`'s
   segments showed as steps up close), `flat × 0.8`, the path's first point at `r 0.997`, **inside the scalp**, and the lift over the
   crown reduced to 40% ahead of γ 2.1 to 2.9 rad (`1 + (r − 1) · lerp(0.4, 1, sstep(2.1, 2.9, γ))`): a lower crown with the same trailing
   points behind. Lifting off the skin at once, the front read as a helmet's shelf at the hairline in profile.
-- **Vee's thin side locks** (the `wrap` strands) are re-anchored at `[-0.04, 0.23, ±0.88]`: the temple, behind the outer corner of the
-  eyes. Anchored for today's narrower head they hung off the face and crossed the eyes.
+- **Vee's thin side locks** (the `wrap` strands of `VEE_HAIR.blade`) are re-anchored from `[-0.42, 0.12, ±0.86]` to `[-0.04, 0.23, ±0.88]`
+  (the anchor's frame is `[back, up, side]` in head radii, not the sections' `[x, y, z]`): the temple, behind the outer corner of the
+  eyes. Anchored for today's narrower head they hung off the face and crossed the eyes; Codex's first refit (`[-0.04, 0.18, ±0.97]`)
+  cleared the eye but left the join standing outside the temple. The strands' own numbers (`r0 0.015`, `bulge 0.004`, `flat 0.35`,
+  eight rope points) are unchanged; her cap clumps get `rootFade: 0.15` only.
 - **The sheen on the heads** (`ShadowShader uSheen`, `HEAD_SHEEN` 0.08, localhost): a broad soft highlight that shows the planes; without
   it, a dark face in rim light is a formless rim (309548d). Measured: the frame's near-white share unchanged.
 
@@ -216,8 +235,10 @@ shader, and every scenario above once it takes an enemy instead of a hero. What 
 The honest cost is a head slot on `Figure` that takes a `HEAD_SHEET`-shaped table and the eye row, and a scenario that stands an enemy
 at 0.7 m; the method itself transfers whole. The feature Gaussians are the one place the numbers are a hero's (the bridge and recesses
 are written into `headField`): an enemy with a different face (a visor, no eyes, a beak on purpose) needs its own two or three
-Gaussians in the table, not in the function. Keep the discipline: twelve angles at 0.7 m with everything on, clay beside the sheet, a
-verdict without caveats. Budget: one head is 13.6k triangles and 150 ms once; ten enemy types on a phone is a cheaper grid per type
+Gaussians in the table, not in the function. The envelope's limits, from the record: it mirrors x, has one connected section per
+height, and takes the first exit of a ray from an inside point, so deep folds, holes, overhangs, disconnected pieces or an asymmetric
+face need separate parts or another representation; a whole enemy is not one stretched head envelope. Keep the discipline: twelve
+angles at 0.7 m with everything on, clay beside the sheet, a verdict without caveats. Budget: one head is 13.6k triangles and 150 ms once; ten enemy types on a phone is a cheaper grid per type
 (48 × 36 reads fine past 2 m, where enemies live) and the same cache.
 
 ## 5. Pitfalls, from the rounds
