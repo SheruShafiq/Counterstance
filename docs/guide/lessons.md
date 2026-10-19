@@ -34,6 +34,14 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   the causes were invisible in stills: a 6 s overlay that never ran in a short scene, and a crouch that only added up over many parries.
   Measure joints, every frame, in long scenes too: `dev/scenarios/vee-arms.js` (shoulder twist, elbow crush, inside the body, the wrist
   against the blade, the empty grip), then look at its worst frames big.
+- **Thirteen head rounds that never added up, and three passed to the user on partial evidence** (2026-10-18 to 19, CS-208): the heads
+  built from the user's own sheets were judged by an outline overlay, then by small clay sheets, then at 2 m, and each time the user
+  saw at 0.7 m what the evidence hid ("did you not review them from every angle?", "are those good cool looking characters", "just take
+  a couple closeup screenshots"). Each round fixed the one flaw named and added a part (rows, a hull, primitives, a brow, eye panels, a
+  cap fitted to the old head); the head that won (Codex, f51614c) was one continuous envelope with shallow features in the same surface,
+  the eyes cut from its own triangles, the hair rooted in the same skin, judged complete from twelve angles at 0.7 m. Rules since: the
+  judge shoots the character at the user's distance, hair and eyes on, every view, before anything is shown (`dev/scenarios/hq-close.js`);
+  a round ends with a verdict and no caveats; a model is one form, never a part at a time (`docs/guide/models-from-sheets.md`).
 
 ## Found by the sweep (2026-10-05, docs/archive/AUDIT_2026-10-05.md)
 
