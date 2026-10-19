@@ -173,3 +173,4 @@ can judge is feel and taste: that is the user's, through options they pick from.
 | Questions, research, feedback, what to play | `docs/QUESTIONS.md`, `docs/RESEARCH.md`, `docs/FEEDBACK.md`, `docs/TO_TEST.md` |
 | The story | `Storyboard.md` (the one living storyboard), `docs/STORY.md`, `docs/LORE.md`, `docs/PROJECT0.md`, `docs/TIMELINE.md` |
 | Writing music (scores in code, sampled and synthesized; set up a new machine with `bash dev/music/setup.sh`) | `docs/guide/music.md`, `dev/music/` |
+| A head, a body or an enemy from the user's reference sheets (the method behind the approved heads, the judging loop at 0.7 m) | `docs/guide/models-from-sheets.md` |
