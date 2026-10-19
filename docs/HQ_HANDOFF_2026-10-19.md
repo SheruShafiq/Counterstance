@@ -13,6 +13,11 @@ When HQ is back it reads this file, the FEEDBACK rows and git, and takes over ag
   stalled. Nobody else edits dress.js meanwhile. Codex lands only through `node dev/tools/safe-commit.mjs --msg <file> --check --push <paths>`.
 - **Claude Work sessions own everything else**: `js/veemove.js`, `js/rig.js`, `js/moves.js` (Vee's locomotion), `js/fx.js` (the FX pass),
   `js/embodied.js` and `js/bodies.js` (the victim's side of a hit), the docs.
+- **Known blocker (2026-10-19, late):** the heads session deleted dev/refs/heads/2026-10-19_rebuilt_* on disk without committing, and
+  safe-commit's resync then fails for everyone ("can't check out 15 committed LFS head images missing on disk"). The fix is to land that
+  deletion (the heads cleanup commit, with the deleted paths named) or to put the files back from HEAD (`git show HEAD:<path> > <path>`);
+  Vee's eight-state pass sits on disk ready, its check passed, waiting only on that (js/veemove.js, js/moves.js, BOARD.md, TO_TEST.md,
+  FEEDBACK.md FB-1003 to 1005, dev/refs/eye/2026-10-19_eight_*.png, the fingerprint golden).
 - One writer per file set, always. A shared doc (FEEDBACK.md, BOARD.md, TO_TEST.md) is committed as `<path>=<file>`: HEAD's copy plus
   your lines (AGENTS §4.7). The next free feedback id is FB-1009.
 
