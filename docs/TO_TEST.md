@@ -4,22 +4,16 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
-## The heads, from your sheets (2026-10-18; CS-208, FB-976, FB-978)
+## The sheet heads, revised as complete characters (2026-10-19; CS-208)
 
-You: "I asked an image gen model to create a reference sheet for both Vee and Clyde's face shape that I want", then of the first build:
-"Those heads look godawful. My god, did you not review them from every angle?" You were right: I had matched outlines, not the head; in
-clay Clyde's was a slab with a flat front and Vee's a wedge. Rebuilt from the sections: at every height an oval, as your detail sheets' top
-and bottom views draw it; then as the hull of your sheets' silhouettes (right outlines, no planes inside); now sculpted the way such a
-head is made, from a dozen primitives joined smoothly and tuned to your face sheet's three views (it governs the shape; the detail sheet
-the features): a skull, a face, a brow over the eyes, the eyes' sockets, the cheek planes converging to the chin (Vee's a fine point,
-Clyde's squared), the jaw's underside climbing from the chin, the nape narrowing into the neck, the whole head set back over the neck. Pause → **Try options → Vee → Her head** and **Clyde → His head**
-(localhost): Today's (the default, untouched) or **The sheet**. The horns are a separate option, not built yet.
-In the game at 2 m from the game's camera, the eyes on, with the hair, without and with the horns, front, 3/4, profile and back beside the
-play camera: the top rows of the two eight-view sheets below (2026-10-18, after your 2 m photos: the grid four times finer, Vee's skull drawn
-in behind and her beak softened, Clyde's face one plane from brow to chin, the horns round cones).
-Your detail sheet's eight views with the game's head outlined over each, then the game's head in clay and as a silhouette, the same views:
-**dev/refs/heads/2026-10-18_vee_head_eight_views.png**, **2026-10-18_clyde_head_eight_views.png**.
-- [ ] **The sheet or today's, for each?** Also from the play camera and with the hair on.
+Localhost → pause → **Try options → Vee/Clyde → Her/His head → The sheet**; **Both → Eyes → The films’**.
+Vee’s chin is rounded, her eyes follow the face and her temple locks sit behind their outer corners. Clyde has a broader jaw,
+a lower crown and roots that merge into the scalp; his approved trailing hair points remain. The almond eyes rotate cleanly
+instead of bending into hooks. Both keep the existing expressions, gaze, blink and distance readability.
+
+Codex’s judgment after iterating: I would ship these heads. Reviewed twelve close angles with hair and eyes on, eight clay/silhouette
+views, idle/run/jump, expressions, 2 m distance and real AI hits. Evidence: `dev/refs/heads/2026-10-19-rebuild/README.md`.
+Today’s remains the default, and HQ’s separate Rebuilt option is unchanged. The remaining choice is which look you prefer.
 
 ## The heads, rebuilt: a third option (2026-10-19; CS-208, FB-984, FB-985)
 

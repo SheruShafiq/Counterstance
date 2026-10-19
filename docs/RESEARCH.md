@@ -2,6 +2,18 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Head sheets: surface, hair and eyes together (2026-10-19, CS-208)
+
+Revisited the supplied [Vee face sheet](../dev/refs/heads/2026-10-18_user_vee_face_sheet.jpg),
+[Clyde face sheet](../dev/refs/heads/2026-10-18_user_clyde_face_sheet.jpg), and their
+[head detail](../dev/refs/bodies/2026-10-18_user_vee_head_and_upper_body_detail.webp)
+[sheets](../dev/refs/bodies/2026-10-18_user_clyde_head_and_upper_body_detail.webp) directly.
+The useful rules are a continuous forehead/cheek/jaw surface, a rounded chin (broader for Clyde), shallow eye recesses and an almond
+turned upward at its outer corner. A narrow brow shelf, isolated chin mass or curved eyelid slope exaggerates features the sheets keep
+quiet. Hair must be fitted and judged with the face: Vee’s locks cannot hide the outer eye, and Clyde’s crown must flow from its roots.
+The rejected horns stay excluded. These generated sheets differ between views; they guide the form, not an exact 3D reconstruction.
+Result and visual evidence: `dev/refs/heads/2026-10-19-rebuild/README.md`.
+
 ## Jhanzou's Combat Gods, the north star (2026-10-17, CS-238, CS-222, CS-020)
 
 The user, 2026-10-17: "I have one of the most valuable set of references to learn from and if our game and look feel and sound anything
