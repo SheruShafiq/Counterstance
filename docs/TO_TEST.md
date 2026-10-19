@@ -21,6 +21,21 @@ Your detail sheet's eight views with the game's head outlined over each, then th
 **dev/refs/heads/2026-10-18_vee_head_eight_views.png**, **2026-10-18_clyde_head_eight_views.png**.
 - [ ] **The sheet or today's, for each?** Also from the play camera and with the hair on.
 
+## The heads, rebuilt: a third option (2026-10-19; CS-208, FB-984, FB-985)
+
+You, of the sheet heads: Vee "slightly better, but it still doesn't look great ... the eyes not sitting right or some parts being too pointy
+or too slim"; Clyde "just godawful. It doesn't feel like you account for the hair and eyes at all... or the overall look ... honestly decide
+is this a character good looking enough for us to ship". So a third head, built the other way round: the envelope first, read off your
+face sheets' own outlines row by row (at every height the half-width from the front, the face's front and the skull's back from the
+profile, each row's front and back with their own squareness: a round skull, a jaw with corners), then the features sculpted onto it and
+judged with the hair and the eyes on, at 0.7 m, in every view: a brow over the eyes, the eyes set in shallow sockets and turned up at the
+outer corner as your eye panels draw them, cheekbones under their outer corners, Vee's nose and soft chin, Clyde's heavy brow, median
+crease, square jaw and short lower face; Clyde's slicked-back cut refitted to it with the hairline buried (every lock rising out of the
+scalp, the lift coming on over the crown). Pause → **Try options → Vee → Her head → Rebuilt** and **Clyde → His head → Rebuilt** (localhost).
+My own verdict, as you asked: I would ship both. The three heads side by side at 0.7 m, hair and eyes on: **dev/refs/heads/2026-10-19_rebuilt_hq_close_vee.png**,
+**_clyde.png**; at 2 m and from the play camera: 2026-10-19_rebuilt_2m_*.png.
+- [ ] **Rebuilt, the sheet or today's, for each?** Up close, from the play camera, and in a fight (the eyes' expressions are the same system).
+
 ## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
 
 On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched).
