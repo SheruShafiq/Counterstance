@@ -9,7 +9,7 @@ SHEET = {'vee': 'dev/refs/bodies/2026-10-18_user_vee_head_and_upper_body_detail.
 # front, left side, back, right side, 3/4 front, 3/4 back, top (the face down), bottom (the chin up)
 HEAD = {'vee': [(120, 252, 57, 155), (130, 227, 215, 310), (122, 252, 410, 485), (130, 227, 585, 680), (115, 247, 740, 850), (115, 247, 920, 1020), (112, 285, 1127, 1240), (67, 230, 1337, 1437)],
         'clyde': [(120, 242, 52, 140), (122, 240, 225, 322), (117, 242, 417, 502), (122, 240, 597, 687), (120, 235, 782, 880), (122, 235, 970, 1062), (100, 252, 1150, 1262), (102, 232, 1350, 1427)]}
-sh = cv2.imread(SHEET[hero]); res = json.load(open(js)); res = res.get('result', res); g = cv2.imread(f'dev/shots/head8_{hero}_S.png'); C = 300
+sh = cv2.imread(SHEET[hero]); res = json.load(open(js)); res = res.get('result', res); g = cv2.imread(f'dev/shots/head8_{hero}.png'); C = 300  # (one head since 2026-10-19)
 top, clay, sil = [], [], []
 for i, (t, b, l, r) in enumerate(HEAD[hero]):
   v = res['views'][i]; cell = g[300:600, i * 300:(i + 1) * 300]; k = (b - t) / (v['bottom'] - v['top'])

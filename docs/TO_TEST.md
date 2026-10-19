@@ -4,6 +4,19 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The head's join to the neck, at high zoom (2026-10-19; CS-208, FB-994)
+
+You: "the head doesn't quite connect to the body quite right, maybe the neck doesn't match?? Idk." Shot at 0.4 m aimed at the chin, the neck
+and the trapezius (dev/scenarios/neck-join.js) and the necks measured against your face sheets' profiles (dev/tools/neck-compare.py), it was
+two things, neither the head itself (unchanged by a vertex): the head's material was the skin tone's, so its edge drew itself in a warm tan
+line against the suit's white-grey rim, a mask's edge on a collar; and Vee's neck stood 0.17 of a head forward of your sheet's and 0.13
+shallower, its back a step inside the skull's, so the skull hung over it as a bowl's rim and the neck read as a stalk from the side.
+Now the head wears the suit's colour (its rim the body's), Vee's nape fills out under her skull and ramps into the trapezius, her throat
+just behind the chin as the sheet's (front 0.31 of a head against the sheet's 0.29, back 0.54 against 0.56 to 0.59, width 0.39 against
+0.37), and Clyde's column between the jaw and the trapezius is less starved (0.75 of its width above 9 cm where it was 0.55). At 0.4 m:
+dev/refs/heads/2026-10-19_neck_join_vee.png, _clyde.png.
+- [ ] **Zoom in on the join again**, both heroes, from the side and from behind: does the head sit on the neck now?
+
 ## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
 
 On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched).
