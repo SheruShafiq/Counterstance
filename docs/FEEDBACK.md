@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-19, late (chat to the stand-in HQ): Clyde's parries, heavier and varied (CS-222)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1019 | "A small thing I was thinking about maybe Clyde's parry should have different sound than Vee's parry. Considering it's a much more heavier parry than Vee's elegant sword deflection work. His is heavy and brutish. Similarly, I really want him to have varried parrying, parry some hits with his legs, others with arm, some with his hand, some with his knees. Kick some hits away, punch or elbow the orhers down, stuff like that." | **talking** (CS-222): HQ's read: the limbs exist (Limbs.clip/heavy in clyde.js: the knife-hand four ways, the forearm high/mid/low, a kick at the shins, the knee and elbow against bosses and heavy blows, the sole, a big kick and the whole arm against brutes) and his sound already has no blade shing and a layer per limb (FB-380, settled: "the same mechanic but with the style, personality and weight of his own"); but an ordinary fight's blows come light and at chest height, so nearly every parry is the knife-hand, and the ring (-6.8 dB peak) sits 3 to 5 dB over his limb's sound, so it reads as Vee's. Two questions put to the user: the ring kept as the signature under his impact, or a sound of his own; the limb picked by the blow and his motion, or mixed on purpose |
+
 ## 2026-10-19 (chat): the complete heads, judged together (CS-208)
 
 | # | Feedback | Status |
