@@ -4,32 +4,6 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
-## The sheet heads, revised as complete characters (2026-10-19; CS-208)
-
-Localhost → pause → **Try options → Vee/Clyde → Her/His head → The sheet**; **Both → Eyes → The films’**.
-Vee’s chin is rounded, her eyes follow the face and her temple locks sit behind their outer corners. Clyde has a broader jaw,
-a lower crown and roots that merge into the scalp; his approved trailing hair points remain. The almond eyes rotate cleanly
-instead of bending into hooks. Both keep the existing expressions, gaze, blink and distance readability.
-
-Codex’s judgment after iterating: I would ship these heads. Reviewed twelve close angles with hair and eyes on, eight clay/silhouette
-views, idle/run/jump, expressions, 2 m distance and real AI hits. Evidence: `dev/refs/heads/2026-10-19-rebuild/README.md`.
-Today’s remains the default, and HQ’s separate Rebuilt option is unchanged. The remaining choice is which look you prefer.
-
-## The heads, rebuilt: a third option (2026-10-19; CS-208, FB-984, FB-985)
-
-You, of the sheet heads: Vee "slightly better, but it still doesn't look great ... the eyes not sitting right or some parts being too pointy
-or too slim"; Clyde "just godawful. It doesn't feel like you account for the hair and eyes at all... or the overall look ... honestly decide
-is this a character good looking enough for us to ship". So a third head, built the other way round: the envelope first, read off your
-face sheets' own outlines row by row (at every height the half-width from the front, the face's front and the skull's back from the
-profile, each row's front and back with their own squareness: a round skull, a jaw with corners), then the features sculpted onto it and
-judged with the hair and the eyes on, at 0.7 m, in every view: a brow over the eyes, the eyes set in shallow sockets and turned up at the
-outer corner as your eye panels draw them, cheekbones under their outer corners, Vee's nose and soft chin, Clyde's heavy brow, median
-crease, square jaw and short lower face; Clyde's slicked-back cut refitted to it with the hairline buried (every lock rising out of the
-scalp, the lift coming on over the crown). Pause → **Try options → Vee → Her head → Rebuilt** and **Clyde → His head → Rebuilt** (localhost).
-My own verdict, as you asked: I would ship both. The three heads side by side at 0.7 m, hair and eyes on: **dev/refs/heads/2026-10-19_rebuilt_hq_close_vee.png**,
-**_clyde.png**; at 2 m and from the play camera: 2026-10-19_rebuilt_2m_*.png.
-- [ ] **Rebuilt, the sheet or today's, for each?** Up close, from the play camera, and in a fight (the eyes' expressions are the same system).
-
 ## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
 
 On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched).
@@ -239,12 +213,3 @@ On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, s
 
 On localhost, Settings → **Story prologue** on (off until the first half hour is whole), then New Game, solo. It is watched, not played (FB-681): Esc skips the whole of it.
 - [ ] **The descent and the montage:** the title's lens punch, the fall through Pod Row's glass, the mothers as shadows on curtains, then birth to the wedding as one cutscene the length of Juvenile Affection (the wedding on its lift at 0:47). Work in progress: CS-030 says what comes next.
-
-### 2026-10-19: Codex head refinement (CS-208, FB-983)
-
-On localhost, pause → Try options → Vee → **Her head** / Clyde → **His head** → **The sheet**; Both → **Eyes** → the films' eyes.
-Smoother brow transitions, Clyde's wider lower jaw and eyes fitted onto the face. The original head remains “Today's”.
-Before/after and eight-angle clay sheets: `dev/refs/heads/2026-10-19-codex/README.md`.
-Script-checked: the eyes stay on the skin at near/far distances; expressions, ordinary idle/run/jump, and real AI hits on both heroes.
-- [ ] Does Clyde's face now read closer to the sheet, with his hair on? Does Vee keep the improvement you liked?
-Unfinished: Clyde's hairline and rear jaw/neck contour still differ from the sheet. Physical iPhone performance not measured.

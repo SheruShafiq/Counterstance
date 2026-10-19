@@ -325,6 +325,9 @@ function squareJaw(g, R, rows, long) {
   }
   g.computeVertexNormals(); return g;
 }
+// The heads (CS-208): The sheet, the one head of both heroes since 2026-10-19, the user's pick from three ("Oh my god it's perfect ... it's
+// perfect, I LOVE IT! FINALLY! OH MY GOD"): Codex's rebuild of the complete sheet heads with fitted hair and almond eyes (f51614c). Today's
+// head (its option, its jaw ridge, its ears) and the Rebuilt option (head.js) went with the pick, 2026-10-19; nothing here changed by a value.
 // The sheet heads (CS-208, 2026-10-19): the user asked to judge the entire head, hair and eyes from close angles.
 // Keep one continuous forehead/cheek/jaw envelope, a rounded chin and a skull the hair can fit. Head units: crown +1, chin -1.
 // Eye: opening, angle, width, reserved, vertical offset, outward offset. Vee keeps the approved eight-head body proportion.
@@ -352,8 +355,8 @@ function headSection(S, y, k) {
 }
 // the field's pieces: smooth minimum and maximum (k their blend's width), an ellipsoid's distance (approximate, good near its surface), a
 // rounded box's, a capsule's
-// the heads' sheen (ShadowShader uSheen): how bright the soft highlight that shows the head's planes is; on localhost while it is to try
-const HEAD_SHEEN = 0.08;
+// the heads' sheen (ShadowShader uSheen): how bright the soft highlight that shows the head's planes is
+const HEAD_SHEEN = 0.08; // (production too since the pick, 2026-10-19: the user saw it on)
 const sminK = (a, b, k) => { const h = clamp(0.5 + 0.5 * (b - a) / k, 0, 1); return lerp(b, a, h) - k * h * (1 - h); };
 const smaxK = (a, b, k) => -sminK(-a, -b, k);
 const sdEll = (x, y, z, c, r) => { const X = (x - c[0]) / r[0], Y = (y - c[1]) / r[1], Z = (z - c[2]) / r[2], k0 = Math.sqrt(X * X + Y * Y + Z * Z), k1 = Math.sqrt(X * X / (r[0] * r[0]) + Y * Y / (r[1] * r[1]) + Z * Z / (r[2] * r[2])); return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(r[0], r[1], r[2]); };
@@ -361,7 +364,6 @@ const sdCap = (x, y, z, a, b, r) => { const px = x - a[0], py = y - a[1], pz = z
 const sdBox = (x, y, z, c, h, rr) => { const qx = Math.abs(x - c[0]) - h[0] + rr, qy = Math.abs(y - c[1]) - h[1] + rr, qz = Math.abs(z - c[2]) - h[2] + rr; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - rr; };
 // the head's field at a point (head units)
 function headField(H, x, y, z) {
-  if (H.rebuilt) return rebuiltField(H, x, y, z); // (the Rebuilt head, head.js: its own table and field)
   const S = H.sections, yy = clamp(y, -1, 1), w = headSection(S, yy, 1), bridge = 0.045 * Math.exp(-((x / 0.14) ** 2) - (((y + 0.17) / 0.25) ** 2)), socket = 0.025 * Math.exp(-(((Math.abs(x) - 0.31) / 0.18) ** 2) - (((y - 0.03) / 0.15) ** 2));
   const front = headSection(S, yy, 2) + bridge - socket, back = headSection(S, yy, 3), mid = (front + back) * 0.5, deep = (front - back) * 0.5, power = 2 + 0.35 * (1 - sstep(0.2, 0.8, yy));
   return Math.max(Math.abs(y) - 1, (Math.pow(Math.pow(Math.abs(x) / w, power) + Math.pow(Math.abs(z - mid) / deep, power), 1 / power) - 1) * Math.min(w, deep));
@@ -404,7 +406,7 @@ function sheetHead(R, H, box, hS) {
 }
 // 2026-10-19: the sheet eyes are light on the face, not flat lenses hovering over it. Reuse the face's triangles and offset 0.2 mm.
 // Keep a patch large enough for the existing distance/gaze cheats; only its shader moves, never its surface away from the skin.
-function headEyePatch(head, cx, cy, hw, span, anchor, rot = 0) { // (rot: the almond turned about its centre, the outer corner up; the Rebuilt head)
+function headEyePatch(head, cx, cy, hw, span, anchor) {
   const P = head.attributes.position, N = head.attributes.normal, ids = head.index.array, out = [], uv = [], norm = [], ix = [], used = new Map();
   const pad = hw * span * 1.8;
   for (let q = 0; q < ids.length; q += 3) {
@@ -413,7 +415,7 @@ function headEyePatch(head, cx, cy, hw, span, anchor, rot = 0) { // (rot: the al
     for (const i of [a, b, c]) {
       if (used.has(i)) { ix.push(used.get(i)); continue; } const k = out.length / 3; used.set(i, k); ix.push(k);
       out.push(P.getX(i) + N.getX(i) * 0.0002 - anchor.x, P.getY(i) + N.getY(i) * 0.0002 - anchor.y, P.getZ(i) + N.getZ(i) * 0.0002 - anchor.z);
-      norm.push(N.getX(i), N.getY(i), N.getZ(i)); { const ux = P.getX(i) - cx, uy = P.getY(i) - cy, cr = Math.cos(rot), sr = Math.sin(rot); uv.push(0.5 + (ux * cr + uy * sr) / (2 * hw * span), 0.5 + (uy * cr - ux * sr) / (2 * hw * span)); }
+      norm.push(N.getX(i), N.getY(i), N.getZ(i)); uv.push(0.5 + (P.getX(i) - cx) / (2 * hw * span), 0.5 + (P.getY(i) - cy) / (2 * hw * span));
     }
   }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(out, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
@@ -552,19 +554,6 @@ HAIR.clydeF = (() => { const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r], 
   return out; })();
 // the cap under Clyde's clumps: [how far its line comes down, how far it stands off the skull]
 const CLYDE_CAP = [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)];
-// the jaw's line (Clyde's ridge, 2026-10-06; the user: "What if we give the chin some kind outline?"): on each column of
-// the head's sphere, where its surface turns from facing out to facing down, the front 200 degrees, ear to ear under the chin
-function jawLine(g, W = 49, H = 37) {
-  const p = g.attributes.position, n = g.attributes.normal, pts = [], a = new V3(), b = new V3();
-  for (let j = 0; j < W - 1; j++) {
-    for (let i = (H >> 1) + 1; i < H - 1; i++) {
-      const k = i * W + j, k0 = k - W, y0 = n.getY(k0), y1 = n.getY(k); if (y1 > -0.5) continue;
-      const f = clamp((y0 + 0.5) / Math.max(1e-4, y0 - y1), 0, 1); a.fromBufferAttribute(p, k0).lerp(b.fromBufferAttribute(p, k), f);
-      const az = Math.atan2(a.x, a.z); if (Math.abs(az) < 1.75) pts.push([az, a.clone()]); break;
-    }
-  }
-  return pts.sort((u, v) => u[0] - v[0]).map((q) => q[1]);
-}
 
 // ── the heroes ──
 // The torso's shape, bottom (the crotch, v below 0) to the neck (v 1): [v, half-width, front depth, back depth, bust, glutes]
@@ -639,7 +628,7 @@ const CLYDE_BODIES = {
     // (2026-10-06, night, the user: "The jaw needs imrpvoement on both characters"; in clay: a boot from the side, the chin jutting with a
     // hard corner under it and the jaw's underside a flat shelf back to the neck; a V from the front. Now a man's chin, broad and a little
     // square, rounding under (the lift eased in behind it, the rows' 7th column), then the jawline climbing to the neck; the jaw's angle
-    // wide (0.68 at 0.74) and squarer there (ex 0.9); the lower face a touch shorter (long 0.1 → 0.07). dev/scenarios/jaw-lab.js)
+    // wide (0.68 at 0.74) and squarer there (ex 0.9); the lower face a touch shorter (long 0.1 → 0.07); the jaw lab that shaped it went with the old head, 2026-10-19)
     face: [[0.15, 0.99, 0.99, 0.99, 1, 0, 0], [0.25, 0.97, 0.97, 0.97, 1, 0, 0], [0.35, 0.94, 0.94, 0.95, 1, 0, 0], [0.5, 0.88, 0.9, 0.86, 0.96, 0.02, 0], [0.62, 0.8, 0.87, 0.72, 0.92, 0.12, 0], [0.74, 0.68, 0.84, 0.5, 0.9, 0.3, 0.3], [0.84, 0.54, 0.8, 0.3, 0.92, 0.48, 0.6], [0.92, 0.38, 0.75, 0.12, 0.95, 0.55, 1], [0.97, 0.26, 0.66, 0.03, 0.98, 0.6, 1], [1, 0.16, 0.54, 0, 1, 0.66, 1]],
     // (round 2: the yoke and the neck its own data too, rows [dz, half-width, front, back, bust, glutes, reach, edge], dz metres above the
     // neck joint (the neck's rows set 1.5 cm higher when the torso gave the neck 1.5 cm, so they stay with the head):
@@ -1350,7 +1339,7 @@ const VEE_NECK = 0.84;
 // (2026-10-06, night, the user: "The jaw needs imrpvoement on both characters"; in clay her jaw's underside was a flat shelf back to the
 // neck, the chin a corner in front of it, a boot from the side. Now the underside climbs from the chin at once, ~20° steepening to ~40°
 // toward the neck (tilt up to 0.86, behind the chin), the chin smaller and under the face (front 0.84 → 0.77 at the jaw), as the
-// references' female heads: a long smooth V to a fine point, the jawline rising to behind the ear. dev/scenarios/jaw-lab.js)
+// references' female heads: a long smooth V to a fine point, the jawline rising to behind the ear)
 const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0], [0.35, 0.92, 0.94, 0.94, 1, 0], [0.5, 0.84, 0.89, 0.84, 0.97, 0.03], [0.62, 0.73, 0.86, 0.68, 0.95, 0.16],
   [0.74, 0.58, 0.82, 0.46, 0.96, 0.36], [0.84, 0.44, 0.77, 0.26, 0.98, 0.56], [0.92, 0.3, 0.69, 0.1, 1, 0.72], [0.97, 0.19, 0.57, 0.02, 1, 0.82], [1, 0.09, 0.42, 0, 1, 0.86]];
 // her bust and glutes in the suit as shapes, not lobes (2026-10-06, night; the user: "the butt and boobs on Vee are not quite right yet";
@@ -1366,7 +1355,7 @@ const VEE_FACE = [[0.15, 0.99, 0.99, 0.99, 1, 0], [0.25, 0.965, 0.97, 0.97, 1, 0
 // (round 1, against the design sheets in dev/scenarios/torso-lab.js: the bust's lower curve fuller and rounder, a hemisphere from the side
 // where it was a cone; the glutes where they were, out of a hollowed small of the back, the cleft a little clearer)
 const VEE_FORM = { bust: { v: 0.6, d: 0.07, lo: 0.17, hi: 0.25, apart: 0.62, wide: 0.55, fill: 0.45, pow: 0.8, top: 1 }, glutes: { v: -0.06, d: 0.03, lo: 0.16, hi: 0.3, apart: 0.46, wide: 0.56, fill: 0.24, pow: 1, top: 1 }, lumbar: [0.018, 0.22, 0.1], thigh: [0.11, 0.15] };
-// her head in the suit, in one place (the jaw lab, dev/scenarios/jaw-lab.js, reshapes it live)
+// her head in the suit, in one place (the old head's shape; since 2026-10-19 only the measuring stick for the sheet head's size)
 // (neck: her neck's girth against the build's; flare: how much wider its foot is, and over what share of it; top: how much wider under
 // the jaw)
 // (2026-10-06, night: a pole under the jaw in clay, 6 cm across with a turtleneck's block at its foot; the user, watching: "the biggest
@@ -1457,10 +1446,11 @@ const SUIT_WHITE = { vee: '#ffeedd', clyde: '#d8e8ff' }, SUIT_CORE_V = { vee: 0.
 // it looks even more bizzare": fabric presses soft glutes, so dressed, hers are a third shallower, their fullness a little higher, spread
 // wider round her and the hollow between them closed; the bare suit keeps VEE_FORM's, as approved)
 const VEE_DRESSED = { glutes: { d: 0.02, v: -0.045, wide: 0.64, fill: 0.5 } };
-// her neck's girth: today's, or the sheet's (HEAD_SHEET.vee.girth: the sheet's neck is 0.53 of her head's width, today's 0.68, so a head
-// on a pillar beside it); the skin is cached by it
-const vNeck = () => (typeof Variant !== 'undefined' && Variant.is('veeHead', 'S')) ? HEAD_SHEET.vee.girth : (typeof Variant !== 'undefined' && Variant.is('veeHead', 'R')) ? HEAD_R.vee.girth : VEE_HEAD.neck;
-const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, neck: 1.22, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.05 };
+// her neck's girth, the sheet's (HEAD_SHEET.vee.girth: the sheet's neck is 0.53 of her head's width, the old head's 0.68, so a head on a
+// pillar beside it); the skin is cached by it
+const vNeck = () => HEAD_SHEET.vee.girth;
+// (jaw, long, chin, face: the old head's shape, headGeometry; since the pick only the measuring stick for the sheet head's size)
+const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.05 };
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
   const R = b.r, he = who === 'clyde';
@@ -1555,7 +1545,7 @@ function suitShape(who, b, look) {
     // (the sheet's head, Try options → His head → The sheet: his neck slimmed to 0.8 above the trapezius, eased in from 3 to 8 cm above the
     // neck joint: at 14 cm it was wider than the sheet's narrower jaw; the sheet's neck is 0.79 of his head. Above 9 cm the rows, inside his
     // head, drawn in by up to half: their top stood out round the narrower jaw as a flange. The trapezius as approved)
-    const yoke = !look.yoke ? null : (typeof Variant !== 'undefined' && (Variant.is('clydeHead', 'S') || Variant.is('clydeHead', 'R'))) ? look.yoke.map((r) => { const k = lerp(1, (Variant.is('clydeHead', 'R') ? HEAD_R : HEAD_SHEET).clyde.girth, sstep(0.03, 0.08, r[0])) * lerp(1, 0.55, sstep(0.09, 0.2, r[0])), kd = lerp(1, 0.9, sstep(0.03, 0.08, r[0])) * lerp(1, 0.6, sstep(0.09, 0.2, r[0])); return [r[0], r[1] * k, r[2] * kd, r[3] * kd, ...r.slice(4)]; }) : look.yoke;
+    const yoke = !look.yoke ? null : look.yoke.map((r) => { const k = lerp(1, HEAD_SHEET.clyde.girth, sstep(0.03, 0.08, r[0])) * lerp(1, 0.55, sstep(0.09, 0.2, r[0])), kd = lerp(1, 0.9, sstep(0.03, 0.08, r[0])) * lerp(1, 0.6, sstep(0.09, 0.2, r[0])); return [r[0], r[1] * k, r[2] * kd, r[3] * kd, ...r.slice(4)]; });
     if (own && yoke) { torsoRows = [...below, ...yoke.map((r) => [vz(r[0]), ...r.slice(1)])]; vSkin = vTop; vTop = torsoRows[torsoRows.length - 1][0]; neckIn = true; } }
   const row = [0, 0, 0, 0]; let rowR = null, rowU = NaN;
   // (the row at u kept from the last call: the same for every θ round a ring)
@@ -1637,7 +1627,7 @@ class HeroFigure extends Figure {
     const loft = (R, S, mat, closed = true) => { const l = new Loft(R, S, mat, closed); D.add(l.mesh); this.lofts.push(l); return l; };
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
-    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); if (typeof DEV_HOST !== 'undefined' && DEV_HOST) { this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.4; } // (the hair too, much less: unlit beside the sheened skin, its edge was a dark band round the head; at 0.8 of the skin's it read as glossy plastic, a helmet) // (the heads' sheen: on localhost until the user has seen it, both heads alike)
+    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.4; // (the hair too, much less: unlit beside the sheened skin, its edge was a dark band round the head; at 0.8 of the skin's it read as glossy plastic, a helmet)
     // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
     const isC = L === DRESS.clyde;
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
@@ -1645,37 +1635,25 @@ class HeroFigure extends Figure {
     // narrower and finer than his: the chin small and a little forward, the jaw's underside rising from it toward the ear)
     const veeSuit = !isC, HD = veeSuit ? VEE_HEAD : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = vNeck();
     this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
-    // (the sheet's head, Try options → the head → The sheet: today's crown and chin kept, the solid from HEAD_SHEET; sheetHead)
-    const sheet = (Variant.is(isC ? 'clydeHead' : 'veeHead', 'S') && HEAD_SHEET[isC ? 'clyde' : 'vee']) || (Variant.is(isC ? 'clydeHead' : 'veeHead', 'R') && HEAD_R[isC ? 'clyde' : 'vee']); this.headT = sheet || null; // (headT: the table the head is built from; the Rebuilt head's is head.js's)
-    const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1]; // (today's crown and chin: the sheet's head keeps them)
-    // (size: the sheet head scaled about its chin, which stays where today's is, so the neck still meets it; HEAD_SHEET's size)
-    if (sheet) { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
-      this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy1, L1], this.headS); this.sheetHead = true;
-      if (sheet.eyeAt) this.eyeAt = [sheet.eyeAt[0] * R0 / ext[0], (cy1 + sheet.eyeAt[1] * L1) / this.headS[1]]; } // (the Rebuilt head places its eyes itself, in head units)
-    // (his chin's line, a ridge: dark, only the rim finds it. The user picked it from three, 2026-10-06: "Ears on, ridge on"; the lit line
-    // and none went with the option)
-    // (not on the sheet's head: along its jaw it ran as a mask's rim, the sheet has none)
-    if (isC && !this.sheetHead) { const pts = jawLine(this.headM.geometry); if (pts.length > 4) { const j = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, 0.0024, 5, false), T(L.skin, { rimK: 1.6 })); j.frustumCulled = false; this.headM.add(j); this.jawM = j; } }
-    // (his suit's head, with a face of its own: the ears sunk nearly flush, 2026-10-06, round 2: they stood 3-5 mm out where the head meets
-    // the neck, the reference has none, and the long jaw keeps the head from reading as an egg)
-    if (!this.sheetHead) { const eg = new THREE.SphereGeometry(1, 12, 9), R0 = b.headR, mE = T(L.skin, { rimK: 0.3 }), fl = L.face ? 1 : 0; for (const sd of [1, -1]) { const e = new THREE.Mesh(eg, mE); e.scale.set(R0 * (fl ? 0.07 : 0.09), R0 * 0.27, R0 * 0.19); e.position.set(sd * R0 * (fl ? 0.915 : 0.93), -R0 * 0.1, -R0 * 0.08); e.rotation.y = -sd * 0.22; e.frustumCulled = false; this.headM.add(e); } } // the ears, small and close, a quiet edge (a head without them reads as an egg; bigger, they glowed like headphones)
+    // (the head: The sheet (HEAD_SHEET, sheetHead), the one head since the user's pick of 2026-10-19; the old head's geometry above is kept
+    // only as the measuring stick: the sheet head is scaled about its chin to the old head's crown and chin, so the neck meets it where it always did)
+    const sheet = HEAD_SHEET[isC ? 'clyde' : 'vee'];
+    const bb = new THREE.Box3().setFromBufferAttribute(this.headM.geometry.attributes.position), L0 = (bb.max.y - bb.min.y) / 2 * this.headS[1], cy = (bb.max.y + bb.min.y) / 2 * this.headS[1]; // (the old head's crown and chin: the sheet's head keeps them)
+    // (size: the sheet head scaled about its chin, which stays where the old head's is, so the neck still meets it; HEAD_SHEET's size)
+    { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
+      this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy1, L1], this.headS); }
     if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps (in the suit, on her skull, as Clyde's new cuts)
       // (a style's cap: [off the skull, more behind], VEE_HAIR's `cap`; the blade tail's thin and tight, 2026-10-06, night: hair drawn up to
       // a high tie lies flat, and the old 6% behind, for hair hanging down, stood off her nape as a bowl's rim)
       const st0 = veeSuit ? VEE_HAIR.blade : null, cap = (st0 && st0.cap) || [0.02, 0.04];
-      this.skullFit = true; this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => cap[0] + cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th), skullAt(this.headM.geometry)), this.mHair);
-    } else { // Clyde: tight at the sides under the clumps
-      if (this.sheetHead) { const CP = (sheet && sheet.cap) || CLYDE_CAP; this.skullFit = true; this.hairM = mesh(hairGeometry(b.headR, CP[0], CP[1], skullAt(this.headM.geometry)), this.mHair); } // (on the sheet's skull, as Vee's cut is on hers)
-      else this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1]), this.mHair);
-    }
+      this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => cap[0] + cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th), skullAt(this.headM.geometry)), this.mHair);
+    } else this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1], skullAt(this.headM.geometry)), this.mHair); // Clyde: tight at the sides under the clumps, on his skull as Vee's cut is on hers
     this.hairStyle = veeSuit ? VEE_HAIR.blade : null;
-    if (veeSuit && sheet && sheet.sections) this.hairStyle = { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) };
+    if (veeSuit) this.hairStyle = { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) };
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
-    let clumps = L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF;
-    if (sheet && sheet.sections) clumps = clumps.map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4, 1, sstep(2.1, 2.9, a))]) });
-    this.hairC = clumpHair(b.headR, clumps, this.skullFit ? skullAt(this.headM.geometry) : null); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
-    if (sheet && sheet.clumps) { this.hairC = clumpHair(b.headR, sheet.clumps, skullAt(this.headM.geometry)); this.clumpM.geometry.dispose(); this.clumpM.geometry = this.hairC.geo; } // (the Rebuilt head's own cut, head.js)
-    if (this.headT && this.headT.sections) {
+    const clumps = (L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF).map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4, 1, sstep(2.1, 2.9, a))]) });
+    this.hairC = clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
+    { // (the cap's roots fade to the scalp's colour, so the hairline is hair growing from skin, not a cap's edge)
       const capMat = T(L.hair, { rimK: 0.45 }); capMat.uniforms.uSheen.value = HEAD_SHEEN * 0.4;
       capMat.vertexShader = 'varying float vHairRoot;\n' + capMat.vertexShader.replace('void main() {', 'void main() { vHairRoot = uv.y;');
       capMat.fragmentShader = 'varying float vHairRoot; uniform vec3 uScalp;\n' + capMat.fragmentShader.replace('vec3 col = mix(uBase, uAlbedo, uHint + uKeep)', 'float root = smoothstep(0.78, 1.0, vHairRoot); vec3 albedo = mix(uAlbedo, uScalp, root); vec3 col = mix(uBase, albedo, uHint + uKeep)').replace('uSheen * (sp +', '(uSheen + root * ' + (HEAD_SHEEN * 0.6).toFixed(4) + ') * (sp +');
@@ -2076,7 +2054,7 @@ class HeroFigure extends Figure {
     _dz.copy(J.faceF); _dx.crossVectors(hu, _dz).normalize(); _dr.crossVectors(_dz, _dx).normalize(); _m4.makeBasis(_dx, _dr, _dz);
     const hq = this._hq2 || (this._hq2 = new THREE.Quaternion()); hq.setFromRotationMatrix(_m4);
     for (const m of [this.headM, this.hairM, this.clumpM]) if (m) { m.position.copy(hc); m.quaternion.copy(hq); }
-    this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); if (this.skullFit) { this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); } else { this.hairM.scale.setScalar(s); this.clumpM.scale.setScalar(s); } // (a cut fitted to the skull wears the head's own scale)
+    this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); // (the cuts, fitted to the skull, wear the head's own scale)
     // the eyes (CS-190, 2026-10-17, the user: "Eyes alone can convey so much!"; RESEARCH "Jhanzou's Combat Gods", standard 12: "the eyes
     // are the only light a body carries", two glints that locate the head in a wide shot). Pause → Try options → Eyes (localhost; A none).
     // Two lit shapes on the shadow head and nothing else on the face, in the hero's white (C: the canon's red in a fight, PROJECT0 §2: the
@@ -2095,7 +2073,7 @@ class HeroFigure extends Figure {
     // fires the glint once; cutscene.js, the talk test)
     { const ek = ent.eyesOn && Variant.get('eyes') === 'A' ? 'B' : Variant.get('eyes'); let E = this.eyes;
       if (ek !== 'A' && !E) {
-        const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = (this.sheetHead && this.headT.eye) || [], ey = this.eyeAt ? this.eyeAt[1] : (0.05 + (EH[4] || 0)) * R, ex = this.eyeAt ? this.eyeAt[0] : (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; and they grow with the camera's distance: below)
+        const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye, ey = (0.05 + (EH[4] || 0)) * R, ex = (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; and they grow with the camera's distance: below)
         const vs = 'uniform float uSize; varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * ' + M.toFixed(2) + ' / uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
         // (a hard edge, the glow inside it, 2026-10-18, HQ at 0.7 m: "hard-edged tilted almonds ... the glow inside the shape, not a blob around it":
         // no halo outside the almond, its body just under the frame's bloom threshold (0.86) so only the white-hot centre blooms, inside the shape;
@@ -2116,10 +2094,9 @@ class HeroFigure extends Figure {
         if (!HeroFigure.starTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.12, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; for (const [a, L] of [[0, 62], [Math.PI / 2, 62], [Math.PI / 4, 30], [-Math.PI / 4, 30]]) { g.save(); g.translate(64, 64); g.rotate(a); g.beginPath(); g.moveTo(-L, 0); g.lineTo(0, -L * 0.06); g.lineTo(L, 0); g.lineTo(0, L * 0.06); g.closePath(); g.fill(); g.restore(); } HeroFigure.starTex = new THREE.CanvasTexture(cv); } // (the glint: a four-point star, the diagonals short)
         E = this.eyes = { g: new THREE.Group(), m: [], st: [], fightK: 0, cur: [0.42, 0, 0, 1.4, 1], expr: 'calm', mm: [], va: new V3(), vb: new V3(), vc: new V3(), gz: [0, 0], gzT: [0, 0], glance: 2, ps: '', shockT: 0, glT: 0, glEye: 0, tk: 0, tr: [], hurtT: 0, hp: undefined, bl: 2 + crand() * 2, bk: 0, red: 0, limp: 0, was: 'calm', col: new THREE.Color(), white: new THREE.Color(SUIT_WHITE[look === DRESS.clyde ? 'clyde' : 'vee']), redC: new THREE.Color('#ff2a1c'), t: 0 };
         for (const sd of [1, -1]) {
-          const i = near(sd * ex), mt = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { uSheet: { value: this.headT && this.headT.sections ? 1 : 0 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
-          // (the original head keeps its lens; the sheet head uses the skin itself so the whole almond follows the cheek in profile)
-          const m = new THREE.Mesh(geo, mt), n = new V3(N.getX(i), N.getY(i), N.getZ(i)).normalize(); m.position.set(P.getX(i), P.getY(i), P.getZ(i)).addScaledVector(n, 0.0025); if (this.sheetHead) { m.position.set(P.getX(i), P.getY(i), P.getZ(i)); m.geometry = headEyePatch(this.headM.geometry, sd * ex, ey, hw, M, m.position, sd * (this.headT.eyeRot || 0) * Math.PI / 180); }
-          else m.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); m.frustumCulled = false; m.renderOrder = 3;
+          const i = near(sd * ex), mt = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+          // (the eye is a patch of the skin itself, so the whole almond follows the cheek in profile; the old head's flat lens went with it)
+          const m = new THREE.Mesh(geo, mt), n = new V3(N.getX(i), N.getY(i), N.getZ(i)).normalize(); m.position.set(P.getX(i), P.getY(i), P.getZ(i)); m.geometry = headEyePatch(this.headM.geometry, sd * ex, ey, hw, M, m.position); m.frustumCulled = false; m.renderOrder = 3;
           const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: HeroFigure.streakTex, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true })); sp.position.copy(m.position).addScaledVector(n, 0.004); sp.renderOrder = 3;
           E.g.add(m, sp); E.m.push(mt); E.st.push(sp); E.mm.push(m);
           // (its trail: a ribbon through the eye's last points, in the world, so it hangs where the head was)
@@ -2128,7 +2105,7 @@ class HeroFigure extends Figure {
           const tm = new THREE.Mesh(tg, new THREE.MeshBasicMaterial({ vertexColors: true, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, side: THREE.DoubleSide })); tm.frustumCulled = false; tm.visible = false; tm.renderOrder = 3; this.dress.add(tm);
           E.tr.push({ m: tm, p: new Float32Array(NT * 3), t: new Float64Array(NT).fill(-9), n: 0, NT });
         }
-        if (this.sheetHead) geo.dispose();
+        geo.dispose();
         E.glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: HeroFigure.starTex, blending: THREE.AdditiveBlending, depthWrite: false, depthTest: false, transparent: true })); E.glint.visible = false; E.glint.renderOrder = 4; E.g.add(E.glint);
         this.headM.add(E.g);
       }
@@ -2160,9 +2137,9 @@ class HeroFigure extends Figure {
         // (about two pixels tall wherever the camera is, and long: a head and a half across at the play camera's distance; quieter up close, where the shapes speak)
         const cd = R.camera.position.distanceTo(hc), ht = Math.max(0.005, cd * 0.0045), len = Math.max(0.16, cd * 0.04) * (0.7 + 0.3 * E.fightK);
         // (anime cheats a size by the shot: past 3 m the shapes grow, to 1.7 times at 9 m, so a face still reads from the play camera)
-        { const g = clamp(cd / 3, 1, 1.7); for (const m of E.g.children) if (!m.isSprite) { m.scale.setScalar(this.sheetHead ? 1 : g); m.material.uniforms.uSize.value = this.sheetHead ? g : 1; } }
+        { const g = clamp(cd / 3, 1, 1.7); for (const m of E.g.children) if (!m.isSprite) { m.scale.setScalar(1); m.material.uniforms.uSize.value = g; } }
         for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
-        const EK = (this.sheetHead && this.headT.eye) || null; // (the sheet heads' eyes: the almond of the user's eye panel, taller and tilted up at the outer corner; at today's height they read as slits at 2 m)
+        const EK = HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye; // (the almond of the user's eye panel, taller and tilted up at the outer corner; at the old height they read as slits at 2 m)
         for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf) * (EK ? EK[0] : 1); U.uTilt.value = E.cur[1] + (EK ? EK[1] : 0); U.uLow.value = E.cur[2]; U.uW.value = E.cur[4] * (EK ? EK[2] : 1); U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]); U.uCol.value.copy(E.col); }
         // the glint: on the eye nearer the camera, out in 0.06 s to its size, a quarter turn, gone by a third of a second; a few pixels at least
         if (E.glT > 0) { if (E.glT >= 0.339) E.glEye = E.mm[0].getWorldPosition(E.va).distanceTo(R.camera.position) < E.mm[1].getWorldPosition(E.vb).distanceTo(R.camera.position) ? 0 : 1;
