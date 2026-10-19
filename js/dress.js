@@ -1738,7 +1738,7 @@ class HeroFigure extends Figure {
       // legs bare read as the runner the films draw, in the trousers a folded leg is a 26 cm block (dev/refs/eye/2026-10-17_trousers_on_off.png);
       // their motion isn't it (the cloth's numbers changed nothing). At speed the air presses them to her: from mid-thigh down they narrow, up to 60% at a
       // full sprint; standing and walking they're as approved. Localhost only until the user has seen it)
-      for (const side of ['R', 'L']) P.push({ k: 'limb', ch: 'leg' + side, l: loft(20, 26, cloth), u0: 0.02, u1: 0.93, hang: true, hangC: [0.22, 0.75], wide: true, caps: 'vee', wrap: DEV_HOST ? 0.6 : 0,
+      for (const side of ['R', 'L']) P.push({ k: 'limb', ch: 'leg' + side, l: loft(20, 26, cloth), u0: 0.02, u1: 0.93, hang: true, hangC: [0.22, 0.75], wide: true, caps: 'vee', wrap: DEV_HOST ? 0.2 : 0, // (0.6 → 0.2, 2026-10-19, FB-992: "Her pants deform too much, making her legs look wonky at speed"; never under the leg's own width: legMin)
         cloth: { w: (u) => sstep(0.12, 0.75, u), grav: 1, shape: 0.008, hold: 0.7, air: 8, flap: 2, max: 0.13, bend: 0.35, bendU: 0.25, damp: 0.035 },
         r: (u, th) => lerp(0.082, 0.13, sstep(0.0, 0.45, u)) * (1 + 0.035 * Math.cos(th * 5) * Math.max(0, Math.cos(th)) * (1 - u) + 0.025 * Math.sin(th * 7 + 0.6) * sstep(0.35, 1, u) + 0.32 * Math.max(0, -Math.cos(th)) ** 2 * sstep(0.04, 0.16, u) * (1 - sstep(0.2, 0.55, u))) });
     } else {
@@ -1962,8 +1962,9 @@ class HeroFigure extends Figure {
           let w = 0; if (p.sim) { w = p.sim.w(u); if (w > 0.001) this.follow(p, i, C, w, dt); }
           limbFrame(Tn, ref, X, Z);
           // (wrap: a wide leg pressed to the limb by the air at speed, its lower part narrowing: Vee's trousers, 2026-10-17, FB-973, below)
+          const wf = p.wrap ? (legMin(u, this.build.r) + 0.012) * s : 0; // (a wrapped leg never narrower than the limb inside it, plus the cloth)
           const fl = (p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1) * (p.wrap ? 1 - p.wrap * sk * sstep(0.15, 0.7, u) : 1), rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
-          p.l.ring(i, C, X, Tn, Z, (th) => { const r = p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5)); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
+          p.l.ring(i, C, X, Tn, Z, (th) => { const r = Math.max(wf, p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5))); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
         }
         if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) (this._cloth || (this._cloth = [])).push(p), this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
         else if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.cp0 || (p.cp0 = [new Float32Array(8), new Float32Array(8)]);
@@ -2302,4 +2303,6 @@ class HeroFigure extends Figure {
     }
   }
 }
+// the leg's own radius down a trouser leg (u 0 the hip, 1 the ankle): the cloth's capsules' (clothCaps: thigh, knee, calf, ankle)
+const legMin = (u, r) => u < 0.5 ? lerp(r.th * 1.22, r.sh * 0.86, u / 0.5) : u < 0.65 ? lerp(r.sh * 0.86, r.sh * 1.12, (u - 0.5) / 0.15) : lerp(r.sh * 1.12, r.sh * 0.5, (u - 0.65) / 0.35);
 const _cg = new THREE.Color(), _oh1 = new V3(), _oh2 = new V3(), _ohm = new THREE.Matrix4(), _hang = new V3();

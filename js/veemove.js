@@ -515,6 +515,11 @@ const VeeMove = {
     // arms from the jog's and the two-handed guard's (2026-10-17, FB-974; the old line's arms, A and B went with the pick)
     const K = VEE_RUN_C, i = s <= K[1][0] ? 0 : 1, f = clamp01((s - K[i][0]) / (K[i + 1][0] - K[i][0])), a = K[i][1], b = K[i + 1][1];
     for (const c in a) _vrc[c] = lerp(a[c], b[c], f);
+    // the off arm pumps with the stride, opposite the legs: the fist up to her chest in front, back by her hip behind, eased; never held, never
+    // at her face (2026-10-19, FB-993: "her other arm is like weirdly holding up against her face??"; the films' fist-before-the-face is one
+    // frame of a pump). The sword arm holds its line
+    const t = Ease.inOutSine((sw + 1) / 2), ox = lerp(-0.15, -0.1, t), oz = lerp(-0.3, 0.26, t), oy = lerp(-0.38, -0.2, t);
+    _vrc.rL = Math.hypot(ox, oz); _vrc.aL = Math.atan2(ox, oz); _vrc.yL = oy; _vrc.eL = -0.35;
     _vrc.grip = 0; this.mixPose(p, _vrc, sstep(0.6, 1, s));
   },
 
