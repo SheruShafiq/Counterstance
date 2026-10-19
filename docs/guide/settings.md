@@ -44,9 +44,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-townfx` | Destruction effects | effect | glass, sparks and dust from breaking things |
 | `s-rubble` | Rubble that stays | perf | how many broken pieces are kept |
 | `s-bodies` | Bodies that stay | perf | how many of the fallen are kept |
-| `s-shafts` | Light shafts | effect | beams through the rain on a heavy parry |
-| `s-shaftstyle` | Light shafts look | ab | Screen (the old filter, production's default) · Beams (soft cones in the world, localhost's default) · Blades (hard thin rays); the user, 2026-10-16: "I really hate our light shafts, not the concept itself but the way we have done it" (FB-919); one gets picked, the others go |
-| `s-beamshafts` | Light shafts, in the world | effect | how bright Beams and Blades are (the old slider sits at 10% in the user's save, so the new ones have their own) |
+| `s-beamshafts` | Light shafts | effect | cones of light in the world from a heavy parry or a Counter's peak, cut by bodies (Beams, the one look since 2026-10-19, FB-1014: the screen filter and Blades removed) |
 | `s-bodymarks` | Lines on the heroes | effect | the suits' traces |
 | `s-decals` | Marks on the world | effect | craters and ichor, and how long they stay |
 | `s-motion` | Zoom blur and colour split | comfort | motion effects some players can't take |

@@ -4,19 +4,6 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
-## The head's join to the neck, at high zoom (2026-10-19; CS-208, FB-994)
-
-You: "the head doesn't quite connect to the body quite right, maybe the neck doesn't match?? Idk." Shot at 0.4 m aimed at the chin, the neck
-and the trapezius (dev/scenarios/neck-join.js) and the necks measured against your face sheets' profiles (dev/tools/neck-compare.py), it was
-two things, neither the head itself (unchanged by a vertex): the head's material was the skin tone's, so its edge drew itself in a warm tan
-line against the suit's white-grey rim, a mask's edge on a collar; and Vee's neck stood 0.17 of a head forward of your sheet's and 0.13
-shallower, its back a step inside the skull's, so the skull hung over it as a bowl's rim and the neck read as a stalk from the side.
-Now the head wears the suit's colour (its rim the body's), Vee's nape fills out under her skull and ramps into the trapezius, her throat
-just behind the chin as the sheet's (front 0.31 of a head against the sheet's 0.29, back 0.54 against 0.56 to 0.59, width 0.39 against
-0.37), and Clyde's column between the jaw and the trapezius is less starved (0.75 of its width above 9 cm where it was 0.55). At 0.4 m:
-dev/refs/heads/2026-10-19_neck_join_vee.png, _clyde.png.
-- [ ] **Zoom in on the join again**, both heroes, from the side and from behind: does the head sit on the neck now?
-
 ## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
 
 On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched).
@@ -44,27 +31,10 @@ Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time the
 - [ ] **The radar** half as big again: big enough, or in the way?
 - [ ] **Summon:** the Summon button top left in the Playground opens the enemies; pause says "Summon enemies · go to a station" second. Found without being told?
 - [ ] **Clyde's reload:** empty the gun: the bar under the crosshair is big, a line runs through it; tap Reload while it's in the gold. The hint under it shows three times, then stops.
-## The eyes, a mockup (2026-10-17; CS-190, FB-967, RESEARCH "Jhanzou's Combat Gods" standard 12)
+## The clash, the jolt and the beams (2026-10-19; CS-239, FB-1014)
 
-On localhost, pause → **Try options → Both → Eyes** (None is A, as approved; nothing is default). Two lit shapes on each shadow head in the
-hero's white and nothing else on the face, the expression from what the body already does: **calm** at rest, **focus** in a fight (the lids
-slant in), **strain** on a charge (a trembling slit), **hurt** for a moment after a blow (the inner corners lift, a flicker), **rage** on the
-Counter (a bright glare), and a blink every few seconds. In a fight a thin level streak runs through each eye, as the films draw a glint in
-profile and far off (Remake 0:39, II 2:01). **Combat mode** (C) turns them the canon's red in a fight after a beat dark, white again when calm.
-Checked by script: none made on A, both heads on B, calm at rest, hurt on a blow, red on C (the check "the eyes"); sheets
-dev/refs/eye/2026-10-17_eyes_close.png (every expression, both heroes), _eyes_play.png (the play camera turned 0° to 180°, and 10 m off),
-_eyes_vs_film.png. **Not checked:** the phone's frame time; in a real fight (the sheets force each expression); a parry's dark (they dim to
-35%, not out: QUESTIONS 175).
-- [ ] **Do they say anything?** Turn to face the camera in the Playground, summon a few, charge, take a hit, Counter. Which expressions read?
-- [ ] **The streak** in a fight: the films' glint, or a line too many? It is what finds a head from the play camera; the shapes alone are a few pixels.
-- [ ] **White or Combat mode red?**
-- [ ] **Anime's four** (2026-10-18, bigger eyes too; sheet dev/refs/eye/2026-10-18_eyes_anime_four.png): the eyes **lead the look** (they slide to the
-  nearest enemy, or into a turn, before the head; idle, a glance now and then); **light trails** behind them at speed in a fight; a **star glint**
-  the moment the Counter starts; **shock** (two trembling pinpoints) when a hit breaks your Counter's charge or takes a big bite; **dark** (all
-  but out) while you charge the Counter, then the glint and the glare. Which of the four earn their place?
-- [ ] **The talk test** (2026-10-18; pause in the Playground → **Talk test**, localhost; Esc skips): Vee and Clyde, 25 seconds after sparring,
-  each beat's feeling in the eyes and the body under the line (sheet dev/refs/eye/2026-10-18_talk_test.png). The lines are a test script,
-  not the story. Do the eyes and the body carry it? Which beats land, which don't?
+Everywhere now: a heavy parry washes the frame for a frame, every clash leaves a thin ring and floating dots, heavy blows jolt instead of shaking, a boss's, elite's or brute's kill drops one dark frame (at most 3 flashes a second), and the light shafts come from the contact.
+- [ ] **A fight with heavy parries and a brute to kill:** the films' punch, or too much on our black?
 
 ## The sword trail, growing with the streak (2026-10-18; CS-239, FB-975)
 
@@ -75,24 +45,6 @@ plain). Enemy trails keep their colours (red on a parry-only blow, gold on a hea
 camera and from the side: dev/refs/combat-gods/ours/2026-10-18_trail-streak_play.jpg, _side.jpg.
 - [ ] **Cooler and cooler, or busier?** The ghost from 8 parries, the colour by 20; the finisher at 20 is the brightest moment.
 
-## Combat Gods: the clash, kills, the jolt (2026-10-17; CS-239, RESEARCH "Jhanzou's Combat Gods", standards 6, 7, 11; its smear built in 2026-10-18, above)
-
-On localhost, pause → **Try options → Both → Combat Gods: the clash, kills, the jolt → The films'** (Today's is A, unchanged). Four things, each timed
-in the films' frames (24 a second). **Reworked the same evening** (the user, with B on: "I kinda don't notice a thing...?"): every cut's
-smear, the one on screen all fight (rig.js), now fills the blade's whole arc from the hilt in solid white for 2 to 3 film frames
-(today's is a thin band at the tip), and a clash lifts the whole frame (a parry's frame from the play camera: 31 to 66 of 255).
-What a player sees differ in the first second, from the play camera (dev/refs/combat-gods/ours/2026-10-17_play-camera_A.png and _B.png):
-the parry washes white for a frame, a ring and floating dots follow it, each cut leaves a white crescent the size of the swing, and the
-kill drops the picture to 28% for 42 ms (2 frames at 60 Hz, 5 on a 120 Hz phone). Also: Vee's chase crescent becomes a solid white fan
-from the hilt, there for 2 film frames, then gone (today's hangs about 7, red-rimmed); a clash adds a soft white bloom over the figures for under 2 frames, a thin ring for under 3, and spark dots
-that drift and hang 6 to 10 (the welding sparks and the parry's lights-out stay); every kill gets one dark frame, the whole picture at 24%
-(never a parry); a heavy blow jolts the frame about 1% for 3 to 4 frames and then the camera is still, instead of the shake (the parry's
-snap stays; light blows get nothing). Checked by script: each event rendered a film frame at a time, A above B
-(dev/refs/combat-gods/ours/), the frame counts held by a check, today's play identical with A. Not checked: by hand.
-- [ ] **The smear:** a white fan for a tenth of a second. Too bright on our black, or the films' punch?
-- [ ] **A kill's dark frame:** felt, or a flicker? In a crowd, many in a row?
-- [ ] **The jolt instead of the shake:** heavy blows, landings, Clyde's blasts. Does anything feel weaker without the rattle?
-
 ## Vee's legs and bob, against the film; charges hold still (2026-10-17, night; CS-238, FB-956 to FB-959)
 
 The bob is back at the film's measure (Combat Gods' sprint rises 3.8% of the runner's height a cycle: hers now 6, 7 and 8 cm at a run, a
@@ -100,11 +52,7 @@ sprint and the charged sprint, where the stilling had left 2 to 3), the hands st
 the heel kicks up behind, the foot comes through low and plants under her, no high knee parked out front; the posture you liked unchanged.
 Any charge held keeps her hips still; a charge begun standing (a charged jump, the back dash into a charged sprint) holds her in place until
 you let go; begun while sprinting, she keeps running. Picture: dev/refs/eye/2026-10-17_legs_vs_film.png (the film's cycle above hers).
-- [ ] **Run, sprint, charged sprint, from the side and behind**: alive now, or still too smooth, or bouncing again?
 - [ ] **Every state again (FB-1003 to FB-1006)**: sheathed (out of a fight) and unsheathed (in one): walk, run, sprint, and charge a sprint for the rush. Sheathed, her hand on the hilt; unsheathed, the blade on her arm's line and her free arm still; the rush near level like your reference, the lead hand low ahead. Sheets: dev/refs/eye/2026-10-19_eight_sheathed.png, _eight_unsheathed.png.
-- [ ] **Her run on the films' (FB-974)**: in a fight (the blade out), run, sprint and charge a sprint: the sword arm and blade one line straight back, the off fist up before her face, as Combat Gods' runners hold it (dev/refs/eye/2026-10-18_run_films_c.png). Out of a fight (sheathed) her hands keep the hilt as before: should that run take the films' arms too?
-- [ ] **The trousers at speed (localhost, FB-973)**: from a run up they wrap your legs (up to 60% narrower at a full sprint), standing and walking as approved: do the legs read now, and do the trousers still feel like hers? Picture: dev/refs/eye/2026-10-18_trousers_after_hotfix.png.
-- [ ] **The legs**: less goofy? (The floor-length trousers still make the folded stride a block where the film's legs are lines.)
 - [ ] **Charge a jump standing, then hold Shift after a step back**: does staying put feel right?
 
 ## The fight's music: in, out and the end (2026-10-17; CS-020, FB-933)
@@ -153,12 +101,6 @@ with the hint at 2 s (a key, Esc, a tap) and the hint fades; a second visit on t
 0.5 s never skips. The phone size after a first-visit tap: dev/shots/phone.png (`--arg title=1`; `title=2` a second visit).
 - [ ] **The red line:** readable, and small enough?
 
-## The freeze on a hit, as a trial (2026-10-15; Q139, FB-808)
-
-- [ ] Pause → Try options → **The freeze on a hit**. Today's: a parry holds at most 55 ms, a kill up to ~160 ms, the dive's landing up to
-      300 ms. Every freeze 55 ms: those hold no longer than a parry. Play a few kills and a big dive with each. Which sells
-      the weight?
-
 ## Upright: the way out, and Play upright (2026-10-14; CS-119, FB-745 to FB-749)
 
 Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps'
@@ -177,22 +119,13 @@ browsers from their user agents; Play upright's buttons fit 4 upright sizes (`ph
 - [ ] Change a few, see the dot; "reset this section" puts them back. The screen keeps one size whatever the section.
 - [ ] The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.
 - [ ] Pause in a fight: your commands first, the tools under ## dev.
-- [ ] Pause → Try options → **Settings: the layout**: Panel or Full screen. Pick one.
 
 ## The phone, rebuilt on Genshin and PUBG (2026-10-13, night; CS-119, FB-685 to FB-688, FB-708)
 
-On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each hero has a scheme from the games you named (RESEARCH
-"Phone controls"), and Settings → Touch gives either hero either one.
-- [ ] **Vee, Genshin's way:** Parry in the corner (the biggest), Attack beside it (tap: the combo, hold: the charge), Dash above (the
-      sprint and the dodge), Jump, Crouch (held in the air: the dive), Hook, the Counter (its ring is your Weight; it glows when you can
-      afford one), the Ability. Walk into a wall to climb it.
-- [ ] **Clyde, PUBG's way:** a big Fire where your aiming thumb sits, a second Fire on the left by the stick, Crouch in the corner (at a
-      sprint a slide, held in the air the meteor), Jump on the edge, Reload by the fire, Blast, Kick, the Meathook, the Counter, the Ability.
+On the iPhone, from counterstance.vercel.app. Your wife played the layout, the stick and the lock since (FB-943 to FB-950: the newer section
+above); these two are left.
 - [ ] **The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it
       bites the next one by itself. Does it feel like Spider-Man?
-- [ ] **The sprint lock:** stick to full tilt, keep pushing up onto the lock that appears, lift your thumb: the run keeps going. Touch the
-      stick to take it back.
-- [ ] **The swap:** in the Playground, the other hero's letter under the radar.
 - [ ] **The HUD:** one strip along the top, nothing under your thumbs.
 
 ## The settings show themselves (2026-10-14; CS-139, FB-691)
@@ -203,7 +136,7 @@ On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each 
       value and watch the next one. The rows you hear play a parry; the ones that change how it runs say what they do.
 - [ ] On the phone: the sections as tabs along the top, rows a thumb can hit, the window beside the list.
 
-## Clyde's weight, his beam, his chain; Vee's charged thrust (2026-10-14; CS-222, CS-207, FB-698 to FB-703, FB-707)
+## Clyde's weight, his beam, his chain (2026-10-14; CS-222, FB-698 to FB-703)
 
 - [ ] **Clyde's shots:** a click at point blank pushes him half as far as before. Shift, a blast jump, a slide blast: each lands with
       weight now (the camera punched and kicked, the lens split, a shockwave on the ground). Hold the click to load two or more shells:
@@ -211,8 +144,6 @@ On the iPhone, from counterstance.vercel.app. Classic and Modern are gone; each 
 - [ ] **Clyde catching a beam:** low and braced into it, the split out in front of his hand, his feet skidding back.
 - [ ] **The meathook:** the chain drawn as links and heard rattling in, a clank as it bites; hook one in the air and he arrives up there
       and hangs a beat; click any time in the last ~half second of the reel (the ring gold) and it fires as he arrives: POINT BLANK.
-- [ ] **Vee's thrust, charged** (Try options → Vee → the animation pass on): at a sprint or out of a dash, hold Attack: she runs on coiled,
-      a level every 0.3 s (the first free, 2 Weight each after); let go. The Flash is gone; a tap is the thrust as it was.
 
 ## The phone at launch (2026-10-13, night; CS-119, FB-681 to FB-683)
 

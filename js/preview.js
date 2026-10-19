@@ -32,8 +32,6 @@ const PV_ROWS = {
   's-townfx': ['low', 'crack', 'The roof under a blow: dust and chips as it breaks.'],
   's-rubble': ['low', null, 'What a fight leaves on the roof.'],
   's-bodies': ['low', null, 'The fallen, left where they fell.'],
-  's-shafts': ['hero', 'shafts', 'A flash in the dark: the light shafts it throws.'],
-  's-shaftstyle': ['hero', 'shafts', 'A flash in the dark: the light shafts it throws.'],
   's-beamshafts': ['hero', 'shafts', 'A flash in the dark: the light shafts it throws.'],
   's-bodymarks': ['close', null, 'Up close: the lines on the hero\'s body.'],
   's-decals': ['low', 'crack', 'The roof under a blow: the marks it keeps.'],

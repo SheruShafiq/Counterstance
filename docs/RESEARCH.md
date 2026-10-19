@@ -2,6 +2,51 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## "The Power to Resist", the first 22 seconds: a 6-beat metal riff on a pedal (2026-10-19, FB-1015, CS-020)
+
+**Asked:** "another music track i found for the game to take inspiration from, only uptill the 0:22 mark though". An untagged
+YouTube rip (141 s); where it is from is being asked, so no source is guessed. Kept: `dev/refs/music/72-the-power-to-resist.mp3` and
+`_0-22.mp3`; separated (Demucs) and transcribed (Basic Pitch), then read with `dev/music/read-riff.py`; the note-by-note readout,
+drum map and spectrograms in `dev/refs/music/transcribed/72-the-power-to-resist/README.md`. Measured, not heard.
+
+**What the 22 s are:** modern metal (metalcore or djent) at **104 BPM**, no voice. Down-tuned guitars (the low C at C2) and a
+distorted bass on **a C pedal in C Phrygian** (F minor's notes centred on C, its dominant). **The riff is 6 beats long**, the snare
+on 2, 4 and 6, so it comes round half a bar early. Four beats of chugged C with Db and Eb stabs on the off-beats, then Ab, Db, Eb or
+F, and back to C; **a high C on every beat** above it all (an inverted pedal: a major seventh over the Db). **The bass leaves for the
+turnaround** and comes back on the downbeat. The build is three steps: **one guitar in mono, stopping dead** three times (−20 dB to
+digital silence in 60–80 ms, no tail; around C it plays every semitone neighbour, F# against C included, always going on to G);
+a tom fill; then at 0:07.3 **everything at once, the guitars doubled and panned hard** (side/mid 0.06 → 0.74) for only +3 dB. Then the
+riff four times unchanged, and at 0:21.1 a sextuplet tom roll down the kit. The user's cut falls inside that roll. Levels: guitars
+−16 LUFS, drums −17, bass −23; the weight at 60–250 Hz (62%), almost no sub (3.5%), bone dry.
+
+**Why the cut is at 0:22 (a reading, not the user's words):** at 0:22.8 the pedal resolves to F minor and the riff becomes an
+anthem: held chords F Ab Bb Db C F under an F held on top, +6 dB and brighter. The cut keeps the tension and leaves the arrival.
+That arrival is the "hopeful" lift the user has rejected before (FB-770).
+
+**What to take (the technique, never the riff):**
+- **Dead stops as part of the riff.** The silences are total, with no tail, and the music comes back all at once. The fight score
+  already cuts on a parry (music.md); this says the cut should be a real silence, not a duck, and the return should land as a wall.
+- **Width as the drop:** one centred voice, then the same part doubled and panned hard. It costs no loudness, but a phone's
+  speakers narrow it, so it has to come with something else.
+- **An odd-length riff on a pedal, the bass leaving when the harmony moves:** "not typical" by construction (like core 1's 7/8,
+  liked). Its colour is the Phrygian semitone, devil 1's own E–F: in E it would be E with F and G stabs, C F G/A back to E, a
+  high E on every beat. That is devil 1's vocabulary, so it can sit beside the approved fight score without fighting it.
+
+**What fits the canon** (PROJECT0 §6: "Cyberpunk combat music ... doom metal for the big moments ... magic that sounds
+electronic"): the doom-metal half, in its modern form. It is dark (a pedal that never resolves within the cut), not typical, and
+has no voices, as the title brief asked. **What fights it:** nothing in it is electronic. It is bright (the guitars' fizz: brightness
+median 2.3 kHz, where Ushio's tracks are dark). Its arrival is the heroic anthem. A recorded guitar isn't something the code can
+copy without sounding "ancient", but `fx.py`'s `doom` voice (a palm-muted power-chord chug in code) is the house version of this
+sound. And a 6-beat riff realigns with the fight score's 4/4 only every 3 bars, so it doesn't divide the score's 8-bar loops: it
+needs 12- or 24-bar loops, or its own grid.
+
+**Which cue:** the adaptive fight score (CS-020), for **the serious fights only** (FB-1001: "I like serious combat moments. Not
+casual little fight here and there"). That means the top of the heat, a duel or a boss: the canon's "big moments". It is not
+the title or its variants (approved: untouched), and not ordinary mobs.
+
+Not checked: nothing was heard; pitches in distorted guitars are approximate; the high C could be a synth or a guitar; 0:22–0:32
+was looked at only to explain the cut; nothing was composed (this pass is the study).
+
 ## Head sheets: surface, hair and eyes together (2026-10-19, CS-208)
 
 Revisited the supplied [Vee face sheet](../dev/refs/heads/2026-10-18_user_vee_face_sheet.jpg),
@@ -158,6 +203,13 @@ power-up · 8:12-9:30 the mob and the swords · 10:04-11:11 the beaten talk · 1
   have no silences in the action at all.
 
 ### 7. The Combat Gods standards (a rule each; the timestamp is where to look; ⚠ where Counterstance does otherwise today; revised the same evening by the frame-by-frame study, part 8)
+
+**How to apply them** (the user, 2026-10-19, FB-1001: "Combat gods should be used more as a reference for combat and I like serious combat
+moments. Not casual little fight here and there"): the films' standards are for the serious fights (duels, bosses, the Counter, a streak),
+the full presentation escalating into them; ordinary mobs stay lighter. A standard is a technique to learn, never a scene to rebuild.
+Built in so far: the white smear (5; 2026-10-18, FB-975); 2026-10-19 (FB-1014), narrowed to the serious moments: every clash's ring and
+dots, the bloom and the frame's wash a heavy parry's only (6), one dark frame a serious kill's only (7), a heavy blow's jolt (11), at
+most 3 full-frame flashes in any second.
 
 1. **In a close trade the defender is still; the attacker moves.** The defending torso and head hold one line; the forearm, the hand
    and the blade do the work (Remake 1:21+10). (Narrowed by part 8: across all 21,840 action frames the readers describe Shinji and Jun

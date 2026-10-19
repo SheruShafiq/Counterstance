@@ -13,12 +13,6 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // 2026-10-17 (the user: "I want these references studied endlessly in hopes that our characters and look, move, feel and sound
-    // anything like them"; HQ's job from RESEARCH "Jhanzou's Combat Gods", part 7's four ⚠ standards): the films' presentation beside
-    // today's; developer-only until the user picks. fx.js CG holds the timings. (2026-10-18: its smear built in, the user: "I really like the
-    // new sword trail, the whitish one? It's sick!", FB-975; the rest of it, never named, stays here to pick: rig.js Smear, fx.js crescent)
-    combatGods: { dev: true, name: 'Combat Gods: the clash, kills, the jolt', short: 'Combat Gods', group: 'both',
-      opts: [['A', "Today's", 'the clash, kills and the shake as they are'], ['B', "The films'", "a clash in three layers (the whole frame washed white for a frame or two, a thin ring, spark dots that hang and drift); one dark frame on every kill (never a parry: its lights-out stays); a heavy blow jolts the frame about 1% for three or four frames and then it's still, instead of the shake (the parry's snap stays)"]] },
     // CS-190, 2026-10-17 (the user: "experiment with eyes as well to see if we can convey emotions that way, like how combat gods do in those
     // videos. Eyes alone can convey so much!"): two lights on each shadow head, the expression from the body (dress.js, the eyes). A mockup
     eyes: { dev: true, name: 'Eyes', short: 'Eyes', group: 'both',
@@ -27,13 +21,10 @@ const Variant = {
     // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
     cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
       opts: [['A', 'Classic', 'the hit sounds as they are'], ['B', "The films'", "weight as the sub's length and the snap's height (a light cut or clash about 40 ms of sub, a heavy 300 ms, the finisher a crack and a low tone held most of a second); no ring on a hit (the parry keeps its ring); a heavy cut's whoosh rising into the contact and the music dipping under it; everything on the contact, nothing waiting out the freeze"]] },
-    // 2026-10-14 (the user: "rework the settings and menus ... a little chaotic and unintuitive to use"): Settings as a panel over the game,
-    // or the whole screen as The Last of Us Part I on PC lays it out (shell.js, body.menu-full)
-    menuLayout: { name: 'Settings: the layout', short: 'Layout', group: 'both', onSet: (k) => document.body.classList.toggle('menu-full', k === 'full'),
-      opts: [['panel', 'Panel', 'Settings in a panel over the game, as today, made calmer'], ['full', 'Full screen', 'Settings over the whole screen, bigger: the sections large down the left, the settings in the middle, the live picture on the right (The Last of Us Part I on PC)']] },
-    // Q139, 2026-10-15 (the user: "Make it a trial option"): rule 2 caps a parry's freeze at 55 ms; should the same cap hold every freeze?
-    freezeCap: { name: 'The freeze on a hit', short: 'Freeze', group: 'both',
-      opts: [['A', "Today's", "only a parry's freeze is capped at 55 ms; a kill holds up to about 160 ms, the dive's landing up to 300 ms"], ['B', 'Every freeze 55 ms', "kills, landings and big hits hold no longer than a parry: 55 ms at most"]] },
+    // (2026-10-19, FB-1014, the user: "I thought I already gave a verdict on those....": HQ's picks built in, production too, the rows
+    // gone with their losing code: Combat Gods: the clash, kills, the jolt (the films' clash wash, ring and dots, a kill's one dark frame,
+    // a heavy blow's jolt in place of the shake: fx.js CG), The freeze on a hit (today's: only a parry capped at 55 ms), Settings: the
+    // layout (the panel; full screen gone), and Settings → Light shafts look (Beams, shafts.js; the screen filter and Blades gone).)
     // (2026-10-17, the user: "all of Vee's animation progress so far is approved and can go live" (FB-938): Vee's animation pass is her plain
     // behaviour, its row gone with the eight it held (the motion pass, the legs, the frame a hit holds, the cut's weight, the ink, the sprint,
     // the dive) and every path they gated off; and Q167 picked (FB-939): Driven, Directed, By material, Soft and floored, built in that night

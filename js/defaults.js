@@ -13,7 +13,6 @@ const SHARED_DEFAULTS = {
     "parryGlow": 2,
     "rain": 0.15,
     "sfxSpace": 0.2,
-    "shafts": 0.1,
     "shake": 1.5,
     "townDestructionFx": 1.5,
     "townLight": 2

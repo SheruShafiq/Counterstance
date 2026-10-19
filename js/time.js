@@ -13,9 +13,8 @@ const Time = {
   get coop() { return typeof Net !== 'undefined' && Net.connected; },
   get scale() { if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
   // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
-  // 1.5 a heavy parry had stood 82 ms, found 2026-10-13)
+  // 1.5 a heavy parry had stood 82 ms, found 2026-10-13). Only a parry is capped: a kill or a landing holds longer (Q139, settled 2026-10-19, FB-1014)
   freeze(sec, cap = Infinity) {
-    if (typeof Variant !== 'undefined' && Variant.is('freezeCap', 'B')) cap = Math.min(cap, 0.055); // (Try options → The freeze on a hit: rule 2's cap on every freeze, Q139)
     sec = Math.min(sec * Settings.get('hitstop'), cap); if (sec <= 0) return;
     this.hitstop = Math.max(this.hitstop, sec);
     if (this.coop && sec > 0) for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 4) e.freezeFor(sec); // the enemy in the exchange holds with you

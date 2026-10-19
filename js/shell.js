@@ -75,15 +75,6 @@ const UIShell = {
   .st-tg.on { background: var(--paper); } .st-sl span { background: var(--paper); }
   .st-dot { display: inline-block; width: 6px; height: 6px; border-radius: 3px; background: var(--paper); margin: 0 0 1px 8px; vertical-align: middle; }
   .st-h.big { display: flex; align-items: baseline; justify-content: space-between; } .st-reset { font: 400 12px var(--mono); letter-spacing: 0; color: var(--sk-dim); cursor: pointer; } .st-reset:hover { color: var(--paper); }
-  /* Try options → Settings: the layout, Full screen (variant.js menuLayout): the whole screen, bigger type, the picture larger */
-  @media (min-width: 761px) and (min-height: 521px) { /* (a phone keeps its own layout, below) */
-  body.menu-full #options { padding: 0; } body.menu-full #options > .panel { width: 100%; max-width: none; height: 100vh; max-height: none; border: 0; border-radius: 0; padding: 28px 44px 18px; box-sizing: border-box; display: flex; flex-direction: column; }
-  body.menu-full #options .sh-view { flex: 1; min-height: 0; grid-template-rows: auto minmax(0, 1fr) auto; }
-  body.menu-full #options .st-body { height: auto; min-height: 0; } body.menu-full #options .st-body.pv { grid-template-columns: 240px minmax(560px, 1fr) min(36vw, 660px); }
-  body.menu-full #options .st-nav span { font-size: 17px; padding: 12px 16px; } body.menu-full #options .st-nav span i { font-size: 13px; }
-  body.menu-full #options .st-h.big { font-size: 34px; padding: 6px 0 14px; } body.menu-full #options .st-l b { font-size: 17px; } body.menu-full #options .st-l span { font-size: 13px; }
-  body.menu-full #options .st-row { padding: 13px 14px; } body.menu-full #options .st-sl { width: 160px; }
-  }
   /* a phone (the user, 2026-10-13: "The menus and UI or HUD, nothing is optimised for the phone"): the sections a strip of tabs along the top,
      rows a thumb can hit (44 px), each row's words only when it's the one you're on, no keyboard hints, no search (no keyboard to type it) */
   @media (max-height: 520px), (max-width: 760px) {
@@ -108,7 +99,6 @@ const UIShell = {
   init() {
     const st = document.createElement('style'); st.id = 'shell'; st.textContent = this.CSS; document.head.appendChild(st);
     for (const id of this.IDS) this.ensure(id);
-    if (typeof Variant !== 'undefined') document.body.classList.toggle('menu-full', Variant.is('menuLayout', 'full')); // (Try options → Settings: the layout)
     const bb = document.getElementById('binds-body'); if (bb) new MutationObserver(() => { if (this.cur === 'options' && this.file === 'keys') this.render(); }).observe(bb, { childList: true, subtree: true, characterData: true, attributes: true });
   },
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),

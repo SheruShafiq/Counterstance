@@ -883,12 +883,6 @@ check('walls', () => {
 // ── A broken wall is still a wall to run on (FB-720, the user, 2026-10-13: "Or wall run, it's patchy work, it works on some surfaces and
 // some in doesnt"): a blow splits the 9 m wall into blocks of ~1.25 m, and the run's gate read the one block it touched (too short), so a
 // wall you'd hit once refused the run. World.wallFace stacks the face's blocks into one span ──
-// Q139 as a trial (the user, 2026-10-15: "Make it a trial option"): B caps every freeze at 55 ms, A leaves kills and landings as they were
-check('freezeCapTrial', () => {
-  fresh(); const v0 = Variant.v.freezeCap, hs = Settings.get('hitstop'), hold = (k) => { Variant.v.freezeCap = k; Time.hitstop = 0; Time.freeze(0.3); return Time.hitstop; };
-  const a = hold('A'), b = hold('B'), p = (Variant.v.freezeCap = 'A', Time.hitstop = 0, Time.freeze(0.2, 0.055), Time.hitstop); Variant.v.freezeCap = v0; Time.hitstop = 0;
-  return { ok: Math.abs(a - Math.min(0.3 * hs, Infinity)) < 1e-6 && b <= 0.055 + 1e-9 && p <= 0.055 + 1e-9, detail: `a 0.3 s freeze at Hit-stop ${hs}: today ${(a * 1000).toFixed(0)} ms, every freeze capped ${(b * 1000).toFixed(0)} ms; a parry ${(p * 1000).toFixed(0)} ms either way` };
-});
 check('wallRunBroken', () => {
   const P = fresh(4); const W = Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
   if (!W) return { ok: false, detail: 'the 9 m wall is not registered' };
@@ -1922,10 +1916,10 @@ check('heroSwap100', () => {
 check('shared defaults', async () => {
   const bad = [], f0 = window.fetch, s0 = localStorage.getItem('cs3_settings_v1'), posts = [];
   try {
-    DefaultsSync.on = false; localStorage.setItem('cs3_settings_v1', JSON.stringify({ ...Settings.DEFAULTS, shafts: 0.2, volume: 0.4, _m2: 1, _m3: 1 })); Settings.load();
+    DefaultsSync.on = false; localStorage.setItem('cs3_settings_v1', JSON.stringify({ ...Settings.DEFAULTS, rain: 0.2, volume: 0.4, _m2: 1, _m3: 1 })); Settings.load();
     const mine = JSON.parse(localStorage.getItem('cs3_settings_v1'));
-    if (Settings.get('shafts') !== Settings.def.shafts) bad.push('an old saved shaft value beat the default'); if (Settings.get('volume') !== 0.4) bad.push('the device lost its own volume');
-    if ('shafts' in mine || 'grain' in mine) bad.push('a device saved shared keys it never changed');
+    if (Settings.get('rain') !== Settings.def.rain) bad.push('an old saved rain value beat the default'); if (Settings.get('volume') !== 0.4) bad.push('the device lost its own volume');
+    if ('rain' in mine || 'grain' in mine) bad.push('a device saved shared keys it never changed');
     window.fetch = (u, o) => { posts.push(JSON.parse(o.body)); return Promise.resolve(new Response(JSON.stringify(SHARED_DEFAULTS))); };
     DefaultsSync.on = true; Settings.set('grain', 0.37); Settings.set('volume', 0.3); await DefaultsSync.flush();
     if (posts.length !== 1 || posts[0].set.settings.grain !== 0.37 || 'volume' in posts[0].set.settings) bad.push('the write: ' + JSON.stringify(posts));
@@ -1975,23 +1969,70 @@ check('settingsPreview', () => {
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `live on a row with a shot (the window cut, the camera on it), words on a co-op row, all put back on leaving${errsOut()}` };
 });
 
-// ── Combat Gods presentation (2026-10-17; Try options → Both; RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11): with B, each layer
-// holds the films' frame count (24 a second, 42 ms each): the smear 1 to 3, the clash's bloom 1 to 2, its ring 2 to 3, its dots 6 to 10, a
-// kill's dark frame exactly 1 at 12 to 36%, a heavy blow's jolt 3 to 4 with no shake after; with A, all as today ──
+// ── Combat Gods presentation (2026-10-17, built in 2026-10-19, FB-1014; RESEARCH "Jhanzou's Combat Gods", standards 5, 6, 7, 11): each layer
+// holds the films' frame count (24 a second, 42 ms each): every clash's ring 2 to 3 and dots 6 to 10, a light clash leaving the frame
+// alone; a heavy parry's bloom 1 to 2 with the frame's wash (HQ, 2026-10-19: on every light parry it had been a strobe); a serious kill's
+// dark frame exactly 1 at 12 to 36% (a brute's, never a ronin's; none with the flashes turned down); a heavy blow's jolt 3 to 4 with no
+// shake after; a light blow keeps its faint shake ──
 check('combatGods', () => {
-  const bad = [], F = 1 / 24, v0 = Variant.get('combatGods'), fr = (s) => s / F, inF = (s, lo, hi) => fr(s) >= lo - 1e-6 && fr(s) <= hi + 1e-6;
+  const bad = [], F = 1 / 24, fr = (s) => s / F, inF = (s, lo, hi) => fr(s) >= lo - 1e-6 && fr(s) <= hi + 1e-6, fl0 = Settings.get('flashes');
   try {
-    Variant.set('combatGods', 'B'); FX.reset();
-    const n0 = FX.list.length; FX.clash(0, 1, 0, 1); const L = FX.list.slice(n0), glows = L.filter((p) => p.r >= 1), ring = L.find((p) => p.r1 !== undefined), dots = L.filter((p) => p.drag === 2.5 && p.grav === 0);
-    if (!glows.length || !inF(glows[0].max, 1, 2)) bad.push('bloom ' + (glows[0] ? fr(glows[0].max).toFixed(1) : 'missing')); if (!ring || !inF(ring.max, 2, 3)) bad.push('ring ' + (ring ? fr(ring.max).toFixed(1) : 'missing'));
+    const P = fresh(); errs0(); Settings.v.flashes = 1; FX.reset();
+    const n0 = FX.list.length; FX.clash(0, 1, 0, 1); const L = FX.list.slice(n0), ring = L.find((p) => p.r1 !== undefined), dots = L.filter((p) => p.drag === 2.5 && p.grav === 0);
+    if (!ring || !inF(ring.max, 2, 3)) bad.push('ring ' + (ring ? fr(ring.max).toFixed(1) : 'missing'));
     if (dots.length < 8 || dots.some((p) => !inF(p.max, 6, 10))) bad.push(`dots ${dots.length}, ${dots.map((p) => fr(p.max).toFixed(1)).join(',').slice(0, 40)}`);
-    const fl0 = Settings.get('flashes'); Settings.v.flashes = 1; FX.blink = 0; FX.killBlink(); Settings.v.flashes = fl0; if (!inF(FX.blink, 1, 1) || CG.BLINK_K < 0.12 || CG.BLINK_K > 0.36) bad.push(`kill frame ${fr(FX.blink).toFixed(2)} at ${CG.BLINK_K}`);
+    if (FX.flash > 0 || L.some((p) => p.r >= 1)) bad.push('a light clash washed the frame');
+    const n1 = FX.list.length; FX.clashWash(0, 1, 0, 1.5); const W = FX.list.slice(n1).filter((p) => p.r >= 1);
+    if (!W.length || !inF(W[0].max, 1, 2) || !(FX.flash > 0.2)) bad.push(`a heavy parry's wash: bloom ${W[0] ? fr(W[0].max).toFixed(1) : 'missing'}, the frame ${FX.flash.toFixed(2)}`);
+    for (const [type, dark] of [['ronin', false], ['brute', true]]) {
+      FX.reset(); const e = Enemies.spawn(type, P.x + 3, P.z, { spawn: 'none' }); e.die({ dir: [1, 0], kind: 'slash', power: 1 });
+      if (dark ? !inF(FX.blink, 1, 1) : FX.blink) bad.push(`a ${type}'s kill: dark ${fr(FX.blink).toFixed(2)} frames`);
+    }
+    if (CG.BLINK_K < 0.12 || CG.BLINK_K > 0.36) bad.push(`the dark frame at ${CG.BLINK_K}`);
+    FX.reset(); Settings.v.flashes = 0.3; FX.killBlink(); if (FX.blink) bad.push('a kill went dark with the flashes turned down'); Settings.v.flashes = 1;
     FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; Cam.addTrauma(0.38); if (Cam.trauma !== 0 || !inF(Cam.jolt.t, 3, 4)) bad.push(`jolt ${fr(Cam.jolt.t).toFixed(1)} frames, trauma ${Cam.trauma}`);
-    Cam.jolt.t = 0; Variant.set('combatGods', 'A'); FX.reset();
-    const n1 = FX.list.length; FX.clash(0, 1, 0, 1); if (FX.list.length - n1 !== 4) bad.push(`A: the clash has ${FX.list.length - n1} parts, not 4`);
-    FX.killBlink(); if (FX.blink) bad.push('A: a kill went dark'); Cam.addTrauma(0.38); if (Cam.trauma !== 0.38 || Cam.jolt.t) bad.push('A: the shake changed');
-  } finally { Variant.set('combatGods', v0); FX.reset(); FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; }
-  return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : "B in the films' frames (bloom, ring, dots, the kill's one dark frame, the jolt); A as today" };
+    Cam.jolt.t = 0; Cam.addTrauma(0.1); if (Cam.trauma !== 0.1 || Cam.jolt.t) bad.push(`a light blow: trauma ${Cam.trauma}, jolt ${Cam.jolt.t}`);
+  } finally { Settings.v.flashes = fl0; FX.reset(); FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : "the films' frames (ring, dots; a heavy parry's bloom and wash; a serious kill's one dark frame; the jolt), built in; a light clash and a ronin's kill leave the frame alone; a light blow's faint shake kept") + errsOut() };
+});
+
+// ── Flash safety (HQ, 2026-10-19: "no more than 3 full-frame washes or dark frames per second, whatever the fight does (a flurry of heavy
+// parries included)"): heavy parries (deflect.js: the impact frame's colour, the wash) every 4 frames and a serious kill's dark frame every
+// 8, for 3 s: at most 3 flashes begin in any second (one within 0.1 s of the last is the same flash), and a heavy parry after a quiet
+// second still washes ──
+check('flashSafety', () => {
+  const P = fresh(), fl0 = Settings.get('flashes'), starts = [], bad = []; let last = -9;
+  try {
+    errs0(); Settings.v.flashes = 1; FX.reset(); const x = P.x + Math.sin(P.yaw), z = P.z + Math.cos(P.yaw), y = P.y + 1.3;
+    for (let i = 0; i < 180; i++) {
+      if (i % 4 === 0) {
+        const f0 = FX.flash, b0 = FX.blink, i0 = FX.impact;
+        Deflect.fx({ kind: 'melee', weight: 'heavy', x, y, z, fx: x + Math.sin(P.yaw), fy: y, fz: z + Math.cos(P.yaw) }, 'heavy'); if (i % 8 === 0) FX.killBlink();
+        const on = FX.flash > f0 + 1e-6 || FX.blink > b0 + 1e-6 || (FX.impact !== i0 && !!FX.impact && FX.impact.mode === 'color');
+        if (on && Time.real - last >= 0.1) { starts.push(Time.real); last = Time.real; }
+      }
+      __run(1 / 60);
+    }
+    const most = Math.max(0, ...starts.map((t) => starts.filter((u) => u >= t && u < t + 1).length));
+    if (most > 3) bad.push(`${most} flashes began in one second`); if (starts.length < 6) bad.push(`only ${starts.length} flashes in 3 s: the parries lost their light`);
+    __run(1.1); const f = FX.flash; FX.clashWash(x, y, z, 1.5); if (!(FX.flash > f + 0.1)) bad.push('a heavy parry after a quiet second lost its wash');
+    return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `a heavy parry every 4 frames and a serious kill every 8 for 3 s: ${starts.length} flashes, at most ${most} in any second; after a quiet second the wash is back`) + errsOut() };
+  } finally { Settings.v.flashes = fl0; FX.reset(); FX.blink = 0; Cam.trauma = 0; Cam.jolt.t = 0; Time.hitstop = 0; }
+});
+
+// ── The light shafts' shader never feeds pow() a base below zero (2026-10-19): a GPU's interpolation gives a cone's v a hair past 0 and
+// 1, pow() of a negative is NaN on Metal (not on SwiftShader, which the check draws with), and the bloom spread one NaN into a whole black
+// frame for as long as the beams lived. So: the beams' own shader with pow() wrapped to answer a negative base with -1e9, drawn over v
+// from -0.02 to 1.02 into a float target: nothing below zero, nothing not finite, the beam lit ──
+check('shaftsFinite', () => {
+  const g = new THREE.PlaneGeometry(1, 1, 8, 8), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setY(i, -0.02 + uv.getY(i) * 1.04);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uCol: { value: new THREE.Color(1, 1, 1) }, uA: { value: 1 }, uT: { value: 0.3 }, uSeed: { value: 3 } }, vertexShader: ShaftShader.vert, fragmentShader: '#define pow(a, b) ((a) < 0.0 ? -1.0e9 : pow(a, b))\n' + ShaftShader.frag }));
+  const sc = new THREE.Scene(), cam = new THREE.OrthographicCamera(-0.5, 0.5, 0.5, -0.5, 0.1, 10); sc.add(m); cam.position.z = 1;
+  const rt = new THREE.WebGLRenderTarget(32, 32, { type: THREE.FloatType }), r = R.renderer, prev = r.getRenderTarget(), cc = r.getClearColor(new THREE.Color()), ca = r.getClearAlpha(), px = new Float32Array(32 * 32 * 4);
+  try { r.setRenderTarget(rt); r.setClearColor(0x000000, 0); r.clear(); r.render(sc, cam); r.readRenderTargetPixels(rt, 0, 0, 32, 32, px); }
+  finally { r.setRenderTarget(prev); r.setClearColor(cc, ca); rt.dispose(); g.dispose(); m.material.dispose(); }
+  let nan = 0, neg = 0, lit = 0; for (const v of px) { if (!Number.isFinite(v)) nan++; else if (v < -1) neg++; else if (v > 0.01) lit++; }
+  return { ok: !nan && !neg && lit > 100, detail: `${px.length / 4} pixels over v -0.02 to 1.02: ${neg} a negative base, ${nan} not finite, ${lit} channels lit` };
 });
 
 // ── The sword trail, the films' white smear built in (FB-975, 2026-10-18), growing with the parry streak ("cooler and cooler the more

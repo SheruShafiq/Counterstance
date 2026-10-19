@@ -78,7 +78,7 @@ function upAttr(a, n) { if (!a || (n === 0 && !a._n)) return; a.clearUpdateRange
 function upInst(M, n) { upAttr(M.instanceMatrix, n); upAttr(M.instanceColor, n); }
 function linRGB(col) { if (typeof col !== 'string') { _c.set(col); return [_c.r, _c.g, _c.b]; } let v = _lin.get(col); if (!v) { _c.set(col); v = [_c.r, _c.g, _c.b]; if (_lin.size > 4096) _lin.clear(); _lin.set(col, v); } return v; }
 const _sm4 = new THREE.Matrix4(), _sq = new THREE.Quaternion(), _se = new THREE.Euler(), _ssc = new THREE.Vector3(), _sps = new THREE.Vector3(), _sup = new THREE.Vector3(0, 1, 0), _sdir = new THREE.Vector3(), _smid = new THREE.Vector3();
-// Combat Gods presentation (Try options → Both, 2026-10-17; RESEARCH "Jhanzou's Combat Gods", part 7): the films' timings, in seconds
+// Combat Gods presentation (2026-10-17, built in 2026-10-19, FB-1014; RESEARCH "Jhanzou's Combat Gods", part 7): the films' timings, in seconds
 // of real time (their frames are 24 a second, 42 ms each), so they hold at 60 or 120 fps. dev/checks.js reads these
 const CG = { SMEAR: 0.105, SMEAR_IN: 0.03, SMEAR_OUT: 0.035, BLOOM: 0.07, RING: 0.11, DOTS: [6 / 24, 10 / 24], BLINK: 1 / 24, BLINK_K: 0.24, JOLT: 0.15, JOLT_H: 0.011 };
 const FX = {
@@ -87,7 +87,6 @@ const FX = {
   texts: [],      // HUD world texts
   kanjis: [],
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
-  shaftA: 0, shaft: null,
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0, flood: 0, floodCol: '#b0101e', whipA: 0, whipDir: [1, 0], impactQ: [], lastColorFrame: -9,
   impact: null, split: null, shock: null, skyTear: 0, line: null,
   speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
@@ -113,7 +112,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.flashLog.length = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -197,23 +196,35 @@ const FX = {
     this.p({ t: T_STAR, x, y, z, r: 0.25 * k, color: accent, life: 0.16, max: 0.16, rot: Math.PI / 4, add: true });
     const r = Cam.right(_v3);
     this.p({ t: T_STREAK, flare: true, x, y, z, dx: r.x, dy: 0, dz: r.z, len: 2.4 * k, width: 0.012, color: [1.8, 1.6, 1.3], life: 0.1, max: 0.1, add: true });
-    if (Variant.is('combatGods', 'B')) this.clashCG(x, y, z, k);
+    this.clashCG(x, y, z, k);
   },
-  // A clash as Combat Gods draws it (RESEARCH "Jhanzou's Combat Gods", standard 6, Remake 4:13+00 every frame; Try options → Both →
-  // Combat Gods presentation): three layers in three of the film's frames (24 fps, 42 ms each): a bloom for 1 to 2 (a soft white wash
-  // over the figures round the contact, local: standard 12, a full-frame flash on our black is harsher than on their brown), a thin ring
-  // for 2 to 3, and a cloud of spark dots that drift and hang for 6 to 10 (no gravity: they float, where the weld's beads fall). Over
-  // today's clash, not instead of it: the star, the flare and the welding sparks (rule 3) stay
+  // A clash as Combat Gods draws it (RESEARCH "Jhanzou's Combat Gods", standard 6, Remake 4:13+00 every frame; built in
+  // 2026-10-19, FB-1014): three layers in three of the film's frames (24 fps, 42 ms each): a bloom for 1 to 2, a thin ring for 2 to 3,
+  // and a cloud of spark dots that drift and hang for 6 to 10 (no gravity: they float, where the weld's beads fall). Over today's clash,
+  // not instead of it: the star, the flare and the welding sparks (rule 3) stay. Every clash gets the ring and the dots; the bloom is
+  // clashWash, a heavy parry's only (deflect.js; HQ, 2026-10-19: on every light parry the whole frame went white, a strobe in a mob fight)
   clashCG(x, y, z, k = 1) {
-    const fl = clamp01(Settings.get('flashes') + 0.25); this.screenFlash(0.24 * Math.min(1.3, k)); // (the films' bloom lifts the whole frame 50 to 100 of 255 for a frame or two: a local glow alone read as nothing from the play camera, the user: "I kinda don't notice a thing...?"; FX.flash falls 4 a second, so 0.24 is gone in 60 ms)
-    this.p({ t: T_GLOW, x, y, z, r: 1.7 * k, color: [0.55 * fl, 0.52 * fl, 0.48 * fl], life: CG.BLOOM, max: CG.BLOOM, add: true });
     this.p({ t: T_RING, x, y, z, r0: 0.12 * k, r1: 0.95 * k, r: 0.12 * k, color: '#fff4e6', life: CG.RING, max: CG.RING, thick: 0.025 * k, ease: 'outCubic', add: true });
     for (let i = 0, n = Math.round(18 * k); i < n; i++) { const d = randomCone(null, Math.PI), s = crand(0.4, 2.2) * k, l = crand(CG.DOTS[0], CG.DOTS[1]);
       this.p({ t: T_GLOW, x: x + d[0] * 0.06, y: y + d[1] * 0.06, z: z + d[2] * 0.06, vx: d[0] * s, vy: d[1] * s, vz: d[2] * s, r: crand(0.012, 0.03), color: [1.6, 1.55, 1.4], life: l, max: l, drag: 2.5, grav: 0, add: true }); }
   },
+  // the films' bloom (a soft white wash over the figures round the contact, and the whole frame lifted 50 to 100 of 255 for a frame or
+  // two: a local glow alone read as nothing from the play camera, the user: "I kinda don't notice a thing...?"; FX.flash falls 4 a
+  // second, so 0.24 is gone in 60 ms). A heavy parry's only, a 'catch' included (a heavy parry on a streak of 5+: beats.js)
+  clashWash(x, y, z, k = 1) {
+    if (Settings.get('flashes') <= 0 || !this.flashOK()) return;
+    const fl = clamp01(Settings.get('flashes') + 0.25); this.screenFlash(0.24 * Math.min(1.3, k));
+    this.p({ t: T_GLOW, x, y, z, r: 1.7 * k, color: [0.55 * fl, 0.52 * fl, 0.48 * fl], life: CG.BLOOM, max: CG.BLOOM, add: true });
+  },
+  // Flash safety (HQ, 2026-10-19: "no more than 3 full-frame washes or dark frames per second, whatever the fight does"): the fight's
+  // full-frame flashes (an impact frame's colour, a heavy parry's wash, a serious kill's dark frame) ask here first. One within 0.1 s of
+  // the last is the same flash (a heavy parry's colour frame and its wash land together); else at most 3 begin in any second
+  flashLog: [],
+  flashOK() { const t = Time.real, L = this.flashLog; while (L.length && t - L[0] >= 1) L.shift(); if (L.length && t - L[L.length - 1] < 0.1) return true; if (L.length >= 3) return false; L.push(t); return true; },
   // one dark frame per kill (standard 7: the horde, 2:56-3:59, 45 single frames at 12 to 36% of the frame's brightness): one of the
-  // film's frames, 42 ms, the whole picture at a quarter; never on a parry (rule 3's dark is the parry's own)
-  killBlink() { if (!Variant.is('combatGods', 'B') || Settings.get('flashes') < 0.5) return; this.blink = CG.BLINK; },
+  // film's frames, 42 ms, the whole picture at a quarter; never on a parry (rule 3's dark is the parry's own). A serious kill's only
+  // (enemies.js: a boss, an elite, a brute, Beat's kill; FB-1001: "Not casual little fight here and there")
+  killBlink() { if (Settings.get('flashes') < 0.5 || !this.flashOK()) return; this.blink = CG.BLINK; },
   // Snap the world's light off; it comes back over the last `darkFade` seconds
   // of `sec`. Another parry while it is still dark keeps it dark, so a barrage
   // is fought in the dark, lit by nothing but its own sparks.
@@ -275,16 +286,15 @@ const FX = {
   impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = crand(-0.6, 0.6), chain = false, style = 'burst' } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
     if (!Settings.get('inkFrames')) return;
     if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
-    if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
+    if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34 || !this.flashOK()) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
     const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang, style: { burst: 0, cut: 1, drop: 2, ring: 3 }[style] || 0 };
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
   },
-  // Light shafts from a point (heavy parries, a Counter's peak): beams through the rain for ~0.7 s. Settings → Light shafts.
+  // Light shafts from a point (heavy parries, a Counter's peak): cones of light in the world for ~0.7 s (shafts.js). Settings → Light shafts.
   // a line of light across the whole frame through a world point (the Kagura strike, RESEARCH "A second look"); screen-only, never sent
   horizon(x, y, z, dur = 0.9) { this.line = { x, y, z, t: 0, dur }; },
-  shafts(x, y, z, a = 1, color = '#fff2dc') { const st = Settings.get('shaftStyle') | 0; if (st > 0 && typeof Shafts !== 'undefined') { a *= Settings.get('beamShafts'); if (a > 0) Shafts.fire(x, y, z, a, color, st); return; } // (shafts.js: the ones in the world, 2026-10-16; 0 the screen ones below)
-    a *= Settings.get('shafts'); if (a <= this.shaftA) return; this.shaftA = Math.min(1.4, a); this.shaft = { x, y, z, color }; },
+  shafts(x, y, z, a = 1, color = '#fff2dc') { a *= Settings.get('beamShafts'); if (a > 0 && typeof Shafts !== 'undefined') Shafts.fire(x, y, z, a, color); }, // (Beams, the one look since 2026-10-19, FB-1014)
   // A world flood: the whole frame one colour for a beat (hurt, kills, Counters; never a parry, whose signature is the dark)
   floodTo(color, a) { a *= Settings.get('flashes'); if (a <= this.flood) return; this.flood = Math.min(0.85, a); this.floodCol = color; },
   // A whip pan's smear along a screen direction (x right, y up)
@@ -397,7 +407,7 @@ const FX = {
     this.blur = Math.max(0, this.blur - dtReal * 3.5);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
-    this.flood = Math.max(0, this.flood - dtReal * 4); this.shaftA = Math.max(0, this.shaftA - dtReal * 1.6); this.whipA = Math.max(0, this.whipA - dtReal * 12);
+    this.flood = Math.max(0, this.flood - dtReal * 4); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.line) { this.line.t += dtReal; if (this.line.t >= this.line.dur) this.line = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }
     if (this.shock) { this.shock.r += dtReal * this.shock.speed; this.shock.a *= Math.exp(-dtReal * 3.5); if (this.shock.r > 1.6 || this.shock.a < 0.02) this.shock = null; }

@@ -169,7 +169,7 @@ const PostShader = {
     uVig: { value: 0.55 }, uBlur: { value: 0 }, uBlurC: { value: new THREE.Vector2(0.5, 0.5) },
     uMurk: { value: 0 }, uFlood: { value: 0 }, uFloodCol: { value: new THREE.Color('#b0101e') },
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
-    uShaft: { value: 0 }, uShaftC: { value: new THREE.Vector2(0.5, 0.5) }, uShaftCol: { value: new THREE.Color('#fff2dc') }, uSpeckle: { value: 1 },
+    uSpeckle: { value: 1 },
     uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
@@ -177,7 +177,7 @@ const PostShader = {
     uniform sampler2D tDiffuse; uniform float uDim, uTime, uAspect, uImpact, uImpStyle, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
     uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
-    uniform float uShaft, uSpeckle; uniform vec2 uShaftC; uniform vec3 uShaftCol;
+    uniform float uSpeckle;
     uniform float uLine, uLineY; uniform vec3 uLineCol;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
@@ -264,18 +264,6 @@ const PostShader = {
       col = mix(col, vec3(l) * vec3(0.62, 0.95, 1.0) + vec3(0.0, 0.010, 0.012), uMurk * sh * 0.8);
       // a flood: the whole world one colour for a beat (hurt, a kill, a Counter), bright energy surviving it
       if (uFlood > 0.0) col = mix(col, uFloodCol * (0.18 + 1.4 * l), uFlood * (1.0 - smoothstep(0.7, 1.3, l)));
-      // light shafts (the user, 2026-09-28): from a heavy parry or a Counter's peak, beams through the rain and the dark.
-      // Screen-space scattering: every pixel looks back toward the source and gathers what's bright on the way.
-      if (uShaft > 0.0) {
-        vec2 st = (uShaftC - uv) / 28.0, p = uv; float acc = 0.0, w = 1.0;
-        for (int i = 0; i < 28; i++) { p += st; acc += max(0.0, dot(texture2D(tDiffuse, p).rgb, vec3(0.3, 0.59, 0.11)) - 0.55) * w; w *= 0.93; }
-        vec2 dd = (uv - uShaftC) * vec2(uAspect, 1.0); float r = length(dd);
-        float beams = smoothstep(0.5, 0.9, vnoise(atan(dd.y, dd.x) * 18.0 + 7.0)); // a few separate shafts, not a haze
-        float reach = 1.0 - smoothstep(0.0, 0.85, r); reach *= reach; // they die out before the screen's edges: the black stays black
-        // the beams themselves, whatever the scene holds (2026-09-29, the user: "I dont see the light shafts u keep mentioning"):
-        // a parry puts the lights out, so there was almost nothing bright left for the gather to find
-        col += uShaftCol * (acc / 28.0 * 3.0 + 0.32 * exp(-r * 2.2) + 0.06 * exp(-r * 9.0)) * beams * reach * uShaft;
-      }
       // a read dodge drains the colour for the beat it buys
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
@@ -416,13 +404,11 @@ const R = {
     P.uMurk.value = Settings.get('grade'); P.uGrain.value = 0.035 * Settings.get('grain'); // off by default (the user: the noise over the whole image isn't great)
     P.uFlood.value = FX.flood; if (FX.flood > 0) P.uFloodCol.value.set(FX.floodCol);
     P.uSpeckle.value = Settings.get('speckle') ? 1 : 0;
-    P.uShaft.value = 0;
     P.uLine.value = 0;
     if (FX.line) { // the line: red on the black card, then white-gold, fading; it follows its world point up and down the screen
       const L = FX.line, u = L.t / L.dur; _v1.set(L.x, L.y, L.z).project(this.camera);
       if (_v1.z < 1) { P.uLine.value = (u < 0.6 ? 1 : 1 - (u - 0.6) / 0.4) * Math.max(0.4, Settings.get('flashes')); P.uLineY.value = clamp01(_v1.y * 0.5 + 0.5); P.uLineCol.value.set('#ff2a3a').lerp(_lineC.set('#ffe6b0'), clamp01((L.t - 0.06) / 0.15)); }
     }
-    if (FX.shaftA > 0 && FX.shaft) { const s = FX.shaft; _v1.set(s.x, s.y, s.z).project(this.camera); if (_v1.z < 1 && Math.abs(_v1.x) < 1.6 && Math.abs(_v1.y) < 1.6) { P.uShaft.value = FX.shaftA; P.uShaftC.value.set(_v1.x * 0.5 + 0.5, _v1.y * 0.5 + 0.5); P.uShaftCol.value.set(s.color); } } // only while the source is in front of the camera
     P.uWhipA.value = FX.whipA; if (FX.whipA > 0) P.uWhip.value.set(FX.whipDir[0], FX.whipDir[1]);
     P.uRes.value.set(this.renderer.domElement.width || 1280, this.renderer.domElement.height || 720);
     const deathK = (Game.state === 'dead' || Game.state === 'deadmenu') && Game.deathAt ? clamp01((Time.real - Game.deathAt - 0.12) / 1.6) : 0; // dying: the colour drains, the view closes
@@ -448,11 +434,11 @@ const Cam = {
   pos: new V3(0, 3, 8), look: new V3(), lookTarget: new V3(),
   trauma: 0, punch: 0, punchV: 0, kick: new V3(), kickV: new V3(), roll: 0, rollV: 0,
   fovBase: 58, idleT: 0, cine: null, focus: null, rushDrop: 0, rollBias: 0, slideDrop: 0, fovX: 0, lift: 0,
-  addTrauma(t) { if (t >= 0.15 && Variant.is('combatGods', 'B')) { this.joltAt(t); return; } this.trauma = Math.min(1, this.trauma + t); },
+  addTrauma(t) { if (t >= 0.15) { this.joltAt(t); return; } this.trauma = Math.min(1, this.trauma + t); },
   // (Combat Gods, standard 11, Remake 4:36: a heavy hit gets a 1% jolt of the frame for 3 to 4 of the film's frames, then the camera is
-  // still: the whole view shifted 1.1% of its height (8 to 20 px), no rotation and no ringing. With the option, a blow that would have
-  // added 0.15 trauma or more jolts instead and a lighter one does nothing; the parry's own snap and kick stay. A new jolt waits for the
-  // last to end, so a held source shudders at the film's rate instead of buzzing)
+  // still: the whole view shifted 1.1% of its height (8 to 20 px), no rotation and no ringing. A blow that would have added 0.15
+  // trauma or more jolts instead (built in 2026-10-19, FB-1014); a lighter one keeps its faint shake; the parry's own snap and kick
+  // stay. A new jolt waits for the last to end, so a held source shudders at the film's rate instead of buzzing)
   jolt: { t: 0, x: 0, y: 0 },
   joltAt(t) { const J = this.jolt; if (J.t > 0) return; const a = crand(0, TAU), k = CG.JOLT_H * lerp(0.75, 1.8, clamp01((t - 0.15) / 0.45)) * Settings.get('shake'); J.t = CG.JOLT; J.x = Math.cos(a) * k; J.y = Math.sin(a) * k; },
   // an angular kick: the view snaps along a blow and springs back (~150 ms). It moves only the look point and

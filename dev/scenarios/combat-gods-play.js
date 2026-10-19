@@ -1,12 +1,12 @@
 // Combat Gods presentation from the play camera (2026-10-17; HQ for the user, who turned it on and said "I kinda don't notice a thing...?"):
-// the first second and a half of a fight as a player sees it, A and B: Vee cuts a ronin four times (it dies on the last), a parry lands
+// the first second and a half of a fight as a player sees it (A and B until 2026-10-19, FB-1014: the films' since): Vee cuts a ronin four times (it dies on the last), a parry lands
 // mid-string, a picture every film frame (1/24 s). Per frame: the frame's mean brightness (0-255) and the share of the screen near white
 // (luminance over 200), so "can you tell them apart" is a number as well as a picture.
-//   node dev/tools/run.mjs dev/scenarios/combat-gods-play.js     → dev/shots/combat_gods_play_A.png, _B.png + numbers
+//   node dev/tools/run.mjs dev/scenarios/combat-gods-play.js     → dev/shots/combat_gods_play_B.png + numbers
 const P = Player, F = 36, out = {};
 const meas = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 320; c.height = 180; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 320, 180); const d = g.getImageData(0, 0, 320, 180).data; let s = 0, w = 0; for (let i = 0; i < d.length; i += 4) { const L = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; s += L; if (L > 200) w++; } return [Math.round(s / (d.length / 4)), +(100 * w / (d.length / 4)).toFixed(1)]; };
-for (const key of ['A', 'B']) {
-  Variant.set('combatGods', key); __reseed(7);
+for (const key of ['B']) {
+  __reseed(7);
   Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
   P.setHero('vee', true); place(-95, 7, 0); __run(0.6); Cam.yaw = P.yaw + Math.PI; Cam.pitch = 0.18; __run(0.4);
   const e = Enemies.spawn('ronin', P.x + Math.sin(P.yaw) * 2.1, P.z + Math.cos(P.yaw) * 2.1, { spawn: 'none' }); e.cooldown = 99; e.guards = () => false; e.hp = e.maxHp = 46; __run(0.3);
@@ -21,5 +21,4 @@ for (const key of ['A', 'B']) {
   }
   await __sheet(`combat_gods_play_${key}`, 10); out[key] = row.join(' ');
 }
-Variant.set('combatGods', 'A');
 return { frames: 'per film frame: mean luminance / % near white (k: the ronin dead)', ...out, errs: __errs.slice(0, 3) };

@@ -64,7 +64,7 @@ const Deflect = {
       case 'heavy': { // silence, a colour frame, then the whole weight of it
         freeze(PARRY_FREEZE_HEAVY); blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
-        clash(x, y, z, 1.5, accent);
+        clash(x, y, z, 1.5, accent); FX.clashWash(x, y, z, own ? 0.75 : 1.5); // (the films' bloom: a heavy parry's only, FB-1014)
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
         FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); FX.zoomBlur(x, y, z, 0.25);
         FX.impactLines(x, y, z, { n: 12, len: [0.8, 2.2], life: 0.14, r0: 0.3 });
