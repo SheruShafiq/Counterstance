@@ -32,7 +32,7 @@ streak (ff9e8cf), Vee's run on the films' pose (46cdb48), the sprint's trousers 
    eyes in one line: the level streak and the red only on serious beats (the Counter, a heavy parry on a streak of 5+, a full charge, a
    heavy's or boss's kill), rising and fading in under a second, never through a whole fight; the expressions stay; the resting almond
    12 to 15% smaller; no slits. The scarf: the neck ribbon becomes a scarf with one trailing tail, Try options Red / Rosé (Super Saiyan
-   Rosé, about #ff5fa6), flat cloth with the suit's sheen, no glow.
+   Rosé, about #ff5fa6), flat cloth with the suit's sheen, no glow. Decided since: Rosé only, no Try row (FB-1013).
 2. **Vee's eight locomotion states** (Claude Work, veemove.js): sheathed run and sprint, the hand on the hilt for real; unsheathed run,
    sprint and rush, the blade derived from the grip (never posed apart from the arm), the off arm still and trailing (no pumping: "Her arms
    going back and forth isn't very cool"); the rush rebuilt on dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp (near horizontal, lead
@@ -40,9 +40,9 @@ streak (ff9e8cf), Vee's run on the films' pose (46cdb48), the sprint's trousers 
 3. **The bodies from the user's model sheets** (Codex, dress.js, after 1): Vee and Clyde against dev/refs/bodies/2026-10-18_user_*
    by docs/guide/models-from-sheets.md §4: every row read off the sheet, a squareness per row, features as shallow dents, the eight-view
    clay sheet beside the detail panel before any beauty frame; Clyde's hair as part of his look (his sheet has none; today's reads as a
-   glossy helmet). The user has not said GO on this yet: ask them first, one line.
+   glossy helmet). GO (FB-1011).
 4. **The FX pass** (Claude Work, fx.js; the user: "I want to improve fx, like Vee's energy particles and what not, or charging things,
-   they are all very basic and simple"; not yet a GO: ask). The films' charge beats (docs/COMBAT_GODS_VOCABULARY.md): Fist Close (a hand
+   they are all very basic and simple"; GO, FB-1012). The films' charge beats (docs/COMBAT_GODS_VOCABULARY.md): Fist Close (a hand
    closes, then glows), Flare-up (the world goes black, a pillar of light becomes a flame aura), Catch (the body glows, sparks drift).
    Serious moments only (FB-1001: "Combat gods should be used more as a reference for combat and I like serious combat moments. Not casual
    little fight here and there"); a setting each; the phone cost measured.
@@ -54,7 +54,12 @@ streak (ff9e8cf), Vee's run on the films' pose (46cdb48), the sprint's trousers 
    look: the suit's fresnel rim thresholded to a crisp white band of constant screen width (antialiased with fwidth), the heads' sheen on
    the suits, the sheets' white flow lines along the anatomy where the data lines already run, the starfield as a cheap speckle in the
    same shader; judged with hq-close.js and from the play camera; the frame's white share no higher than today's; the phone cost measured.
-7. **Docs**: RESEARCH's Combat Gods "how to apply" gets FB-1001's line (serious fights only); TO_TEST trimmed to what is really left to play.
+   The standard (FB-1010, the user: "it doesnt look anywhere near as sleek as the reference sheet"): beside the sheet at 0.7 m, Clyde's neck
+   and face first; done only when it reads as sleek as the sheet, not when the ingredients are there.
+7. **The old Try rows, closed** (Claude Work, variant.js and the files the rows name; FB-1014): the Combat Gods presentation's clash wash,
+   kill's dark frame and jolt built in with the trail; the freeze on a hit stays today's (a parry only, 55 ms); Settings: the layout stays
+   the panel; Light shafts: Beams; the five rows and their losing code removed; BOARD's "Still to be settled" line emptied.
+8. **Docs**: RESEARCH's Combat Gods "how to apply" gets FB-1001's line (serious fights only); TO_TEST trimmed to what is really left to play.
 
 ## 4. The gate (what HQ did, and what the stand-in HQ must do before the user sees anything)
 
@@ -67,7 +72,6 @@ streak (ff9e8cf), Vee's run on the films' pose (46cdb48), the sprint's trousers 
 
 ## 5. What the user does meanwhile (play on localhost, verdicts in TEST_FEEDBACK.md or chat)
 
-- Pick: the scarf's colour (Red / Rosé) when it lands; the Combat Gods presentation's remaining pieces (Try options → Both: the clash
-  wash, the kill's dark frame, the jolt); the three old rows (the freeze on a hit, Settings: the layout, Light shafts look).
-- Say GO or not on items 3 and 4 above.
+- Play what lands and give verdicts; the old Try rows close by HQ's picks (item 7) unless the user objects.
+- Items 3 and 4 are GO (2026-10-19, late). The scarf is Rosé.
 - Codex and the Claude Work HQ must be told to stop editing a file when the other owns it (§1).
