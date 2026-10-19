@@ -178,7 +178,7 @@ class VInk {
 const VEE_RUN_C = [[1, { rR: 0.5945, aR: 2.4426, yR: -0.2268, eR: 0, rL: 0.254, aL: -0.2781, yL: 0.0517, eL: -0.267, bY: 2.6824, bP: -0.363, bR: 0.1745 }],
   [1.67, { rR: 0.6286, aR: 2.5061, yR: -0.1142, eR: 0, rL: 0.2514, aL: -0.2852, yL: 0.0536, eL: -0.2977, bY: 2.7129, bP: -0.1593, bR: 0.1745 }],
   [3, { rR: 0.6378, aR: 2.5169, yR: -0.0233, eR: 0, rL: 0.2509, aL: -0.2862, yL: 0.0542, eL: -0.2966, bY: 2.7187, bP: -0.0003, bR: 0.1745 }]];
-const _vrc = {};
+const _vrc = {}, _vrs = {};
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player; }, // (her plain behaviour since 2026-10-17, FB-938: the motion pass and the animation pass live)
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
@@ -449,7 +449,7 @@ const VeeMove = {
       this.hip(P, p, _vmA, _vmB);
       // the left hand pins the scabbard (walk, jog); running, the right comes over to the hilt too (the user: "the second hand also holds hilt")
       this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
-      const hx = _vmA.x - _vmB.x * 0.14, hy = _vmA.y - _vmB.y * 0.14 + 0.02, hz = _vmA.z - _vmB.z * 0.14; // the hilt, out of the mouth
+      const hx = _vmA.x - _vmB.x * 0.1, hy = _vmA.y - _vmB.y * 0.1, hz = _vmA.z - _vmB.z * 0.1; // the hilt, out of the mouth: on its axis, near the guard (2026-10-19, FB-1003: "it's not holding onto the sword": 2 cm over the axis, the hand hovered)
       this.mixPose(p, { rR: 0.17, aR: d2r(100 + 34 * sw), yR: -0.6 + 0.03 * Math.abs(sw), grip: 0 }, 1 - run);
       if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run); this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run); }
       p.grip = 0;
@@ -479,17 +479,20 @@ const VeeMove = {
     const s = v < MV.RUN ? sstep(2.5, MV.RUN, v) : 1 + Math.min(2, (v - MV.RUN) / 4.9), k = sstep(2.5, 4, v);
     // (2026-10-16, the eye: at push-off the line was already straight, bent 6° at a run, but leaning 29° from the back foot to the head
     // where the drawing leans ~65°; and the head tipped back up to look ahead stacked the neck upright: the run read standing)
-    const th = d2r(s <= 1 ? lerp(8, 46, Math.pow(s, 1.6)) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)); // (40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing; the jog's lean light, the sheet: "same as walk but with a light lean forward")
+    // xr: the rush (the charged sprint), rebuilt on the user's reference (dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp, FB-1005): the body near
+    // level, the head low, the hips down, the knees under her, the lead hand low ahead
+    const xr = sstep(13, 17, v);
+    const th = d2r((s <= 1 ? lerp(8, 46, Math.pow(s, 1.6)) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)) + 12 * xr); // (40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing; the jog's lean light, the sheet: "same as walk but with a light lean forward")
     p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k);
     // (the chest square to her path whatever the hips do, no roll over the planted foot: 2026-10-17, FB-935, the Combat Gods standard 1, the
     // torso and head hold one line; the hips still turn with the legs)
-    p.cYaw = lerp(p.cYaw, -p.yaw, k); p.roll *= 1 - 0.9 * k; p.hdP = lerp(p.hdP, -th * 0.22, k); // (the head on the line, eyes ahead: 0.3 tipped it up off the line)
+    p.cYaw = lerp(p.cYaw, -p.yaw, k); p.roll *= 1 - 0.9 * k; p.hdP = lerp(p.hdP, -th * lerp(0.22, 0.45, xr), k); // (the head on the line, eyes ahead: 0.3 tipped it up off the line)
     // (2026-10-16, night, the eye at the rush: every footfall landed behind her hips (touchdown 0.12 m behind, the stance back to 0.7 m),
     // the hips 0.82 m up, so she read as falling or flying over legs trailing behind. The drawing at push-off, on her 1.03 m legs: the hips
     // ~0.55 m up, the front foot ~0.2 m ahead of them under her chest, the back foot ~0.9 m behind, the leg straight: a low, driving sprint.
     // x how extreme, with speed past a run; the hips sink with it, and the stance comes forward under her (moves.js FAST_A, FAST_OFF))
     const x = Math.pow(clamp01((v - MV.RUN) / 9.8), 0.8);
-    p.hy += -(0.06 * k + 0.36 * x); p.hz += 0.12 * k;
+    p.hy += -(0.06 * k + 0.36 * x + 0.06 * xr); p.hz += 0.12 * k;
     // the jog (the sheet: "look at 2B's animation with swords"; docs/refs/2b/NOTES.md, her run, dev/refs/2b-rip/sheets/0002-run.jpg: quick
     // light steps, the chest a little forward, the elbows bent near square with the hands low by her hips and a little out, a small swing
     // against the legs, the feet onto one line under her). Drawn or reversed; two hands keep the hilt; sheathed, the walk's arms (the sheet:
@@ -509,18 +512,23 @@ const VeeMove = {
     // (sheathed, the hands keep the hilt through the sprint and go back at the charged sprint, the sheet's "same pose except blade is in
     // sheathe": half-way at a sprint the blended angles swept her hand 57 cm a stride, 2026-10-17)
     const e = clamp01((s - 0.6) / 1.1), eA = sheath ? clamp01((s - 2) / 0.4) : e;
-    // sheathed: her arms long behind her at the charged sprint, the hands off the hilt (the sheet: "same pose except blade is in sheathe")
-    if (sheath) { if (eA > 0) this.mixPose(p, { rR: lerp(0.46, 0.5, x), aR: d2r(166 + 6 * x), yR: lerp(-0.2, 0.16, x), eR: 0, rL: lerp(0.44, 0.5, x), aL: -d2r(162 + 6 * x), yL: lerp(-0.22, 0.02, x), eL: 0, grip: 0 }, eA); return; }
+    // the off arm, still (2026-10-19, FB-1004: "her other hand going back and forth looks goofy"; the pump withdrawn): trailing back by her hip,
+    // relaxed; at the rush the reference's lead arm, reaching low and ahead, the hand open
+    const offArm = (o) => { const ox = lerp(-0.17, -0.12, xr), oz = lerp(-0.24, 0.55, xr), oy = lerp(-0.4, -0.55, xr); o.rL = Math.hypot(ox, oz); o.aL = Math.atan2(ox, oz); o.yL = oy; o.eL = lerp(-0.2, 0, xr); };
+    // sheathed: the hands on the hilt through the sprint (loco, above); at the rush the reference's arms, the right trailing back
+    if (sheath) { if (xr > 0) { const c = VEE_RUN_C[2][1]; _vrs.rR = c.rR; _vrs.aR = c.aR; _vrs.yR = c.yR; _vrs.eR = 0; offArm(_vrs); _vrs.grip = 0; this.mixPose(p, _vrs, xr); } return; }
     // the blade out, forward or reversed: the films' run (VEE_RUN_C, above), whole from the run up, its keys blended by speed; it takes the
     // arms from the jog's and the two-handed guard's (2026-10-17, FB-974; the old line's arms, A and B went with the pick)
     const K = VEE_RUN_C, i = s <= K[1][0] ? 0 : 1, f = clamp01((s - K[i][0]) / (K[i + 1][0] - K[i][0])), a = K[i][1], b = K[i + 1][1];
     for (const c in a) _vrc[c] = lerp(a[c], b[c], f);
-    // the off arm pumps with the stride, opposite the legs: the fist up to her chest in front, back by her hip behind, eased; never held, never
-    // at her face (2026-10-19, FB-993: "her other arm is like weirdly holding up against her face??"; the films' fist-before-the-face is one
-    // frame of a pump). The sword arm holds its line
-    const t = Ease.inOutSine((sw + 1) / 2), ox = lerp(-0.15, -0.1, t), oz = lerp(-0.3, 0.26, t), oy = lerp(-0.38, -0.2, t);
-    _vrc.rL = Math.hypot(ox, oz); _vrc.aL = Math.atan2(ox, oz); _vrc.yL = oy; _vrc.eL = -0.35;
-    _vrc.grip = 0; this.mixPose(p, _vrc, sstep(0.6, 1, s));
+    offArm(_vrc); _vrc.grip = 0; const wc = sstep(0.6, 1, s); this.mixPose(p, _vrc, wc);
+    // the blade from the hand (2026-10-19, FB-1004: "her sword doesn't make sense with the orientation of her arm and hand"): the hilt in the fist,
+    // the blade carrying on the forearm's own line (the elbow to the hand, from the last solve: the arm holds still here), so arm and blade agree
+    // in every frame; the arm (VEE_RUN_C) is what sets the films' line back
+    const J = P.J; if (J && J.elR && wc > 0) {
+      _vmA.subVectors(J.haR, J.elR).normalize(); const bY = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bP = Math.asin(clamp(_vmA.y, -1, 1));
+      p.bY += wrapAngle(bY - p.bY) * wc; p.bP = lerp(p.bP, bP, wc);
+    }
   },
 
   // the air: rising long, a float at the top, falling open, the arms up for balance; past the knees' height the arms windmill (the fall that
