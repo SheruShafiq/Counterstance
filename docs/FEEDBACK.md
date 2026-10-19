@@ -9,6 +9,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | # | Feedback | Status |
 |---|---|---|
 | FB-983 | "Claude is struggling alot with getting the characters head and faces right, can you maybe give it a shot." | **built, to review** (CS-208): Codex pass in the existing localhost “The sheet” head options: smoother brow, Clyde’s broader jaw, eyes fitted to the skin; reviewed in eight views, at 0.7 m and 2 m, idle/run/jump and actual AI hits. Evidence: `dev/refs/heads/2026-10-19-codex/README.md`. |
+| FB-984 | "Vee's head, the new one is slightly better, but it still doesn't look great, you be the judge. If you look around her head from all angles, Iam sure you can see the imperfections that standout to me, they are subtle, like the eyes not sitting right or some parts being too pointy or too slim." | **iterating** (CS-208): HQ judges from here, nothing shown until HQ would ship it; a fresh session (heads-shippable) on head, hair and eyes as one look, gated by `dev/scenarios/hq-close.js` at 0.7 m |
+| FB-985 | "Clyde is just godawful. It doesn't feel like you account for the hair and eyes at all... or the overall look. Genuinely, before coming back to me, take a good look and honestly decide is this a character good looking enough for us to ship.. realistically? ... if the answer is no continue iterating" | **iterating** (CS-208): the same session; Clyde's hair redesigned as part of his look |
+| FB-986 | "Also I asked GPT 6 astra to give it a shot too, I have a feeling it might be more capable at this." | **noted**: its head goes in as its own option beside "The sheet", through safe-commit, its files only; HQ gates it with the same close-ups |
 
 ## 2026-10-18 (chat, through HQ): the pose pick, the smear, the heads
 
