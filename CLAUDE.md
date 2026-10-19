@@ -10,7 +10,7 @@ Asked / Checked / Not checked and your card moved on BOARD.md; the other docs on
 
 @AGENTS.md
 
-**The board is frozen (2026-10-16, AGENTS rule 16): no new cards until every open one is addressed.** **Current work (2026-10-16):** the 15 open cards on BOARD.md, each with its "Done when": Vee's animation (CS-238), Clyde's kit
+**The board is frozen (2026-10-16, AGENTS rule 16): no new cards until every open one is addressed.** **HQ is away 2026-10-19 to 2026-10-21: `docs/HQ_HANDOFF_2026-10-19.md` says who owns which files and what comes next.** **Current work (2026-10-16):** the 15 open cards on BOARD.md, each with its "Done when": Vee's animation (CS-238), Clyde's kit
 (CS-222), the phone (CS-119), the UI (CS-202), the score (CS-020; the title theme approved); the prologue is its own thread's (CS-030);
 Codex's embodied combat is built in on `main` (CS-234; its options gone 2026-10-17). Every session lands through safe-commit (AGENTS §4.7). (The user, 2026-10-13: "I need
 everything merged properly, all the heads are not heading well together right now".) **Keep this line true:** whoever hears the phase change rewrites it in the same pass.
