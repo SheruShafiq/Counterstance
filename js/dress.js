@@ -1450,7 +1450,7 @@ const VEE_DRESSED = { glutes: { d: 0.02, v: -0.045, wide: 0.64, fill: 0.5 } };
 // pillar beside it); the skin is cached by it
 const vNeck = () => HEAD_SHEET.vee.girth;
 // (jaw, long, chin, face: the old head's shape, headGeometry; since the pick only the measuring stick for the sheet head's size)
-const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.92, seat: -0.05 };
+const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.8, nape: 1.85, seat: -0.05 }; // (throat 0.8 and nape 1.85 of the neck's radius, 2026-10-19: the face sheet's)
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
 function suitShape(who, b, look) {
   const R = b.r, he = who === 'clyde';
@@ -1520,9 +1520,11 @@ function suitShape(who, b, look) {
   const at = (v) => { const r = []; profileAt(base, v, r); return r; }, top = (v, w) => { const r = at(v); return [v, w, r[1], r[2], 0, 0]; };
   // (hers, 2026-10-06, the focused pass after the user's "start with Vee too": the shoulders slope from the joints up into a longer,
   // slimmer neck, as the reference's do; full width held to 0.92 then dropping to the neck, they read as a shelf with pads at its ends)
+  // (her rows at and above the neck joint, 2026-10-19, FB-994: the front drawn back to just behind the chin, the back ramping out into the nape under
+  // the skull, as the face sheet's profile (the joint's row 1.07 of the torso's, not 0.9: at 0.9 the nape stood proud of it as a ledge); before, her neck stood 0.17 of a head forward of the sheet's and 0.13 shallower, its back a step inside the skull's: dev/tools/neck-compare.py)
   let torsoRows = he ? [...below, top(0.86, sw * 0.96), top(0.92, sw * 0.92), top(0.96, lerp(sw * 0.62, nk[1], 0.35)), [1.0, nk[1], nk[2], nk[3], 0, 0]]
-    : [...below, top(0.84, sw * 0.9), top(0.885, sw * 0.82), top(0.925, sw * 0.66), top(0.965, lerp(sw * 0.4, nk[1] * 0.88, 0.5)), [1.0, nk[1] * 0.88, nk[2] * 0.9, nk[3] * 0.9, 0, 0],
-      ...(() => { const rn = R.neck * vNeck(); return [[1.04, rn * 1.14, rn * 0.92, rn * 1.04, 0, 0], [1.1, rn * 0.98, rn * 0.8, rn * 0.92, 0, 0]]; })()], vTop, vSkin = 0, neckIn = false;
+    : [...below, top(0.84, sw * 0.9), top(0.885, sw * 0.82), top(0.925, sw * 0.66), top(0.965, lerp(sw * 0.4, nk[1] * 0.88, 0.5)), [1.0, nk[1] * 0.88, nk[2] * 0.9, nk[3] * 1.07, 0, 0],
+      ...(() => { const rn = R.neck * vNeck(); return [[1.04, rn * 1.14, rn * 0.75, rn * 1.4, 0, 0], [1.1, rn * 0.98, rn * 0.55, rn * 1.6, 0, 0]]; })()], vTop, vSkin = 0, neckIn = false;
   // (hers above the neck joint, 2026-10-06, night: the skin carries her torso on to 1.1 of its length, and past its last row it held that
   // row's width, 8.4 cm round a 6.5 cm neck: a turtleneck's block under the neck in clay. Now it narrows into the neck's own girth)
   if (!he) vTop = 1.1; // (read to 1.1: torsoXZ holds a ring past vTop at vTop's)
@@ -1545,7 +1547,9 @@ function suitShape(who, b, look) {
     // (the sheet's head, Try options → His head → The sheet: his neck slimmed to 0.8 above the trapezius, eased in from 3 to 8 cm above the
     // neck joint: at 14 cm it was wider than the sheet's narrower jaw; the sheet's neck is 0.79 of his head. Above 9 cm the rows, inside his
     // head, drawn in by up to half: their top stood out round the narrower jaw as a flange. The trapezius as approved)
-    const yoke = !look.yoke ? null : look.yoke.map((r) => { const k = lerp(1, HEAD_SHEET.clyde.girth, sstep(0.03, 0.08, r[0])) * lerp(1, 0.55, sstep(0.09, 0.2, r[0])), kd = lerp(1, 0.9, sstep(0.03, 0.08, r[0])) * lerp(1, 0.6, sstep(0.09, 0.2, r[0])); return [r[0], r[1] * k, r[2] * kd, r[3] * kd, ...r.slice(4)]; });
+    // (0.75 and 0.8 above 9 cm, 2026-10-19, FB-994: at 0.55 and 0.6 the column between the jaw and the trapezius was a stalk under a shelf; the
+    // sheet's neck is thick, its back under the skull)
+    const yoke = !look.yoke ? null : look.yoke.map((r) => { const k = lerp(1, HEAD_SHEET.clyde.girth, sstep(0.03, 0.08, r[0])) * lerp(1, 0.75, sstep(0.09, 0.2, r[0])), kd = lerp(1, 0.9, sstep(0.03, 0.08, r[0])) * lerp(1, 0.8, sstep(0.09, 0.2, r[0])); return [r[0], r[1] * k, r[2] * kd, r[3] * kd, ...r.slice(4)]; });
     if (own && yoke) { torsoRows = [...below, ...yoke.map((r) => [vz(r[0]), ...r.slice(1)])]; vSkin = vTop; vTop = torsoRows[torsoRows.length - 1][0]; neckIn = true; } }
   const row = [0, 0, 0, 0]; let rowR = null, rowU = NaN;
   // (the row at u kept from the last call: the same for every θ round a ring)
@@ -1583,7 +1587,11 @@ function suitShape(who, b, look) {
     // throat": the throat drawn back toward the top, so the chin stands in front of it; the nape round)
     // (and its front sloping, forward at the base and tucked under the jaw at the top, so throat and jaw meet at a person's open angle,
     // not a box's square corner)
-    : (f, th, o) => { const N = VEE_HEAD, r = R.neck * vNeck() * (f < N.flare[1] ? lerp(N.flare[0], 1, f / N.flare[1]) : 1) * (1 + N.top * sstep(0.6, 1, f)), c = Math.cos(th); o[0] = c * r * (c > 0 ? N.throat : 0.92) + (c > 0 ? c * 0.014 * (1 - sstep(0, 0.6, f)) : 0) - 0.018 * sstep(0.3, 1, f); o[1] = Math.sin(th) * r; return o; };
+    // (and the nape, 2026-10-19, FB-994, the user at high zoom: "the head doesn't quite connect to the body quite right, maybe the neck doesn't
+    // match": her neck's back was a step inside the skull's, 0.18 of a head short of the face sheet's profile, so the skull hung over it as a
+    // bowl's rim and the neck read as a stalk from the side; now its back fills out under the skull from the base up (N.nape; the neck the eye sees is the
+    // chain's lower third, the rest inside the head), the throat a touch further back: measured against the sheet by dev/tools/neck-compare.py)
+    : (f, th, o) => { const N = VEE_HEAD, r = R.neck * vNeck() * (f < N.flare[1] ? lerp(N.flare[0], 1, f / N.flare[1]) : 1) * (1 + N.top * sstep(0.6, 1, f)), c = Math.cos(th); o[0] = c * r * (c > 0 ? N.throat : lerp(1.15, N.nape, sstep(0, 0.45, f))) + (c > 0 ? c * 0.014 * (1 - sstep(0, 0.6, f)) : 0) - 0.018 * sstep(0.3, 1, f); o[1] = Math.sin(th) * r; return o; };
   // (the tubes' torso rings, his: ~2.5 cm apart up to the chest, ~1.3 cm through the yoke, where the trapezius turns into the neck and
   // the deltoids; evenly spaced every 2.6 cm, the slope's top corner was cut round and wide)
   // (S's, round 2: 1.5 cm apart over the chest, where the pecs' border runs across the rings, 2.5 cm stepped it; 1.3 cm through the
@@ -1627,14 +1635,18 @@ class HeroFigure extends Figure {
     const loft = (R, S, mat, closed = true) => { const l = new Loft(R, S, mat, closed); D.add(l.mesh); this.lofts.push(l); return l; };
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
-    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.4; // (the hair too, much less: unlit beside the sheened skin, its edge was a dark band round the head; at 0.8 of the skin's it read as glossy plastic, a helmet)
-    // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
     const isC = L === DRESS.clyde;
+    this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.4; // (the hair too, much less: unlit beside the sheened skin, its edge was a dark band round the head; at 0.8 of the skin's it read as glossy plastic, a helmet)
+    // (the head's own material, 2026-10-19, FB-994 (the user at high zoom: "the head doesn't quite connect to the body quite right"): the suit's
+    // colour, not the skin tone, so its rim and its 2% hint match the body's at the neck (at 0.4 m the jaw's edge drew itself in a warm tan line
+    // against the suit's white-grey rim, a mask's edge on a collar); the rim's band stays the head's (the face as approved); the sheen on it)
+    this.mHead = T(isC ? '#15161b' : '#17151a'); this.mHead.uniforms.uSheen.value = HEAD_SHEEN;
+    // (hair keeps a thinner edge than skin and cloth: brighter, its clumps striped like a helmet)
     // (her head in the suit, 2026-10-06: image 20's is a long oval, 1.45 times as tall as wide, to a pointed chin; hers was nearly round)
     // (and from the side, the same day: the egg's bottom of a chin curved straight into her throat; now a jaw of her own, squareJaw's rows,
     // narrower and finer than his: the chin small and a little forward, the jaw's underside rising from it toward the ear)
     const veeSuit = !isC, HD = veeSuit ? VEE_HEAD : L; this.headS = veeSuit ? [0.86, 1.06, 0.96] : [0.93, 1.05, 0.98]; if (veeSuit) this.neckK = vNeck();
-    this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mSkin);
+    this.headM = mesh(headGeometry(b.headR, HD.jaw, HD.long || 0, HD.chin || 0, HD.face || L.face || null), this.mHead);
     // (the head: The sheet (HEAD_SHEET, sheetHead), the one head since the user's pick of 2026-10-19; the old head's geometry above is kept
     // only as the measuring stick: the sheet head is scaled about its chin to the old head's crown and chin, so the neck meets it where it always did)
     const sheet = HEAD_SHEET[isC ? 'clyde' : 'vee'];
