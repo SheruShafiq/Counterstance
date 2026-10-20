@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-21 (chat, through HQ): the hair beside the new faces (CS-208)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1020 | "their hairstyles don't look as cool and stylish anymore with their newly imrpvoed faces, so someone needs to get on to that too!" | **options, with HQ** (CS-208): today's beside three cuts per hero, fitted to The sheet's skull, in a dev-only lab (`dev/hair-lab.js`, `dev/scenarios/hair-lab.js`; dress.js untouched, Codex's): Vee Crescent, Long tail, Side blade; Clyde Swept arrow, Top knot, Undercut curtain. Sheets: `dev/refs/hair/2026-10-21_options_vee.png`, `_clyde.png`. HQ gates, then the user picks; the build into dress.js when Codex hands it over |
+
 ## 2026-10-21 (chat, through HQ): the eyes, anime's comic shapes (CS-190)
 
 | # | Feedback | Status |
