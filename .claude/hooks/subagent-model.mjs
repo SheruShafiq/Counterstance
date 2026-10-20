@@ -3,7 +3,7 @@
 // sick and and tired of mentioning to Claude that if he's gonna be multi agent, always use Haiku models as sub agents and Opus 5.5
 // as orchestrator". settings.json makes Haiku the default (CLAUDE_CODE_SUBAGENT_MODEL); this PreToolUse hook refuses any call that
 // would put something else under the orchestrator: an Agent call naming another model, a fork (forks always inherit the parent's
-// model), a Workflow script that names another model. Exit 2 blocks the call and hands stderr back to the model.
+// model), a Workflow script that names another model or leaves any agent() without Haiku. Exit 2 blocks the call and hands stderr back to the model.
 'use strict';
 let raw = '';
 process.stdin.on('data', d => raw += d).on('end', () => {
@@ -19,7 +19,12 @@ process.stdin.on('data', d => raw += d).on('end', () => {
     if (!src && inp.scriptPath) { try { src = require('fs').readFileSync(inp.scriptPath, 'utf8'); } catch (e) {} }
     const m = src.match(/model\s*:\s*['"`]([^'"`]+)['"`]/g) || [];
     const bad = m.filter(s => !/haiku/i.test(s));
-    if (bad.length) no('The workflow script names ' + bad.join(', ') + '; every agent() must run on "haiku" (or leave model out: Haiku is the default).');
+    if (bad.length) no('The workflow script names ' + bad.join(', ') + '; every agent() must run on "haiku".');
+    // (2026-10-21: a workflow's agent() with no model inherits the orchestrator's, Opus: the subagent default in settings.json never reaches
+    // it, and ten Opus agents ran before the user stopped them: "Haiku sub agents only! We ain't got that kinda usage!". So every agent() call
+    // names Haiku, directly or through one wrapper that sets it: as many model: 'haiku' as there are agent( calls)
+    const calls = (src.match(/\bagent\s*\(/g) || []).length, haiku = (src.match(/model\s*:\s*['"`][^'"`]*haiku[^'"`]*['"`]/gi) || []).length;
+    if (calls > haiku) no('The workflow script has ' + calls + ' agent( call(s) but ' + haiku + ' model: "haiku". Workflow agents inherit the orchestrator\'s model (Opus) when model is left out; pass { model: \'haiku\' } on every agent() call, or route them all through one wrapper that sets it.');
   }
   process.exit(0);
 });
