@@ -10,6 +10,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 |---|---|---|
 | FB-1015 | "another music track i found for the game to take inspiration from, only uptill the 0:22 mark though" (the file "The Power to Resist .mp3", 141 s, untagged) | **studying** (CS-020): kept (`dev/refs/music/72-the-power-to-resist.mp3`, `_0-22.mp3`); separated, transcribed and read note by note (`dev/refs/music/transcribed/72-the-power-to-resist/README.md`): a 6-beat metal riff at 104 BPM on a C pedal in C Phrygian, a high C on every beat, dead stops, mono to wide; after 0:22 it resolves into an F-minor anthem. What to take, what to leave and the cue (the serious fights): RESEARCH "The Power to Resist"; nothing composed; where it is from is asked through HQ |
 
+## 2026-10-19, late (chat to the HQ account's HQ): the rush's neck and arm (CS-238)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1018 | "you green lit this pose... where her face is turned upwards... breaking her neck... and an arm that just constantly pointing forward like a rod...? Seriously what is going on... Do you not check anything?" (a screenshot of the rush of 8bf4949, kept by c564302) | **built** (CS-238, round 4): her face turns with the head on the spine past ~20° of lean (rig.js, ent.faceSpine, Vee's run only; every other pose unchanged), the head raised at most 23°; the lead arm bent (elbow 115 to 148°, was a 173° rod) and rising and falling with the stride; the rush's line ~60° with her knees open and feet down (her long legs can't be level with both); the partner's screen too (the flag in the state message: before, the partner's puppet bent her neck back 85°). The gate: dev/scenarios/vee-gate.js fails on a neck past 40° back, 50° forward, 60° turned, an elbow past 165° or a still hand; HQ looked at all six sheets at 0.7 m from four sides and the rush's every frame. Left: the lead hand is a mitt (Vee has no open-hand mesh: Codex, dress.js) |
+
 ## 2026-10-19, late (chat to the stand-in HQ): Clyde's parries, heavier and varied (CS-222)
 
 | # | Feedback | Status |

@@ -43,6 +43,7 @@ Player.setHero = function (h, quiet = false) {
   const was = this.def, now = heroDef(h);
   if (was !== now && was.leave) was.leave(this);
   Settings.set('hero', now.id); this.hero = now.id; if (this.useFig) this.useFig(now.id); // (their own body: dress.js)
+  this.faceSpine = 0; // (the last hero's face-on-the-spine, Vee's run (rig.js, FB-1018), never carried into the next hero's leans)
   if (now.enter) now.enter(this);
   if (this.fig) this.fig.setRim(now.rim);
   Net.send('ev', { t: 'hero', h: now.id });

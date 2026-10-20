@@ -28,6 +28,7 @@ session has stopped, so dress.js is Codex's alone (the eyes next). Vee's eight s
 the rush is in a round 2 in the same session (the recovery leg folded under her belly in 3 of 8 frames; the line 67° against the
 reference's ~80°); if that account runs out, a Claude Work session takes it from veemove.js/moves.js on disk. Item 5 below is already built
 (8052d15, FB-964). Started in Claude Work: "Close the old Try rows by HQ's picks" (item 7 and the docs, item 8) and "The FX pass" (item 4).
+**Vee's rush, round 4 (2026-10-21, HQ landed it):** the neck and arm fixed (FB-1018). **Codex, after the eyes: Vee's open hand.** dress.js builds openHandGeometry, HAND_SHAPES and ent.handPose for Clyde only ("if (he)"); built for Vee, veemove.js sets the rush's lead hand to handPose 0 (relaxed open, fingers spread, as the user's rush sheet draws it). Judge it at 0.7 m with dev/scenarios/vee-gate.js.
 **The serious beats are one signal:** the FX pass lands `js/beats.js` (`Beat.fire(kind, P)`: the Counter, a heavy parry on a streak of
 5+, a full charge, a boss's or elite's kill) before its effects; **Codex: the eyes' accent reads `Beat`, with no hooks of their own in
 player, deflect or enemies.** If the eyes land first, the FX pass moves their hooks into Beat.

@@ -2267,3 +2267,26 @@ check('beats', () => {
   } finally { Beat.fns.splice(Beat.fns.indexOf(fn), 1); Combat.streak = 0; P.state = 'free'; P.jumpCharge = 0; if (P.heavy) P.heavy.ld = null; mouse(0, false); fresh(); P.setHero('vee', true); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'a heavy parry from 5, pressed and carried alike; the charges at full, once a hold; the Counter; the big kills only; the clock untouched') + errsOut() };
 });
+
+// CS-238, 2026-10-19, FB-1018 (the user, on the rush: "her face is turned upwards ... breaking her neck"): her face turns with the head on the
+// spine when she leans (rig.js, ent.faceSpine, set by veemove.js), and on the partner's machine too: the flag travels in the state message
+// ('fs', net.js), or the puppet of a hero at the rush keeps her face on the horizon, a 90° bend of the neck. A level body, the flag sent and
+// not: the neck within a real one's 40° back with it, past it without (so the check bites)
+check("the partner's face on the spine (FB-1018)", () => {
+  const P = fresh(), bad = [], saved = { net: Partner.net, vis: Partner.visible, hero: Partner.hero, x: Partner.x, y: Partner.y, z: Partner.z }, V3 = THREE.Vector3, UP = new V3(0, 1, 0);
+  errs0();
+  const neck = (J) => { const u = new V3().subVectors(J.neck, J.hip).normalize(), hu = new V3().subVectors(J.head, J.neck).normalize(), sl = J.torsoUp.dot(J.cF);
+    const tf = new V3().copy(J.cF).multiplyScalar(J.torsoUp.y).addScaledVector(UP, -sl).normalize(), x = new V3().crossVectors(hu, J.faceF).normalize(), y = new V3().crossVectors(J.faceF, x).normalize();
+    return Math.atan2(y.dot(tf), y.dot(u)) * 57.2958; }; // + a nod forward, − the head bent back (vee-gate.js's measure)
+  try {
+    Partner.hero = 'vee'; Partner.ensure(); Partner.useFig('vee'); Partner.show(true);
+    const pose = basePose(); pose.lean = 1.25; pose.hdP = -0.4; // the rush's body near level, the head raised a little (veemove.js)
+    const at = (fs) => { Partner.net = { x: P.x + 3, y: P.y, z: P.z, yaw: 0, p: poseArr(pose), sh: 0, vg: 2, fs, st: 'free', og: 1, m: Game.mode, gs: Game.state };
+      Partner.x = P.x + 3; Partner.y = P.y; Partner.z = P.z; for (let i = 0; i < 40; i++) Partner.update(1 / 60); return neck(Partner.J); };
+    const on = at(1), off = at(0);
+    if (!(on > -40)) bad.push(`sent: the neck bent back ${(-on).toFixed(0)}° (a real one stops at 40°)`);
+    if (!(off < -40)) bad.push(`not sent: ${(-off).toFixed(0)}° back, so the check doesn't bite`);
+    if (Partner.faceSpine !== 0) bad.push('the flag not read from the message');
+  } finally { Partner.show(saved.vis); Partner.net = saved.net; Partner.hero = saved.hero; if (saved.hero) Partner.useFig(saved.hero); Partner.x = saved.x; Partner.y = saved.y; Partner.z = saved.z; Partner.faceSpine = 0; }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || "the partner's Vee at a level lean: the neck within 40° with the flag, past it without") + errsOut() };
+});

@@ -55,13 +55,14 @@ const VEE_MOVES = {
   // the heel kicks up high behind, the folded leg passes under the hips, the foot comes through low and plants; no knee driven high and
   // parked out front with the foot dangling under it (his, SWING.run: the eye had her knee at 0.67 m, her hips at 0.8, for six frames)
   SWING_RUN: [[0, -1, 0], [0.26, -1.06, 1], [0.52, -0.25, 0.78], [0.78, 0.72, 0.26], [1, 1, 0]],
-  // the rush's (the user's reference, dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp): a short stance under her hips, the front knee under her
-  // chest, the shin back to the foot; off the ground the leg goes long behind her, the heel rises behind (the fold stays behind her), and it
-  // comes through late and low to plant under her again (round 2, 2026-10-19: with the stance behind her the planted knee folded to the
-  // ground under her hips, "kneeling in mid-air", in 3 of 8 frames; her hips 0.5 m up on 1.03 m legs fold any leg whose foot is 0.3 to 0.6 m
-  // behind them, so the foot spends no time there)
-  SWING_RUSH: [[0, -1, 0], [0.06, -5.8, 0.3], [0.46, -5.6, 0.55], [0.68, -4.6, 0.92], [0.76, -4, 0.95], [0.86, -0.2, 0.45], [1, 1, 0]],
-  FAST_A: 0.16, FAST_OFF: 0.16, RUSH_OFF: -0.26, RUSH_A: 0.15, // (RUSH_OFF 0.2 → −0.26 and RUSH_A, round 2: the stance from under her hips to 0.25 behind) // (2026-10-16, night: 0.2, 0.2 with the hips 0.42 m ahead put the whole stance behind her at the rush; the line keeps them 0.12 ahead; the stance a little back so the push-off leg straightens before it leaves)
+  // the rush's (the user's reference, dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp): her legs an open A under her, both feet near the
+  // ground. A short stance under her hips (0.34 m ahead to 0.13 behind, the knee open over it); off the ground the leg goes straight to long
+  // behind her, the toe 10 cm up, pushing, and holds there; it comes through in one frame, low, to plant ahead again. (Round 1 folded the
+  // planted knee to the ground under her hips, "kneeling in mid-air"; round 2 held the back foot 0.3 m up with the front knee shut, "Superman
+  // flying"; round 3, 2026-10-19: with her 1.03 m legs an open knee needs her hips ~0.66 m up or more, and a foot that spends no frame
+  // 0.3 to 0.6 m behind them)
+  SWING_RUSH: [[0, -1, 0], [0.06, -3.1, 0.12], [0.6, -3.25, 0.14], [0.8, -3, 0.16], [0.9, 0.1, 0.22], [1, 1, 0]],
+  FAST_A: 0.16, FAST_OFF: 0.16, RUSH_OFF: -0.425, RUSH_A: 0.28, // (RUSH_OFF 0.2 → −0.425 and RUSH_A, 2026-10-19, rounds 2 and 3: the short stance under her hips) // (2026-10-16, night: 0.2, 0.2 with the hips 0.42 m ahead put the whole stance behind her at the rush; the line keeps them 0.12 ahead; the stance a little back so the push-off leg straightens before it leaves)
   rate: (v) => gaitRate(v),
   // the arms: today's run arms (anims.js carryAt) opposite the legs, eased into the sprinter's pump of her rush (procRush) as she goes past a run
   carry(e, o, c) {

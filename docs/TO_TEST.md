@@ -31,6 +31,13 @@ Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time the
 - [ ] **The radar** half as big again: big enough, or in the way?
 - [ ] **Summon:** the Summon button top left in the Playground opens the enemies; pause says "Summon enemies · go to a station" second. Found without being told?
 - [ ] **Clyde's reload:** empty the gun: the bar under the crosshair is big, a line runs through it; tap Reload while it's in the gold. The hint under it shows three times, then stops.
+## Vee's run, sprint and rush: her neck and lead arm (2026-10-21; CS-238, FB-1018)
+
+As Vee, in a fight and out of one: run, sprint, then charge the sprint (the rush). Her head stays on her back and looks down the road (never
+her face to the sky); the lead arm reaches low and bent, moving with the stride. The rush leans about 60° with her knees open and feet down: with
+her long legs it can't be flat and grounded at once. The hand is still a closed mitt (an open hand is Codex's next). In co-op your partner sees the same.
+- [ ] **The rush now: slick, or still off?**
+
 ## The clash, the jolt and the beams (2026-10-19; CS-239, FB-1014)
 
 Everywhere now: a heavy parry washes the frame for a frame, every clash leaves a thin ring and floating dots, heavy blows jolt instead of shaking, a boss's, elite's or brute's kill drops one dark frame (at most 3 flashes a second), and the light shafts come from the contact.

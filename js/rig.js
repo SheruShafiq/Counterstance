@@ -298,7 +298,11 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   // head
   _t3.copy(J.torsoUp).multiplyScalar(Math.cos(p.hdP)).addScaledVector(J.cF, Math.sin(p.hdP)).normalize();
   J.head.copy(J.neck).addScaledVector(_t3, (b.neck + b.headR) * s);
-  dirIn(J.cF, J.cRt, p.hdY, -p.hdP * 0.6, J.faceF);
+  // the face: a little of the head's pitch; where a body asks for it (ent.faceSpine, Vee's run, veemove.js), leaning past ~20° it turns with
+  // the head on the spine, so a body near level looks down the road ahead and never keeps its face on the horizon (2026-10-19, FB-1018: the
+  // rush's face "turned upwards ... breaking her neck": at a 88° lean the horizon face was a 90° bend of the neck). Every other pose as it was
+  const fw = clamp01((lean - 0.35) / 0.45), fwS = fw * fw * (3 - 2 * fw) * (ent.faceSpine || 0);
+  dirIn(J.cF, J.cRt, p.hdY, lerp(-p.hdP * 0.6, -(lean + p.hdP), fwS), J.faceF);
   // shoulders (slightly below the neck point)
   _t1.copy(J.neck).addScaledVector(J.torsoUp, -0.05 * s);
   J.shR.copy(_t1).addScaledVector(J.cRt, b.sw * s).addScaledVector(_U, (-Math.sin(p.roll) * b.sw + (p.sR || 0)) * s);
