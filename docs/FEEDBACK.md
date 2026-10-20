@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-21 (chat, through HQ): the eyes, anime's comic shapes (CS-190)
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1021 | "Also for eyes, I want you to aim for extreme expressiveness, you know how anime does cute random little crazy eyes? Completely unrealistic but it's adorable? Stuff like that. Feel free to do some research." | **researched, prototyped** (CS-190, 2026-10-21): manpu researched (RESEARCH "The eyes' comic shapes"); twelve shapes prototyped as light on the sheet heads' eye patches in a lab outside dress.js (Codex's until its hand-off): joy, squeeze, swirl, dot, blank, star, heart, tears, jito, X, plead, sleep; sheets and strips `dev/refs/eyes/2026-10-21_*`. All twelve read at 0.7 m; at the play camera seven read, five need a far version. Where each plays (never in a serious beat, FB-1001) proposed to HQ; building in waits for HQ and Codex's hand-off |
+
 ## 2026-10-19 (chat, late, through HQ): a music reference (CS-020)
 
 | # | Feedback | Status |

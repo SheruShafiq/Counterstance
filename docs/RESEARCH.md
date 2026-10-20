@@ -2810,3 +2810,69 @@ procRun's base, never a blend over its swing (the note in the JSON).
 their sword moveset, do that."** C, the films' run, is her run, sprint and charged sprint with the blade out (veemove.js `VEE_RUN_C`: her arms
 and blade take its key for her speed, from the run up, replacing the jog's); A and B deleted. The motion beside the film:
 `dev/refs/eye/2026-10-18_run_films_c.png`.
+
+## The eyes' comic shapes: anime's manpu on two lit eyes (2026-10-21, CS-190, FB-1021)
+
+The user: "aim for extreme expressiveness, you know how anime does cute random little crazy eyes? Completely unrealistic but it's
+adorable?" Our case is the hardest one for it: the heroes' faces are only two lit almonds on dark sheet heads (The sheet, approved),
+so the eyes' shape is the whole face.
+
+**The vocabulary (manpu, 漫符, manga's symbols for an inner state shown from outside):** `><` squeezed (embarrassed, flustered,
+laughing hard, effort); `@@` spirals (dizzy, overwhelmed, knocked silly); dot or bean eyes (deadpan, stunned, "what?"); white blank
+circles, the pupils gone (shock, or with a stern brow barely held rage); `^^` thick happy arcs (delight, cute); sparkles and stars
+(excited, star-struck, showing off); hearts (smitten); waterfall tears (overblown joy or grief; the eye squeezed shut above two
+streams); `XX` (out cold, comically dead); jito-me, the flat half-lid (the unimpressed stare; no source found for it, it is from
+common use); sanpaku (white above or below the iris: menace). Sweat drops and veins sit beside the eyes, not in them. Sources:
+[Wikipedia, Manga iconography](https://en.wikipedia.org/wiki/Manga_iconography) (opened);
+[Anime Art Academy, How to draw manpu](https://animeartacademy.com/p/how-to-draw-anime-manpu) (opened); TV Tropes
+[Wingding Eyes](https://tvtropes.org/pmwiki/pmwiki.php/Main/WingdingEyes) and [Expressive Mask](https://tvtropes.org/pmwiki/pmwiki.php/Main/Expressivemask);
+[Sanpaku](https://en.wikipedia.org/wiki/Sanpaku); [kaogei 顔芸](https://www.japanesewithanime.com/2019/12/kaogei.html) (the face
+performance: the scene plays, then the face cuts in after it); [Chibi (style)](https://en.wikipedia.org/wiki/Chibi_(style)) (the
+deformed register as a break from the serious plot); [Face fault](https://wikipedia2007.classicistranieri.com/en/f/a/c/Face_fault.html).
+
+**Faces that are only eyes (our case):** EVE (WALL-E): "simple graphic elements produced with a marvelous economy of pixels" carry
+"mood, intent, emotion and personality" ([Core77](https://www.core77.com/posts/54328/Whats-the-One-Design-Element-That-Can-Make-a-Robot-Lovable), opened).
+Baymax: two dots and a line, a mouth and brows tried and dropped; the blink and the head's tilt do the rest
+([Jim Hill Media](https://jimhillmedia.com/how-a-droopy-diaper-and-a-cute-rice-cooker-helped-inspire-baymaxs-distinctive-look-and-movement-in-disneys-big-hero-6/), snippet).
+Protogen LED visors (fan costumes): a preset set of eye glyphs on a dark visor, swapped whole (happy, grumpy, shocked, OwO, sleepy), the
+nearest working example of exactly this
+([ProtosoftToasterOS](https://github.com/BadgerCode/ProtosoftToasterOS), snippet). Spider-Verse: Sony brought back drawn "lines for
+acting" over CG ([Slashfilm](https://slashfilm.com/564384/spider-man-into-the-spider-verse-featurette-art)); nothing found on the
+mask lenses themselves. Searched, nothing usable: Kamen Rider, Ultraman, Hollow Knight, Clank, Sackboy, Haro, Tachikoma.
+
+**Timing:** no source gives frame counts. What the sources do say: one symbol per beat, then normal eyes in the next panel (Anime
+Art Academy); the face cuts in after the scene, it doesn't grow into it (kaogei); limited animation drops the in-betweens and holds
+the drawing ([Limited animation](https://en.wikipedia.org/wiki/Limited_animation)). Our reading for the lab, not a sourced rule: the
+shape replaces the almond with no in-between, one overshoot frame at 118%, a hold (about a third of a second to a second, the
+shape alive inside it: the swirl turning, the heart's beat, the tears running, the star's twinkle), one squash frame at 80%, the almond back.
+
+**Adorable, not goofy (the sources and what the sheet showed):** simple, round, few strokes (EVE, Baymax); brief, one beat then
+back; in contrast with seriousness, so it never shows in a serious beat (Chibi; the user's FB-1001 "I like serious combat
+moments"); one design language: here every shape is the same light as the almond, the same weight of line, on the same patch,
+so the head stays The sheet and only the light changes. Goofy is what lingers, what clutters (two symbols at once), and what
+shows when it should be serious.
+
+**The lab** (dev/lab/eye-manpu.js, dev/scenarios/eye-manpu.js; dress.js untouched): twelve shapes as distance fields on the existing
+eye patches, the live eye's size, side and colour copied each frame. Sheets: `dev/refs/eyes/2026-10-21_eye_manpu_{vee,clyde}.png`
+(front and 3/4 at 0.7 m, the play camera cropped), strips `..._strip_{vee,clyde}.png`. **What the sheets show:** at 0.7 m all twelve
+read on both heroes. At the play camera (4.3 m, the face three-quarters on, one eye seen) squeeze, blank, star, heart, X, sleep and
+dot read; the swirl becomes a crossed disc, plead a blob, the tears a bar, jito a smile and joy a frown: those five need a
+far version (fewer turns, a thicker stroke, a taller arc), or only close shots. Cost: no triangles and no draw calls (the same
+patch, its material swapped); built in, one branch in the eyes' existing fragment shader on two small patches; not measured on a phone.
+
+**Where each would play (a proposal for HQ and the user; nothing built in):** the serious beats keep Codex's set (calm, focus,
+strain, hurt, rage, shock, dark; the streak and red), and no comic shape ever shows while one is live (a duel, a boss, the top of
+the heat, the Counter's gather and release, a serious kill: FB-1001, FB-997 to 999). Outside them:
+- **Idle:** a long idle drifts to sleep (`u u`), a nudge or a sound pops it to dot, then the almond (waking up); a rare dot-eyed
+  look around.
+- **Co-op:** a revive: the one revived, tears then joy; the reviver, a heart (one beat). A shared parry (both on one blow), or a
+  partner's big kill seen: stars on the watcher. Bumping into each other or a friendly hit: squeeze `><` on the one bumped, jito on
+  the other.
+- **Comic beats:** a big fall's landing or being launched and spun: swirl, or X for a beat if it knocked them down; a missed
+  Counter (the whiff) in an ordinary fight: squeeze; the first frame back from a respawn: sleep to dot.
+- **Story scenes:** any of them, through the hook a scene already has (`ent.eyeSay`), where the scene is better for it (rule 6).
+- **Would undercut a fight if it showed there:** hearts, stars, joy, tears and plead anywhere a fight is live (the beat turns cute);
+  swirl and X on a death in a serious fight (a death becomes a gag); jito and sleep in combat at all. Squeeze, dot and blank are
+  the only ones that could pass in an ordinary mob fight, as a one-beat reaction.
+- **A budget, so it stays adorable:** at most one comic shape every several seconds per hero, never two heroes at once except a
+  shared beat, and a setting to turn them off (rule 10).
