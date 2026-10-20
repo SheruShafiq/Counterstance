@@ -1625,6 +1625,42 @@ setTimeout(prebuildSuits, 1000);
 // run; with the drawn offset smoothed over 50 ms and the step correction, 1.2×, 1.0×, 1.0×, the flow 7.6 → 6.8 cm at a walk. Steeper
 // steps, more constraint passes and a soft tether measured worse; stepping by the simulation's clock, mixed: left out)
 const CLOTH_CALM = { hz: 120, iters: 2, tether: 1, flap: 1, tcv: true, tau: 0.05 };
+// FB-997 to FB-999, 2026-10-21: the accent answers Beat, never how long a fight lasts. The expressions keep speaking between beats.
+const EyeAccent = {
+  state(e) {
+    let a = e.eyeAccent;
+    if (!a || a.fig !== e.fig || a.hero !== e.hero || Time.real < a.clock || (e.time || 0) < a.time) a = e.eyeAccent = { fig: e.fig, hero: e.hero, at: -9, red: false, rage: false };
+    a.clock = Time.real; a.time = e.time || 0; return a;
+  },
+  pulse(e, red = false, send = true) {
+    if (!DEV_HOST || !e || e.state === 'dead') return;
+    const a = this.state(e), age = Time.real - a.at;
+    if (age < 0.95) { if (red && age < 0.72) a.red = true; else return; }
+    else { a.at = Time.real; a.red = red; }
+    // Existing effect replay maps the sender's Player/Partner to the receiver's Partner/Player. Reliable, once per beat; no gameplay hooks.
+    if (send && Net.connected && !Net.replaying && !Net.silent && (e === Player || e === Partner)) Net.send('ev', { t: 'fx', q: [['f', 'eyeAccent', [Net.enc(e), red]]] });
+  },
+  step(e) {
+    this.install(); const a = this.state(e), rage = (e.eyeSay || window.__eyeForce) === 'rage';
+    if (rage && !a.rage) this.pulse(e, true); a.rage = rage;
+    if (e.state === 'dead') a.at = -9; return a;
+  },
+  install() {
+    if (this.installed || !DEV_HOST) return; this.installed = true;
+    FX.eyeAccent = (e, red) => { if (e === Player || e === Partner) EyeAccent.pulse(e, !!red, false); };
+    if (Net.repOK) Net.repOK.f.add('eyeAccent'); // installed after Net.init in ordinary play, before its capture pass during some previews
+    Beat.listen((kind, P) => {
+      if (kind !== 'charge' && kind !== 'counter' && kind !== 'catch' && kind !== 'kill') return;
+      // A guest's hit is resolved on the host under Net.muted: the shared kill beat currently names Player there. Credit the partner.
+      const who = kind === 'kill' && Net.host_ && Net.muted ? Partner : P;
+      EyeAccent.pulse(who, kind === 'counter');
+    });
+  },
+};
+// Keep the existing saved choices; describe their new meaning alongside the renderer that owns it.
+Variant.defs.eyes.opts[1][2] = 'expressive white almonds; a brief streak on a Counter, a heavy parry at 5+ streak, a full charge or a serious kill';
+Variant.defs.eyes.opts[2][2] = 'the same expressions and brief accents; red only on the Counter or rage, fading within a second';
+
 class HeroFigure extends Figure {
   constructor(build, look, opts) {
     super(build, { ...opts, katana: 'hero' }); // (the heroes' katana, rig.js: katanaGeometry)
@@ -1915,6 +1951,7 @@ class HeroFigure extends Figure {
   }
 
   update(J, ent) {
+    if (DEV_HOST) EyeAccent.step(ent);
     super.update(J, ent);
     const on = true; for (const m of this.prim) m.visible = false; this.dress.visible = true; if (this.acc.headband) this.acc.headband.visible = false; // (always dressed: the ink capsules went, 2026-10-07)
     if (on) { this.headM.visible = this.hairM.visible = this.neck.mesh.visible = this.clumpM.visible = true; if (this.tieM) this.tieM.visible = true; if (this.skin) { this.neck.mesh.visible = false; this.skin.showHead(true); } if (this.neckIn) { this.neck.mesh.visible = false; this.neckIn.l.geo.setDrawRange(0, Infinity); } }
@@ -2070,16 +2107,15 @@ class HeroFigure extends Figure {
     this.headM.scale.set(this.headS[0] * s, this.headS[1] * s, this.headS[2] * s); this.hairM.scale.copy(this.headM.scale); this.clumpM.scale.copy(this.headM.scale); // (the cuts, fitted to the skull, wear the head's own scale)
     // the eyes (CS-190, 2026-10-17, the user: "Eyes alone can convey so much!"; RESEARCH "Jhanzou's Combat Gods", standard 12: "the eyes
     // are the only light a body carries", two glints that locate the head in a wide shot). Pause → Try options → Eyes (localhost; A none).
-    // Two lit shapes on the shadow head and nothing else on the face, in the hero's white (C: the canon's red in a fight, PROJECT0 §2: the
-    // implant's combat mode, after a limp beat dark). The expression from what the body already knows (manner, anims.js: the exert, the
+    // Two lit shapes on the shadow head and nothing else on the face, in the hero's white (C: red briefly on the Counter or rage). The expression from what the body already knows (manner, anims.js: the exert, the
     // threat, the hurt; the charges, the Counter): calm, focus, strain, hurt, rage, and a blink. Each shape is a lens drawn in a shader
     // (open, the top lid's slant, the lower lid's lift), kept under the bloom's reach so the shape survives it (brighter, they blurred
     // into round blobs and every expression read the same; a round glint in front of each floated off the cheek at three-quarters: out).
-    // In a fight a thin streak runs level through each eye, as the films draw a glint in profile and far off (Remake 0:39, 1:06, 1:12;
+    // On a serious beat a thin streak runs level through each eye, as the films draw a glint in profile and far off (Remake 0:39, 1:06, 1:12;
     // II 2:01): from the play camera the shapes alone are a few pixels, the streak is what finds the head; the head hides it from behind.
     // Anime's own tricks (2026-10-18, the user: "if we are creative we can do alot more! anime does it tremendously"; they picked four):
     // the eyes lead the look (the shapes slide to the threat, or into a run, before the head turns; idle, a glance now and then); light
-    // trails at speed in a fight (a ribbon of each eye's last fifth of a second, in the world); a star glint as the Counter starts; shock
+    // trails at speed during that beat (a ribbon of each eye's last fifth of a second, in the world); a star glint as the Counter starts; shock
     // (pinpoints, trembling, when a blow breaks the Counter's gather or takes a big bite) and the eyes going dark (all but out through
     // the gather, the calm before the Counter, then the glint and the glare; out on death)
     // (a scene drives them itself: ent.eyesOn shows them whatever the option, ent.eyeSay an expression, ent.eyeAt where to look, ent.eyeGlint
@@ -2105,7 +2141,7 @@ class HeroFigure extends Figure {
         HeroFigure.EYES = { calm: [0.5, 0, 0, 0.95, 1], focus: [0.42, 0.8, 0.3, 1.1, 1], strain: [0.26, 0.95, 0.6, 1.25, 1], hurt: [0.46, -1.0, 0.1, 0.8, 1], rage: [0.52, 1.3, 0.25, 1.5, 1],
           shock: [0.36, 0, 0, 1.6, 0.3], dark: [0.12, 0.6, 0.5, 0.12, 0.9], dead: [0, 0, 0, 0, 1] };
         if (!HeroFigure.starTex) { const cv = document.createElement('canvas'); cv.width = cv.height = 128; const g = cv.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.9)'); gr.addColorStop(0.12, 'rgba(255,255,255,0.25)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); g.fillStyle = '#fff'; for (const [a, L] of [[0, 62], [Math.PI / 2, 62], [Math.PI / 4, 30], [-Math.PI / 4, 30]]) { g.save(); g.translate(64, 64); g.rotate(a); g.beginPath(); g.moveTo(-L, 0); g.lineTo(0, -L * 0.06); g.lineTo(L, 0); g.lineTo(0, L * 0.06); g.closePath(); g.fill(); g.restore(); } HeroFigure.starTex = new THREE.CanvasTexture(cv); } // (the glint: a four-point star, the diagonals short)
-        E = this.eyes = { g: new THREE.Group(), m: [], st: [], fightK: 0, cur: [0.42, 0, 0, 1.4, 1], expr: 'calm', mm: [], va: new V3(), vb: new V3(), vc: new V3(), gz: [0, 0], gzT: [0, 0], glance: 2, ps: '', shockT: 0, glT: 0, glEye: 0, tk: 0, tr: [], hurtT: 0, hp: undefined, bl: 2 + crand() * 2, bk: 0, red: 0, limp: 0, was: 'calm', col: new THREE.Color(), white: new THREE.Color(SUIT_WHITE[look === DRESS.clyde ? 'clyde' : 'vee']), redC: new THREE.Color('#ff2a1c'), t: 0 };
+        E = this.eyes = { g: new THREE.Group(), m: [], st: [], fightK: 0, cur: [0.42, 0, 0, 1.4, 1], expr: 'calm', mm: [], va: new V3(), vb: new V3(), vc: new V3(), gz: [0, 0], gzT: [0, 0], glance: 2, ps: '', shockT: 0, beatAt: -9, glT: 0, glEye: 0, tk: 0, tr: [], hurtT: 0, hp: undefined, bl: 2 + crand() * 2, bk: 0, red: 0, col: new THREE.Color(), white: new THREE.Color(SUIT_WHITE[look === DRESS.clyde ? 'clyde' : 'vee']), redC: new THREE.Color('#ff2a1c'), t: 0 };
         for (const sd of [1, -1]) {
           const i = near(sd * ex), mt = new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { uSheet: { value: 1 }, uSize: { value: 1 }, uOpen: { value: 0.42 }, uTilt: { value: 0 }, uLow: { value: 0 }, uSide: { value: sd }, uW: { value: 1 }, uShift: { value: new THREE.Vector2() }, uCol: { value: new THREE.Color() } }, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
           // (the eye is a patch of the skin itself, so the whole almond follows the cheek in profile; the old head's flat lens went with it)
@@ -2129,8 +2165,10 @@ class HeroFigure extends Figure {
         const fight = (ent.exert || 0) > 0.35 || BUSY.has(st) || (typeof Enemies !== 'undefined' && !!nearestThreat(ent, 14));
         // (shock: a blow that breaks the gather, or takes a big bite; the glint: the Counter's first frame)
         if ((E.ps === 'gather' && st === 'hurt') || (hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > 0.08 * (ent.maxHp || 100))) E.shockT = 0.5; E.hp0 = hp;
-        const counter = st === 'release' || (ent === Player && !!Game.release); if (counter && !E.wasC) E.glT = 0.34; E.wasC = counter; E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
-        if (ent.eyeGlint) { E.glT = 0.34; ent.eyeGlint = false; }
+        const counter = st === 'release' || !!(ent.gun && ent.gun.form) || (ent === Player && !!Game.release); E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
+        if (ent.eyeGlint) { EyeAccent.pulse(ent, true); ent.eyeGlint = false; }
+        const beat = EyeAccent.state(ent), age = now - beat.at, accent = age >= 0 && age < 0.72 && st !== 'dead' ? sstep(0, 0.06, age) * (1 - sstep(0.06, 0.72, age)) : 0;
+        if (E.beatAt !== beat.at) { E.beatAt = beat.at; E.glT = age >= 0 && age < 0.34 ? 0.34 - age : 0; }
         const ex = ent.eyeSay || window.__eyeForce || (st === 'dead' ? 'dead' : E.shockT > 0 ? 'shock' : counter ? 'rage' : st === 'gather' ? 'dark' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm'); E.expr = ex;
         const T = HeroFigure.EYES[ex], k = 1 - Math.exp(-dt * (ex === 'rage' || ex === 'hurt' || ex === 'shock' ? 30 : ex === 'dark' ? 5 : 12)); for (let q = 0; q < 5; q++) E.cur[q] += (T[q] - E.cur[q]) * k;
         // the look: the eyes go first (to the threat, or where the run turns), the head follows (manner); idle, a glance now and then
@@ -2141,16 +2179,16 @@ class HeroFigure extends Figure {
           const kg = 1 - Math.exp(-dt * 22); E.gz[0] += (E.gzT[0] - E.gz[0]) * kg; E.gz[1] += (E.gzT[1] - E.gz[1]) * kg; }
         // the blink: every two to six seconds, 0.13 s; a blow forces one; never in rage
         E.bl -= dt; if (E.bl <= 0 && ex !== 'rage' && ex !== 'shock' && ex !== 'dark' && ex !== 'dead') { E.bk = 0.13; E.bl = 2.2 + crand() * 3.6; } const bf = E.bk > 0 ? 1 - Math.sin(Math.PI * (1 - E.bk / 0.13)) : 1; E.bk = Math.max(0, E.bk - dt);
-        // combat mode (C): into a fight the eyes go dark for a beat (the canon's limp beat), then light red; calm, back to white
-        const hot = ek === 'C' && ex !== 'calm'; if (hot && E.was === 'calm' && E.red < 0.1) E.limp = 0.14; E.was = hot ? ex : 'calm'; E.limp = Math.max(0, E.limp - dt); E.red += ((hot && E.limp <= 0 ? 1 : 0) - E.red) * (1 - Math.exp(-dt * (hot ? 18 : 2)));
+        // Red is a brief Counter/rage accent, never the ordinary focus, hurt or strain expression.
+        E.red = ek === 'C' && beat.red ? accent : 0;
         const shake = ex === 'strain' ? Math.sin(E.t * 61) * 0.025 : ex === 'shock' ? Math.sin(E.t * 73) * 0.04 : 0, flick = ex === 'hurt' ? 0.75 + 0.25 * Math.sin(E.t * 47) * Math.sin(E.t * 13) : 1;
         // (the world's light: a parry's dark dims them, never all the way out: the last light a figure carries; QUESTIONS asks)
-        const I = E.cur[3] * flick * (E.limp > 0 ? 0.04 : 1) * Math.max(FX.lit, 0.35); E.col.copy(E.white).lerp(E.redC, E.red).multiplyScalar(I);
-        E.fightK += ((ex === 'calm' || ex === 'dark' || ex === 'dead' ? 0 : ex === 'rage' ? 1.3 : 1) - E.fightK) * (1 - Math.exp(-dt * 6));
+        const I = E.cur[3] * flick * Math.max(FX.lit, 0.35); E.col.copy(E.white).lerp(E.redC, E.red).multiplyScalar(I);
+        E.fightK = accent;
         // (about two pixels tall wherever the camera is, and long: a head and a half across at the play camera's distance; quieter up close, where the shapes speak)
         const cd = R.camera.position.distanceTo(hc), ht = Math.max(0.005, cd * 0.0045), len = Math.max(0.16, cd * 0.04) * (0.7 + 0.3 * E.fightK);
-        // (anime cheats a size by the shot: past 3 m the shapes grow, to 1.7 times at 9 m, so a face still reads from the play camera)
-        { const g = clamp(cd / 3, 1, 1.7); for (const m of E.g.children) if (!m.isSprite) { m.scale.setScalar(1); m.material.uniforms.uSize.value = g; } }
+        // (FB-998: 14% smaller up close, centres kept; the play camera keeps its readable almond, growing to 1.7 times by 5.1 m)
+        { const g = clamp(cd / 3, 1, 1.7) * lerp(0.86, 1, sstep(1.5, 3, cd)); for (const m of E.g.children) if (!m.isSprite) { m.scale.setScalar(1); m.material.uniforms.uSize.value = g; } }
         for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
         const EK = HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye; // (the almond of the user's eye panel, taller and tilted up at the outer corner; at the old height they read as slits at 2 m)
         for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf) * (EK ? EK[0] : 1); U.uTilt.value = E.cur[1] + (EK ? EK[1] : 0); U.uLow.value = E.cur[2]; U.uW.value = E.cur[4] * (EK ? EK[2] : 1); U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]); U.uCol.value.copy(E.col); }
@@ -2159,9 +2197,9 @@ class HeroFigure extends Figure {
           const f = 1 - E.glT / 0.34, a = f < 0.18 ? f / 0.18 : 1 - (f - 0.18) / 0.82, G = E.glint, sz = Math.max(0.11, cd * 0.045) * a * a, m = E.mm[E.glEye];
           G.visible = true; G.position.copy(m.position).add(E.vc.set(0, 0, 0.012)); G.material.rotation = f * 0.8; G.material.color.copy(E.white).lerp(E.redC, E.red).multiplyScalar(1.6 * a); G.scale.set(sz / (s * this.headS[0]), sz / (s * this.headS[1]), 1); E.glT -= dt; }
         else E.glint.visible = false;
-        // the trails: at speed in a fight (and through the Counter), each eye's last points as a ribbon facing the camera, thin at the tail
-        { const lh = E.lh || (E.lh = new V3().copy(hc)), v = lh.distanceTo(hc) / Math.max(dt, 1e-4); lh.copy(hc); const fx = ex !== 'calm' && ex !== 'dark' && ex !== 'dead';
-          E.tk += ((fx ? clamp((v - 4.5) / 5, 0, 1) : 0) * (counter ? 1.3 : 1) - E.tk) * (1 - Math.exp(-dt * 10)); this.headM.updateMatrixWorld(true);
+        // the trails: at speed during the same bounded accent, each eye's last points as a ribbon facing the camera, thin at the tail
+        { const lh = E.lh || (E.lh = new V3().copy(hc)), v = lh.distanceTo(hc) / Math.max(dt, 1e-4); lh.copy(hc);
+          E.tk = accent * clamp((v - 4.5) / 5, 0, 1); this.headM.updateMatrixWorld(true);
           const life = 0.2, cam = R.camera.position, w0 = Math.max(0.022, cd * 0.005) * E.cur[0] * 2;
           for (let i = 0; i < 2; i++) { const Tr = E.tr[i], NT = Tr.NT, p = Tr.p, tt = Tr.t; E.mm[i].getWorldPosition(E.va);
             for (let q = NT - 1; q > 0; q--) { p[q * 3] = p[q * 3 - 3]; p[q * 3 + 1] = p[q * 3 - 2]; p[q * 3 + 2] = p[q * 3 - 1]; tt[q] = tt[q - 1]; } p[0] = E.va.x; p[1] = E.va.y; p[2] = E.va.z; tt[0] = now;
