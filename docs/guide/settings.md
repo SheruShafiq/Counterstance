@@ -40,6 +40,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-beatfist` | Fist Close | effect | the Combat Gods films' full-charge beat (CS-239, FB-1002): the hand's light; 0 is the old sparks; localhost until approved |
 | `s-beatflare` | Flare-up | effect | the films' Counter beat (CS-239): the drop, the pillar, the flame outline; 0 is the old pull; localhost until approved |
 | `s-beatcatch` | Catch | effect | the films' afterglow on a heavy parry at 5+ and a big kill (CS-239); localhost until approved |
+| `s-comiceyes` | Comic eyes | effect | anime's comic eye shapes for a beat outside the serious fights (CS-190, FB-1021, js/manpu.js); localhost until approved |
 | `s-speckle` | Ink speckle | effect | spatter in the ink frames |
 | `s-brk` | Things that break | perf | breakable props on the roofs |
 | `s-townlight` | Town visibility | comfort | how much of the dark town you can see |

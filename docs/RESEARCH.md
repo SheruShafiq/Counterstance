@@ -2886,7 +2886,17 @@ joy a thick pointed `^`, swirl two wide turns round a centre dot, tears a flat t
 44 px, the close one back above 56. At the play camera the almond is 13.5 px wide at 1280x720 and 27 px at 2560x1440 (a Retina
 MacBook), so the far drawing is the one played there; at 0.7 m it is about 88 px. Old beside new: `dev/refs/eyes/2026-10-21_eye_manpu_far_{vee,clyde}.png`
 (rendered at 2560x1440, the face turned 165° to the play camera). All five read better than the old far drawings, Clyde's clearly; on Vee
-her front lock can cover the near eye at that angle, whatever its shape. Cost: no triangles and no draw calls (the same
+her front lock can cover the near eye at that angle, whatever its shape. **Built into play (2026-10-21, HQ: "Build them into play now, without waiting for Codex"):** js/manpu.js, after dress.js,
+which it never touches (it wraps the figure's update and the calls it answers, and swaps each eye's material while a shape lives); Settings →
+Impact → Comic eyes, localhost. The switch measured in play: the almond is **53 px at 0.7 m and 13 px at the play camera at 1280x720**
+(twice both at 2560x1440), so the far drawing is below 36 px and the close one back above 44. (The lab's 0.7 m sheets drew the shapes
+too big, about 1.7 times: the eyes' size there was still the play camera's. The in-play sheets set it as dress.js does for 0.7 m.) HQ's mapping:
+squeeze on a heavy whiffed at someone and on a landing from 5 m; swirl on a heavy blow; dot on a hit from behind; star on an ordinary kill's
+flourish; joy on a wave cleared; jito on three misses running and on the partner's stray cut; sleep after 30 s still, a dot on waking; X on a
+death in the Playground only; in co-op tears downed and revived, a heart for the reviver and for a heal from afar, plead when low with the
+partner near. Sheets of each trigger in a real fight: `dev/refs/eyes/2026-10-21_eye_manpu_play_{vee,clyde}.png`. Cost at 852x393 (the phone
+scenario's size, on the M4): 1.52 to 1.62 ms a frame with a shape, 1.60 to 1.70 with the almonds, the same within noise; its own work 0.001 ms
+a frame; its one shader compiled when the eyes first appear (a first use cost 0.4 ms before). Cost: no triangles and no draw calls (the same
 patch, its material swapped); built in, one branch in the eyes' existing fragment shader on two small patches; not measured on a phone.
 
 **Where each would play (a proposal for HQ and the user; nothing built in):** the serious beats keep Codex's set (calm, focus,

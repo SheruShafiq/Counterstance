@@ -14,7 +14,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | Feedback | Status |
 |---|---|---|
-| FB-1021 | "Also for eyes, I want you to aim for extreme expressiveness, you know how anime does cute random little crazy eyes? Completely unrealistic but it's adorable? Stuff like that. Feel free to do some research." | **researched, prototyped** (CS-190, 2026-10-21): manpu researched (RESEARCH "The eyes' comic shapes"); twelve shapes prototyped as light on the sheet heads' eye patches in a lab outside dress.js (Codex's until its hand-off): joy, squeeze, swirl, dot, blank, star, heart, tears, jito, X, plead, sleep; sheets and strips `dev/refs/eyes/2026-10-21_*`. All twelve read at 0.7 m; at the play camera seven read, five need a far version. Where each plays (never in a serious beat, FB-1001) proposed to HQ; building in waits for HQ and Codex's hand-off |
+| FB-1021 | "Also for eyes, I want you to aim for extreme expressiveness, you know how anime does cute random little crazy eyes? Completely unrealistic but it's adorable? Stuff like that. Feel free to do some research." | **built** (CS-190, localhost, 2026-10-21): researched (RESEARCH "The eyes' comic shapes"); twelve shapes, five drawn again for distance, built into play in js/manpu.js (dress.js untouched) behind Settings → Impact → Comic eyes, with HQ's mapping; never in a serious beat (FB-1001); checked in real fights on both heroes and over a real co-op link (dev/scenarios/eye-manpu-play.js, dev/manpu-coop.mjs); sheets `dev/refs/eyes/2026-10-21_*`; TO_TEST "The eyes' comic shapes" |
 
 ## 2026-10-19 (chat, late, through HQ): a music reference (CS-020)
 

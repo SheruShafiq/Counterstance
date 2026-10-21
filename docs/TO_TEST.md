@@ -4,6 +4,20 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The eyes' comic shapes (2026-10-21; CS-190, FB-1021)
+
+On localhost only: pause → **Try options → Eyes: The films'** (the eyes are off by default), and Settings → Impact → **Comic eyes** (on). Now and
+then, outside the serious fights, the eyes turn into one of anime's comic shapes for a beat (one frame big, held, one frame small, the almond
+back; one every 4 s at most). Never in a serious beat: no Beat live, no boss or duelist in the fight, no Counter, no streak of 5+. **Checked by
+script** (dev/scenarios/eye-manpu-play.js, dev/manpu-coop.mjs): each trigger below fires on both heroes in a real fight; none fires in a serious
+beat, with the setting off, or within 4 s of the last; in co-op each hero's own and the partner's shown on the other screen. Frame cost: none measurable at the phone's size.
+**Not checked:** by hand; on an iPhone; whether they're adorable or too much (yours).
+- [ ] **Squeeze `><`:** swing the string's big last cut at someone out of reach; or land from a high jump (5 m or more).
+- [ ] **Swirl `@@`:** take a brute's heavy blow. **Dot** ("what?"): get hit from behind. **Jito** (the flat stare): be missed three times running (dash through them), or catch your partner's stray cut.
+- [ ] **Star:** kill an ordinary enemy (her blood flick, his gun spin). **Joy `^^`:** clear a wave in Arcade. **Sleep:** stand still 30 s, then move (a dot as she wakes).
+- [ ] **X:** die in the Playground. Co-op: **tears** when downed and when revived, a **heart** on the one who revived you and when healed from afar, **plead** when low with your partner near.
+- [ ] **Mapping:** HQ's proposal; veto any that undercut the moment.
+
 ## The co-op panel, in the settings panel's language (2026-10-21; CS-202)
 
 F2 (or Co-op on the title or in pause), on the laptop and on the phone: the same look as Settings now (no pink, no [brackets]); Connect the one white
