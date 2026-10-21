@@ -4,6 +4,11 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The co-op panel, in the settings panel's language (2026-10-21; CS-202)
+
+F2 (or Co-op on the title or in pause), on the laptop and on the phone: the same look as Settings now (no pink, no [brackets]); Connect the one white
+button, Host and Join outlined beside it, friendly fire a switch. Does it read at a glance, and do the two of you still find Connect first?
+
 ## The films' charge beats (2026-10-21; CS-239, FB-1002, FB-1012)
 
 On localhost only: Settings → **Fist Close**, **Flare-up**, **Catch** (each 0 to 100%; 0 is today's look exactly; production keeps today's
