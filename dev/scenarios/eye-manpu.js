@@ -1,12 +1,28 @@
 // The eyes' comic shapes (CS-190, FB-1021, 2026-10-21): anime's manpu as light on the sheet heads, from dev/lab/eye-manpu.js (a lab: dress.js is
 // Codex's until its hand-off). Each shape on both heroes at 0.7 m front and 3/4 and from the play camera; then strips of the ones that move
 // (the pop in with no in-between, the hold, the snap out).
-//   node dev/tools/run.mjs dev/scenarios/eye-manpu.js [--arg hero=vee] [--arg only=heart,swirl]   → dev/shots/eye_manpu_<hero>.png, eye_manpu_strip_<hero>.png
+//   node dev/tools/run.mjs dev/scenarios/eye-manpu.js [--arg far=1] [--arg hero=vee] [--size 2560x1440: a Retina MacBook's pixels, the almond ~27 px at the play camera] [--arg only=heart,swirl]   → dev/shots/eye_manpu_<hero>.png, eye_manpu_strip_<hero>.png
 (0, eval)(await (await fetch('/dev/lab/eye-manpu.js?' + Date.now())).text());
 const P = Player, M = window.EyeManpu, HEROES_ = ARGS.hero ? [ARGS.hero] : ['vee', 'clyde'], ONLY = ARGS.only ? String(ARGS.only).split(',') : M.NAMES, out = {};
 Variant.set('eyes', 'B'); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
 const c = R.camera, T = new THREE.Vector3();
-const near = (a, lab, t, pop = 1) => { P.fig.headM.getWorldPosition(T); const y = P.yaw + a; c.position.set(T.x + Math.sin(y) * 0.7, T.y + 0.03, T.z + Math.cos(y) * 0.7); c.lookAt(T.x, T.y - 0.01, T.z); c.updateMatrixWorld(); M.step(P.fig, t, pop); Game.draw(0); __cell(lab, T.x, T.y - 0.01, T.z, 300); };
+const near = (a, lab, t, pop = 1) => { P.fig.headM.getWorldPosition(T); const y = P.yaw + a; c.position.set(T.x + Math.sin(y) * 0.7, T.y + 0.03, T.z + Math.cos(y) * 0.7); c.lookAt(T.x, T.y - 0.01, T.z); c.updateMatrixWorld(); M.step(P.fig, t, pop); Game.draw(0); __cell(lab, T.x, T.y - 0.01, T.z, 300 * R.renderer.domElement.height / 720); };
+// --arg far=1: the five drawn again for distance (HQ, 2026-10-21), the old far drawing beside the new at the play camera → eye_manpu_far_<hero>.png
+if (ARGS.far) {
+  for (const hero of HEROES_) {
+    P.setHero(hero, true); place(-95, 7, 0); window.__eyeForce = 'calm'; __run(1.2); P.fig.eyes.bl = 99;
+    const cp = c.position.clone(), cq = c.quaternion.clone(), y0 = P.yaw; window.__cells = []; out[hero] = {};
+    const play = (lab, far) => { P.yaw = y0 + Math.PI * 165 / 180; __run(0.02); c.position.copy(cp); c.quaternion.copy(cq); c.updateMatrixWorld(); M.step(P.fig, 0.4, 1, 0, far); Game.draw(0); P.fig.headM.getWorldPosition(T); __cell(lab, T.x, T.y, T.z, 110 * R.renderer.domElement.height / 720); P.yaw = y0; __run(0.02); };
+    for (const nm of M.FAR) {
+      M.set(P.fig, nm); P.fig.eyes.bl = 99;
+      near(0, `${hero} · ${nm} · front`, 0.4); const pxN = M.px(P.fig); near(0.7, `${hero} · ${nm} · 3/4`, 0.4);
+      play(`${hero} · ${nm} · play, old`, false); play(`${hero} · ${nm} · play, new`, null);
+      out[hero][nm] = { px07: pxN, pxPlay: M.px(P.fig), farAtPlay: M.px(P.fig).map((v) => v < 44) };
+    }
+    M.set(P.fig, null); await __sheet(`eye_manpu_far_${hero}`, 4);
+  }
+  window.__eyeForce = null; return { ...out, errs: __errs.slice(0, 3) };
+}
 for (const hero of HEROES_) {
   P.setHero(hero, true); place(-95, 7, 0); window.__eyeForce = 'calm'; __run(1.2); P.fig.eyes.bl = 99;
   // the play camera as the game places it, the hero turned 150° toward it (the face three-quarters on)

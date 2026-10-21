@@ -2880,7 +2880,13 @@ eye patches, the live eye's size, side and colour copied each frame. Sheets: `de
 (front and 3/4 at 0.7 m, the play camera cropped), strips `..._strip_{vee,clyde}.png`. **What the sheets show:** at 0.7 m all twelve
 read on both heroes. At the play camera (4.3 m, the face three-quarters on, one eye seen) squeeze, blank, star, heart, X, sleep and
 dot read; the swirl becomes a crossed disc, plead a blob, the tears a bar, jito a smile and joy a frown: those five need a
-far version (fewer turns, a thicker stroke, a taller arc), or only close shots. Cost: no triangles and no draw calls (the same
+far version (fewer turns, a thicker stroke, a taller arc), or only close shots. **The far versions (2026-10-21, HQ: "bolder and simpler, with fewer strokes, so each still reads at about 30 px"):**
+joy a thick pointed `^`, swirl two wide turns round a centre dot, tears a flat thick lid over one wide stream (`T`), jito a flat bar
+(`-`), plead a tall oval with one large dark catchlight. The lab picks the drawing by the almond's width on screen: the far one below
+44 px, the close one back above 56. At the play camera the almond is 13.5 px wide at 1280x720 and 27 px at 2560x1440 (a Retina
+MacBook), so the far drawing is the one played there; at 0.7 m it is about 88 px. Old beside new: `dev/refs/eyes/2026-10-21_eye_manpu_far_{vee,clyde}.png`
+(rendered at 2560x1440, the face turned 165° to the play camera). All five read better than the old far drawings, Clyde's clearly; on Vee
+her front lock can cover the near eye at that angle, whatever its shape. Cost: no triangles and no draw calls (the same
 patch, its material swapped); built in, one branch in the eyes' existing fragment shader on two small patches; not measured on a phone.
 
 **Where each would play (a proposal for HQ and the user; nothing built in):** the serious beats keep Codex's set (calm, focus,
