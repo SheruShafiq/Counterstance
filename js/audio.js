@@ -1437,6 +1437,52 @@ const Sound = (() => {
   //  THE DEBT — gathering and release
   // ═════════════════════════════════════════════════════════════════════════
   let gather = null;
+  // ── the films' charge beats (CS-239, FB-1002, 2026-10-19; js/beatfx.js): each its own sound, deep and layered, nothing orchestral
+  // (rule 9; the deep kit's lesson: layers of the physical thing). The sound leads the light by about a film frame (RESEARCH, standard 14).
+  // Fist Close: a dry crush as the light closes on the fist, then its burst two film frames on: a whump that opens, a sub, the arcs' crackle
+  function beatFist() {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0), t1 = t + 2 / 24 - 0.012;
+    noise({ t, a: 0.002, d: 0.05, gain: 0.35, dest: d, filter: 'bandpass', f: 1800, q: 2.2 }); // the crush: knuckles, leather
+    crack({ t: t + 0.004, gain: 0.22, dest: d, f: 4200, d: 0.008 });
+    noise({ buf: pink, t: t1, a: 0.012, d: 0.24, gain: 0.38, dest: d, filter: 'lowpass', f: 300, f2: 3200, fTime: 0.08, q: 0.9 }); // the burst
+    crunch({ t: t1, f: 2300, d: 0.06, gain: 0.5, dest: d }); // its bright snap (standard 17: the crunch sits high), so it reads over a fight's score
+    sub({ t: t1, f: 85, f2: 46, d: 0.22, gain: 0.3, dest: d });
+    crackle({ t: t1, d: 0.35, n: 8, gain: 0.15, dest: d }); // the arcs
+  }
+  // Flare-up: the pillar's fall (a tearing air, high to low, in a film frame), its landing (a sub thump with a bright crunch: standard 17),
+  // then the flame: a hiss above the gather's score (lowpassed at 420 Hz, CS-020), flickering, held while the aura holds and settling with
+  // it. No dip anywhere: the score and the Counter's own sounds own the gather (HQ, 2026-10-19). beatFlareEnd lets it go
+  let flame = null;
+  function beatFlare(delay = 0) {
+    if (!ok()) return; beatFlareEnd(true);
+    const t = now() + delay, d = out('sfx', 0), tl = t + 2 / 24 - 0.02;
+    noise({ t: t + 1 / 24 - 0.03, a: 0.004, d: 0.07, gain: 0.3, dest: d, filter: 'bandpass', f: 7000, f2: 900, q: 1.6 }); // the tear
+    thump({ t: tl, f: 50, d: 0.45, gain: 0.7, dest: d, click: 0.3 });
+    crunch({ t: tl, f: 2300, d: 0.05, gain: 0.35, dest: d });
+    const src = ctx.createBufferSource(); src.buffer = pink; src.loop = true;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 650;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.7;
+    const am = ctx.createGain(); am.gain.value = 0.7; const lfo = ctx.createOscillator(); lfo.frequency.value = 7.3; const lg = ctx.createGain(); lg.gain.value = 0.3; lfo.connect(lg); lg.connect(am.gain); // the flicker
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, tl); g.gain.linearRampToValueAtTime(0.09, tl + 4 / 24); g.gain.setValueAtTime(0.09, tl + 44 / 24); g.gain.linearRampToValueAtTime(0.03, tl + 53 / 24); // up with the aura, held 40 frames, down to its ember
+    src.connect(hp); hp.connect(bp); bp.connect(am); am.connect(g); g.connect(d); src.start(tl); lfo.start(tl); src.stop(tl + 20); lfo.stop(tl + 20); // (a backstop: never a loop left running)
+    flame = { src, lfo, g };
+  }
+  function beatFlareEnd(cut = false) {
+    if (!flame || !ctx) return; const f = flame, t = now(); flame = null;
+    f.g.gain.cancelScheduledValues(t); f.g.gain.setValueAtTime(Math.max(0.0001, f.g.gain.value), t); f.g.gain.linearRampToValueAtTime(0.0001, t + (cut ? 0.02 : 9 / 24));
+    f.src.stop(t + 0.45); f.lfo.stop(t + 0.45);
+  }
+  // Catch, after a boss's or a heavy's kill (never on a parry: its ring stays alone, rule 3): the body humming as it glows, a sub that
+  // swells and goes, and the glints' sizzle, well under what's round it
+  function beatCatch(delay = 0.2) { // (with the glow; after a boss's hush: beatfx.js)
+    if (!ok()) return;
+    const t = now() + delay, d = out('sfx', 0);
+    tone({ type: 'sine', f: 58, f2: 50, t, a: 0.12, d: 0.5, gain: 0.08, dest: d });
+    noise({ t, a: 0.1, d: 0.45, gain: 0.05, dest: d, filter: 'bandpass', f: 2400, q: 1.1 }); // the glow's breath, in the mids where a laptop hears it
+    noise({ t, a: 0.08, d: 0.5, gain: 0.05, dest: d, filter: 'highpass', f: 5500, q: 0.7 }); // the glints' sizzle
+    crackle({ t, d: 0.45, n: 12, gain: 0.05, dest: d });
+  }
   function gatherStart() {
     if (!ok()) return;
     gatherStop(true);
@@ -2725,7 +2771,7 @@ const Sound = (() => {
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
-    gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
+    gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
     say, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
   };

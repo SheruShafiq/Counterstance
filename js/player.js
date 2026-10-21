@@ -793,18 +793,18 @@ const Player = {
       this.gatherLevel = L;
       Sound.releaseLevel(L);
       FX.ring(this.x, this.y + 1.1, this.z, 0.2, 2.4 + L * 0.5, { color: L >= 3 ? tint.hi : tint.main, life: 0.4, thick: 0.05 });
-      FX.glow(this.x, this.y + 1.1, this.z, 1.6 + L * 0.3, tint.main, 0.25);
+      if (!Beat.replaces('pull', this)) FX.glow(this.x, this.y + 1.1, this.z, 1.6 + L * 0.3, tint.main, 0.25); // (with the Flare-up on, the aura leaps instead: beatfx.js)
       if (tint.bolts) for (let k = 0; k < 2 + L; k++) { const a = rand(0, TAU), rr = rand(1.5, 3 + L * 0.4); this.bolt(this.x + Math.cos(a) * rr, this.y + rand(0, 2.5), this.z + Math.sin(a) * rr, this.x, this.y + 1.1, this.z, { color: '#dff4ff', width: 0.03, life: 0.14, jag: 0.5 }); } // each level cracks in
       Cam.addTrauma(0.08 + L * 0.03); Cam.distTarget = Math.max(3.4, 4.6 - L * 0.25);
       HUD.gatherLevel(L);
     }
     Sound.gatherTick(this.gatherT);
     const pull = 3 + this.gatherLevel * 3 + Combat.debt * 0.3; // the world is pulled toward the blade
-    const pullX = this.x, pullY = this.y + 1.1, pullZ = this.z;
+    const pullX = this.x, pullY = this.y + 1.1, pullZ = this.z, drawPull = !Beat.replaces('pull', this); // (the Flare-up's aura in its place: the draws the same either way)
     for (let i = 0; i < pull * dtReal * 20; i++) {
       const a = rand(0, TAU), b = rand(-0.6, 0.9), rr = rand(2.5, 6 + this.gatherLevel);
-      const px = this.x + Math.cos(a) * rr, py = this.y + 1.1 + b * rr * 0.5, pz = this.z + Math.sin(a) * rr;
-      FX.spark(px, py, pz, (pullX - px) * 3.2, (pullY - py) * 3.2, (pullZ - pz) * 3.2, { color: chance(0.7) ? pick(tint.list) : tint.hi, life: 0.3, width: rand(0.015, 0.035), grav: 0, drag: 0.5, len: 0.02 });
+      const px = this.x + Math.cos(a) * rr, py = this.y + 1.1 + b * rr * 0.5, pz = this.z + Math.sin(a) * rr, color = chance(0.7) ? pick(tint.list) : tint.hi, width = rand(0.015, 0.035);
+      if (drawPull) FX.spark(px, py, pz, (pullX - px) * 3.2, (pullY - py) * 3.2, (pullZ - pz) * 3.2, { color, life: 0.3, width, grav: 0, drag: 0.5, len: 0.02 });
     }
     // Which Counter: the Weight decided it the moment you started (counters.js). The charge
     // grows it, and the gather shows exactly how: the Release's dome, the Flame Dance's marked
@@ -975,7 +975,8 @@ const Player = {
     const gathering = this.state === 'gather';
     this.rimPulse = Math.max(0, (this.rimPulse || 0) - (Time.real - (this.rimT ?? Time.real)) * 5); this.rimT = Time.real;
     f.setVein(Combat.tier > 0 ? clamp01(Combat.tier / 5) * 0.8 * Math.max(0.3, Settings.get('motionFx')) : 0, Time.real);
-    f.setRim(gathering ? COL.gold : this.rimPulse > 0.01 ? mixHex(COL.bone, tierColor(Combat.tier), this.rimPulse) : COL.bone, gathering ? 1.6 : 1 + 1.4 * this.rimPulse);
+    const cg = gathering ? 0 : Beat.rim(this); // the Catch's glow (beatfx.js), after the parry's own rim
+    f.setRim(gathering ? COL.gold : this.rimPulse > 0.01 ? mixHex(COL.bone, tierColor(Combat.tier), this.rimPulse) : cg > 0.01 ? mixHex(COL.bone, '#ffb347', Math.min(1, cg * 2)) : COL.bone, gathering ? 1.6 : 1 + 1.4 * this.rimPulse + 1.6 * cg);
     f.setHit(this.iframes > 0 && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0);
     // the blade: steel that warms toward gold with the parry streak (the user, 2026-10-04: "her sword's glow should represent her parry
     // streak not her scarf"), flaring while a parry window is open

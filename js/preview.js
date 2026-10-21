@@ -25,6 +25,9 @@ const PV_ROWS = {
   's-ink': ['hero', 'heavy', 'A heavy parry: the ink frame, a held drawing in black and paper.'],
   's-finale': ['hero', 'hit', 'A cut landing: the last kill of a fight gets its finale.'],
   's-strainfx': ['hero', 'strain', 'A charge past its ceiling: the body labouring, the air bending round it.'],
+  's-beatfist': [null, null, 'A charge held to its full: the light closes on your hand and the fist burns until you let go.'],
+  's-beatflare': [null, null, 'A Counter\'s charge: the world drops, a pillar falls on you, and fire stands round your outline.'],
+  's-beatcatch': ['hero', 'catch', 'A heavy parry on a streak: the body holds the glow, sparks drifting off it.'],
   's-speckle': ['hero', 'heavy', 'A heavy parry: the ink frame\'s speckle.'],
   's-brk': ['wide', null, 'The props and the walls round you, the ones that break.'],
   's-townlight': ['wide', null, 'The town round you: how much of it you can see at night.'],
@@ -146,6 +149,7 @@ const Preview = {
         else { HUD.anim.hurtT = 1; HUD.anim.shake = 0.8; FX.redFlash = Math.max(FX.redFlash, 0.6); Cam.addTrauma(0.4); if (Settings.get('playerNums') !== false) FX.text(P.x, P.y + 2.3, P.z, String(12 + Math.round(crand(0, 18))), { size: 22, color: '#ff4a5a', life: 1, num: true }); }
       }
       else if (k === 'shafts') { FX.blackout(0.4); FX.shafts(x, y, z, 1.2, '#fff2dc'); FX.keyLight(x, y, z, 1.4, '#fff2dc'); }
+      else if (k === 'catch') Beat.fire('catch', P, { x: P.x, y: P.y + 1.2, z: P.z }); // (the Catch's afterglow alone, beatfx.js)
       else if (k === 'strain') { FX.ring(P.x, P.y + 0.05, P.z, 0.3, 2.4, { color: COL.gold, life: 0.4, thick: 0.08, ground: true }); FX.zoomBlur(P.x, P.y + 1, P.z, 0.2); }
       else if (k === 'crack') { const cx = P.x + fy * 2.2, cz = P.z + fz * 2.2; if (P.groundCracks) P.groundCracks(cx, P.y, cz, 6, 2.2, { color: COL.gold, width: 0.05 }); FX.dust(cx, P.y, cz, 14, { speed: 4 }); FX.chips && FX.chips(cx, P.y, cz, { dir: [0, 1, 0], n: 10, speed: [2, 7], size: [0.02, 0.06] }); Cam.addTrauma(0.3); }
     } catch (e) { /* a staged moment that throws is only a missed loop */ }

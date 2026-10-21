@@ -467,6 +467,9 @@
       <div class="set"><label for="s-speckle">Ink speckle</label><div class="ctl"><input type="checkbox" id="s-speckle"></div><p class="d">Brush-pen spatters in the ink frames, thicker near the blow.</p></div>
       <div class="set"><label for="s-finale">Finale kills</label><div class="ctl"><input type="checkbox" id="s-finale"></div><p class="d">Clyde's shotgun: the kill that ends a big run dies as the duelist does (the blackout, the flash, the world split). Off: only its word.</p></div>
       <div class="set"><label for="s-strainfx">Strain effects</label><div class="ctl"><input type="checkbox" id="s-strainfx"></div><p class="d">Sparks, arcs and smoke off the body when a charge goes past its old limit.</p></div>
+      <div class="set" data-dev><label for="s-beatfist">Fist Close</label><div class="ctl"><input type="range" id="s-beatfist" min="0" max="1" step="0.05"><output id="o-beatfist"></output></div><p class="d">A charge held to its full: the light closes on your hand and the fist burns until you let go. None: the old sparks.</p></div>
+      <div class="set" data-dev><label for="s-beatflare">Flare-up</label><div class="ctl"><input type="range" id="s-beatflare" min="0" max="1" step="0.05"><output id="o-beatflare"></output></div><p class="d">A Counter's charge: the world drops, a pillar of light falls on you and becomes fire round your outline. None: the old pull of sparks.</p></div>
+      <div class="set" data-dev><label for="s-beatcatch">Catch</label><div class="ctl"><input type="range" id="s-beatcatch" min="0" max="1" step="0.05"><output id="o-beatcatch"></output></div><p class="d">After a heavy parry on a streak of five or more, and a boss's or a brute's kill: your body glows and sparks drift off it.</p></div>
       <div class="set"><label for="s-townfx">Destruction effects</label><div class="ctl"><input type="range" id="s-townfx" min="0" max="1.5" step="0.05"><output id="o-townfx"></output></div><p class="d">Glass fragments, metal sparks and masonry dust. Physics and broken surfaces remain.</p></div>
       <h4 class="sgrp">The look</h4>
       <div class="set"><label for="s-grade">Colour grade</label><div class="ctl"><input type="range" id="s-grade" min="0" max="1" step="0.05"><output id="o-grade"></output></div><p class="d">The cold teal murk where only energy has colour (Fate HF). Off is the original warm dusk.</p></div>
@@ -2219,6 +2222,52 @@ const Sound = (() => {
   //  THE DEBT — gathering and release
   // ═════════════════════════════════════════════════════════════════════════
   let gather = null;
+  // ── the films' charge beats (CS-239, FB-1002, 2026-10-19; js/beatfx.js): each its own sound, deep and layered, nothing orchestral
+  // (rule 9; the deep kit's lesson: layers of the physical thing). The sound leads the light by about a film frame (RESEARCH, standard 14).
+  // Fist Close: a dry crush as the light closes on the fist, then its burst two film frames on: a whump that opens, a sub, the arcs' crackle
+  function beatFist() {
+    if (!ok()) return;
+    const t = now(), d = out('sfx', 0), t1 = t + 2 / 24 - 0.012;
+    noise({ t, a: 0.002, d: 0.05, gain: 0.35, dest: d, filter: 'bandpass', f: 1800, q: 2.2 }); // the crush: knuckles, leather
+    crack({ t: t + 0.004, gain: 0.22, dest: d, f: 4200, d: 0.008 });
+    noise({ buf: pink, t: t1, a: 0.012, d: 0.24, gain: 0.38, dest: d, filter: 'lowpass', f: 300, f2: 3200, fTime: 0.08, q: 0.9 }); // the burst
+    crunch({ t: t1, f: 2300, d: 0.06, gain: 0.5, dest: d }); // its bright snap (standard 17: the crunch sits high), so it reads over a fight's score
+    sub({ t: t1, f: 85, f2: 46, d: 0.22, gain: 0.3, dest: d });
+    crackle({ t: t1, d: 0.35, n: 8, gain: 0.15, dest: d }); // the arcs
+  }
+  // Flare-up: the pillar's fall (a tearing air, high to low, in a film frame), its landing (a sub thump with a bright crunch: standard 17),
+  // then the flame: a hiss above the gather's score (lowpassed at 420 Hz, CS-020), flickering, held while the aura holds and settling with
+  // it. No dip anywhere: the score and the Counter's own sounds own the gather (HQ, 2026-10-19). beatFlareEnd lets it go
+  let flame = null;
+  function beatFlare(delay = 0) {
+    if (!ok()) return; beatFlareEnd(true);
+    const t = now() + delay, d = out('sfx', 0), tl = t + 2 / 24 - 0.02;
+    noise({ t: t + 1 / 24 - 0.03, a: 0.004, d: 0.07, gain: 0.3, dest: d, filter: 'bandpass', f: 7000, f2: 900, q: 1.6 }); // the tear
+    thump({ t: tl, f: 50, d: 0.45, gain: 0.7, dest: d, click: 0.3 });
+    crunch({ t: tl, f: 2300, d: 0.05, gain: 0.35, dest: d });
+    const src = ctx.createBufferSource(); src.buffer = pink; src.loop = true;
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 650;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.7;
+    const am = ctx.createGain(); am.gain.value = 0.7; const lfo = ctx.createOscillator(); lfo.frequency.value = 7.3; const lg = ctx.createGain(); lg.gain.value = 0.3; lfo.connect(lg); lg.connect(am.gain); // the flicker
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, tl); g.gain.linearRampToValueAtTime(0.09, tl + 4 / 24); g.gain.setValueAtTime(0.09, tl + 44 / 24); g.gain.linearRampToValueAtTime(0.03, tl + 53 / 24); // up with the aura, held 40 frames, down to its ember
+    src.connect(hp); hp.connect(bp); bp.connect(am); am.connect(g); g.connect(d); src.start(tl); lfo.start(tl); src.stop(tl + 20); lfo.stop(tl + 20); // (a backstop: never a loop left running)
+    flame = { src, lfo, g };
+  }
+  function beatFlareEnd(cut = false) {
+    if (!flame || !ctx) return; const f = flame, t = now(); flame = null;
+    f.g.gain.cancelScheduledValues(t); f.g.gain.setValueAtTime(Math.max(0.0001, f.g.gain.value), t); f.g.gain.linearRampToValueAtTime(0.0001, t + (cut ? 0.02 : 9 / 24));
+    f.src.stop(t + 0.45); f.lfo.stop(t + 0.45);
+  }
+  // Catch, after a boss's or a heavy's kill (never on a parry: its ring stays alone, rule 3): the body humming as it glows, a sub that
+  // swells and goes, and the glints' sizzle, well under what's round it
+  function beatCatch(delay = 0.2) { // (with the glow; after a boss's hush: beatfx.js)
+    if (!ok()) return;
+    const t = now() + delay, d = out('sfx', 0);
+    tone({ type: 'sine', f: 58, f2: 50, t, a: 0.12, d: 0.5, gain: 0.08, dest: d });
+    noise({ t, a: 0.1, d: 0.45, gain: 0.05, dest: d, filter: 'bandpass', f: 2400, q: 1.1 }); // the glow's breath, in the mids where a laptop hears it
+    noise({ t, a: 0.08, d: 0.5, gain: 0.05, dest: d, filter: 'highpass', f: 5500, q: 0.7 }); // the glints' sizzle
+    crackle({ t, d: 0.45, n: 12, gain: 0.05, dest: d });
+  }
   function gatherStart() {
     if (!ok()) return;
     gatherStop(true);
@@ -3507,7 +3556,7 @@ const Sound = (() => {
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
-    gatherStart, gatherTick, gatherStop, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
+    gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
     say, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
   };
@@ -4618,7 +4667,7 @@ const Settings = {
   ns: 'settings', key: 'settings_v1', local: SETTINGS_LOCAL, file: null, def: null, // (DefaultsSync; DEFAULTS are the code's own)
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, groundShadow: false, killFinale: true, strainFx: true, motionFx: 1, trailStreak: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, groundShadow: false, killFinale: true, strainFx: true, beatFist: 1, beatFlare: 1, beatCatch: 1, motionFx: 1, trailStreak: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.65, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,
@@ -6201,12 +6250,20 @@ const _shUp = new THREE.Vector3(0, 1, 0), _shD = new THREE.Vector3();
 // that own the moves, so the serious moments are decided in one place (HQ, 2026-10-19).
 //   kinds: charge (a held charge reaching its full: level 3, the gold; o.src says which) · gather (the Counter's charge begins; o.form)
 //          · counter (the Counter strikes) · catch (a heavy parry on a streak of 5+, pressed or carried by the Wall: rule 1, one path)
-//          · kill (a boss's, an elite's or a brute's kill; o.e the body)
+//          · kill (a boss's, an elite's or a brute's kill; o.e the body), the killer's own: in co-op the host fires its own kills, and a kill the
+//            guest dealt fires on the guest's machine from the host's word (enemies.js lastHitBy, net.js 'die'; the check beats-coop.mjs)
 
 
 const Beat = {
-  fns: [],
+  fns: [], ticks: [],
   listen(fn) { this.fns.push(fn); return fn; },
+  tick(fn) { this.ticks.push(fn); return fn; }, // called once a frame with the hero, after the edges (an answer that lasts: the FX's held halo, the aura)
+  // the FX's answer once it's loaded (beatfx.js): what it replaces in the moves' own effects, and the rim it warms; nothing without it
+  fx: null,
+  mag(P) { const S = P.gun && typeof GUN_LADDER !== 'undefined' && GUN_LADDER[P.gun.ladder]; return Math.max(5, (S && S.mag) || 8); }, // (his rung's magazine, five at least: the double's two barrels need Weight past them)
+  replaces(kind, P) { return !!(this.fx && this.fx.replaces(kind, P)); },
+  big(e) { return !!(e.cfg.boss || (e.opts && e.opts.boss) || e.elite || e.cfg.build === 'brute'); }, // a kill that's a serious beat: a boss's, an elite's, a brute's (enemies.js, net.js)
+  rim(P) { return this.fx ? this.fx.rim(P) : 0; },
   fire(kind, P = Player, o = {}) {
     if (typeof Net !== 'undefined' && (Net.silent || Net.replaying)) return null; // (a partner's moment arrives as their effects, never as ours)
     const b = P.beat = { kind, at: Time.real, src: o.src || null, n: ((P.beat && P.beat.n) || 0) + 1 };
@@ -6217,23 +6274,250 @@ const Beat = {
   // check 'beats' keeps these names honest): in the charge, and full. The charged jump is the eyes' only (HQ, 2026-10-19: traversal, its
   // effects approved), so its row says fx: false.
   CHARGES: [
-    { src: 'iai', on: (P) => P.state === 'iaiCharge', full: (P) => P.iaiLevel >= 3 }, // the charged draw (vee.js)
-    { src: 'wheel', on: (P) => P.state === 'wheelCharge', full: (P) => !!P.wc && P.wc.L >= 3 }, // the wheel, held in the air (vee.js)
-    { src: 'impale', on: (P) => P.state === 'vImpaleCharge', full: (P) => !!P.vic && P.vic.L >= 3 }, // the impale, held at speed (veemove.js)
-    { src: 'wave', on: (P) => P.state === 'heroLand' && P.landPhase === 'charge', full: (P) => P.waveLevel >= 3 }, // the dive's second wave (movement.js)
-    { src: 'shells', on: (P) => !!(P.heavy && P.heavy.ld && P.heavy.ld.key === 'attack' && !P.heavy.ld.auto), full: (P) => P.heavy.ld.n >= 3 }, // Clyde's shot, three shells loaded (heavy.js)
-    { src: 'jump', fx: false, on: (P) => P.jumpCharge > 0, full: (P) => P.jumpCharge >= 1 }, // the charged jump (movement.js)
+    { src: 'iai', on: (P) => P.state === 'iaiCharge', full: (P) => P.iaiLevel >= 3, lv: (P) => P.iaiLevel }, // the charged draw (vee.js)
+    { src: 'wheel', on: (P) => P.state === 'wheelCharge', full: (P) => !!P.wc && P.wc.L >= 3, lv: (P) => (P.wc ? P.wc.L : 0) }, // the wheel, held in the air (vee.js)
+    { src: 'impale', on: (P) => P.state === 'vImpaleCharge', full: (P) => !!P.vic && P.vic.L >= 3, lv: (P) => (P.vic ? P.vic.L : 0) }, // the impale, held at speed (veemove.js)
+    { src: 'wave', on: (P) => P.state === 'heroLand' && P.landPhase === 'charge', full: (P) => P.waveLevel >= 3, lv: (P) => P.waveLevel }, // the dive's second wave (movement.js)
+    { src: 'shells', on: (P) => !!(P.heavy && P.heavy.ld && P.heavy.ld.key === 'attack' && !P.heavy.ld.auto), full: (P) => P.heavy.ld.n >= Beat.mag(P), lv: (P) => Math.floor(3 * P.heavy.ld.n / Beat.mag(P)) }, // Clyde's shot loaded with the whole magazine, a second held (heavy.js; three shells came in 0.28 s: every held shot)
+    { src: 'jump', fx: false, on: (P) => P.jumpCharge > 0, full: (P) => P.jumpCharge >= 1, lv: (P) => P.jumpCharge * 3 }, // the charged jump (movement.js)
   ],
   // once a frame, from the hero's render (Player.render): the edges of the charges and of the Counter. An edge, never a level: a charge
-  // held full fires once, and again only after it has been let go
+  // held full fires once, and again only after it has been let go. w.cur is the charge held now (its row, its level, full or not)
   watch(P) {
-    const w = P.beatW || (P.beatW = { full: {}, st: '', ctr: false });
-    for (const C of this.CHARGES) { const f = !!(C.on(P) && C.full(P)); if (f && !w.full[C.src]) this.fire('charge', P, { src: C.src, fx: C.fx !== false }); w.full[C.src] = f; }
+    const w = P.beatW || (P.beatW = { full: {}, st: '', ctr: false, cur: null, lv: 0 }); w.cur = null;
+    for (const C of this.CHARGES) { const on = C.on(P), f = !!(on && C.full(P)); if (on && !w.cur) { w.cur = C; w.lv = C.lv(P); } if (f && !w.full[C.src]) this.fire('charge', P, { src: C.src, fx: C.fx !== false }); w.full[C.src] = f; }
     if (P.state !== w.st) { w.st = P.state; if (P.state === 'gather') this.fire('gather', P, { form: Game.counterForm(0) }); }
     const ctr = P.state === 'release' || !!(P.gun && P.gun.form); // (Vee's Counters strike in 'release'; Clyde's turn the gun into it: clyde.js)
     if (ctr && !w.ctr) this.fire('counter', P); w.ctr = ctr;
+    for (const fn of this.ticks) fn(P, w);
   },
 };
+
+// ── js/beatfx.js ──
+// ─── Counterstance · the films' charge beats (CS-239, FB-1002, 2026-10-19) ───
+// The user, FB-1002: "I also want to improve fx, like Vee's energy particles and what not, or charging things, they are all very basic and
+// simple". The films charge by the world answering, not by streams of particles (docs/COMBAT_GODS_VOCABULARY.md; RESEARCH "Jhanzou's
+// Combat Gods", part 9), so each serious beat (js/beats.js) gets one of their three, one flourish at a time:
+//   Fist Close (II 6:53): a full charge. The light closes on the grip hand and the fist bursts (short rays, two arcs up the forearm), then
+//     holds a tiny white-hot core in an amber halo, three licks of flame rising off it, the outline amber and the floor lit from the hand,
+//     until it's let go; arcs on alternate film frames for the first half second. Before the full, the hand warms a level at a time. On top
+//     of the charge's own sparks and level stars, never instead (HQ, 2026-10-21: from behind, her hand is in front of her, so in its place the
+//     full charge read less than today)
+//   Flare-up (R 2:29+05 to 2:30+23): the Counter's charge. The world drops, a pillar falls onto the hero, a dome at the feet, and it becomes
+//     a flame aura: tongues drawn just behind the body, so the body stays black inside an outline of fire, each lick rising and dying on its
+//     own short cycle, its tip curling and thinning (HQ, 2026-10-21: straight even blades read as a crown of spikes); held, then an ember while the
+//     charge goes on, and only an ember beside a Counter's own sign (the Star's, the Thunderclap's: approved, kept as they are). Clyde's charge
+//     is its own sign (the coming Counter's guns drinking the light, the Sun Gun's among them: approved), so on him the pillar and the dome only.
+//   Catch (R 4:45): after a heavy parry on a streak of 5+ (its own look first, untouched: rules 1 to 3), and a boss's or a heavy's kill. The
+//     body holds a glow, pinpoint glints twinkle on the limbs and drift slowly off; no pulse, no light of its own.
+// Real time, no freeze, no slow motion (rules 2, 4). Each a scale in Settings (rule 10): at 0 the beat is gone and what it replaced is back
+// exactly (the gather's pull and its level wash); production 0 until the user approves. The drawing is three FX calls a frame with a handful of points, so a partner sees them on
+// their screen (rule 11); the dark and the key light stay the hero's own (HQ, 2026-10-19).
+
+
+const BEAT_T = { // the films' timings, in seconds of real time (their frames are 24 a second)
+  CLOSE: 2 / 24, BURST: 2 / 24, PULSE: 0.5, // Fist Close: the light closes in 2 frames, bursts for 2, arcs on alternate frames for half a second
+  START: 5 / 24, DROP: 0.5, FLOOR: 0.4, PILLAR: 2 / 24, DOME: 2 / 24, RISE: 4 / 24, HOLD: 40 / 24, FADE: 9 / 24, EMBER: 0.5, // Flare-up: after the stance's own sweep (its trail), the drop and the pillar together
+  CATCH_AT: 0.2, CATCH: 0.8, GLINTS: 22, RIM: 0.3, // Catch: after the parry's own colour frame, the glow and its glints
+};
+const BEAT_AMBER = '#ffb347', BEAT_HOT = '#fff3dc';
+// The aura's anchors: a joint and its tongue's length (m): short at the feet, tall over the shoulders and the head (the film's flame
+// is widest at the base and leaps above the head)
+const AURA_AT = [['ftL', 0.35, 0.06], ['ftR', 0.35, 0.06], ['hip', 0.6, 0.18], ['elL', 0.7, 0.06], ['elR', 0.7, 0.06], ['shL', 1.0, 0.1], ['shR', 1.0, 0.1], ['head', 1.35, 0.1]];
+const LIMBS = [['shL', 'elL'], ['elL', 'haL'], ['shR', 'elR'], ['elR', 'haR'], ['hpL', 'knL'], ['knL', 'ftL'], ['hpR', 'knR'], ['knR', 'ftR'], ['head', 'hip'], ['shL', 'shR']];
+const LIMB_OF = { chop: [2, 3], flick: [3], slap: [3], bolt: [3], palm: [3], bar: [1, 3], arm: [0, 1, 2, 3], elbow: [2, 3], knee: [4, 5, 6, 7], sole: [5, 7], kick: [5, 7], bigkick: [7], stamp: [5, 7] }; // (Clyde's parrying limb, clyde.js Limbs: his glints start there, so the lit limb stays the brightest)
+
+const BeatFX = {
+  k(kind) { if (!DEV_HOST) return 0; const v = Settings.get(kind === 'fist' ? 'beatFist' : kind === 'flare' ? 'beatFlare' : 'beatCatch'); return v > 0 ? v : 0; }, // (localhost until the user approves: production unchanged, AGENTS §2)
+  // the parts a beat replaces (vee.js, player.js) ask here, so at 0 they come back exactly
+  replaces(kind, P) { // (not the draw's sparks and level stars: the Fist Close goes on top of them, so a full charge reads more than today, never less: HQ's gate, 2026-10-21)
+    if (kind === 'pull') return this.k('flare') > 0 && !!P && !this.own(P) && !this.signed(P, true); // the gather's generic pull and its level wash
+    return false;
+  },
+  // a hero whose Counter's charge is its own sign (Clyde: the coming Counter's gun braced, drinking the light, clyde.js): the pillar and the dome
+  // land on him and feed it, with no aura over it (one flourish at a time)
+  own(P) { return !!(P.def && P.def.gather); },
+  // a Counter whose own sign is lit or coming: the Star's blade, the Thunderclap's dark (approved: kept whole)
+  signed(P, ever = false) {
+    const form = P.gatherForm || (P.bfx && P.bfx.flare && P.bfx.flare.form);
+    return form === 'star' || (form === 'thunder' && !ever);
+  },
+  tint(P, form) {
+    if (P.def && P.def.gather && typeof GUN_SPECIALS !== 'undefined') { const S = GUN_SPECIALS[GUN_COUNTERS[form] || form]; if (S) return S.color; }
+    const T = (P.def && P.def.gatherTint && P.def.gatherTint(form)) || (typeof GATHER_TINT !== 'undefined' && GATHER_TINT[form]);
+    return T ? T.main : COL.gold;
+  },
+  // what a hero's own screen keeps to itself: the world's dark and the light from the hand (HQ: the partner may be mid-fight)
+  mine(fn) { const N = typeof Net !== 'undefined' ? Net : null; if (N) N.muted++; try { fn(); } finally { if (N) N.muted--; } },
+  // how near this screen's camera is (the play camera's 4 m is 1): the pinpoints keep their size on the screen, so up close a glint is still
+  // a glint, not a white shape across the body (HQ's 0.7 m, 2026-10-21)
+  near(x, y, z, lo = 0.2) { return clamp((Math.hypot(x - Cam.pos.x, y - Cam.pos.y, z - Cam.pos.z) - 0.4) / 3.6, lo, 1); },
+  // a point on a limb, chosen at random (cosmetic: crand)
+  // an arc of light from a to b, jagged (Player.bolt's shape on the cosmetic stream: it drew from the game's, so the Fist Close changed the
+  // fight's dice; the check 'beats: the FX')
+  arc(x0, y0, z0, x1, y1, z1, { color, width, life, jag, n }) {
+    let px = x0, py = y0, pz = z0;
+    for (let i = 1; i <= n; i++) { const u = i / n, j = i < n ? jag : 0, qx = lerp(x0, x1, u) + crand(-j, j), qy = lerp(y0, y1, u) + crand(-j, j) * 0.6, qz = lerp(z0, z1, u) + crand(-j, j); FX.slashLine(px, py, pz, qx, qy, qz, { color, width, life }); px = qx; py = qy; pz = qz; }
+  },
+  onLimb(J, i, out) { const L = LIMBS[i], a = J[L[0]], b = J[L[1]], u = crand(0, 1); out[0] = lerp(a.x, b.x, u); out[1] = lerp(a.y, b.y, u); out[2] = lerp(a.z, b.z, u); return out; },
+
+  on(kind, P, o) {
+    const B = P.bfx || (P.bfx = { fist: null, flare: null, cat: null, last: Time.real }), J = P.J;
+    if (kind === 'charge' && o.fx !== false && this.k('fist') > 0 && J) {
+      B.fist = { t: 0, burst: false, pf: -1 }; const h = J.haR, k = this.k('fist'), nr = this.near(h.x, h.y, h.z, 0.12);
+      FX.ring(h.x, h.y, h.z, 0.75 * k * nr, 0.03, { color: BEAT_AMBER, life: BEAT_T.CLOSE, thick: 0.07, ease: 'inCubic' }); // the light closes on the fist (amber: the level-3 star beside it is the moment's white)
+      Sound.beatFist();
+    } else if (kind === 'gather' && this.k('flare') > 0) {
+      B.flare = { t: -BEAT_T.START, form: o.form, col: this.tint(P, o.form), drop: false, pillar: false, dome: false, out: -1, surge: 0, lv: 0 };
+      Sound.beatFlare(BEAT_T.START);
+    } else if ((kind === 'catch' || kind === 'kill') && this.k('catch') > 0 && J) {
+      B.cat = { t: 0, n: 0, limb: kind === 'catch' && o.body ? P.limb : null };
+      if (kind === 'kill') Sound.beatCatch(o.boss ? 0.45 : BEAT_T.CATCH_AT); // (never on a parry: its sound stays alone, Ashina's ring: rule 3, HQ 2026-10-19; a boss's kill hushes the mix for 0.35 s first: game.js)
+    }
+  },
+
+  // once a frame (Beat.tick): what lasts
+  tick(P, w) {
+    const B = P.bfx; if (!B && !(w.cur && w.lv >= 1 && this.k('fist') > 0)) return;
+    const b = B || (P.bfx = { fist: null, flare: null, cat: null, last: Time.real }), dt = clamp(Time.real - b.last, 0, 0.1); b.last = Time.real;
+    const J = P.J; if (!J || !P.visible) { if (b.flare) Sound.beatFlareEnd(true); b.fist = b.flare = b.cat = null; return; }
+    this.fist(P, b, w, dt); this.flare(P, b, dt); this.catchGlow(P, b, dt);
+  },
+  fist(P, b, w, dt) {
+    const k = this.k('fist'), C = w.cur, h = P.J.haR;
+    if (!(k > 0) || !C || C.fx === false) { b.fist = null; return; }
+    const F = b.fist;
+    if (!F) { if (w.lv >= 1) FX.beatHand(h.x, h.y, h.z, 0.18 * Math.min(2, w.lv) * k, 0, 0.35); return; } // before the full: the hand warms a level at a time
+    F.t += dt;
+    if (!F.burst && F.t >= BEAT_T.CLOSE) { // the fist bursts
+      F.burst = true; const e = P.J.elR, nr = this.near(h.x, h.y, h.z);
+      // (no white star of its own: the charge's level-3 star, kept, marks the moment in white, and the rays are amber, so the frame's white stays today's)
+      FX.impactLines(h.x, h.y, h.z, { n: 9, len: [0.4 * k * nr, 0.95 * k * nr], life: BEAT_T.BURST, width: 0.014 * nr, r0: 0.1 * nr, color: '#ffb347' }); F.rimT = Time.real; // (long enough to show past her body from behind)
+      for (let i = 0; i < 2; i++) this.arc(h.x, h.y, h.z, e.x + crand(-0.06, 0.06), e.y + crand(-0.06, 0.06), e.z + crand(-0.06, 0.06), { color: cpick(['#ffe6b0', '#ffffff']), width: 0.014 * nr, life: 0.07, jag: 0.12 * nr, n: 4 });
+    }
+    if (F.t < BEAT_T.CLOSE) return;
+    // held: the white-hot core in its halo; the arcs on alternate film frames, half a second (the Pulse: under the flashes setting)
+    const w1 = Math.min(1, (F.t - BEAT_T.CLOSE) / 0.12), fp = this.fpts || (this.fpts = [0, 0, 0, 0.42, 0.05]); fp[0] = h.x; fp[1] = h.y; fp[2] = h.z;
+    const body = !!(P.def && P.def.deflect); FX.beatHand(h.x, h.y, h.z, k, w1, body ? 0.35 : 0.45); if (!body) FX.beatAura(fp, k * w1, BEAT_AMBER, Time.real, 1); // the fist burns: three licks of flame up off it (from behind, they rise past her outline where the hand itself is hidden)
+    const f = Math.floor((F.t - BEAT_T.CLOSE) * 24);
+    if (F.t - BEAT_T.CLOSE < BEAT_T.PULSE && f % 2 === 0 && f !== F.pf && Settings.get('flashes') >= 0.5) { F.pf = f; const e = P.J.elR; this.arc(h.x, h.y, h.z, lerp(h.x, e.x, 0.8), lerp(h.y, e.y, 0.8), lerp(h.z, e.z, 0.8), { color: '#ffe6b0', width: 0.01 * this.near(h.x, h.y, h.z), life: 1 / 24, jag: 0.1, n: 3 }); }
+    // the floor lit from the hand, the hero's own; any parry takes the light back at once (rule 3)
+    if (FX.dark <= 0 && P.time - (P.lastParryAt ?? -9) > 0.6 && !(P.def && P.def.deflect)) this.mine(() => FX.keyLight(h.x, h.y, h.z, 0.55 * k, BEAT_AMBER)); // (not Clyde's: his loading throws its own light, and on his white suit at 0.7 m it pushed the frame past today's white)
+  },
+  flare(P, b, dt) {
+    const F = b.flare; if (!F) return;
+    const k = this.k('flare'); if (!(k > 0)) { b.flare = null; Sound.beatFlareEnd(true); return; }
+    F.t += dt; const J = P.J, x = P.x, y = P.y, z = P.z;
+    if (!F.drop && F.t >= 0) { F.drop = true; if (Settings.get('flashes') > 0 && FX.flashOK()) this.mine(() => { FX.blackout(BEAT_T.DROP * k); FX.darkLift = Math.max(FX.darkLift, lerp(1, BEAT_T.FLOOR, k)); }); } // the world drops: the countering hero's own, a full-frame darkening (at most 3 a second with the rest: FX.flashOK)
+    if (!F.pillar && F.t >= 1 / 24) { F.pillar = true; // one frame later, the pillar falls
+      FX.slashLine(x, y + 30, z, x, y, z, { color: '#ffffff', width: 0.03 * k, life: BEAT_T.PILLAR });
+      FX.slashLine(x, y + 30, z, x, y, z, { color: F.col, width: 0.12 * k, life: BEAT_T.PILLAR });
+    }
+    if (!F.dome && F.t >= 2 / 24) { F.dome = true; // it lands: a dome at the feet (a ring standing on the ground: its lower half is under it)
+      FX.ring(x, y + 0.05, z, 0.3, 1.5 * k, { color: '#fff3dc', life: BEAT_T.DOME * 1.5, thick: 0.04 });
+      FX.ring(x, y + 0.04, z, 0.4, 1.8 * k, { color: F.col, life: BEAT_T.DOME * 2, thick: 0.12, ground: true });
+    }
+    const t0 = 2 / 24, gather = P.state === 'gather';
+    if (!gather && F.out < 0) F.out = F.t; // the Counter strikes (or it's let go): the aura goes out
+    if (F.out >= 0 && F.t - F.out > BEAT_T.FADE) { b.flare = null; Sound.beatFlareEnd(); return; }
+    if (F.t < t0) return;
+    if (this.own(P)) return; // (his own sign from here: the pillar fed his guns)
+    if (gather && P.gatherLevel > F.lv) { F.lv = P.gatherLevel; F.surge = 0.2; } F.surge = Math.max(0, F.surge - dt); // each level: the flame leaps
+    let a = Ease.outCubic(clamp01((F.t - t0) / BEAT_T.RISE)); // it rises from the feet
+    const settle = clamp01((F.t - t0 - BEAT_T.HOLD) / BEAT_T.FADE), ember = this.signed(P) ? BEAT_T.EMBER : lerp(1, BEAT_T.EMBER, settle);
+    a *= Math.min(ember, 1) + F.surge * 1.5; if (F.out >= 0) a *= 1 - clamp01((F.t - F.out) / BEAT_T.FADE);
+    const len = 0.45 + 0.55 * Math.min(1.3, a / Math.max(0.01, k)); // (the length follows the flame; the light falls slower, so an ember still reads)
+    if (a <= 0.01) return;
+    const pts = this.pts || (this.pts = new Array(AURA_AT.length * 5));
+    for (let i = 0; i < AURA_AT.length; i++) { const j = J[AURA_AT[i][0]] || J.hip; pts[i * 5] = j.x; pts[i * 5 + 1] = j.y; pts[i * 5 + 2] = j.z; pts[i * 5 + 3] = AURA_AT[i][1]; pts[i * 5 + 4] = AURA_AT[i][2]; }
+    FX.beatAura(pts, a * k, F.col, Time.real, len);
+    FX.quad(T_GROUND_RING, x, y + 0.03, z, F.col, Math.min(0.3, 0.22 * a * k), 0.85, { thick: 1 }); // the pool of it on the ground
+    if (FX.dark <= 0 || F.t < BEAT_T.DROP) this.mine(() => FX.keyLight(x, y + 1, z, 0.55 * a * k, F.col));
+  },
+  catchGlow(P, b, dt) {
+    const C = b.cat; if (!C) return;
+    const k = this.k('catch'); if (!(k > 0)) { b.cat = null; return; }
+    C.t += dt; if (C.t < BEAT_T.CATCH_AT) return;
+    const u = (C.t - BEAT_T.CATCH_AT) / BEAT_T.CATCH; if (u >= 1) { b.cat = null; return; }
+    const J = P.J, a = (1 - Ease.inQuad(u)) * k, q = this.q || (this.q = [0, 0, 0]);
+    // the glints: twenty-two over the first 0.45 s (Clyde's from the limb that took it first), each a twinkle that drifts off
+    const want = Math.min(BEAT_T.GLINTS, Math.ceil(BEAT_T.GLINTS * Math.min(1, u * BEAT_T.CATCH / 0.45)));
+    for (; C.n < want; C.n++) {
+      const pool = C.limb && LIMB_OF[C.limb] && C.n < 6 ? LIMB_OF[C.limb] : null, i = pool ? cpick(pool) : crandi(0, LIMBS.length - 1); this.onLimb(J, i, q);
+      const cx = Cam.pos.x - q[0], cy = Cam.pos.y - q[1], cz = Cam.pos.z - q[2], cl = Math.hypot(cx, cy, cz) || 1; q[0] += cx / cl * 0.06; q[1] += cy / cl * 0.06; q[2] += cz / cl * 0.06; // on the skin, the side we see
+      const ox = q[0] - P.x, oz = q[2] - P.z, ol = Math.hypot(ox, oz) || 1, s = crand(0.15, 0.5), nr = this.near(q[0], q[1], q[2]);
+      FX.star(q[0], q[1], q[2], crand(0.08, 0.14) * k * nr, { color: '#ffffff', life: crand(0.06, 0.12), rot: crand(0, 1) });
+      FX.spark(q[0], q[1], q[2], ox / ol * s, crand(0.2, 0.6), oz / ol * s, { color: cpick(['#fff1c8', '#ffd890', BEAT_HOT]), life: crand(0.4, 0.8), width: 0.03 * nr, len: 0.004, grav: 0, drag: 1.5 });
+    }
+    const pts = this.gpts || (this.gpts = new Array(AURA_AT.length * 5));
+    for (let i = 0; i < AURA_AT.length; i++) { const j = J[AURA_AT[i][0]] || J.hip; pts[i * 5] = j.x; pts[i * 5 + 1] = j.y; pts[i * 5 + 2] = j.z; pts[i * 5 + 3] = AURA_AT[i][1]; pts[i * 5 + 4] = AURA_AT[i][2]; }
+    FX.beatGlow(pts, a);
+  },
+  // the hero's rim, warmed while the Catch glows (Player.render)
+  // (to the screen as well: up close the rim's band covers the body. None on a hero who parries with the body, Clyde: his lit limb is the
+  // parry's sign, approved, and on his white suit the rim went gold-white at 0.7 m, 7.6 to 17% of the frame white, 2026-10-21)
+  rim(P) {
+    const B = P.bfx; if (!B || (P.def && P.def.deflect)) return 0; let r = 0; const near = clamp((Math.hypot(P.x - Cam.pos.x, P.y + 1.2 - Cam.pos.y, P.z - Cam.pos.z) - 0.4) / 3.6, 0.45, 1);
+    if (B.cat && B.cat.t >= BEAT_T.CATCH_AT) r = (1 - Ease.inQuad(clamp01((B.cat.t - BEAT_T.CATCH_AT) / BEAT_T.CATCH))) * this.k('catch');
+    if (B.fist && B.fist.rimT) r = Math.max(r, (0.5 + 0.4 * (1 - clamp01((Time.real - B.fist.rimT) / BEAT_T.RIM))) * this.k('fist')); // the fist's burst runs through her outline, then it stays warm from the hand while held
+    return r * near;
+  },
+};
+
+// The drawing, as FX calls (a partner's machine replays them: net.js captures every FX function), each a handful of numbers a frame
+const _bfxR = new THREE.Vector3();
+function bfxHash(n) { const v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); } // (a lick's height and bend for its cycle: the same on every machine, no random draw)
+Object.assign(FX, {
+  // the fist: a white-hot core and its amber halo; w the warm-up (0) or the held fist (1)
+  beatHand(x, y, z, k, w, lo = 0.6) {
+    if (k <= 0.005) return;
+    const near = clamp((Math.hypot(x - Cam.pos.x, y - Cam.pos.y, z - Cam.pos.z) - 0.3) / 3.7, lo, 1); // (to the screen, but up close the fist itself has to read as lit: the films' insert; Clyde's smaller, on his white suit)
+    if (w > 0) this.quad(T_GLOW, x, y, z, BEAT_HOT, Math.min(0.9, 0.9 * k) * w, 0.06 * near); // (white-hot only at its very heart)
+    this.quad(T_GLOW, x, y, z, BEAT_AMBER, Math.min(0.6, (0.22 + 0.2 * w) * k), (0.16 + 0.3 * w) * near); // (amber, wide enough to show past her hip from behind: the hand itself is hidden there)
+  },
+  // the aura: licks of flame up both edges of the silhouette (x, y, z, length, the body's half width there: pts in fives), from this
+  // screen's camera, so it's the outline from wherever it's seen; set a little behind the body so the body hides its middle. Fire, not
+  // blades (HQ, 2026-10-21: even straight tongues read as a crown of spikes): two licks to an edge, each on its own short cycle (0.35 to
+  // 0.6 s, out of step with its twin), shooting up fast and dying slower, as tall as its cycle draws (uneven: 55 to 120%), its tip a
+  // second piece that curls out (or back) and thins as it dies; smooth, never stepped (rule 8). A hot core in the tall ones up top. Their
+  // width keeps to the screen (near: the play camera's 4 m is 1): close up they thin to licks round the outline, never a wash over the
+  // frame (HQ's 0.7 m, 2026-10-21: at full width the frame went 17 to 26% white, today's gather 5%)
+  beatAura(pts, a, col, t, len = 1) {
+    if (a <= 0.01) return;
+    const cam = Cam.pos, r = Cam.right(_bfxR), al = Math.min(0.75, 0.6 * Math.sqrt(a)), wa = Math.min(1, a * 1.6);
+    for (let i = 0, n = pts.length / 5; i < n; i++) {
+      const x = pts[i * 5], y = pts[i * 5 + 1], z = pts[i * 5 + 2], h = pts[i * 5 + 3], hw = pts[i * 5 + 4], top = h >= 1, head = i === n - 1 && n > 1;
+      let bx = x - cam.x, bz = z - cam.z; const bl = Math.hypot(bx, bz) || 1; bx = bx / bl * 0.12; bz = bz / bl * 0.12;
+      const near = clamp((Math.hypot(bl, y - cam.y) - 0.4) / 3.6, 0.15, 1), an = al * (0.55 + 0.45 * near);
+      for (let sd = head ? -1.5 : -1; sd <= 1.5; sd += head ? 1.5 : 2) { // (two edges; the head a third lick, up the middle)
+        for (let q = 0; q < 2; q++) {
+          const id = i * 7 + sd * 2 + q * 3 + 11, c = t * (1.65 + 1.2 * bfxHash(id)) + bfxHash(id + 5) + q * 0.5, cyc = Math.floor(c), p = c - cyc;
+          const rise = p < 0.28 ? Ease.outCubic(p / 0.28) : 1, die = p < 0.28 ? 1 : 1 - Ease.inQuad((p - 0.28) / 0.72);
+          const L = h * len * (head && sd === 0 ? 1.15 : 1) * (0.55 + 0.65 * bfxHash(id * 3 + cyc)) * rise * (0.6 + 0.4 * die), wd = (0.07 + 0.05 * h) * wa * near * (0.35 + 0.65 * die);
+          if (L < 0.03) continue;
+          const lean = (0.12 + 0.12 * bfxHash(id + cyc)) * Math.sign(sd), curl = lean + (bfxHash(id * 7 + cyc) > 0.35 ? 1 : -0.7) * Math.sign(sd || 1) * (0.25 + 0.9 * p); // (the tip bends further as the lick rises: out, or now and then back)
+          let dx = r.x * lean, dy = 1, dz = r.z * lean; let dl = Math.hypot(dx, dy, dz); dx /= dl; dy /= dl; dz /= dl;
+          const ex = x + r.x * Math.sign(sd) * hw + bx, ez = z + r.z * Math.sign(sd) * hw + bz, L0 = L * 0.62, al1 = an * (0.45 + 0.55 * die);
+          this.quad(T_STREAK, ex + dx * L0 * 0.5, y + dy * L0 * 0.5, ez + dz * L0 * 0.5, col, al1, L0, { dir: [dx, dy, dz], sy: wd });
+          if (top && q === 0) this.quad(T_STREAK, ex + dx * L0 * 0.42, y + dy * L0 * 0.42, ez + dz * L0 * 0.42, BEAT_HOT, al1 * 0.6 * near, L0 * 0.6, { dir: [dx, dy, dz], sy: wd * 0.35 });
+          const tx = ex + dx * L0 * 0.8, ty = y + dy * L0 * 0.8, tz = ez + dz * L0 * 0.8; let cx = r.x * curl, cy = 1, cz = r.z * curl; dl = Math.hypot(cx, cy, cz); cx /= dl; cy /= dl; cz /= dl;
+          const L1 = L * 0.5; this.quad(T_STREAK, tx + cx * L1 * 0.5, ty + cy * L1 * 0.5, tz + cz * L1 * 0.5, col, an * die, L1, { dir: [cx, cy, cz], sy: wd * 0.55 }); // the tip, thinner, curling
+        }
+      }
+    }
+  },
+  // the Catch's glow: a soft halo round the body (behind it, so only the outline shows)
+  beatGlow(pts, a) {
+    if (a <= 0.01) return;
+    const cam = Cam.pos;
+    for (let i = 0, n = pts.length / 5; i < n; i++) {
+      const x = pts[i * 5], y = pts[i * 5 + 1], z = pts[i * 5 + 2]; let bx = x - cam.x, bz = z - cam.z; const bl = Math.hypot(bx, bz) || 1; bx /= bl; bz /= bl; const near = clamp((bl - 0.4) / 3.6, 0.25, 1);
+      this.quad(T_GLOW, x + bx * 0.14, y, z + bz * 0.14, BEAT_AMBER, Math.min(0.35, 0.22 * a) * (0.6 + 0.4 * near), 0.3 * near);
+    }
+  },
+});
+Beat.fx = BeatFX; Beat.listen((kind, P, o) => BeatFX.on(kind, P, o));
+Beat.tick((P, w) => BeatFX.tick(P, w));
 
 // ── js/rig.js ──
 // ─── Counterstance 3D · rig, kinetic-chain animator, figures, ropes ──────────
@@ -12181,18 +12465,18 @@ const Player = {
       this.gatherLevel = L;
       Sound.releaseLevel(L);
       FX.ring(this.x, this.y + 1.1, this.z, 0.2, 2.4 + L * 0.5, { color: L >= 3 ? tint.hi : tint.main, life: 0.4, thick: 0.05 });
-      FX.glow(this.x, this.y + 1.1, this.z, 1.6 + L * 0.3, tint.main, 0.25);
+      if (!Beat.replaces('pull', this)) FX.glow(this.x, this.y + 1.1, this.z, 1.6 + L * 0.3, tint.main, 0.25); // (with the Flare-up on, the aura leaps instead: beatfx.js)
       if (tint.bolts) for (let k = 0; k < 2 + L; k++) { const a = rand(0, TAU), rr = rand(1.5, 3 + L * 0.4); this.bolt(this.x + Math.cos(a) * rr, this.y + rand(0, 2.5), this.z + Math.sin(a) * rr, this.x, this.y + 1.1, this.z, { color: '#dff4ff', width: 0.03, life: 0.14, jag: 0.5 }); } // each level cracks in
       Cam.addTrauma(0.08 + L * 0.03); Cam.distTarget = Math.max(3.4, 4.6 - L * 0.25);
       HUD.gatherLevel(L);
     }
     Sound.gatherTick(this.gatherT);
     const pull = 3 + this.gatherLevel * 3 + Combat.debt * 0.3; // the world is pulled toward the blade
-    const pullX = this.x, pullY = this.y + 1.1, pullZ = this.z;
+    const pullX = this.x, pullY = this.y + 1.1, pullZ = this.z, drawPull = !Beat.replaces('pull', this); // (the Flare-up's aura in its place: the draws the same either way)
     for (let i = 0; i < pull * dtReal * 20; i++) {
       const a = rand(0, TAU), b = rand(-0.6, 0.9), rr = rand(2.5, 6 + this.gatherLevel);
-      const px = this.x + Math.cos(a) * rr, py = this.y + 1.1 + b * rr * 0.5, pz = this.z + Math.sin(a) * rr;
-      FX.spark(px, py, pz, (pullX - px) * 3.2, (pullY - py) * 3.2, (pullZ - pz) * 3.2, { color: chance(0.7) ? pick(tint.list) : tint.hi, life: 0.3, width: rand(0.015, 0.035), grav: 0, drag: 0.5, len: 0.02 });
+      const px = this.x + Math.cos(a) * rr, py = this.y + 1.1 + b * rr * 0.5, pz = this.z + Math.sin(a) * rr, color = chance(0.7) ? pick(tint.list) : tint.hi, width = rand(0.015, 0.035);
+      if (drawPull) FX.spark(px, py, pz, (pullX - px) * 3.2, (pullY - py) * 3.2, (pullZ - pz) * 3.2, { color, life: 0.3, width, grav: 0, drag: 0.5, len: 0.02 });
     }
     // Which Counter: the Weight decided it the moment you started (counters.js). The charge
     // grows it, and the gather shows exactly how: the Release's dome, the Flame Dance's marked
@@ -12363,7 +12647,8 @@ const Player = {
     const gathering = this.state === 'gather';
     this.rimPulse = Math.max(0, (this.rimPulse || 0) - (Time.real - (this.rimT ?? Time.real)) * 5); this.rimT = Time.real;
     f.setVein(Combat.tier > 0 ? clamp01(Combat.tier / 5) * 0.8 * Math.max(0.3, Settings.get('motionFx')) : 0, Time.real);
-    f.setRim(gathering ? COL.gold : this.rimPulse > 0.01 ? mixHex(COL.bone, tierColor(Combat.tier), this.rimPulse) : COL.bone, gathering ? 1.6 : 1 + 1.4 * this.rimPulse);
+    const cg = gathering ? 0 : Beat.rim(this); // the Catch's glow (beatfx.js), after the parry's own rim
+    f.setRim(gathering ? COL.gold : this.rimPulse > 0.01 ? mixHex(COL.bone, tierColor(Combat.tier), this.rimPulse) : cg > 0.01 ? mixHex(COL.bone, '#ffb347', Math.min(1, cg * 2)) : COL.bone, gathering ? 1.6 : 1 + 1.4 * this.rimPulse + 1.6 * cg);
     f.setHit(this.iframes > 0 && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0);
     // the blade: steel that warms toward gold with the parry streak (the user, 2026-10-04: "her sword's glow should represent her parry
     // streak not her scarf"), flaring while a parry window is open
@@ -15530,6 +15815,7 @@ class Enemy {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
     // a guest's hit carries its own streak bonus (added before it travels; the host adds none to it)
     if (this.remote) { h = { ...h, dmg: h.dmg * Combat.dmgBonus() }; Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
+    this.lastHitBy = h.partner ? 'partner' : 'self'; // whose blow it was (co-op: a serious kill's beat is the killer's, beats.js)
     if (h.breakGuard && GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround) this.breakPosture(); // level 3 (FB-020): a raised guard shatters under it (held still by the combo or not)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
@@ -15588,7 +15874,7 @@ class Enemy {
     const [cx, cy, cz] = this.center;
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
     const brutal = h.brutal ?? (h.kind === 'finisher' && this.faction === 'alien'); // an alien, finished: torn apart (corpse)
-    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L], b: brutal ? 1 : 0 });
+    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L], b: brutal ? 1 : 0, k: this.lastHitBy === 'partner' ? 1 : 0 }); // (k: the guest's own kill)
     FX.ink(cx, cy, cz, 30, { dir: [dx / L, 0.4, dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.1] });
     if (brutal) { // the ichor: a burst out of both cuts, a spray along the swing, and the roof painted where it lands
       FX.ink(cx, cy, cz, 90, { dir: [dx / L, 0.7, dz / L], spread: 1.2, speed: [5, 18], size: [0.04, 0.16], color: BLOOD, accent: BLOOD_HI });
@@ -15602,8 +15888,8 @@ class Enemy {
     const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
     if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
     if (blade) Sound.killConfirm({ pan: this.pan });
-    const serious = boss || this.elite || this.cfg.build === 'brute';
-    if (serious) Beat.fire('kill', Player, { e: this, boss }); // a serious beat (beats.js): never an ordinary kill
+    const serious = Beat.big(this);
+    if (serious && this.lastHitBy !== 'partner') Beat.fire('kill', Player, { e: this, boss }); // a serious beat (beats.js): never an ordinary kill, and never the partner's (theirs fires on their machine: net.js)
     Time.freeze(blade ? 0.09 : 0.05); if (serious) FX.killBlink(); // (Combat Gods' one dark frame, a serious kill's only: FB-1001, HQ 2026-10-19)
     const cut = Reactive.blade(h); // (Reactive everything: every kill but a blade's leaves the whole body; a blade's comes apart, flung by what threw it)
     if (!boss && !cut) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart
@@ -19550,6 +19836,9 @@ const PV_ROWS = {
   's-ink': ['hero', 'heavy', 'A heavy parry: the ink frame, a held drawing in black and paper.'],
   's-finale': ['hero', 'hit', 'A cut landing: the last kill of a fight gets its finale.'],
   's-strainfx': ['hero', 'strain', 'A charge past its ceiling: the body labouring, the air bending round it.'],
+  's-beatfist': [null, null, 'A charge held to its full: the light closes on your hand and the fist burns until you let go.'],
+  's-beatflare': [null, null, 'A Counter\'s charge: the world drops, a pillar falls on you, and fire stands round your outline.'],
+  's-beatcatch': ['hero', 'catch', 'A heavy parry on a streak: the body holds the glow, sparks drifting off it.'],
   's-speckle': ['hero', 'heavy', 'A heavy parry: the ink frame\'s speckle.'],
   's-brk': ['wide', null, 'The props and the walls round you, the ones that break.'],
   's-townlight': ['wide', null, 'The town round you: how much of it you can see at night.'],
@@ -19671,6 +19960,7 @@ const Preview = {
         else { HUD.anim.hurtT = 1; HUD.anim.shake = 0.8; FX.redFlash = Math.max(FX.redFlash, 0.6); Cam.addTrauma(0.4); if (Settings.get('playerNums') !== false) FX.text(P.x, P.y + 2.3, P.z, String(12 + Math.round(crand(0, 18))), { size: 22, color: '#ff4a5a', life: 1, num: true }); }
       }
       else if (k === 'shafts') { FX.blackout(0.4); FX.shafts(x, y, z, 1.2, '#fff2dc'); FX.keyLight(x, y, z, 1.4, '#fff2dc'); }
+      else if (k === 'catch') Beat.fire('catch', P, { x: P.x, y: P.y + 1.2, z: P.z }); // (the Catch's afterglow alone, beatfx.js)
       else if (k === 'strain') { FX.ring(P.x, P.y + 0.05, P.z, 0.3, 2.4, { color: COL.gold, life: 0.4, thick: 0.08, ground: true }); FX.zoomBlur(P.x, P.y + 1, P.z, 0.2); }
       else if (k === 'crack') { const cx = P.x + fy * 2.2, cz = P.z + fz * 2.2; if (P.groundCracks) P.groundCracks(cx, P.y, cz, 6, 2.2, { color: COL.gold, width: 0.05 }); FX.dust(cx, P.y, cz, 14, { speed: 4 }); FX.chips && FX.chips(cx, P.y, cz, { dir: [0, 1, 0], n: 10, speed: [2, 7], size: [0.02, 0.06] }); Cam.addTrauma(0.3); }
     } catch (e) { /* a staged moment that throws is only a missed loop */ }
@@ -19976,7 +20266,7 @@ const Menu = {
     range('flash', 'flashes', pct); range('motion', 'motionFx', pct); range('trail', 'trailStreak', pct); range('stop', 'hitstop', pct); range('grade', 'grade', pct); range('pglow', 'parryGlow', (v) => ['Swell', 'Steady', 'Tight'][v] || 'Swell'); range('pdv', 'parryDarkVee', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('pdc', 'parryDarkClyde', (v) => (v <= 0 ? 'none' : `${Math.round(v * 100)}%`)); range('grain', 'grain', pct);
     range('hud', 'hudScale', (v) => `${Math.round(v * 100)}%`); range('dmgs', 'dmgSize', (v) => `${Math.round(v * 100)}%`);
     check('huddmg', 'hudDamage'); check('hudbeat', 'hudBeat'); check('hudclear', 'hudClear'); check('uisnd', 'uiSounds'); // the implant's life (hudlife.js, uisound.js)
-    check('ink', 'inkFrames'); check('shadow', 'groundShadow'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('beamshafts', 'beamShafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
+    check('ink', 'inkFrames'); check('shadow', 'groundShadow'); check('finale', 'killFinale'); check('strainfx', 'strainFx'); range('beatfist', 'beatFist', pct); range('beatflare', 'beatFlare', pct); range('beatcatch', 'beatCatch', pct); check('speckle', 'speckle'); check('perfhud', 'perfHud'); check('skipintro', 'skipIntro'); check('newsl', 'newsAtLaunch'); check('silent', 'silentMutes'); check('muteaway', 'muteAway'); check('bake', 'bakeSfx'); range('sspace', 'sfxSpace', pct); range('beamshafts', 'beamShafts', pct); range('bodies', 'bodies', (v) => String(Math.round(v))); check('brk', 'breakables'); range('townlight', 'townLight', pct); range('townglow', 'townGlow', pct); range('townfx', 'townDestructionFx', pct); range('rubble', 'rubble', (v) => String(Math.round(v))); range('decals', 'decals', pct); range('bodymarks', 'bodyMarks', pct); check('pnum', 'playerNumbers'); check('hints', 'hints');
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
@@ -22093,8 +22383,8 @@ const Net = {
       case 'solo': if (this.role === 'guest') HUD.notes.push({ text: 'YOUR PARTNER IS IN THE NIGHT (ONE PLAYER) · ARCADE OR THE PLAYGROUND ARE FOR TWO', t: 0, color: PINK }); break;
       case 'fx': this.replay(m.q); break;
       case 'embImpact': ImpactScore.receive(m); break;
-      case 'hit': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.takeHit(m.h); } finally { this.muted--; } } } break;
-      case 'die': if (this.role === 'guest') { const e = this.remote.get(m.id); if (e) { this.remote.delete(m.id); if (e.alive) { Arcade.bossDown(e); e.remote = false; this.silent = true; try { if (m.soft) e.putDown(m.dir); else e.die({ dir: m.dir, brutal: !!m.b }); } finally { this.silent = false; } } } } break; // the host's death effects arrive as effects: here, only the body
+      case 'hit': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.takeHit({ ...m.h, partner: true }); } finally { this.muted--; } } } break;
+      case 'die': if (this.role === 'guest') { const e = this.remote.get(m.id); if (e) { this.remote.delete(m.id); if (e.alive) { Arcade.bossDown(e); e.remote = false; this.silent = true; try { if (m.soft) e.putDown(m.dir); else e.die({ dir: m.dir, brutal: !!m.b }); } finally { this.silent = false; } if (m.k && Beat.big(e)) Beat.fire('kill', Player, { e, boss: !!(e.cfg.boss || (e.opts && e.opts.boss)) }); } } } break; // (k: our hero dealt it, so the serious beat is ours: beats.js) // the host's death effects arrive as effects: here, only the body
       case 'mode': if (this.role === 'guest') this.applyMode(m); break;
       case 'sk': if (this.role === 'guest') this.onStrike(m); break;
       case 'sr': if (this.role === 'host') this.onStrikeResult(m); break;
@@ -29439,7 +29729,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"2babkz","build":{"hash":"0d3cbb7","date":"2026-10-21","n":759},"sections":[{"title":"Combat Gods hits","date":"2026-10-17","how":"On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched). B is the films' recipe: weight as the sub's length and the snap's height (a light cut ~70 ms of lows, the launcher 250, the finisher's crack then a low tone held ~0.7 s), no ring on any hit (Classic's heavy cuts ring for a second), a heavy cut's whoosh rising into the contact with the music and the world dipping under it from the moment it starts (−7 dB; −21 before a finisher), everything on the contact. As loud as Classic, cut by cut (within 1.5 LU: the films' hits rise 0 to 2 LU over their score; weight is shape, not level). Checked by script: A never runs the new path; B plays each hit, dips and leads the launcher before its blade lands (the check \"Combat Gods hits\"). **Not checked:** in a real fight beside the music; on the phone; co-op (the lead follows your hero, and your partner's if their attack is known here); a light cut's sound still lands with its flash, not the films' 12 ms ahead (the flash is fx.js's).","items":["**A string into the launcher, then the finisher:** heavier as it goes, by its body and not its volume?","**The whoosh and the dip** before a launcher or a finisher: do you feel it coming, or is the music dropping out a distraction?","**Guarded cuts and your own guard** (a short bright clash, no clank): still telling you they're counting (it rises each block)?"],"go":""},{"title":"The phone, after her iPhone session","date":"2026-10-17","how":"Live on the site (fixes to what she found, no flag), on the iPhone held sideways. Checked by script: the layout check at seven phone sizes both ways round, both schemes, both heroes; the four shared buttons pinned to one place; Summon opens on the enemies and pause says it second; the other hero ready a second into the Playground (a first swap 130 ms → 65 ms on an M4, the rest ~25 ms: the frames themselves); the swap's camera settles in 0.37 s (was 1.0); the radar 1.5×; the reload hint three times only (dev/scenarios/swap-time.js; the check phoneFindable). Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time there), and how bright 65% looks on an OLED.","items":["**The buttons at 65%** (Settings → Touch → Button opacity still moves them, now the real opacity): glass like the HUD's, or still too bright?","**One layout for both:** parry, attack, jump and crouch where Vee has them, as Clyde too (his Blast where her Dash is; his second Fire, Reload, Kick, Meathook, Counter where they were). Easier to swap between?","**The swap** (top right, the Playground): near instant? The camera now moves in under half a second; it still comes closer for Clyde, by design (asked).","**The radar** half as big again: big enough, or in the way?","**Summon:** the Summon button top left in the Playground opens the enemies; pause says \"Summon enemies · go to a station\" second. Found without being told?","**Clyde's reload:** empty the gun: the bar under the crosshair is big, a line runs through it; tap Reload while it's in the gold. The hint under it shows three times, then stops."],"go":""},{"title":"Vee's run, sprint and rush: her neck and lead arm","date":"2026-10-21","how":"As Vee, in a fight and out of one: run, sprint, then charge the sprint (the rush). Her head stays on her back and looks down the road (never her face to the sky); the lead arm reaches low and bent, moving with the stride. The rush leans about 60° with her knees open and feet down: with her long legs it can't be flat and grounded at once. The hand is still a closed mitt (an open hand is Codex's next). In co-op your partner sees the same.","items":["**The rush now: slick, or still off?**"],"go":""},{"title":"The clash, the jolt and the beams","date":"2026-10-19","how":"Everywhere now: a heavy parry washes the frame for a frame, every clash leaves a thin ring and floating dots, heavy blows jolt instead of shaking, a boss's, elite's or brute's kill drops one dark frame (at most 3 flashes a second), and the light shafts come from the contact.","items":["**A fight with heavy parries and a brute to kill:** the films' punch, or too much on our black?"],"go":""},{"title":"The sword trail, growing with the streak","date":"2026-10-18","how":"Live everywhere: the white trail you liked is every hero's trail now. Chain parries in a fight and keep cutting: from about 8 parries a ghost arc trails past the tip a few frames behind; by 20 the trail holds 143 ms of the swing instead of 90, a little brighter, its inner fill in the streak tier's colour. Take a hit: back to plain white at once. Settings → Impact → **Trail grows with the streak** (0 keeps it plain). Enemy trails keep their colours (red on a parry-only blow, gold on a heavy one). Pictures at 0, 5 and 20 parries from the play camera and from the side: dev/refs/combat-gods/ours/2026-10-18_trail-streak_play.jpg, _side.jpg.","items":["**Cooler and cooler, or busier?** The ghost from 8 parries, the colour by 20; the finisher at 20 is the brightest moment."],"go":""},{"title":"Vee's legs and bob, against the film; charges hold still","date":"2026-10-17","how":"The bob is back at the film's measure (Combat Gods' sprint rises 3.8% of the runner's height a cycle: hers now 6, 7 and 8 cm at a run, a sprint and the charged sprint, where the stilling had left 2 to 3), the hands still. Her legs have their own swing, after the film's cycle: the heel kicks up behind, the foot comes through low and plants under her, no high knee parked out front; the posture you liked unchanged. Any charge held keeps her hips still; a charge begun standing (a charged jump, the back dash into a charged sprint) holds her in place until you let go; begun while sprinting, she keeps running. Picture: dev/refs/eye/2026-10-17_legs_vs_film.png (the film's cycle above hers).","items":["**Every state again (FB-1003 to FB-1006)**: sheathed (out of a fight) and unsheathed (in one): walk, run, sprint, and charge a sprint for the rush. Sheathed, her hand on the hilt; unsheathed, the blade on her arm's line and her free arm still; the rush near level like your reference, the lead hand low ahead. Sheets: dev/refs/eye/2026-10-19_eight_sheathed.png, _eight_unsheathed.png.","**Charge a jump standing, then hold Shift after a step back**: does staying put feel right?"],"go":""},{"title":"The fight's music: in, out and the end","date":"2026-10-17","how":"You loved the phased music (\"a DELIGHT ... I got goosebumps\") but \"It ends a bit awkwardly, the transitions in and out are not great\". The layers by heat, the parry's cut and the Counter's bowstring are untouched; the three doors are new, all on the music's own bar lines (124 BPM; you are never put on a beat). **In:** when the first enemy comes within 30 m, the music waits for the next bar line (0.5 to 2.4 s), a short riser and a snare climb lead into it, a crash lands on the one, and devil 1's phrase starts from the top there, hook first. **Out:** with no one near for 1.5 s, the band leaves on the next even bar line: the lead and the stabs on the last bar's one, the hook on its three, the drums and the bass on the line itself, where the hook's last E rings over the low E and the bed carries on. If anyone comes back before that line, the exit is called off and the layers come back on the next bar. **The end:** the last enemy down, the band stops on the kill's exact frame under E minor on a gong (the old ending sat on the devil's Bb, unresolved), and the bed comes back two bars later. In the Playground (localhost): any fight from its fights menu (Street fight is a good one). Checked by script (`dev/scenarios/fight-music.js`: every door on its bar line, the hold, the final chord on the kill's frame, the parry's stab and the Counter's restart on their frames) and rendered offline (`dev/refs/music/takes/fight-doors.mp3`: that scripted fight with the real stems). Not checked: by ear in play; against the Combat Gods films' sound.","items":["**The way in**: does the first enemy's approach feel like the song starting, not cutting in? Too long a wait for the bar?","**The way out**: walk out of the ring mid-fight and come back: no seam? Leave for good: does the band bow out, or still feel cut?","**The end**: the last kill's chord: final enough, too big, too long? (A Counter that ends the fight plays both, the chord softer.)"],"go":""},{"title":"The sound in a busy fight, on the iPhone","date":"2026-10-16","how":"Your wife's wave: \"her audio was bugging and lagging so hard ... the fps was just fine, the sfx was just dying\". Measured, it wasn't too many sounds at once (a 4-enemy wave's busiest second takes 6% of the audio thread in Safari's engine); it was a leak. Every finished hit and shot left part of its sound running for good (Safari never lets a distortion stage or an echo go quiet on its own), so a fight piled it up until the audio choked: one Clyde wave left 13% of the thread busy, every wave adding. Each sound now lets go once it's over. It sounds the same (a busy fight renders -7.9 LUFS and -0.8 dB peak before and after). In production, on the iPhone: arcade from wave 1, a few waves as Clyde (shotgun and reloads are the heaviest), then as Vee. Checked by script (check `soundLeak`: 68 of the wave's distortion stages and echoes made, 68 cut, 0 left; check `soundBusLife`: 78 sounds through a bus, the last source ending 1.32 s after its bus is made, the cut at 4 s; `dev/scenarios/wave-audio.js` in Chrome and WebKit). In iOS Safari 27 on the simulator (the wave's 246 sounds replayed, no game around them): before, each wave left 21 to 200% of the audio thread running; after, 0 (within ±2%, the noise). Each sound alone, before and after: peak and loudness within 0.09 dB (the parry, a cut, a hit, the shotgun, the shell, the dragon's crash, the Kagura ignition). The one waveform that moved: the shell's click when you reload, its first 50 ms (the distortion's curve is now even on both sides; the difference sits 29 dB under the click). Not checked: a real iPhone.","items":["**Does the sound hold**, however long the run, on both heroes? If it still crackles, say when (which wave, which hero).","**The reload's shell click:** the same as before, or crisper?"],"go":""},{"title":"The title's opening: once in full, then skippable","date":"2026-10-16","how":"Your call: \"No all first time visitors must watch the whole intro once, if they try to skip it by clicking around or esc or something then a small red text should let them know that they can skip next time.\" A first visit (clear the site's data): after the first second, any key, Esc, a pad button, a click or a tap shows a small red line over the skip hint, \"// the opening plays once · skippable from your next visit\", for 2 s, again on each try; the score isn't touched. The second visit on: the same press cuts to black, the arrival's hit, the menu at once, Pluto's loop fading in. Settings → Skip the intro still never plays it. Checked by script (check `titleSkip`): a first visit held with the hint at 2 s (a key, Esc, a tap) and the hint fades; a second visit on the menu within 1 s (a key, a tap); the setting; a press at 0.5 s never skips. The phone size after a first-visit tap: dev/shots/phone.png (`--arg title=1`; `title=2` a second visit).","items":["**The red line:** readable, and small enough?"],"go":""},{"title":"Upright: the way out, and Play upright","date":"2026-10-14","how":"Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps' browsers from their user agents; Play upright's buttons fit 4 upright sizes (`phoneLayout`). What only a real phone can tell: Open in Safari (or Open in browser) where it says (top or bottom right)? Does **Copy link** copy? And sideways, does Instagram's browser turn at all? (No source could say.) The stick in the lower left, the buttons in two arcs on the right, the HUD in two columns along the top, the view widened. Worth finishing, or is the way out enough?","items":["**In Instagram:** send yourself counterstance.vercel.app in a DM, open it there, upright. Does it say Instagram's browser? Is ⋯ →","**Rotation lock on**, in Safari: does the screen say how to turn Portrait Orientation Lock off?","**Play upright** (localhost only: `npm run dev`, then `http://Sherus-MacBook-Air.local:8770` on the phone): upright, tap Play upright."],"go":""},{"title":"The settings and menus, presented","date":"2026-10-14","how":"","items":["Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?","Change a few, see the dot; \"reset this section\" puts them back. The screen keeps one size whatever the section.","The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.","Pause in a fight: your commands first, the tools under ## dev."],"go":""},{"title":"The phone, rebuilt on Genshin and PUBG","date":"2026-10-13","how":"On the iPhone, from counterstance.vercel.app. Your wife played the layout, the stick and the lock since (FB-943 to FB-950: the newer section above); these two are left. bites the next one by itself. Does it feel like Spider-Man?","items":["**The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it","**The HUD:** one strip along the top, nothing under your thumbs."],"go":""}],"commits":[{"date":"2026-10-21","s":"\"The Power to Resist\", take 1 (the score, the tools, the render): a standalone sketch in E (a 6-beat riff, a lone mono guitar with dead stops, the riff shrinking, doom); the source found"},{"date":"2026-10-21","s":"The hair lab, round 2: bolder cuts in place of the near-copies, Vee's Whip and Fountain, Clyde's Quiff"},{"date":"2026-10-21","s":"The hair lab: three cuts per hero beside today's, fitted to The sheet's heads, for HQ's gate"},{"date":"2026-10-21","s":"The eyes' comic shapes: anime's manpu researched and twelve prototyped on the lit eyes, in a lab outside dress.js"},{"date":"2026-10-21","s":"The handoff: three bugs in the landed eyes for Codex (a dropped Counter accent, a red cutscene glint, a mis-credited co-op kill) and HQ's first read of the scarf"},{"date":"2026-10-21","s":"Vee's rush, round 4: her face on the spine and her neck inside a real one's limits, the lead arm bent and moving, on the partner's screen too"},{"date":"2026-10-21","s":"Reserve the eyes’ accents for serious beats"},{"date":"2026-10-21","s":"The Haiku-only hook covers workflow agents left without a model: they inherit Opus, not the subagent default (rule 13)"},{"date":"2026-10-19","s":"\"The Power to Resist\" to 0:22, studied note by note: a 6-beat metal riff on a C Phrygian pedal; dev/music/read-riff.py"},{"date":"2026-10-19","s":"FB-1019: Clyde's parries, heavier and varied: logged, HQ's read (the limbs exist but an ordinary fight shows only the knife-hand; the ring drowns his sound), two questions to the user"},{"date":"2026-10-19","s":"The old Try rows closed by HQ's picks: the films' clash, kill frame and jolt built in for the serious moments, Beams the one light shaft (fixed), the freeze and the panel as they are"},{"date":"2026-10-19","s":"The user's screenshot of the rush of 8bf4949 (the head twisted up, the lead arm a rod), kept as the record"},{"date":"2026-10-19","s":"Vee's charged sprint, round 2: the stance under her hips, the leg long behind, the line near level"},{"date":"2026-10-19","s":"The serious beats as one signal: js/beats.js, Beat.fire, before the FX pass's effects"},{"date":"2026-10-19","s":"The handoff: the stand-in HQ directs since 21:45; where things stand; the serious beats one signal (Beat) for the FX and Codex's eyes; the next feedback id FB-1015"},{"date":"2026-10-19","s":"The Rebuilt head retired for good: js/head.js out of the load list and the repo, its five lab scenarios and eight renders gone"},{"date":"2026-10-19","s":"Vee, state by state: the sheathed hand on the hilt, the blade on the forearm's line, the off arm still, the charged sprint on the user's reference"},{"date":"2026-10-19","s":"The join's tools and refs, TO_TEST's join section; the comparison's head files deleted"},{"date":"2026-10-19","s":"The handoff's blocker note corrected: a stale .git/index.lock, how to clear it"},{"date":"2026-10-19","s":"The handoff: the resync blocker (uncommitted LFS deletions) and Vee's eight-state pass waiting on disk"},{"date":"2026-10-19","s":"FB-1010 to FB-1014: the shading's standard (\"not anywhere near as sleek\"), GO on the bodies and the FX, the scarf Rosé, the old Try rows by HQ's picks; the handoff updated"},{"date":"2026-10-19","s":"Land the approved head-to-neck joins"},{"date":"2026-10-19","s":"FB-1009: the Alien X white shading from the user's sheets, pitched and queued for Codex after the heads chain"},{"date":"2026-10-19","s":"HQ handoff for 48 hours: docs/HQ_HANDOFF_2026-10-19.md (who owns which files, the in-flight work, the list in order, the gate); CLAUDE.md points to it"},{"date":"2026-10-19","s":"FB-1007, FB-1008: the eyes a go and the necks \"much much better\"; Vee's scarf kept, in red or Goku Black's rosé"},{"date":"2026-10-19","s":"FB-1003 to FB-1006: Vee's locomotion by state, sheathed and unsheathed, with the user's rush reference sheet"},{"date":"2026-10-19","s":"FB-997 to FB-1002: the eyes' streak and red too often, the size \"iffy\", no slits; Vee's ribbon invisible; Combat Gods for serious combat; the FX basic"},{"date":"2026-10-19","s":"Vee's sprint: the trousers' wrap at a third and never under the leg's width; her free arm pumps with the stride, the fist to her chest, never her face"},{"date":"2026-10-19","s":"The lesson of the heads in lessons.md; three rows: never again, the head-to-body join at high zoom, the eyes \"too spidermany\""},{"date":"2026-10-19","s":"models-from-sheets.md: checked against Codex's METHOD.md, its numbers folded into section 2, the code's 9 m comment overruled"},{"date":"2026-10-19","s":"models-from-sheets.md: Codex's METHOD.md linked, the eye row's fifth value moves up, the numbers hand-tuned and checked by measure"},{"date":"2026-10-19","s":"The sheet is the head: Today's head and the Rebuilt option out, the heads approved"},{"date":"2026-10-19","s":"FB-992, FB-993: Vee's sprint \"extremely well\" except the trousers' deformation and the off arm at her face"},{"date":"2026-10-19","s":"The recipe behind the approved heads: docs/guide/models-from-sheets.md, for the bodies, hands, feet and enemies next"},{"date":"2026-10-19","s":"Document the approved heads' construction method"},{"date":"2026-10-19","s":"FB-991: learn how the sheet heads were pulled off, apply it to the other models and enemies later; the cleanup"},{"date":"2026-10-19","s":"LOVE: the heads, The sheet at f51614c, are perfect to the user (the FEEDBACK row; CS-208)"},{"date":"2026-10-19","s":"Rebuild the complete sheet heads, with fitted hair and almond eyes"},{"date":"2026-10-19","s":"The heads rebuilt from the sheets' outlines, a third option beside Today's and The sheet"},{"date":"2026-10-19","s":"FB-984 to FB-986: Vee's head \"slightly better\", Clyde \"godawful\", HQ to judge ship-worthiness itself; GPT Astra's attempt"}]};
+const NEWS = {"id":"dhuxrf","build":{"hash":"7b5980c","date":"2026-10-21","n":760},"sections":[{"title":"The films' charge beats","date":"2026-10-21","how":"On localhost only: Settings → **Fist Close**, **Flare-up**, **Catch** (each 0 to 100%; 0 is today's look exactly; production keeps today's until you say). From the Combat Gods films (II 6:53, R 2:29, R 4:45): power shown by the world answering, not by streams of sparks, and only in the serious moments (FB-1001). Checked by script: each fires once at its moment and never in an ordinary fight; at 0 the gather's pull of sparks is back (the draw's sparks stay under the Fist Close) with the game's dice unchanged; no frame whiter than today's at the same moment, from the play camera and at 0.7 m; a parry's Catch adds no sound; in co-op a brute's kill lights the hero who killed it. **Not checked:** played by hand; on an iPhone; the Wall's run of parries.","items":["**Fist Close:** hold attack to level 3 (Vee's charged draw, or the wheel, or the impale at speed); Clyde: hold fire until the whole magazine is in. On top of the charge's own sparks: the light closes on the hand, the fist bursts and burns until you let go. From behind (her hand is in front of her), it's your outline turning amber and the floor lit from your hand; Clyde's shows in the burst past him (his loading keeps its own light). Enough, or does it need the films' close-up (a composed shot to the hand and back)?","**Flare-up:** E with the Weight for a Counter. After the stance, the world drops, a pillar falls on you and fire stands round your outline (licks rising and dying, their tips curling), settling to an ember as you keep charging. The Star and the Thunderclap keep their own look; Clyde keeps his guns drinking the light (the pillar feeds them).","**Catch:** a heavy parry on a streak of five or more: after the parry's own look, the body glows and sparks drift off it. A boss's or a brute's kill too, with a quiet hum and sizzle.","**The sounds:** the fist's crush and burst; the pillar's landing and the flame's hiss over the music. Their own, or noise?"],"go":""},{"title":"Combat Gods hits","date":"2026-10-17","how":"On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched). B is the films' recipe: weight as the sub's length and the snap's height (a light cut ~70 ms of lows, the launcher 250, the finisher's crack then a low tone held ~0.7 s), no ring on any hit (Classic's heavy cuts ring for a second), a heavy cut's whoosh rising into the contact with the music and the world dipping under it from the moment it starts (−7 dB; −21 before a finisher), everything on the contact. As loud as Classic, cut by cut (within 1.5 LU: the films' hits rise 0 to 2 LU over their score; weight is shape, not level). Checked by script: A never runs the new path; B plays each hit, dips and leads the launcher before its blade lands (the check \"Combat Gods hits\"). **Not checked:** in a real fight beside the music; on the phone; co-op (the lead follows your hero, and your partner's if their attack is known here); a light cut's sound still lands with its flash, not the films' 12 ms ahead (the flash is fx.js's).","items":["**A string into the launcher, then the finisher:** heavier as it goes, by its body and not its volume?","**The whoosh and the dip** before a launcher or a finisher: do you feel it coming, or is the music dropping out a distraction?","**Guarded cuts and your own guard** (a short bright clash, no clank): still telling you they're counting (it rises each block)?"],"go":""},{"title":"The phone, after her iPhone session","date":"2026-10-17","how":"Live on the site (fixes to what she found, no flag), on the iPhone held sideways. Checked by script: the layout check at seven phone sizes both ways round, both schemes, both heroes; the four shared buttons pinned to one place; Summon opens on the enemies and pause says it second; the other hero ready a second into the Playground (a first swap 130 ms → 65 ms on an M4, the rest ~25 ms: the frames themselves); the swap's camera settles in 0.37 s (was 1.0); the radar 1.5×; the reload hint three times only (dev/scenarios/swap-time.js; the check phoneFindable). Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time there), and how bright 65% looks on an OLED.","items":["**The buttons at 65%** (Settings → Touch → Button opacity still moves them, now the real opacity): glass like the HUD's, or still too bright?","**One layout for both:** parry, attack, jump and crouch where Vee has them, as Clyde too (his Blast where her Dash is; his second Fire, Reload, Kick, Meathook, Counter where they were). Easier to swap between?","**The swap** (top right, the Playground): near instant? The camera now moves in under half a second; it still comes closer for Clyde, by design (asked).","**The radar** half as big again: big enough, or in the way?","**Summon:** the Summon button top left in the Playground opens the enemies; pause says \"Summon enemies · go to a station\" second. Found without being told?","**Clyde's reload:** empty the gun: the bar under the crosshair is big, a line runs through it; tap Reload while it's in the gold. The hint under it shows three times, then stops."],"go":""},{"title":"Vee's run, sprint and rush: her neck and lead arm","date":"2026-10-21","how":"As Vee, in a fight and out of one: run, sprint, then charge the sprint (the rush). Her head stays on her back and looks down the road (never her face to the sky); the lead arm reaches low and bent, moving with the stride. The rush leans about 60° with her knees open and feet down: with her long legs it can't be flat and grounded at once. The hand is still a closed mitt (an open hand is Codex's next). In co-op your partner sees the same.","items":["**The rush now: slick, or still off?**"],"go":""},{"title":"The clash, the jolt and the beams","date":"2026-10-19","how":"Everywhere now: a heavy parry washes the frame for a frame, every clash leaves a thin ring and floating dots, heavy blows jolt instead of shaking, a boss's, elite's or brute's kill drops one dark frame (at most 3 flashes a second), and the light shafts come from the contact.","items":["**A fight with heavy parries and a brute to kill:** the films' punch, or too much on our black?"],"go":""},{"title":"The sword trail, growing with the streak","date":"2026-10-18","how":"Live everywhere: the white trail you liked is every hero's trail now. Chain parries in a fight and keep cutting: from about 8 parries a ghost arc trails past the tip a few frames behind; by 20 the trail holds 143 ms of the swing instead of 90, a little brighter, its inner fill in the streak tier's colour. Take a hit: back to plain white at once. Settings → Impact → **Trail grows with the streak** (0 keeps it plain). Enemy trails keep their colours (red on a parry-only blow, gold on a heavy one). Pictures at 0, 5 and 20 parries from the play camera and from the side: dev/refs/combat-gods/ours/2026-10-18_trail-streak_play.jpg, _side.jpg.","items":["**Cooler and cooler, or busier?** The ghost from 8 parries, the colour by 20; the finisher at 20 is the brightest moment."],"go":""},{"title":"Vee's legs and bob, against the film; charges hold still","date":"2026-10-17","how":"The bob is back at the film's measure (Combat Gods' sprint rises 3.8% of the runner's height a cycle: hers now 6, 7 and 8 cm at a run, a sprint and the charged sprint, where the stilling had left 2 to 3), the hands still. Her legs have their own swing, after the film's cycle: the heel kicks up behind, the foot comes through low and plants under her, no high knee parked out front; the posture you liked unchanged. Any charge held keeps her hips still; a charge begun standing (a charged jump, the back dash into a charged sprint) holds her in place until you let go; begun while sprinting, she keeps running. Picture: dev/refs/eye/2026-10-17_legs_vs_film.png (the film's cycle above hers).","items":["**Every state again (FB-1003 to FB-1006)**: sheathed (out of a fight) and unsheathed (in one): walk, run, sprint, and charge a sprint for the rush. Sheathed, her hand on the hilt; unsheathed, the blade on her arm's line and her free arm still; the rush near level like your reference, the lead hand low ahead. Sheets: dev/refs/eye/2026-10-19_eight_sheathed.png, _eight_unsheathed.png.","**Charge a jump standing, then hold Shift after a step back**: does staying put feel right?"],"go":""},{"title":"The fight's music: in, out and the end","date":"2026-10-17","how":"You loved the phased music (\"a DELIGHT ... I got goosebumps\") but \"It ends a bit awkwardly, the transitions in and out are not great\". The layers by heat, the parry's cut and the Counter's bowstring are untouched; the three doors are new, all on the music's own bar lines (124 BPM; you are never put on a beat). **In:** when the first enemy comes within 30 m, the music waits for the next bar line (0.5 to 2.4 s), a short riser and a snare climb lead into it, a crash lands on the one, and devil 1's phrase starts from the top there, hook first. **Out:** with no one near for 1.5 s, the band leaves on the next even bar line: the lead and the stabs on the last bar's one, the hook on its three, the drums and the bass on the line itself, where the hook's last E rings over the low E and the bed carries on. If anyone comes back before that line, the exit is called off and the layers come back on the next bar. **The end:** the last enemy down, the band stops on the kill's exact frame under E minor on a gong (the old ending sat on the devil's Bb, unresolved), and the bed comes back two bars later. In the Playground (localhost): any fight from its fights menu (Street fight is a good one). Checked by script (`dev/scenarios/fight-music.js`: every door on its bar line, the hold, the final chord on the kill's frame, the parry's stab and the Counter's restart on their frames) and rendered offline (`dev/refs/music/takes/fight-doors.mp3`: that scripted fight with the real stems). Not checked: by ear in play; against the Combat Gods films' sound.","items":["**The way in**: does the first enemy's approach feel like the song starting, not cutting in? Too long a wait for the bar?","**The way out**: walk out of the ring mid-fight and come back: no seam? Leave for good: does the band bow out, or still feel cut?","**The end**: the last kill's chord: final enough, too big, too long? (A Counter that ends the fight plays both, the chord softer.)"],"go":""},{"title":"The sound in a busy fight, on the iPhone","date":"2026-10-16","how":"Your wife's wave: \"her audio was bugging and lagging so hard ... the fps was just fine, the sfx was just dying\". Measured, it wasn't too many sounds at once (a 4-enemy wave's busiest second takes 6% of the audio thread in Safari's engine); it was a leak. Every finished hit and shot left part of its sound running for good (Safari never lets a distortion stage or an echo go quiet on its own), so a fight piled it up until the audio choked: one Clyde wave left 13% of the thread busy, every wave adding. Each sound now lets go once it's over. It sounds the same (a busy fight renders -7.9 LUFS and -0.8 dB peak before and after). In production, on the iPhone: arcade from wave 1, a few waves as Clyde (shotgun and reloads are the heaviest), then as Vee. Checked by script (check `soundLeak`: 68 of the wave's distortion stages and echoes made, 68 cut, 0 left; check `soundBusLife`: 78 sounds through a bus, the last source ending 1.32 s after its bus is made, the cut at 4 s; `dev/scenarios/wave-audio.js` in Chrome and WebKit). In iOS Safari 27 on the simulator (the wave's 246 sounds replayed, no game around them): before, each wave left 21 to 200% of the audio thread running; after, 0 (within ±2%, the noise). Each sound alone, before and after: peak and loudness within 0.09 dB (the parry, a cut, a hit, the shotgun, the shell, the dragon's crash, the Kagura ignition). The one waveform that moved: the shell's click when you reload, its first 50 ms (the distortion's curve is now even on both sides; the difference sits 29 dB under the click). Not checked: a real iPhone.","items":["**Does the sound hold**, however long the run, on both heroes? If it still crackles, say when (which wave, which hero).","**The reload's shell click:** the same as before, or crisper?"],"go":""},{"title":"The title's opening: once in full, then skippable","date":"2026-10-16","how":"Your call: \"No all first time visitors must watch the whole intro once, if they try to skip it by clicking around or esc or something then a small red text should let them know that they can skip next time.\" A first visit (clear the site's data): after the first second, any key, Esc, a pad button, a click or a tap shows a small red line over the skip hint, \"// the opening plays once · skippable from your next visit\", for 2 s, again on each try; the score isn't touched. The second visit on: the same press cuts to black, the arrival's hit, the menu at once, Pluto's loop fading in. Settings → Skip the intro still never plays it. Checked by script (check `titleSkip`): a first visit held with the hint at 2 s (a key, Esc, a tap) and the hint fades; a second visit on the menu within 1 s (a key, a tap); the setting; a press at 0.5 s never skips. The phone size after a first-visit tap: dev/shots/phone.png (`--arg title=1`; `title=2` a second visit).","items":["**The red line:** readable, and small enough?"],"go":""},{"title":"Upright: the way out, and Play upright","date":"2026-10-14","how":"Checked by script: the stick survives a lost thumb, a throwing audio and the edge swipes (`stickNeverStuck`); the way out names 12 apps' browsers from their user agents; Play upright's buttons fit 4 upright sizes (`phoneLayout`). What only a real phone can tell: Open in Safari (or Open in browser) where it says (top or bottom right)? Does **Copy link** copy? And sideways, does Instagram's browser turn at all? (No source could say.) The stick in the lower left, the buttons in two arcs on the right, the HUD in two columns along the top, the view widened. Worth finishing, or is the way out enough?","items":["**In Instagram:** send yourself counterstance.vercel.app in a DM, open it there, upright. Does it say Instagram's browser? Is ⋯ →","**Rotation lock on**, in Safari: does the screen say how to turn Portrait Orientation Lock off?","**Play upright** (localhost only: `npm run dev`, then `http://Sherus-MacBook-Air.local:8770` on the phone): upright, tap Play upright."],"go":""},{"title":"The settings and menus, presented","date":"2026-10-14","how":"","items":["Settings (title → settings, or `#settings`): ten sections; is each setting where you'd look for it? Does anything feel misplaced?","Change a few, see the dot; \"reset this section\" puts them back. The screen keeps one size whatever the section.","The title: seven rows (continue or new, explore, arcade, playground, hero, co-op, settings). Controls and How it plays are tabs in Settings; How it plays is in pause too.","Pause in a fight: your commands first, the tools under ## dev."],"go":""}],"commits":[{"date":"2026-10-21","s":"\"The Power to Resist\": the source in RESEARCH, FB-1016 and FB-1017 logged, the study's cue withdrawn, take 1 on CS-020 (the docs of 0d3cbb7)"},{"date":"2026-10-21","s":"\"The Power to Resist\", take 1 (the score, the tools, the render): a standalone sketch in E (a 6-beat riff, a lone mono guitar with dead stops, the riff shrinking, doom); the source found"},{"date":"2026-10-21","s":"The hair lab, round 2: bolder cuts in place of the near-copies, Vee's Whip and Fountain, Clyde's Quiff"},{"date":"2026-10-21","s":"The hair lab: three cuts per hero beside today's, fitted to The sheet's heads, for HQ's gate"},{"date":"2026-10-21","s":"The eyes' comic shapes: anime's manpu researched and twelve prototyped on the lit eyes, in a lab outside dress.js"},{"date":"2026-10-21","s":"The handoff: three bugs in the landed eyes for Codex (a dropped Counter accent, a red cutscene glint, a mis-credited co-op kill) and HQ's first read of the scarf"},{"date":"2026-10-21","s":"Vee's rush, round 4: her face on the spine and her neck inside a real one's limits, the lead arm bent and moving, on the partner's screen too"},{"date":"2026-10-21","s":"Reserve the eyes’ accents for serious beats"},{"date":"2026-10-21","s":"The Haiku-only hook covers workflow agents left without a model: they inherit Opus, not the subagent default (rule 13)"},{"date":"2026-10-19","s":"\"The Power to Resist\" to 0:22, studied note by note: a 6-beat metal riff on a C Phrygian pedal; dev/music/read-riff.py"},{"date":"2026-10-19","s":"FB-1019: Clyde's parries, heavier and varied: logged, HQ's read (the limbs exist but an ordinary fight shows only the knife-hand; the ring drowns his sound), two questions to the user"},{"date":"2026-10-19","s":"The old Try rows closed by HQ's picks: the films' clash, kill frame and jolt built in for the serious moments, Beams the one light shaft (fixed), the freeze and the panel as they are"},{"date":"2026-10-19","s":"The user's screenshot of the rush of 8bf4949 (the head twisted up, the lead arm a rod), kept as the record"},{"date":"2026-10-19","s":"Vee's charged sprint, round 2: the stance under her hips, the leg long behind, the line near level"},{"date":"2026-10-19","s":"The serious beats as one signal: js/beats.js, Beat.fire, before the FX pass's effects"},{"date":"2026-10-19","s":"The handoff: the stand-in HQ directs since 21:45; where things stand; the serious beats one signal (Beat) for the FX and Codex's eyes; the next feedback id FB-1015"},{"date":"2026-10-19","s":"The Rebuilt head retired for good: js/head.js out of the load list and the repo, its five lab scenarios and eight renders gone"},{"date":"2026-10-19","s":"Vee, state by state: the sheathed hand on the hilt, the blade on the forearm's line, the off arm still, the charged sprint on the user's reference"},{"date":"2026-10-19","s":"The join's tools and refs, TO_TEST's join section; the comparison's head files deleted"},{"date":"2026-10-19","s":"The handoff's blocker note corrected: a stale .git/index.lock, how to clear it"},{"date":"2026-10-19","s":"The handoff: the resync blocker (uncommitted LFS deletions) and Vee's eight-state pass waiting on disk"},{"date":"2026-10-19","s":"FB-1010 to FB-1014: the shading's standard (\"not anywhere near as sleek\"), GO on the bodies and the FX, the scarf Rosé, the old Try rows by HQ's picks; the handoff updated"},{"date":"2026-10-19","s":"Land the approved head-to-neck joins"},{"date":"2026-10-19","s":"FB-1009: the Alien X white shading from the user's sheets, pitched and queued for Codex after the heads chain"},{"date":"2026-10-19","s":"HQ handoff for 48 hours: docs/HQ_HANDOFF_2026-10-19.md (who owns which files, the in-flight work, the list in order, the gate); CLAUDE.md points to it"},{"date":"2026-10-19","s":"FB-1007, FB-1008: the eyes a go and the necks \"much much better\"; Vee's scarf kept, in red or Goku Black's rosé"},{"date":"2026-10-19","s":"FB-1003 to FB-1006: Vee's locomotion by state, sheathed and unsheathed, with the user's rush reference sheet"},{"date":"2026-10-19","s":"FB-997 to FB-1002: the eyes' streak and red too often, the size \"iffy\", no slits; Vee's ribbon invisible; Combat Gods for serious combat; the FX basic"},{"date":"2026-10-19","s":"Vee's sprint: the trousers' wrap at a third and never under the leg's width; her free arm pumps with the stride, the fist to her chest, never her face"},{"date":"2026-10-19","s":"The lesson of the heads in lessons.md; three rows: never again, the head-to-body join at high zoom, the eyes \"too spidermany\""},{"date":"2026-10-19","s":"models-from-sheets.md: checked against Codex's METHOD.md, its numbers folded into section 2, the code's 9 m comment overruled"},{"date":"2026-10-19","s":"models-from-sheets.md: Codex's METHOD.md linked, the eye row's fifth value moves up, the numbers hand-tuned and checked by measure"},{"date":"2026-10-19","s":"The sheet is the head: Today's head and the Rebuilt option out, the heads approved"},{"date":"2026-10-19","s":"FB-992, FB-993: Vee's sprint \"extremely well\" except the trousers' deformation and the off arm at her face"},{"date":"2026-10-19","s":"The recipe behind the approved heads: docs/guide/models-from-sheets.md, for the bodies, hands, feet and enemies next"},{"date":"2026-10-19","s":"Document the approved heads' construction method"},{"date":"2026-10-19","s":"FB-991: learn how the sheet heads were pulled off, apply it to the other models and enemies later; the cleanup"},{"date":"2026-10-19","s":"LOVE: the heads, The sheet at f51614c, are perfect to the user (the FEEDBACK row; CS-208)"},{"date":"2026-10-19","s":"Rebuild the complete sheet heads, with fitted hair and almond eyes"},{"date":"2026-10-19","s":"The heads rebuilt from the sheets' outlines, a third option beside Today's and The sheet"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────

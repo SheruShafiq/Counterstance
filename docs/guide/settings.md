@@ -37,6 +37,9 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-shadow` | Ground shadow | effect | the round disc under every body, off by default since 2026-10-16 ("it doesnt even look that good in game"); on, it shows where a jump will land |
 | `s-finale` | Finale kills | effect | Clyde's run-ending kill as the duelist's |
 | `s-strainfx` | Strain effects | effect | sparks and smoke off a charge past its limit |
+| `s-beatfist` | Fist Close | effect | the Combat Gods films' full-charge beat (CS-239, FB-1002): the hand's light; 0 is the old sparks; localhost until approved |
+| `s-beatflare` | Flare-up | effect | the films' Counter beat (CS-239): the drop, the pillar, the flame outline; 0 is the old pull; localhost until approved |
+| `s-beatcatch` | Catch | effect | the films' afterglow on a heavy parry at 5+ and a big kill (CS-239); localhost until approved |
 | `s-speckle` | Ink speckle | effect | spatter in the ink frames |
 | `s-brk` | Things that break | perf | breakable props on the roofs |
 | `s-townlight` | Town visibility | comfort | how much of the dark town you can see |

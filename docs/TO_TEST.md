@@ -4,6 +4,18 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The films' charge beats (2026-10-21; CS-239, FB-1002, FB-1012)
+
+On localhost only: Settings → **Fist Close**, **Flare-up**, **Catch** (each 0 to 100%; 0 is today's look exactly; production keeps today's
+until you say). From the Combat Gods films (II 6:53, R 2:29, R 4:45): power shown by the world answering, not by streams of sparks, and only
+in the serious moments (FB-1001). Checked by script: each fires once at its moment and never in an ordinary fight; at 0 the gather's pull of sparks
+is back (the draw's sparks stay under the Fist Close) with the game's dice unchanged; no frame whiter than today's at the same moment, from the play camera and at 0.7 m; a parry's Catch
+adds no sound; in co-op a brute's kill lights the hero who killed it. **Not checked:** played by hand; on an iPhone; the Wall's run of parries.
+- [ ] **Fist Close:** hold attack to level 3 (Vee's charged draw, or the wheel, or the impale at speed); Clyde: hold fire until the whole magazine is in. On top of the charge's own sparks: the light closes on the hand, the fist bursts and burns until you let go. From behind (her hand is in front of her), it's your outline turning amber and the floor lit from your hand; Clyde's shows in the burst past him (his loading keeps its own light). Enough, or does it need the films' close-up (a composed shot to the hand and back)?
+- [ ] **Flare-up:** E with the Weight for a Counter. After the stance, the world drops, a pillar falls on you and fire stands round your outline (licks rising and dying, their tips curling), settling to an ember as you keep charging. The Star and the Thunderclap keep their own look; Clyde keeps his guns drinking the light (the pillar feeds them).
+- [ ] **Catch:** a heavy parry on a streak of five or more: after the parry's own look, the body glows and sparks drift off it. A boss's or a brute's kill too, with a quiet hum and sizzle.
+- [ ] **The sounds:** the fist's crush and burst; the pillar's landing and the flame's hiss over the music. Their own, or noise?
+
 ## Combat Gods hits (2026-10-17; CS-050, CS-222, RESEARCH "Jhanzou's Combat Gods" part 8)
 
 On localhost, pause → **Try options → Both → Combat Gods hits** (Classic is A and unchanged; nothing is default; the parry is untouched).

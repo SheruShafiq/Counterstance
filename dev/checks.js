@@ -2257,7 +2257,7 @@ check('beats', () => {
       [src(Heavy.loadTick).includes('L.n++'), 'Clyde\'s ld.n'], [src(Player.stateIaiCharge).includes('this.iaiLevel = L'), 'the draw\'s iaiLevel']];
     for (const [ok, what] of rows) if (!ok) bad.push('a row reads a name that moved: ' + what);
     fresh(); P.setHero('clyde', true); __run(0.2); take();
-    P.heavy.ld = { key: 'attack', n: 3, mag: 3, auto: false }; P.render(); P.render(); P.heavy.ld = null; P.render(); if (take() !== 'charge:shells') bad.push('Clyde\'s three shells');
+    P.heavy.ld = { key: 'attack', n: Beat.mag(P) - 1, mag: 0, auto: false }; P.render(); if (take()) bad.push('Clyde\'s shells short of the magazine fired'); P.heavy.ld.n++; P.render(); P.render(); P.heavy.ld = null; P.render(); if (take() !== 'charge:shells') bad.push('Clyde\'s whole magazine');
     // kills: an ordinary one never
     const kill = (t, o = {}) => { const e = Enemies.spawn(t, P.x + 5, P.z, { spawn: 'none', ...o }); e.die({ kind: 'slash', dir: [1, 0] }); __run(0.05); return take(); };
     if (kill('ronin')) bad.push('an ordinary kill fired'); if (kill('brute') !== 'kill') bad.push('a brute\'s kill'); if (kill('duelist') !== 'kill') bad.push('a boss\'s kill'); if (kill('ronin', { elite: true }) !== 'kill') bad.push('an elite\'s kill');
@@ -2289,4 +2289,30 @@ check("the partner's face on the spine (FB-1018)", () => {
     if (Partner.faceSpine !== 0) bad.push('the flag not read from the message');
   } finally { Partner.show(saved.vis); Partner.net = saved.net; Partner.hero = saved.hero; if (saved.hero) Partner.useFig(saved.hero); Partner.x = saved.x; Partner.y = saved.y; Partner.z = saved.z; Partner.faceSpine = 0; }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || "the partner's Vee at a level lean: the neck within 40° with the flag, past it without") + errsOut() };
+});
+// ── The charge beats' FX (CS-239, FB-1002, 2026-10-21; js/beatfx.js): the draw's spiral of sparks stays under the Fist Close at 0 and at 1
+// (HQ: a full charge reads more than today, never less), the gather's pull comes back exactly at 0, and the game's random stream is the same
+// either way; a parry's Catch never adds a sound (rule 3: the ring
+// stays alone, HQ), a brute's kill does; every beat leaves the light and every particle finite (2026-10-19: a comment swallowed the Flare-up's
+// timings, its rise came out NaN, the key light went NaN and the bloom turned the frame black for good) ──
+check('beats: the FX', () => {
+  const bad = [], keys = ['beatFist', 'beatFlare', 'beatCatch'], s0 = keys.map((k) => Settings.v[k]), sp = Sound.beatCatch; let caught = 0; errs0();
+  const set = (v) => { for (const k of keys) Settings.v[k] = v; };
+  const finite = (what) => { if (!Number.isFinite(LightRig.flashI) || !Number.isFinite(FX.lit)) bad.push(`${what}: the light went ${LightRig.flashI}`); const q = [...FX.list, ...FX.now].find((p) => ['x', 'y', 'z', 'r', 'alpha', 'sx', 'sy'].some((k) => p[k] !== undefined && !Number.isFinite(p[k]))); if (q) bad.push(`${what}: a particle not a number`); };
+  try {
+    for (const k in BEAT_T) if (!Number.isFinite(BEAT_T[k])) bad.push(`BEAT_T.${k} is ${BEAT_T[k]}`);
+    // the draw held to level 3, at 0 and at 1: the spiral's sparks at both, the stream the same
+    const draw = (v) => { const P = fresh(); P.setHero('vee', true); __run(0.2); set(v); FX.reset(); const r0 = Sim.s; let blue = 0; const f = FX.spark; FX.spark = function (...a) { if (a[6] && a[6].color === '#bdf') blue++; return f.apply(this, a); };
+      try { mouse(0, true); __run(3, () => P.state === 'iaiCharge' && P.iaiLevel >= 3); __run(0.4); finite('the draw at ' + v); return { blue, s: Sim.s, lv: P.iaiLevel, r0 }; } finally { FX.spark = f; mouse(0, false); __run(1.2); } };
+    const a = draw(0), b = draw(1);
+    if (!(a.blue > 0) || !(b.blue > 0)) bad.push(`the draw lost its sparks (${a.blue} at 0, ${b.blue} at 1): the Fist Close goes on top of them`); if (a.s !== b.s || a.lv !== b.lv) bad.push('the draw\'s random stream changed with the Fist Close');
+    // the gather, at 0 and at 1: the stream the same
+    const gather = (v) => { const P = fresh(); P.setHero('vee', true); __run(0.2); set(v); Combat.debt = 8; FX.reset(); const r0 = Sim.s; P.startGather(); __run(1.5); finite('the gather at ' + v); const s = Sim.s; P.abandonGather('test'); __run(0.6); return s; };
+    if (gather(0) !== gather(1)) bad.push('the gather\'s random stream changed with the Flare-up');
+    // the Catch: a heavy parry on a streak of 6 makes no sound of its own, a brute's kill does
+    set(1); Sound.beatCatch = function (...x) { caught++; return sp.apply(this, x); };
+    const P = fresh(); P.setHero('vee', true); __run(0.2); Combat.streak = 5; Combat.parry({ kind: 'melee', weight: 'heavy', dmg: 18, x: P.x, y: P.y + 1.2, z: P.z, fx: P.x, fy: P.y + 1.2, fz: P.z + 2 }); __run(1); finite('the Catch');
+    if (caught) bad.push('a parry\'s Catch made a sound'); const e = Enemies.spawn('brute', P.x + 5, P.z, { spawn: 'none' }); e.takeHit({ dmg: 99999, dir: [1, 0], kind: 'slash', power: 1 }); __run(0.6); if (caught !== 1) bad.push(`a brute's kill: ${caught} Catch sounds`); finite('the kill');
+  } finally { Sound.beatCatch = sp; keys.forEach((k, i) => { Settings.v[k] = s0[i]; }); Combat.streak = 0; mouse(0, false); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the draw\'s sparks under the Fist Close, the gather\'s pull back at 0, the random stream the same at 0 and 1; no sound on a parry\'s Catch, one on a brute\'s kill; the light and every particle finite') + errsOut() };
 });

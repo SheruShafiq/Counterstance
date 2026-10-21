@@ -474,6 +474,7 @@ class Enemy {
     if (!this.alive || (this.state === 'spawn' && this.spawnMode === 'fade')) return;
     // a guest's hit carries its own streak bonus (added before it travels; the host adds none to it)
     if (this.remote) { h = { ...h, dmg: h.dmg * Combat.dmgBonus() }; Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
+    this.lastHitBy = h.partner ? 'partner' : 'self'; // whose blow it was (co-op: a serious kill's beat is the killer's, beats.js)
     if (h.breakGuard && GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround) this.breakPosture(); // level 3 (FB-020): a raised guard shatters under it (held still by the combo or not)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
@@ -532,7 +533,7 @@ class Enemy {
     const [cx, cy, cz] = this.center;
     const [dx, dz] = h.dir || [0, 1]; const L = Math.hypot(dx, dz) || 1;
     const brutal = h.brutal ?? (h.kind === 'finisher' && this.faction === 'alien'); // an alien, finished: torn apart (corpse)
-    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L], b: brutal ? 1 : 0 });
+    if (Net.host_ && this.netId) Net.send('ev', { t: 'die', id: this.netId, dir: [dx / L, dz / L], b: brutal ? 1 : 0, k: this.lastHitBy === 'partner' ? 1 : 0 }); // (k: the guest's own kill)
     FX.ink(cx, cy, cz, 30, { dir: [dx / L, 0.4, dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.1] });
     if (brutal) { // the ichor: a burst out of both cuts, a spray along the swing, and the roof painted where it lands
       FX.ink(cx, cy, cz, 90, { dir: [dx / L, 0.7, dz / L], spread: 1.2, speed: [5, 18], size: [0.04, 0.16], color: BLOOD, accent: BLOOD_HI });
@@ -546,8 +547,8 @@ class Enemy {
     const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
     if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
     if (blade) Sound.killConfirm({ pan: this.pan });
-    const serious = boss || this.elite || this.cfg.build === 'brute';
-    if (serious) Beat.fire('kill', Player, { e: this, boss }); // a serious beat (beats.js): never an ordinary kill
+    const serious = Beat.big(this);
+    if (serious && this.lastHitBy !== 'partner') Beat.fire('kill', Player, { e: this, boss }); // a serious beat (beats.js): never an ordinary kill, and never the partner's (theirs fires on their machine: net.js)
     Time.freeze(blade ? 0.09 : 0.05); if (serious) FX.killBlink(); // (Combat Gods' one dark frame, a serious kill's only: FB-1001, HQ 2026-10-19)
     const cut = Reactive.blade(h); // (Reactive everything: every kill but a blade's leaves the whole body; a blade's comes apart, flung by what threw it)
     if (!boss && !cut) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart

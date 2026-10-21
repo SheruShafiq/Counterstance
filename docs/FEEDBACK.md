@@ -8,7 +8,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | Feedback | Status |
 |---|---|---|
-| FB-1020 | "their hairstyles don't look as cool and stylish anymore with their newly imrpvoed faces, so someone needs to get on to that too!" | **options, with HQ** (CS-208): today's beside three cuts per hero, fitted to The sheet's skull, in a dev-only lab (`dev/hair-lab.js`, `dev/scenarios/hair-lab.js`; dress.js untouched, Codex's). Round 2 (HQ: round 1's Crescent, Long tail and Swept arrow were today's with small changes): Vee Whip, Fountain, Side blade; Clyde Quiff, Top knot, Undercut curtain. Sheets: `dev/refs/hair/2026-10-21_options_vee_r2.png`, `_clyde_r2.png` (round 1's beside them). HQ gates, then the user picks; the build into dress.js when Codex hands it over |
+| FB-1020 | "their hairstyles don't look as cool and stylish anymore with their newly imrpvoed faces, so someone needs to get on to that too!" · then (through HQ): "Buddy no, there hairstyles were fine, just needed to be refined according to their new face shape..." | **refit, with HQ** (CS-208): the styles kept, refitted to The sheet's heads in the lab (`HairLab.apply(fig, hero, 'refit')`, its numbers `FIT` in `dev/hair-lab.js`; dress.js untouched, Codex's): a finer cap (no sawtooth hairline), the hairlines down to the ears and the nape and following the brow, the cap's roots faded to the head's colour, Vee's comb lines at 55% relief and her ear locks rooted in the hair, Clyde's crown at 80%. Sheets: `dev/refs/hair/2026-10-21_refit_vee.png`, `_clyde.png`. (Rounds 1 and 2, new cuts, set aside: `2026-10-21_options_*`) |
 
 ## 2026-10-21 (chat, through HQ): the eyes, anime's comic shapes (CS-190)
 
