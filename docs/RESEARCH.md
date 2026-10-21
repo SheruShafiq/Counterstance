@@ -9,6 +9,16 @@ YouTube rip (141 s); where it is from is being asked, so no source is guessed. K
 `_0-22.mp3`; separated (Demucs) and transcribed (Basic Pitch), then read with `dev/music/read-riff.py`; the note-by-note readout,
 drum map and spectrograms in `dev/refs/music/transcribed/72-the-power-to-resist/README.md`. Measured, not heard.
 
+**The source** (FB-1016, the user: "The power of resist is from Dragon ball super and I want a similar track in our game"): Norihito
+Sumitomo's "The Power to Resist", *Dragon Ball Super Original Soundtrack Vol. 2* (February 2018, the series' later arcs), disc 2,
+track 20 (the track list posted on Kanzenshuu, 2018-02-03). In the show it scores **"Jiren attacks" in episode 130**, the Tournament of
+Power's Goku-Jiren fight (Kanzenshuu's cue list): the antagonist's onslaught, which is what the first 22 s sound like. A 2024 store
+listing puts it on side D of a "Vol. 1" vinyl beside "The Ultimate Survival Battle", but that list names tracks from the later arcs and
+the Vol. 1 vinyl's own list (Microids) doesn't have it, so Vol. 2 it is. Sumitomo in his own words (the Dragon Ball Official Site,
+translated by Kanzenshuu): he had to set aside Shunsuke Kikuchi's brass-led Dragon Ball sound ("first I needed to cast that image
+aside"); he writes a film's cues in story order, the battle music "increasingly fierce" toward the climax, each fight distinct but one
+score. No primary source describes this cue's band-and-guitar sound; the transcription is the evidence for it.
+
 **What the 22 s are:** modern metal (metalcore or djent) at **104 BPM**, no voice. Down-tuned guitars (the low C at C2) and a
 distorted bass on **a C pedal in C Phrygian** (F minor's notes centred on C, its dominant). **The riff is 6 beats long**, the snare
 on 2, 4 and 6, so it comes round half a bar early. Four beats of chugged C with Db and Eb stabs on the off-beats, then Ab, Db, Eb or
@@ -21,6 +31,7 @@ riff four times unchanged, and at 0:21.1 a sextuplet tom roll down the kit. The 
 
 **Why the cut is at 0:22 (a reading, not the user's words):** at 0:22.8 the pedal resolves to F minor and the riff becomes an
 anthem: held chords F Ab Bb Db C F under an F held on top, +6 dB and brighter. The cut keeps the tension and leaves the arrival.
+The show agrees: the cue is Jiren's attack, the menace, and the turn after it is the resistance of the title.
 That arrival is the "hopeful" lift the user has rejected before (FB-770).
 
 **What to take (the technique, never the riff):**
@@ -40,9 +51,11 @@ copy without sounding "ancient", but `fx.py`'s `doom` voice (a palm-muted power-
 sound. And a 6-beat riff realigns with the fight score's 4/4 only every 3 bars, so it doesn't divide the score's 8-bar loops: it
 needs 12- or 24-bar loops, or its own grid.
 
-**Which cue:** the adaptive fight score (CS-020), for **the serious fights only** (FB-1001: "I like serious combat moments. Not
-casual little fight here and there"). That means the top of the heat, a duel or a boss: the canon's "big moments". It is not
-the title or its variants (approved: untouched), and not ordinary mobs.
+**Which cue: none yet** (FB-1017, the user: "None of the fights for now, we are just testing what you would compose roughly
+based off of the inspiration ... Do you have any idea how many itterations it took before devil-1 was finalised??"): sketches stand
+alone first, many rounds, and where one plays comes after. **Take 1** (2026-10-21): `dev/refs/music/takes/power-to-resist-1.mp3`,
+score `dev/music/power-to-resist.mjs`: the technique above in devil 1's E, the riff shrinking a beat a pass, and doom where Sumitomo
+turns into an anthem (its .txt has the timeline and the measurements).
 
 Not checked: nothing was heard; pitches in distorted guitars are approximate; the high C could be a synth or a guitar; 0:22–0:32
 was looked at only to explain the cut; nothing was composed (this pass is the study).
