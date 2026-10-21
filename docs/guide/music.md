@@ -49,7 +49,9 @@ barely hear cuz how loud the violin is"): balances are the user's to set, not gu
 - **References:** `dev/music/read-midi.mjs` reads a score in words; `dev/music/analyze-audio.py` measures a recording.
 - **All of it from the stems:** `dev/.venv/bin/python dev/music/look.py dev/music/out <take> <bpm> name=b0-b1 ... --gap b0-b1` prints each
   stem's level per section, which layer owns each octave band (FIGHT within 3 dB), each silence against the hit after it, and the width
-  (2026-10-21). A score can list its own clashes: `node dev/music/power-to-resist.mjs --clashes` (semitones and sevenths sounding together).
+  (2026-10-21). A score can list its own clashes: `node dev/music/power-to-resist.mjs --clashes` (semitones and sevenths sounding together;
+  take 2's tells held clusters from passing neighbours). A gap meant to be silent needs `S.hush(from, to)`, not `S.silence`: a note-off
+  leaves a kick's sub, a sample's release and the hall ringing (take 2's first render: 1 dB of contrast where 15-20 was meant).
 
 ## What the user wants (read before writing a note)
 
@@ -185,7 +187,9 @@ and the notes on that grid (2026-10-19, written for FB-1015).
   with the guitars panned hard (+3 dB only). At 0:21 a tom roll; at 0:22.8, after the cut, it resolves into an F-minor anthem.
   Guitars −16 LUFS, drums −17, bass −23; 62% at 60–250 Hz, 3.5% sub. Sumitomo's, from Dragon Ball Super (FB-1016), under Jiren's
   attack in episode 130. Placed nowhere yet (FB-1017: sketches first, "how many itterations it took before devil-1 was finalised");
-  take 1, `power-to-resist.mjs` (2026-10-21), in devil 1's E. The readout: `dev/refs/music/transcribed/72-the-power-to-resist/README.md`;
+  take 1, `power-to-resist.mjs` (2026-10-21), in devil 1's E; take 2, `power-to-resist-2.mjs` (FB-1022: "more drums ... I can only hear 3
+  instruments ... the epicness"): a full kit, big percussion, a guitar modelled in code, BBC SO strings and brass, a choir on its own stem,
+  entering in layers, thinned before each landing. The readout: `dev/refs/music/transcribed/72-the-power-to-resist/README.md`;
   the lessons and the source: RESEARCH.
 
 ## Where we are (handoff, 2026-10-15, the MacBook going back)

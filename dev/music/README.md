@@ -7,7 +7,7 @@ effects stay synthesized in `js/audio.js`.
 | File | What |
 |---|---|
 | `score.mjs` | The shared tools: notation (`"E5:3 B4:1 \| B5:4"`), chords (`Emadd9`, `Cmaj7`, `Dsus2`...), tracks, MIDI, the render |
-| `mix.py` | The mixer: each track's level, pan, EQ, gate, tape stop, sidechain ducking (`duck: { by: 'dr', db: 6 }`) and stereo width (`width: 0.45`), one hall (no lows sent into it), glue compression on the mix, a stem per layer |
+| `mix.py` | The mixer: each track's level, pan, EQ, gate, tape stop, sidechain ducking (`duck: { by: 'dr', db: 6 }`) and stereo width (`width: 0.45`), one hall (no lows sent into it), glue compression on the mix, hard silences (`S.hush`), a stem per layer |
 | `mixer.html` | **The stem mixer for the user**: a take's layers with a fader, mute and solo each (through the dev server: `/dev/music/mixer.html?take=identity`); settings kept per take and readable as `window.mixerState` |
 | `fx.py` | The synthesized layer: braams, risers, sub booms, a synth-bass pulse, the drone, the machine arpeggio, doom, electronic drums, a sliding reese bass |
 | `vst.py` | Plays a track through a VST3 instrument, headless (pedalboard): Surge XT and its 3,500 patches by name (`{ synth: 'Surge XT', patch: 'Basses/Bass 3' }`), and Spitfire's BBC SO Discover by instrument and technique (`{ synth: 'BBC Symphony Orchestra', patch: 'Celli/Short Spiccato' }`; installed by hand) |
@@ -42,6 +42,7 @@ effects stay synthesized in `js/audio.js`.
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
 | `read-riff.py` | Reads a reference's Demucs stems and Basic Pitch notes: the sixteenth grid from the drums, how many beats the riff runs, the downbeat, the drum map, levels and notes on that grid (2026-10-19) |
 | `look.py` | Look before you send, from a take's stems: each layer's level per section, who owns each octave band, the silences against the hits, the width (2026-10-21) |
+| `power-to-resist-2.mjs` | Take 2 (FB-1022): take 1's riff as a wall in layers: a full kit that changes by section, big percussion (VSCO), the guitar modelled in code (fx.py's gtr), BBC SO low strings, violins and brass, a choir on its own stem; thinned before each landing (`S.hush`); `--clashes` |
 | `power-to-resist.mjs` | Take 1 on Sumitomo's "The Power to Resist" (its first 22 s, FB-1015 to FB-1017): a 6-beat riff in E on code voices, shrinking, then doom; standalone, nothing in the game; `--clashes` lists its semitone rubs |
 | `style-profile.py` | A composer's style across many tracks' `--deep` measurements: what holds (the DNA) and what varies |
 

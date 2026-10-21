@@ -7,7 +7,7 @@
 #   dev/.venv/bin/python dev/music/fx.py <events.json> <out.wav>
 #   events: [{"kind": "braam"|"riser"|"boom"|"pulse", "t": s, "dur": s, "m": midi, "v": 0..1}, ...]
 import sys, json, numpy as np, soundfile as sf
-from scipy.signal import butter, sosfilt
+from scipy.signal import butter, sosfilt, lfilter
 
 SR = 48000
 ev = json.load(open(sys.argv[1]))
@@ -97,13 +97,42 @@ def fall(e):  # into the black hole: a sub and a noise both sliding down, slowin
 def kick(e):  # a sub kick: a sine diving from 150 to 42 Hz, a click on top, saturated
     n = int(SR * 0.9); t = np.arange(n) / SR; v = e.get('v', 1.0)
     f = 42 + 110 * np.exp(-t / 0.035); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.001, 0.32)
-    x += 0.5 * sweep_lp(rng.standard_normal(n), np.full(n, 6000.0)) * env(n, 0.0005, 0.004)
+    x += e.get('click', 0.5) * sweep_lp(rng.standard_normal(n), np.full(n, 6000.0)) * env(n, 0.0005, 0.004)   # click: the beater (metal wants more)
     return np.tanh(2.2 * x) * v * 0.8
 def snare(e):  # a big, dry, industrial snare: a body at 190 Hz, noise through a band, a long tail for the half-time backbeat
     n = int(SR * 0.7); t = np.arange(n) / SR; v = e.get('v', 1.0)
     body = np.sin(2 * np.pi * 190 * t * (1 - 0.3 * t)) * env(n, 0.001, 0.07)
     nz = rng.standard_normal(n); bp = butter(2, [1500, 9000], 'band', fs=SR, output='sos'); nz = sosfilt(bp, nz) * env(n, 0.001, 0.16)
     return np.tanh(1.8 * (0.7 * body + 1.2 * nz)) * v * 0.6
+# ── take 2 of "The Power to Resist" (2026-10-21, FB-1022: "It lacks the epicness of the original"): a guitar and a crash ──
+def peq(x, f, db, q=1.0):  # a peaking EQ (RBJ)
+    A = 10 ** (db / 40); w = 2 * np.pi * f / SR; al = np.sin(w) / (2 * q); c = np.cos(w)
+    b = [1 + al * A, -2 * c, 1 - al * A]; a = [1 + al / A, -2 * c, 1 - al / A]
+    return lfilter(np.array(b) / a[0], np.array(a) / a[0], x)
+def pluck(f, n, mute, bright):  # a plucked string (Karplus-Strong): a noise burst through a comb whose loop loses top and energy
+    N = max(2, int(round(SR / f))); burst = sweep_lp(rng.standard_normal(N), np.full(N, bright)) * np.hanning(N) ** 0.3
+    x = np.zeros(n); x[:N] = burst; g = 0.94 if mute else 0.9985
+    a = np.zeros(N + 2); a[0] = 1; a[N] = -g / 2; a[N + 1] = -g / 2
+    return lfilter([1.0], a, x)
+def gtr(e):  # a heavy rhythm guitar: the strings of a power chord plucked, palm-muted or open, into two drive stages and a 4x12 cabinet
+    dur = e.get('dur', 0.3); op = e.get('open', dur > 0.4); n = int(SR * (dur + (1.2 if op else 0.25))); t = np.arange(n) / SR
+    m = e.get('m', 40); v = e.get('v', 0.9); x = np.zeros(n)
+    for k, dm in enumerate(e.get('chord', (0, 7, 12))):  # a strum: each string a few ms after the last
+        d = int(SR * 0.004 * k); x[d:] += pluck(hz(m + dm) * 2 ** (rng.uniform(-4, 4) / 1200), n - d, not op, 5200 if op else 2200)
+    x = sosfilt(butter(2, 70, 'high', fs=SR, output='sos'), x); x = peq(x, 700, 6, 0.8)    # the boost before the amp: the flub out, mids up
+    x = np.tanh(e.get('gain', 18) * x + 0.15) - np.tanh(0.15)                              # stage one, asymmetric
+    x = sosfilt(butter(1, 3500, 'low', fs=SR, output='sos'), x); x = np.tanh(4 * x)          # stage two
+    x = peq(x, 350, 3, 0.8); x = peq(x, 100, 11, 0.7); x = peq(x, 1300, -5, 0.8); x = peq(x, 720, -5, 1.0)   # the tone stack: body, the thump, the honk out
+    x = sosfilt(butter(4, [70, 4200], 'band', fs=SR, output='sos'), x); x = peq(x, 7000, -12, 2)   # the cabinet: no fizz above 4 kHz
+    x = x / max(1e-6, np.abs(x).max())
+    tail = np.minimum(1, np.maximum(0, (dur + 0.05 - t) / 0.05)) if not e.get('ring') else np.ones(n)
+    return x * np.minimum(1, t / 0.002) * tail * v * 0.32
+def crash(e):  # a crash: noise and a cluster of metal partials, long; choke (s) grabs it with the hand
+    n = int(SR * 3.2); t = np.arange(n) / SR; v = e.get('v', 0.8)
+    x = sosfilt(butter(2, 3500, 'high', fs=SR, output='sos'), rng.standard_normal(n)) * env(n, 0.001, 1.1)
+    for f in (387, 523, 711, 940, 1270, 1690): x += 0.12 * np.sin(2 * np.pi * f * t + rng.uniform(0, 6)) * env(n, 0.001, 0.6)
+    ch = e.get('choke'); x = x * (np.minimum(1, np.maximum(0, (ch + 0.015 - t) / 0.015)) if ch else 1)
+    return x * v * 0.35
 def tom(e):  # a tom: a pitched skin whose pitch sags as it rings, and the stick's click; m picks the drum (a fill runs high to floor)
     n = int(SR * 0.7); t = np.arange(n) / SR; v = e.get('v', 0.8); f = hz(e.get('m', 50)) * (1 + 0.5 * np.exp(-t / 0.03))
     x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.001, 0.22) + 0.25 * sweep_lp(rng.standard_normal(n), np.full(n, 4000.0)) * env(n, 0.0005, 0.01)
@@ -166,7 +195,7 @@ def clap(e):  # a clap: three quick noise bursts and a tail
     g += np.where(t >= 0.03, np.exp(-(t - 0.03) / 0.08), 0) * 0.6
     return x * g * v * 0.5
 
-KIND = {'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'tom': tom, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
+KIND = {'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'tom': tom, 'gtr': gtr, 'crash': crash, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
 end = max(e['t'] + e.get('dur', 2) + 3 for e in ev) if ev else 1
 out = np.zeros(int(SR * end))
 for e in ev:

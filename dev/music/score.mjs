@@ -60,6 +60,9 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
         if (st === 0x90 && e.d[2] > 0) { if (e.t >= a && e.t < z) drop.add(e); else ons.set(key, e); }
         else if (st === 0x80 || (st === 0x90 && e.d[2] === 0)) { const on = ons.get(key); if (on && on.t < a && e.t > a) e.t = a; } }
       x.ev = x.ev.filter((e) => !drop.has(e)); } };
+  // a hard silence: S.silence's note-offs, and the mix with every stem at zero from `from` to `to` (mix.py), so the hall, a kick's sub and a
+  // sample's release stop too; opt-in, so every earlier piece renders as it did (power-to-resist-2, 2026-10-21)
+  S.hushes = []; S.hush = (from, to) => { S.silence(from, to); S.hushes.push([from, to]); };
   S.cc = (tr, beat, n, v) => T[tr].ev.push({ t: tick(beat), o: 0, d: [0xb0 | T[tr].ch, n, Math.max(0, Math.min(127, Math.round(v)))] });
   S.ramp = (tr, b0, b1, v0, v1, n = 11) => { for (let b = b0; b <= b1 + 1e-6; b += 0.25) S.cc(tr, b, n, v0 + (v1 - v0) * (b - b0) / (b1 - b0)); };
   S.play = (tr, at, text, { t = 0, vel = 90, legato = 1 } = {}) => { let b = at; for (const n of line(text)) { if (n.m != null) S.note(tr, b, n.d * legato, n.m + t, vel); b += n.d; } return b; };
@@ -104,7 +107,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
     fs.mkdirSync(out, { recursive: true }); const tmp = path.join(out, '.tracks'); fs.mkdirSync(tmp, { recursive: true });
     fs.writeFileSync(path.join(out, `${name}.mid`), S.midiFile());
     if (process.argv.includes('--midi')) return console.log(`wrote ${name}.mid to ${out}`);
-    const spec = { out, name, sr: 48000, hall: { rt60: 2.8, predelay: 0.025, wet: 0.32, ...hall }, tracks: [] };
+    const spec = { out, name, sr: 48000, hall: { rt60: 2.8, predelay: 0.025, wet: 0.32, ...hall }, tracks: [], ...(S.hushes.length ? { silences: S.hushes.map(([a, z]) => [time(a), time(z)]) } : {}) };
     const secs = (pts) => pts.map(([b, v]) => [time(b), v]), autos = (o) => o && Object.fromEntries(Object.entries(o).map(([k, pts]) => [k, secs(pts)]));
     const ins = (x) => x.inserts?.map((f) => ({ ...f, auto: autos(f.auto) })), dd = (x) => x.synth && (x.host === 'dd' || process.env.MUSIC_HOST === 'dd');
     for (const [k, x] of Object.entries(T)) {

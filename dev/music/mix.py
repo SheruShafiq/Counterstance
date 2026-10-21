@@ -106,6 +106,15 @@ full = sum(stems.values())
 if spec.get('glue', True):
     import pedalboard
     full = pedalboard.Pedalboard([pedalboard.Compressor(threshold_db=spec.get('glue_db', -16), ratio=2.0, attack_ms=15, release_ms=180)])(full.T.astype(np.float32), SR).T
+# hard silences ([[t0, t1], ...] s, from S.hush): the mix and every stem at zero, the hall's tail and the samples' releases with them, 5 ms edges
+# (power-to-resist-2, 2026-10-21: a note-off left the kick's sub, the brass's release and the hall ringing through a gap meant to be silent)
+def hush(y):
+    g = np.ones(len(y)); e = int(SR * 0.005)
+    for a, z in spec.get('silences', []):
+        i, j = int(SR * a), min(len(g), int(SR * z)); g[i:j] = 0
+        g[max(0, i - e):i] = np.minimum(g[max(0, i - e):i], np.linspace(1, 0, i - max(0, i - e))); g[j:j + e] = np.minimum(g[j:j + e], np.linspace(0, 1, len(g[j:j + e])))
+    return y * g[:, None]
+if spec.get('silences'): full = hush(full); stems = {k: hush(v) for k, v in stems.items()}
 last = np.max(np.nonzero(np.max(np.abs(full), axis=1) > 1e-4)) + SR // 2
 name = spec['name']; out = spec['out']
 sf.write(f'{out}/{name}.wav', full[:last], SR, subtype='FLOAT')
