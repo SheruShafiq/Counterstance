@@ -57,6 +57,16 @@ alone first, many rounds, and where one plays comes after. **Take 1** (2026-10-2
 score `dev/music/power-to-resist.mjs`: the technique above in devil 1's E, the riff shrinking a beat a pass, and doom where Sumitomo
 turns into an anthem (its .txt has the timeline and the measurements).
 
+**The whole track, for take 2** (FB-1022: "It lacks the epicness of the original track I gave u"; separated and transcribed whole,
+`separated/htdemucs/72-the-power-to-resist/`, `transcribed/72-the-power-to-resist/full/`): after 0:22 the arc is the anthem (0:23-0:50: +5 dB,
+the top +14 dB against the low end, brightness 1.4 to 2.5 kHz), a breakdown (0:50-1:15: darker, the bass up, the drums thinning to -32 dB,
+the stop-start chugs again), a build (1:15-1:45: brightness 1.6 to 2.8 kHz) and the top (1:45-2:13), cut at 2:17. **What makes it big:** more
+notes at once (11 a second in the riff, 16 in the anthem, 18.5 at the top), more of them high (11% over C5, then 29%, then 39%), almost none
+held (1-4% over half a second): the size is a busy high layer stacked on the band, not pads; no choir (the vocals stem holds blips); the
+width near 0.6. **Take 2** (2026-10-21, `dev/refs/music/takes/power-to-resist-2.mp3`, score `dev/music/power-to-resist-2.mjs`) takes the scale and
+the layering and the breakdown before the build, and leaves the anthem: the violins busy and high, the brass on the semitone, the low strings
+short, the drums many, in devil 1's E.
+
 Not checked: nothing was heard; pitches in distorted guitars are approximate; the high C could be a synth or a guitar; 0:22–0:32
 was looked at only to explain the cut; nothing was composed (this pass is the study).
 
