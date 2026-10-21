@@ -21,6 +21,7 @@ const CHANNELS = ['hx', 'hy', 'hz', 'yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP
 // in every pose made before them.
 const ANGLE_CH = new Set(['yaw', 'lean', 'roll', 'cYaw', 'cLean', 'hdP', 'hdY', 'aR', 'bY', 'bP', 'bR', 'aL', 'lY', 'lP', 'flip', 'eR', 'eL', 'kR', 'kL', 'pR', 'tR', 'tL', 'fRa', 'fLa']);
 const UPPER = new Set(['cYaw', 'cLean', 'hdP', 'hdY', 'rR', 'aR', 'yR', 'bY', 'bP', 'bR', 'rL', 'aL', 'yL', 'grip', 'lY', 'lP']);
+const UPPER_LEG = new Set([...UPPER, 'lean', 'fLx', 'fLz', 'fLy', 'kL', 'tL', 'fLa']); // an overlay that brings the left leg (clip.ovLeg: Clyde's knee or kick on the move or in the air, FB-1019); the right keeps running
 const CHAIN = { hx: 0, hy: 0, hz: 0, yaw: 0.02, lean: 0.06, roll: 0.06, cYaw: 0.12, cLean: 0.12, hdP: 0.2, hdY: 0.2, rR: 0.22, aR: 0.24, yR: 0.22, bY: 0.44, bP: 0.44, bR: 0.4, rL: 0.2, aL: 0.22, yL: 0.2, grip: 0.1, lY: 0.44, lP: 0.44, fRx: 0, fRz: 0, fRy: 0.04, fLx: 0, fLz: 0, fLy: 0.04, sq: 0, flip: 0, eR: 0.22, eL: 0.2, kR: 0, kL: 0, pR: 0, tR: 0, tL: 0, fRa: 0, fLa: 0, sR: 0, sL: 0, bK: 0.3 };
 
 function basePose() {
@@ -208,7 +209,7 @@ class Animator {
       this.ovT += dt;
       const ov = Animator.evalClip(this.overlay, this.ovT, this.ovStart, this._tmp, this.cvOv);
       if (this.ovT >= this.overlay.dur) this.ovW = Math.max(0, this.ovW - dt / 0.08);
-      lerpPose(this.pose, ov, this.ovW, this.pose, UPPER);
+      lerpPose(this.pose, ov, this.ovW, this.pose, this.overlay.ovLeg ? UPPER_LEG : UPPER);
       if (this.ovW <= 0) this.overlay = null;
     }
     // the speed the body has, per channel, for the next clip to start with (the curves); a frozen frame (dt 0) keeps the last

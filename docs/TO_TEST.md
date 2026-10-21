@@ -4,6 +4,18 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Clyde's parries, varied and heavy (2026-10-21; CS-222, FB-1019)
+
+On localhost only: pause → **Try options → Clyde → His parries: Varied and heavy** (Today's is the default). The limb comes from the blow and how
+he's moving: in the air or running, his knee comes up or he kicks it off; planted, the hand, the elbow driven down, the fist punched down;
+at his shins, kicked away; parry quickly in a row and it goes hand, elbow, knee, kick. His heavy blows and bosses are as today. The sound:
+his limb's hit leads (the hand a crack, the elbow a short crunch, the knee and shin a deep thud), the ring under it, lower and shorter.
+**Checked by script:** in an arcade fight (wave 5) the knife-hand took 46 of 52 parries; now kick 13, elbow 13, knee 12, hand 10
+(dev/scenarios/clyde-limbs.js); every limb at 0.7 m from three sides and from the play camera (dev/scenarios/clyde-parry-gate.js); each
+parry's loudness within 2 LU of today's, on a laptop and a simulated phone. **Not checked:** by ear; on your iPhone; in co-op.
+- [ ] **Feel:** fight wave 5 or so in Arcade as Clyde, switching between the two: does he read as a brawler now, and does it still feel like one parry?
+- [ ] **Sound:** beside Today's, does his limb lead and the ring still say "parried"? Too dull, too boomy?
+
 ## The eyes' comic shapes (2026-10-21; CS-190, FB-1021)
 
 On localhost only: pause → **Try options → Eyes: The films'** (the eyes are off by default), and Settings → Impact → **Comic eyes** (on). Now and

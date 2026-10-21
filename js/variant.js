@@ -21,6 +21,12 @@ const Variant = {
     // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
     cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
       opts: [['A', 'Classic', 'the hit sounds as they are'], ['B', "The films'", "weight as the sub's length and the snap's height (a light cut or clash about 40 ms of sub, a heavy 300 ms, the finisher a crack and a low tone held most of a second); no ring on a hit (the parry keeps its ring); a heavy cut's whoosh rising into the contact and the music dipping under it; everything on the contact, nothing waiting out the freeze"]] },
+    // CS-222, FB-1019, 2026-10-19 (the user: "maybe Clyde's parry should have different sound than Vee's parry ... His is heavy and
+    // brutish. Similarly, I really want him to have varried parrying, parry some hits with his legs, others with arm, some with his hand, some
+    // with his knees. Kick some hits away, punch or elbow the orhers down"): the limb picked by the blow and his motion, and his impact leading
+    // the sound with the ring kept under it, shorter and darker. Developer-only until the user picks (clyde.js Limbs, audio.js pBrute)
+    cParry: { dev: true, name: 'His parries', short: 'Parries', group: 'clyde', coop: true,
+      opts: [['A', "Today's", 'the knife-hand for most blows, the forearm for the bigger, the knee and the elbow only for bosses and heavy blows; the ring over his limb'], ['B', 'Varied and heavy', "the limb picked by the blow and how he's moving: in the air or on the move, knees and kicks; planted, the hand, the elbow driven down, the fist punched down; at his shins, kicked away; a quick run goes hand, elbow, knee, kick. His impact leads the sound, a different one per limb (the hand's crack, the elbow's crunch, the knee's and the shin's thud), the ring under it, shorter and darker"]] },
     // (2026-10-19, FB-1014, the user: "I thought I already gave a verdict on those....": HQ's picks built in, production too, the rows
     // gone with their losing code: Combat Gods: the clash, kills, the jolt (the films' clash wash, ring and dots, a kill's one dark frame,
     // a heavy blow's jolt in place of the shake: fx.js CG), The freeze on a hit (today's: only a parry capped at 55 ms), Settings: the

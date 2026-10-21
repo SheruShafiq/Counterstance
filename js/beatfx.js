@@ -29,7 +29,7 @@ const BEAT_AMBER = '#ffb347', BEAT_HOT = '#fff3dc';
 // is widest at the base and leaps above the head)
 const AURA_AT = [['ftL', 0.35, 0.06], ['ftR', 0.35, 0.06], ['hip', 0.6, 0.18], ['elL', 0.7, 0.06], ['elR', 0.7, 0.06], ['shL', 1.0, 0.1], ['shR', 1.0, 0.1], ['head', 1.35, 0.1]];
 const LIMBS = [['shL', 'elL'], ['elL', 'haL'], ['shR', 'elR'], ['elR', 'haR'], ['hpL', 'knL'], ['knL', 'ftL'], ['hpR', 'knR'], ['knR', 'ftR'], ['head', 'hip'], ['shL', 'shR']];
-const LIMB_OF = { chop: [2, 3], flick: [3], slap: [3], bolt: [3], palm: [3], bar: [1, 3], arm: [0, 1, 2, 3], elbow: [2, 3], knee: [4, 5, 6, 7], sole: [5, 7], kick: [5, 7], bigkick: [7], stamp: [5, 7] }; // (Clyde's parrying limb, clyde.js Limbs: his glints start there, so the lit limb stays the brightest)
+const LIMB_OF = { elbowDn: [2, 3], fist: [3], kneeUp: [4, 5, 6, 7], kickOff: [5, 7], chop: [2, 3], flick: [3], slap: [3], bolt: [3], palm: [3], bar: [1, 3], arm: [0, 1, 2, 3], elbow: [2, 3], knee: [4, 5, 6, 7], sole: [5, 7], kick: [5, 7], bigkick: [7], stamp: [5, 7] }; // (Clyde's parrying limb, clyde.js Limbs: his glints start there, so the lit limb stays the brightest)
 
 const BeatFX = {
   k(kind) { if (!DEV_HOST) return 0; const v = Settings.get(kind === 'fist' ? 'beatFist' : kind === 'flare' ? 'beatFlare' : 'beatCatch'); return v > 0 ? v : 0; }, // (localhost until the user approves: production unchanged, AGENTS §2)

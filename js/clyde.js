@@ -90,7 +90,7 @@ const Gun = {
   // curled at rest, flung open off a blast; the flourishes their own (the palm open for the barrel's taps)
   hands(P) {
     if (P !== Player) return; const G = P.gun, H = P.heavy, sp = Math.hypot(P.vx, P.vz); let l = 0.45;
-    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, bar: 1, arm: 1, elbow: 1, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85, bigkick: 0.85 }[P.limb] ?? 0.45;
+    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, bar: 1, arm: 1, elbow: 1, elbowDn: 1, fist: 1, kneeUp: 0.85, kickOff: 0.85, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85, bigkick: 0.85 }[P.limb] ?? 0.45;
     else if (G && G.fl && G.fl.u > 0) l = G.fl.k === 'roll' ? (G.fl.u > 0.55 ? -0.6 : 0.5) : G.fl.k === 'neck' ? 0.35 : 0.6;
     else if (G && (P.time - (G.rackAt ?? -9) < 0.4 || G.rel > 0 || (H && P.time - (H.thumbAt ?? -9) < 0.2))) l = 0.8;
     else if (H && H.bl) l = 0.1;
@@ -759,24 +759,51 @@ A.cKickBig = clip(0.8, [
   K(0.58, PD({ hy: -0.16, hz: 0.14, lean: 16, hdP: 14, ...C_HIP, rL: 0.38, aL: -70, yL: -0.34, eL: 20, fRx: 0.17, fRz: -0.26, fLx: -0.14, fLz: 0.5, fLy: 0, sq: 0.92 }), 'inCubic'),
   K(0.8, A.C_GUARD),
 ]);
+// SENT AWAY (Try options → His parries, "Varied and heavy", FB-1019, 2026-10-19, the user: "Kick some hits away, punch or elbow the orhers
+// down"): a light or medium blow met and sent off in one stroke, no strain. The elbow raised and driven down through it; the fist hammered
+// down onto it; the knee snapped up across it; a push-kick, the sole into it waist-high, his body thrown back behind it. On the move or in the
+// air they play over his legs' own motion with the left leg brought along (ovLeg, rig.js): the right keeps running or tucked
+A.cElbowDn = clip(0.42, [
+  K(0.035, PD({ hy: -0.08, lean: -8, yaw: 10, cYaw: 22, hdP: 0, hdY: -16, ...C_HIP, rL: 0.08, aL: -84, yL: 0.22, eL: 165, ...C_FEET, sq: 0.97 }), 'snap', 0.5),
+  K(0.14, PD({ hy: -0.2, hz: 0.06, lean: 22, yaw: -4, cYaw: 2, hdP: 16, hdY: -8, ...C_HIP, rL: 0.18, aL: -34, yL: -0.3, eL: 150, ...C_FEET, sq: 0.92 }), 'outCubic'),
+  K(0.42, A.C_GUARD, 'inOutSine'),
+]);
+A.cFist = clip(0.4, [
+  K(0.035, PD({ hy: -0.1, lean: -4, yaw: 8, cYaw: 14, hdP: -4, hdY: -12, ...C_HIP, rL: 0.4, aL: -30, yL: 0.2, eL: 50, ...C_FEET }), 'snap', 0.5),
+  K(0.13, PD({ hy: -0.22, hz: 0.06, lean: 20, yaw: -6, cYaw: -8, hdP: 18, hdY: -6, ...C_HIP, rL: 0.5, aL: -50, yL: -0.34, eL: 20, ...C_FEET, sq: 0.92 }), 'outCubic'),
+  K(0.4, A.C_GUARD, 'inOutSine'),
+]);
+A.cKneeUp = clip(0.42, [
+  K(0.035, PD({ hy: -0.02, hz: -0.04, lean: -8, yaw: -16, roll: -8, cYaw: 12, hdP: 8, ...C_HIP, rL: 0.22, aL: -14, yL: -0.04, eL: 70, fRx: 0.16, fRz: -0.1, fLx: -0.24, fLz: 0.42, fLy: 0.46, kL: -40, tL: 30, sq: 0.96 }), 'snap', 0.5),
+  K(0.15, PD({ hy: -0.1, hz: 0.06, lean: 12, yaw: 6, cYaw: -4, hdP: 10, ...C_HIP, rL: 0.36, aL: -40, yL: -0.2, eL: 30, fRx: 0.16, fRz: -0.16, fLx: -0.18, fLz: 0.4, fLy: 0.1, kL: -14, sq: 0.95 }), 'outCubic'),
+  K(0.42, A.C_GUARD, 'inOutSine'),
+]);
+A.cKickOff = clip(0.44, [
+  K(0.035, PD({ hy: -0.04, hz: -0.08, lean: -22, yaw: 10, cYaw: 6, hdP: 18, hdY: -6, ...C_HIP, rL: 0.42, aL: -96, yL: -0.1, eL: 10, fRx: 0.16, fRz: -0.2, fLx: -0.06, fLz: 0.6, fLy: 0.6, kL: -8, tL: -60, tR: 20, sq: 0.96 }), 'snap', 0.5),
+  K(0.13, PD({ hy: -0.06, hz: 0.04, lean: -14, yaw: 4, cYaw: 0, hdP: 14, hdY: -4, ...C_HIP, rL: 0.44, aL: -100, yL: -0.04, eL: 10, fRx: 0.16, fRz: -0.22, fLx: -0.06, fLz: 0.74, fLy: 0.56, kL: 0, tL: -60, sq: 1.02 }), 'outCubic'),
+  K(0.26, PD({ hy: -0.14, hz: 0.1, lean: 12, hdP: 12, ...C_HIP, rL: 0.36, aL: -60, yL: -0.3, eL: 20, fRx: 0.17, fRz: -0.24, fLx: -0.14, fLz: 0.44, fLy: 0, sq: 0.93 }), 'inCubic'),
+  K(0.44, A.C_GUARD, 'inOutSine'),
+]);
+for (const c of [A.cElbowDn, A.cFist, A.cKneeUp, A.cKickOff, A.cKickAway]) c.ovLeg = true; // (cKickAway's leg was dropped on the move: the overlay held only his arms)
 A.cKickBig.push = 5; A.cArmCheck.push = 4; A.cCheckKnee.push = 7; A.cCheckElbow.push = 6; A.cCheckSole.push = 7; // (how far each drives him back: the brute's least, he's leaning into it)
 // which limb, and where on him it meets the blow (the effects and the afterimages follow it): [a joint, the joint it trails from]
 const LIMB_R = { elL: 0.065, haL: 0.055, knL: 0.09, ftL: 0.065 }; // each bone's half-thickness, by the joint it ends at (the outline's)
-const LIMB_PIVOT = { bigkick: 'hpL', knee: 'hpL', sole: 'hpL', kick: 'hpL', stamp: 'hpL', elbow: 'shL' }; // what each limb swings from (the stroke's centre)
-const LIMB_CHAIN = { bigkick: ['hpL', 'knL', 'ftL'], arm: ['shL', 'elL', 'haL'], bar: ['elL', 'haL'], elbow: ['shL', 'elL', 'haL'], knee: ['hpL', 'knL', 'ftL'], sole: ['knL', 'ftL'], kick: ['hpL', 'knL', 'ftL'], stamp: ['knL', 'ftL'], palm: ['elL', 'haL'], bolt: ['shL', 'elL', 'haL'], slap: ['elL', 'haL'], chop: ['elL', 'haL'], flick: ['elL', 'haL'] }; // what's lit
-const C_LIMB = { bigkick: ['ftL', 'knL'], chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'], slap: ['haL', 'elL'], palm: ['haL', 'elL'], bolt: ['haL', 'elL'], arm: ['elL', 'shL'], elbow: ['elL', 'haL'], knee: ['knL', 'hpL'], sole: ['ftL', 'knL'], kick: ['ftL', 'knL'], stamp: ['ftL', 'knL'] };
+const LIMB_PIVOT = { kneeUp: 'hpL', kickOff: 'hpL', elbowDn: 'shL', fist: 'shL', bigkick: 'hpL', knee: 'hpL', sole: 'hpL', kick: 'hpL', stamp: 'hpL', elbow: 'shL' }; // what each limb swings from (the stroke's centre)
+const LIMB_CHAIN = { kneeUp: ['hpL', 'knL', 'ftL'], kickOff: ['hpL', 'knL', 'ftL'], elbowDn: ['shL', 'elL', 'haL'], fist: ['shL', 'elL', 'haL'], bigkick: ['hpL', 'knL', 'ftL'], arm: ['shL', 'elL', 'haL'], bar: ['elL', 'haL'], elbow: ['shL', 'elL', 'haL'], knee: ['hpL', 'knL', 'ftL'], sole: ['knL', 'ftL'], kick: ['hpL', 'knL', 'ftL'], stamp: ['knL', 'ftL'], palm: ['elL', 'haL'], bolt: ['shL', 'elL', 'haL'], slap: ['elL', 'haL'], chop: ['elL', 'haL'], flick: ['elL', 'haL'] }; // what's lit
+const C_LIMB = { kneeUp: ['knL', 'hpL'], kickOff: ['ftL', 'knL'], elbowDn: ['elL', 'haL'], fist: ['haL', 'elL'], bigkick: ['ftL', 'knL'], chop: ['haL', 'elL'], flick: ['haL', 'elL'], bar: ['haL', 'elL'], slap: ['haL', 'elL'], palm: ['haL', 'elL'], bolt: ['haL', 'elL'], arm: ['elL', 'shL'], elbow: ['elL', 'haL'], knee: ['knL', 'hpL'], sole: ['ftL', 'knL'], kick: ['ftL', 'knL'], stamp: ['ftL', 'knL'] };
 // What his parries do beyond the clip (the hooks below): the limb picked by the blow, and his own layer on the shared parry (Deflect.fx
 // still plays the signature: the freeze, the lights out, the welding sparks, the ring; none of a blade's: no shing, no scrape, no sparks
 // along a blade, no cut through a fireball). Each limb: the afterimages of it going through (a pale trail of the limb, ~0.1 s), a crack of
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
-  set(P, limb, s) { P.stompAt = limb === 'stamp' ? P.time + STOMP_T : 0; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole', 'bigkick'].includes(limb) ? 0.6 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
+  set(P, limb, s) { P.stompAt = limb === 'stamp' ? P.time + STOMP_T : 0; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole', 'bigkick'].includes(limb) ? 0.6 : ['elbowDn', 'fist', 'kneeUp', 'kickOff'].includes(limb) ? 0.36 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
   // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
     if (cls === 'shell') { this.set(P, 'slap', s); return A.cSlapAway; }
     if (cls === 'bolt') { this.set(P, 'bolt', s); return A.cCatchBolt; }
     if (cls === 'wave') { this.set(P, 'stamp', s); return planted ? A.cStamp : A.cChopDown; }
+    if (Variant.is('cParry', 'B')) return this.varied(P, cls, dy, quick, s);
     if (cls === 'light' && quick) { this.set(P, 'chop', s); P.limbRun = (P.limbRun || 0) + 1; return A.cChops[P.limbRun % 4]; } // a flurry (the dancer's): the one hand round all four ways, the low ones too
     P.limbRun = 0;
     if (dy < -0.35 && planted) { this.set(P, 'kick', s); return A.cKickAway; } // at his shins: kicked away
@@ -784,6 +811,24 @@ const Limbs = {
     if (boss && cls !== 'light' && planted) { if (dy > 0.3) { this.set(P, 'elbow', s); return A.cCheckElbow; } this.set(P, 'knee', s); return A.cCheckKnee; }
     if (cls === 'medium' || cls === 'heavy') { this.set(P, 'bar', s); return dy > 0.3 ? A.cBarHigh : dy < -0.2 ? A.cBarLow : A.cBarMid; }
     this.set(P, 'chop', s); return dy > 0.25 ? pickFrom([A.cChopOut, A.cChopDown]) : dy < -0.2 ? A.cChopUp : pickFrom([A.cChopIn, A.cChopOut]);
+  },
+  // "Varied and heavy" (Try options, FB-1019): the limb by the blow and by how he's moving, so it reads as a fighter's choice, never dice.
+  // In the air or on the move, the legs: knees and kicks (his hands are busy carrying him); planted, the hand, the elbow and the fist; at
+  // his shins, the foot. A quick run of them goes round hand, elbow, knee, kick (the flurry, every limb in turn). Medium blows are sent away:
+  // kicked off, elbowed or punched down. (A heavy one in the air or running, which today barred on the forearm, is kicked off.)
+  varied(P, cls, dy, quick, s) {
+    const air = !P.onGround, moving = !air && Math.hypot(P.vx, P.vz) > 3, legs = air || moving, low = dy < -0.3, high = dy > 0.25;
+    const go = (limb, c) => { this.set(P, limb, s); return c; };
+    const chop = () => go('chop', high ? A.cChopDown : low ? A.cChopUp : A.cChops[(P.limbN || 0) % 2]);
+    if (cls === 'light' && quick) { P.limbRun = (P.limbRun || 0) + 1; const r = P.limbRun % 4; return r === 0 ? go('chop', A.cChops[(P.limbRun >> 2) % 4]) : r === 1 ? go('elbowDn', A.cElbowDn) : r === 2 ? go('kneeUp', A.cKneeUp) : go('kickOff', A.cKickOff); }
+    P.limbRun = 0;
+    if (low) return go('kick', A.cKickAway); // at his shins: kicked away, planted or not
+    const boss = s && s.src && s.src.cfg && s.src.cfg.boss;
+    if (boss && cls !== 'light' && !legs) return high ? go('elbow', A.cCheckElbow) : go('knee', A.cCheckKnee);
+    if (cls === 'light') return legs ? (high ? go('kickOff', A.cKickOff) : go('kneeUp', A.cKneeUp)) : high ? go('elbowDn', A.cElbowDn) : chop();
+    if (legs) return high ? go('kneeUp', A.cKneeUp) : go('kickOff', A.cKickOff); // medium and heavy in the air or running: the legs send it off
+    if (high) return go('elbowDn', A.cElbowDn); // medium, planted: elbowed down from above; at his middle punched down or barred, in turn
+    return (P.limbN || 0) & 1 ? go('bar', dy < -0.15 ? A.cBarLow : A.cBarMid) : go('fist', A.cFist);
   },
   // a heavy one, planted: the strain. The brute's (anything his size) meets the whole arm; from above, the elbow; at his shins, the sole;
   // the rest (Kagerō's, a ronin's cleave) the knee
@@ -800,27 +845,36 @@ const Limbs = {
     const { x, y, z, ix, iz, pan } = o, limb = cls === 'beam' ? 'palm' : cls === 'bullet' ? 'flick' : P.limb || 'chop', L = Limbs;
     if (cls === 'beam') { P.limb = 'palm'; if (o.first) Sound.say('pPalm', { pan }); return; }
     const sx = -iz, sz = ix; // across the blow: where a chop or a slap sends it
+    // "Varied and heavy" (FB-1019): his impact leads the sound, one per limb, the weight inside it (audio.js pBrute); the ring stays under
+    const brute = Variant.is('cParry', 'B') && !['flick', 'slap', 'bolt', 'stamp'].includes(limb), say = (n, q) => { if (!brute) Sound.say(n, q); };
     // the weight, under whichever limb took it (the user, 2026-10-16: "Clyde's parry sfx and fx aren't varied like Vee's. Can't tell the
     // difference between different kinds of parries"): Vee's weights differ most by how dark they go, and his lights stay on (2026-10-08),
     // so the ground and his body answer instead. A light one stays a crisp crack; a medium one skids his feet and knocks through him; a
     // heavy one drives the ground out from under him: a ring, chips, dust shoved back, a deep drop in the sound
     const wk = cls === 'heavy' ? 1 : cls === 'medium' ? 0.5 : 0;
-    if (wk > 0 && (limb === 'chop' || limb === 'bar' || ['arm', 'knee', 'elbow', 'sole', 'bigkick'].includes(limb))) {
+    if (wk > 0 && (limb === 'chop' || limb === 'bar' || ['arm', 'knee', 'elbow', 'sole', 'bigkick', 'elbowDn', 'fist', 'kneeUp', 'kickOff'].includes(limb))) {
       const gy = P.y + 0.03;
       for (const f of [P.J.ftL, P.J.ftR]) FX.dust(f.x, gy, f.z, wk > 0.7 ? 9 : 5, { dir: [ix, iz], speed: 2 + 4 * wk, size: [0.2, 0.45 + 0.3 * wk], color: '#8a7a84' });
       FX.ring(P.x, gy, P.z, 0.2, 1.4 + 2.8 * wk, { color: wk > 0.7 ? '#fff2dc' : '#ffd9a0', life: 0.22 + 0.2 * wk, thick: 0.05 + 0.06 * wk, ground: true });
       FX.keyLight(x, y, z, 0.9 + 1.1 * wk, '#ffc890');
       if (wk > 0.7) { FX.chips(P.x, gy, P.z, { dir: [0, 1, 0], n: 12, speed: [3, 8], spread: 0.9 }); FX.ring(x, y, z, 0.1, 1.6, { color: '#ffffff', life: 0.14, thick: 0.08 }); Cam.addTrauma(0.18); }
-      Sound.say('pMass', { pan, k: wk });
+      say('pMass', { pan, k: wk });
     }
+    if (brute) Sound.say('pBrute', { pan, limb, k: wk, n: P.limbN || 0, at: cls === 'heavy' ? 0.05 : 0 }); // (a heavy's ring lands 50 ms on, after the hush: parryHeavy)
     if (limb === 'chop' || limb === 'flick') { // a crack of light where the edge of the hand met it, a short spray off along the chop
       const k = limb === 'flick' ? 0.6 : 1, sd = (P.limbN & 1) ? 1 : -1;
       FX.star(x, y, z, 0.25 * k, { color: '#ffffff', life: 0.06 }); FX.impactLines(x, y, z, { n: 5, len: [0.25 * k, 0.6 * k], dir: [sx * sd, 0.2, sz * sd], spread: 0.6, life: 0.08, r0: 0.08, width: 0.018 });
       FX.burst(x, y, z, 8, { dir: [sx * sd - ix * 0.4, 0.3, sz * sd - iz * 0.4], spread: 0.5, speed: [6, 14], colors: ['#ffffff', '#ffe2b0'], life: [0.05, 0.14], width: [0.01, 0.02] });
-      Sound.say(limb === 'flick' ? 'pFlick' : 'pChop', { pan, n: P.limbRun || 0 });
+      say(limb === 'flick' ? 'pFlick' : 'pChop', { pan, n: P.limbRun || 0 });
     } else if (limb === 'bar') { // the forearm: a hard knock and the blade thrown off to his left
       FX.star(x, y, z, 0.35, { color: '#ffffff', life: 0.08 }); FX.impactLines(x, y, z, { n: 8, len: [0.4, 1], dir: [sx, 0.1, sz], spread: 0.9, life: 0.1, r0: 0.12 });
-      Sound.say('pForearm', { pan });
+      say('pForearm', { pan });
+    } else if (limb === 'elbowDn' || limb === 'fist') { // sent down: the blade driven into the roof under him, a crack of light and lines down after it
+      FX.star(x, y, z, 0.42, { color: '#ffffff', life: 0.08 }); FX.impactLines(x, y, z, { n: 9, len: [0.4, 1.1], dir: [-ix * 0.3, -1, -iz * 0.3], spread: 0.7, life: 0.1, r0: 0.12 });
+      FX.chips(x - ix * 0.5, P.y + 0.05, z - iz * 0.5, { dir: [0, 1, 0], n: 6, speed: [2, 5] }); Cam.kickDir(0, -1, 0, 0.6);
+    } else if (limb === 'kneeUp' || limb === 'kickOff') { // sent back: thrown off the way it came, lines out along it
+      FX.star(x, y, z, 0.45, { color: '#ffffff', life: 0.08 }); FX.impactLines(x, y, z, { n: 9, len: [0.5, 1.3], dir: [-ix, 0.15, -iz], spread: 0.6, life: 0.1, r0: 0.14 });
+      FX.burst(x, y, z, 10, { dir: [-ix, 0.2, -iz], spread: 0.4, speed: [6, 14], colors: ['#ffffff', '#ffe2b0'], life: [0.05, 0.14], width: [0.01, 0.02] }); Cam.kickDir(-ix, 0.1, -iz, 0.7);
     } else if (limb === 'stamp') { // the wave kicked: the sole through it, the roof's stone thrown back the way it came, a crack split ahead of him
       for (let i = 0; i < 18; i++) FX.shard(x - ix * 0.3, P.y + 0.2, z - iz * 0.3, -ix * crand(4, 9) + crand(-2, 2), crand(2, 6), -iz * crand(4, 9) + crand(-2, 2), { size: crand(0.05, 0.12), color: '#3a3042', life: 0.9 });
       FX.chips(x, P.y + 0.1, z, { dir: [-ix, 0.6, -iz], n: 14, speed: [4, 10] }); FX.dust(x, P.y, z, 12, { dir: [-ix, -iz], speed: 5 });
@@ -829,7 +883,7 @@ const Limbs = {
     } else if (limb === 'kick') { // the sole: grit and chips off the roof where his foot swept or came down
       FX.chips(x, P.y + 0.05, z, { dir: [-ix, 0.5, -iz], n: 8, speed: [3, 7] }); FX.dust(x, P.y, z, 6, { speed: 2.5 });
       FX.impactLines(x, P.y + 0.3, z, { n: 6, len: [0.3, 0.8], life: 0.1, r0: 0.1, flat: true });
-      Sound.say(limb === 'stamp' ? 'pStamp' : 'pKick', { pan });
+      say(limb === 'stamp' ? 'pStamp' : 'pKick', { pan });
     } else if (limb === 'slap') { // a shell slapped off sideways: it bursts out there, not on him
       const bx = x + sx * 2.4 - ix * 0.6, bz = z + sz * 2.4 - iz * 0.6;
       FX.star(x, y, z, 0.8, { color: '#ffffff', life: 0.08 }); FX.slashLine(x, y, z, bx, y + 0.3, bz, { color: '#ffd9a8', width: 0.03, life: 0.12 });
@@ -841,7 +895,7 @@ const Limbs = {
       Sound.say('pPalm', { pan });
     } else { // heavy: the knee, the elbow, the sole, the arm. A ring off the limb and the body's weight in the sound; the shove comes at 0.43 s (strain)
       FX.star(x, y, z, 0.5, { color: '#ffffff', life: 0.1 }); FX.impactLines(x, y, z, { n: 10, len: [0.6, 1.6], life: 0.12, r0: 0.25 });
-      Sound.say({ arm: 'pArm', elbow: 'pElbow', knee: 'pKnee', sole: 'pKick', bigkick: 'pArm' }[limb] || 'pKnee', { pan });
+      say({ arm: 'pArm', elbow: 'pElbow', knee: 'pKnee', sole: 'pKick', bigkick: 'pArm' }[limb] || 'pKnee', { pan });
     }
   },
   // the stomp after the wave's kick (STOMP_T): the heel into the roof, cracks out from it, a ring along the roof, dust, the thump
