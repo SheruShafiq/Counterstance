@@ -40,6 +40,9 @@ effects stay synthesized in `js/audio.js`.
 | `strings_modern.py` | VSCO sustain strings that speak at once (`vsco2/modern/*.sfz`): each sample started where it reaches 60% of its peak |
 | `read-midi.mjs` | Reads a MIDI file in words: key, parts, harmony bar by bar, figures |
 | `analyze-audio.py` | Measures a recording: tempo, key, the loudness story, builds, drops, bands, named moments |
+| `read-riff.py` | Reads a reference's Demucs stems and Basic Pitch notes: the sixteenth grid from the drums, how many beats the riff runs, the downbeat, the drum map, levels and notes on that grid (2026-10-19) |
+| `look.py` | Look before you send, from a take's stems: each layer's level per section, who owns each octave band, the silences against the hits, the width (2026-10-21) |
+| `power-to-resist.mjs` | Take 1 on Sumitomo's "The Power to Resist" (its first 22 s, FB-1015 to FB-1017): a 6-beat riff in E on code voices, shrinking, then doom; standalone, nothing in the game; `--clashes` lists its semitone rubs |
 | `style-profile.py` | A composer's style across many tracks' `--deep` measurements: what holds (the DNA) and what varies |
 
 `node dev/music/theme-strings.mjs` writes `out/strings.mp3` and its stems (about a minute). `out/` and `dev/refs/` are ignored.

@@ -82,10 +82,11 @@ def doom(e):  # a doom-metal power chord: root, fifth and octave, downtuned, thr
     for dm, gn in ((0, 1), (7, 0.8), (12, 0.6)):
         for det in (-6, 5): x += gn * saw(hz(m + dm) * 2 ** (det / 1200), n, rng.uniform(0, 6))
     x = np.tanh(6 * x) / np.tanh(6)
-    x = sweep_lp(x, np.full(n, 2400.0 if dur > 0.4 else 900.0))
+    op = e.get('open', dur > 0.4)  # open: a short chord that rings instead of a muted chug (power-to-resist.mjs's intro, 2026-10-21)
+    x = sweep_lp(x, np.full(n, 2400.0 if op else 900.0))
     hp = butter(2, 70, 'high', fs=SR, output='sos'); x = sosfilt(hp, x)
     tail = np.minimum(1, np.maximum(0, (dur + 0.08 - t) / 0.08))
-    return x * env(n, 0.004, 4 if dur > 0.4 else 0.25) * tail * v * 0.32
+    return x * env(n, 0.004, 4 if op else 0.25) * tail * v * 0.32
 def fall(e):  # into the black hole: a sub and a noise both sliding down, slowing, time stretching
     dur = e['dur']; n = int(SR * dur); t = np.arange(n) / SR; p = t / dur; v = e.get('v', 1.0)
     f = hz(e.get('m', 52)) * 2 ** (-4 * p ** 1.5); x = np.sin(2 * np.pi * np.cumsum(f) / SR)
@@ -103,6 +104,10 @@ def snare(e):  # a big, dry, industrial snare: a body at 190 Hz, noise through a
     body = np.sin(2 * np.pi * 190 * t * (1 - 0.3 * t)) * env(n, 0.001, 0.07)
     nz = rng.standard_normal(n); bp = butter(2, [1500, 9000], 'band', fs=SR, output='sos'); nz = sosfilt(bp, nz) * env(n, 0.001, 0.16)
     return np.tanh(1.8 * (0.7 * body + 1.2 * nz)) * v * 0.6
+def tom(e):  # a tom: a pitched skin whose pitch sags as it rings, and the stick's click; m picks the drum (a fill runs high to floor)
+    n = int(SR * 0.7); t = np.arange(n) / SR; v = e.get('v', 0.8); f = hz(e.get('m', 50)) * (1 + 0.5 * np.exp(-t / 0.03))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.001, 0.22) + 0.25 * sweep_lp(rng.standard_normal(n), np.full(n, 4000.0)) * env(n, 0.0005, 0.01)
+    return np.tanh(1.6 * x) * v * 0.6
 def hat(e):  # a closed hat: high noise, a few milliseconds
     n = int(SR * 0.08); v = e.get('v', 0.5); hp = butter(4, 7000, 'high', fs=SR, output='sos')
     return sosfilt(hp, rng.standard_normal(n)) * env(n, 0.0005, e.get('decay', 0.018)) * v * 0.35
@@ -161,7 +166,7 @@ def clap(e):  # a clap: three quick noise bursts and a tail
     g += np.where(t >= 0.03, np.exp(-(t - 0.03) / 0.08), 0) * 0.6
     return x * g * v * 0.5
 
-KIND = {'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
+KIND = {'acid': acid, 'sub808': sub808, 'lead': lead, 'clap': clap, 'kick': kick, 'snare': snare, 'hat': hat, 'tom': tom, 'reese': reese, 'braam': braam, 'riser': riser, 'boom': boom, 'pulse': pulse, 'drone': drone, 'air': air, 'arp': arp, 'doom': doom, 'fall': fall}
 end = max(e['t'] + e.get('dur', 2) + 3 for e in ev) if ev else 1
 out = np.zeros(int(SR * end))
 for e in ev:

@@ -47,6 +47,9 @@ barely hear cuz how loud the violin is"): balances are the user's to set, not gu
 - **Harmony:** scan the MIDI for semitone clashes between inner voices (take 3's choir sang F#4 on G4: "not all harmonies
   compliment each other"); `S.voiced` spaces chords properly, `S.chords` stacks every tone and clusters.
 - **References:** `dev/music/read-midi.mjs` reads a score in words; `dev/music/analyze-audio.py` measures a recording.
+- **All of it from the stems:** `dev/.venv/bin/python dev/music/look.py dev/music/out <take> <bpm> name=b0-b1 ... --gap b0-b1` prints each
+  stem's level per section, which layer owns each octave band (FIGHT within 3 dB), each silence against the hit after it, and the width
+  (2026-10-21). A score can list its own clashes: `node dev/music/power-to-resist.mjs --clashes` (semitones and sevenths sounding together).
 
 ## What the user wants (read before writing a note)
 
@@ -180,8 +183,10 @@ and the notes on that grid (2026-10-19, written for FB-1015).
   the off-beats, then Ab, Db, Eb/F, back to C. **A high C on every beat** over it. **The bass doubles the C and leaves for the
   turnaround.** The build: one guitar in mono with dead stops (to digital silence in 60–80 ms), a tom fill, then everything at once
   with the guitars panned hard (+3 dB only). At 0:21 a tom roll; at 0:22.8, after the cut, it resolves into an F-minor anthem.
-  Guitars −16 LUFS, drums −17, bass −23; 62% at 60–250 Hz, 3.5% sub. For the serious fights (FB-1001), in devil 1's semitone
-  language; the readout is in `dev/refs/music/transcribed/72-the-power-to-resist/README.md`, the lessons in RESEARCH.
+  Guitars −16 LUFS, drums −17, bass −23; 62% at 60–250 Hz, 3.5% sub. Sumitomo's, from Dragon Ball Super (FB-1016), under Jiren's
+  attack in episode 130. Placed nowhere yet (FB-1017: sketches first, "how many itterations it took before devil-1 was finalised");
+  take 1, `power-to-resist.mjs` (2026-10-21), in devil 1's E. The readout: `dev/refs/music/transcribed/72-the-power-to-resist/README.md`;
+  the lessons and the source: RESEARCH.
 
 ## Where we are (handoff, 2026-10-15, the MacBook going back)
 
