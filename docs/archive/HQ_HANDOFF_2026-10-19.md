@@ -1,4 +1,4 @@
-# HQ handoff, 2026-10-19 to 2026-10-21 (the HQ account's usage is out for about 48 hours)
+# HQ handoff, 2026-10-19 to 2026-10-21 (history: HQ took over again 2026-10-21 18:15; Codex's dress.js queue in §2 still stands)
 
 Written by HQ before it went quiet. Whoever reads this in a Claude Work session or in Codex: this is the state, the rules and the
 work, in order. The user said: "give me a list of things to work with Claude Work and CODEX until this account's usage resets".
