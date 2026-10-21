@@ -21,7 +21,7 @@ sakuga cuts the choreography was copied from.
 | `descriptions.txt` | the three YouTube descriptions (music, the "copied scenes" and their animators) |
 | `sheets/` | every second frame of every fight: 297 sheets of 8 x 6, labelled `m:ss+ff`, named `<film>_<nn>-<sequence>_<start>.jpg` |
 | `sheets/overview/` | one frame a second of each whole film, the map |
-| `keys/` | full-size key frames named by their timestamp; `*_every-frame.jpg`, every frame of a heavy-blow cycle and a light string; `_bodies-and-runs.jpg`, `_hits-and-light.jpg`, `_credits.jpg` |
+| `keys/` | full-size key frames named by their timestamp; `*_every-frame.jpg`, every frame of a heavy-blow cycle and a light string, and since 2026-10-22 every moment where a blow is stopped by a body or a blade held still (28 strips, `<film>_<time>_<beat>_every-frame.jpg`, with their key frames; `method/stops.py`; the pitch they were cut for: `docs/PITCH_clyde_parries_2026-10-22.md`); `_bodies-and-runs.jpg`, `_hits-and-light.jpg`, `_credits.jpg` |
 | `sound/` | spectrograms with the level and the flash frames under them |
 | `frames/<film>/<mm-ss>.jpg` | every frame: one sheet per second, its 24 frames 6 x 4, labelled `m:ss+ff` (1,714 sheets) |
 | `tables/` | `frames-<film>.csv` every frame measured; `shots-<film>.csv` and `cuts-corrected-<film>.csv` the shot lists; `exchanges/` every frame of 25 action sequences; `sfx-hits.csv` 53 hits layer by layer |

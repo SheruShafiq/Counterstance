@@ -52,6 +52,11 @@ the sound, the nearest move in our game) are in `docs/RESEARCH.md`, "Jhanzou's C
 - **Palm Burst** · a palm strike throws a flat white smoke cloud sideways · R 4:46
 - **One-Inch Punch** · fingers on the chest become a fist, a long silence, then a ripple, rings and he's blown away · II 4:26
 - **Fist Into Camera** · a screaming close-up, the fist punched into the lens · R 5:14
+- **Kick Check** · a kick stopped on the shin or the raised forearm, the body not moved · R 4:48, R 1:49 (2026-10-22, the stops: every frame in `keys/*_every-frame.jpg`)
+- **Block Trade** · blocks every four frames, a ring and a dim on each, dust at the feet · R 4:50, 19 3:56
+- **Forearm Bar** · a fist stopped dead on a vertical forearm, in close · R 4:53
+- **Stop** · a straight punch stopped on a straight arm, the defender upright and unmoved, held · II 4:01 (7 s), 19 3:54
+- **Kick Caught** · a kick caught in both hands, then thrown · II 7:58
 
 ## Sword
 - **Crescent** · the swing drawn as one solid white crescent for one to three frames · R 4:02
@@ -63,6 +68,7 @@ the sound, the nearest move in our game) are in `docs/RESEARCH.md`, "Jhanzou's C
 - **Kunai Tink** · thrown blades knocked away, each a tiny white star in the dark · II 4:21
 - **Slaughter Pass** · he cuts through a group and is already past; a red frame; they fall after · R 4:00
 - **Spin Ring** · one spin, a white ring round the body, an explosion · II 4:23
+- **Sheath Block** · a katana stopped on a held sheath for three frames, sparks and a "!" · II 9:22
 
 ## Light, colour and the world
 - **Dark Frame** · one frame where the world's light drops, on every kill in a crowd · R 3:15 to 3:59
