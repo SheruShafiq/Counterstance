@@ -189,7 +189,8 @@ and the notes on that grid (2026-10-19, written for FB-1015).
   attack in episode 130. Placed nowhere yet (FB-1017: sketches first, "how many itterations it took before devil-1 was finalised");
   take 1, `power-to-resist.mjs` (2026-10-21), in devil 1's E; take 2, `power-to-resist-2.mjs` (FB-1022: "more drums ... I can only hear 3
   instruments ... the epicness"): a full kit, big percussion, a guitar modelled in code, BBC SO strings and brass, a choir on its own stem,
-  entering in layers, thinned before each landing. The readout: `dev/refs/music/transcribed/72-the-power-to-resist/README.md`;
+  entering in layers, thinned before each landing; take 3, `power-to-resist-3.mjs` (FB-1023: the drums "too quite", phase 2 "too long",
+  not "fast and energetic"): 124 BPM, the doom at 0:21, the drums driving and level with the bass, the rest under them. The readout: `dev/refs/music/transcribed/72-the-power-to-resist/README.md`;
   the lessons and the source: RESEARCH.
 
 ## Where we are (handoff, 2026-10-15, the MacBook going back)
