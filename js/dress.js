@@ -1278,12 +1278,19 @@ function skinChart(B) {
 // the neck's own surface round a height f up its chain, from a skin's bind (2026-10-06, night, her ribbon: neckXZ is the neck part's
 // shape alone, and where the torso's top blends into it the surface stands out of it, so a band drawn on it sank into her neck): the
 // radius at 36 angles round it (θ 0 the face's way), from the bind's vertices within a centimetre of that height; made once per bind
-function neckRadii(B, seat, f) {
-  const key = 'nr' + seat + ':' + f; if (B[key]) return B[key];
+function neckRadii(B, seat, f, section = false) {
+  const key = 'nr' + seat + ':' + f + ':' + section; if (B[key]) return B[key];
   const J = B.J, hu = new V3().subVectors(J.head, J.neck).normalize(), hc = J.head.clone().addScaledVector(hu, seat), a = J.neck.clone().addScaledVector(hu, -0.04), b = hc.clone().addScaledVector(hu, -0.03);
   const T = new V3().subVectors(b, a), L = T.length(); T.divideScalar(L || 1); const C = a.clone().addScaledVector(T, L * f), X = new V3(), Z = new V3(); limbFrame(T, J.faceF, X, Z);
   const N = 36, r = new Float64Array(N).fill(-1), P = B.p0, d = new V3();
-  for (let k = 0; k < B.n; k++) { d.set(P[k * 3] - C.x, P[k * 3 + 1] - C.y, P[k * 3 + 2] - C.z); if (Math.abs(d.dot(T)) > 0.01) continue; const x = d.dot(X), z = d.dot(Z), rr = Math.hypot(x, z); if (rr > 0.1) continue; const i = Math.round((((Math.atan2(z, x) / TAU) % 1) + 1) % 1 * N) % N; r[i] = Math.max(r[i], rr); }
+  if (!section) for (let k = 0; k < B.n; k++) { d.set(P[k * 3] - C.x, P[k * 3 + 1] - C.y, P[k * 3 + 2] - C.z); if (Math.abs(d.dot(T)) > 0.01) continue; const x = d.dot(X), z = d.dot(Z), rr = Math.hypot(x, z); if (rr > 0.1) continue; const i = Math.round((((Math.atan2(z, x) / TAU) % 1) + 1) % 1 * N) % N; r[i] = Math.max(r[i], rr); }
+  // A band between sparse neck rows can miss every vertex: intersect the bind's edges there instead of drawing the -1 sentinel.
+  if (section || r.every((v) => v < 0)) { const I = B.idx, h = (k) => (P[k * 3] - C.x) * T.x + (P[k * 3 + 1] - C.y) * T.y + (P[k * 3 + 2] - C.z) * T.z;
+    for (let t = 0; t < I.length; t += 3) for (let j = 0; j < 3; j++) { const i0 = I[t + j], i1 = I[t + (j + 1) % 3], h0 = h(i0), h1 = h(i1); if (h0 * h1 > 0 || Math.abs(h0 - h1) < 1e-8) continue;
+      const u = h0 / (h0 - h1); d.set(lerp(P[i0 * 3], P[i1 * 3], u) - C.x, lerp(P[i0 * 3 + 1], P[i1 * 3 + 1], u) - C.y, lerp(P[i0 * 3 + 2], P[i1 * 3 + 2], u) - C.z);
+      const x = d.dot(X), z = d.dot(Z), rr = Math.hypot(x, z); if (rr > 0.1) continue; const i = Math.round((((Math.atan2(z, x) / TAU) % 1) + 1) % 1 * N) % N; r[i] = Math.max(r[i], rr);
+    }
+  }
   for (let it = 0; it < N; it++) for (let i = 0; i < N; i++) if (r[i] < 0) { const a2 = r[(i + N - 1) % N], b2 = r[(i + 1) % N]; if (a2 > 0 || b2 > 0) r[i] = a2 > 0 && b2 > 0 ? (a2 + b2) / 2 : Math.max(a2, b2); }
   return (B[key] = r);
 }
@@ -1635,8 +1642,8 @@ const EyeAccent = {
   pulse(e, red = false, send = true) {
     if (!DEV_HOST || !e || e.state === 'dead') return;
     const a = this.state(e), age = Time.real - a.at;
-    if (age < 0.95) { if (red && age < 0.72) a.red = true; else return; }
-    else { a.at = Time.real; a.red = red; }
+    if (!red && age < 0.95) return; // a Counter always starts a fresh accent, even during the previous beat's cooldown (HQ, 2026-10-21)
+    a.at = Time.real; a.red = red;
     // Existing effect replay maps the sender's Player/Partner to the receiver's Partner/Player. Reliable, once per beat; no gameplay hooks.
     if (send && Net.connected && !Net.replaying && !Net.silent && (e === Player || e === Partner)) Net.send('ev', { t: 'fx', q: [['f', 'eyeAccent', [Net.enc(e), red]]] });
   },
@@ -1651,9 +1658,7 @@ const EyeAccent = {
     if (Net.repOK) Net.repOK.f.add('eyeAccent'); // installed after Net.init in ordinary play, before its capture pass during some previews
     Beat.listen((kind, P) => {
       if (kind !== 'charge' && kind !== 'counter' && kind !== 'catch' && kind !== 'kill') return;
-      // A guest's hit is resolved on the host under Net.muted: the shared kill beat currently names Player there. Credit the partner.
-      const who = kind === 'kill' && Net.host_ && Net.muted ? Partner : P;
-      EyeAccent.pulse(who, kind === 'counter');
+      EyeAccent.pulse(P, kind === 'counter'); // Beat names the killer on their own machine (lastHitBy, 7b501f4)
     });
   },
 };
@@ -1779,7 +1784,7 @@ class HeroFigure extends Figure {
       // Source and colour reading: dev/refs/scarf/2026-10-21-rose/README.md. Localhost until played; production keeps the neck ribbon.
       const rose = DEV_HOST, scarf = rose ? T('#ff5fa6', { rimK: 0.35, keep: 0.5, side: THREE.DoubleSide }) : cloth;
       if (rose) { scarf.uniforms.uSheen.value = HEAD_SHEEN * 0.45; scarf.uniforms.uRimMix = { value: 1 }; }
-      this.band = { rose, l: loft(rose ? 5 : 3, 30, scarf), f: rose ? [0.18, 0.26, 0.37, 0.48, 0.56] : [0.43, 0.49, 0.55], off: rose ? [0.002, 0.008, 0.004, 0.007, 0.002] : [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
+      this.band = { rose, l: loft(rose ? 5 : 3, 30, scarf), f: rose ? [0.38, 0.43, 0.49, 0.55, 0.60] : [0.43, 0.49, 0.55], off: rose ? [0.001, 0.003, 0.002, 0.003, 0.001] : [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
       this.knotM = mesh(new THREE.SphereGeometry(1, 10, 8), scarf);
       for (const [len, n, sd] of (rose ? [[0.68, 14, 1]] : [[0.42, 11, 1], [0.32, 9, -1]])) { const tube = loft(n, 6, scarf); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
       // (its back fuller near the top, so from the side it falls from the glutes' fullest, as fabric does, not into the fold under them)
@@ -2069,12 +2074,12 @@ class HeroFigure extends Figure {
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : VEE_HEAD.seat) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
     this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);
     if (this.band && this.skin) { // her ribbon's band, round the neck's own surface (neckRadii; θ 0 the face's way), a hair proud of it
-      const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.skin.b, VEE_HEAD.seat, f))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
+      const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.skin.b, VEE_HEAD.seat, f, B.rose))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
       for (let i = 0; i < B.f.length; i++) { const at = nc.at(nc.L * B.f[i]); limbFrame(at.t, J.faceF, X, Z); const o = B.off[i]; B.l.ring(i, at.p, X, at.t, Z, (th) => { const r = (rAt(i, th) + o) * s; _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; }); }
       B.l.commit();
       const mid = (B.f.length - 1) >> 1, at = nc.at(nc.L * B.f[mid]); limbFrame(at.t, J.faceF, X, Z); const rk = (rAt(mid, B.knot) + 0.006) * s, ck = Math.cos(B.knot), sk2 = Math.sin(B.knot);
       B.at = (B.at || new V3()).copy(at.p).addScaledVector(X, ck * rk).addScaledVector(Z, sk2 * rk); B.out = (B.out || new V3()).copy(X).multiplyScalar(ck).addScaledVector(Z, sk2);
-      this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set((B.rose ? 0.024 : 0.009) * s, (B.rose ? 0.018 : 0.007) * s, (B.rose ? 0.009 : 0.005) * s);
+      this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set((B.rose ? 0.016 : 0.009) * s, (B.rose ? 0.011 : 0.007) * s, (B.rose ? 0.006 : 0.005) * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
     if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); }
@@ -2167,7 +2172,7 @@ class HeroFigure extends Figure {
         // (shock: a blow that breaks the gather, or takes a big bite; the glint: the Counter's first frame)
         if ((E.ps === 'gather' && st === 'hurt') || (hp !== undefined && E.hp0 !== undefined && E.hp0 - hp > 0.08 * (ent.maxHp || 100))) E.shockT = 0.5; E.hp0 = hp;
         const counter = st === 'release' || !!(ent.gun && ent.gun.form) || (ent === Player && !!Game.release); E.ps = st; E.shockT = Math.max(0, E.shockT - dt);
-        if (ent.eyeGlint) { EyeAccent.pulse(ent, true); ent.eyeGlint = false; }
+        if (ent.eyeGlint) { EyeAccent.pulse(ent); ent.eyeGlint = false; }
         const beat = EyeAccent.state(ent), age = now - beat.at, accent = age >= 0 && age < 0.72 && st !== 'dead' ? sstep(0, 0.06, age) * (1 - sstep(0.06, 0.72, age)) : 0;
         if (E.beatAt !== beat.at) { E.beatAt = beat.at; E.glT = age >= 0 && age < 0.34 ? 0.34 - age : 0; }
         const ex = ent.eyeSay || window.__eyeForce || (st === 'dead' ? 'dead' : E.shockT > 0 ? 'shock' : counter ? 'rage' : st === 'gather' ? 'dark' : st === 'hurt' || E.hurtT > 0 ? 'hurt' : charge ? 'strain' : fight ? 'focus' : 'calm'); E.expr = ex;

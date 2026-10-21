@@ -2100,6 +2100,31 @@ check('eyes: serious beats only (FB-997)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heroes: fifth heavy parry, full charge, heavy/boss kills and Counter; ordinary combat quiet; no repeated or held accents') + errsOut() };
 });
 
+// The neck sampler must find the skin even when the cloth's height falls between the bind's vertex rows.
+check('scarf: fitted between neck rows (CS-208)', () => {
+  const P = fresh(); P.setHero('vee', true); __run(0.4); const F = P.fig, bad = [];
+  for (const f of [0.38, 0.43, 0.49, 0.55, 0.6]) { const radii = neckRadii(F.skin.b, VEE_HEAD.seat, f, true); if (radii.some((r) => !Number.isFinite(r) || r <= 0 || r > 0.1)) bad.push('no skin at neck fraction ' + f); }
+  const box = new THREE.Box3().setFromBufferAttribute(F.band.l.mesh.geometry.attributes.position), span = box.getSize(new THREE.Vector3());
+  if (Math.max(span.x, span.y, span.z) > 0.25) bad.push('wrap leaves the neck');
+  return { ok: !bad.length, detail: bad.join(' · ') || 'all five wrap rows on the neck, no missing-radius sentinel drawn' };
+});
+
+// HQ's 2026-10-21 review: a Counter wins over a cooling white beat; a scene's glint stays white.
+check('eyes: Counter priority and story glint (CS-190)', () => {
+  const v0 = Variant.get('eyes'), bad = []; errs0();
+  try { for (const hero of ['vee', 'clyde']) {
+    const P = fresh(); P.setHero(hero, true); Variant.set('eyes', 'C'); __run(0.4); const E = P.fig.eyes;
+    for (const gap of [0.2, 0.71, 0.73, 0.84, 0.94, 1.01]) {
+      __run(1.1); Beat.fire('catch', P); __run(gap); const at = Time.real; Beat.fire('counter', P); __run(0.1);
+      if (P.eyeAccent.at !== at || !P.eyeAccent.red || E.red < 0.8 || !E.glint.visible) bad.push(hero + ': Counter after ' + gap + ' s lost its fresh accent');
+      __run(0.8); if (E.red > 0 || E.fightK > 0) bad.push(hero + ': Counter accent held');
+    }
+    __run(1.1); P.eyeGlint = true; P.render(); __run(0.1);
+    if (P.eyeGlint || P.eyeAccent.red || E.red > 0 || E.fightK < 0.8 || !E.glint.visible) bad.push(hero + ': scene glint not white');
+  } } finally { Variant.set('eyes', v0); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heroes: Counter restarts across the previous beat and cooldown, fades; scene glint white') + errsOut() };
+});
+
 // The effect replay must light the hero who acted, even when the host resolves the guest's killing hit.
 check('eyes: co-op attribution (FB-997)', () => {
   const P = fresh(), bad = [], sent = [], saved = { connected: Net.connected, role: Net.role, ev: Net.ev, net: Partner.net, accent: Partner.eyeAccent, muted: Net.muted };
