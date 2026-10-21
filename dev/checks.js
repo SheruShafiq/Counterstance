@@ -1942,6 +1942,18 @@ check('parryCap', () => {
   return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'a heavy parry stops at 55 ms at hit-stop 1, 1.5 and 2; a kill still scales' };
 });
 
+// ── A freeze's float dust cleared (2026-10-21, HQ, from the eyes' scenario: after a death in the Playground the next hero's blow sat in
+// Combat.pending for good: Time.update stopped counting a freeze down under 1e-6 but left the 3e-14 there, and the grace only ages at
+// hitstop <= 0). The dust as it was left, then a blow through the combat's own resolution: it must land within the grace ──
+check('hitstopDust', () => {
+  fresh(); Time.hitstop = 2.9e-14; Time.update(1 / 60); const cleared = Time.hitstop === 0;
+  Time.hitstop = 2.9e-14; Player.iframes = 0; Player.dashIframes = 0; Player.dodgeWin = 0; const e = Enemies.spawn('ronin', Player.x, Player.z - 1.6, { spawn: 'none' }); e.cooldown = 99;
+  const hp0 = Player.hp, r = Combat.strike({ dmg: 5, weight: 'light', kind: 'melee', x: e.x, y: Player.y + 1.2, z: e.z, fx: e.x, fz: e.z, e }); let n = 0;
+  while (Combat.pending.length && n < 60) { __run(1 / 60); n++; }
+  const ok = cleared && r === 'pending' && !Combat.pending.length && Player.hp < hp0;
+  return { ok, detail: ok ? `the dust cleared; the blow landed after ${n} frames` : `dust ${cleared ? 'cleared' : 'left'}; strike ${r}; ${Combat.pending.length} still pending after ${n} frames; hp ${hp0} → ${Player.hp}` };
+});
+
 // ── No footsteps through a combo on the move (2026-10-13, FB-684: "The footsteps audio continues on Vee's default moveset even if am mid walk
 // attack"): attacks on the move cancel into the run between presses, and the run's steps sounded in the gaps; none now within a quarter
 // second of a cut ending (movement.js stride, player.js atkEndAt) ──

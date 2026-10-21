@@ -27,6 +27,7 @@ const Time = {
   update(dtReal) {
     this.real += dtReal;
     if (this.hitstop > 1e-6) { this.hitstop -= dtReal; return; } // (a freeze's last float dust is no frame: 1e-17 left held the sim one frame more in one run than the next, 2026-10-17, the determinism check)
+    this.hitstop = 0; // (and the dust cleared: left at 3e-14 it stayed until the next freeze, and every 'hitstop <= 0' (a pending blow's grace, the Wall's end, the dodge's timers) waited on it; a blow after a death in the Playground never landed, 2026-10-21)
     if (this.slowHold > 0) this.slowHold -= dtReal;
     else if (this.slow < 1) {
       this.slowT += dtReal;
