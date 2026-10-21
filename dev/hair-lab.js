@@ -2,7 +2,7 @@
 // faces"): candidate cuts for the approved sheet heads, swapped onto the live figure for renders only. Dev only, loaded by
 // dev/scenarios/hair-lab.js; the game and js/dress.js (Codex's until its chain is done) are untouched. A cut here is the same three parts
 // dress.js builds (the cap on the skull, the clumps over it, the strands on ropes), so the build into dress.js is a copy of its numbers.
-//   HairLab.apply(Player.fig, 'vee', 'crescent')   ('today' puts the figure's own hair back)
+//   HairLab.apply(Player.fig, 'vee', 'whip')   ('today' puts the figure's own hair back)
 'use strict';
 (() => {
   const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r];
@@ -13,6 +13,8 @@
     veePeak: [(ph) => 0.5 - 0.6 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.16 * lobe(ph, 0, 0.16) - 0.12 * (lobe(ph, 0.55, 0.28) + lobe(ph, -0.55, 0.28)), (th, ph) => 0.012 + 0.01 * lobe(ph, Math.PI, 1.2) * Math.sin(th)],
     // (the crop: the cap a little fuller at the crown and the back, so the short cut has a skull of hair under its blades)
     crop: [(ph) => 0.5 - 0.6 * (1 - Math.cos(ph)) * 0.5 * 1.25 + 0.06 * lobe(ph, 0.4, 0.3), (th, ph) => 0.03 + 0.03 * Math.cos(th * 0.8) + 0.02 * lobe(ph, Math.PI, 1.1) * Math.sin(th)],
+    // (the fountain's: shaved high on the right (φ −π/2, the head's −x), so the hair is all on the crown and the left)
+    shaved: [(ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) + 0.55 * lobe(ph, -1.5, 0.9), (th, ph) => 0.012 + 0.008 * lobe(ph, Math.PI, 1.2) * Math.sin(th)],
     // Clyde: today's (dress.js CLYDE_CAP), and tight ones for the cuts whose sides are short
     clyde: [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)],
     tight: [(ph) => 0.42 - 0.36 * (1 - Math.cos(ph)) * 0.5 - 0.3 * lobe(ph, Math.PI, 0.9) + 0.06 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.006 + 0.008 * Math.cos(th)],
@@ -21,27 +23,31 @@
   const blade = (w, path, o = {}) => ({ w, flat: 0.32, leaf: 0.55, sway: false, seg: 22, sides: 10, rootFade: 0.12, path, ...o });
   const CUT = {
     vee: {
-      // A, Crescent: Fuller v2's line (the approved tail and its ear locks) in fewer, bigger shapes: the scalp four broad flat sweeps to the
-      // tie, not ten grooves; the tail one thick crescent leaving the tie, three blades only at its end; the locks at her ears longer, down to
-      // the jaw, curving in toward the chin as the sheet's white contour runs round her face
-      crescent: { cap: 'veePeak', tie: [0.6, 0.86], clumps: [
-        ...[-0.36, 0, 0.36].map((x0) => blade(0.15, [C(34, x0 * 0.6, 1.006), C(70, x0 * 0.85, 1.02), C(104, x0 * 0.45, 1.02), C(126, x0 * 0.05, 1.012)], { leaf: 0.8, flat: 0.45 })),
-        ...[1, -1].map((sd) => blade(0.14, [C(60, sd * 1.12, 1.006), C(98, sd * 1.12, 1.02), C(118, sd * 0.5, 1.02), C(127, sd * 0.06, 1.012)], { leaf: 0.8, flat: 0.45 })),
+      // (round 2, HQ 2026-10-21: Crescent and Long were today's with small changes; at the play camera every row was one silhouette. Combat
+      // Gods' fighters are bald silhouettes: what reads there is one solid shape and the line it trails at speed, the blade or the smear, and
+      // the films' own sources, Dragon Ball and Naruto, draw hair as one big graphic mass. So each cut below is one shape plus one line)
+      // A, Whip: a high tie and one long tail, wrapped at intervals down its length (bands in the suit's black, the tie's), to her hip: at a
+      // stand a single line down her back, at a sprint a whip streaming a metre behind her, the bands ticking along it as it swings
+      whip: { cap: 'veeHigh', tie: [0.62, 0.84], clumps: [
+        ...[-0.36, 0, 0.36].map((x0) => blade(0.15, [C(34, x0 * 0.6, 1.006), C(70, x0 * 0.85, 1.02), C(104, x0 * 0.45, 1.02), C(124, x0 * 0.05, 1.012)], { leaf: 0.8, flat: 0.45 })),
+        ...[1, -1].map((sd) => blade(0.14, [C(60, sd * 1.12, 1.006), C(98, sd * 1.12, 1.02), C(116, sd * 0.5, 1.02), C(125, sd * 0.06, 1.012)], { leaf: 0.8, flat: 0.45 })),
+        ...[1, -1].map((sd) => blade(0.14, [C(200, sd * 0.42, 1.006), C(172, sd * 0.38, 1.02), C(148, sd * 0.2, 1.02), C(127, sd * 0.05, 1.012)], { leaf: 0.8, flat: 0.45 })),
       ], strands: [
-        { at: [0.62, 0.88, 0], n: 22, seg: 0.031, r0: 0.042, bulge: 0.014, taper: 1.9, flat: 0.62, tip: 0.0008, lift: [0.55, 0.85, 0], stiff: 0.85, stiffN: 12, flick: [0.6, -0.7, 0], flickN: 8, flickW: 0.09, flickFade: 6 },
-        { at: [0.63, 0.86, 0.05], n: 19, seg: 0.03, r0: 0.022, bulge: 0.006, taper: 1.5, flat: 0.45, tip: 0.0006, lift: [0.58, 0.82, 0.06], stiff: 0.82, stiffN: 12, flick: [0.5, -0.7, 0.4], flickN: 7, flickW: 0.09, flickFade: 6 },
-        { at: [0.63, 0.86, -0.05], n: 17, seg: 0.03, r0: 0.02, bulge: 0.006, taper: 1.5, flat: 0.45, tip: 0.0006, lift: [0.58, 0.82, -0.06], stiff: 0.82, stiffN: 12, flick: [0.5, -0.7, -0.4], flickN: 7, flickW: 0.09, flickFade: 6 },
-        ...[1, -1].map((sd) => ({ at: [-0.04, 0.24, 0.88 * sd], n: 13, seg: 0.021, r0: 0.014, bulge: 0.004, taper: 1.6, flat: 0.3, tip: 0.0005, wrap: true, lift: [-0.25, -1, -0.12 * sd], stiff: 0.7, stiffN: 9 })),
-      ] },
-      // B, Long tail: everything pulled clean back off the face (the face is the star now) to a tie at the back of the crown, and one heavy
-      // tail to the middle of her back, which streams out flat behind her at a sprint: a speed line drawn by her own hair
-      long: { cap: 'veeHigh', tie: [0.86, 0.5], clumps: [
-        ...[-0.4, 0, 0.4].map((x0) => blade(0.15, [C(34, x0 * 0.7, 1.006), C(80, x0 * 0.8, 1.02), C(130, x0 * 0.45, 1.02), C(157, x0 * 0.05, 1.012)], { leaf: 0.8, flat: 0.45 })),
-        ...[1, -1].map((sd) => blade(0.14, [C(62, sd * 1.12, 1.006), C(110, sd * 1.05, 1.02), C(145, sd * 0.45, 1.02), C(158, sd * 0.05, 1.012)], { leaf: 0.8, flat: 0.45 })),
+        { at: [0.64, 0.86, 0], n: 34, seg: 0.03, r0: 0.024, bulge: 0.006, taper: 4, flat: 0.8, tip: 0.002, lift: [0.75, 0.6, 0], stiff: 0.7, stiffN: 6 },
+      ], beads: [0, [3, 7, 11, 15, 19, 23, 27], 0.021] },
+      // B, Fountain: one side of her head shaved close (the right, the hairline high over the ear), the rest swept across and up into a tail
+      // tied on top of her crown that fountains up and falls to the left: from behind and at a sprint a tall plume over her head, off centre
+      fountain: { cap: 'shaved', tie: [0.5, 1.58], clumps: [
+        ...[-0.5, -0.2, 0.1].map((x0) => blade(0.16, [C(30, x0, 1.006), C(55, x0 * 0.6, 1.02), C(82, x0 * 0.2, 1.02), C(92, 0.02, 1.012)], { leaf: 0.8, flat: 0.45 })),
+        ...[-1].map((sd) => blade(0.16, [C(62, sd * 1.15, 1.006), C(80, sd * 0.9, 1.02), C(90, sd * 0.3, 1.02), C(94, 0, 1.012)], { leaf: 0.8, flat: 0.45 })),
+        ...[-0.4, 0, 0.3].map((x0) => blade(0.16, [C(210, x0, 1.006), C(160, x0 * 0.8, 1.02), C(118, x0 * 0.4, 1.02), C(96, 0, 1.012)], { leaf: 0.8, flat: 0.45 })),
+        // (the plume's rise, rigid: a column up off the tie, leaning back and left, so it stands at any speed; the falling hair its ropes)
+        { w: 0.3, flat: 0.85, taper: 0.25, sway: false, seg: 16, sides: 10, path: [C(92, 0, 1.0), C(96, -0.03, 1.25), C(104, -0.08, 1.5), C(116, -0.16, 1.7)] },
+        ...[0.62, 0.78, 0.94].map((x0) => ({ w: 0.035, flat: 0.5, sway: false, seg: 18, sides: 6, path: [C(40, x0 * 1.6, 1.004), C(110, x0 * 1.4, 1.006), C(170, x0 * 1.2, 1.004)] })),
       ], strands: [
-        { at: [0.9, 0.52, 0], n: 30, seg: 0.03, r0: 0.03, bulge: 0.012, taper: 2.2, flat: 0.55, tip: 0.0008, lift: [0.9, 0.35, 0], stiff: 0.6, stiffN: 7, flick: [0.4, -0.9, 0], flickN: 6, flickW: 0.05, flickFade: 5 },
-        { at: [0.9, 0.5, 0.04], n: 24, seg: 0.03, r0: 0.018, bulge: 0.005, taper: 1.6, flat: 0.45, tip: 0.0006, lift: [0.9, 0.3, 0.05], stiff: 0.55, stiffN: 6 },
-        { at: [0.9, 0.5, -0.04], n: 21, seg: 0.03, r0: 0.016, bulge: 0.005, taper: 1.6, flat: 0.45, tip: 0.0006, lift: [0.9, 0.3, -0.05], stiff: 0.55, stiffN: 6 },
+        { at: [0.5, 1.6, -0.18], n: 24, seg: 0.03, r0: 0.036, bulge: 0.014, taper: 2, flat: 0.6, tip: 0.0008, lift: [0.6, 0.5, -0.5], stiff: 0.8, stiffN: 9, flick: [0.3, -0.6, -0.6], flickN: 8, flickW: 0.06, flickFade: 7 },
+        { at: [0.48, 1.58, -0.22], n: 20, seg: 0.03, r0: 0.022, bulge: 0.006, taper: 1.6, flat: 0.5, tip: 0.0006, lift: [0.5, 0.4, -0.8], stiff: 0.8, stiffN: 8, flick: [0.3, -0.6, -0.8], flickN: 7, flickW: 0.06, flickFade: 7 },
+        { at: [0.52, 1.58, -0.14], n: 18, seg: 0.03, r0: 0.02, bulge: 0.006, taper: 1.6, flat: 0.5, tip: 0.0006, lift: [0.8, 0.4, -0.2], stiff: 0.8, stiffN: 8, flick: [0.6, -0.6, -0.3], flickN: 7, flickW: 0.06, flickFade: 7 },
       ] },
       // C, Side blade: short and close everywhere but one long blade, from a side parting over the forehead and down past her cheek to the
       // jaw on one side (the sheet's crescent sweep, as hair; one accent, asymmetric, so she reads from any side), clear of the eyes; the
@@ -58,14 +64,13 @@
       ] },
     },
     clyde: {
-      // A, Swept arrow: his approved F (slicked back, the points flicking out behind) made one sleek shape: flat over the crown, a higher
-      // hairline (the sheet's tall forehead), and the length run on past the back of his head into long separate points; with the sheet's
-      // pointed chin the head reads as one arrow, chin forward and hair back, and at speed the points stream as speed lines
-      arrow: { cap: 'clyde', clumps: [
-        ...[-0.36, -0.18, 0, 0.18, 0.36].map((x0, i) => ({ w: 0.36, flat: 0.4, taper: 1.15, seg: 28, sides: 10, feather: 0.35, rootFade: 0.2, flow: true, path: [C(30 + (i % 2) * 5, x0, 1.0), C(58, x0, 1.12), C(108, x0 * 0.88, 1.12), C(158, x0 * 0.72, 1.07), C(196, x0 * 0.62, 1.08), C(222, x0 * 0.6, 1.1)] })),
-        ...[-0.4, -0.2, 0, 0.2, 0.4].map((x0, i) => ({ flow: true, w: 0.24, flat: 0.45, taper: 0.9, seg: 16, sides: 10, path: [C(104, x0, 1.1), C(140, x0 * 0.94, 1.12), C(166, x0 * 0.92, 1.36 + 0.05 * (i % 2)), C(176, x0 * 0.95, 1.8 + 0.12 * (i % 3))] })),
-        ...[1, -1].map((sd) => ({ w: 0.3, flat: 0.38, taper: 1.15, seg: 22, sides: 10, feather: 0.35, rootFade: 0.2, flow: true, path: [C(44, sd * 1.05, 1.0), C(110, sd * 1.12, 1.05), C(160, sd * 0.85, 1.12), C(172, sd * 0.85, 1.6)] })),
-        ...[1, -1].map((sd) => ({ w: 0.3, flat: 0.42, taper: 0.9, seg: 18, sides: 10, rootFade: 0.2, path: [C(150, sd * 0.25, 1.06), C(200, sd * 0.22, 1.04), C(232, sd * 0.2, 1.05), C(248, sd * 0.24, 1.16)] })),
+      // A, Quiff: tight at the sides, and on top one tall mass swept up and forward off his forehead, its front a few separate points that
+      // flutter (the Dragon Ball read: hair as one graphic shape bigger than the skull): from the play camera a crest standing over his head,
+      // so he reads taller and is told from her at any distance
+      quiff: { cap: 'tight', clumps: [
+        ...[-0.3, -0.15, 0, 0.15, 0.3].map((x0, i) => ({ w: 0.34, flat: 0.55, taper: 1.0, seg: 26, sides: 10, feather: 0.3, rootFade: 0.2, flow: true, path: [C(150, x0 * 0.7, 1.02), C(118, x0 * 0.9, 1.2), C(86, x0, 1.46 + 0.05 * (i % 2)), C(72, x0 * 1.15, 1.72 + 0.06 * (i % 3)), C(70 - 5 * (i % 2), x0 * 1.3, 1.92 + 0.1 * (i % 3))] })),
+        ...[-0.22, 0, 0.22].map((x0, i) => ({ w: 0.3, flat: 0.55, taper: 1.0, seg: 22, sides: 10, feather: 0.3, rootFade: 0.2, path: [C(34, x0, 1.0), C(52, x0, 1.25), C(66, x0 * 1.1, 1.5 + 0.06 * i)] })),
+        ...[1, -1].map((sd) => ({ w: 0.3, flat: 0.45, taper: 1.0, seg: 20, sides: 10, feather: 0.3, rootFade: 0.2, path: [C(44, sd * 0.62, 1.0), C(80, sd * 0.6, 1.2), C(110, sd * 0.45, 1.3), C(138, sd * 0.32, 1.12)] })),
       ] },
       // B, Top knot: the samurai's: everything drawn tight up to a knot at the back of the crown, the sides close to the skull, one short stiff
       // tail kicking back off the knot (a single accent that moves, where the shell had none)
@@ -98,6 +103,7 @@
       if (f.tieM && f.tieM !== S.tie) { f.dress.remove(f.tieM); }
       f.hsw = { o: [0, 0, 0], v: [0, 0, 0] }; f.hsw2 = null; f._hpos = null;
       if (key === 'today') {
+        f._hairPost = null; for (const m of f._beads || []) f.dress.remove(m); f._beads = [];
         f.hairM.geometry = S.cap; f.hairC = S.hairC; f.clumpM.geometry = S.hairC.geo; f.hairStyle = S.style; f.tieM = S.tie;
         if (S.tie) S.tie.visible = true;
         for (const r of S.ropes) { r.ra.mesh.visible = true; r.ok = false; f.ropes.push(r); }
@@ -108,6 +114,11 @@
       f.hairC = clumpHair(R, cut.clumps, sk); f.clumpM.geometry = f.hairC.geo;
       if (S.tie) S.tie.visible = false; f.tieM = null; f.hairStyle = { tie: cut.tie || [0.95, 0.5], strands: cut.strands || [] };
       if (cut.tie) { const [a, b] = cut.tieR || [0.018, 0.007], m = new THREE.Mesh(new THREE.TorusGeometry(a, b, 6, 12), f.mSuit || f.mHair); m.frustumCulled = false; f.dress.add(m); f.tieM = m; }
+      f._hairPost = null; for (const m of f._beads || []) f.dress.remove(m); f._beads = [];
+      if (cut.beads) { const [si, at, r] = cut.beads, g = new THREE.TorusGeometry(r, r * 0.42, 6, 14), Z = new THREE.Vector3(0, 0, 1), tg = new THREE.Vector3();
+        f._beads = at.map(() => { const m = new THREE.Mesh(g, f.mSuit || f.mHair); m.frustumCulled = false; f.dress.add(m); return m; });
+        f._hairPost = () => { const r0 = f.ropes.filter((r) => r.hair)[si]; if (!r0) return; const pts = r0.a.pts; at.forEach((i, k) => { const a = pts[i], b = pts[Math.min(pts.length - 1, i + 1)], m = f._beads[k]; m.position.set(a.x, a.y, a.z); tg.set(b.x - a.x, b.y - a.y, b.z - a.z).normalize(); m.quaternion.setFromUnitVectors(Z, tg); }); }; }
+      if (!f._hairWrapped) { f._hairWrapped = true; const u0 = f.update; f.update = function (...a) { const r = u0.apply(this, a); if (this._hairPost) this._hairPost(); return r; }; }
       for (const sp of cut.strands || []) { const tube = new Loft(sp.n, 8, f.mHair); f.dress.add(tube.mesh); f.lofts.push(tube); f.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
       return this.cost(f);
     },
