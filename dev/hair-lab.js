@@ -6,6 +6,10 @@
 'use strict';
 (() => {
   const D = Math.PI / 180, C = (g, x, r) => [g * D, x, r];
+  // the refit's numbers (round 3): how far each hairline comes down (head units) at the sides and the nape, and in front how it follows the brow (a slight peak, the temples a little higher); the clumps' relief (how far
+  // they stand off the skull, as a share of today's); how far the comb lines reach down to the new hairline (degrees, at the sides and
+  // behind); Clyde's crown, as a share of today's lift; where Vee's ear locks root (in the head's own frame, [back, up, side])
+  const FIT = { vee: { side: 0.34, nape: 0.34, peak: 0.05, temple: 0.04, relief: 0.55, reach: 16, lock: [-0.1, 0.12, 0.9] }, clyde: { side: 0.36, nape: 0.36, peak: 0.04, temple: 0.05, crown: 0.8, sideX: 1.3, reach: 18 } };
   // the cap's hairline (in head units, φ 0 the front) and its standing off the skull (θ down from the top)
   const CAP = {
     veeHigh: [(ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => 0.012 + 0.008 * lobe(ph, Math.PI, 1.2) * Math.sin(th)],
@@ -15,6 +19,12 @@
     crop: [(ph) => 0.5 - 0.6 * (1 - Math.cos(ph)) * 0.5 * 1.25 + 0.06 * lobe(ph, 0.4, 0.3), (th, ph) => 0.03 + 0.03 * Math.cos(th * 0.8) + 0.02 * lobe(ph, Math.PI, 1.1) * Math.sin(th)],
     // (the fountain's: shaved high on the right (φ −π/2, the head's −x), so the hair is all on the crown and the left)
     shaved: [(ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) + 0.55 * lobe(ph, -1.5, 0.9), (th, ph) => 0.012 + 0.008 * lobe(ph, Math.PI, 1.2) * Math.sin(th)],
+    // (the refits, round 3, 2026-10-21, the user: "there hairstyles were fine, just needed to be refined according to their new face shape":
+    // today's lines, drawn in the old round head's units, end high on The sheet's taller skull, so the sides above the ears and the back
+    // down to the nape show bare and the hair sits on top as a shell. The same lines, lowered at the temples, the sides and the nape:
+    // d is 0 at the front and 1 behind)
+    veeFit: [(ph) => { const d = (1 - Math.cos(ph)) * 0.5; return 0.52 - 0.62 * d * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3) - FIT.vee.side * Math.sin(Math.PI * d) - FIT.vee.nape * d * d - FIT.vee.peak * lobe(ph, 0, 0.22) + FIT.vee.temple * (lobe(ph, 0.62, 0.22) + lobe(ph, -0.62, 0.22)); }, (th, ph) => 0.008 + 0.006 * lobe(ph, Math.PI, 1.2) * Math.sin(th)],
+    clydeFit: [(ph) => { const d = (1 - Math.cos(ph)) * 0.5; return 0.4 - 0.34 * d - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)) - FIT.clyde.side * Math.sin(Math.PI * d) - FIT.clyde.nape * d * d - FIT.clyde.peak * lobe(ph, 0, 0.22) + FIT.clyde.temple * (lobe(ph, 0.62, 0.22) + lobe(ph, -0.62, 0.22)); }, (th) => 0.018 + 0.012 * Math.cos(th)],
     // Clyde: today's (dress.js CLYDE_CAP), and tight ones for the cuts whose sides are short
     clyde: [(ph) => 0.4 - 0.34 * (1 - Math.cos(ph)) * 0.5 - 0.38 * lobe(ph, Math.PI, 0.9) + 0.08 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.03 + 0.02 * Math.cos(th)],
     tight: [(ph) => 0.42 - 0.36 * (1 - Math.cos(ph)) * 0.5 - 0.3 * lobe(ph, Math.PI, 0.9) + 0.06 * (lobe(ph, 1.0, 0.3) + lobe(ph, -1.0, 0.3)), (th) => 0.006 + 0.008 * Math.cos(th)],
@@ -92,6 +102,28 @@
       ] },
     },
   };
+  // today's cuts as dress.js builds them on the sheet heads (line 1702: Vee's clumps with a root fade, Clyde's feathered and his crown's
+  // lift cut to 40% over the front), then refitted
+  const relief = (c, k) => ({ ...c, path: c.path.map(([a, x, r]) => [a, x, 1 + (r - 1) * k]) });
+  const reach = (c, dg) => { const p = c.path.map((q) => q.slice()), a0 = p[0][0], dir = a0 > p[p.length - 1][0] ? 1 : -1; if (Math.abs(p[0][1]) > 0.8) p[0][1] *= 1 + dg / 60; else if (a0 > 2.6) p[0][0] = a0 + dir * dg * D; return { ...c, path: p }; };
+  const clydeBase = (c, crown = 1) => ({ ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4 * crown, 1, sstep(2.1, 2.9, a))]) });
+  CUT.vee.refit = { cap: 'veeFit', fit: true, tie: VEE_HAIR.blade.tie, get clumps() { return HAIR.veeHigh.map((c) => reach(relief({ ...c, rootFade: 0.15 }, FIT.vee.relief), FIT.vee.reach)); },
+    get strands() { return VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: [FIT.vee.lock[0], FIT.vee.lock[1], Math.sign(sp.at[2]) * FIT.vee.lock[2]] } : sp); } };
+  CUT.clyde.refit = { cap: 'clydeFit', fit: true, get clumps() { return HAIR.clydeF.map((c) => { const k = clydeBase(c, FIT.clyde.crown); return { ...k, path: k.path.map(([a, x, r], i) => [i === 0 && Math.abs(x) > 0.8 ? a + FIT.clyde.reach * D * 0.5 : (i === 0 && a > 2.2 ? a + FIT.clyde.reach * D : a), Math.abs(x) > 0.8 ? x * FIT.clyde.sideX / 1.1 : x, r]) }; }); } };
+  // the refit's cap (dress.js hairGeometry with three numbers changed): a finer grid round (today's 48 round by 14 down, on the sheet head's finer
+  // facets, ends in teeth: the skin breaks through between its columns all along the hairline, a sawtooth in clay and in the dark), and its
+  // edge laid onto the skin at FIT.edge
+  FIT.cap = { NA: 112, NL: 18, edge: 1.006, ease: 0.6 };
+  const fitCap = (R, line, vol, skull) => {
+    const { NA, NL, edge, ease } = FIT.cap, pos = [], idx = [], uv = [], q = new THREE.Vector3();
+    for (let i = 0; i <= NL; i++) for (let j = 0; j <= NA; j++) {
+      uv.push(j / NA, i / NL); const ph = (j / NA) * TAU - Math.PI, yl = clamp(line(ph), -0.98, 0.98), thMax = Math.acos(yl), th = (i / NL) * thMax;
+      const e = sstep(ease, 1, th / thMax); skull(th, ph, q).multiplyScalar(lerp(1.009 + vol(th, ph), edge, e)); pos.push(q.x, q.y, q.z);
+    }
+    for (let i = 0; i < NL; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  };
+  window.HairFit = FIT;
   const saved = new WeakMap();
   window.HairLab = {
     CUT,
@@ -104,13 +136,17 @@
       f.hsw = { o: [0, 0, 0], v: [0, 0, 0] }; f.hsw2 = null; f._hpos = null;
       if (key === 'today') {
         f._hairPost = null; for (const m of f._beads || []) f.dress.remove(m); f._beads = [];
+        if (S.scalp) f.hairM.material.uniforms.uScalp.value.copy(S.scalp);
         f.hairM.geometry = S.cap; f.hairC = S.hairC; f.clumpM.geometry = S.hairC.geo; f.hairStyle = S.style; f.tieM = S.tie;
         if (S.tie) S.tie.visible = true;
         for (const r of S.ropes) { r.ra.mesh.visible = true; r.ok = false; f.ropes.push(r); }
         return this.cost(f);
       }
       const cut = CUT[hero][key], cp = CAP[cut.cap];
-      f.hairM.geometry = hairGeometry(R, cp[0], cp[1], sk);
+      f.hairM.geometry = cut.fit ? fitCap(R, cp[0], cp[1], sk) : hairGeometry(R, cp[0], cp[1], sk);
+      // (the cap's roots fade to uScalp, set to the skin tone; since FB-994 (2026-10-19) the head is drawn in the suit's colour, so the refit
+      // fades them to the head's own: a tan line along the hairline otherwise)
+      const U = f.hairM.material.uniforms; if (U.uScalp) { if (!S.scalp) S.scalp = U.uScalp.value.clone(); U.uScalp.value.copy(cut.fit ? f.mHead.uniforms.uAlbedo.value : S.scalp); }
       f.hairC = clumpHair(R, cut.clumps, sk); f.clumpM.geometry = f.hairC.geo;
       if (S.tie) S.tie.visible = false; f.tieM = null; f.hairStyle = { tie: cut.tie || [0.95, 0.5], strands: cut.strands || [] };
       if (cut.tie) { const [a, b] = cut.tieR || [0.018, 0.007], m = new THREE.Mesh(new THREE.TorusGeometry(a, b, 6, 12), f.mSuit || f.mHair); m.frustumCulled = false; f.dress.add(m); f.tieM = m; }
