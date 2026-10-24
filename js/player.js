@@ -670,7 +670,7 @@ const Player = {
     const pickFrom = (arr) => { this.parryVar = quick ? ((this.parryVar || 0) + 1) % arr.length : randi(0, arr.length - 1); return arr[this.parryVar]; };
     if (cls === 'heavy' && this.onGround && this.state === 'free') {
       const c = this.def.heavyParry ? this.def.heavyParry(this, dy, s) : dy > 0.3 ? A.parryRoof : dy < -0.35 ? A.parryGround : pick([A.parryHeavy, A.parryHeavy, A.parryRoof, A.parryGround]); // (a hero's own: Clyde's arm, knee, elbow and sole)
-      const push = c.push || (c === A.parryHeavy ? 9 : 6);
+      const push = c.push ?? (c === A.parryHeavy ? 9 : 6); this.shoveT = c.shoveT ?? 0.43; this.strainDur = c.strainDur ?? 0.6; // (a clip's own: the films' Sink holds its ground at push 0 and the Catch holds longer, clyde.js FILM)
       this.state = 'strain'; this.stateT = 0; this.vx = bx * push; this.vz = bz * push;
       this.anim.play(c, 1);
     } else if (cls === 'bullet') this.anim.playOverlay((this.def.flick && this.def.flick(this, this.parrySide, s)) || A.parryFlicks[this.parrySide]); // only the wrist moves (Clyde: his open hand)
@@ -708,15 +708,15 @@ const Player = {
       if (chance(dt * 70) && !this.def.strain) { const m = rand(0.3, 0.8); FX.spark(lerp(J.haR.x, J.tip.x, m), lerp(J.haR.y, J.tip.y, m), lerp(J.haR.z, J.tip.z, m), rand(-5, 5), rand(-2, 5), rand(-5, 5), { color: pick(['#fff', COL.gold, COL.cyan]), life: 0.18 }); }
       Cam.trauma = Math.max(Cam.trauma, 0.22);
     }
-    if (this.def.strain) this.def.strain(this, t, dt); // a hero's own shove (Clyde's through the limb that took it)
+    if (this.def.strain) { this.def.strain(this, t, dt); if (this.state !== 'strain') return; } // a hero's own shove (Clyde's through the limb that took it; the films' hold ends on a press and frees him in there)
     else if (t >= 0.43 && !this.shoved) {
       this.shoved = true;
       FX.burst(J.tip.x, J.tip.y, J.tip.z, 18, { dir: [Math.sin(this.yaw), 0.2, Math.cos(this.yaw)], spread: 1, speed: [4, 10], colors: ['#fff', COL.gold], life: [0.1, 0.3] });
       FX.ring(J.tip.x, J.tip.y, J.tip.z, 0.05, 0.9, { color: '#fff', life: 0.2, thick: 0.1 });
       Cam.kickDir(Math.sin(this.yaw), 0, Math.cos(this.yaw), 1); Sound.say('strainShove');
     }
-    if (t < 0.43) this.shoved = false;
-    if (t > 0.6) { this.state = 'free'; this.shoved = false; }
+    if (t < (this.shoveT || 0.43)) this.shoved = false;
+    if (t > (this.strainDur || 0.6)) { this.state = 'free'; this.shoved = false; }
   },
   onBlock(s, dmg, heavy) {
     this.hp -= dmg; this.guardShake = heavy ? 1 : 0.4;

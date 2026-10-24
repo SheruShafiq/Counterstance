@@ -4,6 +4,23 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Clyde's parries from the films (2026-10-24; CS-222, FB-1035)
+
+On localhost only: pause → **Try options → Clyde → His parries: From the films** (Today's is the default; Varied is B). The limb is picked as
+Varied picks it; three shapes wrap it, the films' (docs/PITCH_clyde_parries_2026-10-22.md, the frames beside his sticks in
+dev/refs/combat-gods/ours/2026-10-24_built_*.png): **the Trap**, a light or medium blow on the hand or the forearm with his body held still as the
+hand crosses, the after-pose held a beat; **the Sink**, a heavy check held a level lower on the spot instead of skidding back half a metre, to
+the knee only against a boss's or an elite's heaviest; **the Catch**, a duelist's or the herald's heavy caught between his open hand and the
+gun's barrel in front of his face and held, the boss's blade dead still, until you press anything (then the shove, and you are free). No dim
+on his blocks (your word), the ring at the contact stays; the sound is Varied's, the Catch with one accent of its own at the same loudness.
+**Checked by script:** every case at 0.7 m from four sides, whole and from the play camera, at the stop and at the after-pose
+(dev/scenarios/clyde-parry-gate.js, opt C); an arcade fight at wave 5 (a duelist, two catches) and wave 10 (the brute boss: the knee rung)
+with the play camera on each parry (dev/scenarios/clyde-limbs.js --arg shots=1); the x-rays of the seven new clips; clip-lint clean; the
+Catch's accent −9.8 LUFS, the arm's −9.8. **Not checked:** by eye in play; on your iPhone; in co-op over a link.
+- [ ] **Light:** a dancer's flurry planted: does the still body with the hand crossing read as effortless, or as stiff?
+- [ ] **Heavy:** a brute's blows: does sinking on the spot read as weight taken, not as losing? Is the shove enough to feel it end?
+- [ ] **Boss:** the duelist at wave 5: the catch, the hold, and pressing out of it: is the hold yours, and is a held catch cool or a stall?
+
 ## Clyde's parries, varied and heavy (2026-10-21; CS-222, FB-1019)
 
 On localhost only: pause → **Try options → Clyde → His parries: Varied and heavy** (Today's is the default). The limb comes from the blow and how

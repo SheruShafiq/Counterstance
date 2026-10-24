@@ -210,7 +210,7 @@ const Combat = {
       Sound.streakVoid();
     }
     Player.onParry(s, heavy, cls);
-    if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy });
+    if (s.onParry) s.onParry({ manual: !carried, auto: carried, heavy, caught: !!s.caught }); // (caught: Clyde's Catch holds a boss's weapon still, enemies.js)
     Deflect.fx(s, cls); // the look and sound of the answer, by what was answered (deflect.js)
     if (Game.mode === 'playground' && Game.pgStation === 9) Dojo.report(cls, s, carried);
     this.tierPerks(s);

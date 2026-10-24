@@ -787,7 +787,7 @@ const Sound = (() => {
     const f0 = 2040 * (0.94 + Math.random() * 0.12) * Math.pow(2, Math.min(tier, 7) / 12); // deeper streaks ring brighter
     const L = 1.6; // sits the parry where the old one sat in this mix (~-3.5 dBFS peak)
     // (Clyde's "Varied and heavy", FB-1019: his limb leads, so the ring goes under it: lower, shorter, quieter, the signature kept, rule 3)
-    const br = body && typeof Variant !== 'undefined' && Variant.is('cParry', 'B'), rF = br ? BR_RING.f : 1, rL = br ? BR_RING.len : 1, rA = br ? BR_RING.amp : 1;
+    const br = body && typeof Variant !== 'undefined' && (Variant.is('cParry', 'B') || Variant.is('cParry', 'C')), rF = br ? BR_RING.f : 1, rL = br ? BR_RING.len : 1, rA = br ? BR_RING.amp : 1;
     lastRing = steelRing(t, f0 * rF, 0.62 * L * rA, d, (heavy ? 1.2 : 1) * rL);
     // the instant of contact
     noise({ t, a: 0.0012, d: 0.055, gain: 0.47 * L * rA, dest: d, filter: 'bandpass', f: br ? 2600 : 4300, q: 0.85, verbAmt: 0.66 });
@@ -814,7 +814,7 @@ const Sound = (() => {
     hush(0.045);
     const t = now() + 0.05, d = out('sfx', pan * 0.6);
     parry({ pan, weight: 'heavy', tier, at: t, body });
-    const br = body && typeof Variant !== 'undefined' && Variant.is('cParry', 'B');
+    const br = body && typeof Variant !== 'undefined' && (Variant.is('cParry', 'B') || Variant.is('cParry', 'C'));
     steelRing(t, 700 * (0.95 + Math.random() * 0.1), br ? 0.2 : 0.35, d, br ? 0.7 : 1.4); // a lower, longer bell under it (his, shorter)
     slam({ t, size: 0.55, dest: d });
   }
@@ -2319,8 +2319,9 @@ const Sound = (() => {
     knee: [1.2, 1, 52, 0.3, 0.95, 640, 0.07, 0.7, 0.75, 0.55], kneeUp: [1.2, 1, 52, 0.3, 0.95, 640, 0.07, 0.7, 0.75, 0.55],
     kick: [1, 0.9, 46, 0.34, 1, 520, 0.06, 0.6, 0.7, 0.45], kickOff: [1, 0.9, 46, 0.34, 1, 520, 0.06, 0.6, 0.7, 0.45], sole: [1, 0.9, 46, 0.34, 1, 520, 0.06, 0.6, 0.7, 0.45],
     arm: [1.1, 1, 44, 0.42, 0.95, 480, 0.1, 0.75, 0.62, 0.55], bigkick: [1, 0.9, 42, 0.44, 1, 460, 0.1, 0.7, 0.6, 0.55],
+    catch: [1.3, 1, 48, 0.38, 0.9, 560, 0.09, 0.7, 0.62, 0.5], // the Catch (FB-1035): a boss's blade stopped dead in both hands, the whole body behind it
   };
-  const KNOCK = { chop: 1500, fist: 950, bar: 1000, elbow: 1250, elbowDn: 1250, knee: 800, kneeUp: 800, kick: 720, kickOff: 720, sole: 720, arm: 760, bigkick: 700 }, KNOCK_G = 4, KNOCK_K = { elbow: 1.25, elbowDn: 1.25, fist: 1.4, bar: 1.4, arm: 1.4, knee: 1.7, kneeUp: 1.7, kick: 2.2, kickOff: 2.2, sole: 2.2, bigkick: 1.7 }; // (the legs' thump is the biggest, and the most a phone drops)
+  const KNOCK = { chop: 1500, fist: 950, bar: 1000, elbow: 1250, elbowDn: 1250, knee: 800, kneeUp: 800, kick: 720, kickOff: 720, sole: 720, arm: 760, bigkick: 700, catch: 720 }, KNOCK_G = 4, KNOCK_K = { elbow: 1.25, elbowDn: 1.25, fist: 1.4, bar: 1.4, arm: 1.4, knee: 1.7, kneeUp: 1.7, kick: 2.2, kickOff: 2.2, sole: 2.2, bigkick: 1.7, catch: 1.6 }; // (the legs' thump is the biggest, and the most a phone drops)
   function pBrute(o = {}) {
     const R = BRUTE[o.limb] || BRUTE.bar, k = o.k || 0, t = now() + (o.at || 0), lim = o.limb, B = bus2((o.pan || 0) * 0.6, { drive: 3 + k, space: 0.1 + 0.15 * k, world: k > 0.7 });
     snap({ t, gain: R[0], dest: B, bright: R[1] + (lim === 'chop' ? 0.12 * ((o.n || 0) % 4) : 0) });
@@ -2333,7 +2334,8 @@ const Sound = (() => {
     tone({ type: 'triangle', f: kf * 0.42, f2: kf * 0.26, t, a: 0.001, d: 0.24, gain: kg * 0.35, dest: M }); noise({ buf: brown, t, d: 0.22, gain: kg * 0.8, dest: M, filter: 'bandpass', f: kf * 0.4, q: 0.9 });
     if (lim === 'chop') noise({ t, a: 0.0003, d: 0.025, gain: 0.8, dest: B, filter: 'highpass', f: 3000, q: 0.7 }); // the skin's slap on top
     if (lim === 'elbow' || lim === 'elbowDn') crunch({ t: t + 0.009, f: 640, d: 0.035, gain: 0.6, dest: B }); // the second crunch: the blade bitten down
-    if (lim === 'fist' || lim === 'bar' || lim === 'arm') noise({ buf: brown, t, d: 0.1, gain: 0.6, dest: B, filter: 'lowpass', f: 420 }); // the meat behind the bone
+    if (lim === 'fist' || lim === 'bar' || lim === 'arm' || lim === 'catch') noise({ buf: brown, t, d: 0.1, gain: 0.6, dest: B, filter: 'lowpass', f: 420 }); // the meat behind the bone
+    if (lim === 'catch') { crunch({ t: t + 0.006, f: 460, d: 0.14, gain: 0.55, dest: B }); noise({ buf: brown, t: t + 0.02, d: 0.32, gain: 0.45, dest: B, filter: 'lowpass', f: 260 }); } // the Catch's one accent: the blade bitten and held, a longer low rumble under the clamp
     if (['kick', 'kickOff', 'sole', 'bigkick', 'knee', 'kneeUp'].includes(lim)) { sub({ f: 88, f2: 34, t, d: 0.22 + 0.2 * k, gain: 0.45, dest: B }); scuff({ t: t + 0.01, gain: 0.3, dest: B }); }
     if (k > 0) sub({ f: 100, f2: 30, t, d: 0.25 + 0.35 * k, gain: 0.3 + 0.35 * k, dest: B });
     if (k > 0.7) { grit({ t: t + 0.03, d: 0.35, n: 12, f: 2200, q: 2.5, gain: 0.1, dest: B, settle: false }); crunch({ t: t + 0.012, f: 400, d: 0.12, gain: 0.5, dest: B }); }

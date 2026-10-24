@@ -416,6 +416,7 @@ class Enemy {
     // and damage comes from attacks and Counters. The prototype's recoil chip is gone.
     this.hitFlash = 0.2;
     this.posture += info.heavy ? 2 : 1;
+    if (info.caught && !(this.posture >= this.postureMax && !more)) { this.freezeFor(0.58); this.vx = this.vz = 0; return; } // the Catch (Clyde, "C, from the films", FB-1035): the weapon held dead still in his hands through the hold (R 4:44, 14 frames), no stagger; his shove rocks it after
     // mid-string the string doesn't stop — the blow just rebounds and the next one comes
     if (more && !info.heavy) { this.vx -= Math.sin(this.yaw) * 1.2; this.vz -= Math.cos(this.yaw) * 1.2; return; }
     if (this.posture >= this.postureMax && !more) { this.breakPosture(false); return; }
