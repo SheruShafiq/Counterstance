@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-24 (chat): `npm run dev -- 8771` looped on the busy-port hint
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1031 | the terminal paste: `npm run dev` → "Port 8770 is busy (another session's server?): try npm run dev -- 8771"; `npm run dev -- 8771` → the same line again | **built**: npm appends the number after the script's own 8770 and `dev/serve.mjs` took the FIRST, so the appended one never won; the last number wins now (one number unchanged, the busy hint true), pinned by `dev/hook-tests/serve-port.mjs`, the check "serve port" |
+
 ## 2026-10-21 (chat, through HQ): the hair beside the new faces (CS-208)
 
 | # | Feedback | Status |

@@ -2,14 +2,15 @@
 // macOS won't let read ~/Documents ("Operation not permitted"), so the pane fell back to the deployed site; the user: "Test it local my
 // guy". Same behaviour: nothing cached (a stale js/*.js mixed with a fresh one fails in confusing ways), POST /shot?name=x with a data URL
 // writes dev/shots/x.png (dev/harness.js __shot), /lab opens the game with the Lab panel.
-//   node dev/serve.mjs [port] [--open]     (.claude/launch.json: "counterstance-node"; `npm run dev` = port 8770 + opens the browser)
+//   node dev/serve.mjs [port] [--open]     (.claude/launch.json: "counterstance-node"; `npm run dev` = port 8770 + opens the browser;
+//   `npm run dev -- 8771` for another port: npm appends it after the script's own 8770, the last number wins, 2026-10-24)
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SHOTS = path.join(ROOT, 'dev', 'shots'), PORT = +(process.argv.slice(2).find((a) => /^\d+$/.test(a)) || 8765);
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'), SHOTS = path.join(ROOT, 'dev', 'shots'), PORT = +(process.argv.slice(2).findLast((a) => /^\d+$/.test(a)) || 8765);
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.webmanifest': 'application/manifest+json', '.wav': 'audio/wav', '.mp3': 'audio/mpeg', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 const LAB_TAG = '<script type="module" src="/dev/lab/lab.js"></script>';
 fs.mkdirSync(SHOTS, { recursive: true });

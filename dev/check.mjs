@@ -184,6 +184,11 @@ try {
 { let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'resync.mjs')], { stdio: 'pipe', timeout: 120000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
   say(!fail, 'resync', fail ? `${fail} · node dev/hook-tests/resync.mjs` : "origin's changes merged into uncommitted edits; a clash marked and refused by safe-commit; untouched files left alone"); }
 
+// 3b9. serve.mjs's port pick (dev/hook-tests/serve-port.mjs, 2026-10-24): `npm run dev -- 8771` appended the number after the
+// script's own 8770 and the first won, so the busy-port hint it printed could never work; the last number wins now.
+{ let fail = ''; try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'hook-tests', 'serve-port.mjs')], { stdio: 'pipe', timeout: 120000 }); } catch (e) { fail = String(e.stdout || e.message).trim().split('\n').pop(); }
+  say(!fail, 'serve port', fail ? `${fail} · node dev/hook-tests/serve-port.mjs` : "npm's appended number wins; one number is the port; the busy hint is true"); }
+
 // 3c. the feedback ledger: every line of TEST_FEEDBACK.md is in docs/FEEDBACK.md with where it went (dev/tools/feedback.mjs)
 try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.mjs')], { stdio: 'pipe' }); say(true, 'feedback', 'every line in docs/FEEDBACK.md'); }
 catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
