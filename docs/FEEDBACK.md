@@ -9,6 +9,9 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 | # | Feedback | Status |
 |---|---|---|
 | FB-1031 | the terminal paste: `npm run dev` → "Port 8770 is busy (another session's server?): try npm run dev -- 8771"; `npm run dev -- 8771` → the same line again | **built**: npm appends the number after the script's own 8770 and `dev/serve.mjs` took the FIRST, so the appended one never won; the last number wins now (one number unchanged, the busy hint true), pinned by `dev/hook-tests/serve-port.mjs`, the check "serve port" |
+| FB-1032 | "Vee's scarf length, size an width is great, could do with some emission. Neon bar lights like?" | **approved shape; building** (CS-208): the ribbon as Codex has it now is the shape; its material becomes a neon tube: a rose emission with a soft halo, constant, measured against the blade's and the eyes' whites so it stays the one bright thing that moves; Codex, dress.js |
+| FB-1033 | "For some reason today she's not as broken, she looks fine, ish? Her wall run and max speed sprint look funny again. With all due honesty... somehow the first ever pass we did, the original max speed sprint still looks the best... nor movement improvements passes we have done since than have helped." | **recovering** (CS-238): no more blind passes; the Vee session renders the same sprint cycle and the wall run from every version in git since 2026-10-08 on one sheet, dated, so the user points at the one they mean; that version is restored exactly as the max-speed sprint (an option beside today's, then the loser goes) and protected by the pose golden |
+| FB-1034 | "Those were test replays with Clyde, they don't mean much and can be removed." | **done**: the two moments of 2026-10-22 removed from disk |
 
 ## 2026-10-21 (chat, through HQ): the hair beside the new faces (CS-208)
 
