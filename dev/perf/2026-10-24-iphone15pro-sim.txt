@@ -1,0 +1,9 @@
+== perf report 2026-10-24T22:36:43.514Z
+build: r790 af501b2
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 2 enemies alive · 149 draw calls · 63k triangles
+frame: 44 fps · p50 17.0 ms · p95 36.6 ms · p99 61.5 ms · worst 1045.7 ms · 1332 frames over 30.1 s · 30 over 50 ms · display ~74 Hz
+load: 25.9 30.5 37.2 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)

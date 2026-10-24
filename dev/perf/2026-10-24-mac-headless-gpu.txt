@@ -1,0 +1,9 @@
+== perf report 2026-10-24T22:43:17.939Z
+build: r792 70258fa
+device: mac-headless-gpu
+gpu: ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+browser: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/153.0.8010.12 Safari/537.36
+graphics: HIGH · render 1470x956 (pixel ratio 1.00) · fpsCap 0
+scene: arcade wave 5 · vee · 1 enemies alive · 183 draw calls · 64k triangles
+frame: 149 fps · p50 6.6 ms · p95 9.4 ms · p99 12.4 ms · worst 59.9 ms · 1800 frames over 12.1 s · 2 over 50 ms · bot, hand-timed CPU+GPU (gl.finish)
+load: 48.7 37.5 36.8 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)

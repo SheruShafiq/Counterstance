@@ -7,6 +7,7 @@
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -41,6 +42,10 @@ http.createServer((req, res) => {
   if (req.method === 'POST' && url.pathname === '/moment') { // a moment saved from the game on localhost (js/replay.js, CS-232): straight into dev/moments/
     const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => { const dir = path.join(ROOT, 'dev', 'moments'); fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, path.basename(url.searchParams.get('name') || 'cs-moment') + '.json'), Buffer.concat(ch)); res.end('ok'); }); return;
+  }
+  if (req.method === 'POST' && url.pathname === '/perf') { // the F3 overlay's report (js/hud.js Perf.copy, CS-139): appended to dev/perf/<date>-<device>.txt, which the digest reads
+    const ch = []; req.on('data', (c) => ch.push(c)); req.on('end', () => { const body = Buffer.concat(ch).toString().slice(0, 20000), dev = (body.match(/^device: (.+)$/m) || [, 'unknown'])[1].replace(/[^\w.@-]+/g, '-'), dir = path.join(ROOT, 'dev', 'perf'); fs.mkdirSync(dir, { recursive: true });
+      fs.appendFileSync(path.join(dir, `${new Date().toISOString().slice(0, 10)}-${dev}.txt`), (body.endsWith('\n') ? body : body + '\n') + `load: ${os.loadavg().map((v) => v.toFixed(1)).join(' ')} (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)\n`); res.end('ok'); }); return;
   }
   if (req.method === 'GET' && url.pathname === '/moments') { // the moments saved here, newest first, for the game's own list (js/theatre.js: Pause → Watch a moment)
     const dir = path.join(ROOT, 'dev', 'moments'), out = [];

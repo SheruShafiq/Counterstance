@@ -25,6 +25,10 @@ if (dirty.length) L.push(`uncommitted here (maybe another agent's work: don't sw
 const loose = git('ls-files', '--others', '--exclude-standard', '--', 'dev/refs', 'docs', 'dev/trailer/out', 'dev/music/out').split('\n').filter(Boolean);
 if (loose.length) L.push(`${loose.length} reference(s) or note(s) on this machine not in the repo: node dev/tools/preserve.mjs (--dry to look; AGENTS §1.6)`);
 try { const j = JSON.parse(read('dev/shots/check.json')), r = j.results || []; L.push(`last check on this machine: ${j.at.slice(0, 16).replace('T', ' ')} · ${r.filter((x) => x.ok === true).length} pass, ${r.filter((x) => x.ok === 'warn').length} warn, ${r.filter((x) => x.ok === false).length} fail${r.filter((x) => x.ok !== true).map((x) => ` · ${x.ok === false ? 'FAIL' : 'warn'} ${x.name}`).join('')}`); } catch (e) { L.push('last check: none on this machine (node dev/check.mjs)'); }
+// the newest frame line per device from dev/perf (CS-139: a number per build; the F3 overlay's report, js/hud.js Perf.report)
+try { const dir = path.join(ROOT, 'dev', 'perf'), by = {};
+  for (const f of fs.readdirSync(dir).filter((x) => x.endsWith('.txt')).sort()) for (const r of fs.readFileSync(path.join(dir, f), 'utf8').split('== perf report ').slice(1)) { const g = (k) => (r.match(new RegExp(`^${k}: (.*)$`, 'm')) || [, ''])[1], at = r.slice(0, 16); if (!by[g('device')] || at >= by[g('device')].at) by[g('device')] = { at, build: g('build'), gfx: g('graphics').split(' ·')[0], frame: g('frame'), load: g('load').split(' ')[0], scene: g('scene').split(' ·').slice(0, 2).join(' ·') }; }
+  const ds = Object.entries(by); if (ds.length) L.push('frames (dev/perf, newest per device):', ...ds.map(([d, v]) => `  ${d} · ${v.at.replace('T', ' ')} · ${v.build} · ${v.gfx} · ${v.scene} · ${v.frame} · Mac load ${v.load}`)); } catch (e) { /* no reports yet */ }
 const settle = B.match(/^\*\*Still to be settled\*\*.*$/m); if (settle) L.push(clean(settle[0], 400));
 const inProg = cards(section(3)); L.push(`\n## In progress (${inProg.length})`, ...inProg);
 const needs = cards(section(1), 90); L.push(`\n## Waiting on the user (${needs.length})`, ...needs);

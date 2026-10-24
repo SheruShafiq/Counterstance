@@ -4,6 +4,10 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Your iPhone's frame number (2026-10-25; CS-139)
+
+On the phone (the live site or localhost): play an Arcade fight to wave 5, **F3** (Settings → HUD → Performance readout), let it run 30 s, then **tap the readout** and paste anywhere (Notes, Messages): that is the report (build, Graphics preset, fps, p50 / p95 / p99). Send it back; I file it in dev/perf. On a Mac, F4 does the same. Measured so far: the iPhone 15 Pro simulator and the Mac, , the digest's "frames" lines.
+
 ## The bowstring (2026-10-24; CS-020)
 
 Localhost Playground, with enemies near so the fight music is playing: hold **E** with the Weight. A string you have not heard climbs for as long as you hold (it never arrives) and the band ducks; let go and it lands on the very frame of the Counter; get hit out of the charge and it falls. Settings → Sound → The bowstring turns it off. Audition first: dev/refs/music/takes/bowstring-over-the-fight.mp3. In co-op the partner's charge is a second string a fifth up.

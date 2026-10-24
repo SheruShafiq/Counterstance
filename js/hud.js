@@ -14,10 +14,13 @@ const store = {
 // interval between frames (Game.dtRaw), not the simulation's clamped one: a 300 ms stall reads as 300 ms (2026-10-12), and stalls past 50 ms are counted.
 const Perf = {
   ms: new Float32Array(240), n: 0, i: 0, calls: 0, tris: 0, steps: 0,
+  rec: new Float32Array(8192), recN: 0, recI: 0, box: null, note: '', // rec: the last 8192 frames, for the 30 s report (CS-139)
   get on() { return !!Settings.get('perfHud'); },
   begin() { if (!this.on || !R.renderer) return; R.renderer.info.autoReset = false; R.renderer.info.reset(); },
   end(dtReal) {
+    PerfBot.tick(dtReal);
     if (!this.on) { if (R.renderer && !R.renderer.info.autoReset) R.renderer.info.autoReset = true; return; }
+    this.rec[this.recI] = dtReal * 1000; this.recI = (this.recI + 1) % this.rec.length; this.recN = Math.min(this.rec.length, this.recN + 1);
     this.ms[this.i] = dtReal * 1000; this.i = (this.i + 1) % this.ms.length; this.n = Math.min(this.ms.length, this.n + 1);
     const inf = R.renderer.info; this.calls = inf.render.calls; this.tris = inf.render.triangles;
   },
@@ -36,11 +39,49 @@ const Perf = {
     // the sound's own health (CS-183): cached sounds ready, the mix put back, the clock restarted, the master rebuilt
     if (ac) { const b = Sound.bakeStats(); lines.push(`sound ${b.ready} cached (${b.mb} MB)${b.queued ? ' · ' + b.queued + ' baking' : ''} · restores ${Sound.restores} · stalls ${Sound.stalls} · heals ${Sound.heals}`); }
     if (typeof Stutter !== 'undefined') lines.push(Stutter.line()); // every long frame kept with its cause (stutter.js, CS-232)
-    lines.push(`build ${buildId()}`); // which code this is (util.js buildId; a reviewer, 2026-10-12: the title showed a hash from weeks ago)
+    lines.push(`build ${buildId()} · tap here or F4: copy report${this.note ? ' · ' + this.note : ''}`); // which code this is (util.js buildId; a reviewer, 2026-10-12: the title showed a hash from weeks ago)
     ctx.save(); ctx.textAlign = 'left'; ctx.font = `${txs(11, s)}px ${FONT.mono}`;
-    const x = 12 * s, y0 = 16 * s, lh = 15 * s; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
+    const x = 12 * s, y0 = 16 * s, lh = 15 * s; this.box = [x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s]; ctx.fillStyle = 'rgba(0,0,0,0.6)'; ctx.fillRect(x - 6 * s, y0 - 12 * s, 360 * s, lh * lines.length + 8 * s);
     lines.forEach((l, i) => { ctx.fillStyle = i === 0 ? (p95 > 17 ? '#ff8a5a' : p95 > 9 ? '#ffd27a' : '#9fffc8') : '#e8e0d8'; ctx.fillText(l, x, y0 + i * lh); });
     ctx.restore();
+  },
+};
+// The report (CS-139: "every build has a phone frame number"): one compact text, the last 30 s of frames (p50 / p95 / p99), the build, the
+// device and the Graphics preset. F4 or a tap on the overlay copies it; on a dev host it is also POSTed to the dev server (dev/serve.mjs
+// /perf), which files it in dev/perf/<date>-<device>.txt; node dev/tools/digest.mjs prints the latest line per device.
+Perf.report = function () {
+  const n = this.recN, a = []; let t = 0;
+  for (let k = 1; k <= n && t < 30000; k++) { const v = this.rec[(this.recI - k + this.rec.length) % this.rec.length]; a.push(v); t += v; }
+  const sorted = a.slice().sort((x, y) => x - y), q = (f) => sorted.length ? sorted[Math.min(sorted.length - 1, Math.floor(sorted.length * f))] : 0, avg = a.length ? t / a.length : 0;
+  const g = R.renderer.getContext(), dbg = g.getExtension('WEBGL_debug_renderer_info'), gpu = dbg ? g.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : '?', pr = R.renderer.getPixelRatio();
+  const dev = (new URLSearchParams(location.search).get('device') || `${typeof Touch !== 'undefined' && Touch.on ? 'phone' : 'desktop'}-${screen.width}x${screen.height}@${devicePixelRatio}`).replace(/[^\w.@-]+/g, '-');
+  const alive = typeof Enemies !== 'undefined' ? Enemies.list.filter((e) => e.alive).length : 0, f1 = (v) => v.toFixed(1);
+  return [`== perf report ${new Date().toISOString()}`, `build: ${buildId()}`, `device: ${dev}`, `gpu: ${gpu}`, `browser: ${navigator.userAgent}`,
+    `graphics: ${['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][Settings.get('gfxPreset')] || '?'} · render ${R.renderer.domElement.width}x${R.renderer.domElement.height} (pixel ratio ${pr.toFixed(2)}${Settings.get('dynRes') ? ', dynamic' : ''}) · fpsCap ${Settings.get('fpsCap')}`,
+    `scene: ${Game.mode} wave ${Game.wave} · ${Player.hero}${Time.coop ? ' co-op' : ''} · ${alive} enemies alive · ${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
+    `frame: ${(1000 / avg).toFixed(0)} fps · p50 ${f1(q(0.5))} ms · p95 ${f1(q(0.95))} ms · p99 ${f1(q(0.99))} ms · worst ${f1(sorted[sorted.length - 1] || 0)} ms · ${a.length} frames over ${(t / 1000).toFixed(1)} s · ${a.filter((v) => v > 50).length} over 50 ms · display ~${Math.round(1000 / Math.max(1, q(0.05)))} Hz`].join('\n') + '\n';
+};
+Perf.copy = function () {
+  const txt = this.report(); let ok = false;
+  try { navigator.clipboard.writeText(txt).catch(() => {}); ok = true; } catch (e) { /* no clipboard API: the fallback below */ }
+  if (!ok) try { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); ok = true; } catch (e) { /* the POST may still land */ }
+  if (DEV_HOST) fetch('/perf', { method: 'POST', body: txt }).then((r) => { this.note = r.ok ? 'sent to dev/perf' : ''; }).catch(() => {});
+  this.note = ok ? 'copied' : 'copy failed'; setTimeout(() => { this.note = ''; }, 3000); return txt;
+};
+addEventListener('keydown', (e) => { if (e.code === 'F4' && Perf.on) { e.preventDefault(); Perf.copy(); } });
+addEventListener('pointerdown', (e) => { const b = Perf.box; if (!Perf.on || !b || !hudCanvas) return; const r = hudCanvas.getBoundingClientRect(), px = (e.clientX - r.left) * hudCanvas.width / r.width, py = (e.clientY - r.top) * hudCanvas.height / r.height; if (px >= b[0] && px <= b[0] + b[2] && py >= b[1] && py <= b[1] + b[3]) Perf.copy(); }, true);
+// The unattended run (localhost only; the simulator has no hands): ?perf=auto turns the readout on, plays the fight (never dies, closes on the
+// nearest enemy, attacks) and, 35 s in (5 s to settle, then the report's 30), copies and POSTs the report. Not the game: a measuring bot.
+const PerfBot = {
+  t: 0, done: false,
+  tick(dt) {
+    if (!DEV_HOST || this.done || !/[?&]perf=auto\b/.test(location.search) || Game.state !== 'play') return;
+    if (!this.t) Settings.set('perfHud', true); this.t += dt; const P = Player, K = Input.keys, ks = ['KeyW', 'KeyS'];
+    P.hp = P.maxHp; let b = null, bd = 1e9;
+    for (const e of Enemies.list) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; b = e; } }
+    ks.forEach((k) => K.delete(k)); if (b) { Cam.yaw = Math.atan2(b.x - P.x, b.z - P.z) + Math.PI; const near = P.hero === 'vee' ? 2.2 : 7; if (bd > near) K.add('KeyW'); else if (P.hero !== 'vee' && bd < 4) K.add('KeyS'); if (bd < (P.hero === 'vee' ? 3.5 : 16) && (this.cd = (this.cd || 0) - dt) <= 0) { Input.press('attack'); this.cd = P.hero === 'vee' ? 0.28 : 0.2; } }
+    if (!this.settled && this.t > 5) { this.settled = true; Perf.recN = 0; } // (the load's stalls and the first shaders are not the fight's frames)
+    if (this.t > 35) { this.done = true; ks.forEach((k) => K.delete(k)); document.title = 'PERF DONE'; Perf.copy(); }
   },
 };
 addEventListener('keydown', (e) => { if (e.code === 'F3') { e.preventDefault(); Settings.set('perfHud', !Settings.get('perfHud')); } });
