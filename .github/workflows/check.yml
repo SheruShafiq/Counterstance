@@ -6,6 +6,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      only:
+        description: 'run only these checks (--only a,b), to debug one'
+        required: false
+        default: ''
 concurrency:
   group: check-${{ github.ref }}-${{ github.sha }}
   # only a pull request's older run is dropped: every commit on main keeps its own result (the deploy waits on it)
@@ -29,7 +34,9 @@ jobs:
       # run 40139352552: Chromium died mid-`moves` ("Target page, context or browser has been closed") on the runner's 64 MB /dev/shm
       - run: sudo mount -o remount,size=6G /dev/shm
       # --snapshot is how safe-commit runs it: a frozen copy of the committed tree
-      - run: node dev/check.mjs --snapshot
+      - run: node dev/check.mjs --snapshot ${{ inputs.only && format('--only {0}', inputs.only) || '' }}
+      - if: failure()
+        run: free -m; df -h /dev/shm /tmp; (sudo dmesg | grep -iE 'oom|killed process' | tail -5) || true
       - if: always()
         uses: actions/upload-artifact@v4
         with:
