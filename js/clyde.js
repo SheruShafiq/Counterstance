@@ -90,7 +90,8 @@ const Gun = {
   // curled at rest, flung open off a blast; the flourishes their own (the palm open for the barrel's taps)
   hands(P) {
     if (P !== Player) return; const G = P.gun, H = P.heavy, sp = Math.hypot(P.vx, P.vz); let l = 0.45;
-    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, catch: -1, bar: 1, arm: 1, elbow: 1, elbowDn: 1, fist: 1, kneeUp: 0.85, kickOff: 0.85, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85, bigkick: 0.85 }[P.limb] ?? 0.45;
+    if (P.limbT > 0) l = { chop: -1, flick: -1, slap: -0.9, palm: -1, bolt: -0.8, catch: 0.85, bar: 1, arm: 1, elbow: 1, elbowDn: 1, fist: 1, kneeUp: 0.85, kickOff: 0.85, knee: 0.85, sole: 0.85, kick: 0.85, stamp: 0.85, bigkick: 0.85 }[P.limb] ?? 0.45;
+    const fc = P.anim.clip; if (fc && fc.handAfter !== undefined && !P.anim.done && P.anim.clipT > FILM.trap.thruT) l = fc.handAfter; // the films' Trap (FB-1035): the fingers together through the hold, the knife-hand only at the stop
     else if (G && G.fl && G.fl.u > 0) l = G.fl.k === 'roll' ? (G.fl.u > 0.55 ? -0.6 : 0.5) : G.fl.k === 'neck' ? 0.35 : 0.6;
     else if (G && (P.time - (G.rackAt ?? -9) < 0.4 || G.rel > 0 || (H && P.time - (H.thumbAt ?? -9) < 0.2))) l = 0.8;
     else if (H && H.bl) l = 0.1;
@@ -798,7 +799,7 @@ A.cKickBig.push = 5; A.cArmCheck.push = 4; A.cCheckKnee.push = 7; A.cCheckElbow.
 //   the Catch (a boss's heavy; R 4:44): the weapon caught between the open left hand and the gun's barrel in front of his face and held
 //     while the sparks drift and the boss's weapon stays dead still (enemies.js, caught); the hold ends the instant he presses anything (rule 6)
 const FILM = {
-  trap: { stopT: 0.03, thruT: 0.075, afterT: 0.26, dur: 0.36, cYaw: 6, hy: -0.1 },
+  trap: { stopT: 0.03, thruT: 0.075, afterT: 0.26, dur: 0.36, cYaw: 6, hy: -0.1, hand: 0.2, after: { yL: [-0.24, -0.12], aL: [-80, 60], rL: [0.44, 0.52], eL: [10, 40] } }, // (after: the hand's band through the sweep and the hold: chest height, turned out to the attacker, never a wave at the head: HQ, 2026-10-24; hand: the fingers together once the chop has met, not the flat hand's spread)
   sink: { stopT: 0.04, holdT: 0.3, drop: [0.16, 0.38], sparks: 0.3, push: 0 },
   catch: { stopT: 0.04, holdT: 0.58, shoveT: 0.62, dur: 0.9, drop: [0.02, 0.3], sparks: 0.58, push: 0 },
 };
@@ -807,7 +808,8 @@ const sunk = (p, d) => { const q = copyPose(p); q.hy = p.hy - d; q.hz = 0; q.sq 
 // the guard after a hold, with the feet where the shove left them: with no push there is no skid to hide a foot sliding home (the feet
 // check: 48 to 63 cm of slide on today's checks reads as travel only while he is driven back); the next move places them again
 const settle = (prev) => { const q = copyPose(A.C_GUARD); for (const k of ['fRx', 'fRz', 'fLx', 'fLz', 'fRa', 'fLa', 'tR', 'tL']) q[k] = prev[k]; q.fRy = q.fLy = 0; return q; };
-const filmTrap = (src) => { const k = FILM.trap, H = src.keys[0].p, T = src.keys[src.keys.length - 2].p; return clip(k.dur, [K(k.stopT, still(H, k), 'snap', 0.5), K(k.thruT, still(T, k), 'outCubic'), K(k.afterT, still(T, k), 'inOutSine'), K(k.dur, A.C_GUARD, 'inOutSine', 0.4)]); };
+const trapAfter = (p, k) => { const q = still(p, k), a = k.after; q.yL = clamp(p.yL, a.yL[0], a.yL[1]); q.aL = clamp(p.aL, d2r(a.aL[0]), d2r(a.aL[1])); q.rL = clamp(p.rL, a.rL[0], a.rL[1]); q.eL = clamp(p.eL, d2r(a.eL[0]), d2r(a.eL[1])); return q; };
+const filmTrap = (src) => { const k = FILM.trap, H = src.keys[0].p, T = trapAfter(src.keys[src.keys.length - 2].p, k), c = clip(k.dur, [K(k.stopT, still(H, k), 'snap', 0.5), K(k.thruT, T, 'outCubic'), K(k.afterT, T, 'inOutSine'), K(k.dur, A.C_GUARD, 'inOutSine', 0.4)]); c.handAfter = k.hand; return c; };
 const filmSink = (src, level) => { const k = FILM.sink, S = src.keys[0].p, rest = src.keys.slice(2, -1), last = src.keys[src.keys.length - 1], c = clip(src.dur, [K(k.stopT, S, 'snap', 0.5), K(k.holdT, sunk(S, k.drop[level]), 'outCubic'), ...rest, K(last.t, settle(rest[rest.length - 1].p), last.e, last.chain)]); c.push = k.push; c.sparks = k.sparks; return c; };
 // the Catch: the left palm and the gun's barrel crossed in front of the face, the body low and still (the sketch of the pitch); the shove
 // is the palm driven forward and the gun back to the hip
