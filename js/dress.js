@@ -152,6 +152,24 @@ function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep 
   return m;
 }
 
+// FB-1026, 2026-10-24: a thin black ribbon, with a rose-to-white thread travelling through its tiny star pattern.
+// The body's marks scale its light; Motion effects at 0 stills it. Surface light only, out with the world on a parry.
+function ribbonPattern(m, ring = false) {
+  Object.assign(m.uniforms, { uRibbonT: { value: 0 }, uRibbonI: { value: 1 }, uRibbonRing: { value: ring ? 1 : 0 } });
+  m.vertexShader = 'varying vec2 vRibbonUV;\n' + m.vertexShader.replace('void main() {', 'void main() { vRibbonUV = uv;');
+  m.fragmentShader = 'varying vec2 vRibbonUV; uniform float uRibbonT, uRibbonI, uRibbonRing;\n' + m.fragmentShader.replace('gl_FragColor = vec4(col, uAlpha);', `
+      vec2 rp = vec2(vRibbonUV.x * 4.0, vRibbonUV.y * 92.0), cell = floor(rp);
+      float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), px = max(length(fwidth(rp)), 0.001);
+      float star = step(0.92, h) * (1.0 - smoothstep(0.10, 0.10 + px, length(fract(rp) - 0.5))) * min(1.0, 0.2 / px);
+      float ribbonEdge = abs(sin(vRibbonUV.x * 6.2831853)), ribbonAA = max(fwidth(ribbonEdge), 0.001);
+      float thread = 1.0 - smoothstep(0.035, 0.035 + ribbonAA, ribbonEdge);
+      float along = mix(vRibbonUV.y, vRibbonUV.x, uRibbonRing), wave = pow(max(0.0, 1.0 - abs(fract(along - uRibbonT) - 0.5) * 2.0), 10.0);
+      vec3 rose = mix(vec3(0.85, 0.035, 0.22), vec3(1.0, 0.86, 0.95), smoothstep(0.6, 1.0, wave));
+      col += rose * (thread * (0.16 + 0.8 * wave) + star * (0.24 + 0.45 * wave)) * uRibbonI * uLit;
+      gl_FragColor = vec4(col, uAlpha);`);
+  return m;
+}
+
 const _LV = [0, 0, 0], _XZ = [0, 0];
 // ── a lofted surface: rings of vertices, each placed by its own frame; normals from the grid (cheap, smooth, every frame) ──
 class Loft {
@@ -405,7 +423,7 @@ function sheetHead(R, H, box, hS) {
   g.userData.rad = rad; C.set(key, { pos: Float32Array.from(p.array), rad }); g.computeVertexNormals(); return g;
 }
 // 2026-10-19: the sheet eyes are light on the face, not flat lenses hovering over it. Reuse the face's triangles and offset 0.2 mm.
-// Keep a patch large enough for the existing distance/gaze cheats; only its shader moves, never its surface away from the skin.
+// Keep a patch large enough for the expressions and moving gaze; only its shader moves, never its surface away from the skin.
 function headEyePatch(head, cx, cy, hw, span, anchor) {
   const P = head.attributes.position, N = head.attributes.normal, ids = head.index.array, out = [], uv = [], norm = [], ix = [], used = new Map();
   const pad = hw * span * 1.8;
@@ -1780,13 +1798,13 @@ class HeroFigure extends Figure {
       P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.195, 0.205, 0.24, 0.25], v0: 0.195, v1: 0.25, offAt: (v) => v < 0.2 || v > 0.245 ? 0.012 : 0.017, drape: 0.3, dip, dipW: () => 1 }); // the waistband, a step proud
       // (each leg rises inside the fitted shell and comes out of it on the upper thigh, already wide)
       for (const sh of this.shells) this.dress.add(sh.mesh);
-      // FB-1008/1013, 2026-10-21: "I like the scarf"; "Rose". One flat tail, the pink read from the Rosé reference, no glow.
-      // Source and colour reading: dev/refs/scarf/2026-10-21-rose/README.md. Localhost until played; production keeps the neck ribbon.
-      const rose = DEV_HOST, scarf = rose ? T('#ff5fa6', { rimK: 0.35, keep: 0.5, side: THREE.DoubleSide }) : cloth;
-      if (rose) { scarf.uniforms.uSheen.value = HEAD_SHEEN * 0.45; scarf.uniforms.uRimMix = { value: 1 }; }
-      this.band = { rose, l: loft(rose ? 5 : 3, 30, scarf), f: rose ? [0.38, 0.43, 0.49, 0.55, 0.60] : [0.43, 0.49, 0.55], off: rose ? [0.001, 0.003, 0.002, 0.003, 0.001] : [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
+      // FB-1026: "I was very specific about it looking like a ribbon". The old width, one thin tail; light woven into black.
+      const rose = DEV_HOST, scarf = rose ? ribbonPattern(T('#07060c', { rimK: 0.25, side: THREE.DoubleSide }), true) : cloth;
+      const tail = rose ? ribbonPattern(T('#07060c', { rimK: 0.25, side: THREE.DoubleSide })) : cloth;
+      if (rose) for (const m of [scarf, tail]) m.uniforms.uSheen.value = HEAD_SHEEN * 0.45;
+      this.band = { rose, pattern: rose ? [scarf, tail] : null, l: loft(3, 30, scarf), f: [0.43, 0.49, 0.55], off: [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
       this.knotM = mesh(new THREE.SphereGeometry(1, 10, 8), scarf);
-      for (const [len, n, sd] of (rose ? [[0.68, 14, 1]] : [[0.42, 11, 1], [0.32, 9, -1]])) { const tube = loft(n, 6, scarf); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
+      for (const [len, n, sd] of (rose ? [[0.68, 14, 1]] : [[0.42, 11, 1], [0.32, 9, -1]])) { const tube = loft(n, 6, tail); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
       // (its back fuller near the top, so from the side it falls from the glutes' fullest, as fabric does, not into the fold under them)
       // (wrap, 2026-10-17, FB-973, the user: "You reckon Vee's pants might be the reason as to why her legs look so goofy?": the eye said yes, her
       // legs bare read as the runner the films draw, in the trousers a folded leg is a 26 cm block (dev/refs/eye/2026-10-17_trousers_on_off.png);
@@ -2077,9 +2095,10 @@ class HeroFigure extends Figure {
       const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.skin.b, VEE_HEAD.seat, f, B.rose))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
       for (let i = 0; i < B.f.length; i++) { const at = nc.at(nc.L * B.f[i]); limbFrame(at.t, J.faceF, X, Z); const o = B.off[i]; B.l.ring(i, at.p, X, at.t, Z, (th) => { const r = (rAt(i, th) + o) * s; _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; }); }
       B.l.commit();
+      if (B.pattern) { B.phase = ((B.phase || 0) + dt * 0.32 * Settings.get('motionFx')) % 1; for (const m of B.pattern) { m.uniforms.uRibbonT.value = B.phase; m.uniforms.uRibbonI.value = Settings.get('bodyMarks'); } }
       const mid = (B.f.length - 1) >> 1, at = nc.at(nc.L * B.f[mid]); limbFrame(at.t, J.faceF, X, Z); const rk = (rAt(mid, B.knot) + 0.006) * s, ck = Math.cos(B.knot), sk2 = Math.sin(B.knot);
       B.at = (B.at || new V3()).copy(at.p).addScaledVector(X, ck * rk).addScaledVector(Z, sk2 * rk); B.out = (B.out || new V3()).copy(X).multiplyScalar(ck).addScaledVector(Z, sk2);
-      this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set((B.rose ? 0.016 : 0.009) * s, (B.rose ? 0.011 : 0.007) * s, (B.rose ? 0.006 : 0.005) * s);
+      this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
     if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); }
@@ -2128,7 +2147,7 @@ class HeroFigure extends Figure {
     // fires the glint once; cutscene.js, the talk test)
     { const ek = ent.eyesOn && Variant.get('eyes') === 'A' ? 'B' : Variant.get('eyes'); let E = this.eyes;
       if (ek !== 'A' && !E) {
-        const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye, ey = (0.05 + (EH[4] || 0)) * R, ex = (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; and they grow with the camera's distance: below)
+        const R = b.headR, P = this.headM.geometry.attributes.position, N = this.headM.geometry.attributes.normal, EH = HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye, ey = (0.05 + (EH[4] || 0)) * R, ex = (0.39 + (EH[5] || 0)) * R, hw = 0.27 * R, M = 1.7; // (bigger and taller, 2026-10-18, the user: "they are too small"; their size stays fixed at every camera distance: FB-1025)
         const vs = 'uniform float uSize; varying vec2 vP; void main() { vP = (uv * 2.0 - 1.0) * ' + M.toFixed(2) + ' / uSize; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }';
         // (a hard edge, the glow inside it, 2026-10-18, HQ at 0.7 m: "hard-edged tilted almonds ... the glow inside the shape, not a blob around it":
         // no halo outside the almond, its body just under the frame's bloom threshold (0.86) so only the white-hot centre blooms, inside the shape;
@@ -2193,11 +2212,11 @@ class HeroFigure extends Figure {
         E.fightK = accent;
         // (about two pixels tall wherever the camera is, and long: a head and a half across at the play camera's distance; quieter up close, where the shapes speak)
         const cd = R.camera.position.distanceTo(hc), ht = Math.max(0.005, cd * 0.0045), len = Math.max(0.16, cd * 0.04) * (0.7 + 0.3 * E.fightK);
-        // (FB-998: 14% smaller up close, centres kept; the play camera keeps its readable almond, growing to 1.7 times by 5.1 m)
-        { const g = clamp(cd / 3, 1, 1.7) * lerp(0.86, 1, sstep(1.5, 3, cd)); for (const m of E.g.children) if (!m.isSprite) { m.scale.setScalar(1); m.material.uniforms.uSize.value = g; } }
+        // FB-1025, 2026-10-24: the approved close almond stays its true size; only a little brightness carries it at distance.
+        for (const m of E.g.children) if (!m.isSprite) { m.scale.setScalar(1); m.material.uniforms.uSize.value = 0.86; }
         for (const sp of E.st) { sp.visible = E.fightK > 0.02; sp.material.color.copy(E.col).multiplyScalar(1.1 * E.fightK * bf * clamp((cd - 0.5) / 4, 0.3, 1)); sp.scale.set(len / (s * this.headS[0]), ht / (s * this.headS[1]), 1); }
         const EK = HEAD_SHEET[look === DRESS.clyde ? 'clyde' : 'vee'].eye; // (the almond of the user's eye panel, taller and tilted up at the outer corner; at the old height they read as slits at 2 m)
-        for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf) * (EK ? EK[0] : 1); U.uTilt.value = E.cur[1] + (EK ? EK[1] : 0); U.uLow.value = E.cur[2]; U.uW.value = E.cur[4] * (EK ? EK[2] : 1); U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]); U.uCol.value.copy(E.col); }
+        for (const mt of E.m) { const U = mt.uniforms; U.uOpen.value = Math.max(0, (E.cur[0] + shake) * bf) * (EK ? EK[0] : 1); U.uTilt.value = E.cur[1] + (EK ? EK[1] : 0); U.uLow.value = E.cur[2]; U.uW.value = E.cur[4] * (EK ? EK[2] : 1); U.uShift.value.set(E.gz[0] + (ex === 'shock' ? shake : 0), E.gz[1]); U.uCol.value.copy(E.col).multiplyScalar(lerp(1, 1.18, sstep(2, 8, cd))); }
         // the glint: on the eye nearer the camera, out in 0.06 s to its size, a quarter turn, gone by a third of a second; a few pixels at least
         if (E.glT > 0) { if (E.glT >= 0.339) E.glEye = E.mm[0].getWorldPosition(E.va).distanceTo(R.camera.position) < E.mm[1].getWorldPosition(E.vb).distanceTo(R.camera.position) ? 0 : 1;
           const f = 1 - E.glT / 0.34, a = f < 0.18 ? f / 0.18 : 1 - (f - 0.18) / 0.82, G = E.glint, sz = Math.max(0.11, cd * 0.045) * a * a, m = E.mm[E.glEye];
@@ -2299,10 +2318,10 @@ class HeroFigure extends Figure {
         this.hairCollide(r.a.pts, hc, J, s, 3, true); // (not the head's ball: it reaches down round the neck, and pushed the ends out sideways from the knot)
         r.a.cap(1); // (every rope on the outfits keeps its length too: her ribbon's ends were 1.6 times theirs at a sprint, Clyde's wrap ends 3.3, the user: "it's not just her hair, her scarf too", 2026-10-07)
         const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3());
-        for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, J.cRt, X, Z); const u = i / (n - 1), w = (B.rose ? 0.045 * (1 - 0.45 * u ** 4) : 0.008 * (1 - u ** 4) + 0.0008) * s;
+        for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, J.cRt, X, Z); const u = i / (n - 1), w = (0.008 * (1 - u ** 4) + 0.0008) * s;
           // The broad face rolls in the wind; a permanently horizontal strip disappears edge-on during her run.
           if (B.rose) { const k = clamp01(spd / 5), roll = k * 1.05 + (0.04 + 0.16 * k) * Math.sin(tt * 6 - u * 5), c = Math.cos(roll), sn = Math.sin(roll); _db.copy(X); X.multiplyScalar(c).addScaledVector(Z, sn); Z.multiplyScalar(c).addScaledVector(_db, -sn); }
-          r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * (B.rose ? 0.0012 * s : w * 0.2); return _LV; }); }
+          r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * (B.rose ? 0.0008 * s : w * 0.2); return _LV; }); }
         r.tube.commit(); continue;
       }
       if (r.strap) { // the trousers' straps: from their point on the leg's cloth as it lies now, out of the trousers' own girth, flat webbing lying

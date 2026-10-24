@@ -2085,11 +2085,11 @@ check('sheet eye surface (CS-208)', () => {
         if (!(d < 0.00021)) { bad.push(hero + ': eye lifts off skin ' + d); break; }
       }
     }
-    R.camera.position.set(P.x, P.y + 2, P.z + 12); P.render();
-    if (E.mm.some((m) => m.scale.x !== 1 || m.material.uniforms.uSize.value < 1.6)) bad.push(hero + ': distance moves surface instead of light');
+    for (const d of [0.7, 2, 5, 12]) { R.camera.position.set(P.x, P.y + 2, P.z + d); P.render();
+      if (E.m.some((m) => m.uniforms.uSize.value !== 0.86) || E.mm.some((m) => m.scale.x !== 1)) bad.push(hero + ': eye grows at ' + d + ' m'); }
     for (const ex of ['focus', 'hurt', 'shock', 'dead']) { window.__eyeForce = ex; __run(0.3); if (E.expr !== ex) bad.push(hero + ': expression ' + ex); }
   } } finally { window.__eyeForce = null; for (const [k, v] of save) Variant.set(k, v); }
-  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heads: eyes within 0.21 mm of skin; distance scales light only; expressions preserved') + errsOut() };
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heads: eyes within 0.21 mm of skin; fixed almond size from 0.7 to 12 m; expressions preserved') + errsOut() };
 });
 
 // FB-997: actual combat callbacks and the completed-charge edge share one brief accent.
@@ -2118,7 +2118,14 @@ check('scarf: fitted between neck rows (CS-208)', () => {
   for (const f of [0.38, 0.43, 0.49, 0.55, 0.6]) { const radii = neckRadii(F.skin.b, VEE_HEAD.seat, f, true); if (radii.some((r) => !Number.isFinite(r) || r <= 0 || r > 0.1)) bad.push('no skin at neck fraction ' + f); }
   const box = new THREE.Box3().setFromBufferAttribute(F.band.l.mesh.geometry.attributes.position), span = box.getSize(new THREE.Vector3());
   if (Math.max(span.x, span.y, span.z) > 0.25) bad.push('wrap leaves the neck');
-  return { ok: !bad.length, detail: bad.join(' · ') || 'all five wrap rows on the neck, no missing-radius sentinel drawn' };
+  const tails = F.ropes.filter((r) => r.band), r = tails[0], a = r.tube.pos; let width = 0;
+  for (let i = 0; i < r.tube.C; i++) for (let j = 0; j < r.tube.C; j++) width = Math.max(width, Math.hypot(a[i * 3] - a[j * 3], a[i * 3 + 1] - a[j * 3 + 1], a[i * 3 + 2] - a[j * 3 + 2]));
+  if (tails.length !== 1 || width > 0.02) bad.push('ribbon grew into a scarf: ' + width);
+  const motion = Settings.get('motionFx'), marks = Settings.get('bodyMarks');
+  try { Settings.set('motionFx', 0); Settings.set('bodyMarks', 0); __run(0.1); const phase = F.band.phase; __run(0.2);
+    if (F.band.phase !== phase || F.band.pattern.some((m) => m.uniforms.uRibbonI.value !== 0)) bad.push('ribbon ignores effect settings');
+  } finally { Settings.set('motionFx', motion); Settings.set('bodyMarks', marks); }
+  return { ok: !bad.length, detail: bad.join(' · ') || 'neck fitted between rows; one ribbon under 2 cm wide; light and motion settings respected' };
 });
 
 // HQ's 2026-10-21 review: a Counter wins over a cooling white beat; a scene's glint stays white.
