@@ -2051,6 +2051,24 @@ check('shaftsFinite', () => {
 // parries you got"): filled from the hilt at any streak; at 20 parries held longer, brighter, its fill in the tier's colour, a ghost arc past
 // the tip; a broken streak puts it back at once; the setting at 0 keeps it as at 0 parries; an enemy's trail keeps its tell's colour; a heavy
 // cut's crescent is a white fan for 1 to 3 film frames (rig.js Smear, fx.js crescent) ──
+// CS-020, 2026-10-24: the bowstring. A Counter's gather draws a string in the fight music; Game.startCounter lets it land on that very frame
+// (never a bar line); a gather let go of without a Counter falls; the partner's hand is a second voice; the setting off draws nothing.
+check('bowstring (CS-020)', () => {
+  const bad = [], b0 = Settings.v.bowstring, FM = FightMusic; fresh(9); __run(0.5);
+  const pin = () => { Player.hp = Player.maxHp; }, last = (k, who) => FM.log.filter((e) => e.k === 'bow' && e.bow === k && e.who === who).pop();
+  const dh = Object.getOwnPropertyDescriptor(Partner, 'here'), ds = Object.getOwnPropertyDescriptor(Partner, 'state'); let pst = 'free';
+  try {
+    FM.test(true); __run(1); Sound.gatherStart(); __run(1.5, pin); const d = last('draw', 'me'); if (!d) bad.push('no string drawn by a gather');
+    const t = FM.now; Game.startCounter(1); const l = last('land', 'me'); if (!l || l.at !== t) bad.push(`the string landed at ${l && l.at}, the Counter began at ${t}`);
+    if (FM.voices.length) bad.push('a voice left after its landing');
+    __run(1.5, pin); Player.state = 'free'; Sound.gatherStart(); __run(0.8, pin); Sound.gatherStop(); if (!last('fall', 'me')) bad.push('a broken gather did not fall');
+    Object.defineProperty(Partner, 'here', { get: () => true, configurable: true }); Object.defineProperty(Partner, 'state', { get: () => pst, configurable: true });
+    Sound.gatherStart(); pst = 'gather'; __run(0.5, pin); if (FM.voices.length !== 2) bad.push(`two hands should be two voices, got ${FM.voices}`);
+    pst = 'release'; __run(0.1, pin); if (!last('land', 'partner')) bad.push("the partner's string did not land"); pst = 'free'; Sound.gatherStop(); __run(0.2, pin);
+    Settings.v.bowstring = false; const n = FM.log.filter((e) => e.k === 'bow').length; Sound.gatherStart(); __run(0.5, pin); Sound.gatherStop(); if (FM.log.filter((e) => e.k === 'bow').length !== n) bad.push('the setting off still drew a string');
+  } finally { FM.test(false); Settings.v.bowstring = b0; Object.defineProperty(Partner, 'here', dh); Object.defineProperty(Partner, 'state', ds); Player.state = 'free'; }
+  return { ok: !bad.length, detail: bad.join(' · ') || 'a gather draws, the Counter lands it on its own frame, a broken one falls, two hands are two voices, off draws nothing' };
+});
 check('trailStreak', () => {
   const bad = [], out = [], F = 1 / 24, s0 = Settings.get('trailStreak'), V = (x, y, z) => ({ x, y, z });
   const sw = (S, col, n) => { S.hist.length = 0; S.keep = 1; for (let i = 0; i < 16; i++) { const a = i * 0.2; S.push(V(0, 1.2, 0), V(Math.sin(a), 1.2 + Math.cos(a), 0.2), V(0, 0, 0), i * 0.005); } S.update(col, n);

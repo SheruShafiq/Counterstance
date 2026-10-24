@@ -99,6 +99,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-workers` | Worker threads | perf | work beside the frame on other cores |
 | `s-burn` | Prepare shaders at launch | perf | compile every shader before the first fight |
 | `s-bake` | Cached sounds | ab | the storm of sounds pre-rendered; on until the user confirms it sounds the same as live |
+| `s-bow` | The bowstring | ab | a Counter's gather as a rising string in the fight music, landing on the release frame (CS-020); localhost only, on until the user confirms it |
 | `s-perfhud` | Performance overlay | dev | F3 |
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |

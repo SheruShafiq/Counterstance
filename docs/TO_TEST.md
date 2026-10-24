@@ -4,6 +4,10 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The bowstring (2026-10-24; CS-020)
+
+Localhost Playground, with enemies near so the fight music is playing: hold **E** with the Weight. A string you have not heard climbs for as long as you hold (it never arrives) and the band ducks; let go and it lands on the very frame of the Counter; get hit out of the charge and it falls. Settings → Sound → The bowstring turns it off. Audition first: dev/refs/music/takes/bowstring-over-the-fight.mp3. In co-op the partner's charge is a second string a fifth up.
+
 ## Clyde's parries from the films (2026-10-24; CS-222, FB-1035)
 
 On localhost only: pause → **Try options → Clyde → His parries: From the films** (Today's is the default; Varied is B). The limb is picked as
