@@ -7,8 +7,9 @@ on:
   pull_request:
   workflow_dispatch:
 concurrency:
-  group: check-${{ github.ref }}
-  cancel-in-progress: true
+  group: check-${{ github.ref }}-${{ github.sha }}
+  # only a pull request's older run is dropped: every commit on main keeps its own result (the deploy waits on it)
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   check:
     runs-on: ubuntu-latest
