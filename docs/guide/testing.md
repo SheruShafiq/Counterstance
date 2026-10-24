@@ -161,6 +161,12 @@ localhost straight into `dev/moments/`, anywhere else as a download (`cs-moment-
 - The check `moment` records a fight and replays it in the same page; `node dev/tools/moment.mjs selftest` (or `check.mjs
   --moment-pages`, 30 s) replays in a second page, the way a saved moment is.
 
+## GitHub runs the check (CS-152, 2026-10-25)
+
+`.github/workflows/check.yml` runs `node dev/check.mjs --snapshot` (the way safe-commit runs it) on every push to `main` and every pull request: Node 22, `npm ci`, Playwright's Chromium with its system libraries, no LFS (the check never reads `dev/refs`). Its `check-result` artifact is `dev/shots/check.json`. Run it by hand from the Actions tab (workflow_dispatch) or `gh workflow run check.yml`; read it with `gh run list --workflow check.yml`.
+
+**Holding the deploy needs the user's dashboard** (a repo file can't do it; `vercel.json` has no "wait for a check" key). Vercel → the project → Settings → Git → **Deployment Checks** (Pro plan), add the GitHub check `check`: production is then promoted only when it passes. If that row isn't on the plan: Settings → Git → Ignored Build Step is not a substitute (it can't see the check). The fallback is to turn off Vercel's Git deploys for `main` (`"git": {"deploymentEnabled": {"main": false}}` in `vercel.json`) and add a `deploy` job to the workflow with `needs: check` running `vercel deploy --prod`, with `VERCEL_TOKEN`, `VERCEL_ORG_ID` and `VERCEL_PROJECT_ID` as repo secrets; that one the user must choose, because a mistake there stops every deploy.
+
 ## Testing: the harness
 
 **The quick way: `node dev/check.mjs`** (or `npm run check`). One command, no browser tab, the same answer on every machine, and it works in a cloud session too:

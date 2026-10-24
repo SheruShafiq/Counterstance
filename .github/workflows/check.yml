@@ -1,0 +1,35 @@
+# CS-152: GitHub runs the check on every push to main and every pull request (the same `node dev/check.mjs` safe-commit runs locally).
+# Vercel is told to hold the production deploy for this check's result: docs/guide/testing.md, "GitHub runs the check".
+name: check
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+concurrency:
+  group: check-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # no LFS: the references under dev/refs are never read by the check (.gitattributes keeps them out of snapshots too)
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # the check boots the game in Playwright's Chromium (dev/headless.mjs); --with-deps brings the system libraries on the runner
+      - run: npx playwright install --with-deps chromium
+      # --snapshot is how safe-commit runs it: a frozen copy of the committed tree
+      - run: node dev/check.mjs --snapshot
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-result
+          path: dev/shots/check.json
+          if-no-files-found: ignore
