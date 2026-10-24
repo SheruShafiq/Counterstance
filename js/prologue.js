@@ -116,7 +116,9 @@ const ProUI = {
       #pro-ui .pu-pick{position:absolute;left:0;right:0;top:66vh;display:flex;justify-content:space-around;font-size:14px;letter-spacing:.12em;opacity:0;transition:opacity .6s}#pro-ui .pu-pick.on{opacity:1}
       #pro-ui .pu-pick span{padding:4px 10px;color:rgba(244,239,228,.45);transition:color .2s}#pro-ui .pu-pick span.sel{color:#ffd9a0;text-shadow:0 0 8px rgba(255,182,92,.6)}#pro-ui .pu-pick span.taken{color:rgba(244,239,228,.18);text-decoration:line-through}
       #pro-ui .pu-wait{position:absolute;right:max(4vw,16px);top:4vh;font-size:11px;color:rgba(244,239,228,.55)}
-      #pro-ui .pu-skip{position:absolute;right:max(3vw,16px);bottom:3vh;font-size:11px;color:rgba(244,239,228,.3);letter-spacing:.12em}`;
+      #pro-ui .pu-skip{position:absolute;right:max(3vw,16px);bottom:3vh;font-size:11px;color:rgba(244,239,228,.3);letter-spacing:.12em}
+      #pro-ui.paper{color:#2a2622}#pro-ui.paper .pu-fade,#pro-ui.paper .pu-bar{background:#f6f3ec}#pro-ui.paper .pu-stamp,#pro-ui.paper .pu-prompt{color:#9a4a16}#pro-ui.paper .pu-boot,#pro-ui.paper .pu-line{text-shadow:none}#pro-ui.paper .pu-skip,#pro-ui.paper .pu-wait{color:rgba(42,38,34,.4)}#pro-ui.paper .pu-pick span{color:rgba(42,38,34,.5);text-shadow:none}#pro-ui.paper .pu-pick span.sel{color:#9a4a16;text-shadow:none}#pro-ui.paper .pu-pick span.taken{color:rgba(42,38,34,.2)}`;
+      // (.paper: while the montage is drawn on the sheet (js/pencil.js), the frame is paper: the fade and the bars take its colour, the text its ink)
     document.head.appendChild(st); document.body.appendChild(el); this.el = el; return el;
   },
   q(c) { return this.make().querySelector(c); },
@@ -757,6 +759,9 @@ const MEMORIES = [
       { const wall = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 10.6), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); wall.position.set(X, 5.3, 9.9); M.root.add(wall);
         const rose = new THREE.Mesh(new THREE.CircleGeometry(1.5, 40), SetKit.lit('#ffb65c')); rose.position.set(X, 6.6, 9.92); M.root.add(rose); const rg = glowSprite('#ffb65c', 7, 0.35); rg.position.set(X, 6.6, 10.1); M.root.add(rg);
         for (let i = 0; i < 8; i++) { const a = i * TAU / 8, bar = new THREE.Mesh(new THREE.PlaneGeometry(0.06, 3), new THREE.MeshBasicMaterial({ color: '#2b1d16' })); bar.position.set(X, 6.6, 9.94); bar.rotation.z = a; M.root.add(bar); }
+        { // the town's sign over the doors, seen from inside: its back reads mirrored, so the same sign faces the aisle (the user's eye, HQ 2026-10-25)
+          const c = document.createElement('canvas'); c.width = 1024; c.height = 160; const g = c.getContext('2d'); g.fillStyle = '#111922'; g.fillRect(0, 0, 1024, 160); g.fillStyle = '#ffc779'; g.fillRect(0, 148, 1024, 4); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 88px sans-serif'; g.fillText('THE CHAPEL', 512, 77, 980);
+          const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const sg = new THREE.Mesh(new THREE.PlaneGeometry(17, 1.4), Lit.track(new THREE.MeshBasicMaterial({ map: t }), 'color')); sg.position.set(X, 8.3, 40.9); sg.rotation.y = Math.PI; M.root.add(sg); }
         for (const dx of [-1.6, -1.2, 1.2, 1.6]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.3, 8), SetKit.solid('#e8dcc0')); c.position.set(X + dx, 2.15, 12.2); M.root.add(c); const fl = glowSprite('#ffcf86', 0.35, 0.9); fl.position.set(X + dx, 2.36, 12.2); M.root.add(fl); } }
       f.lines = [['THE PRIEST', 'We are gathered in this house, before God, for Clyde and Vee.'], ['THE PRIEST', 'Do you take each other, in the dark and in the light, for as long as you both shall live?'], ['', ''], ['THE PRIEST', 'Then what God has joined together, let no one put asunder.']];
       cutTo(new V3(X + 2.2, 2.0, 45), new V3(X, 1.4, 30)); ProUI.letterbox(true);

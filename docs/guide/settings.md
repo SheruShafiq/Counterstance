@@ -104,3 +104,4 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
 | `s-prologue` | Story prologue | flag | CS-030: the montage before the campaign, off until the first half hour is in |
+| `s-pencil` | Pencil | flag | CS-030: the montage drawn in pencil, 0 to 100, 0 is today's look; localhost only (js/pencil.js) |

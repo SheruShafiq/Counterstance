@@ -157,6 +157,7 @@ const Descent = {
     const D = D0; D.ready = false; const done = () => { D.ready = true; };
     try { (R.renderer.compileAsync ? R.renderer.compileAsync(M.root, R.camera, R.scene) : Promise.resolve(R.renderer.compile(M.root, R.camera, R.scene))).then(done, done); } catch (e) { done(); }
     setTimeout(done, 2500); // (never held longer than this)
+    if (typeof Pencil !== 'undefined') Pencil.warm(); // (the pencil's two passes compiled under the white too, js/pencil.js)
   },
   tick(M, t, dt) {
     const G = this.G, D = M.f.dv, O = M.O; if (!G || !D) return; dt = dt || 1 / 60; G.u.uTime.value = t;
@@ -270,6 +271,14 @@ const Descent = {
   // joined at its key moment like a film montage: fast-forwarded under black to there, then played by an autopilot holding the keys a
   // player would, and cut on the song's clock (song time; the song starts a second into the birth) ──
   SLOTS: { birth: [-1, 10], steps: [10, 17], vending: [17, 24], robot: [24, 31], walk: [31, 39], proposal: [39, 47.1], wedding: [47.1, 93.1] },
+  // the child's age at each memory (the stamps' dates; the present, at the chapel doors, is 20): the pencil's hand matures on it (js/pencil.js)
+  AGES: { birth: 0, steps: 1.05, vending: 6.5, robot: 13.9, walk: 18.2, proposal: 19.3, wedding: 19.6 },
+  // the montage's clock: the song's seconds (the birth begins at -1); without the song, the memory's own clock from its slot's start
+  montageT(M) { const S = this.SLOTS[M.def.id]; if (!S) return null; const st = this.songT(); return st != null && this.track ? st : S[0] + (M.t - (M.f.joinT || 0)); },
+  // the child's age on that clock: the memory's own at its key moment, maturing into the next memory's over the slot's back half, so the
+  // cut itself changes nothing (one drawing growing up, not a look per shot)
+  ageAt(M) { const S = this.SLOTS[M.def.id], t = this.montageT(M); if (!S || t == null) return null; const ids = Object.keys(this.SLOTS), i = ids.indexOf(M.def.id), a0 = this.AGES[M.def.id], a1 = i + 1 < ids.length ? this.AGES[ids[i + 1]] : 20;
+    const u = clamp01((t - S[0]) / (S[1] - S[0])), k = clamp01((u - 0.55) / 0.45); return a0 + (a1 - a0) * k * k * (3 - 2 * k); },
   AUTO: {
     birth: { from: (M) => M.t >= 6.4, drive: (M) => { const f = M.f; if (f.pov && f.cal <= 0 && f.povT > 1.6) f.gaze = 1.3; } },
     steps: { from: (M) => M.t >= 6.5, drive: (M, k) => { const he = Prologue.hero === 'clyde', f = M.f; if (he) { k.hold('KeyW', f.fallT < 0); k.hold('KeyD', f.fallT < 0); } else k.hold('KeyD', M.t < 3); } },
