@@ -13,7 +13,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       # no LFS: the references under dev/refs are never read by the check (.gitattributes keeps them out of snapshots too)
       - uses: actions/checkout@v4
@@ -26,6 +26,8 @@ jobs:
       - run: npm ci --no-audit --no-fund
       # the check boots the game in Playwright's Chromium (dev/headless.mjs); --with-deps brings the system libraries on the runner
       - run: npx playwright install --with-deps chromium
+      # run 40139352552: Chromium died mid-`moves` ("Target page, context or browser has been closed") on the runner's 64 MB /dev/shm
+      - run: sudo mount -o remount,size=6G /dev/shm
       # --snapshot is how safe-commit runs it: a frozen copy of the committed tree
       - run: node dev/check.mjs --snapshot
       - if: always()
