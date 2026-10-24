@@ -4,8 +4,10 @@
 const SHARED_DEFAULTS = {
   "settings": {
     "bodyMarks": 1.5,
+    "flashes": 1.5,
     "fov": 64,
     "grade": 0.2,
+    "groundShadow": true,
     "hitstop": 1.5,
     "motionFx": 1.5,
     "parryDarkClyde": 0.5,
