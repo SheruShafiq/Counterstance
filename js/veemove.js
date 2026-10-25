@@ -74,10 +74,11 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   // the arm sweeping wide, a whole turn in the middle (def.spin), the last one a falling backhand. Still five cuts at a knife's reach (§1)
   const rc = (o) => kn(Object.assign({ hdP: 8, bR: 90, rL: 0.3, aL: -96, yL: -0.3, grip: 0, fRx: 0.15, fRz: 0.28, fLx: -0.16, fLz: -0.24 }, o));
   A.vKnife = clip(0.8, [
-    K(0.08, rc({ hy: -0.18, hz: 0.02, lean: 12, yaw: 34, cYaw: 24, rR: 0.3, aR: -52, yR: -0.24, bY: 150, bP: -55 }), 'outQuad'), // coiled to her left, the knife back along her forearm (0.08 s, was 0.06: the coil slower than the cut, CS-207)
+    K(0.08, rc({ hy: -0.18, hz: 0.02, lean: 12, yaw: 34, cYaw: 24, rR: 0.4, aR: -52, yR: -0.24, bY: 175, bP: -70 }), 'outQuad'), // coiled to her left, the knife back along her forearm (0.08 s, was 0.06: the coil slower than the cut; the hand out and the knife straight back and down, as it flipped past her hip it cut through her: CS-207)
     K(0.12, rc({ hy: -0.22, hz: 0.12, lean: 16, yaw: -30, cYaw: -26, rR: 0.4, aR: 68, yR: -0.2, bY: 210, bP: -50, fRz: 0.36, fLz: -0.28 }), 'snap', 1), // 1 the hips round, the backhand sweeps left to right
     K(0.18, rc({ hy: -0.22, hz: 0.14, lean: 16, yaw: -36, cYaw: -30, rR: 0.4, aR: 104, yR: -0.28, bY: 230, bP: -55, fRz: 0.36, fLz: -0.28 }), 'linear'),
     K(0.24, rc({ hy: -0.2, hz: 0.22, lean: 14, yaw: 30, cYaw: 26, rR: 0.4, aR: -28, yR: 0.0, bY: 120, bP: -35, fRz: 0.26, fLz: -0.34 }), 'snap', 1), // 2 back the other way, rising
+    K(0.28, rc({ hy: -0.22, hz: 0.24, lean: 14, yaw: 20, cYaw: 17, rR: 0.42, aR: 7, yR: -0.08, bY: 170, bP: -70, fRz: 0.27, fLz: -0.29 }), 'linear'), // the hand kept wide and the knife down as it crosses her front (the knife is longer than her forearm: carried close, it went through her; CS-207)
     K(0.32, rc({ hy: -0.24, hz: 0.24, lean: 14, yaw: 8, cYaw: 6, rR: 0.36, aR: 62, yR: -0.16, bY: 220, bP: -55 }), 'outQuad'), // gathered for the turn
     K(0.42, rc({ hy: -0.27, hz: 0.24, lean: 16, yaw: 0, cYaw: 0, rR: 0.4, aR: 92, yR: -0.12, bY: 210, bP: -40 }), 'linear'), // 3 and 4 the turn, the arm out, the knife trailing (the body turns, player.js def.spin)
     K(0.5, rc({ hy: -0.26, hz: 0.26, lean: 16, yaw: 0, cYaw: 0, rR: 0.4, aR: 88, yR: -0.14, bY: 210, bP: -42 }), 'linear'),
