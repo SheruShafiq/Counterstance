@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/12', '2/12', '3/12', '4/12', '5/12', '6/12', '7/12', '8/12', '9/12', '10/12', '11/12', '12/12', 'pencil', 'coop=campaign,town', 'coop=prologue', 'coop=embodied,beats,manpu']
+        part: ['1/12', '2/12', '3/12', '4/12', '5/12', '6/12', '7/12', '8/12', '9/12', '10/12', '11/12', '12/12', 'pencil']
     steps:
       # no LFS: the references under dev/refs are never read by the check (.gitattributes keeps them out of snapshots too)
       - uses: actions/checkout@v4
@@ -50,7 +50,42 @@ jobs:
           name: check-result-${{ strategy.job-index }}
           path: dev/shots/check.json
           if-no-files-found: ignore
-  # one name for the deploy to wait on (Settings -> Git -> Deployment Checks): green only when every part is
+  # the co-op scripts: shown, never the gate (HQ, 2026-10-25). Two software-GL browsers on a 2-core runner don't finish in time (prologue 480 s guard vs 57 s on a Mac, one group hung
+  # an hour); safe-commit runs them on the Mac before every push.
+  coop:
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ['coop=campaign,town', 'coop=prologue', 'coop=embodied,beats,manpu']
+    steps:
+      # no LFS: the references under dev/refs are never read by the check (.gitattributes keeps them out of snapshots too)
+      - uses: actions/checkout@v4
+        with:
+          lfs: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      # the check boots the game in Playwright's Chromium (dev/headless.mjs); --with-deps brings the system libraries on the runner
+      - run: npx playwright install --with-deps chromium
+      - run: sudo mount -o remount,size=3G /dev/shm
+      # the log carries a load and memory line every 30 s (the runner dies when the browser eats its 8 GB: see the jobs above), and the check runs niced
+      - run: |
+          (while true; do echo "[load] $(cut -d' ' -f1-3 /proc/loadavg) $(free -m | sed -n 2p)"; sleep 30; done) &
+          nice -n 19 node dev/check.mjs --snapshot ${{ inputs.only && format('--only {0}', inputs.only) || format('--part {0}', matrix.part) }}
+      - if: failure()
+        run: free -m; df -h /dev/shm /tmp; (sudo dmesg | grep -iE 'oom|killed process' | tail -5) || true
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coop-result-${{ strategy.job-index }}
+          path: dev/shots/check.json
+          if-no-files-found: ignore
+  # one name for the deploy to wait on (Settings -> Git -> Deployment Checks): green only when every page part is (the co-op jobs are not the gate)
   check:
     needs: part
     if: always()
