@@ -28,7 +28,7 @@ const ATTACKS = {
   s4: { clip: 'wheel', active: [0.08, 0.28], range: 2.7, half: 180, dmg: 14, lunge: 3, cancel: 0.3, power: 1.3, stop: 0.05, cut: 3, spin: [0.08, 0.28] },
   s5: { clip: 'fallCut', active: [0.27, 0.35], range: 3.1, half: 70, dmg: 30, lunge: 5, cancel: 0.6, power: 2.2, stop: 0.1, cut: 4, hop: 0.1, slam: 0.27, launch: 4, finisher: true },
   // the air string (pass 3): four cuts that each have their own shape, the last one sending them off
-  air: { clip: 'airRise', active: [0.07, 0.16], range: 2.4, half: 80, dmg: 14, lunge: 0, cancel: 0.2, power: 1, stop: 0.05, cut: 0 },      // 1 the rising cut: low left to high right
+  air: { clip: 'airRise', active: [0.08, 0.16], range: 2.4, half: 80, dmg: 14, lunge: 0, cancel: 0.2, power: 1, stop: 0.05, cut: 0 },      // 1 the rising cut: low left to high right
   air2: { clip: 'airTurn', active: [0.06, 0.26], range: 2.7, half: 180, dmg: 13, lunge: 0, cancel: 0.28, power: 1.1, stop: 0.04, cut: 3, spin: [0.06, 0.26] }, // 2 the turn: the whole body round once, flat
   air3: { clip: 'airSplit', active: [0.1, 0.18], range: 2.5, half: 70, dmg: 20, lunge: 0, cancel: 0.26, power: 1.6, stop: 0.07, cut: 1 },   // 3 the split: straight down from over the head
   airEnd: { clip: 'airSend', active: [0.09, 0.17], range: 2.8, half: 50, dmg: 22, lunge: 0, cancel: 0.34, power: 2.4, stop: 0.09, cut: 2, send: 15 }, // 4 the send-off: point first, and they go ~7 m

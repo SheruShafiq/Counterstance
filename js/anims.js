@@ -113,7 +113,8 @@ A.wheel = clip(0.56, [
 A.fallCut = clip(0.85, [
   K(0.1, PD({ hy: -0.3, lean: -4, hdP: -8, rR: 0.1, aR: 0, yR: 0.42, bY: 180, bP: 50, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.16, fRz: 0.16, fLx: -0.16, fLz: -0.16, sq: 0.9 }), 'outQuad'),
   K(0.2, PD({ hy: -0.02, lean: -12, hdP: -10, rR: 0.08, aR: 0, yR: 0.5, bY: 180, bP: 36, rL: 0.08, aL: 0, yL: 0.48, grip: 1, fRx: 0.14, fRz: 0.18, fRy: 0.2, fLx: -0.14, fLz: -0.12, fLy: 0.3, sq: 1.08 }), 'outQuad'),
-  K(0.29, PD({ hy: -0.44, hz: 0.3, lean: 46, hdP: 18, rR: 0.6, aR: 0, yR: -0.6, bY: 0, bP: -56, rL: 0.52, aL: 0, yL: -0.6, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4, sq: 0.86 }), 'snap', 1),
+  K(0.271, PD({ hy: -0.39, hz: 0.27, lean: 39, hdP: 13, rR: 0.51, aR: 0, yR: -0.4, bP: 8, rL: 0.44, aL: 0, yL: -0.41, grip: 1, fRx: 0.18, fRz: 0.46, fRy: 0.02, fLx: -0.18, fLz: -0.37, fLy: 0.04, sq: 0.89 }), 'snap', 1), // the contact: the blade at its fastest, coming down (CS-207)
+  K(0.29, PD({ hy: -0.44, hz: 0.3, lean: 46, hdP: 18, rR: 0.6, aR: 0, yR: -0.6, bY: 0, bP: -56, rL: 0.52, aL: 0, yL: -0.6, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4, sq: 0.86 }), 'outQuad'),
   K(0.55, PD({ hy: -0.42, hz: 0.28, lean: 42, hdP: 16, rR: 0.58, aR: 0, yR: -0.58, bY: 0, bP: -58, rL: 0.5, aL: 0, yL: -0.58, grip: 1, fRx: 0.18, fRz: 0.5, fLx: -0.18, fLz: -0.4 }), 'outBackSoft'),
   K(0.85, A.STANCE, 'inOutSine', 0.5),
 ]);
@@ -136,7 +137,8 @@ const AIRF = { fRx: 0.12, fRz: 0.16, fRy: 0.3, fLx: -0.12, fLz: -0.1, fLy: 0.2 }
 // 1 THE RISING CUT: from low behind the left hip, up and out to high right
 A.airRise = clip(0.4, [
   K(0.05, PD({ lean: 8, yaw: -34, cYaw: -22, hdP: 6, rR: 0.3, aR: -56, yR: -0.52, bY: -130, bP: -38, rL: 0.26, aL: -50, yL: -0.45, grip: 0.8, ...AIRF }), 'outQuad'),
-  K(0.12, PD({ lean: -8, yaw: 22, cYaw: 18, hdP: -8, rR: 0.56, aR: 46, yR: 0.22, bY: 60, bP: 56, rL: 0.3, aL: -30, yL: -0.2, grip: 0, ...AIRF }), 'snap', 1),
+  K(0.1, PD({ yaw: 8, lean: -4, cYaw: 7, hdP: -3, rR: 0.38, aR: 32, yR: -0.04, bY: -38, bP: 8, rL: 0.28, aL: -35, yL: -0.27, grip: 0.19, ...AIRF }), 'snap', 1), // the contact: the blade at its fastest, through them (CS-207)
+  K(0.12, PD({ lean: -8, yaw: 22, cYaw: 18, hdP: -8, rR: 0.56, aR: 46, yR: 0.22, bY: 60, bP: 56, rL: 0.3, aL: -30, yL: -0.2, grip: 0, ...AIRF }), 'outQuad', 0.5),
   K(0.24, PD({ lean: -10, yaw: 28, cYaw: 22, hdP: -10, rR: 0.5, aR: 76, yR: 0.34, bY: 92, bP: 68, rL: 0.3, aL: -40, yL: -0.25, grip: 0, ...AIRF }), 'outBackSoft'),
   K(0.4, A.AIR_UP, 'inOutSine'),
 ]);
@@ -157,7 +159,8 @@ A.airSplit = clip(0.44, [
 // 4 THE SEND-OFF: chambered at the right hip, then the point driven through them (the flip back is the entity's)
 A.airSend = clip(0.5, [
   K(0.07, PD({ hz: -0.1, lean: 0, yaw: -40, cYaw: -24, hdP: 4, hdY: 30, rR: 0.2, aR: 70, yR: -0.3, bY: 0, bP: 4, rL: 0.3, aL: -40, yL: -0.3, grip: 0.4, ...AIRF }), 'outQuad'),
-  K(0.13, PD({ hz: 0.36, lean: 26, yaw: 10, cYaw: 12, hdP: 8, hdY: -6, rR: 0.76, aR: 4, yR: -0.12, bY: 0, bP: 0, rL: 0.3, aL: -120, yL: -0.3, grip: 0, fRx: 0.12, fRz: -0.2, fRy: 0.2, fLx: -0.12, fLz: -0.36, fLy: 0.1, sq: 0.94 }), 'snap', 1),
+  K(0.108, PD({ hz: 0.22, yaw: -6, lean: 17, cYaw: -2, hdP: 6, hdY: 10, rR: 0.46, aR: 14, yR: -0.2, bP: 3, rL: 0.23, aL: -86, yL: -0.3, grip: 0.15, fRx: 0.12, fRz: -0.1, fRy: 0.23, fLx: -0.12, fLz: -0.28, fLy: 0.13, sq: 0.96 }), 'snap', 1), // the contact: the point at its fastest, driving on (CS-207)
+  K(0.13, PD({ hz: 0.36, lean: 26, yaw: 10, cYaw: 12, hdP: 8, hdY: -6, rR: 0.76, aR: 4, yR: -0.12, bY: 0, bP: 0, rL: 0.3, aL: -120, yL: -0.3, grip: 0, fRx: 0.12, fRz: -0.2, fRy: 0.2, fLx: -0.12, fLz: -0.36, fLy: 0.1, sq: 0.94 }), 'outQuad'),
   K(0.3, PD({ hz: 0.34, lean: 24, yaw: 8, cYaw: 10, hdP: 8, rR: 0.72, aR: 6, yR: -0.16, bY: 0, bP: -4, rL: 0.3, aL: -110, yL: -0.32, grip: 0, fRx: 0.12, fRz: -0.2, fRy: 0.2, fLx: -0.12, fLz: -0.36, fLy: 0.1 }), 'outBackSoft'),
   K(0.5, A.AIR_UP, 'inOutSine'),
 ]);
