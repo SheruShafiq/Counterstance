@@ -256,12 +256,12 @@ const Descent = {
   // 1 second to settle in and realise they are looking at a child birth and the track slowly builds in"): a second into the birth, six
   // seconds of build, then on under the montage in place of its lullaby. music/ is never served (.vercelignore): localhost only for now
   track: null,
-  song(on) { const c = Sound.ctx, dest = Sound.musicIn && Sound.musicIn();
-    if (!on) { const T = this.track; this.track = null; if (T && T.g && c) { T.g.gain.cancelScheduledValues(c.currentTime); T.g.gain.setValueAtTime(T.g.gain.value, c.currentTime); T.g.gain.linearRampToValueAtTime(0, c.currentTime + 2); setTimeout(() => { try { T.s.stop(); } catch (e) { /* done */ } }, 2200); } return; }
-    if (this.track || !c || !dest || window.__nosong) return; const T = this.track = { s: null, g: null, t0: c.currentTime + 1.0, asked: c.currentTime };
+  song(on, at = null, now = false) { const c = Sound.ctx, dest = Sound.musicIn && Sound.musicIn(); // (at: start the song at that second, a partner joining mid-montage; now: stop without the fade)
+    if (!on) { const T = this.track; this.track = null; if (T && T.g && c) { T.g.gain.cancelScheduledValues(c.currentTime); T.g.gain.setValueAtTime(T.g.gain.value, c.currentTime); T.g.gain.linearRampToValueAtTime(0, c.currentTime + (now ? 0.05 : 2)); setTimeout(() => { try { T.s.stop(); } catch (e) { /* done */ } }, now ? 100 : 2200); } return; }
+    if (this.track || !c || !dest || window.__nosong) return; const T = this.track = { s: null, g: null, t0: at == null ? c.currentTime + 1.0 : c.currentTime - at, asked: c.currentTime };
     fetch('music/' + encodeURIComponent('juvenile affection.mp3')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => c.decodeAudioData(b)).then((buf) => {
-      if (this.track !== T) return; const s = c.createBufferSource(), g = c.createGain(), t0 = c.currentTime + 1.0; T.t0 = t0; s.buffer = buf; g.gain.setValueAtTime(0, c.currentTime); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(0.9, t0 + 6);
-      s.connect(g); g.connect(dest); s.start(t0); s.onended = () => { if (this.track === T) this.track = null; }; T.s = s; T.g = g; }).catch(() => { this.track = null; }); },
+      if (this.track !== T) return; const s = c.createBufferSource(), g = c.createGain(), off = at == null ? 0 : at + (c.currentTime - T.asked) + 0.05, t0 = at == null ? c.currentTime + 1.0 : c.currentTime + 0.05 - off; T.t0 = t0; s.buffer = buf; g.gain.setValueAtTime(0, c.currentTime); g.gain.setValueAtTime(0.0001, Math.max(t0, c.currentTime)); g.gain.linearRampToValueAtTime(0.9, at == null ? t0 + 6 : c.currentTime + 0.5);
+      s.connect(g); g.connect(dest); if (at == null) s.start(t0); else s.start(c.currentTime + 0.05, Math.max(0, off)); s.onended = () => { if (this.track === T) this.track = null; }; T.s = s; T.g = g; }).catch(() => { this.track = null; }); },
   playing() { return !!this.track; },
   songT() { const T = this.track, c = Sound.ctx; return T && c ? c.currentTime - T.t0 : null; },
   // ── the montage, birth to marriage, the length of the song (2026-10-13, the user: "The whole cutscene from birth to marriage needs to
@@ -288,7 +288,7 @@ const Descent = {
         else { Input.touchStick = [0, 0]; k.hold('KeyF', true); } k.hold('KeyW', false); }
       else { Input.touchStick = [0, 0]; k.hold('KeyF', false); k.hold('KeyW', !f.slow); } } },
     robot: { from: (M) => M.t >= 1.2, drive: (M) => { for (const e of Enemies.list) if (e.alive && e.state === 'attack' && !M.f.apParried) { M.f.apParried = true; Input.press('parry'); }
-      if (M.t > 4.5 && !M.f.apKill) { const e = Enemies.list.find((q) => q.type === 'brute'); if (e) { M.f.apKill = true; e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'cut' }); } } } },
+      if (M.t > 4.5 && !M.f.apKill && !Net.guest_) { const e = Enemies.list.find((q) => q.type === 'brute'); if (e) { M.f.apKill = true; e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'cut' }); } } } },
     walk: { from: (M) => M.t >= 14, drive: (M, k) => { const f = M.f; k.hold('KeyW', f.phase === 'walk'); if (Prologue.hero === 'vee' && f.phase !== 'walk' && !f.apF) { f.apF = true; Input.press('use'); } } },
     proposal: { from: (M) => !M.f.clyde || Math.hypot(M.f.clyde.x - M.f.vee.x, M.f.clyde.z - M.f.vee.z) < 3.2, drive: (M, k) => { const f = M.f; if (!f.clyde) return; const d = Math.hypot(f.clyde.x - f.vee.x, f.clyde.z - f.vee.z);
       k.hold('KeyW', d >= 1.5 && !f.apNear); if (d < 1.5 && !f.apNear) { f.apNear = true; f.apT = M.t; } const he = Prologue.hero === 'clyde';

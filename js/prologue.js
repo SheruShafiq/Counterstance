@@ -200,13 +200,22 @@ const Prologue = {
     if (Net.host_) Net.send('ev', { t: 'pro', k: 'begin' });
     this.start();
   },
-  start() {
+  start(at) {
     Menu.close(); Sound.init(); this.live = true; this.i = -1; this.montage = Descent.on(); this.hero = null; this.partnerHero = null; this.otherDone = -1;
     Game.mode = 'prologue'; Game.state = 'cutscene'; Player.visible = false; Enemies.reset(); Threats.reset(); FX.reset();
     ProUI.show(true); ProUI.fade(1); ProUI.set('.pu-skip', 'ESC · SKIP THIS MEMORY', true);
-    this.keys = (e) => { if (!this.live) return; if (e.code === 'Escape' && Game.state === 'cutscene') { e.preventDefault(); e.stopPropagation(); this.skip(); } };
+    if (this.keys) removeEventListener('keydown', this.keys, true); this.keys = (e) => { if (!this.live) return; if (e.code === 'Escape' && Game.state === 'cutscene') { e.preventDefault(); e.stopPropagation(); this.skip(); } };
     addEventListener('keydown', this.keys, true);
-    this.go(0);
+    if (at === undefined) this.go(0);
+  },
+  // a partner arriving mid-prologue (the host's side): where we are, to the frame: the memory, its clock, the song's
+  joined() { const M = this.M; if (!M || !this.live) return; Net.send('ev', { t: 'pro', k: 'at', i: this.i, mt: M.t, jt: M.f.joinT || 0, song: Descent.songT(), h: this.hero }); },
+  // (the guest's side) the same memory, fast-forwarded to the host's clock under black; the song from the host's second
+  joinAt(m) {
+    if (!this.live) this.start(true); this.partnerHero = m.h || null; const mine = m.h === 'clyde' ? 'vee' : 'clyde'; this.hero = mine; Player.setHero(mine, true);
+    if (m.i <= 0) { this.go(0); return; } this.go(m.i); const M = this.M; if (!M) return;
+    let n = 0; while (M.t < m.mt && n++ < 60 * 90) { if (this.montage) Descent.drive(M); this.sim(M, 1 / 60); } if (this.montage && M.f.joinT !== undefined) M.f.joinT = m.jt;
+    if (this.montage && m.song != null) { Descent.song(false, null, true); Descent.song(true, m.song); }
   },
   // a memory's start: under black, the set built, the date stamped, then the picture fades up
   go(i) {
@@ -247,7 +256,7 @@ const Prologue = {
     const mont = this.montage && Descent.SLOTS[M.def.id]; if (mont) Descent.drive(M);
     M.def.tick(M, dt, this);
     { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = mont ? 'hidden' : ''; } // (a watched montage shows no HUD)
-    if (mont) { ProUI.set('.pu-prompt', ''); if (Descent.due(M)) { if (M.def.id === 'wedding') this.finish(); else { ProUI.fade(1); this.next(); } return; } }
+    if (mont) { ProUI.set('.pu-prompt', ''); if (Descent.due(M) && !(this.coop && Net.guest_)) { if (M.def.id === 'wedding') { this.fin(); this.finish(); } else { ProUI.fade(1); this.next(); } return; } } // (co-op: the host's clock cuts for both; a guest that gets there first holds its last frame for the host's 'go')
     for (const k of M.kids) k.update(dt);
     for (const x of M.extras) x.update(dt);
     if (Game.state === 'cutscene') { World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Cam.update(dt, null); Music.update(); }
@@ -264,9 +273,10 @@ const Prologue = {
     }
   },
   sim(M, dt) { M.t += dt; Time.real += dt; M.def.tick(M, dt, this); for (const k of M.kids) k.update(dt); for (const x of M.extras) x.update(dt); }, // (a memory's own clock, fast-forwarded under black: Descent.join)
-  next() { const i = this.i + 1; if (this.coop && Net.host_) Net.send('ev', { t: 'pro', k: 'go', i }); this.go(i); },
+  fin() { if (this.coop) Net.send('ev', { t: 'pro', k: 'fin' }); }, // (the montage is watched together: its end, or either player's skip, ends it on both)
+  next() { const i = this.i + 1; if (this.coop && Net.host_) Net.send('ev', { t: 'pro', k: 'go', i, h: this.hero }); this.go(i); },
   // (in the montage, a skip skips the whole of it)
-  skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.finish(); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
+  skip() { const M = this.M; if (!M) return; if (this.montage && Descent.SLOTS[M.def.id]) { this.fin(); this.finish(); return; } if (M.def.skip) M.def.skip(M, this); if (!M.done) this.done(); M.doneT = 99; },
   // the end of the montage: the chapel doors open on Chapel Square at 23:57, and the campaign takes over (no loading, the same set)
   finish() {
     Descent.song(false); { const hud = document.getElementById('hud'); if (hud) hud.style.visibility = ''; }
@@ -282,11 +292,15 @@ const Prologue = {
     switch (m.k) {
       case 'req': if (Net.host_) this.begin(); break;
       case 'begin': if (Net.guest_) this.start(); break;
-      case 'pick': this.partnerHero = m.h; if (this.M && this.M.def.onPick) this.M.def.onPick(this.M, m.h); break;
+      case 'pick': this.partnerHero = m.h; if (this.M && this.M.def.onPick) this.M.def.onPick(this.M, m.h);
+        if (Net.guest_ && this.hero === m.h && this.M && this.M.def.id !== 'windows') { const o = this.otherHero(); this.hero = o; Player.setHero(o, true); Net.send('ev', { t: 'pro', k: 'pick', h: o }); this.go(this.i); } // (the host's pick came late, the guest already past the windows on the same side: the host's stands, the guest's memory rebuilt on the other side)
+        break;
       case 'kid': if (this.M && m.i === this.i && this.M.other) this.M.other.net = m.p, this.M.otherAct = m.a; break;
       case 'ev': if (this.M && m.i === this.i && this.M.def.onEv) this.M.def.onEv(this.M, m.n, m); break;
       case 'done': this.otherDone = Math.max(this.otherDone, m.i); break;
-      case 'go': if (Net.guest_) this.go(m.i); break;
+      case 'go': if (Net.guest_) { if (m.h && (this.hero === m.h || !this.hero)) { const o = m.h === 'clyde' ? 'vee' : 'clyde'; this.hero = o; this.partnerHero = m.h; Player.setHero(o, true); } this.go(m.i); } break; // (the host's hero rides every cut: the guest is always the other child, however the picks crossed)
+      case 'at': if (Net.guest_) this.joinAt(m); break;
+      case 'fin': if (this.live && this.montage) this.finish(); break;
     }
   },
   ev(name, o = {}) { if (this.coop) Net.send('ev', { t: 'pro', k: 'ev', i: this.i, n: name, ...o }); },
@@ -942,6 +956,8 @@ const MEMORIES = [
   },
 ];
 
+// a partner who connects mid-prologue lands in it, on the host's frame (net.js's sendMode knows the campaign and the arcade, not the prologue)
+{ const s0 = Net.sendMode; Net.sendMode = function (fresh) { if (this.host_ && Prologue.live && Game.mode === 'prologue') return Prologue.joined(); return s0.call(this, fresh); }; }
 // New Game runs the prologue while its setting is on (menu.js presses Campaign.start(); a save, a checkpoint or exploring goes straight in)
 { const start0 = Campaign.start; Campaign.start = function (saved = null, exploreId = null, fromPrologue = false) { if (!saved && !exploreId && !fromPrologue && Prologue.on() && !Prologue.live) return Prologue.begin(); return start0.call(this, saved, exploreId); }; }
 // Settings → Story prologue (rule 15: off until it's whole): its row, put in beside "Skip the intro" (index.html stays as it is)
