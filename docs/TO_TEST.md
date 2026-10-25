@@ -83,34 +83,20 @@ world's light, the ambers stay).
 - [ ] The wedding: ink over the light, then the game back by the doors: is the hand-over felt?
 - [ ] On your iPhone: smooth? And the paper's brightness in a dark room (the game was made for OLED's black)?
 
-## Clyde's parries from the films (2026-10-24; CS-222, FB-1035)
+## Clyde's parries: the films' everywhere (2026-10-25; CS-222, FB-1043, HQ's pick)
 
-On localhost only: pause → **Try options → Clyde → His parries: From the films** (Today's is the default; Varied is B). The limb is picked as
-Varied picks it; three shapes wrap it, the films' (docs/PITCH_clyde_parries_2026-10-22.md, the frames beside his sticks in
-dev/refs/combat-gods/ours/2026-10-24_built_*.png): **the Trap**, a light or medium blow on the hand or the forearm with his body held still as the
-hand crosses, the after-pose held a beat; **the Sink**, a heavy check held a level lower on the spot instead of skidding back half a metre, to
-the knee only against a boss's or an elite's heaviest; **the Catch**, a duelist's or the herald's heavy caught between his open hand and the
-gun's barrel in front of his face and held, the boss's blade dead still, until you press anything (then the shove, and you are free). No dim
-on his blocks (your word), the ring at the contact stays; the sound is Varied's, the Catch with one accent of its own at the same loudness.
-**Checked by script:** every case at 0.7 m from four sides, whole and from the play camera, at the stop and at the after-pose
-(dev/scenarios/clyde-parry-gate.js, opt C); an arcade fight at wave 5 (a duelist, two catches) and wave 10 (the brute boss: the knee rung)
-with the play camera on each parry (dev/scenarios/clyde-limbs.js --arg shots=1); the x-rays of the seven new clips; clip-lint clean; the
-Catch's accent −9.8 LUFS, the arm's −9.8. **Not checked:** by eye in play; on your iPhone; in co-op over a link.
+Live on the site too, no option: Clyde's parries are the films' three shapes, wrapping Varied's limb picks (the Try row "His parries" and
+Today's and Varied's own code gone). **The Trap**, a light or medium blow on the hand or forearm with the body still as the hand crosses, the
+after-pose held a beat; in the air, running or in a quick run, the knee, the kick, the elbow and the fist as Varied picked them; **the Sink**, a
+heavy check held a level lower on the spot, to the knee only against a boss's or an elite's heaviest; **the Catch**, a bladed boss's heavy
+held between the open hand and the barrel until you press anything. His limb leads the sound, the ring under it. **Checked by script:** every
+case at 0.7 m from four sides, whole and from the play camera (dev/refs/combat-gods/ours/2026-10-25_gate_films_only.jpg); an arcade fight at
+wave 5 (40 parries: kick off, elbow, knee and hand in turn, no errors); `node dev/check.mjs` with both co-op scripts. **Not checked:** by eye
+in play; on your iPhone.
 - [ ] **Light:** a dancer's flurry planted: does the still body with the hand crossing read as effortless, or as stiff?
-- [ ] **Heavy:** a brute's blows: does sinking on the spot read as weight taken, not as losing? Is the shove enough to feel it end?
-- [ ] **Boss:** the duelist at wave 5: the catch, the hold, and pressing out of it: is the hold yours, and is a held catch cool or a stall?
-
-## Clyde's parries, varied and heavy (2026-10-21; CS-222, FB-1019)
-
-On localhost only: pause → **Try options → Clyde → His parries: Varied and heavy** (Today's is the default). The limb comes from the blow and how
-he's moving: in the air or running, his knee comes up or he kicks it off; planted, the hand, the elbow driven down, the fist punched down;
-at his shins, kicked away; parry quickly in a row and it goes hand, elbow, knee, kick. His heavy blows and bosses are as today. The sound:
-his limb's hit leads (the hand a crack, the elbow a short crunch, the knee and shin a deep thud), the ring under it, lower and shorter.
-**Checked by script:** in an arcade fight (wave 5) the knife-hand took 46 of 52 parries; now kick 13, elbow 13, knee 12, hand 10
-(dev/scenarios/clyde-limbs.js); every limb at 0.7 m from three sides and from the play camera (dev/scenarios/clyde-parry-gate.js); each
-parry's loudness within 2 LU of today's, on a laptop and a simulated phone. **Not checked:** by ear; on your iPhone; in co-op.
-- [ ] **Feel:** fight wave 5 or so in Arcade as Clyde, switching between the two: does he read as a brawler now, and does it still feel like one parry?
-- [ ] **Sound:** beside Today's, does his limb lead and the ring still say "parried"? Too dull, too boomy?
+- [ ] **Heavy:** a brute's blows: does sinking on the spot read as weight taken? Is the shove enough to feel it end?
+- [ ] **Boss:** the duelist at wave 5: the catch, the hold and pressing out of it: yours, or a stall?
+- [ ] **Sound:** does his limb lead and the ring still say "parried"?
 
 ## Vee’s ribbon glow (2026-10-25; CS-208, FB-1032)
 

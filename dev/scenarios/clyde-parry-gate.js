@@ -4,9 +4,8 @@
 // moving or airborne: over the legs' own motion). Each case twice (FB-1035, the films: the stop and the after-pose): 3 frames after the
 // contact, and at the after-pose or the hold; clay, at 0.7 m from the limb that meets the blow (front, front 3/4, side, back 3/4),
 // then whole from the side, and from the play camera.
-//   node dev/tools/run.mjs dev/scenarios/clyde-parry-gate.js [--arg opt=C] [--arg only=knee] → dev/shots/clyde_parry_gate_<opt>.png, two rows per case
+//   node dev/tools/run.mjs dev/scenarios/clyde-parry-gate.js [--arg opt=<tag>] [--arg only=knee] → dev/shots/clyde_parry_gate_<tag>.png (the films' since FB-1043; opt only names the sheet), two rows per case
 const P = Player, V3 = THREE.Vector3, OPT = ARGS.opt || 'C';
-Variant.set('cParry', OPT);
 const blur = [Settings.get('bodyBlur'), Settings.get('objectBlur')]; Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0);
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
 P.setHero('clyde', true);

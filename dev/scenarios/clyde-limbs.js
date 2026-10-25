@@ -1,12 +1,11 @@
 // Which limb Clyde parries with in an ordinary arcade fight (CS-222, FB-1019, 2026-10-19, the user: "I really want him to have varried
 // parrying, parry some hits with his legs, others with arm, some with his hand, some with his knees"). The wave's real AI; the hero plays
 // like a player: closes on the nearest enemy, shoots, jumps now and then, backs off; every blow parried on contact (the harness's __auto).
-// Counts each parry's limb by the blow's weight and whether he was planted, moving or in the air. --arg opt=A|B (Try options → His parries)
-//   node dev/tools/run.mjs dev/scenarios/clyde-limbs.js [--arg opt=B] [--arg wave=20] [--arg sec=60] [--arg shots=1]
+// Counts each parry's limb by the blow's weight and whether he was planted, moving or in the air. (the films' since FB-1043; --arg opt only names the sheet)
+//   node dev/tools/run.mjs dev/scenarios/clyde-limbs.js [--arg opt=<tag>] [--arg wave=20] [--arg sec=60] [--arg shots=1]
 // --arg shots=1 (FB-1035): the play camera at each parry's stop (3 frames after) and its after-pose (0.25 s), the first two of each clip,
 // to dev/shots/clyde_limbs_<opt>_w<wave>.png; the fight's own presses pause while he holds a heavy, so the hold is seen (a press ends it)
-const OPT = ARGS.opt || 'A', WAVE = ARGS.wave || 20, SEC = ARGS.sec || 60, P = Player, SHOTS = !!ARGS.shots;
-Variant.set('cParry', OPT);
+const OPT = ARGS.opt || 'C', WAVE = ARGS.wave || 20, SEC = ARGS.sec || 60, P = Player, SHOTS = !!ARGS.shots;
 P.setHero('clyde', true); Game.start(WAVE); __run(0.2); P.setHero('clyde', true);
 window.__auto = true; const seen = [], due = [], perClip = {}, CELL = 400; window.__cells = [];
 const grab = (label) => { const gl = document.getElementById('gl'), p = R.toScreen(P.x, P.y + 0.7, P.z), k = gl.width / R.w, size = Math.round(R.h * 0.7), cv = document.createElement('canvas'); cv.width = cv.height = CELL; const g = cv.getContext('2d'); g.drawImage(gl, p[0] * k - size / 2, p[1] * k - size / 2, size, size, 0, 0, CELL, CELL); g.fillStyle = '#fff'; g.font = '15px monospace'; g.fillText(label, 8, 20); window.__cells.push(cv); };

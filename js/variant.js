@@ -13,21 +13,14 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // CS-202, 2026-10-25 (the user, 2026-10-07: "Also not a fan of the earth's rings still", FB-407; FB-440: "make it super obvious that Earth
-    // is humanity's prized possesion ... the most decorated, followed closely by Mars"): two takes on the title's Earth beside today's.
-    // Developer-only until HQ picks; title.js RK holds them (the title reads it every frame: switch it and watch the opening again)
-    earthRings: { dev: true, name: "Title: Earth's rings", short: 'Earth', group: 'both',
-      opts: [['A', "Today's", 'one ring on the equator with its elevators, seen edge-on from the opening, six hubs, the stations round it'], ['B', 'The crown', 'the rings done right: a hair of glass with one lit rail and its stations strung on it like pearls; the equatorial ring with its elevators climbing, and a polar ring opened toward the camera as a halo'], ['C', 'The capital', 'no rings: the night side ablaze, a second swarm of stations and traffic streaking between them, eight elevators standing off the equator to their stations; from afar a warm glint that outshines the planets, Mars the lesser']] },
+    // (2026-10-25, HQ's pick: Title: Earth's rings → The crown built in, production too; today's metal rings and The capital gone with
+    // their code, js/title.js.)
     // CS-050 and CS-222, 2026-10-17 (HQ's brief, from RESEARCH "Jhanzou's Combat Gods" part 8's sound table): the films' hit sounds beside
     // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
     cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
       opts: [['A', 'Classic', 'the hit sounds as they are'], ['B', "The films'", "weight as the sub's length and the snap's height (a light cut or clash about 40 ms of sub, a heavy 300 ms, the finisher a crack and a low tone held most of a second); no ring on a hit (the parry keeps its ring); a heavy cut's whoosh rising into the contact and the music dipping under it; everything on the contact, nothing waiting out the freeze"]] },
-    // CS-222, FB-1019, 2026-10-19 (the user: "maybe Clyde's parry should have different sound than Vee's parry ... His is heavy and
-    // brutish. Similarly, I really want him to have varried parrying, parry some hits with his legs, others with arm, some with his hand, some
-    // with his knees. Kick some hits away, punch or elbow the orhers down"): the limb picked by the blow and his motion, and his impact leading
-    // the sound with the ring kept under it, shorter and darker. Developer-only until the user picks (clyde.js Limbs, audio.js pBrute)
-    cParry: { dev: true, name: 'His parries', short: 'Parries', group: 'clyde', coop: true,
-      opts: [['A', "Today's", 'the knife-hand for most blows, the forearm for the bigger, the knee and the elbow only for bosses and heavy blows; the ring over his limb'], ['B', 'Varied and heavy', "the limb picked by the blow and how he's moving: in the air or on the move, knees and kicks; planted, the hand, the elbow driven down, the fist punched down; at his shins, kicked away; a quick run goes hand, elbow, knee, kick. His impact leads the sound, a different one per limb (the hand's crack, the elbow's crunch, the knee's and the shin's thud), the ring under it, shorter and darker"], ['C', 'From the films', "the films' three shapes (FB-1035, the pitch of 2026-10-22): the Trap, a light or medium blow on the hand or forearm with the body still as the hand crosses and the after-pose held a beat; the Sink, a heavy check held a level lower on the spot instead of skidding back, to the knee only against a boss's heaviest; the Catch, a boss's heavy caught between the open hand and the gun's barrel and held while the sparks drift, until you press anything; the sound as Varied's"]] },
+    // (2026-10-25, FB-1043, HQ's pick for the user (docs/FINISH.md): Clyde: His parries → From the films built in, production too, the row
+    // gone with Today's and Varied's code; Varied's limb picks kept inside the films' three shapes.)
     // (2026-10-19, FB-1014, the user: "I thought I already gave a verdict on those....": HQ's picks built in, production too, the rows
     // gone with their losing code: Combat Gods: the clash, kills, the jolt (the films' clash wash, ring and dots, a kill's one dark frame,
     // a heavy blow's jolt in place of the shake: fx.js CG), The freeze on a hit (today's: only a parry capped at 55 ms), Settings: the

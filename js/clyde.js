@@ -760,7 +760,7 @@ A.cKickBig = clip(0.8, [
   K(0.58, PD({ hy: -0.16, hz: 0.14, lean: 16, hdP: 14, ...C_HIP, rL: 0.38, aL: -70, yL: -0.34, eL: 20, fRx: 0.17, fRz: -0.26, fLx: -0.14, fLz: 0.5, fLy: 0, sq: 0.92 }), 'inCubic'),
   K(0.8, A.C_GUARD),
 ]);
-// SENT AWAY (Try options → His parries, "Varied and heavy", FB-1019, 2026-10-19, the user: "Kick some hits away, punch or elbow the orhers
+// SENT AWAY ("Varied and heavy", FB-1019, 2026-10-19, the user: "Kick some hits away, punch or elbow the orhers
 // down"): a light or medium blow met and sent off in one stroke, no strain. The elbow raised and driven down through it; the fist hammered
 // down onto it; the knee snapped up across it; a push-kick, the sole into it waist-high, his body thrown back behind it. On the move or in the
 // air they play over his legs' own motion with the left leg brought along (ovLeg, rig.js): the right keeps running or tucked
@@ -788,7 +788,7 @@ A.cKickOff = clip(0.44, [
 for (const c of [A.cElbowDn, A.cFist, A.cKneeUp, A.cKickOff, A.cKickAway]) c.ovLeg = true; // (cKickAway's leg was dropped on the move: the overlay held only his arms)
 A.cKickBig.push = 5; A.cArmCheck.push = 4; A.cCheckKnee.push = 7; A.cCheckElbow.push = 6; A.cCheckSole.push = 7; // (how far each drives him back: the brute's least, he's leaning into it)
 
-// ── "C, from the films" (Try options → Clyde → His parries; FB-1035, 2026-10-24, the user: "Go on Clyde", all three; the pitch and the
+// ── From the films (FB-1035, 2026-10-24, the user: "Go on Clyde", all three; his only parries since HQ's FB-1043, 2026-10-25; the pitch and the
 // frames: docs/PITCH_clyde_parries_2026-10-22.md, dev/refs/combat-gods/keys/*_every-frame.jpg). Three shapes, one per blow class, each as
 // data: how the body behaves at the stop, through the hold and in the after-pose, the push, how long the sparks drift. The limb is still
 // picked as B picks it (by the blow and his motion); the shape wraps the clip that pick returns, so the one parry path stays one (rule 1).
@@ -834,23 +834,15 @@ const C_LIMB = { kneeUp: ['knL', 'hpL'], kickOff: ['ftL', 'knL'], elbowDn: ['elL
 // light where it met, its own sound (audio.js: pChop ... pPalm).
 const Limbs = {
   set(P, limb, s) { P.stompAt = limb === 'stamp' ? P.time + STOMP_T : 0; P.limbF = 0; P.limbA = null; P.limb = limb; P.limbT = P.limbT0 = limb === 'chop' || limb === 'flick' ? 0.18 : ['arm', 'knee', 'elbow', 'sole', 'bigkick', 'catch'].includes(limb) ? 0.6 : ['elbowDn', 'fist', 'kneeUp', 'kickOff'].includes(limb) ? 0.36 : 0.3; P.limbN = (P.limbN || 0) + 1; P.limbSrc = s && s.src && s.src.alive ? s.src : null; P.limbPrev = null; },
-  // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook. pickFrom cycles in a quick run (the dancer's flurry)
+  // a light or medium blow (or a shell, a bolt, a wave): the body's parryClip hook (pickFrom is Vee's; his quick run cycles in varied)
   clip(P, cls, dy, pickFrom, s) {
     const planted = P.onGround && P.state === 'free' && Math.hypot(P.vx, P.vz) < 3, quick = P.time - (P.limbAt ?? -9) < 0.6; P.limbAt = P.time;
     if (cls === 'shell') { this.set(P, 'slap', s); return A.cSlapAway; }
     if (cls === 'bolt') { this.set(P, 'bolt', s); return A.cCatchBolt; }
     if (cls === 'wave') { this.set(P, 'stamp', s); return planted ? A.cStamp : A.cChopDown; }
-    if (this.film()) { const c = this.varied(P, cls, dy, quick, s); return FILM_OF.get(c) || c; } // "C, from the films" (FB-1035): B's pick, the Trap's still body on the arm blocks
-    if (Variant.is('cParry', 'B')) return this.varied(P, cls, dy, quick, s);
-    if (cls === 'light' && quick) { this.set(P, 'chop', s); P.limbRun = (P.limbRun || 0) + 1; return A.cChops[P.limbRun % 4]; } // a flurry (the dancer's): the one hand round all four ways, the low ones too
-    P.limbRun = 0;
-    if (dy < -0.35 && planted) { this.set(P, 'kick', s); return A.cKickAway; } // at his shins: kicked away
-    const boss = s && s.src && s.src.cfg && s.src.cfg.boss; // Kagerō's (a boss's) bigger blows: the knee, or the elbow from above (FB-374)
-    if (boss && cls !== 'light' && planted) { if (dy > 0.3) { this.set(P, 'elbow', s); return A.cCheckElbow; } this.set(P, 'knee', s); return A.cCheckKnee; }
-    if (cls === 'medium' || cls === 'heavy') { this.set(P, 'bar', s); return dy > 0.3 ? A.cBarHigh : dy < -0.2 ? A.cBarLow : A.cBarMid; }
-    this.set(P, 'chop', s); return dy > 0.25 ? pickFrom([A.cChopOut, A.cChopDown]) : dy < -0.2 ? A.cChopUp : pickFrom([A.cChopIn, A.cChopOut]);
+    const c = this.varied(P, cls, dy, quick, s); return FILM_OF.get(c) || c; // the films' (FB-1035, the only way since FB-1043): Varied's pick, the Trap's still body on the arm blocks
   },
-  // "Varied and heavy" (Try options, FB-1019): the limb by the blow and by how he's moving, so it reads as a fighter's choice, never dice.
+  // Varied's pick (FB-1019; the films' shapes wrap it since FB-1043): the limb by the blow and by how he's moving, so it reads as a fighter's choice, never dice.
   // In the air or on the move, the legs: knees and kicks (his hands are busy carrying him); planted, the hand, the elbow and the fist; at
   // his shins, the foot. A quick run of them goes round hand, elbow, knee, kick (the flurry, every limb in turn). Medium blows are sent away:
   // kicked off, elbowed or punched down. (A heavy one in the air or running, which today barred on the forearm, is kicked off.)
@@ -876,14 +868,12 @@ const Limbs = {
     else if (dy > 0.3) { this.set(P, 'elbow', s); c = A.cCheckElbow; }
     else if (dy < -0.35) { this.set(P, 'sole', s); c = A.cCheckSole; }
     else { this.set(P, 'knee', s); c = A.cCheckKnee; }
-    if (this.film()) { // "C, from the films" (FB-1035): a boss's heavy is the Catch, the rest the Sink; to the knee only against a boss's heaviest (HQ, 2026-10-24)
+    { // the films' (FB-1035): a boss's heavy is the Catch, the rest the Sink; to the knee only against a boss's heaviest (HQ, 2026-10-24)
       const level = (boss || elite) && (s.dmg || 0) >= 24 ? 1 : 0; // (the heaviest: a boss's or an arcade elite's blow of 24 and more: the ronin's cleave, the brute's slam)
       if (boss) { this.set(P, 'catch', s); s.caught = true; c = level ? A.fCatch2 : A.fCatch; } else c = FILM_SINK.get(c)[level]; // (a bladed boss is caught; the brute, boss or not, keeps the arm and the kick: nothing to catch a club with)
     }
     return c;
   },
-  film() { return Variant.is('cParry', 'C'); },
-  brute() { return Variant.is('cParry', 'B') || this.film(); }, // his impact leading the sound, the ring under it: B's order, and C's
   flick(P, side) { this.set(P, 'flick', null); return A.cFlicks[side]; },
   // his layer on Deflect.fx (same frame as the parry; the clip hasn't moved him yet, so it all lands at the blow, where the limb snaps to)
   deflect(P, s, cls, o) {
@@ -891,7 +881,7 @@ const Limbs = {
     if (cls === 'beam') { P.limb = 'palm'; if (o.first) Sound.say('pPalm', { pan }); return; }
     const sx = -iz, sz = ix; // across the blow: where a chop or a slap sends it
     // "Varied and heavy" (FB-1019): his impact leads the sound, one per limb, the weight inside it (audio.js pBrute); the ring stays under
-    const brute = L.brute() && !['flick', 'slap', 'bolt', 'stamp'].includes(limb), say = (n, q) => { if (!brute) Sound.say(n, q); };
+    const brute = !['flick', 'slap', 'bolt', 'stamp'].includes(limb), say = (n, q) => { if (!brute) Sound.say(n, q); };
     // the weight, under whichever limb took it (the user, 2026-10-16: "Clyde's parry sfx and fx aren't varied like Vee's. Can't tell the
     // difference between different kinds of parries"): Vee's weights differ most by how dark they go, and his lights stay on (2026-10-08),
     // so the ground and his body answer instead. A light one stays a crisp crack; a medium one skids his feet and knocks through him; a
@@ -956,7 +946,7 @@ const Limbs = {
     const j = P.J[(C_LIMB[P.limb] || C_LIMB.knee)[0]], c = P.anim.clip, sT = P.shoveT || 0.43;
     if (t < ((c && c.sparks) || 0.3) && chance(dt * 40)) FX.spark(j.x, j.y, j.z, rand(-3, 3), rand(0, 3), rand(-3, 3), { color: pick(['#ffffff', '#ffe2b0']), life: 0.12 }); // (the Catch: through the whole hold, the films' drifting sparks)
     // "C, from the films" (FB-1035, rule 6): the hold ends the instant he presses anything: the shove plays now and he is free for it
-    const early = !P.shoved && t >= 0.12 && t < sT && this.film() && PRESSES.some((a) => Input.peek(a, 0.06));
+    const early = !P.shoved && t >= 0.12 && t < sT && PRESSES.some((a) => Input.peek(a, 0.06));
     if ((t >= sT || early) && !P.shoved) {
       P.shoved = true; const fx = Math.sin(P.yaw), fz = Math.cos(P.yaw);
       if (early) { P.state = 'free'; P.stateT = 0; if (c && P.anim.clip === c) P.anim.clipT = Math.max(P.anim.clipT, sT - 0.001); }
