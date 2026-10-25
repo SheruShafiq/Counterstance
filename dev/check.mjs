@@ -21,7 +21,7 @@ const SHOTS = path.join(ROOT, 'dev', 'shots');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
 const flag = (k) => process.argv.includes(k);
 const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
-// --part 2/3 runs the second third of the page checks, --part coop only the co-op scripts, --part pencil one isolated check: CI splits the suite so no one browser runs for 15 minutes on an 8 GB runner (CS-152, 2026-10-25)
+// --part 2/3 runs the second third of the page checks, --part coop only the co-op scripts (--part coop=town,prologue: just those), --part pencil one isolated check: CI splits the suite so no one browser runs for 15 minutes on an 8 GB runner (CS-152, 2026-10-25)
 const ISOLATE = ['pencil']; // (page checks that draw frames through the composer: alone in a part of their own, the runner's 8 GB cannot hold them and the rest, CS-152)
 const PART = arg('--part', null), PARTS = PART && /^(\d+)\/(\d+)$/.exec(PART);
 // 0. --snapshot (2026-10-12): the check on a frozen copy of the index (HEAD plus what's staged), in a temp directory, never on a tree another
@@ -236,7 +236,7 @@ if (H) {
 // In WebKit they're skipped: WebKit gives a page no host ICE candidates without a camera grant, so two pages on one machine with
 // no STUN never link (both timed out at 120 s, 2026-10-09); a harness limit, not the game's.
 if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
-else if (!ONLY && !flag('--no-coop') && (!PART || PART === 'coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs', 'bowstring-coop.mjs']) {
+else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs', 'bowstring-coop.mjs'].filter((f) => !PART || !PART.includes('=') || PART.split('=')[1].split(',').includes(f.replace('-coop.mjs', '')))) {
   const tc = Date.now();
   try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 * SLACK }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
