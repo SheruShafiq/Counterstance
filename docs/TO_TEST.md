@@ -4,6 +4,15 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Vee's first sprint, back (2026-10-25; CS-238, FB-1042)
+
+Start a fight with Vee: run, tap Shift to sprint, then hold Shift and let go to charge the sprint (the rush), and run along a wall. The sprint
+and the rush are the first pass's again (10-10, "the skim": low and quick, the blade trailing low behind), the wall run the same pass's; the
+plain run stays the films'. Her free arm is held still now (no pump) and her head stays on her spine. Is this the sprint you meant by "the
+original max speed sprint"? (If you meant the long leaping one, "the bound", say so.) **Checked by script:** both grips at the sprint and the
+rush, and the wall run, match the 10-10 cycle frame for frame (dev/refs/eye/2026-10-25_sprint_restored_vs_5f61609.png); the neck and arm gate.
+**Not checked:** the moment of tapping Shift (the films' run blends into the old sprint in about a fifth of a second) by eye in play.
+
 ## The scars (2026-10-25; CS-239, FB-1036)
 
 Localhost, any fight: every blow that lands leaves its shape in the ground: a cut a gash along it, a turning cut a crescent, a thrust or a boot

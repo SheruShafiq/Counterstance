@@ -133,8 +133,8 @@ const Moves = {
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
   swapVee(e, proc) {
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
-    if (proc === procRun || proc === procRush) { e.mvT = VEE_MOVES; return mvRun; }
-    if (proc === procWallRun) { e.mvT = VEE_MOVES; return mvWallRun; }
+    // (the sprint, the rush and the wall run on the shared legs again, the first pass's: FB-1042, 2026-10-25; veemove.js firstPass)
+    if ((proc === procRun || proc === procRush) && !e.sprint) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
     e.mvT = null; return proc;
   },

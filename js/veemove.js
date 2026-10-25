@@ -335,6 +335,7 @@ const VeeMove = {
     for (const k in want) W[k] = own ? 0 : damp(W[k], want[k], want[k] ? 14 : 22, dt); // (a clip or an overlay takes the body at once: the animator blends from the pose as it was; a fading layer painted over a parry's first frames)
     const T = m.tgt || (m.tgt = {});
     if (W.idle > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, W.idle); }
+    m.fp = damp(m.fp || 0, P.sprint && free && P.onGround ? 1 : 0, 12, dt); // (the first pass's sprint, below: faded in while she sprints)
     m.hiltFwd = 0; P.faceSpine = 0; if (W.loco > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, W.loco); m.hiltFwd *= W.loco; P.faceSpine *= W.loco; }
     if (W.air > 0.002) { copyPose(p, T); this.air(P, T, m, v, t, dt); this.mixPose(p, T, W.air); }
     if (P.state === 'slide') this.slide(P, p, m, v, t, dt);
@@ -441,6 +442,14 @@ const VeeMove = {
   // moving: the grip's arms over the gait; the faster, the further she leans and the further the arms reach back (the user's run sketch:
   // "the faster you go, the more she leans forward, arms extend further")
   loco(P, p, m, v, t) {
+    // the sprint and the rush are the first pass's (FB-1042, HQ for the user, 2026-10-25: "the original max speed sprint still looks the
+    // best", FB-1033): sprinting, its layer over this one (firstPass, below); the run under a sprint stays the films' (approved)
+    const fp = m.fp || 0; if (fp > 0.999) return this.firstPass(P, p, m, v);
+    let Q = null; if (fp > 0.001) { Q = m.fpT || (m.fpT = {}); copyPose(p, Q); }
+    this.locoRun(P, p, m, v, t);
+    if (Q) { const hf = m.hiltFwd, fs = P.faceSpine; this.firstPass(P, Q, m, v); this.mixPose(p, Q, fp); m.hiltFwd = lerp(hf, m.hiltFwd, fp); P.faceSpine = lerp(fs, P.faceSpine, fp); }
+  },
+  locoRun(P, p, m, v, t) {
     const sw = Math.cos(P.runPhase || 0), run = sstep(3.5, 7, v), fast = sstep(7.2, 16, v), rush = P.rush ? sstep(MV.SPRINT, MV.SPRINT + 5, v) : 0;
     p.lean += fast * d2r(14) + rush * d2r(6);
     const back = Math.max(fast, rush);
@@ -463,6 +472,54 @@ const VeeMove = {
       if (P.vGrip === VG.REV) this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
     }
     this.line(P, p, m, v, sw); // her run is the line, at every speed (THE LINE, below)
+  },
+
+  // the first pass's sprint (5f61609, 2026-10-10, the motion pass with "the sprint": skim, the default the user played 10-10 to 10-16), its
+  // numbers and curves as they were (FB-1042: the user, 2026-10-24, "somehow the first ever pass we did, the original max speed sprint still
+  // looks the best ... nor movement improvements passes we have done since than have helped"); under it the shared run's legs (procRun and
+  // procRush, moves.js swapVee). Kept from the passes since, approved: sheathed, both hands on the scabbard and truly on the hilt at every
+  // speed (19636e9); drawn, the blade from the grip (FB-1004); the arms held still at the cycle's middle, no pump (FB-936, FB-1004: "her
+  // other hand going back and forth looks goofy"). No bob added: the first pass's cycle is the cycle
+  firstPass(P, p, m, v) {
+    const run = sstep(3.5, 7, v), fast = sstep(7.2, 16, v), rush = P.rush ? sstep(MV.SPRINT, MV.SPRINT + 5, v) : 0;
+    p.lean += fast * d2r(14) + rush * d2r(6);
+    const back = Math.max(fast, rush), two = m.twoH && P.vGrip === VG.FWD;
+    m.hiltFwd = P.vGrip === VG.SHEATH ? run : 0;
+    if (P.vGrip === VG.SHEATH) {
+      this.hip(P, p, _vmA, _vmB);
+      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
+      const hx = _vmA.x - _vmB.x * 0.1, hy = _vmA.y - _vmB.y * 0.1, hz = _vmA.z - _vmB.z * 0.1; // (the hilt on its axis, near the guard: 19636e9)
+      this.mixPose(p, { rR: 0.17, aR: d2r(100), yR: -0.6, grip: 0 }, 1 - run);
+      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run); this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run); }
+      p.grip = 0;
+    } else {
+      this.mixPose(p, two ? VA.two : P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); if (two) p.grip = 1 - run;
+      if (!two) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); this.elbowTo(P, p, 'L', VE_PIN, 1 - run); }
+      if (run > 0) this.mixPose(p, { rL: 0.22, aL: d2r(-60), yL: -0.42 }, run * (1 - back)); // (the free arm where its pump was centred)
+      if (P.vGrip === VG.REV) this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
+    }
+    if (back > 0) this.skim(P, p, m, v, back);
+    // the neck (FB-1018, 2026-10-19: "breaking her neck"; dev/scenarios/vee-gate.js): its head tipped back 45 to 50° here; the line's rule
+    // instead, the head on the spine and raised at most 23° to look down the road
+    p.hdP = Math.max(p.hdP, -Math.min(d2r(23), p.lean * 0.55)); P.faceSpine = 1;
+    // the blade from the hand (19636e9, FB-1004): the hilt in the fist, the blade on the forearm's line
+    const J = P.J; if (J && J.elR && P.vGrip === VG.REV) {
+      _vmA.subVectors(J.haR, J.elR).normalize(); const bY = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bP = Math.asin(clamp(_vmA.y, -1, 1));
+      p.bY += wrapAngle(bY - p.bY) * back; p.bP = lerp(p.bP, bP, back);
+    }
+  },
+  // the skim (5f61609's "the sprint": skim): low and fast, short quick steps, the reversed blade trailing as a rudder, its tip scraping sparks
+  // off the roof. Legs from the gait's own feet, rescaled
+  skim(P, p, m, v, w) {
+    const ph = P.runPhase || 0, g = Object.assign({}, gaitAt(v)); g.A *= 0.85; g.lift *= 0.45;
+    const R = footAt(ph, g), L = footAt(ph + Math.PI, g);
+    const q = { fRz: R[0], fRy: R[1], fLz: L[0], fLy: L[1], tR: clamp(-R[0] * 1.4, -0.25, 0.75), tL: clamp(-L[0] * 1.4, -0.25, 0.75) };
+    const fl = [Math.hypot(0.08, 0.16), Math.atan2(-0.16, 0.08), lerp(-0.48, -0.06, 0.5)]; // (its free arm at the pump's middle, held)
+    Object.assign(q, { hy: -0.24, lean: d2r(26), hdP: -d2r(18), grip: 0 });
+    if (P.vGrip !== VG.SHEATH) Object.assign(q, { rL: fl[0], aL: fl[1], yL: fl[2] }); // (sheathed, the hands stay on the scabbard and the hilt)
+    if (P.vGrip !== VG.SHEATH) Object.assign(q, { rR: 0.36, aR: d2r(150), yR: -0.56, bY: d2r(180), bP: d2r(-28), bR: d2r(90), eR: d2r(20) }); // the arm long behind, the blade trailing low
+    this.mixPose(p, q, w);
+    if (P.vGrip !== VG.SHEATH && P.J && w > 0.6 && Settings.get('motionFx') > 0) { const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3); if (tp.y - gy < 0.15 && crand(0, 1) < 0.6) FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.2, 0.5), crand(1, 3), -P.vz * crand(0.2, 0.5), { color: COL.gold, life: crand(0.12, 0.3) }); }
   },
 
   // THE LINE (CS-238, 2026-10-15, with the animation pass; the user: "When she's running for example with one sword in her hand she looks so
