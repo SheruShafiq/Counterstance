@@ -2494,3 +2494,23 @@ check('ribbon glow: steady and adjustable (CS-208)', () => {
   } finally { hold('KeyW', false); hold('ShiftLeft', false); Settings.set('ribbonGlow', save); }
   return { ok: !bad.length, detail: bad.join(' · ') || states.join(', ') + ': steady through movement; off and strength slider work' };
 });
+
+// ── The chest square to the facing on a straight line (FB-1046, 2026-10-25, the user: "Clyde's torso twists a little to the left despite
+// facing and moving forward"): both heroes walk, run and sprint straight through the real input; the line across the shoulders against
+// the facing's own across, averaged over each stride (half a second: the stride's own counter-swing averages out), within 3° every
+// stride. Not reproduced when written: every case measured square (dev/scenarios/chest-yaw.js); this guards it ──
+check('chest yaw (FB-1046)', () => {
+  const P = fresh(), D = 180 / Math.PI, bad = [], out = [];
+  try {
+    for (const hero of ['clyde', 'vee']) { P.setHero(hero, true);
+      for (const gait of ['walk', 'run', 'sprint']) {
+        place(-95, 7, 0); P.vx = P.vz = 0; P.state = 'free'; P.sprint = false; P.walkToggle = gait === 'walk'; Cam.yaw = Math.PI; Cam.pitch = 0.1; hold('KeyW', false); hold('ShiftLeft', false); __run(0.6); const X = P.x, Z = P.z;
+        hold('KeyW', true); if (gait === 'sprint') { __run(0.2); tap('ShiftLeft'); } __run(1.0, () => { P.x = X; P.z = Z; });
+        let worst = 0;
+        for (let w = 0; w < 4; w++) { let s = 0, n = 0; __run(0.5, () => { const J = P.J, f = P.yaw, rx = -Math.cos(f), rz = Math.sin(f), sx = J.shR.x - J.shL.x, sz = J.shR.z - J.shL.z; s += Math.atan2(rx * sz - rz * sx, rx * sx + rz * sz) * D; n++; P.x = X; P.z = Z; }); const m = s / n; if (Math.abs(m) > Math.abs(worst)) worst = m; }
+        hold('KeyW', false); hold('ShiftLeft', false);
+        if (Math.abs(worst) > 3) bad.push(`${hero} ${gait}: ${worst.toFixed(1)}°`); out.push(`${hero} ${gait} ${worst.toFixed(1)}°`);
+      } }
+  } finally { hold('KeyW', false); hold('ShiftLeft', false); P.setHero('vee', true); }
+  return { ok: !bad.length, detail: bad.length ? 'twisted off the facing over a stride: ' + bad.join(' · ') : 'the worst stride, each: ' + out.join(', ') };
+});
