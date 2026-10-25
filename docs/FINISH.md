@@ -41,3 +41,36 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 - 2026-10-25: Combat Gods hits: built in for the serious beats only (FB-1001), the Try row gone.
 - 2026-10-25: Earth's rings in the title: B, the crown (FB-1044); then Earth's surface from real imagery. The mix (CS-050) stays on
   localhost until an ear judges it beside the classic set.
+
+## Blocked on the user (2026-10-25, late)
+
+- **GitHub Actions does not start jobs**: every run since 787ee83 carries "The job was not started because recent account payments
+  have failed or your spending limit needs to be increased". The user clears it in GitHub's billing settings; until then a Vercel
+  deployment check on `check` holds every deploy, so that check stays off. safe-commit's local check covers every push meanwhile.
+- **Codex's pass** (the eyes built in, the ribbon's material) sits uncommitted on disk until the user pastes it the commit instruction.
+- **Earth from real imagery** (the title) waits for the user's yes to download NASA's Blue Marble and Black Marble.
+
+## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
+
+After the story's co-op montage lands (CS-030 item 5), in this order:
+
+1. **The club chapter (CS-035)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md. You own the club chapter, CS-035 (js/story.js, js/club.js
+   if it exists, the chapter's set and waves; read Storyboard.md 'Chapter 1: The Club' and docs/PROJECT0.md first, the canon is private).
+   Built: the first layout, the bar's outbreak trigger, two placeholder waves, the rear service wall that breaks. Build what remains, one
+   commit each, in the chapter's order: the dance, the crowd, the musical turn (the user's song is the music; the picture is cut to it,
+   docs/guide/cinematics.md), the separation and reunion, then the street and home scenes to the oath (the intro's end). Player driven
+   (rule 6; the story's scenes may hold a watched moment where the scene is better for it). Every effect a setting; the phone's frame
+   measured. Before each landing shoot the scene's key moments from the game's camera and send the sheet to the session 'Game development
+   headquarters' by SendMessage; HQ gates by eye. Land through node dev/tools/safe-commit.mjs --msg <file> --check --push <paths>, your
+   files only, BOARD and TO_TEST as HEAD plus your lines. Report to HQ in a handful of lines, never to the user."
+2. **Dialogue (CS-031)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md. You own the dialogue system, CS-031: linear lines, the Hollow
+   Knight approach (short, NPCs changing per visit), plus hold interactions (docs/STORY.md v2 and v1 §4; Storyboard.md for the lines;
+   docs/PROJECT0.md the canon, private). One system: a line's data (who, text, when it changes), its box in the implant HUD's language
+   (js/hud.js, js/skin.js: approved, never dulled), a hold to continue, the phone's touch, co-op (both see the line, either continues).
+   Localhost first. Sheets of the box at the play camera and on a phone at 852x393 to the session 'Game development headquarters' before
+   landing. safe-commit --check --push, your files only. Report to HQ, never to the user."
+3. **Unlock gating (CS-032)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md. You own unlock gating, CS-032: start with walk, sprint, the
+   basic string, a level-1 charge and a tier-1 Counter; everything else unlocked by the story, each with a showcase room (the order the
+   user agreed on 2026-09-28, docs/STORY.md v2 Progression). Build it as one table the story reads (js/story.js or a file of its own),
+   the Playground and arcade unaffected (everything unlocked there), co-op shared. A check that every move is reachable by the end.
+   safe-commit --check --push, your files only. Report to HQ, never to the user."
