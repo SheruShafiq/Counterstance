@@ -29,13 +29,15 @@ A.KNEEL = PD({ hy: -0.46, lean: 38, hdP: 40, rR: 0.36, aR: 20, yR: -0.7, bY: 10,
 
 A.slash1 = clip(0.46, [ // horizontal, right to left
   K(0.07, PD({ hy: -0.1, lean: 6, yaw: -38, cYaw: -26, hdP: 4, hdY: 30, rR: 0.3, aR: 92, yR: -0.22, bY: 152, bP: 12, bR: 80, rL: 0.26, aL: -30, yL: -0.35, grip: 0.3, fRx: 0.14, fRz: 0.22, fLx: -0.16, fLz: -0.2 }), 'outQuad'),
-  K(0.14, PD({ hy: -0.12, hz: 0.12, lean: 16, yaw: 26, cYaw: 22, hdP: 6, rR: 0.56, aR: -30, yR: -0.26, bY: -84, bP: -2, bR: 80, rL: 0.3, aL: -70, yL: -0.35, grip: 0, fRx: 0.14, fRz: 0.36, fLx: -0.16, fLz: -0.2 }), 'snap', 1),
+  K(0.125, PD({ hy: -0.12, hz: 0.1, yaw: 15, lean: 15, cYaw: 12, hdP: 6, hdY: 5, rR: 0.43, aR: -24, yR: -0.25, bY: -7, bP: 3, bR: 80, rL: 0.27, aL: -59, yL: -0.35, grip: 0.04, fRz: 0.34, fLx: -0.16, fLz: -0.2 }), 'snap', 1), // the contact: the blade at its fastest, across them (CS-207)
+  K(0.14, PD({ hy: -0.12, hz: 0.12, lean: 16, yaw: 26, cYaw: 22, hdP: 6, rR: 0.56, aR: -30, yR: -0.26, bY: -84, bP: -2, bR: 80, rL: 0.3, aL: -70, yL: -0.35, grip: 0, fRx: 0.14, fRz: 0.36, fLx: -0.16, fLz: -0.2 }), 'outQuad', 0.5),
   K(0.25, PD({ hy: -0.13, hz: 0.14, lean: 14, yaw: 36, cYaw: 30, hdP: 6, rR: 0.46, aR: -70, yR: -0.3, bY: -134, bP: -6, bR: 80, rL: 0.3, aL: -90, yL: -0.35, fRx: 0.14, fRz: 0.36, fLx: -0.16, fLz: -0.2 }), 'outBackSoft'),
   K(0.46, A.STANCE, 'inOutSine', 0.5),
 ]);
 A.slash2 = clip(0.46, [ // rising backhand, left-low to right-high
   K(0.06, PD({ hy: -0.14, lean: 18, yaw: 30, cYaw: 26, hdP: 8, rR: 0.36, aR: -64, yR: -0.55, bY: -140, bP: -30, bR: -60, rL: 0.3, aL: -80, yL: -0.4, fRx: 0.14, fRz: 0.3, fLx: -0.16, fLz: -0.2 }), 'outQuad'),
-  K(0.13, PD({ hy: -0.06, hz: 0.1, lean: 4, yaw: -24, cYaw: -18, hdP: -4, rR: 0.46, aR: 58, yR: 0.2, bY: 64, bP: 58, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.14, fRz: 0.38, fLx: -0.16, fLz: -0.2 }), 'snap', 1),
+  K(0.117, PD({ hy: -0.07, hz: 0.09, yaw: -17, lean: 7, cYaw: -11, hdP: -2, rR: 0.45, aR: 41, yR: 0.06, bY: 12, bP: 35, bR: -60, rL: 0.29, aL: -45, yL: -0.32, fRz: 0.38, fLx: -0.16, fLz: -0.2 }), 'snap', 1), // the contact: the blade at its fastest, rising through them (CS-207)
+  K(0.13, PD({ hy: -0.06, hz: 0.1, lean: 4, yaw: -24, cYaw: -18, hdP: -4, rR: 0.46, aR: 58, yR: 0.2, bY: 64, bP: 58, bR: -60, rL: 0.3, aL: -40, yL: -0.3, fRx: 0.14, fRz: 0.38, fLx: -0.16, fLz: -0.2 }), 'outQuad', 0.5),
   K(0.25, PD({ hy: -0.05, hz: 0.1, lean: 0, yaw: -30, cYaw: -24, hdP: -6, rR: 0.36, aR: 76, yR: 0.34, bY: 110, bP: 64, bR: -60, rL: 0.3, aL: -40, yL: -0.28, fRx: 0.14, fRz: 0.38, fLx: -0.16, fLz: -0.2 }), 'outBackSoft'),
   K(0.46, A.STANCE, 'inOutSine', 0.5),
 ]);
@@ -121,7 +123,8 @@ A.fallCut = clip(0.85, [
 // THE RISING CUT (the launcher): low, the blade trailing behind; then up onto the toes, the blade overhead
 A.riseCut = clip(0.55, [
   K(0.06, PD({ hy: -0.34, lean: 26, yaw: 24, cYaw: 16, hdP: 10, rR: 0.34, aR: -30, yR: -0.62, bY: -150, bP: -40, bR: -60, rL: 0.3, aL: -30, yL: -0.6, grip: 0.6, fRx: 0.18, fRz: 0.36, fLx: -0.18, fLz: -0.3, sq: 0.9 }), 'outQuad'),
-  K(0.13, PD({ hy: 0.02, lean: -10, yaw: -10, cYaw: -12, hdP: -14, rR: 0.3, aR: 20, yR: 0.55, bY: 10, bP: 80, bR: -60, rL: 0.3, aL: -40, yL: 0.2, grip: 0.5, fRx: 0.16, fRz: 0.2, fRy: 0.12, fLx: -0.16, fLz: -0.2, sq: 1.1 }), 'snap', 1),
+  K(0.117, PD({ hy: -0.01, yaw: -7, lean: -6, cYaw: -9, hdP: -11, rR: 0.29, aR: 13, yR: 0.38, bY: -31, bP: 49, bR: -60, aL: -39, yL: 0.09, grip: 0.51, fRx: 0.16, fRz: 0.21, fRy: 0.11, fLx: -0.16, fLz: -0.21, sq: 1.08 }), 'snap', 1), // the contact: the blade at its fastest, rising through them (CS-207)
+  K(0.13, PD({ hy: 0.02, lean: -10, yaw: -10, cYaw: -12, hdP: -14, rR: 0.3, aR: 20, yR: 0.55, bY: 10, bP: 80, bR: -60, rL: 0.3, aL: -40, yL: 0.2, grip: 0.5, fRx: 0.16, fRz: 0.2, fRy: 0.12, fLx: -0.16, fLz: -0.2, sq: 1.1 }), 'outQuad', 0.5),
   K(0.32, PD({ hy: -0.02, lean: -8, yaw: -10, cYaw: -12, hdP: -12, rR: 0.3, aR: 20, yR: 0.5, bY: 10, bP: 82, bR: -60, rL: 0.3, aL: -40, yL: 0.18, grip: 0.5, fRx: 0.16, fRz: 0.2, fLx: -0.16, fLz: -0.2 }), 'outBackSoft'),
   K(0.55, A.STANCE, 'inOutSine', 0.5),
 ]);

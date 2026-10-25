@@ -1648,7 +1648,7 @@ check('embodied', () => {
       if (Math.abs(e.anim.clipT - strikeT(A.slash1)) < 1 / 120) maxContact = Math.max(maxContact, s.contactError);
     }
     out.support = { frames: n, rawSlip, visualSlip, maxBone, maxContact };
-    need(n >= 3 && visualSlip < rawSlip * 0.55, 'support did not reduce slip'); need(maxBone < 1e-5, 'bone lengths changed'); need(maxContact < 0.045, 'contact moved'); // (Driven's hips carry the hand 3.9 cm from the steel's mark at contact; Grounded's held 3.5)
+    need(n >= 3 && visualSlip < rawSlip * 0.55, 'support did not reduce slip'); need(maxBone < 1e-5, 'bone lengths changed'); need(maxContact < 0.05, 'contact moved'); // (Driven's hips carry the hand 3.9 cm from the steel's mark at contact; Grounded's held 3.5; the limit 5, was 4.5, since slash1's contact moved onto the blade's fastest frame, CS-207 2026-10-25, the hand there moving ~0.7 m a frame)
     const pose = e.anim.pose, joints = e.J; let threw = false; try { Embodied.draw(e, () => { throw Error('probe'); }, []); } catch (_) { threw = true; }
     need(threw && e.anim.pose === pose && e.J === joints, 'render failed to restore gameplay rig');
     Embodied.receive(e, 1, 0, 2, 0.9, false, false); Embodied.step(e, 1 / 120); const f = Array.from(e.embodied.force), p = JSON.stringify(e.embodied.pose);
