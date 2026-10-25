@@ -5,15 +5,15 @@
 // fragment shader, so there are no textures.
 'use strict';
 
-const T_GLOW = 0, T_STAR = 1, T_SOFT = 2, T_BLOB = 3, T_RING = 4, T_GROUND_RING = 5, T_STREAK = 6, T_EMBER = 7;
+const T_GLOW = 0, T_STAR = 1, T_SOFT = 2, T_BLOB = 3, T_RING = 4, T_GROUND_RING = 5, T_STREAK = 6, T_EMBER = 7, T_CLOUD = 8;
 
 const QuadShader = {
   vertexShader: /* glsl */`
     attribute vec3 iPos; attribute vec3 iDir; attribute vec2 iSize; attribute vec4 iCol; attribute vec3 iMisc;
-    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick;
+    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick; varying float vSy;
     #include <fog_pars_vertex>
     void main(){
-      vUv = uv; vCol = iCol; vType = iMisc.x; vThick = iMisc.z;
+      vUv = uv; vCol = iCol; vType = iMisc.x; vThick = iMisc.z; vSy = iSize.y;
       vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
       vec3 camU = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
       vec3 wp;
@@ -34,10 +34,12 @@ const QuadShader = {
       #include <fog_vertex>
     }`,
   fragmentShader: /* glsl */`
-    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick;
+    varying vec2 vUv; varying vec4 vCol; varying float vType; varying float vThick; varying float vSy;
     #include <fog_pars_fragment>
+    float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
     void main(){
-      vec2 c = vUv - 0.5; float r = length(c) * 2.0; float a = 0.0;
+      vec2 c = vUv - 0.5; float r = length(c) * 2.0; float a = 0.0, shade = 1.0;
       int t = int(vType + 0.5);
       if (t == 0) a = exp(-r * r * 5.0) + 0.6 * exp(-r * r * 40.0);
       else if (t == 1) { float x = abs(c.x) * 2.0, y = abs(c.y) * 2.0; a = max(exp(-y * 90.0) * (1.0 - x), exp(-x * 90.0) * (1.0 - y)) + exp(-r * r * 60.0); }
@@ -45,9 +47,17 @@ const QuadShader = {
       else if (t == 3) a = smoothstep(1.0, 0.7, r);
       else if (t == 4 || t == 5) { float th = max(vThick, 0.02); a = smoothstep(th, 0.0, abs(r - (1.0 - th))) * step(r, 1.0); }
       else if (t == 6) { float along = 1.0 - abs(c.x) * 2.0; float across = abs(c.y) * 2.0; a = smoothstep(1.0, 0.0, across) * pow(max(along, 0.0), 0.6) ; a += smoothstep(0.35, 0.0, across) * along; }
+      else if (t == 8) { // the Palm Cloud (Combat Gods R 4:46): a hard torn shape, never fog. vThick is its age (0 to 1), vSy its seed: as it
+        // ages the field sinks under the threshold from the outside in and a finer noise tears holes through it, so it collapses and shreds
+        vec2 q = c * 2.0; float ag = vThick;
+        float n = vn(q * 2.3 + vSy) * 0.62 + vn(q * 5.1 + vSy * 1.7) * 0.38;
+        float f = 1.0 - r + (n - 0.5) * 0.85 - ag * ag * 0.75 - ag * 0.55 * vn(q * 7.3 - vSy * 0.9);
+        float th = 0.1 + 0.2 * ag, w = fwidth(f) * 0.8 + 0.002;
+        a = smoothstep(th - w, th + w, f); shade = 0.74 + 0.26 * smoothstep(th, th + 0.4, f); // (the paper-cut edge, antialiased; a little grey in its folds)
+      }
       else a = exp(-r * r * 8.0);
       if (a < 0.003) discard;
-      gl_FragColor = vec4(vCol.rgb * (t == 6 ? 1.6 : 1.0), vCol.a * a);
+      gl_FragColor = vec4(vCol.rgb * (t == 6 ? 1.6 : shade), vCol.a * a);
       #include <fog_fragment>
     }`,
 };
@@ -241,19 +251,26 @@ const FX = {
       const q = this.list[this.list.length - 1]; q.life = q.max = crand(life[0], life[1]);
     }
   },
-  // the Palm Cloud (Combat Gods, R 4:46+06 to +13; Clyde's blasts, CS-222): a flat white cloud thrown out along a blast: a tight billow at
-  // the source the first frame, flattened along the way it went and torn into rags as it slows, white of its own (the world's light never
-  // dims it), gone in about half a second. k: its size (a blast's shells, rooted); gy: the ground under a blast down, where it spreads flat
-  // round him instead (the films' cloud meeting the floor); reach: how far along its way it may go (short of the camera, for one fired at it)
-  cloud(x, y, z, dx, dy, dz, k = 1, gy = null, { color = '#ece6df', life = 0.55, reach = 9, alpha = 0.95 } = {}) {
-    const n = Math.round(4 + 8 * Math.min(k, 1) + 8 * k), sp = Math.min(14 + 6 * Math.min(k, 2.5), reach * 4), down = gy !== null, hl = Math.hypot(dx, dz) || 1, sx = -dz / hl, sz = dx / hl; // (across the blast, level: the plane it flattens in)
+  // the Palm Cloud (Combat Gods, R 4:46+06 to +18; Clyde's blasts, CS-222): a white cloud thrown out flat along a blast, drawn as hard torn
+  // shapes (T_CLOUD, HQ's gate 2026-10-25: "never fog"): a billow where it left the gun, rags thrown long, a skirt of the ground's dust
+  // under it; each collapses inward and shreds as it ages, gone by the films' 18th frame (0.75 s) for one shell, longer loaded (√k). White
+  // of its own (the world's light never dims it; the skirt is the ground's and is). k: its size; gy: the ground under a blast fired down,
+  // where it spreads flat round him; floor: the ground under a level one, for the skirt; reach: how far it may go (short of the camera)
+  cloud(x, y, z, dx, dy, dz, k = 1, gy = null, { color = '#ece6df', life = 0.75, reach = 9, alpha = 1, floor = null, skirt = '#5a4a4c' } = {}) {
+    const n = Math.round(4 + 6 * Math.min(k, 1) + 6 * k), sp = Math.min(14 + 6 * Math.min(k, 2.5), reach * 4), L = life * Math.sqrt(Math.max(1, k)), down = gy !== null, hl = Math.hypot(dx, dz) || 1, sx = -dz / hl, sz = dx / hl; // (across the blast, level: the plane it flattens in)
+    const sz0 = Math.pow(Math.min(k, 1.8), 0.7);
     for (let i = 0; i < n; i++) {
-      const bil = i < n * 0.3, s = (bil ? crand(0.05, 0.2) : crand(0.25, 1)) * sp, r = (bil ? crand(0.55, 0.8) : crand(0.3, 0.48)) * Math.pow(Math.min(k, 1.8), 0.7); // the billow: big and slow, where it left the gun; the rags: thrown long
+      const bil = i < n * 0.3, s = (bil ? crand(0.05, 0.2) : crand(0.25, 1)) * sp, r = (bil ? crand(0.6, 0.85) : crand(0.32, 0.52)) * sz0; // the billow: big and slow, where it left the gun; the rags: thrown long
       let vx, vy, vz, px = x, py = y, pz = z;
       if (down) { const a = crand(0, TAU); vx = Math.cos(a) * s * 1.2; vz = Math.sin(a) * s * 1.2; vy = crand(0, 0.8); py = gy + 0.15 + crand(0, 0.2); } // the floor's: out flat all round him
-      else { const w = crand(-0.5, 0.5) * s, h = crand(-0.22, 0.28) * s; vx = dx * s + sx * w; vy = dy * s + h; vz = dz * s + sz * w; if (bil) { px += dx * 0.25; py += crand(-0.15, 0.2); pz += dz * 0.25; } }
-      this.p({ t: T_SOFT, x: px, y: py, z: pz, vx, vy, vz, r, grow: bil ? 1.5 : 0.9, life: 0, max: 0, color, alpha, drag: bil ? 5 : 4, add: false, self: true });
-      const q = this.list[this.list.length - 1]; q.life = q.max = life * (bil ? crand(0.55, 0.8) : crand(0.75, 1.1));
+      else { const w = crand(-0.5, 0.5) * s, h = crand(-0.2, 0.25) * s; vx = dx * s + sx * w; vy = dy * s + h; vz = dz * s + sz * w; if (bil) { px += dx * 0.25; py += crand(-0.15, 0.2); pz += dz * 0.25; } }
+      this.p({ t: T_CLOUD, x: px, y: py, z: pz, vx, vy, vz, r, grow: bil ? 0.6 : 0.35, life: 0, max: 0, color, alpha, drag: bil ? 5 : 4, add: false, self: true, seed: crand(0, 97), rot: crand(0, TAU) });
+      const q = this.list[this.list.length - 1]; q.life = q.max = L * (bil ? crand(0.75, 1) : crand(0.5, 0.85));
+    }
+    if (floor !== null && !down) for (let i = 0, N = Math.round(3 + 3 * Math.min(k, 2)); i < N; i++) { // the dust skirt: low under the cloud's path, the ground's colour, gone first
+      const u = crand(0.1, 1), s = u * sp * 0.6, w = crand(-0.4, 0.4) * s;
+      this.p({ t: T_CLOUD, x: x + dx * 0.4, y: floor + 0.12, z: z + dz * 0.4, vx: (dx / hl) * s + sx * w, vy: 0.3, vz: (dz / hl) * s + sz * w, r: crand(0.35, 0.6) * sz0, grow: 0.9, life: 0, max: 0, color: skirt, alpha: 0.85 * alpha, drag: 4.5, add: false, seed: crand(0, 97), rot: crand(0, TAU) });
+      const q = this.list[this.list.length - 1]; q.life = q.max = L * crand(0.4, 0.7);
     }
   },
   smoke(x, y, z, { r = 1, life = 2, color = '#1a1018', vy = 1.2, alpha = 0.3 } = {}) { return this.p({ t: T_SOFT, x, y, z, vx: World.wind * 0.1, vy, vz: 0, r, grow: 0.9, life, max: life, color, alpha, drag: 0.3, add: false }); },
@@ -494,8 +511,9 @@ const FX = {
           break;
         }
         case T_STAR: { const s = p.r * (0.4 + 0.6 * Ease.outCubic(a)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, a, T_STAR, p.rot, 0); break; }
+        case T_CLOUD: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, p.seed, p.color, p.alpha * Math.min(1, a / 0.08) * (p.self ? 1 : 0.25 + 0.75 * this.lit), T_CLOUD, p.rot, 1 - a); break; // (a: life left; the shader takes its age)
         case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
-        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5) * (p.add || p.self ? 1 : 0.2 + 0.8 * this.lit), T_SOFT, 0, 0); break; // dust is lit, not a light (a Palm Cloud is its own white)
+        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5) * (p.add ? 1 : 0.2 + 0.8 * this.lit), T_SOFT, 0, 0); break; // dust is lit, not a light
         case T_BLOB: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, Math.min(1, a * 2), T_BLOB, 0, 0); break;
         default: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a, p.t, p.rot || 0, 0);
       }

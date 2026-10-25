@@ -9,7 +9,7 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 Your words (2026-10-07): "now it just looks like he's farting". Live on the site too: the puffs of smoke that trailed out behind his hips
 are gone. Every blast is now the films' gun answer (Combat Gods, the Palm Cloud, R 4:46): the bang and his body's kick come on the press and
 the light a frame after (the films' order); one small white star and a hot core collapsing into the muzzle; a flat white cloud thrown out
-along the blast, torn to rags in half a second, white dots drifting off it; fired down, it spreads flat on the floor round him with the
+along the blast as hard torn shapes with a skirt of the ground's dust under it, collapsing and shredding to tatters in under a second, white dots drifting off it; fired down, it spreads flat on the floor round him with the
 ground's ring rolling out. His body takes the kick: thrown off the blast's line, the head snapped back, the hips knocked down (a loaded one
 longer). A loaded blast in a serious fight (a boss, a streak of 5) drops one dark frame instead of the warm flash. Settings → Effects →
 **Blast cloud** (100%; none: the flash and the streaks only). **Checked by script:** every kind (behind running, in front standing, under

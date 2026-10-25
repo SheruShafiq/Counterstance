@@ -267,7 +267,7 @@ const Heavy = {
     FX.burst(m[0], m[1], m[2], Math.round(6 + 4 * k), { dir: [dx, dy, dz], spread: 0.4, speed: [10, 22], colors: ['#ffffff', '#ffd9a0'], life: [0.04, 0.12] });
     for (let i = 0; i < 2; i++) { const L = crand(2.5, 4.5) * (0.8 + 0.2 * k), j = [crand(-0.08, 0.08), crand(-0.05, 0.05), crand(-0.08, 0.08)]; FX.slashLine(m[0], m[1], m[2], m[0] + (dx + j[0]) * L, m[1] + (dy + j[1]) * L, m[2] + (dz + j[2]) * L, { color: '#ffd9a0', width: 0.03, life: 0.08 }); } // the way it went, streaked: it reads where he can't
     if (c > 0) {
-      if (near > 0.05) FX.cloud(m[0], m[1], m[2], dx, dy, dz, k * c * near, down && low ? gy : null, { reach: at > 0 && !down ? Math.max(0.6, at - 1.8) : 9, alpha: 0.95 - 0.75 * head });
+      if (near > 0.05) FX.cloud(m[0], m[1], m[2], dx, dy, dz, k * c * near, down && low ? gy : null, { reach: at > 0 && !down ? Math.max(0.6, at - 1.8) : 9, alpha: 1 - 0.75 * head, floor: low && !down ? gy : null });
       for (let i = 0, N = Math.round((4 + 3 * k) * c); i < N; i++) { const s = crand(1.2, 3.2) * (0.7 + 0.3 * k), up = down && low; FX.spark(m[0] + dx * crand(0.3, 1.2), up ? gy + 0.3 : m[1] + dy * crand(0.3, 1.2), m[2] + dz * crand(0.3, 1.2), up ? crand(-1, 1) * s : dx * s + crand(-0.8, 0.8), crand(0.2, 1.4), up ? crand(-1, 1) * s : dz * s + crand(-0.8, 0.8), { color: '#fff6ea', life: crand(0.35, 0.7), width: 0.022, drag: 4, grav: 0.8, len: 0.015 }); } // the dots drifting off it
     }
     if (low) Impact.hit(2.5 * n, down ? 'disc' : 'cone', down ? [m[0], gy, m[2]] : m, [dx, dz], n >= 3 ? {} : { scar: false }); // (localhost until the user approves the impact system: production keeps oomph's ring)
