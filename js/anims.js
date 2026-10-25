@@ -148,7 +148,8 @@ A.airRise = clip(0.4, [
 // 2 THE TURN: chambered at the left hip, then the arm flung flat and the whole body turns once (the turn is the yaw)
 A.airTurn = clip(0.46, [
   K(0.05, PD({ lean: 10, yaw: -42, cYaw: -26, hdP: 4, rR: 0.24, aR: -74, yR: -0.3, bY: -164, bP: 0, bR: 80, rL: 0.24, aL: -60, yL: -0.3, grip: 0.9, ...AIRF }), 'outQuad'),
-  K(0.1, PD({ lean: 14, yaw: 24, cYaw: 20, hdP: 6, rR: 0.62, aR: 70, yR: -0.22, bY: 92, bP: -4, bR: 80, rL: 0.3, aL: -90, yL: -0.3, grip: 0, ...AIRF }), 'snap', 1),
+  K(0.075, PD({ yaw: -11, lean: 12, cYaw: -8, hdP: 5, rR: 0.35, aR: -32, yR: -0.28, bY: -156, bR: 80, rL: 0.25, aL: -71, yL: -0.3, grip: 0.52, ...AIRF }), 'outQuad', 1), // the hips turn first and drag the blade back: its own key, the last of the wind-up (it doubled back mid-stretch; CS-207)
+  K(0.1, PD({ lean: 14, yaw: 24, cYaw: 20, hdP: 6, rR: 0.62, aR: 70, yR: -0.22, bY: 92, bP: -4, bR: 80, rL: 0.3, aL: -90, yL: -0.3, grip: 0, ...AIRF }), 'snap', 0.5),
   K(0.3, PD({ lean: 14, yaw: 30, cYaw: 24, hdP: 6, rR: 0.6, aR: 80, yR: -0.24, bY: 100, bP: -6, bR: 80, rL: 0.3, aL: -90, yL: -0.3, grip: 0, ...AIRF }), 'linear'),
   K(0.46, A.AIR_UP, 'inOutSine'),
 ]);
@@ -174,8 +175,10 @@ A.airSlash2 = clip(0.36, [
   K(0.36, A.AIR_DOWN),
 ]);
 A.plunge = clip(0.3, [
-  K(0.08, PD({ lean: -10, hdP: -10, rR: 0.1, aR: 0, yR: 0.42, bY: 0, bP: -80, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.12, fRz: 0.1, fRy: 0.36, fLx: -0.12, fLz: -0.05, fLy: 0.3 }), 'outQuad'),
-  K(0.16, PD({ lean: 14, hdP: 14, rR: 0.3, aR: 0, yR: -0.35, bY: 0, bP: -84, rL: 0.3, aL: 0, yL: -0.35, grip: 1, fRx: 0.12, fRz: 0.12, fRy: 0.34, fLx: -0.12, fLz: -0.06, fLy: 0.28 }), 'snap', 1),
+  K(0.09, PD({ lean: -10, hdP: -10, rR: 0.1, aR: 0, yR: 0.42, bY: 0, bP: -80, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.12, fRz: 0.1, fRy: 0.36, fLx: -0.12, fLz: -0.05, fLy: 0.3 }), 'outQuad'),
+  K(0.12, PD({ lean: -10, hdP: -10, rR: 0.1, aR: 0, yR: 0.42, bY: 0, bP: -80, rL: 0.1, aL: 0, yL: 0.4, grip: 1, fRx: 0.12, fRz: 0.1, fRy: 0.36, fLx: -0.12, fLz: -0.05, fLy: 0.3 }), 'linear'), // held over her head, then driven down (the films' before; the wind-up was faster than the drive, CS-207)
+  K(0.15, PD({ lean: 10, hdP: 8, rR: 0.25, aR: 0, yR: -0.16, bP: -82, rL: 0.25, aL: 0, yL: -0.18, grip: 1, fRx: 0.12, fRz: 0.12, fRy: 0.34, fLx: -0.12, fLz: -0.06, fLy: 0.28 }), 'snap', 1), // the contact: the drive at its fastest
+  K(0.16, PD({ lean: 14, hdP: 14, rR: 0.3, aR: 0, yR: -0.35, bY: 0, bP: -84, rL: 0.3, aL: 0, yL: -0.35, grip: 1, fRx: 0.12, fRz: 0.12, fRy: 0.34, fLx: -0.12, fLz: -0.06, fLy: 0.28 }), 'outQuad'),
   K(0.3, PD({ lean: 14, hdP: 14, rR: 0.3, aR: 0, yR: -0.35, bY: 0, bP: -84, rL: 0.3, aL: 0, yL: -0.35, grip: 1, fRx: 0.12, fRz: 0.12, fRy: 0.34, fLx: -0.12, fLz: -0.06, fLy: 0.28 })),
 ]);
 A.plungeLand = clip(0.5, [
