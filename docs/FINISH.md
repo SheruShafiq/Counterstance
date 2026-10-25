@@ -47,6 +47,8 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 - **GitHub Actions does not start jobs**: every run since 787ee83 carries "The job was not started because recent account payments
   have failed or your spending limit needs to be increased". The user clears it in GitHub's billing settings; until then a Vercel
   deployment check on `check` holds every deploy, so that check stays off. safe-commit's local check covers every push meanwhile.
+  **The workflow is disabled since 2026-10-25 23:00** (`gh workflow disable check.yml`): every push had sent the user a failure
+  mail ("at least a 100 emails"). When billing is cleared: `gh workflow enable check.yml`, then re-run the latest and confirm green.
 - **Codex's pass** (the eyes built in, the ribbon's material) sits uncommitted on disk until the user pastes it the commit instruction.
 - **Earth from real imagery** (the title) waits for the user's yes to download NASA's Blue Marble and Black Marble.
 
