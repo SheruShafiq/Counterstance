@@ -689,11 +689,24 @@ applyClydeBody();
 // skull: the head's own surface (skullAt), so the cap lies on it and thins to nothing at the hairline (Clyde's new cuts, 2026-10-06:
 // on a round ball over the head's narrower, taller skull, the cap stood proud at the sides and ended in a visor's edge; 0.9% off it,
 // clear of the skull's own facets, or the two shimmer where they meet)
-function hairGeometry(R, line, vol, skull = null) {
-  const NA = skull ? 48 : 32, NL = skull ? 14 : 10, pos = [], idx = [], uv = [], q = new V3();
+// HQ's refit (b409c02, dev/hair-lab.js FIT): the approved cuts fitted lower on the sheet skull, localhost first.
+const HAIR_FIT = { vee: { side: 0.34, nape: 0.34, peak: 0.05, temple: 0.04, relief: 0.55, reach: 16, lock: [-0.1, 0.12, 0.9] }, clyde: { side: 0.36, nape: 0.36, peak: 0.04, temple: 0.05, crown: 0.8, sideX: 1.3, reach: 18 }, cap: { NA: 112, NL: 18, edge: 1.006, ease: 0.6 } };
+function hairFitLine(who, ph, line) {
+  const F = HAIR_FIT[who], d = (1 - Math.cos(ph)) * 0.5;
+  return line - F.side * Math.sin(Math.PI * d) - F.nape * d * d - F.peak * lobe(ph, 0, 0.22) + F.temple * (lobe(ph, 0.62, 0.22) + lobe(ph, -0.62, 0.22));
+}
+function hairFitClumps(who, clumps) {
+  const F = HAIR_FIT[who], D = Math.PI / 180;
+  return clumps.map((c) => {
+    if (who === 'vee') { const path = c.path.map(([a, x, r]) => [a, x, 1 + (r - 1) * F.relief]), p = path[0]; if (Math.abs(p[1]) > 0.8) p[1] *= 1 + F.reach / 60; else if (p[0] > 2.6) p[0] += (p[0] > path[path.length - 1][0] ? 1 : -1) * F.reach * D; return { ...c, path }; }
+    return { ...c, path: c.path.map(([a, x, r], i) => [i === 0 && Math.abs(x) > 0.8 ? a + F.reach * D * 0.5 : (i === 0 && a > 2.2 ? a + F.reach * D : a), Math.abs(x) > 0.8 ? x * F.sideX / 1.1 : x, r]) };
+  });
+}
+function hairGeometry(R, line, vol, skull = null, fit = false) {
+  const NA = fit ? HAIR_FIT.cap.NA : skull ? 48 : 32, NL = fit ? HAIR_FIT.cap.NL : skull ? 14 : 10, pos = [], idx = [], uv = [], q = new V3();
   for (let i = 0; i <= NL; i++) for (let j = 0; j <= NA; j++) {
     uv.push(j / NA, i / NL); const ph = (j / NA) * TAU - Math.PI, yl = clamp(line(ph), -0.98, 0.98), thMax = Math.acos(yl), th = (i / NL) * thMax;
-    if (skull) { const e = sstep(0.55, 1, th / thMax); skull(th, ph, q).multiplyScalar(lerp(1.009 + vol(th, ph), 1.004, e)); pos.push(q.x, q.y, q.z); continue; } // (the edge laid onto the skin, eased over its last 45% (tucked under it, the skin broke through it in teeth): standing off it, the fringe's underside read as a hat's brim round the head at 0.7 m, HQ 2026-10-18)
+    if (skull) { const e = sstep(fit ? HAIR_FIT.cap.ease : 0.55, 1, th / thMax); skull(th, ph, q).multiplyScalar(lerp(1.009 + vol(th, ph), fit ? HAIR_FIT.cap.edge : 1.004, e)); pos.push(q.x, q.y, q.z); continue; } // (the edge laid onto the skin, eased over its last 45% (tucked under it, the skin broke through it in teeth): standing off it, the fringe's underside read as a hat's brim round the head at 0.7 m, HQ 2026-10-18)
     const r = R * (1 + vol(th, ph)); pos.push(Math.sin(th) * Math.sin(ph) * r, Math.cos(th) * r, Math.sin(th) * Math.cos(ph) * r);
   }
   for (let i = 0; i < NL; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j, b = a + 1, c = a + NA + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
@@ -1693,7 +1706,7 @@ class HeroFigure extends Figure {
     const loft = (R, S, mat, closed = true) => { const l = new Loft(R, S, mat, closed); D.add(l.mesh); this.lofts.push(l); return l; };
     const mesh = (geo, mat) => { const m = new THREE.Mesh(geo, mat); m.frustumCulled = false; D.add(m); return m; };
     const L = look, c = L.cloth, b = build;
-    const isC = L === DRESS.clyde;
+    const isC = L === DRESS.clyde, refit = DEV_HOST;
     this.mSkin = T(L.skin); this.mHair = T(L.hair, { rimK: 0.45 }); this.mSkin.uniforms.uSheen.value = HEAD_SHEEN; this.mHair.uniforms.uSheen.value = HEAD_SHEEN * 0.4; // (the hair too, much less: unlit beside the sheened skin, its edge was a dark band round the head; at 0.8 of the skin's it read as glossy plastic, a helmet)
     // (the head's own material, 2026-10-19, FB-994 (the user at high zoom: "the head doesn't quite connect to the body quite right"): the suit's
     // colour, not the skin tone, so its rim and its 2% hint match the body's at the neck (at 0.4 m the jaw's edge drew itself in a warm tan line
@@ -1712,22 +1725,19 @@ class HeroFigure extends Figure {
     // (size: the sheet head scaled about its chin, which stays where the old head's is, so the neck still meets it; HEAD_SHEET's size)
     { const R0 = b.headR, ext = headExtent(sheet), k = sheet.size || 1, L1 = L0 * k, cy1 = cy + (k - 1) * L0;
       this.headS = [ext[0] * L1 / R0, L1 / R0, ext[1] * L1 / R0]; this.headM.geometry.dispose(); this.headM.geometry = sheetHead(R0, sheet, [cy1, L1], this.headS); }
-    if (L.ponytail) { // Vee: swept back off her face into the ponytail; the cap under the clumps (in the suit, on her skull, as Clyde's new cuts)
-      // (a style's cap: [off the skull, more behind], VEE_HAIR's `cap`; the blade tail's thin and tight, 2026-10-06, night: hair drawn up to
-      // a high tie lies flat, and the old 6% behind, for hair hanging down, stood off her nape as a bowl's rim)
-      const st0 = veeSuit ? VEE_HAIR.blade : null, cap = (st0 && st0.cap) || [0.02, 0.04];
-      this.hairM = mesh(hairGeometry(b.headR, (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3), (th, ph) => cap[0] + cap[1] * lobe(ph, Math.PI, 1.2) * Math.sin(th), skullAt(this.headM.geometry)), this.mHair);
-    } else this.hairM = mesh(hairGeometry(b.headR, CLYDE_CAP[0], CLYDE_CAP[1], skullAt(this.headM.geometry)), this.mHair); // Clyde: tight at the sides under the clumps, on his skull as Vee's cut is on hers
-    this.hairStyle = veeSuit ? VEE_HAIR.blade : null;
-    if (veeSuit) this.hairStyle = { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) };
+    const hairWho = isC ? 'clyde' : 'vee', capLine = isC ? CLYDE_CAP[0] : (ph) => 0.52 - 0.62 * (1 - Math.cos(ph)) * 0.5 * 1.3 + 0.1 * lobe(ph, 0.35, 0.3) - 0.22 * lobe(ph, -0.3, 0.3);
+    const capVol = isC ? (refit ? (th) => 0.018 + 0.012 * Math.cos(th) : CLYDE_CAP[1]) : (th, ph) => (refit ? 0.008 : VEE_HAIR.blade.cap[0]) + (refit ? 0.006 : VEE_HAIR.blade.cap[1]) * lobe(ph, Math.PI, 1.2) * Math.sin(th);
+    this.hairM = mesh(hairGeometry(b.headR, refit ? (ph) => hairFitLine(hairWho, ph, capLine(ph)) : capLine, capVol, skullAt(this.headM.geometry), refit), this.mHair);
+    this.hairStyle = veeSuit ? { ...VEE_HAIR.blade, strands: VEE_HAIR.blade.strands.map((sp) => sp.wrap ? { ...sp, at: refit ? [HAIR_FIT.vee.lock[0], HAIR_FIT.vee.lock[1], Math.sign(sp.at[2]) * HAIR_FIT.vee.lock[2]] : [-0.04, 0.23, Math.sign(sp.at[2]) * 0.88] } : sp) } : null;
     // Fit the approved cuts to the sheet skull: feathered roots, a lower crown, the same flowing points at the back.
-    const clumps = (L.ponytail ? (this.hairStyle ? HAIR[this.hairStyle.clumps] : HAIR.vee) : HAIR.clydeF).map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4, 1, sstep(2.1, 2.9, a))]) });
+    let clumps = (L.ponytail ? HAIR[this.hairStyle.clumps] : HAIR.clydeF).map((c) => L.ponytail ? { ...c, rootFade: 0.15 } : { ...c, seg: Math.max(c.seg || 12, 28), sides: 10, feather: 0.4, rootFade: 0.24, flat: (c.flat || 0.45) * 0.8, path: c.path.map(([a, x, r], i) => [a, x, i === 0 && !c.flow ? 0.997 : 1 + (r - 1) * lerp(0.4 * (refit ? HAIR_FIT.clyde.crown : 1), 1, sstep(2.1, 2.9, a))]) });
+    if (refit) clumps = hairFitClumps(hairWho, clumps);
     this.hairC = clumpHair(b.headR, clumps, skullAt(this.headM.geometry)); this.clumpM = mesh(this.hairC.geo, this.mHair); this.hsw = { o: [0, 0, 0], v: [0, 0, 0] };
     { // (the cap's roots fade to the scalp's colour, so the hairline is hair growing from skin, not a cap's edge)
       const capMat = T(L.hair, { rimK: 0.45 }); capMat.uniforms.uSheen.value = HEAD_SHEEN * 0.4;
       capMat.vertexShader = 'varying float vHairRoot;\n' + capMat.vertexShader.replace('void main() {', 'void main() { vHairRoot = uv.y;');
       capMat.fragmentShader = 'varying float vHairRoot; uniform vec3 uScalp;\n' + capMat.fragmentShader.replace('vec3 col = mix(uBase, uAlbedo, uHint + uKeep)', 'float root = smoothstep(0.78, 1.0, vHairRoot); vec3 albedo = mix(uAlbedo, uScalp, root); vec3 col = mix(uBase, albedo, uHint + uKeep)').replace('uSheen * (sp +', '(uSheen + root * ' + (HEAD_SHEEN * 0.6).toFixed(4) + ') * (sp +');
-      capMat.uniforms.uScalp = { value: new THREE.Color(L.skin) }; this.hairM.material = capMat;
+      capMat.uniforms.uScalp = { value: refit ? this.mHead.uniforms.uAlbedo.value.clone() : new THREE.Color(L.skin) }; this.hairM.material = capMat;
     }
     this.hairM.material.side = THREE.DoubleSide;
     this.neck = loft(4, 12, this.mSkin);
