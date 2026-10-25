@@ -133,7 +133,31 @@ const Touch = {
     this.applyScale();
     const size = Settings.get('tSize') * clamp(Math.min(window.innerHeight, window.innerWidth) / 430, 0.72, 1.15); // a small phone gets smaller buttons
     this.el.style.setProperty('--ts', size); this.el.style.setProperty('--to', Settings.get('tOpacity'));
-    this.refreshHint();
+    this.refreshHint(); this.fitSwap(); this.fitT = true;
+  },
+  // every button clear of the others and on the screen. Positions scale with the screen but a button never draws under 44 px, so on the
+  // smallest phones (320 px tall) Clyde's Kick sat on Crouch or ran off the bottom, and upright his Blast, Reload and Meathook touched (the
+  // matrix, 2026-10-25). Parry, attack, jump and crouch never move (the wife's one place, FB-943); any other button that touches something (a
+  // button, pause, Summon, the stick's place) or leaves the screen takes the nearest clear spot around its own. Nothing moves where nothing touches
+  fitButtons() {
+    const W = window.innerWidth, H = window.innerHeight, bs = [...this.el.querySelectorAll('.tb')]; if (!bs.length) return;
+    for (const b of bs) { b.style.removeProperty('--nx'); b.style.removeProperty('--ny'); }
+    const o = bs.map((b) => { const r = b.getBoundingClientRect(); return { b, x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2 + 2, x0: r.left + r.width / 2, y0: r.top + r.height / 2, fixed: TOUCH_SHARED.includes(b.dataset.a), lf: b.classList.contains('lf') }; });
+    if (!o[0].r || o[0].r < 3) return; // (not drawn yet)
+    for (const n of this.el.querySelectorAll('.sm:not(.swap)')) { if (n.style.display === 'none' || !n.offsetParent) continue; const r = n.getBoundingClientRect(); o.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: Math.hypot(r.width, r.height) / 2, fixed: true }); } // (pause, full screen, Summon: in the way, never moved; at 852x284 Clyde's left Fire sat on Summon)
+    if (this.hint) { const r = this.hint.getBoundingClientRect(); if (r.width) o.push({ x: r.left + r.width / 2, y: r.top + r.height / 2, r: r.width / 2, fixed: true }); } // (and the stick's own place: pushed off Summon, that Fire landed on it)
+    const clear = (A, x, y) => x >= A.r && x <= W - A.r && y >= Math.min(H - A.r, 96 + A.r) && y <= H - A.r && o.every((B) => B === A || Math.hypot(B.x - x, B.y - y) >= A.r + B.r); // (on the screen, never up into the HUD above the pause row's line, touching nothing)
+    for (const A of o) { if (A.fixed || clear(A, A.x, A.y)) continue;
+      let best = null; for (let rr = 6; rr <= 240 && !best; rr += 6) for (let k = 0; k < 24; k++) { const a = k / 24 * TAU, x = A.x + Math.cos(a) * rr, y = A.y + Math.sin(a) * rr; if (clear(A, x, y)) { best = [x, y]; break; } } // the nearest clear spot, ring by ring
+      if (best) { A.x = best[0]; A.y = best[1]; } }
+    for (const A of o) { if (!A.b) continue; const nx = A.x - A.x0, ny = A.y - A.y0; if (Math.abs(nx) + Math.abs(ny) < 0.5) continue; A.b.style.setProperty('--nx', `${(A.lf ? nx : -nx).toFixed(1)}px`); A.b.style.setProperty('--ny', `${(-ny).toFixed(1)}px`); }
+  },
+  // the swap under the radar, unless that lands on a button: iOS 27 Safari with its tab bar showing leaves an iPhone 15 Pro 852x284 sideways,
+  // and it sat on Dash (the simulator, 2026-10-25); then it goes to the top-left row beside Summon, the Playground's other button
+  fitSwap() {
+    const w = this.swapEl; if (!w || w.style.display === 'none') return; w.classList.remove('aside'); w.style.left = '';
+    const r = w.getBoundingClientRect(), hit = [...this.el.querySelectorAll('.tb')].some((b) => { const q = b.getBoundingClientRect(); return r.left < q.right + 6 && q.left < r.right + 6 && r.top < q.bottom + 6 && q.top < r.bottom + 6; });
+    if (!hit) return; const s = this.sumEl && this.sumEl.style.display !== 'none' ? this.sumEl.getBoundingClientRect() : null; w.classList.add('aside'); w.style.left = `${s ? s.right + 10 : 14}px`;
   },
   applyScale() { Gfx.applyRes(); }, // the resolution is the graphics settings' now, the same on every device (gfx.js, 2026-10-13: the phone's auto scaling off, "Switch auto resolution on phone to off as well")
   refreshHint() {
@@ -203,6 +227,8 @@ const Touch = {
       #t-abil .ab.sel { transform: scale(1.12); filter: drop-shadow(0 0 14px var(--c)); } #t-abil .ab.sel .fr .gl { stroke-opacity: 1; fill: color-mix(in srgb, var(--c) 25%, rgba(2,2,5,0.7)); }
       #t-abil .arr { position: absolute; top: 50%; width: 56px; height: 56px; margin-top: -28px; pointer-events: auto; display: grid; place-items: center; --acc: #f2f1ec; color: #f2f1ec; font: 500 20px/1 var(--mono, monospace); touch-action: none; }
       #t-abil .arr span { position: relative; }
+      #t-abil .tcur { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; box-shadow: inset 0 0 0 2px #f2f1ec; opacity: 0; pointer-events: none; transition: opacity 0.1s ease; } /* where a dragged thumb points (CS-120) */
+      #t-abil .tcur.on { opacity: 0.9; } #t-abil .tcur.pour { box-shadow: inset 0 0 0 2px var(--weight); background: color-mix(in srgb, var(--weight) 35%, transparent); }
       /* PUBG's sprint lock: pushed on past the ring, a lock above the stick; let go there and the run keeps going */
       #touch .run-lock { position: absolute; width: 40px; height: 40px; margin: -20px 0 0 -20px; display: grid; place-items: center; pointer-events: none; opacity: 0; color: var(--weight); --acc: var(--weight); transition: opacity 0.1s ease, transform 0.1s ease; }
       #touch .run-lock.on { opacity: 0.85; } #touch .run-lock.hot { opacity: 1; transform: scale(1.25); filter: drop-shadow(0 0 10px color-mix(in srgb, var(--weight) 70%, transparent)); }
@@ -212,6 +238,7 @@ const Touch = {
       /* the other hero, a tap away (Genshin's party portrait): their initial in their own colour */
       #touch .swap { position: absolute; right: calc(env(safe-area-inset-right, 0px) + 14px); top: calc(env(safe-area-inset-top, 0px) + 118px); width: 46px; height: 46px; display: none; place-items: center; --acc: var(--other, #fff); color: var(--other, #fff); }
       #touch .swap b { position: relative; font: 700 19px/1 var(--rj); } #touch .swap svg.si { position: absolute; right: -6px; bottom: -6px; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+      #touch .swap.aside { right: auto; top: calc(env(safe-area-inset-top, 0px) + 94px); } /* (a short screen: beside Summon, fitSwap) */
       #touch .swap.on { transform: scale(0.9); } body.upright #touch .swap { top: calc(env(safe-area-inset-top, 0px) + 160px); } /* (upright: under the blade and the notes, which sit under the radar there) */
       /* Summon, in words (2026-10-17: the user's wife "couldn't figure out how to summon enemies"): the Playground's menu at its summon list */
       #touch .sm.sum { width: auto; padding: 0 14px 0 10px; display: none; grid-auto-flow: column; gap: 6px; } #touch .sm.sum b { position: relative; font: 700 13px/1 var(--rj); letter-spacing: 0.12em; text-transform: uppercase; }
@@ -418,7 +445,7 @@ const Touch = {
   rects(vw, vh, scheme = this.scheme, hero) { const ts = Settings.get('tSize') * clamp(Math.min(vh, vw) / 430, 0.72, 1.15); return this.buttons(scheme, hero, this.uprightOn() && vh > vw).map(([a, , r, b, sz, , o]) => [a, o && o.left ? r * ts : vw - r * ts, vh - b * ts, Math.max(44, sz * ts) / 2]); },
   // (re)build the buttons for the scheme
   layout() {
-    const el = this.el; el.textContent = ''; this.btn = {};
+    const el = this.el; el.textContent = ''; this.btn = {}; this.fitT = true;
     const ticks = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => { const a = i / 8 * TAU, c = Math.cos(a), s = Math.sin(a); return `<line class="tk" x1="${(70 + c * 58).toFixed(1)}" y1="${(70 + s * 58).toFixed(1)}" x2="${(70 + c * 64).toFixed(1)}" y2="${(70 + s * 64).toFixed(1)}"/>`; }).join('');
     el.insertAdjacentHTML('beforeend', `<div class="stick-hint"><span>drag to move</span></div><div class="stick-base"><svg viewBox="0 0 140 140"><circle class="r0" cx="70" cy="70" r="62"/>${ticks}<circle class="run" cx="70" cy="70" r="68"/></svg></div><div class="stick-knob">${TROUND}</div>`);
     this.hint = el.querySelector('.stick-hint'); this.base = el.querySelector('.stick-base'); this.knob = el.querySelector('.stick-knob');
@@ -429,7 +456,7 @@ const Touch = {
     const icons = TOUCH_HERO_ICON[this.hero] || {};
     for (const [a, label, r, b, s, acc, o] of this.buttons()) {
       const left = !!(o && o.left), d = document.createElement('div'); d.className = left ? 'tb lf' : 'tb'; d.dataset.a = a;
-      d.style.cssText = `${left ? 'left:calc(env(safe-area-inset-left, 0px) + ' : 'right:calc(env(safe-area-inset-right, 0px) + '}${r}px * var(--ts));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts));--s:${s}px;--acc:var(--${acc})`;
+      d.style.cssText = `${left ? 'left:calc(env(safe-area-inset-left, 0px) + ' : 'right:calc(env(safe-area-inset-right, 0px) + '}${r}px * var(--ts) + var(--nx, 0px));bottom:calc(env(safe-area-inset-bottom, 0px) + ${b}px * var(--ts) + var(--ny, 0px));--s:${s}px;--acc:var(--${acc})`;
       const meter = a === 'release' || a === 'dash' || a === 'ability' || a === 'reload' ? '<i class="bar"><b></b></i>' : ''; // a meter in the implant's cells
       d.setAttribute('aria-label', label);
       d.innerHTML = `${TROUND}${meter}<svg class="ic" viewBox="0 0 24 24">${TOUCH_ICONS[icons[a] || a]}</svg>${a === 'ability' || a === 'release' ? '<span class="wt"></span>' : ''}`; // (the Counter shows the Weight it has, Genshin's burst ring)
@@ -462,7 +489,7 @@ const Touch = {
       e.preventDefault(); e.stopPropagation(); try { d.setPointerCapture(e.pointerId); } catch (x) { /* fine */ }
       d.classList.add('on'); this.wake(); this.buzz(7); Input.lastDevice = 'touch';
       d.downAt = performance.now();
-      if (a === 'ability') { this.toggleAbilities(); return; }
+      if (a === 'ability') { this.abDrag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, was: Abilities.open, moved: false, at: 0, pour: false }; if (!Abilities.open) Input.touchHeld.add('ability'); return; } // (CS-120: the wheel opens under the thumb, which can drag to one)
       if (a === 'grapple') { Player.swingStart(); return; } // held: the swing, rooftop to rooftop (movement.js); Clyde: his meathook
       if ((this.held[act] = (this.held[act] || 0) + 1) > 1) return;
       Input.touchHeld.add(act); Input.press(act);
@@ -471,11 +498,12 @@ const Touch = {
       if (e && e.preventDefault) e.preventDefault();
       if (this.editing || !d.classList.contains('on')) return;
       d.classList.remove('on');
-      if (a === 'ability') return;
+      if (a === 'ability') { this.abilityUp(); return; }
       if (a === 'grapple') { Player.swingEnd(); return; }
       if ((this.held[act] = Math.max(0, (this.held[act] || 0) - 1)) > 0) return;
       Input.touchHeld.delete(act); Input.release(act);
     };
+    if (a === 'ability') d.addEventListener('pointermove', (e) => this.abilityDrag(e));
     d.addEventListener('pointerdown', down); d.addEventListener('pointerup', up); d.addEventListener('pointercancel', up); d.addEventListener('lostpointercapture', up); d.letGo = up;
   },
   tapLock(x, y) { // a tap on an enemy locks onto it; a tap on nothing lets go
@@ -490,8 +518,31 @@ const Touch = {
     else if (Player.hardLock) { Player.hardLock = null; Sound.lockOn(false); }
   },
 
-  // ── abilities, by touch: tap the button to open the radial, then tap an ability (hold it to pour) ──
+  // ── abilities, by touch: tap the button to open the radial, then tap an ability (hold it to pour); or drag from the button (CS-120): the thumb
+  // points at one (the wheel's own order, Abilities.look's rule: up is the first), let go and it's used; held still on a chargeable one it
+  // pours, let go and it fires; dragged back to the middle, nothing. One thumb, never off the right side (Genshin's skill and Fortnite's
+  // wheel: press, drag, let go). A tap without a drag keeps the wheel open as before, a tap on an open wheel closes it ──
   toggleAbilities() { if (Abilities.open) Input.touchHeld.delete('ability'); else Input.touchHeld.add('ability'); },
+  AB_DEAD: 26, // px of drag before the thumb points at one
+  abilityDrag(e) {
+    const g = this.abDrag; if (!g || e.pointerId !== g.id) return;
+    g.x = e.clientX - g.x0; g.y = e.clientY - g.y0; const L = Math.hypot(g.x, g.y); if (L <= this.AB_DEAD || !Abilities.open || Abilities.cast) return;
+    g.moved = true; const n = ABILITIES.length, i = ((Math.round((Math.atan2(g.y, g.x) + Math.PI / 2) / TAU * n) % n) + n) % n;
+    if (i !== Abilities.sel) { Abilities.pick(i); this.buzz(6); }
+    if (!g.at || Math.hypot(g.x - g.sx, g.y - g.sy) > 10) { g.sx = g.x; g.sy = g.y; g.at = performance.now(); } // (the stillness clock: a thumb on its way out and back never pours)
+  },
+  abilityHold() { // every frame while the thumb is out on one: held still for 0.3 s on a chargeable one, it starts to pour (the 'use' held, as a tap on it does)
+    const g = this.abDrag; if (!g || g.pour || !g.moved || Math.hypot(g.x, g.y) <= this.AB_DEAD || !Abilities.open) return;
+    const ab = ABILITIES[Abilities.sel]; if (!ab || !ab.charge || !Abilities.usable(ab) || performance.now() - g.at < 300) return;
+    g.pour = true; Input.touchHeld.add('use'); Input.press('use'); this.buzz(8);
+  },
+  abilityUp() {
+    const g = this.abDrag; this.abDrag = null; if (!g) return;
+    const close = () => setTimeout(() => Input.touchHeld.delete('ability'), 60); // (after the frame that fires it)
+    if (g.pour) { Input.touchHeld.delete('use'); close(); } // let go: the poured one fires
+    else if (g.moved && Math.hypot(g.x, g.y) > this.AB_DEAD) { Input.press('use'); close(); } // a flick: the one it points at, at its base cost
+    else if (g.moved || g.was) Input.touchHeld.delete('ability'); // back to the middle (nothing), or a tap on an open wheel (closes it)
+  },
   drawAbilities() {
     const el = this.abilityEl, want = this.on && Abilities.open && Game.state === 'play';
     el.classList.toggle('live', want);
@@ -516,11 +567,17 @@ const Touch = {
         b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Abilities.cycleTarget(d); });
         el.appendChild(b);
       }
-      const close = document.createElement('div'); close.className = 'arr'; close.style.left = 'calc(50% - 28px)'; close.style.top = `calc(50% + ${R0 + 70}px)`; close.innerHTML = `${TFRAME}<span>esc</span>`;
+      const close = document.createElement('div'); close.className = 'arr'; if (tall) { close.style.left = 'calc(50% - 28px)'; close.style.top = `calc(50% + ${R0 + 70}px)`; } else { close.style.left = `${cx + R0 + 64}px`; close.style.top = `${cy + R0 * 0.72}px`; } // (sideways under the ring it fell off a 393 px screen: beside it, low on the right, 2026-10-25) close.innerHTML = `${TFRAME}<span>esc</span>`;
       close.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); Input.touchHeld.delete('ability'); });
       el.appendChild(close);
+      el.insertAdjacentHTML('beforeend', `<div class="tcur" data-r="${R0.toFixed(0)}" style="left:${cx}px;top:${cy}px"></div>`);
+      const own = this.btn.ability && this.btn.ability.getBoundingClientRect(); // (the wheel's arrows and esc never over the Ability button, which closes it and is where a drag starts: on a 568x320 phone the right arrow sat on it, 2026-10-25)
+      if (own && own.width) for (const n of el.querySelectorAll('.arr')) { const q = n.getBoundingClientRect(); if (q.left < own.right + 6 && own.left < q.right + 6 && q.top < own.bottom + 6 && own.top < q.bottom + 6) { n.style.marginTop = '0px'; n.style.top = `${Math.max(4, own.top - q.height - 10)}px`; } }
     }
     ABILITIES.forEach((ab, i) => { const b = el.children[i]; if (b) { b.classList.toggle('off', !Abilities.usable(ab)); b.classList.toggle('sel', i === Abilities.sel); } });
+    this.abilityHold();
+    const cur = el.querySelector('.tcur'), g = this.abDrag; if (cur) { const L = g ? Math.hypot(g.x, g.y) : 0, on = !!(g && g.moved && L > this.AB_DEAD), R0 = +cur.dataset.r, k = on ? Math.min(1, L / 70) * R0 * 0.55 / L : 0; // (the thumb's way, drawn from the middle)
+      cur.classList.toggle('on', on); cur.classList.toggle('pour', !!(g && g.pour)); if (on) cur.style.transform = `translate(${(g.x * k).toFixed(1)}px, ${(g.y * k).toFixed(1)}px)`; }
   },
 
   // every frame: show the controls only while playing (menus take taps themselves), and keep them honest
@@ -528,7 +585,7 @@ const Touch = {
   tick(dt) {
     const live = this.on && !!this.editing || this.on && (Game.state === 'play' || Game.state === 'dead' || (Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live && !!Prologue.M)) && !Menu.cur && !(typeof CoopUI !== 'undefined' && CoopUI.el && !CoopUI.el.hidden);
     if (live !== this.shown) {
-      this.shown = live; this.el.classList.toggle('live', live);
+      this.shown = live; this.el.classList.toggle('live', live); if (live) this.fitT = true;
       if (!live) { Input.touchHeld.clear(); Input.touchStick = [0, 0]; this.stick = null; this.look = null; this.held = {}; if (this.runLock) this.unlockRun(); for (const b of this.el.querySelectorAll('.on')) b.classList.remove('on'); this.base.classList.remove('on'); this.knob.classList.remove('on'); }
     }
     if (!this.on) return;
@@ -537,9 +594,11 @@ const Touch = {
     const P = Player;
     if (this.skipEl) { const sk = Game.state === 'cutscene' && typeof Prologue !== 'undefined' && Prologue.live ? 'grid' : 'none'; if (this.skipEl.style.display !== sk) this.skipEl.style.display = sk; }
     if (Game.state === 'play') this.assistTraversal(P, dt);
-    if (this.swapEl) { const sw = typeof PG !== 'undefined' && PG.active && !Net.connected ? 'grid' : 'none'; if (this.swapEl.style.display !== sw) { this.swapEl.style.display = sw; this.swapShownT = 0; } // (V's rule: the Playground, solo)
+    if (this.swapEl) { const sw = typeof PG !== 'undefined' && PG.active && !Net.connected ? 'grid' : 'none'; if (this.swapEl.style.display !== sw) { this.swapEl.style.display = sw; this.swapShownT = 0; this.swapFit = true; } // (V's rule: the Playground, solo)
       if (sw === 'grid' && (this.swapShownT += dt) > 1 && this.swapShownT - dt <= 1) PG.prepSwap(); }
     if (this.sumEl) { const sm = typeof PG !== 'undefined' && PG.active ? 'grid' : 'none'; if (this.sumEl.style.display !== sm) this.sumEl.style.display = sm; } // the other hero ready a second in, so the swap is near instant (playground.js)
+    if (this.fitT && live && !this.editing) { this.fitT = false; this.fitButtons(); this.fitSwap(); } // (measured, so only while drawn)
+    if (this.swapFit) { this.swapFit = false; this.fitSwap(); } // (after Summon is placed: it may go beside it)
     if (this.runLock && (P.state === 'dead' || Abilities.open)) this.unlockRun();
     // a failsafe: a held move with no thumb on any button (a lost pointer-up) is let go after a moment
     if (!this.el.querySelector('.tb.on')) { this.idleHeldT = (this.idleHeldT || 0) + dt; if (this.idleHeldT > 0.25) { for (const k of ['slide', 'attack', 'parry', 'dash', 'jump', 'release', 'reload', 'melee']) if (Input.touchHeld.has(k) && !(k === 'jump' && this.trav)) { Input.touchHeld.delete(k); Input.release(k); } this.held = {}; if (P.swingHeld) Player.swingEnd(); } } else this.idleHeldT = 0; // (the climb's own held jump is Modern's, not a lost thumb)

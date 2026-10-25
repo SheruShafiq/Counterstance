@@ -202,6 +202,9 @@ above); these two are left.
 - [ ] **The swing (Vee):** hold Hook. It picks a rooftop beside your line and swings you past it; let go to fly on; keep holding and it
       bites the next one by itself. Does it feel like Spider-Man?
 - [ ] **The HUD:** one strip along the top, nothing under your thumbs.
+- [ ] **The ability wheel, dragged (2026-10-25, CS-120):** press Ability and, without lifting, drag toward one and let go: it's used. Hold
+      still on Heal, Lance or Launch: it pours (the dot turns gold), let go and it fires. Drag back to the middle to let it go unused. A
+      tap still opens the wheel as before. Quicker than tap, tap?
 
 ## The settings show themselves (2026-10-14; CS-139, FB-691)
 
