@@ -40,7 +40,14 @@ const GUN_SPECIALS = {
   spree: { name: 'THE SPREE', color: '#9fe8ff', dur: 8, tint: { main: '#9fe8ff', hi: '#ffffff', list: ['#9fe8ff', '#dff4ff', '#5fc8ff'], bolts: true } },
   dome: { name: 'THE DOME', color: '#ffd28a', dur: 5, tint: { main: '#ffd28a', hi: '#ffffff', list: ['#ffd28a', '#ffb070', '#fff2dc'] } },
   sun: { name: 'THE SUN GUN', color: '#ffe7a8', dur: 10, shots: 3, rate: 0.6, tint: { main: '#ffe7a8', hi: '#ffffff', list: ['#ffe7a8', '#ffffff'] } },
+  giga: { name: 'GIGAFLARE', color: '#ffd28a', dur: 2.1, tint: { main: '#ffb070', hi: '#ffffff', list: ['#ffb070', '#ffe7a8', '#ff6a3a'] } },
 };
+// the Gigaflare (CS-222 (1), RESEARCH "Gigaflare, and guns that are arms": the user, 2026-10-03, "for gigaflare for example, a bunch of canons
+// build around both of his arms"; Bahamut Arisen's, FFVII Rebirth): the Star's rung held to this charge level (about 4 s) stops being the Sun
+// Gun: the gun goes, barrels assemble round both forearms while the light pours in, and the frame you let go a bundle of beams fires from
+// both arms that you sweep yourself across the field (rule 6), ending in a white frame and a gold wave where they land (or press attack:
+// the wave now, where you aim). The Sun Gun below it is untouched (approved, 2026-10-03)
+const GIGA = { LEVEL: 5, BEAMS: 3, LEN: 45, W: 0.7, TICK: 0.1, HIT: 0.06, WAVE_R: 11, WAVE: 0.6, NEAR: 6, FAR: 25 }; // (the wave lands where the crosshair is, NEAR to FAR m out)
 // the Spree's beat, measured off the user's footage of Shion's ultimate (RESEARCH "Overwatch for Clyde"): a ~0.25 s dash of ~10 m,
 // a spin with both guns out, a held stance; three of them
 const SPREE = { BEATS: 3, DASH: 0.24, DIST: 10, SPIN: 0.6, HOLD: 0.36, TURNS: 2, REACH: 7.5 };
@@ -116,6 +123,7 @@ const Gun = {
   pose(P, p, dt) {
     const G = P.gun; if (!G) return;
     if (P === Player && (P.state === 'spreeDash' || P.state === 'spreeSpin' || P.state === 'dome')) return this.specialPose(P, p, dt); // his Counters' own bodies
+    if (P === Player && G.form === 'giga') return this.gigaPose(P, p);
     const mine = Moves.on(P); // (his own moves, moves.js: the legs turn themselves and the arms carry the gun; the old hold otherwise)
     G.kick = Math.max(0, (G.kick || 0) - dt * 7); G.kickL = Math.max(0, (G.kickL || 0) - dt * 7);
     const own = ['attack', 'strain', 'hurt', 'dead', 'gather', 'release', 'mantle', 'climb', 'heroLand', 'finisher', 'catch'].includes(P.state) || P.time - (P.lastParryAt ?? -9) < 0.4 || !!(P.anim.clip && !P.anim.done && P.anim.clip.arms); // (a clip with its own arms: the meteor's landing, the point blank)
@@ -176,7 +184,7 @@ const Gun = {
     else { p.rR = Math.hypot(hf, hr); p.aR = Math.atan2(hr, hf); p.yR = hu; p.bY = yaw; p.bP = pitch; }
   },
   // which models show for a form, and which hand each sits in
-  shown(form) { return form === 'shotgun' || form === 'pump' ? ['shotgun'] : form === 'double' || form === 'drum' || form === 'howitzer' ? [form] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : ['pistol']; },
+  shown(form) { return form === 'shotgun' || form === 'pump' ? ['shotgun'] : form === 'double' || form === 'drum' || form === 'howitzer' ? [form] : form === 'sniper' ? ['sniper'] : form === 'akimbo' ? ['smgR', 'smgL'] : form === 'cannon' ? ['cannon'] : form === 'giga' ? [] : ['pistol']; },
   place(ent, form) {
     const fig = ent.fig, J = ent.J; if (!fig || !J) return;
     const guns = this.build(fig), on = ent.hero === 'clyde' && fig.group.visible !== false, show = on ? this.shown(form) : [];
@@ -190,7 +198,8 @@ const Gun = {
 
   // what's in his hands: a Counter's gun while it lasts (the twin guns for the Spree and the Dome; and for a charge, the coming
   // Counter's), else the ladder's
-  held(G) { if (!G) return 'pistol'; const f = G.form || G.preview; return f === 'sun' ? 'cannon' : f ? 'akimbo' : G.ladder || 'pistol'; },
+  held(G) { if (!G) return 'pistol'; const f = G.form || G.preview; return f === 'sun' ? 'cannon' : f === 'giga' ? 'giga' : f ? 'akimbo' : G.ladder || 'pistol'; }, // (the Gigaflare: no gun, his arms are it)
+  counterKey(form, L) { const k = GUN_COUNTERS[form] || 'spree'; return k === 'sun' && L >= GIGA.LEVEL ? 'giga' : k; }, // which of his Counters, the charge's level too
   sendForm(P) { const f = this.held(P.gun); if (f !== P.gun.sent) { P.gun.sent = f; Net.send('ev', { t: 'gform', f }); } }, // a partner sees what's in his hands
 
   // ── state ──
@@ -251,6 +260,7 @@ const Gun = {
     G.next -= dt; G.aimT -= dt;
     if (G.form === 'spree') return this.spreeTick(P, dt); // his Counters read their own presses
     if (G.form === 'dome') return this.domeTick(P, dt);
+    if (G.form === 'giga') return this.gigaTick(P, dt);
     if (G.form) { G.formT -= dt; if (G.formT <= 0 || G.shots <= 0) this.endForm(P); }
     // the reload: the bar runs; a second press in the gold finishes it at once with a breaker chambered; outside it, it drags
     if (G.rel > 0) {
@@ -359,7 +369,7 @@ const Gun = {
 
   // ── his Counters (E): the Weight picks which (Vee's four rungs onto his three), the charge makes it bigger; the gun becomes it ──
   startForm(form, level) {
-    const P = Player, key = GUN_COUNTERS[form] || 'spree', C = GUN_SPECIALS[key], debt = Game.counterCost(form), L = Math.max(1, level), G = P.gun || (this.init(P), P.gun);
+    const P = Player, key = this.counterKey(form, level), C = GUN_SPECIALS[key], debt = Game.counterCost(form), L = Math.max(1, level), G = P.gun || (this.init(P), P.gun);
     if (G.form) this.endForm(P, true); // (a second Counter inside the first replaces it)
     Combat.debt -= debt; Combat.stats.releases++; Game.settleGather(); P.state = 'free'; P.anim.setProc(procIdle, 0.1); // its price only (2026-10-05)
     G.form = key; G.formT = G.formMax = C.dur * (1 + 0.15 * (L - 1)); G.shots = C.shots ? C.shots + (L - 1) : Infinity; G.next = 0.25; G.chargeT = 0; G.rel = 0; G.spool = 0; G.preview = null;
@@ -372,10 +382,10 @@ const Gun = {
     Breakables.blast(P.x, P.y, P.z, R, 3);
     FX.word(C.name, P.x, P.y + 2.6, P.z, C.name, { size: 24, color: C.color, life: 1.3, pop: 1.8 });
     Time.freeze(0.05); Cam.addTrauma(0.4); Cam.punchZoom(-0.05);
-    if (key === 'spree') this.spreeStart(P); else if (key === 'dome') this.domeStart(P); else Sound.say('transform', { k: 4 });
+    if (key === 'spree') this.spreeStart(P); else if (key === 'dome') this.domeStart(P); else if (key === 'giga') this.gigaStart(P, L); else Sound.say('transform', { k: 4 });
   },
   endForm(P, quiet = false) {
-    const G = P.gun; if (!G.form) return; const was = G.form; G.form = null; G.spool = 0; G.spree = null;
+    const G = P.gun; if (!G.form) return; const was = G.form; G.form = null; G.spool = 0; G.spree = null; G.giga = null; G.gigaK = 0;
     if (was === 'dome') this.domeEnd(P);
     if (P.state === 'spreeDash' || P.state === 'spreeSpin') { P.state = 'free'; P.stateT = 0; }
     if (P.fig) P.fig.setRim(P.def.rim); P.iframes = Math.max(P.iframes, 0.3);
@@ -407,6 +417,63 @@ const Gun = {
     Time.freeze(rung ? 0.015 + 0.03 * k : 0.055); Cam.kickDir(-dx, 0.3, -dz, rung ? 0.8 + 1.8 * k : 3); Cam.addTrauma(rung ? 0.1 + 0.3 * k : 0.7); const sh = rung ? 1 + 3 * k : 6; P.vx -= dx * sh; P.vz -= dz * sh; // it shoves you back
     G.kick = rung ? 0.8 + 0.8 * k : 1.6; G.aimT = 0.9;
     if (rung && k < 0.6) Sound.say('sunShot'); else Sound.say('cannonFire', { k: rung ? 0.4 + 0.4 * k : k });
+  },
+
+  // ── THE GIGAFLARE (GIGA, above): his arms are the guns ──
+  gigaMuzzles(P) { const J = P.J, out = []; for (const [s, el, ha] of [[1, J.elR, J.haR], [-1, J.elL, J.haL]]) { const ux = ha.x - el.x, uy = ha.y - el.y, uz = ha.z - el.z, L = Math.hypot(ux, uy, uz) || 1; out.push([s, [ha.x + ux / L * 0.32, ha.y + uy / L * 0.32, ha.z + uz / L * 0.32]]); } return out; }, // (where each arm's barrels open: a hand's length past the fist)
+  gigaStart(P, L) {
+    const G = P.gun; G.giga = { t: 0, L, tick: 0, fr: 0, end: null, hit: new Map() }; G.gigaK = 1; G.formT = G.formMax = GUN_SPECIALS.giga.dur * (1 + 0.1 * (L - GIGA.LEVEL)); G.aimT = 0.6;
+    Sound.say('gigaFire', { k: L }); Cam.addTrauma(0.5);
+  },
+  gigaTick(P, dt) {
+    const G = P.gun, Q = G.giga; G.formT -= dt; Q.t += dt; G.aimT = 0.5; P.fightAt = P.time;
+    if (Q.t > 0.25 && Input.take('attack', 0.1)) G.formT = 0; // (attack: the wave now, where you aim)
+    if (G.formT <= 0 || P.state === 'dead') { if (P.state !== 'dead') this.gigaWave(P); return this.endForm(P); }
+    const a = this.aim(P), k = clamp01(Q.t / 0.1) * (1 + 0.08 * (Q.L - GIGA.LEVEL)), hitNow = (Q.tick -= dt) <= 0; if (hitNow) { Q.tick = GIGA.TICK; Q.hit.clear(); } Q.fr ^= 1;
+    for (const [side, m] of this.gigaMuzzles(P)) {
+      let dx = a.x - m[0], dy = a.y - m[1], dz = a.z - m[2]; const h = Math.hypot(dx, dz) || 1, pitch = Math.atan2(dy, h), yaw0 = Math.atan2(dx, dz);
+      // (a beam holds whoever it's on, never throws them out of it: the wave throws them)
+      for (let i = 0; i < GIGA.BEAMS; i++) { // the bundle: three an arm, fanned, raking (the films' and the clip's: never one still line)
+        const yaw = yaw0 + (i - 1) * 0.07 + side * 0.035 + Math.sin(Q.t * 7 + i * 2.1 + side) * 0.04, pt = pitch + Math.sin(Q.t * 5.3 + i) * 0.02, cx = Math.sin(yaw) * Math.cos(pt), cy = Math.sin(pt), cz = Math.cos(yaw) * Math.cos(pt);
+        const wh = World.raycast(m[0], m[1], m[2], cx, cy, cz, GIGA.LEN), len = wh ? wh.d : GIGA.LEN, ex = m[0] + cx * len, ey = m[1] + cy * len, ez = m[2] + cz * len;
+        if (Q.fr) FX.slashLine(m[0], m[1], m[2], ex, ey, ez, { color: i === 1 ? '#fff6ea' : '#ffb070', width: (i === 1 ? 0.24 : 0.14) * k, life: 0.05 }); // (every other frame, alive two: half the calls a partner is sent)
+        if (hitNow) for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || Q.hit.has(e)) continue; if (segDist2D(m[0], m[2], ex, ez, e.x, e.z) < GIGA.W + e.r && Math.abs(e.y + 1 - (m[1] + cy * Math.hypot(e.x - m[0], e.z - m[2]))) < 2.2) { Q.hit.set(e, 1); e.takeHit({ dmg: G.formDmg * GIGA.HIT, dir: [cx, cz], power: 0.6, kind: 'release', launch: 0 }); } }
+        if (hitNow && i === 1) { Destruct.line(m[0], m[2], ex, ez, m[1], 0.5, 3); if (Q.fr && Math.floor(Q.t / GIGA.TICK) % 3 === 0) Impact.hit(60, 'line', [(m[0] + ex) / 2, Math.min(m[1], ey), (m[2] + ez) / 2], [cx, cz], { L: len / 2, W: 0.3 }); }
+      }
+      if (FX.dark <= 0) FX.keyLight(m[0], m[1], m[2], 1.1 * Settings.get('flashes'), '#ffd28a'); // (lights on for him: his own light, never a dark)
+    }
+    Cam.addTrauma(dt * 1.2); const h = Math.hypot(a.x - P.x, a.z - P.z) || 1; P.vx -= (a.x - P.x) / h * 6 * dt; P.vz -= (a.z - P.z) / h * 6 * dt; // (it pushes him back as it pours out)
+  },
+  gigaWave(P) { // the end: one white frame, then the gold wave rolling out where the beams were landing
+    const G = P.gun, Q = G.giga, a = this.aim(P), ad = Math.hypot(a.x - P.x, a.z - P.z) || 1, ar = clamp(ad, GIGA.NEAR, GIGA.FAR) / ad, e0 = [P.x + (a.x - P.x) * ar, a.y, P.z + (a.z - P.z) * ar], gy = World.groundAt(e0[0], e0[2], e0[1] + 1), x = e0[0], z = e0[2], y = Number.isFinite(gy) ? gy : e0[1], R = GIGA.WAVE_R * (1 + 0.06 * ((Q ? Q.L : GIGA.LEVEL) - GIGA.LEVEL));
+    FX.screenFlash(0.9, '#ffffff'); if (Settings.get('inkFrames') && Settings.get('flashes') >= 0.5) FX.impactFrame(x, y + 1, z, { dur: 0.05, mode: 'color', color: '#ffd28a' });
+    FX.ring(x, y + 0.06, z, 0.5, R, { color: '#ffd28a', life: 0.9, thick: 0.22, ground: true }); FX.ring(x, y + 0.08, z, 0.3, R * 0.7, { color: '#ff8a3a', life: 0.6, thick: 0.12, ground: true }); FX.ring(x, y + 1.2, z, 0.3, R * 0.8, { color: '#fff2dc', life: 0.35, thick: 0.08 });
+    FX.shockwave(x, y + 1, z, 1, 1.2); FX.glow(x, y + 1, z, 4, '#ffd28a', 0.3); if (FX.dark <= 0) FX.keyLight(x, y + 1, z, 2 * Settings.get('flashes'), '#ffd28a');
+    for (let i = 0; i < 26; i++) { const an = i / 26 * TAU, s = crand(4, 9); FX.spark(x + Math.cos(an) * 1.2, y + 0.3, z + Math.sin(an) * 1.2, Math.cos(an) * s, crand(1, 4), Math.sin(an) * s, { color: '#ffe7a8', life: crand(0.5, 1.1), width: 0.03, drag: 2, grav: 3 }); } // (sparks drifting off the wave)
+    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; const dx = e.x - x, dz = e.z - z, d = Math.hypot(dx, dz); if (d > R + e.r) continue; const u = 1 - 0.5 * d / R, L = d || 1; e.takeHit({ dmg: G.formDmg * GIGA.WAVE * u, dir: [dx / L, dz / L], power: 3, kind: 'release', launch: 8 * u, throw: [dx / L * 12 * u, 6 + 6 * u, dz / L * 12 * u] }); }
+    Impact.hit(800, 'disc', [x, y, z], [0, 1]); Destruct.crater(x, y, z, 2.6); Breakables.blast(x, y, z, R, 8); if (TownStructure.active) TownStructure.hit(x, y + 1, z, 4, 10);
+    Cam.addTrauma(0.8); Cam.punchZoom(-0.06); Time.freeze(0.06); Sound.say('gigaWave', { k: Q ? Q.L : GIGA.LEVEL });
+  },
+  // his body while it pours out: square, leaning into it, both arms straight at the crosshair (the legs are his run's)
+  gigaPose(P, p) {
+    const G = P.gun, a = this.aim(P); p.yaw = 0; p.cYaw = 0; p.lean = d2r(12); p.hdP = d2r(6); p.grip = 0;
+    this.armAt(P, p, false, a.x, a.y, a.z); this.armAt(P, p, true, a.x, a.y, a.z); p.rR = Math.min(p.rR, 0.5); p.rL = Math.min(p.rL, 0.5);
+    G.cur = G.cur || {}; for (const k of this.ARMS) G.cur[k] = p[k]; G.hw = 1;
+  },
+  // the barrels round his forearms (anyone's screen: a partner's 'giga' too): four an arm, sliding in from a hand's width out as they assemble;
+  // drawn this frame only and never sent (each screen draws its own from where the arms are)
+  gigaArms(ent, k = 1) {
+    const J = ent.J; if (!J || k <= 0) return; Net.muted++;
+    try {
+      for (const [el, ha] of [[J.elR, J.haR], [J.elL, J.haL]]) {
+        let ux = ha.x - el.x, uy = ha.y - el.y, uz = ha.z - el.z; const L = Math.hypot(ux, uy, uz) || 1; ux /= L; uy /= L; uz /= L;
+        let vx = uz, vy = 0, vz = -ux; const vl = Math.hypot(vx, vz) || 1; vx /= vl; vz /= vl; const wx = uy * vz - uz * vy, wy = uz * vx - ux * vz, wz = ux * vy - uy * vx; // (across the forearm, two ways)
+        const r = lerp(0.36, 0.085, Ease.outCubic(k)), s0 = 0.06, s1 = L + 0.32;
+        for (let i = 0; i < 4; i++) { const an = i * Math.PI / 2 + Math.PI / 4, ox = (vx * Math.cos(an) + wx * Math.sin(an)) * r, oy = (vy * Math.cos(an) + wy * Math.sin(an)) * r, oz = (vz * Math.cos(an) + wz * Math.sin(an)) * r;
+          const x0 = el.x + ux * s0 + ox, y0 = el.y + uy * s0 + oy, z0 = el.z + uz * s0 + oz, x1 = el.x + ux * s1 + ox, y1 = el.y + uy * s1 + oy, z1 = el.z + uz * s1 + oz;
+          FX.beamQuad(x0, y0, z0, x1, y1, z1, 0.028, '#ffb070', 0.55 * k); FX.beamQuad(x1 - ux * 0.05, y1 - uy * 0.05, z1 - uz * 0.05, x1, y1, z1, 0.07, '#fff2dc', k); } // (a thin hot line each, the mouth white)
+      }
+    } finally { Net.muted--; }
   },
 
   // ── THE SPREE (Shion's Satsuriku Spree; the user, 2026-10-03: "I love her ultimate! It's so good! We need something like that!";
@@ -551,18 +618,19 @@ const Gun = {
   // that"): feet planted, the coming Counter's gun out and braced (the twin guns crossed for the Spree and the Dome, the Sun Gun at
   // the hip), facing his crosshair, and light from the air pours into the barrels in that Counter's colours. No sword stance. ──
   gather(P, dt, form, CL) {
-    const G = P.gun || (this.init(P), P.gun), key = GUN_COUNTERS[form] || 'spree', C = GUN_SPECIALS[key];
+    const G = P.gun || (this.init(P), P.gun), key = this.counterKey(form, CL), C = GUN_SPECIALS[key];
     if (key !== P.gatherForm) { P.gatherForm = key; G.preview = key; this.sendForm(P); FX.text(P.x, P.y + 2.6, P.z, C.name, { size: 24, color: C.color, life: 1.8, pop: 1.6 }); FX.ring(P.x, P.y + 1.1, P.z, 0.2, 5, { color: C.color, life: 0.5, thick: 0.08 }); Sound.say('gatherTier', { tier: key === 'sun' ? 6 : key === 'dome' ? 4 : 2 }); Cam.addTrauma(0.15); }
     P.yaw += wrapAngle(Math.atan2(-Math.sin(Cam.yaw), -Math.cos(Cam.yaw)) - P.yaw) * (1 - Math.exp(-8 * dt)); // on his crosshair
-    const ms = key === 'sun' ? [this.muzzle(P)] : [this.muzzle(P), this.muzzle(P, true)], g = clamp01(P.gatherT / 1.2);
+    if (key === 'giga') G.gigaK = Math.min(1, (G.gigaK || 0) + dt / 0.55); // (the barrels assembling: Heavy.render draws them)
+    const ms = key === 'sun' ? [this.muzzle(P)] : key === 'giga' ? this.gigaMuzzles(P).map((q) => q[1]) : [this.muzzle(P), this.muzzle(P, true)], g = clamp01(P.gatherT / 1.2);
     for (let i = 0; i < dt * (50 + CL * 25); i++) { const m = pick(ms), a = rand(0, TAU), b = rand(-0.5, 0.9), rr = rand(2, 5 + CL * 0.6), px = m[0] + Math.cos(a) * rr * Math.cos(b), py = m[1] + Math.sin(b) * rr, pz = m[2] + Math.sin(a) * rr * Math.cos(b); FX.spark(px, py, pz, (m[0] - px) * 3, (m[1] - py) * 3, (m[2] - pz) * 3, { color: pick(C.tint.list), life: 0.32, width: rand(0.015, 0.03), grav: 0, drag: 0.4, len: 0.03 }); }
-    for (const m of ms) FX.glow(m[0], m[1], m[2], 0.22 + 0.2 * g + CL * 0.04, C.color, 0.05);
+    for (const m of ms) FX.glow(m[0], m[1], m[2], key === 'giga' ? 0.1 + 0.06 * g : 0.22 + 0.2 * g + CL * 0.04, C.color, 0.05); // (the Gigaflare's small: stacked a frame on a frame at level 5 they hid him and the barrels in one white ball)
     FX.keyLight(ms[0][0], ms[0][1], ms[0][2], 0.5 + CL * 0.12, C.color);
     if (key === 'spree' && chance(dt * (3 + CL))) { const m = pick(ms), a = rand(0, TAU), r = rand(0.8, 1.8); P.bolt(m[0] + Math.cos(a) * r, m[1] + rand(-0.5, 0.8), m[2] + Math.sin(a) * r, m[0], m[1], m[2], { color: '#dff4ff', width: 0.025, life: 0.1, jag: 0.45 }); }
   },
   gatherPose(e, out) {
-    const G = e.gun, key = (G && G.preview) || (e.gunForm === 'cannon' ? 'sun' : 'spree'), k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time, L = e.gatherLevel || 0;
-    lerpPose(A.STANCE, key === 'sun' ? A.C_GATHER_SUN : A.C_GATHER_TWIN, k, out);
+    const G = e.gun, key = (G && G.preview) || (e.gunForm === 'cannon' ? 'sun' : e.gunForm === 'giga' ? 'giga' : 'spree'), k = Ease.outCubic(clamp01((e.gatherT || 0) / 0.3)), t = e.time, L = e.gatherLevel || 0;
+    lerpPose(A.STANCE, key === 'giga' ? A.C_GATHER_GIGA : key === 'sun' ? A.C_GATHER_SUN : A.C_GATHER_TWIN, k, out);
     out.hy -= Math.min(0.1, L * 0.025) * k; out.hy += Math.sin(t * 2.2) * 0.01 * k; out.lean += Math.sin(t * 2.2) * d2r(1) * k; // it breathes, and sinks as it grows
     const tr = (0.003 + L * 0.003) * k; out.bP += Math.sin(t * 61) * tr; out.lP += Math.sin(t * 53) * tr; // the guns tremble with what's pouring in
     return out;
@@ -1014,6 +1082,7 @@ A.C_DASH = PD({ hy: -0.22, hz: 0.1, lean: 28, hdP: 10, rR: 0.5, aR: 150, yR: -0.
 A.C_SPIN = PD({ hy: -0.12, lean: 2, hdP: 0, rR: 0.7, aR: 90, yR: -0.06, bY: 90, bP: 0, bR: 90, rL: 0.7, aL: -90, yL: -0.06, lY: -90, lP: 0, grip: 0, fRx: 0.24, fRz: 0.04, fLx: -0.24, fLz: -0.04 });
 A.C_KATA = PD({ hy: -0.18, lean: 10, yaw: -20, cYaw: -10, hdP: 6, rR: 0.62, aR: 20, yR: 0.02, bY: 10, bP: 0, bR: 90, rL: 0.5, aL: -120, yL: -0.1, lY: -150, lP: -10, grip: 0, fRx: 0.2, fRz: 0.3, fLx: -0.2, fLz: -0.3 });
 A.C_GATHER_TWIN = PD({ hy: -0.16, lean: 6, hdP: 8, rR: 0.3, aR: -24, yR: -0.3, bY: -60, bP: -40, bR: 90, rL: 0.3, aL: 24, yL: -0.3, lY: 60, lP: -40, grip: 0, fRx: 0.24, fRz: 0.12, fLx: -0.24, fLz: -0.14 });
+A.C_GATHER_GIGA = PD({ hy: -0.2, lean: 10, hdP: 6, rR: 0.5, aR: 8, yR: -0.1, bY: 0, bP: 0, bR: 90, rL: 0.5, aL: -8, yL: -0.1, lY: 0, lP: 0, grip: 0, fRx: 0.24, fRz: 0.16, fLx: -0.24, fLz: -0.2 }); // the Gigaflare's gather: both arms out in front, low, braced, the light pouring into them
 A.C_GATHER_SUN = PD({ hy: -0.18, lean: 8, hdP: 6, rR: 0.32, aR: 26, yR: -0.42, bY: 4, bP: -30, bR: 90, rL: 0.42, aL: 2, yL: -0.34, grip: 0, fRx: 0.24, fRz: 0.16, fLx: -0.24, fLz: -0.2 });
 
 // ── his flourishes (CS-222, FB-378, FB-402/404; the user, 2026-10-07: "how he plays around with the gun, it's AWESOME, more of that ... crack

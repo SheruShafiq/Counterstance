@@ -731,6 +731,7 @@ const Heavy = {
   },
   render(ent) {
     Gun.place(ent, ent === Player ? Gun.held(ent.gun) : ent.gunForm); hideBlade(ent);
+    if ((ent === Player ? Gun.held(ent.gun) : ent.gunForm) === 'giga') Gun.gigaArms(ent, ent === Player ? ent.gun.gigaK || 0 : 1); // the Gigaflare: his arms are the guns
     if (ent.heavy && ent.heavy.liftK > 0.3 && ent.fig && ent.fig.guns) for (const k in ent.fig.guns) ent.fig.guns[k].visible = false; // both hands on what he's lifting
     if (ent === Player && ent.gun && ent.gun.dome) Gun.domeDraw(ent);
     const f = ent.fig, eyes = ent === Player && !!ent.fpp; if (f) f.setHeadVisible(!eyes);
