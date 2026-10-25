@@ -298,7 +298,7 @@ const Gun = {
 
   // ── a round: hitscan from the muzzle to the aim (or along a line given), through whatever's in the way ──
   // form: what fired it (its range, look and sound); light: a round from a stream (no world hit-stop: a stream of them stuttered it)
-  fire(P, { move = false, form = 'pistol', kit = null, breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false, from = null, throwK = 1 } = {}) { // (kit: which of the heavy's shotguns; from: a muzzle other than his hand's)
+  fire(P, { move = false, form = 'pistol', kit = null, breaker = false, spread = 0, left = false, dmg = GUN.DMG, pierce = 0, push = 0, power = 1, wall = 0, silent = false, guardBreak = false, dir = null, color = null, kind = 'shot', light = false, from = null, throwK = 1, flash = true } = {}) { // (kit: which of the heavy's shotguns; from: a muzzle other than his hand's; flash false: a blast's pellet, its muzzle the blast's own)
     const G = P.gun, m = from || this.muzzle(P, left);
     let dx, dy, dz; if (dir) { dx = dir[0]; dy = dir[1]; dz = dir[2]; } else { const a = this.aim(P); dx = a.x - m[0]; dy = a.y - m[1]; dz = a.z - m[2]; }
     const L0 = Math.hypot(dx, dy, dz) || 1; dx /= L0; dy /= L0; dz /= L0;
@@ -329,9 +329,9 @@ const Gun = {
     // the tracer, the flash, the brass
     const ex = m[0] + dx * end, ey = m[1] + dy * end, ez = m[2] + dz * end, col = color || (breaker ? '#ffb070' : form === 'pistol' ? '#fff2dc' : (GUN_LADDER[form] || GUN_LADDER.pistol).color);
     FX.slashLine(m[0], m[1], m[2], ex, ey, ez, { color: col, width: breaker || form === 'sniper' ? 0.05 : 0.022, life: form === 'sniper' ? 0.35 : 0.08 });
-    FX.glow(m[0], m[1], m[2], breaker ? 0.6 : 0.35, '#ffd9a0', 0.05); FX.star(m[0], m[1], m[2], breaker ? 0.6 : 0.35, { color: '#fff2dc', life: 0.05, rot: rand(0, 3) });
+    if (flash) { FX.glow(m[0], m[1], m[2], breaker ? 0.6 : 0.35, '#ffd9a0', 0.05); FX.star(m[0], m[1], m[2], breaker ? 0.6 : 0.35, { color: '#fff2dc', life: 0.05, rot: rand(0, 3) }); } // (a blast's pellets each lit one: nine to 45 stacked into one white ball)
     if (P.heavy && !silent) Heavy.muzzle(m, form, breaker); // the heavy: every shot lights the roof
-    for (let i = 0; i < 4; i++) FX.spark(m[0], m[1], m[2], dx * rand(4, 9) + rand(-1, 1), dy * 4 + rand(-1, 1), dz * rand(4, 9) + rand(-1, 1), { color: '#ffd9a0', life: 0.06, grav: 0, len: 0.08 });
+    for (let i = 0; flash && i < 4; i++) FX.spark(m[0], m[1], m[2], dx * rand(4, 9) + rand(-1, 1), dy * 4 + rand(-1, 1), dz * rand(4, 9) + rand(-1, 1), { color: '#ffd9a0', life: 0.06, grav: 0, len: 0.08 });
     if (!silent) { const h = left ? P.J.haL : P.J.haR, rt = Cam.right(_gV); FX.shard(h.x, h.y + 0.05, h.z, rt.x * (left ? -2 : 2) + rand(-0.5, 0.5), rand(2, 3.5), rt.z * (left ? -2 : 2) + rand(-0.5, 0.5), { size: 0.025, color: '#c8a050', life: 1.4, grav: 18 }); } // the brass
     if (end === wallT && wh) { // it hit the world: sparks, a chip, a mark; heavy rounds take the wall with them
       FX.spark(ex, ey, ez, -dx * 3, 2, -dz * 3, { color: '#ffd9a0', life: 0.15 }); FX.chips(ex, ey, ez, { dir: [-dx, 0.3, -dz], n: breaker || form !== 'pistol' ? 4 : 2, speed: [2, 6], size: [0.02, 0.05] });

@@ -241,6 +241,21 @@ const FX = {
       const q = this.list[this.list.length - 1]; q.life = q.max = crand(life[0], life[1]);
     }
   },
+  // the Palm Cloud (Combat Gods, R 4:46+06 to +13; Clyde's blasts, CS-222): a flat white cloud thrown out along a blast: a tight billow at
+  // the source the first frame, flattened along the way it went and torn into rags as it slows, white of its own (the world's light never
+  // dims it), gone in about half a second. k: its size (a blast's shells, rooted); gy: the ground under a blast down, where it spreads flat
+  // round him instead (the films' cloud meeting the floor); reach: how far along its way it may go (short of the camera, for one fired at it)
+  cloud(x, y, z, dx, dy, dz, k = 1, gy = null, { color = '#ece6df', life = 0.55, reach = 9, alpha = 0.95 } = {}) {
+    const n = Math.round(4 + 8 * Math.min(k, 1) + 8 * k), sp = Math.min(14 + 6 * Math.min(k, 2.5), reach * 4), down = gy !== null, hl = Math.hypot(dx, dz) || 1, sx = -dz / hl, sz = dx / hl; // (across the blast, level: the plane it flattens in)
+    for (let i = 0; i < n; i++) {
+      const bil = i < n * 0.3, s = (bil ? crand(0.05, 0.2) : crand(0.25, 1)) * sp, r = (bil ? crand(0.55, 0.8) : crand(0.3, 0.48)) * Math.pow(Math.min(k, 1.8), 0.7); // the billow: big and slow, where it left the gun; the rags: thrown long
+      let vx, vy, vz, px = x, py = y, pz = z;
+      if (down) { const a = crand(0, TAU); vx = Math.cos(a) * s * 1.2; vz = Math.sin(a) * s * 1.2; vy = crand(0, 0.8); py = gy + 0.15 + crand(0, 0.2); } // the floor's: out flat all round him
+      else { const w = crand(-0.5, 0.5) * s, h = crand(-0.22, 0.28) * s; vx = dx * s + sx * w; vy = dy * s + h; vz = dz * s + sz * w; if (bil) { px += dx * 0.25; py += crand(-0.15, 0.2); pz += dz * 0.25; } }
+      this.p({ t: T_SOFT, x: px, y: py, z: pz, vx, vy, vz, r, grow: bil ? 1.5 : 0.9, life: 0, max: 0, color, alpha, drag: bil ? 5 : 4, add: false, self: true });
+      const q = this.list[this.list.length - 1]; q.life = q.max = life * (bil ? crand(0.55, 0.8) : crand(0.75, 1.1));
+    }
+  },
   smoke(x, y, z, { r = 1, life = 2, color = '#1a1018', vy = 1.2, alpha = 0.3 } = {}) { return this.p({ t: T_SOFT, x, y, z, vx: World.wind * 0.1, vy, vz: 0, r, grow: 0.9, life, max: life, color, alpha, drag: 0.3, add: false }); },
   ink(x, y, z, n, { dir = null, spread = 0.8, speed = [2, 6], size = [0.03, 0.08], color = '#07060a', accent = COL.red } = {}) {
     for (let i = 0; i < n; i++) {
@@ -480,7 +495,7 @@ const FX = {
         }
         case T_STAR: { const s = p.r * (0.4 + 0.6 * Ease.outCubic(a)); push(S, p.x, p.y, p.z, 0, 0, 0, s, 0, p.color, a, T_STAR, p.rot, 0); break; }
         case T_EMBER: { const fl = 0.6 + 0.4 * Math.sin((Time.game + p.seed) * 20); push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a * fl, T_EMBER, 0, 0); break; }
-        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5) * (p.add ? 1 : 0.2 + 0.8 * this.lit), T_SOFT, 0, 0); break; // dust is lit, not a light
+        case T_SOFT: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, (p.alpha || 0.3) * Math.min(1, a * 1.5) * (p.add || p.self ? 1 : 0.2 + 0.8 * this.lit), T_SOFT, 0, 0); break; // dust is lit, not a light (a Palm Cloud is its own white)
         case T_BLOB: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, Math.min(1, a * 2), T_BLOB, 0, 0); break;
         default: push(S, p.x, p.y, p.z, 0, 0, 0, p.r, 0, p.color, a, p.t, p.rot || 0, 0);
       }

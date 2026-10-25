@@ -54,6 +54,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-scars` | Scars | effect | the impact system's scars (CS-239, FB-1036): how long a blow's gouge stays, 100% the fight; localhost until approved |
 | `s-scarseam` | Scar seam | effect | the dark-red seam a cooled scar keeps (CS-239, HQ's gate 2026-10-25: "the user judges the amount"); localhost until approved |
 | `s-impactdust` | Impact dust | effect | the impact system's dust off a blow, by its shape and weight (CS-239, FB-1036); localhost until approved |
+| `s-bcloud` | Blast cloud | effect | Clyde's blasts' Palm Cloud and its drifting dots (CS-222, the blasts' look, 2026-10-25: "it just looks like he's farting"); 0 leaves the flash and the streaks |
 | `s-decals` | Marks on the world | effect | craters and ichor, and how long they stay |
 | `s-motion` | Zoom blur and colour split | comfort | motion effects some players can't take |
 | `s-pglow` | The parry's darkness | choice | kept on purpose as a choice (Swell, Steady, Tight; BOARD "Still to be settled": "Kept on purpose as choices: the parry's darkness") |

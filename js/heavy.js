@@ -172,6 +172,7 @@ const Heavy = {
     if (!P.heavy) this.init(P); const H = P.heavy, G = P.gun;
     H.mk = Math.max(0, H.mk - dt); H.hookCD = Math.max(0, H.hookCD - dt);
     if (H.bl && (H.bl.t -= dt) <= 0) H.bl = null; if (H.back && (H.back.t -= dt) <= 0) H.back = null;
+    const Q = H.fxq; for (let i = 0; Q && i < Q.length; i++) if (Time.real >= Q[i][0]) { const f = Q[i][1]; Q.splice(i--, 1); f(); } // a blast's light, after its sound (later)
     if (H.run.t > 0) H.run.t -= dt; if (H.run.add && (H.run.add.t -= dt) <= 0) H.run.add = null;
     if (H.hang > 0) { H.hang -= dt; if (!P.onGround && P.state === 'free') P.vy = Math.max(P.vy, -1.5); } // arrived on the chain in the air: a beat hung at point blank to fire in (the point blank's window)
     P.airJumps = 0; P.airDash = 0; // (no double jump, no air dash: every move is the gun's)
@@ -242,14 +243,35 @@ const Heavy = {
   },
   blastFx(P, dx, dy, dz, snd, n = 1, move = true) { // (move: one that moves him, not a shot at anything: it doesn't raise his aim, Gun.face)
     const G = P.gun, d = Gun.stat(G, 'dmg'), m = this.aimArm(P, dx, dy, dz, 0.34), np = Math.min(45, 9 * n), k = Math.sqrt(n);
-    for (let i = 0; i < np; i++) Gun.fire(P, { form: 'shotgun', kit: 'pump', from: m, dir: [dx + rand(-0.12, 0.12), dy + rand(-0.06, 0.06), dz + rand(-0.12, 0.12)], dmg: d * 0.8, push: 4, power: 1.2, wall: i % 3 === 0 ? 2 : 0, silent: true, throwK: 1 / k, move });
-    FX.star(m[0], m[1], m[2], 0.85 + 0.25 * k, { color: '#fff2dc', life: 0.06, rot: crand(0, 3) }); FX.glow(m[0], m[1], m[2], 0.8 + 0.2 * k, '#ffd9a0', 0.08);
-    FX.burst(m[0], m[1], m[2], Math.round(10 + 6 * k), { dir: [dx, dy, dz], spread: 0.45, speed: [8, 20], colors: ['#ffffff', '#ffd9a0', '#ff9a3a'], life: [0.05, 0.16] });
-    for (let i = 0; i < 3; i++) { const L = crand(2, 4.5) * (0.8 + 0.2 * k), j = [crand(-0.08, 0.08), crand(-0.05, 0.05), crand(-0.08, 0.08)]; FX.slashLine(m[0], m[1], m[2], m[0] + (dx + j[0]) * L, m[1] + (dy + j[1]) * L, m[2] + (dz + j[2]) * L, { color: '#ffd9a0', width: 0.035, life: 0.1 }); } // the way it went, streaked: it reads where he can't
-    for (let i = 1; i <= 3; i++) FX.dust(m[0] + dx * i * 0.7, m[1] + dy * i * 0.7, m[2] + dz * i * 0.7, 2, { speed: 1.2, size: [0.2, 0.45] }); // and its smoke along it
-    this.muzzle(m, 'double', true); Sound.say(snd); Sound.say('shot_shotgun', { pan: 0 });
+    for (let i = 0; i < np; i++) Gun.fire(P, { form: 'shotgun', kit: 'pump', from: m, dir: [dx + rand(-0.12, 0.12), dy + rand(-0.06, 0.06), dz + rand(-0.12, 0.12)], dmg: d * 0.8, push: 4, power: 1.2, wall: i % 3 === 0 ? 2 : 0, silent: true, throwK: 1 / k, move, flash: false });
+    Sound.say(snd); Sound.say('shot_shotgun', { pan: 0 }); P.heavy.bl.k = k; // (the recoil's size: pose)
+    const mm = [m[0], m[1], m[2]]; this.later(P, this.lead(k), () => this.palmCloud(P, mm, dx, dy, dz, n, k));
     if (G.ladder === 'howitzer') this.burst(P, m[0], m[1], m[2], 2.4 + 0.8 * k, false); // the howitzer: every blast a shell bursting where it leaves the gun
     return m;
+  },
+  // the films' order (RESEARCH, the Combat Gods standards 14: "Sound leads light": 12 ms on a light clash, 48 to 68 ms on a heavy one or a
+  // landing): the bang and his body's kick on the press, the light a beat after; a loaded blast's beat the heavy's
+  lead(k) { return k >= 1.6 ? 0.05 : 0.012; },
+  later(P, sec, f) { (P.heavy.fxq || (P.heavy.fxq = [])).push([Time.real + sec, f]); },
+  // a blast's look (CS-222, the user, 2026-10-07: "now it just looks like he's farting"; FB-361, 2026-10-12: "The blast streak still does feel
+  // like a fart"): the smoke puffs that trailed out behind his hips went. The films' gun answer (Combat Gods, the Palm Cloud, R 4:46; the
+  // Slam's base ring, R 4:29+12): one white star at the muzzle and a hot core that collapses into it in 90 ms, a flat white cloud thrown
+  // out along the blast (on the floor round him, for one fired down), torn to rags in half a second while white dots drift off it, the
+  // pellets' streaks, and the ground answering in its shape (Impact.hit: a fan behind a level one, the base ring rolling out under one
+  // fired down; scarred only by a loaded one). Settings → Effects → Blast cloud scales the cloud and the dots
+  palmCloud(P, m, dx, dy, dz, n, k) {
+    const c = Settings.get('blastCloud'), gy = World.groundAt(m[0], m[2], m[1] + 0.5), low = m[1] - gy < 2.6, down = dy < -0.6;
+    const C = Cam.pos, ox = C.x - m[0], oy = C.y - m[1], oz = C.z - m[2], cd = Math.hypot(ox, oy, oz) || 1, at = ox * dx + oy * dy + oz * dz, head = clamp01((at / cd - 0.3) / 0.6), near = clamp01((cd - 1.2) / 2.5) * (1 - 0.9 * head); // (a blast behind him is fired at the camera: head-on the cloud would sit between the lens and him, so it stops short and all but goes (the films never fire at the camera); side-on, their view and your partner's, it is whole)
+    FX.star(m[0], m[1], m[2], (0.5 + 0.2 * k) * (0.5 + 0.5 * near), { color: '#fff2dc', life: 0.06, rot: crand(0, 3) }); // (was 0.85 + 0.25 k: 1.1 m across, three metres from the lens, it bloomed into the white ball)
+    const hr = 0.3 + 0.15 * k; FX.glow(m[0], m[1], m[2], hr, '#ffd9a0', 0.08, { grow: -hr / 0.09 }); // the hot core, collapsing into the muzzle
+    FX.burst(m[0], m[1], m[2], Math.round(6 + 4 * k), { dir: [dx, dy, dz], spread: 0.4, speed: [10, 22], colors: ['#ffffff', '#ffd9a0'], life: [0.04, 0.12] });
+    for (let i = 0; i < 2; i++) { const L = crand(2.5, 4.5) * (0.8 + 0.2 * k), j = [crand(-0.08, 0.08), crand(-0.05, 0.05), crand(-0.08, 0.08)]; FX.slashLine(m[0], m[1], m[2], m[0] + (dx + j[0]) * L, m[1] + (dy + j[1]) * L, m[2] + (dz + j[2]) * L, { color: '#ffd9a0', width: 0.03, life: 0.08 }); } // the way it went, streaked: it reads where he can't
+    if (c > 0) {
+      if (near > 0.05) FX.cloud(m[0], m[1], m[2], dx, dy, dz, k * c * near, down && low ? gy : null, { reach: at > 0 && !down ? Math.max(0.6, at - 1.8) : 9, alpha: 0.95 - 0.75 * head });
+      for (let i = 0, N = Math.round((4 + 3 * k) * c); i < N; i++) { const s = crand(1.2, 3.2) * (0.7 + 0.3 * k), up = down && low; FX.spark(m[0] + dx * crand(0.3, 1.2), up ? gy + 0.3 : m[1] + dy * crand(0.3, 1.2), m[2] + dz * crand(0.3, 1.2), up ? crand(-1, 1) * s : dx * s + crand(-0.8, 0.8), crand(0.2, 1.4), up ? crand(-1, 1) * s : dz * s + crand(-0.8, 0.8), { color: '#fff6ea', life: crand(0.35, 0.7), width: 0.022, drag: 4, grav: 0.8, len: 0.015 }); } // the dots drifting off it
+    }
+    if (low) Impact.hit(2.5 * n, down ? 'disc' : 'cone', down ? [m[0], gy, m[2]] : m, [dx, dz], n >= 3 ? {} : { scar: false }); // (localhost until the user approves the impact system: production keeps oomph's ring)
+    this.muzzle(m, 'double', true);
   },
   // the weight of a blast that throws him, or of a loaded shot (the user, 2026-10-13: "His movement shots need alot more oomf"; "charged shot's
   // oomf remains underwhelming"): one moment for all of them, bigger with the shells in it (k): a loaded one holds the frame a beat (a
@@ -258,10 +280,13 @@ const Heavy = {
   oomph(P, m, dx, dy, dz, k) {
     if (this.burning(P)) return; // (the drum held: braced into it, not a moment each)
     if (k >= 1.6) Time.freeze(Math.min(0.05, 0.012 * k)); Cam.punchZoom(-0.025 - 0.02 * Math.min(k, 3)); Cam.kickDir(-dx, -dy * 0.5, -dz, 0.7 + 0.45 * k); Cam.addTrauma(0.1 + 0.07 * k);
-    FX.chroma = Math.max(FX.chroma, 0.35 + 0.25 * k); FX.shockwave(m[0], m[1], m[2], 0.5 + 0.35 * k, 1.5);
-    FX.ring(m[0], m[1], m[2], 0.1, 0.9 + 0.5 * k, { color: '#fff2dc', life: 0.14, thick: 0.05 }); FX.zoomBlur(m[0], m[1], m[2], 0.06 + 0.05 * Math.min(k, 3));
-    const gy = World.groundAt(P.x, P.z, P.y + 0.5); if (P.y - gy < 2.5) { FX.ring(P.x, gy + 0.05, P.z, 0.3, 2.2 + 0.9 * k, { color: '#ffd9a0', life: 0.3, thick: 0.07, ground: true }); FX.dust(P.x, gy, P.z, Math.round(8 + 6 * k), { speed: 4 + 2 * k, size: [0.2, 0.5] }); }
-    if (k >= 2) { FX.screenFlash(0.18 + 0.06 * Math.min(k, 3), '#ffe2b8'); if (Settings.get('inkFrames') && Settings.get('flashes') >= 0.5) FX.impactFrame(m[0], m[1], m[2], { dur: 0.04, mode: 'color', color: '#ffb070' }); }
+    const x = m[0], y = m[1], z = m[2], px = P.x, py = P.y, pz = P.z; this.later(P, this.lead(k), () => { // (the light after the bang, as palmCloud's)
+      FX.chroma = Math.max(FX.chroma, 0.35 + 0.25 * k); FX.shockwave(x, y, z, 0.5 + 0.35 * k, 1.5);
+      FX.ring(x, y, z, 0.1, 0.9 + 0.5 * k, { color: '#fff2dc', life: 0.14, thick: 0.05 }); FX.zoomBlur(x, y, z, 0.06 + 0.05 * Math.min(k, 3));
+      const gy = World.groundAt(px, pz, py + 0.5); if (py - gy < 2.5) { FX.ring(px, gy + 0.05, pz, 0.3, 2.2 + 0.9 * k, { color: '#ffd9a0', life: 0.3, thick: 0.07, ground: true }); if (!Impact.on) FX.dust(px, gy, pz, Math.round(8 + 6 * k), { speed: 4 + 2 * k, size: [0.2, 0.5] }); } // (the impact system's ground answers it where it's on)
+      // a big one: one dark frame in a serious beat (the films' Slam, R 4:29+11; FB-1001: "I like serious combat moments. Not casual little fight here and there"), else the warm flash
+      if (k >= 2) { if (typeof Manpu !== 'undefined' && Manpu.serious(P)) FX.killBlink(); else FX.screenFlash(0.18 + 0.06 * Math.min(k, 3), '#ffe2b8'); if (Settings.get('inkFrames') && Settings.get('flashes') >= 0.5) FX.impactFrame(x, y, z, { dur: 0.04, mode: 'color', color: '#ffb070' }); }
+    });
   },
   // the drum held (a blast every AUTO_T): past its first, he's braced into it, not thrown by each (the user, 2026-10-07: "he keeps shaking
   // and squeezing in and out" flying up on it): no squash a shot, the recoil a small shudder
@@ -650,12 +675,16 @@ const Heavy = {
     // kicked by the recoil; the free hand off the gun and out for balance; the chest turned for one behind him
     const B = H.bl, L = H.ld; let d = null, w = 0, rec = 0;
     const burn = P.time - (H.heldAt ?? -9) < HV.AUTO_T * 2; // (the drum's burn: braced, a shudder, not a kick a shot)
-    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / (B.v ? B.v.ramp : 0.12))); rec = Math.exp(-Math.max(0, B.T - B.t) / 0.05) * (burn ? 0.2 : B.v ? B.v.rec : 1); }
+    if (B) { d = B; w = Ease.outCubic(clamp01(B.t / (B.v ? B.v.ramp : 0.12))); rec = Math.exp(-Math.max(0, B.T - B.t) / (B.k ? 0.08 + 0.03 * Math.min(2, B.k - 1) : 0.05)) * (burn ? 0.2 : B.v ? B.v.rec : 1); } // (a loaded one's kick lasts longer)
     else if (L && !L.auto && L.key !== 'attack' && L.n > 0) { const q = this.planDir(P, L); H.planV = H.planV || this.blastV(P); d = { dx: q[0], dy: q[1], dz: q[2], v: H.planV }; w = Ease.outCubic(clamp01(L.t / 0.07)); } // (a loaded one keeps the look it swung round to)
     if (d) {
       const a = this.armT(d.dx, d.dy, d.dz, P.yaw + p.yaw + p.cYaw, d.v); p.cYaw -= a.tw * w; p.yaw -= a.tw * 0.35 * w;
       for (const k of ['rR', 'aR', 'yR', 'bY', 'bP']) p[k] = lerp(p[k], a[k], w); p.bR = lerp(p.bR || 0, Math.PI / 2, w);
       if (rec > 0.01) { p.rR -= 0.09 * rec * w; p.bP += 0.32 * rec * w; p.cLean -= 0.06 * rec * w; } // the kick: the gun driven back and up, the chest rocked
+      if (B && B.k && rec > 0.01) { // and through him (CS-222, the blasts' look): the body thrown off the blast's line, the head snapped, the hips knocked down; a loaded one more
+        const K = Math.min(2.2, B.k) * rec, fw = d.dx * Math.sin(P.yaw) + d.dz * Math.cos(P.yaw), dn = Math.max(0, -d.dy);
+        p.lean -= 0.24 * fw * K; p.hz = (p.hz || 0) - 0.08 * fw * K; p.hdP -= 0.28 * K; p.hy = (p.hy || 0) - 0.07 * (0.4 + dn) * K; p.cYaw += 0.16 * K * (d.v ? Math.sign(d.v.j) || 1 : 1); p.cLean -= 0.08 * K;
+      }
       const out = d.dy < -0.6 ? 1 : -1, F = d.v ? BLAST_FREE[d.v.f] : null; p.rL = lerp(p.rL, F ? F.rL : 0.42, w); p.aL = lerp(p.aL, (out > 0 ? -1.2 : -0.7) + (F ? F.aL : 0), w); p.yL = lerp(p.yL, (out > 0 ? -0.1 : -0.25) + (F ? F.yL : 0), w); p.grip = 0; // (the free arm flung out: up and wide over a blast down; varied)
       if (d.v) { p.hdY -= 0.25 * d.v.j * w; p.cLean += 0.05 * d.v.j * w; } // (and the head and chest a little different each time)
     }

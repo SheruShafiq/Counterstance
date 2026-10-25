@@ -4,6 +4,25 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Clyde's blasts: the films' cloud, not a puff (2026-10-25; CS-222)
+
+Your words (2026-10-07): "now it just looks like he's farting". Live on the site too: the puffs of smoke that trailed out behind his hips
+are gone. Every blast is now the films' gun answer (Combat Gods, the Palm Cloud, R 4:46): the bang and his body's kick come on the press and
+the light a frame after (the films' order); one small white star and a hot core collapsing into the muzzle; a flat white cloud thrown out
+along the blast, torn to rags in half a second, white dots drifting off it; fired down, it spreads flat on the floor round him with the
+ground's ring rolling out. His body takes the kick: thrown off the blast's line, the head snapped back, the hips knocked down (a loaded one
+longer). A loaded blast in a serious fight (a boss, a streak of 5) drops one dark frame instead of the warm flash. Settings → Effects →
+**Blast cloud** (100%; none: the flash and the streaks only). **Checked by script:** every kind (behind running, in front standing, under
+in the air, loaded behind) at six moments from the play camera, the side and in clay, beside today's
+(dev/refs/combat-gods/ours/2026-10-25_blast_today_vs_new.jpg; the cloud alone beside the film's frames: _blast_palm_cloud_vs_film.jpg); the
+light 17 ms after the bang, 50 ms loaded; the sound itself unchanged (−10.9 LUFS); the effects alive at once fewer than today's (203 to 234
+against 244 to 277 a blast; loaded 677 against 664). **Not checked:** by eye in play; on your iPhone; co-op over a link (the cloud travels as
+the other effects do).
+- [ ] **Running blasts** (Shift moving, the most common): the cloud mostly hides from your own camera (it would fill the screen); is the
+  blast still felt from behind him, or does it need more?
+- [ ] **Standing and fired down:** the white cloud and the floor's ring: a shotgun's weight, or still a puff?
+- [ ] **The kick in his body:** enough, too much?
+
 ## The mix: what comes first, the dips, and charges that grow (2026-10-25; CS-050, CS-214)
 
 Localhost, Settings → Sound → **The mix** (on). Play a few arcade waves as each hero, then turn it off and play one again. On: a parry and a
