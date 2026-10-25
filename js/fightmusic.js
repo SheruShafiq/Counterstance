@@ -34,11 +34,14 @@ const FightMusic = (() => {
   // climbing a steady 4.8 semitones a second over the six octaves under a raised-cosine window (silent at E1 and at E7, full at E4), so the
   // pitch rises for as long as E is held and never arrives; the bow's tension with it (the vibrato quickens and deepens, the two reeds of each
   // partial drift apart, the tone opens, the level swells to its cap) and the band under it ducks a little. The hand lets go (Game.startCounter:
-  // the input's own frame, never a bar line): every partial lands on the nearest E inside 12 ms with the string's own pluck, and rings out under
-  // the web; the blow's drop and the grid's restart stay on the strike (Sound.release), as approved. A gather broken or abandoned (Sound.gatherStop
+  // the input's own frame, never a bar line): every partial lands on the nearest E inside 12 ms with the string's own pluck, and on that same frame
+  // the band drops from its top with every loop and door re-phased from it (today's strike, moved from the blow to the hand: a Counter's blow comes
+  // 0.3 to 1.8 s after the hand and Clyde's, the Kagura's, the Thunder's and the Star's never called Sound.release, so only Vee's Release ever
+  // dropped the band; the blow keeps its own sound, whose hush cuts the music for 0.16 s on its frame). A gather broken or abandoned (Sound.gatherStop
   // with no Counter) falls: an octave and more in 0.4 s under a closing tone. Co-op: the partner's gather (Partner.state; their 'ctr' word for the
-  // Counter, since Clyde's never reads 'release') is a second voice a fifth up, two at once allowed, each landing or falling as its own hand did.
-  // Settings → Sound → The bowstring, on (localhost, where the fight's music is); off: today's gather, the breath alone.
+  // Counter, since Clyde's never reads 'release') is a second voice a fifth up, two at once allowed, each landing or falling as its own hand did;
+  // their landing takes the grid only outside my own Counter's two bars. Settings → Sound → The bowstring, on (localhost, where the fight's music
+  // is); off: today's gather, the breath alone, the drop on Vee's blow.
   const BOW = { f0: 41.2034, N: 6, T: 2.5, peak: 0.5, swell: 0.5, duck: 0.66 }; // E1 · the octaves · seconds per octave · the voice's level, its swell's time constant · the band under a drawn hand
   const bell = (p) => 0.5 - 0.5 * Math.cos(2 * Math.PI * p / BOW.N), tgt = (a, b, tc, dt) => b + (a - b) * Math.exp(-dt / tc); // the window; where a setTargetAtTime(b) from a has got to after dt
   const voices = {}; let partnerSt = null, theirCtr = null, duckG = null, bowBus = null; const noises = new WeakMap();
@@ -109,7 +112,7 @@ const FightMusic = (() => {
     if (typeof Game === 'undefined' || typeof Game.onEnemyKilled !== 'function') return; hooked = true; const f = Game.onEnemyKilled;
     Game.onEnemyKilled = function (...a) { const r = f.apply(this, a); try { if (playing && phase === 'fight' && !Enemies.list.some((q) => q.alive)) finale(); } catch (e) { /* the music never breaks a kill */ } return r; };
     // and the Counter's start (counters.js), every form's and every hero's: the hand let go on this frame, so the bowstring lands before anything else runs
-    const g = Game.startCounter; if (typeof g === 'function') Game.startCounter = function (...a) { try { bowResolve('me', clock()); } catch (e) { /* the music never breaks a Counter */ } return g.apply(this, a); };
+    const g = Game.startCounter; if (typeof g === 'function') Game.startCounter = function (...a) { try { bowLand('me', clock()); } catch (e) { /* the music never breaks a Counter */ } return g.apply(this, a); };
   }
   // ── the fight's heat, each frame; the level moves only on the music's bar lines ──
   function tick(dt) {
@@ -139,10 +142,14 @@ const FightMusic = (() => {
     if (bowOn()) bowStart('me', t);
   }
   function gatherStop() { if (!on() || !gather) return; gather = false; const t = clock(); bowFall('me', t); if (dry) return; lp.frequency.cancelScheduledValues(t); lp.frequency.setTargetAtTime(20000, t, 0.4); }
-  function release(power) {
-    if (!on()) return; const t = clock(); gather = false; if (!dry) { lp.frequency.cancelScheduledValues(t); lp.frequency.setValueAtTime(20000, t); }
+  function release(power) { // Sound.release: Vee's Release landing its blow (the due). With the bowstring on, the hand's frame landed this Counter already
+    if (!on()) return; const t = clock(); if (bowOn() && t - lastRelease < 3) return; gather = false; land(t, power || 0, true);
+  }
+  function land(t, power, mine) { // the downbeat: the breath ends, the band drops from its top, every loop and every door re-phased from this frame
+    if (!dry) { lp.frequency.cancelScheduledValues(t); lp.frequency.setValueAtTime(20000, t); }
+    if (!mine && (t < hold || gather)) return; // a partner's hand inside my own gather or my Counter's two bars: their string lands, the breath and the grid stay mine
     phase = 'fight'; leaveAt = calmSince = 0; inSrc = stopShot(inSrc); outSrc = stopShot(outSrc); lastRelease = t;
-    grid(t, 'counter'); setLevel(6, t, 0.01, 'counter'); hold = t + 2 * BAR; heat = Math.max(heat, 8); shot('hit', t, 0.9 + Math.min(0.3, (power || 0) * 0.3));
+    grid(t, 'counter'); setLevel(6, t, 0.01, 'counter'); hold = t + 2 * BAR; heat = Math.max(heat, 8); shot('hit', t, 0.9 + Math.min(0.3, power * 0.3));
   }
   function hurt(big) { if (!on() || dry) return; const t = clock(), f = lp.frequency; if (gather) return; f.cancelScheduledValues(t); f.setTargetAtTime(big ? 500 : 900, t, 0.01); f.setTargetAtTime(20000, t + (big ? 0.5 : 0.25), 0.25); }
   // ── the bowstring's voice: one per drawn hand ('me', 'partner'), the partner's a fifth up ──
@@ -183,6 +190,10 @@ const FightMusic = (() => {
     v.vg.gain.cancelScheduledValues(t); v.vg.gain.setValueAtTime(tgt(0, 16, 2.5, held), t); v.vg.gain.linearRampToValueAtTime(0, t + 0.04); // landed: dead steady
     pluck(t, v.k); bowEnd(who, v.endAt);
   }
+  function bowLand(who, t) { // a hand let go: its string lands, and the band's downbeat with it (the fight's grid cut to the action)
+    const v = voices[who]; if (!v || !v.live) return; bowResolve(who, t); if (!on()) return;
+    const w = who === 'me' ? Combat.debt : (typeof Partner !== 'undefined' && Partner.net && Partner.net.w) || 0; if (who === 'me') gather = false; land(t, w / 8, who === 'me');
+  }
   function bowFall(who, t) { // the gather broken or abandoned: it falls, and is gone
     const v = voices[who]; if (!v || !v.live) return; v.live = false; v.endAt = t + 0.7; const held = t - v.t0; ev('bow', t, { bow: 'fall', who, held: +held.toFixed(3) });
     if (dry) { delete voices[who]; return; }
@@ -200,8 +211,8 @@ const FightMusic = (() => {
   function bowTick(now) { // the partner's hand (co-op: their state, their 'ctr' word), and the live voices' sweeps fed ahead
     if (typeof Partner !== 'undefined') {
       const ps = Partner.here ? Partner.state : null, ctr = typeof Net !== 'undefined' ? Net.theirCtrAt : null;
-      if (ctr !== theirCtr) { if (theirCtr !== null) bowResolve('partner', now); theirCtr = ctr; } // their Counter began (net.js 'ctr', sent on their startCounter): their string lands
-      if (ps !== partnerSt) { if (ps === 'gather') { if (on()) bowStart('partner', now, true); } else if (partnerSt === 'gather') (ps === 'release' ? bowResolve : bowFall)('partner', now); partnerSt = ps; }
+      if (ctr !== theirCtr) { if (theirCtr !== null) bowLand('partner', now); theirCtr = ctr; } // their Counter began (net.js 'ctr', sent on their startCounter): their string lands
+      if (ps !== partnerSt) { if (ps === 'gather') { if (on()) bowStart('partner', now, true); } else if (partnerSt === 'gather') (ps === 'release' ? bowLand : bowFall)('partner', now); partnerSt = ps; }
     }
     if (!dry) for (const w in voices) { const v = voices[w]; if (v.live) bowFeed(v, now); }
   }

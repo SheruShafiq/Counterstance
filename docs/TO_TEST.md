@@ -14,9 +14,20 @@ setting's control sits under its name. No keyboard keys mentioned anywhere. And 
 
 On the phone (the live site or localhost): play an Arcade fight to wave 5, **F3** (Settings → HUD → Performance readout), let it run 30 s, then **tap the readout** and paste anywhere (Notes, Messages): that is the report (build, Graphics preset, fps, p50 / p95 / p99). Send it back; I file it in dev/perf. On a Mac, F4 does the same. Measured so far: the iPhone 15 Pro simulator and the Mac, , the digest's "frames" lines.
 
-## The bowstring (2026-10-24; CS-020)
+## The bowstring (2026-10-24; the downbeat on the hand 2026-10-25; CS-020)
 
-Localhost Playground, with enemies near so the fight music is playing: hold **E** with the Weight. A string you have not heard climbs for as long as you hold (it never arrives) and the band ducks; let go and it lands on the very frame of the Counter; get hit out of the charge and it falls. Settings → Sound → The bowstring turns it off. Audition first: dev/refs/music/takes/bowstring-over-the-fight.mp3. In co-op the partner's charge is a second string a fifth up.
+Localhost Playground, with enemies near so the fight music plays: hold **E** with the Weight (6 for the Release, 22 for the Star). A string the fight never
+plays climbs for as long as you hold, never arriving, the band thinned to a breath under it; the frame you let go it lands on E and the band drops from its
+top, every loop and door cut to that frame (every Counter's, Clyde's too); get hit out of the charge and it falls. In co-op your partner's charge is a second
+string a fifth up, landing on their own hand. Settings → Sound → The bowstring turns it off: the breath alone and the drop on Vee's blow a second later, as
+before. Hear it first: dev/refs/music/takes/bowstring-0.5s.mp3, bowstring-2s.mp3, bowstring-6s.mp3 (six seconds into the Star), bowstring-broken.mp3
+(bowstring.txt says what happens when; bowstring-over-the-fight.mp3 is the 00:35 take, the drop still on the blow). **Checked by script:** the landing, the
+drop and the grid share the Counter's frame in every shape (dev/scenarios/bowstring.js, the check 'bowstring (CS-020)'); in the renders the downbeat's onset
+is within 1 ms of the input's frame; two hands over a real link land each on their own (dev/bowstring-coop.mjs). **Not checked:** by ear in play; on a
+phone; Safari's audio engine; two real machines.
+- [ ] The climb: does holding longer feel like winding a bow, or does the rising string nag? An octave every 2.5 s: too slow, too fast?
+- [ ] The landing on your hand, the blow landing over the band a second later: does the drop feel like yours, or do you want it back on the blow (the setting off)?
+- [ ] Its tone (a string, or a synth?) and its level: at the top of a long hold it reaches the full band's loudness.
 
 ## The pencil look that grows up with the child (2026-10-25; CS-030, FB-591, FB-593)
 

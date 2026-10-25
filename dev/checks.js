@@ -2082,23 +2082,34 @@ check('shaftsFinite', () => {
 // parries you got"): filled from the hilt at any streak; at 20 parries held longer, brighter, its fill in the tier's colour, a ghost arc past
 // the tip; a broken streak puts it back at once; the setting at 0 keeps it as at 0 parries; an enemy's trail keeps its tell's colour; a heavy
 // cut's crescent is a white fan for 1 to 3 film frames (rig.js Smear, fx.js crescent) ──
-// CS-020, 2026-10-24: the bowstring. A Counter's gather draws a string in the fight music; Game.startCounter lets it land on that very frame
-// (never a bar line); a gather let go of without a Counter falls; the partner's hand is a second voice; the setting off draws nothing.
+// CS-020 (2026-10-24): the bowstring, Settings → Sound → The bowstring (js/fightmusic.js). The withheld voice is drawn only by a Counter's gather;
+// it lands on the Counter's own frame (Game.startCounter: the hand, never a bar line) with the band's drop and the grid restarted there, and the
+// blow restarts nothing a second time; a gather broken by a hit falls and never lands; with the setting off there is no voice and Vee's Release
+// drops the band on its blow, the approved way. The decisions alone, on the game's clock (FightMusic.test); the sound is dev/scenarios/bowstring.js
 check('bowstring (CS-020)', () => {
-  const bad = [], b0 = Settings.v.bowstring, FM = FightMusic; fresh(9); __run(0.5);
-  const pin = () => { Player.hp = Player.maxHp; }, last = (k, who) => FM.log.filter((e) => e.k === 'bow' && e.bow === k && e.who === who).pop();
-  const dh = Object.getOwnPropertyDescriptor(Partner, 'here'), ds = Object.getOwnPropertyDescriptor(Partner, 'state'); let pst = 'free';
+  const bad = [], out = []; errs0(); const P = fresh(); Settings.get('bowstring'); const s0 = Settings.v.bowstring; Settings.v.bowstring = true; FightMusic.test(true);
   try {
-    FM.test(true); __run(1); Sound.gatherStart(); __run(1.5, pin); const d = last('draw', 'me'); if (!d) bad.push('no string drawn by a gather');
-    const t = FM.now; Game.startCounter(1); const l = last('land', 'me'); if (!l || l.at !== t) bad.push(`the string landed at ${l && l.at}, the Counter began at ${t}`);
-    if (FM.voices.length) bad.push('a voice left after its landing');
-    __run(1.5, pin); Player.state = 'free'; Sound.gatherStart(); __run(0.8, pin); Sound.gatherStop(); if (!last('fall', 'me')) bad.push('a broken gather did not fall');
-    Object.defineProperty(Partner, 'here', { get: () => true, configurable: true }); Object.defineProperty(Partner, 'state', { get: () => pst, configurable: true });
-    Sound.gatherStart(); pst = 'gather'; __run(0.5, pin); if (FM.voices.length !== 2) bad.push(`two hands should be two voices, got ${FM.voices}`);
-    pst = 'release'; __run(0.1, pin); if (!last('land', 'partner')) bad.push("the partner's string did not land"); pst = 'free'; Sound.gatherStop(); __run(0.2, pin);
-    Settings.v.bowstring = false; const n = FM.log.filter((e) => e.k === 'bow').length; Sound.gatherStart(); __run(0.5, pin); Sound.gatherStop(); if (FM.log.filter((e) => e.k === 'bow').length !== n) bad.push('the setting off still drew a string');
-  } finally { FM.test(false); Settings.v.bowstring = b0; Object.defineProperty(Partner, 'here', dh); Object.defineProperty(Partner, 'state', ds); Player.state = 'free'; }
-  return { ok: !bad.length, detail: bad.join(' · ') || 'a gather draws, the Counter lands it on its own frame, a broken one falls, two hands are two voices, off draws nothing' };
+    __run(1); const foes = [0, 1, 2].map((i) => spawnDummy('ronin', (i - 1) * 2, -7)), pin = () => { for (const e of foes) { e.cooldown = 99; if (Math.hypot(e.x - P.x, e.z - P.z) > 9) { e.x = P.x + 3; e.z = P.z - 6; } } P.hp = P.maxHp; };
+    for (const w of ['light', 'medium', 'heavy']) { Sound.parry({ weight: w }); __run(0.7, pin); } __run(3, pin);
+    const L = FightMusic.log, bows = () => L.filter((e) => e.k === 'bow'), grids = () => L.filter((e) => e.k === 'grid' && e.why === 'counter');
+    if (FightMusic.phase !== 'fight') bad.push('the band not in: ' + FightMusic.phase); if (bows().length) bad.push('a voice before any gather');
+    // the hand: drawn with the gather, landed on the Counter's frame with the drop and the grid
+    Combat.debt = 8; hold('KeyE', true); __run(1 / 60); if (P.state !== 'gather') bad.push('no gather: ' + P.state); if (!FightMusic.voices.includes('me')) bad.push('no voice drawn by the gather');
+    __run(1.2, pin); hold('KeyE', false); __run(1 / 60, pin); const tIn = FightMusic.now, land = bows().find((e) => e.bow === 'land'), g = grids(), h = L.filter((e) => e.k === 'shot' && e.shot === 'hit');
+    if (!land || Math.abs(land.at - tIn) > 1e-9) bad.push(`the string did not land on the Counter's frame (${land && land.at}, the frame ${tIn})`);
+    if (g.length !== 1 || !land || g[0].at !== land.at || h.length !== 1 || h[0].at !== land.at) bad.push("the band's drop and the grid not on the hand's frame alone");
+    __run(3, pin); if (grids().length !== 1) bad.push('the blow restarted the grid again'); if (FightMusic.voices.length) bad.push('a voice left drawn after the Counter');
+    out.push(`the string drawn with the gather, landed on the Counter's frame ${tIn.toFixed(3)} with the drop and the grid, once`);
+    // broken: a blow out of the gather falls, never lands
+    Combat.debt = 8; hold('KeyE', true); __run(0.6, pin); P.hyperarmor = 0; P.iframes = 0; P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'heavy' }); hold('KeyE', false); __run(1.5, pin); // (a blow taken: the game's own break, takeHit → breakGather and the hurt; breakGather alone leaves the state 'gather', and a queued release starts a Counter)
+    const fall = bows().find((e) => e.bow === 'fall'); if (!fall) bad.push('a broken gather did not fall'); if (bows().filter((e) => e.bow === 'land').length !== 1) bad.push('a broken gather landed'); if (grids().length !== 1) bad.push('a broken gather dropped the band');
+    out.push('a broken gather fell');
+    // off: no voice; the blow drops the band as approved (Vee's Release: Sound.release at the due, about a second after the hand)
+    Settings.v.bowstring = false; const n0 = bows().length; Combat.debt = 8; hold('KeyE', true); __run(1, pin); hold('KeyE', false); __run(1 / 60, pin); const tOff = FightMusic.now; __run(3, pin);
+    const g2 = grids(); if (bows().length !== n0) bad.push('a voice with the setting off'); if (g2.length !== 2) bad.push(`off: the blow did not drop the band (${g2.length} restarts)`); else if (g2[1].at - tOff < 0.5) bad.push(`off: the drop ${(g2[1].at - tOff).toFixed(3)} s after the hand, not on the blow`);
+    out.push(`off: no voice, the blow's drop ${g2.length === 2 ? (g2[1].at - tOff).toFixed(2) + ' s after the hand' : 'missing'}`);
+  } finally { Settings.v.bowstring = s0; FightMusic.test(false); hold('KeyE', false); if (Game.release) Game.endCounter(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
 });
 check('trailStreak', () => {
   const bad = [], out = [], F = 1 / 24, s0 = Settings.get('trailStreak'), V = (x, y, z) => ({ x, y, z });
