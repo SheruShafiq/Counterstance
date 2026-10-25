@@ -6,14 +6,18 @@
 //   node dev/tools/run.mjs dev/scenarios/impact-pitch.js --arg part=today   → dev/shots/impact_today.png
 //   node dev/tools/run.mjs dev/scenarios/impact-pitch.js --arg part=mock    → dev/shots/impact_mock_play.png, impact_mock_close.png
 const P = Player, PART = ARGS.part || 'today', out = { errs: [] }, mocks = [];
-const info = () => { const r = R.renderer.info.render; return { calls: r.calls, tris: r.triangles, quads: FX.add_.n + FX.norm_.n, shards: FX.list.filter((p) => p.shard).length, decals: Decals.list.length, marks: Destruct.marks.rows.length, chunks: Breakables.chunks.length, craters: Destruct.craters.length }; };
+// (the draw calls counted by hand: every visible mesh in the scene, its triangles times its instances; renderer.info resets before a read here)
+const info = () => { let calls = 0, tris = 0; R.scene.traverse((o) => { if (!o.visible || !o.isMesh || !o.geometry) return; const g = o.geometry, n = g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0), k = o.isInstancedMesh ? o.count : (g.instanceCount ?? 1); if (k <= 0) return; calls++; tris += n * k; });
+  return { calls, tris: Math.round(tris), quads: FX.add_.n + FX.norm_.n, shards: FX.list.filter((p) => p.shard).length, decals: Decals.list.length, marks: Destruct.marks.rows.length, chunks: Breakables.chunks.length, craters: Destruct.craters.length }; };
 const delta = (a, b) => { const d = {}; for (const k in b) d[k] = b[k] - a[k]; return d; };
-const fresh = (hero, x, z, yaw) => {
+const fresh = (hero, x, z, yaw, station = 9) => {
   for (const m of mocks) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); } mocks.length = 0;
-  __reseed(7); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; Dojo.clear();
-  P.setHero(hero, true); place(x, z, yaw); P.hp = P.maxHp; __run(0.8); Cam.pitch = 0.26; __run(0.4);
+  __reseed(7); Game.startPlayground(station); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; if (station === 9) Dojo.clear();
+  P.setHero(hero, true); place(x, z, yaw); P.yaw = yaw; P.hp = P.maxHp; __run(0.8); Cam.pitch = 0.26; P.yaw = yaw; __run(0.4);
   FX.reset(); Breakables.chunks.length = 0; Breakables.dirty = true; Destruct.marks.clear(); Decals.clear(); Destruct.reset();
 };
+// the wall for the wall cases: the Climb's 9 m wall (station 4; dev/scenarios/destruct.js uses the same one), its +z face
+const wall = () => Destruct.list.find((b) => Math.abs((b.x0 + b.x1) / 2 - 10) < 0.5 && Math.abs((b.z0 + b.z1) / 2 + 40) < 0.5);
 const cells = { play: [], close: [] };
 const grab = (list, label, x, y, z, size) => { const n0 = window.__cells.length; __cell(label, x, y, z, size); list.push(window.__cells.splice(n0, 1)[0]); };
 const play = (list, label, x, y, z) => { Game.draw(0); grab(list, label, x, y + 0.25, z, 720); };
@@ -22,8 +26,8 @@ const sheet = (list, name, cols) => { const rows = Math.ceil(list.length / cols)
 const heroF = () => [Math.sin(P.yaw), Math.cos(P.yaw)];
 
 // ─── part 1: today ─────────────────────────────────────────────────────────────────────────────────────────────────────────────
-// (the Dojo floor, the hero 3 m back; the wall cases at the Playground's west wall, its face at x = -128)
-const WALL = -128, CASES = [
+// (the Dojo floor, the hero 3 m back; the wall cases in front of the Climb's wall, the hero 1.7 m from its face)
+const CASES = [
   { key: 'cut', hero: 'vee', wall: true, fire: () => P.startAttack('s1'), note: "Vee's slash into a wall: a gash scar; on the ground a cut leaves nothing" },
   { key: 'thrust', hero: 'vee', wall: true, fire: () => P.startAttack('s3'), note: "Vee's thrust into a wall: the same gash; no hole" },
   { key: 'slam', hero: 'vee', at: 1.2, fire: (ip, f) => P.groundSlam(1, f, false, 'slam'), note: "the fall cut's slam (groundSlam 'slam')" },
@@ -31,16 +35,16 @@ const WALL = -128, CASES = [
   { key: 'shot', hero: 'clyde', wall: true, fire: () => tap('Mouse0'), note: "Clyde's shot into a wall: a pock" },
   { key: 'blast', hero: 'clyde', at: 2.5, fire: (ip) => Heavy.burst(P, ip[0], ip[1], ip[2], 2.5, false), note: "Clyde's burst (Heavy.burst R 2.5)" },
   { key: 'beam', hero: 'clyde', at: 8, fire: () => Gun.beam(P, 1, false), note: "the Sun Gun's beam: a crater every 12 m along it" },
-  { key: 'counter', hero: 'vee', at: 4, fire: (ip) => Game.kaguraCrash({ hit: ip, side2: [1, 0], debt: 20, dmg: 100, t: 0, phase: 'dive' }), note: "the dragon's crash (kaguraCrash: Destruct.damage point, force 9)" },
+  { key: 'counter', hero: 'vee', at: 4, fire: (ip) => Game.kaguraCrash({ hit: ip, side2: [1, 0], debt: 20, dmg: 100, t: 0, phase: 'dive', targets: [], wounds: null }), note: "the dragon's crash (kaguraCrash: Destruct.damage point, force 9)" },
   { key: 'star', hero: 'vee', at: 5, fire: (ip, f) => Destruct.damage({ kind: 'line', from: [P.x, P.y + 1.2, P.z], to: [P.x + f[0] * 14, P.y + 1.2, P.z + f[1] * 14], radius: 2.2, force: 10, ground: true }), note: "the Star's trench (its world call: Destruct.damage line, force 10)" },
 ];
 async function today() {
   out.today = {};
   for (const C of CASES) {
     try {
-      if (C.wall) fresh(C.hero, WALL + 1.7, -20, -Math.PI / 2); else fresh(C.hero, -95, 7, 0);
-      const f = heroF(), ip = C.wall ? [WALL, P.y + 1.05, P.z] : [P.x + f[0] * C.at, P.y, P.z + f[1] * C.at];
-      const from = C.wall ? [0.7, 0.05, 0] : [-f[0] * 0.55, 0.45, -f[1] * 0.55];
+      let W = null; if (C.wall) { fresh(C.hero, 0, 0, Math.PI, 4); W = wall(); if (!W) throw new Error('no wall'); place((W.x0 + W.x1) / 2, W.z1 + 1.7, Math.PI); P.yaw = Math.PI; __run(0.5); P.yaw = Math.PI; } else fresh(C.hero, -95, 7, 0);
+      const f = heroF(), ip = C.wall ? [P.x, P.y + 1.05, W.z1] : [P.x + f[0] * C.at, P.y, P.z + f[1] * C.at];
+      const from = C.wall ? [0.1, 0.05, 0.7] : [-f[0] * 0.55, 0.45, -f[1] * 0.55];
       Game.draw(0); const base = info();
       C.fire(ip, f); __run(2 / 60);
       play(cells.play, `${C.key} · +2 frames`, ...ip);
@@ -82,8 +86,8 @@ function debris(S, ip, f, air) {
   for (let i = 0; i < n; i++) { const p = at((i + 0.5) / n), d = dirAt(i, p), sp = crand(2.5, 5 + 7 * E);
     FX.shard(p[0] + crand(-0.1, 0.1), y + 0.05, p[1] + crand(-0.1, 0.1), d[0] * sp, d[1] * sp + 1, d[2] * sp, { size: crand(0.03, 0.06 + 0.1 * E), color: cpick(STONE), life: crand(1, 1.8), grav: 22 });
     if (cchance(0.4)) FX.spark(p[0], y + 0.05, p[1], d[0] * sp, d[1] * sp + 1, d[2] * sp, { color: cchance(0.15) ? '#ffb070' : '#d8d0e0', life: crand(0.2, 0.45), grav: 22, drag: 0, len: 0.06, width: 0.02 }); }
-  const dn = Math.round((air ? 12 : 8) + (air ? 26 : 12) * E), life = air ? [0.25 + 0.3 * E, 0.4 + 1.2 * E] : [0.4, 0.9], col = air ? '#8a7a84' : '#a08c96';
-  for (let i = 0; i < dn; i++) { const p = at((i + 0.5) / dn), d = dirAt(i, p); FX.dust(p[0], y, p[1], 1, { dir: [d[0], d[2]], speed: air ? 2 + 5 * E : 2, size: air ? [0.3, 0.5 + 0.9 * E] : [0.25, 0.6], life, up: air ? 0.5 + 1.5 * E * (S.key === 'disc' ? 2 : 0.4) : 0.8, color: col }); }
+  const spread = S.key === 'point' ? 1 : S.key === 'disc' ? 1.4 : 2.2, dn = Math.round(spread * ((air ? 6 : 5) + (air ? 10 : 7) * E)), life = air ? [0.22 + 0.25 * E, 0.35 + 1.0 * E] : [0.4, 0.9], col = air ? '#6e6068' : '#a08c96';
+  for (let i = 0; i < dn; i++) { const p = at((i + 0.5) / dn), d = dirAt(i, p); FX.dust(p[0] + crand(-0.2, 0.2), y, p[1] + crand(-0.2, 0.2), 1, { dir: [d[0], d[2]], speed: air ? 2 + 5 * E : 2, size: air ? [0.3, 0.5 + 0.9 * E] : [0.25, 0.6], life, up: air ? 0.5 + 1.5 * E * (S.key === 'disc' ? 2 : 0.4) : 0.8, color: col }); }
   if (S.key === 'disc' && air) { // the Slam's answer: a fireball frame, the base ring rolling out, a column that hangs, embers
     FX.glow(x, y + 0.5, z, 1.4, '#ff9a3a', 0.12); FX.keyLight(x, y + 0.6, z, 1.2, '#ffb070');
     FX.ring(x, y + 0.03, z, 0.3, S.L * 2.4, { color: '#8a7a84', life: 0.6, thick: 0.12, ground: true, add: false });
@@ -134,11 +138,11 @@ const LOOK = /* glsl */`
     float lit = max(dot(n, uLight), 0.0), moon = max(dot(n, uMoon), 0.0);
     vec3 dark = vec3(0.02, 0.014, 0.02) * (1.0 - 0.7 * depthMask) * (ambient + moon * 0.6);
     vec3 warm = vec3(1.0, 0.62, 0.28);
-    float rim = smoothstep(0.15, 1.2, slope) * lit;
-    vec3 col = dark + warm * rim * 0.9;
+    float rim = smoothstep(0.35, 1.6, slope) * lit * lit; // only the steep wall of the lip and the fissures, and only where they face the fire: one thin bright line on black
+    vec3 col = dark + warm * rim * 0.85;
     float heat = uHeat * uHeat;
-    float hot = smoothstep(0.3, 1.0, depthMask) * (0.55 + 0.45 * vn(q * 9.0 + uT * 0.3)) + smoothstep(0.05, 0.6, slope) * 0.6;
-    col += mix(vec3(0.5, 0.08, 0.02), vec3(1.6, 0.9, 0.45), heat) * hot * heat * 1.4;
+    float hot = smoothstep(0.3, 1.0, depthMask) * (0.35 + 0.65 * vn(q * 9.0 + uT * 0.3)) * 0.5 + smoothstep(0.2, 1.2, slope) * 0.6;
+    col += mix(vec3(0.5, 0.08, 0.02), vec3(1.3, 0.75, 0.4), heat) * hot * heat * 0.55;
     return vec4(col, a);
   }
 `;
@@ -159,7 +163,7 @@ function mark(S, ip, f, relief) { // A: a flat plane over the floor; B: a subdiv
   m.rotation.x = -Math.PI / 2; m.position.set(ip[0], ip[1] + (relief ? 0.004 : 0.012), ip[2]); m.frustumCulled = false; R.world.add(m); mocks.push(m); m.t0 = Time.real;
   return m;
 }
-const tickMocks = () => { for (const m of mocks) { const t = Time.real - m.t0; m.material.uniforms.uHeat.value = Math.max(0, 1 - t / 2.5); m.material.uniforms.uT.value = t; } };
+const tickMocks = () => { for (const m of mocks) { const t = Time.real - m.t0; m.material.uniforms.uHeat.value = Math.max(0, 1 - t / 1.8); m.material.uniforms.uT.value = t; } }; // (the cut cools in 1.8 s: the films' fireball is 4 frames, ours a glow that dies)
 // today's answer to each shape, the real calls (a shot's splat, the Thunderclap's sweep, nothing for an arc, the cone's seven trails, the crater)
 function todayShape(S, ip, f) {
   const [x, y, z] = ip;

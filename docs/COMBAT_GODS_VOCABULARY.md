@@ -94,3 +94,12 @@ the sound, the nearest move in our game) are in `docs/RESEARCH.md`, "Jhanzou's C
 ## Editing
 - **Hidden Cut** · the camera changes inside a white or dark frame, so you never see the edit · R 4:14
 - **Insert** · a short close-up (a hand, the eyes) on the beat that matters · R 1:21
+
+## The world's answer (2026-10-25, the impact pitch: docs/PITCH_impact_2026-10-24.md; every frame of each in `keys/*_every-frame.jpg`)
+- **Puff** · a low dome of the ground's own dust at the feet on a block or a step, two frames in, four out · R 2:34+13, R 4:51+02
+- **Column** · the Slam's answer: one dark frame with a fire column, a fireball on the ground with a flat base ring rolling out, then a tall column that hangs two seconds while the fight goes on · R 4:29+11, 19 3:36+11, from afar 19 1:54+17
+- **Skid Wake** · a thrown body skidding out of the column's base on a low white wake · R 4:30+05
+- **Ground Ring** · an orange ring of light on the sand round a clash, eight frames · 19 1:42+11
+- **Dust Ring** · the Boom's dust, a torus seen from inside, hanging a second · II 4:33+06
+- **Landing Cloud** · the fall hidden in the ground's dust, two dark frames inside it · II 4:21+00
+- **Pool** · the kill's dark burst with lumps, then a flat dark smear that stays for the scene: the films' only lasting mark · 19 3:00+00
