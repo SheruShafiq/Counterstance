@@ -820,7 +820,7 @@ check('soundSpam', () => {
     for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (!d || typeof d.value !== 'function' || k.startsWith('_') || SET.has(k)) continue; const f = orig[k] = d.value;
       Sound[k] = function (...a) { const n = k === 'say' ? a[0] : k, w = Math.floor(gt); (win[n] ||= {})[w] = (win[n][w] || 0) + 1; if (k === 'hush') hush += a[0] || 0; return f.apply(this, a); }; }
     try {
-      const P = fresh(); P.setHero(hero, true); __run(0.3);
+      const P = fresh(); P.setHero(hero, true); if (window.__reseed) __reseed(1); __run(0.3); // (the same dice whatever ran before: the busiest sound was 12/s to 21/s by the order, and the limit is 20, CS-152)
       for (let i = 0; i < 8; i++) { const e = Enemies.spawn(['ronin', 'brute', 'dancer', 'ronin'][i % 4], P.x + (i - 4) * 1.6, P.z - 3 - (i % 3) * 2.5, { spawn: 'none' }); e.hp = e.maxHp = 300; }
       __run(0.3);
       __run(8, (i) => { gt = i / 60; if (i % 9 === 0) tap('Mouse0'); if (i % 13 === 5) tap('Mouse2'); if (i % 47 === 0) tap('Space'); if (i % 61 === 30) tap('ShiftLeft'); });

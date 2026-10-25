@@ -21,7 +21,8 @@ const SHOTS = path.join(ROOT, 'dev', 'shots');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
 const flag = (k) => process.argv.includes(k);
 const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
-// --part 2/3 runs the second third of the page checks, --part coop only the co-op scripts: CI splits the suite so no one browser runs for 15 minutes on an 8 GB runner (CS-152, 2026-10-25)
+// --part 2/3 runs the second third of the page checks, --part coop only the co-op scripts, --part pencil one isolated check: CI splits the suite so no one browser runs for 15 minutes on an 8 GB runner (CS-152, 2026-10-25)
+const ISOLATE = ['pencil']; // (page checks that draw frames through the composer: alone in a part of their own, the runner's 8 GB cannot hold them and the rest, CS-152)
 const PART = arg('--part', null), PARTS = PART && /^(\d+)\/(\d+)$/.exec(PART);
 // 0. --snapshot (2026-10-12): the check on a frozen copy of the index (HEAD plus what's staged), in a temp directory, never on a tree another
 // session is editing (two passes on 10-12 skipped the check for that reason; a reviewer ran it in a copy and it passed). Stage what the pass
@@ -206,7 +207,7 @@ if (H) {
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
     const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
     let want = ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
-    if (PART) { const all = PARTS ? want : [], i = PARTS ? +PARTS[1] : 0, k = PARTS ? +PARTS[2] : 1; want = all.slice(Math.floor(all.length * (i - 1) / k), Math.floor(all.length * i / k)); }
+    if (PART) { const all = PARTS ? want.filter((n) => !ISOLATE.includes(n)) : ISOLATE.includes(PART) ? [PART] : [], i = PARTS ? +PARTS[1] : 0, k = PARTS ? +PARTS[2] : 1; want = PARTS ? all.slice(Math.floor(all.length * (i - 1) / k), Math.floor(all.length * i / k)) : all; }
     for (const n of want) {
       if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
       pageErrs.length = 0; const ts = Date.now();

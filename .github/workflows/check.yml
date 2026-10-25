@@ -16,15 +16,15 @@ concurrency:
   # only a pull request's older run is dropped: every commit on main keeps its own result (the deploy waits on it)
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  # the suite in nine jobs (CS-152): the page's memory grows with every check (the [load] lines: 1.3 GB to 7.9 GB in six minutes, then "the runner has
-  # received a shutdown signal"), so each browser takes an eighth of them. `--part i/8` runs an eighth of the page checks (dev/check.mjs), `--part coop` the co-op scripts; the static steps (syntax, the build, the clip lint...) run in each.
+  # the suite in ten jobs (CS-152): the page's memory grows with every check (the [load] lines: 1.3 GB to 7.9 GB in six minutes, then "the runner has
+  # received a shutdown signal"), so each browser takes an eighth of them. `--part i/8` runs an eighth of the page checks (dev/check.mjs), `--part coop` the co-op scripts, `--part pencil` the one check that draws composer frames, alone (it took 5 GB); the static steps (syntax, the build, the clip lint...) run in each.
   part:
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
-        part: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8', 'coop']
+        part: ['1/8', '2/8', '3/8', '4/8', '5/8', '6/8', '7/8', '8/8', 'pencil', 'coop']
     steps:
       # no LFS: the references under dev/refs are never read by the check (.gitattributes keeps them out of snapshots too)
       - uses: actions/checkout@v4
