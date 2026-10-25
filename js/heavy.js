@@ -875,14 +875,15 @@ A.H_CRATER = PD({ hy: -0.56, lean: 36, cLean: 6, hdP: 16, hdY: -6, rR: 0.42, aR:
 A.hMeteorLand = clip(1.0, [K(0.05, A.H_CRATER, 'outQuad'), K(0.45, P({ hy: A.H_CRATER.hy + 0.02, lean: A.H_CRATER.lean - d2r(4) }, A.H_CRATER), 'inOutSine'), K(1.0, A.STANCE, 'inOutSine', 0.5)]);
 A.hMeteorLand.soft = true; A.hMeteorLand.arms = true; // (moving cuts it short; its arms are its own: Gun.pose leaves them)
 A.hKick = clip(0.48, [
-  K(0.07, PD({ hy: -0.04, lean: -6, hdP: 4, rR: 0.36, aR: 40, yR: -0.12, bY: 0, bP: 4, bR: 90, rL: 0.3, aL: -60, yL: -0.24, grip: 0, fRx: 0.1, fRz: 0.28, fRy: 0.62, fLx: -0.14, fLz: -0.12 }), 'outQuad'),
-  K(0.13, PD({ hy: -0.02, hz: 0.06, lean: -22, hdP: 10, rR: 0.42, aR: 34, yR: -0.04, bY: 0, bP: 4, bR: 90, rL: 0.32, aL: -80, yL: -0.18, grip: 0, fRx: 0.06, fRz: 0.95, fRy: 0.78, fLx: -0.12, fLz: -0.24, sq: 0.95 }), 'snap', 1),
-  K(0.27, PD({ hy: -0.03, hz: 0.05, lean: -18, hdP: 8, rR: 0.42, aR: 34, yR: -0.04, bY: 0, bP: 4, bR: 90, rL: 0.32, aL: -80, yL: -0.18, grip: 0, fRx: 0.07, fRz: 0.82, fRy: 0.66, fLx: -0.12, fLz: -0.24 }), 'outBackSoft'),
+  K(0.09, PD({ hy: -0.04, lean: -6, hdP: 4, rR: 0.36, aR: 40, yR: -0.12, bY: 0, bP: 4, bR: 90, rL: 0.3, aL: -60, yL: -0.24, grip: 0, fRx: 0.1, fRz: 0.28, fRy: 0.62, fLx: -0.14, fLz: -0.12 }), 'outQuad'), // the chamber (0.09 s, was 0.07: slower than the kick, CS-207)
+  K(0.113, PD({ hy: -0.03, hz: 0.04, lean: -15, hdP: 7, rR: 0.39, aR: 37, yR: -0.09, bP: 4, bR: 90, aL: -69, yL: -0.21, fRx: 0.07, fRz: 0.7, fRy: 0.71, fLx: -0.13, fLz: -0.12, sq: 0.97 }), 'snap', 1), // the contact: the foot at its fastest, driving through (CS-207)
+  K(0.13, PD({ hy: -0.02, hz: 0.06, lean: -22, hdP: 10, rR: 0.42, aR: 34, yR: -0.04, bY: 0, bP: 4, bR: 90, rL: 0.32, aL: -80, yL: -0.18, grip: 0, fRx: 0.06, fRz: 0.95, fRy: 0.78, fLx: -0.12, fLz: -0.12, sq: 0.95 }), 'outQuad'), // (the standing foot under his hips, 0.12 behind, was 0.24: he read as tipping forward over it)
+  K(0.27, PD({ hy: -0.03, hz: 0.05, lean: -18, hdP: 8, rR: 0.42, aR: 34, yR: -0.04, bY: 0, bP: 4, bR: 90, rL: 0.32, aL: -80, yL: -0.18, grip: 0, fRx: 0.07, fRz: 0.82, fRy: 0.66, fLx: -0.12, fLz: -0.12 }), 'outBackSoft'),
   K(0.48, A.STANCE, 'inOutSine', 0.5),
 ]);
 A.H_CARRY = PD({ lean: -4, hdP: -8, rR: 0.2, aR: 30, yR: 0.46, bY: 0, bP: 60, bR: 90, rL: 0.2, aL: -30, yL: 0.46, lY: 0, lP: 60, grip: 0 });
 A.hToss = clip(0.36, [K(0.06, PD({ lean: -10, hdP: -6, rR: 0.16, aR: 30, yR: 0.48, bY: 0, bP: 70, bR: 90, rL: 0.16, aL: -30, yL: 0.48, lY: 0, lP: 70, grip: 0 }), 'outQuad'), K(0.13, PD({ lean: 18, hdP: 8, rR: 0.45, aR: 12, yR: 0.02, bY: 0, bP: 0, bR: 90, rL: 0.45, aL: -12, yL: 0.02, lY: 0, lP: 0, grip: 0 }), 'snap', 1), K(0.36, PD({ lean: 6, rR: 0.4, aR: 20, yR: -0.2, bY: 0, bP: -20, bR: 90, rL: 0.4, aL: -20, yL: -0.2, grip: 0 }), 'inOutSine')]);
-ATTACKS.hKick = { clip: 'hKick', active: [0.1, 0.19], range: 2.7, half: 55, dmg: 14, lunge: 3, cancel: 0.3, power: 2.4, stop: 0.065, cut: 0, guardBreak: true, kind: 'impact', blunt: true, snd: 'gunKick', hitSnd: 'bootHit', hitY: (P) => P.J.ftR.y, throwAt: (P, e, at) => Heavy.kickThrow(P, e, at), onHit: (P, e, at) => Heavy.kickHit(P, e, at) };
+ATTACKS.hKick = { clip: 'hKick', limb: 'ftR', active: [0.1, 0.19], range: 2.7, half: 55, dmg: 14, lunge: 3, cancel: 0.3, power: 2.4, stop: 0.065, cut: 0, guardBreak: true, kind: 'impact', blunt: true, snd: 'gunKick', hitSnd: 'bootHit', hitY: (P) => P.J.ftR.y, throwAt: (P, e, at) => Heavy.kickThrow(P, e, at), onHit: (P, e, at) => Heavy.kickHit(P, e, at) };
 
 // ── the kit (heroes.js): Clyde, the heavy; Player.def routes to it when Try options → Clyde → Kit says so ──
 defineHero('clydeHeavy', {

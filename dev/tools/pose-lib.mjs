@@ -104,13 +104,16 @@ const allowed = (name, key) => (ALLOW[name] || {})[key];
 // and changing an approved move is the user's call (rule 12): these are readings, not a gate.
 export function analyse(info, F = sample(info)) {
   const { c, contact, atk, atkKey, b } = info, keys = c.keys, segs = [], checks = [];
-  const speed = [0]; for (let i = 1; i < F.length; i++) speed.push(F[i].J.tip.distanceTo(F[i - 1].J.tip) * 120);
+  // the striking point: the blade's tip, or the limb an attack names (atk.limb: Clyde's kick strikes with his right foot, not his gun's muzzle;
+  // CS-207, 2026-10-26). The plane and through checks are the blade's own and read only a blade
+  const limb = (atk && atk.limb) || 'tip', pt = (f) => f.J[limb];
+  const speed = [0]; for (let i = 1; i < F.length; i++) speed.push(pt(F[i]).distanceTo(pt(F[i - 1])) * 120);
   keys.forEach((k, i) => {
     const a = i === 0 ? 0 : keys[i - 1].t, z = k.t, idx = F.map((f, j) => j).filter((j) => F[j].t >= a - 1e-6 && F[j].t <= z + 1e-6);
     if (idx.length < 2) return;
     let travel = 0, pk = 0, pkT = a, sweep = 0, offPlane = 0; const sp = [];
-    for (let n = 1; n < idx.length; n++) { const j = idx[n]; travel += F[j].J.tip.distanceTo(F[j - 1].J.tip); if (speed[j] > pk) { pk = speed[j]; pkT = F[j].t; } }
-    for (let n = 2; n < idx.length; n += 2) sp.push(Math.round(F[idx[n]].J.tip.distanceTo(F[idx[n - 2]].J.tip) * 100));
+    for (let n = 1; n < idx.length; n++) { const j = idx[n]; travel += pt(F[j]).distanceTo(pt(F[j - 1])); if (speed[j] > pk) { pk = speed[j]; pkT = F[j].t; } }
+    for (let n = 2; n < idx.length; n += 2) sp.push(Math.round(pt(F[idx[n]]).distanceTo(pt(F[idx[n - 2]])) * 100));
     for (let n = 1; n < idx.length; n++) { const u = loc(F[idx[n]].J.bDir), v = loc(F[idx[n - 1]].J.bDir); let dy = Math.atan2(u.r, u.f) - Math.atan2(v.r, v.f); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); sweep += dy; }
     // the swing plane: how far the blade strays mid-segment from the shortest turn between its two keys (an overhead cut
     // blended channel by channel swings round the side instead of over the top: slash3 points straight out to the right)
@@ -132,17 +135,17 @@ export function analyse(info, F = sample(info)) {
       checks.push({ rule: 'peak', ok: lead <= 17 && atC >= strike.pk * 0.3, text: `the tip is fastest ${lead > 0 ? `${lead} ms BEFORE` : lead < 0 ? `${-lead} ms after` : 'at'} the contact frame (the frame a hit-stop holds); at contact it moves ${atC.toFixed(0)} m/s, ${Math.round(100 * atC / Math.max(1, strike.pk))}% of its peak${lead > 17 || atC < strike.pk * 0.3 ? ': the freeze holds a blade that has already slowed' : ''}` });
     }
     if (atk) {
-      const j0 = F.findIndex((f) => f.t >= atk.active[0] - 1e-6), b0 = j0 >= 0 ? bearing(F[j0].J.tip.clone().sub(F[j0].J.hip)) : 0;
+      const j0 = F.findIndex((f) => f.t >= atk.active[0] - 1e-6), b0 = j0 >= 0 ? bearing(pt(F[j0]).clone().sub(F[j0].J.hip)) : 0;
       checks.push({ rule: 'sector', ok: atk.half >= 180 || Math.abs(b0) <= atk.half, text: `when the hit window opens (${atk.active[0]} s, ATTACKS.${atkKey}) the tip is at ${Math.abs(b0)}° ${b0 >= 0 ? 'R' : 'L'} of facing; the hit area is ±${atk.half}°${atk.half < 180 && Math.abs(b0) > atk.half ? ': the hit can land before the blade is there' : ''}` });
       if (contact < atk.active[0] || contact > atk.active[1]) checks.push({ rule: 'window', ok: false, text: `the contact key (${contact.toFixed(3)} s) is outside the hit window [${atk.active}]` });
     }
   } else checks.push({ rule: 'contact', ok: false, text: 'no contact (no snap key, no markers.contact): a hit-stop has no frame to hold' });
-  const bentAll = segs.filter((s) => s.offPlane > 25), bent = bentAll.filter((s) => !allowed(info.name, `plane K${s.i}→K${s.i + 1}`));
+  const bentAll = limb !== 'tip' ? [] : segs.filter((s) => s.offPlane > 25), bent = bentAll.filter((s) => !allowed(info.name, `plane K${s.i}→K${s.i + 1}`));
   for (const s of bentAll) if (!bent.includes(s)) checks.push({ rule: 'plane', ok: true, text: `allowed, K${s.i}→K${s.i + 1} (${s.offPlane}° off the plane through its ends): ${allowed(info.name, `plane K${s.i}→K${s.i + 1}`)}` });
   if (bent.length) checks.push({ rule: 'plane', ok: false, text: bent.map((s) => `K${s.i}→K${s.i + 1} turns ${s.turn}° but strays ${s.offPlane}° off its swing plane mid-way`).join('; ') + ' (the angles blend one by one: an overhead goes round the side)' });
   const clamped = F.filter((f) => Math.max(f.short.armR, f.short.armL, f.short.legR, f.short.legL) > 0.005);
   if (clamped.length) { const w = Math.max(...clamped.map((f) => Math.max(f.short.armR, f.short.armL, f.short.legR, f.short.legL))); checks.push({ rule: 'clamp', ok: w < 0.05, text: `IK short on ${clamped.length}/${F.length} frames, worst ${(w * 100).toFixed(0)} cm (what was written is not what is drawn)` }); }
-  const thru = F.filter((f) => segDist(f.J.haR.clone().addScaledVector(f.J.bDir, 0.12), f.J.tip, f.J.hip, f.J.neck) < b.r.torsoW * 0.9);
+  const thru = limb !== 'tip' ? [] : F.filter((f) => segDist(f.J.haR.clone().addScaledVector(f.J.bDir, 0.12), f.J.tip, f.J.hip, f.J.neck) < b.r.torsoW * 0.9);
   if (thru.length) checks.push({ rule: 'through', ok: false, text: `the blade is inside the torso on ${thru.length} frames (${thru[0].t.toFixed(3)}–${thru[thru.length - 1].t.toFixed(3)} s)` });
   checks.push(...bodyChecks(info, F));
   return { segs, checks, speed };
@@ -174,7 +177,8 @@ export function bodyChecks(info, F) {
   if (folds.length) { const by = {}; for (const x of folds) if (!by[x.name] || x.v < by[x.name].v) by[x.name] = x; out.push({ rule: 'fold', ok: false, text: Object.values(by).map((x) => `${x.name} closes to ${x.v}° at ${x.t.toFixed(3)} s`).join('; ') + ` (a body stops near ${FOLD.elbow}° at the elbow, ${FOLD.knee}° at the knee)` }); }
   // retrace: within one key's stretch the tip turns back on the path it came along (a scrub, not a cut), at speed
   const back = [];
-  for (let i = 2; i < F.length; i += 2) { if (i < 4) continue; const a = F[i - 4].J.tip, m = F[i - 2].J.tip, z = F[i].J.tip, u = m.clone().sub(a), v = z.clone().sub(m); if (u.length() * 60 > 1.5 && v.length() * 60 > 1.5 && u.normalize().dot(v.normalize()) < -0.5 && !keys.some((k) => k.t > F[i - 4].t + 1e-6 && k.t < F[i].t - 1e-6)) back.push(F[i - 2].t); }
+  const lb = (info.atk && info.atk.limb) || 'tip'; // (the striking point, as in analyse)
+  for (let i = 2; i < F.length; i += 2) { if (i < 4) continue; const a = F[i - 4].J[lb], m = F[i - 2].J[lb], z = F[i].J[lb], u = m.clone().sub(a), v = z.clone().sub(m); if (u.length() * 60 > 1.5 && v.length() * 60 > 1.5 && u.normalize().dot(v.normalize()) < -0.5 && !keys.some((k) => k.t > F[i - 4].t + 1e-6 && k.t < F[i].t - 1e-6)) back.push(F[i - 2].t); }
   if (back.length) out.push({ rule: 'retrace', ok: false, text: `the tip doubles back on its own path between keys at ${back.slice(0, 4).map((t) => t.toFixed(3)).join(', ')} s (the curves overshoot: a key's timing or ease fights its neighbours)` });
   // balance at the keys (the poses a player reads): the weight held up by neither foot
   const off = [];
@@ -204,7 +208,7 @@ export function readout(info, { brief = false } = {}) {
     prevT = k.t;
   });
   if (!brief) {
-    out.push('motion (the blade tip; spacing = cm per 60 fps frame):');
+    out.push(`motion (${atk && atk.limb ? 'the striking ' + atk.limb : 'the blade tip'}; spacing = cm per 60 fps frame):`);
     for (const s of A.segs) out.push(`  K${s.i}→K${s.i + 1} ${Math.round((s.z - s.a) * 1000)} ms: travels ${s.travel.toFixed(2)} m, turns ${Math.abs(deg(s.sweep))}° ${s.sweep < 0 ? 'R→L' : 'L→R'}, peak ${s.pk.toFixed(0)} m/s at ${s.pkT.toFixed(3)} s · spacing ${s.sp.join('·')}`);
   }
   out.push('checks:');
