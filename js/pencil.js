@@ -27,7 +27,7 @@ const PencilEdgeShader = {
     void main(){ float zc = zAt(vUv); vec2 px = 1.0 / uRes;
       float thin = edge(1.0, zc), fat = edge(3.0, zc);
       float gx = lum(vUv + vec2(px.x, 0.0)) - lum(vUv - vec2(px.x, 0.0)), gy = lum(vUv + vec2(0.0, px.y)) - lum(vUv - vec2(0.0, px.y));
-      float lit = smoothstep(0.08, 0.3, length(vec2(gx, gy)));
+      float lit = smoothstep(0.18, 0.45, length(vec2(gx, gy)));
       gl_FragColor = vec4(thin, fat, lit, clamp(zc / 60.0, 0.0, 1.0)); }`,
 };
 // (edge: the second difference of 1/z over r pixels is zero across any one plane however it leans, since 1/z is linear on the screen, and
@@ -39,11 +39,11 @@ const PencilPaperShader = {
     tDiffuse: { value: null }, tEdge: { value: null }, uRes: { value: new THREE.Vector2(1, 1) }, uTime: { value: 0 },
     uP: { value: 0 }, uReveal: { value: 1 }, uLit: { value: 1 },
     uWidth: { value: 0.3 }, uWarp: { value: 1 }, uWarpF: { value: 0.08 }, uBrk: { value: 0 }, uWax: { value: 0 }, uJit: { value: 0 }, uLineK: { value: 1 }, uCrayon: { value: 0 },
-    uTone: { value: 0 }, uPools: { value: 0 }, uSat: { value: 1 }, uShow: { value: 0 }, uDissolve: { value: 0 }, uLum: { value: 0.4 },
+    uTone: { value: 0 }, uHatch: { value: 0 }, uPools: { value: 0 }, uDebug: { value: 0 }, uSat: { value: 1 }, uShow: { value: 0 }, uDissolve: { value: 0 }, uLum: { value: 0.4 },
     uInk: { value: new THREE.Vector3(0.1, 0.1, 0.1) }, uPaper: { value: new THREE.Vector3(0.96, 0.95, 0.92) }, uToneCol: { value: new THREE.Vector3(0.1, 0.1, 0.1) },
   },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse, tEdge; uniform vec2 uRes; uniform float uTime, uP, uReveal, uLit, uWidth, uWarp, uWarpF, uBrk, uWax, uJit, uLineK, uCrayon, uTone, uPools, uSat, uShow, uDissolve, uLum;
+  fragmentShader: `uniform sampler2D tDiffuse, tEdge; uniform vec2 uRes; uniform float uTime, uP, uReveal, uLit, uWidth, uWarp, uWarpF, uBrk, uWax, uJit, uLineK, uCrayon, uTone, uHatch, uPools, uSat, uShow, uDissolve, uLum, uDebug;
     uniform vec3 uInk, uPaper, uToneCol; varying vec2 vUv;
     float h21(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h21(i), h21(i + vec2(1, 0)), f.x), mix(h21(i + vec2(0, 1)), h21(i + vec2(1, 1)), f.x), f.y); }
@@ -52,20 +52,23 @@ const PencilPaperShader = {
       float sd = uJit * floor(uTime * 12.0) * 7.31;
       vec2 w = (vec2(vn(px * uWarpF + sd), vn(px * uWarpF + 9.7 + sd)) - 0.5) * 2.0 * uWarp;
       vec4 E = texture2D(tEdge, vUv + w / uRes);
-      float far = 1.0 - smoothstep(0.35, 1.0, E.a);
+      if (uDebug > 0.5) { gl_FragColor = vec4(E.rgb, 1.0); return; } // (the harness's debug view: thin, fat, the lit detail)
+      float far = 1.0 - 0.75 * smoothstep(0.25, 0.8, E.a);
       float line = max(max(E.r, E.g * uWidth), E.b * uLum) * far;
       float grain = h21(px), charc = smoothstep(0.25, 0.6, vn(px / 5.0)) * 0.8 + 0.2, wax = step(0.35, grain) * 0.7 + 0.3;
       line *= mix(1.0, mix(charc, wax, uWax), uBrk);
       vec2 b = min(vUv, 1.0 - vUv); float diss = mix(1.0, smoothstep(0.0, 0.3, min(b.x, b.y) + 0.14 * (vn(px / 30.0) - 0.5)), uDissolve);
       float vis = smoothstep(0.0, 0.3, uReveal * 1.3 - vn(px / 9.0));
-      line *= uLineK * diss * vis;
+      line *= uLineK * (0.25 + 0.75 * diss) * vis;
       vec3 ink = mix(uInk, scene.r >= scene.b ? vec3(0.84, 0.36, 0.16) : vec3(0.16, 0.27, 0.67), uCrayon);
       float L = pow(dot(scene, vec3(0.3, 0.59, 0.11)), 0.38);
       vec3 col = uPaper;
-      col = mix(col, uToneCol, smoothstep(0.15, 0.6, 1.0 - L) * uTone * diss * vis);
-      vec2 o = 4.0 / uRes; vec3 bl = (texture2D(tDiffuse, vUv + o).rgb + texture2D(tDiffuse, vUv - o).rgb + texture2D(tDiffuse, vUv + vec2(o.x, -o.y)).rgb + texture2D(tDiffuse, vUv - vec2(o.x, -o.y)).rgb) * 0.25;
+      float hatch = mix(1.0, smoothstep(0.32, 0.46, abs(fract((px.x + px.y) * 0.14) - 0.5)) * 1.6, uHatch);
+      col = mix(col, uToneCol, clamp(smoothstep(0.45, 0.85, 1.0 - L) * uTone * hatch, 0.0, 1.0) * far * diss * vis);
+      vec2 o = (10.0 * uRes.y / 720.0) / uRes, o2 = o * 2.2; vec3 bl = (texture2D(tDiffuse, vUv + o).rgb + texture2D(tDiffuse, vUv - o).rgb + texture2D(tDiffuse, vUv + vec2(o.x, -o.y)).rgb + texture2D(tDiffuse, vUv - vec2(o.x, -o.y)).rgb
+        + texture2D(tDiffuse, vUv + vec2(o2.x, 0.0)).rgb + texture2D(tDiffuse, vUv - vec2(o2.x, 0.0)).rgb + texture2D(tDiffuse, vUv + vec2(0.0, o2.y)).rgb + texture2D(tDiffuse, vUv - vec2(0.0, o2.y)).rgb) * 0.125;
       float br = max(bl.r, max(bl.g, bl.b)); vec3 hue = bl / (br + 1e-3);
-      float pool = smoothstep(0.03, 0.3, br) * (0.6 + 0.4 * vn(px / 9.0)) * diss * uPools;
+      float pool = smoothstep(0.33, 0.85, br) * (0.6 + 0.4 * vn(px / 9.0)) * diss * uPools;
       col = mix(col, 0.55 + 0.45 * hue * uSat, pool);
       col = mix(col, scene, uShow);
       col = mix(col, ink, clamp(line, 0.0, 1.0));
@@ -76,8 +79,8 @@ const PencilPaperShader = {
 // (the hand wanders: the line is read a little away from where it is, by a coarse noise (crayon 3.5 px, pencil 0.6); frantic, that wander
 // jumps a dozen times a second. Broken strokes: charcoal by a 5 px noise and the grain, crayon's wax by the grain alone. The frame's borders
 // dissolve into paper (Kaguya's unfinished edges); the birth's sheet draws itself in by a noise sweeping up (uReveal). The paper, then a tone
-// where the scene is dark (graphite's shading), pale pools of colour where there is light (the wash, from the scene blurred 4 px: the bloom
-// has done most of it), the scene itself through the paper (ink over light), the lines in ink, the paper's tooth. Rule 3 on paper: a parry
+// where the scene is dark (graphite's shading), pale pools of colour where there is light (the wash: the scene read 10 and 22 px around, the
+// sheet's wide bleed past the line), the scene itself through the paper (ink over light), the lines in ink, the paper's tooth. Rule 3 on paper: a parry
 // cuts the world's light and the sheet dims with it (uLit), the ambers staying in the wash (FB-594: "as long as the ambers/sparks are there"))
 
 class PencilEdgePass extends ShaderPass {
@@ -94,16 +97,16 @@ const Pencil = {
   // width: the fat edge's share · warp: px the stroke wanders, warpF: how coarse · brk: how broken, wax: crayon's break instead of charcoal's ·
   // jit: frantic (the wander moves in time) · ink and lineK · crayon: the scene's own hue, warm or cool, instead of ink · tone: a tone where the
   // scene is dark, toneCol its colour · pools: colour where there is light, sat its saturation · show: the scene itself through the paper ·
-  // paper · dissolve: the frame's unfinished borders · lum: the lit detail's own edges
+  // paper · dissolve: the frame's unfinished borders · lum: the lit detail's own edges · hatch: the tone as pencil hatching (1) or a smudge (0)
   HAND: [
-    [0, { width: 0.3, warp: 1.2, warpF: 0.08, brk: 0.15, wax: 0, jit: 0, ink: [70, 70, 76], lineK: 0.7, crayon: 0, tone: 0, toneCol: [30, 30, 34], pools: 0, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 0, lum: 0.4 }], // birth: a blank sheet drawing itself in
-    [1.05, { width: 1, warp: 3.5, warpF: 0.05, brk: 0.6, wax: 1, jit: 0, ink: [214, 92, 40], lineK: 1, crayon: 1, tone: 0, toneCol: [30, 30, 34], pools: 0, sat: 1, show: 0, paper: [248, 244, 232], dissolve: 0, lum: 0.5 }], // first steps: crayon, a toddler's scrawl
-    [6.5, { width: 0.25, warp: 0.6, warpF: 0.12, brk: 0.1, wax: 0, jit: 0, ink: [30, 30, 34], lineK: 0.85, crayon: 0, tone: 0.07, toneCol: [30, 30, 34], pools: 0, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 0, lum: 0.5 }], // 6-8: loose pencil
-    [13.9, { width: 0.6, warp: 3, warpF: 0.08, brk: 0.55, wax: 0, jit: 1, ink: [44, 38, 34], lineK: 1, crayon: 0, tone: 0.05, toneCol: [90, 100, 120], pools: 0.55, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 1, lum: 0.35 }], // 14: charcoal, frantic in the fight
-    [18.2, { width: 0.2, warp: 1.2, warpF: 0.08, brk: 0.5, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.07, toneCol: [90, 100, 120], pools: 0.55, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 1, lum: 0.35 }], // 18-19: charcoal and wash, calm
-    [19.3, { width: 0.2, warp: 1, warpF: 0.08, brk: 0.45, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.07, toneCol: [90, 100, 120], pools: 0.75, sat: 1, show: 0, paper: [246, 243, 236], dissolve: 1, lum: 0.35 }], // the proposal: more colour in the wash
-    [19.6, { width: 0.15, warp: 0.3, warpF: 0.1, brk: 0.05, wax: 0, jit: 0, ink: [34, 28, 24], lineK: 0.95, crayon: 0, tone: 0, toneCol: [34, 28, 24], pools: 0, sat: 1, show: 0.7, paper: [246, 243, 236], dissolve: 0.3, lum: 0.5 }], // the wedding: nearly the game, ink over light
-    [20, { width: 0.1, warp: 0, warpF: 0.1, brk: 0, wax: 0, jit: 0, ink: [34, 28, 24], lineK: 0, crayon: 0, tone: 0, toneCol: [34, 28, 24], pools: 0, sat: 1, show: 1, paper: [246, 243, 236], dissolve: 0, lum: 0.5 }], // the present: the game's own look, at the chapel doors
+    [0, { width: 0.3, warp: 1.2, warpF: 0.08, brk: 0.15, wax: 0, jit: 0, ink: [70, 70, 76], lineK: 0.7, crayon: 0, tone: 0, hatch: 0, toneCol: [30, 30, 34], pools: 0, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 0, lum: 0.4 }], // birth: a blank sheet drawing itself in
+    [1.05, { width: 1, warp: 3.5, warpF: 0.05, brk: 0.6, wax: 1, jit: 0, ink: [214, 92, 40], lineK: 1, crayon: 1, tone: 0, hatch: 0, toneCol: [30, 30, 34], pools: 0, sat: 1, show: 0, paper: [248, 244, 232], dissolve: 0, lum: 0.5 }], // first steps: crayon, a toddler's scrawl
+    [6.5, { width: 0.25, warp: 1, warpF: 0.05, brk: 0.1, wax: 0, jit: 0, ink: [30, 30, 34], lineK: 0.85, crayon: 0, tone: 0.14, hatch: 1, toneCol: [30, 30, 34], pools: 0, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 0, lum: 0.5 }], // 6-8: loose pencil
+    [13.9, { width: 0.6, warp: 3, warpF: 0.08, brk: 0.55, wax: 0, jit: 1, ink: [44, 38, 34], lineK: 1, crayon: 0, tone: 0.1, hatch: 0.4, toneCol: [90, 100, 120], pools: 0.55, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 1, lum: 0.35 }], // 14: charcoal, frantic in the fight
+    [18.2, { width: 0.2, warp: 1.2, warpF: 0.08, brk: 0.5, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.12, hatch: 0, toneCol: [90, 100, 120], pools: 0.55, sat: 0.75, show: 0, paper: [246, 243, 236], dissolve: 1, lum: 0.35 }], // 18-19: charcoal and wash, calm
+    [19.3, { width: 0.2, warp: 1, warpF: 0.08, brk: 0.45, wax: 0, jit: 0, ink: [44, 38, 34], lineK: 0.8, crayon: 0, tone: 0.12, hatch: 0, toneCol: [90, 100, 120], pools: 0.75, sat: 1, show: 0, paper: [246, 243, 236], dissolve: 1, lum: 0.35 }], // the proposal: more colour in the wash
+    [19.6, { width: 0.5, warp: 0.5, warpF: 0.08, brk: 0.15, wax: 0, jit: 0, ink: [34, 28, 24], lineK: 1, crayon: 0, tone: 0, hatch: 0, toneCol: [34, 28, 24], pools: 0, sat: 1, show: 0.6, paper: [246, 243, 236], dissolve: 0.5, lum: 0.5 }], // the wedding: nearly the game, ink over light
+    [20, { width: 0.1, warp: 0, warpF: 0.1, brk: 0, wax: 0, jit: 0, ink: [34, 28, 24], lineK: 0, crayon: 0, tone: 0, hatch: 0, toneCol: [34, 28, 24], pools: 0, sat: 1, show: 1, paper: [246, 243, 236], dissolve: 0, lum: 0.5 }], // the present: the game's own look, at the chapel doors
   ],
   handAt(age) { // the two rows round the age, every number read between them
     const H = this.HAND; let i = 0; while (i < H.length - 2 && age > H[i + 1][0]) i++; const [a0, A] = H[i], [a1, B] = H[i + 1], k = clamp01((age - a0) / (a1 - a0)), out = {};
@@ -121,7 +124,7 @@ const Pencil = {
   warm() { if (this.warmed || !R.composer) return; this.ensure(); this.warmed = true; this.hang(); const r = R.renderer, rt = R.composer.renderTarget1, was = r.getRenderTarget();
     try { this.edge.render(r, null, rt); this.paper.uniforms.tDiffuse.value = rt.texture; this.paper.uniforms.uP.value = 0; r.setRenderTarget(this.edge.rt); this.paper.fsQuad.render(r); } catch (e) { /* compiled on its first frame instead */ } r.setRenderTarget(was); },
   on() { this.ensure(); if (!this.edge) return; this.hang(); this.edge.enabled = this.paper.enabled = true; this.live = true; },
-  off() { if (this.edge) this.edge.enabled = this.paper.enabled = false; this.live = false; this.unhang(); const ui = document.getElementById('pro-ui'); if (ui) ui.classList.remove('paper'); },
+  off() { if (this.edge) this.edge.enabled = this.paper.enabled = false; this.live = false; this.P = 0; this.age = null; this.unhang(); const ui = document.getElementById('pro-ui'); if (ui) ui.classList.remove('paper'); },
   // every frame, before the composer runs (R.render, wrapped below): where the montage is, what the hand is, and the uniforms from it
   frame() {
     if (!this.wanted()) { if (this.live) this.off(); return; } if (!this.live) { this.on(); if (!this.live) return; }
@@ -130,7 +133,8 @@ const Pencil = {
     else { P = 1; age = Descent.ageAt(M) ?? 0; reveal = clamp01((Descent.montageT(M) - Descent.SLOTS.birth[0]) / 4); } // (the birth draws itself in over its first four seconds)
     const h = this.handAt(age), U = this.paper.uniforms, k = this.strength(); this.age = age; this.P = P * k;
     U.uP.value = P * k; U.uReveal.value = reveal; U.uLit.value = FX.lit; U.uTime.value = Time.real; U.uRes.value.set(this.edge.rt.width, this.edge.rt.height);
-    for (const key of ['width', 'warp', 'warpF', 'brk', 'wax', 'jit', 'lineK', 'crayon', 'tone', 'pools', 'sat', 'show', 'dissolve', 'lum']) U['u' + key[0].toUpperCase() + key.slice(1)].value = h[key];
+    U.uDebug.value = navigator.webdriver && window.__pencilDebug ? 1 : 0; // (the edge texture itself, for the harness's eyes only: dev/scenarios/pencil-ages.js --arg debug=1; no setting reaches it, HQ 2026-10-25)
+    for (const key of ['width', 'warp', 'warpF', 'brk', 'wax', 'jit', 'lineK', 'crayon', 'tone', 'hatch', 'pools', 'sat', 'show', 'dissolve', 'lum']) U['u' + key[0].toUpperCase() + key.slice(1)].value = h[key];
     U.uInk.value.set(h.ink[0] / 255, h.ink[1] / 255, h.ink[2] / 255); U.uPaper.value.set(h.paper[0] / 255, h.paper[1] / 255, h.paper[2] / 255); U.uToneCol.value.set(h.toneCol[0] / 255, h.toneCol[1] / 255, h.toneCol[2] / 255);
     const ui = document.getElementById('pro-ui'); if (ui) ui.classList.toggle('paper', P * k > 0.5 && h.show < 0.5); // (the overlay in ink on the sheet; white again as the game shows through)
   },

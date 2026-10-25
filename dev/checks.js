@@ -1320,6 +1320,37 @@ check('prologue', () => {
   return { ok: off && end && teen && ids.length === MEMORIES.length, detail: `off: ${off ? 'straight in' : 'NOT straight in'}; memories ${ids.join(' → ')}; the teen at the robot: ${teen}; ends in ${Game.mode} at ${Campaign.place} ${Campaign.clockText()}, scale ${Player.scale}, the grown body back: ${Player.fig === fig0}` + errsOut() };
 });
 
+// ── The pencil (pencil.js, CS-030, 2026-10-25): the montage drawn by a hand that grows up with the child, from the push into the window to the
+// chapel doors, on localhost. The screen is measured, not a flag: the sheet is bright paper at the birth and today's look at 0 is the dark game;
+// the hand's age runs with the montage's clock and is each memory's; the wedding hands the game back, by the hand's numbers and on the screen
+// (the frame at 100 is the frame at 0 by then: never an edge pass on black, HQ's gate); the passes and the depth texture hung on the composer's
+// target come and go with the montage. (The runner draws in software: five frames are drawn, where the screen is measured; the rest runs
+// undrawn and the pencil's own frame step is called by hand for its state) ──
+check('pencil', () => {
+  const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], out = []; errs0();
+  const lum = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 64; c.height = 36; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 64, 36); const d = g.getImageData(0, 0, 64, 36).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += 0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2]; return s / (d.length / 4) / 255; };
+  const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
+  const go = (id, sec) => { Prologue.go(MEMORIES.findIndex((m) => m.id === id)); __run(sec); Pencil.frame(); }; // (joined at its key moment, run undrawn)
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.v.pencil = 100; Player.setHero('vee', true); __draw(false); Prologue.start(); Prologue.hero = 'vee';
+    go('birth', 3.5); draw(2); const rt = R.composer.renderTarget1, lb = lum(); // (two frames: the first compiles the passes)
+    if (!Pencil.live || !rt.depthTexture || !Pencil.edge.enabled || !Pencil.paper.enabled) bad.push(`at the birth: live ${Pencil.live}, depth hung ${!!rt.depthTexture}, passes ${!!(Pencil.edge && Pencil.edge.enabled)}`);
+    if (!(lb > 0.6)) bad.push(`the birth's frame is not paper: luminance ${lb.toFixed(2)}`); if (!(Math.abs(Pencil.age) < 0.3)) bad.push(`the birth's hand is ${Pencil.age.toFixed(1)} years old`);
+    Settings.v.pencil = 0; Pencil.frame(); if (Pencil.live || Pencil.edge.enabled) bad.push('at 0 the passes stay on'); draw(1); const l0 = lum(); if (!(l0 < 0.3)) bad.push(`today's look at 0 is not the dark game: luminance ${l0.toFixed(2)}`);
+    Settings.v.pencil = 100; Pencil.frame(); if (!Pencil.live) bad.push('back at 100 the pass stays off'); out.push(`the birth: paper ${lb.toFixed(2)}, today's look ${l0.toFixed(2)}`);
+    const ages = {}; for (const id of ['steps', 'vending', 'robot', 'walk', 'proposal', 'wedding']) { go(id, 2); ages[id] = +Pencil.age.toFixed(1); }
+    const seq = Object.values(ages); if (!seq.every((a, i) => i === 0 || a > seq[i - 1])) bad.push('the age does not grow with the montage: ' + JSON.stringify(ages));
+    if (!(Math.abs(ages.steps - 1.05) < 0.6 && Math.abs(ages.vending - 6.5) < 1 && Math.abs(ages.robot - 13.9) < 1 && Math.abs(ages.walk - 18.2) < 1)) bad.push("the ages are not the memories': " + JSON.stringify(ages));
+    out.push('ages ' + Object.entries(ages).map(([k, v]) => `${k} ${v}`).join(', '));
+    Prologue.M.t += 43; Pencil.frame(); const hw = Pencil.handAt(Pencil.age); if (!(hw.show > 0.9 && hw.lineK < 0.1)) bad.push(`45 s into the wedding the game isn't back: show ${hw.show.toFixed(2)}, lines ${hw.lineK.toFixed(2)}, age ${Pencil.age.toFixed(2)}`); // (the hand-over runs over the wedding's back half, 25 to 46 s of its slot: probed a second before its end)
+    draw(1); const lw1 = lum(); Settings.v.pencil = 0; Pencil.frame(); draw(1); const lw0 = lum(); Settings.v.pencil = 100; Pencil.frame();
+    if (!(Math.abs(lw1 - lw0) < 0.08)) bad.push(`45 s into the wedding the screen at 100 isn't the game's: luminance ${lw1.toFixed(2)} against ${lw0.toFixed(2)} at 0`); out.push(`the wedding's end: ${lw1.toFixed(2)} at 100, ${lw0.toFixed(2)} at 0`);
+    Prologue.skip(); __run(0.3); Pencil.frame(); if (Prologue.live || Pencil.live || rt.depthTexture || Pencil.edge.enabled || Pencil.paper.enabled) bad.push(`after the doors: prologue ${Prologue.live}, pencil ${Pencil.live}, depth ${!!rt.depthTexture}, passes ${Pencil.edge.enabled}`);
+    const ui = document.getElementById('pro-ui'); if (ui && ui.classList.contains('paper')) bad.push('the overlay keeps its paper class after the montage');
+  } finally { __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ') + '; the game back by the wedding\'s end, by the hand and on the screen; passes and depth gone at the doors') + errsOut() };
+}, { draw: true });
+
 // ── A picture of the dojo fight, to look at (only with --shots) ───────────────────────────────────────────────────
 check('shot', async () => {
   const P = fresh(); for (let i = 0; i < 3; i++) Enemies.spawn('ronin', P.x + i * 2 - 2, P.z + 4, { spawn: 'none' });

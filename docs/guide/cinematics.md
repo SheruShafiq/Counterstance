@@ -105,3 +105,36 @@ For us: the last 1-2 km of the descent and the street as multiplane, Pod Row's s
   the harness, `window.__nosong` times the montage without the song). A scenario that wraps functions and times `__run(1/60)` with
   `gl.finish()` gives per-frame cost and new shader programs (`renderer.info.programs`).
 - `dev/tools/board.mjs`, `dev/tools/styles.mjs`: storyboards and looks from the game's frames (for planning with the user, not for review).
+
+## 8. The pencil: a drawing that grows up with the child (CS-030, 2026-10-25)
+
+The montage drawn on a sheet by a hand that matures with the child (the user, 2026-10-12: "the whit ebg with pencil like lines looks great
+as a stylistic choice"; "I like the growing up progression alot"; FB-591, FB-593). Code: `js/pencil.js`; the clock and the ages: `js/descent.js`
+(`AGES`, `montageT`, `ageAt`). What it taught us:
+- **One rule, never a filter per shot.** The child's age runs on the montage's clock (the song's seconds); the hand is a table of anchors (the
+  sheet's rows: a blank sheet, crayon, pencil, charcoal, charcoal and wash, ink over light, the present) read between by age. The age holds a
+  memory's own for the first half of its slot and matures into the next memory's over the back half, so the cut itself changes nothing.
+- **Lines from depth, not light.** A `DepthTexture` hung on the composer's antialiased target (`renderTarget1.depthTexture = ...; dispose()`:
+  three r170 resolves the depth with the colour) and the second difference of 1/z over r pixels: zero across any one plane however it leans
+  (1/z is linear on the screen), a jump where one shape ends and another begins. A shape's line, never a floor's shading; and it does not swim
+  when the light moves (FB-591's worry). Thin at 1 px, fat at 3. The light's own edges only for the lit detail (a window's cross), with a high
+  threshold, or the floor's tile seams draw as a grid.
+- **Where the passes sit.** The edge pass right after the RenderPass, into a target of its own: the depth is only valid then (every later pass
+  draws a full-screen quad that writes depth 0 into whatever target it renders into). The paper pass last, after the OutputPass, in display
+  colour: before it, the tone mapping crushes paper to grey (the impact frame pre-exposes ×4 for that very reason).
+- **A pitch-black scene gives a wash nothing but its lights.** The colour pools must come from a wide bleed (10 and 22 px) and only from real
+  light (display brightness past 0.33), or the moonlit floor is a blue carpet (the first run). The tone (graphite's shading) only where the
+  scene is really dark (lifted luminance under 0.55) and never far away: the sky hatched itself. Kaguya leaves the background empty: lines
+  fade to a quarter past 45 m.
+- **The overlay goes paper too** (`.paper` on `#pro-ui`): the fade between memories, the bars, the stamp in sienna. Without it the cut is a
+  black blink on a white page and the text white on white.
+- **Compiled under the white** (`Pencil.warm` from `Descent.build`); the depth texture hung only while the montage runs (`hang`/`unhang`):
+  the resolve blit costs every frame it is there. Measured on the M4 with the harness's own cost in both numbers: 3.2 against 2.8 ms a frame at
+  1280×720; at the phone's 852×393, medians 9.1 against 8.4 ms, minimums 5.8 against 5.7 (the two passes well under a millisecond here; the
+  iPhone's own GPU not measured).
+- **The tools:** `node dev/tools/run.mjs dev/scenarios/pencil-ages.js --size 1280x720` shoots the push into the window and every memory at its
+  key moment (`--arg pencil=0` today's look; `--arg only=walk` jumps to one memory; `--arg debug=1` draws the edge texture itself; `--arg time=1`
+  the cost in interleaved on/off rounds; `--arg phone=1`; `--arg stop=steps` with `--screenshot` takes the page with its text). A drawn check
+  draws only the frames it measures: the check runner draws in software, 28 s of drawn frames took 500 s and killed the browser.
+- **Name your shots per run.** Two sessions shooting into one file name (`dev/shots/pencil_vee_100_wedding.png`) handed HQ this session's
+  edge-texture debug frame as the wedding (35d9bf7, "a green edge pass on black"). Look at the file's time stamp before calling a bug.

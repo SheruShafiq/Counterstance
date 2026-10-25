@@ -18,6 +18,26 @@ On the phone (the live site or localhost): play an Arcade fight to wave 5, **F3*
 
 Localhost Playground, with enemies near so the fight music is playing: hold **E** with the Weight. A string you have not heard climbs for as long as you hold (it never arrives) and the band ducks; let go and it lands on the very frame of the Counter; get hit out of the charge and it falls. Settings → Sound → The bowstring turns it off. Audition first: dev/refs/music/takes/bowstring-over-the-fight.mp3. In co-op the partner's charge is a second string a fifth up.
 
+## The pencil look that grows up with the child (2026-10-25; CS-030, FB-591, FB-593)
+
+On localhost only: Settings → **Story prologue** on (**Pencil** is 100 by default; 0 is today's look, anything between a mix), New Game, solo.
+Pick a window: as the camera pushes into it the picture whites to a blank sheet. The birth draws itself in over its first seconds, pale grey
+lines and nothing else; the first steps are crayon in the scene's own colours (orange where the light is warm, blue where it is cold); at 6-8 a
+loose pencil with hatching in the dark; at 14 the charcoal goes frantic and the frame's borders stay unfinished; at 18-19 it calms, a smudge
+in the dark and pale colour pooling where there is light; the proposal has more colour; the wedding is ink over the chapel's light, and over
+its second half the game's own look comes back, so the doors open on the present. One hand on the song's clock, never a look per shot; the
+date stamps, the fade between memories and the bars go paper with it. **Checked by script:** every age at 1280x720 and at the phone's size
+(dev/scenarios/pencil-ages.js; the sheet dev/refs/eye/2026-10-25_pencil_ages_round2.png); the check 'pencil' (the screen measured: paper at the
+birth, the dark game at 0, the ages each memory's, the game back by the wedding's end, the passes and the depth texture gone at the doors); the
+cost on the M4: the two passes under a millisecond at 1280x720 and at 852x393. **Not checked:** on your iPhone (its GPU is not this one's);
+with the song playing (the shots run on the memories' own clocks); co-op; the parry's lights-out on paper at 14 (the sheet dims with the
+world's light, the ambers stay).
+- [ ] The sheet whiting in over her window: the memory beginning, or a glitch?
+- [ ] The crayon at the first steps: a child's hand, or a filter?
+- [ ] 14: does the frantic charcoal read as the fight, the unfinished borders as a drawing?
+- [ ] The wedding: ink over the light, then the game back by the doors: is the hand-over felt?
+- [ ] On your iPhone: smooth? And the paper's brightness in a dark room (the game was made for OLED's black)?
+
 ## Clyde's parries from the films (2026-10-24; CS-222, FB-1035)
 
 On localhost only: pause → **Try options → Clyde → His parries: From the films** (Today's is the default; Varied is B). The limb is picked as
@@ -242,4 +262,3 @@ On the iPhone, from counterstance.vercel.app (the agent can't hear iOS Safari, s
 
 On localhost, Settings → **Story prologue** on (off until the first half hour is whole), then New Game, solo. It is watched, not played (FB-681): Esc skips the whole of it.
 - [ ] **The descent and the montage:** the title's lens punch, the fall through Pod Row's glass, the mothers as shadows on curtains, then birth to the wedding as one cutscene the length of Juvenile Affection (the wedding on its lift at 0:47). Work in progress: CS-030 says what comes next.
-- [ ] **The pencil look (2026-10-25):** localhost: Settings → Story prologue on, New Game, solo. From the push into the window the picture whites to a sheet and the montage is drawn by a hand that grows up with the child: pale graphite at the birth, crayon steps, loose pencil, frantic charcoal at 14, charcoal and wash, then the game's own look comes through at the wedding. Settings → Story prologue → Pencil (0 to 100; 0 is today's look). Judge the line, the paper, the text on it, and whether it hands back to the game right at the chapel doors.
