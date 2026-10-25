@@ -4,6 +4,12 @@ Every line the user writes in `TEST_FEEDBACK.md` (and `THINGS_THE_ USER_WAS_WOND
 
 Batches before the 10-01 playtest were sorted straight onto the board at the time (BOARD session log, 2026-09-30 and 2026-10-01; now `docs/archive/changelog/board-session-log.md`); `node dev/tools/feedback.mjs --history` lists their lines for an audit.
 
+## 2026-10-25 (chat): Earth's rings, again
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1047 | "Not a fan of the new rings, they look even sillier. Go for something sceintific. Realistic and practical." | **built, to look at** (CS-202, localhost): the crown gone everywhere; in its place Earth's orbit at true scale: the geostationary belt at 6.61 Earth radii (stations clustered in slots, seven power stations), three space elevators on the equator over the oceans (Pearson/Edwards: a faint ribbon off the ground with climbers, a station at geostationary height, a counterweight at 16.7), the constellations (the jewel) as they were. The live site shows the jewel alone until approved. Sheet: dev/refs/title/2026-10-25_earth-orbit-as-built.jpg |
+
 ## 2026-10-24 (Codex chat): the eyes picked, the ribbon’s light
 
 | # | Feedback | Status |

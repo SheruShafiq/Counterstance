@@ -215,34 +215,34 @@ const jewel = swarm(E.g, RE, (shell, orb) => {
   shell(1500, 30, 1.05, 1.09, 53 * d2r, 0.95); shell(550, 22, 1.1, 1.14, 97 * d2r, 0.9); shell(140, 1, 1.2, 1.4, 0.02, 0.8); shell(200, 8, 1.7, 2.1, 55 * d2r, 0.85); shell(48, 16, 2.4, 3.0, 0, 0.95); // (halved, 2026-10-08: "it looks a bit too much")
   for (let i = 0; i < 48; i++) { const k = orb.length - 4 * (48 - i); orb[k + 1] = (Math.random() - 0.5) * 1.6; orb[k + 2] = Math.random() * Math.PI * 2; } // (the high ones scattered)
 });
-// Earth's crown (CS-202; the user, 2026-10-07: "Also not a fan of the earth's rings still", FB-407; what they're for, FB-440: "make it super
-// obvious that Earth is humanity's prized possesion, their absolute kingdom center, and the most decorated"). HQ's pick of three takes,
-// 2026-10-25 (the gyroscope's metal rings, and "the capital": stations and traffic with no rings, gone): each ring a hair of glass with one
-// lit rail and its stations strung on it like pearls. A real orbital ring on the equator (Paul Birch, 1982: turning with the ground, hung
-// with space elevators down to it, their climbers riding), and a polar one at 58° from the view, passing in front of Earth and behind it: a
-// crown. Polar and equatorial are the only planes Earth's bulge doesn't twist (nodal precession, as for satellites; FB-400)
-const eqRing = new THREE.Group(); E.g.add(eqRing); E.eqRing = eqRing; const R_EQ = 1.62;
-const tethers = new THREE.LineSegments(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({ color: 0xffe8c8, opacity: 0.5, ...add })); eqRing.add(tethers);
-{ const v = []; for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (const dx of [-0.004, 0.004]) { const c = Math.cos(a + dx), sn = Math.sin(a + dx); v.push(c * RE * 1.001, 0, sn * RE * 1.001, c * RE * R_EQ * 0.97, 0, sn * RE * R_EQ * 0.97); } }
-  tethers.geometry.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); } // two cables each, a hair apart
+// Earth's orbit as it would be built (CS-202; the user, 2026-10-25: "Not a fan of the new rings, they look even sillier. Go for something
+// sceintific. Realistic and practical"): no decorative rings (the gyroscope's metal ones, 2026-10-07, and the glass crown, 2026-10-25, both
+// gone). At true scale, in Earth radii: the geostationary belt at 6.61 (35,786 km up, where a station keeps its place over the ground, so
+// the belt turns with Earth): stations in their slots, a few big power stations among them; three space elevators on the equator over the
+// oceans (Pearson 1975, Edwards 2003: a ribbon from the ground through a station at geostationary height to a counterweight at 100,000 km,
+// 16.7), seen only as a faint thread with its climbers; the low and middle constellations are the jewel above. The opening's camera sits at
+// 7 Earth radii, just outside the belt: it passes overhead and the elevators run past the camera. Localhost until the user approves; the
+// live site shows the jewel alone
 // a far Earth's glow, painted round (2026-10-14, fix 3 of the aliasing pass): the ring city's lights piled into a few hot pixels as Earth
 // shrank and the bloom drew them as a square; now they fade out earlier and this soft halo, too dim for the bloom to catch, takes their place
 E.halo = sprite(0xffd2a0, RE * 12, 0, true); E.halo.material.depthTest = false; E.g.add(E.halo); // (over Earth's own disc: behind it, a black dot in a ring)
-const glassMat = new THREE.ShaderMaterial({ ...add, side: THREE.DoubleSide, uniforms: { sun: { value: new V3(1, 0, 0) }, center: { value: new V3() }, re: { value: RE }, k: { value: 1 } },
-  vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vL; varying vec3 vP; void main(){ vL = position; vec4 w = modelMatrix * vec4(position, 1.0); vP = w.xyz; gl_Position = projectionMatrix * viewMatrix * w;\n#include <logdepthbuf_vertex>\n}',
-  fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform vec3 sun; uniform vec3 center; uniform float re; uniform float k; varying vec3 vL; varying vec3 vP;\nvoid main(){\n#include <logdepthbuf_fragment>\nfloat r = length(vL.xy) / re, w = max(fwidth(r), 1e-5);\n float rail = 1.0 - smoothstep(0.0, 0.9 * w, abs(r - 1.0)), glass = 1.0 - smoothstep(0.0, 0.03, abs(r - 1.0));\n vec3 p = vP - center; float s = dot(p, sun); float lit = (s > 0.0 || length(p - s * sun) > re * 0.62) ? 1.0 : 0.0;\n vec3 n = normalize(cross(dFdx(vP), dFdy(vP))); float fr = pow(1.0 - abs(dot(n, normalize(cameraPosition - vP))), 2.0);\n vec3 c = vec3(0.62, 0.78, 1.0) * glass * 0.05 * (0.3 + 1.7 * fr) * (0.25 + 0.75 * lit) + vec3(1.0, 0.92, 0.8) * rail * (0.06 + 0.22 * lit);\n gl_FragColor = vec4(c * k, 1.0); }' });
-const crown = (parent, r, n) => { const g = new THREE.Group(); parent.add(g); const ring = new THREE.Mesh(new THREE.RingGeometry(RE * 0.97, RE * 1.03, 720, 1), glassMat); ring.rotation.x = Math.PI / 2; ring.scale.setScalar(r); g.add(ring); // (the band's pattern in Earth radii: r scales it)
-  const v = [], col = []; for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + Math.random() * 0.02, b = Math.random() < 0.25 ? 2.2 : 0.9 + Math.random() * 0.5; v.push(Math.cos(a) * RE * r, 0, Math.sin(a) * RE * r); col.push(b, b * 0.86, b * 0.62); }
+const eqRing = new THREE.Group(); E.g.add(eqRing); E.eqRing = eqRing; // (turns with the ground: E.m's rotation, every frame)
+const ORBIT = typeof DEV_HOST !== 'undefined' && DEV_HOST, GEO = 6.61, CW = 16.7, LIFTS = [0.55, 2.62, 4.71]; // (the elevators' longitudes in the ground's frame: the Pacific, the Indian Ocean, the Atlantic)
+const orbit = (() => { if (!ORBIT) return null;
+  const v = [], col = []; for (let i = 0; i < 260; i++) { const slot = Math.floor(Math.random() * 40), a = slot / 40 * Math.PI * 2 + (Math.random() - 0.5) * 0.05, r = RE * (GEO + (Math.random() - 0.5) * 0.004), b = 0.8 + Math.random() * 0.7; v.push(Math.cos(a) * r, (Math.random() - 0.5) * RE * 0.01, Math.sin(a) * r); col.push(b, b * 0.9, b * 0.74); } // (stations cluster in slots, as the real belt does)
+  for (let i = 0; i < 7; i++) { const a = (i + 0.3) / 7 * Math.PI * 2, r = RE * GEO; v.push(Math.cos(a) * r, 0, Math.sin(a) * r); col.push(2.4, 2.2, 1.9); } // the power stations: bigger mirrors, brighter glints
+  for (const a of LIFTS) { v.push(Math.cos(a) * RE * GEO, 0, Math.sin(a) * RE * GEO); col.push(2.6, 2.4, 2.0); v.push(Math.cos(a) * RE * CW, 0, Math.sin(a) * RE * CW); col.push(0.9, 0.85, 0.75); } // each elevator's station and its counterweight
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-  const pearls = new THREE.Points(geo, new THREE.PointsMaterial({ size: 5.5 * DPR, sizeAttenuation: false, vertexColors: true, map: glowTex, ...add })); pearls.frustumCulled = false; g.add(pearls); return { g, pearls }; };
-const crownEq = crown(eqRing, R_EQ, 140), crownHalo = crown(E.g, 1.36, 72);
-const climbers = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xfff0d8, size: 2.6 * DPR, sizeAttenuation: false, map: glowTex, ...add })); climbers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(8 * 3 * 3), 3)); climbers.frustumCulled = false; eqRing.add(climbers);
-E.crown = (lk, t) => { glassMat.uniforms.k.value = lk; crownHalo.pearls.material.opacity = lk; crownEq.pearls.material.opacity = lk; tethers.material.opacity = 0.5 * lk; climbers.material.opacity = lk;
-  const e = P.earth.g.position, h = tv.copy(cam.position).sub(e).normalize(); h.addScaledVector(EPOLE, -h.dot(EPOLE)).normalize().applyAxisAngle(EPOLE, 58 * d2r); crownHalo.g.quaternion.setFromUnitVectors(Y_UP, h); // (a polar plane turned 58° from the view: an ellipse in front of Earth and behind it, never edge-on, never a flat circle)
-  const cp = climbers.geometry.attributes.position.array; // three climbers per elevator, riding at their own pace
-  for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2 + 0.2; for (let j = 0; j < 3; j++) { const f = (t * 0.035 * (1 + j * 0.3) + i * 0.37 + j * 0.31) % 2, u = f > 1 ? 2 - f : f, r = RE * (1.001 + (R_EQ * 0.97 - 1.001) * u); cp.set([Math.cos(a) * r, 0, Math.sin(a) * r], (i * 3 + j) * 3); } }
-  climbers.geometry.attributes.position.needsUpdate = true; };
-const Y_UP = new V3(0, 1, 0);
+  const belt = new THREE.Points(geo, new THREE.PointsMaterial({ size: 4 * DPR, sizeAttenuation: false, vertexColors: true, map: glowTex, ...add })); belt.frustumCulled = false; eqRing.add(belt);
+  const lv = [], lc = []; for (const a of LIFTS) { const c = Math.cos(a), sn = Math.sin(a); for (const [r0, r1, k0, k1] of [[1.0, 1.35, 0.5, 0.16], [1.35, 1.8, 0.16, 0.0]]) { lv.push(c * RE * r0, 0, sn * RE * r0, c * RE * r1, 0, sn * RE * r1); lc.push(k0, k0 * 0.95, k0 * 0.85, k1, k1 * 0.95, k1 * 0.85); } } // (a ribbon a metre wide: seen only near the ground where the lights along it crowd, gone long before the station; drawn edge to edge it read as a diagram)
+  const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(lv, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(lc, 3));
+  const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, ...add })); lines.frustumCulled = false; eqRing.add(lines);
+  const climbers = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xfff0d8, size: 2.2 * DPR, sizeAttenuation: false, map: glowTex, ...add })); climbers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LIFTS.length * 4 * 3), 3)); climbers.frustumCulled = false; eqRing.add(climbers);
+  return { belt, lines, climbers }; })();
+E.orbit = (lk, t) => { if (!orbit) return; orbit.belt.material.opacity = orbit.lines.material.opacity = orbit.climbers.material.opacity = lk;
+  const cp = orbit.climbers.geometry.attributes.position.array; // four climbers a ribbon, between the ground and the station, each at its own pace
+  LIFTS.forEach((a, i) => { for (let j = 0; j < 4; j++) { const f = (t * 0.012 * (1 + j * 0.25) + i * 0.37 + j * 0.29) % 2, u = f > 1 ? 2 - f : f, r = RE * (1.02 + (GEO - 1.02) * u); cp.set([Math.cos(a) * r, 0, Math.sin(a) * r], (i * 4 + j) * 3); } });
+  orbit.climbers.geometry.attributes.position.needsUpdate = true; };
 const moon = new THREE.Mesh(new THREE.SphereGeometry(RE * 0.273, 48, 32), new THREE.MeshStandardMaterial({ color: 0x9a9a96, roughness: 1 })); moon.position.set(RE * 60.3 * 0.8, RE * 4, -RE * 60.3 * 0.6); E.g.add(moon);
 // the beam that feeds Earth from the Sun: a thread of light, and a line so it still shows from far away
 const beam = { core: new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 12, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe6c0, opacity: 0.9, ...add })), line: new THREE.Line(new THREE.BufferGeometry().setFromPoints([new V3(), new V3()]), new THREE.LineBasicMaterial({ color: 0xffd8a0, opacity: 0.55, ...add })) };
@@ -264,7 +264,7 @@ function updatePlanets(year, tailA) {
   const mp = MK.geometry.attributes.position.array, mc = MK.geometry.attributes.color.array, c = new THREE.Color(), h = innerHeight * DPR, fov = Math.tan(cam.fov * d2r / 2);
   PL.forEach((o, i) => { const p = P[o.k]; helio(o.el, year, p.g.position); mp.set([p.g.position.x, p.g.position.y, p.g.position.z], i * 3);
     const px = p.r / Math.max(1e-12, cam.position.distanceTo(p.g.position)) / fov * h / 2, k = Math.max(0, Math.min(1, (3 - px) / 2));
-    if (o.k === 'earth') { const rb = roundBloom.enabled, lk = Math.max(0, Math.min(1, rb ? (px - 3) / 14 : (px - 30) / 60)); E.halo.material.opacity = rb ? 0 : 0.55 * (1 - lk) * Math.max(0, Math.min(1, (px - 1) / 2)); /* (the round bloom: Earth's own lights back as they were, the painted halo off: "doesnt look as pretty", 2026-10-14) */ { const cw = 0.07 * px; beam.core.material.opacity = 0.9 * Math.max(0, Math.min(1, (cw - 1) / 1.5)); } /* (the beam's core thinner than a pixel drew as beads the bloom caught: the line alone carries it there) */ E.m.material.uniforms.lights.value = lk; jewel.mat.uniforms.k.value = lk; E.crown(lk, performance.now() / 1000); } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
+    if (o.k === 'earth') { const rb = roundBloom.enabled, lk = Math.max(0, Math.min(1, rb ? (px - 3) / 14 : (px - 30) / 60)); E.halo.material.opacity = rb ? 0 : 0.55 * (1 - lk) * Math.max(0, Math.min(1, (px - 1) / 2)); /* (the round bloom: Earth's own lights back as they were, the painted halo off: "doesnt look as pretty", 2026-10-14) */ { const cw = 0.07 * px; beam.core.material.opacity = 0.9 * Math.max(0, Math.min(1, (cw - 1) / 1.5)); } /* (the beam's core thinner than a pixel drew as beads the bloom caught: the line alone carries it there) */ E.m.material.uniforms.lights.value = lk; jewel.mat.uniforms.k.value = lk; E.orbit(lk, performance.now() / 1000); } /* a shrinking Earth's lights fade, or they pile into one bright pixel and the bloom draws it as a square (2026-10-07: "they booth become light squares") */ c.set(o.col).multiplyScalar(k); mc.set([c.r, c.g, c.b], i * 3);
     const pos = p.tail.geometry.attributes.position.array; for (let j = 0; j < TN; j++) { const back = TAIL_Y * j / (TN - 1); helio(o.el, year - back, tv).addScaledVector(HEAD, -V_SUN * back); pos.set([tv.x, tv.y, tv.z], j * 3); }
     p.tail.geometry.attributes.position.needsUpdate = true; p.tail.material.opacity = tailA; });
   MK.geometry.attributes.position.needsUpdate = true; MK.geometry.attributes.color.needsUpdate = true; sunTail.material.opacity = tailA; headLine.material.opacity = tailA;
@@ -273,7 +273,7 @@ function updatePlanets(year, tailA) {
   E.m.quaternion.setFromUnitVectors(new V3(0, 1, 0), EPOLE).multiply(new THREE.Quaternion().setFromAxisAngle(new V3(0, 1, 0), ((year - 7755) * 366.256 % 1) * Math.PI * 2)); // a sidereal day per turn, on its real axis
   E.eqRing.quaternion.copy(E.m.quaternion); // the orbital ring and its elevators turn with the ground they hang from
   jewel.mat.uniforms.sunL.value.copy(toS).applyQuaternion(jewel.g.quaternion.clone().invert()); jewel.mat.uniforms.t.value = performance.now() / 1000;
-  E.m.material.uniforms.sun.value.copy(toS); glassMat.uniforms.sun.value.copy(toS); glassMat.uniforms.center.value.copy(e);
+  E.m.material.uniforms.sun.value.copy(toS);
   beam.core.position.copy(a).add(b).multiplyScalar(0.5); beam.core.scale.set(RE * 0.035, len, RE * 0.035); beam.core.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize());
   beam.line.geometry.attributes.position.setXYZ(0, a.x, a.y, a.z); beam.line.geometry.attributes.position.setXYZ(1, b.x, b.y, b.z); beam.line.geometry.attributes.position.needsUpdate = true;
   E.rim.material.uniforms.sun.value.copy(dir).negate();
