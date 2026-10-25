@@ -41,7 +41,7 @@ function door(o, chromium) {
   if (o.channel === 'chrome' && !o.__fallback) { delete o.channel; if (!door.told) { door.told = true; console.error("(headless: the Chrome app takes the user's focus; this run uses Playwright's headless shell instead)"); } }
   delete o.__fallback;
   const args = (o.args || []).filter((x) => !/^--(no-)?mute-audio$/.test(x));
-  return { ...o, args: noDock([...args, ...(process.env.HEAR ? [] : ['--mute-audio'])]) };
+  return { ...o, args: noDock([...args, ...(process.env.HEAR ? [] : ['--mute-audio']), ...(process.env.CI ? ['--disable-audio-output'] : [])]) }; // (CI: a runner has no sound device, and Chromium's audio stream overflowed ("ASR: No room in socket buffer") until the browser closed, ~13 min into every run: CS-152)
 }
 
 // No Dock icon per run: on a Mac the headless shell's audio service, a process of its own, registers as a foreground app, and
@@ -72,7 +72,7 @@ export async function browserSlot() {
 
 // SLACK: hang guards (page loads, waits, a child's timeout) twice as long: with no queue, several sessions' browsers share the machine at
 // once, and a guard catches a hang, not a busy machine.
-export const SLACK = 2;
+export const SLACK = process.env.CI ? 4 : 2; // (a GitHub runner has no GPU: the co-op scripts' 240 s guards timed out, CS-152)
 
 // Playwright's own Chromium is a separate download (`npx playwright install chromium`, or bash dev/tools/setup.sh). Where it
 // was never downloaded (the Mac, 2026-10-05: every check failed at boot), use the Chrome that's installed instead. Only as a
