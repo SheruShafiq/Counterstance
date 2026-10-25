@@ -259,7 +259,7 @@ const PG = {
     const el = document.getElementById('pg-elite'); if (el) el.checked = this.elite;
     const al = document.getElementById('pg-alien'); if (al) al.checked = this.alien;
     const alive = Enemies.list.filter((q) => q.alive).length, st = document.getElementById('pg-state');
-    if (st) st.textContent = `${alive} up · no limit · T summons again`;
+    if (st) st.textContent = `${alive} up · no limit${Touch.on ? '' : ' · T summons again'}`;
   },
   // A quick setup to try the Flame Dance: 14 Weight (its range is 12-15) and three swordsmen to cut (B).
   kaguraReady() {

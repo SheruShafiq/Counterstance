@@ -73,7 +73,7 @@ const PV_WORDS = { // the rows you hear or that change how it runs: what they do
   's-tsize': 'The touch buttons\' size.', 's-topa': 'How solid the touch buttons are.', 's-tlook': 'How fast a drag turns the view on a phone.',
   's-dynres': 'Drops the resolution by itself when the frame rate falls.', 's-fpscap': 'Never draws more frames a second than this.',
   's-workers': 'The cloth and the bodies worked out on your processor\'s other cores.', 's-burn': 'Compiles every look at launch, so nothing hitches the first time it appears.',
-  's-bake': 'Sounds made once and kept, so a storm of shots doesn\'t choke the sound.', 's-perfhud': 'The frame rate and its timings in a corner (F3).', 's-ff': 'In co-op, your hits can hurt your partner.',
+  's-bake': 'Sounds made once and kept, so a storm of shots doesn\'t choke the sound.', 's-perfhud': 'The frame rate and its timings in a corner.', 's-ff': 'In co-op, your hits can hurt your partner.',
   's-tvee': 'Which phone controls Vee plays with.', 's-tclyde': 'Which phone controls Clyde plays with.', 's-tstick': 'The phone\'s stick: where your thumb lands, or where you put it.',
   's-ttrav': 'On a phone: walk into a wall and you climb it.', 's-tedit': 'Drag the touch buttons where your thumbs want them.',
 };

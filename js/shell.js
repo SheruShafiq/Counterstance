@@ -90,6 +90,32 @@ const UIShell = {
     #options .sk-bar, .st-h.big { display: none; } .st-list { max-height: calc(100dvh - 92px); } /* (the tabs say where you are: every line for the rows) */
   }
   @media (max-width: 700px), (max-height: 460px) { .sh-view { min-width: 0; } .sh-row { grid-template-columns: 18px auto 1fr; } .sh-row .s { display: none; } .sh-file { max-height: 52vh; font-size: 13px; } }
+  /* the menus on a phone, fitted (FB-688, CS-202, 2026-10-25, from the CS-119 session's measures: pause rows 32 px tall, Safari's tab bar
+     showing 5 of 8, Settings 16-22 px past the bottom, the summon flags 20 px, "^Z" and "F3" on a phone): every row a thumb's 44 px; each
+     window as tall as the screen at most, its list taking what's left and scrolling inside it (a fade at the bottom says there's more);
+     sideways, the commands in two columns so pause fits whole even with the tab bar; no path bar, no keys */
+  @media (max-height: 520px), (max-width: 760px) {
+    .overlay > .panel > .sk-bar { display: none; } .overlay:not(#title) > .panel.sh-on { padding-top: 8px; }
+    .overlay > .panel.sh-on { display: flex; flex-direction: column; max-height: 100%; overflow: hidden; } /* (the overlay's own box: its padding keeps the notch and the home bar clear) */
+    .overlay > .panel.sh-on > .sh-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+    .overlay .sh-view .sh-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+    .sh-list.more { -webkit-mask-image: linear-gradient(#000 calc(100% - 28px), transparent); mask-image: linear-gradient(#000 calc(100% - 28px), transparent); }
+    .sh-row { min-height: 44px; align-items: center; grid-template-columns: 18px minmax(0, 1fr); padding-block: 0; } .sh-row .d, .sh-row .s { display: none; }
+    .sh-row b { font-size: 15px; line-height: 1.25; } .sh-grp { padding-top: 6px; }
+    body.touch .sh-flags { gap: 6px; } body.touch .sh-flags .sh-x { min-height: 44px; min-width: 44px; display: inline-flex; align-items: center; justify-content: center; padding: 0 10px; box-shadow: inset 0 0 0 1px var(--sk-faint); border-radius: 3px; }
+    .overlay > .panel.sh-on:has(.st-body) { height: 100%; }
+    .sh-view .st-nav { padding-right: 32px; -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 32px), transparent); } /* (the sections run on past the edge: the fade says so, a swipe brings them) */
+    .sh-view .st-body, .sh-view .st-body.pv { flex: 1 1 auto; height: auto; min-height: 0; grid-template-rows: auto minmax(0, 1fr); } .sh-view .st-list { max-height: none; height: 100%; min-height: 0; }
+  }
+  /* any touch screen, a tablet too (1180x820: rows 21 px, "esc", "F2", "^Z" and "type to search" with no keyboard): thumbs' rows, no keys */
+  body.touch .overlay > .panel > .sk-bar, body.touch .sh-row .s, body.touch .st-q, body.touch .sh-view:has(.st-body) > .sh-hint { display: none; }
+  body.touch .overlay:not(#title) > .panel.sh-on { padding-top: 8px; display: flex; flex-direction: column; max-height: 100%; overflow: hidden; }
+  body.touch .overlay > .panel.sh-on > .sh-view { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; } body.touch .overlay .sh-view .sh-list { flex: 1 1 auto; min-height: 0; max-height: none; }
+  body.touch .sh-row { min-height: 44px; align-items: center; padding-block: 0; } body.touch .st-row { min-height: 44px; }
+  @media (max-height: 520px) and (min-width: 540px) { .sh-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 10px; align-content: start; } .sh-list > .sh-grp, .sh-list > .sh-dim { grid-column: 1 / -1; } }
+  @media (min-width: 761px) and (max-width: 960px) and (min-height: 521px) { .sh-view .st-body.pv { grid-template-columns: 228px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; } .sh-view .st-nav { grid-row: 1 / span 2; } .st-pv { grid-column: 2; grid-row: 2; padding: 10px 0 0 18px; } } /* (a tablet upright, 820 wide: beside the list the preview left the labels no width at all; under it, both fit) */
+  @media (max-width: 480px) { .st-row { grid-template-columns: minmax(0, 1fr); gap: 2px; } .st-l b { white-space: normal; } .st-c { justify-content: flex-start; } } /* (upright: the label cut to "Look se…" beside its control; the control goes under it) */
+  @media (max-width: 700px) { .sh-view .st-body.pv { grid-template-columns: minmax(0, 1fr); } .st-pv { display: none; } } /* (a narrow phone: the preview took 40% and cut the labels to "Tou…") */
   `,
   views: {}, cur: null,
   // every menu that's a tool now; the dev panels joined 2026-10-07 ("Redo the ones that aren't done yet"): the Playground and the town's
@@ -101,6 +127,7 @@ const UIShell = {
     for (const id of this.IDS) this.ensure(id);
     const bb = document.getElementById('binds-body'); if (bb) new MutationObserver(() => { if (this.cur === 'options' && this.file === 'keys') this.render(); }).observe(bb, { childList: true, subtree: true, characterData: true, attributes: true });
   },
+  untyped: (t) => typeof Touch !== 'undefined' && Touch.on ? String(t).replace(/\s*\([^()]*\b(?:F\d{1,2}|Esc|Tab)\b[^()]*\)/g, '').replace(/[^.]*\bF\d{1,2}\b[^.]*\.\s*/g, '').trim() : t, // a key's name on a phone, with nothing to press it on (FB-688)
   esc: (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
   snake: (t) => String(t).trim().toLowerCase().replace(/[·&/]+/g, ' ').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, ''),
   opened(id) { this.ensure(id); this.cur = this.views[id] ? id : null; if (!this.cur) return; const v = this.views[id]; v.sel = 0; v.q = ''; if (id === 'options') { this.file = 'settings'; Menu.tab('settings'); } this.render(); }, // (Settings first, always: the user, 2026-10-12: "why would I ever rebind my keys so often that it needs to be the default..?")
@@ -138,7 +165,7 @@ const UIShell = {
     v.el.querySelectorAll('[data-f]').forEach((f) => { f.onclick = (e) => { e.stopPropagation(); const inp = document.getElementById(f.dataset.f); if (inp) this.nudge(inp, +(f.dataset.n || 1)); this.palette(v); }; });
     this.clicks(v, () => this.run(v));
     v.el.querySelector('.sh-in').onclick = (e) => e.stopPropagation();
-    const list = v.el.querySelector('.sh-list'); if (list) { list.scrollTop = v.scroll || 0; list.onscroll = () => { v.scroll = list.scrollTop; }; const on = list.querySelector('.sh-row.on'); if (on && v.keyed) { on.scrollIntoView({ block: 'nearest' }); v.keyed = false; v.scroll = list.scrollTop; } }
+    const list = v.el.querySelector('.sh-list'); if (list) { list.scrollTop = v.scroll || 0; const more = () => list.classList.toggle('more', list.scrollTop + list.clientHeight < list.scrollHeight - 2); list.onscroll = () => { v.scroll = list.scrollTop; more(); }; requestAnimationFrame(more); const on = list.querySelector('.sh-row.on'); if (on && v.keyed) { on.scrollIntoView({ block: 'nearest' }); v.keyed = false; v.scroll = list.scrollTop; } }
   },
   // rows answer the mouse as well as the keys (2026-10-07: "they should also still be clickable"): a hover moves the highlight in place
   // (re-rendering under the pointer split a click's press and release across two rows, so it never counted), a click runs it
@@ -153,7 +180,7 @@ const UIShell = {
       for (const el of document.querySelectorAll(file === 'tune' ? '#tune-rows > *' : '#pane-settings .opt-scroll > *')) {
         if (el.matches('.sgrp')) { sec(el.textContent.trim()); continue; }
         if (!el.matches('.set') || el.hidden) continue; const inp = el.querySelector('input, select'); if (!inp) continue;
-        add({ label: ((el.querySelector('label') || {}).textContent || '').trim(), desc: ((el.querySelector('.d') || {}).textContent || '').trim(), kind: inp.type === 'checkbox' ? 'switch' : inp.tagName === 'SELECT' ? 'select' : 'range', inp, out: el.querySelector('output') });
+        add({ label: ((el.querySelector('label') || {}).textContent || '').trim(), desc: this.untyped(((el.querySelector('.d') || {}).textContent || '').trim()), kind: inp.type === 'checkbox' ? 'switch' : inp.tagName === 'SELECT' ? 'select' : 'range', inp, out: el.querySelector('output') });
       }
       if (file === 'tune') add({ label: 'Reset to defaults', desc: 'Every number back to where it started.', kind: 'act', btn: 'tune-reset' });
     } else if (file === 'try') {

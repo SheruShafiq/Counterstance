@@ -4,6 +4,12 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The menus on the phone (2026-10-25; CS-119, CS-202, FB-688)
+
+On the iPhone in Safari, with the tab bar showing: pause, then Settings, sideways and upright (Play upright). Every line big enough for a thumb?
+Can you reach all of pause without scrolling sideways (it sits in two columns), and the last row of a Settings section? Upright, each
+setting's control sits under its name. No keyboard keys mentioned anywhere. And in the Playground, Summon's count, elite and alien as buttons.
+
 ## Your iPhone's frame number (2026-10-25; CS-139)
 
 On the phone (the live site or localhost): play an Arcade fight to wave 5, **F3** (Settings → HUD → Performance readout), let it run 30 s, then **tap the readout** and paste anywhere (Notes, Messages): that is the report (build, Graphics preset, fps, p50 / p95 / p99). Send it back; I file it in dev/perf. On a Mac, F4 does the same. Measured so far: the iPhone 15 Pro simulator and the Mac, , the digest's "frames" lines.
