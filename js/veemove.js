@@ -74,7 +74,7 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   // the arm sweeping wide, a whole turn in the middle (def.spin), the last one a falling backhand. Still five cuts at a knife's reach (§1)
   const rc = (o) => kn(Object.assign({ hdP: 8, bR: 90, rL: 0.3, aL: -96, yL: -0.3, grip: 0, fRx: 0.15, fRz: 0.28, fLx: -0.16, fLz: -0.24 }, o));
   A.vKnife = clip(0.8, [
-    K(0.06, rc({ hy: -0.18, hz: 0.02, lean: 12, yaw: 34, cYaw: 24, rR: 0.3, aR: -52, yR: -0.24, bY: 150, bP: -55 }), 'outQuad'), // coiled to her left, the knife back along her forearm
+    K(0.08, rc({ hy: -0.18, hz: 0.02, lean: 12, yaw: 34, cYaw: 24, rR: 0.3, aR: -52, yR: -0.24, bY: 150, bP: -55 }), 'outQuad'), // coiled to her left, the knife back along her forearm (0.08 s, was 0.06: the coil slower than the cut, CS-207)
     K(0.12, rc({ hy: -0.22, hz: 0.12, lean: 16, yaw: -30, cYaw: -26, rR: 0.4, aR: 68, yR: -0.2, bY: 210, bP: -50, fRz: 0.36, fLz: -0.28 }), 'snap', 1), // 1 the hips round, the backhand sweeps left to right
     K(0.18, rc({ hy: -0.22, hz: 0.14, lean: 16, yaw: -36, cYaw: -30, rR: 0.4, aR: 104, yR: -0.28, bY: 230, bP: -55, fRz: 0.36, fLz: -0.28 }), 'linear'),
     K(0.24, rc({ hy: -0.2, hz: 0.22, lean: 14, yaw: 30, cYaw: 26, rR: 0.4, aR: -28, yR: 0.0, bY: 120, bP: -35, fRz: 0.26, fLz: -0.34 }), 'snap', 1), // 2 back the other way, rising
@@ -85,9 +85,11 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
     K(0.8, A.STANCE, 'inOutSine', 0.5),
   ]);
   // the thrust, grown: the same body as the string's thrust (A.thrust), the blade lengthening through the strike, back as she recovers
-  const grow = (c, ks) => ({ ...c, keys: c.keys.map((k, i) => ({ ...k, p: ks[i] > 1.2 ? P({ bK: ks[i], rR: Math.min(k.p.rR, 0.5), fLz: Math.max(k.p.fLz, -0.4), hz: Math.min(k.p.hz || 0, 0.3) }, k.p) : P({ bK: ks[i] }, k.p) })) }); // (grown, the blade reaches: the arm and the lunge needn't over-reach)
-  A.vThrustLong = grow(A.thrust, [1.05, 1.85, 1.8, 1]);
-  A.vWheelLong = { ...grow(A.wheel, [1.15, 1.7, 1.7, 1]), dur: 0.62, keys: grow(A.wheel, [1.15, 1.7, 1.7, 1]).keys.map((k, i, a) => i === a.length - 1 ? { ...k, t: 0.62 } : k) };
+  // the blade's length by each key's part in the cut, never its place in the list (a contact key added at the blade's fastest frame read the
+  // list one short and drew NaN, CS-207 2026-10-25): L.wind before the contact, L.strike at it, L.follow after, L.rest at the last key
+  const grow = (c, L) => { const sT = strikeT(c), n = c.keys.length; return { ...c, keys: c.keys.map((k, i) => { const b = i === n - 1 ? L.rest : k.t < sT - 1e-6 ? L.wind : k.t < sT + 1e-6 ? L.strike : L.follow; return { ...k, p: b > 1.2 ? P({ bK: b, rR: Math.min(k.p.rR, 0.5), fLz: Math.max(k.p.fLz, -0.4), hz: Math.min(k.p.hz || 0, 0.3) }, k.p) : P({ bK: b }, k.p) }; }) }; }; // (grown, the blade reaches: the arm and the lunge needn't over-reach)
+  A.vThrustLong = grow(A.thrust, { wind: 1.05, strike: 1.85, follow: 1.8, rest: 1 });
+  A.vWheelLong = { ...grow(A.wheel, { wind: 1.15, strike: 1.7, follow: 1.7, rest: 1 }), dur: 0.62, keys: grow(A.wheel, { wind: 1.15, strike: 1.7, follow: 1.7, rest: 1 }).keys.map((k, i, a) => i === a.length - 1 ? { ...k, t: 0.62 } : k) };
   A.vWheelLong.spin = true; // (the lint: a full turn of the blade is meant)
   ATTACKS.sFl = { snd: 'knifeCut', clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.9, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 };
   ATTACKS.s3L = { ...ATTACKS.s3, clip: 'vThrustLong', range: 5.6, half: 18 };
@@ -96,7 +98,8 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   // press: both hands up over her head, then down, the blade growing to nearly twice its length, through any guard. It ends the string
   A.vPause = clip(0.85, [
     K(0.14, PD({ hy: 0, hz: -0.05, lean: -6, yaw: -10, cYaw: -8, hdP: -6, rR: 0.12, aR: 10, yR: 0.36, bY: 180, bP: 40, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.2, fLx: -0.14, fLz: -0.2, tR: 0.3, tL: 0.3, bK: 1 }), 'outQuad'), // up on her toes, the blade back over her head
-    K(0.24, PD({ hy: -0.34, hz: 0.26, lean: 30, yaw: 4, cYaw: 2, hdP: 14, rR: 0.42, aR: 2, yR: -0.34, bY: 0, bP: -42, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.5, fLx: -0.16, fLz: -0.38, bK: 1.8 }), 'snap', 1), // down: the blade out to its length
+    K(0.217, PD({ hy: -0.29, hz: 0.22, yaw: 2, lean: 24, hdP: 10, rR: 0.36, aR: 3, yR: -0.19, bP: 25, aL: 0, yL: 0, grip: 1, fRz: 0.46, fLx: -0.16, fLz: -0.36, bK: 1.6 }), 'snap', 1), // the contact: coming down at its fastest, the blade growing (CS-207)
+    K(0.24, PD({ hy: -0.34, hz: 0.26, lean: 30, yaw: 4, cYaw: 2, hdP: 14, rR: 0.42, aR: 2, yR: -0.34, bY: 0, bP: -42, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.5, fLx: -0.16, fLz: -0.38, bK: 1.8 }), 'outQuad'), // down: the blade out to its length
     K(0.55, PD({ hy: -0.35, hz: 0.27, lean: 31, yaw: 4, cYaw: 2, hdP: 16, rR: 0.42, aR: 2, yR: -0.36, bY: 0, bP: -46, bR: 0, rL: 0.3, aL: 0, yL: 0, grip: 1, fRx: 0.14, fRz: 0.5, fLx: -0.16, fLz: -0.38, bK: 1.8 }), 'linear'), // held: zanshin
     K(0.85, A.STANCE, 'inOutSine', 0.5),
   ]);
@@ -107,7 +110,8 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   // breaker). It takes the dash cut's and the sprint lunge's place (the consolidation: one press at speed, one answer)
   A.vImpale = clip(0.66, [
     K(0.08, PD({ hy: -0.24, hz: -0.1, lean: 16, yaw: -50, cYaw: -30, hdP: 6, hdY: 40, rR: 0.24, aR: 96, yR: -0.38, bY: 4, bP: 0, bR: 90, rL: 0.3, aL: 60, yL: -0.4, grip: 1, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.3, bK: 1 }), 'outQuad'), // coiled, the hilt back at her right hip in both hands
-    K(0.13, PD({ hy: -0.3, hz: 0.34, lean: 32, yaw: 12, cYaw: 8, hdP: 10, hdY: -8, rR: 0.47, aR: 4, yR: -0.16, bY: 0, bP: -2, bR: 90, rL: 0.3, aL: 0, yL: -0.2, grip: 1, fRx: 0.14, fRz: 0.58, fLx: -0.16, fLz: -0.42, bK: 1.55 }), 'snap', 1), // in: arms long, the blade flat and out to its length
+    K(0.113, PD({ hy: -0.29, hz: 0.22, yaw: -5, lean: 27, cYaw: -5, hdP: 8, hdY: 11, rR: 0.29, aR: 23, yR: -0.25, bY: 3, bP: -1, bR: 90, rL: 0.26, aL: 23, yL: -0.28, grip: 1, fRx: 0.15, fRz: 0.51, fLx: -0.16, fLz: -0.39, bK: 1.28 }), 'snap', 1), // the contact: driving in at its fastest (CS-207)
+    K(0.13, PD({ hy: -0.3, hz: 0.34, lean: 32, yaw: 12, cYaw: 8, hdP: 10, hdY: -8, rR: 0.47, aR: 4, yR: -0.16, bY: 0, bP: -2, bR: 90, rL: 0.3, aL: 0, yL: -0.2, grip: 1, fRx: 0.14, fRz: 0.58, fLx: -0.16, fLz: -0.42, bK: 1.55 }), 'outQuad', 0.5), // in: arms long, the blade flat and out to its length
     K(0.42, PD({ hy: -0.32, hz: 0.36, lean: 34, yaw: 10, cYaw: 6, hdP: 10, hdY: -6, rR: 0.46, aR: 4, yR: -0.18, bY: 0, bP: -3, bR: 90, rL: 0.3, aL: 0, yL: -0.22, grip: 1, fRx: 0.14, fRz: 0.6, fLx: -0.16, fLz: -0.43, bK: 1.6 }), 'linear'), // driving through it
     K(0.66, A.STANCE, 'inOutSine', 0.5),
   ]);
@@ -116,9 +120,9 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   // split over her head long, the send-off a long thrust; each cut a step round the target (VeeMove.orbit)
   const tuck = (c) => ({ ...c, keys: c.keys.map((k) => ({ ...k, p: P({ fRy: 0.32, fLy: 0.24, fRz: 0.12, fLz: -0.1, hy: Math.max(k.p.hy, -0.06) }, k.p) })) });
   A.vAirKnife = tuck(A.vKnife);
-  A.vAirSplit = grow(A.airSplit, A.airSplit.keys.map((k, i) => i === 0 ? 1.1 : i === A.airSplit.keys.length - 1 ? 1 : 1.6));
+  A.vAirSplit = grow(A.airSplit, { wind: 1.1, strike: 1.6, follow: 1.6, rest: 1 });
   A.vAirSplit.keys.forEach((k) => { k.p = P({ rR: Math.min(k.p.rR, 0.3), rL: Math.min(k.p.rL, 0.3), yR: clamp(k.p.yR, -0.36, 0.3), yL: clamp(k.p.yL, -0.36, 0.3) }, k.p); }); // (over her head, two hands: kept inside her reach)
-  A.vAirSend = grow(A.airSend, A.airSend.keys.map((k, i) => i === 0 ? 1.05 : i === A.airSend.keys.length - 1 ? 1 : 1.8));
+  A.vAirSend = grow(A.airSend, { wind: 1.05, strike: 1.8, follow: 1.8, rest: 1 });
   A.vAirSend.keys.forEach((k) => { k.p = P({ fLz: Math.max(k.p.fLz, -0.24), fLy: Math.max(k.p.fLy || 0, 0.1) }, k.p); });
   VAIR.air2 = { ...ATTACKS.air2, clip: 'vAirKnife', range: 1.9, half: 90, dmg: 4, rehits: [0.15, 0.21, 0.27, 0.33], active: [0.08, 0.37], cancel: 0.4, spin: undefined, stop: 0.02 };
   VAIR.air3 = { ...ATTACKS.air3, clip: 'vAirSplit', range: 3.6 };

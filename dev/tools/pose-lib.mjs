@@ -4,9 +4,14 @@
 // (docs/archive/AUDIT_2026-10-05.md §1 B). This solves clips with the game's own rig (rig-node.mjs) on the body that really plays them
 // and reports them in words and numbers: the pose in body terms, the motion in 60 fps frames, and the craft checks.
 // Used by pose-read.mjs (text) and pose-sheet.mjs (the x-ray picture).
-import { loadRig } from './rig-node.mjs';
+import fs from 'node:fs';
+import path from 'node:path';
+import { loadRig, ROOT } from './rig-node.mjs';
 
 export const R = loadRig({ heroes: true });
+// Vee's held wind-up in play (player.windWarp, CS-238): up to the key before the strike her clip runs at this pace, so the eye sees the
+// wind-up's tip that much slower than the clip alone moves it. Read from player.js so the tool measures what the user sees (HQ, 2026-10-25)
+export const WIND_WARP = +((fs.readFileSync(path.join(ROOT, 'js', 'player.js'), 'utf8').match(/an\.clipT < w\.ext - 1e-4 \? ([\d.]+) :/) || [])[1] || 1);
 const { V3 } = R;
 export const deg = (r) => Math.round(r * 180 / Math.PI);
 // the root's frame at yaw 0: forward +z, the body's right -x, up +y  →  { r, f, u } in metres
@@ -94,8 +99,9 @@ export function analyse(info, F = sample(info)) {
   });
   if (contact !== null) {
     const strike = segs.find((s) => Math.abs(s.z - contact) < 1e-6), ant = segs.filter((s) => s.z < contact - 1e-6);
-    const tA = ant.reduce((x, s) => x + s.z - s.a, 0), tS = strike ? strike.z - strike.a : 0, tR = c.dur - contact, pkA = Math.max(0, ...ant.map((s) => s.pk));
-    checks.push({ rule: 'timing', ok: true, text: `frames @60: wind-up ${(tA * 60).toFixed(1)} · strike ${(tS * 60).toFixed(1)} · after ${(tR * 60).toFixed(1)} (${(tA / Math.max(1e-3, tS)).toFixed(1)} : 1 : ${(tR / Math.max(1e-3, tS)).toFixed(1)})` });
+    // (on Vee's body the wind-up plays at WIND_WARP in the game: its frames longer, its tip slower, as the user sees it)
+    const warp = info.bk === 'vee' ? WIND_WARP : 1, tA = ant.reduce((x, s) => x + s.z - s.a, 0) / warp, tS = strike ? strike.z - strike.a : 0, tR = c.dur - contact, pkA = Math.max(0, ...ant.map((s) => s.pk)) * warp;
+    checks.push({ rule: 'timing', ok: true, text: `frames @60: wind-up ${(tA * 60).toFixed(1)}${warp < 1 ? ' (in play, her wind-up at ' + Math.round(warp * 100) + '%)' : ''} · strike ${(tS * 60).toFixed(1)} · after ${(tR * 60).toFixed(1)} (${(tA / Math.max(1e-3, tS)).toFixed(1)} : 1 : ${(tR / Math.max(1e-3, tS)).toFixed(1)})` });
     if (strike) {
       checks.push({ rule: 'windup', ok: pkA <= strike.pk * 0.8, text: pkA <= strike.pk * 0.8 ? `the wind-up (${pkA.toFixed(0)} m/s) is slower than the cut (${strike.pk.toFixed(0)} m/s)` : `the wind-up moves the tip at ${pkA.toFixed(0)} m/s, ${pkA > strike.pk ? 'FASTER than' : 'nearly as fast as'} the cut (${strike.pk.toFixed(0)} m/s): no held anticipation for the eye` });
       const jC = F.findIndex((f) => f.t >= contact - 1e-6), atC = speed[jC] || 0, lead = Math.round((contact - strike.pkT) * 1000);

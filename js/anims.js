@@ -100,14 +100,16 @@ A.airSlash = clip(0.36, [
 // 3 THE THRUST: chambered at the right hip, point forward; then everything in a line behind it.
 A.thrust = clip(0.5, [
   K(0.07, PD({ hy: -0.14, hz: -0.08, lean: 2, yaw: -40, cYaw: -24, hdP: 4, hdY: 30, rR: 0.2, aR: 70, yR: -0.3, bY: 0, bP: 4, rL: 0.3, aL: -40, yL: -0.3, grip: 0.4, fRx: 0.14, fRz: 0.26, fLx: -0.16, fLz: -0.26, sq: 1.04 }), 'outQuad'),
-  K(0.13, PD({ hy: -0.26, hz: 0.4, lean: 30, yaw: 10, cYaw: 12, hdP: 8, hdY: -6, rR: 0.74, aR: 4, yR: -0.1, bY: 0, bP: 0, rL: 0.3, aL: -120, yL: -0.3, grip: 0, fRx: 0.14, fRz: 0.64, fLx: -0.16, fLz: -0.48, sq: 0.94 }), 'snap', 1),
+  K(0.108, PD({ hy: -0.23, hz: 0.25, yaw: -6, lean: 21, cYaw: -2, hdP: 6, hdY: 10, rR: 0.45, aR: 15, yR: -0.19, bP: 3, rL: 0.23, aL: -86, yL: -0.3, grip: 0.15, fRz: 0.53, fLx: -0.16, fLz: -0.42, sq: 0.97 }), 'snap', 1), // the contact: the point at its fastest, driving on (CS-207)
+  K(0.13, PD({ hy: -0.26, hz: 0.4, lean: 30, yaw: 10, cYaw: 12, hdP: 8, hdY: -6, rR: 0.74, aR: 4, yR: -0.1, bY: 0, bP: 0, rL: 0.3, aL: -120, yL: -0.3, grip: 0, fRx: 0.14, fRz: 0.64, fLx: -0.16, fLz: -0.48, sq: 0.94 }), 'outQuad'),
   K(0.3, PD({ hy: -0.27, hz: 0.38, lean: 28, yaw: 8, cYaw: 10, hdP: 8, rR: 0.7, aR: 6, yR: -0.14, bY: 0, bP: -4, rL: 0.3, aL: -110, yL: -0.32, grip: 0, fRx: 0.14, fRz: 0.62, fLx: -0.16, fLz: -0.46 }), 'outBackSoft'),
   K(0.5, A.STANCE, 'inOutSine', 0.5),
 ]);
 // 4 THE WHEEL: wound up, then the arm flung out and the whole body turns once (the turn is the entity's yaw, player.js)
 A.wheel = clip(0.56, [
   K(0.06, PD({ hy: -0.16, lean: 10, yaw: -60, cYaw: -40, hdP: 4, hdY: 40, rR: 0.34, aR: 110, yR: -0.2, bY: 150, bP: 6, bR: 80, rL: 0.26, aL: -20, yL: -0.3, grip: 0, fRx: 0.18, fRz: 0.2, fLx: -0.18, fLz: -0.2, sq: 1.04 }), 'outQuad'),
-  K(0.12, PD({ hy: -0.24, lean: 16, yaw: 0, cYaw: 10, hdP: 6, rR: 0.66, aR: 40, yR: -0.16, bY: 64, bP: 2, bR: 80, rL: 0.3, aL: -70, yL: -0.3, grip: 0, fRx: 0.22, fRz: 0.26, fLx: -0.22, fLz: -0.26, sq: 0.95 }), 'snap', 1),
+  K(0.108, PD({ hy: -0.23, yaw: -7, lean: 15, cYaw: 3, hdP: 6, hdY: 6, rR: 0.57, aR: 45, yR: -0.17, bY: 89, bP: 3, bR: 80, rL: 0.28, aL: -64, yL: -0.3, fRx: 0.22, fRz: 0.25, fLx: -0.22, fLz: -0.26, sq: 0.96 }), 'snap', 1), // the contact: the arm flung out at its fastest (CS-207)
+  K(0.12, PD({ hy: -0.24, lean: 16, yaw: 0, cYaw: 10, hdP: 6, rR: 0.66, aR: 40, yR: -0.16, bY: 64, bP: 2, bR: 80, rL: 0.3, aL: -70, yL: -0.3, grip: 0, fRx: 0.22, fRz: 0.26, fLx: -0.22, fLz: -0.26, sq: 0.95 }), 'outQuad', 0.5),
   K(0.3, PD({ hy: -0.24, lean: 16, yaw: 4, cYaw: 12, hdP: 6, rR: 0.66, aR: 40, yR: -0.18, bY: 64, bP: 0, bR: 80, rL: 0.3, aL: -70, yL: -0.3, grip: 0, fRx: 0.22, fRz: 0.26, fLx: -0.22, fLz: -0.26 }), 'linear'),
   K(0.56, A.STANCE, 'inOutSine', 0.5),
 ]);
