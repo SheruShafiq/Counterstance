@@ -197,7 +197,9 @@ const Destruct = {
     else this.line(a[0],a[2],b[0],b[2],a[1],r,force);
     for(const p of Breakables.list)if(p.alive&&matches(p.box))Breakables.damage(p,force,[p.x-a[0],p.z-a[2]],force>3);
     if(s.ground){
-      if(s.kind==='point'){if(!TownStructure.active)this.crater(...a,r);else this.marks.add(a[0],World.groundAt(a[0],a[2],a[1]+1),a[2],0,1,0,r*2,r*2,2,null,0,.6,true);}
+      if(Impact.on){const E=force*force*force,dir=[dx||0,dz||1];if(s.kind==='point'){if(!TownStructure.active)this.crater(...a,r);Impact.hit(E,'disc',a,dir,{L:r*.8});}else if(s.kind==='cone')Impact.hit(E,'cone',a,dir,{L:reach,ang:angle,W:r*.3});else Impact.hit(E,'line',[(a[0]+b[0])/2,Math.max(a[1],b[1]),(a[2]+b[2])/2],dir,{L:Math.max(.3,Math.hypot(dx,dz)/2),W:r*.3});} // the blow's own shape, one mark (CS-239)
+      if(Impact.on){if(s.kind!=='point'&&s.kind!=='cone'){const len=Math.hypot(dx,dz)||1,N=Math.min(32,Math.ceil(len/2));for(let i=0;i<N;i++)for(const sign of [-1,1]){const t=(i+.5)/N,x=a[0]+dx*t-dz/len*r*sign,z=a[2]+dz*t+dx/len*r*sign,y=World.groundAt(x,z,a[1]+1);Breakables.spawnChunk(x,y+.12,z,-dz/len*sign*3,rand(1,3),dx/len*sign*3,rand(.3,.7),.18,rand(.2,.5),'#827a70');}}}
+      else if(s.kind==='point'){if(!TownStructure.active)this.crater(...a,r);else this.marks.add(a[0],World.groundAt(a[0],a[2],a[1]+1),a[2],0,1,0,r*2,r*2,2,null,0,.6,true);}
       else if(s.kind==='cone'){const yaw=Math.atan2(dx,dz);for(let i=0;i<7;i++){const an=yaw-angle+2*angle*i/6;this.marks.trail(a[0],a[2],a[0]+Math.sin(an)*reach,a[2]+Math.cos(an)*reach,a[1],r*.45,true);}}
       else {
         this.marks.trail(a[0],a[2],b[0],b[2],Math.max(a[1],b[1]),r,true);
@@ -224,7 +226,7 @@ const Destruct = {
   },
   // a cut through walls along a line (level 3's beam, the Thunderclap's flashes)
   line(x1, z1, x2, z2, y, width, force, send = true) {
-    if (TownStructure.active) {const changed=TownStructure.line(x1,z1,x2,z2,y,width,force,send);if(!Net.guest_)this.marks.trail(x1,z1,x2,z2,y,width,send);return changed;}
+    if (TownStructure.active) {const changed=TownStructure.line(x1,z1,x2,z2,y,width,force,send);if(!Net.guest_&&!Impact.on)this.marks.trail(x1,z1,x2,z2,y,width,send);return changed;}
     const L = Math.hypot(x2 - x1, z2 - z1), n = Math.max(1, Math.ceil(L / (width * 0.8)));
     let any = false; for (let i = 0; i <= n; i++) { const u = i / n; if (this.hit(lerp(x1, x2, u), y, lerp(z1, z2, u), width, force, false)) any = true; }
     if (send && any) Net.send('ev', { t: 'dsl', a: [r3(x1), r3(z1), r3(x2), r3(z2)], y: r3(y), w: r3(width), f: r3(force) });
@@ -280,12 +282,12 @@ const Destruct = {
   },
   // ── craters ──
   crater(x, y, z, R, send = true) {
-    if (TownStructure.active) {const changed=TownStructure.hit(x,y-.25,z,R,7,send);if(changed&&!Net.guest_&&Settings.get('breakables'))this.marks.add(x,World.groundAt(x,z,y+1),z,0,1,0,R*2,R*2,2,null,0,.6,send);return changed;}
+    if (TownStructure.active) {const changed=TownStructure.hit(x,y-.25,z,R,7,send);if(changed&&!Net.guest_&&Settings.get('breakables')&&!Impact.on)this.marks.add(x,World.groundAt(x,z,y+1),z,0,1,0,R*2,R*2,2,null,0,.6,send);return changed;}
     if (!Settings.get('breakables') || R < 0.8) return;
     const gy = World.groundAt(x, z, y + 1), Y = Number.isFinite(gy) ? gy : y, meshes = [];
     // the bowl: dark, darkest in the middle, fading at the rim (a disc just above the roof)
     const tex = this.bowlTex || (this.bowlTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 4, 64, 64, 64); gr.addColorStop(0, 'rgba(0,0,0,0.97)'); gr.addColorStop(0.55, 'rgba(6,3,6,0.9)'); gr.addColorStop(0.85, 'rgba(20,12,18,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c); })());
-    const bowl = new THREE.Mesh(new THREE.CircleGeometry(R * 1.15, 40), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); bowl.rotation.x = -Math.PI / 2; bowl.position.set(x, Y + 0.025, z); bowl.renderOrder = 1; World.G.add(bowl); meshes.push(bowl);
+    const bowl = Impact.on ? null : new THREE.Mesh(new THREE.CircleGeometry(R * 1.15, 40), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false })); if (bowl) { bowl.rotation.x = -Math.PI / 2; bowl.position.set(x, Y + 0.025, z); bowl.renderOrder = 1; World.G.add(bowl); meshes.push(bowl); } // (localhost: the scar is the impact system's, its caller's Impact.hit: CS-239)
     // the rim: slabs of roof torn up and leaning outward, all the way round (rubble that's already at rest)
     const n = Math.round(10 + R * 7);
     for (let i = 0; i < n; i++) { const a = i / n * TAU + rand(-0.12, 0.12), rr = R * rand(0.75, 1.05), s = rand(0.3, 0.6) * Math.min(3.2, 0.6 + R * 0.32);
@@ -293,7 +295,7 @@ const Destruct = {
     // and some thrown far, still coming down
     for (let i = 0; i < Math.round(R * 4); i++) { const a = rand(0, TAU), sp = rand(5, 9 + R); Breakables.spawnChunk(x + Math.cos(a) * R * 0.5, Y + 0.3, z + Math.sin(a) * R * 0.5, Math.cos(a) * sp, rand(5, 11), Math.sin(a) * sp, rand(0.15, 0.4), rand(0.08, 0.2), rand(0.15, 0.35), pick(['#2c2232', '#3a2a36'])); }
     Decals.add(x, z, Y, { kind: 'scorch', size: R * 2.6, color: '#040204', alpha: 0.95, heat: 0.45, cool: 0.12, life: 3600 }); // a scorch that cools slowly and never really goes
-    Player.groundCracks(x, Y, z, Math.round(8 + R * 2), R * 2.2, { color: '#ffb070', width: 0.05 + R * 0.01, life: 40 });
+    if (!Impact.on) Player.groundCracks(x, Y, z, Math.round(8 + R * 2), R * 2.2, { color: '#ffb070', width: 0.05 + R * 0.01, life: 40 });
     for (let i = 0; i < Math.round(R * 6); i++) FX.ember(x + rand(-R, R) * 0.6, Y + 0.1, z + rand(-R, R) * 0.6, { vy: rand(0.4, 1.5), life: rand(2, 5), color: pick(['#ff8a2a', '#ff5a2a', '#ffb070']) });
     this.craters.push({ x, y: Y, z, R, meshes });
     if (send) Net.send('ev', { t: 'crt', x: r3(x), y: r3(Y), z: r3(z), R: r3(R) });

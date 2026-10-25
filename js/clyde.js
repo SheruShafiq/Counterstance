@@ -335,7 +335,7 @@ const Gun = {
     if (!silent) { const h = left ? P.J.haL : P.J.haR, rt = Cam.right(_gV); FX.shard(h.x, h.y + 0.05, h.z, rt.x * (left ? -2 : 2) + rand(-0.5, 0.5), rand(2, 3.5), rt.z * (left ? -2 : 2) + rand(-0.5, 0.5), { size: 0.025, color: '#c8a050', life: 1.4, grav: 18 }); } // the brass
     if (end === wallT && wh) { // it hit the world: sparks, a chip, a mark; heavy rounds take the wall with them
       FX.spark(ex, ey, ez, -dx * 3, 2, -dz * 3, { color: '#ffd9a0', life: 0.15 }); FX.chips(ex, ey, ez, { dir: [-dx, 0.3, -dz], n: breaker || form !== 'pistol' ? 4 : 2, speed: [2, 6], size: [0.02, 0.05] });
-      Decals.add(ex, ez, ey, { kind: 'splat', size: breaker ? 0.35 : 0.15, color: '#050405', alpha: 0.8, life: 120 });
+      if (Impact.on && ey - World.groundAt(ex, ez, ey + 0.1) < 0.08) Impact.hit(breaker ? 6 : form === 'pistol' ? 0.8 : 2, 'point', [ex, ey, ez], [dx, dz]); else Decals.add(ex, ez, ey, { kind: 'splat', size: breaker ? 0.35 : 0.15, color: '#050405', alpha: 0.8, life: 120 }); // (a round in the ground: the impact system's pock, localhost: CS-239)
       if (TownStructure.active) TownStructure.hit(ex, ey, ez, wall ? wall * 0.5 : breaker ? 0.8 : 0.22, wall || (breaker ? 3 : 1.2));
       else if (wall) Destruct.hit(ex - dx * 0.2, ey, ez - dz * 0.2, wall * 0.5, wall);
       if (!silent) Sound.say('shotWall', { pan: panOf(ex, ez) });
@@ -397,7 +397,7 @@ const Gun = {
     const len = rung ? 36 : 70, W = rung ? 0.4 + k * 0.8 : 1.2 + k * 1.6, dmg = rung ? this.stat(G, 'dmg') * (0.5 + k) : G.formDmg * (0.22 + 0.2 * k), big = !rung || k > 0.95;
     const ex = m[0] + dx * len, ez = m[2] + dz * len;
     for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn') continue; if (segDist2D(m[0], m[2], ex, ez, e.x, e.z) < W + e.r && Math.abs(e.y + 1 - m[1]) < 3) { const v = rung ? 3 + 5 * k : 10; e.takeHit({ dmg, dir: [dx, dz], power: rung ? 1.6 + k : 3, kind: rung ? 'shot' : 'release', launch: rung ? 2 + 4 * k : 8, breakGuard: true, throw: P.heavy ? [dx * (v + 6), 4 + 4 * k, dz * (v + 6)] : undefined }); if (e.alive && !P.heavy) { e.vx += dx * v; e.vz += dz * v; } } }
-    Destruct.line(m[0], m[2], ex, ez, m[1], W, rung ? 2 + 4 * k : 10);
+    Destruct.line(m[0], m[2], ex, ez, m[1], W, rung ? 2 + 4 * k : 10); Impact.hit(rung ? 4 + 30 * k : 400, 'line', [(m[0] + ex) / 2, m[1], (m[2] + ez) / 2], [dx, dz], { L: len / 2, W: W * (rung ? 0.25 : 0.4) }); // (its path burnt into the ground under it: CS-239)
     if (!rung) for (let d = 8; d < len; d += 12) { const px = m[0] + dx * d, pz = m[2] + dz * d, gy = World.groundAt(px, pz, m[1] + 2); if (Number.isFinite(gy) && m[1] - gy < 2.5) Destruct.crater(px, gy, pz, 1.2 + k); }
     for (const b of Breakables.list) if (b.alive && segDist2D(m[0], m[2], ex, ez, b.x, b.z) < W + b.r) Breakables.damage(b, rung ? 3 + 4 * k : 9, [dx, dz], true);
     FX.slashLine(m[0], m[1], m[2], ex, m[1], ez, { color: '#ffe7a8', width: W * 0.9, life: rung ? 0.25 + 0.15 * k : 0.45 }); FX.slashLine(m[0], m[1], m[2], ex, m[1], ez, { color: '#ffffff', width: W * 0.35, life: rung ? 0.18 : 0.3 });

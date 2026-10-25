@@ -497,6 +497,7 @@ const Player = {
     const contact = ContactRig.hit(this, e, def, at);
     const hx = contact ? contact.x : e.x, hy = contact ? contact.y : e.y + 1.1 * e.scale, hz = contact ? contact.z : e.z, L = 0.9 + power * 0.2;
     ImpactScore.locate(e, hx, hy, hz, d, power);
+    if (def.hitSnd !== 'shotHit') { const turn = def.spin || def.momentum || def.half >= 180, hd = Math.hypot(d[0], d[2]) > 0.3 ? [d[0], d[2]] : [Math.sin(this.yaw), Math.cos(this.yaw)]; Impact.hit(1.6 * power * power, def.blunt || def.cut === 2 ? 'point' : turn ? 'arc' : 'line', [hx, hy, hz], turn ? [hx - this.x, hz - this.z] : hd, turn ? { pivot: [this.x, this.z], L: Math.max(0.6, Math.hypot(hx - this.x, hz - this.z)) } : undefined); } // the ground under the blow keeps it (CS-239): a gash along a cut, a crescent off a turning one, a pock under a thrust or a boot (a round that stopped in a body marks nothing)
     if (!def.blunt) FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     if (!def.blunt) FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
     FX.burst(hx, hy, hz, big ? 22 : 12, { dir: d, spread: 0.7, speed: [4, 12], colors: ['#fff', COL.gold], life: [0.08, 0.25] });
@@ -551,6 +552,7 @@ const Player = {
     }
     Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k); Breakables.blast(x, y, z, 2 + k * 1.2, 1.5 + k);
     if (style === 'column') { Destruct.hit(x, y + 0.6, z, 2.2, 3.5); Destruct.crater(x, y, z, 1.5); } else if (style === 'crater') { Destruct.hit(x, y + 0.8, z, 2.8, 4.5); Destruct.crater(x, y, z, 2.3); } else Destruct.hit(x, y + 0.8, z, 1.6, 3); // the roof under it, and anything standing there
+    Impact.hit(style === 'column' ? 12 + 3 * k : style === 'crater' ? 20 * k : 3 * k * k, 'disc', [x, y, z], dir); // the roof keeps it: a slam's bowl by its weight (CS-239)
     if (!quiet) Sound.say(style === 'column' ? 'plummetLand' : style === 'crater' ? 'dragLand' : 'slamAttack', { k });
   },
   // the air string's end: straight down, cutting whatever is under you, and the ground pops them up

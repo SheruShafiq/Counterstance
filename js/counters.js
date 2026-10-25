@@ -577,7 +577,7 @@ Object.assign(Game, {
         P.groundCracks(P.x, P.y, P.z, 10, 5, { color: '#bfe8ff', width: 0.06, life: 1.6 }); FX.dust(P.x, P.y, P.z, 30, { speed: 9, size: [0.5, 1.2], life: [0.8, 1.6] });
         // (r.fgy: the ground locked at the aim. This read the aim phase's own `gy`, out of scope here, so every landing threw and the
         // blast, the crater and the thunderclap never happened: 2026-10-02 to 2026-10-05)
-        Sound.say('godLanding'); Breakables.blast(r.fx, r.fgy, r.fz, 8, 6); Destruct.hit(r.fx, r.fgy + 1, r.fz, 7, 9); Destruct.crater(r.fx, r.fgy, r.fz, 7); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
+        Sound.say('godLanding'); Breakables.blast(r.fx, r.fgy, r.fz, 8, 6); Destruct.hit(r.fx, r.fgy + 1, r.fz, 7, 9); Destruct.crater(r.fx, r.fgy, r.fz, 7); Impact.hit(1600, 'disc', [r.fx, r.fgy, r.fz], [Math.sin(P.yaw), Math.cos(P.yaw)]); Sound.thunderclap(0, 1.4); Cam.addTrauma(1);
       }
       return;
     }

@@ -50,6 +50,9 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-bodies` | Bodies that stay | perf | how many of the fallen are kept |
 | `s-beamshafts` | Light shafts | effect | cones of light in the world from a heavy parry or a Counter's peak, cut by bodies (Beams, the one look since 2026-10-19, FB-1014: the screen filter and Blades removed) |
 | `s-bodymarks` | Lines on the heroes | effect | the suits' traces |
+| `s-scars` | Scars | effect | the impact system's scars (CS-239, FB-1036): how long a blow's gouge stays, 100% the fight; localhost until approved |
+| `s-scarseam` | Scar seam | effect | the dark-red seam a cooled scar keeps (CS-239, HQ's gate 2026-10-25: "the user judges the amount"); localhost until approved |
+| `s-impactdust` | Impact dust | effect | the impact system's dust off a blow, by its shape and weight (CS-239, FB-1036); localhost until approved |
 | `s-decals` | Marks on the world | effect | craters and ichor, and how long they stay |
 | `s-motion` | Zoom blur and colour split | comfort | motion effects some players can't take |
 | `s-pglow` | The parry's darkness | choice | kept on purpose as a choice (Swell, Steady, Tight; BOARD "Still to be settled": "Kept on purpose as choices: the parry's darkness") |

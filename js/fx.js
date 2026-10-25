@@ -112,7 +112,7 @@ const FX = {
     this.ghostMesh.count = 0; this.ghostMesh.frustumCulled = false;
     R.fxGroup.add(this.ghostMesh);
   },
-  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.flashLog.length = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
+  reset() { if (typeof Shafts !== 'undefined') Shafts.reset(); Decals.clear(); if (typeof Impact !== 'undefined') Impact.clear(); this.list.length = 0; this.ghosts.length = 0; this.texts.length = 0; this.kanjis.length = 0; this.flash = 0; this.redFlash = 0; this.impact = null; this.impactQ.length = 0; this.line = null; this.split = null; this.shock = null; this.skyTear = 0; this.speedLines = 0; this.arcs.length = 0; this.blur = 0; this.chroma = 0; this.dark = 0; this.blink = 0; this.flashLog.length = 0; this.lit = 1; this.sparkI = 0; LightRig.flashI = 0; },
 
   // ── emitters ────────────────────────────────────────────────────────────
   p(o) { this.list.push(o); return o; },
@@ -398,7 +398,7 @@ const FX = {
   },
   // Real-time half: decays that must run every frame, frozen or not.
   realTick(dtReal) {
-    Decals.update(dtReal); if (typeof Shafts !== 'undefined') Shafts.update(dtReal);
+    Decals.update(dtReal); if (typeof Impact !== 'undefined') Impact.update(dtReal); if (typeof Shafts !== 'undefined') Shafts.update(dtReal);
     this.flash = Math.max(0, this.flash - dtReal * 4);
     this.redFlash = Math.max(0, this.redFlash - dtReal * 2.5);
     this.chroma = Math.max(0, this.chroma - dtReal * 3);
@@ -592,6 +592,7 @@ const Decals = {
   // kind: 'splat' or 'scorch'; life in seconds (scaled by the setting)
   add(x, z, y, { size = 1, color = '#0a1a12', alpha = 0.9, kind = 'splat', life = 30, heat = 0, cool = 0.4 } = {}) {
     const k = Settings.get('decals'); if (!(k > 0)) return;
+    if (kind === 'scorch' && typeof Impact !== 'undefined' && Impact.on) return; // (the impact system's scars take the scorches' place, localhost first: CS-239)
     if(kind==='splat'&&y!==undefined&&size<=.4&&World.groundAt(x,z,y+.05)<y-.08&&Destruct.marks.wallShot(x,y,z,size))return;
     if (!this.sys) this.init();
     const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return;

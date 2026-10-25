@@ -4,6 +4,19 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The scars (2026-10-25; CS-239, FB-1036)
+
+Localhost, any fight: every blow that lands leaves its shape in the ground: a cut a gash along it, a turning cut a crescent, a thrust or a boot
+or a round in the floor a pock, a slam, a dive, a meteor or a Counter's landing a bowl, the beam and the Star a trench, a blast a fan of gashes.
+Each is a dark gouge, its edge hot amber for a moment, cooling in two or three seconds to a faint dark-red seam, with a lighter torn rim on its
+far side; they stay the fight (a new fight starts clean), at most 96, the oldest fading out; a parry leaves none. The dust is the films':
+a puff, a wake, a fan, a flat cloud, a ring rolling out with an orange flash and, after a big landing, a column that hangs. Settings → **Scars**
+(100%: the fight; less: that share of two minutes), **Scar seam** (how much heat stays at the edge: yours to judge), **Impact dust**.
+Too many, too few, too dark, too faint? Production is unchanged until you say. **Checked by script:** the five shapes and the real moves at
+0.1, 3 and 20 s from the play camera and at 0.7 m; a wave-5 fight's floor (the rim 8+ luma over the floor on 12 of 16 marks); white adds
+nothing; the cap full costs nothing measurable on the Mac at the phone's size. **Not checked:** the iPhone itself (the simulator could not run
+under the Mac's load): with Scars at 100%, play a long arcade fight and send F3's report from the section below.
+
 ## The menus on the phone (2026-10-25; CS-119, CS-202, FB-688)
 
 On the iPhone in Safari, with the tab bar showing: pause, then Settings, sideways and upright (Play upright). Every line big enough for a thumb?

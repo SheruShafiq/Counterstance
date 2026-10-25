@@ -520,6 +520,7 @@ const Heavy = {
     }
     P.groundCracks(x, y, z, 8 + Math.round(R), R * 0.9, { color: '#ffb070', width: 0.05, life: 2.4 });
     Decals.add(x, z, y, { kind: 'scorch', size: Math.max(1.2, R * 0.45), color: '#040306', alpha: 0.95, heat: 1.1, cool: 0.25, life: 60 });
+    Impact.hit(0.035 * v * v + 12 * M.n, 'disc', [x, y, z], [Math.sin(P.yaw), Math.cos(P.yaw)]); // (localhost: the scar, by the fall and the rounds behind it: CS-239)
     FX.impactLines(x, y + 0.2, z, { n: 16 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.18, r0: 0.8, color: '#ffd2a0', width: 0.04 }); FX.impactLines(x, y + 0.5, z, { n: 10, len: [1.2, 3], dir: [0, 1, 0], spread: 0.5, life: 0.16, r0: 0.3, color: '#ffffff' });
     // the debris and the gunfire in it: a column of dust and smoke, the roof's chips, sparks and welding fire, the spent shells
     FX.dust(x, y, z, Math.floor(26 + v * 0.6), { speed: 5 + v * 0.09, size: [0.4, 1 + v * 0.01], up: 3 });

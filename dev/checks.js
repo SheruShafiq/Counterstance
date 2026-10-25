@@ -2420,3 +2420,28 @@ check('beats: the FX', () => {
   } finally { Sound.beatCatch = sp; keys.forEach((k, i) => { Settings.v[k] = s0[i]; }); Combat.streak = 0; mouse(0, false); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the draw\'s sparks under the Fist Close, the gather\'s pull back at 0, the random stream the same at 0 and 1; no sound on a parry\'s Catch, one on a brute\'s kill; the light and every particle finite') + errsOut() };
 });
+
+// CS-239 (2026-10-25, FB-1036): the impact system (js/impact.js). Each of the five shapes leaves one mark on the ground under it, hot at
+// first and cold in a few seconds; a blow high in the air marks nothing; the cap holds and the oldest fade out; FX.reset (a new fight)
+// clears them; a landed cut leaves a gash, a parry nothing (rules 1 to 3); with Scars at 0 no mark; the co-op message draws the same mark.
+check('impact (CS-239)', () => {
+  const bad = [], out = []; errs0(); const P = fresh(); Game.startPlayground(9); __run(0.3); FX.reset(); const s0 = [Settings.v.scars, Settings.v.impactDust];
+  try {
+    const at = (dx, dz, dy = 0) => [P.x + dx, P.y + dy, P.z + dz];
+    ['point', 'line', 'arc', 'cone', 'disc'].forEach((s, i) => Impact.hit(6, s, at(i * 4 - 8, 6), [0, 1], { dust: false }));
+    __run(0.1); if (Impact.list.length !== 5) bad.push(`five shapes left ${Impact.list.length} marks`); const hot = Impact.sys && Impact.sys.at.iC.getX(0);
+    __run(4); const cold = Impact.sys && Impact.sys.at.iC.getX(0); if (!(hot > 0.3) || cold !== 0) bad.push(`the edge's heat ${hot} then ${cold}`);
+    Impact.hit(6, 'point', at(0, 4, 5), [0, 1]); if (Impact.list.length !== 5) bad.push('a blow 5 m up marked the ground');
+    for (let i = 0; i < Impact.CAP + 20; i++) Impact.hit(2, 'line', at((i % 20) - 10, 8 + Math.floor(i / 20)), [1, 0], { dust: false });
+    __run(2); if (Impact.list.length > Impact.CAP) bad.push(`past the cap: ${Impact.list.length}`);
+    FX.reset(); if (Impact.list.length) bad.push('FX.reset kept marks');
+    out.push('five shapes, hot then cold, none in the air, the cap holds, a new fight clean');
+    const e = spawnDummy('ronin', 0, 1.6), blow = () => Combat.strike({ src: e, kind: 'melee', weight: 'light', dmg: 5, x: P.x, y: P.y + 1.2, z: P.z, fx: e.x, fy: 1.2, fz: e.z });
+    P.faceTo(e.x, e.z); __run(0.1); FX.reset(); P.startAttack('s1'); __run(0.5); const cut = Impact.list.length; if (cut < 1) bad.push('a landed cut left no mark');
+    FX.reset(); blow(); __run(0.02); P.tryParry(); __run(0.6); if (Impact.list.length) bad.push(`a parry left ${Impact.list.length} marks`);
+    Settings.v.scars = 0; FX.reset(); Impact.hit(10, 'disc', at(0, 4), [0, 1]); if (Impact.list.length) bad.push('Scars at 0 still marked'); Settings.v.scars = 1;
+    FX.reset(); Impact.onNet({ t: 'imp', place: Game.mode === 'campaign' ? Campaign.place : Game.mode, p: [8, 1, P.x, P.y, P.z + 5, 0, 1, 0.1, 1, 0, 3.3, 0, 0, 0] }); if (Impact.list.length !== 1 || Impact.list[0].seed !== 3.3) bad.push("the partner's mark was not drawn as sent");
+    out.push(`a cut ${cut} mark, a parry none, Scars 0 none, the partner's mark drawn`);
+  } finally { Settings.v.scars = s0[0]; Settings.v.impactDust = s0[1]; FX.reset(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
+});
