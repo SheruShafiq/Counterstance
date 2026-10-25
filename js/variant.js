@@ -13,6 +13,11 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
+    // CS-202, 2026-10-25 (the user, 2026-10-07: "Also not a fan of the earth's rings still", FB-407; FB-440: "make it super obvious that Earth
+    // is humanity's prized possesion ... the most decorated, followed closely by Mars"): two takes on the title's Earth beside today's.
+    // Developer-only until HQ picks; title.js RK holds them (the title reads it every frame: switch it and watch the opening again)
+    earthRings: { dev: true, name: "Title: Earth's rings", short: 'Earth', group: 'both',
+      opts: [['A', "Today's", 'one ring on the equator with its elevators, seen edge-on from the opening, six hubs, the stations round it'], ['B', 'The crown', 'the rings done right: a hair of glass with one lit rail and its stations strung on it like pearls; the equatorial ring with its elevators climbing, and a polar ring opened toward the camera as a halo'], ['C', 'The capital', 'no rings: the night side ablaze, a second swarm of stations and traffic streaking between them, eight elevators standing off the equator to their stations; from afar a warm glint that outshines the planets, Mars the lesser']] },
     // CS-050 and CS-222, 2026-10-17 (HQ's brief, from RESEARCH "Jhanzou's Combat Gods" part 8's sound table): the films' hit sounds beside
     // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
     cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
