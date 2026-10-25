@@ -179,7 +179,7 @@ for (const o of PL) {
 const E = P.earth, RE = E.r;
 // Earth from NASA's own imagery (CS-202, 2026-10-25; the rule, the user's: real places look real, never as symbols): the day side Blue Marble
 // Next Generation (December 2004, topography and bathymetry, no clouds) and the night side Black Marble 2016's city lights, its moonlit land
-// taken out so the dark stays black (only the lights, tinted as the painted ones were). Both public domain, 2048x1024 for the phone, in img/;
+// taken out so the dark stays black (only the lights, tinted as the painted ones were). Both public domain, 1024x512 in img/ (at the title's distance 2048 bought nothing: HQ, 2026-10-25);
 // the originals in dev/refs/title/nasa/. (It was painted from coarse outlines drawn from memory, 2026-10-07 to 10-25.) A shader lights the
 // day by the Sun, shows the cities only at night, warms the terminator; it turns on its real axis (23.44°) at the real rate
 const EPOLE = new V3(0, Math.cos(23.4393 * d2r), Math.sin(23.4393 * d2r)); // ecliptic (0, -sin ε, cos ε) in this frame
