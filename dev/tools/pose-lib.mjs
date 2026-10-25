@@ -75,6 +75,30 @@ export function describe(p, b) {
   return { text: L.join('\n'), J, short };
 }
 
+// ── readings judged on the x-ray to be the pose's own (HQ, 2026-10-25: "If a flag is the pose's deliberate style, the tool learns an allow on
+// that clip with the reason in the code, never the clip bent to the tool"). Keyed by the clip and the reading as the readout names it; a key
+// added or moved renames the stretch, and the reading flags again to be judged again. The plane's numbers: how far the blade strays from the
+// best single plane through all its directions in that stretch, beside the check's plane through the two ends (CS-207, 2026-10-26) ──
+export const ALLOW = {
+  slash1: {
+    'plane K0→K1': 'the draw back for a level cut: the blade swept round her right side at chest height into the wind-up, within 20° of one plane; the shortest turn between its ends would lift it over her head',
+    'plane K4→K5': 'the return to guard goes round her back, never back along the cut (ABCA, docs/guide/animation.md 12b): within 17° of one plane',
+  },
+  slash2: { 'plane K4→K5': 'the return from the high finish comes down her right side to guard, not back along the cut (12b): within 15° of one plane' },
+  wheel: { 'plane K0→K1': "the wheel's wind-up: the blade wound level round to behind her before the turn, within 23° of one plane" },
+  vWheelLong: { 'plane K0→K1': "the wheel's wind-up (grown from the wheel): wound level round to behind her, within 23° of one plane" },
+  vKnife: {
+    'plane K3→K4': "the reverse grip: the knife hangs ~55° down from her hand through the whole cut, so its direction traces a cone round the hand's level sweep (33° off any one plane); the cut's line is the hand's",
+    'plane K9→K10': 'the recovery turns the knife from her reverse grip back to the ordinary one: within 7° of one plane',
+  },
+  riseCut: {
+    'plane K0→K1': "the draw: the blade swung low round her left to trail behind her (the launcher's crouch), within 14° of one plane",
+    'plane K1→K2': "the rising cut's ends are 170° apart, where the plane through them is undefined; the cut itself lies within 8° of one plane",
+    balance: "rising off the back foot, the front knee lifted, as she drives up after them (the launcher's follow); the foot is down again by 0.32 s: a step up, not a fall",
+  },
+};
+const allowed = (name, key) => (ALLOW[name] || {})[key];
+
 // ── the motion and the craft checks (docs/RESEARCH.md "Principles, and how to measure them") ──
 // Each finding: { rule, ok, text }. ok false = worth a look; several approved moves fail some of these on purpose or by accident,
 // and changing an approved move is the user's call (rule 12): these are readings, not a gate.
@@ -113,7 +137,8 @@ export function analyse(info, F = sample(info)) {
       if (contact < atk.active[0] || contact > atk.active[1]) checks.push({ rule: 'window', ok: false, text: `the contact key (${contact.toFixed(3)} s) is outside the hit window [${atk.active}]` });
     }
   } else checks.push({ rule: 'contact', ok: false, text: 'no contact (no snap key, no markers.contact): a hit-stop has no frame to hold' });
-  const bent = segs.filter((s) => s.offPlane > 25);
+  const bentAll = segs.filter((s) => s.offPlane > 25), bent = bentAll.filter((s) => !allowed(info.name, `plane K${s.i}→K${s.i + 1}`));
+  for (const s of bentAll) if (!bent.includes(s)) checks.push({ rule: 'plane', ok: true, text: `allowed, K${s.i}→K${s.i + 1} (${s.offPlane}° off the plane through its ends): ${allowed(info.name, `plane K${s.i}→K${s.i + 1}`)}` });
   if (bent.length) checks.push({ rule: 'plane', ok: false, text: bent.map((s) => `K${s.i}→K${s.i + 1} turns ${s.turn}° but strays ${s.offPlane}° off its swing plane mid-way`).join('; ') + ' (the angles blend one by one: an overhead goes round the side)' });
   const clamped = F.filter((f) => Math.max(f.short.armR, f.short.armL, f.short.legR, f.short.legL) > 0.005);
   if (clamped.length) { const w = Math.max(...clamped.map((f) => Math.max(f.short.armR, f.short.armL, f.short.legR, f.short.legL))); checks.push({ rule: 'clamp', ok: w < 0.05, text: `IK short on ${clamped.length}/${F.length} frames, worst ${(w * 100).toFixed(0)} cm (what was written is not what is drawn)` }); }
@@ -154,7 +179,8 @@ export function bodyChecks(info, F) {
   // balance at the keys (the poses a player reads): the weight held up by neither foot
   const off = [];
   for (const [i, k] of keys.entries()) { const f = F.reduce((b, x) => Math.abs(x.t - k.t) < Math.abs(b.t - k.t) ? x : b, F[0]), d = offBalance(f.J); if (d !== null && d > 0.12) off.push(`K${i + 1} ${(d * 100).toFixed(0)} cm`); }
-  if (off.length) out.push({ rule: 'balance', ok: false, text: `the centre of mass is outside the feet at ${off.join(', ')} (fine mid-lunge or falling; a held key reads as tipping over)` });
+  if (off.length && allowed(info.name, 'balance')) out.push({ rule: 'balance', ok: true, text: `allowed (${off.join(', ')} outside the feet): ${allowed(info.name, 'balance')}` });
+  else if (off.length) out.push({ rule: 'balance', ok: false, text: `the centre of mass is outside the feet at ${off.join(', ')} (fine mid-lunge or falling; a held key reads as tipping over)` });
   // feet: a planted foot that slides (the clip's own frame: the root stays put, so a foot on the ground should too)
   let slip = 0, slipAt = 0; const plant = { R: null, L: null };
   // (from the first key on: before it the clip blends from whatever played last, here Vee's stance, not the move's own)
