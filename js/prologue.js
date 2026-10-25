@@ -482,12 +482,20 @@ const MEMORIES = [
       // the room: inside their home's pod (Pod Row's houses are pods on their sides), the round window on the street, a strip lamp along the curve
       { const shell = new THREE.Mesh(new THREE.CapsuleGeometry(3, 6, 6, 28), new THREE.MeshBasicMaterial({ color: he ? '#0d0a0b' : '#0b0a0d', side: THREE.BackSide })); shell.rotation.z = Math.PI / 2; shell.position.set(O.x, O.y + 2, O.z); M.root.add(shell);
         Place.floor(M, 10, 4.6, 0, 0, '#151116'); Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.05, 0.05), K.lit(warm)), 0, 4.55, -1.2);
-        const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#05070c'; g.fillRect(0, 0, 128, 128); let sd = he ? 3 : 7; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-        for (let i = 0; i < 14; i++) { g.fillStyle = r() < 0.8 ? '#ffc888' : '#7adae6'; g.globalAlpha = 0.4 + r() * 0.6; g.beginPath(); g.arc(r() * 128, 40 + r() * 80, 1.5 + r() * 3, 0, TAU); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#1c1d22'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 30); g.quadraticCurveTo(64, 52, 128, 30); g.stroke(); // (the street at night: the pods' portholes across it, a cable of lamps)
-        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; Place.add(M, new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), Lit.track(new THREE.MeshBasicMaterial({ map: t }), 'color')), 1.5, 2.3, -2.9); Place.add(M, new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 8, 40), K.lit('#6a4a26')), 1.5, 2.3, -2.88);
+        // the window looks across Pod Row at the other home (Vee's side, her own: "in her home with her parents, until the two of them first
+        // see each other"). She is born first (02:51): across the street his mother's shadow is still waiting on the curtain. He is born 21
+        // minutes later (03:12): across the street her window is already up, her family's arms in the air
+        const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#05070c'; g.fillRect(0, 0, 256, 256); let sd = he ? 3 : 7; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+        for (let i = 0; i < 16; i++) { g.fillStyle = r() < 0.8 ? '#ffc888' : '#7adae6'; g.globalAlpha = 0.35 + r() * 0.5; g.beginPath(); g.arc(r() * 256, 200 + r() * 50, 2 + r() * 4, 0, TAU); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#1c1d22'; g.lineWidth = 3; g.beginPath(); g.moveTo(0, 30); g.quadraticCurveTo(128, 60, 256, 30); g.stroke();
+        g.fillStyle = '#0c0d12'; g.beginPath(); g.ellipse(128, 124, 100, 72, 0, 0, TAU); g.fill(); // (the other home: a pod across the street)
+        g.save(); g.beginPath(); g.arc(128, 124, 46, 0, TAU); g.clip(); const gr = g.createRadialGradient(128, 116, 4, 128, 124, 52); gr.addColorStop(0, he ? '#fff0d8' : '#ffe2b0'); gr.addColorStop(1, he ? '#ffb06a' : '#c8702e'); g.fillStyle = gr; g.fillRect(70, 70, 120, 120); g.fillStyle = '#140c0c'; g.strokeStyle = '#140c0c';
+        if (!he) { g.translate(132, 96); g.beginPath(); g.arc(0, 0, 8, 0, TAU); g.fill(); g.beginPath(); g.moveTo(-4, 7); g.quadraticCurveTo(-12, 12, -12, 30); g.lineTo(-11, 80); g.lineTo(13, 80); g.quadraticCurveTo(15, 62, 22, 52); g.quadraticCurveTo(26, 40, 15, 28); g.quadraticCurveTo(7, 22, 5, 7); g.closePath(); g.fill(); } // (his mother, waiting, a hand under the belly)
+        else for (const [x, h] of [[108, 1], [128, 1.15], [150, 0.95]]) { g.beginPath(); g.arc(x, 112 - 10 * h, 6, 0, TAU); g.fill(); g.fillRect(x - 6, 108 - 4 * h, 12, 60); g.lineWidth = 4; g.beginPath(); g.moveTo(x - 5, 112); g.lineTo(x - 12, 92 - 8 * h); g.moveTo(x + 5, 112); g.lineTo(x + 12, 92 - 8 * h); g.stroke(); } // (her family, arms up)
+        g.restore(); g.strokeStyle = '#2a2018'; g.lineWidth = 5; g.beginPath(); g.arc(128, 124, 46, 0, TAU); g.stroke();
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; f.across = Place.add(M, new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), Lit.track(new THREE.MeshBasicMaterial({ map: t }), 'color')), -1.05, 1.95, -2.93); Place.add(M, new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 8, 40), K.lit('#6a4a26')), -1.05, 1.95, -2.91);
         // the couch she reclines on, the pod's unit on the wall (its screen a heartbeat), the door the family crowds into
         K.box(M, 1.9, 0.42, 0.8, K.solid('#1a1418'), -0.6, 0.21, 0); const back = K.box(M, 0.2, 0.9, 0.8, K.solid('#1a1418'), -1.5, 0.75, 0); back.rotation.z = -0.45;
-        K.box(M, 0.5, 0.7, 0.22, K.solid('#1d1c22'), -1.2, 1.5, -2.6); f.screen = K.box(M, 0.34, 0.2, 0.01, K.lit('#7adae6'), -1.2, 1.6, -2.48);
+        K.box(M, 0.5, 0.7, 0.22, K.solid('#1d1c22'), 0.6, 1.3, -2.6); f.screen = K.box(M, 0.34, 0.2, 0.01, K.lit('#7adae6'), 0.6, 1.4, -2.48);
         K.box(M, 1.1, 2.1, 0.08, K.lit('#3a2a1c'), 2.6, 1.05, -2.0); }
       f.mom = Pro.extra(M, he ? 'player' : 'dancer', { x: O.x - 0.6, y: O.y + 0.05, z: O.z - 0.05, yaw: Math.PI / 2 + 0.2, rim: he ? '#ffd9c0' : '#ffc8d0' });
       f.dad = Pro.extra(M, he ? 'ronin' : 'gunner', { x: O.x + 0.6, y: O.y, z: O.z + 0.5, yaw: -Math.PI / 2 - 0.35, rim: he ? '#cfe0ff' : '#d8f0e0' });
@@ -511,7 +519,7 @@ const MEMORIES = [
     // the pod rides her belly: its frame from her torso (up her spine, out of her front), every frame
     podFrame(M) { const f = M.f, J = f.mom.J; f.Y.copy(J.torsoUp); f.Z.copy(J.cF).addScaledVector(f.Y, -J.cF.dot(f.Y)).normalize(); f.X.crossVectors(f.Y, f.Z);
       f.pc.copy(J.hip).lerp(J.neck, 0.3).addScaledVector(f.Z, 0.12); f.pod.position.copy(f.pc); f.pod.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.X, f.Y, f.Z));
-      const a = new V3(M.O.x - 1.2, M.O.y + 1.35, M.O.z - 2.5), b = f.pc.clone().addScaledVector(f.X, -0.25), P = f.cable.geometry.attributes.position; for (let i = 0; i < 12; i++) { const u = i / 11, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * 0.5; P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true;
+      const a = new V3(M.O.x + 0.6, M.O.y + 1.1, M.O.z - 2.5), b = f.pc.clone().addScaledVector(f.X, -0.25), P = f.cable.geometry.attributes.position; for (let i = 0; i < 12; i++) { const u = i / 11, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * 0.5; P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true;
       f.mug.position.copy(f.mom.J.haR).add(new V3(0, 0.05, 0)); },
     tick(M, dt, Pro) {
       const O = M.O, f = M.f, t = M.t, gl = document.getElementById('gl'), def = MEMORIES.find((d) => d.id === 'birth');
