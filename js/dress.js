@@ -153,11 +153,11 @@ function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep 
 }
 
 // FB-1026, 2026-10-24: a thin black ribbon, with a rose-to-white thread travelling through its tiny star pattern.
-// The body's marks scale its light; Motion effects at 0 stills it. Surface light only, out with the world on a parry.
+// Lines on the heroes scales the pattern; Motion effects at 0 stills it. FB-1032: constant rose emission, out with the world on a parry.
 function ribbonPattern(m, ring = false) {
-  Object.assign(m.uniforms, { uRibbonT: { value: 0 }, uRibbonI: { value: 1 }, uRibbonRing: { value: ring ? 1 : 0 } });
+  Object.assign(m.uniforms, { uRibbonT: { value: 0 }, uRibbonI: { value: 1 }, uRibbonGlow: { value: 1 }, uRibbonRing: { value: ring ? 1 : 0 } });
   m.vertexShader = 'varying vec2 vRibbonUV;\n' + m.vertexShader.replace('void main() {', 'void main() { vRibbonUV = uv;');
-  m.fragmentShader = 'varying vec2 vRibbonUV; uniform float uRibbonT, uRibbonI, uRibbonRing;\n' + m.fragmentShader.replace('gl_FragColor = vec4(col, uAlpha);', `
+  m.fragmentShader = 'varying vec2 vRibbonUV; uniform float uRibbonT, uRibbonI, uRibbonGlow, uRibbonRing;\n' + m.fragmentShader.replace('gl_FragColor = vec4(col, uAlpha);', `
       vec2 rp = vec2(vRibbonUV.x * 4.0, vRibbonUV.y * 92.0), cell = floor(rp);
       float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453), px = max(length(fwidth(rp)), 0.001);
       float star = step(0.92, h) * (1.0 - smoothstep(0.10, 0.10 + px, length(fract(rp) - 0.5))) * min(1.0, 0.2 / px);
@@ -166,6 +166,9 @@ function ribbonPattern(m, ring = false) {
       float along = mix(vRibbonUV.y, vRibbonUV.x, uRibbonRing), wave = pow(max(0.0, 1.0 - abs(fract(along - uRibbonT) - 0.5) * 2.0), 10.0);
       vec3 rose = mix(vec3(0.85, 0.035, 0.22), vec3(1.0, 0.86, 0.95), smoothstep(0.6, 1.0, wave));
       col += rose * (thread * (0.16 + 0.8 * wave) + star * (0.24 + 0.45 * wave)) * uRibbonI * uLit;
+      // A steady lit core in the cloth; the existing bloom supplies its soft halo. No speed or time in its emission.
+      float across = mix(abs(cos(vRibbonUV.x * 6.2831853)), abs(vRibbonUV.y * 2.0 - 1.0), uRibbonRing);
+      col += vec3(2.4, 0.55, 1.0) * (0.72 + 0.28 * (1.0 - across * across)) * uRibbonGlow * uLit;
       gl_FragColor = vec4(col, uAlpha);`);
   return m;
 }
@@ -1295,15 +1298,14 @@ function skinChart(B) {
 }
 // the neck's own surface round a height f up its chain, from a skin's bind (2026-10-06, night, her ribbon: neckXZ is the neck part's
 // shape alone, and where the torso's top blends into it the surface stands out of it, so a band drawn on it sank into her neck): the
-// radius at 36 angles round it (θ 0 the face's way), from the bind's vertices within a centimetre of that height; made once per bind
-function neckRadii(B, seat, f, section = false) {
-  const key = 'nr' + seat + ':' + f + ':' + section; if (B[key]) return B[key];
+// radius at 36 angles round it (θ 0 the face's way), from the bind's edges at that exact height; made once per bind
+function neckRadii(B, seat, f) {
+  const key = 'nr' + seat + ':' + f; if (B[key]) return B[key];
   const J = B.J, hu = new V3().subVectors(J.head, J.neck).normalize(), hc = J.head.clone().addScaledVector(hu, seat), a = J.neck.clone().addScaledVector(hu, -0.04), b = hc.clone().addScaledVector(hu, -0.03);
   const T = new V3().subVectors(b, a), L = T.length(); T.divideScalar(L || 1); const C = a.clone().addScaledVector(T, L * f), X = new V3(), Z = new V3(); limbFrame(T, J.faceF, X, Z);
   const N = 36, r = new Float64Array(N).fill(-1), P = B.p0, d = new V3();
-  if (!section) for (let k = 0; k < B.n; k++) { d.set(P[k * 3] - C.x, P[k * 3 + 1] - C.y, P[k * 3 + 2] - C.z); if (Math.abs(d.dot(T)) > 0.01) continue; const x = d.dot(X), z = d.dot(Z), rr = Math.hypot(x, z); if (rr > 0.1) continue; const i = Math.round((((Math.atan2(z, x) / TAU) % 1) + 1) % 1 * N) % N; r[i] = Math.max(r[i], rr); }
   // A band between sparse neck rows can miss every vertex: intersect the bind's edges there instead of drawing the -1 sentinel.
-  if (section || r.every((v) => v < 0)) { const I = B.idx, h = (k) => (P[k * 3] - C.x) * T.x + (P[k * 3 + 1] - C.y) * T.y + (P[k * 3 + 2] - C.z) * T.z;
+  { const I = B.idx, h = (k) => (P[k * 3] - C.x) * T.x + (P[k * 3 + 1] - C.y) * T.y + (P[k * 3 + 2] - C.z) * T.z;
     for (let t = 0; t < I.length; t += 3) for (let j = 0; j < 3; j++) { const i0 = I[t + j], i1 = I[t + (j + 1) % 3], h0 = h(i0), h1 = h(i1); if (h0 * h1 > 0 || Math.abs(h0 - h1) < 1e-8) continue;
       const u = h0 / (h0 - h1); d.set(lerp(P[i0 * 3], P[i1 * 3], u) - C.x, lerp(P[i0 * 3 + 1], P[i1 * 3 + 1], u) - C.y, lerp(P[i0 * 3 + 2], P[i1 * 3 + 2], u) - C.z);
       const x = d.dot(X), z = d.dot(Z), rr = Math.hypot(x, z); if (rr > 0.1) continue; const i = Math.round((((Math.atan2(z, x) / TAU) % 1) + 1) % 1 * N) % N; r[i] = Math.max(r[i], rr);
@@ -1799,9 +1801,9 @@ class HeroFigure extends Figure {
       const rose = DEV_HOST, scarf = rose ? ribbonPattern(T('#17151a', { rimK: 0.25, side: THREE.DoubleSide }), true) : cloth;
       const tail = rose ? ribbonPattern(T('#17151a', { rimK: 0.25, side: THREE.DoubleSide })) : cloth;
       if (rose) for (const m of [scarf, tail]) m.uniforms.uSheen.value = HEAD_SHEEN * 0.45;
-      this.band = { rose, pattern: rose ? [scarf, tail] : null, l: loft(3, 30, scarf), f: [0.43, 0.49, 0.55], off: [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
+      this.band = { pattern: rose ? [scarf, tail] : null, l: loft(3, 30, scarf), f: [0.43, 0.49, 0.55], off: [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
       this.knotM = mesh(new THREE.SphereGeometry(1, 10, 8), scarf);
-      for (const [len, n, sd] of (rose ? [[0.68, 14, 1]] : [[0.42, 11, 1], [0.32, 9, -1]])) { const tube = loft(n, 6, tail); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
+      for (const [len, n, sd] of [[0.68, 14, 1]]) { const tube = loft(n, 6, tail); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
       // (its back fuller near the top, so from the side it falls from the glutes' fullest, as fabric does, not into the fold under them)
       // (wrap, 2026-10-17, FB-973, the user: "You reckon Vee's pants might be the reason as to why her legs look so goofy?": the eye said yes, her
       // legs bare read as the runner the films draw, in the trousers a folded leg is a 26 cm block (dev/refs/eye/2026-10-17_trousers_on_off.png);
@@ -2089,10 +2091,10 @@ class HeroFigure extends Figure {
     const hc = this._hc || (this._hc = new V3()); hc.copy(J.head).addScaledVector(hu, (look === DRESS.clyde ? -0.034 : VEE_HEAD.seat) * s); // seated a little lower than the rig's head point: a shorter neck (hers in the suit: VEE_HEAD.seat)
     this.chains.neck.set([_da.copy(J.neck).addScaledVector(hu, -0.04 * s), _dv.copy(hc).addScaledVector(hu, -0.03 * s)], 0.01);
     if (this.band && this.skin) { // her ribbon's band, round the neck's own surface (neckRadii; θ 0 the face's way), a hair proud of it
-      const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.skin.b, VEE_HEAD.seat, f, B.rose))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
+      const B = this.band, nc = this.chains.neck, rad = B.rad || (B.rad = B.f.map((f) => neckRadii(this.skin.b, VEE_HEAD.seat, f))), rAt = (i, th) => { const t = ((((th / TAU) % 1) + 1) % 1) * 36, k = Math.floor(t) % 36, r = rad[i]; return lerp(r[k], r[(k + 1) % 36], t - Math.floor(t)); };
       for (let i = 0; i < B.f.length; i++) { const at = nc.at(nc.L * B.f[i]); limbFrame(at.t, J.faceF, X, Z); const o = B.off[i]; B.l.ring(i, at.p, X, at.t, Z, (th) => { const r = (rAt(i, th) + o) * s; _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; }); }
       B.l.commit();
-      if (B.pattern) { B.phase = ((B.phase || 0) + dt * 0.32 * Settings.get('motionFx')) % 1; for (const m of B.pattern) { m.uniforms.uRibbonT.value = B.phase; m.uniforms.uRibbonI.value = Settings.get('bodyMarks'); } }
+      if (B.pattern) { B.phase = ((B.phase || 0) + dt * 0.32 * Settings.get('motionFx')) % 1; for (const m of B.pattern) { m.uniforms.uRibbonT.value = B.phase; m.uniforms.uRibbonI.value = Settings.get('bodyMarks'); m.uniforms.uRibbonGlow.value = clamp(Settings.get('ribbonGlow') ?? 1, 0, 1.5); } }
       const mid = (B.f.length - 1) >> 1, at = nc.at(nc.L * B.f[mid]); limbFrame(at.t, J.faceF, X, Z); const rk = (rAt(mid, B.knot) + 0.006) * s, ck = Math.cos(B.knot), sk2 = Math.sin(B.knot);
       B.at = (B.at || new V3()).copy(at.p).addScaledVector(X, ck * rk).addScaledVector(Z, sk2 * rk); B.out = (B.out || new V3()).copy(X).multiplyScalar(ck).addScaledVector(Z, sk2);
       this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
@@ -2315,8 +2317,8 @@ class HeroFigure extends Figure {
         const pts = r.a.pts, n = pts.length, tg = this._tg || (this._tg = new V3());
         for (let i = 0; i < n; i++) { const a = pts[Math.max(0, i - 1)], e = pts[Math.min(n - 1, i + 1)]; tg.set(e.x - a.x, e.y - a.y, e.z - a.z).normalize(); limbFrame(tg, J.cRt, X, Z); const u = i / (n - 1), w = (0.008 * (1 - u ** 4) + 0.0008) * s;
           // The broad face rolls in the wind; a permanently horizontal strip disappears edge-on during her run.
-          if (B.rose) { const k = clamp01(spd / 5), roll = k * 1.05 + (0.04 + 0.16 * k) * Math.sin(tt * 6 - u * 5), c = Math.cos(roll), sn = Math.sin(roll); _db.copy(X); X.multiplyScalar(c).addScaledVector(Z, sn); Z.multiplyScalar(c).addScaledVector(_db, -sn); }
-          r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * (B.rose ? 0.0008 * s : w * 0.2); return _LV; }); }
+          { const k = clamp01(spd / 5), roll = k * 1.05 + (0.04 + 0.16 * k) * Math.sin(tt * 6 - u * 5), c = Math.cos(roll), sn = Math.sin(roll); _db.copy(X); X.multiplyScalar(c).addScaledVector(Z, sn); Z.multiplyScalar(c).addScaledVector(_db, -sn); }
+          r.tube.ring(i, pts[i], X, tg, Z, (th) => { _LV[0] = Math.cos(th) * w; _LV[1] = 0; _LV[2] = Math.sin(th) * (0.0008 * s); return _LV; }); }
         r.tube.commit(); continue;
       }
       if (r.strap) { // the trousers' straps: from their point on the leg's cloth as it lies now, out of the trousers' own girth, flat webbing lying

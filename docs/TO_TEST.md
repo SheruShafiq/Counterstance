@@ -91,6 +91,15 @@ parry's loudness within 2 LU of today's, on a laptop and a simulated phone. **No
 - [ ] **Feel:** fight wave 5 or so in Arcade as Clyde, switching between the two: does he read as a brawler now, and does it still feel like one parry?
 - [ ] **Sound:** beside Today's, does his limb lead and the ring still say "parried"? Too dull, too boomy?
 
+## Vee’s ribbon glow (2026-10-25; CS-208, FB-1032)
+
+On localhost, play Vee. Settings → **The look → Ribbon glow**, 100% by default, 0–150%. A steady rose light inside the approved thin ribbon,
+with a soft halo from Bloom; the travelling thread and sparse stars remain. Same strength at rest and at speed. The approved shape is public too.
+**Checked:** idle, run, sprint, rush, jump and an AI hit from side and rear; both heads at 0.7 m; the slider and its off state; the ribbon’s
+linear light against the eyes and drawn blade, at 1280×720 and 852×393. Proof and measurements: dev/refs/ribbon/2026-10-25-neon/.
+**Not checked:** physical iPhone performance; your verdict on the light.
+- [ ] At rest and through a rush: does it read as light inside the cloth, with enough rose left in the core? Is the 100% halo restrained enough?
+
 ## The eyes' comic shapes (2026-10-21; CS-190, FB-1021)
 
 The films’ eyes are now the default. On localhost, Settings → Impact → **Comic eyes** (on). Now and

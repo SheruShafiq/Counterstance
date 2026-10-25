@@ -2174,7 +2174,7 @@ check('eyes: serious beats only (FB-997)', () => {
 // The neck sampler must find the skin even when the cloth's height falls between the bind's vertex rows.
 check('scarf: fitted between neck rows (CS-208)', () => {
   const P = fresh(); P.setHero('vee', true); __run(0.4); const F = P.fig, bad = [];
-  for (const f of [0.38, 0.43, 0.49, 0.55, 0.6]) { const radii = neckRadii(F.skin.b, VEE_HEAD.seat, f, true); if (radii.some((r) => !Number.isFinite(r) || r <= 0 || r > 0.1)) bad.push('no skin at neck fraction ' + f); }
+  for (const f of [0.38, 0.43, 0.49, 0.55, 0.6]) { const radii = neckRadii(F.skin.b, VEE_HEAD.seat, f); if (radii.some((r) => !Number.isFinite(r) || r <= 0 || r > 0.1)) bad.push('no skin at neck fraction ' + f); }
   const box = new THREE.Box3().setFromBufferAttribute(F.band.l.mesh.geometry.attributes.position), span = box.getSize(new THREE.Vector3());
   if (Math.max(span.x, span.y, span.z) > 0.25) bad.push('wrap leaves the neck');
   const tails = F.ropes.filter((r) => r.band), r = tails[0], a = r.tube.pos; let width = 0;
@@ -2443,4 +2443,19 @@ check('impact (CS-239)', () => {
     out.push(`a cut ${cut} mark, a parry none, Scars 0 none, the partner's mark drawn`);
   } finally { Settings.v.scars = s0[0]; Settings.v.impactDust = s0[1]; FX.reset(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
+});
+
+// FB-1032: emission is steady, not tied to wind/speed or to the travelling thread's phase; its own strength can turn it off.
+check('ribbon glow: steady and adjustable (CS-208)', () => {
+  const P = fresh(), save = Settings.get('ribbonGlow'), bad = [], states = []; P.setHero('vee', true); place(-95, 7, 0); Cam.yaw = Math.PI; __run(0.5);
+  const inspect = (state, strength) => { const F = P.fig; if (F.band.pattern.some((m) => m.uniforms.uRibbonGlow.value !== strength)) bad.push(state + ': wrong emission'); states.push(state); };
+  try {
+    Settings.set('ribbonGlow', 1); __run(0.1); inspect('idle', 1); hold('KeyW', true); __run(1.3); inspect('run', 1);
+    tap('ShiftLeft'); __run(1.3); inspect('sprint', 1); hold('ShiftLeft', true); __run(1.1); hold('ShiftLeft', false); __run(0.35); inspect('rush', 1);
+    if (Math.hypot(P.vx, P.vz) < 16) bad.push('did not reach rush speed');
+    Settings.set('ribbonGlow', 0); __run(0.05); inspect('off', 0); Settings.set('ribbonGlow', 1.5); __run(0.05); inspect('150%', 1.5);
+    const input = document.getElementById('s-ribbonglow'); Menu.options(); input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); __run(0.05);
+    if (Settings.get('ribbonGlow') !== 0.5) bad.push('slider not wired'); inspect('slider 50%', 0.5); Menu.close();
+  } finally { hold('KeyW', false); hold('ShiftLeft', false); Settings.set('ribbonGlow', save); }
+  return { ok: !bad.length, detail: bad.join(' · ') || states.join(', ') + ': steady through movement; off and strength slider work' };
 });
