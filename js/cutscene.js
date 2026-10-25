@@ -158,7 +158,7 @@ const CS_BIRTH = {
 class CsHero { // one of the heroes as the game draws them (dress.js), held in conversational poses, the eyes driven by the scene
   constructor(h, { x = 0, y = 0, z = 0, yaw = 0 } = {}) {
     const H = HEROES[h]; this.def = H; this.build = H.build; this.scale = 1; this.x = x; this.y = y; this.z = z; this.yaw = yaw; this.time = 0;
-    this.anim = new Animator(); this.J = newJoints(); this.eyesOn = true; this.tp = copyPose(TALK_POSE.rest); this.cp = copyPose(this.tp); this.ks = 7; this.speakK = 0; this.laugh = 0; this.trem = 0;
+    this.anim = new Animator(); this.J = newJoints(); this.tp = copyPose(TALK_POSE.rest); this.cp = copyPose(this.tp); this.ks = 7; this.speakK = 0; this.laugh = 0; this.trem = 0;
     this.fig = new HeroFigure(H.build, H.look, { rim: H.rim, weapon: 'katana', accessories: ['headband'] });
     this.anim.setProc((e, out) => talkPose(e, out), 0.001);
   }

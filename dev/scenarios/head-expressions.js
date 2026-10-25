@@ -1,7 +1,7 @@
 // CS-208, 2026-10-19: sheet eyes on the face at near/far distances, then an actual AI hit with ordinary rules.
 // node dev/tools/run.mjs dev/scenarios/head-expressions.js
 const P = Player, out = {}; Game.startPlayground(9); __run(0.4); window.__cells = [];
-Variant.set('eyes', 'B'); const T = new THREE.Vector3(), Q = new THREE.Quaternion(), D = new THREE.Vector3();
+const T = new THREE.Vector3(), Q = new THREE.Quaternion(), D = new THREE.Vector3();
 const shot = (label, dist = 0.7) => { P.fig.headM.getWorldPosition(T); P.fig.headM.getWorldQuaternion(Q); D.set(0.5, 0.07, 1).normalize().applyQuaternion(Q); R.camera.position.copy(T).addScaledVector(D, dist); R.camera.lookAt(T); R.camera.updateMatrixWorld(); Game.draw(0); __cell(label, T.x, T.y, T.z, dist > 1 ? 650 : 330); };
 for (const hero of ['vee', 'clyde']) {
   for (const e of Enemies.list) e.alive = false; Enemies.list.length = 0;

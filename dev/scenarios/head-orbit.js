@@ -2,7 +2,7 @@
 // node dev/tools/run.mjs dev/scenarios/head-orbit.js --arg hero=clyde [--arg bare=1] [--arg dist=0.7]
 const hero = ARGS.hero || 'clyde', row = hero === 'vee' ? 'veeHead' : 'clydeHead', P = Player;
 Game.startPlayground(9); __run(0.3); for (const e of Enemies.list) e.alive = false; Enemies.list.length = 0;
-Variant.set(row, 'S'); Variant.set('eyes', 'B'); P.setHero(hero, true); place(-95, 7, 0); window.__eyeForce = ARGS.expr || 'calm'; __run(0.8);
+Variant.set(row, 'S'); P.setHero(hero, true); place(-95, 7, 0); window.__eyeForce = ARGS.expr || 'calm'; __run(0.8);
 const f = P.fig, E = f.eyes; E.bl = 100; E.bk = 0; E.gz.fill(0); E.gzT.fill(0); E.glance = 100; __run(0.1); window.__cells = [];
 const T = new THREE.Vector3(), Q = new THREE.Quaternion(), D = new THREE.Vector3(), U = new THREE.Vector3(), c = R.camera, dist = +(ARGS.dist || 0.7), originalRender = P.render;
 const hide = [f.hairM, f.clumpM, f.tieM, ...(f.ropes || []).filter((r) => r.hair).map((r) => r.ra.mesh)].filter(Boolean);

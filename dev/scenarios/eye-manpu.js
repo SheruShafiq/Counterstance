@@ -2,7 +2,7 @@
 // on both heroes at 0.7 m front and 3/4 and from the play camera; then strips of the ones that move (the pop in with no in-between, the hold, the snap out).
 //   node dev/tools/run.mjs dev/scenarios/eye-manpu.js [--arg far=1] [--arg hero=vee] [--size 2560x1440: a Retina MacBook's pixels, the almond ~27 px at the play camera] [--arg only=heart,swirl]   → dev/shots/eye_manpu_<hero>.png, eye_manpu_strip_<hero>.png
 const P = Player, M = Manpu, HEROES_ = ARGS.hero ? [ARGS.hero] : ['vee', 'clyde'], ONLY = ARGS.only ? String(ARGS.only).split(',') : M.NAMES, out = {};
-Variant.set('eyes', 'B'); Game.startPlayground(9);
+Game.startPlayground(9);
 // --arg cost=1 (with --size 852x393, the phone scenario's size): the frame's draw with the almonds against a shape on both eyes, the GPU waited
 // for each frame, and manpu.js's own work a frame (its watch and its step)
 if (ARGS.cost) {

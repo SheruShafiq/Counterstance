@@ -93,7 +93,7 @@ parry's loudness within 2 LU of today's, on a laptop and a simulated phone. **No
 
 ## The eyes' comic shapes (2026-10-21; CS-190, FB-1021)
 
-On localhost only: pause → **Try options → Eyes: The films'** (the eyes are off by default), and Settings → Impact → **Comic eyes** (on). Now and
+The films’ eyes are now the default. On localhost, Settings → Impact → **Comic eyes** (on). Now and
 then, outside the serious fights, the eyes turn into one of anime's comic shapes for a beat (one frame big, held, one frame small, the almond
 back; one every 4 s at most). Never in a serious beat: no Beat live, no boss or duelist in the fight, no Counter, no streak of 5+. **Checked by
 script** (dev/scenarios/eye-manpu-play.js, dev/manpu-coop.mjs): each trigger below fires on both heroes in a real fight; none fires in a serious

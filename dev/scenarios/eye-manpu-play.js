@@ -8,7 +8,7 @@
 // manpu.js matter: logged in the report as a thing to look at)
 const P = Player, M = Manpu, HEROES_ = ARGS.hero ? String(ARGS.hero).split(',') : ['clyde', 'vee'], out = { fired: {}, gate: {}, fails: [] };
 const ok = (c, s) => { (out.gate[s] = !!c); if (!c) out.fails.push(s); };
-Variant.set('eyes', 'B'); Game.startPlayground(9); __run(0.4);
+Game.startPlayground(9); __run(0.4);
 const c = R.camera, T = new THREE.Vector3(), H = () => R.renderer.domElement.height / 720;
 const clear = () => { for (const q of Enemies.list.slice()) { Combat.releaseToken(q); q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; }; // (a body gone still held its attack token: the next foe never swung)
 const fresh = () => { clear(); place(-95, 7, 0); P.hp = P.maxHp; P.state = 'free'; P.attack = null; P.manpu = null; P.manpuW = null; P.beat = null; Combat.streak = 0; Combat.pending.length = 0; P.iframes = 0; P.hyperarmor = 0; P.dodgeWin = 0; P.dashIframes = 0; M.whiffs = 0; P.vx = P.vz = 0; __run(0.6); M.log.length = 0; };

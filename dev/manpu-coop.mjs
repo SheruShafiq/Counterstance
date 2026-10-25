@@ -7,7 +7,7 @@ let H, G; const checks = [];
 const assert = (ok, s) => { if (!ok) throw Error(s); checks.push(s); };
 try {
   H = await open({ gpu: true }); G = await open({ gpu: true });
-  for (const h of [H, G]) await h.page.evaluate(async () => { await import('/dev/drive.js'); Net.ICE = []; Variant.set('eyes', 'B'); });
+  for (const h of [H, G]) await h.page.evaluate(async () => { await import('/dev/drive.js'); Net.ICE = []; });
   const offer = await H.page.evaluate(() => Net.host()), answer = await G.page.evaluate(c => Net.join(c), offer); await H.page.evaluate(c => Net.accept(c), answer);
   await Promise.all([H.page.waitForFunction(() => Net.connected), G.page.waitForFunction(() => Net.connected)]);
   await H.page.evaluate(() => Game.startPlayground(9)); await G.page.waitForFunction(() => Game.mode === 'playground');

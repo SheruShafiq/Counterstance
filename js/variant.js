@@ -13,10 +13,6 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // CS-190, 2026-10-17 (the user: "experiment with eyes as well to see if we can convey emotions that way, like how combat gods do in those
-    // videos. Eyes alone can convey so much!"): two lights on each shadow head, the expression from the body (dress.js, the eyes). A mockup
-    eyes: { dev: true, name: 'Eyes', short: 'Eyes', group: 'both',
-      opts: [['A', 'None', 'the shadow heads as approved: no face'], ['B', "The films'", "two lit shapes in the hero's white and nothing else on the face: calm, focus in a fight, a squint on a charge, hurt, a glare on the Counter, and a blink"], ['C', 'Combat mode', "the films' eyes, turning the canon's red in a fight after a beat dark (the implant's combat mode), back to white when calm"]] },
     // CS-050 and CS-222, 2026-10-17 (HQ's brief, from RESEARCH "Jhanzou's Combat Gods" part 8's sound table): the films' hit sounds beside
     // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
     cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
@@ -99,3 +95,5 @@ const Variant = {
   },
 };
 Variant.load();
+// The films' eyes picked, 2026-10-24: a saved trial choice can no longer hide them or colour them red.
+if ('eyes' in Variant.v) { delete Variant.v.eyes; Variant.save(); }

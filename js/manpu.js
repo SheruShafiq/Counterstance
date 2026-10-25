@@ -5,7 +5,7 @@
 // nothing while Beat is live, near a boss or a duelist, in the Counter, or on a streak of 5+; those keep the expressions dress.js speaks.
 // It owns no hooks in the files that own the moves: it wraps their calls from here (HQ, 2026-10-21: "touching dress.js not at all"), draws
 // by swapping each eye's material while a shape lives, and copies the live eye's size, side and colour after the figure's own update.
-// Settings → Impact → Comic eyes (localhost, DEV_HOST, until the user approves); the eyes themselves are pause → Try options → Eyes.
+// Settings → Impact → Comic eyes (localhost, DEV_HOST, until the user approves); the eyes themselves are built in (The films' picked, 2026-10-24).
 //   Manpu.show(ent, 'heart') shows one now (a scene, a test); Manpu.log the cut-ins since load (dev/scenarios/eye-manpu.js asserts on it)
 'use strict';
 

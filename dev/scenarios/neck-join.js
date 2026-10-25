@@ -4,7 +4,7 @@
 //   node dev/tools/run.mjs dev/scenarios/neck-join.js --arg hero=vee [--arg dist=0.4]   → dev/shots/neck_join_vee.png
 const P = Player, HERO = ARGS.hero || 'vee', DIST = +(ARGS.dist || 0.4);
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; window.__cells = [];
-const eyes0 = Variant.get('eyes'); Variant.set('eyes', 'B');
+
 const c = R.camera, T = new THREE.Vector3();
 P.setHero(HERO, true); place(-95, 7, 0); __run(1.2); Cam.yaw = P.yaw + 0.5; __run(0.4);
 const f = P.fig;
@@ -15,6 +15,6 @@ for (const sheen of [true, false]) {
     __cell(`${sheen ? 'as is' : 'head rim + sheen off'} · ${vn} · ${DIST} m`, T.x, T.y, T.z, 330);
   }
 }
-Variant.set('eyes', eyes0);
+
 await __sheet(`neck_join_${HERO}`, 5);
 return { errs: __errs.slice(0, 3) };

@@ -5,7 +5,7 @@
 await import('/dev/hair-lab.js?h=' + Date.now());
 const P = Player, HERO = ARGS.hero || 'vee', DIST = 0.7, c = R.camera, T = new THREE.Vector3(), out = {};
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0; window.__cells = [];
-const eyes0 = Variant.get('eyes'); Variant.set('eyes', 'B');
+
 P.setHero(HERO, true); __run(0.3);
 const f = P.fig;
 const mc = document.createElement('canvas'); mc.width = mc.height = 256; { const g = mc.getContext('2d'), gr = g.createRadialGradient(96, 84, 10, 128, 128, 128); gr.addColorStop(0, '#f4ece2'); gr.addColorStop(0.45, '#b9aea4'); gr.addColorStop(0.85, '#5d5650'); gr.addColorStop(1, '#2a2622'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
@@ -34,6 +34,6 @@ for (const key of HairLab.keys(HERO).filter((k) => !ARGS.only || k === 'today' |
   out[key] = { ...cost, updateMs: +(ut / Math.max(1, un)).toFixed(3) };
   hold('KeyW', false);
 }
-Variant.set('eyes', eyes0);
+
 await __sheet(`hairlab_${HERO}${ARGS.name ? '_' + ARGS.name : ''}`, ARGS.still ? (ARGS.clay4 ? 9 : 6) : (ARGS.clay4 ? 13 : 10));
 return { out, errs: __errs.slice(0, 3) };

@@ -2129,13 +2129,12 @@ check('trailStreak', () => {
   } finally { Settings.v.trailStreak = s0; S.dispose(); E.dispose(); FX.reset(); }
   return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + "; reset by a broken streak; 0 off; an enemy's red kept; the crescent a white fan" };
 });
-// CS-190 (2026-10-17): the eyes, Try options → Eyes. A: no eyes made at all (nothing on the face, nothing spent); B: two shapes on each
-// hero's head, calm at rest, hurt on a blow taken; C: red briefly on the Counter or rage
+// CS-190, 2026-10-24: The films' white eyes are built in; no trial choice changes them.
 // CS-208, 2026-10-19: the eyes must stay on the skin in profile and when the camera's distance changes.
 check('sheet eye surface (CS-208)', () => {
-  const save = ['eyes'].map((k) => [k, Variant.get(k)]), bad = []; errs0();
+  const bad = []; errs0();
   try { for (const hero of ['vee', 'clyde']) {
-    Variant.set('eyes', 'B'); const P = fresh(); P.setHero(hero, true); __run(0.4);
+    const P = fresh(); P.setHero(hero, true); __run(0.4);
     const f = P.fig, E = f.eyes, skin = f.headM.geometry.attributes.position; if (!E) { bad.push(hero + ': missing sheet eyes'); continue; }
     for (const m of E.mm) {
       const p = m.geometry.attributes.position; if (p.count < 100) bad.push(hero + ': still a flat eye');
@@ -2148,27 +2147,27 @@ check('sheet eye surface (CS-208)', () => {
     for (const d of [0.7, 2, 5, 12]) { R.camera.position.set(P.x, P.y + 2, P.z + d); P.render();
       if (E.m.some((m) => m.uniforms.uSize.value !== 0.86) || E.mm.some((m) => m.scale.x !== 1)) bad.push(hero + ': eye grows at ' + d + ' m'); }
     for (const ex of ['focus', 'hurt', 'shock', 'dead']) { window.__eyeForce = ex; __run(0.3); if (E.expr !== ex) bad.push(hero + ': expression ' + ex); }
-  } } finally { window.__eyeForce = null; for (const [k, v] of save) Variant.set(k, v); }
+  } } finally { window.__eyeForce = null; }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heads: eyes within 0.21 mm of skin; fixed almond size from 0.7 to 12 m; expressions preserved') + errsOut() };
 });
 
 // FB-997: actual combat callbacks and the completed-charge edge share one brief accent.
 check('eyes: serious beats only (FB-997)', () => {
-  const v0 = Variant.get('eyes'), bad = []; errs0();
+  const bad = []; errs0();
   try { for (const hero of ['vee', 'clyde']) {
-    const P = fresh(); P.setHero(hero, true); Variant.set('eyes', 'C'); __run(0.4); const E = P.fig.eyes;
+    const P = fresh(); P.setHero(hero, true); __run(0.4); const E = P.fig.eyes;
     const strike = { kind: 'melee', weight: 'heavy', dmg: 18, x: P.x, y: P.y + 1.2, z: P.z, fx: P.x, fy: P.y + 1.2, fz: P.z + 2 };
     Combat.streak = 3; Combat.parry(strike); __run(0.1); if (E.fightK > 0) bad.push(hero + ': heavy below five accents');
-    Combat.parry(strike); __run(0.12); if (!(E.fightK > 0.8) || E.red > 0) bad.push(hero + ': fifth heavy parry missing its white accent');
+    Combat.parry(strike); __run(0.12); if (!(E.fightK > 0.8)) bad.push(hero + ': fifth heavy parry missing its white accent');
     const at = P.eyeAccent.at; Combat.parry(strike); __run(0.1); if (P.eyeAccent.at !== at) bad.push(hero + ': rapid parry extends the beat');
     __run(0.9); if (E.fightK > 0) bad.push(hero + ': parry accent remains');
     P.jumpCharge = 1; P.render(); __run(0.1); if (!(E.fightK > 0.8)) bad.push(hero + ': full charge missing');
     const charged = P.eyeAccent.at; P.jumpCharge = 1; P.render(); if (P.eyeAccent.at !== charged) bad.push(hero + ': held charge retriggers'); P.jumpCharge = 0;
     __run(1.1); const ordinary = Enemies.spawn('ronin', P.x + 5, P.z, { spawn: 'none' }); ordinary.die({ kind: 'slash', dir: [1, 0] }); __run(0.1); if (E.fightK > 0) bad.push(hero + ': ordinary kill accents');
-    const heavy = Enemies.spawn('brute', P.x + 5, P.z, { spawn: 'none' }); heavy.die({ kind: 'slash', dir: [1, 0] }); __run(0.12); if (!(E.fightK > 0.8) || E.red > 0) bad.push(hero + ': heavy kill missing its white accent');
+    const heavy = Enemies.spawn('brute', P.x + 5, P.z, { spawn: 'none' }); heavy.die({ kind: 'slash', dir: [1, 0] }); __run(0.12); if (!(E.fightK > 0.8)) bad.push(hero + ': heavy kill missing its white accent');
     __run(1.1); const boss = Enemies.spawn('duelist', P.x + 5, P.z, { spawn: 'none', boss: true }); boss.die({ kind: 'slash', dir: [1, 0] }); __run(0.12); if (!(E.fightK > 0.8)) bad.push(hero + ': boss kill missing');
-    __run(1.1); P.state = 'release'; P.render(); __run(0.1); if (!(E.red > 0.8)) bad.push(hero + ': Counter missing red'); __run(1); if (E.red > 0 || E.fightK > 0) bad.push(hero + ': long Counter holds its accent'); P.state = 'free';
-  } } finally { window.__eyeForce = null; Variant.set('eyes', v0); }
+    __run(1.1); P.state = 'release'; P.render(); __run(0.1); if (!(E.fightK > 0.8)) bad.push(hero + ': Counter missing its accent'); __run(1); if (E.fightK > 0) bad.push(hero + ': long Counter holds its accent'); P.state = 'free';
+  } } finally { window.__eyeForce = null; }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heroes: fifth heavy parry, full charge, heavy/boss kills and Counter; ordinary combat quiet; no repeated or held accents') + errsOut() };
 });
 
@@ -2190,17 +2189,17 @@ check('scarf: fitted between neck rows (CS-208)', () => {
 
 // HQ's 2026-10-21 review: a Counter wins over a cooling white beat; a scene's glint stays white.
 check('eyes: Counter priority and story glint (CS-190)', () => {
-  const v0 = Variant.get('eyes'), bad = []; errs0();
+  const bad = []; errs0();
   try { for (const hero of ['vee', 'clyde']) {
-    const P = fresh(); P.setHero(hero, true); Variant.set('eyes', 'C'); __run(0.4); const E = P.fig.eyes;
+    const P = fresh(); P.setHero(hero, true); __run(0.4); const E = P.fig.eyes;
     for (const gap of [0.2, 0.71, 0.73, 0.84, 0.94, 1.01]) {
       __run(1.1); Beat.fire('catch', P); __run(gap); const at = Time.real; Beat.fire('counter', P); __run(0.1);
-      if (P.eyeAccent.at !== at || !P.eyeAccent.red || E.red < 0.8 || !E.glint.visible) bad.push(hero + ': Counter after ' + gap + ' s lost its fresh accent');
-      __run(0.8); if (E.red > 0 || E.fightK > 0) bad.push(hero + ': Counter accent held');
+      if (P.eyeAccent.at !== at || E.fightK < 0.8 || !E.glint.visible) bad.push(hero + ': Counter after ' + gap + ' s lost its fresh accent');
+      __run(0.8); if (E.fightK > 0) bad.push(hero + ': Counter accent held');
     }
     __run(1.1); P.eyeGlint = true; P.render(); __run(0.1);
-    if (P.eyeGlint || P.eyeAccent.red || E.red > 0 || E.fightK < 0.8 || !E.glint.visible) bad.push(hero + ': scene glint not white');
-  } } finally { Variant.set('eyes', v0); }
+    if (P.eyeGlint || E.fightK < 0.8 || !E.glint.visible) bad.push(hero + ': scene glint not white');
+  } } finally { window.__eyeForce = null; }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heroes: Counter restarts across the previous beat and cooldown, fades; scene glint white') + errsOut() };
 });
 
@@ -2214,7 +2213,7 @@ check('eyes: co-op attribution (FB-997)', () => {
     Beat.fire('counter', P); const local = P.eyeAccent.at, msg = sent.pop();
     if (!msg || msg.q[0][2][0] !== '@P') bad.push('local Counter did not address the partner on receipt');
     if (msg) Net.recv(msg);
-    if (Partner.eyeAccent.at !== local || !Partner.eyeAccent.red || sent.length) bad.push('replay missed the partner or echoed');
+    if (Partner.eyeAccent.at !== local || sent.length) bad.push('replay missed the partner or echoed');
     EyeAccent.state(P).at = -9; EyeAccent.state(Partner).at = -9;
     const e = Enemies.spawn('brute', P.x + 5, P.z, { spawn: 'none' }); e.hp = 1; e.netId = 901;
     Net.recv({ t: 'hit', id: 901, h: { dmg: 10000, kind: 'blast', breakGuard: true, dir: [1, 0] } });
@@ -2230,27 +2229,27 @@ check('eyes: co-op attribution (FB-997)', () => {
 });
 
 check('the eyes (CS-190)', () => {
-  const v0 = Variant.get('eyes'), bad = []; errs0();
+  const bad = [], oldChoice = Variant.v.eyes, dev = DEV_HOST; errs0(); Variant.v.eyes = 'A'; DEV_HOST = false;
+  if (Variant.defs.eyes) bad.push('Eyes Try row remains');
   try {
     for (const h of ['vee', 'clyde']) {
-      const P = fresh(); P.setHero(h, true); Variant.set('eyes', 'A'); window.__eyeForce = null; __run(0.3);
-      if (P.fig.eyes && P.fig.eyes.g.visible) bad.push(`${h} A: eyes showing`);
-      Variant.set('eyes', 'B'); P.exert = 0; __run(0.6); const E = P.fig.eyes;
-      if (!E || !E.g.visible || E.m.length !== 2 || E.g.parent !== P.fig.headM) { bad.push(`${h} B: no eyes on the head`); continue; }
-      if (E.expr !== 'calm') bad.push(`${h} B at rest: ${E.expr}`);
+      const P = fresh(); P.setHero(h, true); window.__eyeForce = null; P.exert = 0; __run(0.6); const E = P.fig.eyes;
+      if (!E || !E.g.visible || E.m.length !== 2 || E.g.parent !== P.fig.headM) { bad.push(`${h}: no default eyes on the head`); continue; }
+      if (E.expr !== 'calm') bad.push(`${h} at rest: ${E.expr}`);
       P.hp -= 10; __run(0.05); if (E.expr !== 'hurt') bad.push(`${h} a blow: ${E.expr}, not hurt`);
       __run(0.8); P.hp -= 0.1 * P.maxHp; __run(0.05); if (E.expr !== 'shock') bad.push(`${h} a big bite: ${E.expr}, not shock`); __run(0.8);
       { window.__eyeForce = 'focus'; const hd = P.fig.headM.getWorldPosition(new THREE.Vector3()), F = [Math.sin(P.yaw), Math.cos(P.yaw)], Rt = [Math.cos(P.yaw), -Math.sin(P.yaw)]; window.__eyeLook = { x: hd.x + Rt[0] * 3 + F[0] * 2, y: hd.y, z: hd.z + Rt[1] * 3 + F[1] * 2 }; __run(0.3); const g1 = E.gz[0];
         window.__eyeLook = { x: hd.x - Rt[0] * 3 + F[0] * 2, y: hd.y, z: hd.z - Rt[1] * 3 + F[1] * 2 }; __run(0.3); if (!(Math.abs(g1) > 0.2 && Math.sign(g1) === -Math.sign(E.gz[0]))) bad.push(`${h} the look: ${g1.toFixed(2)} then ${E.gz[0].toFixed(2)}`); window.__eyeLook = null; }
       for (let i = 0; i < 15; i++) { P.x += 0.2; __run(1 / 60); } if (E.tk > 0 || E.tr.some((t) => t.m.visible) || E.st.some((t) => t.visible)) bad.push(`${h} ordinary focus has an accent`);
-      Variant.set('eyes', 'C'); window.__eyeForce = 'focus'; __run(0.8); if (E.red > 0) bad.push(`${h} ordinary focus turns red`);
-      window.__eyeForce = 'rage'; __run(0.1); if (!(E.red > 0.8) || !E.st[0].visible || !E.glint.visible) bad.push(`${h} rage lacks its brief accent`);
+      window.__eyeForce = 'focus'; __run(0.8);
+      window.__eyeForce = 'rage'; __run(0.1); if (!(E.fightK > 0.8) || !E.st[0].visible || !E.glint.visible) bad.push(`${h} rage lacks its brief accent`);
       for (let i = 0; i < 9; i++) { P.x += 0.2; __run(1 / 60); } if (!(E.tk > 0.3) || !E.tr[0].m.visible) bad.push(`${h} serious beat has no moving trail`);
-      __run(0.6); if (E.red > 0 || E.tk > 0 || E.st.some((t) => t.visible) || E.glint.visible) bad.push(`${h} a held rage keeps the accent on`);
-      window.__eyeForce = null; Variant.set('eyes', 'A'); __run(0.05); if (E.g.visible || E.tr.some((t) => t.m.visible)) bad.push(`${h} back to A: still showing`);
+      __run(0.6); if (E.tk > 0 || E.st.some((t) => t.visible) || E.glint.visible) bad.push(`${h} a held rage keeps the accent on`);
+      if (Math.abs(E.col.g * E.white.r - E.col.r * E.white.g) + Math.abs(E.col.b * E.white.r - E.col.r * E.white.b) > 1e-6) bad.push(`${h} eyes changed colour`);
+      window.__eyeForce = null; __run(0.05); if (!E.g.visible) bad.push(`${h} default eyes disappeared`);
     }
-  } finally { window.__eyeForce = null; window.__eyeLook = null; Variant.set('eyes', v0); }
-  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : 'A none; B on both heads, calm at rest, hurt on a blow, shock on a big one, the look both ways; ordinary focus stays white without trails; rage accents expire within a second') + errsOut() };
+  } finally { window.__eyeForce = null; window.__eyeLook = null; DEV_HOST = dev; if (oldChoice === undefined) delete Variant.v.eyes; else Variant.v.eyes = oldChoice; }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? bad.join(' · ') : 'default white eyes on both heads, calm at rest, hurt on a blow, shock on a big one, the look both ways; ordinary focus stays white without trails; rage accents expire within a second') + errsOut() };
 });
 // "mid testing she suddenly became this godlike figure" (the user, 2026-10-17, FB row): Vee lit solid white in the Playground, and it
 // stayed. Not reproduced; her look is what her materials show with the parry's light held at ~7-10 beside her (or the hit flash held on):
