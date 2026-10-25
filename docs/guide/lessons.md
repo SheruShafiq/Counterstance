@@ -44,6 +44,10 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   the eyes cut from its own triangles, the hair rooted in the same skin, judged complete from twelve angles at 0.7 m. Rules since: the
   judge shoots the character at the user's distance, hair and eyes on, every view, before anything is shown (`dev/scenarios/hq-close.js`);
   a round ends with a verdict and no caveats; a model is one form, never a part at a time (`docs/guide/models-from-sheets.md`).
+- **A shared file truncated to empty for a minute** (2026-10-25): a session opened `js/variant.js` for writing before reading it (Python's
+  `open(p, 'w')` ahead of the read), so every other session saw an empty file until it was rebuilt from HEAD plus the known edits. Read first
+  into a string, assert the match, write last; and never rebuild a shared file from memory of what others had in it: `git show HEAD:<path>`
+  plus each session's own lines, then tell those sessions to verify.
 
 ## Found by the sweep (2026-10-05, docs/archive/AUDIT_2026-10-05.md)
 
