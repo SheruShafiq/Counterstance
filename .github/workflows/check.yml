@@ -37,9 +37,12 @@ jobs:
       - run: npm ci --no-audit --no-fund
       # the check boots the game in Playwright's Chromium (dev/headless.mjs); --with-deps brings the system libraries on the runner
       - run: npx playwright install --with-deps chromium
-      - run: sudo mount -o remount,size=6G /dev/shm
-      # --snapshot is how safe-commit runs it: a frozen copy of the committed tree; `only` (a manual run) replaces the part
-      - run: node dev/check.mjs --snapshot ${{ inputs.only && format('--only {0}', inputs.only) || format('--part {0}', matrix.part) }}
+      - run: sudo mount -o remount,size=3G /dev/shm
+      # every part died with "The runner has received a shutdown signal" 9 to 13 minutes in: the runner starved (software GL on two cores), so the
+      # check runs at the lowest priority and the log carries a load and memory line every 30 s to show it
+      - run: |
+          (while true; do echo "[load] $(cut -d' ' -f1-3 /proc/loadavg) $(free -m | sed -n 2p)"; sleep 30; done) &
+          nice -n 19 node dev/check.mjs --snapshot ${{ inputs.only && format('--only {0}', inputs.only) || format('--part {0}', matrix.part) }}
       - if: failure()
         run: free -m; df -h /dev/shm /tmp; (sudo dmesg | grep -iE 'oom|killed process' | tail -5) || true
       - if: always()
