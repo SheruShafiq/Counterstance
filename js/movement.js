@@ -747,7 +747,7 @@ Object.assign(Player, {
     if (s === 'free' || s === 'dash' || s === 'iaiCharge' || s === 'launch') return true;
     if (s === 'heroLand') return this.stateT > 0.06;
     if (s === 'iai') return this.stateT > 0.36;
-    if (s === 'attack' && at && at.def) return at.t < at.def.active[0] - 0.03 || at.t > at.def.active[1]; // never inside the frames that cut
+    if (s === 'attack' && at && at.def) return at.t < (at.def.swing ?? at.def.active[0] - 0.03) || at.t > at.def.active[1]; // never inside the frames that cut (from the swing on: player.js)
     return false;
   },
   startSlide(mv) {

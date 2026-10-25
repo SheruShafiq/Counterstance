@@ -22,9 +22,9 @@ const DIVE_WAVE_COST = 10; // the dive's second wave needs this much Weight to c
 // pattern (draw, return, thrust, wheel, fall); an air string of two cuts and a plummet; a dash-slash
 // and a sprint lunge that carry their speed. stop = hit-stop, cut = which swing sound.
 const ATTACKS = {
-  s1: { clip: 'slash1', active: [0.09, 0.17], range: 2.4, half: 72, dmg: 12, lunge: 5.5, cancel: 0.22, power: 1, stop: 0.045, cut: 0 },
-  s2: { clip: 'slash2', active: [0.08, 0.16], range: 2.4, half: 72, dmg: 12, lunge: 6, cancel: 0.22, power: 1, stop: 0.05, cut: 1 },
-  s3: { clip: 'thrust', active: [0.1, 0.17], range: 3.5, half: 24, dmg: 15, lunge: 10, cancel: 0.26, power: 1.3, stop: 0.06, cut: 2 },
+  s1: { clip: 'slash1', swing: 0.06, active: [0.105, 0.17], range: 2.4, half: 72, dmg: 12, lunge: 5.5, cancel: 0.22, power: 1, stop: 0.045, cut: 0 },
+  s2: { clip: 'slash2', swing: 0.05, active: [0.1, 0.16], range: 2.4, half: 72, dmg: 12, lunge: 6, cancel: 0.22, power: 1, stop: 0.05, cut: 1 },
+  s3: { clip: 'thrust', swing: 0.07, active: [0.105, 0.17], range: 3.5, half: 24, dmg: 15, lunge: 10, cancel: 0.26, power: 1.3, stop: 0.06, cut: 2 },
   s4: { clip: 'wheel', active: [0.08, 0.28], range: 2.7, half: 180, dmg: 14, lunge: 3, cancel: 0.3, power: 1.3, stop: 0.05, cut: 3, spin: [0.08, 0.28] },
   s5: { clip: 'fallCut', active: [0.27, 0.35], range: 3.1, half: 70, dmg: 30, lunge: 5, cancel: 0.6, power: 2.2, stop: 0.1, cut: 4, hop: 0.1, slam: 0.27, launch: 4, finisher: true },
   // the air string (pass 3): four cuts that each have their own shape, the last one sending them off
@@ -42,7 +42,7 @@ const ATTACKS = {
 };
 // the launchers: held mid-combo, a quick rising cut; the charge's second level, a heavy one. Either
 // leaves a window to leap after whoever went up (GDD 3.2).
-ATTACKS.riseCut = { clip: 'riseCut', active: [0.08, 0.17], range: 2.7, half: 70, dmg: 14, lunge: 3, cancel: 0.3, power: 1.4, launch: 15, stop: 0.07, cut: 1, follow: true };
+ATTACKS.riseCut = { clip: 'riseCut', swing: 0.05, active: [0.104, 0.17], range: 2.7, half: 70, dmg: 14, lunge: 3, cancel: 0.3, power: 1.4, launch: 15, stop: 0.07, cut: 1, follow: true };
 // What gets through an enemy's guard (GDD 8): from above (the plummet), from below (the slide cut), and the
 // charge's heavy launcher. Every other basic cut is blocked by an enemy that's facing you and not busy.
 ATTACKS.plummet.guardBreak = true; ATTACKS.slideCut.guardBreak = true;
@@ -364,7 +364,9 @@ const Player = {
     const at = this.attack, def = at.def;
     at.t += dt * (this.hero === 'vee' ? this.windWarp(at, dt) : 1); // (the cut's weight, Vee's, live 2026-10-17)
     if (def.plummet) return this.statePlummet(dt, at, def);
-    if (!at.swung && at.t >= def.active[0] - 0.03) {
+    // the swing (the lunge, its sound, the squash) has its own start, def.swing, when a cut's hit window opens later than the body commits
+    // (CS-207, 2026-10-25: the window opens where the blade reaches the hit area; the lunge stays where it was). Default: just before the window
+    if (!at.swung && at.t >= (def.swing ?? def.active[0] - 0.03)) {
       at.swung = true;
       if (this.onGround) { this.vx = Math.sin(this.yaw) * at.lungeV; this.vz = Math.cos(this.yaw) * at.lungeV; }
       Sound.say(def.snd || 'swing', { c: def.cut, p: def.power }); this.squash(def.finisher ? 0.86 : 0.93);

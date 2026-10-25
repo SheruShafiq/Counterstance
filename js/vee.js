@@ -758,7 +758,7 @@ Object.assign(Player, {
   // Charge level 3: a crescent of light off the blade. If it finds someone, a press puts you behind them.
   fireBeam() {
     const dx = Math.sin(this.yaw), dz = Math.cos(this.yaw);
-    this.state = 'attack'; this.stateT = 0; this.attack = { def: { ...ATTACKS.s1, active: [9, 9], cancel: 0.3 }, key: 'beam', t: 0, hits: new Set(), swung: true, lungeV: 0 };
+    this.state = 'attack'; this.stateT = 0; this.attack = { def: { ...ATTACKS.s1, swing: undefined, active: [9, 9], cancel: 0.3 }, key: 'beam', t: 0, hits: new Set(), swung: true, lungeV: 0 };
     this.anim.play(A.slash1, 1.3);
     (this.beams ||= []).push({ x: this.x + dx * 0.8, y: this.y + 1.1, z: this.z + dz * 0.8, dx, dz, t: 0, hit: new Set(), found: null });
     Sound.bladeBeam(); Time.freeze(0.03); Cam.addTrauma(0.3); Cam.kickDir(-dx, 0, -dz, 1.2); this.squash(0.9);

@@ -126,6 +126,16 @@ check('enemies', () => {
   return { ok: bad.length ? false : true, data, detail: (bad.length ? 'no damage: ' + bad.join(', ') + ' · ' : '') + 'dmg ' + out.join(', ') };
 });
 
+// ── Vee's reach (CS-207, 2026-10-25): the farthest a dummy can stand and still be cut by one slash1 from rest. Her lunge started with the
+// hit window (active[0] - 0.03) until the window was opened where the blade reaches the hit area; opened later, the lunge came later and a
+// far dummy was missed. The lunge has its own start since, and this holds the reach it had (HQ: "Keep the far-dummy hit") ────
+const REACH_S1 = 4.4; // (measured 2026-10-25 at 0b65460, before the windows moved)
+check('vee reach', () => {
+  const far = (d) => { const P = fresh(); P.setHero('vee', true); const e = spawnDummy('ronin', 0, d); e.ai = false; e.state = 'idle'; face(e); P.target = e; const h0 = e.hp; tap('Mouse0'); __run(0.5); return e.hp < h0; };
+  let best = 0; for (let d = 2.4; d <= 4.6 + 1e-6; d += 0.2) if (far(d)) best = d;
+  return { ok: best >= REACH_S1 - 1e-6, data: { best }, detail: `one slash1 from rest cuts a dummy up to ${best.toFixed(1)} m away (it must reach ${REACH_S1} m)` };
+});
+
 // ── The parry: a swordsman's blows read on contact are parried (not hurt), Weight comes in, the light goes out ────
 check('parry', () => {
   const P = fresh(), e = Enemies.spawn('ronin', P.x, P.z + 2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; face(e);
