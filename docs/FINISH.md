@@ -76,3 +76,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    user agreed on 2026-09-28, docs/STORY.md v2 Progression). Build it as one table the story reads (js/story.js or a file of its own),
    the Playground and arcade unaffected (everything unlocked there), co-op shared. A check that every move is reachable by the end.
    safe-commit --check --push, your files only. Report to HQ, never to the user."
+- 2026-10-25, overturned by the user: Earth's rings. HQ's crown (FB-1044) rejected the same night ("they look even sillier. Go for
+  something scientific. Realistic and practical.", FB-1047): the title's Earth gets a true-scale geostationary belt and space elevators
+  (af59beab, localhost); production keeps the station swarm until the user approves. Lesson for HQ's picks: when the user has rejected a
+  thing twice (FB-391's rings, FB-407), a prettier version of the same thing is not the answer; the ask was the opposite kind.
