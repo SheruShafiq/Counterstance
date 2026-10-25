@@ -263,7 +263,7 @@ const FX = {
       const bil = i < n * 0.3, s = (bil ? crand(0.05, 0.2) : crand(0.25, 1)) * sp, r = (bil ? crand(0.6, 0.85) : crand(0.32, 0.52)) * sz0; // the billow: big and slow, where it left the gun; the rags: thrown long
       let vx, vy, vz, px = x, py = y, pz = z;
       if (down) { const a = crand(0, TAU); vx = Math.cos(a) * s * 1.2; vz = Math.sin(a) * s * 1.2; vy = crand(0, 0.8); py = gy + 0.15 + crand(0, 0.2); } // the floor's: out flat all round him
-      else { const w = crand(-0.5, 0.5) * s, h = crand(-0.2, 0.25) * s; vx = dx * s + sx * w; vy = dy * s + h; vz = dz * s + sz * w; if (bil) { px += dx * 0.25; py += crand(-0.15, 0.2); pz += dz * 0.25; } }
+      else { const w = crand(-0.5, 0.5) * s, h = crand(-0.2, 0.25) * s; vx = dx * s + sx * w; vy = dy * s + h; vz = dz * s + sz * w; if (bil) { const o = 0.25 + 0.3 * sz0; px += dx * o; py += crand(-0.15, 0.2); pz += dz * o; } } // (a bigger billow starts further out: it never swallows the gun)
       this.p({ t: T_CLOUD, x: px, y: py, z: pz, vx, vy, vz, r, grow: bil ? 0.6 : 0.35, life: 0, max: 0, color, alpha, drag: bil ? 5 : 4, add: false, self: true, seed: crand(0, 97), rot: crand(0, TAU) });
       const q = this.list[this.list.length - 1]; q.life = q.max = L * (bil ? crand(0.75, 1) : crand(0.5, 0.85));
     }

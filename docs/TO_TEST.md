@@ -4,6 +4,20 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Clyde's loaded shot: a slug, a breach, a cannon (2026-10-25; CS-222)
+
+Your words: "loading up many shells into one shot ... doesn't quite convey how cool that is and how much more stronger that makes your
+shot" (FB-352). Live on the site too. Hold attack to load shells, let go: 1 or 2 is the shot as before; **3** fires a **slug**, one fat
+white round straight down the line through three bodies and their guards, each thrown; **5** a **breach**, the slug bursting where it
+stops (a wall, a body, the floor), blowing the cover and whoever's round it off; **8** the **cannon**, a 60° cone of everything that
+throws him back off his feet. Each has its own sound and kick, bigger each rung. **Checked by script:** each at a line of guarding
+ronin, beside today's (dev/refs/combat-gods/ours/2026-10-25_loaded_shot_today_vs_new.jpg): the damage 496/660/515 → 742/1036/952, he is
+kicked back 0.8/1.5/3.3 m, fewer effects than today's loaded shot (the cannon 1057 against 2501), the sounds within 1.5 LU of today's
+shot and longer. **Not checked:** by eye or ear in play; on your iPhone; co-op over a link.
+- [ ] **Worth the load?** Does three shells feel like a different weapon from one, and eight like a cannon?
+- [ ] **The kick:** the slug's step, the breach's skid, the cannon throwing him: right, too much?
+- [ ] **The sounds:** the slug's crack, the breach's rip, the cannon's held boom: each its own?
+
 ## Clyde's blasts: the films' cloud, not a puff (2026-10-25; CS-222)
 
 Your words (2026-10-07): "now it just looks like he's farting". Live on the site too: the puffs of smoke that trailed out behind his hips

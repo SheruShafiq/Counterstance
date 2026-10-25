@@ -253,6 +253,43 @@ const Heavy = {
   // landing): the bang and his body's kick on the press, the light a beat after; a loaded blast's beat the heavy's
   lead(k) { return k >= 1.6 ? 0.05 : 0.012; },
   later(P, sec, f) { (P.heavy.fxq || (P.heavy.fxq = [])).push([Time.real + sec, f]); },
+  // ── the loaded shot (CS-222 (2), the card: "a slug at 3, a breach at 5, a cannon cone at 8"; the user, FB-352: "outside of damage numbers,
+  // doesn't quite convey how cool that is and how much more stronger that makes your shot"; FB-699: "charged shot's oomf remains
+  // underwhelming"). Past two shells it stops being more of the same pellets and becomes another round, each its own shape, sound and kick:
+  //   the slug (3 and 4): every pellet fused into one round straight down the barrel, through three bodies, each thrown at any range; a fat
+  //     white-hot line, the Palm Cloud at the muzzle, a short kick back
+  //   the breach (5 to 7): the slug, and where it stops (a wall, a body, the floor) it bursts: the guard, the cover and whoever's round it
+  //     blown off, the ground cratered; a bigger kick
+  //   the cannon (8 and up): a 60° cone of everything, 18 m, every pellet through a guard, the ground fanned out under it, the air streaked
+  //     along it; it throws him back off his feet
+  // Worth the load: each body the slug goes through takes 80% of what all its pellets would have done landing (60% for the breach, whose
+  // burst adds the rest round where it stops); today's pellets gave nearly all of it to the nearest body and nothing past it.
+  loadedShot(P, f, brk, d, n) {
+    const G = P.gun, S = GUN_LADDER[f], m = Gun.muzzle(P), a = Gun.aim(P); let dx = a.x - m[0], dy = a.y - m[1], dz = a.z - m[2]; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
+    const tier = n >= 8 ? 2 : n >= 5 ? 1 : 0, k = Math.sqrt(n), tot = d * S.pellets * n * (brk ? 1.5 : 1), mm = [m[0], m[1], m[2]];
+    let end = null;
+    if (tier < 2) { // the slug and the breach: one round
+      const r = Gun.fire(P, { form: 'slug', kit: 'slug', dir: [dx, dy, dz], dmg: tot * (tier ? 0.6 : 0.8), pierce: 2, guardBreak: true, push: 8, power: 3, wall: tier ? 8 : 4, silent: true, flash: false, throwK: 1 + 0.12 * n, color: '#fff2dc', kind: 'blast' });
+      end = [r.ex, r.ey, r.ez];
+      this.later(P, this.lead(2), () => { FX.slashLine(mm[0], mm[1], mm[2], end[0], end[1], end[2], { color: '#fff6ea', width: 0.11 + 0.02 * n, life: 0.1 }); FX.slashLine(mm[0], mm[1], mm[2], end[0], end[1], end[2], { color: '#ffb040', width: 0.05, life: 0.22 }); }); // (fat and white, a hot gold core that outlasts it)
+      if (tier) this.later(P, this.lead(2), () => { this.burst(P, end[0], end[1], end[2], 2.4 + 0.25 * n, brk); Impact.hit(6 * n, 'disc', end, [dx, dz]); Destruct.hit(end[0], end[1], end[2], 1.2 + 0.15 * n, 8 + n); if (TownStructure.active) TownStructure.hit(end[0], end[1], end[2], 2, 6); });
+    } else { // the cannon: a cone of everything
+      for (let i = 0, N = Math.min(30, 6 + 3 * n); i < N; i++) Gun.fire(P, { form: 'shotgun', kit: f, dir: [dx, dy, dz], spread: 0.55, dmg: tot * 1.4 / N, // (30 rounds at most, each the weight of several pellets: 72 of them made 2,300 effects at once)
+         guardBreak: true, push: 9, power: 2.4, wall: i % 3 === 0 ? 4 : 0, silent: true, flash: false, throwK: 1.5, kind: 'blast' });
+      this.later(P, this.lead(3), () => { FX.impactLines(mm[0], mm[1], mm[2], { n: 18, len: [3, 9], color: '#fff6ea', life: 0.14, width: 0.03, dir: [dx, dy, dz], spread: 0.5, r0: 0.6 }); Impact.hit(4 * n, 'cone', mm, [dx, dz], { L: 6, ang: 0.55 }); });
+    }
+    if (S.blast && end && !tier) this.burst(P, end[0], end[1], end[2], S.blast * 0.7, brk); // (the howitzer's own burst stays on its slug)
+    { // the kick back, by the round: a step for the slug, a skid for the breach, the cannon throws him off his feet (standBlast's thrust, backwards)
+      const h = Math.hypot(dx, dz) || 1, bx = -dx / h, bz = -dz / h, v = [7, 10, 14][tier];
+      if (P.onGround && ['free', 'attack'].includes(P.state)) { P.leaveMoveState(); P.thr = { dx: bx, dz: bz, pre: 0, T: [0.1, 0.15, 0.22][tier], keep: 1, back: true, rams: new Set() }; P.vx = bx * v; P.vz = bz * v; P.state = 'thrust'; P.stateT = 0; P.attack = null; P.anim.setProc(PROC_RECOIL, 0.04); P.squash([1.04, 1.07, 1.12][tier]); }
+      else { P.vx += bx * v * 0.6; P.vz += bz * v * 0.6; }
+      if (tier === 2) { P.vy = Math.max(P.vy, 4); P.onGround = false; FX.dust(P.x, P.y, P.z, 10, { dir: [bx, bz], speed: 5 }); }
+    }
+    this.aimArm(P, dx, dy, dz, 0.34); P.heavy.bl.k = [1.6, 2, 2.2][tier] * 1.25; G.kick = [1.6, 2.1, 2.8][tier]; // (his body takes it: pose's recoil, the arm driven up)
+    Sound.say(['shotSlug', 'shotBreach', 'shotCannon'][tier], { n }); if (f === 'pump') { Sound.say('shotgunPump'); G.rackAt = P.time; }
+    this.later(P, this.lead(k), () => this.palmCloud(P, mm, dx, dy, dz, n, [1.2, 1.4, 1.6][tier]));
+    this.oomph(P, m, dx, dy, dz, [1.8, 2.4, 3][tier]);
+  },
   // a blast's look (CS-222, the user, 2026-10-07: "now it just looks like he's farting"; FB-361, 2026-10-12: "The blast streak still does feel
   // like a fart"): the smoke puffs that trailed out behind his hips went. The films' gun answer (Combat Gods, the Palm Cloud, R 4:46; the
   // Slam's base ring, R 4:29+12): one white star at the muzzle and a hot core that collapses into it in 90 ms, a flat white cloud thrown
@@ -642,6 +679,7 @@ const Heavy = {
   muzzle(m, form, brk) { if (FX.dark > 0) return; FX.keyLight(m[0], m[1], m[2], (brk ? 0.95 : { shotgun: 1.05, sniper: 0.9, dome: 0.3, spree: 0.3 }[form] || 0.6) * Settings.get('flashes'), '#ffcf98'); }, // a parry's dark stays dark (rule 3)
   shotThrow(form, brk, dx, dz, dist, K0 = 1) {
     if (brk) return [dx * 9, 3, dz * 9];
+    if (form === 'slug') return [dx * 11 * K0, 3 + K0, dz * 11 * K0]; // (the loaded slug: the whole shot in one round, it throws at any range)
     const near = clamp01(1 - (dist - 6) / 8), K = { shotgun: 1.6, pump: 1.6, double: 1.8, drum: 0.9, howitzer: 1.2 }[form]; // a pellet's share: a blast's add up close in (the double's eighteen, the drum's six again and again: a juggle)
     if (K) { const k = K * near * K0; return [dx * k, 0.5 * k, dz * k]; } // (K0: a loaded blast's pellets each a little less, so the throw grows as the root of its shells)
     if (form === 'sniper') return [dx * 10, 3, dz * 10];
