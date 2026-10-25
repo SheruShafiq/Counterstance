@@ -138,3 +138,22 @@ as a stylistic choice"; "I like the growing up progression alot"; FB-591, FB-593
   draws only the frames it measures: the check runner draws in software, 28 s of drawn frames took 500 s and killed the browser.
 - **Name your shots per run.** Two sessions shooting into one file name (`dev/shots/pencil_vee_100_wedding.png`) handed HQ this session's
   edge-texture debug frame as the wedding (35d9bf7, "a green edge pass on black"). Look at the file's time stamp before calling a bug.
+
+## 9. The memories' places (CS-030, 2026-10-25)
+
+Each memory stands in its own place from the map (`dev/maps/tombaugh-places.js`), built by `Place` in `js/prologue.js`, not on the campaign's
+streets (the user, 2026-10-15: "be creative ... beautifully crafted stylized simplicity"). What it taught us:
+- **One idea a place, in Pod Row's grammar:** pods on their sides with a lit porthole, lamps strung on sagging cables, black shapes and a
+  little very bright light. The market is stalls under the housing pods; the Scrapyard stacked wrecks and a crane's lamp; the Strip a glass
+  wall over the white plain and a dead sign. The Heart stands on each skyline (a crag, amber radiators, a beacon), cheated near and small.
+- **Compose for the camera the memory already uses.** The first Scrapyard was a ring of heaps and a tower crane twenty metres up: the
+  fight's camera looks down at the clearing, so the crane was out of frame and the heaps read as boulders (HQ's gate). Straight-edged stacks
+  with gaps, a boom crossing the frame to the lamp over the fight, the sign at the height the frame reaches.
+- **Two looks, one set.** In pencil the depth draws every edge; at Pencil 0 a black shape on black is nothing, so each needs something to stand
+  against: a horizon glow (the town's light on the dome, a vertex-coloured backside sphere), a pool of light on the floor (an additive disc,
+  never a light), and thin lit strips on the edges that face the lamp.
+- **Looking down from a promenade** the floor hides anything below it until far away: the plain is cheated from three kilometres down to
+  forty metres, so its band sits under the horizon behind the couple. Shots that look across the couple set the background, so the glass
+  goes on the side the cameras face.
+- **The fight at 14 stays on the town's yard** (its ground, its physics); the campaign's set is hidden (`World.G.visible`) and ours built
+  over it. The wedding stays in the town's chapel: its doors open on Chapel Square with no cut.

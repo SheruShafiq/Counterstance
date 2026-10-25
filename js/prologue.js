@@ -137,6 +137,59 @@ const SetKit = {
   room(M, w, h, d, wall = '#0b090d', floor = '#120f14') { const r = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: wall, side: THREE.BackSide })); r.position.set(M.O.x, M.O.y + h / 2, M.O.z); M.root.add(r); this.box(M, w, 0.02, d, new THREE.MeshBasicMaterial({ color: floor }), 0, 0.001, 0); },
 };
 
+// ── the memories' places, from our map (dev/maps/tombaugh-places.js; the user, 2026-10-15: "be creative ... beautifully crafted stylized
+// simplicity"): not the campaign's sets, each place one idea in Pod Row's own grammar (pods, portholes, strung lamps), black shapes against
+// a little very bright light, the Heart on every skyline where it stands on the map. Built at the memory's origin (M.O), no lights (a light
+// added mid-scene recompiles every lit material: cinematics.md §5), basic and lambert materials the game already compiled ──
+const Place = {
+  rnd(seed) { let s = seed; return () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; },
+  add(M, m, x, y, z, ry = 0) { m.position.set(M.O.x + x, M.O.y + y, M.O.z + z); m.rotation.y = ry; M.root.add(m); return m; },
+  sky(c, k = 1) { return new THREE.MeshBasicMaterial({ color: new THREE.Color(c).multiplyScalar(k), fog: false }); }, // (the skyline: far, so outside the fog)
+  floor(M, w, d, x, z, color = '#0d0e12') { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), SetKit.solid(color)); m.rotation.x = -Math.PI / 2; m.position.set(M.O.x + x, M.O.y + 0.002, M.O.z + z); M.root.add(m); return m; },
+  // a stack of pods (Pod Row's houses: capsules on their sides), a lit porthole on some, warm or the odd cyan
+  pods(M, x, z, n, r, ry = 0, lit = 0.45, face = 1) { const dark = SetKit.solid('#0b0c10'), darker = SetKit.solid('#07080a');
+    for (let k = 0; k < n; k++) { const rr = 1.5 - k * 0.1, len = 3 + r() * 1.8, y = 1.55 + k * 2.9, px = x + (r() - 0.5) * 0.7, m = new THREE.Mesh(new THREE.CapsuleGeometry(rr, len, 4, 16), r() < 0.5 ? dark : darker); m.rotation.set(0, ry + (r() - 0.5) * 0.25, Math.PI / 2); m.position.set(M.O.x + px, M.O.y + y, M.O.z + z); M.root.add(m);
+      if (r() < lit) { const p = new THREE.Mesh(new THREE.CircleGeometry(0.32 + r() * 0.2, 24), SetKit.lit(r() < 0.85 ? '#ffc888' : '#7adae6')); const nx = Math.sin(ry + (face < 0 ? Math.PI : 0)), nz = Math.cos(ry + (face < 0 ? Math.PI : 0)), along = (r() - 0.5) * len * 0.7;
+        p.position.set(M.O.x + px + nx * (rr + 0.03) + Math.cos(ry) * along, M.O.y + y, M.O.z + z + nz * (rr + 0.03) - Math.sin(ry) * along); p.rotation.y = ry + (face < 0 ? Math.PI : 0); M.root.add(p); } } },
+  // lamps strung across a street on a sagging cable
+  string(M, x0, x1, z, y, sag = 1.2, n = 3, col = '#ffcf86') { const pts = []; for (let i = 0; i <= 20; i++) { const u = i / 20; pts.push(new V3(M.O.x + lerp(x0, x1, u), M.O.y + y - sag * Math.sin(Math.PI * u), M.O.z + z)); }
+    M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: '#1c1d22' })));
+    for (let i = 1; i <= n; i++) { const p = pts[Math.round(i / (n + 1) * 20)], l = glowSprite(col, 0.8, 0.85); l.position.copy(p).add(new V3(0, -0.22, 0)); M.root.add(l); const b = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), SetKit.lit(col)); b.position.copy(l.position); M.root.add(b); } },
+  // the Heart on the skyline: the reactor's crag, its radiators lit amber, the beacon on top (cheated near and small: a skyline, not a survey)
+  heart(M, x, z, h = 240) { const crag = new THREE.Mesh(new THREE.CylinderGeometry(h * 0.1, h * 0.24, h, 7, 1), this.sky('#050506')); this.add(M, crag, x, h / 2 - 30, z, 0.4);
+    for (let i = 0; i < 7; i++) { const f = new THREE.Mesh(new THREE.BoxGeometry(h * 0.012, h * 0.2, h * 0.07), this.sky('#ff7a2a', 0.85)); this.add(M, f, x - h * 0.16, h * 0.58, z - h * 0.2 + i * h * 0.065, 0.4); }
+    const beam = glowSprite('#fff1dc', h * 0.12, 1); this.add(M, beam, x, h - 24, z); const halo = glowSprite('#ffb65c', h * 1.4, 0.32); this.add(M, halo, x, h * 0.7, z);
+    for (const m of [beam, halo]) m.material.fog = false; return crag; },
+  // the dome overhead (every quarter of Tombaugh is under glass): its ribs, faint, catching the town's light; and the black sky through it
+  dome(M, x, z, R, y0 = -20) { const mat = new THREE.LineBasicMaterial({ color: new THREE.Color('#8a96b4').multiplyScalar(0.22), fog: false });
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI, pts = []; for (let j = 0; j <= 32; j++) { const t = j / 32 * Math.PI; pts.push(new V3(M.O.x + x + Math.cos(t) * R * Math.cos(a), M.O.y + y0 + Math.sin(t) * R, M.O.z + z + Math.cos(t) * R * Math.sin(a))); } M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat)); }
+    for (const e of [0.35, 0.62, 0.84]) { const pts = []; for (let j = 0; j <= 64; j++) { const t = j / 64 * TAU; pts.push(new V3(M.O.x + x + Math.cos(t) * R * Math.cos(e * Math.PI / 2), M.O.y + y0 + R * Math.sin(e * Math.PI / 2), M.O.z + z + Math.sin(t) * R * Math.cos(e * Math.PI / 2))); } M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), mat)); } },
+  horizon(M, x, z, col = '#3a2a22', R = 1000) { const g = new THREE.SphereGeometry(R, 32, 16), p = g.attributes.position, c = [], C = new THREE.Color(col), K = new THREE.Color();
+    for (let i = 0; i < p.count; i++) { const e = p.getY(i) / R, k = e < -0.02 ? 0 : Math.exp(-Math.max(0, e) * 9); K.copy(C).multiplyScalar(k); c.push(K.r, K.g, K.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3));
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false })); m.renderOrder = -5; return this.add(M, m, x, 0, z); },
+  // a pool of light on the ground under a lamp (no light: an additive disc, bright at its heart)
+  pool(M, x, z, rad, col = '#ffcf86', k = 0.5) { const sm = glowSprite(col, 1, k).material, m = new THREE.Mesh(new THREE.PlaneGeometry(rad * 2, rad * 2), new THREE.MeshBasicMaterial({ map: sm.map, color: sm.color, opacity: k, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.rotation.x = -Math.PI / 2; return this.add(M, m, x, 0.02, z); },
+  stars(M, x, z, R = 600, n = 900) { const r = this.rnd(31), pos = [], col = [], C = new THREE.Color();
+    for (let i = 0; i < n; i++) { const u = 0.08 + r() * 0.92, a = r() * TAU, s = Math.sqrt(1 - u * u), m = Math.pow(r(), 3); pos.push(M.O.x + x + s * Math.cos(a) * R, M.O.y + u * R, M.O.z + z + s * Math.sin(a) * R); C.setRGB(0.85 + 0.15 * r(), 0.86, 0.95 - 0.25 * r()).multiplyScalar(0.25 + 0.75 * m); col.push(C.r, C.g, C.b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const st = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6 * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false })); st.frustumCulled = false; M.root.add(st); return st; },
+  // a sign: letters on a dark board, lit or dead (a dead sign's tubes still catch a little light)
+  sign(M, text, w, h, x, y, z, ry, col = '#ffc779', lit = 1) { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(c.height * 0.72)}px sans-serif`; g.lineWidth = c.height * 0.05; g.strokeStyle = lit ? col : 'rgba(150,120,110,.55)'; g.strokeText(text, c.width / 2, c.height * 0.54, c.width * 0.96); if (lit) { g.fillStyle = col; g.globalAlpha = 0.25 * lit; g.fillText(text, c.width / 2, c.height * 0.54, c.width * 0.96); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), Lit.track(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'color')); return this.add(M, m, x, y, z, ry); },
+  // a market stall: a counter, a lit awning's underside, goods on the shelf, a hanging bulb
+  stall(M, x, z, ry, col, r) { const g = new THREE.Group(); g.position.set(M.O.x + x, M.O.y, M.O.z + z); g.rotation.y = ry; M.root.add(g); const dark = SetKit.solid('#101116');
+    const back = new THREE.Mesh(new THREE.BoxGeometry(3, 2.8, 0.2), dark); back.position.set(0, 1.4, -0.9); g.add(back); const counter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.95, 0.7), SetKit.solid('#16171d')); counter.position.set(0, 0.47, 0.2); g.add(counter);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.06), SetKit.lit(col)); glow.position.set(0, 0.96, 0.56); g.add(glow);
+    const aw = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.06, 1.6), dark); aw.position.set(0, 2.55, 0.1); aw.rotation.x = 0.22; g.add(aw); const under = new THREE.Mesh(new THREE.PlaneGeometry(3.1, 1.5), SetKit.lit(mixHex(col, '#000000', 0.55))); under.rotation.x = Math.PI / 2 + 0.22; under.position.set(0, 2.5, 0.1); g.add(under);
+    for (let i = 0; i < 6; i++) if (r() < 0.75) { const s = 0.12 + r() * 0.14, b = new THREE.Mesh(new THREE.BoxGeometry(s, s * (0.8 + r()), s), r() < 0.4 ? SetKit.lit(mixHex(col, '#ffffff', 0.3)) : SetKit.solid('#2a2a30')); b.position.set(-1.1 + i * 0.44, 1.0 + s / 2, 0.1); g.add(b); }
+    const bulb = glowSprite(col, 1.4, 0.7); bulb.position.set(0.6, 2.2, 0.5); g.add(bulb); return g; },
+  // a heap of salvage: stripped pod shells, panels, a drum, tilted every way
+  heap(M, x, z, s, r) { const mats = [SetKit.solid('#14151a'), SetKit.solid('#0c0d10'), SetKit.solid('#1b1a1e')];
+    for (let i = 0; i < 9; i++) { const k = r(), m = new THREE.Mesh(k < 0.35 ? new THREE.CapsuleGeometry(0.5 * s, 1.2 * s, 3, 10) : k < 0.7 ? new THREE.BoxGeometry((0.6 + r()) * s, (0.3 + r() * 0.6) * s, (0.6 + r()) * s) : new THREE.CylinderGeometry(0.35 * s, 0.35 * s, 0.9 * s, 10), mats[i % 3]);
+      const a = r() * TAU, d = r() * 1.6 * s; m.position.set(M.O.x + x + Math.cos(a) * d, M.O.y + (0.3 + r() * (1.6 - d * 0.6)) * s, M.O.z + z + Math.sin(a) * d); m.rotation.set(r() * 1.2, r() * TAU, r() * 1.2); M.root.add(m); } },
+};
+
 // ── the flow ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const Prologue = {
   live: false, i: -1, M: null, hero: null, partnerHero: null, waitOther: false, otherDone: -1, sendT: 0, other: null, skipHeld: 0,
@@ -315,7 +368,7 @@ function windowMat(sx) {
 }
 // the vending machine (ages 6-8): a lit front of rows, a port at a child's height, a side panel that comes away
 function vendingMachine(M, x, z, yaw) {
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = yaw; M.root.add(g);
+  const g = new THREE.Group(); g.position.set(x, M.O.y, z); g.rotation.y = yaw; M.root.add(g);
   const body = new THREE.Mesh(new THREE.BoxGeometry(1.05, 1.95, 0.85), SetKit.solid('#2b3644')); body.position.y = 0.975; g.add(body);
   const front = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 1.3), SetKit.lit('#7adae6')); front.position.set(-0.05, 1.2, 0.43); g.add(front);
   for (let r = 0; r < 5; r++) for (let q = 0; q < 4; q++) { const can = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), SetKit.lit(['#ffb65c', '#f18b9a', '#ffe8c4', '#ff6a3a'][(r + q) % 4])); can.position.set(-0.32 + q * 0.18, 0.7 + r * 0.24, 0.45); g.add(can); }
@@ -549,22 +602,29 @@ const MEMORIES = [
     onEv(M, n) { if (n === 'fall' && M.f.fallT < 0) { M.f.fallT = 0; } },
   },
   // ── 3 · ages 6-8: the vending machine. Each does their half; it dumps everything; a drone; the first run (Storyboard, "Ages 6-8") ──
-  { id: 'vending', place: 'ring', fadeIn: 700, tail: 1.4, song: 'lullaby', clock: DAY(19, 40),
+  { id: 'vending', fadeIn: 700, tail: 1.4, song: 'lullaby', clock: DAY(19, 40),
     stamp: () => '7742-03-21 19:40:12 · THE LOWER RING',
     enter(M, Pro) {
-      const f = M.f, he = Pro.hero === 'clyde';
+      const f = M.f, he = Pro.hero === 'clyde', Y = M.O.y, r = Place.rnd(11);
+      // the Lower Ring (the map: the ring street round the Heart, the market, the stalls): one street of stalls under the housing pods, lamps
+      // strung across it, the Heart close and huge at the street's end (the ring is a kilometre from it, the nearest it stands to anything)
+      Place.floor(M, 40, 110, 2, 40, '#0c0d11'); for (let z = 70; z > -8; z -= 4.5) Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.01, 1.6), SetKit.lit('#6a4a26')), 2, 0.004, z);
+      for (let z = 69; z > -6; z -= 3.6) { if (Math.abs(z - 58) > 1.5) Place.stall(M, 11, z, -Math.PI / 2, ['#ffb65c', '#ff8a5a', '#7adae6', '#ffd9a8'][(r() * 4) | 0], r); Place.stall(M, -6.5, z + 1.2, Math.PI / 2, ['#ffb65c', '#f18b9a', '#ffd9a8'][(r() * 3) | 0], r); }
+      for (let z = 72; z > -8; z -= 6.5) { Place.pods(M, 15 + r() * 2, z, 2 + ((r() * 3) | 0), r, Math.PI / 2, 0.45, -1); Place.pods(M, -10.5 - r() * 2, z, 2 + ((r() * 3) | 0), r, Math.PI / 2, 0.45, 1); }
+      for (let z = 66; z > -4; z -= 9) Place.string(M, -6, 11, z, 5.6, 1.0, 4, z % 2 ? '#ffcf86' : '#ffb65c');
+      Place.heart(M, -90, -760, 270); Place.dome(M, 2, 30, 160); Place.stars(M, 0, 0); Place.horizon(M, 2, 30, '#4a3022'); for (let z = 66; z > -4; z -= 9) Place.pool(M, 2.5, z, 4.5, '#ffcf86', 0.22);
       f.vm = vendingMachine(M, 8.6, 58, -Math.PI / 2); // against the stalls, facing the street
       f.portAt = f.vm.at(0.38, 0.75); f.sideAt = f.vm.at(0.95, 0); f.prog = { clyde: 0, vee: 0 }; f.phase = 'work'; f.cans = []; f.dr = drone(M); f.dr.x = 15; f.dr.y = 6; f.dr.z = 48;
-      f.clyde = Pro.kid(M, 'clyde', 'child', { x: 4.2, z: 62.5, yaw: 2.4, world: true }); f.vee = Pro.kid(M, 'vee', 'child', { x: 5.2, z: 63.4, yaw: 2.2, world: true });
+      const B = [-4.5, 9.4, 4, 72]; f.clyde = Pro.kid(M, 'clyde', 'child', { x: 4.2, y: Y, z: 62.5, yaw: 2.4, bounds: B }); f.vee = Pro.kid(M, 'vee', 'child', { x: 5.2, y: Y, z: 63.4, yaw: 2.2, bounds: B });
       M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde;
       // his console: a little lit slab in his hand; her screwdriver
       const con = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.02, 0.08), SetKit.lit('#7adae6')); M.root.add(con); f.con = con;
       const drv = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.16, 6), SetKit.lit('#ffe8c4')); M.root.add(drv); f.drv = drv;
-      cutTo(new V3(1.2, 1.6, 66), new V3(7.2, 0.8, 59)); ProUI.letterbox(false);
+      cutTo(new V3(1.2, Y + 1.6, 66), new V3(7.2, Y + 0.8, 59)); ProUI.letterbox(false);
     },
     tick(M, dt, Pro) {
-      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, mine = he ? 'clyde' : 'vee', theirs = he ? 'vee' : 'clyde', coop = Pro.coop;
-      FX.keyLight(8.1, 1.4, 58, 1.2, '#7adae6');
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, mine = he ? 'clyde' : 'vee', theirs = he ? 'vee' : 'clyde', coop = Pro.coop, Y = M.O.y;
+      FX.keyLight(8.1, Y + 1.4, 58, 1.2, '#7adae6');
       f.con.position.copy(C.J.haR).addScaledVector(C.J.cF, 0.04); f.con.quaternion.setFromAxisAngle(new V3(0, 1, 0), C.yaw); f.drv.position.copy(V.J.haR); f.drv.quaternion.setFromUnitVectors(new V3(0, 1, 0), V.J.cF);
       if (f.phase === 'work') {
         const spot = (who) => (who === 'clyde' ? f.portAt : f.sideAt), k = he ? C : V, sp = spot(mine), d = Math.hypot(k.x - sp.x, k.z - sp.z);
@@ -577,10 +637,10 @@ const MEMORIES = [
         if (coop) { f.prog[theirs] = Math.max(f.prog[theirs], +(M.otherAct || 0)); o.act = f.prog[theirs] > 0 && f.prog[theirs] < 1 && Math.hypot(o.x - osp.x, o.z - osp.z) < 0.6 ? (he ? KP.pry : KP.type) : null; }
         else { const od = Math.hypot(o.x - osp.x, o.z - osp.z); if (od > 0.35 && f.prog[theirs] < 1) { const tx = (osp.x - o.x) / od, tz = (osp.z - o.z) / od; o.step(dt, tx * o.walk * 0.8, tz * o.walk * 0.8); o.act = null; } else { o.step(dt, 0, 0); o.face(f.vm.g.position.x, f.vm.g.position.z, dt); if (M.t > 3 && f.prog[theirs] < 1) { o.act = he ? KP.pry : KP.type; f.prog[theirs] = Math.min(1, f.prog[theirs] + dt / 4.5); } else o.act = null; } }
         f.vm.panel.position.x = 0.535 + 0.06 * f.prog.vee; f.vm.panel.rotation.y = 0.4 * f.prog.vee * f.prog.vee; f.vm.port.material = SetKit.lit(f.prog.clyde >= 1 ? '#7adae6' : '#ffb65c');
-        shot(new V3(me.x - 3.6, 1.5, me.z + 3.4), new V3((me.x + 8.4) / 2, 0.8, (me.z + 58) / 2), 2.4, -6);
+        shot(new V3(me.x - 3.6, Y + 1.5, me.z + 3.4), new V3((me.x + 8.4) / 2, Y + 0.8, (me.z + 58) / 2), 2.4, -6);
         if (f.prog.clyde >= 1 && f.prog.vee >= 1) { // it gives: everything onto the pavement, an alarm, a drone out of the market
           f.phase = 'run'; f.runT = 0; ProUI.set('.pu-prompt', ''); ProSound.play('dump'); ProSound.play('alarm'); Cam.addTrauma && Cam.addTrauma(0.15);
-          for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), SetKit.lit(['#ffb65c', '#f18b9a', '#ffe8c4', '#ff6a3a'][i % 4])); m.position.set(8.0, 0.9 + Math.random() * 0.8, 58 + crand(-0.3, 0.3)); M.root.add(m); f.cans.push({ m, vx: crand(-3.5, -1), vy: crand(1, 3.5), vz: crand(-1.5, 1.5), spin: crand(-12, 12) }); }
+          for (let i = 0; i < 26; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.14, 8), SetKit.lit(['#ffb65c', '#f18b9a', '#ffe8c4', '#ff6a3a'][i % 4])); m.position.set(8.0, Y + 0.9 + Math.random() * 0.8, 58 + crand(-0.3, 0.3)); M.root.add(m); f.cans.push({ m, vx: crand(-3.5, -1), vy: crand(1, 3.5), vz: crand(-1.5, 1.5), spin: crand(-12, 12) }); }
           f.vm.front.material = SetKit.lit('#ff4a3a'); C.act = V.act = null;
         }
       } else { // the run: down the street, away from the drone, to the arch
@@ -588,13 +648,13 @@ const MEMORIES = [
         const o = M.other; if (!coop) { const tx = me.x + (he ? 1.1 : -1.1), tz = me.z + 0.6, dx = tx - o.x, dz = tz - o.z, dd = Math.hypot(dx, dz); o.step(dt, dd > 0.1 ? dx / dd * Math.min(o.run, dd * 3) : 0, dd > 0.1 ? dz / dd * Math.min(o.run, dd * 3) : 0, 5); }
         const away = f.runT > 1.6 ? 1 : 0, lead = Math.min(me.z, M.other.z), gone = lead < 14;
         if (f.runT > 0.8) { const tx = (C.x + V.x) / 2, tz = (C.z + V.z) / 2 + 3.2, sp = gone ? -2 : 2.6; f.dr.x += clamp(tx - f.dr.x, -sp * dt * 2, sp * dt * 2); f.dr.z += gone ? 3 * dt : clamp(tz - f.dr.z, -sp * dt, sp * dt); f.dr.y = damp(f.dr.y, gone ? 7 : 2.6, 2, dt); }
-        f.dr.g.position.set(f.dr.x, f.dr.y + Math.sin(M.t * 3) * 0.08, f.dr.z); FX.keyLight(f.dr.x, f.dr.y - 0.4, f.dr.z, 1.1, Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); f.dr.eye.material.color.set(Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); if (f.runT > 0.8 && !gone) ProSound.play('whir', 1, 0.9);
+        f.dr.g.position.set(f.dr.x, Y + f.dr.y + Math.sin(M.t * 3) * 0.08, f.dr.z); FX.keyLight(f.dr.x, Y + f.dr.y - 0.4, f.dr.z, 1.1, Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); f.dr.eye.material.color.set(Math.sin(M.t * 14) > 0 ? '#ff3a3a' : '#5ab0ff'); if (f.runT > 0.8 && !gone) ProSound.play('whir', 1, 0.9);
         if (away && f.runT < 4.5) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · RUN`); else ProUI.set('.pu-prompt', '');
-        shot(new V3(me.x + 3.2, 2.3, me.z + 5.2), new V3(me.x - 0.3, 0.7, me.z - 3.5), 3, -2);
+        shot(new V3(me.x + 3.2, Y + 2.3, me.z + 5.2), new V3(me.x - 0.3, Y + 0.7, me.z - 3.5), 3, -2);
         if (gone && !f.slow) { f.slow = true; f.slowT = 0; }
         if (f.slow) { f.slowT += dt; if (f.slowT > 1) { C.act = V.act = KP.laugh; } if (f.slowT > 3.2) Pro.done(); }
       }
-      for (const c of f.cans) { if (c.m.position.y > 0.05 || c.vy > 0) { c.vy -= 9.8 * dt; c.m.position.x += c.vx * dt; c.m.position.y = Math.max(0.045, c.m.position.y + c.vy * dt); c.m.position.z += c.vz * dt; c.m.rotation.z += c.spin * dt; if (c.m.position.y <= 0.046 && c.vy < 0) { c.vy = -c.vy * 0.3; c.vx *= 0.6; c.vz *= 0.6; c.spin *= 0.5; if (Math.abs(c.vy) < 0.4) c.vy = 0; } } }
+      for (const c of f.cans) { if (c.m.position.y > Y + 0.05 || c.vy > 0) { c.vy -= 9.8 * dt; c.m.position.x += c.vx * dt; c.m.position.y = Math.max(Y + 0.045, c.m.position.y + c.vy * dt); c.m.position.z += c.vz * dt; c.m.rotation.z += c.spin * dt; if (c.m.position.y <= Y + 0.046 && c.vy < 0) { c.vy = -c.vy * 0.3; c.vx *= 0.6; c.vz *= 0.6; c.spin *= 0.5; if (Math.abs(c.vy) < 0.4) c.vy = 0; } } }
     },
     onEv(M, n) { },
   },
@@ -612,6 +672,31 @@ const MEMORIES = [
       else { f.pal = Pro.kid(M, other, 'teen', { x: other === 'clyde' ? -6.5 : 4.5, z: 15, yaw: 2.6, world: true }); M.other = f.pal; }
       // his console on its stand, at the edge of the clearing
       f.desk = new THREE.Group(); f.desk.position.set(-6.5, 0, 16.2); M.root.add(f.desk); const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.95, 0.08), SetKit.solid('#3a4252')); leg.position.y = 0.47; f.desk.add(leg); const top = new THREE.Mesh(new THREE.BoxGeometry(0.6, 0.04, 0.4), SetKit.solid('#2a2e36')); top.position.y = 0.97; f.desk.add(top); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.3), SetKit.lit('#7adae6')); scr.position.set(0, 1.2, -0.12); scr.rotation.x = -0.3; f.desk.add(scr); f.scr = scr;
+      // the Scrapyard (the map: "where the strip dies: the stripped resorts, the crane, their sandbox"): the clearing ringed by heaps of
+      // stripped pods, the crane over it with one work lamp on its hook, the dead resorts behind, the Heart past them. The fight is the
+      // real one on the town's yard (its ground and physics), so the campaign's own set is hidden under ours, not unloaded
+      if (World.G) World.G.visible = false;
+      { const S = { O: new V3(0, 0, 0), root: M.root }, r = Place.rnd(23), cx = -1.5, cz = 11, steel = SetKit.solid('#121318'); Place.floor(S, 90, 90, cx, cz, '#0e0d10'); Place.pool(S, cx, cz - 1, 9, '#ffcf86', 0.42); Place.horizon(S, cx, cz, '#3c2a20');
+        // the wrecks: crushed pod shells and panels stacked in columns, straight edges and dark gaps (HQ's gate: heaps read as boulders)
+        const wrecks = (x0, z0, ry, n) => { const dx = Math.cos(ry), dz = -Math.sin(ry); let u = 0;
+          for (let i = 0; i < n; i++) { const w = 1.8 + r() * 1.2, h0 = 2 + ((r() * 3) | 0); let y = 0;
+            for (let k = 0; k < h0; k++) { const bh = 0.7 + r() * 0.5, m = Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(w - 0.1 * k, bh, 1.5), k % 2 ? SetKit.solid('#16161b') : steel), x0 + dx * (u + w / 2) + (r() - 0.5) * 0.25, y + bh / 2, z0 + dz * (u + w / 2) + (r() - 0.5) * 0.25, ry + (r() - 0.5) * 0.12); m.rotation.z = (r() - 0.5) * 0.08; if (r() < 0.7) { const e = new THREE.Mesh(new THREE.BoxGeometry(w - 0.1 * k, 0.035, 0.035), SetKit.lit(r() < 0.5 ? '#5a3a1e' : '#3a2616')); e.position.set(0, bh / 2, 0.75); m.add(e); } y += bh + 0.04; } // (a top edge catching the lamp: the stack reads in the dark)
+            if (r() < 0.45) { const c = Place.add(S, new THREE.Mesh(new THREE.CapsuleGeometry(0.55, 1.2, 3, 12), SetKit.solid('#0c0d10')), x0 + dx * (u + w / 2), y + 0.5, z0 + dz * (u + w / 2), ry); c.rotation.z = Math.PI / 2 + (r() - 0.5) * 0.5; }
+            u += w + 0.3 + r() * 0.9; } };
+        wrecks(-15, -5, 0, 9); wrecks(-11.5, 17, Math.PI / 2 - 0.15, 7); wrecks(10, -4, -Math.PI / 2 + 0.15, 7);
+        // the crane: a lattice boom from its cab out of the left, over the clearing, the work lamp on its hook above the fight
+        { const base = new V3(-13, 1.6, -3), tip = new V3(-1.5, 6.8, 7.2), L = base.distanceTo(tip), mid = base.clone().lerp(tip, 0.5), dir = tip.clone().sub(base).normalize(), q = new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), dir), side = new V3(0, 0, 1).cross(dir).normalize();
+          Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(3, 2.4, 2.6), steel), base.x - 1, 1.2, base.z); Place.add(S, new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.6), SetKit.lit('#3a2a1c')), base.x + 0.51, 1.7, base.z, Math.PI / 2);
+          { const rim = new THREE.Mesh(new THREE.BoxGeometry(0.03, L, 0.03), SetKit.lit('#5a3a1e')); rim.quaternion.copy(q); rim.position.copy(mid).add(new V3(0, 0.09, 0)); M.root.add(rim); } // (the boom's top edge catching its own lamp)
+          for (const o of [-0.35, 0.35]) { const ch = new THREE.Mesh(new THREE.BoxGeometry(0.12, L, 0.12), steel); ch.quaternion.copy(q); ch.position.copy(mid).addScaledVector(side, o).add(new V3(0, -0.15 * Math.abs(o) / 0.35, 0)); M.root.add(ch); }
+          for (let i = 0; i < 14; i++) { const p0 = base.clone().lerp(tip, i / 14).addScaledVector(side, -0.35), p1 = base.clone().lerp(tip, (i + 1) / 14).addScaledVector(side, 0.35), d = new THREE.Mesh(new THREE.BoxGeometry(0.05, 1, 0.05), steel); placeBetween(d, i % 2 ? p0 : p1, i % 2 ? p1 : p0); d.scale.set(1, p0.distanceTo(p1), 1); M.root.add(d); }
+          M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip, new V3(tip.x, 5.3, tip.z)]), new THREE.LineBasicMaterial({ color: '#2a2b30' })));
+          Place.add(S, new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.5, 12, 1, true), steel), tip.x, 5.1, tip.z); Place.add(S, new THREE.Mesh(new THREE.CircleGeometry(0.38, 16), SetKit.lit('#ffd9a0')), tip.x, 4.86, tip.z).rotation.x = Math.PI / 2; Place.add(S, glowSprite('#ffcf86', 5, 0.5), tip.x, 4.7, tip.z); }
+        // the dead resort's sign over the wrecks (the strip dies here), the resorts' slabs behind it, the Heart past them
+        for (const x of [2.2, 10.2]) Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(0.2, 8, 0.2), steel), x, 4, -11); { const bd = Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(9.4, 2, 0.15), SetKit.solid('#0b0b0e')), 6.2, 7.2, -11.1); bd.rotation.z = -0.05; Place.sign(S, 'PARADISE', 9, 1.8, 6.2, 7.2, -10.98, 0, '#ff9a6a', 0.45).rotation.z = -0.05; }
+        for (let i = 0; i < 6; i++) { const w = 14 + r() * 14, h = 18 + r() * 26, x = -46 + i * 19 + r() * 6, z = -42 - r() * 18; Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(w, h, 10), SetKit.solid('#0a0a0d')), x, h / 2, z);
+          for (let y = 3; y < h - 1; y += 3.2) if (r() < 0.8) Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.25, 1.1), SetKit.solid('#141418')), x, y, z + 5.4); }
+        Place.heart(S, 90, -820, 240); Place.dome(S, cx, cz, 130); Place.stars(S, cx, cz); }
       f.robot = robotBody(M); f.wake = 0; f.shut = 0; f.parries = Combat.stats.parries; f.hint = 0; f.end = -1;
       if (!Net.guest_) { const e = Enemies.spawn('brute', 0, 8, { spawn: 'walk', hpMult: 0.5, leash: World.area }); e.cooldown = 3.2; f.eId = e.netId; }
       ProUI.letterbox(false);
@@ -619,6 +704,7 @@ const MEMORIES = [
     tick(M, dt, Pro) {
       const f = M.f, he = Pro.hero === 'clyde';
       if (Player.hp < 25) Player.hp = 25; // a memory isn't a test: nobody dies at fourteen
+      FX.keyLight(-1.5, 4.6, 7.2, 1.3, '#ffcf86'); // (the crane's work lamp: the light the wrecks' edges catch)
       const e = Enemies.list.find((q) => q.type === 'brute') || null;
       if (e && !e.robot) { e.robot = f.robot; const r0 = e.render; e.render = function () { r0.call(this); this.fig.setVisible(false); }; }
       if (e) { f.robot.g.visible = true; f.robot.update(e, dt); f.robot.eye.material.color.set(e.state === 'attack' ? '#ff4a2a' : '#ffb65c'); }
@@ -645,16 +731,24 @@ const MEMORIES = [
       const f = M.f; for (const e of Enemies.list) if (e.robot) e.alive = false; Enemies.reset();
       Player.figs[f.H] = f.oldFig; Player.fig = f.oldFig; Player.build = (HEROES[f.H] && HEROES[f.H].build) || BUILD.player; Player.scale = 1; f.teen.fig.dispose();
       if (f.pOld) { const o = Pro.otherHero(); if (Partner.figs) Partner.figs[o] = f.pOld; Partner.fig = f.pOld; Partner.build = (HEROES[o] && HEROES[o].build) || BUILD.player; Partner.scale = 1; f.pTeen.fig.dispose(); }
-      Game.state = 'cutscene'; Player.visible = false;
+      Game.state = 'cutscene'; Player.visible = false; if (World.G) World.G.visible = true;
     },
     skip(M) { },
   },
   // ── 5 · ages 18-19: the walk home. Hands that keep touching and pulling apart; he tumbles, she catches his hand; back to back, the stars ──
-  { id: 'walk', place: 'approach', fadeIn: 700, tail: 1.8, song: 'lullaby_teen', clock: DAY(22, 30),
-    stamp: () => '7753-11-30 22:31:05 · THE LONG STREETS',
+  { id: 'walk', fadeIn: 700, tail: 1.8, song: 'lullaby_teen', clock: DAY(22, 30),
+    stamp: () => '7753-11-30 22:31:05 · POD ROW',
     enter(M, Pro) {
-      const f = M.f, he = Pro.hero === 'clyde';
-      f.clyde = Pro.kid(M, 'clyde', 'adult', { x: -0.4, z: 64, yaw: Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: 0.4, z: 64, yaw: Math.PI, world: true });
+      const f = M.f, he = Pro.hero === 'clyde', Y = M.O.y, r = Place.rnd(17);
+      // Pod Row (the map: "the cheap housing dome where they were born across one street"): home from the yard down the street of the two
+      // windows, the descent's own street nineteen years on, the pods stacked either side, the lamps strung across, the dome's ribs and the
+      // stars over it all for the look up at the end; at the street's end the two homes facing each other, a window lit in each
+      Place.floor(M, 22, 80, 0, 42, '#0b0c10');
+      for (let z = 76; z > 10; z -= 5.2) { if (Math.abs(z - 22) < 3) continue; Place.pods(M, 8 + r() * 1.2, z, 2 + ((r() * 3) | 0), r, Math.PI / 2, 0.4, -1); Place.pods(M, -8 - r() * 1.2, z, 2 + ((r() * 3) | 0), r, Math.PI / 2, 0.4, 1); }
+      for (const sx of [-1, 1]) { Place.pods(M, sx * 7.6, 22, 3, Place.rnd(sx > 0 ? 5 : 9), Math.PI / 2, 0, sx > 0 ? -1 : 1); const w = Place.add(M, new THREE.Mesh(new THREE.CircleGeometry(0.95, 40), SetKit.lit('#ffc888')), sx * 6.06, 4.45, 22, -sx * Math.PI / 2), g = glowSprite('#ffb65c', 4.5, 0.35); g.position.copy(w.position).add(new V3(-sx * 0.3, 0, 0)); M.root.add(g); Place.add(M, new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.08, 8, 40), SetKit.lit('#6a4a26')), sx * 6.04, 4.45, 22, -sx * Math.PI / 2); }
+      for (let z = 70; z > 14; z -= 8) Place.string(M, -8, 8, z, 6.8, 1.3, 3);
+      Place.dome(M, 0, 40, 150); Place.stars(M, 0, 30); Place.heart(M, 60, -760, 260); Place.horizon(M, 0, 40, '#3a2820'); for (let z = 70; z > 14; z -= 8) Place.pool(M, 0, z, 3.6, '#ffcf86', 0.2);
+      const B = [-3, 3, 12, 76]; f.clyde = Pro.kid(M, 'clyde', 'adult', { x: -0.4, y: Y, z: 64, yaw: Math.PI, bounds: B }); f.vee = Pro.kid(M, 'vee', 'adult', { x: 0.4, y: Y, z: 64, yaw: Math.PI, bounds: B });
       M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'walk'; f.brush = 0; f.nextBrush = 2.5; f.tripZ = 42; f.catch = -1;
       // their tools: his toolbox, her salvage cutter
       const box = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.22, 0.16), SetKit.solid('#5a3a26')); M.root.add(box); f.box = box;
@@ -662,10 +756,10 @@ const MEMORIES = [
       // inner hands: his left, her right, reaching out and pulling back (f.brush), then held
       f.clyde.post = (e, out) => { const k = f.brush; out.aR = lerp(out.aR, 1.85, k); out.rR = lerp(out.rR, e.build.sw + 0.2, k); out.yR = lerp(out.yR, -0.45, k); out.hdY = -0.55 * f.shy; };
       f.vee.post = (e, out) => { const k = f.brush; out.aL = lerp(out.aL, -1.85, k); out.rL = lerp(out.rL, e.build.sw + 0.2, k); out.yL = lerp(out.yL, -0.45, k); out.hdY = 0.55 * f.shy; };
-      f.shy = 0; cutTo(new V3(2.4, 1.9, 69), new V3(0, 1.2, 62)); ProUI.letterbox(true);
+      f.shy = 0; cutTo(new V3(2.4, Y + 1.9, 69), new V3(0, Y + 1.2, 62)); ProUI.letterbox(true);
     },
     tick(M, dt, Pro) {
-      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop;
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop, Y = M.O.y;
       f.box.position.copy(C.J.haL).addScaledVector(new V3(0, -1, 0), 0.12); f.box.quaternion.setFromAxisAngle(new V3(0, 1, 0), C.yaw);
       f.cut.position.copy(V.J.haR); f.cut.quaternion.setFromAxisAngle(new V3(0, 1, 0), V.yaw); f.cut.rotation.x = 0.25;
       if (f.phase === 'walk') {
@@ -676,7 +770,7 @@ const MEMORIES = [
         const moving = Math.hypot(me.vx, me.vz) > 0.4, near = Math.hypot(C.x - V.x, C.z - V.z) < 1.0;
         f.nextBrush -= moving ? dt : 0; if (f.nextBrush <= 0 && near) { f.brushT = 0; f.nextBrush = 3.5 + Math.random() * 2; }
         if (f.brushT !== undefined) { f.brushT += dt; const t = f.brushT; f.brush = t < 0.9 ? Ease.inOutSine(t / 0.9) : t < 1.05 ? 1 : Math.max(0, 1 - (t - 1.05) / 0.18); f.shy = t > 1.05 ? Math.max(0, 1 - (t - 1.3) / 1.2) : 0; if (t > 1.0 && !f.touched) { f.touched = true; ProSound.play('brush'); } if (t > 2.6) { f.brushT = undefined; f.touched = false; } }
-        shot(new V3((C.x + V.x) / 2 + 2.2, 1.85, (C.z + V.z) / 2 + 4.4), new V3((C.x + V.x) / 2, 1.15, (C.z + V.z) / 2 - 1.5), 2.2, -4);
+        shot(new V3((C.x + V.x) / 2 + 2.2, Y + 1.85, (C.z + V.z) / 2 + 4.4), new V3((C.x + V.x) / 2, Y + 1.15, (C.z + V.z) / 2 - 1.5), 2.2, -4);
         // the curb: he tumbles. Vee catches his hand: the player's press on her side (late is still a catch, a little clumsier), her own on his
         if ((he || !coop) && Math.min(C.z, V.z) < f.tripZ && f.catch < 0) { f.phase = 'trip'; f.tripT = 0; f.catch = he || coop ? -1 : 0; Pro.ev('trip'); ProSound.play('pat', 1.6); }
       } else if (f.phase === 'trip') {
@@ -686,41 +780,56 @@ const MEMORIES = [
         if (!he && f.catch < 0) { ProUI.set('.pu-prompt', `${Touch.on ? 'TAP' : Input.label('use')} · CATCH HIM`); if (pressed('use', 'attack', 'parry', 'jump')) { f.catch = f.tripT; Pro.ev('catch'); ProUI.set('.pu-prompt', ''); } }
         if (f.catch < 0 && f.tripT > (he || !coop ? (he && !coop ? 0.35 : 1.2) : 9)) { f.catch = f.tripT; if (!he) Pro.ev('catch'); ProUI.set('.pu-prompt', ''); } // (she always gets him: on his side her own hands; on hers, late is still a catch)
         if (f.catch >= 0) { f.brush = 1; if (!f.caughtFx) { f.caughtFx = true; ProSound.play('catch'); } }
-        shot(new V3((C.x + V.x) / 2 + 2.4, 1.4, (C.z + V.z) / 2 + 2.8), new V3((C.x + V.x) / 2, 1.0, (C.z + V.z) / 2), 3, -10);
+        shot(new V3((C.x + V.x) / 2 + 2.4, Y + 1.4, (C.z + V.z) / 2 + 2.8), new V3((C.x + V.x) / 2, Y + 1.0, (C.z + V.z) / 2), 3, -10);
         if (f.catch >= 0 && f.tripT - f.catch > 1.2) { f.phase = 'freeze'; f.fT = 0; C.act = null; }
       } else { // they freeze: can't let go, can't look at each other; then back to back, still holding hands, looking at the stars
         f.fT += dt; f.brush = 1; C.step(dt, 0, 0); V.step(dt, 0, 0);
         if (f.phase === 'freeze') { f.shy = Math.min(1, f.fT / 0.6); if (f.fT > 2.2) { f.phase = 'stars'; f.sT = 0; f.yaw0 = C.yaw; } }
         if (f.phase === 'stars') { f.sT += dt; const k = Ease.inOutSine(clamp01(f.sT / 1.4)); C.yaw = f.yaw0 + Math.PI / 2 * k; V.yaw = f.yaw0 - Math.PI / 2 * k; C.post2 = true; for (const K of [C, V]) K.lookAt = new V3(K.x, K.y + 30, K.z - 6); if (f.sT > 6.5) Pro.done(); }
         const mx = (C.x + V.x) / 2, mz = (C.z + V.z) / 2, up = f.phase === 'stars' ? Ease.inOutSine(clamp01((f.sT - 1.2) / 4.5)) : 0;
-        shot(new V3(mx + lerp(2.6, 0.8, up), lerp(1.5, 0.6, up), mz + lerp(3.2, 3.6, up)), new V3(mx, lerp(1.2, 6.5, up), mz - lerp(0, 6, up)), 1.4, lerp(-6, 4, up)); // (low, looking up past them at the sky)
+        shot(new V3(mx + lerp(2.6, 0.8, up), Y + lerp(1.5, 0.6, up), mz + lerp(3.2, 3.6, up)), new V3(mx, Y + lerp(1.2, 6.5, up), mz - lerp(0, 6, up)), 1.4, lerp(-6, 4, up)); // (low, looking up past them at the sky)
       }
     },
     onEv(M, n) { const f = M.f; if (n === 'trip' && f.phase === 'walk') { f.phase = 'trip'; f.tripT = 0; f.catch = -1; } if (n === 'catch' && f.catch < 0) f.catch = f.tripT || 0; },
   },
 
   // ── 6 · the proposal: on the old honeymoon strip, under the dead LOVE TOWN sign. She kneels; he lifts her and spins her; cut before the kiss ──
-  { id: 'proposal', place: 'strip', fadeIn: 700, tail: 1.2, song: 'lullaby_adult', clock: DAY(23, 10),
+  { id: 'proposal', fadeIn: 700, tail: 1.2, song: 'lullaby_adult', clock: DAY(23, 10),
     stamp: () => '7755-01-17 23:10:40 · THE OLD HONEYMOON STRIP',
     enter(M, Pro) {
-      const f = M.f, he = Pro.hero === 'clyde';
-      f.mark = new V3(0, 0, 57); f.clyde = Pro.kid(M, 'clyde', 'adult', { x: -0.6, z: he ? 44 : 60, yaw: he ? 0 : Math.PI, world: true }); f.vee = Pro.kid(M, 'vee', 'adult', { x: 0.3, z: he ? 57 : 46, yaw: he ? Math.PI : 0, world: true });
+      const f = M.f, he = Pro.hero === 'clyde', Y = M.O.y, r = Place.rnd(41);
+      // the Old Honeymoon Strip (the map: "the glass promenade along the cliff's edge, every window on the white heart ... dead to the north,
+      // LOVE TOWN on its last sign"): the promenade between the glass and the dead hotels, the plain three kilometres below it, pale, its
+      // convection cells drawn on it, the gate's work lights on its horizon, the Heart down the strip; the sign's tubes dark over the mark
+      Place.floor(M, 10, 90, 0.5, 55, '#111218'); const steel = SetKit.solid('#0d0e12');
+      for (let z = 12; z < 100; z += 3) { Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(0.14, 9, 0.14), steel), -4.6, 4.5, z); Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.1, 3), steel), -4.6, 1.05, z + 1.5); }
+      Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.3, 90), steel), -4.6, 9, 55); Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.03, 90), SetKit.lit('#3a2c22')), -4.5, 1.12, 55);
+      for (let z = 20; z < 96; z += 9) if (r() < 0.35 || Math.abs(z - 56) < 5) Place.add(M, glowSprite('#ffcf86', 1.6, 0.7), -4.3, 3.2, z);
+      for (let i = 0; i < 7; i++) { const w = 10 + r() * 8, h = 16 + r() * 22, z = 12 + i * 13 + r() * 3; Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(10, h, w), SetKit.solid('#09090c')), 11, h / 2, z);
+        for (let y = 3; y < h - 1; y += 3) Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.22, w - 1), SetKit.solid('#131318')), 5.6, y, z); if (r() < 0.4) Place.add(M, new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), SetKit.lit('#3a2a1c')), 5.95, 3 + ((r() * (h / 3 - 2)) | 0) * 3 + 1.4, z + (r() - 0.5) * (w - 3), -Math.PI / 2); }
+      { const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); g.fillStyle = '#d8dde6'; g.fillRect(0, 0, 256, 256); const pts = []; for (let i = 0; i < 40; i++) pts.push([r() * 256, r() * 256]);
+        const img = g.getImageData(0, 0, 256, 256), d = img.data; for (let y = 0; y < 256; y++) for (let x = 0; x < 256; x++) { let a = 1e9, b = 1e9; for (const [px, py] of pts) { const dx = Math.min(Math.abs(x - px), 256 - Math.abs(x - px)), dy = Math.min(Math.abs(y - py), 256 - Math.abs(y - py)), q = dx * dx + dy * dy; if (q < a) { b = a; a = q; } else if (q < b) b = q; } const e = Math.sqrt(b) - Math.sqrt(a), k = e < 2 ? 0.62 + 0.15 * e : 1 - 0.06 * Math.sqrt(a) / 25, i = (y * 256 + x) * 4; d[i] *= k; d[i + 1] *= k; d[i + 2] *= k; } g.putImageData(img, 0, 0); // (the plain's cells, ~33 km across: troughs at their edges, each a little higher at its centre)
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(5, 5); const pl = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400), new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(0.34, 0.37, 0.44), fog: false })); pl.rotation.x = -Math.PI / 2; pl.position.set(M.O.x - 640, Y - 40, M.O.z + 300); M.root.add(pl); // (three kilometres down, cheated to forty metres: its band under the horizon is the picture)
+        const gate = []; for (let i = 0; i <= 80; i++) { const a = Math.PI * (0.1 + 0.8 * i / 80); gate.push(new V3(M.O.x - 1100, Y - 40 + Math.sin(a) * 70, M.O.z + 160 + Math.cos(a) * 70)); } M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(gate), new THREE.LineBasicMaterial({ color: '#ffb65c', fog: false }))); }
+      for (const x of [-4.6, 4.9]) Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(0.22, 9.4, 0.22), steel), x, 4.7, 63); Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(9.8, 1.9, 0.12), SetKit.solid('#0b0b0e')), 0.15, 8.4, 63.08); Place.sign(M, 'LOVE TOWN', 9.2, 1.7, 0.15, 8.4, 62.98, Math.PI, '#ffb0a0', 0);
+      Place.heart(M, 40, 820, 300); Place.stars(M, 0, 50); Place.horizon(M, 0, 50, '#2a2c38');
+      const B = [-3.6, 4.4, 14, 96]; f.mark = new V3(0, Y, 57); f.clyde = Pro.kid(M, 'clyde', 'adult', { x: -0.6, y: Y, z: he ? 44 : 60, yaw: he ? 0 : Math.PI, bounds: B }); f.vee = Pro.kid(M, 'vee', 'adult', { x: 0.3, y: Y, z: he ? 57 : 46, yaw: he ? Math.PI : 0, bounds: B });
       M.me = he ? f.clyde : f.vee; M.other = he ? f.vee : f.clyde; f.phase = 'come'; f.kneel = -1; f.lift = -1;
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.012, 0.003, 6, 16), SetKit.lit('#ffe8c4')); M.root.add(ring); f.ring = ring; const rg = glowSprite('#ffe8c4', 0.18, 0.7); M.root.add(rg); f.rg = rg;
-      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24), new THREE.MeshBasicMaterial({ color: '#f1b29c', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(0, 0.03, 57); M.root.add(glow); f.glow = glow;
-      cutTo(new V3(4, 2.2, 40), new V3(0, 6, 64)); ProUI.letterbox(true);
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.6, 24), new THREE.MeshBasicMaterial({ color: '#f1b29c', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false })); glow.rotation.x = -Math.PI / 2; glow.position.set(0, Y + 0.03, 57); M.root.add(glow); f.glow = glow;
+      cutTo(new V3(4, Y + 2.2, 40), new V3(0, Y + 6, 64)); ProUI.letterbox(true);
     },
     tick(M, dt, Pro) {
-      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop;
+      const f = M.f, C = f.clyde, V = f.vee, he = Pro.hero === 'clyde', me = M.me, o = M.other, coop = Pro.coop, Y = M.O.y;
       f.ring.position.copy(V.J.haR).addScaledVector(V.J.cF, 0.03); f.rg.position.copy(f.ring.position); f.rg.visible = f.ring.visible = f.kneel >= 0 && f.lift < 0;
       f.glow.material.opacity = f.phase === 'come' ? 0.15 + 0.1 * Math.sin(M.t * 3) : 0;
       if (f.phase === 'come') {
         const [wx, wz] = stickAxis(0, 1, me.walk); me.step(dt, wx * 0.6, wz, 4);
         if (!coop) { // the other waits at the mark, facing whoever comes
-          const sp = he ? f.mark : new V3(0, 0, 58.2); const d = Math.hypot(o.x - sp.x, o.z - sp.z); if (d > 0.2) o.step(dt, (sp.x - o.x) / d * o.walk, (sp.z - o.z) / d * o.walk); else { o.step(dt, 0, 0); o.face(me.x, me.z, dt); }
+          const sp = he ? f.mark : new V3(0, Y, 58.2); const d = Math.hypot(o.x - sp.x, o.z - sp.z); if (d > 0.2) o.step(dt, (sp.x - o.x) / d * o.walk, (sp.z - o.z) / d * o.walk); else { o.step(dt, 0, 0); o.face(me.x, me.z, dt); }
         }
         const d = Math.hypot(C.x - V.x, C.z - V.z);
-        shot(new V3((C.x + V.x) / 2 + 3.8, 2.0, Math.min(C.z, V.z) - 5.5), new V3((C.x + V.x) / 2, 4.5, (C.z + V.z) / 2 + 4), 1.8, -2);
+        shot(new V3((C.x + V.x) / 2 + 3.8, Y + 2.0, Math.min(C.z, V.z) - 5.5), new V3((C.x + V.x) / 2, Y + 4.5, (C.z + V.z) / 2 + 4), 1.8, -2);
         if (M.t > 1.5 && d > 2.6) ProUI.set('.pu-prompt', `${Touch.on ? 'STICK' : Input.label('fwd')} · ${he ? 'TO HER' : 'TO HIM'}`); else ProUI.set('.pu-prompt', '');
         if (d < 1.5) { // close: she kneels (her press, or her own on his side)
           me.step(dt, 0, 0); C.face(V.x, V.z, dt); V.face(C.x, C.z, dt);
@@ -730,7 +839,7 @@ const MEMORIES = [
       } else if (f.phase === 'kneel') {
         f.kneel += dt; C.step(dt, 0, 0); V.step(dt, 0, 0); C.face(V.x, V.z, dt, 4); V.face(C.x, C.z, dt, 4); V.act = KP.kneel; C.lookAt = new V3(V.x, V.y + 0.9, V.z); V.lookAt = new V3(C.x, C.y + 1.6, C.z);
         if (f.kneel > 0.6 && !f.chimed) { f.chimed = true; ProSound.play('ring'); }
-        shot(new V3((C.x + V.x) / 2 + 2.6, 1.2, (C.z + V.z) / 2 - 2.2), new V3((C.x + V.x) / 2, 1.1, (C.z + V.z) / 2), 2.4, -10);
+        shot(new V3((C.x + V.x) / 2 + 2.6, Y + 1.2, (C.z + V.z) / 2 - 2.2), new V3((C.x + V.x) / 2, Y + 1.1, (C.z + V.z) / 2), 2.4, -10);
         if (he) { if (f.kneel > 1.4) { ProUI.set('.pu-prompt', `${Touch.on ? 'TAP' : Input.label('use')} · LIFT HER`); if (pressed('use', 'attack', 'jump')) { f.lift = 0; f.phase = 'lift'; Pro.ev('lift'); ProUI.set('.pu-prompt', ''); ProSound.play('spin'); } } }
         else if (!coop && f.kneel > 2.4) { f.lift = 0; f.phase = 'lift'; ProSound.play('spin'); }
       } else { // lifted and spun, then set down, foreheads together, noses crossed, about to kiss for the first time: cut
@@ -739,7 +848,7 @@ const MEMORIES = [
         C.step(dt, 0, 0); C.yaw = f.yaw0 + spin; V.act = up > 0.05 ? KP.carried : null; C.act = up > 0.05 ? (e, out) => { const b = e.build; out.rR = out.rL = 0.24; out.aR = 0.35; out.aL = -0.35; out.yR = out.yL = -0.12; out.lean = -0.1; out.hdP = -0.3; } : null;
         const fx = Math.sin(C.yaw), fz = Math.cos(C.yaw); V.x = C.x + fx * lerp(0.42, 0.3, up); V.z = C.z + fz * lerp(0.42, 0.3, up); V.y = C.y + 0.42 * up; V.yaw = C.yaw + Math.PI; V.vx = V.vz = 0;
         if (L > 3.4) { C.lookAt = new V3(V.x, V.y + 1.62, V.z); V.lookAt = new V3(C.x, C.y + 1.66, C.z); C.act = (e, out) => { out.lean = 0.18; out.hdP = 0.35; out.rR = out.rL = 0.22; out.aR = 0.3; out.aL = -0.3; out.yR = out.yL = -0.3; }; V.act = (e, out) => { out.lean = 0.12; out.hdP = 0.2; out.rR = out.rL = 0.25; out.aR = 0.4; out.aL = -0.4; out.yR = out.yL = 0.05; }; }
-        shot(new V3(C.x + 2.6, 1.7, C.z - 1.6), new V3(C.x, 1.55, C.z), L > 3.4 ? 1.2 : 2.5, L > 3.4 ? -14 : -6);
+        shot(new V3(C.x + 2.6, Y + 1.7, C.z - 1.6), new V3(C.x, Y + 1.55, C.z), L > 3.4 ? 1.2 : 2.5, L > 3.4 ? -14 : -6);
         if (L > 5.2) { ProUI.fade(1); Pro.done(); }
       }
     },
