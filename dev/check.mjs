@@ -21,6 +21,8 @@ const SHOTS = path.join(ROOT, 'dev', 'shots');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
 const flag = (k) => process.argv.includes(k);
 const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
+// --part 2/3 runs the second third of the page checks, --part coop only the co-op scripts: CI splits the suite so no one browser runs for 15 minutes on an 8 GB runner (CS-152, 2026-10-25)
+const PART = arg('--part', null), PARTS = PART && /^(\d+)\/(\d+)$/.exec(PART);
 // 0. --snapshot (2026-10-12): the check on a frozen copy of the index (HEAD plus what's staged), in a temp directory, never on a tree another
 // session is editing (two passes on 10-12 skipped the check for that reason; a reviewer ran it in a copy and it passed). Stage what the pass
 // changed, run this, commit. The copy borrows node_modules and the baselines; its check.json comes back here for the digest.
@@ -203,7 +205,8 @@ if (H) {
     say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
     const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
-    const want = ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
+    let want = ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
+    if (PART) { const all = PARTS ? want : [], i = PARTS ? +PARTS[1] : 0, k = PARTS ? +PARTS[2] : 1; want = all.slice(Math.floor(all.length * (i - 1) / k), Math.floor(all.length * i / k)); }
     for (const n of want) {
       if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
       pageErrs.length = 0; const ts = Date.now();
@@ -216,7 +219,7 @@ if (H) {
   } catch (e) { say(false, 'boot', String(e.message).split('\n')[0] + (pageErrs.length ? ' · ' + pageErrs[0] : ''), Date.now() - tb); }
   // 4b. a script that doesn't arrive is asked for again (FB-952, 2026-10-17, the user's wife on her iPhone: "not being able to find 'job'"
   // was index.html's "failed to load jobs": one dropped request of the ~70 and the game never started): js/jobs.js dropped once, it boots
-  if (!ONLY || ONLY.split(',').includes('bootRetry')) { const tr = Date.now(), p2 = await H.browser.newPage(); let n = 0;
+  if ((!ONLY && (!PART || PART.startsWith('1/'))) || (ONLY && ONLY.split(',').includes('bootRetry'))) { const tr = Date.now(), p2 = await H.browser.newPage(); let n = 0;
     try {
       await p2.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, (r) => { const f = path.join(ROOT, 'node_modules', 'three', r.request().url().replace(/^.*?three@[^/]+\//, '')); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }) : r.continue(); });
       await p2.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '', contentType: 'text/css' })); await p2.route(/peerjs/, (r) => r.abort());
@@ -232,7 +235,7 @@ if (H) {
 // In WebKit they're skipped: WebKit gives a page no host ICE candidates without a camera grant, so two pages on one machine with
 // no STUN never link (both timed out at 120 s, 2026-10-09); a harness limit, not the game's.
 if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
-else if (!ONLY && !flag('--no-coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs']) {
+else if (!ONLY && !flag('--no-coop') && (!PART || PART === 'coop')) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs']) {
   const tc = Date.now();
   try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 * SLACK }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
@@ -265,7 +268,7 @@ if (flag('--save-baseline')) {
   const b = { at: new Date().toISOString(), seed: SEED, commit: (() => { try { return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { cwd: ROOT }).toString().trim(); } catch (e) { return '?'; } })(), checks: {} };
   for (const r of results) { const n = nums(r); if (Object.keys(n).length) b.checks[r.name] = n; }
   fs.writeFileSync(BASE, JSON.stringify(b, null, 1)); console.log(`baseline saved: dev/baseline.json (${Object.keys(b.checks).length} checks)`);
-} else if (!ONLY && fs.existsSync(BASE)) {
+} else if (!ONLY && !PART && fs.existsSync(BASE)) {
   const b = JSON.parse(fs.readFileSync(BASE, 'utf8')), drift = [];
   for (const r of results) { const was = b.checks[r.name]; if (!was) continue; const now = nums(r);
     for (const [k, v] of Object.entries(was)) { const n = now[k]; if (n === undefined) { drift.push(`${r.name}.${k} gone`); continue; } const d = Math.abs(n - v) / Math.max(1, Math.abs(v)); if (d > 0.15) drift.push(`${r.name}.${k} ${v}→${n}`); } }

@@ -612,7 +612,7 @@ check('moves', () => {
   if (lean < 0.12) bad.push(`the stop doesn't carry him on (${r1(lean * 57.3)}°)`); out.push(`stop: pitches ${r1(lean * 57.3)}° over his feet`);
   // turning on the spot with the camera: the feet stay where they are between steps, and step
   __run(0.8); let steps = 0, moved = 0; const was = [P.J.ftR.clone(), P.J.ftL.clone()], stepping = () => P.mv.feet.some((q) => q.step);
-  __run(0.7, () => { Cam.yaw += (Math.PI / 2) / 42; const st = stepping(); if (st && !P.mv._st) steps++; P.mv._st = st; if (!st) { for (const [i, j] of [[0, P.J.ftR], [1, P.J.ftL]]) { if (P.mv.feet[i].step === null && was[i]) moved = Math.max(moved, Math.hypot(j.x - was[i].x, j.z - was[i].z)); was[i] = j.clone(); } } else { was[0] = P.J.ftR.clone(); was[1] = P.J.ftL.clone(); } });
+  __run(0.7, () => { P.fightAt = P.time; /* (he turns with the camera only while fighting, clyde.js: alone nothing had started a fight, the heavy check's shots had, CS-152) */ Cam.yaw += (Math.PI / 2) / 42; const st = stepping(); if (st && !P.mv._st) steps++; P.mv._st = st; if (!st) { for (const [i, j] of [[0, P.J.ftR], [1, P.J.ftL]]) { if (P.mv.feet[i].step === null && was[i]) moved = Math.max(moved, Math.hypot(j.x - was[i].x, j.z - was[i].z)); was[i] = j.clone(); } } else { was[0] = P.J.ftR.clone(); was[1] = P.J.ftL.clone(); } });
   __run(0.6); const twist = Math.abs(P.anim.pose.yaw);
   if (!steps) bad.push('turning 90° on the spot took no step'); if (moved > 0.03) bad.push(`a standing foot slid ${r1(moved * 100)} cm turning`); if (twist > 0.6) bad.push(`his hips stayed twisted ${r1(twist * 57.3)}°`);
   out.push(`90° on the spot: ${steps} steps, feet slid ≤${r1(moved * 100)} cm, hips ${r1(twist * 57.3)}° after`);
