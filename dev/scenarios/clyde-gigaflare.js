@@ -1,7 +1,7 @@
 // Clyde's Gigaflare (CS-222 (1), clyde.js GIGA): through the real input, Weight for the Star's rung, E held past the Gigaflare's level and let
 // go, the camera swept 40° left to right across five ronin while the beams pour out (the player's aim), then the wave. Frames from the play
 // camera, the side and 0.7 m on his right forearm (the game's look: the barrels are light), at the gather's switch, the barrels assembled,
-// the release, mid-sweep, the white frame and the wave. Returns: the gather's level and time when it switched, the form, the damage on
+// the release, mid-sweep, the dark frame and the wave. Returns: the gather's level and time when it switched, the form, the damage on
 // each, the effects alive at most, errors.
 //   node dev/tools/run.mjs dev/scenarios/clyde-gigaflare.js [--arg tag=x] [--arg early=1] → dev/shots/clyde_gigaflare_<tag>.png (a JPEG inside)
 const P = Player, V3 = THREE.Vector3, TAG = ARGS.tag || 'sheet', CELL = 360, c = R.camera;
@@ -26,7 +26,7 @@ for (let i = 0; i < 60 * 7; i++) { __run(1 / 60); out.peak = Math.max(out.peak, 
 hold('KeyE', false); __run(1 / 60); out.form = P.gun && P.gun.form; out.formDmg = P.gun && Math.round(P.gun.formDmg); { const w0 = Gun.gigaWave; Gun.gigaWave = function (Pp) { const a = this.aim(Pp); out.waveAim = [+(a.x - Pp.x).toFixed(1), +(a.z - Pp.z).toFixed(1)]; out.foesAt = foes.map((e) => [+(e.x - Pp.x).toFixed(1), +(e.z - Pp.z).toFixed(1)]); return w0.call(this, Pp); }; } out.state = P.state; shoot('let go: the first frame');
 const y0 = Cam.yaw; let t = 0; const T = (P.gun && P.gun.formMax) || 2;
 while (P.gun && P.gun.form === 'giga' && t < 4) { __run(1 / 60, () => { Cam.yaw = y0 + 0.35 - 0.7 * Math.min(1, t / Math.min(1.8, T * 0.9)); }); t += 1 / 60; out.peak = Math.max(out.peak, FX.list.length); fr++; if (ARGS.cost && fr === 20) { out.gpuBefore = before; out.gpuSweep = ms(15); t += 0.25; } if (fr === 30) shoot('sweeping, 0.5 s'); if (fr === 80) shoot('sweeping, 1.3 s'); if (ARGS.early && fr === 50) tap('Mouse0'); }
-shoot('the end: the white frame'); for (let i = 0; i < 9; i++) __run(1 / 60); shoot('the wave, 0.15 s'); __run(0.3); shoot('the wave, 0.45 s');
+shoot('the end: the dark frame'); for (let i = 0; i < 9; i++) __run(1 / 60); shoot('the wave, 0.15 s'); __run(0.3); shoot('the wave, 0.45 s');
 out.damage = foes.map((e, i) => Math.round(hp0[i] - e.hp)); out.firedFor = +t.toFixed(2); out.formAfter = P.gun && P.gun.form;
 const cols = 3, s = document.createElement('canvas'); s.width = cols * CELL; s.height = Math.ceil(cells.length / cols) * CELL; const g = s.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, s.width, s.height); cells.forEach((cv, i) => g.drawImage(cv, (i % cols) * CELL, Math.floor(i / cols) * CELL));
 await fetch('/shot?name=clyde_gigaflare_' + TAG + '.png', { method: 'POST', body: s.toDataURL('image/jpeg', 0.85) });

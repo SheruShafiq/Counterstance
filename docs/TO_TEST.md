@@ -4,12 +4,20 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Clyde's finale: the spin and the slam (2026-10-25; CS-222)
+
+The kill that ends a run (RUN 8 under his shells): the gun twirls three times flat round his finger at his side, then he slams it onto his
+right shoulder (a crack of light, a jolt) and holds it there, chin up, before bringing it down. Any press cuts it. **Checked by script:**
+through the real kill (dev/refs/combat-gods/ours/2026-10-25_finale_spin_slam.jpg), a press cuts it at once, the slam's sound heavier than
+the gun set on his shoulder at rest and well under a shot. **Not checked:** by eye or ear in play; your iPhone; co-op.
+- [ ] **Earned?** Does it read as the end of a sick run, or as a flourish like the others?
+
 ## Clyde's Gigaflare (2026-10-25; CS-222)
 
 Your idea (2026-10-03): "a bunch of canons build around both of his arms". Live on the site too. As Clyde with Weight for the Star (22+),
 hold E: it's the Sun Gun as before; keep holding past level 5 (about 4 s) and it turns into the **Gigaflare**: the gun goes, barrels
 assemble round both his forearms, light pouring in. Let go: three beams from each arm pour out where your crosshair is; sweep the mouse
-(or the stick) to rake them across the field for 2 seconds, then one white frame and a gold wave rolls out where the crosshair lands.
+(or the stick) to rake them across the field for 2 seconds, then one dark frame and a gold wave rolls out where the crosshair lands.
 Press attack to end it early with the wave where you're aiming. His lights stay on. **Checked by script:** through the real input at
 five enemies, the sheet from the play camera, the side and 0.7 m on his forearm (dev/refs/combat-gods/ours/2026-10-25_gigaflare_sheet.jpg),
 all five hit, no measurable frame cost, the sounds 1.5 LU over the Sun Gun's. **Not checked:** by eye or ear in play; your iPhone; co-op.

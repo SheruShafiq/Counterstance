@@ -444,9 +444,9 @@ const Gun = {
     }
     Cam.addTrauma(dt * 1.2); const h = Math.hypot(a.x - P.x, a.z - P.z) || 1; P.vx -= (a.x - P.x) / h * 6 * dt; P.vz -= (a.z - P.z) / h * 6 * dt; // (it pushes him back as it pours out)
   },
-  gigaWave(P) { // the end: one white frame, then the gold wave rolling out where the beams were landing
+  gigaWave(P) { // the end: one dark frame, then the gold wave rolling out where the beams were landing
     const G = P.gun, Q = G.giga, a = this.aim(P), ad = Math.hypot(a.x - P.x, a.z - P.z) || 1, ar = clamp(ad, GIGA.NEAR, GIGA.FAR) / ad, e0 = [P.x + (a.x - P.x) * ar, a.y, P.z + (a.z - P.z) * ar], gy = World.groundAt(e0[0], e0[2], e0[1] + 1), x = e0[0], z = e0[2], y = Number.isFinite(gy) ? gy : e0[1], R = GIGA.WAVE_R * (1 + 0.06 * ((Q ? Q.L : GIGA.LEVEL) - GIGA.LEVEL));
-    FX.screenFlash(0.9, '#ffffff'); if (Settings.get('inkFrames') && Settings.get('flashes') >= 0.5) FX.impactFrame(x, y + 1, z, { dur: 0.05, mode: 'color', color: '#ffd28a' });
+    FX.killBlink(); // (the end is the kill's beat: one dark frame, the films' (FB-1001); the release keeps its white, so the two read as different beats: HQ's gate, 2026-10-25)
     FX.ring(x, y + 0.06, z, 0.5, R, { color: '#ffd28a', life: 0.9, thick: 0.22, ground: true }); FX.ring(x, y + 0.08, z, 0.3, R * 0.7, { color: '#ff8a3a', life: 0.6, thick: 0.12, ground: true }); FX.ring(x, y + 1.2, z, 0.3, R * 0.8, { color: '#fff2dc', life: 0.35, thick: 0.08 });
     FX.shockwave(x, y + 1, z, 1, 1.2); FX.glow(x, y + 1, z, 4, '#ffd28a', 0.3); if (FX.dark <= 0) FX.keyLight(x, y + 1, z, 2 * Settings.get('flashes'), '#ffd28a');
     for (let i = 0; i < 26; i++) { const an = i / 26 * TAU, s = crand(4, 9); FX.spark(x + Math.cos(an) * 1.2, y + 0.3, z + Math.sin(an) * 1.2, Math.cos(an) * s, crand(1, 4), Math.sin(an) * s, { color: '#ffe7a8', life: crand(0.5, 1.1), width: 0.03, drag: 2, grav: 3 }); } // (sparks drifting off the wave)
@@ -1098,6 +1098,7 @@ const FL = {
   shoulder: { T: 2.2, at: { 0.2: 'gunShoulder' } },
   roll: { T: 2.6, at: { 0.12: 'shoulderRoll', 0.7: 'gunTap', 0.8: 'gunTap' } },
   inspect: { T: 1.4, at: { 0.15: 'gunCheck', 0.8: 'rack' } },
+  finale: { T: 2.0, at: { 0.06: 'spin', 0.5: 'slam' } }, // the run's finale (heavy.js): the twirl three times round, then slammed onto his shoulder
 };
 const Flourish = {
   start(P, k, wait = 1.2) { const G = P.gun; if (!G || G.form || P !== Player) return; G.fl = { k, u: 0, done: {}, until: P.time + wait }; }, // (it waits for its moment: a kill shot leaves him aiming 0.6 s)
@@ -1141,6 +1142,16 @@ const Flourish = {
         if (u < 1) t.bP += TAU * Ease.inOutSine(clamp01((u - 0.08) / 0.42)); else if (G.cur) G.cur.bP -= TAU;
         lhOff(env(0.05, 0.65)); p.hdP -= 0.12 * fl; p.cYaw += 0.1 * fl; break;
       }
+      case 'finale': { // the run's finale (CS-222 (4), FB-378: "the finale spin"; the card: "the finale's spin and slam to the shoulder"): the arm
+        // out at his side and the gun twirled flat round his finger three times, faster than a kill's; then swung up and slammed onto his right
+        // shoulder in a twentieth of a second, his body dipping under it; held there, chin up, the free hand down; then down again
+        const turns = 3 * TAU * Ease.outQuad(clamp01((u - 0.08) / 0.36)), w1 = Ease.inOutSine(clamp01(u / 0.08)) * (1 - Ease.inOutSine(clamp01((u - 0.44) / 0.06))), w2 = Ease.inCubic(clamp01((u - 0.44) / 0.06)) * (1 - Ease.inOutSine(clamp01((u - 0.86) / 0.14)));
+        mix('rR', 0.26, w1); mix('aR', d2r(72), w1); mix('yR', -0.5, w1); mix('bP', d2r(-10), w1); mix('bR', d2r(90), w1);
+        if (u < 1) t.bY += turns; else if (G.cur) G.cur.bY -= 3 * TAU; // (three turns: handed back unwound)
+        mix('rR', 0.1, w2); mix('aR', d2r(34), w2); mix('yR', 0.02, w2); mix('bY', d2r(168) + turns, w2); mix('bP', d2r(38), w2); mix('bR', d2r(90), w2); mix('eR', -0.3, w2);
+        lhOff(Math.max(w1, w2)); const hit = bump(0.5, 0.62);
+        p.hy = (p.hy || 0) - 0.05 * hit; p.lean += 0.06 * hit; mixP('hdP', p.hdP - 0.16, w2); p.hdY -= 0.2 * w1; p.cYaw += 0.08 * w2; break;
+      }
       case 'shoulder': { // swung up onto his right shoulder, the barrel back over it; held, the chin up; down again
         const w = env(0.2, 0.82); mix('rR', 0.1, w); mix('aR', d2r(34), w); mix('yR', 0.02, w); mix('bY', d2r(168), w); mix('bP', d2r(38), w); mix('bR', d2r(90), w); mix('eR', -0.3, w);
         lhOff(w); mixP('hdP', p.hdP - 0.12, w); p.hdY -= 0.18 * w; p.cYaw += 0.06 * w; break;
@@ -1163,6 +1174,7 @@ const Flourish = {
     const long = Gun.LONG_HANDS.has(Gun.held(G)), h = P.J.haR;
     if (s === 'rack' || s === 'rack0') { if (long) { G.rackAt = P.time; if (s === 'rack') Sound.say('shotgunPump'); } return; } // (rack0: the spin's own sound has the clack)
     if (s === 'spin') return Sound.say('spinCock', { delay: 0.05 });
+    if (s === 'slam') { const sh = P.J.shR; Sound.say('shoulderSlam'); FX.star(sh.x, sh.y + 0.08, sh.z, 0.35, { color: '#ffe2b0', life: 0.08, rot: crand(0, 3) }); for (let i = 0; i < 5; i++) FX.spark(sh.x, sh.y + 0.08, sh.z, crand(-1.2, 1.2), crand(0.4, 1.8), crand(-1.2, 1.2), { color: '#ffd9a0', life: crand(0.15, 0.3) }); Cam.addTrauma(0.08); return; } // (the slam: a crack of light off the shoulder, the camera jolted, never turned)
     if (s === 'neckCrack') { const n = P.J.neck; for (let i = 0; i < 3; i++) FX.spark(n.x, n.y + 0.05, n.z, crand(-0.6, 0.6), crand(0.2, 1), crand(-0.6, 0.6), { color: '#ffe2b0', life: 0.12 }); } // (a glint off the pop)
     if (s === 'gunShoulder') FX.dust(h.x, h.y, h.z, 2, { speed: 0.4, size: [0.15, 0.3] });
     if (s === 'flipCock' && long) G.rackAt = P.time + 0.5;

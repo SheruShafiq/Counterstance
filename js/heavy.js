@@ -89,8 +89,9 @@ const Heavy = {
     if (Time.coop && !(P.time - (e.heavyAt ?? -9) < 2.5)) return;
     const n = (KILL_SHELLS[e.type] || 2) + (e.elite ? 1 : 0), c = e.center; G.ammo += n; H.back = { n, t: 0.8 };
     FX.text(c[0], c[1] + 0.8, c[2], `+${n}`, { size: 20 + 2 * n, color: '#ffd28a', life: 0.9, num: true, code: 'SHELLS' }); Sound.say('shellBack', { n });
-    this.runKill(P, e);
-    if (P.anim.clip !== A.hPointBlank || P.anim.done) Flourish.start(P, 'spin'); // the gun spun round his hand (the point blank spins its own)
+    const fin = this.runKill(P, e);
+    if (fin) Flourish.start(P, 'finale', 1.8); // the finale: spun three times, then slammed onto his shoulder (clyde.js FL)
+    else if (P.anim.clip !== A.hPointBlank || P.anim.done) Flourish.start(P, 'spin'); // the gun spun round his hand (the point blank spins its own)
   },
   // ── the run (the user: "like an ending to a sick combo, like player should know that if they see the special kill death animation they
   // have done something cool"): kills chained add up; the one that reaches FINALE ends it with the duelist's death ──
@@ -99,7 +100,8 @@ const Heavy = {
     const H = P.heavy, R = H.run, a = H.act && P.time - H.act.t < 1.5 ? H.act.k : 'shot';
     let pts = 1 + (P.onGround ? 0 : 1) + (a !== R.last ? 1 : 0) + (['meteor', 'hookshot', 'stomp', 'loaded'].includes(a) ? 1 : 0) + (e.hp < -0.5 * e.maxHp ? 1 : 0);
     if (R.t <= 0) R.pts = 0; R.pts += pts; R.t = HV.RUN_T; R.last = a; R.add = { n: pts, t: 0.7 };
-    if (R.pts >= HV.FINALE) { const total = R.pts; R.pts = 0; R.t = 0; R.last = null; this.finale(P, e, total); }
+    if (R.pts >= HV.FINALE) { const total = R.pts; R.pts = 0; R.t = 0; R.last = null; this.finale(P, e, total); return true; }
+    return false;
   },
   // the finale: the duelist's death (game.js, bossKill), on an ordinary body; the magazine filled for it
   finale(P, e, total) {
