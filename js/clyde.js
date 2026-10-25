@@ -1178,7 +1178,7 @@ defineHero('clyde', {
   look: DRESS.clyde, build: BUILD.clyde, // his body and clothes (dress.js, CS-006)
   manner: { lean: 0.5, head: 0.8, rate: 0.85, depth: 1.3, bank: 0.65, look: 0.55, stance: { hy: -0.012, lean: -0.05, cLean: -0.03 } }, // heavy: runs tall, head up (it hunched: CS-189), a slow deep breath, wide into a turn, stands back on his heels (anims.js)
   lock: false, // a free-aim shooter (the user, 2026-10-03): no lock, no soft lock, the crosshair always there
-  cam: { shoulder: 0.78, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range
+  cam: { shoulder: 0.48, distK: 0.82, aim: true }, // over his right shoulder, a little closer than Vee's, the aiming pitch range (FB-1046, 2026-10-25: 0.78 saw his wide back 13.3° from his right and it read as twisted left; 0.48 is Vee's 8°)
   // he faces his crosshair whichever way his legs go (the pose turns the stride: strafes and backpedals); a sprint faces the run
   postUpdate: (P, dt) => { Limbs.frame(P, dt); if (P.wasSt === 'strain' && P.state === 'free' && P.time - (P.neckAt ?? -99) > 25 && cchance(0.3)) { P.neckAt = P.time; Flourish.start(P, 'neck'); } P.wasSt = P.state; Gun.face(P, dt); Gun.hands(P); },
   reset: (P) => Gun.init(P),
