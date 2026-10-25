@@ -175,8 +175,8 @@ const Place = {
     const st = new THREE.Points(g, new THREE.PointsMaterial({ size: 1.6 * Math.min(2, devicePixelRatio || 1), sizeAttenuation: false, vertexColors: true, transparent: true, depthWrite: false, fog: false })); st.frustumCulled = false; M.root.add(st); return st; },
   // a sign: letters on a dark board, lit or dead (a dead sign's tubes still catch a little light)
   sign(M, text, w, h, x, y, z, ry, col = '#ffc779', lit = 1) { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const g = c.getContext('2d'); g.clearRect(0, 0, c.width, c.height);
-    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(c.height * 0.72)}px sans-serif`; g.lineWidth = c.height * 0.05; g.strokeStyle = lit ? col : 'rgba(150,120,110,.55)'; g.strokeText(text, c.width / 2, c.height * 0.54, c.width * 0.96); if (lit) { g.fillStyle = col; g.globalAlpha = 0.25 * lit; g.fillText(text, c.width / 2, c.height * 0.54, c.width * 0.96); }
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), Lit.track(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'color')); return this.add(M, m, x, y, z, ry); },
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `700 ${Math.round(c.height * 0.72)}px sans-serif`; g.lineWidth = c.height * 0.05; g.strokeStyle = lit ? col : '#7a6a62'; if (!lit) g.lineWidth = c.height * 0.08; g.strokeText(text, c.width / 2, c.height * 0.54, c.width * 0.96); if (lit) { g.fillStyle = col; g.globalAlpha = 0.25 * lit; g.fillText(text, c.width / 2, c.height * 0.54, c.width * 0.96); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), lit ? Lit.track(new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, side: THREE.DoubleSide }), 'color') : new THREE.MeshLambertMaterial({ map: t, alphaTest: 0.4, side: THREE.DoubleSide })); return this.add(M, m, x, y, z, ry); }, // (a dead sign is lit only by what spills on it: HQ, 2026-10-25)
   // a market stall: a counter, a lit awning's underside, goods on the shelf, a hanging bulb
   stall(M, x, z, ry, col, r) { const g = new THREE.Group(); g.position.set(M.O.x + x, M.O.y, M.O.z + z); g.rotation.y = ry; M.root.add(g); const dark = SetKit.solid('#101116');
     const back = new THREE.Mesh(new THREE.BoxGeometry(3, 2.8, 0.2), dark); back.position.set(0, 1.4, -0.9); g.add(back); const counter = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.95, 0.7), SetKit.solid('#16171d')); counter.position.set(0, 0.47, 0.2); g.add(counter);
@@ -321,6 +321,7 @@ const ProSound = {
     ring(c, o, t) { ProSound.tone(c, o, t, 2637, 1.4, 0.05, 'sine', 0, 0.002); ProSound.tone(c, o, t, 3951, 0.7, 0.02, 'sine', 0, 0.002); ProSound.tone(c, o, t + 0.09, 3136, 1.2, 0.025, 'sine', 0, 0.002); },
     spin(c, o, t) { ProSound.hiss(c, o, t, 1.6, 0.06, 'bandpass', 380, 1.2, 1800, 0.4); },
     pick(c, o, t) { for (const f of [98, 147, 196]) ProSound.tone(c, o, t, f, 1.8, 0.07, 'triangle', 0, 0.35); ProSound.tone(c, o, t + 0.2, 587, 1.6, 0.03, 'sine', 0, 0.2); },
+    ding(c, o, t) { ProSound.tone(c, o, t, 1568, 1.3, 0.07, 'sine', 0, 0.002); ProSound.tone(c, o, t, 3920, 0.5, 0.012, 'sine', 0, 0.002); ProSound.tone(c, o, t + 0.003, 2349, 0.9, 0.02, 'sine', 0, 0.002); }, // (the pod's done: a kitchen timer's ding)
     ido(c, o, t) { ProSound.tone(c, o, t, 392, 2.2, 0.05, 'sine', 0, 0.3); ProSound.tone(c, o, t, 587, 2.4, 0.04, 'sine', 0, 0.4); },
   },
   last: {},
@@ -470,54 +471,79 @@ const MEMORIES = [
     leave(M) { Descent.leave(M); },
     skip(M, Pro) { if (!M.f.picked) { const ch = Pro.partnerHero === 'clyde' ? 'vee' : Pro.partnerHero === 'vee' ? 'clyde' : (Settings.get('hero') || 'vee'); M.f.picked = ch; Pro.hero = ch; Player.setHero(ch, true); Net.send('ev', { t: 'pro', k: 'pick', h: ch }); } },
   },
-  // ── 1 · birth: the implant's first boot, upside down and grey; find her face and hold it (Storyboard, "Birth") ──
+  // ── 1 · birth: the pod on her belly opens and serves him out; everyone celebrates; then the implant's first boot, upside down and grey:
+  // find her face and hold it (Storyboard, "Birth"; the user, FB-723: "none of my ideas are conveyed in it"; LORE: a cheap colony carries its
+  // babies "in pods mounted on the mother's belly, connected to her"; "Smooth, painless; everyone celebrates. Extremely brief and funny") ──
   { id: 'birth', fadeIn: 700, tail: 1.6, song: 'lullaby',
     // (born the same night, 2026-10-12, the user: "make them be born on the same day why not": she is 21 minutes older)
-    stamp: (h) => (h === 'clyde' ? '7735-09-14 03:12:07' : '7735-09-14 02:51:30') + ' · TOMBAUGH · BIRTH',
+    stamp: (h) => (h === 'clyde' ? '7735-09-14 03:12:07' : '7735-09-14 02:51:30') + ' · POD ROW · BIRTH',
     enter(M, Pro) {
-      const O = M.O, K = SetKit, he = Pro.hero === 'clyde', f = M.f;
-      K.room(M, 9, 4, 9, he ? '#08070a' : '#07080b');
-      K.box(M, 2.2, 0.08, 0.06, K.lit(he ? '#ffb060' : '#f18b9a'), -1.2, 3.2, -4.45); K.box(M, 0.06, 1.4, 0.06, K.lit(he ? '#ff8a3a' : '#7adae6'), 3.6, 2.2, -4.45);
-      K.box(M, 2.0, 0.5, 0.8, K.solid('#121016'), -0.6, 0.25, 0); // the bench she sits on
-      const pod = new THREE.Group(); pod.position.set(O.x + 1.0, O.y + 0.55, O.z + 0.15); M.root.add(pod);
-      const shell = new THREE.Mesh(new THREE.CapsuleGeometry(0.32, 0.55, 6, 14), K.solid('#1a1820')); shell.rotation.z = Math.PI / 2; pod.add(shell);
-      const seam = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.012, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffb060' })); seam.rotation.y = Math.PI / 2; seam.position.x = 0.12; pod.add(seam);
-      const lid = new THREE.Group(); lid.position.set(0, 0.32, 0); pod.add(lid);
-      const lidM = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.33, 0.9, 16, 1, true, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#24212c', side: THREE.DoubleSide })); lidM.rotation.z = Math.PI / 2; lidM.position.y = -0.32; lid.add(lidM);
-      const glow = glowSprite('#ffd9a0', 1.6, 0); pod.add(glow);
-      const cable = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.9, 6), K.solid('#2a2630')); cable.rotation.z = Math.PI / 2 - 0.25; cable.position.set(O.x + 0.4, O.y + 0.75, O.z + 0.15); M.root.add(cable);
-      Object.assign(f, { pod, seam, lid, glow, vy: 0, vp: 0, gaze: 0, cal: 0, pov: false, nLines: 0 });
+      const O = M.O, K = SetKit, he = Pro.hero === 'clyde', f = M.f, warm = he ? '#ffb060' : '#f18b9a';
+      // the room: inside their home's pod (Pod Row's houses are pods on their sides), the round window on the street, a strip lamp along the curve
+      { const shell = new THREE.Mesh(new THREE.CapsuleGeometry(3, 6, 6, 28), new THREE.MeshBasicMaterial({ color: he ? '#0d0a0b' : '#0b0a0d', side: THREE.BackSide })); shell.rotation.z = Math.PI / 2; shell.position.set(O.x, O.y + 2, O.z); M.root.add(shell);
+        Place.floor(M, 10, 4.6, 0, 0, '#151116'); Place.add(M, new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.05, 0.05), K.lit(warm)), 0, 4.55, -1.2);
+        const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'); g.fillStyle = '#05070c'; g.fillRect(0, 0, 128, 128); let sd = he ? 3 : 7; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+        for (let i = 0; i < 14; i++) { g.fillStyle = r() < 0.8 ? '#ffc888' : '#7adae6'; g.globalAlpha = 0.4 + r() * 0.6; g.beginPath(); g.arc(r() * 128, 40 + r() * 80, 1.5 + r() * 3, 0, TAU); g.fill(); } g.globalAlpha = 1; g.strokeStyle = '#1c1d22'; g.lineWidth = 2; g.beginPath(); g.moveTo(0, 30); g.quadraticCurveTo(64, 52, 128, 30); g.stroke(); // (the street at night: the pods' portholes across it, a cable of lamps)
+        const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; Place.add(M, new THREE.Mesh(new THREE.CircleGeometry(0.75, 40), Lit.track(new THREE.MeshBasicMaterial({ map: t }), 'color')), 1.5, 2.3, -2.9); Place.add(M, new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.06, 8, 40), K.lit('#6a4a26')), 1.5, 2.3, -2.88);
+        // the couch she reclines on, the pod's unit on the wall (its screen a heartbeat), the door the family crowds into
+        K.box(M, 1.9, 0.42, 0.8, K.solid('#1a1418'), -0.6, 0.21, 0); const back = K.box(M, 0.2, 0.9, 0.8, K.solid('#1a1418'), -1.5, 0.75, 0); back.rotation.z = -0.45;
+        K.box(M, 0.5, 0.7, 0.22, K.solid('#1d1c22'), -1.2, 1.5, -2.6); f.screen = K.box(M, 0.34, 0.2, 0.01, K.lit('#7adae6'), -1.2, 1.6, -2.48);
+        K.box(M, 1.1, 2.1, 0.08, K.lit('#3a2a1c'), 2.6, 1.05, -2.0); }
       f.mom = Pro.extra(M, he ? 'player' : 'dancer', { x: O.x - 0.6, y: O.y + 0.05, z: O.z - 0.05, yaw: Math.PI / 2 + 0.2, rim: he ? '#ffd9c0' : '#ffc8d0' });
-      f.dad = Pro.extra(M, he ? 'ronin' : 'gunner', { x: O.x - 0.9, y: O.y, z: O.z - 0.9, yaw: Math.PI / 2 + 0.5, rim: he ? '#cfe0ff' : '#d8f0e0' });
+      f.dad = Pro.extra(M, he ? 'ronin' : 'gunner', { x: O.x + 0.6, y: O.y, z: O.z + 0.5, yaw: -Math.PI / 2 - 0.35, rim: he ? '#cfe0ff' : '#d8f0e0' });
+      f.gran = [Pro.extra(M, 'caster', { x: O.x + 2.3, y: O.y, z: O.z - 1.5, yaw: -Math.PI / 2 - 0.4, rim: '#e8dcc8' }), Pro.extra(M, he ? 'dancer' : 'player', { x: O.x + 2.75, y: O.y, z: O.z - 0.95, yaw: -Math.PI / 2 - 0.5, rim: '#e8d0c8' })];
       f.mom.hold(PD({ hy: -0.5, lean: -24, hdP: 8, rR: 0.32, aR: 40, yR: -0.2, rL: 0.3, aL: -30, yL: -0.25, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }));
-      f.dad.hold(PD({ hy: -0.02, lean: 10, hdP: 22, rR: 0.42, aR: 10, yR: 0.05, rL: 0.22, aL: -20, yL: -0.3, fRx: 0.14, fRz: 0.1, fLx: -0.14, fLz: -0.1 }));
-      f.baby = M.me = Pro.kid(M, Pro.hero, 'baby', { x: O.x + 1.0, y: O.y + 0.3, z: O.z + 0.15, yaw: -Math.PI / 2 });
+      f.dad.hold(PD({ hy: -0.02, lean: 4, hdP: 6, rR: 0.16, aR: 70, yR: 0.42, rL: 0.16, aL: -70, yL: 0.42, fRx: 0.14, fRz: 0.1, fLx: -0.14, fLz: -0.1 })); // (hands on his head: the one who is not calm)
+      for (const g of f.gran) g.hold(PD({ hdP: 10, rR: 0.2, aR: 20, yR: -0.25, rL: 0.2, aL: -20, yL: -0.25 }));
+      // the pod: a smooth shell on her belly, a seam of light round its hatch, a cable to the wall; the hatch swings up, a tray slides out
+      const pod = new THREE.Group(); M.root.add(pod); const shell = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), K.solid('#24212a')); shell.scale.set(0.2, 0.19, 0.15); pod.add(shell);
+      const seam = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.009, 6, 32), new THREE.MeshBasicMaterial({ color: '#ffb060' })); seam.position.z = 0.128; pod.add(seam);
+      const hinge = new THREE.Group(); hinge.position.set(0, 0.115, 0.135); pod.add(hinge); const lid = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.02, 24), K.solid('#2e2a34')); lid.rotation.x = Math.PI / 2; lid.position.y = -0.115; hinge.add(lid);
+      const inner = glowSprite('#ffd9a0', 0.42, 0); inner.position.z = 0.15; pod.add(inner); const tray = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.015, 0.24), K.solid('#3a3540')); tray.visible = false; pod.add(tray);
+      const cable = new THREE.Line(new THREE.BufferGeometry().setFromPoints(Array.from({ length: 12 }, () => new V3())), new THREE.LineBasicMaterial({ color: '#2a2630' })); cable.frustumCulled = false; M.root.add(cable);
+      const mug = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.035, 0.09, 10), K.lit('#e8dcc0')); M.root.add(mug); // (her tea: she is the calm one)
+      Object.assign(f, { pod, seam, hinge, inner, tray, cable, mug, open: 0, slide: 0, vy: 0, vp: 0, gaze: 0, cal: 0, pov: false, nLines: 0, X: new V3(), Y: new V3(), Z: new V3(), pc: new V3() });
+      f.baby = M.me = Pro.kid(M, Pro.hero, 'baby', { x: O.x, y: O.y + 0.6, z: O.z, yaw: -Math.PI / 2 }); f.baby.scale = 0.26; // (a newborn, small enough to have come out of the pod)
       f.baby.act = (e, out) => { const b = e.build; out.hy = -b.hipH * 0.55; out.lean = 0.7; out.hdP = 0.4; out.fRz = 0.25; out.fLz = 0.22; out.fRy = out.fLy = 0.12; out.rR = out.rL = 0.12; out.aR = 0.4; out.aL = -0.4; out.yR = out.yL = -0.15; };
       f.baby.fig.setVisible(false);
-      cutTo(new V3(O.x - 2.0, O.y + 1.25, O.z + 2.6), new V3(O.x + 0.1, O.y + 0.8, O.z)); ProUI.letterbox(true);
+      cutTo(new V3(O.x + 1.0, O.y + 1.1, O.z + 1.9), new V3(O.x - 0.3, O.y + 0.85, O.z - 0.1)); ProUI.letterbox(true);
     },
+    // the pod rides her belly: its frame from her torso (up her spine, out of her front), every frame
+    podFrame(M) { const f = M.f, J = f.mom.J; f.Y.copy(J.torsoUp); f.Z.copy(J.cF).addScaledVector(f.Y, -J.cF.dot(f.Y)).normalize(); f.X.crossVectors(f.Y, f.Z);
+      f.pc.copy(J.hip).lerp(J.neck, 0.3).addScaledVector(f.Z, 0.12); f.pod.position.copy(f.pc); f.pod.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(f.X, f.Y, f.Z));
+      const a = new V3(M.O.x - 1.2, M.O.y + 1.35, M.O.z - 2.5), b = f.pc.clone().addScaledVector(f.X, -0.25), P = f.cable.geometry.attributes.position; for (let i = 0; i < 12; i++) { const u = i / 11, p = a.clone().lerp(b, u); p.y -= Math.sin(Math.PI * u) * 0.5; P.setXYZ(i, p.x, p.y, p.z); } P.needsUpdate = true;
+      f.mug.position.copy(f.mom.J.haR).add(new V3(0, 0.05, 0)); },
     tick(M, dt, Pro) {
-      const O = M.O, f = M.f, t = M.t, gl = document.getElementById('gl');
+      const O = M.O, f = M.f, t = M.t, gl = document.getElementById('gl'), def = MEMORIES.find((d) => d.id === 'birth');
       if (!f.pov && t > 1.2 && t < 13.5 && pressed('attack', 'jump', 'use', 'parry')) { M.t = 13.5; } // any key: on to the part you play
-      FX.keyLight(O.x - 0.4, O.y + 2.6, O.z + 1.2, 0.9, Pro.hero === 'clyde' ? '#ffb060' : '#ffc0a8');
-      if (t < 6.6 && Math.floor(t * 1.15) !== Math.floor((t - dt) * 1.15)) ProSound.play('heart'); // her heartbeat
-      f.seam.material.color.set(mixHex('#7a4a20', '#ffd27a', 0.5 + 0.5 * Math.sin(t * (t < 8 ? 3 : 9))));
-      if (t < 1.6) shot(new V3(O.x - 2.0, O.y + 1.25, O.z + 2.6), new V3(O.x + 0.1, O.y + 0.8, O.z), 1);
-      else if (t < 6.6) { const u = (t - 1.6) / 5; shot(new V3(O.x - 2.0 + u * 0.5, O.y + 1.25, O.z + 2.6 - u * 0.5), new V3(O.x + 0.1, O.y + 0.8, O.z), 1.2, -6); }
-      else if (t < 9.8) { if (!f.c1) { f.c1 = 1; cutTo(new V3(O.x + 1.6, O.y + 1.45, O.z + 2.3), new V3(O.x + 1.0, O.y + 0.6, O.z + 0.15)); } shot(new V3(O.x + 1.4, O.y + 1.45, O.z + 2.0), new V3(O.x + 1.0, O.y + 0.6, O.z + 0.15), 2, -10);
-        if (!f.hissed && t > 8.0) { f.hissed = true; if (!Pro.montage) Sound.say('podHiss'); for (let i = 0; i < 12; i++) FX.dust(f.pod.position.x + crand(-0.3, 0.3), f.pod.position.y + 0.3, f.pod.position.z + crand(-0.2, 0.2), 1, { speed: 1.5, up: 1.2, color: '#d8d0c8' }); }
-        if (t > 8.0) { const k = Ease.outCubic(clamp01((t - 8.0) / 1.2)); f.lid.rotation.x = 1.9 * k; f.glow.material.opacity = 0.9 * k; FX.keyLight(f.pod.position.x, f.pod.position.y + 0.6, f.pod.position.z, 1.6 * k, '#ffd9a0'); }
-        if (!f.shown && t > 8.9) { f.shown = true; f.baby.fig.setVisible(true); ProSound.play('calib', 0.5); } }
-      else if (t < 14) { if (!f.c2) { f.c2 = 1; f.lid.rotation.x = 1.9; f.glow.material.opacity = 0.9; f.baby.fig.setVisible(true); cutTo(new V3(O.x + 1.3, O.y + 1.45, O.z + 1.5), new V3(O.x - 0.5, O.y + 1.3, O.z - 0.5)); }
-        shot(new V3(O.x + 1.0, O.y + 1.45, O.z + 1.5), new V3(O.x - 0.5, O.y + 1.3, O.z - 0.5), 1.5, -4);
+      def.podFrame(M); const pc = f.pc;
+      FX.keyLight(O.x + 0.4, O.y + 1.9, O.z + 0.9, 1.1, Pro.hero === 'clyde' ? '#ffb060' : '#ffc0a8');
+      if (t < 6.6 && Math.floor(t * 1.15) !== Math.floor((t - dt) * 1.15)) ProSound.play('heart'); // her heartbeat (and the unit's screen with it)
+      f.screen.material = SetKit.lit(Math.sin(t * 7.2) > 0.7 ? '#ffe8c4' : '#7adae6');
+      f.seam.material.color.set(mixHex('#7a4a20', '#ffd27a', t < 6.6 ? 0.5 + 0.5 * Math.sin(t * 3) : 1));
+      // ding: it's done (a timer's ding, the kitchen kind); the hatch swings up, a breath of warm air; the tray slides out with him on it
+      if (!f.ding && t > 6.6) { f.ding = true; ProSound.play('ding'); f.mom.hold(PD({ hy: -0.5, lean: -16, hdP: 34, rR: 0.32, aR: 40, yR: 0.02, rL: 0.3, aL: -30, yL: -0.25, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }), 0.4); f.dad.hold(PD({ hy: -0.1, lean: 30, hdP: 26, rR: 0.2, aR: 60, yR: 0.3, rL: 0.2, aL: -60, yL: 0.3, fRx: 0.14, fRz: 0.2, fLx: -0.14, fLz: -0.1 }), 0.3); }
+      f.open = f.pov ? 0 : clamp01((t - 7.1) / 0.8); f.hinge.rotation.x = -1.9 * Ease.outBack(f.open); f.inner.material.opacity = 0.5 * f.open; // (shut again by the time he sees the world)
+      if (!f.hissed && t > 7.1) { f.hissed = true; if (!Pro.montage) Sound.say('podHiss'); for (let i = 0; i < 4; i++) FX.dust(pc.x + f.Z.x * 0.2, pc.y + 0.12, pc.z + f.Z.z * 0.2, 0.5, { speed: 0.5, up: 0.8, color: '#a89c90' }); }
+      f.slide = Ease.outCubic(clamp01((t - 8.0) / 0.9)); f.tray.visible = t > 8.0 && t < 10.4; f.tray.position.set(0, -0.09, 0.15 + 0.3 * f.slide);
+      if (!f.shown && t > 8.05) { f.shown = true; f.baby.fig.setVisible(true); ProSound.play('calib', 0.5); }
+      if (t > 7.1 && !f.pov) FX.keyLight(pc.x + f.Z.x * 0.6, pc.y + 0.45, pc.z + f.Z.z * 0.6, 0.85 * f.open, '#ffd9a0');
+      const trayAt = pc.clone().addScaledVector(f.Z, 0.15 + 0.3 * f.slide).addScaledVector(f.Y, -0.07);
+      if (t < 6.6) { const u = clamp01((t - 1.0) / 5.6); shot(new V3(O.x + 1.0 - u * 0.25, O.y + 1.1, O.z + 1.9 - u * 0.3), new V3(O.x - 0.3, O.y + 0.85, O.z - 0.1), 1.2, -6); f.baby.x = pc.x; f.baby.y = pc.y - 0.1; f.baby.z = pc.z; }
+      else if (t < 9.8) { if (!f.c1) { f.c1 = 1; cutTo(new V3(pc.x + 1.15, pc.y + 0.4, pc.z + 0.7), pc.clone().add(new V3(0, 0.2, 0))); } shot(new V3(pc.x + 1.05, pc.y + 0.38, pc.z + 0.62), pc.clone().addScaledVector(f.Z, 0.2).add(new V3(0, 0.18, 0)), 2, -6);
+        f.baby.x = trayAt.x; f.baby.y = trayAt.y; f.baby.z = trayAt.z; f.baby.yaw = Math.atan2(f.Z.x, f.Z.z) + Math.PI / 2; }
+      else if (t < 14) { if (!f.c2) { f.c2 = 1; f.open = 1; f.baby.fig.setVisible(true); cutTo(new V3(O.x + 1.7, O.y + 1.5, O.z + 2.3), new V3(O.x + 0.4, O.y + 1.15, O.z - 0.5)); }
+        shot(new V3(O.x + 1.5, O.y + 1.5, O.z + 2.2), new V3(O.x + 0.5, O.y + 1.2, O.z - 0.6), 1.5, -4);
         const lift = Ease.inOutSine(clamp01((t - 10.2) / 1.6));
-        if (!f.lifted && t > 10.2) { f.lifted = true; f.dad.hold(PD({ hy: -0.08, lean: 24, hdP: 30, rR: 0.36, aR: 0, yR: 0.05, rL: 0.36, aL: 0, yL: 0.05, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.1 }), 0.6); f.mom.hold(PD({ hy: -0.45, lean: 18, hdP: 20, rR: 0.4, aR: 20, yR: 0.1, rL: 0.4, aL: -20, yL: 0.1, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }), 0.8); }
-        if (!f.raised && t > 12.2) { f.raised = true; f.dad.hold(PD({ hy: 0.02, lean: -6, hdP: -24, rR: 0.12, aR: 0, yR: 0.55, rL: 0.12, aL: 0, yL: 0.55, fRx: 0.16, fRz: 0.1, fLx: -0.16, fLz: -0.1 }), 0.5); ProSound.play('pick'); }
+        if (!f.lifted && t > 10.2) { f.lifted = true; f.dad.hold(PD({ hy: -0.08, lean: 24, hdP: 30, rR: 0.36, aR: 0, yR: 0.05, rL: 0.36, aL: 0, yL: 0.05, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: -0.1 }), 0.6); }
+        if (!f.raised && t > 12.2) { f.raised = true; f.dad.hold(PD({ hy: 0.02, lean: -6, hdP: -24, rR: 0.12, aR: 0, yR: 0.55, rL: 0.12, aL: 0, yL: 0.55, fRx: 0.16, fRz: 0.1, fLx: -0.16, fLz: -0.1 }), 0.5); ProSound.play('pick');
+          for (const g of f.gran) g.hold(PD({ hdP: -12, lean: -6, rR: 0.14, aR: 25, yR: 0.55, rL: 0.14, aL: -25, yL: 0.55 }), 0.3); f.mom.hold(PD({ hy: -0.5, lean: -20, hdP: 0, rR: 0.16, aR: 30, yR: 0.5, rL: 0.3, aL: -30, yL: -0.25, fRx: 0.16, fRz: 0.5, fLx: -0.16, fLz: 0.45 }), 0.4); } // (everyone up: the grandparents' arms, her tea raised)
         const dJ = f.dad.J, hx = (dJ.haR.x + dJ.haL.x) / 2, hy = (dJ.haR.y + dJ.haL.y) / 2, hz = (dJ.haR.z + dJ.haL.z) / 2;
-        f.baby.x = lerp(f.pod.position.x, hx, lift); f.baby.z = lerp(f.pod.position.z, hz, lift); f.baby.y = lerp(f.pod.position.y - 0.25, hy - 0.2, lift); f.baby.yaw = Math.atan2(f.dad.x - f.baby.x, f.dad.z - f.baby.z);
-        if (t > 12.2 && cchance(dt * 20)) FX.ember(hx + crand(-0.4, 0.4), hy + crand(-0.2, 0.4), hz + crand(-0.4, 0.4), { vy: crand(0.3, 1), life: crand(0.6, 1.4), color: '#ffe2b0' });
+        f.baby.x = lerp(trayAt.x, hx, lift); f.baby.z = lerp(trayAt.z, hz, lift); f.baby.y = lerp(trayAt.y, hy - 0.2, lift); if (lift > 0) f.baby.yaw = Math.atan2(f.dad.x - f.baby.x, f.dad.z - f.baby.z);
+        if (t > 12.2) for (const g of f.gran) g.yaw += Math.sin(t * 11) * 0.02;
+        if (t > 12.2 && t < 13.4 && cchance(dt * 40)) FX.ember(hx + crand(-0.9, 0.9), hy + crand(0, 0.9), hz + crand(-0.7, 0.7), { vy: crand(0.4, 1.4), life: crand(0.8, 1.6), color: cpick(['#ffe2b0', '#ffb65c', '#f18b9a', '#7adae6']) });
       } else { // ── the baby's eyes: you are the baby. Grey, upside down, shaking: find her face and hold it ──
-        if (!f.pov) { f.pov = true; f.lid.rotation.x = 1.9; f.glow.material.opacity = 0.9; f.dad.hold(PD({ hy: -0.06, lean: 34, hdP: 40, rR: 0.3, aR: 0, yR: -0.05, rL: 0.3, aL: 0, yL: -0.05, fRx: 0.16, fRz: 0.25, fLx: -0.16, fLz: -0.1 }), 0.4); f.mom.hold(PD({ hy: -0.15, lean: 20, hdP: 28, rR: 0.3, aR: 40, yR: 0, rL: 0.3, aL: -40, yL: 0, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.8); f.mom.x = O.x + 0.55; f.mom.z = O.z + 0.75; f.mom.yaw = Math.PI * 1.15; f.baby.fig.setVisible(false); f.povT = 0; }
+        if (!f.pov) { f.pov = true; f.open = 1; f.dad.hold(PD({ hy: -0.06, lean: 34, hdP: 40, rR: 0.3, aR: 0, yR: -0.05, rL: 0.3, aL: 0, yL: -0.05, fRx: 0.16, fRz: 0.25, fLx: -0.16, fLz: -0.1 }), 0.4); f.mom.hold(PD({ hy: -0.15, lean: 20, hdP: 28, rR: 0.3, aR: 40, yR: 0, rL: 0.3, aL: -40, yL: 0, fRx: 0.16, fRz: 0.3, fLx: -0.16, fLz: 0.1 }), 0.8); f.mom.x = O.x + 0.55; f.mom.z = O.z + 0.75; f.mom.yaw = Math.PI * 1.15; f.baby.fig.setVisible(false); f.povT = 0; }
         f.povT += dt; const dJ = f.dad.J; f.baby.x = (dJ.haR.x + dJ.haL.x) / 2; f.baby.y = (dJ.haR.y + dJ.haL.y) / 2 - 0.2; f.baby.z = (dJ.haR.z + dJ.haL.z) / 2;
         const eye = new V3(f.baby.x, f.baby.y + 0.16, f.baby.z), toDad = new V3().subVectors(f.dad.J.head, eye);
         if (f.povT < dt * 1.5) { f.vy = Math.atan2(toDad.x, toDad.z); f.vp = Math.atan2(toDad.y, Math.hypot(toDad.x, toDad.z)); }
@@ -693,7 +719,7 @@ const MEMORIES = [
           M.root.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([tip, new V3(tip.x, 5.3, tip.z)]), new THREE.LineBasicMaterial({ color: '#2a2b30' })));
           Place.add(S, new THREE.Mesh(new THREE.ConeGeometry(0.45, 0.5, 12, 1, true), steel), tip.x, 5.1, tip.z); Place.add(S, new THREE.Mesh(new THREE.CircleGeometry(0.38, 16), SetKit.lit('#ffd9a0')), tip.x, 4.86, tip.z).rotation.x = Math.PI / 2; Place.add(S, glowSprite('#ffcf86', 5, 0.5), tip.x, 4.7, tip.z); }
         // the dead resort's sign over the wrecks (the strip dies here), the resorts' slabs behind it, the Heart past them
-        for (const x of [2.2, 10.2]) Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(0.2, 8, 0.2), steel), x, 4, -11); { const bd = Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(9.4, 2, 0.15), SetKit.solid('#0b0b0e')), 6.2, 7.2, -11.1); bd.rotation.z = -0.05; Place.sign(S, 'PARADISE', 9, 1.8, 6.2, 7.2, -10.98, 0, '#ff9a6a', 0.45).rotation.z = -0.05; }
+        for (const x of [2.2, 10.2]) Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(0.2, 8, 0.2), steel), x, 4, -11); { const bd = Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(9.4, 2, 0.15), SetKit.solid('#0b0b0e')), 6.2, 7.2, -11.1); bd.rotation.z = -0.05; Place.sign(S, 'PARADISE', 9, 1.8, 6.2, 7.2, -10.98, 0, '#ff9a6a', 0).rotation.z = -0.05; }
         for (let i = 0; i < 6; i++) { const w = 14 + r() * 14, h = 18 + r() * 26, x = -46 + i * 19 + r() * 6, z = -42 - r() * 18; Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(w, h, 10), SetKit.solid('#0a0a0d')), x, h / 2, z);
           for (let y = 3; y < h - 1; y += 3.2) if (r() < 0.8) Place.add(S, new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 0.25, 1.1), SetKit.solid('#141418')), x, y, z + 5.4); }
         Place.heart(S, 90, -820, 240); Place.dome(S, cx, cz, 130); Place.stars(S, cx, cz); }
