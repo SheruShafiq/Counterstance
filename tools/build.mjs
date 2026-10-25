@@ -2,7 +2,7 @@
 // Three.js and its post-processing add-ons still load from the jsDelivr CDN via the
 // import map; the game code is inlined into a single module after those imports.
 // Keep document boundaries: the loading script needs a body, and phones need the viewport metadata.
-import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
@@ -23,9 +23,12 @@ if (!adapters) throw new Error('Missing renderer adapters in index.html boot');
 const files = JSON.parse(boot.match(/const files = (\[[^\]]*\])/)[1].replace(/'/g, '"'));
 const code = files.map((f) => `// ── js/${f}.js ──\n` + readFileSync(join(root, 'js', f + '.js'), 'utf8').replace(/^'use strict';$/m, '')).join('\n');
 
+// the images the page loads (img/: the title's Earth, CS-202, 2026-10-25) carried inside, so the standalone page needs nothing beside it
+const assets = Object.fromEntries(readdirSync(join(root, 'img')).filter((f) => /\.jpe?g$/.test(f)).map((f) => ['img/' + f, 'data:image/jpeg;base64,' + readFileSync(join(root, 'img', f)).toString('base64')]));
+
 // debug handles: the bundle is one module, so its bindings aren't globals otherwise
 const expose = '\nObject.assign(window, { Embodied, ContactRig, ImpactScore, MaterialMotion, Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Theatre, Stutter, Mixer, Report, Bot, BotBrain, Desync, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });\n';
-const out = `<!doctype html>\n<html lang="en">\n<head>\n${head.trim()}\n</head>\n<body>\n${body.trim()}\n<script type="module">\n${imports}\n${adapters}\n${code}${expose}</script>\n</body>\n</html>\n`;
+const out = `<!doctype html>\n<html lang="en">\n<head>\n${head.trim()}\n</head>\n<body>\n${body.trim()}\n<script type="module">\n${imports}\n${adapters}\nwindow.CS_ASSETS = ${JSON.stringify(assets)};\n${code}${expose}</script>\n</body>\n</html>\n`;
 const dest = process.env.CS_BUILD_OUT || join(root, 'dist', 'counterstance.html'); // CS_BUILD_OUT: dev/check.mjs builds into a scratch file
 mkdirSync(dirname(dest), { recursive: true });
 writeFileSync(dest, out);

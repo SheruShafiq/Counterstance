@@ -177,78 +177,17 @@ for (const o of PL) {
 // Saturn's rings (true size, in its equator); Earth: the shining one
 { const S = P.saturn; const ring = new THREE.Mesh(new THREE.RingGeometry(S.r * 1.24, S.r * 2.27, 128), new THREE.MeshBasicMaterial({ color: 0xd8c4a0, opacity: 0.35, side: THREE.DoubleSide, ...add })); ring.rotation.x = Math.PI / 2 - 26.7 * d2r; S.g.add(ring); }
 const E = P.earth, RE = E.r;
-// Earth (2026-10-07: "just make the earth look a bit more prettier and the ring a bit more realistic"): the real continents (coarse outlines
-// drawn from memory, their coasts roughened with noise) painted by a worker into a day map (oceans, land by climate, ice, clouds) and a night
-// map (cities along the coasts, the dense regions brightest); a shader lights the day by the Sun, shows the cities only at night, warms the
-// terminator; it turns on its real axis (23.44°) at the real rate
+// Earth from NASA's own imagery (CS-202, 2026-10-25; the rule, the user's: real places look real, never as symbols): the day side Blue Marble
+// Next Generation (December 2004, topography and bathymetry, no clouds) and the night side Black Marble 2016's city lights, its moonlit land
+// taken out so the dark stays black (only the lights, tinted as the painted ones were). Both public domain, 2048x1024 for the phone, in img/;
+// the originals in dev/refs/title/nasa/. (It was painted from coarse outlines drawn from memory, 2026-10-07 to 10-25.) A shader lights the
+// day by the Sun, shows the cities only at night, warms the terminator; it turns on its real axis (23.44°) at the real rate
 const EPOLE = new V3(0, Math.cos(23.4393 * d2r), Math.sin(23.4393 * d2r)); // ecliptic (0, -sin ε, cos ε) in this frame
 const earthMaps = { day: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })), night: new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 2048, height: 1024 })) };
 for (const t of Object.values(earthMaps)) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; }
 { const g = earthMaps.day.image.getContext('2d'); g.fillStyle = 'rgb(9,30,60)'; g.fillRect(0, 0, 2048, 1024); earthMaps.day.needsUpdate = true; } // the ocean until the first map lands: a blue world, never a black hole
-function earthWorker() { onmessage = (ev) => {
-  const W = ev.data.W, H = ev.data.H, MW = W / 2, MH = H / 2; // (the map at any size: a small one first, then the full)
-  const POLY = { // [lon, lat], coarse
-    na: [[-168,66],[-162,70],[-156,71],[-140,70],[-128,70],[-115,68],[-95,72],[-82,73],[-75,68],[-64,60],[-58,54],[-55,50],[-66,45],[-70,43],[-75,38],[-76,35],[-81,31],[-80,26],[-82,25],[-84,30],[-90,30],[-97,27],[-97,22],[-92,18],[-87,21],[-88,16],[-83,10],[-79,9],[-82,8],[-86,12],[-92,14],[-96,16],[-105,20],[-106,24],[-110,24],[-112,31],[-117,32],[-121,35],[-124,40],[-124,48],[-130,54],[-136,58],[-145,60],[-152,60],[-158,57],[-165,60]],
-    gl: [[-55,60],[-45,60],[-40,65],[-22,70],[-18,77],[-22,82],[-35,83.5],[-60,82],[-68,77],[-60,75],[-55,70],[-52,65]],
-    sa: [[-80,9],[-75,11],[-62,10],[-52,5],[-50,0],[-35,-5],[-39,-15],[-41,-22],[-48,-26],[-53,-34],[-58,-38],[-65,-42],[-67,-47],[-69,-52],[-72,-54],[-75,-50],[-73,-40],[-71,-30],[-71,-20],[-76,-14],[-81,-6],[-80,0],[-77,5]],
-    eu: [[-10,36],[-9,43],[-2,44],[-5,48],[2,51],[8,54],[8,57],[5,58],[5,62],[15,69],[25,71],[40,68],[45,68],[60,70],[70,73],[80,73],[100,77],[115,74],[130,72],[140,72],[160,70],[170,70],[180,68],[180,65],[175,62],[163,60],[160,54],[156,51],[150,59],[142,59],[140,53],[135,44],[130,42],[128,38],[126,35],[121,31],[122,26],[118,24],[110,21],[108,17],[106,10],[104,9],[100,13],[100,7],[103,2],[100,4],[98,9],[97,17],[94,16],[92,22],[88,22],[80,15],[78,8],[72,20],[67,25],[57,25],[56,27],[50,30],[48,29],[51,25],[55,26],[56,24],[59,22],[55,17],[52,16],[45,13],[43,13],[39,22],[35,28],[34,31],[36,36],[30,36],[27,37],[26,40],[23,40],[21,37],[15,40],[12,44],[13,45],[16,41],[18,40],[12,38],[10,44],[3,43],[-1,37],[-6,36]],
-    af: [[-17,21],[-16,28],[-10,30],[-6,36],[0,36],[10,37],[11,33],[20,31],[25,32],[32,31],[35,28],[43,12],[51,12],[50,4],[40,-3],[40,-11],[35,-20],[33,-26],[28,-33],[20,-35],[18,-32],[12,-18],[13,-8],[9,-1],[9,4],[3,6],[-5,5],[-8,4],[-13,8],[-17,14]],
-    au: [[114,-22],[114,-34],[118,-35],[124,-34],[131,-31],[135,-35],[138,-35],[141,-38],[146,-39],[150,-37],[153,-29],[153,-25],[146,-19],[145,-15],[142,-11],[141,-17],[136,-12],[131,-11],[127,-14],[122,-18]],
-    an: [[-180,-90],[180,-90],[180,-72],[150,-68],[100,-66],[60,-67],[20,-69],[-10,-71],[-40,-77],[-60,-73],[-60,-64],[-70,-68],[-100,-73],[-140,-75],[-180,-72]],
-    uk: [[-6,50],[2,51],[0,54],[-3,59],[-6,58],[-5,54]], ie: [[-10,52],[-6,52],[-6,55],[-8,55]], jp: [[130,31],[136,34],[140,35],[142,40],[145,44],[141,45],[139,40],[135,35],[130,34]],
-    mg: [[44,-12],[50,-15],[48,-25],[44,-24]], su: [[95,5],[106,-6],[103,-4],[98,2]], bo: [[109,1],[117,7],[119,1],[116,-4],[110,-3]], jv: [[105,-6],[115,-8],[114,-8.7],[106,-7]],
-    ng: [[131,-1],[141,-3],[150,-10],[143,-9],[138,-8]], ph: [[120,18],[122,18],[126,7],[122,7]], nz: [[166,-46],[174,-41],[178,-38],[173,-35],[171,-44]], is: [[-24,64],[-14,64],[-14,66],[-22,66.5]],
-    lk: [[80,6],[82,7],[80,10]], cu: [[-85,22],[-74,20],[-77,23]], sv: [[10,77],[25,77],[20,80],[12,80]], nv: [[52,71],[58,75],[68,77],[60,72]],
-  };
-  const WATER = [[[47,37],[54,37],[54,42],[52,46],[48,46],[47,42]], [[28,41],[41,41],[41,46],[33,46],[29,45]], [[-95,59],[-80,51],[-77,60],[-85,65],[-94,62]]]; // the Caspian, the Black Sea, Hudson Bay
-  const inside = (pl, x, y) => { let c = false; for (let i = 0, j = pl.length - 1; i < pl.length; j = i++) { const [xi, yi] = pl[i], [xj, yj] = pl[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c; } return c; };
-  const mask = new Float32Array(MW * MH);
-  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) { const L = x / MW * 360 - 180, B = 90 - (y + 0.5) / MH * 180; let land = false; for (const k in POLY) if (inside(POLY[k], L, B)) { land = true; break; } if (land) for (const w of WATER) if (inside(w, L, B)) { land = false; break; } mask[y * MW + x] = land ? 1 : 0; }
-  const blur = new Float32Array(MW * MH); { const r = 7; const tmp = new Float32Array(MW * MH); for (let y = 0; y < MH; y++) { let s = 0; for (let x = -r; x <= r; x++) s += mask[y * MW + ((x + MW) % MW)]; for (let x = 0; x < MW; x++) { tmp[y * MW + x] = s / (2 * r + 1); s += mask[y * MW + ((x + r + 1) % MW)] - mask[y * MW + ((x - r + MW) % MW)]; } }
-    for (let x = 0; x < MW; x++) { let s = 0; for (let y = -r; y <= r; y++) s += tmp[Math.min(MH - 1, Math.max(0, y)) * MW + x]; for (let y = 0; y < MH; y++) { blur[y * MW + x] = s / (2 * r + 1); s += tmp[Math.min(MH - 1, y + r + 1) * MW + x] - tmp[Math.max(0, y - r) * MW + x]; } } }
-  const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
-  const vn = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
-  const fbm = (x, y, o = 5) => { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { s += a * vn(x * f, y * f); a *= 0.5; f *= 2.02; } return s; };
-  const samp = (a, L, B) => { const fx = ((L + 180) / 360 * MW - 0.5 + MW) % MW, fy = Math.min(MH - 1.001, Math.max(0, (90 - B) / 180 * MH - 0.5)), x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0, x1 = (x0 + 1) % MW;
-    return (a[y0 * MW + x0] * (1 - tx) + a[y0 * MW + x1] * tx) * (1 - ty) + (a[(y0 + 1) * MW + x0] * (1 - tx) + a[(y0 + 1) * MW + x1] * tx) * ty; };
-  const mix = (A, B, t) => [A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, A[2] + (B[2] - A[2]) * t], sm = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-  const POP = [[-10, 40, 36, 60, 1], [-100, -70, 25, 48, 1], [-125, -115, 32, 49, 0.8], [100, 145, 20, 45, 1], [68, 90, 8, 32, 1], [30, 60, 15, 38, 0.6], [95, 125, -8, 20, 0.7], [-60, -35, -35, -5, 0.6], [-17, 40, -35, 37, 0.32], [30, 33, 22, 31, 0.9], [30, 60, 50, 60, 0.5], [140, 153, -38, -25, 0.6], [-105, -95, 18, 25, 0.6]];
-  const day = new Uint8ClampedArray(W * H * 4), night = new Uint8ClampedArray(W * H * 4);
-  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const L0 = x / W * 360 - 180, B0 = 90 - (y + 0.5) / H * 180, X = x * 1024 / W, Y = y * 512 / H;
-    const L = L0 + (fbm(X / 40, Y / 40, 4) - 0.5) * 2.2, B = B0 + (fbm(X / 40 + 7, Y / 40 + 3, 4) - 0.5) * 1.6, m = samp(mask, L, B), land = m > 0.5, near = samp(blur, L0, B0), n = fbm(X / 26, Y / 26), a = Math.abs(B0);
-    let c;
-    if (land) {
-      const desert = (B0 > 14 && B0 < 33 && L0 > -17 && L0 < 60) || (B0 > -31 && B0 < -19 && L0 > 115 && L0 < 145) || (B0 > 36 && B0 < 48 && L0 > 55 && L0 < 112) || (B0 > -28 && B0 < -15 && L0 > 12 && L0 < 25) || (B0 > 25 && B0 < 37 && L0 > -118 && L0 < -105);
-      c = desert ? mix([188, 156, 108], [210, 178, 128], n) : a > 58 ? mix([110, 104, 88], [140, 132, 116], n) : mix([44, 72, 36], [96, 104, 58], sm(0.3, 0.7, n) * (a > 40 ? 0.6 : 1));
-      if (a > 66 || (B0 > 60 && L0 > -60 && L0 < -15) || B0 < -62) c = mix(c, [232, 238, 244], sm(0.3, 0.6, n + (a - 66) / 20));
-    } else { c = mix([6, 20, 46], [14, 44, 78], sm(0.25, 0.8, near) * 0.9 + n * 0.15); if (a > 72) c = mix(c, [220, 230, 240], sm(72, 82, a)); }
-    // clouds: bands of weather, swirled
-    const cl = sm(0.56, 0.78, fbm(X / 18 + 20, Y / 9 + 5, 5) * (0.75 + 0.35 * Math.cos(B0 * 0.105) ** 2));
-    c = mix(c, [236, 240, 246], cl * 0.85);
-    const k = (y * W + x) * 4; day[k] = c[0]; day[k + 1] = c[1]; day[k + 2] = c[2]; day[k + 3] = 255;
-    // cities: on land, densest near the coasts and in the crowded regions, in clusters; dimmed by cloud
-    if (land) { let w = 0.07; for (const [l0, l1, b0, b1, v] of POP) if (L0 > l0 && L0 < l1 && B0 > b0 && B0 < b1) w = Math.max(w, v);
-      const coast = 1 - sm(0.55, 0.95, near), cluster = sm(0.45, 0.8, fbm(X / 3 + 3, Y / 3 + 9, 4)), spark = hash(x, y) < 0.22 ? 1 : 0.15, v = w * (0.35 + 0.9 * coast) * cluster * spark * (1 - cl * 0.7);
-      night[k] = 255 * Math.min(1, v * 1.15); night[k + 1] = 200 * Math.min(1, v); night[k + 2] = 120 * Math.min(1, v * 0.9); }
-    night[k + 3] = 255;
-  }
-  postMessage([day.buffer, night.buffer, W, H], [day.buffer, night.buffer]);
-}; }
-// Painted in a worker: every pixel a stack of noise, 5.7 s for the full maps on a Mac (the user, 2026-10-13, FB-695: "why does earth's map
-// takes soo long to load in, if you are in a hurry you more or less never see it"). Now a small map first (a sixteenth of the pixels: Earth
-// is there in a moment, soft), then the full one over it; the full one is kept on the device (IndexedDB), so every launch after the first
-// shows it at once. The key is the painter's own text: change it and the maps are painted again
-{ const KEY = 'earth-' + (() => { let h = 0; const t = String(earthWorker); for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) | 0; return (h >>> 0).toString(36); })();
-  const put = (day, night, W, H) => { for (const [k, buf] of [['day', day], ['night', night]]) { const t = earthMaps[k], c = t.image; if (c.width !== W) { c.width = W; c.height = H; t.dispose(); }
-    c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(buf), W, H), 0, 0); t.needsUpdate = true; renderer.initTexture(t); } };
-  const db = (fn) => new Promise((res) => { try { const q = indexedDB.open('cs-title', 1); q.onupgradeneeded = () => q.result.createObjectStore('maps'); q.onerror = () => res(null); q.onsuccess = () => { try { fn(q.result.transaction('maps', fn.length > 1 ? 'readwrite' : 'readonly').objectStore('maps'), res); } catch (e) { res(null); } }; } catch (e) { res(null); } });
-  const paint = () => { const w = new Worker(URL.createObjectURL(new Blob([`(${earthWorker})()`], { type: 'text/javascript' }))); let n = 0;
-    w.onmessage = (e) => { const [day, night, W, H] = e.data; put(day, night, W, H); if (++n < 2) return; w.terminate();
-      db((st, done) => { const req = st.put({ day, night, W, H }, KEY); req.onsuccess = () => done(true); req.onerror = () => done(false); }); };
-    w.postMessage({ W: 512, H: 256 }); w.postMessage({ W: 2048, H: 1024 }); };
-  db((st, done) => { const r = st.get(KEY); r.onsuccess = () => done(r.result || null); r.onerror = () => done(null); }).then((m) => { if (m && m.day && m.W) put(m.day, m.night, m.W, m.H); else paint(); });
-}
+for (const [k, f] of [['day', 'img/earth-day.jpg'], ['night', 'img/earth-night.jpg']]) { const im = new Image(); im.onload = () => { const t = earthMaps[k], c = t.image; c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); t.dispose(); t.needsUpdate = true; renderer.initTexture(t); }; im.src = (window.CS_ASSETS && window.CS_ASSETS[f]) || f; } // (until it lands, the blue world above; the standalone page carries both inside, tools/build.mjs)
+try { indexedDB.deleteDatabase('cs-title'); } catch (e) { /* storage blocked: nothing kept to clear */ } // (the painted maps' cache, unused since)
 E.m.material = new THREE.ShaderMaterial({ uniforms: { day: { value: earthMaps.day }, night: { value: earthMaps.night }, sun: { value: new V3(1, 0, 0) }, lights: { value: 1 } },
   vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec2 vUv; varying vec3 vW; void main(){ vUv = uv; vW = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);\n#include <logdepthbuf_vertex>\n}',
   fragmentShader: '#include <logdepthbuf_pars_fragment>\nuniform sampler2D day; uniform sampler2D night; uniform vec3 sun; uniform float lights; varying vec2 vUv; varying vec3 vW; void main(){\n#include <logdepthbuf_fragment>\nfloat l = dot(normalize(vW), sun); vec3 d = texture2D(day, vUv).rgb, n = texture2D(night, vUv).rgb;\n vec3 c = d * (0.015 + 1.05 * max(l, 0.0)) + vec3(1.0, 0.42, 0.18) * 0.1 * exp(-l * l / 0.006) * step(-0.12, l);\n c += n * (1.0 - smoothstep(-0.1, 0.12, l)) * 1.25 * lights;\n gl_FragColor = vec4(c, 1.0); }' });
@@ -634,7 +573,7 @@ function stampBuild() { const b = root.getElementById('bid'); if (b && typeof bu
 function reset() { stampBuild(); state = 'pull'; T = 0; active = 1; Snd.reset(); flight = null; cam.fov = cam2.fov = 36; cam.updateProjectionMatrix(); cam2.updateProjectionMatrix(); ui.stamp.style.opacity = 1; cam.up.set(0, 1, 0); ui.logo.classList.remove('small'); ui.logo.style.opacity = 1; ui.term.classList.remove('on'); ui.where.classList.remove('on'); ui.again.classList.remove('on'); for (const k of ['stamp', 'foot', 'skip']) ui[k].style.opacity = 1; }
 function boot() { if (state !== 'boot') return; stampBuild(); Snd.init(); state = 'pull'; T = 0; ui.boot.classList.add('gone'); ui.press.style.opacity = 0; for (const k of ['stamp', 'foot']) ui[k].style.opacity = 1; ui.skip.style.opacity = seen.get() ? 1 : 0; Snd.key(1); }
 // (localhost: the check's handle on the opening's clock, dev/checks.js titleSkip; the harness stubs requestAnimationFrame, so T is aged by hand)
-if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting, hint: +hint.style.opacity }), snd: Snd, age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); },
+if (typeof DEV_HOST !== 'undefined' && DEV_HOST) window.__titleIntro = { get: () => ({ state, T, cutting, hint: +hint.style.opacity }), snd: Snd, age(s) { T += s; }, draw(n = 1) { for (let i = 0; i < n; i++) frame(last + 1000 / 60); }, finish() { renderer.getContext().finish(); },
   restart(toBoot) { cutting = false; clearTimeout(hintT); hint.style.opacity = 0; ui.cut.classList.remove('on'); reset(); if (toBoot) { state = 'boot'; ui.boot.classList.remove('gone'); } } };
 ui.again.addEventListener('pointerdown', (e) => { e.stopPropagation(); reset(); });
 
