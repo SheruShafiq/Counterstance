@@ -39,3 +39,5 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
   user meant that one.
 - 2026-10-25: Clyde's parries: "From the films" becomes the only row (the Trap, the Sink, the Catch wrapping the varied limbs).
 - 2026-10-25: Combat Gods hits: built in for the serious beats only (FB-1001), the Try row gone.
+- 2026-10-25: Earth's rings in the title: B, the crown (FB-1044); then Earth's surface from real imagery. The mix (CS-050) stays on
+  localhost until an ear judges it beside the classic set.
