@@ -80,3 +80,15 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   something scientific. Realistic and practical.", FB-1047): the title's Earth gets a true-scale geostationary belt and space elevators
   (af59beab, localhost); production keeps the station swarm until the user approves. Lesson for HQ's picks: when the user has rejected a
   thing twice (FB-391's rings, FB-407), a prettier version of the same thing is not the answer; the ask was the opposite kind.
+
+## Where it stands (2026-10-26, 01:00)
+
+- **Wave 1 done on this account:** CS-238 (Vee's locomotion restored), CS-222 (Clyde's kit complete), CS-207 (every attack through the
+  new eyes, both heroes), CS-050 (the mix, localhost), CS-020 (the bowstring, localhost), CS-234 closed. All gated by HQ; each now waits
+  only on the user's hands or ears (BOARD §4).
+- **Claude Work:** the story's montage is complete and co-op (ebf7df4b); the same session takes the street with Rafe, home and the oath
+  to the intro's end, with the dialogue box they need (CS-031's first use); the title's scientific orbit waits on the user's verdict (CS-202).
+- **Next on this account:** the impact system to production once a phone number is in, and onto the walls (CS-239's Done-when; proposed
+  as a card); then CS-026 (the diegetic story HUD) with the story.
+- **Next for Claude Work:** the club chapter (CS-035), unlock gating (CS-032), dialogue's NPC lines (CS-031) once the oath lands.
+- **Codex:** the bodies from the sheets, the hair refit, the Alien X shading (its paste in the user's hands).
