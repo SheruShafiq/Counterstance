@@ -1047,6 +1047,40 @@ check('soundLeak', async () => {
   return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
 });
 
+// ── The mix (CS-050, 2026-10-25; Settings → Sound → The mix, localhost): every call a rank; a rank's limit and the total held (the oldest
+// of the lowest rank gives way; the Counter always starts); the ducks' depths and their return within the films' 0.3 s; the weight growing
+// with the charge and the blow (the sub's length: level 8 over 3 over 1, level 16 over 8, no ceiling); and none of it with the setting off ──
+check('soundMix', async () => {
+  const bad = [], out = [], m0 = Settings.v.soundMix, b0 = Settings.v.bakeSfx; Sound.init();
+  const subLen = (buf) => { const sr = buf.sampleRate, d = buf.getChannelData(0), a = Math.exp(-2 * Math.PI * 100 / sr), w = Math.round(sr * 0.01), env = []; let s1 = 0, s2 = 0, acc = 0;
+    for (let i = 0; i < d.length; i++) { s1 = a * s1 + (1 - a) * d[i]; s2 = a * s2 + (1 - a) * s1; acc += s2 * s2; if ((i + 1) % w === 0) { env.push(Math.sqrt(acc / w)); acc = 0; } }
+    const pk = Math.max(...env); let last = 0; env.forEach((v, i) => { if (v > pk * 0.1) last = i; }); return (last + 1) / 100; };
+  try {
+    Settings.v.soundMix = true; Settings.v.bakeSfx = false;
+    const R = { parry: 1, hit: 1, shotHit: 1, enemySwing: 2, glint: 2, release: 0, hurt: 0, cannonFire: 0, step: 3, chip_stone: 3, wind: -1, strainHold: -1 };
+    for (const [n, r] of Object.entries(R)) if (Sound.rankOf(n) !== r) bad.push(`${n}: rank ${Sound.rankOf(n)}, not ${r}`);
+    const tot = Sound._mixTotal(24); let st = null; Sound._mixReset();
+    try { await Sound._renderTimeline([[0.05, () => { for (let i = 0; i < 30; i++) Sound.glint({}); for (let i = 0; i < 20; i++) Sound.step(0); for (let i = 0; i < 20; i++) Sound.say('hit', { power: 1, cut: i % 5 }); Sound.release({ power: 1 }); st = Sound.mixStats; }]], 0.6); } finally { Sound._mixTotal(tot); }
+    out.push(`71 at once: ${st.peak} sounding (by rank ${st.peakRank.join('/')}, limits ${st.limits.rank.join('/')}, 24 in all), ${st.stolen} gave way, ${st.refused} never started`);
+    if (st.peak > 24) bad.push(`${st.peak} at once over 24`); st.peakRank.forEach((n, r) => { if (n > st.limits.rank[r]) bad.push(`rank ${r}: ${n} over ${st.limits.rank[r]}`); });
+    if (!(st.stolen > 20)) bad.push('too few gave way'); if (!(st.peakRank[0] >= 1)) bad.push("the Counter didn't start");
+    const D = { parry: await Sound._duckTrace(() => Sound.parry({})), counter: await Sound._duckTrace(() => { Sound._charged(8); Sound.release({ power: 2.6 }); }), hit: await Sound._duckTrace(() => Sound.say('hit', { power: 1 }), { path: 'enemy' }), enemy: await Sound._duckTrace(() => Sound.enemyHit({})) };
+    out.push(`ducks: a parry ${D.parry.depthDb} dB back in ${D.parry.backS} s, a level-8 Counter ${D.counter.depthDb} in ${D.counter.backS}, the enemies under a blow ${D.hit.depthDb} in ${D.hit.backS}`);
+    if (Math.abs(D.parry.depthDb + 6) > 0.6) bad.push('the parry duck not -6 dB'); if (!(D.counter.depthDb < -12)) bad.push('the Counter duck too shallow'); if (Math.abs(D.hit.depthDb + 4) > 0.6) bad.push('the blow duck not -4 dB');
+    for (const [k, v] of Object.entries(D)) if (k !== 'enemy' && !(v.backS > 0 && v.backS <= 0.3)) bad.push(`the ${k} duck back in ${v.backS} s, over 0.3`); if (D.enemy.depthDb < -0.2) bad.push("an enemy's hit ducked the music");
+    const len = async (fn, s = 1.5) => subLen(await Sound._render(fn, s)), W = {};
+    for (const L of [1, 3, 8]) W['tick' + L] = await len(() => Sound.releaseLevel(L));
+    for (const L of [1, 8, 16]) W['rel' + L] = await len(() => { Sound._charged(L); Sound.release({ power: 1 }); }, 4);
+    for (const p of [1, 3]) W['hit' + p] = await len(() => Sound.say('hit', { power: p }));
+    out.push(`the sub: a charge's tick ${W.tick1}/${W.tick3}/${W.tick8} s at levels 1/3/8, the Release ${W.rel1}/${W.rel8}/${W.rel16} s at 1/8/16, a blow ${W.hit1}/${W.hit3} s at power 1/3`);
+    if (!(W.tick3 > W.tick1 + 0.1 && W.tick8 > W.tick3 + 0.1)) bad.push("a charge's tick doesn't grow with its level"); if (!(W.rel8 > W.rel1 + 0.3 && W.rel16 > W.rel8 + 0.1)) bad.push("the Release doesn't grow with the charge"); if (!(W.hit3 > W.hit1 + 0.15)) bad.push("a blow doesn't grow with its power");
+    Settings.v.soundMix = false; Sound._mixReset();
+    const off = { duck: await Sound._duckTrace(() => Sound.parry({})), t8: await len(() => Sound.releaseLevel(8)) }; await Sound._renderTimeline([[0.05, () => { for (let i = 0; i < 20; i++) Sound.glint({}); }]], 0.2);
+    out.push(`off: no duck (${off.duck.depthDb} dB), the level-8 tick ${off.t8} s, ${Sound.mixStats.made} voices`); if (off.duck.depthDb < -0.2 || Sound.mixStats.made) bad.push('the mix works with the setting off'); if (off.t8 > W.tick1 + 0.05) bad.push('the classic tick changed');
+  } finally { Settings.v.soundMix = m0; Settings.v.bakeSfx = b0; }
+  return { ok: !bad.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(', ') : '') + errsOut() };
+});
+
 // ── A bus is cut only once its sound is over (CS-050, 2026-10-17, HQ: "prove it from the recorded calls rather than assert it"): a bus (a
 // 2x-oversampled shaper, the rooftops' slap) is cut LIFE after it's made, so every sound in the registry and every one-shot Sound call is
 // made once, each source it starts timed against its call: none may end later than LIFE less half a second (a filter's and a room's

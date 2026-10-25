@@ -7,7 +7,7 @@
 
 const Sound = (() => {
   let ctx = null;
-  let master, comp, limiter, sfx, world, worldLP, verb, verbSend, duck;
+  let master, comp, limiter, sfx, world, worldLP, verb, verbSend, duck, bed, amb; // (bed: the music, amb: the ambience, each dipped by the mix: duckMix)
   let white, pink, brown, verbBuf = null, exciter = null, probe = null, probeBuf = null;
   let rainNode = null, rainGain = null, droneGain = null;
   let started = false;
@@ -123,6 +123,7 @@ const Sound = (() => {
     world = ctx.createGain(); world.gain.value = 1;
     worldLP = ctx.createBiquadFilter(); worldLP.type = 'lowpass'; worldLP.frequency.value = 20000; worldLP.Q.value = 0.9;
     world.connect(worldLP); worldLP.connect(master);
+    bed = ctx.createGain(); bed.connect(master); amb = ctx.createGain(); amb.connect(world);
 
     verb = ctx.createConvolver(); if (!verbBuf || verbBuf.sampleRate !== ctx.sampleRate) verbBuf = makeImpulse(3.2, 3.2); verb.buffer = verbBuf; // made once per rate (offline renders rebuild the graph)
     verbSend = ctx.createGain(); verbSend.gain.value = 0.55;
@@ -140,12 +141,12 @@ const Sound = (() => {
   // and the new sounds of 2026-10-09 were level-matched on those numbers. The sound now starts `preroll` seconds in, on a settled chain,
   // and the buffer returned starts there; preroll 0 is the old behaviour)
   async function _render(fn, seconds = 2, { rate = 44100, raw = false, preroll = 0.25 } = {}) { // raw: the master's compressor and limiter left out
-    const saved = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force };
+    const saved = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb };
     const k = Math.round(preroll * rate / 128) * 128, off = new OfflineAudioContext(2, Math.ceil(rate * seconds) + k, rate);
     ctx = off; buildGraph(); started = true; force = true;
     if (raw) { duck.disconnect(); duck.connect(ctx.destination); }
-    const offG = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force };
-    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = g);
+    const offG = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb };
+    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
     put(saved); // the game's own graph is back while the render runs, so a live sound can't land in it
     const go = () => { put(offG); try { fn(); } finally { put(saved); } };
     if (!k) { go(); return off.startRendering(); }
@@ -167,8 +168,8 @@ const Sound = (() => {
   // of the graph (the render pauses at each moment, the sounds are made, it goes on). It returns the audio, how long the render
   // took (ms, the audio thread's cost) and any sample that wasn't a number. `events` empty measures the pauses alone.
   async function _renderTimeline(events, seconds = 4, { raw = false } = {}) { // (raw: the master's compressor and limiter left out, to measure what they take)
-    const SWAP = () => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force });
-    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force } = g);
+    const SWAP = () => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb });
+    const put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
     const live = SWAP(), off = new OfflineAudioContext(2, Math.ceil(44100 * seconds), 44100);
     ctx = off; buildGraph(); if (raw) { duck.disconnect(); duck.connect(ctx.destination); } started = true; force = true; const offG = SWAP(); put(live);
     const q = 128 / 44100, groups = new Map();
@@ -181,12 +182,111 @@ const Sound = (() => {
   }
 
   const now = () => (ctx ? ctx.currentTime : 0);
+  // The mix's ducks measured (CS-050): `fn` (a parry, a blow, a Counter's landing) made `at` seconds into an offline render whose only
+  // output is a steady probe through the music's and ambience's dip (path 'bed') or the enemies' (path 'enemy'). Returns the dip's
+  // depth in dB (a steady signal: LU) and how long until it's back within 0.5 dB, from the call.
+  async function _duckTrace(fn, { path = 'bed', at = 0.2, seconds = 1.2 } = {}) {
+    const live = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb }, put = (g) => ({ ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb } = g);
+    const rate = 44100, off = new OfflineAudioContext(1, Math.ceil(rate * seconds), rate); ctx = off; buildGraph(); started = true; force = true; master.disconnect();
+    const cs = off.createConstantSource(); cs.offset.value = 0.5; const P = path === 'bed' ? bed : rankBus(world, 2); P.disconnect(); cs.connect(P); P.connect(off.destination); cs.start(0);
+    const offG = { ctx, master, duck, comp, limiter, sfx, world, worldLP, verb, verbSend, white, pink, brown, started, force, bed, amb }; put(live);
+    const k = Math.round(at * rate / 128) * 128; off.suspend(k / rate).then(() => { put(offG); try { fn(); } finally { put(live); } off.resume(); });
+    const d = (await off.startRendering()).getChannelData(0), db = (i) => 20 * Math.log10(Math.max(1e-6, d[i]) / 0.5); let lo = 0, li = k;
+    for (let i = k; i < d.length; i++) if (db(i) < lo) { lo = db(i); li = i; }
+    let back = null; for (let i = li; i < d.length; i++) if (db(i) > -0.5) { back = (i - k) / rate; break; }
+    return { depthDb: +lo.toFixed(1), backS: back === null ? null : +back.toFixed(3), atS: +((li - k) / rate).toFixed(3) };
+  }
 
   // ── primitives ────────────────────────────────────────────────────────────
+  // ── the mix: priorities, ducking, and the weight that grows (CS-050, 2026-10-25; Settings → Sound → The mix, on, localhost first) ──
+  // The user (CS-214): "independent of how much you charge an attack the sfx is roughly always the same"; CS-050's Done-when: ranks,
+  // voice limits and ducking, and hits and charges that grow with the charge, no ceiling. A voice is one call into Sound (Sound.parry,
+  // say('hit')...): every chain it builds goes out through its own gain, so it can be let go. Each has a rank: 0 the Counter and the
+  // serious beats (your hurt, your death), 1 your parries and your blows, 2 the enemies (their tells, their hits), 3 the rest (steps,
+  // debris, the world). Past a rank's limit its oldest voice fades out in 12 ms; past the total the lowest rank's oldest goes, and a new
+  // voice that outranks nothing left is never started. Held beds (the wind, the strain, the hum) are never voices. The ducks dip the
+  // music and the ambience under a parry and a Counter's landing, the enemies under your blow, each back in full within the films'
+  // 0.3 s (RESEARCH "Jhanzou's Combat Gods", the score's dips). The limits hold a phone: dev/scenarios/wave-mix.js.
+  const mixOn = () => DEV_HOST && Settings.get('soundMix') !== false;
+  const RANK = [[0, /^(release|releaseLevel|releaseSlash|iaiRelease|iaiLevel|rushLevel|wheelLevel|wheelLaunch|chargeTick|gatherTick|tierUp|waveStart|death|hurt|kneeHurt|breakCharge|delayedCut|mercy|brutalTear|elim|star(?!tle)|kagura|dragon|thunder(clap|Roll|God|Charge)?$|streak|lightSpray|lightTag|chainLeg|partnerDown|ability|cannon|sunShot|spree|dome|transform|godLanding|killLine|finisher|waveDrop|beatF|beatCatch)/],
+    [2, /^(enemy|glint|pierceTell|thunderWarn|whistle|fireball|beamCharge|beamFire|barrageCharge|gunshot|stagger|reflect|deflected)/],
+    [3, /^(step|land|jump|apex|lift|cloud|dash|flip|wallKick|slide|chip_|break_|debris|rumble|scrape_|roll_|town_|collapse|wallBreak|explosion|explode|chainRattle|shell|reload|dryFire|gunFold|gunTap|gunCheck|gunShoulder|shoulderRoll|prop|inStep|dodgeRead|flowEnd|sheath|chiburi|swordFlick|glintSky|lightning|thunderFar|blastFar|mendTick|lockOn|lockSwitch)/]];
+  const NOVOICE = new Set(['ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
+    'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
+  const VLIM = [6, 12, 10, 8]; let VTOT = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 24 : 32; // (wave-mix.js: the busiest second of a wave-5 fight sits well under these; a phone holds them)
+  const rankOf = (() => { const m = new Map(); return (n) => { let r = m.get(n); if (r === undefined) { r = NOVOICE.has(n) ? -1 : 1; for (const [k, re] of RANK) if (re.test(n)) { r = k; break; } m.set(n, r); } return r; }; })();
+  const voxOf = new WeakMap(), rkOf = new WeakMap(); let curV = null; const voxN = { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } };
+  function vlist() { let L = voxOf.get(ctx); if (!L) voxOf.set(ctx, (L = [])); const t = ctx.currentTime; for (let i = L.length - 1; i >= 0; i--) { const v = L[i]; if (v.end < t || v.dead) { L.splice(i, 1); for (const g of v.g) if (g && cutting) toCut.push([g, Math.max(t, v.end) + 0.5, ctx]); } } return L; } // (its gains let go half a second after its last source: the snaps' shapers ring 0.15 s past theirs)
+  function steal(v) { const t = ctx.currentTime; v.dead = true; voxN.stolen++; for (const g of v.g) if (g) { g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(g.gain.value, t); g.gain.linearRampToValueAtTime(0, t + 0.012); } }
+  function admit(name) { // a new voice of this name, or null: nothing of its rank or below was left to give way
+    const r = rankOf(name), L = vlist(); let inRank = 0, oldest = null; for (const v of L) if (v.r === r) { inRank++; if (!oldest) oldest = v; }
+    if (inRank >= VLIM[r]) steal(oldest);
+    else if (L.length >= VTOT) { let w = null; for (const v of L) if (v.r >= r && (!w || v.r > w.r)) w = v; if (!w) { voxN.refused++; return null; } steal(w); }
+    const t = ctx.currentTime, v = { name, r, t0: t, end: t + 0.3, g: [null, null], k: 1, c: ctx, used: false, dead: false }; L.push(v); return v; // (end: grown by every source the voice starts, vEnd)
+  }
+  const vEnd = (x) => { if (curV && x > curV.end) curV.end = x; };
+  function rankBus(dest, r) { let R = rkOf.get(dest); if (!R) { R = [0, 1, 2, 3].map(() => { const g = ctx.createGain(); g.connect(dest); return g; }); rkOf.set(dest, R); rkOf.all = (rkOf.all || []).filter((Q) => Q[0].context === ctx || !(Q[0].context instanceof OfflineAudioContext)); rkOf.all.push(R); } return R[r]; }
+  function vbus(bus) { // where a voice's chain goes out: its own gain, into its rank's gain on the bus (yours or, in co-op, the partner's)
+    const v = curV; if (!v || bakeCap || v.c !== ctx || v.dead) return null; v.used = true; const i = bus === 'world' ? 1 : 0;
+    if (!v.g[i]) { const g = ctx.createGain(); g.gain.value = v.k; g.connect(rankBus(i ? world : sfx, v.r)); v.g[i] = g; } return v.g[i];
+  }
+  const DUCK = { parry: { db: -6, hold: 0.06, back: 0.2 }, counter: { db: -10, hold: 0.1, back: 0.18 }, hit: { db: -4, hold: 0.05, back: 0.2 } }; // (each back within 0.3 s of its start: films' dips)
+  function duckMix(kind, e = 1) { // the music and the ambience (a parry, a Counter), or the enemies (your blow)
+    if (!ctx || bakeCap || realSfx) return; const D = DUCK[kind], t = ctx.currentTime, k = Math.pow(10, (D.db - (kind === 'counter' ? 2 * Math.log2(Math.max(1, e)) : 0)) / 20); voxN.ducks[kind]++; // (a heavier Counter dips deeper, its return as quick)
+    const ps = kind === 'hit' ? (rkOf.all || []).filter((R) => R[0].context === ctx).map((R) => R[2].gain) : [bed.gain, amb.gain];
+    for (const p of ps) { const d = Math.min(k, p.value); p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(d, t + 0.008); p.setValueAtTime(d, t + 0.008 + D.hold); p.linearRampToValueAtTime(1, t + 0.008 + D.hold + D.back); }
+  }
+  // The weight: one rule for every charge and every blow. e is the energy: 1 an ordinary blow or a level-1 charge; a charge's level; a
+  // blow's power squared. The films measured weight as the sub's length and the snap's height and almost nothing else (a light clash 38 ms
+  // of sub and a snap +9 dB over the score, a heavy 130-300 ms and +16, the one-inch punch 855 ms and +28): the curve goes through those
+  // (level 3 ~0.31 s and +7 dB over level 1, level 8 ~0.6 s and +13, level 16 ~0.83 s and +18) and keeps going. Laid under the sound
+  // that's already there (rule 12: an ordinary blow, e 1, gets nothing; the layer fades in by e 2).
+  const weightOf = (e) => { const x = Math.log2(Math.max(1, e)); return { x, sub: 0.038 + 0.16 * Math.pow(x, 1.15), snapDb: 4.4 * x }; };
+  function weigh(e, { at = 0, pan = 0, gain = 1, len = 1 } = {}) { // (len: a Counter's landing holds its weight longer than a blow)
+    const W = weightOf(e); if (W.x < 0.2 || !ok()) return; const g = gain * Math.min(1, W.x), t = now() + at, d = out('sfx', pan), s = 0.35 * Math.pow(10, W.snapDb / 20);
+    snap({ t, gain: s * g, dest: d, bright: 1 + 0.1 * Math.min(4, W.x) });
+    cgSub({ t, d: W.sub * len, f: Math.max(34, 56 - 4 * W.x), fall: 0.85, gain: (len > 1 ? 0.45 : 0.22) * g, dest: d }); // (a landing's sub stands up under the Counter's own body: at a blow's 0.22 it sat 20 dB under it) vEnd(t + W.sub * len + 0.03);
+    if (W.x >= 1.5) noise({ buf: brown, t, a: 0.004, d: W.sub * 1.6 * len, gain: Math.min(0.9, 0.12 * W.x) * g, dest: d, filter: 'lowpass', f: 260, f2: 50, fTime: W.sub * 1.6 * len }); // the room shaking after a big one
+    return W;
+  }
+  let charged = { L: 0, t: -99 }; // the charge last gathered (releaseLevel), spent by the Counter's landing
+  const landE = () => { const c = charged; if (!c.L || now() - c.t > 30) return 0; charged = { L: 0, t: -99 }; return c.L; };
+  const blow = (k) => Object.assign((o = {}) => ({ e: k(o), at: (o.at || 0) + (o.seq || 0) * 0.014 + (o.stop || 0) * 0.8, pan: o.pan || 0, gain: 0.8 }), { blow: true });
+  const landing = (at = 0, when = () => true, kArg = false) => (...a) => (when(...a) ? { e: landE() || 1, at, gain: 1, len: 2.5, land: true, kArg } : null); // (kArg: the sound's own size, k, read from the charge)
+  const sizeOf = (e) => weightOf(e).sub / weightOf(3).sub; // a landing's length against today's (level 3): 0.12 at level 1, 1.9 at 8, 2.7 at 16
+  const pw = (o) => (o.power || 1) ** 2;
+  const GROW = { // name → how the weight is read from its call ([name, o] for say's, the call's own arguments for the rest)
+    hit: blow(pw), wheelHit: blow(pw), shotHit: blow(pw), kickHit: blow(pw), whipHit: blow(pw), bootHit: blow(pw), bodyHit: blow(pw), ramHit: blow(pw), slideHit: blow(pw), kaguraHit: blow(pw), beamHit: blow(pw),
+    pBrute: blow((o) => (1 + (o.k || 0)) ** 2),
+    releaseLevel: (L) => ({ e: L, gain: 0.45 }), wheelLevel: (o) => ({ e: o.L || 1, gain: 0.4 }), iaiLevel: (o) => ({ e: o.L || 1, gain: 0.4 }), rushLevel: (o) => ({ e: o.L || 1, gain: 0.4 }),
+    iaiRelease: (L) => ({ e: L || 1, gain: 1 }), wheelLaunch: (o) => ({ e: o.L || 1, gain: 0.9 }),
+    release: landing(0.165), dragonCrash2: landing(), starBlast: landing(0.2), kaguraSun2: landing(), godLanding: landing(), cannonFire: landing(0, undefined, true), spreePillar: landing(), domeRise: landing(), thunderclap: landing(0, (i, v) => v >= 1.3),
+  };
+  const PARRY = /^(parry|rust$|guardCounter)/, LAND = new Set(['release', 'dragonCrash2', 'starBlast', 'kaguraSun2', 'godLanding', 'cannonFire', 'spreePillar', 'domeRise']);
+  function voiced(key, f) { // a call into Sound, as a voice
+    return function (...a) {
+      const name = key === 'say' ? String(a[0]) : key; if (name === 'gatherStart' || name === 'breakCharge') charged = { L: 0, t: -99 };
+      if (curV || !ctx || bakeCap || !mixOn() || rankOf(name) < 0 || !ok()) return f.apply(this, a);
+      const v = admit(name); if (!v) return; curV = v; voxN.made++;
+      try {
+        if (name === 'releaseLevel') charged = { L: a[0] || 1, t: now() };
+        const G = GROW[name], w = G ? G(...(key === 'say' ? [a[1] || {}] : a)) : null;
+        if (w && w.land) { v.k = Math.pow(10, -4 * (1 - Math.min(1, weightOf(w.e).x / Math.log2(3))) / 20); v.e = w.e; } // (a level-1 Counter lands 4 dB under today's, level 3 and up at today's level and growing from there)
+        if (w && w.kArg) a = [a[0], Object.assign({}, a[1], { k: (a[1] && a[1].k != null ? a[1].k : 0.6) * Math.max(0.3, sizeOf(w.e)) })];
+        const r = f.apply(this, a);
+        if (w && w.e && v.used) weigh(w.e, w);
+        if (v.used) { if (PARRY.test(name)) duckMix('parry'); else if (LAND.has(name) || (name === 'thunderclap' && a[1] >= 1.3)) duckMix('counter', w ? w.e : 1); else if (G && G.blow) duckMix('hit'); }
+        return r;
+      } finally {
+        curV = null; if (!v.used) v.dead = true;
+        const L = voxOf.get(ctx); if (L) { const n = L.filter((x) => !x.dead).length; if (n > voxN.peak) voxN.peak = n; for (let r = 0; r < 4; r++) { const m = L.filter((x) => !x.dead && x.r === r).length; if (m > voxN.peakRank[r]) voxN.peakRank[r] = m; } }
+      }
+    };
+  }
   function out(bus, pan) {
     const p = ctx.createStereoPanner();
     p.pan.value = clamp(pan || 0, -1, 1);
-    p.connect(bus === 'world' ? world : sfx);
+    p.connect(vbus(bus) || (bus === 'world' ? world : sfx));
     return p;
   }
   function env(g, t, a, peak, d, sustain = 0.0001) {
@@ -203,7 +303,7 @@ const Sound = (() => {
     env(g, t, a, gain, d);
     o.connect(g); g.connect(dest);
     if (verbAmt) { const s = ctx.createGain(); s.gain.value = verbAmt * wetK; g.connect(s); s.connect(verbSend); }
-    o.start(t); o.stop(t + a + d + 0.05);
+    o.start(t); o.stop(t + a + d + 0.05); vEnd(t + a + d);
     return o;
   }
   function noise({ buf = white, t = now(), a = 0.001, d = 0.1, gain = 0.4, dest, filter = 'bandpass', f = 1000, f2 = null, q = 1, verbAmt = 0, rate = 1, shaper = null, fTime = null }) {
@@ -216,7 +316,7 @@ const Sound = (() => {
     if (shaper) { const ws = ctx.createWaveShaper(); ws.curve = shaper; node.connect(ws); node = ws; retire(ws, t + a + d + 0.15); }
     node.connect(fl); fl.connect(g); g.connect(dest);
     if (verbAmt) { const sd = ctx.createGain(); sd.gain.value = verbAmt * wetK; g.connect(sd); sd.connect(verbSend); }
-    s.start(t, Math.random() * 1.2); s.stop(t + a + d + 0.05);
+    s.start(t, Math.random() * 1.2); s.stop(t + a + d + 0.05); vEnd(t + a + d);
     return s;
   }
   // metallic ring: inharmonic partials, like struck steel
@@ -266,7 +366,7 @@ const Sound = (() => {
     else env(g, t, 0.003, gain, d);
     s.connect(mix); s.connect(dl); dl.connect(loop); loop.connect(dl); dl.connect(mix);
     mix.connect(hi); hi.connect(g); g.connect(dest);
-    s.start(t, Math.random()); s.stop(t + d + 0.1);
+    s.start(t, Math.random()); s.stop(t + d + 0.1); vEnd(t + d);
   }
   // Kept as a name: a rising flanged roar with a sub under it, for breaks and launches.
   function jet({ t = now(), d = 0.6, f0 = 150, glide = 1.3, gain = 0.2, dest }) {
@@ -448,13 +548,13 @@ const Sound = (() => {
     rainNode = ctx.createBufferSource(); rainNode.buffer = pink; rainNode.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.4;
     rainGain = ctx.createGain(); rainGain.gain.value = 0.0;
-    rainNode.connect(f); f.connect(rainGain); rainGain.connect(world);
+    rainNode.connect(f); f.connect(rainGain); rainGain.connect(amb);
     rainNode.start();
     // wind/fire low drone
     const dn = ctx.createBufferSource(); dn.buffer = brown; dn.loop = true;
     const df = ctx.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 220;
     droneGain = ctx.createGain(); droneGain.gain.value = 0.0;
-    dn.connect(df); df.connect(droneGain); droneGain.connect(world);
+    dn.connect(df); df.connect(droneGain); droneGain.connect(amb);
     dn.start();
     const v = Settings.get('rain') ?? 0.3; // the hiss was too loud (the user): it has its own level now, and 0 is off
     rainGain.gain.linearRampToValueAtTime(0.09 * v, now() + 2);
@@ -786,8 +886,8 @@ const Sound = (() => {
     if (lastRing) { const g = lastRing.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(g.value * 0.3, t + 0.03); }
     const f0 = 2040 * (0.94 + Math.random() * 0.12) * Math.pow(2, Math.min(tier, 7) / 12); // deeper streaks ring brighter
     const L = 1.6; // sits the parry where the old one sat in this mix (~-3.5 dBFS peak)
-    // (Clyde's "Varied and heavy", FB-1019: his limb leads, so the ring goes under it: lower, shorter, quieter, the signature kept, rule 3)
-    const br = body && typeof Variant !== 'undefined' && (Variant.is('cParry', 'B') || Variant.is('cParry', 'C')), rF = br ? BR_RING.f : 1, rL = br ? BR_RING.len : 1, rA = br ? BR_RING.amp : 1;
+    // (Clyde's, FB-1019, the only way since FB-1043: his limb leads, so the ring goes under it: lower, shorter, quieter, the signature kept, rule 3)
+    const br = body, rF = br ? BR_RING.f : 1, rL = br ? BR_RING.len : 1, rA = br ? BR_RING.amp : 1;
     lastRing = steelRing(t, f0 * rF, 0.62 * L * rA, d, (heavy ? 1.2 : 1) * rL);
     // the instant of contact
     noise({ t, a: 0.0012, d: 0.055, gain: 0.47 * L * rA, dest: d, filter: 'bandpass', f: br ? 2600 : 4300, q: 0.85, verbAmt: 0.66 });
@@ -814,7 +914,7 @@ const Sound = (() => {
     hush(0.045);
     const t = now() + 0.05, d = out('sfx', pan * 0.6);
     parry({ pan, weight: 'heavy', tier, at: t, body });
-    const br = body && typeof Variant !== 'undefined' && (Variant.is('cParry', 'B') || Variant.is('cParry', 'C'));
+    const br = body;
     steelRing(t, 700 * (0.95 + Math.random() * 0.1), br ? 0.2 : 0.35, d, br ? 0.7 : 1.4); // a lower, longer bell under it (his, shorter)
     slam({ t, size: 0.55, dest: d });
   }
@@ -1173,7 +1273,8 @@ const Sound = (() => {
   function chargeTick(level) {
     if (!ok()) return;
     const t = now(); const d = out('sfx', 0);
-    ring({ f: 660 * Math.pow(1.335, level), t, gain: 0.14, d: 0.5, dest: d, verbAmt: 0.6, partials: [1, 2, 3.01] });
+    let f = 660 * Math.pow(1.335, level); if (mixOn()) while (f > 3200) f /= 2; // (the mix: past level 5 the note climbs on round the octave instead of off the top of hearing (8.7 kHz at level 8); the weight grows below it)
+    ring({ f, t, gain: 0.14, d: 0.5, dest: d, verbAmt: 0.6, partials: [1, 2, 3.01] });
     sub({ t, f: 90, f2: 50, d: 0.1, gain: 0.3, dest: d });
   }
   function iaiRelease(level) {
@@ -1532,16 +1633,16 @@ const Sound = (() => {
     const HUSH = 0.16;
     hush(HUSH);
     const t = now() + HUSH + 0.005;
-    const d = out('sfx', 0);
+    const d = out('sfx', 0), S = curV && curV.e ? sizeOf(curV.e) : 0, L = S ? (a, b) => a + b * S : (a, b) => a + b; // (the mix: its length from the charge, level 3 today's, no ceiling: S)
     // the drop
     crack({ t, gain: 1, dest: d, f: 1800, d: 0.08 });
-    sub({ t, f: 95, f2: 24, d: 1.6 + power * 0.2, gain: 1.2, dest: d });
-    noise({ buf: brown, t, a: 0.004, d: 2.2, gain: 1.2, dest: d, filter: 'lowpass', f: 6000, f2: 120, q: 0.9, shaper: hardCurve, verbAmt: 0.5, fTime: 1.6 });
+    sub({ t, f: 95, f2: S > 1 ? Math.max(18, 24 / Math.sqrt(S)) : 24, d: (S ? L(0.6, 1) : 1.6) + power * 0.2, gain: 1.2, dest: d });
+    noise({ buf: brown, t, a: 0.004, d: S ? L(1, 1.2) : 2.2, gain: 1.2, dest: d, filter: 'lowpass', f: 6000, f2: 120, q: 0.9, shaper: hardCurve, verbAmt: 0.5, fTime: S ? L(0.7, 0.9) : 1.6 });
     noise({ t, a: 0.002, d: 0.6, gain: 0.7, dest: d, filter: 'bandpass', f: 5000, f2: 300, q: 0.6, verbAmt: 0.6 });
     // a steel chord that hangs in the air
     const chord = [0, 7, 12, 15, 19, 24];
-    chord.slice(0, 3 + Math.min(3, Math.floor(power))).forEach((s, i) => {
-      ring({ f: 330 * Math.pow(2, s / 12), t: t + i * 0.012, gain: 0.14, d: 3.2, dest: d, verbAmt: 1.1, partials: [1, 2.01, 3.02] });
+    chord.slice(0, 3 + Math.min(3, Math.floor(S ? 1.5 * S : power))).forEach((s, i) => {
+      ring({ f: 330 * Math.pow(2, s / 12), t: t + i * 0.012, gain: 0.14, d: S ? L(1.6, 1.6) : 3.2, dest: d, verbAmt: 1.1, partials: [1, 2.01, 3.02] });
     });
     // world stays under water for a moment, then floods back
     muffle(300, 0.01);
@@ -1842,7 +1943,7 @@ const Sound = (() => {
     const ws = ctx.createWaveShaper(); ws.curve = distCurve(3); retire(ws, t + d + 0.15);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.002); g.gain.setTargetAtTime(gain * 0.55, t + 0.03, 0.04); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
     const dc = ctx.createBiquadFilter(); dc.type = 'highpass'; dc.frequency.value = 22;
-    o.connect(ws); ws.connect(dc); dc.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02);
+    o.connect(ws); ws.connect(dc); dc.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02); vEnd(t + d);
     if (click) noise({ t, a: 0.0002, d: 0.003, gain: click, dest, filter: 'lowpass', f: 3500 }); // the beater: what tells the ear "now"
   }
   // The snap: three micro-transients stacked in 3 ms (air crack, mid knock, a saturated bite). Dense and broadband; no pitch.
@@ -1899,7 +2000,7 @@ const Sound = (() => {
   function cgSub({ t, d, f = 52, gain = 0.6, dest, fall = 1 }) { // the sub, as long as the blow is heavy: a knock dropping to its note in 10 ms, held, gone at d
     const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.setValueAtTime(f * 2.6, t); o.frequency.exponentialRampToValueAtTime(f, t + 0.01); if (fall !== 1) o.frequency.exponentialRampToValueAtTime(f * fall, t + d);
     const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(gain, t + 0.006); g.gain.setValueAtTime(gain, t + Math.max(0.007, d * 0.55)); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-    o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02); // (no shaper of its own: a saturated sub measured 10 LU louder than the whole Classic hit and swelled for 150 ms; the bus's drive is enough)
+    o.connect(g); g.connect(dest); o.start(t); o.stop(t + d + 0.02); vEnd(t + d); // (no shaper of its own: a saturated sub measured 10 LU louder than the whole Classic hit and swelled for 150 ms; the bus's drive is enough)
   }
   function cgBurst({ t, d = 0.15, gain = 0.4, dest, f = 2300 }) { // a clash's top: a short bright burst, 1 to 18 kHz, no tone in it
     noise({ t, a: 0.0003, d, gain, dest, filter: 'highpass', f: 1000, q: 0.5 });
@@ -2628,7 +2729,7 @@ const Sound = (() => {
       else if (src0) src0.connect(g); // the send fed from the dry take
       g.connect(p === 0 ? out('sfx', pan) : p === 1 ? out('world', pan) : p === 2 ? roof() : p === 3 ? verbSend : sfx); v.gs.push(g);
     }
-    let vs = voices.get(name); if (!vs) voices.set(name, (vs = []));
+    vEnd(v.end); let vs = voices.get(name); if (!vs) voices.set(name, (vs = []));
     for (let i = vs.length - 1; i >= 0; i--) if (vs[i].end < t) vs.splice(i, 1);
     if (vs.length >= MAXV) { const o = vs.shift(); for (const g of o.gs) { g.gain.cancelScheduledValues(t); g.gain.setTargetAtTime(0, t, 0.006); } for (const s of o.ss) s.stop(t + 0.05); } // the oldest fades
     vs.push(v); return v;
@@ -2789,8 +2890,8 @@ const Sound = (() => {
     RING_R, RING_A, RING_D, CUTS, CUT_VOICE, BPM, cgWhoosh, cgSub,
   };
   let musicBus = null;
-  function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(master); } return musicBus; }
-  return {
+  function musicIn() { if (!ctx || ctx instanceof OfflineAudioContext) return null; if (!musicBus) { musicBus = ctx.createGain(); musicBus.connect(bed); } return musicBus; }
+  const api = {
     get ctx() { return ctx; }, musicIn,
     // (for the UI session's js/uisound.js, 2026-10-10: its sounds through the same master, volume, mute and duck; and the combat pulse's
     // clock for a HUD that breathes on the beat, visual only, never input)
@@ -2810,5 +2911,9 @@ const Sound = (() => {
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
     say, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
+    get mixStats() { return { ...voxN, ducks: { ...voxN.ducks }, peakRank: voxN.peakRank.slice(), alive: ctx ? vlist().length : 0, limits: { rank: VLIM.slice(), total: VTOT } }; }, _mixReset: () => { Object.assign(voxN, { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } }); }, rankOf, weightOf, _duckTrace, _charged: (L) => { charged = { L, t: now() }; }, _mixTotal: (n) => { const w = VTOT; if (n) VTOT = n; return w; }, // (the checks and the Lab: a charge gathered to L, for the landing that spends it)
   };
+  // every call from outside a voice of the mix (its rank, its limit, its ducks, its weight); the held beds and the controls pass straight through
+  for (const k of Object.keys(api)) { const d = Object.getOwnPropertyDescriptor(api, k); if (d && typeof d.value === 'function' && !k.startsWith('_') && k !== 'rankOf' && k !== 'weightOf') api[k] = voiced(k, d.value); }
+  return api;
 })();

@@ -7,7 +7,7 @@
 // The held beds (the strain, the wind, the dive drone, the hum: made once on the live context, set every frame) are counted live.
 //   node dev/tools/run.mjs dev/scenarios/wave-audio.js [--arg hero=vee|clyde] [--arg wave=1] [--arg sec=14] [--arg cut=0 (the leak back)] [--webkit]
 const HERO = ARGS.hero || 'vee', WAVE = ARGS.wave || 1, SEC = ARGS.sec || 14;
-Sound.init(); Sound.setVolume(0);
+Sound.init(); Sound.setVolume(0); if (ARGS.mix === 0) Settings.set('soundMix', false); // (--arg mix=0: the whole run without the mix, CS-050)
 Settings.set('bakeSfx', ARGS.bake !== 0); if (ARGS.bake !== 0) await Sound.prebake([...Sound.GUN_SOUNDS, ...Sound.FIGHT_SOUNDS]);
 // every source watched, live and offline: its start, its end (Infinity until stopped, for a loop or an oscillator), who made it
 const SS = AudioScheduledSourceNode.prototype, st0 = SS.start, sp0 = SS.stop, proto = BaseAudioContext.prototype, wraps = [];
@@ -52,7 +52,7 @@ const sub = ARGS.only === 'held' ? rec.filter(([, k]) => HOLD.has(k)) : ARGS.onl
 if (ARGS.cut === 0) Sound._cutting(false);
 const sweeps = (sec) => Array.from({ length: Math.floor(sec * 4) }, (_, i) => [0.25 * (i + 1), 'sweep']); // (guard's sweep, live every frame: here four a second)
 const tl = (sec, mode) => [...sub, ...sweeps(sec)].map(([t, k, a]) => [t, !mode ? () => {} : k === 'sweep' ? () => Sound._sweep() : mode === 'watch' ? wrap(t, k, a)[1] : () => orig[k].apply(Sound, a)]); // (watch: every source counted)
-const R = await Sound._renderTimeline(tl(SEC + 1.5, 'watch'), SEC + 1.5);
+Sound._mixReset(); const R = await Sound._renderTimeline(tl(SEC + 1.5, 'watch'), SEC + 1.5); const wholeMix = (({ peak, peakRank, stolen, refused, ducks }) => ({ voicesAtOnce: peak, byRank: peakRank.join('/'), gaveWay: stolen, refused, ducks }))(Sound.mixStats); // (the mix on, at the machine's own total)
 const E = await Sound._renderTimeline(tl(SEC + 1.5), SEC + 1.5);
 // what the wave leaves running: the same stretch with 10 s of silence after it, the silence's cost (the leak grows with every fight)
 const R2 = await Sound._renderTimeline(tl(SEC + 11.5, 'play'), SEC + 11.5), E2 = await Sound._renderTimeline(tl(SEC + 11.5), SEC + 11.5);
@@ -67,6 +67,11 @@ const pv = peak(voices), pa = peak(alive), pm = peak(made);
 // the worst second alone (the discrete sounds in it; three runs): its share of real time on this machine's audio thread
 const w0 = Math.max(0, pv.at - 0.5), worst = rec.filter(([t, k]) => t >= w0 && t < w0 + 1 && !HOLD.has(k)).map(([t, k, a]) => [t - w0 + 0.05, () => orig[k].apply(Sound, a)]);
 let wr = 0, we = 0; for (let i = 0; i < 3; i++) { wr += (await Sound._renderTimeline(worst, 1.6)).ms; we += (await Sound._renderTimeline(worst.map(([t]) => [t, () => {}]), 1.6)).ms; }
+// the mix (CS-050, 2026-10-25, Settings → Sound → The mix): the worst second again with the priorities on (at the phone's total, 24 voices,
+// or --arg total=N) and off: the voices sounding at once by rank (Counter, yours, the enemies', the rest), how many gave way, the thread's share
+const mix0 = Settings.get('soundMix'), tot0 = Sound._mixTotal(ARGS.total || 24);
+const mixRun = async (on) => { Settings.set('soundMix', on); Sound._mixReset(); let ms = 0; for (let i = 0; i < 3; i++) ms += (await Sound._renderTimeline(worst, 1.6)).ms; const m = Sound.mixStats; return { voicesAtOnce: m.peak, byRank: m.peakRank.join('/'), gaveWay: Math.round(m.stolen / 3), refused: Math.round(m.refused / 3), ducks: Math.round((m.ducks.parry + m.ducks.counter + m.ducks.hit) / 3), worstSecondPct: +(100 * (ms - we) / 3 / 1000 / 1.6).toFixed(1) }; };
+const mixOn = await mixRun(true), mixOff = await mixRun(false); Settings.set('soundMix', mix0); Sound._mixTotal(tot0);
 Sound._cutting(true);
 const hist = (a) => { const h = {}; for (const x of a.slice(0, SEC * 10)) { const k = x < 10 ? '<10' : x < 20 ? '10-19' : x < 30 ? '20-29' : x < 50 ? '30-49' : x < 80 ? '50-79' : '80+'; h[k] = (h[k] || 0) + 1; } return h; };
 const top = Object.entries(per).filter(([k]) => !HOLD.has(k)).sort((a, b) => b[1] - a[1]).slice(0, 16).map(([k, v]) => `${k} ${v}`).join(' · ');
@@ -76,5 +81,6 @@ return {
   heldLive: { ambience: amb, sources: heldN, by: held }, bakes: { afterFight: bakeFight, drainMs: bakeWaitMs, end: Sound.bakeStats() }, warmMs,
   nodesAlive: { peak: pa.n, at: pa.at }, nodesMade: { total: calls.reduce((a, c) => a + c.nodes, 0), worst100ms: pm.n, at: pm.at },
   audioThread: { loadPct: +(100 * (R.ms - E.ms) / 1000 / R.seconds).toFixed(1), renderMs: Math.round(R.ms), emptyMs: Math.round(E.ms), worstSecondPct: +(100 * (wr - we) / 3 / 1000 / 1.6).toFixed(1), leftRunningPct: leftPct, notANumber: R.bad, peakDb: R.peak },
+  mix: { limits: { rank: Sound.mixStats.limits.rank.join('/'), total: ARGS.total || 24 }, on: mixOn, off: mixOff, wholeRun: wholeMix },
   trace: voices.slice(0, SEC * 10).join(','),
 };

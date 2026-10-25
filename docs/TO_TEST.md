@@ -4,6 +4,18 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The mix: what comes first, the dips, and charges that grow (2026-10-25; CS-050, CS-214)
+
+Localhost, Settings → Sound → **The mix** (on). Play a few arcade waves as each hero, then turn it off and play one again. On: a parry and a
+Counter's landing dip the music and the rain for a moment (back within 0.3 s), your blows dip the enemies' sounds, and when a fight gets
+crowded the least important sounds (steps, debris, then the enemies') give way to your parries and blows, never the Counter. Charge a
+Counter to level 1, 3 and 8 (Vee's Release; Clyde's Sun Gun): each level's tick and the blow it lands should sound plainly heavier than the
+one before, a longer sub and a harder snap, with no top. A heavy blow (a finisher) should sound heavier than a light one. Does a level-8
+Counter feel unmistakably bigger than a level 3? Too much dipping? **Checked by script:** the limits held with 71 sounds started at once;
+the ducks' depths and return; the sub growing with the level (tick 0.05/0.22/0.44 s at 1/3/8, the Release 0.8/1.4/1.8 s at 1/8/16); a
+wave-5 fight's busiest second 4-6 voices at once, 2-8% of the audio thread (WebKit 2.4%). **Not checked:** on the iPhone itself; how it
+feels with the fight music's own drops (the bowstring).
+
 ## Vee's first sprint, back (2026-10-25; CS-238, FB-1042)
 
 Start a fight with Vee: run, tap Shift to sprint, then hold Shift and let go to charge the sprint (the rush), and run along a wall. The sprint

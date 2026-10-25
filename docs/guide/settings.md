@@ -104,6 +104,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-burn` | Prepare shaders at launch | perf | compile every shader before the first fight |
 | `s-bake` | Cached sounds | ab | the storm of sounds pre-rendered; on until the user confirms it sounds the same as live |
 | `s-bow` | The bowstring | ab | a Counter's gather as a rising string in the fight music, landing on the release frame (CS-020); localhost only, on until the user confirms it |
+| `s-mix` | The mix | ab | the Sound layer's priorities (ranks, voice limits, the lowest stolen first), its ducks (music and rain under a parry and a Counter, the enemies under your blow, back in 0.3 s) and the weight that grows with every charge and blow, no ceiling (CS-050); localhost only, on until HQ approves it for production |
 | `s-perfhud` | Performance overlay | dev | F3 |
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
