@@ -92,7 +92,7 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   A.vThrustLong = grow(A.thrust, { wind: 1.05, strike: 1.85, follow: 1.8, rest: 1 });
   A.vWheelLong = { ...grow(A.wheel, { wind: 1.15, strike: 1.7, follow: 1.7, rest: 1 }), dur: 0.62, keys: grow(A.wheel, { wind: 1.15, strike: 1.7, follow: 1.7, rest: 1 }).keys.map((k, i, a) => i === a.length - 1 ? { ...k, t: 0.62 } : k) };
   A.vWheelLong.spin = true; // (the lint: a full turn of the blade is meant)
-  ATTACKS.sFl = { snd: 'knifeCut', clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.9, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 };
+  ATTACKS.sFl = { snd: 'knifeCut', clip: 'vKnife', active: [0.09, 0.6], rehits: [0.2, 0.34, 0.46, 0.55], spin: [0.34, 0.5], range: 1.95, half: 95, dmg: 5, lunge: 5, cancel: 0.62, power: 0.35, stop: 0.02, cut: 0 }; // (range 1.95, was 1.9: since s2's hit opens where its blade is (c652375) its knockback leaves the dummy ~5 cm farther, and the flurry's last cut fell short; 1.95 gives back exactly the string's approved hits, 2.0 added one: CS-207, 2026-10-26, the check 'vee string hits')
   ATTACKS.s3L = { ...ATTACKS.s3, clip: 'vThrustLong', range: 5.6, half: 18 };
   ATTACKS.s4L = { ...ATTACKS.s4, clip: 'vWheelLong', range: 3.9, cancel: 0.36 };
   // the pause (a branch of the string, 2026-10-10, the user: "would like to have some variance in it though"): wait a beat after a cut and

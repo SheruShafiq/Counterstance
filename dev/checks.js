@@ -136,6 +136,20 @@ check('vee reach', () => {
   return { ok: best >= REACH_S1 - 1e-6, data: { best }, detail: `one slash1 from rest cuts a dummy up to ${best.toFixed(1)} m away (it must reach ${REACH_S1} m)` };
 });
 
+// ── Vee's string lands what it landed (CS-207, 2026-10-26; HQ: "the string's hits are approved play"): the six-cut string pressed through on a
+// dummy 1.6 m ahead, as dev/scenarios/vee-string.js does, gives 9 hits, 4 of them the knife flurry's. A craft change that costs a cut fails here ──
+check('vee string hits', () => {
+  const P = fresh(); P.setHero('vee', true); P.vm = null; P.vGrip = 2; const e = spawnDummy('ronin', 0, 1.6); e.ai = false; e.state = 'idle'; face(e);
+  let hits = 0, flurry = 0; const oh = P.onHitEnemy; P.onHitEnemy = function (...a) { hits++; if (P.attack && P.attack.key === 'sFl') flurry++; return oh.apply(this, a); };
+  const seen = new Set(); hold('Mouse0', false);
+  try {
+    for (let i = 0; i < 6; i++) { tap('Mouse0'); __run(0.02); const key = P.attack && P.attack.key; if (!key || seen.has(key)) { __run(0.15); continue; } seen.add(key);
+      const def = ATTACKS[key], ct = strikeT(A[def.clip]); __run(Math.max(0, ct - P.attack.t + 0.01)); __run(Math.max(0.05, def.cancel - P.attack.t)); }
+    __run(1.2);
+  } finally { P.onHitEnemy = oh; }
+  return { ok: hits === 9 && flurry === 4, data: { hits, flurry, string: [...seen] }, detail: `${hits} hits, ${flurry} of them the flurry's, over ${[...seen].join(' ')} (it must be 9 and 4)` };
+});
+
 // ── The parry: a swordsman's blows read on contact are parried (not hurt), Weight comes in, the light goes out ────
 check('parry', () => {
   const P = fresh(), e = Enemies.spawn('ronin', P.x, P.z + 2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; face(e);
