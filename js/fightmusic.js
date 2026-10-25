@@ -42,7 +42,7 @@ const FightMusic = (() => {
   // Counter, since Clyde's never reads 'release') is a second voice a fifth up, two at once allowed, each landing or falling as its own hand did;
   // their landing takes the grid only outside my own Counter's two bars. Settings → Sound → The bowstring, on (localhost, where the fight's music
   // is); off: today's gather, the breath alone, the drop on Vee's blow.
-  const BOW = { f0: 41.2034, N: 6, T: 2.5, peak: 0.5, swell: 0.5, duck: 0.66 }; // E1 · the octaves · seconds per octave · the voice's level, its swell's time constant · the band under a drawn hand
+  const BOW = { f0: 41.2034, N: 6, T: 2.5, peak: 0.33, swell: 0.5, duck: 0.66 }; // E1 · the octaves · seconds per octave · the voice's level (0.33, HQ 2026-10-25: at 0.5 a long hold was as loud as the full band; the breath stays a breath), its swell's time constant · the band under a drawn hand
   const bell = (p) => 0.5 - 0.5 * Math.cos(2 * Math.PI * p / BOW.N), tgt = (a, b, tc, dt) => b + (a - b) * Math.exp(-dt / tc); // the window; where a setTargetAtTime(b) from a has got to after dt
   const voices = {}; let partnerSt = null, theirCtr = null, duckG = null, bowBus = null; const noises = new WeakMap();
   const bowOn = () => typeof Settings === 'undefined' || Settings.get('bowstring') !== false;

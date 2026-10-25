@@ -40,7 +40,7 @@ is within 1 ms of the input's frame; two hands over a real link land each on the
 phone; Safari's audio engine; two real machines.
 - [ ] The climb: does holding longer feel like winding a bow, or does the rising string nag? An octave every 2.5 s: too slow, too fast?
 - [ ] The landing on your hand, the blow landing over the band a second later: does the drop feel like yours, or do you want it back on the blow (the setting off)?
-- [ ] Its tone (a string, or a synth?) and its level: at the top of a long hold it reaches the full band's loudness.
+- [ ] Its tone (a string, or a synth?) and its level: a long hold sits level with the band it interrupted and 5 LU under the full band (HQ's 0.33; at 0.5 it matched the full band).
 
 ## The pencil look that grows up with the child (2026-10-25; CS-030, FB-591, FB-593)
 
