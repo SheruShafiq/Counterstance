@@ -19,6 +19,11 @@ const Variant = {
     // Classic; developer-only until the user picks. audio.js "Combat Gods hits" holds the recipes
     cgHits: { dev: true, name: 'Combat Gods hits', short: 'CG hits', group: 'both',
       opts: [['A', 'Classic', 'the hit sounds as they are'], ['B', "The films'", "weight as the sub's length and the snap's height (a light cut or clash about 40 ms of sub, a heavy 300 ms, the finisher a crack and a low tone held most of a second); no ring on a hit (the parry keeps its ring); a heavy cut's whoosh rising into the contact and the music dipping under it; everything on the contact, nothing waiting out the freeze"]] },
+    // CS-222 (5), 2026-10-25 (the user, FB-258: "I love Sojourns boosted slide in air and on ground, I really want it badly in my actual gameplay
+    // for Clyde too"; the card: "Sojourn's Power Slide beside the approved Apex slide"): developer-only until the user picks; A is the approved
+    // slide, untouched (heavy.js powerSlide holds B)
+    cSlide: { dev: true, name: 'His slide', short: 'Slide', group: 'clyde', coop: true,
+      opts: [['A', 'Apex', 'the approved slide: C at speed, no timer, the friction takes it; Shift in it boosts; a jump out of a fast one launches him'], ['B', "Sojourn's Power Slide", "C from any speed: a fixed slide, 13 m in a second; jump out of it at any moment and the leap goes long, 11 m; two charges, each back in 7 s (out of them, C is the Apex slide as before); he shoots all the way and knocks up who he slides into"]] },
     // (2026-10-25, FB-1043, HQ's pick for the user (docs/FINISH.md): Clyde: His parries → From the films built in, production too, the row
     // gone with Today's and Varied's code; Varied's limb picks kept inside the films' three shapes.)
     // (2026-10-19, FB-1014, the user: "I thought I already gave a verdict on those....": HQ's picks built in, production too, the rows

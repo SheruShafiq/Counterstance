@@ -4,6 +4,16 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Clyde's slide: Sojourn's Power Slide beside the Apex one (2026-10-25; CS-222)
+
+Your note (FB-258): "I love Sojourns boosted slide ... I really want it badly in my actual gameplay for Clyde too". On localhost: pause →
+**Try options → Clyde → His slide**: **Apex** (today's, approved, the default) or **Sojourn's Power Slide**: C from any speed, even
+standing, slides 13 m in a second the way you push; jump at any moment in it and the leap goes long (about 11 m); two charges (shown under
+his shells), each back after 7 s; with none left, C is the Apex slide. He shoots all the way and knocks up who he slides into. **Checked
+by script:** each number above through the real input (dev/refs/combat-gods/ours/2026-10-25_power_slide.jpg). **Not checked:** by hand;
+your iPhone; co-op.
+- [ ] **Which one?** Play a fight with each: keep Apex, take Sojourn's, or both on different presses?
+
 ## Clyde's finale: the spin and the slam (2026-10-25; CS-222)
 
 The kill that ends a run (RUN 8 under his shells): the gun twirls three times flat round his finger at his side, then he slams it onto his

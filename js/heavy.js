@@ -58,6 +58,8 @@ const HV = {
   RUN_T: 3.5, FINALE: 8,                            // the run: how long a kill keeps it going; the points that make the finale
 };
 const KILL_SHELLS = { brute: 3, duelist: 6, herald: 8 }; // (doubled for the basic one, 2026-10-07, the user: "Reload is painfully slow and that's intended so it's good, not getting enough shells per kill though": a swordsman 2, a brute 3) // what a kill puts back ("one shell on basic enemy and maybe two shells on bigger, three on bigger etc"); an elite one more
+const PS = { N: 2, CD: 7, T: 1.0, V: 13, LEAP_V: 16, LEAP_UP: 11 }; // Sojourn's Power Slide (powerSlide): charges, the cooldown each, how long it holds, its speed, the leap out
+const PS_FROM = new Set(['free', 'dash', 'attack', 'thrust']); // where C is a Power Slide
 const BLAST_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'climb', 'thrust', 'launch', 'meathook', 'meteor']); // where Shift is a blast
 const JUMP_ST = new Set(['free', 'dash', 'wallrun', 'thrust', 'launch']);                             // where a jump in the air is one
 const SHOT_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'attack', 'thrust', 'meathook', 'meteor']);        // where the gun fires (clyde.js's)
@@ -174,6 +176,7 @@ const Heavy = {
     if (!P.heavy) this.init(P); const H = P.heavy, G = P.gun;
     H.mk = Math.max(0, H.mk - dt); H.hookCD = Math.max(0, H.hookCD - dt);
     if (H.bl && (H.bl.t -= dt) <= 0) H.bl = null; if (H.back && (H.back.t -= dt) <= 0) H.back = null;
+    if (H.ps) this.psTick(P, dt);
     const Q = H.fxq; for (let i = 0; Q && i < Q.length; i++) if (Time.real >= Q[i][0]) { const f = Q[i][1]; Q.splice(i--, 1); f(); } // a blast's light, after its sound (later)
     if (H.run.t > 0) H.run.t -= dt; if (H.run.add && (H.run.add.t -= dt) <= 0) H.run.add = null;
     if (H.hang > 0) { H.hang -= dt; if (!P.onGround && P.state === 'free') P.vy = Math.max(P.vy, -1.5); } // arrived on the chain in the air: a beat hung at point blank to fire in (the point blank's window)
@@ -192,6 +195,7 @@ const Heavy = {
   // the presses he takes before the body sees them: Shift and a jump in the air are blasts, attack loads the gun
   inputs(P) {
     const H = P.heavy, G = P.gun, st = P.state, air = !P.onGround && P.coyote <= 0;
+    if (Variant.is('cSlide', 'B') && P.onGround && st !== 'slide' && PS_FROM.has(st) && Input.peek('slide', 0.12) && this.ps(P).n > 0) { Input.take('slide'); this.powerSlide(P); } // (no charge left: the press goes on to the Apex slide)
     if (Input.peek('dash', 0.1) && (BLAST_ST.has(st) || this.cancels(P))) { Input.take('dash'); this.begin(P, 'dash'); }
     if (air && Input.peek('jump', 0.12) && (JUMP_ST.has(st) || this.cancels(P)) && !this.climbs(P)) { Input.take('jump'); this.begin(P, 'jump'); }
     if (G && !G.form && !H.carry && !GUN_LADDER[G.ladder].auto && SHOT_ST.has(st) && !Abilities.open && Input.peek('attack', 0.25)) { Input.take('attack'); this.begin(P, 'attack'); }
@@ -298,15 +302,19 @@ const Heavy = {
   // out along the blast (on the floor round him, for one fired down), torn to rags in half a second while white dots drift off it, the
   // pellets' streaks, and the ground answering in its shape (Impact.hit: a fan behind a level one, the base ring rolling out under one
   // fired down; scarred only by a loaded one). Settings → Effects → Blast cloud scales the cloud and the dots
+  // how the camera sees a cloud fired from m along d: a blast behind him is fired at the camera, and head-on the cloud would sit between the
+  // lens and him, so it stops short of it and all but goes (the films never fire at the camera); side-on, their view and a partner's, it's whole
+  camView(m, dx, dy, dz) { const C = Cam.pos, ox = C.x - m[0], oy = C.y - m[1], oz = C.z - m[2], cd = Math.hypot(ox, oy, oz) || 1, at = ox * dx + oy * dy + oz * dz, head = clamp01((at / cd - 0.3) / 0.6); return { at, head, near: clamp01((cd - 1.2) / 2.5) * (1 - 0.9 * head) }; },
+  camCloud(x, y, z, dx, dy, dz, k, o = {}) { const V = this.camView([x, y, z], dx, dy, dz); if (V.near > 0.05) FX.cloud(x, y, z, dx, dy, dz, k * V.near, o.gy ?? null, { reach: V.at > 0 && o.gy == null ? Math.max(0.6, V.at - 1.8) : 9, alpha: 1 - 0.75 * V.head, floor: o.floor ?? null }); return V; },
   palmCloud(P, m, dx, dy, dz, n, k) {
     const c = Settings.get('blastCloud'), gy = World.groundAt(m[0], m[2], m[1] + 0.5), low = m[1] - gy < 2.6, down = dy < -0.6;
-    const C = Cam.pos, ox = C.x - m[0], oy = C.y - m[1], oz = C.z - m[2], cd = Math.hypot(ox, oy, oz) || 1, at = ox * dx + oy * dy + oz * dz, head = clamp01((at / cd - 0.3) / 0.6), near = clamp01((cd - 1.2) / 2.5) * (1 - 0.9 * head); // (a blast behind him is fired at the camera: head-on the cloud would sit between the lens and him, so it stops short and all but goes (the films never fire at the camera); side-on, their view and your partner's, it is whole)
+    const { near } = this.camView(m, dx, dy, dz);
     FX.star(m[0], m[1], m[2], (0.5 + 0.2 * k) * (0.5 + 0.5 * near), { color: '#fff2dc', life: 0.06, rot: crand(0, 3) }); // (was 0.85 + 0.25 k: 1.1 m across, three metres from the lens, it bloomed into the white ball)
     const hr = 0.3 + 0.15 * k; FX.glow(m[0], m[1], m[2], hr, '#ffd9a0', 0.08, { grow: -hr / 0.09 }); // the hot core, collapsing into the muzzle
     FX.burst(m[0], m[1], m[2], Math.round(6 + 4 * k), { dir: [dx, dy, dz], spread: 0.4, speed: [10, 22], colors: ['#ffffff', '#ffd9a0'], life: [0.04, 0.12] });
     for (let i = 0; i < 2; i++) { const L = crand(2.5, 4.5) * (0.8 + 0.2 * k), j = [crand(-0.08, 0.08), crand(-0.05, 0.05), crand(-0.08, 0.08)]; FX.slashLine(m[0], m[1], m[2], m[0] + (dx + j[0]) * L, m[1] + (dy + j[1]) * L, m[2] + (dz + j[2]) * L, { color: '#ffd9a0', width: 0.03, life: 0.08 }); } // the way it went, streaked: it reads where he can't
     if (c > 0) {
-      if (near > 0.05) FX.cloud(m[0], m[1], m[2], dx, dy, dz, k * c * near, down && low ? gy : null, { reach: at > 0 && !down ? Math.max(0.6, at - 1.8) : 9, alpha: 1 - 0.75 * head, floor: low && !down ? gy : null });
+      this.camCloud(m[0], m[1], m[2], dx, dy, dz, k * c, { gy: down && low ? gy : null, floor: low && !down ? gy : null });
       for (let i = 0, N = Math.round((4 + 3 * k) * c); i < N; i++) { const s = crand(1.2, 3.2) * (0.7 + 0.3 * k), up = down && low; FX.spark(m[0] + dx * crand(0.3, 1.2), up ? gy + 0.3 : m[1] + dy * crand(0.3, 1.2), m[2] + dz * crand(0.3, 1.2), up ? crand(-1, 1) * s : dx * s + crand(-0.8, 0.8), crand(0.2, 1.4), up ? crand(-1, 1) * s : dz * s + crand(-0.8, 0.8), { color: '#fff6ea', life: crand(0.35, 0.7), width: 0.022, drag: 4, grav: 0.8, len: 0.015 }); } // the dots drifting off it
     }
     if (low) Impact.hit(2.5 * n, down ? 'disc' : 'cone', down ? [m[0], gy, m[2]] : m, [dx, dz], n >= 3 ? {} : { scar: false }); // (localhost until the user approves the impact system: production keeps oomph's ring)
@@ -434,8 +442,35 @@ const Heavy = {
     }
   },
   slideJump(P, s) {
+    if (P.heavy.pslide) return this.powerLeap(P);
     if (s < HV.LAUNCH_AT) return; P.vy = Math.max(P.vy, HV.LAUNCH_V); // (the body's slide-jump has already kept the speed)
     Sound.say('slideLaunch'); FX.ring(P.x, P.y + 0.05, P.z, 0.2, 2.2, { color: '#ffb070', life: 0.25, thick: 0.06, ground: true }); FX.dust(P.x, P.y, P.z, 10, { speed: 4, up: 1 }); Cam.kickDir(0, -1, 0, 0.8);
+  },
+
+  // ── Sojourn's Power Slide (Try options → Clyde → His slide → B; RESEARCH "Overwatch: Sojourn's slide": "Ground slide that can cancel into a
+  // high jump"; the wiki: 1 s, 13 m, the jump 11.7 m; since 2026-06-30 two charges and the jump going long). Its own move beside the Apex
+  // slide: C from any speed, the body's slide (its pose, its sound, its knock-up) held at 13 m/s for a second whatever the friction, the
+  // way you push; a jump out of it at any moment, long and low; two charges, each back after 7 s; the gun fires all the way ──
+  ps(P) { const H = P.heavy; return H.ps || (H.ps = { n: PS.N, cd: [] }); },
+  psTick(P, dt) {
+    const H = P.heavy, Q = H.ps; for (let i = Q.cd.length - 1; i >= 0; i--) if ((Q.cd[i] -= dt) <= 0) { Q.cd.splice(i, 1); Q.n = Math.min(PS.N, Q.n + 1); if (P === Player) Sound.say('psReady'); }
+    const S = H.pslide; if (!S) return; if (P.state !== 'slide') { H.pslide = null; return; }
+    S.t -= dt; const s = Math.hypot(P.vx, P.vz) || 1;
+    if (S.t > 0) { if (s < PS.V) { P.vx *= PS.V / s; P.vz *= PS.V / s; } if (chance(dt * 40)) { const b = [P.x - P.vx / s * 0.6, P.z - P.vz / s * 0.6]; FX.spark(b[0], P.y + 0.08, b[1], -P.vx * 0.15 + crand(-1, 1), crand(0.5, 2), -P.vz * 0.15 + crand(-1, 1), { color: '#ffd28a', life: 0.25 }); } }
+    else H.pslide = null; // (its second over: the body's slide and its friction take it from here)
+  },
+  powerSlide(P) {
+    const H = P.heavy, Q = this.ps(P), mv = P.worldMove(Input.stick());
+    if (P.leaveMoveState) P.leaveMoveState(); P.startSlide(mv); // the body's own slide: its pose, its scrape, its knock-up (slideHits)
+    const dx = Math.sin(P.yaw), dz = Math.cos(P.yaw); P.vx = dx * PS.V; P.vz = dz * PS.V; H.pslide = { t: PS.T }; Q.n--; Q.cd.push(PS.CD);
+    const gy = World.groundAt(P.x, P.z, P.y + 0.5); this.camCloud(P.x - dx * 0.4, gy + 0.35, P.z - dz * 0.4, -dx, 0, -dz, 0.6 * Settings.get('blastCloud'), { floor: gy }); // (a burst off his heels, the blasts' cloud, small; the camera's rule as theirs)
+    Impact.hit(4, 'cone', [P.x, gy, P.z], [-dx, -dz], { scar: false }); Cam.kickDir(-dx, 0, -dz, 0.7); Cam.punchZoom(-0.02); Sound.say('powerSlide');
+  },
+  powerLeap(P) { // out of it: long, not high (Dual Thrusters, 2026-06-30): the body's slide-jump replaced
+    const H = P.heavy, s = Math.hypot(P.vx, P.vz) || 1, dx = P.vx / s, dz = P.vz / s; H.pslide = null;
+    P.vx = dx * PS.LEAP_V; P.vz = dz * PS.LEAP_V; P.vy = PS.LEAP_UP; P.onGround = false; P.jumpCut = true;
+    const gy = World.groundAt(P.x, P.z, P.y + 0.5); FX.ring(P.x, gy + 0.05, P.z, 0.2, 2.4, { color: '#ffd28a', life: 0.25, thick: 0.06, ground: true }); this.camCloud(P.x - dx * 0.3, gy + 0.3, P.z - dz * 0.3, -dx, -0.3, -dz, 0.5 * Settings.get('blastCloud'), { floor: gy });
+    Cam.kickDir(-dx, -0.5, -dz, 0.8); Sound.say('powerLeap');
   },
 
   // ── the meathook (Doom Eternal's, on its Super Shotgun; the user: "replace his grapple hook for a shotgun meat cleaver just like Doom
@@ -744,6 +779,7 @@ const Heavy = {
     Gun.hud(ctx, W, H0, s, proj);
     const P = Player, H = P.heavy; if (!H || P.state === 'dead') return;
     const cx = W / 2, cy = H0 / 2; ctx.save(); ctx.shadowColor = 'rgba(0,0,0,0.8)'; ctx.shadowBlur = 3 * s;
+    if (Variant.is('cSlide', 'B') && H.ps) { const n = H.ps.n; ctx.font = `${9 * s}px ${FONT.mono}`; ctx.textAlign = 'center'; ctx.fillStyle = n ? '#ffd28a' : 'rgba(255,255,255,0.35)'; ctx.fillText(`SLIDE ${'●'.repeat(n)}${'○'.repeat(PS.N - n)}`, cx, cy + 92 * s); } // (the Power Slide's charges)
     if (H.mk > 0) { // the hit marker: four ticks round the crosshair (gold on a head, red and wider on a kill)
       const a = H.mk / 0.2, g = (H.mkKill ? 9 : 7) * s, l = (H.mkKill ? 7 : 5) * s; ctx.globalAlpha = Math.min(1, a * 1.5);
       ctx.strokeStyle = H.mkKill ? '#ff4a3a' : H.mkHead ? '#ffd28a' : '#ffffff'; ctx.lineWidth = (H.mkKill ? 2.4 : 1.8) * s; ctx.beginPath();
