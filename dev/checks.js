@@ -2538,3 +2538,22 @@ check('chest yaw (FB-1046)', () => {
   } finally { hold('KeyW', false); hold('ShiftLeft', false); P.setHero('vee', true); }
   return { ok: !bad.length, detail: bad.length ? 'twisted off the facing over a stride: ' + bad.join(' · ') : 'the worst stride, each: ' + out.join(', ') };
 });
+
+// The rush's free lead hand, never a sword grip; the same visible mesh on the partner (CS-208, FB-1018).
+check('Vee rush hand: local and partner', () => {
+  const P = fresh(), bad = [], saved = { net: Partner.net, vis: Partner.visible, hero: Partner.hero };
+  P.setHero('vee', true); place(-95, 7, 0); Cam.yaw = Math.PI;
+  const step = (sec, g) => { for (let i=0;i<Math.round(sec*60);i++) { const m=VeeMove.st(P); P.vGrip=g;m.tr=null;m.calm=g===VG.SHEATH?99:0;m.lastCut=P.time-2;__run(1/60); } };
+  try {
+    hold('KeyW',true);step(1.3,VG.REV);tap('ShiftLeft');step(1.3,VG.REV);hold('ShiftLeft',true);step(1.1,VG.REV);hold('ShiftLeft',false);step(0.3,VG.REV);
+    if(Math.hypot(P.vx,P.vz)<16||!P.fig.openHands[1].visible||P.fig.openHands[0].visible)bad.push('drawn rush did not open only the lead hand');
+    Partner.hero='vee';Partner.ensure();Partner.useFig('vee');Partner.show(true);
+    const n={x:P.x+3,y:P.y,z:P.z,yaw:P.yaw,p:poseArr(P.anim.pose),sh:0,vg:VG.REV,st:'free',og:1,vx:P.vx,vz:P.vz,fs:1,m:Game.mode,gs:Game.state};
+    for(const [tag,patch,want] of [['rush',{},true],['sheathed',{vg:VG.SHEATH},false],['attack',{st:'attack'},false],['air',{og:0},false],['sprint',{vx:0,vz:MV.SPRINT},false]]) {
+      Partner.net={...n,...patch};for(let i=0;i<12;i++)Partner.update(1/60);Partner.render();
+      if(Partner.fig.openHands[1].visible!==want||Partner.fig.openHands[0].visible)bad.push('partner '+tag);
+    }
+    step(0.05,VG.SHEATH);if(P.fig.openHands[1].visible)bad.push('local scabbard grip opened');
+  } finally {hold('KeyW',false);hold('ShiftLeft',false);Partner.show(saved.vis);Partner.net=saved.net;Partner.hero=saved.hero;if(saved.hero)Partner.useFig(saved.hero);}
+  return {ok:!bad.length,detail:bad.join(' · ')||'actual local rush and replicated mesh agree; sheathed, attacking, airborne and ordinary sprint grips stay closed'};
+});

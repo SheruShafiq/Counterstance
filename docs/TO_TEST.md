@@ -375,3 +375,7 @@ On localhost, Settings → **Story prologue** on (off until the first half hour 
 ## Hair fitted to the sheet heads (2026-10-25; CS-208, FB-1020)
 
 On localhost, both heroes keep their cuts with the lab’s refit. Inspect them close in the model viewer and through a sprint: smooth hairlines, the sides and nape covered, Vee’s thin locks rooted in the cap. Checked against the lab exactly and at 0.7 m; proof: dev/refs/hair/2026-10-25-refit/. Only the look in play and physical phone performance remain to judge.
+
+## Vee’s hand in the rush (CS-208, 2026-10-26)
+
+Localhost: draw the blade in combat, then hold and release Shift while sprinting. Her free lead hand opens; sheathed, both hands keep their grips. Local and partner states, attacks and airborne exclusions checked. Only the visual verdict remains; sheets in `dev/refs/hands/2026-10-26-rush/`.

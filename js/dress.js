@@ -759,6 +759,12 @@ function openHandGeometry(curl = 0) { // curl: 0 the approved relaxed hand, 1 a 
 // his hand's three shapes, made once (2026-10-08, the user: "his hands are just wide open at all times, either make his hands less detailed
 // like Vee or make sure his fingers positioning and bends make sense"): the fingers' bend blended between them per hand, every frame it
 // changes: -1 flat (a chop, a slap, a palm), 0 the approved relaxed hand, 1 a fist. What he wants comes from his definition (ent.handPose)
+// The restored sprint keeps both hands on their grips when sheathed. A drawn rush has one free lead hand (HQ, 2026-10-25).
+// Read only replicated state/velocity/grip: the partner has no local rush timer or VeeMove state.
+function veeRushHand(ent, i) {
+  const n = ent.net, state = n ? n.st : ent.state, grip = n ? n.vg : ent.vGrip, ground = n ? n.og : ent.onGround;
+  return i === 1 && state === 'free' && !!ground && (grip === 2 || grip === 3) && Math.hypot(n ? n.vx || 0 : ent.vx || 0, n ? n.vz || 0 : ent.vz || 0) > MV.SPRINT + 1 && (ent.anim.pose.grip || 0) < 0.25;
+}
 const HAND_SHAPES = {
   make() { if (this.base) return; this.base = openHandGeometry(0); this.flat = openHandGeometry(-1).attributes.position.array; this.fist = openHandGeometry(1).attributes.position.array; this.rest = this.base.attributes.position.array.slice(); },
   blend(g, c) { const P = g.attributes.position, a = P.array, r = this.rest, o = c >= 0 ? this.fist : this.flat, k = Math.abs(c); for (let i = 0; i < a.length; i++) a[i] = r[i] + (o[i] - r[i]) * k; P.needsUpdate = true; g.computeVertexNormals(); },
@@ -1782,7 +1788,7 @@ class HeroFigure extends Figure {
     }
     this.neck.mesh.material = suit; for (const h of [...this.hands, ...this.thumbs]) h.material = suit; // gloved; the suit to the jaw
     // (his free hand open, a fist round a grip: the reference's at rest are open; update() picks by what's in each hand)
-    if (he) { HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null]; }
+    if (he || DEV_HOST) { HAND_SHAPES.make(); this.openHands = [mesh(HAND_SHAPES.base.clone(), suit), mesh(HAND_SHAPES.base.clone(), suit)]; this.handC = [0.4, 0.4]; this.handDrawn = [null, null]; }
     if (!he) { // her hair's strands, the style picked (VEE_HAIR); the tie for the ponytail
       const st = this.hairStyle || VEE_HAIR.blade; if (st.tie) this.tieM = mesh(new THREE.TorusGeometry(0.018, 0.007, 6, 12), suit);
       for (const sp of st.strands) { const tube = loft(sp.n, 8, this.mHair); this.ropes.push({ hair: 'strand', sp, a: new Rope3(sp.n, sp.seg, 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
@@ -2278,9 +2284,9 @@ class HeroFigure extends Figure {
       // them, clyde.js)
       const oh = this.openHands && this.openHands[i];
       if (oh) {
-        const G = this.guns, grip = !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible); oh.visible = !grip; h.visible = t.visible = grip;
-        if (!grip) { const want = ent.handPose ? ent.handPose[i] : 0.4, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
-        if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); oh.scale.set(sd * s, s, s); continue; }
+        const G = this.guns, he = look === DRESS.clyde, grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !veeRushHand(ent, i); oh.visible = !grip; h.visible = t.visible = grip;
+        if (!grip) { const want = he ? (ent.handPose ? ent.handPose[i] : 0.4) : 0, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
+        if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); const hs = s * (he ? 1 : 0.74); oh.scale.set(sd * hs, hs, hs); continue; }
       }
       h.position.copy(ha).addScaledVector(_da, 0.03 * s * big * hl); h.quaternion.setFromUnitVectors(_du, _da); h.scale.set(0.026 * s * big, 0.04 * s * big * hl, 0.034 * s * big);
       _db.crossVectors(_da, J.cRt).normalize(); t.position.copy(ha).addScaledVector(_da, 0.02 * s).addScaledVector(J.cRt, -sd * 0.025 * s * big).addScaledVector(_db, 0.012 * s); t.quaternion.copy(h.quaternion); t.scale.set(0.012 * s * big, 0.028 * s * big, 0.013 * s * big);
