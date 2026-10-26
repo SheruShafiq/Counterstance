@@ -73,6 +73,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-huddmg` | HUD damage | effect | the implant breaking up under 40% |
 | `s-hudbeat` | HUD on the beat | effect | the implant's light keeping the combat pulse |
 | `s-hudclear` | Counters clear the HUD | effect | |
+| `s-storyhud` | Story HUD | choice | CS-026: in the story the HUD off, the state read off the bodies (On the body, the default) or the arcade's implant HUD (Full); js/diegetic.js |
 | `s-uisnd` | UI sounds | choice | the implant's sounds |
 | `s-hints` | Control hints | choice | the key reminders |
 | `s-vol` | Volume | choice | |

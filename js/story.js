@@ -39,6 +39,10 @@ Campaign.chapterText = function () { const c = this.place === 'home' && this.clo
 { const e0 = Campaign.enter; Campaign.enter = function (s) { const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') Game.banner.over = this.chapterText(); return r; }; }
 { const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (this.el && !this.el.hidden && !this.explore) { const h = this.el.querySelector('.cp-heading'); h.textContent = h.textContent.replace(/^CHAPTER 1/, this.chapterText().split(' · ')[0]); } }; }
 
+// the walk to the club's lines (campaign.js CLUB_WALK_LINES, said as the old line under the objective) go in the dialogue box as asides on the
+// way: CS-031's second use (HQ, 2026-10-26). Campaign.say's other words (what happens: "The eyes in the crowd turn blue.") stay where they were
+{ const s0 = Campaign.say; Campaign.say = function (text, seconds) { const m = typeof text === 'string' && /^(VEE|CLYDE): (.+)$/.exec(text); if (m && !this.explore && Game.mode === 'campaign') { Dialogue.aside([{ who: m[1], text: m[2] }]); this.dialogue = ''; this.lineT = Math.max(this.lineT || 0, 1.4 + m[2].length * 0.055); return; } return s0.call(this, text, seconds); }; } // (the line's own time still passes before the next is said)
+
 // a townsperson who walks: the old ink body (Extra), moved like the children (prologue.js kidPose and Kid's step)
 class Walker extends Extra {
   constructor(build, o) { super(build, o); Object.assign(this, { vx: 0, vz: 0, runPhase: 0, sway: 0, walk: 1.3, run: 1.3, bounds: null, world: true, act: null, post: null, lookAt: null, age: 'adult' }); this.anim.setProc(kidPose, 0.001); }

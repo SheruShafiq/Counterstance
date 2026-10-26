@@ -82,7 +82,12 @@ try {
   for (let g = 0; g < 40 && !(await G.page.evaluate(() => Campaign.clock > 100000 && Game.state === 'play')); g++) await step(2, 0.25);
   const day2 = [await H.page.evaluate(() => [Campaign.place, Campaign.clockText(), Game.state]), await G.page.evaluate(() => [Campaign.place, Campaign.clockText(), Game.state])];
   assert(day2.every((d) => d[0] === 'home' && d[1] === '06:02' && d[2] === 'play'), `the introduction ends on both: Day 2, 06:02, home (${JSON.stringify(day2)})`);
+  // the story's HUD in co-op (CS-026, diegetic.js): no implant panels on either; the guest hurt, the host sees it on the guest's body
+  await G.page.evaluate(() => { Player.hp = Player.maxHp * 0.3; }); await step(8, 0.25);
+  const dg = await H.page.evaluate(() => { Diegetic.before(); const c = Diegetic.cracks.get('partner'), r = [Diegetic.on(), !!(c && c.m.visible), c ? c.m.geometry.drawRange.count : 0]; Diegetic.after(); return r; });
+  assert(dg[0] && dg[1] && dg[2] > 0, `the story's HUD in co-op: your partner's damage on their body (on ${dg[0]}, cracks ${dg[1]}, ${dg[2]} points)`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
+
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
   console.log(JSON.stringify({ ok: true, checks: out }, null, 2));
 } catch (e) { console.log(JSON.stringify({ ok: false, errors: [[String(e.message)]], passed: out }, null, 2)); } // (check.mjs shows errors[0][0])

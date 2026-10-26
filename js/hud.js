@@ -252,9 +252,10 @@ const HUD = {
         ctx.rotate(-a); ctx.fillStyle = COL.red; ctx.beginPath(); ctx.moveTo(0, -4 * s); ctx.lineTo(4 * s, 0); ctx.lineTo(0, 4 * s); ctx.lineTo(-4 * s, 0); ctx.closePath(); ctx.fill(); ctx.restore();
       }
     }
-    // enemy health & posture
+    // enemy health & posture (the story's HUD reads posture off their bodies as cracks, and has no bars: diegetic.js)
+    const onBody = typeof Diegetic !== 'undefined' && Diegetic.on();
     for (const e of Enemies.list) {
-      if (!e.alive || e.shownHpT <= 0) continue;
+      if (!e.alive || e.shownHpT <= 0 || onBody) continue;
       const p = proj(e.x, e.y + e.h + 0.35, e.z); if (!p) continue;
       this.iEnemy(ctx, e, p, s);
     }
@@ -296,7 +297,7 @@ const HUD = {
     const heroP = proj(Player.x, Player.y + 1.2, Player.z); // (proj is already in the safe area's frame)
     for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP);
     ctx.textAlign = 'center'; ctx.globalAlpha = 1;
-    if (Settings.get('hints') && !Touch.on && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') {
+    if (Settings.get('hints') && !Touch.on && !onBody && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') { // (the key help: not in the story's HUD)
       ctx.textAlign = 'left'; ctx.font = `600 ${txs(11.5, s)}px ${RJ}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
@@ -324,8 +325,8 @@ const HUD = {
     const b = Game.banner;
     if (b && Game.state === 'play') this.iBanner(ctx, b, W, H, s);
     this.drawAltimeter(ctx, W, H, s);
-    const hd = Player.def; if (hd.hud) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload)
-    if (Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js)
+    const hd = Player.def; if (hd.hud && !(onBody && !Diegetic.fighting())) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload; the story's HUD shows them only in a fight)
+    if (Game.state === 'play' && onBody) { const dt = this.step(); this.iLife(dt); } else if (Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js) // (the story's HUD (diegetic.js): the implant's panels off, its clocks kept running)
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);
     this.drawMove(ctx, W, H, s);
