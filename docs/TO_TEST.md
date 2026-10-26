@@ -98,14 +98,14 @@ parrying at full speed feel like the rush, or should the parry still plant her? 
 
 ## A partner when you play alone (2026-10-26; CS-030)
 
-Localhost, the campaign alone (Continue, or the club's fight): after a few seconds the other hero joins you, played by the game itself as a
-second player would be (exactly co-op: its own health, parries, hits; it can go down and you revive it by standing beside it, and it comes to
-revive you; the oath works both ways). Its play is simple on purpose (it follows you, fights the nearest, parries most blows): how it should
-play, how close it stays, how often it parries, is yours to tune. On the phone, does the frame hold? Settings → **Partner (solo campaign)**
-(on). The story's scenes keep their own companion; the partner is for the fights. **Checked by script:** dev/partner-solo.mjs (the club's
-wave: it parries, lands hits, goes down and is revived, its body keeps the oath for you, off removes it); in the iPhone 15 Pro simulator its
-own game costs 0.6 ms a frame (frames p95 18.6 and 21.7 ms with it against 16.7 and 16.8 without, the Mac loaded). **Not checked:** your
-iPhone (its memory: the partner is a second copy of the game in the page).
+Live on the site now: the campaign alone, and after a few seconds the other hero joins you, played by the game itself as a second player
+would be (exactly co-op: its own health, parries, hits; it can go down and you revive it by standing beside it, and it comes to revive you).
+Its play is simple on purpose (it follows you, fights the nearest, parries most blows): how it should play, how close it stays, how often it
+parries, is yours to tune. On a computer it's on; **on the iPhone it's off until you try it there:** Settings → **Partner (solo campaign)**
+on, play one solo club fight, and if you can, glance at its memory (Safari's Web Inspector from the Mac: Timelines → Memory) or just say
+whether it stuttered or reloaded. **Checked by script:** dev/partner-solo.mjs (the club's wave: it parries, lands hits, goes down and is
+revived, its body keeps the oath for you on localhost, off removes it); in the iPhone 15 Pro simulator its own game costs 0.6 ms a frame and
+the tab 651-684 MB with it against 516-532 alone (dev/perf/2026-10-26-iphone15pro-sim-memory.md).
 
 ## The oath, in play (2026-10-26; CS-030)
 

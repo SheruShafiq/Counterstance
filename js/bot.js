@@ -6,7 +6,8 @@
 // no internet: the co-op scripts' way, dev/campaign-coop.mjs), so every co-op path runs: the world shared, the enemies replicated, slow
 // motion off (rule 4), the partner's HUD and sounds. It draws nothing, plays nothing aloud and writes nothing to this browser's storage;
 // a small brain plays it: it follows you, fights the nearest enemy, parries most blows (not all), jumps and dashes now and then.
-// Since 2026-10-26 it is also the solo campaign's partner (HQ: "a second player over a loopback link, so the co-op path is the only path",
+// Production since 2026-10-26 (HQ: on by default at a desk, off on a phone until the user has tried it there: Settings → Partner's default
+// is the device's, input.js). Since 2026-10-26 it is also the solo campaign's partner (HQ: "a second player over a loopback link, so the co-op path is the only path",
 // rule 11): Settings → Partner (on, localhost) brings it into a solo campaign's play by itself, linked inside the page (Net.linkLocal, a
 // MessageChannel: no WebRTC, so it links in iOS Safari too); it is the other hero exactly as a remote player is (its figure, health,
 // parries, hits, downed and revived, the oath). The story's scenes keep Story.mate: none starts it, and the story thread hands over with
@@ -36,7 +37,7 @@ const Bot = {
   watch() {
     if (/[?&]bot=1/.test(location.search)) return;
     const any = /[?&]partner=1\b/.test(location.search), scene = typeof Story !== 'undefined' && Story.scene;
-    const want = DEV_HOST && Game.state === 'play' && !scene && (any || (Game.mode === 'campaign' && Settings.get('partner') && !this.declined));
+    const want = Game.state === 'play' && !scene && ((any && DEV_HOST) || (Game.mode === 'campaign' && Settings.get('partner') && !this.declined));
     if (this.frame && this.auto && !this.busy && (!Net.local || (!any && Game.mode !== 'campaign' && Game.state !== 'paused'))) { this.stop(); return; } // (only one it brought itself)
     if (want && !this.frame && !this.busy && !Net.connected) { this.start({ local: true, quiet: true }); this.auto = true; }
   },
