@@ -9,7 +9,7 @@ const Sound = (() => {
   let ctx = null;
   let master, comp, limiter, sfx, world, worldLP, verb, verbSend, duck, bed, amb; // (bed: the music, amb: the ambience, each dipped by the mix: duckMix)
   let white, pink, brown, verbBuf = null, exciter = null, probe = null, probeBuf = null;
-  let rainNode = null, rainGain = null, droneGain = null;
+  let rainNode = null, rainGain = null, droneGain = null, ambLevel = null, stormG = null; // (ambLevel: Settings → Ambience over every bed; stormG: the storm's own, crossfaded by Ambience)
   let started = false;
   // Claude's own browser pane (its user agent says "Claude/"): always silent, focused or not (the user, 2026-10-13: "the Claude in
   // built browsers blast volume at max ... I don't need to hear it, keep it all to yourself"). ?sound=1 in the address to hear it
@@ -211,7 +211,7 @@ const Sound = (() => {
   const RANK = [[0, /^(release|releaseLevel|releaseSlash|iaiRelease|iaiLevel|rushLevel|wheelLevel|wheelLaunch|chargeTick|gatherTick|tierUp|waveStart|death|hurt|kneeHurt|breakCharge|delayedCut|mercy|brutalTear|elim|star(?!tle)|kagura|dragon|thunder(clap|Roll|God|Charge)?$|streak|lightSpray|lightTag|chainLeg|partnerDown|ability|cannon|sunShot|spree|dome|transform|godLanding|killLine|finisher|waveDrop|beatF|beatCatch)/],
     [2, /^(enemy|glint|pierceTell|thunderWarn|whistle|fireball|beamCharge|beamFire|barrageCharge|gunshot|stagger|reflect|deflected)/],
     [3, /^(step|land|jump|apex|lift|cloud|dash|flip|wallKick|slide|chip_|break_|debris|rumble|scrape_|roll_|town_|collapse|wallBreak|explosion|explode|chainRattle|shell|reload|dryFire|gunFold|gunTap|gunCheck|gunShoulder|shoulderRoll|prop|inStep|dodgeRead|flowEnd|sheath|chiburi|swordFlick|glintSky|lightning|thunderFar|blastFar|mendTick|lockOn|lockSwitch)/]];
-  const NOVOICE = new Set(['ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
+  const NOVOICE = new Set(['setAmbienceLevel', 'ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
     'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
   const VLIM = [6, 12, 10, 8]; let VTOT = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 24 : 32; // (wave-mix.js: the busiest second of a wave-5 fight sits well under these; a phone holds them)
   const rankOf = (() => { const m = new Map(); return (n) => { let r = m.get(n); if (r === undefined) { r = NOVOICE.has(n) ? -1 : 1; for (const [k, re] of RANK) if (re.test(n)) { r = k; break; } m.set(n, r); } return r; }; })();
@@ -547,23 +547,108 @@ const Sound = (() => {
     // rain: pink noise, band-passed, slow wobble
     rainNode = ctx.createBufferSource(); rainNode.buffer = pink; rainNode.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.4;
+    ambLevel = ctx.createGain(); ambLevel.gain.value = Settings.get('ambience') ?? 1; ambLevel.connect(amb); stormG = ctx.createGain(); stormG.connect(ambLevel); Ambience.cur = 'storm';
     rainGain = ctx.createGain(); rainGain.gain.value = 0.0;
-    rainNode.connect(f); f.connect(rainGain); rainGain.connect(amb);
+    rainNode.connect(f); f.connect(rainGain); rainGain.connect(stormG);
     rainNode.start();
     // wind/fire low drone
     const dn = ctx.createBufferSource(); dn.buffer = brown; dn.loop = true;
     const df = ctx.createBiquadFilter(); df.type = 'lowpass'; df.frequency.value = 220;
     droneGain = ctx.createGain(); droneGain.gain.value = 0.0;
-    dn.connect(df); df.connect(droneGain); droneGain.connect(amb);
+    dn.connect(df); df.connect(droneGain); droneGain.connect(stormG);
     dn.start();
     const v = Settings.get('rain') ?? 0.3; // the hiss was too loud (the user): it has its own level now, and 0 is off
     rainGain.gain.linearRampToValueAtTime(0.09 * v, now() + 2);
     droneGain.gain.linearRampToValueAtTime(0.25 * Math.min(1, v * 1.5), now() + 2);
   }
+  function setAmbienceLevel(v) { if (ambLevel) ambLevel.gain.setTargetAtTime(Math.max(0, v), now(), 0.2); } // Settings → Ambience: every place's bed
   function setAmbience(v) {
     if (!ctx || !rainGain) return; const t = now();
     rainGain.gain.setTargetAtTime(0.09 * v, t, 0.2); droneGain.gain.setTargetAtTime(0.25 * Math.min(1, v * 1.5), t, 0.2);
   }
+  // ── ambience per place (HQ, 2026-10-26: "Today startAmbience() is the rooftops' storm everywhere; inside the club and in the story's places
+  // it is the wrong sound, and the club without its crowd is dead quiet between the beats") ──
+  // One bed per place, every bed synthesized (rule 9), crossfaded over 1.5 s when the place changes: the club (a crowd on the song's clock:
+  // a murmur, feet and a muffled bass thump on the beat, cheers landing on a bar; at the turn it thins; after 00:17 near silence, drips and
+  // the dark's hum; no music of ours, the song is the user's), Pod Row (the dome's night: a low hum, wind through the pod stacks, the
+  // port's horn once a minute, rain on the dome far above), home and the garage (room tone, the bench's electronics, the rain on the dome,
+  // the blinds' tick), everywhere else the storm as it was. All through ambLevel (Settings → Ambience) into amb: dipped by the mix under a
+  // parry and a Counter (duckMix, CS-050) and muted with everything when the window loses focus.
+  const Ambience = {
+    cur: null, bed: null, last: 0, // (bed: the live one but the storm: { g, nodes, tick }; the storm is always running, only faded)
+    want() {
+      if (typeof Game === 'undefined' || Game.mode !== 'campaign' || typeof Campaign === 'undefined') return 'storm';
+      const p = Campaign.place; return p === 'club' ? 'club' : p === 'podrow' ? 'podrow' : p === 'home' ? 'room' : 'storm';
+    },
+    loop(buf, dest, { type = 'lowpass', f = 1000, q = 0.7, gain = 0.1, rate = 1 } = {}) { // a looped noise, filtered, into a bed
+      const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+      const g = ctx.createGain(); g.gain.value = gain; s.connect(fl); fl.connect(g); g.connect(dest); s.start(now(), crand(0, 8)); return { s, fl, g };
+    },
+    hum(dest, f, gain) { const o = ctx.createOscillator(); o.type = 'sine'; o.frequency.value = f; const g = ctx.createGain(); g.gain.value = gain; o.connect(g); g.connect(dest); o.start(); return { s: o, g }; },
+    // the beds: each makes its sources into g and returns what its tick needs
+    make(id, g) {
+      const n = [];
+      if (id === 'club') { // the crowd: two babbles (noise through the voice's bands, its level fluttering at a syllable's rate), left and right
+        const P = [-0.6, 0.6].map((pan) => { const pn = ctx.createStereoPanner(); pn.pan.value = pan; pn.connect(g); return pn; });
+        for (const pn of P) for (const [f, q, lv] of [[420, 1.6, 0.19], [900, 1.8, 0.16], [1900, 2.2, 0.07]]) {
+          const L = this.loop(pink, pn, { type: 'bandpass', f, q, gain: lv }); const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = crand(4.5, 8); lg.gain.value = lv * 0.55; lfo.connect(lg); lg.connect(L.g.gain); lfo.start(); L.lg = lg; L.k0 = lv; n.push(L, { s: lfo }); }
+        const room = this.loop(brown, g, { type: 'lowpass', f: 180, gain: 0.1 }); n.push(room); // the room's own low air
+        return { n, babble: n.filter((x) => x.k0), room, lastN: -1, cheerBar: -1 };
+      }
+      if (id === 'podrow') { // the dome's night
+        n.push(this.hum(g, 47, 0.018), this.loop(brown, g, { type: 'lowpass', f: 110, gain: 0.06 }));
+        const w = this.loop(pink, g, { type: 'bandpass', f: 600, q: 3.5, gain: 0.17 }); const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.07; lg.gain.value = 260; lfo.connect(lg); lg.connect(w.fl.frequency); lfo.start(); n.push(w, { s: lfo }); // wind through the stacks
+        n.push(this.loop(pink, g, { type: 'highpass', f: 2600, gain: 0.03 })); // rain on the dome, far above
+        return { n, hornT: crand(6, 20) };
+      }
+      if (id === 'room') { // home and the garage
+        n.push(this.loop(pink, g, { type: 'lowpass', f: 320, gain: 0.09 }), this.loop(pink, g, { type: 'bandpass', f: 1100, q: 0.8, gain: 0.03 })); // room tone, the rain on the dome muffled
+        const e = ctx.createOscillator(); e.type = 'square'; e.frequency.value = 120; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 6; const eg = ctx.createGain(); eg.gain.value = 0.006; e.connect(bp); bp.connect(eg); eg.connect(g); e.start(); n.push({ s: e }); // the bench's electronics
+        return { n, tickT: crand(3, 8), chirpT: crand(5, 12) };
+      }
+      return null;
+    },
+    // the Lab's: a bed rendered alone for its numbers (node dev/lab/report.mjs sound "Sound.Ambience.preview('club', 8)"), its events
+    // stepped on a clock of its own; phase: the club's ('dance', 'wrong', 'horror'); the storm as startAmbience makes it, at Rain and wind's 0.3
+    preview(id, secs = 8, phase = 'dance') {
+      const dest = out('world', 0), g = ctx.createGain(); g.connect(dest);
+      if (id === 'storm') { const v = 0.3; this.loop(pink, g, { type: 'bandpass', f: 3200, q: 0.4, gain: 0.09 * v }); this.loop(brown, g, { type: 'lowpass', f: 220, gain: 0.25 * Math.min(1, v * 1.5) }); return; }
+      const b = this.make(id, g); b.g = g; b.id = id; b.out = dest; const S = { phase, t: 0, wt: 8 };
+      for (let v = 0; v < secs; v += 1 / 60) { S.t = v; this.events(b, v, 1 / 60, S); }
+    },
+    // every frame (tickAmbience): the place's bed, and its events
+    tick(dt) {
+      if (!ctx || !stormG || ctx instanceof OfflineAudioContext) return; const id = this.want(), t = now();
+      if (id !== this.cur) { // the crossfade: the old out, the new in, 1.5 s
+        const old = this.bed; if (old) { old.g.gain.setTargetAtTime(0, t, 0.45); const nodes = old.n; setTimeout(() => { for (const x of nodes) { try { x.s.stop(); } catch (e) { /* gone */ } } old.g.disconnect(); }, 2500); }
+        this.bed = null; stormG.gain.setTargetAtTime(id === 'storm' ? 1 : 0, t, 0.45);
+        if (id !== 'storm') { const g = ctx.createGain(); g.gain.value = 0; g.connect(ambLevel); const b = this.make(id, g); if (b) { b.g = g; b.id = id; this.bed = b; g.gain.setTargetAtTime(1, t, 0.45); } }
+        this.cur = id;
+      }
+      const b = this.bed; if (b) this.events(b, t, dt);
+    },
+    events(b, t, dt, S) {
+      if (b.id === 'club') this.club(b, t, dt, S);
+      else if (b.id === 'podrow') { b.hornT -= dt; if (b.hornT <= 0) { b.hornT = crand(55, 70); const H = bus2(crand(-0.8, 0.8), { drive: 0.4, space: 0.5, world: true }); for (const f of [98, 147, 196]) tone({ type: 'triangle', f, f2: f * 0.985, t, a: 1.1, d: 2.6, gain: 0.05 / (f / 98), dest: H }); } } // the port's horn, far off, once a minute
+      else if (b.id === 'room') { b.tickT -= dt; b.chirpT -= dt; if (b.tickT <= 0) { b.tickT = crand(4, 9); noise({ t, a: 0.0005, d: 0.01, gain: 0.05, dest: b.g, filter: 'bandpass', f: crand(2500, 4200), q: 3 }); } // the blinds' tick
+        if (b.chirpT <= 0) { b.chirpT = crand(7, 15); for (let i = 0; i < 3; i++) tone({ type: 'sine', f: crand(1800, 3200), t: t + i * 0.07, a: 0.002, d: 0.04, gain: 0.01, dest: b.g }); } } // the bench, talking to itself
+    },
+    // the club: on the song's placeholder clock (Club.songAt); its phase from the scene
+    club(b, t, dt, S0) {
+      const C = typeof Club !== 'undefined' ? Club : null, S = S0 || (C && C.scene), ph = S ? S.phase : 'dance', s = S ? { n: Math.floor(S.t * 2), bar: Math.floor(S.t / 2) } : null; // (the song's clock: Club.songAt's placeholder, 120 bpm)
+      const k = ph === 'horror' ? 0 : ph === 'wrong' ? Math.max(0.25, 1 - (S.wt || 0) / 8) : 1; // (the turn: it thins under the screams; after 00:17, gone)
+      if (b.k !== k) { b.k = k; b.g.gain.setTargetAtTime(ph === 'horror' ? 0.0001 : 1, t, ph === 'horror' ? 0.6 : 0.45); for (const x of b.babble) { x.g.gain.setTargetAtTime(x.k0 * Math.max(0.0001, k), t, 1.2); x.lg.gain.setTargetAtTime(x.k0 * 0.55 * Math.max(0.0001, k), t, 1.2); } }
+      if (ph === 'horror') { // near silence: drips and the dark's hum, in a bed of their own on the level
+        if (!b.dark) { const g = ctx.createGain(); g.gain.value = 0; g.connect(b.out || ambLevel); g.gain.setTargetAtTime(1, t, 1.5); b.dark = { g, n: [this.hum(g, 55, 0.015), this.hum(g, 110, 0.008), this.loop(brown, g, { type: 'lowpass', f: 90, gain: 0.04 })], dripT: 1 }; b.n.push(...b.dark.n); }
+        const d = b.dark; d.dripT -= dt; if (d.dripT <= 0) { d.dripT = crand(0.8, 2.6); const f = crand(1400, 2600); tone({ type: 'sine', f, f2: f * 0.55, t, a: 0.001, d: 0.07, fEnd: 0.05, gain: 0.03, dest: d.g }); }
+        return;
+      }
+      if (!s || s.n === b.lastN) return; b.lastN = s.n; // a beat
+      const B = b.g; if (cchance(0.3 + 0.6 * k)) thump({ t, f: 58, d: 0.1, gain: 0.05 * k, dest: B, click: 0.05 }); // feet on the floor
+      if (s.n % 2 === 0) { const kick = ctx.createBiquadFilter(); kick.type = 'lowpass'; kick.frequency.value = 140; kick.connect(B); thump({ t, f: 50, d: 0.2, gain: 0.11 * k, dest: kick, click: 0 }); retire(kick); } // the bass felt through the bar
+      if (s.n % 16 === 0 && s.bar !== b.cheerBar && k > 0.6 && cchance(0.5)) { b.cheerBar = s.bar; for (let i = 0; i < 3 + Math.floor(crand(0, 3)); i++) clubScream({ k: 0.22, d: crand(0.3, 0.5), f: crand(480, 760), pan: crand(-0.8, 0.8) }); } // a cheer landing on a bar
+    },
+  };
   // Co-op: your partner's sounds (replayed from their machine) go through their own, quieter pair of
   // buses. Sitting side by side you hear their laptop too, so at full level everything doubles.
   let pSfx = null, pWorld = null, realSfx = null, realWorld = null;
@@ -834,8 +919,9 @@ const Sound = (() => {
   function tickAmbience(dt, intensity) {
     if (!ok()) return;
     schedulePulse();
+    try { Ambience.tick(dt); } catch (e) { /* never the frame's */ }
     crackleT -= dt;
-    if (crackleT <= 0) {
+    if (crackleT <= 0 && Ambience.cur === 'storm') {
       crackleT = crand(0.03, 0.2);
       const v = Settings.get('rain') ?? 0.3;
       if (v > 0) noise({ d: crand(0.004, 0.02), gain: crand(0.01, 0.05) * (0.6 + intensity) * v, dest: out('world', crand(-1, 1)), filter: 'highpass', f: crand(1500, 5000) });
@@ -2974,7 +3060,7 @@ const Sound = (() => {
       if (!deepRender(recipe, take, o, res, () => rej(new Error('render failed: ' + recipe)))) { const c = Deep.render(recipe, take, o, ctx.sampleRate); res({ b: Deep.toBuffer(ctx, c), loud: Deep.loudK(c.L, c.R) }); } }),
     uiOut: () => (ctx ? out('sfx', 0) : null), pulseClock: () => ({ beat: BEAT, step: stepN, at: nextStep, tier: pulseTier }),
     init, _cutting, _sweep, LIFE, deepPrepare, get deepStats() { let ready = 0; for (const T of deepTakes.values()) ready += T.length; return { ready, queued: deepQ.length + [...deepPend.values()].reduce((a, b) => a + b, 0), worker: !!deepW, played: { ...deepN } }; }, _force, _measure, _render, _renderTimeline, _kit, get DEEP() { return DEEP; }, bakeStats, _bakeList, _takes, prebake, GUN_SOUNDS, FIGHT_SOUNDS, setPulse, get started() { return started; }, get muted() { return muted; }, setMuted, setVolume, now,
-    muffle, unmuffle, hush, tickAmbience, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
+    muffle, unmuffle, hush, tickAmbience, setAmbienceLevel, get Ambience() { return Ambience; }, taiko, restoreMix, guard, get restores() { return restores; }, get toCut() { return toCut.filter((e) => e[2] === ctx).length; }, get cuts() { return cutN; }, get stalls() { return stalls; }, get heals() { return heals; }, _healMaster: () => healMaster(),
     parry, whiff, rust, block, swing, slashHit, chargeTick, iaiRelease, delayedCut, mercyCut, mercyRelease, mercyFall, brutalTear, wheelGround, waveRoll,
     hurt, breakCharge, death, glint, enemySwing: hotFn('enemySwing', enemySwing), gunshot, barrageCharge, reflect, enemyHit: hotFn('enemyHit', enemyHit), stagger, enemyDeath: hotFn('enemyDeath', enemyDeath),
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,

@@ -82,6 +82,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-silent` | Mute with the silent switch | choice | iPhone: obey the silent switch or not |
 | `s-muteaway` | Mute when not focused | choice | quiet behind other windows |
 | `s-rain` | Rain and wind | choice | the storm's hiss |
+| `s-ambience` | Ambience | choice | every place's bed under the fight (audio.js Ambience, 2026-10-26): the club's crowd, Pod Row's night, a room's hum, the storm elsewhere |
 | `s-astart` | Start at wave | rule | Arcade |
 | `s-acount` | Enemies | rule | Arcade: fewer or more |
 | `s-haz` | Hazards | rule | lightning, debris, the sniper |

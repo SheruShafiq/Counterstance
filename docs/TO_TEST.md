@@ -4,6 +4,17 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Each place its own sound (2026-10-26; CS-035)
+
+Walk the story's places and listen under the fight. The club has a crowd now: a murmur, feet and a muffled bass thump on the beat, a cheer
+now and then on a bar, and no music of ours (the song is yours). At the turn it thins under the screams; after 00:17 near silence, drips
+and a hum in the dark. Pod Row: a low hum, wind through the pod stacks, rain on the dome far above, the port's horn about once a minute.
+Home and the garage: room tone, the bench's electronics, the blinds' tick. The chapel square and the Long Streets keep the storm; the
+arcade and the Playground are unchanged. Settings → Sound → **Ambience** (0 to 150%) scales all of it. Too busy, too thin, wrong? **Checked
+by the lab** (LUFS, the loudest 400 ms; the storm at -29.2): the club dancing about -21 (its cheers to -16), at the turn -25.8, after 00:17
+-27.4; Pod Row -31.7; a room -34.9. In the game (dev/scenarios/ambience-walk.js) every place got its bed, crossfaded, and the club's 00:17
+played through: -31 dB dancing and at the turn, -38 to -40 in the dark.
+
 ## Clyde's slide: Sojourn's Power Slide beside the Apex one (2026-10-25; CS-222)
 
 Your note (FB-258): "I love Sojourns boosted slide ... I really want it badly in my actual gameplay for Clyde too". On localhost: pause →
