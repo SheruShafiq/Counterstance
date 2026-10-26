@@ -107,7 +107,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-27, 01:00)
+## Where it stands (2026-10-27, 02:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
@@ -118,16 +118,18 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
-  (FB-1057): the dance (6c1e4c66, FB-1059) and something is wrong (46c384b6, FB-1060) are in and gated; 00:17 is next, then the
-  separation, the reunion, the police wave and the breakout. The title is done and live (CS-202 closed).
+  (FB-1057): the dance (6c1e4c66, FB-1059), something is wrong (46c384b6, FB-1060) and 00:17 (2c53d199, FB-1061) are in and gated;
+  the separation with both tutorials is next, then the reunion, the police wave and the breakout. The title is done and live (CS-202
+  closed).
 - **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
   the round-2 paste is above; the Alien X white shading is on disk uncommitted (js/dress.js, 17:56) and passes HQ's 0.7 m pre-gate
   (FB-1054): its paste below lands it with the play-camera sheet that decides the default.
 - **Next:** for Claude Work, after the club: unlock gating (CS-032), the NPC lines (CS-031). The club's music is the user's song
   (docs/guide/cinematics.md: ours under their song failed twice) and none is in the repo: ask when they look in (the Street Fighter
   recording, FB-1038, may be the idea). On this account after the hit table: the club's sounds (the chapter fires club_scream,
-  club_bodyland and club_horror; the sound thread voices them, rule 9); the solo partner is in build (above); until it lands the story
-  keeps the companion out of the fights by its scenes. The
+  club_bodyland, club_horror and club_motor; the sound thread voices them, rule 9); the solo partner is in build (above); until it lands
+  the story keeps the companion out of the fights by its scenes; then the blood: Impact.blood(at, dir, E), a stain kind on the impact
+  system's line, dark red marks that never cool, the story already firing it (FB-1061). The
   safe-commit guard against stale shared-doc copies landed (805f2507) and keys only the board's DONE and REJECTED rows since 01fbabfd.
 - 2026-10-26, the user: the realistic orbit approved for the live site (FB-1047, 6ce2f6b6); CS-202 closed.
 - 2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on disk were replaced by a day-old copy; restored from origin/main at
