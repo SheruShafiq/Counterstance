@@ -11,10 +11,31 @@ const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __r
 const close = async (n, c, yaw, dist = 1.6, dy = 0.2) => { const prev = Game.state; Game.state = 'cutscene'; Cam.cine = { menu: true, k: 60, pos: new V3(c.x + Math.sin(yaw) * dist, c.y + dy, c.z + Math.cos(yaw) * dist), look: c.clone(), fovAdd: 0, roll: 0 }; for (let i = 0; i < 30; i++) Cam.update(1 / 60, null); Game.draw(1 / 60); await shot(n); Game.state = prev; Cam.cine = null; };
 Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(1.0); await shot('door');
 info.crowd = { near: Club.scene.near.length, far: Club.scene.far.F };
-if (ARGS.time) {
+if (ARGS.time && ARGS.beat !== 'separation') {
   const gl = R.renderer.getContext(), ms = { crowd: [], empty: [] }, med = (a) => { const b = a.slice().sort((x, y) => x - y); return +b[b.length >> 1].toFixed(2); }, S = Club.scene;
   Player.z = 8; __run(0.5); if (ARGS.beat === 'wrong') { Club.turn(S); S.cupT = 99; for (let i = 0; i < 14; i++) Club.taken(S); __run(0.3); } for (let r = 0; r < 6; r++) for (const k of ['crowd', 'empty']) { const vis = k === 'crowd'; for (const w of S.near) w.fig.setVisible(vis); for (const m of S.mesh) m.visible = vis; __run(0.1); const t0 = performance.now(); __run(0.33); gl.finish(); ms[k].push((performance.now() - t0) / 20); }
   return { crowd: med(ms.crowd), empty: med(ms.empty), all: ms, info, px: R.renderer.domElement.width + 'x' + R.renderer.domElement.height };
+}
+if (ARGS.beat === 'separation') { // beat 4: the lights back, HOLD F · HOLD HER ARM, the crowd tears you apart, your half's tutorial (each step's enemies cut down by the script)
+  hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false);
+  Club.scene.danceT = 19; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
+  hold('KeyW', true); until(() => Club.atBar(), 8); hold('KeyW', false); __run(0.4); hold('KeyF', true); __run(0.5); hold('KeyF', false);
+  until(() => Campaign.stage === 1, 30); __run(0.8);
+  if (ARGS.time) { // the river's cost: the frame with the crowd running against none (in turns, gl.finish)
+    const gl = R.renderer.getContext(), ms = { river: [], none: [] }, med = (a) => { const b = a.slice().sort((x, y) => x - y); return +b[b.length >> 1].toFixed(2); }, S = Club.scene, r0 = Club.river;
+    for (let r = 0; r < 6; r++) for (const k of ['river', 'none']) { const on = k === 'river'; Club.river = on ? r0 : () => { for (const w of S.near) w.fig.setVisible(false); S.far.inst.visible = S.far.heads.visible = false; }; __run(0.1); const t0 = performance.now(); __run(0.33); gl.finish(); ms[k].push((performance.now() - t0) / 20); }
+    Club.river = r0; return { river: med(ms.river), none: med(ms.none), all: ms, px: R.renderer.domElement.width + 'x' + R.renderer.domElement.height };
+  }
+  info.lights = { stage: Campaign.stage, mate: !!(Club.scene.sp && Club.scene.sp.mate), offer: Dialogue.offerOn && Dialogue.offerOn.label, objective: Campaign.objective() }; await shot('lights');
+  { const m = Club.scene.sp.mate; if (m) { const c = new V3((m.x + Player.x) / 2, 1.2, (m.z + Player.z) / 2); await close('pair_close', c, Player.yaw + Math.PI + 0.6, 3.0, 0.4); } }
+  hold('KeyF', true); __run(0.6); await shot('hold_arm'); hold('KeyW', true); __run(1.2); await shot('hold_pull'); { const J = Player.J, c = J.hip.clone().lerp(J.neck, 0.7), F = Club.scene.far; F.inst.visible = F.heads.visible = false; for (const w of Club.scene.near) w.fig.setVisible(false); await close('reach_close', c, Player.yaw + 0.5, 2.4, 0.2); }
+  until(() => Club.scene.sp.ph === 'torn', 6); hold('KeyW', false); hold('KeyF', false); info.tornAt = +Club.scene.sp.t.toFixed(2); __run(0.12); await shot('torn'); __run(0.8); info.landed = { x: +Player.x.toFixed(1), y: +Player.y.toFixed(1), z: +Player.z.toFixed(1), objective: Campaign.objective() }; await shot('landed');
+  { const k = Player.hero === 'clyde' ? 'KeyA' : 'KeyD', x0 = Player.x, cy = Cam.yaw, py = Player.yaw; Player.yaw = Cam.yaw = 0; hold(k, true); __run(2.2); hold(k, false); info.clamp = [+x0.toFixed(1), +Player.x.toFixed(2), +Player.y.toFixed(1)]; Player.x = x0; Player.y = World.groundAt(x0, Player.z); Cam.yaw = cy; Player.yaw = py; __run(0.3); } // (pushing for the middle of the floor: kept to your half)
+  info.steps = [];
+  for (let i = 0; i < 3; i++) { until(() => Enemies.list.some((e) => e.alive), 6); __run(1.2); const al = Enemies.list.filter((e) => e.alive); info.steps.push({ i, alive: al.length, types: al.map((e) => e.type), at: al.map((e) => [+e.x.toFixed(1), +e.y.toFixed(1), +e.z.toFixed(1)]), box: Dialogue.asides.map((a) => a.text) }); await shot('step' + i);
+    for (const e of al) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(0.5); }
+  __run(2.5); info.after = { stage: Campaign.stage, wave: Game.wave, box: Dialogue.asides.map((a) => a.text), x: +Player.x.toFixed(1) };
+  await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };
 }
 if (ARGS.beat === 'midnight') { // beat 3: 00:17 (from the bar, the motor back on)
   hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false);

@@ -109,9 +109,21 @@ try {
   // 00:17 (beat 3): the host's clock reaches it, the body and the dark on both, then the wave on both
   for (let g = 0; g < 40 && !(await G.page.evaluate(() => Club.scene && Club.scene.mid)); g++) await step(2, 0.25);
   const mid = [await H.page.evaluate(() => !!(Club.scene && Club.scene.mid)), await G.page.evaluate(() => !!(Club.scene && Club.scene.mid))];
-  for (let g = 0; g < 40 && (await G.page.evaluate(() => Campaign.stage)) !== 2; g++) await step(2, 0.25);
+  for (let g = 0; g < 40 && (await G.page.evaluate(() => Campaign.stage)) !== 1; g++) await step(2, 0.25);
   const st = [await H.page.evaluate(() => [Campaign.stage, Campaign.clockText()]), await G.page.evaluate(() => [Campaign.stage, Campaign.clockText()])];
-  assert(mid.every(Boolean) && st.every((x) => x[0] === 2 && x[1] === '00:17'), `00:17 on both (${mid}), then the wave on both (${JSON.stringify(st)})`);
+  assert(mid.every(Boolean) && st.every((x) => x[0] === 1 && x[1] === '00:17'), `00:17 on both (${mid}), then the lights back for the separation on both (${JSON.stringify(st)})`);
+  // the separation (beat 4): the host holds the guest's arm, the crowd tears them apart on both, each lands in their own half (Clyde right,
+  // Vee left), each half its own tutorial: the host's enemies on both balconies, each machine's words its own hero's; both halves cleared, the next wave on both
+  await at(H, -0.6, -22); await at(G, 0.6, -22); await step(2, 0.25); await H.page.evaluate(() => hold('KeyF', true)); await step(4, 0.2);
+  const armHeld = await H.page.evaluate(() => !!(Club.scene.sp && Club.scene.sp.holding)); await step(14, 0.25); await H.page.evaluate(() => hold('KeyF', false)); await step(4, 0.25);
+  const torn = [await H.page.evaluate(() => [Club.scene.sp.ph, Player.hero, Math.round(Player.x)]), await G.page.evaluate(() => [Club.scene.sp && Club.scene.sp.ph, Player.hero, Math.round(Player.x)])];
+  assert(armHeld && torn.every((x) => x[0] === 'torn' && x[2] === (x[1] === 'clyde' ? 18 : -18)), `held, then torn apart on both, each in their own half (${JSON.stringify(torn)})`);
+  await step(10, 0.25); const halves = await H.page.evaluate(() => [Enemies.list.filter((e) => e.alive && e.x > 10).length, Enemies.list.filter((e) => e.alive && e.x < -10).length]);
+  const words = [await H.page.evaluate(() => Dialogue.asides.map((a) => a.text).join(' | ')), await G.page.evaluate(() => Dialogue.asides.map((a) => a.text).join(' | '))];
+  assert(halves[0] > 0 && halves[1] > 0 && /ARM RIG|SHOOT/.test(words[0]) && /BLADE|CUT · /.test(words[1]), `a tutorial in each half (${halves}), each machine its own words (${words})`);
+  for (let g = 0; g < 30 && (await G.page.evaluate(() => Campaign.stage)) !== 3; g++) { await H.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); }); await step(4, 0.25); }
+  const st3 = [await H.page.evaluate(() => Campaign.stage), await G.page.evaluate(() => Campaign.stage)];
+  assert(st3.every((x) => x === 3), `both halves cleared, the next wave on both (${st3})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
