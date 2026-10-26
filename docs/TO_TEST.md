@@ -120,6 +120,15 @@ back. Nothing while you both stand. Settings → **The oath** (on). In the story
 under the ground); a co-op step over a real link (the guest down beside the host, a blow at the host parried, the host unharmed, the guest's
 own body raising its arm); its frame cost at the phone's size, none measurable. **Not checked:** your iPhone in co-op.
 
+## The club's sounds at 00:17 (2026-10-26; CS-035)
+
+Play the club to 00:17 and listen: MOTOR OFF and back on has its own sound now (a relay's tick and a servo winding down; spinning back up to
+a lock); the body landing on the counter is a wet heavy thud with the bottles knocking over, one breaking and one rolling off; the lights
+going out is a reversed swell into a sub dropping away under your song; the hits in the dark are soft and dry, close. The screams come
+next, once HQ has heard them. Too loud, too quiet, wrong? Each is one number to move. **Checked by the lab** (node dev/lab/report.mjs
+sound): the body -14.5 LUFS (a body into a wall -16.4), the turn -11.4, the motor -20, the dark's hits -20; on a phone's speaker the bass
+ones lose 9 to 10 LU, as every heavy hit does.
+
 ## Blood (2026-10-26; CS-239, FB-852)
 
 Localhost: blood now stains like the scars do, dark red and flat, lasting the fight: a pool where a body falls, splashes along the cut,
