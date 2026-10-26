@@ -565,7 +565,6 @@ const Net = {
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
       case 'shapeHit': if(this.host_&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode))Destruct.damage(m.shape); break;
-      case 'scar': if(Array.isArray(m.p)&&m.p.length===11&&m.p.every(Number.isFinite)&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode)){const [x,y,z,nx,ny,nz,w,h,k,a,heat]=m.p;const hit=World.raycast(x+nx*.12,y+ny*.12,z+nz*.12,-nx,-ny,-nz,.25);Destruct.marks.add(x,y,z,nx,ny,nz,w,h,clamp(Math.round(k),0,2),hit?.box?.town||hit?.box||null,a,heat);} break;
       case 'imp': Impact.onNet(m); break; // a blow's mark on their screen, the same on ours (CS-239)
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'pro': if (typeof Prologue !== 'undefined') Prologue.net(m); break; // the montage (prologue.js): who picked which window, each child's place, a memory's events, both done

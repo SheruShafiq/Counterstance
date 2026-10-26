@@ -181,6 +181,7 @@ Object.assign(Enemy.prototype, {
     FX.dust(c[0], c[1], c[2], 10 + Math.round(k * 12), { dir: [nx, nz], speed: 3 + k * 5, size: [0.25, 0.6] }); FX.chips(c[0], c[1], c[2], { dir: [nx, 0.4, nz], n: 4 + Math.round(k * 8), speed: [2, 6], size: [0.02, 0.07] });
     FX.ring(c[0] + nx * 0.05, c[1], c[2] + nz * 0.05, 0.2, 1.4 + k, { color: '#ffe8c8', life: 0.2 });
     Player.wallCracks(c[0], c[1], c[2], nx, nz, 5 + Math.round(k * 5), 0.9 + k * 0.8, { color: '#ffb070', width: 0.03, life: 1.2 });
+    if (!this.remote) Impact.wall(0.04 * vin * vin * this.scale, 'disc', c, [nx, 0, nz], null); // its crater in the wall, by the speed it hit at (CS-239)
     Sound.say('bodySplat', { pan: this.pan, k }); const d = Math.hypot(this.x - Player.x, this.z - Player.z); if (d < 16) Cam.addTrauma((0.12 + 0.2 * k) * (1 - d / 16));
     if (k > 0.3) Time.freeze(0.035);
     this.bodyDamage((vin - 4) * 2.4, [-nx, -nz]);

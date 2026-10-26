@@ -90,18 +90,23 @@ original max speed sprint"? (If you meant the long leaping one, "the bound", say
 rush, and the wall run, match the 10-10 cycle frame for frame (dev/refs/eye/2026-10-25_sprint_restored_vs_5f61609.png); the neck and arm gate.
 **Not checked:** the moment of tapping Shift (the films' run blends into the old sprint in about a fifth of a second) by eye in play.
 
-## The scars (2026-10-25; CS-239, FB-1036)
+## The scars (2026-10-25, on walls and in production 2026-10-26; CS-239, FB-1036)
 
-Localhost, any fight: every blow that lands leaves its shape in the ground: a cut a gash along it, a turning cut a crescent, a thrust or a boot
+Any fight: every blow that lands leaves its shape in the ground: a cut a gash along it, a turning cut a crescent, a thrust or a boot
 or a round in the floor a pock, a slam, a dive, a meteor or a Counter's landing a bowl, the beam and the Star a trench, a blast a fan of gashes.
 Each is a dark gouge, its edge hot amber for a moment, cooling in two or three seconds to a faint dark-red seam, with a lighter torn rim on its
 far side; they stay the fight (a new fight starts clean), at most 96, the oldest fading out; a parry leaves none. The dust is the films':
 a puff, a wake, a fan, a flat cloud, a ring rolling out with an orange flash and, after a big landing, a column that hangs. Settings → **Scars**
 (100%: the fight; less: that share of two minutes), **Scar seam** (how much heat stays at the edge: yours to judge), **Impact dust**.
-Too many, too few, too dark, too faint? Production is unchanged until you say. **Checked by script:** the five shapes and the real moves at
+**The walls (new):** cut into a wall (the Playground's 5, the Climb, has one): the gash lies along your blade's way, level for a side cut,
+down the wall for an overhead; a thrust or a round leaves a pock, Clyde's blast a scatter (on a wall that breaks, the hole takes them); throw a
+body into a wall and it leaves a crater. The same dark gouge, hot edge and dust as the floor, the lower lip lit from above; never round a
+corner; when a block goes, its mark goes with it. Too many, too few, too dark, too faint? On walls a cooled pock or gash is faint from the
+play camera: say if it should read more. **Checked by script:** the five shapes and the real moves at
 0.1, 3 and 20 s from the play camera and at 0.7 m; a wave-5 fight's floor (the rim 8+ luma over the floor on 12 of 16 marks); white adds
-nothing; the cap full costs nothing measurable on the Mac at the phone's size. **Not checked:** the iPhone itself (the simulator could not run
-under the Mac's load): with Scars at 100%, play a long arcade fight and send F3's report from the section below.
+nothing; the cap full costs 0.37 ms a frame in the iPhone 15 Pro simulator (the walls' own math 0.04 ms more); the walls' shapes, moves and a
+30 s fight beside a wall (dev/refs/combat-gods/ours/2026-10-26_impact_walls_*), the near-white share unchanged. **Not checked:** your iPhone:
+with Scars at 100%, play a long arcade fight and send F3's report from the section below.
 
 ## The menus on the phone (2026-10-25; CS-119, CS-202, FB-688)
 

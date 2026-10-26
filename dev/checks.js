@@ -1491,11 +1491,12 @@ check('townImpact', () => {
   for(let i=0;i<90&&Player.state==='wallrun';i++){Player.stateT+=1/120;Player.stateWallRun(1/120,[.15,-1]);}
   const travelled=Math.abs(Player.z-z0);
   Campaign.start(null,'club');const n=TownStructure.nodes.find(n=>n.alive&&n.solid&&n.h>2&&n.w>2&&n.d<1&&n.maxHp>1);
-  TownStructure.apply([n.id],.3,n.x,n.y,n.b.z1+.5,true,1);const scar=Destruct.marks.rows.some(q=>q.owner===n&&q.nz===1);
-  TownStructure.apply([n.id],30,n.x,n.y,n.z);Destruct.marks.update(.1);const cleaned=!Destruct.marks.rows.some(q=>q.owner===n);
+  const walls=()=>Impact.list.filter(q=>q.F); // (the scars are the impact system's since 2026-10-26, CS-239)
+  TownStructure.apply([n.id],.3,n.x,n.y,n.b.z1+.5,true,1);const scar=walls().some(q=>q.F.own.includes(n.b)&&q.F.nz===1);
+  TownStructure.apply([n.id],30,n.x,n.y,n.z);__run(.5);const cleaned=!walls().some(q=>q.F.own.includes(n.b));
   TownStructure.reset();Destruct.damage({kind:'line',from:[0,1,14],to:[0,1,-14],radius:1.5,force:10,ground:true});
   let continuous=true;for(let z=-12;z<=12;z+=2)if(World.groundAt(0,z,.1)>=0)continuous=false;
-  TownStructure.reset();const reset=Destruct.marks.rows.length===0&&TownStructure.nodes.every(n=>n.alive);
+  TownStructure.reset();const reset=walls().length===0&&TownStructure.nodes.every(n=>n.alive);
   return {ok:caught&&travelled>8&&scar&&cleaned&&continuous&&reset,detail:'wall seams, surface scars, destroyed-owner cleanup, continuous trench, reset',data:{caught,travelled,scar,cleaned,continuous,reset}};
 });
 
@@ -2483,6 +2484,9 @@ check('beats: the FX', () => {
 // CS-239 (2026-10-25, FB-1036): the impact system (js/impact.js). Each of the five shapes leaves one mark on the ground under it, hot at
 // first and cold in a few seconds; a blow high in the air marks nothing; the cap holds and the oldest fade out; FX.reset (a new fight)
 // clears them; a landed cut leaves a gash, a parry nothing (rules 1 to 3); with Scars at 0 no mark; the co-op message draws the same mark.
+// The walls (2026-10-26): on the Playground's climbing wall a gash, a pock and a crater lie on the face, inside it (a crater wider than the
+// face stops at its edges); nothing where no face is; a cut into the wall leaves its gash; a block carved out takes its mark with it and
+// leaves the rest; the partner's wall mark is drawn; with Scars at 0, none.
 check('impact (CS-239)', () => {
   const bad = [], out = []; errs0(); const P = fresh(); Game.startPlayground(9); __run(0.3); FX.reset(); const s0 = [Settings.v.scars, Settings.v.impactDust];
   try {
@@ -2499,8 +2503,24 @@ check('impact (CS-239)', () => {
     P.faceTo(e.x, e.z); __run(0.1); FX.reset(); P.startAttack('s1'); __run(0.5); const cut = Impact.list.length; if (cut < 1) bad.push('a landed cut left no mark');
     FX.reset(); blow(); __run(0.02); P.tryParry(); __run(0.6); if (Impact.list.length) bad.push(`a parry left ${Impact.list.length} marks`);
     Settings.v.scars = 0; FX.reset(); Impact.hit(10, 'disc', at(0, 4), [0, 1]); if (Impact.list.length) bad.push('Scars at 0 still marked'); Settings.v.scars = 1;
-    FX.reset(); Impact.onNet({ t: 'imp', place: Game.mode === 'campaign' ? Campaign.place : Game.mode, p: [8, 1, P.x, P.y, P.z + 5, 0, 1, 0.1, 1, 0, 3.3, 0, 0, 0] }); if (Impact.list.length !== 1 || Impact.list[0].seed !== 3.3) bad.push("the partner's mark was not drawn as sent");
+    FX.reset(); Impact.onNet({ t: 'imp', place: Game.mode === 'campaign' ? Campaign.place : Game.mode, p: [8, 1, P.x, P.y, P.z + 5, 0, 1, 0.1, 1, 0, 3.3, 0, 0, 0, 0, 0, 0, 0] }); if (Impact.list.length !== 1 || Impact.list[0].seed !== 3.3) bad.push("the partner's mark was not drawn as sent");
     out.push(`a cut ${cut} mark, a parry none, Scars 0 none, the partner's mark drawn`);
+    Game.startPlayground(4); __run(0.4); for (const q of Enemies.list) q.alive = false; FX.reset(); let Wf = null;
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU, h = World.raycast(P.x, P.y + 1.3, P.z, Math.sin(a), 0, Math.cos(a), 30); if (h && h.box && Math.abs(h.ny) < 0.1 && (!Wf || h.d < Wf.d)) Wf = h; }
+    if (!Wf) bad.push('no wall at the climbing station'); else {
+      const b = Wf.box, N = [Wf.nx, 0, Wf.nz], xf = Math.abs(Wf.nx) > 0.5, face = xf ? (Wf.nx > 0 ? b.x1 : b.x0) : (Wf.nz > 0 ? b.z1 : b.z0), y = P.y + 1.3, wat = (u, h = y) => xf ? [Wf.x, h, Wf.z + u] : [Wf.x + u, h, Wf.z];
+      Impact.wall(4, 'line', wat(0), N, [-Wf.nz, -0.3, Wf.nx], { dust: false }); Impact.wall(4, 'point', wat(0.6, y + 0.8), N, null, { dust: false }); Impact.wall(9, 'disc', wat(-0.6, y - 0.4), N, null, { dust: false }); __run(0.1);
+      const ws = Impact.list.filter((q) => q.F); if (ws.length !== 3) bad.push(`three wall shapes left ${ws.length}`);
+      for (const q of ws) { if (Math.abs((xf ? q.x : q.z) - face) > 0.03) bad.push(`a wall mark ${((xf ? q.x : q.z) - face).toFixed(3)} m off its face`); if (q.F.k[0] < (xf ? b.z0 : b.x0) - 0.01 || q.F.k[1] > (xf ? b.z1 : b.x1) + 0.01 || q.F.k[2] < b.y0 - 0.01 || q.F.k[3] > b.y1 + 0.01) bad.push('a wall mark drawn past its face'); }
+      Impact.wall(4, 'point', wat(0, b.y1 + 4), N, null, { dust: false }); if (Impact.list.filter((q) => q.F).length !== 3) bad.push('a mark where no wall is');
+      FX.reset(); Impact.wall(200, 'disc', wat(0), N, null, { dust: false }); { const q = Impact.list[0]; if (!q || q.ext < (q.F.k[1] - q.F.k[0]) / 2) bad.push('the big crater was not wider than its face'); }
+      FX.reset(); P.yaw = Math.atan2(-Wf.nx, -Wf.nz); place(Wf.x + Wf.nx * 1.3, Wf.z + Wf.nz * 1.3, P.yaw); Cam.yaw = P.yaw + Math.PI; __run(0.3); Cam.yaw = P.yaw + Math.PI; P.startAttack('s1'); __run(0.4); const wcut = Impact.list.filter((q) => q.F && q.S === 1).length; if (wcut < 1) bad.push('a cut into the wall left no gash');
+      FX.reset(); Impact.wall(4, 'point', wat(-1.1, P.y + 0.5), N, null, { dust: false }); Impact.wall(4, 'point', wat(0.8), N, null, { dust: false }); Destruct.hit(...wat(0.8), 1.3, 8); __run(0.6);
+      const left = Impact.list.filter((q) => q.F); if (left.length !== 1 || Math.abs(left[0].y - (P.y + 0.5)) > 0.05) bad.push(`a carved block's mark: ${left.length} left of 2 (one should stay)`);
+      FX.reset(); const [mx, my, mz] = wat(-1.1, P.y + 0.5); Impact.onNet({ t: 'imp', place: Game.mode === 'campaign' ? Campaign.place : Game.mode, p: [4, 0, mx, my, mz, -Wf.nz, Wf.nx, 0.11, 0, 0, 2.2, 0, 0, 0, 1, Wf.nx, Wf.nz, 0] }); if (Impact.list.length !== 1 || !Impact.list[0].F || Impact.list[0].seed !== 2.2) bad.push("the partner's wall mark was not drawn");
+      Settings.v.scars = 0; FX.reset(); Impact.wall(10, 'disc', wat(0), N, null); if (Impact.list.length) bad.push('Scars at 0 still marked a wall'); Settings.v.scars = 1;
+      out.push(`walls: three shapes on the face, none in the air, a crater stops at the edges, a cut ${wcut} gash, a carved block's mark gone and the other kept, the partner's drawn`);
+    }
   } finally { Settings.v.scars = s0[0]; Settings.v.impactDust = s0[1]; FX.reset(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
 });

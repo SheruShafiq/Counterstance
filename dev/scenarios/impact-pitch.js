@@ -8,7 +8,7 @@
 const P = Player, PART = ARGS.part || 'today', out = { errs: [] }, mocks = [];
 // (the draw calls counted by hand: every visible mesh in the scene, its triangles times its instances; renderer.info resets before a read here)
 const info = () => { let calls = 0, tris = 0; R.scene.traverse((o) => { if (!o.visible || !o.isMesh || !o.geometry) return; const g = o.geometry, n = g.index ? g.index.count / 3 : (g.attributes.position ? g.attributes.position.count / 3 : 0), k = o.isInstancedMesh ? o.count : (g.instanceCount ?? 1); if (k <= 0) return; calls++; tris += n * k; });
-  return { calls, tris: Math.round(tris), quads: FX.add_.n + FX.norm_.n, shards: FX.list.filter((p) => p.shard).length, decals: Decals.list.length, marks: Destruct.marks.rows.length, chunks: Breakables.chunks.length, craters: Destruct.craters.length }; };
+  return { calls, tris: Math.round(tris), quads: FX.add_.n + FX.norm_.n, shards: FX.list.filter((p) => p.shard).length, decals: Decals.list.length, marks: Impact.list.length, chunks: Breakables.chunks.length, craters: Destruct.craters.length }; };
 const delta = (a, b) => { const d = {}; for (const k in b) d[k] = b[k] - a[k]; return d; };
 const fresh = (hero, x, z, yaw, station = 9) => {
   for (const m of mocks) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.material.dispose(); } mocks.length = 0;

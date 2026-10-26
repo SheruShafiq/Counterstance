@@ -76,7 +76,7 @@ const Breakables = {
     if(!TownStructure.active)for(const b of World.near(P.z)){
       if(b.off||(at?.scars?.has(b)))continue;const x=clamp(P.x,b.x0,b.x1),z=clamp(P.z,b.z0,b.z1);
       if(b.y1<P.y+.2||b.y0>P.y+2||!P.inSector({x,y:clamp(P.y,b.y0,b.y1),z,r:.1,h:1.5},range,half))continue;
-      if(at)(at.scars ||=new Set()).add(b);Destruct.marks.boxScar(b,P.x,P.y+1,P.z,1,power);
+      if(at)(at.scars ||=new Set()).add(b);Destruct.marks.cut(b,P,at,power);
     }
     for (const b of this.list) {
       if (!b.alive || (at && at.props && at.props.has(b))) continue;
@@ -132,7 +132,7 @@ const Breakables = {
     }
   },
   update(dt) {
-    TownStructure.tick(dt); Destruct.marks.update(dt);
+    TownStructure.tick(dt);
     if (!this.rubbleMesh || !this.chunks.length) return;
     // (by material since 2026-10-17, Q167, FB-939: metal skips, wood slides, stone grips; embodied.js MaterialMotion)
     if (MaterialMotion.update(this.chunks, dt) || this.dirty) this.sync();
@@ -256,7 +256,7 @@ const Destruct = {
     return true;
   },
   drop(b, c, x, y, z, blown) { // a block leaves the wall: its collision goes, it becomes rubble (blown out of the blast, or falling)
-    const D = b.dest; c.alive = false;
+    const D = b.dest; c.alive = false; c.box.off = true; // (off: a wall's scar on it goes too, Impact.update)
     const bi = World.boxes.indexOf(c.box); if (bi >= 0) World.boxes.splice(bi, 1);
     _bkM.makeScale(0, 0, 0); D.inst.setMatrixAt(c.idx, _bkM); D.inst.instanceMatrix.needsUpdate = true;
     const col = D.kind === 'plank' ? '#3a2a36' : '#2c2232';
@@ -300,66 +300,35 @@ Breakables.spawnChunk = function (x, y, z, vx, vy, vz, sx, sy, sz, col, rest = f
 };
 
 
-// CS-192: weapons leave the battlefield behind them. Scars belong to the surface, and go when it goes.
+// CS-192: weapons leave the battlefield behind them. Scars belong to the surface, and go when it goes. Since 2026-10-26 the mark is the
+// impact system's (Impact.wall, CS-239: the same gouge, lit rim, cooling edge and dust as the ground's); here a blow finds the face it met
 Destruct.marks = {
-  cap:240, rows:[], cursor:0, meshes:null, clock:0,
-  init() {
-    if(this.meshes)return;this.meshes=[];
-    for(let kind=0;kind<3;kind++) {
-      const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');let seed=820+kind;const rnd=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-      g.translate(64,64);
-      if(kind===1) {
-        g.fillStyle='#ccc4af';g.beginPath();g.moveTo(-59,3);g.lineTo(-14,-6);g.lineTo(48,-2);g.lineTo(61,0);g.lineTo(3,7);g.closePath();g.fill();
-        g.fillStyle='#100e12';g.beginPath();g.moveTo(-59,2);g.lineTo(-9,-3);g.lineTo(61,0);g.lineTo(4,4);g.closePath();g.fill();
-        g.strokeStyle='#433c38';g.lineWidth=1.5;for(let j=0;j<8;j++){const x=(rnd()-.5)*92;g.beginPath();g.moveTo(x,0);g.lineTo(x+5,(rnd()-.5)*34);g.stroke();}
-      } else {
-        const gr=g.createRadialGradient(0,0,3,0,0,kind===2?61:30);gr.addColorStop(0,'#09080b');gr.addColorStop(.32,'#1d1819');gr.addColorStop(.7,kind===2?'#423224bb':'#beb8a5ee');gr.addColorStop(1,'#75665100');g.fillStyle=gr;g.fillRect(-64,-64,128,128);
-        g.strokeStyle=kind===2?'#201813bb':'#262123';g.lineWidth=kind===2?2:1.5;
-        for(let j=0;j<11;j++){const a=rnd()*TAU,r=24+rnd()*34;g.beginPath();g.moveTo(Math.cos(a)*9,Math.sin(a)*9);g.lineTo(Math.cos(a+.14)*r*.6,Math.sin(a+.14)*r*.6);g.lineTo(Math.cos(a)*r,Math.sin(a)*r);g.stroke();}
-      }
-      const tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;
-      const mat=Lit.track(new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3,side:THREE.DoubleSide}),'color');
-      const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,this.cap);mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);mesh.frustumCulled=false;mesh.count=0;mesh.renderOrder=2;R.world.add(mesh);this.meshes.push(mesh);
-    }
+  clear() { Impact.clearWalls(); }, // (walls whole again: their scars gone)
+  // the face of a box nearest a point (the side the blow came from), as its outward normal, and the point on it
+  faceOf(b, x, y, z) {
+    const px = clamp(x, b.x0, b.x1), py = clamp(y, b.y0, b.y1), pz = clamp(z, b.z0, b.z1);
+    const f = [[Math.abs(px - b.x0), -1, 0, 0], [Math.abs(px - b.x1), 1, 0, 0], [Math.abs(py - b.y0), 0, -1, 0], [Math.abs(py - b.y1), 0, 1, 0], [Math.abs(pz - b.z0), 0, 0, -1], [Math.abs(pz - b.z1), 0, 0, 1]].sort((p, q) => p[0] - q[0])[0];
+    return { n: [f[1], f[2], f[3]], p: [f[1] ? (f[1] > 0 ? b.x1 : b.x0) : px, py, f[3] ? (f[3] > 0 ? b.z1 : b.z0) : pz] };
   },
-  clear() {this.rows.length=0;this.cursor=0;this.clock=0;if(this.meshes)for(const m of this.meshes)m.count=0;},
-  add(x,y,z,nx,ny,nz,w,h,kind=0,owner=null,angle=0,heat=.2,send=false) {
-    if(!(Settings.get('decals')>0)||![x,y,z,w,h].every(Number.isFinite))return;
-    this.init();
-    // Repeated rounds deepen one scar, rather than filling the pool at the same pixel.
-    const old=this.rows.find(q=>q.owner===owner&&q.kind===kind&&Math.hypot(q.x-x,q.y-y,q.z-z)<.14);
-    if(old){old.hot=Math.max(old.hot,heat);old.age=0;return;}
-    _bkP.set(nx,ny,nz).normalize();_bkQ.setFromUnitVectors(_markZ,_bkP);_markQ.setFromAxisAngle(_markZ,angle);_bkQ.multiply(_markQ);
-    const q={x:x+nx*.016,y:y+ny*.016,z:z+nz*.016,nx,ny,nz,w,h,kind,owner,q:_bkQ.clone(),hot:heat,age:0};
-    if(this.rows.length<this.cap)this.rows.push(q);else{this.rows[this.cursor]=q;this.cursor=(this.cursor+1)%this.cap;}
-    if(send&&Net.connected)Net.send('ev',{t:'scar',p:[x,y,z,nx,ny,nz,w,h,kind,angle,heat],place:Game.mode==='campaign'?Campaign.place:Game.mode});
+  // a cut that met a wall: the gash where the blade crossed the face toward the hero, laid along the blade's own way (an overhead cut's
+  // runs down the wall, a side cut's level); a thrust or a boot, its pock
+  cut(b, P, at, power) {
+    const def = at && at.def, t = P.J && P.J.tip, tp = P.tipPrev, F = this.faceOf(b, P.x, P.y + 1, P.z); if (F.n[1]) return;
+    const q = t ? [t.x, t.y, t.z] : [P.x, P.y + 1, P.z], pt = [F.n[0] ? F.p[0] : clamp(q[0], b.x0, b.x1), clamp(q[1], b.y0, b.y1), F.n[2] ? F.p[2] : clamp(q[2], b.z0, b.z1)];
+    { const ex = pt[0] - P.x, ey = pt[1] - P.y - 1.1, ez = pt[2] - P.z, d = Math.hypot(ex, ey, ez) || 1, h = World.raycast(P.x, P.y + 1.1, P.z, ex / d, ey / d, ez / d, d + 0.3); if (!h || h.box !== b) return; } // (a face the blade could reach: not one behind another box)
+    Impact.wall(1.6 * power * power, def && (def.blunt || def.cut === 2) ? 'point' : 'line', pt, F.n, t && tp ? [t.x - tp[0], t.y - tp[1], t.z - tp[2]] : null);
   },
-  boxScar(b,x,y,z,kind=0,power=1) {
-    const n=b.town||{b,x:(b.x0+b.x1)/2,y:(b.y0+b.y1)/2,z:(b.z0+b.z1)/2,w:b.x1-b.x0,h:b.y1-b.y0,d:b.z1-b.z0,solid:true,alive:!b.off,owner:b};this.surface(n,x,y,z,kind,power);
+  boxScar(b, x, y, z, kind = 0, power = 1) {
+    const n = b.town || { b, solid: true, alive: !b.off }; this.surface(n, x, y, z, kind, power);
   },
-  wallShot(x,y,z,size) {
-    for(const b of World.near(z))if(!b.off&&x>=b.x0-.06&&x<=b.x1+.06&&z>=b.z0-.06&&z<=b.z1+.06&&y>=b.y0-.06&&y<=b.y1+.06){this.boxScar(b,x,y,z,0,Math.max(.1,(size-.22)/.13));return true;}return false;
+  // a round that stopped in a wall: its pock (a blast's pellets each their own: the scatter)
+  wallShot(x, y, z, size) {
+    for (const b of World.near(z)) if (!b.off && x >= b.x0 - .06 && x <= b.x1 + .06 && z >= b.z0 - .06 && z <= b.z1 + .06 && y >= b.y0 - .06 && y <= b.y1 + .06) { this.boxScar(b, x, y, z, 0, Math.max(.1, (size - .22) / .13)); return true; }
+    return false;
   },
-  surface(n,x,y,z,kind=0,power=1) {
-    if(!n.alive||!n.solid)return;
-    const b=n.b,px=clamp(x,b.x0,b.x1),py=clamp(y,b.y0,b.y1),pz=clamp(z,b.z0,b.z1);
-    const faces=[[Math.abs(px-b.x0),-1,0,0],[Math.abs(px-b.x1),1,0,0],[Math.abs(py-b.y0),0,-1,0],[Math.abs(py-b.y1),0,1,0],[Math.abs(pz-b.z0),0,0,-1],[Math.abs(pz-b.z1),0,0,1]].sort((a,b)=>a[0]-b[0]);
-    const [,nx,ny,nz]=faces[0],wide=ny?n.w:nx?n.d:n.w,tall=ny?n.d:n.h,w=Math.min(wide*.85,kind===1?1.1+power*.25:.22+power*.13),h=Math.min(tall*.8,kind===1?.38:.22+power*.13);
-    if(w<.07||h<.07)return;
-    const cx=nx?px:clamp(px,n.x-n.w/2+w/2,n.x+n.w/2-w/2),cy=ny?py:clamp(py,n.y-n.h/2+h/2,n.y+n.h/2-h/2),cz=nz?pz:clamp(pz,n.z-n.d/2+(ny?h:w)/2,n.z+n.d/2-(ny?h:w)/2);
-    this.add(cx,cy,cz,nx,ny,nz,w,h,kind,n.owner||n,kind===1?.22:0,kind===2?.5:.15,!TownStructure.active);
-  },
-  trail(x1,z1,x2,z2,y,width,send=false) {
-    const L=Math.hypot(x2-x1,z2-z1),N=Math.min(64,Math.max(1,Math.ceil(L/3))),angle=-Math.atan2(z2-z1,x2-x1);
-    for(let i=0;i<N;i++){const t=(i+.5)/N,x=lerp(x1,x2,t),z=lerp(z1,z2,t),gy=World.groundAt(x,z,y+1);if(!Number.isFinite(gy))continue;const box=World.boxUnder(x,z,gy+.05);this.add(x,gy,z,0,1,0,L/N*1.15,Math.max(.15,width*2),2,box?.town||box||null,angle,.65,send);}
-  },
-  update(dt) {
-    if(!this.meshes)return;this.clock+=dt;if(this.clock<1/30)return;const elapsed=this.clock;this.clock=0;
-    const counts=[0,0,0],enabled=Settings.get('decals')>0;
-    for(let i=this.rows.length-1;i>=0;i--){const q=this.rows[i];q.age+=elapsed;if(q.age>900||(q.owner&&(q.owner.alive===false||q.owner.off||q.owner.b?.off))){this.rows.splice(i,1);continue;}q.hot=Math.max(0,q.hot-elapsed*.8);if(!enabled)continue;
-      const m=this.meshes[q.kind],slot=counts[q.kind]++;_bkP.set(q.x,q.y,q.z);_bkS.set(q.w,q.h,1);_bkM.compose(_bkP,q.q,_bkS);m.setMatrixAt(slot,_bkM);_markColor.setRGB(1+q.hot*1.8,1+q.hot*.4,1);m.setColorAt(slot,_markColor);
-    }
-    this.cursor%=Math.max(1,this.rows.length);for(let i=0;i<3;i++){const m=this.meshes[i];m.count=counts[i];m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;}
+  // kind: 0 a round's pock, 1 a cut's gash, 2 a crater (the town's damage, felt on both screens: their own, never sent)
+  surface(n, x, y, z, kind = 0, power = 1) {
+    if (!n.alive || !n.solid) return; const F = this.faceOf(n.b, x, y, z); if (F.n[1]) return; // (a top is the ground: its marks are Impact.hit's)
+    Impact.wall(kind === 1 ? 1.6 * power * power : kind === 2 ? 6 * power : 0.8 + 5.2 * Math.min(1, power), ['point', 'line', 'disc'][clamp(Math.round(kind), 0, 2)], F.p, F.n, null, { remote: TownStructure.active });
   },
 };
-const _markZ=new THREE.Vector3(0,0,1),_markQ=new THREE.Quaternion(),_markColor=new THREE.Color();
