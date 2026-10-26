@@ -483,6 +483,7 @@ The charged attack *is* the heavy attack (pillar 10), and every face button and 
   - **Every other kill is unchanged,** Counters and the Star included ("no mercy if they get hit by the star").
   - In the Playground, the Tab menu's **Alien** toggle (beside Elite) summons aliens.
 - **2026-10-01:** the mercy body falls to its side (it tipped back toward you and sank through the roof: "turned 180 degrees, clipped through the ground and disappeared"), rests on the roof, and goes as rising motes after ~5 s; its hat and accessories dim with it. Blood is red, the aliens' too ("keep the blood red not green"). New sounds for both kills (`mercyCut`, `mercyRelease`, `mercyFall`, `brutalTear`).
+- **Blood, and the hacked (HQ's decision, 2026-10-26, FB-1063):** the hacked stay spared gore. The taken are the townspeople, the neighbours, the customers of Chapter 5; sparing them gore is what keeps the killing a tragedy instead of a sport, and FB-852's examination ("the absolute carnage ... should be default for all kills") is the user's to finish. So the blood (the impact system's stain kind, Impact.blood) falls where the brutal kill puts it and where the story calls it (the club's body on the counter and its flickers); a hacked body's halves bleed nowhere by default.
 - Opened enemies can be finished with a contextual finisher.
 - Finishers **never lock you in:** you can cancel out at any moment, which leaves the enemy alive at 1 HP if you cancelled at the last second.
 - You can be hit during a finisher.
