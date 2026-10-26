@@ -53,7 +53,8 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
   deployment check on `check` holds every deploy, so that check stays off. safe-commit's local check covers every push meanwhile.
   **The workflow is disabled since 2026-10-25 23:00** (`gh workflow disable check.yml`): every push had sent the user a failure
   mail ("at least a 100 emails"). When billing is cleared: `gh workflow enable check.yml`, then re-run the latest and confirm green.
-- **Codex's next paste** (below, "Pastes for Codex"): the open hand built in for production, the bodies' round 2.
+- **Codex's next pastes** (below, "Pastes for Codex"): the open hand built in for production, the bodies' round 2, the white shading landed.
+- **The club's song** (CS-035): the music in the club is the user's; none is in the repo. Is the Street Fighter recording (FB-1038) it?
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
 
@@ -100,18 +101,26 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    views beside the sheet scaled to one height, and the play camera at 2 m with the suit on, both heroes, Clyde's hair on; the sheets'
    paths in the commit message; HQ gates by eye. B stays a localhost Try row, A the default, until it passes; the head, hip and feet
    anchors as now. safe-commit --check --push, your files only; the shared docs from origin/main plus your lines."
+3. **The white shading, landed**: "Read AGENTS.md. Your Alien X white shading (js/dress.js, Try → Both heroes → White shading: B) passed
+   HQ's gate at 0.7 m on both heads (docs/FEEDBACK.md FB-1054). Land it as it is, localhost, with one more sheet in the commit: a fight
+   from the play camera at 2 to 10 m in the dark, A beside B, both heroes, three frames of real play (the line of action must read with
+   the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
+   files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-26, 19:10)
+## Where it stands (2026-10-26, 20:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
-  (BOARD §4). The impact system is in production (603ef26f, FB-1051); the same session is on the walls (CS-239's last Done-when).
+  (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053, passed); the same session
+  takes the oath in play next (the story's Chapter 3 and 7 mechanic, co-op first, localhost), then CS-239's hit table.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. The same thread is on CS-026 (the
   diegetic story HUD) now, the club chapter (CS-035) after it. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
-  the round-2 paste is above; the Alien X shading still to come.
-- **Next:** for Claude Work, after CS-026: the club chapter (CS-035), unlock gating (CS-032), the NPC lines (CS-031); on this account the
-  walls (CS-239), then the club's music (a sketch first, docs/guide/music.md) and the safe-commit guard against stale shared-doc copies.
+  the round-2 paste is above; the Alien X white shading is on disk uncommitted (js/dress.js, 17:56) and passes HQ's 0.7 m pre-gate
+  (FB-1054): its paste below lands it with the play-camera sheet that decides the default.
+- **Next:** for Claude Work, after CS-026: the club chapter (CS-035), unlock gating (CS-032), the NPC lines (CS-031). The club's music is
+  the user's song (docs/guide/cinematics.md: ours under their song failed twice) and none is in the repo: ask when they look in (the
+  Street Fighter recording, FB-1038, may be the idea). The safe-commit guard against stale shared-doc copies landed (805f2507).
 - 2026-10-26, the user: the realistic orbit approved for the live site (FB-1047, 6ce2f6b6); CS-202 closed.
 - 2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on disk were replaced by a day-old copy; restored from origin/main at
   18:20, no line lost (docs/guide/lessons.md).
