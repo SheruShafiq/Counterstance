@@ -53,9 +53,11 @@ const HITS = {
     slam: { light: null, freeze: null, camera: { trauma: (k) => 0.3 + k * 0.2, down: (k) => 1 + k }, sound: { slam: 'slamAttack', column: 'plummetLand', crater: 'dragLand' }, duck: 'counter', haptic: null, debris: 'Breakables.blast, Destruct.hit (and a crater: the column\'s, the crater\'s)', mark: (k, style) => ({ E: style === 'column' ? 12 + 3 * k : style === 'crater' ? 20 * k : 3 * k * k, shape: 'disc' }) },
   },
 };
-// Vee's rush and a hit (GDD 1.3, the question CS-239 carried; HQ's decision, 2026-10-26, "impact over simulation, rule 7; just another
-// parry"): a hit that lands breaks her rush; a parry keeps it. (veemove.js / movement.js read this when a rush would end.)
-const RUSH = { endsOn: { hurt: true, land: true, parry: false } };
+// Vee's rush and a hit (GDD 1.3, the question CS-239 carried; HQ's decision, 2026-10-26): a parry keeps her rush ("the world came at you,
+// you did not stop; just another parry"; impact over simulation, rule 7); a blow that lands on her ends it, as before; an attack press still
+// ends it, landed or not ("you chose to stop and cut; and a whiff that keeps the rush would need the lunge to blend back into the rush, a new
+// look on the one move the user's eye is sharpest on"). Player.tryParry reads it.
+const RUSH = { endsOn: { hurt: true, attack: true, parry: false } };
 const Hit = {
   // a column's value for this hit: a number, or the row's function of the hit
   v(x, ...a) { return typeof x === 'function' ? x(...a) : x; },
