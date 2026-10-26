@@ -111,4 +111,6 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   so a stale copy misleads every session that starts, and a commit of one drops the user's words. HQ found it by comparing the ledger's
   highest id against origin/main's and restored all three with `git show origin/main:<path> > <path>` (no line was lost: the copies
   carried nothing new). The rule: a shared doc is never written from an earlier read; before naming one in safe-commit,
-  `git diff origin/main --stat -- <path>`: a shared doc that loses lines against main is a stale copy, not a cleanup.
+  `git diff origin/main --stat -- <path>`: a shared doc that loses lines against main is a stale copy, not a cleanup. Since 2026-10-26 (evening) safe-commit
+  refuses such a copy itself (the ledger's rows, the board's DONE and REJECTED rows, three TO TEST sections at once); a cleanup on
+  purpose passes `--allow-drop <path>`.

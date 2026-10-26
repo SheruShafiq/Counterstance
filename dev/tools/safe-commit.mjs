@@ -1,5 +1,6 @@
 // Dev-only: commit only your files, in a checkout other sessions share, without sweeping theirs in or reverting theirs.
 //   node dev/tools/safe-commit.mjs --msg <file> [--check] [--push] <path> ... [<path>=<file> ...]
+//   [--allow-drop <path>]: a shared doc may lose rows or sections on purpose (see KEYS below)
 //   <path>=<file> commits <file>'s content as <path>: for a shared doc another session has uncommitted lines in, make <file> from HEAD's
 //   version plus only your lines (and put your lines in the working copy too), so theirs stay theirs (2026-10-14)
 // Every Claude session on this Mac works in the same checkout and so shares .git/index (memory: "commit through a private index").
@@ -25,8 +26,9 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2), flag = (k) => argv.includes(k), opt = (k) => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
-const msg = opt('--msg'), skip = new Set([msg, '--msg', '--check', '--push']);
-const blobs = argv.filter((a) => !skip.has(a) && a.includes('=')).map((a) => a.split('=')), files = argv.filter((a) => !skip.has(a) && !a.includes('=')).concat(blobs.map((b) => b[0]));
+const msg = opt('--msg'), skip = new Set([msg, '--msg', '--check', '--push']), allow = new Set(argv.flatMap((a, i) => a === '--allow-drop' ? [argv[i + 1]] : []));
+const args = argv.filter((a, i) => a !== '--allow-drop' && argv[i - 1] !== '--allow-drop');
+const blobs = args.filter((a) => !skip.has(a) && a.includes('=')).map((a) => a.split('=')), files = args.filter((a) => !skip.has(a) && !a.includes('=')).concat(blobs.map((b) => b[0]));
 if (!msg || !files.length) { console.error('usage: node dev/tools/safe-commit.mjs --msg <file> [--check] [--push] <path> ...'); process.exit(2); }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-commit-')), idx = path.join(tmp, 'index');
 // (gone on every way out, not only on success: each refused or failed run used to leave its copy of the tree behind, 3.1 GB apiece
@@ -43,6 +45,13 @@ resync();
 // a conflict resync wrote into a file (its three-way merge of origin's changes, 2026-10-16) is never committed with the markers in it
 const marked = files.filter((f) => { const p = path.join(ROOT, f); try { return fs.statSync(p).isFile() && /^(<{7}|>{7}) /m.test(fs.readFileSync(p, 'utf8')); } catch (e) { return false; } });
 if (marked.length) { console.error(`conflict markers (<<<<<<< / >>>>>>>) still in: ${marked.join(', ')}: resolve them, nothing committed`); process.exit(1); }
+// A shared doc that goes backwards is a stale copy, never a cleanup (2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on
+// disk went back a day in one write with fresh mtimes; HQ caught it by comparing the ledger's ids against origin/main, docs/guide/lessons.md).
+// What never shrinks: the ledger's FB rows, the board's DONE and REJECTED rows (history); TO TEST sheds a section or two when something is
+// tested, never eight. A cleanup on purpose: --allow-drop <path>.
+const KEYS = { 'docs/FEEDBACK.md': (t) => t.match(/^\| FB-\d+ \|/gm) || [],
+  'BOARD.md': (t) => { const i = t.search(/^## \d+\. DONE/m); return i < 0 ? [] : t.slice(i).split('\n').filter((l) => /^\| [^-| ]/.test(l) && !/^\| (Area|What|#) /.test(l)); },
+  'docs/TO_TEST.md': (t) => t.match(/^## .+$/gm) || [] }, LIMIT = { 'docs/TO_TEST.md': 2 };
 let checked = false;
 
 for (let round = 0; round < 5; round++) {
@@ -54,6 +63,11 @@ for (let round = 0; round < 5; round++) {
     const at = +git(['log', '-1', '--format=%ct', '--', f]) || 0, mt = Math.floor(fs.statSync(path.resolve(src)).mtimeMs / 1000);
     if (at && mt < at) { console.error(`${f}=${src} is older than ${git(['log', '-1', '--format=%h', '--', f])}, which changed ${f} after your copy was written: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
     const h = execFileSync('git', ['hash-object', '-w', path.resolve(src)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]);
+  }
+  for (const f of files) { if (!KEYS[f] || allow.has(f)) continue;
+    let cur = ''; try { cur = G(['show', `:${f}`]); } catch (e) { cur = ''; }
+    const was = KEYS[f](git(['show', `HEAD:${f}`])), now = new Set(KEYS[f](cur)), lost = was.filter((k) => !now.has(k));
+    if (lost.length > (LIMIT[f] || 0)) { console.error(`${f} loses ${lost.length} ${f === 'docs/TO_TEST.md' ? 'sections' : 'rows'} that HEAD has (${lost.slice(0, 3).map((k) => k.slice(0, 70)).join(' · ')}${lost.length > 3 ? ' ...' : ''}): a stale copy, not a cleanup; build it from git show origin/main:${f} plus your lines (a cleanup on purpose: --allow-drop ${f}); nothing committed`); process.exit(1); }
   }
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check') && !checked) {

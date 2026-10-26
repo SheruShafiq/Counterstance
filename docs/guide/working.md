@@ -131,4 +131,7 @@ where we are, what they can try, what you need from them.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
 - **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
 - **Pushing:** only through `node dev/tools/safe-commit.mjs`, which resyncs first and keeps the paths you name (AGENTS §4.7; the git door blocks the rest). A bare `resync.mjs` restores any committed file missing on disk, so it undoes a deletion you haven't committed yet. Never `git add -A`, never force-push `main`.
+- **A shared doc never goes backwards:** safe-commit refuses a copy of `docs/FEEDBACK.md` that loses a row HEAD has, of `BOARD.md`
+  that loses a DONE or REJECTED row, or of `docs/TO_TEST.md` that loses three sections at once (2026-10-26: three docs on disk went back a
+  day in one write). Build the copy from `git show origin/main:<path>` plus your lines; a cleanup on purpose passes `--allow-drop <path>`.
 - **Worktrees and machines:** don't leave uncommitted work behind, and don't park it on a branch: commit it to `main` behind a flag, or discard it and say so. (2026-10-05: `pose-polish` and `heroes-models-pass`, both "saved before a machine reset" on 10-04, sat unmerged; the user found Clyde's new hair missing from the game.)
