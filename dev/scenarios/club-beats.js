@@ -16,6 +16,15 @@ if (ARGS.time) {
   Player.z = 8; __run(0.5); if (ARGS.beat === 'wrong') { Club.turn(S); S.cupT = 99; for (let i = 0; i < 14; i++) Club.taken(S); __run(0.3); } for (let r = 0; r < 6; r++) for (const k of ['crowd', 'empty']) { const vis = k === 'crowd'; for (const w of S.near) w.fig.setVisible(vis); for (const m of S.mesh) m.visible = vis; __run(0.1); const t0 = performance.now(); __run(0.33); gl.finish(); ms[k].push((performance.now() - t0) / 20); }
   return { crowd: med(ms.crowd), empty: med(ms.empty), all: ms, info, px: R.renderer.domElement.width + 'x' + R.renderer.domElement.height };
 }
+if (ARGS.beat === 'midnight') { // beat 3: 00:17 (from the bar, the motor back on)
+  hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false);
+  Club.scene.danceT = 19; until(() => Club.scene.phase === 'wrong', 5); Club.scene.cupT = 99; Club.scene.swung = true;
+  hold('KeyW', true); until(() => Club.atBar(), 8); hold('KeyW', false); __run(0.4); hold('KeyF', true); __run(0.5); hold('KeyF', false); __run(1); info.ready = [Club.scene.ready, Campaign.clockText()]; await shot('bar_wait');
+  until(() => Club.scene.mid, 14); info.midAt = Campaign.clockText(); __run(0.35); await shot('body_falls'); __run(0.5); await shot('body_landed'); __run(0.45); await shot('body_slip'); info.slip = !!Club.scene.slip; __run(0.6); await shot('dark');
+  until(() => Club.scene.flickT > 0, 3); await shot('flicker'); const hp0 = Player.hp; __run(2.5); info.dark = { hits: hp0 - Player.hp }; until(() => Campaign.stage === 2, 5); __run(1.2); await shot('after');
+  info.after = { stage: Campaign.stage, clock: Campaign.clockText(), enemies: Enemies.list.filter((e) => e.alive).length };
+  await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };
+}
 if (ARGS.beat === 'wrong') { // beat 2: something is wrong; --arg miss=1 lets the swing land
   hold('KeyW', true); until(() => Club.onFloor() && Player.z < 6, 8); hold('KeyW', false); hold('KeyF', true); __run(0.5); hold('KeyF', false);
   until(() => Club.scene.phase === 'wrong', 30); Club.scene.cupT = 99; __run(3.5); await shot('wrong_eyes'); { const w = Club.scene.near.find((q) => q.blue); if (w) { const c = w.J.head.clone(); info.takenEye = { glow: !!w.glow, gv: w.glow && w.glow.visible, gp: w.glow && w.glow.position.toArray().map((v) => +v.toFixed(2)), head: c.toArray().map((v) => +v.toFixed(2)) }; await close('taken_close', c, w.yaw, 1.4, 0); } }

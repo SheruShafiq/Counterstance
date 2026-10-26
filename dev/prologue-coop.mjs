@@ -106,6 +106,12 @@ try {
   await at(H, -1, -22); await at(G, 1, -22); await step(3, 0.25); for (const h of [H, G]) { await h.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await h.page.evaluate(() => hold('KeyF', false)); await step(2, 0.25); }
   const on = [await H.page.evaluate(() => [Club.motorOff, Club.partnerOff, Campaign.objective()]), await G.page.evaluate(() => [Club.motorOff, Club.partnerOff, Campaign.objective()])];
   assert(ph.every((p) => p === 'wrong') && sw.every(Boolean) && on.every((o) => !o[0] && !o[1] && o[2] === 'Stay by the bar.'), `something is wrong on both (${ph}), a swing on each machine (${sw}), the motors back on at the bar (${JSON.stringify(on)})`);
+  // 00:17 (beat 3): the host's clock reaches it, the body and the dark on both, then the wave on both
+  for (let g = 0; g < 40 && !(await G.page.evaluate(() => Club.scene && Club.scene.mid)); g++) await step(2, 0.25);
+  const mid = [await H.page.evaluate(() => !!(Club.scene && Club.scene.mid)), await G.page.evaluate(() => !!(Club.scene && Club.scene.mid))];
+  for (let g = 0; g < 40 && (await G.page.evaluate(() => Campaign.stage)) !== 2; g++) await step(2, 0.25);
+  const st = [await H.page.evaluate(() => [Campaign.stage, Campaign.clockText()]), await G.page.evaluate(() => [Campaign.stage, Campaign.clockText()])];
+  assert(mid.every(Boolean) && st.every((x) => x[0] === 2 && x[1] === '00:17'), `00:17 on both (${mid}), then the wave on both (${JSON.stringify(st)})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));

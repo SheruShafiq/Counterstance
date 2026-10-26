@@ -61,6 +61,7 @@ const Club = {
   // They head to the bar and put their suits back on and their motor functions back under their own control"). It comes ~18 s into your
   // dance, or ~45 s after you came in if you never dance (never forced, never waiting on you); the bar is where the motor comes back on
   wrong(S, dt) {
+    if (S.mid) { this.midnightTick(S, dt); return; }
     if (S.phase === 'dance') { S.danceT = this.motorOff ? (S.danceT || 0) + dt : S.danceT || 0; if (!Net.guest_ && (S.danceT > 18 || S.t > 45)) this.turn(S); return; }
     if (S.phase !== 'wrong') return; S.wt = (S.wt || 0) + dt;
     // the screams, closer together as it goes; one more blue pair of eyes every couple of seconds, near and far
@@ -96,11 +97,49 @@ const Club = {
     if (s.t > 1.4) { w.act = (e, out) => this.dance(e, out); w.lookAt = null; S.sw = null; }
   },
   atBar() { return Math.abs(Player.x) < 9.5 && Player.z < -17 && Player.z > -27; },
-  barReady(S) { S.ready = true; },
+  barReady(S) { if (!S.ready) { S.ready = true; if (!Net.guest_) Campaign.clock = Math.max(Campaign.clock, 87410); } if (!S.mid && !Net.guest_ && Campaign.clock >= 87420) this.midnight(S); }, // (the motor back on: ten seconds to 00:17, nothing to press)
+  // ── beat 3, 00:17 (Storyboard, "The Attack": "The clock behind the bar turns to 00:17. A body lands on the table in front of them, split in
+  // half ... The music turns into a horror track, keeping the same chorus. Screams fill the room, and all the lights go out. In the dark,
+  // faint hits from nowhere. The lights flicker"). The body is a real one, cut by a blade above the counter, so it falls in the game's own
+  // halves (enemies.js); the loudest beats, the landing and the lights going, are where the picture cuts (club_bodyland, club_horror)
+  midnight(S) { if (S.mid) return; S.mid = true; S.mt = 0; S.phase = 'horror'; if (Net.host_) Net.send('ev', { t: 'pro', k: 'club', mid: 1 });
+    if (!Net.guest_) { const P = Player, x = clamp(P.x + 1.4, -8, 8), z = -28, e = Enemies.spawn('dancer', x, z, { spawn: 'walk', leash: World.area }); if (e) { e.y = 3.2; e.vy = 0; e.onGround = false; S.bodyE = e; S.body = { x, z }; } } // (on the counter, a step to your side: the camera sees it past your back, HQ's gate)
+    Dialogue.asides.length = 0; }, // (beat 2's last words cleared: the room is past talking)
+  // the blood the storyboard wants ("Blood everywhere"): one call, the impact system's stain kind when it lands (HQ: dark red marks that
+  // never cool, after the solo partner); until then nothing
+  blood(at, dir, E) { if (typeof Impact !== 'undefined' && Impact.blood) Impact.blood(at, dir, E); },
+  // the half that slides off the counter: past its front edge it leaves the cut's own fall (which keeps both halves at the counter's
+  // height) and drops to the floor here, the same transform and clipping as enemies.js gives it; it goes back to the cut once it lies still
+  slip(S, dt) {
+    const c = S.cut; if (!c) return; const EDGE = -27.2;
+    if (!S.slip && c.halves[1] && c.t > c.hold && c.halves[1].pivot.z + c.halves[1].off.z > EDGE) { S.slip = { h: c.halves.splice(1, 1)[0], t: 0 }; }
+    const sl = S.slip; if (!sl || sl.done) return; const h = sl.h; sl.t += dt;
+    h.v.y -= 22 * dt; h.off.addScaledVector(h.v, dt); if (h.pivot.y + h.off.y < 0.3) { h.off.y = 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5); }
+    h.rot.premultiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(h.w.x * dt, h.w.y * dt, h.w.z * dt)));
+    const m = new THREE.Matrix4().makeTranslation(h.pivot.x + h.off.x, h.pivot.y + h.off.y, h.pivot.z + h.off.z).multiply(new THREE.Matrix4().makeRotationFromQuaternion(h.rot)).multiply(new THREE.Matrix4().makeTranslation(-h.pivot.x, -h.pivot.y, -h.pivot.z));
+    h.grp.matrixAutoUpdate = false; h.grp.matrix.copy(m); h.grp.matrixWorldNeedsUpdate = true; for (let k = 0; k < h.locals.length; k++) { const wp = h.locals[k].clone().applyMatrix4(m); for (const mt of h.mats) mt.clippingPlanes[k].copy(wp); }
+    if (sl.t > 2.5 && c.t > c.hold + 3.1) { sl.done = true; c.halves.push(h); } // (back only once the cut has settled: before, its fall would lift the half back to the counter)
+  },
+  midnightTick(S, dt) {
+    S.mt += dt; const t = S.mt, P = Player;
+    if (S.bodyE && t > 0.12) { const e = S.bodyE; S.bodyE = null; if (e.alive) { e.y = Math.max(e.y, 2.6); e.takeHit({ dmg: 9999, dir: [0, 1], power: 2, kind: 'slash' }); if (e.numT) { const i = HUD.texts.indexOf(e.numT); if (i >= 0) HUD.texts.splice(i, 1); } const c = Enemies.corpses[Enemies.corpses.length - 1]; // (no damage number over a body nobody hit)
+      if (c && c.halves && c.halves.length > 1) { S.cut = c; c.halves[0].v.set(crand(-0.3, 0.3), 0, -0.4); c.halves[1].v.set(crand(-0.4, 0.4), 0.6, 2.3); } } } // (one half thrown toward you: it slides off the counter's front)
+    this.slip(S, dt); // (cut once its body is a body: a few frames solved above the counter, so the halves fall from there)
+    if (!S.landed && t > 0.55) { S.landed = true; Sound.say('club_bodyland', { pan: 0 }); if (S.body) { TownStructure.hit(S.body.x, 2.2, S.body.z, 1.0, 1.0); this.blood([S.body.x, 1.72, S.body.z], [0, -1, 0], 3); this.blood([S.body.x, 0.02, S.body.z + 1.1], [0, -1, 0], 2); } // (the bottles and lamps swept off; the blood: impact.js's stain kind, to come)
+      Cam.addTrauma && Cam.addTrauma(0.35); if (S.body) for (let i = 0; i < 18; i++) FX.dust(S.body.x + crand(-0.6, 0.6), 0.9, S.body.z + crand(-0.4, 0.4), 1, { speed: 2.5, up: 1.5, color: '#7a1010' }); } // (the landing: the picture's first cut)
+    if (!S.dark && t > 1.45) { S.dark = true; Sound.say('club_horror'); FX.blackout(4.6); for (let i = 0; i < 4; i++) Sound.say('club_scream', { pan: crand(-1, 1), k: 1 }); } // (the lights go: the second cut, the song's horror phase)
+    if (S.dark && t < 5.9) { FX.dark = Math.max(FX.dark, 6.0 - t); // (held dark; the flickers lift it for a blink)
+      for (const f of [2.6, 3.7, 4.6]) if (t > f && t - dt <= f) { FX.dark = 0; S.flickT = 0.16; for (let i = 0; i < 3; i++) this.blood([P.x + crand(-4, 4), 0.02, P.z + crand(-4, 4)], [0, -1, 0], 1.5); } // (each flicker reveals more of it)
+      if (S.flickT > 0) { S.flickT -= dt; FX.dark = 0; }
+      S.hitT = (S.hitT ?? 1.6) - dt; if (S.hitT <= 0 && P.state !== 'dead') { S.hitT = 0.6 + crand(0, 0.5); const a = crand(0, TAU); Sound.say('hit', { pan: Math.sin(a), soft: true }); Cam.addTrauma && Cam.addTrauma(0.12); P.hp = Math.max(P.hp - 2, 20); FX.dust(P.x + Math.sin(a) * 0.4, 1.2, P.z + Math.cos(a) * 0.4, 1, { speed: 1, color: '#c8c0c0' }); } } // (faint hits from nowhere)
+    for (const w of S.near) { if (t > 0.9) { const dx = w.x - P.x || 0.1, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1; w.act = null; w.step(dt, dx / d * 4.5, dz / d * 4.5, 6); if (t > 3) w.fig.setVisible(false); } } // (the crowd runs into the dark)
+    if (t > 1) for (const m of S.mesh) m.visible = false;
+    if (t > 6.1 && !S.waved && !Net.guest_) { S.waved = true; Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.stage = 2; Campaign.wave(2); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } // (until beat 4: the separation)
+  },
   onFloor() { return Math.abs(Player.x) < 9.5 && Player.z > -19 && Player.z < 13 && Player.y < 1; },
   // the dance floor: HOLD F · MOTOR OFF (the implant lets go of your body), then the cups now and then, for the one parry
   floor(S, dt) {
-    if (!this.motorOff && !Dialogue.offers.some((o) => o.id === 'motor')) Dialogue.offer({ id: 'motor', local: true, label: 'MOTOR OFF', near: () => this.onFloor() && !this.motorOff && Campaign.stage === 0, enter: () => this.release() });
+    if (!this.motorOff && !Dialogue.offers.some((o) => o.id === 'motor')) Dialogue.offer({ id: 'motor', local: true, label: 'MOTOR OFF', near: () => this.onFloor() && !this.motorOff && Campaign.stage === 0 && this.scene && this.scene.phase === 'dance', enter: () => this.release() });
     if (!this.motorOff) return;
     S.cupT -= dt; if (S.cupT <= 0 && this.onFloor()) { S.cupT = 5 + crand(0, 4); this.cup(S); }
   },
@@ -118,11 +157,11 @@ const Club = {
 Club.away = function (e) { return !!this.scene && (e === Player ? this.motorOff : e === Partner && this.partnerOff) && !Enemies.list.some((q) => q.alive) && e.state !== 'attack'; };
 { const u0 = VeeMove.update; VeeMove.update = function (P, dt) { const r = u0.call(this, P, dt); if (Club.away(P) && P.vGrip) { const m = this.st(P); if (P.vGrip === VG.SHEATH) { if (m.tr && m.tr.to !== VG.SHEATH) m.tr = null; } else if (!m.tr || m.tr.to !== VG.SHEATH) this.grip(P, VG.SHEATH, 'sheathe'); } return r; }; }
 { const r0 = R.render; R.render = function () { for (const e of [Player, Partner]) if (e && e.fig && e.fig.guns && Club.away(e)) for (const k in e.fig.guns) e.fig.guns[k].visible = false; return r0.apply(this, arguments); }; }
-{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'club') { if (m.ph) { if (Club.scene && Club.scene.phase === 'dance') Club.turn(Club.scene); } else Club.partnerOff = !!m.off; return; } return n0.call(this, m); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'club') { if (m.mid) { if (Club.scene) Club.midnight(Club.scene); return; } if (m.ph) { if (Club.scene && Club.scene.phase === 'dance') Club.turn(Club.scene); } else Club.partnerOff = !!m.off; return; } return n0.call(this, m); }; }
 
 // the objective and the bar's action follow the beats: the bar's wait only once the motor is back on
-{ const o0 = Campaign.objective; Campaign.objective = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0) { if (S.phase === 'wrong') return Club.motorOff ? 'Get to the bar. Get your body back.' : 'Stay by the bar.'; return 'The dance floor.'; } return o0.call(this); }; }
-{ const a0 = Campaign.action; Campaign.action = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0 && (S.phase !== 'wrong' || Club.motorOff)) return ''; return a0.call(this); }; }
+{ const o0 = Campaign.objective; Campaign.objective = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0) { if (S.mid) return ''; if (S.phase === 'wrong') return Club.motorOff ? 'Get to the bar. Get your body back.' : 'Stay by the bar.'; return 'The dance floor.'; } return o0.call(this); }; }
+{ const a0 = Campaign.action; Campaign.action = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0) return ''; return a0.call(this); }; } // (the bar's wait is the clock now: nothing to press)
 
 // the dance rides each hero's own pose hook (player.js calls it just before the rig is solved), so the real body, its parry, stay yours
 for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); Club.heroDance(e, pose, dt); }; }
