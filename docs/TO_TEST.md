@@ -90,25 +90,6 @@ original max speed sprint"? (If you meant the long leaping one, "the bound", say
 rush, and the wall run, match the 10-10 cycle frame for frame (dev/refs/eye/2026-10-25_sprint_restored_vs_5f61609.png); the neck and arm gate.
 **Not checked:** the moment of tapping Shift (the films' run blends into the old sprint in about a fifth of a second) by eye in play.
 
-## Vee's rush keeps through a parry (2026-10-26; CS-239, GDD 1.3)
-
-Charge Vee's sprint past the barrier (hold Shift while sprinting, let go) and parry while she rushes: she parries on the run and the raised
-speed holds (before, any parry planted her feet and spent it). A blow that lands on her still breaks it, and her own cut still ends it. Does
-parrying at full speed feel like the rush, or should the parry still plant her? **Checked by script:** the check "rush and a hit".
-
-## The oath, in play (2026-10-26; CS-030)
-
-Localhost, co-op (the arcade or the Playground): let one of you go down and the other stand beside the body. The body lies down (on its back)
-and, while the one standing is within its reach, every blow at them that passes the body is parried by it: its arm comes up from the ground,
-the blade across the blow, the same parry (its sound, flare, freeze and its own hero's dark), its eyes out; it takes nothing for it, and gives
-no Weight. Standing beside a downed partner is also reviving them (1.6 s), so this is the oath covering the one who stays to bring the other
-back. Nothing while you both stand. Settings → **The oath** (on). In the story, Chapter 3's fight can lay the partner down with it
-(`mate.out`): the scene is the story thread's. Does the body read as out cold and still keeping the oath? Too much, too little, too often?
-**Checked by script:** the body's parry at 0.7 m from four sides at three frames, on its back and on its side, Clyde's and Vee's
-(dev/refs/oath/2026-10-26_*); the pose (the elbow 151°, the arm 0.97 of its length, the wrist 15°, the blade on the blow's path, nothing
-under the ground); a co-op step over a real link (the guest down beside the host, a blow at the host parried, the host unharmed, the guest's
-own body raising its arm); its frame cost at the phone's size, none measurable. **Not checked:** your iPhone in co-op.
-
 ## The scars (2026-10-25, on walls and in production 2026-10-26; CS-239, FB-1036)
 
 Any fight: every blow that lands leaves its shape in the ground: a cut a gash along it, a turning cut a crescent, a thrust or a boot
@@ -394,11 +375,6 @@ On localhost, Settings → **Story prologue** on (off until the first half hour 
 - [ ] **The memories' places (2026-10-25):** each memory in its own place from the map, no longer the campaign's streets: 6-8 in the Lower Ring's market (stalls under the housing pods, lamps strung across, the Heart at the street's end); 14 in the Scrapyard (stacked wrecks round a crane lamp's pool, the dead PARADISE sign); 18-19 walking home down Pod Row, the street they were born on, to the two lit windows; the proposal on the Strip's glass promenade over the white plain, under the dead LOVE TOWN sign. Do they read as places you know, in pencil and at Pencil 0? Sheet: dev/refs/eye/2026-10-25_memories_places.png.
 - [ ] **The birth (2026-10-25, FB-723):** inside their home's pod, she reclines with her tea, the pod a smooth shell on her belly wired to the wall; a kitchen timer's ding, the hatch swings up, a tray slides out with the baby; dad (hands on his head till then) lifts him high, the grandparents' arms go up, her tea goes up; then the baby's eyes as before. Brief and funny, or too much? Sheet: dev/refs/eye/2026-10-25_birth.png.
 - [ ] **The montage in co-op (2026-10-26):** both MacBooks on localhost, Story prologue on both, host New Game: each picks a window and watches their own side (her home on Vee's, his on Clyde's), the cuts together on the host's clock, the song on both; Esc on either ends it for both at Chapel Square. Does it feel watched together? Sheet: dev/refs/eye/2026-10-25_montage_coop.png.
-- [ ] **The intro's end (2026-10-26):** live (the campaign has no gate), after the club's service exit: Pod Row, Rafe and two friends at the corner (hold F to say hello, or walk past), then home at night: hold F by your partner, the two of them holding each other while they talk, then the bench: hold F (both of you in co-op) to build the oath, black, Day 2 at 06:02. The lines in the street and at home are written, not from the storyboard: read them (the commit lists them). The box: in the implant's language, held to go on; on a phone, hold the box. Sheets: dev/refs/eye/2026-10-26_story_end.png, dev/refs/eye/2026-10-26_story_embrace_orbit.png.
-- [ ] **The story's HUD (2026-10-26, CS-026):** in the campaign the HUD is off: outside a fight only the chapter, the objective, the dialogue box and the prompts; in a fight your damage cracks across your torso (each hit's crack hot amber, cooling to a seam; near death the whole network white-hot), Vee's ribbon burns brighter with Weight, an enemy's posture cracks amber until it breaks. Settings → HUD → Story HUD: On the body (default) or Full. Do you know how hurt you are at a glance, in a fight? Sheet: dev/refs/eye/2026-10-26_story_hud.png.
-- [ ] **The club's dance (2026-10-26, CS-035):** in the club, on the dance floor: hold F to switch your motor off; you dance under your stick (arms up when you stand, the weapons away), the crowd around you on the beat; now and then a cup or can comes your way: parry it. In co-op both dance and each parries their own. The music is a placeholder beat until your song is in. Sheet: dev/refs/eye/2026-10-26_club_dance.png.
-- [ ] **Something is wrong in the club (2026-10-26, CS-035):** some seconds into your dance the screams start (silent until the sound thread voices them); one by one the dancers nearest you stop dead and stare at you, blue-eyed, while the rest dance on; one steps in and swings: parry it; Vee feels sick; at the bar hold F to take your body back. Does the floor going still read as dread? Sheet: dev/refs/eye/2026-10-26_club_wrong.png.
-- [ ] **00:17 in the club (2026-10-26, CS-035):** once your motor is back on at the bar, the clock turns to 00:17 on its own: a body drops onto the counter beside you in two halves, sweeping the bottles off, one half sliding to the floor; then the lights go out, the crowd runs, faint hits from nowhere in the dark with flickers of light, and the fight begins. The sounds (the landing, the horror turn) and the blood are still to come. Sheet: dev/refs/eye/2026-10-26_club_midnight.png.
 - [ ] **Vee's side at the birth (2026-10-25):** the round window looks across Pod Row: on her side his mother still waiting behind her curtain, on his side her family's arms already up. Noticed?
 
 ## Hair fitted to the sheet heads (2026-10-25; CS-208, FB-1020)

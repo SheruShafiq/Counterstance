@@ -109,6 +109,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-mix` | The mix | ab | the Sound layer's priorities (ranks, voice limits, the lowest stolen first), its ducks (music and rain under a parry and a Counter, the enemies under your blow, back in 0.3 s) and the weight that grows with every charge and blow, no ceiling (CS-050); localhost only, on until HQ approves it for production |
 | `s-perfhud` | Performance overlay | dev | F3 |
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
+| `s-partner` | Partner (solo campaign) | rule | the other hero fights beside you in a solo campaign, the game's own second player over a link inside the page (bot.js); localhost until approved |
 | `s-oath` | The oath | rule | a downed hero's body, out cold, parries the blows at the other standing beside it (oath.js, the storyboard's Chapters 3 and 7); co-op and the story's scenes; localhost until approved |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
 | `s-prologue` | Story prologue | flag | CS-030: the montage before the campaign, off until the first half hour is in |

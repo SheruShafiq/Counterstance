@@ -2643,3 +2643,20 @@ check('sheet bodies: topology and approved baseline', () => {
   }}finally{SKIN_AUDIT=false;Variant.set('sheetBody',save);P.setHero('vee',true);}
   return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')+'; approved A restored exactly'};
 });
+
+// Shader option: real compiled frames, a dark parry, the star control, and the approved shader/geometry restored (CS-208).
+check('white shading: render and restore', () => {
+  const P=fresh(),save=Variant.get('sheetShade'),bad=[],out=[],gl=R.renderer.getContext(),rt=new THREE.WebGLRenderTarget(192,192),pixels=new Uint8Array(192*192*4),scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(45,1,.01,30);
+  scene.background=new THREE.Color(0);const energy=()=>{R.renderer.setRenderTarget(rt);R.renderer.render(scene,cam);R.renderer.readRenderTargetPixels(rt,0,0,192,192,pixels);let sum=0;for(let i=0;i<pixels.length;i+=4)sum+=pixels[i]+pixels[i+1]+pixels[i+2];return sum;};
+  try{for(const hero of ['clyde','vee']){
+    Variant.set('sheetShade','A');P.setHero(hero,true);place(-95,7,0);__run(.3);const base=P.fig.mSuit.fragmentShader,body=Array.from(P.fig.skin.b.p0),eye=Array.from(P.fig.eyes.mm[0].geometry.attributes.position.array);
+    Variant.set('sheetShade','B');__run(.1);const f=P.fig,vis=f.dress.children.map(m=>[m,m.visible]);for(const m of f.dress.children)m.visible=m===f.skin.mesh;
+    scene.add(f.dress);cam.position.set(P.x+.3,P.y+1.3,P.z+.55);cam.lookAt(P.x,P.y+1.3,P.z);cam.updateMatrixWorld();const U=f.mSuit.uniforms;U.uHit.value=U.uFlashI.value=0;U.uLineI.value=0;U.uLit.value=1;U.uTI.value=0;const noStars=energy();U.uTI.value=1;const stars=energy();U.uLit.value=0;const dark=energy();
+    if(!(stars>noStars))bad.push(hero+' stars not controlled');if(dark>1)bad.push(hero+' shines with lights out');
+    f.group.add(f.dress);for(const [m,v] of vis)m.visible=v;R.renderer.setRenderTarget(null);
+    if(f.skin.b.p0.length!==body.length||body.some((v,i)=>v!==f.skin.b.p0[i]))bad.push(hero+' geometry changed');
+    if(eye.some((v,i)=>v!==f.eyes.mm[0].geometry.attributes.position.array[i]))bad.push(hero+' eyes changed');
+    Variant.set('sheetShade','A');if(P.fig.mSuit.fragmentShader!==base)bad.push(hero+' A shader changed');out.push(hero+': stars '+(stars-noStars)+', blackout '+dark);
+  }}finally{R.renderer.setRenderTarget(null);rt.dispose();Variant.set('sheetShade',save);P.setHero('vee',true);}
+  return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')+'; approved shader and geometry restored'};
+});

@@ -158,6 +158,16 @@ const Net = {
     return pc;
   },
   channels() { return [this.st, this.ev, this.fx]; },
+  // a link inside this page (the solo partner, a second copy of the game in a hidden frame: bot.js): the same three channels and the same
+  // messages over a MessageChannel's port, so the co-op path is the only path (rule 11); no WebRTC, so it links in iOS Safari too
+  linkLocal(port, role) {
+    this.leave(true); this.role = role; this.local = port;
+    this.pc = { close: () => { try { port.close(); } catch (e) { /* gone */ } } }; // (what close() and lost() look for)
+    const ch = (label) => ({ label, readyState: 'open', bufferedAmount: 0, send: (x) => port.postMessage([label, x]) });
+    this.st = ch('st'); this.ev = ch('ev'); this.fx = ch('fx');
+    port.onmessage = (e) => { if (this.local === port) this.onData(e.data[1], e.data[0]); };
+    this.opened();
+  },
   allOpen() { return this.channels().every((c) => c && c.readyState === 'open'); },
   wire(ch) {
     ch.onopen = () => { if (this.allOpen()) this.opened(); };
@@ -322,7 +332,7 @@ const Net = {
   close() { // tear the link down (the room name stays, for reconnecting)
     clearTimeout(this.joinTO);
     const pc = this.pc, peer = this.peer;
-    this.pc = this.peer = this.st = this.ev = this.fx = null; this.link = null; this.connected = false; this.role = null; this.early = [];
+    this.pc = this.peer = this.st = this.ev = this.fx = this.local = null; this.link = null; this.connected = false; this.role = null; this.early = [];
     try { if (pc) pc.close(); } catch (e) { /* already gone */ }
     try { if (peer) peer.destroy(); } catch (e) { /* already gone */ }
     if (Partner.fig) Partner.show(false); this.clearRemote(); this.pending.clear(); this.ghosts.clear();

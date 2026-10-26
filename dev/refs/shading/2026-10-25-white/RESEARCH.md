@@ -1,0 +1,5 @@
+# White shading, 2026-10-25 (CS-208, FB-1009, FB-1010)
+
+Read before building: docs/RESEARCH.md “The heroes from Alien X”; docs/archive/HQ_HANDOFF_2026-10-19.md §3 item 6; both 2026-10-18 user model and detail sheets. The new sheet has a near-black interior, thin closed white contours, a restrained soft sheen, sparse stars and a few white lines describing anatomy. Clyde’s present shoulder and neck light fills a broad white region; making that band narrower is the first change to judge beside the sheet. Approved hair, face geometry, eyes and circuit routes remain.
+
+Technical primary source: [Khronos GLSL 3.30 specification, §8.13](https://registry.khronos.org/OpenGL/specs/gl/GLSLangSpec.3.30.pdf), archived alongside this note. fwidth is the sum of absolute x/y derivatives and can estimate the pixel footprint for procedural antialiasing. Use that footprint to keep the contour in screen pixels and fade subpixel stars. A squared view-normal cosine is an approximation to screen distance from a curved silhouette; it must be judged on these meshes, not described as an exact silhouette distance. No added render target, light, draw or texture is needed.

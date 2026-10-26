@@ -152,6 +152,34 @@ function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep 
   return m;
 }
 
+Variant.defs.sheetShade = { dev: true, name: 'Alien X white shading', short: 'White shading', group: 'both',
+  opts: [['A', 'Today', 'the current moon and fire rim'], ['B', 'The sheet', 'a narrow white contour, soft black sheen and sparse stars, with the existing body lines']],
+  onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
+// The sheet's narrow white contour; q/fwidth(q) estimates pixel distance to a curved silhouette (GLSL §8.13).
+// Applied only to skin, head and suit. The approved hair, cloth, eyes and combat cues keep their own materials.
+function sheetWhiteMaterial(m, stars = false) {
+  m.fragmentShader = m.fragmentShader.replace('float band = smoothstep(lo, lo + (uBandHi - uBandLo), edge) * (1.0 - 0.6 * smoothstep(0.55, 0.95, n.y));', `float nv = max(dot(n, normalize(vV)), 0.0), q = nv * nv;
+      float px = q / max(fwidth(q), 1e-5), band = 1.0 - smoothstep(0.75, 2.0, px);`)
+    .replace('mix(uRim, rimA, uRimMix * uTint) * uRimI * uRimB * band * (0.3 + moon * moon)', 'mix(vec3(0.80, 0.84, 0.88), uRim, 1.0 - uTint) * uRimI * uRimB * band * (0.65 + 0.35 * moon)')
+    .replace('col += vec3(1.0, 0.36, 0.14) * band * fire * 0.7;', 'col += vec3(0.12) * band * fire;');
+  if (stars) {
+    m.uniforms.uSheen.value = 0.08;
+    m.fragmentShader = m.fragmentShader.replace('void main() {', `
+    float sheetStars() {
+      float part = floor(vPar.x + 0.5), L = part < 0.5 ? uLen.x : part < 1.5 ? uLen.w : part < 3.5 ? uLen.y : uLen.z;
+      vec2 uv = vec2(vPar.y * L, atan(vPar.w, vPar.z) * max(length(vPar.zw), 0.01)) * 65.0;
+      vec2 cell = floor(uv), f = fract(uv); float h = fract(sin(dot(cell, vec2(127.1,311.7)) + part * 71.7) * 43758.5453);
+      vec2 c = vec2(fract(h * 17.13), fract(h * 47.37)) * 0.6 + 0.2;
+      vec2 dx = dFdx(uv), dy = dFdy(uv), d = f - c; float det = dx.x * dy.y - dx.y * dy.x, area = max(abs(det), 1e-6), r = 0.07 + 0.09 * fract(h * 31.7);
+      vec2 screen = vec2(d.x * dy.y - d.y * dy.x, d.y * dx.x - d.x * dx.y) / (abs(det) > 1e-6 ? det : 1e-6);
+      float radius = min(0.85, r / sqrt(area)), dotLight = 1.0 - smoothstep(max(0.0,radius-0.5),radius+0.5,length(screen));
+      return step(0.958,h) * dotLight * min(1.0, r * r * 3.14159 / area) * (1.0 - smoothstep(0.03,0.12,abs(vPar.x-part))) * uTI;
+    }
+    void main() {`).replace(' * uLineI * uLit;', ' * uLineI * uLit * 0.6; col += vec3(0.65,0.72,0.85) * sheetStars() * uLit;');
+  }
+  m.needsUpdate = true;
+}
+
 // FB-1026, 2026-10-24: a thin black ribbon, with a rose-to-white thread travelling through its tiny star pattern.
 // Lines on the heroes scales the pattern; Motion effects at 0 stills it. FB-1032: constant rose emission, out with the world on a parry.
 function ribbonPattern(m, ring = false) {
@@ -1788,6 +1816,7 @@ class HeroFigure extends Figure {
     this.parts = [];
     const who = L === DRESS.vee ? 'vee' : 'clyde';
     this.makeSuit(T, loft, mesh, who); this.makeClothes(T, loft, mesh, who);
+    if (Variant.is('sheetShade', 'B')) { sheetWhiteMaterial(this.mHead); sheetWhiteMaterial(this.mSkin); sheetWhiteMaterial(this.mSuit, true); }
     for (const p of this.parts) if (p.sim && p.l) { p.sp = new Float32Array(p.l.R * 3); p.sv = new Float32Array(p.l.R * 3); p.warm = false; }
   }
 
