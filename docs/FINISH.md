@@ -107,7 +107,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-27, 06:00)
+## Where it stands (2026-10-27, 08:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
@@ -118,19 +118,21 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   phone memory owed). The check that shared docs never shrink between commits is in (e5db2388, dev/check.mjs) and the blood stain is
   built on localhost and passed (c552b444, FB-1063; the hacked stay spared gore, GDD 3.5). The partner's phone memory is measured
   (46992ac7: 119 to 168 MB more, the tab under half the soft limit) and it is in production with the phone default off (92bfa67e).
-  The club's five sounds are built and passed by the lab's numbers (fd3154e1, bac0c01d, FB-1064), the user's ears in TO TEST. That
-  thread's queue is closed but for safe-commit's lock self-heal; CS-239's last item (the arcade's roofs, parapets, railings) waits for
-  the user's eye on the rest.
+  The club's five sounds (fd3154e1, eb588a9c, FB-1064) and ambience per place (1f0eaade, FB-1066) are built and passed by the lab's
+  numbers, the user's ears in TO TEST; safe-commit clears a stale lock itself. Next on this account: the oath armed by the story (never
+  before Chapter 3's drone scene), the soundMix check's flake, then unlock gating (CS-032, FB-1067), then CS-033's V swap and one
+  Weight pool. CS-239's last item (the arcade's roofs, parapets, railings) waits for the user's eye on the rest.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
-  (FB-1057): the dance (6c1e4c66, FB-1059), something is wrong (46c384b6, FB-1060) and 00:17 (2c53d199, FB-1061) are in and gated;
-  the separation with both tutorials is next, then the reunion, the police wave and the breakout. The title is done and live (CS-202
-  closed).
+  (FB-1057): the dance (6c1e4c66, FB-1059), something is wrong (46c384b6, FB-1060), 00:17 (2c53d199, FB-1061) and the separation with
+  both tutorials (8304d9b9, FB-1065) are in and gated; the reunion is next, then the police wave (the Flame Dance staged there) and the
+  breakout. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
   the round-2 paste is above; the Alien X white shading is on disk uncommitted (js/dress.js, 17:56) and passes HQ's 0.7 m pre-gate
   (FB-1054): its paste below lands it with the play-camera sheet that decides the default.
-- **Next:** for Claude Work, after the club: unlock gating (CS-032), the NPC lines (CS-031). The club's music is the user's song
+- **Next:** for Claude Work, after the club: the NPC lines (CS-031) and Day 2 (Chapter 2: Morning, from Storyboard.md); unlock gating
+  (CS-032) moved to this account (FB-1067). The club's music is the user's song
   (docs/guide/cinematics.md: ours under their song failed twice) and none is in the repo: ask when they look in (the Street Fighter
   recording, FB-1038, may be the idea). On this account after the hit table: the club's sounds (the chapter fires club_scream,
   club_bodyland, club_horror and club_motor; in build on this account); the solo partner is built (above); the blood is built (FB-1063). The
@@ -140,3 +142,4 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   18:20, no line lost (docs/guide/lessons.md). 20:52: a direct commit from a terminal, 22f6f076 "quick backup", swept the whole working
   tree in past the door and its guard (stale BOARD and TO TEST rows, other sessions' unfinished files); the impact session put both docs
   back in b6119c49; a check that catches it after the fact is next.
+- 2026-10-27: Fable's weekly limit ran out; HQ runs on Opus 5.5 at max effort from here (FB-1068). New sessions stay Opus 5.5 at medium.
