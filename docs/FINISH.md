@@ -101,16 +101,17 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    paths in the commit message; HQ gates by eye. B stays a localhost Try row, A the default, until it passes; the head, hip and feet
    anchors as now. safe-commit --check --push, your files only; the shared docs from origin/main plus your lines."
 
-## Where it stands (2026-10-26, 18:30)
+## Where it stands (2026-10-26, 19:10)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051); the same session is on the walls (CS-239's last Done-when).
-- **Claude Work:** the story's intro end is built (Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's first use;
-  22 co-op steps pass) and at HQ's gate: five points back (FB-1050), then it lands. The title is done and live (CS-202 closed).
+- **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
+  first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. The same thread is on CS-026 (the
+  diegetic story HUD) now, the club chapter (CS-035) after it. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
   the round-2 paste is above; the Alien X shading still to come.
-- **Next:** the club chapter (CS-035), unlock gating (CS-032) and the NPC lines (CS-031) for Claude Work once the oath lands; CS-026 (the
-  diegetic story HUD) with the story on this account; the walls.
+- **Next:** for Claude Work, after CS-026: the club chapter (CS-035), unlock gating (CS-032), the NPC lines (CS-031); on this account the
+  walls (CS-239), then the club's music (a sketch first, docs/guide/music.md) and the safe-commit guard against stale shared-doc copies.
 - 2026-10-26, the user: the realistic orbit approved for the live site (FB-1047, 6ce2f6b6); CS-202 closed.
 - 2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on disk were replaced by a day-old copy; restored from origin/main at
   18:20, no line lost (docs/guide/lessons.md).
