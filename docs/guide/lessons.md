@@ -119,4 +119,7 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   TO TEST sections, other sessions' unfinished files went in unchecked, and safe-commit's guard never ran. The impact session put both
   docs back from the last good commit plus its lines. A backup is never a commit of the shared checkout: anything on disk is already a
   session's work in progress, and `git stash` or a copy of the folder keeps it without landing it. The check that catches such a commit
-  after the fact (the shared docs never shrink between HEAD~1 and HEAD) is in dev/checks.js.
+  after the fact (the shared docs never shrink between HEAD~1 and HEAD) is in dev/check.mjs, "docs never shrink" (node-side: the page's checks
+  can't read git); keyed as the guard keys them it would have passed 22f6f076 (two TO TEST sections, inside the two it allows; the board's
+  damage outside DONE..PARKED), so it also looks for a stale copy's own signs, a board row back to an older text and a TO TEST section from
+  the last day gone with its text, and `DOCS_AT=<commit> node dev/check.mjs --only x` judges any commit (22f6f076 fails, b6119c49 passes).

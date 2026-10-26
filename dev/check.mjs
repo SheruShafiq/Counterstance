@@ -165,6 +165,31 @@ try {
   const doc = new Set([...sec.matchAll(/`[^`]*`/g)].flatMap((m) => [...m[0].matchAll(/[?#](\w+)/g)].map((x) => x[0])));
   const missing = [...found].filter(([n]) => !doc.has(n)).map(([n, f]) => `${n} (js/${f})`);
   say(!missing.length, 'address switches', missing.length ? `not in docs/guide/testing.md, "Which browser": ${missing.join(', ')}` : `${found.size} switches, each in the testing guide's table`); }
+// 3b6. the shared docs never went backwards in the last commit (HQ, 2026-10-26, after 22f6f076: a "quick backup" from a terminal skipped
+// safe-commit's guard and put a day-old BOARD.md and TO_TEST.md over newer ones). HEAD~1 against HEAD, and it fails, naming what went, so the
+// session after a stray commit sees it: (1) keyed as the guard keys them: the ledger's FB ids, the board's rows from DONE to PARKED (its
+// history), TO TEST's sections (it may shed two); (2) a stale copy's own signs, which the keys alone missed on 22f6f076: a board row whose
+// text is older than the text it replaced (the same card and title back to what it said before), and a TO TEST section from the last day
+// gone with its text. A commit that drops on purpose says "allow-drop" in its message.
+try { const git = (a) => { try { return execFileSync('git', a, { cwd: ROOT, stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return ''; } }, AT = process.env.DOCS_AT || 'HEAD', msg = git(['log', '-1', '--format=%B', AT]); // (DOCS_AT=<commit>: judge that commit instead, to try the check on an old one)
+  if (!msg) throw new Error('no history');
+  if (/allow-drop/.test(msg)) say(true, 'docs never shrink', 'HEAD says allow-drop: skipped');
+  else { const lost = [], show = (c, f) => git(['show', `${c}:${f}`]);
+    const KEYS = { 'docs/FEEDBACK.md': (t) => t.match(/^\| FB-\d+ \|/gm) || [],
+      'BOARD.md': (t) => { const i = t.search(/^## \d+\. DONE/m), j = t.search(/^## \d+\. PARKED/m); return i < 0 ? [] : t.slice(i, j > i ? j : undefined).split('\n').filter((l) => /^\| [^-| ]/.test(l) && !/^\| (Area|What|#|ID) /.test(l)); },
+      'docs/TO_TEST.md': (t) => t.match(/^## .+$/gm) || [] }, LIMIT = { 'docs/TO_TEST.md': 2 };
+    for (const [f, key] of Object.entries(KEYS)) { const a = show(AT + '~1', f), b = show(AT, f); if (!a || !b) continue; const now = new Set(key(b)), gone = key(a).filter((k) => !now.has(k)); if (gone.length > (LIMIT[f] || 0)) lost.push(`${f} lost ${gone.length} (${gone.slice(0, 3).map((k) => k.slice(0, 60)).join(' · ')}${gone.length > 3 ? ' ...' : ''})`); }
+    const hist = (f) => git(['log', '--format=%h %ct', '-60', AT + '~1', '--', f]).split('\n').filter(Boolean).map((l) => l.split(' ')).reverse(); // (oldest first)
+    { const rows = (t) => t.split('\n').filter((l) => /^\| [A-Z]+-\d+ \|/.test(l)), id = (l) => l.slice(0, 48), first = new Map();
+      for (const [h, t] of hist('BOARD.md')) for (const l of rows(show(h, 'BOARD.md'))) if (!first.has(l)) first.set(l, +t);
+      const prev = new Map(rows(show(AT + '~1', 'BOARD.md')).map((l) => [id(l), l])), back = rows(show(AT, 'BOARD.md')).filter((l) => { const p = prev.get(id(l)); return p && p !== l && first.has(l) && first.has(p) && first.get(l) < first.get(p); });
+      if (back.length) lost.push(`BOARD.md: ${back.length} row(s) back to an older text (${back.map((l) => l.slice(2, 34)).join(' · ')})`); }
+    { const secs = (t) => { const m = new Map(); for (const p of t.split(/^(?=## )/m)) { const h = (p.match(/^## .+$/m) || [])[0]; if (h) m.set(h, p.split('\n').slice(1).filter((x) => x.trim().length > 20)); } return m; };
+      const when = +git(['log', '-1', '--format=%ct', AT]).trim(), born = new Map(); for (const [h, t] of hist('docs/TO_TEST.md')) for (const k of secs(show(h, 'docs/TO_TEST.md')).keys()) if (!born.has(k)) born.set(k, +t);
+      const now = show(AT, 'docs/TO_TEST.md'), s2 = secs(now), gone = [...secs(show(AT + '~1', 'docs/TO_TEST.md'))].filter(([h, body]) => !s2.has(h) && body.filter((x) => !now.includes(x)).length >= body.length * 0.5 && when - (born.get(h) || 0) < 86400);
+      if (gone.length) lost.push(`docs/TO_TEST.md: ${gone.length} section(s) from the last day gone with their text (${gone.map(([h]) => h.slice(3, 40)).join(' · ')})`); }
+    say(!lost.length, 'docs never shrink', lost.length ? `in the last commit (${git(['log', '-1', '--format=%h %s', AT]).trim().slice(0, 50)}): ${lost.join(' · ')}; put them back from HEAD~1, or say allow-drop` : 'the ledger, the board and TO TEST kept everything in the last commit, and nothing went back to an older copy'); }
+} catch (e) { say('warn', 'docs never shrink', 'no git history here: ' + String(e.message).split('\n')[0].slice(0, 80)); }
 
 // 3b6. one browser door (the user, 2026-10-14: "the mouse hijack, the lag, the audio and now making my dock look insane"): every
 // dev tool and script that launches a browser gets Playwright from dev/headless.mjs's playwright(), which makes it headless, muted,
