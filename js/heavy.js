@@ -330,7 +330,7 @@ const Heavy = {
     const x = m[0], y = m[1], z = m[2], px = P.x, py = P.y, pz = P.z; this.later(P, this.lead(k), () => { // (the light after the bang, as palmCloud's)
       FX.chroma = Math.max(FX.chroma, 0.35 + 0.25 * k); FX.shockwave(x, y, z, 0.5 + 0.35 * k, 1.5);
       FX.ring(x, y, z, 0.1, 0.9 + 0.5 * k, { color: '#fff2dc', life: 0.14, thick: 0.05 }); FX.zoomBlur(x, y, z, 0.06 + 0.05 * Math.min(k, 3));
-      const gy = World.groundAt(px, pz, py + 0.5); if (py - gy < 2.5) { FX.ring(px, gy + 0.05, pz, 0.3, 2.2 + 0.9 * k, { color: '#ffd9a0', life: 0.3, thick: 0.07, ground: true }); if (!Impact.on) FX.dust(px, gy, pz, Math.round(8 + 6 * k), { speed: 4 + 2 * k, size: [0.2, 0.5] }); } // (the impact system's ground answers it where it's on)
+      const gy = World.groundAt(px, pz, py + 0.5); if (py - gy < 2.5) { FX.ring(px, gy + 0.05, pz, 0.3, 2.2 + 0.9 * k, { color: '#ffd9a0', life: 0.3, thick: 0.07, ground: true }); } // (the ground's dust is the impact system's)
       // a big one: one dark frame in a serious beat (the films' Slam, R 4:29+11; FB-1001: "I like serious combat moments. Not casual little fight here and there"), else the warm flash
       if (k >= 2) { if (typeof Manpu !== 'undefined' && Manpu.serious(P)) FX.killBlink(); else FX.screenFlash(0.18 + 0.06 * Math.min(k, 3), '#ffe2b8'); if (Settings.get('inkFrames') && Settings.get('flashes') >= 0.5) FX.impactFrame(x, y, z, { dur: 0.04, mode: 'color', color: '#ffb070' }); }
     });
@@ -618,7 +618,6 @@ const Heavy = {
       for (let k = 0; k < 3; k++) { a += crand(-0.5, 0.5); const s = L / 3, qx = px + Math.sin(a) * s, qz = pz + Math.cos(a) * s; FX.slashLine(px, y + 0.03, pz, qx, y + 0.03, qz, { color: '#ff6a2a', width: 0.05 + v * 0.0012, life: 1.4 + v * 0.012, delay: k * 0.03 }); px = qx; pz = qz; }
     }
     P.groundCracks(x, y, z, 8 + Math.round(R), R * 0.9, { color: '#ffb070', width: 0.05, life: 2.4 });
-    Decals.add(x, z, y, { kind: 'scorch', size: Math.max(1.2, R * 0.45), color: '#040306', alpha: 0.95, heat: 1.1, cool: 0.25, life: 60 });
     Impact.hit(0.035 * v * v + 12 * M.n, 'disc', [x, y, z], [Math.sin(P.yaw), Math.cos(P.yaw)]); // (localhost: the scar, by the fall and the rounds behind it: CS-239)
     FX.impactLines(x, y + 0.2, z, { n: 16 + Math.floor(v * 0.2), len: [1.5, 3 + v * 0.05], flat: true, life: 0.18, r0: 0.8, color: '#ffd2a0', width: 0.04 }); FX.impactLines(x, y + 0.5, z, { n: 10, len: [1.2, 3], dir: [0, 1, 0], spread: 0.5, life: 0.16, r0: 0.3, color: '#ffffff' });
     // the debris and the gunfire in it: a column of dust and smoke, the roof's chips, sparks and welding fire, the spent shells
