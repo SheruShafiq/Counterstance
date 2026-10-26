@@ -221,14 +221,14 @@ const jewel = swarm(E.g, RE, (shell, orb) => {
 // the belt turns with Earth): stations in their slots, a few big power stations among them; three space elevators on the equator over the
 // oceans (Pearson 1975, Edwards 2003: a ribbon from the ground through a station at geostationary height to a counterweight at 100,000 km,
 // 16.7), seen only as a faint thread with its climbers; the low and middle constellations are the jewel above. The opening's camera sits at
-// 7 Earth radii, just outside the belt: it passes overhead and the elevators run past the camera. Localhost until the user approves; the
-// live site shows the jewel alone
+// 7 Earth radii, just outside the belt: it passes overhead and the elevators run past the camera. Approved and live, 2026-10-26 (FB-1047:
+// "Approved, put the realistic orbit on the live site")
 // a far Earth's glow, painted round (2026-10-14, fix 3 of the aliasing pass): the ring city's lights piled into a few hot pixels as Earth
 // shrank and the bloom drew them as a square; now they fade out earlier and this soft halo, too dim for the bloom to catch, takes their place
 E.halo = sprite(0xffd2a0, RE * 12, 0, true); E.halo.material.depthTest = false; E.g.add(E.halo); // (over Earth's own disc: behind it, a black dot in a ring)
 const eqRing = new THREE.Group(); E.g.add(eqRing); E.eqRing = eqRing; // (turns with the ground: E.m's rotation, every frame)
-const ORBIT = typeof DEV_HOST !== 'undefined' && DEV_HOST, GEO = 6.61, CW = 16.7, LIFTS = [0.55, 2.62, 4.71]; // (the elevators' longitudes in the ground's frame: the Pacific, the Indian Ocean, the Atlantic)
-const orbit = (() => { if (!ORBIT) return null;
+const GEO = 6.61, CW = 16.7, LIFTS = [0.55, 2.62, 4.71]; // (the elevators' longitudes in the ground's frame: the Pacific, the Indian Ocean, the Atlantic)
+const orbit = (() => {
   const v = [], col = []; for (let i = 0; i < 120; i++) { const slot = Math.floor(Math.random() * 40), a = slot / 40 * Math.PI * 2 + (Math.random() - 0.5) * 0.012, r = RE * (GEO + (Math.random() - 0.5) * 0.004), b = 0.45 + Math.random() * 0.4; v.push(Math.cos(a) * r, (Math.random() - 0.5) * RE * 0.01, Math.sin(a) * r); col.push(b, b * 0.9, b * 0.74); } // (stations cluster in slots, as the real belt does; few and dim, and tight in their slot: the near ones pass by the camera and spread wide they read as dashes, HQ 2026-10-25)
   for (let i = 0; i < 7; i++) { const a = (i + 0.3) / 7 * Math.PI * 2, r = RE * GEO; v.push(Math.cos(a) * r, 0, Math.sin(a) * r); col.push(2.4, 2.2, 1.9); } // the power stations: bigger mirrors, brighter glints
   for (const a of LIFTS) { v.push(Math.cos(a) * RE * GEO, 0, Math.sin(a) * RE * GEO); col.push(2.6, 2.4, 2.0); v.push(Math.cos(a) * RE * CW, 0, Math.sin(a) * RE * CW); col.push(0.9, 0.85, 0.75); } // each elevator's station and its counterweight
@@ -239,7 +239,7 @@ const orbit = (() => { if (!ORBIT) return null;
   const lines = new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ vertexColors: true, ...add })); lines.frustumCulled = false; eqRing.add(lines);
   const climbers = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: 0xfff0d8, size: 2.2 * DPR, sizeAttenuation: false, map: glowTex, ...add })); climbers.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(LIFTS.length * 4 * 3), 3)); climbers.frustumCulled = false; eqRing.add(climbers);
   return { belt, lines, climbers }; })();
-E.orbit = (lk, t) => { if (!orbit) return; orbit.belt.material.opacity = orbit.lines.material.opacity = orbit.climbers.material.opacity = lk;
+E.orbit = (lk, t) => { orbit.belt.material.opacity = orbit.lines.material.opacity = orbit.climbers.material.opacity = lk;
   const cp = orbit.climbers.geometry.attributes.position.array; // four climbers a ribbon, between the ground and the station, each at its own pace
   LIFTS.forEach((a, i) => { for (let j = 0; j < 4; j++) { const f = (t * 0.012 * (1 + j * 0.25) + i * 0.37 + j * 0.29) % 2, u = f > 1 ? 2 - f : f, r = RE * (1.02 + (GEO - 1.02) * u); cp.set([Math.cos(a) * r, 0, Math.sin(a) * r], (i * 4 + j) * 3); } });
   orbit.climbers.geometry.attributes.position.needsUpdate = true; };

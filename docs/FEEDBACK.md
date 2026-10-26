@@ -8,7 +8,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | Feedback | Status |
 |---|---|---|
-| FB-1047 | "Not a fan of the new rings, they look even sillier. Go for something sceintific. Realistic and practical." | **built, to look at** (CS-202, localhost): the crown gone everywhere; in its place Earth's orbit at true scale: the geostationary belt at 6.61 Earth radii (stations clustered in slots, seven power stations), three space elevators on the equator over the oceans (Pearson/Edwards: a faint ribbon off the ground with climbers, a station at geostationary height, a counterweight at 16.7), the constellations (the jewel) as they were. The live site shows the jewel alone until approved. Sheet: dev/refs/title/2026-10-25_earth-orbit-as-built.jpg |
+| FB-1047 | "Not a fan of the new rings, they look even sillier. Go for something sceintific. Realistic and practical." | **approved and live** (CS-202, 2026-10-26: "Approved, put the realistic orbit on the live site"; the jewel-only path gone): the crown gone everywhere; in its place Earth's orbit at true scale: the geostationary belt at 6.61 Earth radii (stations clustered in slots, seven power stations), three space elevators on the equator over the oceans (Pearson/Edwards: a faint ribbon off the ground with climbers, a station at geostationary height, a counterweight at 16.7), the constellations (the jewel) as they were. The live site shows the jewel alone until approved. Sheet: dev/refs/title/2026-10-25_earth-orbit-as-built.jpg |
 
 ## 2026-10-24 (Codex chat): the eyes picked, the ribbon’s light
 
