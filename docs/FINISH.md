@@ -107,7 +107,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-26, 23:30)
+## Where it stands (2026-10-27, 01:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
@@ -117,8 +117,9 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   a bot-driven second player over a loopback link, so the co-op path stays the one path and the oath works in solo.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
-  bodies, landed and passed (01fbabfd, FB-1056). The same thread builds the club chapter (CS-035) now, one beat a commit, its plan
-  approved by HQ with three notes (FB-1057). The title is done and live (CS-202 closed).
+  bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
+  (FB-1057): the dance (6c1e4c66, FB-1059) and something is wrong (46c384b6, FB-1060) are in and gated; 00:17 is next, then the
+  separation, the reunion, the police wave and the breakout. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
   the round-2 paste is above; the Alien X white shading is on disk uncommitted (js/dress.js, 17:56) and passes HQ's 0.7 m pre-gate
   (FB-1054): its paste below lands it with the play-camera sheet that decides the default.
