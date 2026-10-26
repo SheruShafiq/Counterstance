@@ -51,7 +51,8 @@ const BotBrain = {
   init() {
     this.ready = true;
     try { Storage.prototype.setItem = function () {}; Storage.prototype.removeItem = function () {}; } catch (e) { /* fine */ } // never the player's settings
-    R.render = () => {}; Game.noDraw = true; Sound.setMuted(true); // (no one sees its picture: it draws nothing at all; what its partner sees comes over the link. The oath's bodies, which the draw keeps, it keeps itself: below) if (typeof Replay !== 'undefined') { Replay.on = false; Replay.rec = null; }
+    // (no one sees its picture: it draws nothing at all; what its partner sees comes over the link. The oath's bodies, which the draw keeps, it keeps itself: below)
+    R.render = () => {}; Game.noDraw = true; Sound.setMuted(true); if (typeof Replay !== 'undefined') { Replay.on = false; Replay.rec = null; }
     const strike = Combat.strike.bind(Combat); // most blows parried, not all: a partner who gets hit too
     Combat.strike = (s) => { if (Player.rust <= 0 && Player.state !== 'gather' && Math.random() < this.PARRY) { Player.caught = false; Player.parryWin = PARRY_WINDOW; } return strike(s); };
     const frame = Game.frame;
