@@ -1,0 +1,173 @@
+// ─── Counterstance · the intro's end: the street with Rafe, home and the oath (CS-030, 2026-10-26) ─────────────────────────────────────
+// Storyboard.md, Chapter 1: "The Street": "Running, they turn a corner straight into a few friends strolling through town, Rafe among them, a
+// bag over his shoulder, heading toward the port. With no way to explain what just happened, Clyde and Vee act normal, say hello, and walk
+// home." "Home": "At home they hold each other and finally fall apart ... Clyde has an idea: a system in each other's bodies that is always
+// ready to defend the other ... They build it that night. The introduction, the first half hour, ends here."
+// HQ, 2026-10-26: the street is walked, the home entered, the oath the one held moment (rule 6); an aside never blocks play, a talk is entered
+// by the player's hold (js/dialogue.js). The street is a place of its own between the club and home (Pod Row on the map: their street,
+// the descent's and the walk home's), built from the town's own pieces (town.js), so it is the game's world, its look, its physics.
+// The lines marked (written) below are not in the storyboard: written in its voice for the user to read (STORY.md's standards: plain; the
+// oath "plain code still running, not love"; nothing of Rafe's sale said, only his bag and the port).
+'use strict';
+
+// ── the place: Pod Row, between the club and home (the town plan: dev/maps/tombaugh-places.js 'home') ──
+{ const i = TOMBAUGH.findIndex((p) => p.id === 'club'); if (i >= 0 && !TOMBAUGH.some((p) => p.id === 'podrow')) { TOMBAUGH[i].next = 'podrow'; TOMBAUGH.splice(i + 1, 0, { id: 'podrow', name: 'Pod Row', chapter: 'THE CLUB', kind: 'campaign', size: [40, 150], start: [0, 66], exit: [0, -68], next: 'home', note: 'Their street. Walk home.', clock: 88200 }); } }
+TownArt.podrow = function (G, L) { // (its own name: TownArt.street builds the other places' streets)
+  let sd = 13; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
+  // the pods: stacked on their sides either side of the street, each stack on a plinth (the plinths are what you collide with), a porthole lit in some
+  for (const sx of [-1, 1]) for (let z = 66; z > -66; z -= 11) {
+    if (sx > 0 && z < 0 && z > -16) continue; // (the corner: the alley Rafe's friends come out of)
+    const x = sx * (15.5 + r() * 1.5), base = this.box(x, 1.4, z, 6, 2.8, 7.4, 'dark'); const n = 1 + Math.floor(r() * 2); // (two high at most, every 11 m: the phone's frame, 2026-10-26)
+    for (let k = 0; k < n; k++) { const y = 4.3 + k * 3.1, p = this.cyl(x + (r() - 0.5) * 0.6, y, z + (r() - 0.5), 1.5, 7.2, k % 2 ? 'stone' : 'dark', false, { rx: Math.PI / 2, supports: [base] });
+      if (r() < 0.55) this.box(x - sx * 1.52, y + (r() - 0.5) * 0.4, z + (r() - 0.5) * 4, 0.06, 0.62, 0.62, r() < 0.85 ? 'amber' : 'blue', false, { supports: [p] }); }
+    if (r() < 0.5) this.box(x - sx * 3.02, 1.1, z + (r() - 0.5) * 3, 0.06, 1.9, 1.0, 'dim', false, { supports: [base] }); // (a lit door)
+  }
+  // the alley at the corner, its far end walled; lamps strung across the street on cables, a little light each
+  this.box(26, 3, -8, 2, 6, 16, 'dark'); this.box(19, 1.4, -1.2, 9, 2.8, 1, 'dark'); this.box(19, 1.4, -14.8, 9, 2.8, 1, 'dark');
+  for (let z = 52; z > -60; z -= 16) { this.box(0, 7.2, z, 30, 0.04, 0.04, 'metal', false); for (const x of [-7, 0, 7]) this.box(x, 6.9, z, 0.3, 0.3, 0.3, 'amber', false); this.pool(0, 0.045, z, 5, '#e3b982'); } // (one wide pool a cable, not one a lamp: the pools are drawn over each other, the phone's cost)
+  this.sign('POD ROW', 0, 6.2, 60, 9, 1.3, '#ffc779', Math.PI); this.sign('THE LANTERNS', -12, 3.4, 68, 7, 1, '#ff5a8c', Math.PI);
+  this.tower(-26, -40, 12, 30, 22, '', 'stone'); this.tower(28, 36, 12, 30, 18, '', 'stone');
+};
+// a save made on Pod Row is kept (campaign.js keeps only the chapter's places outside exploring); its objective; the night before Day 2
+{ const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'podrow' && !s.explore) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (!this.explore && this.place === 'podrow') return 'Walk home. Act normal.'; if (!this.explore && Story.night()) return Story.oathDone ? '' : 'Home.'; return o0.call(this); }; }
+
+// the place card and the HUD's heading say the place's own chapter (campaign.js wrote CHAPTER 1 · THE CLUB on every place: the morning at home
+// read as the club, HQ's gate 2026-10-26); the chapters are Storyboard.md's
+const CHAPTERS = ['THE CLUB', 'MORNING', 'THE CLOCK', 'INSIDE THE HEART', 'OUR CUSTOMERS', 'THE LAST DANCE', 'THE OATH'];
+Campaign.chapterText = function () { const c = this.place === 'home' && this.clock < 100000 ? 'THE CLUB' : this.def.chapter, n = CHAPTERS.indexOf(c) + 1; return n ? `CHAPTER ${n} · ${c}` : c; }; // (home at night is still Chapter 1's: the oath)
+{ const e0 = Campaign.enter; Campaign.enter = function (s) { const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') Game.banner.over = this.chapterText(); return r; }; }
+{ const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (this.el && !this.el.hidden && !this.explore) { const h = this.el.querySelector('.cp-heading'); h.textContent = h.textContent.replace(/^CHAPTER 1/, this.chapterText().split(' · ')[0]); } }; }
+
+// a townsperson who walks: the old ink body (Extra), moved like the children (prologue.js kidPose and Kid's step)
+class Walker extends Extra {
+  constructor(build, o) { super(build, o); Object.assign(this, { vx: 0, vz: 0, runPhase: 0, sway: 0, walk: 1.3, run: 1.3, bounds: null, world: true, act: null, post: null, lookAt: null, age: 'adult' }); this.anim.setProc(kidPose, 0.001); }
+  step(dt, wx, wz, acc) { Kid.prototype.step.call(this, dt, wx, wz, acc); }
+  face(x, z, dt, k) { Kid.prototype.face.call(this, x, z, dt, k); }
+}
+
+const Story = {
+  scene: null, oathDone: false,
+  night() { return Game.mode === 'campaign' && Campaign.place === 'home' && !Campaign.explore && Campaign.clock < 100000; },
+  send(o) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'st', ...o }); },
+  // the other one: your partner in co-op, or, solo, the other hero walking beside you (a body of the prologue's, grown)
+  other() { const S = this.scene; if (Net.connected && Partner.here) return Partner; return S && S.mate; },
+  mate(S) { if (Net.connected || S.mate) return; const o = Player.hero === 'clyde' ? 'vee' : 'clyde', P = Player; S.mate = new Kid(o, 'adult', { x: P.x + 1, y: P.y, z: P.z + 0.6, yaw: P.yaw, world: true }); S.kids.push(S.mate); },
+  follow(S, dt) { const k = S.mate; if (!k || S.held) return; const P = Player, rx = -Math.cos(P.yaw), rz = Math.sin(P.yaw), tx = P.x + rx * 0.8 - Math.sin(P.yaw) * 0.3, tz = P.z + rz * 0.8 - Math.cos(P.yaw) * 0.3, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz), v = Math.min(5.5, d * 2.5);
+    k.step(dt, d > 0.15 ? dx / d * v : 0, d > 0.15 ? dz / d * v : 0, 6); if (d < 0.4) k.face(k.x + Math.sin(P.yaw), k.z + Math.cos(P.yaw), dt, 4); },
+  enter(id) {
+    this.leave(); const S = this.scene = { id, t: 0, kids: [], extras: [], mesh: [], f: {} }; this.mate(S);
+    if (id === 'street') {
+      // Rafe and two friends, strolling out of the alley at the corner and up the street toward the port road; the bag over his shoulder
+      const f = S.f; f.group = [['gunner', '#e0d2c0', 13, -6.4], ['dancer', '#d8c4d0', 14.2, -8.6], ['player', '#c8d4e0', 12.6, -9.4]].map(([b, rim, x, z]) => { const w = new Walker(b, { x, y: 0, z, yaw: -Math.PI / 2, rim }); S.extras.push(w); return w; });
+      // his bag: a satchel at the hip, the strap across his chest to the far shoulder, in his own body's ink (its rim), so it reads at a talk's
+      // distance (HQ's gate, 2026-10-26: the storyboard's plant for the port, "a bag at his feet, two printed tickets")
+      f.rafe = f.group[0]; f.phase = 'out'; const ink = f.rafe.fig.mat, bag = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.32, 0.14), ink), flap = new THREE.Mesh(new THREE.BoxGeometry(0.31, 0.12, 0.15), f.rafe.fig.backMat || ink), strap = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 1, 6), ink);
+      flap.position.y = 0.11; flap.position.z = 0.006; bag.add(flap); R.scene.add(bag); R.scene.add(strap); S.mesh.push(bag, strap); f.bag = bag; f.strap = strap;
+      Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'Walk. Don\'t run.' }, { who: Player.hero === 'clyde' ? 'CLYDE' : 'VEE', text: 'Act normal.' }]); // (written)
+    }
+  },
+  leave() { const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); for (const x of S.extras) x.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); } Dialogue.reset(); if (S.ui && !this.oathDone) ProUI.show(false); if (S.f.held) Cam.cine = null; }, // (after the oath the black stays up over the cut to the morning: tick's tail lifts it)
+  tail: 0,
+  tick(dt) {
+    if (this.tail > 0) { this.tail -= dt; if (this.tail <= 0) { ProUI.fade(0); ProUI.set('.pu-stamp', ''); this.oathDone = false; this.hideT = 1; } } else if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0) ProUI.show(false); }
+    const id = Game.mode === 'campaign' && !Campaign.explore ? (Campaign.place === 'podrow' ? 'street' : this.night() ? 'home' : null) : null;
+    if (!id) { if (this.scene) this.leave(); return; }
+    if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.serial) { this.enter(id); this.scene.serial = Campaign.serial; }
+    const S = this.scene; S.t += dt; if (Game.state === 'play') this.follow(S, dt);
+    if (id === 'street') this.street(S, dt); else this.home(S, dt);
+    for (const k of S.kids) k.update(dt); for (const x of S.extras) x.update(dt);
+  },
+  // ── the street: they meet at the corner; HOLD F · SAY HELLO, or walk on (they call after you) ──
+  street(S, dt) {
+    const f = S.f, P = Player, R0 = f.rafe, me = P.hero === 'clyde' ? 'CLYDE' : 'VEE', you = me === 'CLYDE' ? 'VEE' : 'CLYDE';
+    if (f.bag) { const J = R0.J, out = new V3().subVectors(J.hpL, J.hip).setY(0).normalize(); f.bag.position.copy(J.hpL).addScaledVector(out, 0.17).add(new V3(0, 0.1, 0)).addScaledVector(J.cF, -0.02); f.bag.rotation.set(0, R0.yaw, 0);
+      const top = f.bag.position.clone().add(new V3(0, 0.16, 0)), sh = J.shR.clone().addScaledVector(J.cF, 0.05).add(new V3(0, 0.04, 0)), mid = top.clone().lerp(sh, 0.5).addScaledVector(J.cF, 0.11); // (across the chest: bowed out over it)
+      placeBetween(f.strap, top, sh); f.strap.position.copy(mid); f.strap.scale.set(1, top.distanceTo(sh), 1); }
+    const near = () => Math.hypot(P.x - R0.x, P.z - R0.z) < 5.5 && P.state !== 'dead';
+    if (f.phase === 'out') { // out of the alley to the middle of the street, then up it, unhurried
+      for (const [i, w] of f.group.entries()) { const tx = 1.4 - i * 1.1, tz = -6 - i * 0.9 + (S.t > 6 ? (S.t - 6) * 1.2 : 0), dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); w.step(dt, d > 0.2 ? dx / d * w.walk : 0, d > 0.2 ? dz / d * w.walk : 0, 3); }
+      if (!Net.guest_ && Math.hypot(P.x - R0.x, P.z - R0.z) < 9) { f.phase = 'meet'; this.send({ a: 'meet' }); }
+    }
+    if (f.phase === 'meet' || f.phase === 'talk') { // they stop and turn to the two of them
+      for (const [i, w] of f.group.entries()) { const tx = P.x + (i - 1) * 1.1 + 0.4, tz = P.z - 2.6 - (i ? 0.7 : 0), dx = tx - w.x, dz = tz - w.z, d = Math.hypot(dx, dz); // (they come up to the two of them, a step off, and stop)
+        w.step(dt, d > 0.4 && f.phase === 'meet' ? dx / d * w.walk : 0, d > 0.4 && f.phase === 'meet' ? dz / d * w.walk : 0, 5); if (d <= 0.4 || f.phase === 'talk') w.face(P.x, P.z, dt, 5); w.lookAt = new V3(P.x, P.y + 1.6, P.z); }
+      if (f.phase === 'meet' && !f.offered && !Net.guest_ && Math.hypot(P.x - R0.x, P.z - R0.z) < 3.6) { f.offered = true; f.metT = S.t;
+        Dialogue.offer({ id: 'rafe', label: 'SAY HELLO', near, key: 'rafe-street', onDone: () => this.parted(S), lines: [ // (written: the storyboard has the beat, not the words)
+          { who: 'RAFE', text: `${you === 'VEE' ? 'Vee' : 'Clyde'}! ${me === 'CLYDE' ? 'Clyde' : 'Vee'}! Thought you two were dancing all night.` },
+          { who: you, text: 'We were. Long night.' }, { who: me, text: 'Where are you off to with that?' },
+          { who: 'RAFE', text: ['Port. Early start.', 'Port. Same as ever.'] }, { who: 'RAFE', text: 'Go home, you two. You look wrecked.' }, { who: me, text: 'Yeah. Night, Rafe.' }] });
+        f.phase = 'talk'; }
+      if (f.phase === 'talk' && !Net.guest_ && !Dialogue.cur && (P.z < R0.z - 6 || S.t - f.metT > 14)) { Dialogue.drop('rafe'); Dialogue.aside([{ who: 'RAFE', text: 'Night, you two!' }]); this.parted(S); } // (walked past: they call after you; never forced)
+    }
+    if (f.phase === 'on') for (const [i, w] of f.group.entries()) { w.lookAt = null; const tz = 80, dx = (1.4 - i * 1.1) - w.x; w.step(dt, dx * 0.8, w.walk, 3); if (w.z > 64) w.fig.setVisible(false); }
+  },
+  parted(S) { if (S.f.phase === 'on') return; S.f.phase = 'on'; this.send({ a: 'on' }); },
+  // ── home at night: hold your partner (a talk entered by the hold), then the bench: both hold to build the oath ──
+  home(S, dt) {
+    const f = S.f, P = Player, o = this.other();
+    if (!f.held && !f.offered && o && !Net.guest_ && !this.oathDone) { f.offered = true; const her = P.hero === 'clyde' ? 'HER' : 'HIM';
+      Dialogue.offer({ id: 'hold', label: `HOLD ${her}`, near: () => { const q = this.other(); return q && Math.hypot(P.x - q.x, P.z - q.z) < 1.8 && Game.state === 'play'; }, enter: () => { this.hold(S); this.send({ a: 'hold' }); } }); }
+    if (f.held) this.moment(S, dt);
+  },
+  // the held moment: the two of them, held, the camera close; the talk; then the bench and the oath (the one watched beat, rule 6)
+  hold(S) {
+    const f = S.f; if (f.held) return; f.held = true; f.T = 0; f.ph = 'hold'; f.prog = 0;
+    const P = Player, o = this.other() || { x: P.x + 0.8, z: P.z, y: P.y }, mx = (P.x + o.x) / 2, mz = (P.z + o.z) / 2, a = Math.atan2(o.x - P.x, o.z - P.z);
+    Game.state = 'cutscene'; Player.visible = false; if (S.mate) S.mate.fig.setVisible(false); if (Partner.fig) f.pVis = Partner.fig.group.visible, Partner.fig.setVisible(false);
+    const C = new Kid('clyde', 'adult', { x: mx - Math.sin(a) * 0.2, y: 0, z: mz - Math.cos(a) * 0.2, yaw: a, world: true }), V = new Kid('vee', 'adult', { x: mx + Math.sin(a) * 0.2, y: 0, z: mz + Math.cos(a) * 0.2, yaw: a + Math.PI, world: true });
+    if (P.hero === 'vee') { const t = C.x; C.x = V.x; V.x = t; const u = C.z; C.z = V.z; V.z = u; C.yaw = a + Math.PI; V.yaw = a; }
+    S.kids.push(C, V); f.C = C; f.V = V; f.mx = mx; f.mz = mz; f.a = a;
+    const hug = (e, out) => { out.rR = out.rL = 0.44; out.aR = 0.25; out.aL = -0.25; out.yR = out.yL = -0.05; out.lean = 0.1; out.hdP = 0.15; out.hdY = 0.6; out.fRz = 0.05; out.fLz = -0.08; }; // (by the numbers, 2026-10-26: heads 0.21 m apart, their radii 0.19; each hand 0.16 m off the other's spine, at the back, the torsos 0.11-0.13)
+    C.act = V.act = hug;
+    Dialogue.talk([ // (written: the storyboard's beats, "how scared they were, how they'll never be separated again ... Clyde has an idea")
+      { who: 'VEE', text: 'I let go of your hand.' }, { who: 'CLYDE', text: 'I couldn\'t find you. I couldn\'t find you anywhere.' },
+      { who: 'VEE', text: 'Never again. Whatever happens.' }, { who: 'CLYDE', text: 'Then we make it so it can\'t happen.' },
+      { who: 'CLYDE', text: 'Something in both of us. It defends the other, whatever state we\'re in.' },
+      { who: 'VEE', text: 'Out cold?' }, { who: 'CLYDE', text: 'Out cold. Not there. Dead. Code doesn\'t stop because I did.' }, { who: 'VEE', text: 'Then we build it tonight.' },
+    ], { onDone: () => { f.ph = 'bench'; f.T = 0; this.send({ a: 'bench' }); } });
+  },
+  moment(S, dt) {
+    const f = S.f, C = f.C, V = f.V; f.T += dt; const K = 1 - Math.exp(-2 * dt);
+    if (f.ph === 'hold') { // the camera goes round them as they talk, three quarters of the way over 30 s, closing from 2.2 m to 1.6 (camA, camD: a harness's fixed angle)
+      const k = Math.min(1, f.T / 30), ang = f.a + Math.PI / 2 + (f.camA ?? Ease.inOutSine(k) * TAU * 0.75), dist = f.camD ?? 2.2 - 0.6 * k;
+      shot(new V3(f.mx + Math.sin(ang) * dist, 1.55, f.mz + Math.cos(ang) * dist), new V3(f.mx, 1.45, f.mz), 1.5, -12); return; }
+    if (f.ph === 'bench') { // under a quick black, to the bench: side by side, the work lamp on, their hands at it
+      if (!f.atBench) { f.atBench = true; ProUI.show(true); ProUI.fade(1); S.ui = true; setTimeout(() => ProUI.fade(0), 350);
+        C.act = V.act = null; C.x = -10; C.z = 1.25; V.x = -8.2; V.z = 1.25; C.yaw = V.yaw = Math.PI; C.y = V.y = 0; C.act = V.act = KP.type; cutTo(new V3(-7.2, 2.7, 3.6), new V3(-9.1, 1.4, 0.3)); f.prog = 0; }
+      FX.keyLight(-9.1, 3.2, 1.6, 1.1, '#ffd9a0'); shot(new V3(-7.0 + Math.sin(f.T * 0.2) * 0.3, 2.6, 3.4), new V3(-9.1, 1.45, 0.3), 1.2, -8); // (over her shoulder, down onto their hands at the bench)
+      // both hold (co-op: each their own; solo: your hold is both of yours)
+      const mine = Input.held('use') || Dialogue.touchHold, both = Net.connected ? mine && f.otherHold : mine;
+      if (Net.guest_) { if (mine !== f.sentHold) { f.sentHold = mine; this.send({ a: 'bh', on: mine ? 1 : 0 }); } }
+      else { f.prog = clamp01(f.prog + (both ? dt / 4.2 : -dt / 12)); if (Net.connected && (f.syncT = (f.syncT || 0) - dt) <= 0) { f.syncT = 0.1; this.send({ a: 'prog', p: +f.prog.toFixed(3) }); } }
+      if (both && cchance(dt * 22)) FX.ember(-9.1 + crand(-0.8, 0.8), 1.85, 0.6 + crand(-0.2, 0.2), { vy: crand(0.4, 1.4), life: crand(0.3, 0.7), color: cpick(['#ffe2b0', '#ffb65c', '#7adae6']) });
+      const bar = Math.round(f.prog * 14), L = ['OATH.SYS', 'PEER LINK ········ CLYDE ⇄ VEE', 'TRIGGER ·········· THE OTHER UNDER THREAT', 'RUNS WHEN ········ AWAKE · OUT COLD · ABSENT · DEAD', 'MOTOR CONTROL ···· ITS OWN', 'COMPILING ········ ' + '▓'.repeat(bar) + '░'.repeat(14 - bar)];
+      const n = Math.min(L.length, 1 + Math.floor(f.prog * 7)); Dialogue.act = { rows: L.slice(0, n), prog: f.prog, label: `${Net.connected ? 'BOTH OF YOU · ' : ''}BUILD IT`, done: 'ARMED', col: typeof IMP !== 'undefined' ? IMP[Player.hero === 'clyde' ? 'clyde' : 'vee'].main : '#f2f1ec' }; // (the oath's log on the lens, the implant's own panel: dialogue.js)
+      if (f.prog >= 1 && !f.armedT) { f.armedT = f.T; ProSound.play('calib'); }
+      if (f.armedT && f.T - f.armedT > 2.6 && !Net.guest_) this.end(S);
+    }
+    if (f.ph === 'end') { // black, the end of the introduction, Day 2 at 06:02 (on the game's clock, so both machines and the harness run it alike)
+      f.eT += dt; if (f.eT > 1.4 && !f.day2) { f.day2 = true; ProUI.set('.pu-stamp', '7755-04-27 06:02 · DAY 2', true); }
+      if (f.eT > 3.6 && !f.morning) { f.morning = true; this.leave(); Player.visible = true; if (Partner.fig && Net.connected) Partner.fig.setVisible(true); if (!Net.guest_) Campaign.start({ v: 1, place: 'home', stage: 5, clock: 108120, explore: false, serial: Campaign.serial }); this.tail = 0.6; }
+    }
+  },
+  // the end of the introduction: black, then Day 2 at 06:02, home (Storyboard, "Chapter 2: Morning")
+  end(S) {
+    if (this.oathDone) return; this.oathDone = true; if (!Net.guest_) this.send({ a: 'end' }); Dialogue.act = null; ProUI.show(true); S.ui = true; ProUI.fade(1); ProUI.set('.pu-stamp', ''); S.f.ph = 'end'; S.f.eT = 0; // (black, then the date: the montage's grammar; no "introduction" said to the player)
+  },
+  net(m) {
+    const S = this.scene; if (!S) return; const f = S.f;
+    if (m.a === 'meet' && f.phase === 'out') f.phase = 'meet';
+    else if (m.a === 'on') this.parted(S);
+    else if (m.a === 'hold') this.hold(S);
+    else if (m.a === 'bench' && f.held) { f.ph = 'bench'; f.T = 0; }
+    else if (m.a === 'bh') f.otherHold = !!m.on;
+    else if (m.a === 'prog') f.prog = m.p;
+    else if (m.a === 'end') this.end(S);
+  },
+};
+// the story's ticks ride the prologue's (the game's loop calls it every frame) and its messages the prologue's channel ('pro', k 'st')
+{ const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Story.tick(dt); } catch (e) { console.warn('story', e); } return t0.call(this, dt); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'st') { Story.net(m); return; } return n0.call(this, m); }; }
+// the held moment is a cutscene the story runs itself: Cutscene.tick (cutscene.js) would take the frame, so the story's camera and bodies run here
+{ const c0 = Cutscene.tick; Cutscene.tick = function (dt) { if (Story.scene && Story.scene.f.held) { Cam.update(dt, null); World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Time.real += dt; return; } return c0.call(this, dt); }; }

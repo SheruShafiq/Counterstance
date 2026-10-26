@@ -57,6 +57,31 @@ try {
   await G.page.evaluate(() => Prologue.skip()); await step(12, 0.25);
   const mEnd = [await H.page.evaluate(() => [Game.mode, Campaign.place, Prologue.live]), await G.page.evaluate(() => [Game.mode, Campaign.place, Prologue.live])];
   assert(mEnd.every((e) => e[0] === 'campaign' && e[1] === 'chapel' && !e[2]), `the guest's skip ends the montage on both, at Chapel Square (${JSON.stringify(mEnd)})`);
+  // the intro's end (story.js, dialogue.js): from the club's door to Pod Row, Rafe's talk seen on both and gone on by either, home, the
+  // held moment on both, the oath built only while both hold, then Day 2 at 06:02 on both
+  const at = (h, x, z) => h.page.evaluate(([x, z]) => { Player.x = x; Player.z = z; Player.vx = Player.vz = 0; }, [x, z]);
+  await H.page.evaluate(() => { Campaign.start({ v: 1, place: 'club', stage: 4, clock: 88000, explore: false, serial: 0 }); }); await step(6, 0.25);
+  await at(H, 0, -36); await at(G, 1, -36); await step(4, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
+  const pl = [await H.page.evaluate(() => Campaign.place), await G.page.evaluate(() => Campaign.place)]; assert(pl[0] === 'podrow' && pl[1] === 'podrow', `the club's door opens on Pod Row for both (${pl})`);
+  for (let g = 0; g < 60 && !(await H.page.evaluate(() => Dialogue.offerOn)); g++) { const r = await H.page.evaluate(() => [Story.scene.f.rafe.x, Story.scene.f.rafe.z]); await at(H, r[0], r[1] + 3); await at(G, r[0] + 1, r[1] + 3); await step(1, 0.25); }
+  await H.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(4, 0.25);
+  const ln = async (h) => h.page.evaluate(() => Dialogue.cur ? Dialogue.cur.lines[Dialogue.cur.i].text : null);
+  let l = [await ln(H), await ln(G)]; assert(l[0] && l[0] === l[1], `the host's hold starts Rafe's talk, the same line on both (${l[0]})`);
+  await G.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await G.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25);
+  const l2 = [await ln(H), await ln(G)]; assert(l2[0] && l2[0] === l2[1] && l2[0] !== l[0], `the guest's hold goes on for both (${l2[0]})`);
+  for (let g = 0; g < 12 && (await ln(H)); g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await at(H, 0, -66); await at(G, 1, -66); await step(2, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
+  const nh = [await H.page.evaluate(() => [Campaign.place, Story.night()]), await G.page.evaluate(() => [Campaign.place, Story.night()])]; assert(nh.every((n) => n[0] === 'home' && n[1]), `home at night on both (${JSON.stringify(nh)})`);
+  await at(H, 0, 30); await at(G, 0.9, 30); await step(4, 0.25); await H.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(4, 0.25);
+  const held = [await H.page.evaluate(() => [Game.state, !!(Story.scene && Story.scene.f.held)]), await G.page.evaluate(() => [Game.state, !!(Story.scene && Story.scene.f.held)])]; assert(held.every((h) => h[0] === 'cutscene' && h[1]), `the host's hold opens the held moment on both (${JSON.stringify(held)})`);
+  for (let g = 0; g < 14 && (await ln(H)); g++) { await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await step(4, 0.25); await H.page.evaluate(() => hold('KeyF', true)); await step(12, 0.25); const alone = await H.page.evaluate(() => Story.scene.f.prog);
+  await G.page.evaluate(() => hold('KeyF', true)); await step(24, 0.25); const both = [await H.page.evaluate(() => Story.scene && Story.scene.f.prog), await G.page.evaluate(() => Story.scene && Story.scene.f.prog)];
+  await H.page.evaluate(() => hold('KeyF', false)); await G.page.evaluate(() => hold('KeyF', false));
+  assert(alone < 0.05 && both[0] >= 1 && both[1] >= 0.95, `the oath builds only while both hold (one alone ${alone}, both ${both})`);
+  for (let g = 0; g < 40 && !(await G.page.evaluate(() => Campaign.clock > 100000 && Game.state === 'play')); g++) await step(2, 0.25);
+  const day2 = [await H.page.evaluate(() => [Campaign.place, Campaign.clockText(), Game.state]), await G.page.evaluate(() => [Campaign.place, Campaign.clockText(), Game.state])];
+  assert(day2.every((d) => d[0] === 'home' && d[1] === '06:02' && d[2] === 'play'), `the introduction ends on both: Day 2, 06:02, home (${JSON.stringify(day2)})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
   console.log(JSON.stringify({ ok: true, checks: out }, null, 2));

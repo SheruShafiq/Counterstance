@@ -1461,7 +1461,8 @@ check('campaign', () => {
   let count = 0; for (let i = 0; i < 1000 && Campaign.stage < 4; i++) { for (const e of Enemies.list.slice()) { count++; e.takeHit({ dmg: 1e6, dir: [0,1], power: 1, kind: 'slash' }); } __run(0.1); }
   if (Campaign.stage !== 4 || count !== 14) bad.push('waves ' + count);
   Game.retry(); __run(0.1); if (Campaign.stage !== 4 || Campaign.place !== 'club' || Enemies.list.length) bad.push('escape checkpoint');
-  Player.z = -37; Player.y = 0; Campaign.use(); if (Campaign.place !== 'home' || Campaign.stage !== 5) bad.push('home');
+  Player.z = -37; Player.y = 0; Campaign.use(); if (Campaign.place !== 'podrow') bad.push('pod row'); // (the club's door opens on Pod Row, the street with Rafe: story.js, CS-030)
+  Player.x = 0; Player.z = -68; Player.y = 0; Campaign.use(); if (Campaign.place !== 'home' || Campaign.stage !== 5) bad.push('home');
   const cp = store.get(Campaign.SAVE, null); Game.toTitle(); __run(0.1); if (!Campaign.el.hidden) bad.push('HUD at title');
   Campaign.start(cp); __run(0.1); if (Campaign.place !== 'home') bad.push('continue');
   const t = Campaign.clock; Game.pause(); __run(1); if (Campaign.clock !== t || !Campaign.el.hidden) bad.push('pause clock/HUD');

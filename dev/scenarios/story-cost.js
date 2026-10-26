@@ -1,0 +1,8 @@
+// The frame's cost on Pod Row (CS-030, js/story.js: the town's pieces, three townsfolk, the solo partner, the dialogue box) against the
+// Long Streets (an existing place), in turns, gl.finish in the frame; --size 852x393 --arg phone=1 for the phone's.
+//   node dev/tools/run.mjs dev/scenarios/story-cost.js --size 852x393 --arg phone=1
+if (ARGS.phone) { Settings.set('touchMode', 1); Touch.apply(); R.resize(); HUD.resize(); }
+const gl = R.renderer.getContext(), ms = { podrow: [], approach: [] }, med = (a) => { const b = a.slice().sort((x, y) => x - y); return +b[b.length >> 1].toFixed(2); };
+const go = (place) => { Campaign.start({ v: 1, place, stage: place === 'podrow' ? 0 : 0, clock: 88200, explore: false, serial: 0 }); __run(0.5); Player.z = place === 'podrow' ? 4 : 0; __run(1.5); if (place === 'podrow') Dialogue.aside([{ who: 'VEE', text: 'Act normal.' }]); __run(0.2); };
+for (let r = 0; r < 4; r++) for (const p of ['podrow', 'approach']) { go(p); if (p === 'podrow' && ARGS.nobodies) { for (const k of Story.scene.kids) k.fig.setVisible(false); for (const x of Story.scene.extras) x.fig.setVisible(false); } if (p === 'podrow' && ARGS.noaside) Dialogue.reset(); R.renderer.info.autoReset = true; __run(1 / 60); (ms[p + 'Calls'] = ms[p + 'Calls'] || []).push(R.renderer.info.render.calls); const t0 = performance.now(); __run(0.33); gl.finish(); ms[p].push((performance.now() - t0) / 20); }
+return { calls: R.renderer.info.render.calls, podrow: med(ms.podrow), approach: med(ms.approach), all: ms, programs: R.renderer.info.programs.length, px: R.renderer.domElement.width + 'x' + R.renderer.domElement.height };
