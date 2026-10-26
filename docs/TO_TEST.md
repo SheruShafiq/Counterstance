@@ -379,3 +379,7 @@ On localhost, both heroes keep their cuts with the lab’s refit. Inspect them c
 ## Vee’s hand in the rush (CS-208, 2026-10-26)
 
 Localhost: draw the blade in combat, then hold and release Shift while sprinting. Her free lead hand opens; sheathed, both hands keep their grips. Local and partner states, attacks and airborne exclusions checked. Only the visual verdict remains; sheets in `dev/refs/hands/2026-10-26-rush/`.
+
+## Bodies from the sheets (CS-208, 2026-10-26)
+
+Localhost → pause → Try options → Both heroes → **Bodies from the sheets**: Approved / The sheets. Compare in the model viewer, then move and fight with each hero. The eight-view clay, source panels, silhouettes, 0.7 m gates and play sheets are in `dev/refs/bodies/2026-10-25-sheet/`. Topology, movement and exact restoration of Approved were checked; only the shape verdict remains.

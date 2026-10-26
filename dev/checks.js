@@ -2557,3 +2557,18 @@ check('Vee rush hand: local and partner', () => {
   } finally {hold('KeyW',false);hold('ShiftLeft',false);Partner.show(saved.vis);Partner.net=saved.net;Partner.hero=saved.hero;if(saved.hero)Partner.useFig(saved.hero);}
   return {ok:!bad.length,detail:bad.join(' · ')||'actual local rush and replicated mesh agree; sheathed, attacking, airborne and ordinary sprint grips stay closed'};
 });
+
+// The measured option must stay a connected skin and switching back must restore the approved body exactly (CS-208).
+check('sheet bodies: topology and approved baseline', () => {
+  const P=fresh(),save=Variant.get('sheetBody'),bad=[],out=[];SKIN_AUDIT=true;SKIN_CACHE.clear();
+  try {for(const hero of ['clyde','vee']){
+    Variant.set('sheetBody','A');P.setHero(hero,true);const before=Array.from(P.fig.skin.b.p0);
+    Variant.set('sheetBody','B');P.setHero(hero,true);const B=P.fig.skin.b,a=B.audit;
+    if(a.open!==a.ends||a.three||a.sameWay||a.folds||a.centreFolds||a.minAreaMm2<=0.5)bad.push(hero+' topology');
+    if(before.length===B.p0.length&&before.every((v,i)=>v===B.p0[i]))bad.push(hero+' option did nothing');
+    tap('Space');__run(.3);tap('Space');__run(.4);for(const x of P.fig.skin.pos)if(!Number.isFinite(x)){bad.push(hero+' nonfinite');break;}
+    Variant.set('sheetBody','A');P.setHero(hero,true);const after=P.fig.skin.b.p0;if(before.length!==after.length||before.some((v,i)=>v!==after[i]))bad.push(hero+' A changed');
+    out.push(hero+': '+B.n+' vertices, no folds, minimum '+a.minAreaMm2+' mm²');
+  }}finally{SKIN_AUDIT=false;Variant.set('sheetBody',save);P.setHero('vee',true);}
+  return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')+'; approved A restored exactly'};
+});
