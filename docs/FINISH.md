@@ -107,7 +107,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-27, 04:00)
+## Where it stands (2026-10-27, 05:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
@@ -116,8 +116,10 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   1.3: a parry keeps Vee's rush, a landed blow breaks it, her own cut ends it as before). The solo partner is built on localhost and
   passed (b6119c49, FB-1062: a second player over a link inside the page, the co-op path the one path, the oath working in solo; its
   phone memory owed). The check that shared docs never shrink between commits is in (e5db2388, dev/check.mjs) and the blood stain is
-  built on localhost and passed (c552b444, FB-1063; the hacked stay spared gore, GDD 3.5). The same session measures the partner's
-  phone memory next.
+  built on localhost and passed (c552b444, FB-1063; the hacked stay spared gore, GDD 3.5). The partner's phone memory is measured
+  (46992ac7: 119 to 168 MB more, the tab under half the soft limit): it goes to production with the phone default off until the user
+  tries it there. The same session voices the club's four sounds next (club_motor, club_scream, club_bodyland, club_horror; rule 9, the
+  scream sketched in the lab first).
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
@@ -130,9 +132,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
 - **Next:** for Claude Work, after the club: unlock gating (CS-032), the NPC lines (CS-031). The club's music is the user's song
   (docs/guide/cinematics.md: ours under their song failed twice) and none is in the repo: ask when they look in (the Street Fighter
   recording, FB-1038, may be the idea). On this account after the hit table: the club's sounds (the chapter fires club_scream,
-  club_bodyland, club_horror and club_motor; the sound thread voices them, rule 9); the solo partner is in build (above); until it lands
-  the story keeps the companion out of the fights by its scenes; then the blood: Impact.blood(at, dir, E), a stain kind on the impact
-  system's line, dark red marks that never cool, the story already firing it (FB-1061). The
+  club_bodyland, club_horror and club_motor; in build on this account); the solo partner is built (above); the blood is built (FB-1063). The
   safe-commit guard against stale shared-doc copies landed (805f2507) and keys only the board's DONE and REJECTED rows since 01fbabfd.
 - 2026-10-26, the user: the realistic orbit approved for the live site (FB-1047, 6ce2f6b6); CS-202 closed.
 - 2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on disk were replaced by a day-old copy; restored from origin/main at
