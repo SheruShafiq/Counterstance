@@ -114,3 +114,9 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   `git diff origin/main --stat -- <path>`: a shared doc that loses lines against main is a stale copy, not a cleanup. Since 2026-10-26 (evening) safe-commit
   refuses such a copy itself (the ledger's rows, the board's DONE and REJECTED rows, three TO TEST sections at once); a cleanup on
   purpose passes `--allow-drop <path>`.
+- **A direct commit from a terminal bypasses the door** (2026-10-26, 20:52): 22f6f076 "quick backup" committed the whole working tree
+  with plain git (the hook guards only the sessions' shells): a stale BOARD.md and docs/TO_TEST.md rolled four cards back and dropped two
+  TO TEST sections, other sessions' unfinished files went in unchecked, and safe-commit's guard never ran. The impact session put both
+  docs back from the last good commit plus its lines. A backup is never a commit of the shared checkout: anything on disk is already a
+  session's work in progress, and `git stash` or a copy of the folder keeps it without landing it. The check that catches such a commit
+  after the fact (the shared docs never shrink between HEAD~1 and HEAD) is in dev/checks.js.

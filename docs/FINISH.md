@@ -107,14 +107,16 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-27, 02:00)
+## Where it stands (2026-10-27, 03:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
   (092c7b33). The oath in play is built on localhost and passed (566a4f8c, FB-1055: a downed hero's body parries for the one standing,
   co-op first; its first scene is Chapter 3's). The per-hit table landed (b65eedbd, FB-1058: identical answers before and after; GDD
-  1.3: a parry keeps Vee's rush, a landed blow breaks it, her own cut ends it as before). The same session builds the solo partner now:
-  a bot-driven second player over a loopback link, so the co-op path stays the one path and the oath works in solo.
+  1.3: a parry keeps Vee's rush, a landed blow breaks it, her own cut ends it as before). The solo partner is built on localhost and
+  passed (b6119c49, FB-1062: a second player over a link inside the page, the co-op path the one path, the oath working in solo; its
+  phone memory owed). The same session now adds the check that shared docs never shrink between commits, then the blood stain, then
+  the memory number.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
@@ -133,4 +135,6 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   safe-commit guard against stale shared-doc copies landed (805f2507) and keys only the board's DONE and REJECTED rows since 01fbabfd.
 - 2026-10-26, the user: the realistic orbit approved for the live site (FB-1047, 6ce2f6b6); CS-202 closed.
 - 2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on disk were replaced by a day-old copy; restored from origin/main at
-  18:20, no line lost (docs/guide/lessons.md).
+  18:20, no line lost (docs/guide/lessons.md). 20:52: a direct commit from a terminal, 22f6f076 "quick backup", swept the whole working
+  tree in past the door and its guard (stale BOARD and TO TEST rows, other sessions' unfinished files); the impact session put both docs
+  back in b6119c49; a check that catches it after the fact is next.
