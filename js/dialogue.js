@@ -8,6 +8,7 @@
 //   Dialogue.aside(lines): lines that run on their own while you play, each held for its length, the box small and low; never a key to press.
 //   Dialogue.offer({ id, lines, near, label, key, onDone }): a talk you can have: while near() is true a small prompt (HOLD F · label) shows;
 //     holding enters it. In a talk each line waits for a hold to go on (0.35 s, F or the box held on a phone); walking away ends it.
+//     local: true for an offer that acts on your own body, not a conversation (the club's motor): it's taken on a guest's machine too.
 //   Dialogue.talk(lines, o): the same, entered now (a story's own beat, after the player's hold that started it).
 //   Dialogue.act = { label, rows, prog }: a held action (the board's "hold interactions"): its log rows, its progress, the hold named; the
 //     one who holds is the scene's to read (Input 'use' or Dialogue.touchHold), set every frame it shows, null when done.
@@ -62,8 +63,7 @@ const Dialogue = {
       if (this.held()) { this.hold += dt; if (!typed && this.hold > 0.12) c.t = 99; else if (typed && this.hold >= this.HOLD) this.next(); } else this.hold = Math.min(0, this.hold + dt);
       return;
     }
-    if (Net.guest_) return; // (a guest's talks come from the host)
-    const o = this.offers.find((q) => q.near()); this.offerOn = o || null;
+    const o = this.offers.find((q) => (!Net.guest_ || q.local) && q.near()); this.offerOn = o || null; // (a guest's talks come from the host; an offer that acts on your own body (local: the motor) is yours on either machine)
     if (o) { if (this.held()) { this.hold += dt; if (this.hold >= this.HOLD) { this.hold = -0.3; this.offers = this.offers.filter((q) => q !== o); if (o.enter) o.enter(); else this.talk(o.lines, o); } } else this.hold = Math.min(0, this.hold + dt); }
   },
   // ── the box, on the HUD's canvas after the HUD (so in a story's held moment too, where the HUD itself is off) ──

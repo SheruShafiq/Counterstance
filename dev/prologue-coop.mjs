@@ -86,6 +86,19 @@ try {
   await G.page.evaluate(() => { Player.hp = Player.maxHp * 0.3; }); await step(8, 0.25);
   const dg = await H.page.evaluate(() => { Diegetic.before(); const c = Diegetic.cracks.get('partner'), r = [Diegetic.on(), !!(c && c.m.visible), c ? c.m.geometry.drawRange.count : 0]; Diegetic.after(); return r; });
   assert(dg[0] && dg[1] && dg[2] > 0, `the story's HUD in co-op: your partner's damage on their body (on ${dg[0]}, cracks ${dg[1]}, ${dg[2]} points)`);
+  // the club's dance (club.js, CS-035): both release the motor and dance on both screens, the weapons away; a cup at each, parried on its own
+  // machine and seen on the other, no damage either side
+  await H.page.evaluate(() => { Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); }); await step(8, 0.25);
+  await at(H, -1, 4); await at(G, 1, 4); await step(4, 0.25);
+  for (const h of [H, G]) { await h.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await h.page.evaluate(() => hold('KeyF', false)); await step(2, 0.25); }
+  const dn = [await H.page.evaluate(() => [Club.motorOff, Club.partnerOff, Club.away(Player), Club.away(Partner)]), await G.page.evaluate(() => [Club.motorOff, Club.partnerOff, Club.away(Player), Club.away(Partner)])];
+  assert(dn.every((d) => d.every(Boolean)), `the dance in co-op: both motors off, each sees the other's, the weapons away on both screens (${JSON.stringify(dn)})`);
+  const cupOn = async (h) => h.page.evaluate(() => { const hp0 = Player.hp, p0 = Combat.stats.parries; Player.iframes = 0; Club.scene.cupT = 0.01; let mirror = 0;
+    for (let g = 0; g < 180; g++) { __run(1 / 60); const c = Threats.projs.find((p) => p.kind === 'cup' && !p.dead && !p.reflected && !p.ghost); if (c && Math.hypot(c.x - Player.x, c.z - Player.z) < 2.2) { Input.press('parry'); __run(0.2); break; } }
+    __run(0.4); return { parried: Combat.stats.parries - p0, lost: hp0 - Player.hp }; });
+  const seenOn = async (h) => h.page.evaluate(() => Threats.projs.filter((p) => p.kind === 'cup').length);
+  const ch = await cupOn(H); await G.page.evaluate(() => __run(0.05)); const cg = await cupOn(G); const mir = [await seenOn(H), await seenOn(G)];
+  assert(ch.parried >= 1 && cg.parried >= 1 && ch.lost <= 0 && cg.lost <= 0, `a cup at each, parried on its own machine, no damage (host ${JSON.stringify(ch)}, guest ${JSON.stringify(cg)}; cups on the screens ${mir})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
