@@ -107,7 +107,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-27, 03:00)
+## Where it stands (2026-10-27, 04:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
@@ -115,8 +115,9 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   co-op first; its first scene is Chapter 3's). The per-hit table landed (b65eedbd, FB-1058: identical answers before and after; GDD
   1.3: a parry keeps Vee's rush, a landed blow breaks it, her own cut ends it as before). The solo partner is built on localhost and
   passed (b6119c49, FB-1062: a second player over a link inside the page, the co-op path the one path, the oath working in solo; its
-  phone memory owed). The same session now adds the check that shared docs never shrink between commits, then the blood stain, then
-  the memory number.
+  phone memory owed). The check that shared docs never shrink between commits is in (e5db2388, dev/check.mjs) and the blood stain is
+  built on localhost and passed (c552b444, FB-1063; the hacked stay spared gore, GDD 3.5). The same session measures the partner's
+  phone memory next.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
