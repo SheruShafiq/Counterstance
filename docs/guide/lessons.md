@@ -114,6 +114,9 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   `git diff origin/main --stat -- <path>`: a shared doc that loses lines against main is a stale copy, not a cleanup. Since 2026-10-26 (evening) safe-commit
   refuses such a copy itself (the ledger's rows, the board's DONE and REJECTED rows, three TO TEST sections at once); a cleanup on
   purpose passes `--allow-drop <path>`.
+- **A stale .git/index.lock stops every door** (2026-10-26: 18:58, 20:12, 22:10, each with no git process alive: a git command killed
+  mid-write, by a halt's process sweep or two doors resyncing the shared index at the same second). Since that night safe-commit clears one
+  itself before it resyncs: older than 60 s with `pgrep -x git` finding nothing, it removes it and says so; younger, it waits up to 30 s.
 - **A direct commit from a terminal bypasses the door** (2026-10-26, 20:52): 22f6f076 "quick backup" committed the whole working tree
   with plain git (the hook guards only the sessions' shells): a stale BOARD.md and docs/TO_TEST.md rolled four cards back and dropped two
   TO TEST sections, other sessions' unfinished files went in unchecked, and safe-commit's guard never ran. The impact session put both

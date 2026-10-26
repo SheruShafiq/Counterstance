@@ -41,6 +41,17 @@ const G = (args) => git(args, { GIT_INDEX_FILE: idx });
 const mine = (f) => files.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/')); // (a named folder names what is under it: 2026-10-15, `... dev/refs/eye` committed the folder, called its files NOT YOURS and skipped the push)
 const named = (f) => mine(f) || f === 'dist/counterstance.html' || f === 'js/news.js';
 const resync = () => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'resync.mjs'), '--keep', ...files], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('resync stopped (above): nothing committed'); process.exit(1); } };
+// a stale lock (HQ, 2026-10-26: three that day, 18:58, 20:12, 22:10, each with no git process alive: a git command killed mid-write, by a
+// halt's process sweep or two doors at the same second) stops every door: older than 60 s with no git running, it goes, said in one line;
+// younger, or a git running, the door waits up to 30 s for it, then gives up as before
+{ const LOCK = path.join(ROOT, '.git', 'index.lock'), nap = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+  for (let waited = 0; fs.existsSync(LOCK); waited += 2) {
+    let age = 0; try { age = (Date.now() - fs.statSync(LOCK).mtimeMs) / 1000; } catch (e) { break; }
+    const running = spawnSync('pgrep', ['-x', 'git']).status === 0;
+    if (age > 60 && !running) { try { fs.unlinkSync(LOCK); console.log(`a stale .git/index.lock (${Math.round(age)} s old, no git running) removed`); } catch (e) { /* gone already */ } break; }
+    if (waited >= 30) { console.error(`.git/index.lock is still there after 30 s (${Math.round(age)} s old${running ? ', a git command running' : ''}): nothing committed`); process.exit(1); }
+    nap(2000);
+  } }
 resync();
 // a conflict resync wrote into a file (its three-way merge of origin's changes, 2026-10-16) is never committed with the markers in it
 const marked = files.filter((f) => { const p = path.join(ROOT, f); try { return fs.statSync(p).isFile() && /^(<{7}|>{7}) /m.test(fs.readFileSync(p, 'utf8')); } catch (e) { return false; } });

@@ -124,9 +124,9 @@ own body raising its arm); its frame cost at the phone's size, none measurable. 
 
 Play the club to 00:17 and listen: MOTOR OFF and back on has its own sound now (a relay's tick and a servo winding down; spinning back up to
 a lock); the body landing on the counter is a wet heavy thud with the bottles knocking over, one breaking and one rolling off; the lights
-going out is a reversed swell into a sub dropping away under your song; the hits in the dark are soft and dry, close. The screams come
-next, once HQ has heard them. Too loud, too quiet, wrong? Each is one number to move. **Checked by the lab** (node dev/lab/report.mjs
-sound): the body -14.5 LUFS (a body into a wall -16.4), the turn -11.4, the motor -20, the dark's hits -20; on a phone's speaker the bass
+going out is a reversed swell into a sub dropping away under your song; the hits in the dark are soft and dry, close; and the screams,
+made in code, each its own voice: listen for a cry that rises like a whoop and breaks, between pain and fun. Too loud, too quiet, wrong? Each is one number to move. **Checked by the lab** (node dev/lab/report.mjs
+sound): the body -14.5 LUFS (a body into a wall -16.4), the turn -11.4, the motor -20, the dark's hits -20, each scream about -18 (-17.4 to -20.6 by its voice); on a phone's speaker the bass
 ones lose 9 to 10 LU, as every heavy hit does.
 
 ## Blood (2026-10-26; CS-239, FB-852)
