@@ -12,7 +12,8 @@
 // out. One instanced draw, no textures: a mark is 16 floats, and its data is what option B (carved relief) would splat, so B is a renderer
 // swap. The dust (C, the films' air): a Puff, a wake, a fan, a flat cloud, a base ring with a Slam Column, gone in about 3 s.
 // Settings → Effects → Scars, Impact dust. Co-op: the event is the message ('imp': a dozen numbers and the seed), both screens draw the same
-// mark. Localhost until the user approves (DEV_HOST): production keeps its scorches and craters.
+// mark. Production since 2026-10-26 (the gate: the cap of 96 marks round the hero cost 0.37 ms a frame on the iPhone 15 Pro simulator,
+// the median of eight runs, under the 0.5 ms the phone allows it); the old scorch decals, crater bowls and crater cracks are gone.
 'use strict';
 
 const IMPACT_SHAPES = ['point', 'line', 'arc', 'cone', 'disc'];
@@ -37,18 +38,22 @@ const ImpactShader = {
     float h1(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float vn(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h1(i), h1(i + vec2(1, 0)), f.x), mix(h1(i + vec2(0, 1)), h1(i + vec2(1, 1)), f.x), f.y); }
     float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float t = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-6), 0.0, 1.0); return length(pa - ba * t); }
-    // the shape, in metres (negative inside): a cut's gash and a crescent taper to nothing at their ends; a cone is a fan of five gashes
-    // thrown out from its apex (never one flat fill: HQ's gate, 2026-10-25, "a flat black fan under her reads as a shadow bug")
-    float sdf(vec2 q, float S, float W, float L, float ang, float sd){
-      if (S < 0.5) return length(q) - W;
-      if (S < 1.5) { float u = clamp(q.x / L, -1.0, 1.0), tl = u < 0.0 ? 1.0 - mod(ang, 2.0) : 1.0 - step(2.0, ang); return length(q - vec2(u * L, 0.0)) - W * (1.0 - 0.85 * u * u * tl); } // (a line's ang: which ends run on into the next piece of a long trench, untapered)
-      if (S < 2.5) { float r = length(q), a = atan(q.y, q.x), u = clamp(a / max(ang, 1e-3), -1.0, 1.0); return max(abs(r - L), max(abs(a) - ang, 0.0) * r) - W * (1.0 - 0.85 * u * u); }
-      if (S < 3.5) { float m = 9.0;
+    // the shape, in metres (negative inside), and which way is out (its gradient, worked out with it: one evaluation a pixel, not five; the
+    // phone's number, 2026-10-26): a cut's gash and a crescent taper to nothing at their ends; a cone is a fan of five gashes thrown out from
+    // its apex (never one flat fill: HQ's gate, 2026-10-25, "a flat black fan under her reads as a shadow bug")
+    vec2 nrm(vec2 p){ float l = length(p); return l > 1e-6 ? p / l : vec2(0.0); }
+    vec3 sdf(vec2 q, float S, float W, float L, float ang, float sd){
+      if (S < 0.5) return vec3(length(q) - W, nrm(q));
+      if (S < 1.5) { float u = clamp(q.x / L, -1.0, 1.0), tl = u < 0.0 ? 1.0 - mod(ang, 2.0) : 1.0 - step(2.0, ang); vec2 p = q - vec2(u * L, 0.0); return vec3(length(p) - W * (1.0 - 0.85 * u * u * tl), nrm(p)); } // (a line's ang: which ends run on into the next piece of a long trench, untapered)
+      if (S < 2.5) { float r = length(q), a = atan(q.y, q.x), u = clamp(a / max(ang, 1e-3), -1.0, 1.0), ea = max(abs(a) - ang, 0.0) * r;
+        vec2 g = ea > abs(r - L) ? nrm(q - L * vec2(cos(ang), sign(a) * sin(ang))) : nrm(q) * sign(r - L);
+        return vec3(max(abs(r - L), ea) - W * (1.0 - 0.85 * u * u), g); }
+      if (S < 3.5) { float m = 9.0; vec2 gm = vec2(0.0);
         for (int i = 0; i < 5; i++) { float fi = float(i), a = ang * (-1.0 + 2.0 * (fi + 0.5) / 5.0 + (h1(vec2(sd, fi * 1.7)) - 0.5) * 0.3), len = L * (0.55 + 0.45 * h1(vec2(fi, sd * 1.3)));
-          vec2 n = vec2(cos(a), sin(a)), o = n * L * 0.1 * h1(vec2(sd * 2.1, fi)); float t = clamp(dot(q - o, n) / len, 0.0, 1.0);
-          m = min(m, length(q - o - n * t * len) - W * (0.3 + 0.7 * t) * (1.0 - 0.85 * smoothstep(0.7, 1.0, t))); }
-        return m; }
-      return length(q) - L;
+          vec2 n = vec2(cos(a), sin(a)), o = n * L * 0.1 * h1(vec2(sd * 2.1, fi)); float t = clamp(dot(q - o, n) / len, 0.0, 1.0); vec2 p = q - o - n * t * len;
+          float dd = length(p) - W * (0.3 + 0.7 * t) * (1.0 - 0.85 * smoothstep(0.7, 1.0, t)); if (dd < m) { m = dd; gm = nrm(p); } }
+        return vec3(m, gm); }
+      return vec3(length(q) - L, nrm(q));
     }
     // fissures: only out of a heavy pock or bowl, three to five short ones, each kinked twice (HQ's gate: "never the eight even legs")
     float cracks(vec2 q, float S, float W, float L, float nf, float sd){
@@ -57,6 +62,7 @@ const ImpactShader = {
       for (int i = 0; i < 5; i++) { float fi = float(i); if (fi >= nf) break;
         float a = fi * 6.2832 / nf + (h1(vec2(sd, fi)) - 0.5) * 1.6, len = R * (S < 0.5 ? 1.3 : 0.55) * (0.5 + 0.8 * h1(vec2(fi, sd)));
         vec2 n = vec2(cos(a), sin(a)), p = vec2(-n.y, n.x), o = n * R * 0.85;
+        if (length(q - o - n * len * 0.5) > len * 1.3 + 0.05) continue; // (a fissure on the far side of the bowl: not this pixel's)
         vec2 b = o + n * len * 0.4 + p * len * (h1(vec2(fi * 3.1, sd)) - 0.5) * 0.5, c = b + n * len * 0.35 + p * len * (h1(vec2(fi * 5.7, sd)) - 0.5) * 0.6, e = c + n * len * 0.25 + p * len * (h1(vec2(fi * 7.3, sd)) - 0.5) * 0.4;
         m = min(m, min(sdSeg(q, o, b), min(sdSeg(q, b, c), sdSeg(q, c, e)))); }
       return m;
@@ -65,11 +71,14 @@ const ImpactShader = {
       float S = vA.z, sd = vA.w, W = vB.x, L = vB.y, ang = vB.z, depth = vB.w, heat = vC.x;
       float Wn = S < 3.5 ? W : L * 0.45; // how wide the gouge is: what "deep in it" is measured by
       vec2 q = vQ;
-      float tw = min(Wn, 0.25), tear = tw * 0.45 * (vn(q * (2.2 / tw) + sd) - 0.5) + tw * 0.15 * (vn(q * (7.0 / tw) + sd * 3.0) - 0.5); // a torn edge, never a clean outline
-      float d = sdf(q, S, W, L, ang, sd) + tear;
-      float e = max(0.004, Wn * 0.04);
-      vec2 g = vec2(sdf(q + vec2(e, 0.0), S, W, L, ang, sd) - sdf(q - vec2(e, 0.0), S, W, L, ang, sd), sdf(q + vec2(0.0, e), S, W, L, ang, sd) - sdf(q - vec2(0.0, e), S, W, L, ang, sd));
-      g = length(g) > 1e-6 ? normalize(g) : vec2(0.0); // outward, in the mark's own frame
+      float tw = min(Wn, 0.25), rw = clamp(Wn * 0.22, 0.012, 0.07), nf = S < 0.5 || S > 3.5 ? ang : 0.0, Rb = S < 0.5 ? W : L;
+      // past the farthest thing a pock or a bowl draws (its torn rim, or its fissures' ends) nothing is drawn: those pixels stop here
+      if ((S < 0.5 || S > 3.5) && length(q) > (nf > 0.5 ? Rb * (S < 0.5 ? 2.55 : 1.66) + 0.03 : Rb + 0.3 * tw + 2.6 * rw + 0.01)) discard;
+      vec3 dg = sdf(q, S, W, L, ang, sd); vec2 g = dg.yz; // (g: outward, in the mark's own frame)
+      float fw = max(0.004, Wn * (S < 0.5 ? 0.09 : 0.03)) * (0.6 + 0.4 * depth), crk = dg.x < -0.3 * Rb ? 9.0 : cracks(q, S, W, L, nf, sd);
+      if (dg.x > 0.3 * tw + 3.0 * rw + 0.005 && crk > fw * 1.1) discard; // (past the torn rim's reach only a fissure draws: the rest stop before any noise)
+      float tear = tw * 0.45 * (vn(q * (2.2 / tw) + sd) - 0.5) + tw * 0.15 * (vn(q * (7.0 / tw) + sd * 3.0) - 0.5); // a torn edge, never a clean outline
+      float d = dg.x + tear;
       vec2 vw = cameraPosition.xz - vW, vq = normalize(vec2(dot(vw, vA.xy), dot(vw, vec2(-vA.y, vA.x))) + 1e-5); // toward the eye, in that frame
       float far = max(-dot(g, vq), 0.0); // the far edge: its torn lip and the inner wall below it face the eye and catch the moon
       float soft = max(0.003, Wn * 0.12), inside = clamp(-d / Wn, 0.0, 1.0);
@@ -77,8 +86,7 @@ const ImpactShader = {
       float ag = smoothstep(0.0, -soft, d) * (0.62 + 0.38 * depth) * (S > 3.5 ? 0.45 + 0.53 * smoothstep(0.0, 0.85, inside) : 0.78 + 0.22 * sqrt(inside));
       float wall = smoothstep(0.0, -soft, d) * (1.0 - smoothstep(0.0, S > 3.5 ? 0.7 : 0.5, inside)) * far * (0.5 + 0.5 * depth);
       // the rim: a thin torn edge a step lighter than the floor, on the far side (HQ's gate: "so a cooled mark reads as relief at 3 s and 20 s")
-      float rw = clamp(Wn * 0.22, 0.012, 0.07), rim = exp(-pow((d - rw * 0.5) / rw, 2.0)) * (0.3 + 0.7 * far) * (0.55 + 0.45 * vn(q * (9.0 / tw) + sd * 2.0)) * (0.6 + 0.4 * depth);
-      float nf = S < 0.5 || S > 3.5 ? ang : 0.0, crk = cracks(q, S, W, L, nf, sd), fw = max(0.004, Wn * (S < 0.5 ? 0.09 : 0.03)) * (0.6 + 0.4 * depth);
+      float rim = d < -3.0 * rw ? 0.0 : exp(-pow((d - rw * 0.5) / rw, 2.0)) * (0.3 + 0.7 * far) * (0.55 + 0.45 * vn(q * (9.0 / tw) + sd * 2.0)) * (0.6 + 0.4 * depth); // (deep in the gouge it is nothing: no noise)
       float fis = (1.0 - smoothstep(fw * 0.5, fw, crk)) * smoothstep(-Wn * 0.2, Wn * 0.1, d) * (0.5 + 0.5 * depth);
       // composed premultiplied: the rim's light, the gouge over the floor, its lit wall, the fissures, then the heat added on top
       vec3 P = vec3(0.0); float A = 0.0;
@@ -87,7 +95,7 @@ const ImpactShader = {
       P *= 1.0 - fis * 0.9; A = fis * 0.9 + A * (1.0 - fis * 0.9);
       // the heat: a thin line just inside the torn edge and along the fissures, broken like embers, amber cooling to a dark red; and a faint
       // dark-red seam that stays the fight, so a mark still says heat was here (Settings → Scar seam: the user judges the amount)
-      float ew = clamp(Wn * 0.12, 0.005, 0.03), edge = exp(-pow((d + ew * 0.7) / ew, 2.0)) * (0.45 + 0.55 * vn(q * (14.0 / tw) + sd * 5.0));
+      float ew = clamp(Wn * 0.12, 0.005, 0.03), edge = abs(d + ew * 0.7) > 3.2 * ew ? 0.0 : exp(-pow((d + ew * 0.7) / ew, 2.0)) * (0.45 + 0.55 * vn(q * (14.0 / tw) + sd * 5.0));
       float lines = edge + (1.0 - smoothstep(fw * 0.3, fw * 1.1, crk)) * 0.7;
       P += mix(vec3(0.4, 0.035, 0.0), vec3(1.45, 0.52, 0.1), heat) * lines * heat * heat * vC.w;
       P += vec3(0.09, 0.008, 0.0) * edge * uSeam * (0.4 + 0.6 * depth) * (1.0 - heat);
@@ -107,7 +115,7 @@ const ImpactShader = {
 
 const Impact = {
   CAP: 96, list: [], sys: null, n: 0, got: 0, dirty: false, // (got: the partner's marks received, for the co-op checks)
-  get on() { return DEV_HOST; }, // (the old scorches and crater bowls stay on production until the user approves: their call sites ask this)
+  on: true, // (built in, 2026-10-26: a few call sites still ask it, from when production kept the scorches)
   init() {
     const base = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry();
     base.rotateX(0); g.index = base.index; g.setAttribute('position', base.getAttribute('position'));
@@ -204,4 +212,31 @@ const Impact = {
     this.dirty = live; g.instanceCount = n; for (const k in at) upAttr(at[k], n);
   },
   clear() { this.list.length = 0; this.dirty = false; if (this.sys) this.sys.g.instanceCount = 0; },
+  // the phone's number (localhost, ?perf=auto&impact=ab, hud.js's PerfBot): the cap full of cold marks round the hero, drawn and hidden in
+  // turns of 60 frames, each turn's frames kept apart; the report's last line says what the scars cost on that device
+  bench: { on: [], off: [], f: 0 },
+  benchTick(dt) {
+    const b = this.bench, P = Player;
+    if (!b.f) { this.clear(); for (let i = 0; i < this.CAP; i++) { const a = i * 2.39996, r = 1.5 + (i % 12) * 0.9, sh = i % 5 === 4 ? 'disc' : IMPACT_SHAPES[i % 4]; this.hit(sh === 'disc' ? 40 : 6, sh, [P.x + Math.sin(a) * r, P.y, P.z + Math.cos(a) * r], [Math.cos(a), Math.sin(a)], { dust: false, reach: 99 }); } b.o = this.list.map((q) => [q.x - P.x, q.z - P.z]); for (const q of this.list) q.t = 9; }
+    const vis = Math.floor(b.f / 60) % 2 === 0; if (b.f > 0) (vis ? b.on : b.off).push(dt * 1000);
+    if (b.f % 60 === 0 && this.sys) { this.list.forEach((q, i) => { if (b.o[i]) { q.x = P.x + b.o[i][0]; q.z = P.z + b.o[i][1]; q.y = P.y + 0.02; } }); this.dirty = true; } // (the marks follow the fight each turn, so they stay on screen)
+    if (this.sys) this.sys.mesh.visible = vis; b.f++;
+  },
+  // the scars' own GPU time, apart from vsync and the rest of the frame: the marks alone drawn from the play camera at the canvas's size, each
+  // render waited for (a one-pixel read), in turns drawn and hidden; the medians' difference is what they cost a frame
+  benchGpu(turns = 6, per = 8) {
+    if (!this.sys) return null; const r = R.renderer, gl = r.getContext(), m = this.sys.mesh, par = m.parent, sc = new THREE.Scene(), px = new Uint8Array(4), on = [], off = [];
+    let root = par; while (root.parent) root = root.parent; sc.fog = root.fog; sc.add(m); const vis = m.visible, rt = r.getRenderTarget(); r.setRenderTarget(null);
+    const once = (v) => { m.visible = v; const t0 = performance.now(); r.render(sc, R.camera); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return performance.now() - t0; };
+    once(true); once(false); // (warm: the program and the upload)
+    for (let k = 0; k < turns; k++) for (const v of [true, false]) for (let i = 0; i < per; i++) (v ? on : off).push(once(v));
+    par.add(m); m.visible = vis; r.setRenderTarget(rt);
+    const med = (a) => a.slice().sort((x, y) => x - y)[a.length >> 1];
+    return { on: +med(on).toFixed(3), off: +med(off).toFixed(3), cost: +(med(on) - med(off)).toFixed(3), size: [gl.drawingBufferWidth, gl.drawingBufferHeight], marks: this.sys.g.instanceCount };
+  },
+  benchLine() {
+    const b = this.bench, st = (a) => { const s = a.slice().sort((x, y) => x - y); return `p50 ${(s[Math.floor(s.length / 2)] || 0).toFixed(2)} ms · mean ${(a.reduce((x, y) => x + y, 0) / Math.max(1, a.length)).toFixed(2)} ms (${a.length})`; };
+    if (this.sys) this.sys.mesh.visible = true; const g = this.benchGpu();
+    return `impact A/B: ${this.list.length} marks drawn ${st(b.on)} · hidden ${st(b.off)}\n` + (g ? `impact GPU: ${g.marks} marks alone at ${g.size.join('x')}: drawn ${g.on} ms · hidden ${g.off} ms · cost ${g.cost} ms a frame\n` : '');
+  },
 };

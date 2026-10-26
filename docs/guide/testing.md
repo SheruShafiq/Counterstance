@@ -122,6 +122,7 @@ The switches, all read from the address:
 | `?bloom=old` | the title with the old bloom (three's UnrealBloomPass) instead of the round one, on localhost; B flips them live (2026-10-14, while the round one is compared) | `js/title.js` setBloom |
 | `?public` | plays as the public site on localhost: the making tools hidden, nothing written | `js/util.js` DEV_HOST |
 | `?perf=auto` `?device=name` | localhost: a measuring bot plays the arcade fight (never dies, closes on the nearest enemy, attacks) and 35 s in files the F3 report in `dev/perf/` (CS-139; `xcrun simctl openurl <udid> 'http://localhost:8765/?perf=auto&device=iphone15pro-sim#arcade/5/vee'`); `device` names the report's device | `js/hud.js` PerfBot, Perf.report |
+| `?impact=ab` | localhost, with `?perf=auto`: the impact system's cost on that device; 5 s in, the cap of scars (96) is laid round the hero and drawn and hidden in turns of 60 frames, and the report's last lines give both halves' frame times and the scars' own GPU time (drawn alone, each render waited for), CS-239; `xcrun simctl openurl <udid> 'http://localhost:8765/?agent&perf=auto&impact=ab&device=iphone15pro-sim#arcade/5/vee'` | `js/impact.js` Impact.bench, benchGpu |
 | `?nowrite` | never write `js/defaults.js` (already true in the pane and the harness) | `js/input.js` |
 | `?shared` | the harness loads the shared defaults | `js/input.js` |
 | `?room=name` | joins a co-op room (an invite link) | `js/net.js` |

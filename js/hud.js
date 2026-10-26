@@ -59,7 +59,7 @@ Perf.report = function () {
   return [`== perf report ${new Date().toISOString()}`, `build: ${buildId()}`, `device: ${dev}`, `gpu: ${gpu}`, `browser: ${navigator.userAgent}`,
     `graphics: ${['LOW', 'MEDIUM', 'HIGH', 'ULTRA', 'CUSTOM'][Settings.get('gfxPreset')] || '?'} · render ${R.renderer.domElement.width}x${R.renderer.domElement.height} (pixel ratio ${pr.toFixed(2)}${Settings.get('dynRes') ? ', dynamic' : ''}) · fpsCap ${Settings.get('fpsCap')}`,
     `scene: ${Game.mode} wave ${Game.wave} · ${Player.hero}${Time.coop ? ' co-op' : ''} · ${alive} enemies alive · ${this.calls} draw calls · ${(this.tris / 1000).toFixed(0)}k triangles`,
-    `frame: ${(1000 / avg).toFixed(0)} fps · p50 ${f1(q(0.5))} ms · p95 ${f1(q(0.95))} ms · p99 ${f1(q(0.99))} ms · worst ${f1(sorted[sorted.length - 1] || 0)} ms · ${a.length} frames over ${(t / 1000).toFixed(1)} s · ${a.filter((v) => v > 50).length} over 50 ms · display ~${Math.round(1000 / Math.max(1, q(0.05)))} Hz`].join('\n') + '\n';
+    `frame: ${(1000 / avg).toFixed(0)} fps · p50 ${f1(q(0.5))} ms · p95 ${f1(q(0.95))} ms · p99 ${f1(q(0.99))} ms · worst ${f1(sorted[sorted.length - 1] || 0)} ms · ${a.length} frames over ${(t / 1000).toFixed(1)} s · ${a.filter((v) => v > 50).length} over 50 ms · display ~${Math.round(1000 / Math.max(1, q(0.05)))} Hz`].join('\n') + '\n' + (/[?&]impact=ab\b/.test(location.search) ? Impact.benchLine() : '');
 };
 Perf.copy = function () {
   const txt = this.report(); let ok = false;
@@ -81,6 +81,7 @@ const PerfBot = {
     for (const e of Enemies.list) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; b = e; } }
     ks.forEach((k) => K.delete(k)); if (b) { Cam.yaw = Math.atan2(b.x - P.x, b.z - P.z) + Math.PI; const near = P.hero === 'vee' ? 2.2 : 7; if (bd > near) K.add('KeyW'); else if (P.hero !== 'vee' && bd < 4) K.add('KeyS'); if (bd < (P.hero === 'vee' ? 3.5 : 16) && (this.cd = (this.cd || 0) - dt) <= 0) { Input.press('attack'); this.cd = P.hero === 'vee' ? 0.28 : 0.2; } }
     if (!this.settled && this.t > 5) { this.settled = true; Perf.recN = 0; } // (the load's stalls and the first shaders are not the fight's frames)
+    if (this.settled && /[?&]impact=ab\b/.test(location.search)) Impact.benchTick(dt); // (the scars' cost, drawn and hidden in turns: CS-239)
     if (this.t > 35) { this.done = true; ks.forEach((k) => K.delete(k)); document.title = 'PERF DONE'; Perf.copy(); }
   },
 };

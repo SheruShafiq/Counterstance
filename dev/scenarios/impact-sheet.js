@@ -111,7 +111,7 @@ async function cost() {
   for (let turn = 0; turn < 10; turn++) for (const [list, vis] of [[on, true], [off, false]]) { Impact.sys.mesh.visible = vis; for (let i = 0; i < 60; i++) { P.hp = P.maxHp; const t0 = performance.now(); __run(1 / 60); g.finish(); list.push(performance.now() - t0); } }
   Impact.sys.mesh.visible = true;
   const st = (ms) => { const s = ms.slice().sort((a, b) => a - b); return { p50: +s[Math.floor(0.5 * (s.length - 1))].toFixed(2), p95: +s[Math.floor(0.95 * (s.length - 1))].toFixed(2), mean: +(ms.reduce((a, b) => a + b, 0) / ms.length).toFixed(2) }; };
-  out.cost = { marks: Impact.list.length, drawn: Impact.sys.g.instanceCount, on: st(on), off: st(off), size: [R.w, R.h] };
+  out.cost = { marks: Impact.list.length, drawn: Impact.sys.g.instanceCount, on: st(on), off: st(off), size: [R.w, R.h], gpu: Impact.benchGpu(10, 10) };
   Game.draw(0); __shot('impact_cost_full.png'); Impact.sys.mesh.visible = false; Game.draw(0); __shot('impact_cost_none.png'); Impact.sys.mesh.visible = true; await Promise.all(window.__shots);
 }
 if (PART === 'shapes') await shapes(); else if (PART === 'cost') await cost(); else await fight();

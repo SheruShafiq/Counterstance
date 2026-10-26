@@ -569,17 +569,17 @@ function randomCone(dir, spread) {
 
 // ─── marks on the world (decals) ─────────────────────────────────────────────
 // The first step toward the user's idea (2026-09-29: "the attacks, dives all the mechanics, should effect the
-// envoirnment"): flat marks that lie on the roof and stay a while. A splat (an alien's ichor, glowing, with
-// droplets) or a scorch (a dive's crater: dark, its rim hot, cooling). One instanced draw, a ring buffer of 160.
+// envoirnment"): flat marks that lie on the roof and stay a while: a splat (an alien's ichor, glowing, with droplets).
+// One instanced draw, a ring buffer of 160. (The scorch went 2026-10-26: a blow's mark is the impact system's scar, js/impact.js.)
 // Settings → Effects → Marks on the world scales how long they stay (0 is off).
 const DecalShader = {
   vertexShader: /* glsl */`
-    attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iMisc; // misc: size, rotation, kind, seed
+    attribute vec3 iPos; attribute vec4 iCol; attribute vec4 iMisc; // misc: size, rotation, (unused), seed
     attribute float iHeat;
-    varying vec2 vUv; varying vec4 vCol; varying float vKind; varying float vSeed; varying float vHeat;
+    varying vec2 vUv; varying vec4 vCol; varying float vSeed; varying float vHeat;
     #include <fog_pars_vertex>
     void main(){
-      vUv = uv; vCol = iCol; vKind = iMisc.z; vSeed = iMisc.w; vHeat = iHeat;
+      vUv = uv; vCol = iCol; vSeed = iMisc.w; vHeat = iHeat;
       vec2 p = position.xy * iMisc.x * 2.0; float c = cos(iMisc.y), s = sin(iMisc.y);
       vec3 wp = iPos + vec3(c * p.x - s * p.y, 0.0, s * p.x + c * p.y);
       vec4 mvPosition = viewMatrix * vec4(wp, 1.0);
@@ -587,22 +587,17 @@ const DecalShader = {
       #include <fog_vertex>
     }`,
   fragmentShader: /* glsl */`
-    varying vec2 vUv; varying vec4 vCol; varying float vKind; varying float vSeed; varying float vHeat;
+    varying vec2 vUv; varying vec4 vCol; varying float vSeed; varying float vHeat;
     #include <fog_pars_fragment>
     float h1(float n){ return fract(sin(n) * 43758.5453); }
     void main(){
       vec2 c = (vUv - 0.5) * 2.0; float r = length(c), ang = atan(c.y, c.x), a = 0.0; vec3 col = vCol.rgb;
-      if (vKind < 0.5) { // splat: a lobed pool and droplets flung round it
+      { // a lobed pool and droplets flung round it
         float edge = 0.5 + 0.09 * sin(ang * 5.0 + vSeed * 6.0) + 0.06 * sin(ang * 11.0 + vSeed * 17.0);
         a = smoothstep(edge + 0.04, edge - 0.04, r);
         for (int i = 0; i < 7; i++) { float fi = float(i); float da = h1(vSeed * 13.1 + fi) * 6.2832, dr = 0.6 + 0.35 * h1(vSeed * 7.7 + fi * 3.1), rs = 0.03 + 0.06 * h1(vSeed + fi * 5.3);
           a = max(a, smoothstep(rs, rs * 0.6, length(c - vec2(cos(da), sin(da)) * dr))); }
         col *= 0.55 + 0.45 * smoothstep(0.0, edge, r) * (1.0 + vHeat); // a brighter lip where it thins
-      } else { // scorch: a dark crater, its rim glowing while it's hot
-        a = smoothstep(1.0, 0.55, r) * (0.75 + 0.25 * sin(ang * 7.0 + vSeed * 9.0) * smoothstep(0.4, 0.9, r));
-        float rim = exp(-pow((r - 0.62) * 7.0, 2.0)) * vHeat * vHeat * (0.55 + 0.45 * sin(ang * 13.0 + vSeed * 5.0)); // broken embers, cooling to nothing
-        col = mix(vCol.rgb, vec3(1.8, 0.6, 0.18), clamp(rim, 0.0, 1.0));
-        a = max(a * 0.85, rim);
       }
       a *= vCol.a; if (a < 0.004) discard;
       gl_FragColor = vec4(col, a);
@@ -622,14 +617,14 @@ const Decals = {
     const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = 0;
     R.fxGroup.add(mesh); this.sys = { mesh, g, at };
   },
-  // kind: 'splat' or 'scorch'; life in seconds (scaled by the setting)
+  // kind: 'splat' (a 'scorch' asks for nothing now: the impact system's scar is the mark, CS-239); life in seconds (scaled by the setting)
   add(x, z, y, { size = 1, color = '#0a1a12', alpha = 0.9, kind = 'splat', life = 30, heat = 0, cool = 0.4 } = {}) {
     const k = Settings.get('decals'); if (!(k > 0)) return;
-    if (kind === 'scorch' && typeof Impact !== 'undefined' && Impact.on) return; // (the impact system's scars take the scorches' place, localhost first: CS-239)
+    if (kind === 'scorch') return;
     if(kind==='splat'&&y!==undefined&&size<=.4&&World.groundAt(x,z,y+.05)<y-.08&&Destruct.marks.wallShot(x,y,z,size))return;
     if (!this.sys) this.init();
     const gy = y ?? World.groundAt(x, z, 50); if (!Number.isFinite(gy)) return;
-    const d = { x, y: gy + 0.015, z, size, rot: crand(0, TAU), kind: kind === 'scorch' ? 1 : 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };
+    const d = { x, y: gy + 0.015, z, size, rot: crand(0, TAU), kind: 0, seed: Math.random() * 10, col: new THREE.Color(color), alpha, life: life * k, t: 0, heat, cool, grow: 0.12 };
     if (this.list.length < this.cap) this.list.push(d); else { this.list[this.i] = d; this.i = (this.i + 1) % this.cap; }
   },
   update(dt) {

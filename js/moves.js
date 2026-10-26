@@ -217,7 +217,7 @@ const Moves = {
   // chipped under the foot, a puff and a ring, a thud you feel (the camera dips)
   stomp(e, z, x, d, k) {
     const c = Math.cos(d), s = Math.sin(d), w = this.toWorld(e, x * c + z * s, -x * s + z * c, this._sw || (this._sw = [0, 0])), y = e.y, sp = Math.hypot(e.vx, e.vz) || 1;
-    Decals.add(w[0], w[1], y, { kind: 'scorch', size: 0.45 + 0.35 * k, color: '#050405', alpha: 0.8, heat: 0.35 * k, cool: 0.5, life: 18 }); Impact.hit(2 + 6 * k, 'point', [w[0], y, w[1]], [e.vx, e.vz]); // (localhost: a foot's pock, CS-239)
+    Impact.hit(2 + 6 * k, 'point', [w[0], y, w[1]], [e.vx, e.vz]); // a foot's pock (CS-239)
     FX.chips(w[0], y, w[1], { dir: [e.vx / sp, 0.7, e.vz / sp], n: 2 + Math.round(4 * k), speed: [2, 5 + 3 * k], size: [0.02, 0.06] });
     FX.dust(w[0], y, w[1], 3 + Math.round(3 * k), { speed: 2 + 2 * k, size: [0.2, 0.5] });
     FX.ring(w[0], y + 0.03, w[1], 0.1, 0.7 + 0.5 * k, { color: '#e8e0d4', life: 0.18, thick: 0.04, ground: true });

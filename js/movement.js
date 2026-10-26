@@ -1154,8 +1154,7 @@ Object.assign(Player, {
     for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) FX.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
     FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
     FX.screenFlash(Math.min(0.5, 0.1 + v * 0.003), heat > 0 ? '#ffd2a0' : '#ffffff');
-    Decals.add(x, z, y, { kind: 'scorch', size: Math.max(1, Rr * 0.35), color: '#040306', alpha: 0.9, heat: heat > 0 ? 1.1 : 0.6, cool: 0.4, life: 45 }); // the crater stays
-    Impact.hit(0.035 * v * v, 'disc', [x, y, z], [Math.sin(this.yaw), Math.cos(this.yaw)]); // (localhost: the impact system's scar in the scorch's place, sized by the fall: CS-239)
+    Impact.hit(0.035 * v * v, 'disc', [x, y, z], [Math.sin(this.yaw), Math.cos(this.yaw)]); // the crater stays: the impact system's scar, sized by the fall (CS-239)
     this.diveWave = { x, y, z, R: Rr * 1.2, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
     // it isn't free: the harder the landing, the more it costs you, but never the last point
     const pct = clamp01((v - 35) / 160); // small dives nearly free; the biggest leave exactly 1 HP
