@@ -41,6 +41,10 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 - 2026-10-25: Combat Gods hits: built in for the serious beats only (FB-1001), the Try row gone.
 - 2026-10-25: Earth's rings in the title: B, the crown (FB-1044); then Earth's surface from real imagery. The mix (CS-050) stays on
   localhost until an ear judges it beside the classic set.
+- 2026-10-26: Codex's bodies from the sheets (B, 90507bcd): not the sheet and no closer than the approved A (FB-1048); A stays, round 2
+  by ratios (the paste below). Codex's open lead hand in the drawn rush: passed at 0.7 m, built in for production (FB-1049).
+- 2026-10-26: the story's intro end (FB-1050): the "END OF THE INTRODUCTION" stamp cut (black, then the date stamp, as the montage does);
+  Rafe's line reads the night out, not the fear. The impact system is in production (603ef26f, 0.37 ms a frame; FB-1051).
 
 ## Blocked on the user (2026-10-25, late)
 
@@ -49,8 +53,7 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
   deployment check on `check` holds every deploy, so that check stays off. safe-commit's local check covers every push meanwhile.
   **The workflow is disabled since 2026-10-25 23:00** (`gh workflow disable check.yml`): every push had sent the user a failure
   mail ("at least a 100 emails"). When billing is cleared: `gh workflow enable check.yml`, then re-run the latest and confirm green.
-- **Codex's pass** (the eyes built in, the ribbon's material) sits uncommitted on disk until the user pastes it the commit instruction.
-- **Earth from real imagery** (the title) waits for the user's yes to download NASA's Blue Marble and Black Marble.
+- **Codex's next paste** (below, "Pastes for Codex"): the open hand built in for production, the bodies' round 2.
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
 
@@ -81,15 +84,33 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   (af59beab, localhost); production keeps the station swarm until the user approves. Lesson for HQ's picks: when the user has rejected a
   thing twice (FB-391's rings, FB-407), a prettier version of the same thing is not the answer; the ask was the opposite kind.
 
-## Where it stands (2026-10-26, 01:00)
+## Pastes for Codex, ready (the user pastes them; one commit each)
 
-- **Wave 1 done on this account:** CS-238 (Vee's locomotion restored), CS-222 (Clyde's kit complete), CS-207 (every attack through the
-  new eyes, both heroes), CS-050 (the mix, localhost), CS-020 (the bowstring, localhost), CS-234 closed. All gated by HQ; each now waits
-  only on the user's hands or ears (BOARD §4).
-- **Claude Work:** the story's montage is complete and co-op (ebf7df4b); the same session takes the street with Rafe, home and the oath
-  to the intro's end, with the dialogue box they need (CS-031's first use); the title's scientific orbit waits on the user's verdict (CS-202).
-- **Next on this account:** the impact system to production once a phone number is in, and onto the walls (CS-239's Done-when; proposed
-  as a card); then CS-026 (the diegetic story HUD) with the story.
-- **Next for Claude Work:** the club chapter (CS-035), unlock gating (CS-032), dialogue's NPC lines (CS-031) once the oath lands.
-- **Codex:** the bodies from the sheets, the hair refit, the Alien X shading (its paste in the user's hands).
+1. **The open hand, built in**: "Read AGENTS.md. Vee's open free hand in the drawn rush (88289ae9) passed HQ's gate (docs/FEEDBACK.md
+   FB-1049): build it in for production, its localhost gate gone; the sheathed grips, attacks, air and ordinary sprint stay closed as they
+   are. node dev/tools/safe-commit.mjs --msg <file> --check --push with js/dress.js and your files only; BOARD.md and docs/TO_TEST.md as
+   `git show origin/main:<path>` plus only your lines (never a copy read earlier). The ledger row is written."
+2. **The bodies from the sheets, round 2 (CS-208)**: "Read AGENTS.md and docs/guide/models-from-sheets.md §4. HQ's verdict on B
+   (90507bcd, FB-1048): in the eight clay views beside the sheets B is no closer than A and stockier at the hips and thighs; the sheets'
+   figures are long and lean, B's legs thick columns with no knee or calf, the arms tubes, the torso a block from the front; B also widens
+   the ribbon's drape at the front (the ribbon is the user's: exactly as approved). The sheet's widths were read against its own height;
+   the rig's segments are shorter, so the same widths read thick. Round 2: fit every section as a ratio of its own segment's length (the
+   thigh's top, the knee, the calf, the ankle to the leg; the shoulder, the elbow, the wrist to the arm; the chest, the waist, the hip to
+   the torso), read from the sheet's front and profile, and put the table in measurements.json: sheet, A, B2, per row. Then the eight clay
+   views beside the sheet scaled to one height, and the play camera at 2 m with the suit on, both heroes, Clyde's hair on; the sheets'
+   paths in the commit message; HQ gates by eye. B stays a localhost Try row, A the default, until it passes; the head, hip and feet
+   anchors as now. safe-commit --check --push, your files only; the shared docs from origin/main plus your lines."
+
+## Where it stands (2026-10-26, 18:30)
+
+- **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
+  (BOARD §4). The impact system is in production (603ef26f, FB-1051); the same session is on the walls (CS-239's last Done-when).
+- **Claude Work:** the story's intro end is built (Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's first use;
+  22 co-op steps pass) and at HQ's gate: five points back (FB-1050), then it lands. The title is done and live (CS-202 closed).
+- **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
+  the round-2 paste is above; the Alien X shading still to come.
+- **Next:** the club chapter (CS-035), unlock gating (CS-032) and the NPC lines (CS-031) for Claude Work once the oath lands; CS-026 (the
+  diegetic story HUD) with the story on this account; the walls.
 - 2026-10-26, the user: the realistic orbit approved for the live site (FB-1047, 6ce2f6b6); CS-202 closed.
+- 2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on disk were replaced by a day-old copy; restored from origin/main at
+  18:20, no line lost (docs/guide/lessons.md).
