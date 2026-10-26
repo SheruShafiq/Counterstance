@@ -292,6 +292,7 @@ const Menu = {
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
     check('oath', 'oath'); // a downed body parries for the other (oath.js)
+    check('blood', 'blood'); // the blood, the impact system's stain kind
     check('partner', 'partner'); // the solo campaign's partner (bot.js)
     const tApply = () => Touch.apply();
     range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });

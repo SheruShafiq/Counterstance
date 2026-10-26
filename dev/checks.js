@@ -2571,6 +2571,13 @@ check('impact (CS-239)', () => {
       Settings.v.scars = 0; FX.reset(); Impact.wall(10, 'disc', wat(0), N, null); if (Impact.list.length) bad.push('Scars at 0 still marked a wall'); Settings.v.scars = 1;
       out.push(`walls: three shapes on the face, none in the air, a crater stops at the edges, a cut ${wcut} gash, a carved block's mark gone and the other kept, the partner's drawn`);
     }
+    // blood, the stain kind (2026-10-26): a pool on the floor, never hot; a splash that meets the wall runs up it too; Blood off: none; the partner's drawn as blood
+    FX.reset(); Impact.blood([P.x, P.y + 0.6, P.z + 2], [0, -1, 0], 5); __run(0.1); { const q = Impact.list[0]; if (!q || !q.blood || q.S !== 9 || Impact.sys.at.iC.getX(0) !== 0) bad.push('the pool is not a cold blood mark'); }
+    if (Wf) { FX.reset(); const ws = Math.abs(Wf.nx) > 0.5 ? [Wf.x, P.y + 0.5, Wf.z - 1.1] : [Wf.x - 1.1, P.y + 0.5, Wf.z]; Impact.blood([ws[0] + Wf.nx * 1.2, ws[1], ws[2] + Wf.nz * 1.2], [-Wf.nx, 0, -Wf.nz], 4); // (on the wall's standing part: the carve above took its middle)
+      if (!Impact.list.some((q) => q.blood && q.F)) bad.push('a splash at the wall left none on it'); }
+    FX.reset(); Settings.v.blood = false; Impact.blood([P.x, P.y + 0.6, P.z + 2], [0, -1, 0], 5); if (Impact.list.length) bad.push('Blood off still stained'); Settings.v.blood = true;
+    FX.reset(); Impact.onNet({ t: 'imp', place: Game.mode === 'campaign' ? Campaign.place : Game.mode, p: [5, 9, P.x, P.y + 0.6, P.z + 2, 0, 1, 0.1, 0.6, 0, 1.1, 0, 0, 0, 0, 0, 0, 0] }); if (!Impact.list[0] || !Impact.list[0].blood) bad.push("the partner's blood was not drawn as blood");
+    out.push('blood: a cold pool, a splash up the wall, none when off, the partner\'s drawn');
   } finally { Settings.v.scars = s0[0]; Settings.v.impactDust = s0[1]; FX.reset(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
 });

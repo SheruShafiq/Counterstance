@@ -273,7 +273,7 @@ Enemies.bodyCorpse = function (e, h, dir) {
         FX.slashLine(c[0], c[1], c[2], c[0], c[1] + 2.2, c[2], { color: '#cfefff', width: 0.02, life: 0.6 });
         for (let i = 0; i < 8; i++) FX.ember(c[0] + crand(-0.3, 0.3), c[1] + crand(0, 0.3), c[2] + crand(-0.3, 0.3), { vy: crand(1.2, 2.6), life: crand(0.7, 1.4), color: '#cfefff' });
         Sound.mercyRelease();
-      } else Decals.add(c[0], c[2], World.groundAt(c[0], c[2], c[1] + 0.5), { size: crand(1.1, 1.6), color: BLOOD_POOL, alpha: 0.95, heat: 0.6, cool: 0.05, life: 45 });
+      } else { const sz = crand(1.1, 1.6); Impact.blood([c[0], c[1] + 0.2, c[2]], [0, -1, 0], Math.pow((sz / 2 - 0.12) / 0.3, 3)); } // its pool (the impact system's stain kind)
     }
   };
   self.dispose = () => e.dispose();

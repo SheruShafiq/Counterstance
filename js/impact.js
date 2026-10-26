@@ -72,6 +72,28 @@ const ImpactShader = {
     }
     void main(){
       if (vH < vK.x || vH > vK.y || vW.y < vK.z || vW.y > vK.w) discard; // (a wall's mark stays on its face: never round a corner, never over the edge)
+      if (vA.z > 4.5) { // blood, the stain kind (Impact.blood): flat, dark red, a wetter edge, drops thrown past it along its way or round a pool; never hot
+        float S = vA.z - 5.0, sd = vA.w, W = vB.x, L = vB.y, ang = vB.z; vec2 q = vQ;
+        float R = S < 0.5 ? W : S > 3.5 ? L : W * 1.6, tw = max(0.004, min(S < 3.5 ? W : L * 0.45, 0.25));
+        float d = sdf(q, S, W, L, ang, sd).x + tw * 0.3 * (vn(q * (3.0 / tw) + sd) - 0.5), dm = 9.0; // (a liquid's edge: rounder than a gouge's tear)
+        for (int i = 0; i < 7; i++) { float fi = float(i), h = h1(vec2(sd, fi * 2.3)), h2 = h1(vec2(fi, sd * 1.9)), rr = R * (0.05 + 0.09 * h2), a0 = fi * 0.9 + sd + h2;
+          vec2 c = S > 3.5 ? R * (1.12 + 0.55 * h) * vec2(cos(a0), sin(a0)) : vec2((S < 0.5 ? W : L) + R * (0.4 + 2.2 * h), (h2 - 0.5) * R * 2.4);
+          dm = min(dm, length(q - c) - rr); }
+        float a = smoothstep(0.0, -max(0.003, tw * 0.07), min(d, dm));
+        if (a < 0.003) discard;
+        float inner = clamp(-d / max(R * 0.6, 1e-3), 0.0, 1.0);
+        vec3 col = mix(vec3(0.13, 0.006, 0.01), vec3(0.045, 0.001, 0.004), smoothstep(0.0, 0.7, inner)); // a wetter red at its edge, near black where it's deep
+        col += vec3(0.2, 0.02, 0.025) * exp(-pow((d + tw * 0.09) / (tw * 0.05 + 0.002), 2.0)) * 0.25; // its meniscus
+        float fb = 0.0;
+        #ifdef USE_FOG
+          #ifdef FOG_EXP2
+            fb = 1.0 - exp(-fogDensity * fogDensity * vFogDepth * vFogDepth);
+          #else
+            fb = smoothstep(fogNear, fogFar, vFogDepth);
+          #endif
+        #endif
+        float kb = vC.y * (1.0 - fb) * 0.95; gl_FragColor = vec4(col * a * kb, a * kb); return;
+      }
       float S = vA.z, sd = vA.w, W = vB.x, L = vB.y, ang = vB.z, depth = vB.w, heat = vC.x;
       float Wn = S < 3.5 ? W : L * 0.45; // how wide the gouge is: what "deep in it" is measured by
       vec2 q = vQ;
@@ -148,25 +170,42 @@ const Impact = {
     const gy = World.groundAt(at[0], at[2], at[1] + 0.5), long = S === 1 && L > 1.6, near = Number.isFinite(gy) && at[1] - gy <= (o.reach ?? 2.6);
     if (!near && !long) return; // a blow in the air marks nothing (a long line looks under each of its pieces)
     const seed = o.seed ?? ((this.n++ * 0.61803 + Math.abs(x * 0.37 + z * 0.73)) % 1) * 97;
-    if (!o.remote && Net.connected) this.send([r3(E), S, r3(at[0]), r3(at[1]), r3(at[2]), r3(dx), r3(dz), r3(W), r3(L), r3(ang), r3(seed), o.pivot ? r3(x) : 0, o.pivot ? r3(z) : 0, o.pivot ? 1 : 0, 0, 0, 0, 0]);
+    if (!o.remote && Net.connected) this.send([r3(E), S + (o.blood ? 5 : 0), r3(at[0]), r3(at[1]), r3(at[2]), r3(dx), r3(dz), r3(W), r3(L), r3(ang), r3(seed), o.pivot ? r3(x) : 0, o.pivot ? r3(z) : 0, o.pivot ? 1 : 0, 0, 0, 0, 0]);
     if (o.dust !== false && near) this.dust(E, S, x, gy, z, dx, dz, W, L, ang, at);
-    if (o.scar === false || !(Settings.get('scars') > 0)) return;
-    const depth = clamp(0.12 * s, 0.15, 1), nf = E >= 20 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0; // (fissures: a heavy pock's or bowl's, three to five)
-    if (S !== 1 || L <= 1.6) { this.scar(S, x, gy, z, dx, dz, W, L, S === 1 ? 0 : S === 0 || S === 4 ? nf : ang, depth, seed, E); return; }
+    if (o.scar === false || !(Settings.get(o.blood ? 'blood' : 'scars') > 0)) return;
+    const depth = clamp(0.12 * s, 0.15, 1), nf = !o.blood && E >= 20 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0; // (fissures: a heavy pock's or bowl's, three to five)
+    if (S !== 1 || L <= 1.6) { this.scar(S, x, gy, z, dx, dz, W, L, S === 1 ? 0 : S === 0 || S === 4 ? nf : ang, depth, seed, E, null, o.blood); return; }
     // a long line (a trench, a beam's path) goes down in pieces of about 3 m, each on its own ground: none hangs over a gap or a drop
     const N = Math.min(40, Math.ceil(L / 1.5)), h = L / N, top = at[1];
     for (let i = 0; i < N; i++) { const u = -L + h * (2 * i + 1), px = x + dx * u, pz = z + dz * u, g = World.groundAt(px, pz, top + 0.5);
       if (!Number.isFinite(g) || top - g > (o.reach ?? 2.6)) continue;
-      this.scar(1, px, g, pz, dx, dz, W, h * 1.08, (i > 0 ? 1 : 0) + (i < N - 1 ? 2 : 0), depth, seed + i * 7.31, E); }
+      this.scar(1, px, g, pz, dx, dz, W, h * 1.08, (i > 0 ? 1 : 0) + (i < N - 1 ? 2 : 0), depth, seed + i * 7.31, E, null, o.blood); }
   },
   // the co-op message: 18 numbers (the energy, the shape, where, the way, W, L, ang, the seed, an arc's pivot; a wall's: 1, its normal x
   // and z, the way's y), the partner's screen draws the same mark from them
   send(p) { Net.send('ev', { t: 'imp', p, place: Game.mode === 'campaign' ? Campaign.place : Game.mode }); },
   onNet(m) {
     this.got++; const p = m.p; if (!Array.isArray(p) || p.length !== 18 || !p.every(Number.isFinite) || m.place !== (Game.mode === 'campaign' ? Campaign.place : Game.mode)) return;
-    const shape = IMPACT_SHAPES[p[1]], o = { W: p[7], L: p[8], ang: p[9], seed: p[10], remote: true };
+    const B = p[1] >= 5, shape = IMPACT_SHAPES[p[1] - (B ? 5 : 0)], o = { W: p[7], L: p[8], ang: p[9], seed: p[10], remote: true, blood: B, dust: B ? false : undefined }; // (5 to 9: blood, the stain kind)
     if (p[14]) this.wall(p[0], shape, [p[2], p[3], p[4]], [p[15], 0, p[16]], [p[5], p[17], p[6]], o);
     else this.hit(p[0], shape, [p[2], p[3], p[4]], [p[5], p[6]], { ...o, pivot: p[13] ? [p[11], p[12]] : undefined });
+  },
+  // Blood, the stain kind (HQ, 2026-10-26; the user, FB-852: "The absolute carnage that happens during brutal kill should be default for all
+  // kills ... The whole blood stuff"; FB-006: "keep the blood red"): one call, on the impact system's line: dark red, flat, never cooling,
+  // its shape from E and its way as a mark's is: down, a pool (a disc); along, a drop (a point, E under 1), a splash (a line) or, big, a
+  // spatter (a cone); o.shape to choose. On the ground under it; a splash along its way that meets a wall within 2 m stains the wall too (o.n:
+  // that face only). Capped and faded with the marks, the same co-op message (its shape 5 to 9); Settings → Blood (0: none).
+  blood(at, dir, E = 2, o = {}) {
+    if (!this.on || !(E > 0) || !at || !at.every(Number.isFinite) || !(Settings.get('blood') > 0)) return;
+    const d = dir && dir.length === 3 ? dir : dir ? [dir[0], 0, dir[1]] : [0, -1, 0], dl = Math.hypot(...d) || 1, c = Math.cbrt(E), down = d[1] / dl < -0.7;
+    if (!DEV_HOST) { if (o.remote || o.n) return; const gy = World.groundAt(at[0], at[2], at[1] + 0.5); if (Number.isFinite(gy) && at[1] - gy < 2.6) Decals.add(at[0], at[2], gy, { size: 2 * (0.12 + 0.3 * c), color: '#3a050a', alpha: 0.95, heat: 0.6, cool: 0.05, life: 45 }); return; } // (production keeps the pools it has until the user approves: localhost first)
+    const shape = o.shape || (down ? 'disc' : E < 1 ? 'point' : E >= 6 ? 'cone' : 'line');
+    const size = { point: { W: 0.06 * c }, line: { W: 0.05 * c, L: 0.25 + 0.3 * c }, arc: { W: 0.04 * c, L: 0.6 + 0.3 * c, ang: 0.6 }, cone: { W: 0.035 * c, L: 0.5 + 0.35 * c, ang: 0.45 }, disc: { L: 0.12 + 0.3 * c } }[shape];
+    const opts = { ...size, ...o, blood: true, dust: false, reach: o.reach ?? 2.6 };
+    if (o.n) { this.wall(E, shape === 'cone' ? 'line' : shape, at, o.n, d, opts); return; }
+    this.hit(E, shape, at, [d[0], d[2]], opts);
+    const hl = Math.hypot(d[0], d[2]); if (down || hl < 1e-3 || o.wall === false) return;
+    const h = World.raycast(at[0], at[1], at[2], d[0] / hl, 0, d[2] / hl, 2); if (h && h.box && Math.abs(h.ny) < 0.1) this.wall(E * 0.7, shape === 'disc' || shape === 'cone' ? 'line' : shape, [h.x, h.y, h.z], [h.nx, 0, h.nz], [d[0], -0.6, d[2]], { ...opts, W: undefined, L: undefined, ang: undefined }); // (the wall it meets: a run down it)
   },
   // A wall, or any upright face of a box (CS-239: "damage as shapes on the ground and walls"): the same mark on the face the blow met, in
   // its frame (along the blow's way as it lies on the face, or level if the blow came square on), drawn only inside that face: the face
@@ -190,11 +229,11 @@ const Impact = {
     const hu = xf ? tz : tx, eu = S === 1 ? Math.abs(hu) * L + W : S === 0 ? W : L, ev = S === 1 ? Math.abs(ty) * L + W : eu, keep = (v, lo, hi, e) => hi - lo > 2 * e ? clamp(v, lo + e, hi - e) : (lo + hi) / 2;
     const u = keep(xf ? at[2] : at[0], F.k[0], F.k[1], eu), y = keep(at[1], F.k[2], F.k[3], ev), plane = F.plane + (xf ? nx : nz) * 0.012;
     const x = xf ? plane : u, z = xf ? u : plane;
-    if (!o.remote && Net.connected) this.send([r3(E), S, r3(x), r3(y), r3(z), r3(tx), r3(tz), r3(W), r3(L), 0, r3(seed), 0, 0, 0, 1, nx, nz, r3(ty)]);
+    if (!o.remote && Net.connected) this.send([r3(E), S + (o.blood ? 5 : 0), r3(x), r3(y), r3(z), r3(tx), r3(tz), r3(W), r3(L), 0, r3(seed), 0, 0, 0, 1, nx, nz, r3(ty)]);
     if (o.dust !== false) this.wallDust(E, S, x, y, z, nx, nz, tx, ty, tz, W, L);
-    if (o.scar === false || !(Settings.get('scars') > 0)) return;
-    const depth = clamp(0.12 * s, 0.15, 1), nf = E >= 20 && S !== 1 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0;
-    this.scar(S, x, y, z, tx, tz, W, L, S === 1 ? ang : nf, depth, seed, E, { ty, nx, nz, k: F.k, own: F.own });
+    if (o.scar === false || !(Settings.get(o.blood ? 'blood' : 'scars') > 0)) return;
+    const depth = clamp(0.12 * s, 0.15, 1), nf = !o.blood && E >= 20 && S !== 1 ? 3 + Math.floor((seed * 0.377) % 1 * 3) : 0;
+    this.scar(S, x, y, z, tx, tz, W, L, S === 1 ? ang : nf, depth, seed, E, { ty, nx, nz, k: F.k, own: F.own }, o.blood);
   },
   // the face a mark may draw in: the box's face, grown over the boxes flush with it that carry on its whole span (a wall's blocks, a facade's
   // panels), as [along from, along to, up from, up to] and the boxes it lies on
@@ -222,12 +261,12 @@ const Impact = {
     for (let i = 0; i < N; i++) { const a = i / N * TAU, ca = Math.cos(a), sa = Math.sin(a); FX.dust(ox + bx * ca * L * 0.9, y + sa * L * 0.9 - 0.05, oz + bz * ca * L * 0.9, 1, { dir: [nx + bx * ca * 0.5, nz + bz * ca * 0.5], speed: 0.8 + 0.25 * Math.min(10, s), size: [0.2, 0.35 + 0.04 * Math.min(10, s)], life: [life * 0.5, life], up: 0.2, color: col }); }
     FX.chips(ox, y, oz, { dir: [nx, 0.2, nz], n: Math.min(10, 2 + Math.round(s)), speed: [1.5, 4], size: [0.02, 0.06], hot: 0, streak: 0.2 });
   },
-  scar(S, x, gy, z, dx, dz, W, L, ang, depth, seed, E, F = null) {
-    if (!this.sys) this.init();
+  scar(S0, x, gy, z, dx, dz, W, L, ang, depth, seed, E, F = null, blood = false) {
+    if (!this.sys) this.init(); const S = S0 + (blood ? 5 : 0); // (blood: the stain kind, shapes 5 to 9 in the shader)
     // one blow, one mark: a disc or a pock landing in a fresh one of its kind (a slam and its own crater, a burst of rounds) deepens it
-    for (const q of this.list) if (q.S === S && (S === 0 || S === 4) && q.t < 0.3 && !q.F === !F && (!F || (q.F.nx === F.nx && q.F.nz === F.nz)) && Math.hypot(q.x - x, F ? q.y - gy : 0, q.z - z) < Math.max(q.L, q.W)) { if (L > q.L || (S === 0 && W > q.W)) { q.x = x; q.z = z; q.y = F ? gy : gy + 0.02; } q.W = Math.max(q.W, W); q.L = Math.max(q.L, L); q.ext = Math.max(q.ext, [W * 2.6, 0, 0, 0, L * 1.7 + W][S] + 0.05); q.depth = Math.max(q.depth, depth); q.hot0 = Math.max(q.hot0, clamp01(0.35 + 0.12 * Math.sqrt(E))); q.t = Math.min(q.t, 0.05); this.dirty = true; return; }
-    const ext = [W * 2.6, L + W * 1.6, L + W * 1.6, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W), L * 1.7 + W][S] + 0.05;
-    const q = { S, x, y: F ? gy : gy + 0.02, z, dx, dz, W, L, ang, depth, seed, ext, F, t: 0, hot0: clamp01(0.35 + 0.12 * Math.sqrt(E)), cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
+    for (const q of this.list) if (q.S === S && (S0 === 0 || S0 === 4) && q.t < 0.3 && !q.F === !F && (!F || (q.F.nx === F.nx && q.F.nz === F.nz)) && Math.hypot(q.x - x, F ? q.y - gy : 0, q.z - z) < Math.max(q.L, q.W)) { if (L > q.L || (S0 === 0 && W > q.W)) { q.x = x; q.z = z; q.y = F ? gy : gy + 0.02; } q.W = Math.max(q.W, W); q.L = Math.max(q.L, L); q.ext = Math.max(q.ext, (blood ? [W * 3.4, 0, 0, 0, L * 1.9 + W] : [W * 2.6, 0, 0, 0, L * 1.7 + W])[S0] + 0.05); q.depth = Math.max(q.depth, depth); q.hot0 = blood ? 0 : Math.max(q.hot0, clamp01(0.35 + 0.12 * Math.sqrt(E))); q.t = Math.min(q.t, 0.05); this.dirty = true; return; }
+    const ext = (blood ? [W * 3.4, L + W * 4, L + W * 4, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W) + W * 2, L * 1.9 + W] : [W * 2.6, L + W * 1.6, L + W * 1.6, Math.max(L * 0.5 + W, L * Math.sin(ang * 1.2) + W), L * 1.7 + W])[S0] + 0.05; // (blood: room for the drops thrown past it)
+    const q = { S, blood, x, y: F ? gy : gy + 0.02, z, dx, dz, W, L, ang, depth, seed, ext, F, t: 0, hot0: blood ? 0 : clamp01(0.35 + 0.12 * Math.sqrt(E)), cool: Math.min(3.5, 1.6 + 0.2 * Math.sqrt(E)), fade: -1 };
     // the fight keeps its scars; past the cap the oldest fade out over a second and a half (a hard cap behind it drops one at once)
     if (this.list.length >= this.CAP) { const old = this.list.find((m) => m.fade < 0); if (old) old.fade = 0; }
     if (this.list.length >= this.sys.hard) this.list.shift();
@@ -266,7 +305,7 @@ const Impact = {
     for (let j = 0; j < this.list.length; j++) {
       const q = this.list[j]; q.t += dt; if (q.fade < 0 && q.t > life) q.fade = 0; if (q.fade < 0 && q.F && this.gone(q)) q.fade = 1.2; if (q.fade >= 0) q.fade += dt; // (a block under a wall's mark gone: the mark goes with it, in a moment)
       if (q.fade > 1.5) { this.list.splice(j--, 1); continue; }
-      const grow = q.t < 0.08 ? Ease.outCubic(q.t / 0.08) : 1, h = Math.max(0, 1 - q.t / q.cool), heat = h * Math.sqrt(h);
+      const grow = q.t < 0.08 ? Ease.outCubic(q.t / 0.08) : 1, h = q.blood ? 0 : Math.max(0, 1 - q.t / q.cool), heat = h * Math.sqrt(h); // (blood never cools: it was never hot)
       if (heat > 0 || grow < 1 || q.fade >= 0) live = true;
       at.iPos.setXYZ(n, q.x, q.y, q.z); at.iA.setXYZW(n, q.dx, q.dz, q.S, q.seed); at.iB.setXYZW(n, q.W * grow, q.L * (q.S === 4 || q.S === 0 ? grow : Math.min(1, grow * 1.5)), q.ang, q.depth);
       at.iC.setXYZW(n, heat, q.fade >= 0 ? 1 - q.fade / 1.5 : 1, q.ext, q.hot0);
@@ -293,7 +332,9 @@ const Impact = {
   bench: { on: [], off: [], f: 0 },
   benchTick(dt) {
     const b = this.bench, P = Player;
-    if (!b.f) { this.clear(); for (let i = 0; i < this.CAP; i++) { const a = i * 2.39996, r = 1.5 + (i % 12) * 0.9, sh = i % 5 === 4 ? 'disc' : IMPACT_SHAPES[i % 4]; this.hit(sh === 'disc' ? 40 : 6, sh, [P.x + Math.sin(a) * r, P.y, P.z + Math.cos(a) * r], [Math.cos(a), Math.sin(a)], { dust: false, reach: 99 }); } b.o = this.list.map((q) => [q.x - P.x, q.z - P.z]); for (const q of this.list) q.t = 9; }
+    if (!b.f) { this.clear(); const bl = /[?&]blood=1\b/.test(location.search); // (blood=1: the cap laid in blood, the stain kind, instead)
+      for (let i = 0; i < this.CAP; i++) { const a = i * 2.39996, r = 1.5 + (i % 12) * 0.9, sh = i % 5 === 4 ? 'disc' : IMPACT_SHAPES[i % 4], at = [P.x + Math.sin(a) * r, P.y + 0.3, P.z + Math.cos(a) * r];
+        if (bl) this.blood(at, sh === 'disc' ? [0, -1, 0] : [Math.cos(a), 0, Math.sin(a)], sh === 'disc' ? 8 : 4, { shape: sh, wall: false, reach: 99 }); else this.hit(sh === 'disc' ? 40 : 6, sh, at, [Math.cos(a), Math.sin(a)], { dust: false, reach: 99 }); } b.o = this.list.map((q) => [q.x - P.x, q.z - P.z]); for (const q of this.list) q.t = 9; }
     const vis = Math.floor(b.f / 60) % 2 === 0; if (b.f > 0) (vis ? b.on : b.off).push(dt * 1000);
     if (b.f % 60 === 0 && this.sys) { this.list.forEach((q, i) => { if (b.o[i]) { q.x = P.x + b.o[i][0]; q.z = P.z + b.o[i][1]; q.y = P.y + 0.02; } }); this.dirty = true; } // (the marks follow the fight each turn, so they stay on screen)
     if (this.sys) this.sys.mesh.visible = vis; b.f++;

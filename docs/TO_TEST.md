@@ -120,6 +120,15 @@ back. Nothing while you both stand. Settings → **The oath** (on). In the story
 under the ground); a co-op step over a real link (the guest down beside the host, a blow at the host parried, the host unharmed, the guest's
 own body raising its arm); its frame cost at the phone's size, none measurable. **Not checked:** your iPhone in co-op.
 
+## Blood (2026-10-26; CS-239, FB-852)
+
+Localhost: blood now stains like the scars do, dark red and flat, lasting the fight: a pool where a body falls, splashes along the cut,
+and up a wall a splash reaches. Finish an alien (the brutal kill), or play the club to 00:17: the counter, the floor, and more with each
+flicker of the lights. Too much, too little, too bright, too dark? Settings → **Blood** (on; off for none). Production keeps today's pools
+until you say. **Checked by script:** the five shapes from the play camera and at 0.7 m, unchanged at 20 s, a splash up the climbing wall,
+none with Blood off, the partner's drawn the same (dev/refs/impact/2026-10-26_blood_*); the near-white share unchanged; the cap laid in blood
+costs what scars cost in the iPhone 15 Pro simulator (0.66 and 0.54 ms against 0.74 and 0.34).
+
 ## The scars (2026-10-25, on walls and in production 2026-10-26; CS-239, FB-1036)
 
 Any fight: every blow that lands leaves its shape in the ground: a cut a gash along it, a turning cut a crescent, a thrust or a boot

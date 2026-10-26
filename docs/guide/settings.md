@@ -53,6 +53,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-ribbonglow` | Ribbon glow | effect | constant rose emission inside Vee’s approved ribbon, with a soft halo from Bloom; 0 off, independent of speed (CS-208, FB-1032); localhost until approved |
 | `s-scars` | Scars | effect | the impact system's scars (CS-239, FB-1036): how long a blow's gouge stays, 100% the fight |
 | `s-scarseam` | Scar seam | effect | the dark-red seam a cooled scar keeps (CS-239, HQ's gate 2026-10-25: "the user judges the amount") |
+| `s-blood` | Blood | effect | the impact system's stain kind (2026-10-26, FB-852, FB-006): blood where it falls and splashes, ground and walls, lasting the fight; off for the squeamish; localhost until approved (production keeps its pool decals) |
 | `s-impactdust` | Impact dust | effect | the impact system's dust off a blow, by its shape and weight (CS-239, FB-1036); localhost until approved |
 | `s-bcloud` | Blast cloud | effect | Clyde's blasts' Palm Cloud and its drifting dots (CS-222, the blasts' look, 2026-10-25: "it just looks like he's farting"); 0 leaves the flash and the streaks |
 | `s-decals` | Marks on the world | effect | craters and ichor, and how long they stay |

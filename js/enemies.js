@@ -541,8 +541,10 @@ class Enemy {
       FX.ink(cx, cy, cz, 50, { dir: [-dx / L, 0.9, -dz / L], spread: 1.6, speed: [3, 10], size: [0.03, 0.12], color: BLOOD, accent: BLOOD_HI });
       FX.glow(cx, cy, cz, 2.6, BLOOD_HI, 0.35);
       const gy = World.groundAt(this.x, this.z, this.y + 0.5);
-      Decals.add(this.x, this.z, gy, { size: rand(1.3, 1.8), color: BLOOD_POOL, alpha: 0.95, heat: 0.7, cool: 0.04, life: 45 });
-      for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5); Decals.add(this.x + Math.sin(a) * d, this.z + Math.cos(a) * d, gy, { size: rand(0.25, 0.6), color: BLOOD_POOL, alpha: 0.9, heat: 0.5, cool: 0.04, life: 40 }); } // the spray, along the cut
+      // the blood (the impact system's stain kind, 2026-10-26: FB-006, FB-852): a pool under it, and splashes along the cut that run up any wall
+      // they meet (the same draws from the game's random stream as before, so nothing else moves)
+      { const sz = rand(1.3, 1.8); Impact.blood([this.x, gy + 0.5, this.z], [0, -1, 0], Math.pow((sz / 2 - 0.12) / 0.3, 3)); }
+      for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5), sz = rand(0.25, 0.6); Impact.blood([this.x + Math.sin(a) * d, gy + 0.5, this.z + Math.cos(a) * d], [Math.sin(a), 0, Math.cos(a)], 1 + sz * 4); } // the spray, along the cut
     }
     FX.glow(cx, cy, cz, 1.6, this.cfg.rim, 0.25);
     const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
@@ -944,7 +946,7 @@ const Enemies = {
         if (self.t > self.hold) {
           h.v.y -= 22 * dt; h.off.addScaledVector(h.v, dt);
           if (h.pivot.y + h.off.y < self.gy + 0.3) {
-            if (self.brutal && h.pooled < 2 && Math.abs(h.v.y) > 1.5) { h.pooled++; Decals.add(h.pivot.x + h.off.x, h.pivot.z + h.off.z, self.gy, { size: rand(0.5, 0.9), color: BLOOD_POOL, alpha: 0.95, heat: 0.6, cool: 0.05, life: 40 }); } // where it lands, it pools
+            if (self.brutal && h.pooled < 2 && Math.abs(h.v.y) > 1.5) { h.pooled++; const sz = rand(0.5, 0.9); Impact.blood([h.pivot.x + h.off.x, self.gy + 0.3, h.pivot.z + h.off.z], [0, -1, 0], Math.pow(Math.max(0.05, sz / 2 - 0.12) / 0.3, 3)); } // where it lands, it pools (the stain kind)
             h.off.y = self.gy + 0.3 - h.pivot.y; h.v.y *= -0.25; h.v.x *= 0.6; h.v.z *= 0.6; h.w.multiplyScalar(0.5);
           }
           const dq = new THREE.Quaternion().setFromEuler(new THREE.Euler(h.w.x * dt, h.w.y * dt, h.w.z * dt)); h.rot.premultiply(dq);
