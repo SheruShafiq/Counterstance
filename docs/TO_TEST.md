@@ -90,6 +90,12 @@ original max speed sprint"? (If you meant the long leaping one, "the bound", say
 rush, and the wall run, match the 10-10 cycle frame for frame (dev/refs/eye/2026-10-25_sprint_restored_vs_5f61609.png); the neck and arm gate.
 **Not checked:** the moment of tapping Shift (the films' run blends into the old sprint in about a fifth of a second) by eye in play.
 
+## Vee's rush keeps through a parry (2026-10-26; CS-239, GDD 1.3)
+
+Charge Vee's sprint past the barrier (hold Shift while sprinting, let go) and parry while she rushes: she parries on the run and the raised
+speed holds (before, any parry planted her feet and spent it). A blow that lands on her still breaks it, and her own cut still ends it. Does
+parrying at full speed feel like the rush, or should the parry still plant her? **Checked by script:** the check "rush and a hit".
+
 ## The oath, in play (2026-10-26; CS-030)
 
 Localhost, co-op (the arcade or the Playground): let one of you go down and the other stand beside the body. The body lies down (on its back)

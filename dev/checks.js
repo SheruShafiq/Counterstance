@@ -2502,6 +2502,35 @@ check('oath (CS-030)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
 });
 
+// CS-239's per-hit table (js/hits.js, 2026-10-26): every row answers in the table's order; no parry stops past 55 ms (rule 2: its rows are
+// capped where they're applied, Deflect.fx); a kill and a landing may hold longer (FB-1014); slow motion only through Time.slowmo (a no-op
+// in co-op, rule 4); the call sites read their numbers from it (dev/scenarios/hit-answers.js logs them, before and after a change).
+check('hit table (CS-239)', () => {
+  const bad = [], rows = { land: HITS.land, kill: HITS.kill, hurt: HITS.hurt, block: HITS.block, fall: HITS.landing.fall, dive: HITS.landing.dive, slam: HITS.landing.slam };
+  for (const c of ['light', 'medium', 'heavy', 'bullet', 'shell', 'beam', 'bolt', 'wave']) rows['parry ' + c] = HITS.parry[c];
+  for (const [k, r] of Object.entries(rows)) { if (!r) { bad.push(k + ' missing'); continue; } for (const col of ['freeze', 'camera', 'sound']) if (!(col in r)) bad.push(`${k} has no ${col}`); }
+  for (const c of ['light', 'medium', 'heavy', 'bullet', 'shell', 'beam', 'bolt', 'wave']) { const r = HITS.parry[c]; if (Math.min(r.freeze, HITS.parry.cap) > 0.055 + 1e-9) bad.push(`parry ${c} stops past 55 ms`); if (!r.haptic) bad.push(`parry ${c} has no hands`); }
+  if (PARRY_FREEZE_CAP !== HITS.parry.cap || PARRY_FREEZE !== HITS.parry.light.freeze) bad.push('combat.js reads its own parry numbers, not the table\'s');
+  if (!(HITS.kill.freeze(true) > HITS.parry.cap) || !(HITS.landing.dive.freeze(40) > HITS.parry.cap)) bad.push('a kill or a landing holds no longer than a parry');
+  if (HIT_ORDER.join() !== 'light,freeze,camera,sound,duck,haptic,debris,mark') bad.push('the order changed: ' + HIT_ORDER.join());
+  return { ok: !bad.length, detail: bad.join(' · ') || `${Object.keys(rows).length} rows, each in the order ${HIT_ORDER.join(' → ')}; parries capped at 55 ms; a kill and a dive hold longer` };
+});
+
+// Vee's rush and a hit (GDD 1.3; HQ, 2026-10-26, the question CS-239 carried): a parry keeps her rush, its raised speed too; a blow that
+// lands on her breaks it (hits.js RUSH).
+check('rush and a hit (GDD 1.3)', () => {
+  const bad = []; errs0(); const P = fresh(); P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; Cam.yaw = Math.PI; __run(0.2);
+  const rush = () => { hold('KeyW', true); P.sprint = true; P.broke = true; P.rushBonus = 2.4; P.vx = 0; P.vz = MV.SPRINT + 2.4; for (let i = 0; i < 12; i++) __run(1 / 60); return P.rush && P.rushBonus > 0; };
+  try {
+    if (!rush()) bad.push('the stage never rushed');
+    P.tryParry(); for (let i = 0; i < 12; i++) __run(1 / 60); if (!(P.rush && P.rushBonus > 0)) bad.push(`a parry broke the rush (rush ${P.rush}, bonus ${P.rushBonus})`);
+    if (!rush()) bad.push('the stage never rushed again');
+    const e = spawnDummy('ronin', 0, 1.6); Combat.hit({ src: e, kind: 'melee', weight: 'medium', dmg: 5, x: P.x, y: P.y + 1.2, z: P.z, fx: e.x, fy: 1.2, fz: e.z }); __run(0.8);
+    if (P.rush && P.rushBonus > 0) bad.push('a hit that landed kept the rush');
+  } finally { hold('KeyW', false); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'a parry keeps her rush and its raised speed; a blow that lands breaks it') + errsOut() };
+});
+
 // CS-239 (2026-10-25, FB-1036): the impact system (js/impact.js). Each of the five shapes leaves one mark on the ground under it, hot at
 // first and cold in a few seconds; a blow high in the air marks nothing; the cap holds and the oldest fade out; FX.reset (a new fight)
 // clears them; a landed cut leaves a gash, a parry nothing (rules 1 to 3); with Scars at 0 no mark; the co-op message draws the same mark.

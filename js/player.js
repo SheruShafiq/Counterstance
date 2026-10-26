@@ -478,28 +478,27 @@ const Player = {
     const pk = this.state === 'attack' && an.clip && this.hero === 'vee' ? peakT(an.clip, this.build) : null;
     if (pk !== null) { if (an.clipT < pk && pk - an.clipT < 0.1) an.clipT = pk; }
     else if (this.state === 'attack' && sT !== null && an.clipT < sT && sT - an.clipT < 0.1) an.clipT = sT + 0.008;
-    let stop = def.stop ?? (big ? 0.085 : 0.05); const hs = Settings.get('hitstop');
-    // (the cut's weight, Vee: the light cuts' freeze shorter, the heavy ones' and the finishers' longer: the eye measured her string's at 3 to 6
-    // frames, light and heavy barely apart; live 2026-10-17)
-    if (this.hero === 'vee') { const pw = def.power || 1; stop = Math.min(0.16, stop * (def.finisher || pw >= 2 ? 1.4 : pw <= 1.05 ? 0.7 : 1)); }
+    // its answers (the per-hit table, hits.js): the stop (Vee: the light cuts' shorter, the heavy ones' and the finishers' longer: the eye measured
+    // her string's at 3 to 6 frames, light and heavy barely apart; live 2026-10-17), the victim's longer hold, the camera along the cut
+    const HL = HITS.land, hs = Settings.get('hitstop'), stop = HL.freeze({ def, big, hero: this.hero });
     // caught mid-wind-up: a punish (it reads as the interrupt it is)
     const punish = e.state === 'attack' && e.atk && e.atk.def && e.atk.def.hits && e.atk.t < e.atk.def.hits[0].t;
     Time.freeze(stop);
-    e.freezeFor((stop + (big || !e.alive ? 0.05 : 0.03) + (punish ? 0.04 : 0)) * hs); // the victim holds longer than the blade: the cut carries on through a body that's still stopped
-    e.shake(stop * hs + 0.02, (0.03 + 0.025 * power) * (Cam.dist / 4.2), !e.onGround); // and trembles with the force going through it
-    Cam.addTrauma(0.08 + power * 0.1); Cam.kickDir(d[0], d[1] * 0.6, d[2], 0.35 + power * 0.35);
-    const r = Cam.right(_v1), lat = d[0] * r.x + d[2] * r.z; Cam.tilt(-Math.sign(lat) * 0.012 * power); // the frame leans with the cut
-    Cam.snapKick(lat, d[1], 0.012 * power); // and the view snaps along it, then settles
+    e.freezeFor(HL.hold({ stop, big, alive: e.alive, punish }) * hs); // the victim holds longer than the blade: the cut carries on through a body that's still stopped
+    { const sk = HL.shake({ stop: stop * hs, power }); e.shake(sk[0], sk[1] * (Cam.dist / 4.2), !e.onGround); } // and trembles with the force going through it
+    Cam.addTrauma(HL.camera.trauma(power)); Cam.kickDir(d[0], d[1] * 0.6, d[2], HL.camera.kick(power));
+    const r = Cam.right(_v1), lat = d[0] * r.x + d[2] * r.z; Cam.tilt(-Math.sign(lat) * HL.camera.tilt(power)); // the frame leans with the cut
+    Cam.snapKick(lat, d[1], HL.camera.snap(power)); // and the view snaps along it, then settles
     this.ribbonKick(d, 0.06 * Math.min(1.6, power)); // the scarf and hair whip with the cut
     if (!def.blunt) this.smear.holdUntil = this.time + 0.09; // the blade's arc lingers
     if (!def.blunt) { const H = this.smear.hist, n = H.length; for (let i = Math.max(1, n - 7); i < n; i++) FX.slashLine(H[i - 1].tx, H[i - 1].ty, H[i - 1].tz, H[i].tx, H[i].ty, H[i].tz, { color: '#ffffff', width: 0.012 + 0.012 * (i / n), life: 0.28 }); } // and its curve hangs in the air a moment
     if (big || def.finisher || def.launch >= 15) e.sqAt = Time.real; // two frames of an extreme squash on the body (Imai: 1-2 frames of 24)
     // the catch cut: a light enemy still flying in on your line, cut as it arrives
-    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff', style: 'cut', ang: 0 }); Time.freeze(0.08); Sound.say('catchSnap'); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
+    if (e.yankUntil && Time.real < e.yankUntil && !e.caught) { e.caught = true; const c = e.center; FX.impactFrame(c[0], c[1], c[2], { dur: 0.07, mode: 'parry', color: '#cfefff', style: 'cut', ang: 0 }); Time.freeze(HITS.catch.freeze); Sound.say(HITS.catch.sound); FX.word('CATCH', c[0], c[1] + 1.6, c[2], 'CAUGHT', { size: 18, color: '#cfefff', life: 0.7, pop: 1.5 }); Cam.addTrauma(0.25); }
     const contact = ContactRig.hit(this, e, def, at);
     const hx = contact ? contact.x : e.x, hy = contact ? contact.y : e.y + 1.1 * e.scale, hz = contact ? contact.z : e.z, L = 0.9 + power * 0.2;
     ImpactScore.locate(e, hx, hy, hz, d, power);
-    if (def.hitSnd !== 'shotHit') { const turn = def.spin || def.momentum || def.half >= 180, hd = Math.hypot(d[0], d[2]) > 0.3 ? [d[0], d[2]] : [Math.sin(this.yaw), Math.cos(this.yaw)]; Impact.hit(1.6 * power * power, def.blunt || def.cut === 2 ? 'point' : turn ? 'arc' : 'line', [hx, hy, hz], turn ? [hx - this.x, hz - this.z] : hd, turn ? { pivot: [this.x, this.z], L: Math.max(0.6, Math.hypot(hx - this.x, hz - this.z)) } : undefined); } // the ground under the blow keeps it (CS-239): a gash along a cut, a crescent off a turning one, a pock under a thrust or a boot (a round that stopped in a body marks nothing)
+    if (def.hitSnd !== 'shotHit') { const turn = def.spin || def.momentum || def.half >= 180, hd = Math.hypot(d[0], d[2]) > 0.3 ? [d[0], d[2]] : [Math.sin(this.yaw), Math.cos(this.yaw)]; const mk = HL.mark({ power, def, turn }); Impact.hit(mk.E, mk.shape, [hx, hy, hz], turn ? [hx - this.x, hz - this.z] : hd, turn ? { pivot: [this.x, this.z], L: Math.max(0.6, Math.hypot(hx - this.x, hz - this.z)) } : undefined); } // the ground under the blow keeps it (CS-239): a gash along a cut, a crescent off a turning one, a pock under a thrust or a boot (a round that stopped in a body marks nothing)
     if (!def.blunt) FX.slashLine(hx - d[0] * L, hy - d[1] * L, hz - d[2] * L, hx + d[0] * L, hy + d[1] * L, hz + d[2] * L, { color: '#fff', width: 0.05 + power * 0.02, life: 0.18 });
     if (!def.blunt) FX.slashLine(hx - d[0] * L * 0.8, hy - d[1] * L * 0.8 - 0.04, hz - d[2] * L * 0.8, hx + d[0] * L * 0.8, hy + d[1] * L * 0.8 - 0.04, hz + d[2] * L * 0.8, { color: COL.red, width: 0.02, life: 0.22 });
     FX.burst(hx, hy, hz, big ? 22 : 12, { dir: d, spread: 0.7, speed: [4, 12], colors: ['#fff', COL.gold], life: [0.08, 0.25] });
@@ -515,7 +514,7 @@ const Player = {
     this.chainHits = (this.chainHits || 0) + 1;
     if (this.chainHits >= 4) FX.text(hx, hy + 1.2, hz, `${this.chainHits}`, { size: 14 + Math.min(12, this.chainHits), color: this.chainHits >= 8 ? COL.gold : '#e8e0d8', life: 0.45, pop: 1.3 });
     this.hitsThisTick = this.hitTick === this.time ? (this.hitsThisTick || 0) + 1 : 0; this.hitTick = this.time; // the wheel: several in one tick ratatat instead of piling up
-    Sound.say(def.hitSnd || 'hit', { pan: panOf(hx, hz), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
+    Sound.say(HL.sound({ def }), { pan: panOf(hx, hz), power, stop: stop * hs, cut: def.cut || 0, chain: this.chainHits, punish, seq: this.hitsThisTick });
   },
   // The motion ribbons react to force: a hit flicks them along the cut, a parry blows them back, a kill throws them.
   ribbonKick(d, k) {
@@ -552,10 +551,11 @@ const Player = {
       FX.dust(x, y, z, 12 + Math.round(k * 8), { speed: 5 + k * 2, size: [0.3, 0.8], life: [0.4, 0.9] });
       for (let i = 0; i < 8; i++) FX.shard(x, y + 0.05, z, rand(-3, 3), rand(3, 7), rand(-3, 3), { size: rand(0.04, 0.1), color: '#3a3042', life: 0.9 });
     }
-    Cam.addTrauma(0.3 + k * 0.2); Cam.kickDir(0, -1, 0, 1 + k); Breakables.blast(x, y, z, 2 + k * 1.2, 1.5 + k);
+    const SL = HITS.landing.slam; // (its answers: the per-hit table, hits.js)
+    Cam.addTrauma(SL.camera.trauma(k)); Cam.kickDir(0, -1, 0, SL.camera.down(k)); Breakables.blast(x, y, z, 2 + k * 1.2, 1.5 + k);
     if (style === 'column') { Destruct.hit(x, y + 0.6, z, 2.2, 3.5); Destruct.crater(x, y, z, 1.5); } else if (style === 'crater') { Destruct.hit(x, y + 0.8, z, 2.8, 4.5); Destruct.crater(x, y, z, 2.3); } else Destruct.hit(x, y + 0.8, z, 1.6, 3); // the roof under it, and anything standing there
-    Impact.hit(style === 'column' ? 12 + 3 * k : style === 'crater' ? 20 * k : 3 * k * k, 'disc', [x, y, z], dir); // the roof keeps it: a slam's bowl by its weight (CS-239)
-    if (!quiet) Sound.say(style === 'column' ? 'plummetLand' : style === 'crater' ? 'dragLand' : 'slamAttack', { k });
+    { const mk = SL.mark(k, style); Impact.hit(mk.E, mk.shape, [x, y, z], dir); } // the roof keeps it: a slam's bowl by its weight (CS-239)
+    if (!quiet) Sound.say(SL.sound[style] || SL.sound.slam, { k });
   },
   // the air string's end: straight down, cutting whatever is under you, and the ground pops them up
   statePlummet(dt, at, def) {
@@ -645,7 +645,7 @@ const Player = {
     if (this.parryWin > 0 && !this.caught) { this.parryWin = 0; this.rust = PARRY_RUST; this.rustFlash = 1; Sound.rust(); return; }
     this.parryWin = PARRY_WINDOW * Tune.get('parryWindow'); this.caught = false; this.parryPressAt = Time.real;
     if (this.state === 'attack' || this.state === 'iaiCharge' || this.state === 'slide') { this.state = 'free'; this.attack = null; this.anim.setProc(procIdle, 0.05); }
-    this.stopSprint();
+    if (!(this.hero === 'vee' && this.rush && !RUSH.endsOn.parry)) this.stopSprint(); // (a parry keeps Vee's rush: GDD 1.3, HQ 2026-10-26, hits.js RUSH; anyone else's plants the feet)
     if (this.state === 'free' || this.state === 'hurt') this.anim.playOverlay(A.whiff);
     Combat.onParryOpened();
   },

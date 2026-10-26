@@ -20,7 +20,7 @@ const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND =
 // The sky is kinder than a sword (the user, 2026-09-26: hazards were "pretty much impossible to parry"):
 // against a hazard, a press up to 0.45 s early or 0.3 s late still answers it.
 const HAZARD_EARLY = 0.45, HAZARD_GRACE = 0.3;
-const PARRY_FREEZE = 0.045, PARRY_FREEZE_HEAVY = 0.1, PARRY_FREEZE_CAP = 0.055; // the same short freeze on every contact (capped: weight is read from the dark, the light and the sound)
+const PARRY_FREEZE = HITS.parry.light.freeze, PARRY_FREEZE_HEAVY = HITS.parry.heavy.freeze, PARRY_FREEZE_CAP = HITS.parry.cap; // (the per-hit table, hits.js) // the same short freeze on every contact (capped: weight is read from the dark, the light and the sound)
 // The chain: after any parry, a blow that arrives within CHAIN_GRACE seconds (game
 // time) is answered too, and extends the chain. Two separate attackers
 // swinging a beat apart need one read, not two impossible ones.
@@ -256,22 +256,23 @@ const Combat = {
     Player.onBlock(s, dmg, heavy);
     if (s.onBlock) s.onBlock(); else if (s.onHit) s.onHit(false);
     FX.burst(s.x, s.y, s.z, heavy ? 18 : 8, { dir: [s.fx - s.x, 0.3, s.fz - s.z], spread: 1.2, speed: [2, 6], colors: [COL.ember, COL.gold], life: [0.1, 0.3] });
-    FX.glow(s.x, s.y, s.z, 0.4, COL.ember, 0.1);
-    Time.freeze(heavy ? 0.06 : 0.03);
-    Cam.addTrauma(heavy ? 0.35 : 0.12);
+    const B = HITS.block, w = heavy ? 'heavy' : 'light'; // (its answers: the per-hit table, hits.js)
+    FX.glow(s.x, s.y, s.z, B.light.glow[0], COL.ember, B.light.glow[1]);
+    Time.freeze(B.freeze[w]);
+    Cam.addTrauma(B.camera.trauma[w]);
     Sound.block({ pan: panOf(s.x, s.z), heavy });
   },
 
   hit(s) {
-    const P = Player;
+    const P = Player, H = HITS.hurt, C = H.camera; // (its answers: the per-hit table, hits.js)
     P.takeHit(s);
     if (s.onHit) s.onHit(false);
-    Time.freeze(0.09); Time.slowmo(0.45, 0.04, 0.25);
-    FX.redFlash = 1; FX.chroma = Math.max(FX.chroma, 0.8); FX.floodTo('#b0101e', 0.55); Touch.haptic('hit');
+    Time.freeze(H.freeze); Time.slowmo(...H.slow);
+    FX.redFlash = H.light.red; FX.chroma = Math.max(FX.chroma, H.light.chroma); FX.floodTo(...H.light.flood); Touch.haptic(H.haptic);
     { const bx = P.x - s.fx, bz = P.z - s.fz, L = Math.hypot(bx, bz) || 1, r = Cam.right(_v1), lat = (bx * r.x + bz * r.z) / L;
-      Cam.addTrauma(0.55); Cam.kickDir(bx / L, 0, bz / L, 1.6); Cam.tilt(-Math.sign(lat || 1) * 0.05); Cam.snapKick(lat, 0.3, 0.035); P.ribbonKick([bx / L, 0.3, bz / L], 0.12); }
+      Cam.addTrauma(C.trauma); Cam.kickDir(bx / L, 0, bz / L, C.kick); Cam.tilt(-Math.sign(lat || 1) * C.tilt); Cam.snapKick(lat, C.snap[0], C.snap[1]); P.ribbonKick([bx / L, 0.3, bz / L], 0.12); }
     FX.ink(P.x, P.y + 1.1, P.z, 18, { dir: [s.x - s.fx, 0.4, s.z - s.fz], spread: 1.2, speed: [2, 6], color: COL.redDeep, accent: COL.red });
     FX.star(s.x, s.y, s.z, 0.8, { color: COL.red, life: 0.18 });
-    Sound.hurt({ pan: 0, big: s.dmg >= 20 });
+    Sound.hurt({ pan: 0, big: s.dmg >= H.bigAt });
   },
 };

@@ -550,7 +550,7 @@ class Enemy {
     if (blade) Sound.killConfirm({ pan: this.pan });
     const serious = Beat.big(this);
     if (serious && this.lastHitBy !== 'partner') Beat.fire('kill', Player, { e: this, boss }); // a serious beat (beats.js): never an ordinary kill, and never the partner's (theirs fires on their machine: net.js)
-    Time.freeze(blade ? 0.09 : 0.05); if (serious) FX.killBlink(); // (Combat Gods' one dark frame, a serious kill's only: FB-1001, HQ 2026-10-19)
+    Time.freeze(HITS.kill.freeze(blade)); if (serious) FX.killBlink(); // (its answers: the per-hit table, hits.js) // (Combat Gods' one dark frame, a serious kill's only: FB-1001, HQ 2026-10-19)
     const cut = Reactive.blade(h); // (Reactive everything: every kill but a blade's leaves the whole body; a blade's comes apart, flung by what threw it)
     if (!boss && !cut) Enemies.bodyCorpse(this, h, [dx / L, dz / L]); // killed by force: the whole body flies (bodies.js); a blade's kill comes apart
     else Enemies.corpse(this, [dx / L, dz / L], boss ? 0.55 : 0.16, brutal, cut ? Reactive.throwFor(this, h, dx / L, dz / L) : null);

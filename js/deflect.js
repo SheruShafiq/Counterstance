@@ -23,7 +23,7 @@ const Deflect = {
 
   // The look and sound of the answer. Called for pressed and carried parries alike.
   fx(s, cls, by = null) { // by: another body parried it (the oath, oath.js): its hero, its joints where it lies, the contact on its blade
-    Touch.haptic(cls === 'heavy' || cls === 'shell' || cls === 'bolt' ? 'heavy' : 'parry'); // (one path for every parry)
+    Touch.haptic((HITS.parry[cls] || HITS.parry.light).haptic); // (one path for every parry; its hands by what it answered: hits.js)
     if (!by) ContactRig.bind(Player, s);
     const point = by ? by.at : ContactRig.parryActive ? ContactRig.parryPoint : s;
     const P = by || Player; let x = point.x, y = point.y, z = point.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
@@ -40,72 +40,73 @@ const Deflect = {
     const pk = clamp01(Settings.get(P.def.parryDark || 'parryDarkVee') ?? 0.5), blackout = (t) => { if (pk <= 0.001) return; FX.blackout(t * pk); FX.darkLift = Math.max(FX.darkLift, (1 - pk) * 0.45); };
     const clash = (X, Y, Z, k, a) => FX.clash(X, Y, Z, own ? k * 0.5 : k, a); // a hero who parries with the body (Clyde): the signature stays, a blade's parts go, their own layer after
     const _freeze = Time.freeze.bind(Time), freeze = (t) => _freeze(t, PARRY_FREEZE_CAP); // one short stop for every parry: never a hitch in the rhythm (capped after the hit-stop slider)
+    const R = HITS.parry[cls] || HITS.parry.light, C = R.camera; // (its answers by what it answered: the per-hit table, hits.js)
     switch (cls) {
       case 'light': {
-        freeze(PARRY_FREEZE); blackout(0.5); FX.keyLight(x, y, z, 1.1, '#fff2dc');
-        clash(x, y, z, 1, accent);
+        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
+        clash(x, y, z, R.clash, accent);
         FX.weld(x, y, z, 75, { dir: back, spread: 1.15, speed: [3, 10] });
         FX.shockwave(x, y, z, 0.6, 1.6); FX.chroma = Math.max(FX.chroma, 0.45);
-        kick(1.1); Cam.punchZoom(0.025); Cam.addTrauma(0.14);
+        kick(C.kick); Cam.punchZoom(C.zoom[0]); Cam.addTrauma(C.trauma);
         Sound.parry({ pan, weight: 'light', tier, body });
         break;
       }
       case 'medium': { // a bind: the blades meet and the enemy's is knocked aside
-        freeze(0.06); blackout(0.58); FX.keyLight(x, y, z, 1.35, '#fff2dc');
-        clash(x, y, z, 1.15, accent);
+        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
+        clash(x, y, z, R.clash, accent);
         FX.weld(x, y, z, 105, { dir: back, spread: 1.2, speed: [3, 11] });
         FX.impactLines(x, y, z, { n: 7, len: [0.4, 1.1], dir: [-ix, -iy, -iz], spread: 1.1, life: 0.1, r0: 0.15 });
         FX.shockwave(x, y, z, 0.9, 1.6); FX.chroma = Math.max(FX.chroma, 0.6);
         for (const f of [P.J.ftL, P.J.ftR]) FX.slashLine(f.x, P.y + 0.03, f.z, f.x + ix * 0.9, P.y + 0.03, f.z + iz * 0.9, { color: '#ffb35a', width: 0.025, life: 0.45 });
-        kick(1.5); Cam.punchZoom(0.035); Cam.addTrauma(0.2);
+        kick(C.kick); Cam.punchZoom(C.zoom[0]); Cam.addTrauma(C.trauma);
         Sound.parryMedium({ pan, tier, body });
         break;
       }
       case 'heavy': { // silence, a colour frame, then the whole weight of it
-        freeze(PARRY_FREEZE_HEAVY); blackout(0.85); FX.keyLight(x, y, z, 2.1, '#fff2dc'); Cam.punchZoom(0.05); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
+        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key); Cam.punchZoom(C.zoom[0]); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
         FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
-        clash(x, y, z, 1.5, accent); FX.clashWash(x, y, z, own ? 0.75 : 1.5); // (the films' bloom: a heavy parry's only, FB-1014)
+        clash(x, y, z, R.clash, accent); FX.clashWash(x, y, z, own ? 0.75 : 1.5); // (the films' bloom: a heavy parry's only, FB-1014)
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
         FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); FX.zoomBlur(x, y, z, 0.25);
         FX.impactLines(x, y, z, { n: 12, len: [0.8, 2.2], life: 0.14, r0: 0.3 });
         P.groundCracks(P.x, P.y, P.z, 6, 1.9, { color: COL.gold, width: 0.04 });
         FX.dust(P.x, P.y, P.z, 14, { dir: [ix, iz], speed: 4, size: [0.3, 0.7] });
         FX.ring(P.x, P.y + 0.02, P.z, 0.3, 3.2, { color: accent, life: 0.4, thick: 0.05, ground: true });
-        kick(2.2); Cam.punchZoom(0.06); Cam.addTrauma(0.38); P.squash(0.86);
+        kick(C.kick); Cam.punchZoom(C.zoom[1]); Cam.addTrauma(C.trauma); P.squash(0.86);
         Sound.parryHeavy({ pan, tier, body });
         if (Combat.streak >= 5) Beat.fire('catch', P, { x, y, z, body }); // a serious beat (beats.js): pressed or carried, the same path (rule 1)
         break;
       }
       case 'bullet': { // a flick of the wrist; the bullet goes somewhere else entirely
-        freeze(0.02); blackout(0.26); FX.keyLight(x, y, z, 0.8, '#fff2dc');
-        clash(x, y, z, 0.6, accent);
+        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
+        clash(x, y, z, R.clash, accent);
         const p = s.proj, v = p && Math.hypot(p.vx, p.vy, p.vz) > 1 ? norm3(p.vx, p.vy, p.vz) : [-ix, -iy, -iz]; // already sent back by now
         FX.weld(x, y, z, 26, { dir: v, spread: 0.5, speed: [4, 11] });
         FX.slashLine(x, y, z, x + v[0] * 3, y + v[1] * 3, z + v[2] * 3, { color: '#dff3ff', width: 0.02, life: 0.1 });
-        kick(0.45); Cam.addTrauma(0.05);
+        kick(C.kick); Cam.addTrauma(C.trauma);
         Sound.ricochet({ pan });
         break;
       }
       case 'shell': { // cut it in two and let it burst behind the blade
-        freeze(0.07); blackout(0.5); FX.keyLight(x, y, z, 1.4, '#ffd9a8');
+        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
         const r = Cam.right(_v3), a = [r.x * 0.9, 0.6, r.z * 0.9];
         if (!own) { FX.slashLine(x - a[0], y - a[1], z - a[2], x + a[0], y + a[1], z + a[2], { color: '#ffffff', width: 0.06, life: 0.18 }); FX.burst(x, y, z, 24, { speed: [3, 10], colors: ['#ffe28a', '#ff7a2a', '#ffffff'], life: [0.15, 0.5] }); } // (cut in two; a hero's own slaps it away)
         FX.weld(x, y, z, 60, { dir: [-ix, 0.3, -iz], spread: 1.3, speed: [3, 10] });
         FX.impactLines(x, y, z, { n: 8, len: [0.5, 1.4], life: 0.12, r0: 0.2 });
-        kick(1.3); Cam.addTrauma(0.25);
+        kick(C.kick); Cam.addTrauma(C.trauma);
         if (own) Sound.parry({ pan, weight: 'light', tier, body }); else Sound.cleave({ pan });
         break;
       }
       case 'beam': { // the beam splits on the edge and the hero is pushed back through it
         first = !(P.beamHold > 0);
         P.beamHold = 0.22; P.beamAt = [x, y, z]; P.beamDir = [ix, iy, iz];
-        if (first) { freeze(0.05); blackout(0.45); clash(x, y, z, 1.1, accent); kick(1); Cam.addTrauma(0.2); Sound.parry({ pan, weight: 'light', tier, body }); }
-        else { blackout(0.3); Sound.beamTick({ pan }); } // it stays dark while you hold it
+        if (first) { freeze(R.freeze); blackout(R.dark); clash(x, y, z, R.clash, accent); kick(C.kick); Cam.addTrauma(C.trauma); Sound.parry({ pan, weight: 'light', tier, body }); }
+        else { blackout(R.darkHeld); Sound.beamTick({ pan }); } // it stays dark while you hold it
         FX.weld(x, y, z, own ? 5 : 14, { dir: [-ix, 0.3, -iz], spread: own ? 0.8 : 1.4, speed: [3, 9] }); // (on a palm, a few, thrown back past him: fourteen at his hand buried Clyde in white, 2026-10-13)
         break;
       }
       case 'bolt': { // lightning caught on the blade: it crawls down the body and grounds out
-        freeze(0.09); blackout(0.8); FX.keyLight(x, y, z, 2, '#cfefff');
+        freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
         FX.impactFrame(x, y, z, { dur: 0.09, mode: 'color', color: '#bfe9ff' });
         const J = P.J;
         if (!own) { // down the blade, through the hand and the hips, out through the feet (a hero's own: Clyde's through his palm)
@@ -117,16 +118,16 @@ const Deflect = {
         P.groundCracks(P.x, P.y, P.z, 7, 2.2, { color: '#8ff4ff', width: 0.04 });
         FX.ring(P.x, P.y + 0.03, P.z, 0.3, 3.5, { color: '#bfe9ff', life: 0.4, thick: 0.06, ground: true });
         FX.weld(x, y, z, 70, { dir: [0, 1, 0], spread: 1.4, speed: [3, 10] });
-        Cam.addTrauma(0.42); Cam.kickDir(0, -1, 0, 1.5); P.veinT = 0.9;
+        Cam.addTrauma(C.trauma); Cam.kickDir(0, -1, 0, C.down); P.veinT = 0.9;
         Sound.zap({ pan });
         break;
       }
       case 'wave': { // the ground itself came at you: cleave it and it splits around you
-        freeze(0.07); blackout(0.55); clash(x, y, z, 1.1, accent);
+        freeze(R.freeze); blackout(R.dark); clash(x, y, z, R.clash, accent);
         P.groundCracks(x - ix * 0.5, P.y, z - iz * 0.5, 5, 2.4, { color: COL.gold, width: 0.045 });
         for (let i = 0; i < 10; i++) FX.shard(x, P.y + 0.1, z, rand(-4, 4), rand(3, 7), rand(-4, 4), { size: rand(0.06, 0.13), color: '#3a3042', life: 0.9 });
         if (!own) FX.weld(x, y, z, 26, { dir: [-ix, 0.6, -iz], spread: 1.3, speed: [3, 9] }); // (steel on the stone it splits: the welding sparks every parry has, rule 3; 2026-10-10, the user: "parrying a shockwave, like the one from Brute should still have sparks no?")
-        kick(1.4); Cam.addTrauma(0.28);
+        kick(C.kick); Cam.addTrauma(C.trauma);
         if (own) Sound.parry({ pan, weight: 'light', tier, body }); else Sound.cleaveGround({ pan });
         break;
       }

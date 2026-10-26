@@ -392,13 +392,14 @@ Object.assign(Player, {
     if (firm) FX.chips(this.x, this.y, this.z, { dir: [0, 1, 0], n: 3 + Math.round(v * 0.25), speed: [2, 3 + v * 0.15], spread: 1.3 }); // the roof answers a hard landing
     FX.dust(this.x, this.y, this.z, firm ? 8 : 3, { speed: firm ? 2.4 : 1.4 });
     Sound.land(v > 30, v);
-    this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, 0.06 + Math.min(v, 22) * 0.008);
+    const LF = HITS.landing.fall; // (its answers: the per-hit table, hits.js)
+    this.squash(1 - clamp((v - 4) / 60, 0.04, 0.2)); Cam.kickDir(0, -1, 0, LF.camera.down(v));
     this.splash(this.x, this.y, this.z, Math.floor(3 + v * 0.2), 0.8 + v * 0.02);
     if (big) { // a real fall: the roof shows it
       this.groundCracks(this.x, this.y, this.z, 3 + Math.floor((v - 30) / 5), 0.9 + v * 0.03, { color: '#d8ccbc', width: 0.03, life: 0.8 });
       FX.dust(this.x, this.y, this.z, Math.floor(v * 0.4), { speed: 2 + v * 0.06, size: [0.3, 0.7] });
       if (v > 42) this.ink(this.x, this.y + 0.8, this.z, Math.min(0.8, (v - 42) / 30), '#ffffff');
-      Cam.addTrauma(0.12);
+      Cam.addTrauma(LF.camera.trauma(v));
     }
     if (this.state === 'free') this.anim.play(v > MV.FALL_SAFE ? A.landHeavy : firm ? A.landFirm : A.land, 1); // soft clips: moving off cuts them short
     if (firm) { // the air it pushes out: a flat ring of spray and dust along the roof, not a puff
@@ -1134,9 +1135,10 @@ Object.assign(Player, {
       const d = Math.hypot(e.x - x, e.z - z);
       if (d < Rr && Math.abs(e.y - y) < 2.5) e.takeHit({ dmg: dmg * (1 - 0.5 * d / Rr), dir: [e.x - x, e.z - z], power: 1.5 + v * 0.02, kind: 'dive', launch: 6 + v * 0.1 });
     }
-    Time.freeze(Math.min(0.3, 0.05 + v * 0.002)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.04, v / 9); if (v > 34) Destruct.crater(x, y, z, 0.8 + v * 0.035); // the dive takes the roof's clutter with it, and leaves a crater
-    if (!Time.coop && v > 40) Time.slowmo(0.35, 0.08, 0.35); // solo only (GDD pillar 8)
-    Cam.addTrauma(0.35 + v * 0.01); Cam.punchZoom(0.03 + v * 0.0006); Cam.kickDir(0, -1, 0, 1 + v * 0.04);
+    const DV = HITS.landing.dive; // (its answers: the per-hit table, hits.js)
+    Time.freeze(DV.freeze(v)); Breakables.blast(x, y, z, Rr + 1, 2 + v * 0.06); Destruct.hit(x, y + 0.6, z, 1.5 + v * 0.04, v / 9); if (v > 34) Destruct.crater(x, y, z, 0.8 + v * 0.035); // the dive takes the roof's clutter with it, and leaves a crater
+    if (!Time.coop && v > DV.slow.past) Time.slowmo(...DV.slow.at); // solo only (GDD pillar 8)
+    Cam.addTrauma(DV.camera.trauma(v)); Cam.punchZoom(DV.camera.zoom(v)); Cam.kickDir(0, -1, 0, DV.camera.down(v));
     FX.shockwave(x, y + 0.2, z, 0.8 + v * 0.015, 1.3);
     FX.ring(x, y + 0.04, z, 0.2, Rr, { color: '#ffffff', life: 0.45, thick: 0.07, ground: true });
     FX.ring(x, y + 0.04, z, 0.2, Rr * 0.6, { color: heat > 0 ? '#ff8a3a' : COL.gold, life: 0.3, thick: 0.1, ground: true });
@@ -1153,8 +1155,8 @@ Object.assign(Player, {
     FX.dust(x, y, z, Math.floor(20 + v * 0.6), { speed: 4 + v * 0.08, size: [0.3, 0.8 + v * 0.01] });
     for (let i = 0, n = Math.floor(10 + v * 0.3); i < n; i++) FX.shard(x, y + 0.05, z, rand(-5, 5) * (1 + v * 0.02), rand(3, 7) * (1 + v * 0.015), rand(-5, 5) * (1 + v * 0.02), { size: rand(0.05, 0.14), color: '#3a2a30', life: 0.9 });
     FX.weld(x, y + 0.3, z, Math.floor(30 + v), { dir: [0, 1, 0], spread: 1.4, speed: [4, 8 + v * 0.1] });
-    FX.screenFlash(Math.min(0.5, 0.1 + v * 0.003), heat > 0 ? '#ffd2a0' : '#ffffff');
-    Impact.hit(0.035 * v * v, 'disc', [x, y, z], [Math.sin(this.yaw), Math.cos(this.yaw)]); // the crater stays: the impact system's scar, sized by the fall (CS-239)
+    FX.screenFlash(DV.light.flash(v), heat > 0 ? '#ffd2a0' : '#ffffff');
+    Impact.hit(DV.mark(v).E, DV.mark(v).shape, [x, y, z], [Math.sin(this.yaw), Math.cos(this.yaw)]); // the crater stays: the impact system's scar, sized by the fall (CS-239)
     this.diveWave = { x, y, z, R: Rr * 1.2, dmg: dmg * 0.5, v, heat }; // held in the ground: C sets it free (stateHeroLand)
     // it isn't free: the harder the landing, the more it costs you, but never the last point
     const pct = clamp01((v - 35) / 160); // small dives nearly free; the biggest leave exactly 1 HP
