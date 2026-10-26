@@ -29,6 +29,8 @@ const Club = {
   leave() { const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
   // a dancer's body, motor off: the bounce on the beat, the hips' sway on the bar, arms up or out by their style
   dance(e, out) {
+    if (e.blue && e.stillT !== undefined && !(this.scene && this.scene.sw && this.scene.sw.w === e)) { const s0 = this.songAt(e.stillT), q = Math.sin(s0.beat * TAU) * 0.6; out.hy = -0.03; out.roll = 0.05 * q; out.lean = 0.03; out.hdP = -0.06; out.hdY = 0; out.fRz = 0.04 * q; out.fLz = -0.04 * q; out.fRx = 0.13; out.fLx = -0.13; out.rR = out.rL = e.build.sw + 0.06; out.aR = 1.35 + 0.2 * q; out.aL = -1.35 + 0.2 * q; out.yR = out.yL = -0.42 + 0.25 * Math.abs(q); return; } // (taken: stopped dead mid-move, then standing, arms down, staring at you: one still body in a moving crowd)
+    if (e.jerkT > 0) { e.jerkT -= 1 / 60; const j = Math.sin(e.jerkT * 47) * e.jerkT; out.lean = 0.3 * j; out.roll = 0.4 * j; out.hdP = 0.6 * j; out.hy = -0.1; out.rR = out.rL = 0.25; out.aR = 1.2; out.aL = -1.2; out.yR = out.yL = 0.2 + 0.4 * j; return; } // (a scream: the body jerks, somewhere between pain and fun)
     const t = (this.scene ? this.scene.t : 0) + e.ph * 0.5, s = this.songAt(t), q = Math.sin(s.beat * TAU), bar = Math.sin(t * Math.PI * this.BPM / 120), b = e.build;
     out.hy = -0.04 - 0.05 * Math.abs(q); out.roll = 0.14 * bar; out.lean = 0.05 + 0.04 * Math.abs(q); out.hdP = 0.12 * Math.abs(q) - 0.05; out.hdY = 0.2 * bar;
     out.fRz = 0.08 * bar; out.fLz = -0.08 * bar; out.fRx = 0.13; out.fLx = -0.13;
@@ -49,10 +51,52 @@ const Club = {
     if (!this.active()) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.serial !== Campaign.serial) this.enter();
     const S = this.scene; S.t += dt;
-    for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); }
-    { const F = S.far, s = this.songAt(S.t); for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true; }
-    if (Campaign.stage === 0 && Game.state === 'play') this.floor(S, dt);
+    for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); if (w.blue && !(S.sw && S.sw.w === w)) w.face(Player.x, Player.z, dt, 1.2); if (w.glow) { w.glow.position.copy(w.fig.eye.position); w.glow.material.opacity = Math.min(1, 0.7 + 0.2 * Math.sin(S.t * 9 + w.ph * 6) + (S.flick || 0) * 1.5); } } // (the blue glow on the eye, flickering, flaring on each scream)
+    { const F = S.far, s = this.songAt(S.t); for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
+      if (F.eyes) { const pa = F.eyes.geometry.attributes.position; for (let i = 0; i < F.nEyes; i++) { const [x, y, z, ph, sc] = F.at[(i * 7) % F.F], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; pa.setXYZ(i, x, y + 1.44 * sc + b, z + 0.12); } pa.needsUpdate = true; F.eyes.geometry.setDrawRange(0, F.nEyes); } }
+    if (Campaign.stage === 0 && Game.state === 'play') { this.floor(S, dt); this.wrong(S, dt); }
   },
+  // ── beat 2, something is wrong (Storyboard: "a tiny scream, then another, then more ... somewhere between pain and fun ... glowing blue
+  // eyes in the crowd, a few, then more ... Clyde takes a hit he can parry ... Vee doesn't like how strange it's getting. She feels sick.
+  // They head to the bar and put their suits back on and their motor functions back under their own control"). It comes ~18 s into your
+  // dance, or ~45 s after you came in if you never dance (never forced, never waiting on you); the bar is where the motor comes back on
+  wrong(S, dt) {
+    if (S.phase === 'dance') { S.danceT = this.motorOff ? (S.danceT || 0) + dt : S.danceT || 0; if (!Net.guest_ && (S.danceT > 18 || S.t > 45)) this.turn(S); return; }
+    if (S.phase !== 'wrong') return; S.wt = (S.wt || 0) + dt;
+    // the screams, closer together as it goes; one more blue pair of eyes every couple of seconds, near and far
+    S.scrT = (S.scrT ?? 0.6) - dt; if (S.scrT <= 0) { S.scrT = Math.max(0.5, 3.2 - S.wt * 0.12) * (0.6 + crand(0, 0.8)); S.flick = 0.3; const free = S.near.filter((q) => !q.blue), w = free.length ? free[(S.scr = (S.scr || 0) + 1) % free.length] : null; if (typeof Sound !== 'undefined') Sound.say('club_scream', { pan: w ? panOf(w.x, w.z) : 0, k: Math.min(1, 0.3 + S.wt / 25) }); if (w) w.jerkT = 0.6; } // (a scream jerks a dancer not yet taken: the taken stay still)
+    S.flick = Math.max(0, (S.flick || 0) - dt);
+    S.eyeT = (S.eyeT ?? 1) - dt; if (S.eyeT <= 0) { S.eyeT = 1.1; this.taken(S); } // (one more every 1.1 s: by the swing at 7 s the nearest six stand still and stare)
+    // one of them comes at you, once: the glint, the swing, the one parry (missed, it lands)
+    if (!S.swung && S.wt > 7) this.swing(S); // (in co-op each at their own hero, on their own machine)
+    if (S.sw) this.swingTick(S, dt);
+    if (S.wt > 10 && !S.sickSaid) { S.sickSaid = true; const vee = Player.hero === 'vee'; Dialogue.aside([{ who: 'VEE', text: 'I don\'t like this. I feel sick.' }, { who: 'CLYDE', text: 'Bar. Suits back on.' }]); } // (written)
+    if (!this.motorOff) this.barReady(S); else if (!Dialogue.offers.some((o) => o.id === 'motorOn')) Dialogue.offer({ id: 'motorOn', local: true, label: 'MOTOR ON', near: () => this.atBar() && this.motorOff, enter: () => { this.motorOff = false; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); Dialogue.aside([{ who: 'IMPLANT', text: 'MOTOR CONTROL · RESTORED' }]); if (typeof Sound !== 'undefined') Sound.say('club_motor', { on: 1 }); } });
+  },
+  turn(S) { S.phase = 'wrong'; S.wt = 0; if (Net.connected && Net.host_) Net.send('ev', { t: 'pro', k: 'club', ph: 'wrong' });
+    Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'Was that a scream?' }, { who: Player.hero === 'clyde' ? 'CLYDE' : 'VEE', text: 'Everyone\'s wild tonight.' }]); }, // (written)
+  // (the taken turn, slowly, to face you as they dance: their eyes on you, toward the camera, small bright points on a black face)
+  // a dancer taken: its eyes go blue (the enemies' blue, campaign.js), a glow on them, and its rim blue, so the shape reads as taken across a
+  // pale floor where a blue glow alone was lost; the far crowd's eyes too, as points
+  taken(S) {
+    const free = S.near.filter((w) => !w.blue).sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z)); if (free.length) { const w = free[0]; w.blue = true; w.stillT = this.scene ? this.scene.t : 0; w.jerkT = 0; w.fig.eye.material.color.set('#58bfff'); w.fig.eye.scale.set(2.2, 3.2, 1); w.fig.setRim('#3f9bff', 1.25); const g = glowSprite('#4fb4ff', 0.5, 1); w.fig.group.add(g); w.glow = g; } // (the nearest first: the floor goes still round you, one body at a time)
+    const F = S.far; if (!F.eyes) { const pos = new Float32Array(F.F * 3), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setDrawRange(0, 0); F.eyes = new THREE.Points(g, new THREE.PointsMaterial({ color: '#58bfff', size: 5.5, sizeAttenuation: false, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); F.eyes.frustumCulled = false; R.scene.add(F.eyes); S.mesh.push(F.eyes); F.nEyes = 0; }
+    F.nEyes = Math.min(F.F, F.nEyes + 2 + (S.wt > 12 ? 2 : 0));
+  },
+  // the swing: the nearest taken dancer winds up (the glint, the enemies' own language) and swings at you; a fast short throw the parry
+  // answers (rule 1, the one parry), 9 damage if it lands
+  swing(S) { const P = Player; let w = null, d = 1e9; for (const q of S.near) { const dd = Math.hypot(q.x - P.x, q.z - P.z); if (dd < d) { d = dd; w = q; } } if (!w) return; S.swung = true;
+    if (!w.blue) { w.blue = true; w.stillT = S.t; w.fig.eye.material.color.set('#58bfff'); w.fig.eye.scale.set(2.2, 3.2, 1); w.fig.setRim('#3f9bff', 1.25); }
+    S.sw = { w, t: 0, fired: false, x0: w.x, z0: w.z }; },
+  swingTick(S, dt) {
+    const s = S.sw, w = s.w, P = Player; s.t += dt; if (s.t < 0.5) { const dx = P.x - s.x0, dz = P.z - s.z0, d = Math.hypot(dx, dz) || 1, k = Ease.outCubic(s.t / 0.5), reach = Math.max(0, d - 1.3); w.x = s.x0 + dx / d * reach * k; w.z = s.z0 + dz / d * reach * k; } w.face(P.x, P.z, dt, 10); // (it steps in through the crowd as it winds up) w.lookAt = new V3(P.x, P.y + 1.5, P.z);
+    w.act = (e, out) => { const k = clamp01(s.t / 0.55), hit = clamp01((s.t - 0.55) / 0.12); out.lean = 0.2 * k - 0.1 * hit; out.rR = 0.3 + 0.25 * hit; out.aR = 1.6 - 1.4 * hit; out.yR = 0.5 * k - 0.3 * hit; out.rL = 0.25; out.aL = -0.6; out.yL = -0.2; out.roll = -0.2 * k; };
+    if (s.t > 0.2 && !s.glinted) { s.glinted = true; const h = w.J.haR; FX.star(h.x, h.y, h.z, 0.9, { color: '#bfe6ff', life: 0.35 }); Sound.say('glintEnemy', { pan: panOf(w.x, w.z) }); }
+    if (s.t > 0.55 && !s.fired) { s.fired = true; const h = w.J.haR, dx = P.x - h.x, dz = P.z - h.z, L = Math.hypot(dx, dz) || 1, sp = 14; Threats.proj({ x: h.x, y: P.y + 1.3, z: h.z, vx: dx / L * sp, vy: 0, vz: dz / L * sp, r: 0.3, kind: 'fist', dmg: 9, weight: 'medium', life: 0.35, color: '#bfe6ff' }); }
+    if (s.t > 1.4) { w.act = (e, out) => this.dance(e, out); w.lookAt = null; S.sw = null; }
+  },
+  atBar() { return Math.abs(Player.x) < 9.5 && Player.z < -17 && Player.z > -27; },
+  barReady(S) { S.ready = true; },
   onFloor() { return Math.abs(Player.x) < 9.5 && Player.z > -19 && Player.z < 13 && Player.y < 1; },
   // the dance floor: HOLD F · MOTOR OFF (the implant lets go of your body), then the cups now and then, for the one parry
   floor(S, dt) {
@@ -74,7 +118,11 @@ const Club = {
 Club.away = function (e) { return !!this.scene && (e === Player ? this.motorOff : e === Partner && this.partnerOff) && !Enemies.list.some((q) => q.alive) && e.state !== 'attack'; };
 { const u0 = VeeMove.update; VeeMove.update = function (P, dt) { const r = u0.call(this, P, dt); if (Club.away(P) && P.vGrip) { const m = this.st(P); if (P.vGrip === VG.SHEATH) { if (m.tr && m.tr.to !== VG.SHEATH) m.tr = null; } else if (!m.tr || m.tr.to !== VG.SHEATH) this.grip(P, VG.SHEATH, 'sheathe'); } return r; }; }
 { const r0 = R.render; R.render = function () { for (const e of [Player, Partner]) if (e && e.fig && e.fig.guns && Club.away(e)) for (const k in e.fig.guns) e.fig.guns[k].visible = false; return r0.apply(this, arguments); }; }
-{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'club') { Club.partnerOff = !!m.off; return; } return n0.call(this, m); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'club') { if (m.ph) { if (Club.scene && Club.scene.phase === 'dance') Club.turn(Club.scene); } else Club.partnerOff = !!m.off; return; } return n0.call(this, m); }; }
+
+// the objective and the bar's action follow the beats: the bar's wait only once the motor is back on
+{ const o0 = Campaign.objective; Campaign.objective = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0) { if (S.phase === 'wrong') return Club.motorOff ? 'Get to the bar. Get your body back.' : 'Stay by the bar.'; return 'The dance floor.'; } return o0.call(this); }; }
+{ const a0 = Campaign.action; Campaign.action = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0 && (S.phase !== 'wrong' || Club.motorOff)) return ''; return a0.call(this); }; }
 
 // the dance rides each hero's own pose hook (player.js calls it just before the rig is solved), so the real body, its parry, stay yours
 for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); Club.heroDance(e, pose, dt); }; }
