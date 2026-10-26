@@ -22,11 +22,11 @@ const Deflect = {
   },
 
   // The look and sound of the answer. Called for pressed and carried parries alike.
-  fx(s, cls) {
+  fx(s, cls, by = null) { // by: another body parried it (the oath, oath.js): its hero, its joints where it lies, the contact on its blade
     Touch.haptic(cls === 'heavy' || cls === 'shell' || cls === 'bolt' ? 'heavy' : 'parry'); // (one path for every parry)
-    ContactRig.bind(Player, s);
-    const point = ContactRig.parryActive ? ContactRig.parryPoint : s;
-    const P = Player; let x = point.x, y = point.y, z = point.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
+    if (!by) ContactRig.bind(Player, s);
+    const point = by ? by.at : ContactRig.parryActive ? ContactRig.parryPoint : s;
+    const P = by || Player; let x = point.x, y = point.y, z = point.z; const tier = Combat.tier, accent = tierColor(tier), pan = panOf(x, z);
     let ix = x - s.fx, iy = y - s.fy, iz = z - s.fz; const il = Math.hypot(ix, iy, iz) || 1; ix /= il; iy /= il; iz /= il; // the blow's direction
     const back = [-ix, -iy * 0.3 + 0.25, -iz];
     const kick = (k) => { Cam.kickDir(ix, iy * 0.4, iz, k); const r = Cam.right(_v1); Cam.snapKick(ix * r.x + iz * r.z, iy * 0.5, 0.008 + k * 0.008); }; // the camera moves with the force, not at random, and the view snaps with it
@@ -131,7 +131,7 @@ const Deflect = {
         break;
       }
     }
-    if (own) own(P, s, cls, { x, y, z, ix, iy, iz, pan, tier, accent, first }); // the hero's own layer (Clyde's limbs: clyde.js Limbs.deflect)
+    if (own && !by) own(P, s, cls, { x, y, z, ix, iy, iz, pan, tier, accent, first }); // the hero's own layer (Clyde's limbs: clyde.js Limbs.deflect; it poses the hero, so never a body's)
   },
 
   // Every frame: a beam being held apart, and lightning still crawling in the veins.

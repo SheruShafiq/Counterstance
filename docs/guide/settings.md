@@ -51,8 +51,8 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-beamshafts` | Light shafts | effect | cones of light in the world from a heavy parry or a Counter's peak, cut by bodies (Beams, the one look since 2026-10-19, FB-1014: the screen filter and Blades removed) |
 | `s-bodymarks` | Lines on the heroes | effect | the suits' traces |
 | `s-ribbonglow` | Ribbon glow | effect | constant rose emission inside Vee’s approved ribbon, with a soft halo from Bloom; 0 off, independent of speed (CS-208, FB-1032); localhost until approved |
-| `s-scars` | Scars | effect | the impact system's scars (CS-239, FB-1036): how long a blow's gouge stays, 100% the fight; localhost until approved |
-| `s-scarseam` | Scar seam | effect | the dark-red seam a cooled scar keeps (CS-239, HQ's gate 2026-10-25: "the user judges the amount"); localhost until approved |
+| `s-scars` | Scars | effect | the impact system's scars (CS-239, FB-1036): how long a blow's gouge stays, 100% the fight |
+| `s-scarseam` | Scar seam | effect | the dark-red seam a cooled scar keeps (CS-239, HQ's gate 2026-10-25: "the user judges the amount") |
 | `s-impactdust` | Impact dust | effect | the impact system's dust off a blow, by its shape and weight (CS-239, FB-1036); localhost until approved |
 | `s-bcloud` | Blast cloud | effect | Clyde's blasts' Palm Cloud and its drifting dots (CS-222, the blasts' look, 2026-10-25: "it just looks like he's farting"); 0 leaves the flash and the streaks |
 | `s-decals` | Marks on the world | effect | craters and ichor, and how long they stay |
@@ -108,6 +108,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-mix` | The mix | ab | the Sound layer's priorities (ranks, voice limits, the lowest stolen first), its ducks (music and rain under a parry and a Counter, the enemies under your blow, back in 0.3 s) and the weight that grows with every charge and blow, no ceiling (CS-050); localhost only, on until HQ approves it for production |
 | `s-perfhud` | Performance overlay | dev | F3 |
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
+| `s-oath` | The oath | rule | a downed hero's body, out cold, parries the blows at the other standing beside it (oath.js, the storyboard's Chapters 3 and 7); co-op and the story's scenes; localhost until approved |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
 | `s-prologue` | Story prologue | flag | CS-030: the montage before the campaign, off until the first half hour is in |
 | `s-pencil` | Pencil | flag | CS-030: the montage drawn in pencil, 0 to 100, 0 is today's look; localhost only (js/pencil.js) |

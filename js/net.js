@@ -565,6 +565,7 @@ const Net = {
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
       case 'shapeHit': if(this.host_&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode))Destruct.damage(m.shape); break;
+      case 'oath': Oath.onNet(m); break; // my lying body parried for my partner, on their screen: it raises its arm on mine too (oath.js)
       case 'imp': Impact.onNet(m); break; // a blow's mark on their screen, the same on ours (CS-239)
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'pro': if (typeof Prologue !== 'undefined') Prologue.net(m); break; // the montage (prologue.js): who picked which window, each child's place, a memory's events, both done

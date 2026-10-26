@@ -291,6 +291,7 @@ const Menu = {
     range('astart', 'arcadeStart', (v) => `WAVE ${v}${v % 5 === 0 ? ' · BOSS' : ''}`, (v) => { Settings.set('arcadeStart', v); this.refreshTitle(); });
     range('acount', 'arcadeCount', (v) => ['FEWER', 'NORMAL', 'MORE'][v]);
     range('haz', 'hazards', (v) => ['OFF', 'CALM', 'NORMAL', 'WILD'][v]);
+    check('oath', 'oath'); // a downed body parries for the other (oath.js)
     const tApply = () => Touch.apply();
     range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
     check('tvibe', 'tVibe');

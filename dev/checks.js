@@ -2481,6 +2481,27 @@ check('beats: the FX', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the draw\'s sparks under the Fist Close, the gather\'s pull back at 0, the random stream the same at 0 and 1; no sound on a parry\'s Catch, one on a brute\'s kill; the light and every particle finite') + errsOut() };
 });
 
+// The oath (oath.js, 2026-10-26; the storyboard's Chapters 3 and 7): a body down beside the hero lies, and a blow at the hero through its
+// reach is parried by it, the hero unharmed; none with the setting off, none for a sky hazard, none with the hero out of its reach, none
+// while the body stands. (The co-op step over a real link: dev/oath-coop.mjs.)
+check('oath (CS-030)', () => {
+  const bad = [], out = []; errs0(); const P = fresh(); Game.startPlayground(9); __run(0.3); place(-95, 7, 0); P.yaw = 0; __run(0.2); const s0 = Settings.v.oath; let B = null;
+  try {
+    const H = HEROES.clyde; B = { hero: 'clyde', def: H, build: H.build, scale: 1, x: P.x + 0.95, y: P.y, z: P.z + 0.35, yaw: Math.PI / 2, state: 'dead', time: 0, vx: 0, vz: 0, out: true, anim: { pose: copyPose(A.STANCE) }, J: newJoints(), fig: new HeroFigure(H.build, H.look, { rim: '#ffc2d2', weapon: 'katana', accessories: ['headband'] }) };
+    Settings.v.oath = true; Oath.test = B; __run(1); const L = Oath.bodies.get(B); if (!L || L.u < 0.99) bad.push(`the body did not lie down (${L && L.u})`);
+    for (const q of Enemies.list) q.alive = false; const e = Enemies.spawn('ronin', P.x + 0.4, P.z + 2.3, { spawn: 'drop' }); __run(0.8); e.cooldown = 99;
+    const blow = (o = {}) => { place(-95, 7, 0); e.x = P.x + 0.4; e.z = P.z + 2.3; e.state = 'idle'; P.hp = P.maxHp; const n = Oath.count; const r = Combat.strike({ src: e, kind: 'melee', weight: 'medium', dmg: 12, x: P.x, y: P.y + 1.2, z: P.z, fx: e.x, fy: P.y + 1.3, fz: e.z, ...o }); Combat.pending.length = 0; __run(0.05); return Oath.count - n === 1 && r === 'parry'; };
+    if (!blow()) bad.push('the body did not parry'); else if (P.hp < P.maxHp) bad.push('the hero was hurt through it');
+    if (L && L.W.tip.y < World.groundAt(B.x, B.z, B.y + 1)) bad.push('the blade under the ground');
+    Settings.v.oath = false; if (blow()) bad.push('parried with The oath off'); Settings.v.oath = true;
+    if (blow({ hazard: true })) bad.push('parried a sky hazard');
+    B.x += 3; __run(0.05); if (blow()) bad.push('parried with the hero out of reach'); B.x -= 3; __run(0.05);
+    B.out = false; __run(0.05); if (blow()) bad.push('parried while the body stands');
+    out.push('lying, the blow parried, the hero unharmed; none off, none for a hazard, none out of reach, none standing');
+  } finally { Settings.v.oath = s0; if (B) B.fig.setVisible(false); Oath.test = null; Oath.clear(); Combat.pending.length = 0; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
+});
+
 // CS-239 (2026-10-25, FB-1036): the impact system (js/impact.js). Each of the five shapes leaves one mark on the ground under it, hot at
 // first and cold in a few seconds; a blow high in the air marks nothing; the cap holds and the oldest fade out; FX.reset (a new fight)
 // clears them; a landed cut leaves a gash, a parry nothing (rules 1 to 3); with Scars at 0 no mark; the co-op message draws the same mark.

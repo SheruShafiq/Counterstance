@@ -99,6 +99,7 @@ const Combat = {
     const P = Player;
     s.weight = s.weight || 'light';
     if (P.state === 'dead') { s.onHit && s.onHit(true); return 'dead'; }
+    if (typeof Oath !== 'undefined' && Oath.take(s)) return 'parry'; // a body down beside you keeps the oath: it parries this one (oath.js)
     const charging = P.state === 'gather'; // gathering a Counter is a commitment (GDD 6: a hit while charging costs the charge): the Wall doesn't carry you, just as a press would cancel it
     if (this.flow.active && !charging) { this.autoParry(s); return 'auto'; }
     if (Time.game <= this.chainUntil && this.chainable(s) && !charging) { this.autoParry(s); return 'auto'; }

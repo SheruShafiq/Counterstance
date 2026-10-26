@@ -440,9 +440,11 @@ const Game = {
   },
   drawScene(dtReal) {
     Perf.begin();
+    if (typeof Oath !== 'undefined') Oath.pre(dtReal); // a downed body's pose, solved lying, before it's drawn (oath.js)
     Player.render();
     if (this.state === 'viewer') Viewer.afterHero();
     Partner.render();
+    if (typeof Oath !== 'undefined') Oath.render(); // ...and laid down about its hips (oath.js)
     Enemies.render();
     Threats.render();
     FX.sync();

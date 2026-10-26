@@ -90,6 +90,19 @@ original max speed sprint"? (If you meant the long leaping one, "the bound", say
 rush, and the wall run, match the 10-10 cycle frame for frame (dev/refs/eye/2026-10-25_sprint_restored_vs_5f61609.png); the neck and arm gate.
 **Not checked:** the moment of tapping Shift (the films' run blends into the old sprint in about a fifth of a second) by eye in play.
 
+## The oath, in play (2026-10-26; CS-030)
+
+Localhost, co-op (the arcade or the Playground): let one of you go down and the other stand beside the body. The body lies down (on its back)
+and, while the one standing is within its reach, every blow at them that passes the body is parried by it: its arm comes up from the ground,
+the blade across the blow, the same parry (its sound, flare, freeze and its own hero's dark), its eyes out; it takes nothing for it, and gives
+no Weight. Standing beside a downed partner is also reviving them (1.6 s), so this is the oath covering the one who stays to bring the other
+back. Nothing while you both stand. Settings → **The oath** (on). In the story, Chapter 3's fight can lay the partner down with it
+(`mate.out`): the scene is the story thread's. Does the body read as out cold and still keeping the oath? Too much, too little, too often?
+**Checked by script:** the body's parry at 0.7 m from four sides at three frames, on its back and on its side, Clyde's and Vee's
+(dev/refs/oath/2026-10-26_*); the pose (the elbow 151°, the arm 0.97 of its length, the wrist 15°, the blade on the blow's path, nothing
+under the ground); a co-op step over a real link (the guest down beside the host, a blow at the host parried, the host unharmed, the guest's
+own body raising its arm); its frame cost at the phone's size, none measurable. **Not checked:** your iPhone in co-op.
+
 ## The scars (2026-10-25, on walls and in production 2026-10-26; CS-239, FB-1036)
 
 Any fight: every blow that lands leaves its shape in the ground: a cut a gash along it, a turning cut a crescent, a thrust or a boot
