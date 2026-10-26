@@ -107,7 +107,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-27, 05:00)
+## Where it stands (2026-10-27, 06:00)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
@@ -117,9 +117,10 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   passed (b6119c49, FB-1062: a second player over a link inside the page, the co-op path the one path, the oath working in solo; its
   phone memory owed). The check that shared docs never shrink between commits is in (e5db2388, dev/check.mjs) and the blood stain is
   built on localhost and passed (c552b444, FB-1063; the hacked stay spared gore, GDD 3.5). The partner's phone memory is measured
-  (46992ac7: 119 to 168 MB more, the tab under half the soft limit): it goes to production with the phone default off until the user
-  tries it there. The same session voices the club's four sounds next (club_motor, club_scream, club_bodyland, club_horror; rule 9, the
-  scream sketched in the lab first).
+  (46992ac7: 119 to 168 MB more, the tab under half the soft limit) and it is in production with the phone default off (92bfa67e).
+  The club's five sounds are built and passed by the lab's numbers (fd3154e1, bac0c01d, FB-1064), the user's ears in TO TEST. That
+  thread's queue is closed but for safe-commit's lock self-heal; CS-239's last item (the arcade's roofs, parapets, railings) waits for
+  the user's eye on the rest.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
