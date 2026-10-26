@@ -106,8 +106,8 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   (any further change makes it new content), or commit the old version through safe-commit without resyncing in between.
 - **Shared docs on disk replaced by a day-old copy** (2026-10-26, 17:47): BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on disk went
   back to their 2026-10-25 state in one write (the cards HQ had moved since 00:52, four ledger rows and the scars' TO TEST section gone),
-  between two commits whose copies had been fresh. Not resync (it only brings an exact older committed version up to HEAD); most likely a
-  session resumed after a halt that "verified" its files by writing shared docs back from its own context. The digest reads these files,
+  between two commits whose copies had been fresh. Not resync (it only brings an exact older committed version up to HEAD); the writer was
+  never found (the impact session was only running the simulator that minute; Codex and the story session were both active). The digest reads these files,
   so a stale copy misleads every session that starts, and a commit of one drops the user's words. HQ found it by comparing the ledger's
   highest id against origin/main's and restored all three with `git show origin/main:<path> > <path>` (no line was lost: the copies
   carried nothing new). The rule: a shared doc is never written from an earlier read; before naming one in safe-commit,

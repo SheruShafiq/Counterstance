@@ -107,11 +107,13 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-26, 20:00)
+## Where it stands (2026-10-26, 21:30)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
-  (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053, passed); the same session
-  takes the oath in play next (the story's Chapter 3 and 7 mechanic, co-op first, localhost), then CS-239's hit table.
+  (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
+  (092c7b33). The oath in play is built on localhost and passed (566a4f8c, FB-1055: a downed hero's body parries for the one standing,
+  co-op first; its first scene is Chapter 3's). The same session is on CS-239's per-hit table now; HQ's call on GDD 1.3: a landed hit
+  breaks Vee's rush, a parry keeps it.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. The same thread is on CS-026 (the
   diegetic story HUD) now, the club chapter (CS-035) after it. The title is done and live (CS-202 closed).
