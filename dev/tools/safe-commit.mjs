@@ -47,10 +47,10 @@ const marked = files.filter((f) => { const p = path.join(ROOT, f); try { return 
 if (marked.length) { console.error(`conflict markers (<<<<<<< / >>>>>>>) still in: ${marked.join(', ')}: resolve them, nothing committed`); process.exit(1); }
 // A shared doc that goes backwards is a stale copy, never a cleanup (2026-10-26, 17:47: BOARD.md, docs/TO_TEST.md and docs/FEEDBACK.md on
 // disk went back a day in one write with fresh mtimes; HQ caught it by comparing the ledger's ids against origin/main, docs/guide/lessons.md).
-// What never shrinks: the ledger's FB rows, the board's DONE and REJECTED rows (history); TO TEST sheds a section or two when something is
-// tested, never eight. A cleanup on purpose: --allow-drop <path>.
+// What never shrinks: the ledger's FB rows, the board's DONE and REJECTED rows (history; PARKED rows leave when a card is taken up, so they
+// are not keyed: 01fbabfd); TO TEST sheds a section or two when something is tested, never eight. A cleanup on purpose: --allow-drop <path>.
 const KEYS = { 'docs/FEEDBACK.md': (t) => t.match(/^\| FB-\d+ \|/gm) || [],
-  'BOARD.md': (t) => { const i = t.search(/^## \d+\. DONE/m); return i < 0 ? [] : t.slice(i).split('\n').filter((l) => /^\| [^-| ]/.test(l) && !/^\| (Area|What|#) /.test(l)); },
+  'BOARD.md': (t) => { const i = t.search(/^## \d+\. DONE/m), j = t.search(/^## \d+\. PARKED/m); return i < 0 ? [] : t.slice(i, j > i ? j : undefined).split('\n').filter((l) => /^\| [^-| ]/.test(l) && !/^\| (Area|What|#) /.test(l)); },
   'docs/TO_TEST.md': (t) => t.match(/^## .+$/gm) || [] }, LIMIT = { 'docs/TO_TEST.md': 2 };
 let checked = false;
 
