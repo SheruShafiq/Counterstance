@@ -305,7 +305,7 @@ const Club = {
   },
   // beat 6's unlock (HQ, 2026-10-26: the police wave stages the Flame Dance, tier 2, STORY.md: "The second blackout; the music drops its
   // bowstring as you let go; a slow crowd to carve through"): called there when beat 6 is built; the API is CS-032's (Unlocks.grant)
-  flameDance() { if (typeof Unlocks !== 'undefined' && Unlocks.grant) Unlocks.grant('flameDance', () => { if (Player.hero !== 'clyde') this.flameFirst(); }); }, // (the moment is Vee's: Clyde's tier 2 is his Spree, HQ 2026-10-28; her first use on either machine is caught in beat6)
+  flameDance() { Unlocks.grant('flameDance', () => { if (Player.hero !== 'clyde') this.flameFirst(); }); }, // (the moment is Vee's: Clyde's tier 2 is his Spree, HQ 2026-10-28; her first use on either machine is caught in beat6)
   // ── beat 6, the police wave and the breakout (Storyboard: "After a horde of enemies, something like a police force arrives, and as soon as
   // they arrive their eyes flash blue too: a much tougher wave, and the Counters are taught. They finally break out together, charging one
   // big move and smashing through the wall"). campaign.js's wave(3) spawns them and its stage 4 opens the exit; the staging rides on both,
@@ -367,12 +367,12 @@ const Club = {
   wallOpen() { for (const x of [-6, -3, 0, 3, 6]) if (!World.solidAt(x, 1.5, -34)) return true; return false; },
   victim() { return Player.hero === 'vee' ? Player : Net.connected && Partner.here && Partner.hero === 'vee' ? Partner : Net.connected && Partner.here ? Partner : null; },
   met(S) {
-    const A = S.sp; if (!A || A.ph !== 'find') return; A.ph = 'met'; A.rt = 0; A.healed = false;
+    const A = S.sp; if (!A || A.ph !== 'find') return; A.ph = 'met'; A.rt = 0; A.healed = false; if (!Net.guest_) Unlocks.grant('heal'); // (the Q wheel grows through the story, HQ 2026-10-28: heal is given where it's taught)
     if (!Net.guest_) { const c = Player.hero === 'clyde', me = c ? 'CLYDE' : 'VEE', o = c ? 'VEE' : 'CLYDE'; Dialogue.aside(Net.connected ? [{ who: 'CLYDE', text: 'Vee. Are you okay?' }, { who: 'VEE', text: 'I\'m okay. You\'re bleeding.' }] : [{ who: me, text: c ? 'Vee. Are you okay?' : 'Clyde. Are you okay?' }, { who: o, text: 'I\'m okay. You\'re bleeding.' }]); } // (written; shared in co-op)
   },
   healed() { const A = this.scene && this.scene.sp; if (!A || A.ph !== 'met' || A.healed) return; A.healed = true; if (Net.connected && Net.guest_) Net.send('ev', { t: 'pro', k: 'club', healed: 1 }); },
   down(S) {
-    const A = S.sp; if (!A || A.ph !== 'met') return; A.ph = 'down'; A.rt = 0; Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); if (typeof Sound !== 'undefined') Sound.say('club_down'); Cam.addTrauma && Cam.addTrauma(0.3);
+    const A = S.sp; if (!A || A.ph !== 'met') return; A.ph = 'down'; A.rt = 0; if (!Net.guest_) Unlocks.grant('revive'); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); if (typeof Sound !== 'undefined') Sound.say('club_down'); Cam.addTrauma && Cam.addTrauma(0.3); // (and revive, here)
     if (A.mate) { const m = A.mate; m.act = (e, out) => { copyPose(Club.kneel(), out); Club.heroHand(e, out, 1 / 60); }; FX.dust(m.x, 0.3, m.z, 1, { speed: 2, up: 0.6, color: '#7a1010' }); } // (solo alone: she goes down under them, the heroes' own down (anims.js's kneel), reaching for you by herself)
     const v = A.mate ? null : this.victim(), mine = v === Player, who = A.mate ? this.otherHero() : v === Player ? Player.hero : Partner.hero, W = who === 'vee' ? 'VEE' : 'CLYDE', her = who === 'vee' ? 'HER' : 'HIM';
     if (mine) { P_down(); Dialogue.aside([{ who: 'IMPLANT', text: `DOWN · ${W === 'VEE' ? 'CLYDE' : 'VEE'} CAN BRING YOU BACK` }], {}, true); }

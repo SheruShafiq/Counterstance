@@ -1,0 +1,37 @@
+// Day 2's beats (CS-030, js/day2.js) from the game's camera: --arg beat=morning (default): 06:02 at home, Clyde in with the cups, the talk
+// held line by line, the news wall, the eyes held to the light, out into the morning.
+//   node dev/tools/run.mjs dev/scenarios/day2-beats.js --size 1280x720 [--arg hero=clyde] [--arg phone=1]
+// → dev/shots/d2_<hero>[_phone]_<beat>.png
+await import('/dev/drive.js');
+const hero = ARGS.hero || 'vee', tag = `d2_${hero}${ARGS.phone ? '_phone' : ''}`, out = [], info = {};
+if (ARGS.phone) { Settings.set('touchMode', 1); Touch.apply(); R.resize(); HUD.resize(); }
+Settings.set('hero', hero); Player.setHero(hero, true);
+const shot = async (n) => { await __shot(`${tag}_${n}`); out.push(n); info[n] = { line: Dialogue.cur ? Dialogue.cur.lines[Dialogue.cur.i].text : (Dialogue.act && Dialogue.act.rows.join(' / ')) || null, ph: Day2.scene && Day2.scene.f.ph, state: Game.state }; };
+const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __run(1 / 60); return fn(); };
+const holdF = (s) => { hold('KeyF', true); __run(s); hold('KeyF', false); __run(0.1); };
+const close = async (n, c, yaw, dist = 1.2, dy = 0.1) => { const prev = Game.state, cine = Cam.cine; Game.state = 'cutscene'; Cam.cine = { menu: true, k: 60, pos: new V3(c.x + Math.sin(yaw) * dist, c.y + dy, c.z + Math.cos(yaw) * dist), look: c.clone(), fovAdd: 0, roll: 0 }; for (let i = 0; i < 30; i++) Cam.update(1 / 60, null); Game.draw(1 / 60); await shot(n); Game.state = prev; Cam.cine = cine; };
+const ph = () => Day2.scene && Day2.scene.f.ph;
+Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.MORNING, explore: false, serial: 0 }); __run(1.2); await shot('in');
+until(() => ph() === 'talk', 10); __run(1.2); await shot('talk');
+if (ARGS.time) { // the scene's cost: the frame with its bodies and props against without (in turns, gl.finish)
+  const gl = R.renderer.getContext(), ms = { scene: [], bare: [] }, med = (a) => { const b = a.slice().sort((x, y) => x - y); return +b[b.length >> 1].toFixed(2); }, S = Day2.scene;
+  for (let r = 0; r < 6; r++) for (const k of ['scene', 'bare']) { const v = k === 'scene'; for (const q of S.kids) q.fig.setVisible(v); for (const m of S.mesh) m.visible = v; __run(0.1); const t0 = performance.now(); __run(0.33); gl.finish(); ms[k].push((performance.now() - t0) / 20); }
+  return { scene: med(ms.scene), bare: med(ms.bare), px: R.renderer.domElement.width + 'x' + R.renderer.domElement.height };
+}
+for (let i = 0; i < 8 && ph() === 'talk'; i++) { holdF(0.5); __run(0.9); if (i === 3) await shot('talk_drinks'); }
+until(() => ph() === 'news', 4); __run(2); await shot('news');
+until(() => ph() === 'talk2', 6); __run(1); for (let i = 0; i < 7 && ph() === 'talk2'; i++) { holdF(0.5); __run(0.9); if (i === 3) await shot('talk_split'); }
+until(() => ph() === 'eyes', 4); __run(0.5); await shot('eyes_offer'); hold('KeyF', true); __run(1.4); await shot('eyes_half'); until(() => Day2.scene.f.read, 6); hold('KeyF', false); await shot('eyes_brown');
+{ // the eyes by the numbers (HQ's gate: the elbows inside the arm's reach, the necks inside their limits), then clay at 0.7 m (a camera layer of the two bodies)
+  const f = Day2.scene.f, C = f.C, V = f.V, D = (r) => Math.round(r * 57.2958), chin = (b) => b.J.head.clone().lerp(b.J.neck, 0.55).addScaledVector(b.J.faceF || b.J.cF, 0.06);
+  const arm = (a, b) => { const T = chin(b), l = a.J.haL.distanceTo(T) < a.J.haR.distanceTo(T), ha = l ? a.J.haL : a.J.haR, el = l ? a.J.elL : a.J.elR, sh = l ? a.J.shL : a.J.shR; return { hand: l ? 'L' : 'R', toChin: +ha.distanceTo(T).toFixed(3), elbow: D(sh.clone().sub(el).angleTo(ha.clone().sub(el))), reach: [+sh.distanceTo(ha).toFixed(3), +((a.build.ua + a.build.fa) * (a.scale || 1)).toFixed(3)], neck: [D(a.anim.pose.hdP || 0), D(a.anim.pose.hdY || 0)], heads: +a.J.head.distanceTo(b.J.head).toFixed(2) }; };
+  info.eyes = { clyde: arm(C, V), vee: arm(V, C) };
+  const mc = document.createElement('canvas'); mc.width = mc.height = 256; { const g = mc.getContext('2d'), gr = g.createRadialGradient(96, 84, 10, 128, 128, 128); gr.addColorStop(0, '#f4ece2'); gr.addColorStop(0.45, '#b9aea4'); gr.addColorStop(0.85, '#5d5650'); gr.addColorStop(1, '#2b2724'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
+  const CLAY = new THREE.MeshMatcapMaterial({ matcap: new THREE.CanvasTexture(mc), side: THREE.DoubleSide }); for (const k of [C, V]) k.fig.group.traverse((o) => o.layers.enable(7));
+  const c = C.J.head.clone().lerp(V.J.head, 0.5).add(new V3(0, -0.18, 0)), bg0 = R.scene.background, fog0 = R.scene.fog, act0 = Dialogue.act; Dialogue.act = null; // (the box off for the clay: the bodies only)
+  for (const [n, a] of [['front', 0], ['3q', Math.PI / 4], ['side', Math.PI / 2], ['her_side', -Math.PI / 3]]) { R.camera.layers.set(7); R.bloom.enabled = false; R.scene.background = new THREE.Color('#3a3c42'); R.scene.fog = new THREE.FogExp2('#3a3c42', 0); R.scene.overrideMaterial = CLAY; await close('eyes_clay_' + n, c, a, 0.85, 0.12); R.camera.layers.set(0); R.bloom.enabled = true; R.scene.background = bg0; R.scene.fog = fog0; R.scene.overrideMaterial = null; }
+  await close('eyes_lit_3q', c, Math.PI / 4, 0.9, 0.05); Dialogue.act = act0;
+}
+until(() => ph() === 'talk3', 4); __run(0.8); for (let i = 0; i < 5 && ph() === 'talk3'; i++) { holdF(0.5); __run(0.9); if (i === 2) await shot('test_thing'); }
+until(() => Day2.scene && Day2.scene.f.placed, 6); __run(1.5); info.after = { beat: Day2.beat(), objective: Campaign.objective(), state: Game.state, clock: Campaign.clockText(), p: [Player.x, Player.y, Player.z].map((v) => +v.toFixed(1)) }; await shot('free');
+await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };

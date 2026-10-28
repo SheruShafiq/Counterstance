@@ -81,7 +81,7 @@ try {
   assert(alone < 0.05 && both[0] >= 1 && both[1] >= 0.95, `the oath builds only while both hold (one alone ${alone}, both ${both})`);
   for (let g = 0; g < 40 && !(await G.page.evaluate(() => Campaign.clock > 100000 && Game.state === 'play')); g++) await step(2, 0.25);
   const day2 = [await H.page.evaluate(() => [Campaign.place, Campaign.clockText(), Game.state]), await G.page.evaluate(() => [Campaign.place, Campaign.clockText(), Game.state])];
-  assert(day2.every((d) => d[0] === 'home' && d[1] === '06:02' && d[2] === 'play'), `the introduction ends on both: Day 2, 06:02, home (${JSON.stringify(day2)})`);
+  assert(day2.every((d) => d[0] === 'home' && d[1] === '06:02' && (d[2] === 'play' || d[2] === 'cutscene')), `the introduction ends on both: Day 2, 06:02, home, its morning scene (${JSON.stringify(day2)})`); // (06:02 opens on Day 2's morning, a held scene: day2.js)
   // the story's HUD in co-op (CS-026, diegetic.js): no implant panels on either; the guest hurt, the host sees it on the guest's body
   await G.page.evaluate(() => { Player.hp = Player.maxHp * 0.3; }); await step(8, 0.25);
   const dg = await H.page.evaluate(() => { Diegetic.before(); const c = Diegetic.cracks.get('partner'), r = [Diegetic.on(), !!(c && c.m.visible), c ? c.m.geometry.drawRange.count : 0]; Diegetic.after(); return r; });
@@ -164,6 +164,17 @@ try {
   await at(H, 0, -37); await at(G, 1, -37); for (const h of [H, G]) await h.page.evaluate(() => { Player.y = 0; }); await step(2, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
   const pl2 = [await H.page.evaluate(() => Campaign.place), await G.page.evaluate(() => Campaign.place)];
   assert(brk.every((x) => x[0] === 4 && x[1]) && wall.every(Boolean) && pl2.every((x) => x === 'podrow'), `the wave cleared and the breakout on both (${JSON.stringify(brk)}), the wall open on both (${wall}), out to Pod Row together (${pl2})`);
+  // Day 2, 06:02 at home (day2.js): the morning's held scene on both, its talk shared, the eyes needing both holds, both out into the morning
+  await H.page.evaluate(() => { Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.MORNING, explore: false, serial: 0 }); }); await step(8, 0.25);
+  const dph = async (h) => h.page.evaluate(() => Day2.scene && Day2.scene.f.ph);
+  for (let g = 0; g < 30 && (await dph(G)) !== 'talk'; g++) await step(2, 0.25);
+  const mtalk = [await dph(H), await dph(G), await G.page.evaluate(() => Dialogue.cur && Dialogue.cur.lines[0].text)];
+  for (let g = 0; g < 40 && (await dph(H)) !== 'eyes'; g++) { await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await H.page.evaluate(() => hold('KeyF', true)); await step(8, 0.25); const alone2 = await H.page.evaluate(() => Day2.scene.f.prog);
+  await G.page.evaluate(() => hold('KeyF', true)); await step(14, 0.25); for (const h of [H, G]) await h.page.evaluate(() => hold('KeyF', false));
+  for (let g = 0; g < 30 && !(await G.page.evaluate(() => Day2.scene && Day2.scene.f.placed)); g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  const mout = [await H.page.evaluate(() => [Game.state, Day2.beat(), Player.visible]), await G.page.evaluate(() => [Game.state, Day2.beat(), Player.visible])];
+  assert(mtalk[0] === 'talk' && mtalk[1] === 'talk' && mtalk[2] === "You didn't sleep." && alone2 < 0.2 && mout.every((x) => x[0] === 'play' && x[1] === 'morningFree' && x[2]), `Day 2's morning on both (${JSON.stringify(mtalk)}), the eyes only while both hold (one alone ${alone2}), both out into the morning (${JSON.stringify(mout)})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
