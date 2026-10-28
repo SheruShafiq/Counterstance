@@ -21,7 +21,7 @@ const BOSS_DEFS = {
   // HQ, 2026-10-28: "No club ... The storyboard's Hal fights with his fists ("his wrist servo, the new one Vee fitted this morning, whines
   // as his fist closes") ... hooks, a two-fist slam, the charge, the grab ... the wrist servo carries a small light that flares on each tell
   // ... a bigger silhouette than the brute's, his security jacket's line" (CS-191 redoes the enemies later: the silhouette and the light only)
-  hal: { kind: 'brute', name: 'HAL', tell: 'servo', hp: 4, cfg: { weapon: 'none', acc: ['jacket', 'servo'], scale: 1.45, rope: null, rim: '#ffb060' },
+  hal: { kind: 'brute', name: 'HAL', tell: 'servo', hp: 4, cfg: { weapon: 'none', acc: ['servo'], scale: 1.45, rope: null, rim: '#ffb060', cast: 'hal' }, // (his jacket is the cast's: cast.js; the band the old figure wore went, HQ 2026-10-28: "a band round his middle reads as a belt")
     kit: { hook: { ...MELEE.sweep, hits: [{ ...MELEE.sweep.hits[0], range: 2.6, half: 75, dmg: 16 }], end: 1.5 }, slam: { ...MELEE.slam, hits: [{ ...MELEE.slam.hits[0], range: 2.6, dmg: 28 }] } }, // (fists: the brute's swings without the club's reach; the hook one blow, the slam two fists)
     phases: [
     { at: 1, moves: [['slam', 2], ['hook', 2]], speed: 1.15, cool: 0.9 },

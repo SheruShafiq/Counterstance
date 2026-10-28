@@ -493,7 +493,6 @@ class Figure {
       if (a === 'mask') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8, 0, Math.PI), new THREE.MeshBasicMaterial({ color: '#e8e0d8', side: THREE.DoubleSide })); this.acc.mask = m; g.add(m); }
       if (a === 'halo') { const m = new THREE.Mesh(new THREE.TorusGeometry(0.26, 0.012, 6, 32), new THREE.MeshBasicMaterial({ color: '#ff8a3a', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false })); this.acc.halo = m; g.add(m); }
       if (a === 'robe') { const m = new THREE.Mesh(new THREE.ConeGeometry(0.34, 0.95, 14, 1, true), makeInk(rim, '#0b0a10', 0.8)); m.material.side = THREE.DoubleSide; this.acc.robe = m; g.add(m); }
-      if (a === 'jacket') { const m = new THREE.Mesh(new THREE.CylinderGeometry(build.r.torsoW * 1.02, build.r.torsoW * 1.14, build.torso * 0.62, 16, 1, true), makeInk(rim, '#0b0a10', 0.7)); m.material.side = THREE.DoubleSide; this.acc.jacket = m; g.add(m); } // a security jacket's hem: the torso's lower half and a flare past the hips (Hal, boss.js)
       if (a === 'servo') { const m = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 8), new THREE.MeshBasicMaterial({ color: '#ffb060', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); this.acc.servo = m; g.add(m); } // the wrist servo's light (Hal's; it flares with each tell: boss.js)
       if (a === 'headband') { const m = new THREE.Mesh(new THREE.TorusGeometry(build.headR * 1.01, 0.01, 6, 20), makeInk('#ff5a6a', '#3a0c14', 0.8)); this.acc.headband = m; g.add(m); }
     }
@@ -562,7 +561,6 @@ class Figure {
     if (ent !== Player) glintBlade(this, this.bladeMat.color.copy(this.bladeBase));
     if (this.acc.halo) { this.acc.halo.position.copy(J.head).addScaledVector(J.faceF, -0.1); this.acc.halo.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.faceF); }
     if (this.acc.robe) { this.acc.robe.position.copy(J.hip).addScaledVector(_U, -0.42); this.acc.robe.quaternion.identity(); this.acc.robe.rotation.y = ent.yaw; }
-    if (this.acc.jacket) { this.acc.jacket.position.copy(J.hip).addScaledVector(J.torsoUp, b.torso * 0.22 * s); _m4.makeBasis(J.cRt, J.torsoUp, J.cF); this.acc.jacket.quaternion.setFromRotationMatrix(_m4); this.acc.jacket.scale.set(s, s, s * b.r.torsoD / b.r.torsoW); } // (the torso's own ellipse, its own way round)
     if (this.acc.servo) { const k = ent.servoK || 0; this.acc.servo.position.copy(J.haR).lerp(J.elR, 0.16); this.acc.servo.scale.setScalar(s * (0.8 + 1.8 * k)); this.acc.servo.material.color.set(ent.servoCol || '#ffb060').multiplyScalar(0.35 + 1.6 * k); }
     if (this.acc.headband) { this.acc.headband.position.copy(J.head).addScaledVector(J.torsoUp, 0.03); this.acc.headband.quaternion.setFromUnitVectors(new V3(0, 0, 1), J.torsoUp); }
     // squash & stretch (decorative only) about the feet

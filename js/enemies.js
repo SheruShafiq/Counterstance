@@ -89,7 +89,7 @@ class Enemy {
     this.yaw = Math.atan2(Player.x - x, Player.z - z);
     this.anim = new Animator(); copyPose(cfg.stance, this.anim.pose); this.anim.setProc(procEnemyIdle, 0.001);
     this.J = newJoints();
-    this.fig = new Figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc });
+    this.fig = Cast.figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc }, cfg); // (the cast's person when the option is on and it has one: cast.js)
     this.hp = cfg.hp * (opts.hpMult || 1) * Tune.get('enemyHp'); this.maxHp = this.hp;
     this.faction = opts.alien ? 'alien' : 'hacked'; // who they are: townsfolk the aliens hacked, or the aliens themselves (STORY v2, kills)
     if (opts.elite) { this.elite = true; this.hp *= opts.boss ? 1 : 2.2; this.maxHp = this.hp; this.scale *= opts.boss ? 1.25 : 1.12; this.r *= opts.boss ? 1.25 : 1.12; this.h *= opts.boss ? 1.25 : 1.12; } // arcade: gold-rimmed, tougher
