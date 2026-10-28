@@ -121,9 +121,32 @@ try {
   await step(10, 0.25); const halves = await H.page.evaluate(() => [Enemies.list.filter((e) => e.alive && e.x > 10).length, Enemies.list.filter((e) => e.alive && e.x < -10).length]);
   const words = [await H.page.evaluate(() => Dialogue.asides.map((a) => a.text).join(' | ')), await G.page.evaluate(() => Dialogue.asides.map((a) => a.text).join(' | '))];
   assert(halves[0] > 0 && halves[1] > 0 && /ARM RIG|SHOOT/.test(words[0]) && /BLADE|CUT · /.test(words[1]), `a tutorial in each half (${halves}), each machine its own words (${words})`);
-  for (let g = 0; g < 30 && (await G.page.evaluate(() => Campaign.stage)) !== 3; g++) { await H.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); }); await step(4, 0.25); }
+  // the reunion (beat 5): both halves cleared, the floor's fight; they meet, the words on both, the guest heals (the host hears it), Vee
+  // (the guest) goes down on her own machine and Clyde, standing by her, brings her back; then the police wave on both
+  const kill = () => H.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); });
+  for (let g = 0; g < 30 && (await G.page.evaluate(() => Club.scene.sp && Club.scene.sp.ph)) !== 'find'; g++) { await kill(); await step(4, 0.25); }
+  for (const h of [H, G]) await h.page.evaluate(() => { Player.iframes = 999; });
+  await at(H, 0.8, -2); await at(G, -0.8, -2); for (const h of [H, G]) await h.page.evaluate(() => { Player.y = 0; }); await step(6, 0.25);
+  const met = [await H.page.evaluate(() => [Club.scene.sp.ph, Dialogue.asides.map((a) => a.text).join(' | ')]), await G.page.evaluate(() => [Club.scene.sp.ph, Dialogue.asides.map((a) => a.text).join(' | ')])];
+  assert(met.every((x) => x[0] === 'met' && /Are you okay/.test(x[1])), `found each other on the floor: the words on both (${JSON.stringify(met)})`);
+  await step(20, 0.25); for (let g = 0; g < 8 && !(await H.page.evaluate(() => Club.scene.sp.healed)); g++) { await G.page.evaluate(() => { Player.hp = Player.maxHp * 0.5; Combat.debt = Math.max(Combat.debt, 4); tap('KeyQ'); }); await step(2, 0.25); }
+  const healed = await H.page.evaluate(() => Club.scene.sp.healed);
+  for (let g = 0; g < 30 && (await G.page.evaluate(() => Club.scene.sp.ph)) !== 'down'; g++) await step(2, 0.25); await step(2, 0.25);
+  const down = [await H.page.evaluate(() => [Club.scene.sp.ph, Partner.state, Dialogue.asides.map((a) => a.text).join(' | ')]), await G.page.evaluate(() => [Player.hero, Player.state])];
+  // the hands: the downed guest holds F (REACH), the host stands by her; each machine's own hand on the meeting point, measured mid-revive
+  await H.page.evaluate(() => { Player.x = Partner.x + 5; Player.z = Partner.z + 2; }); await step(4, 0.25); // (away first: the revive's clock runs only beside her)
+  for (const h of [H, G]) await h.page.evaluate(() => Settings.set('oath', false)); await step(2, 0.25); // (the kneel: with the oath's setting on, oath.js lays the body and owns its joints; its arm takes up e.reachAt)
+  await G.page.evaluate(() => hold('KeyF', true)); let hands = null;
+  for (let g = 0; g < 30 && (await H.page.evaluate(() => Club.scene.sp.ph)) !== 'up'; g++) { await H.page.evaluate(() => { Player.x = Partner.x + 0.9; Player.z = Partner.z + 0.3; Player.y = Partner.y; }); await step(1, 0.25);
+    if (g === 1) hands = [await H.page.evaluate(() => { const P = Player, h = P.handAt; return h ? [+P.handK.toFixed(2), +Math.min(P.J.haL.distanceTo(h), P.J.haR.distanceTo(h)).toFixed(3)] : null; }), await G.page.evaluate(() => { const P = Player, h = P.handAt; return [P.state, Dialogue.act && Dialogue.act.label, h ? +P.handK.toFixed(2) : 0, h ? +Math.min(P.J.haL.distanceTo(h), P.J.haR.distanceTo(h)).toFixed(3) : null]; })]; }
+  await G.page.evaluate(() => hold('KeyF', false));
+  assert(hands && hands[0] && hands[0][0] > 0.5 && hands[1][0] === 'dead' && hands[1][1] === 'REACH' && hands[1][2] > 0.5 && hands[0][1] < 0.05 && hands[1][3] < 0.05, `the hands mid-revive: the host's reaching down (${JSON.stringify(hands && hands[0])}), the downed guest's REACH held (${JSON.stringify(hands && hands[1])})`);
+  const up = [await H.page.evaluate(() => Club.scene.sp.ph), await G.page.evaluate(() => [Club.scene.sp.ph, Player.state])];
+  assert(healed && down[0][0] === 'down' && down[1][0] === 'vee' && down[1][1] === 'dead' && /STAND BY HER/.test(down[0][2]) && up[0] === 'up' && up[1][0] === 'up' && up[1][1] !== 'dead', `the guest's heal heard by the host (${healed}), Vee down on her machine with the host told to stand by her (${JSON.stringify(down)}), brought back on both (${JSON.stringify(up)})`);
+  for (let g = 0; g < 30 && (await G.page.evaluate(() => Campaign.stage)) !== 3; g++) await step(2, 0.25);
   const st3 = [await H.page.evaluate(() => Campaign.stage), await G.page.evaluate(() => Campaign.stage)];
-  assert(st3.every((x) => x === 3), `both halves cleared, the next wave on both (${st3})`);
+  assert(st3.every((x) => x === 3), `the reunion done, the next wave on both (${st3})`);
+  const deaths = await G.page.evaluate(() => [Game.state, Player.state]); assert(deaths[0] === 'play' && deaths[1] !== 'dead', `the staged down cost nothing: the guest playing on (${deaths})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
