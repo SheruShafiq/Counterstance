@@ -11,6 +11,15 @@ const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __r
 const holdF = (s) => { hold('KeyF', true); __run(s); hold('KeyF', false); __run(0.1); };
 const close = async (n, c, yaw, dist = 1.2, dy = 0.1) => { const prev = Game.state, cine = Cam.cine; Game.state = 'cutscene'; Cam.cine = { menu: true, k: 60, pos: new V3(c.x + Math.sin(yaw) * dist, c.y + dy, c.z + Math.cos(yaw) * dist), look: c.clone(), fovAdd: 0, roll: 0 }; for (let i = 0; i < 30; i++) Cam.update(1 / 60, null); Game.draw(1 / 60); await shot(n); Game.state = prev; Cam.cine = cine; };
 const ph = () => Day2.scene && Day2.scene.f.ph;
+if (ARGS.beat === 'priest') { // beat 4, 11:10: the priest at the door, never in; the talk held line by line; the hymn sheet on the shelf; "Still your own."; out for parts
+  const f = () => Day2.scene && Day2.scene.f; Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PRIEST, explore: false, serial: 0 }); Player.x = 2.4; Player.z = 21.5; Player.y = 0; Player.yaw = 0; Cam.yaw = Math.PI; __run(1);
+  info.beat = Day2.beat(); until(() => f() && f().ph === 'talk', 25); __run(0.8); await shot('priest_door');
+  for (let i = 0; i < 20 && Dialogue.cur; i++) { holdF(0.5); __run(1); if (i === 3) await shot('priest_souls'); if (i === 7) await shot('priest_scripture'); if (i === 12) await shot('priest_chapel'); }
+  until(() => f().sheet.visible, 4); __run(0.4); await shot('priest_sheet'); await close('hymn', Day2.scene.f.shelf.clone(), Math.PI + 0.2, 1.1, 0.6);
+  until(() => f().ph === 'gone', 10); __run(2); await shot('still_your_own'); info.minZ = +f().priest.z.toFixed(2);
+  until(() => f().out, 14); const ex = Campaign.def.exit; Player.x = ex[0]; Player.z = ex[1]; Player.y = World.groundAt(ex[0], ex[1]); __run(0.3); info.exit = Campaign.action(); info.objective = Campaign.objective(); Campaign.use(); __run(0.8); info.after = { place: Campaign.place, clock: Campaign.clockText() };
+  await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5), long: Dialogue.long };
+}
 if (ARGS.beat === 'garage') { const f = () => Day2.scene && Day2.scene.f; // beat 3, 09:30: the garage; each customer in, served (HOLD F), the talk held, the job held, out; the news wall; on to 11:10
   Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.GARAGE, explore: false, serial: 0 }); Player.x = 5.2; Player.z = 7; Player.y = 0; Player.yaw = Math.PI; Cam.yaw = 0; __run(1.5); await shot('garage_in');
   if (ARGS.time) { // the garage's cost at its busiest (a customer in, the props): against without (in turns, gl.finish)

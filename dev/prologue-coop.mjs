@@ -202,6 +202,13 @@ try {
   for (let g = 0; g < 20 && (await H.page.evaluate(() => Day2.scene.f.cur && Day2.scene.f.cur.ph)) === 'after'; g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
   const gout = [await H.page.evaluate(() => Day2.scene.f.cur ? Day2.scene.f.cur.ph : 'gone'), await G.page.evaluate(() => Day2.scene.f.cur ? Day2.scene.f.cur.ph : 'gone')];
   assert(gtalk === 'Lost an hour yesterday. Just gone. Sat down at four, stood up at five.' && gjob[0][0] && ['out', 'gone'].includes(gout[0]) && ['out', 'gone'].includes(gout[1]), `the garage together: Old Tobias served by the host, the talk on the guest's screen (${gtalk}), the job done by the guest's hold (${JSON.stringify(gjob)}), out on both (${gout})`);
+  // 11:10, the priest: at the door on both; the guest's holds take the talk on as well; he leaves the sheet and goes on both
+  await H.page.evaluate(() => { Campaign.clock = DAY2.PRIEST; Campaign.sync(true); }); await step(6, 0.25);
+  for (let g = 0; g < 60 && (await G.page.evaluate(() => Day2.scene && Day2.scene.id === 'priest' && Day2.scene.f.ph)) !== 'talk'; g++) await step(2, 0.25);
+  const pfirst = await G.page.evaluate(() => Dialogue.cur && Dialogue.cur.lines[0].text);
+  for (let g = 0; g < 30 && (await H.page.evaluate(() => Day2.scene.f.ph)) === 'talk'; g++) { await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await step(12, 0.25); const pend = [await H.page.evaluate(() => [Day2.scene.f.ph, Day2.scene.f.sheet.visible]), await G.page.evaluate(() => [Day2.scene.f.ph, Day2.scene.f.sheet.visible])];
+  assert(pfirst === 'You were at that place last night.' && pend.every((x) => ['leave', 'gone'].includes(x[0]) && x[1]), `the priest at the door on both (${pfirst}), the talk taken on by either's hold, the sheet left and him gone on both (${JSON.stringify(pend)})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));

@@ -19,6 +19,7 @@ const Day2 = {
     if (p === 'home' && c >= DAY2.MORNING - 600 && c < DAY2.YARD) return c < DAY2.AFTER ? 'morning' : 'morningFree';
     if (p === 'yard' && c >= DAY2.YARD - 600 && c < DAY2.GARAGE) return 'yard';
     if (p === 'home' && c >= DAY2.GARAGE - 600 && c < DAY2.PRIEST) return 'garage';
+    if (p === 'home' && c >= DAY2.PRIEST && c < DAY2.WALK) return 'priest';
     return null;
   },
   other() { const S = this.scene; return Net.connected && Partner.here ? Partner : S && S.mate; },
@@ -27,7 +28,7 @@ const Day2 = {
     this.leave(); const S = this.scene = { id, t: 0, serial: Campaign.serial, kids: [], mesh: [], f: {} };
     if (id === 'morning' || id === 'morningFree') this.homeProps(S);
     if (id === 'morning') this.morningEnter(S); else this.mate(S);
-    if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S);
+    if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S); else if (id === 'priest') { this.garageThings(S); this.priestEnter(S); }
   },
   leave() {
     const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }
@@ -42,7 +43,7 @@ const Day2 = {
     const id = this.beat(); if (!id) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.serial) this.enter(id);
     const S = this.scene; S.t += dt;
-    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else this.follow(S, dt);
+    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else if (id === 'priest') { this.follow(S, dt); this.priest(S, dt); } else this.follow(S, dt);
     for (const k of S.kids) k.update(dt);
   },
   // solo, the other walking beside you (Story's way)
@@ -262,16 +263,64 @@ const Day2 = {
     if (K.jobDone && f.T - K.doneT > (D.cash ? 1.9 : 0.6) && !Net.guest_ && K.ph === 'job') { Dialogue.act = null; this.folkTalk(S, 'after'); }
   },
   folkOut(S) { const K = S.f.cur; if (!K || K.ph === 'out') return; K.ph = 'out'; Dialogue.act = null; this.send({ a: 'fout' }); },
+  // ── [Day 2 · 11:10] The priest drops in: "He stands in the doorway and doesn't come in, as if the garage were a little beneath the sermon."
+  // The storyboard's lines (the long ones split under the box's 90 characters, the same speaker); "He leaves a printed hymn sheet on the counter
+  // and goes": the shelf by the door. He never crosses the threshold. The canon (PROJECT0 §7): his weapon is true sentences; he feels nothing
+  priestEnter(S) {
+    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }; f.door = new V3(1.5, 0, 24.6); f.ph = 'in';
+    const w = f.priest = new Walker('caster', { x: 1.5, y: 0, z: 33, yaw: Math.PI, rim: '#ffe2b8', scale: 1.14 }); w.fig.setRim('#ffe2b8', 2.0); w.walk = w.run = 1.1; S.kids.push(w); // (his rim lit hard from the street behind him) // (tall: he looms in the door)
+    w.anim.setProc((e, out) => { kidPose(e, out); out.lean -= 0.06; out.hdP -= 0.08; if (f.ph === 'talk') { out.rR = out.rL = 0.22; out.aR = 0.5; out.aL = -0.5; out.yR = out.yL = -0.42; } return out; }, 0.001); // (upright, hands folded in front while he speaks)
+    // the garage's door (its front is open: town.js): a roll-up shutter's frame, the shutter half up, so there's a threshold he stops at
+    const lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color'), dz = 25.2; for (const x of [-0.2, 3.2]) { const p = add(new THREE.Mesh(new THREE.BoxGeometry(0.18, 3.4, 0.25), lam('#4a4a50'))); p.position.set(x, 1.7, dz); } const hd = add(new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.3, 0.3), lam('#3e3e44'))); hd.position.set(1.5, 3.45, dz);
+    const rc = document.createElement('canvas'); rc.width = 64; rc.height = 64; { const g = rc.getContext('2d'); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#2c2e34' : '#41444c'; g.fillRect(0, i * 8, 64, 8); } } const tx = new THREE.CanvasTexture(rc); tx.wrapS = tx.wrapT = THREE.RepeatWrapping; tx.repeat.set(1, 3);
+    const sh = add(new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.1, 0.06), Lit.track(new THREE.MeshLambertMaterial({ map: tx }), 'color'))); sh.position.set(1.5, 2.75, dz - 0.05); // (the shutter, half up)
+    const sill = add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.04, 0.22), lam('#5a5048'))); sill.position.set(1.5, 0.02, dz); f.door.z = dz + 0.55; // (the threshold; he stands just outside it)
+    // Pod Row beyond the door, the garage's own street (HQ's gate: not a void): prologue.js's Place kit (its pod stacks, a lamp string,
+    // pools of light), a street lamp right behind where he stands so he's a silhouette in the door, a little rain in its light
+    const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; add(M.root); const rr = Place.rnd(77);
+    for (const x of [-11, -4, 7, 14]) Place.pods(M, x, 34, 3, rr, 0, 0.22, -1); Place.string(M, -14, 16, 29.5, 6.2, 1.1, 4); Place.pool(M, 1.5, 28.4, 2.6, '#ffcf86', 0.55); Place.pool(M, -6, 30, 2, '#ffcf86', 0.35); Place.pool(M, 9, 30.5, 2, '#7adae6', 0.3);
+    const lampPost = add(new THREE.Mesh(new THREE.BoxGeometry(0.12, 4.2, 0.12), lam('#1c1d22'))); lampPost.position.set(2.1, 2.1, 28.3); const lampG = add(glowSprite('#ffd9a0', 3.2, 0.95)); lampG.position.set(1.7, 3.4, 28.2); f.backAt = new V3(1.6, 2.6, 28.2);
+    const N = 90, rain = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.012, 0.45), new THREE.MeshBasicMaterial({ color: '#ffe6c0', transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }), N); rain.frustumCulled = false; add(rain); f.rain = { m: rain, N, p: Array.from({ length: N }, () => [1.6 + (rr() - 0.5) * 6, rr() * 4, 27.2 + rr() * 2.4]) }; // (rain only where the lamp shows it)
+    const shelf = add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.06, 0.4), lam('#3a3430'))); shelf.position.set(3.7, 1.05, dz - 0.5); f.shelf = shelf.position.clone(); // (the shelf just inside the door: "the counter" he leaves it on, from the doorway)
+    const hc = document.createElement('canvas'); hc.width = 128; hc.height = 180; { const g = hc.getContext('2d'); g.fillStyle = '#ece6d6'; g.fillRect(0, 0, 128, 180); g.fillStyle = '#3a3026'; g.font = '700 12px serif'; g.textAlign = 'center'; g.fillText('HYMN 214', 64, 22); g.font = '9px serif'; for (let i = 0; i < 12; i++) g.fillRect(14, 36 + i * 11, 100 - (i % 3) * 14, 2); }
+    f.sheet = add(new THREE.Mesh(new THREE.PlaneGeometry(0.21, 0.297), Lit.track(new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(hc), side: THREE.DoubleSide }), 'color'))); f.sheet.rotation.x = -Math.PI / 2; f.sheet.visible = false;
+  },
+  priest(S, dt) {
+    const f = S.f, w = f.priest; f.T = (f.T || 0) + dt; const P = Player;
+    if (f.rain) { const R0 = f.rain, mm = new THREE.Matrix4(); for (let i = 0; i < R0.N; i++) { const q = R0.p[i]; q[1] -= dt * 7; if (q[1] < 0) q[1] += 4.2; mm.makeTranslation(q[0], q[1], q[2]); R0.m.setMatrixAt(i, mm); } R0.m.instanceMatrix.needsUpdate = true; FX.keyLight(f.backAt.x, f.backAt.y, f.backAt.z, 1.2, '#ffd9a0'); }
+    if (f.ph === 'in') { const dx = f.door.x - w.x, dz = f.door.z - w.z, d = Math.hypot(dx, dz); w.step(dt, d > 0.2 ? dx / d * 1.1 : 0, d > 0.2 ? dz / d * 1.1 : 0, 4);
+      if (d <= 0.2 && !Net.guest_) { f.ph = 'talk'; this.send({ a: 'ph', ph: 'ptalk' }); this.priestTalk(S); this.toDoor(S); } return; }
+    if (f.ph === 'talk') { if (f.stand && Game.state === 'play') { P.x = f.stand.x; P.z = f.stand.z; P.vx = P.vz = 0; } w.face(P.x, P.z, dt, 3); // (held on your mark while he speaks: the story's scene)
+      w.lookAt = new V3(P.x, P.y + 1.6, P.z); const m = new V3(w.x, 1.75, w.z), dx = w.x - P.x, dz = w.z - P.z, dl = Math.hypot(dx, dz) || 1; shot(new V3(f.door.x, 0.85, f.door.z - 2.7 - 4.6), new V3(f.door.x, 1.75, f.door.z), 1.4, -30); S.f.mateBusy = true; f.framed = true; return; } // (low, through the gap between the two of them, on a long lens so he and they read at one size: him filling the door, the street's light behind) // (on the door's own axis, through the gap between their marks)
+    if (f.ph === 'leave') { S.f.mateBusy = false; if (f.framed) { f.framed = false; Cam.cine = null; } f.lT = (f.lT || 0) + dt; if (f.lT < 1.1) { w.face(f.shelf.x, f.shelf.z, dt, 6); if (f.lT > 0.5 && !f.sheet.visible) { f.sheet.visible = true; f.sheet.position.set(f.shelf.x, f.shelf.y + 0.035, f.shelf.z); } } // (he sets it on the shelf from the doorway, and goes)
+      else { w.lookAt = null; w.step(dt, 0, 1.1, 4); if (w.z > 32) { w.fig.setVisible(false); f.ph = 'gone'; if (!Net.guest_) Dialogue.aside([{ who: 'VEE', text: '"Still your own."' }, { who: 'CLYDE', text: 'He says that every Sunday.' }, { who: 'VEE', text: 'He\'s never said it like that.' }]); } } }
+    if (f.ph === 'gone' && !f.after && !Net.guest_) { f.after = f.T; }
+    if (f.after && f.T - f.after > 9 && !f.out && !Net.guest_) { f.out = true; Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'We need parts. Ring market, then home.' }]); } // (written: what takes them out, for the walk home at 12:17)
+  },
+  // when he speaks, the two of them come to the door (a cut, the story's): two and a half metres in, facing him
+  toDoor(S) { const f = S.f, P = Player, side = P.hero === 'vee' ? -0.78 : 0.78; P.x = f.door.x + side; P.z = f.door.z - 2.7; P.y = 0; P.vx = P.vz = 0; P.yaw = 0; f.stand = new V3(P.x, 0, P.z); const m = S.mate; if (m) { m.x = f.door.x - side; m.z = f.door.z - 2.9; m.y = 0; m.yaw = 0; } },
+  priestTalk(S) {
+    const f = S.f; Dialogue.talk([
+      { who: 'THE PRIEST', text: 'You were at that place last night.' }, { who: 'VEE', text: 'The club. Yes.' },
+      { who: 'THE PRIEST', text: 'Thirty-four souls. Do you know what they did, before they died?' }, { who: 'THE PRIEST', text: 'They switched off the body the Lord gave them. To feel something.' },
+      { who: 'CLYDE', text: 'That\'s not what—' },
+      { who: 'THE PRIEST', text: '"When the unclean spirit finds the house empty, swept and put in order,' }, { who: 'THE PRIEST', text: 'it goes and brings back seven others, more wicked than itself."' },
+      { who: 'THE PRIEST', text: 'An empty house invites a tenant.' }, { who: 'THE PRIEST', text: 'Scripture has been plain about that for nine thousand years.' },
+      { who: 'VEE', text: 'People are dead, and you\'re quoting—' }, { who: 'THE PRIEST', text: 'The only thing that has ever been right about people.' }, { who: 'CLYDE', text: 'Vee. Let it go.' },
+      { who: 'THE PRIEST', text: 'The chapel is open. Thirty came to us last night; more will come tonight.' }, { who: 'THE PRIEST', text: 'Nothing has touched that house, and nothing will. Come. Bring yourselves.' },
+      { who: 'THE PRIEST', text: 'And pray you\'re still your own when you get there.' }], { key: 'd2-priest', onDone: () => { f.ph = 'leave'; this.send({ a: 'ph', ph: 'pleave' }); } });
+  },
   // ── the day's exits: each beat's place opens on the next once its scene is done (campaign.js's chain is the night's; Day 2's runs here) ──
   exit() {
     const b = this.beat(), S = this.scene; if (!b) return undefined; const near = Campaign.nearExit();
     if (b === 'morningFree') return near ? 'Go to the Playground' : '';
     if (b === 'yard') return S && S.f.done && near ? 'Back to the garage' : '';
+    if (b === 'priest') return S && S.f.out && near ? 'Out for parts' : '';
     return '';
   },
   travel() {
     const b = this.beat(); if (Net.connected && Partner.here && (!Campaign.nearExit(Partner) || Partner.state === 'dead')) { Campaign.say('Wait for your partner at the exit.'); return; }
-    const to = b === 'morningFree' ? ['yard', DAY2.YARD] : b === 'yard' ? ['home', DAY2.GARAGE] : null; if (!to) return;
+    const to = b === 'morningFree' ? ['yard', DAY2.YARD] : b === 'yard' ? ['home', DAY2.GARAGE] : b === 'priest' ? ['approach', DAY2.WALK] : null; if (!to) return;
     Campaign.start({ v: 1, place: to[0], stage: 5, clock: to[1], explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath });
   },
 
@@ -384,6 +433,7 @@ const Day2 = {
     const S = this.scene; if (!S) return; const f = S.f;
     if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
     if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
+    if (S.id === 'priest' && m.a === 'ph') { if (m.ph === 'ptalk' && f.ph === 'in') { f.ph = 'talk'; f.priest.x = f.door.x; f.priest.z = f.door.z; this.toDoor(S); } else if (m.ph === 'pleave') f.ph = 'leave'; return; }
     if (m.a === 'ph' && m.ph === 'back') { if (S.id === 'yard' && f.ph === 'talk1') { f.ph = 'back'; f.backT = f.T || 0; } return; }
     if (m.a === 'ph') { if (m.ph === 'news' && f.ph !== 'news') { f.ph = 'news'; f.newsT = f.T; } else if (m.ph === 'eyes' && f.ph !== 'eyes') this.eyesBegin(S); else if (m.ph === 'out') this.out(S); else if (m.ph === 'talk' || m.ph === 'talk2' || m.ph === 'talk3') { f.ph = m.ph; f.given = true; } }
     else if (m.a === 'eh') f.otherHold = !!m.on; else if (m.a === 'ep') f.prog = m.p;
@@ -393,7 +443,7 @@ const Day2 = {
 // cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
 { const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { const r = Day2.exit(); if (r === undefined) return u0.call(this); if (!r || Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead') return; if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } Day2.travel(); }; }
 // the worker's hands ride each hero's own pose hook (as club.js's do)
