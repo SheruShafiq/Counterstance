@@ -115,8 +115,8 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   The club's five sounds (fd3154e1, eb588a9c, FB-1064) and ambience per place (1f0eaade, FB-1066) are built and passed by the lab's
   numbers, the user's ears in TO TEST; safe-commit clears a stale lock itself. The oath is armed by the story (0dfc2647, FB-1069):
   Chapter 3's builder calls Oath.arm() at the drone scene; unarmed it leaves the body alone. Next on this account: the soundMix check's
-  flake, unlock gating (CS-032, FB-1067) and CS-033's V swap with one Weight pool, landing together; then the phase-boss system
-  (FB-1076) for Hal and the bosses after him. CS-239's last item (the arcade's roofs, parapets, railings) waits for the user's eye on the rest.
+  flake, unlock gating (CS-032) and CS-033's V swap with one Weight pool landed together (433801de, FB-1077); next the Q wheel's
+  rows and the phase-boss system (FB-1076) for Hal and the bosses after him. CS-239's last item (the arcade's roofs, parapets, railings) waits for the user's eye on the rest.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
