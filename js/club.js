@@ -26,7 +26,7 @@ const Club = {
       const mat = Lit.track(new THREE.MeshBasicMaterial({ color: '#07060a' }), 'color'), inst = new THREE.InstancedMesh(body, mat, F), heads = new THREE.InstancedMesh(head, mat, F); for (const m of [inst, heads]) { m.frustumCulled = false; R.scene.add(m); S.mesh.push(m); } // (two draws: the bodies, the heads)
       S.far = { inst, heads, F, at: Array.from({ length: F }, (_, i) => { const up = i < F * 0.3, side = i % 2 ? 1 : -1, x = up ? side * (14 + r() * 8) : (r() - 0.5) * 22, z = up ? -20 + r() * 38 : (r() < 0.5 ? -16 - r() * 4 : 12 + r() * 6); return [x, up ? 4.8 : 0, z, r(), 0.9 + r() * 0.25]; }), m: new THREE.Matrix4() }; }
   },
-  leave() { this.night(false); const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
+  leave() { this.night(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
   // a dancer's body, motor off: the bounce on the beat, the hips' sway on the bar, arms up or out by their style
   dance(e, out) {
     if (e.blue && e.stillT !== undefined && !(this.scene && this.scene.sw && this.scene.sw.w === e)) { const s0 = this.songAt(e.stillT), q = Math.sin(s0.beat * TAU) * 0.6; out.hy = -0.03; out.roll = 0.05 * q; out.lean = 0.03; out.hdP = -0.06; out.hdY = 0; out.fRz = 0.04 * q; out.fLz = -0.04 * q; out.fRx = 0.13; out.fLx = -0.13; out.rR = out.rL = e.build.sw + 0.06; out.aR = 1.35 + 0.2 * q; out.aL = -1.35 + 0.2 * q; out.yR = out.yL = -0.42 + 0.25 * Math.abs(q); return; } // (taken: stopped dead mid-move, then standing, arms down, staring at you: one still body in a moving crowd)
@@ -108,7 +108,7 @@ const Club = {
     for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); if (w.blue && !(S.sw && S.sw.w === w)) w.face(Player.x, Player.z, dt, 1.2); if (w.glow) { w.glow.position.copy(w.fig.eye.position); w.glow.material.opacity = Math.min(1, 0.7 + 0.2 * Math.sin(S.t * 9 + w.ph * 6) + (S.flick || 0) * 1.5); } } // (the blue glow on the eye, flickering, flaring on each scream)
     { const F = S.far, s = this.songAt(S.t); for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
       if (F.eyes) { const pa = F.eyes.geometry.attributes.position; for (let i = 0; i < F.nEyes; i++) { const [x, y, z, ph, sc] = F.at[(i * 7) % F.F], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; pa.setXYZ(i, x, y + 1.44 * sc + b, z + 0.12); } pa.needsUpdate = true; F.eyes.geometry.setDrawRange(0, F.nEyes); } }
-    if (Game.state === 'play') { if (Campaign.stage === 0) { this.floor(S, dt); this.wrong(S, dt); } else if (Campaign.stage === 1 || (Campaign.stage === 2 && (S.sp || this.ours2()))) this.apart(S, dt); }
+    if (Game.state === 'play') { if (Campaign.stage === 0) { this.floor(S, dt); this.wrong(S, dt); } else if (Campaign.stage === 1 || (Campaign.stage === 2 && (S.sp || this.ours2()))) this.apart(S, dt); else if (Campaign.stage === 3 || Campaign.stage === 4) this.beat6(S, dt); }
   },
   // ── beat 2, something is wrong (Storyboard: "a tiny scream, then another, then more ... somewhere between pain and fun ... glowing blue
   // eyes in the crowd, a few, then more ... Clyde takes a hit he can parry ... Vee doesn't like how strange it's getting. She feels sick.
@@ -203,7 +203,7 @@ const Club = {
     vee: [{ e: ['ronin'], say: ['BLADE · ONLINE', 'CUT · {attack}'] }, { e: ['ronin'], say: ['A GLINT · A BLOW COMING', 'PARRY · {parry} · AS IT LANDS'] }, { e: ['ronin', 'ronin'], say: ['TWO · DON\'T STAND STILL', 'DASH · {dash}'] }],
     clyde: [{ e: ['gunner'], far: true, say: ['ARM RIG · ONLINE', 'SHOOT · {attack} · WHERE YOU LOOK'] }, { e: ['ronin'], say: ['A GLINT · A BLOW COMING', 'PARRY · {parry} · ON THE FOREARM'] }, { e: ['ronin', 'ronin'], say: ['CLOSE IN · {attack} · GUN-FU', 'RELOAD · {reload}'] }],
   },
-  key(a) { return Touch.on ? a.toUpperCase() : Input.label(a); },
+  key(a) { if (!Touch.on) return Input.label(a); const c = Player.hero === 'clyde'; return ({ attack: c ? 'FIRE' : 'ATTACK', dash: c ? 'BLAST' : 'DASH', release: 'COUNTER', ability: 'ABILITY', parry: 'PARRY', reload: 'RELOAD' })[a] || a.toUpperCase(); }, // (a phone's: the button's own name, touch.js)
   apart(S, dt) {
     const A = S.sp || this.apartInit(S); A.t += dt; const P = Player, o = this.other(S);
     if (A.ph === 'find' || A.ph === 'met' || A.ph === 'down' || A.ph === 'up') { this.reunion(S, dt, A); return; }
@@ -305,7 +305,66 @@ const Club = {
   },
   // beat 6's unlock (HQ, 2026-10-26: the police wave stages the Flame Dance, tier 2, STORY.md: "The second blackout; the music drops its
   // bowstring as you let go; a slow crowd to carve through"): called there when beat 6 is built; the API is CS-032's (Unlocks.grant)
-  flameDance() { if (typeof Unlocks !== 'undefined' && Unlocks.grant) Unlocks.grant('flameDance'); },
+  flameDance() { if (typeof Unlocks !== 'undefined' && Unlocks.grant) Unlocks.grant('flameDance', () => { if (Player.hero !== 'clyde') this.flameFirst(); }); }, // (the moment is Vee's: Clyde's tier 2 is his Spree, HQ 2026-10-28; her first use on either machine is caught in beat6)
+  // ── beat 6, the police wave and the breakout (Storyboard: "After a horde of enemies, something like a police force arrives, and as soon as
+  // they arrive their eyes flash blue too: a much tougher wave, and the Counters are taught. They finally break out together, charging one
+  // big move and smashing through the wall"). campaign.js's wave(3) spawns them and its stage 4 opens the exit; the staging rides on both,
+  // on every machine: the eyes turning as they come in, the Counters in the box as your Weight allows, the Flame Dance given (the host's)
+  // and its first use staged, then the wall. Solo alone: the other at the bar's end, shaking ("I can't... Go!"), up for the breakout
+  beat6(S, dt) {
+    const B = S.po || this.police(S); B.t += dt; const P = Player;
+    for (const e of Enemies.list) { if (!e.alive || !e.fig) continue; if (!e.cop) { e.cop = { t: 0 }; e.fig.eye.material.color.set('#f2f1ec'); if (!Net.guest_ && Campaign.stage === 3) { e.x = crand(-4, 4); e.z = 29 + crand(0, 3); } } if (e.cop.t < 1.4 && (e.cop.t += dt) >= 1.4) { e.fig.eye.material.color.set('#58bfff'); e.fig.eye.scale.set(2.2, 3.2, 1); const h = e.J && e.J.head; if (h) FX.star(h.x, h.y, h.z, 0.7, { color: '#8fd4ff', life: 0.3 }); if (typeof Sound !== 'undefined') Sound.say('club_turn', { pan: panOf(e.x, e.z) }); } } // (they come in through the front door with their own eyes; a beat later, blue)
+    // the Counters, in the box as your Weight allows (each machine its own hero's)
+    const d = Combat.debt || 0, rel = COUNTER_FORMS.release.debt, fl = COUNTER_FORMS.kagura.debt, vee = Player.hero !== 'clyde';
+    if (Campaign.stage === 3 && !B.c1 && d >= rel) { B.c1 = true; this.box([`WEIGHT · ${Math.round(d)} · A COUNTER`, `HOLD ${this.key('release')} · GATHER · LET GO`]); }
+    if (Campaign.stage === 3 && !B.c2 && d >= fl && (typeof Unlocks === 'undefined' || Unlocks.has('flameDance'))) { B.c2 = true; if (vee) { this.box([`WEIGHT · ${Math.round(d)} · THE FLAME DANCE`, `GATHER · LET GO · EVERY ${this.key('attack')} A CUT`]); if (Net.guest_) Net.send('ev', { t: 'pro', k: 'club', fl: 1 }); else this.slowCrowd(Player); } } // (Clyde's tier 2 is his Spree again, clyde.js GUN_COUNTERS: nothing new to teach him yet, HQ's to place)
+    if (!S.fd && Campaign.stage === 3 && Game.release && Game.release.form === 'kagura') this.flameFirst(); // (the first Flame Dance, whoever's machine it is on: Unlocks' onFirst is the host's alone)
+    if (S.fd) { S.fd.t += dt; if (S.fd.t < 3.6) FX.dark = Math.max(FX.dark, S.fd.t < 0.25 ? 6 : 1.1 - 0.25 * Math.max(0, S.fd.t - 2.6)); } // (the second blackout: the room out, the dance's own fire the light)
+    if (S.slow && !S.fd) for (const e of S.slow) if (e.alive) e.cooldown = Math.max(e.cooldown, 2.5); // (slow to strike until the dance)
+    const m = S.sp && S.sp.mate; if (m) this.mateB6(m, B, dt);
+    if (Campaign.stage === 4 && !B.out) this.breakout(S, B);
+    if (S.exit) { const X = S.exit, open = this.wallOpen(); X.k = Math.min(1, X.k + (open ? dt * 2.5 : 0)); X.m.opacity = 0.22 + 0.2 * X.k; X.m.color.set(open ? '#7fc6e6' : '#2d5f78'); X.q.visible = true; if (open && !X.burst) { X.burst = true; for (let i = 0; i < 26; i++) FX.dust(crand(-4, 4), crand(0.5, 3.5), -34, 1, { speed: 3, up: 1, color: '#9fd4ee' }); } } // (the light pouring through the gap, the glass's dust in it)
+    if (B.out && !B.through && this.wallOpen()) { B.through = true; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Now! Run!' }], {}, true); } // (written)
+  },
+  police(S) {
+    const B = S.po = { t: 0 }; for (const e of Enemies.list) if (e.alive) e.cop = { t: 2 }; Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); this.box(['SECURITY · ARRIVING · ARMED', 'EYES · BLUE']);
+    if (!Net.guest_) this.flameDance();
+    const m = S.sp && S.sp.mate; if (m) { m.act = null; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'I can\'t... Go!' }], {}, true); } // (written: the other, solo alone, shaking at the bar's end)
+    return B;
+  },
+  box(lines) { Dialogue.aside(lines.map((t) => ({ who: 'IMPLANT', text: t })), {}, true); },
+  // the Flame Dance's first use (Unlocks.grant's onFirst, the host's, on the hand's frame): the second blackout, and a slow crowd to carve
+  // through, the dance's targets (nearest first: they stand nearer than the police); the bowstring is fightmusic.js's own, on that frame
+  flameFirst() {
+    const S = this.scene; if (!S || S.fd) return; S.fd = { t: 0 }; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', fd: 1 }); // (staged on both machines: the second blackout on each; the bowstring is each machine's own)
+    if (!Net.guest_) this.slowCrowd(Player);
+  },
+  // the slow crowd (STORY.md: "a slow crowd to carve through"): taken dancers in an arc ahead of whoever is ready for the Flame Dance, there
+  // before the hand lets go so the dance's nearest-first targets are theirs on either machine; standing, slow to strike until it's danced
+  slowCrowd(who) {
+    const S = this.scene; if (!S || S.slow || Net.guest_) return; S.slow = []; const fx = Math.sin(who.yaw || 0), fz = Math.cos(who.yaw || 0);
+    for (let i = 0; i < 6; i++) { const a = (i - 2.5) * 0.32, r = 3 + (i % 3) * 1.6, x = who.x + (fx * Math.cos(a) + fz * Math.sin(a)) * r, z = who.z + (fz * Math.cos(a) - fx * Math.sin(a)) * r; const e = Enemies.spawn('dancer', x, z, { spawn: 'walk', leash: World.area, simple: true }); if (!e || !e.fig) continue; e.state = 'idle'; e.stateT = 0; e.onGround = true; e.cooldown = 8; e.cop = { t: 2 }; e.fig.eye.material.color.set('#58bfff'); S.slow.push(e); }
+  },
+  // solo alone, the other: at the bar's end, holding on and shaking through the police wave, up and after you for the wall
+  mateB6(m, B, dt) {
+    const P = Player, out = Campaign.stage === 4, tx = out ? P.x + 1.2 : 8.6, tz = out ? P.z + 1.5 : -25.6, dx = tx - m.x, dz = tz - m.z, dd = Math.hypot(dx, dz), v = Math.min(out ? 6 : 4, dd * 2);
+    m.step(dt, dd > 0.3 ? dx / dd * v : 0, dd > 0.3 ? dz / dd * v : 0, 8); m.update(dt);
+    if (!out && dd < 0.6) { m.face(m.x - 1, m.z - 0.2, dt, 3); if (!m.act) m.act = (e, o) => { const q = Math.sin(B.t * 31) * 0.03; o.hy -= 0.18; o.lean += 0.35; o.roll += q; o.hdP += 0.35 + q; o.rR = 0.42; o.aR = 0.2; o.yR = -0.25; o.rL = 0.3; o.aL = -0.6; o.yL = -0.35 + q; }; } // (crouched against the bar's end, a hand on it, shaking)
+    else if (out && m.act) m.act = null;
+    if (out && dd < 0.6) m.face(m.x, m.z - 5, dt, 4); // (beside you, facing the wall)
+  },
+  breakout(S, B) {
+    B.out = true; this.exitLight(S); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT');
+    this.box(['SERVICE EXIT · BEHIND THE GLASS', `CHARGE · HOLD ${this.key('attack')} · LET GO · THROUGH IT`]);
+    Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Together. Through the wall.' }], {}, true); // (written)
+  },
+  // the service exit's light (HQ's gate, 2026-10-28: the breakout is the chapter's climax, and in the dark club the glass wall was black): the
+  // town's cold night beyond it, a faint wash through the glass that the heroes stand against, pouring in once a panel breaks (beat6 below)
+  exitLight(S) {
+    if (S.exit) return; const g = new THREE.PlaneGeometry(15, 5.6), m = new THREE.MeshBasicMaterial({ color: '#2d5f78', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
+    const q = new THREE.Mesh(g, m); q.position.set(0, 2.6, -33.7); q.renderOrder = 2; R.scene.add(q); S.mesh.push(q); S.exit = { q, m, k: 0 };
+  },
+  wallOpen() { for (const x of [-6, -3, 0, 3, 6]) if (!World.solidAt(x, 1.5, -34)) return true; return false; },
   victim() { return Player.hero === 'vee' ? Player : Net.connected && Partner.here && Partner.hero === 'vee' ? Partner : Net.connected && Partner.here ? Partner : null; },
   met(S) {
     const A = S.sp; if (!A || A.ph !== 'find') return; A.ph = 'met'; A.rt = 0; A.healed = false;
@@ -354,12 +413,13 @@ Club.away = function (e) { return !!this.scene && (e === Player ? this.motorOff 
 { const u0 = VeeMove.update; VeeMove.update = function (P, dt) { const r = u0.call(this, P, dt); if (Club.away(P) && P.vGrip) { const m = this.st(P); if (P.vGrip === VG.SHEATH) { if (m.tr && m.tr.to !== VG.SHEATH) m.tr = null; } else if (!m.tr || m.tr.to !== VG.SHEATH) this.grip(P, VG.SHEATH, 'sheathe'); } return r; }; }
 { const r0 = R.render; R.render = function () { if (Club.dark && Club.scene && typeof TownArt !== 'undefined' && TownArt.light) { TownArt.light.value = Settings.get('townLight') * 0.06; if (TownArt.palette && TownArt.palette.pool) TownArt.palette.pool.opacity = 0; } // (the dark club: the room's surfaces and the floor's coloured pools gone, the strips and lamps their own glow; town.js sets both again every frame)
   for (const e of [Player, Partner]) if (e && e.fig && e.fig.guns && Club.away(e)) for (const k in e.fig.guns) e.fig.guns[k].visible = false; return r0.apply(this, arguments); }; }
-{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'club') { if (m.mid) { if (Club.scene) Club.midnight(Club.scene); return; } if (m.tear) { if (Club.scene) Club.tear(Club.scene); return; } if (m.arm) { if (Club.scene && Club.scene.sp) Club.scene.sp.otherHold = true; return; } if (m.tut !== undefined) { Club.tutSay(m.tut, m.i); return; } if (m.rp) { const S = Club.scene; if (S) { if (m.rp === 'find') Club.find(S); else if (m.rp === 'met') Club.met(S); else if (m.rp === 'down') Club.down(S); else if (m.rp === 'up') Club.up(S); } return; } if (m.healed) { Club.healed(); return; } if (m.ph) { if (Club.scene && Club.scene.phase === 'dance') Club.turn(Club.scene); } else Club.partnerOff = !!m.off; return; } return n0.call(this, m); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'club') { if (m.mid) { if (Club.scene) Club.midnight(Club.scene); return; } if (m.tear) { if (Club.scene) Club.tear(Club.scene); return; } if (m.arm) { if (Club.scene && Club.scene.sp) Club.scene.sp.otherHold = true; return; } if (m.tut !== undefined) { Club.tutSay(m.tut, m.i); return; } if (m.fd) { if (Club.scene && !Club.scene.fd) Club.scene.fd = { t: 0 }; return; } if (m.fl) { if (Club.scene && Partner.here) Club.slowCrowd(Partner); return; } if (m.rp) { const S = Club.scene; if (S) { if (m.rp === 'find') Club.find(S); else if (m.rp === 'met') Club.met(S); else if (m.rp === 'down') Club.down(S); else if (m.rp === 'up') Club.up(S); } return; } if (m.healed) { Club.healed(); return; } if (m.ph) { if (Club.scene && Club.scene.phase === 'dance') Club.turn(Club.scene); } else Club.partnerOff = !!m.off; return; } return n0.call(this, m); }; }
 
 // the reunion's checkpoint: campaign.js restores stage 2 by calling wave(2), the old placeholder; the club's own instead (no banner, no wave)
-{ const w0 = Campaign.wave; Campaign.wave = function (stage) { if (stage === 2 && Club.restoring && this.place === 'club' && !this.explore) { Club.hold2(); return; } // (only a restore at stage 2, from start(): the bar's old shortcut, use() at stage 0, keeps its wave)
+{ const w0 = Campaign.wave; Campaign.wave = function (stage) { if (stage === 3 && this.place === 'club' && !this.explore) { const r = w0.call(this, stage); Game.banner = null; return r; } // (no "THEY TURNED TOO": the implant's lines already say it, HQ's gate)
+   if (stage === 2 && Club.restoring && this.place === 'club' && !this.explore) { Club.hold2(); return; } // (only a restore at stage 2, from start(): the bar's old shortcut, use() at stage 0, keeps its wave)
    return w0.call(this, stage); }; }
-{ const s0 = Campaign.start; Campaign.start = function () { Club.restoring = true; try { return s0.apply(this, arguments); } finally { Club.restoring = false; } }; }
+{ const s0 = Campaign.start; Campaign.start = function () { if (this.place === 'club' && Club.scene) Dialogue.asides.length = 0; Club.restoring = true; try { return s0.apply(this, arguments); } finally { Club.restoring = false; } }; }
 // the objective and the bar's action follow the beats: the bar's wait only once the motor is back on
 { const o0 = Campaign.objective; Campaign.objective = function () { const S = Club.scene; if (S && Club.active() && (this.stage === 1 || (this.stage === 2 && S.sp))) { const A = S.sp; const O = Club.otherHero() === 'vee' ? 'Vee' : 'Clyde'; if (A && A.ph === 'find') return `Find ${O}.`; if (A && (A.ph === 'met' || A.ph === 'down' || A.ph === 'up')) return A.ph === 'down' ? (Player.state === 'dead' ? 'Hold on.' : `Bring ${O} back.`) : 'Together. Fight.'; return !A || A.ph === 'arm' ? 'Get out. Together.' : `${O} is across the floor. Fight.`; } if (S && Club.active() && this.stage === 0) { if (S.mid) return ''; if (S.phase === 'wrong') return Club.motorOff ? 'Get to the bar. Get your body back.' : 'Stay by the bar.'; return 'The dance floor.'; } return o0.call(this); }; }
 { const a0 = Campaign.action; Campaign.action = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0) return ''; return a0.call(this); }; } // (the bar's wait is the clock now: nothing to press)

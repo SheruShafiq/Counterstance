@@ -147,6 +147,23 @@ try {
   const st3 = [await H.page.evaluate(() => Campaign.stage), await G.page.evaluate(() => Campaign.stage)];
   assert(st3.every((x) => x === 3), `the reunion done, the next wave on both (${st3})`);
   const deaths = await G.page.evaluate(() => [Game.state, Player.state]); assert(deaths[0] === 'play' && deaths[1] !== 'dead', `the staged down cost nothing: the guest playing on (${deaths})`);
+  // the police wave and the breakout (beat 6): the staging on both, the Flame Dance given by the host, the wave cleared, the wall broken, both out to Pod Row
+  await step(4, 0.25); const po = [await H.page.evaluate(() => [!!Club.scene.po, typeof Unlocks === 'undefined' || Unlocks.has('flameDance')]), await G.page.evaluate(() => [!!Club.scene.po, Dialogue.asides.map((a) => a.text).join(' | ')])];
+  assert(po[0][0] && po[0][1] && po[1][0], `the police staged on both, the Flame Dance given (${JSON.stringify(po)})`);
+  // the Flame Dance's first use from the guest (Vee): her Weight readies it, the host brings the slow crowd to her; she gathers and lets go,
+  // and the second blackout is staged on both machines
+  await kill(); await step(2, 0.25); await G.page.evaluate(() => { Combat.debt = 14; }); await step(4, 0.25);
+  const ready = [await H.page.evaluate(() => (Club.scene.slow || []).length), await G.page.evaluate(() => [Player.hero, typeof Unlocks === 'undefined' || Unlocks.has('flameDance'), Dialogue.asides.map((a) => a.text).join(' | ')])];
+  await G.page.evaluate(() => hold('KeyE', true)); await step(4, 0.2); await G.page.evaluate(() => hold('KeyE', false)); await step(2, 0.1);
+  const fd = [await H.page.evaluate(() => !!Club.scene.fd), await G.page.evaluate(() => [!!Club.scene.fd, Game.release && Game.release.form])];
+  assert(ready[0] === 6 && ready[1][0] === 'vee' && ready[1][1] && fd[0] && fd[1][0] && fd[1][1] === 'kagura', `the guest's first Flame Dance: the slow crowd brought to her (${ready[0]}, ${JSON.stringify(ready[1])}), the second blackout on both (${JSON.stringify(fd)})`);
+  for (let g = 0; g < 40 && (await G.page.evaluate(() => Campaign.stage)) !== 4; g++) { await kill(); await step(2, 0.25); } await step(4, 0.25);
+  const brk = [await H.page.evaluate(() => [Campaign.stage, !!Club.scene.po.out]), await G.page.evaluate(() => [Campaign.stage, !!Club.scene.po.out])];
+  await H.page.evaluate(() => TownStructure.hit(0, 1.5, -34, 1.6, 4)); await step(4, 0.25);
+  const wall = [await H.page.evaluate(() => Club.wallOpen()), await G.page.evaluate(() => Club.wallOpen())];
+  await at(H, 0, -37); await at(G, 1, -37); for (const h of [H, G]) await h.page.evaluate(() => { Player.y = 0; }); await step(2, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
+  const pl2 = [await H.page.evaluate(() => Campaign.place), await G.page.evaluate(() => Campaign.place)];
+  assert(brk.every((x) => x[0] === 4 && x[1]) && wall.every(Boolean) && pl2.every((x) => x === 'podrow'), `the wave cleared and the breakout on both (${JSON.stringify(brk)}), the wall open on both (${wall}), out to Pod Row together (${pl2})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
