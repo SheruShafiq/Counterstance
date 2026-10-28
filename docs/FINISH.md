@@ -141,6 +141,11 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   pose by the numbers and at 0.7 m; the right hero on each job; no leftovers; the storyboard's objects as objects); (2) when the lore pass
   closes, its lane plays the first hour end to end (New Game to the end of Day 2) by script for the seams no single beat's gate sees
   (transitions, saves, pacing, dead time) and reports them; (3) the user's next play gets a short route (in HQ's report).
+- **Capacity (found during the review):** this Mac (four performance cores, 16 GB) cannot run seven lanes' full checks at once: the
+  load passed 40, the co-op scripts timed out, a check took 25 to 30 minutes and nothing landed for over an hour. safe-commit now takes a
+  machine-wide slot, one full check at a time (66b31e63); docs-only landings skip the check on HQ's call. Past about five active lanes,
+  more sessions here mostly wait; cloud sessions are the lever for more. partner-solo.mjs fails on main's own tree: its owner, the impact
+  session, fixes it first, since a red check blocks every lane.
 
 ## Where it stands (2026-10-28)
 
