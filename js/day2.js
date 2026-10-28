@@ -18,6 +18,7 @@ const Day2 = {
     if (Game.mode !== 'campaign' || Campaign.explore || typeof Campaign === 'undefined') return null; const p = Campaign.place, c = Campaign.clock;
     if (p === 'home' && c >= DAY2.MORNING - 600 && c < DAY2.YARD) return c < DAY2.AFTER ? 'morning' : 'morningFree';
     if (p === 'yard' && c >= DAY2.YARD - 600 && c < DAY2.GARAGE) return 'yard';
+    if (p === 'home' && c >= DAY2.GARAGE - 600 && c < DAY2.PRIEST) return 'garage';
     return null;
   },
   other() { const S = this.scene; return Net.connected && Partner.here ? Partner : S && S.mate; },
@@ -26,23 +27,26 @@ const Day2 = {
     this.leave(); const S = this.scene = { id, t: 0, serial: Campaign.serial, kids: [], mesh: [], f: {} };
     if (id === 'morning' || id === 'morningFree') this.homeProps(S);
     if (id === 'morning') this.morningEnter(S); else this.mate(S);
-    if (id === 'yard') this.yardEnter(S);
+    if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S);
   },
   leave() {
     const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }
     Dialogue.reset(); if (S.ui) ProUI.show(false); // (the scene's talk and box go with it: Story's way)
     for (const sl of S.f.slab || []) if (sl.n.mesh && sl.n.mesh.instanceColor) { sl.n.mesh.setColorAt(sl.n.slot, sl.c0); sl.n.mesh.instanceColor.needsUpdate = true; }
+    for (const q of S.f.hid || []) if (q.m0 && q.mesh) { q.mesh.setMatrixAt(q.slot, q.m0); q.mesh.instanceMatrix.needsUpdate = true; }
+    for (const c of S.f.folk || []) if (c.w) c.w.dispose();
+    if (S.f.framed) Cam.cine = null;
     if (S.f.held) { Cam.cine = null; Player.visible = true; if (Partner.fig && Net.connected) Partner.fig.setVisible(true); if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.act = null; }
   },
   tick(dt) {
     const id = this.beat(); if (!id) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.serial) this.enter(id);
     const S = this.scene; S.t += dt;
-    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else this.follow(S, dt);
+    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else this.follow(S, dt);
     for (const k of S.kids) k.update(dt);
   },
   // solo, the other walking beside you (Story's way)
-  follow(S, dt) { const k = S.mate; if (!k || S.f.held) return; const P = Player, tx = P.x - Math.cos(P.yaw) * 0.8, tz = P.z + Math.sin(P.yaw) * 0.8, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz), v = Math.min(5.5, d * 2.5);
+  follow(S, dt) { const k = S.mate; if (!k || S.f.held || S.f.mateBusy) return; const P = Player, tx = P.x - Math.cos(P.yaw) * 0.8, tz = P.z + Math.sin(P.yaw) * 0.8, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz), v = Math.min(5.5, d * 2.5);
     k.step(dt, d > 0.15 ? dx / d * v : 0, d > 0.15 ? dz / d * v : 0, 6); if (Math.abs(k.y - P.y) > 1.5) { k.x = tx; k.z = tz; k.y = P.y; } if (d < 0.4) k.face(k.x + Math.sin(P.yaw), k.z + Math.cos(P.yaw), dt, 4); },
 
   // ── the house's morning things: the mattress on the loft under the window, its blinds lit grey by the reactor district; the news wall ──
@@ -140,6 +144,124 @@ const Day2 = {
     if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.AFTER); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
     setTimeout(() => ProUI.fade(0), 200); setTimeout(() => ProUI.show(false), 900);
   },
+  // ── [Day 2 · 09:30] The garage: "Shelves of repaired things, and a ticket jar labelled "OFF THIS ROCK", half full. Above Clyde's bench, a
+  // framed print ... "W32.STUXNET, 2010" ... Customers come and go all morning." One at a time through the door to the counter; HOLD F to serve;
+  // each a talk, the job held in the middle (the lens's log), the rest of the talk, and out. Old Tobias (the storyboard's: Clyde's lead behind
+  // his ear, his little console, the log ending SIGNED · PLUTO REGIONAL · VALID CHAIN, read as fine: the irony before 21:30), Hal (the servo;
+  // his cash in the jar), Noor (written: her drones' coils, Vee's own rewind, the motor whine Chapter 3 hears). The news wall: the market at 06:17
+  FOLK: {
+    tobias: { name: 'OLD TOBIAS', build: 'caster', rim: '#cfc6b4', old: true, job: 'PLUG IN', hero: 'clyde', key: 'd2-tobias',
+      before: [['OLD TOBIAS', 'Lost an hour yesterday. Just gone. Sat down at four, stood up at five.'], ['CLYDE', 'Headache after?'], ['OLD TOBIAS', 'Like a nail.']],
+      rows: ['LEAD ··········· BEHIND THE EAR', 'UPDATE ········· TUESDAY', 'FIRMWARE ······· 9.4.2', 'SIGNED ········· PLUTO REGIONAL', 'CHAIN ·········· VALID'],
+      after: [['CLYDE', 'You took an update Tuesday.'], ['OLD TOBIAS', 'Did I?'], ['CLYDE', 'Firmware 9.4.2. Signed. Valid chain. Everything\'s fine.'], ['VEE', 'So why are you frowning?'], ['CLYDE', 'Because everything\'s fine.']] },
+    hal: { name: 'HAL', build: 'brute', rim: '#a8b8cc', hunch: 0, job: 'SWAP THE SERVO', hero: 'vee', key: 'd2-hal', cash: true,
+      before: [['HAL', 'It\'s slipping again.'], ['VEE', 'It\'s slipping because you punch walls with it.'], ['HAL', 'One wall.'], ['VEE', 'Three walls, Hal.']],
+      rows: ['SERVO ·········· WRIST · R', 'OLD ············ OUT', 'NEW ············ SEATED', 'TORQUE ········· 100%'],
+      after: [['HAL', 'Double shifts at the Heart all week. Third crane down at the gate this month.'], ['HAL', 'Two coils cut wrong last Tuesday.'], ['VEE', 'Who cut them?'], ['HAL', 'Locals. That\'s what the report says.'], ['HAL', '"Persistent inability of local crews to do one job."'], ['HAL', 'They\'re shipping a crew in from Mars.'],
+        ['CLYDE', 'Did you cut them?'], ['HAL', 'Eleven years on that ring. I\'ve never once cut a coil wrong.'], ['HAL', 'I don\'t remember Tuesday, though.'], ['CLYDE', 'Did you lose any time? Yesterday, last night?'], ['HAL', 'I work nights at a black-hole plant, Clyde. I lose time every day.']] },
+    noor: { name: 'NOOR', build: 'dancer', rim: '#d6b0c4', hunch: 0, job: 'REWIND THE COILS', hero: 'vee', key: 'd2-noor', drones: 2, // (written: Noor's visit, HQ's yes; Chapter 3's "That's Noor's pair" is its payoff)
+      before: [['NOOR', 'Morning. Both of them are whining again.'], ['VEE', 'Put them on the bench. Let me hear.']],
+      rows: ['DRONE · L ······ COIL REWOUND', 'DRONE · R ······ COIL REWOUND', 'MOTOR ·········· OUR WHINE'],
+      after: [['NOOR', 'They sound different.'], ['VEE', 'They sound like ours. I rewound them myself. You\'ll hear us coming.'], ['NOOR', 'Deliveries on the upper ring till midnight. Wish me luck.'], ['CLYDE', 'Stay off the rooftops.']] },
+  },
+  garageEnter(S) {
+    const f = S.f; f.queue = ['tobias', 'hal', 'noor']; f.folk = []; f.cur = null; f.nextT = 2.5; f.counter = new V3(4.6, 0, 3.0); // (in front of Clyde's bench, the jar and the print behind them, facing whoever serves)
+    const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; };
+    // the news wall at 09:30, the market at 06:17 (20:40 pays it off: "The market this morning, six seventeen; it was on the news.")
+    const nc = document.createElement('canvas'); nc.width = 512; nc.height = 288; const g = nc.getContext('2d'); g.fillStyle = '#05070a'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#1b2430'; g.fillRect(0, 0, 512, 200); g.fillStyle = '#7f95a8'; for (let i = 0; i < 7; i++) g.fillRect(30 + i * 66, 90 + (i * 29 % 50), 40, 110 - (i * 29 % 50)); g.fillStyle = '#d78a2a'; g.fillRect(170, 150, 120, 40);
+    g.fillStyle = '#c4202c'; g.fillRect(0, 200, 512, 30); g.fillStyle = '#f2f1ec'; g.font = '700 18px Rajdhani, sans-serif'; g.fillText('MARKET STALL OVERTURNED IN THE LOWER RING · 06:17', 12, 222); g.fillStyle = '#0c1016'; g.fillRect(0, 230, 512, 58); g.fillStyle = '#e7e2d6'; g.font = '700 22px Rajdhani, sans-serif'; g.fillText('TWO MEN HOSPITALISED.', 12, 266); g.fillStyle = '#ff5a5a'; g.font = '600 14px Rajdhani, sans-serif'; g.fillText('🔇 MUTED', 430, 22);
+    const news = add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(nc) }))); news.position.set(0, 2.5, -9.78);
+    this.garageThings(S);
+    // Clyde's little console (his since he was six) and its lead: in his left hand, to an ear when it's plugged in
+    f.con = add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.03), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2e36' }), 'color'))); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshBasicMaterial({ color: '#7adae6' })); scr.position.z = 0.016; f.con.add(scr);
+    f.lead = add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 5), new THREE.MeshBasicMaterial({ color: '#c8d0d8' }))); f.lead.visible = false;
+    if (!Net.guest_) Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'Doors up. Here they come.' }]); // (written)
+  },
+  // the jar and the print as things (HQ's gate, 2026-10-28: "objects, not signage"): town.js's two store signs hidden while Day 2 is home
+  // (restored on leaving); the jar is its glass cylinder on the bench with a lid, a hand-lettered label and its tickets half full; the print
+  // a framed diagram on a post above Clyde's bench (the one at x -9), its caption small
+  garageThings(S) {
+    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color'); f.hid = f.hid || [];
+    for (const n of Object.values(TownStructure.nodes || {})) if (n && n.b && n.mesh && /^sign/.test(n.mat)) { const cx = (n.b.x0 + n.b.x1) / 2, cy = (n.b.y0 + n.b.y1) / 2, cz = (n.b.z0 + n.b.z1) / 2; if ((Math.abs(cx - 8) < 0.6 && Math.abs(cy - 2.8) < 0.4 && Math.abs(cz) < 0.5) || (Math.abs(cx + 8) < 0.6 && Math.abs(cy - 4) < 0.4 && Math.abs(cz + 9.7) < 0.5)) for (const q of [n, ...(n.supports || []).map((q) => TownStructure.nodes[q] || q)]) if (q && q.mesh && !f.hid.includes(q)) { q.m0 = new THREE.Matrix4(); q.mesh.getMatrixAt(q.slot, q.m0); q.mesh.setMatrixAt(q.slot, new THREE.Matrix4().makeScale(0, 0, 0)); q.mesh.instanceMatrix.needsUpdate = true; f.hid.push(q); } }
+    for (const n of Object.values(TownStructure.nodes || {})) if (n && n.b && n.mesh && n.mat === 'glass' && Math.abs((n.b.x0 + n.b.x1) / 2 - 8) < 0.3 && Math.abs((n.b.y0 + n.b.y1) / 2 - 2.1) < 0.3 && Math.abs((n.b.z0 + n.b.z1) / 2) < 0.3 && !f.hid.includes(n)) { n.m0 = new THREE.Matrix4(); n.mesh.getMatrixAt(n.slot, n.m0); n.mesh.setMatrixAt(n.slot, new THREE.Matrix4().makeScale(0, 0, 0)); n.mesh.instanceMatrix.needsUpdate = true; f.hid.push(n); } // (town.js's jar is opaque glass: ours, so the tickets show)
+    const glass = add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.65, 18, 1, true), Lit.track(new THREE.MeshLambertMaterial({ color: '#a8d6de', transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide }), 'color'))); glass.position.set(8, 2.1, 0);
+    // the jar: tickets in it (the column), a lid, the label on its front, hand-lettered
+    f.cash = add(new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.21, 1, 14), lam('#c9b77e'))); f.cashH = 0.3; f.cash.position.set(8, 1.78 + f.cashH / 2, 0); f.cash.scale.y = f.cashH;
+    const lid = add(new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.05, 16), lam('#6c5a44'))); lid.position.set(8, 2.45, 0);
+    const lc = document.createElement('canvas'); lc.width = 256; lc.height = 128; { const g = lc.getContext('2d'); g.fillStyle = '#e8dfc8'; g.fillRect(6, 10, 244, 108); g.fillStyle = '#2a2420'; g.font = '700 40px "Permanent Marker", "Marker Felt", sans-serif'; g.textAlign = 'center'; g.save(); g.translate(128, 58); g.rotate(-0.04); g.fillText('OFF THIS', 0, 0); g.fillText('ROCK', 4, 42); g.restore(); }
+    const label = add(new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.17), lam('#ffffff'))); label.material.map = new THREE.CanvasTexture(lc); label.position.set(8, 2.12, 0.262); f.jarAt = new V3(8, 2.1, 0);
+    // the print: a frame, the diagram (a worm's path through a plant's controllers to its spinning drums), the caption small
+    const pc = document.createElement('canvas'); pc.width = 384; pc.height = 288; { const g = pc.getContext('2d'); g.fillStyle = '#e9e4d6'; g.fillRect(0, 0, 384, 288); g.strokeStyle = '#2a3a52'; g.lineWidth = 3; g.fillStyle = '#2a3a52';
+      const box = (x, y, w, h, t) => { g.strokeRect(x, y, w, h); g.font = '600 13px monospace'; g.fillText(t, x + 6, y + 18); }; box(20, 30, 90, 46, 'USB'); box(150, 30, 90, 46, 'WIN'); box(280, 30, 84, 46, 'STEP7'); box(150, 120, 90, 46, 'PLC'); for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(60 + i * 66, 220, 20, 0, Math.PI * 2); g.stroke(); }
+      g.beginPath(); g.moveTo(110, 53); g.lineTo(150, 53); g.moveTo(240, 53); g.lineTo(280, 53); g.moveTo(322, 76); g.lineTo(240, 143); g.moveTo(195, 166); g.lineTo(195, 190); for (let i = 0; i < 5; i++) { g.moveTo(195, 190); g.lineTo(60 + i * 66, 200); } g.stroke();
+      g.fillStyle = '#5a5248'; g.font = '600 12px serif'; g.fillText('W32.STUXNET, 2010', 270, 278); }
+    const frame = add(new THREE.Mesh(new THREE.BoxGeometry(1.32, 1.02, 0.05), lam('#2a1e16'))); frame.position.set(-9, 2.95, -1.05); const pic = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.9), lam('#ffffff')); pic.material.map = new THREE.CanvasTexture(pc); pic.position.z = 0.027; frame.add(pic);
+    const post = add(new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.8, 0.06), lam('#3a3430'))); post.position.set(-9, 2.1, -1.08);
+  },
+  // the jobs, done by their own hero with hands on the thing (HQ's gate: "whoever the player is"): where the worker stands, and where its hands go
+  heroB(id) { return Player.hero === id ? Player : this.other(); },
+  work(K) {
+    const w = K.w, J = w.J; if (!J) return null; const fw = new V3(Math.sin(w.yaw), 0, Math.cos(w.yaw)), rt = new V3(-Math.cos(w.yaw), 0, Math.sin(w.yaw));
+    if (K.id === 'tobias') { const ear = J.head.clone().addScaledVector(J.cRt, 0.1).add(new V3(0, -0.02, 0)); return { spot: new V3(w.x, 0, w.z).addScaledVector(rt, 0.52).addScaledVector(fw, 0.22), at: ear, hands: [ear], con: true }; } // (Clyde at his right side, the lead behind the ear)
+    if (K.id === 'hal') { const wr = J.haR.clone(); return { spot: new V3(w.x, 0, w.z).addScaledVector(fw, 0.75).addScaledVector(rt, 0.15), at: wr, hands: [wr.clone().addScaledVector(rt, 0.07), wr.clone().addScaledVector(rt, -0.07)] }; } // (Vee in front of him, both hands at his wrist)
+    if (K.id === 'noor' && K.dr) { const d = K.dr[K.prog < 0.5 ? 0 : 1].position.clone(); return { spot: new V3(w.x, 0, w.z).addScaledVector(fw, 0.9), at: d, hands: [d.clone().addScaledVector(rt, 0.09), d.clone().addScaledVector(rt, -0.09)] }; } // (Vee at the drones, one then the other)
+    return null;
+  },
+  // the worker's pose this frame (the hero's pose hook for a player, the figure's act for the solo other): hands on the thing, eyes on it
+  workPose(e, p, dt) {
+    const S = this.scene; if (!S || S.id !== 'garage') { e.workK = 0; return; } const K = S.f.cur, D = K && this.FOLK[K.id], on = !!K && (K.ph === 'job' || (K.id === 'tobias' && K.ph === 'after')) && this.heroB(D.hero) === e, W = on && this.work(K);
+    e.workK = clamp01((e.workK || 0) + (W ? dt * 3 : -dt * 3)); const k = e.workK; if (k <= 0) return; if (W) e.workW = W; const X = e.workW; if (!X) return;
+    for (const T of X.hands) Club.handTo(e, p, T, k); Club.lookAt(e, p, X.at, k); p.lean += 0.08 * k;
+    if (X.con && e.J) { const c = e.J.neck.clone().addScaledVector(e.J.cF, 0.32).addScaledVector(e.J.cRt, -0.12).add(new V3(0, -0.28, 0)); Club.handTo(e, p, c, k); } // (his other hand holds the console where he can read it)
+  },
+  garage(S, dt) {
+    const f = S.f; f.T = (f.T || 0) + dt; const C = this.clydeB(), K = f.cur;
+    if (C && C.J) { const h = C.J.haL; f.con.position.copy(h).add(new V3(0, 0.04, 0)); f.con.lookAt(C.J.head); }
+    // the queue: the next one through the door when the counter's free (the host's: sent)
+    if (!K && f.queue.length && (f.nextT -= dt) <= 0 && !Net.guest_) this.folkIn(S, f.queue[0]);
+    if (!K) { if (!f.queue.length && !f.doneT && !Net.guest_) { f.doneT = f.T; this.send({ a: 'gdone' }); } if (f.doneT && f.T - f.doneT > 2.5 && !Net.guest_ && !f.toPriest) { f.toPriest = true; Campaign.clock = Math.max(Campaign.clock, DAY2.PRIEST); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } return; } // (the morning's work done: on to 11:10)
+    const w = K.w, D = this.FOLK[K.id]; w.update(dt);
+    if (D.drones && K.dr) K.dr.forEach((d, i) => { const fw = [Math.sin(w.yaw), Math.cos(w.yaw)], rt = [-Math.cos(w.yaw), Math.sin(w.yaw)], down = K.ph === 'job' || K.ph === 'talk' && K.prog !== undefined, a = f.T * 1.6 + i * Math.PI, tx = down ? w.x + fw[0] * 0.6 + rt[0] * (i ? -0.32 : 0.32) : w.x + Math.cos(a) * 0.55, tz = down ? w.z + fw[1] * 0.6 + rt[1] * (i ? -0.32 : 0.32) : w.z + Math.sin(a) * 0.55, ty = down ? 1.3 : w.y + 2.15 + Math.sin(f.T * 5 + i) * 0.06; d.position.x += (tx - d.position.x) * Math.min(1, dt * 4); d.position.y += (ty - d.position.y) * Math.min(1, dt * 4); d.position.z += (tz - d.position.z) * Math.min(1, dt * 4); d.rotation.y = f.T * 0.6 + i; }); // (over her shoulders; down in front of her for the work)
+    if (K.ph === 'in' || K.ph === 'out') { const goal = K.ph === 'in' ? f.counter : new V3(1.5, 0, 16), dx = goal.x - w.x, dz = goal.z - w.z, d = Math.hypot(dx, dz); w.step(dt, d > 0.25 ? dx / d * 1.3 : 0, d > 0.25 ? dz / d * 1.3 : 0, 4);
+      if (d <= 0.25) { if (K.ph === 'in') { K.ph = 'wait'; w.face(f.counter.x, f.counter.z + 3, dt, 20); } else { w.fig.setVisible(false); if (K.dr) K.dr.forEach((d) => { d.visible = false; }); f.cur = null; f.nextT = 2; } } return; }
+    { const P = Player; w.face(P.x, P.z, dt, 4); w.lookAt = new V3(P.x, P.y + 1.55, P.z); } // (to whoever's there)
+    if (K.ph === 'wait' && !K.offered && !Net.guest_) { K.offered = true; const near = () => { const P = Player; return Math.hypot(P.x - w.x, P.z - w.z) < 4.6; }; // (across the counter)
+      Dialogue.offer({ id: 'serve', label: `SERVE ${D.name}`, near, enter: () => this.folkTalk(S, 'before') }); }
+    if (K.ph === 'job') this.folkJob(S, dt);
+    // the worker to the thing: the solo other walks there and works; your own hero is placed there while you hold the job (each machine its own);
+    // the camera frames both when it's the other who works
+    const Wk = this.heroB(D.hero), X = (K.ph === 'job' || (K.id === 'tobias' && K.ph === 'after')) && this.work(K);
+    S.f.mateBusy = !!(X && Wk && Wk === S.mate);
+    if (X && Wk) { const dx = X.spot.x - Wk.x, dz = X.spot.z - Wk.z, d = Math.hypot(dx, dz);
+      if (Wk === Player) { const k = Math.min(1, dt * 5); Player.x += dx * k; Player.z += dz * k; Player.vx = Player.vz = 0; Player.yaw = Math.atan2(X.at.x - Player.x, X.at.z - Player.z); }
+      else if (Wk === S.mate) { if (d > 0.12) Wk.step(dt, dx / d * Math.min(2.4, d * 4), dz / d * Math.min(2.4, d * 4), 8); Wk.face(X.at.x, X.at.z, dt, 6); if (!Wk.act || !Wk.act.work) { const a = (e, out) => { this.workPose(e, out, 1 / 60); }; a.work = true; Wk.act = a; } }
+      if (Wk !== Player) { const m = new V3((X.at.x + Wk.x) / 2, 1.35, (X.at.z + Wk.z) / 2), side = new V3(-(X.at.z - Wk.z), 0, X.at.x - Wk.x).normalize(); if ((Player.x - m.x) * side.x + (Player.z - m.z) * side.z > 0) side.negate(); shot(m.clone().addScaledVector(side, 2.6).add(new V3(0, 0.35, 0)), m, 1.6, -6); f.framed = true; } }
+    else { if (f.framed) { f.framed = false; Cam.cine = null; } if (S.mate && S.mate.act && S.mate.act.work && S.mate.workK <= 0) S.mate.act = null; }
+    // the lead: Clyde's console to Tobias's ear while it's plugged in
+    if (K.id === 'tobias' && (K.ph === 'job' || K.ph === 'after') && C && C.J && w.J) { const a = f.con.position, b = w.J.head.clone().add(new V3(0.08, -0.02, 0)); placeBetween(f.lead, a, b); f.lead.scale.set(1, a.distanceTo(b), 1); f.lead.visible = true; } else f.lead.visible = false;
+  },
+  folkIn(S, id) {
+    const f = S.f; if (f.cur) return; f.queue = f.queue.filter((q) => q !== id); const D = this.FOLK[id], w = new Walker(D.build, { x: 1.5, y: 0, z: 14, yaw: Math.PI, rim: D.rim }); w.walk = w.run = 1.4; // (in from the door's shadow)
+    if (D.old) { w.walk = w.run = 0.8; w.anim.setProc((e, out) => { kidPose(e, out); out.lean += 0.3; out.hdP += 0.25; out.hy -= 0.05; out.rR += 0.04; out.rL += 0.04; return out; }, 0.001); } // (old: stooped and slower, an age on the walker as the prologue's bodies have)
+    if (id === 'hal') w.act = (e, out) => { const K = this.scene && this.scene.f.cur; if (!K || K.w !== e || K.ph !== 'job') return false; out.rR = 0.42; out.aR = 0.35; out.yR = -0.12; }; // (his wrist held out for her)
+    const K = f.cur = { id, w, ph: 'in' }; f.folk.push(K); if (D.drones) K.dr = [0, 1].map(() => { const d = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), Lit.track(new THREE.MeshLambertMaterial({ color: '#3a3e46' }), 'color')); d.add(body); for (const [x, z] of [[0.26, 0.26], [-0.26, 0.26], [0.26, -0.26], [-0.26, -0.26]]) { const g = glowSprite('#7adae6', 0.34, 0.75); g.position.set(x, 0.06, z); d.add(g); } d.position.set(w.x, 2.1, w.z); R.scene.add(d); S.mesh.push(d); return d; }); // (Noor's pair: bigger, their rotors glowing, to read from the play camera)
+    if (Net.connected && !Net.guest_) this.send({ a: 'folk', id });
+  },
+  // the talk before the job, the job, the talk after (the host's talks: the dialogue core shares them; the job's hold is anyone's)
+  folkTalk(S, part) {
+    const f = S.f, K = f.cur; if (!K) return; const D = this.FOLK[K.id]; K.ph = part === 'before' ? 'talk' : 'after';
+    Dialogue.talk(D[part].map(([who, text]) => ({ who, text })), { key: D.key + '-' + part, onDone: () => { if (part === 'before') { K.ph = 'job'; K.prog = 0; this.send({ a: 'job' }); } else this.folkOut(S); } });
+  },
+  folkJob(S, dt) {
+    const f = S.f, K = f.cur, D = this.FOLK[K.id]; const mine = Dialogue.held(), any = mine || K.otherHold;
+    if (Net.guest_) { if (mine !== K.sentHold) { K.sentHold = mine; this.send({ a: 'jh', on: mine ? 1 : 0 }); } }
+    else { K.prog = clamp01(K.prog + (any ? dt / 2.6 : 0)); if (Net.connected && (K.syncT = (K.syncT || 0) - dt) <= 0) { K.syncT = 0.1; this.send({ a: 'jp', p: +K.prog.toFixed(3) }); } }
+    const n = Math.min(D.rows.length, Math.ceil(K.prog * D.rows.length + 0.01)); Dialogue.act = { rows: D.rows.slice(0, Math.max(1, n)), prog: K.prog, label: D.job, done: 'DONE', col: IMP[Player.hero === 'clyde' ? 'clyde' : 'vee'].main };
+    if (K.prog >= 1 && !K.jobDone) { K.jobDone = true; K.doneT = f.T; if (D.cash) { f.cashT = 0; cutTo(f.jarAt.clone().add(new V3(0.55, 0.32, 1.45)), f.jarAt.clone().add(new V3(0, -0.08, 0))); } } // (Hal pays in cash, counts it twice: into the jar, a short beat on it, cut straight to it)
+    if (f.cashT !== undefined && f.cashT < 1.8) { f.cashT += dt; const u = clamp01(f.cashT / 1.2); f.cashH = 0.3 + 0.12 * Ease.inOutSine(u); f.cash.scale.y = f.cashH; f.cash.position.y = 1.78 + f.cashH / 2; shot(f.jarAt.clone().add(new V3(0.55, 0.32, 1.45)), f.jarAt.clone().add(new V3(0, -0.08, 0)), 30, -14); f.framed = true; Dialogue.act = null; }
+    if (K.jobDone && f.T - K.doneT > (D.cash ? 1.9 : 0.6) && !Net.guest_ && K.ph === 'job') { Dialogue.act = null; this.folkTalk(S, 'after'); }
+  },
+  folkOut(S) { const K = S.f.cur; if (!K || K.ph === 'out') return; K.ph = 'out'; Dialogue.act = null; this.send({ a: 'fout' }); },
   // ── the day's exits: each beat's place opens on the next once its scene is done (campaign.js's chain is the night's; Day 2's runs here) ──
   exit() {
     const b = this.beat(), S = this.scene; if (!b) return undefined; const near = Campaign.nearExit();
@@ -160,6 +282,8 @@ const Day2 = {
   // Vee you stand on the mark and look away (or he throws anyway, 10 s on); as Clyde you throw, HOLD F. After it, the yard is the campaign's
   // own Playground: sparring bodies that never hit back, all morning
   yardEnter(S) {
+    // the yard's own sign, 7.5 m up over the camera (town.js): one sign, the hand-painted one (HQ's gate) — the board and its posts hidden while Day 2 is here
+    for (const n of Object.values(TownStructure.nodes || {})) if (n && n.b && n.mesh && /^sign/.test(n.mat) && Math.abs((n.b.y0 + n.b.y1) / 2 - 7.5) < 1 && Math.abs((n.b.z0 + n.b.z1) / 2 - 42) < 1) { S.f.hid = [n, ...(n.supports || []).map((q) => TownStructure.nodes[q] || q)].filter((q) => q && q.mesh); for (const q of S.f.hid) { q.m0 = new THREE.Matrix4(); q.mesh.getMatrixAt(q.slot, q.m0); q.mesh.setMatrixAt(q.slot, new THREE.Matrix4().makeScale(0, 0, 0)); q.mesh.instanceMatrix.needsUpdate = true; } }
     const f = S.f; f.ph = 'mark'; f.mark = new V3(1.5, 0, 36); f.post = new V3(1.5, 0, 28.5); if (Game.banner) Game.banner.text = 'THE PLAYGROUND'; this.yardProps(S); // (south of their hand-painted sign: looking away from him, you look at it)
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 32), new THREE.MeshBasicMaterial({ color: '#ffb65c', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
     ring.rotation.x = -Math.PI / 2; ring.position.set(f.mark.x, World.groundAt(f.mark.x, f.mark.z) + 0.03, f.mark.z); R.scene.add(ring); S.mesh.push(ring); f.ring = ring;
@@ -258,6 +382,7 @@ const Day2 = {
   },
   net(m) {
     const S = this.scene; if (!S) return; const f = S.f;
+    if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
     if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
     if (m.a === 'ph' && m.ph === 'back') { if (S.id === 'yard' && f.ph === 'talk1') { f.ph = 'back'; f.backT = f.T || 0; } return; }
     if (m.a === 'ph') { if (m.ph === 'news' && f.ph !== 'news') { f.ph = 'news'; f.newsT = f.T; } else if (m.ph === 'eyes' && f.ph !== 'eyes') this.eyesBegin(S); else if (m.ph === 'out') this.out(S); else if (m.ph === 'talk' || m.ph === 'talk2' || m.ph === 'talk3') { f.ph = m.ph; f.given = true; } }
@@ -268,9 +393,11 @@ const Day2 = {
 // cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
 { const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { const r = Day2.exit(); if (r === undefined) return u0.call(this); if (!r || Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead') return; if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } Day2.travel(); }; }
+// the worker's hands ride each hero's own pose hook (as club.js's do)
+for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); if (e === Player) Day2.workPose(e, pose, dt); }; }
 // the day's ticks ride the prologue's (every frame), its messages the prologue's channel ('pro', k 'd2'); its held moments are its own cutscene
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Day2.tick(dt); } catch (e) { console.warn('day2', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'd2') { Day2.net(m); return; } return n0.call(this, m); }; }

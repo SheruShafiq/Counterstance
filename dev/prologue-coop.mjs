@@ -188,6 +188,20 @@ try {
   await step(2, 0.25); await G.page.evaluate(() => hold('KeyF', true)); await step(2, 0.25); await G.page.evaluate(() => hold('KeyF', false)); await step(10, 0.2);
   const second = [await H.page.evaluate(() => Combat.stats.parries), await H.page.evaluate(() => Day2.scene.f.ph), await G.page.evaluate(() => Day2.scene.f.ph)];
   assert(yin.every((x) => x[0] === 'yard' && x[1] === 'yard') && first[0] - pv[1] === 1 && second[0] - pv[0] === 1 && ['end', 'free'].includes(second[1]) && ['end', 'free'].includes(second[2]), `the Playground together (${JSON.stringify(yin)}): the host's throw, the guest's watchdog parries it on her machine (${first[0] - pv[1]}); her throw back, his on his (${second[0] - pv[0]}); the scene done on both (${second[1]}, ${second[2]})`);
+  // 09:30, the garage: back home together; Old Tobias in; the host serves him (the talk on both), the guest's hold does the job (his log on
+  // both), the talk after, and he goes
+  await H.page.evaluate(() => { const f = Day2.scene.f; f.done = true; const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
+  await H.page.evaluate(() => Campaign.use()); await step(10, 0.25);
+  for (const h of [H, G]) await h.page.evaluate((dx) => { Player.x = 5.2 + dx; Player.z = 6; Player.y = 0; }, h === H ? 0 : 1);
+  for (let g = 0; g < 40 && !(await H.page.evaluate(() => Day2.scene && Day2.scene.f.cur && Day2.scene.f.cur.ph === 'wait')); g++) await step(2, 0.25);
+  await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.25); await H.page.evaluate(() => hold('KeyF', false)); await step(2, 0.25);
+  const gtalk = await G.page.evaluate(() => Dialogue.cur && Dialogue.cur.lines[0].text);
+  for (let g = 0; g < 12 && (await H.page.evaluate(() => Day2.scene.f.cur.ph)) === 'talk'; g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await G.page.evaluate(() => hold('KeyF', true)); await step(14, 0.25); await G.page.evaluate(() => hold('KeyF', false));
+  const gjob = [await H.page.evaluate(() => [Day2.scene.f.cur && Day2.scene.f.cur.jobDone, Day2.scene.f.cur && Day2.scene.f.cur.ph]), await G.page.evaluate(() => (Dialogue.act && Dialogue.act.rows.join(' / ')) || (Dialogue.cur && Dialogue.cur.lines[0].text))];
+  for (let g = 0; g < 20 && (await H.page.evaluate(() => Day2.scene.f.cur && Day2.scene.f.cur.ph)) === 'after'; g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  const gout = [await H.page.evaluate(() => Day2.scene.f.cur ? Day2.scene.f.cur.ph : 'gone'), await G.page.evaluate(() => Day2.scene.f.cur ? Day2.scene.f.cur.ph : 'gone')];
+  assert(gtalk === 'Lost an hour yesterday. Just gone. Sat down at four, stood up at five.' && gjob[0][0] && ['out', 'gone'].includes(gout[0]) && ['out', 'gone'].includes(gout[1]), `the garage together: Old Tobias served by the host, the talk on the guest's screen (${gtalk}), the job done by the guest's hold (${JSON.stringify(gjob)}), out on both (${gout})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));

@@ -11,6 +11,29 @@ const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __r
 const holdF = (s) => { hold('KeyF', true); __run(s); hold('KeyF', false); __run(0.1); };
 const close = async (n, c, yaw, dist = 1.2, dy = 0.1) => { const prev = Game.state, cine = Cam.cine; Game.state = 'cutscene'; Cam.cine = { menu: true, k: 60, pos: new V3(c.x + Math.sin(yaw) * dist, c.y + dy, c.z + Math.cos(yaw) * dist), look: c.clone(), fovAdd: 0, roll: 0 }; for (let i = 0; i < 30; i++) Cam.update(1 / 60, null); Game.draw(1 / 60); await shot(n); Game.state = prev; Cam.cine = cine; };
 const ph = () => Day2.scene && Day2.scene.f.ph;
+if (ARGS.beat === 'garage') { const f = () => Day2.scene && Day2.scene.f; // beat 3, 09:30: the garage; each customer in, served (HOLD F), the talk held, the job held, out; the news wall; on to 11:10
+  Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.GARAGE, explore: false, serial: 0 }); Player.x = 5.2; Player.z = 7; Player.y = 0; Player.yaw = Math.PI; Cam.yaw = 0; __run(1.5); await shot('garage_in');
+  if (ARGS.time) { // the garage's cost at its busiest (a customer in, the props): against without (in turns, gl.finish)
+    until(() => f() && f().cur && f().cur.ph === 'wait', 30); const gl = R.renderer.getContext(), ms = { scene: [], bare: [] }, med = (a) => { const b = a.slice().sort((x, y) => x - y); return +b[b.length >> 1].toFixed(2); }, S = Day2.scene;
+    for (let r = 0; r < 6; r++) for (const k of ['scene', 'bare']) { const v = k === 'scene'; for (const q of S.kids) q.fig.setVisible(v); for (const m of S.mesh) m.visible = v; if (S.f.cur) S.f.cur.w.fig.setVisible(v); __run(0.1); const t0 = performance.now(); __run(0.33); gl.finish(); ms[k].push((performance.now() - t0) / 20); }
+    return { scene: med(ms.scene), bare: med(ms.bare), px: R.renderer.domElement.width + 'x' + R.renderer.domElement.height };
+  }
+  info.served = [];
+  for (const id of ['tobias', 'hal', 'noor']) {
+    until(() => f().cur && f().cur.id === id && f().cur.ph === 'wait', 30); Player.x = 5.4; Player.z = 5.6; Player.yaw = Math.PI; Cam.yaw = 0.25; __run(0.6); await shot(id + '_wait');
+    holdF(0.5); for (let i = 0; i < 8 && f().cur.ph === 'talk'; i++) { holdF(0.5); __run(0.9); if (i === 1) await shot(id + '_talk'); }
+    until(() => f().cur.ph === 'job', 4); hold('KeyF', true); __run(1.6); await shot(id + '_job');
+    { const K = f().cur, D = Day2.FOLK[id], Wk = Day2.heroB(D.hero), X = Day2.work(K), Dg = (r) => Math.round(r * 57.2958); // (the worker's hands by the numbers: on the thing, the elbows bent, inside the arm)
+      if (X && Wk && Wk.J) { const J = Wk.J, arm = (sh, el, ha) => ({ elbow: Dg(sh.clone().sub(el).angleTo(ha.clone().sub(el))), reach: +sh.distanceTo(ha).toFixed(3) }); info[id + '_work'] = { worker: Wk === Player ? 'player' : 'other', hands: X.hands.map((T) => +Math.min(J.haL.distanceTo(T), J.haR.distanceTo(T)).toFixed(3)), L: arm(J.shL, J.elL, J.haL), R: arm(J.shR, J.elR, J.haR), arm: +((Wk.build.ua + Wk.build.fa) * (Wk.scale || 1)).toFixed(3), cine: !!Cam.cine };
+        const c = X.at.clone().lerp(J.neck, 0.35); await close(id + '_work_front', c, Math.atan2(J.neck.x - X.at.x, J.neck.z - X.at.z) + Math.PI / 2, 0.9, 0.1); await close(id + '_work_3q', c, Math.atan2(J.neck.x - X.at.x, J.neck.z - X.at.z) + Math.PI / 4, 0.9, 0.15); }
+      const w = K.w, c = new V3((w.x + Player.x) / 2, 1.4, (w.z + Player.z) / 2); await close(id + '_close', c, -1.15, 4.2, 0.35); } until(() => f().cur.jobDone, 4); hold('KeyF', false); __run(0.5); await shot(id + '_done');
+    const rows = Dialogue.act ? Dialogue.act.rows.slice() : null; until(() => f().cur && f().cur.ph === 'after', 3);
+    for (let i = 0; i < 14 && f().cur && f().cur.ph === 'after'; i++) { holdF(0.5); __run(0.9); if (i === 2) await shot(id + '_after'); }
+    info.served.push({ id, rows, ph: f().cur && f().cur.ph }); }
+  until(() => !f().cur, 10); { const c = new V3(0, 2.5, -9.78); await close('news', c, 0, 3.4, -0.5); await close('jar', new V3(8, 2.1, 0), 0.3, 1.6, 0.3); await close('print', new V3(-9, 2.6, -1.05), 0.2, 2.6, 0.2); }
+  until(() => Campaign.clock >= DAY2.PRIEST || !Day2.scene, 8); info.after = { clock: Campaign.clockText(), beat: Day2.beat(), objective: Campaign.objective(), long: Dialogue.long };
+  await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };
+}
 if (ARGS.beat === 'yard') { // beat 2, 06:40: out of the house to the Playground, the mark, the pipe at Vee's back and the watchdog's parry, the talk, the throw back, sparring
   Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.AFTER, explore: false, serial: 0 }); __run(0.6); const ex = Campaign.def.exit; Player.x = ex[0]; Player.z = ex[1]; Player.y = World.groundAt(ex[0], ex[1]); __run(0.3); info.homeExit = Campaign.action(); Campaign.use(); __run(1.2);
   const f = () => Day2.scene && Day2.scene.f; await close('robot', new V3(8.6, 0.3, 41.5), Math.PI * 0.75, 3.6, 1.6); await close('sign', new V3(-2.6, 3.5, 44.05), 0.15, 5, -0.6);
