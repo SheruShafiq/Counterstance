@@ -2560,6 +2560,7 @@ check('unlock table (CS-032)', async () => {
       const startHas = UNLOCKS.filter((r) => r.at === 'start').every((r) => Unlocks.has(r.id)), lockedHas = UNLOCKS.filter((r) => r.at !== 'start').filter((r) => Unlocks.has(r.id)).map((r) => r.id);
       if (!startHas) bad.push('the start lacks one of its own'); if (lockedHas.length) bad.push('a new campaign has ' + lockedHas.join(', '));
       if (slideOnC()) bad.push('C slid before the story gave it');
+      if (Abilities.list.length) bad.push('the Q wheel shows ' + Abilities.list.map((a) => a.id).join(', ') + ' before the story gave them'); Unlocks.grant('heal'); if (Abilities.list.map((a) => a.id).join() !== 'heal') bad.push('given heal, the wheel shows ' + Abilities.list.map((a) => a.id).join(', '));
       Combat.debt = 30; const f0 = Game.counterForm(1); if (f0 !== 'release') bad.push(`30 Weight gathered ${f0}, not the tier-1`);
       let staged = 0; Unlocks.grant('flameDance', () => staged++); Unlocks.grant('slide');
       const f1 = Game.counterForm(1), saved = store.get(Campaign.SAVE, {}); if (f1 !== 'kagura') bad.push(`given the Flame Dance, 30 Weight gathered ${f1}`); if (!(saved.got || []).includes('flameDance')) bad.push('the grant not saved');

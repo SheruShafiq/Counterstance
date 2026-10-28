@@ -42,7 +42,8 @@ const Abilities = {
     if (ab.id === 'heal') { let best = 0, bf = 9; list.forEach((t, i) => { const f = t === Player ? Player.hp / Player.maxHp : t === Partner ? (Partner.net.hp ?? 100) / (Partner.net.mhp || 100) : 9; if (f < bf) { bf = f; best = i; } }); return best; }
     return 0;
   },
-  get ab() { return ABILITIES[this.sel]; },
+  get list() { return ABILITIES.filter((a) => Unlocks.has(a.id)); }, // (the wheel shows only what the story has given: CS-032, HQ 2026-10-28; everything outside the campaign)
+  get ab() { const l = this.list; return l[Math.min(this.sel, l.length - 1)] || ABILITIES[0]; },
   get target() { const l = this.targetsFor(this.ab); return l[Math.min(this.tgtI, l.length - 1)] || null; },
   usable(ab) { return Unlocks.has(ab.id) && Combat.debt >= ab.cost && this.targetsFor(ab).length > 0; }, // (each the story's: CS-032, unlocks.js)
 
@@ -77,14 +78,14 @@ const Abilities = {
       } else this.fire();
     }
   },
-  openWheel() { this.open = true; this.cur = [0, 0]; this.wheel = 0; this.aim(); Sound.abilityOpen(); },
+  openWheel() { if (!this.list.length) return; this.open = true; this.cur = [0, 0]; this.wheel = 0; this.aim(); Sound.abilityOpen(); },
   // the target for the ready ability: the one you scrolled to if it's still in reach, else the obvious one
   aim() { const l = this.targetsFor(this.ab), i = this.pin ? l.indexOf(this.pin) : -1; this.tgtI = i >= 0 ? i : this.defaultTarget(this.ab, l); },
   useNow() { if (this.cast || this.cd > 0) return; this.aim(); this.begin(); if (this.cast) this.fire(); this.pin = null; },
   choose() { // in the open wheel: the cursor (or the d-pad) for the ability, the scroll (or d-pad sideways) for its target
     const pad = Input.pad, pb = (i) => !!(pad && pad.buttons[i] && pad.buttons[i].pressed), edge = (i) => { const v = pb(i), was = this.padPrev[i]; this.padPrev[i] = v; return v && !was; };
     let step = 0; if (edge(12)) step = -1; if (edge(13)) step = 1;
-    if (step && !this.cast) this.pick((this.sel + step + ABILITIES.length) % ABILITIES.length);
+    const nL = this.list.length; if (step && !this.cast && nL) this.pick((this.sel + step + nL) % nL);
     let tstep = 0; if (edge(14)) tstep = -1; if (edge(15)) tstep = 1;
     if (Math.abs(this.wheel) >= 60 && this.wheelCD <= 0) { tstep = Math.sign(this.wheel); this.wheel = 0; this.wheelCD = 0.16; } // a notch at a time (a trackpad sends a flood of tiny ones)
     if (tstep && !this.cast) this.cycleTarget(tstep);
@@ -94,7 +95,7 @@ const Abilities = {
     if (!this.open || this.cast) return;
     const c = this.cur; c[0] -= lx / 0.12; c[1] -= ly / 0.12; // about 50 px of mouse to the rim
     const L = Math.hypot(c[0], c[1]); if (L > 1) { c[0] /= L; c[1] /= L; }
-    if (L > 0.45) { const n = ABILITIES.length, a = Math.atan2(c[1], c[0]) + Math.PI / 2; this.pick(((Math.round(a / TAU * n) % n) + n) % n); }
+    if (L > 0.45 && this.list.length) { const n = this.list.length, a = Math.atan2(c[1], c[0]) + Math.PI / 2; this.pick(((Math.round(a / TAU * n) % n) + n) % n); }
   },
   cycleTarget(d) { const l = this.targetsFor(this.ab), n = l.length; if (n > 1) { this.tgtI = (this.tgtI + d + n) % n; this.pin = l[this.tgtI]; Sound.abilityTick(10 + this.tgtI); } },
   quick(id, target) { // one ability at one target, now (Modern's context button): no menu
@@ -202,10 +203,10 @@ const Abilities = {
   // ── the radial ──
   drawHUD(ctx, s, W, H, proj) {
     if (!this.open) return; // (closed, the ready ability is the implant's, over Weight: hudimplant.js)
-    const cx = W / 2, cy = H * 0.5, R = 118 * s, n = ABILITIES.length, now = Time.real;
+    const L = this.list, cx = W / 2, cy = H * 0.5, R = 118 * s, n = L.length, now = Time.real;
     ctx.save();
     ctx.fillStyle = 'rgba(6,5,9,0.45)'; ctx.beginPath(); ctx.arc(cx, cy, R + 52 * s, 0, TAU); ctx.fill();
-    ABILITIES.forEach((ab, i) => {
+    L.forEach((ab, i) => {
       const a = -Math.PI / 2 + i / n * TAU, x = cx + Math.cos(a) * R, y = cy + Math.sin(a) * R, on = i === this.sel, ok = this.usable(ab);
       ctx.globalAlpha = ok ? 1 : 0.35;
       ctx.fillStyle = on ? 'rgba(20,16,26,0.95)' : 'rgba(12,10,16,0.8)'; ctx.beginPath(); ctx.arc(x, y, (on ? 34 : 27) * s, 0, TAU); ctx.fill();

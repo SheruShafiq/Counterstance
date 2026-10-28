@@ -527,13 +527,13 @@ const Touch = {
   abilityDrag(e) {
     const g = this.abDrag; if (!g || e.pointerId !== g.id) return;
     g.x = e.clientX - g.x0; g.y = e.clientY - g.y0; const L = Math.hypot(g.x, g.y); if (L <= this.AB_DEAD || !Abilities.open || Abilities.cast) return;
-    g.moved = true; const n = ABILITIES.length, i = ((Math.round((Math.atan2(g.y, g.x) + Math.PI / 2) / TAU * n) % n) + n) % n;
+    g.moved = true; const n = Abilities.list.length || 1, i = ((Math.round((Math.atan2(g.y, g.x) + Math.PI / 2) / TAU * n) % n) + n) % n;
     if (i !== Abilities.sel) { Abilities.pick(i); this.buzz(6); }
     if (!g.at || Math.hypot(g.x - g.sx, g.y - g.sy) > 10) { g.sx = g.x; g.sy = g.y; g.at = performance.now(); } // (the stillness clock: a thumb on its way out and back never pours)
   },
   abilityHold() { // every frame while the thumb is out on one: held still for 0.3 s on a chargeable one, it starts to pour (the 'use' held, as a tap on it does)
     const g = this.abDrag; if (!g || g.pour || !g.moved || Math.hypot(g.x, g.y) <= this.AB_DEAD || !Abilities.open) return;
-    const ab = ABILITIES[Abilities.sel]; if (!ab || !ab.charge || !Abilities.usable(ab) || performance.now() - g.at < 300) return;
+    const ab = Abilities.ab; if (!ab || !ab.charge || !Abilities.usable(ab) || performance.now() - g.at < 300) return;
     g.pour = true; Input.touchHeld.add('use'); Input.press('use'); this.buzz(8);
   },
   abilityUp() {
@@ -547,10 +547,12 @@ const Touch = {
     const el = this.abilityEl, want = this.on && Abilities.open && Game.state === 'play';
     el.classList.toggle('live', want);
     if (!want) { if (el.childElementCount) el.textContent = ''; return; }
+    if (el.childElementCount && +el.dataset.n !== Abilities.list.length) el.textContent = ''; // (the story gave one while it was open)
     if (!el.childElementCount) {
       const cx = window.innerWidth / 2, cy = window.innerHeight * 0.5, R0 = Math.min(130, window.innerHeight * 0.32, window.innerWidth * 0.32), tall = window.innerHeight > window.innerWidth; // (upright: the arrows under the ring, beside esc)
-      ABILITIES.forEach((ab, i) => {
-        const a = -Math.PI / 2 + i / ABILITIES.length * TAU, b = document.createElement('div');
+      const AL = Abilities.list; el.dataset.n = AL.length; // (only what the story has given: CS-032)
+      AL.forEach((ab, i) => {
+        const a = -Math.PI / 2 + i / AL.length * TAU, b = document.createElement('div');
         b.className = 'ab'; b.style.setProperty('--c', ab.color); b.style.left = cx + Math.cos(a) * R0 + 'px'; b.style.top = cy + Math.sin(a) * R0 + 'px';
         b.innerHTML = `${TFRAME}<div>${HUD.glyph(ab)}<small>${ab.name} ${ab.cost}${ab.charge ? '+' : ''}</small></div>`;
         b.addEventListener('pointerdown', (e) => {
@@ -574,7 +576,7 @@ const Touch = {
       const own = this.btn.ability && this.btn.ability.getBoundingClientRect(); // (the wheel's arrows and esc never over the Ability button, which closes it and is where a drag starts: on a 568x320 phone the right arrow sat on it, 2026-10-25)
       if (own && own.width) for (const n of el.querySelectorAll('.arr')) { const q = n.getBoundingClientRect(); if (q.left < own.right + 6 && own.left < q.right + 6 && q.top < own.bottom + 6 && own.top < q.bottom + 6) { n.style.marginTop = '0px'; n.style.top = `${Math.max(4, own.top - q.height - 10)}px`; } }
     }
-    ABILITIES.forEach((ab, i) => { const b = el.children[i]; if (b) { b.classList.toggle('off', !Abilities.usable(ab)); b.classList.toggle('sel', i === Abilities.sel); } });
+    Abilities.list.forEach((ab, i) => { const b = el.children[i]; if (b) { b.classList.toggle('off', !Abilities.usable(ab)); b.classList.toggle('sel', i === Abilities.sel); } });
     this.abilityHold();
     const cur = el.querySelector('.tcur'), g = this.abDrag; if (cur) { const L = g ? Math.hypot(g.x, g.y) : 0, on = !!(g && g.moved && L > this.AB_DEAD), R0 = +cur.dataset.r, k = on ? Math.min(1, L / 70) * R0 * 0.55 / L : 0; // (the thumb's way, drawn from the middle)
       cur.classList.toggle('on', on); cur.classList.toggle('pour', !!(g && g.pour)); if (on) cur.style.transform = `translate(${(g.x * k).toFixed(1)}px, ${(g.y * k).toFixed(1)}px)`; }
