@@ -2608,16 +2608,17 @@ check('phase boss (FB-1076)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };
 });
 
-// The cast (js/cast.js; CS-191): with the option on, Hal is the cast's person (one skinned surface on the heroes' approved body, under
-// 4,000 vertices (HQ: "about 3k a person"), its body one
-// draw call) and its bones follow the rig (the head's bone at the neck, its hand's skin at the hand); with it off, today's mannequin; a
-// kind without a person (the arcade's brute) keeps the mannequin either way.
+// The cast (js/cast.js; CS-191): with the option on, Hal is the cast's person (the heroes' approved body retargeted, one skinned surface
+// under 6,000 vertices: HQ's "about 3k a person" was the budget's guess; at 5,188, twenty cost less than today's twenty mannequins at the
+// phone's size, dev/scenarios/cast-sheet.js --arg time=1), its body one draw call, its bones following the rig; its tapers the hero's (HQ:
+// "each joint's section narrower than the segment above and below it, as on Clyde": the knee against the thigh and the calf, the ankle
+// against the calf); with the option off, today's mannequin; a kind without a person (the arcade's brute) keeps the mannequin either way.
 check('cast (CS-191)', () => {
   const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.get('cast');
   try {
     Variant.set('cast', 'B'); const e = Enemies.spawn('brute', P.x, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); e.cooldown = 99; __run(0.3); e.cooldown = 99; __run(0.3);
     const f = e.fig; if (!(f instanceof CastFigure) || !f.body) bad.push('Hal is not the cast\'s');
-    else { if (!(f.verts < 4000)) bad.push(`${f.verts} vertices`); const nb = f.bones[CAST_BONES.indexOf('head')]; const p = new THREE.Vector3().setFromMatrixPosition(nb.matrixWorld); if (p.distanceTo(e.J.neck) > 0.01) bad.push('the head\'s bone off the neck');
+    else { if (!(f.verts < 6000)) bad.push(`${f.verts} vertices`); { const q = f.sections, knee = Math.min(q.thR[7], q.shR[0]), calf = Math.max(q.shR[2], q.shR[3]); if (!(knee < q.thR[3] && q.shR[7] < calf)) bad.push(`the knee ${knee}, the thigh ${q.thR[3]}, the calf ${calf}, the ankle ${q.shR[7]}: a taper lost`); else out.push(`the knee ${(knee / q.thR[3]).toFixed(2)} of the thigh, the ankle ${(q.shR[7] / calf).toFixed(2)} of the calf`); } const nb = f.bones[CAST_BONES.indexOf('head')]; const p = new THREE.Vector3().setFromMatrixPosition(nb.matrixWorld); if (p.distanceTo(e.J.neck) > 0.01) bad.push('the head\'s bone off the neck');
       const visible = []; f.group.traverse((o) => { if (o.isMesh && o.visible && !o.userData.castHidden && o !== f.shadow) visible.push(o); }); if (visible.length > 3) bad.push(`${visible.length} meshes drawn`);
       out.push(`Hal: one surface, ${f.verts} vertices, ${visible.length} meshes (the body, the eye, the servo)`); }
     const b = Enemies.spawn('brute', P.x + 2, P.z + 4, { spawn: 'none' }); if (b.fig instanceof CastFigure) bad.push('the plain brute became the cast\'s');
