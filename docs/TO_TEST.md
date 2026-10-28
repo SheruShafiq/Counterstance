@@ -298,7 +298,7 @@ Pictures: dev/shots/cs119-*.png. Not checked: a real iPhone (the swap's time the
 
 As Vee, in a fight and out of one: run, sprint, then charge the sprint (the rush). Her head stays on her back and looks down the road (never
 her face to the sky); the lead arm reaches low and bent, moving with the stride. The rush leans about 60° with her knees open and feet down: with
-her long legs it can't be flat and grounded at once. The hand is still a closed mitt (an open hand is Codex's next). In co-op your partner sees the same.
+her long legs it can't be flat and grounded at once. The free hand opens in a drawn rush (HQ approved, FB-1049); sheathed grips stay closed. In co-op your partner sees the same.
 - [ ] **The rush now: slick, or still off?**
 
 ## The clash, the jolt and the beams (2026-10-19; CS-239, FB-1014)
@@ -448,7 +448,7 @@ On localhost, both heroes keep their cuts with the lab’s refit. Inspect them c
 
 ## Vee’s hand in the rush (CS-208, 2026-10-26)
 
-Localhost: draw the blade in combat, then hold and release Shift while sprinting. Her free lead hand opens; sheathed, both hands keep their grips. Local and partner states, attacks and airborne exclusions checked. Only the visual verdict remains; sheets in `dev/refs/hands/2026-10-26-rush/`.
+HQ approved at 0.7 m (FB-1049); built into production 2026-10-28. Draw the blade in combat, then hold and release Shift while sprinting. Her free lead hand opens; sheathed, both hands keep their grips. Local and partner states, attacks, air and ordinary sprint exclusions checked. Evidence: `dev/refs/hands/2026-10-28-production/`. No separate hand verdict remains.
 
 ## Bodies from the sheets (CS-208, 2026-10-26)
 
