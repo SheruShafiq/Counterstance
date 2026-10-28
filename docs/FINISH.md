@@ -37,6 +37,8 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 ## Decisions HQ has taken for the user (each also a FEEDBACK row)
 
+- **2026-10-28, the user's grant (FB-1088):** "you have full creative liberties to make changes of any and all kind or introduce whole new things or remove existing approved things, as long as you can deliver an impressive experience". HQ changes an approved thing only with evidence the new one is better, a FEEDBACK row, and the old one kept in git.
+
 - 2026-10-25: Vee's max-speed sprint and rush go back to the first pass's cycle (5f61609, the motion pass's "skim", the default the user
   played from 10-10 to 10-16: "the original max speed sprint still looks the best"), with the hilt grip and the trousers' wrap kept; the
   run stays the films' pose C (approved); the wall run back to the same pass. The alternative, "bound", is in the version sheet if the
