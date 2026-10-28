@@ -68,11 +68,11 @@ const Club = {
     const x = det(d, c2, c3) / D, z = det(c1, d, c3) / D, y = det(c1, c2, d) / D, r = Math.hypot(x, z), a = Math.atan2(z, x), left = dx * Rt.x + dz * Rt.z < 0;
     if (left) { p.rL = lerp(p.rL, r, k); p.aL = lerp(p.aL, a, k); p.yL = lerp(p.yL, y, k); p.grip = lerp(p.grip || 0, 0, k); } else { p.rR = lerp(p.rR, r, k); p.aR = lerp(p.aR, a, k); p.yR = lerp(p.yR, y, k); }
   },
-  // the face toward a point, inside the neck's limits (HQ's gate: 40° back, 60° turn): the face is the chest's front turned by hdY and pitched
+  // the face toward a point, inside the neck's limits (HQ's gate: 40° back, 50° forward, 60° turn; the rig's, vee-gate): the face is the chest's front turned by hdY and pitched
   // by −0.6·hdP (rig.js), so looking up at someone is the head tilted back (hdP below 0), down at them forward; from the last solved frame
   lookAt(e, p, T, k) {
     const J = e.J, F = J.cF, Rt = J.cRt, dx = T.x - J.head.x, dy = T.y - J.head.y, dz = T.z - J.head.z, f = dx * F.x + dz * F.z, r = dx * Rt.x + dz * Rt.z;
-    const elev = Math.atan2(dy, Math.hypot(f, r)) - Math.asin(clamp(F.y, -1, 1)), pitch = clamp(-elev / 0.6, -0.7, 1.2), turn = clamp(Math.atan2(r, Math.max(0.05, f)), -1.05, 1.05); p.hdP = lerp(p.hdP, pitch, k); p.hdY = lerp(p.hdY, turn, k);
+    const elev = Math.atan2(dy, Math.hypot(f, r)) - Math.asin(clamp(F.y, -1, 1)), want = -elev / 0.6, pitch = clamp(want, -0.7, 0.87), turn = clamp(Math.atan2(r, Math.max(0.05, f)), -1.05, 1.05); p.hdP = lerp(p.hdP, pitch, k); p.hdY = lerp(p.hdY, turn, k); return Math.max(0, want - 0.87); // (what the neck couldn't take: the spine and the knees take it, heroHand)
   },
   // this body's part in the hands, this frame: 'reach' (down, F held, or the solo figure by itself), 'down' (the reviver beside them), 'hold'
   // (just up, both); the other body and how far the hand comes
@@ -88,7 +88,8 @@ const Club = {
     const A = this.scene && this.scene.sp, h = (e === Player || e === (A && A.mate)) && this.handPart(e, A); e.handK = clamp01((e.handK || 0) + (h ? dt * 3.5 : -dt * 3)); const k = e.handK; if (k <= 0) return;
     if (h) e.handAt = this.meet(e, h.o, h.drop, e.handAt || new V3()) || e.handAt; if (!e.handAt) return;
     e.reachAt = e.state === 'dead' && h ? e.handAt : null; this.handTo(e, p, e.handAt, Ease.inOutCubic ? Ease.inOutCubic(k) : k); // (for a body another system lays down (oath.js's lying body, the oath's setting on): where its hand reaches, to take up)
-    if (h && h.o.J && h.o.J.head) this.lookAt(e, p, h.o.J.head, k); // (each looks at the other: the downed up to the reviver, the reviver down to them)
+    const over = h && h.o.J && h.o.J.head ? this.lookAt(e, p, h.o.J.head, k) : 0; // (each looks at the other: the downed up to the reviver, the reviver down to them)
+    if (e === Player && Player.state !== 'dead') { e.overK = damp(e.overK || 0, over, 5, dt); p.lean += e.overK * 0.9 * k; p.hy -= Math.min(0.12, e.overK * 0.25) * k; } // (the reviver leans from the hips and sinks a little where the neck stops, HQ's gate: never the chin on the chest)
     if (h && e === Player && Player.state !== 'dead' && !h.drop) { const a = this.shoulder(e, h.o), b = this.shoulder(h.o, e), arms = (e.build.ua + e.build.fa) * (e.scale || 1) + (h.o.build ? (h.o.build.ua + h.o.build.fa) * (h.o.scale || 1) : 0.55), D = a && b ? a.distanceTo(b) : 0; const rel = Math.atan2(Math.sin(Math.atan2(h.o.x - e.x, h.o.z - e.z) - e.yaw), Math.cos(Math.atan2(h.o.x - e.x, h.o.z - e.z) - e.yaw)); p.yaw += rel * k; // (the body turns to them: the body, never the camera, rule 5)
       e.bendL = damp(e.bendL || 0.25, clamp(0.25 + (D - 0.9 * arms) * 2.2, 0.25, 0.75), 6, dt); p.lean += e.bendL * k; } // (the reviver bends down to the hand, further while the two shoulders are further apart than the arms reach)
   },
