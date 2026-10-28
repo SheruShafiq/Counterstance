@@ -17,6 +17,7 @@ const Day2 = {
   beat() {
     if (Game.mode !== 'campaign' || Campaign.explore || typeof Campaign === 'undefined') return null; const p = Campaign.place, c = Campaign.clock;
     if (p === 'home' && c >= DAY2.MORNING - 600 && c < DAY2.YARD) return c < DAY2.AFTER ? 'morning' : 'morningFree';
+    if (p === 'yard' && c >= DAY2.YARD - 600 && c < DAY2.GARAGE) return 'yard';
     return null;
   },
   other() { const S = this.scene; return Net.connected && Partner.here ? Partner : S && S.mate; },
@@ -25,6 +26,7 @@ const Day2 = {
     this.leave(); const S = this.scene = { id, t: 0, serial: Campaign.serial, kids: [], mesh: [], f: {} };
     if (id === 'morning' || id === 'morningFree') this.homeProps(S);
     if (id === 'morning') this.morningEnter(S); else this.mate(S);
+    if (id === 'yard') this.yardEnter(S);
   },
   leave() {
     const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }
@@ -36,7 +38,7 @@ const Day2 = {
     const id = this.beat(); if (!id) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.serial) this.enter(id);
     const S = this.scene; S.t += dt;
-    if (id === 'morning') this.morning(S, dt); else this.follow(S, dt);
+    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else this.follow(S, dt);
     for (const k of S.kids) k.update(dt);
   },
   // solo, the other walking beside you (Story's way)
@@ -138,14 +140,137 @@ const Day2 = {
     if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.AFTER); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
     setTimeout(() => ProUI.fade(0), 200); setTimeout(() => ProUI.show(false), 900);
   },
+  // ── the day's exits: each beat's place opens on the next once its scene is done (campaign.js's chain is the night's; Day 2's runs here) ──
+  exit() {
+    const b = this.beat(), S = this.scene; if (!b) return undefined; const near = Campaign.nearExit();
+    if (b === 'morningFree') return near ? 'Go to the Playground' : '';
+    if (b === 'yard') return S && S.f.done && near ? 'Back to the garage' : '';
+    return '';
+  },
+  travel() {
+    const b = this.beat(); if (Net.connected && Partner.here && (!Campaign.nearExit(Partner) || Partner.state === 'dead')) { Campaign.say('Wait for your partner at the exit.'); return; }
+    const to = b === 'morningFree' ? ['yard', DAY2.YARD] : b === 'yard' ? ['home', DAY2.GARAGE] : null; if (!to) return;
+    Campaign.start({ v: 1, place: to[0], stage: 5, clock: to[1], explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath });
+  },
+
+  // ── [Day 2 · 06:40] The Playground: "Their sandbox on the edge of the scrapyard, where they test their wacky experiments and sell whatever
+  // doesn't explode". The pipe: Clyde throws it at Vee's back, "Her arm comes up on its own; the pipe rings off her blade. Lights out, sparks,
+  // the parry." Then she throws it back without warning and his gun hand snaps up. The watchdog (the oath's mechanism, awake; never Oath.arm,
+  // which is Chapter 3's): the parry pressed for the body it guards, on the frame the pipe arrives, the one parry (rule 1). Player driven: as
+  // Vee you stand on the mark and look away (or he throws anyway, 10 s on); as Clyde you throw, HOLD F. After it, the yard is the campaign's
+  // own Playground: sparring bodies that never hit back, all morning
+  yardEnter(S) {
+    const f = S.f; f.ph = 'mark'; f.mark = new V3(1.5, 0, 36); f.post = new V3(1.5, 0, 28.5); if (Game.banner) Game.banner.text = 'THE PLAYGROUND'; this.yardProps(S); // (south of their hand-painted sign: looking away from him, you look at it)
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.68, 32), new THREE.MeshBasicMaterial({ color: '#ffb65c', transparent: true, opacity: 0.8, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(f.mark.x, World.groundAt(f.mark.x, f.mark.z) + 0.03, f.mark.z); R.scene.add(ring); S.mesh.push(ring); f.ring = ring;
+    if (S.mate) { const m = S.mate; if (Player.hero === 'vee') { m.x = f.post.x; m.z = f.post.z; } else { m.x = f.mark.x + 1; m.z = f.mark.z + 1; } m.y = World.groundAt(m.x, m.z); }
+    if (!Net.guest_) Dialogue.aside([{ who: 'CLYDE', text: 'Okay. Stand there. Don\'t look.' }]);
+  },
+  // their sandbox (the storyboard: "Half-built rigs, burn marks, a hand-painted sign", the scrapyard they've kept since they were children;
+  // HQ's gate, 2026-10-28): the sign at eye level on the first rig where you come in; the burn marks in the impact system's own language,
+  // its scars laid already cooled (a crater's bowl and gouges, the seam's trace); salvage piled at the edges, half-built rigs, a bench of
+  // parts (two instanced draws: the boxes, the pipe); and in a corner their robot from fourteen, the montage's own model, still in pieces
+  yardProps(S) {
+    const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, gy = (x, z) => World.groundAt(x, z), dummy = new THREE.Object3D(), r = ((sd) => () => (sd = (sd * 16807) % 2147483647) / 2147483647)(41);
+    // the scars: Impact.scar's crater bowls and gouges, pushed cooled (t past their cooling): the experiments that went wrong
+    for (const [S0, x, z, W, L, a, dep] of [[4, -2.5, 31, 0.5, 1.3, 0, 0.35], [1, 4.2, 33.5, 0.2, 1.5, 0.7, 0.25], [4, -0.6, 25.5, 0.4, 0.9, 0, 0.3], [1, 3.2, 26.2, 0.16, 1.1, -0.4, 0.2], [2, -4.8, 38, 0.2, 1.2, 0.9, 0.2]]) {
+      const n = Impact.list.length; Impact.scar(S0, x, gy(x, z), z, Math.cos(a), Math.sin(a), W, L, 0.9, dep, 7 + n, 30); const q = Impact.list[Impact.list.length - 1]; if (q && Impact.list.length > n) q.t = 99; }
+    Impact.dirty = true;
+    // the salvage and the rigs' pipe: two instanced draws
+    const boxes = [], pipes = [], box = (x, y, z, w, h, d, ry = 0) => boxes.push([x, y, z, w, h, d, ry]), pipe = (x0, y0, z0, x1, y1, z1, rr = 0.05) => pipes.push([x0, y0, z0, x1, y1, z1, rr]);
+    for (const [cx, cz, n] of [[-9.5, 44, 9], [10, 46, 8], [-10.5, 30, 10], [11, 24, 7], [-9, 19, 6]]) for (let i = 0; i < n; i++) { const w = 0.5 + r() * 1.1, h = 0.35 + r() * 0.8, d = 0.5 + r() * 1.0, x = cx + (r() - 0.5) * 3, z = cz + (r() - 0.5) * 3; box(x, gy(x, z) + h / 2 + (i > n / 2 ? 0.6 + r() * 0.5 : 0), z, w, h, d, r() * 3); } // (salvage piled at the edges)
+    const rig = (rx, rz, hgt, sign) => { const y = gy(rx, rz); for (const [dx, dz] of [[-0.8, -0.6], [0.8, -0.6], [-0.8, 0.6], [0.8, 0.6]]) pipe(rx + dx, y, rz + dz, rx + dx * 0.75, y + hgt, rz + dz * 0.75); pipe(rx - 0.6, y + hgt, rz - 0.45, rx + 0.6, y + hgt, rz - 0.45); pipe(rx - 0.6, y + hgt, rz + 0.45, rx + 0.6, y + hgt, rz + 0.45); if (!sign) pipe(rx, y + hgt, rz, rx + 0.25, y + hgt - 1.2, rz - 0.2, 0.12); return y; }; // (four legs, a top, a barrel hanging off it)
+    const sy = rig(-2.6, 44.5, 3.0, true); rig(-4.6, 29, 2.3); rig(6.5, 38, 2.0);
+    const bx = 5.2, bz = 28, by = gy(bx, bz); box(bx, by + 0.45, bz, 2.2, 0.9, 0.8); for (let i = 0; i < 6; i++) box(4.4 + i * 0.32, by + 0.98 + (i % 2) * 0.05, bz + (i % 3 - 1) * 0.18, 0.2 + (i % 3) * 0.12, 0.12 + (i % 2) * 0.1, 0.2, i * 0.7); // (the bench of parts)
+    const BM = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), Lit.track(new THREE.MeshLambertMaterial({ color: '#4b4540' }), 'color'), boxes.length); boxes.forEach(([x, y, z, w, h, d, ry], k) => { dummy.position.set(x, y, z); dummy.rotation.set(0, ry, 0); dummy.scale.set(w, h, d); dummy.updateMatrix(); BM.setMatrixAt(k, dummy.matrix); BM.setColorAt(k, new THREE.Color().setHSL(0.07 + r() * 0.06, 0.18, 0.18 + r() * 0.14)); }); add(BM);
+    const PM = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1, 8), Lit.track(new THREE.MeshLambertMaterial({ color: '#5d636b' }), 'color'), pipes.length); pipes.forEach(([x0, y0, z0, x1, y1, z1, rr], k) => { const a = new V3(x0, y0, z0), b = new V3(x1, y1, z1); dummy.position.copy(a).lerp(b, 0.5); dummy.quaternion.setFromUnitVectors(new V3(0, 1, 0), b.clone().sub(a).normalize()); dummy.scale.set(rr, a.distanceTo(b), rr); dummy.updateMatrix(); PM.setMatrixAt(k, dummy.matrix); }); add(PM);
+    // the sign, hand-painted, on the first rig at eye level, facing whoever comes in
+    const sc = document.createElement('canvas'); sc.width = 512; sc.height = 160; { const g = sc.getContext('2d'); g.fillStyle = '#c9b48c'; g.fillRect(0, 0, 512, 160); g.fillStyle = '#a8916a'; for (let i = 0; i < 30; i++) g.fillRect(r() * 512, r() * 160, 40 + r() * 80, 2); // (a board, its grain)
+      g.fillStyle = '#7a1c14'; g.font = '700 46px "Permanent Marker", "Marker Felt", Impact, sans-serif'; g.save(); g.translate(256, 64); g.rotate(-0.025); g.textAlign = 'center'; g.fillText('IF IT EXPLODES', 0, 0); g.font = '700 38px "Permanent Marker", "Marker Felt", Impact, sans-serif'; g.rotate(0.04); g.fillText("IT'S NOT FOR SALE", 6, 56); g.restore();
+      g.fillStyle = 'rgba(122,28,20,0.7)'; for (const x of [96, 188, 301, 402]) g.fillRect(x, 70 + r() * 10, 3, 14 + r() * 22); } // (the paint ran)
+    const sign = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.81), Lit.track(new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(sc) }), 'color'))); sign.position.set(-2.6, sy + 3.0 + 0.45, 44.05); // (facing you as you come in from the gate)
+    const back = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.81), Lit.track(new THREE.MeshLambertMaterial({ color: '#6e5e48' }), 'color'))); back.position.set(-2.6, sy + 3.45, 44.03); back.rotation.y = Math.PI; // (its back: the bare board)
+    const lamp = add(glowSprite('#ffb65c', 1.6, 0.55)); lamp.position.set(-2.6, sy + 4.05, 44.4); S.f.signAt = new V3(-2.6, sy + 3.45, 44.05);
+    // their robot from fourteen, in a corner, in the pieces Vee cut it into (prologue.js's robotBody: the montage's own parts, laid out by hand)
+    const W = robotBody({ root: R.scene }), g = W.g; S.mesh.push(g); const ox = 8.6, oz = 41.5, oy = gy(ox, oz); W.eye.material.color.set('#1a1410'); // (its eye dark)
+    const ch = g.children; let k = 0; const lay = (m, x, y, z, rx, ry, rz, len) => { m.position.set(ox + x, oy + y, oz + z); m.rotation.set(rx, ry, rz); if (len) m.scale.set(1, len, 1); };
+    lay(ch[k++], 0, 0.42, 0, 0, 0, 1.45); lay(ch[k++], 1.1, 0.2, 0.5, 2.4, 0.4, 0.3); lay(ch[k++], 1.3, 0.28, 0.62, 0, 0, 0); // (the torso on its side, the head off, its eye)
+    for (const [x, z, ry, rz, len] of [[-0.9, 0.4, 0.3, 1.5, 0.55], [-1.5, 0.9, 1.1, 1.57, 0.5], [0.6, -0.9, 2.0, 1.5, 0.55], [1.4, -1.3, 2.6, 1.57, 0.5], [-0.5, -1.0, 0.8, 1.5, 0.7], [-1.2, -1.6, 1.4, 1.57, 0.65], [0.3, 1.3, 2.9, 1.5, 0.7], [1.0, 1.6, 0.2, 1.57, 0.6]]) { const m = ch[k++]; if (m) lay(m, x, 0.09, z, 0, ry, rz, len); } // (its arms and legs where they fell)
+    for (const [x, z, rz] of [[-1.9, -0.3, 0.05], [2.0, 0.8, 1.2]]) { const m = ch[k++]; if (m) lay(m, x, rz > 1 ? 0.3 : 0.05, z, 0, 0.6, rz); } // (one blade flat, one stuck up in the dirt)
+    for (; k < ch.length; k++) ch[k].visible = false; // (its halo off: it's dead)
+  },
+  // the two bodies of the scene: Vee (the target of the first throw) and Clyde
+  veeB() { return Player.hero === 'vee' ? Player : this.other(); },
+  clydeB() { return Player.hero === 'clyde' ? Player : this.other(); },
+  yard(S, dt) {
+    const f = S.f, P = Player, V = this.veeB(), C = this.clydeB(); if (!V || !C) return; f.T = (f.T || 0) + dt;
+    const m = S.mate; if (m) { // solo: the other plays their part: Clyde at his post, Vee to the mark and her back to him
+      if (f.ph !== 'free') { const goal = m === C ? f.post : f.mark, dx = goal.x - m.x, dz = goal.z - m.z, d = Math.hypot(dx, dz); m.step(dt, d > 0.2 ? dx / d * 2.2 : 0, d > 0.2 ? dz / d * 2.2 : 0, 6); if (d <= 0.2) { const o = m === C ? V : C; if (m === V) m.face(m.x + (m.x - C.x), m.z + (m.z - C.z), dt, 4); else m.face(o.x, o.z, dt, 4); } } // (Vee faces away: "Don't look.")
+      else this.follow(S, dt);
+    }
+    if (f.ring) f.ring.material.opacity = f.ph === 'mark' ? 0.55 + 0.3 * Math.sin(f.T * 4) : Math.max(0, f.ring.material.opacity - dt);
+    if (f.pipe) this.pipeTick(S, dt);
+    const onMark = Math.hypot(V.x - f.mark.x, V.z - f.mark.z) < 0.9;
+    if (f.ph === 'mark') {
+      if (onMark && !f.warned && !Net.guest_) { f.warned = true; f.markT = f.T; Dialogue.aside([{ who: 'VEE', text: 'If you throw that at my head—' }, { who: 'CLYDE', text: 'That\'s the point. Don\'t look.' }]); }
+      if (C === P) { if (!Dialogue.offers.some((o) => o.id === 'throw')) Dialogue.offer({ id: 'throw', local: true, label: 'THROW', near: () => f.ph === 'mark' && Math.hypot(this.veeB().x - f.mark.x, this.veeB().z - f.mark.z) < 0.9, enter: () => this.throwPipe(S, 1) }); } // (as Clyde: your throw)
+      else if (m === C && onMark && !Net.guest_) { const fw = Cam.forward(new V3()), dx = C.x - P.x, dz = C.z - P.z, dl = Math.hypot(dx, dz) || 1, away = (fw.x * dx + fw.z * dz) / dl < -0.25; if ((away && f.T - f.markT > 2.2) || f.T - f.markT > 10) this.throwPipe(S, 1); } // (as Vee alone: he throws once you've looked away, or anyway)
+    }
+    if (f.ph === 'talk1' && !Dialogue.cur && f.talked && !Net.guest_) { f.ph = 'back'; f.backT = f.T; this.send({ a: 'ph', ph: 'back' }); } // (the host's: the guest hears it)
+    if (f.ph === 'back') { // she throws it back, without warning: yours as Vee (HOLD F), the other's otherwise
+      if (V === P) { if (!Dialogue.offers.some((o) => o.id === 'throwBack')) Dialogue.offer({ id: 'throwBack', local: true, label: 'THROW IT BACK', near: () => f.ph === 'back', enter: () => this.throwPipe(S, 2) }); }
+      else if (m === V && f.T - f.backT > 1.6 && !Net.guest_) this.throwPipe(S, 2);
+    }
+    if (f.ph === 'end' && !f.done && f.T - f.endT > 0.8) { f.done = true; f.ph = 'free'; if (!Net.guest_) Dialogue.aside([{ who: 'IMPLANT', text: 'SPARRING · THEY WON\'T HIT BACK' }], {}, true); }
+    if (f.done && !Net.guest_) this.spar(S, dt);
+  },
+  // a pipe thrown (n 1: Clyde at Vee's back; n 2: Vee back at Clyde): a real projectile at the local body it's thrown at, the watchdog's parry
+  // pressed for it on the frame it arrives; at a body that isn't yours, its flight and the one parry's look on that body (Deflect.fx's by)
+  throwPipe(S, n) {
+    const f = S.f; if (f.pipe || (n === 1 ? f.ph !== 'mark' : f.ph !== 'back')) return; f.ph = n === 1 ? 'thrown' : 'thrown2'; Dialogue.drop('throw'); Dialogue.drop('throwBack'); if (Net.connected) this.send({ a: 'pipe', n });
+    const from = n === 1 ? this.clydeB() : this.veeB(), to = n === 1 ? this.veeB() : this.clydeB(); if (!from || !to) return;
+    const h = from.J && from.J.haR ? from.J.haR : new V3(from.x, from.y + 1.4, from.z), T = 0.75, tx = to.x, ty = to.y + 1.25, tz = to.z, g = 4;
+    f.pipe = { n, to, t: 0, T, from: [h.x, h.y, h.z], at: [tx, ty, tz] };
+    if (to === Player) { f.pipe.p = Threats.proj({ x: h.x, y: h.y, z: h.z, vx: (tx - h.x) / T, vy: (ty - h.y) / T + 0.5 * g * T, vz: (tz - h.z) / T, grav: g, r: 0.18, kind: 'pipe', dmg: 3, weight: 'medium', life: 3, color: '#9aa2ab', size: [0.06, 0.06, 0.85] }); }
+    else { const mesh = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.85, 8), Lit.track(new THREE.MeshLambertMaterial({ color: '#9aa2ab' }), 'color')); R.scene.add(mesh); S.mesh.push(mesh); f.pipe.mesh = mesh; }
+    if (typeof Sound !== 'undefined') Sound.say('whoosh', { pan: panOf(h.x, h.z) });
+  },
+  pipeTick(S, dt) {
+    const f = S.f, q = f.pipe; q.t += dt; const u = q.t / q.T;
+    if (q.p) { if (!q.pressed && q.t > q.T - 0.1) { q.pressed = true; Input.press('parry'); } if (q.p.dead || q.t > q.T + 0.6) this.pipeDone(S); return; } // (the watchdog: your arm, up on its own; you didn't press it)
+    const a = q.from, b = q.at; q.mesh.position.set(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u + 2 * u * (1 - u) * 1.0, a[2] + (b[2] - a[2]) * u); q.mesh.rotation.set(q.t * 14, 0, q.t * 9);
+    if (u >= 1 && !q.hit) { q.hit = true; const B = q.to, J = B.J, at = J ? J.haR.clone().lerp(J.neck, 0.4) : new V3(b[0], b[1], b[2]);
+      const s = { kind: 'melee', weight: 'medium', x: at.x, y: at.y, z: at.z, fx: a[0], fy: a[1], fz: a[2] }, by = { def: B.def || HEROES[B.hero] || HEROES.vee, J, x: B.x, y: B.y, z: B.z, at: { x: at.x, y: at.y, z: at.z }, beamHold: 0, veinT: 0, squash() {}, groundCracks: (...g) => Player.groundCracks(...g), bolt: (...g) => Player.bolt(...g) };
+      try { Deflect.fx(s, Deflect.classify(s), by); } catch (e) { console.warn('day2 pipe', e); } // (the one parry's look, on that body: its blade or its gun hand)
+      if (B.act !== undefined) { const r0 = B.act; B.guardT = 0.6; B.act = (e, out) => { if ((B.guardT -= 1 / 60) <= 0) { B.act = r0; return r0 ? r0(e, out) : false; } out.rR = 0.42; out.aR = 0.9; out.yR = 0.35; out.lean = -0.05; }; } // (the other's arm up, a beat)
+      q.mesh.visible = false; setTimeout(() => this.pipeDone(S), 350); }
+  },
+  pipeDone(S) {
+    const f = S.f, q = f.pipe; if (!q || q.done) return; q.done = true; f.pipe = null;
+    if (q.n === 1) { f.ph = 'talk1'; if (!Net.guest_) { f.talked = true; Dialogue.talk([{ who: 'VEE', text: 'I didn\'t do that.' }, { who: 'CLYDE', text: 'No. I did. Well. The watchdog did. It reads your threat feed and drives the arm when you can\'t.' }, { who: 'VEE', text: 'And if I\'m asleep?' }, { who: 'CLYDE', text: 'Then it drives the arm while you\'re asleep.' }, { who: 'VEE', text: 'And if I\'m—' }, { who: 'CLYDE', text: 'It runs on your reactor, not your heartbeat. It doesn\'t care.' }], { key: 'd2-pipe' }); } }
+    else { f.ph = 'end'; f.endT = f.T; if (!Net.guest_) Dialogue.aside([{ who: 'CLYDE', text: 'Rude.' }, { who: 'VEE', text: 'Works both ways.' }]); if (!Net.guest_ && Campaign) { Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } }
+  },
+  // the Playground's sparring bodies (HQ, 2026-10-28: "Its targets offer what the story has given you so far"): three that come at you and
+  // never strike, back again a few seconds after they fall; every move you have is yours to try on them
+  spar(S, dt) {
+    const f = S.f; f.spar = f.spar || []; f.spar = f.spar.filter((e) => e.alive); for (const e of f.spar) e.cooldown = Math.max(e.cooldown, 5);
+    f.sparT = (f.sparT ?? 0) - dt; if (f.spar.length < 3 && f.sparT <= 0) { f.sparT = 2.5; const i = f.spar.length, e = Enemies.spawn('ronin', -6 + i * 3, 30, { spawn: 'walk', leash: World.area, simple: true }); if (e) { e.cooldown = 5; f.spar.push(e); } }
+  },
   net(m) {
     const S = this.scene; if (!S) return; const f = S.f;
+    if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
+    if (m.a === 'ph' && m.ph === 'back') { if (S.id === 'yard' && f.ph === 'talk1') { f.ph = 'back'; f.backT = f.T || 0; } return; }
     if (m.a === 'ph') { if (m.ph === 'news' && f.ph !== 'news') { f.ph = 'news'; f.newsT = f.T; } else if (m.ph === 'eyes' && f.ph !== 'eyes') this.eyesBegin(S); else if (m.ph === 'out') this.out(S); else if (m.ph === 'talk' || m.ph === 'talk2' || m.ph === 'talk3') { f.ph = m.ph; f.given = true; } }
     else if (m.a === 'eh') f.otherHold = !!m.on; else if (m.a === 'ep') f.prog = m.p;
   },
 };
+// Day 2's places are the campaign's (campaign.js keeps only Chapter 1's outside exploring: its clean() refused the yard and started a new game);
+// cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
+{ const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; return o0.call(this); }; }
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
+{ const u0 = Campaign.use; Campaign.use = function () { const r = Day2.exit(); if (r === undefined) return u0.call(this); if (!r || Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead') return; if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } Day2.travel(); }; }
 // the day's ticks ride the prologue's (every frame), its messages the prologue's channel ('pro', k 'd2'); its held moments are its own cutscene
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Day2.tick(dt); } catch (e) { console.warn('day2', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'd2') { Day2.net(m); return; } return n0.call(this, m); }; }

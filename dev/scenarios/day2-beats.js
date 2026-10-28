@@ -11,6 +11,22 @@ const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __r
 const holdF = (s) => { hold('KeyF', true); __run(s); hold('KeyF', false); __run(0.1); };
 const close = async (n, c, yaw, dist = 1.2, dy = 0.1) => { const prev = Game.state, cine = Cam.cine; Game.state = 'cutscene'; Cam.cine = { menu: true, k: 60, pos: new V3(c.x + Math.sin(yaw) * dist, c.y + dy, c.z + Math.cos(yaw) * dist), look: c.clone(), fovAdd: 0, roll: 0 }; for (let i = 0; i < 30; i++) Cam.update(1 / 60, null); Game.draw(1 / 60); await shot(n); Game.state = prev; Cam.cine = cine; };
 const ph = () => Day2.scene && Day2.scene.f.ph;
+if (ARGS.beat === 'yard') { // beat 2, 06:40: out of the house to the Playground, the mark, the pipe at Vee's back and the watchdog's parry, the talk, the throw back, sparring
+  Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.AFTER, explore: false, serial: 0 }); __run(0.6); const ex = Campaign.def.exit; Player.x = ex[0]; Player.z = ex[1]; Player.y = World.groundAt(ex[0], ex[1]); __run(0.3); info.homeExit = Campaign.action(); Campaign.use(); __run(1.2);
+  const f = () => Day2.scene && Day2.scene.f; await close('robot', new V3(8.6, 0.3, 41.5), Math.PI * 0.75, 3.6, 1.6); await close('sign', new V3(-2.6, 3.5, 44.05), 0.15, 5, -0.6);
+  info.yard = { place: Campaign.place, clock: Campaign.clockText(), beat: Day2.beat(), banner: Game.banner && Game.banner.text, objective: Campaign.objective() }; await shot('yard_in');
+  const vee = Player.hero === 'vee', p0 = Combat.stats.parries, hp0 = Player.hp;
+  if (vee) { Player.x = f().mark.x; Player.z = f().mark.z; Player.yaw = 0; Cam.yaw = Math.PI; __run(1.2); await shot('mark'); Cam.yaw = 0; __run(0.2); until(() => f().pipe, 12); __run(0.45); await shot('pipe_in'); until(() => !f().pipe || f().pipe.pressed, 3); __run(2 / 60); await shot('parried'); __run(0.25); await shot('parried_after'); until(() => !f().pipe, 3); }
+  else { until(() => Day2.scene.mate && Math.hypot(Day2.scene.mate.x - f().mark.x, Day2.scene.mate.z - f().mark.z) < 0.4, 8); Player.x = f().post.x; Player.z = f().post.z; Player.yaw = 0; Cam.yaw = Math.PI; __run(1); await shot('mark'); until(() => Dialogue.offerOn, 4); hold('KeyF', true); __run(0.5); hold('KeyF', false); __run(0.4); await shot('pipe_in'); until(() => !f().pipe, 3); await shot('parried'); }
+  info.first = { parries: Combat.stats.parries - p0, hp: [hp0, Player.hp], ph: f().ph };
+  for (let i = 0; i < 8 && Dialogue.cur; i++) { holdF(0.5); __run(1); if (i === 1) await shot('watchdog'); }
+  until(() => f().ph === 'back', 4); const p1 = Combat.stats.parries;
+  if (vee) { until(() => Dialogue.offerOn, 4); hold('KeyF', true); __run(0.5); hold('KeyF', false); __run(0.4); await shot('back_in'); } else { until(() => f().pipe, 4); __run(0.4); await shot('back_in'); }
+  until(() => !f().pipe, 3); __run(0.05); await shot('back_parried'); info.second = { parries: Combat.stats.parries - p1, ph: f().ph };
+  until(() => f().done, 4); __run(5); info.free = { objective: Campaign.objective(), spar: (f().spar || []).length, box: Dialogue.asides.map((a) => a.text) }; await shot('spar');
+  const ex2 = Campaign.def.exit; Player.x = ex2[0]; Player.z = ex2[1]; Player.y = World.groundAt(ex2[0], ex2[1]); __run(0.3); info.yardExit = Campaign.action(); Campaign.use(); __run(0.8); info.after = { place: Campaign.place, clock: Campaign.clockText() };
+  await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };
+}
 Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.MORNING, explore: false, serial: 0 }); __run(1.2); await shot('in');
 until(() => ph() === 'talk', 10); __run(1.2); await shot('talk');
 if (ARGS.time) { // the scene's cost: the frame with its bodies and props against without (in turns, gl.finish)

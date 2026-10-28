@@ -175,6 +175,19 @@ try {
   for (let g = 0; g < 30 && !(await G.page.evaluate(() => Day2.scene && Day2.scene.f.placed)); g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
   const mout = [await H.page.evaluate(() => [Game.state, Day2.beat(), Player.visible]), await G.page.evaluate(() => [Game.state, Day2.beat(), Player.visible])];
   assert(mtalk[0] === 'talk' && mtalk[1] === 'talk' && mtalk[2] === "You didn't sleep." && alone2 < 0.2 && mout.every((x) => x[0] === 'play' && x[1] === 'morningFree' && x[2]), `Day 2's morning on both (${JSON.stringify(mtalk)}), the eyes only while both hold (one alone ${alone2}), both out into the morning (${JSON.stringify(mout)})`);
+  // 06:40, the Playground: out of the house together; the guest (Vee) on the mark, the host (Clyde) throws: her watchdog parries on her
+  // machine; the talk; she throws it back: his parries on his; both free in the yard
+  await H.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
+  await H.page.evaluate(() => Campaign.use()); await step(10, 0.25);
+  const yin = [await H.page.evaluate(() => [Campaign.place, Day2.beat()]), await G.page.evaluate(() => [Campaign.place, Day2.beat()])];
+  const pv = [await H.page.evaluate(() => Combat.stats.parries), await G.page.evaluate(() => Combat.stats.parries)];
+  await G.page.evaluate(() => { const f = Day2.scene.f; Player.x = f.mark.x; Player.z = f.mark.z; Player.vx = Player.vz = 0; }); await H.page.evaluate(() => { const f = Day2.scene.f; Player.x = f.post.x; Player.z = f.post.z; }); await step(4, 0.25);
+  await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.25); await H.page.evaluate(() => hold('KeyF', false)); await step(8, 0.2);
+  const first = [await G.page.evaluate(() => Combat.stats.parries), await G.page.evaluate(() => Day2.scene.f.ph)];
+  for (let g = 0; g < 14 && (await H.page.evaluate(() => Day2.scene.f.ph)) !== 'back'; g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await step(2, 0.25); await G.page.evaluate(() => hold('KeyF', true)); await step(2, 0.25); await G.page.evaluate(() => hold('KeyF', false)); await step(10, 0.2);
+  const second = [await H.page.evaluate(() => Combat.stats.parries), await H.page.evaluate(() => Day2.scene.f.ph), await G.page.evaluate(() => Day2.scene.f.ph)];
+  assert(yin.every((x) => x[0] === 'yard' && x[1] === 'yard') && first[0] - pv[1] === 1 && second[0] - pv[0] === 1 && ['end', 'free'].includes(second[1]) && ['end', 'free'].includes(second[2]), `the Playground together (${JSON.stringify(yin)}): the host's throw, the guest's watchdog parries it on her machine (${first[0] - pv[1]}); her throw back, his on his (${second[0] - pv[0]}); the scene done on both (${second[1]}, ${second[2]})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
