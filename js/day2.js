@@ -20,6 +20,7 @@ const Day2 = {
     if (p === 'yard' && c >= DAY2.YARD - 600 && c < DAY2.GARAGE) return 'yard';
     if (p === 'home' && c >= DAY2.GARAGE - 600 && c < DAY2.PRIEST) return 'garage';
     if (p === 'home' && c >= DAY2.PRIEST && c < DAY2.WALK) return 'priest';
+    if (p === 'approach' && c >= DAY2.WALK - 600 && c < DAY2.WAVE) return 'walk';
     return null;
   },
   other() { const S = this.scene; return Net.connected && Partner.here ? Partner : S && S.mate; },
@@ -28,7 +29,7 @@ const Day2 = {
     this.leave(); const S = this.scene = { id, t: 0, serial: Campaign.serial, kids: [], mesh: [], f: {} };
     if (id === 'morning' || id === 'morningFree') this.homeProps(S);
     if (id === 'morning') this.morningEnter(S); else this.mate(S);
-    if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S); else if (id === 'priest') { this.garageThings(S); this.priestEnter(S); }
+    if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S); else if (id === 'priest') { this.garageThings(S); this.priestEnter(S); } else if (id === 'walk') this.walkEnter(S);
   },
   leave() {
     const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }
@@ -36,6 +37,7 @@ const Day2 = {
     for (const sl of S.f.slab || []) if (sl.n.mesh && sl.n.mesh.instanceColor) { sl.n.mesh.setColorAt(sl.n.slot, sl.c0); sl.n.mesh.instanceColor.needsUpdate = true; }
     for (const q of S.f.hid || []) if (q.m0 && q.mesh) { q.mesh.setMatrixAt(q.slot, q.m0); q.mesh.instanceMatrix.needsUpdate = true; }
     for (const c of S.f.folk || []) if (c.w) c.w.dispose();
+    if (S.f.ramp) { World.ramps = World.ramps.filter((r) => r !== S.f.ramp); } if (S.f.stall) { World.boxes = World.boxes.filter((b) => b !== S.f.stall); World.index(); } // (the walk's slope and the stall's roof go with it)
     if (S.f.framed) Cam.cine = null;
     if (S.f.held) { Cam.cine = null; Player.visible = true; if (Partner.fig && Net.connected) Partner.fig.setVisible(true); if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.act = null; }
   },
@@ -43,7 +45,7 @@ const Day2 = {
     const id = this.beat(); if (!id) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.serial) this.enter(id);
     const S = this.scene; S.t += dt;
-    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else if (id === 'priest') { this.follow(S, dt); this.priest(S, dt); } else this.follow(S, dt);
+    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else if (id === 'priest') { this.follow(S, dt); this.priest(S, dt); } else if (id === 'walk') { this.follow(S, dt); this.walk(S, dt); } else this.follow(S, dt);
     for (const k of S.kids) k.update(dt);
   },
   // solo, the other walking beside you (Story's way)
@@ -151,7 +153,8 @@ const Day2 = {
   // his ear, his little console, the log ending SIGNED · PLUTO REGIONAL · VALID CHAIN, read as fine: the irony before 21:30), Hal (the servo;
   // his cash in the jar), Noor (written: her drones' coils, Vee's own rewind, the motor whine Chapter 3 hears). The news wall: the market at 06:17
   FOLK: {
-    tobias: { name: 'OLD TOBIAS', build: 'caster', rim: '#cfc6b4', old: true, job: 'PLUG IN', hero: 'clyde', key: 'd2-tobias',
+    get man() { return Day2.MAN; },
+    tobias: { name: 'OLD TOBIAS', build: 'caster', rim: '#cfc6b4', old: true, lead: true, job: 'PLUG IN', hero: 'clyde', key: 'd2-tobias',
       before: [['OLD TOBIAS', 'Lost an hour yesterday. Just gone. Sat down at four, stood up at five.'], ['CLYDE', 'Headache after?'], ['OLD TOBIAS', 'Like a nail.']],
       rows: ['LEAD ··········· BEHIND THE EAR', 'UPDATE ········· TUESDAY', 'FIRMWARE ······· 9.4.2', 'SIGNED ········· PLUTO REGIONAL', 'CHAIN ·········· VALID'],
       after: [['CLYDE', 'You took an update Tuesday.'], ['OLD TOBIAS', 'Did I?'], ['CLYDE', 'Firmware 9.4.2. Signed. Valid chain. Everything\'s fine.'], ['VEE', 'So why are you frowning?'], ['CLYDE', 'Because everything\'s fine.']] },
@@ -165,6 +168,11 @@ const Day2 = {
       rows: ['DRONE · L ······ COIL REWOUND', 'DRONE · R ······ COIL REWOUND', 'MOTOR ·········· OUR WHINE'],
       after: [['NOOR', 'They sound different.'], ['VEE', 'They sound like ours. I rewound them myself. You\'ll hear us coming.'], ['NOOR', 'Deliveries on the upper ring till midnight. Wish me luck.'], ['CLYDE', 'Stay off the rooftops.']] },
   },
+  // the man in the square (12:17): the storyboard's lines, Clyde's lead behind his ear, the session's log
+  get MAN() { return { name: 'THE MAN', hero: 'clyde', lead: true, job: 'PLUG IN', key: 'd2-man',
+    before: [['THE MAN', 'What\'s wrong with me? I don\'t know him.'], ['THE MAN', 'Why would I— I don\'t even know him.'], ['VEE', 'Hey. Look at me. You\'re okay.'], ['THE MAN', 'I was buying bread.'], ['CLYDE', 'What time?'], ['THE MAN', 'Just after twelve.'], ['CLYDE', 'Can I look behind your ear? We do implants. The garage on Fourth.']],
+    rows: ['LEAD ··········· BEHIND THE EAR', 'SESSION ········ OPENED 12:17', 'SESSION ········ CLOSED 12:21', 'ORIGIN ········· REMOTE'],
+    after: [['CLYDE', 'Session opened at 12:17. Closed at 12:21. Remote origin.'], ['VEE', 'Meaning?'], ['CLYDE', 'Meaning for four minutes, he wasn\'t the one driving.'], ['VEE', '12:17.'], ['CLYDE', 'What?'], ['VEE', 'It\'s 12:23.']] }; },
   garageEnter(S) {
     const f = S.f; f.queue = ['tobias', 'hal', 'noor']; f.folk = []; f.cur = null; f.nextT = 2.5; f.counter = new V3(4.6, 0, 3.0); // (in front of Clyde's bench, the jar and the print behind them, facing whoever serves)
     const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; };
@@ -203,21 +211,35 @@ const Day2 = {
   heroB(id) { return Player.hero === id ? Player : this.other(); },
   work(K) {
     const w = K.w, J = w.J; if (!J) return null; const fw = new V3(Math.sin(w.yaw), 0, Math.cos(w.yaw)), rt = new V3(-Math.cos(w.yaw), 0, Math.sin(w.yaw));
-    if (K.id === 'tobias') { const ear = J.head.clone().addScaledVector(J.cRt, 0.1).add(new V3(0, -0.02, 0)); return { spot: new V3(w.x, 0, w.z).addScaledVector(rt, 0.52).addScaledVector(fw, 0.22), at: ear, hands: [ear], con: true }; } // (Clyde at his right side, the lead behind the ear)
+    if (K.id === 'tobias' || K.id === 'man') { const ear = J.head.clone().addScaledVector(J.cRt, 0.1).add(new V3(0, -0.02, 0)); return { spot: new V3(w.x, 0, w.z).addScaledVector(rt, 0.52).addScaledVector(fw, 0.22), at: ear, hands: [ear], con: true }; } // (Clyde at his right side, the lead behind the ear)
     if (K.id === 'hal') { const wr = J.haR.clone(); return { spot: new V3(w.x, 0, w.z).addScaledVector(fw, 0.75).addScaledVector(rt, 0.15), at: wr, hands: [wr.clone().addScaledVector(rt, 0.07), wr.clone().addScaledVector(rt, -0.07)] }; } // (Vee in front of him, both hands at his wrist)
     if (K.id === 'noor' && K.dr) { const d = K.dr[K.prog < 0.5 ? 0 : 1].position.clone(); return { spot: new V3(w.x, 0, w.z).addScaledVector(fw, 0.9), at: d, hands: [d.clone().addScaledVector(rt, 0.09), d.clone().addScaledVector(rt, -0.09)] }; } // (Vee at the drones, one then the other)
     return null;
   },
   // the worker's pose this frame (the hero's pose hook for a player, the figure's act for the solo other): hands on the thing, eyes on it
   workPose(e, p, dt) {
-    const S = this.scene; if (!S || S.id !== 'garage') { e.workK = 0; return; } const K = S.f.cur, D = K && this.FOLK[K.id], on = !!K && (K.ph === 'job' || (K.id === 'tobias' && K.ph === 'after')) && this.heroB(D.hero) === e, W = on && this.work(K);
+    const S = this.scene; if (!S || (S.id !== 'garage' && S.id !== 'walk')) { e.workK = 0; return; } const K = S.f.cur, D = K && this.FOLK[K.id], on = !!K && (K.ph === 'job' || (D.lead && K.ph === 'after')) && this.heroB(D.hero) === e, W = on && this.work(K);
     e.workK = clamp01((e.workK || 0) + (W ? dt * 3 : -dt * 3)); const k = e.workK; if (k <= 0) return; if (W) e.workW = W; const X = e.workW; if (!X) return;
     for (const T of X.hands) Club.handTo(e, p, T, k); Club.lookAt(e, p, X.at, k); p.lean += 0.08 * k;
     if (X.con && e.J) { const c = e.J.neck.clone().addScaledVector(e.J.cF, 0.32).addScaledVector(e.J.cRt, -0.12).add(new V3(0, -0.28, 0)); Club.handTo(e, p, c, k); } // (his other hand holds the console where he can read it)
   },
+  // the job's worker each frame: to the thing, its hands on it (workPose), the camera on both when it's the other; the console's lead to an ear
+  workTick(S, K, D, dt) {
+    const f = S.f, C = this.clydeB(), w = K.w; if (f.con && C && C.J) { f.con.position.copy(C.J.haL).add(new V3(0, 0.04, 0)); f.con.lookAt(C.J.head); }
+    // the worker to the thing: the solo other walks there and works; your own hero is placed there while you hold the job (each machine its own);
+    // the camera frames both when it's the other who works
+    const Wk = this.heroB(D.hero), X = (K.ph === 'job' || (D.lead && K.ph === 'after')) && this.work(K);
+    S.f.mateBusy = !!(X && Wk && Wk === S.mate);
+    if (X && Wk) { const dx = X.spot.x - Wk.x, dz = X.spot.z - Wk.z, d = Math.hypot(dx, dz);
+      if (Wk === Player) { const k = Math.min(1, dt * 5); Player.x += dx * k; Player.z += dz * k; Player.vx = Player.vz = 0; Player.yaw = Math.atan2(X.at.x - Player.x, X.at.z - Player.z); }
+      else if (Wk === S.mate) { if (d > 0.12) Wk.step(dt, dx / d * Math.min(2.4, d * 4), dz / d * Math.min(2.4, d * 4), 8); Wk.face(X.at.x, X.at.z, dt, 6); if (!Wk.act || !Wk.act.work) { const a = (e, out) => { this.workPose(e, out, 1 / 60); }; a.work = true; Wk.act = a; } }
+      if (Wk !== Player) { const m = new V3((X.at.x + Wk.x) / 2, 1.35, (X.at.z + Wk.z) / 2), side = new V3(-(X.at.z - Wk.z), 0, X.at.x - Wk.x).normalize(); if ((Player.x - m.x) * side.x + (Player.z - m.z) * side.z > 0) side.negate(); shot(m.clone().addScaledVector(side, 2.6).add(new V3(0, 0.35, 0)), m, 1.6, -6); f.framed = true; } }
+    else { if (f.framed) { f.framed = false; Cam.cine = null; } if (S.mate && S.mate.act && S.mate.act.work && S.mate.workK <= 0) S.mate.act = null; }
+    // the lead: Clyde's console to Tobias's ear while it's plugged in
+    if (D.lead && (K.ph === 'job' || K.ph === 'after') && C && C.J && w.J) { const a = f.con.position, b = w.J.head.clone().add(new V3(0.08, -0.02, 0)); placeBetween(f.lead, a, b); f.lead.scale.set(1, a.distanceTo(b), 1); f.lead.visible = true; } else f.lead.visible = false;
+  },
   garage(S, dt) {
     const f = S.f; f.T = (f.T || 0) + dt; const C = this.clydeB(), K = f.cur;
-    if (C && C.J) { const h = C.J.haL; f.con.position.copy(h).add(new V3(0, 0.04, 0)); f.con.lookAt(C.J.head); }
     // the queue: the next one through the door when the counter's free (the host's: sent)
     if (!K && f.queue.length && (f.nextT -= dt) <= 0 && !Net.guest_) this.folkIn(S, f.queue[0]);
     if (!K) { if (!f.queue.length && !f.doneT && !Net.guest_) { f.doneT = f.T; this.send({ a: 'gdone' }); } if (f.doneT && f.T - f.doneT > 2.5 && !Net.guest_ && !f.toPriest) { f.toPriest = true; Campaign.clock = Math.max(Campaign.clock, DAY2.PRIEST); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } return; } // (the morning's work done: on to 11:10)
@@ -229,17 +251,7 @@ const Day2 = {
     if (K.ph === 'wait' && !K.offered && !Net.guest_) { K.offered = true; const near = () => { const P = Player; return Math.hypot(P.x - w.x, P.z - w.z) < 4.6; }; // (across the counter)
       Dialogue.offer({ id: 'serve', label: `SERVE ${D.name}`, near, enter: () => this.folkTalk(S, 'before') }); }
     if (K.ph === 'job') this.folkJob(S, dt);
-    // the worker to the thing: the solo other walks there and works; your own hero is placed there while you hold the job (each machine its own);
-    // the camera frames both when it's the other who works
-    const Wk = this.heroB(D.hero), X = (K.ph === 'job' || (K.id === 'tobias' && K.ph === 'after')) && this.work(K);
-    S.f.mateBusy = !!(X && Wk && Wk === S.mate);
-    if (X && Wk) { const dx = X.spot.x - Wk.x, dz = X.spot.z - Wk.z, d = Math.hypot(dx, dz);
-      if (Wk === Player) { const k = Math.min(1, dt * 5); Player.x += dx * k; Player.z += dz * k; Player.vx = Player.vz = 0; Player.yaw = Math.atan2(X.at.x - Player.x, X.at.z - Player.z); }
-      else if (Wk === S.mate) { if (d > 0.12) Wk.step(dt, dx / d * Math.min(2.4, d * 4), dz / d * Math.min(2.4, d * 4), 8); Wk.face(X.at.x, X.at.z, dt, 6); if (!Wk.act || !Wk.act.work) { const a = (e, out) => { this.workPose(e, out, 1 / 60); }; a.work = true; Wk.act = a; } }
-      if (Wk !== Player) { const m = new V3((X.at.x + Wk.x) / 2, 1.35, (X.at.z + Wk.z) / 2), side = new V3(-(X.at.z - Wk.z), 0, X.at.x - Wk.x).normalize(); if ((Player.x - m.x) * side.x + (Player.z - m.z) * side.z > 0) side.negate(); shot(m.clone().addScaledVector(side, 2.6).add(new V3(0, 0.35, 0)), m, 1.6, -6); f.framed = true; } }
-    else { if (f.framed) { f.framed = false; Cam.cine = null; } if (S.mate && S.mate.act && S.mate.act.work && S.mate.workK <= 0) S.mate.act = null; }
-    // the lead: Clyde's console to Tobias's ear while it's plugged in
-    if (K.id === 'tobias' && (K.ph === 'job' || K.ph === 'after') && C && C.J && w.J) { const a = f.con.position, b = w.J.head.clone().add(new V3(0.08, -0.02, 0)); placeBetween(f.lead, a, b); f.lead.scale.set(1, a.distanceTo(b), 1); f.lead.visible = true; } else f.lead.visible = false;
+    this.workTick(S, K, D, dt);
   },
   folkIn(S, id) {
     const f = S.f; if (f.cur) return; f.queue = f.queue.filter((q) => q !== id); const D = this.FOLK[id], w = new Walker(D.build, { x: 1.5, y: 0, z: 14, yaw: Math.PI, rim: D.rim }); w.walk = w.run = 1.4; // (in from the door's shadow)
@@ -310,17 +322,108 @@ const Day2 = {
       { who: 'THE PRIEST', text: 'The chapel is open. Thirty came to us last night; more will come tonight.' }, { who: 'THE PRIEST', text: 'Nothing has touched that house, and nothing will. Come. Bring yourselves.' },
       { who: 'THE PRIEST', text: 'And pray you\'re still your own when you get there.' }], { key: 'd2-priest', onDone: () => { f.ph = 'leave'; this.send({ a: 'ph', ph: 'pleave' }); } });
   },
+  // ── [Day 2 · 12:17] The walk home, the Long Streets "for the movement": "A crowd in a square, cheering. Two men fighting. One of them has
+  // blue eyes. The other lands a clean hit and the blue-eyed man drops. The crowd roars, then loses interest and drifts off." The man comes
+  // back to himself; Clyde's lead behind his ear (the garage's job, hands on it); "It's 12:23." and the look ("Some of them look back": no
+  // chase, no fight, HQ's call, the first wave is 18:17's). Then off the street fast over the roofs: an old roof gives way under them (the
+  // town's own structure) and the slide carries you through, the slide given there (Unlocks.grant)
+  walkEnter(S) {
+    Campaign.talkI = 99; Campaign.dialogue = null; // (the Long Streets' Chapter 1 lines, the walk to the club, aren't today's)
+    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }; f.sq = new V3(0, 0, 70); f.ph = 'fight'; f.T = 0; f.cur = null; f.crowd = [];
+    // the square's own light (the town is pitch black, light only from what's there): one lamp hung over it, its pool on the stones,
+    // the crowd a ring round the pool's edge so the fight is two silhouettes on the light
+    { const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; add(M.root); Place.pool(M, 0, 70, 5.2, '#ffcf86', 0.7); const g = add(glowSprite('#ffd9a0', 2.6, 0.95)); g.position.set(0, 5.6, 70); const c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 4, 4), new THREE.MeshBasicMaterial({ color: '#1c1d22' }))); c.position.set(0, 7.6, 70); }
+    f.con = add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.03), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2e36' }), 'color'))); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshBasicMaterial({ color: '#7adae6' })); scr.position.z = 0.016; f.con.add(scr);
+    f.lead = add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 5), new THREE.MeshBasicMaterial({ color: '#c8d0d8' }))); f.lead.visible = false;
+    const N = Club.phone() ? 7 : 11, builds = ['player', 'dancer', 'gunner', 'caster'], rims = ['#d8c8b8', '#c8b0c0', '#b8c4d0', '#d0c4a8'];
+    for (let i = 0; i < N; i++) { const a = i / N * TAU + 0.2, rr = 4.4 + (i % 3) * 0.5, w = new Walker(builds[i % 4], { x: Math.sin(a) * rr, y: 0, z: 70 + Math.cos(a) * rr, yaw: a + Math.PI, rim: rims[i % 4] }); w.ph = i * 0.37; w.act = (e, out) => this.cheer(S, e, out); S.kids.push(w); f.crowd.push(w); }
+    const A = f.A = new Walker('ronin', { x: -0.9, y: 0, z: 70, yaw: Math.PI / 2, rim: '#a8b4c4' }), B = f.B = new Walker('gunner', { x: 0.9, y: 0, z: 70, yaw: -Math.PI / 2, rim: '#c8b8a8' }); S.kids.push(A, B);
+    A.eye0 = A.fig.eye.material.color.clone(); A.fig.eye.material.color.set('#58bfff'); A.fig.eye.scale.set(2.2, 3.2, 1); A.act = (e, out) => this.brawl(S, e, out, 0); B.act = (e, out) => this.brawl(S, e, out, 1);
+  },
+  cheer(S, e, out) { const t = S.t * 7 + e.ph * 6; out.rR = out.rL = 0.2; out.aR = 0.3; out.aL = -0.3; out.yR = 0.38 + 0.14 * Math.sin(t); out.yL = 0.38 + 0.14 * Math.sin(t + 1.3); out.hy = -0.03 * Math.abs(Math.sin(t)); out.lean = 0.06; },
+  // the two of them at it: guards up, jabs in turn; at 6 s the other's clean one and the blue-eyed man goes down (face down, then still)
+  brawl(S, e, out, side) {
+    const f = S.f, t = f.T, hit = t > 6.2; out.rL = 0.22; out.aL = -0.55; out.yL = 0.12; out.lean = 0.12; out.rR = 0.24; out.aR = 0.25; out.yR = 0.1;
+    if (side === 0 && hit) { KP.facedown(e, out, clamp01((t - 6.25) / 0.45)); return; }
+    const k = hit ? (side === 1 ? clamp01(1 - (t - 6.2) * 2) : 0) : Math.max(0, Math.sin(t * 5.2 + side * Math.PI)) ** 2; out.rR = 0.24 + 0.34 * k; out.aR = 0.15; out.yR = 0.1 + 0.08 * k; out.lean = 0.12 + 0.12 * k; out.roll = (side ? -0.08 : 0.08) * k;
+  },
+  walk(S, dt) {
+    const f = S.f, P = Player; f.T += dt; const A = f.A, B = f.B;
+    if (f.ph === 'fight' && !f.seen) { if (Math.hypot(P.x - f.sq.x, P.z - f.sq.z) < 14) f.seen = true; else if (f.T > 5) f.T -= 4.833; } // (they trade jabs until you're close enough to see it: the drop is yours to watch)
+    if (f.ph === 'fight') { A.face(B.x, B.z, dt, 4); B.face(A.x, A.z, dt, 4); if (f.T > 6.2 && !f.dropped) { f.dropped = true; f.holdT = 0; f.holdAt = Time.real; Cam.addTrauma && Cam.addTrauma(0.12); FX.dust(A.x, 0.3, A.z, 6, { speed: 1.5, color: '#8a8070' }); if (typeof Sound !== 'undefined') Sound.say('enemyHit', { pan: panOf(A.x, A.z) }); }
+      this.dropHold(S, dt);
+      if (f.T > 7.0 && !Net.guest_) { f.ph = 'drift'; this.send({ a: 'ph', ph: 'drift' }); Dialogue.aside([{ who: 'VEE', text: 'Look at his eyes.' }, { who: 'CLYDE', text: 'I see them.' }]); } return; }
+    this.dropHold(S, dt);
+    if (f.ph === 'drift' || f.ph === 'down') { // the crowd loses interest and drifts off; the winner helped away; the man lies there
+      f.dT = (f.dT || 0) + dt; f.crowd.forEach((w, i) => { if (!w.goal) { w.act = null; const a = (i / f.crowd.length) * TAU + 0.6, r = 7 + (i % 4) * 1.4; w.goal = new V3(Math.sin(a) * r, 0, 70 + Math.cos(a) * r * 0.8); } const dx = w.goal.x - w.x, dz = w.goal.z - w.z, d = Math.hypot(dx, dz); w.step(dt, d > 0.3 ? dx / d * 1.2 : 0, d > 0.3 ? dz / d * 1.2 : 0, 3); });
+      B.act = null; B.step(dt, 0, -1.3, 3); if (B.z < 52) B.fig.setVisible(false);
+      if (f.ph === 'drift' && f.dT > 4 && !Net.guest_) { f.ph = 'down'; this.send({ a: 'ph', ph: 'down' }); }
+      if (f.ph === 'down' && !Net.guest_ && Math.hypot(P.x - A.x, P.z - A.z) < 4.5) this.stir(S); return; }
+    if (f.ph === 'stir' || f.ph === 'talk') { // he comes back to himself: the blue fades, up on his knees
+      f.sT = (f.sT || 0) + dt; const u = clamp01(f.sT / 1.6); A.fig.eye.material.color.copy(new THREE.Color('#58bfff')).lerp(A.eye0, u); A.fig.eye.scale.set(2.2 - 1.2 * u, 3.2 - 2.2 * u, 1); A.face(P.x, P.z, dt, 2);
+      if (!A.act || !A.act.work) A.act = (e, out) => { copyPose(Club.kneel(), out); out.hdP = 0.1; out.rR = 0.3; out.aR = 0.4; out.yR = -0.3; }; } // (on his knees, looking at his split knuckles)
+    const K = f.cur; if (K) { const D = this.FOLK.man; if (K.ph === 'job') this.folkJob(S, dt); this.workTick(S, K, D, dt); if (K.ph === 'out' && f.ph !== 'look' && f.ph !== 'roofs' && f.ph !== 'home') this.look(S); }
+    if (f.ph === 'look') { f.lT += dt; for (const w of f.crowd) { if (w.turned || crand(0, 1) < 0.02) { if (!w.turned) this.paleEyes(w, true); w.turned = true; w.face(P.x, P.z, dt, 2.5); w.lookAt = new V3(P.x, P.y + 1.6, P.z); } } // (one by one, the ones who were cheering look back: their eyes catch, pale)
+      const a = -0.35 + f.lT * 0.12, c = new V3(P.x, 1.5, P.z); shot(new V3(c.x + Math.sin(a) * 3.6, 1.3, c.z + Math.cos(a) * 3.6), c.clone().add(new V3(Math.sin(a + Math.PI) * 6, 0.1, Math.cos(a + Math.PI) * 6)), 1.2, -14); f.framed = true; // (slowly round the two of them, the square's faces behind)
+      if (f.lT > 4.5 && !f.toRoofs && !Net.guest_) { f.toRoofs = true; this.send({ a: 'ph', ph: 'roofs' }); this.roofs(S); } }
+    if (f.ph === 'roofs') { for (const w of f.crowd) { w.face(P.x, P.z, dt, 2); w.lookAt = new V3(P.x, P.y + 1.6, P.z); }
+      if (!f.fell && P.y > 3.5 && P.x > 9 && P.z < 64.5 && P.z > 54) this.collapse(S); }
+    this.slopeTick(S, dt);
+    if (f.fell && !f.landed && P.onGround && P.y < 1.4 && P.x < 7.6) { f.landed = true; f.ph = 'home'; Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'Keep going. Don\'t look back.' }]); } // (written)
+  },
+  // the square's people looking back at 12:23 (HQ's gate: "a ring of pale eyes turned toward the two of them in the dark"): white and faint,
+  // not the taken's blue (they aren't taken; it's a warning), only at this beat; off again as the two of them leave
+  paleEyes(w, on) { const e = w.fig && w.fig.eye; if (!e) return; if (on) { if (!w.eye0) { w.eye0 = e.material.color.clone(); w.eyeS = e.scale.clone(); } e.material.color.set('#e8ecf0'); e.scale.set(1.6, 1.8, 1); if (!w.eyeG) { w.eyeG = glowSprite('#eef2f6', 0.32, 0.55); w.eyeG.scale.divide(e.scale); e.add(w.eyeG); } w.eyeG.visible = true; } else if (w.eye0) { e.material.color.copy(w.eye0); e.scale.copy(w.eyeS); if (w.eyeG) w.eyeG.visible = false; } }, // (a faint halo, so the ring of them reads in the dark)
+  // the drop held 1.5 s (HQ's call, the story's watched moment): the two of them watching him go down, past him; any input lets go
+  dropHold(S, dt) {
+    const f = S.f; if (f.holdT === undefined || f.holdT < 0) return; const P = Player, A = f.A; f.holdT += dt;
+    const moved = Math.hypot(...Input.stick()) > 0.3 || [...Input.pressed.values()].some((t) => t > f.holdAt + 0.05);
+    if (f.holdT > 1.5 || moved) { f.holdT = -1; if (f.framed) { f.framed = false; Cam.cine = null; } return; }
+    const C = S.mate ? new V3((P.x + S.mate.x) / 2, 0, (P.z + S.mate.z) / 2) : new V3(P.x, 0, P.z), d = new V3(A.x - C.x, 0, A.z - C.z).normalize(), sd = new V3(-d.z, 0, d.x);
+    shot(new V3(A.x, 2.5, A.z).addScaledVector(d, 3.6).addScaledVector(sd, 1.0), new V3(A.x, 0.6, A.z).lerp(C.clone().setY(1.4), 0.62), 6, -14); f.framed = true; // (from beyond him and over the crowd's heads, long: him going down below frame's middle, their faces past the ring)
+  },
+  stir(S) { const f = S.f; if (f.ph !== 'down') return; f.ph = 'stir'; f.sT = 0; if (!Net.guest_) this.send({ a: 'ph', ph: 'stir' }); const K = f.cur = { id: 'man', w: f.A, ph: 'talk' }; if (!Net.guest_) setTimeout(() => this.folkTalk(S, 'before'), 900); },
+  look(S) { const f = S.f; f.ph = 'look'; f.lT = 0; f.cur = null; f.mateBusy = false; if (f.framed) { f.framed = false; Cam.cine = null; } if (f.lead) f.lead.visible = false; Dialogue.act = null; if (!Net.guest_) this.send({ a: 'ph', ph: 'look' }); },
+  roofs(S) { const f = S.f; f.ph = 'roofs'; for (const w of f.crowd) if (w.turned) this.paleEyes(w, false); if (f.framed) { f.framed = false; Cam.cine = null; } Dialogue.aside([{ who: 'CLYDE', text: 'Up. The roofs. Now.' }], {}, true); }, // (written: off the street, fast)
+  // the old roof gives way under you (the town's own: its panels hit hard, they fall), the slide given there (the story's: Unlocks.grant)
+  collapse(S) {
+    const f = S.f, P = Player; f.fell = true; f.cT = 0; this.slope(S);
+    { const sp = Math.max(6, Math.hypot(P.vx, P.vz)); P.vx = -0.8 * sp; P.vz = -0.6 * sp; P.yaw = Math.atan2(P.vx, P.vz); } this.send({ a: 'roof' }); Cam.addTrauma && Cam.addTrauma(0.35); if (typeof Sound !== 'undefined') Sound.say('collapse', { pan: 0 }); // (the deck tips toward the street and throws you that way: down the slope, toward the stall)
+    if (Net.guest_) this.send({ a: 'slide' }); else Unlocks.grant('slide');
+    Dialogue.asides.length = 0; Dialogue.aside([{ who: 'IMPLANT', text: `SLIDE · ${this.key('slide')} · AS YOU LAND` }], {}, true); // (the box as the slope opens, nothing before it: HQ's gate)
+  },
+  // the old terrace gives way (HQ's gate: "the terrace deck breaks under you into a slope, you slide down it as it falls apart, debris overhead,
+  // and land on the next roof"): its street-side supports go, the deck's middle breaks out (the town's own structure, sent to the other) and
+  // what's left of it hangs as a slope tipped toward the street (World.ramp: slopes feed a slide, movement.js), down onto a noodle stall's
+  // roof. Lit by the world's rule, only what's there: a lamp string over the slope, the stall's sign, its vent glowing on the roof
+  slope(S) {
+    const f = S.f; if (f.ramp) return; const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color');
+    TownStructure.line(12.2, 63.6, 12.2, 54.2, 4.1, 2.8, 8);
+    const G = add(new THREE.Group()); f.ramp = World.ramp(G, { x: 12, z: 58.8, w: 9, d: 10.4, lo: 1.2, hi: 3.6, up: '+x', base: 0.4 }); G.children[0].material.dispose(); G.children[0].material = lam('#3c3f48');
+    for (let i = 0; i < 5; i++) { const z = 54.4 + i * 2.15, k = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.05, 0.08), lam('#23252b')); k.position.set(12, 2.42, z); k.rotation.z = Math.atan2(2.4, 9); G.add(k); } // (the deck's panel seams, so the slope reads as the deck, tipped)
+    f.stall = World.box({ x0: 1.2, x1: 7.5, z0: 54.2, z1: 61.4, y0: 0, y1: 1.2 }); World.index(); { const b = add(new THREE.Mesh(new THREE.BoxGeometry(6.3, 1.2, 7.2), lam('#2a2b31'))); b.position.set(4.35, 0.6, 57.8); const t = add(new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.08, 7.4), lam('#4a4c54'))); t.position.set(4.35, 1.2, 57.8); }
+    const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; add(M.root); Place.string(M, 7.2, 16.8, 64.2, 6.2, 0.9, 5); Place.string(M, 1.2, 9.5, 53.6, 4.0, 0.5, 3, '#ff9a4a');
+    const M2 = { O: new V3(0, 1.21, 0), root: new THREE.Group() }; add(M2.root); Place.pool(M2, 3.4, 57, 2.4, '#ff9a4a', 0.55);
+    const vent = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.9), new THREE.MeshBasicMaterial({ color: '#ff8a3a' }))); vent.position.set(3.4, 1.27, 57); const vg = add(glowSprite('#ff9a4a', 1.6, 0.8)); vg.position.set(3.4, 1.6, 57);
+    const sc = document.createElement('canvas'); sc.width = 256; sc.height = 64; { const g = sc.getContext('2d'); g.fillStyle = '#100c08'; g.fillRect(0, 0, 256, 64); g.font = '700 38px "Chivo Mono", monospace'; g.textAlign = 'center'; g.shadowColor = '#ffb050'; g.shadowBlur = 14; g.fillStyle = '#ffd08a'; g.fillText('NOODLES · 24H', 128, 46); }
+    const sign = add(new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) }))); sign.position.set(4.35, 1.75, 61.45); const sg = add(glowSprite('#ffb050', 3.6, 0.5)); sg.position.set(4.35, 1.75, 61.6);
+    { const n = new V3(-2.4 / 9, 1, 0).normalize(), sm = glowSprite('#ffcf86', 1, 0.5).material, pl = add(new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ map: sm.map, color: sm.color, opacity: 0.45, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); pl.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); pl.position.set(12.5, World.rampY(f.ramp, 12.5, 61) + 0.03, 61); } // (the string's light on the tipped deck)
+  },
+  // the deck behind keeps coming down after you (debris overhead), then the rest of the terrace where you broke it
+  slopeTick(S, dt) { const f = S.f; if (f.cT === undefined) return; const t0 = f.cT; f.cT += dt; if (Net.guest_) return; if (t0 < 0.45 && f.cT >= 0.45) TownStructure.hit(12.5, 4.1, 66, 2.4, 6); if (t0 < 0.9 && f.cT >= 0.9) TownStructure.hit(15.2, 4.1, 57.5, 2.0, 5); },
+  key(a) { return Club.key(a); },
   // ── the day's exits: each beat's place opens on the next once its scene is done (campaign.js's chain is the night's; Day 2's runs here) ──
   exit() {
     const b = this.beat(), S = this.scene; if (!b) return undefined; const near = Campaign.nearExit();
     if (b === 'morningFree') return near ? 'Go to the Playground' : '';
     if (b === 'yard') return S && S.f.done && near ? 'Back to the garage' : '';
     if (b === 'priest') return S && S.f.out && near ? 'Out for parts' : '';
+    if (b === 'walk') return S && S.f.ph === 'home' && near ? 'Home' : '';
     return '';
   },
   travel() {
     const b = this.beat(); if (Net.connected && Partner.here && (!Campaign.nearExit(Partner) || Partner.state === 'dead')) { Campaign.say('Wait for your partner at the exit.'); return; }
-    const to = b === 'morningFree' ? ['yard', DAY2.YARD] : b === 'yard' ? ['home', DAY2.GARAGE] : b === 'priest' ? ['approach', DAY2.WALK] : null; if (!to) return;
+    const to = b === 'morningFree' ? ['yard', DAY2.YARD] : b === 'yard' ? ['home', DAY2.GARAGE] : b === 'priest' ? ['approach', DAY2.WALK] : b === 'walk' ? ['ring', DAY2.WAVE] : null; if (!to) return;
     Campaign.start({ v: 1, place: to[0], stage: 5, clock: to[1], explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath });
   },
 
@@ -433,6 +536,8 @@ const Day2 = {
     const S = this.scene; if (!S) return; const f = S.f;
     if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
     if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
+    if (S.id === 'walk') { if (m.a === 'ph') { if (m.ph === 'drift' && f.ph === 'fight') { f.ph = 'drift'; f.T = Math.max(f.T, 7); } else if (m.ph === 'down') f.ph = 'down'; else if (m.ph === 'stir') { f.ph = 'down'; this.stir(S); } else if (m.ph === 'look') this.look(S); else if (m.ph === 'roofs') this.roofs(S); }
+      else if (m.a === 'roof') this.slope(S); else if (m.a === 'slide') Unlocks.grant('slide'); else { const K = f.cur; if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } } return; }
     if (S.id === 'priest' && m.a === 'ph') { if (m.ph === 'ptalk' && f.ph === 'in') { f.ph = 'talk'; f.priest.x = f.door.x; f.priest.z = f.door.z; this.toDoor(S); } else if (m.ph === 'pleave') f.ph = 'leave'; return; }
     if (m.a === 'ph' && m.ph === 'back') { if (S.id === 'yard' && f.ph === 'talk1') { f.ph = 'back'; f.backT = f.T || 0; } return; }
     if (m.a === 'ph') { if (m.ph === 'news' && f.ph !== 'news') { f.ph = 'news'; f.newsT = f.T; } else if (m.ph === 'eyes' && f.ph !== 'eyes') this.eyesBegin(S); else if (m.ph === 'out') this.out(S); else if (m.ph === 'talk' || m.ph === 'talk2' || m.ph === 'talk3') { f.ph = m.ph; f.given = true; } }
@@ -443,7 +548,7 @@ const Day2 = {
 // cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
 { const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { const r = Day2.exit(); if (r === undefined) return u0.call(this); if (!r || Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead') return; if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } Day2.travel(); }; }
 // the worker's hands ride each hero's own pose hook (as club.js's do)

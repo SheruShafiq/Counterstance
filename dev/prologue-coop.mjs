@@ -209,6 +209,27 @@ try {
   for (let g = 0; g < 30 && (await H.page.evaluate(() => Day2.scene.f.ph)) === 'talk'; g++) { await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
   await step(12, 0.25); const pend = [await H.page.evaluate(() => [Day2.scene.f.ph, Day2.scene.f.sheet.visible]), await G.page.evaluate(() => [Day2.scene.f.ph, Day2.scene.f.sheet.visible])];
   assert(pfirst === 'You were at that place last night.' && pend.every((x) => ['leave', 'gone'].includes(x[0]) && x[1]), `the priest at the door on both (${pfirst}), the talk taken on by either's hold, the sheet left and him gone on both (${JSON.stringify(pend)})`);
+  // 12:17, the walk home: out for parts together; the square's fight on both; the host comes to the man (his eyes, the talk on both), the
+  // guest's hold does Clyde's lead (the session log on both), "It's 12:23.", the look on both; the guest goes over the roof first: it gives
+  // way under her and the slide is given (the host's grant, both machines)
+  await H.page.evaluate(() => { Day2.scene.f.out = true; const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
+  await H.page.evaluate(() => Campaign.use()); await step(10, 0.25);
+  const win = [await H.page.evaluate(() => [Campaign.place, Day2.beat()]), await G.page.evaluate(() => [Campaign.place, Day2.beat()])];
+  for (const h of [H, G]) await h.page.evaluate((dx) => { Player.x = 1.2 + dx; Player.z = 79; Player.y = 0; }, h === H ? 0 : 1);
+  for (let g = 0; g < 60 && (await H.page.evaluate(() => Day2.scene.f.ph)) !== 'down'; g++) await step(2, 0.25);
+  const gdown = await G.page.evaluate(() => Day2.scene.f.ph);
+  await H.page.evaluate(() => { const A = Day2.scene.f.A; Player.x = A.x + 1.2; Player.z = A.z + 1.6; }); await G.page.evaluate(() => { const A = Day2.scene.f.A; Player.x = A.x - 1.2; Player.z = A.z + 1.6; });
+  for (let g = 0; g < 20 && !(await G.page.evaluate(() => Dialogue.cur)); g++) await step(2, 0.25);
+  const wtalk = await G.page.evaluate(() => Dialogue.cur && Dialogue.cur.lines[0].text);
+  for (let g = 0; g < 14 && (await H.page.evaluate(() => Day2.scene.f.cur && Day2.scene.f.cur.ph)) === 'talk'; g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await G.page.evaluate(() => hold('KeyF', true)); await step(14, 0.25); await G.page.evaluate(() => hold('KeyF', false));
+  const wjob = [await H.page.evaluate(() => Day2.scene.f.cur && Day2.scene.f.cur.jobDone), await G.page.evaluate(() => Dialogue.act && Dialogue.act.rows.join(' / '))];
+  for (let g = 0; g < 20 && (await H.page.evaluate(() => Day2.scene.f.cur && Day2.scene.f.cur.ph)) === 'after'; g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await step(4, 0.25); const wlook = [await H.page.evaluate(() => Day2.scene.f.ph), await G.page.evaluate(() => Day2.scene.f.ph)];
+  for (let g = 0; g < 30 && (await G.page.evaluate(() => Day2.scene.f.ph)) !== 'roofs'; g++) await step(2, 0.25);
+  await G.page.evaluate(() => { Player.x = 12.5; Player.z = 62; Player.y = 4.4; Player.vy = 0; }); await step(14, 0.25);
+  const wslide = [await H.page.evaluate(() => Unlocks.has('slide')), await G.page.evaluate(() => [Unlocks.has('slide'), Day2.scene.f.fell])];
+  assert(win.every((x) => x[0] === 'approach' && x[1] === 'walk') && gdown === 'down' && wtalk === "What's wrong with me? I don't know him." && wjob[0] && /SESSION/.test(wjob[1] || '') && wlook.every((x) => ['look', 'roofs'].includes(x)) && wslide[0] && wslide[1][0] && wslide[1][1], `the walk home together (${JSON.stringify(win)}): the man down on the guest's (${gdown}), his talk on hers (${wtalk}), the lead by her hold (${JSON.stringify(wjob)}), the look on both (${wlook}), the roof under her and the slide on both (${JSON.stringify(wslide)})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));
