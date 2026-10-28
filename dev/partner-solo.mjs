@@ -2,7 +2,8 @@
 // page, so the stepped harness can't host it): a solo campaign, the club's placeholder wave (stage 2); the partner must come by its own rule
 // (Settings → Partner), link inside the page, and fight: parry ('par' heard by the host), land hits on the host's enemies ('hit'); the
 // partner goes down and the host, beside it, revives it, the oath firing for the host on the way (its body parries the blows at the host);
-// the host goes down and the partner's oath fires for it. Its whole game's cost a frame on the page's thread (BotBrain.ms). With --shots,
+// the host goes down and the partner's oath fires for it. The oath is the campaign's only once the story arms it: unarmed first (a blow
+// past the body is not its), then armed as the story would (Oath.arm), saved with the campaign. Its whole game's cost a frame on the page's thread (BotBrain.ms). With --shots,
 // play-camera frames → dev/shots/partner_solo_<n>.png.
 import {open} from './headless.mjs';
 import path from 'node:path';
@@ -26,7 +27,11 @@ try {
   out.strikesAtPartner = await ev(() => Net.strikeKey); out.fight = { ...(await ev(() => ({ ...__c }))), partnerParries: await ev(() => Bot.frame.contentWindow.eval('Combat.stats.parries')) };
   // the partner goes down; the host stands beside its body: the blows at the host are the body's (the oath, on the host's machine); it's revived
   const W = (x) => ev((s) => Bot.frame.contentWindow.eval(s), x);
-  await W('Player.hp = 0; Player.die(); 1'); let down = false, up = false, oath0 = await ev(() => Oath.count);
+  // the campaign's oath waits for the story (HQ, 2026-10-26: armed at Chapter 3's drone scene): unarmed here, the club's, a blow past the body is not its
+  await W('Player.hp = 0; Player.die(); 1'); await sleep(1500);
+  out.unarmed = await ev(() => { const e = Enemies.list.find((q) => q.alive), n0 = Oath.count; if (!e || Partner.state !== 'dead' || Oath.armed) return 'not set up'; Player.hp = Math.max(Player.hp, 60); Player.x = Partner.x + 0.9; Player.z = Partner.z + 0.3; Player.y = Partner.y; const bx = Partner.x - Player.x, bz = Partner.z - Player.z; e.x = Partner.x + bx * 1.2; e.z = Partner.z + bz * 1.2; e.y = Player.y; Combat.strike({ src: e, kind: 'melee', weight: 'medium', dmg: 1, x: Player.x, y: Player.y + 1.2, z: Player.z, fx: e.x, fy: Player.y + 1.3, fz: e.z }); return Oath.count - n0; });
+  await ev(() => Oath.arm()); out.armedSaved = await ev(() => !!store.get(Campaign.SAVE, {}).oath); await sleep(800); out.partnerArmed = await ev(() => Bot.frame.contentWindow.eval('Oath.armed')); // (the host's for both: its state message) // (as the story would: from here on, saved with the campaign)
+  let down = false, up = false, oath0 = await ev(() => Oath.count);
   for (let i = 0; i < 20; i++) { await ev(() => { Player.hp = Math.max(Player.hp, 60); if (Partner.state === 'dead') { Player.x = Partner.x + 0.9; Player.z = Partner.z + 0.3; Player.y = Partner.y; Player.vx = Player.vy = Player.vz = 0; } });
     if (i >= 2 && i % 2 === 0) out.hostBlow = (out.hostBlow || 0) + (await ev(() => { // a blow at the host from beyond the partner's body: through its reach (a real enemy's, judged here)
       const e = Enemies.list.find((q) => q.alive); if (!e || Partner.state !== 'dead') return 0; const bx = Partner.x - Player.x, bz = Partner.z - Player.z;
@@ -39,10 +44,11 @@ try {
     // (an enemy beyond the host's body, going for the partner beside it: its blows pass the body)
     if (i >= 4 && i <= 10) await ev(() => { const e = Enemies.list.find((q) => q.alive); if (!e) return; const bx = Player.x - Partner.x, bz = Player.z - Partner.z, L = Math.hypot(bx, bz) || 1; e.x = Player.x + bx / L * 1.3; e.z = Player.z + bz / L * 1.3; e.y = Player.y; e.tgt = Partner; e.tgtT = 2; e.cooldown = 0; });
     if (i % 6 === 1) out['hdbg' + i] = await ev(() => [Player.state, Net.reviveT.toFixed(2), Partner.state, Math.hypot(Partner.x - Player.x, Partner.z - Player.z).toFixed(2)].join(' ')); if (await ev(() => Player.state !== 'dead')) break; }
-  out.hostRevivedBy = (await ev(() => Player.state !== 'dead')) ? 'the partner' : 'not within the run'; // (its brain's tuning: said, never failed) out.oathForPartner = (await W('Oath.count')) - po0;
+  out.hostRevivedBy = (await ev(() => Player.state !== 'dead')) ? 'the partner' : 'not within the run'; // (its brain's tuning: said, never failed)
+  out.oathForPartner = (await W('Oath.count')) - po0;
   out.partnerMs = +(await W('BotBrain.ms')).toFixed(2); out.fightAfter = await ev(() => ({ ...__c, foes: Enemies.list.filter((e) => e.alive).length, stage: Campaign.stage }));
   await ev(() => Partner.local.off()); await sleep(1500); out.offLeaves = await ev(() => !Net.connected && !Bot.frame);
-  out.parried = out.fight.partnerParries + out.blowsAtPartner.parried > 0; out.landedHits = out.fight.hit > 0; out.oathFired = out.oathForHost > 0; out.ok = out.parried && out.landedHits && out.partnerDown && out.partnerRevived && out.oathFired && out.offLeaves;
+  out.parried = out.fight.partnerParries + out.blowsAtPartner.parried > 0; out.landedHits = out.fight.hit > 0; out.oathFired = out.oathForHost > 0 && out.unarmed === 0 && out.armedSaved && out.partnerArmed; out.ok = out.parried && out.landedHits && out.partnerDown && out.partnerRevived && out.oathFired && out.offLeaves;
   out.errors = H.errs.filter((e) => !/favicon/.test(e)).slice(0, 5);
 } catch (e) { out.ok = false; out.threw = String(e && e.message || e).slice(0, 300); }
 finally { await H.close(); }

@@ -12,7 +12,8 @@
 // Co-op: the machine judging the blow (the host for its own hero, the guest for theirs) parries with the partner's body and tells that
 // partner ('oath'), whose screen raises their own lying body's arm. Solo: only the story's partner (Story.scene.mate, when the story lays it
 // down: mate.out); the arcade and the Playground, co-op only. A downed hero lies (on its back, or its side: ent.oathSide) while the oath is
-// on; off, the kneel as before. Settings → Combat → The oath; localhost first (DEV_HOST).
+// on; off, the kneel as before. In the campaign, only once the story has armed it (Oath.arm, below). Settings → Combat → The oath;
+// localhost first (DEV_HOST).
 'use strict';
 
 // (down fast, lying by 0.75 s and parrying from 0.6 of the way: standing beside a downed partner is also reviving them, 1.6 s, net.js, so the
@@ -24,6 +25,10 @@ const OATH_JOINTS = ['hip', 'neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', '
 const Oath = {
   bodies: new Map(), count: 0, pose: null, test: null, // (test: a body the gate's scenarios lay down without a link: dev/scenarios/oath-gate.js) // bodies: a lying body → { t, u, side, q, p, drop, W (its joints where they lie), arm }
   get on() { return DEV_HOST && !!Settings.get('oath'); },
+  // in the campaign it waits for the story (HQ, 2026-10-26): the story arms it at Chapter 3's drone scene ("The oath, working, once, for real"),
+  // so that beat is its first; armed, it is saved with the campaign (the host's for both). The arcade and the Playground: the setting alone
+  get armed() { return Game.mode !== 'campaign' || Campaign.explore || Campaign.oath; },
+  arm() { if (Net.guest_ || Game.mode !== 'campaign') return; Campaign.oath = true; Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); },
   // the body that keeps the oath for the hero this machine judges blows for (Player)
   body() {
     if (this.test) return this.test.out ? this.test : null;
@@ -37,7 +42,7 @@ const Oath = {
   },
   // Combat.strike asks first: true when the body took the blow
   take(s) {
-    if (!this.on || s.friendly || s.ground || s.hazard || Player.state === 'dead' || !Number.isFinite(s.fx)) return false;
+    if (!this.on || !this.armed || s.friendly || s.ground || s.hazard || Player.state === 'dead' || !Number.isFinite(s.fx)) return false;
     const B = this.body(), L = B && this.bodies.get(B); if (!L || L.u < OATH.READY) return false;
     if (Math.hypot(B.x - Player.x, B.z - Player.z) > OATH.REACH + 0.6) return false; // (the other within reach of the body: about where it lies, its arm's length)
     // the blow's path, from where it came to where it lands; the point on it nearest the lying shoulder must be within the arm and blade

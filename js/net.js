@@ -537,7 +537,7 @@ const Net = {
         if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; break; }
         this.applying = true; try { this.clearRemote(); Campaign.enter(m.save); } finally { this.applying = false; } CoopUI.close();
       } break;
-      case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.dialogue = m.line; Campaign.lineT = 1; Campaign.checkpoint = { ...Campaign.data() }; } break;
+      case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.dialogue = m.line; Campaign.lineT = 1; if (typeof m.oath === 'boolean') Campaign.oath = m.oath; Campaign.checkpoint = { ...Campaign.data() }; } break;
       case 'campaignUse': if (this.host_ && Game.mode === 'campaign' && Partner.here) {
         if (Campaign.place === 'club' && Campaign.stage === 0 && !Campaign.explore && Partner.state !== 'dead' && Math.hypot(Partner.x, Partner.z + 21) < 7 && Partner.y < 2) { Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.wave(2); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
         else if (Campaign.nearExit(Partner) && Campaign.nearExit() && (Campaign.explore || Campaign.place !== 'club' || Campaign.stage >= 4)) Campaign.travel();

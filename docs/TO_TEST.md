@@ -124,7 +124,7 @@ Localhost, co-op (the arcade or the Playground): let one of you go down and the 
 and, while the one standing is within its reach, every blow at them that passes the body is parried by it: its arm comes up from the ground,
 the blade across the blow, the same parry (its sound, flare, freeze and its own hero's dark), its eyes out; it takes nothing for it, and gives
 no Weight. Standing beside a downed partner is also reviving them (1.6 s), so this is the oath covering the one who stays to bring the other
-back. Nothing while you both stand. Settings → **The oath** (on). In the story, Chapter 3's fight can lay the partner down with it
+back. Nothing while you both stand. In the campaign it waits for the story: Chapter 3's drone scene arms it ("The oath, working, once, for real"), and from then on it is kept with the save; before that, a partner down in the club is only down. Settings → **The oath** (on). In the story, Chapter 3's fight can lay the partner down with it
 (`mate.out`): the scene is the story thread's. Does the body read as out cold and still keeping the oath? Too much, too little, too often?
 **Checked by script:** the body's parry at 0.7 m from four sides at three frames, on its back and on its side, Clyde's and Vee's
 (dev/refs/oath/2026-10-26_*); the pose (the elbow 151°, the arm 0.97 of its length, the wrist 15°, the blade on the blow's path, nothing
