@@ -635,7 +635,7 @@ const Sound = (() => {
     },
     // the club: on the song's placeholder clock (Club.songAt); its phase from the scene
     club(b, t, dt, S0) {
-      const C = typeof Club !== 'undefined' ? Club : null, S = S0 || (C && C.scene), ph = S ? S.phase : 'dance', s = S ? { n: Math.floor(S.t * 2), bar: Math.floor(S.t / 2) } : null; // (the song's clock: Club.songAt's placeholder, 120 bpm)
+      const C = typeof Club !== 'undefined' ? Club : null, S = S0 || (C && C.scene), ph = S ? S.phase : 'dance', s = S ? (C && C.songAt ? C.songAt(S.t) : { n: Math.floor(S.t * 2), bar: Math.floor(S.t / 2) }) : null; // (the song's clock: Club.songAt, the club's music's own beat when it plays, its placeholder else)
       const k = ph === 'horror' ? 0 : ph === 'wrong' ? Math.max(0.25, 1 - (S.wt || 0) / 8) : 1; // (the turn: it thins under the screams; after 00:17, gone)
       if (b.k !== k) { b.k = k; b.g.gain.setTargetAtTime(ph === 'horror' ? 0.0001 : 1, t, ph === 'horror' ? 0.6 : 0.45); for (const x of b.babble) { x.g.gain.setTargetAtTime(x.k0 * Math.max(0.0001, k), t, 1.2); x.lg.gain.setTargetAtTime(x.k0 * 0.55 * Math.max(0.0001, k), t, 1.2); } }
       if (ph === 'horror') { // near silence: drips and the dark's hum, in a bed of their own on the level
@@ -645,7 +645,8 @@ const Sound = (() => {
       }
       if (!s || s.n === b.lastN) return; b.lastN = s.n; // a beat
       const B = b.g; if (cchance(0.3 + 0.6 * k)) thump({ t, f: 58, d: 0.1, gain: 0.05 * k, dest: B, click: 0.05 }); // feet on the floor
-      if (s.n % 2 === 0) { const kick = ctx.createBiquadFilter(); kick.type = 'lowpass'; kick.frequency.value = 140; kick.connect(B); thump({ t, f: 50, d: 0.2, gain: 0.11 * k, dest: kick, click: 0 }); retire(kick); } // the bass felt through the bar
+      const music = typeof ClubMusic !== 'undefined' && ClubMusic.playing && ClubMusic.playing(); // (the club's music plays its own kick: ours would beat against it)
+      if (s.n % 2 === 0 && !music) { const kick = ctx.createBiquadFilter(); kick.type = 'lowpass'; kick.frequency.value = 140; kick.connect(B); thump({ t, f: 50, d: 0.2, gain: 0.11 * k, dest: kick, click: 0 }); retire(kick); } // the bass felt through the bar
       if (s.n % 16 === 0 && s.bar !== b.cheerBar && k > 0.6 && cchance(0.5)) { b.cheerBar = s.bar; for (let i = 0; i < 3 + Math.floor(crand(0, 3)); i++) clubScream({ k: 0.22, d: crand(0.3, 0.5), f: crand(480, 760), pan: crand(-0.8, 0.8) }); } // a cheer landing on a bar
     },
   };
