@@ -2602,7 +2602,8 @@ check('phase boss (FB-1076)', () => {
     for (let i = 0; i < 120; i++) { if (!tried && e.atk && !e.atk.done && e.atk.t >= BOSS_MOVE.grab.wind - 0.05) { tried = true; P.tryParry(); } __run(1 / 60); if (Boss.held) heldP = true; }
     if (heldP) bad.push('a parried grab still held'); e.alive = false;
     out.push(`phases ${seen.join(' → ')}, each with its sound; the tell before a move; the grab broken out of in ${held.toFixed(2)} s; parried, no hold`);
-    const run = (id) => { fresh(); Combat.debt = 0; Combat.streak = 0; Combat.tier = 0; Combat.chainUntil = -9; Combat.perkAt = -9; P.hp = P.maxHp = 1e6; const b = Enemies.spawn('brute', P.x, P.z + 6, { spawn: 'none', boss: true, bossId: id, elite: true, hpMult: 4 }); __reseed(23); const log = []; for (let i = 0; i < 24; i++) { __run(0.5); log.push([b.x, b.z, b.hp, b.state, P.hp].map((v) => typeof v === 'number' ? v.toFixed(3) : v).join()); } b.alive = false; return log.join(';'); };
+    // (each fight seeded before its spawn too: the brute's cooldown, seed and side are drawn there, from whatever the checks before it left)
+    const run = (id) => { fresh(); Combat.debt = 0; Combat.streak = 0; Combat.tier = 0; Combat.chainUntil = -9; Combat.perkAt = -9; P.hp = P.maxHp = 1e6; __reseed(23); const b = Enemies.spawn('brute', P.x, P.z + 6, { spawn: 'none', boss: true, bossId: id, elite: true, hpMult: 4 }); __reseed(23); const log = []; for (let i = 0; i < 24; i++) { __run(0.5); log.push([b.x, b.z, b.hp, b.state, P.hp].map((v) => typeof v === 'number' ? v.toFixed(3) : v).join()); } b.alive = false; return log.join(';'); };
     { const a = run('arcadeBrute').split(';'), b = run(undefined).split(';'), i = a.findIndex((x, k) => x !== b[k]); if (i >= 0) bad.push(`the arcade's brute fights differently on its row (step ${i}: ${a[i]} against ${b[i]})`); else out.push("the arcade's brute on its row: the same fight"); }
   } finally { Sound.say = sv; Boss.held = null; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };
@@ -2622,6 +2623,9 @@ check('cast (CS-191)', () => {
       const visible = []; f.group.traverse((o) => { if (o.isMesh && o.visible && !o.userData.castHidden && o !== f.shadow) visible.push(o); }); if (visible.length > 3) bad.push(`${visible.length} meshes drawn`);
       out.push(`Hal: one surface, ${f.verts} vertices, ${visible.length} meshes (the body, the eye, the servo)`); }
     const b = Enemies.spawn('brute', P.x + 2, P.z + 4, { spawn: 'none' }); if (b.fig instanceof CastFigure) bad.push('the plain brute became the cast\'s');
+    // the story's people (the priest, Old Tobias, Noor, Rafe): each built, one surface, under the same guard, standing on the ground
+    for (const w of Object.keys(CAST_PEOPLE)) { const q = Cast.person(w, P.x + 4, P.z + 4, Math.PI); q.draw(); if (!q.fig.body || !(q.fig.verts < 6000)) bad.push(`${w}: ${q.fig.verts} vertices`); const foot = Math.min(q.J.ftL.y, q.J.ftR.y); if (Math.abs(foot - q.y) > 0.05) bad.push(`${w}'s feet ${foot.toFixed(2)} off the ground`); q.fig.setVisible(false); q.fig.dispose(); }
+    out.push(`the people: ${Object.keys(CAST_PEOPLE).join(', ')}, each one surface`);
     Variant.set('cast', 'A'); const o = Enemies.spawn('brute', P.x - 2, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); if (o.fig instanceof CastFigure) bad.push('with the option off, Hal still the cast\'s'); else out.push('off: the mannequin');
   } finally { Variant.set('cast', v0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };

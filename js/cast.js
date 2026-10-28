@@ -105,15 +105,17 @@ function castPlace(T, X, G, k, p, out) { const L = X.L[k] / T.len[k]; _rv.copy(p
 // the body and a shell over it into the shape: o.col(part, v) → colour; o.shell: { off, keep(v) → bool, open(v) → bool, col } (a garment
 // lofted the same distance outside the body all over, the way the heroes' clothes are)
 function castFromTemplate(S, X, T, o) {
+  { const gT = (o.girth && o.girth.torso) || [1, 1]; X.tw = T.b.r.torsoW * X.s * gT[0]; X.td = T.b.r.torsoD * X.s * gT[0]; } // (the body's own width and depth at the hips: the garments' measure)
   const B = T.B, G = castGirth(T, X, o.girth), n = B.n, P0 = B.p0, N0 = B.n0, par = T.par, ids = new Array(n), C = new THREE.Color(), p = new THREE.Vector3(), q = new THREE.Vector3();
   const wOf = (v) => T.W[v].map(([bn, w]) => [X.i[bn], w]);
   const hid = (v) => !!o.hide && o.hide(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3]), id = (v) => { if (ids[v] === undefined) { p.set(P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]); castPlace(T, X, G, T.main[v], p, q); C.set(o.col(par[v * 4], par[v * 4 + 1], v)); ids[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); (S.body || (S.body = new Set())).add(ids[v]); } return ids[v]; };
-  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (hid(a) && hid(c) && hid(d)) continue; S.ix.push(id(a), id(c), id(d)); } // (the body under a garment, hidden all round, isn't drawn: the budget)
-  const sh = o.shell; if (!sh) return;
+  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (hid(a) && hid(c) && hid(d)) continue; S.ix.push(id(a), id(c), id(d)); }
+  if (!X.anat) { X.anat = []; for (let v = 0; v < n; v++) { p.set(P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]); castPlace(T, X, G, T.main[v], p, q); X.anat.push([T.main[v], q.x, q.y, q.z]); } } // (the body where it lies, drawn or under a garment: the gate's anatomy) // (the body under a garment, hidden all round, isn't drawn: the budget)
+  for (const sh of [].concat(o.shell || [], o.shells || [])) {
   const sid = new Array(n).fill(-1); C.set(sh.col);
-  for (let v = 0; v < n; v++) { if (!sh.keep(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3])) continue; const off = typeof sh.off === 'function' ? sh.off(par[v * 4]) : sh.off; p.set(P0[v * 3] + N0[v * 3] * off, P0[v * 3 + 1] + N0[v * 3 + 1] * off, P0[v * 3 + 2] + N0[v * 3 + 2] * off); castPlace(T, X, G, T.main[v], p, q); sid[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); }
-  const gap = (v) => sh.open(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3]);
-  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (sid[a] < 0 || sid[c] < 0 || sid[d] < 0 || gap(a) || gap(c) || gap(d)) continue; S.ix.push(sid[a], sid[c], sid[d]); }
+  for (let v = 0; v < n; v++) { if (!sh.keep(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3])) continue; const off = typeof sh.off === 'function' ? sh.off(par[v * 4], par[v * 4 + 1]) : sh.off; p.set(P0[v * 3] + N0[v * 3] * off, P0[v * 3 + 1] + N0[v * 3 + 1] * off, P0[v * 3 + 2] + N0[v * 3 + 2] * off); castPlace(T, X, G, T.main[v], p, q); sid[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); }
+  const gap = (v) => !!sh.open && sh.open(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3]);
+  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (sid[a] < 0 || sid[c] < 0 || sid[d] < 0 || gap(a) || gap(c) || gap(d)) continue; S.ix.push(sid[a], sid[c], sid[d]); } } // (each garment its own shell: a jacket, trousers, a robe)
 }
 // the head: the approved sheet heads' envelope (dress.js headField, marched as sheetHead marches it, on a coarser grid), its sections the
 // person's (Hal: Clyde's, the jaw broader), sized to the heroes' ratio (7.5 heads tall, HQ: "the heroes' head family ... with plainer
@@ -124,14 +126,38 @@ function castSheetHead(S, X, H, col) {
   for (let i = 0; i < P.count; i++) { d.set(P.getX(i), P.getY(i), P.getZ(i)).normalize(); headPoint(H, d.x, d.y, d.z, Q); _cX.set(-Q[0] * L, HL + Q[1] * L, Q[2] * L).applyMatrix4(X.B.head); S.vert(_cX.x, _cX.y, _cX.z, null, [[X.i.head, 1]], C, 0); }
   const ix = g.index.array; for (let t = 0; t < ix.length; t++) S.ix.push(base + ix[t]); X.headL = L; return L;
 }
-// the hands: the heroes' own hand (dress.js openHandGeometry, as Vee's open hand), closed into a fist, the hand 0.108 of the height (HQ);
-// its frame in the forearm's (y along it from the wrist, the thumb forward, the palm toward the body; the left mirrored)
-function castFists(S, X, col, curl = 1) {
-  HAND_SHAPES.make(); const g = curl === 1 ? (HAND_SHAPES.fistG || (HAND_SHAPES.fistG = openHandGeometry(1))) : openHandGeometry(curl), P = g.attributes.position, ix = g.index.array, k = 0.108 * castHeight(X) / 0.21, C = new THREE.Color(col);
-  for (const sd of ['R', 'L']) { const bn = 'fa' + sd, L = X.L[bn], m = sd === 'R' ? 1 : -1, base = S.p.length / 3;
-    for (let i = 0; i < P.count; i++) { const hx = P.getX(i) * k, hy = P.getY(i) * k, hz = P.getZ(i) * k; _cX.set(-hz * m, L + hy, hx).applyMatrix4(X.B[bn]); S.vert(_cX.x, _cX.y, _cX.z, null, [[X.i[bn], 1]], C, 0); }
-    for (let t = 0; t < ix.length; t += 3) sd === 'R' ? S.ix.push(base + ix[t], base + ix[t + 1], base + ix[t + 2]) : S.ix.push(base + ix[t], base + ix[t + 2], base + ix[t + 1]); }
+// the hands. 'fist': the cast's own (HQ, 2026-10-28: "A tight fist ... a new hand shape for the cast, closed, the knuckles forward. The
+// heroes' approved hands stay as they are"): one rounded block from the wrist to the knuckles, the fingers rolled under it into the palm,
+// the knuckles its far edge, the thumb a ridge across the front; a number: the heroes' own hand (dress.js openHandGeometry) at that curl (0
+// relaxed). The hand 0.108 of the height (HQ); its frame in the forearm's (y along it from the wrist, the thumb forward, the palm toward
+// the body; the left mirrored)
+function castHands(S, X, col, shape = 'fist') {
+  const k = 0.108 * castHeight(X) / 0.21, C = new THREE.Color(col);
+  for (const sd of ['R', 'L']) { const bn = 'fa' + sd, L = X.L[bn], m = sd === 'R' ? 1 : -1, w = [[X.i[bn], 1]];
+    if (shape === 'fist') { // rows along the hand [y, half across, half thick, toward the palm] in hand metres; the bone frame's x is the palm's way, z the thumb's
+      const rows = [[-0.01, 0.028, 0.022, 0], [0.02, 0.04, 0.027, 0.004], [0.05, 0.046, 0.036, 0.012], [0.075, 0.047, 0.041, 0.016], [0.092, 0.044, 0.039, 0.015], [0.103, 0.036, 0.032, 0.012], [0.109, 0.02, 0.018, 0.01]];
+      S.loft(X.B[bn], rows.map(([y, ac, th, pz]) => [L + y * k, th * k, ac * k, { dx: -pz * k * m }]), { col, n: 18, pow: 3, weight: () => w });
+      S.loft(X.B[bn], [[L + 0.035 * k, 0.012 * k, 0.012 * k, { dx: -0.034 * k * m, dz: 0.02 * k }], [L + 0.07 * k, 0.012 * k, 0.014 * k, { dx: -0.044 * k * m, dz: 0.012 * k }], [L + 0.085 * k, 0.008 * k, 0.01 * k, { dx: -0.046 * k * m, dz: 0.004 * k }]], { col, n: 10, pow: 2, weight: () => w }); // (the thumb over the folded fingers)
+      continue; }
+    const g = openHandGeometry(shape), P = g.attributes.position, ix = g.index.array, base = S.p.length / 3;
+    for (let i = 0; i < P.count; i++) { const hx = P.getX(i) * k, hy = P.getY(i) * k, hz = P.getZ(i) * k; _cX.set(-hz * m, L + hy, hx).applyMatrix4(X.B[bn]); S.vert(_cX.x, _cX.y, _cX.z, null, w, C, 0); }
+    for (let t = 0; t < ix.length; t += 3) sd === 'R' ? S.ix.push(base + ix[t], base + ix[t + 1], base + ix[t + 2]) : S.ix.push(base + ix[t], base + ix[t + 2], base + ix[t + 1]);
+    g.dispose(); }
 }
+// a strap round the body, across the chest from one shoulder to the other hip (side: the shoulder it's over, 1 the right), a flat band on
+// the torso's surface outside the garments (out)
+function castStrap(S, X, side, col, out = 0.05, w = 0.05) {
+  const s = X.s, tw = X.tw * 1.05, td = X.td * 1.1, TL = X.L.torso, n = 40, base = S.p.length / 3, C = new THREE.Color(col), sgn = X.w.right ? side : -side;
+  for (let i = 0; i < n; i++) { const th = i / n * TAU, x = Math.sin(th) * (tw + out * s), z = Math.cos(th) * (td + out * s), y = TL * 0.55 + Math.sin(th) * sgn * TL * 0.42;
+    for (const dy of [-w * s / 2, w * s / 2]) { _cX.set(x, y + dy, z).applyMatrix4(X.B.torso); S.vert(_cX.x, _cX.y, _cX.z, null, [[X.i.torso, 1]], C, 0); } }
+  for (let i = 0; i < n; i++) { const a = base + i * 2, b = base + ((i + 1) % n) * 2; S.ix.push(a, b, a + 1, b, b + 1, a + 1); }
+}
+// a bag at the hip (side 1 the right), a rounded box, its strap over the other shoulder
+function castBag(S, X, side, col, size = [0.06, 0.14, 0.1]) { const s = X.s, tw = X.tw, TL = X.L.torso, sx = (X.w.right ? side : -side) * (tw + size[0] * s);
+  S.loft(X.B.torso, [[-0.12 * TL, size[0] * s * 0.7, size[2] * s * 0.9, { dx: sx }], [-0.05 * TL, size[0] * s, size[2] * s, { dx: sx }], [0.2 * TL, size[0] * s, size[2] * s, { dx: sx }], [0.26 * TL, size[0] * s * 0.6, size[2] * s * 0.7, { dx: sx }]], { col, n: 16, pow: 4, weight: () => [[X.i.torso, 1]] }); return sx; }
+// a cap on the head (Tobias's: a flat cap, its peak forward)
+function castCap(S, X, col) { const L = X.headL, HL = X.L.head;
+  S.loft(X.B.head, [[HL + 0.42 * L, 0.98 * L, 1.0 * L, { dz: 0.02 * L }], [HL + 0.62 * L, 1.02 * L, 1.18 * L, { dz: 0.18 * L }], [HL + 0.78 * L, 0.92 * L, 1.06 * L, { dz: 0.1 * L }], [HL + 0.92 * L, 0.5 * L, 0.6 * L, { dz: 0.04 * L }]], { col, n: 24, pow: 2, weight: () => [[X.i.head, 1]] }); }
 // the feet: the heroes' own (dress.js sockFootGeometry, his at 1.12), scaled by the person's height against Clyde's, every third row and every
 // second column of its grid (the budget), the ankle on the ground at the shin's end, up along the shin
 function castFeet(S, X, col) {
@@ -152,7 +178,33 @@ function castBand(S, X, bone, at, w, col = CAST_INK.band, em = 0.35, out = 0) { 
 // the cast's heads: the approved sheet heads' sections, reshaped per person (dress.js HEAD_SHEET: [height, half-width, face, back])
 const CAST_HEADS = {
   hal: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 1.12 : 1.04), f, b]) }, // (Clyde's, the jaw broader)
+  priest: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 0.94 : 0.98), f, b * 1.02]) }, // (a longer, narrower jaw)
+  tobias: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 1.06 : 1.02), f * (y < -0.5 ? 0.97 : 1), b]) },
+  noor: { c0: HEAD_SHEET.vee.c0, c1: HEAD_SHEET.vee.c1, sections: HEAD_SHEET.vee.sections },
+  rafe: { c0: HEAD_SHEET.clyde.c0, c1: HEAD_SHEET.clyde.c1, sections: HEAD_SHEET.clyde.sections.map(([y, w, f, b]) => [y, w * (y < -0.3 ? 0.98 : 1), f, b]) },
 };
+// the garments as shells over a template's body (its parts: 0 the torso, 1 the neck, 2-3 the arms, 4-5 the legs, 6 the hips' bridges,
+// 7 the shoulders'; v how far along: the torso's from the hip, a limb's from its root), each the body's own surface pushed out along its
+// normals, and what each hides of the body under it (only what it covers all round)
+const front = (x, z) => Math.abs(Math.atan2(x, z));
+const CAST_WEAR = {
+  // a jacket from the collar to the hips and the sleeves (open: its front open below the chest)
+  // (clothes hang: the hem stands off the hips, the cuff off the wrist; the trousers fall nearly straight from the thigh, looser to the ankle)
+  jacket: (col, { open = false, top = -0.02, sleeve = 0.93 } = {}) => ({ off: (part, v) => part === 2 || part === 3 ? 0.012 + 0.018 * sstep(0.7, sleeve, v) : 0.03 + 0.03 * (1 - sstep(top, top + 0.18, v)), col, keep: (part, v) => (part === 0 && v > top) || part === 7 || ((part === 2 || part === 3) && v < sleeve), open: open ? (part, v, x, z) => part === 0 && v < 0.78 && front(x, z) < 0.3 : null }),
+  jacketHides: (open = false, top = -0.02) => (part, v, x, z) => (part === 0 && v > top + 0.07 && v < 0.9 && !(open && v < 0.8 && front(x, z) < 0.45)) || part === 7 || ((part === 2 || part === 3) && v > 0.04 && v < 0.88),
+  // trousers (HQ, 2026-10-28: "Trousers as a loose shell over the legs ... The heroes read as "shadows in the shapes of their clothes""): the
+  // hips from the waist and the legs to the ankle, loose
+  trousers: (col, off = 0.024) => ({ off: (part, v) => part === 4 || part === 5 ? off + 0.045 * sstep(0.45, 0.9, v) : off, col, keep: (part, v) => ((part === 4 || part === 5) && v < 0.9) || part === 6 || (part === 0 && v < 0.08) }),
+  trousersHide: (part, v) => ((part === 4 || part === 5) && v > 0.03 && v < 0.84) || part === 6 || (part === 0 && v < 0.03),
+};
+const anyOf = (...fs) => (...a) => fs.some((f) => f && f(...a));
+// a skirt from inside a garment's hem down (a coat's to mid-thigh, a robe's to the ankle), round and flaring; open at the front or closed;
+// its lower rows swing with the thighs by side (k)
+function castSkirt(S, X, col, { to, flare = 1.12, open = null, k = 1.1, from = 0.16 } = {}) {
+  const s = X.s, tw = X.tw, td = X.td, TL = X.L.torso, H = -to, o = 0.035 * s, I = X.i, W = X.w;
+  S.loft(X.B.torso, [[from * TL, tw * 0.92 + o * 0.5, td * 0.94 + o * 0.5], [0.0, tw + o, td * 1.03 + o], [H * 0.5, tw * lerp(1, flare, 0.5) + o, td * lerp(1.03, flare * 1.04, 0.5) + o], [H, tw * flare + o, td * flare * 1.04 + o]],
+    { col, n: 36, pow: 2, open, cap: [false, false], weight: (x, y) => y < 0 ? [[I.torso, 1], [x > 0 === W.right ? I.thR : I.thL, clamp01(y / H) * k]] : [[I.torso, 1]] });
+}
 const CAST = {
   // Hal (Storyboard: "a security officer at the reactor, a regular at the garage"; "a big figure ... his wrist servo"): Clyde's body, broader
   // and heavier (BUILD.hal), at 1.45; HQ, 2026-10-28: "Hal's security jacket ... shoulders to mid-thigh, open at the front, a collar", "the
@@ -162,21 +214,62 @@ const CAST = {
   hal(S, X) {
     const T = castTemplate('clyde'), s = X.s, I = X.i, W = X.w, TL = X.L.torso;
     const girth = { torso: [1.35, 1.35], head: [1.35, 1.3], ua: [1.25, 1.12], fa: [1.1, 1.0], th: [1.25, 1.12], sh: [1.1, 1.0] }; // (HQ's numbers: heavy in the trunk, the neck, the upper arms and thighs; the wrists, hands and ankles near the hero's)
-    castFromTemplate(S, X, T, { girth, col: (part, v) => part >= 4 && part <= 5 ? CAST_INK.trousers : part === 6 ? CAST_INK.trousers : part === 1 ? CAST_INK.skin : CAST_INK.shirt,
-      hide: (part, v, x, z) => ((part === 0 && v > 0.05 && v < 0.9 && !(v < 0.8 && Math.abs(Math.atan2(x, z)) < 0.45)) || part === 7 || ((part === 2 || part === 3) && v > 0.04 && v < 0.88)), // (under the jacket: the shirt shows only in its open front)
-      shell: { off: (part) => part === 2 || part === 3 ? 0.012 : 0.03, col: CAST_INK.jacket, keep: (part, v) => (part === 0 && v > -0.02) || part === 7 || ((part === 2 || part === 3) && v < 0.93), open: (part, v, x, z) => part === 0 && v < 0.78 && Math.abs(Math.atan2(x, z)) < 0.3 } });
-    castSheetHead(S, X, CAST_HEADS.hal, CAST_INK.skin); castFists(S, X, CAST_INK.skin); castFeet(S, X, CAST_INK.boots);
-    // the skirt, from the hips to mid-thigh, round and flaring, open at the front
-    const tw = X.b.r.torsoW * s, td = X.b.r.torsoD * s, H = -0.55 * X.L.thR, o = 0.035 * s;
-    S.loft(X.B.torso, [[0.16 * TL, tw * 0.92 + o * 0.5, td * 0.94 + o * 0.5], [0.0, tw * 1.0 + o, td * 1.03 + o], [H * 0.5, tw * 1.06 + o, td * 1.1 + o], [H, tw * 1.12 + o, td * 1.17 + o]], // (it starts inside the jacket's shell, so the two are one coat)
-      { col: CAST_INK.jacket, n: 36, pow: 2, open: [-0.3, 0.3], weight: (x, y) => y < 0 ? [[I.torso, 1], [x > 0 === W.right ? I.thR : I.thL, clamp01(y / H) * 1.1]] : [[I.torso, 1]] });
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? CAST_INK.trousers : CAST_INK.shirt,
+      hide: anyOf(CAST_WEAR.jacketHides(true), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket(CAST_INK.jacket, { open: true }), CAST_WEAR.trousers(CAST_INK.trousers, 0.03)] }); // (his cargo trousers loose: 3 cm)
+    castSheetHead(S, X, CAST_HEADS.hal, CAST_INK.skin); castHands(S, X, CAST_INK.skin, 'fist'); castFeet(S, X, CAST_INK.boots);
+    castSkirt(S, X, CAST_INK.jacket, { to: 0.55 * X.L.thR, flare: 1.12, open: [-0.3, 0.3] }); // (the jacket's skirt to mid-thigh, open at the front)
     // the soft collar, rolled round the neck's root, open at the throat; it lies on the shoulders over the jacket's opening and rolls up to the neck (no ledge)
     const rn = X.b.r.neck * s; S.loft(X.B.torso, [[TL * 0.84, rn * 3.3, rn * 2.7, { dz: -0.01 * s }], [TL * 0.93, rn * 3.0, rn * 2.6, { dz: -0.015 * s }], [TL * 1.0, rn * 2.45, rn * 2.15, { dz: -0.02 * s }], [TL * 1.04, rn * 1.95, rn * 1.75, { dz: -0.02 * s }]], { col: CAST_INK.jacket, n: 32, pow: 2, open: [-0.55, 0.55], weight: () => [[I.torso, 1]] });
     castBand(S, X, 'uaL', 0.5, 0.05 * s, CAST_INK.band, 0.35, 0.03 * s);
   },
+  // the priest (Storyboard: "The priest is a bald man in plain church robes"): Clyde's body, slighter; a robe, closed, from the collar to the
+  // ankle, its sleeves wide; the head bare; the hands relaxed and clasped before him. Nothing more (the canon's twist is never shown)
+  priest(S, X) {
+    const T = castTemplate('clyde'), robe = '#19181f';
+    castFromTemplate(S, X, T, { col: () => robe, hide: anyOf(CAST_WEAR.jacketHides(false), (part, v) => ((part === 4 || part === 5) && v > 0.02 && v < 0.84) || part === 6 || (part === 0 && v < 0.05)),
+      shells: [{ off: (part) => part === 2 || part === 3 ? 0.03 : 0.035, col: robe, keep: (part, v) => (part === 0 && v > -0.02) || part === 7 || ((part === 2 || part === 3) && v < 0.9) }] });
+    castSkirt(S, X, robe, { to: (X.L.thR + X.L.shR) * 0.92, flare: 1.38, k: 0.45 });
+    castSheetHead(S, X, CAST_HEADS.priest, CAST_INK.skin); castHands(S, X, CAST_INK.skin, 0); castFeet(S, X, CAST_INK.boots);
+  },
+  // Old Tobias (Storyboard: "a retired dock worker with a cheap implant"): Clyde's body, shorter, thick through the middle; a work jacket,
+  // zipped, to the hips; trousers; a flat cap; the hands loose; the stoop is his stance
+  tobias(S, X) {
+    const T = castTemplate('clyde'), girth = { torso: [1.12, 1.12], head: [1.05, 1.05], ua: [1.02, 0.98], fa: [1, 0.98], th: [1.02, 1], sh: [1, 0.98] };
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? '#16151a' : CAST_INK.shirt,
+      hide: anyOf(CAST_WEAR.jacketHides(false), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket('#1e1c1a'), CAST_WEAR.trousers('#16151a')] });
+    castSheetHead(S, X, CAST_HEADS.tobias, CAST_INK.skin); castCap(S, X, '#1b1a1c'); castHands(S, X, CAST_INK.skin, 0.3); castFeet(S, X, CAST_INK.boots);
+  },
+  // Noor (Storyboard: "a courier who bought two delivery drones from them"): Vee's body; a cropped jacket to the waist, leggings (the body
+  // itself, dark), the courier's bag at the hip on its strap across her, a helmet clipped to it with a small visor's light
+  noor(S, X) {
+    const T = castTemplate('vee');
+    castFromTemplate(S, X, T, { col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? '#121116' : CAST_INK.shirt,
+      hide: CAST_WEAR.jacketHides(false, 0.42), shells: [CAST_WEAR.jacket('#1c1e24', { top: 0.42 })] });
+    castSheetHead(S, X, CAST_HEADS.noor, CAST_INK.skin); castHands(S, X, CAST_INK.skin, 0); castFeet(S, X, CAST_INK.boots);
+    const bx = castBag(S, X, -1, '#16151b', [0.05, 0.13, 0.11]); castStrap(S, X, 1, '#141318', 0.035, 0.04);
+    const TL = X.L.torso, s = X.s, hr = 0.11 * s; S.loft(X.B.torso, [[-0.3 * TL, hr * 0.3, hr * 0.3, { dx: bx, dz: -0.1 * s }], [-0.24 * TL, hr * 0.85, hr * 0.9, { dx: bx, dz: -0.1 * s }], [-0.13 * TL, hr, hr, { dx: bx, dz: -0.1 * s }], [-0.04 * TL, hr * 0.9, hr * 0.92, { dx: bx, dz: -0.1 * s, col: '#7fd8ff', em: 0.45 }], [0.0, hr * 0.5, hr * 0.5, { dx: bx, dz: -0.1 * s }]], { col: '#1a1a20', n: 18, pow: 2, weight: () => [[X.i.torso, 1]] }); // (the helmet hung at the bag's back, its visor's edge lit)
+  },
+  // Rafe (Storyboard: "a bag over his shoulder"; a technician at the implant maker's Pluto depot, HQ 2026-10-28): Clyde's body; the depot's
+  // jacket, zipped, to the hips, its small badge lit on the chest; trousers; the satchel at his hip on its strap across him
+  rafe(S, X) {
+    const T = castTemplate('clyde');
+    castFromTemplate(S, X, T, { col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? CAST_INK.trousers : CAST_INK.shirt,
+      hide: anyOf(CAST_WEAR.jacketHides(false), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket('#1b1f26'), CAST_WEAR.trousers(CAST_INK.trousers)] });
+    castSheetHead(S, X, CAST_HEADS.rafe, CAST_INK.skin); castHands(S, X, CAST_INK.skin, 0.1); castFeet(S, X, CAST_INK.boots);
+    castBag(S, X, 1, '#1a1814', [0.06, 0.15, 0.13]); castStrap(S, X, -1, '#15130f', 0.04, 0.045);
+    const TL = X.L.torso, s = X.s, bx = (X.w.right ? -1 : 1) * X.tw * 0.45; S.loft(X.B.torso, [[0.66 * TL, 0.02 * s, 0.03 * s, { dx: bx, dz: X.td + 0.035 * s }], [0.71 * TL, 0.02 * s, 0.03 * s, { dx: bx, dz: X.td + 0.035 * s }]], { col: '#7fe0d0', em: 0.5, n: 10, pow: 3, weight: () => [[X.i.torso, 1]] }); // (the depot's badge, small)
+  },
 };
 // the people's builds: a hero's rig, rescaled (Hal: Clyde's, broader and heavier: the shoulders, the girth, a little more torso)
 BUILD.hal = { ...BUILD.clyde, torso: BUILD.clyde.torso * 1.06, sw: BUILD.clyde.sw * 1.28, r: { ...BUILD.clyde.r, torsoW: BUILD.clyde.r.torsoW * 1.3, torsoD: BUILD.clyde.r.torsoD * 1.4, ua: BUILD.clyde.r.ua * 1.35, fa: BUILD.clyde.r.fa * 1.3, th: BUILD.clyde.r.th * 1.3, sh: BUILD.clyde.r.sh * 1.22, neck: BUILD.clyde.r.neck * 1.3 } };
+BUILD.priest = { ...BUILD.clyde, r: Object.fromEntries(Object.entries(BUILD.clyde.r).map(([k, v]) => [k, v * 0.92])) };
+BUILD.tobias = { ...BUILD.clyde, torso: BUILD.clyde.torso * 0.96, r: Object.fromEntries(Object.entries(BUILD.clyde.r).map(([k, v]) => [k, v * 1.04])) };
+BUILD.noor = { ...BUILD.vee }; BUILD.rafe = { ...BUILD.clyde };
+// the people of the story: their build, scale, stance and eyes (the story's scenes make them: Cast.person)
+A.CAST_REST = PD({ rR: 0.26, aR: 78, yR: -0.55, rL: 0.26, aL: -78, yL: -0.55, grip: 0, fRx: 0.11, fLx: -0.11, fRz: 0.01, fLz: -0.01 });
+A.CAST_CLASP = PD({ rR: 0.2, aR: 22, yR: -0.45, rL: 0.2, aL: -22, yL: -0.45, grip: 0, fRx: 0.1, fLx: -0.1 });
+A.CAST_STOOP = PD({ lean: 16, hdP: -14, hy: -0.03, rR: 0.27, aR: 70, yR: -0.5, rL: 0.27, aL: -70, yL: -0.5, grip: 0, fRx: 0.12, fLx: -0.12, fRz: 0.03, fLz: -0.03 });
+const CAST_PEOPLE = { priest: { build: 'priest', scale: 1, stance: 'CAST_CLASP' }, tobias: { build: 'tobias', scale: 0.94, stance: 'CAST_STOOP' }, noor: { build: 'noor', scale: 1, stance: 'CAST_REST' }, rafe: { build: 'rafe', scale: 1, stance: 'CAST_REST' } };
 // a brawler's guard (HQ: "fists loose and low, or up in a guard. Not the brute's club grip"): the fists up before the chin, the lead foot forward
 A.HAL_STANCE = PD({ hy: -0.06, lean: 8, hdP: 4, rR: 0.3, aR: 20, yR: -0.1, rL: 0.32, aL: -16, yL: -0.06, grip: 0, bP: 0, bY: 0, fRx: 0.17, fRz: -0.1, fLx: -0.17, fLz: 0.16 });
 
@@ -196,8 +289,8 @@ class CastFigure extends Figure {
     // each limb's sections in the person's bind, for the gate (HQ: "each joint's section narrower than the segment above and below it, as
     // on Clyde"): the mean distance of its own vertices from the bone's axis, in eight bins along it
     { const inv = {}, sec = {}; for (const k of CAST_BONES) { inv[k] = X.B[k].clone().invert(); sec[k] = Array.from({ length: 8 }, () => [0, 0]); } const v = new THREE.Vector3();
-      for (let q = 0; q < S.p.length / 3; q++) { let bi = 0, bw = -1; for (let e = 0; e < 4; e++) if (S.sw[q * 4 + e] > bw) { bw = S.sw[q * 4 + e]; bi = S.si[q * 4 + e]; } const k = CAST_BONES[bi]; if (S.e[q] > 0 || !(S.body && S.body.has(q))) continue;
-        v.set(S.p[q * 3], S.p[q * 3 + 1], S.p[q * 3 + 2]).applyMatrix4(inv[k]); const t = v.y / X.L[k]; if (t < 0 || t >= 1) continue; const b8 = sec[k][Math.floor(t * 8)]; b8[0] += Math.hypot(v.x, v.z); b8[1]++; }
+      for (const [k, x, y, z] of X.anat || []) {
+        v.set(x, y, z).applyMatrix4(inv[k]); const t = v.y / X.L[k]; if (t < 0 || t >= 1) continue; const b8 = sec[k][Math.floor(t * 8)]; b8[0] += Math.hypot(v.x, v.z); b8[1]++; }
       this.sections = Object.fromEntries(Object.entries(sec).map(([k, a]) => [k, a.map(([sum, n]) => n ? +(sum / n).toFixed(3) : 0)])); this.height = castHeight(X); }
     const bones = CAST_BONES.map(() => new THREE.Bone()), inv = CAST_BONES.map((k) => X.B[k].clone().invert());
     const mesh = new THREE.SkinnedMesh(S.geometry(), this.castMat); mesh.frustumCulled = false; mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
@@ -215,6 +308,10 @@ class CastFigure extends Figure {
   setHeadVisible(v) { super.setHeadVisible(v); this.head.visible = false; if (this.neckM) this.neckM.visible = false; }
 }
 const Cast = {
+  // a person of the story as an actor: { build, scale, x, y, z, yaw, stancePose, anim, J, fig } (a scene poses it: solveRig, fig.update)
+  person(who, x = 0, z = 0, yaw = 0, opts = {}) { const P = CAST_PEOPLE[who], b = BUILD[P.build], pose = A[P.stance];
+    const e = { who, build: b, scale: P.scale, x, y: World.groundAt(x, z), z, yaw, vx: 0, vz: 0, time: 0, stancePose: pose, anim: { pose: copyPose(pose) }, J: newJoints() };
+    e.fig = new CastFigure(b, { cast: who, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); e.draw = () => { solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; },
   // which figure an enemy of this config wears: the cast's when the option is on and it has a person (cfg.cast), else today's
   kind(cfg) { return Variant.is('cast', 'B') && cfg.cast && CAST[cfg.cast] ? cfg.cast : null; },
   figure(build, opts, cfg) { const k = this.kind(cfg); return k ? new CastFigure(build, { ...opts, cast: k }) : new Figure(build, opts); },

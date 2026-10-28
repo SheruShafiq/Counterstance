@@ -14,8 +14,8 @@ try {
   await H.page.waitForFunction(() => Game.mode === 'playground' && Game.state === 'play', null, { timeout: 60000 }); // (the page's own route first, or it lands on top of the campaign)
   await ev(() => { window.__c = { par: 0, hit: 0 }; const r = Net.recv.bind(Net); Net.recv = function (m) { if (m && m.t === 'par') __c.par++; if (m && m.t === 'hit') __c.hit++; return r(m); };
     Settings.set('partner', true); Settings.set('oath', true); Player.setHero('vee', true); Campaign.start({ v: 1, place: 'club', stage: 2, clock: 87420, explore: false, serial: 1 }); });
-  let t = 0; while (t < 90 && !(await ev(() => Net.connected && !!Net.local && Partner.here))) { await sleep(1000); t++; }
-  out.linkedIn = t; if (t >= 90) throw new Error('the partner never came');
+  let t = 0; while (t < 150 && !(await ev(() => Net.connected && !!Net.local && Partner.here))) { await sleep(1000); t++; }
+  out.linkedIn = t; if (t >= 150) throw new Error('the partner never came'); // (a loaded machine boots the partner's game in 40 to 90 s: it timed out at 90 twice in full runs, 2026-10-28; the check allows 240)
   out.partnerHero = await ev(() => Partner.hero);
   const keep = () => ev(() => { Player.hp = Math.max(Player.hp, 60); }); // (the host holds out: no hands on it)
   // the fight; for its second half the enemies are turned on the partner (blows at it, judged on its machine: its parries)
@@ -53,4 +53,4 @@ try {
 } catch (e) { out.ok = false; out.threw = String(e && e.message || e).slice(0, 300); }
 finally { await H.close(); }
 out.errors = [out.errors || [], []]; console.log(JSON.stringify(out));
-if (!out.ok) process.exitCode = 1;
+if (!out.ok) { console.error('Error: partner-solo failed: ' + (out.threw || Object.keys(out).filter((k) => out[k] === false).join(', '))); process.exitCode = 1; }
