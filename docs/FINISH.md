@@ -19,6 +19,8 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 | This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/hook.js; the grapple's branch in js/movement.js | CS-186 (and CS-137, Levi's catch cut) |
 | This account: arcade-six (2026-10-28) | Opus 5.5, medium | docs/PITCH_arcade_2026-10-28.md, then js/arcade.js and js/net.js after HQ's pick | CS-227 |
 | This account: lore-pass (2026-10-28) | Opus 5.5, medium | docs/LORE_PASS.md (read-only audit), then the on-screen words after HQ decides | CS-138 |
+| This account: world-look (2026-10-28) | Opus 5.5, medium | js/town.js's shared materials and lights, world.js, render.js's post | CS-029 (the places in the game's look, the light shafts) |
+| This account: club-music (2026-10-28) | Opus 5.5, medium | dev/music (the club's score from devil 1), then Club.songAt's clock with the story session | CS-035's song, CS-020 |
 | Claude Work: the story session | Opus 5.5, medium (the user starts them from HQ's pastes) | js/story.js, club.js, day2.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030 (Day 2 and Chapter 3), CS-031 |
 | Claude Work: two pastes ready (below) | Opus 5.5, medium | js/ch4.js; docs/VISUAL_PROMPTS.md | CS-030 (Chapter 4), CS-140 and the cast's sheets | (last); CS-202; CS-206, CS-210, CS-140, CS-138, CS-026 |
 | Codex (the user forwards HQ's pastes) | its own | js/dress.js, js/manpu.js, the head and body scenarios, dev/hair-lab.js | CS-208 (the bodies from the sheets, the hair refit, the open hand, the Alien X shading), CS-190's last bits |
