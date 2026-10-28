@@ -195,7 +195,7 @@ const Heavy = {
   // the presses he takes before the body sees them: Shift and a jump in the air are blasts, attack loads the gun
   inputs(P) {
     const H = P.heavy, G = P.gun, st = P.state, air = !P.onGround && P.coyote <= 0;
-    if (Variant.is('cSlide', 'B') && P.onGround && st !== 'slide' && PS_FROM.has(st) && Input.peek('slide', 0.12) && this.ps(P).n > 0) { Input.take('slide'); this.powerSlide(P); } // (no charge left: the press goes on to the Apex slide)
+    if (Variant.is('cSlide', 'B') && P.onGround && st !== 'slide' && PS_FROM.has(st) && Input.peek('slide', 0.12) && this.ps(P).n > 0 && Unlocks.has('slide')) { Input.take('slide'); Unlocks.go('slide'); this.powerSlide(P); } // (no charge left: the press goes on to the Apex slide)
     if (Input.peek('dash', 0.1) && (BLAST_ST.has(st) || this.cancels(P))) { Input.take('dash'); this.begin(P, 'dash'); }
     if (air && Input.peek('jump', 0.12) && (JUMP_ST.has(st) || this.cancels(P)) && !this.climbs(P)) { Input.take('jump'); this.begin(P, 'jump'); }
     if (G && !G.form && !H.carry && !GUN_LADDER[G.ladder].auto && SHOT_ST.has(st) && !Abilities.open && Input.peek('attack', 0.25)) { Input.take('attack'); this.begin(P, 'attack'); }
@@ -272,7 +272,7 @@ const Heavy = {
   // burst adds the rest round where it stops); today's pellets gave nearly all of it to the nearest body and nothing past it.
   loadedShot(P, f, brk, d, n) {
     const G = P.gun, S = GUN_LADDER[f], m = Gun.muzzle(P), a = Gun.aim(P); let dx = a.x - m[0], dy = a.y - m[1], dz = a.z - m[2]; const L = Math.hypot(dx, dy, dz) || 1; dx /= L; dy /= L; dz /= L;
-    const tier = n >= 8 ? 2 : n >= 5 ? 1 : 0, k = Math.sqrt(n), tot = d * S.pellets * n * (brk ? 1.5 : 1), mm = [m[0], m[1], m[2]];
+    const tier = !Unlocks.has('charge3') ? 0 : n >= 8 ? 2 : n >= 5 ? 1 : 0, k = Math.sqrt(n), tot = d * S.pellets * n * (brk ? 1.5 : 1), mm = [m[0], m[1], m[2]];
     let end = null;
     if (tier < 2) { // the slug and the breach: one round
       const r = Gun.fire(P, { form: 'slug', kit: 'slug', dir: [dx, dy, dz], dmg: tot * (tier ? 0.6 : 0.8), pierce: 2, guardBreak: true, push: 8, power: 3, wall: tier ? 8 : 4, silent: true, flash: false, throwK: 1 + 0.12 * n, color: '#fff2dc', kind: 'blast' });

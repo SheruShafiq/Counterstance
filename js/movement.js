@@ -77,16 +77,16 @@ Object.assign(Player, {
     // again to stand. In the air a tap arms the slide for the landing and a hold dives.
     if (Input.take('slide', 0.12)) {
       if (this.state === 'slide') this.endSlide(true);
-      else if (this.onGround && this.canSlideFrom() && Math.hypot(this.vx, this.vz) > MV.SLIDE_ENTER) this.startSlide(mv);
-      else if (!this.onGround) { this.cDownAt = this.time; this.slideArmed = !this.slideArmed; }
+      else if (this.onGround && this.canSlideFrom() && Math.hypot(this.vx, this.vz) > MV.SLIDE_ENTER) { if (Unlocks.go('slide')) this.startSlide(mv); } // (the story's: CS-032, unlocks.js; locked, the press does nothing)
+      else if (!this.onGround) { this.cDownAt = this.time; this.slideArmed = !this.slideArmed && Unlocks.has('slide'); }
     }
     if (this.cDownAt >= 0) {
       if (this.onGround || !Input.held('slide')) this.cDownAt = -1;
-      else if (this.time - this.cDownAt >= MV.DIVE_HOLD && this.canDive()) { this.cDownAt = -1; this.slideArmed = false; this.startDive(); }
+      else if (this.time - this.cDownAt >= MV.DIVE_HOLD && this.canDive() && Unlocks.go('dive')) { this.cDownAt = -1; this.slideArmed = false; this.startDive(); }
     }
     this.updateJumpCharge(dt);
     // the grapple: hold to aim, let go to fire
-    if (Input.take('grapple', 0.1) && this.state !== 'dead' && this.state !== 'release') { if (this.def.hook) this.def.hook(this); else this.aiming = true; } // (the heavy: his meathook, heavy.js)
+    if (Input.take('grapple', 0.1) && this.state !== 'dead' && this.state !== 'release' && Unlocks.go('grapple')) { if (this.def.hook) this.def.hook(this); else this.aiming = true; } // (the heavy: his meathook, heavy.js)
     if (this.aiming) {
       this.updateAim();
       if (!Input.held('grapple')) { this.aiming = false; this.fireHook(); }
@@ -127,13 +127,13 @@ Object.assign(Player, {
   // is back to real, so the last few metres rush up at you and the landing hits as hard as ever. The apex
   // of a flight is slow anyway: that's the weightless beat.
   airScale() {
-    if (this.onGround || AIR_SKIP.includes(this.state)) return 1;
+    if (this.onGround || AIR_SKIP.includes(this.state) || !Unlocks.has('bigAir')) return 1;
     const h = this.y - World.groundAt(this.x, this.z, this.y), v = Math.abs(this.vy);
     const k = clamp01((h - 8) / 40) * clamp01((v - 14) / 16);
     return 1 - k * (this.vy < 0 ? 0.55 : 0.4);
   },
   bigAir(dt) {
-    const skip = this.onGround || AIR_SKIP.includes(this.state);
+    const skip = this.onGround || AIR_SKIP.includes(this.state) || !Unlocks.has('bigAir');
     const gy = World.groundAt(this.x, this.z, this.y), h = this.y - gy, vy = this.vy, v = Math.abs(vy), up = vy > 0;
     const want = skip ? 0 : clamp01((h - 6) / 30) * clamp01((v - 12) / 24);
     this.airK = skip ? 0 : damp(this.airK || 0, want, 5, dt); const K = this.airK;
@@ -367,7 +367,7 @@ Object.assign(Player, {
     if (this.state === 'dive') { this.diveImpact(v); return; }
     if (this.def.landing && this.def.landing(this, v)) return; // a hero's own landing (Clyde's meteor: its crater, never the fall's damage)
     const armed = this.slideArmed; this.slideArmed = false;
-    if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER) {
+    if (armed && ['free', 'dash', 'attack', 'launch'].includes(this.state) && Math.hypot(this.vx, this.vz) > MV.SLIDE_AIR_ENTER && Unlocks.go('slide')) {
       this.cDownAt = -1;
       if (v > MV.FALL_HURT && this.fallHurt(v)) return;
       this.kneeT = 0; // rolled out of it: a slide landing spares the knees (not the damage)
@@ -527,7 +527,7 @@ Object.assign(Player, {
     if (u >= 1) {
       this.state = 'free'; this.onGround = true; this.vy = 0; this.touchSurface();
       this.vx = m.nx * m.exit; this.vz = m.nz * m.exit; Cam.kickDir(m.vault ? m.nx : 0, -1, m.vault ? m.nz : 0, 0.12); // and the feet landing
-      if (m.vault && (this.slideArmed || Input.held('slide'))) { this.slideArmed = false; this.startSlide([m.nx, m.nz]); }
+      if (m.vault && (this.slideArmed || Input.held('slide')) && Unlocks.go('slide')) { this.slideArmed = false; this.startSlide([m.nx, m.nz]); }
     }
   },
 
@@ -1241,9 +1241,9 @@ Object.assign(Player, {
     };
     if (ph === 'buried') {
       // the second wave costs: 10 Weight to charge it, and letting it go spends everything you hold (the user, 2026-09-25)
-      const can = this.diveWave && Combat.debt >= DIVE_WAVE_COST;
-      if (this.diveWave && !can && Input.held('slide') && !this.waveHint) { this.waveHint = true; FX.text(this.x, this.y + 2.2, this.z, `WAVE · ${DIVE_WAVE_COST} WEIGHT`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); }
-      if (can && (Input.held('slide') || (t > 0.45 && Input.take('slide', 0.1)))) { this.landPhase = 'charge'; this.stateT = 0; Combat.debt -= DIVE_WAVE_COST; this.wavePaid = DIVE_WAVE_COST; return; } // paid as it charges: interrupted, what's in is gone (2026-10-05)
+      const can = this.diveWave && Combat.debt >= DIVE_WAVE_COST && Unlocks.has('diveWave');
+      if (this.diveWave && !can && Unlocks.has('diveWave') && Input.held('slide') && !this.waveHint) { this.waveHint = true; FX.text(this.x, this.y + 2.2, this.z, `WAVE · ${DIVE_WAVE_COST} WEIGHT`, { size: 14, color: '#8a8290', life: 1, pop: 1.1 }); }
+      if (can && (Input.held('slide') || (t > 0.45 && Input.take('slide', 0.1))) && Unlocks.go('diveWave')) { this.landPhase = 'charge'; this.stateT = 0; Combat.debt -= DIVE_WAVE_COST; this.wavePaid = DIVE_WAVE_COST; return; } // paid as it charges: interrupted, what's in is gone (2026-10-05)
       if (t > 0.6) { this.landPhase = 'pull'; this.stateT = 0; this.diveWave = null; this.anim.play(A.swordPull, 1); this.pullFX = false; return; }
       if (t > 0.4 && cancel()) { this.diveWave = null; return; }
       return;
@@ -1329,7 +1329,7 @@ Object.assign(Player, {
       return;
     }
     this.jcT += dt;
-    if (this.jcT < MV.JC_DELAY) return;
+    if (this.jcT < MV.JC_DELAY || !Unlocks.has('chargedJump')) return; // (locked: held, it stays a jump on the let-go)
     if (this.def.jumpHold && this.def.jumpHold(this)) { this.jcT = -1; this.jumpCharge = 0; this.jumpTier = 0; this.jcBurnT = 0; return; } // the hero's own (the heavy: held, it loads shells for a launch, heavy.js)
     if (this.jumpCharge < 1) { this.jumpCharge = Math.min(1, this.jumpCharge + dt * Combat.chargeRate() / MV.JC_CHARGE); if (this.jumpCharge >= 1) Sound.say('jumpCharged'); }
     else if (Combat.debt >= MV.JC_COST) { // a tier per 3 Weight, as many as you hold (no ceiling since 2026-10-05)

@@ -292,7 +292,7 @@ const Gun = {
   loaded(P, n) { const G = P.gun, brk = G.breaker > 0; if (brk) G.breaker--; Heavy.did(P, n >= 3 ? 'loaded' : 'shot'); G.next = this.stat(G, 'rate'); G.aimT = 0.6; this.blast(P, G.ladder, brk, this.stat(G, 'dmg'), n); },
   blast(P, f, brk, d, n = 0) {
     const G = P.gun, S = GUN_LADDER[f], k0 = f === 'double' ? 2 : 1; let k = n; if (!k) { k = 1; if (f === 'double' && G.ammo >= 1) { G.ammo--; k = 2; } } // (not loaded: the drum's, held, a shell a blast)
-    if (P.heavy && n >= 3 && !Heavy.pointBlank(P)) return Heavy.loadedShot(P, f, brk, d, n); // three shells and more: another round, not more pellets (heavy.js)
+    if (P.heavy && n >= 3 && !Heavy.pointBlank(P) && Unlocks.has('charge2')) return Heavy.loadedShot(P, f, brk, d, n); // three shells and more: another round, not more pellets (heavy.js)
     const pb = !!P.heavy && Heavy.pointBlank(P), np = S.pellets * k, tk = Math.sqrt(k0 / k) * (pb ? 1.6 : 1), gb = brk || pb || k >= 3; if (pb) d *= 2; let near = 1e9, hx = 0, hy = 0, hz = 0; // (the meathook's point blank: twice the shot) // (each pellet's throw a little less in a loaded blast: the whole grows as the root of its shells; three shells or more go through a guard)
     for (let i = 0; i < np; i++) { const r = this.fire(P, { form: 'shotgun', kit: f, spread: S.spread * (brk ? 0.6 : 1) * (1 + 0.1 * (k - k0)) * (i >= S.pellets ? 1.15 : 1), dmg: d * (brk ? 1.5 : 1), guardBreak: gb, push: 6, power: 1.3, wall: i % 3 === 0 ? 3 : 0, silent: i > 0, throwK: tk }); if (r && r.end < near) { near = r.end; hx = r.ex; hy = r.ey; hz = r.ez; } }
     if (f === 'pump') { Sound.say('shotgunPump'); G.rackAt = P.time; } // (and his left hand racks it: Gun.pose)

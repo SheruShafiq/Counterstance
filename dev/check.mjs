@@ -261,7 +261,7 @@ if (H) {
 // In WebKit they're skipped: WebKit gives a page no host ICE candidates without a camera grant, so two pages on one machine with
 // no STUN never link (both timed out at 120 s, 2026-10-09); a harness limit, not the game's.
 if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
-else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs', 'bowstring-coop.mjs', 'oath-coop.mjs', 'partner-solo.mjs'].filter((f) => !PART || !PART.includes('=') || PART.split('=')[1].split(',').includes(f.replace('-coop.mjs', '')))) {
+else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs', 'bowstring-coop.mjs', 'oath-coop.mjs', 'partner-solo.mjs', 'partner-swap.mjs'].filter((f) => !PART || !PART.includes('=') || PART.split('=')[1].split(',').includes(f.replace('-coop.mjs', '')))) {
   const tc = Date.now();
   try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 * SLACK }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })

@@ -26,9 +26,9 @@ const THUNDER_MASH_GAP = 0.34; // in the flurry, a gap longer than this between 
 
 Object.assign(Game, {
   counterForm(level, debt = Combat.debt) { // the Weight decides; the charge only makes it bigger
-    if (debt >= COUNTER_FORMS.star.debt) return 'star';
-    if (debt >= COUNTER_FORMS.thunder.debt) return 'thunder';
-    if (debt >= COUNTER_FORMS.kagura.debt) return 'kagura';
+    if (debt >= COUNTER_FORMS.star.debt && Unlocks.has('star')) return 'star'; // (each tier the story's: CS-032; locked, the highest given)
+    if (debt >= COUNTER_FORMS.thunder.debt && Unlocks.has('thunderclap')) return 'thunder';
+    if (debt >= COUNTER_FORMS.kagura.debt && Unlocks.has('flameDance')) return 'kagura';
     return 'release';
   },
   // What a Counter costs: its own price, no more; the rest of your Weight stays (the user, 2026-10-05: "counter doesnt spend all parries,
@@ -41,7 +41,7 @@ Object.assign(Game, {
     return Enemies.list.filter((e) => e.alive && e.state !== 'spawn').sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z)).slice(0, 2 + Math.max(1, L));
   },
   startCounter(level) {
-    const form = this.counterForm(level);
+    const form = this.counterForm(level); Unlocks.go(Unlocks.counter(form)); // (its first use since the story gave it: the story's staging, on the hand's frame)
     const H = Player.def; if (H.counter) return H.counter(form, level); // a hero with its own Counters (Clyde's transform the gun, and you play it)
     if (form === 'kagura') this.startKagura(level);
     else if (form === 'thunder') this.startThunder(level);

@@ -527,6 +527,7 @@ const Net = {
     }
     if (this.role === 'guest') for (const b of Threats.beams) if (b.owner && b.owner.remote && b.owner.alive) b.p = b.owner.hands(); // a mirrored beam stays in the caster's hands
     Partner.update(dtReal);
+    if (this.local && DEV_HOST) Bot.pool(); // (the solo partner's Weight is yours: bot.js; localhost first)
     if (Game.state !== 'title') this.coopDeath(dtReal);
     this.flushFX();
   },
@@ -537,7 +538,7 @@ const Net = {
         if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; break; }
         this.applying = true; try { this.clearRemote(); Campaign.enter(m.save); } finally { this.applying = false; } CoopUI.close();
       } break;
-      case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.dialogue = m.line; Campaign.lineT = 1; if (typeof m.oath === 'boolean') Campaign.oath = m.oath; Campaign.checkpoint = { ...Campaign.data() }; } break;
+      case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.dialogue = m.line; Campaign.lineT = 1; if (typeof m.oath === 'boolean') Campaign.oath = m.oath; if (Array.isArray(m.got)) Campaign.got = m.got.filter((k) => typeof k === 'string' && Unlocks.known(k)); Campaign.checkpoint = { ...Campaign.data() }; } break;
       case 'campaignUse': if (this.host_ && Game.mode === 'campaign' && Partner.here) {
         if (Campaign.place === 'club' && Campaign.stage === 0 && !Campaign.explore && Partner.state !== 'dead' && Math.hypot(Partner.x, Partner.z + 21) < 7 && Partner.y < 2) { Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.wave(2); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
         else if (Campaign.nearExit(Partner) && Campaign.nearExit() && (Campaign.explore || Campaign.place !== 'club' || Campaign.stage >= 4)) Campaign.travel();
@@ -580,6 +581,7 @@ const Net = {
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'pro': if (typeof Prologue !== 'undefined') Prologue.net(m); break; // the montage (prologue.js): who picked which window, each child's place, a memory's events, both done
       case 'brk': Breakables.onNet(m); break;
+      case 'swap': Bot.onSwap(m); break; case 'swapped': Bot.onSwapped(m); break; case 'wt': Bot.onWt(m); break; case 'wp': Bot.onWp(m); break; // (the solo partner: V, and one Weight pool: bot.js)
       case 'hero': Partner.hero = m.h; if (Partner.fig) Partner.useFig(m.h); break; // who they're playing (CS-005): Gun.place shows their gun
       case 'gform': Partner.gunForm = m.f; break;
       case 'dst': case 'dsl': case 'crt': Destruct.onNet(m); break; // a wall carved or a crater made on their screen (CS-121) // something broke on their screen (CS-121)

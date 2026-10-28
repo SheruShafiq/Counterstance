@@ -1080,7 +1080,7 @@ check('soundMix', async () => {
     for (let i = 0; i < d.length; i++) { s1 = a * s1 + (1 - a) * d[i]; s2 = a * s2 + (1 - a) * s1; acc += s2 * s2; if ((i + 1) % w === 0) { env.push(Math.sqrt(acc / w)); acc = 0; } }
     const pk = Math.max(...env); let last = 0; env.forEach((v, i) => { if (v > pk * 0.1) last = i; }); return (last + 1) / 100; };
   try {
-    Settings.v.soundMix = true; Settings.v.bakeSfx = false;
+    Settings.v.soundMix = true; Settings.v.bakeSfx = false; if (window.__reseed) __reseed(29); // (the crowd and the ducks on fixed dice too)
     const R = { parry: 1, hit: 1, shotHit: 1, enemySwing: 2, glint: 2, release: 0, hurt: 0, cannonFire: 0, step: 3, chip_stone: 3, wind: -1, strainHold: -1 };
     for (const [n, r] of Object.entries(R)) if (Sound.rankOf(n) !== r) bad.push(`${n}: rank ${Sound.rankOf(n)}, not ${r}`);
     const tot = Sound._mixTotal(24); let st = null; Sound._mixReset();
@@ -1092,7 +1092,7 @@ check('soundMix', async () => {
     out.push(`ducks: a parry ${D.parry.depthDb} dB back in ${D.parry.backS} s, a level-8 Counter ${D.counter.depthDb} in ${D.counter.backS}, the enemies under a blow ${D.hit.depthDb} in ${D.hit.backS}`);
     if (Math.abs(D.parry.depthDb + 6) > 0.6) bad.push('the parry duck not -6 dB'); if (!(D.counter.depthDb < -12)) bad.push('the Counter duck too shallow'); if (Math.abs(D.hit.depthDb + 4) > 0.6) bad.push('the blow duck not -4 dB');
     for (const [k, v] of Object.entries(D)) if (k !== 'enemy' && !(v.backS > 0 && v.backS <= 0.3)) bad.push(`the ${k} duck back in ${v.backS} s, over 0.3`); if (D.enemy.depthDb < -0.2) bad.push("an enemy's hit ducked the music");
-    const len = async (fn, s = 1.5) => { const r = []; for (let i = 0; i < 3; i++) r.push(subLen(await Sound._render(fn, s))); return r.sort((a, b) => a - b)[1]; }, W = {}; // (the median of three renders: one run under load 15-19 read the Release short once, 2026-10-25)
+    const len = async (fn, s = 1.5) => { const r = []; for (let i = 0; i < 3; i++) { if (window.__reseed) __reseed(31 + i); r.push(subLen(await Sound._render(fn, s))); } return r.sort((a, b) => a - b)[1]; }, W = {}; // (the median of three takes, each on its own seed: every sound's dice are Math.random, unseeded here they made the check fail once and pass on the retry, 2026-10-26; seeded, a run repeats exactly)
     for (const L of [1, 3, 8]) W['tick' + L] = await len(() => Sound.releaseLevel(L));
     for (const L of [1, 8, 16]) W['rel' + L] = await len(() => { Sound._charged(L); Sound.release({ power: 1 }); }, 4);
     for (const p of [1, 3]) W['hit' + p] = await len(() => Sound.say('hit', { power: p }));
@@ -2496,6 +2496,11 @@ check('oath (CS-030)', () => {
     Settings.v.oath = false; if (blow()) bad.push('parried with The oath off'); Settings.v.oath = true;
     if (blow({ hazard: true })) bad.push('parried a sky hazard');
     B.x += 3; __run(0.05); if (blow()) bad.push('parried with the hero out of reach'); B.x -= 3; __run(0.05);
+    // (HQ, 2026-10-28) its free hand takes up a reach the story sets (the club's reunion: ent.reachAt), lying; and unarmed (the campaign before
+    // Chapter 3 arms it) the body is the game's own kneel, none of its joints owned
+    { const T = new THREE.Vector3(B.x - 0.2, B.y + 0.75, B.z + 0.15); B.reachAt = T; __run(0.8); const L2 = Oath.bodies.get(B), d = L2 ? Math.min(L2.W.haL.distanceTo(T), L2.W.haR.distanceTo(T)) : 9; B.reachAt = null; __run(0.5);
+      out.push(`the reach: its hand ${(d * 100).toFixed(0)} cm from the point`); if (!(d < 0.2)) bad.push(`the lying body's hand ${(d * 100).toFixed(0)} cm from the reach`); }
+    { const m0 = Game.mode, o0 = Campaign.oath, x0 = Campaign.explore; Game.mode = 'campaign'; Campaign.oath = false; Campaign.explore = false; try { __run(0.1); if (Oath.bodies.has(B)) bad.push('unarmed, the body still lay'); } finally { Game.mode = m0; Campaign.oath = o0; Campaign.explore = x0; } __run(0.1); if (!Oath.bodies.has(B)) bad.push('armed again, the body did not lie'); }
     B.out = false; __run(0.05); if (blow()) bad.push('parried while the body stands');
     out.push('lying, the blow parried, the hero unharmed; none off, none for a hazard, none out of reach, none standing');
   } finally { Settings.v.oath = s0; if (B) B.fig.setVisible(false); Oath.test = null; Oath.clear(); Combat.pending.length = 0; fresh(); }
@@ -2518,6 +2523,56 @@ check('hit table (CS-239)', () => {
 
 // Vee's rush and a hit (GDD 1.3; HQ, 2026-10-26, the question CS-239 carried): a parry keeps her rush, its raised speed too; a blow that
 // lands on her breaks it (hits.js RUSH).
+// CS-032 (HQ, 2026-10-27): unlock gating, one table the story reads (js/unlocks.js). The table against the code: every id an Unlocks.has/go
+// asks for is a row, once; every row is gated somewhere or is the start's; every row of a built chapter is granted by the story somewhere,
+// the rest wait for theirs. Then in play: a new campaign has the start's and no more (C on the ground does nothing, 30 Weight gathers a
+// tier-1 Counter); the story's grant gives it, at once, saved with the campaign, its first use running the story's staging once; a place
+// moved on to keeps it; the Playground has everything.
+check('unlock table (CS-032)', async () => {
+  const bad = [], out = []; errs0();
+  const ids = UNLOCKS.map((r) => r.id), dup = ids.filter((k, i) => ids.indexOf(k) !== i); if (dup.length) bad.push('twice in the table: ' + dup.join(', '));
+  const CH = ['start', 'club', 'ch2', 'ch3', 'ch4', 'ch5', 'ch6', 'ch7']; for (const r of UNLOCKS) if (!CH.includes(r.at)) bad.push(`${r.id}: no chapter (${r.at})`);
+  const files = (await (await fetch('/index.html')).text()).match(/const files = \[([^\]]+)\]/)[1].match(/'([^']+)'/g).map((q) => q.slice(1, -1)), asked = new Map(), granted = new Set();
+  for (const f of files) { if (f === 'unlocks') continue; const src = await (await fetch(`/js/${f}.js`)).text();
+    for (const m of src.matchAll(/Unlocks\.(?:has|go)\('([A-Za-z0-9]+)'\)/g)) { if (!asked.has(m[1])) asked.set(m[1], new Set()); asked.get(m[1]).add(f); }
+    for (const m of src.matchAll(/Unlocks\.grant\('([A-Za-z0-9]+)'/g)) granted.add(m[1]); }
+  for (const k of Object.values(COUNTER_UNLOCK)) { if (!asked.has(k)) asked.set(k, new Set()); asked.get(k).add('counters'); } // (counterForm asks by its form)
+  for (const [k, w] of asked) if (!Unlocks.known(k)) bad.push(`${k} (asked in ${[...w].join(', ')}): not in the table`);
+  for (const r of UNLOCKS) {
+    if (r.at === 'start') continue;
+    if (r.site === null) { if (UNLOCK_BUILT.has(r.at)) bad.push(`${r.id}: its chapter is built and nothing gates it`); continue; }
+    if (!asked.has(r.id)) bad.push(`${r.id}: in the table, gated nowhere`);
+    if (UNLOCK_BUILT.has(r.at) && !granted.has(r.id) && !r.wait) bad.push(`${r.id}: ${r.at} is built and the story never grants it`);
+    if (r.wait && granted.has(r.id)) out.push(`${r.id} is granted now: its wait can go`);
+  }
+  for (const f of Object.keys(COUNTER_FORMS)) if (f !== 'release' && !COUNTER_UNLOCK[f]) bad.push(`the ${f} Counter has no row`);
+  out.push(`${UNLOCKS.length} rows (${UNLOCKS.filter((r) => r.at === 'start').length} the start's), ${asked.size} asked for in the code, granted by the story: ${[...granted].join(', ') || 'none'}; waiting for their chapters: ${UNLOCKS.filter((r) => r.at !== 'start' && !UNLOCK_BUILT.has(r.at)).map((r) => r.id).join(', ')}; for their beat: ${UNLOCKS.filter((r) => r.wait).map((r) => `${r.id} (${r.wait})`).join(', ')}`);
+  // in play
+  const P = Player, W0 = Combat.debt, save0 = store.get(Campaign.SAVE, null);
+  const slideOnC = () => { P.state = 'free'; P.onGround = true; P.vx = 0; P.vz = -8; hold('KeyW', true); __run(1 / 60); P.vz = -8; tap('KeyC'); __run(1 / 60); const s = P.state === 'slide'; hold('KeyW', false); if (P.state === 'slide') P.endSlide(true); __run(0.3); return s; };
+  try {
+    const was = DEV_HOST; DEV_HOST = true;
+    try {
+      Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(1);
+      P.setHero('vee', true); __run(0.3);
+      if (!Unlocks.on) bad.push('not on in a campaign');
+      const startHas = UNLOCKS.filter((r) => r.at === 'start').every((r) => Unlocks.has(r.id)), lockedHas = UNLOCKS.filter((r) => r.at !== 'start').filter((r) => Unlocks.has(r.id)).map((r) => r.id);
+      if (!startHas) bad.push('the start lacks one of its own'); if (lockedHas.length) bad.push('a new campaign has ' + lockedHas.join(', '));
+      if (slideOnC()) bad.push('C slid before the story gave it');
+      Combat.debt = 30; const f0 = Game.counterForm(1); if (f0 !== 'release') bad.push(`30 Weight gathered ${f0}, not the tier-1`);
+      let staged = 0; Unlocks.grant('flameDance', () => staged++); Unlocks.grant('slide');
+      const f1 = Game.counterForm(1), saved = store.get(Campaign.SAVE, {}); if (f1 !== 'kagura') bad.push(`given the Flame Dance, 30 Weight gathered ${f1}`); if (!(saved.got || []).includes('flameDance')) bad.push('the grant not saved');
+      Unlocks.go('flameDance'); Unlocks.go('flameDance'); if (staged !== 1) bad.push(`the first use staged ${staged} times`);
+      if (!slideOnC()) bad.push('C did not slide once given');
+      Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: Campaign.serial }); __run(0.5);
+      if (!Unlocks.has('slide') || !Unlocks.has('flameDance') || Unlocks.has('grapple')) bad.push(`moving on lost or gained some: ${Campaign.got.join(', ')}`);
+      out.push(`a new campaign: the start's ${UNLOCKS.filter((r) => r.at === 'start').length}, C does nothing, 30 Weight a ${f0}; the story gives the Flame Dance and the slide: ${f1}, C slides, saved, staged once, kept at the next place`);
+      fresh(); Combat.debt = 30; if (Unlocks.on || Game.counterForm(1) !== 'star' || !Unlocks.has('finale')) bad.push('the Playground is gated'); else out.push('the Playground: everything');
+    } finally { DEV_HOST = was; }
+  } finally { hold('KeyW', false); Combat.debt = W0; store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 check('rush and a hit (GDD 1.3)', () => {
   const bad = []; errs0(); const P = fresh(); P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; Cam.yaw = Math.PI; __run(0.2);
   const rush = () => { hold('KeyW', true); P.sprint = true; P.broke = true; P.rushBonus = 2.4; P.vx = 0; P.vz = MV.SPRINT + 2.4; for (let i = 0; i < 12; i++) __run(1 / 60); return P.rush && P.rushBonus > 0; };

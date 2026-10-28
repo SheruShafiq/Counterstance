@@ -4,6 +4,23 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## V swaps you into the other hero (2026-10-28; CS-033)
+
+Localhost, the campaign alone with the partner beside you (Settings → Partner): press **V** (pad: View) and you are the
+other hero where it stood, the partner taking over the one you were, at once. Each keeps its own health, streak and Clyde his gun; the
+camera keeps its angle and glides over. Your Weight is one pool now: the partner's parries feed it at half, what either spends is gone for
+both. Does the swap feel instant enough, should it have its own sound or flash, and does the half rate make swapping worth it? **Checked by
+script:** dev/partner-swap.mjs (heroes, places, health, streaks swapped and back; the camera's yaw kept; the pool both ways).
+
+## The campaign starts you with the basics (2026-10-28; CS-032)
+
+Localhost, a new campaign: you start with walk, sprint, the dash, the jump, the basic string, the parry and the Wall, the level-1 charge and
+a tier-1 Counter (and the ability wheel, until HQ places it). Everything else waits for the story, in STORY.md's order: C, X, the held jump,
+the wheel, the follow-up, charge levels 2 and 3, the blink and the bigger Counters do nothing until then (no message), and however much
+Weight you hold, E gathers the tier-1 Counter. The Flame Dance comes at the club's police wave once that beat is built. The arcade, the
+Playground and exploring keep everything; production keeps everything until HQ promotes it. Does the club feel too bare with only these,
+or right for the opening? **Checked by script:** the check "unlock table".
+
 ## Each place its own sound (2026-10-26; CS-035)
 
 Walk the story's places and listen under the fight. The club has a crowd now: a murmur, feet and a muffled bass thump on the beat, a cheer

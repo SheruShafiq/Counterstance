@@ -105,17 +105,17 @@ Object.assign(Player, {
     const ft = this.followTarget, bf = this.beamFollow;
     const fin = ['free', 'attack', 'dash'].includes(this.state) && this.onGround ? this.finishTarget() : null;
     const juggling = this.followT > 0 && ft && ft.alive && !ft.onGround; // a launched one is the follow's, not the wheel's
-    const wheel = fin || juggling ? null : !this.onGround && ['free', 'attack', 'dash', 'grapple', 'wallrun'].includes(this.state) ? this.wheelTarget(false)
+    const wheel = fin || juggling || !Unlocks.has('wheel') ? null : !this.onGround && ['free', 'attack', 'dash', 'grapple', 'wallrun'].includes(this.state) ? this.wheelTarget(false)
       : this.onGround && (canAct || atCancel || this.state === 'dash') ? this.wheelTarget(true) : null;
     const lunge = !fin && !wheel && ['free', 'attack', 'dash', 'wallrun'].includes(this.state) ? this.airLungeTarget() : null;
     const catchE = !fin && ['free', 'attack', 'dash', 'grapple'].includes(this.state) ? this.catchTarget() : null;
     if (catchE) this.startCatch(catchE); // one you yanked, still flying in: the catch cut
     else if (fin) this.startFinisher(fin); // an opened enemy in reach: the finisher (GDD 3.5)
-    else if (wheel && this.onGround) { this.leaveMoveState(); this.startWheel(wheel, 0); } // up at a flyer: the wheel
-    else if (wheel) { this.leaveMoveState(); this.startWheelCharge(wheel); } // in the air: the wheel (a tap throws it, a hold charges it)
+    else if (wheel && this.onGround && Unlocks.go('wheel')) { this.leaveMoveState(); this.startWheel(wheel, 0); } // up at a flyer: the wheel
+    else if (wheel && Unlocks.go('wheel')) { this.leaveMoveState(); this.startWheelCharge(wheel); } // in the air: the wheel (a tap throws it, a hold charges it)
     else if (lunge) this.startAirLunge(lunge); // up at something in the air: close the gap (GDD 3.4)
-    else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state)) this.startBlink(bf.e); // the beam found them: behind them before they know
-    else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state)) this.startFollow(ft); // after whoever went up
+    else if (bf && bf.e.alive && ['free', 'attack', 'iai'].includes(this.state) && Unlocks.go('blink')) this.startBlink(bf.e); // the beam found them: behind them before they know
+    else if (this.followT > 0 && ft && ft.alive && !ft.onGround && ['free', 'attack'].includes(this.state) && Unlocks.go('followup')) this.startFollow(ft); // after whoever went up
     else if (this.state === 'slide') this.startAttack('slideCut', mv);
     else if ((this.state === 'grapple' || (this.state === 'free' && !this.onGround && this.time - (this.relAt ?? -9) < 0.6)) && Math.hypot(this.vx, this.vy, this.vz) > 12) { this.leaveMoveState(); this.startSpinCut(); } // the ODM spin
     else if (this.state === 'wallrun' || this.state === 'climb' || this.state === 'grapple') { this.leaveMoveState(); this.startAttack('air', mv); }
@@ -136,7 +136,7 @@ Object.assign(Player, {
       else if (midString && this.time - this.attackDownAt > 0.2) { this.attackDownAt = -1; this.startAttack('riseCut', mv); }
       else if ((this.state === 'attack' || this.state === 'free') && !midString && this.time - this.attackDownAt > 0.3) this.startIaiCharge(); // (held: the iai draw)
     }
-    if (this.attackHeld && !this.onGround && this.attackDownAt >= 0 && !this.wheelUsed && this.time - this.attackDownAt > 0.25 && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key)))) { this.leaveMoveState(); this.startWheelCharge(null); } // held in the air: the wheel, down into the ground
+    if (this.attackHeld && !this.onGround && this.attackDownAt >= 0 && !this.wheelUsed && this.time - this.attackDownAt > 0.25 && Unlocks.has('wheel') && (this.state === 'free' || (this.state === 'attack' && this.attack && AIR_STRING.includes(this.attack.key)))) { this.leaveMoveState(); this.startWheelCharge(null); } // held in the air: the wheel, down into the ground
   },
 
   // ── the strings, the wheel, the catch cut, the spin cut ─────────────────────────────────────────────────────────────
@@ -372,7 +372,7 @@ Object.assign(Player, {
     this.vx = approach(this.vx, 0, 60 * dt); this.vz = approach(this.vz, 0, 60 * dt); this.gravity(dt); this.move(dt);
     if (this.target) this.yaw += wrapAngle(Math.atan2(this.target.x - this.x, this.target.z - this.z) - this.yaw) * Math.min(1, 8 * dt);
     else { const mv = this.worldMove(Input.stick()); if (Math.hypot(mv[0], mv[1]) > 0.2) this.yaw += wrapAngle(Math.atan2(mv[0], mv[1]) - this.yaw) * Math.min(1, 8 * dt); }
-    const L = PL.IAI_LEVELS.filter((t) => this.iaiT * Tune.get('chargeSpeed') >= t).length;
+    const L = Math.min(PL.IAI_LEVELS.filter((t) => this.iaiT * Tune.get('chargeSpeed') >= t).length, Unlocks.has('charge3') ? 3 : Unlocks.has('charge2') ? 2 : 1); // (the levels the story has given: CS-032)
     if (L > this.iaiLevel) {
       this.iaiLevel = L; Sound.say('iaiLevel', { L });
       FX.star(this.J.pom.x, this.J.pom.y, this.J.pom.z, 0.5 + L * 0.3, { color: L >= 3 ? COL.gold : '#fff', life: 0.3 });

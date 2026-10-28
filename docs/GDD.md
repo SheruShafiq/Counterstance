@@ -586,9 +586,9 @@ What the user asked: "Why can't I aim the gun? I want both TPP and FPP options";
 - **The leftovers this replaces** (the audit, 2026-10-02): heavy parries, the landing, the fight's-end flick, the riposte and the charge still use Vee's sword moves when you play him.
 
 **5. Both heroes on the field, V swaps (CS-184)**
-- **Solo:** both are always in the fight. You play one and the other fights on its own, modestly, like FF7 Remake's allies (basic attacks and blocks, and their gauges fill more slowly than the one you're playing, so swapping pays). **V swaps at once**; the camera glides to the other without turning.
+- **Solo:** both are always in the fight. You play one and the other fights on its own, modestly, like FF7 Remake's allies (basic attacks and blocks, and their gauges fill more slowly than the one you're playing, so swapping pays). **V swaps at once**; the camera glides to the other without turning. **Built 2026-10-28 (CS-033):** V (pad: View) puts you in the other hero where it stands and the partner in yours, at once; each hero keeps its own health, streak and gun; the camera keeps its yaw (rule 5); only solo with the partner in the page (`bot.js`); in real co-op V does nothing; localhost first.
 - **The partner you're not playing:** Vee cuts at whoever's near her and Clyde shoots whoever's on you. Both parry on their own, can be knocked down, and come back up when you stand beside them (the revive co-op already has).
-- **Weight is one pool for the pair** (both their parries feed it). Each keeps their own streak (Clyde's gun follows his).
+- **Weight is one pool for the pair** (both their parries feed it). Each keeps their own streak (Clyde's gun follows his). **Built 2026-10-28:** the host's Weight is the pool; the partner's gains land at half ("their gauges fill more slowly ... so swapping pays"), every spend is shared. The partner fights modestly as it already did (basic cuts, its parries, no charges, Counters or abilities).
 - **Co-op:** each player plays one of them; V does nothing there (or trades, if you'd like that).
 - Later, combos between them: Vee's launchers lift enemies for Clyde's shots, and a swap in mid-air carries the combo on.
 
@@ -985,7 +985,8 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
   | Q | Abilities: hold to choose, tap to use |
   | Mouse scroll | Choose an ability, then choose a target |
   | F | Interact. In the menu: tap to use now, hold to charge |
-  | Arrow keys | Turn the camera (in solo, V will swap the hero: CS-033, not built) |
+  | Arrow keys | Turn the camera |
+  | V | Solo with the partner: swap to the other hero (CS-033) |
 
   Every mouse input also gets a secondary keyboard binding.
   - **Choosing a target** is FF7 Remake's model: pick an ability, and you get a list of the targets it can currently reach (yourself, your partner, enemies). Scroll to choose. **Tap F** to use it at once, or **hold F** to charge it. While the menu is open, F never interacts with the world.
@@ -1083,6 +1084,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 - **Unlocking** needs a currency or system of some kind. Collectibles will probably play a part, and so will the secret rooms.
 - **Stats:** the user loves stats; how they'd work is open.
 - **No gear. No cosmetics.**
+- **Unlock gating, as built** (2026-10-28, CS-032; HQ's brief of 2026-10-27, on STORY.md's "A proposed order (to react to)", which the user agreed to on 2026-09-28): one table the story reads (`js/unlocks.js`), a row per ability in the story's order. The start: walk, sprint (its rush, the wall run, the climb, the vault), the dash (HQ's call: the club's tutorial teaches it, and it shares sprint's key), the jump, the basic string (Clyde: his gun-fu, the boot, the reload), the parry and the Wall, the level-1 charge, a tier-1 Counter, and the ability wheel (not in the order: HQ to place it). Then the club's police wave: the Flame Dance; Chapter 2: the slide, the grapple (Clyde: the meathook); Chapter 3: charge level 2 (Clyde: the slug), the follow-up, the wheel; Chapter 4: the charged jump, big air, the dive (Clyde: the meteor), its wave; Chapter 5: Thunderclap and Flash, charge level 3 (Clyde: the breach and the cannon), the blink; Chapter 6: the Star (Clyde: the Sun Gun and the Gigaflare); Chapter 7: the finale's Counter. A locked press does nothing, with no message; a Counter gathers the highest form given. The story grants each (`Unlocks.grant(id, onFirst)`: the host's, saved with the campaign, sent to the guest; onFirst stages its first use). The campaign only; the arcade, the Playground and exploring have everything; localhost first.
 
 ---
 

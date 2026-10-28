@@ -21,18 +21,19 @@ const CLUB_WALK_LINES = [[65, 'VEE: How long do you think until that gate is bui
 const Campaign = {
   SAVE: 'tombaugh_campaign_v1', place: 'chapel', stage: 0, clock: 86220, explore: false, queue: [], fightT: 0, safe: null, serial: 0, syncT: 0,
   oath: false, // (the oath armed by the story: oath.js's armed; saved with the campaign, the host's for both)
+  got: [], // (what the story has given: unlocks.js; saved with the campaign, the host's for both)
   get def() { return TOMBAUGH.find((p) => p.id === this.place) || TOMBAUGH[0]; },
   clockText(t = this.clock) { const s = Math.floor(t) % 86400; return `${String(Math.floor(s / 3600)).padStart(2, '0')}:${String(Math.floor(s % 3600 / 60)).padStart(2, '0')}`; },
-  data() { return { v: 1, place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, serial: this.serial, oath: this.oath }; },
+  data() { return { v: 1, place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, serial: this.serial, oath: this.oath, got: this.got.slice() }; },
   clean(s) {
     if (!s || s.v !== 1 || !TOMBAUGH.some((d) => d.id === s.place)) return null;
     const stage = Number.isInteger(s.stage) ? clamp(s.stage, 0, 5) : 0;
     if (!s.explore && !['chapel', 'approach', 'club', 'home'].includes(s.place)) return null;
-    return { v: 1, place: s.place, stage, clock: Number.isFinite(s.clock) ? clamp(s.clock, 0, 345600) : 86220, explore: !!s.explore, serial: Number.isInteger(s.serial) ? s.serial : 0, oath: !!s.oath };
+    return { v: 1, place: s.place, stage, clock: Number.isFinite(s.clock) ? clamp(s.clock, 0, 345600) : 86220, explore: !!s.explore, serial: Number.isInteger(s.serial) ? s.serial : 0, oath: !!s.oath, got: Array.isArray(s.got) ? s.got.filter((k, i, a) => typeof k === 'string' && Unlocks.known(k) && a.indexOf(k) === i) : [] };
   },
   save() { if (!this.explore && !Net.guest_) store.set(this.SAVE, this.data()); },
   start(saved = null, exploreId = null) {
-    if (saved && saved.oath === undefined && Game.mode === 'campaign' && !exploreId) saved = { ...saved, oath: this.oath }; // (the story moving on to the next place keeps what it armed)
+    if (saved && Game.mode === 'campaign' && !exploreId) saved = { oath: this.oath, got: this.got.slice(), ...saved }; // (the story moving on to the next place keeps what it armed and gave)
     const s = exploreId ? { v: 1, place: exploreId, stage: 0, clock: (TOMBAUGH.find((d) => d.id === exploreId) || TOMBAUGH[0]).clock, explore: true, serial: this.serial + 1 } : this.clean(saved) || { v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: this.serial + 1 };
     if (Net.guest_ && !Net.applying) { Net.send('ev', { t: 'campaignReq', save: s, join: !exploreId && (Game.mode !== 'campaign' || Game.state === 'title') }); return; }
     this.enter(s);
@@ -89,7 +90,7 @@ const Campaign = {
   say(text, seconds = 5) { this.dialogue = text; this.lineT = seconds; },
   sync(force = false) {
     if (!Net.host_ || (!force && this.syncT > 0)) return; this.syncT = 0.5;
-    Net.send('ev', { t: 'campaignState', place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, line: this.dialogue, left: this.queue.length, oath: this.oath });
+    Net.send('ev', { t: 'campaignState', place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, line: this.dialogue, left: this.queue.length, oath: this.oath, got: this.got });
   },
   tick(dt) {
     if (Game.mode !== 'campaign') { if (this.el) this.el.hidden = true; return; }

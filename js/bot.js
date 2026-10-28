@@ -42,6 +42,45 @@ const Bot = {
     if (want && !this.frame && !this.busy && !Net.connected) { this.start({ local: true, quiet: true }); this.auto = true; }
   },
   toggle() { this.on ? this.stop() : this.start(); },
+  // ── V swaps (CS-033; GDD 3.7b §5, the user, 2026-10-02: "both players need to be on field at at all times, and then on V you just swap the
+  // character like FF7 remake series"): solo with the partner in the page, V puts you in the other hero where it stands, and the partner in
+  // the one you were, at once; each hero keeps its own health, streak and gun (Clyde's follows him), the Weight is one pool. The camera is
+  // never turned (rule 5): it keeps its yaw and its follow carries it to the new place. Real co-op: V does nothing. Localhost first (DEV_HOST).
+  SWAP_FROM: new Set(['free', 'attack', 'dash', 'slide']),
+  snap(P) { const g = P.gun; return { h: P.hero, x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), og: P.onGround ? 1 : 0, hp: Math.round(P.hp), sk: Combat.streak, ti: Combat.tier, g: g ? { a: g.ammo, l: g.level } : null }; },
+  take(P, s, quiet) {
+    if (P.state === 'slide') P.endSlide(true); P.state = 'free'; P.attack = null; P.stateT = 0;
+    P.x = s.x; P.y = s.y; P.z = s.z; P.yaw = s.yaw; P.vx = s.vx; P.vy = s.vy; P.vz = s.vz; P.onGround = !!s.og;
+    P.setHero(s.h, quiet); if (Number.isFinite(s.hp)) P.hp = Math.max(1, Math.min(P.maxHp, s.hp));
+  },
+  keep(s) { if (Number.isFinite(s.sk)) Combat.streak = s.sk; if (Number.isFinite(s.ti)) Combat.tier = s.ti; const g = Player.gun; if (g && s.g) { if (Number.isFinite(s.g.a)) g.ammo = s.g.a; if (Number.isFinite(s.g.l)) g.level = s.g.l; } },
+  swapping: false,
+  swap() { // the host's V
+    if (!DEV_HOST || !this.local || !Net.local || Net.role !== 'host' || this.swapping || Game.state !== 'play' || !Partner.here || !Partner.net || !Partner.hero || Partner.hero === Player.hero) return false;
+    if (!this.SWAP_FROM.has(Player.state) || !this.SWAP_FROM.has(Partner.state) || Player.state === 'dead') return false;
+    const n = Partner.net, mine = this.snap(Player), theirs = { h: Partner.hero, x: Partner.x, y: Partner.y, z: Partner.z, yaw: Partner.yaw, vx: n.vx || 0, vy: n.vy || 0, vz: n.vz || 0, og: n.og, hp: n.hp };
+    this.swapping = true; Net.send('ev', { t: 'swap', to: mine }); // (first: the partner takes what I was before my hero changes over the link)
+    this.take(Player, theirs, false); this.swaps = (this.swaps || 0) + 1; return true; // (setHero's own sound and name: the hero changing)
+  },
+  onSwap(m) { // the partner's frame: become what the host was; tell it what I was (my streak, my gun)
+    if (Net.role !== 'guest' || !m.to) return; const was = this.snap(Player); Partner.hero = was.h; if (Partner.fig) Partner.useFig(was.h); // (the host is my old hero now: before a frame of the brain sees us both the same and turns me back)
+    this.take(Player, m.to, true); this.keep(m.to); this.landed = { x: Player.x, z: Player.z }; Net.send('ev', { t: 'swapped', was });
+  },
+  onSwapped(m) { this.swapping = false; if (m.was) this.keep(m.was); },
+  // ── one Weight pool (GDD 3.7b §5: "Weight is one pool for the pair (both their parries feed it)"; "their gauges fill more slowly than the
+  // one you're playing, so swapping pays"): the host's Combat.debt is the pool; the partner's frame sends what changed in its own, its gains at
+  // half, and takes the pool back once the host has seen its last change (a sequence number, so a stale pool never undoes a fresh spend)
+  POOL: { PARTNER: 0.5 }, wSent: 0, wSeq: 0, wAck: 0, wLast: -1, wAcc: 0,
+  pool() {
+    if (Net.role === 'guest') { const d = Combat.debt - this.wSent; if (Math.abs(d) > 1e-6) { this.wSent = Combat.debt; Net.send('ev', { t: 'wt', d, q: ++this.wSeq }); } return; }
+    if (Combat.debt !== this.wLast || this.wDirty) { this.wLast = Combat.debt; this.wDirty = false; Net.send('ev', { t: 'wp', w: Combat.debt, q: this.wAck }); }
+  },
+  onWt(m) { // the host: the partner's change, into the pool
+    if (Net.role !== 'host' || !Number.isFinite(m.d)) return; let d = m.d;
+    if (d > 0) { this.wAcc += d * this.POOL.PARTNER; d = Math.floor(this.wAcc); this.wAcc -= d; }
+    Combat.debt = Math.max(0, Combat.debt + d); this.wAck = m.q; this.wDirty = true;
+  },
+  onWp(m) { if (Net.role === 'guest' && Number.isFinite(m.w) && m.q === this.wSeq) { Combat.debt = m.w; this.wSent = m.w; } },
   until(fn, ms) { return new Promise((res, rej) => { const t0 = performance.now(), k = () => { let v = null; try { v = fn(); } catch (e) { /* not yet */ } if (v) return res(v); if (performance.now() - t0 > ms) return rej(new Error('timed out')); setTimeout(k, 100); }; k(); }); },
 };
 

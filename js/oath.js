@@ -75,7 +75,7 @@ const Oath = {
     const mate = typeof Story !== 'undefined' && Story.scene ? Story.scene.mate : null;
     for (const B of [Player, Partner, mate, this.test]) {
       if (!B || !B.fig || !B.J) continue;
-      const down = this.on && this.down(B); let L = this.bodies.get(B);
+      const down = this.on && this.armed && this.down(B); let L = this.bodies.get(B); // (unarmed, the body is the game's own kneel: no joints owned, HQ 2026-10-28)
       if (!down) { if (L) { this.bodies.delete(B); B.fig.group.quaternion.identity(); if (B.fig.shadow) B.fig.shadow.visible = true; } continue; }
       if (!L) this.bodies.set(B, L = { t: 0, u: 0, side: B.oathSide || 'back', q: new THREE.Quaternion(), p: new THREE.Vector3(), drop: 0, W: {}, arm: null });
       L.t += dt; L.u = B === Player ? Ease.inOutSine(clamp01((Player.stateT - OATH.LIE_AT) / OATH.LIE_T)) : Ease.inOutSine(clamp01((L.t - OATH.LIE_AT) / OATH.LIE_T)); // (the fall's kneel first, then down)
@@ -93,6 +93,10 @@ const Oath = {
     // the lie: up turned to the ground's way (on its back, the way it faced reversed; on its side, toward its right), about the hips
     _ov.copy(L.side === 'side' ? J.Rt : J.F).multiplyScalar(-1); _oq.setFromUnitVectors(_oU, _ov); L.q.copy(_oqI).slerp(_oq, L.u);
     L.p.copy(J.hip); L.drop = (J.hip.y - (B.y + (L.side === 'side' ? 0.2 : 0.15) * s)) * L.u;
+    // no blow coming: its free hand takes up a reach the story set (ent.reachAt: the club's reunion, the reviver's hand; club.js), solved in
+    // the body's own upright frame as the parry's arm is (HQ, 2026-10-28: "so the reach survives Chapter 3 on")
+    L.rk = damp(L.rk || 0, B.reachAt && !L.arm && L.u >= OATH.READY ? 1 : 0, 6, 1 / 60);
+    if (L.rk > 0.01 && B.reachAt && typeof Club !== 'undefined') { _oq2.copy(L.q).invert(); const T = _ov2.set(B.reachAt.x - L.p.x, B.reachAt.y - L.p.y + L.drop, B.reachAt.z - L.p.z).applyQuaternion(_oq2).add(L.p); Club.handTo(B, P, T, L.rk); solveRig(B, J, P); }
     const k = !L.arm ? 0 : L.arm.t < OATH.SNAP ? 1 : L.arm.t < OATH.SNAP + OATH.HOLD ? 1 : 1 - Ease.inOutSine(clamp01((L.arm.t - OATH.SNAP - OATH.HOLD) / OATH.BACK));
     if (k > 0 && L.u >= OATH.READY) {
       // the blow's path into the body's own (upright) frame: local = q⁻¹ (world − hips − drop) + hips
