@@ -120,8 +120,8 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
   (FB-1057): the dance (6c1e4c66, FB-1059), something is wrong (46c384b6, FB-1060), 00:17 (2c53d199, FB-1061) and the separation with
-  both tutorials (8304d9b9, FB-1065) are in and gated; the reunion (heal and revive taught, the downed player reaching for the other's
-  hand) is at HQ's gate for its pose sheet, then the police wave (the Flame Dance staged there) and the breakout. The title is done and live (CS-202 closed).
+  both tutorials (8304d9b9, FB-1065) and the reunion (ef72e4c7, FB-1073: heal and revive taught, the downed reaching for the other's
+  hand; one neck fix asked) are in and gated; the police wave (the Flame Dance staged there) and the breakout are next. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand is in production (3466cc81); the white shading is in (22f6f076) with its fight sheets, B decided as
   the localhost default (FB-1072); the bodies' round 2 is on disk and did not pass yet (FB-1071): the paste above lands it, then round 3.
 - **Next:** for Claude Work, after the club: the NPC lines (CS-031) and Day 2 (Chapter 2: Morning, from Storyboard.md); unlock gating
