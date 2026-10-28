@@ -115,14 +115,15 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   The club's five sounds (fd3154e1, eb588a9c, FB-1064) and ambience per place (1f0eaade, FB-1066) are built and passed by the lab's
   numbers, the user's ears in TO TEST; safe-commit clears a stale lock itself. The oath is armed by the story (0dfc2647, FB-1069):
   Chapter 3's builder calls Oath.arm() at the drone scene; unarmed it leaves the body alone. Next on this account: the soundMix check's
-  flake, then unlock gating (CS-032, FB-1067), then CS-033's V swap and one Weight pool. CS-239's last item (the arcade's roofs, parapets, railings) waits for the user's eye on the rest.
+  flake, unlock gating (CS-032, FB-1067) and CS-033's V swap with one Weight pool, landing together; then the phase-boss system
+  (FB-1076) for Hal and the bosses after him. CS-239's last item (the arcade's roofs, parapets, railings) waits for the user's eye on the rest.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
   (FB-1057): the dance (6c1e4c66, FB-1059), something is wrong (46c384b6, FB-1060), 00:17 (2c53d199, FB-1061) and the separation with
   both tutorials (8304d9b9, FB-1065), the reunion (ef72e4c7, cbaea19a, FB-1073) and the police wave with the breakout (7c5846ca,
   FB-1074) are in and gated: the club chapter is whole, the door to Pod Row, in TO TEST (the song is the user's). The same thread
-  plans Chapter 2 (Day 2, Morning) next. The title is done and live (CS-202 closed).
+  builds Chapter 2 now (Day 2, 06:02 to 21:30; its plan approved with HQ's calls, FB-1075), Hal last, from the boss system. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand is in production (3466cc81); the white shading is in (22f6f076) with its fight sheets, B decided as
   the localhost default (FB-1072); the bodies' round 2 is on disk and did not pass yet (FB-1071): the paste above lands it, then round 3.
 - **Next:** for Claude Work, after the club: the NPC lines (CS-031) and Day 2 (Chapter 2: Morning, from Storyboard.md); unlock gating
