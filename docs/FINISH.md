@@ -117,6 +117,31 @@ The user, 2026-10-28: "every 24 hours or whatever checkpoint time window you see
 how these sessions went. So that we aren't running blind." A recurring job in HQ's session runs it daily at about 22:47 (the first on
 2026-10-28 at 23:17); each review is a short dated entry here: what landed, what went wrong, what changes.
 
+**Review 1, 2026-10-28 23:17 (the three days since the mandate, 2026-10-25 19:30).**
+- **Landed:** 125 commits on main: the story thread 26 (the intro's end, the dialogue core, the story HUD, the club chapter whole, Day 2's
+  morning, Playground, garage and priest), the impact thread 22 (the impact system to production and on walls, the hit table, blood, the
+  oath, the solo partner, unlocks, the V swap, the boss system, the cast's template), the wave-1 lanes about 25 (Vee's attacks, Clyde's
+  kit, the sound pass), Codex and the title session 12, HQ 38 (gates, decisions, docs). Cards: CS-202 and CS-234 closed; CS-238, 050,
+  020, 207, 222, 239, 026, 035 and 033 to TO TEST; four lanes started tonight (the AoT hook, arcade for six, the lore pass, the
+  places' look) and the club's music.
+- **HQ's gates:** every story beat went back once and none twice; the classes it caught repeat: things that vanish in the dark at play
+  distance (the taken, the glass, the slide, the look), poses (a straight arm, a neck past its limit, a job done by the wrong hero), and
+  leftovers from older art (the capsules, the second sign). HQ's own misses: the crown pick for Earth's rings (overturned by the user),
+  and a pale hero passed in the separation's sheet and then blamed on the wrong cause (the i-frames' flash, FB-1070). The cast went back
+  twice (a box, then a balloon) before its template passed; Codex's bodies twice.
+- **Process failures and fixes:** a day-old copy of the shared docs on disk (17:47) and a direct "quick backup" commit (20:52): safe-commit's
+  guard and the never-shrink check; four stale index locks: safe-commit clears them; two commit hashes reported from memory: copied from
+  git; another agent's uncommitted lines breaking a landing: copies of origin/main plus one's own lines; HQ's own commit 50e4dca2 carried
+  nothing (its edit script had failed): HQ checks `git diff --stat` before every commit; a session that restarted lost its address:
+  message by name; arcade-six sat idle with its pitch unlanded behind a background check: HQ checks every lane's state at each review.
+- **What waits on the user:** nothing has been played since the mandate: sixteen cards in TO TEST; the Street Fighter recording; GitHub
+  billing (the check workflow is off); the real iPhone (CS-119, CS-139); Codex's two pastes; Chapter 4's Claude Work paste; sheets for
+  the named people (optional).
+- **Changes:** (1) the story thread gets a pre-gate list from the repeated sends (lit and readable at play distance in the dark; every new
+  pose by the numbers and at 0.7 m; the right hero on each job; no leftovers; the storyboard's objects as objects); (2) when the lore pass
+  closes, its lane plays the first hour end to end (New Game to the end of Day 2) by script for the seams no single beat's gate sees
+  (transitions, saves, pacing, dead time) and reports them; (3) the user's next play gets a short route (in HQ's report).
+
 ## Where it stands (2026-10-28)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
