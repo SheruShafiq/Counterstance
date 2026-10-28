@@ -23,6 +23,12 @@ try {
   assert(counts[0]>0 && counts[1].n>0 && counts[1].allRemote && counts[1].queue===0, 'host owns outbreak; guest sees replicas');
   await G.page.evaluate(() => { const e=Enemies.list.find(e=>e.alive); e.takeHit({dmg:1000,dir:[0,1],power:1,kind:'slash'}); }); await step();
   assert(await H.page.evaluate(() => Enemies.list.some(e=>!e.alive) || Combat.stats.kills > 0), 'guest hit reaches host');
+  // CS-032 (HQ, 2026-10-28): what the story gives is both machines', and its first use counts from either: the guest uses it first, the host
+  // runs the story's staging once for the pair and saves it as used
+  await H.page.evaluate(() => { window.__staged = 0; Unlocks.grant('flameDance', () => { __staged++; }); }); await step();
+  assert(await G.page.evaluate(() => Unlocks.has('flameDance') && Campaign.fresh.includes('flameDance')), 'the guest has what the host was given');
+  await G.page.evaluate(() => { Unlocks.go('flameDance'); Unlocks.go('flameDance'); }); await step(); await H.page.evaluate(() => Unlocks.go('flameDance')); await step();
+  assert(await H.page.evaluate(() => __staged === 1 && !Campaign.fresh.includes('flameDance') && !(store.get(Campaign.SAVE, {}).fresh || []).includes('flameDance')) && await G.page.evaluate(() => !Campaign.fresh.includes('flameDance')), "the guest's first use staged once on the host, saved as used");
   const clock = await H.page.evaluate(() => Campaign.clock); const guestClock = await G.page.evaluate(() => Campaign.clock);
   assert(Math.abs(clock-guestClock)<1, 'clock sync within one second');
   await H.page.evaluate(() => Game.retry()); await step();

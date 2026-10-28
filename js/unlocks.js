@@ -9,8 +9,10 @@
 // against the code: every Unlocks.has/go id is a row, every row is gated somewhere or is the start's, every built chapter's row is granted
 // by the story somewhere.
 // Only the campaign gates (not exploring); localhost first (DEV_HOST): production keeps everything until HQ promotes it.
-// For the story: Unlocks.grant(id, onFirst) (the host; saved, sent to the guest), onFirst(id) runs on the first use after it, on the press's
-// own frame (a Counter's: the hand's, where the bowstring lands, CS-020); Unlocks.has(id) asks; Unlocks.go(id) asks for a press that starts it.
+// For the story: Unlocks.grant(id, onFirst) (the host; saved, sent to the guest), onFirst(id) runs once for the pair on the first use after
+// it, whichever machine's (a guest's first use sends one message, the host runs it; HQ, 2026-10-28: in co-op the Flame Dance is often the
+// guest's), on that use's frame on the host (a Counter's: the hand's, where the bowstring lands, CS-020) and saved as used; the story stages
+// the moment for both machines from it. Unlocks.has(id) asks; Unlocks.go(id) asks for a press that starts it.
 'use strict';
 
 const UNLOCKS = [
@@ -46,18 +48,27 @@ const UNLOCK_BUILT = new Set(['start', 'club']); // the chapters the story has b
 const COUNTER_UNLOCK = { kagura: 'flameDance', thunder: 'thunderclap', star: 'star' }; // a Counter's form (counters.js) → its row
 
 const Unlocks = {
-  row: Object.fromEntries(UNLOCKS.map((r) => [r.id, r])), firsts: {}, fresh: new Set(),
+  row: Object.fromEntries(UNLOCKS.map((r) => [r.id, r])), firsts: {}, sent: new Set(), // (firsts: the story's onFirst per id, the host's; sent: a guest's first uses told)
   // gating holds in the campaign only (not exploring), on localhost until HQ promotes it
   get on() { return DEV_HOST && typeof Game !== 'undefined' && Game.mode === 'campaign' && !(typeof Campaign !== 'undefined' && Campaign.explore); },
   known(id) { return !!this.row[id]; },
   has(id) { const r = this.row[id]; if (!r || !this.on || r.at === 'start') return true; return Campaign.got.includes(id); },
   // a press that starts the ability: has(), and its first use since the story granted it runs the story's staging
-  go(id) { if (!this.has(id)) return false; if (this.fresh.has(id)) { this.fresh.delete(id); const f = this.firsts[id]; delete this.firsts[id]; if (f) { try { f(id); } catch (e) { console.error(e); } } } return true; },
+  go(id) {
+    if (!this.has(id)) return false;
+    if (this.on && Campaign.fresh.includes(id)) { if (Net.guest_) { if (!this.sent.has(id)) { this.sent.add(id); Net.send('ev', { t: 'unlockUse', id }); } } else this.first(id); }
+    return true;
+  },
+  // the first use, once for the pair (the host's: its own press, or a guest's message): the story's staging, then saved as used
+  first(id) {
+    if (Net.guest_ || !Campaign.fresh.includes(id)) return; Campaign.fresh = Campaign.fresh.filter((k) => k !== id);
+    const f = this.firsts[id]; delete this.firsts[id]; if (f) { try { f(id); } catch (e) { console.error(e); } }
+    Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
+  },
   // the story gives it (the host's: saved with the campaign, sent to the guest at once)
   grant(id, onFirst = null) {
     if (!this.known(id) || typeof Campaign === 'undefined' || Net.guest_) return false;
-    if (!Campaign.got.includes(id)) Campaign.got.push(id);
-    this.fresh.add(id); if (onFirst) this.firsts[id] = onFirst;
+    if (!Campaign.got.includes(id)) { Campaign.got.push(id); Campaign.fresh.push(id); } if (onFirst) this.firsts[id] = onFirst;
     if (Game.mode === 'campaign' && !Campaign.explore) { Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
     return true;
   },
