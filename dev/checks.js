@@ -2613,7 +2613,7 @@ check('phase boss (FB-1076)', () => {
 // under 6,000 vertices: HQ's "about 3k a person" was the budget's guess; at 5,188, twenty cost less than today's twenty mannequins at the
 // phone's size, dev/scenarios/cast-sheet.js --arg time=1), its body one draw call, its bones following the rig; its tapers the hero's (HQ:
 // "each joint's section narrower than the segment above and below it, as on Clyde": the knee against the thigh and the calf, the ankle
-// against the calf); with the option off, today's mannequin; a kind without a person (the arcade's brute) keeps the mannequin either way.
+// against the calf); every enemy kind its person (the plain brute reactor security, Hal his own); with the option off, today's mannequin.
 check('cast (CS-191)', () => {
   const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.get('cast');
   try {
@@ -2622,10 +2622,13 @@ check('cast (CS-191)', () => {
     else { if (!(f.verts < 6000)) bad.push(`${f.verts} vertices`); { const q = f.sections, knee = Math.min(q.thR[7], q.shR[0]), calf = Math.max(q.shR[2], q.shR[3]); if (!(knee < q.thR[3] && q.shR[7] < calf)) bad.push(`the knee ${knee}, the thigh ${q.thR[3]}, the calf ${calf}, the ankle ${q.shR[7]}: a taper lost`); else out.push(`the knee ${(knee / q.thR[3]).toFixed(2)} of the thigh, the ankle ${(q.shR[7] / calf).toFixed(2)} of the calf`); } const nb = f.bones[CAST_BONES.indexOf('head')]; const p = new THREE.Vector3().setFromMatrixPosition(nb.matrixWorld); if (p.distanceTo(e.J.neck) > 0.01) bad.push('the head\'s bone off the neck');
       const visible = []; f.group.traverse((o) => { if (o.isMesh && o.visible && !o.userData.castHidden && o !== f.shadow) visible.push(o); }); if (visible.length > 3) bad.push(`${visible.length} meshes drawn`);
       out.push(`Hal: one surface, ${f.verts} vertices, ${visible.length} meshes (the body, the eye, the servo)`); }
-    const b = Enemies.spawn('brute', P.x + 2, P.z + 4, { spawn: 'none' }); if (b.fig instanceof CastFigure) bad.push('the plain brute became the cast\'s');
+    const b = Enemies.spawn('brute', P.x + 2, P.z + 4, { spawn: 'none' }); if (!(b.fig instanceof CastFigure) || b.fig.kind !== 'security') bad.push('the plain brute is not reactor security');
     // the story's people (the priest, Old Tobias, Noor, Rafe): each built, one surface, under the same guard, standing on the ground
     for (const w of Object.keys(CAST_PEOPLE)) { const q = Cast.person(w, P.x + 4, P.z + 4, Math.PI); q.draw(); if (!q.fig.body || !(q.fig.verts < 6000)) bad.push(`${w}: ${q.fig.verts} vertices`); const foot = Math.min(q.J.ftL.y, q.J.ftR.y); if (Math.abs(foot - q.y) > 0.05) bad.push(`${w}'s feet ${foot.toFixed(2)} off the ground`); q.fig.setVisible(false); q.fig.dispose(); }
     out.push(`the people: ${Object.keys(CAST_PEOPLE).join(', ')}, each one surface`);
+    // the seven kinds: every enemy kind wears its person (no old hat, horns, halo or sash), one surface each
+    for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const f = q.fig; if (!(f instanceof CastFigure) || f.kind !== k || !f.body || !(f.verts < 6000) || Object.keys(f.acc).length || q.rope) bad.push(`${type}: ${f.kind || 'mannequin'}, ${f.verts} vertices, accessories ${Object.keys(f.acc).join(',')}, rope ${!!q.rope}`); q.alive = false; q.dispose && q.dispose(); }
+    out.push(`the kinds: ${Object.values(CAST_ENEMY).join(', ')}, each one surface, nothing of the old figure`);
     Variant.set('cast', 'A'); const o = Enemies.spawn('brute', P.x - 2, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); if (o.fig instanceof CastFigure) bad.push('with the option off, Hal still the cast\'s'); else out.push('off: the mannequin');
   } finally { Variant.set('cast', v0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };

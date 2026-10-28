@@ -270,6 +270,82 @@ const CAST = {
     castBag(S, X, 1, '#1a1814', [0.09, 0.2, 0.17]); castStrap(S, X, -1, '#15130f', 0.05, 0.05);
     const bx = (X.w.right ? -1 : 1) * X.tw * 0.45; S.loft(X.B.torso, [[0.66 * TL, 0.02 * s, 0.03 * s, { dx: bx, dz: X.td + 0.04 * s }], [0.71 * TL, 0.02 * s, 0.03 * s, { dx: bx, dz: X.td + 0.04 * s }]], { col: '#7fe0d0', em: 0.5, n: 10, pow: 3, weight: () => [[X.i.torso, 1]] }); // (the depot's badge, small)
   },
+  // ── the seven kinds (HQ, 2026-10-29: "the seven kinds ... the pairing: swordsman = dock crew, gunner = police, brute = reactor security,
+  // Hal's own kind, dancer = clubgoers, caster = crane crew"; "the duelist and the herald go wherever the canon puts such people, each
+  // keeping its silhouette"): Tombaugh's working people, each a civilian build with one shape that changes its silhouette ──
+  // the dock crew: a hard hat, a padded work vest (no sleeves: the arms its long-sleeved top), a high collar, heavy trousers into boots, the
+  // vest's hazard stripe at its back
+  dock(S, X) {
+    const T = castTemplate('clyde'), girth = { torso: [0.98, 0.92, 1.0, 0.92], ua: [0.92, 0.94], fa: [0.95, 0.97], th: [0.98, 0.98], sh: [0.98, 0.98] };
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? '#151418' : '#17161b',
+      hide: anyOf((part, v) => (part === 0 && v > 0.1 && v < 0.88) || part === 7, CAST_WEAR.trousersHide), shells: [{ off: 0.085, col: '#1c1d22', keep: (part, v) => (part === 0 && v > -0.02) || part === 7 }, CAST_WEAR.trousers('#151418', 0.03)] });
+    const TL = X.L.torso, s = X.s, rn = X.b.r.neck * s; S.loft(X.B.torso, [[TL * 0.88, rn * 2.8, rn * 2.6], [TL * 1.0, rn * 2.3, rn * 2.15], [TL * 1.08, rn * 2.0, rn * 1.9]], { col: '#1c1d22', n: 24, pow: 2, weight: () => [[X.i.torso, 1]] }); // (the high collar)
+    S.loft(X.B.torso, [[TL * 0.5, X.tw * 0.5, 0.012 * s, { dz: -X.td - 0.058 * s }], [TL * 0.55, X.tw * 0.5, 0.012 * s, { dz: -X.td - 0.058 * s }]], { col: '#ff8a3a', em: 0.45, n: 8, pow: 4, weight: () => [[X.i.torso, 1]] }); // (the hazard stripe on the vest's back)
+    const L = castSheetHead(S, X, CAST_HEADS.rafe, CAST_INK.skin), HL = X.L.head; castHands(S, X, '#1b1a1f', 'fist'); castFeet(S, X, CAST_INK.boots);
+    S.loft(X.B.head, [[HL + 0.12 * L, 1.85 * L, 1.95 * L, { dz: 0.1 * L }], [HL + 0.17 * L, 1.85 * L, 1.95 * L, { dz: 0.1 * L }], [HL + 0.22 * L, 1.18 * L, 1.26 * L], [HL + 0.8 * L, 1.14 * L, 1.2 * L], [HL + 1.2 * L, 0.66 * L, 0.7 * L], [HL + 1.34 * L, 0.1 * L, 0.1 * L]], { col: '#202127', n: 24, pow: 2, weight: () => [[X.i.head, 1]] }); // (the hard hat, its brim)
+  },
+  // the police (the gunner): a fitted armoured jacket with shoulder plates, a peaked cap with its badge's small light, a belt, trousers
+  police(S, X) {
+    const T = castTemplate('clyde'), girth = { torso: [0.96, 0.9, 0.95, 0.9], ua: [0.92, 0.94], fa: [0.95, 0.97], th: [0.96, 0.96], sh: [0.97, 0.97] };
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? '#131217' : CAST_INK.shirt,
+      hide: anyOf(CAST_WEAR.jacketHides(false), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket('#1a1c22'), CAST_WEAR.trousers('#131217')] });
+    const TL = X.L.torso, s = X.s; for (const sd of [-1, 1]) { const dx = sd * (X.tw * 0.95 + 0.03 * s); S.loft(X.B.torso, [[TL * 0.8, 0.05 * s, 0.07 * s, { dx: dx * 0.96 }], [TL * 0.9, 0.11 * s, 0.11 * s, { dx }], [TL * 1.0, 0.09 * s, 0.1 * s, { dx: dx * 0.94 }], [TL * 1.04, 0.03 * s, 0.04 * s, { dx: dx * 0.9 }]], { col: '#22242b', n: 16, pow: 2.6, weight: () => [[X.i.torso, 1]] }); } // (the shoulder plates)
+    S.loft(X.B.torso, [[-0.02 * TL, X.tw + 0.045 * s, X.td + 0.045 * s], [0.06 * TL, X.tw + 0.045 * s, X.td + 0.045 * s]], { col: '#121116', n: 28, pow: 2.4, cap: [false, false], weight: () => [[X.i.torso, 1]] }); // (the belt)
+    const L = castSheetHead(S, X, CAST_HEADS.rafe, CAST_INK.skin), HL = X.L.head; castHands(S, X, CAST_INK.skin, 0.4); castFeet(S, X, CAST_INK.boots);
+    S.loft(X.B.head, [[HL + 0.3 * L, 1.02 * L, 1.06 * L], [HL + 0.36 * L, 1.06 * L, 1.42 * L, { dz: 0.3 * L }], [HL + 0.42 * L, 1.04 * L, 1.1 * L], [HL + 0.62 * L, 1.06 * L, 1.1 * L, { col: '#e8eef8', em: 0.0 }], [HL + 0.9 * L, 1.12 * L, 1.18 * L, { dz: 0.04 * L }], [HL + 1.02 * L, 0.5 * L, 0.54 * L]], { col: '#1a1b21', n: 24, pow: 2, weight: () => [[X.i.head, 1]] }); // (the peaked cap)
+    S.loft(X.B.head, [[HL + 0.58 * L, 0.06 * L, 0.03 * L, { dz: 1.1 * L }], [HL + 0.7 * L, 0.06 * L, 0.03 * L, { dz: 1.1 * L }]], { col: '#eef4ff', em: 0.5, n: 8, pow: 2, weight: () => [[X.i.head, 1]] }); // (the cap's badge, a small pale light)
+  },
+  // reactor security (the brute; Hal's kind): Hal's jacket over a padded vest, heavier, gloved fists, the station's amber band
+  security(S, X) {
+    const T = castTemplate('clyde'), girth = { torso: [1.4, 1.38], head: [1.35, 1.3], ua: [1.28, 1.14], fa: [1.12, 1.02], th: [1.26, 1.12], sh: [1.1, 1.0] };
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? CAST_INK.trousers : '#1a1b20',
+      hide: anyOf(CAST_WEAR.jacketHides(true), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket(CAST_INK.jacket, { open: true }), CAST_WEAR.trousers(CAST_INK.trousers, 0.03)] });
+    castSkirt(S, X, CAST_INK.jacket, { to: 0.5 * X.L.thR, flare: 1.1, open: [-0.3, 0.3] });
+    castSheetHead(S, X, CAST_HEADS.hal, CAST_INK.skin); castHands(S, X, '#1b1a1f', 'fist'); castFeet(S, X, CAST_INK.boots);
+    castBand(S, X, 'uaL', 0.5, 0.05 * X.s, CAST_INK.band, 0.35, 0.03 * X.s);
+  },
+  // the clubgoers (the dancer): Vee's body, wiry; a short fitted jacket, wide trousers flaring from the knee, the club's half-mask (a pale
+  // band at the eyes), the jacket's thin pink line
+  clubgoer(S, X) {
+    const T = castTemplate('vee'), girth = { torso: [0.9, 0.9, 0.82, 0.8], ua: [0.9, 0.9], fa: [0.92, 0.95], th: [0.9, 0.92], sh: [0.94, 0.96] };
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? '#131217' : CAST_INK.shirt,
+      hide: anyOf(CAST_WEAR.jacketHides(false, 0.35), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket('#1b1c22', { top: 0.35 }), { ...CAST_WEAR.trousers('#131217', 0.02), off: (part, v) => part === 4 || part === 5 ? 0.02 + 0.11 * sstep(0.4, 0.92, v) : 0.02 }] });
+    const TL = X.L.torso, s = X.s; S.loft(X.B.torso, [[TL * 0.35, X.tw * 1.04 + 0.04 * s, X.td * 1.06 + 0.04 * s], [TL * 0.37, X.tw * 1.04 + 0.04 * s, X.td * 1.06 + 0.04 * s]], { col: '#ff5aa8', em: 0.5, n: 28, pow: 2.2, cap: [false, false], weight: () => [[X.i.torso, 1]] }); // (the pink line at the jacket's hem)
+    const L = castSheetHead(S, X, CAST_HEADS.noor, CAST_INK.skin), HL = X.L.head; castHands(S, X, CAST_INK.skin, 0.5); castFeet(S, X, CAST_INK.boots);
+    S.loft(X.B.head, [[HL - 0.02 * L, 1.0 * L, 1.06 * L, { dz: 0.06 * L }], [HL + 0.2 * L, 1.0 * L, 1.06 * L, { dz: 0.06 * L }]], { col: '#d8d2c8', em: 0.06, n: 24, pow: 2, cap: [false, false], weight: () => [[X.i.head, 1]] }); // (the half-mask)
+  },
+  // the crane crew (the caster): slight; a close work suit (the body itself), the climbing harness's straps, the thruster pack at the back
+  // with its two vents lit, the ring of the sensor collar round the neck
+  crane(S, X) {
+    const T = castTemplate('clyde'), girth = { torso: [0.88, 0.84, 0.86, 0.82], ua: [0.84, 0.86], fa: [0.88, 0.92], th: [0.88, 0.9], sh: [0.92, 0.94] };
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : '#18181e' });
+    castStrap(S, X, 1, '#121116', 0.02, 0.035); castStrap(S, X, -1, '#121116', 0.02, 0.035);
+    const TL = X.L.torso, s = X.s, dz = -X.td - 0.09 * s; S.loft(X.B.torso, [[TL * 0.3, 0.13 * s, 0.06 * s, { dz }], [TL * 0.35, 0.16 * s, 0.08 * s, { dz }], [TL * 0.85, 0.16 * s, 0.08 * s, { dz }], [TL * 0.9, 0.12 * s, 0.06 * s, { dz }]], { col: '#1f2026', n: 16, pow: 4, weight: () => [[X.i.torso, 1]] }); // (the thruster pack)
+    for (const sd of [-1, 1]) S.loft(X.B.torso, [[TL * 0.24, 0.035 * s, 0.035 * s, { dz: dz - 0.01 * s, dx: sd * 0.07 * s }], [TL * 0.31, 0.04 * s, 0.04 * s, { dz: dz - 0.01 * s, dx: sd * 0.07 * s, col: '#ff8a3a', em: 0.6 }]], { col: '#1f2026', n: 10, pow: 2, weight: () => [[X.i.torso, 1]] }); // (its vents, lit)
+    const rn = X.b.r.neck * s; S.loft(X.B.torso, [[TL * 0.98, rn * 3.0, rn * 3.0], [TL * 1.03, rn * 3.6, rn * 3.6, { col: '#7fd8ff', em: 0.25 }], [TL * 1.08, rn * 3.0, rn * 3.0]], { col: '#202127', n: 28, pow: 2, weight: () => [[X.i.torso, 1]] }); // (the sensor collar's ring)
+    castSheetHead(S, X, CAST_HEADS.rafe, CAST_INK.skin); castHands(S, X, CAST_INK.skin, 0.2); castFeet(S, X, CAST_INK.boots);
+  },
+  // the duelist (Kagerō; PROJECT0 §2: "fighter suits ... run on fusion micro-reactors"): a suit fighter, lean, in a long duster flaring to
+  // the ankles, open at the front, its collar high
+  duelist(S, X) {
+    const T = castTemplate('clyde'), girth = { torso: [0.94, 0.92, 0.92, 0.9], ua: [0.92, 0.94], fa: [0.95, 0.97], th: [0.95, 0.95], sh: [0.97, 0.97] };
+    castFromTemplate(S, X, T, { girth, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? '#141318' : '#18171d',
+      hide: anyOf(CAST_WEAR.jacketHides(true), CAST_WEAR.trousersHide), shells: [CAST_WEAR.jacket('#1c1d23', { open: true }), CAST_WEAR.trousers('#141318')] });
+    castSkirt(S, X, '#1c1d23', { to: (X.L.thR + X.L.shR) * 0.92, flare: 1.45, open: [-0.35, 0.35], k: 0.55 });
+    const TL = X.L.torso, s = X.s, rn = X.b.r.neck * s; S.loft(X.B.torso, [[TL * 0.86, rn * 3.0, rn * 2.7, { dz: -0.01 * s }], [TL * 1.02, rn * 2.6, rn * 2.4, { dz: -0.02 * s }], [TL * 1.14, rn * 2.4, rn * 2.2, { dz: -0.03 * s }]], { col: '#1c1d23', n: 28, pow: 2, open: [-0.5, 0.5], weight: () => [[X.i.torso, 1]] }); // (the high collar)
+    castSheetHead(S, X, CAST_HEADS.rafe, CAST_INK.skin); castHands(S, X, '#1b1a1f', 0.6); castFeet(S, X, CAST_INK.boots);
+  },
+  // the herald (The One Cut; the canon's reactor at Tombaugh's heart): a core technician in a sealed radiation suit, a smooth column from
+  // the hood to the ankle, the hood's visor a narrow lit slit
+  herald(S, X) {
+    const T = castTemplate('clyde'), suit = '#1d1e24';
+    castFromTemplate(S, X, T, { col: () => suit, hide: anyOf(CAST_WEAR.jacketHides(false), (part, v) => ((part === 4 || part === 5) && v > 0.02 && v < 0.86) || part === 6 || (part === 0 && v < 0.05)),
+      shells: [{ off: (part) => part === 2 || part === 3 ? 0.045 : 0.06, col: suit, keep: (part, v) => (part === 0 && v > -0.02) || part === 7 || ((part === 2 || part === 3) && v < 0.95) }] });
+    castSkirt(S, X, suit, { to: (X.L.thR + X.L.shR) * 0.95, flare: 1.18, k: 0.5 });
+    const L = castSheetHead(S, X, CAST_HEADS.rafe, suit), HL = X.L.head, TL = X.L.torso, s = X.s;
+    S.loft(X.B.head, [[0.0, X.tw * 0.7, X.td * 1.1], [HL - 0.6 * L, 1.35 * L, 1.45 * L], [HL + 0.1 * L, 1.32 * L, 1.42 * L], [HL + 0.12 * L, 1.33 * L, 1.43 * L, { col: '#bfe8ff', em: 0.35 }], [HL + 0.2 * L, 1.32 * L, 1.42 * L], [HL + 1.0 * L, 1.18 * L, 1.24 * L], [HL + 1.6 * L, 0.5 * L, 0.55 * L], [HL + 1.75 * L, 0.08 * L, 0.08 * L]], { col: suit, n: 24, pow: 2, weight: (x, y) => y < HL - 0.6 * L ? [[X.i.head, 1], [X.i.torso, 0.8]] : [[X.i.head, 1]] }); // (the sealed hood, tall, its visor's slit)
+    castHands(S, X, suit, 0.6); castFeet(S, X, CAST_INK.boots);
+  },
 };
 // the people's builds: a hero's rig, rescaled (Hal: Clyde's, broader and heavier: the shoulders, the girth, a little more torso)
 BUILD.hal = { ...BUILD.clyde, torso: BUILD.clyde.torso * 1.06, sw: BUILD.clyde.sw * 1.28, r: { ...BUILD.clyde.r, torsoW: BUILD.clyde.r.torsoW * 1.3, torsoD: BUILD.clyde.r.torsoD * 1.4, ua: BUILD.clyde.r.ua * 1.35, fa: BUILD.clyde.r.fa * 1.3, th: BUILD.clyde.r.th * 1.3, sh: BUILD.clyde.r.sh * 1.22, neck: BUILD.clyde.r.neck * 1.3 } };
@@ -280,6 +356,8 @@ BUILD.noor = { ...BUILD.vee }; BUILD.rafe = { ...BUILD.clyde, sw: BUILD.clyde.sw
 A.CAST_REST = PD({ rR: 0.26, aR: 78, yR: -0.55, rL: 0.26, aL: -78, yL: -0.55, grip: 0, fRx: 0.11, fLx: -0.11, fRz: 0.01, fLz: -0.01 });
 A.CAST_CLASP = PD({ rR: 0.2, aR: 22, yR: -0.45, rL: 0.2, aL: -22, yL: -0.45, grip: 0, fRx: 0.1, fLx: -0.1 });
 A.CAST_STOOP = PD({ lean: 26, hdP: -22, hy: -0.05, rR: 0.27, aR: 70, yR: -0.5, rL: 0.27, aL: -70, yL: -0.5, grip: 0, fRx: 0.12, fLx: -0.12, fRz: 0.03, fLz: -0.03 });
+// the enemies' kinds to the cast's people (cast.js figure()), and what they hold there (reactor security fights with its fists)
+const CAST_ENEMY = { ronin: 'dock', gunner: 'police', brute: 'security', dancer: 'clubgoer', caster: 'crane', duelist: 'duelist', herald: 'herald' }, CAST_WEAPON = { security: 'none' };
 const CAST_PEOPLE = { priest: { build: 'priest', scale: 1, stance: 'CAST_CLASP' }, tobias: { build: 'tobias', scale: 0.9, stance: 'CAST_STOOP' }, noor: { build: 'noor', scale: 1, stance: 'CAST_REST' }, rafe: { build: 'rafe', scale: 1, stance: 'CAST_REST' } };
 // a brawler's guard (HQ: "fists loose and low, or up in a guard. Not the brute's club grip"): the fists up before the chin, the lead foot forward
 A.HAL_STANCE = PD({ hy: -0.06, lean: 8, hdP: 4, rR: 0.3, aR: 20, yR: -0.1, rL: 0.32, aL: -16, yL: -0.06, grip: 0, bP: 0, bY: 0, fRx: 0.17, fRz: -0.1, fLx: -0.17, fLz: 0.16 });
@@ -324,8 +402,8 @@ const Cast = {
     const e = { who, build: b, scale: P.scale, x, y: World.groundAt(x, z), z, yaw, vx: 0, vz: 0, time: 0, stancePose: pose, anim: { pose: copyPose(pose) }, J: newJoints() };
     e.fig = new CastFigure(b, { cast: who, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); e.draw = () => { solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; },
   // which figure an enemy of this config wears: the cast's when the option is on and it has a person (cfg.cast), else today's
-  kind(cfg) { return Variant.is('cast', 'B') && cfg.cast && CAST[cfg.cast] ? cfg.cast : null; },
-  figure(build, opts, cfg) { const k = this.kind(cfg); return k ? new CastFigure(build, { ...opts, cast: k }) : new Figure(build, opts); },
+  kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return Variant.is('cast', 'B') && k && CAST[k] ? k : null; },
+  figure(build, opts, cfg, type) { const k = this.kind(cfg, type); return k ? new CastFigure(build, { ...opts, cast: k, weapon: CAST_WEAPON[k] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); }, // (the old figure's hats, horns, halo and robe are not the colony's: only Hal's servo stays)
 };
 Variant.defs.cast = { dev: true, name: 'The cast (CS-191)', short: 'Cast', group: 'both',
   opts: [['A', 'Today', 'the ink mannequins'], ['B', 'The cast', "Tombaugh's people built like the heroes: one surface each, clothes and all (Hal first; the rest follow)"]] };

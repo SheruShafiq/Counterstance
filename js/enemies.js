@@ -89,7 +89,7 @@ class Enemy {
     this.yaw = Math.atan2(Player.x - x, Player.z - z);
     this.anim = new Animator(); copyPose(cfg.stance, this.anim.pose); this.anim.setProc(procEnemyIdle, 0.001);
     this.J = newJoints();
-    this.fig = Cast.figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc }, cfg); // (the cast's person when the option is on and it has one: cast.js)
+    this.fig = Cast.figure(this.build, { rim: cfg.rim, weapon: cfg.weapon, accessories: cfg.acc }, cfg, type); // (the cast's person when the option is on and it has one: cast.js)
     this.hp = cfg.hp * (opts.hpMult || 1) * Tune.get('enemyHp'); this.maxHp = this.hp;
     this.faction = opts.alien ? 'alien' : 'hacked'; // who they are: townsfolk the aliens hacked, or the aliens themselves (STORY v2, kills)
     if (opts.elite) { this.elite = true; this.hp *= opts.boss ? 1 : 2.2; this.maxHp = this.hp; this.scale *= opts.boss ? 1.25 : 1.12; this.r *= opts.boss ? 1.25 : 1.12; this.h *= opts.boss ? 1.25 : 1.12; } // arcade: gold-rimmed, tougher
@@ -101,7 +101,8 @@ class Enemy {
     this.atk = null; this.glintT = 0; this.glintHeavy = false; this.hitFlash = 0; this.frozenT = 0; this.shownHpT = 0;
     this.attackCount = 0; this.simple = !!opts.simple;
     const gy = World.groundAt(x, z); this.hoverY = gy + 4.5; this.leash = opts.leash || null;
-    if (cfg.rope) { const ro = cfg.rope; this.rope = new Rope3(ro.n, ro.seg, x, 1, z); this.ribbon = new Ribbon(ro.n, ro.w0 * cfg.scale, ro.w1 * cfg.scale, ro.col); }
+    if (cfg.rope && !(typeof CastFigure !== 'undefined' && this.fig instanceof CastFigure)) { const ro = cfg.rope; // (the cast's people wear their own clothes, no sash or ribbon: cast.js)
+      this.rope = new Rope3(ro.n, ro.seg, x, 1, z); this.ribbon = new Ribbon(ro.n, ro.w0 * cfg.scale, ro.w1 * cfg.scale, ro.col); }
     this.spawnMode = opts.spawn || (cfg.fly ? 'fade' : 'drop');
     if (this.spawnMode === 'drop') { this.y = gy + 13; this.vy = -6; } else this.y = gy;
     if (cfg.fly) { this.y = this.hoverY; this.fadeT = 0; }
