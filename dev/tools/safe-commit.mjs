@@ -63,6 +63,23 @@ if (marked.length) { console.error(`conflict markers (<<<<<<< / >>>>>>>) still i
 const KEYS = { 'docs/FEEDBACK.md': (t) => t.match(/^\| FB-\d+ \|/gm) || [],
   'BOARD.md': (t) => { const i = t.search(/^## \d+\. DONE/m), j = t.search(/^## \d+\. PARKED/m); return i < 0 ? [] : t.slice(i, j > i ? j : undefined).split('\n').filter((l) => /^\| [^-| ]/.test(l) && !/^\| (Area|What|#) /.test(l)); },
   'docs/TO_TEST.md': (t) => t.match(/^## .+$/gm) || [] }, LIMIT = { 'docs/TO_TEST.md': 2 };
+// One full check at a time on this machine (2026-10-28, HQ's first review: seven lanes' landings ran their checks at once on a Mac with
+// four performance cores and 16 GB, the load passed 30, the co-op scripts timed out and nothing landed for an hour). The slot is a
+// directory made atomically with its owner's pid in it; a dead owner's slot is taken over; an hour's wait gives up, nothing committed.
+const SLOT = path.join(os.tmpdir(), 'counterstance-check-slot'), SLOT_PID = path.join(SLOT, 'pid');
+function takeSlot() {
+  const t0 = Date.now(); let told = false;
+  for (;;) {
+    try { fs.mkdirSync(SLOT); fs.writeFileSync(SLOT_PID, String(process.pid)); process.on('exit', freeSlot); return; } catch (e) { /* held */ }
+    let pid = 0, age = 0; try { pid = +fs.readFileSync(SLOT_PID, 'utf8'); } catch (e) { /* not written yet */ } try { age = Date.now() - fs.statSync(SLOT).mtimeMs; } catch (e) { continue; }
+    let alive = false; if (pid) { try { process.kill(pid, 0); alive = true; } catch (e) { alive = e.code === 'EPERM'; } }
+    if (!alive && age > 10e3) { fs.rmSync(SLOT, { recursive: true, force: true }); continue; }
+    if (!told) { told = true; console.log(`waiting for the check slot: another landing's check is running${pid ? ' (pid ' + pid + ')' : ''}`); }
+    if (Date.now() - t0 > 3600e3) { console.error('waited an hour for the check slot: nothing committed'); process.exit(1); }
+    spawnSync('sleep', ['5']);
+  }
+}
+function freeSlot() { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } }
 let checked = false;
 
 for (let round = 0; round < 5; round++) {
@@ -82,8 +99,9 @@ for (let round = 0; round < 5; round++) {
   }
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check') && !checked) {
-    checked = true;
+    checked = true; takeSlot();
     const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
+    freeSlot();
     if (r.status !== 0) { console.error('the check failed: nothing committed'); process.exit(1); }
   }
   // the build, from exactly this tree
