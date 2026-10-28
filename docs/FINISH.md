@@ -53,7 +53,7 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
   deployment check on `check` holds every deploy, so that check stays off. safe-commit's local check covers every push meanwhile.
   **The workflow is disabled since 2026-10-25 23:00** (`gh workflow disable check.yml`): every push had sent the user a failure
   mail ("at least a 100 emails"). When billing is cleared: `gh workflow enable check.yml`, then re-run the latest and confirm green.
-- **Codex's next pastes** (below, "Pastes for Codex"): the open hand built in for production, the bodies' round 2, the white shading landed.
+- **Codex's next pastes** (below, "Pastes for Codex"): round 2 of the bodies landed then round 3, and the white shading's default.
 - **The club's song** (CS-035): the music in the club is the user's; none is in the repo. Is the Street Fighter recording (FB-1038) it?
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
@@ -87,25 +87,19 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
 
 ## Pastes for Codex, ready (the user pastes them; one commit each)
 
-1. **The open hand, built in**: "Read AGENTS.md. Vee's open free hand in the drawn rush (88289ae9) passed HQ's gate (docs/FEEDBACK.md
-   FB-1049): build it in for production, its localhost gate gone; the sheathed grips, attacks, air and ordinary sprint stay closed as they
-   are. node dev/tools/safe-commit.mjs --msg <file> --check --push with js/dress.js and your files only; BOARD.md and docs/TO_TEST.md as
-   `git show origin/main:<path>` plus only your lines (never a copy read earlier). The ledger row is written."
-2. **The bodies from the sheets, round 2 (CS-208)**: "Read AGENTS.md and docs/guide/models-from-sheets.md §4. HQ's verdict on B
-   (90507bcd, FB-1048): in the eight clay views beside the sheets B is no closer than A and stockier at the hips and thighs; the sheets'
-   figures are long and lean, B's legs thick columns with no knee or calf, the arms tubes, the torso a block from the front; B also widens
-   the ribbon's drape at the front (the ribbon is the user's: exactly as approved). The sheet's widths were read against its own height;
-   the rig's segments are shorter, so the same widths read thick. Round 2: fit every section as a ratio of its own segment's length (the
-   thigh's top, the knee, the calf, the ankle to the leg; the shoulder, the elbow, the wrist to the arm; the chest, the waist, the hip to
-   the torso), read from the sheet's front and profile, and put the table in measurements.json: sheet, A, B2, per row. Then the eight clay
-   views beside the sheet scaled to one height, and the play camera at 2 m with the suit on, both heroes, Clyde's hair on; the sheets'
-   paths in the commit message; HQ gates by eye. B stays a localhost Try row, A the default, until it passes; the head, hip and feet
-   anchors as now. safe-commit --check --push, your files only; the shared docs from origin/main plus your lines."
-3. **The white shading, landed**: "Read AGENTS.md. Your Alien X white shading (js/dress.js, Try → Both heroes → White shading: B) passed
-   HQ's gate at 0.7 m on both heads (docs/FEEDBACK.md FB-1054). Land it as it is, localhost, with one more sheet in the commit: a fight
-   from the play camera at 2 to 10 m in the dark, A beside B, both heroes, three frames of real play (the line of action must read with
-   the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
-   files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
+1. **Round 2 landed, then round 3 (CS-208)**: "Read AGENTS.md and docs/guide/models-from-sheets.md §4. First land round 2 as it is on
+   disk (B a localhost Try row, A the default): js/dress.js together with dev/checks.js's two ribbon lines in one commit (the check
+   calls ribbonBind, which only your dress.js defines; landed apart they broke another session's landing today), dev/checks.js as
+   `git show origin/main:dev/checks.js` plus your lines only (another session's soundMix lines are in the same file). HQ's verdict on
+   round 2 (FB-1071): Clyde's B is closer to his sheet than A in the waist and V-taper, the arms and the legs; it lost the chest (the
+   sheet's pecs are wide and the deepest plane in profile, B's front is flat): give the chest back at the sheet's width and depth, not
+   A's bulge, the rest of B kept. Vee's B legs are closer, but her shoulders went wide and square where the sheet's are narrow and
+   sloped, and neither A nor B has her hourglass (a waist much narrower than the hips): slope and narrow the shoulders, narrow the
+   waist, widen the hips at the top of the thighs; her trousers hide the legs in play, so the torso is what reads. Show A beside B at
+   play distance too (2 m, clothed, the same frames), with the eight clay views beside the sheet as before."
+2. **The white shading's default (FB-1072)**: "Read AGENTS.md. HQ's verdict on your fight sheets (dev/refs/shading/2026-10-28-white):
+   both read at 2, 5 and 10 m, and B is the user's own ask. Make B the default on localhost, today's rim the Try alternative; production
+   stays A until the user's word. One line in js/dress.js, its own commit, safe-commit --check --push, your files only."
 
 ## Where it stands (2026-10-28)
 
@@ -128,9 +122,8 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   (FB-1057): the dance (6c1e4c66, FB-1059), something is wrong (46c384b6, FB-1060), 00:17 (2c53d199, FB-1061) and the separation with
   both tutorials (8304d9b9, FB-1065) are in and gated; the reunion (heal and revive taught, the downed player reaching for the other's
   hand) is at HQ's gate for its pose sheet, then the police wave (the Flame Dance staged there) and the breakout. The title is done and live (CS-202 closed).
-- **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
-  the round-2 paste is above; the Alien X white shading is on disk uncommitted (js/dress.js, 17:56) and passes HQ's 0.7 m pre-gate
-  (FB-1054): its paste below lands it with the play-camera sheet that decides the default.
+- **Codex:** the open lead hand is in production (3466cc81); the white shading is in (22f6f076) with its fight sheets, B decided as
+  the localhost default (FB-1072); the bodies' round 2 is on disk and did not pass yet (FB-1071): the paste above lands it, then round 3.
 - **Next:** for Claude Work, after the club: the NPC lines (CS-031) and Day 2 (Chapter 2: Morning, from Storyboard.md); unlock gating
   (CS-032) moved to this account (FB-1067). The club's music is the user's song
   (docs/guide/cinematics.md: ours under their song failed twice) and none is in the repo: ask when they look in (the Street Fighter
