@@ -233,6 +233,7 @@ class Enemy {
         const ux = (P.x - this.x) / d, uz = (P.z - this.z) / d, tx = P.x - ux * (reach - 0.2), tz = P.z - uz * (reach - 0.2);
         if (!World.solidAt(tx, this.y + 1, tz)) { const x0 = this.x, z0 = this.z; this.brake(dt, 20); this.pickAttack(reach); if (this.atk && this.atk.def) this.atk.blink = { t: 0, x0, z0, x1: tx, z1: tz }; return; }
       }
+      if (this.boss && d > reach && Boss.far(this, d, dt)) return; // (a phase boss's charge, from far enough: boss.js)
       if (d > reach || Math.abs(dy) > 1.2) { this.steer(P.x - this.x, P.z - this.z, sp * 1.15, dt); this.walk(dt); return; }
       this.brake(dt, 20);
       this.pickAttack(d);
@@ -274,6 +275,7 @@ class Enemy {
     }
   }
   pickAttack(d) {
+    if (this.boss && Boss.pick(this, d)) return; // a phase boss's move, its tell first (boss.js)
     const T = this.type, wave = Game.wave;
     if (T === 'ronin') {
       const opts = [['slash', 3]];
@@ -384,6 +386,7 @@ class Enemy {
     this.cooldown = this.type === 'brute' ? rand(1.6, 2.6) : this.type === 'dancer' ? rand(1.8, 2.8) : this.type === 'duelist' ? (this.hp < this.maxHp * 0.5 ? rand(0.5, 1) : rand(0.9, 1.6)) : rand(1.1, 2.2);
     if (this.simple) this.cooldown += 0.8;
     if (this.frenzy) this.cooldown *= 0.45; // arcade FRENZY: no breath between blows
+    if (this.boss) this.cooldown *= Boss.cool(this); // (a phase boss breathes less each phase: boss.js)
     this.cooldown /= Math.max(0.2, Tune.get('aggression'));
     Combat.releaseToken(this);
     this.toIdle();
@@ -847,10 +850,11 @@ const Enemies = {
   spawn(type, x, z, opts) {
     const e = new Enemy(type, x, z, opts);
     if (Net.guest_ && !(opts && opts.remote)) { e.alive = false; e.dispose(); return e; } // co-op: the host's enemies are the only enemies
-    e.netId = Net.nextId++; this.list.push(e); return e;
+    e.netId = Net.nextId++; this.list.push(e); if (opts && opts.bossId) Boss.attach(e, opts.bossId); return e;
   },
   update(dt) {
-    for (const e of this.list) { e.update(dt); if (!e.remote) Breakables.bodyCheck(e); } // a body sent flying breaks what it hits (CS-121)
+    for (const e of this.list) { e.update(dt); if (!e.remote) Breakables.bodyCheck(e); if (e.boss) Boss.tick(e, dt); }
+    Boss.frame(dt); // (one held in a phase boss's grip, on this machine) // a body sent flying breaks what it hits (CS-121)
     this.list = this.list.filter((e) => e.alive);
     this.updateCorpses(dt);
     Props.update(dt); // the clutter shoved, thrown or kicked (bodies.js)

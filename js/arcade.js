@@ -47,7 +47,7 @@ const Arcade = {
     let t = 0;
     if (bossWave) { // the boss, and a little company
       const [type, bname, bsub] = ARCADE_BOSSES[(n / 5 - 1) % ARCADE_BOSSES.length];
-      spawns.push([type, 1.6, { boss: true, elite: true, hpMult: (type === 'duelist' || type === 'herald' ? 1 : type === 'brute' ? 4 : 5) * (1 + n / 12) * (coop ? 1.4 : 1) }]);
+      spawns.push([type, 1.6, { boss: true, bossId: type === 'brute' ? 'arcadeBrute' : undefined, elite: true, hpMult: (type === 'duelist' || type === 'herald' ? 1 : type === 'brute' ? 4 : 5) * (1 + n / 12) * (coop ? 1.4 : 1) }]);
       this.bossName = [bname, bsub];
       budget *= 0.35; t = 6;
     }

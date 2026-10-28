@@ -44,7 +44,7 @@ const Abilities = {
   },
   get ab() { return ABILITIES[this.sel]; },
   get target() { const l = this.targetsFor(this.ab); return l[Math.min(this.tgtI, l.length - 1)] || null; },
-  usable(ab) { return Combat.debt >= ab.cost && this.targetsFor(ab).length > 0; },
+  usable(ab) { return Unlocks.has(ab.id) && Combat.debt >= ab.cost && this.targetsFor(ab).length > 0; }, // (each the story's: CS-032, unlocks.js)
 
   // every simulation step (Player.update calls this first)
   update(dt) {
@@ -112,7 +112,7 @@ const Abilities = {
   },
   fire() {
     const c = this.cast; this.cast = null; if (!c) return;
-    const P = Player, T = c.target, w = c.w;
+    const P = Player, T = c.target, w = c.w; if (!Unlocks.go(c.ab.id)) return;
     this['do_' + c.ab.id](T, w);
     this.cd = 0.25;
   },

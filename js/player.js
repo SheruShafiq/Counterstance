@@ -151,6 +151,7 @@ const Player = {
     }
     this.rustFlash = Math.max(0, this.rustFlash - dtReal * 4);
     if (Time.hitstop <= 0) this.dodgeRewardT = Math.max(0, this.dodgeRewardT - dtReal);
+    Boss.mash(); // (held in a phase boss's grip: every press loosens it, boss.js)
     if (Input.take('swap', 0.1)) Bot.swap(); // V: the other hero, in solo with the partner (CS-033, bot.js)
     if (this.state !== 'dead' && this.state !== 'release' && Input.take('parry', 0.1)) this.tryParry();
     if (this.state === 'gather') this.gatherReal(dtReal);

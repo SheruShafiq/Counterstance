@@ -2537,6 +2537,7 @@ check('unlock table (CS-032)', async () => {
     for (const m of src.matchAll(/Unlocks\.(?:has|go)\('([A-Za-z0-9]+)'\)/g)) { if (!asked.has(m[1])) asked.set(m[1], new Set()); asked.get(m[1]).add(f); }
     for (const m of src.matchAll(/Unlocks\.grant\('([A-Za-z0-9]+)'/g)) granted.add(m[1]); }
   for (const k of Object.values(COUNTER_UNLOCK)) { if (!asked.has(k)) asked.set(k, new Set()); asked.get(k).add('counters'); } // (counterForm asks by its form)
+  for (const ab of ABILITIES) { if (!asked.has(ab.id)) asked.set(ab.id, new Set()); asked.get(ab.id).add('abilities'); } // (the Q wheel asks by each ability's id)
   for (const [k, w] of asked) if (!Unlocks.known(k)) bad.push(`${k} (asked in ${[...w].join(', ')}): not in the table`);
   for (const r of UNLOCKS) {
     if (r.at === 'start') continue;
@@ -2571,6 +2572,32 @@ check('unlock table (CS-032)', async () => {
     } finally { DEV_HOST = was; }
   } finally { hold('KeyW', false); Combat.debt = W0; store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The phase boss (js/boss.js; HQ, 2026-10-28, FB-1076), on Hal's definition in the Dojo: its four phases entered by health, each with the
+// servo's tell before its moves; the grab landed holds the hero and presses break it; the grab parried holds no one; the arcade's brute boss
+// on its row fights exactly as without it (the same seeded fight). (Frames and the frame's cost: dev/scenarios/boss-hal.js; co-op:
+// dev/boss-coop.mjs.)
+check('phase boss (FB-1076)', () => {
+  const bad = [], out = []; errs0(); const P = fresh(); const sv = Sound.say, said = [];
+  const hal = (dz) => { const e = Enemies.spawn('brute', P.x, P.z + dz, { spawn: 'none', boss: true, bossId: 'hal' }); e.yaw = Math.PI; return e; };
+  try {
+    Sound.say = (n, o) => { if (/^boss_/.test(n)) said.push(n); return sv.call(Sound, n, o); };
+    let e = hal(3); const seen = [];
+    for (const share of [1, 0.74, 0.49, 0.24]) { e.hp = e.maxHp * share; __run(1.2); seen.push(e.boss.ph + 1); }
+    if (seen.join() !== '1,2,3,4') bad.push('the phases entered ' + seen.join()); if (said.filter((n) => n === 'boss_phase').length !== 3) bad.push('a phase without its sound');
+    said.length = 0; e.cancelAttack(); e.state = 'idle'; Boss.pick(e, 2.4); if (!said.includes('boss_servo')) bad.push('a move without its tell'); e.alive = false;
+    P.hp = P.maxHp; e = hal(1.6); e.boss.ph = 2; Boss.speed(e); Boss.grab(e); let held = 0;
+    for (let i = 0; i < 200; i++) { __run(1 / 60); if (Boss.held) { held += 1 / 60; if (i % 6 === 0) tap('Mouse0'); } else if (held) break; }
+    if (!(held > 0.2 && held < 1)) bad.push(`the grab held ${held.toFixed(2)} s with presses`); e.alive = false; __run(0.3);
+    P.hp = P.maxHp; e = hal(1.6); e.boss.ph = 2; Boss.speed(e); Boss.grab(e); let tried = false, heldP = false;
+    for (let i = 0; i < 120; i++) { if (!tried && e.atk && !e.atk.done && e.atk.t >= BOSS_MOVE.grab.wind - 0.05) { tried = true; P.tryParry(); } __run(1 / 60); if (Boss.held) heldP = true; }
+    if (heldP) bad.push('a parried grab still held'); e.alive = false;
+    out.push(`phases ${seen.join(' → ')}, each with its sound; the tell before a move; the grab broken out of in ${held.toFixed(2)} s; parried, no hold`);
+    const run = (id) => { fresh(); P.hp = P.maxHp = 1e6; const b = Enemies.spawn('brute', P.x, P.z + 6, { spawn: 'none', boss: true, bossId: id, elite: true, hpMult: 4 }); __reseed(23); const log = []; for (let i = 0; i < 24; i++) { __run(0.5); log.push([b.x, b.z, b.hp, b.state, P.hp].map((v) => typeof v === 'number' ? v.toFixed(3) : v).join()); } b.alive = false; return log.join(';'); };
+    if (run('arcadeBrute') !== run(undefined)) bad.push("the arcade's brute fights differently on its row"); else out.push("the arcade's brute on its row: the same fight");
+  } finally { Sound.say = sv; Boss.held = null; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };
 });
 
 check('rush and a hit (GDD 1.3)', () => {

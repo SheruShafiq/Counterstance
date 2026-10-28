@@ -4,6 +4,17 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Hal, the first phase boss (2026-10-28; FB-1076)
+
+Localhost, the Dojo (Playground 9): `Enemies.spawn('brute', Player.x, Player.z + 4, { spawn: 'none', boss: true, bossId: 'hal' })` in the
+console (the story puts him at Day 2's 18:17 street when that is built). Four phases at 100, 75, 50 and 25% of his health, each faster:
+before every blow a servo winds up (low for the slam, high for the grab); from the second phase he charges from far (a wall stops him
+hard, stunned); from the third he grabs: parry it on the glint, or once caught, press attack, dash or jump to break out. A phase change
+groans, vents and clanks. Settings → Effects → **Boss tells** scales the rings and the flash. Is the servo the right tell, does each phase
+feel harder, is the grab fair? **Checked by script:** the check "phase boss", dev/scenarios/boss-hal.js (the sheet:
+dev/refs/boss/2026-10-28_hal_phases_grab.png; the frame at the phone's size the same as a plain brute's, 3.88 against 3.91 ms),
+dev/boss-coop.mjs. **Not yet right:** the grab's look: the one caught floats upright in front of him, his hand not on them.
+
 ## V swaps you into the other hero (2026-10-28; CS-033)
 
 Localhost, the campaign alone with the partner beside you (Settings → Partner): press **V** (pad: View) and you are the
@@ -15,7 +26,7 @@ script:** dev/partner-swap.mjs (heroes, places, health, streaks swapped and back
 ## The campaign starts you with the basics (2026-10-28; CS-032)
 
 Localhost, a new campaign: you start with walk, sprint, the dash, the jump, the basic string, the parry and the Wall, the level-1 charge and
-a tier-1 Counter (and the ability wheel, until HQ places it). Everything else waits for the story, in STORY.md's order: C, X, the held jump,
+a tier-1 Counter; the Q wheel's heal and revive come at the club's reunion. Everything else waits for the story, in STORY.md's order: C, X, the held jump,
 the wheel, the follow-up, charge levels 2 and 3, the blink and the bigger Counters do nothing until then (no message), and however much
 Weight you hold, E gathers the tier-1 Counter. The Flame Dance comes at the club's police wave once that beat is built. The arcade, the
 Playground and exploring keep everything; production keeps everything until HQ promotes it. Does the club feel too bare with only these,

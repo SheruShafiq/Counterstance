@@ -408,7 +408,7 @@ const Net = {
   strikeRemote(e, s) {
     const key = this.strikeKey++;
     this.pending.set(key, s);
-    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0, hazard: s.hazard ? 1 : 0 } });
+    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0, hazard: s.hazard ? 1 : 0, grab: s.grab ? 1 : 0 } });
     return 'remote';
   },
   onStrike(m) { // the guest: a blow from the host's enemy, at me
@@ -418,7 +418,7 @@ const Net = {
     if ((m.s.kind === 'melee' || m.s.kind === 'bolt') && Player.state !== 'dead' && Math.hypot(m.s.x - Player.x, m.s.z - Player.z) > 2.6) return reply('Dodge');
     Combat.strike({ ...m.s, src, barrage: null,
       onParry: (info) => reply('Parry', info && { manual: info.manual, auto: info.auto, heavy: info.heavy, pair: ContactRig.peerPair(Player, src, m.s.kind) }),
-      onHit: () => reply('Hit'), onBlock: () => reply('Block'), onDodge: () => reply('Dodge'), onAbsorb: () => reply('Absorb') });
+      onHit: () => { if (m.s.grab) Boss.hold(src); reply('Hit'); }, onBlock: () => reply('Block'), onDodge: () => reply('Dodge'), onAbsorb: () => reply('Absorb') });
   },
   onStrikeResult(m) { // the host: what the guest did with it
     const s = this.pending.get(m.key); if (!s) return; this.pending.delete(m.key);
@@ -581,6 +581,7 @@ const Net = {
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
       case 'pro': if (typeof Prologue !== 'undefined') Prologue.net(m); break; // the montage (prologue.js): who picked which window, each child's place, a memory's events, both done
       case 'brk': Breakables.onNet(m); break;
+      case 'bossPhase': Boss.onNet(m); break; // (the host's phase boss changed phase: its look, its sound, the story's hook: boss.js)
       case 'unlockUse': if (this.host_ && typeof m.id === 'string') Unlocks.first(m.id); break; // (a guest's first use of what the story gave: unlocks.js)
       case 'swap': Bot.onSwap(m); break; case 'swapped': Bot.onSwapped(m); break; case 'wt': Bot.onWt(m); break; case 'wp': Bot.onWp(m); break; // (the solo partner: V, and one Weight pool: bot.js)
       case 'hero': Partner.hero = m.h; if (Partner.fig) Partner.useFig(m.h); break; // who they're playing (CS-005): Gun.place shows their gun
