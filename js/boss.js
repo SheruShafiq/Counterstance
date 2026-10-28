@@ -18,20 +18,30 @@ const BOSS_DEFS = {
   arcadeBrute: { kind: 'brute', phases: [{ at: 1 }] },
   // Hal (Day 2, 18:17; the story configures him from here: Boss.define('hal', {...}) replaces it): the brute's kit, faster and harder each
   // phase; the servo before each blow; the charge from the second, the grab from the third (the story's console beat opens it: its hook)
-  hal: { kind: 'brute', name: 'HAL', tell: 'servo', hp: 4, phases: [
-    { at: 1, moves: [['slam', 2], ['sweep', 2]], speed: 1.15, cool: 0.9 },
-    { at: 0.75, moves: [['sweep', 2], ['slam', 1.5], ['charge', 1.5]], speed: 1.3, cool: 0.75 },
-    { at: 0.5, moves: [['grab', 2], ['charge', 1.5], ['slam', 1.5], ['sweep', 1]], speed: 1.45, cool: 0.6 },
-    { at: 0.25, moves: [['charge', 2], ['grab', 2], ['slam', 2], ['sweep', 1]], speed: 1.65, cool: 0.45 },
+  // HQ, 2026-10-28: "No club ... The storyboard's Hal fights with his fists ("his wrist servo, the new one Vee fitted this morning, whines
+  // as his fist closes") ... hooks, a two-fist slam, the charge, the grab ... the wrist servo carries a small light that flares on each tell
+  // ... a bigger silhouette than the brute's, his security jacket's line" (CS-191 redoes the enemies later: the silhouette and the light only)
+  hal: { kind: 'brute', name: 'HAL', tell: 'servo', hp: 4, cfg: { weapon: 'none', acc: ['jacket', 'servo'], scale: 1.45, rope: null, rim: '#ffb060' },
+    kit: { hook: { ...MELEE.sweep, hits: [{ ...MELEE.sweep.hits[0], range: 2.6, half: 75, dmg: 16 }], end: 1.5 }, slam: { ...MELEE.slam, hits: [{ ...MELEE.slam.hits[0], range: 2.6, dmg: 28 }] } }, // (fists: the brute's swings without the club's reach; the hook one blow, the slam two fists)
+    phases: [
+    { at: 1, moves: [['slam', 2], ['hook', 2]], speed: 1.15, cool: 0.9 },
+    { at: 0.75, moves: [['hook', 2], ['slam', 1.5], ['charge', 1.5]], speed: 1.3, cool: 0.75 },
+    { at: 0.5, moves: [['grab', 2], ['charge', 1.5], ['slam', 1.5], ['hook', 1]], speed: 1.45, cool: 0.6 },
+    { at: 0.25, moves: [['charge', 2], ['grab', 2], ['slam', 2], ['hook', 1]], speed: 1.65, cool: 0.45 },
   ] },
 };
 // each move's tell pitch (the servo: the slam low, the grab high) and the charge's and the grab's numbers
-const BOSS_TELL = { slam: 0.15, sweep: 0.45, charge: 0.3, grab: 0.9 };
+const BOSS_TELL = { slam: 0.15, sweep: 0.45, hook: 0.5, charge: 0.3, grab: 0.9 };
 const BOSS_MOVE = {
   charge: { wind: 0.6, speed: 17, max: 0.9, reach: 1.5, dmg: 22, crash: 1.1 }, // (into a wall: a crash, stunned: the dodge rewarded)
   grab: { wind: 0.62, lunge: 7, reach: 2.4, half: 55, dmg: 6, hold: 1.6, tick: 0.4, tickDmg: 4, loosen: 0.22 },
 };
 
+const _bscol = new THREE.Color(), _bscol2 = new THREE.Color(), _bsv = new THREE.Vector3(), _bsv2 = new THREE.Vector3();
+// a hand's pose channels toward a point (the rig's arm: hand = neck + (cF·cos a + cRt·sin a)·r + up·y; club.js's handTo, either side)
+const bossReach = (e, p, T, side, k) => { const J = e.J, s = e.scale || 1, n = J.neck, F = J.cF, Rt = J.cRt, dx = (T.x - n.x) / s, dy = (T.y - n.y) / s, dz = (T.z - n.z) / s;
+  const den = F.x * Rt.z - F.z * Rt.x; if (Math.abs(den) < 1e-6) return; const x = (dx * Rt.z - dz * Rt.x) / den, z = (F.x * dz - F.z * dx) / den, y = dy - (F.y * x + Rt.y * z), r = Math.hypot(x, z), a = Math.atan2(z, x);
+  if (side === 'L') { p.rL = lerp(p.rL, r, k); p.aL = lerp(p.aL, a, k); p.yL = lerp(p.yL, y, k); } else { p.rR = lerp(p.rR, r, k); p.aR = lerp(p.aR, a, k); p.yR = lerp(p.yR, y, k); } };
 const Boss = {
   defs: BOSS_DEFS, hooks: {}, held: null,
   define(id, def) { this.defs[id] = def; },
@@ -66,7 +76,8 @@ const Boss = {
   onNet(m) { const e = Net.remote && Net.remote.get(m.id); if (!e) return; e.bossId = m.b; this.shift(e, m.n, false); },
   // the tell: the servo (or the definition's own), its pitch the move's; a ring at its feet by the setting
   tell(e, move) {
-    const def = e.boss.def; if (def.tell === 'servo') Sound.say('boss_servo', { k: BOSS_TELL[move] ?? 0.5, pan: e.pan });
+    const def = e.boss.def, kk = BOSS_TELL[move] ?? 0.5; if (def.tell === 'servo') Sound.say('boss_servo', { k: kk, pan: e.pan });
+    if (e.fig && e.fig.acc && e.fig.acc.servo) { e.servoK = 1; e.servoCol = _bscol.set('#ffa040').lerp(_bscol2.set('#dff4ff'), kk).getStyle(); const w = e.J.haR; FX.star(w.x, w.y, w.z, 0.25 + 0.3 * kk, { color: e.servoCol, life: 0.3 }); } // (the light at the wrist, its colour the tell's pitch: amber low, white high; the star replicated to the guest)
     const k = this.fx(); if (k > 0) FX.ring(e.x, e.y + 0.05, e.z, 0.4, 2.2 * e.scale * k, { color: move === 'grab' ? '#ffd28a' : '#ff9a40', life: 0.45, thick: 0.06, ground: true });
   },
   // Enemy.pickAttack asks first: a phase's move (true: started); a phase without moves is the kind's own
@@ -74,7 +85,7 @@ const Boss = {
     const B = e.boss; if (!B) return false; const p = this.phase(e); if (!p.moves) return false;
     const opts = p.moves.filter(([m]) => m !== 'charge' && (m !== 'grab' || d < BOSS_MOVE.grab.reach + 0.8)); if (!opts.length) return false;
     const m = weighted(opts); this.tell(e, m);
-    if (m === 'grab') this.grab(e); else e.startMelee(MELEE[m]);
+    if (m === 'grab') this.grab(e); else e.startMelee((e.boss.def.kit && e.boss.def.kit[m]) || MELEE[m]);
     return true;
   },
   // Enemy.think asks while closing in: the charge, from far enough, once in a while
@@ -133,10 +144,30 @@ const Boss = {
     if (!e || !e.alive || P.state === 'dead' || (e.state === 'stagger' || e.state === 'broken')) { this.free(false); return; }
     H.t += dt;
     if (!H.said) { H.said = true; FX.text(P.x, P.y + 2.4, P.z, 'BREAK FREE', { size: 16, color: '#ffd28a', life: 0.9, pop: 1.2 }); }
-    const s = e.scale || 1, f = 1.05 * s; P.x = e.x + Math.sin(e.yaw) * f; P.z = e.z + Math.cos(e.yaw) * f; P.y = e.y + 0.55 * s; P.vx = P.vy = P.vz = 0; P.onGround = false; P.yaw = e.yaw + Math.PI;
+    const s = e.scale || 1; P.vx = P.vy = P.vz = 0; P.onGround = false; P.yaw = e.yaw + Math.PI;
+    if (!H.placed) { H.placed = true; P.x = e.x + Math.sin(e.yaw) * 1.3 * s; P.z = e.z + Math.cos(e.yaw) * 1.3 * s; P.y = e.y + 0.9 * s; }
+    if (P.J && P.J.neck && e.J && e.J.haR) { const N = _bsv2.copy(e.J.haR).addScaledVector(e.J.cF, 0.05 * s); P.x += N.x - P.J.neck.x; P.y += N.y - P.J.neck.y; P.z += N.z - P.J.neck.z; } // (the neck in his hand: the hero's root moved by what last frame's neck missed)
     if (P.state !== 'hurt') { P.state = 'hurt'; } P.stateT = 0;
     if ((H.tickT -= dt) <= 0) { H.tickT = M.tick; P.takeHit({ src: e, kind: 'melee', weight: 'light', dmg: M.tickDmg, x: P.x, y: P.y + 1.2, z: P.z, fx: e.x, fy: e.y + 1.4 * s, fz: e.z }); FX.redFlash = Math.max(FX.redFlash || 0, 0.4); Cam.addTrauma(0.1); } // (the grip's squeeze: no stop or slow, the catch already had them)
     if (H.t + H.loose >= H.max) this.free(H.loose > 0 && H.t < H.max);
+  },
+  // ── the grab's two bodies, by the numbers (HQ, 2026-10-28: "Hal's hand around the hero's chest or throat, the hero lifted with the feet
+  // off the ground and hanging from the grip, the hero's hands on his wrist; every joint inside its limits") ──
+  // his: the gripping arm out in front at his shoulder's height, a little in toward his middle (the host's; the guest's puppet takes his pose);
+  // and the servo's light falling back after a tell
+  pose(e, p, dt) {
+    if (e.remote) return; e.servoK = Math.max(0, (e.servoK || 0) - dt * 3);
+    const at = e.atk, on = !!(at && at.hold > 0); e.gripK = clamp01((e.gripK || 0) + (on ? dt / 0.15 : -dt / 0.25)); if (e.gripK <= 0) return;
+    const J = e.J, b = e.build, s = e.scale || 1, arm = (b.ua + b.fa) * s, T = _bsv.copy(J.shR).addScaledVector(J.cF, arm * 0.8).addScaledVector(J.cRt, -0.12 * s); T.y = J.shR.y + 0.05 * s;
+    bossReach(e, p, T, 'R', e.gripK); p.lean = lerp(p.lean, -0.08, e.gripK); // (leaning back a little against the weight)
+  },
+  // theirs (Player.update, before its rig: the held hero): both hands on his forearm, the head tipped back inside the neck's limit, the legs
+  // straight under the hips with the toes down
+  heldPose(P, p) {
+    const H = this.held; if (!H || !H.src || !H.src.J) return; const k = clamp01(H.t / 0.12), E = H.src.J;
+    bossReach(P, p, _bsv.copy(E.elR).lerp(E.haR, 0.5), 'L', k); bossReach(P, p, _bsv.copy(E.elR).lerp(E.haR, 0.75), 'R', k);
+    p.hdP = lerp(p.hdP, -0.45, k); p.hdY = lerp(p.hdY, 0, k); p.hy = lerp(p.hy, 0, k); p.lean = lerp(p.lean, 0.06, k); p.grip = lerp(p.grip || 0, 0, k);
+    p.fRx = lerp(p.fRx, 0.08, k); p.fLx = lerp(p.fLx, -0.08, k); p.fRz = lerp(p.fRz, -0.06, k); p.fLz = lerp(p.fLz, -0.02, k); p.fRy = lerp(p.fRy, 0, k); p.fLy = lerp(p.fLy, 0, k); p.kR = lerp(p.kR, 0.12, k); p.kL = lerp(p.kL, 0.2, k);
   },
   // the presses that loosen it (Player.update asks first, before its own hands take them)
   mash() { const H = this.held; if (!H) return false; for (const a of ['attack', 'dash', 'jump', 'parry']) if (Input.take(a, 0.1)) { H.loose += BOSS_MOVE.grab.loosen; Cam.addTrauma(0.08); } return true; },

@@ -382,7 +382,7 @@ const Game = {
     HUD.update(dtReal); Prompt.update(dtReal);
     if (this.banner) { this.banner.t += dtReal; if (this.banner.t > 2.4 && !this.banner.hold) this.banner = null; }
     this.gatherK = damp(this.gatherK, Player.state === 'gather' ? 1 : 0, 6, dtReal);
-    if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist();
+    if (Player.state !== 'gather' && !this.release) Cam.distTarget = this.camDist() * (Boss.held ? 1.8 : 1); // (held up in a phase boss's grip: pulled back to see the two of you, never turned: boss.js)
     Cam.update(dtReal, Input.look(dtReal));
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm); Music.update(); Arcade.tick(dtReal);

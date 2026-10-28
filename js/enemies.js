@@ -81,7 +81,7 @@ const CROSS = { wind: A.R_WIND_S, hits: [0, 1, 2, 3, 4].map((i) => ({ t: 0.66 + 
 
 class Enemy {
   constructor(type, x, z, opts = {}) {
-    const cfg = ETYPES[type];
+    const cfg = opts.cfg ? { ...ETYPES[type], ...opts.cfg } : ETYPES[type]; // (a boss's own body over its kind's: boss.js, Hal's fists and jacket)
     this.type = type; this.cfg = cfg; this.opts = opts;
     this.x = x; this.y = 0; this.z = z; this.vx = 0; this.vy = 0; this.vz = 0;
     this.scale = cfg.scale; this.r = 0.38 * cfg.scale; this.h = 1.8 * cfg.scale;
@@ -754,6 +754,7 @@ class Enemy {
         FX.spark(tp.x + Math.cos(a) * r, tp.y + rand(-0.4, 0.4), tp.z + Math.sin(a) * r, -Math.cos(a) * r / 0.12, 0, -Math.sin(a) * r / 0.12, { color: '#5a0018', life: 0.12, grav: 0, drag: 0, width: 0.03, len: 0.03, add: false });
       }
     }
+    if (this.boss) Boss.pose(this, this.anim.pose, dt); // (a phase boss's grip on the one it holds: boss.js)
     if (!this.bodyJoints(dt)) solveRig(this, this.J); // (with a hit's rock on top: bodies.js)
     if (this.rope) {
       const J = this.J, at = this.cfg.rope.at === 'head' ? J.head : J.hip;
@@ -848,6 +849,7 @@ const Enemies = {
   list: [], corpses: [],
   reset() { for (const e of this.list) e.dispose(); for (const c of this.corpses) c.dispose(); this.list.length = 0; this.corpses.length = 0; if (typeof Net !== 'undefined') Net.remote.clear(); }, // co-op: the guest's puppets go too, and come back from the next snapshot
   spawn(type, x, z, opts) {
+    const bd = opts && opts.bossId && Boss.defs[opts.bossId]; if (bd && bd.cfg) opts = { ...opts, cfg: bd.cfg };
     const e = new Enemy(type, x, z, opts);
     if (Net.guest_ && !(opts && opts.remote)) { e.alive = false; e.dispose(); return e; } // co-op: the host's enemies are the only enemies
     e.netId = Net.nextId++; this.list.push(e); if (opts && opts.bossId) Boss.attach(e, opts.bossId); return e;

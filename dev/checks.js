@@ -2591,6 +2591,13 @@ check('phase boss (FB-1076)', () => {
     P.hp = P.maxHp; e = hal(1.6); e.boss.ph = 2; Boss.speed(e); Boss.grab(e); let held = 0;
     for (let i = 0; i < 200; i++) { __run(1 / 60); if (Boss.held) { held += 1 / 60; if (i % 6 === 0) tap('Mouse0'); } else if (held) break; }
     if (!(held > 0.2 && held < 1)) bad.push(`the grab held ${held.toFixed(2)} s with presses`); e.alive = false; __run(0.3);
+    // the grab's two bodies by the numbers (HQ, 2026-10-28): his hand at the throat, the hero's hands on his forearm, the feet off the ground, the neck inside its limit
+    { P.hp = P.maxHp; const g = hal(1.7); g.boss.ph = 2; Boss.speed(g); Boss.grab(g); for (let i = 0; i < 160 && !(Boss.held && Boss.held.t > 0.6); i++) __run(1 / 60);
+      const J = P.J, E = g.J, seg = (p, a, b) => { const ab = new V3().subVectors(b, a), t = clamp01(new V3().subVectors(p, a).dot(ab) / ab.lengthSq()); return p.distanceTo(a.clone().addScaledVector(ab, t)); };
+      const N = { neck: E.haR.distanceTo(J.neck), hands: Math.max(seg(J.haL, E.elR, E.haR), seg(J.haR, E.elR, E.haR)), feet: Math.min(J.ftL.y, J.ftR.y) - World.groundAt(P.x, P.z, P.y), tilt: Math.acos(clamp(new V3().subVectors(J.head, J.neck).normalize().dot(J.torsoUp), -1, 1)) * 180 / Math.PI };
+      if (!Boss.held || N.neck > 0.12 || N.hands > 0.05 || N.feet < 0.5 || N.tilt > 40) bad.push(`the grab's bodies: his hand ${(N.neck * 100).toFixed(0)} cm from the neck, the hands ${(N.hands * 100).toFixed(0)} cm off his forearm, the feet ${N.feet.toFixed(2)} m up, the neck ${N.tilt.toFixed(0)}°`);
+      else out.push(`held: his hand ${(N.neck * 100).toFixed(0)} cm from the neck, the hands on his forearm, the feet ${N.feet.toFixed(2)} m up, the neck back ${N.tilt.toFixed(0)}°`);
+      Boss.free(false); g.alive = false; __run(0.3); }
     P.hp = P.maxHp; e = hal(1.6); e.boss.ph = 2; Boss.speed(e); Boss.grab(e); let tried = false, heldP = false;
     for (let i = 0; i < 120; i++) { if (!tried && e.atk && !e.atk.done && e.atk.t >= BOSS_MOVE.grab.wind - 0.05) { tried = true; P.tryParry(); } __run(1 / 60); if (Boss.held) heldP = true; }
     if (heldP) bad.push('a parried grab still held'); e.alive = false;

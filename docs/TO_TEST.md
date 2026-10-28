@@ -7,13 +7,15 @@ to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026
 ## Hal, the first phase boss (2026-10-28; FB-1076)
 
 Localhost, the Dojo (Playground 9): `Enemies.spawn('brute', Player.x, Player.z + 4, { spawn: 'none', boss: true, bossId: 'hal' })` in the
-console (the story puts him at Day 2's 18:17 street when that is built). Four phases at 100, 75, 50 and 25% of his health, each faster:
+console (the story puts him at Day 2's 18:17 street when that is built). He fights with his fists, no club, bigger than a brute, in a
+security jacket; a small light on his right wrist (the servo Vee fitted) flares with each tell, amber low, white high. Four phases at 100, 75, 50 and 25% of his health, each faster:
 before every blow a servo winds up (low for the slam, high for the grab); from the second phase he charges from far (a wall stops him
 hard, stunned); from the third he grabs: parry it on the glint, or once caught, press attack, dash or jump to break out. A phase change
 groans, vents and clanks. Settings → Effects → **Boss tells** scales the rings and the flash. Is the servo the right tell, does each phase
 feel harder, is the grab fair? **Checked by script:** the check "phase boss", dev/scenarios/boss-hal.js (the sheet:
 dev/refs/boss/2026-10-28_hal_phases_grab.png; the frame at the phone's size the same as a plain brute's, 3.88 against 3.91 ms),
-dev/boss-coop.mjs. **Not yet right:** the grab's look: the one caught floats upright in front of him, his hand not on them.
+dev/boss-coop.mjs. **The grab:** he holds you up by the throat at arm's length, your feet off the ground, your hands on his forearm;
+the camera pulls back to show you both (the sheet: dev/refs/boss/2026-10-28_hal_grab_sheet.png). Does it read, is breaking out fair?
 
 ## V swaps you into the other hero (2026-10-28; CS-033)
 
