@@ -107,7 +107,7 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
    the narrow contour as it does with today's rim: the ink figure's law); HQ decides the default on it. safe-commit --check --push, your
    files only; the shared docs from origin/main plus your lines (safe-commit now refuses a copy that loses rows)."
 
-## Where it stands (2026-10-27, 08:00)
+## Where it stands (2026-10-28)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
   (BOARD §4). The impact system is in production (603ef26f, FB-1051) and on the walls (34bde084, FB-1053); CS-239 is in TO TEST
@@ -119,15 +119,15 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
   built on localhost and passed (c552b444, FB-1063; the hacked stay spared gore, GDD 3.5). The partner's phone memory is measured
   (46992ac7: 119 to 168 MB more, the tab under half the soft limit) and it is in production with the phone default off (92bfa67e).
   The club's five sounds (fd3154e1, eb588a9c, FB-1064) and ambience per place (1f0eaade, FB-1066) are built and passed by the lab's
-  numbers, the user's ears in TO TEST; safe-commit clears a stale lock itself. Next on this account: the oath armed by the story (never
-  before Chapter 3's drone scene), the soundMix check's flake, then unlock gating (CS-032, FB-1067), then CS-033's V swap and one
-  Weight pool. CS-239's last item (the arcade's roofs, parapets, railings) waits for the user's eye on the rest.
+  numbers, the user's ears in TO TEST; safe-commit clears a stale lock itself. The oath is armed by the story (0dfc2647, FB-1069):
+  Chapter 3's builder calls Oath.arm() at the drone scene; unarmed it leaves the body alone. Next on this account: the soundMix check's
+  flake, then unlock gating (CS-032, FB-1067), then CS-033's V swap and one Weight pool. CS-239's last item (the arcade's roofs, parapets, railings) waits for the user's eye on the rest.
 - **Claude Work:** the story's intro end landed (367ca93c: Pod Row with Rafe, home, the oath, Day 2 06:02; js/dialogue.js as CS-031's
   first use; 22 co-op steps pass) and passed HQ's gate (FB-1052); it is live, the campaign has no gate. CS-026, the HUD read off the
   bodies, landed and passed (01fbabfd, FB-1056). The club chapter (CS-035) is in build, one beat a commit on HQ's approved plan
   (FB-1057): the dance (6c1e4c66, FB-1059), something is wrong (46c384b6, FB-1060), 00:17 (2c53d199, FB-1061) and the separation with
-  both tutorials (8304d9b9, FB-1065) are in and gated; the reunion is next, then the police wave (the Flame Dance staged there) and the
-  breakout. The title is done and live (CS-202 closed).
+  both tutorials (8304d9b9, FB-1065) are in and gated; the reunion (heal and revive taught, the downed player reaching for the other's
+  hand) is at HQ's gate for its pose sheet, then the police wave (the Flame Dance staged there) and the breakout. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand passed (FB-1049) and waits for its paste to production; the bodies' round 1 (B) did not pass (FB-1048),
   the round-2 paste is above; the Alien X white shading is on disk uncommitted (js/dress.js, 17:56) and passes HQ's 0.7 m pre-gate
   (FB-1054): its paste below lands it with the play-camera sheet that decides the default.
