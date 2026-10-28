@@ -15,8 +15,12 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 | Where | Model | Files | Cards |
 |---|---|---|---|
-| This account (HQ's sessions) | Opus 5.5, medium | js/veemove.js, moves.js, rig.js, anims.js; js/clyde.js; js/audio.js, sound; js/impact.js, fx.js | CS-238, CS-207, CS-222, CS-050, CS-239's tuning, the closures |
-| Claude Work | Opus 5.5, medium (the user starts them from HQ's pastes) | js/prologue.js, descent.js, cutscene.js, story.js, pencil.js; js/shell.js, skin.js, hud.js; docs/ (the bible, the map, the lore) | CS-030, CS-035, CS-031, CS-032, CS-141, CS-209, CS-039 (last); CS-202; CS-206, CS-210, CS-140, CS-138, CS-026 |
+| This account: the impact session | Opus 5.5, medium | js/impact.js, hits.js, boss.js, unlocks.js, oath.js, cast.js; js/audio.js, sound; js/bot.js's partner | CS-239, CS-032, CS-033, CS-191 (the cast) |
+| This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/hook.js; the grapple's branch in js/movement.js | CS-186 (and CS-137, Levi's catch cut) |
+| This account: arcade-six (2026-10-28) | Opus 5.5, medium | docs/PITCH_arcade_2026-10-28.md, then js/arcade.js and js/net.js after HQ's pick | CS-227 |
+| This account: lore-pass (2026-10-28) | Opus 5.5, medium | docs/LORE_PASS.md (read-only audit), then the on-screen words after HQ decides | CS-138 |
+| Claude Work: the story session | Opus 5.5, medium (the user starts them from HQ's pastes) | js/story.js, club.js, day2.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030 (Day 2 and Chapter 3), CS-031 |
+| Claude Work: two pastes ready (below) | Opus 5.5, medium | js/ch4.js; docs/VISUAL_PROMPTS.md | CS-030 (Chapter 4), CS-140 and the cast's sheets | (last); CS-202; CS-206, CS-210, CS-140, CS-138, CS-026 |
 | Codex (the user forwards HQ's pastes) | its own | js/dress.js, js/manpu.js, the head and body scenarios, dev/hair-lab.js | CS-208 (the bodies from the sheets, the hair refit, the open hand, the Alien X shading), CS-190's last bits |
 
 ## The order
@@ -60,32 +64,32 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
 
-After the story's co-op montage lands (CS-030 item 5), in this order:
-
-1. **The club chapter (CS-035)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md. You own the club chapter, CS-035 (js/story.js, js/club.js
-   if it exists, the chapter's set and waves; read Storyboard.md 'Chapter 1: The Club' and docs/PROJECT0.md first, the canon is private).
-   Built: the first layout, the bar's outbreak trigger, two placeholder waves, the rear service wall that breaks. Build what remains, one
-   commit each, in the chapter's order: the dance, the crowd, the musical turn (the user's song is the music; the picture is cut to it,
-   docs/guide/cinematics.md), the separation and reunion, then the street and home scenes to the oath (the intro's end). Player driven
-   (rule 6; the story's scenes may hold a watched moment where the scene is better for it). Every effect a setting; the phone's frame
-   measured. Before each landing shoot the scene's key moments from the game's camera and send the sheet to the session 'Game development
-   headquarters' by SendMessage; HQ gates by eye. Land through node dev/tools/safe-commit.mjs --msg <file> --check --push <paths>, your
-   files only, BOARD and TO_TEST as HEAD plus your lines. Report to HQ in a handful of lines, never to the user."
-2. **Dialogue (CS-031)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md. You own the dialogue system, CS-031: linear lines, the Hollow
-   Knight approach (short, NPCs changing per visit), plus hold interactions (docs/STORY.md v2 and v1 §4; Storyboard.md for the lines;
-   docs/PROJECT0.md the canon, private). One system: a line's data (who, text, when it changes), its box in the implant HUD's language
-   (js/hud.js, js/skin.js: approved, never dulled), a hold to continue, the phone's touch, co-op (both see the line, either continues).
-   Localhost first. Sheets of the box at the play camera and on a phone at 852x393 to the session 'Game development headquarters' before
-   landing. safe-commit --check --push, your files only. Report to HQ, never to the user."
-3. **Unlock gating (CS-032)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md. You own unlock gating, CS-032: start with walk, sprint, the
-   basic string, a level-1 charge and a tier-1 Counter; everything else unlocked by the story, each with a showcase room (the order the
-   user agreed on 2026-09-28, docs/STORY.md v2 Progression). Build it as one table the story reads (js/story.js or a file of its own),
-   the Playground and arcade unaffected (everything unlocked there), co-op shared. A check that every move is reachable by the end.
-   safe-commit --check --push, your files only. Report to HQ, never to the user."
-- 2026-10-25, overturned by the user: Earth's rings. HQ's crown (FB-1044) rejected the same night ("they look even sillier. Go for
-  something scientific. Realistic and practical.", FB-1047): the title's Earth gets a true-scale geostationary belt and space elevators
-  (af59beab, localhost); production keeps the station swarm until the user approves. Lesson for HQ's picks: when the user has rejected a
-  thing twice (FB-391's rings, FB-407), a prettier version of the same thing is not the answer; the ask was the opposite kind.
+1. **Chapter 4, Inside the Heart (CS-030)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md, then docs/PROJECT0.md (the canon,
+   private: the game never shows or states the twist). You own Chapter 4 of the story, 'Inside the Heart': Storyboard.md from
+   '## Chapter 4' to '## Chapter 5' (Day 3: 01:40 the outer works of the reactor, 03:00 the old strip, 05:30 the broadcast, 06:17 the
+   wave they hide from, 08:00 where it went wrong, 10:30 the port with Rafe in the departure lounge, 13:00 the plan). Another session,
+   'Story memories and montage sequence', builds Day 2 and Chapter 3: read its files for the conventions (js/club.js, js/day2.js,
+   js/dialogue.js, js/story.js; campaign.js is wrapped, never edited) and build yours in your own file, js/ch4.js, in index.html's list
+   after day2. Use the game's systems: Dialogue (js/dialogue.js), Unlocks.grant (js/unlocks.js: Chapter 4 stages the charged jump and
+   big air early, the dive and its wave late, each in a showcase room, docs/STORY.md 'Recommendation: progression'), Boss (js/boss.js)
+   for any boss, the cast (js/cast.js) for Rafe and the people. The places exist in campaign.js's TOMBAUGH list (works, strip, port):
+   dress them as the storyboard says. Lines not in the storyboard are marked (written) in your commits for the user to read.
+   Player-driven (rule 6), co-op first, every effect a setting, the phone's frame measured per beat. Start by sending your plan for the
+   chapter to the session 'Game development headquarters' by SendMessage, in a handful of lines. Then one commit and one sheet per beat:
+   before each landing shoot the beat's key moments from the game's camera and the phone at 852x393 and send the sheet to HQ, who gates by
+   eye. Land through node dev/tools/safe-commit.mjs --msg <file> --check --push <your paths> (shared docs as git show origin/main:<path>
+   plus your lines; the hash from safe-commit's own 'committed' line). Report to HQ, never to the user."
+2. **Pictures of the town, and sheets for the cast (CS-140, CS-191)**: "Read CLAUDE.md, AGENTS.md, docs/FINISH.md and docs/PROJECT0.md
+   (private canon; never its twist). You own CS-140: prompts for GPT's image generation so the user can see the town
+   (docs/VISUAL_PROMPTS.md: the map, the places, the title, the ending). Add prompts for reference sheets of the story's named people in
+   the exact format of the heroes' sheets the user made (dev/refs/bodies/2026-10-18_user_*_body_front-side-back.jpg,
+   dev/refs/heads/2026-10-18_user_*_face_sheet.jpg and the detail sheets beside them: front, profile and back on one sheet, then the
+   detail panels): Hal (a reactor security officer, heavy, a security jacket, a wrist servo), the priest (bald, plain church robes), Old
+   Tobias (a retired dock worker with a cheap implant), Noor (a courier with two delivery drones), Rafe (a technician at the implant
+   maker's Pluto depot, a bag over his shoulder), and one sheet per enemy kind as Tombaugh's colonists (docs/FEEDBACK.md FB-1082: dock
+   crews, reactor security, clubgoers, crane crews, police). The heroes' look: shadows in the shapes of their clothes, near-black with a
+   crisp white contour (FB-1054's Alien X shading), sleek. Docs only; land through node dev/tools/safe-commit.mjs --msg <file> --check
+   --push docs/VISUAL_PROMPTS.md and send HQ one line with the hash."
 
 ## Pastes for Codex, ready (the user pastes them; one commit each)
 
@@ -102,6 +106,12 @@ After the story's co-op montage lands (CS-030 item 5), in this order:
 2. **The white shading's default (FB-1072)**: "Read AGENTS.md. HQ's verdict on your fight sheets (dev/refs/shading/2026-10-28-white):
    both read at 2, 5 and 10 m, and B is the user's own ask. Make B the default on localhost, today's rim the Try alternative; production
    stays A until the user's word. One line in js/dress.js, its own commit, safe-commit --check --push, your files only."
+
+## Reviews (every 24 hours, the user's ask of 2026-10-28)
+
+The user, 2026-10-28: "every 24 hours or whatever checkpoint time window you see fit, do a thorough review of your plan, approach, and
+how these sessions went. So that we aren't running blind." A recurring job in HQ's session runs it daily at about 22:47 (the first on
+2026-10-28 at 23:17); each review is a short dated entry here: what landed, what went wrong, what changes.
 
 ## Where it stands (2026-10-28)
 
