@@ -54,6 +54,8 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
   **The workflow is disabled since 2026-10-25 23:00** (`gh workflow disable check.yml`): every push had sent the user a failure
   mail ("at least a 100 emails"). When billing is cleared: `gh workflow enable check.yml`, then re-run the latest and confirm green.
 - **Codex's next pastes** (below, "Pastes for Codex"): round 2 of the bodies landed then round 3, and the white shading's default.
+- **Sheets for the named people (CS-191), optional:** Hal, the priest, Old Tobias, Noor and Rafe, the way the user made the heroes'
+  (front, profile, back, details). Until then the cast is built on the heroes' approved bodies, rescaled per person (FB-1083).
 - **The club's song** (CS-035): the music in the club is the user's; none is in the repo. Is the Street Fighter recording (FB-1038) it?
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
