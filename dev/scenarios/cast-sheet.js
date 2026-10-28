@@ -5,9 +5,12 @@ await import('/dev/drive.js');
 const who = ARGS.who || 'hal', tag = `cast_${who}`, P = Player, out = [], info = {};
 Variant.set('cast', 'B'); __reseed(5); Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0;
 P.setHero('vee', true); place(-95, 7, 0); P.yaw = 0; __run(0.3);
-const spawn = (opts, dx) => { const e = Enemies.spawn('brute', P.x + dx, P.z + 9, { spawn: 'none', ...opts }); e.yaw = Math.PI; e.cooldown = 99; e.state = 'idle'; return e; };
-const e = spawn({ boss: true, bossId: 'hal' }, -1.4); Variant.set('cast', 'A'); const old = spawn({ boss: true, bossId: 'hal' }, 1.4); Variant.set('cast', 'B');
+const spawn = (opts, dx) => { const e = Enemies.spawn('brute', P.x + dx, P.z + 6, { spawn: 'none', ...opts }); e.yaw = Math.PI; e.cooldown = 99; e.state = 'idle'; return e; };
+const e = spawn({ boss: true, bossId: 'hal' }, 0.9); Variant.set('cast', 'A'); const old = spawn({ boss: true, bossId: 'hal' }, 3.1); Variant.set('cast', 'B');
 for (let i = 0; i < 30; i++) { __run(1 / 60); e.cooldown = old.cooldown = 99; }
+// Clyde beside them (a hero's figure on its own, as the oath's gate makes one), and Vee (the player) at the line's end
+const H = HEROES.clyde, Cl = { hero: 'clyde', def: H, build: H.build, scale: 1, x: P.x - 0.9, y: e.y, z: e.z, yaw: Math.PI, state: 'free', time: 0, vx: 0, vz: 0, anim: { pose: copyPose(A.STANCE) }, J: newJoints(), fig: new HeroFigure(H.build, H.look, { rim: '#efe8d8', weapon: 'katana' }) };
+const showCl = () => { solveRig(Cl, Cl.J); Cl.fig.update(Cl.J, Cl); Cl.fig.setVisible(true); };
 info.cast = e.fig.constructor.name; info.old = old.fig.constructor.name; info.verts = e.fig.verts; info.draws = (() => { let n = 0; e.fig.group.traverse((o) => { if ((o.isMesh || o.isSkinnedMesh) && o.visible && !o.userData.castHidden) n++; }); return n; })();
 info.oldDraws = (() => { let n = 0; old.fig.group.traverse((o) => { if (o.isMesh && o.visible) n++; }); return n; })();
 const mc = document.createElement('canvas'); mc.width = mc.height = 256; { const g = mc.getContext('2d'), gr = g.createRadialGradient(96, 84, 10, 128, 128, 128); gr.addColorStop(0, '#f4ece2'); gr.addColorStop(0.45, '#b9aea4'); gr.addColorStop(0.85, '#5d5650'); gr.addColorStop(1, '#2b2724'); g.fillStyle = gr; g.fillRect(0, 0, 256, 256); }
@@ -18,8 +21,8 @@ const shot = async (n, pos, at) => { const prev = Game.state; Game.state = 'cuts
 // the play camera at 10 m: the hero's back, the two ahead
 { Cam.yaw = Math.PI; Cam.pitch = 0.2; for (let i = 0; i < 60; i++) Cam.update(1 / 60, null); Game.draw(1 / 60); await __shot(`${tag}_play10m`); out.push('play10m'); }
 // the two side by side (the mannequin on the right), and the cast's person at 0.7 m and 2.5 m from four sides, clay and lit
-const mid = new V3((e.x + old.x) / 2, 1.6, e.z);
-for (const k of ['lit', 'clay']) { look(k); await shot(`${k}_lineup`, new V3(mid.x, 2, mid.z - 7), mid);
+const mid = new V3((Cl.x + old.x) / 2, 1.6, e.z); const pv = { x: P.x, z: P.z, yaw: P.yaw };
+for (const k of ['lit', 'clay']) { look(k); P.x = Cl.x - 1.7; P.z = e.z; P.yaw = Math.PI; __run(1 / 60); showCl(); { const cx = (P.x + old.x) / 2; await shot(`${k}_lineup`, new V3(cx, 1.7, e.z - 7.5), new V3(cx, 1.25, e.z)); } P.x = pv.x; P.z = pv.z; P.yaw = pv.yaw; __run(1 / 60); Cl.fig.setVisible(false);
   const C = new V3(e.x, e.J.neck.y - 0.2, e.z);
   for (const [n, ya] of [['front', 0], ['3q', Math.PI / 4], ['side', Math.PI / 2], ['back', Math.PI]]) { const y = e.yaw + ya; await shot(`${k}_${n}_2p5m`, new V3(C.x + Math.sin(y) * 3.2, C.y + 0.3, C.z + Math.cos(y) * 3.2), C.clone().setY(C.y - 0.5)); await shot(`${k}_${n}_0p7m`, new V3(C.x + Math.sin(y) * 0.9, C.y + 0.2, C.z + Math.cos(y) * 0.9), C); } }
 look('lit');

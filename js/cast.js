@@ -46,7 +46,7 @@ function castBoneMatrix(J, k, flip, out) {
 class CastShape {
   constructor() { this.p = []; this.c = []; this.e = []; this.si = []; this.sw = []; this.ix = []; }
   vert(x, y, z, bind, w, col, em) {
-    _cX.set(x, y, z).applyMatrix4(bind); this.p.push(_cX.x, _cX.y, _cX.z); this.c.push(col.r, col.g, col.b); this.e.push(em);
+    _cX.set(x, y, z); if (bind) _cX.applyMatrix4(bind); this.p.push(_cX.x, _cX.y, _cX.z); this.c.push(col.r, col.g, col.b); this.e.push(em);
     const ws = w.slice(0, 4).sort((q, r) => r[1] - q[1]), tot = ws.reduce((q, r) => q + r[1], 0) || 1;
     for (let i = 0; i < 4; i++) { this.si.push(ws[i] ? ws[i][0] : 0); this.sw.push(ws[i] ? ws[i][1] / tot : 0); }
     return this.p.length / 3 - 1;
@@ -74,55 +74,87 @@ class CastShape {
   }
 }
 
-// ── the people: each a builder over the bind's bones (ctx: bind matrices by bone, lengths, the build's radii at this scale, sides) ──
+// ── the body: the heroes' approved surface, retargeted (HQ, 2026-10-28, on the first Hal, "a box in a skirt": "Every cast body starts from
+// the heroes' approved body sections (body A, from suitShape and its measured rows: Clyde's for broad builds, Vee's for slight ones),
+// rescaled per person (height, shoulder width, mass ...), so the anatomy and the smoothness are already the user's") ──
+// The template is a hero's skin bind (dress.js suitBind: its vertices, triangles and ring weights, its bind pose's joints). Each ring maps
+// to the cast's bones by its part and how far along its limb it lies (the elbow and the knee blended); each vertex is read in its main
+// bone's frame on the hero's bind and set in the person's, its length along the bone and its girth across it scaled by the person's build
+// against the hero's. The hero's head (past its body's triangles) is left out: a person has a plain head of their own.
+const CAST_TPL = {};
+function castTemplate(who) {
+  if (CAST_TPL[who]) return CAST_TPL[who];
+  const b = BUILD[who], B = suitBind(who, b, DRESS[who]), J = B.J, flip = J.cRt.clone().cross(J.torsoUp).dot(J.F) < 0, par = skinParams(B);
+  const ringB = new Array(B.nS), eA = b.ua / (b.ua + b.fa), eL = b.th / (b.th + b.sh), mid = (u, e, a, c) => { const w = clamp01((u - e + 0.05) / 0.1); return [[a, 1 - w], [c, w]]; };
+  for (const q of B.parts) for (let i = 0; i < q.n; i++) { const u = q.rp[i], k = q.k0 + i, sd = q.name.slice(-1);
+    ringB[k] = q.name === 'torso' ? [['torso', 1]] : q.name === 'neck' ? [['torso', 1 - u], ['head', u]] : q.name[0] === 'a' ? mid(u, eA, 'ua' + sd, 'fa' + sd) : mid(u, eL, 'th' + sd, 'sh' + sd); }
+  const n = B.n, W = [], main = new Array(n);
+  for (let v = 0; v < n; v++) { const agg = {}; for (let e = 0; e < B.cnt[v]; e++) for (const [bn, w] of ringB[B.ii[v * 6 + e]]) agg[bn] = (agg[bn] || 0) + w * B.ww[v * 6 + e];
+    const L = Object.entries(agg).filter(([, w]) => w > 0.01); W.push(L); main[v] = L.reduce((q, r) => r[1] > q[1] ? r : q)[0]; }
+  const M = {}, inv = {}, len = {}; for (const k of CAST_BONES) { M[k] = castBoneMatrix(J, k, flip, new THREE.Matrix4()); inv[k] = M[k].clone().invert(); const [a, c] = castBoneEnds(J, k); len[k] = a.distanceTo(c); }
+  return (CAST_TPL[who] = { who, b, B, J, par, W, main, inv, len, tris: B.nBody });
+}
+// the person's girth against the hero's, per bone ([across, along-front])
+function castGirth(T, b, s) { const r = b.r, t = T.b.r, f = (k) => r[k] * s / t[k];
+  return { torso: [r.torsoW * s / t.torsoW, r.torsoD * s / t.torsoD], head: [f('neck'), f('neck')], uaR: [f('ua'), f('ua')], uaL: [f('ua'), f('ua')], faR: [f('fa'), f('fa')], faL: [f('fa'), f('fa')], thR: [f('th'), f('th')], thL: [f('th'), f('th')], shR: [f('sh'), f('sh')], shL: [f('sh'), f('sh')] }; }
+// a template vertex (at p, the hero's bind) into the person's bind
+const _rv = new THREE.Vector3();
+function castPlace(T, X, G, k, p, out) { const L = X.L[k] / T.len[k], g = G[k]; _rv.copy(p).applyMatrix4(T.inv[k]); _rv.set(_rv.x * g[0], _rv.y * L, _rv.z * g[1]); return out.copy(_rv).applyMatrix4(X.B[k]); }
+// the body and a shell over it into the shape: o.col(part, v) → colour; o.shell: { off, keep(v) → bool, open(v) → bool, col } (a garment
+// lofted the same distance outside the body all over, the way the heroes' clothes are)
+function castFromTemplate(S, X, T, o) {
+  const B = T.B, G = castGirth(T, X.b, X.s), n = B.n, P0 = B.p0, N0 = B.n0, par = T.par, ids = new Array(n), C = new THREE.Color(), p = new THREE.Vector3(), q = new THREE.Vector3();
+  const wOf = (v) => T.W[v].map(([bn, w]) => [X.i[bn], w]);
+  const hid = (v) => !!o.hide && o.hide(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3]), id = (v) => { if (ids[v] === undefined) { p.set(P0[v * 3], P0[v * 3 + 1], P0[v * 3 + 2]); castPlace(T, X, G, T.main[v], p, q); C.set(o.col(par[v * 4], par[v * 4 + 1], v)); ids[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); } return ids[v]; };
+  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (hid(a) && hid(c) && hid(d)) continue; S.ix.push(id(a), id(c), id(d)); } // (the body under a garment, hidden all round, isn't drawn: the budget)
+  const sh = o.shell; if (!sh) return;
+  const sid = new Array(n).fill(-1); C.set(sh.col);
+  for (let v = 0; v < n; v++) { if (!sh.keep(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3])) continue; p.set(P0[v * 3] + N0[v * 3] * sh.off, P0[v * 3 + 1] + N0[v * 3 + 1] * sh.off, P0[v * 3 + 2] + N0[v * 3 + 2] * sh.off); castPlace(T, X, G, T.main[v], p, q); sid[v] = S.vert(q.x, q.y, q.z, null, wOf(v), C, 0); }
+  const gap = (v) => sh.open(par[v * 4], par[v * 4 + 1], par[v * 4 + 2], par[v * 4 + 3]);
+  for (let t = 0; t < T.tris; t++) { const a = B.idx[t * 3], c = B.idx[t * 3 + 1], d = B.idx[t * 3 + 2]; if (sid[a] < 0 || sid[c] < 0 || sid[d] < 0 || gap(a) || gap(c) || gap(d)) continue; S.ix.push(sid[a], sid[c], sid[d]); }
+}
+// a plain head at the heroes' ratio (HQ: "a plainer face than theirs (no comic eyes)"), round sections; fists; boots
+function castHead(S, X, col) { const hr = X.b.headR * X.s * 1.18, HL = X.L.head, I = X.i;
+  S.loft(X.B.head, [[HL - hr * 1.05, hr * 0.42, hr * 0.42], [HL - hr * 0.95, hr * 0.62, hr * 0.7, { dz: hr * 0.12 }], [HL - hr * 0.55, hr * 0.84, hr * 0.92, { dz: hr * 0.08 }], [HL - hr * 0.05, hr * 0.92, hr * 1.0], [HL + hr * 0.45, hr * 0.88, hr * 0.98, { dz: -hr * 0.04 }], [HL + hr * 0.85, hr * 0.6, hr * 0.7, { dz: -hr * 0.06 }], [HL + hr * 1.08, hr * 0.12, hr * 0.14, { dz: -hr * 0.05 }]],
+    { col, n: 24, pow: 2, weight: () => [[I.head, 1]] }); return hr; }
+function castFists(S, X, col) { for (const sd of ['R', 'L']) { const k = 'fa' + sd, L = X.L[k], r = X.r.fa * X.s; S.loft(X.B[k], [[L - r * 0.4, r * 0.85, r * 0.8], [L + r * 0.3, r * 1.12, r * 0.9], [L + r * 1.3, r * 1.15, r * 0.95], [L + r * 2.0, r * 0.7, r * 0.6]], { col, n: 16, pow: 2.2, weight: () => [[X.i[k], 1]] }); } } // (a fist a hand's size: the forearm's girth, a little more)
+function castBoots(S, X, col) { for (const sd of ['R', 'L']) { const k = 'sh' + sd, L = X.L[k], r = X.r.sh * X.s; S.loft(X.B[k], [[L - r * 2.2, r * 1.15, r * 1.15], [L - r * 0.6, r * 1.3, r * 1.5, { dz: r * 0.35 }], [L + r * 0.2, r * 1.25, r * 2.3, { dz: r * 1.2 }], [L + r * 0.45, r * 0.9, r * 2.0, { dz: r * 1.3 }]], { col, n: 16, pow: 2.2, weight: () => [[X.i[k], 1]] }); } }
+
 // near-black cloth, the ink's law; accents small (HQ: "a visor, a band, a hazard stripe")
-const CAST_INK = { skin: '#17151a', top: '#1b1d24', jacket: '#1d2027', trousers: '#141318', boots: '#0d0c11', band: '#d8a640' };
-function castBody(S, X, o = {}) { // the body itself: torso, head, arms, legs, hands, boots (the clothes over it pass their own rings)
-  const r = X.r, s = X.s, I = X.i, W = X.w, k = o.bulk || 1;
-  const tw = r.torsoW * s * k, td = r.torsoD * s * k, TL = X.L.torso, tc = o.top || CAST_INK.top;
-  // the torso: the crotch blends into the thighs by side; the neck's root into the head
-  S.loft(X.B.torso, [[-0.2 * TL, tw * 0.82, td * 0.9, { col: o.legs || CAST_INK.trousers }], [-0.06 * TL, tw * 0.95, td * 0.98, { col: o.legs || CAST_INK.trousers }], [0.05 * TL, tw * 0.94, td * 0.94], [0.4 * TL, tw * 0.9, td * 0.92], [0.72 * TL, tw * 1.04, td], [0.9 * TL, tw * 0.94, td * 0.86], [1.0 * TL, r.neck * s * 1.5, r.neck * s * 1.4]],
-    { col: tc, weight: (x, y) => y < 0 ? [[I.torso, 1], [x > 0 === W.right ? I.thR : I.thL, clamp01(-y / (0.2 * TL)) * 0.7]] : y > 0.9 * TL ? [[I.torso, 1], [I.head, (y - 0.9 * TL) / (0.1 * TL) * 0.5]] : [[I.torso, 1]] });
-  // the head: the neck, then a rounded-square skull a little taller than wide, the face a plain plane (PROJECT0 §6: "maybe faces without detail")
-  const hr = X.b.headR * s * (o.head || 1), HL = X.L.head;
-  S.loft(X.B.head, [[0, r.neck * s * 1.15, r.neck * s * 1.1, { col: CAST_INK.skin }], [HL - hr * 0.9, r.neck * s * 1.05, r.neck * s, { col: CAST_INK.skin }], [HL - hr * 0.7, hr * 0.78, hr * 0.86, { dz: hr * 0.05 }], [HL - hr * 0.2, hr * 0.92, hr * 0.98], [HL + hr * 0.4, hr * 0.9, hr * 0.96, { pow: 2.2 }], [HL + hr * 0.85, hr * 0.62, hr * 0.68, { pow: 2 }], [HL + hr * 1.05, hr * 0.18, hr * 0.2, { pow: 2 }]],
-    { col: o.headCol || CAST_INK.skin, pow: 2.6, n: 16, weight: (x, y) => y < 0.04 * HL ? [[I.head, 1], [I.torso, 0.6]] : [[I.head, 1]] });
-  // the limbs: each a loft from inside its joint to past its end; elbows and knees blended half and half; hands and boots as their ends
-  const limb = (k1, k2, rr0, rr1, end, colU, colL, more = {}) => {
-    const L1 = X.L[k1], L2 = X.L[k2], ra = rr0 * s * (more.cu || 1), rb = rr1 * s * (more.cl || 1);
-    S.loft(X.B[k1], [[-ra * 0.6, ra * 1.02, ra], [0.5 * L1, ra * 0.98, ra * 0.95], [L1 + rb * 0.3, rb * 1.05, rb * 1.02]], { col: colU, n: 12, pow: 2.2, weight: (x, y) => y < 0.15 * L1 ? [[I[k1], 1], [I.torso, (0.15 * L1 - y) / (0.15 * L1 + ra) * 0.6]] : y > L1 - rb ? [[I[k1], 1], [I[k2], (y - L1 + rb) / (2 * rb)]] : [[I[k1], 1]] });
-    S.loft(X.B[k2], end(L2, rb), { col: colL, n: 12, pow: 2.2, weight: (x, y) => y < rb ? [[I[k2], 1], [I[k1], (rb - y) / (2 * rb)]] : [[I[k2], 1]] });
-  };
-  const arm = (L, rb) => [[-rb * 0.4, rb * 1.02, rb], [0.55 * L, rb * 0.92, rb * 0.88], [L - 0.02 * s, rb * 0.82, rb * 0.78, o.cuff ? { col: o.cuff } : {}], [L + 0.035 * s, rb * 1.15, rb * 0.72, { col: o.hands || CAST_INK.skin }], [L + 0.1 * s, rb * 1.05, rb * 0.62, { col: o.hands || CAST_INK.skin }], [L + 0.13 * s, rb * 0.6, rb * 0.45, { col: o.hands || CAST_INK.skin }]];
-  const leg = (L, rb) => [[-rb * 0.4, rb * 1.02, rb], [0.6 * L, rb * 0.88, rb * 0.86], [L - 0.14 * s, rb * 0.96, rb * 0.98, { col: o.boots || CAST_INK.boots }], [L - 0.03 * s, rb * 1.08, rb * 1.4, { col: o.boots || CAST_INK.boots, dz: rb * 0.55 }], [L + 0.01 * s, rb * 1.02, rb * 1.75, { col: o.boots || CAST_INK.boots, dz: rb * 0.85 }]];
-  for (const sd of ['R', 'L']) { limb('ua' + sd, 'fa' + sd, r.ua * k, r.fa * k, arm, o.sleeves || tc, o.sleeves || tc, { cu: o.sleeveK || 1, cl: o.sleeveK || 1 }); limb('th' + sd, 'sh' + sd, r.th * k, r.sh * k, leg, o.legs || CAST_INK.trousers, o.legs || CAST_INK.trousers, { cu: o.thighK || 1 }); }
-}
-// a jacket over the torso: its shell from the collar to the hem, open at the front below the chest, the skirt below the hips swinging with the
-// thighs by side; a stand collar; the sleeves come with the body's (o.sleeves)
-function castJacket(S, X, { col = CAST_INK.jacket, hem = 0.55, flare = 1.18, collar = true, open = 0.42, bulk = 1 } = {}) {
-  const r = X.r, s = X.s, I = X.i, W = X.w, tw = r.torsoW * s * bulk, td = r.torsoD * s * bulk, TL = X.L.torso, H = -hem * X.L.thR, t = 0.03 * s;
-  const rows = [[0.92 * TL, tw * 0.98 + t, td * 0.9 + t], [0.72 * TL, tw * 1.06 + t, td * 1.04 + t], [0.4 * TL, tw * 0.95 + t, td * 0.97 + t], [0.05 * TL, tw * 1.0 + t, td * 1.0 + t], [H * 0.45, tw * (1 + (flare - 1) * 0.5) + t, td * (1 + (flare - 1) * 0.5) + t], [H, tw * flare + t, td * flare * 1.05 + t]];
-  S.loft(X.B.torso, rows, { col, n: 18, pow: 2.5, open: [-open, open], weight: (x, y) => y < 0 ? [[I.torso, 1], [x > 0 === W.right ? I.thR : I.thL, clamp01(y / H) * 1.1]] : [[I.torso, 1]] });
-  if (collar) S.loft(X.B.torso, [[0.9 * TL, r.neck * s * 2.1, r.neck * s * 1.9, { dz: -0.01 * s }], [TL + 0.05 * s, r.neck * s * 2.0, r.neck * s * 1.8, { dz: -0.015 * s }]], { col, n: 16, pow: 2.2, open: [-0.55, 0.55], weight: () => [[I.torso, 1]] });
-}
-// a band round a limb (an armband's colour, lit a little: the accent)
-function castBand(S, X, bone, at, w, col = CAST_INK.band, em = 0.35) { const k = X.L[bone], rr = X.r[bone.slice(0, 2)] * X.s * 1.08 + 0.012 * X.s; S.loft(X.B[bone], [[k * at - w / 2, rr, rr], [k * at + w / 2, rr, rr]], { col, em, n: 12, pow: 2.2, cap: [false, false], weight: () => [[X.i[bone], 1]] }); }
+const CAST_INK = { skin: '#17151a', shirt: '#16151b', jacket: '#1d2027', trousers: '#141318', boots: '#0d0c11', band: '#d8a640' };
+// a band round a limb (an accent's colour, lit a little)
+function castBand(S, X, bone, at, w, col = CAST_INK.band, em = 0.35, out = 0) { const k = X.L[bone], rr = X.r[bone.slice(0, 2)] * X.s * 1.12 + out; S.loft(X.B[bone], [[k * at - w / 2, rr, rr], [k * at + w / 2, rr, rr]], { col, em, n: 20, pow: 2, cap: [false, false], weight: () => [[X.i[bone], 1]] }); }
 
 const CAST = {
-  // Hal (Storyboard: "a security officer at the reactor, a regular at the garage"; "a big figure ... his wrist servo"): HQ, 2026-10-28,
-  // "Hal's security jacket ... shoulders to mid-thigh, open at the front, a collar"; cargo trousers, boots; his station's amber band on the
-  // left arm; the servo's light stays the rig's accessory (it flares with each tell: boss.js)
+  // Hal (Storyboard: "a security officer at the reactor, a regular at the garage"; "a big figure ... his wrist servo"): Clyde's body, broader
+  // and heavier (BUILD.hal), at 1.45; HQ, 2026-10-28: "Hal's security jacket ... shoulders to mid-thigh, open at the front, a collar", "the
+  // same smooth surface the heroes' clothes are. Round sections": a shell 3 cm out over the torso and the sleeves, open below the chest, its
+  // skirt to mid-thigh swinging with the thighs, a soft rolled collar; his station's amber band on the left sleeve; the servo's light stays
+  // the rig's accessory (boss.js)
   hal(S, X) {
-    castBody(S, X, { bulk: 1, sleeves: CAST_INK.jacket, cuff: '#22252c', thighK: 1.12, legs: CAST_INK.trousers, head: 1.05 });
-    castJacket(S, X, { hem: 0.55, flare: 1.16, open: 0.4 });
-    castBand(S, X, 'uaL', 0.45, 0.05 * X.s);
+    const T = castTemplate('clyde'), s = X.s, I = X.i, W = X.w, TL = X.L.torso;
+    castFromTemplate(S, X, T, { col: (part, v) => part >= 4 && part <= 5 ? CAST_INK.trousers : part === 6 ? CAST_INK.trousers : part === 1 ? CAST_INK.skin : CAST_INK.shirt,
+      hide: (part, v, x, z) => ((part === 0 && v > 0.05 && v < 0.9 && !(v < 0.8 && Math.abs(Math.atan2(x, z)) < 0.45)) || part === 7 || ((part === 2 || part === 3) && v > 0.04 && v < 0.88)), // (under the jacket: the shirt shows only in its open front)
+      shell: { off: 0.03, col: CAST_INK.jacket, keep: (part, v) => (part === 0 && v > -0.02) || part === 7 || ((part === 2 || part === 3) && v < 0.93), open: (part, v, x, z) => part === 0 && v < 0.78 && Math.abs(Math.atan2(x, z)) < 0.3 } });
+    castHead(S, X, CAST_INK.skin); castFists(S, X, CAST_INK.skin); castBoots(S, X, CAST_INK.boots);
+    // the skirt, from the hips to mid-thigh, round and flaring, open at the front
+    const tw = X.b.r.torsoW * s, td = X.b.r.torsoD * s, H = -0.55 * X.L.thR, o = 0.035 * s;
+    S.loft(X.B.torso, [[0.16 * TL, tw * 0.92 + o * 0.5, td * 0.94 + o * 0.5], [0.0, tw * 1.0 + o, td * 1.03 + o], [H * 0.5, tw * 1.06 + o, td * 1.1 + o], [H, tw * 1.12 + o, td * 1.17 + o]], // (it starts inside the jacket's shell, so the two are one coat)
+      { col: CAST_INK.jacket, n: 36, pow: 2, open: [-0.3, 0.3], weight: (x, y) => y < 0 ? [[I.torso, 1], [x > 0 === W.right ? I.thR : I.thL, clamp01(y / H) * 1.1]] : [[I.torso, 1]] });
+    // the soft collar, rolled round the neck's root, open at the throat; it lies on the shoulders over the jacket's opening and rolls up to the neck (no ledge)
+    const rn = X.b.r.neck * s; S.loft(X.B.torso, [[TL * 0.84, rn * 3.3, rn * 2.7, { dz: -0.01 * s }], [TL * 0.93, rn * 3.0, rn * 2.6, { dz: -0.015 * s }], [TL * 1.0, rn * 2.45, rn * 2.15, { dz: -0.02 * s }], [TL * 1.04, rn * 1.95, rn * 1.75, { dz: -0.02 * s }]], { col: CAST_INK.jacket, n: 32, pow: 2, open: [-0.55, 0.55], weight: () => [[I.torso, 1]] });
+    castBand(S, X, 'uaL', 0.5, 0.05 * s, CAST_INK.band, 0.35, 0.03 * s);
   },
 };
+// the people's builds: a hero's rig, rescaled (Hal: Clyde's, broader and heavier: the shoulders, the girth, a little more torso)
+BUILD.hal = { ...BUILD.clyde, torso: BUILD.clyde.torso * 1.06, sw: BUILD.clyde.sw * 1.28, r: { ...BUILD.clyde.r, torsoW: BUILD.clyde.r.torsoW * 1.3, torsoD: BUILD.clyde.r.torsoD * 1.4, ua: BUILD.clyde.r.ua * 1.35, fa: BUILD.clyde.r.fa * 1.3, th: BUILD.clyde.r.th * 1.3, sh: BUILD.clyde.r.sh * 1.22, neck: BUILD.clyde.r.neck * 1.3 } };
+// a brawler's guard (HQ: "fists loose and low, or up in a guard. Not the brute's club grip"): the fists up before the chin, the lead foot forward
+A.HAL_STANCE = PD({ hy: -0.06, lean: 8, hdP: 4, rR: 0.3, aR: 20, yR: -0.1, rL: 0.32, aL: -16, yL: -0.06, grip: 0, bP: 0, bY: 0, fRx: 0.17, fRz: -0.1, fLx: -0.17, fLz: 0.16 });
 
 // ── the figure ──
 class CastFigure extends Figure {
   constructor(build, opts) {
-    super(build, { ...opts, weapon: opts.weapon ?? 'none' }); this.kind = opts.cast; this.castMat = castMaterial(); this.castMat.uniforms.uRim.value.set(opts.rim || '#efe8d8');
+    super(build, { ...opts, weapon: opts.weapon ?? 'none' }); this.kind = opts.cast; this.eye.material.color.set(opts.eyes || '#5ac8ff'); this.castMat = castMaterial(); this.castMat.uniforms.uRim.value.set(opts.rim || '#efe8d8');
     for (const m of [this.torso, this.pelvis, this.head, this.neckM, this.uaR, this.faR, this.uaL, this.faL, this.thR, this.shR, this.thL, this.shL, this.handR, this.handL, this.footR, this.footL]) { m.visible = false; m.userData.castHidden = true; }
     this.body = null; // (built at the first update: the entity's own scale is known only then)
   }
@@ -131,7 +163,6 @@ class CastFigure extends Figure {
     const flip = J.cRt.clone().cross(J.torsoUp).dot(J.F) < 0; this.flip = flip; // (X × Y the front)
     const X = { b, s, r: b.r, B: {}, L: {}, i: {}, w: {} }; CAST_BONES.forEach((k, i) => { X.i[k] = i; X.B[k] = castBoneMatrix(J, k, flip, new THREE.Matrix4()); const [a, c] = castBoneEnds(J, k); X.L[k] = a.distanceTo(c); });
     X.r = { ...b.r }; X.w.right = new THREE.Vector3().subVectors(J.hpR, J.hip).applyMatrix4(new THREE.Matrix4().copy(X.B.torso).invert().setPosition(0, 0, 0)).x > 0; // (which side local +x is: the right thigh's)
-    X.r.th = b.r.th; X.r.sh = b.r.sh; X.r.ua = b.r.ua; X.r.fa = b.r.fa;
     const S = new CastShape(); (CAST[this.kind] || CAST.hal)(S, X);
     const bones = CAST_BONES.map(() => new THREE.Bone()), inv = CAST_BONES.map((k) => X.B[k].clone().invert());
     const mesh = new THREE.SkinnedMesh(S.geometry(), this.castMat); mesh.frustumCulled = false; mesh.bind(new THREE.Skeleton(bones, inv), new THREE.Matrix4());
@@ -141,6 +172,7 @@ class CastFigure extends Figure {
   update(J, ent) {
     super.update(J, ent); if (!this.body) this.build0(ent);
     CAST_BONES.forEach((k, i) => castBoneMatrix(J, k, this.flip, this.bones[i].matrixWorld));
+    const s = ent.scale || 1; this.eye.position.copy(J.head).addScaledVector(J.faceF, this.build.headR * s * 1.18 * 0.98).addScaledVector(_U, 0.01 * s).addScaledVector(J.cRt, 0.03 * s); this.eye.scale.setScalar(s * 0.8); // (on the plain head's face: the taken's eye, blue)
   }
   setRim(c, i) { super.setRim(c, i); this.castMat.uniforms.uRim.value.set(c); if (i !== undefined) this.castMat.uniforms.uRimI.value = i; }
   setHit(v) { super.setHit(v); this.castMat.uniforms.uHit.value = v; }
