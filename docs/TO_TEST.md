@@ -36,6 +36,17 @@ Weight, no catch of your own, none after 1.2 s, the cover and no cover on your o
 sized by it, one target); dev/synergy-solo.mjs (the partner's catch, V's); the sounds' levels (dev/lab/report.mjs). The frames:
 dev/refs/coop/2026-10-29_synergy_steps_sheet.png.
 
+## The cast in play (2026-10-29; CS-191)
+
+Pause → Try options → **The cast** (localhost): every enemy wears a Tombaugh working person's body on the heroes' build, one kind each:
+the dock crew (ronin), the police (gunner), reactor security (brute), a clubgoer (dancer), the crane crew (caster), the duelist and the
+herald, and the townsfolk and the story's people walking the places. Their weapons are their own tools at the old reach (a cutter, a
+staff, a knife, a bottle). Past 25 m a crowd is drawn as instances. Play a fight at Playground station 9 and a walk through the town:
+do you tell them apart in the middle of a fight, and do they belong to the colony? **On the iPhone:** twenty at once is the open
+number (CS-139): the simulator read p95 24.3 ms against 16.8 with none, with a 13-enemy fight in it. **Checked by script:** the cast
+checks in dev/check.mjs; the fingerprint the same with and without the tools and the far tier; the glance sheet
+(dev/refs/cast/2026-10-29_cast_glance_sheet.jpg) passed by HQ.
+
 ## Vee's hook, the Attack on Titan way (2026-10-28; CS-186, with Levi's catch cut, CS-137)
 
 Localhost, pause → Try options → Vee → **Her hook** → B (A is your Pathfinder grapple, untouched). Best in the town's street (the campaign's
