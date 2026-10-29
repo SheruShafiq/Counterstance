@@ -144,6 +144,10 @@ where we are, what they can try, what you need from them.
   its own nor each other's (each landing names them in a manifest beside its ticket). Green, each of them later commits without a
   second check if its tree is what the train checked (less the train's landings still behind it, the build's two files, docs it doesn't
   carry); anything else, it checks itself. Red, the owner checks again alone. Each landing commits itself. `--no-train` opts out.
+- **A heavy job takes the slot too:** `node dev/tools/slot.mjs -- <command>` runs it between checks, never beside one: the iPhone
+  simulator, a whole playthrough, a measurement, several browsers at once. Beside a check they overload the Mac, the check's co-op
+  scripts time out, and a measurement taken at that load is worth nothing (2026-10-29, 13:01: the simulator, load 35-41). One
+  scenario or a pose sheet doesn't need it.
 - **What the check saw is what lands:** after `--check` passes, safe-commit freezes the plain paths as the check saw them; a later round
   (someone landed meanwhile) reuses those blobs instead of re-reading the disk, where another session may have written since (2026-10-29: a
   third session's uncommitted lines in js/town.js went to main unchecked that way and turned it red for an hour).

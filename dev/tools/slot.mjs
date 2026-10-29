@@ -1,0 +1,39 @@
+// Dev-only: run a heavy job in the machine's one check slot, between checks, never beside one.
+//   node dev/tools/slot.mjs [--first] -- <command> [args...]
+// The check slot (safe-commit.mjs, 2026-10-28) keeps two full checks off this Mac at once; a heavy job of a lane's own (the iPhone
+// simulator, a playthrough, a measurement) beside a check overloaded it the same way: 2026-10-29, 13:01, the simulator booted for a
+// phone measurement while a landing's check ran, the load went past 35, the check's co-op scripts timed out, and the measurement
+// itself was worth nothing at that load (memory: measure perf on a quiet Mac). So a heavy job takes a ticket in the same first come,
+// first served queue, runs when the slot is its own, and frees it when it ends; --first is HQ's call only, as safe-commit's.
+// Light runs (one scenario, a pose sheet) don't need it; anything that boots the simulator, several browsers or a whole playthrough does.
+import { spawn } from 'child_process';
+import fs from 'fs';
+import os from 'os';
+import path from 'path';
+
+const argv = process.argv.slice(2), dash = argv.indexOf('--'), cmd = dash < 0 ? [] : argv.slice(dash + 1), first = argv.slice(0, dash < 0 ? argv.length : dash).includes('--first');
+if (!cmd.length) { console.error('usage: node dev/tools/slot.mjs [--first] -- <command> [args...]'); process.exit(2); }
+const SLOT = path.join(os.tmpdir(), 'counterstance-check-slot'), SLOT_PID = path.join(SLOT, 'pid'), Q = path.join(os.tmpdir(), 'counterstance-check-queue');
+fs.mkdirSync(Q, { recursive: true });
+const me = `${first ? '0' : ''}${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), '');
+let child = null;
+const freeSlot = () => { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } };
+process.on('exit', () => { fs.rmSync(path.join(Q, me), { force: true }); freeSlot(); });
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { if (child) try { child.kill(sig); } catch (e) { /* gone */ } process.exit(130); });
+const live = (n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { if (e.code === 'EPERM') return true; fs.rmSync(path.join(Q, n), { force: true }); return false; } };
+const t0 = Date.now(); let told = -1;
+for (;;) {
+  const line = fs.readdirSync(Q).filter(live).sort(), ahead = line.indexOf(me);
+  if (ahead === 0) {
+    try { fs.mkdirSync(SLOT); fs.writeFileSync(SLOT_PID, String(process.pid)); fs.rmSync(path.join(Q, me), { force: true }); break; } catch (e) { /* held */ }
+    let pid = 0, age = 0; try { pid = +fs.readFileSync(SLOT_PID, 'utf8'); } catch (e) { /* not written yet */ } try { age = Date.now() - fs.statSync(SLOT).mtimeMs; } catch (e) { continue; }
+    let alive = false; if (pid) { try { process.kill(pid, 0); alive = true; } catch (e) { alive = e.code === 'EPERM'; } }
+    if (!alive && age > 10e3) { fs.rmSync(SLOT, { recursive: true, force: true }); continue; }
+  }
+  if (ahead !== told) { told = ahead; console.error(`slot.mjs: waiting for the check slot: ${ahead > 0 ? ahead + ' ahead in the queue' : "the running check's to finish"}`); }
+  if (Date.now() - t0 > 6 * 3600e3) { console.error('slot.mjs: waited six hours for the check slot: not run'); process.exit(1); }
+  await new Promise((r) => setTimeout(r, 5000));
+}
+console.error(`slot.mjs: the slot is this job's (waited ${Math.round((Date.now() - t0) / 1000)} s): ${cmd.join(' ')}`);
+child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit' });
+child.on('exit', (code, sig) => process.exit(code ?? (sig ? 130 : 1)));
