@@ -124,3 +124,33 @@ graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
 scene: playground wave 1 · vee · 0 enemies alive · 91 draw calls · 57k triangles
 frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.7 ms · worst 41.8 ms · 1798 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
 load: 14.8 23.4 15.9 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:32:39.521Z
+note: CS-227, the arcade alone (?seats=0) as a baseline; booted into a load spike (41 at its start): noise
+build: r1071 f503ba0e
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 1 enemies alive · 147 draw calls · 92k triangles
+frame: 53 fps · p50 16.7 ms · p95 20.5 ms · p99 34.3 ms · worst 2501.6 ms · 1600 frames over 30.0 s · 5 over 50 ms · display ~68 Hz
+load: 28.9 13.3 9.5 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:33:40.340Z
+note: CS-227, six of you: five puppet heroes round the player 6 to 22 m out (?seats=5), the far body on
+build: r1071 f503ba0e
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 3 enemies alive · 266 draw calls · 368k triangles
+frame: 60 fps · p50 16.7 ms · p95 17.2 ms · p99 18.3 ms · worst 31.7 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~62 Hz
+load: 13.0 11.6 9.2 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:34:41.256Z
+note: CS-227, six of you with the far body off (?seats=5&far=0), to compare
+build: r1071 f503ba0e
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 2 enemies alive · 335 draw calls · 350k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 17.8 ms · worst 28.4 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~61 Hz
+load: 6.9 10.1 8.8 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
