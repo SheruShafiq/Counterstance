@@ -1240,7 +1240,12 @@ check('odmHook', () => {
       if (v === 'A') { if (P.odm) bad.push('A touched the ODM gear'); if (!ends || ends.length !== 3) bad.push(`A's partner line: ${ends && ends.length / 3}`); out.push(`A bit, ${top.toFixed(0)} m/s`); }
       else { if (!ends || ends.length !== 6) bad.push(`B's partner lines: ${ends && ends.length / 3}`); if (top < 18) bad.push(`B with gas only ${top.toFixed(1)} m/s`); if (rel < 15) bad.push(`B let go at ${rel.toFixed(1)} m/s`); if (P.state === 'grapple' || (P.odm && P.odm.lines.some((l) => l.bit))) bad.push('B still on the wires after X'); out.push(`B two wires, ${top.toFixed(0)} m/s, let go at ${rel.toFixed(0)}, pitched ${(pitch * 57.3).toFixed(0)}°`); }
     }
-  } finally { Variant.set('veeHook', keep); for (const k of ['KeyW', 'KeyX', 'Space']) hold(k, false); }
+    // the orbit (gas held, the stick across): never past CAP, the one limit every wire speed passes through (HQ, 2026-10-29: it reached 39.9)
+    { fresh(); Variant.set('veeHook', 'B'); Campaign.start(null, 'approach'); Campaign.explore = true; __run(0.3); P.setHero('vee', true); place(3, 100, 0); if (P.odm) P.odm = null; __run(0.2);
+      hold('KeyW', true); __run(0.6); hold('KeyX', true); hold('Space', true); __run(0.3); hold('KeyD', true); let top = 0, wired = 0; __run(2.5, () => { if (P.state === 'grapple') { wired++; top = Math.max(top, Math.hypot(P.vx, P.vy, P.vz)); } });
+      for (const k of ['KeyW', 'KeyX', 'Space', 'KeyD']) hold(k, false); __run(0.5);
+      if (wired < 30) bad.push(`the orbit: on the wires ${wired} frames`); if (top > ODM.CAP + 0.01) bad.push(`the orbit reached ${top.toFixed(1)} m/s past CAP ${ODM.CAP}`); out.push(`the orbit topped at ${top.toFixed(1)} m/s (CAP ${ODM.CAP})`); }
+  } finally { Variant.set('veeHook', keep); for (const k of ['KeyW', 'KeyX', 'Space', 'KeyD']) hold(k, false); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : out.join(' · ') + errsOut() };
 });
 // the stick can't be lost (2026-10-14, two strangers from the trailer: "couldn't move"): the audio throwing on a press, a pointerup iOS never

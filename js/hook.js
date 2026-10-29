@@ -132,6 +132,9 @@ const Hook = {
   dry(P) { const o = P.odm; if (P.time - o.dryAt > 0.6) { o.dryAt = P.time; Sound.grappleDry(); } },
   puff(P, k) { const m = Settings.get('motionFx'); if (m > 0) P.gasPuff(k * Math.min(1, m)); },
 
+  // the one speed limit on the wires: every source (the gas, the orbit, gravity, the stick, the reel, a burst) passes through it before she
+  // moves (HQ, 2026-10-29: the orbit reached 39.9 m/s past CAP 36; past it a thin wall can be crossed between steps and the camera's lag stretches)
+  cap(P) { const sp = Math.hypot(P.vx, P.vy, P.vz); if (sp > ODM.CAP) { const k = ODM.CAP / sp; P.vx *= k; P.vy *= k; P.vz *= k; } },
   // ── on the wires (movement.js stateGrapple) ──
   state(P, dt, mv) {
     const g = P.grapple, o = this.st(P), bit = o.lines.filter((l) => l.bit && !l.back);
@@ -140,7 +143,7 @@ const Hook = {
     let dx = g.x - P.x, dy = g.y - (P.y + 1.2), dz = g.z - P.z; const d = Math.hypot(dx, dy, dz) || 1e-4; dx /= d; dy /= d; dz /= d;
     let sp = Math.hypot(P.vx, P.vy, P.vz);
     if (g.pass) { // Levi's pass: straight down the line at them, and the spin as they arrive
-      const v = Math.max(sp, ODM.PASS_V); P.vx = dx * v; P.vy = dy * v; P.vz = dz * v; P.move(dt); Sound.odmGas(1); Sound.odmReel(1); // (full gas down the line)
+      const v = Math.min(ODM.CAP, Math.max(sp, ODM.PASS_V)); P.vx = dx * v; P.vy = dy * v; P.vz = dz * v; P.move(dt); Sound.odmGas(1); Sound.odmReel(1); // (full gas down the line)
       if (P.state !== 'grapple') return;
       if (!g.actor || !g.actor.alive || d < ODM.PASS_AT) return this.passCut(P);
       if ((g.ghostT -= dt) <= 0) { g.ghostT = 0.04; FX.ghost(P, '#8ff4ff', 0.3, 0.16); }
@@ -169,7 +172,7 @@ const Hook = {
       if (reel < 0 && g.L < L0 && d >= L0 - 0.3) { const vr = P.vx * -dx + P.vy * -dy + P.vz * -dz, k = Math.min(1.5, L0 / g.L); P.vx = (P.vx + dx * vr) * k - dx * vr; P.vy = (P.vy + dy * vr) * k - dy * vr; P.vz = (P.vz + dz * vr) * k - dz * vr; }
       const gnd = World.groundAt(P.x, P.z, P.y + 1); if (P.y - gnd < 1.4 && P.vy < 0) g.L = Math.max(2, g.L - 14 * dt); // the street comes up: the rope shortens
     }
-    P.move(dt); if (P.state !== 'grapple') return;
+    this.cap(P); P.move(dt); if (P.state !== 'grapple') return;
     dx = P.x - g.x; dy = P.y + 1.2 - g.y; dz = P.z - g.z; const d2 = Math.hypot(dx, dy, dz) || 1e-4;
     if (!gas && d2 > g.L) { dx /= d2; dy /= d2; dz /= d2; const vr = P.vx * dx + P.vy * dy + P.vz * dz; if (vr > 0) { P.vx -= dx * vr; P.vy -= dy * vr; P.vz -= dz * vr; } } // a rope at its length takes what pulls off it
     sp = Math.hypot(P.vx, P.vy, P.vz);
