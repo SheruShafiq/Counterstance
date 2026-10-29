@@ -15,14 +15,20 @@ try {
   out.linkedIn = t; if (t >= 150) throw new Error('the partner never came'); // (a loaded machine boots its game in 40 to 80 s; the check allows 240)
   const play = () => ev(() => { if (Game.state === 'paused') Game.resume(); }); await play(); // (a headless page loses its focus and pauses; co-op's pause keeps the world, not the hands)
   await ev(() => { Player.x += 4; }); await sleep(1500); // (apart, so a swap is a move)
+  // the stand-in held from here (its brain off, its keys up): each machine is asked where each hero is at rest, so the answer is the swap's,
+  // not how far the host's smoothing trails a walk under the check's load (HQ, 2026-10-29: 0.68 m at load 10 read as lag, over 1 m in checks)
+  await W('BotBrain.think = () => {}; Input.keys.clear(); window.__fr = 0; (function f() { __fr++; requestAnimationFrame(f); })(); 1'); await sleep(800); const hold0 = JSON.parse(await W('JSON.stringify([__fr, Time.real, Time.game])'));
   const before = await ev(() => ({ me: { h: Player.hero, x: Player.x, z: Player.z, hp: Player.hp }, them: { h: Partner.hero, x: Partner.x, z: Partner.z }, yaw: Cam.yaw }));
   await W('Player.hp = 61; Combat.streak = 7; 1'); await ev(() => { Player.hp = 88; Combat.streak = 3; }); await sleep(400);
   await play(); out.swapped = await ev(() => { Input.press('swap'); return true; }); await sleep(300); await play(); for (let i = 0; i < 30; i++) { const gx = await W('Player.x'); if (await ev((x) => Math.abs(Partner.x - x) < 0.5, gx)) break; await sleep(200); } // (a headless page draws a frame every half second or so: the host's view of the partner catches up)
   const after = await ev(() => ({ me: { h: Player.hero, x: Player.x, z: Player.z, hp: Player.hp, sk: Combat.streak }, them: { h: Partner.hero, x: Partner.x, z: Partner.z }, yaw: Cam.yaw }));
+  await sleep(1200); await play();
+  const rest = await ev(() => { const w = (s) => Bot.frame.contentWindow.eval(s); return { hostIs: [Player.x, Player.z], hostSees: [Partner.x, Partner.z], theyAre: [w('Player.x'), w('Player.z')], theySee: [w('Partner.x'), w('Partner.z')], hold: JSON.parse(w('JSON.stringify([__fr, Time.real, Time.game])')) }; }); out.hold = { frames: rest.hold[0] - hold0[0], real: +(rest.hold[1] - hold0[1]).toFixed(2), game: +(rest.hold[2] - hold0[2]).toFixed(2) };
   const theirHp = await W('Player.hp'), theirSk = await W('Combat.streak'), landed = await W('JSON.stringify(Bot.landed)').then((j) => JSON.parse(j || 'null')); const theirX = await W('Player.x');
-  out.before = before; out.after = { ...after, theirHp, theirSk, landed, theirX };
+  out.before = before; out.after = { ...after, theirHp, theirSk, landed, theirX }; out.rest = rest;
   out.heroes = after.me.h === before.them.h && after.them.h === before.me.h;
-  out.places = near(after.me, before.them, 1) && !!landed && near(landed, before.me, 0.01) && Math.abs(after.them.x - theirX) < 1; // (and where the host sees it) // (the partner where it landed: its brain walks it on at once)
+  { const g = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]); out.gaps = { host: +g(rest.hostIs, [before.them.x, before.them.z]).toFixed(3), hostSees: +g(rest.hostSees, rest.theyAre).toFixed(3), theySee: +g(rest.theySee, rest.hostIs).toFixed(3) };
+    out.places = !!landed && near(landed, before.me, 0.01) && out.gaps.host < 0.3 && out.gaps.hostSees < 0.3 && out.gaps.theySee < 0.3; } // (the host where the partner stood, the partner where the host stood, and each machine agreeing, at rest)
   out.health = after.me.hp === 61 && theirHp === 88; out.streaks = after.me.sk === 7 && theirSk === 3; out.yawKept = Math.abs(after.yaw - before.yaw) < 1e-6;
   await play(); await ev(() => Input.press('swap')); out.back = await until(() => ev(() => Player.hero), before.me.h) === before.me.h;
   // one pool: the partner's gain lands at half; my spend is its
@@ -35,4 +41,4 @@ try {
 } catch (e) { out.ok = false; out.threw = String(e && e.message || e).slice(0, 300); }
 finally { await H.close(); }
 console.log(JSON.stringify(out));
-if (!out.ok) { console.error('Error: partner-swap failed: ' + (out.threw || Object.keys(out).filter((k) => out[k] === false).join(', '))); process.exitCode = 1; }
+if (!out.ok) { console.error('Error: partner-swap failed: ' + (out.threw || Object.keys(out).filter((k) => out[k] === false).join(', ')) + (out.places === false ? ' ' + JSON.stringify({ gaps: out.gaps, hold: out.hold, landed: out.after && out.after.landed, before: out.before && [out.before.me.x, out.before.me.z, out.before.them.x, out.before.them.z] }) : '')); process.exitCode = 1; }
