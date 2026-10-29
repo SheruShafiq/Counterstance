@@ -53,7 +53,8 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     if (typeof Touch !== 'undefined' && Touch.on) { // a phone: each panel moved off the thumbs and scaled up (iTouchLay)
       const L = this.iTouchLay(W, H, s);
       pan(0, -1, (b) => this.iPanel(ctx, L.vitals, () => this.iVitals(ctx, W, H, s, dt, b))); pan(1, -1, (b) => this.iPanel(ctx, L.radar, () => this.iRadar(ctx, W, H, s, dt, b)));
-      pan(2, 1, (b) => this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, b, proj))); pan(3, -1, (b) => this.iPanel(ctx, L.blade, () => gun(b))); pan(4, 0, () => this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt)));
+      // (the top centre is the places' signs' on a phone: the blade or the gun shows there only in a fight, iFighting)
+      pan(2, 1, (b) => this.iPanel(ctx, L.weight, () => this.iWeight(ctx, W, H, s, dt, b, proj))); pan(3, -1, (b) => { const k = this.vis('ifight', this.iFighting(), dt, 3); if (k > 0.01) this.iPanel(ctx, L.blade, () => gun(b * k)); }); pan(4, 0, () => { if (!Game.banner) this.iPanel(ctx, L.notes, () => this.iNotes(ctx, W, H, s, dt)); });
     } else { pan(0, -1, (b) => this.iVitals(ctx, W, H, s, dt, b)); if (coop) pan(0, -1, (b) => this.iPartner(ctx, W, H, s, dt, b)); pan(1, -1, (b) => this.iRadar(ctx, W, H, s, dt, b)); pan(2, 1, (b) => this.iWeight(ctx, W, H, s, dt, b, proj)); pan(3, 1, gun); pan(4, 0, () => this.iNotes(ctx, W, H, s, dt)); }
     this.iLifeOver(ctx, W, H, s); this.iReboot(ctx, W, H, s, boot);
     if (an.hurtT > 0.02) { ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { const y = Math.random() * H, h = (2 + Math.random() * 10) * s; ctx.fillStyle = `rgba(255,40,72,${0.12 * an.hurtT})`; ctx.fillRect(0, y, W, h); } ctx.globalCompositeOperation = 'source-over'; } // and tears it with a few bands
@@ -89,6 +90,10 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
       notes: { from: [W - 34 * s, H * 0.42], to: [W * 0.64, H * 0.25], k: 1.0 * f, w: 260 * s, h: 22 * s, right: true },
     };
   },
+  // a fight on (the phone's top-centre panel, HQ 2026-10-29: "the HUD's top panels cover the signs at the top of the frame"): a streak or a
+  // tier running, or a living enemy within 20 m; Clyde's gun also while it reloads or isn't full
+  iFighting() { const P = Player, G = P.def && P.def.name === 'Clyde' && P.gun; if (Combat.streak > 0 || Combat.tier > 0) return true; if (G && (G.rel > 0 || G.ammo < GUN.MAG)) return true;
+    for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 20) return true; return false; },
   iRect(L) { return [L.to[0] - (L.right ? L.w * L.k : 0), L.to[1] - (L.bottom ? L.h * L.k : 0), L.w * L.k, L.h * L.k]; }, // on screen
   iPanel(ctx, L, fn) { ctx.save(); ctx.translate(L.to[0], L.to[1]); ctx.scale(L.k, L.k); ctx.translate(-L.from[0], -L.from[1]); this.tL = L; this.tMin = 10.5 * DPR / L.k; fn(); ctx.restore(); this.tL = null; this.tMin = 0; },
   // ── top left: the vitals. The name, COMBAT MODE, the number, 20 cells; overheal as gold cells past the end; the state, when it matters ──

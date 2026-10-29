@@ -989,7 +989,7 @@ const CoopUI = {
   },
   badge() {
     if (!this.badgeEl) { if (!document.body) return; this.build(); }
-    const on = Net.connected || !!Net.rejoinT;
+    const on = (Net.connected && !Net.local) || !!Net.rejoinT; // (a partner on another machine: the stand-in's in-page link is solo play, no co-op badge or ping, 2026-10-29's phone pass)
     this.badgeEl.hidden = !on;
     if (Net.connected) this.badgeEl.textContent = `CO-OP · ${Net.role === 'host' ? 'HOST' : 'GUEST'}${Partner.name ? ' · WITH ' + Partner.label : ''} · ${Net.ping} MS`;
     else if (on) this.badgeEl.textContent = 'CO-OP · RECONNECTING…';

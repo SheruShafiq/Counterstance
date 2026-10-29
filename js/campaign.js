@@ -149,7 +149,10 @@ const Campaign = {
     this.ui(); this.el.hidden = Game.mode !== 'campaign' || Game.state !== 'play'; if (this.el.hidden) return;
     this.el.querySelector('.cp-heading').textContent = `${this.explore ? 'EXPLORATION' : 'CHAPTER 1'} · DAY ${Math.floor(this.clock / 86400) + 1} · ${this.clockText()}`;
     this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || '';
-    this.el.querySelector('.cp-sandbox').hidden=!this.explore||!DEV_HOST;
+    { const sb = this.el.querySelector('.cp-sandbox'), t = Touch.on ? 'Fights · powers · rebuild' : 'Fights · powers · rebuild [Tab]'; sb.hidden = !this.explore || !DEV_HOST; if (sb.textContent !== t) sb.textContent = t; } // (a thumb's words on a phone: it's a button, no key)
+    // on a phone the place's card owns the screen while it shows (HQ, 2026-10-29, FB-1155: "less is more: on arrival the place card owns the
+    // screen"): the chapter line, the objective and the buttons under it wait, then come in
+    { const y = Touch.on && !!Game.banner ? '0' : ''; if (this.el.style.opacity !== y) { this.el.style.transition = 'opacity 0.35s'; this.el.style.opacity = y; } }
     const a = this.action(), b = this.el.querySelector('button'); b.hidden = !a; b.textContent = `${Touch.on ? '' : Input.label('use') + ' · '}${a}`;
   },
   openLocations() {
