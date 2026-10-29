@@ -1477,9 +1477,10 @@ check('townArchitecture', () => {
   Player.x = 0; Player.z = -31.5; Player.y = 0; Player.yaw = Math.PI; Cam.yaw = 0; __run(0.25);
   const shot = Gun.fire(Player, {}), finite = [shot.end, shot.ex, shot.ey, shot.ez].every(Number.isFinite);
   const damaged = TownStructure.nodes.some(n => n.hp < n.maxHp);
-  Destruct.crater(0, 0, 4, 4); const floor = World.groundAt(0, 4, 0.1);
-  TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive) && World.groundAt(0, 4, 0.1) >= 0;
-  return { ok: finite && damaged && floor < 0 && restored, detail: 'world-hit endpoint, damaged panel, real floor hole and reset', data: { finite, damaged, floor, restored } };
+  // (since 2026-10-29 the ground holds, HQ: "the ground a place stands on never breaks through": a crater hurts the paving under it and opens no hole)
+  Destruct.crater(0, 0, 4, 4); const floor = World.groundAt(0, 4, 0.1), cracked = TownStructure.nodes.some(n => n.ground && n.hp < n.maxHp);
+  TownStructure.reset(); const restored = TownStructure.nodes.every(n => n.alive && n.hp === n.maxHp) && World.groundAt(0, 4, 0.1) >= 0;
+  return { ok: finite && damaged && floor >= 0 && cracked && restored, detail: 'world-hit endpoint, damaged panel, a crater cracks the floor and opens none, reset', data: { finite, damaged, floor, cracked, restored } };
 });
 
 // CS-192: contiguous facade contact, scars tied to their surfaces, and continuous beam cuts.
@@ -1494,9 +1495,9 @@ check('townImpact', () => {
   TownStructure.apply([n.id],.3,n.x,n.y,n.b.z1+.5,true,1);const scar=walls().some(q=>q.F.own.includes(n.b)&&q.F.nz===1);
   TownStructure.apply([n.id],30,n.x,n.y,n.z);__run(.5);const cleaned=!walls().some(q=>q.F.own.includes(n.b));
   TownStructure.reset();Destruct.damage({kind:'line',from:[0,1,14],to:[0,1,-14],radius:1.5,force:10,ground:true});
-  let continuous=true;for(let z=-12;z<=12;z+=2)if(World.groundAt(0,z,.1)>=0)continuous=false;
+  let continuous=true;for(let z=-12;z<=12;z+=2){const g=TownStructure.nodes.find(n=>n.ground&&0>=n.b.x0&&0<=n.b.x1&&z>=n.b.z0&&z<=n.b.z1);if(World.groundAt(0,z,.1)<0||!g||!(g.hp<g.maxHp))continuous=false;} // (the ground holds since 2026-10-29: the cut runs on unbroken, every tile along it hurt, none opened)
   TownStructure.reset();const reset=walls().length===0&&TownStructure.nodes.every(n=>n.alive);
-  return {ok:caught&&travelled>8&&scar&&cleaned&&continuous&&reset,detail:'wall seams, surface scars, destroyed-owner cleanup, continuous trench, reset',data:{caught,travelled,scar,cleaned,continuous,reset}};
+  return {ok:caught&&travelled>8&&scar&&cleaned&&continuous&&reset,detail:'wall seams, surface scars, destroyed-owner cleanup, a continuous cut along the floor that opens none, reset',data:{caught,travelled,scar,cleaned,continuous,reset}};
 });
 
 // CS-119 (2026-10-08): on a phone the HUD sat under the Parry button and the stick, and the buttons' words were 7 px ("the controls
@@ -2571,6 +2572,32 @@ check('unlock table (CS-032)', async () => {
       fresh(); Combat.debt = 30; if (Unlocks.on || Game.counterForm(1) !== 'star' || !Unlocks.has('finale')) bad.push('the Playground is gated'); else out.push('the Playground: everything');
     } finally { DEV_HOST = was; }
   } finally { hold('KeyW', false); Combat.debt = W0; store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The ground holds (HQ, 2026-10-29, the playthrough: Clyde's blasts broke the club's dance floor, he fell under it to y −6 and every Clyde
+// run stalled; "the ground a place stands on never breaks through, whatever breaks on it"). In the club, a storm of blasts on its floor:
+// every ground tile hurt and marked, none gone, the floor's top still 0 where they landed; a breakable that isn't ground (a deck, a box)
+// still gives way; you and an enemy put below the floor are back on standing ground the next frame (not at −12).
+check('the ground holds (CS-121)', () => {
+  const bad = [], out = []; errs0(); const P = Player, b0 = Settings.get('breakables'), save0 = store.get(Campaign.SAVE, null);
+  try {
+    Settings.set('breakables', true); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(0.5);
+    const T = TownStructure, ground = T.nodes.filter((n) => n.ground), at = [];
+    if (!ground.length) bad.push('no ground tiles in the club');
+    for (let i = 0; i < 40; i++) { const x = -14 + (i % 8) * 4, z = -12 + Math.floor(i / 8) * 6; at.push([x, z]); for (let k = 0; k < 4; k++) T.hit(x, 0, z, 3.2, 40); }
+    const gone = ground.filter((n) => !n.alive).length, hurt = ground.filter((n) => n.hp < n.maxHp).length, holes = at.filter(([x, z]) => World.groundAt(x, z, 5) < -0.05).length;
+    if (gone) bad.push(`${gone} ground tiles gone`); if (holes) bad.push(`${holes} of the blasts left a hole`); if (!hurt) bad.push('the storm hurt no ground tile');
+    out.push(`160 blasts on the club's floor: ${hurt} ground tiles hurt, ${gone} gone, ${holes} holes`);
+    const deck = T.nodes.find((n) => !n.ground && n.solid && n.alive && n.mat !== 'pool' && n.y > 0.4);
+    if (deck) { for (let k = 0; k < 6 && deck.alive; k++) T.hit(deck.x, deck.y, deck.z, 0.5, 40); if (deck.alive) bad.push(`a ${deck.mat} at y ${deck.y.toFixed(1)} held`); else out.push(`a ${deck.mat} that isn't ground still gives way`); }
+    P.x = 2; P.z = 2; P.y = -3; P.vy = -5; P.onGround = false; __run(1 / 60); if (!(P.y > -0.1)) bad.push(`below the floor, still at y ${P.y.toFixed(1)}`); else out.push(`below the floor: back on the ground at once (${P.x.toFixed(1)}, ${P.y.toFixed(1)}, ${P.z.toFixed(1)})`);
+    const e = Enemies.spawn('ronin', 4, 4, { spawn: 'none' }); e.cooldown = 99; e.y = -3; __run(1 / 60); if (!(e.y > -0.1)) bad.push(`an enemy below the floor stayed at y ${e.y.toFixed(1)}`);
+    // the town's own decks still give way (the scrapyard's raised walkways: the slide's showcase falls through them)
+    Campaign.start({ v: 1, place: 'yard', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(0.3);
+    const dk = TownStructure.nodes.find((q) => !q.ground && q.solid && q.alive && q.mat === 'metal' && q.y > 3 && q.supports && q.supports.length);
+    if (!dk) bad.push('no raised deck in the yard'); else { for (let k = 0; k < 6 && dk.alive; k++) TownStructure.hit(dk.x, dk.y, dk.z, 0.5, 40); if (dk.alive) bad.push('the yard\'s deck held'); else out.push(`the yard's deck at ${dk.y.toFixed(1)} m gives way`); }
+  } finally { Settings.set('breakables', b0); store.set(Campaign.SAVE, save0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 

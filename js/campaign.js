@@ -92,6 +92,13 @@ const Campaign = {
     if (!Net.host_ || (!force && this.syncT > 0)) return; this.syncT = 0.5;
     Net.send('ev', { t: 'campaignState', place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, line: this.dialogue, left: this.queue.length, oath: this.oath, got: this.got, fresh: this.fresh });
   },
+  // the nearest standing ground to (x, z): a ring search out to 8 m for ground at the floor's height (not a roof)
+  // with room to stand, inside the place (null if none)
+  groundNear(x, z) {
+    const W = this.def.size[0] / 2 - 1, D = this.def.size[1] / 2 - 1;
+    for (let r = 0; r <= 8; r += 0.75) for (let k = 0, n = r ? Math.ceil(r * 8) : 1; k < n; k++) { const a = k / n * TAU, gx = clamp(x + Math.cos(a) * r, -W, W), gz = clamp(z + Math.sin(a) * r, -D, D), y = World.groundAt(gx, gz, 30); if (y > -0.1 && y < 0.7 && !World.solidAt(gx, y + 1, gz)) return { x: gx, y, z: gz }; }
+    return null;
+  },
   tick(dt) {
     if (Game.mode !== 'campaign') { if (this.el) this.el.hidden = true; return; }
     if (Player.state === 'dead' && !Net.connected) { this.updateUI(); return; }
@@ -100,7 +107,10 @@ const Campaign = {
     TownArt.tick(this.clock);
     const P = Player;
     if (P.onGround && P.state !== 'dead' && P.y >= 0 && Math.abs(P.x) < this.def.size[0] / 2 - 2 && Math.abs(P.z) < this.def.size[1] / 2 - 2) this.safe = { x: P.x, y: P.y, z: P.z };
-    if ((P.y < -12 || (P.y < -3 && (Math.abs(P.x) > this.def.size[0] / 2 || Math.abs(P.z) > this.def.size[1] / 2))) && P.state !== 'dead') { P.x = this.safe.x; P.y = this.safe.y; P.z = this.safe.z; P.vx = P.vy = P.vz = 0; P.state = 'free'; P.onGround = true; P.hp = Math.max(1, P.hp - 15); P.iframes = 1; }
+    // below the place's floor (its top is y 0; HQ, 2026-10-29: "anything that does fall below a place's floor comes back to the nearest standing
+    // ground at once, not at −12"): you, with the old toll, and every enemy, without one
+    if (P.y < -1.5 && P.state !== 'dead') { const g = this.groundNear(P.x, P.z) || this.safe; P.x = g.x; P.y = g.y; P.z = g.z; P.vx = P.vy = P.vz = 0; P.state = 'free'; P.onGround = true; P.hp = Math.max(1, P.hp - 15); P.iframes = 1; }
+    if (!Net.guest_) for (const e of Enemies.list) if (e.alive && e.y < -1.5) { const g = this.groundNear(e.x, e.z); if (g) { e.x = g.x; e.y = g.y; e.z = g.z; e.vx = e.vy = e.vz = 0; } }
     if (Game.state === 'play' && Input.take('use', 0.15)) this.use();
     if (!Net.guest_ && !this.awaitingHost) {
       if (!this.explore && this.place === 'approach') {

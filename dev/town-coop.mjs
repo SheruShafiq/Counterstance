@@ -16,7 +16,7 @@ try {
  const states=await Promise.all([H,G].map(h=>h.page.evaluate(()=>JSON.stringify(TownStructure.snapshot()))));
  if(states[0]!==states[1])throw new Error('Architecture differs after guest damage');
  await G.page.evaluate(()=>Destruct.damage({kind:'line',from:[0,1,12],to:[0,1,-12],radius:1.5,force:10,ground:true}));
- await H.page.waitForFunction(()=>World.groundAt(0,0,.1)<0);await G.page.waitForFunction(()=>World.groundAt(0,0,.1)<0&&Impact.got>0); // (the trench is the impact system's, the host's 'imp' received; over the hole it carved it draws nothing, CS-239)
+ const cut=()=>TownStructure.nodes.some(n=>n.ground&&n.hp<n.maxHp)&&World.groundAt(0,0,.1)>=0;await H.page.waitForFunction(cut);await G.page.waitForFunction(()=>TownStructure.nodes.some(n=>n.ground&&n.hp<n.maxHp)&&World.groundAt(0,0,.1)>=0&&Impact.got>0); // (the line cracks the paving on both and the floor holds, HQ 2026-10-29: "the ground a place stands on never breaks through"; the guest got the host's 'imp', CS-239)
  const shaped=await Promise.all([H,G].map(h=>h.page.evaluate(()=>JSON.stringify(TownStructure.snapshot()))));if(shaped[0]!==shaped[1])throw new Error('Shaped guest damage differs');
  states[0]=shaped[0];
  await G.page.evaluate(()=>TownStructure.reset());await H.page.evaluate(()=>Net.sendMode(false));
