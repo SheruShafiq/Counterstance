@@ -8,6 +8,10 @@ window.addEventListener('error', (e) => window.__errs.push(e.message + ' @' + e.
 // Game.frame catches its own errors and only console.error()s them (one bad frame must never stop the game), so a
 // thrown error inside a frame never reached __errs. Mirror console.error into it (2026-10-01: the cutscene test needed it).
 if (!console.__wrapped) { const ce = console.error.bind(console); console.error = (...a) => { window.__errs.push(a.map((x) => (x && x.stack) || String(x)).join(' ')); ce(...a); }; console.__wrapped = true; }
+// And a warning that carries an Error: every scene guards its tick with `catch (e) { console.warn('club', e); }` so one bad frame never
+// stops the game, which also kept each such error out of __errs (2026-10-29: 20:40 drew no bodies for a whole scene, a recursion in
+// kidPose, and the run said "errs: []"). For the harness a warned Error is an error; the game itself still warns and goes on.
+if (!console.__warnWrapped) { const cw = console.warn.bind(console); console.warn = (...a) => { if (a.some((x) => x && typeof x === 'object' && typeof x.stack === 'string')) window.__errs.push(a.map((x) => (x && x.stack) || String(x)).join(' ')); cw(...a); }; console.__warnWrapped = true; }
 // A fixed camera for captures (the motion research's "lab cameras"): the gameplay camera lags a teleporting hero, so fast
 // moves frame badly. __cam(pos, look) pins the camera (world coordinates, [x, y, z] arrays); __cam(null) gives it back.
 // __camSide(dist, height) films the hero from the side, following them: what a contact sheet of a move usually wants.
