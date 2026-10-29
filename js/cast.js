@@ -346,6 +346,30 @@ const CAST = {
     S.loft(X.B.head, [[0.0, X.tw * 0.7, X.td * 1.1], [HL - 0.6 * L, 1.35 * L, 1.45 * L], [HL + 0.1 * L, 1.32 * L, 1.42 * L], [HL + 0.12 * L, 1.33 * L, 1.43 * L, { col: '#bfe8ff', em: 0.35 }], [HL + 0.2 * L, 1.32 * L, 1.42 * L], [HL + 1.0 * L, 1.18 * L, 1.24 * L], [HL + 1.6 * L, 0.5 * L, 0.55 * L], [HL + 1.75 * L, 0.08 * L, 0.08 * L]], { col: suit, n: 24, pow: 2, weight: (x, y) => y < HL - 0.6 * L ? [[X.i.head, 1], [X.i.torso, 0.8]] : [[X.i.head, 1]] }); // (the sealed hood, tall, its visor's slit)
     castHands(S, X, suit, 0.6); castFeet(S, X, CAST_INK.boots);
   },
+  // ── the townsfolk (HQ, 2026-10-29: "the seven kinds and the townsfolk"; CS-191: "the townsfolk are shadows in clothes"): Tombaugh's
+  // ordinary people, each from a seed (castTownsfolk: who, how built, what they wear): a man's or a woman's template made ordinary, one
+  // shape that changes the silhouette (a hoodie, its hood up or down; a long coat; a skirt), a cap or a bag now and then, one small light
+  // (HQ: "dark tones with one small accent each, never coloured clothes") ──
+  townsfolk(S, X, o) {
+    const W = castTownsfolk(o.seed || 1), r = W.r, T = castTemplate(W.fem ? 'vee' : 'clyde'), g = W.girth, top = W.top, s = X.s, TL = X.L.torso;
+    const cTop = ['#1b1c22', '#1d1b1f', '#1a1d1f', '#1e1d1a'][W.pal], cLeg = ['#141318', '#16151a', '#131417'][W.pal % 3];
+    const shells = [], hides = [];
+    if (top !== 'tee') { shells.push(CAST_WEAR.jacket(cTop, { top: top === 'crop' ? 0.4 : -0.02 })); hides.push(CAST_WEAR.jacketHides(false, top === 'crop' ? 0.4 : -0.02)); }
+    if (W.legs === 'trousers') { shells.push(CAST_WEAR.trousers(cLeg, W.loose)); hides.push(CAST_WEAR.trousersHide); }
+    castFromTemplate(S, X, T, { girth: g, col: (part) => part === 1 ? CAST_INK.skin : part >= 4 && part <= 6 ? cLeg : cTop, hide: anyOf(...hides), shells });
+    if (top === 'coat') castSkirt(S, X, cTop, { to: X.L.thR * W.coatLen, flare: 1.12, open: W.open ? [-0.3, 0.3] : null, k: 1 });
+    if (W.legs === 'skirt') castSkirt(S, X, cLeg, { to: X.L.thR * 0.95, flare: 1.18, k: 1.4, from: 0.04 });
+    const L = castSheetHead(S, X, W.fem ? CAST_HEADS.noor : CAST_HEADS.rafe, CAST_INK.skin), HL = X.L.head;
+    castHands(S, X, CAST_INK.skin, r() * 0.4); castFeet(S, X, CAST_INK.boots);
+    if (top === 'hoodie') { const rn = X.b.r.neck * s;
+      if (W.hoodUp) S.loft(X.B.head, [[HL - 0.9 * L, 1.15 * L, 1.1 * L, { dz: -0.15 * L }], [HL - 0.2 * L, 1.22 * L, 1.28 * L, { dz: -0.06 * L }], [HL + 0.5 * L, 1.16 * L, 1.24 * L, { dz: -0.08 * L }], [HL + 1.05 * L, 0.72 * L, 0.8 * L, { dz: -0.12 * L }], [HL + 1.25 * L, 0.12 * L, 0.12 * L, { dz: -0.16 * L }]], { col: cTop, n: 22, pow: 2, open: [-0.75, 0.75], weight: () => [[X.i.head, 1]] }); // (the hood up, its face open)
+      else S.loft(X.B.torso, [[TL * 0.9, rn * 2.6, rn * 2.4, { dz: -0.06 * s }], [TL * 0.98, rn * 3.0, rn * 2.9, { dz: -0.09 * s }], [TL * 1.05, rn * 2.4, rn * 2.4, { dz: -0.1 * s }]], { col: cTop, n: 22, pow: 2, open: [-0.6, 0.6], weight: () => [[X.i.torso, 1]] }); } // (the hood down, bunched at the nape)
+    if (W.cap) castCap(S, X, '#1b1b20');
+    if (W.bag) { castBag(S, X, W.bagSide, '#18171c', [0.05, 0.13, 0.11]); castStrap(S, X, -W.bagSide, '#141318', 0.03, 0.035); }
+    const acc = ['#ff8a3a', '#7fd8ff', '#ff5aa8', '#d8a640', '#9dff7a'][W.accent]; // (the one small light: a band on a sleeve or a line at the collar)
+    if (W.accentAt === 'arm' && top !== 'tee') castBand(S, X, W.accentSide > 0 ? 'uaR' : 'uaL', 0.55, 0.025 * s, acc, 0.45, 0.02 * s);
+    else S.loft(X.B.torso, [[TL * 0.97, X.b.r.neck * s * 2.0, X.b.r.neck * s * 1.9], [TL * 0.99, X.b.r.neck * s * 2.0, X.b.r.neck * s * 1.9]], { col: acc, em: 0.45, n: 18, pow: 2, cap: [false, false], weight: () => [[X.i.torso, 1]] });
+  },
 };
 // the people's builds: a hero's rig, rescaled (Hal: Clyde's, broader and heavier: the shoulders, the girth, a little more torso)
 BUILD.hal = { ...BUILD.clyde, torso: BUILD.clyde.torso * 1.06, sw: BUILD.clyde.sw * 1.28, r: { ...BUILD.clyde.r, torsoW: BUILD.clyde.r.torsoW * 1.3, torsoD: BUILD.clyde.r.torsoD * 1.4, ua: BUILD.clyde.r.ua * 1.35, fa: BUILD.clyde.r.fa * 1.3, th: BUILD.clyde.r.th * 1.3, sh: BUILD.clyde.r.sh * 1.22, neck: BUILD.clyde.r.neck * 1.3 } };
@@ -356,6 +380,15 @@ BUILD.noor = { ...BUILD.vee }; BUILD.rafe = { ...BUILD.clyde, sw: BUILD.clyde.sw
 A.CAST_REST = PD({ rR: 0.26, aR: 78, yR: -0.55, rL: 0.26, aL: -78, yL: -0.55, grip: 0, fRx: 0.11, fLx: -0.11, fRz: 0.01, fLz: -0.01 });
 A.CAST_CLASP = PD({ rR: 0.2, aR: 22, yR: -0.45, rL: 0.2, aL: -22, yL: -0.45, grip: 0, fRx: 0.1, fLx: -0.1 });
 A.CAST_STOOP = PD({ lean: 26, hdP: -22, hy: -0.05, rR: 0.27, aR: 70, yR: -0.5, rL: 0.27, aL: -70, yL: -0.5, grip: 0, fRx: 0.12, fLx: -0.12, fRz: 0.03, fLz: -0.03 });
+// a townsperson from a seed: who, how built, what they wear (a seeded stream of its own: what is only seen draws on its own dice)
+function castTownsfolk(seed) {
+  let a = (seed * 2654435761) >>> 0; const r = () => { a = (a + 0x6d2b79f5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const fem = r() < 0.5, heavy = r(), tall = r(), pick = (l) => l[Math.floor(r() * l.length)];
+  const top = pick(fem ? ['tee', 'crop', 'hoodie', 'coat', 'coat'] : ['tee', 'hoodie', 'hoodie', 'coat', 'coat']), legs = fem && r() < 0.45 ? 'skirt' : 'trousers';
+  const k = 0.84 + heavy * 0.36, girth = { torso: [k * (fem ? 0.92 : 0.95), k * (fem ? 0.88 : 0.86), k * (0.9 + heavy * 0.35), k * 0.88], ua: [0.84 + heavy * 0.12, 0.86 + heavy * 0.1], fa: [0.9, 0.94], th: [0.88 + heavy * 0.14, 0.9 + heavy * 0.08], sh: [0.94, 0.96] };
+  return { r, fem, top, legs, girth, build: fem ? 'noor' : 'rafe', scale: (fem ? 0.93 : 0.97) + tall * 0.1, stance: 'CAST_REST', hoodUp: r() < 0.45, cap: top !== 'hoodie' && r() < 0.3, bag: r() < 0.35, bagSide: r() < 0.5 ? 1 : -1,
+    coatLen: 0.4 + r() * 0.55, open: r() < 0.5, loose: 0.02 + r() * 0.02, pal: Math.floor(r() * 4), accent: Math.floor(r() * 5), accentAt: r() < 0.5 ? 'arm' : 'collar', accentSide: r() < 0.5 ? 1 : -1 };
+}
 // the enemies' kinds to the cast's people (cast.js figure()), and what they hold there (reactor security fights with its fists)
 const CAST_ENEMY = { ronin: 'dock', gunner: 'police', brute: 'security', dancer: 'clubgoer', caster: 'crane', duelist: 'duelist', herald: 'herald' }, CAST_WEAPON = { security: 'none' };
 const CAST_PEOPLE = { priest: { build: 'priest', scale: 1, stance: 'CAST_CLASP' }, tobias: { build: 'tobias', scale: 0.9, stance: 'CAST_STOOP' }, noor: { build: 'noor', scale: 1, stance: 'CAST_REST' }, rafe: { build: 'rafe', scale: 1, stance: 'CAST_REST' } };
@@ -365,7 +398,7 @@ A.HAL_STANCE = PD({ hy: -0.06, lean: 8, hdP: 4, rR: 0.3, aR: 20, yR: -0.1, rL: 0
 // ── the figure ──
 class CastFigure extends Figure {
   constructor(build, opts) {
-    super(build, { ...opts, weapon: opts.weapon ?? 'none' }); this.kind = opts.cast; this.eye.material.color.set(opts.eyes || '#5ac8ff'); this.castMat = castMaterial(); this.castMat.uniforms.uRim.value.set(opts.rim || '#efe8d8');
+    super(build, { ...opts, weapon: opts.weapon ?? 'none' }); this.kind = opts.cast; this.castOpts = opts.castOpts; this.eye.material.color.set(opts.eyes || '#5ac8ff'); this.castMat = castMaterial(); this.castMat.uniforms.uRim.value.set(opts.rim || '#efe8d8');
     for (const m of [this.torso, this.pelvis, this.head, this.neckM, this.uaR, this.faR, this.uaL, this.faL, this.thR, this.shR, this.thL, this.shL, this.handR, this.handL, this.footR, this.footL]) { m.visible = false; m.userData.castHidden = true; }
     this.body = null; // (built at the first update: the entity's own scale is known only then)
   }
@@ -374,7 +407,7 @@ class CastFigure extends Figure {
     const flip = J.cRt.clone().cross(J.torsoUp).dot(J.F) < 0; this.flip = flip; // (X × Y the front)
     const X = { b, s, r: b.r, B: {}, L: {}, i: {}, w: {}, Jb: J }; CAST_BONES.forEach((k, i) => { X.i[k] = i; X.B[k] = castBoneMatrix(J, k, flip, new THREE.Matrix4()); const [a, c] = castBoneEnds(J, k); X.L[k] = a.distanceTo(c); });
     X.r = { ...b.r }; X.w.right = new THREE.Vector3().subVectors(J.hpR, J.hip).applyMatrix4(new THREE.Matrix4().copy(X.B.torso).invert().setPosition(0, 0, 0)).x > 0; // (which side local +x is: the right thigh's)
-    const S = new CastShape(); (CAST[this.kind] || CAST.hal)(S, X);
+    const S = new CastShape(); (CAST[this.kind] || CAST.hal)(S, X, this.castOpts || {});
     // each limb's sections in the person's bind, for the gate (HQ: "each joint's section narrower than the segment above and below it, as
     // on Clyde"): the mean distance of its own vertices from the bone's axis, in eight bins along it
     { const inv = {}, sec = {}; for (const k of CAST_BONES) { inv[k] = X.B[k].clone().invert(); sec[k] = Array.from({ length: 8 }, () => [0, 0]); } const v = new THREE.Vector3();
@@ -398,9 +431,9 @@ class CastFigure extends Figure {
 }
 const Cast = {
   // a person of the story as an actor: { build, scale, x, y, z, yaw, stancePose, anim, J, fig } (a scene poses it: solveRig, fig.update)
-  person(who, x = 0, z = 0, yaw = 0, opts = {}) { const P = CAST_PEOPLE[who], b = BUILD[P.build], pose = A[P.stance];
+  person(who, x = 0, z = 0, yaw = 0, opts = {}) { const P = who === 'townsfolk' ? castTownsfolk(opts.seed || 1) : CAST_PEOPLE[who], b = BUILD[P.build], pose = A[P.stance];
     const e = { who, build: b, scale: P.scale, x, y: World.groundAt(x, z), z, yaw, vx: 0, vz: 0, time: 0, stancePose: pose, anim: { pose: copyPose(pose) }, J: newJoints() };
-    e.fig = new CastFigure(b, { cast: who, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); e.draw = () => { solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; },
+    e.scale = P.scale; e.fig = new CastFigure(b, { cast: who, castOpts: { seed: opts.seed || 1 }, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); e.draw = () => { solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; },
   // which figure an enemy of this config wears: the cast's when the option is on and it has a person (cfg.cast), else today's
   kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return Variant.is('cast', 'B') && k && CAST[k] ? k : null; },
   figure(build, opts, cfg, type) { const k = this.kind(cfg, type); return k ? new CastFigure(build, { ...opts, cast: k, weapon: CAST_WEAPON[k] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); }, // (the old figure's hats, horns, halo and robe are not the colony's: only Hal's servo stays)
