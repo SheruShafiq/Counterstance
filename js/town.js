@@ -40,7 +40,7 @@ const TownStructure = {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
     if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark}); return true; }
     const gone=[], hurt=[]; this.fallBudget=10;
-    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone)
+    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); }
     if(gone.length) {
       this.flush(); World.index();
     }
@@ -279,15 +279,14 @@ const TownArt = {
     const P=64,px=new Uint16Array(P*P*4);for(let y=0;y<P;y++)for(let x=0;x<P;x++){const r=Math.min(1,Math.hypot(x+.5-P/2,y+.5-P/2)/(P/2)),a=r<.4?.32-(.19*r/.4):.13*(1-(r-.4)/.6),i=(y*P+x)*4;px[i]=px[i+1]=px[i+2]=THREE.DataUtils.toHalfFloat(1);px[i+3]=THREE.DataUtils.toHalfFloat(a);}
     const t=new THREE.DataTexture(px,P,P,THREE.RGBAFormat,THREE.HalfFloatType);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;this.textures.push(t);this.palette.pool.map=t;this.palette.pool.transparent=true;this.palette.pool.depthWrite=false;this.palette.pool.blending=THREE.AdditiveBlending;
     const [w,d]=L.size;World.edge=false;World.floorY=-6;World.floorSolid=true;World.area={x0:-w/2+1,x1:w/2-1,z0:-d/2+1,z1:d/2-1};
-    // Tiles are real paving over a recessed service bed. They are the place's ground: a blow marks, chips and cracks them but never opens
-    // them (HQ, 2026-10-29: every Clyde run fell through the club's floor and stalled; "the ground a place stands on never breaks through").
+    // Tiles are real paving over a recessed service bed. A slam opens a hole you can enter and climb out of.
     const nx=Math.ceil(w/4),nz=Math.ceil(d/4);
     for(let i=0;i<nx;i++)for(let j=0;j<nz;j++) {
       const x=-w/2+(i+.5)*w/nx,z=-d/2+(j+.5)*d/nz,nearPool=L.id==='strip'&&Math.abs(x)<14&&[30,-32].some(pz=>Math.abs(z-pz)<14),sub=nearPool?3:1;
       for(let a=0;a<sub;a++)for(let b=0;b<sub;b++){
         const xx=x-w/nx/2+(a+.5)*w/nx/sub,zz=z-d/nz/2+(b+.5)*d/nz/sub;
         const ice=nearPool&&[30,-32].some(pz=>{const X=xx/8,Y=-(zz-pz)/8;return Math.pow(X*X+Y*Y-1,3)-X*X*Y*Y*Y<0;});
-        this.box(xx,ice?-.09:-.3,zz,w/nx/sub-.02,ice?.18:.6,d/nz/sub-.02,ice?'ice':nearPool?'cream':Math.abs(x)<9?'pave':'stone',true,{hp:ice?1:5,ground:true});
+        this.box(xx,ice?-.09:-.3,zz,w/nx/sub-.02,ice?.18:.6,d/nz/sub-.02,ice?'ice':nearPool?'cream':Math.abs(x)<9?'pave':'stone',true,{hp:ice?1:5});
       }
     }
     const bed=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),this.palette.dark);bed.position.y=-6.5;G.add(bed);
