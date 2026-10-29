@@ -7,6 +7,7 @@
 // On 2026-10-13 the night's two accidents were: another session's commit took this session's half-written js/title.js with it (the
 // live title then called a function that wasn't committed yet: hotfix 73c3469), and a commit built in a private index read before
 // another session's commit landed carried their file's older version back (9fc8d5b reverted a635fa1; restored in 2ea58a3). So this:
+//   0. --check: waits its turn for the machine's one check slot first, and only then reads HEAD (a copy whose path changed meanwhile is merged);
 //   1. builds the commit in a private index: HEAD as it is now, plus exactly the paths named (a deleted path is staged as deleted);
 //   2. --check: runs node dev/check.mjs --snapshot on that very tree;
 //   3. builds dist/counterstance.html and js/news.js from that tree (in a copy) and puts them in the index;
@@ -89,6 +90,25 @@ function takeSlot() {
 }
 function freeSlot() { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } }
 let checked = false;
+// A landing that checks waits its turn BEFORE it reads main (2026-10-29, HQ: seven landings queued behind ~9-minute checks, and each had
+// read HEAD when it joined the queue, so after its hour in line the landings ahead had changed its paths and it was refused: the hook eleven
+// times, rebuilding its index.html copy for each). So a copy is tested for staleness now, before the wait; then the slot; then main is read
+// fresh, and a copy whose path a landing ahead changed meanwhile gets their lines merged in three ways from the HEAD it was built on (the
+// check that follows sees the merge; lines that collide still stop here). Plain paths need nothing: they are read from disk after the wait.
+const base0 = git(['rev-parse', 'HEAD']), blobAt = (c, f) => { try { return execFileSync('git', ['show', `${c}:${f}`], { cwd: ROOT, maxBuffer: 64 << 20 }); } catch (e) { return Buffer.alloc(0); } };
+for (const [f, src] of blobs) {
+  const at = +git(['log', '-1', '--format=%ct', '--', f]) || 0, mt = Math.floor(fs.statSync(path.resolve(src)).mtimeMs / 1000);
+  if (at && mt < at) { console.error(`${f}=${src} is older than ${git(['log', '-1', '--format=%h', '--', f])}, which changed ${f} after your copy was written: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
+}
+if (flag('--check')) {
+  takeSlot(); resync(); const head1 = git(['rev-parse', 'HEAD']);
+  if (head1 !== base0) { const moved = new Set(git(['diff', '--name-only', base0, head1]).split('\n').filter(Boolean));
+    for (const [f, src] of blobs) { if (!moved.has(f)) continue;
+      const t = fs.mkdtempSync(path.join(tmp, 'wait-')), b = path.join(t, 'base'), n = path.join(t, 'theirs'); fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f));
+      const r = spawnSync('git', ['merge-file', '-p', path.resolve(src), b, n], { cwd: ROOT, maxBuffer: 64 << 20 });
+      if (r.status !== 0) { console.error(`while this waited its turn, ${git(['log', '-1', '--format=%h', `${base0}..${head1}`, '--', f])} changed lines of ${f} that your copy changes too: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
+      fs.writeFileSync(path.resolve(src), r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into your copy`); } }
+}
 // What the check saw is what is committed (2026-10-29: a landing checked its tree, another session landed meanwhile, and the next round
 // re-read the named files from disk, where a third session had written uncommitted lines into js/town.js since; they went to main
 // unchecked and turned it red for an hour). After the check, the plain paths are frozen as it saw them; later rounds reuse those blobs.
@@ -113,7 +133,7 @@ for (let round = 0; round < 5; round++) {
   }
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check') && !checked) {
-    checked = true; takeSlot();
+    checked = true; // (the slot is already this landing's: taken before main was read, above)
     const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
     // the slot is held until this landing has pushed or given up (freed on exit), so the next check starts on a main that already has
     // this commit: a green check is no longer refused because the landing before it committed while it ran (2026-10-29, arcade's steps 2-6)

@@ -131,9 +131,13 @@ where we are, what they can try, what you need from them.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
 - **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
 - **Pushing:** only through `node dev/tools/safe-commit.mjs`, which resyncs first and keeps the paths you name (AGENTS §4.7; the git door blocks the rest). A bare `resync.mjs` restores any committed file missing on disk, so it undoes a deletion you haven't committed yet. Never `git add -A`, never force-push `main`.
-- **One full check at a time:** safe-commit's `--check` waits for a machine-wide slot (a directory in the temp folder with its owner's pid; a
-  dead owner's slot is taken over; an hour's wait gives up). Since 2026-10-28: seven lanes' checks at once on a Mac with four performance
-  cores timed out together and nothing landed. A queued landing prints "waiting for the check slot".
+- **One full check at a time, first come, first served:** safe-commit's `--check` takes a ticket in a machine-wide queue and waits for the
+  slot (a directory in the temp folder with its owner's pid; a dead owner's slot is taken over; six hours' wait gives up), and holds it
+  through its push. Since 2026-10-28: seven lanes' checks at once on a Mac with four performance cores timed out together and nothing
+  landed. A queued landing prints "waiting for the check slot". **It reads main only when its turn comes** (2026-10-29: landings that read
+  main when they joined the queue were refused after an hour in line, the hook eleven times): a `<path>=<file>` copy is tested for
+  staleness before the wait, and when a landing ahead changes that path meanwhile, their lines are merged into your copy (git merge-file)
+  before your check runs, so the check sees the merge; colliding lines stop it.
 - **What the check saw is what lands:** after `--check` passes, safe-commit freezes the plain paths as the check saw them; a later round
   (someone landed meanwhile) reuses those blobs instead of re-reading the disk, where another session may have written since (2026-10-29: a
   third session's uncommitted lines in js/town.js went to main unchecked that way and turned it red for an hour).
