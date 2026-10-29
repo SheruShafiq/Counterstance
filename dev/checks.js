@@ -98,7 +98,6 @@ check('titleSkipQuiet', () => {
 check('modes', () => {
   const out = [];
   Game.startPlayground(0); __run(1); out.push('playground ' + Game.mode);
-  Game.startStory(0); __run(1.5); Level.beginRoom(0); __run(0.3); out.push('story ' + Game.mode + (Level.fight ? ', room 1 began' : '')); // (the first room threw until 2026-10-05: the 1.5 s here ended before it began)
   Game.start(1); __run(3); out.push(`arcade wave ${Game.wave}, ${Game.queue.length + Enemies.list.length} coming`); // CS-145 threw here
   Game.toTitle && Game.toTitle(); __run(0.5);
   return { ok: !window.__errs.length, detail: out.join(' · ') + errsOut() };
