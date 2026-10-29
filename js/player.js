@@ -957,7 +957,7 @@ const Player = {
     f.setVein(Combat.tier > 0 ? clamp01(Combat.tier / 5) * 0.8 * Math.max(0.3, Settings.get('motionFx')) : 0, Time.real);
     const cg = gathering ? 0 : Beat.rim(this); // the Catch's glow (beatfx.js), after the parry's own rim
     f.setRim(gathering ? COL.gold : this.rimPulse > 0.01 ? mixHex(COL.bone, tierColor(Combat.tier), this.rimPulse) : cg > 0.01 ? mixHex(COL.bone, '#ffb347', Math.min(1, cg * 2)) : COL.bone, gathering ? 1.6 : 1 + 1.4 * this.rimPulse + 1.6 * cg);
-    f.setHit(this.iframes > 0 && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0);
+    f.setHit(this.iframes > 0 && !(this.graceUntil > this.time) && Math.floor(this.time * 30) % 2 === 0 ? 0.35 : 0); // (a story's grace (graceUntil, a time) is i-frames without the hit's flash: HQ, 2026-10-29)
     // the blade: steel that warms toward gold with the parry streak (the user, 2026-10-04: "her sword's glow should represent her parry
     // streak not her scarf"), flaring while a parry window is open
     const glow = this.parryWin > 0 ? 1 : this.bladeFlash, sk = streakGlow(Combat.streak);

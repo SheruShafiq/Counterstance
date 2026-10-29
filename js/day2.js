@@ -582,7 +582,7 @@ const Day2 = {
   // the fist's arrival; the camera from beside the two of them for 1.6 s (any input after 0.5 lets go); nobody hit meanwhile
   punchTick(S, dt) {
     const f = S.f, q = f.punch; if (!q || q.done) return; q.t += dt; const C = this.clydeB(), H = f.halE || (Net.remote && [...Net.remote.values()].find((e) => e.alive && ((e.boss && e.boss.id === 'hal') || e.bossId === 'hal')));
-    if (!Net.guest_ && f.halE) { const h = f.halE; h.vx = h.vz = 0; if (C) h.yaw = Math.atan2(C.x - h.x, C.z - h.z); } Player.iframes = Math.max(Player.iframes || 0, 0.3);
+    if (!Net.guest_ && f.halE) { const h = f.halE; h.vx = h.vz = 0; if (C) h.yaw = Math.atan2(C.x - h.x, C.z - h.z); } Player.iframes = Math.max(Player.iframes || 0, 0.3); Player.graceUntil = Player.time + 0.3;
     if (q.t >= 0.14 && !q.hit) { q.hit = true; this.shatter(S); }
     const moved = q.t > 0.5 && (Math.hypot(...Input.stick()) > 0.3 || [...Input.pressed.values()].some((t) => t > q.at + 0.5));
     if (q.t > 1.6 || moved || !C || !H) { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } return; }
@@ -590,7 +590,7 @@ const Day2 = {
     shot(M.clone().addScaledVector(sd, 3.1).add(new V3(0, 1.55, 0)), cp.clone(), 8, -12); f.framed = true;
   },
   breakCon(S) {
-    const f = S.f; if (f.broke) return; f.broke = true; f.punch = { t: 0, at: Time.real }; Prompt.cur = null; Dialogue.asides.length = 0; Player.iframes = Math.max(Player.iframes || 0, 2.4);
+    const f = S.f; if (f.broke) return; f.broke = true; f.punch = { t: 0, at: Time.real }; Prompt.cur = null; Dialogue.asides.length = 0; Player.iframes = Math.max(Player.iframes || 0, 2.4); Player.graceUntil = Player.time + 2.4; // (a story's grace, not a hit's: no flash, player.js)
     if (!Net.guest_) { const C = this.clydeB(), H = f.halE; for (const e of Enemies.list) if (e.alive && e !== H) e.cooldown = Math.max(e.cooldown, 2.4); // (the shot is 1.6 s: a beat back in play before anyone swings)
       if (H && C) { const dx = H.x - C.x, dz = H.z - C.z, d = Math.hypot(dx, dz) || 1; if (H.state === 'attack' && H.cancelAttack) H.cancelAttack(); H.cooldown = Math.max(H.cooldown, 1.6); if (d > 2.0) { H.x = C.x + dx / d * 1.6; H.z = C.z + dz / d * 1.6; } } } // (a fallback's break from further off: he's there, behind the cut)
   },
