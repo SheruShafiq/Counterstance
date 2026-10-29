@@ -120,7 +120,7 @@ const UIShell = {
   views: {}, cur: null,
   // every menu that's a tool now; the dev panels joined 2026-10-07 ("Redo the ones that aren't done yet"): the Playground and the town's
   // menu are palettes like pause, Tuning a tune.toml and Try options a try.toml edited like settings (the co-op panel is styled in skin.js)
-  IDS: ['pause', 'options', 'dead', 'victory', 'howto', 'pgmenu', 'try', 'tune', 'townmenu'], PALETTES: ['pause', 'pgmenu', 'townmenu'], CONFIGS: ['options', 'tune', 'try'],
+  IDS: ['pause', 'options', 'dead', 'howto', 'pgmenu', 'try', 'tune', 'townmenu'], PALETTES: ['pause', 'pgmenu', 'townmenu'], CONFIGS: ['options', 'tune', 'try'],
   ensure(id) { if (this.views[id]) return; const panel = document.querySelector(`#${id} > .panel`); if (!panel) return; const v = document.createElement('div'); v.className = 'sh-view'; panel.appendChild(v); panel.classList.add('sh-on'); this.views[id] = { panel, el: v, sel: 0 }; },
   init() {
     const st = document.createElement('style'); st.id = 'shell'; st.textContent = this.CSS; document.head.appendChild(st);
