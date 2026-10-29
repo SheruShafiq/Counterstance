@@ -49,6 +49,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-townnight` | Night look | effect | the town lit only by its own lamps, signs and screens (CS-029); localhost until it ships |
 | `s-townwet` | Wet ground | effect | puddles mirroring the lamps; costs a few operations per floor pixel, so it scales to 0 on a slow phone |
 | `s-townedges` | Edge lines | effect | the night look's lit edges on ledges, steps and wall tops (FB-1097); scaled by Town visibility |
+| `s-heart` | The Heart | effect | the plant's projected emblem over the town (CS-029, localhost only); 0 hides it, under 50% drops its lensed stars and second noise octave; the plant itself always draws |
 | `s-townfx` | Destruction effects | effect | glass, sparks and dust from breaking things |
 | `s-rubble` | Rubble that stays | perf | how many broken pieces are kept |
 | `s-bodies` | Bodies that stay | perf | how many of the fallen are kept |

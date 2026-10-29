@@ -2932,3 +2932,15 @@ the heat, the Counter's gather and release, a serious kill: FB-1001, FB-997 to 9
   the only ones that could pass in an ordinary mob fight, as a one-beat reaction.
 - **A budget, so it stays adorable:** at most one comic shape every several seconds per hero, never two heroes at once except a
   shared beat, and a setting to turn them off (rule 10).
+
+## Gargantua: how Interstellar drew its black hole, for the Heart's emblem (2026-10-29, CS-029)
+
+The emblem over the Heart is the town's picture of its black hole (the real one is subatomic: PROJECT0). Its model is Interstellar's
+Gargantua, the user's model for the score too (FB-758). Source: O. James, E. von Tunzelmann, P. Franklin, K. S. Thorne, "Gravitational
+lensing by spinning black holes in astrophysics, and in the movie Interstellar", Classical and Quantum Gravity 32, 065001 (2015),
+arXiv:1502.03808 (the DNGR renderer, Double Negative). What it gives the picture: a thin, nearly edge-on disc; the disc's far side is lensed
+into the arc over the top of the shadow and the near side's underside into a thinner one beneath; a thin photon ring hugging the shadow; the
+star field around it bent toward an Einstein ring. The film left out the Doppler shift and beaming (one side would be far brighter and bluer,
+the other dim and red) so audiences wouldn't be confused; the paper shows what it would look like. Here, at HQ's word, the beaming is in,
+gently (about 2.4 to 1 across). Built as a 2D picture on one quad (heart.js): a thin-lens deflection for the stars (β = θ(1 − θE²/θ²)), the
+arcs mapped from the disc's radii, no ray marching (a phone can afford it everywhere).

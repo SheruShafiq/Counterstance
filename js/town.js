@@ -155,7 +155,7 @@ const TownStructure = {
   tick(dt) {
     if(!this.active) return;
     TownArt.light.value=Settings.get('townLight');
-    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();
+    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();if(typeof Heart!=='undefined')Heart.frame(dt);
     this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
     if(Net.guest_) return;
     for(let i=this.pending.length-1;i>=0;i--) { const p=this.pending[i]; p.t-=dt; if(p.t>0)continue; this.pending.splice(i,1);
@@ -268,13 +268,14 @@ const TownArt = {
   },
   heart(x,z) {
     // Distant plant silhouette: the radiators glow; the subatomic black hole is never drawn as a giant orb.
+    if(DEV_HOST)return Heart.place(this.G,x,z,this.L.id); // (the plant at its map distance and the town's emblem over it: heart.js, CS-029, HQ 2026-10-29; localhost first)
     for(const side of [-1,1])this.box(x+side*9,20,z,4,40,7,'dark',false);
     for(let j=0;j<3;j++)for(let i=0;i<40;i++){const a=i*TAU/40,b=(i+1)*TAU/40,r=16+j*4,y=43+j*4;this.beam([x+Math.cos(a)*r,y+Math.sin(a)*3,z+Math.sin(a)*r],[x+Math.cos(b)*r,y+Math.sin(b)*3,z+Math.sin(b)*r],j===1?.3:.7,j===1?'amber':'copper');}
     for(let i=0;i<16;i++){const a=i*TAU/16;this.box(x+Math.cos(a)*8,45,z+Math.sin(a)*8,1.4,15,1.4,'amber',false);}
     this.cyl(x,43,z,8,5,'cream',false);this.cyl(x,53,z,5,1,'white',false);
   },
   build(G,L) {
-    this.clear();this.palette={};for(const key of Object.keys(this.colors))if(!key.startsWith('sign'))this.palette[key]=this.material(key);
+    this.clear();this.G=G;this.L=L;this.palette={};for(const key of Object.keys(this.colors))if(!key.startsWith('sign'))this.palette[key]=this.material(key);
     this.sources=Array.from({length:16},()=>new THREE.Vector4(0,-100,0,1));this.sourceColors=Array.from({length:16},()=>new THREE.Color(0));
     // One shared pool texture gives signs and lamps a broad reflected wash, without dozens of dynamic lights.
     // (half floats, CS-029, 2026-10-28: an 8-bit alpha ramp added in linear light stepped several sRGB levels at a time in the dark, rings on every floor)
@@ -433,6 +434,7 @@ const TownArt = {
   // housing, the live ring with its braces, a halo of radiator fins in the ring's plane, a white-hot point at the centre. s scales it.
   core(x,z,s=1,glow=true) {
     const Y=45*s, R=22*s;
+    if(DEV_HOST){Heart.place(this.G,x,z,this.L.id);if(glow)this.glowAt(x,Y,z,Math.hypot(x,z)*1.45,'#ff9f55',this.box(x,-5,z,.1,.1,.1,'dark',false));return;} // (the ring and fins read as a sun or a gear, HQ 2026-10-29: the plant itself now, heart.js; its warm wash over the place stays)
     this.cyl(x,4*s,z,15*s,8*s,'dark',false);this.cyl(x,Y/2,z,3.2*s,Y+26*s,'dark',false);
     for(let i=0;i<64;i++){const a=i*TAU/64,b=(i+1)*TAU/64;this.beam([x+Math.cos(a)*R,Y,z+Math.sin(a)*R],[x+Math.cos(b)*R,Y,z+Math.sin(b)*R],.45*s,'amber');}
     for(let i=0;i<32;i++){const a=i*TAU/32;this.box(x+Math.cos(a)*R,Y,z+Math.sin(a)*R,.9*s,3.2*s,.9*s,'copper',false);} // (the braces: "every two metres. You cut between them. Never through")

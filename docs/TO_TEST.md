@@ -81,6 +81,15 @@ with its radiator halo, never the black hole. Do they feel like the story's plac
 cameras and the phone (dev/scenarios/chapter-places.js, `--arg old=1` for the layouts before), the sheet
 dev/refs/eye/2026-10-29_cs029_chapters.jpg, the campaign's routes, the frame's cost as before (0.2 ms). **Not by anyone:** an iPhone; play.
 
+**The Heart (2026-10-29):** on localhost, every outdoor place. The plant as the canon has it (a micro black hole is never seen): the housing out of
+the ice, the black radiator sphere, the white-hot band round its waist through the containment braces, 2 m apart, red aviation lights on the
+housing. Above it, on a faint projector beam, the town's emblem: the black hole as a picture, lensed, its disc across the shadow and arched
+over and under it, the left side brighter (Doppler), a scan line drifting up through it. Each place sets it at its map distance (the chapel 550 m,
+the works 400 m: overhead; the port 4.9 km: small on the horizon), the descent's sizes. Settings → The Heart: under 50% the lensed stars and half
+the disc's detail go, 0 turns the emblem off. The story's switch is `Heart.emblem(false)`. **Checked by script:** the sheet from eight places, close
+up and on the phone (`dev/refs/eye/2026-10-29_cs029_heart.jpg`, `dev/scenarios/heart.js`); looking straight at it the emblem costs 0 to 0.02 ms at
+the phone's size on the Mac; parry blackouts dim it (Lit). **Not checked:** an iPhone's frame, how it reads while playing, the user's eye.
+
 ## The club's music: devil 1 as the club's song (2026-10-28; CS-035, CS-020)
 
 Localhost, the story's club (Story → the club, or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`).
