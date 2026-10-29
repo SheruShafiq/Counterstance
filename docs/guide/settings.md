@@ -46,6 +46,8 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-brk` | Things that break | perf | breakable props on the roofs |
 | `s-townlight` | Town visibility | comfort | how much of the dark town you can see |
 | `s-townglow` | Town reflected light | effect | |
+| `s-townnight` | Night look | effect | the town lit only by its own lamps, signs and screens (CS-029); localhost until it ships |
+| `s-townwet` | Wet ground | effect | puddles mirroring the lamps; costs a few operations per floor pixel, so it scales to 0 on a slow phone |
 | `s-townfx` | Destruction effects | effect | glass, sparks and dust from breaking things |
 | `s-rubble` | Rubble that stays | perf | how many broken pieces are kept |
 | `s-bodies` | Bodies that stay | perf | how many of the fallen are kept |

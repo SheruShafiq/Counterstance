@@ -40,7 +40,7 @@ const TownStructure = {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
     if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark}); return true; }
     const gone=[], hurt=[]; this.fallBudget=10;
-    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); }
+    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone)
     if(gone.length) {
       this.flush(); World.index();
     }
@@ -155,7 +155,7 @@ const TownStructure = {
   tick(dt) {
     if(!this.active) return;
     TownArt.light.value=Settings.get('townLight');
-    TownArt.palette.pool.opacity=Settings.get('townGlow');
+    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();
     this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
     if(Net.guest_) return;
     for(let i=this.pending.length-1;i>=0;i--) { const p=this.pending[i]; p.t-=dt; if(p.t>0)continue; this.pending.splice(i,1);
@@ -175,7 +175,7 @@ const TownStructure = {
 };
 
 const TownArt = {
-  mats:[], textures:[], clocks:[], batches:null, light:{value:1.2}, lights:[],
+  mats:[], textures:[], clocks:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, lights:[],
   colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',pool:'#b48a6b'},
   clear() {
     const owned=new Set(this.mats);
@@ -189,7 +189,7 @@ const TownArt = {
     const glow=['amber','dim','blue','rose','white'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new THREE.MeshLambertMaterial({color:this.colors[key]});
     // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
     if(!glow) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
-    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[16]; uniform vec3 townColors[16];').replace('outgoingLight *= townLit * townLight;',`vec3 localLight=vec3(0.); for(int i=0;i<16;i++){float a=max(0.,1.-distance(townP,townSources[i].xyz)/max(1.,townSources[i].w));localLight+=townColors[i]*a*a;}\noutgoingLight=(outgoingLight*.72+diffuseColor.rgb*localLight*2.2)*townLit*townLight;`);};}
+    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[16]; uniform vec3 townColors[16]; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC;').replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
     this.mats.push(m); return m;
   },
   box(x,y,z,w,h,d,mat='stone',solid=true,opts={}) {return TownStructure.add([x,y,z,w,h,d],mat,'box',solid,opts);},
@@ -275,16 +275,19 @@ const TownArt = {
     this.clear();this.palette={};for(const key of Object.keys(this.colors))if(!key.startsWith('sign'))this.palette[key]=this.material(key);
     this.sources=Array.from({length:16},()=>new THREE.Vector4(0,-100,0,1));this.sourceColors=Array.from({length:16},()=>new THREE.Color(0));
     // One shared pool texture gives signs and lamps a broad reflected wash, without dozens of dynamic lights.
-    const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d'),gr=ctx.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,.32)');gr.addColorStop(.4,'rgba(255,255,255,.13)');gr.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=gr;ctx.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);this.textures.push(t);this.palette.pool.map=t;this.palette.pool.transparent=true;this.palette.pool.depthWrite=false;this.palette.pool.blending=THREE.AdditiveBlending;
+    // (half floats, CS-029, 2026-10-28: an 8-bit alpha ramp added in linear light stepped several sRGB levels at a time in the dark, rings on every floor)
+    const P=64,px=new Uint16Array(P*P*4);for(let y=0;y<P;y++)for(let x=0;x<P;x++){const r=Math.min(1,Math.hypot(x+.5-P/2,y+.5-P/2)/(P/2)),a=r<.4?.32-(.19*r/.4):.13*(1-(r-.4)/.6),i=(y*P+x)*4;px[i]=px[i+1]=px[i+2]=THREE.DataUtils.toHalfFloat(1);px[i+3]=THREE.DataUtils.toHalfFloat(a);}
+    const t=new THREE.DataTexture(px,P,P,THREE.RGBAFormat,THREE.HalfFloatType);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;this.textures.push(t);this.palette.pool.map=t;this.palette.pool.transparent=true;this.palette.pool.depthWrite=false;this.palette.pool.blending=THREE.AdditiveBlending;
     const [w,d]=L.size;World.edge=false;World.floorY=-6;World.floorSolid=true;World.area={x0:-w/2+1,x1:w/2-1,z0:-d/2+1,z1:d/2-1};
-    // Tiles are real paving over a recessed service bed. A slam opens a hole you can enter and climb out of.
+    // Tiles are real paving over a recessed service bed. They are the place's ground: a blow marks, chips and cracks them but never opens
+    // them (HQ, 2026-10-29: every Clyde run fell through the club's floor and stalled; "the ground a place stands on never breaks through").
     const nx=Math.ceil(w/4),nz=Math.ceil(d/4);
     for(let i=0;i<nx;i++)for(let j=0;j<nz;j++) {
       const x=-w/2+(i+.5)*w/nx,z=-d/2+(j+.5)*d/nz,nearPool=L.id==='strip'&&Math.abs(x)<14&&[30,-32].some(pz=>Math.abs(z-pz)<14),sub=nearPool?3:1;
       for(let a=0;a<sub;a++)for(let b=0;b<sub;b++){
         const xx=x-w/nx/2+(a+.5)*w/nx/sub,zz=z-d/nz/2+(b+.5)*d/nz/sub;
         const ice=nearPool&&[30,-32].some(pz=>{const X=xx/8,Y=-(zz-pz)/8;return Math.pow(X*X+Y*Y-1,3)-X*X*Y*Y*Y<0;});
-        this.box(xx,ice?-.09:-.3,zz,w/nx/sub-.02,ice?.18:.6,d/nz/sub-.02,ice?'ice':nearPool?'cream':Math.abs(x)<9?'pave':'stone',true,{hp:ice?1:5});
+        this.box(xx,ice?-.09:-.3,zz,w/nx/sub-.02,ice?.18:.6,d/nz/sub-.02,ice?'ice':nearPool?'cream':Math.abs(x)<9?'pave':'stone',true,{hp:ice?1:5,ground:true});
       }
     }
     const bed=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),this.palette.dark);bed.position.y=-6.5;G.add(bed);
@@ -304,7 +307,7 @@ const TownArt = {
     const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+n.mat;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
     for(const rows of groups.values()){const first=rows[0],mesh=new THREE.InstancedMesh(geos[first.shape],this.palette[first.mat],rows.length);G.add(mesh);rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
     TownStructure.flush();this.lightFrame();this.tick(L.clock);
-    World.fogBaseTarget.setRGB(.016,.022,.036);World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget=.0018;
+    TownLook.k=-1;TownLook.tick();World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget;
   },
   tick(seconds) {const m=Math.floor(seconds/60);if(m===this.minute)return;this.minute=m;for(const paint of this.clocks)paint(Campaign.clockText(seconds));},
   lightFrame() {
@@ -370,7 +373,7 @@ const TownArt = {
     for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');
     for(let x=-13.5;x<15;x+=3)this.box(x,4,-10,2.95,8,.35,'stone');
     this.deck(0,8,8,30,36);this.stairs(12,16,4,12,4.2);const loft=this.deck(5,4.2,-3,19,12,'copper');this.rail(5,4.2,3,18,'x',loft[0]);
-    for(const x of [-9,6]) {const bench=this.box(x,.85,0,7,1.7,2,'metal');this.attached(bench,x,1.75,0,7.3,.14,2.2,'cream');for(let i=0;i<4;i++){this.box(x-2.5+i*1.7,2.15,-.2,.7,.6,.7,'copper');this.box(x-2.5+i*1.7,2.55,-.5,.6,.07,.6,'blue',false);}}
+    for(const x of [-9,6]) {const bench=this.box(x,.85,0,7,1.7,2,'metal');this.attached(bench,x,1.75,0,7.3,.14,2.2,'cream');for(let i=0;i<4;i++){this.box(x-2.5+i*1.7,2.15,-.2,.7,.6,.7,'copper');const l=this.box(x-2.5+i*1.7,2.55,-.5,.6,.07,.6,'blue',false);if(DEV_HOST)this.lights.push({x:x-2.5+i*1.7,y:2.4,z:-.3,r:2.6,color:this.colors.blue,parent:l});}} // (the bench lamps light the bench: CS-029, a room lit by what is in it)
     this.sign('W32.STUXNET / 2010',-8,4,-9.7,8,1.2);this.sign('OFF THIS ROCK',8,2.8,0,3.5,.55);this.cyl(8,2.1,0,.25,.65,'glass');
     for(let y=1;y<6;y+=1.5){this.deck(-12,y,-5,4,6);for(let i=0;i<3;i++)this.box(-12,y+.4,-7+i*2,1,.8,1,'copper');}
     this.box(6,4.6,-5,5,.8,3,'cream');this.box(6,5,-6,4,.15,1,'rose');this.sign('VEE + CLYDE / REPAIRS',0,6.7,26,24,1.8);
@@ -416,3 +419,49 @@ const TownArt = {
     for(const side of [-1,1]){this.arch(side*21,0,-47,12,8,'cream');this.sign(side<0?'01 / EARTH':'02 / MARS',side*21,7,-46,12,1);this.pool(side*17,.04,12,12,'#78adb8');}
   },
 };
+
+// ─── The night look (CS-029, the visual pass, 2026-10-28) ─────────────────────
+// AGENTS: "pitch black with tiny, very bright amber and flame highlights; always night; made for OLED". The town was lit flat: the
+// room's hemisphere, moon and fire lights reached every wall and floor alike, so the garage and home came out pale and the yard a grey
+// plaza (the story sheets, dev/refs/eye/2026-10-28_day2_*). Here the room's light goes down to a trace and the town's own practical
+// sources carry the surfaces: the sixteen nearest lamps, signs and tubes (TownArt.lights), further and stronger; floors are wet and
+// mirror those sources and a parry's flash; the fog falls to black. One layer every place shares, so a scene is lit by what is in it. Settings → Night
+// look (a scale) and Wet ground (a scale); localhost only until HQ ships it (DEV_HOST). Town visibility (townLight) still scales all of it.
+const TownLook = {
+  k: -1, m: 1, room: null, flash: new THREE.Color(0),
+  // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
+  ROOM: .16,
+  get night() { return DEV_HOST ? clamp(Settings.get('townNight') ?? 1, 0, 1) : 0; },
+  glsl: `float nk=townNight; vec3 localLight=vec3(0.),wetLight=vec3(0.);
+vec3 tN=normalize(cross(dFdx(townP),dFdy(townP))); vec3 tV=normalize(cameraPosition-townP); if(dot(tN,tV)<0.)tN=-tN;
+float tUp=smoothstep(.8,.97,tN.y)*townWet*nk; vec3 tR=reflect(-tV,vec3(0.,1.,0.));
+vec2 pq=townP.xz*.21; vec2 pi=floor(pq),pf=fract(pq); pf=pf*pf*(3.-2.*pf);
+float h00=fract(sin(dot(pi,vec2(127.1,311.7)))*43758.5),h10=fract(sin(dot(pi+vec2(1.,0.),vec2(127.1,311.7)))*43758.5),h01=fract(sin(dot(pi+vec2(0.,1.),vec2(127.1,311.7)))*43758.5),h11=fract(sin(dot(pi+vec2(1.,1.),vec2(127.1,311.7)))*43758.5);
+float puddle=smoothstep(.35,.7,mix(mix(h00,h10,pf.x),mix(h01,h11,pf.x),pf.y));
+float fall=mix(2.,3.2,nk);
+for(int i=0;i<16;i++){vec3 D=townSources[i].xyz-townP; float dl=length(D), r=max(1.,townSources[i].w); float a=max(0.,1.-dl/r); localLight+=townColors[i]*pow(a,fall);
+  if(tUp>0.){float m=max(0.,dot(tR,D/max(dl,.01))); wetLight+=townColors[i]*(pow(m,mix(60.,220.,puddle))*mix(.25,1.,puddle))*clamp(r/dl-.6,0.,1.);}}
+float amb=mix(.72,.09,nk), gain=mix(2.2,1.7,nk);
+vec3 FD=townFlashP-townP; float fd=max(length(FD),.05), fatt=pow(clamp(1.-pow(fd/12.,4.),0.,1.),2.)/max(fd*fd,.01); vec3 fL=FD/fd;
+vec3 flashLight=townFlashC*fatt*max(dot(tN,fL),0.)*RECIPROCAL_PI*(.72-amb);
+wetLight+=townFlashC*fatt*pow(max(dot(tR,fL),0.),mix(30.,120.,puddle))*.35;
+diffuseColor.rgb*=1.-tUp*puddle*.35;
+outgoingLight=(outgoingLight*amb+diffuseColor.rgb*(localLight*gain+flashLight)+wetLight*tUp*.8)*townLit*townLight;`,
+  tick() {
+    const k = this.night; TownArt.night.value = k; TownArt.wet.value = clamp(Settings.get('townWet') ?? 1, 0, 1.5);
+    if (k === this.k) return; this.k = k;
+    // the fog: the town's deep blue at k 0, near black (a hint of blue for depth) at full night, a little thicker so distance falls into it
+    World.fogBaseTarget.setRGB(lerp(.016, .004, k), lerp(.022, .006, k), lerp(.036, .011, k)); World.fogDensityTarget = lerp(.0018, .0042, k);
+  },
+  // the room's lights (render.js: the hemisphere, the moon and the fire) down in the town at night, back elsewhere; through Lit's bases,
+  // so a parry's blackout and the club's own night (club.js night(), which scales the same bases) still multiply on top
+  frame() {
+    if (!this.room) this.room = Lit.items.filter((it) => it.o && it.o.isLight && typeof it.base === 'number' && (it.o.parent === R.scene || it.o.parent === R.world));
+    const k = TownStructure.active ? this.night : 0, m = 1 - (1 - this.ROOM) * k; // (every frame while on: Lit.apply rewrites them on a blackout)
+    if (m === 1 && this.m === 1) return; this.m = m; for (const it of this.room) it.o.intensity = it.base * Lit.k * m;
+    // the parry's own light (render.js's flash point light, fi × 10 over 12 m): the night layer keeps the room's light to a trace, so the
+    // town shader adds the flash back at its old weight itself, and mirrors it in the wet floor (the welding light on the street)
+    this.flash.copy(LightRig.flashColor).multiplyScalar(LightRig.flashI * 10 * k);
+  },
+};
+{ const r0 = R.render; R.render = function () { TownLook.frame(); return r0.apply(this, arguments); }; }
