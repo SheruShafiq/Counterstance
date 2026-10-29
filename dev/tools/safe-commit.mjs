@@ -132,20 +132,44 @@ const base0 = git(['rev-parse', 'HEAD']), blobAt = (c, f) => { try { return exec
 // far apart the names were, because git merges by lines (2026-10-29: the hook and synergy, and the Heart and the drones behind them). When
 // git can't, a line holding a list of quoted names in all three versions is merged as a list: theirs, less the names yours took out, plus
 // the names yours added, each after the name it follows in yours; the rest as git merges it. The check that follows sees the order.
+// The same for a line of `key: value` entries (js/input.js's settings defaults, ~120 on one line: synergy's coopSynergy, then the Heart's
+// heart, 2026-10-29): merged by key, theirs with your removals, your changed values and your new keys; a key both sides changed differently
+// still stops it.
 const LIST = /^(.*?\[)((?:\s*'[^']*'\s*,){3,}\s*'[^']*'\s*)(\].*)$/, MARK = '@@safe-commit list@@';
+const splitTop = (t) => { const out = []; let d = 0, q = null, cur = ''; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { cur += c; if (c === '\\') { cur += t[++i] || ''; continue; } if (c === q) q = null; continue; } if (c === "'" || c === '"' || c === '`') { q = c; cur += c; continue; } if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; if (c === ',' && d === 0) { out.push(cur); cur = ''; continue; } cur += c; } return q || d ? null : (out.push(cur), out); };
+const ENTRY = /^\s*([A-Za-z_$][\w$]*)\s*:\s*([\s\S]+?)\s*$/;
+function entries(l) { // '    a: 1, b: f(1, 2),' -> { key: 'a', indent, list: [[k, v]...], tail: ',' } for four or more entries, else null
+  const m = /^(\s*)(.*?)(,?)\s*$/.exec(l), parts = m && splitTop(m[2]); if (!parts || parts.length < 4) return null;
+  const list = parts.map((x) => ENTRY.exec(x)); if (list.some((x) => !x)) return null;
+  return { key: list[0][1], indent: m[1], list: list.map((x) => [x[1], x[2]]), tail: m[3] };
+}
+function mergeEntries(mine, was, now) {
+  const M = new Map(mine.list), W = new Map(was.list), out = now.list.map(([k, v]) => [k, v]), at = (k) => out.findIndex((e) => e[0] === k);
+  for (const [k, v] of W) if (!M.has(k)) { const i = at(k); if (i >= 0 && out[i][1] !== v) return null; if (i >= 0) out.splice(i, 1); } // (yours took it out; theirs changed it: a clash)
+  for (const [k, v] of M) { const i = at(k), w = W.get(k);
+    if (W.has(k)) { if (v === w) continue; if (i >= 0 && out[i][1] !== w && out[i][1] !== v) return null; if (i >= 0) out[i][1] = v; else return null; continue; } // (your change; theirs too, differently: a clash)
+    if (i >= 0) { if (out[i][1] !== v) return null; continue; } // (both added it: the same value or a clash)
+    let p = 0; for (let q = mine.list.findIndex((e) => e[0] === k) - 1; q >= 0; q--) { const w2 = at(mine.list[q][0]); if (w2 >= 0) { p = w2 + 1; break; } } out.splice(p, 0, [k, v]); }
+  return now.indent + out.map(([k, v]) => `${k}: ${v}`).join(', ') + now.tail;
+}
 function merge3(o, b, t) {
   const git3 = (x, y, z) => spawnSync('git', ['merge-file', '-p', x, y, z], { cwd: ROOT, maxBuffer: 64 << 20 }), r = git3(o, b, t); if (r.status === 0) return r;
-  const v = [o, b, t].map((p) => fs.readFileSync(p, 'utf8').split('\n')), keys = new Map();
-  v.forEach((ls, i) => ls.forEach((l) => { const m = LIST.exec(l); if (!m) return; const e = keys.get(m[1]) || [[], [], []]; e[i].push(m[2].split(',').map((n) => n.trim())); keys.set(m[1], e); }));
-  const lists = new Map([...keys].filter(([, e]) => e.every((x) => x.length === 1)).map(([k, e]) => [k, e.map((x) => x[0])])); if (!lists.size) return r;
+  const v = [o, b, t].map((p) => fs.readFileSync(p, 'utf8').split('\n')), keyOf = (l) => { const m = LIST.exec(l); if (m) return 'L' + m[1]; const e = entries(l); return e ? 'E' + e.key : null; };
+  const seen = new Map(); v.forEach((ls, i) => ls.forEach((l) => { const k = keyOf(l); if (!k) return; const e = seen.get(k) || [[], [], []]; e[i].push(l); seen.set(k, e); }));
+  const lines = new Map([...seen].filter(([, e]) => e.every((x) => x.length === 1)).map(([k, e]) => [k, e.map((x) => x[0])])); if (!lines.size) return r;
   const d = fs.mkdtempSync(path.join(tmp, 'list-')), ps = ['o', 'b', 't'].map((k) => path.join(d, k));
-  v.forEach((ls, i) => fs.writeFileSync(ps[i], ls.map((l) => { const m = LIST.exec(l); return m && lists.has(m[1]) ? m[1] + MARK + m[3] : l; }).join('\n')));
+  v.forEach((ls, i) => fs.writeFileSync(ps[i], ls.map((l) => { const k = keyOf(l); if (!k || !lines.has(k)) return l; const m = LIST.exec(l); return m ? MARK + k + MARK + m[3] : MARK + k; }).join('\n'))); // (a list's tail stays in its placeholder: a change after the bracket merges as a line, never lost)
   const r2 = git3(...ps); if (r2.status !== 0) return r;
-  const out = r2.stdout.toString().split('\n').map((l) => { const i = l.indexOf(MARK); if (i < 0) return l; const k = l.slice(0, i), [mine, was, now] = lists.get(k);
-    const drop = was.filter((n) => !mine.includes(n)), m = now.filter((n) => !drop.includes(n));
-    for (const n of mine.filter((x) => !was.includes(x) && !m.includes(x))) { let at = 0; for (let q = mine.indexOf(n) - 1; q >= 0; q--) { const w = m.indexOf(mine[q]); if (w >= 0) { at = w + 1; break; } } m.splice(at, 0, n); }
-    return k + m.join(', ') + l.slice(i + MARK.length); });
-  console.log(`${path.basename(o)}: merged as a list on ${lists.size} line(s) both sides changed`); return { status: 0, stdout: Buffer.from(out.join('\n')) };
+  let bad = false;
+  const out = r2.stdout.toString().split('\n').map((l) => { if (!l.startsWith(MARK)) return l; const rest = l.slice(MARK.length), j = rest.indexOf(MARK), k = j < 0 ? rest : rest.slice(0, j), tail = j < 0 ? '' : rest.slice(j + MARK.length), [mine, was, now] = lines.get(k);
+    if (mine === was) return now; if (now === was) return mine; // (one side's line as it wrote it, byte for byte; only a line both changed is rebuilt)
+    if (k[0] === 'E') { const x = mergeEntries(entries(mine), entries(was), entries(now)); if (x === null) bad = true; return x; }
+    const [mm, ww, nn] = [mine, was, now].map((q) => LIST.exec(q)), [lm, lw, ln] = [mm, ww, nn].map((q) => q[2].split(',').map((n) => n.trim()));
+    const drop = lw.filter((n) => !lm.includes(n)), m = ln.filter((n) => !drop.includes(n));
+    for (const n of lm.filter((x) => !lw.includes(x) && !m.includes(x))) { let at = 0; for (let q = lm.indexOf(n) - 1; q >= 0; q--) { const w = m.indexOf(lm[q]); if (w >= 0) { at = w + 1; break; } } m.splice(at, 0, n); }
+    return nn[1] + m.join(', ') + tail; });
+  if (bad) return r;
+  console.log(`${path.basename(o)}: merged as lists or entries on ${lines.size} line(s) both sides changed`); return { status: 0, stdout: Buffer.from(out.join('\n')) };
 }
 for (const [f, src] of blobs) {
   const at = +git(['log', '-1', '--format=%ct', '--', f]) || 0, mt = Math.floor(fs.statSync(path.resolve(src)).mtimeMs / 1000);
