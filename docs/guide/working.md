@@ -134,6 +134,9 @@ where we are, what they can try, what you need from them.
 - **One full check at a time:** safe-commit's `--check` waits for a machine-wide slot (a directory in the temp folder with its owner's pid; a
   dead owner's slot is taken over; an hour's wait gives up). Since 2026-10-28: seven lanes' checks at once on a Mac with four performance
   cores timed out together and nothing landed. A queued landing prints "waiting for the check slot".
+- **What the check saw is what lands:** after `--check` passes, safe-commit freezes the plain paths as the check saw them; a later round
+  (someone landed meanwhile) reuses those blobs instead of re-reading the disk, where another session may have written since (2026-10-29: a
+  third session's uncommitted lines in js/town.js went to main unchecked that way and turned it red for an hour).
 - **A docs-only clash merges itself:** when another session commits a `.md` you also commit while your check runs, safe-commit merges
   their lines into your copy (git merge-file) and goes on without re-running the check; colliding lines, or any code path, still stop it.
 - **A shared doc never goes backwards:** safe-commit refuses a copy of `docs/FEEDBACK.md` that loses a row HEAD has, of `BOARD.md`

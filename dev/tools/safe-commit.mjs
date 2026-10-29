@@ -89,10 +89,16 @@ function takeSlot() {
 }
 function freeSlot() { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } }
 let checked = false;
+// What the check saw is what is committed (2026-10-29: a landing checked its tree, another session landed meanwhile, and the next round
+// re-read the named files from disk, where a third session had written uncommitted lines into js/town.js since; they went to main
+// unchecked and turned it red for an hour). After the check, the plain paths are frozen as it saw them; later rounds reuse those blobs.
+let frozen = null;
 
 for (let round = 0; round < 5; round++) {
   const head = git(['rev-parse', 'HEAD']);
-  G(['read-tree', 'HEAD']); const plain = files.filter((f) => !blobs.some((b) => b[0] === f)); if (plain.length) G(['add', '--all', '--', ...plain]);
+  G(['read-tree', 'HEAD']); const plain = files.filter((f) => !blobs.some((b) => b[0] === f));
+  if (plain.length && !frozen) G(['add', '--all', '--', ...plain]);
+  else if (plain.length) { for (const f of G(['ls-files', '--', ...plain]).split('\n').filter(Boolean)) if (!frozen.has(f)) G(['update-index', '--force-remove', '--', f]); for (const [f, e] of frozen) G(['update-index', '--add', '--cacheinfo', `${e.mode},${e.sha},${f}`]); }
   // A <path>=<file> copy must be newer than the last commit that touched <path> (2026-10-18): two copies built from an older HEAD carried
   // older checks.js and TO_TEST.md over 5e02c79 (187e887, put back in 6811e9e). The copy's mtime against the path's last commit time.
   for (const [f, src] of blobs) {
@@ -110,6 +116,7 @@ for (let round = 0; round < 5; round++) {
     checked = true; takeSlot();
     const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
     freeSlot();
+    if (r.status === 0 && plain.length) frozen = new Map(G(['ls-files', '-s', '--', ...plain]).split('\n').filter(Boolean).map((l) => { const m = /^(\d+) ([0-9a-f]+) \d\t(.*)$/.exec(l); return [m[3], { mode: m[1], sha: m[2] }]; }));
     if (r.status !== 0) { console.error('the check failed: nothing committed'); process.exit(1); }
   }
   // the build, from exactly this tree
@@ -129,10 +136,11 @@ for (let round = 0; round < 5; round++) {
     if (docs.length === clash.length) for (const f of docs) {
       const blob = blobs.find((b) => b[0] === f), src = blob ? path.resolve(blob[1]) : path.join(ROOT, f), t = fs.mkdtempSync(path.join(tmp, 'merge-'));
       const [b, o2, n2] = ['base', 'ours', 'theirs'].map((k) => path.join(t, k));
-      fs.writeFileSync(b, git(['show', `${head}:${f}`]) + '\n'); fs.copyFileSync(src, o2); fs.writeFileSync(n2, git(['show', `${now}:${f}`]) + '\n');
+      const fz = !blob && frozen && frozen.has(f); // (a frozen path merges from what the check saw, never from the disk file other sessions write to)
+      fs.writeFileSync(b, git(['show', `${head}:${f}`]) + '\n'); if (fz) fs.writeFileSync(o2, execFileSync('git', ['cat-file', 'blob', frozen.get(f).sha], { cwd: ROOT, maxBuffer: 64 << 20 })); else fs.copyFileSync(src, o2); fs.writeFileSync(n2, git(['show', `${now}:${f}`]) + '\n');
       const r = spawnSync('git', ['merge-file', '-p', o2, b, n2], { cwd: ROOT, maxBuffer: 64 << 20 });
       if (r.status !== 0) { merged.length = 0; break; }
-      fs.writeFileSync(src, r.stdout); merged.push(f);
+      merged.push(f); if (fz) frozen.set(f, { ...frozen.get(f), sha: execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: ROOT, input: r.stdout }).toString().trim() }); else fs.writeFileSync(src, r.stdout); // (a frozen doc's merge is its new frozen blob; the disk file is left to whoever else has lines in it)
     }
     if (merged.length && merged.length === clash.length) { console.log(`another session committed ${merged.join(', ')} meanwhile: their lines merged into yours, again from the new HEAD`); continue; }
     if (clash.length) { console.error(`another session committed ${clash.join(', ')} since this started (${head.slice(0, 7)} → ${now.slice(0, 7)}): merge their change into yours first; nothing committed`); process.exit(1); }
