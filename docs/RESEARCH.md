@@ -2360,6 +2360,21 @@ full report, with every source marked verified or not: `docs/refs/vee/aot-grappl
   itself, which rule 5 forbids (FOV, roll, follow distance and screen position instead).
 - **Proposals:** B "Wings" (the orbit, one line; the first pick), C "Flight" (hold to travel, an assisted pendulum, two lines), D "Hunt"
   (lock-on circling, one button on touch), and the catch cut as Levi's pass (a separate row). Today's grapple stays (approved).
+- **2026-10-28, the build (CS-186, HQ's brief: "two anchors fired at surfaces, the swing around them, gas boosts, reeling in, releasing the
+  wire and keeping momentum"):** the sources re-read before building. The fan game's 2014 guide ([dnaniel213](https://dnaniel213.blogspot.com/2014/09/the-complete-guide-to-attack-on-titan.html)):
+  Q and E fire one hook each "at the crosshair's direction", Space both at once and reels in; the scroll wheel reels; gas held is "roughly
+  twice" the speed; it calls the gear "a pendulum", and too much gas turns a turn into "a pendulum loop" round a neck; keep one hook back
+  as a spare. Koei's games ([Steam thread](https://steamcommunity.com/app/449800/discussions/0/350542145698762606), [Gamertweak, AoT2](https://gamertweak.com/how-to-kill-a-titan-in-attack-of-the-titan-2-final-battle/amp/),
+  [Primagames](https://primagames.com/tips/attack-titan-game-find-best-3d-maneuver-gear)): anchor, circle, charge in and strike before
+  contact, a boost adds damage; the gear rated by reel speed, anchor range and strength; low gas disables boosting and the second anchor.
+  **What B takes:** both wires on one key (the fan game's Space, Koei's one button: a phone has one thumb for it), fanned either side of
+  the aim so two lines read; held = on the wires (both games); the fan game's orbit on gas held (Space, the jump key: in the air it was
+  the double jump only); reel on the stick (toward the anchor in, away out), not a scroll wheel a phone hasn't got; Shift a burst of gas
+  (Koei's boost); a 3 s tank refilled on any surface (Koei's refill pauses were the most hated thing in its reviews); the release keeps
+  everything. **Levi's pass** from the fan game's Levi skill (hook, an impulse into the target, the spin) and the scene (S3 ep. 2: he hooks
+  a man, rides the line in, cuts through): attack on a wire in an enemy rides it in at 34 m/s at least and spins through, today's spin cut
+  as its body (the reverse-grip drill pose is the animation lane's: veemove.js). Not taken: Koei's lock-on and anchor meter (D), the
+  Spider-Man camera (rule 5), a separate key per hook (Q is the ability wheel, E the Counter).
 
 ## The ink phrase: @yablochyizombie's bird, and the tricks around it (2026-10-12, FB-597 to 599)
 

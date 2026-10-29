@@ -1223,6 +1223,24 @@ check('touchSchemes', () => {
   Settings.set('touchMode', tm); Touch.apply();
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : `${out.join(' · ')} · a saved layout drawn · each hero's own scheme, no context button, two Fires one press, the swap swaps${errsOut()}` };
 });
+// Vee's hook, the Attack on Titan way (CS-186, 2026-10-28): B, the ODM gear, bites both wires into the town street's walls, gas takes her
+// past the run's speed and the release keeps it; A, the approved Pathfinder grapple, is the same press it was (one line from the hand, no
+// ODM state touched); the partner's snapshot carries the lines (two from the hips; one from the hand)
+check('odmHook', () => {
+  const bad = [], out = [], keep = Variant.get('veeHook'), P = Player;
+  try {
+    for (const v of ['A', 'B']) {
+      fresh(); Variant.set('veeHook', v); Campaign.start(null, 'approach'); Campaign.explore = true; __run(0.3); P.setHero('vee', true); place(3, 100, 0); if (P.odm) P.odm = null; __run(0.2);
+      hold('KeyW', true); __run(0.6); hold('KeyX', true); if (v === 'B') hold('Space', true); __run(1 / 60); if (v === 'A') hold('KeyX', false);
+      let bit = -1, top = 0, ends = null; __run(0.7, () => { if (bit < 0 && P.state === 'grapple') bit = P.time; top = Math.max(top, Math.hypot(P.vx, P.vy, P.vz)); if (!ends && P.state === 'grapple') ends = Hook.ends(P); });
+      for (const k of ['KeyW', 'KeyX', 'Space']) hold(k, false); __run(1 / 60); const rel = Math.hypot(P.vx, P.vy, P.vz); __run(0.6);
+      if (bit < 0) bad.push(`${v}: never bit`);
+      if (v === 'A') { if (P.odm) bad.push('A touched the ODM gear'); if (!ends || ends.length !== 3) bad.push(`A's partner line: ${ends && ends.length / 3}`); out.push(`A bit, ${top.toFixed(0)} m/s`); }
+      else { if (!ends || ends.length !== 6) bad.push(`B's partner lines: ${ends && ends.length / 3}`); if (top < 18) bad.push(`B with gas only ${top.toFixed(1)} m/s`); if (rel < 15) bad.push(`B let go at ${rel.toFixed(1)} m/s`); if (P.state === 'grapple' || (P.odm && P.odm.lines.some((l) => l.bit))) bad.push('B still on the wires after X'); out.push(`B two wires, ${top.toFixed(0)} m/s, let go at ${rel.toFixed(0)}`); }
+    }
+  } finally { Variant.set('veeHook', keep); for (const k of ['KeyW', 'KeyX', 'Space']) hold(k, false); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : out.join(' · ') + errsOut() };
+});
 // the stick can't be lost (2026-10-14, two strangers from the trailer: "couldn't move"): the audio throwing on a press, a pointerup iOS never
 // sends (a swipe from an edge, WebKit bug 239014), a held button whose finger vanished; and Safari's swipe back is blocked at the edges only
 check('stickNeverStuck', () => {

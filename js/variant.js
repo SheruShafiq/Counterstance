@@ -22,6 +22,10 @@ const Variant = {
     // CS-222 (5), 2026-10-25 (the user, FB-258: "I love Sojourns boosted slide in air and on ground, I really want it badly in my actual gameplay
     // for Clyde too"; the card: "Sojourn's Power Slide beside the approved Apex slide"): developer-only until the user picks; A is the approved
     // slide, untouched (heavy.js powerSlide holds B)
+    // CS-186, 2026-10-28 (the user, 2026-10-07: "I do wanna redo Vee's hook too, make it work more like the attack on titan games"): developer-only
+    // until the user picks; A is the approved Pathfinder grapple, untouched (movement.js), B the ODM gear (hook.js)
+    veeHook: { dev: true, name: 'Her hook', short: 'Hook', group: 'vee',
+      opts: [['A', 'Pathfinder', 'the approved grapple: hold X to aim, let go to fire; it pulls you in and lets go past the anchor'], ['B', 'ODM gear (Attack on Titan)', "X fires two wires from her hips, held while X is held, let go and she flies on with every bit of speed; Space held is gas: the speed is kept and turned round the anchor, a little faster every second; the stick reels in toward it or out; Shift a burst of gas; attack on a wire in an enemy is Levi's pass, down the line and through them; the tank refills on any surface"]] },
     cSlide: { dev: true, name: 'His slide', short: 'Slide', group: 'clyde', coop: true,
       opts: [['A', 'Apex', 'the approved slide: C at speed, no timer, the friction takes it; Shift in it boosts; a jump out of a fast one launches him'], ['B', "Sojourn's Power Slide", "C from any speed: a fixed slide, 13 m in a second; jump out of it at any moment and the leap goes long, 11 m; two charges, each back in 7 s (out of them, C is the Apex slide as before); he shoots all the way and knocks up who he slides into"]] },
     // (2026-10-25, FB-1043, HQ's pick for the user (docs/FINISH.md): Clyde: His parries → From the films built in, production too, the row

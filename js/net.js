@@ -146,6 +146,7 @@ const Partner = {
     f.edgeMat.opacity = 0.3 + glow * 0.7; glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
     this.smear.mesh.visible = true; this.smear.update('#ffd0dc', this.net.sk); // (their trail by their own streak)
     FX.quad(T_STAR, J.head.x, J.head.y + 0.42, J.head.z, PINK, 0.85, 0.16); // who's who, at a glance
+    if (this.net.hk) Hook.drawFor(this, this.net.hk, this.net.ho); // their grapple's or ODM gear's lines (hook.js)
     if (this.def.render) this.def.render(this); // what's in their hands (heroes.js)
   },
 };
@@ -554,7 +555,7 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0 });
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), ho: P.odm && P.odm.lines.length ? 1 : 0 }); // (hk: where your lines end, so the partner sees them: hook.js)
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
