@@ -133,3 +133,10 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   session's half-done lines unchecked (the checked paths are now frozen). Real-time co-op scripts waited fixed times and failed under
   load (they wait for values now). The rule under all of it: a shared resource needs one door, and a door must commit exactly what it
   checked.
+- **The door read main too early, and the disk fell behind** (2026-10-29, HQ): a queued landing read HEAD when it joined the queue, so
+  after an hour in line whatever landed ahead on its paths refused it, after a full check (the hook eleven times); it now reads main when
+  its turn comes and merges what landed meanwhile. Copies put lines on main but not on disk unless the session wrote them there too, so
+  the shared files drifted behind main for hours (localhost on the CDN, old names, dead code) until HQ caught it gating; the door writes a
+  copy's lines to disk now. And HQ ran a co-op test beside a landing's check to try two scripts at once: the heavy three failed under the
+  load, and the landing's check ran beside it. The rule: anything that starts browsers for a test is a check, and waits its turn
+  (`safe-commit` holds the slot; a test of the check itself waits until the queue is empty).
