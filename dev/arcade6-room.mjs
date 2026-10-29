@@ -1,6 +1,6 @@
 // CS-227, the lobby by the room (HQ, 2026-10-29: "everyone types the host's room name and presses Connect, and the host's peer seats each
 // new connection in order"): three games type one room name in the co-op panel and press Connect, the first hosts, the second is its
-// partner, the third takes seat 3 (the others press Join: below); each sees the other two, the panel lists all three names. The matchmaker is PeerJS's own server run
+// partner, the third takes seat 3 (Connect's host-or-join: the room's taken, so they join); each sees the other two, the panel lists all three names. The matchmaker is PeerJS's own server run
 // here on localhost (the package 'peer'; the client the game loads, peerjs 1.5.4, from node_modules): real PeerJS and real WebRTC links,
 // no internet (headless.mjs aborts the public one). Prints one JSON line; exits 1 on a failed step. `--shots <dir>` saves the panels.
 import {open} from './headless.mjs';
@@ -10,18 +10,19 @@ const PORT=9000+Math.floor(Math.random()*900),server=PeerServer({port:PORT,path:
 const CLIENT=path.join(path.dirname(new URL(import.meta.url).pathname),'..','node_modules','peerjs','dist','peerjs.min.js');
 const shots=process.argv.includes('--shots')?process.argv[process.argv.indexOf('--shots')+1]:null;
 const P=[await open(),await open(),await open()],[H,G1,G2]=P,steps={};
-for(const h of P){await h.page.route(/cdn\.jsdelivr\.net\/npm\/peerjs@/,(r)=>r.fulfill({path:CLIENT,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
- await h.page.route(new RegExp(`127\\.0\\.0\\.1:${PORT}`),(r)=>r.continue());} // (registered after headless.mjs's abort, so they win)
+for(const h of P){await h.page.route(/cdn\.jsdelivr\.net\/npm\/peerjs@|\/vendor\/peerjs@/,(r)=>r.fulfill({path:CLIENT,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));
+ await h.page.route(new RegExp(`127\\.0\\.0\\.1:${PORT}`),(r)=>r.continue());} // (registered after headless.mjs's abort, so they win; the game's own vendor/ copy since e4a29692, the CDN for the native shells)
 const room='SIX'+Math.random().toString(36).slice(2,8).toUpperCase(),names=['AMBER','ROOK','SLATE'];
 try{
- for(let i=0;i<3;i++)await P[i].page.evaluate(async([name,PORT])=>{await import('/dev/drive.js');R.render=()=>{};Settings.v.arcade6=true;Object.assign(Net.PEER_OPTS,{host:'127.0.0.1',port:PORT,path:'/',secure:false,config:{iceServers:[]}});for(const b of document.querySelectorAll('button'))if(/GOT IT/i.test(b.textContent)&&b.offsetParent)b.click();try{localStorage.setItem('coop_name',name);}catch(e){}},[names[i],PORT]);
- // the host presses Connect; the others Join with the same name (the panel's own button: Connect's host-or-join reads the public matchmaker's
- // "unavailable-id", which this local server answers as a dropped socket instead)
+ for(let i=0;i<3;i++)await P[i].page.evaluate(async([name,PORT])=>{await import('/dev/drive.js');R.render=()=>{};Settings.v.arcade6=true;Object.assign(Net.PEER_OPTS,{host:'127.0.0.1',port:PORT,path:'/',secure:false,token:'seat'+name.toLowerCase(),config:{iceServers:[]}});for(const b of document.querySelectorAll('button'))if(/GOT IT/i.test(b.textContent)&&b.offsetParent)b.click();try{localStorage.setItem('coop_name',name);}catch(e){}},[names[i],PORT]);
+ // all three press Connect with the same name (the panel's one button): the first hosts, the server answers the others' taken id and they join.
+ // Each page its own PeerJS token: the harness's fixed Math.random gave every page the same one, and the server took a second Connect for the
+ // first host reconnecting (no "unavailable-id", the button hung on "Opening the room…"); real devices draw different tokens
  const press=async(h,btn)=>h.page.evaluate(([room,btn])=>{CoopUI.open();const r=document.getElementById('co-room');r.value=room;document.getElementById('co-name').value=CoopUI.myName();document.getElementById(btn).click();},[room,btn]);
  await press(H,'co-connect-room');await H.page.waitForFunction(()=>Net.role==='host'&&!!Net.peer&&Net.peer.open,null,{timeout:30000});
- await press(G1,'co-joinroom');await Promise.all([H,G1].map(h=>h.page.waitForFunction(()=>Net.connected,null,{timeout:45000})));steps.partnerByRoom=true;
+ await press(G1,'co-connect-room');await Promise.all([H,G1].map(h=>h.page.waitForFunction(()=>Net.connected,null,{timeout:45000})));steps.partnerByRoom=true;
  await H.page.evaluate(()=>Game.start(3));await G1.page.waitForFunction(()=>Game.mode==='arcade',null,{timeout:20000});
- await press(G2,'co-joinroom');await G2.page.waitForFunction(()=>Net.connected&&Game.mode==='arcade',null,{timeout:45000});
+ await press(G2,'co-connect-room');await G2.page.waitForFunction(()=>Net.connected&&Game.mode==='arcade',null,{timeout:45000});
  steps.thirdSeatedByRoom=await H.page.evaluate(()=>Seats.links.some(l=>l.open&&l.seat===2&&l.peer))&&await G1.page.evaluate(()=>Net.connected);
  const spots=[[-14,0],[14,6],[0,-18]];for(let i=0;i<3;i++)await P[i].page.evaluate(([x,z])=>{Player.x=x;Player.z=z;Player.vx=Player.vz=0;},spots[i]);
  const near=(a,b)=>a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<0.8;
