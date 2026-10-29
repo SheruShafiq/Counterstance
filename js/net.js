@@ -250,7 +250,7 @@ const Net = {
   // machines, then they talk directly. No keys to paste (the user: "too much friction").
   async loadPeerJS() {
     if (window.Peer) return;
-    await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js'; sc.onload = res; sc.onerror = () => { sc.remove(); rej(new Error("Couldn't reach the matchmaker (no internet?). Try again, or use the manual codes below.")); }; document.head.appendChild(sc); });
+    await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'vendor/peerjs@1.5.4/peerjs.min.js'; sc.onload = res; sc.onerror = () => { sc.remove(); rej(new Error("Couldn't reach the matchmaker (no internet?). Try again, or use the manual codes below.")); }; document.head.appendChild(sc); });
   },
   roomId(room) { return 'counterstance-' + room.toLowerCase().replace(/[^a-z0-9]/g, ''); },
   // Phones on mobile data usually can't reach each other directly: public relays carry it then (the user,

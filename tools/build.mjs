@@ -1,6 +1,7 @@
 // Bundles index.html + js/*.js into one self-contained page (dist/counterstance.html).
-// Three.js and its post-processing add-ons still load from the jsDelivr CDN via the
-// import map; the game code is inlined into a single module after those imports.
+// Three.js, its post-processing add-ons and PeerJS load from the jsDelivr CDN here: the page itself serves its own copies (vendor/,
+// CS-055, 2026-10-29), but this one is opened from a file by the native shells, with nothing beside it, so its paths are put back to
+// the CDN's (the same r170 and 1.5.4); the game code is inlined into a single module after those imports.
 // Keep document boundaries: the loading script needs a body, and phones need the viewport metadata.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -28,7 +29,8 @@ const assets = Object.fromEntries(readdirSync(join(root, 'img')).filter((f) => /
 
 // debug handles: the bundle is one module, so its bindings aren't globals otherwise
 const expose = '\nObject.assign(window, { Embodied, ContactRig, ImpactScore, MaterialMotion, Campaign, TOMBAUGH, TownArt, TownStructure, Breakables, Destruct, Gun, GUN_LADDER, HEROES, defineHero, HeroFigure, DRESS, Touch, Net, Partner, Arcade, CoopUI, Dojo, Abilities, ABILITIES, HERALD, Game, Player, Combat, Enemies, Threats, FX, R, Cam, Input, Time, World, Level, NIGHT_ONE, Menu, Settings, Tune, Decals, Cutscene, CS_BIRTH, Perf, RigDebug, Replay, WhatsNew, NEWS, Theatre, Stutter, Mixer, Report, Bot, BotBrain, Desync, Sound, V3, T_GLOW, T_STREAK, T_STAR, T_RING, PARRY_WINDOW, tierFor, wrapAngle });\n';
-const out = `<!doctype html>\n<html lang="en">\n<head>\n${head.trim()}\n</head>\n<body>\n${body.trim()}\n<script type="module">\n${imports}\n${adapters}\nwindow.CS_ASSETS = ${JSON.stringify(assets)};\n${code}${expose}</script>\n</body>\n</html>\n`;
+const cdn = (s) => s.replaceAll('./vendor/three@0.170.0/', 'https://cdn.jsdelivr.net/npm/three@0.170.0/').replaceAll('vendor/peerjs@1.5.4/peerjs.min.js', 'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js');
+const out = cdn(`<!doctype html>\n<html lang="en">\n<head>\n${head.trim()}\n</head>\n<body>\n${body.trim()}\n<script type="module">\n${imports}\n${adapters}\nwindow.CS_ASSETS = ${JSON.stringify(assets)};\n${code}${expose}</script>\n</body>\n</html>\n`);
 const dest = process.env.CS_BUILD_OUT || join(root, 'dist', 'counterstance.html'); // CS_BUILD_OUT: dev/check.mjs builds into a scratch file
 mkdirSync(dirname(dest), { recursive: true });
 writeFileSync(dest, out);
