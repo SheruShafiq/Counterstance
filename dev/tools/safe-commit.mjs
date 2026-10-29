@@ -19,7 +19,7 @@
 // dev/tools/resync.mjs first (main to origin/main, nobody's work in progress touched), and after a refused push undoes its local
 // commit, resyncs, stops if the commits that landed touched a named path, else commits again on the new tip. The check runs once:
 // a round that only moves past other sessions' files keeps its result (the same reasoning as step 4).
-import { execFileSync, spawnSync } from 'child_process';
+import { execFileSync, spawn, spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -35,7 +35,11 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-commit-')), idx = path.joi
 // (gone on every way out, not only on success: each refused or failed run used to leave its copy of the tree behind, 3.1 GB apiece
 // while the media were in the archive; four of them had the disk down to 6.9 GB free, 2026-10-15)
 process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
-for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
+// a stop stops the check too, and nothing lands after it: the check ran under spawnSync, so a SIGTERM waited for it to finish and then the
+// landing committed and pushed anyway; its browsers outlived a kill of the landing alone (HQ withdrew a landing mid-check, 2026-10-29, and
+// it was still running; a co-op script from a killed check had been idle 19 hours). The check now runs in its own process group, killed whole.
+let checking = null;
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { if (checking) try { process.kill(-checking.pid, 'SIGTERM'); } catch (e) { /* gone */ } process.exit(130); });
 // (core.quotepath=off: names as they are; quoted, a non-ASCII path like "God of War\uFF1A ..." read as NOT YOURS and the push was skipped, 552ea45)
 const git = (args, env = {}) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: ROOT, env: { ...process.env, ...env }, maxBuffer: 64 << 20 }).toString().trim(); // (64 MB: the ledger passes Node's 1 MB default within weeks)
 const G = (args) => git(args, { GIT_INDEX_FILE: idx });
@@ -217,11 +221,12 @@ for (let round = 0; round < 5; round++) {
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check') && !checked) {
     checked = true; // (the slot is already this landing's: taken before main was read, above)
-    const runCheck = () => spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
+    const runCheck = () => new Promise((res) => { const c = checking = spawn(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx }, detached: true });
+      c.on('exit', (code) => { checking = null; res({ status: code ?? 1 }); }); c.on('error', () => { checking = null; res({ status: 1 }); }); });
     let r = rodeTrain() ? { status: 0 } : null;
-    if (!r) { const tr = boardTrain(); r = runCheck(); if (tr) { fs.copyFileSync(idx + '.own', idx);
+    if (!r) { const tr = boardTrain(); r = await runCheck(); if (tr) { fs.copyFileSync(idx + '.own', idx);
       if (r.status === 0) { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, 'train.json'), JSON.stringify({ at: Date.now(), owner: process.pid, tree: tr.tree, mates: tr.mates })); }
-      else { console.log("the train's check failed: this landing checked again alone, the others at their own turns"); r = runCheck(); } } }
+      else { console.log("the train's check failed: this landing checked again alone, the others at their own turns"); r = await runCheck(); } } }
     // the slot is held until this landing has pushed or given up (freed on exit), so the next check starts on a main that already has
     // this commit: a green check is no longer refused because the landing before it committed while it ran (2026-10-29, arcade's steps 2-6)
     if (r.status === 0 && plain.length) frozen = new Map(G(['ls-files', '-s', '--', ...plain]).split('\n').filter(Boolean).map((l) => { const m = /^(\d+) ([0-9a-f]+) \d\t(.*)$/.exec(l); return [m[3], { mode: m[1], sha: m[2] }]; }));
