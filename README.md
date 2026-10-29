@@ -14,26 +14,38 @@ Then open http://localhost:8000. **Playground** on the title screen is the movem
 
 ## Controls
 
-| | Keyboard / mouse | Gamepad |
-|---|---|---|
-| Move / look | WASD + mouse (click to capture), ← → to turn | Left / right stick |
-| Jump ×2 (on the ground: hold to charge, let go to jump) · climb (hold into a wall) · wall-run kick | Space | A |
-| Sprint (tap while moving) · sprinting: tap to dash, hold to charge · standing: step back | Shift | RT |
-| Slide (tap; tap again to stand) · in the air: tap to land sliding, hold to dive | C | B |
-| Grapple (hold to aim, let go to fire) · walk toggle | X · Left Alt | LT |
-| Playground: stations · +10 Weight · movement readout | 1–9, 0 · G · F3 | |
-| **On a phone:** open counterstance.vercel.app sideways. On an iPhone, Share → Add to Home Screen for full screen. Stick on the left, drag to look, buttons on the right; assists in Settings → Touch | touch | |
-| Co-op: both type the same room name and press Connect (the first to connect hosts). In the Playground, number keys take only you | F2 · or Co-op on the title | |
-| Hard lock: frames you and the enemy nearest the middle of the screen; a flick of the mouse or stick moves it; press again to let go | Middle mouse | R3 |
-| Finisher: attack beside an opened (posture-broken) enemy. A dash, jump or parry cancels it | Left click | X |
-| Grapple an enemy (a light one is yanked to you, a heavy one pulls you in) or your partner | X (aim at them) | LT |
-| Clyde: reload (again in the gold: fast, a breaker round) | R | D-pad down |
-| Abilities (hold): heal anyone from afar (past full: gold overflow), revive a downed partner from 40 m, shield (flash to your partner), lance, launch, surge. The wheel picks the ability, a sideways mouse move the target | Q (hold) | LB (d-pad picks) |
-| Use the ability (hold to pour more Weight in) | F · or click | L3 (or tap LB) |
-| The dojo (station 0): call again (the last kind; a swordsman first) · brute · gunner · caster · dancer · duelist · the herald · clear | T · Y · U · I · O · P · K · H | |
-| Attack: a five-cut string (the fifth slams); hold from the start to charge (1 pass-through, 2 launcher, 3 beam, then press to blink behind them); hold mid-string for a quick launcher; after any launch press to follow them up, and in the air C drags them down; in the air four cuts (rise, turn, split, send-off) and C plummets; the wheel: attack at a flyer from the ground, or at anyone from the air (hold in the air to charge it, Weight past level 1); jump beside an enemy in the air to step off them; right after a dash a dash-slash; out of a sprint a lunge | Left click | X |
-| Counter: Weight picks it (6 Release · 12 Flame Dance · 16 Thunderclap and Flash, +1 strike per spare Weight; charged to level 10, rapid-click to strike everyone ten times, then stick to aim and click to drop · 22 the Star); hold to charge it bigger, let go to unleash. The Star: the mouse or A/D turn its aim while you hold. The Flame Dance: after letting go, each attack press is one cut (the stick picks the enemy) | E | Y |
-| **Parry** (hold to guard) | **Right click** | **RB** |
+Written from the game's own bindings (`js/input.js`) by `node dev/tools/readme-controls.mjs --write`; every one is remappable in
+Settings → Controls. On a phone: open counterstance.vercel.app sideways (on an iPhone, Share → Add to Home Screen for full screen): the
+stick on the left, drag to look, the buttons on the right; assists in Settings → Touch.
+
+| | Action | Keyboard / mouse | Gamepad |
+|---|---|---|---|
+| Move | Move forward | W |  |
+| Move | Move back | S |  |
+| Move | Move left | A |  |
+| Move | Move right | D |  |
+| Move | Jump (hold: charge) · climb | Space | A |
+| Move | Dash · sprint (sprinting: hold to charge) | L-Shift | RT |
+| Move | Slide · stand (air: tap slide, hold dive) | C | B |
+| Move | Grapple (hold: aim) | X | LT |
+| Move | Walk / jog | L-Alt |  |
+| Fight | Attack (hold: draw-cut) | L-Click | X |
+| Fight | Parry (hold: guard) | R-Click | RB |
+| Fight | Counter (hold to charge) | E | Y |
+| Fight | Abilities: tap to use the ready one, hold to choose | Q | LB |
+| Fight | Use the ready ability (hold to pour more) | F | LS |
+| Fight | Reload (Clyde): press again in the gold to reload fast | R | D-Down |
+| Fight | Melee (Clyde, the heavy): the boot, a finisher, a prop (tap: kick it, hold: lift it), a throw | Z | D-Up |
+| Fight | Hard lock (flick to move it) | M-Click | RS |
+| Fight | Swap to the other hero (solo, with the partner) | V | View |
+| Camera | Turn camera left | ← |  |
+| Camera | Turn camera right | → |  |
+| Other | Mute | M |  |
+| Fixed | Move · look | mouse (click to capture) | Left / right stick |
+| Fixed | Pause · back | Esc | Menu |
+| Fixed | Co-op panel | F2 |  |
+| Fixed | Movement readout | F3 |  |
+| Fixed | Playground: a station · summon (the Sandbox) · again · clear · +10 Weight | 1–9, 0 · Tab · T · H · G |  |
 
 ## The parry
 
