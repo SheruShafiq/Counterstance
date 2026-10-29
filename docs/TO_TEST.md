@@ -15,6 +15,16 @@ clearer). **Checked by script:** every place from the play camera, a story camer
 moves with real input (dev/scenarios/edge-moves.js); the sheets dev/refs/eye/2026-10-29_cs029_night_edges.png and _edges.png; the frame's
 cost inside the noise (+0 to 0.06 ms). **Not by anyone:** an iPhone's frame; how it plays in motion.
 
+**The chapters to come, in the look (2026-10-29):** Story → Explore Tombaugh → The Outer Works, The Old Honeymoon Strip, Tombaugh Spaceport,
+The Quarantine Line, each built from the storyboard's words. The works: dark shielding, the braces every two metres as lit lines, the Heart's
+light through the gaps, her first bad cut on the west wall, the Heart's halo over the east wall. The strip: the hotels dead, three lamps
+left, the pools' lamps still burning under the ice, LOVE TOWN's tubes dead. The port: one tube in three, a kiosk over the seats where Rafe
+waits, the board all SUSPENDED, the gates shut red, the grounded ships under their floods through the west glass. The line: the
+checkpoints' floods and strobes, the barriers, REMAIN INDOORS, the hub at the end of the street. The Heart over all four: a ring of light
+with its radiator halo, never the black hole. Do they feel like the story's places? **Checked by script:** the play, story and Heart
+cameras and the phone (dev/scenarios/chapter-places.js, `--arg old=1` for the layouts before), the sheet
+dev/refs/eye/2026-10-29_cs029_chapters.jpg, the campaign's routes, the frame's cost as before (0.2 ms). **Not by anyone:** an iPhone; play.
+
 ## The club's music: devil 1 as the club's song (2026-10-28; CS-035, CS-020)
 
 Localhost, the story's club (Story → the club, or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`).
