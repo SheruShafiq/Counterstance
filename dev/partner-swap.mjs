@@ -6,6 +6,8 @@
 import {open} from './headless.mjs';
 const H = await open({ path: '/?agent#playground/1/vee', gpu: false, w: 1280, h: 720 }), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ev = (fn, a) => H.page.evaluate(fn, a), W = (x) => ev((s) => Bot.frame.contentWindow.eval(s), x), out = {}, near = (a, b, d = 0.6) => Math.hypot(a.x - b.x, a.z - b.z) < d;
+// (waits for a value, not a fixed time: under load the link's messages arrive later than 500 ms and the step failed on main, 2026-10-29)
+const until = async (read, want, ms = 15000) => { const t0 = Date.now(); let v; do { v = await read(); if (v === want) return v; await sleep(100); } while (Date.now() - t0 < ms); return v; };
 try {
   await H.page.waitForFunction(() => Game.mode === 'playground' && Game.state === 'play', null, { timeout: 60000 });
   await ev(() => { Settings.set('partner', true); Player.setHero('vee', true); Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 1 }); });
@@ -22,11 +24,11 @@ try {
   out.heroes = after.me.h === before.them.h && after.them.h === before.me.h;
   out.places = near(after.me, before.them, 1) && !!landed && near(landed, before.me, 0.01) && Math.abs(after.them.x - theirX) < 1; // (and where the host sees it) // (the partner where it landed: its brain walks it on at once)
   out.health = after.me.hp === 61 && theirHp === 88; out.streaks = after.me.sk === 7 && theirSk === 3; out.yawKept = Math.abs(after.yaw - before.yaw) < 1e-6;
-  await play(); await ev(() => Input.press('swap')); await sleep(1200); out.back = await ev(() => Player.hero) === before.me.h;
+  await play(); await ev(() => Input.press('swap')); out.back = await until(() => ev(() => Player.hero), before.me.h) === before.me.h;
   // one pool: the partner's gain lands at half; my spend is its
-  await play(); await ev(() => { Combat.debt = 10; }); await sleep(500); out.partnerSees = await W('Combat.debt');
-  await W('Combat.debt += 4; 1'); await sleep(600); out.hostAfterGain = await ev(() => Combat.debt);
-  await ev(() => { Combat.debt -= 5; }); await sleep(600); out.partnerAfterSpend = await W('Combat.debt'); out.hostAfterSpend = await ev(() => Combat.debt);
+  await play(); await ev(() => { Combat.debt = 10; }); out.partnerSees = await until(() => W('Combat.debt'), 10);
+  await W('Combat.debt += 4; 1'); out.hostAfterGain = await until(() => ev(() => Combat.debt), 12);
+  await ev(() => { Combat.debt -= 5; }); out.partnerAfterSpend = await until(() => W('Combat.debt'), 7); out.hostAfterSpend = await until(() => ev(() => Combat.debt), 7);
   out.pool = out.partnerSees === 10 && out.hostAfterGain === 12 && out.partnerAfterSpend === 7 && out.hostAfterSpend === 7;
   out.errors = H.errs.filter((e) => !/favicon/.test(e)).slice(0, 5);
   out.ok = out.heroes && out.places && out.health && out.streaks && out.yawKept && out.back && out.pool && !out.errors.length;
