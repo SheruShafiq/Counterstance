@@ -168,10 +168,10 @@ const Day2 = {
     V.act = (e, out) => { seat(e, out); const w = f.ph === 'plug' || f.ph === 'traffic'; out.lean = w ? 0.12 : 0.34; out.hdP = w ? 0.1 : 0.5; out.rL = out.rR = 0.24; out.aL = -0.3; out.aR = 0.3; out.yL = out.yR = -0.5; const B = f.bl; if (B) { Club.handTo(e, out, B.hilt, 1); Club.handTo(e, out, B.wipe, w ? 0 : 1); } if (w || f.ph === 'look') Club.lookAt(e, out, f.ph === 'look' ? f.clkAt : C.J.head, 0.9); }; // (on the crate, the blade across her knees, wiping it; she looks up only for the clock and for his eyes)
     C.act = (e, out) => { const k = f.ph === 'plug' || f.ph === 'traffic' ? Ease.inOutSine(clamp01(f.prog / 0.8)) : 0; out.lean = 0.24 * (1 - k); out.hdP = 0.35 * (1 - k); if (f.ph !== 'plug' && f.ph !== 'traffic' && !f.plugged) { Club.handTo(e, out, f.modL, 1); Club.handTo(e, out, f.modR, 1); }
       if (k > 0) Club.handTo(e, out, f.ear(e), k); if (f.shake > 0) out.lean += Math.sin(f.T * 47) * 0.06 * f.shake; if (f.ph === 'look') Club.lookAt(e, out, f.clkAt, 0.9); }; // (inside kidPose: its own act hook, so never kidPose here; bent over the bench, both hands at the module; then the right hand takes it to behind his ear)
-    f.ear = (e) => e.J.head.clone().addScaledVector(e.J.faceF || e.J.cF, -0.07).addScaledVector(e.J.cRt, 0.1);
     cutTo(new V3(0.4, 2.4, 7.6), new V3(4.3, 1.1, 1.4)); ProUI.show(true); S.ui = true; ProUI.fade(1); setTimeout(() => ProUI.fade(0), 400);
   },
   clockProps(S) {
+    S.f.ear = (e) => e.J.head.clone().addScaledVector(e.J.faceF || e.J.cF, -0.07).addScaledVector(e.J.cRt, 0.1); // (behind his ear: the module's place, on every path into the scene)
     const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color'), bb = World.boxes.find((b) => b.x0 < 5.6 && b.x1 > 5.6 && b.z0 < 0.2 && b.z1 > 0.2 && b.y0 < 0.5 && b.y1 > 1 && b.y1 < 2.5), top = bb ? bb.y1 : 1.7; f.top = top; // (the bench's own top: groundAt finds the loft over it)
     // the module on the bench, its LED, and the cables: "wired into everything he has left"
     f.mod = add(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.09), lam('#3a3f48'))); f.mod.position.set(5.6, top + 0.03, 0.72); f.led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshBasicMaterial({ color: '#58bfff' })); f.led.position.set(0.05, 0.03, 0); f.mod.add(f.led);
@@ -231,7 +231,7 @@ const Day2 = {
   },
   clockPh(S, ph) { const f = S.f; if (f.ph === ph) return; f.ph = ph; f.phT = f.T; if (!Net.guest_) this.send({ a: 'ph', ph }); if (ph === 'alert') this.alertDraw(S, 'on'); if (ph === 'out') ProUI.fade(1); if (ph === 'jump') ProUI.fade(1); },
   clockTick(S, dt) {
-    const f = S.f; this.clkDraw(S); if (f.led) f.led.material.color.set(Math.sin((f.T || Time.real) * 6) > 0 ? '#58bfff' : '#1a2a3a'); if (!f.held) return; f.T += dt; const C = f.C, V = f.V, t = f.T - (f.phT || 0); f.shake = Math.max(0, (f.shake || 0) - dt * 2);
+    const f = S.f; this.clkDraw(S); if (f.led) f.led.material.color.set(Math.sin((f.T || Time.real) * 6) > 0 ? '#58bfff' : '#1a2a3a'); this.barOffer(S); if (!f.held) return; f.T += dt; const C = f.C, V = f.V, t = f.T - (f.phT || 0); f.shake = Math.max(0, (f.shake || 0) - dt * 2);
     FX.keyLight(4.4, 2.6, 2.4, 0.95, '#ffb878'); // (the bench lamp between them, high: the ink figures' edges are what reads)
     // the blade across her knees, her right hand wiping it from the guard out
     if (V.J && V.J.cF) { const lap = V.J.neck.clone().addScaledVector(V.J.cF, 0.34).add(new V3(0, -0.5, 0)), d = V.J.cRt, w = 0.5 + 0.5 * Math.sin(f.T * 1.3); f.bl = { hilt: lap.clone().addScaledVector(d, -0.3), wipe: lap.clone().addScaledVector(d, -0.1 + 0.42 * w) }; f.blade.visible = true; f.blade.position.copy(lap).addScaledVector(d, 0.06); f.blade.rotation.set(0, Math.atan2(-d.z, d.x), 0); }
@@ -249,13 +249,14 @@ const Day2 = {
     if (f.ph === 'jump') { if (t > 0.6 && !f.jumped) { f.jumped = true; if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.MODULE); Campaign.sync(true); } f.tl = null; setTimeout(() => ProUI.fade(0), 150); } if (t > 2.4 && !Net.guest_ && !f.said2) { f.said2 = true; this.clockTalk(S, 2); } if (t < 0.6) cutTo(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.0)), f.clkAt); shot(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.0)), f.clkAt, 3, -16); return; } // (the card is the bench's clock, out of black: 21:30; the HUD's banner waits for play)
     if (f.ph === 'alert') { if (t > 2.0 && !f.cut) { f.cut = true; this.alertDraw(S, 'cut'); if (typeof Heart !== 'undefined' && Heart.emblem) Heart.emblem(false); } const I = new V3(0.645, 2.41, -9.78); if (t < 3.6) shot(I.clone().add(new V3(-0.25, 0.04, 1.65)), I, t < 0.3 ? 0.8 : 1.4, -6); else shot(new V3(1.8, 2.1, -5.4), new V3(0, 2.5, -9.78), 1.2, -8); if (t > 4.8 && !Net.guest_ && !f.said3) { f.said3 = true; this.clockTalk(S, 3); } return; } // (a watched moment, HQ's gate: in on the feed's live shot until it fills a third of the frame, the emblem cut at 2.0 s, a beat on the bare plant, back out to the wall)
     if (f.ph === 'out') { if (t > 0.7 && !f.placed) this.clockEnd(S); }
-    if (f.ph === 'free' && !f.barOffer) { f.barOffer = true; Dialogue.offer({ id: 'barricade', local: true, label: 'BARRICADE THE DOOR', near: () => S.f.ph === 'free' && Math.hypot(Player.x - 1.5, Player.z - 22.6) < 3, enter: () => { if (Net.guest_) this.send({ a: 'barr' }); else this.waitBegin(S); } }); } // (written)
   },
   // ── [Day 3 · 00:12-00:17] the wait: "They've barricaded the door and they're both awake, watching the clock. 00:12. 00:14. Outside, a
   // whine of rotors." Held, the morning's way: a shelf across the door, the two of them by the bench's clock; the rotors rising; "Those are
   // ours."; 00:17 and the roof comes off (the cut to the roof, js/roof.js) ──
+  // the free house's door: offered from the free phase itself (a 21:45 save starts there, never held: HQ, 2026-10-29, the barricade unreachable)
+  barOffer(S) { const f = S.f; if (f.ph === 'free' && !f.barOffer) { f.barOffer = true; Dialogue.offer({ id: 'barricade', local: true, label: 'BARRICADE THE DOOR', near: () => S.f.ph === 'free' && Math.hypot(Player.x - 1.5, Player.z - 22.6) < 3, enter: () => { if (Net.guest_) this.send({ a: 'barr' }); else this.waitBegin(S); } }); } }, // (written)
   waitBegin(S) {
-    const f = S.f; if (f.ph === 'wait') return; f.ph = 'wait'; f.phT = f.T; f.held = true; Dialogue.drop('barricade'); if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.WAIT); Campaign.sync(true); this.send({ a: 'ph', ph: 'wait' }); }
+    const f = S.f; if (f.ph === 'wait') return; f.T = f.T || 0; f.ph = 'wait'; f.phT = f.T; f.held = true; Dialogue.drop('barricade'); if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.WAIT); Campaign.sync(true); this.send({ a: 'ph', ph: 'wait' }); } // (a 21:45 load starts the free house unheld, its clock never started)
     Game.state = 'cutscene'; Player.visible = false; if (Partner.fig) Partner.fig.setVisible(false); if (S.mate) S.mate.fig.setVisible(false);
     const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, sh = add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 0.45), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2622' }), 'color'))); sh.position.set(1.5, 1.0, 23.6); sh.rotation.z = 0.04; // (the shelf across the door)
     const C = f.C = new Kid('clyde', 'adult', { x: 6.6, y: 0, z: 1.3, yaw: Math.PI + 0.5, world: true }), V = f.V = new Kid('vee', 'adult', { x: 2.4, y: 0, z: 3.0, yaw: Math.PI - 0.6, world: true }); S.kids.push(C, V);
@@ -735,7 +736,7 @@ const Day2 = {
   },
   // the console: at Clyde's left hand through the fight; Hal's third phase arms it, and his next blow at Clyde goes through it
   conTick(S, dt) {
-    const f = S.f, C = this.clydeB(); if (!f.con.visible || !C || !C.J || !C.J.haL) return; f.con.position.copy(C.J.haL); f.con.rotation.y = C.yaw || 0;
+    const f = S.f, C = this.clydeB(); if (!f.con || !f.con.visible || !C || !C.J || !C.J.haL) return; f.con.position.copy(C.J.haL); f.con.rotation.y = C.yaw || 0;
     if (f.broke || !f.conArm || Net.guest_) return; f.conT += dt; const H = f.halE; if (!H || !H.alive) return; const d = Math.hypot(H.x - C.x, H.z - C.z);
     if ((H.state === 'attack' && H.stateT > 0.4 && d < 3.4) || (f.conT > 12 && d < 6) || f.conT > 20) { this.breakCon(S); this.send({ a: 'con' }); }
   },

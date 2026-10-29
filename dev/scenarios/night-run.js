@@ -1,0 +1,49 @@
+// From a 21:45 save to Noor down, by the player's own actions (HQ's rule, 2026-10-29: a beat passes only reached from the beat before):
+// solo as Clyde, keys only: walk to the shop's door, hold BARRICADE THE DOOR, the talk by holds to 00:17, the crack, the roof; then fight:
+// his gun aimed by turning the camera onto a target (free aim, the crosshair), the parry on what comes at him; the hang and the clip come on
+// Noor's own phases (her pair cut down; worn to 45%). The script keeps him above a quarter health (it plays, it doesn't judge difficulty).
+//   node dev/tools/run.mjs dev/scenarios/night-run.js --size 1280x720
+// → dev/shots/nightrun_<n>.png
+await import('/dev/drive.js');
+Settings.set('hero', 'clyde'); Player.setHero('clyde', true);
+const out = [], info = { log: [] }, P = Player, log = (s) => info.log.push(`${(Time.real || 0).toFixed(1)} ${Campaign.clockText()} ${s}`);
+const shot = async (n) => { await __shot(`nightrun_${n}`); out.push(n); };
+const camF = () => { const dx = Cam.look.x - Cam.pos.x, dz = Cam.look.z - Cam.pos.z; return Math.atan2(dx, dz); };
+const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const aimYaw = (x, z) => { const want = Math.atan2(x - Cam.pos.x, z - Cam.pos.z); Cam.yaw += wrap(want - camF()) * 0.5; };
+const aimPitch = (y, dist) => { const cur = Math.atan2(Cam.look.y - Cam.pos.y, Math.hypot(Cam.look.x - Cam.pos.x, Cam.look.z - Cam.pos.z)), want = Math.atan2(y - Cam.pos.y, dist); Cam.pitch = (Cam.pitch || 0) + (want - cur) * 0.4; };
+const goTo = (x, z, maxS = 25, r = 0.9) => { for (let i = 0; i < maxS * 60; i++) { if (Math.hypot(x - P.x, z - P.z) < r) { hold('KeyW', false); return true; } aimYaw(x, z); hold('KeyW', true); __run(1 / 60); } hold('KeyW', false); return false; };
+const holdF = (s) => { hold('KeyF', true); __run(s); hold('KeyF', false); __run(0.1); };
+const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __run(1 / 60); return fn(); };
+// the save: 21:45, the house free
+Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); __run(1); log(`home, ${Day2.scene && Day2.scene.f.ph}`); await shot('house');
+info.barOfferAtLoad = !!Dialogue.offers.find((o) => o.id === 'barricade');
+const reached = goTo(1.5, 22.4, 30, 1.2); __run(0.3); info.door = { reached, offer: Dialogue.offerOn && Dialogue.offerOn.label }; await shot('door');
+holdF(0.6); __run(0.6); log(`barricade: ${Day2.scene && Day2.scene.f.ph}`);
+until(() => Dialogue.cur, 10); for (let i = 0; i < 8 && Dialogue.cur; i++) { holdF(0.5); if (!Dialogue.cur) break; __run(0.5); }
+until(() => Campaign.place === 'roof', 6); __run(0.6); log(`roof: ${Campaign.place}`); await shot('roof');
+info.roof = { place: Campaign.place, card: Game.banner && [Game.banner.over, Game.banner.text], debt: Combat.debt };
+// the fight
+const S = () => Rooftop.scene, F = () => S() && S().f, enemies = () => Enemies.list.filter((e) => e.alive);
+let hangSeen = false, clipSeen = false, shots = { hang: false, clip: false };
+for (let i = 0; i < 60 * 240 && F() && F().ph !== 'done'; i++) {
+  if (P.hp < P.maxHp * 0.6) P.hp = P.maxHp * 0.6;
+  const f = F();
+  if (f.hang && f.hang.who === P) { if (!hangSeen) { hangSeen = true; log('the floor gives way: hanging'); } if (!shots.hang && f.hang.T > 0.6) { shots.hang = true; await shot('hang'); } __run(1 / 60); continue; }
+  if (f.clipped && !clipSeen) { clipSeen = true; log('the clip: Vee out cold'); }
+  if (clipSeen && !shots.clip && S().T > 0) { shots.clip = true; __run(0.8); await shot('clip'); }
+  // the parry: anything winding up at him close, a drone's dive included
+  const threat = enemies().find((e) => e.state === 'attack' && Math.hypot(e.x - P.x, e.z - P.z) < 3.4 && e.stateT > 0.12 && e.stateT < 0.3);
+  const behind = threat && (Math.sin(P.yaw) * (threat.x - P.x) + Math.cos(P.yaw) * (threat.z - P.z)) < 0; if (f.clipped && !f.clipT0) f.clipT0 = S().T;
+  if (threat && !P.parryWin && !(behind && f.clipT0 && S().T - f.clipT0 < 4)) tap('Mouse2'); // (the three at his back after the clip: a player doesn't see them; the oath's to answer)
+  // the target: a downed drone or a taken on his roof, nearest; else Noor across the gap
+  const mine = enemies().filter((e) => e !== f.noor && Math.abs((e.y || 0) - P.y) < 3 && Math.hypot(e.x - P.x, e.z - P.z) < 18).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+  const T = mine[0] || (f.noor && f.noor.alive ? f.noor : null); if (!T) { __run(1 / 60); continue; }
+  const d = Math.hypot(T.x - P.x, T.z - P.z); aimYaw(T.x, T.z); aimPitch((T.y || 0) + 1.2, d);
+  const home = Roof.home, edgeZ = home.z0 + 1.2; if (T === f.noor) { const gx = clamp(T.x, home.x0 + 1, home.x1 - 1), dd = Math.hypot(gx - P.x, edgeZ - P.z); if (dd > 1.2) { aimYaw(gx, edgeZ); hold('KeyW', true); __run(1 / 60); hold('KeyW', false); aimYaw(T.x, T.z); } } else hold('KeyW', false); // (to the home roof's front edge, then shoot across the gap: never over it)
+  if (i % 9 === 0) tap('Mouse0'); else __run(1 / 60);
+  if (i % 600 === 0) log(`noor ${f.noor ? (f.noor.hp / f.noor.maxHp).toFixed(2) : '-'} ph ${f.noor && f.noor.boss ? f.noor.boss.ph : '-'} · taken ${enemies().filter((e) => e.type !== 'drone' && e !== f.noor).length} · drones ${enemies().filter((e) => e.type === 'drone').length} · target ${T.type} d ${d.toFixed(1)} · P ${P.x.toFixed(1)},${P.y.toFixed(1)},${P.z.toFixed(1)} · hp ${Math.round(P.hp)} · q ${f.q.length}`);
+}
+hold('KeyW', false); log(`end: ${F() && F().ph}`); info.fight = { hang: hangSeen, clip: clipSeen, ph: F() && F().ph, oath: typeof Oath !== 'undefined' ? Oath.count : null, gave: F() && !!F().gave };
+__run(1.0); await shot('noor_down'); __run(3); await shot('after');
+await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };

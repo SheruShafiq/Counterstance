@@ -47,6 +47,8 @@ const Rooftop = {
   take(S, it) { const [x, y, z] = it.s, e = Enemies.spawn(it.kind, x, z, { spawn: 'walk' }); e.y = y; e.cooldown = rand(0.8, 1.6); return e; },
   run(S, dt) {
     const f = S.f, P = Player;
+    { const H = Roof.home; if (H && P.y > H.y - 1.5 && (P.state === 'hurt' || P.state === 'stumble')) { const x = clamp(P.x, H.x0 + 0.3, H.x1 - 0.3), z = clamp(P.z, H.z0 + 0.3, H.z1 - 0.3); if (x !== P.x) { P.x = x; P.vx = 0; } if (z !== P.z && P.z > H.z0 - 3) { P.z = z; P.vz = 0; } } } // (a blow's knockback hops the hero: on the roof it never carries them over the parapet)
+    if (P.y < 4 && P.state !== 'dead') { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.5) { const a = Roof.at[P.hero] || Roof.at.vee; ProUI.fade(1); setTimeout(() => ProUI.fade(0), 250); P.x = a[0]; P.y = a[1]; P.z = a[2]; P.vx = P.vy = P.vz = 0; f.lowT = 0; } } else f.lowT = 0; // (fallen into the street: back on the home roof, never a lost fight)
     if (f.riseT > 0) { f.riseT -= dt; P.vx = P.vz = 0; if (f.riseT <= 0 && !f.said) this.exchange(S); }
     else if (!f.said && f.ph === 'rise' && S.T > 1.6) this.exchange(S);
     if (f.noorB && S.T - f.endT < 8) FX.keyLight(f.noorB.x + 0.8, f.noorB.y + 2.0, f.noorB.z + 1.4, 0.85, '#bfe6ff'); // (her fall seen in the roof's light)
@@ -81,7 +83,7 @@ const Rooftop = {
   },
   hangTick(S, dt) {
     const f = S.f, H = f.hang, C = H.who; H.T += dt; FX.keyLight(H.x, H.y - 1.4, H.z - 0.7, 1.0, '#ffb070'); // (the room's warm light up through the hole on his hands and face: lit and readable at play distance, HQ's gate)
-    if (C === Player) { const P = Player; P.x = H.x; P.z = H.z; P.y = H.y; P.vx = P.vz = P.vy = 0; P.onGround = true; if (H.T > 8 && !H.climbOffer) { H.climbOffer = true; Prompt.show(`${Input.label('jump')} · CLIMB`, { dur: 4 }); } if (H.T > 8 && Input.pressed && Input.pressed.has && Input.pressed.has('Space')) this.haul(S); } // (rule 6: no catch in 8 s, he climbs out himself)
+    if (C === Player) { const P = Player; shot(new THREE.Vector3(H.x + 0.7, H.edge + 1.7, H.z + 1.5), new THREE.Vector3(H.x, H.edge - 0.5, H.z - 0.2), H.T < 0.2 ? 1.2 : 2.5, -8); P.x = H.x; P.z = H.z; P.y = H.y; P.vx = P.vz = P.vy = 0; P.onGround = true; if (H.T > 8 && !H.climbOffer) { H.climbOffer = true; Prompt.show(`${Input.label('jump')} · CLIMB`, { dur: 4 }); } if (H.T > 8 && Input.pressed && Input.pressed.has && Input.pressed.has('Space')) this.haul(S); } // (rule 6: no catch in 8 s, he climbs out himself)
     else if (C === S.mate) { C.x = H.x; C.z = H.z; C.y = H.y; }
     const V = this.vee();
     if (V === Player && !f.handOffer) { f.handOffer = true; Dialogue.offer({ id: 'hand', local: true, label: 'GIVE ME YOUR HAND', near: () => !!f.hang && Math.hypot(Player.x - f.hang.x, Player.z - (f.hang.z + 0.9)) < 2.2, enter: () => { this.haul(S); this.send({ a: 'haul' }); } }); } // (written)
@@ -92,7 +94,7 @@ const Rooftop = {
   holeLight(S, x, y, z) { const f = S.f; if (f.holeL) return; f.holeL = { x, y: y - 2.2, z: z - 1.0, r: 7, color: '#ffb070', parent: { alive: true } }; TownArt.lights.push(f.holeL); },
   holeOut(S) { const f = S.f; if (!f.holeL) return; TownArt.lights = TownArt.lights.filter((l) => l !== f.holeL); f.holeL = null; },
   haul(S) {
-    const f = S.f, H = f.hang; if (!H) return; f.hang = null; f.lastHang = H; this.holeOut(S); f.catching = false; Dialogue.drop('hand'); const C = H.who;
+    const f = S.f, H = f.hang; if (!H) return; f.hang = null; f.lastHang = H; this.holeOut(S); if (H.who === Player) Cam.cine = null; f.catching = false; Dialogue.drop('hand'); const C = H.who; // (the composed hang shot glides back to his own camera)
     if (C === Player) { Player.y = H.edge + 0.05; Player.z = H.z + 1.2; Player.vy = 3; Player.onGround = false; Prompt.cur = null; } else if (C === S.mate) { C.y = H.edge; C.z = H.z + 1.2; }
     Sound.say('pickup'); if (Roof.seal) Roof.seal(); if (!Net.guest_) this.send({ a: 'haul' }); // (the hole's back rim up, on every peer: CS-029)
   },
@@ -109,7 +111,7 @@ const Rooftop = {
     for (const e of Enemies.list) if (e.alive && e.type === 'drone') e.die({ dir: [0, 0], kind: 'recoil', power: 0.3 });
     Enemies.list.filter((e) => e.alive).forEach((e, i) => f.put.push({ e, at: S.T + 0.3 + i * 0.15 }));
     f.endT = S.T; const N = f.noor; if (N) this.noorBody(S, N.x, N.y, N.z, N.yaw, N); this.send({ a: 'done', x: N && r3(N.x), y: N && r3(N.y), z: N && r3(N.z), yaw: N && r3(N.yaw) });
-    if (f.vOut || (Net.connected && !Net.guest_)) setTimeout(() => { const s = this.scene; if (s && s.f.ph === 'done' && !Net.guest_) Dialogue.aside([{ who: 'CLYDE', text: 'You were out. You were out and you still—' }, { who: 'VEE', text: 'Told you. Works both ways.' }]); }, 2600);
+    if (f.vOut || (Net.connected && !Net.guest_)) setTimeout(() => { const s = this.scene; if (s && s.f.ph === 'done' && !Net.guest_) { Dialogue.asides.length = 0; } if (s && s.f.ph === 'done' && !Net.guest_) Dialogue.aside([{ who: 'CLYDE', text: 'You were out. You were out and you still—' }, { who: 'VEE', text: 'Told you. Works both ways.' }]); }, 2600);
     if (S.mate && S.mate.out) setTimeout(() => { if (S.mate) { S.mate.out = false; if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; } }, 2200); // (she comes round)
     Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
   },
@@ -131,7 +133,9 @@ const Rooftop = {
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'roof' && !s.explore && s.clock >= ROOFT.WAIT) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the hooks: Noor's phase 1 (her pair cut down) opens the floor under Clyde; a dive landing on Vee is the clip; her death ends it
 Boss.on('noor', 1, () => { const S = Rooftop.scene; if (S && !Net.guest_) Rooftop.giveWay(S); });
-Boss.on('noor', 'clip', (d, o) => { const S = Rooftop.scene; if (S && o && o.hero === 'vee') Rooftop.clip(S); });
+// her second phase (worn down, she whistles two more in): one of her drones is sent at Vee, so the clip comes in every run (a stand-in included: Drones.dive takes any figure)
+Boss.on('noor', 2, () => { const S = Rooftop.scene; if (!S || Net.guest_ || S.f.clipped) return; const V = Rooftop.vee(), N = S.f.noor, d = Enemies.list.find((e) => e.alive && e.type === 'drone' && e.owner === N && e.state !== 'attack') || Enemies.list.find((e) => e.alive && e.type === 'drone'); if (V && d) { d.cooldown = 0; Drones.dive(d, V); } });
+Boss.on('noor', 'clip', (d, o) => { const S = Rooftop.scene, h = o && o.hero; if (S && h && (h === Rooftop.vee() || h.hero === 'vee' || h === 'vee')) Rooftop.clip(S); }); // (the hook names the one hit: the hero's entity)
 { const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Rooftop.scene; if (S && !Net.guest_ && e && ((e.boss && e.boss.id === 'noor') || e.bossId === 'noor')) Rooftop.noorDown(S); } catch (err) { console.warn('roof', err); } return r; }; }
 { const sc = Game.startCounter; Game.startCounter = function (...a) { const r = sc.apply(this, a); try { if (Rooftop.scene && Rooftop.scene.f.ph === 'fight') Rooftop.counter(); } catch (err) { console.warn('roof', err); } return r; }; }
 for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); if (e === Player) Rooftop.pose(e, pose, dt); }; }

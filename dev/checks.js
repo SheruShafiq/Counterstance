@@ -2929,3 +2929,18 @@ check('wave chain reaches the guest (CS-020)', () => {
   } finally { Net.send = saved.send; Net.connected = saved.connected; Net.role = saved.role; Campaign.queue = saved.q; Campaign.moreWaves = saved.mw; Campaign.moreHost = false; }
   return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'the host sends more while a wave is queued or a scene flags one (not for the club\'s placeholder), false after; the guest reads it into Campaign.more()' };
 });
+
+// the barricade from a 21:45 save (CS-030; HQ, 2026-10-29: the offer sat behind the held scene's return, so a save in the free house never
+// offered it and 00:12 and the roof never came in play): loaded into the free house, the door offers BARRICADE THE DOOR, and holding it
+// starts the wait (its clock running: 00:12, then 00:14)
+check('the barricade from a 21:45 save (CS-030)', () => {
+  const bad = [], out = []; errs0(); fresh();
+  try {
+    Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); __run(0.5);
+    const f = Day2.scene && Day2.scene.f; if (!f || f.ph !== 'free') bad.push(`not the free house (${f && f.ph})`);
+    if (!Dialogue.offers.some((o) => o.id === 'barricade')) bad.push('no BARRICADE THE DOOR offer'); else out.push('offered');
+    Player.x = 1.5; Player.z = 22.4; Player.y = 0; __run(0.3); hold('KeyF', true); __run(0.6); hold('KeyF', false); __run(3);
+    if (!f || f.ph !== 'wait') bad.push(`held, no wait (${f && f.ph})`); else if (Campaign.clockText() !== '00:14') bad.push(`the wait's clock at ${Campaign.clockText()}`); else out.push('held: the wait, 00:14');
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
