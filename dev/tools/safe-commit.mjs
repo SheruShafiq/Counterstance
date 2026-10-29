@@ -27,7 +27,7 @@ import { fileURLToPath } from 'url';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const argv = process.argv.slice(2), flag = (k) => argv.includes(k), opt = (k) => { const i = argv.indexOf(k); return i < 0 ? null : argv[i + 1]; };
-const msg = opt('--msg'), skip = new Set([msg, '--msg', '--check', '--push']), allow = new Set(argv.flatMap((a, i) => a === '--allow-drop' ? [argv[i + 1]] : []));
+const msg = opt('--msg'), skip = new Set([msg, '--msg', '--check', '--push', '--first', '--no-train']), allow = new Set(argv.flatMap((a, i) => a === '--allow-drop' ? [argv[i + 1]] : []));
 const args = argv.filter((a, i) => a !== '--allow-drop' && argv[i - 1] !== '--allow-drop');
 const blobs = args.filter((a) => !skip.has(a) && a.includes('=')).map((a) => a.split('=')), files = args.filter((a) => !skip.has(a) && !a.includes('=')).concat(blobs.map((b) => b[0]));
 if (!msg || !files.length) { console.error('usage: node dev/tools/safe-commit.mjs --msg <file> [--check] [--push] <path> ...'); process.exit(2); }
@@ -72,7 +72,9 @@ async function takeSlot() {
   // first come, first served (2026-10-29: the slot alone was a race, and its hour's give-up threw away landings that waited behind five
   // others): each waiter leaves a ticket named by its start time and pid; only the oldest live ticket may take the slot
   const Q = path.join(os.tmpdir(), 'counterstance-check-queue'); fs.mkdirSync(Q, { recursive: true });
-  const me = `${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), ''); process.on('exit', () => fs.rmSync(path.join(Q, me), { force: true }));
+  // --first (HQ's call only: a fix for a main whose check fails for everyone, 2026-10-29: the partner scripts failing every landing until
+  // the partner's lean boot landed, fifth in line): the ticket's name sorts before every other, so it is next, older code's waiters included
+  const me = `${flag('--first') ? '0' : ''}${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), ''); process.on('exit', () => fs.rmSync(path.join(Q, me), { force: true }));
   myTicket = me; try { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, me + '.json'), JSON.stringify({ files, blobs: blobs.map(([f, s]) => [f, path.resolve(s)]), base0 })); process.on('exit', () => fs.rmSync(path.join(INFO, me + '.json'), { force: true })); } catch (e) { /* no train for this one */ }
   const live = (n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { if (e.code === 'EPERM') return true; fs.rmSync(path.join(Q, n), { force: true }); return false; } };
   const t0 = Date.now(); let told = -1;
