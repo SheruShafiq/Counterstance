@@ -10,10 +10,17 @@ package-lock.json
 node_modules/
 .claude/
 .vscode/
-# Reference and generated music: private, never served (2026-10-01: they were briefly public)
-music/
+# Reference and generated music: private, never served (2026-10-01: they were briefly public). Since 2026-10-29 the game's own music is
+# served (the user: "Serve the game's music"): the score's stems (music/combat, music/club) and the prologue's song; every other song in
+# music/ stays private. (music/* rather than music/: files can't be put back inside a directory that is itself left out.)
+music/*
 *.mp3
 *.wav
+!music/combat/
+!music/combat/**
+!music/club/
+!music/club/**
+!music/juvenile affection.mp3
 # the native shells (CS-204): their own projects, never served
 native/
 # the machine move's held copies of unfinished work (2026-10-15): never served
