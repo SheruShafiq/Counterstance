@@ -15,6 +15,9 @@ const TOMBAUGH = [
   { id: 'port', name: 'Tombaugh Spaceport', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [90, 130], start: [0, 51], exit: [0, -53], next: 'line', note: 'The grounded port: departure hall, empty seats, closed gates.', clock: 210600 },
   { id: 'line', name: 'The Quarantine Line', chapter: 'OUR CUSTOMERS', kind: 'campaign', size: [86, 220], start: [0, 95], exit: [0, -94], next: 'chapel', note: 'Long streets lead past barricades toward the AI hub.', clock: 226800 },
 ];
+// Chapter 3's roof (CS-029, the story lane's scene, CS-030): localhost until the chapters use it. The street below is where exploring
+// starts; the scene puts everyone up top (town.js Roof.at)
+if (DEV_HOST) TOMBAUGH.push({ id: 'roof', name: 'The Roof', chapter: 'THE CLOCK', kind: 'campaign', size: [80, 100], start: [0, 44], exit: [0, -46], next: 'chapel', note: 'Their home with its roof torn open, Noor\'s depot across the gap, the lower roofs round them.', clock: 172800 + 17 * 60 });
 
 const CLUB_WALK_LINES = [[65, 'VEE: How long do you think until that gate is built?'], [37, 'CLYDE: They keep saying five years.'], [8, 'VEE: You reckon we could honeymoon on Mars someday?'], [-22, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-51, "CLYDE: Well. After the jar's full."]];
 

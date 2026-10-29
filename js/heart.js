@@ -11,9 +11,9 @@
 const Heart = {
   // map metres from the plant (descent.js PLACES: chapel 550, club 1270, yard 3300, port 4925; the ring "a kilometre", prologue.js;
   // the rest placed between them on the map's line from the square to the hub and the strip)
-  D: { chapel: 550, approach: 900, yard: 3300, ring: 1000, works: 400, strip: 2000, port: 4925, line: 1200 },
+  D: { chapel: 550, approach: 900, yard: 3300, ring: 1000, works: 400, strip: 2000, port: 4925, line: 1200, roof: 2580 }, // (the roof: home's, descent.js, 2.6 km)
   Y: 520, R: 90, TOP: 720, E: 900, RS: 60, // (the sphere's centre and radius, the beacon, the emblem's centre and its shadow's radius)
-  on: 1, k: 1, u: null, mats: null,
+  on: 1, here: 1, k: 1, u: null, mats: null,
   setup() {
     if (this.mats) return this.mats;
     const u = this.u = { uTime: { value: 0 }, uFade: { value: 1 }, uQ: { value: 1 }, uLit: Lit.u, uBlink: { value: 0 }, uCut: { value: 1 } };
@@ -81,8 +81,10 @@ const Heart = {
           gl_FragColor = vec4((c * fl + c * scan) * .52 * edge * uFade * uCut, shadow * edge * uFade * uCut); }` });
     return (this.mats = { sphere, dark, blink, white, beam, emblem });
   },
-  // the plant and the emblem in one place: on the bearing of (x, z) from the place's origin, at the map distance of that place
-  place(G, x, z, id) {
+  // the plant and the emblem in one place: on the bearing of (x, z) from the place's origin, at the map distance of that place; emblem false:
+  // a place whose hour is past the town's picture going out (the roof, Day 3 00:17: cut at 21:30, for good)
+  place(G, x, z, id, emblem = true) {
+    this.here = emblem ? 1 : 0;
     const M = this.setup(), D = this.D[id] || 1500, Dr = Math.min(D, 330), k = Dr / D, a = Math.atan2(z, x), root = new THREE.Group();
     root.position.set(Math.cos(a) * Dr, 0, Math.sin(a) * Dr); root.scale.setScalar(k); root.name = 'heart';
     const add = (geo, mat, px, py, pz) => { const m = new THREE.Mesh(geo, mat); m.position.set(px, py, pz); m.frustumCulled = false; root.add(m); return m; };
@@ -111,7 +113,7 @@ const Heart = {
   frame(dt) {
     if (!this.u) return; const q = Settings.get('heart') ?? 1, u = this.u;
     u.uTime.value = (u.uTime.value + dt) % 600; u.uQ.value = q; this.cutFrame(dt); u.uCut.value = this.cut;
-    this.k += clamp((this.on * (q > 0 ? 1 : 0)) - this.k, -dt / 1.5, dt / 1.5); if (!dt) this.k = this.on * (q > 0 ? 1 : 0); u.uFade.value = this.k * Math.min(1, q * 2);
+    const want = this.on * this.here * (q > 0 ? 1 : 0); this.k += clamp(want - this.k, -dt / 1.5, dt / 1.5); if (!dt) this.k = want; u.uFade.value = this.k * Math.min(1, q * 2);
     if (this.emblemMesh) this.emblemMesh.visible = this.k > 0.002 && this.cut > 0;
     this.mats.blink.color.copy(this.mats.blink.userData.c).multiplyScalar(((u.uTime.value % 1.6) < .22 ? 1 : .06) * Lit.k);
   },

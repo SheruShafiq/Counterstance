@@ -19,7 +19,7 @@ const TownStructure = {
   reset() {
     if (!this.active) return;
     this.pending=[]; Destruct.marks.clear(); this.fxAt=-1; this.soundAt={}; Player.townImpactAt=0;
-    for (const n of this.nodes) { n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
+    for (const n of this.nodes) { n.alive=!n.latent; n.hp=n.maxHp; n.b.off=!!n.latent; if(n.solid && !World.boxes.includes(n.b)) World.boxes.push(n.b); if(n.ramp&&!World.ramps.includes(n.ramp))World.ramps.push(n.ramp); this.draw(n); }
     this.flush(); World.index();
   },
   draw(n) {
@@ -40,7 +40,7 @@ const TownStructure = {
     if (!this.active || !Settings.get('breakables') || !ids.length) return false;
     if(Net.guest_ && send) { Net.send('ev',{t:'townHit',place:Campaign.place,ids,power,x,y,z,mark}); return true; }
     const gone=[], hurt=[]; this.fallBudget=10;
-    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone)
+    for(const id of ids) { const n=this.nodes[id]; if(!n || !n.alive) continue; n.hp-=power; if(n.ground) n.hp=Math.max(.5,n.hp); if(n.hold) n.hp=Math.max(.5,n.hp); if(n.hp<=0) this.remove(n,x,y,z,gone); else hurt.push([id,n.hp]); } // (the ground holds: hurt, marked, never gone; so does a node a scene breaks itself, n.hold: the roof's weak panel)
     if(gone.length) {
       this.flush(); World.index();
     }
@@ -105,6 +105,8 @@ const TownStructure = {
       const count=n.solid?(this.material(n)==='glass'?5:4):1;
       for(let i=0;i<count;i++) Breakables.spawnChunk(n.x+rand(-.3,.3)*n.w,n.y+rand(-.3,.3)*n.h,n.z+rand(-.3,.3)*n.d,dx/L*rand(2,7),falling?rand(-2,0):rand(2,6),dz/L*rand(2,7),Math.min(1.4,n.w*.4),Math.min(.65,n.h*.45),Math.min(1.4,n.d*.4),col);
     }
+    if(n.reveal) for(const k of n.reveal) this.show(k); // (what a break uncovers, on every peer: the roof's rim round the panel's hole)
+    if(n.reseam) this.near(n.x,n.z,Math.max(n.w,n.d)/2+1,m=>{const a=m.mesh&&m.mesh.geometry.getAttribute('townHide');if(!a||!m.alive)return;a.setX(m.slot,TownLook.hide(m));a.needsUpdate=true;}); // (its neighbours' sides onto the hole turn from seams to edges, lit: the edge Clyde grips)
     if(n.reaction && !remote) this.pending.push({id:n.id,x:n.x,y:n.y,z:n.z,t:.38});
     if(remote) return;
     // Real, parryable slabs carry the collapse into the floor below. Never one physics body per panel.
@@ -113,8 +115,10 @@ const TownStructure = {
       const previous=Threats.aiming;Threats.aiming=Partner.here&&Math.hypot(Partner.x-n.x,Partner.z-n.z)<Math.hypot(Player.x-n.x,Player.z-n.z)?Partner:Player;
       Threats.proj({townSlab:true,x:n.x,y:n.y,z:n.z,vx:rand(-.4,.4),vy:-1,vz:rand(-.4,.4),r:.5,kind:'slab',dmg:18,weight:'heavy',grav:26,life:6,color:'#bcada0',marker:true,size:[Math.min(2.6,n.w),.28,Math.min(2.6,n.d)]});Threats.aiming=previous;
     }
-    for(const child of n.children) if(child.alive && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
+    for(const child of n.children) if(child.alive && !child.hold && (child.supports.filter(p=>p.alive).length < (child.minSupport||1))) this.remove(child,x,y,z,gone,false,true);
   },
+  // a latent node (built hidden, n.latent: the roof's rim) put in place: drawn and solid; reset() hides it again
+  show(n) { if(n.alive) return; n.alive=true; n.hp=n.maxHp; n.b.off=false; if(n.solid&&!World.boxes.includes(n.b))World.boxes.push(n.b); this.draw(n); this.flush(); World.index(); },
   hit(x,y,z,r,power,send=true) {
     const ids=[];
     this.near(x,z,r,n=>{ const b=n.b; if(Math.hypot(Math.max(b.x0-x,0,x-b.x1),Math.max(b.y0-y,0,y-b.y1),Math.max(b.z0-z,0,z-b.z1))<=r) ids.push(n.id); });
@@ -426,7 +430,7 @@ const TownArt = {
   // ─── The chapters to come, in the night look (CS-029, HQ 2026-10-29: "so the story lanes dress finished places instead of grey layouts") ───
   // Built from Storyboard.md's own words, lit only by what is in them, their movement read by the edge lines. Localhost first (DEV_HOST);
   // production keeps the layouts above until the user's eye. The routes, starts and exits are the layouts' own (the campaign check).
-  NIGHT:['works','strip','port','line'],
+  NIGHT:['works','strip','port','line','roof'],
   glowAt(x,y,z,r,color,parent) {this.lights.push({x,y,z,r,color,parent});},
   // a working floodlight: pole, head, the light it throws (the line's checkpoints, the port's pads)
   flood(x,z,h=7,color='white',r=9,parent=null) {const p=this.box(x,h/2,z,.22,h,.22,'metal',true,{hp:3,supports:parent?[parent]:[]});this.attached(p,x,h,z,.9,.3,.5,'metal');this.attached(p,x,h-.2,z,.7,.06,.36,color);this.pool(x,.045,z,r,this.colors[color],p);return p;},
@@ -513,6 +517,81 @@ const TownArt = {
     this.sign('REGIONAL HUB',0,12,-138.6,18,2,'#9ae6ef');
     this.core(-75,-185,1.15);
   },
+  // A plain block for the roof: walls in panels with their window bands, a roof of 2 m tiles at h (skip(x, z): a tile left out), what it hands back to stand on
+  block(x,z,w,d,h,mat='stone',skip=null,lit='amber') {
+    const nx=Math.round(w/2),nz=Math.round(d/2),walls=[],tiles=[];
+    for(const side of [-1,1]){for(let i=0;i<nx;i++){const xx=x-w/2+(i+.5)*w/nx;walls.push(this.box(xx,h/2,z+side*d/2,w/nx-.02,h,.35,mat,true,{hp:4}));}for(let j=0;j<nz;j++){const zz=z-d/2+(j+.5)*d/nz;walls.push(this.box(x+side*w/2,h/2,zz,.35,h,d/nz-.02,mat,true,{hp:4}));}}
+    for(let y=2.6;y<h-1;y+=4.2)for(const side of [-1,1]){if(lit)this.box(x,y,z+side*(d/2+.2),w*.7,.06,.04,(Math.round(y)%3)?lit:'dim',false,{supports:[walls[0]]});this.box(x+side*(w/2+.2),y,z,.04,.06,d*.7,'dim',false,{supports:[walls[0]]});}
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const xx=x-w/2+(i+.5)*w/nx,zz=z-d/2+(j+.5)*d/nz;if(skip&&skip(xx,zz))continue;tiles.push(this.box(xx,h-.15,zz,w/nx-.02,.3,d/nz-.02,'stone',true,{supports:walls.filter(n=>Math.abs(n.x-xx)<w/2+1&&Math.abs(n.z-zz)<d/2+1).slice(0,4),minSupport:1,hp:3}));}
+    return {walls,tiles};
+  },
+  roof(G,L) {this.roofNight(G,L);},
+  roofNight(G,L) {
+    // Chapter 3, Day 3 00:17, "The roof comes off": their home (the garage block, VEE + CLYDE / REPAIRS) with a corner of its covering torn
+    // away, open joists over the warm room below; 2.5 m across, a step higher, Noor's courier depot and its landing pad; round them a ring of
+    // lower roofs for the taken, the street under it all. Lit only by its own: the room through the hole, the depot's pad and mast, the street's
+    // lamps far below, the Heart dark on the skyline (the town's picture cut at 21:30, for good). Warm and red only: the drones' cold bands and
+    // white-hot tells are the only cold light here (HQ 2026-10-29). Spawns and the give-way panel: Roof (below); agreed with the story lane.
+    const H=8,N=9.5;
+    // the home: walls, the roof's 2 m tiles with the torn corner (x < -5, z < 6) left open, the weak panel the story breaks under Clyde
+    const home=this.block(0,6,18,16,H,'stone',(x,z)=>(x<-5&&z<6)||(Math.abs(x-4)<.5&&Math.abs(z+1)<.5));
+    Roof.panel=this.box(4,H-.15,-1,1.98,.3,1.98,'metal',true,{supports:home.walls.filter(n=>n.z<-1.5).slice(0,4),minSupport:1,hp:1,hold:true,reseam:true}); // (held: only Roof.giveWay breaks it, the story lane 2026-10-29)
+    // its rim of broken joists, hidden until the panel goes: its sides on the break, its back (the edge Clyde hangs from) on Roof.seal(), after the haul
+    const lip=(x,z,w,d)=>{const n=this.box(x,H+.3,z,w,.6,d,'metal',true,{hp:4,latent:true,supports:[home.tiles[0]]});n.alive=false;n.b.off=true;return n;};
+    Roof.rim=[lip(2.9,-.95,.2,1.9),lip(5.1,-.95,.2,1.9),lip(4,.12,2.4,.2)];Roof.panel.reveal=Roof.rim.slice(0,2);
+    for(const x of [-8.5,-5.5])this.box(x,H-.25,2,.18,.3,8,'metal',true,{hp:2,supports:home.walls.filter(n=>n.z<-1.5||n.x<-8.5).slice(0,3)}); // (the joists, open over the room: you can walk them)
+    for(const [a,b] of [[[-5,H+.1,-1.5],[-6.4,H-1.6,-.4]],[[-5,H+.1,3.8],[-7.6,H-2.4,4.6]],[[-4.2,H+.05,1.2],[-2.6,H+.9,.3]],[[-6.2,H-.2,5.8],[-6.6,H+1.4,6.6]]])this.beam(a,b,.16,'metal',home.tiles[0]); // (snapped joists and the covering's ribs)
+    for(const [x,z,w,d] of [[-3.6,1.2,1.6,1.1],[-2.4,3.4,1.1,.8],[-4.2,-.6,.9,1.3],[-1.5,1.6,.7,.6]])this.box(x,H+.08,z,w,.16,d,'stone',true,{hp:1,supports:[home.tiles[0]]}); // (the covering in pieces round where Vee lands)
+    // the room below, warm through the hole: the bench, its lamp, the jar; a shared glow so the hole's edges and the joists catch it
+    const bench=this.box(-6.5,.85,2,5,1.7,2,'metal');this.attached(bench,-6.5,1.75,2,5.3,.14,2.2,'cream');const bl=this.box(-6.5,3.1,2,.5,.08,.5,'amber',false,{supports:[bench]});
+    this.glowAt(-6.5,3.4,2,6,'#ff9a50',bl);this.pool(-6.5,.04,2,7,'#e3a46a',bench);this.box(-4.4,.4,4.4,1.2,.8,1.2,'copper');this.cyl(-4.4,1.05,4.4,.22,.5,'glass');
+    // a way back up: the stair from the room's floor through the torn corner (knocked in, you climb out; the story lane 2026-10-29)
+    this.stairs(-7,6.5,2,11,H);
+    // the shelving under the weak panel and its lamp: when the panel goes, the hole Clyde hangs in shows warm against the dark roof
+    const shelf=this.box(4,1.6,.2,4,3.2,.8,'metal');const sl=this.box(4,3.3,.5,1.2,.07,.3,'amber',false,{supports:[shelf]});this.glowAt(4,4.6,-.6,7.5,'#ffa860',sl);this.pool(4,.04,-.6,4,'#d99a62',shelf);
+    // on the home roof: the vent plant and its work lamp, the skylight lit from below
+    // parapets a metre high round the home roof's open sides (the story lane, 2026-10-29: the taken can't climb, so they walked off the edge and
+    // fought from the street): a player vaults them, an enemy's walk won't step them; the torn corner stays open, and the plank's landing (z 9 to 11)
+    const par=(x,z,w,d)=>this.box(x,H+.5,z,w,1,d,'stone',true,{hp:3,supports:home.walls.filter(n=>Math.abs(n.x-x)<w/2+1&&Math.abs(n.z-z)<d/2+1).slice(0,3)});
+    par(2,-1.85,14,.3);par(8.85,6,.3,16);par(0,13.85,18,.3);par(-8.85,7.5,.3,3);par(-8.85,12.5,.3,3);
+    const vent=this.box(5.5,H+.7,9,2.4,1.4,2.4,'metal',true,{supports:[home.tiles[0]]});const wl=this.box(5.5,H+1.55,7.7,.4,.12,.2,'amber',false,{supports:[vent]});this.glowAt(5.5,H+1.4,7.5,6,'#ff9f55',wl);
+    const sky=this.box(-1,H+.02,10,1.9,.05,1.9,'amber',false,{supports:[home.tiles[0]]});this.glowAt(-1,H+.4,10,4,'#ffa860',sky);
+    this.sign('VEE + CLYDE / REPAIRS',0,6.4,14.4,14,1.3,'#ffc779');
+    // Noor's depot, a step up across the gap: parapets on three sides, the landing pad ringed in red-amber, the mast's red light
+    const noor=this.block(0,-13.25,16,17.5,N,'stone',null,'rose');
+    for(const [x,z,w,d] of [[0,-21.85,16,.3],[-7.85,-13.25,.3,17.5],[7.85,-13.25,.3,17.5],[0,-4.65,16,.3]])this.box(x,N+.5,z,w,1,d,'stone',true,{hp:3,supports:[noor.tiles[0]]}); // (all four sides, the gap's edge too)
+    const pad=this.cyl(0,N+.06,-14,3.6,.12,'metal',true,{supports:[noor.tiles[0]]});for(let i=0;i<10;i++){const a=i*TAU/10,l=this.box(Math.cos(a)*3.4,N+.16,-14+Math.sin(a)*3.4,.26,.06,.26,i%2?'red':'amber',false,{supports:[pad]});if(!i)this.glowAt(0,N+.8,-14,5,'#ff6a4a',l);}
+    const mast=this.box(6,N+3,-20,.18,6,.18,'metal',true,{supports:[noor.tiles[0]]});this.attached(mast,6,N+6.1,-20,.3,.3,.3,'red');
+    for(const x of [-5,5])this.box(x,N+1.3,-4.65,.12,1.6,.12,'metal',true,{supports:[noor.tiles[0]]});this.sign('NOOR / SAME-NIGHT COURIER',0,N+1.75,-4.5,11,1,'#ff9a7a'); // (on posts over her parapet: seen over the home's)
+    // the ring of lower roofs: west and east of the two, and behind Noor's, where the swarm comes in and the taken stand
+    const west=this.block(-16,-5,8,50,5,'stone'),east=this.block(16,-5,8,50,6,'stone'),back=this.block(0,-31,24,10,6.5,'stone');
+    for(const [x,z,h,p] of [[-16,12,5,west],[-16,-22,5,west],[16,6,6,east],[16,-24,6,east],[-7,-31,6.5,back]]){const l=this.box(x,h+.5,z,.14,1,.14,'metal',true,{supports:[p.tiles[0]]});this.attached(l,x,h+1.05,z,.5,.07,.3,'amber');this.glowAt(x,h+1,z,5,'#ff9850',l);}
+    // the way up from the street: the fire escape onto the west roof, the stair to the home roof's height, the plank across
+    this.stairs(-21.2,0,2,12,5);this.stairs(-13.2,14,2,10,3,5);this.deck(-10.5,H,10,3,2,'metal');
+    // the street far below: its lamps, amber; the skyline and stars are build()'s
+    for(let z=-40;z<46;z+=17)for(const x of [-25,25])this.lamp(x,z,5.4,'amber');
+    if(DEV_HOST)Heart.place(G,40,-300,'roof',false); // (the plant on the skyline over Noor's roof, dark: no emblem by now)
+  },
+};
+
+// Chapter 3's roof (CS-029 with the story lane, CS-030; 2026-10-29): where the scene puts everyone, place-local metres with the height
+// they stand at, and the floor that gives way under Clyde. Roof.giveWay() breaks the panel (its whole node, through TownStructure, so a
+// co-op guest sees it go) and hands back the edge he hangs from: the hole's back edge, the roof's top, world metres.
+const Roof = {
+  panel: null,
+  at: { vee: [-3, 8, 2], clyde: [2, 8, 4], noor: [0, 9.5, -14], pair: [[-3, 13.5, -14], [3, 13.5, -14]], swarm: [0, 11, -30],
+    // the taken, on the lower roofs, spread so a wave never bunches (west 5 m, east 6 m, behind Noor's 6.5 m)
+    // the taken on the home roof itself, inside its parapet at the far edges and corners, as if they'd climbed over (the fight's own)
+    takenRoof: [[-8, 8, 13], [-3, 8, 13], [3, 8, 13], [8, 8, 13], [8, 8, 8.5], [8, 8, 3], [8, 8, -1], [-8, 8, 9], [0.5, 8, -1]],
+    taken: [[-16, 5, 14], [-16, 5, 6], [-16, 5, -2], [-16, 5, -10], [-16, 5, -18], [16, 6, 14], [16, 6, 6], [16, 6, -2], [16, 6, -10], [16, 6, -18], [-8, 6.5, -31], [-2.5, 6.5, -31], [2.5, 6.5, -31], [8, 6.5, -31]] },
+  edge: [[3, 8, 0], [5, 8, 0]],
+  // the two roofs' walkable tops, inside their parapets (world metres; y the surface): for keeping a stand-in or the hang on them
+  home: { x0: -8.7, x1: 8.7, z0: -1.7, z1: 13.7, y: 8 }, depot: { x0: -7.7, x1: 7.7, z0: -21.7, z1: -4.8, y: 9.5 },
+  rim: [],
+  // the host's call (a guest's townHit goes to the host, who breaks it for both); its rim's sides rise with the break on every peer
+  giveWay() { const n = this.panel; if (n && n.alive) { n.hold = false; TownStructure.apply([n.id], 99, n.x, n.y, n.z); n.hold = true; } return this.edge; },
+  // after the haul: the rim's back, along the edge he hung from, so no one is knocked in after (call it on every peer)
+  seal() { if (this.rim[2]) TownStructure.show(this.rim[2]); },
 };
 
 // ─── The night look (CS-029, the visual pass, 2026-10-28) ─────────────────────
@@ -536,7 +615,7 @@ const TownLook = {
     if (n.shape !== 'box' || n.rx || n.ry || n.rz) return 0;
     const x0 = n.x - n.w / 2, x1 = n.x + n.w / 2, z0 = n.z - n.d / 2, z1 = n.z + n.d / 2, y1 = n.y + n.h / 2; let h = 0;
     TownStructure.near(n.x, n.z, Math.max(n.w, n.d) / 2 + 1, (m) => {
-      if (m === n || m.shape !== 'box' || m.rx || m.ry || m.rz || Math.abs(m.y + m.h / 2 - y1) > .06) return;
+      if (m === n || !m.alive || m.shape !== 'box' || m.rx || m.ry || m.rz || Math.abs(m.y + m.h / 2 - y1) > .06) return;
       const a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2, inZ = c0 <= n.z && n.z <= c1, inX = a0 <= n.x && n.x <= a1;
       if (inZ && a1 >= x0 - .12 && a1 <= x0 + .05) h |= 1; if (inZ && a0 <= x1 + .12 && a0 >= x1 - .05) h |= 2;
       if (inX && c1 >= z0 - .12 && c1 <= z0 + .05) h |= 4; if (inX && c0 <= z1 + .12 && c0 >= z1 - .05) h |= 8;
