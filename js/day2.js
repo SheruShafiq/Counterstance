@@ -367,9 +367,9 @@ const Day2 = {
       const a = -0.35 + f.lT * 0.12, c = new V3(P.x, 1.5, P.z); shot(new V3(c.x + Math.sin(a) * 3.6, 1.3, c.z + Math.cos(a) * 3.6), c.clone().add(new V3(Math.sin(a + Math.PI) * 6, 0.1, Math.cos(a + Math.PI) * 6)), 1.2, -14); f.framed = true; // (slowly round the two of them, the square's faces behind)
       if (f.lT > 4.5 && !f.toRoofs && !Net.guest_) { f.toRoofs = true; this.send({ a: 'ph', ph: 'roofs' }); this.roofs(S); } }
     if (f.ph === 'roofs') { for (const w of f.crowd) { w.face(P.x, P.z, dt, 2); w.lookAt = new V3(P.x, P.y + 1.6, P.z); }
-      if (!f.fell && P.y > 3.5 && P.x > 9 && P.z < 64.5 && P.z > 54) this.collapse(S); }
-    this.slopeTick(S, dt);
-    if (f.fell && !f.landed && P.onGround && P.y < 1.4 && P.x < 7.6) { f.landed = true; f.ph = 'home'; Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'Keep going. Don\'t look back.' }]); } // (written)
+      if (!f.fell && P.y > 3.5 && P.x > 9.6 && P.x < 15.6 && P.z < 67.4 && P.z > 54) this.collapse(S); }
+    this.slopeTick(S, dt); this.mateSlide(S, dt);
+    if (f.fell && !f.landed && P.onGround && P.y < 1.4 && P.z < 56) { f.landed = true; f.ph = 'home'; Dialogue.aside([{ who: Player.hero === 'clyde' ? 'VEE' : 'CLYDE', text: 'Keep going. Don\'t look back.' }]); } // (written)
   },
   // the square's people looking back at 12:23 (HQ's gate: "a ring of pale eyes turned toward the two of them in the dark"): white and faint,
   // not the taken's blue (they aren't taken; it's a warning), only at this beat; off again as the two of them leave
@@ -387,30 +387,40 @@ const Day2 = {
   roofs(S) { const f = S.f; f.ph = 'roofs'; for (const w of f.crowd) if (w.turned) this.paleEyes(w, false); if (f.framed) { f.framed = false; Cam.cine = null; } Dialogue.aside([{ who: 'CLYDE', text: 'Up. The roofs. Now.' }], {}, true); }, // (written: off the street, fast)
   // the old roof gives way under you (the town's own: its panels hit hard, they fall), the slide given there (the story's: Unlocks.grant)
   collapse(S) {
-    const f = S.f, P = Player; f.fell = true; f.cT = 0; this.slope(S);
-    { const sp = Math.max(6, Math.hypot(P.vx, P.vz)); P.vx = -0.8 * sp; P.vz = -0.6 * sp; P.yaw = Math.atan2(P.vx, P.vz); } this.send({ a: 'roof' }); Cam.addTrauma && Cam.addTrauma(0.35); if (typeof Sound !== 'undefined') Sound.say('collapse', { pan: 0 }); // (the deck tips toward the street and throws you that way: down the slope, toward the stall)
+    const f = S.f; f.fell = true; f.cT = 0; this.slope(S); this.send({ a: 'roof' }); Cam.addTrauma && Cam.addTrauma(0.35); if (typeof Sound !== 'undefined') Sound.say('collapse', { pan: 0 });
     if (Net.guest_) this.send({ a: 'slide' }); else Unlocks.grant('slide');
     Dialogue.asides.length = 0; Dialogue.aside([{ who: 'IMPLANT', text: `SLIDE · ${this.key('slide')} · AS YOU LAND` }], {}, true); // (the box as the slope opens, nothing before it: HQ's gate)
   },
-  // the old terrace gives way (HQ's gate: "the terrace deck breaks under you into a slope, you slide down it as it falls apart, debris overhead,
-  // and land on the next roof"): its street-side supports go, the deck's middle breaks out (the town's own structure, sent to the other) and
-  // what's left of it hangs as a slope tipped toward the street (World.ramp: slopes feed a slide, movement.js), down onto a noodle stall's
-  // roof. Lit by the world's rule, only what's there: a lamp string over the slope, the stall's sign, its vent glowing on the roof
+  // the old terrace gives way (HQ's gates: "the terrace deck breaks under you into a slope, you slide down it as it falls apart, debris overhead,
+  // and land on the next roof"; then "turn the stage, not the camera": the run up the stairs and along the deck points at it, so the deck
+  // tips forward along that line and the camera behind you looks down the slope). Its far end breaks out (the town's own structure, sent to
+  // the other) and what's left hangs from its near supports as a slope (World.ramp: slopes feed a slide, movement.js) down onto a noodle
+  // stall's roof under the bridge, the street beyond. Lit only by what's there: a lamp string over it, and the stall's own lamp low on its
+  // roof's edge throwing light up the slope (a lit plane with you on it, the debris falling through it), its sign, its vent
   slope(S) {
-    const f = S.f; if (f.ramp) return; const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color');
-    TownStructure.line(12.2, 63.6, 12.2, 54.2, 4.1, 2.8, 8);
-    const G = add(new THREE.Group()); f.ramp = World.ramp(G, { x: 12, z: 58.8, w: 9, d: 10.4, lo: 1.2, hi: 3.6, up: '+x', base: 0.4 }); G.children[0].material.dispose(); G.children[0].material = lam('#3c3f48');
-    for (let i = 0; i < 5; i++) { const z = 54.4 + i * 2.15, k = new THREE.Mesh(new THREE.BoxGeometry(9.2, 0.05, 0.08), lam('#23252b')); k.position.set(12, 2.42, z); k.rotation.z = Math.atan2(2.4, 9); G.add(k); } // (the deck's panel seams, so the slope reads as the deck, tipped)
-    f.stall = World.box({ x0: 1.2, x1: 7.5, z0: 54.2, z1: 61.4, y0: 0, y1: 1.2 }); World.index(); { const b = add(new THREE.Mesh(new THREE.BoxGeometry(6.3, 1.2, 7.2), lam('#2a2b31'))); b.position.set(4.35, 0.6, 57.8); const t = add(new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.08, 7.4), lam('#4a4c54'))); t.position.set(4.35, 1.2, 57.8); }
-    const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; add(M.root); Place.string(M, 7.2, 16.8, 64.2, 6.2, 0.9, 5); Place.string(M, 1.2, 9.5, 53.6, 4.0, 0.5, 3, '#ff9a4a');
-    const M2 = { O: new V3(0, 1.21, 0), root: new THREE.Group() }; add(M2.root); Place.pool(M2, 3.4, 57, 2.4, '#ff9a4a', 0.55);
-    const vent = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.9), new THREE.MeshBasicMaterial({ color: '#ff8a3a' }))); vent.position.set(3.4, 1.27, 57); const vg = add(glowSprite('#ff9a4a', 1.6, 0.8)); vg.position.set(3.4, 1.6, 57);
+    const f = S.f; if (f.ramp) return; const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color'), z0 = 56.2, z1 = 67.2, lo = 1.25, hi = 3.6;
+    TownStructure.line(12.6, 67.6, 12.6, 53.4, 4.1, 2.7, 8);
+    const G = add(new THREE.Group()); f.ramp = World.ramp(G, { x: 12.6, z: (z0 + z1) / 2, w: 5.8, d: z1 - z0, lo, hi, up: '+z', base: 0.4 }); G.children[0].material.dispose(); G.children[0].material = lam('#4a4d57');
+    const ang = Math.atan2(hi - lo, z1 - z0); for (let i = 0; i < 4; i++) { const x = 10.2 + i * 1.6, k = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.05, z1 - z0 + 0.2), lam('#23252b')); k.position.set(x, (lo + hi) / 2 + 0.02, (z0 + z1) / 2); k.rotation.x = -ang; G.add(k); } // (the deck's panel seams, running down the slope, so it reads as the deck, tipped)
+    f.stall = World.box({ x0: 9.7, x1: 15.5, z0: 50.4, z1: z0, y0: 0, y1: lo }); World.index(); { const b = add(new THREE.Mesh(new THREE.BoxGeometry(5.8, lo, z0 - 50.4), lam('#2a2b31'))); b.position.set(12.6, lo / 2, (z0 + 50.4) / 2); const t = add(new THREE.Mesh(new THREE.BoxGeometry(6, 0.08, z0 - 50.2), lam('#4a4c54'))); t.position.set(12.6, lo, (z0 + 50.4) / 2); }
+    const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; add(M.root); Place.string(M, 9.6, 15.8, 61.5, 6.6, 0.7, 4); Place.string(M, 9.6, 15.8, 57.5, 6.0, 0.6, 3, '#ff9a4a');
+    const M2 = { O: new V3(0, lo + 0.01, 0), root: new THREE.Group() }; add(M2.root); Place.pool(M2, 12.6, 53.2, 2.6, '#ff9a4a', 0.5);
+    const vent = add(new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.9), new THREE.MeshBasicMaterial({ color: '#ff8a3a' }))); vent.position.set(11.2, lo + 0.07, 52.4); const vg = add(glowSprite('#ff9a4a', 1.6, 0.8)); vg.position.set(11.2, lo + 0.4, 52.4);
+    // the stall's lamp, low on its roof's edge at the slope's foot, aimed up the slope: a bulb, its glow, and its light laid on the deck (brightest at the foot)
+    const bulb = add(glowSprite('#ffe0a8', 1.4, 1)); bulb.position.set(12.6, lo + 0.35, z0 - 0.2); const hal = add(glowSprite('#ffc070', 4.2, 0.45)); hal.position.set(12.6, lo + 0.5, z0 - 0.1);
+    { const lc = document.createElement('canvas'); lc.width = 64; lc.height = 128; const g = lc.getContext('2d'), gr = g.createLinearGradient(0, 128, 0, 0); gr.addColorStop(0, 'rgba(255,200,130,0.95)'); gr.addColorStop(0.45, 'rgba(255,180,110,0.35)'); gr.addColorStop(1, 'rgba(255,170,100,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 128);
+      const fan = add(new THREE.Mesh(new THREE.PlaneGeometry(5.6, Math.hypot(hi - lo, z1 - z0)), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(lc), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); fan.rotation.x = -Math.PI / 2 - ang; fan.position.set(12.6, (lo + hi) / 2 + 0.04, (z0 + z1) / 2); } // (its light up the tipped deck, fading toward the break)
     const sc = document.createElement('canvas'); sc.width = 256; sc.height = 64; { const g = sc.getContext('2d'); g.fillStyle = '#100c08'; g.fillRect(0, 0, 256, 64); g.font = '700 38px "Chivo Mono", monospace'; g.textAlign = 'center'; g.shadowColor = '#ffb050'; g.shadowBlur = 14; g.fillStyle = '#ffd08a'; g.fillText('NOODLES · 24H', 128, 46); }
-    const sign = add(new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) }))); sign.position.set(4.35, 1.75, 61.45); const sg = add(glowSprite('#ffb050', 3.6, 0.5)); sg.position.set(4.35, 1.75, 61.6);
-    { const n = new V3(-2.4 / 9, 1, 0).normalize(), sm = glowSprite('#ffcf86', 1, 0.5).material, pl = add(new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.MeshBasicMaterial({ map: sm.map, color: sm.color, opacity: 0.45, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }))); pl.quaternion.setFromUnitVectors(new V3(0, 0, 1), n); pl.position.set(12.5, World.rampY(f.ramp, 12.5, 61) + 0.03, 61); } // (the string's light on the tipped deck)
+    const sign = add(new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) }))); sign.position.set(12.6, lo + 1.1, 50.35); sign.rotation.y = Math.PI; const sg = add(glowSprite('#ffb050', 3.6, 0.5)); sg.position.set(12.6, lo + 1.1, 50.1); // (over its counter on the street side, under the bridge: seen as you come off the roof)
+  },
+  // solo, the other goes down the slope with you, beside you and sliding (never left behind you, between the camera and you), till you're down
+  mateSlide(S, dt) {
+    const f = S.f, k = S.mate, P = Player; if (!k || !f.fell) return; const on = !f.landed || (f.mT = (f.mT || 0) + dt) < 0.6; f.mateBusy = on;
+    if (!on) { if (k.act && k.act.slide) k.act = null; return; } if (!k.act || !k.act.slide) { const a = (e, out) => { copyPose(A.SLIDE, out); }; a.slide = true; k.act = a; }
+    const side = P.x < 12.6 ? 1 : -1, x = P.x + side * 1.5, z = P.z + 0.5; k.x += (x - k.x) * Math.min(1, dt * 10); k.z += (z - k.z) * Math.min(1, dt * 10); k.y = World.groundAt(k.x, k.z, P.y + 1.2); k.yaw = P.yaw;
   },
   // the deck behind keeps coming down after you (debris overhead), then the rest of the terrace where you broke it
-  slopeTick(S, dt) { const f = S.f; if (f.cT === undefined) return; const t0 = f.cT; f.cT += dt; if (Net.guest_) return; if (t0 < 0.45 && f.cT >= 0.45) TownStructure.hit(12.5, 4.1, 66, 2.4, 6); if (t0 < 0.9 && f.cT >= 0.9) TownStructure.hit(15.2, 4.1, 57.5, 2.0, 5); },
+  slopeTick(S, dt) { const f = S.f; if (f.cT === undefined) return; const t0 = f.cT; f.cT += dt; if (Net.guest_) return; if (t0 < 0.45 && f.cT >= 0.45) TownStructure.hit(12.6, 4.1, 69.4, 2.2, 6); },
   key(a) { return Club.key(a); },
   // ── the day's exits: each beat's place opens on the next once its scene is done (campaign.js's chain is the night's; Day 2's runs here) ──
   exit() {

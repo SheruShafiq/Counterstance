@@ -227,7 +227,7 @@ try {
   for (let g = 0; g < 20 && (await H.page.evaluate(() => Day2.scene.f.cur && Day2.scene.f.cur.ph)) === 'after'; g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
   await step(4, 0.25); const wlook = [await H.page.evaluate(() => Day2.scene.f.ph), await G.page.evaluate(() => Day2.scene.f.ph)];
   for (let g = 0; g < 30 && (await G.page.evaluate(() => Day2.scene.f.ph)) !== 'roofs'; g++) await step(2, 0.25);
-  await G.page.evaluate(() => { Player.x = 12.5; Player.z = 62; Player.y = 4.4; Player.vy = 0; }); await step(14, 0.25);
+  await G.page.evaluate(() => { Player.x = 13.6; Player.z = 64; Player.y = 4.4; Player.vy = 0; }); await step(14, 0.25);
   const wslide = [await H.page.evaluate(() => Unlocks.has('slide')), await G.page.evaluate(() => [Unlocks.has('slide'), Day2.scene.f.fell])];
   assert(win.every((x) => x[0] === 'approach' && x[1] === 'walk') && gdown === 'down' && wtalk === "What's wrong with me? I don't know him." && wjob[0] && /SESSION/.test(wjob[1] || '') && wlook.every((x) => ['look', 'roofs'].includes(x)) && wslide[0] && wslide[1][0] && wslide[1][1], `the walk home together (${JSON.stringify(win)}): the man down on the guest's (${gdown}), his talk on hers (${wtalk}), the lead by her hold (${JSON.stringify(wjob)}), the look on both (${wlook}), the roof under her and the slide on both (${JSON.stringify(wslide)})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
