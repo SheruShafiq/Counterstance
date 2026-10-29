@@ -201,6 +201,14 @@ for (let round = 0; round < 5; round++) {
     }
     console.log('pushed');
   }
+  // what a copy committed reaches the file on disk too (2026-10-29: four of the lore lane's landings from copies never did, so the disk
+  // kept the CDN, the old names and the dead mend code for hours, one plain landing away from undoing them on main): its lines merged in
+  // three ways, nobody's work in progress touched; lines that collide with someone's there are left for you to add by hand
+  for (const [f] of blobs) { const p = path.join(ROOT, f); if (!fs.existsSync(p) || git(['check-attr', 'filter', '--', f]).endsWith(': lfs')) continue;
+    const t = fs.mkdtempSync(path.join(tmp, 'disk-')), b = path.join(t, 'base'), n = path.join(t, 'theirs'); fs.writeFileSync(b, blobAt(head, f)); fs.writeFileSync(n, blobAt(sha, f));
+    const r = spawnSync('git', ['merge-file', '-p', p, b, n], { cwd: ROOT, maxBuffer: 64 << 20 });
+    if (r.status !== 0) { console.log(`${f}: your lines are on main, but they collide with the file on disk: add them there by hand`); continue; }
+    if (!r.stdout.equals(fs.readFileSync(p))) { fs.writeFileSync(p, r.stdout); console.log(`${f}: your lines written into the file on disk too`); } }
   fs.rmSync(tmp, { recursive: true, force: true });
   process.exit(0);
 }
