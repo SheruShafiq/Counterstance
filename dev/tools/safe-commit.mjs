@@ -68,7 +68,7 @@ const KEYS = { 'docs/FEEDBACK.md': (t) => t.match(/^\| FB-\d+ \|/gm) || [],
 // four performance cores and 16 GB, the load passed 30, the co-op scripts timed out and nothing landed for an hour). The slot is a
 // directory made atomically with its owner's pid in it; a dead owner's slot is taken over; the waiters queue first come, first served.
 const SLOT = path.join(os.tmpdir(), 'counterstance-check-slot'), SLOT_PID = path.join(SLOT, 'pid');
-function takeSlot() {
+async function takeSlot() {
   // first come, first served (2026-10-29: the slot alone was a race, and its hour's give-up threw away landings that waited behind five
   // others): each waiter leaves a ticket named by its start time and pid; only the oldest live ticket may take the slot
   const Q = path.join(os.tmpdir(), 'counterstance-check-queue'); fs.mkdirSync(Q, { recursive: true });
@@ -85,7 +85,7 @@ function takeSlot() {
     }
     if (ahead !== told) { told = ahead; console.log(`waiting for the check slot: ${ahead > 0 ? ahead + ' landing(s) ahead in the queue' : "the running check's to finish"}`); }
     if (Date.now() - t0 > 6 * 3600e3) { console.error('waited six hours for the check slot: nothing committed'); process.exit(1); }
-    spawnSync('sleep', ['5']);
+    await new Promise((r) => setTimeout(r, 5000)); // (a timer, not a blocking sleep: a waiting landing must hear its stop; the blocking sleep never let the event loop run, so the stop's handler never ran and a landing its lane had stopped stayed queued for its turn, 2026-10-29)
   }
 }
 function freeSlot() { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } }
@@ -101,7 +101,7 @@ for (const [f, src] of blobs) {
   if (at && mt < at) { console.error(`${f}=${src} is older than ${git(['log', '-1', '--format=%h', '--', f])}, which changed ${f} after your copy was written: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
 }
 if (flag('--check')) {
-  takeSlot(); resync(); const head1 = git(['rev-parse', 'HEAD']);
+  await takeSlot(); resync(); const head1 = git(['rev-parse', 'HEAD']);
   if (head1 !== base0) { const moved = new Set(git(['diff', '--name-only', base0, head1]).split('\n').filter(Boolean));
     for (const [f, src] of blobs) { if (!moved.has(f)) continue;
       const t = fs.mkdtempSync(path.join(tmp, 'wait-')), b = path.join(t, 'base'), n = path.join(t, 'theirs'); fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f));
