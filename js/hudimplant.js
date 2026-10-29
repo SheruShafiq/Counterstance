@@ -298,8 +298,10 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   // the wave banner: two rules shoot out, the words land split and settle
   iBanner(ctx, b, W, H, s) {
     const pal = this.pal(), a = b.hold ? Math.min(1, b.t * 2) : Math.min(1, b.t * 3, (2.4 - b.t) * 2), y = H * 0.33; ctx.save(); ctx.globalAlpha = a; ctx.textBaseline = 'middle';
-    const rw = Math.min(W * 0.32, 340 * s) * Ease.outCubic(clamp01(b.t / 0.35)); ctx.fillStyle = pal.main; ctx.fillRect(W / 2 - rw - 70 * s, y, rw, 2 * s); ctx.fillRect(W / 2 + 70 * s, y, rw, 2 * s);
-    this.iText(ctx, (b.over || `WAVE ${String(b.n).padStart(2, '0')}`).toUpperCase(), W / 2, y - 34 * s, `700 ${13 * s}px ${RJ}`, pal.main, 'center', W);
+    // the rules stop a letter short of the title (HQ, 2026-10-29: through a long name, "HOME & THE GARAGE", they read as a strikethrough); the kicker sized and lit to read at a glance
+    ctx.font = `700 ${50 * s}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${6 * s}px`; const gap = Math.max(70 * s, ctx.measureText(String(b.text).toUpperCase()).width / 2 + 30 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
+    const rw = Math.min(W * 0.32, 340 * s, Math.max(0, W / 2 - gap - 12 * s)) * Ease.outCubic(clamp01(b.t / 0.35)); ctx.fillStyle = pal.main; ctx.fillRect(W / 2 - rw - gap, y, rw, 2 * s); ctx.fillRect(W / 2 + gap, y, rw, 2 * s);
+    if ('letterSpacing' in ctx) ctx.letterSpacing = `${3 * s}px`; this.iText(ctx, (b.over || `WAVE ${String(b.n).padStart(2, '0')}`).toUpperCase(), W / 2, y - 40 * s, `700 ${18 * s}px ${RJ}`, '#ffd2c4', 'center', W); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px';
     const split = Math.max(0, 1 - b.t / 0.4) * 14 * s; ctx.font = `700 ${50 * s}px ${RJ}`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${6 * s}px`; ctx.textAlign = 'center';
     if (split > 0.5) { ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = 'rgba(255,40,72,0.6)'; ctx.fillText(String(b.text).toUpperCase(), W / 2 - split, y + 6 * s); ctx.fillStyle = 'rgba(40,216,255,0.55)'; ctx.fillText(String(b.text).toUpperCase(), W / 2 + split, y + 6 * s); ctx.globalCompositeOperation = 'source-over'; }
     ctx.fillStyle = pal.text; ctx.fillText(String(b.text).toUpperCase(), W / 2, y + 6 * s); if ('letterSpacing' in ctx) ctx.letterSpacing = '0px'; ctx.restore();

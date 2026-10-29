@@ -201,6 +201,8 @@ const TownArt = {
     // (forceSinglePass, CS-139, 2026-10-12: a flat sign's two sides never overlap, and three.js's two-pass transparent DoubleSide rebuilt
     // these materials' program lookup twice a frame, 16 signs ~0.6 ms of the town's CPU)
     const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true}),'color');this.mats.push(mat);
+    // a hung sign reads right from both sides (HQ, 2026-10-29: VEE + CLYDE / REPAIRS read mirrored from the loft): the back face samples its texture flipped
+    mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, gl_FrontFacing ? vMapUv : vec2( 1.0 - vMapUv.x, vMapUv.y ) )'));};
     const key='sign'+this.textures.length;this.palette[key]=mat;this.colors[key]=color;
     const supports=parent?[parent]:[this.box(x-w*.45,y/2,z+.15,.12,y,.12,'metal'),this.box(x+w*.45,y/2,z+.15,.12,y,.12,'metal')];
     const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});
