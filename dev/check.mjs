@@ -265,9 +265,10 @@ else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for 
   const tc = Date.now();
   try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 * SLACK }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
+    // (a run whose steps all passed but whose pages threw says its first error, not just "ok": 2026-10-29, the story's day2-coop read "failed: ok")
     const steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length, bad = Object.entries(j).filter(([k, v]) => v === false).map(([k]) => k), errs = (j.errors || []).flat();
     const ok = (j.ok === true || (j.ok === undefined && steps > 0)) && !bad.length && !errs.length;
-    say(ok, 'coop ' + f.replace('-coop.mjs', ''), ok ? `${steps} steps passed over a real link` : `failed: ${bad.join(', ') || errs[0] || 'see node dev/' + f}`, Date.now() - tc); }
+    say(ok, 'coop ' + f.replace('-coop.mjs', ''), ok ? `${steps} steps passed over a real link` : `failed: ${[...bad.filter((k) => k !== 'ok'), errs[0] && String(errs[0]).split('\n')[0].slice(0, 180)].filter(Boolean).join(' · ') || 'see node dev/' + f}`, Date.now() - tc); }
   catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), Date.now() - tc); }
 }
 
