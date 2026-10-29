@@ -36,7 +36,7 @@ const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cs-commit-')), idx = path.joi
 process.on('exit', () => { try { fs.rmSync(tmp, { recursive: true, force: true }); } catch (e) { /* gone already */ } });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => process.exit(130));
 // (core.quotepath=off: names as they are; quoted, a non-ASCII path like "God of War\uFF1A ..." read as NOT YOURS and the push was skipped, 552ea45)
-const git = (args, env = {}) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: ROOT, env: { ...process.env, ...env } }).toString().trim();
+const git = (args, env = {}) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: ROOT, env: { ...process.env, ...env }, maxBuffer: 64 << 20 }).toString().trim(); // (64 MB: the ledger passes Node's 1 MB default within weeks)
 const G = (args) => git(args, { GIT_INDEX_FILE: idx });
 const mine = (f) => files.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/')); // (a named folder names what is under it: 2026-10-15, `... dev/refs/eye` committed the folder, called its files NOT YOURS and skipped the push)
 const named = (f) => mine(f) || f === 'dist/counterstance.html' || f === 'js/news.js';
@@ -114,6 +114,19 @@ for (let round = 0; round < 5; round++) {
   const now = git(['rev-parse', 'HEAD']);
   if (now !== head) {
     const theirs = git(['diff', '--name-only', head, now]).split('\n').filter(Boolean), clash = theirs.filter(mine);
+    // a clash only in docs is merged line by line (2026-10-29: with the check queued, a landing waited minutes for its turn and was then
+    // thrown away because another session had added a TO TEST section meanwhile); the merged doc goes back into your copy (or the disk
+    // file you named), and the next round builds from it. Code clashes, or a doc whose lines collide, still stop here.
+    const docs = clash.filter((f) => /\.md$/.test(f)), merged = [];
+    if (docs.length === clash.length) for (const f of docs) {
+      const blob = blobs.find((b) => b[0] === f), src = blob ? path.resolve(blob[1]) : path.join(ROOT, f), t = fs.mkdtempSync(path.join(tmp, 'merge-'));
+      const [b, o2, n2] = ['base', 'ours', 'theirs'].map((k) => path.join(t, k));
+      fs.writeFileSync(b, git(['show', `${head}:${f}`]) + '\n'); fs.copyFileSync(src, o2); fs.writeFileSync(n2, git(['show', `${now}:${f}`]) + '\n');
+      const r = spawnSync('git', ['merge-file', '-p', o2, b, n2], { cwd: ROOT, maxBuffer: 64 << 20 });
+      if (r.status !== 0) { merged.length = 0; break; }
+      fs.writeFileSync(src, r.stdout); merged.push(f);
+    }
+    if (merged.length && merged.length === clash.length) { console.log(`another session committed ${merged.join(', ')} meanwhile: their lines merged into yours, again from the new HEAD`); continue; }
     if (clash.length) { console.error(`another session committed ${clash.join(', ')} since this started (${head.slice(0, 7)} → ${now.slice(0, 7)}): merge their change into yours first; nothing committed`); process.exit(1); }
     console.log(`HEAD moved (${head.slice(0, 7)} → ${now.slice(0, 7)}: ${theirs.join(', ')}), none of them yours: again from the new HEAD`); continue;
   }
