@@ -130,10 +130,10 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
     else for (const e of Enemies.list) if (e.alive) dot(e.x, e.z, e.state === 'attack' ? '#ffffff' : '#ff4f5e', (e.elite ? 3.6 : 2.6) * s * (e.scale || 1), e.boss || (Arcade.boss === e));
     if (typeof Partner !== 'undefined' && Partner.here) dot(Partner.x, Partner.z, '#ff8fb0', 3 * s, true);
     ctx.globalAlpha = boot; ctx.fillStyle = pal.text; ctx.beginPath(); ctx.moveTo(cx, cy - 5 * s); ctx.lineTo(cx + 3.5 * s, cy + 4 * s); ctx.lineTo(cx - 3.5 * s, cy + 4 * s); ctx.closePath(); ctx.fill(); // you
-    const story = Game.mode === 'story', pg = Game.mode === 'playground', camp = Game.mode === 'campaign', f = story && Level.fight, tx = cx - r - 14 * s;
-    const left = camp ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : story || pg ? (f ? f.queue.length + Enemies.list.length : 0) : Game.remaining();
+    const pg = Game.mode === 'playground', camp = Game.mode === 'campaign', tx = cx - r - 14 * s;
+    const left = camp ? Campaign.queue.length + Enemies.list.filter((e) => e.alive).length : pg ? 0 : Game.remaining();
     ctx.textBaseline = 'alphabetic';
-    if (camp || pg || story) { this.iText(ctx, camp ? 'CHAPTER' : pg ? 'PLAYGROUND' : 'NIGHT ONE', tx, cy - 22 * s, `600 ${10.5 * s}px ${RJ}`, pal.main, 'right', W); this.iText(ctx, String(camp ? Campaign.def.name : pg ? PLAYGROUND.stations[Game.pgStation].name : f ? NIGHT_ONE.rooms[f.i].name : NIGHT_ONE.title).toUpperCase(), tx, cy - 4 * s, `700 ${17 * s}px ${RJ}`, pal.text, 'right', W); }
+    if (camp || pg) { this.iText(ctx, camp ? 'CHAPTER' : 'PLAYGROUND', tx, cy - 22 * s, `600 ${10.5 * s}px ${RJ}`, pal.main, 'right', W); this.iText(ctx, String(camp ? Campaign.def.name : PLAYGROUND.stations[Game.pgStation].name).toUpperCase(), tx, cy - 4 * s, `700 ${17 * s}px ${RJ}`, pal.text, 'right', W); }
     else { const wv = this.num('iwave', Game.wave, dt, 20); this.iText(ctx, 'WAVE', tx, cy - 30 * s, `600 ${10.5 * s}px ${RJ}`, pal.main, 'right', W); ctx.save(); ctx.translate(tx, cy - 2 * s); ctx.scale(1 + wv.k * 0.35, 1 + wv.k * 0.35); this.iText(ctx, wv.str.padStart(2, '0'), 0, 0, `700 ${30 * s}px ${RJ}`, pal.text, 'right', W); ctx.restore(); }
     if (left > 0) { const lv = this.num('ileft', left, dt, 20); this.iText(ctx, `${lv.str} HOSTILE${left > 1 ? 'S' : ''}`, tx, cy + 16 * s, `600 ${12 * s}px ${RJ}`, lv.dir < 0 && lv.k > 0 ? mixHex(pal.text, pal.main, lv.k) : 'rgba(246,236,232,0.7)', 'right', W); }
     if (Game.mode === 'arcade') { const m = Arcade.mult(); this.iText(ctx, Math.round(Arcade.shown).toLocaleString('en-US'), W - 34 * s, cy + r + 30 * s, `700 ${22 * s}px ${RJ}`, pal.text, 'right', W); this.iText(ctx, `SCORE ×${m.toFixed(2)}${Net.connected ? ' · TOGETHER' : ''}   BEST ${Arcade.best.toLocaleString('en-US')}`, W - 34 * s, cy + r + 46 * s, `600 ${10.5 * s}px ${RJ}`, m > 1.4 ? '#ffcf5a' : 'rgba(246,236,232,0.6)', 'right', W); }
@@ -174,7 +174,7 @@ Object.defineProperties(HUD, Object.getOwnPropertyDescriptors({
   },
   // the ready ability over Weight: its mark, its name, its cost as cells (lit as far as your Weight covers it), tap and hold
   iAbility(ctx, W, H, s, dt, boot, x, y) { // (not on a phone: the Ability button shows its Weight)
-    if (Game.mode === 'story' && !Settings.get('hints') || Abilities.open || (typeof Touch !== 'undefined' && Touch.on)) return; const ab = Abilities.ab, ok = Abilities.usable(ab), pal = this.pal(), cost = ab.cost, d = Combat.debt;
+    if (Abilities.open || (typeof Touch !== 'undefined' && Touch.on)) return; const ab = Abilities.ab, ok = Abilities.usable(ab), pal = this.pal(), cost = ab.cost, d = Combat.debt;
     ctx.save(); ctx.globalAlpha = boot * (ok ? 1 : 0.5); const bx = x, by = y - 22 * s, sz = 24 * s;
     ctx.fillStyle = 'rgba(2,2,5,0.5)'; this.iPara(ctx, bx, by, sz, sz, 5 * s); ctx.fill(); ctx.strokeStyle = ab.color; ctx.lineWidth = Math.max(1, 1.2 * s); ctx.stroke();
     ctx.textBaseline = 'middle'; this.iText(ctx, this.glyph(ab), bx + sz / 2 + 2.5 * s, by + sz / 2 + 1 * s, `700 ${12 * s}px ${MONO}`, ab.color, 'center', W);
