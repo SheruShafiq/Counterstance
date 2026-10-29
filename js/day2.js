@@ -473,7 +473,7 @@ const Day2 = {
   },
   walk(S, dt) {
     const f = S.f, P = Player; f.T += dt; const A = f.A, B = f.B;
-    if (f.ph === 'fight' && !f.seen) { if (Math.hypot(P.x - f.sq.x, P.z - f.sq.z) < 14) f.seen = true; else if (f.T > 5) f.T -= 4.833; } // (they trade jabs until you're close enough to see it: the drop is yours to watch)
+    if (f.ph === 'fight' && !f.seen) { const d = Math.hypot(P.x - f.sq.x, P.z - f.sq.z), fx = Cam.look.x - Cam.pos.x, fz = Cam.look.z - Cam.pos.z, fl = Math.hypot(fx, fz) || 1; if (d < 14 || (d < 30 && ((f.sq.x - Cam.pos.x) * fx + (f.sq.z - Cam.pos.z) * fz) / fl > Math.hypot(f.sq.x - Cam.pos.x, f.sq.z - Cam.pos.z) * 0.64)) f.seen = true; else if (f.T > 5) f.T -= 4.833; } // (they trade jabs until it's in front of you from the square's edge, 30 m, or you're at it: the drop is yours to watch, and nobody waits on it, the playthrough's #14)
     if (f.ph === 'fight') { A.face(B.x, B.z, dt, 4); B.face(A.x, A.z, dt, 4); if (f.T > 6.2 && !f.dropped) { f.dropped = true; f.holdT = 0; f.holdAt = Time.real; Cam.addTrauma && Cam.addTrauma(0.12); FX.dust(A.x, 0.3, A.z, 6, { speed: 1.5, color: '#8a8070' }); if (typeof Sound !== 'undefined') Sound.say('enemyHit', { pan: panOf(A.x, A.z) }); }
       this.dropHold(S, dt);
       if (f.T > 7.0 && !Net.guest_) { f.ph = 'drift'; this.send({ a: 'ph', ph: 'drift' }); Dialogue.aside([{ who: 'VEE', text: 'Look at his eyes.' }, { who: 'CLYDE', text: 'I see them.' }]); } return; }
