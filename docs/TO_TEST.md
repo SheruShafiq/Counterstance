@@ -38,11 +38,13 @@ reverse-grip drill pose for the pass (today's spin cut is its body).
 
 Localhost, the story from the club on (or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`).
 The approved fight score now plays in the campaign's fights, not only the Playground: after 00:17 the club's horror hands over to it when
-the separation's fights begin, it comes in by its pickup whenever enemies come near, and when a fight ends it closes on the tail or the
-last kill's chord and leaves; the place's sound (the crowd, the storm, a room) comes back between fights. Does it feel right between the
-club's song and the fights, and is a chord at the end of each tutorial step too much? **Checked by script:** dev/scenarios/story-music.js
-(the club from its door to the breakout; its sheet dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). **Not by anyone:**
-how it sounds; the ambience's duck waits on audio.js (asked).
+the separation's fights begin, it comes in by its pickup whenever enemies come near, and the place's sound (the crowd, the storm, a room)
+comes back between fights. The tutorial's steps and the floor after them are one fight: between steps the band drops to its bed and the
+next step lifts it; the chord (E minor on a gong) closes only the floor's last kill and the police wave's (HQ's call, FB-1110: a chord on
+every step was too much). Do the steps feel like one fight, and do the two chords land? **Checked by script:** dev/scenarios/story-music.js
+(the club from its door to the breakout: two chords, the bed between the steps; its sheet
+dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). **Not by anyone:** how it sounds; co-op (the guest's music doesn't see the
+host's tutorial flag yet).
 
 ## The arcade for three, up to six (2026-10-29; CS-227)
 

@@ -273,6 +273,7 @@ const Club = {
       const step = T[st.i]; st.list = step.e.map((type, j) => { const e = Enemies.spawn(type, sd * (18 + (j ? 2.5 : 0) * (j % 2 ? 1 : -1)), step.far ? -1.5 : 0.5 - j * 0.8, { spawn: 'walk', leash: World.area, simple: true }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); return e; }).filter(Boolean);
     }
     if (all && !A.done) { A.done = true; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', rp: 'find' }); this.find(S); this.hold2(); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } // (both halves clear: beat 5, the reunion, its own checkpoint)
+    Campaign.moreWaves = !A.done; // (the music's chain, js/fightmusic.js: the tutorial's steps and the floor after them are one fight; its chord on the floor's last kill)
   },
   // ── beat 5, the reunion (Storyboard: "When they find each other again mid-fight, the reunion ("are you okay?") is where healing and reviving
   // each other are taught"; HQ, 2026-10-26: heal taught, then revive on a downed partner). The crowd gone, the halves open: a fight on the

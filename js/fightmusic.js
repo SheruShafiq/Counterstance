@@ -26,7 +26,11 @@
 //    story    the campaign's fights (HQ, 2026-10-29, after the playthrough: "after the montage the campaign's fights have no music"): every
 //             fight its scene doesn't score (the club's dance to 00:17 is js/clubmusic.js's; Hal's dread is the story's cue) gets the score:
 //             in by the pickup when an enemy comes within 30 m, out by the tail or the last kill's chord, and then gone, not the bed: the
-//             place's ambience takes over again (ducked under the band while it plays: Sound.Ambience.under, audio.js)
+//             place's ambience takes over again (ducked under the band while it plays: Sound.Ambience.under, audio.js). A chain of waves
+//             (HQ, 2026-10-29, FB-1110: "the chord ends a fight; a step is only a pause in one"): while Campaign.more() says another wave is
+//             coming, a wave's last kill drops the band to the bed on the next bar line and holds it (the next wave lifts it); the chord,
+//             the band gone and the ambience back only on the chain's last kill. Campaign.more() is defined here: campaign.js's queue, or a
+//             scene's own Campaign.moreWaves (the club's tutorials feed it)
 // The Playground, the campaign's fights and Hal's, localhost only (music/ is never deployed), never in the harness (FightMusic.test: the decisions alone, on the game's
 // clock, every one logged with its bar: dev/scenarios/fight-music.js). The old pulse bed (Sound.setPulse) is quiet while it plays.
 'use strict';
@@ -61,6 +65,11 @@ const FightMusic = (() => {
   const campaignOn = () => typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && !(typeof Prologue !== 'undefined' && Prologue.live) && !(Campaign.place === 'club' && Campaign.stage === 0) && !(story && story.stage === 'dread');
   const storyFight = () => Game.mode === 'campaign' && !halOn(); // (a campaign fight: in at a fight's start, gone at its end, the ambience between)
   const nearAny = () => Enemies.list.some((e) => e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 30);
+  // the chain: another wave coming (campaign.js's queue, past the club's placeholder that never spawns, or a scene's own flag, forgotten
+  // when the place changes); defined on Campaign here, once, so every scene and every reader asks the same thing
+  let morePlace = null;
+  const more = () => { if (typeof Campaign === 'undefined') return false; if (!Campaign.more) Campaign.more = function () { return (this.queue || []).some((q) => q.at < 1e9) || !!this.moreWaves; };
+    return Game.mode === 'campaign' && Campaign.more(); };
   const amb = (k, tc) => { try { if (!dry && Sound.Ambience && Sound.Ambience.under) Sound.Ambience.under(k, tc); } catch (e) { /* the ambience's own */ } };
   const halOn = () => !!story && story.stage === 'fight' && typeof Campaign !== 'undefined' && Campaign.place === story.place;
   const ctx = () => rc || Sound.ctx, clock = () => (rc ? Time.real - rcT0 : dry ? Time.real : ctx().currentTime), dest = () => (rc ? rc.destination : Sound.musicIn()); // rc: an offline render of a scripted fight
@@ -122,16 +131,20 @@ const FightMusic = (() => {
     shot('end', t, t - lastRelease < 0.5 ? 1 : 1.6); ev('level', t, { to: 0, why: 'kill' }); for (let i = 0; i < LAYERS.length; i++) fade(i, 0, t, 0.012); // the chord over the band it stops (at 1.1 it came in under it); softer on a Counter's own hit
     grid(t, 'kill', t + 0.1); endAt = t + 2 * BAR; if (storyFight()) { level = 0; return; } ev('level', endAt, { to: 1, why: 'bed' }); fade(0, 1, endAt, BEAT); level = 1; // (a campaign fight: the chord the last thing, no bed after it)
   }
+  function rest() { // a wave down with another coming: no chord, the band to the bed on the next bar line, held (the next wave's pickup lifts it)
+    const t = clock(), at = nextBar(t); phase = 'calm'; leaveAt = calmSince = 0; hold = 0; outSrc = stopShot(outSrc); setLevel(1, at, BEAT / 2, 'chain');
+  }
   // every kill comes through Game.onEnemyKilled (enemies.js); the last one alive, in a fight, is the end. Game loads after this file
   function hookKills() {
     if (typeof Game === 'undefined' || typeof Game.onEnemyKilled !== 'function') return; hooked = true; const f = Game.onEnemyKilled;
-    Game.onEnemyKilled = function (...a) { const r = f.apply(this, a); try { if (playing && phase === 'fight' && !halOn() && !Enemies.list.some((q) => q.alive)) finale(); } catch (e) { /* the music never breaks a kill */ } return r; };
+    Game.onEnemyKilled = function (...a) { const r = f.apply(this, a); try { if (playing && phase === 'fight' && !halOn() && !Enemies.list.some((q) => q.alive)) { if (storyFight() && more()) rest(); else finale(); } } catch (e) { /* the music never breaks a kill */ } return r; };
     // and the Counter's start (counters.js), every form's and every hero's: the hand let go on this frame, so the bowstring lands before anything else runs
     const g = Game.startCounter; if (typeof g === 'function') Game.startCounter = function (...a) { try { bowLand('me', clock()); } catch (e) { /* the music never breaks a Counter */ } return g.apply(this, a); };
   }
   // ── the fight's heat, each frame; the level moves only on the music's bar lines ──
   function tick(dt) {
     if (story && typeof Campaign !== 'undefined' && Campaign.place !== story.place) story = null; // (Hal's fight left behind)
+    if (typeof Campaign !== 'undefined' && morePlace !== Campaign.place) { morePlace = Campaign.place; Campaign.moreWaves = false; } // (a scene's chain flag forgotten with its place)
     if (!want()) { if (playing) end(); return; } if (!playing) { if (storyFight() && !nearAny()) return; begin(); return; }
     const now = clock(); heat *= Math.exp(-dt / 5);
     if (!dry) { bus.gain.setTargetAtTime(solo ? 0 : Game.state === 'paused' ? 0.3 : 0.9, now, 0.3); bowBus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3); }
@@ -139,7 +152,7 @@ const FightMusic = (() => {
     if (gather || now < hold) return;
     let near = 0; for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 30) near++;
     const tier = Combat.tier || 0, lv = Math.max(halOn() ? HAL_FLOOR[Math.max(0, story.ph)] : 0, Math.min(6, near === 0 ? floor : Math.max(2, 2 + (heat > 1.5) + (heat > 4 || tier >= 2) + (tier >= 4 || heat > 7) + (tier >= 6 || heat > 10)))); // (Hal's fight: never under its phase's floor, never leaving)
-    if (phase === 'fight' && leaveAt && now >= leaveAt) { phase = 'calm'; leaveAt = 0; outSrc = null; if (storyFight()) return end(BAR); } // (a campaign fight: the band peeled into the tail's line and gone there, not the bed: the ambience back)
+    if (phase === 'fight' && leaveAt && now >= leaveAt) { phase = 'calm'; leaveAt = 0; outSrc = null; if (storyFight() && !more()) return end(BAR); } // (a campaign fight: the band peeled into the tail's line and gone there, not the bed: the ambience back)
     if (phase === 'ending' && now >= endAt) { phase = 'calm'; if (storyFight()) return end(BAR); } // (and after the last kill's chord, two bars)
     if (lv >= 2) { if (phase !== 'fight') return enter(now, lv); calmSince = 0; if (leaveAt) return stay(now, lv); if (lv !== level) setLevel(lv, nextBar(now)); return; }
     if (phase !== 'fight' || leaveAt || halOn()) return;
@@ -243,12 +256,14 @@ const FightMusic = (() => {
   // ── Hal's fight (Day 2, 18:17): the story's cues and Boss.shift ──
   function play1(k, at, g = 1) { const b = buf[k]; ev('cue', at, { shot: k }); if (dry || !b) return null; const c = ctx(), s = c.createBufferSource(), v = c.createGain(); s.buffer = b; v.gain.value = g; s.connect(v); v.connect(dest()); s.start(Math.max(at, clock()), LAT); return s; } // (a one-shot past the band's bus: it plays with the band out)
   function halLayers(at, tc = BEAT / 3) { if (dry || !story) return; const n = story.ph; HALL.forEach((k, i) => { if (!gain[k]) return; const p = gain[k].gain; p.cancelScheduledValues(at); p.setTargetAtTime(n >= i + 1 && story.stage === 'fight' && (i !== 1 || story.console) ? 1 : 0, at, tc); }); }
-  function cue(k) {
-    if (typeof Campaign === 'undefined') return; const ready = () => (dry ? Promise.resolve() : load().then(() => (bus || build())));
-    if (k === 'dread') { story = { place: Campaign.place, stage: 'dread', ph: -1 }; if (playing) end(0.3); ready().then(() => play1('hal-dread', clock(), 0.9)); return; }
+  function cue(k) { try { cue1(k); } catch (e) { console.error(e); } } // (the story's calls: the music never breaks a beat)
+  function cue1(k) {
+    if (typeof Campaign === 'undefined') return; const ready = (fn) => (dry ? fn() : load().then(() => (bus || build())).then(fn)); // (the harness's decisions run on its own frame)
+    if (k === 'dread') { story = { place: Campaign.place, stage: 'dread', ph: -1 }; if (playing) end(0.3); ready(() => play1('hal-dread', clock(), 0.9)); return; }
     if (k === 'turn') { if (!story) story = { place: Campaign.place, stage: 'dread', ph: -1 }; story.stage = 'fight'; if (!hooked) hookKills(); hookBoss();
-      ready().then(() => { if (!story || story.stage !== 'fight') return; const t = clock(); play1('hal-turn', t, 1.1); playing = true; phase = 'fight'; leaveAt = calmSince = 0; heat = Math.max(heat, 4);
-        grid(t + BAR, 'turn'); setLevel(HAL_FLOOR[0], t + BAR, 0.02, 'turn'); hold = t + BAR; if (!dry) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0.9, t + BAR - 0.05, 0.01); } halLayers(t + BAR); });
+      ready(() => { if (!story || story.stage !== 'fight') return; inSrc = stopShot(inSrc); // (if the campaign's own door got there first, the turn takes it over)
+ const t = clock(); play1('hal-turn', t, 1.1); playing = true; phase = 'fight'; leaveAt = calmSince = 0; heat = Math.max(heat, 4);
+        grid(t + BAR, 'turn'); setLevel(HAL_FLOOR[0], t + BAR, 0.02, 'turn'); hold = t + BAR; if (!dry) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0.0001, t, 0.01); bus.gain.setTargetAtTime(0.9, t + BAR - 0.05, 0.01); } else ev('amb', t, { to: 0.35 }); amb(0.35, 0.8); halLayers(t + BAR); });
       return; }
     if (k === 'console') { if (!story || story.stage !== 'fight' || !playing || story.console) return; story.console = true; // the fist through Clyde's console (the story's frame): the band crushed for a beat, cut for half, back on the hit with the top open
       const t = clock(), hit = t + 1.5 * BEAT; play1('hal-console', t, 1); if (!dry) { const p = bus.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t + BEAT, 0.004); p.setTargetAtTime(0.9, hit, 0.004); }
