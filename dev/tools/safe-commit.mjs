@@ -65,17 +65,25 @@ const KEYS = { 'docs/FEEDBACK.md': (t) => t.match(/^\| FB-\d+ \|/gm) || [],
   'docs/TO_TEST.md': (t) => t.match(/^## .+$/gm) || [] }, LIMIT = { 'docs/TO_TEST.md': 2 };
 // One full check at a time on this machine (2026-10-28, HQ's first review: seven lanes' landings ran their checks at once on a Mac with
 // four performance cores and 16 GB, the load passed 30, the co-op scripts timed out and nothing landed for an hour). The slot is a
-// directory made atomically with its owner's pid in it; a dead owner's slot is taken over; an hour's wait gives up, nothing committed.
+// directory made atomically with its owner's pid in it; a dead owner's slot is taken over; the waiters queue first come, first served.
 const SLOT = path.join(os.tmpdir(), 'counterstance-check-slot'), SLOT_PID = path.join(SLOT, 'pid');
 function takeSlot() {
-  const t0 = Date.now(); let told = false;
+  // first come, first served (2026-10-29: the slot alone was a race, and its hour's give-up threw away landings that waited behind five
+  // others): each waiter leaves a ticket named by its start time and pid; only the oldest live ticket may take the slot
+  const Q = path.join(os.tmpdir(), 'counterstance-check-queue'); fs.mkdirSync(Q, { recursive: true });
+  const me = `${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), ''); process.on('exit', () => fs.rmSync(path.join(Q, me), { force: true }));
+  const live = (n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { if (e.code === 'EPERM') return true; fs.rmSync(path.join(Q, n), { force: true }); return false; } };
+  const t0 = Date.now(); let told = -1;
   for (;;) {
-    try { fs.mkdirSync(SLOT); fs.writeFileSync(SLOT_PID, String(process.pid)); process.on('exit', freeSlot); return; } catch (e) { /* held */ }
-    let pid = 0, age = 0; try { pid = +fs.readFileSync(SLOT_PID, 'utf8'); } catch (e) { /* not written yet */ } try { age = Date.now() - fs.statSync(SLOT).mtimeMs; } catch (e) { continue; }
-    let alive = false; if (pid) { try { process.kill(pid, 0); alive = true; } catch (e) { alive = e.code === 'EPERM'; } }
-    if (!alive && age > 10e3) { fs.rmSync(SLOT, { recursive: true, force: true }); continue; }
-    if (!told) { told = true; console.log(`waiting for the check slot: another landing's check is running${pid ? ' (pid ' + pid + ')' : ''}`); }
-    if (Date.now() - t0 > 3600e3) { console.error('waited an hour for the check slot: nothing committed'); process.exit(1); }
+    const line = fs.readdirSync(Q).filter(live).sort(), ahead = line.indexOf(me);
+    if (ahead === 0) {
+      try { fs.mkdirSync(SLOT); fs.writeFileSync(SLOT_PID, String(process.pid)); fs.rmSync(path.join(Q, me), { force: true }); process.on('exit', freeSlot); return; } catch (e) { /* held */ }
+      let pid = 0, age = 0; try { pid = +fs.readFileSync(SLOT_PID, 'utf8'); } catch (e) { /* not written yet */ } try { age = Date.now() - fs.statSync(SLOT).mtimeMs; } catch (e) { continue; }
+      let alive = false; if (pid) { try { process.kill(pid, 0); alive = true; } catch (e) { alive = e.code === 'EPERM'; } }
+      if (!alive && age > 10e3) { fs.rmSync(SLOT, { recursive: true, force: true }); continue; }
+    }
+    if (ahead !== told) { told = ahead; console.log(`waiting for the check slot: ${ahead > 0 ? ahead + ' landing(s) ahead in the queue' : "the running check's to finish"}`); }
+    if (Date.now() - t0 > 6 * 3600e3) { console.error('waited six hours for the check slot: nothing committed'); process.exit(1); }
     spawnSync('sleep', ['5']);
   }
 }
