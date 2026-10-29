@@ -23,6 +23,11 @@ const dry = process.argv.includes('--dry');
 // the paths safe-commit is about to commit (--keep ...): never restored or "brought up to date", since a deletion or an undo is exactly a
 // missing file or an older committed copy (2026-10-16: a Try option's removal was put back twice, the file and the hook, before each commit)
 const keep = process.argv.includes('--keep') ? process.argv.slice(process.argv.indexOf('--keep') + 1) : [];
+// and every queued landing's own paths, from its manifest beside its ticket (2026-10-29: the story lane trimmed dev/prologue-coop.mjs back to
+// exactly an older committed version, and another landing's resync took that for a stale copy and brought it "up to date", undoing the
+// trim while its landing waited in the queue). Only manifests whose owner is alive count.
+{ const T = path.join((await import('os')).tmpdir(), 'counterstance-check-train'); try { for (const n of fs.readdirSync(T)) { const m = /^\d+-(\d+)\.json$/.exec(n); if (!m) continue;
+  try { process.kill(+m[1], 0); } catch (e) { if (e.code !== 'EPERM') continue; } try { keep.push(...JSON.parse(fs.readFileSync(path.join(T, n), 'utf8')).files); } catch (e) { /* half written */ } } } catch (e) { /* no queue */ } }
 const kept = (f) => keep.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/'));
 const git = (...a) => execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
 const tryGit = (...a) => { try { return git(...a); } catch (e) { return ''; } };
