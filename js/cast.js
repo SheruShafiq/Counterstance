@@ -395,12 +395,43 @@ const CAST_PEOPLE = { priest: { build: 'priest', scale: 1, stance: 'CAST_CLASP' 
 // a brawler's guard (HQ: "fists loose and low, or up in a guard. Not the brute's club grip"): the fists up before the chin, the lead foot forward
 A.HAL_STANCE = PD({ hy: -0.06, lean: 8, hdP: 4, rR: 0.3, aR: 20, yR: -0.1, rL: 0.32, aL: -16, yL: -0.06, grip: 0, bP: 0, bY: 0, fRx: 0.17, fRz: -0.1, fLx: -0.17, fLz: 0.16 });
 
+// ── the tools (HQ, 2026-10-29: "The katanas are the last samurai thing on the enemies ... Give each kind its own tool at the same length
+// and reach, so the moves, the reads and the hit boxes stay exactly as they are and only the mesh changes"): each weapon group the rig's
+// Figure made (it rides the hand, J.bDir / J.lDir, +y along the blade from the hand) keeps its place and its length (build.blade, the
+// rig's reach: the tip, J.tip, is the rig's, not the mesh's); only what is in it changes. The tool's body is the figure's blade material,
+// so the glint before a blow still lands on it (glintBlade); its accents a small light of their own ──
+const CAST_TOOL_GLOW = { cutter: '#ff7a2a', staff: '#9fe0ff' };
+function castTools(fig, kind) {
+  const tool = { dock: ['cutter'], clubgoer: ['bottle', 'knife'], duelist: ['blade'], herald: ['staff'] }[kind]; if (!tool || !fig.weaponParts) return;
+  const len = fig.build.blade, hilt = fig.build.hilt || 0.2, dark = new THREE.MeshBasicMaterial({ color: '#1a191e', fog: true }), glow = (c) => new THREE.MeshBasicMaterial({ color: c, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: true });
+  const M = (geo, mat, y = 0, x = 0, z = 0) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); return m; };
+  fig.weaponParts.forEach((w, i) => {
+    const what = tool[Math.min(i, tool.length - 1)], L = w.key === 'L' ? len * 0.72 : len, g = w.g; for (const c of [...g.children]) g.remove(c);
+    const parts = [];
+    if (what === 'cutter') { // a salvage cutter: a long dark flat bar, heated along its edge (the edge its only light: the ink law), a wrapped grip
+      parts.push(M(new THREE.BoxGeometry(0.05, L * 0.97, 0.014), dark, L * 0.5), M(new THREE.BoxGeometry(0.012, L * 0.9, 0.02), glow(CAST_TOOL_GLOW.cutter), L * 0.52, 0.029), M(new THREE.CylinderGeometry(0.02, 0.022, hilt, 8), dark, -hilt / 2), M(new THREE.BoxGeometry(0.07, 0.03, 0.03), dark, 0.0)); }
+    if (what === 'blade') { // a straight fighting blade from the suit fighters' world: a flat straight blade, a narrow guard, a ridged grip
+      parts.push(M(new THREE.BoxGeometry(0.038, L * 0.88, 0.008), fig.bladeMat, L * 0.44), M(new THREE.ConeGeometry(0.027, L * 0.12, 4), fig.bladeMat, L * 0.94), M(new THREE.BoxGeometry(0.1, 0.018, 0.026), dark, 0.0), M(new THREE.CylinderGeometry(0.017, 0.019, hilt, 8), dark, -hilt / 2));
+      const e = M(new THREE.CylinderGeometry(0.0022, 0.0022, L * 0.9, 4), fig.edgeMat, L * 0.47); parts.push(e); }
+    if (what === 'staff') { // a long sealed-cell staff: a dark pole, a sealed cell near its head lit cold (its light), a cap
+      parts.push(M(new THREE.CylinderGeometry(0.022, 0.024, L + hilt, 8), dark, (L - hilt) / 2), M(new THREE.CylinderGeometry(0.042, 0.042, 0.22, 10), dark, L * 0.84), M(new THREE.CylinderGeometry(0.046, 0.046, 0.15, 10), glow(CAST_TOOL_GLOW.staff), L * 0.84), M(new THREE.SphereGeometry(0.035, 10, 8), dark, L + 0.01)); }
+    if (what === 'bottle') { // what a club gives you: a broken bottle held by its neck, its jagged end out
+      const body = new THREE.CylinderGeometry(0.04, 0.042, L * 0.4, 9, 1, true), p = body.attributes.position; for (let k = 0; k < p.count; k++) if (p.getY(k) > 0) p.setY(k, p.getY(k) + (Math.sin(k * 2.7) * 0.5 + 0.5) * L * 0.12); body.computeVertexNormals();
+      const b = M(body, fig.bladeMat, L * 0.42); b.material = fig.bladeMat; parts.push(b, M(new THREE.CylinderGeometry(0.014, 0.02, L * 0.24, 8), fig.bladeMat, L * 0.1), M(new THREE.CylinderGeometry(0.024, 0.04, L * 0.08, 9), fig.bladeMat, L * 0.25)); }
+    if (what === 'knife') { // a short knife
+      parts.push(M(new THREE.BoxGeometry(0.03, L * 0.55, 0.006), fig.bladeMat, L * 0.32), M(new THREE.ConeGeometry(0.021, L * 0.14, 4), fig.bladeMat, L * 0.66), M(new THREE.CylinderGeometry(0.014, 0.016, hilt * 0.7, 8), dark, -hilt * 0.35)); }
+    for (const q of parts) g.add(q);
+    const off = new THREE.Object3D(); off.visible = false; w.saya = off; w.kojiri = off; w.bm = parts[0]; w.edge = parts.find((q) => q.material === fig.edgeMat) || off; if (w.habaki) w.habaki = off; // (no scabbard: the iai's sheath shows nothing; the growing blade's scale rides the tool)
+  });
+}
+
 // ── the figure ──
 class CastFigure extends Figure {
   constructor(build, opts) {
     super(build, { ...opts, weapon: opts.weapon ?? 'none' }); this.kind = opts.cast; this.castOpts = opts.castOpts; this.eye.material.color.set(opts.eyes || '#5ac8ff'); this.castMat = castMaterial(); this.castMat.uniforms.uRim.value.set(opts.rim || '#efe8d8');
     for (const m of [this.torso, this.pelvis, this.head, this.neckM, this.uaR, this.faR, this.uaL, this.faL, this.thR, this.shR, this.thL, this.shL, this.handR, this.handL, this.footR, this.footL]) { m.visible = false; m.userData.castHidden = true; }
     this.body = null; // (built at the first update: the entity's own scale is known only then)
+    castTools(this, opts.cast);
   }
   build0(ent) {
     const b = this.build, s = ent.scale || 1, J = newJoints(), B0 = { build: b, scale: s, x: 0, y: 0, z: 0, yaw: 0, anim: { pose: copyPose(ent.stancePose || A.B_STANCE) } }; solveRig(B0, J, B0.anim.pose);
@@ -420,10 +451,14 @@ class CastFigure extends Figure {
     this.group.add(mesh); this.body = mesh; this.bones = bones; this.verts = S.p.length / 3;
   }
   update(J, ent) {
+    if (this.farHid) { this.group.visible = true; this.farHid = false; } // (last frame's far tier: back, and decided again below)
     super.update(J, ent); if (!this.body) this.build0(ent);
     CAST_BONES.forEach((k, i) => castBoneMatrix(J, k, this.flip, this.bones[i].matrixWorld));
     const s = ent.scale || 1; this.eye.position.copy(J.head).addScaledVector(J.faceF, this.build.headR * s * 1.18 * 0.98).addScaledVector(_U, 0.01 * s).addScaledVector(J.cRt, 0.03 * s); this.eye.scale.setScalar(s * 0.8); // (on the plain head's face: the taken's eye, blue)
+    if (!CastFar.warmed) CastFar.warm(this);
+    if (!this.baking && this.group.visible && CastFar.take(this, ent)) { this.group.visible = false; this.farHid = true; }
   }
+  setVisible(v) { this.farHid = false; super.setVisible(v); } // (a scene's own hiding wins over the far tier's)
   setRim(c, i) { super.setRim(c, i); this.castMat.uniforms.uRim.value.set(c); if (i !== undefined) this.castMat.uniforms.uRimI.value = i; }
   setHit(v) { super.setHit(v); this.castMat.uniforms.uHit.value = v; }
   setVein(v, t) { super.setVein(v, t); this.castMat.uniforms.uVein.value = v; this.castMat.uniforms.uVeinT.value = t; }
@@ -438,5 +473,83 @@ const Cast = {
   kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return Variant.is('cast', 'B') && k && CAST[k] ? k : null; },
   figure(build, opts, cfg, type) { const k = this.kind(cfg, type); return k ? new CastFigure(build, { ...opts, cast: k, weapon: CAST_WEAPON[k] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); }, // (the old figure's hats, horns, halo and robe are not the colony's: only Hal's servo stays)
 };
+// ── the far tier (HQ, 2026-10-29: "the instanced far tier for crowds past about 25 m") ──
+// A person of the cast who isn't fighting (an enemy keeps its own body: its tells are read at any distance), farther than CAST_FAR from the
+// camera, is drawn as an instance of its shape's silhouette instead of its skinned body: the body baked twice in its own walk (each foot
+// forward: kidPose at two phases), merged with what it holds (not the ground's shadow: nothing see-through), reduced by vertex clustering to a few hundred points, and blended between the
+// two by the person's gait phase in the vertex shader (standing still: halfway, the feet together). One draw per shape for the whole crowd.
+// Shapes are cached per person's shape (a kind and its scale; a townsperson by its seed, so no one turns into someone else at the line);
+// near-black with the person's own rim at the silhouette's edge (the ink's law at a distance), the parry's light cut riding on it (Lit).
+// On the cast's Try row (B) only.
+const CAST_FAR = 25, CAST_FAR_GRID = 0.06;
+const CastFar = {
+  kinds: {}, m: new THREE.Matrix4(), q: new THREE.Quaternion(), v: new THREE.Vector3(), one: new THREE.Vector3(1, 1, 1), yAx: new THREE.Vector3(0, 1, 0),
+  off: false, bakeMs: 0, // (off: every far person on its own body again: the harness's before and after)
+  take(fig, ent) {
+    if (this.off || !Variant.is('cast', 'B') || (typeof Enemy !== 'undefined' && ent instanceof Enemy) || !R.camera) return false;
+    const c = R.camera.position, dx = ent.x - c.x, dz = ent.z - c.z; if (dx * dx + dz * dz < CAST_FAR * CAST_FAR) return false;
+    const key = fig.kind + '|' + (fig.kind === 'townsfolk' ? (fig.castOpts && fig.castOpts.seed || 1) : (ent.scale || 1).toFixed(2));
+    let K = this.kinds[key]; if (!K) { if (this.baked) return false; this.baked = true; const t0 = performance.now(); // (one shape baked a frame, about 4 ms: the rest on their bodies till their turn)
+      K = this.kinds[key] = this.make(this.bake(fig, ent), fig); this.bakeMs += performance.now() - t0; }
+    if (K.n >= K.cap) this.grow(K);
+    const s = ent.scale || 1, legK = (fig.build.th + fig.build.sh) / 0.96, mv = clamp01(Math.hypot(ent.vx || 0, ent.vz || 0) / (s * legK) / 0.6);
+    this.q.setFromAxisAngle(this.yAx, ent.yaw || 0); this.m.compose(this.v.set(ent.x, ent.y || 0, ent.z), this.q, this.one); K.mesh.setMatrixAt(K.n, this.m);
+    K.w.array[K.n] = 0.5 - 0.5 * Math.sin(ent.runPhase || 0) * mv; K.n++; return true;
+  },
+  // the two frames: the figure itself posed in its walk at the origin, read back skinned (the body) and placed (what it holds), in its own frame
+  bake(fig, ent) {
+    const s = ent.scale || 1, pose = {}, J = newJoints(), frames = [], probe = { ...ent, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 1.3 * s, time: 0, act: null, sway: 0, age: 'adult', anim: { pose } };
+    fig.baking = true; const vis0 = fig.group.visible; fig.group.visible = true;
+    for (const ph of [Math.PI / 2, Math.PI * 1.5]) {
+      probe.runPhase = ph; kidPose(probe, pose); solveRig(probe, J, pose); fig.update(J, probe); fig.group.updateMatrixWorld(true); fig.body.skeleton.update();
+      const P = [], I = []; const add = (mesh, skin) => { const g = mesh.geometry, a = g.attributes.position, o = P.length / 3; for (let i = 0; i < a.count; i++) { this.v.fromBufferAttribute(a, i); if (skin) mesh.applyBoneTransform(i, this.v); this.v.applyMatrix4(mesh.matrixWorld); P.push(this.v.x, this.v.y, this.v.z); } if (g.index) for (const k of g.index.array) I.push(o + k); else for (let i = 0; i < a.count; i++) I.push(o + i); };
+      const shown = (o) => { for (let q = o; q && q !== fig.group; q = q.parent) if (!q.visible) return false; return true; };
+      fig.group.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && shown(o) && !(o.material && (o.material.blending === THREE.AdditiveBlending || o.material.transparent))) add(o, o === fig.body); });
+      frames.push({ P, I });
+    }
+    fig.baking = false; fig.group.visible = vis0;
+    return this.reduce(frames[0], frames[1].P);
+  },
+  // vertex clustering: every point snapped to a grid (on the two frames' middle), each cell one point, its members' mean in either frame;
+  // triangles that collapse go, and so do duplicates
+  reduce(A, P1) {
+    const P0 = A.P, n = P0.length / 3, cell = new Map(), of = new Int32Array(n), sum0 = [], sum1 = [], cnt = [];
+    for (let i = 0; i < n; i++) {
+      const k = [0, 1, 2].map((c) => Math.round((P0[i * 3 + c] + P1[i * 3 + c]) * 0.5 / CAST_FAR_GRID)).join(',');
+      let id = cell.get(k); if (id === undefined) { id = cnt.length; cell.set(k, id); cnt.push(0); sum0.push(0, 0, 0); sum1.push(0, 0, 0); }
+      of[i] = id; cnt[id]++; for (let c = 0; c < 3; c++) { sum0[id * 3 + c] += P0[i * 3 + c]; sum1[id * 3 + c] += P1[i * 3 + c]; }
+    }
+    for (let id = 0; id < cnt.length; id++) for (let c = 0; c < 3; c++) { sum0[id * 3 + c] /= cnt[id]; sum1[id * 3 + c] /= cnt[id]; }
+    const idx = [], seen = new Set();
+    for (let t = 0; t < A.I.length; t += 3) { const a = of[A.I[t]], b = of[A.I[t + 1]], c = of[A.I[t + 2]]; if (a === b || b === c || a === c) continue; const k = [a, b, c].sort((x, y) => x - y).join(','); if (seen.has(k)) continue; seen.add(k); idx.push(a, b, c); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sum0, 3)); g.setAttribute('p1', new THREE.Float32BufferAttribute(sum1, 3)); g.setIndex(idx);
+    g.computeVertexNormals(); g.userData.verts = cnt.length; g.userData.from = n; return g;
+  },
+  // the silhouette's ink: near-black, and the person's rim where its surface turns away from the eye (a cheap fresnel, a third as bright)
+  material(fig) {
+    const u = fig.castMat.uniforms, m = Lit.shader(new THREE.ShaderMaterial({ fog: true, side: THREE.DoubleSide,
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uBase: { value: new THREE.Color('#08070c') }, uRim: { value: u.uRim.value.clone() }, uRimI: { value: (u.uRimI ? u.uRimI.value : 1) * 0.35 }, uLit: { value: 1 } }]),
+      vertexShader: '#include <common>\n#include <fog_pars_vertex>\nattribute vec3 p1;\nattribute float aW;\nvarying vec3 vN;\nvarying vec3 vV;\nvoid main() { vec4 w = modelMatrix * instanceMatrix * vec4(mix(position, p1, aW), 1.0); vN = mat3(modelMatrix * instanceMatrix) * normal; vV = cameraPosition - w.xyz; vec4 mvPosition = viewMatrix * w; gl_Position = projectionMatrix * mvPosition;\n#include <fog_vertex>\n}',
+      fragmentShader: '#include <common>\n#include <fog_pars_fragment>\nuniform vec3 uBase;\nuniform vec3 uRim;\nuniform float uRimI;\nuniform float uLit;\nvarying vec3 vN;\nvarying vec3 vV;\nvoid main() { float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 3.0); gl_FragColor = vec4((uBase + uRim * f * uRimI) * uLit, 1.0);\n#include <fog_fragment>\n}' }));
+    return m;
+  },
+  make(geo, fig, cap = 32) {
+    const K = { geo, cap, n: 0, mat: this.material(fig), w: new THREE.InstancedBufferAttribute(new Float32Array(cap), 1) }; geo.setAttribute('aW', K.w);
+    K.mesh = new THREE.InstancedMesh(geo, K.mat, cap); K.mesh.frustumCulled = false; K.mesh.count = 0; K.mesh.userData.castFar = true; return K;
+  },
+  grow(K) { const old = K.mesh, w0 = K.w; K.cap *= 2; K.w = new THREE.InstancedBufferAttribute(new Float32Array(K.cap), 1); K.w.array.set(w0.array); K.geo.setAttribute('aW', K.w);
+    K.mesh = new THREE.InstancedMesh(K.geo, K.mat, K.cap); K.mesh.frustumCulled = false; K.mesh.userData.castFar = true; K.mesh.instanceMatrix.array.set(old.instanceMatrix.array); if (old.parent) old.parent.remove(old); old.dispose(); },
+  // the far ink's program linked off the frame when the first of the cast is drawn (three.js's compileAsync), not on the frame the first
+  // person crosses the line (it cost that frame about 30 ms)
+  warm(fig) {
+    this.warmed = true; if (!R.renderer || !R.camera) return; const g = new THREE.BoxGeometry(0.1, 0.1, 0.1); g.setAttribute('p1', g.attributes.position.clone()); g.setAttribute('aW', new THREE.InstancedBufferAttribute(new Float32Array(1), 1));
+    const m = new THREE.InstancedMesh(g, this.material(fig), 1), done = () => { g.dispose(); m.material.dispose(); };
+    try { (R.renderer.compileAsync ? R.renderer.compileAsync(m, R.camera, R.scene) : Promise.resolve(R.renderer.compile(m, R.camera, R.scene))).then(done, done); } catch (e) { done(); }
+  },
+  // before each render: this frame's far people drawn, and the count started again for the next
+  flush() { this.baked = false; for (const K of Object.values(this.kinds)) { const m = K.mesh; if (K.n && m.parent !== R.scene) R.scene.add(m); m.count = K.n; m.instanceMatrix.needsUpdate = true; K.w.needsUpdate = true; K.n = 0; } },
+  count() { let n = 0; for (const K of Object.values(this.kinds)) n += K.mesh.count; return n; },
+};
+{ const r0 = R.render; R.render = function (...a) { CastFar.flush(); return r0.apply(this, a); }; }
 Variant.defs.cast = { dev: true, name: 'The cast (CS-191)', short: 'Cast', group: 'both',
   opts: [['A', 'Today', 'the ink mannequins'], ['B', 'The cast', "Tombaugh's people built like the heroes: one surface each, clothes and all (Hal first; the rest follow)"]] };

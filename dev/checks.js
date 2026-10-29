@@ -2631,6 +2631,13 @@ check('cast (CS-191)', () => {
     // the seven kinds: every enemy kind wears its person (no old hat, horns, halo or sash), one surface each
     for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const f = q.fig; if (!(f instanceof CastFigure) || f.kind !== k || !f.body || !(f.verts < 6000) || Object.keys(f.acc).length || q.rope) bad.push(`${type}: ${f.kind || 'mannequin'}, ${f.verts} vertices, accessories ${Object.keys(f.acc).join(',')}, rope ${!!q.rope}`); q.alive = false; q.dispose && q.dispose(); }
     out.push(`the kinds: ${Object.values(CAST_ENEMY).join(', ')}, each one surface, nothing of the old figure`);
+    // the far tier (CastFar): a townsperson past 25 m from the camera is its shape's instance, its body hidden, the shape a few hundred points
+    // with nothing see-through in it; the same person at 10 m its own body; an enemy at 30 m keeps its body (its tells read at any distance)
+    { CastFar.flush(); const c = R.camera.position, f = Cast.person('townsfolk', c.x, c.z + 30, 0, { seed: 9 }); f.draw(); const K = CastFar.kinds['townsfolk|9'];
+      if (!K || f.fig.group.visible || !f.fig.farHid) bad.push('a townsperson at 30 m still on its body'); else { CastFar.flush(); if (!(K.mesh.count >= 1)) bad.push('the far instance not drawn'); if (!(K.geo.userData.verts < 1500)) bad.push(`the far shape ${K.geo.userData.verts} points`); }
+      f.x = c.x; f.z = c.z + 10; f.draw(); if (!f.fig.group.visible) bad.push('a townsperson at 10 m not on its body'); f.fig.dispose();
+      const q = Enemies.spawn('ronin', c.x, c.z + 30, { spawn: 'none' }); q.cooldown = 99; __run(0.05); if (!q.fig.group.visible) bad.push('an enemy at 30 m lost its body');
+      if (K) out.push(`far: an instance of ${K.geo.userData.verts} points past ${CAST_FAR} m, a body nearer, an enemy always its body`); }
     Variant.set('cast', 'A'); const o = Enemies.spawn('brute', P.x - 2, P.z + 4, { spawn: 'none', boss: true, bossId: 'hal' }); if (o.fig instanceof CastFigure) bad.push('with the option off, Hal still the cast\'s'); else out.push('off: the mannequin');
   } finally { Variant.set('cast', v0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : out.join(' · ')) + errsOut() };
