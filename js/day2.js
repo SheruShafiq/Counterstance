@@ -8,7 +8,7 @@
 'use strict';
 
 // the hours, on the campaign's clock (Day 2 begins at 86400 + 06:00)
-const DAY2 = { MORNING: 108120, AFTER: 108720, YARD: 110400, GARAGE: 120600, PRIEST: 126600, WALK: 130620, WAVE: 151200, STOP: 152160, DAY3: 172800, TURN: 152220, SETTLED: 152820, CLOCK: 160800, MODULE: 163800, PLUGGED: 164700 };
+const DAY2 = { MORNING: 108120, AFTER: 108720, YARD: 110400, GARAGE: 120600, PRIEST: 126600, WALK: 130620, WAVE: 151200, STOP: 152160, DAY3: 172800, TURN: 152220, SETTLED: 152820, CLOCK: 160800, MODULE: 163800, PLUGGED: 164700, WAIT: 173520, ROOF: 173820 };
 const _d2c = new THREE.Color(), _d2v = new THREE.Vector3();
 
 const Day2 = {
@@ -23,7 +23,7 @@ const Day2 = {
     if (p === 'home' && c >= DAY2.PRIEST && c < DAY2.WALK) return 'priest';
     if (p === 'approach' && c >= DAY2.WALK - 600 && c < DAY2.WAVE) return 'walk';
     if (p === 'ring' && c >= DAY2.WAVE - 600 && c < DAY2.DAY3) return 'street';
-    if (p === 'home' && c >= DAY2.CLOCK - 600 && c < DAY2.DAY3) return 'clock'; // (20:40 to midnight: the module, the plug-in, 21:30; then the house is theirs to hold) // (to the day's end: a long walk here never drops the ring back to its old exit, the playthrough's #1)
+    if (p === 'home' && c >= DAY2.CLOCK - 600 && c < DAY2.ROOF + 120) return 'clock'; // (20:40 to midnight: the module, the plug-in, 21:30; then the house is theirs to hold) // (to the day's end: a long walk here never drops the ring back to its old exit, the playthrough's #1)
     return null;
   },
   // a scene's practical: a source the night look lights the room by (TownArt.lights, the sixteen nearest), gone with the scene (HQ, 2026-10-29: "each scene's key prop wants a practical light near it")
@@ -49,6 +49,7 @@ const Day2 = {
     if (S.f.held) { Cam.cine = null; Player.visible = true; if (Partner.fig && Net.connected) Partner.fig.setVisible(true); if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.act = null; }
   },
   tick(dt) {
+    if (typeof Heart !== 'undefined' && Heart.emblem) { const S0 = this.scene, held = S0 && S0.id === 'clock' && S0.f.held && !S0.f.cut; Heart.emblem(!(Game.mode === 'campaign' && !Campaign.explore && Campaign.clock >= DAY2.MODULE && !held)); } // (the town's emblem dark from 21:30, the alert's cut, for good: HQ, 2026-10-29; lit again for an earlier save, a new game, any other mode)
     const id = this.beat(); if (!id) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.entry) this.enter(id); // (each arrival a new scene, story.js)
     const S = this.scene; S.t += dt;
@@ -160,7 +161,7 @@ const Day2 = {
   // traffic fills his HUD; the cut to 21:30 with its card; what the module shows; the quarantine on the news wall; the planet's reply. Then
   // the house is yours, to midnight (the roof, Day 3) ──
   clockEnter(S) {
-    const f = S.f; this.clockProps(S); if (Campaign.clock >= DAY2.PLUGGED) { f.ph = 'free'; f.plugged = true; f.mod.visible = false; this.mate(S); return; }
+    const f = S.f; this.clockProps(S); if (Campaign.clock >= DAY2.PLUGGED) { f.ph = 'free'; f.plugged = true; f.mod.visible = false; this.alertDraw(S, 'cut'); this.mate(S); return; }
     f.held = true; f.ph = 'in'; f.T = 0; f.prog = 0; Player.visible = false; if (Partner.fig) Partner.fig.setVisible(false);
     const C = f.C = new Kid('clyde', 'adult', { x: 5.6, y: 0, z: 1.25, yaw: Math.PI, world: true }), V = f.V = new Kid('vee', 'adult', { x: 2.4, y: 0, z: 3.0, yaw: -Math.PI / 2 - 0.4, world: true }); S.kids.push(C, V); 
     const seat = (e, out) => { KP.sit(e, out); out.hy = -e.build.hipH + 0.53; out.fRz = 0.2; out.fLz = 0.2; };
@@ -191,9 +192,21 @@ const Day2 = {
   clkDraw(S) { const f = S.f, c = Campaign.clock % 86400, t = String(Math.floor(c / 3600)).padStart(2, '0') + ':' + String(Math.floor(c % 3600 / 60)).padStart(2, '0'); if (t === f.clk.txt) return; f.clk.txt = t; const g = f.clk.cc.getContext('2d'); g.fillStyle = '#060504'; g.fillRect(0, 0, 128, 48); g.fillStyle = '#ff9a3a'; g.font = '700 36px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 26); f.clk.tex.needsUpdate = true; },
   alertDraw(S, on) {
     const N = S.f.nw, g = N.nc.getContext('2d'); g.fillStyle = '#05070a'; g.fillRect(0, 0, 512, 288); if (!on) { g.fillStyle = '#0c1118'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#2a3440'; g.font = '600 16px Rajdhani, sans-serif'; g.fillText('NO SIGNAL', 210, 150); N.tex.needsUpdate = true; return; }
-    g.fillStyle = '#c4202c'; g.fillRect(0, 0, 512, 44); g.fillStyle = '#f2f1ec'; g.font = '700 22px Rajdhani, sans-serif'; g.fillText('CITY-WIDE ALERT', 14, 30);
-    g.fillStyle = '#e7e2d6'; g.font = '700 24px Rajdhani, sans-serif'; ['TOMBAUGH IS UNDER HEALTH QUARANTINE.', 'A NEURAL INFECTION IS SPREADING.', 'ALL DEPARTURES SUSPENDED.'].forEach((l, i) => g.fillText(l, 14, 92 + i * 38));
-    g.fillStyle = '#ff5a5a'; g.font = '600 16px Rajdhani, sans-serif'; g.fillText('REPORT SYMPTOMS TO YOUR LOCAL SHELTER.', 14, 232); N.tex.needsUpdate = true;
+    this.plantShot(g, 300, 44, 212, 244, on === 'cut'); // (the feed's live shot of the plant, the emblem over it until the cut: HQ, 2026-10-29)
+    g.fillStyle = '#c4202c'; g.fillRect(0, 0, 512, 44); g.fillStyle = '#f2f1ec'; g.font = '700 22px Rajdhani, sans-serif'; g.fillText('CITY-WIDE ALERT', 14, 30); g.fillStyle = '#ff5a5a'; g.font = '700 13px Rajdhani, sans-serif'; g.fillText('● LIVE · THE HEART', 392, 28);
+    g.fillStyle = '#e7e2d6'; g.font = '700 19px Rajdhani, sans-serif'; ['TOMBAUGH IS UNDER', 'HEALTH QUARANTINE.', 'A NEURAL INFECTION', 'IS SPREADING.', 'ALL DEPARTURES', 'SUSPENDED.'].forEach((l, i) => g.fillText(l, 14, 80 + i * 27 + (i >> 1) * 8));
+    g.fillStyle = '#ff5a5a'; g.font = '600 13px Rajdhani, sans-serif'; g.fillText('REPORT SYMPTOMS TO YOUR LOCAL SHELTER.', 14, 270); N.tex.needsUpdate = true;
+  },
+  // the feed's shot of the plant (the canon's: a black radiator sphere, braces, the white-hot band between them, never the hole) and over it the town's
+  // emblem, the lensed black hole on its faint beam; cut, the bare plant is left in the frame
+  plantShot(g, x, y, w, h, cut) {
+    g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#04060a'; g.fillRect(x, y, w, h); const cx = x + w / 2, cy = y + h * 0.72, r = w * 0.3;
+    const glow = g.createRadialGradient(cx, cy, r * 0.9, cx, cy, r * 1.9); glow.addColorStop(0, 'rgba(255,170,90,0.35)'); glow.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = glow; g.fillRect(x, y, w, h);
+    g.fillStyle = '#07080a'; g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#fff2d8'; g.lineWidth = 2.2; g.shadowColor = '#ffb060'; g.shadowBlur = 8; g.beginPath(); g.ellipse(cx, cy, r * 1.02, r * 0.16, 0, 0, Math.PI * 2); g.stroke(); g.shadowBlur = 0;
+    g.strokeStyle = '#1b1c20'; g.lineWidth = 1.5; for (let i = -3; i <= 3; i++) { g.beginPath(); g.moveTo(cx + i * r * 0.27, cy - Math.sqrt(Math.max(0, 1 - (i * 0.27) ** 2)) * r); g.lineTo(cx + i * r * 0.27, cy + Math.sqrt(Math.max(0, 1 - (i * 0.27) ** 2)) * r); g.stroke(); }
+    if (!cut) { const ey = y + h * 0.3, er = w * 0.17, beam = g.createLinearGradient(0, cy - r, 0, ey); beam.addColorStop(0, 'rgba(255,200,140,0.18)'); beam.addColorStop(1, 'rgba(255,200,140,0)'); g.fillStyle = beam; g.fillRect(cx - er * 0.5, ey, er, cy - r - ey);
+      g.fillStyle = '#000'; g.beginPath(); g.arc(cx, ey, er * 0.42, 0, Math.PI * 2); g.fill(); g.strokeStyle = '#ffd9a8'; g.shadowColor = '#ff9a4a'; g.shadowBlur = 10; g.lineWidth = 3; g.beginPath(); g.ellipse(cx, ey, er * 1.25, er * 0.22, -0.12, 0, Math.PI * 2); g.stroke(); g.lineWidth = 2; g.beginPath(); g.arc(cx, ey, er * 0.55, 0, Math.PI * 2); g.stroke(); g.shadowBlur = 0; }
+    g.restore();
   },
   clockTalk(S, part) {
     const f = S.f, P = [[
@@ -216,7 +229,7 @@ const Day2 = {
     f.ph = ['talk', 'talk1', 'talk2', 'talk3'][part]; this.send({ a: 'ph', ph: f.ph });
     Dialogue.talk(P, { key: 'd2-clock-' + part, onDone: () => { if (part === 0) this.clockPh(S, 'look'); else if (part === 1) this.clockPh(S, 'plug'); else if (part === 2) this.clockPh(S, 'alert'); else this.clockPh(S, 'out'); } });
   },
-  clockPh(S, ph) { const f = S.f; if (f.ph === ph) return; f.ph = ph; f.phT = f.T; if (!Net.guest_) this.send({ a: 'ph', ph }); if (ph === 'alert') this.alertDraw(S, true); if (ph === 'out') ProUI.fade(1); if (ph === 'jump') ProUI.fade(1); },
+  clockPh(S, ph) { const f = S.f; if (f.ph === ph) return; f.ph = ph; f.phT = f.T; if (!Net.guest_) this.send({ a: 'ph', ph }); if (ph === 'alert') this.alertDraw(S, 'on'); if (ph === 'out') ProUI.fade(1); if (ph === 'jump') ProUI.fade(1); },
   clockTick(S, dt) {
     const f = S.f; this.clkDraw(S); if (f.led) f.led.material.color.set(Math.sin((f.T || Time.real) * 6) > 0 ? '#58bfff' : '#1a2a3a'); if (!f.held) return; f.T += dt; const C = f.C, V = f.V, t = f.T - (f.phT || 0); f.shake = Math.max(0, (f.shake || 0) - dt * 2);
     FX.keyLight(4.4, 2.6, 2.4, 0.95, '#ffb878'); // (the bench lamp between them, high: the ink figures' edges are what reads)
@@ -232,9 +245,38 @@ const Day2 = {
     if (f.ph === 'plug') { this.plugTick(S, dt); return; }
     if (f.ph === 'traffic') { this.trafficTick(S, dt); this.plugCam(S, dt); if (t > 3.2 && !Net.guest_) this.clockPh(S, 'jump'); return; }
     if (f.tl && f.ph !== 'traffic') this.trafficTick(S, dt);
+    if (f.ph === 'wait' || f.ph === 'crack') { this.waitTick(S, dt); return; }
     if (f.ph === 'jump') { if (t > 0.6 && !f.jumped) { f.jumped = true; if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.MODULE); Campaign.sync(true); } f.tl = null; setTimeout(() => ProUI.fade(0), 150); } if (t > 2.4 && !Net.guest_ && !f.said2) { f.said2 = true; this.clockTalk(S, 2); } if (t < 0.6) cutTo(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.0)), f.clkAt); shot(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.0)), f.clkAt, 3, -16); return; } // (the card is the bench's clock, out of black: 21:30; the HUD's banner waits for play)
-    if (f.ph === 'alert') { shot(new V3(1.8, 2.1, -5.4), new V3(0, 2.5, -9.78), 1.5, -8); if (t > 3.6 && !Net.guest_ && !f.said3) { f.said3 = true; this.clockTalk(S, 3); } return; }
+    if (f.ph === 'alert') { if (t > 2.0 && !f.cut) { f.cut = true; this.alertDraw(S, 'cut'); if (typeof Heart !== 'undefined' && Heart.emblem) Heart.emblem(false); } const I = new V3(0.645, 2.41, -9.78); if (t < 3.6) shot(I.clone().add(new V3(-0.25, 0.04, 1.65)), I, t < 0.3 ? 0.8 : 1.4, -6); else shot(new V3(1.8, 2.1, -5.4), new V3(0, 2.5, -9.78), 1.2, -8); if (t > 4.8 && !Net.guest_ && !f.said3) { f.said3 = true; this.clockTalk(S, 3); } return; } // (a watched moment, HQ's gate: in on the feed's live shot until it fills a third of the frame, the emblem cut at 2.0 s, a beat on the bare plant, back out to the wall)
     if (f.ph === 'out') { if (t > 0.7 && !f.placed) this.clockEnd(S); }
+    if (f.ph === 'free' && !f.barOffer) { f.barOffer = true; Dialogue.offer({ id: 'barricade', local: true, label: 'BARRICADE THE DOOR', near: () => S.f.ph === 'free' && Math.hypot(Player.x - 1.5, Player.z - 22.6) < 3, enter: () => { if (Net.guest_) this.send({ a: 'barr' }); else this.waitBegin(S); } }); } // (written)
+  },
+  // ── [Day 3 · 00:12-00:17] the wait: "They've barricaded the door and they're both awake, watching the clock. 00:12. 00:14. Outside, a
+  // whine of rotors." Held, the morning's way: a shelf across the door, the two of them by the bench's clock; the rotors rising; "Those are
+  // ours."; 00:17 and the roof comes off (the cut to the roof, js/roof.js) ──
+  waitBegin(S) {
+    const f = S.f; if (f.ph === 'wait') return; f.ph = 'wait'; f.phT = f.T; f.held = true; Dialogue.drop('barricade'); if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.WAIT); Campaign.sync(true); this.send({ a: 'ph', ph: 'wait' }); }
+    Game.state = 'cutscene'; Player.visible = false; if (Partner.fig) Partner.fig.setVisible(false); if (S.mate) S.mate.fig.setVisible(false);
+    const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, sh = add(new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.0, 0.45), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2622' }), 'color'))); sh.position.set(1.5, 1.0, 23.6); sh.rotation.z = 0.04; // (the shelf across the door)
+    const C = f.C = new Kid('clyde', 'adult', { x: 6.6, y: 0, z: 1.3, yaw: Math.PI + 0.5, world: true }), V = f.V = new Kid('vee', 'adult', { x: 2.4, y: 0, z: 3.0, yaw: Math.PI - 0.6, world: true }); S.kids.push(C, V);
+    V.act = (e, out) => { KP.sit(e, out); out.hy = -e.build.hipH + 0.53; out.fRz = out.fLz = 0.2; out.lean = 0.2; out.rL = out.rR = 0.24; out.aL = -0.3; out.aR = 0.3; out.yL = out.yR = -0.5; Club.lookAt(e, out, f.rot ? new V3(1.5, 6, 30) : f.clkAt, 0.8); }; // (awake, on the crate, watching the clock; then the sound outside)
+    C.act = (e, out) => { out.lean = 0.1; out.rL = 0.22; out.aL = -0.4; out.yL = -0.45; Club.lookAt(e, out, f.rot ? new V3(1.5, 6, 30) : f.clkAt, 0.8); };
+    cutTo(new V3(0.6, 2.2, 7.2), new V3(4.6, 1.2, 1.2));
+  },
+  waitTick(S, dt) {
+    const f = S.f, t = f.T - (f.phT || 0); FX.keyLight(4.4, 2.6, 2.4, 0.8, '#ffb878');
+    if (!Net.guest_) { if (t > 2.4 && Campaign.clock < DAY2.WAIT + 120) { Campaign.clock = DAY2.WAIT + 120; Campaign.sync(true); } } // (00:14)
+    if (t < 2.2) shot(new V3(0.6, 2.2, 7.2), new V3(4.6, 1.2, 1.2), 1.0, -4); else if (t < 4.6) shot(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.2)), f.clkAt, 2.4, -16); else shot(new V3(3.4, 1.5, 5.6), new V3(3.6, 1.3, 1.8), 1.2, -10);
+    if (t > 3.4 && !f.rot) { f.rot = true; this.rotors(); }
+    if (t > 5.2 && !f.waitSaid && !Net.guest_) { f.waitSaid = true; Dialogue.talk([{ who: 'VEE', text: 'Those are ours.' }, { who: 'CLYDE', text: 'What?' }, { who: 'VEE', text: 'The drones. That\'s our motor whine, I rewound those coils myself. That\'s Noor\'s pair.' }], { key: 'd3-wait', onDone: () => { this.send({ a: 'ph', ph: 'crack' }); this.crack(S); } }); }
+    if (f.ph === 'crack') { if (t > 0.35 && !f.gone && !Net.guest_) { f.gone = true; Campaign.start({ v: 1, place: 'roof', stage: 5, clock: DAY2.ROOF, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); } }
+  },
+  // 00:17: "The roof comes off": the crack, the light, the cut
+  crack(S) { const f = S.f; f.ph = 'crack'; f.phT = f.T; if (!Net.guest_) { Campaign.clock = DAY2.ROOF; Campaign.sync(true); } Cam.addTrauma(0.6); Sound.say('collapse'); FX.screenFlash && FX.screenFlash(0.9, '#fff4e0'); },
+  // the rotors outside: four motors' whine, rising (its own sound, trimmed under the room: HQ, 2026-10-29)
+  rotors() {
+    const K = Sound._kit; if (!K || !K.ok || !K.ctx || typeof K.tone !== 'function') return; const t = K.now();
+    for (let i = 0; i < 4; i++) { const B = K.bus2(-0.5 + i * 0.33, { drive: 0, space: 0.5, world: true }), f0 = 196 + i * 9; K.tone({ type: 'sawtooth', f: f0, f2: f0 * 1.18, t: t + i * 0.3, a: 2.6, d: 5.5, fEnd: 4, gain: 0.0045, dest: B }); K.tone({ type: 'triangle', f: f0 * 2.01, f2: f0 * 2.4, t: t + i * 0.3, a: 2.8, d: 5.5, fEnd: 4, gain: 0.003, dest: B }); }
   },
   // the plug-in: Clyde's hand takes the module to the lead behind his ear, held (yours as Clyde; as Vee, you hold her watching his eyes;
   // in co-op both of you, each your own); at the end a shudder, and the traffic fills his HUD
@@ -891,7 +933,7 @@ const Day2 = {
     const S = this.scene; if (!S) return; const f = S.f;
     if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; (f.leaving = f.leaving || []).push(K); f.cur = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
     if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
-    if (S.id === 'clock') { if (m.a === 'ph') { if (/^talk/.test(m.ph)) { f.ph = m.ph; f.phT = f.T; } else this.clockPh(S, m.ph); } else if (m.a === 'ch') f.otherHold = !!m.on; else if (m.a === 'cp') f.prog = m.p; else if (m.a === 'plugged') this.plugged(S); return; }
+    if (S.id === 'clock') { if (m.a === 'barr') { if (!Net.guest_) this.waitBegin(S); return; } if (m.a === 'ph' && m.ph === 'wait') { this.waitBegin(S); return; } if (m.a === 'ph' && m.ph === 'crack') { this.crack(S); return; } if (m.a === 'ph') { if (/^talk/.test(m.ph)) { f.ph = m.ph; f.phT = f.T; } else this.clockPh(S, m.ph); } else if (m.a === 'ch') f.otherHold = !!m.on; else if (m.a === 'cp') f.prog = m.p; else if (m.a === 'plugged') this.plugged(S); return; }
     if (S.id === 'street') { if (m.a === 'ph') { if (m.ph === 'still') this.still(S); else if (m.ph === 'turn') this.turn(S, f.ph === 'resume'); else if (m.ph === 'fight') this.fight(S); else if (m.ph === 'take') { f.ph = 'take'; f.takeT = f.T; } else if (m.ph === 'home') f.ph = 'home'; }
       else if (m.a === 'hooked') this.hooked(S); else if (m.a === 'gave') this.gave(S); else if (m.a === 'flyer') this.flyer(S); else if (m.a === 'join') { const w = f.crowd[m.i]; if (w) this.join(S, w); } else if (m.a === 'con') this.breakCon(S); else if (m.a === 'halDown') this.halDown(S, m); else if (m.a === 'took') this.took(S); return; }
     if (S.id === 'walk') { if (m.a === 'ph') { if (m.ph === 'drift' && f.ph === 'fight') { f.ph = 'drift'; f.T = Math.max(f.T, 7); } else if (m.ph === 'down') f.ph = 'down'; else if (m.ph === 'stir') { f.ph = 'down'; this.stir(S); } else if (m.ph === 'look') this.look(S); else if (m.ph === 'roofs') this.roofs(S); }
@@ -906,7 +948,7 @@ const Day2 = {
 // cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'clock') return Day2.scene && Day2.scene.f.ph === 'free' ? 'Midnight seventeen. Hold the house.' : ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'street') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'walk' ? (f.gave && !f.hooked && Player.hero === 'vee' ? 'The bridge. Use the hook.' : 'Home, across the ring.') : ph === 'fight' ? 'Survive.' : ph === 'talk' ? 'Hal.' : ph === 'home' ? 'Home.' : ''; } if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'clock') return Day2.scene && Day2.scene.f.ph === 'free' ? 'Midnight seventeen. Hold the house: barricade the door.' : ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'street') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'walk' ? (f.gave && !f.hooked && Player.hero === 'vee' ? 'The bridge. Use the hook.' : 'Home, across the ring.') : ph === 'fight' ? 'Survive.' : ph === 'talk' ? 'Hal.' : ph === 'home' ? 'Home.' : ''; } if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
 { const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { const r = Day2.exit(); if (r === undefined) return u0.call(this); if (!r || Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead') return; if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } Day2.travel(); }; }
 // the worker's hands ride each hero's own pose hook (as club.js's do)

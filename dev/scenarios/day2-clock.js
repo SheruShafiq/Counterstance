@@ -21,9 +21,15 @@ until(() => f().ph === 'plug', 4); __run(0.4); await shot('plug_offer'); hold('K
 __run(1.6); await shot('traffic'); info.lines = f().tl && f().tl.length;
 until(() => f().ph === 'jump', 5); __run(1.6); await shot('jump'); info.jump = { clock: Campaign.clockText(), card: Game.banner && [Game.banner.over, Game.banner.text] };
 until(() => Dialogue.cur, 4); __run(0.6); await shot('talk2'); await talkThrough('talk2_b', 10);
-until(() => f().ph === 'alert', 4); __run(1.5); await shot('alert');
+until(() => f().ph === 'alert', 4); __run(1.6); await shot('alert'); info.emblemBefore = typeof Heart !== 'undefined' ? Heart.on : null; __run(1.0); await shot('alert_cut'); info.emblemAfter = typeof Heart !== 'undefined' ? Heart.on : null;
 until(() => Dialogue.cur, 6); __run(0.4); await talkThrough('reply', 1);
 until(() => f().ph === 'free', 4); __run(0.8); await shot('free'); info.end = { ph: f().ph, clock: Campaign.clockText(), objective: Campaign.objective(), state: Game.state, mate: !!Day2.scene.mate, traffic: !!document.querySelector('div[style*="ui-monospace"]') };
+// 00:12: barricade the door (yours), the wait, the rotors, "Those are ours.", 00:17 and the roof comes off
+Player.x = 1.5; Player.z = 22.4; Player.y = 0; __run(0.5); info.barOffer = Dialogue.offerOn && Dialogue.offerOn.label; await shot('door'); hold('KeyF', true); __run(0.6); hold('KeyF', false); __run(1.0);
+info.wait = { ph: f() && f().ph, clock: Campaign.clockText(), stamp: Story.stamp && Story.stamp.text }; await shot('wait'); __run(2.0); await shot('wait_clock'); info.wait14 = Campaign.clockText();
+until(() => Dialogue.cur, 8); __run(0.4); await shot('ours'); for (let i = 0; i < 6 && Dialogue.cur; i++) { holdF(0.5); if (!Dialogue.cur) break; __run(0.6); }
+__run(0.15); await shot('crack'); until(() => Campaign.place === 'roof', 4); __run(0.8); await shot('roof'); info.roof = { place: Campaign.place, clock: Campaign.clockText(), heart: typeof Heart !== 'undefined' ? Heart.on : null, scene: !!(typeof Rooftop !== 'undefined' && Rooftop.scene) };
+await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5), long: Dialogue.long };
 // a reload after: the house as it was left (no replay)
 Campaign.start({ ...Campaign.checkpoint }); __run(0.6); info.restore = { beat: Day2.beat(), ph: f() && f().ph, state: Game.state, clock: Campaign.clockText() };
 await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5), long: Dialogue.long };
