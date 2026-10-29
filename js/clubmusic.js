@@ -7,7 +7,8 @@
 //             wrong; four stems, thinned as it goes on (the hook and the stabs fall away, the drone comes up, over S.wt)
 //    00:17    the body landing on the counter stops the music dead on its frame (the picture's first cut); the lights going out (S.dark,
 //             the second) start the horror loop from its top with the drop on that frame (the player's moments are never put on a beat,
-//             rule 6: the grid follows the picture), and it plays on under the fights in the club until the scene ends
+//             rule 6: the grid follows the picture), and it plays on in the dark until the club's fights begin: there the fight score
+//             (js/fightmusic.js, devil 1's DNA too: the same song going on) comes in by its pickup and this one gives way over two seconds
 // ClubMusic.songAt(t) is the song's own position for Club.songAt (the dancers' beat): the beat, its count and bar at scene time t, the
 // scene's phase and the part sounding; null when it isn't playing (Club keeps its placeholder clock then).
 // Localhost only (music/ is never deployed), never in the harness; Settings → Sound → The club's music, on. The user's ears decide it.
@@ -44,6 +45,7 @@ const ClubMusic = (() => {
   function tick() {
     if (!want() || (scene && Club.scene !== scene)) { if (playing) end(); return; }
     const S = Club.scene; if (!playing) { if (!S.mid) begin(S); return; } // (a scene joined after 00:17 starts nothing)
+    if (S.mid && typeof FightMusic !== 'undefined' && FightMusic.playing) { end(2); return; } // the club's fights: the fight score takes over (HQ, 2026-10-29)
     const now = clock(); bus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3);
     if (part === 'dance' && S.phase !== 'dance') { const X = t0 + Math.ceil((now + 0.05 - t0) / BAR) * BAR; stop('dance', X, BEAT / 12); start('wrong', X, X - t0); part = 'wrong'; } // the turn, on the next bar line
     if (part === 'wrong' && !cut) { const w = S.wt || 0, g = { 'wrong-hook': Math.max(0.15, 1 - w / 14), 'wrong-stabs': Math.max(0.3, 1 - w / 20), 'wrong-drone': Math.min(1, 0.35 + w / 10) };

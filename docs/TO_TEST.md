@@ -5,6 +5,16 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## The music in the story's fights (2026-10-29; CS-020)
+
+Localhost, the story from the club on (or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`).
+The approved fight score now plays in the campaign's fights, not only the Playground: after 00:17 the club's horror hands over to it when
+the separation's fights begin, it comes in by its pickup whenever enemies come near, and when a fight ends it closes on the tail or the
+last kill's chord and leaves; the place's sound (the crowd, the storm, a room) comes back between fights. Does it feel right between the
+club's song and the fights, and is a chord at the end of each tutorial step too much? **Checked by script:** dev/scenarios/story-music.js
+(the club from its door to the breakout; its sheet dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). **Not by anyone:**
+how it sounds; the ambience's duck waits on audio.js (asked).
+
 ## The arcade for three, up to six (2026-10-29; CS-227)
 
 Localhost. On the host: Settings → Arcade and co-op → **Arcade for six** on. Everyone types the same room name in Co-op (F2) and presses

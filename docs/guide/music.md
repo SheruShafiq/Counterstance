@@ -147,6 +147,15 @@ scene's own events (dance from its start; wrong on the bar line after Club.turn,
 landing, S.landed; the horror from its top and the drop on the lights going out, S.dark) and gives Club.songAt the music's own clock
 (`ClubMusic.songAt(t)`); localhost, Settings → Sound → The club's music. Not heard by anyone yet (TO_TEST).
 
+### In the game: the campaign's fights (2026-10-29, CS-020)
+
+After the lore lane's playthrough ("No music after the montage", docs/PLAYTHROUGH_2026-10-29.md), `js/fightmusic.js` plays the fight score in every
+campaign fight its scene doesn't score: not the prologue, not the club before 00:17's fights (`js/clubmusic.js`, whose horror gives way the moment
+the score plays), not Hal's street before the story's `cue('turn')`. It starts only when an enemy comes within 30 m (the pickup's door), and when
+the fight ends (the tail on its bar line, or the last kill's chord) it is gone a bar later, not the bed: the place's ambience takes over again,
+ducked under the band while it plays (`Sound.Ambience.under`, audio.js's). `dev/scenarios/story-music.js` plays the club from its door to the
+breakout and samples the music's state; `dev/music/cue-sheet.py` draws it (`dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png`).
+
 ### In the game: Hal's fight (2026-10-29, CS-020)
 
 `dev/music/hal-score.mjs` adds three layers to the fight score's six for Day 2's 18:17 (after Judgement and Night Hawk,
@@ -155,8 +164,8 @@ with the six so they sit at the shipped level, and four one-shots (`hal-dread`, 
 `js/fightmusic.js` plays them in that fight only: the story calls `FightMusic.cue('dread')` as the street stops, `cue('turn')` as the eyes go blue
 (the hit on the frame, the band a bar later at drive), and `cue('letgo')` once Hal's eyes are brown (the band out on the frame, the cello's
 resolution); Hal's phases come from `Boss.shift` (wrapped here, so the story's `Boss.on` hooks stay its own): each raises the floor of the heat
-(drive, hook, stabs, lead) and its layer on the next bar line; the console's (n = 2) cuts the band on its frame and restarts the grid on the
-shot's hit 1.5 beats later. No final chord on the kill there, no exit while it runs; leaving the place forgets it.
+(drive, hook, stabs, lead) and its layer on the next bar line; the console (`cue('console')`, the story's frame: the punch through it, after
+phase n = 2 begins) cuts the band and restarts the grid on the shot's hit 1.5 beats later, the top opening with it. No final chord on the kill there, no exit while it runs; leaving the place forgets it.
 `dev/scenarios/hal-music.js` runs the decisions; `dev/music/cue-sheet.py` draws them against the fight's events (one sheet).
 
 ### In the game: the title (2026-10-16, FB-873)
