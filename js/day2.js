@@ -8,7 +8,7 @@
 'use strict';
 
 // the hours, on the campaign's clock (Day 2 begins at 86400 + 06:00)
-const DAY2 = { MORNING: 108120, AFTER: 108720, YARD: 110400, GARAGE: 120600, PRIEST: 126600, WALK: 130620, WAVE: 151200, STOP: 152160, DAY3: 172800, TURN: 152220, SETTLED: 152820, CLOCK: 160800, MODULE: 163800 };
+const DAY2 = { MORNING: 108120, AFTER: 108720, YARD: 110400, GARAGE: 120600, PRIEST: 126600, WALK: 130620, WAVE: 151200, STOP: 152160, DAY3: 172800, TURN: 152220, SETTLED: 152820, CLOCK: 160800, MODULE: 163800, PLUGGED: 164700 };
 const _d2c = new THREE.Color(), _d2v = new THREE.Vector3();
 
 const Day2 = {
@@ -22,7 +22,8 @@ const Day2 = {
     if (p === 'home' && c >= DAY2.GARAGE - 600 && c < DAY2.PRIEST) return 'garage';
     if (p === 'home' && c >= DAY2.PRIEST && c < DAY2.WALK) return 'priest';
     if (p === 'approach' && c >= DAY2.WALK - 600 && c < DAY2.WAVE) return 'walk';
-    if (p === 'ring' && c >= DAY2.WAVE - 600 && c < DAY2.DAY3) return 'street'; // (to the day's end: a long walk here never drops the ring back to its old exit, the playthrough's #1)
+    if (p === 'ring' && c >= DAY2.WAVE - 600 && c < DAY2.DAY3) return 'street';
+    if (p === 'home' && c >= DAY2.CLOCK - 600 && c < DAY2.DAY3) return 'clock'; // (20:40 to midnight: the module, the plug-in, 21:30; then the house is theirs to hold) // (to the day's end: a long walk here never drops the ring back to its old exit, the playthrough's #1)
     return null;
   },
   // a scene's practical: a source the night look lights the room by (TownArt.lights, the sixteen nearest), gone with the scene (HQ, 2026-10-29: "each scene's key prop wants a practical light near it")
@@ -32,7 +33,7 @@ const Day2 = {
   enter(id) {
     this.leave(); const S = this.scene = { id, t: 0, serial: Campaign.entry, kids: [], mesh: [], f: {} };
     if (id === 'morning' || id === 'morningFree') this.homeProps(S);
-    if (id === 'morning') this.morningEnter(S); else this.mate(S);
+    if (id === 'morning') this.morningEnter(S); else if (id === 'clock') this.clockEnter(S); else this.mate(S);
     if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S); else if (id === 'priest') { this.garageThings(S); this.priestEnter(S); } else if (id === 'walk') this.walkEnter(S); else if (id === 'street') this.streetEnter(S);
   },
   leave() {
@@ -51,7 +52,7 @@ const Day2 = {
     const id = this.beat(); if (!id) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.entry) this.enter(id); // (each arrival a new scene, story.js)
     const S = this.scene; S.t += dt;
-    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else if (id === 'priest') { this.follow(S, dt); this.priest(S, dt); } else if (id === 'walk') { this.follow(S, dt); this.walk(S, dt); } else if (id === 'street') { this.follow(S, dt); this.street(S, dt); } else this.follow(S, dt);
+    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else if (id === 'priest') { this.follow(S, dt); this.priest(S, dt); } else if (id === 'walk') { this.follow(S, dt); this.walk(S, dt); } else if (id === 'street') { this.follow(S, dt); this.street(S, dt); } else if (id === 'clock') { if (!S.f.held) this.follow(S, dt); this.clockTick(S, dt); } else this.follow(S, dt);
     for (const k of S.kids) k.update(dt);
   },
   // solo, the other walking beside you (Story's way)
@@ -153,6 +154,120 @@ const Day2 = {
     if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.AFTER); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
     setTimeout(() => ProUI.fade(0), 200); setTimeout(() => ProUI.show(false), 900);
   },
+  // ── [Day 2 · 20:40] Home, CHAPTER 3 · THE CLOCK: "Lights low. Clyde has Hal's module on the bench, wired into everything he has left. Vee is
+  // cleaning blood off her blade, not looking at him." Held like the morning (the talk goes on by your hold): the bench's clock turns 20:41 when
+  // they both look at it; the plug-in held (Clyde's hand takes the lead behind his ear, Vee watches his eyes: in co-op both of you hold); the
+  // traffic fills his HUD; the cut to 21:30 with its card; what the module shows; the quarantine on the news wall; the planet's reply. Then
+  // the house is yours, to midnight (the roof, Day 3) ──
+  clockEnter(S) {
+    const f = S.f; this.clockProps(S); if (Campaign.clock >= DAY2.PLUGGED) { f.ph = 'free'; f.plugged = true; f.mod.visible = false; this.mate(S); return; }
+    f.held = true; f.ph = 'in'; f.T = 0; f.prog = 0; Player.visible = false; if (Partner.fig) Partner.fig.setVisible(false);
+    const C = f.C = new Kid('clyde', 'adult', { x: 5.6, y: 0, z: 1.25, yaw: Math.PI, world: true }), V = f.V = new Kid('vee', 'adult', { x: 2.4, y: 0, z: 3.0, yaw: -Math.PI / 2 - 0.4, world: true }); S.kids.push(C, V); 
+    const seat = (e, out) => { KP.sit(e, out); out.hy = -e.build.hipH + 0.53; out.fRz = 0.2; out.fLz = 0.2; };
+    V.act = (e, out) => { seat(e, out); const w = f.ph === 'plug' || f.ph === 'traffic'; out.lean = w ? 0.12 : 0.34; out.hdP = w ? 0.1 : 0.5; out.rL = out.rR = 0.24; out.aL = -0.3; out.aR = 0.3; out.yL = out.yR = -0.5; const B = f.bl; if (B) { Club.handTo(e, out, B.hilt, 1); Club.handTo(e, out, B.wipe, w ? 0 : 1); } if (w || f.ph === 'look') Club.lookAt(e, out, f.ph === 'look' ? f.clkAt : C.J.head, 0.9); }; // (on the crate, the blade across her knees, wiping it; she looks up only for the clock and for his eyes)
+    C.act = (e, out) => { const k = f.ph === 'plug' || f.ph === 'traffic' ? Ease.inOutSine(clamp01(f.prog / 0.8)) : 0; out.lean = 0.24 * (1 - k); out.hdP = 0.35 * (1 - k); if (f.ph !== 'plug' && f.ph !== 'traffic' && !f.plugged) { Club.handTo(e, out, f.modL, 1); Club.handTo(e, out, f.modR, 1); }
+      if (k > 0) Club.handTo(e, out, f.ear(e), k); if (f.shake > 0) out.lean += Math.sin(f.T * 47) * 0.06 * f.shake; if (f.ph === 'look') Club.lookAt(e, out, f.clkAt, 0.9); }; // (inside kidPose: its own act hook, so never kidPose here; bent over the bench, both hands at the module; then the right hand takes it to behind his ear)
+    f.ear = (e) => e.J.head.clone().addScaledVector(e.J.faceF || e.J.cF, -0.07).addScaledVector(e.J.cRt, 0.1);
+    cutTo(new V3(0.4, 2.4, 7.6), new V3(4.3, 1.1, 1.4)); ProUI.show(true); S.ui = true; ProUI.fade(1); setTimeout(() => ProUI.fade(0), 400);
+  },
+  clockProps(S) {
+    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color'), bb = World.boxes.find((b) => b.x0 < 5.6 && b.x1 > 5.6 && b.z0 < 0.2 && b.z1 > 0.2 && b.y0 < 0.5 && b.y1 > 1 && b.y1 < 2.5), top = bb ? bb.y1 : 1.7; f.top = top; // (the bench's own top: groundAt finds the loft over it)
+    // the module on the bench, its LED, and the cables: "wired into everything he has left"
+    f.mod = add(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.09), lam('#3a3f48'))); f.mod.position.set(5.6, top + 0.03, 0.72); f.led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshBasicMaterial({ color: '#58bfff' })); f.led.position.set(0.05, 0.03, 0); f.mod.add(f.led);
+    f.modL = new V3(5.52, top + 0.07, 0.8); f.modR = new V3(5.68, top + 0.07, 0.8);
+    for (const [x, z, y] of [[4.2, -0.35, 0], [4.9, -0.4, 0], [6.3, -0.4, 0], [7.4, -0.35, 0], [6.0, 0.98, -top + 0.02]]) { const a = new V3(5.6, top + 0.03, 0.72), b = new V3(x, top + 0.02 + y, z), m = a.clone().lerp(b, 0.5).add(new V3(0, y ? -0.15 : 0.08, 0)), tube = add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(a, m, b), 12, 0.006, 4), lam('#141418'))); }
+    // the bench's clock (the storyboard's "They both look at the clock. 20:41."): amber digits, drawn when the minute changes
+    const cc = document.createElement('canvas'); cc.width = 128; cc.height = 48; f.clk = { cc, tex: new THREE.CanvasTexture(cc), txt: '' }; f.clkAt = new V3(7.55, top + 0.18, 0.62);
+    const body = add(new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.16, 0.08), lam('#121214'))); body.position.set(7.55, top + 0.18, 0.58); const face = add(new THREE.Mesh(new THREE.PlaneGeometry(0.33, 0.124), new THREE.MeshBasicMaterial({ map: f.clk.tex }))); face.position.set(7.55, top + 0.18, 0.622); face.rotation.y = -0.25; body.rotation.y = -0.25;
+    this.clkDraw(S);
+    // her crate, the blade on her knees
+    { const c = add(new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.5, 0.5), lam('#2c2620'))); c.position.set(2.4, 0.25, 3.0); }
+    f.blade = add(new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.022, 0.005), new THREE.MeshLambertMaterial({ color: '#c8ccd2', emissive: '#262a30' }))); f.blade.visible = false;
+    // the news wall on the shop's back wall (the garage's), dark until the alert
+    const nc = document.createElement('canvas'); nc.width = 512; nc.height = 288; f.nw = { nc, tex: new THREE.CanvasTexture(nc) }; const news = add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.24), new THREE.MeshBasicMaterial({ map: f.nw.tex }))); news.position.set(0, 2.5, -9.78); this.alertDraw(S, false);
+    // lights low: the bench lamp, the module's blue, the wall's glow
+    this.practical(S, 5.6, 2.2, 1.4, 4.5, '#ffa858'); this.practical(S, 0, 2.4, -9.2, 4, '#5a6a80');
+  },
+  clkDraw(S) { const f = S.f, c = Campaign.clock % 86400, t = String(Math.floor(c / 3600)).padStart(2, '0') + ':' + String(Math.floor(c % 3600 / 60)).padStart(2, '0'); if (t === f.clk.txt) return; f.clk.txt = t; const g = f.clk.cc.getContext('2d'); g.fillStyle = '#060504'; g.fillRect(0, 0, 128, 48); g.fillStyle = '#ff9a3a'; g.font = '700 36px ui-monospace, Menlo, monospace'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(t, 64, 26); f.clk.tex.needsUpdate = true; },
+  alertDraw(S, on) {
+    const N = S.f.nw, g = N.nc.getContext('2d'); g.fillStyle = '#05070a'; g.fillRect(0, 0, 512, 288); if (!on) { g.fillStyle = '#0c1118'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#2a3440'; g.font = '600 16px Rajdhani, sans-serif'; g.fillText('NO SIGNAL', 210, 150); N.tex.needsUpdate = true; return; }
+    g.fillStyle = '#c4202c'; g.fillRect(0, 0, 512, 44); g.fillStyle = '#f2f1ec'; g.font = '700 22px Rajdhani, sans-serif'; g.fillText('CITY-WIDE ALERT', 14, 30);
+    g.fillStyle = '#e7e2d6'; g.font = '700 24px Rajdhani, sans-serif'; ['TOMBAUGH IS UNDER HEALTH QUARANTINE.', 'A NEURAL INFECTION IS SPREADING.', 'ALL DEPARTURES SUSPENDED.'].forEach((l, i) => g.fillText(l, 14, 92 + i * 38));
+    g.fillStyle = '#ff5a5a'; g.font = '600 16px Rajdhani, sans-serif'; g.fillText('REPORT SYMPTOMS TO YOUR LOCAL SHELTER.', 14, 232); N.tex.needsUpdate = true;
+  },
+  clockTalk(S, part) {
+    const f = S.f, P = [[
+      { who: 'CLYDE', text: 'Club. Midnight seventeen. The market this morning, six seventeen; it was on the news.' }, { who: 'CLYDE', text: 'The square, twelve seventeen. Tonight, eighteen seventeen.' },
+      { who: 'VEE', text: 'Every six hours.' }, { who: 'CLYDE', text: 'Seventeen past. It\'s a scheduled job. Somebody wrote a cron line and walked away.' }, { who: 'VEE', text: 'So the next one is—' }], [
+      { who: 'CLYDE', text: 'Midnight seventeen.' }, { who: 'VEE', text: 'Three and a half hours.' }, { who: 'CLYDE', text: 'I can\'t see anything with this on the bench. It needs a host.' }, { who: 'VEE', text: 'No.' },
+      { who: 'CLYDE', text: 'It\'s the only receiver we\'ve got that can—' }, { who: 'VEE', text: 'It\'s military. It\'s not built for you, it\'s not signed for you, you don\'t know what\'s on it—' }, { who: 'CLYDE', text: 'I\'ll sandbox it.' },
+      { who: 'VEE', text: 'You\'ll sandbox a box you pulled out of a dead man\'s neck.' }, { who: 'CLYDE', text: 'If it comes through that door at midnight, I want to be able to stop it. I couldn\'t stop Hal.' },
+      { who: 'VEE', text: 'If your eyes change colour, I\'m hitting you with the pipe.' }, { who: 'CLYDE', text: 'Deal.' }], [
+      { who: 'CLYDE', text: 'There it is. Not a virus. An update. Our broadcast band, two kilohertz off.' }, { who: 'VEE', text: 'So someone\'s hijacking people.' }, { who: 'CLYDE', text: 'That\'s what I thought. It\'s signed.' },
+      { who: 'VEE', text: 'Signed by who?' }, { who: 'CLYDE', text: 'Pluto Regional. The maker\'s own certificate.' }, { who: 'VEE', text: 'Then it\'s forged.' }, { who: 'CLYDE', text: 'It\'s valid. The chain checks out to the root.' },
+      { who: 'VEE', text: 'The maker\'s on Earth.' }, { who: 'CLYDE', text: 'Earth\'s five light-hours away. You can\'t ask Earth "is this key still good?" and wait half a day for an answer.' },
+      { who: 'CLYDE', text: 'So the maker keeps a key here. At the depot. In a box that melts if you look at it funny.' }, { who: 'VEE', text: 'And the expensive implants?' },
+      { who: 'CLYDE', text: 'Check revocation. Want a second signature from the planet registry. Ours can\'t afford the check. Ours trust Regional.' }, { who: 'VEE', text: 'So whoever has that key—' },
+      { who: 'CLYDE', text: 'Is the maker. As far as every cheap implant in town can tell.' }, { who: 'VEE', text: 'Every implant we ever sold.' }, { who: 'CLYDE', text: 'Every implant we ever sold.' },
+      { who: 'CLYDE', text: 'Hal\'s coils.' }, { who: 'VEE', text: 'What about them?' }, { who: 'CLYDE', text: 'Somebody did this once. Almost six thousand years ago. A worm in a uranium plant: it spun the centrifuges wrong, a little at a time, for a year.' },
+      { who: 'CLYDE', text: 'Everyone blamed the engineers.' }, { who: 'VEE', text: 'The thing over your bench.' }, { who: 'CLYDE', text: 'The thing over my bench.' }], [
+      { who: 'VEE', text: 'Departures suspended.' }, { who: 'CLYDE', text: 'I\'m filing a report. Planet AI, security priority.' },
+      { who: 'PLANET AI', text: 'REPORT REVIEWED. NO ANOMALY DETECTED IN SIGNED FIRMWARE. THANK YOU FOR KEEPING TOMBAUGH SAFE.' }, { who: 'VEE', text: 'How much trouble are we in?' }, { who: 'CLYDE', text: 'I don\'t know.' }]][part]; // (the storyboard's lines; three split at a sentence for the box)
+    f.ph = ['talk', 'talk1', 'talk2', 'talk3'][part]; this.send({ a: 'ph', ph: f.ph });
+    Dialogue.talk(P, { key: 'd2-clock-' + part, onDone: () => { if (part === 0) this.clockPh(S, 'look'); else if (part === 1) this.clockPh(S, 'plug'); else if (part === 2) this.clockPh(S, 'alert'); else this.clockPh(S, 'out'); } });
+  },
+  clockPh(S, ph) { const f = S.f; if (f.ph === ph) return; f.ph = ph; f.phT = f.T; if (!Net.guest_) this.send({ a: 'ph', ph }); if (ph === 'alert') this.alertDraw(S, true); if (ph === 'out') ProUI.fade(1); if (ph === 'jump') ProUI.fade(1); },
+  clockTick(S, dt) {
+    const f = S.f; this.clkDraw(S); if (f.led) f.led.material.color.set(Math.sin((f.T || Time.real) * 6) > 0 ? '#58bfff' : '#1a2a3a'); if (!f.held) return; f.T += dt; const C = f.C, V = f.V, t = f.T - (f.phT || 0); f.shake = Math.max(0, (f.shake || 0) - dt * 2);
+    FX.keyLight(4.4, 2.6, 2.4, 0.95, '#ffb878'); // (the bench lamp between them, high: the ink figures' edges are what reads)
+    // the blade across her knees, her right hand wiping it from the guard out
+    if (V.J && V.J.cF) { const lap = V.J.neck.clone().addScaledVector(V.J.cF, 0.34).add(new V3(0, -0.5, 0)), d = V.J.cRt, w = 0.5 + 0.5 * Math.sin(f.T * 1.3); f.bl = { hilt: lap.clone().addScaledVector(d, -0.3), wipe: lap.clone().addScaledVector(d, -0.1 + 0.42 * w) }; f.blade.visible = true; f.blade.position.copy(lap).addScaledVector(d, 0.06); f.blade.rotation.set(0, Math.atan2(-d.z, d.x), 0); }
+    // the module: on the bench, then in his hand to his ear, then there
+    if ((f.ph === 'plug' || f.ph === 'traffic' || f.plugged) && C.J) { const k = Ease.inOutSine(clamp01(f.prog / 0.8)); if (k > 0.05 || f.plugged) { f.mod.position.copy(f.plugged ? f.ear(C) : C.J.haR.clone().lerp(f.ear(C), k * k)); f.mod.rotation.y = C.yaw; } }
+    if (f.ph === 'in') { const P = Player; P.x = 4.4; P.z = 6.5; P.vx = P.vz = 0; shot(new V3(0.9, 2.2, 7.0), new V3(4.3, 1.1, 1.4), 1.0, -4); if (t > 2.6 && Game.state === 'play') Game.state = 'cutscene'; if (t > 2.8 && !f.said && !Net.guest_) { f.said = true; this.clockTalk(S, 0); } return; } // (the opening shot in play, the player held out of it: the chapter card draws only in play)
+    if (f.ph === 'talk' || f.ph === 'talk3') shot(new V3(9.3, 1.7, 2.3 + Math.sin(f.T * 0.12) * 0.15), new V3(4.6, 1.35, 1.9), 1.2, -8);
+    if (f.ph === 'talk1') shot(new V3(6.5, 1.75, 1.6), new V3(2.4, 1.0, 3.0), 1.2, -10);
+    if (f.ph === 'talk2') shot(new V3(7.6, 1.6, 2.9), new V3(4.6, 1.3, 1.6), 1.2, -8);
+    if (f.ph === 'look') { if (t < 0.05) cutTo(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.25)), f.clkAt); shot(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.25)), f.clkAt, 2.4, -16); if (!Net.guest_) { if (t < 1.1) Campaign.clock = DAY2.CLOCK + 50; else if (!f.turned) { f.turned = true; Campaign.clock = DAY2.CLOCK + 60; Campaign.sync(true); } } if (t > 3.0 && !Net.guest_) this.clockTalk(S, 1); return; } // (20:40 on the clock while they look, then 20:41: the talk's own time doesn't run it past)
+    if (f.ph === 'plug') { this.plugTick(S, dt); return; }
+    if (f.ph === 'traffic') { this.trafficTick(S, dt); this.plugCam(S, dt); if (t > 3.2 && !Net.guest_) this.clockPh(S, 'jump'); return; }
+    if (f.tl && f.ph !== 'traffic') this.trafficTick(S, dt);
+    if (f.ph === 'jump') { if (t > 0.6 && !f.jumped) { f.jumped = true; if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.MODULE); Campaign.sync(true); } f.tl = null; setTimeout(() => ProUI.fade(0), 150); } if (t > 2.4 && !Net.guest_ && !f.said2) { f.said2 = true; this.clockTalk(S, 2); } if (t < 0.6) cutTo(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.0)), f.clkAt); shot(f.clkAt.clone().add(new V3(-0.1, 0.12, 1.0)), f.clkAt, 3, -16); return; } // (the card is the bench's clock, out of black: 21:30; the HUD's banner waits for play)
+    if (f.ph === 'alert') { shot(new V3(1.8, 2.1, -5.4), new V3(0, 2.5, -9.78), 1.5, -8); if (t > 3.6 && !Net.guest_ && !f.said3) { f.said3 = true; this.clockTalk(S, 3); } return; }
+    if (f.ph === 'out') { if (t > 0.7 && !f.placed) this.clockEnd(S); }
+  },
+  // the plug-in: Clyde's hand takes the module to the lead behind his ear, held (yours as Clyde; as Vee, you hold her watching his eyes;
+  // in co-op both of you, each your own); at the end a shudder, and the traffic fills his HUD
+  plugTick(S, dt) {
+    const f = S.f, C = f.C, mine = Dialogue.held(), both = Net.connected ? mine && f.otherHold : mine;
+    if (Net.guest_) { if (mine !== f.sentHold) { f.sentHold = mine; this.send({ a: 'ch', on: mine ? 1 : 0 }); } }
+    else { f.prog = clamp01(f.prog + (both ? dt / 2.6 : -dt / 10)); if (Net.connected && (f.syncT = (f.syncT || 0) - dt) <= 0) { f.syncT = 0.1; this.send({ a: 'cp', p: +f.prog.toFixed(3) }); } }
+    this.plugCam(S, dt);
+    const clyde = Player.hero === 'clyde', rows = [`LEAD ··········· ${f.prog >= 0.8 ? 'BEHIND THE EAR' : '░'.repeat(Math.round(f.prog / 0.8 * 10))}`, 'SOURCE ········· HAL\'S MODULE', `SANDBOX ········ ${f.prog >= 1 ? 'ON' : '…'}`];
+    Dialogue.act = { rows, prog: f.prog, label: `${Net.connected ? 'BOTH OF YOU · ' : ''}${clyde ? 'PLUG IN' : 'WATCH HIS EYES'}`, done: 'IN', col: IMP[clyde ? 'clyde' : 'vee'].main };
+    if (f.prog >= 1 && !Net.guest_) { f.plugged = true; this.send({ a: 'plugged' }); this.plugged(S); }
+  },
+  // he turns from the bench to her for it ("Deal."); as Vee the camera finds his face, his eyes the beat (the canon's tell is an implant's eyes going blue: HQ's gate); as Clyde it stays behind his shoulder, on what he sees
+  plugCam(S, dt) {
+    const f = S.f, C = f.C, V = f.V; if (!C.J) return; C.face(V.x, V.z, dt, 2.5); const fw = new V3(Math.sin(C.yaw), 0, Math.cos(C.yaw)), rt = new V3(-fw.z, 0, fw.x), hd = C.J.head.clone();
+    if (Player.hero === 'clyde') shot(hd.clone().addScaledVector(fw, -0.95).addScaledVector(rt, 0.55).add(new V3(0, 0.08, 0)), hd.clone().addScaledVector(fw, 1.2), 1.6, -14);
+    else { shot(hd.clone().addScaledVector(fw, 1.15).addScaledVector(rt, 0.5).add(new V3(0, -0.04, 0)), hd, 1.6, -16); FX.keyLight(hd.x + fw.x * 0.7, hd.y + 0.1, hd.z + fw.z * 0.7, 0.9, '#cfe4ff'); }
+  },
+  plugged(S) { const f = S.f; if (f.ph === 'traffic') return; f.plugged = true; Dialogue.act = null; f.shake = 1; Sound.say('pickup'); Cam.addTrauma(0.12); f.ph = 'traffic'; f.phT = f.T; this.trafficOn(S); },
+  // his HUD fills with traffic (the module's band; raw frames, nothing read yet: 21:30 reads it)
+  trafficOn(S) { const f = S.f; if (f.tl) return; f.tl = []; f.tT = 0; f.tA = 0.85; },
+  trafficDraw() { const f = this.scene && this.scene.f; if (!f || !f.tl || !f.tl.length || typeof hctx === 'undefined' || !hctx) return; const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U * Settings.get('hudScale'), lh = 15 * s, n = Math.min(f.tl.length, Math.floor(H * 0.56 / lh));
+    ctx.save(); ctx.globalAlpha = f.tA; ctx.font = `600 ${11 * s}px ui-monospace, Menlo, monospace`; ctx.fillStyle = '#7adae6'; ctx.shadowColor = '#2a9fb0'; ctx.shadowBlur = 6 * s; ctx.textAlign = 'left'; ctx.textBaseline = 'top'; const L = f.tl.slice(-n); for (let i = 0; i < L.length; i++) ctx.fillText(L[i], W * 0.6, H * 0.14 + i * lh); ctx.restore(); },
+  trafficTick(S, dt) { const f = S.f; if (!f.tl) return; f.tT -= dt; while (f.tT <= 0) { f.tT += 0.035; const hx = () => Math.floor(crand(0, 256)).toString(16).padStart(2, '0'); f.tl.push(cchance(0.12) ? `RX  CH 7 · +2.0 kHz · SEQ ${Math.floor(crand(1000, 9999))} · ${cpick(['FRAME', 'BURST', 'SYNC'])}` : `${hx()}${hx()}  ${Array.from({ length: 12 }, hx).join(' ')}`); if (f.tl.length > 40) f.tl.shift(); } },
+  // out: the two of them by the bench, the house theirs to hold till midnight; the clock on past the scene (its checkpoint)
+  clockEnd(S) {
+    const f = S.f; f.placed = true; Dialogue.act = null; const P = Player, vee = P.hero === 'vee'; f.tl = null;
+    P.x = vee ? 3.4 : 5.6; P.z = vee ? 3.4 : 2.0; P.y = 0; P.vx = P.vz = P.vy = 0; P.yaw = Math.PI; P.onGround = true; Player.visible = true; if (Partner.fig && Net.connected) Partner.fig.setVisible(true);
+    for (const k of [f.C, f.V]) { k.dispose(); S.kids = S.kids.filter((q) => q !== k); } f.blade.visible = false; f.mod.position.set(5.6, f.top + 0.03, 0.72); f.mod.visible = false; // (the module's in his head now)
+    Cam.yaw = 0; Cam.cine = null; cutTo(new V3(P.x, P.y + 2.6, P.z + 4.2), new V3(P.x, P.y + 1.3, P.z)); Game.state = 'play'; f.held = false; f.ph = 'free'; this.mate(S);
+    if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.PLUGGED); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
+    setTimeout(() => ProUI.fade(0), 200); setTimeout(() => ProUI.show(false), 900);
+  },
   // ── [Day 2 · 09:30] The garage: "Shelves of repaired things, and a ticket jar labelled "OFF THIS ROCK", half full. Above Clyde's bench, a
   // framed print ... "W32.STUXNET, 2010" ... Customers come and go all morning." One at a time through the door to the counter; HOLD F to serve;
   // each a talk, the job held in the middle (the lens's log), the rest of the talk, and out. Old Tobias (the storyboard's: Clyde's lead behind
@@ -180,7 +295,7 @@ const Day2 = {
     rows: ['LEAD ··········· BEHIND THE EAR', 'SESSION ········ OPENED 12:17', 'SESSION ········ CLOSED 12:21', 'ORIGIN ········· REMOTE'],
     after: [['CLYDE', 'Session opened at 12:17. Closed at 12:21. Remote origin.'], ['VEE', 'Meaning?'], ['CLYDE', 'Meaning for four minutes, he wasn\'t the one driving.'], ['VEE', '12:17.'], ['CLYDE', 'What?'], ['VEE', 'It\'s 12:23.']] }; },
   garageEnter(S) {
-    const f = S.f; f.queue = ['tobias', 'hal', 'noor']; f.folk = []; f.cur = null; f.nextT = 2.5; f.counter = new V3(6.5, 0, 2.2); // (HQ, 2026-10-29: in the bench lamps' light, off the follow camera's line past the player's back; in front of Clyde's bench, the jar and the print behind them, facing whoever serves)
+    const f = S.f; f.queue = ['tobias', 'hal', 'noor']; f.folk = []; f.cur = null; f.nextT = 1.0; f.counter = new V3(6.5, 0, 2.2); // (HQ, 2026-10-29: in the bench lamps' light, off the follow camera's line past the player's back; in front of Clyde's bench, the jar and the print behind them, facing whoever serves)
     const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; };
     // the news wall at 09:30, the market at 06:17 (20:40 pays it off: "The market this morning, six seventeen; it was on the news.")
     const nc = document.createElement('canvas'); nc.width = 512; nc.height = 288; const g = nc.getContext('2d'); g.fillStyle = '#05070a'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#1b2430'; g.fillRect(0, 0, 512, 200); g.fillStyle = '#7f95a8'; for (let i = 0; i < 7; i++) g.fillRect(30 + i * 66, 90 + (i * 29 % 50), 40, 110 - (i * 29 % 50)); g.fillStyle = '#d78a2a'; g.fillRect(170, 150, 120, 40);
@@ -247,11 +362,12 @@ const Day2 = {
   garage(S, dt) {
     const f = S.f; f.T = (f.T || 0) + dt; const C = this.clydeB(), K = f.cur;
     // the queue: the next one through the door when the counter's free (the host's: sent)
+    for (const L of f.leaving || []) if (!L.gone) this.folkLeave(S, L, dt);
     if (!K && f.queue.length && (f.nextT -= dt) <= 0 && !Net.guest_) this.folkIn(S, f.queue[0]);
     if (!K) { if (!f.queue.length && !f.doneT && !Net.guest_) { f.doneT = f.T; this.send({ a: 'gdone' }); } if (f.doneT && f.T - f.doneT > 2.5 && !Net.guest_ && !f.toPriest) { f.toPriest = true; Campaign.clock = Math.max(Campaign.clock, DAY2.PRIEST); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } return; } // (the morning's work done: on to 11:10)
     const w = K.w, D = this.FOLK[K.id]; w.update(dt);
     if (D.drones && K.dr) K.dr.forEach((d, i) => { const fw = [Math.sin(w.yaw), Math.cos(w.yaw)], rt = [-Math.cos(w.yaw), Math.sin(w.yaw)], down = K.ph === 'job' || K.ph === 'talk' && K.prog !== undefined, a = f.T * 1.6 + i * Math.PI, tx = down ? w.x + fw[0] * 0.6 + rt[0] * (i ? -0.32 : 0.32) : w.x + Math.cos(a) * 0.55, tz = down ? w.z + fw[1] * 0.6 + rt[1] * (i ? -0.32 : 0.32) : w.z + Math.sin(a) * 0.55, ty = down ? 1.3 : w.y + 2.15 + Math.sin(f.T * 5 + i) * 0.06; d.position.x += (tx - d.position.x) * Math.min(1, dt * 4); d.position.y += (ty - d.position.y) * Math.min(1, dt * 4); d.position.z += (tz - d.position.z) * Math.min(1, dt * 4); d.rotation.y = f.T * 0.6 + i; }); // (over her shoulders; down in front of her for the work)
-    if (K.ph === 'in' || K.ph === 'out') { const goal = K.ph === 'in' ? f.counter : new V3(1.5, 0, 16), dx = goal.x - w.x, dz = goal.z - w.z, d = Math.hypot(dx, dz); w.step(dt, d > 0.25 ? dx / d * 1.3 : 0, d > 0.25 ? dz / d * 1.3 : 0, 4);
+    if (K.ph === 'in' || K.ph === 'out') { const goal = K.ph === 'in' ? f.counter : new V3(1.5, 0, 16), dx = goal.x - w.x, dz = goal.z - w.z, d = Math.hypot(dx, dz); w.step(dt, d > 0.25 ? dx / d * 1.9 : 0, d > 0.25 ? dz / d * 1.9 : 0, 4);
       if (d <= 0.25) { if (K.ph === 'in') { K.ph = 'wait'; w.face(f.counter.x, f.counter.z + 3, dt, 20); } else { w.fig.setVisible(false); if (K.dr) K.dr.forEach((d) => { d.visible = false; }); f.cur = null; f.nextT = 2; } } return; }
     { const P = Player; w.face(P.x, P.z, dt, 4); w.lookAt = new V3(P.x, P.y + 1.55, P.z); } // (to whoever's there)
     if (K.ph !== 'job') FX.keyLight(w.x - 0.3, 2.6, w.z - 1.6, 0.85, '#ffc890'); // (the bench lamps behind him: his edges lit, a named man's first moment reads; ink figures take the key, not the town's practicals)
@@ -261,7 +377,7 @@ const Day2 = {
     this.workTick(S, K, D, dt);
   },
   folkIn(S, id) {
-    const f = S.f; if (f.cur) return; f.queue = f.queue.filter((q) => q !== id); const D = this.FOLK[id], w = new Walker(D.build, { x: 1.5, y: 0, z: 14, yaw: Math.PI, rim: D.rim }); w.walk = w.run = 1.4; // (in from the door's shadow)
+    const f = S.f; if (f.cur) return; f.queue = f.queue.filter((q) => q !== id); const D = this.FOLK[id], w = new Walker(D.build, { x: 1.8, y: 0, z: 10.5, yaw: Math.PI, rim: D.rim }); w.walk = w.run = 1.9; // (in from the door's shadow, briskly)
     if (D.old) { w.walk = w.run = 0.8; w.anim.setProc((e, out) => { kidPose(e, out); out.lean += 0.3; out.hdP += 0.25; out.hy -= 0.05; out.rR += 0.04; out.rL += 0.04; return out; }, 0.001); } // (old: stooped and slower, an age on the walker as the prologue's bodies have)
     if (id === 'hal') w.act = (e, out) => { const K = this.scene && this.scene.f.cur; if (!K || K.w !== e || K.ph !== 'job') return false; out.rR = 0.42; out.aR = 0.35; out.yR = -0.12; }; // (his wrist held out for her)
     const K = f.cur = { id, w, ph: 'in' }; f.folk.push(K); if (D.drones) K.dr = [0, 1].map(() => { const d = new THREE.Group(), body = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), Lit.track(new THREE.MeshLambertMaterial({ color: '#3a3e46' }), 'color')); d.add(body); for (const [x, z] of [[0.26, 0.26], [-0.26, 0.26], [0.26, -0.26], [-0.26, -0.26]]) { const g = glowSprite('#7adae6', 0.34, 0.75); g.position.set(x, 0.06, z); d.add(g); } d.position.set(w.x, 2.1, w.z); R.scene.add(d); S.mesh.push(d); return d; }); // (Noor's pair: bigger, their rotors glowing, to read from the play camera)
@@ -281,7 +397,8 @@ const Day2 = {
     if (f.cashT !== undefined && f.cashT < 1.8) { f.cashT += dt; const u = clamp01(f.cashT / 1.2); f.cashH = 0.3 + 0.12 * Ease.inOutSine(u); f.cash.scale.y = f.cashH; f.cash.position.y = 1.78 + f.cashH / 2; shot(f.jarAt.clone().add(new V3(0.55, 0.32, 1.45)), f.jarAt.clone().add(new V3(0, -0.08, 0)), 30, -14); f.framed = true; Dialogue.act = null; }
     if (K.jobDone && f.T - K.doneT > (D.cash ? 1.9 : 0.6) && !Net.guest_ && K.ph === 'job') { Dialogue.act = null; this.folkTalk(S, 'after'); }
   },
-  folkOut(S) { const K = S.f.cur; if (!K || K.ph === 'out') return; K.ph = 'out'; Dialogue.act = null; this.send({ a: 'fout' }); },
+  folkOut(S) { const f = S.f, K = f.cur; if (!K || K.ph === 'out') return; K.ph = 'out'; Dialogue.act = null; if (S.id === 'garage') { (f.leaving = f.leaving || []).push(K); f.cur = null; f.nextT = 0.6; } this.send({ a: 'fout' }); }, // (the next one in while this one walks out: the playthrough's #9, 13 s to each offer)
+  folkLeave(S, L, dt) { const w = L.w, dx = 1.5 - w.x, dz = 16 - w.z, d = Math.hypot(dx, dz); w.update(dt); w.step(dt, d > 0.25 ? dx / d * 1.9 : 0, d > 0.25 ? dz / d * 1.9 : 0, 4); if (L.dr) L.dr.forEach((q, i) => q.position.lerp(_d2v.set(w.x + (i ? 0.4 : -0.4), 2.0, w.z), 0.08)); if (d <= 0.25) { L.gone = true; w.fig.setVisible(false); if (L.dr) L.dr.forEach((q) => { q.visible = false; }); } },
   // ── [Day 2 · 11:10] The priest drops in: "He stands in the doorway and doesn't come in, as if the garage were a little beneath the sermon."
   // The storyboard's lines (the long ones split under the box's 90 characters, the same speaker); "He leaves a printed hymn sheet on the counter
   // and goes": the shelf by the door. He never crosses the threshold. The canon (PROJECT0 §7): his weapon is true sentences; he feels nothing
@@ -772,8 +889,9 @@ const Day2 = {
   },
   net(m) {
     const S = this.scene; if (!S) return; const f = S.f;
-    if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
+    if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; (f.leaving = f.leaving || []).push(K); f.cur = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
     if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
+    if (S.id === 'clock') { if (m.a === 'ph') { if (/^talk/.test(m.ph)) { f.ph = m.ph; f.phT = f.T; } else this.clockPh(S, m.ph); } else if (m.a === 'ch') f.otherHold = !!m.on; else if (m.a === 'cp') f.prog = m.p; else if (m.a === 'plugged') this.plugged(S); return; }
     if (S.id === 'street') { if (m.a === 'ph') { if (m.ph === 'still') this.still(S); else if (m.ph === 'turn') this.turn(S, f.ph === 'resume'); else if (m.ph === 'fight') this.fight(S); else if (m.ph === 'take') { f.ph = 'take'; f.takeT = f.T; } else if (m.ph === 'home') f.ph = 'home'; }
       else if (m.a === 'hooked') this.hooked(S); else if (m.a === 'gave') this.gave(S); else if (m.a === 'flyer') this.flyer(S); else if (m.a === 'join') { const w = f.crowd[m.i]; if (w) this.join(S, w); } else if (m.a === 'con') this.breakCon(S); else if (m.a === 'halDown') this.halDown(S, m); else if (m.a === 'took') this.took(S); return; }
     if (S.id === 'walk') { if (m.a === 'ph') { if (m.ph === 'drift' && f.ph === 'fight') { f.ph = 'drift'; f.T = Math.max(f.T, 7); } else if (m.ph === 'down') f.ph = 'down'; else if (m.ph === 'stir') { f.ph = 'down'; this.stir(S); } else if (m.ph === 'look') this.look(S); else if (m.ph === 'roofs') this.roofs(S); }
@@ -788,7 +906,7 @@ const Day2 = {
 // cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'street') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'walk' ? (f.gave && !f.hooked && Player.hero === 'vee' ? 'The bridge. Use the hook.' : 'Home, across the ring.') : ph === 'fight' ? 'Survive.' : ph === 'talk' ? 'Hal.' : ph === 'home' ? 'Home.' : ''; } if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'clock') return Day2.scene && Day2.scene.f.ph === 'free' ? 'Midnight seventeen. Hold the house.' : ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'street') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'walk' ? (f.gave && !f.hooked && Player.hero === 'vee' ? 'The bridge. Use the hook.' : 'Home, across the ring.') : ph === 'fight' ? 'Survive.' : ph === 'talk' ? 'Hal.' : ph === 'home' ? 'Home.' : ''; } if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
 { const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { const r = Day2.exit(); if (r === undefined) return u0.call(this); if (!r || Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead') return; if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } Day2.travel(); }; }
 // the worker's hands ride each hero's own pose hook (as club.js's do)
@@ -805,5 +923,7 @@ Boss.on('hal', 2, () => { const S = Day2.scene; if (S && S.id === 'street') { S.
 // refuse is never written. Every chapter to come is protected by it (a place not built yet is a place clean() refuses)
 { const s0 = Campaign.start; Campaign.start = function (saved = null, exploreId = null) { if (saved && !exploreId && Game.mode === 'campaign' && !this.clean({ oath: this.oath, got: this.got.slice(), fresh: this.fresh.slice(), ...saved })) { console.warn('campaign: refused a move to', saved.place, '(not a story place yet); the last good save is kept'); this.say('That way isn\'t open yet.'); return; } return s0.apply(this, arguments); }; }
 { const v0 = Campaign.save; Campaign.save = function () { if (!this.explore && !this.clean(this.data())) { console.warn('campaign: refused to save', this.place, '(clean() refuses it); the last good save is kept'); return; } return v0.apply(this, arguments); }; }
+// Clyde's HUD with the module's traffic, on the HUD canvas (the dialogue's way: in every capture, and the phone's too)
+{ const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { Day2.trafficDraw(); } catch (e) { console.warn('traffic', e); } return r; }; }
 // Hal's fist through the console (the street's punch beat): his right hand to it on the frame the beat begins (boss.js's own reach)
 { const p0 = Boss.pose; Boss.pose = function (e, p, dt) { p0.call(this, e, p, dt); const S = Day2.scene, q = S && S.id === 'street' && S.f.punch; if (!q || q.done || q.t > 0.9 || e.remote || !e.boss || e.boss.id !== 'hal') return; bossReach(e, p, S.f.con.position, 'R', clamp01(q.t / 0.12)); }; }
