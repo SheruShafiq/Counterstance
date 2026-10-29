@@ -76,7 +76,8 @@ const PerfBot = {
   t: 0, done: false,
   tick(dt) {
     if (!DEV_HOST || this.done || !/[?&]perf=auto\b/.test(location.search) || Game.state !== 'play') return;
-    if (!this.t) Settings.set('perfHud', true); this.t += dt; const P = Player, K = Input.keys, ks = ['KeyW', 'KeyS'];
+    // (&scene=<name>: dev/perf-<name>.js stages what is measured, once, at the start: the cast's crowd, CS-191)
+    if (!this.t) { Settings.set('perfHud', true); const sc = (location.search.match(/[?&]scene=(\w+)/) || [])[1]; if (sc) import('/dev/perf-' + sc + '.js'); } this.t += dt; const P = Player, K = Input.keys, ks = ['KeyW', 'KeyS'];
     P.hp = P.maxHp; let b = null, bd = 1e9;
     for (const e of Enemies.list) { if (!e.alive) continue; const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < bd) { bd = d; b = e; } }
     ks.forEach((k) => K.delete(k)); if (b) { Cam.yaw = Math.atan2(b.x - P.x, b.z - P.z) + Math.PI; const near = P.hero === 'vee' ? 2.2 : 7; if (bd > near) K.add('KeyW'); else if (P.hero !== 'vee' && bd < 4) K.add('KeyS'); if (bd < (P.hero === 'vee' ? 3.5 : 16) && (this.cd = (this.cd || 0) - dt) <= 0) { Input.press('attack'); this.cd = P.hero === 'vee' ? 0.28 : 0.2; } }
