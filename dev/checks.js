@@ -2598,6 +2598,24 @@ check('unlock table (CS-032)', async () => {
 // run stalled; "the ground a place stands on never breaks through, whatever breaks on it"). In the club, a storm of blasts on its floor:
 // every ground tile hurt and marked, none gone, the floor's top still 0 where they landed; a breakable that isn't ground (a deck, a box)
 // still gives way; you and an enemy put below the floor are back on standing ground the next frame (not at −12).
+// a spawn stands on the floor it's meant for (HQ, 2026-10-29: the club's lesson swordsman spawned on the balcony, 4.8 m over Vee on the
+// floor at the same spot, and the lesson stood 84 s): under the club's balcony with you on the floor, on the floor; with you on the
+// balcony, on the balcony; given a y, at that y's ground
+check('a spawn lands on its own floor', () => {
+  const bad = [], out = []; errs0(); const P = Player, save0 = store.get(Campaign.SAVE, null);
+  try {
+    Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(0.5);
+    const x = -18, z = 1, top = World.groundAt(x, z), floor = World.groundAt(x, z, 1);
+    if (!(top > floor + 2)) bad.push(`no balcony over (${x}, ${z}): top ${top.toFixed(1)}, floor ${floor.toFixed(1)}`);
+    P.x = x + 0.5; P.z = z; P.y = floor; P.vy = 0; P.onGround = true; let e = Enemies.spawn('ronin', x, z, { spawn: 'walk', simple: true });
+    if (Math.abs(e.y - floor) > 0.1) bad.push(`you on the floor: it stood at y ${e.y.toFixed(1)}, not the floor's ${floor.toFixed(1)}`); else out.push(`you on the floor: on the floor (${e.y.toFixed(1)})`); e.alive = false;
+    P.y = top; e = Enemies.spawn('ronin', x, z, { spawn: 'walk', simple: true });
+    if (Math.abs(e.y - top) > 0.1) bad.push(`you on the balcony: it stood at y ${e.y.toFixed(1)}, not the balcony's ${top.toFixed(1)}`); else out.push(`you on the balcony: on the balcony (${e.y.toFixed(1)})`); e.alive = false;
+    e = Enemies.spawn('ronin', x, z, { spawn: 'walk', simple: true, y: floor }); if (Math.abs(e.y - floor) > 0.1) bad.push(`given the floor's y, it stood at ${e.y.toFixed(1)}`); e.alive = false;
+  } finally { store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 check('the ground holds (CS-121)', () => {
   const bad = [], out = []; errs0(); const P = Player, b0 = Settings.get('breakables'), save0 = store.get(Campaign.SAVE, null);
   try {

@@ -100,7 +100,9 @@ class Enemy {
     this.seed = rand(0, 100); this.side = chance(0.5) ? 1 : -1; this.time = 0; this.runPhase = 0;
     this.atk = null; this.glintT = 0; this.glintHeavy = false; this.hitFlash = 0; this.frozenT = 0; this.shownHpT = 0;
     this.attackCount = 0; this.simple = !!opts.simple;
-    const gy = World.groundAt(x, z); this.hoverY = gy + 4.5; this.leash = opts.leash || null;
+    // a spawn stands on the floor it's meant for: the ground nearest its height (opts.y, or the level the nearest hero stands on), never
+    // the top surface over the spot (HQ, 2026-10-29: the club's lesson swordsman spawned at x -18 on the balcony, 4.8 m over Vee on the floor)
+    const gy = World.groundAt(x, z, (opts.y ?? Enemies.level(x, z)) + 1.2); this.hoverY = gy + 4.5; this.leash = opts.leash || null;
     if (cfg.rope && !(typeof CastFigure !== 'undefined' && this.fig instanceof CastFigure)) { const ro = cfg.rope; // (the cast's people wear their own clothes, no sash or ribbon: cast.js)
       this.rope = new Rope3(ro.n, ro.seg, x, 1, z); this.ribbon = new Ribbon(ro.n, ro.w0 * cfg.scale, ro.w1 * cfg.scale, ro.col); }
     this.spawnMode = opts.spawn || (cfg.fly ? 'fade' : 'drop');
@@ -850,6 +852,11 @@ function dmgNumber(e, dmg, kind, broken, h) {
 const Enemies = {
   list: [], corpses: [],
   reset() { for (const e of this.list) e.dispose(); for (const c of this.corpses) c.dispose(); this.list.length = 0; this.corpses.length = 0; if (typeof Net !== 'undefined') Net.remote.clear(); }, // co-op: the guest's puppets go too, and come back from the next snapshot
+  // the level a spawn at (x, z) is meant for: the standing ground of the nearest hero (Player, the partner in co-op); with none, any height
+  level(x, z) {
+    let b = null, d = Infinity; for (const h of [Player, typeof Partner !== 'undefined' && Partner.here ? Partner : null]) { if (!h || !isFinite(h.y)) continue; const k = Math.hypot(h.x - x, h.z - z); if (k < d) { d = k; b = h; } }
+    return b ? World.groundAt(b.x, b.z, b.y + 0.1) : 1e9;
+  },
   spawn(type, x, z, opts) {
     const bd = opts && opts.bossId && Boss.defs[opts.bossId]; if (bd && bd.cfg) opts = { ...opts, cfg: bd.cfg };
     const e = new Enemy(type, x, z, opts);
