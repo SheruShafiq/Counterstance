@@ -4,6 +4,23 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## Start here: the route for your next session (HQ, 2026-10-29)
+
+About an hour, the story first, then what needs your pick. Localhost (`npm run dev`, then `localhost:8765`); the rest of this file is
+the detail, in any order after this.
+
+1. **The first hour, solo, as Vee:** New Game → the prologue → the club (the dance, 00:17, the separation's lessons, the reunion, the
+   police wave) → Day 2 (home, the yard, the garage, the priest, the square, 18:00 and Hal, 20:40 the clock). Does it play as one film,
+   no dead time, no seams? Scripts reach 18:18 solo and co-op with no errors; what they can't judge is the pace and the feel.
+2. **The same with your wife, in co-op:** each of you in your own half of the club, the reunion, Hal, the oath when one of you is down.
+3. **Vee's hook, A or B:** pause → Try options → Vee → Her hook. A is the approved grapple; B is the Attack on Titan gear (two wires
+   from the hips, Space for gas, Levi's pass through an enemy). Pick one; the other goes.
+4. **Co-op synergy:** Settings → Co-op synergy, then the arcade together. Do you set each other up without being told?
+5. **The fight music in the story:** in by its pickup when enemies come near, held between the club's lessons, one chord at a fight's
+   end, Hal's fight scored phase by phase. Is it a delight, as the Playground's is?
+6. **The night look and the Heart:** any place at night, and Settings → The Heart for the town's emblem over the plant.
+7. **Your iPhone, five minutes:** the arcade, F3's copy report sent to me (CS-139's number, the only one a real phone can give).
+
 
 ## Co-op synergy: set each other up (2026-10-29; CS-034)
 
