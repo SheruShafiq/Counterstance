@@ -29,6 +29,23 @@ const BOSS_DEFS = {
     { at: 0.5, moves: [['grab', 2], ['charge', 1.5], ['slam', 1.5], ['hook', 1]], speed: 1.45, cool: 0.6 },
     { at: 0.25, moves: [['charge', 2], ['grab', 2], ['slam', 2], ['hook', 1]], speed: 1.65, cool: 0.45 },
   ] },
+  // Noor (Day 3, the roof; HQ, 2026-10-29: "her phases built around her drones (she directs, they strike; the phase turns when you cut her
+  // pair down), her own blows the courier's, quick and light"): a courier, light and quick, the swordsman's frame with no sword (her blows
+  // a hand's); first she keeps her distance and directs while her pair dives in turns (close in and she strikes and steps away); her pair
+  // cut down, she comes in herself, faster; worn down, she calls two more from the swarm (her whistle) and fights on beside them
+  noor: { kind: 'ronin', name: 'NOOR', hp: 4.5, cfg: { build: 'noor', stance: A.CAST_REST, weapon: 'none', acc: [], rope: null, rim: '#7fd8ff', cast: 'noor', castOpts: { drones: false }, speed: 6.4 },
+    kit: { jab: { ...MELEE.slash, hits: [{ ...MELEE.slash.hits[0], dmg: 8, range: 2.1, lunge: 8 }], end: 0.95 }, flurry: { ...MELEE.combo, hits: MELEE.combo.hits.map((h) => ({ ...h, dmg: 6, range: 2.1 })) } },
+    attach(e) { e.pair = [-1, 1].map((sd) => Drones.spawn(e.x + Math.cos(e.yaw) * sd * 0.8, e.z - Math.sin(e.yaw) * sd * 0.8, { owner: e, y: e.y + 1.9 })); },
+    think(e, dt) { // phase 0: hold a ring 7-10 m out, sidestepping; in close, her own blow (the kind's mind does that)
+      const p = Boss.phase(e); if (!p.keep) return false; const P = e.P, d = e.distTo(P); if (d < 3.2 || P.state === 'dead') return false;
+      const [r0, r1] = p.keep, ux = (e.x - P.x) / (d || 1), uz = (e.z - P.z) / (d || 1), radial = d < r0 ? 1 : d > r1 ? -1 : 0, sp = e.cfg.speed * 0.8;
+      e.face(P.x, P.z, 8, dt); e.steer(ux * radial - uz * e.side * 0.6, uz * radial + ux * e.side * 0.6, sp, dt); e.walk(dt); if (chance(dt * 0.3)) e.side *= -1; Combat.releaseToken(e); return true;
+    },
+    phases: [
+    { at: 1, keep: [7, 10], moves: [['jab', 1]], speed: 1, cool: 1.3 },
+    { when: (e) => !(e.pair || []).some((q) => q.alive), moves: [['jab', 2], ['flurry', 2]], speed: 1.3, cool: 0.6 },
+    { at: 0.45, on: (e) => { Sound.say('noor_call', { pan: e.pan }); e.pair = Drones.swarm(2, e.x, e.z, { owner: e }); }, moves: [['flurry', 2], ['jab', 1]], speed: 1.45, cool: 0.5 },
+  ] },
 };
 // each move's tell pitch (the servo: the slam low, the grab high) and the charge's and the grab's numbers
 const BOSS_TELL = { slam: 0.15, sweep: 0.45, hook: 0.5, charge: 0.3, grab: 0.9 };
@@ -45,13 +62,17 @@ const bossReach = (e, p, T, side, k) => { const J = e.J, s = e.scale || 1, n = J
 const Boss = {
   defs: BOSS_DEFS, hooks: {}, held: null,
   define(id, def) { this.defs[id] = def; },
-  on(id, phase, fn) { (this.hooks[id] || (this.hooks[id] = {}))[phase] = fn; },
+  on(id, phase, fn) { (this.hooks[id] || (this.hooks[id] = {}))[phase] = fn; }, // (a phase's number, or an event's name: 'clip', a drone's dive landing, drones.js)
+  // an event for the story's hook (the host's): Boss.on(id, name, fn) → fn(e, info)
+  emit(id, name, e, info = {}) { const f = this.hooks[id] && this.hooks[id][name]; if (f) { try { f(e, info); } catch (err) { console.error(err); } } },
   fx() { return typeof Settings !== 'undefined' ? Settings.get('bossFx') ?? 1 : 1; },
   // attach a definition to an enemy of its kind (Enemies.spawn with opts.bossId; the host's)
   attach(e, id) {
     const def = this.defs[id]; if (!def) return; e.boss = { id, def, ph: 0, base: e.cfg.speed, cd: 0 };
     if (def.hp) { e.hp *= def.hp; e.maxHp = e.hp; } if (def.name) e.bossName = def.name;
     e.cfg = { ...e.cfg }; this.speed(e);
+    if (def.think) { const t0 = e.think; e.think = (dt) => { if (!def.think(e, dt)) t0.call(e, dt); }; } // (its own mind first: Noor keeps her distance while her drones strike)
+    if (def.attach && !Net.guest_ && !e.remote) def.attach(e); // (what comes with it: Noor's pair, the host's)
   },
   phase(e) { return e.boss.def.phases[e.boss.ph]; },
   speed(e) { const p = this.phase(e); e.cfg.speed = e.boss.base * (p.speed || 1); },
@@ -59,11 +80,12 @@ const Boss = {
   // every frame, the host: the next phase at its share of the health
   tick(e, dt) {
     const B = e.boss; if (!B || e.remote || !e.alive) return; B.cd -= dt;
-    const next = B.def.phases[B.ph + 1]; if (next && e.hp <= e.maxHp * next.at) this.enter(e, B.ph + 1);
+    const next = B.def.phases[B.ph + 1]; if (next && (next.when ? next.when(e) : e.hp <= e.maxHp * next.at)) this.enter(e, B.ph + 1); // (a share of the health, or the phase's own test: Noor's pair cut down)
   },
   enter(e, n) {
     const B = e.boss; B.ph = n; this.speed(e);
     if (e.state === 'attack') e.cancelAttack(); e.stagger(0.9, 2); // (a beat: the frame giving way, then it comes again, faster)
+    const p = B.def.phases[n]; if (p.on) p.on(e); // (the phase's own act, the host's: Noor calls the swarm)
     this.shift(e, n, true);
     if (Net.host_) Net.send('ev', { t: 'bossPhase', id: e.netId, b: B.id, n });
   },

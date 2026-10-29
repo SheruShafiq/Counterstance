@@ -471,7 +471,7 @@ const Cast = {
     e.scale = P.scale; e.fig = new CastFigure(b, { cast: who, castOpts: { seed: opts.seed || 1 }, rim: opts.rim || '#efe8d8', eyes: opts.eyes || '#e8e0d8' }); e.draw = () => { solveRig(e, e.J); e.fig.update(e.J, e); }; e.draw(); return e; },
   // which figure an enemy of this config wears: the cast's when the option is on and it has a person (cfg.cast), else today's
   kind(cfg, type) { const k = cfg.cast || CAST_ENEMY[type]; return Variant.is('cast', 'B') && k && CAST[k] ? k : null; },
-  figure(build, opts, cfg, type) { const k = this.kind(cfg, type); return k ? new CastFigure(build, { ...opts, cast: k, weapon: CAST_WEAPON[k] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); }, // (the old figure's hats, horns, halo and robe are not the colony's: only Hal's servo stays)
+  figure(build, opts, cfg, type) { const k = this.kind(cfg, type); return k ? new CastFigure(build, { ...opts, cast: k, castOpts: cfg && cfg.castOpts, weapon: CAST_WEAPON[k] ?? opts.weapon, accessories: (opts.accessories || []).filter((a) => a === 'servo') }) : new Figure(build, opts); }, // (the old figure's hats, horns, halo and robe are not the colony's: only Hal's servo stays)
 };
 // ── the far tier (HQ, 2026-10-29: "the instanced far tier for crowds past about 25 m") ──
 // A person of the cast who isn't fighting (an enemy keeps its own body: its tells are read at any distance), farther than CAST_FAR from the

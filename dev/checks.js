@@ -2620,6 +2620,35 @@ check('the ground holds (CS-121)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The drones and Noor (js/drones.js, boss.js; HQ, 2026-10-29, Chapter 3's roof): four drones circling the hero dive in turns (never two at
+// once); a dive parried as it arrives is knocked down; one let through clips the hero and calls the story's hook (Boss.on(id, 'clip')); a
+// cut kills it and leaves a wreck; a dive at a story's figure lands on it and calls the hook too; Noor comes with her pair, her phase turns
+// when they are cut down, and worn down she calls two more.
+check('drones and Noor (Chapter 3)', () => {
+  const bad = [], out = []; errs0(); const P = fresh(), hooks0 = { ...(Boss.hooks.drone || {}) }, nh0 = { ...(Boss.hooks.noor || {}) };
+  try {
+    P.setHero('vee', true); place(-95, 7, 0); __run(0.2); PG.invulnerable = true; let clips = 0, last = null; Boss.on('drone', 'clip', (e, i) => { clips++; last = i.hero; }); Boss.on('noor', 'clip', () => clips++);
+    const sw = Drones.swarm(4, P.x, P.z + 6); let most = 0, dived = 0; for (let i = 0; i < 360; i++) { __run(1 / 60); const n = sw.filter((e) => e.alive && e.state === 'attack').length; most = Math.max(most, n); dived += n ? 1 : 0; }
+    if (!dived) bad.push('no drone dived in 6 s'); if (most > 1) bad.push(`${most} dived at once`); out.push(`four drones, 6 s: dives in turns (most at once ${most})`);
+    // one dive parried as it arrives, the next let through
+    const arrive = (d) => { for (let i = 0; i < 240; i++) { const c = d.center, v = Math.hypot(d.vx, d.vy, d.vz); if (d.state === 'attack' && v > 10 && Math.hypot(c[0] - P.x, c[1] - P.y - 1.15, c[2] - P.z) < v * 0.1) return true; __run(1 / 60); } return false; };
+    for (const e of sw) { e.cooldown = 99; if (e.state === 'attack') e.cancelAttack(); } __run(0.8); Drones.next.clear(); Drones.at.clear();
+    const d = sw.find((e) => e.alive); Drones.dive(d, P); if (!arrive(d)) bad.push('the dive never arrived'); else { P.tryParry(); __run(0.3); if (!(d.groundedT > 0)) bad.push('a parried dive not knocked down'); else out.push('parried: knocked down'); }
+    const d2 = sw.find((e) => e.alive && e !== d); const c0 = clips; d2.cooldown = 99; Drones.next.clear(); Drones.dive(d2, P); arrive(d2); __run(0.4); if (clips !== c0 + 1 || last !== P) bad.push(`let through, the hook ran ${clips - c0} times`); else out.push('let through: the clip hook, the hero named');
+    // cut: dead, a wreck
+    const n0 = Enemies.corpses.length; d.takeHit({ dmg: 99, kind: 'slash', dir: [0, 1], power: 1, x: d.x, y: d.y, z: d.z }); __run(0.1); if (d.alive || Enemies.corpses.length !== n0 + 1 || !Enemies.corpses[Enemies.corpses.length - 1].groups) bad.push('a cut drone left no wreck'); else out.push('cut: a wreck');
+    // a dive at a story's figure
+    const fig = { x: P.x + 3, y: P.y, z: P.z + 1, state: 'free' }, d3 = sw.find((e) => e.alive && e !== d2) || d2; d3.cooldown = 99; const c1 = clips; Drones.dive(d3, fig); for (let i = 0; i < 180 && clips === c1; i++) __run(1 / 60); if (clips !== c1 + 1 || last !== fig) bad.push('a dive at a story figure never landed'); else out.push('at a story figure: lands, the hook');
+    for (const e of sw) if (e.alive) { e.alive = false; e.dispose(); } Enemies.list = Enemies.list.filter((e) => e.alive);
+    // Noor
+    const N = Enemies.spawn('ronin', P.x, P.z + 9, { spawn: 'none', bossId: 'noor' }); __run(1); // (her pair fades in first: no hit lands in a fade)
+    if (!N.boss || (N.pair || []).filter((q) => q.alive && q.owner === N).length !== 2) bad.push('Noor without her pair');
+    else { for (const q of N.pair) q.takeHit({ dmg: 99, kind: 'slash', dir: [0, 1], power: 1, x: q.x, y: q.y, z: q.z }); __run(0.2); const ph1 = N.boss.ph; N.hp = N.maxHp * 0.4; __run(0.2); const ph2 = N.boss.ph, two = (N.pair || []).filter((q) => q.alive).length;
+      if (ph1 !== 1 || ph2 !== 2 || two !== 2) bad.push(`Noor's phases ${ph1}, ${ph2}, called ${two}`); else out.push('Noor: her pair down turns the phase; worn down she calls two'); }
+  } finally { PG.invulnerable = false; Boss.hooks.drone = hooks0; Boss.hooks.noor = nh0; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The phase boss (js/boss.js; HQ, 2026-10-28, FB-1076), on Hal's definition in the Dojo: its four phases entered by health, each with the
 // servo's tell before its moves; the grab landed holds the hero and presses break it; the grab parried holds no one; the arcade's brute boss
 // on its row fights exactly as without it (the same seeded fight). (Frames and the frame's cost: dev/scenarios/boss-hal.js; co-op:

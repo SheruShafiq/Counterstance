@@ -9,7 +9,7 @@ const Sound = (() => {
   let ctx = null;
   let master, comp, limiter, sfx, world, worldLP, verb, verbSend, duck, bed, amb; // (bed: the music, amb: the ambience, each dipped by the mix: duckMix)
   let white, pink, brown, verbBuf = null, exciter = null, probe = null, probeBuf = null;
-  let rainNode = null, rainGain = null, droneGain = null, ambLevel = null, stormG = null; // (ambLevel: Settings → Ambience over every bed; stormG: the storm's own, crossfaded by Ambience)
+  let rainNode = null, rainGain = null, droneGain = null, ambLevel = null, ambUnder = null, stormG = null; // (ambLevel: Settings → Ambience over every bed; ambUnder: the duck under the music, after it; stormG: the storm's own, crossfaded by Ambience)
   let started = false;
   // Claude's own browser pane (its user agent says "Claude/"): always silent, focused or not (the user, 2026-10-13: "the Claude in
   // built browsers blast volume at max ... I don't need to hear it, keep it all to yourself"). ?sound=1 in the address to hear it
@@ -547,7 +547,7 @@ const Sound = (() => {
     // rain: pink noise, band-passed, slow wobble
     rainNode = ctx.createBufferSource(); rainNode.buffer = pink; rainNode.loop = true;
     const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 3200; f.Q.value = 0.4;
-    ambLevel = ctx.createGain(); ambLevel.gain.value = Settings.get('ambience') ?? 1; ambLevel.connect(amb); stormG = ctx.createGain(); stormG.connect(ambLevel); Ambience.cur = 'storm';
+    ambLevel = ctx.createGain(); ambLevel.gain.value = Settings.get('ambience') ?? 1; ambUnder = ctx.createGain(); ambLevel.connect(ambUnder); ambUnder.connect(amb); stormG = ctx.createGain(); stormG.connect(ambLevel); Ambience.cur = 'storm';
     rainGain = ctx.createGain(); rainGain.gain.value = 0.0;
     rainNode.connect(f); f.connect(rainGain); rainGain.connect(stormG);
     rainNode.start();
@@ -575,6 +575,10 @@ const Sound = (() => {
   // the blinds' tick), everywhere else the storm as it was. All through ambLevel (Settings → Ambience) into amb: dipped by the mix under a
   // parry and a Counter (duckMix, CS-050) and muted with everything when the window loses focus.
   const Ambience = {
+    // every bed held under the music (the music session, 2026-10-29: the fight score "hands over from and back to the ambience beds at each
+    // fight's start and end"; under(0.35, 0.8) as a fight's music enters, under(1, 1.5) as it leaves): k a gain 0 to 1 on its own node
+    // after ambLevel (Settings → Ambience still over it), tc the glide's time constant in seconds
+    under(k, tc = 0.8) { if (ambUnder) ambUnder.gain.setTargetAtTime(Math.max(0, Math.min(1, k)), now(), Math.max(0.01, tc)); },
     cur: null, bed: null, last: 0, // (bed: the live one but the storm: { g, nodes, tick }; the storm is always running, only faded)
     want() {
       if (typeof Game === 'undefined' || Game.mode !== 'campaign' || typeof Campaign === 'undefined') return 'storm';
@@ -2497,6 +2501,35 @@ const Sound = (() => {
     noise({ t: t + 0.09, a: 0.0008, d: 0.03, gain: 0.3, dest: B, filter: 'bandpass', f: 1600, q: 1.5 }); thump({ t: t + 0.09, f: 95, d: 0.16, gain: 0.25, dest: B });
     modal({ t: t + 0.09, mat: 'plate', pitch: 0.9, gain: 0.05, dest: B, damp: 0.8, verbAmt: 0.05 });
   }
+  // ── the drones' (Chapter 3, the roof: drones.js; rule 9, one each) ──
+  // the dive's wind-up: four rotors spinning up together (a saw's whine climbing, the blades' beat quickening in a band of air)
+  function droneTell(o = {}) {
+    const t = now(), D = 0.58, B = bus2(o.pan || 0, { drive: 0.4, space: 0.06, world: true });
+    tone({ type: 'sawtooth', f: 150, f2: 620, t, a: 0.05, d: D, fEnd: D, gain: 0.05, dest: B });
+    tone({ type: 'square', f: 300, f2: 1240, t, a: 0.05, d: D, fEnd: D, gain: 0.018, dest: B });
+    for (let i = 0, tt = 0; i < 14; i++) { tt += 0.07 * (1 - i / 16); noise({ t: t + tt, a: 0.001, d: 0.02, gain: 0.03 + 0.04 * i / 14, dest: B, filter: 'bandpass', f: 1500 + i * 160, q: 3 }); } // (the blade pass)
+  }
+  // the dive: air torn past at speed, the rotors' pitch dropping as it comes through
+  function droneDive(o = {}) {
+    const t = now(), B = bus2(o.pan || 0, { drive: 0.3, space: 0.05, world: true });
+    noise({ buf: pink, t, a: 0.02, d: 0.34, gain: 0.16, dest: B, filter: 'bandpass', f: 3600, f2: 900, q: 1.4 });
+    tone({ type: 'sawtooth', f: 640, f2: 330, t, a: 0.01, d: 0.3, fEnd: 0.3, gain: 0.035, dest: B });
+  }
+  // cut down: the rotors choking (the whine falling and sputtering out), a short crackle, the hull's knock
+  function droneDown(o = {}) {
+    const t = now(), B = bus2(o.pan || 0, { drive: 0.9, space: 0.1, world: true });
+    tone({ type: 'sawtooth', f: 520, f2: 70, t, a: 0.005, d: 0.55, fEnd: 0.5, gain: 0.06, dest: B });
+    for (let i = 0, tt = 0; i < 6; i++) { tt += 0.04 + i * 0.025; noise({ t: t + tt, a: 0.001, d: 0.025, gain: 0.09 - i * 0.012, dest: B, filter: 'bandpass', f: 2200 - i * 220, q: 2 }); } // (the sputter)
+    noise({ t, a: 0.0006, d: 0.05, gain: 0.14, dest: B, filter: 'highpass', f: 2600 }); // (the crackle of the cut)
+    thump({ t: t + 0.05, f: 140, d: 0.08, gain: 0.08, dest: B }); modal({ t: t + 0.05, mat: 'plate', pitch: 1.6, gain: 0.03, dest: B, damp: 0.9, verbAmt: 0.04 });
+  }
+  // Noor's whistle to her drones: a courier's two-note code on her wrist, and a third high
+  function noorCall(o = {}) {
+    const t = now(), B = bus2(o.pan || 0, { drive: 0.1, space: 0.12, world: true });
+    tone({ type: 'sine', f: 1450, f2: 2050, t, a: 0.008, d: 0.09, fEnd: 0.07, gain: 0.05, dest: B });
+    tone({ type: 'sine', f: 1450, f2: 2050, t: t + 0.13, a: 0.008, d: 0.09, fEnd: 0.07, gain: 0.05, dest: B });
+    tone({ type: 'sine', f: 2600, f2: 2900, t: t + 0.27, a: 0.01, d: 0.18, fEnd: 0.15, gain: 0.045, dest: B });
+  }
   // ── the club's sounds (CS-035, 00:17; HQ, 2026-10-26: rule 9, synthesized here, one each) ──
   // the motor control letting go (MOTOR OFF: a soft electronic disengage: a relay's tick, a servo winding down, the hum let out) and its
   // return (o.on: the servo spinning up to a clean lock)
@@ -2712,6 +2745,7 @@ const Sound = (() => {
     roll_tile: [(o) => rubbleGrain(o, 'tile', true), (o) => rubbleGrain(o, 'tile', true)],
     roll_stone: [(o) => rubbleGrain(o, 'stone', true), (o) => rubbleGrain(o, 'stone', true)],
     boss_servo: [bossServo, bossServo], boss_phase: [bossPhase, bossPhase], boss_charge: [bossCharge, bossCharge], boss_clamp: [bossClamp, bossClamp], // (a phase boss's: boss.js)
+    drone_tell: [droneTell, droneTell], drone_dive: [droneDive, droneDive], drone_down: [droneDown, droneDown], noor_call: [noorCall, noorCall], // (the drones' and Noor's: drones.js, boss.js)
     club_motor: [clubMotor, clubMotor], club_scream: [clubScream, clubScream], club_bodyland: [clubBodyland, clubBodyland], club_horror: [clubHorror, clubHorror], club_darkhit: [clubDarkhit, clubDarkhit], // (the club's, 00:17; the scream's second take passed HQ's ear on its spectrogram, 2026-10-26)
     town_glass: [townGlass,townGlass], town_metal: [townMetal,townMetal], town_stone: [townStone,townStone], town_collapse: [townCollapse,townCollapse], town_pressure: [townPressure,townPressure],
     // movement and the rig
@@ -2858,13 +2892,15 @@ const Sound = (() => {
   // CS-234, 2026-10-14: scrape/roll grains measured against the existing chips (-29.3 to -31.2 LUFS); target about -34.5 LUFS, below a collision.
   // (2026-10-26, the club's, report.mjs sound beside their neighbours, bodySplat -16.4, bodyLand -18.5, the soft hit -19.6 LUFS: the body on the
   // counter 2 LU over a splat, the turn the loudest beat, each of four screams under the crowd, the motor quiet, the dark's hits faint)
-  const TRIM = { boss_servo: -3, boss_phase: -2.2, boss_charge: -4.7, boss_clamp: -2.5, club_bodyland: -4.5, club_horror: -7.8, club_scream: -6.7, club_motor: -5, club_darkhit: -6.1, powerSlide: -7, powerLeap: -4.6, shoulderSlam: -6, gigaFire: -6, gigaWave: -3.4, shotSlug: 0.8, shotBreach: 0.6, shotCannon: -1.2, pBrute: 3, pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  // (2026-10-29, the drones', report.mjs sound: the tell -24.7 LUFS beside the servo's -24.0, kept; the dive -31.2 under its own tell, +5;
+  // the kill -17.3 with a -1.7 dB peak, over an enemy's hit, -4; Noor's whistle -23.4, -1.5)
+  const TRIM = { drone_dive: 5, drone_down: -4, noor_call: -1.5, boss_servo: -3, boss_phase: -2.2, boss_charge: -4.7, boss_clamp: -2.5, club_bodyland: -4.5, club_horror: -7.8, club_scream: -6.7, club_motor: -5, club_darkhit: -6.1, powerSlide: -7, powerLeap: -4.6, shoulderSlam: -6, gigaFire: -6, gigaWave: -3.4, shotSlug: 0.8, shotBreach: 0.6, shotCannon: -1.2, pBrute: 3, pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
   // level 3's (approved as they are) play at 1.
   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
-  const OWN = new Set(['boss_servo', 'boss_phase', 'boss_charge', 'boss_clamp', 'club_motor', 'club_scream', 'club_bodyland', 'club_horror', 'club_darkhit', 'powerSlide', 'powerLeap', 'psReady', 'shoulderSlam', 'gigaFire', 'gigaWave', 'shotSlug', 'shotBreach', 'shotCannon', 'scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'pBrute', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+  const OWN = new Set(['drone_tell', 'drone_dive', 'drone_down', 'noor_call', 'boss_servo', 'boss_phase', 'boss_charge', 'boss_clamp', 'club_motor', 'club_scream', 'club_bodyland', 'club_horror', 'club_darkhit', 'powerSlide', 'powerLeap', 'psReady', 'shoulderSlam', 'gigaFire', 'gigaWave', 'shotSlug', 'shotBreach', 'shotCannon', 'scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'pBrute', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,

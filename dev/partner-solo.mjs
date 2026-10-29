@@ -9,6 +9,9 @@ import {open} from './headless.mjs';
 import path from 'node:path';
 const SHOTS = process.argv.includes('--shots'), H = await open({ path: '/?agent#playground/1/vee', gpu: SHOTS, w: 1280, h: 720 }), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ev = (fn, a) => H.page.evaluate(fn, a), out = {}; let shot = 0;
+// a value read over the link (the partner's own page) is waited for, never assumed after a fixed sleep (HQ, 2026-10-29: fixed sleeps
+// failed under load and blocked every lane's landing)
+const waitFor = async (fn, secs = 15) => { const t0 = Date.now(); while (Date.now() - t0 < secs * 1000) { if (await fn()) return true; await sleep(250); } return !!(await fn()); };
 const snap = async () => { if (SHOTS) await H.page.screenshot({ path: path.join(path.dirname(new URL(import.meta.url).pathname), 'shots', `partner_solo_${++shot}.png`) }); };
 try {
   await H.page.waitForFunction(() => Game.mode === 'playground' && Game.state === 'play', null, { timeout: 60000 }); // (the page's own route first, or it lands on top of the campaign)
@@ -22,15 +25,16 @@ try {
   for (let i = 0; i < 14; i++) { await keep(); if (i >= 6) await ev((k) => { let n = 0; for (const e of Enemies.list) if (e.alive && n < 3) { const a = n++ * 2.1 + k; if (k % 3 === 0) { e.x = Partner.x + Math.sin(a) * 1.8; e.z = Partner.z + Math.cos(a) * 1.8; e.y = Partner.y; } e.tgt = Partner; e.tgtT = 2; e.cooldown = Math.min(e.cooldown || 0, 0.3); } }, i); await sleep(1000); if (!out.shotNear && await ev(() => Partner.here && Math.hypot(Partner.x - Player.x, Partner.z - Player.z) < 5)) { out.shotNear = i; await snap(); } }
   // five blows at the partner from a real enemy, sent over the link as the host sends any (judged on the partner's machine: parried or taken)
   out.blowsAtPartner = { parried: 0, taken: 0 };
-  for (let k = 0; k < 5; k++) { await ev(() => { const e = Enemies.list.find((q) => q.alive); if (!e) return; Net.strikeRemote(e, { kind: 'melee', weight: 'light', dmg: 2, x: Partner.x, y: Partner.y + 1.2, z: Partner.z, fx: Partner.x + 1.5, fy: Partner.y + 1.3, fz: Partner.z, onParry: () => { __c.sp = (__c.sp || 0) + 1; }, onHit: () => { __c.st = (__c.st || 0) + 1; } }); }); await sleep(700); }
+  for (let k = 0; k < 5; k++) { await ev(() => { const e = Enemies.list.find((q) => q.alive); if (!e) return; Net.strikeRemote(e, { kind: 'melee', weight: 'light', dmg: 2, x: Partner.x, y: Partner.y + 1.2, z: Partner.z, fx: Partner.x + 1.5, fy: Partner.y + 1.3, fz: Partner.z, onParry: () => { __c.sp = (__c.sp || 0) + 1; }, onHit: () => { __c.st = (__c.st || 0) + 1; } }); }); await sleep(300); }
+  await waitFor(() => ev(() => (__c.sp || 0) + (__c.st || 0) >= 5));
   { const c = await ev(() => ({ ...__c })); out.blowsAtPartner = { parried: c.sp || 0, taken: c.st || 0 }; }
   out.strikesAtPartner = await ev(() => Net.strikeKey); out.fight = { ...(await ev(() => ({ ...__c }))), partnerParries: await ev(() => Bot.frame.contentWindow.eval('Combat.stats.parries')) };
   // the partner goes down; the host stands beside its body: the blows at the host are the body's (the oath, on the host's machine); it's revived
   const W = (x) => ev((s) => Bot.frame.contentWindow.eval(s), x);
   // the campaign's oath waits for the story (HQ, 2026-10-26: armed at Chapter 3's drone scene): unarmed here, the club's, a blow past the body is not its
-  await W('Player.hp = 0; Player.die(); 1'); await sleep(1500);
+  await W('Player.hp = 0; Player.die(); 1'); await waitFor(() => ev(() => Partner.state === 'dead'));
   out.unarmed = await ev(() => { const e = Enemies.list.find((q) => q.alive), n0 = Oath.count; if (!e || Partner.state !== 'dead' || Oath.armed) return 'not set up'; Player.hp = Math.max(Player.hp, 60); Player.x = Partner.x + 0.9; Player.z = Partner.z + 0.3; Player.y = Partner.y; const bx = Partner.x - Player.x, bz = Partner.z - Player.z; e.x = Partner.x + bx * 1.2; e.z = Partner.z + bz * 1.2; e.y = Player.y; Combat.strike({ src: e, kind: 'melee', weight: 'medium', dmg: 1, x: Player.x, y: Player.y + 1.2, z: Player.z, fx: e.x, fy: Player.y + 1.3, fz: e.z }); return Oath.count - n0; });
-  await ev(() => Oath.arm()); out.armedSaved = await ev(() => !!store.get(Campaign.SAVE, {}).oath); await sleep(800); out.partnerArmed = await ev(() => Bot.frame.contentWindow.eval('Oath.armed')); // (the host's for both: its state message) // (as the story would: from here on, saved with the campaign)
+  await ev(() => Oath.arm()); out.armedSaved = await ev(() => !!store.get(Campaign.SAVE, {}).oath); await waitFor(() => ev(() => Bot.frame.contentWindow.eval('Oath.armed'))); out.partnerArmed = await ev(() => Bot.frame.contentWindow.eval('Oath.armed')); // (the host's for both: its state message) // (as the story would: from here on, saved with the campaign)
   let down = false, up = false, oath0 = await ev(() => Oath.count);
   for (let i = 0; i < 20; i++) { await ev(() => { Player.hp = Math.max(Player.hp, 60); if (Partner.state === 'dead') { Player.x = Partner.x + 0.9; Player.z = Partner.z + 0.3; Player.y = Partner.y; Player.vx = Player.vy = Player.vz = 0; } });
     if (i >= 2 && i % 2 === 0) out.hostBlow = (out.hostBlow || 0) + (await ev(() => { // a blow at the host from beyond the partner's body: through its reach (a real enemy's, judged here)
@@ -47,7 +51,7 @@ try {
   out.hostRevivedBy = (await ev(() => Player.state !== 'dead')) ? 'the partner' : 'not within the run'; // (its brain's tuning: said, never failed)
   out.oathForPartner = (await W('Oath.count')) - po0;
   out.partnerMs = +(await W('BotBrain.ms')).toFixed(2); out.fightAfter = await ev(() => ({ ...__c, foes: Enemies.list.filter((e) => e.alive).length, stage: Campaign.stage }));
-  await ev(() => Partner.local.off()); await sleep(1500); out.offLeaves = await ev(() => !Net.connected && !Bot.frame);
+  await ev(() => Partner.local.off()); await waitFor(() => ev(() => !Net.connected && !Bot.frame)); out.offLeaves = await ev(() => !Net.connected && !Bot.frame);
   out.parried = out.fight.partnerParries + out.blowsAtPartner.parried > 0; out.landedHits = out.fight.hit > 0; out.oathFired = out.oathForHost > 0 && out.unarmed === 0 && out.armedSaved && out.partnerArmed; out.ok = out.parried && out.landedHits && out.partnerDown && out.partnerRevived && out.oathFired && out.offLeaves;
   out.errors = H.errs.filter((e) => !/favicon/.test(e)).slice(0, 5);
 } catch (e) { out.ok = false; out.threw = String(e && e.message || e).slice(0, 300); }
