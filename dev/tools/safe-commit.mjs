@@ -107,7 +107,15 @@ if (flag('--check')) {
       const t = fs.mkdtempSync(path.join(tmp, 'wait-')), b = path.join(t, 'base'), n = path.join(t, 'theirs'); fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f));
       const r = spawnSync('git', ['merge-file', '-p', path.resolve(src), b, n], { cwd: ROOT, maxBuffer: 64 << 20 });
       if (r.status !== 0) { console.error(`while this waited its turn, ${git(['log', '-1', '--format=%h', `${base0}..${head1}`, '--', f])} changed lines of ${f} that your copy changes too: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
-      fs.writeFileSync(path.resolve(src), r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into your copy`); } }
+      fs.writeFileSync(path.resolve(src), r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into your copy`); }
+    // a plain path: their lines merged into the file on disk the same way (resync does it for everyone's work in progress but leaves the
+    // paths you name alone), so lines a landing ahead committed from a copy never go back out with yours; media can't merge, so they stop
+    for (const f of moved) { if (!mine(f) || blobs.some((b) => b[0] === f)) continue; const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue;
+      const lfs = git(['check-attr', 'filter', '--', f]).endsWith(': lfs'), t = fs.mkdtempSync(path.join(tmp, 'wait-')), b = path.join(t, 'base'), n = path.join(t, 'theirs');
+      if (!lfs) { fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f)); }
+      const r = lfs ? { status: 1 } : spawnSync('git', ['merge-file', '-p', p, b, n], { cwd: ROOT, maxBuffer: 64 << 20 });
+      if (r.status !== 0) { console.error(`while this waited its turn, ${git(['log', '-1', '--format=%h', `${base0}..${head1}`, '--', f])} changed ${lfs ? '' : 'lines of '}${f} that you change too: merge theirs into yours first; nothing committed`); process.exit(1); }
+      if (!r.stdout.equals(fs.readFileSync(p))) { fs.writeFileSync(p, r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into the file on disk`); } } }
 }
 // What the check saw is what is committed (2026-10-29: a landing checked its tree, another session landed meanwhile, and the next round
 // re-read the named files from disk, where a third session had written uncommitted lines into js/town.js since; they went to main
