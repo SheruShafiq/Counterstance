@@ -131,7 +131,7 @@ const ProUI = {
   show(on) { this.make().classList.toggle('on', on); },
   fade(k) { this.q('.pu-fade').style.opacity = k; },
   letterbox(on) { this.make().classList.toggle('lb', on); },
-  set(c, text, on = !!text) { const e = this.q(c); if (e.textContent !== text) e.textContent = text || ''; e.classList.toggle('on', on); },
+  set(c, text, on = !!text) { if (c === '.pu-prompt' && text && Prologue.live && Prologue.montage && Prologue.M && Descent.SLOTS[Prologue.M.def.id]) { text = ''; on = false; } const e = this.q(c); if (e.textContent !== text) e.textContent = text || ''; e.classList.toggle('on', on); }, // (a watched montage never shows a memory's prompt, not even the frame it's set on: the playthrough's #12)
   boot(text) { const e = this.q('.pu-boot'); if (e.textContent !== text) e.textContent = text; },
 };
 

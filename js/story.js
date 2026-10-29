@@ -41,7 +41,7 @@ const CHAPTERS = ['THE CLUB', 'MORNING', 'THE CLOCK', 'INSIDE THE HEART', 'OUR C
 Campaign.chapterText = function () { const t = this.clock, own = this.def.chapter, c = t < 108000 ? 'THE CLUB' : t < 160800 ? 'MORNING' : ['THE CLUB', 'MORNING'].includes(own) ? 'THE CLOCK' : own, n = CHAPTERS.indexOf(c) + 1; return n ? `CHAPTER ${n} · ${c}` : c; }; // (was: home at night is still Chapter 1's: the oath)
 // every arrival is a new scene (the playthrough's restores, 2026-10-29: a save loaded in the place you're in, or a retry, brings back the same
 // serial, so a scene keyed on it went on as it was: the club's find restored to the old beat, empty): Campaign.entry counts the arrivals
-{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') Game.banner.over = this.chapterText(); return r; }; }
+{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') { Game.banner.over = `${this.chapterText()} · ${this.clockText()}`; Story.clockSeen = this.clock; } return r; }; }
 { const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (this.el && !this.el.hidden && !this.explore) { const h = this.el.querySelector('.cp-heading'); h.textContent = h.textContent.replace(/^CHAPTER 1/, this.chapterText().split(' · ')[0]); } }; }
 
 // the exit in co-op: the partner judged with a step's room (the playthrough's #15: both on the exit, the host's first press refused, "Wait for your
@@ -51,7 +51,7 @@ Campaign.chapterText = function () { const t = this.clock, own = this.def.chapte
 // one voice teaches in the story: the implant's (the playthrough's #7, 2026-10-29: the arcade's tips, "BARRAGE — parry only the FIRST shot.",
 // "That was one decision.", fired beside the implant's lessons). The arcade's are the ones shown once by a key (hud.js Prompt); the story's
 // own prompts have none, and stay
-{ const p0 = Prompt.show; Prompt.show = function (text, o = {}) { if (o && o.key && typeof Game !== 'undefined' && ((Game.mode === 'campaign' && !Campaign.explore) || (typeof Prologue !== 'undefined' && Prologue.live))) return; return p0.call(this, text, o); }; }
+{ const p0 = Prompt.show; Prompt.show = function (text, o = {}) { if (typeof Prologue !== 'undefined' && Prologue.live && Prologue.montage) { if (!(o && o.key)) Story.tipLater = [text, o]; return; } if (o && o.key && typeof Game !== 'undefined' && ((Game.mode === 'campaign' && !Campaign.explore) || (typeof Prologue !== 'undefined' && Prologue.live))) return; return p0.call(this, text, o); }; }
 
 // the walk to the club's lines (campaign.js CLUB_WALK_LINES, said as the old line under the objective) go in the dialogue box as asides on the
 // way: CS-031's second use (HQ, 2026-10-26). Campaign.say's other words (what happens: "The eyes in the crowd turn blue.") stay where they were
@@ -189,3 +189,15 @@ const Story = {
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'st') { Story.net(m); return; } return n0.call(this, m); }; }
 // the held moment is a cutscene the story runs itself: Cutscene.tick (cutscene.js) would take the frame, so the story's camera and bodies run here
 { const c0 = Cutscene.tick; Cutscene.tick = function (dt) { if (Story.scene && Story.scene.f.held) { Cam.update(dt, null); World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Time.real += dt; return; } return c0.call(this, dt); }; }
+
+// the clock cards (the playthrough's #10, 2026-10-29: the club's door jumped 23:58 to 00:16 with nothing said): every place card carries the time;
+// a jump of five minutes or more inside a place, with no card, gets a small stamp of its own, DAY and time, on a scrim, for two seconds
+Story.clockStamp = function () {
+  if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title' || typeof hctx === 'undefined' || !hctx) { this.clockSeen = null; return; }
+  const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c; else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4)) this.stamp = { text: `DAY ${Math.floor(c / 86400) + 1} · ${Campaign.clockText()}`, t0: Time.real }; } else if (c - this.clockSeen > 120) this.clockSeen = c - 120;
+  const st = this.stamp; if (!st) return; const t = Time.real - st.t0; if (t > 2.4) { this.stamp = null; return; }
+  const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U * Settings.get('hudScale'), a = Math.min(1, t * 4, (2.4 - t) * 2.5), y = H * 0.2; ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${20 * s}px Rajdhani, sans-serif`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${4 * s}px`; const w = ctx.measureText(st.text).width;
+  const g = ctx.createLinearGradient(W / 2 - w / 2 - 90 * s, 0, W / 2 + w / 2 + 90 * s, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.25, 'rgba(0,0,0,0.62)'); g.addColorStop(0.75, 'rgba(0,0,0,0.62)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(W / 2 - w / 2 - 90 * s, y - 22 * s, w + 180 * s, 44 * s);
+  ctx.fillStyle = '#ffd2c4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(st.text, W / 2, y); ctx.restore();
+};
+{ const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { Story.clockStamp(); const T = Story.tipLater; if (T && !(typeof Prologue !== 'undefined' && Prologue.live) && Game.state === 'play') { Story.tipLater = null; Prompt.show(T[0], T[1]); } } catch (e) { console.warn('clock stamp', e); } return r; }; } // (a tip held through the watched montage (net.js's co-op tip, the playthrough's #12) shown once play is back)
