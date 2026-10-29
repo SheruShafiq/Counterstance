@@ -66,8 +66,7 @@ comes back between fights. The tutorial's steps and the floor after them are one
 next step lifts it; the chord (E minor on a gong) closes only the floor's last kill and the police wave's (HQ's call, FB-1110: a chord on
 every step was too much). Do the steps feel like one fight, and do the two chords land? **Checked by script:** dev/scenarios/story-music.js
 (the club from its door to the breakout: two chords, the bed between the steps; its sheet
-dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). **Not by anyone:** how it sounds; co-op (the guest's music doesn't see the
-host's tutorial flag yet).
+dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). In co-op both machines do the same (dev/club-music-coop.mjs, each machine's sheet beside it). **Not by anyone:** how it sounds.
 
 ## The arcade for three, up to six (2026-10-29; CS-227)
 

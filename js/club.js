@@ -273,7 +273,6 @@ const Club = {
       const step = T[st.i]; st.list = step.e.map((type, j) => { const e = Enemies.spawn(type, sd * (18 + (j ? 2.5 : 0) * (j % 2 ? 1 : -1)), step.far ? -1.5 : 0.5 - j * 0.8, { spawn: 'walk', leash: World.area, simple: true }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); return e; }).filter(Boolean);
     }
     if (all && !A.done) { A.done = true; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', rp: 'find' }); this.find(S); this.hold2(); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } // (both halves clear: beat 5, the reunion, its own checkpoint)
-    Campaign.moreWaves = !A.done; // (the music's chain, js/fightmusic.js: the tutorial's steps and the floor after them are one fight; its chord on the floor's last kill)
   },
   // ── beat 5, the reunion (Storyboard: "When they find each other again mid-fight, the reunion ("are you okay?") is where healing and reviving
   // each other are taught"; HQ, 2026-10-26: heal taught, then revive on a downed partner). The crowd gone, the halves open: a fight on the
@@ -284,6 +283,7 @@ const Club = {
   ours2() { const q = Campaign.queue && Campaign.queue[0]; return !!q && q.at >= 1e9; }, // (stage 2 is ours only with our queue: the old shortcut's wave(2) stays campaign.js's)
   hold2() { Campaign.stage = 2; Campaign.fightT = 0; Campaign.queue = [{ type: 'ronin', at: 1e9, x: 0, z: 0 }]; },
   find(S) {
+    Campaign.moreWaves = false; // (the floor is the chain's last wave: its last kill gets the chord)
     const A = S.sp || this.apartInit(S); if (A.ph === 'find') return; A.ph = 'find'; A.rt = 0; for (const w of S.near) w.fig.setVisible(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT');
     const o = this.otherHero().toUpperCase(); Dialogue.aside([{ who: 'IMPLANT', text: `PEER LINK · ${o} · ON THE FLOOR` }], {}, true);
     if (!Net.connected) { if (A.mate) A.mate.dispose(); A.mate = new Kid(this.otherHero(), 'adult', { x: -this.side() * 2.5, y: 0, z: -6, yaw: 0, world: true }); A.mate.act = (e, out) => { out.lean = 0.12; out.hy = -0.08; out.rR = out.rL = 0.3; out.aR = 0.5; out.aL = -0.5; out.yR = out.yL = 0.25; }; } // (solo alone: the other on the floor, guard up)
@@ -393,6 +393,7 @@ const Club = {
   },
   // a step's words, in the box, on the machine whose hero it is (the bindings that machine's own; a phone's the action's name)
   tutSay(sd, i) {
+    Campaign.moreWaves = true; // (the music's chain, js/fightmusic.js, on both machines: the tutorial's steps and the floor after them are one fight; find() ends it)
     if (sd !== this.side()) return; Dialogue.asides = Dialogue.asides.filter((a, k) => k === 0 || a.who !== 'IMPLANT'); const T = this.TUT[Player.hero === 'clyde' ? 'clyde' : 'vee'], step = T[i];
     if (!step) { Dialogue.aside([{ who: 'IMPLANT', text: 'CLEAR' }], {}, true); return; }
     Dialogue.aside(step.say.map((t) => ({ who: 'IMPLANT', text: t.replace(/\{(\w+)\}/g, (_, a) => this.key(a)) })), {}, true);

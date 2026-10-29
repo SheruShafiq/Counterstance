@@ -156,8 +156,10 @@ the fight ends (the tail on its bar line, or the last kill's chord) it is gone a
 ducked under the band while it plays (`Sound.Ambience.under`, audio.js's). **A chain of waves** (HQ, FB-1110: "the chord ends a fight; a step is only a pause in one"): while
 `Campaign.more()` says another wave is coming (campaign.js's queue, or a scene's own `Campaign.moreWaves`; defined in fightmusic.js, forgotten
 with the place), a wave's last kill drops the band to the bed on its next bar line and holds it, and the next wave's pickup lifts it; the chord,
-the band gone and the ambience back only on the chain's last kill (in the club: the floor's, and the police wave's; the tutorials feed the flag,
-one line in club.js). `dev/scenarios/story-music.js` plays the club from its door to the
+the band gone and the ambience back only on the chain's last kill (in the club: the floor's, and the police wave's: Club.tutSay sets the flag and
+Club.find clears it, both of which run on host and guest alike). Co-op: the host's own `Campaign.more()` rides its `campaignState` (every
+0.5 s in a fight; wrapped in fightmusic.js, no field added to net.js or campaign.js) and the guest reads it as `Campaign.moreHost`, so the
+police wave's queue counts on the guest too; `dev/club-music-coop.mjs` plays the club on two machines and draws each one's sheet. `dev/scenarios/story-music.js` plays the club from its door to the
 breakout and samples the music's state; `dev/music/cue-sheet.py` draws it (`dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png`).
 
 ### In the game: Hal's fight (2026-10-29, CS-020)
