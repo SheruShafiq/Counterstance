@@ -2,14 +2,15 @@
 'use strict';
 
 (function boot() {
+  const bot = /[?&]bot=1/.test(location.search); // (the solo partner's hidden game, bot.js: no screen, so no shader burn and no wait for fonts)
   window.addEventListener('pointerdown', () => Sound.init());
   window.addEventListener('keydown', () => Sound.init());
-  try { Jobs.init(); Game.init(); Menu.init(); Net.init(); Abilities.init(); Gfx.firstRun(); Gfx.apply(); setTimeout(() => { Gfx.burnLabel(); Gfx.launch(); }, 0); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); Desync.init(); }
+  try { Jobs.init(); Game.init(); Menu.init(); Net.init(); Abilities.init(); if (!bot) Gfx.firstRun(); Gfx.apply(); if (!bot) setTimeout(() => { Gfx.burnLabel(); Gfx.launch(); }, 0); Touch.init(); Replay.init(); Theatre.init(); Stutter.init(); Report.init(); Desync.init(); }
   catch (e) { Loading.hide(); const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = 'WebGL failed to start: ' + e.message; console.error(e); return; }
   // the installable app (manifest.webmanifest): on an iPhone, the only way to a truly full screen
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   const fontsReady = document.fonts && document.fonts.load
     ? Promise.all(['40px "Anton"', '600 20px "Shippori Mincho B1"', '12px "Chivo Mono"', '400 12px "JetBrains Mono"', '600 12px "JetBrains Mono"', '600 20px "Saira Condensed"', '700 20px "Rajdhani"', '600 12px "Rajdhani"'].map((f) => document.fonts.load(f))).catch(() => {})
     : Promise.resolve();
-  Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
+  if (bot) Menu.setReady(); else Promise.race([fontsReady, new Promise((r) => setTimeout(r, 1500))]).then(() => Menu.setReady());
 })();

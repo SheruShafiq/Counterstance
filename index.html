@@ -579,7 +579,12 @@
   const load = (f, n = 0) => new Promise((res, rej) => { const s = document.createElement('script'); s.src = `js/${f}.js` + (n ? `?try=${n}` : '');
     s.onload = res; s.onerror = () => { s.remove(); if (n < 3) setTimeout(() => load(f, n + 1).then(res, rej), [300, 1000, 2500][n]); else rej(new Error(`The game didn't finish loading: js/${f}.js never arrived (four tries; the connection dropped?). Tap here to try again.`)); };
     document.body.appendChild(s); });
-  try { for (const f of files) await load(f); }
+  // the solo partner's hidden game (?bot=1, bot.js): every script fetched at once and run as one script, one task (HQ, 2026-10-29: inside a
+  // running game each script waited its turn behind one of the host's frames, 34 s of a 40 s boot on a software GL, 90 s under the check's
+  // load; one task, and the host's frames wait for it once). Every file is strict already, so one script changes no file's mode.
+  const one = async () => { const t = await Promise.all(files.map((f) => fetch(`js/${f}.js`).then((r) => { if (!r.ok) throw new Error(`The partner's game didn't load: js/${f}.js (${r.status})`); return r.text(); })));
+    const s = document.createElement('script'); s.textContent = t.join('\n;\n'); document.body.appendChild(s); };
+  try { if (/[?&]bot=1/.test(location.search)) await one(); else for (const f of files) await load(f); }
   catch (e) { const el = document.getElementById('boot-err'); el.hidden = false; el.textContent = e.message; el.onclick = () => location.reload(); }
 </script>
 <!--/BOOT-->

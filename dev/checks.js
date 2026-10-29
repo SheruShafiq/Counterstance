@@ -5,6 +5,7 @@
 // the user's call (AGENTS §2). Add a check when a bug is fixed, so it stays fixed.
 const C = window.__checks = [];
 const check = (name, fn, o = {}) => C.push({ name, fn, ...o }); // o.draw: this check needs real frames
+Bot.declined = true; // the page checks are solo: since the partner's lean boot (6 s, not 40 to 90) the stand-in bot.js brings to a solo campaign joined the campaign check mid-way (22 enemies for two, a co-op pause that runs the clock, 2026-10-29); the co-op scripts bring it themselves
 const r1 = (x) => Math.round(x * 10) / 10;
 // What a restart doesn't reset in the game itself (the restart check reports it). The checks put these back to their boot
 // values so every check starts the same: parryVar alone (which parry variant comes next, each with its own freeze) was
