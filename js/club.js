@@ -17,7 +17,7 @@ const Club = {
   active() { return Game.mode === 'campaign' && Campaign.place === 'club' && !Campaign.explore; },
   phone() { return typeof Touch !== 'undefined' && Touch.on; },
   enter() {
-    this.leave(); const S = this.scene = { t: 0, serial: Campaign.serial, phase: 'dance', near: [], far: null, cupT: 4, cups: 0, parried: 0, mesh: [] }; this.motorOff = false;
+    this.leave(); const S = this.scene = { t: 0, serial: Campaign.entry, phase: 'dance', near: [], far: null, cupT: 4, cups: 0, parried: 0, mesh: [] }; this.motorOff = false;
     let sd = 29; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, phone = this.phone();
     // the near crowd: ink bodies dancing on the floor round you (12; 8 on a phone), each on its own phase of the beat
     const builds = ['dancer', 'player', 'ronin', 'gunner', 'caster'], rims = ['#ff7fae', '#7adae6', '#ffcf86', '#c8a0ff', '#ff9a6a'], N = phone ? 8 : 12;
@@ -104,7 +104,7 @@ const Club = {
   },
   tick(dt) {
     if (!this.active()) { if (this.scene) this.leave(); return; }
-    if (!this.scene || this.scene.serial !== Campaign.serial) this.enter();
+    if (!this.scene || this.scene.serial !== Campaign.entry) this.enter(); // (each arrival, story.js: a restore in the club rebuilds it)
     const S = this.scene; S.t += dt; this.night((S.mid && S.mt > 1.45) || Campaign.stage >= 1);
     for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); if (w.blue && !(S.sw && S.sw.w === w)) w.face(Player.x, Player.z, dt, 1.2); if (w.glow) { w.glow.position.copy(w.fig.eye.position); w.glow.material.opacity = Math.min(1, 0.7 + 0.2 * Math.sin(S.t * 9 + w.ph * 6) + (S.flick || 0) * 1.5); } } // (the blue glow on the eye, flickering, flaring on each scream)
     { const F = S.far, s = this.songAt(S.t); for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
@@ -265,6 +265,9 @@ const Club = {
     for (const sd of A.sides) {
       const h = sd > 0 ? 'clyde' : 'vee', T = this.TUT[h], st = A.tut[sd] || (A.tut[sd] = { i: -1, list: [], wait: 1.4 });
       if (st.i >= T.length) continue; all = false;
+      // co-op: the other half clear and this step's last ones out of everyone's reach for 25 s (the playthrough's #16: CLEAR said, the floor not
+      // clear, 90 s of waiting on a swordsman neither player could reach): they go down, the reunion isn't held hostage
+      if (A.sides.length > 1 && A.sides.some((q) => q !== sd && A.tut[q] && A.tut[q].i >= this.TUT[q > 0 ? 'clyde' : 'vee'].length)) { st.lone = (st.lone || 0) + dt; if (st.lone > 25) for (const e of st.list) if (e.alive && [Player, Partner].every((b) => !b || Math.hypot(b.x - e.x, b.z - e.z) > 6)) e.putDown([0, 0]); } else st.lone = 0;
       if (st.list.some((e) => e.alive)) continue; st.wait -= dt; if (st.wait > 0) continue;
       st.i++; st.wait = 1.6; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', tut: sd, i: st.i }); this.tutSay(sd, st.i); if (st.i >= T.length) continue;
       const step = T[st.i]; st.list = step.e.map((type, j) => { const e = Enemies.spawn(type, sd * (18 + (j ? 2.5 : 0) * (j % 2 ? 1 : -1)), step.far ? -1.5 : 0.5 - j * 0.8, { spawn: 'walk', leash: World.area, simple: true }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); return e; }).filter(Boolean);
@@ -322,6 +325,7 @@ const Club = {
     if (!S.fd && Campaign.stage === 3 && Game.release && Game.release.form === 'kagura') this.flameFirst(); // (the first Flame Dance, whoever's machine it is on: Unlocks' onFirst is the host's alone)
     if (S.fd) { S.fd.t += dt; if (S.fd.t < 3.6) FX.dark = Math.max(FX.dark, S.fd.t < 0.25 ? 6 : 1.1 - 0.25 * Math.max(0, S.fd.t - 2.6)); } // (the second blackout: the room out, the dance's own fire the light)
     if (S.slow && !S.fd) for (const e of S.slow) if (e.alive) e.cooldown = Math.max(e.cooldown, 2.5); // (slow to strike until the dance)
+    if (!Net.connected && !(S.sp && S.sp.mate)) { S.sp = S.sp || { t: 0, ph: 'up', mate: null }; const st = Campaign.stage === 4; S.sp.mate = new Kid(this.otherHero(), 'adult', { x: st ? Player.x + 1.2 : 8.6, y: 0, z: st ? Player.z + 1.5 : -25.6, yaw: 0, world: true }); } // (a restore at the police or the wall: the other back where the reunion left them, the playthrough's #4)
     const m = S.sp && S.sp.mate; if (m) this.mateB6(m, B, dt);
     if (Campaign.stage === 4 && !B.out) this.breakout(S, B);
     if (S.exit) { const X = S.exit, open = this.wallOpen(); X.k = Math.min(1, X.k + (open ? dt * 2.5 : 0)); X.m.opacity = 0.22 + 0.2 * X.k; X.m.color.set(open ? '#7fc6e6' : '#2d5f78'); X.q.visible = true; if (open && !X.burst) { X.burst = true; for (let i = 0; i < 26; i++) FX.dust(crand(-4, 4), crand(0.5, 3.5), -34, 1, { speed: 3, up: 1, color: '#9fd4ee' }); } } // (the light pouring through the gap, the glass's dust in it)

@@ -78,13 +78,19 @@ class Kid {
     if (v > 0.03) this.runPhase += gaitRate(v / (this.scale * (this.build.th + this.build.sh) / 0.96)) * dt;
   }
   face(x, z, dt, k = 8) { this.yaw += wrapAngle(Math.atan2(x - this.x, z - this.z) - this.yaw) * (1 - Math.exp(-k * dt)); }
+  // the pose animates and solves every frame; the body (a full approved hero's, the solo stand-in's: 1.0 ms of Pod Row's 1.2 ms over the Long
+  // Streets on the phone, the playthrough 2026-10-29, off-screen 97% of the walk) is rebuilt only while the camera can see it (rule 8: nothing
+  // skipped in time, its cloth's speed reset when it comes back into view). Kid.cull = false for a script's own cameras
   update(dt) {
-    this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); this.fig.update(this.J, this);
+    this.time += dt; this.anim.update(dt, this); solveRig(this, this.J); if (!Kid.cull || kidSeen(this)) this.fig.update(this.J, this); else this.fig.lastPos = null;
     if (this.k > 0 && this.fig.ropes) for (const r of this.fig.ropes) if (r.band || r.strap) { r.tube.mesh.visible = false; if (r.clip) r.clip.visible = false; if (r.tab) r.tab.visible = false; } // (a child's clothes: no grown straps and ties trailing on the floor)
   }
   head() { return this.J.head; }
   dispose() { this.fig.dispose(); }
 }
+Kid.cull = true;
+const _kidFr = new THREE.Frustum(), _kidM = new THREE.Matrix4(), _kidS = new THREE.Sphere();
+function kidSeen(k) { const c = R.camera; c.updateMatrixWorld(); _kidM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); _kidFr.setFromProjectionMatrix(_kidM); _kidS.center.set(k.x, (k.y || 0) + 0.9 * (k.scale || 1), k.z); _kidS.radius = 1.6 * (k.scale || 1); return _kidFr.intersectsSphere(_kidS); } // (a generous sphere: the camera's last frame, and the cloth and the blade reach past the body)
 
 // a grown figure for the parents, the priest and the townsfolk in a memory (the old ink bodies: lit from behind, they read as silhouettes)
 class Extra {

@@ -35,9 +35,23 @@ TownArt.podrow = function (G, L) { // (its own name: TownArt.street builds the o
 // the place card and the HUD's heading say the place's own chapter (campaign.js wrote CHAPTER 1 · THE CLUB on every place: the morning at home
 // read as the club, HQ's gate 2026-10-26); the chapters are Storyboard.md's
 const CHAPTERS = ['THE CLUB', 'MORNING', 'THE CLOCK', 'INSIDE THE HEART', 'OUR CUSTOMERS', 'THE LAST DANCE', 'THE OATH'];
-Campaign.chapterText = function () { const c = this.place === 'home' && this.clock < 100000 ? 'THE CLUB' : this.def.chapter, n = CHAPTERS.indexOf(c) + 1; return n ? `CHAPTER ${n} · ${c}` : c; }; // (home at night is still Chapter 1's: the oath)
-{ const e0 = Campaign.enter; Campaign.enter = function (s) { const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') Game.banner.over = this.chapterText(); return r; }; }
+// the chapter is the story's hour, not the place's (the playthrough's #5, 2026-10-29: 12:17 on the Long Streets carded THE CLUB, 18:00 in the
+// ring MORNING's place card by luck): the first night is Chapter 1, Day 2 to 20:40 Chapter 2, from 20:40 Chapter 3 (Storyboard's headings);
+// a place of a later chapter keeps its own
+Campaign.chapterText = function () { const t = this.clock, own = this.def.chapter, c = t < 108000 ? 'THE CLUB' : t < 160800 ? 'MORNING' : ['THE CLUB', 'MORNING'].includes(own) ? 'THE CLOCK' : own, n = CHAPTERS.indexOf(c) + 1; return n ? `CHAPTER ${n} · ${c}` : c; }; // (was: home at night is still Chapter 1's: the oath)
+// every arrival is a new scene (the playthrough's restores, 2026-10-29: a save loaded in the place you're in, or a retry, brings back the same
+// serial, so a scene keyed on it went on as it was: the club's find restored to the old beat, empty): Campaign.entry counts the arrivals
+{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') Game.banner.over = this.chapterText(); return r; }; }
 { const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (this.el && !this.el.hidden && !this.explore) { const h = this.el.querySelector('.cp-heading'); h.textContent = h.textContent.replace(/^CHAPTER 1/, this.chapterText().split(' · ')[0]); } }; }
+
+// the exit in co-op: the partner judged with a step's room (the playthrough's #15: both on the exit, the host's first press refused, "Wait for your
+// partner", because the host sees the partner where the link last put them, a beat behind)
+{ const n0 = Campaign.nearExit; Campaign.nearExit = function (p = Player) { if (typeof Partner !== 'undefined' && p === Partner && Net.connected) { const e = this.def.exit; return p.state !== 'dead' && Math.hypot(p.x - e[0], p.z - e[1]) < 4.5 && (p.y || 0) >= World.floorY - 0.1 && (p.y || 0) < 8; } return n0.call(this, p); }; }
+
+// one voice teaches in the story: the implant's (the playthrough's #7, 2026-10-29: the arcade's tips, "BARRAGE — parry only the FIRST shot.",
+// "That was one decision.", fired beside the implant's lessons). The arcade's are the ones shown once by a key (hud.js Prompt); the story's
+// own prompts have none, and stay
+{ const p0 = Prompt.show; Prompt.show = function (text, o = {}) { if (o && o.key && typeof Game !== 'undefined' && ((Game.mode === 'campaign' && !Campaign.explore) || (typeof Prologue !== 'undefined' && Prologue.live))) return; return p0.call(this, text, o); }; }
 
 // the walk to the club's lines (campaign.js CLUB_WALK_LINES, said as the old line under the objective) go in the dialogue box as asides on the
 // way: CS-031's second use (HQ, 2026-10-26). Campaign.say's other words (what happens: "The eyes in the crowd turn blue.") stay where they were
@@ -77,7 +91,7 @@ const Story = {
     if (this.tail > 0) { this.tail -= dt; if (this.tail <= 0) { ProUI.fade(0); ProUI.set('.pu-stamp', ''); this.oathDone = false; this.hideT = 1; } } else if (this.hideT > 0) { this.hideT -= dt; if (this.hideT <= 0) ProUI.show(false); }
     const id = Game.mode === 'campaign' && !Campaign.explore ? (Campaign.place === 'podrow' ? 'street' : this.night() ? 'home' : null) : null;
     if (!id) { if (this.scene) this.leave(); return; }
-    if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.serial) { this.enter(id); this.scene.serial = Campaign.serial; }
+    if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.entry) { this.enter(id); this.scene.serial = Campaign.entry; }
     const S = this.scene; S.t += dt; if (Game.state === 'play') this.follow(S, dt);
     if (id === 'street') this.street(S, dt); else this.home(S, dt);
     for (const k of S.kids) k.update(dt); for (const x of S.extras) x.update(dt);

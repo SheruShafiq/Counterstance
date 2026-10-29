@@ -1,9 +1,10 @@
 // Day 2's beats (CS-030, js/day2.js) from the game's camera: --arg beat=morning (default): 06:02 at home, Clyde in with the cups, the talk
 // held line by line, the news wall, the eyes held to the light, out into the morning.
 //   node dev/tools/run.mjs dev/scenarios/day2-beats.js --size 1280x720 [--arg hero=clyde] [--arg phone=1]
-// → dev/shots/d2_<hero>[_phone]_<beat>.png
+// → dev/shots/d2_<hero>[_phone][_castB]_<beat>.png  ([--arg cast=B]: the cast's people, Try → The cast)
 await import('/dev/drive.js');
-const hero = ARGS.hero || 'vee', tag = `d2_${hero}${ARGS.phone ? '_phone' : ''}`, out = [], info = {};
+if (ARGS.cast) Variant.v.cast = ARGS.cast; // (Try → The cast: B, the cast's people; this run only, not saved)
+const hero = ARGS.hero || 'vee', tag = `d2_${hero}${ARGS.phone ? '_phone' : ''}${ARGS.cast ? '_cast' + ARGS.cast : ''}`, out = [], info = {};
 if (ARGS.phone) { Settings.set('touchMode', 1); Touch.apply(); R.resize(); HUD.resize(); }
 Settings.set('hero', hero); Player.setHero(hero, true);
 const shot = async (n) => { await __shot(`${tag}_${n}`); out.push(n); info[n] = { line: Dialogue.cur ? Dialogue.cur.lines[Dialogue.cur.i].text : (Dialogue.act && Dialogue.act.rows.join(' / ')) || null, ph: Day2.scene && Day2.scene.f.ph, state: Game.state }; };
@@ -11,6 +12,26 @@ const until = (fn, max = 20) => { let g = 0; while (!fn() && g++ < max * 60) __r
 const holdF = (s) => { hold('KeyF', true); __run(s); hold('KeyF', false); __run(0.1); };
 const close = async (n, c, yaw, dist = 1.2, dy = 0.1) => { const prev = Game.state, cine = Cam.cine; Game.state = 'cutscene'; Cam.cine = { menu: true, k: 60, pos: new V3(c.x + Math.sin(yaw) * dist, c.y + dy, c.z + Math.cos(yaw) * dist), look: c.clone(), fovAdd: 0, roll: 0 }; for (let i = 0; i < 30; i++) Cam.update(1 / 60, null); Game.draw(1 / 60); await shot(n); Game.state = prev; Cam.cine = cine; };
 const ph = () => Day2.scene && Day2.scene.f.ph;
+if (ARGS.beat === 'street') { const f = () => Day2.scene && Day2.scene.f, H = () => f().halE; // beat 6, 18:00-18:17: the groceries, the hook onto the bridge, the stop, 18:17, Hal, the fight to his console and his fall, the module
+  { const st0 = Combat.strike; Combat.strike = function (q) { Player.hp = Math.max(Player.hp, 60); return st0.call(this, q); }; } // (the script fights nobody: never killed)
+  Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.WAVE, explore: false, serial: 0 }); __run(1.5); info.beat = Day2.beat(); await shot('street_in');
+  hold('KeyW', true); until(() => Player.z < 60, 8); hold('KeyW', false); until(() => f().gave, 16); __run(1.2); await shot('street_hook'); info.grapple = Unlocks.has('grapple'); info.objHook = Campaign.objective();
+  // the aim: a player's mouse up till the dot bites the bridge (the camera's yaw never touched); hold X, let go
+  Player.x = 0; Player.z = 51; Player.y = 0; Player.vx = Player.vz = 0; __run(0.3); let aimed = null; for (let p = 0; p >= -0.9 && aimed === null; p -= 0.03) { Cam.pitch = p; __run(1 / 60); Player.updateAim(); if (Player.aim && Player.aim.ok && Player.aim.y > 7) aimed = +p.toFixed(2); } info.aimPitch = aimed;
+  hold('KeyX', true); __run(0.2); await shot('street_aim'); hold('KeyX', false); __run(0.3); await shot('street_rope'); until(() => Player.onGround && Player.y > 6, 4); hold('KeyA', true); __run(1.2); hold('KeyA', false); __run(0.2); info.bridge = { y: +Player.y.toFixed(2), z: +Player.z.toFixed(1), hooked: !!f().hooked }; await shot('street_bridge');
+  Cam.pitch = 0.05; Player.x = 0; Player.z = 31; Player.y = 0; Player.vy = 0; __run(0.3); hold('KeyW', true); until(() => f().ph === 'still', 6); hold('KeyW', false); __run(2.3); await shot('street_man'); __run(1.5); await shot('street_still'); info.clock16 = Campaign.clockText();
+  until(() => f().ph === 'turn', 9); __run(0.7); await shot('street_turn'); info.clock17 = Campaign.clockText(); info.shield = Unlocks.has('shield');
+  until(() => f().plead, 12); __run(0.6); await shot('street_hal'); info.halCast = H() && H().fig && H().fig.constructor.name;
+  until(() => f().ph === 'fight', 6); __run(1.6); await shot('street_fight'); info.fight = { alive: Enemies.list.filter((e) => e.alive).length, q: f().q.length };
+  H().hp = H().maxHp * 0.45; __run(1.2); info.halPh = H().boss.ph; info.conArm = !!f().conArm; until(() => f().broke, 24); __run(0.3); await shot('street_console'); info.broke = { at: +(f().conT || 0).toFixed(1) };
+  __run(4); await shot('street_fight2'); info.fight2 = { alive: Enemies.list.filter((e) => e.alive).length, q: f().q.length, flyer: !!f().flyer };
+  const h = H(); h.die({ dir: [1, 0], kind: 'recoil', power: 0.8 }); __run(0.8); await shot('street_down'); until(() => f().ph === 'talk', 4); __run(0.3); info.after = { alive: Enemies.list.filter((e) => e.alive).length, eye: '#' + f().halB.fig.eye.material.color.getHexString() };
+  const B = f().halB; Player.x = B.x + 1.8; Player.z = B.z + 1.2; __run(0.5); await shot('street_kneel');
+  for (let i = 0; i < 12 && Dialogue.cur; i++) { holdF(0.5); __run(0.9); if (i === 1) await shot('street_talk'); }
+  until(() => f().ph === 'take', 3); info.take = f().ph; if (Player.hero === 'clyde') { Player.x = B.x + 1.0; Player.z = B.z + 0.6; __run(0.3); holdF(0.6); } else until(() => f().took, 8); __run(0.6); info.took = !!f().took; info.objHome = Campaign.objective();
+  const ex = Campaign.def.exit; Player.x = ex[0]; Player.z = ex[1]; Player.y = World.groundAt(ex[0], ex[1]); __run(0.3); info.exit = Campaign.action(); Campaign.use(); __run(0.8); info.next = { place: Campaign.place, clock: Campaign.clockText() };
+  await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5), long: Dialogue.long };
+}
 if (ARGS.beat === 'walk') { const f = () => Day2.scene && Day2.scene.f; // beat 5, 12:17: the square's fight, the man down, his eyes, the talk and Clyde's lead, "It's 12:23.", the look, the roofs, the roof gives way, the slide
   Campaign.start({ v: 1, place: 'approach', stage: 1, clock: DAY2.WALK, explore: false, serial: 0 }); Player.x = 1.2; Player.z = 91; Player.y = 0; Player.yaw = Math.PI; Cam.yaw = 0; __run(2); info.waiting = Day2.scene.f.T < 5; Player.z = 79; __run(0.3);
   info.beat = Day2.beat(); __run(3); await shot('walk_square'); until(() => f().dropped, 8); __run(0.4); await shot('walk_drop'); until(() => f().ph === 'down', 10); __run(1); await shot('walk_drift');

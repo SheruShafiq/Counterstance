@@ -8,6 +8,8 @@ try {
   const offer = await H.page.evaluate(() => Net.host()); const answer = await G.page.evaluate((c) => Net.join(c), offer); await H.page.evaluate((c) => Net.accept(c), answer);
   await Promise.all([H.page.waitForFunction(() => Net.connected), G.page.waitForFunction(() => Net.connected)]);
   const step = async (n = 3, dt = 0.1) => { for (let i = 0; i < n; i++) { await H.page.evaluate((d) => __run(d), dt); await G.page.evaluate((d) => __run(d), dt); } };
+  // what comes over the link, waited for while both clocks step, up to 15 s of wall time (a loaded Mac: HQ 2026-10-29, partner-swap's 54c815e1)
+  const until = async (read, ok, ms = 15000, dt = 0.1) => { const t0 = Date.now(); let v; do { v = await read(); if (ok(v)) return v; await step(1, dt); } while (Date.now() - t0 < ms); return v; };
   await H.page.evaluate(() => { Campaign.start(); __run(0.1); }); await step(3);
   assert(await G.page.evaluate(() => Prologue.live && Prologue.M && Prologue.M.def.id === 'windows'), 'the host\'s New Game opens the windows on both');
   await step(50); // the fall to the street
@@ -230,6 +232,31 @@ try {
   await G.page.evaluate(() => { Player.x = 13.6; Player.z = 64; Player.y = 4.4; Player.vy = 0; }); await step(14, 0.25);
   const wslide = [await H.page.evaluate(() => Unlocks.has('slide')), await G.page.evaluate(() => [Unlocks.has('slide'), Day2.scene.f.fell])];
   assert(win.every((x) => x[0] === 'approach' && x[1] === 'walk') && gdown === 'down' && wtalk === "What's wrong with me? I don't know him." && wjob[0] && /SESSION/.test(wjob[1] || '') && wlook.every((x) => ['look', 'roofs'].includes(x)) && wslide[0] && wslide[1][0] && wslide[1][1], `the walk home together (${JSON.stringify(win)}): the man down on the guest's (${gdown}), his talk on hers (${wtalk}), the lead by her hold (${JSON.stringify(wjob)}), the look on both (${wlook}), the roof under her and the slide on both (${JSON.stringify(wslide)})`);
+  // 18:00, the Lower Ring: the hook given on both; the guest (Vee) hooks the bridge's board (her first use, run on the host); the street
+  // stops and turns on both (the shield given); Hal comes and swings; the street joins the fight on the guest's too; his fall on both, the
+  // talk, the host's (Clyde's) hold takes the module; home is the way on both
+  for (const h of [H, G]) await h.page.evaluate(() => { const st0 = Combat.strike; Combat.strike = function (q) { Player.hp = Math.max(Player.hp, 60); return st0.call(this, q); }; });
+  await H.page.evaluate(() => { Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.WAVE, explore: false, serial: Campaign.serial, got: Campaign.got }); }); await step(8, 0.25);
+  for (const h of [H, G]) await h.page.evaluate((dx) => { Player.x = dx; Player.z = 58; Player.y = 0; }, h === H ? 1.5 : 0);
+  for (let g = 0; g < 80 && !(await G.page.evaluate(() => Day2.scene && Day2.scene.f.gave)); g++) await step(2, 0.25);
+  const rgave = [await H.page.evaluate(() => [Campaign.place, Day2.beat(), Unlocks.has('grapple')]), await G.page.evaluate(() => [Day2.beat(), !!Day2.scene.f.gave, Unlocks.has('grapple')])];
+  await G.page.evaluate(() => { Player.x = 0; Player.z = 51; Player.y = 0; Player.vx = Player.vz = 0; __run(0.2); for (let p = 0; p >= -0.9; p -= 0.03) { Cam.pitch = p; __run(1 / 60); Player.updateAim(); if (Player.aim && Player.aim.ok && Player.aim.y > 7) break; } hold('KeyX', true); __run(0.2); hold('KeyX', false); });
+  await step(10, 0.1); await until(() => H.page.evaluate(() => !!Day2.scene.f.hooked), (v) => v); await until(() => G.page.evaluate(() => Player.y), (v) => v > 6);
+  const rhook = [await H.page.evaluate(() => !!Day2.scene.f.hooked), await G.page.evaluate(() => +Player.y.toFixed(1))];
+  for (const h of [H, G]) await h.page.evaluate((dx) => { Player.x = dx; Player.z = 9; Player.y = 0; Player.vy = 0; Cam.pitch = 0.05; }, h === H ? 1.5 : 0);
+  await until(() => G.page.evaluate(() => Day2.scene.f.ph), (v) => v === 'turn' || v === 'fight', 30000, 0.25); await until(() => G.page.evaluate(() => Unlocks.has('shield')), (v) => v);
+  const rturn = [await H.page.evaluate(() => [Day2.scene.f.ph, Campaign.clockText(), Unlocks.has('shield')]), await G.page.evaluate(() => [Day2.scene.f.ph, Unlocks.has('shield'), Day2.scene.f.crowd.filter((w) => w.eyeG).length])];
+  await until(() => G.page.evaluate(() => Day2.scene.f.ph), (v) => v === 'fight', 40000, 0.25); await step(16, 0.25); await until(() => G.page.evaluate(() => [...Net.remote.values()].some((e) => (e.boss && e.boss.id === 'hal') || e.bossId === 'hal')), (v) => v); await until(() => G.page.evaluate(() => Day2.scene.f.crowd.filter((w) => w.gone).length), (v) => v > 0); const rfight = [await H.page.evaluate(() => [Day2.scene.f.ph, !!Day2.scene.f.halE]), await G.page.evaluate(() => [Day2.scene.f.ph, Day2.scene.f.crowd.filter((w) => w.gone).length, [...Net.remote.values()].some((e) => (e.boss && e.boss.id === 'hal') || e.bossId === 'hal')])];
+  await H.page.evaluate(() => Day2.scene.f.halE.die({ dir: [1, 0], kind: 'recoil', power: 0.8 })); await step(16, 0.25); await until(() => G.page.evaluate(() => !!Day2.scene.f.halB), (v) => v); await until(() => H.page.evaluate(() => Enemies.list.filter((e) => e.alive).length), (v) => v === 0);
+  const rdown = [await H.page.evaluate(() => [Day2.scene.f.ph, Enemies.list.filter((e) => e.alive).length]), await G.page.evaluate(() => [Day2.scene.f.ph, !!Day2.scene.f.halB])];
+  await H.page.evaluate(() => { const B = Day2.scene.f.halB; Player.x = B.x + 1.0; Player.z = B.z + 0.6; }); await G.page.evaluate(() => { const B = Day2.scene.f.halB; Player.x = B.x - 1.2; Player.z = B.z + 0.8; });
+  for (let g = 0; g < 20 && !(await G.page.evaluate(() => Dialogue.cur)); g++) await step(2, 0.25);
+  const rtalk = await G.page.evaluate(() => Dialogue.cur && Dialogue.cur.lines[0].text);
+  for (let g = 0; g < 30 && (await H.page.evaluate(() => Day2.scene.f.ph)) === 'talk'; g++) { await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', true)); await step(2, 0.2); await (g % 2 ? G : H).page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
+  await H.page.evaluate(() => hold('KeyF', true)); await step(4, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(6, 0.25); await until(() => G.page.evaluate(() => Day2.scene.f.ph), (v) => v === 'home');
+  const rhome = [await H.page.evaluate(() => [Day2.scene.f.ph, Day2.scene.f.took, Campaign.objective()]), await G.page.evaluate(() => [Day2.scene.f.ph, Day2.scene.f.took])];
+  assert(rgave[0][0] === 'ring' && rgave[0][1] === 'street' && rgave[0][2] && rgave[1][0] === 'street' && rgave[1][1] && rgave[1][2] && rhook[0] && rhook[1] > 6 && rturn[0][0] === 'turn' && rturn[0][1] === '18:17' && rturn[0][2] && rturn[1][0] === 'turn' && rturn[1][1] && rturn[1][2] > 0 && rfight[0][0] === 'fight' && rfight[1][0] === 'fight' && rfight[1][1] > 0 && rfight[1][2] && rdown.every((x) => ['down', 'talk'].includes(x[0])) && rdown[0][1] === 0 && rdown[1][1] && rtalk === 'That was everything. Every log. Every capture.' && rhome.every((x) => x[0] === 'home' && x[1]),
+    `18:00 the Lower Ring together: the hook given on both (${JSON.stringify(rgave)}), the guest up on the bridge by her hook (${JSON.stringify(rhook)}), 18:17 and the shield on both (${JSON.stringify(rturn)}), Hal and the street at you on both (${JSON.stringify(rfight)}), his fall and the taken down with him (${JSON.stringify(rdown)}), the talk on hers (${rtalk}), the module by the host's hold, home on both (${JSON.stringify(rhome)})`);
   const errs = await Promise.all([H.page.evaluate(() => __errs), G.page.evaluate(() => __errs)]);
 
   assert(errs.every((e) => e.length === 0), 'no frame errors on either client' + (errs.flat()[0] ? ': ' + errs.flat()[0].slice(0, 300) : ''));

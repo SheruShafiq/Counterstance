@@ -8,7 +8,8 @@
 'use strict';
 
 // the hours, on the campaign's clock (Day 2 begins at 86400 + 06:00)
-const DAY2 = { MORNING: 108120, AFTER: 108720, YARD: 110400, GARAGE: 120600, PRIEST: 126600, WALK: 130620, WAVE: 151200, CLOCK: 160800, MODULE: 163800 };
+const DAY2 = { MORNING: 108120, AFTER: 108720, YARD: 110400, GARAGE: 120600, PRIEST: 126600, WALK: 130620, WAVE: 151200, STOP: 152160, DAY3: 172800, TURN: 152220, SETTLED: 152820, CLOCK: 160800, MODULE: 163800 };
+const _d2c = new THREE.Color(), _d2v = new THREE.Vector3();
 
 const Day2 = {
   scene: null,
@@ -21,31 +22,34 @@ const Day2 = {
     if (p === 'home' && c >= DAY2.GARAGE - 600 && c < DAY2.PRIEST) return 'garage';
     if (p === 'home' && c >= DAY2.PRIEST && c < DAY2.WALK) return 'priest';
     if (p === 'approach' && c >= DAY2.WALK - 600 && c < DAY2.WAVE) return 'walk';
+    if (p === 'ring' && c >= DAY2.WAVE - 600 && c < DAY2.DAY3) return 'street'; // (to the day's end: a long walk here never drops the ring back to its old exit, the playthrough's #1)
     return null;
   },
   other() { const S = this.scene; return Net.connected && Partner.here ? Partner : S && S.mate; },
   mate(S) { if (Net.connected || S.mate) return; const o = Player.hero === 'clyde' ? 'vee' : 'clyde', P = Player; S.mate = new Kid(o, 'adult', { x: P.x + 1, y: P.y, z: P.z + 0.6, yaw: P.yaw, world: true }); S.kids.push(S.mate); },
   enter(id) {
-    this.leave(); const S = this.scene = { id, t: 0, serial: Campaign.serial, kids: [], mesh: [], f: {} };
+    this.leave(); const S = this.scene = { id, t: 0, serial: Campaign.entry, kids: [], mesh: [], f: {} };
     if (id === 'morning' || id === 'morningFree') this.homeProps(S);
     if (id === 'morning') this.morningEnter(S); else this.mate(S);
-    if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S); else if (id === 'priest') { this.garageThings(S); this.priestEnter(S); } else if (id === 'walk') this.walkEnter(S);
+    if (id === 'yard') this.yardEnter(S); else if (id === 'garage') this.garageEnter(S); else if (id === 'priest') { this.garageThings(S); this.priestEnter(S); } else if (id === 'walk') this.walkEnter(S); else if (id === 'street') this.streetEnter(S);
   },
   leave() {
-    const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } }
+    const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); if (m.material) for (const q of [].concat(m.material)) { if (q.map) q.map.dispose(); q.dispose(); } }
     Dialogue.reset(); if (S.ui) ProUI.show(false); // (the scene's talk and box go with it: Story's way)
     for (const sl of S.f.slab || []) if (sl.n.mesh && sl.n.mesh.instanceColor) { sl.n.mesh.setColorAt(sl.n.slot, sl.c0); sl.n.mesh.instanceColor.needsUpdate = true; }
     for (const q of S.f.hid || []) if (q.m0 && q.mesh) { q.mesh.setMatrixAt(q.slot, q.m0); q.mesh.instanceMatrix.needsUpdate = true; }
     for (const c of S.f.folk || []) if (c.w) c.w.dispose();
+    if (S.f.board) { World.boxes = World.boxes.filter((b) => b !== S.f.board && b !== S.f.cart); World.index(); } // (the bridge's board and the cart)
+    if (S.f.lights) TownArt.lights = TownArt.lights.filter((l) => !S.f.lights.includes(l)); // (the street's lamps)
     if (S.f.ramp) { World.ramps = World.ramps.filter((r) => r !== S.f.ramp); } if (S.f.stall) { World.boxes = World.boxes.filter((b) => b !== S.f.stall); World.index(); } // (the walk's slope and the stall's roof go with it)
     if (S.f.framed) Cam.cine = null;
     if (S.f.held) { Cam.cine = null; Player.visible = true; if (Partner.fig && Net.connected) Partner.fig.setVisible(true); if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.act = null; }
   },
   tick(dt) {
     const id = this.beat(); if (!id) { if (this.scene) this.leave(); return; }
-    if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.serial) this.enter(id);
+    if (!this.scene || this.scene.id !== id || this.scene.serial !== Campaign.entry) this.enter(id); // (each arrival a new scene, story.js)
     const S = this.scene; S.t += dt;
-    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else if (id === 'priest') { this.follow(S, dt); this.priest(S, dt); } else if (id === 'walk') { this.follow(S, dt); this.walk(S, dt); } else this.follow(S, dt);
+    if (id === 'morning') this.morning(S, dt); else if (id === 'yard') this.yard(S, dt); else if (id === 'garage') { this.follow(S, dt); this.garage(S, dt); } else if (id === 'priest') { this.follow(S, dt); this.priest(S, dt); } else if (id === 'walk') { this.follow(S, dt); this.walk(S, dt); } else if (id === 'street') { this.follow(S, dt); this.street(S, dt); } else this.follow(S, dt);
     for (const k of S.kids) k.update(dt);
   },
   // solo, the other walking beside you (Story's way)
@@ -421,6 +425,190 @@ const Day2 = {
   },
   // the deck behind keeps coming down after you (debris overhead), then the rest of the terrace where you broke it
   slopeTick(S, dt) { const f = S.f; if (f.cT === undefined) return; const t0 = f.cT; f.cT += dt; if (Net.guest_) return; if (t0 < 0.45 && f.cT >= 0.45) TownStructure.hit(12.6, 4.1, 69.4, 2.2, 6); },
+  // ── [Day 2 · 18:00-18:17] The first wave on the clock: "They're crossing the lower ring with groceries, back to a normal evening on
+  // purpose. The clock on a shop front: 18:16. A man at a food stall stops mid-sentence. Then a woman. Then everyone on the street, at once,
+  // stops." HQ's calls (2026-10-28/29): the grapple given here, "a gap too far to jump, then a flyer reachable only by rope"; the shield at the
+  // 18:17 street; Hal through the boss system (js/boss.js), his fist through Clyde's console at his third phase (n 2), the module taken; the
+  // move's first use read from the camera a player who does nothing special has. The gap: the ring's bridge, 8.4 m over the street ahead of
+  // you as you come in (the walk home is a normal evening: Clyde's new toy, groceries and all). The people are the street's own: on the cast's
+  // option B each wears the cast's body of the kind it turns into (cast.js), so the one who stops is the one who comes at you. The music is
+  // the music session's (js/fightmusic.js): FightMusic.cue('dread') when the street stops, 'turn' at 18:17, 'letgo' when Hal's eyes are brown ──
+  streetEnter(S) {
+    Campaign.talkI = 99; Campaign.dialogue = null; Game.banner = { text: 'THE LOWER RING', over: 'DAY 2 · 18:00', t: 0 };
+    const f = S.f, P = Player, c = Campaign.clock; f.ph = 'walk'; f.T = 0; f.crowd = []; f.bags = []; f.q = []; f.put = [];
+    const turned = Campaign.got.includes('shield'); if (turned && c >= DAY2.SETTLED) { f.ph = 'home'; return; } // (back after the fight: the street is quiet, home is the way)
+    if (!turned && c > DAY2.STOP - 60 && !Net.guest_) { Campaign.clock = DAY2.WAVE; Campaign.sync(true); } // (arrived late, the street not yet turned: it's still 18:00 here)
+    const N = Club.phone() ? 6 : 10, kinds = ['ronin', 'gunner', 'dancer', 'ronin', 'brute', 'gunner'];
+    // the market's own light (the town is lit only by what's in it): lamps strung across the street where the evening walks, and a row along
+    // the bridge's face, so the gap reads as a lit edge 8 m up; each a source of the town's light (TownArt.lights), gone with the scene
+    { const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; R.scene.add(M.root); S.mesh.push(M.root); for (const z of [28, 14, 0, -12]) { Place.string(M, -11, 11, z, 5.6, 0.9, 5); Place.pool(M, 0, z, 4.5, '#ffcf86', 0.3); } Place.string(M, -19, 19, 42.7, 8.25, 0.35, 9, '#ffd9a0'); Place.pool(M, 0, 44, 5, '#ffd9a0', 0.3);
+      f.lights = [28, 14, 0, -12].map((z) => ({ x: 0, y: 5, z, r: 9, color: '#ffcf86' })).concat([{ x: 0, y: 6, z: 45, r: 9, color: '#ffd9a0' }, { x: -3.35, y: 2.3, z: 3, r: 6.5, color: '#ffb060' }]).map((l) => ({ ...l, parent: { alive: true } })); TownArt.lights.push(...f.lights); }
+    // the market's board hung on the bridge's face, toward you as you come in: solid (the hook bites it and its top lip takes you up and over
+    // onto the deck; the deck itself is too thin a line to aim at), lit
+    f.board = World.box({ x0: -5.5, x1: 5.5, z0: 42.05, z1: 42.45, y0: 5.0, y1: 8.4 }); f.cart = World.box({ x0: -4.0, x1: -2.7, z0: 2.0, z1: 4.0, y0: 0, y1: 1.0 }); World.index();
+    { const sc = document.createElement('canvas'); sc.width = 512; sc.height = 158; const g = sc.getContext('2d'); g.fillStyle = '#120d08'; g.fillRect(0, 0, 512, 158); g.strokeStyle = '#ffb050'; g.lineWidth = 3; g.strokeRect(6, 6, 500, 146); g.textAlign = 'center'; g.shadowColor = '#ffb050'; g.shadowBlur = 16; g.fillStyle = '#ffd08a'; g.font = '700 54px "Chivo Mono", monospace'; g.fillText('RING MARKET', 256, 76); g.font = '600 26px "Chivo Mono", monospace'; g.fillStyle = '#c89a5a'; g.fillText('OPEN TILL 22:00', 256, 124);
+      const b = new THREE.Mesh(new THREE.BoxGeometry(11, 3.4, 0.4), [0, 0, 0, 0, 1, 0].map((k) => k ? new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) }) : Lit.track(new THREE.MeshLambertMaterial({ color: '#1a1a1e' }), 'color'))); b.position.set(0, 6.7, 42.25); R.scene.add(b); S.mesh.push(b); const gl = glowSprite('#ffb050', 9, 0.35); gl.position.set(0, 6.7, 42.7); R.scene.add(gl); S.mesh.push(gl); }
+    for (let i = 0; i < N; i++) { const lane = (i % 2 ? 1 : -1) * (1.8 + (i * 1.3) % 3.6), z = 32 - i * 4.6, w = this.townBody(kinds[i % kinds.length], lane, z, i % 3 ? Math.PI : 0, i); w.dir = i % 3 ? -1 : 1; S.kids.push(w); f.crowd.push(w); }
+    // the food stall: a hand cart in the street on your way, under its own lamp; a man at its counter talking, the woman who runs it behind it
+    { const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color');
+      const cb = add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.95, 2.0), lam('#3a2e26'))); cb.position.set(-3.35, 0.475, 3); const top = add(new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.06, 2.1), lam('#7a6a58'))); top.position.set(-3.35, 0.98, 3);
+      const aw = add(new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.05, 2.4), lam('#6a2a1e'))); aw.position.set(-3.35, 2.35, 3); for (const z of [2.0, 4.0]) { const po = add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.4, 5), lam('#2a2a2e'))); po.position.set(-2.75, 1.65, z); }
+      const bu = add(glowSprite('#ffd6a0', 0.9, 1)); bu.position.set(-3.35, 2.15, 3); const pg = add(glowSprite('#ffb060', 3.2, 0.4)); pg.position.set(-3.35, 2.0, 3);
+      const sc = document.createElement('canvas'); sc.width = 256; sc.height = 64; const g = sc.getContext('2d'); g.fillStyle = '#100c08'; g.fillRect(0, 0, 256, 64); g.font = '700 34px "Chivo Mono", monospace'; g.textAlign = 'center'; g.shadowColor = '#ffb050'; g.shadowBlur = 12; g.fillStyle = '#ffd08a'; g.fillText('DUMPLINGS', 128, 44);
+      const sg = add(new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.38), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(sc) }))); sg.position.set(-2.62, 2.12, 3); sg.rotation.y = Math.PI / 2; }
+    const man = f.man = this.townBody('gunner', -2.05, 3.1, -Math.PI / 2, 21), wo = f.woman = this.townBody('dancer', -4.65, 2.9, Math.PI / 2, 22);
+    man.act = (e, out) => this.chat(S, e, out); S.kids.push(man, wo); f.crowd.push(man, wo);
+    // the groceries: a paper bag in each one's free hand (dropped at 18:17)
+    for (const k of [0, 1]) { const g = new THREE.Group(), bag = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.32, 0.17), Lit.track(new THREE.MeshLambertMaterial({ color: '#7a5c3e' }), 'color')); g.add(bag);
+      for (const [x, z, col] of [[-0.06, 0.02, '#e07a2a'], [0.05, -0.03, '#c9d27a'], [0.0, 0.04, '#b8402a']]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), Lit.track(new THREE.MeshLambertMaterial({ color: col }), 'color')); o.position.set(x, 0.17, z); g.add(o); }
+      R.scene.add(g); S.mesh.push(g); f.bags.push({ g, k, v: new V3(), drop: false }); }
+    // Clyde's console (his handheld: the walk's, at his hip till the fight; it breaks in his hand at Hal's third phase)
+    f.con = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.1, 0.03), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2e36' }), 'color')); { const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.13, 0.07), new THREE.MeshBasicMaterial({ color: '#7adae6' })); scr.position.z = 0.016; f.con.add(scr); f.scr = scr; } R.scene.add(f.con); S.mesh.push(f.con); f.con.visible = false;
+    if (turned) { f.ph = 'resume'; return; } // (back from a fall in the fight: 18:17 again, the street already turned)
+    if (!Net.guest_) Dialogue.aside([{ who: 'VEE', text: 'Normal evening. Bread, oranges, home.' }, { who: 'CLYDE', text: 'Normal evening.' }]); // (written)
+  },
+  // a body of the street: the old ink figure of an enemy's build (option A), or on B the cast's person of the kind it turns into
+  townBody(kind, x, z, yaw, seed) {
+    const T = ETYPES[kind], w = new Walker(T.build, { x, y: 0, z, yaw, rim: ['#d8c8b8', '#c8b0c0', '#b8c4d0', '#d0c4a8'][seed % 4], scale: T.scale || 1 }); w.walk = w.run = 1.25; w.kind = kind; w.ph = seed * 0.37;
+    if (Cast.kind({}, kind)) { w.fig.dispose(); w.stancePose = A.CAST_REST; w.fig = Cast.figure(w.build, { rim: '#e8e0d8', eyes: '#e8e0d8' }, {}, kind); } else w.fig.setRim && w.fig.setRim(['#d8c8b8', '#c8b0c0', '#b8c4d0', '#d0c4a8'][seed % 4]);
+    w.eye0 = w.fig.eye.material.color.clone(); return w;
+  },
+  // the man at the stall, talking with his hands (frozen on the frame he stops: "mid-sentence")
+  chat(S, e, out) { const t = e.frozen ?? S.f.T; out.rL = 0.24; out.aL = -0.35; out.yL = -0.48; out.rR = 0.32; out.aR = 0.55 + 0.3 * Math.sin(t * 3.1); out.yR = -0.12 + 0.1 * Math.sin(t * 2.3); out.hdY = 0.15 * Math.sin(t * 1.7); },
+  street(S, dt) {
+    const f = S.f, P = Player, V = this.veeB(), C = this.clydeB(); f.T += dt;
+    if (Net.connected && S.mate) { S.kids = S.kids.filter((k) => k !== S.mate); S.mate.dispose(); S.mate = null; } // (the solo partner joined the link: it is the other now)
+    this.bagTick(S, dt); this.conTick(S, dt);
+    if (f.ph === 'resume') { if (!Net.guest_) { this.turn(S, true); this.send({ a: 'ph', ph: 'turn' }); } return; }
+    if (f.ph === 'walk' && f.gave && P.hero === 'clyde' && Net.connected && Partner.here && Partner.y > 6 && !f.anchor) { f.anchor = true; Dialogue.aside([{ who: 'IMPLANT', text: `MEATHOOK · ${this.key('grapple')} · HOOK HER, SHE'S YOUR ANCHOR` }], {}, true); } // (written: his hook bites people, not walls; in co-op she's up there)
+    if (f.ph === 'walk') { for (const w of f.crowd) if (w !== f.man && w !== f.woman) { w.step(dt, 0, w.dir * 1.25, 4); if ((w.dir < 0 && w.z < -14) || (w.dir > 0 && w.z > 34)) w.dir = -w.dir; } // (the evening's crowd up and down the street)
+      if (!Net.guest_) {
+        if (!f.toy && f.T > 6 && P.z < 60) { f.toy = true; Dialogue.aside([{ who: 'CLYDE', text: 'Finished the hook last night.' }, { who: 'VEE', text: 'And?' }, { who: 'CLYDE', text: 'And the bridge is right there.' }]); } // (written)
+        if (f.toy && !f.gave && !Dialogue.asides.length) { f.gave = true; Unlocks.grant('grapple', () => { f.hooked = true; this.send({ a: 'hooked' }); this.hooked(S); }); Dialogue.asides.length = 0; this.send({ a: 'gave' }); this.gave(S); }
+        if (f.hooked && !f.said && [P, this.other()].some((b) => b && b.y > 6)) { f.said = true; Dialogue.aside([{ who: 'VEE', text: '...Okay. That\'s good.' }, { who: 'CLYDE', text: 'I know.' }]); } // (written; once someone's up there: a dry press counts as a use too)
+        if ((f.hooked || f.T > 90 || (P.hero === 'clyde' && !Net.connected)) && P.z < 10 && P.y < 2) { this.still(S); this.send({ a: 'ph', ph: 'still' }); } }
+      return; }
+    if (f.ph === 'still') { const t = f.T - f.stillT; // the stop: the man mid-word, then the woman, then all at once; Clyde's two words
+      for (const w of f.crowd) { if (w.frozen === undefined && t >= w.stopAt) { w.frozen = f.T; w.vx = w.vz = 0; } if (w.frozen === undefined) w.step(dt, 0, (w.dir || 0) * 1.25, 4); else { w.vx = w.vz = 0; w.face(P.x, P.z, dt, t > 3.2 ? 1.2 : 0); } } // (stopped; then, slowly, every face toward you)
+      if (!Net.guest_ && t > 2.6 && !f.saw) { f.saw = true; Dialogue.aside([{ who: 'CLYDE', text: 'Vee.' }, { who: 'VEE', text: 'I see it.' }]); }
+      if (!Net.guest_ && t > 7) { this.turn(S); this.send({ a: 'ph', ph: 'turn' }); }
+      return; }
+    if (f.ph === 'turn' || f.ph === 'fight') this.crowdTick(S, dt);
+    if (f.ph === 'turn') { const H = f.halE; if (!Net.guest_ && H) { const T = V || P, d = Math.hypot(H.x - T.x, H.z - T.z); H.cooldown = Math.max(H.cooldown, 0.5);
+        if (!f.plead && d < 7) { f.plead = f.T; Dialogue.aside([{ who: 'VEE', text: 'Hal. Hal, it\'s Vee, it\'s—' }]); }
+        if ((f.plead && f.T - f.plead > 1.8) || f.T - f.turnT > 14) { this.fight(S); this.send({ a: 'ph', ph: 'fight' }); } }
+      return; }
+    if (f.ph === 'fight') { if (!Net.guest_) this.waveTick(S, dt); return; }
+    if (f.ph === 'down') { this.downTick(S, dt); return; }
+    if (f.ph === 'talk' || f.ph === 'take') { this.afterTick(S, dt); return; }
+  },
+  // the hook given (each machine its own words): Vee's grapple takes the bridge's board; Clyde's meathook bites people (heavy.js), not walls
+  gave(S) { const f = S.f; f.gave = true; Dialogue.aside([{ who: 'IMPLANT', text: Player.hero === 'clyde' ? `MEATHOOK · ${this.key('grapple')} · IT BITES WHO YOU AIM AT AND REELS YOU IN` : `GRAPPLE · ${this.key('grapple')} · HOLD TO AIM AT THE BRIDGE, LET GO` }], {}, true); },
+  hooked(S) { S.f.hooked = true; },
+  // 18:16: the clock on the shop front; the man stops mid-sentence, then the woman, then everyone; the music's dread
+  still(S) {
+    const f = S.f; if (f.ph !== 'walk') return; f.ph = 'still'; f.stillT = f.T; Dialogue.drop('hook');
+    if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.STOP); Campaign.sync(true); Dialogue.asides.length = 0; Dialogue.aside([{ who: 'STALL', text: 'So I said, if you want it fresh, you come at six, not—' }]); } // (written)
+    f.man.stopAt = 2.2; f.woman.stopAt = 3.0; for (const w of f.crowd) if (w.stopAt === undefined) w.stopAt = 3.6 + crand(0, 0.25); // (the man's line cut on its last word; one beat; then every body on one frame)
+    if (typeof FightMusic !== 'undefined') FightMusic.cue('dread');
+  },
+  // 18:17: every eye on the street blue; sirens over the town; the groceries dropped; Hal pushes through the crowd
+  turn(S, resumed = false) {
+    const f = S.f; if (f.ph === 'turn' || f.ph === 'fight') return; f.ph = 'turn'; f.turnT = f.T; for (const w of f.crowd) { w.frozen = w.frozen ?? f.T; this.blueEyes(w); }
+    for (const b of f.bags) if (!b.drop) { b.drop = true; b.v.set(crand(-0.6, 0.6), 0.4, crand(-0.6, 0.6)); }
+    if (typeof FightMusic !== 'undefined') FightMusic.cue('turn'); this.siren();
+    if (Net.guest_) return; Campaign.clock = Math.max(Campaign.clock, DAY2.TURN);
+    const P = Player, z = [28, 14, 0, -12].reduce((a, q) => Math.abs(q - (P.z - 16)) < Math.abs(a - (P.z - 16)) ? q : a), H = f.halE = Enemies.spawn('brute', clamp(P.x + (P.x > 0 ? -4.5 : 4.5), -8, 8), z, { spawn: 'walk', boss: true, bossId: 'hal', leash: World.area }); // (in front of you, at the far side of the crowd: he comes through it)
+    if (H) { H.cooldown = 99; if (H.fig) { H.fig.eye.material.color.set('#58bfff'); } }
+    Unlocks.grant('shield'); Combat.debt = Math.max(Combat.debt, (ABILITIES.find((a) => a.id === 'shield') || { cost: 3 }).cost); // (its first use paid: the street has given no Weight yet)
+    Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
+    if (resumed) { for (const w of f.crowd) w.fig.setVisible(true); }
+  },
+  blueEyes(w) { const e = w.fig && w.fig.eye; if (!e) return; e.material.color.set('#58bfff'); e.scale.set(1.8, 2.2, 1); if (!w.eyeG) { w.eyeG = glowSprite('#58bfff', 0.36, 0.75); w.eyeG.scale.divide(e.scale); e.add(w.eyeG); } }, // (every eye on the street: the halo so it reads at the street's distance)
+  // the crowd as it is while he comes: still, faces turned, shoved aside where he passes
+  crowdTick(S, dt) {
+    const f = S.f, H = f.halE || (Net.remote && [...Net.remote.values()].find((e) => e.alive && ((e.boss && e.boss.id === 'hal') || e.bossId === 'hal')));
+    for (const w of f.crowd) { if (w.gone) continue; w.vx = w.vz = 0; if (H) { const dx = w.x - H.x, dz = w.z - H.z, d = Math.hypot(dx, dz); if (d < 1.6 && d > 0.01) { w.x += dx / d * (1.6 - d) * Math.min(1, dt * 8); w.z += dz / d * (1.6 - d) * Math.min(1, dt * 8); } } }
+  },
+  // he swings: the street comes at you (each body the one that stood there), the rest of the taken in from both ends of the ring
+  fight(S) {
+    const f = S.f; if (f.ph === 'fight') return; f.ph = 'fight'; f.fightT = f.T; f.con.visible = true;
+    if (!Net.guest_) {
+      if (f.halE) f.halE.cooldown = 0; const hp = Net.connected ? 1.2 : 1;
+      // the street comes at you as there's room (the cap), nearest first; the rest stand, blue-eyed, watching, till it's their turn
+      f.wait = f.crowd.slice().sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z)); f.wait.slice(0, Net.connected ? 6 : 4).forEach((w, i) => this.join(S, w, 0.8 + i * 0.4));
+      const total = (Net.connected ? 30 : 20) - f.crowd.length, mix = ['ronin', 'ronin', 'gunner', 'dancer', 'caster', 'ronin', 'gunner', 'brute', 'dancer', 'caster'];
+      f.q = Array.from({ length: Math.max(0, total) }, (_, i) => ({ type: mix[i % mix.length], z: i % 2 ? 46 : -46, x: crand(-8, 8) })); f.qT = 1.5;
+      if (Net.connected || Partner.here) { Dialogue.asides.length = 0; Dialogue.aside([{ who: 'IMPLANT', text: `SHIELD · ${this.key('ability')} · TO YOUR PARTNER'S SIDE` }]); }
+    }
+  },
+  // one of the street's people comes at you: the body that stood there (its walker hidden on both machines: the host's enemy replaces it)
+  join(S, w, cd = 0.6) { const f = S.f; f.wait = (f.wait || []).filter((q) => q !== w); w.gone = true; w.fig.setVisible(false); if (Net.guest_) return; const e = Enemies.spawn(w.kind, w.x, w.z, { spawn: 'none', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.yaw = w.yaw; e.cooldown = cd; if (e.fig) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: f.crowd.indexOf(w) }); },
+  waveTick(S, dt) {
+    const f = S.f, alive = Enemies.list.filter((e) => e.alive && !e.boss).length, cap = Net.connected ? 8 : 6; f.qT -= dt;
+    if (!f.flyer && !f.flyQ && f.T - f.fightT > 6) { f.flyQ = true; f.q.unshift({ type: 'caster', z: Player.z - 9, x: crand(-3, 3) }); f.qT = 0; } // (the first flyer early, out of reach over the street: the rope's)
+    if (f.wait.length && !(f.q.length && f.q[0].type === 'caster' && !f.flyer)) { if (f.qT <= 0 && alive < cap) { f.qT = 0.9; this.join(S, f.wait[0]); } return; }
+    if (f.q.length && f.qT <= 0 && (alive < cap || (f.q[0].type === 'caster' && !f.flyer))) { f.qT = 1.4; const q = f.q.shift(), e = Enemies.spawn(q.type, q.x, q.z, { spawn: q.type === 'caster' ? 'fade' : 'walk', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff');
+      if (e && q.type === 'caster' && !f.flyer) { f.flyer = true; this.send({ a: 'flyer' }); this.flyer(S); } }
+  },
+  // the first flyer, out of reach over the street: the rope's (Vee's; Clyde's gun reaches it anyway)
+  flyer(S) { Dialogue.aside([{ who: 'IMPLANT', text: Player.hero === 'clyde' ? `OUT OF REACH · MEATHOOK IT · ${this.key('grapple')}` : `OUT OF REACH · HOOK IT · ${this.key('grapple')}` }], {}, true); },
+  // the groceries: in the free hand till 18:17, then on the street, the oranges rolling
+  bagTick(S, dt) {
+    for (const b of S.f.bags) { const B = b.k ? this.other() : Player;
+      if (!b.drop) { if (!B || !B.J || !B.J.haL) { b.g.visible = false; continue; } b.g.visible = true; b.g.position.copy(B.J.haL).y -= 0.2; b.g.rotation.y = B.yaw || 0; continue; }
+      if (b.rest) continue; b.v.y -= 9.8 * dt; b.g.position.addScaledVector(b.v, dt); const gy = World.groundAt(b.g.position.x, b.g.position.z, b.g.position.y + 0.3) + 0.16;
+      if (b.g.position.y <= gy) { b.g.position.y = gy; b.rest = true; b.g.rotation.z = 1.35; for (let i = 1; i < b.g.children.length; i++) { const o = b.g.children[i]; o.position.set(0.25 + i * 0.22, -0.05, crand(-0.3, 0.3)); } } } // (on its side, the oranges out across the stones)
+  },
+  // the console: at Clyde's left hand through the fight; Hal's third phase arms it, and his next blow at Clyde goes through it
+  conTick(S, dt) {
+    const f = S.f, C = this.clydeB(); if (!f.con.visible || !C || !C.J || !C.J.haL) return; f.con.position.copy(C.J.haL); f.con.rotation.y = C.yaw || 0;
+    if (f.broke || !f.conArm || Net.guest_) return; f.conT += dt; const H = f.halE; if (!H || !H.alive) return; const d = Math.hypot(H.x - C.x, H.z - C.z);
+    if ((H.state === 'attack' && H.stateT > 0.4 && d < 3.4) || (f.conT > 12 && d < 6) || f.conT > 20) { this.breakCon(S); this.send({ a: 'con' }); }
+  },
+  breakCon(S) {
+    const f = S.f; if (f.broke) return; f.broke = true; const p = f.con.position; f.scr.material.color.set('#0a0c10'); f.con.scale.set(1, 0.7, 1); f.con.rotation.z = 0.5;
+    FX.sparks && FX.sparks(p.x, p.y, p.z, 18, { color: '#7adae6' }); for (let i = 0; i < 10; i++) FX.ember(p.x, p.y, p.z, { vx: crand(-3, 3), vy: crand(1, 4), vz: crand(-3, 3), life: crand(0.3, 0.7), size: 0.03, color: cpick(['#7adae6', '#e8f4ff']) });
+    Sound.say('enemyHit', { pan: panOf(p.x, p.z) }); if (this.clydeB() === Player) Cam.addTrauma(0.3);
+    if (!Net.guest_) Dialogue.aside([{ who: 'CLYDE', text: 'No—' }]); // (written)
+  },
+  // Hal down (the host's, sent): the taken go down with him; his eyes fade back to brown; then the music lets go
+  halDown(S, m) {
+    const f = S.f; if (f.ph === 'down' || f.ph === 'talk' || f.ph === 'take') return; f.ph = 'down'; f.downT = f.T; f.q = []; f.halE = null; Dialogue.asides.length = 0;
+    const H = f.halB = new Walker('hal', { x: m.x, y: 0, z: m.z, yaw: m.yaw, rim: '#ffb060', scale: 1.45 }); if (Cast.kind({ cast: 'hal' }, 'brute')) { H.fig.dispose(); H.stancePose = A.HAL_STANCE; H.fig = Cast.figure(H.build, { rim: '#ffb060', eyes: '#58bfff', accessories: ['servo'] }, { cast: 'hal' }, 'brute'); }
+    H.fig.eye.material.color.set('#58bfff'); H.act = (e, out) => { KP.facedown(e, out, 1); return true; }; S.kids.push(H);
+    f.mod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.09), Lit.track(new THREE.MeshLambertMaterial({ color: '#3a3f48' }), 'color')); { const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshBasicMaterial({ color: '#58bfff' })); led.position.set(0.05, 0.03, 0); f.mod.add(led); f.led = led; } R.scene.add(f.mod); S.mesh.push(f.mod); f.mod.visible = false;
+    for (let i = Enemies.corpses.length - 1; i >= 0; i--) { const c = Enemies.corpses[i]; if (Math.hypot((c.x ?? 1e3) - m.x, (c.z ?? 1e3) - m.z) < 2.5) { c.dispose(); Enemies.corpses.splice(i, 1); } } // (his body is the scene's now)
+    if (!Net.guest_) Enemies.list.filter((e) => e.alive).forEach((e, i) => f.put.push({ e, at: f.T + 0.15 + i * 0.12 + crand(0, 0.2) })); // (every one of the taken, the hack gone out of them)
+  },
+  downTick(S, dt) {
+    const f = S.f, t = f.T - f.downT, H = f.halB; for (const p of f.put) if (!p.done && f.T >= p.at) { p.done = true; if (p.e.alive) p.e.putDown([0, 0]); }
+    if (H) H.fig.eye.material.color.set('#58bfff').lerp(_d2c.set('#6b3f22'), clamp01(t / 1.5)); // (back to brown)
+    if (t >= 1.6 && !f.letgo) { f.letgo = true; if (typeof FightMusic !== 'undefined') FightMusic.cue('letgo'); }
+    if (t >= 2.4) { f.ph = 'talk'; f.mod.visible = true; }
+  },
+  // after: Vee kneels by him (solo, the other; yours to do as Vee), the talk the storyboard writes once you're beside him, then the module
+  afterTick(S, dt) {
+    const f = S.f, H = f.halB, P = Player, V = this.veeB(), C = this.clydeB(); if (!H) return; const neck = _d2v.copy(H.J.neck).lerp(H.J.head, 0.35); f.mod.position.copy(neck).y += 0.08; f.mod.rotation.y = H.yaw;
+    f.led.material.color.set(Math.sin(f.T * 6) > 0 ? '#58bfff' : '#1a2a3a');
+    const m = S.mate; if (m === V && f.ph === 'talk') { const tx = H.x + Math.sin(H.yaw + 1.6) * 0.9, tz = H.z + Math.cos(H.yaw + 1.6) * 0.9, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz); f.mateBusy = true; if (d > 0.3) m.step(dt, dx / d * 3, dz / d * 3, 6); else { m.face(H.x, H.z, dt, 4); m.act = (e, out) => { copyPose(A.KNEEL, out); return true; }; } }
+    if (f.ph === 'talk' && !f.talked && !Net.guest_ && Math.hypot(P.x - H.x, P.z - H.z) < 4.5) { f.talked = true;
+      Dialogue.talk([{ who: 'CLYDE', text: 'That was everything. Every log. Every capture.' }, { who: 'VEE', text: 'He was fine this morning. He was complaining about his wrist.' }, { who: 'CLYDE', text: 'That\'s a military-grade comms stack. Proper signal processing.' }, { who: 'CLYDE', text: 'I could read the traffic with that.' }, { who: 'VEE', text: 'Leave it.' }, { who: 'CLYDE', text: 'Vee, the console\'s gone.' }], { onDone: () => { f.ph = 'take'; f.takeT = f.T; this.send({ a: 'ph', ph: 'take' }); } }); } // (Storyboard; the third line split at its sentence for the box)
+    if (f.ph !== 'take' || f.took) return;
+    // "(Beat. She doesn't answer. He takes it.)": Clyde's hands, yours as Clyde (HOLD F), the other's a beat later
+    if (C === P) { if (!Dialogue.offers.some((o) => o.id === 'module')) Dialogue.offer({ id: 'module', local: true, label: 'TAKE IT', near: () => f.ph === 'take' && !f.took && Math.hypot(Player.x - H.x, Player.z - H.z) < 2.2, enter: () => { this.took(S); this.send({ a: 'took' }); } }); }
+    else if (m === C && f.T - f.takeT > 2.5) { const dx = H.x - m.x, dz = H.z - m.z, d = Math.hypot(dx, dz); f.mateBusy = true; if (d > 0.9) m.step(dt, dx / d * 2, dz / d * 2, 6); else { m.face(H.x, H.z, dt, 5); if (!f.reachT) f.reachT = f.T; if (f.T - f.reachT > 1.2) this.took(S); } }
+  },
+  took(S) {
+    const f = S.f; if (f.took) return; f.took = true; f.mod.visible = false; Dialogue.drop('module'); f.mateBusy = false; if (S.mate) S.mate.act = null; Sound.say('pickup');
+    if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.SETTLED); f.ph = 'home'; Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); this.send({ a: 'ph', ph: 'home' }); } else f.ph = 'home';
+  },
+  // the sirens all over town (Storyboard, 18:17): two far off on either side, wailing (synthesized: the sound kit's own voices)
+  siren() {
+    const K = Sound._kit; if (!K || !K.ok || !K.ctx || typeof K.tone !== 'function') return; const t = K.now();
+    for (const [pan, f0, d0] of [[-0.75, 590, 0.2], [0.65, 520, 1.1], [0.1, 460, 2.3]]) { const B = K.bus2(pan, { drive: 0, space: 0.6, world: true });
+      for (let i = 0; i < 6; i++) { const s = t + d0 + i * 3.4; K.tone({ type: 'triangle', f: f0, f2: f0 * 1.5, t: s, a: 0.4, d: 1.4, fEnd: 1.6, gain: 0.02, dest: B }); K.tone({ type: 'triangle', f: f0 * 1.5, f2: f0, t: s + 1.6, a: 0.05, d: 1.6, fEnd: 1.7, gain: 0.016, dest: B }); } }
+  },
   key(a) { return Club.key(a); },
   // ── the day's exits: each beat's place opens on the next once its scene is done (campaign.js's chain is the night's; Day 2's runs here) ──
   exit() {
@@ -429,11 +617,12 @@ const Day2 = {
     if (b === 'yard') return S && S.f.done && near ? 'Back to the garage' : '';
     if (b === 'priest') return S && S.f.out && near ? 'Out for parts' : '';
     if (b === 'walk') return S && S.f.ph === 'home' && near ? 'Home' : '';
+    if (b === 'street') return S && S.f.ph === 'home' && near ? 'Home' : '';
     return '';
   },
   travel() {
     const b = this.beat(); if (Net.connected && Partner.here && (!Campaign.nearExit(Partner) || Partner.state === 'dead')) { Campaign.say('Wait for your partner at the exit.'); return; }
-    const to = b === 'morningFree' ? ['yard', DAY2.YARD] : b === 'yard' ? ['home', DAY2.GARAGE] : b === 'priest' ? ['approach', DAY2.WALK] : b === 'walk' ? ['ring', DAY2.WAVE] : null; if (!to) return;
+    const to = b === 'morningFree' ? ['yard', DAY2.YARD] : b === 'yard' ? ['home', DAY2.GARAGE] : b === 'priest' ? ['approach', DAY2.WALK] : b === 'walk' ? ['ring', DAY2.WAVE] : b === 'street' ? ['home', Math.max(DAY2.CLOCK, Campaign.clock)] : null; if (!to) return;
     Campaign.start({ v: 1, place: to[0], stage: 5, clock: to[1], explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath });
   },
 
@@ -546,6 +735,8 @@ const Day2 = {
     const S = this.scene; if (!S) return; const f = S.f;
     if (S.id === 'garage') { const K = f.cur; if (m.a === 'folk') this.folkIn(S, m.id); else if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } else if (m.a === 'gdone') f.doneT = f.T || 1; return; }
     if (m.a === 'pipe') { if (S.id === 'yard') this.throwPipe(S, m.n); return; }
+    if (S.id === 'street') { if (m.a === 'ph') { if (m.ph === 'still') this.still(S); else if (m.ph === 'turn') this.turn(S, f.ph === 'resume'); else if (m.ph === 'fight') this.fight(S); else if (m.ph === 'take') { f.ph = 'take'; f.takeT = f.T; } else if (m.ph === 'home') f.ph = 'home'; }
+      else if (m.a === 'hooked') this.hooked(S); else if (m.a === 'gave') this.gave(S); else if (m.a === 'flyer') this.flyer(S); else if (m.a === 'join') { const w = f.crowd[m.i]; if (w) this.join(S, w); } else if (m.a === 'con') this.breakCon(S); else if (m.a === 'halDown') this.halDown(S, m); else if (m.a === 'took') this.took(S); return; }
     if (S.id === 'walk') { if (m.a === 'ph') { if (m.ph === 'drift' && f.ph === 'fight') { f.ph = 'drift'; f.T = Math.max(f.T, 7); } else if (m.ph === 'down') f.ph = 'down'; else if (m.ph === 'stir') { f.ph = 'down'; this.stir(S); } else if (m.ph === 'look') this.look(S); else if (m.ph === 'roofs') this.roofs(S); }
       else if (m.a === 'roof') this.slope(S); else if (m.a === 'slide') Unlocks.grant('slide'); else { const K = f.cur; if (m.a === 'job' && K) { K.ph = 'job'; K.prog = 0; } else if (m.a === 'jh' && K) K.otherHold = !!m.on; else if (m.a === 'jp' && K) { K.prog = m.p; if (K.ph !== 'job' && K.prog < 1) K.ph = 'job'; } else if (m.a === 'fout' && K) { K.ph = 'out'; Dialogue.act = null; } } return; }
     if (S.id === 'priest' && m.a === 'ph') { if (m.ph === 'ptalk' && f.ph === 'in') { f.ph = 'talk'; f.priest.x = f.door.x; f.priest.z = f.door.z; this.toDoor(S); } else if (m.ph === 'pleave') f.ph = 'leave'; return; }
@@ -558,7 +749,7 @@ const Day2 = {
 // cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'street') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'walk' ? (f.gave && !f.hooked && Player.hero === 'vee' ? 'The bridge. Use the hook.' : 'Home, across the ring.') : ph === 'fight' ? 'Survive.' : ph === 'talk' ? 'Hal.' : ph === 'home' ? 'Home.' : ''; } if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
 { const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { const r = Day2.exit(); if (r === undefined) return u0.call(this); if (!r || Game.mode !== 'campaign' || Game.state !== 'play' || Player.state === 'dead') return; if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } Day2.travel(); }; }
 // the worker's hands ride each hero's own pose hook (as club.js's do)
@@ -567,3 +758,11 @@ for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pos
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Day2.tick(dt); } catch (e) { console.warn('day2', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'd2') { Day2.net(m); return; } return n0.call(this, m); }; }
 { const c0 = Cutscene.tick; Cutscene.tick = function (dt) { if (Day2.scene && Day2.scene.f.held) { Cam.update(dt, null); World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Time.real += dt; return; } return c0.call(this, dt); }; }
+// Hal's fight (the street's): his third phase (n 2, the grab's) arms the console; his kill is the end of it, and the taken go down with him
+Boss.on('hal', 2, () => { const S = Day2.scene; if (S && S.id === 'street') { S.f.conArm = true; S.f.conT = 0; } });
+{ const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Day2.scene; if (S && S.id === 'street' && !Net.guest_ && e && e.boss && e.boss.id === 'hal') { const m = { x: e.x, z: e.z, yaw: e.yaw }; Day2.halDown(S, m); Day2.send({ a: 'halDown', ...m }); } } catch (err) { console.warn('day2 hal', err); } return r; }; }
+// HQ, 2026-10-29 (the playthrough's #1: the ring's old exit to the Outer Works, which clean() refuses, started New Game and saved over Day 2,
+// the oath and every unlock): a story move to a place clean() refuses stays where it is and keeps the last good save; a save clean() would
+// refuse is never written. Every chapter to come is protected by it (a place not built yet is a place clean() refuses)
+{ const s0 = Campaign.start; Campaign.start = function (saved = null, exploreId = null) { if (saved && !exploreId && Game.mode === 'campaign' && !this.clean({ oath: this.oath, got: this.got.slice(), fresh: this.fresh.slice(), ...saved })) { console.warn('campaign: refused a move to', saved.place, '(not a story place yet); the last good save is kept'); this.say('That way isn\'t open yet.'); return; } return s0.apply(this, arguments); }; }
+{ const v0 = Campaign.save; Campaign.save = function () { if (!this.explore && !this.clean(this.data())) { console.warn('campaign: refused to save', this.place, '(clean() refuses it); the last good save is kept'); return; } return v0.apply(this, arguments); }; }
