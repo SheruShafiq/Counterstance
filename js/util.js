@@ -2,15 +2,14 @@
 'use strict';
 
 const TAU = Math.PI * 2;
-// Running on the user's own machine (a dev server, the harness, the built file opened from disk), not the public site: what's only for making
-// the game shows here alone (the user, 2026-10-13: What's new "should be only shown if the current domain is localhost ... we need a clean build
-// for anyone to check out"). On the public site the user still gets it all on a device they've unlocked ("let me enable dev access through some
-// hidden route or password, so that I can still check things in production"): the title's build id tapped 7 times, or the address with #dev,
-// asks a password (DevGate.ask). A curtain, not a lock: the page is all code in the browser. ?public on localhost shows the public site.
-// let, not const: the check 'public' (dev/checks.js) plays the public site by setting it false. Read it when it's needed, never cached.
+// Everything is on, everywhere (the user, 2026-10-29: "Put all changes in production from now on, no more flagging between dev and production,
+// it's the only way i have been able to view changes lately and it's really annoying not having full access to the game's devtools and what not").
+// Until then DEV_HOST was the user's own machine alone (2026-10-13: What's new "should be only shown if the current domain is localhost"), with a
+// password to unlock it on the public site (DevGate.ask, below); every DEV_HOST branch is now the only one, and new work gets no DEV_HOST gate.
+// let, not const: the check 'public' (dev/checks.js) still plays the old public site by setting it false. Read it when it's needed, never cached.
 const DEV_PASS = 'db4088416bd01083b030f26a6962382a15e00f54c58555837d9dfe5a0edb00db'; // the password's SHA-256 (dev/tools/devpass.mjs sets a new one)
 const devUnlocked = () => { try { return localStorage.getItem('cs-dev') === DEV_PASS; } catch (e) { return false; } };
-let DEV_HOST = typeof location === 'undefined' || (!/[?&]public\b/.test(location.search) && (location.protocol === 'file:' || /^(localhost|127\.0\.0\.1|\[::1\]|.+\.local|.+\.localhost)$/.test(location.hostname))) || devUnlocked(); // (no location: the node tools)
+let DEV_HOST = true;
 // The agents' profile (the user, 2026-10-13: "maybe we should have a profile just for you, while u r working in your headless browsers or
 // claude browsers? ... no intro skipping the first time, or showing what was last played and muting audio etc etc are all in that profile"):
 // Claude's own browser pane (its user agent says "Claude/") or ?agent. Silent (audio.js, title.js), never writes js/defaults.js (input.js),
