@@ -90,6 +90,29 @@ the Long Streets 3.0, the club 3.5, **Pod Row 7.0** (twice any other place), hom
 the place to measure on the iPhone first. The police wave cleared with 4 health lost on the phone run (the same reader), so #8's 91 is a
 range, not a rule.
 
+## Pod Row's frame (HQ's follow-up, 2026-10-29)
+
+"About twice any other place" was two things. **On arrival** (the figure in the table above) every place's first frames are slow
+(first entry: 195 ms for Pod Row, 210 for the Long Streets: shaders and textures); that part is shared. **In play** Pod Row costs about
+1.2 ms a frame more than the Long Streets at 852×393 (per frame with `gl.finish`, the Mac headless: 2.9–3.4 ms against 1.7):
+
+| Part | Share | How measured |
+|---|---|---|
+| **The solo stand-in's body** (`Story.scene.mate`, a `Kid` carrying a full approved hero body from dress.js, rebuilt ring by ring on the CPU every frame) | **~1.0 ms CPU** of the 1.2: `Story.tick` 1.04 ms a frame, of which the stand-in's `fig.update` is all but 0.03; Clyde's body as the stand-in 1.66 ms (his 12 ropes 0.5 of it), Vee's own 1.18. The Long Streets has no stand-in. Home at night pays it too (2.45 ms) | `dev/scenarios/podrow-cost.js`, rendering off |
+| The extra draw calls (190 against 84: the pods' and lamps' town pieces, the walkers) | ~0.3–0.4 ms GPU | the frame with every material group hidden in turn: no single group is worth more than 0.4 ms |
+| The opening asides and the place card on the HUD | ~0.4 ms, the first 2 s only | the HUD off against on |
+| Shadows, lights, the pools, the signs, half resolution, bloom | within noise (±0.3 ms) | the same toggles |
+
+The solo partner's second game (the bot) is not in this: it is off on a phone by default and cannot boot in the stepped harness.
+
+**The fix (story session, `js/prologue.js`'s `Kid.update` or `js/story.js`'s tick):** rebuild a stand-in's body only on frames the camera
+can see it (its pose still animated and solved every frame, so it is right the moment it comes back into view: no frame skipping, rule
+8). On Pod Row's walk the stand-in is off-screen **97%** of frames (6.5 m behind or beside you); at home 26%. Measured in a probe (the
+change patched in from outside, nothing committed to the game): the stand-in's cost on the walk **1.08 → 0.54 ms a frame**
+(`dev/scenarios/standin-cull.js`; the machine at load 136 then, so the absolute numbers are high and the ratio is the result). The same
+helper serves the club's and Day 2's stand-ins. The bigger lever is in dress.js (Codex's): a cheaper body when it is far or small on
+screen, for every second hero.
+
 ## Co-op
 
 Over a real local WebRTC link (`dev/playthrough-coop.mjs`), the host Vee, the guest Clyde keeping up and fighting its own half with the
