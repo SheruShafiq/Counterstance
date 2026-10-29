@@ -222,7 +222,7 @@ const Day2 = {
   },
   // the worker's pose this frame (the hero's pose hook for a player, the figure's act for the solo other): hands on the thing, eyes on it
   workPose(e, p, dt) {
-    const S = this.scene; if (!S || (S.id !== 'garage' && S.id !== 'walk')) { e.workK = 0; return; } const K = S.f.cur, D = K && this.FOLK[K.id], on = !!K && (K.ph === 'job' || (D.lead && K.ph === 'after')) && this.heroB(D.hero) === e, W = on && this.work(K);
+    const S = this.scene; if (!S || (S.id !== 'garage' && S.id !== 'walk')) { e.workK = 0; if (S && S.id === 'street') this.streetPose(S, e, p, dt); return; } const K = S.f.cur, D = K && this.FOLK[K.id], on = !!K && (K.ph === 'job' || (D.lead && K.ph === 'after')) && this.heroB(D.hero) === e, W = on && this.work(K);
     e.workK = clamp01((e.workK || 0) + (W ? dt * 3 : -dt * 3)); const k = e.workK; if (k <= 0) return; if (W) e.workW = W; const X = e.workW; if (!X) return;
     for (const T of X.hands) Club.handTo(e, p, T, k); Club.lookAt(e, p, X.at, k); p.lean += 0.08 * k;
     if (X.con && e.J) { const c = e.J.neck.clone().addScaledVector(e.J.cF, 0.32).addScaledVector(e.J.cRt, -0.12).add(new V3(0, -0.28, 0)); Club.handTo(e, p, c, k); } // (his other hand holds the console where he can read it)
@@ -478,7 +478,7 @@ const Day2 = {
   street(S, dt) {
     const f = S.f, P = Player, V = this.veeB(), C = this.clydeB(); f.T += dt;
     if (Net.connected && S.mate) { S.kids = S.kids.filter((k) => k !== S.mate); S.mate.dispose(); S.mate = null; } // (the solo partner joined the link: it is the other now)
-    this.bagTick(S, dt); this.conTick(S, dt);
+    this.bagTick(S, dt); this.conTick(S, dt); this.punchTick(S, dt);
     if (f.ph === 'resume') { if (!Net.guest_) { this.turn(S, true); this.send({ a: 'ph', ph: 'turn' }); } return; }
     if (f.ph === 'walk' && f.gave && P.hero === 'clyde' && Net.connected && Partner.here && Partner.y > 6 && !f.anchor) { f.anchor = true; Dialogue.aside([{ who: 'IMPLANT', text: `MEATHOOK · ${this.key('grapple')} · HOOK HER, SHE'S YOUR ANCHOR` }], {}, true); } // (written: his hook bites people, not walls; in co-op she's up there)
     if (f.ph === 'walk') { for (const w of f.crowd) if (w !== f.man && w !== f.woman) { w.step(dt, 0, w.dir * 1.25, 4); if ((w.dir < 0 && w.z < -14) || (w.dir > 0 && w.z > 34)) w.dir = -w.dir; } // (the evening's crowd up and down the street)
@@ -498,6 +498,7 @@ const Day2 = {
         if (!f.plead && d < 7) { f.plead = f.T; Dialogue.aside([{ who: 'VEE', text: 'Hal. Hal, it\'s Vee, it\'s—' }]); }
         if ((f.plead && f.T - f.plead > 1.8) || f.T - f.turnT > 14) { this.fight(S); this.send({ a: 'ph', ph: 'fight' }); } }
       return; }
+    if (S.mate && S.mate === C) { const q = f.punch; if (q && !q.done) { if (!S.mate.act || !S.mate.act.con) { const a = (e, out) => { if (e.J) Club.handTo(e, out, e.J.neck.clone().addScaledVector(e.J.cF, 0.38).addScaledVector(e.J.cRt, -0.14).add(new V3(0, -0.14, 0)), 1); }; a.con = true; S.mate.act = a; } } else if (S.mate.act && S.mate.act.con) S.mate.act = null; }
     if (f.ph === 'fight') { if (!Net.guest_) this.waveTick(S, dt); return; }
     if (f.ph === 'down') { this.downTick(S, dt); return; }
     if (f.ph === 'talk' || f.ph === 'take') { this.afterTick(S, dt); return; }
@@ -524,11 +525,21 @@ const Day2 = {
     Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
     if (resumed) { for (const w of f.crowd) w.fig.setVisible(true); }
   },
-  blueEyes(w) { const e = w.fig && w.fig.eye; if (!e) return; e.material.color.set('#58bfff'); e.scale.set(1.8, 2.2, 1); if (!w.eyeG) { w.eyeG = glowSprite('#58bfff', 0.36, 0.75); w.eyeG.scale.divide(e.scale); e.add(w.eyeG); } }, // (every eye on the street: the halo so it reads at the street's distance)
+  // every eye on the street on one frame, the club's way (club.js taken(): the eye up, the rim blue, a glow), over-bright so the bloom takes it,
+  // flaring as it lights (HQ's gate, 2026-10-29: "from the play camera the blue eyes are small dots")
+  blueEyes(w) { const e = w.fig && w.fig.eye; if (!e) return; e.material.color.setRGB(0.5, 1.45, 2.6); e.scale.set(2.2, 3.2, 1); if (w.fig.setRim) w.fig.setRim('#3f9bff', 1.25); if (!w.eyeG) { w.eyeG = glowSprite('#4fb4ff', 0.6, 1); w.eyeG.scale.divide(e.scale); w.eyeG.userData.s0 = w.eyeG.scale.clone(); e.add(w.eyeG); } w.eyeK = 1; },
+  // the heroes' own bodies in the street's two moments: Clyde's console up before his chest while Hal's fist comes (the punch), Vee down on her
+  // knees beside Hal once she's there and still (the after; her player walked her there)
+  streetPose(S, e, p, dt) {
+    const f = S.f, up = f.punch && !f.punch.done && e === this.clydeB(), kn = f.ph === 'talk' && f.halB && e === this.veeB() && Math.hypot(e.x - f.halB.x, e.z - f.halB.z) < 2.2 && Math.hypot(e.vx || 0, e.vz || 0) < 0.6;
+    e.conK = clamp01((e.conK || 0) + (up ? dt * 8 : -dt * 3)); e.kneelK = clamp01((e.kneelK || 0) + (kn ? dt * 2.5 : -dt * 4));
+    if (e.conK > 0 && e.J) { const c = e.J.neck.clone().addScaledVector(e.J.cF, 0.38).addScaledVector(e.J.cRt, -0.14).add(new V3(0, -0.14, 0)); Club.handTo(e, p, c, e.conK); Club.lookAt(e, p, c, e.conK * 0.6); }
+    if (e.kneelK > 0) { blendPose(p, A.KNEEL, e.kneelK); if (f.halB) Club.lookAt(e, p, f.halB.J.head, e.kneelK); }
+  },
   // the crowd as it is while he comes: still, faces turned, shoved aside where he passes
   crowdTick(S, dt) {
     const f = S.f, H = f.halE || (Net.remote && [...Net.remote.values()].find((e) => e.alive && ((e.boss && e.boss.id === 'hal') || e.bossId === 'hal')));
-    for (const w of f.crowd) { if (w.gone) continue; w.vx = w.vz = 0; if (H) { const dx = w.x - H.x, dz = w.z - H.z, d = Math.hypot(dx, dz); if (d < 1.6 && d > 0.01) { w.x += dx / d * (1.6 - d) * Math.min(1, dt * 8); w.z += dz / d * (1.6 - d) * Math.min(1, dt * 8); } } }
+    for (const w of f.crowd) { if (w.gone) continue; w.vx = w.vz = 0; if (w.eyeG && w.eyeK > 0) { w.eyeK = Math.max(0, w.eyeK - dt * 1.4); w.eyeG.scale.copy(w.eyeG.userData.s0).multiplyScalar(1 + 1.8 * w.eyeK); } if (H) { const dx = w.x - H.x, dz = w.z - H.z, d = Math.hypot(dx, dz); if (d < 1.6 && d > 0.01) { w.x += dx / d * (1.6 - d) * Math.min(1, dt * 8); w.z += dz / d * (1.6 - d) * Math.min(1, dt * 8); } } }
   },
   // he swings: the street comes at you (each body the one that stood there), the rest of the taken in from both ends of the ring
   fight(S) {
@@ -566,33 +577,58 @@ const Day2 = {
     if (f.broke || !f.conArm || Net.guest_) return; f.conT += dt; const H = f.halE; if (!H || !H.alive) return; const d = Math.hypot(H.x - C.x, H.z - C.z);
     if ((H.state === 'attack' && H.stateT > 0.4 && d < 3.4) || (f.conT > 12 && d < 6) || f.conT > 20) { this.breakCon(S); this.send({ a: 'con' }); }
   },
+  // the console's beat (HQ's gate, 2026-10-29: "Clyde's console up in his hand, Hal's fist through it, sparks, held a beat at a camera that sees
+  // both, then back to play"): his left hand brings it up (streetPose), Hal's right fist goes to it (Boss.pose, wrapped below), it shatters on
+  // the fist's arrival; the camera from beside the two of them for 1.6 s (any input after 0.5 lets go); nobody hit meanwhile
+  punchTick(S, dt) {
+    const f = S.f, q = f.punch; if (!q || q.done) return; q.t += dt; const C = this.clydeB(), H = f.halE || (Net.remote && [...Net.remote.values()].find((e) => e.alive && ((e.boss && e.boss.id === 'hal') || e.bossId === 'hal')));
+    if (!Net.guest_ && f.halE) { const h = f.halE; h.vx = h.vz = 0; if (C) h.yaw = Math.atan2(C.x - h.x, C.z - h.z); } Player.iframes = Math.max(Player.iframes || 0, 0.3);
+    if (q.t >= 0.14 && !q.hit) { q.hit = true; this.shatter(S); }
+    const moved = q.t > 0.5 && (Math.hypot(...Input.stick()) > 0.3 || [...Input.pressed.values()].some((t) => t > q.at + 0.5));
+    if (q.t > 1.6 || moved || !C || !H) { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } return; }
+    const M = new V3((C.x + H.x) / 2, 0, (C.z + H.z) / 2), d = new V3(H.x - C.x, 0, H.z - C.z).normalize(), sd = new V3(-d.z, 0, d.x), cp = f.con.position;
+    shot(M.clone().addScaledVector(sd, 3.1).add(new V3(0, 1.55, 0)), cp.clone(), 8, -12); f.framed = true;
+  },
   breakCon(S) {
-    const f = S.f; if (f.broke) return; f.broke = true; const p = f.con.position; f.scr.material.color.set('#0a0c10'); f.con.scale.set(1, 0.7, 1); f.con.rotation.z = 0.5;
+    const f = S.f; if (f.broke) return; f.broke = true; f.punch = { t: 0, at: Time.real }; Prompt.cur = null; Dialogue.asides.length = 0; Player.iframes = Math.max(Player.iframes || 0, 2.4);
+    if (!Net.guest_) { const C = this.clydeB(), H = f.halE; for (const e of Enemies.list) if (e.alive && e !== H) e.cooldown = Math.max(e.cooldown, 2.4); // (the shot is 1.6 s: a beat back in play before anyone swings)
+      if (H && C) { const dx = H.x - C.x, dz = H.z - C.z, d = Math.hypot(dx, dz) || 1; if (H.state === 'attack' && H.cancelAttack) H.cancelAttack(); H.cooldown = Math.max(H.cooldown, 1.6); if (d > 2.0) { H.x = C.x + dx / d * 1.6; H.z = C.z + dz / d * 1.6; } } } // (a fallback's break from further off: he's there, behind the cut)
+  },
+  shatter(S) {
+    const f = S.f, p = f.con.position; if (typeof FightMusic !== 'undefined') FightMusic.cue('console'); f.scr.material.color.set('#0a0c10'); f.con.scale.set(1, 0.7, 1); f.con.rotation.z = 0.5; // (the music's console cut on this frame, the music session's)
     FX.sparks && FX.sparks(p.x, p.y, p.z, 18, { color: '#7adae6' }); for (let i = 0; i < 10; i++) FX.ember(p.x, p.y, p.z, { vx: crand(-3, 3), vy: crand(1, 4), vz: crand(-3, 3), life: crand(0.3, 0.7), size: 0.03, color: cpick(['#7adae6', '#e8f4ff']) });
-    Sound.say('enemyHit', { pan: panOf(p.x, p.z) }); if (this.clydeB() === Player) Cam.addTrauma(0.3);
-    if (!Net.guest_) Dialogue.aside([{ who: 'CLYDE', text: 'No—' }]); // (written)
+    Sound.say('enemyHit', { pan: panOf(p.x, p.z) }); Sound.say('collapse', { pan: panOf(p.x, p.z) }); Cam.addTrauma(0.25); FX.glow && FX.glow(p.x, p.y, p.z, 1.2, '#7adae6', 0.4);
+    Dialogue.aside([{ who: 'CLYDE', text: 'No—' }], {}, true); // (written; each machine its own)
   },
   // Hal down (the host's, sent): the taken go down with him; his eyes fade back to brown; then the music lets go
   halDown(S, m) {
-    const f = S.f; if (f.ph === 'down' || f.ph === 'talk' || f.ph === 'take') return; f.ph = 'down'; f.downT = f.T; f.q = []; f.halE = null; Dialogue.asides.length = 0;
+    const f = S.f; if (f.ph === 'down' || f.ph === 'talk' || f.ph === 'take') return; f.ph = 'down'; f.downT = f.T; f.downAt = Time.real; Prompt.cur = null; if (f.punch) f.punch.done = true; f.q = []; f.halE = null; Dialogue.asides.length = 0;
     const H = f.halB = new Walker('hal', { x: m.x, y: 0, z: m.z, yaw: m.yaw, rim: '#ffb060', scale: 1.45 }); if (Cast.kind({ cast: 'hal' }, 'brute')) { H.fig.dispose(); H.stancePose = A.HAL_STANCE; H.fig = Cast.figure(H.build, { rim: '#ffb060', eyes: '#58bfff', accessories: ['servo'] }, { cast: 'hal' }, 'brute'); }
-    H.fig.eye.material.color.set('#58bfff'); H.act = (e, out) => { KP.facedown(e, out, 1); return true; }; S.kids.push(H);
+    { const e = H.fig.eye; e.material.color.setRGB(0.5, 1.45, 2.6); e.scale.set(2.2, 3.2, 1); f.halG = glowSprite('#4fb4ff', 0.5, 1); f.halG.scale.divide(e.scale); e.add(f.halG); }
+    H.act = (e, out) => { const t = f.T - f.downT; copyPose(A.KNEEL, out); out.lean = (out.lean || 0) + 0.18; out.hdP = (out.hdP || 0) + 0.25; if (t > 3.4) KP.facedown(e, out, clamp01((t - 3.4) / 0.9)); }; S.kids.push(H); // (on his knees while the blue goes out of his eyes, then down: "He doesn't get up again.")
     f.mod = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.05, 0.09), Lit.track(new THREE.MeshLambertMaterial({ color: '#3a3f48' }), 'color')); { const led = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 4), new THREE.MeshBasicMaterial({ color: '#58bfff' })); led.position.set(0.05, 0.03, 0); f.mod.add(led); f.led = led; } R.scene.add(f.mod); S.mesh.push(f.mod); f.mod.visible = false;
     for (let i = Enemies.corpses.length - 1; i >= 0; i--) { const c = Enemies.corpses[i]; if (Math.hypot((c.x ?? 1e3) - m.x, (c.z ?? 1e3) - m.z) < 2.5) { c.dispose(); Enemies.corpses.splice(i, 1); } } // (his body is the scene's now)
     if (!Net.guest_) Enemies.list.filter((e) => e.alive).forEach((e, i) => f.put.push({ e, at: f.T + 0.15 + i * 0.12 + crand(0, 0.2) })); // (every one of the taken, the hack gone out of them)
   },
   downTick(S, dt) {
     const f = S.f, t = f.T - f.downT, H = f.halB; for (const p of f.put) if (!p.done && f.T >= p.at) { p.done = true; if (p.e.alive) p.e.putDown([0, 0]); }
-    if (H) H.fig.eye.material.color.set('#58bfff').lerp(_d2c.set('#6b3f22'), clamp01(t / 1.5)); // (back to brown)
-    if (t >= 1.6 && !f.letgo) { f.letgo = true; if (typeof FightMusic !== 'undefined') FightMusic.cue('letgo'); }
-    if (t >= 2.4) { f.ph = 'talk'; f.mod.visible = true; }
+    // held on him at his eye level, a few seconds of quiet (HQ's gate: "on his knees, then down, the blue fading to brown in the eye glint"); any
+    // input after 2.5 s lets go; the music lets go when the brown is in
+    const k = clamp01((t - 0.9) / 2.3); if (H) { H.fig.eye.material.color.setRGB(0.5, 1.45, 2.6).lerp(_d2c.set('#6b3f22'), k); if (f.halG) { f.halG.material.color.set('#4fb4ff').lerp(_d2c.set('#7a4a2a'), k); f.halG.material.opacity = 1 - 0.75 * k; } }
+    if (t >= 3.6 && !f.letgo) { f.letgo = true; if (typeof FightMusic !== 'undefined') FightMusic.cue('letgo'); }
+    const moved = t > 2.5 && (Math.hypot(...Input.stick()) > 0.3 || [...Input.pressed.values()].some((q) => q > f.downAt + 2.5));
+    if (H && H.J && t < 5.4 && !moved) { const fw = new V3(Math.sin(H.yaw), 0, Math.cos(H.yaw)), sd = new V3(-fw.z, 0, fw.x); if (!f.eyeY) f.eyeY = H.J.head.y; const g = clamp01((t - 3.3) / 1.0), d = 1.9 + 1.6 * g; // (a still camera at his kneeling eye level, set from his root, not his head (the head pitches into the floor), backing off and up a little as he goes down)
+      shot(new V3(H.x + fw.x * d + sd.x * 0.7, f.eyeY - 0.15 + 0.35 * g, H.z + fw.z * d + sd.z * 0.7), H.J.head.clone().lerp(new V3(H.x, 0.5, H.z), g * 0.5), 4, -12); f.framed = true; }
+    else if (f.framed) { f.framed = false; Cam.cine = null; }
+    if (t >= 5.4 || (moved && t >= 3.6)) { f.ph = 'talk'; f.mod.visible = true; if (f.framed) { f.framed = false; Cam.cine = null; } }
   },
   // after: Vee kneels by him (solo, the other; yours to do as Vee), the talk the storyboard writes once you're beside him, then the module
   afterTick(S, dt) {
     const f = S.f, H = f.halB, P = Player, V = this.veeB(), C = this.clydeB(); if (!H) return; const neck = _d2v.copy(H.J.neck).lerp(H.J.head, 0.35); f.mod.position.copy(neck).y += 0.08; f.mod.rotation.y = H.yaw;
     f.led.material.color.set(Math.sin(f.T * 6) > 0 ? '#58bfff' : '#1a2a3a');
     const m = S.mate; if (m === V && f.ph === 'talk') { const tx = H.x + Math.sin(H.yaw + 1.6) * 0.9, tz = H.z + Math.cos(H.yaw + 1.6) * 0.9, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz); f.mateBusy = true; if (d > 0.3) m.step(dt, dx / d * 3, dz / d * 3, 6); else { m.face(H.x, H.z, dt, 4); m.act = (e, out) => { copyPose(A.KNEEL, out); return true; }; } }
-    if (f.ph === 'talk' && !f.talked && !Net.guest_ && Math.hypot(P.x - H.x, P.z - H.z) < 4.5) { f.talked = true;
+    if (m === C && f.ph === 'talk') { const tx = H.x + Math.sin(H.yaw - 1.4) * 1.3, tz = H.z + Math.cos(H.yaw - 1.4) * 1.3, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz); f.mateBusy = true; if (d > 0.3) m.step(dt, dx / d * 2.2, dz / d * 2.2, 6); else m.face(H.x, H.z, dt, 4); } // (Clyde over, after her, the console in his hand)
+    if (f.ph === 'talk' && !f.talked && !Net.guest_ && Math.hypot(P.x - H.x, P.z - H.z) < (V === P ? 2.4 : 4.5) && (m !== V || (m.act && Math.hypot(m.x - H.x, m.z - H.z) < 1.3))) { f.talked = true;
       Dialogue.talk([{ who: 'CLYDE', text: 'That was everything. Every log. Every capture.' }, { who: 'VEE', text: 'He was fine this morning. He was complaining about his wrist.' }, { who: 'CLYDE', text: 'That\'s a military-grade comms stack. Proper signal processing.' }, { who: 'CLYDE', text: 'I could read the traffic with that.' }, { who: 'VEE', text: 'Leave it.' }, { who: 'CLYDE', text: 'Vee, the console\'s gone.' }], { onDone: () => { f.ph = 'take'; f.takeT = f.T; this.send({ a: 'ph', ph: 'take' }); } }); } // (Storyboard; the third line split at its sentence for the box)
     if (f.ph !== 'take' || f.took) return;
     // "(Beat. She doesn't answer. He takes it.)": Clyde's hands, yours as Clyde (HOLD F), the other's a beat later
@@ -766,3 +802,5 @@ Boss.on('hal', 2, () => { const S = Day2.scene; if (S && S.id === 'street') { S.
 // refuse is never written. Every chapter to come is protected by it (a place not built yet is a place clean() refuses)
 { const s0 = Campaign.start; Campaign.start = function (saved = null, exploreId = null) { if (saved && !exploreId && Game.mode === 'campaign' && !this.clean({ oath: this.oath, got: this.got.slice(), fresh: this.fresh.slice(), ...saved })) { console.warn('campaign: refused a move to', saved.place, '(not a story place yet); the last good save is kept'); this.say('That way isn\'t open yet.'); return; } return s0.apply(this, arguments); }; }
 { const v0 = Campaign.save; Campaign.save = function () { if (!this.explore && !this.clean(this.data())) { console.warn('campaign: refused to save', this.place, '(clean() refuses it); the last good save is kept'); return; } return v0.apply(this, arguments); }; }
+// Hal's fist through the console (the street's punch beat): his right hand to it on the frame the beat begins (boss.js's own reach)
+{ const p0 = Boss.pose; Boss.pose = function (e, p, dt) { p0.call(this, e, p, dt); const S = Day2.scene, q = S && S.id === 'street' && S.f.punch; if (!q || q.done || q.t > 0.9 || e.remote || !e.boss || e.boss.id !== 'hal') return; bossReach(e, p, S.f.con.position, 'R', clamp01(q.t / 0.12)); }; }
