@@ -137,7 +137,9 @@ where we are, what they can try, what you need from them.
   landed. A queued landing prints "waiting for the check slot". **It reads main only when its turn comes** (2026-10-29: landings that read
   main when they joined the queue were refused after an hour in line, the hook eleven times): a `<path>=<file>` copy is tested for
   staleness before the wait, and when a landing ahead changes that path meanwhile, their lines are merged into your copy (git merge-file)
-  before your check runs, so the check sees the merge; colliding lines stop it.
+  before your check runs, so the check sees the merge; colliding lines stop it, except a line holding a list of quoted names (index.html's
+  files, the check's co-op scripts), which merges as a list: two lanes each adding a file no longer collide (2026-10-29). After a landing
+  the door also writes a copy's committed lines into the file on disk, beside everyone's work in progress.
 - **What the check saw is what lands:** after `--check` passes, safe-commit freezes the plain paths as the check saw them; a later round
   (someone landed meanwhile) reuses those blobs instead of re-reading the disk, where another session may have written since (2026-10-29: a
   third session's uncommitted lines in js/town.js went to main unchecked that way and turned it red for an hour).
