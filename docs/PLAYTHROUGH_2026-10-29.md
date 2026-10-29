@@ -123,6 +123,30 @@ The ~200 ms first frames on arrival, split (852×393, `dev/scenarios/first-entry
 | **The audio's start.** The very first campaign build is 113–193 ms, 78 of it `Sound.init` | the harness: in play the audio starts at the title's first press, before New Game. Nothing to fix |
 | **The place's own build, every entry.** Warm, Pod Row's `Campaign.start` is ~40 ms and its first frame ~30 ms (103 geometries made and uploaded each time: the town's pieces and the street's figures); home's first frame 26–31 ms; the Long Streets ~50 ms of build and a 6 ms frame; `Breakables.reset` ~11 ms on every entry | story / world-look (town.js). It falls on the place cut, where the picture changes anyway, so it reads as a cut, not a stutter; worth a look only if a sound or the music drops on it |
 
+### The compile at entry, tried and measured (2026-10-29)
+
+HQ asked for fix 1 built in gfx.js. Built: `Campaign.enter` flagged the entry, and the next draw (after the first tick, so the story's
+figures existed) compiled the scene into the composer's target. While a program was still linking, it drew black instead of waiting,
+for at most 0.5 s. Measured with the burn on, at 852×393 (Mac headless):
+
+| Place (first entry) | Worst first frame, off → on | First drawn, off → on | Programs |
+|---|---|---|---|
+| the Long Streets | 66.9 → 50.8 ms | 66.9 → 78.2 ms | 4 → 7 |
+| Pod Row · the club · home | 29.9 · 10.2 · 15.1 → 32.9 · 12.0 · 19.2 ms | the same | 0 |
+
+It moves the cost and draws the place later, and it compiled 3 programs nothing would have drawn. **Taken back out, not landed.** Why,
+from the split (`dev/scenarios/entry-split.js`): creating the missed programs costs **2–3 ms** on the main thread; linking runs off it.
+A first entry's frames go to:
+- **the build:** 126 ms at the first campaign place, mostly the harness's audio start; 18 ms Pod Row; 2–3 ms the club and home;
+- **the first tick, where a story scene makes its figures:** 31 ms the Long Streets, **22 ms Pod Row, 15 ms home**, 6 ms the club;
+- **the first drawn frame's uploads:** 17 ms the Long Streets, 11 ms Pod Row, 6–7 ms the club and home.
+
+Extending the burn instead (also compiling for the screen, plus a crate in each town stage) still left 3 programs and the same 61 ms,
+at twice the burn's programs (84 against 46); taken back out too. What would remove the entry hitch is building a scene's figures
+before its place's first frame: a figure pool, or building them under the place's card. That's the story session's, and it lands on the
+cut. The iPhone simulator probe (`dev/entry-probe.html`) is written but not run to its end: held upright, the game stays at its "turn
+your phone sideways" gate.
+
 ## Co-op
 
 Over a real local WebRTC link (`dev/playthrough-coop.mjs`), the host Vee, the guest Clyde keeping up and fighting its own half with the

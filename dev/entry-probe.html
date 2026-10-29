@@ -1,0 +1,33 @@
+<!doctype html>
+<!-- Dev-only: the first frames after each place's first entry, measured in a real browser on its own frame loop (the iPhone simulator's
+     Safari: xcrun simctl openurl <udid> http://localhost:8765/dev/entry-probe.html). The game runs in the frame, muted; once the title's
+     shader burn has run, it enters the Long Streets, Pod Row, the club and home in turn and times each entry's build and the gaps between its
+     first frames. The report goes to dev/perf/<date>-<device>-entry.txt. Not yet run to its end in the simulator (2026-10-29): held upright,
+     the game stays at its "turn your phone sideways" gate; the simulator needs turning to landscape first (its panel: the user's grant). -->
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>html,body{margin:0;height:100%;background:#000;color:#f2f1ec;font:12px monospace}iframe{border:0;width:100%;height:100%}#st{position:fixed;left:6px;top:6px;z-index:9}</style>
+<div id="st">loading</div><iframe id="g" src="/index.html"></iframe>
+<script>
+const st = (t) => { document.getElementById('st').textContent = t; };
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const frames = (w, n) => new Promise((res) => { const t = [w.performance.now()]; const f = () => { t.push(w.performance.now()); if (t.length > n) res(t.slice(1).map((v, i) => +(v - t[i]).toFixed(1))); else w.requestAnimationFrame(f); }; w.requestAnimationFrame(f); });
+(async () => {
+  const w = document.getElementById('g').contentWindow;
+  for (let i = 0; i < 600 && !(w.Gfx && w.Game && w.Game.state === 'title'); i++) await wait(100);
+  try { w.Sound.setVolume(0); } catch (e) { /* muted as far as it goes */ }
+  st('waiting for the burn');
+  for (let i = 0; i < 50 && !(w.Gfx && w.Gfx.last); i++) await wait(100);
+  if (!w.Gfx.last) { st('running the burn'); await w.Gfx.burn(); } // (a phone held upright never leaves the gate, so the launch's own burn may not have run)
+  await wait(1000);
+  const out = [];
+  for (const [place, stage] of [['approach', 0], ['podrow', 0], ['club', 0], ['home', 5]]) {
+    st('entering ' + place); const p0 = (w.R.renderer.info.programs || []).length, a = w.performance.now();
+    w.Campaign.start({ v: 1, place, stage, clock: 88200, explore: false, serial: 0 }); const build = +(w.performance.now() - a).toFixed(1);
+    const gaps = await frames(w, 14); out.push({ place, build, gaps, worst: Math.max(...gaps), programs: (w.R.renderer.info.programs || []).length - p0 });
+    await wait(1500);
+  }
+  const body = ['== entry probe ' + new Date().toISOString(), 'device: ' + (/iPhone/.test(navigator.userAgent) ? 'iphone15pro-sim' : 'browser') + '-entry', 'browser: ' + navigator.userAgent,
+    'burn: ' + JSON.stringify(w.Gfx.last), ...out.map((o) => `${o.place}: build ${o.build} ms · first frames ${o.gaps.join(' ')} ms · worst ${o.worst} · programs ${o.programs}`)].join('\n');
+  await fetch('/perf', { method: 'POST', body }); st('done'); try { w.Sound.setVolume(0); w.Game.state = 'paused'; } catch (e) { /* done */ }
+})();
+</script>
