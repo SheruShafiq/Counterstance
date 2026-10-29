@@ -1,7 +1,7 @@
 // The Heart (CS-029, HQ 2026-10-29): the plant and the town's emblem over it, from the play camera and looking at it, in each place, and
-// close up (the band through the braces; the emblem). --arg only=chapel, --arg q=0..1 (Settings → The Heart), --arg phone=1, --arg time=1
+// close up (the band through the braces; the emblem). --arg only=chapel, --arg q=0..1 (Settings → The Heart), --arg phone=1, --arg time=1, --arg dark=1 (a parry's blackout: the emblem cut)
 //   node dev/tools/run.mjs dev/scenarios/heart.js --size 1280x720 [--arg time=1]
-// → dev/shots/heart[_phone]_<place>_<play|look>.png, heart[_phone]_close_<band|emblem>.png
+// → dev/shots/heart[_phone]_<place>_<play|look|dark|lookdark>.png, heart[_phone]_close_<band|emblem>.png
 await import('/dev/drive.js');
 const tag = `heart${ARGS.phone ? '_phone' : ''}`, out = [], info = {};
 if (ARGS.phone) { Settings.set('touchMode', 1); Touch.apply(); R.resize(); HUD.resize(); }
@@ -21,6 +21,11 @@ for (const id of PLACES) {
   }
   await __shot(`${tag}_${id}_play`); out.push(id + '_play');
   __cam([s[0], 1.8, s[1]], at((Heart.Y + Heart.E) / 2)); __run(0.3); await __shot(`${tag}_${id}_look`); out.push(id + '_look'); __cam(null);
+  if (ARGS.dark) { // a parry's lights-out (FX.blackout, the parry's own call): the emblem cut, the bare plant, from the play camera and looking at it
+    FX.blackout(0.4); __run(0.12); info[id + '_cut'] = { lit: +Lit.k.toFixed(2), cut: Heart.cut }; await __shot(`${tag}_${id}_dark`); out.push(id + '_dark'); __run(1);
+    __cam([s[0], 1.8, s[1]], at((Heart.Y + Heart.E) / 2)); __run(0.3); FX.blackout(0.4); __run(0.12); await __shot(`${tag}_${id}_lookdark`); out.push(id + '_lookdark');
+    __run(0.33); info[id + '_back'] = { lit: +Lit.k.toFixed(2), cut: Heart.cut }; __run(0.3); info[id + '_after'] = { lit: +Lit.k.toFixed(2), cut: Heart.cut }; __cam(null);
+  }
   info[id] = { D: Heart.D[id], root: Heart.root.position.toArray().map((v) => +v.toFixed(1)), k: +Heart.root.scale.x.toFixed(3) };
 }
 if (!ARGS.time && !ARGS.only) { // close up, from the ring (a kilometre out): the band and its braces; the emblem

@@ -107,7 +107,7 @@ over and under it, the left side brighter (Doppler), a scan line drifting up thr
 the works 400 m: overhead; the port 4.9 km: small on the horizon), the descent's sizes. Settings → The Heart: under 50% the lensed stars and half
 the disc's detail go, 0 turns the emblem off. The story's switch is `Heart.emblem(false)`. **Checked by script:** the sheet from eight places, close
 up and on the phone (`dev/refs/eye/2026-10-29_cs029_heart.jpg`, `dev/scenarios/heart.js`); looking straight at it the emblem costs 0 to 0.02 ms at
-the phone's size on the Mac; parry blackouts dim it (Lit). **Not checked:** an iPhone's frame, how it reads while playing, the user's eye.
+the phone's size on the Mac; parry blackouts dim it (Lit). **Not checked:** an iPhone's frame, how it reads while playing, the user's eye. **And (later 2026-10-29):** the beam now a thin cone from the lens all the way up into the picture; the emblem is the town's overlay, so every parry's blackout cuts it out whole (the bare plant, its band at 30%) and it stutters back on with the lights; Clyde's parries, lights on by default, should leave it up (not checked). Try: parry with Vee where the Heart is in view (the ring, the line). Sheet: `dev/refs/eye/2026-10-29_cs029_heart_cut.jpg`.
 
 ## The club's music: devil 1 as the club's song (2026-10-28; CS-035, CS-020)
 
