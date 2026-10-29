@@ -620,4 +620,4 @@ HQ approved at 0.7 m (FB-1049); built into production 2026-10-28. Draw the blade
 
 ## Bodies from the sheets (CS-208, 2026-10-26)
 
-Localhost → pause → Try options → Both heroes → **Bodies from the sheets**: Approved / The sheets. Compare in the model viewer, then move and fight with each hero. The eight-view clay, source panels, silhouettes, 0.7 m gates and play sheets are in `dev/refs/bodies/2026-10-25-sheet/`. Topology, movement and exact restoration of Approved were checked; only the shape verdict remains.
+Localhost → pause → Try options → Both heroes → **Bodies from the sheets**: Approved / The sheets. HQ rejected round 1 as stocky (FB-1048). Round 2 corrects the shoulder/neck mapping, narrows the measured limbs within the approved width budget and preserves the ribbon's exact fit. Same-height eight-view clay beside the source/detail panels, sheet/A/B2 ratios, 0.7 m gates and clothed motion at 2 m: `dev/refs/bodies/2026-10-28-round2/`. Topology, real movement/AI hits and exact A restoration pass; HQ requests round 3 for Clyde's chest and Vee's shoulders/hourglass (FB-1071). A stays the default.
