@@ -73,6 +73,7 @@ async function takeSlot() {
   // others): each waiter leaves a ticket named by its start time and pid; only the oldest live ticket may take the slot
   const Q = path.join(os.tmpdir(), 'counterstance-check-queue'); fs.mkdirSync(Q, { recursive: true });
   const me = `${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), ''); process.on('exit', () => fs.rmSync(path.join(Q, me), { force: true }));
+  myTicket = me; try { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, me + '.json'), JSON.stringify({ files, blobs: blobs.map(([f, s]) => [f, path.resolve(s)]), base0 })); process.on('exit', () => fs.rmSync(path.join(INFO, me + '.json'), { force: true })); } catch (e) { /* no train for this one */ }
   const live = (n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { if (e.code === 'EPERM') return true; fs.rmSync(path.join(Q, n), { force: true }); return false; } };
   const t0 = Date.now(); let told = -1;
   for (;;) {
@@ -89,6 +90,35 @@ async function takeSlot() {
   }
 }
 function freeSlot() { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } }
+// Trains (HQ, 2026-10-29: nine landings queued behind ~9-minute checks, about as many arriving each hour as the door let through): the
+// landing that takes the slot checks one tree with up to two landings right behind it whose files touch neither its own nor each other's
+// (each names them in a manifest beside its ticket); green, it records that tree, and each of them at its own turn commits without a second
+// check when its tree differs from the checked one only by the train's landings still behind it, the build's two files, or docs it doesn't
+// carry. Red, the owner checks again alone and the others check at their turns as before. Each landing still commits itself. --no-train.
+const INFO = path.join(os.tmpdir(), 'counterstance-check-train'); let myTicket = null;
+const touches = (a, b) => a === b || a.startsWith(b.replace(/\/$/, '') + '/') || b.startsWith(a.replace(/\/$/, '') + '/');
+function boardTrain() {
+  if (flag('--no-train')) return null; const Q = path.join(os.tmpdir(), 'counterstance-check-queue'), mates = [], taken = [...files];
+  const line = fs.readdirSync(Q).filter((n) => /^\d+-\d+$/.test(n) && n !== myTicket).filter((n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { return e.code === 'EPERM'; } }).sort();
+  fs.copyFileSync(idx, idx + '.own');
+  for (const t of line) { if (mates.length >= 2) break; let m; try { m = JSON.parse(fs.readFileSync(path.join(INFO, t + '.json'), 'utf8')); } catch (e) { break; } // (no manifest: older code, the train stops at it)
+    if (m.files.some((f) => taken.some((g) => touches(f, g)))) break;
+    if (git(['diff', '--name-only', m.base0, 'HEAD']).split('\n').filter(Boolean).some((f) => m.files.some((g) => touches(f, g)))) break; // (its files moved on main since it queued: it merges at its own turn)
+    const plain = m.files.filter((f) => !m.blobs.some((b) => b[0] === f)); if (plain.length) G(['add', '--all', '--', ...plain]);
+    for (const [f, src] of m.blobs) G(['update-index', '--add', '--cacheinfo', `100644,${execFileSync('git', ['hash-object', '-w', src], { cwd: ROOT }).toString().trim()},${f}`]);
+    mates.push({ t, files: m.files }); taken.push(...m.files); }
+  if (!mates.length) { fs.rmSync(idx + '.own', { force: true }); return null; }
+  console.log(`a train: this landing checked with the ${mates.length} behind it, their files apart (${mates.map((x) => x.files.slice(0, 2).join(' ')).join(' · ')})`);
+  return { mates, tree: G(['write-tree']) };
+}
+function rodeTrain() {
+  if (!myTicket || flag('--no-train')) return false; let rec; try { rec = JSON.parse(fs.readFileSync(path.join(INFO, 'train.json'), 'utf8')); } catch (e) { return false; }
+  const i = rec.mates.findIndex((x) => x.t === myTicket); if (i < 0) return false;
+  const later = rec.mates.slice(i + 1).flatMap((x) => x.files), diff = git(['diff', '--name-only', rec.tree, G(['write-tree'])]).split('\n').filter(Boolean);
+  const off = diff.filter((f) => !(f === 'dist/counterstance.html' || f === 'js/news.js' || (/\.md$/.test(f) && !files.some((g) => touches(f, g))) || later.some((g) => touches(f, g))));
+  if (off.length) { console.log(`in a train, but ${off.slice(0, 3).join(', ')}${off.length > 3 ? ' ...' : ''} differ from what it checked: checking again`); return false; }
+  console.log(`checked in the train of ${rec.owner} (tree ${rec.tree.slice(0, 7)}): this tree is what it checked, no second check`); return true;
+}
 let checked = false;
 // A landing that checks waits its turn BEFORE it reads main (2026-10-29, HQ: seven landings queued behind ~9-minute checks, and each had
 // read HEAD when it joined the queue, so after its hour in line the landings ahead had changed its paths and it was refused: the hook eleven
@@ -161,7 +191,11 @@ for (let round = 0; round < 5; round++) {
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check') && !checked) {
     checked = true; // (the slot is already this landing's: taken before main was read, above)
-    const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
+    const runCheck = () => spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
+    let r = rodeTrain() ? { status: 0 } : null;
+    if (!r) { const tr = boardTrain(); r = runCheck(); if (tr) { fs.copyFileSync(idx + '.own', idx);
+      if (r.status === 0) { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, 'train.json'), JSON.stringify({ at: Date.now(), owner: process.pid, tree: tr.tree, mates: tr.mates })); }
+      else { console.log("the train's check failed: this landing checked again alone, the others at their own turns"); r = runCheck(); } } }
     // the slot is held until this landing has pushed or given up (freed on exit), so the next check starts on a main that already has
     // this commit: a green check is no longer refused because the landing before it committed while it ran (2026-10-29, arcade's steps 2-6)
     if (r.status === 0 && plain.length) frozen = new Map(G(['ls-files', '-s', '--', ...plain]).split('\n').filter(Boolean).map((l) => { const m = /^(\d+) ([0-9a-f]+) \d\t(.*)$/.exec(l); return [m[3], { mode: m[1], sha: m[2] }]; }));

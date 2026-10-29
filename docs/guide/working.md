@@ -140,6 +140,10 @@ where we are, what they can try, what you need from them.
   before your check runs, so the check sees the merge; colliding lines stop it, except a line holding a list of quoted names (index.html's
   files, the check's co-op scripts), which merges as a list: two lanes each adding a file no longer collide (2026-10-29). After a landing
   the door also writes a copy's committed lines into the file on disk, beside everyone's work in progress.
+- **Trains:** the landing that takes the check slot checks one tree with up to two landings right behind it whose files touch neither
+  its own nor each other's (each landing names them in a manifest beside its ticket). Green, each of them later commits without a
+  second check if its tree is what the train checked (less the train's landings still behind it, the build's two files, docs it doesn't
+  carry); anything else, it checks itself. Red, the owner checks again alone. Each landing commits itself. `--no-train` opts out.
 - **What the check saw is what lands:** after `--check` passes, safe-commit freezes the plain paths as the check saw them; a later round
   (someone landed meanwhile) reuses those blobs instead of re-reading the disk, where another session may have written since (2026-10-29: a
   third session's uncommitted lines in js/town.js went to main unchecked that way and turned it red for an hour).
