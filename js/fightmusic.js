@@ -19,15 +19,20 @@
 //             every loop restarts from there (RESEARCH "Music that waits for the player": the grid follows the player). Since 2026-10-24
 //             the bowstring (below): the withheld string climbs through the charge and lands on the hand's own frame (Settings → Sound)
 //    hurt     a muffle · death: out
-// Playground only, localhost only (music/ is never deployed), never in the harness (FightMusic.test: the decisions alone, on the game's
+//    Hal      Day 2's 18:17 (HQ, 2026-10-29; dev/music/hal-score.mjs): the story's cues place it. cue('dread') at 18:16 (the street stops: a
+//             low swell into a beat of nothing), cue('turn') at 18:17 (every eye blue: the hit, the band a bar later), Hal's phases from
+//             Boss.shift each a floor and a layer up (sub, top, wall), the console's phase cut dead for half a beat and slammed back on its
+//             hit, cue('letgo') when his eyes are brown (the band out, the cello resolving the cell). Campaign too, for that fight only
+// Playground only (and Hal's fight), localhost only (music/ is never deployed), never in the harness (FightMusic.test: the decisions alone, on the game's
 // clock, every one logged with its bar: dev/scenarios/fight-music.js). The old pulse bed (Sound.setPulse) is quiet while it plays.
 'use strict';
 
 const FightMusic = (() => {
-  const LAYERS = ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead'], SHOTS = ['stab', 'hit', 'end', 'in', 'out'], BEAT = 60 / 124, BAR = 4 * BEAT;
+  const LAYERS = ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead'], SHOTS = ['stab', 'hit', 'end', 'in', 'out', 'hal-dread', 'hal-turn', 'hal-console', 'hal-letgo'], HALL = ['hal-sub', 'hal-top', 'hal-wall'], BEAT = 60 / 124, BAR = 4 * BEAT;
   const IN_PRE = 4 * BEAT, HOLD = 1.5, LAT = 0.002; // the pickup's one sits a bar into its file; calm this long before the exit is set (back before its line still calls it off); every render starts 2 ms late (the limiter's look-ahead)
   const LEVEL_GAIN = (lv) => LAYERS.map((k, i) => (i === 0 ? (lv >= 4 ? 0.55 : lv >= 1 ? 1 : 0) : lv > i ? 1 : 0)); // the bed thins under the full band
   const buf = {}; let loading = null, src = {}, gain = {}, bus = null, lp = null, t0 = 0, playing = false, level = 0, heat = 0, hold = 0, gather = false, lastStab = 0, floor = 1;
+  let story = null; const HAL_FLOOR = [3, 4, 5, 6], HAL_CONSOLE = 2; // (Hal's fight: { place, stage: 'dread'|'fight'|'done', ph }; each phase's floor; the phase the console breaks in)
   let solo = false; let phase = 'calm', leaveAt = 0, calmSince = 0, endAt = 0, lastRelease = -9, inSrc = null, outSrc = null, hooked = false, dry = false, rc = null, rcT0 = 0; const log = [];
   // ── the bowstring (CS-020's Done-when; RESEARCH "Music that waits for the player"; built 2026-10-24 on HQ's brief): the one voice the fight
   // never plays until a Counter's gather begins. A Shepard-Risset glide in the fight's key: six sawtooth partials an octave apart from E1, each
@@ -47,26 +52,27 @@ const FightMusic = (() => {
   const voices = {}; let partnerSt = null, theirCtr = null, duckG = null, bowBus = null; const noises = new WeakMap();
   const bowOn = () => typeof Settings === 'undefined' || Settings.get('bowstring') !== false;
   const bowPos = (v, k, t) => { const p = (k + (t - v.t0) / BOW.T) % BOW.N; return BOW.N - p < 1e-4 ? 0 : p; }; // partial k's place in the window at t, in octaves over E1 (its pitch f0 · 2^p · v.k)
-  const want = () => (dry || rc || (typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver)) && Game.mode === 'playground' && (Game.state === 'play' || Game.state === 'paused');
+  const want = () => (dry || rc || (typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver)) && (Game.mode === 'playground' || halOn()) && (Game.state === 'play' || Game.state === 'paused');
+  const halOn = () => !!story && story.stage === 'fight' && typeof Campaign !== 'undefined' && Campaign.place === story.place;
   const ctx = () => rc || Sound.ctx, clock = () => (rc ? Time.real - rcT0 : dry ? Time.real : ctx().currentTime), dest = () => (rc ? rc.destination : Sound.musicIn()); // rc: an offline render of a scripted fight
   const ev = (k, at, o) => { if (log.length > 400) log.shift(); log.push({ k, at, now: clock(), bar: (at - t0) / BAR, phase, level, ...o }); };
   function load() {
     if (loading) return loading; const c = ctx();
-    loading = Promise.all([...LAYERS, ...SHOTS].map((k) => fetch('music/combat/' + k + '.wav').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {})));
+    loading = Promise.all([...LAYERS, ...HALL, ...SHOTS].map((k) => fetch('music/combat/' + k + '.wav').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {})));
     return loading;
   }
   function build() {
     const c = ctx(), d = dest(); if (!d) return false;
     bus = c.createGain(); bus.gain.value = 0; lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 20000; lp.Q.value = 0.7; duckG = c.createGain(); duckG.gain.value = 1; bus.connect(duckG); duckG.connect(lp); lp.connect(d);
     bowBus = c.createGain(); bowBus.gain.value = 1; bowBus.connect(d); // the bowstring's voices: past the band's filter (the string must be heard through the breath), dipped with it when paused
-    for (const k of LAYERS) { gain[k] = c.createGain(); gain[k].gain.value = 0; gain[k].connect(bus); } return true;
+    for (const k of [...LAYERS, ...HALL]) { gain[k] = c.createGain(); gain[k].gain.value = 0; gain[k].connect(bus); } return true;
   }
   // every layer from one instant, looping together: the grid. A Counter's strike restarts it from its own frame (the old loops can
   // stop a little later, `off`, under a fade that is already closing them)
   function grid(at, why, off = at) {
     ev('grid', at, { why }); t0 = at; if (dry) return;
     const c = ctx(); for (const k in src) { try { src[k].stop(off); } catch (e) { /* stopped */ } } src = {};
-    for (const k of LAYERS) { if (!buf[k]) continue; const s = c.createBufferSource(); s.buffer = buf[k]; s.loop = true; s.connect(gain[k]); s.start(at); src[k] = s; }
+    for (const k of [...LAYERS, ...HALL]) { if (!buf[k]) continue; const s = c.createBufferSource(); s.buffer = buf[k]; s.loop = true; s.connect(gain[k]); s.start(at); src[k] = s; }
   }
   const nextBar = (t) => t0 + Math.ceil((t - t0) / BAR + 1e-6) * BAR;
   function fade(i, g, at, tc) { if (dry) return; const p = gain[LAYERS[i]].gain; p.cancelScheduledValues(at); p.setTargetAtTime(g, at, tc); }
@@ -110,23 +116,24 @@ const FightMusic = (() => {
   // every kill comes through Game.onEnemyKilled (enemies.js); the last one alive, in a fight, is the end. Game loads after this file
   function hookKills() {
     if (typeof Game === 'undefined' || typeof Game.onEnemyKilled !== 'function') return; hooked = true; const f = Game.onEnemyKilled;
-    Game.onEnemyKilled = function (...a) { const r = f.apply(this, a); try { if (playing && phase === 'fight' && !Enemies.list.some((q) => q.alive)) finale(); } catch (e) { /* the music never breaks a kill */ } return r; };
+    Game.onEnemyKilled = function (...a) { const r = f.apply(this, a); try { if (playing && phase === 'fight' && !halOn() && !Enemies.list.some((q) => q.alive)) finale(); } catch (e) { /* the music never breaks a kill */ } return r; };
     // and the Counter's start (counters.js), every form's and every hero's: the hand let go on this frame, so the bowstring lands before anything else runs
     const g = Game.startCounter; if (typeof g === 'function') Game.startCounter = function (...a) { try { bowLand('me', clock()); } catch (e) { /* the music never breaks a Counter */ } return g.apply(this, a); };
   }
   // ── the fight's heat, each frame; the level moves only on the music's bar lines ──
   function tick(dt) {
+    if (story && typeof Campaign !== 'undefined' && Campaign.place !== story.place) story = null; // (Hal's fight left behind)
     if (!want()) { if (playing) end(); return; } if (!playing) { begin(); return; }
     const now = clock(); heat *= Math.exp(-dt / 5);
     if (!dry) { bus.gain.setTargetAtTime(solo ? 0 : Game.state === 'paused' ? 0.3 : 0.9, now, 0.3); bowBus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3); }
     if (bowOn()) bowTick(now);
     if (gather || now < hold) return;
     let near = 0; for (const e of Enemies.list) if (e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 30) near++;
-    const tier = Combat.tier || 0, lv = Math.min(6, near === 0 ? floor : Math.max(2, 2 + (heat > 1.5) + (heat > 4 || tier >= 2) + (tier >= 4 || heat > 7) + (tier >= 6 || heat > 10)));
+    const tier = Combat.tier || 0, lv = Math.max(halOn() ? HAL_FLOOR[Math.max(0, story.ph)] : 0, Math.min(6, near === 0 ? floor : Math.max(2, 2 + (heat > 1.5) + (heat > 4 || tier >= 2) + (tier >= 4 || heat > 7) + (tier >= 6 || heat > 10)))); // (Hal's fight: never under its phase's floor, never leaving)
     if (phase === 'fight' && leaveAt && now >= leaveAt) { phase = 'calm'; leaveAt = 0; outSrc = null; }
     if (phase === 'ending' && now >= endAt) phase = 'calm';
     if (lv >= 2) { if (phase !== 'fight') return enter(now, lv); calmSince = 0; if (leaveAt) return stay(now, lv); if (lv !== level) setLevel(lv, nextBar(now)); return; }
-    if (phase !== 'fight' || leaveAt) return;
+    if (phase !== 'fight' || leaveAt || halOn()) return;
     if (!calmSince) calmSince = now; if (now - calmSince >= HOLD) leave(now);
   }
   // ── the player's moments, on their frame ──
@@ -224,6 +231,27 @@ const FightMusic = (() => {
     for (const [r, a, dec] of [[1, 0.42, 1.1], [2.01, 0.24, 0.7], [3.02, 0.13, 0.5], [4.9, 0.05, 0.3]]) { const o = c.createOscillator(); o.frequency.value = 2 * BOW.f0 * k * r; const og = c.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(a, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + dec); o.connect(og); og.connect(g); o.start(t); o.stop(t + dec + 0.02); }
     const s = c.createOscillator(); s.frequency.setValueAtTime(1.4 * BOW.f0 * k, t); s.frequency.exponentialRampToValueAtTime(BOW.f0 * k, t + 0.25); const sg = c.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.linearRampToValueAtTime(0.4, t + 0.006); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); s.connect(sg); sg.connect(g); s.start(t); s.stop(t + 0.5);
   }
+  // ── Hal's fight (Day 2, 18:17): the story's cues and Boss.shift ──
+  function play1(k, at, g = 1) { const b = buf[k]; ev('cue', at, { shot: k }); if (dry || !b) return null; const c = ctx(), s = c.createBufferSource(), v = c.createGain(); s.buffer = b; v.gain.value = g; s.connect(v); v.connect(dest()); s.start(Math.max(at, clock()), LAT); return s; } // (a one-shot past the band's bus: it plays with the band out)
+  function halLayers(at, tc = BEAT / 3) { if (dry || !story) return; const n = story.ph; HALL.forEach((k, i) => { if (!gain[k]) return; const p = gain[k].gain; p.cancelScheduledValues(at); p.setTargetAtTime(n >= i + 1 && story.stage === 'fight' ? 1 : 0, at, tc); }); }
+  function cue(k) {
+    if (typeof Campaign === 'undefined') return; const ready = () => (dry ? Promise.resolve() : load().then(() => (bus || build())));
+    if (k === 'dread') { story = { place: Campaign.place, stage: 'dread', ph: -1 }; if (playing) end(0.3); ready().then(() => play1('hal-dread', clock(), 0.9)); return; }
+    if (k === 'turn') { if (!story) story = { place: Campaign.place, stage: 'dread', ph: -1 }; story.stage = 'fight'; if (!hooked) hookKills(); hookBoss();
+      ready().then(() => { if (!story || story.stage !== 'fight') return; const t = clock(); play1('hal-turn', t, 1.1); playing = true; phase = 'fight'; leaveAt = calmSince = 0; heat = Math.max(heat, 4);
+        grid(t + BAR, 'turn'); setLevel(HAL_FLOOR[0], t + BAR, 0.02, 'turn'); hold = t + BAR; if (!dry) { bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0.9, t + BAR - 0.05, 0.01); } halLayers(t + BAR); });
+      return; }
+    if (k === 'letgo') { if (!story || story.stage === 'done') return; story.stage = 'done'; const t = clock(); ev('level', t, { to: 0, why: 'letgo' }); play1('hal-letgo', t, 1); end(0.05); story = null; }
+  }
+  function halPhase(n) { // a phase of Hal's: its floor and its layer on the next bar line; the console's phase cut on its frame and slammed back on the shot's hit
+    if (!story || story.stage !== 'fight' || !playing) return; story.ph = n; const t = clock(); ev('phase', t, { boss: 'hal', n });
+    if (n === HAL_CONSOLE) { const hit = t + 1.5 * BEAT; play1('hal-console', t, 1); if (!dry) { const p = bus.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t + BEAT, 0.004); p.setTargetAtTime(0.9, hit, 0.004); }
+      grid(hit, 'console', hit); setLevel(HAL_FLOOR[n], hit, 0.01, 'console'); hold = hit + BAR; halLayers(hit, 0.004); return; }
+    const at = nextBar(t); setLevel(Math.max(level, HAL_FLOOR[n]), at, BEAT, 'phase'); halLayers(at);
+  }
+  let bossHooked = false;
+  function hookBoss() { if (bossHooked || typeof Boss === 'undefined') return; bossHooked = true; const f = Boss.shift;
+    Boss.shift = function (e, n, host) { const r = f.apply(this, arguments); try { if ((e.boss ? e.boss.id : e.bossId) === 'hal') halPhase(n); } catch (err) { /* the music never breaks a phase */ } return r; }; }
   // ── listening: every fight moment already calls a sound (audio.js); the music hears the same calls ──
   const wrap = (name, fn) => { const f = Sound[name]; if (typeof f !== 'function') return; Sound[name] = function (...a) { try { fn(...a); } catch (e) { /* the music never breaks a sound */ } return f.apply(this, a); }; };
   wrap('parry', (o) => parry(o && o.weight)); wrap('parryMedium', () => parry('medium')); wrap('parryHeavy', () => parry('heavy'));
@@ -236,8 +264,8 @@ const FightMusic = (() => {
     get playing() { return playing; }, get level() { return level; }, get heat() { return heat; }, get phase() { return phase; }, BEAT, BAR, HOLD, log,
     // the harness (dev/scenarios/fight-music.js): true, the decisions alone on Time.real, no sound; { ctx }, the same fight rendered into an
     // OfflineAudioContext from now (its time 0), to listen to; false, back to the game's own
-    test(on = true) { end(0); dry = on === true; rc = (on && on.ctx) || null; rcT0 = Time.real; bus = null; duckG = bowBus = null; gain = {}; src = {}; for (const w in voices) delete voices[w]; partnerSt = theirCtr = null; log.length = 0; },
+    test(on = true) { end(0); dry = on === true; rc = (on && on.ctx) || null; rcT0 = Time.real; bus = null; duckG = bowBus = null; gain = {}; src = {}; for (const w in voices) delete voices[w]; partnerSt = theirCtr = null; story = null; log.length = 0; },
     set solo(v) { solo = !!v; }, get voices() { return Object.keys(voices).filter((w) => voices[w].live); }, BOW, // the bowstring's drawn hands, for the checks
-    loaded: () => load(), get now() { return clock(); },
+    loaded: () => load(), get now() { return clock(); }, cue, get story() { return story; },
   };
 })();
