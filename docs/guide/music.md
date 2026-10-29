@@ -154,12 +154,10 @@ campaign fight its scene doesn't score: not the prologue, not the club before 00
 the score plays), not Hal's street before the story's `cue('turn')`. It starts only when an enemy comes within 30 m (the pickup's door), and when
 the fight ends (the tail on its bar line, or the last kill's chord) it is gone a bar later, not the bed: the place's ambience takes over again,
 ducked under the band while it plays (`Sound.Ambience.under`, audio.js's). **A chain of waves** (HQ, FB-1110: "the chord ends a fight; a step is only a pause in one"): while
-`Campaign.more()` says another wave is coming (campaign.js's queue, or a scene's own `Campaign.moreWaves`; defined in fightmusic.js, forgotten
-with the place), a wave's last kill drops the band to the bed on its next bar line and holds it, and the next wave's pickup lifts it; the chord,
+`Campaign.more()` says another wave is coming (campaign.js's queue, or a scene's own `Campaign.moreWaves`, forgotten with the place), a wave's last kill drops the band to the bed on its next bar line and holds it, and the next wave's pickup lifts it; the chord,
 the band gone and the ambience back only on the chain's last kill (in the club: the floor's, and the police wave's: Club.tutSay sets the flag and
-Club.find clears it, both of which run on host and guest alike). Co-op: the host's own `Campaign.more()` rides its `campaignState` (every
-0.5 s in a fight; wrapped in fightmusic.js, no field added to net.js or campaign.js) and the guest reads it as `Campaign.moreHost`, so the
-police wave's queue counts on the guest too; `dev/club-music-coop.mjs` plays the club on two machines and draws each one's sheet. `dev/scenarios/story-music.js` plays the club from its door to the
+Club.find clears it, both of which run on host and guest alike). `Campaign.more()` is campaign.js's own: co-op, the host's answer rides its
+`campaignState` (`more`, every 0.5 s in a fight) and the guest reads it in net.js as `Campaign.moreHost`, so every scene's chain reaches the guest; `dev/club-music-coop.mjs` plays the club on two machines and draws each one's sheet. `dev/scenarios/story-music.js` plays the club from its door to the
 breakout and samples the music's state; `dev/music/cue-sheet.py` draws it (`dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png`).
 
 ### In the game: Hal's fight (2026-10-29, CS-020)

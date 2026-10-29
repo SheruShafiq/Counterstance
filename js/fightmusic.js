@@ -29,8 +29,8 @@
 //             place's ambience takes over again (ducked under the band while it plays: Sound.Ambience.under, audio.js). A chain of waves
 //             (HQ, 2026-10-29, FB-1110: "the chord ends a fight; a step is only a pause in one"): while Campaign.more() says another wave is
 //             coming, a wave's last kill drops the band to the bed on the next bar line and holds it (the next wave lifts it); the chord,
-//             the band gone and the ambience back only on the chain's last kill. Campaign.more() is defined here: campaign.js's queue, or a
-//             scene's own Campaign.moreWaves (the club's tutorials feed it)
+//             the band gone and the ambience back only on the chain's last kill. Campaign.more() (campaign.js): its queue, or a scene's
+//             own Campaign.moreWaves (the club's tutorials feed it), the host's answer on the guest
 // The Playground, the campaign's fights and Hal's, localhost only (music/ is never deployed), never in the harness (FightMusic.test: the decisions alone, on the game's
 // clock, every one logged with its bar: dev/scenarios/fight-music.js). The old pulse bed (Sound.setPulse) is quiet while it plays.
 'use strict';
@@ -68,15 +68,8 @@ const FightMusic = (() => {
   // the chain: another wave coming (campaign.js's queue, past the club's placeholder that never spawns, or a scene's own flag, forgotten
   // when the place changes); defined on Campaign here, once, so every scene and every reader asks the same thing
   let morePlace = null;
-  // co-op (HQ, 2026-10-29: "Make 'more is coming' reach the guest"): the host's answer rides its campaignState (every 0.5 s in a fight), the
-  // guest reads it; a scene's own flag counts on either machine (the club's is set by messages both machines already get)
-  let netHooked = false;
-  function hookNet() { if (netHooked || typeof Net === 'undefined' || typeof Net.send !== 'function' || typeof Net.recv !== 'function') return; netHooked = true; moreOn();
-    const s0 = Net.send; Net.send = function (ch, obj) { try { if (obj && obj.t === 'campaignState' && Campaign.more) obj.more = Campaign.more(); } catch (e) { /* the music never breaks a send */ } return s0.apply(this, arguments); };
-    const r0 = Net.recv; Net.recv = function (m) { try { if (m && m.t === 'campaignState' && this.guest_) Campaign.moreHost = !!m.more; } catch (e) { /* nor a message */ } return r0.apply(this, arguments); }; }
-  const moreOn = () => { if (typeof Campaign !== 'undefined' && !Campaign.more) Campaign.more = function () { return !!this.moreWaves || (typeof Net !== 'undefined' && Net.guest_ ? !!this.moreHost : (this.queue || []).some((q) => q.at < 1e9)); }; };
-  const more = () => { if (typeof Campaign === 'undefined') return false; hookNet(); moreOn();
-    return Game.mode === 'campaign' && Campaign.more(); };
+  // co-op: Campaign.more() is campaign.js's (the host's answer rides its campaignState; the guest reads it), so every scene's chain reaches the guest
+  const more = () => typeof Campaign !== 'undefined' && typeof Campaign.more === 'function' && Game.mode === 'campaign' && Campaign.more();
   const amb = (k, tc) => { try { if (!dry && Sound.Ambience && Sound.Ambience.under) Sound.Ambience.under(k, tc); } catch (e) { /* the ambience's own */ } };
   const halOn = () => !!story && story.stage === 'fight' && typeof Campaign !== 'undefined' && Campaign.place === story.place;
   const ctx = () => rc || Sound.ctx, clock = () => (rc ? Time.real - rcT0 : dry ? Time.real : ctx().currentTime), dest = () => (rc ? rc.destination : Sound.musicIn()); // rc: an offline render of a scripted fight
@@ -151,7 +144,7 @@ const FightMusic = (() => {
   // ── the fight's heat, each frame; the level moves only on the music's bar lines ──
   function tick(dt) {
     if (story && typeof Campaign !== 'undefined' && Campaign.place !== story.place) story = null; // (Hal's fight left behind)
-    if (typeof Campaign !== 'undefined' && morePlace !== Campaign.place) { morePlace = Campaign.place; Campaign.moreWaves = Campaign.moreHost = false; } if (!netHooked) hookNet(); // (a scene's chain flag forgotten with its place)
+    if (typeof Campaign !== 'undefined' && morePlace !== Campaign.place) { morePlace = Campaign.place; Campaign.moreWaves = Campaign.moreHost = false; } // (a scene's chain flag forgotten with its place)
     if (!want()) { if (playing) end(); return; } if (!playing) { if (storyFight() && !nearAny()) return; begin(); return; }
     const now = clock(); heat *= Math.exp(-dt / 5);
     if (!dry) { bus.gain.setTargetAtTime(solo ? 0 : Game.state === 'paused' ? 0.3 : 0.9, now, 0.3); bowBus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3); }

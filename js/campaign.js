@@ -88,9 +88,12 @@ const Campaign = {
     this.say(stage === 2 ? 'The eyes in the crowd turn blue.' : 'The security force arrives. Their eyes turn blue too.');
   },
   say(text, seconds = 5) { this.dialogue = text; this.lineT = seconds; },
+  // another wave coming (HQ, 2026-10-29, FB-1110: the music's chain, js/fightmusic.js): this place's queue (past the club's placeholder that
+  // never spawns) or a scene's own flag; the guest's is the host's answer, carried in campaignState
+  more() { return !!this.moreWaves || (Net.guest_ ? !!this.moreHost : this.queue.some((q) => q.at < 1e9)); },
   sync(force = false) {
     if (!Net.host_ || (!force && this.syncT > 0)) return; this.syncT = 0.5;
-    Net.send('ev', { t: 'campaignState', place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, line: this.dialogue, left: this.queue.length, oath: this.oath, got: this.got, fresh: this.fresh });
+    Net.send('ev', { t: 'campaignState', place: this.place, stage: this.stage, clock: this.clock, explore: this.explore, line: this.dialogue, left: this.queue.length, more: this.more(), oath: this.oath, got: this.got, fresh: this.fresh });
   },
   // the nearest standing ground to (x, z): a ring search out to 8 m for ground at the floor's height (not a roof)
   // with room to stand, inside the place (null if none)
