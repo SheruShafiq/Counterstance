@@ -16,8 +16,8 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 | Where | Model | Files | Cards |
 |---|---|---|---|
 | This account: the impact session | Opus 5.5, medium | js/impact.js, hits.js, boss.js, unlocks.js, oath.js, cast.js; js/audio.js, sound; js/bot.js's partner | CS-239, CS-032, CS-033, CS-191 (the cast) |
-| This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/hook.js; the grapple's branch in js/movement.js | CS-186 (and CS-137, Levi's catch cut) |
-| This account: arcade-six (2026-10-28) | Opus 5.5, medium | docs/PITCH_arcade_2026-10-28.md, then js/arcade.js and js/net.js after HQ's pick | CS-227 |
+| This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/cycle.js (the cycle, and the 00:50 flight into the story with the story lane); js/hook.js | CS-186 closed to the user's pick (the pathfinder grapple, 2026-10-29); CS-030's 00:50 |
+| This account: arcade-six (2026-10-28) | Opus 5.5, medium | dev/partner-swap.mjs and the co-op scripts' holds | CS-227 closed (2026-10-29, FB-1154); the check's flakes |
 | This account: lore-pass (2026-10-28) | Opus 5.5, medium | docs/LORE_PASS.md (read-only audit), then the on-screen words after HQ decides | CS-138 |
 | This account: world-look (2026-10-28) | Opus 5.5, medium | js/town.js's shared materials and lights, world.js, render.js's post | CS-029 (the places in the game's look, the light shafts) |
 | This account: club-music (2026-10-28) | Opus 5.5, medium | dev/music (the club's score from devil 1), then Club.songAt's clock with the story session | CS-035's song, CS-020 |
@@ -151,6 +151,36 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   machine-wide slot, one full check at a time (66b31e63); docs-only landings skip the check on HQ's call. Past about five active lanes,
   more sessions here mostly wait; cloud sessions are the lever for more. partner-solo.mjs fails on main's own tree: its owner, the impact
   session, fixes it first, since a red check blocks every lane.
+
+**Review 2, 2026-10-29 23:17 (the day since Review 1).**
+- **Landed:** 155 commits on main: HQ about 40 gates and decisions and 9 door fixes (merges of list and entry lines, trains, --first, the
+  slot for heavy jobs, a stop that stops a check); the story 17 (Day 2's 12:17 to 21:45, Day 3's wait, the barricade, the roof reached by
+  play); the lore lane 16 (Night One retired file by file, the first hour played three times, the vendor copies); the places' look 10 (the
+  night look, its edge lines, the Heart, the roof's place, the phone's frame per place); the impact lane 12 (the cast, the stand-in's focus
+  and solo clock, the phone's top half, the oath live); the music 8 (the club's song, Hal's score, the chain in co-op and its guard);
+  arcade 5 (six games end to end, CS-227 closed); the hook 3 and Noor's hands. Since 21:27 the live site is the whole game (DEV_HOST on
+  every host), serves the game's music, and Vee has no scarf.
+- **The user, this evening:** "Put all changes in production" (done, checked live); "Serve the game's music" (done; HQ's first rules
+  served only the prologue's song and were fixed within the hour); "ditch Vee's scarf" (done); "her pathfinder grapple hook was so much
+  better in function" (the ODM gear out, landing). The user plays the live site now, so every landing is seen the same day.
+- **HQ's gates:** passed and then shown wrong: the barricade (a sheet that called the beat: the reach-by-play rule since, FB-1145), the
+  stand-in's co-op clock (FB-1120), the oath's end taken as built in land14 when it wasn't (built in land15); the roof, its place and the
+  oath were found localhost-only only when production was rendered (FB-1150, FB-1156). Back once, none twice: the roof, the cycle's boost
+  (white speed lines over the black), the ODM pose. HQ's own misses: a duplicate guard written without grepping Campaign.start's wraps,
+  the scarf's first landing (the removed ribbon's own checks not grepped), the "8 fps" reading.
+- **Process failures and fixes:** a stop left a landing running mid-check, where it would have committed (the check now runs in its own
+  process group, 4800f457); a sixteen-check loop held the slot 55 minutes (loops in batches of about 15 minutes); a scenario hung five
+  hours beside every check (killed at the review); copies built from an older base passed the door's mtime test and would have undone the
+  scarf (the check caught it); resync took a held revert for a stale copy, twice; partner-swap's "places" still flakes under load (the
+  arcade lane: a hold that counts frames); the baseline is 24 days old, so every check warns the same drift.
+- **Capacity:** the queue reached 13 jobs and 3.3-hour waits, and the lanes sat idle on it (the user: "I see no active sessions").
+  Measurements took a third of the queue and broke the trains. Changes: landings go before measurements in the queue (a measurement waiting
+  over an hour takes its place again), so landings run back to back and trains of three form; every lane builds its next item while its
+  landing waits; no new lanes until the queue drains. The lever past this Mac is the check in the cloud (GitHub billing, the user's).
+- **What waits on the user:** the real iPhone (120 Hz, and the tab's memory with the score: about 800-900 MB on the simulator), the
+  Street Fighter recording, GitHub billing, Codex's white shading and bodies, the TO TEST route, archiving the four wave-1 sessions.
+- **Next per lane:** the story: land15, then 03:00 on the strip; the hook: the 00:50 flight; the places: the step-up, then the strip's ruins;
+  the impact lane: the score's memory A/B; the lore lane: Hal in co-op; the music: the roof's score, FLAC, a memory budget; arcade: the hold.
 
 ## Where it stands (2026-10-28)
 
