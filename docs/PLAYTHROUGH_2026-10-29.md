@@ -113,6 +113,16 @@ change patched in from outside, nothing committed to the game): the stand-in's c
 helper serves the club's and Day 2's stand-ins. The bigger lever is in dress.js (Codex's): a cheaper body when it is far or small on
 screen, for every second hero.
 
+## The first-entry hitch (HQ's follow-up, 2026-10-29)
+
+The ~200 ms first frames on arrival, split (852×393, `dev/scenarios/first-entry.js`):
+
+| Part | Cost | Whose |
+|---|---|---|
+| **Shaders the launch burn misses.** With the burn (players have it on by default; the harness skips it), the first place still compiles 4 programs in its first frame, **~80 ms** (89 ms against 6 on a warm entry): the four crates `Campaign.enter` drops (`Breakables`' MeshStandardMaterial, 16 meshes), 3 sprites with a map, and 2 ShaderMaterials. The burn builds each district with `World.load`, so nothing `Campaign.enter` or a story scene adds is in it. Without the burn: 33 programs, 209 ms; Pod Row 2 more, 260 ms | HQ (gfx.js). **Fix:** compile at every place's entry: right after `Campaign.enter` builds, `R.renderer.compileAsync(R.scene, R.camera)` into the composer's target before the first frame (off the main thread where KHR_parallel_shader_compile is), so whatever a place or a scene adds is caught without a list to keep; a warm place has nothing new and costs nothing. The smaller fix: a crate in each of the burn's town stages |
+| **The audio's start.** The very first campaign build is 113–193 ms, 78 of it `Sound.init` | the harness: in play the audio starts at the title's first press, before New Game. Nothing to fix |
+| **The place's own build, every entry.** Warm, Pod Row's `Campaign.start` is ~40 ms and its first frame ~30 ms (103 geometries made and uploaded each time: the town's pieces and the street's figures); home's first frame 26–31 ms; the Long Streets ~50 ms of build and a 6 ms frame; `Breakables.reset` ~11 ms on every entry | story / world-look (town.js). It falls on the place cut, where the picture changes anyway, so it reads as a cut, not a stutter; worth a look only if a sound or the music drops on it |
+
 ## Co-op
 
 Over a real local WebRTC link (`dev/playthrough-coop.mjs`), the host Vee, the guest Clyde keeping up and fighting its own half with the
