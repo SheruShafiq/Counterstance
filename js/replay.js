@@ -22,7 +22,7 @@ const Replay = {
   // what a menu or a key can call between frames that changes the fight
   CMDS: ['Game.pause', 'Game.resume', 'Game.toStation', 'Game.retry', 'Player.setHero', 'Settings.set', 'Tune.set', 'Tune.reset', 'Variant.set',
     'PG.again', 'PG.ready', 'PG.encounter', 'PG.fire', 'PG.kaguraReady', 'PG.addWeight', 'PG.addParries', 'Dojo.call', 'Dojo.clear', 'Cutscene.play', 'Viewer.open', 'Viewer.close'],
-  STARTS: ['Game.startStory', 'Game.start', 'Game.startPlayground', 'Campaign.start'],
+  STARTS: ['Game.start', 'Game.startPlayground', 'Campaign.start'],
   obj(n) { return { Game, Player, Settings, Tune, Variant, PG, Dojo, Campaign, Cutscene, Viewer }[n]; },
 
   init() {
