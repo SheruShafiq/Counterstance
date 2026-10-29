@@ -128,6 +128,7 @@ The switches, all read from the address:
 | `?room=name` | joins a co-op room (an invite link) | `js/net.js` |
 | `?bot=1` | the co-op stand-in's own copy (Pause → Co-op stand-in opens it; not by hand) | `js/bot.js` |
 | `?partner=1` | localhost: the solo partner joins in any mode (the phone's measurement: with `?perf=auto`, the report's `partner:` line is its own game's cost a frame on the page's thread); the campaign brings it by itself (Settings → Partner) | `js/bot.js` Bot.watch |
+| `?seats=N` `?far=0` | localhost, measuring only: N puppet heroes (up to 5, Vee and Clyde in turn) round you 6 to 22 m out, wearing your pose, the page muted: what a phone draws with six of you; `?far=0` turns the far body off (a figure past 11 m drawn one call per material) to compare; with `?perf=auto` on the simulator, the phone's frame at six seats (CS-227) | `js/seats.js`, `js/farbody.js`, `dev/farbody-check.mjs` |
 | `?devdescent` | the descent's previs on the title | `js/title.js` |
 
 A new browser, tool or switch: add it to these tables in the same pass.

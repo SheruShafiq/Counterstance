@@ -540,6 +540,7 @@
       <div class="set"><label for="s-one">One cut</label><div class="ctl"><input type="checkbox" id="s-one"></div><p class="d">Any blow that lands kills you. Parries, the Wall and the dodge work exactly the same.</p></div>
       <div class="set"><label for="s-partner">Partner (solo campaign)</label><div class="ctl"><input type="checkbox" id="s-partner"></div><p class="d">On (the default): playing the campaign alone, the other hero fights beside you, played by the game itself, exactly as a second player would be. On by default on a computer, off on a phone.</p></div>
       <div class="set" data-dev><label for="s-oath">The oath</label><div class="ctl"><input type="checkbox" id="s-oath"></div><p class="d">On (the default): when one of you is down, their body, out cold, parries the blows at the other standing beside it. Co-op, and the story's scenes.</p></div>
+      <div class="set" data-dev><label for="s-arcade6">Arcade for six</label><div class="ctl"><input type="checkbox" id="s-arcade6"></div><p class="d">Off (the default). On: the host can seat up to four more players beside its partner (Co-op, F2 → More players: a code each). Localhost only while it is built (CS-227).</p></div>
       <div class="set"><label for="s-ff">Friendly fire</label><div class="ctl"><input type="checkbox" id="s-ff"></div><p class="d">Your basic attacks can hit your partner (at half damage). The host's setting counts. Also in the co-op panel (F2).</p></div>
       <h4 class="sgrp" data-dev>Developer</h4>
       <div class="set" data-dev><label for="s-perfhud">Performance overlay</label><div class="ctl"><input type="checkbox" id="s-perfhud"></div><p class="d">Frame time, draw calls, triangles and render scale in the top left. F3 toggles it.</p></div>
@@ -5213,7 +5214,7 @@ const Settings = {
   ns: 'settings', key: 'settings_v1', local: SETTINGS_LOCAL, file: null, def: null, // (DefaultsSync; DEFAULTS are the code's own)
   DEFAULTS: {
     sens: 1, invertY: false, volume: 0.85, oneHit: false, shake: 1, rain: 0.3, friendlyFire: false, partnerVol: 0.6, bossFx: 1, dmgNumbers: true, softLock: true, cinematic: true, fov: 58, camDist: 1,
-    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, groundShadow: false, killFinale: true, strainFx: true, beatFist: 1, beatFlare: 1, beatCatch: 1, scars: 1, scarSeam: 1, impactDust: 1, oath: true, partner: typeof matchMedia === 'undefined' || !matchMedia('(pointer: coarse)').matches, blood: true, ambience: 1, blastCloud: 1, comicEyes: true, motionFx: 1, trailStreak: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townNight: 1, townWet: 1, townEdges: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, bowstring: true, clubMusic: true, soundMix: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, ribbonGlow: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
+    dmgSize: 1, hudScale: 1, hudDamage: true, hudBeat: true, hudClear: true, uiSounds: true, hints: true, flashes: 1, inkFrames: true, groundShadow: false, killFinale: true, strainFx: true, beatFist: 1, beatFlare: 1, beatCatch: 1, scars: 1, scarSeam: 1, impactDust: 1, oath: true, arcade6: false, partner: typeof matchMedia === 'undefined' || !matchMedia('(pointer: coarse)').matches, blood: true, ambience: 1, blastCloud: 1, comicEyes: true, motionFx: 1, trailStreak: 1, grade: 0.5, parryGlow: 0, parryDarkVee: 0.5, parryDarkClyde: 0, grain: 0, beamShafts: 1, breakables: true, townLight: 1.2, townGlow: 1, townNight: 1, townWet: 1, townEdges: 1, townDestructionFx: 1, rubble: 900, bakeSfx: true, bowstring: true, clubMusic: true, soundMix: true, silentMutes: false, muteAway: true, sfxSpace: 0.3, hero: 'vee', clothSim: true, shaderBurn: true, workers: true, bodies: 12, speckle: true, bodyMarks: 1, ribbonGlow: 1, decals: 1, perfHud: false, skipIntro: false, newsAtLaunch: true, hitstop: 1, hazards: 1, arcadeStart: 1, arcadeCount: 1, playerNumbers: true,
     touchMode: 0, tVee: 0, tClyde: 0, tSize: 1, tOpacity: 0.65, tLook: 1.15, tVibe: true, gfxPreset: -1, resH: 4, dynRes: false, fpsCap: 0, aa: 2, bloomQ: 2, // the graphics settings (gfx.js; gfxPreset -1: not chosen yet, the first launch detects it; touch.js: tScheme 0 modern · 1 classic)
   },
   v: null,
@@ -16927,7 +16928,7 @@ class Enemy {
       FX.slashLine(w.x, w.y + 1.2, w.z, o.x, o.y + 1.2, o.z, { color: '#ff8fb0', width: 0.04, life: 0.25 });
       FX.word('COVERED', o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 }); Sound.coverClang();
     }
-    return to === Partner ? Net.strikeRemote(this, s) : Combat.strike(s);
+    return to === Player ? Combat.strike(s) : Net.strikeRemote(this, s, to); // (to my partner, or in the arcade for six another seat's body: seats.js)
   }
   get pan() { return panOf(this.x, this.z); }
   freezeFor(t) { this.frozenT = Math.max(this.frozenT, t); }
@@ -22497,6 +22498,7 @@ const Menu = {
     check('oath', 'oath'); // a downed body parries for the other (oath.js)
     check('blood', 'blood'); // the blood, the impact system's stain kind
     check('partner', 'partner'); // the solo campaign's partner (bot.js)
+    check('arcade6', 'arcade6'); // the arcade for six: more seats in the co-op panel (seats.js; localhost)
     const tApply = () => Touch.apply();
     range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
     check('tvibe', 'tVibe');
@@ -23088,7 +23090,7 @@ const Game = {
     FX.update(dt);
     if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
     if (this.mode === 'playground' || this.mode === 'campaign' || this.mode === 'prologue') return;
-    for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < 7) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
+    for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < Seats.cap() && !Seats.holding) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
     const hzK = [0, 0.55, 1, 1.6][Settings.get('hazards')] ?? 1; // Settings → Hazards: off, calm, normal, wild
     this.hzGap = Math.max(0, (this.hzGap || 0) - dt);
@@ -23929,14 +23931,14 @@ const Arcade = {
     const spawns = [], hz = {};
     const eliteChance = modKey === 'ELITES' ? 0.4 : n > 10 ? 0.15 : n > 5 ? 0.06 : 0;
     const hpScale = (1 + Math.max(0, n - 6) * 0.05) * (coop ? 1.25 : 1);
-    let budget = (3.5 + n * 1.5) * (coop ? 1.55 : 1) * (modKey === 'SWARM' ? 1.5 : 1) * ([0.6, 1, 1.45][Settings.get('arcadeCount')] ?? 1); // Settings → Enemies
+    let budget = (3.5 + n * 1.5) * (coop ? 1.55 * Seats.more(0.5) : 1) * (modKey === 'SWARM' ? 1.5 : 1) * ([0.6, 1, 1.45][Settings.get('arcadeCount')] ?? 1); // Settings → Enemies
     let pool = n < 3 ? [['ronin', 3], ['gunner', 1]] : n < 5 ? [['ronin', 3], ['gunner', 2], ['brute', 1]] : [['ronin', 3], ['gunner', 2], ['brute', 1.5], ['dancer', 1], ['caster', 1.2]];
     if (modKey === 'SWARM') pool = [['ronin', 6], ['dancer', 0.5]];
     if (modKey === 'CROSSFIRE') pool = [['gunner', 4], ['caster', 2.5], ['ronin', 1]];
     let t = 0;
     if (bossWave) { // the boss, and a little company
       const [type, bname, bsub] = ARCADE_BOSSES[(n / 5 - 1) % ARCADE_BOSSES.length];
-      spawns.push([type, 1.6, { boss: true, bossId: type === 'brute' ? 'arcadeBrute' : undefined, elite: true, hpMult: (type === 'duelist' || type === 'herald' ? 1 : type === 'brute' ? 4 : 5) * (1 + n / 12) * (coop ? 1.4 : 1) }]);
+      spawns.push([type, 1.6, { boss: true, bossId: type === 'brute' ? 'arcadeBrute' : undefined, elite: true, hpMult: (type === 'duelist' || type === 'herald' ? 1 : type === 'brute' ? 4 : 5) * (1 + n / 12) * (coop ? 1.4 * Seats.more(0.6) : 1) }]); // (past two players, the boss half again and a tenth more each: seats.js)
       this.bossName = [bname, bsub];
       budget *= 0.35; t = 6;
     }
@@ -23945,7 +23947,7 @@ const Arcade = {
       const type = weighted(pool), cost = ARCADE_COST[type];
       if (cost > budget + 0.5) { budget -= 0.5; continue; }
       const elite = chance(eliteChance);
-      spawns.push([type, t, { hpMult: hpScale * (modKey === 'SWARM' ? 0.7 : 1), elite, frenzy: modKey === 'FRENZY' }]);
+      spawns.push([type, t, { hpMult: hpScale * (modKey === 'SWARM' ? 0.7 : 1) * (elite ? Seats.more(0.6) : 1), elite, frenzy: modKey === 'FRENZY' }]);
       budget -= cost * (elite ? 1.8 : 1); t += rand(0.5, modKey === 'SWARM' ? 0.9 : 2);
     }
     if (n >= 4 || modKey === 'STORM') { hz.lightning = Math.max(3.5, 10 - n * 0.25); hz.rain = Math.max(5, 13 - n * 0.3); }
@@ -23992,6 +23994,7 @@ const Arcade = {
   // Game.spawnEnemy: in front of one of you (either hero, in co-op)
   spawnEnemy(q) {
     const heroes = [Player]; if (Net.host_ && Partner.here && Partner.state !== 'dead') heroes.push(Partner);
+    if (Seats.n && Net.host_) for (const f of Seats.list()) if (f.here && f.state !== 'dead') heroes.push(f); // (the arcade for six: in front of any of you)
     const H = pick(heroes.filter((h) => h.state !== 'dead')) || Player;
     const f = H === Player ? Cam.forward(_v1) : _v1.set(Math.sin(H.yaw), 0, Math.cos(H.yaw));
     const a = Math.atan2(f.x, f.z) + rand(-1.1, 1.1), r = q.opts.boss ? 10 : rand(8, 13);
@@ -24088,7 +24091,7 @@ Object.assign(Game, {
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 
 
-const NET_PROTO = 18; // 18 (CS-234): a parry reply can carry a bounded visual enemy-wrist impulse; the host owns its pose.
+const NET_PROTO = 19; // 19 (CS-227): poses travel as 16-bit binary (Wire), and the arcade's seats relay effects by who made them. 18 18 (CS-234): a parry reply can carry a bounded visual enemy-wrist impulse; the host owns its pose.
 // Previous versions: 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
@@ -24098,6 +24101,40 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const poseArr = (p) => CHANNELS.map((c) => r3(p[c] || 0));
 const blendPose = (pose, arr, k) => { for (let i = 0; i < CHANNELS.length; i++) { const c = CHANNELS[i]; pose[c] += ((arr[i] ?? pose[c]) - pose[c]) * k; } };
 const PINK = '#ff8fb0';
+// the wire (CS-227's encoding pass, 2026-10-29): a pose's 42 channels as 16-bit thousandths (the same r3 numbers, exactly), base64'd,
+// instead of 42 decimals in JSON: ~115 characters a pose instead of ~250, for the player's 30 Hz state and every enemy's 20 Hz pose;
+// a pose with a channel past ±32.7 (a long flip) goes as before
+const Wire = {
+  enc(a) { const b = new Int16Array(a.length); for (let i = 0; i < a.length; i++) { const v = Math.round((a[i] || 0) * 1000); if (v > 32767 || v < -32767) return a; b[i] = v; } return '~' + b64u(new Uint8Array(b.buffer)); },
+  dec(s) { const u = unb64u(s.slice(1)), b = new Int16Array(u.buffer, u.byteOffset, u.length >> 1), a = new Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b[i] / 1000; return a; },
+  out(o, c, ev) {
+    if (o.t === 's' && Array.isArray(o.p)) o = { ...o, p: this.enc(o.p) };
+    if (o.t === 's') return c && ev ? this.pack(o, c, ev) : o;
+    if (o.t === 'fx' && Array.isArray(o.q)) return { ...o, q: o.q.map((e) => [e[0], e[1], Array.isArray(e[2]) ? e[2].map((a) => this.rd(a)) : e[2], e[3]]) }; // (an effect's options rounded too: 7.2749999999999995 was 18 characters)
+    if (o.t === 'e' && Array.isArray(o.l)) return { ...o, l: o.l.map((r) => (Array.isArray(r[13]) ? Object.assign(r.slice(), { 13: this.enc(r[13]) }) : r)) };
+    return o;
+  },
+  rd(a) { if (typeof a === 'number') return Math.round(a * 1000) / 1000; if (Array.isArray(a)) return a.map((x) => this.rd(x)); if (a && typeof a === 'object' && a.constructor === Object) { const o = {}; for (const k in a) o[k] = this.rd(a[k]); return o; } return a; },
+  // and the state's keys once per link (step 2b): its ~30 names go over the reliable channel the first time a set of them is used, then
+  // each state is its values alone; a state whose names haven't arrived yet is dropped (the next one is a 30th of a second away)
+  ids: new Map(), keys: new Map(),
+  pack(o, c, ev) {
+    const keys = []; for (const k in o) if (k !== 't' && o[k] !== undefined) keys.push(k);
+    const sig = keys.join(','); let id = this.ids.get(sig);
+    if (!id) { let h = 5381; for (let i = 0; i < sig.length; i++) h = ((h << 5) + h + sig.charCodeAt(i)) | 0; id = (h >>> 0).toString(36); this.ids.set(sig, id); this.keys.set(id, keys); }
+    if (!c.ks) c.ks = new Set();
+    if (!c.ks.has(id)) { if (ev.readyState !== 'open') return o; try { ev.send(JSON.stringify({ t: 'ks', id, k: keys })); } catch (e) { return o; } c.ks.add(id); }
+    const a = new Array(keys.length); for (let i = 0; i < keys.length; i++) a[i] = o[keys[i]];
+    return { t: 'S', k: id, a };
+  },
+  in(m) {
+    if (m.t === 'ks') { if (typeof m.id === 'string' && Array.isArray(m.k)) this.keys.set(m.id, m.k.map(String)); return m; }
+    if (m.t === 'S') { const K = this.keys.get(m.k); if (!K || !Array.isArray(m.a)) return { t: 'drop' }; const o = { t: 's' }; for (let i = 0; i < K.length; i++) if (K[i] !== 't') o[K[i]] = m.a[i]; m = o; }
+    if (m.t === 's' && typeof m.p === 'string') m.p = this.dec(m.p);
+    else if (m.t === 'e' && Array.isArray(m.l)) for (const r of m.l) if (typeof r[13] === 'string') r[13] = this.dec(r[13]);
+    return m;
+  },
+};
 
 // ── the partner's hero: a puppet of what they send (and, on the host, something enemies can go for) ──
 const Partner = {
@@ -24241,7 +24278,7 @@ const Net = {
     ch.onmessage = (e) => this.onData(e.data, ch.label);
   },
   onData(d, label) { // every message, from either kind of link
-    let m; try { m = JSON.parse(d); } catch (err) { return; }
+    let m; try { m = Wire.in(JSON.parse(d)); } catch (err) { return; }
     this.lastHeard = performance.now();
     if (!this.connected) {
       if (this.allOpen()) this.opened(); // a link that came back by itself
@@ -24421,7 +24458,7 @@ const Net = {
   send(ch, obj) {
     const c = this[ch]; if (!c || c.readyState !== 'open') return;
     if (ch !== 'ev' && c.bufferedAmount > (ch === 'fx' ? 64000 : 16000)) { this.dropped++; return; } // backed up: drop this one; the next is fresher anyway
-    try { c.send(JSON.stringify(obj)); } catch (e) { /* a full buffer drops a frame */ }
+    try { c.send(JSON.stringify(Wire.out(obj, c, this.ev))); } catch (e) { /* a full buffer drops a frame */ }
   },
   get host_() { return this.connected && this.role === 'host'; },
   get guest_() { return this.connected && this.role === 'guest'; },
@@ -24537,8 +24574,8 @@ const Net = {
     return typeof a === 'number' ? r3(a) : a;
   },
   dec(a) {
-    if (a === '@P') return Partner; // their hero is my partner
-    if (a === '@Q') return Player;
+    if (a === '@P') return this.from || Partner; // their hero is my partner (or, in the arcade for six, the seat it came from: seats.js)
+    if (a === '@Q') return this.them || Player; // (and its partner, the host: me if I host, my partner if not)
     if (a && typeof a === 'object' && '@E' in a) { const id = a['@E']; return this.role === 'guest' ? this.remote.get(id) : Enemies.list.find((e) => e.netId === id); }
     return a;
   },
@@ -24559,8 +24596,9 @@ const Net = {
     const q = this.fxq; this.fxq = [];
     for (let i = 0; i < q.length; i += 150) this.send('fx', { t: 'fx', q: q.slice(i, i + 150) });
   },
-  replay(q) {
-    const d = Math.hypot(Partner.x - Player.x, Partner.z - Player.z), fall = d < 12 ? 1 : Math.max(0.15, 1 - (d - 12) / 50);
+  replay(q, from, them) {
+    this.from = from || null; this.them = them || null; const src = from || Partner;
+    const d = Math.hypot(src.x - Player.x, src.z - Player.z), fall = d < 12 ? 1 : Math.max(0.15, 1 - (d - 12) / 50);
     const heroVol = Settings.get('partnerVol') * fall; // their own moves: the partner's bus (a setting), quieter with distance
     this.replaying = true;
     try {
@@ -24576,7 +24614,7 @@ const Net = {
           } else if (k === 'c' && name === 'addTrauma') { const t = (a[0] || 0) * 0.35 * clamp01(1.3 - d / 25); if (t > 0.03) Cam.addTrauma(t); } // their big moment shakes you, a little, if you're close
         } catch (e) { /* one bad call doesn't stop the rest */ }
       }
-    } finally { this.replaying = false; }
+    } finally { this.replaying = false; this.from = this.them = null; }
   },
 
   // ── every frame, whatever the screen ──
@@ -24881,7 +24919,7 @@ const Net = {
     const FX_SKIP = new Set(['init', 'reset', 'update', 'realTick', 'sync', 'p', 'screenFlash', 'impactFrame', 'blackout', 'zoomBlur', 'horizon']);
     for (const k of Object.keys(FX)) if (typeof FX[k] === 'function' && !FX_SKIP.has(k)) this.capture(FX, k);
     for (const k of ['screenFlash', 'impactFrame', 'blackout', 'zoomBlur', 'horizon']) this.capture(FX, k, true); // run, never sent (but silenced when silent)
-    const SND_SKIP = new Set(['setAmbienceLevel', 'init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'flameBed', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep', 'abilityOpen', 'abilityTick', 'abilityPour', 'grappleReel']);
+    const SND_SKIP = new Set(['setAmbienceLevel', 'init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'flameBed', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep', 'abilityOpen', 'abilityTick', 'abilityPour', 'grappleReel', 'strainHold', 'lift', 'guard']); // (strainHold, lift, guard: per-frame drivers of one's own continuous beds, never sent: replayed, a partner's drove yours, ~8 calls a frame, 2026-10-29)
     for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (d && typeof d.value === 'function' && !SND_SKIP.has(k)) this.capture(Sound, k); }
     this.capture(Cam, 'addTrauma');
     // what the hero does (as opposed to the world) is marked, so the partner's machine can play it on the partner's bus
@@ -34476,7 +34514,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"114sv8m","build":{"hash":"9ed5aa4c","date":"2026-10-29","n":994},"sections":[{"title":"The night look: every place lit only by what is in it","date":"2026-10-29","how":"Localhost, any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools carry everything, the floors wet and mirroring them, the fog black. With your Town visibility at 2 the ground went black under you, so the world now draws like the figures: near-black surfaces with a thin line in the place's own light along every ledge, step, wall top and pod, its seams left dark. Run the Long Streets, wall-run, jump Pod Row's pods, climb the yard's stacks: can you always see where you can go, and is it the game's look? Settings → **Night look**, **Wet ground**, **Edge lines** (each 0 is off; Town visibility makes the lines clearer). **Checked by script:** every place from the play camera, a story camera and the phone (dev/scenarios/places-look.js), the three moves with real input (dev/scenarios/edge-moves.js); the sheets dev/refs/eye/2026-10-29_cs029_night_edges.png and _edges.png; the frame's cost inside the noise (+0 to 0.06 ms). **Not by anyone:** an iPhone's frame; how it plays in motion. **The chapters to come, in the look (2026-10-29):** Story → Explore Tombaugh → The Outer Works, The Old Honeymoon Strip, Tombaugh Spaceport, The Quarantine Line, each built from the storyboard's words. The works: dark shielding, the braces every two metres as lit lines, the Heart's light through the gaps, her first bad cut on the west wall, the Heart's halo over the east wall. The strip: the hotels dead, three lamps left, the pools' lamps still burning under the ice, LOVE TOWN's tubes dead. The port: one tube in three, a kiosk over the seats where Rafe waits, the board all SUSPENDED, the gates shut red, the grounded ships under their floods through the west glass. The line: the checkpoints' floods and strobes, the barriers, REMAIN INDOORS, the hub at the end of the street. The Heart over all four: a ring of light with its radiator halo, never the black hole. Do they feel like the story's places? **Checked by script:** the play, story and Heart cameras and the phone (dev/scenarios/chapter-places.js, `--arg old=1` for the layouts before), the sheet dev/refs/eye/2026-10-29_cs029_chapters.jpg, the campaign's routes, the frame's cost as before (0.2 ms). **Not by anyone:** an iPhone; play.","items":[],"go":""},{"title":"The club's music: devil 1 as the club's song","date":"2026-10-28","how":"Localhost, the story's club (Story → the club, or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`). The club now dances to devil 1 (your title theme, earmarked for the club, FB-794), rebuilt on Devilman Crybaby's own club cue, the sabbath: a galloping kick, the low E squeezed by its semitones, a big stab every four bars rubbing minor against major, devil 1's hook on top. **The dance:** loud, dark, the hook and then the roaring lead on top. **Something is wrong:** the same groove carries on from the same bar but goes off: the hook doubled out of tune, the bass sagging flat, the kick dropping out, dead drop-outs where the screams land, a drone coming up the longer it goes. **00:17:** the music stops dead when the body hits the counter; when the lights go out the horror starts on that frame: the same chorus (devil 1's hook, every note) slowed into the dark, a music box over it, a doom chord with the semitone grinding under it, the celli swelling into each return, and it plays on under the club's fights. Settings → Sound → **The club's music** turns it off (the crowd and its beat alone, as before). Is it the club's song, is the turn wrong enough, is the horror the same chorus? The balance is yours: `/dev/music/mixer.html?take=club-dance` (or club-wrong, club-horror). **Checked by script:** the parts' loudness, who owns each band and the silences (dev/music/look.py), the chain in the browser pane (dance, the turn, the stop on the body, the horror on the lights, the music's clock in Club.songAt), the club's co-op script (dev/prologue-coop.mjs). **Not by anyone:** how it sounds (nobody here can hear). The crowd's own beat follows the music's clock and leaves the kick to it (8d5f93e3).","items":[],"go":""},{"title":"The lore pass: the words on screen","date":"2026-10-28","how":"Five words changed, nothing else (docs/LORE_PASS.md, HQ's calls FB-1086): the duelist boss is **The Duelist** everywhere (the Playground's summon list, the night's boss bar and victory line); Vee's weapon panel on the HUD says **BLADE**, not KATANA; Counter 3 pops **THUNDERCLAP** over her head (no \"and flash\"); Playground station 10 is **THE SANDBOX**; the Japanese serif the page still downloaded is gone. Do they read as Tombaugh's, and does anything else on screen still sound samurai? **Checked by script:** no shown Kagerō, KATANA, THUNDERCLAP AND FLASH, THE DOJO or Shippori left in js/ or index.html; node --check; dev/check.mjs.","items":[],"go":""},{"title":"Hal, the first phase boss","date":"2026-10-28","how":"Localhost, the Sandbox (Playground 9): `Enemies.spawn('brute', Player.x, Player.z + 4, { spawn: 'none', boss: true, bossId: 'hal' })` in the console (the story puts him at Day 2's 18:17 street when that is built). He fights with his fists, no club, bigger than a brute, in a security jacket; a small light on his right wrist (the servo Vee fitted) flares with each tell, amber low, white high. Four phases at 100, 75, 50 and 25% of his health, each faster: before every blow a servo winds up (low for the slam, high for the grab); from the second phase he charges from far (a wall stops him hard, stunned); from the third he grabs: parry it on the glint, or once caught, press attack, dash or jump to break out. A phase change groans, vents and clanks. Settings → Effects → **Boss tells** scales the rings and the flash. Is the servo the right tell, does each phase feel harder, is the grab fair? **Checked by script:** the check \"phase boss\", dev/scenarios/boss-hal.js (the sheet: dev/refs/boss/2026-10-28_hal_phases_grab.png; the frame at the phone's size the same as a plain brute's, 3.88 against 3.91 ms), dev/boss-coop.mjs. **The grab:** he holds you up by the throat at arm's length, your feet off the ground, your hands on his forearm; the camera pulls back to show you both (the sheet: dev/refs/boss/2026-10-28_hal_grab_sheet.png). Does it read, is breaking out fair?","items":[],"go":""},{"title":"V swaps you into the other hero","date":"2026-10-28","how":"Localhost, the campaign alone with the partner beside you (Settings → Partner): press **V** (pad: View) and you are the other hero where it stood, the partner taking over the one you were, at once. Each keeps its own health, streak and Clyde his gun; the camera keeps its angle and glides over. Your Weight is one pool now: the partner's parries feed it at half, what either spends is gone for both. Does the swap feel instant enough, should it have its own sound or flash, and does the half rate make swapping worth it? **Checked by script:** dev/partner-swap.mjs (heroes, places, health, streaks swapped and back; the camera's yaw kept; the pool both ways).","items":[],"go":""},{"title":"The campaign starts you with the basics","date":"2026-10-28","how":"Localhost, a new campaign: you start with walk, sprint, the dash, the jump, the basic string, the parry and the Wall, the level-1 charge and a tier-1 Counter; the Q wheel's heal and revive come at the club's reunion. Everything else waits for the story, in STORY.md's order: C, X, the held jump, the wheel, the follow-up, charge levels 2 and 3, the blink and the bigger Counters do nothing until then (no message), and however much Weight you hold, E gathers the tier-1 Counter. The Flame Dance comes at the club's police wave once that beat is built. The arcade, the Playground and exploring keep everything; production keeps everything until HQ promotes it. Does the club feel too bare with only these, or right for the opening? **Checked by script:** the check \"unlock table\".","items":[],"go":""},{"title":"Each place its own sound","date":"2026-10-26","how":"Walk the story's places and listen under the fight. The club has a crowd now: a murmur, feet and a muffled bass thump on the beat, a cheer now and then on a bar, and no music of ours (the song is yours). At the turn it thins under the screams; after 00:17 near silence, drips and a hum in the dark. Pod Row: a low hum, wind through the pod stacks, rain on the dome far above, the port's horn about once a minute. Home and the garage: room tone, the bench's electronics, the blinds' tick. The chapel square and the Long Streets keep the storm; the arcade and the Playground are unchanged. Settings → Sound → **Ambience** (0 to 150%) scales all of it. Too busy, too thin, wrong? **Checked by the lab** (LUFS, the loudest 400 ms; the storm at -29.2): the club dancing about -21 (its cheers to -16), at the turn -25.8, after 00:17 -27.4; Pod Row -31.7; a room -34.9. In the game (dev/scenarios/ambience-walk.js) every place got its bed, crossfaded, and the club's 00:17 played through: -31 dB dancing and at the turn, -38 to -40 in the dark.","items":[],"go":""},{"title":"Clyde's slide: Sojourn's Power Slide beside the Apex one","date":"2026-10-25","how":"Your note (FB-258): \"I love Sojourns boosted slide ... I really want it badly in my actual gameplay for Clyde too\". On localhost: pause → **Try options → Clyde → His slide**: **Apex** (today's, approved, the default) or **Sojourn's Power Slide**: C from any speed, even standing, slides 13 m in a second the way you push; jump at any moment in it and the leap goes long (about 11 m); two charges (shown under his shells), each back after 7 s; with none left, C is the Apex slide. He shoots all the way and knocks up who he slides into. **Checked by script:** each number above through the real input (dev/refs/combat-gods/ours/2026-10-25_power_slide.jpg). **Not checked:** by hand; your iPhone; co-op.","items":["**Which one?** Play a fight with each: keep Apex, take Sojourn's, or both on different presses?"],"go":""},{"title":"Clyde's finale: the spin and the slam","date":"2026-10-25","how":"The kill that ends a run (RUN 8 under his shells): the gun twirls three times flat round his finger at his side, then he slams it onto his right shoulder (a crack of light, a jolt) and holds it there, chin up, before bringing it down. Any press cuts it. **Checked by script:** through the real kill (dev/refs/combat-gods/ours/2026-10-25_finale_spin_slam.jpg), a press cuts it at once, the slam's sound heavier than the gun set on his shoulder at rest and well under a shot. **Not checked:** by eye or ear in play; your iPhone; co-op.","items":["**Earned?** Does it read as the end of a sick run, or as a flourish like the others?"],"go":""},{"title":"Clyde's Gigaflare","date":"2026-10-25","how":"Your idea (2026-10-03): \"a bunch of canons build around both of his arms\". Live on the site too. As Clyde with Weight for the Star (22+), hold E: it's the Sun Gun as before; keep holding past level 5 (about 4 s) and it turns into the **Gigaflare**: the gun goes, barrels assemble round both his forearms, light pouring in. Let go: three beams from each arm pour out where your crosshair is; sweep the mouse (or the stick) to rake them across the field for 2 seconds, then one dark frame and a gold wave rolls out where the crosshair lands. Press attack to end it early with the wave where you're aiming. His lights stay on. **Checked by script:** through the real input at five enemies, the sheet from the play camera, the side and 0.7 m on his forearm (dev/refs/combat-gods/ours/2026-10-25_gigaflare_sheet.jpg), all five hit, no measurable frame cost, the sounds 1.5 LU over the Sun Gun's. **Not checked:** by eye or ear in play; your iPhone; co-op.","items":["**The wait:** 4 seconds held to reach it: right, too long for the risk?","**The arms:** do the barrels read as his arms becoming the guns?","**The sweep:** yours to aim, or does it feel like it's aiming itself?","**The end:** the white frame and the gold wave: big enough for his biggest Counter?"],"go":""},{"title":"Clyde's loaded shot: a slug, a breach, a cannon","date":"2026-10-25","how":"Your words: \"loading up many shells into one shot ... doesn't quite convey how cool that is and how much more stronger that makes your shot\" (FB-352). Live on the site too. Hold attack to load shells, let go: 1 or 2 is the shot as before; **3** fires a **slug**, one fat white round straight down the line through three bodies and their guards, each thrown; **5** a **breach**, the slug bursting where it stops (a wall, a body, the floor), blowing the cover and whoever's round it off; **8** the **cannon**, a 60° cone of everything that throws him back off his feet. Each has its own sound and kick, bigger each rung. **Checked by script:** each at a line of guarding ronin, beside today's (dev/refs/combat-gods/ours/2026-10-25_loaded_shot_today_vs_new.jpg): the damage 496/660/515 → 742/1036/952, he is kicked back 0.8/1.5/3.3 m, fewer effects than today's loaded shot (the cannon 1057 against 2501), the sounds within 1.5 LU of today's shot and longer. **Not checked:** by eye or ear in play; on your iPhone; co-op over a link.","items":["**Worth the load?** Does three shells feel like a different weapon from one, and eight like a cannon?","**The kick:** the slug's step, the breach's skid, the cannon throwing him: right, too much?","**The sounds:** the slug's crack, the breach's rip, the cannon's held boom: each its own?"],"go":""},{"title":"Clyde's blasts: the films' cloud, not a puff","date":"2026-10-25","how":"Your words (2026-10-07): \"now it just looks like he's farting\". Live on the site too: the puffs of smoke that trailed out behind his hips are gone. Every blast is now the films' gun answer (Combat Gods, the Palm Cloud, R 4:46): the bang and his body's kick come on the press and the light a frame after (the films' order); one small white star and a hot core collapsing into the muzzle; a flat white cloud thrown out along the blast as hard torn shapes with a skirt of the ground's dust under it, collapsing and shredding to tatters in under a second, white dots drifting off it; fired down, it spreads flat on the floor round him with the ground's ring rolling out. His body takes the kick: thrown off the blast's line, the head snapped back, the hips knocked down (a loaded one longer). A loaded blast in a serious fight (a boss, a streak of 5) drops one dark frame instead of the warm flash. Settings → Effects → **Blast cloud** (100%; none: the flash and the streaks only). **Checked by script:** every kind (behind running, in front standing, under in the air, loaded behind) at six moments from the play camera, the side and in clay, beside today's (dev/refs/combat-gods/ours/2026-10-25_blast_today_vs_new.jpg; the cloud alone beside the film's frames: _blast_palm_cloud_vs_film.jpg); the light 17 ms after the bang, 50 ms loaded; the sound itself unchanged (−10.9 LUFS); the effects alive at once fewer than today's (203 to 234 against 244 to 277 a blast; loaded 677 against 664). **Not checked:** by eye in play; on your iPhone; co-op over a link (the cloud travels as the other effects do). blast still felt from behind him, or does it need more?","items":["**Running blasts** (Shift moving, the most common): the cloud mostly hides from your own camera (it would fill the screen); is the","**Standing and fired down:** the white cloud and the floor's ring: a shotgun's weight, or still a puff?","**The kick in his body:** enough, too much?"],"go":""}],"commits":[{"date":"2026-10-29","s":"HQ's gate: the chapters' places in the night look passed (abec0f3a); the Heart as a black hole next"},{"date":"2026-10-29","s":"The chapters to come's places in the night look: the outer works, the old honeymoon strip, the spaceport's departure hall and the quarantine line, each its own builder from the storyboard's words, and the Heart near"},{"date":"2026-10-29","s":"BOARD: CS-029 to TO TEST (the night look and its edge lines, HQ passed 14a33a37, FB-1105)"},{"date":"2026-10-29","s":"HQ's gate: Day 2's 18:00 and its peaks passed"},{"date":"2026-10-29","s":"Day 2, 18:00 the Lower Ring (the hook onto the bridge, 18:16 the street stopping, 18:17, Hal, his fist through Clyde's console, his fall, the module), and the playthrough's seams: no save over a place clean() refuses, restores that rebuild their scene, the chapter cards, one teaching voice, the co-op exit, the stand-in culled off-screen"},{"date":"2026-10-29","s":"Dead code out: Player.updateMend and mendTarget (the old hold-to-mend, replaced by the abilities' HEAL) and Threats.crescent, neither called anywhere"},{"date":"2026-10-29","s":"Night One retired, dev/checks.js: the modes check no longer plays Night One"},{"date":"2026-10-29","s":"safe-commit holds the check slot until its push is done: a green check is no longer refused because the landing before it committed while it ran"},{"date":"2026-10-29","s":"HQ: the night look's edge lines passed, CS-029 to TO TEST; the offline start decided (network-first)"},{"date":"2026-10-29","s":"The night look's edge lines: near-black surfaces with a thin line in the place's own light on every exposed edge, so the ground reads at Town visibility 2"},{"date":"2026-10-29","s":"HQ: the fonts download and the simulator panel on the user's list (docs/FINISH.md, Blocked on the user)"},{"date":"2026-10-29","s":"README's controls written from the game's own bindings (dev/tools/readme-controls.mjs); the ledger's doubled FB numbers noted at its top"},{"date":"2026-10-29","s":"HQ: co-op synergy picked"},{"date":"2026-10-29","s":"HQ: the far body passed (CS-227 step 6); the night's red main and the door's loophole recorded"},{"date":"2026-10-29","s":"The lesson of the night: seven lanes on one Mac, the queue, the docs merge, the frozen paths, the waits for values"},{"date":"2026-10-29","s":"safe-commit commits exactly what its check saw: the plain paths are frozen after the check, and a later round reuses those blobs instead of re-reading the disk"},{"date":"2026-10-29","s":"main green again: the three \"ground holds\" lines that rode into js/town.js with the night look (1df87b5a) taken back out until their checks land with them"},{"date":"2026-10-29","s":"Hal's fight's music in the game: js/fightmusic.js plays the fight score in that fight on the story's cues (dread, turn, letgo), his phases from Boss.shift each a floor and a layer up, the console's cut"},{"date":"2026-10-29","s":"partner-swap.mjs waits for values, not fixed times: its pool step failed on main under load and blocked every landing"},{"date":"2026-10-29","s":"HQ: the first-entry fix not shipped (measured, it moved the hitch); release hygiene decided item by item"},{"date":"2026-10-29","s":"The compile at a place's entry, tried in gfx.js and measured: it moves the cost, so it is not landed; the first entry split by part instead (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"HQ's gate: the cast's weapons as Tombaugh's tools and its far tier passed (8e86e38e); drones and Noor's fight next"},{"date":"2026-10-29","s":"The cast's weapons (each kind its own tool, only the mesh) and the far tier (crowds past 25 m as instanced silhouettes)"},{"date":"2026-10-29","s":"HQ's gates: the night look passed on localhost with one change (Town visibility scales lit edges); the playthrough's phone follow-ups routed"},{"date":"2026-10-29","s":"The night look, one layer every place shares, on localhost (CS-029): the town lit only by what is in it, wet floors that mirror it"},{"date":"2026-10-29","s":"The first-entry hitch, by part: shaders the launch burn misses (~80 ms at the first place), the audio's start (the harness's), each place's own build (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"Pod Row's frame on the phone, by part: the solo stand-in's body is most of it; a proposed skip when it can't be seen, measured (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"HQ: the first-hour playthrough's seams routed (a save-wiping exit in Day 2 first), and arcade for six's steps passed"},{"date":"2026-10-29","s":"The first hour played end to end by script, solo and in co-op: 16 seams with their owners (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"Hal's fight, sketched standalone: the fight score stepped up phase by phase, the 18:16 dread, the 18:17 turn, the console, the letgo"},{"date":"2026-10-29","s":"The townsfolk: Tombaugh's ordinary people from a seed, each its own build and one shape"},{"date":"2026-10-29","s":"HQ's gate: the club's music passed on structure (065ea27d), the user's ears in TO TEST; Hal's fight music next"},{"date":"2026-10-29","s":"The club's music: devil 1 as the song the club dances to, on the sabbath's engine, played on the club scene's own events"},{"date":"2026-10-29","s":"safe-commit's check queue is first come, first served, and waits up to six hours instead of giving up after one"},{"date":"2026-10-29","s":"safe-commit merges a docs-only clash instead of throwing the landing away; its git calls take 64 MB of output (the ledger nears Node's 1 MB default)"},{"date":"2026-10-29","s":"Day 2, 12:17: the slide's stage turned along the run, lit from below; the solo partner slides beside you"},{"date":"2026-10-29","s":"BOARD: CS-138, the lore pass, to TO TEST (1137b89a, HQ's gate FB-1094)"},{"date":"2026-10-29","s":"The lore pass's renames: The Duelist, BLADE, THUNDERCLAP, THE SANDBOX, and the Japanese serif gone"},{"date":"2026-10-29","s":"HQ's gate: the cast's seven kinds passed (9f9db922); their weapons next as Tombaugh's tools at the same reach"},{"date":"2026-10-29","s":"The cast's seven kinds: Tombaugh's working people in place of the old enemy figures, each told apart by one shape"}]};
+const NEWS = {"id":"cewo41","build":{"hash":"26649f50","date":"2026-10-29","n":995},"sections":[{"title":"The arcade for three, up to six","date":"2026-10-29","how":"Localhost. On the host: Settings → Arcade and co-op → **Arcade for six** on. Everyone types the same room name in Co-op (F2) and presses Connect: the first hosts, the second is the partner, the next ones take seats 3 to 6; the panel lists who's in. Start an arcade run. Is it one fight with all of you: everyone sees everyone where they are, the enemies go for all of you (no more than three on one), parries, cuts, shots and revives count for anyone, and the run ends only when you're all down? Press **V** with three or more: you become the other hero where you stand (each keeps its own health, streak and gun). Past two players the waves are bigger and a short lull comes when you're all bleeding: does it feel like chaos you can read? **Checked by script:** dev/arcade6-coop.mjs (24 steps over real links: each sees the others, effects relayed and culled past 30 m, blows and shots at the third real on its machine, cuts, revives, V in place, the waves past two, the director's lull, leaving cleanly), dev/arcade6-room.mjs (three games seated by the room's name over PeerJS's own server on this machine), dev/farbody-check.mjs (far heroes one draw call per material, the same picture); bandwidth dev/arcade-bw.mjs. **Not yet:** the phone's frame with six, more than three players by hand. Panels: dev/refs/coop/2026-10-29_arcade6_room_*.png; the far body's swap: dev/refs/coop/2026-10-29_farbody_swap_sheet.png.","items":[],"go":""},{"title":"The night look: every place lit only by what is in it","date":"2026-10-29","how":"Localhost, any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools carry everything, the floors wet and mirroring them, the fog black. With your Town visibility at 2 the ground went black under you, so the world now draws like the figures: near-black surfaces with a thin line in the place's own light along every ledge, step, wall top and pod, its seams left dark. Run the Long Streets, wall-run, jump Pod Row's pods, climb the yard's stacks: can you always see where you can go, and is it the game's look? Settings → **Night look**, **Wet ground**, **Edge lines** (each 0 is off; Town visibility makes the lines clearer). **Checked by script:** every place from the play camera, a story camera and the phone (dev/scenarios/places-look.js), the three moves with real input (dev/scenarios/edge-moves.js); the sheets dev/refs/eye/2026-10-29_cs029_night_edges.png and _edges.png; the frame's cost inside the noise (+0 to 0.06 ms). **Not by anyone:** an iPhone's frame; how it plays in motion. **The chapters to come, in the look (2026-10-29):** Story → Explore Tombaugh → The Outer Works, The Old Honeymoon Strip, Tombaugh Spaceport, The Quarantine Line, each built from the storyboard's words. The works: dark shielding, the braces every two metres as lit lines, the Heart's light through the gaps, her first bad cut on the west wall, the Heart's halo over the east wall. The strip: the hotels dead, three lamps left, the pools' lamps still burning under the ice, LOVE TOWN's tubes dead. The port: one tube in three, a kiosk over the seats where Rafe waits, the board all SUSPENDED, the gates shut red, the grounded ships under their floods through the west glass. The line: the checkpoints' floods and strobes, the barriers, REMAIN INDOORS, the hub at the end of the street. The Heart over all four: a ring of light with its radiator halo, never the black hole. Do they feel like the story's places? **Checked by script:** the play, story and Heart cameras and the phone (dev/scenarios/chapter-places.js, `--arg old=1` for the layouts before), the sheet dev/refs/eye/2026-10-29_cs029_chapters.jpg, the campaign's routes, the frame's cost as before (0.2 ms). **Not by anyone:** an iPhone; play.","items":[],"go":""},{"title":"The club's music: devil 1 as the club's song","date":"2026-10-28","how":"Localhost, the story's club (Story → the club, or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`). The club now dances to devil 1 (your title theme, earmarked for the club, FB-794), rebuilt on Devilman Crybaby's own club cue, the sabbath: a galloping kick, the low E squeezed by its semitones, a big stab every four bars rubbing minor against major, devil 1's hook on top. **The dance:** loud, dark, the hook and then the roaring lead on top. **Something is wrong:** the same groove carries on from the same bar but goes off: the hook doubled out of tune, the bass sagging flat, the kick dropping out, dead drop-outs where the screams land, a drone coming up the longer it goes. **00:17:** the music stops dead when the body hits the counter; when the lights go out the horror starts on that frame: the same chorus (devil 1's hook, every note) slowed into the dark, a music box over it, a doom chord with the semitone grinding under it, the celli swelling into each return, and it plays on under the club's fights. Settings → Sound → **The club's music** turns it off (the crowd and its beat alone, as before). Is it the club's song, is the turn wrong enough, is the horror the same chorus? The balance is yours: `/dev/music/mixer.html?take=club-dance` (or club-wrong, club-horror). **Checked by script:** the parts' loudness, who owns each band and the silences (dev/music/look.py), the chain in the browser pane (dance, the turn, the stop on the body, the horror on the lights, the music's clock in Club.songAt), the club's co-op script (dev/prologue-coop.mjs). **Not by anyone:** how it sounds (nobody here can hear). The crowd's own beat follows the music's clock and leaves the kick to it (8d5f93e3).","items":[],"go":""},{"title":"The lore pass: the words on screen","date":"2026-10-28","how":"Five words changed, nothing else (docs/LORE_PASS.md, HQ's calls FB-1086): the duelist boss is **The Duelist** everywhere (the Playground's summon list, the night's boss bar and victory line); Vee's weapon panel on the HUD says **BLADE**, not KATANA; Counter 3 pops **THUNDERCLAP** over her head (no \"and flash\"); Playground station 10 is **THE SANDBOX**; the Japanese serif the page still downloaded is gone. Do they read as Tombaugh's, and does anything else on screen still sound samurai? **Checked by script:** no shown Kagerō, KATANA, THUNDERCLAP AND FLASH, THE DOJO or Shippori left in js/ or index.html; node --check; dev/check.mjs.","items":[],"go":""},{"title":"Hal, the first phase boss","date":"2026-10-28","how":"Localhost, the Sandbox (Playground 9): `Enemies.spawn('brute', Player.x, Player.z + 4, { spawn: 'none', boss: true, bossId: 'hal' })` in the console (the story puts him at Day 2's 18:17 street when that is built). He fights with his fists, no club, bigger than a brute, in a security jacket; a small light on his right wrist (the servo Vee fitted) flares with each tell, amber low, white high. Four phases at 100, 75, 50 and 25% of his health, each faster: before every blow a servo winds up (low for the slam, high for the grab); from the second phase he charges from far (a wall stops him hard, stunned); from the third he grabs: parry it on the glint, or once caught, press attack, dash or jump to break out. A phase change groans, vents and clanks. Settings → Effects → **Boss tells** scales the rings and the flash. Is the servo the right tell, does each phase feel harder, is the grab fair? **Checked by script:** the check \"phase boss\", dev/scenarios/boss-hal.js (the sheet: dev/refs/boss/2026-10-28_hal_phases_grab.png; the frame at the phone's size the same as a plain brute's, 3.88 against 3.91 ms), dev/boss-coop.mjs. **The grab:** he holds you up by the throat at arm's length, your feet off the ground, your hands on his forearm; the camera pulls back to show you both (the sheet: dev/refs/boss/2026-10-28_hal_grab_sheet.png). Does it read, is breaking out fair?","items":[],"go":""},{"title":"V swaps you into the other hero","date":"2026-10-28","how":"Localhost, the campaign alone with the partner beside you (Settings → Partner): press **V** (pad: View) and you are the other hero where it stood, the partner taking over the one you were, at once. Each keeps its own health, streak and Clyde his gun; the camera keeps its angle and glides over. Your Weight is one pool now: the partner's parries feed it at half, what either spends is gone for both. Does the swap feel instant enough, should it have its own sound or flash, and does the half rate make swapping worth it? **Checked by script:** dev/partner-swap.mjs (heroes, places, health, streaks swapped and back; the camera's yaw kept; the pool both ways).","items":[],"go":""},{"title":"The campaign starts you with the basics","date":"2026-10-28","how":"Localhost, a new campaign: you start with walk, sprint, the dash, the jump, the basic string, the parry and the Wall, the level-1 charge and a tier-1 Counter; the Q wheel's heal and revive come at the club's reunion. Everything else waits for the story, in STORY.md's order: C, X, the held jump, the wheel, the follow-up, charge levels 2 and 3, the blink and the bigger Counters do nothing until then (no message), and however much Weight you hold, E gathers the tier-1 Counter. The Flame Dance comes at the club's police wave once that beat is built. The arcade, the Playground and exploring keep everything; production keeps everything until HQ promotes it. Does the club feel too bare with only these, or right for the opening? **Checked by script:** the check \"unlock table\".","items":[],"go":""},{"title":"Each place its own sound","date":"2026-10-26","how":"Walk the story's places and listen under the fight. The club has a crowd now: a murmur, feet and a muffled bass thump on the beat, a cheer now and then on a bar, and no music of ours (the song is yours). At the turn it thins under the screams; after 00:17 near silence, drips and a hum in the dark. Pod Row: a low hum, wind through the pod stacks, rain on the dome far above, the port's horn about once a minute. Home and the garage: room tone, the bench's electronics, the blinds' tick. The chapel square and the Long Streets keep the storm; the arcade and the Playground are unchanged. Settings → Sound → **Ambience** (0 to 150%) scales all of it. Too busy, too thin, wrong? **Checked by the lab** (LUFS, the loudest 400 ms; the storm at -29.2): the club dancing about -21 (its cheers to -16), at the turn -25.8, after 00:17 -27.4; Pod Row -31.7; a room -34.9. In the game (dev/scenarios/ambience-walk.js) every place got its bed, crossfaded, and the club's 00:17 played through: -31 dB dancing and at the turn, -38 to -40 in the dark.","items":[],"go":""},{"title":"Clyde's slide: Sojourn's Power Slide beside the Apex one","date":"2026-10-25","how":"Your note (FB-258): \"I love Sojourns boosted slide ... I really want it badly in my actual gameplay for Clyde too\". On localhost: pause → **Try options → Clyde → His slide**: **Apex** (today's, approved, the default) or **Sojourn's Power Slide**: C from any speed, even standing, slides 13 m in a second the way you push; jump at any moment in it and the leap goes long (about 11 m); two charges (shown under his shells), each back after 7 s; with none left, C is the Apex slide. He shoots all the way and knocks up who he slides into. **Checked by script:** each number above through the real input (dev/refs/combat-gods/ours/2026-10-25_power_slide.jpg). **Not checked:** by hand; your iPhone; co-op.","items":["**Which one?** Play a fight with each: keep Apex, take Sojourn's, or both on different presses?"],"go":""},{"title":"Clyde's finale: the spin and the slam","date":"2026-10-25","how":"The kill that ends a run (RUN 8 under his shells): the gun twirls three times flat round his finger at his side, then he slams it onto his right shoulder (a crack of light, a jolt) and holds it there, chin up, before bringing it down. Any press cuts it. **Checked by script:** through the real kill (dev/refs/combat-gods/ours/2026-10-25_finale_spin_slam.jpg), a press cuts it at once, the slam's sound heavier than the gun set on his shoulder at rest and well under a shot. **Not checked:** by eye or ear in play; your iPhone; co-op.","items":["**Earned?** Does it read as the end of a sick run, or as a flourish like the others?"],"go":""},{"title":"Clyde's Gigaflare","date":"2026-10-25","how":"Your idea (2026-10-03): \"a bunch of canons build around both of his arms\". Live on the site too. As Clyde with Weight for the Star (22+), hold E: it's the Sun Gun as before; keep holding past level 5 (about 4 s) and it turns into the **Gigaflare**: the gun goes, barrels assemble round both his forearms, light pouring in. Let go: three beams from each arm pour out where your crosshair is; sweep the mouse (or the stick) to rake them across the field for 2 seconds, then one dark frame and a gold wave rolls out where the crosshair lands. Press attack to end it early with the wave where you're aiming. His lights stay on. **Checked by script:** through the real input at five enemies, the sheet from the play camera, the side and 0.7 m on his forearm (dev/refs/combat-gods/ours/2026-10-25_gigaflare_sheet.jpg), all five hit, no measurable frame cost, the sounds 1.5 LU over the Sun Gun's. **Not checked:** by eye or ear in play; your iPhone; co-op.","items":["**The wait:** 4 seconds held to reach it: right, too long for the risk?","**The arms:** do the barrels read as his arms becoming the guns?","**The sweep:** yours to aim, or does it feel like it's aiming itself?","**The end:** the white frame and the gold wave: big enough for his biggest Counter?"],"go":""},{"title":"Clyde's loaded shot: a slug, a breach, a cannon","date":"2026-10-25","how":"Your words: \"loading up many shells into one shot ... doesn't quite convey how cool that is and how much more stronger that makes your shot\" (FB-352). Live on the site too. Hold attack to load shells, let go: 1 or 2 is the shot as before; **3** fires a **slug**, one fat white round straight down the line through three bodies and their guards, each thrown; **5** a **breach**, the slug bursting where it stops (a wall, a body, the floor), blowing the cover and whoever's round it off; **8** the **cannon**, a 60° cone of everything that throws him back off his feet. Each has its own sound and kick, bigger each rung. **Checked by script:** each at a line of guarding ronin, beside today's (dev/refs/combat-gods/ours/2026-10-25_loaded_shot_today_vs_new.jpg): the damage 496/660/515 → 742/1036/952, he is kicked back 0.8/1.5/3.3 m, fewer effects than today's loaded shot (the cannon 1057 against 2501), the sounds within 1.5 LU of today's shot and longer. **Not checked:** by eye or ear in play; on your iPhone; co-op over a link.","items":["**Worth the load?** Does three shells feel like a different weapon from one, and eight like a cannon?","**The kick:** the slug's step, the breach's skid, the cannon throwing him: right, too much?","**The sounds:** the slug's crack, the breach's rip, the cannon's held boom: each its own?"],"go":""}],"commits":[{"date":"2026-10-29","s":"HQ: the Heart brief owned and corrected (it broke the canon); the true Heart plus a projected emblem"},{"date":"2026-10-29","s":"HQ's gate: the chapters' places in the night look passed (abec0f3a); the Heart as a black hole next"},{"date":"2026-10-29","s":"The chapters to come's places in the night look: the outer works, the old honeymoon strip, the spaceport's departure hall and the quarantine line, each its own builder from the storyboard's words, and the Heart near"},{"date":"2026-10-29","s":"BOARD: CS-029 to TO TEST (the night look and its edge lines, HQ passed 14a33a37, FB-1105)"},{"date":"2026-10-29","s":"HQ's gate: Day 2's 18:00 and its peaks passed"},{"date":"2026-10-29","s":"Day 2, 18:00 the Lower Ring (the hook onto the bridge, 18:16 the street stopping, 18:17, Hal, his fist through Clyde's console, his fall, the module), and the playthrough's seams: no save over a place clean() refuses, restores that rebuild their scene, the chapter cards, one teaching voice, the co-op exit, the stand-in culled off-screen"},{"date":"2026-10-29","s":"Dead code out: Player.updateMend and mendTarget (the old hold-to-mend, replaced by the abilities' HEAL) and Threats.crescent, neither called anywhere"},{"date":"2026-10-29","s":"Night One retired, dev/checks.js: the modes check no longer plays Night One"},{"date":"2026-10-29","s":"safe-commit holds the check slot until its push is done: a green check is no longer refused because the landing before it committed while it ran"},{"date":"2026-10-29","s":"HQ: the night look's edge lines passed, CS-029 to TO TEST; the offline start decided (network-first)"},{"date":"2026-10-29","s":"The night look's edge lines: near-black surfaces with a thin line in the place's own light on every exposed edge, so the ground reads at Town visibility 2"},{"date":"2026-10-29","s":"HQ: the fonts download and the simulator panel on the user's list (docs/FINISH.md, Blocked on the user)"},{"date":"2026-10-29","s":"README's controls written from the game's own bindings (dev/tools/readme-controls.mjs); the ledger's doubled FB numbers noted at its top"},{"date":"2026-10-29","s":"HQ: co-op synergy picked"},{"date":"2026-10-29","s":"HQ: the far body passed (CS-227 step 6); the night's red main and the door's loophole recorded"},{"date":"2026-10-29","s":"The lesson of the night: seven lanes on one Mac, the queue, the docs merge, the frozen paths, the waits for values"},{"date":"2026-10-29","s":"safe-commit commits exactly what its check saw: the plain paths are frozen after the check, and a later round reuses those blobs instead of re-reading the disk"},{"date":"2026-10-29","s":"main green again: the three \"ground holds\" lines that rode into js/town.js with the night look (1df87b5a) taken back out until their checks land with them"},{"date":"2026-10-29","s":"Hal's fight's music in the game: js/fightmusic.js plays the fight score in that fight on the story's cues (dread, turn, letgo), his phases from Boss.shift each a floor and a layer up, the console's cut"},{"date":"2026-10-29","s":"partner-swap.mjs waits for values, not fixed times: its pool step failed on main under load and blocked every landing"},{"date":"2026-10-29","s":"HQ: the first-entry fix not shipped (measured, it moved the hitch); release hygiene decided item by item"},{"date":"2026-10-29","s":"The compile at a place's entry, tried in gfx.js and measured: it moves the cost, so it is not landed; the first entry split by part instead (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"HQ's gate: the cast's weapons as Tombaugh's tools and its far tier passed (8e86e38e); drones and Noor's fight next"},{"date":"2026-10-29","s":"The cast's weapons (each kind its own tool, only the mesh) and the far tier (crowds past 25 m as instanced silhouettes)"},{"date":"2026-10-29","s":"HQ's gates: the night look passed on localhost with one change (Town visibility scales lit edges); the playthrough's phone follow-ups routed"},{"date":"2026-10-29","s":"The night look, one layer every place shares, on localhost (CS-029): the town lit only by what is in it, wet floors that mirror it"},{"date":"2026-10-29","s":"The first-entry hitch, by part: shaders the launch burn misses (~80 ms at the first place), the audio's start (the harness's), each place's own build (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"Pod Row's frame on the phone, by part: the solo stand-in's body is most of it; a proposed skip when it can't be seen, measured (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"HQ: the first-hour playthrough's seams routed (a save-wiping exit in Day 2 first), and arcade for six's steps passed"},{"date":"2026-10-29","s":"The first hour played end to end by script, solo and in co-op: 16 seams with their owners (docs/PLAYTHROUGH_2026-10-29.md)"},{"date":"2026-10-29","s":"Hal's fight, sketched standalone: the fight score stepped up phase by phase, the 18:16 dread, the 18:17 turn, the console, the letgo"},{"date":"2026-10-29","s":"The townsfolk: Tombaugh's ordinary people from a seed, each its own build and one shape"},{"date":"2026-10-29","s":"HQ's gate: the club's music passed on structure (065ea27d), the user's ears in TO TEST; Hal's fight music next"},{"date":"2026-10-29","s":"The club's music: devil 1 as the song the club dances to, on the sabbath's engine, played on the club scene's own events"},{"date":"2026-10-29","s":"safe-commit's check queue is first come, first served, and waits up to six hours instead of giving up after one"},{"date":"2026-10-29","s":"safe-commit merges a docs-only clash instead of throwing the landing away; its git calls take 64 MB of output (the ledger nears Node's 1 MB default)"},{"date":"2026-10-29","s":"Day 2, 12:17: the slide's stage turned along the run, lit from below; the solo partner slides beside you"},{"date":"2026-10-29","s":"BOARD: CS-138, the lore pass, to TO TEST (1137b89a, HQ's gate FB-1094)"},{"date":"2026-10-29","s":"The lore pass's renames: The Duelist, BLADE, THUNDERCLAP, THE SANDBOX, and the Japanese serif gone"},{"date":"2026-10-29","s":"HQ's gate: the cast's seven kinds passed (9f9db922); their weapons next as Tombaugh's tools at the same reach"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────
@@ -35228,19 +35266,34 @@ if (/[?&]bot=1/.test(location.search)) { const go = () => (typeof Game !== 'unde
 // whose own game is unchanged (its Partner is the host). The host sends its world to every seat and relays each player's body to the
 // others, tagged with the seat it came from; a guest draws the other seats as more partners. Nothing here runs until a seat opens, so
 // the two-player game is the same, message for message. Localhost first (DEV_HOST), behind Settings → Arcade for six ('arcade6').
-// Not yet (the pitch's steps 2 to 6): effects and sounds from the other seats, their hits and parries, revives, V in place, the waves.
+// Step 2 (2026-10-29): every seat's effects and sounds, relayed by the host and played by the body that made them (Net.replay's from), and
+// poses on the wire as 16-bit binary (net.js's Wire). Step 2b: the state's keys once per link (Wire.pack), a seat's effects only to those
+// within 30 m of it. Step 3 (2026-10-29): the host's enemies go for the nearest of every body; a blow at
+// a seat travels over its link and its answer (parried, blocked, hit) comes back as a partner's does; a seat's cuts, blocks and parries
+// reach the host's enemies; a downed player is revived by any seat standing beside them; the run ends only when everyone is down.
+// Shots, beams and ground waves aimed at a seat are real on its machine, ghosts elsewhere; its own shots travel as its partner's do.
+// Step 4: V in place with three or more. Step 5: the waves past two players and the director (below). Not yet: step 6, the far body.
 const Seats = {
   MAX: 6, links: [], figs: new Map(), lastS: new Map(), force: false, routing: null,
   get on() { return DEV_HOST && (this.force || !!Settings.get('arcade6')); },
   get n() { return this.links.length; },
   // what the host says to its partner that every seat hears too: its own body, the world, the enemies, the run
+  // shots, beams and ground waves (2026-10-29): real only on the machine they're aimed at, ghosts on the others (net.js's rule for two)
+  REAL: new Set(['pr', 'bm', 'gw']),
+  aimed(o) { // which seat a host's shot is aimed at: 1 the partner, 2+ a seat, 0 the host itself
+    const e = o.own ? Enemies.list.find((q) => q.netId === o.own) : null, t = e && e.tgt, a = Threats.aiming;
+    return t === Partner || a === Partner ? 1 : t && t.seat > 1 ? t.seat : a && a.seat > 1 ? a.seat : 0;
+  },
+  pid(seat, id) { return typeof id === 'string' && id[0] === 'g' ? 's' + seat + ':' + id : id; }, // (every guest numbers its own shots g1, g2...: the host tells them apart by seat)
+  // a seat's messages the host handles as its partner's: hits on enemies, healing them, points, impacts, the town and walls breaking, in step, together
+  FROM_SEAT: new Set(['hit', 'eheal', 'hurt', 'pts', 'imp', 'embImpact', 'dst', 'dsl', 'crt', 'brk', 'shapeHit', 'townHit', 'townBreak', 'par', 'ctr']),
   BCAST: new Set(['s', 'e', 'fx', 'hero', 'gform', 'mode', 'wave', 'clr', 'pts', 'die', 'pr', 'pk', 'bm', 'gw', 'lz', 'cz', 'ew', 'over', 'imp', 'brk', 'bossPhase', 'dst', 'dsl', 'crt', 'townHit', 'townBreak', 'townSnapshot', 'campaignEnter', 'campaignState', 'solo']),
   // ── the host: one more link (the manual codes' way; the room's way comes with the lobby) ──
   async host() {
     if (!this.on || !Net.host_) throw new Error('Host a partner first.');
     if (this.n + 2 > this.MAX) throw new Error('The room is full.');
     const pc = new RTCPeerConnection({ iceServers: Net.ICE }), seat = this.free();
-    const L = { seat, pc, open: false, name: '', hero: '' };
+    const L = { seat, pc, open: false, name: '', hero: '', heard: performance.now() };
     L.st = pc.createDataChannel('st', { ordered: false, maxRetransmits: 0 }); L.ev = pc.createDataChannel('ev'); L.fx = pc.createDataChannel('fx', { ordered: false, maxRetransmits: 0 });
     for (const c of [L.st, L.ev, L.fx]) { c.onopen = () => { if ([L.st, L.ev, L.fx].every((x) => x.readyState === 'open')) this.opened(L); }; c.onclose = () => this.drop(L); c.onmessage = (e) => this.fromSeat(L, e.data); }
     pc.onconnectionstatechange = () => { const s = pc.connectionState; if (s === 'failed' || s === 'closed') this.drop(L); };
@@ -35253,11 +35306,26 @@ const Seats = {
     const desc = await Net.decode(code); if (desc.type !== 'answer') throw new Error("That's a host code. Paste the reply here.");
     await L.pc.setRemoteDescription(desc); this.pending = null;
   },
+  // by the room (HQ, 2026-10-29: "Seats join the same way: everyone types the host's room name and presses Connect, and the host's peer seats
+  // each new connection in order"): a newcomer to the host's room while its partner is live becomes the next seat, its three channels
+  // PeerJS's as the partner's are (the manual codes stay, for no internet)
+  attachConn(conn) {
+    let L = this.links.find((l) => l.peer === conn.peer);
+    if (!L) {
+      const seat = this.free(); if (seat < 0) { conn.on('open', () => setTimeout(() => { try { conn.close(); } catch (e) { /* gone */ } }, 200)); return; } // (six already: the room is full)
+      L = { seat, peer: conn.peer, pc: null, open: false, name: '', hero: '', heard: performance.now() }; this.links.push(L);
+    }
+    const a = L[conn.label] = Net.adapt(conn), mine = () => L[conn.label] === a && this.links.includes(L);
+    conn.on('open', () => { if (mine() && [L.st, L.ev, L.fx].every((c) => c && c.readyState === 'open')) this.opened(L); });
+    conn.on('data', (d) => { if (mine()) this.fromSeat(L, d); });
+    conn.on('close', () => { if (mine()) this.drop(L); }); conn.on('error', () => { if (mine()) this.drop(L); });
+  },
+  watch() { const now = performance.now(); for (const L of [...this.links]) if (L.open && now - (L.heard || now) > Net.QUIET_T * 1000) this.drop(L); }, // (a seat gone silent: gone)
   free() { for (let s = 2; s < this.MAX; s++) if (!this.links.some((l) => l.seat === s)) return s; return -1; },
   sendL(L, ch, obj) {
     const c = L[ch]; if (!c || c.readyState !== 'open') return;
     if (ch !== 'ev' && c.bufferedAmount > (ch === 'fx' ? 64000 : 16000)) return;
-    try { c.send(JSON.stringify(obj)); } catch (e) { /* a full buffer drops a frame */ }
+    try { c.send(JSON.stringify(Wire.out(obj, c, L.ev))); } catch (e) { /* a full buffer drops a frame */ }
   },
   // Net.send, pointed at one seat for a moment (the hello and the world's state a new seat needs, said by net.js's own code)
   via(L, fn) {
@@ -35268,30 +35336,45 @@ const Seats = {
   opened(L) {
     if (L.open) return; L.open = true;
     this.via(L, () => { Net.send('ev', { t: 'hi', v: NET_PROTO, name: CoopUI.myName() }); Net.send('ev', { t: 'hero', h: Player.hero || 'vee' }); Net.sendMode(false); });
-    if (Partner.hero) this.sendL(L, 'ev', { t: 'hero', seat: 1, h: Partner.hero }); // who the others are
-    for (const o of this.links) if (o !== L && o.open && o.hero) this.sendL(L, 'ev', { t: 'hero', seat: o.seat, h: o.hero });
+    if (Partner.hero) this.sendL(L, 'ev', { t: 'hero', seat: 1, h: Partner.hero }); // who the others are, and their names
+    if (Partner.name) this.sendL(L, 'ev', { t: 'name', seat: 1, name: Partner.name });
+    for (const o of this.links) if (o !== L && o.open) { if (o.hero) this.sendL(L, 'ev', { t: 'hero', seat: o.seat, h: o.hero }); if (o.name) this.sendL(L, 'ev', { t: 'name', seat: o.seat, name: o.name }); }
     HUD.notes.push({ text: `SEAT ${L.seat + 1} JOINED`, t: 0, color: PINK }); CoopUI.refresh();
   },
   drop(L) {
     const i = this.links.indexOf(L); if (i < 0) return; this.links.splice(i, 1); if (this.pending === L) this.pending = null;
-    try { L.pc.close(); } catch (e) { /* gone */ }
+    try { if (L.pc) L.pc.close(); } catch (e) { /* gone */ } for (const c of [L.st, L.ev, L.fx]) if (c && c.conn) try { c.conn.close(); } catch (e) { /* gone */ }
     if (L.open) { HUD.notes.push({ text: `SEAT ${L.seat + 1} LEFT`, t: 0, color: PINK }); this.relay(L.seat, { t: 'seatGone' }); }
-    this.hide(L.seat);
+    this.hide(L.seat); const f = this.figs.get(L.seat); for (const e of Enemies.list) if (f && e.tgt === f) e.tgt = Player; // (whoever went for it looks again)
   },
   fromSeat(L, d) { // the host: a message from seat L's guest
-    let m; try { m = JSON.parse(d); } catch (e) { return; }
+    let m; try { m = Wire.in(JSON.parse(d)); } catch (e) { return; } L.heard = performance.now();
     switch (m.t) {
       case 's': if (m.q && m.q <= (this.lastS.get(L.seat) || 0)) break; this.lastS.set(L.seat, m.q || 0); this.fig(L.seat).onState(m); this.relay(L.seat, m); break;
       case 'hi': L.name = String(m.name || '').slice(0, 14); this.fig(L.seat).name = L.name; this.relay(L.seat, { t: 'name', name: L.name }); break;
       case 'hero': L.hero = m.h; this.setHero(L.seat, m.h); this.relay(L.seat, m); break;
+      case 'fx': Net.replay(m.q, this.fig(L.seat), Player); this.relay(L.seat, m); break; // (its effects and sounds here, by its body; then to the others)
       case 'ping': this.sendL(L, 'ev', { t: 'pong', s: m.s }); break;
+      // step 3: what the seat did to the host's world, as its partner's would be (net.js's own handlers), with its body for the partner's
+      case 'sr': Net.onStrikeResult(m); break; // (its answer to a blow: the pending table is the host's, keyed once for every link)
+      case 'blk': { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { Net.muted++; try { e.blocked(this.fig(L.seat)); } finally { Net.muted--; } } break; }
+      case 'defl': break; // (a host's message only)
+      case 'pr': Net.onProj({ ...m, id: this.pid(L.seat, m.id), real: 0 }); this.relay(L.seat, m); break; // (its own shot, sent flying: a ghost here and with the others)
+      case 'pk': Net.onProjDone({ ...m, id: this.pid(L.seat, m.id) }); this.relay(L.seat, m); break; // (a real one on its machine ended: the ghosts do the same)
+      default: if (this.FROM_SEAT.has(m.t)) Net.recv0(m);
     }
   },
   relay(seat, m) { // to everyone but the seat it came from (the host's own partner is seat 1, on net.js's link)
-    const o = { ...m, seat }, ch = m.t === 's' ? 'st' : 'ev';
-    if (seat !== 1) Net.send(ch, o);
-    for (const L of this.links) if (L.seat !== seat && L.open) this.sendL(L, ch, o);
+    const o = { ...m, seat }; if (m.t === 'pr' || m.t === 'pk') o.id = this.pid(seat, m.id);
+    const ch = m.t === 's' ? 'st' : m.t === 'fx' ? 'fx' : 'ev', src = m.t === 'fx' ? this.body(seat) : null;
+    if (seat !== 1 && !this.far(src, Partner)) Net.send(ch, o);
+    for (const L of this.links) if (L.seat !== seat && L.open && !this.far(src, this.figs.get(L.seat))) this.sendL(L, ch, o);
   },
+  // step 2b: a seat's effects go only to those within FAR of it (its sounds have faded to a whisper there, net.js's replay; its sparks are
+  // specks). Only between players: the host's own effects are the world's too (its enemies die anywhere) and go to everyone.
+  FAR: 30,
+  body(seat) { return seat === 1 ? Partner : this.figs.get(seat) || null; },
+  far(a, b) { return !!(a && b && a.net && b.net && Math.hypot(a.x - b.x, a.z - b.z) > this.FAR); },
   // ── either side: the other seats' bodies, drawn as partners are ──
   fig(seat) {
     let f = this.figs.get(seat);
@@ -35304,31 +35387,244 @@ const Seats = {
   onRelayed(m) { // a guest: another seat's body or news, through the host
     const seat = m.seat;
     if (m.t === 's') { if (m.q && m.q <= (this.lastS.get(seat) || 0)) return; this.lastS.set(seat, m.q || 0); this.fig(seat).onState(m); }
+    else if (m.t === 'fx') Net.replay(m.q, this.fig(seat), Partner);
+    else if (m.t === 'pr') Net.onProj({ ...m, real: 0 }); // (another seat's shot, or one at it: a ghost here)
+    else if (m.t === 'pk') Net.onProjDone(m); // (another seat's effects, by its body; its partner is my host)
     else if (m.t === 'hero') this.setHero(seat, m.h);
     else if (m.t === 'name') this.fig(seat).name = m.name;
     else if (m.t === 'seatGone') this.hide(seat);
   },
+  // ── step 4, V in place (the pitch: "in three or more, V is an instant switch in place: your body becomes the other hero, health, streak
+  // and gun per hero kept"): with three or more of you, V turns your own body into the other hero where it stands; the hero you left keeps
+  // its health, streak and gun for when you come back (a fresh one starts whole, no streak); an open parry window carries over (the new
+  // hero finishes the read). Solo with the partner and two players: V as before (bot.js).
+  kept: {},
+  inPlace() { return DEV_HOST && Net.connected && (Net.host_ ? this.on && this.links.some((l) => l.open) : this.list().length > 0); }, // (the host's setting makes the room: a guest who sees seats is in one)
+  switchHero() {
+    const P = Player; if (Game.state !== 'play' || P.state === 'dead' || !Bot.SWAP_FROM.has(P.state)) return false;
+    const now = Bot.snap(P), to = P.hero === 'vee' ? 'clyde' : 'vee', k = this.kept[to]; this.kept[now.h] = now;
+    P.setHero(to); // (its name over your head, its sound, and the others told: heroes.js)
+    P.hp = k && Number.isFinite(k.hp) ? Math.max(1, Math.min(P.maxHp, k.hp)) : P.maxHp; Bot.keep(k || { sk: 0, ti: 0 });
+    const rim = P.def.rim || '#ffffff'; FX.ring(P.x, P.y + 0.05, P.z, 0.3, 2.4, { color: rim, life: 0.35, thick: 0.06, ground: true }); FX.burst(P.x, P.y + 1, P.z, 14, { dir: [0, 1, 0], spread: 1.2, speed: [2, 6], colors: ['#ffffff', rim], life: [0.15, 0.4], grav: 2 });
+    this.switches = (this.switches || 0) + 1; return true;
+  },
+  // ── step 5, the waves for more than two (the pitch, §4-5; GDD §0, pillar 7: the arcade scales to who is in the fight and how it is going,
+  // never by a choice, never a blow's read, speed or damage): past two players (k more), the wave's count ×(1 + 0.5k), elites and the boss
+  // ×(1 + 0.6k) health, ordinary enemies as they are; 7 + 2k alive at once, to 15; no body with more than 3 on it while another has room;
+  // and a director that moves only the queue's clock: a lull when the room is bleeding, the next one sooner when it's cruising.
+  SHARE: 3, heat: 0, hpLast: null, downLast: 0, holdUntil: -9, holdCool: -9, surgeAt: -9, holding: false,
+  extra() { return Net.host_ && this.on ? this.links.filter((l) => l.open).length : 0; },
+  more(f) { const k = this.extra(); return k ? 1 + f * k : 1; },
+  cap() { return Math.min(15, 7 + 2 * this.extra()); },
+  direct(dt) {
+    const k = this.extra(); if (!k || Game.mode !== 'arcade' || Game.state !== 'play') { this.holding = false; this.hpLast = null; return; }
+    const bodies = [Player, Partner, ...this.list()], hp = bodies.map((b) => (b === Player ? b.hp : (b.net && b.net.hp) || 0)), downs = bodies.filter((b) => b.state === 'dead').length;
+    let loss = 0; if (this.hpLast && this.hpLast.length === hp.length) for (let i = 0; i < hp.length; i++) loss += Math.max(0, this.hpLast[i] - hp[i]);
+    loss += Math.max(0, downs - this.downLast) * 30; this.hpLast = hp; this.downLast = downs;
+    this.heat = this.heat * Math.exp(-dt / 20) + loss; const I = this.heat / (100 * bodies.length), t = Time.game;
+    if (I > 0.5 && t > this.holdCool) { this.holdUntil = t + 6; this.holdCool = t + 20; } // (bleeding: six seconds with no one new)
+    this.holding = t < this.holdUntil;
+    if (I < 0.1 && !this.holding && t > this.surgeAt && Enemies.list.filter((e) => e.alive).length < this.cap() / 2 && Game.queue.length) { // (cruising: the next one now)
+      let q = Game.queue[0]; for (const o of Game.queue) if (o.t < q.t) q = o; q.t = Math.min(q.t, Game.waveT); this.surgeAt = t + 4;
+    }
+  },
+  // ── measuring only: ?seats=N (localhost) puts N puppet heroes round you, 6 to 22 m out, Vee and Clyde in turn, wearing your pose: what a
+  // phone draws with six of you, for the perf run (?perf=auto) with the far body on and off (?far=0); no link, no game
+  dummies: 0, dumT: 0, dumStill: false, // (still: the ring held, for a frame compared with itself)
+  dummy(n) { this.dummies = Math.max(0, Math.min(this.MAX - 1, n | 0)); this.dumMade = false; },
+  driveDummies() {
+    const now = performance.now() / 1000, dt = this.dumT ? Math.min(0.05, now - this.dumT) : 1 / 60; this.dumT = now;
+    if (!this.dumMade) { this.dumMade = true; for (let k = 1; k <= this.dummies; k++) this.setHero(k, k % 2 ? 'clyde' : 'vee'); } // (made at the first frame, the renderer up)
+    const p = poseArr(Embodied.pose(Player));
+    for (let k = 1; k <= this.dummies; k++) {
+      const f = this.fig(k), a = k * TAU / this.dummies + (this.dumStill ? 0 : now * 0.15), r = 6 + (k - 1) * 4, x = Player.x + Math.sin(a) * r, z = Player.z + Math.cos(a) * r;
+      f.net = { x, y: World.groundAt(x, z), z, yaw: a + Math.PI / 2, p, v: 1, m: Game.mode, gs: Game.state, st: 'free', hp: 100, mhp: 100, og: 1, sk: 0 };
+      if (f.y < -50) { f.x = x; f.y = f.net.y; f.z = z; f.yaw = f.net.yaw; }
+      f.update(dt);
+    }
+  },
   clear() { for (const L of [...this.links]) this.drop(L); for (const s of this.figs.keys()) this.hide(s); },
   list() { return [...this.figs.values()].filter((f) => f.visible && f.net); },
+};
+// The lobby (2026-10-29): in the co-op panel (F2), under the room: who is seated, and how more join (the room's name, Connect); for no
+// internet, a seat by code (the host opens one, the player joins with "Join with a code"). Shown on localhost with Settings → Arcade for six on.
+const SeatsUI = {
+  el: null,
+  build() {
+    const box = CoopUI.el && CoopUI.el.querySelector('.box'); if (!box || this.el) return;
+    const d = document.createElement('div'); d.id = 'co-seats'; d.style.marginTop = '14px'; this.el = d;
+    d.innerHTML = `<p id="co-seats-why" style="color:#ff8fb0"></p><div id="co-seat-list" style="color:rgba(244,239,228,0.8);letter-spacing:0.06em"></div>
+      <details id="co-seat-code" style="margin-top:8px"><summary style="cursor:pointer;color:rgba(244,239,228,0.6)">No internet? A seat by code</summary>
+      <div class="row"><button id="co-seat-open" type="button" class="alt">Open a seat</button></div>
+      <div class="step" id="co-seat-1" hidden><p><span class="k">1.</span> Send this code to the next player (they press <b>Join with a code</b>):</p><textarea id="co-seat-offer" readonly></textarea><div class="row"><button id="co-seat-copy" type="button" class="alt">Copy</button></div>
+        <p><span class="k">2.</span> Paste their reply:</p><textarea id="co-seat-answer" placeholder="Their reply…"></textarea><div class="row"><button id="co-seat-go" type="button">Seat them</button></div></div></details>`;
+    const st = box.querySelector('#co-status'); box.insertBefore(d, st ? st.nextSibling : null); // (under the room and its status: the room is the way in)
+    const $ = (id) => d.querySelector('#' + id), run = async (fn) => { try { await fn(); } catch (e) { Net.status = e.message || String(e); } CoopUI.refresh(); };
+    $('co-seat-open').onclick = () => run(async () => { $('co-seat-1').hidden = false; $('co-seat-offer').value = ''; $('co-seat-answer').value = ''; $('co-seat-offer').value = await Seats.host(); Net.status = `Seat ${Seats.pending.seat + 1}: send the code, paste the reply.`; });
+    $('co-seat-copy').onclick = async () => { const ta = $('co-seat-offer'); ta.select(); try { await navigator.clipboard.writeText(ta.value); Net.status = 'Copied.'; } catch (e) { Net.status = 'Select the code and copy it by hand.'; } CoopUI.refresh(); };
+    $('co-seat-go').onclick = () => run(async () => { await Seats.accept($('co-seat-answer').value); $('co-seat-1').hidden = true; Net.status = 'Seating them…'; });
+  },
+  refresh() {
+    const d = this.el; if (!d) return;
+    const on = Seats.on; d.hidden = !DEV_HOST || !on; const h = CoopUI.el.querySelector('#co-h b'); if (h) h.textContent = d.hidden ? '· two machines' : '· up to six'; if (d.hidden) return;
+    const host = Net.host_, open = Seats.links.filter((l) => l.open), room = Net.room ? ` ${Net.room}` : '';
+    d.querySelector('#co-seats-why').textContent = !Net.connected ? 'The arcade for six: up to six of you. Everyone types the same room name and presses Connect.'
+      : host ? (open.length + 2 < Seats.MAX ? `Up to six of you: ${Seats.MAX - 2 - open.length} more can join with the room name${room}.` : 'Six of you: the room is full.') : 'The arcade for six: more players join by the same room name.';
+    const me = CoopUI.myName() || 'YOU', who = host ? [`1 ${me.toUpperCase()} (HOST)`, `2 ${Partner.label}`].concat(open.map((l) => `${l.seat + 1} ${(l.name || 'PLAYER').toUpperCase()}`))
+      : [`${Partner.label} (HOST)`].concat([...Seats.figs.values()].filter((f) => f.visible && f.net).map((f) => (f.name || 'PLAYER').toUpperCase()));
+    d.querySelector('#co-seat-list').textContent = Net.connected && (host ? open.length : Seats.figs.size) ? (host ? 'Seated: ' : 'With: ') + who.join(' · ') : '';
+    d.querySelector('#co-seat-code').hidden = !host; d.querySelector('#co-seat-open').hidden = !(host && Seats.n + 2 < Seats.MAX);
+  },
 };
 // The hooks into net.js's link, from outside it (net.js unchanged; with no seat open they pass everything through as before)
 {
   const send0 = Net.send, recv0 = Net.recv, close0 = Net.close, lost0 = Net.lost, up0 = Partner.update, draw0 = Partner.render;
   Net.send = function (ch, obj) {
+    if (Seats.n && !Seats.routing && this.role === 'host' && obj.seat === undefined && Seats.REAL.has(obj.t)) { // real only for the one it's aimed at
+      const at = Seats.aimed(obj); send0.call(this, ch, { ...obj, real: at === 1 ? 1 : 0 });
+      for (const L of Seats.links) if (L.open) Seats.sendL(L, ch, { ...obj, real: at === L.seat ? 1 : 0 });
+      return;
+    }
     send0.call(this, ch, obj);
     if (Seats.n && !Seats.routing && this.role === 'host' && obj.seat === undefined && Seats.BCAST.has(obj.t)) for (const L of Seats.links) if (L.open) Seats.sendL(L, ch, obj);
   };
   Net.recv = function (m) {
     if (m.seat !== undefined && this.role === 'guest') return Seats.onRelayed(m);
-    if (Seats.n && this.role === 'host' && (m.t === 's' || m.t === 'hero')) Seats.relay(1, m); // the host's own partner, to the other seats
+    if (Seats.n && this.role === 'host' && (m.t === 's' || m.t === 'hero' || m.t === 'fx' || m.t === 'pr' || m.t === 'pk')) Seats.relay(1, m); // the host's own partner, to the other seats
     if (Seats.n && this.role === 'host' && m.t === 'hi') Seats.relay(1, { t: 'name', name: String(m.name || '').slice(0, 14) });
     return recv0.call(this, m);
   };
+  const real0 = Net.realOnGuest;
+  Net.realOnGuest = function (owner) { return real0.call(this, owner) || !!(Seats.n && ((owner && owner.tgt && owner.tgt.seat > 1) || (Threats.aiming && Threats.aiming.seat > 1))); }; // (aimed at a seat: a ghost on the host)
+  const near0 = Net.nearestHero, strike0 = Net.strikeRemote, death0 = Net.coopDeath;
+  Net.recv0 = recv0;
+  Net.nearestHero = function (e) { // the nearest of every body standing, no more than SHARE on one while another has room (step 5)
+    if (!Seats.n || !this.host_) return near0.call(this, e);
+    const c = []; if (Player.state !== 'dead' && !Game.release) c.push(Player);
+    for (const b of [Partner, ...Seats.figs.values()]) if ((b === Partner || b.visible) && b.here && b.state !== 'dead' && b.state !== 'release') c.push(b);
+    if (!c.length) return near0.call(this, e);
+    const d = (b) => Math.hypot(b.x - e.x, b.z - e.z) - (b === e.tgt ? 0.5 : 0), on = (b) => { let n = 0; for (const q of Enemies.list) if (q !== e && q.alive && q.tgt === b) n++; return n; };
+    c.sort((a, b) => d(a) - d(b)); return c.find((b) => on(b) < Seats.SHARE) || c[0];
+  };
+  Net.strikeRemote = function (e, s, to) { const L = to && to.seat > 1 && Seats.links.find((l) => l.seat === to.seat && l.open); if (!to || to === Partner || !L) return to && to.seat > 1 && !L ? 'remote' : strike0.call(this, e, s); let r; Seats.via(L, () => { r = strike0.call(this, e, s); }); return r; };
+  Net.coopDeath = function (dt) {
+    death0.call(this, dt); if (!Seats.figs.size) return;
+    const P = Player, up = Seats.list().filter((f) => f.here && f.state !== 'dead');
+    if (up.length) this.bothT = 0; // (someone's still standing: the run goes on)
+    if (P.state !== 'dead' || !up.some((f) => Math.hypot(f.x - P.x, f.z - P.z) < 2.6 && Math.abs(f.y - P.y) < 2)) return;
+    const pNear = Partner.here && Partner.state !== 'dead' && Math.hypot(Partner.x - P.x, Partner.z - P.z) < 2.6 && Math.abs(Partner.y - P.y) < 2;
+    if (!pNear) this.reviveT += dt * 1.5; // (the partner's rule decayed it by half a dt: a seat beside you counts as the partner would)
+    if (this.reviveT >= this.REVIVE_T) this.revive(0.5, 'REVIVED');
+  };
+  const attach0 = Net.attachConn;
+  Net.attachConn = function (conn) { // the host's room: a newcomer while the partner is live takes a seat (Arcade for six), else as before
+    if (Seats.on && this.role === 'host' && (Seats.links.some((l) => l.peer === conn.peer) || (this.link && this.link !== conn.peer && this.connected && performance.now() - (this.lastHeard || -1e9) < 2500))) return Seats.attachConn(conn);
+    return attach0.call(this, conn);
+  };
+  setInterval(() => { try { if (Seats.n) Seats.watch(); } catch (e) { /* never in the way */ } }, 1000);
+  const swap0 = Bot.swap;
+  Bot.swap = function () { return Seats.inPlace() ? Seats.switchHero() : swap0.call(this); }; // (V: in place with three or more)
+  const build0 = CoopUI.build, refresh0 = CoopUI.refresh;
+  CoopUI.build = function () { build0.call(this); if (DEV_HOST) SeatsUI.build(); };
+  CoopUI.refresh = function () { refresh0.call(this); SeatsUI.refresh(); };
   Net.close = function () { close0.call(this); if (Seats.figs.size || Seats.n) Seats.clear(); };
   Net.lost = function (why) { lost0.call(this, why); if (this.role === 'guest') for (const s of Seats.figs.keys()) Seats.hide(s); }; // (the host gone: the others with it)
-  Partner.update = function (dt) { up0.call(this, dt); if (this === Partner) for (const f of Seats.figs.values()) if (f.visible) f.update(dt); };
-  Partner.render = function () { draw0.call(this); if (this === Partner) for (const f of Seats.figs.values()) if (f.fig) f.render(); };
+  Partner.update = function (dt) { up0.call(this, dt); if (this === Partner) { for (const f of Seats.figs.values()) if (f.visible) f.update(dt); if (Net.host_ && Seats.n) Seats.direct(dt); } };
+  Partner.render = function () { draw0.call(this); if (this === Partner) { if (Seats.mute && !Seats.muted && typeof Sound !== 'undefined') { Sound.setMuted(true); Seats.muted = true; } if (Seats.dummies) Seats.driveDummies(); for (const f of Seats.figs.values()) if (f.fig) f.render(); } };
+  { const m = DEV_HOST && /[?&]seats=(\d)/.exec(location.search); if (m) { Seats.dummy(+m[1]); Seats.mute = true; } } // (the measuring puppets, and a measuring page plays no sound: the simulator's speaker is the user's)
 }
+
+// ── js/farbody.js ──
+// ─── Counterstance 3D · the far body: one draw call per material for a figure past ~10 m (CS-227, step 6) ───
+
+// HQ, 2026-10-29: "one far-detail system for any figure, the heroes and the cast's people alike, since twelve heroes and the crowds both need
+// it. A figure past about 10 m swaps to a merged copy of its own meshes, one draw call per material, posed by the same rig, with no pop."
+// A hero is 35 (Vee) to 55 (Clyde) meshes in 17-18 materials; the phone's whole arcade frame is 108-213 draw calls (dev/perf). Past FAR
+// metres from the camera, every material a figure uses on two or more meshes is drawn once: its meshes' triangles copied each frame into one
+// buffer in world space (the lofts are in world space already; a rigid part goes through its own world matrix), the same materials, so the
+// same pixels: no pop, no crossfade needed; the band (far past FAR, near again under NEAR) only keeps it from flickering at the edge. The
+// originals are hidden by their layers, never their .visible, so a figure's own showing and hiding stays its own (and a part it hides is
+// collapsed in the copy). A material on one mesh stays that mesh. The figure classes (rig.js, dress.js, cast.js) are not touched.
+// Who it watches: the partner and the arcade's seats, and anything FarBody.watch(ent) is given ({ x, y, z, fig }: the cast's people, built
+// on this by the cast's lane, whose instanced tier takes crowds past 25 m: cast.js CastFar). Localhost first (DEV_HOST); ?far=0 turns it off.
+const FarBody = {
+  NEAR: 9, FAR: 11, on: DEV_HOST && !/[?&]far=0\b/.test(location.search),
+  watched: new Set(), st: new Map(), drawn: 0,
+  watch(ent) { this.watched.add(ent); },
+  unwatch(ent) { if (ent.fig) this.drop(ent.fig); this.watched.delete(ent); },
+  // once a rendered frame, after every figure is posed and before the draw (R.render, below)
+  frame() {
+    const c = R.camera.position; this.drawn = 0;
+    const ents = [Partner]; if (typeof Seats !== 'undefined') for (const f of Seats.figs.values()) ents.push(f); for (const e of this.watched) ents.push(e);
+    for (const e of ents) {
+      const f = e.fig; if (!f || !f.group) continue;
+      const s = this.st.get(f), d = Math.hypot(e.x - c.x, (e.y || 0) + 1 - c.y, e.z - c.z);
+      const far = this.on && this.shown(f.group) && (s && s.far ? d > this.NEAR : d > this.FAR);
+      if (far) this.draw(f); else if (s && s.far) this.near(f, s);
+    }
+    for (const [f, s] of this.st) if (!f.group.parent) this.drop(f); // (a figure disposed: its copy with it)
+  },
+  shown(o) { for (; o; o = o.parent) if (!o.visible) return false; return true; },
+  build(f) {
+    const by = new Map();
+    f.group.traverse((m) => { if (!m.isMesh || m.isSkinnedMesh || m.isInstancedMesh || m.userData.farOwn || !m.geometry || !m.material || Array.isArray(m.material)) return; const g = by.get(m.material) || by.set(m.material, []).get(m.material); g.push(m); });
+    const groups = [];
+    for (const [mat, ms] of by) {
+      if (ms.length < 2) continue;
+      const names = Object.keys(ms[0].geometry.attributes).filter((a) => a !== 'position' && a !== 'normal');
+      const mem = ms.filter((m) => m.geometry.attributes.position && m.geometry.attributes.normal && names.every((a) => m.geometry.attributes[a] && m.geometry.attributes[a].itemSize === ms[0].geometry.attributes[a].itemSize));
+      if (mem.length < 2) continue;
+      let nv = 0, ni = 0; for (const m of mem) { const g = m.geometry; nv += g.attributes.position.count; ni += g.index ? g.index.count : g.attributes.position.count; }
+      const geo = new THREE.BufferGeometry(), pos = new Float32Array(nv * 3), nor = new Float32Array(nv * 3), idx = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
+      geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3).setUsage(THREE.DynamicDrawUsage));
+      const extra = names.map((a) => { const s = ms[0].geometry.attributes[a]; return [a, new Float32Array(nv * s.itemSize), s.itemSize]; });
+      let v = 0, k = 0; const parts = [];
+      for (const m of mem) {
+        const g = m.geometry, n = g.attributes.position.count;
+        if (g.index) { const I = g.index.array; for (let i = 0; i < I.length; i++) idx[k++] = I[i] + v; } else for (let i = 0; i < n; i++) idx[k++] = i + v;
+        for (const [a, arr, sz] of extra) { const A = g.attributes[a]; for (let i = 0; i < n; i++) for (let j = 0; j < sz; j++) arr[(v + i) * sz + j] = A.getComponent(i, j); }
+        parts.push({ m, g, n, off: v, mask: m.layers.mask }); v += n;
+      }
+      for (const [a, arr, sz] of extra) geo.setAttribute(a, new THREE.BufferAttribute(arr, sz));
+      geo.setIndex(new THREE.BufferAttribute(idx, 1));
+      const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.visible = false; mesh.userData.farOwn = true;
+      mesh.renderOrder = mem[0].renderOrder; mesh.castShadow = mem[0].castShadow; mesh.receiveShadow = mem[0].receiveShadow;
+      R.actors.add(mesh); groups.push({ mesh, parts });
+    }
+    const s = { groups, far: false }; this.st.set(f, s); return s;
+  },
+  stale(s) { for (const G of s.groups) for (const p of G.parts) if (p.m.geometry !== p.g || p.g.attributes.position.count !== p.n) return true; return false; }, // (a geometry replaced or resized: build again)
+  draw(f) {
+    let s = this.st.get(f); if (s && this.stale(s)) { this.drop(f); s = null; } if (!s) s = this.build(f);
+    f.group.updateMatrixWorld(true);
+    for (const G of s.groups) {
+      const P = G.mesh.geometry.attributes.position, N = G.mesh.geometry.attributes.normal, pa = P.array, na = N.array;
+      for (const p of G.parts) {
+        const o = p.off * 3, n3 = p.n * 3, sp = p.g.attributes.position, sn = p.g.attributes.normal;
+        if (!s.far) p.mask = p.m.layers.mask; p.m.layers.mask = 0; // (hidden from the camera, its own .visible untouched)
+        if (!this.shown(p.m)) { pa.fill(0, o, o + n3); continue; } // (a part the figure hides: collapsed to a point)
+        const W = p.m.matrixWorld;
+        if (this.ident(W) && !sp.isInterleavedBufferAttribute && !sn.isInterleavedBufferAttribute) { pa.set(sp.array.subarray(0, n3), o); na.set(sn.array.subarray(0, n3), o); continue; }
+        const e = W.elements, nm = _farN.getNormalMatrix(W).elements;
+        for (let i = 0; i < p.n; i++) {
+          const x = sp.getX(i), y = sp.getY(i), z = sp.getZ(i), j = o + i * 3;
+          pa[j] = e[0] * x + e[4] * y + e[8] * z + e[12]; pa[j + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pa[j + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          const a = sn.getX(i), b = sn.getY(i), cc = sn.getZ(i); let u = nm[0] * a + nm[3] * b + nm[6] * cc, w = nm[1] * a + nm[4] * b + nm[7] * cc, q = nm[2] * a + nm[5] * b + nm[8] * cc;
+          const l = Math.hypot(u, w, q) || 1; na[j] = u / l; na[j + 1] = w / l; na[j + 2] = q / l;
+        }
+      }
+      P.needsUpdate = true; N.needsUpdate = true; G.mesh.visible = true; this.drawn++;
+    }
+    s.far = true;
+  },
+  ident(W) { const e = W.elements; return e[0] === 1 && e[5] === 1 && e[10] === 1 && e[15] === 1 && !e[1] && !e[2] && !e[3] && !e[4] && !e[6] && !e[7] && !e[8] && !e[9] && !e[11] && !e[12] && !e[13] && !e[14]; },
+  near(f, s) { for (const G of s.groups) { G.mesh.visible = false; for (const p of G.parts) p.m.layers.mask = p.mask; } s.far = false; },
+  drop(f) { const s = this.st.get(f); if (!s) return; if (s.far) this.near(f, s); for (const G of s.groups) { R.actors.remove(G.mesh); G.mesh.geometry.dispose(); } this.st.delete(f); },
+  // what a figure costs, near and far (the check and the sheet)
+  calls(f) { let n = 0; f.group.traverse((m) => { if (m.isMesh && this.shown(m) && m.layers.mask) n++; }); const s = this.st.get(f); if (s && s.far) n += s.groups.length; return n; },
+};
+const _farN = new THREE.Matrix3();
+{ const r0 = R.render; R.render = function (...a) { try { FarBody.frame(); } catch (e) { console.warn('farbody', e); } return r0.apply(this, a); }; } // (after every figure is posed, before the draw)
 
 // ── js/desync.js ──
 // ─── Counterstance 3D · the co-op desync alarm: when the two machines stop agreeing, say so and keep the moment (CS-232) ───

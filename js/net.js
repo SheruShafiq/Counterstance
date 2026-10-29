@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 18; // 18 (CS-234): a parry reply can carry a bounded visual enemy-wrist impulse; the host owns its pose.
+const NET_PROTO = 19; // 19 (CS-227): poses travel as 16-bit binary (Wire), and the arcade's seats relay effects by who made them. 18 18 (CS-234): a parry reply can carry a bounded visual enemy-wrist impulse; the host owns its pose.
 // Previous versions: 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
@@ -32,6 +32,40 @@ const r3 = (v) => Math.round(v * 1000) / 1000;
 const poseArr = (p) => CHANNELS.map((c) => r3(p[c] || 0));
 const blendPose = (pose, arr, k) => { for (let i = 0; i < CHANNELS.length; i++) { const c = CHANNELS[i]; pose[c] += ((arr[i] ?? pose[c]) - pose[c]) * k; } };
 const PINK = '#ff8fb0';
+// the wire (CS-227's encoding pass, 2026-10-29): a pose's 42 channels as 16-bit thousandths (the same r3 numbers, exactly), base64'd,
+// instead of 42 decimals in JSON: ~115 characters a pose instead of ~250, for the player's 30 Hz state and every enemy's 20 Hz pose;
+// a pose with a channel past ±32.7 (a long flip) goes as before
+const Wire = {
+  enc(a) { const b = new Int16Array(a.length); for (let i = 0; i < a.length; i++) { const v = Math.round((a[i] || 0) * 1000); if (v > 32767 || v < -32767) return a; b[i] = v; } return '~' + b64u(new Uint8Array(b.buffer)); },
+  dec(s) { const u = unb64u(s.slice(1)), b = new Int16Array(u.buffer, u.byteOffset, u.length >> 1), a = new Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b[i] / 1000; return a; },
+  out(o, c, ev) {
+    if (o.t === 's' && Array.isArray(o.p)) o = { ...o, p: this.enc(o.p) };
+    if (o.t === 's') return c && ev ? this.pack(o, c, ev) : o;
+    if (o.t === 'fx' && Array.isArray(o.q)) return { ...o, q: o.q.map((e) => [e[0], e[1], Array.isArray(e[2]) ? e[2].map((a) => this.rd(a)) : e[2], e[3]]) }; // (an effect's options rounded too: 7.2749999999999995 was 18 characters)
+    if (o.t === 'e' && Array.isArray(o.l)) return { ...o, l: o.l.map((r) => (Array.isArray(r[13]) ? Object.assign(r.slice(), { 13: this.enc(r[13]) }) : r)) };
+    return o;
+  },
+  rd(a) { if (typeof a === 'number') return Math.round(a * 1000) / 1000; if (Array.isArray(a)) return a.map((x) => this.rd(x)); if (a && typeof a === 'object' && a.constructor === Object) { const o = {}; for (const k in a) o[k] = this.rd(a[k]); return o; } return a; },
+  // and the state's keys once per link (step 2b): its ~30 names go over the reliable channel the first time a set of them is used, then
+  // each state is its values alone; a state whose names haven't arrived yet is dropped (the next one is a 30th of a second away)
+  ids: new Map(), keys: new Map(),
+  pack(o, c, ev) {
+    const keys = []; for (const k in o) if (k !== 't' && o[k] !== undefined) keys.push(k);
+    const sig = keys.join(','); let id = this.ids.get(sig);
+    if (!id) { let h = 5381; for (let i = 0; i < sig.length; i++) h = ((h << 5) + h + sig.charCodeAt(i)) | 0; id = (h >>> 0).toString(36); this.ids.set(sig, id); this.keys.set(id, keys); }
+    if (!c.ks) c.ks = new Set();
+    if (!c.ks.has(id)) { if (ev.readyState !== 'open') return o; try { ev.send(JSON.stringify({ t: 'ks', id, k: keys })); } catch (e) { return o; } c.ks.add(id); }
+    const a = new Array(keys.length); for (let i = 0; i < keys.length; i++) a[i] = o[keys[i]];
+    return { t: 'S', k: id, a };
+  },
+  in(m) {
+    if (m.t === 'ks') { if (typeof m.id === 'string' && Array.isArray(m.k)) this.keys.set(m.id, m.k.map(String)); return m; }
+    if (m.t === 'S') { const K = this.keys.get(m.k); if (!K || !Array.isArray(m.a)) return { t: 'drop' }; const o = { t: 's' }; for (let i = 0; i < K.length; i++) if (K[i] !== 't') o[K[i]] = m.a[i]; m = o; }
+    if (m.t === 's' && typeof m.p === 'string') m.p = this.dec(m.p);
+    else if (m.t === 'e' && Array.isArray(m.l)) for (const r of m.l) if (typeof r[13] === 'string') r[13] = this.dec(r[13]);
+    return m;
+  },
+};
 
 // ── the partner's hero: a puppet of what they send (and, on the host, something enemies can go for) ──
 const Partner = {
@@ -175,7 +209,7 @@ const Net = {
     ch.onmessage = (e) => this.onData(e.data, ch.label);
   },
   onData(d, label) { // every message, from either kind of link
-    let m; try { m = JSON.parse(d); } catch (err) { return; }
+    let m; try { m = Wire.in(JSON.parse(d)); } catch (err) { return; }
     this.lastHeard = performance.now();
     if (!this.connected) {
       if (this.allOpen()) this.opened(); // a link that came back by itself
@@ -355,7 +389,7 @@ const Net = {
   send(ch, obj) {
     const c = this[ch]; if (!c || c.readyState !== 'open') return;
     if (ch !== 'ev' && c.bufferedAmount > (ch === 'fx' ? 64000 : 16000)) { this.dropped++; return; } // backed up: drop this one; the next is fresher anyway
-    try { c.send(JSON.stringify(obj)); } catch (e) { /* a full buffer drops a frame */ }
+    try { c.send(JSON.stringify(Wire.out(obj, c, this.ev))); } catch (e) { /* a full buffer drops a frame */ }
   },
   get host_() { return this.connected && this.role === 'host'; },
   get guest_() { return this.connected && this.role === 'guest'; },
@@ -471,8 +505,8 @@ const Net = {
     return typeof a === 'number' ? r3(a) : a;
   },
   dec(a) {
-    if (a === '@P') return Partner; // their hero is my partner
-    if (a === '@Q') return Player;
+    if (a === '@P') return this.from || Partner; // their hero is my partner (or, in the arcade for six, the seat it came from: seats.js)
+    if (a === '@Q') return this.them || Player; // (and its partner, the host: me if I host, my partner if not)
     if (a && typeof a === 'object' && '@E' in a) { const id = a['@E']; return this.role === 'guest' ? this.remote.get(id) : Enemies.list.find((e) => e.netId === id); }
     return a;
   },
@@ -493,8 +527,9 @@ const Net = {
     const q = this.fxq; this.fxq = [];
     for (let i = 0; i < q.length; i += 150) this.send('fx', { t: 'fx', q: q.slice(i, i + 150) });
   },
-  replay(q) {
-    const d = Math.hypot(Partner.x - Player.x, Partner.z - Player.z), fall = d < 12 ? 1 : Math.max(0.15, 1 - (d - 12) / 50);
+  replay(q, from, them) {
+    this.from = from || null; this.them = them || null; const src = from || Partner;
+    const d = Math.hypot(src.x - Player.x, src.z - Player.z), fall = d < 12 ? 1 : Math.max(0.15, 1 - (d - 12) / 50);
     const heroVol = Settings.get('partnerVol') * fall; // their own moves: the partner's bus (a setting), quieter with distance
     this.replaying = true;
     try {
@@ -510,7 +545,7 @@ const Net = {
           } else if (k === 'c' && name === 'addTrauma') { const t = (a[0] || 0) * 0.35 * clamp01(1.3 - d / 25); if (t > 0.03) Cam.addTrauma(t); } // their big moment shakes you, a little, if you're close
         } catch (e) { /* one bad call doesn't stop the rest */ }
       }
-    } finally { this.replaying = false; }
+    } finally { this.replaying = false; this.from = this.them = null; }
   },
 
   // ── every frame, whatever the screen ──
@@ -815,7 +850,7 @@ const Net = {
     const FX_SKIP = new Set(['init', 'reset', 'update', 'realTick', 'sync', 'p', 'screenFlash', 'impactFrame', 'blackout', 'zoomBlur', 'horizon']);
     for (const k of Object.keys(FX)) if (typeof FX[k] === 'function' && !FX_SKIP.has(k)) this.capture(FX, k);
     for (const k of ['screenFlash', 'impactFrame', 'blackout', 'zoomBlur', 'horizon']) this.capture(FX, k, true); // run, never sent (but silenced when silent)
-    const SND_SKIP = new Set(['setAmbienceLevel', 'init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'flameBed', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep', 'abilityOpen', 'abilityTick', 'abilityPour', 'grappleReel']);
+    const SND_SKIP = new Set(['setAmbienceLevel', 'init', '_force', '_measure', 'setPulse', 'setMuted', 'setVolume', 'now', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'flameBed', 'tickAmbience', 'wind', 'ui', 'starHum', 'thunderHum', 'rushHum', 'diveDrone', 'gatherStart', 'gatherTick', 'gatherStop', 'beamGrind', 'slideScrape', 'step', 'setAmbience', 'partner', 'partnerDown', 'inStep', 'abilityOpen', 'abilityTick', 'abilityPour', 'grappleReel', 'strainHold', 'lift', 'guard']); // (strainHold, lift, guard: per-frame drivers of one's own continuous beds, never sent: replayed, a partner's drove yours, ~8 calls a frame, 2026-10-29)
     for (const k of Object.keys(Sound)) { const d = Object.getOwnPropertyDescriptor(Sound, k); if (d && typeof d.value === 'function' && !SND_SKIP.has(k)) this.capture(Sound, k); }
     this.capture(Cam, 'addTrauma');
     // what the hero does (as opposed to the world) is marked, so the partner's machine can play it on the partner's bus

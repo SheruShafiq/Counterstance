@@ -294,6 +294,7 @@ const Menu = {
     check('oath', 'oath'); // a downed body parries for the other (oath.js)
     check('blood', 'blood'); // the blood, the impact system's stain kind
     check('partner', 'partner'); // the solo campaign's partner (bot.js)
+    check('arcade6', 'arcade6'); // the arcade for six: more seats in the co-op panel (seats.js; localhost)
     const tApply = () => Touch.apply();
     range('tmode', 'touchMode', (v) => ['AUTO', 'ON', 'OFF'][v], (v) => { Settings.set('touchMode', v); tApply(); });
     check('tvibe', 'tVibe');

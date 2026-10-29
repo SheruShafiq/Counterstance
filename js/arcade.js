@@ -40,14 +40,14 @@ const Arcade = {
     const spawns = [], hz = {};
     const eliteChance = modKey === 'ELITES' ? 0.4 : n > 10 ? 0.15 : n > 5 ? 0.06 : 0;
     const hpScale = (1 + Math.max(0, n - 6) * 0.05) * (coop ? 1.25 : 1);
-    let budget = (3.5 + n * 1.5) * (coop ? 1.55 : 1) * (modKey === 'SWARM' ? 1.5 : 1) * ([0.6, 1, 1.45][Settings.get('arcadeCount')] ?? 1); // Settings → Enemies
+    let budget = (3.5 + n * 1.5) * (coop ? 1.55 * Seats.more(0.5) : 1) * (modKey === 'SWARM' ? 1.5 : 1) * ([0.6, 1, 1.45][Settings.get('arcadeCount')] ?? 1); // Settings → Enemies
     let pool = n < 3 ? [['ronin', 3], ['gunner', 1]] : n < 5 ? [['ronin', 3], ['gunner', 2], ['brute', 1]] : [['ronin', 3], ['gunner', 2], ['brute', 1.5], ['dancer', 1], ['caster', 1.2]];
     if (modKey === 'SWARM') pool = [['ronin', 6], ['dancer', 0.5]];
     if (modKey === 'CROSSFIRE') pool = [['gunner', 4], ['caster', 2.5], ['ronin', 1]];
     let t = 0;
     if (bossWave) { // the boss, and a little company
       const [type, bname, bsub] = ARCADE_BOSSES[(n / 5 - 1) % ARCADE_BOSSES.length];
-      spawns.push([type, 1.6, { boss: true, bossId: type === 'brute' ? 'arcadeBrute' : undefined, elite: true, hpMult: (type === 'duelist' || type === 'herald' ? 1 : type === 'brute' ? 4 : 5) * (1 + n / 12) * (coop ? 1.4 : 1) }]);
+      spawns.push([type, 1.6, { boss: true, bossId: type === 'brute' ? 'arcadeBrute' : undefined, elite: true, hpMult: (type === 'duelist' || type === 'herald' ? 1 : type === 'brute' ? 4 : 5) * (1 + n / 12) * (coop ? 1.4 * Seats.more(0.6) : 1) }]); // (past two players, the boss half again and a tenth more each: seats.js)
       this.bossName = [bname, bsub];
       budget *= 0.35; t = 6;
     }
@@ -56,7 +56,7 @@ const Arcade = {
       const type = weighted(pool), cost = ARCADE_COST[type];
       if (cost > budget + 0.5) { budget -= 0.5; continue; }
       const elite = chance(eliteChance);
-      spawns.push([type, t, { hpMult: hpScale * (modKey === 'SWARM' ? 0.7 : 1), elite, frenzy: modKey === 'FRENZY' }]);
+      spawns.push([type, t, { hpMult: hpScale * (modKey === 'SWARM' ? 0.7 : 1) * (elite ? Seats.more(0.6) : 1), elite, frenzy: modKey === 'FRENZY' }]);
       budget -= cost * (elite ? 1.8 : 1); t += rand(0.5, modKey === 'SWARM' ? 0.9 : 2);
     }
     if (n >= 4 || modKey === 'STORM') { hz.lightning = Math.max(3.5, 10 - n * 0.25); hz.rain = Math.max(5, 13 - n * 0.3); }
@@ -103,6 +103,7 @@ const Arcade = {
   // Game.spawnEnemy: in front of one of you (either hero, in co-op)
   spawnEnemy(q) {
     const heroes = [Player]; if (Net.host_ && Partner.here && Partner.state !== 'dead') heroes.push(Partner);
+    if (Seats.n && Net.host_) for (const f of Seats.list()) if (f.here && f.state !== 'dead') heroes.push(f); // (the arcade for six: in front of any of you)
     const H = pick(heroes.filter((h) => h.state !== 'dead')) || Player;
     const f = H === Player ? Cam.forward(_v1) : _v1.set(Math.sin(H.yaw), 0, Math.cos(H.yaw));
     const a = Math.atan2(f.x, f.z) + rand(-1.1, 1.1), r = q.opts.boss ? 10 : rand(8, 13);

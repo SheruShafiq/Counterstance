@@ -119,7 +119,7 @@ class Enemy {
       FX.slashLine(w.x, w.y + 1.2, w.z, o.x, o.y + 1.2, o.z, { color: '#ff8fb0', width: 0.04, life: 0.25 });
       FX.word('COVERED', o.x, o.y + 2.4, o.z, 'COVERED', { size: 14, color: '#ff8fb0', life: 0.7, pop: 1.3 }); Sound.coverClang();
     }
-    return to === Partner ? Net.strikeRemote(this, s) : Combat.strike(s);
+    return to === Player ? Combat.strike(s) : Net.strikeRemote(this, s, to); // (to my partner, or in the arcade for six another seat's body: seats.js)
   }
   get pan() { return panOf(this.x, this.z); }
   freezeFor(t) { this.frozenT = Math.max(this.frozenT, t); }

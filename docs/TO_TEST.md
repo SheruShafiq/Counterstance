@@ -4,6 +4,21 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+
+## The arcade for three, up to six (2026-10-29; CS-227)
+
+Localhost. On the host: Settings → Arcade and co-op → **Arcade for six** on. Everyone types the same room name in Co-op (F2) and presses
+Connect: the first hosts, the second is the partner, the next ones take seats 3 to 6; the panel lists who's in. Start an arcade run.
+Is it one fight with all of you: everyone sees everyone where they are, the enemies go for all of you (no more than three on one), parries,
+cuts, shots and revives count for anyone, and the run ends only when you're all down? Press **V** with three or more: you become the other
+hero where you stand (each keeps its own health, streak and gun). Past two players the waves are bigger and a short lull comes when you're
+all bleeding: does it feel like chaos you can read? **Checked by script:** dev/arcade6-coop.mjs (24 steps over real links: each sees the
+others, effects relayed and culled past 30 m, blows and shots at the third real on its machine, cuts, revives, V in place, the waves past
+two, the director's lull, leaving cleanly), dev/arcade6-room.mjs (three games seated by the room's name over PeerJS's own server on this
+machine), dev/farbody-check.mjs (far heroes one draw call per material, the same picture); bandwidth dev/arcade-bw.mjs. **Not yet:** the
+phone's frame with six, more than three players by hand. Panels: dev/refs/coop/2026-10-29_arcade6_room_*.png; the far body's swap:
+dev/refs/coop/2026-10-29_farbody_swap_sheet.png.
+
 ## The night look: every place lit only by what is in it (2026-10-29; CS-029, FB-1097)
 
 Localhost, any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools
