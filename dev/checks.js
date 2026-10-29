@@ -1233,11 +1233,12 @@ check('odmHook', () => {
     for (const v of ['A', 'B']) {
       fresh(); Variant.set('veeHook', v); Campaign.start(null, 'approach'); Campaign.explore = true; __run(0.3); P.setHero('vee', true); place(3, 100, 0); if (P.odm) P.odm = null; __run(0.2);
       hold('KeyW', true); __run(0.6); hold('KeyX', true); if (v === 'B') hold('Space', true); __run(1 / 60); if (v === 'A') hold('KeyX', false);
-      let bit = -1, top = 0, ends = null; __run(0.7, () => { if (bit < 0 && P.state === 'grapple') bit = P.time; top = Math.max(top, Math.hypot(P.vx, P.vy, P.vz)); if (!ends && P.state === 'grapple') ends = Hook.ends(P); });
+      let bit = -1, top = 0, ends = null, pitch = 0, nan = ''; __run(0.7, () => { if (!nan) nan = Object.keys(P.anim.pose).filter((c) => typeof P.anim.pose[c] === 'number' && !Number.isFinite(P.anim.pose[c])).join(','); if (bit < 0 && P.state === 'grapple') bit = P.time; top = Math.max(top, Math.hypot(P.vx, P.vy, P.vz)); if (!ends && P.state === 'grapple') ends = Hook.ends(P); if (P.state === 'grapple') pitch = Math.max(pitch, P.anim.pose.flip || 0); }); // (pitch: B's flight lies along its speed, HQ's gate 2026-10-29; A's grapple stays upright)
       for (const k of ['KeyW', 'KeyX', 'Space']) hold(k, false); __run(1 / 60); const rel = Math.hypot(P.vx, P.vy, P.vz); __run(0.6);
-      if (bit < 0) bad.push(`${v}: never bit`);
+      if (bit < 0) bad.push(`${v}: never bit`); if (nan) bad.push(`${v}: the pose went NaN (${nan}): a NaN frame bakes the body's meshes for good`);
+      if (v === 'A' && pitch > 0.2) bad.push(`A's grapple pitched ${(pitch * 57.3).toFixed(0)}°`); if (v === 'B' && pitch < 0.6) bad.push(`B flew upright (pitch ${(pitch * 57.3).toFixed(0)}°)`); if (v === 'B' && (P.anim.pose.bank || P.anim.pose.twirl)) bad.push('B left its bank on after the flight');
       if (v === 'A') { if (P.odm) bad.push('A touched the ODM gear'); if (!ends || ends.length !== 3) bad.push(`A's partner line: ${ends && ends.length / 3}`); out.push(`A bit, ${top.toFixed(0)} m/s`); }
-      else { if (!ends || ends.length !== 6) bad.push(`B's partner lines: ${ends && ends.length / 3}`); if (top < 18) bad.push(`B with gas only ${top.toFixed(1)} m/s`); if (rel < 15) bad.push(`B let go at ${rel.toFixed(1)} m/s`); if (P.state === 'grapple' || (P.odm && P.odm.lines.some((l) => l.bit))) bad.push('B still on the wires after X'); out.push(`B two wires, ${top.toFixed(0)} m/s, let go at ${rel.toFixed(0)}`); }
+      else { if (!ends || ends.length !== 6) bad.push(`B's partner lines: ${ends && ends.length / 3}`); if (top < 18) bad.push(`B with gas only ${top.toFixed(1)} m/s`); if (rel < 15) bad.push(`B let go at ${rel.toFixed(1)} m/s`); if (P.state === 'grapple' || (P.odm && P.odm.lines.some((l) => l.bit))) bad.push('B still on the wires after X'); out.push(`B two wires, ${top.toFixed(0)} m/s, let go at ${rel.toFixed(0)}, pitched ${(pitch * 57.3).toFixed(0)}°`); }
     }
   } finally { Variant.set('veeHook', keep); for (const k of ['KeyW', 'KeyX', 'Space']) hold(k, false); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : out.join(' · ') + errsOut() };

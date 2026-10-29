@@ -248,7 +248,7 @@ const BUILD = {
 };
 
 // ─── Solve: joint positions in world space ───────────────────────────────────
-const _F = new V3(), _Rt = new V3(), _U = new V3(0, 1, 0), _t1 = new V3(), _t2 = new V3(), _t3 = new V3(), _q = new THREE.Quaternion();
+const _F = new V3(), _Rt = new V3(), _U = new V3(0, 1, 0), _t1 = new V3(), _t2 = new V3(), _t3 = new V3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion();
 function frame(yaw, F, Rt) { F.set(Math.sin(yaw), 0, Math.cos(yaw)); Rt.set(-Math.cos(yaw), 0, Math.sin(yaw)); } // Rt = F × U
 function dirIn(F, Rt, yaw, pitch, out) {
   const cp = Math.cos(pitch);
@@ -342,9 +342,12 @@ function solveRig(ent, J, pose = ent.anim.pose, work = null) {
   ik3(J.hpL, fL, b.th * s, b.sh * s, pkL, J.knL, J.ftL, 0.524);
   // scarf anchor: back of the neck
   J.scarf.copy(J.neck).addScaledVector(J.cF, -0.07 * s).addScaledVector(J.torsoUp, -0.02 * s);
-  // somersault: rotate everything about the hips
-  if (p.flip) {
-    _q.setFromAxisAngle(Rt, -p.flip);
+  // somersault: rotate everything about the hips; then bank (a roll about the facing) and twirl (a spin about the body's own length), the
+  // whole body, both only the ODM gear's flight for now (hook.js, CS-186: "the body pitched into the line of travel ... banked into the orbit")
+  if (p.flip || p.bank || p.twirl) {
+    _q.setFromAxisAngle(Rt, -(p.flip || 0));
+    if (p.bank) _q.multiply(_q2.setFromAxisAngle(F, p.bank));
+    if (p.twirl) _q.multiply(_q2.setFromAxisAngle(_U, p.twirl));
     for (const k of ['neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'tip', 'pom', 'tipL', 'pomL', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL', 'scarf']) J[k].sub(J.hip).applyQuaternion(_q).add(J.hip);
     for (const k of ['torsoUp', 'bDir', 'lDir', 'faceF', 'cF']) J[k].applyQuaternion(_q);
   }

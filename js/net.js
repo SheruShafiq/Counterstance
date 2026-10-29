@@ -123,6 +123,7 @@ const Partner = {
     this.x += (n.x - this.x) * k; this.y += (n.y - this.y) * k; this.z += (n.z - this.z) * k;
     this.yaw += wrapAngle(n.yaw - this.yaw) * k;
     if (n.p) blendPose(this.anim.pose, n.p, Math.min(1, k * 1.3));
+    Hook.netPose(this.anim.pose, n.hb); // their body's bank and twirl in the ODM gear's flight (hook.js)
     this.sheathed = !!n.sh; this.vGrip = n.vg || 0; this.faceSpine = n.fs || 0; this.time += dt; // (vGrip: Vee's sword at her hip, reversed or in her hands: veemove.js; faceSpine: her face on the spine at a lean, rig.js, FB-1018)
     solveRig(this, this.J);
     const J = this.J; if (this.def.blade) this.smear.push(J.haR, J.tip, this, this.time);
@@ -555,7 +556,7 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), ho: P.odm && P.odm.lines.length ? 1 : 0 }); // (hk: where your lines end, so the partner sees them: hook.js)
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), ho: P.odm && P.odm.lines.length ? 1 : 0, hb: Hook.netBank(P) }); // (hk: where your lines end, so the partner sees them: hook.js)
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;

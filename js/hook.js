@@ -23,9 +23,10 @@ const ODM = {
   BURST: 8, BURST_COST: 0.5, BURST_CD: 0.3, REEL: 12, REEL_OUT: 8,
   PASS_V: 34, PASS_AT: 3.2,                                      // Levi's pass: in at 34 m/s at least, the spin 3.2 m out
 };
-// Levi's pass: today's spin cut (two turns, guard broken, momentum kept) at the speed it arrives with, harder
-ATTACKS.linePass = Object.assign({}, ATTACKS.spinCut, { dmg: 30, cut: 3, stop: 0.05, carry: true, boost: true }); // (carry: the street doesn't eat the speed)
-const _hv = new THREE.Vector3();
+// Levi's pass: today's spin cut (guard broken, momentum kept, all round her) at the speed it arrives with, harder; the turns are the drill's
+// about the line (Hook.pose), not the spin cut's about the street's up (spin: null: that one stood her up, HQ's gate, 2026-10-29)
+ATTACKS.linePass = Object.assign({}, ATTACKS.spinCut, { dmg: 30, cut: 3, stop: 0.05, carry: true, boost: true, spin: null }); // (carry: the street doesn't eat the speed)
+const _hv = new THREE.Vector3(), _hp = {}, _hd = {};
 
 const Hook = {
   on(P) { return P === Player && P.hero === 'vee' && !P.def.hook && Variant.is('veeHook', 'B'); },
@@ -54,7 +55,7 @@ const Hook = {
       const d = Math.hypot(tx - from.x, ty - from.y, tz - from.z);
       o.lines.push({ side, tx, ty, tz, t: side > 0 ? -ODM.SECOND : 0, T: d / ODM.SPEED, miss, back: false, bit: false, actor: (a && a.actor) || null, ledge: side < 0 && a ? a.ledge : null });
     }
-    Sound.grappleFire(o.lines[0].T); const h = J.hip; FX.burst(h.x, h.y, h.z, 6, { speed: [3, 8], colors: ['#ffffff', '#8ff4ff'], life: [0.05, 0.14] }); // (the launchers' spit; a gas puff here bloomed over the camera)
+    Sound.odmFire(o.lines[0].T); const h = J.hip; FX.burst(h.x, h.y, h.z, 6, { speed: [3, 8], colors: ['#ffffff', '#8ff4ff'], life: [0.05, 0.14] }); // (the launchers' spit; a gas puff here bloomed over the camera)
   },
   // what to bite: what the crosshair is on if it can hold (the grapple's own aim: an enemy, your partner, a wall's lip, a wall); else a look
   // round ahead and above, wide (a street's walls sit 40° out), for the best on each side: both found, one wire into each (the anime's
@@ -81,6 +82,7 @@ const Hook = {
   update(P, dt) {
     const o = P.odm; if (!o) return;
     if (P.onGround || P.state === 'wallrun' || P.state === 'climb') o.gas = ODM.GAS_T; // any surface fills the tank
+    if (!(P.grapple && P.grapple.odm)) { Sound.odmReel(0); Sound.odmGas(0); } // off the wires, the winch and the jet stop
     if (!o.lines.length) return;
     const J = P.J, on = P.grapple && P.grapple.odm, keep = this.held(P) || P.time - o.firedAt < ODM.HOLD_MIN;
     for (const l of o.lines) {
@@ -100,7 +102,7 @@ const Hook = {
   bite(P, l) {
     FX.star(l.tx, l.ty, l.tz, 0.45, { color: '#8ff4ff', life: 0.16 }); FX.burst(l.tx, l.ty, l.tz, 6, { speed: [2, 5], colors: ['#ffffff', '#8ff4ff'], life: [0.08, 0.2] });
     if (!l.actor) FX.dust(l.tx, l.ty, l.tz, 4, { speed: 2.5 });
-    Sound.grappleAttach();
+    Sound.odmBite();
     if (P.grapple && P.grapple.odm) return; // the second bite: the pivot moves to the middle (state)
     if (['dead', 'release', 'gather', 'strain', 'hurt', 'iai', 'mantle'].includes(P.state)) { this.retract(P, l); return; }
     P.leaveMoveState(); if (P.state === 'attack') P.attack = null;
@@ -121,7 +123,7 @@ const Hook = {
     const mv = P.worldMove(Input.stick()), m = Math.hypot(mv[0], mv[1]), sp = Math.hypot(P.vx, P.vy, P.vz) || 1;
     const bx = m > 0.2 ? mv[0] / m : P.vx / sp, bz = m > 0.2 ? mv[1] / m : P.vz / sp, by = m > 0.2 ? 0 : P.vy / sp;
     P.vx += bx * ODM.BURST; P.vy += by * ODM.BURST + 1; P.vz += bz * ODM.BURST; o.gas = Math.max(0, o.gas - ODM.BURST_COST); o.burstAt = P.time;
-    Sound.say('airDash'); P.gasPuff(Settings.get('motionFx') > 0 ? 1 : 0); Cam.punchZoom(0.03);
+    Sound.odmBurst(); P.gasPuff(Settings.get('motionFx') > 0 ? 1 : 0); Cam.punchZoom(0.03);
   },
   plume(P, o, dt) { // the gas behind her while it's held (Settings → Motion)
     if ((o.plumeT -= dt) > 0 || Settings.get('motionFx') <= 0) return; o.plumeT = 0.07; const hp = P.J.hip, sp = Math.hypot(P.vx, P.vy, P.vz) || 1;
@@ -138,14 +140,15 @@ const Hook = {
     let dx = g.x - P.x, dy = g.y - (P.y + 1.2), dz = g.z - P.z; const d = Math.hypot(dx, dy, dz) || 1e-4; dx /= d; dy /= d; dz /= d;
     let sp = Math.hypot(P.vx, P.vy, P.vz);
     if (g.pass) { // Levi's pass: straight down the line at them, and the spin as they arrive
-      const v = Math.max(sp, ODM.PASS_V); P.vx = dx * v; P.vy = dy * v; P.vz = dz * v; P.move(dt);
+      const v = Math.max(sp, ODM.PASS_V); P.vx = dx * v; P.vy = dy * v; P.vz = dz * v; P.move(dt); Sound.odmGas(1); Sound.odmReel(1); // (full gas down the line)
       if (P.state !== 'grapple') return;
       if (!g.actor || !g.actor.alive || d < ODM.PASS_AT) return this.passCut(P);
       if ((g.ghostT -= dt) <= 0) { g.ghostT = 0.04; FX.ghost(P, '#8ff4ff', 0.3, 0.16); }
       return;
     }
     const hl = Math.hypot(dx, dz) || 1, m = Math.hypot(mv[0], mv[1]), fwd = m > 0.2 ? (mv[0] * dx + mv[1] * dz) / hl : 0;
-    const reel = clamp(-fwd, -0.8, 0.8), gas = Input.held('jump') && o.gas > 0;
+    const reel = clamp(-fwd, -0.8, 0.8), gas = Input.held('jump') && o.gas > 0; o.reel = reel; o.gasOn = gas; // (o.reel, o.gasOn: the flight's pose reads them, below)
+    const hs = Math.hypot(P.vx, P.vz); if (hs > 2) P.yaw += wrapAngle(Math.atan2(P.vx, P.vz) - P.yaw) * (1 - Math.exp(-10 * dt)); // she faces where she flies (her body, never the camera: rule 5)
     if (Input.held('jump') && o.gas <= 0) this.dry(P);
     P.vy -= MV.GRAV * (dy > 0.2 ? ODM.GRAV_UNDER : 1) * dt; // under an anchor above, gravity is halved (the fan game)
     if (m > 0.2) { const sx = mv[0] / m - (dx / hl) * fwd / m, sz = mv[1] / m - (dz / hl) * fwd / m; P.vx += sx * ODM.STEER * dt; P.vz += sz * ODM.STEER * dt; } // the stick's sideways part steers round it
@@ -170,7 +173,7 @@ const Hook = {
     dx = P.x - g.x; dy = P.y + 1.2 - g.y; dz = P.z - g.z; const d2 = Math.hypot(dx, dy, dz) || 1e-4;
     if (!gas && d2 > g.L) { dx /= d2; dy /= d2; dz /= d2; const vr = P.vx * dx + P.vy * dy + P.vz * dz; if (vr > 0) { P.vx -= dx * vr; P.vy -= dy * vr; P.vz -= dz * vr; } } // a rope at its length takes what pulls off it
     sp = Math.hypot(P.vx, P.vy, P.vz);
-    Sound.grappleReel(Math.min(1, sp / 36) * (gas ? 0.9 : 0.55));
+    Sound.odmReel(Math.min(1, sp / 36) * (gas ? 0.9 : 0.55)); Sound.odmGas(gas ? Math.min(1, sp / 36) : 0); // (the gear's own: audio.js)
     if (sp > 14 && (g.ghostT -= dt) <= 0) { g.ghostT = 0.05; FX.ghost(P, '#8ff4ff', 0.24, 0.16); }
     if (d2 < (g.actor ? 2.3 : 1.9)) return P.releaseGrapple(true); // arrived (a wall's lip: up and over, movement.js)
     if (P.onGround && P.stateT > 0.3 && g.y < P.y + 1.5) return P.releaseGrapple(false);
@@ -187,6 +190,45 @@ const Hook = {
     ATTACKS.linePass.dmg = clamp(sp * 1.8, 30, 64); // the blow is the speed it arrives with (the fan game: 10 × closing speed): 34 m/s cuts a ronin in one
     P.startAttack('linePass', null); Sound.say('spinCut'); P.gasPuff(0); Cam.punchZoom(-0.05); FX.whip(1, 0, 0.3);
   },
+
+  // ── the flight, posed (vee.js's pose hook, after her motion pass). HQ's gate on 0942e1a3, 2026-10-29: "she flies upright in the run and jump
+  // pose ... The ODM silhouette is the body pitched into the line of travel, legs together and trailing, blades held back low, banked into the
+  // orbit when gas turns her"; the stills (RESEARCH, the ODM gear): Imai's riders lie along their speed, the hips slung under the wires.
+  // One rule, not a pose: the body's length points where she flies, leaned toward the wires (they pull at her hips), and the rig turns her
+  // whole about the hips to it (flip for the pitch, bank for the roll: rig.js); the speed is how much (a slow swing still hangs, 26 m/s lies
+  // flat). The burst kicks her forward, the reel tucks her knees. Levi's pass is the drill (S3, the Beast Titan: the body flat along the line,
+  // the knees tucked, spinning about it, both hands out with the blade reversed): the spin builds down the line and the cut is three turns of it.
+  pose(P, p, dt) {
+    const o = P.odm; if (!o) return;
+    const g = P.grapple, sp = Math.hypot(P.vx, P.vy, P.vz), wired = P.state === 'grapple' && !!g && !!g.odm;
+    if (o.wired && !wired) o.relAt = P.time; o.wired = wired;
+    const cut = P.state === 'attack' && !!P.attack && P.attack.key === 'linePass', drill = cut || (wired && g.pass);
+    const fly = !drill && (wired || (P.state === 'free' && !P.onGround && P.time - (o.relAt ?? -9) < 1.4 && sp > 9)); // (and after letting go, while the speed lasts)
+    o.fw = damp(o.fw || 0, fly ? clamp01((sp - 4) / 14) : 0, fly ? 9 : 6, dt); o.dw = damp(o.dw || 0, drill ? 1 : 0, drill ? 28 : 8, dt);
+    o.spin = drill || o.dw > 0.02 ? (o.spin || 0) + dt * TAU * (cut ? 5 : drill ? 2.5 : 5 * o.dw) : 0; // (turns a second: 2.5 down the line, 5 through him, and it winds down as she comes out of it)
+    const w = Math.max(o.fw, o.dw); if (w < 0.003) { p.bank = 0; p.twirl = 0; return; }
+    // where her length points: along her speed, tilted up a little and toward the wires (the drill: along the line, nothing else)
+    let Dx = P.vx / (sp || 1), Dy = P.vy / (sp || 1) + 0.6 * (1 - o.dw), Dz = P.vz / (sp || 1);
+    if (wired) { const d = Math.hypot(g.x - P.x, g.y - P.y - 1.2, g.z - P.z) || 1, k = 0.45 * (1 - o.dw); Dx += (g.x - P.x) / d * k; Dy += (g.y - P.y - 1.2) / d * k; Dz += (g.z - P.z) / d * k; }
+    const Dl = Math.hypot(Dx, Dy, Dz) || 1, fx = Math.sin(P.yaw), fz = Math.cos(P.yaw), f = (Dx * fx + Dz * fz) / Dl, r = (Dx * -fz + Dz * fx) / Dl, u = Math.max(-0.4, Dy / Dl);
+    const burst = clamp01(1 - (P.time - o.burstAt) / 0.3), tuck = wired && !o.gasOn ? clamp01(-(o.reel || 0) / 0.8) : 0; // (o.reel is unset on the frame a wire bites, before state() runs: NaN feet baked two meshes, the stutter check, 2026-10-29)
+    const T = _hp; // the flight's body, then the drill's, mixed by their weights
+    T.flip = clamp(Math.atan2(f, u), -0.3, 1.95) + burst * 0.25; T.bank = Math.asin(clamp(r, -0.75, 0.75)); T.twirl = 0;
+    T.lean = d2r(5); T.cLean = d2r(3); T.hdP = -T.flip * 0.45 - d2r(6); T.hdY = 0; T.yaw = 0; T.cYaw = 0; T.roll = 0; T.hx = 0; T.hy = 0; T.hz = 0;
+    T.rR = 0.24; T.aR = d2r(128); T.yR = -0.58; T.bY = d2r(170); T.bP = d2r(40); T.bR = d2r(90); T.eR = d2r(-10); T.grip = 0; // the blade reversed, low behind her right hip (veemove.js VA.rev, further back)
+    T.rL = 0.24; T.aL = d2r(-128); T.yL = -0.56; T.eL = d2r(10); // the left hand on the other launcher's grip
+    T.fRx = 0.06; T.fRz = -0.04 - burst * 0.1; T.fRy = 0.06 + tuck * 0.28; T.tR = d2r(40); T.kR = 0; // legs together and trailing, the toes pointed; the left a little bent behind the right
+    T.fLx = -0.05; T.fLz = -0.2 - burst * 0.12; T.fLy = 0.26 + tuck * 0.2; T.tL = d2r(50); T.kL = 0;
+    if (o.dw > 0.003) { const D = _hd, k = o.dw; // the drill: flat along the line, knees tucked, arms out to the sides, the blade reversed and standing out from her fist
+      Object.assign(D, T, { flip: clamp(Math.atan2(f, u), 0.6, 1.95), bank: 0, twirl: o.spin, lean: 0, cLean: 0, hdP: -d2r(30), rR: 0.5, aR: d2r(96), yR: -0.12, bY: d2r(160), bP: d2r(70), bR: d2r(90), eR: 0,
+        rL: 0.46, aL: d2r(-100), yL: -0.16, eL: 0, fRx: 0.07, fRz: 0.02, fRy: 0.4, tR: d2r(40), fLx: -0.07, fLz: -0.06, fLy: 0.46, tL: d2r(40) }); // (the knees tucked up: the Beast Titan cut, dev/refs/vee/aot-odm-imai/beast_drill_v.jpg)
+      for (const c in T) T[c] += (D[c] - T[c]) * k;
+    }
+    p.bank = 0; p.twirl = 0; p.flip = p.flip || 0;
+    for (const c in T) p[c] += (T[c] - p[c]) * w;
+  },
+  netPose(p, hb) { p.bank = hb ? hb[0] : 0; p.twirl = hb ? hb[1] : 0; }, // the partner's: their bank and twirl (not pose channels: net.js sends them beside)
+  netBank(P) { const p = P.anim && P.anim.pose; return p && (p.bank || p.twirl) ? [r3(p.bank), r3(p.twirl % TAU)] : 0; },
 
   // ── the wires, drawn (movement.js renderMove; the partner's from the snapshot, net.js) ──
   ends(P) { // where each of this player's lines ends right now, for the partner: [x, y, z, ...] or null

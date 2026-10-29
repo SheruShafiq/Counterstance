@@ -4,7 +4,7 @@
 // rope), gas with the stick toward the anchor (the reel in), a wire into an enemy and attack (Levi's pass); A: the Pathfinder grapple,
 // the same press. A sheet per run (dev/shots/hook_<run>.png): the path from the side and from above, sticks every 0.1 s, the wires'
 // pivot, the speed by colour; then the play camera at the bite, the middle and the release. The numbers come back as JSON.
-const P = Player, ONLY = String(ARGS.only || 'gas,rope,reel,pass,a').split(','), V3 = THREE.Vector3, out = {}, keep = Variant.get('veeHook');
+const P = Player, ONLY = String(ARGS.only || 'gas,rope,reel,orbit,pass,a').split(','), V3 = THREE.Vector3, out = {}, keep = Variant.get('veeHook');
 const blur = [Settings.get('bodyBlur'), Settings.get('objectBlur')]; Settings.set('bodyBlur', 0); Settings.set('objectBlur', 0);
 window.__cells = [];
 const fresh = (variant) => {
@@ -32,12 +32,17 @@ const plot = (label, T, view) => {
   g.fillText(`top ${Math.max(...T.map((p) => p.v)).toFixed(1)} m/s · thick = on the wires · blue slow → amber 36 m/s`, 8, 334); window.__cells.push(c);
 };
 const play = (label) => { Game.draw(0); __cell(label, P.x, P.y + 1.0, P.z, 640); };
-const page = async (name) => { if (window.__cells.length) await __sheet(`hook_${name}`, 2); };
+// the body close, from the side of her travel and from above (HQ's gate, 2026-10-29: the flight's pose); the play camera comes back next frame
+const close = (label) => { const T = new V3(P.x, P.y + 0.9, P.z), c = R.camera, y = Math.atan2(P.vx, P.vz) - Math.PI / 2;
+  c.position.set(T.x + Math.sin(y) * 3.4, T.y + 0.3, T.z + Math.cos(y) * 3.4); c.lookAt(T); c.updateMatrixWorld(); Game.draw(0); __cell(`${label} · from the side`, T.x, T.y, T.z, 330);
+  c.position.set(T.x + 0.01, T.y + 4, T.z); c.lookAt(T); c.updateMatrixWorld(); Game.draw(0); __cell(`${label} · from above`, T.x, T.y, T.z, 330); };
+const page = async (name) => { if (window.__cells.length) await __sheet(`hook_${name}`, +(ARGS.cols || 2)); };
 // a run up, X held, then the script; the play camera at the bite, the middle and the release
 const run = async (name, opts) => {
   fresh(opts.v || 'B'); if (opts.setup) opts.setup(); if (!opts.still) { hold('KeyW', true); __run(0.7); } if (!opts.run) hold('KeyW', false);
   if (opts.aim) opts.aim(); const t = opts.v === 'A' ? null : Hook.target(P), y0 = P.y, fq = Cam.forward(new V3()), fl = Math.hypot(fq.x, fq.z), fx0 = fq.x / fl, fz0 = fq.z / fl; const shots = []; let bitAt = -1, relAt = -1, top = 0;
   hold('KeyX', true); if (opts.gas) hold('Space', true);
+  const pz = { n: 0, flip: 0, bank: 0 }; // the flight's pose on the wires: the mean pitch, the most bank (degrees)
   const T = record(opts.sec || 2.4, (i) => {
     if (opts.v === 'A' && i === 4) hold('KeyX', false); // A: hold to aim, let go to fire
     if (bitAt < 0 && P.state === 'grapple') { bitAt = i; shots.push(i); if (opts.v !== 'A') hold('KeyW', false); } // (on the wires the stick reels: let go of it)
@@ -46,15 +51,19 @@ const run = async (name, opts) => {
     if (i === (opts.release || 100)) { hold('KeyX', false); hold('Space', false); hold('KeyW', false); }
     if (relAt < 0 && bitAt >= 0 && P.state !== 'grapple') relAt = i;
     top = Math.max(top, sp());
+    { const q = P.anim.pose; if (P.state === 'grapple') { pz.n++; pz.flip += q.flip || 0; pz.bank = Math.max(pz.bank, Math.abs(q.bank || 0)); } }
+    if (opts.v !== 'A' && bitAt >= 0 && (i === bitAt + 20 || i === bitAt + 50 || i === (opts.release || 100) + 8)) close(`${name} ${(i / 60).toFixed(2)} s · ${sp().toFixed(0)} m/s · ${P.state}`);
     if (bitAt >= 0 && (i === bitAt + 1 || i === bitAt + 16 || i === (opts.release || 100) + 1)) play(`${name}: play camera at ${(i / 60).toFixed(2)} s · ${sp().toFixed(0)} m/s · ${P.state}`);
   });
   for (const k of ['KeyW', 'Space', 'KeyX', 'Mouse0']) hold(k, false);
   const last = T[T.length - 1], rel = T[relAt] || last;
   out[name] = { target: t && [t.x, t.y, t.z].map((v) => +v.toFixed(1)), bitAt: bitAt >= 0 ? +(bitAt / 60).toFixed(2) + ' s' : 'never', onWires: relAt >= 0 && bitAt >= 0 ? +((relAt - bitAt) / 60).toFixed(2) + ' s' : '-', topSpeed: +top.toFixed(1), atRelease: +rel.v.toFixed(1), after05s: +(T[Math.min(T.length - 1, (relAt >= 0 ? relAt : T.length - 1) + 30)].v).toFixed(1), rose: +(Math.max(...T.map((p) => p.y)) - y0).toFixed(1), gasLeft: P.odm ? +P.odm.gas.toFixed(2) : null, odmTouched: !!P.odm, ...(opts.more ? opts.more() : {}) };
+  out[name].pose = { pitch: +(pz.n ? pz.flip / pz.n * 57.3 : 0).toFixed(0), bankMax: +(pz.bank * 57.3).toFixed(0) };
   plot(name, T, 'side'); plot(name, T, 'top'); await page(name);
 };
 if (ONLY.includes('gas')) await run('gas', { gas: true, run: true, release: 140, upRelease: true, sec: 3 });
 if (ONLY.includes('rope')) await run('rope', { run: true, release: 140, upRelease: true, sec: 3 });
+if (ONLY.includes('orbit')) await run('orbit', { gas: true, run: true, release: 130, each: (i, b) => { if (b >= 0 && i === b + 6) hold('KeyD', true); if (i === 130) hold('KeyD', false); } }); // gas and the stick to the side: she turns round the pivot, banked into it
 if (ONLY.includes('reel')) await run('reel', { gas: true, run: true, release: 110, each: (i, b) => { if (b >= 0 && i === b + 20) hold('KeyW', true); } });
 if (ONLY.includes('pass')) { // a ronin 16 m down the camera's line: X, then attack once the wires are in him
   let e, hp0 = 0, ux = 0, uz = 1, min = 1e9, top = 0; const seen = new Set();

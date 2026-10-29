@@ -2360,6 +2360,14 @@ full report, with every source marked verified or not: `docs/refs/vee/aot-grappl
   itself, which rule 5 forbids (FOV, roll, follow distance and screen position instead).
 - **Proposals:** B "Wings" (the orbit, one line; the first pick), C "Flight" (hold to travel, an assisted pendulum, two lines), D "Hunt"
   (lock-on circling, one button on touch), and the catch cut as Levi's pass (a separate row). Today's grapple stays (approved).
+- **2026-10-29, the stills, for the flight's pose (HQ's gate on 0942e1a3: "Judge them against the stills ... Imai's ODM shots; Levi's spin,
+  the Beast Titan fight"):** three of Imai's cuts from Sakugabooru, kept in dev/refs/vee/aot-odm-imai/ with a contact sheet each: the Kenny
+  squad chase (S3 ep. 2, [post 52967](https://www.sakugabooru.com/post/show/52967), [52969](https://www.sakugabooru.com/post/show/52969)) and
+  an Imai cut of Levi against the Beast Titan ([post 297290](https://www.sakugabooru.com/post/show/297290)). What they show: a rider on the wires
+  hangs from the hips with the legs together and nearly straight, the body along the line rather than under it, the arms back and low with the
+  weapons; Levi's drill out of the smoke is flat along his wire with the **knees tucked up**, both arms out with the blades reversed, the body
+  spinning about the line (a spiral of smoke drawn round him). Built from it: the flight's body from the speed and the wires (hook.js
+  Hook.pose), the drill's tucked knees (beast_drill_v.jpg).
 - **2026-10-28, the build (CS-186, HQ's brief: "two anchors fired at surfaces, the swing around them, gas boosts, reeling in, releasing the
   wire and keeping momentum"):** the sources re-read before building. The fan game's 2014 guide ([dnaniel213](https://dnaniel213.blogspot.com/2014/09/the-complete-guide-to-attack-on-titan.html)):
   Q and E fire one hook each "at the crosshair's direction", Space both at once and reels in; the scroll wheel reels; gas held is "roughly

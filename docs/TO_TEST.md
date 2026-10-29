@@ -44,12 +44,18 @@ else a V round what the crosshair is on), and they hold while X is held; let go 
 closing on the anchor it pushes her (the fan game's "twice the speed"), past it her speed is kept and turned round it (the Tribute Game's orbit).
 **The stick reels:** toward the anchor in, away out. **Shift** is a burst of gas. The tank (3 s of gas) refills on any surface; empty, it coughs.
 **Levi's pass:** put the crosshair on an enemy, X, then attack: she rides the wire in at 34 m/s and spins through him in two turns, out the far
-side (a ronin dies to one at full speed). Phone: hold HOOK, hold JUMP for gas. Does B feel like the AoT games, is the gas worth a key, should
+side (a ronin dies to one at full speed). Phone: hold HOOK, hold JUMP for gas. **Since 2026-10-29 (HQ's gate):** she flies the ODM way, the
+body pitched into her travel (more the faster she goes: a slow swing still hangs, 26 m/s lies her down), legs together and trailing, the blade
+reversed low behind her, banked into the turn when gas takes her round; Shift kicks her forward, the stick's reel tucks her knees. The pass is
+Levi's drill from the Beast Titan fight: flat along the wire, knees tucked, both arms out, spinning about the line and through him. And the gear
+has its own sounds: two launchers a beat apart, the anchor driven in and the line going taut, a held jet that opens with the speed, a harder
+burst, a ratcheting winch. Does B feel like the AoT games, is the gas worth a key, should
 the pass be its own move or stay "attack on a wire"? Pick A or B. **Checked by script:** the check "odmHook", dev/scenarios/hook-odm.js (the
 sheets: dev/refs/vee/2026-10-28-odm/: from a 7 m/s run, gas 26 m/s and still 26 half a second after letting go; the rope alone 22; the pass
 34 m/s in, the ronin killed, 26 m past him), dev/hook-coop.mjs (your partner sees both wires from the hips, A's one from the hand, gone on
-release), the phone's HOOK and JUMP at 852x393. **Not yet:** its own sounds (it borrows the grapple's, the air dash's and the spin cut's), the
-reverse-grip drill pose for the pass (today's spin cut is its body).
+release), the phone's HOOK and JUMP at 852x393. The pose's sheets: dev/refs/vee/2026-10-29-odm-pose/ (on the wires she pitches to 65°, the orbit
+banks her 49°; the partner sees the same pitch and bank; the phone's frame 6.6 ms with B, 7.0 running). **Not yet:** the spin cut's sound on the
+pass (it keeps the spin cut's own), a real iPhone.
 
 ## The music in the story's fights (2026-10-29; CS-020)
 

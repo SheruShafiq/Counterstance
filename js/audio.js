@@ -212,7 +212,7 @@ const Sound = (() => {
     [2, /^(enemy|glint|pierceTell|thunderWarn|whistle|fireball|beamCharge|beamFire|barrageCharge|gunshot|stagger|reflect|deflected)/],
     [3, /^(step|land|jump|apex|lift|cloud|dash|flip|wallKick|slide|chip_|break_|debris|rumble|scrape_|roll_|town_|collapse|wallBreak|explosion|explode|chainRattle|shell|reload|dryFire|gunFold|gunTap|gunCheck|gunShoulder|shoulderRoll|prop|inStep|dodgeRead|flowEnd|sheath|chiburi|swordFlick|glintSky|lightning|thunderFar|blastFar|mendTick|lockOn|lockSwitch)/]];
   const NOVOICE = new Set(['setAmbienceLevel', 'ui', 'uiOut', 'renderTake', 'pulseClock', 'init', 'deepPrepare', 'prebake', 'bakeStats', 'setPulse', 'setMuted', 'setVolume', 'now', 'guard', 'musicIn', 'muffle', 'unmuffle', 'hush', 'dip', 'restoreMix', 'tickAmbience', 'setAmbience', 'partner', 'taiko',
-    'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
+    'slideScrape', 'wind', 'rushHum', 'strainHold', 'diveDrone', 'lift', 'grappleReel', 'odmGas', 'odmReel', 'thunderHum', 'starHum', 'flameBed', 'gatherStart', 'gatherStop', 'beamGrind', 'bladeDrag', 'beatFlareEnd', 'musicIn']); // (held beds, the mix's own controls)
   const VLIM = [6, 12, 10, 8]; let VTOT = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches ? 24 : 32; // (wave-mix.js: the busiest second of a wave-5 fight sits well under these; a phone holds them)
   const rankOf = (() => { const m = new Map(); return (n) => { let r = m.get(n); if (r === undefined) { r = NOVOICE.has(n) ? -1 : 1; for (const [k, re] of RANK) if (re.test(n)) { r = k; break; } m.set(n, r); } return r; }; })();
   const voxOf = new WeakMap(), rkOf = new WeakMap(); let curV = null; const voxN = { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } };
@@ -1924,6 +1924,67 @@ const Sound = (() => {
     glide(reelG.gain, k > 0 ? 0.025 + k * 0.05 : 0, t, k > 0 ? 0.04 : 0.06);
     if (k <= 0) { const o = reelO, g = reelG; reelO = null; setTimeout(() => { try { o.stop(); o.disconnect(); g.disconnect(); } catch (e) { /* gone */ } }, 400); }
   }
+  // The ODM gear's own (Vee's hook B, hook.js; HQ's gate, 2026-10-29: "the wire's fire and its bite, the gas (a held hiss, its burst
+  // harder), the reel"). The fire: two launchers a beat apart ("chk-chk"), each a pneumatic punch and a steel cable stripping off its
+  // spool. The bite: an anchor driven into stone, a dry crack and a short ring, the line going taut under her a beat later, lower than A's.
+  // The gas: a held jet, pressurised hiss over a low roar that opens with the speed. The burst: the valve thrown wide, a blast with a thump.
+  // The reel: the winch, a ratchet whirring faster with the speed, under a motor's whine.
+  function odmFire(flight = 0.1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    for (const [dt, p] of [[0, 1], [0.03, 0.85]]) { // the two launchers
+      noise({ buf: brown, t: t + dt, a: 0.001, d: 0.06, gain: 1.4 * p, dest: d, filter: 'lowpass', f: 900 });
+      crack({ t: t + dt, gain: 0.28 * p, dest: d, f: 3400, d: 0.008 });
+      noise({ t: t + dt, a: 0.002, d: 0.05, gain: 0.5 * p, dest: d, filter: 'bandpass', f: 2200, q: 3 });
+    }
+    noise({ t: t + 0.01, a: 0.008, d: flight + 0.1, gain: 0.3, dest: d, filter: 'bandpass', f: 6500, f2: 2600, q: 5 }); // the cable off the spool
+    tone({ type: 'square', f: 2600, f2: 900, t: t + 0.01, a: 0.004, d: flight + 0.06, gain: 0.03, dest: d });
+  }
+  function odmBite() { // (its level: A's bite, measured: -23.9 LUFS)
+    if (!ok()) return; const t = now(), d = out('sfx', crand(-0.15, 0.15));
+    noise({ buf: brown, t, a: 0.001, d: 0.09, gain: 0.82, dest: d, filter: 'lowpass', f: 700 }); // driven in
+    crack({ t, gain: 0.52, dest: d, f: 2000, d: 0.01 });
+    noise({ t, a: 0.001, d: 0.04, gain: 0.35, dest: d, filter: 'bandpass', f: 4200, q: 4 }); // grit
+    tone({ type: 'triangle', f: 1480, f2: 1440, t, a: 0.001, d: 0.16, gain: 0.046, dest: d, verbAmt: 0.25 }); // the anchor's ring
+    tone({ type: 'triangle', f: 147, f2: 196, t: t + 0.05, a: 0.004, d: 0.4, gain: 0.15, dest: d, verbAmt: 0.25 }); // taut
+  }
+  let gasN = null, gasF, gasG, gasR, gasRF, gasRG;
+  function odmGas(k = 0) { // held: 0 stops it (its level: under the street, -30 LUFS at speed; A has no gas bed, its winch sits at -36.5)
+    if (!ctx || !started) return;
+    if (!gasN && k > 0) {
+      gasN = ctx.createBufferSource(); gasN.buffer = white; gasN.loop = true;
+      gasF = ctx.createBiquadFilter(); gasF.type = 'bandpass'; gasF.Q.value = 0.9; gasF.frequency.value = 3800;
+      gasG = ctx.createGain(); gasG.gain.value = 0; gasN.connect(gasF); gasF.connect(gasG); gasG.connect(sfx); gasN.start();
+      gasR = ctx.createBufferSource(); gasR.buffer = brown; gasR.loop = true;
+      gasRF = ctx.createBiquadFilter(); gasRF.type = 'lowpass'; gasRF.frequency.value = 300;
+      gasRG = ctx.createGain(); gasRG.gain.value = 0; gasR.connect(gasRF); gasRF.connect(gasRG); gasRG.connect(sfx); gasR.start();
+    }
+    if (!gasN) return;
+    const t = now(), m = muted ? 0 : 1;
+    glide(gasG.gain, k > 0 ? (0.016 + 0.016 * k) * m : 0, t, k > 0 ? 0.03 : 0.07); glide(gasF.frequency, 3200 + 2400 * k, t, 0.1);
+    glide(gasRG.gain, k > 0 ? (0.025 + 0.045 * k) * m : 0, t, k > 0 ? 0.05 : 0.09); glide(gasRF.frequency, 220 + 600 * k, t, 0.1);
+    if (k <= 0) { const a = gasN, b = gasR, g = gasG, h = gasRG; gasN = null; setTimeout(() => { try { a.stop(); b.stop(); a.disconnect(); b.disconnect(); g.disconnect(); h.disconnect(); } catch (e) { /* gone */ } }, 400); }
+  }
+  function odmBurst() { // (its level: 3 LU over the air dash it replaces, harder by that much: -23 LUFS)
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    crack({ t, gain: 0.22, dest: d, f: 2600, d: 0.01 }); // the valve
+    noise({ t, a: 0.002, d: 0.32, gain: 0.36, dest: d, filter: 'bandpass', f: 1800, f2: 5200, q: 0.9, fTime: 0.2 });
+    noise({ buf: brown, t, a: 0.003, d: 0.22, gain: 0.5, dest: d, filter: 'lowpass', f: 600, f2: 160, fTime: 0.2 });
+    sub({ t, f: 90, f2: 45, d: 0.16, gain: 0.29, dest: d });
+  }
+  let odmRO = null, odmRG, odmRF, odmRL, odmRLG;
+  function odmReel(k = 0) { // held: the winch, its ratchet faster with the speed; 0 stops it (its level: A's winch, -36.5 LUFS at 0.8)
+    if (!ctx || !started) return;
+    if (!odmRO && k > 0) {
+      odmRO = ctx.createBufferSource(); odmRO.buffer = white; odmRO.loop = true;
+      odmRF = ctx.createBiquadFilter(); odmRF.type = 'bandpass'; odmRF.Q.value = 6; odmRF.frequency.value = 2400;
+      odmRG = ctx.createGain(); odmRG.gain.value = 0; odmRO.connect(odmRF); odmRF.connect(odmRG); odmRG.connect(sfx); odmRO.start();
+      odmRL = ctx.createOscillator(); odmRL.type = 'square'; odmRL.frequency.value = 20; odmRLG = ctx.createGain(); odmRLG.gain.value = 0; odmRL.connect(odmRLG); odmRLG.connect(odmRG.gain); odmRL.start(); // the ratchet: the hiss chopped
+    }
+    if (!odmRO) return;
+    const t = now(), m = muted ? 0 : 1, g = k > 0 ? (0.017 + 0.027 * k) * m : 0;
+    glide(odmRL.frequency, 18 + k * 70, t, 0.05); glide(odmRLG.gain, g, t, 0.05); glide(odmRG.gain, g, t, k > 0 ? 0.04 : 0.06); glide(odmRF.frequency, 1800 + k * 2400, t, 0.05);
+    if (k <= 0) { const a = odmRO, b = odmRL, c = odmRG, e = odmRLG; odmRO = null; setTimeout(() => { try { a.stop(); b.stop(); a.disconnect(); b.disconnect(); c.disconnect(); e.disconnect(); } catch (er) { /* gone */ } }, 400); }
+  }
   // Big air (movement.js bigAir). The G on a hard climb: a sub pressing down and a roar climbing under it.
   let liftO = null, liftG, liftN, liftF, liftNG;
   function lift(k = 0) {
@@ -3168,6 +3229,7 @@ const Sound = (() => {
     parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, handoff, handCatch, coverBreak, stepChain, oneCounter, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
+    odmFire, odmBite, odmGas, odmBurst, odmReel, // (the ODM gear's: hook.js)
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
     say, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
     get mixStats() { return { ...voxN, ducks: { ...voxN.ducks }, peakRank: voxN.peakRank.slice(), alive: ctx ? vlist().length : 0, limits: { rank: VLIM.slice(), total: VTOT } }; }, _mixReset: () => { Object.assign(voxN, { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } }); }, rankOf, weightOf, _duckTrace, _charged: (L) => { charged = { L, t: now() }; }, _mixTotal: (n) => { const w = VTOT; if (n) VTOT = n; return w; }, // (the checks and the Lab: a charge gathered to L, for the landing that spends it)
