@@ -4,6 +4,17 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The night look: every place lit only by what is in it (2026-10-29; CS-029, FB-1097)
+
+Localhost, any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools
+carry everything, the floors wet and mirroring them, the fog black. With your Town visibility at 2 the ground went black under you, so the
+world now draws like the figures: near-black surfaces with a thin line in the place's own light along every ledge, step, wall top and
+pod, its seams left dark. Run the Long Streets, wall-run, jump Pod Row's pods, climb the yard's stacks: can you always see where you can
+go, and is it the game's look? Settings → **Night look**, **Wet ground**, **Edge lines** (each 0 is off; Town visibility makes the lines
+clearer). **Checked by script:** every place from the play camera, a story camera and the phone (dev/scenarios/places-look.js), the three
+moves with real input (dev/scenarios/edge-moves.js); the sheets dev/refs/eye/2026-10-29_cs029_night_edges.png and _edges.png; the frame's
+cost inside the noise (+0 to 0.06 ms). **Not by anyone:** an iPhone's frame; how it plays in motion.
+
 ## The club's music: devil 1 as the club's song (2026-10-28; CS-035, CS-020)
 
 Localhost, the story's club (Story → the club, or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`).

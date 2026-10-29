@@ -175,7 +175,7 @@ const TownStructure = {
 };
 
 const TownArt = {
-  mats:[], textures:[], clocks:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, lights:[],
+  mats:[], textures:[], clocks:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, edge:{value:0}, lights:[],
   colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',pool:'#b48a6b'},
   clear() {
     const owned=new Set(this.mats);
@@ -189,7 +189,7 @@ const TownArt = {
     const glow=['amber','dim','blue','rose','white'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new THREE.MeshLambertMaterial({color:this.colors[key]});
     // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
     if(!glow) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
-    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[16]; uniform vec3 townColors[16]; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC;').replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
+    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.uniforms.townEdge=this.edge;s.vertexShader=s.vertexShader.replace('varying vec3 townP;','varying vec3 townP; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; attribute float townHide;').replace('townP=(modelMatrix*tp).xyz;','townP=(modelMatrix*tp).xyz; townL=transformed; townLN=objectNormal; townS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); townH=vec4(mod(townHide,2.),mod(floor(townHide*.5),2.),mod(floor(townHide*.25),2.),mod(floor(townHide*.125),2.));\n#ifdef USE_INSTANCING\ntownS*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[16]; uniform vec3 townColors[16]; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC; uniform float townEdge; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH;\n'+TownLook.EDGE).replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
     this.mats.push(m); return m;
   },
   box(x,y,z,w,h,d,mat='stone',solid=true,opts={}) {return TownStructure.add([x,y,z,w,h,d],mat,'box',solid,opts);},
@@ -304,7 +304,7 @@ const TownArt = {
     const outline=new THREE.Shape();outline.moveTo(-.48,-.48);outline.lineTo(.48,-.48);outline.lineTo(.48,.48);outline.lineTo(-.48,.48);outline.closePath();const bevel=new THREE.ExtrudeGeometry(outline,{depth:.96,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.02,bevelThickness:.02});bevel.translate(0,0,-.48);
     const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
     const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+n.mat;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
-    for(const rows of groups.values()){const first=rows[0],mesh=new THREE.InstancedMesh(geos[first.shape],this.palette[first.mat],rows.length);G.add(mesh);rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
+    for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.mat],rows.length);G.add(mesh);geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
     TownStructure.flush();this.lightFrame();this.tick(L.clock);
     TownLook.k=-1;TownLook.tick();World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget;
   },
@@ -430,6 +430,24 @@ const TownLook = {
   k: -1, m: 1, room: null, flash: new THREE.Color(0),
   // how far the room's light is kept at full night: a trace for silhouettes, the rest is practical light
   ROOM: .16,
+  // HQ, 2026-10-29 (FB-1097): the user set Town visibility to its maximum, so they want to see where they go, and the night left the
+  // ground they run on black. The ink figure's law for the world: near-black surfaces, crisp lit edges. Every box's top edges (walkable
+  // edges, ledges, stair noses, wall tops) a thin line in the place's own light, its corners fainter, a round side its silhouette, the ground's paving none; Town
+  // visibility takes them from faint at 0 to clear at 2. In the box's own frame (unit geometry scaled per instance), about a pixel wide.
+  // a box's sides that meet a neighbour at its top's height (floor tiles, deck tiles, wall panels in a row), as bits: 1 -x, 2 +x, 4 -z,
+  // 8 +z. Their edges are seams, not where you can go, so no line. Built once a place (a broken neighbour keeps its seam unlit).
+  hide(n) {
+    if (n.shape !== 'box' || n.rx || n.ry || n.rz) return 0;
+    const x0 = n.x - n.w / 2, x1 = n.x + n.w / 2, z0 = n.z - n.d / 2, z1 = n.z + n.d / 2, y1 = n.y + n.h / 2; let h = 0;
+    TownStructure.near(n.x, n.z, Math.max(n.w, n.d) / 2 + 1, (m) => {
+      if (m === n || m.shape !== 'box' || m.rx || m.ry || m.rz || Math.abs(m.y + m.h / 2 - y1) > .06) return;
+      const a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2, inZ = c0 <= n.z && n.z <= c1, inX = a0 <= n.x && n.x <= a1;
+      if (inZ && a1 >= x0 - .12 && a1 <= x0 + .05) h |= 1; if (inZ && a0 <= x1 + .12 && a0 >= x1 - .05) h |= 2;
+      if (inX && c1 >= z0 - .12 && c1 <= z0 + .05) h |= 4; if (inX && c0 <= z1 + .12 && c0 >= z1 - .05) h |= 8;
+    });
+    return h;
+  },
+  EDGE: `float townEdgeLine(float d){float fw=fwidth(d); return 1.-smoothstep(.012+fw*.6,.012+fw*1.6,d);}`,
   get night() { return DEV_HOST ? clamp(Settings.get('townNight') ?? 1, 0, 1) : 0; },
   glsl: `float nk=townNight; vec3 localLight=vec3(0.),wetLight=vec3(0.);
 vec3 tN=normalize(cross(dFdx(townP),dFdy(townP))); vec3 tV=normalize(cameraPosition-townP); if(dot(tN,tV)<0.)tN=-tN;
@@ -445,9 +463,17 @@ vec3 FD=townFlashP-townP; float fd=max(length(FD),.05), fatt=pow(clamp(1.-pow(fd
 vec3 flashLight=townFlashC*fatt*max(dot(tN,fL),0.)*RECIPROCAL_PI*(.72-amb);
 wetLight+=townFlashC*fatt*pow(max(dot(tR,fL),0.),mix(30.,120.,puddle))*.35;
 diffuseColor.rgb*=1.-tUp*puddle*.35;
-outgoingLight=(outgoingLight*amb+diffuseColor.rgb*(localLight*gain+flashLight)+wetLight*tUp*.8)*townLit*townLight;`,
+outgoingLight=(outgoingLight*amb+diffuseColor.rgb*(localLight*gain+flashLight)+wetLight*tUp*.8)*townLit*townLight;
+if(townEdge>0.){vec3 eA=abs(townLN); float al=step(.99,max(eA.x,max(eA.y,eA.z))), side=1.-step(.5,eA.y); vec3 eD=(.5-abs(townL))*townS;
+  float ex=1.-(townL.x<0.?townH.x:townH.y), ez=1.-(townL.z<0.?townH.z:townH.w); // (a side with a neighbour at the same height: a seam, not an edge)
+  float lx=al*step(eA.x,.5)*townEdgeLine(eD.x)*ex, lz=al*step(eA.z,.5)*townEdgeLine(eD.z)*ez, ly=side*townEdgeLine(eD.y)*(eA.x>.5?ex:eA.z>.5?ez:1.);
+  float rim=townL.y>0.?1.:.25, top=eA.y>.5?(townL.y>0.?1.:.25):.45;
+  float nv=abs(dot(normalize(normal),normalize(vViewPosition))), fn=fwidth(nv); float curve=(1.-al)*(1.-smoothstep(fn*1.2,fn*2.6+.004,nv))*.8; // (a pod's round side has no edge: its silhouette instead)
+  float e=max(max(max(lx,lz)*top,ly*rim),curve)*smoothstep(.03,.12,townP.y)*smoothstep(70.,25.,length(cameraPosition-townP));
+  vec3 eC=min(localLight*gain*1.4+vec3(.035,.05,.075)*(1.+townLight),vec3(1.4));
+  outgoingLight+=eC*e*townEdge*mix(.2,1.,clamp(townLight*.5,0.,1.))*townLit;}`,
   tick() {
-    const k = this.night; TownArt.night.value = k; TownArt.wet.value = clamp(Settings.get('townWet') ?? 1, 0, 1.5);
+    const k = this.night; TownArt.night.value = k; TownArt.wet.value = clamp(Settings.get('townWet') ?? 1, 0, 1.5); TownArt.edge.value = k * clamp(Settings.get('townEdges') ?? 1, 0, 1.5);
     if (k === this.k) return; this.k = k;
     // the fog: the town's deep blue at k 0, near black (a hint of blue for depth) at full night, a little thicker so distance falls into it
     World.fogBaseTarget.setRGB(lerp(.016, .004, k), lerp(.022, .006, k), lerp(.036, .011, k)); World.fogDensityTarget = lerp(.0018, .0042, k);
