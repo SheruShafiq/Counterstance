@@ -28,9 +28,10 @@ try {
   assert(mtalk[0] === 'talk' && mtalk[1] === 'talk' && mtalk[2] === "You didn't sleep." && alone2 < 0.2 && mout.every((x) => x[0] === 'play' && x[1] === 'morningFree' && x[2]), `Day 2's morning on both (${JSON.stringify(mtalk)}), the eyes only while both hold (one alone ${alone2}), both out into the morning (${JSON.stringify(mout)})`);
   // 06:40, the Playground: out of the house together; the guest (Vee) on the mark, the host (Clyde) throws: her watchdog parries on her
   // machine; the talk; she throws it back: his parries on his; both free in the yard
-  await H.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
-  await H.page.evaluate(() => Campaign.use()); await step(10, 0.25);
+  await H.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(1, 0.05); // (the playthrough's #15: the press the moment the guest arrives, the host's view of them still a step behind)
+  const ysaid = await H.page.evaluate(() => { Partner.x += 6; Campaign.use(); return Campaign.dialogue || ''; }); await step(10, 0.25); // (the host's smoothed body of the guest 6 m behind, as a laggy link leaves it; the raw place the link sent is on the exit)
   const yin = [await H.page.evaluate(() => [Campaign.place, Day2.beat()]), await G.page.evaluate(() => [Campaign.place, Day2.beat()])];
+  assert(!/Wait for your partner/.test(ysaid) && yin[0][0] === 'yard', `out of the house together on the first press, the guest just arrived on the exit (${yin[0][0]}${ysaid ? ', said: ' + ysaid : ''})`);
   const pv = [await H.page.evaluate(() => Combat.stats.parries), await G.page.evaluate(() => Combat.stats.parries)];
   await G.page.evaluate(() => { const f = Day2.scene.f; Player.x = f.mark.x; Player.z = f.mark.z; Player.vx = Player.vz = 0; }); await H.page.evaluate(() => { const f = Day2.scene.f; Player.x = f.post.x; Player.z = f.post.z; }); await step(4, 0.25);
   await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.25); await H.page.evaluate(() => hold('KeyF', false)); await step(8, 0.2);
