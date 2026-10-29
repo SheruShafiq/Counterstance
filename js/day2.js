@@ -25,6 +25,8 @@ const Day2 = {
     if (p === 'ring' && c >= DAY2.WAVE - 600 && c < DAY2.DAY3) return 'street'; // (to the day's end: a long walk here never drops the ring back to its old exit, the playthrough's #1)
     return null;
   },
+  // a scene's practical: a source the night look lights the room by (TownArt.lights, the sixteen nearest), gone with the scene (HQ, 2026-10-29: "each scene's key prop wants a practical light near it")
+  practical(S, x, y, z, r, color) { const l = { x, y, z, r, color, parent: { alive: true } }; (S.f.lights = S.f.lights || []).push(l); TownArt.lights.push(l); return l; },
   other() { const S = this.scene; return Net.connected && Partner.here ? Partner : S && S.mate; },
   mate(S) { if (Net.connected || S.mate) return; const o = Player.hero === 'clyde' ? 'vee' : 'clyde', P = Player; S.mate = new Kid(o, 'adult', { x: P.x + 1, y: P.y, z: P.z + 0.6, yaw: P.yaw, world: true }); S.kids.push(S.mate); },
   enter(id) {
@@ -63,10 +65,10 @@ const Day2 = {
     const sheet = add(new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.06, 1.3), Lit.track(new THREE.MeshLambertMaterial({ color: '#4a4652' }), 'color'))); sheet.position.set(11.25, 4.52, -7.4);
     // the blinds: grey morning in slats (a canvas: light bars and their shadows), the light the scene is lit by
     const bc = document.createElement('canvas'); bc.width = 64; bc.height = 128; { const g = bc.getContext('2d'); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#1a1e24' : '#a9b8c6'; g.fillRect(0, i * 8, 64, i % 2 ? 2 : 6); } }
-    const blinds = add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.85 }))); blinds.position.set(14.82, 5.9, -7.2); blinds.rotation.y = -Math.PI / 2; // (on the side wall beside the bed: turning a face to the light is turning it toward the other)
+    const blinds = add(new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.6), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(bc), transparent: true, opacity: 0.85 }))); blinds.position.set(14.82, 5.9, -7.2); blinds.rotation.y = -Math.PI / 2; this.practical(S, 14.2, 5.4, -7.2, 11, '#c8d8ea'); // (the window: the reactor district's grey morning, the room lit from it) // (on the side wall beside the bed: turning a face to the light is turning it toward the other)
     // the news wall, muted: the caption the storyboard writes (the count as the feed has it; Clyde's is eleven minutes ahead)
     const nc = document.createElement('canvas'); nc.width = 512; nc.height = 288; const tex = new THREE.CanvasTexture(nc);
-    const news = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.46), new THREE.MeshBasicMaterial({ map: tex }))); news.position.set(7.4, 6.2, -9.78);
+    const news = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.46), new THREE.MeshBasicMaterial({ map: tex }))); news.position.set(7.4, 6.2, -9.78); this.practical(S, 7.4, 6.0, -9.2, 4.5, '#8fa6bd');
     S.f.news = { nc, tex, n: 31 }; this.newsDraw(S, 31);
     // the loft bench's rose strip (town.js's), the night they built the oath: a small warm ember now, not the brightest thing in a grey morning
     S.f.slab = []; for (const n of Object.values(TownStructure.nodes || {})) if (n && n.b && (n.mat === 'rose' || n.mat === 'cream') && n.mesh && n.mesh.isInstancedMesh && Math.abs((n.b.x0 + n.b.x1) / 2 - 6) < 0.5 && Math.abs((n.b.z0 + n.b.z1) / 2 + 5.5) < 1) { const c0 = new THREE.Color(1, 1, 1); if (n.mesh.instanceColor) n.mesh.getColorAt(n.slot, c0); n.mesh.setColorAt(n.slot, new THREE.Color(n.mat === 'rose' ? '#3a1a0c' : '#4a4038')); n.mesh.instanceColor.needsUpdate = true; S.f.slab.push({ n, c0 }); } // (its top too)
@@ -178,12 +180,12 @@ const Day2 = {
     rows: ['LEAD ··········· BEHIND THE EAR', 'SESSION ········ OPENED 12:17', 'SESSION ········ CLOSED 12:21', 'ORIGIN ········· REMOTE'],
     after: [['CLYDE', 'Session opened at 12:17. Closed at 12:21. Remote origin.'], ['VEE', 'Meaning?'], ['CLYDE', 'Meaning for four minutes, he wasn\'t the one driving.'], ['VEE', '12:17.'], ['CLYDE', 'What?'], ['VEE', 'It\'s 12:23.']] }; },
   garageEnter(S) {
-    const f = S.f; f.queue = ['tobias', 'hal', 'noor']; f.folk = []; f.cur = null; f.nextT = 2.5; f.counter = new V3(4.6, 0, 3.0); // (in front of Clyde's bench, the jar and the print behind them, facing whoever serves)
+    const f = S.f; f.queue = ['tobias', 'hal', 'noor']; f.folk = []; f.cur = null; f.nextT = 2.5; f.counter = new V3(6.5, 0, 2.2); // (HQ, 2026-10-29: in the bench lamps' light, off the follow camera's line past the player's back; in front of Clyde's bench, the jar and the print behind them, facing whoever serves)
     const add = (m) => { R.scene.add(m); S.mesh.push(m); return m; };
     // the news wall at 09:30, the market at 06:17 (20:40 pays it off: "The market this morning, six seventeen; it was on the news.")
     const nc = document.createElement('canvas'); nc.width = 512; nc.height = 288; const g = nc.getContext('2d'); g.fillStyle = '#05070a'; g.fillRect(0, 0, 512, 288); g.fillStyle = '#1b2430'; g.fillRect(0, 0, 512, 200); g.fillStyle = '#7f95a8'; for (let i = 0; i < 7; i++) g.fillRect(30 + i * 66, 90 + (i * 29 % 50), 40, 110 - (i * 29 % 50)); g.fillStyle = '#d78a2a'; g.fillRect(170, 150, 120, 40);
     g.fillStyle = '#c4202c'; g.fillRect(0, 200, 512, 30); g.fillStyle = '#f2f1ec'; g.font = '700 18px Rajdhani, sans-serif'; g.fillText('MARKET STALL OVERTURNED IN THE LOWER RING · 06:17', 12, 222); g.fillStyle = '#0c1016'; g.fillRect(0, 230, 512, 58); g.fillStyle = '#e7e2d6'; g.font = '700 22px Rajdhani, sans-serif'; g.fillText('TWO MEN HOSPITALISED.', 12, 266); g.fillStyle = '#ff5a5a'; g.font = '600 14px Rajdhani, sans-serif'; g.fillText('🔇 MUTED', 430, 22);
-    const news = add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(nc) }))); news.position.set(0, 2.5, -9.78);
+    const news = add(new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.24), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(nc) }))); news.position.set(0, 2.5, -9.78); this.practical(S, 0, 2.4, -9.2, 4.5, '#8fa6bd');
     this.garageThings(S);
     // Clyde's little console (his since he was six) and its lead: in his left hand, to an ear when it's plugged in
     f.con = add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.03), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2e36' }), 'color'))); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshBasicMaterial({ color: '#7adae6' })); scr.position.z = 0.016; f.con.add(scr);
@@ -194,7 +196,7 @@ const Day2 = {
   // (restored on leaving); the jar is its glass cylinder on the bench with a lid, a hand-lettered label and its tickets half full; the print
   // a framed diagram on a post above Clyde's bench (the one at x -9), its caption small
   garageThings(S) {
-    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color'); f.hid = f.hid || [];
+    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, lam = (c) => Lit.track(new THREE.MeshLambertMaterial({ color: c }), 'color'); f.hid = f.hid || []; this.practical(S, 6.5, 2.3, 3.0, 5.5, '#ffb060'); // (Clyde's bench lamp: the counter they serve over)
     for (const n of Object.values(TownStructure.nodes || {})) if (n && n.b && n.mesh && /^sign/.test(n.mat)) { const cx = (n.b.x0 + n.b.x1) / 2, cy = (n.b.y0 + n.b.y1) / 2, cz = (n.b.z0 + n.b.z1) / 2; if ((Math.abs(cx - 8) < 0.6 && Math.abs(cy - 2.8) < 0.4 && Math.abs(cz) < 0.5) || (Math.abs(cx + 8) < 0.6 && Math.abs(cy - 4) < 0.4 && Math.abs(cz + 9.7) < 0.5)) for (const q of [n, ...(n.supports || []).map((q) => TownStructure.nodes[q] || q)]) if (q && q.mesh && !f.hid.includes(q)) { q.m0 = new THREE.Matrix4(); q.mesh.getMatrixAt(q.slot, q.m0); q.mesh.setMatrixAt(q.slot, new THREE.Matrix4().makeScale(0, 0, 0)); q.mesh.instanceMatrix.needsUpdate = true; f.hid.push(q); } }
     for (const n of Object.values(TownStructure.nodes || {})) if (n && n.b && n.mesh && n.mat === 'glass' && Math.abs((n.b.x0 + n.b.x1) / 2 - 8) < 0.3 && Math.abs((n.b.y0 + n.b.y1) / 2 - 2.1) < 0.3 && Math.abs((n.b.z0 + n.b.z1) / 2) < 0.3 && !f.hid.includes(n)) { n.m0 = new THREE.Matrix4(); n.mesh.getMatrixAt(n.slot, n.m0); n.mesh.setMatrixAt(n.slot, new THREE.Matrix4().makeScale(0, 0, 0)); n.mesh.instanceMatrix.needsUpdate = true; f.hid.push(n); } // (town.js's jar is opaque glass: ours, so the tickets show)
     const glass = add(new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.65, 18, 1, true), Lit.track(new THREE.MeshLambertMaterial({ color: '#a8d6de', transparent: true, opacity: 0.26, depthWrite: false, side: THREE.DoubleSide }), 'color'))); glass.position.set(8, 2.1, 0);
@@ -252,6 +254,7 @@ const Day2 = {
     if (K.ph === 'in' || K.ph === 'out') { const goal = K.ph === 'in' ? f.counter : new V3(1.5, 0, 16), dx = goal.x - w.x, dz = goal.z - w.z, d = Math.hypot(dx, dz); w.step(dt, d > 0.25 ? dx / d * 1.3 : 0, d > 0.25 ? dz / d * 1.3 : 0, 4);
       if (d <= 0.25) { if (K.ph === 'in') { K.ph = 'wait'; w.face(f.counter.x, f.counter.z + 3, dt, 20); } else { w.fig.setVisible(false); if (K.dr) K.dr.forEach((d) => { d.visible = false; }); f.cur = null; f.nextT = 2; } } return; }
     { const P = Player; w.face(P.x, P.z, dt, 4); w.lookAt = new V3(P.x, P.y + 1.55, P.z); } // (to whoever's there)
+    if (K.ph !== 'job') FX.keyLight(w.x - 0.3, 2.6, w.z - 1.6, 0.85, '#ffc890'); // (the bench lamps behind him: his edges lit, a named man's first moment reads; ink figures take the key, not the town's practicals)
     if (K.ph === 'wait' && !K.offered && !Net.guest_) { K.offered = true; const near = () => { const P = Player; return Math.hypot(P.x - w.x, P.z - w.z) < 4.6; }; // (across the counter)
       Dialogue.offer({ id: 'serve', label: `SERVE ${D.name}`, near, enter: () => this.folkTalk(S, 'before') }); }
     if (K.ph === 'job') this.folkJob(S, dt);
@@ -283,7 +286,7 @@ const Day2 = {
   // The storyboard's lines (the long ones split under the box's 90 characters, the same speaker); "He leaves a printed hymn sheet on the counter
   // and goes": the shelf by the door. He never crosses the threshold. The canon (PROJECT0 §7): his weapon is true sentences; he feels nothing
   priestEnter(S) {
-    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }; f.door = new V3(1.5, 0, 24.6); f.ph = 'in';
+    const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }; f.door = new V3(1.5, 0, 24.6); f.ph = 'in'; this.practical(S, 1.5, 3.2, 28, 8, '#ffd9a0'); // (the street behind him: his rim's light)
     const w = f.priest = new Walker('caster', { x: 1.5, y: 0, z: 33, yaw: Math.PI, rim: '#ffe2b8', scale: 1.14 }); w.fig.setRim('#ffe2b8', 2.0); w.walk = w.run = 1.1; S.kids.push(w); // (his rim lit hard from the street behind him) // (tall: he looms in the door)
     w.anim.setProc((e, out) => { kidPose(e, out); out.lean -= 0.06; out.hdP -= 0.08; if (f.ph === 'talk') { out.rR = out.rL = 0.22; out.aR = 0.5; out.aL = -0.5; out.yR = out.yL = -0.42; } return out; }, 0.001); // (upright, hands folded in front while he speaks)
     // the garage's door (its front is open: town.js): a roll-up shutter's frame, the shutter half up, so there's a threshold he stops at
@@ -336,7 +339,7 @@ const Day2 = {
     const f = S.f, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }; f.sq = new V3(0, 0, 70); f.ph = 'fight'; f.T = 0; f.cur = null; f.crowd = [];
     // the square's own light (the town is pitch black, light only from what's there): one lamp hung over it, its pool on the stones,
     // the crowd a ring round the pool's edge so the fight is two silhouettes on the light
-    { const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; add(M.root); Place.pool(M, 0, 70, 5.2, '#ffcf86', 0.7); const g = add(glowSprite('#ffd9a0', 2.6, 0.95)); g.position.set(0, 5.6, 70); const c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 4, 4), new THREE.MeshBasicMaterial({ color: '#1c1d22' }))); c.position.set(0, 7.6, 70); }
+    { const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; add(M.root); Place.pool(M, 0, 70, 5.2, '#ffcf86', 0.7); this.practical(S, 0, 5.2, 70, 10, '#ffcf86'); const g = add(glowSprite('#ffd9a0', 2.6, 0.95)); g.position.set(0, 5.6, 70); const c = add(new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 4, 4), new THREE.MeshBasicMaterial({ color: '#1c1d22' }))); c.position.set(0, 7.6, 70); }
     f.con = add(new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.1, 0.03), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2e36' }), 'color'))); const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.07), new THREE.MeshBasicMaterial({ color: '#7adae6' })); scr.position.z = 0.016; f.con.add(scr);
     f.lead = add(new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 1, 5), new THREE.MeshBasicMaterial({ color: '#c8d0d8' }))); f.lead.visible = false;
     const N = Club.phone() ? 7 : 11, builds = ['player', 'dancer', 'gunner', 'caster'], rims = ['#d8c8b8', '#c8b0c0', '#b8c4d0', '#d0c4a8'];
@@ -699,7 +702,7 @@ const Day2 = {
     const sc = document.createElement('canvas'); sc.width = 512; sc.height = 160; { const g = sc.getContext('2d'); g.fillStyle = '#c9b48c'; g.fillRect(0, 0, 512, 160); g.fillStyle = '#a8916a'; for (let i = 0; i < 30; i++) g.fillRect(r() * 512, r() * 160, 40 + r() * 80, 2); // (a board, its grain)
       g.fillStyle = '#7a1c14'; g.font = '700 46px "Permanent Marker", "Marker Felt", Impact, sans-serif'; g.save(); g.translate(256, 64); g.rotate(-0.025); g.textAlign = 'center'; g.fillText('IF IT EXPLODES', 0, 0); g.font = '700 38px "Permanent Marker", "Marker Felt", Impact, sans-serif'; g.rotate(0.04); g.fillText("IT'S NOT FOR SALE", 6, 56); g.restore();
       g.fillStyle = 'rgba(122,28,20,0.7)'; for (const x of [96, 188, 301, 402]) g.fillRect(x, 70 + r() * 10, 3, 14 + r() * 22); } // (the paint ran)
-    const sign = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.81), Lit.track(new THREE.MeshLambertMaterial({ map: new THREE.CanvasTexture(sc) }), 'color'))); sign.position.set(-2.6, sy + 3.0 + 0.45, 44.05); // (facing you as you come in from the gate)
+    const stx = new THREE.CanvasTexture(sc), sign = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.81), Lit.track(new THREE.MeshBasicMaterial({ map: stx, color: '#9c8a74' }), 'color'))); sign.position.set(-2.6, sy + 3.0 + 0.45, 44.05); this.practical(S, -2.6, sy + 4.7, 42.6, 7.5, '#ffc070'); // (facing you as you come in from the gate; lit by its own work lamp, the yard's one light: the night look's practicals reach the town's surfaces, not a prop's)
     const back = add(new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.81), Lit.track(new THREE.MeshLambertMaterial({ color: '#6e5e48' }), 'color'))); back.position.set(-2.6, sy + 3.45, 44.03); back.rotation.y = Math.PI; // (its back: the bare board)
     const lamp = add(glowSprite('#ffb65c', 1.6, 0.55)); lamp.position.set(-2.6, sy + 4.05, 44.4); S.f.signAt = new V3(-2.6, sy + 3.45, 44.05);
     // their robot from fourteen, in a corner, in the pieces Vee cut it into (prologue.js's robotBody: the montage's own parts, laid out by hand)

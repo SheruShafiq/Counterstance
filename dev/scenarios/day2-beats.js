@@ -78,7 +78,7 @@ if (ARGS.beat === 'garage') { const f = () => Day2.scene && Day2.scene.f; // bea
 }
 if (ARGS.beat === 'yard') { // beat 2, 06:40: out of the house to the Playground, the mark, the pipe at Vee's back and the watchdog's parry, the talk, the throw back, sparring
   Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.AFTER, explore: false, serial: 0 }); __run(0.6); const ex = Campaign.def.exit; Player.x = ex[0]; Player.z = ex[1]; Player.y = World.groundAt(ex[0], ex[1]); __run(0.3); info.homeExit = Campaign.action(); Campaign.use(); __run(1.2);
-  const f = () => Day2.scene && Day2.scene.f; await close('robot', new V3(8.6, 0.3, 41.5), Math.PI * 0.75, 3.6, 1.6); await close('sign', new V3(-2.6, 3.5, 44.05), 0.15, 5, -0.6);
+  const f = () => Day2.scene && Day2.scene.f; await close('robot', new V3(8.6, 0.3, 41.5), Math.PI * 0.75, 3.6, 1.6); await close('sign', new V3(-2.6, 3.5, 44.05), 0.15, 2.6, -0.4);
   info.yard = { place: Campaign.place, clock: Campaign.clockText(), beat: Day2.beat(), banner: Game.banner && Game.banner.text, objective: Campaign.objective() }; await shot('yard_in');
   const vee = Player.hero === 'vee', p0 = Combat.stats.parries, hp0 = Player.hp;
   if (vee) { Player.x = f().mark.x; Player.z = f().mark.z; Player.yaw = 0; Cam.yaw = Math.PI; __run(1.2); await shot('mark'); Cam.yaw = 0; __run(0.2); until(() => f().pipe, 12); __run(0.45); await shot('pipe_in'); until(() => !f().pipe || f().pipe.pressed, 3); __run(2 / 60); await shot('parried'); __run(0.25); await shot('parried_after'); until(() => !f().pipe, 3); }
