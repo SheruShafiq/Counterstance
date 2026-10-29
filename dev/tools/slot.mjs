@@ -39,5 +39,5 @@ for (;;) {
   await new Promise((r) => setTimeout(r, 5000));
 }
 console.error(`slot.mjs: the slot is this job's (waited ${Math.round((Date.now() - t0) / 1000)} s): ${cmd.join(' ')}`);
-child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit' });
+child = spawn(cmd[0], cmd.slice(1), { stdio: 'inherit', env: { ...process.env, CS_SLOT: '1' } }); // (its browsers are the slot's own: headless.mjs's memory wait passes them)
 child.on('exit', (code, sig) => process.exit(code ?? (sig ? 130 : 1)));

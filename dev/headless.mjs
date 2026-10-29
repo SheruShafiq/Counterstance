@@ -64,10 +64,24 @@ export function browserBudget() { return Infinity; } // (no queue since 2026-10-
 // (the queue, the low priority and backstage are gone, 2026-10-16; the user on the MacBook Pro: "just go for it, undo that whole performance
 // thing, I am having to wait faar too long for small requests": a 30 s check had taken 17 minutes, queued and on the efficiency cores while
 // they typed. Every run starts at once, at full speed; only the quiet switch still holds them, and only while the user has it on)
+// Memory (HQ, 2026-10-30, 00:17: the load at 237 and 9.9 GB in swap while a landing's check ran beside five lanes' own runs; the check's
+// co-op scripts failed): a run outside the check slot waits while another job holds the slot and the kernel's free memory is under 35%, so
+// the check isn't the one starved. The check's own browsers (safe-commit's private index, GIT_INDEX_FILE) and a slot job's (CS_SLOT) never
+// wait, nothing waits past ten minutes, and with memory to spare every run still starts at once (the user, 2026-10-16, above).
+const CHECK_SLOT = path.join(os.tmpdir(), 'counterstance-check-slot');
+const memFree = () => { try { return +execFileSync('sysctl', ['-n', 'kern.memorystatus_level']).toString().trim() || 100; } catch (e) { return 100; } };
+const slotHeld = () => { try { const pid = +fs.readFileSync(path.join(CHECK_SLOT, 'pid'), 'utf8'); if (!pid) return false; try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } } catch (e) { return false; } };
 export async function browserSlot() {
-  if (!quietUntil()) return;
-  console.error(`(the user is playing: node dev/tools/quiet.mjs is on until ${new Date(quietUntil()).toTimeString().slice(0, 5)}; this run waits, then goes ahead)`);
-  while (quietUntil()) await new Promise((r) => setTimeout(r, 2000));
+  if (quietUntil()) {
+    console.error(`(the user is playing: node dev/tools/quiet.mjs is on until ${new Date(quietUntil()).toTimeString().slice(0, 5)}; this run waits, then goes ahead)`);
+    while (quietUntil()) await new Promise((r) => setTimeout(r, 2000));
+  }
+  if (process.env.GIT_INDEX_FILE || process.env.CS_SLOT === '1' || process.platform !== 'darwin') return;
+  const t0 = Date.now(); let told = false;
+  while (slotHeld() && memFree() < 35 && Date.now() - t0 < 600e3) {
+    if (!told) { told = true; console.error(`(memory is short, ${memFree()}% free, while a check runs: this run waits for it, ten minutes at most)`); }
+    await new Promise((r) => setTimeout(r, 3000));
+  }
 }
 
 // SLACK: hang guards (page loads, waits, a child's timeout) twice as long: with no queue, several sessions' browsers share the machine at
