@@ -134,6 +134,19 @@ restarted there, the bed back on bar 2. Every render starts 2 ms late (the limit
 runs the decisions on the game's clock with a log (`dev/scenarios/fight-music.js`), or renders a scripted fight offline (`--arg render=1`).
 `node dev/music/combat-score.mjs shots` re-renders the one-shots alone.
 
+### In the game: the club (2026-10-28, CS-035)
+
+`dev/music/club-score.mjs` renders devil 1 as the club's song in three 16-bar loops on its grid (124 in E), after Devilman Crybaby's club
+cue, the sabbath, separated and transcribed first (`dev/refs/music/transcribed/20-sabbath-i/README.md`: a galloping kick, one pedal squeezed by
+its semitones, the third rubbing, a stab every four bars, nothing bright): **dance** (-12 LUFS: the gallop and the pedal under devil 1's hook
+and roaring lead), **wrong** (-14: the same groove out of tune, the pedal sagging, the kick dropping out, `S.hush` drop-outs for the screams;
+four stems, floor, hook, stabs, drone, that `js/clubmusic.js` thins over the phase), **horror** (-15: the same chorus at half speed doubled
+out of tune, a music box, the half-time heartbeat, doom on E with F, BBC SO tremolo celli swelling) and a **drop** one-shot. `--game` writes
+`music/club/*.flac` (FLAC: lossless, so the loops stay sample-exact, a quarter of the WAV's size). `js/clubmusic.js` plays them on the club
+scene's own events (dance from its start; wrong on the bar line after Club.turn, at the same place in the bar; a dead stop on the body's
+landing, S.landed; the horror from its top and the drop on the lights going out, S.dark) and gives Club.songAt the music's own clock
+(`ClubMusic.songAt(t)`); localhost, Settings → Sound → The club's music. Not heard by anyone yet (TO_TEST).
+
 ### In the game: the title (2026-10-16, FB-873)
 
 `dev/music/title-cue.mjs` renders the title's music into `music/` (localhost only): `title-pull.wav` (16 s, started on the key: devil 1's

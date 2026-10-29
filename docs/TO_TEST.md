@@ -4,6 +4,22 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The club's music: devil 1 as the club's song (2026-10-28; CS-035, CS-020)
+
+Localhost, the story's club (Story → the club, or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`).
+The club now dances to devil 1 (your title theme, earmarked for the club, FB-794), rebuilt on Devilman Crybaby's own club cue, the sabbath:
+a galloping kick, the low E squeezed by its semitones, a big stab every four bars rubbing minor against major, devil 1's hook on top.
+**The dance:** loud, dark, the hook and then the roaring lead on top. **Something is wrong:** the same groove carries on from the same bar but
+goes off: the hook doubled out of tune, the bass sagging flat, the kick dropping out, dead drop-outs where the screams land, a drone coming
+up the longer it goes. **00:17:** the music stops dead when the body hits the counter; when the lights go out the horror starts on that
+frame: the same chorus (devil 1's hook, every note) slowed into the dark, a music box over it, a doom chord with the semitone grinding under
+it, the celli swelling into each return, and it plays on under the club's fights. Settings → Sound → **The club's music** turns it off (the
+crowd and its beat alone, as before). Is it the club's song, is the turn wrong enough, is the horror the same chorus? The balance is yours:
+`/dev/music/mixer.html?take=club-dance` (or club-wrong, club-horror). **Checked by script:** the parts' loudness, who owns each band and the
+silences (dev/music/look.py), the chain in the browser pane (dance, the turn, the stop on the body, the horror on the lights, the music's
+clock in Club.songAt), the club's co-op script (dev/prologue-coop.mjs). **Not by anyone:** how it sounds (nobody here can hear). The crowd's own
+beat follows the music's clock and leaves the kick to it (8d5f93e3).
+
 ## The lore pass: the words on screen (2026-10-28; CS-138)
 
 Five words changed, nothing else (docs/LORE_PASS.md, HQ's calls FB-1086): the duelist boss is **The Duelist** everywhere (the

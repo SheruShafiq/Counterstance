@@ -11,8 +11,9 @@
 
 const Club = {
   BPM: 120, scene: null, motorOff: false,
-  // the song's hook: its beat (0..1 in the beat), its bar, the phase (the user's track replaces the clock; its phases are the chapter's)
-  songAt(t) { const b = t * this.BPM / 60; return { beat: b % 1, n: Math.floor(b), bar: Math.floor(b / 4), phase: this.scene ? this.scene.phase : 'dance' }; },
+  // the song's hook: its beat (0..1 in the beat), its bar, the phase; the music's own clock when js/clubmusic.js plays devil 1's club version
+  // (CS-035, 2026-10-28: 124 BPM, localhost, Settings → Sound → The club's music), this placeholder otherwise
+  songAt(t) { const m = typeof ClubMusic !== 'undefined' && ClubMusic.songAt(t); if (m) return m; const b = t * this.BPM / 60; return { beat: b % 1, n: Math.floor(b), bar: Math.floor(b / 4), phase: this.scene ? this.scene.phase : 'dance' }; },
   active() { return Game.mode === 'campaign' && Campaign.place === 'club' && !Campaign.explore; },
   phone() { return typeof Touch !== 'undefined' && Touch.on; },
   enter() {
@@ -31,7 +32,7 @@ const Club = {
   dance(e, out) {
     if (e.blue && e.stillT !== undefined && !(this.scene && this.scene.sw && this.scene.sw.w === e)) { const s0 = this.songAt(e.stillT), q = Math.sin(s0.beat * TAU) * 0.6; out.hy = -0.03; out.roll = 0.05 * q; out.lean = 0.03; out.hdP = -0.06; out.hdY = 0; out.fRz = 0.04 * q; out.fLz = -0.04 * q; out.fRx = 0.13; out.fLx = -0.13; out.rR = out.rL = e.build.sw + 0.06; out.aR = 1.35 + 0.2 * q; out.aL = -1.35 + 0.2 * q; out.yR = out.yL = -0.42 + 0.25 * Math.abs(q); return; } // (taken: stopped dead mid-move, then standing, arms down, staring at you: one still body in a moving crowd)
     if (e.jerkT > 0) { e.jerkT -= 1 / 60; const j = Math.sin(e.jerkT * 47) * e.jerkT; out.lean = 0.3 * j; out.roll = 0.4 * j; out.hdP = 0.6 * j; out.hy = -0.1; out.rR = out.rL = 0.25; out.aR = 1.2; out.aL = -1.2; out.yR = out.yL = 0.2 + 0.4 * j; return; } // (a scream: the body jerks, somewhere between pain and fun)
-    const t = (this.scene ? this.scene.t : 0) + e.ph * 0.5, s = this.songAt(t), q = Math.sin(s.beat * TAU), bar = Math.sin(t * Math.PI * this.BPM / 120), b = e.build;
+    const t = (this.scene ? this.scene.t : 0) + e.ph * 0.5, s = this.songAt(t), q = Math.sin(s.beat * TAU), bar = Math.sin(Math.PI * (s.n + s.beat) / 2), b = e.build;
     out.hy = -0.04 - 0.05 * Math.abs(q); out.roll = 0.14 * bar; out.lean = 0.05 + 0.04 * Math.abs(q); out.hdP = 0.12 * Math.abs(q) - 0.05; out.hdY = 0.2 * bar;
     out.fRz = 0.08 * bar; out.fLz = -0.08 * bar; out.fRx = 0.13; out.fLx = -0.13;
     if (e.style === 0) { out.rR = out.rL = 0.16; out.aR = 0.3; out.aL = -0.3; out.yR = 0.48 + 0.08 * q; out.yL = 0.48 - 0.08 * q; } // (arms up)
@@ -43,7 +44,7 @@ const Club = {
     if (!this.scene || !this.motorOff || e !== Player) { e.danceK = Math.max(0, (e.danceK || 0) - dt * 4); if (!(e.danceK > 0)) return; }
     else e.danceK = Math.min(1, (e.danceK || 0) + dt * 2.5);
     const free = e.state === 'free' && e.onGround && !e.attack, k = (e.danceK || 0) * (free ? 1 : 0); if (k <= 0) return;
-    const moving = Math.min(1, Math.hypot(e.vx, e.vz) / 3), t = this.scene ? this.scene.t : 0, s = this.songAt(t), q = Math.sin(s.beat * TAU), bar = Math.sin(t * Math.PI * this.BPM / 120);
+    const moving = Math.min(1, Math.hypot(e.vx, e.vz) / 3), t = this.scene ? this.scene.t : 0, s = this.songAt(t), q = Math.sin(s.beat * TAU), bar = Math.sin(Math.PI * (s.n + s.beat) / 2);
     p.hy += -0.045 * Math.abs(q) * k * (1 - moving * 0.6); p.roll += 0.12 * bar * k; p.hdP += (0.1 * Math.abs(q) - 0.04) * k; p.hdY += 0.18 * bar * k;
     const up = k * (1 - moving * 0.5); p.yR = lerp(p.yR, 0.42 + 0.1 * q, up); p.yL = lerp(p.yL, 0.42 - 0.1 * q, up); p.rR = lerp(p.rR, 0.18, up); p.rL = lerp(p.rL, 0.18, up); p.aR = lerp(p.aR, 0.35, up); p.aL = lerp(p.aL, -0.35, up);
   },

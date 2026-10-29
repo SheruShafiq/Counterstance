@@ -621,6 +621,8 @@ source on his process was found.
 
 **What the next ten take from this** (each a different melody, the style shared): a centre note squeezed by its semitone neighbours; chromatic crawls and trills in a narrow range; two-note ostinatos; syncopation; a dark, sub-heavy sound with nothing bright on top; pitched synth bass as the rhythm; clean tones; voices rare and varied, not a male choir in every track; and, sometimes, the emotional world (piano, strings, triads) instead.
 
+**The sabbath, read for the club (2026-10-28, CS-035):** Ushio's "Sabbath I" (the show's club) separated and transcribed (`dev/refs/music/transcribed/20-sabbath-i/README.md`): 135 BPM, a galloping kick (`X.XX` every beat) under a hit on every quarter, one pedal (F) squeezed by its semitones, the third rubbing major against minor, a big stab every four bars, 88% of the energy under 250 Hz; one break where the sub leaves, then the stabs a semitone above the pedal as the climax. The club's music (`dev/music/club-score.mjs`) takes the engine, in devil 1's E.
+
 Sources: [Wikipedia, Kensuke Ushio](https://en.wikipedia.org/wiki/Kensuke_Ushio) · [This Side Japan, on Ping Pong and Devilman Crybaby](https://thissidejapan.substack.com/p/issue-51-ping-pong?open=false) · [VG+, the music of DEVILMAN crybaby (Japanese)](https://virtualgorillaplus.com/anime/devilman-crybaby-music-electronic-sound-rap/) · [Anime Corner, the 44-track list](https://animecorner.me/milan-records-announces-vinyl-release-for-devilman-crybaby-original-soundtrack-by-kensuke-ushio/) · [Milan Records, 5 questions with Kensuke Ushio](https://milanrecords.com/5-questions-with-composer-kensuke-ushio-japan-sinks-devilman-crybaby/)
 
 ## The user's music, measured: 72 tracks and 4 scores (2026-10-14, CS-020)
