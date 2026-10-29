@@ -8,6 +8,7 @@ const E_CLIPS = {
   BSLAM: A.eStrike(A.B_WIND, A.B_SLAM, A.B_SLAM_F, A.B_STANCE, 0.1, 0.9),
   BSWEEP: A.eStrike(A.B_WIND_S, A.B_SWEEP, A.B_SWEEP_F, A.B_STANCE, 0.1, 0.7),
   D: A.D_CUTS.map((p, i) => A.eStrike(A.D_CUTS[(i + 3) % 4], p, A.D_CUTS[(i + 1) % 4], A.D_STANCE, 0.035, 0.2)),
+  NJAB: A.N_JAB_C, NF1: A.N_CROSS_C, NF2: A.N_HOOK_C, NF3: A.N_PALM_C, // Noor's hands (boss.js 'noor': the jab, the flurry's cross, hook and palm heel)
   STAGGER: clip(0.6, [K(0.05, A.STAGGER, 'snap'), K(0.3, P({ hz: A.STAGGER.hz - 0.05 }, A.STAGGER), 'outCubic'), K(0.6, A.R_STANCE)]),
   FLINCH: clip(0.3, [K(0.04, A.FLINCH, 'snap'), K(0.3, A.R_STANCE, 'outCubic')]),
   BROKEN: clip(0.5, [K(0.08, A.STAGGER, 'snap'), K(0.5, A.BROKEN, 'outBack')]),
@@ -782,8 +783,8 @@ class Enemy {
       const t = this.twist || 0; f.group.rotation.y = t;
       if (t) { const c = Math.cos(t), sn = Math.sin(t), px = this.x, pz = this.z; f.group.position.x += px - (c * px + sn * pz); f.group.position.z += pz - (-sn * px + c * pz); this.twist *= Math.exp(-dtt * 12); if (Math.abs(this.twist) < 0.005) this.twist = 0; } }
     this.bodyRender(); // thrown, lying, getting up: turned about its hips (bodies.js)
-    // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow)
-    if (this.state === 'attack' && this.alive && this.J.tip) {
+    // the enemy's blade leaves a smear while it swings (gold for heavy, crimson for a parry-only blow); a kind can say none (cfg.smear false: Noor's hands drew a sword's fan, 2026-10-29; Hal keeps his, FB-1076)
+    if (this.state === 'attack' && this.alive && this.J.tip && this.cfg.smear !== false) {
       if (!this.smear) this.smear = EnemySmears.take();
       if (this.smear) { this.smear.push(this.J.haR, this.J.tip, this, this.time); const at = this.atk; this.smear.update(at && at.pierce ? '#ff1030' : at && at.def && at.def.hits && at.def.hits[0].weight === 'heavy' ? COL.gold : mixHex(this.cfg.rim, '#000000', 0.4)); }
     } else if (this.smear) { EnemySmears.give(this.smear); this.smear = null; }

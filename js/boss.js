@@ -33,8 +33,11 @@ const BOSS_DEFS = {
   // pair down), her own blows the courier's, quick and light"): a courier, light and quick, the swordsman's frame with no sword (her blows
   // a hand's); first she keeps her distance and directs while her pair dives in turns (close in and she strikes and steps away); her pair
   // cut down, she comes in herself, faster; worn down, she calls two more from the swarm (her whistle) and fights on beside them
-  noor: { kind: 'ronin', name: 'NOOR', hp: 4.5, cfg: { build: 'noor', stance: A.CAST_REST, weapon: 'none', acc: [], rope: null, rim: '#7fd8ff', cast: 'noor', castOpts: { drones: false }, speed: 6.4 },
-    kit: { jab: { ...MELEE.slash, hits: [{ ...MELEE.slash.hits[0], dmg: 8, range: 2.1, lunge: 8 }], end: 0.95 }, flurry: { ...MELEE.combo, hits: MELEE.combo.hits.map((h) => ({ ...h, dmg: 6, range: 2.1 })) } },
+  noor: { kind: 'ronin', name: 'NOOR', hp: 4.5, cfg: { build: 'noor', stance: A.N_GUARD, weapon: 'none', smear: false, acc: [], rope: null, rim: '#7fd8ff', cast: 'noor', castOpts: { drones: false }, speed: 6.4 },
+    kit: { // her own hands (anims.js N_*: the jab; the flurry's cross, hook and palm heel), quicker than the swordsman's: in and out
+      jab: { wind: A.N_WIND, hits: [{ t: 0.5, clip: 'NJAB', st: 0.05, dmg: 8, weight: 'light', range: 2.1, half: 60, lunge: 8, yOff: 0.35 }], end: 0.85 },
+      flurry: { wind: A.N_WIND, hits: [{ t: 0.45, clip: 'NF1', st: 0.05, dmg: 6, weight: 'light', range: 2.1, half: 60, lunge: 6, yOff: 0.35 }, { t: 0.63, clip: 'NF2', st: 0.05, dmg: 6, weight: 'light', range: 2.1, half: 80, lunge: 5, yOff: 0.2 },
+        { t: 0.83, clip: 'NF3', st: 0.05, dmg: 6, weight: 'light', range: 2.1, half: 60, lunge: 7, yOff: 0.35 }], end: 1.35 } }, // (0.18 and 0.2 s between her blows: room for a parry each, twice the dancer's 0.088)
     attach(e) { e.pair = [-1, 1].map((sd) => Drones.spawn(e.x + Math.cos(e.yaw) * sd * 0.8, e.z - Math.sin(e.yaw) * sd * 0.8, { owner: e, y: e.y + 1.9 })); },
     think(e, dt) { // phase 0: hold a ring 7-10 m out, sidestepping; in close, her own blow (the kind's mind does that)
       const p = Boss.phase(e); if (!p.keep) return false; const P = e.P, d = e.distTo(P); if (d < 3.2 || P.state === 'dead') return false;

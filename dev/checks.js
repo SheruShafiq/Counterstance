@@ -2644,6 +2644,24 @@ check('the ground holds (CS-121)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// Noor's hands (boss.js 'noor'; HQ 2026-10-29: "a quick jab and a light flurry, hand strikes, fast in and out"): each of her blows plays her
+// own clip (anims.js N_*), the striking hand out in front of her at its contact and back by the end, her guard her stance, and no sword's smear
+check('noor hands', () => {
+  const bad = [], out = []; errs0(); const P = fresh(); P.setHero('vee', true); place(-95, 7, 0); __run(0.2); PG.invulnerable = true;
+  const e = Enemies.spawn('ronin', P.x, P.z + 1.9, { spawn: 'none', bossId: 'noor' }); e.cooldown = 99; __run(0.4); const kit = e.boss.def.kit;
+  try {
+    if (e.stancePose !== A.N_GUARD) bad.push('her stance is not her guard');
+    for (const m of ['jab', 'flurry']) {
+      const def = kit[m]; if (!def) { bad.push(`no ${m}`); continue; } const at = def.hits.map((h) => h.t), fwd = []; let t = 0, smear = false; e.face(P.x, P.z, 99, 1); e.startMelee(def);
+      for (const h of def.hits) if (!/^N/.test(h.clip) || !E_CLIPS[h.clip]) bad.push(`${m}: the clip ${h.clip} is not hers`);
+      const f = () => { const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw), J = e.J; return Math.max((J.haL.x - e.x) * fx + (J.haL.z - e.z) * fz, (J.haR.x - e.x) * fx + (J.haR.z - e.z) * fz); };
+      for (let i = 0; i < 240 && e.state === 'attack'; i++) { __run(1 / 60); t = e.atk ? e.atk.t : 99; if (e.smear) smear = true; if (at.length && t >= at[0] - 1e-6) { at.shift(); fwd.push(f()); } } __run(0.5); // (her own clock: a blow that lands holds it a moment)
+      const back = f(); if (fwd.some((d) => d < 0.6)) bad.push(`${m}: a blow short of her front (${fwd.map((d) => d.toFixed(2))} m)`); if (back > 0.5) bad.push(`${m}: not back in her guard (${back.toFixed(2)} m)`); if (smear) bad.push(`${m}: a blade's smear on her hands`);
+      out.push(`${m}: ${def.hits.map((h) => h.clip).join(' ')}, out ${fwd.map((d) => d.toFixed(2)).join('/')} m, back ${back.toFixed(2)}`);
+    }
+  } finally { for (const q of [e, ...(e.pair || [])]) { q.alive = false; q.dispose && q.dispose(); } Enemies.list = Enemies.list.filter((q) => q.alive); if (Drones.next) Drones.next.clear(); PG.invulnerable = false; } // (her pair too: left circling, they held the dive's turn from the next check)
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 // The drones and Noor (js/drones.js, boss.js; HQ, 2026-10-29, Chapter 3's roof): four drones circling the hero dive in turns (never two at
 // once); a dive parried as it arrives is knocked down; one let through clips the hero and calls the story's hook (Boss.on(id, 'clip')); a
 // cut kills it and leaves a wreck; a dive at a story's figure lands on it and calls the hook too; Noor comes with her pair, her phase turns

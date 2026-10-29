@@ -662,6 +662,26 @@ A.D_CUTS = [
   PD({ hy: -0.24, hz: 0.16, lean: 34, cYaw: -10, rR: 0.56, aR: -10, yR: -0.4, bY: -40, bP: -30, rL: 0.3, aL: -50, yL: -0.3, lY: -120, lP: 0, fRx: 0.18, fRz: 0.34, fLx: -0.18, fLz: -0.22 }),
   PD({ hy: -0.2, hz: 0.12, lean: 20, cYaw: 16, rR: 0.3, aR: 50, yR: -0.2, bY: 100, bP: 10, rL: 0.56, aL: 10, yL: -0.36, lY: 40, lP: -30, fRx: 0.18, fRz: 0.3, fLx: -0.18, fLz: -0.24 }),
 ];
+// Noor — a courier's hands (HQ, 2026-10-29: "a quick jab and a light flurry, hand strikes, fast in and out, readable at play distance beside her
+// two drones"): a southpaw's mirror would hide the jab behind her pair, so the left leads, fists at the chin, light on the balls of her feet;
+// every blow snaps out and comes straight back to the guard (boss.js 'noor'; her body is the courier's, cast.js, no sword: grip 0, as grip 1 is the left hand on a hilt)
+// (the arms' angles are in the chest's frame, so each one takes back the chest's turn: the blow lands on her centreline, at the face)
+A.N_GUARD = PD({ hy: -0.1, lean: 10, yaw: -22, cYaw: -6, hdP: 8, rR: 0.18, aR: -20, yR: -0.04, rL: 0.28, aL: -33, yL: -0.04, eR: 30, eL: 20, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 10 });
+A.N_WIND = PD({ hy: -0.14, hz: -0.04, lean: 6, yaw: -28, cYaw: -14, hdP: 10, rR: 0.16, aR: -34, yR: -0.02, rL: 0.22, aL: -50, yL: -0.06, eR: 30, eL: 30, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 14 });
+// the jab: the lead hand straight down the line at the face, the lead shoulder turned in, the weight onto the front foot
+A.N_JAB = PD({ hy: -0.11, hz: 0.12, lean: 14, yaw: -26, cYaw: -16, hdP: 8, rR: 0.18, aR: -34, yR: -0.04, rL: 0.6, aL: -42, yL: 0.02, eR: 30, eL: 0, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 14 });
+A.N_JAB_F = PD({ hy: -0.1, hz: 0.08, lean: 12, yaw: -24, cYaw: -14, hdP: 8, rR: 0.18, aR: -30, yR: -0.04, rL: 0.4, aL: -40, yL: -0.01, eR: 30, eL: 10, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 12 });
+// the flurry: the rear cross (the hips and the rear heel turn through), the lead hook (the elbow out level, the body turned back), the rear palm heel up under the chin (open hand, the last and the heaviest)
+A.N_CROSS = PD({ hy: -0.12, hz: 0.16, lean: 16, yaw: 4, cYaw: 18, hdP: 8, rR: 0.62, aR: 22, yR: 0.02, rL: 0.24, aL: 14, yL: -0.04, eR: 0, eL: 30, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 40 });
+A.N_CROSS_F = PD({ hy: -0.12, hz: 0.14, lean: 14, yaw: 0, cYaw: 10, hdP: 8, rR: 0.4, aR: 12, yR: -0.02, rL: 0.26, aL: 0, yL: -0.04, eR: 20, eL: 30, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 30 });
+A.N_HOOK = PD({ hy: -0.14, hz: 0.16, lean: 12, yaw: -26, cYaw: -24, hdP: 6, rR: 0.2, aR: -42, yR: -0.04, rL: 0.42, aL: -50, yL: 0.0, eR: 30, eL: 55, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 10, tL: 30 });
+A.N_HOOK_F = PD({ hy: -0.14, hz: 0.14, lean: 12, yaw: -30, cYaw: -30, hdP: 6, rR: 0.2, aR: -52, yR: -0.04, rL: 0.36, aL: -45, yL: -0.02, eR: 30, eL: 55, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 10, tL: 30 });
+A.N_PALM = PD({ hy: -0.16, hz: 0.22, lean: 22, yaw: 8, cYaw: 20, hdP: 4, rR: 0.6, aR: 28, yR: 0.1, rL: 0.24, aL: 18, yL: -0.06, eR: 0, eL: 30, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 44 });
+A.N_PALM_F = PD({ hy: -0.15, hz: 0.2, lean: 18, yaw: 6, cYaw: 14, hdP: 6, rR: 0.44, aR: 22, yR: 0.04, rL: 0.24, aL: 10, yL: -0.05, eR: 16, eL: 30, fRx: 0.15, fRz: -0.2, fLx: -0.13, fLz: 0.2, tR: 36 });
+A.N_JAB_C = A.eStrike(A.N_WIND, A.N_JAB, A.N_JAB_F, A.N_GUARD, 0.05, 0.3);
+A.N_CROSS_C = A.eStrike(A.N_JAB_F, A.N_CROSS, A.N_CROSS_F, A.N_GUARD, 0.05, 0.3);
+A.N_HOOK_C = A.eStrike(A.N_CROSS_F, A.N_HOOK, A.N_HOOK_F, A.N_GUARD, 0.05, 0.3);
+A.N_PALM_C = A.eStrike(A.N_HOOK_F, A.N_PALM, A.N_PALM_F, A.N_GUARD, 0.05, 0.42);
 // Caster — floating, hands raised
 A.C_STANCE = PD({ hy: 0, lean: 2, rR: 0.34, aR: 50, yR: -0.2, bY: 0, bP: 60, rL: 0.34, aL: -50, yL: -0.2, fRx: 0.08, fRz: 0.04, fRy: 0.1, fLx: -0.08, fLz: -0.02, fLy: 0.06 });
 A.C_CAST = PD({ hy: 0, lean: -10, hdP: -10, rR: 0.3, aR: 40, yR: 0.36, bY: 0, bP: 80, rL: 0.3, aL: -40, yL: 0.36, fRx: 0.08, fRz: 0.04, fRy: 0.14, fLx: -0.08, fLz: -0.02, fLy: 0.06 });
