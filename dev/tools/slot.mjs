@@ -6,6 +6,9 @@
 // itself was worth nothing at that load (memory: measure perf on a quiet Mac). So a heavy job takes a ticket in the same first come,
 // first served queue, runs when the slot is its own, and frees it when it ends; --first is HQ's call only, as safe-commit's.
 // Light runs (one scenario, a pose sheet) don't need it; anything that boots the simulator, several browsers or a whole playthrough does.
+// Landings go first (HQ's Review 2, 2026-10-29: thirteen in the queue, waits of 3.3 hours, measurements a third of it and between every
+// two landings, so no train could form): a job's ticket sorts after every landing's ('9' before its time, a landing's starts with its time,
+// --first's with '0'); after an hour's wait it takes its own time's place again, so a busy evening can't starve it.
 import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';
@@ -15,13 +18,13 @@ const argv = process.argv.slice(2), dash = argv.indexOf('--'), cmd = dash < 0 ? 
 if (!cmd.length) { console.error('usage: node dev/tools/slot.mjs [--first] -- <command> [args...]'); process.exit(2); }
 const SLOT = path.join(os.tmpdir(), 'counterstance-check-slot'), SLOT_PID = path.join(SLOT, 'pid'), Q = path.join(os.tmpdir(), 'counterstance-check-queue');
 fs.mkdirSync(Q, { recursive: true });
-const me = `${first ? '0' : ''}${Date.now()}-${process.pid}`; fs.writeFileSync(path.join(Q, me), '');
+const t0 = Date.now(); let me = `${first ? '0' : '9'}${t0}-${process.pid}`; fs.writeFileSync(path.join(Q, me), '');
 let child = null;
 const freeSlot = () => { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.pid) fs.rmSync(SLOT, { recursive: true, force: true }); } catch (e) { /* not ours */ } };
 process.on('exit', () => { fs.rmSync(path.join(Q, me), { force: true }); freeSlot(); });
 for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { if (child) try { child.kill(sig); } catch (e) { /* gone */ } process.exit(130); });
 const live = (n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { if (e.code === 'EPERM') return true; fs.rmSync(path.join(Q, n), { force: true }); return false; } };
-const t0 = Date.now(); let told = -1;
+let told = -1;
 for (;;) {
   const line = fs.readdirSync(Q).filter(live).sort(), ahead = line.indexOf(me);
   if (ahead === 0) {
@@ -30,6 +33,7 @@ for (;;) {
     let alive = false; if (pid) { try { process.kill(pid, 0); alive = true; } catch (e) { alive = e.code === 'EPERM'; } }
     if (!alive && age > 10e3) { fs.rmSync(SLOT, { recursive: true, force: true }); continue; }
   }
+  if (me[0] === '9' && Date.now() - t0 > 3600e3) { const back = `${t0}-${process.pid}`; try { fs.renameSync(path.join(Q, me), path.join(Q, back)); me = back; console.error('slot.mjs: waited an hour behind landings: back in its own place in the queue'); } catch (e) { /* tried again next turn */ } }
   if (ahead !== told) { told = ahead; console.error(`slot.mjs: waiting for the check slot: ${ahead > 0 ? ahead + ' ahead in the queue' : "the running check's to finish"}`); }
   if (Date.now() - t0 > 6 * 3600e3) { console.error('slot.mjs: waited six hours for the check slot: not run'); process.exit(1); }
   await new Promise((r) => setTimeout(r, 5000));
