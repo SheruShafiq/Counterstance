@@ -96,6 +96,25 @@ let checked = false;
 // fresh, and a copy whose path a landing ahead changed meanwhile gets their lines merged in three ways from the HEAD it was built on (the
 // check that follows sees the merge; lines that collide still stop here). Plain paths need nothing: they are read from disk after the wait.
 const base0 = git(['rev-parse', 'HEAD']), blobAt = (c, f) => { try { return execFileSync('git', ['show', `${c}:${f}`], { cwd: ROOT, maxBuffer: 64 << 20 }); } catch (e) { return Buffer.alloc(0); } };
+// Two lanes adding a name to one line's list (index.html's files, ~90 names on one line; the check's co-op scripts) always collided however
+// far apart the names were, because git merges by lines (2026-10-29: the hook and synergy, and the Heart and the drones behind them). When
+// git can't, a line holding a list of quoted names in all three versions is merged as a list: theirs, less the names yours took out, plus
+// the names yours added, each after the name it follows in yours; the rest as git merges it. The check that follows sees the order.
+const LIST = /^(.*?\[)((?:\s*'[^']*'\s*,){3,}\s*'[^']*'\s*)(\].*)$/, MARK = '@@safe-commit list@@';
+function merge3(o, b, t) {
+  const git3 = (x, y, z) => spawnSync('git', ['merge-file', '-p', x, y, z], { cwd: ROOT, maxBuffer: 64 << 20 }), r = git3(o, b, t); if (r.status === 0) return r;
+  const v = [o, b, t].map((p) => fs.readFileSync(p, 'utf8').split('\n')), keys = new Map();
+  v.forEach((ls, i) => ls.forEach((l) => { const m = LIST.exec(l); if (!m) return; const e = keys.get(m[1]) || [[], [], []]; e[i].push(m[2].split(',').map((n) => n.trim())); keys.set(m[1], e); }));
+  const lists = new Map([...keys].filter(([, e]) => e.every((x) => x.length === 1)).map(([k, e]) => [k, e.map((x) => x[0])])); if (!lists.size) return r;
+  const d = fs.mkdtempSync(path.join(tmp, 'list-')), ps = ['o', 'b', 't'].map((k) => path.join(d, k));
+  v.forEach((ls, i) => fs.writeFileSync(ps[i], ls.map((l) => { const m = LIST.exec(l); return m && lists.has(m[1]) ? m[1] + MARK + m[3] : l; }).join('\n')));
+  const r2 = git3(...ps); if (r2.status !== 0) return r;
+  const out = r2.stdout.toString().split('\n').map((l) => { const i = l.indexOf(MARK); if (i < 0) return l; const k = l.slice(0, i), [mine, was, now] = lists.get(k);
+    const drop = was.filter((n) => !mine.includes(n)), m = now.filter((n) => !drop.includes(n));
+    for (const n of mine.filter((x) => !was.includes(x) && !m.includes(x))) { let at = 0; for (let q = mine.indexOf(n) - 1; q >= 0; q--) { const w = m.indexOf(mine[q]); if (w >= 0) { at = w + 1; break; } } m.splice(at, 0, n); }
+    return k + m.join(', ') + l.slice(i + MARK.length); });
+  console.log(`${path.basename(o)}: merged as a list on ${lists.size} line(s) both sides changed`); return { status: 0, stdout: Buffer.from(out.join('\n')) };
+}
 for (const [f, src] of blobs) {
   const at = +git(['log', '-1', '--format=%ct', '--', f]) || 0, mt = Math.floor(fs.statSync(path.resolve(src)).mtimeMs / 1000);
   if (at && mt < at) { console.error(`${f}=${src} is older than ${git(['log', '-1', '--format=%h', '--', f])}, which changed ${f} after your copy was written: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
@@ -105,7 +124,7 @@ if (flag('--check')) {
   if (head1 !== base0) { const moved = new Set(git(['diff', '--name-only', base0, head1]).split('\n').filter(Boolean));
     for (const [f, src] of blobs) { if (!moved.has(f)) continue;
       const t = fs.mkdtempSync(path.join(tmp, 'wait-')), b = path.join(t, 'base'), n = path.join(t, 'theirs'); fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f));
-      const r = spawnSync('git', ['merge-file', '-p', path.resolve(src), b, n], { cwd: ROOT, maxBuffer: 64 << 20 });
+      const r = merge3(path.resolve(src), b, n);
       if (r.status !== 0) { console.error(`while this waited its turn, ${git(['log', '-1', '--format=%h', `${base0}..${head1}`, '--', f])} changed lines of ${f} that your copy changes too: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
       fs.writeFileSync(path.resolve(src), r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into your copy`); }
     // a plain path: their lines merged into the file on disk the same way (resync does it for everyone's work in progress but leaves the
@@ -113,7 +132,7 @@ if (flag('--check')) {
     for (const f of moved) { if (!mine(f) || blobs.some((b) => b[0] === f)) continue; const p = path.join(ROOT, f); if (!fs.existsSync(p)) continue;
       const lfs = git(['check-attr', 'filter', '--', f]).endsWith(': lfs'), t = fs.mkdtempSync(path.join(tmp, 'wait-')), b = path.join(t, 'base'), n = path.join(t, 'theirs');
       if (!lfs) { fs.writeFileSync(b, blobAt(base0, f)); fs.writeFileSync(n, blobAt(head1, f)); }
-      const r = lfs ? { status: 1 } : spawnSync('git', ['merge-file', '-p', p, b, n], { cwd: ROOT, maxBuffer: 64 << 20 });
+      const r = lfs ? { status: 1 } : merge3(p, b, n);
       if (r.status !== 0) { console.error(`while this waited its turn, ${git(['log', '-1', '--format=%h', `${base0}..${head1}`, '--', f])} changed ${lfs ? '' : 'lines of '}${f} that you change too: merge theirs into yours first; nothing committed`); process.exit(1); }
       if (!r.stdout.equals(fs.readFileSync(p))) { fs.writeFileSync(p, r.stdout); console.log(`while this waited its turn, ${f} changed on main: their lines merged into the file on disk`); } } }
 }
@@ -206,7 +225,7 @@ for (let round = 0; round < 5; round++) {
   // three ways, nobody's work in progress touched; lines that collide with someone's there are left for you to add by hand
   for (const [f] of blobs) { const p = path.join(ROOT, f); if (!fs.existsSync(p) || git(['check-attr', 'filter', '--', f]).endsWith(': lfs')) continue;
     const t = fs.mkdtempSync(path.join(tmp, 'disk-')), b = path.join(t, 'base'), n = path.join(t, 'theirs'); fs.writeFileSync(b, blobAt(head, f)); fs.writeFileSync(n, blobAt(sha, f));
-    const r = spawnSync('git', ['merge-file', '-p', p, b, n], { cwd: ROOT, maxBuffer: 64 << 20 });
+    const r = merge3(p, b, n);
     if (r.status !== 0) { console.log(`${f}: your lines are on main, but they collide with the file on disk: add them there by hand`); continue; }
     if (!r.stdout.equals(fs.readFileSync(p))) { fs.writeFileSync(p, r.stdout); console.log(`${f}: your lines written into the file on disk too`); } }
   fs.rmSync(tmp, { recursive: true, force: true });
