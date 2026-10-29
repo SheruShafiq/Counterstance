@@ -11,15 +11,14 @@ node_modules/
 .claude/
 .vscode/
 # Reference and generated music: private, never served (2026-10-01: they were briefly public). Since 2026-10-29 the game's own music is
-# served (the user: "Serve the game's music"): the score's stems (music/combat, music/club) and the prologue's song; every other song in
-# music/ stays private. (music/* rather than music/: files can't be put back inside a directory that is itself left out.)
-music/*
+# served (the user: "Serve the game's music"): the score's stems (music/combat, music/club) and the prologue's song; every other file in
+# music/ stays private, at any depth. (Files are put back one pattern at a time: the deploy didn't put files back inside a directory it
+# had left out, 06161d03: music/* with !music/combat/ served the prologue's song and none of the stems.)
+music/**/*.*
 *.mp3
 *.wav
-!music/combat/
-!music/combat/**
-!music/club/
-!music/club/**
+!music/combat/*.wav
+!music/club/*.flac
 !music/juvenile affection.mp3
 # the native shells (CS-204): their own projects, never served
 native/
