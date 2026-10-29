@@ -292,12 +292,12 @@ const HUD = {
     this.watch(W, H, s);
     this.cTear(ctx, W, H, s); // hurt: the edges tear like a bad signal (hudcode.js)
     if (typeof Net !== 'undefined' && Net.connected) { ctx.save(); try { Net.drawHUD(ctx, s, proj, W, H); } finally { ctx.restore(); } } // co-op: where your partner is, who's down (their panel is hudlife.js's)
-    const story = Game.mode === 'story', pg = Game.mode === 'playground';
+    const pg = Game.mode === 'playground';
     // resolve, the streak, Weight and the notes are the implant's panels (iDraw, below); what's spent flies from its cells into you
     const heroP = proj(Player.x, Player.y + 1.2, Player.z); // (proj is already in the safe area's frame)
     for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP);
     ctx.textAlign = 'center'; ctx.globalAlpha = 1;
-    if (Settings.get('hints') && !Touch.on && !onBody && (pg || (story ? Level.cleared <= 1 : Game.wave <= 3 || Net.connected)) && Game.state === 'play') { // (the key help: not in the story's HUD)
+    if (Settings.get('hints') && !Touch.on && !onBody && (pg || Game.wave <= 3 || Net.connected) && Game.state === 'play') { // (the key help: not in the story's HUD)
       ctx.textAlign = 'left'; ctx.font = `600 ${txs(11.5, s)}px ${RJ}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
@@ -308,16 +308,6 @@ const HUD = {
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
       { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
       lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, (Net.connected ? 196 : 152) * s + i * 17 * s)); // (under the vitals: Weight has the bottom left)
-    }
-    // the duel: his resolve along the bottom
-    const boss = story && Level.boss;
-    if (boss && boss.alive) {
-      const bw = Math.min(W * 0.5, 520 * s), bx = W / 2 - bw / 2, by = H - 96 * s;
-      ctx.textAlign = 'left'; ctx.font = `800 ${16 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText('The Duelist', bx, by - 14 * s);
-      ctx.textAlign = 'right'; ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText('THE SWORD THAT WAITS', bx + bw, by - 14 * s);
-      ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 4 * s, bw + 6 * s, 11 * s);
-      ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);
-      for (let i = 0; i < boss.postureMax; i++) { ctx.fillStyle = i < Math.floor(boss.posture) ? COL.gold : 'rgba(255,255,255,0.18)'; ctx.fillRect(bx + i * 14 * s, by + 9 * s, 11 * s, 3 * s); }
     }
     ctx.save(); try { Arcade.drawHUD(ctx, s, W, H); } finally { ctx.restore(); }
     ctx.save(); try { Abilities.drawHUD(ctx, s, W, H, proj); } finally { ctx.restore(); }
@@ -339,7 +329,7 @@ const HUD = {
   },
   // Big air: a tape on the right edge with the height scrolling past, and the speed (the distance, conveyed)
   drawAltimeter(ctx, W, H, s) {
-    const P = Player, K = P.airK || 0; if (K < 0.08 || Game.state !== 'play' || !Settings.get('hints') && Game.mode === 'story') return;
+    const P = Player, K = P.airK || 0; if (K < 0.08 || Game.state !== 'play') return;
     const h = Math.max(0, P.y - World.groundAt(P.x, P.z, P.y)), up = P.vy > 0, x = W - 44 * s, cy = H * 0.5, ppm = 6 * s, span = 20;
     ctx.save(); ctx.globalAlpha = Math.min(1, K * 2);
     ctx.strokeStyle = 'rgba(244,239,228,0.35)'; ctx.lineWidth = 1 * s; ctx.beginPath(); ctx.moveTo(x, cy - span * ppm); ctx.lineTo(x, cy + span * ppm); ctx.stroke();
