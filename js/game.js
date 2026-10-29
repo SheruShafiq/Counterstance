@@ -64,15 +64,6 @@ const Game = {
     Menu.close();
     Input.lock(document.getElementById('gl'));
   },
-  // The night: checkpoint k means rooms before k are already cleared.
-  startStory(k = 0) {
-    this.mode = 'story';
-    Level.load(NIGHT_ONE);
-    this.begin(k === 0);
-    if (k === 0) this.runT = 0;
-    Level.start(k); Player.fig.setVisible(true);
-    Cam.yaw = 0; Cam.look.set(Player.x, Player.y + 1.3, Player.z);
-  },
   // Arcade: the endless waves on one rooftop.
   start(fromWave = 1) {
     this.mode = 'arcade';
@@ -115,7 +106,7 @@ const Game = {
     FX.ring(x, st.y + 0.05, z, 0.3, 3, { color: '#e8e0d8', life: 0.5, thick: 0.06, ground: true });
     Prompt.cur = null; if (st.note) Prompt.show(stationNote(st), { dur: 4, delay: 1.2 });
   },
-  retry() { if (this.mode === 'campaign') { Campaign.start(Campaign.checkpoint); return; } if (this.mode === 'story') this.startStory(Level.checkpoint); else if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
+  retry() { if (this.mode === 'campaign') { Campaign.start(Campaign.checkpoint); return; } if (this.mode === 'playground') this.startPlayground(this.pgStation); else this.start(Settings.get('arcadeStart')); }, // the arcade: a new run, never the same wave again
   toTitle() {
     this.state = 'title'; this.mode = 'story';
     Enemies.reset(); Threats.reset(); FX.reset(); Time.reset(); Combat.reset(true);
@@ -136,7 +127,7 @@ const Game = {
     Touch.buzz(14);
     if (this.mode === 'playground' || this.mode === 'campaign' || this.mode === 'prologue') return;
     if (!s.friendly) Arcade.onParry();
-    if ((this.mode === 'arcade' ? this.wave === 1 : Level.cleared === 0) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
+    if ((this.mode !== 'arcade' || this.wave === 1) && manual) Prompt.show('Answered.', { dur: 1.6, key: 'answered' });
     if (Combat.debt >= Tune.get('costRelease') && !this.firstDebtShown) {
       this.firstDebtShown = true;
       setTimeout(() => Prompt.show('Every parry is Weight.', { sub: `HOLD ${Input.label('release')} TO GATHER A COUNTER · LET GO TO UNLEASH IT`, dur: 6, key: 'debt' }), 900);
@@ -167,8 +158,8 @@ const Game = {
     // chiburi: the last one near you down, the blade is flicked clean (a beat later, if you're standing and free)
     if (e && !Enemies.list.some((q) => q.alive && q !== e && Math.hypot(q.x - Player.x, q.z - Player.z) < 11)) Player.chiburiAt = Player.time + 0.45;
     this.lastKillAt = Time.real;
-    // the last body of a wave or a room: a full stop (not after a parried shot's kill, so no parry ever looks different)
-    const last = (this.mode === 'arcade' || this.mode === 'story') && this.queue.length === 0 && !Enemies.list.some((q) => q.alive && q !== e);
+    // the last body of a wave: a full stop (not after a parried shot's kill, so no parry ever looks different)
+    const last = this.mode === 'arcade' && this.queue.length === 0 && !Enemies.list.some((q) => q.alive && q !== e);
     if (last && Time.real - (this.lastParryAt || -9) > 0.15) {
       Net.muted++;
       try {
@@ -200,11 +191,6 @@ const Game = {
     if (Net.connected) { Net.onDown(); return; } // co-op: down, not out (net.js revives you)
     this.state = 'dead'; this.deathT = 0; this.deathAt = Time.real; this.saveBests();
     Net.muted++; try { FX.impactFrame(Player.x, Player.y + 1.1, Player.z, { dur: 0.1, mode: 'color', color: '#ff2040' }); Sound.muffle(260, 0.8); } finally { Net.muted--; }
-  },
-  onVictory() {
-    if (this.state !== 'play') return;
-    this.state = 'victory'; this.saveBests(); Input.unlock();
-    Menu.showVictory();
   },
   saveBests() {
     if (Combat.best > this.bestStreak) { this.bestStreak = Combat.best; store.set('bestStreak', this.bestStreak); }
@@ -387,7 +373,6 @@ const Game = {
     Sound.setPulse(Player.state === 'dead' ? 0 : Combat.tier, Player.state === 'gather' || this.release ? 'gather' : 'normal');
     Sound.tickAmbience(dtReal, World.storm); Music.update(); Arcade.tick(dtReal);
     Sound.guard(dtReal, this.state === 'play', !!this.release || Combat.flow.active || Player.state === 'gather');
-    if (this.state === 'play' && this.mode === 'story' && !Level.done) this.runT += dtReal;
     if (this.state === 'dead') {
       this.deathT += dtReal;
       if (this.mode === 'playground' && this.deathT > 1.2) this.startPlayground(this.pgStation); // the playground just puts you back
@@ -402,7 +387,7 @@ const Game = {
     Enemies.update(dt);
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
-    if (this.mode === 'story') { if (this.state === 'play') Level.update(dt); return; }
+    if (this.mode === 'story') return; // (the title's own mode: Night One, the rooftop night it ran, went 2026-10-29, CS-055)
     if (this.mode === 'playground' || this.mode === 'campaign' || this.mode === 'prologue') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < Seats.cap() && !Seats.holding) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
     const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
