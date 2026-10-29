@@ -126,3 +126,10 @@ Moved here from AGENTS.md §11 on 2026-10-05; read it before a big change, and a
   can't read git); keyed as the guard keys them it would have passed 22f6f076 (two TO TEST sections, inside the two it allows; the board's
   damage outside DONE..PARKED), so it also looks for a stale copy's own signs, a board row back to an older text and a TO TEST section from
   the last day gone with its text, and `DOCS_AT=<commit> node dev/check.mjs --only x` judges any commit (22f6f076 fails, b6119c49 passes).
+- **Seven lanes on one Mac** (2026-10-28/29, HQ's first review): the landings' full checks ran at once on four performance cores and 16 GB,
+  the load passed 40, the co-op scripts timed out and nothing landed for over an hour. Then, with the checks queued, three more things
+  cost hours: the queue was a race with an hour's give-up (now first come, first served, six hours), a doc another session committed
+  during your check threw your landing away (docs now merge themselves), and a later round re-read the disk and committed another
+  session's half-done lines unchecked (the checked paths are now frozen). Real-time co-op scripts waited fixed times and failed under
+  load (they wait for values now). The rule under all of it: a shared resource needs one door, and a door must commit exactly what it
+  checked.
