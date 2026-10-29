@@ -1,0 +1,240 @@
+== perf report 2026-10-29T15:43:32.045Z
+build: r1063 dc19c712
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 93 draw calls · 430k triangles
+frame: 18 fps · p50 16.7 ms · p95 35.6 ms · p99 91.3 ms · worst 22357.5 ms · 623 frames over 34.9 s · 16 over 50 ms · display ~82 Hz
+place: chapel · look night · Town visibility 2
+load: 155.6 56.7 25.8 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T15:44:22.196Z
+build: r1063 dc19c712
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 92 draw calls · 430k triangles
+frame: 59 fps · p50 16.7 ms · p95 17.0 ms · p99 24.8 ms · worst 91.0 ms · 1781 frames over 30.0 s · 3 over 50 ms · display ~63 Hz
+place: chapel · look old · Town visibility 2
+load: 82.2 52.7 26.1 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:17:09.846Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 93 draw calls · 430k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 19.1 ms · worst 28.0 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: chapel · look night · Town visibility 2
+load: 4.8 10.3 10.5 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:17:50.446Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 92 draw calls · 430k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 19.0 ms · worst 23.8 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: chapel · look old · Town visibility 2
+load: 4.0 9.4 10.2 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:18:30.731Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 111 draw calls · 545k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 19.1 ms · worst 22.2 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: approach · look night · Town visibility 2
+load: 4.0 8.7 9.9 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:19:11.381Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 110 draw calls · 545k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.8 ms · worst 29.8 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: approach · look old · Town visibility 2
+load: 3.6 8.0 9.6 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:19:52.281Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 73 draw calls · 74k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 18.9 ms · worst 22.9 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: club · look night · Town visibility 2
+load: 2.9 7.3 9.3 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:20:32.430Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 73 draw calls · 74k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 18.8 ms · worst 24.7 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: club · look old · Town visibility 2
+load: 2.7 6.7 8.9 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:21:12.632Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 80 draw calls · 87k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 18.9 ms · worst 20.4 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: home · look night · Town visibility 2
+load: 2.8 6.3 8.7 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:21:52.996Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 80 draw calls · 87k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.9 ms · worst 20.2 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: home · look old · Town visibility 2
+load: 2.8 5.8 8.4 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:22:33.948Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 99 draw calls · 426k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 18.9 ms · worst 27.9 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: yard · look night · Town visibility 2
+load: 3.2 5.6 8.2 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:23:13.984Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 98 draw calls · 426k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.8 ms · worst 24.6 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: yard · look old · Town visibility 2
+load: 3.5 5.3 8.0 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:23:54.283Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 107 draw calls · 502k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 19.0 ms · worst 27.0 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: ring · look night · Town visibility 2
+load: 3.9 5.2 7.8 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:24:34.731Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 106 draw calls · 502k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 19.0 ms · worst 30.5 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: ring · look old · Town visibility 2
+load: 3.8 5.0 7.6 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:25:15.316Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 98 draw calls · 106k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.9 ms · worst 20.3 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: works · look night · Town visibility 2
+load: 4.6 5.0 7.5 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:25:55.850Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 97 draw calls · 106k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 18.9 ms · worst 22.3 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: works · look old · Town visibility 2
+load: 4.1 4.9 7.3 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:26:36.368Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 104 draw calls · 566k triangles
+frame: 60 fps · p50 16.7 ms · p95 17.2 ms · p99 18.9 ms · worst 23.8 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~63 Hz
+place: strip · look night · Town visibility 2
+load: 3.6 4.6 7.1 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:27:16.702Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 103 draw calls · 566k triangles
+frame: 60 fps · p50 16.7 ms · p95 17.5 ms · p99 19.0 ms · worst 21.8 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~62 Hz
+place: strip · look old · Town visibility 2
+load: 3.2 4.4 6.9 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:27:57.185Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 110 draw calls · 96k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.9 ms · worst 20.0 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: port · look night · Town visibility 2
+load: 3.6 4.4 6.8 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:28:37.702Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 109 draw calls · 96k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 18.8 ms · worst 21.9 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: port · look old · Town visibility 2
+load: 2.8 4.1 6.6 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:29:18.169Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 115 draw calls · 554k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.8 ms · worst 27.5 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: line · look night · Town visibility 2
+load: 2.3 3.8 6.4 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:29:58.728Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 114 draw calls · 554k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.9 ms · worst 30.7 ms · 1799 frames over 30.0 s · 0 over 50 ms · display ~61 Hz
+place: line · look old · Town visibility 2
+load: 3.6 3.9 6.3 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:30:39.354Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 101 draw calls · 391k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.8 ms · p99 18.9 ms · worst 22.4 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: roof · look night · Town visibility 2
+load: 3.8 3.9 6.2 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T16:31:19.619Z
+build: r1071 f503ba0e
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 101 draw calls · 391k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 18.9 ms · worst 24.2 ms · 1800 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+place: roof · look old · Town visibility 2
+load: 3.1 3.8 6.0 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)

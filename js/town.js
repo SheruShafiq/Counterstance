@@ -464,7 +464,7 @@ const TownArt = {
     // the salvage crews' bay: cut segments stacked, the cutting rig, two work lamps (blue-white, the only cold light down here)
     for(const [x,z] of [[-7,24],[-6.5,-14]]){for(let i=0;i<3;i++)this.box(x+(i%2)*.4,.35+i*.7,z,3.6-i*.5,.7,1.6,i%2?'copper':'metal',true,{hp:3});const l=this.box(x+2.4,1.4,z+1.6,.14,2.8,.14,'metal',true,{hp:2});this.attached(l,x+2.4,2.8,z+1.6,.5,.07,.3,'white');this.pool(x+2,.045,z+1,4.5,'#cfe6ff',l);}
     // her first bad cut, on the west shielding where the story's camera stands; the seam she lays her hand on, beside it
-    this.beam([-11.95,2.2,12.2],[-11.95,3.9,13.8],.05,'dim');this.box(-11.92,3,14.4,.04,2.2,.04,'amber',false);
+    this.beam([-11.95,1.1,12.2],[-11.95,1.9,13.8],.05,'dim');this.box(-11.92,1.5,14.4,.04,.8,.04,'amber',false); // (at face and shoulder height, where a hand rests on them: the story lane, 2026-10-29)
     this.sign('OUTER SHIELDING / SALVAGE 04',0,8,50,19,1.4,'#c99a62');this.sign('RETIRED SEGMENTS / ISOLATED',0,7,-24,19,1.2,'#c99a62');this.sign('BRACES EVERY 2 m',-6,3,15,8,1,'#a87a4a');
     this.core(70,-10,1.3); // (the Heart beyond the east shielding: its crown over the wall, its light through the gaps)
   },
@@ -553,7 +553,7 @@ const TownArt = {
     // parapets a metre high round the home roof's open sides (the story lane, 2026-10-29: the taken can't climb, so they walked off the edge and
     // fought from the street): a player vaults them, an enemy's walk won't step them; the torn corner stays open, and the plank's landing (z 9 to 11)
     const par=(x,z,w,d)=>this.box(x,H+.5,z,w,1,d,'stone',true,{hp:3,supports:home.walls.filter(n=>Math.abs(n.x-x)<w/2+1&&Math.abs(n.z-z)<d/2+1).slice(0,3)});
-    par(2,-1.85,14,.3);par(8.85,6,.3,16);par(0,13.85,18,.3);par(-8.85,7.5,.3,3);par(-8.85,12.5,.3,3);
+    par(2,-1.85,14,.3);par(8.85,3.5,.3,11);par(8.85,12.5,.3,3);par(0,13.85,18,.3);par(-8.85,7.5,.3,3);par(-8.85,12.5,.3,3);
     const vent=this.box(5.5,H+.7,9,2.4,1.4,2.4,'metal',true,{supports:[home.tiles[0]]});const wl=this.box(5.5,H+1.55,7.7,.4,.12,.2,'amber',false,{supports:[vent]});this.glowAt(5.5,H+1.4,7.5,6,'#ff9f55',wl);
     const sky=this.box(-1,H+.02,10,1.9,.05,1.9,'amber',false,{supports:[home.tiles[0]]});this.glowAt(-1,H+.4,10,4,'#ffa860',sky);
     this.sign('VEE + CLYDE / REPAIRS',0,6.4,14.4,14,1.3,'#ffc779');
@@ -567,7 +567,9 @@ const TownArt = {
     const west=this.block(-16,-5,8,50,5,'stone'),east=this.block(16,-5,8,50,6,'stone'),back=this.block(0,-31,24,10,6.5,'stone');
     for(const [x,z,h,p] of [[-16,12,5,west],[-16,-22,5,west],[16,6,6,east],[16,-24,6,east],[-7,-31,6.5,back]]){const l=this.box(x,h+.5,z,.14,1,.14,'metal',true,{supports:[p.tiles[0]]});this.attached(l,x,h+1.05,z,.5,.07,.3,'amber');this.glowAt(x,h+1,z,5,'#ff9850',l);}
     // the way up from the street: the fire escape onto the west roof, the stair to the home roof's height, the plank across
-    this.stairs(-21.2,0,2,12,5);this.stairs(-13.2,14,2,10,3,5);this.deck(-10.5,H,10,3,2,'metal');
+    // (each stair tops out 0.4 m over what it leads onto: a body steps down off it, never up, World.moveBody)
+    this.stairs(-21.2,0,2,12,5.4);this.deck(-21.2,5,-7,2,2,'metal');this.stairs(-13.2,14,2,10,3.4,5);this.deck(-13.2,H,8,2,2,'metal');this.deck(-10.6,H,9,3.2,4,'metal'); // (a landing at each top)
+    this.stairs(10.5,3.5,2,11,H+.5,0,1);this.deck(10.4,H+.12,10,2.4,2,'metal',home.walls.filter(n=>n.x>8.5).slice(0,2)); // (its landing a hair over the roof, so you walk off it across the wall top) and from the gap's mouth up the east alley to the home roof: knocked into the gap, back in the fight; the story lane, 2026-10-29)
     // the street far below: its lamps, amber; the skyline and stars are build()'s
     for(let z=-40;z<46;z+=17)for(const x of [-25,25])this.lamp(x,z,5.4,'amber');
     if(DEV_HOST)Heart.place(G,40,-300,'roof',false); // (the plant on the skyline over Noor's roof, dark: no emblem by now)
