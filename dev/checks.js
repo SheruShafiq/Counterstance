@@ -2891,3 +2891,23 @@ check('white shading: render and restore', () => {
   }}finally{R.renderer.setRenderTarget(null);rt.dispose();Variant.set('sheetShade',save);P.setHero('vee',true);}
   return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')+'; approved shader and geometry restored'};
 });
+
+// HQ, 2026-10-29 (f5102c3d): the music's wave chain in co-op. Campaign.more() is campaign.js's: the host's campaignState carries `more` (true while
+// a wave is queued or a scene's flag is up, false after; the club's placeholder that never spawns doesn't count), and a guest receiving it sets
+// Campaign.moreHost and answers Campaign.more() with it. Without this the guest's music closed every wave of a chain on a chord (the police wave's
+// third chord, dev/club-music-coop.mjs, 902e55be). The message is built and read for real (Campaign.sync, Net.recv); the link is stubbed.
+check('wave chain reaches the guest (CS-020)', () => {
+  fresh(); const bad = [], sent = [], saved = { connected: Net.connected, role: Net.role, send: Net.send, q: null, mw: null };
+  Campaign.start(null, 'chapel'); __run(0.2); saved.q = Campaign.queue; saved.mw = Campaign.moreWaves;
+  try {
+    Net.send = (ch, obj) => sent.push(obj); Net.connected = true; Net.role = 'host';
+    const state = (queue, flag) => { Campaign.queue = queue; Campaign.moreWaves = flag; sent.length = 0; Campaign.sync(true); return sent.find((m) => m && m.t === 'campaignState'); };
+    const cases = [['a wave queued', [{ type: 'ronin', at: 1, x: 0, z: 0 }], false, true], ['nothing left', [], false, false],
+      ["the club's placeholder alone", [{ type: 'ronin', at: 1e9, x: 0, z: 0 }], false, false], ["a scene's own flag", [], true, true]];
+    const msgs = cases.map(([what, q, f, want]) => { const m = state(q, f); if (!m) bad.push(`${what}: no campaignState sent`); else if (m.more !== want) bad.push(`${what}: the host sent more ${m.more}, wanted ${want}`); return m; });
+    Campaign.queue = []; Campaign.moreWaves = false; Net.role = 'guest';
+    for (const [i, want] of [[0, true], [1, false]]) { const m = msgs[i]; if (!m) continue; Net.recv(m);
+      if (Campaign.moreHost !== want || Campaign.more() !== want) bad.push(`the guest read more ${m.more}: moreHost ${Campaign.moreHost}, more() ${Campaign.more()}`); }
+  } finally { Net.send = saved.send; Net.connected = saved.connected; Net.role = saved.role; Campaign.queue = saved.q; Campaign.moreWaves = saved.mw; Campaign.moreHost = false; }
+  return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'the host sends more while a wave is queued or a scene flags one (not for the club\'s placeholder), false after; the guest reads it into Campaign.more()' };
+});
