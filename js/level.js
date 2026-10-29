@@ -86,7 +86,7 @@ const NIGHT_ONE = {
     { name: 'FIRE AND LIGHT', roof: 12, trigger: -259, tier: 7, exit: [0, -285], hz: { artillery: 9, rain: 12 },
       spawns: [['caster', 0, {}, 0, -280], ['brute', 1, {}, -6, -276], ['gunner', 4, {}, 7, -284], ['ronin', 8, {}, 3, -270]],
       prompt: ['Even fire. Even light.'] },
-    { name: 'KAGERŌ', sub: 'THE SWORD THAT WAITS', roof: 14, trigger: -316, tier: 8, boss: true, fog: [0.24, 0.05, 0.07],
+    { name: 'THE DUELIST', sub: 'THE SWORD THAT WAITS', roof: 14, trigger: -316, tier: 8, boss: true, fog: [0.24, 0.05, 0.07],
       spawns: [['duelist', 0, { spawn: 'walk' }, 0, -338]],
       prompt: ['He reads you as well as you read him.'] },
   ],

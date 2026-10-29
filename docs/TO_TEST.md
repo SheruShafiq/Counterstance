@@ -4,9 +4,17 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+## The lore pass: the words on screen (2026-10-28; CS-138)
+
+Five words changed, nothing else (docs/LORE_PASS.md, HQ's calls FB-1086): the duelist boss is **The Duelist** everywhere (the
+Playground's summon list, the night's boss bar and victory line); Vee's weapon panel on the HUD says **BLADE**, not KATANA; Counter 3 pops
+**THUNDERCLAP** over her head (no "and flash"); Playground station 10 is **THE SANDBOX**; the Japanese serif the page still downloaded
+is gone. Do they read as Tombaugh's, and does anything else on screen still sound samurai? **Checked by script:** no shown Kagerō,
+KATANA, THUNDERCLAP AND FLASH, THE DOJO or Shippori left in js/ or index.html; node --check; dev/check.mjs.
+
 ## Hal, the first phase boss (2026-10-28; FB-1076)
 
-Localhost, the Dojo (Playground 9): `Enemies.spawn('brute', Player.x, Player.z + 4, { spawn: 'none', boss: true, bossId: 'hal' })` in the
+Localhost, the Sandbox (Playground 9): `Enemies.spawn('brute', Player.x, Player.z + 4, { spawn: 'none', boss: true, bossId: 'hal' })` in the
 console (the story puts him at Day 2's 18:17 street when that is built). He fights with his fists, no club, bigger than a brute, in a
 security jacket; a small light on his right wrist (the servo Vee fitted) flares with each tell, amber low, white high. Four phases at 100, 75, 50 and 25% of his health, each faster:
 before every blow a servo winds up (low for the slam, high for the grab); from the second phase he charges from far (a wall stops him

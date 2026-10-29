@@ -313,7 +313,7 @@ const HUD = {
     const boss = story && Level.boss;
     if (boss && boss.alive) {
       const bw = Math.min(W * 0.5, 520 * s), bx = W / 2 - bw / 2, by = H - 96 * s;
-      ctx.textAlign = 'left'; ctx.font = `800 ${16 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText('Kagerō', bx, by - 14 * s);
+      ctx.textAlign = 'left'; ctx.font = `800 ${16 * s}px ${FONT.serif}`; ctx.fillStyle = COL.paper; ctx.fillText('The Duelist', bx, by - 14 * s);
       ctx.textAlign = 'right'; ctx.font = `${txs(10, s)}px ${FONT.mono}`; ctx.fillStyle = 'rgba(244,239,228,0.55)'; ctx.fillText('THE SWORD THAT WAITS', bx + bw, by - 14 * s);
       ctx.fillStyle = 'rgba(8,6,12,0.7)'; ctx.fillRect(bx - 3 * s, by - 4 * s, bw + 6 * s, 11 * s);
       ctx.fillStyle = boss.hp < boss.maxHp * 0.5 ? COL.red : '#f4e2b0'; ctx.fillRect(bx, by - 1 * s, bw * clamp01(boss.hp / boss.maxHp), 5 * s);

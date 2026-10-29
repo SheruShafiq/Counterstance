@@ -21,7 +21,7 @@ const PLAYGROUND = {
     { name: 'THE GARDEN', note: 'hold {grapple} to aim the grapple, let go to fire', x: 55, y: 0, z: -40, yaw: Math.PI * 0.8 },
     { name: 'THE DROPS', note: 'hold {slide} in the air to dive', x: -60, y: 0, z: 44, yaw: 0 },
     { name: 'THE GAPS', note: 'jump, double jump, air dash', x: 18, y: 0, z: 65, yaw: Math.PI / 2 },
-    { name: 'THE DOJO', note: 'TAB: summon anything · T: again · H: clear', tnote: 'SUMMON, top left: anything', x: -95, y: 0, z: 8, yaw: Math.PI },
+    { name: 'THE SANDBOX', note: 'TAB: summon anything · T: again · H: clear', tnote: 'SUMMON, top left: anything', x: -95, y: 0, z: 8, yaw: Math.PI },
   ],
 };
 
@@ -154,7 +154,7 @@ const Dojo = {
 // wherever I wanna go and enemies I want to summon. I love spamming T"). T repeats the last summon.
 const PG_SUMMON = [
   ['ronin', 'Swordsman'], ['brute', 'Brute'], ['gunner', 'Gunner'], ['caster', 'Caster'], ['dancer', 'Dancer'],
-  ['duelist', 'Kagerō', 'the duelist'], ['herald', 'The One Cut', 'every blow kills'],
+  ['duelist', 'The Duelist', 'the sword that waits'], ['herald', 'The One Cut', 'every blow kills'],
 ];
 const PG_HAZARDS = [
   ['sniper', 'Sniper', 'the bolt, then the shot'], ['embers', 'Burning shingles', 'cut them back'], ['lightning', 'Lightning'],

@@ -10,7 +10,7 @@
 // stretch in its colour; overheal is gold cells past the bar's end, shimmering. It is the HUD: the other three styles went on 2026-10-12.
 const RJ = '"Rajdhani", "Saira Condensed", "Arial Narrow", sans-serif';
 const IMP = {
-  vee: { name: 'VEE', main: '#ff4f5e', back: 'rgba(255,79,94,0.16)', weight: '#ffcf5a', alert: '#5fe3ff', text: '#f6ece8', blade: 'KATANA' },
+  vee: { name: 'VEE', main: '#ff4f5e', back: 'rgba(255,79,94,0.16)', weight: '#ffcf5a', alert: '#5fe3ff', text: '#f6ece8', blade: 'BLADE' },
   clyde: { name: 'CLYDE', main: '#3fd2ff', back: 'rgba(63,210,255,0.16)', weight: '#ffb347', alert: '#ff4f7a', text: '#e6f6ff', blade: 'SHOTGUN' },
 };
 const FORM_COL = { release: '#ffcf5a', kagura: '#ff5a3c', thunder: '#8fd8ff', star: '#fff0b8' }, FORM_NAME = { release: 'RELEASE', kagura: 'FLAME DANCE', thunder: 'THUNDERCLAP', star: 'THE STAR' };

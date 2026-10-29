@@ -18,7 +18,7 @@
 const COUNTER_FORMS = {
   release: { name: 'RELEASE', get debt() { return Tune.get('costRelease'); }, color: COL.gold }, // the costs are tunable (Tune, input.js)
   kagura: { name: 'FLAME DANCE', get debt() { return Tune.get('costKagura'); }, color: '#ff3a55' },
-  thunder: { name: 'THUNDERCLAP AND FLASH', get debt() { return Tune.get('costThunder'); }, color: '#bfe8ff' },
+  thunder: { name: 'THUNDERCLAP', get debt() { return Tune.get('costThunder'); }, color: '#bfe8ff' },
   star: { name: 'THE STAR', get debt() { return Tune.get('costStar'); }, color: '#ffe7a8' },
 };
 const THUNDER_GOD_LEVEL = 10; // charge this far and it becomes the god-like variant (the user)

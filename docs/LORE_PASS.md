@@ -47,3 +47,9 @@ Each row its own small commit, through safe-commit, only when its file is quiet,
 
 Then a TO TEST line: the boss bar and the summon list say The Duelist, Vee's panel says BLADE, Counter 3 pops THUNDERCLAP, station 10 is
 THE SANDBOX.
+
+## HQ's calls (2026-10-28, FB-1086) and the landing
+
+Rows 1, 2, 3, 5 and 9 yes, as proposed; 4, 7 and 10 to 13 keep; 6 (Swordsman) deferred to CS-191's bodies; 8 (Night One) untouched
+here, its retirement is CS-055's (row 1's rename reaches its boss bar and victory line all the same). Landed as one commit with the check
+(HQ: "one commit holding all five rows, with --check"); TO TEST, "The lore pass: the words on screen".
