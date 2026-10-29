@@ -1,4 +1,4 @@
-// ─── Counterstance 3D · menus: title, pause, death, victory, options ────────
+// ─── Counterstance 3D · menus: title, pause, death, options ────────
 // Every overlay is driven the same way by mouse, keyboard or pad: up/down
 // moves between entries, Enter / A selects, Esc / B goes back. The options
 // overlay opens over whichever menu asked for it and returns there.
@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'victory', 'options', 'howto', 'pgmenu', 'tune', 'try'],
+  OVERLAYS: ['title', 'pause', 'dead', 'options', 'howto', 'pgmenu', 'tune', 'try'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
@@ -40,9 +40,7 @@ const Menu = {
     on('p-try', () => { Variant.build(); this.open('try'); }); // options to switch between and pick (CS-199)
     on('p-viewer', () => Viewer.open('pause')); // the model viewer (viewer.js)
     on('d-retry', () => Game.retry());
-    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : (Game.mode === 'story' || Game.mode === 'campaign') ? Game.toTitle() : Game.start(1)));
-    on('v-title', () => Game.toTitle());
-    on('v-arcade', () => Game.start(Settings.get('arcadeStart')));
+    on('d-top', () => (Game.mode === 'arcade' ? Game.toTitle() : Game.mode === 'campaign' ? Game.toTitle() : Game.start(1)));
     on('opt-back', () => this.goBack());
     on('tab-controls', () => this.tab('controls'));
     on('tab-settings', () => this.tab('settings'));
@@ -75,7 +73,6 @@ const Menu = {
     $('m-story-s').textContent = 'Chapter 1 · first playable · solo AI partner not built yet';
     const sw = Settings.get('arcadeStart');
     $('m-arcade-s').textContent = `Endless waves on one rooftop${sw > 1 ? ` · from wave ${sw}` : ''}${Game.bestWave ? ` · best wave ${Game.bestWave}` : ''}`;
-    // The campaign shares checkpoints and district exits; the old rooftop night stays dev-only.
     const co = typeof Net !== 'undefined' && Net.connected;
     $('m-story').disabled = !this.ready; $('m-continue').disabled = !this.ready; $('m-town').disabled = !this.ready;
     if (co) {
@@ -98,9 +95,9 @@ const Menu = {
     Input.ui = (code) => this.onUi(code);
     if (id === 'title') this.refreshTitle();
     if (id === 'pause') {
-      const story = Game.mode === 'story', pg = Game.mode === 'playground', co = typeof Net !== 'undefined' && Net.connected;
-      $('p-restart-k').textContent = story ? 'Restart from checkpoint' : pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
-      $('p-restart-s').textContent = story ? (Level.checkpoint > 0 ? `After ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'The start of the night') : co && !pg ? 'For both of you' : '';
+      const pg = Game.mode === 'playground', co = typeof Net !== 'undefined' && Net.connected;
+      $('p-restart-k').textContent = pg ? 'Restart the station' : `Restart the run${Settings.get('arcadeStart') > 1 ? ` (wave ${Settings.get('arcadeStart')})` : ''}`;
+      $('p-restart-s').textContent = co && !pg ? 'For both of you' : '';
       $('p-quit').querySelector('.mi-k').textContent = co ? 'Quit to title (still connected)' : 'Quit to title';
       $('p-pg').hidden = !pg && Game.mode !== 'campaign';
       // in the Playground, summoning second and said plainly (2026-10-17: the user's wife "couldn't figure out how to summon enemies"; it was
@@ -136,7 +133,6 @@ const Menu = {
     if (UIShell.cur === 'options' && UIShell.file !== (c ? 'keys' : 'settings')) { UIShell.file = c ? 'keys' : 'settings'; UIShell.render(); }
   },
   showDead() {
-    const story = Game.mode === 'story';
     if (Game.mode === 'arcade') { // the run is over (no retrying the wave: the score has to mean something)
       const co = typeof Net !== 'undefined' && Net.connected, sw = Settings.get('arcadeStart');
       $('d-h').textContent = co ? `You both fell on wave ${Game.wave}.` : `The run ended on wave ${Game.wave}.`;
@@ -149,22 +145,16 @@ const Menu = {
       this.open('dead'); return;
     }
     $('d-streak').nextElementSibling.textContent = 'Best streak'; $('d-wall').nextElementSibling.textContent = 'Biggest wall'; $('d-rel').nextElementSibling.textContent = 'Counters';
-    $('d-h').textContent = story ? (Level.fight ? `You fell in ${titleCase(NIGHT_ONE.rooms[Level.fight.i].name)}.` : 'You fell between rooms.') : `You fell on wave ${Game.wave}.`;
+    $('d-h').textContent = `You fell on wave ${Game.wave}.`;
     $('d-streak').textContent = Combat.best; $('d-wall').textContent = Combat.stats.bestWall; $('d-rel').textContent = Combat.stats.releases;
     $('d-best').textContent = `Best streak ever: ${Game.bestStreak}${Game.bestWave ? ` · furthest wave: ${Game.bestWave}` : ''}`;
-    $('d-retry-k').textContent = story ? 'Retry' : `Retry wave ${Game.wave}`;
-    $('d-retry-s').textContent = story ? (Level.checkpoint > 0 ? `From after ${titleCase(NIGHT_ONE.rooms[Level.checkpoint - 1].name)}` : 'From the start of the night') : '';
-    $('d-top-k').textContent = story ? 'Quit to title' : 'From the top';
+    $('d-retry-k').textContent = `Retry wave ${Game.wave}`;
+    $('d-retry-s').textContent = '';
+    $('d-top-k').textContent = 'From the top';
     if (Game.mode === 'campaign') { $('d-h').textContent = `You fell in ${Campaign.def.name}.`; $('d-retry-k').textContent = 'Retry checkpoint'; $('d-retry-s').textContent = 'Return to the start of this encounter'; $('d-top-k').textContent = 'Quit to title'; }
     this.open('dead');
   },
   syncSettings() { for (const f of this.syncers || []) f(); }, // after a preset (the touch scheme) changes several at once
-  showVictory() {
-    const t = Math.round(Game.runT), m = Math.floor(t / 60);
-    $('v-time').textContent = `${m}:${String(t % 60).padStart(2, '0')}`;
-    $('v-streak').textContent = Combat.best; $('v-wall').textContent = Combat.stats.bestWall; $('v-rel').textContent = Combat.stats.releases;
-    this.open('victory');
-  },
 
   // ── navigation ─────────────────────────────────────────────────────────────
   items() {
