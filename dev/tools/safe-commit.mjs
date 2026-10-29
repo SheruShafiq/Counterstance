@@ -115,7 +115,8 @@ for (let round = 0; round < 5; round++) {
   if (flag('--check') && !checked) {
     checked = true; takeSlot();
     const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx } });
-    freeSlot();
+    // the slot is held until this landing has pushed or given up (freed on exit), so the next check starts on a main that already has
+    // this commit: a green check is no longer refused because the landing before it committed while it ran (2026-10-29, arcade's steps 2-6)
     if (r.status === 0 && plain.length) frozen = new Map(G(['ls-files', '-s', '--', ...plain]).split('\n').filter(Boolean).map((l) => { const m = /^(\d+) ([0-9a-f]+) \d\t(.*)$/.exec(l); return [m[3], { mode: m[1], sha: m[2] }]; }));
     if (r.status !== 0) { console.error('the check failed: nothing committed'); process.exit(1); }
   }
