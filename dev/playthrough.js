@@ -154,7 +154,7 @@ export async function play(S0, opts = {}) {
   await U(() => placeIs('home'), 8, 'home'); await mark('home night'); await S(1); await shot('19_home');
   if (placeIs('home') && Story.night()) {
     const o = Story.other(); if (o) await walkTo(o.x - 0.9, o.z, 'the other at home', 20, 1); await U(() => Dialogue.offerOn, 6, 'HOLD offered'); await holdF(0.5); await S(1.4); await shot('20_hold'); await talk('home');
-    await S(1.2); await U(() => Dialogue.offerOn || Dialogue.act, 8, 'the bench'); await shot('21_bench'); hold('KeyF', true); await S(5); hold('KeyF', false); await S(0.8); await shot('22_armed');
+    await S(1.2); await U(() => Dialogue.offerOn || Dialogue.act, 8, 'the bench'); await shot('21_bench'); hold('KeyF', true); await U(() => Story.oathDone || Campaign.clock > 100000 || (Dialogue.act && Dialogue.act.prog >= 1), 12, 'the bench: the oath built (held)'); await S(0.5); hold('KeyF', false); await S(0.8); await shot('22_armed'); // (held until it arms: in co-op both holds must overlap 4.2 s across the link)
     await U(() => Campaign.clock > 100000, 20, 'the night to Day 2'); await S(2); await shot('23_morning'); await mark('day2 morning');
   }
   // ── Day 2 (day2-beats.js's beats, chained): the morning, the yard, the garage, the priest, the walk ──

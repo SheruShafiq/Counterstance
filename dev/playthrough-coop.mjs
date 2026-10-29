@@ -17,12 +17,13 @@ try {
   // the guest's own monitor (what the second player sees), and its keep-up: the other window; the host's side; the exits with the host
   await G.page.evaluate(async () => { await import('/dev/playthrough.js?g=1'); window.__keep = () => {
     if (typeof Prologue !== 'undefined' && Prologue.live && !Prologue.hero && Prologue.M && Prologue.M.def.id === 'windows' && (window.__pk = (window.__pk || 0) + 1) % 10 === 0) { hold('KeyA', true); __run(0.2); hold('KeyA', false); tap('Space'); }
+    // it holds when the screen asks both of you to (the oath's bench: a cutscene since 404b2d19, so outside the play-only half below)
+    // and it takes what its own screen offers (the yard's THROW is Clyde's, on whichever machine he is): held while it shows, which a tap or a hold both take
+    { const both = !!(Dialogue.act && /BOTH/.test(Dialogue.act.label || '')) || !!Dialogue.offerOn; if (both !== !!window.__holdF) { hold('KeyF', both); window.__holdF = both; } }
     if (Game.mode === 'campaign' && Game.state === 'play' && Player.state !== 'dead') {
       if (window.__exitWith) { const ex = Campaign.def.exit; Player.x = ex[0] + 1; Player.z = ex[1] + 1; Player.y = World.groundAt(Player.x, Player.z, 10); Player.vx = Player.vz = 0; }
       else if (Partner.here) { const d = Math.hypot(Partner.x - Player.x, Partner.z - Player.z); if (d > 6) { const a = Partner.yaw + Math.PI; Player.x = Partner.x + Math.sin(a) * 1.6 + 0.8; Player.z = Partner.z + Math.cos(a) * 1.6; Player.y = World.groundAt(Player.x, Player.z, 10); Player.vx = Player.vz = 0; } }
       else window.__noPartner = (window.__noPartner || 0) + 1; // (the host's body not here on the guest: counted, reported)
-      // it holds when the screen asks both of you to (the oath's bench)
-      { const both = !!(Dialogue.act && /BOTH/.test(Dialogue.act.label || '')); if (both !== !!window.__holdF) { hold('KeyF', both); window.__holdF = both; } }
       // and it fights its own half as the host's reader does: the nearest enemy within 14 m faced and cut, 70% of the blows that reach parried
       const e = Enemies.list.filter((q) => q.alive).sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0];
       window.__gn = (window.__gn || 0) + 1; window.__auto = window.__gn % 10 < 7;

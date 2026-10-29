@@ -158,6 +158,37 @@ bench builds the oath only while both hold for 4.2 s together; the host's 5 s ho
 later, did not overlap long enough. That is the script's timing, not the game's (the bench says "BOTH OF YOU · BUILD IT"). Seams: #12's
 tip, #15, #16.
 
+## The re-run on fbc8557f (2026-10-29, after the save fix 404b2d19 and "The ground holds")
+
+Solo as Vee and as Clyde, and co-op (host Vee, guest Clyde), all three to 18:18 on Day 2 with 0 frame errors. The bench's hold is now
+held until the oath arms; the co-op guest holds when its screen asks (the bench runs as a cutscene since 404b2d19) and takes its own
+offers (the yard's THROW is Clyde's). **Co-op now plays all of Day 2**, the ring and Hal included, with the other hero there on every
+restore.
+
+| # | Now | Evidence |
+|---|---|---|
+| 1 | **fixed** | the ring at 18:00 runs to Hal's end (18:18); nothing sends the story to Chapel Square or saves over it |
+| 2 | **fixed** | Clyde's whole run: no frame below the street; his tutorial 8.9 s |
+| 3 | **fixed** | club stage 2 restores to "Find Clyde." with its six enemies (Vee; in co-op "Together. Fight.") |
+| 4 | **fixed** | the other hero is there on every restore from club 2 on, the ring included; in co-op on every one |
+| 5 | **fixed** | 12:17 cards CHAPTER 2 · MORNING · THE LONG STREETS; 18:00 cards DAY 2 · 18:00 · THE LOWER RING |
+| 6 | on localhost, not seen here | the fight score now runs in the campaign and on the ring (`FightMusic`, cues in day2.js), but only on `DEV_HOST` and never under webdriver, so these runs hear nothing but the beds |
+| 7 | **fixed** | no arcade `Prompt` tips in the story; the only prompt is the cup's "R-Click · A CUP" |
+| 8 | better | the police wave: Vee 43 s, 49 lost (was 91); Clyde 12 s, 0 lost; co-op 17 s, 0 lost |
+| 9 | open | the garage: "The garage is open." then 13 s to each offer, ~24-37 s a customer standing |
+| 10 | open | the club's door still +18 min with no card (23:58 → 00:16); the walk home now 1 min (00:20 → 00:21) |
+| 11 | one name | THE PLAYGROUND both live and restored; it still shares the name with the menu's sandbox |
+| 12 | open | "MOVE · DRAW" and "W · TO HIM" still on screen for one frame in the watched montage |
+| 13 | better | the wall opened 2.5 s after the charge (was 17 s by itself) |
+| 14 | open | the square still starts only when walked into: 20 s of "The square." and nothing |
+| 15 | open | "Wait for your partner at the exit." still shows with both on it; the second press goes |
+| 16 | open | co-op: IMPLANT: CLEAR at 4:23, find only at 5:43 |
+
+**New:** the club tutorial's parry lesson (Vee, the "A GLINT" swordsman) stood 84 s solo and ~80 s in co-op with no blow reaching
+her and no parry, then the stage moved on. A probe of the same beat on its own (`dev/scenarios/playthrough-lesson.js`) clears it in
+12 s with blows landing, so the full run's state matters (it may be #16's straggler, solo too). Clyde's lesson: 0.2 s.
+**The script's own:** the walk out of home stalls ~88 s on the house's pathing every time (the reader's straight line, not a seam).
+
 ## Not checked
 
 Day 2 in co-op (above); Clyde's solo path past the club's find (#2 stops it every time); the yard on the phone (my script stalled on the
