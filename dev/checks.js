@@ -502,8 +502,9 @@ check('clothes', () => {
   const moved = (a, b) => { let m = 0; for (let i = 0; i < a.length; i += 3) m += Math.hypot(a[i] - b[i], a[i + 1] - b[i + 1], a[i + 2] - b[i + 2]); return m / (a.length / 3); };
   for (const who of ['vee', 'clyde']) {
     P.setHero(who, true); __run(0.6); const f = P.fig, legs = f.parts.filter((p) => p.cloth && p.cx), wraps = f.parts.filter((p) => p.k === 'limb' && p.l.mesh.material === f.mWrap).length;
-    out.push(`${who}: ${f.shells ? f.shells.length : 0} shell, ${legs.length} cloth legs${who === 'vee' ? `, ribbon ${f.band ? 'on' : 'off'}` : `, ${wraps} wraps, ${f.ropes.filter((r) => r.tail).length} ends`}`);
-    if (!f.shells || f.shells.length !== 1 || legs.length !== 2 || (who === 'vee' ? !f.band : wraps !== 4)) bad.push(who + ' not dressed');
+    out.push(`${who}: ${f.shells ? f.shells.length : 0} shell, ${legs.length} cloth legs${who === 'vee' ? `, ${f.band ? 'a ribbon at her neck' : 'no ribbon at her neck'}` : `, ${wraps} wraps, ${f.ropes.filter((r) => r.tail).length} ends`}`);
+    if (!f.shells || f.shells.length !== 1 || legs.length !== 2 || (who === 'vee' ? false : wraps !== 4)) bad.push(who + ' not dressed');
+    if (who === 'vee' && f.band) bad.push('vee wears a ribbon at her neck again (the user, 2026-10-29: "ditch Vee\'s scarf not a fan")');
     if (who === 'vee') { // at rest, then at a run: the hem's offset from its drawn shape, 0.1 s apart
       legs[0].keepT = true; __run(1.0); let a = hem(legs[0]); __run(0.1); const rest = moved(a, hem(legs[0]));
       hold('KeyW', true); __run(1.0); a = hem(legs[0]); __run(0.1); const run = moved(a, hem(legs[0])) ; hold('KeyW', false); __run(0.8);
@@ -2257,22 +2258,6 @@ check('eyes: serious beats only (FB-997)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'both heroes: fifth heavy parry, full charge, heavy/boss kills and Counter; ordinary combat quiet; no repeated or held accents') + errsOut() };
 });
 
-// The neck sampler must find the skin even when the cloth's height falls between the bind's vertex rows.
-check('scarf: fitted between neck rows (CS-208)', () => {
-  const P = fresh(); P.setHero('vee', true); __run(0.4); const F = P.fig, bad = [];
-  for (const f of [0.38, 0.43, 0.49, 0.55, 0.6]) { const radii = neckRadii(F.skin.b, VEE_HEAD.seat, f); if (radii.some((r) => !Number.isFinite(r) || r <= 0 || r > 0.1)) bad.push('no skin at neck fraction ' + f); }
-  const box = new THREE.Box3().setFromBufferAttribute(F.band.l.mesh.geometry.attributes.position), span = box.getSize(new THREE.Vector3());
-  if (Math.max(span.x, span.y, span.z) > 0.25) bad.push('wrap leaves the neck');
-  const tails = F.ropes.filter((r) => r.band), r = tails[0], a = r.tube.pos; let width = 0;
-  for (let i = 0; i < r.tube.C; i++) for (let j = 0; j < r.tube.C; j++) width = Math.max(width, Math.hypot(a[i * 3] - a[j * 3], a[i * 3 + 1] - a[j * 3 + 1], a[i * 3 + 2] - a[j * 3 + 2]));
-  if (tails.length !== 1 || width > 0.02) bad.push('ribbon grew into a scarf: ' + width);
-  const motion = Settings.get('motionFx'), marks = Settings.get('bodyMarks');
-  try { Settings.set('motionFx', 0); Settings.set('bodyMarks', 0); __run(0.1); const phase = F.band.phase; __run(0.2);
-    if (F.band.phase !== phase || F.band.pattern.some((m) => m.uniforms.uRibbonI.value !== 0)) bad.push('ribbon ignores effect settings');
-  } finally { Settings.set('motionFx', motion); Settings.set('bodyMarks', marks); }
-  return { ok: !bad.length, detail: bad.join(' · ') || 'neck fitted between rows; one ribbon under 2 cm wide; light and motion settings respected' };
-});
-
 // HQ's 2026-10-21 review: a Counter wins over a cooling white beat; a scene's glint stays white.
 check('eyes: Counter priority and story glint (CS-190)', () => {
   const bad = []; errs0();
@@ -2823,21 +2808,6 @@ check('impact (CS-239)', () => {
     out.push('blood: a cold pool, a splash up the wall, none when off, the partner\'s drawn');
   } finally { Settings.v.scars = s0[0]; Settings.v.impactDust = s0[1]; FX.reset(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ')) + errsOut() };
-});
-
-// FB-1032: emission is steady, not tied to wind/speed or to the travelling thread's phase; its own strength can turn it off.
-check('ribbon glow: steady and adjustable (CS-208)', () => {
-  const P = fresh(), save = Settings.get('ribbonGlow'), bad = [], states = []; P.setHero('vee', true); place(-95, 7, 0); Cam.yaw = Math.PI; __run(0.5);
-  const inspect = (state, strength) => { const F = P.fig; if (F.band.pattern.some((m) => m.uniforms.uRibbonGlow.value !== strength)) bad.push(state + ': wrong emission'); states.push(state); };
-  try {
-    Settings.set('ribbonGlow', 1); __run(0.1); inspect('idle', 1); hold('KeyW', true); __run(1.3); inspect('run', 1);
-    tap('ShiftLeft'); __run(1.3); inspect('sprint', 1); hold('ShiftLeft', true); __run(1.1); hold('ShiftLeft', false); __run(0.35); inspect('rush', 1);
-    if (Math.hypot(P.vx, P.vz) < 16) bad.push('did not reach rush speed');
-    Settings.set('ribbonGlow', 0); __run(0.05); inspect('off', 0); Settings.set('ribbonGlow', 1.5); __run(0.05); inspect('150%', 1.5);
-    const input = document.getElementById('s-ribbonglow'); Menu.options(); input.value = '0.5'; input.dispatchEvent(new Event('input', { bubbles: true })); __run(0.05);
-    if (Settings.get('ribbonGlow') !== 0.5) bad.push('slider not wired'); inspect('slider 50%', 0.5); Menu.close();
-  } finally { hold('KeyW', false); hold('ShiftLeft', false); Settings.set('ribbonGlow', save); }
-  return { ok: !bad.length, detail: bad.join(' · ') || states.join(', ') + ': steady through movement; off and strength slider work' };
 });
 
 // ── The chest square to the facing on a straight line (FB-1046, 2026-10-25, the user: "Clyde's torso twists a little to the left despite

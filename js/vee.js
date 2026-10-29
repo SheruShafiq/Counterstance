@@ -35,10 +35,10 @@ defineHero('vee', {
 // also want for Vee"; 2026-10-08: "Go in Vee's flourishes"): laid over her pose every frame (the pose hook), as Clyde's are over his hold.
 // Each on a moment she's earned: a heavy parry, now and then (the katana spun once at her side); a kill (the blood flicked off the blade,
 // or the blade flipped to a reverse grip along her forearm and back, never the same twice running); the Wall's end (half sheathed at her
-// left hip, a click, drawn again); at rest after a fight (the blade on her shoulder, or her scarf settled). Rule 6: any press, a parry, a
+// left hip, a click, drawn again); at rest after a fight (the blade on her shoulder). Rule 6: any press, a parry, a
 // dash, an attack or a guard cuts one; moving doesn't. One not begun waits a little for its moment
 const VFL = { spin: { T: 0.8, at: { 0.2: 'swordFlick' } }, flick: { T: 0.75, at: { 0.3: 'chiburi' } }, reverse: { T: 1.2, at: { 0.12: 'swordFlick', 0.72: 'swordFlick' } },
-  noto: { T: 1.3, at: { 0.48: 'sheath', 0.8: 'swordFlick' } }, shoulder: { T: 2.4, at: { 0.2: 'swordFlick' } }, scarf: { T: 1.8, at: {} } };
+  noto: { T: 1.3, at: { 0.48: 'sheath', 0.8: 'swordFlick' } }, shoulder: { T: 2.4, at: { 0.2: 'swordFlick' } } };
 const VeeFlourish = {
   start(P, k, wait = 1.2) { if (P !== Player || P.hero !== 'vee') return; P.vfl = { k, u: 0, done: {}, until: P.time + wait }; },
   killOne(P) { const k = P.vflKill === 'flick' ? 'reverse' : 'flick'; P.vflKill = k; return k; },
@@ -47,7 +47,7 @@ const VeeFlourish = {
     if (P.vflWas === 'strain' && P.state === 'free' && P.time - (P.vflSpinAt ?? -99) > 15 && cchance(0.4)) { P.vflSpinAt = P.time; this.start(P, 'spin'); } // (now and then: not every heavy parry, as Clyde's neck taught)
     P.vflWas = P.state;
     const rest = !VeeMove.on(P) && this.calm(P) && P.onGround && Math.hypot(P.vx, P.vz) < 0.5 && !nearestThreat(P, 14) && !P.vfl;
-    P.vflRest = rest ? (P.vflRest || 0) + dt : Math.min(0, P.vflRest || 0); if (P.vflRest > 6) { P.vflRest = -10; this.start(P, P.vflRestK === 'shoulder' ? 'scarf' : 'shoulder'); P.vflRestK = P.vfl && P.vfl.k; }
+    P.vflRest = rest ? (P.vflRest || 0) + dt : Math.min(0, P.vflRest || 0); if (P.vflRest > 6) { P.vflRest = -10; this.start(P, 'shoulder'); P.vflRestK = P.vfl && P.vfl.k; }
   },
   calm(P) { return P.state === 'free' && !(P.parryWin > 0) && !P.guarding && !(P.rushCharge > 0) && !P.jumpCharging?.() && !Input.held('attack'); },
   apply(P, p, dt) {
@@ -81,10 +81,6 @@ const VeeFlourish = {
       case 'shoulder': { // the blade rested on her right shoulder, the edge up, the point behind her; the head easy; then down
         const w = env(0.18, 0.84); mix('rR', 0.16, w); mix('aR', d2r(36), w); mix('yR', -0.02, w); mix('bY', d2r(172), w); mix('bP', d2r(22), w); mix('bR', d2r(90), w); mix('grip', 0, w);
         p.hdY += 0.12 * w; p.hdP -= 0.06 * w; p.lean -= 0.04 * w; break;
-      }
-      case 'scarf': { // her free hand up to the scarf at her throat, settling it, her head turned into it
-        const w = env(0.2, 0.75), t = Math.sin(TAU * 1.5 * u) * 0.02; mix('grip', 0, w); mix('rL', 0.12, w); mix('aL', d2r(-10), w); mix('yL', 0.02 + t, w); mix('eL', 1.2, w);
-        p.hdY -= 0.25 * w; p.hdP += 0.12 * w; break;
       }
     }
     if (u >= 1) P.vfl = null;

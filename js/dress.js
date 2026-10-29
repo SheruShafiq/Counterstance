@@ -1885,13 +1885,8 @@ class HeroFigure extends Figure {
       P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.195, 0.205, 0.24, 0.25], v0: 0.195, v1: 0.25, offAt: (v) => v < 0.2 || v > 0.245 ? 0.012 : 0.017, drape: 0.3, dip, dipW: () => 1 }); // the waistband, a step proud
       // (each leg rises inside the fitted shell and comes out of it on the upper thigh, already wide)
       for (const sh of this.shells) this.dress.add(sh.mesh);
-      // FB-1026: "I was very specific about it looking like a ribbon". The old width, one thin tail; light woven into black.
-      const rose = DEV_HOST, scarf = rose ? ribbonPattern(T('#17151a', { rimK: 0.25, side: THREE.DoubleSide }), true) : cloth;
-      const tail = rose ? ribbonPattern(T('#17151a', { rimK: 0.25, side: THREE.DoubleSide })) : cloth;
-      if (rose) for (const m of [scarf, tail]) m.uniforms.uSheen.value = HEAD_SHEEN * 0.45;
-      this.band = { pattern: rose ? [scarf, tail] : null, l: loft(3, 30, scarf), f: [0.43, 0.49, 0.55], off: [0.0016, 0.003, 0.0016], knot: Math.PI - 0.62 };
-      this.knotM = mesh(new THREE.SphereGeometry(1, 10, 8), scarf);
-      for (const [len, n, sd] of [[0.68, 14, 1]]) { const tube = loft(n, 6, tail); this.ropes.push({ band: sd, a: new Rope3(n, len / (n - 1), 0, 1.6, 0), tube, ra: { mesh: tube.mesh, dispose() {} } }); }
+      // (no ribbon at her neck since 2026-10-29, the user: "ditch Vee's scarf not a fan": FB-1026's ribbon, its knot and its tail went with it;
+      // this.band stays unset, and everything that drew or read it asks for it first)
       // (its back fuller near the top, so from the side it falls from the glutes' fullest, as fabric does, not into the fold under them)
       // (wrap, 2026-10-17, FB-973, the user: "You reckon Vee's pants might be the reason as to why her legs look so goofy?": the eye said yes, her
       // legs bare read as the runner the films draw, in the trousers a folded leg is a 26 cm block (dev/refs/eye/2026-10-17_trousers_on_off.png);

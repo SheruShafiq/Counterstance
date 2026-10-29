@@ -55,7 +55,6 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-bodies` | Bodies that stay | perf | how many of the fallen are kept |
 | `s-beamshafts` | Light shafts | effect | cones of light in the world from a heavy parry or a Counter's peak, cut by bodies (Beams, the one look since 2026-10-19, FB-1014: the screen filter and Blades removed) |
 | `s-bodymarks` | Lines on the heroes | effect | the suits' traces |
-| `s-ribbonglow` | Ribbon glow | effect | constant rose emission inside Vee’s approved ribbon, with a soft halo from Bloom; 0 off, independent of speed (CS-208, FB-1032); localhost until approved |
 | `s-scars` | Scars | effect | the impact system's scars (CS-239, FB-1036): how long a blow's gouge stays, 100% the fight |
 | `s-scarseam` | Scar seam | effect | the dark-red seam a cooled scar keeps (CS-239, HQ's gate 2026-10-25: "the user judges the amount") |
 | `s-blood` | Blood | effect | the impact system's stain kind (2026-10-26, FB-852, FB-006): blood where it falls and splashes, ground and walls, lasting the fight; off for the squeamish; localhost until approved (production keeps its pool decals) |
