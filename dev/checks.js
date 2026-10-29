@@ -2594,6 +2594,15 @@ check('unlock table (CS-032)', async () => {
 // a spawn stands on the floor it's meant for (HQ, 2026-10-29: the club's lesson swordsman spawned on the balcony, 4.8 m over Vee on the
 // floor at the same spot, and the lesson stood 84 s): under the club's balcony with you on the floor, on the floor; with you on the
 // balcony, on the balcony; given a y, at that y's ground
+// a reload on the ring after Hal (the 18:27 save: the street entered quiet, ph 'home', no console made) ticks with no error: the
+// playthrough's restore threw "reading 'visible'" in conTick every frame (2026-10-29)
+check('the ring reloads after Hal', () => {
+  errs0(); const save0 = store.get(Campaign.SAVE, null); let out = '';
+  try { Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.SETTLED, explore: false, serial: 0, got: ['shield', 'grapple'] }); __run(1); out = `${Day2.beat()} · ${Day2.scene && Day2.scene.f.ph} · ${Campaign.objective()}`; }
+  finally { store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: /street · home/.test(out) && !window.__errs.length, detail: out + errsOut() };
+});
+
 check('a spawn lands on its own floor', () => {
   const bad = [], out = []; errs0(); const P = Player, save0 = store.get(Campaign.SAVE, null);
   try {

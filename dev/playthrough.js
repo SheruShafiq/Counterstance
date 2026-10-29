@@ -41,7 +41,7 @@ let blackFrom = null, frames = 0, lastClock = null, still = 0;
 PT.monitor = (dt) => {
   PT.t += dt; frames++;
   for (const k in FIELDS) { let v = ''; try { v = FIELDS[k](); } catch (e) { v = 'ERR ' + e.message; } if (v !== last[k]) { if (k !== 'enemies' || v === '0' || last[k] === '0' || last[k] === undefined) ev(k, v); last[k] = v; } }
-  if (Game.mode === 'campaign') { const c = Campaign.clock; if (lastClock != null && Math.abs(c - lastClock) > 30) ev('clockJump', `${Campaign.clockText(lastClock)} → ${Campaign.clockText(c)}`, { by: Math.round(c - lastClock) }); lastClock = c; }
+  if (Game.mode === 'campaign') { const c = Campaign.clock; for (const [k, at] of [['18:18', 152280], ['21:45', 164700]]) if (c >= at && !(PT.at = PT.at || {})[k]) PT.at[k] = +PT.t.toFixed(1); if (lastClock != null && Math.abs(c - lastClock) > 30) ev('clockJump', `${Campaign.clockText(lastClock)} → ${Campaign.clockText(c)}`, { by: Math.round(c - lastClock) }); lastClock = c; }
   if (frames % 6 === 0 && R.render !== window.__noRender) {
     // (the canvases only: a DOM veil's CSS transition runs on the wall clock, not the stepped game's, so it is timed by its calls below)
     const [m, mx] = lum(), black = mx < 8 && m < 2;
@@ -86,7 +86,7 @@ export function driver(S, opts = {}) {
     if (!cleared) { for (let g = 0; g < 60 && !done(); g++) { for (const q of Enemies.list) if (q.alive) q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); await S(0.5); } }
   };
   const use = async (label) => { const a = Campaign.action(); ev('use', `${label}: ${a || '(no action)'}`); Campaign.use(); await S(1.2); };
-  const toExit = async (label) => { const ex = Campaign.def.exit; await walkTo(ex[0], ex[1] + 1, 'exit of ' + label, 60, 1.4); PT.exitWith = true; await S(0.6); const p0 = Campaign.place; await use(label); for (let k = 0; k < 4 && Net.connected && Campaign.place === p0 && Campaign.action(); k++) { await S(1); await use(label + ' (again)'); } PT.exitWith = false; }; // (co-op: the guest steps onto the exit with you; the host sees it a beat later, so the press is tried again)
+  const toExit = async (label) => { const ex = Campaign.def.exit; await walkTo(ex[0], ex[1] + 1, 'exit of ' + label, 60, 1.4); PT.exitWith = true; await S(0.6); const p0 = Campaign.place; if (Net.connected) { const e = Campaign.def.exit, q = Partner; ev('exitPress', `${label}: the partner as the link last put it (${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}), ${Math.hypot(q.x - e[0], q.z - e[1]).toFixed(2)} m from the exit, here ${!!q.here}, on it ${Campaign.nearExit(q)}`); } await use(label); for (let k = 0; k < 4 && Net.connected && Campaign.place === p0 && Campaign.action(); k++) { await S(1); await use(label + ' (again)'); } PT.exitWith = false; }; // (co-op: the guest steps onto the exit with you; the host sees it a beat later, so the press is tried again)
   return { U, S, shot, holdF, talk, steer, walkTo, fight, use, toExit, hero };
 }
 
@@ -208,6 +208,28 @@ export async function play(S0, opts = {}) {
     await toExit('the walk');
   }
   await S(2); await mark('end: ' + Campaign.place + ' ' + Campaign.clockText()); await shot('36_end');
+  // the street (18:00, the Lower Ring): the groceries, the hook onto the bridge, the stop, 18:17, Hal, the fight to his console, his fall, the module
+  if (Day2.scene && /street/.test(String(Day2.beat()))) {
+    const f = () => Day2.scene.f; await shot('38_street'); await walkTo(0, 51, 'the street: under the bridge', 30, 1.5); await U(() => f().gave, 16, 'the hook given');
+    if (hero === 'vee') { Input.touchStick = [0, 0]; Player.yaw = Math.PI; Cam.yaw = 0; let aimed = false; for (let p = 0; p >= -0.9 && !aimed; p -= 0.03) { Cam.pitch = p; await S(1 / 60); Player.updateAim(); aimed = !!(Player.aim && Player.aim.ok && Player.aim.y > 7); } ev('aim', aimed ? 'the bridge bitten at pitch ' + Cam.pitch.toFixed(2) : 'no aim on the bridge');
+      hold('KeyX', true); await S(0.2); hold('KeyX', false); await U(() => Player.onGround && Player.y > 6, 4, 'the hook: on the bridge'); hold('KeyA', true); await S(1.2); hold('KeyA', false); Cam.pitch = 0.05; await shot('39_bridge'); }
+    // (across the bridge and down: the scenario's spot, as day2-beats.js's street; the crossing itself not scripted)
+    Player.x = 0; Player.z = 31; Player.y = 0; Player.vy = 0; Player.yaw = Math.PI; Cam.yaw = 0; ev('teleport', 'across the bridge (the scenario\'s spot)'); await walkTo(0, 8, 'the street: to the stop', 30, 1.5);
+    await U(() => f().ph !== 'walk', 100, 'the stop (18:16)'); await U(() => f().ph === 'fight', 25, 'the street turns: the fight');
+    await fight('Day 2: the street (Hal)', 120, () => ['down', 'talk', 'take', 'home'].includes(f().ph)); await U(() => ['talk', 'take', 'home'].includes(f().ph), 20, 'Hal falls');
+    const B = f().halB; if (B) await walkTo(B.x + 1.8, B.z + 1.2, 'Hal', 15, 1); await talk('Hal', 20);
+    for (let i = 0; i < 20 && f().ph !== 'home'; i++) { if (Dialogue.cur) { await holdF(0.5); await S(0.8); } else if (Dialogue.offerOn) await holdF(0.5); else if (f().mod) { await walkTo(f().mod.position.x, f().mod.position.z, 'the module', 6, 0.8); await holdF(0.5); } else await S(0.8); }
+    await U(() => f().ph === 'home', 10, 'the module taken'); await shot('40_module'); await toExit('the street');
+  }
+  await S(1); await mark('street: ' + Campaign.place + ' ' + Campaign.clockText());
+  // 20:40, the clock (home): the module on Clyde's bench, the talk, 20:41, the plug-in held, the traffic, 21:30, the alert, the reply, the house theirs
+  if (placeIs('home') && Day2.scene && /clock/.test(String(Day2.beat()))) {
+    const f = () => Day2.scene.f; await S(1); await shot('41_clock');
+    for (let i = 0; i < 120 && f().ph !== 'free'; i++) { if (f().ph === 'plug' && !f().plugged) { hold('KeyF', true); await U(() => f().plugged, 10, 'the plug-in held'); hold('KeyF', false); await S(0.3); } else if (Dialogue.cur) { await holdF(0.5); await S(0.7); } else if (Dialogue.offerOn) await holdF(0.5); else await S(0.5); }
+    await U(() => f().ph === 'free', 10, 'the clock: the house theirs'); await S(1); await shot('42_free');
+  }
+  await mark('clock: ' + Campaign.place + ' ' + Campaign.clockText());
+  if (Game.mode === 'campaign' && Campaign.clock >= DAY2.PLUGGED) { await shot('37_last'); return PT; } // (HQ, 2026-10-29: the first hour is New Game to 21:45 on Day 2)
   // as far as it is built: whatever comes next, talked through and walked to its exit, until nothing moves for 40 s
   for (let k = 0; k < 4; k++) { const p0 = Campaign.place + Campaign.clock; await U(() => Dialogue.cur || Dialogue.offerOn || Enemies.list.some((e) => e.alive), 20, 'after the walk: anything (' + k + ')'); if (Dialogue.offerOn) await holdF(0.5); await talk('after ' + k); if (Enemies.list.some((e) => e.alive)) await fight('after the walk ' + k, 60); if (Campaign.action()) await use('after ' + k); else await toExit('after ' + k); await S(2); await mark('beyond ' + k + ': ' + Campaign.place + ' ' + Campaign.clockText()); if (p0 === Campaign.place + Campaign.clock) break; }
   await shot('37_last');

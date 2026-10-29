@@ -189,6 +189,40 @@ her and no parry, then the stage moved on. A probe of the same beat on its own (
 12 s with blows landing, so the full run's state matters (it may be #16's straggler, solo too). Clyde's lesson: 0.2 s.
 **The script's own:** the walk out of home stalls ~88 s on the house's pathing every time (the reader's straight line, not a seam).
 
+## The third run, New Game to 21:45 on Day 2 (on 36f4bb65, through slot.mjs)
+
+After HQ's fixes for #9, #10, #12, #14, #15 and #16 and the first hour grown to 21:45 (20:40, the clock). The driver now plays the ring
+(the hook, the stop, Hal, the module, home) and the clock (the talk, the plug-in held, the house theirs) and stops at 21:45.
+
+| | New Game → 18:18 | New Game → 21:45 |
+|---|---|---|
+| solo Vee | 982 s (16:22) | 1101 s (18:21) |
+| solo Clyde | 918 s (15:18) | 1003 s (16:43) |
+| co-op (host Vee) | 910 s (15:10) | 992 s (16:32) |
+
+(Game seconds the script took, its own straight-line walks and the ~88 s house stalls included; a player's will differ.)
+
+| # | Now | Evidence |
+|---|---|---|
+| 1-5, 7 | **fixed**, held | the ring runs to its end; no frame below the street; every card right; the only prompt the cup's |
+| 8 | better, held | the police wave: Vee 44.5 s, Clyde 12.4 s, co-op 14 s; no deaths anywhere |
+| 9 | **fixed** | each customer comes in 4-4.7 s after the last left; the first offer 10 s after the garage's card |
+| 10 | **fixed** | the club's card says CHAPTER 1 · THE CLUB · 00:16, the jump carried by the time on it |
+| 11 | one name (HQ: keep it) | THE PLAYGROUND |
+| 12 | **fixed** | nothing but "R-Click · A CUP" in the whole run |
+| 13 | held | the wall opens as soon as the hero reaches it ("Now! Run!"); the 41 s is the script stuck 4.7 m short |
+| 14 | **fixed** | the square's man drifts 7 s after the card (was 20 s of nothing) |
+| 15 | still shows | co-op: "Wait for your partner at the exit." on the first press at Chapel Square, Pod Row and the Long Streets; the second press, 2.2 s on, goes. The guest follows the host by script, so where it stood at the first press isn't logged |
+| 16 | **fixed** | co-op: IMPLANT: CLEAR and the find on the same frame (4:12) |
+
+**New, fixed here:** a reload of the ring's 18:27 save (after Hal; the street entered quiet) threw "reading 'visible'" in
+`Day2.conTick` on every frame, solo and in co-op on both machines: the quiet street makes no console. Guarded; the check "the ring
+reloads after Hal".
+**New, open:** co-op, Hal went down 3.7 s into the street's fight (one parry, one kill; solo Vee 60.5 s, Clyde 28.5 s). The cause is
+not read yet.
+**The script's own:** co-op, Vee's hook didn't put her on the bridge within 4 s (it did solo) and the module (Clyde's to take, the
+guest's) waited 10 s; both moved on. The house's exit stall (~88 s) as before.
+
 ## Not checked
 
 Day 2 in co-op (above); Clyde's solo path past the club's find (#2 stops it every time); the yard on the phone (my script stalled on the
