@@ -2,7 +2,7 @@
 // is parried by it (the host's machine judges its own hero's blows), the host unharmed; the guest's screen raises its own lying body's arm
 // ('oath'); with both standing, nothing.
 import {open} from './headless.mjs';
-const H=await open(),G=await open();
+const at=process.env.PUBLIC?'/?public':'/',H=await open({path:at}),G=await open({path:at}); // (PUBLIC=1: DEV_HOST off, as production: FB-1156)
 const fail=(m)=>{throw new Error(m);};
 // a wait that runs both worlds a frame at a time (the link's messages are read in the frame)
 const until=async(fn,what,n=300)=>{for(let i=0;i<n;i++){await G.page.evaluate(()=>__run(1/60));if(await H.page.evaluate(`(()=>{__run(1/60);return (${fn})();})()`))return;}fail('timed out: '+what);};

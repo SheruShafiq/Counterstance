@@ -2517,6 +2517,8 @@ check('oath (CS-030)', () => {
     for (const q of Enemies.list) q.alive = false; const e = Enemies.spawn('ronin', P.x + 0.4, P.z + 2.3, { spawn: 'drop' }); __run(0.8); e.cooldown = 99;
     const blow = (o = {}) => { place(-95, 7, 0); e.x = P.x + 0.4; e.z = P.z + 2.3; e.state = 'idle'; P.hp = P.maxHp; const n = Oath.count; const r = Combat.strike({ src: e, kind: 'melee', weight: 'medium', dmg: 12, x: P.x, y: P.y + 1.2, z: P.z, fx: e.x, fy: P.y + 1.3, fz: e.z, ...o }); Combat.pending.length = 0; __run(0.05); return Oath.count - n === 1 && r === 'parry'; };
     if (!blow()) bad.push('the body did not parry'); else if (P.hp < P.maxHp) bad.push('the hero was hurt through it');
+    // (live in production, FB-1156: the same parry with DEV_HOST off, and its row in Settings → Combat not a localhost one)
+    { const dh = DEV_HOST; DEV_HOST = false; try { if (!blow()) bad.push('not live with DEV_HOST off'); else out.push('live with DEV_HOST off'); } finally { DEV_HOST = dh; } const row = document.getElementById('s-oath'); if (!row || row.closest('[data-dev]')) bad.push('its Settings row is localhost only'); }
     if (L && L.W.tip.y < World.groundAt(B.x, B.z, B.y + 1)) bad.push('the blade under the ground');
     Settings.v.oath = false; if (blow()) bad.push('parried with The oath off'); Settings.v.oath = true;
     if (blow({ hazard: true })) bad.push('parried a sky hazard');
