@@ -45,10 +45,6 @@ const Threats = {
     Sound.whistle({ pan: panOf(tx, tz), dur: T });
     return this.proj({ x, y, z, vx: (tx - x) / T, vy: (ty - y) / T + 0.5 * g * T, vz: (tz - z) / T, grav: g, r: 0.3, kind: 'shell', dmg: 18, weight: 'heavy', life: T + 2, color: COL.ember, explodes: true });
   },
-  crescent(x, y, z, target, tier) {
-    const d = [target.x - x, target.y + 1 - y, target.z - z], L = Math.hypot(...d) || 1;
-    return this.proj({ x, y, z, vx: d[0] / L * 26, vy: d[1] / L * 26, vz: d[2] / L * 26, r: 0.6, kind: 'crescent', dmg: 26 + tier * 3, owner: Player, reflected: true, target, life: 0.8, color: tierColor(tier, 72), pierced: new Set() });
-  },
   groundWave(x, y, z, owner) { const w = { x, y, z, r: 0.4, speed: 9, max: 13, hit: false, shattered: false, owner }; this.waves.push(w); if (typeof Net !== 'undefined') Net.mirrorWave(w); },
 
   // ─── beams & scripted hazards ───────────────────────────────────────────────

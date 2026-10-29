@@ -111,33 +111,6 @@ const Player = {
   over: 0,
   gainOver(n) { if (this.state !== 'dead') this.over = Math.min(this.maxHp, this.over + n); },
   gainHp(n) { if (this.state === 'dead') return; const room = this.maxHp - this.hp; if (n <= room) this.hp += n; else { this.hp = this.maxHp; this.gainOver(n - room); } },
-  // Mend: hold Q (LB). Every 0.2 s, 1 Weight becomes 8 health: yours, or your partner's if they're within
-  // 4 m and worse off than you; beside a downed partner it revives them in about half a second.
-  updateMend(dt) {
-    const want = Input.held('mend') && this.state === 'free' && this.onGround;
-    if (!want) { this.mendT = 0; this.mending = false; return; }
-    this.mending = true; this.vx = approach(this.vx, 0, 50 * dt); this.vz = approach(this.vz, 0, 50 * dt); // it plants your feet
-    const tgt = this.mendTarget(), J = this.J, dest = tgt === 'self' ? [this.x, this.y + 1.1, this.z] : [Partner.x, Partner.y + 1.1, Partner.z];
-    if (chance(dt * 40)) { const m = rand(0, 1), hx = lerp(J.haL.x, J.haR.x, m), hy = lerp(J.haL.y, J.haR.y, m), hz = lerp(J.haL.z, J.haR.z, m); FX.spark(hx, hy, hz, (dest[0] - hx) * 3 + rand(-1, 1), (dest[1] - hy) * 3 + rand(0, 2), (dest[2] - hz) * 3 + rand(-1, 1), { color: tgt === 'self' ? COL.gold : '#ff8fb0', life: 0.35, grav: 0, drag: 1, width: 0.03 }); }
-    this.mendT = (this.mendT || 0) + dt;
-    while (this.mendT >= 0.2) {
-      this.mendT -= 0.2;
-      if (Combat.debt <= 0) { if (!this.mendDryAt || this.time - this.mendDryAt > 1.5) { this.mendDryAt = this.time; HUD.notEnough(); Sound.rust(); } break; }
-      Combat.debt -= 1; this.mendN = (this.mendN || 0) + 1;
-      if (tgt === 'revive') { Net.send('ev', { t: 'mendRev', amt: 0.6 }); FX.ring(Partner.x, Partner.y + 0.05, Partner.z, 0.3, 1.8, { color: '#ff8fb0', life: 0.3, thick: 0.06, ground: true }); }
-      else if (tgt === 'partner') { Net.send('ev', { t: 'heal', n: 8 }); FX.ring(Partner.x, Partner.y + 1, Partner.z, 0.2, 1.2, { color: '#ff8fb0', life: 0.25, thick: 0.04 }); }
-      else { this.gainHp(8); FX.ring(this.x, this.y + 1, this.z, 0.2, 1.2, { color: this.hp >= this.maxHp ? COL.gold : '#fff3c8', life: 0.25, thick: 0.04 }); }
-      Sound.mendTick(this.mendN, tgt !== 'self');
-    }
-  },
-  mendTarget() {
-    if (!Net.connected || !Partner.here) return 'self';
-    const d = Math.hypot(Partner.x - this.x, Partner.z - this.z);
-    if (d > 4) return 'self';
-    if (Partner.state === 'dead') return 'revive';
-    const pf = (Partner.net.hp ?? 100) / (Partner.net.mhp || 100), mf = this.hp / this.maxHp;
-    return pf < mf || (mf >= 1 && pf < 1) ? 'partner' : 'self';
-  },
   get chestY() { return this.y + 1.25; },
   hurtH() { return this.state === 'slide' ? 0.9 : this.state === 'iaiCharge' || this.state === 'heroLand' ? 1.3 : this.h; },
 
