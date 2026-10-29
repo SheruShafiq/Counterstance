@@ -1,0 +1,57 @@
+// The first hour in co-op over a real local WebRTC link (dev/playthrough.js's beats and monitor on the host; HQ's first review, 2026-10-29).
+// The host plays the driver; every wait the driver makes is handed here, and both machines are stepped through it 0.1 s at a time. The
+// guest is a person who keeps up: it picks the other window, stays at the host's side, and steps onto each exit with the host.
+//   node dev/playthrough-coop.mjs [--hero vee] [--shots 0]
+// → dev/shots/ptc_<hero>_*.png; the timeline (host and guest) as JSON on stdout
+import { open } from './headless.mjs';
+const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
+const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null);
+import { writeFileSync } from 'node:fs';
+const H = await open(), G = await open();
+let result = null;
+try {
+  // (nothing is drawn on either machine: the solo runs judge the frames, this one the link)
+  for (const [h, host] of [[H, true], [G, false]]) await h.page.evaluate(async (host) => { await import('/dev/drive.js'); R.render = () => {}; window.__noRender = R.render; Net.ICE = []; Settings.v.partner = false; Settings.set('storyPrologue', true); window.__descent = true; window.__nosong = true; Sound.init(); Sound.setVolume(0); }, host);
+  const offer = await H.page.evaluate(() => Net.host()); const answer = await G.page.evaluate((c) => Net.join(c), offer); await H.page.evaluate((c) => Net.accept(c), answer);
+  await Promise.all([H.page.waitForFunction(() => Net.connected), G.page.waitForFunction(() => Net.connected)]);
+  // the guest's own monitor (what the second player sees), and its keep-up: the other window; the host's side; the exits with the host
+  await G.page.evaluate(async () => { await import('/dev/playthrough.js?g=1'); window.__keep = () => {
+    if (typeof Prologue !== 'undefined' && Prologue.live && !Prologue.hero && Prologue.M && Prologue.M.def.id === 'windows' && (window.__pk = (window.__pk || 0) + 1) % 10 === 0) { hold('KeyA', true); __run(0.2); hold('KeyA', false); tap('Space'); }
+    if (Game.mode === 'campaign' && Game.state === 'play' && Player.state !== 'dead') {
+      if (window.__exitWith) { const ex = Campaign.def.exit; Player.x = ex[0] + 1; Player.z = ex[1] + 1; Player.y = World.groundAt(Player.x, Player.z, 10); Player.vx = Player.vz = 0; }
+      else if (Partner.here) { const d = Math.hypot(Partner.x - Player.x, Partner.z - Player.z); if (d > 6) { const a = Partner.yaw + Math.PI; Player.x = Partner.x + Math.sin(a) * 1.6 + 0.8; Player.z = Partner.z + Math.cos(a) * 1.6; Player.y = World.groundAt(Player.x, Player.z, 10); Player.vx = Player.vz = 0; } }
+      else window.__noPartner = (window.__noPartner || 0) + 1; // (the host's body not here on the guest: counted, reported)
+      // it holds when the screen asks both of you to (the oath's bench)
+      { const both = !!(Dialogue.act && /BOTH/.test(Dialogue.act.label || '')); if (both !== !!window.__holdF) { hold('KeyF', both); window.__holdF = both; } }
+      // and it fights its own half as the host's reader does: the nearest enemy within 14 m faced and cut, 70% of the blows that reach parried
+      const e = Enemies.list.filter((q) => q.alive).sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0];
+      window.__gn = (window.__gn || 0) + 1; window.__auto = window.__gn % 10 < 7;
+      if (e && !window.__exitWith && Math.hypot(e.x - Player.x, e.z - Player.z) < 14) { const dx = e.x - Player.x, dz = e.z - Player.z, d = Math.hypot(dx, dz); Cam.yaw = Math.atan2(-dx, -dz); Player.yaw = Math.atan2(dx, dz); Input.touchStick = d > 2.6 ? [0, 1] : [0, 0]; tap('Mouse0'); } else Input.touchStick = [0, 0];
+    }
+  }; });
+  await H.page.evaluate(async (o) => {
+    Settings.set('hero', o.hero); Player.setHero(o.hero, true);
+    const M = await import('/dev/playthrough.js?h=1');
+    let wake = null; window.__ptWant = 0; window.__ptDone = false;
+    window.__ptWait = () => new Promise((r) => { wake = r; }); // (resolved when the driver asks for its next step, or ends)
+    const S = (s) => new Promise((res) => { window.__ptWant = s; window.__ptRes = res; if (wake) { const w = wake; wake = null; w(); } });
+    window.__ptGo = M.play(S, { hero: o.hero, tag: 'ptc_' + o.hero, shots: o.shots, coop: true }).then(() => M.restores(S, { tag: 'ptc_' + o.hero, shots: o.shots })).then((r) => { window.__ptRest = r; }).catch((e) => { window.__ptErr = String(e && e.stack || e).slice(0, 600); }).finally(() => { window.__ptDone = true; if (wake) { const w = wake; wake = null; w(); } });
+  }, { hero, shots });
+  let guard = 0;
+  for (;;) {
+    const st = await H.page.evaluate(() => (window.__ptDone ? { done: true } : window.__ptWant > 0 ? { want: window.__ptWant, exit: !!window.__pt.exitWith } : null)) || await H.page.evaluate(() => window.__ptWait().then(() => (window.__ptDone ? { done: true } : { want: window.__ptWant, exit: !!window.__pt.exitWith })));
+    if (st.done) break;
+    if (++guard > 400000) throw new Error('the run never ended');
+    const n = Math.max(1, Math.round(st.want / 0.5)), dt = st.want / n; // (0.5 s a turn each: the link's own messages flow every frame inside it)
+    if (guard % 200 === 0) { const p = await H.page.evaluate(() => ({ t: +window.__pt.t.toFixed(1), place: Game.mode === 'campaign' ? Campaign.place + ':' + Campaign.stage + ' ' + Campaign.clockText() : Game.mode, n: window.__pt.ev.length })); process.stderr.write(`[coop] ${new Date().toTimeString().slice(0, 8)} game ${p.t} s · ${p.place} · ${p.n} events\n`); if (partial) writeFileSync(partial, JSON.stringify(await H.page.evaluate(() => ({ ev: window.__pt.ev, waits: window.__pt.waits, fights: window.__pt.fights, stalls: window.__pt.stalls, places: window.__pt.places })))); }
+    await G.page.evaluate((e) => { window.__exitWith = e; }, st.exit);
+    for (let i = 0; i < n; i++) { await H.page.evaluate((d) => __run(d), dt); await G.page.evaluate((d) => { __run(d); window.__keep(); }, dt); }
+    await H.page.evaluate(() => { const r = window.__ptRes; window.__ptWant = 0; window.__ptRes = null; const w = window.__ptWait(); r(); return w; }).catch(() => {});
+  }
+  await H.page.evaluate(() => Promise.all(window.__shots));
+  const host = await H.page.evaluate(() => { const PT = window.__pt; return { err: window.__ptErr || null, secs: +PT.t.toFixed(1), monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: window.__ptRest, ev: PT.ev, errs: __errs.slice(0, 8) }; });
+  const guest = await G.page.evaluate(() => { const PT = window.__pt; return { secs: +PT.t.toFixed(1), ev: PT.ev, errs: __errs.slice(0, 8), end: [Game.mode, Game.state, Campaign.place, Campaign.clockText(), Player.hero], noPartnerSteps: window.__noPartner || 0 }; });
+  result = { hero, host, guest };
+} catch (e) { result = { threw: String(e && e.stack || e).slice(0, 800) }; }
+finally { await H.close(); await G.close(); }
+console.log(JSON.stringify(result, null, 1));

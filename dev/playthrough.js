@@ -1,0 +1,227 @@
+// Dev-only: the first hour played end to end, New Game to as far as Day 2 is built, without a checkpoint jump between beats, and a
+// monitor on every frame for the seams no single beat's gate sees (HQ's first review, 2026-10-29): black frames, cards, clock jumps,
+// prompts (when they show and when they clear), dead time, saves, the music and the ambience at each place, a fight against its tutorial.
+// The beats are driven the way dev/scenarios/{prologue,club-beats,story-end,day2-beats}.js drive them, but chained: one beat's end is the
+// next one's start. Every wait is an awaited step, so the co-op runner (dev/playthrough-coop.mjs) can step the guest between them.
+//   solo: node dev/tools/run.mjs dev/scenarios/playthrough.js --size 1280x720 [--arg hero=vee|clyde]
+//   co-op: node dev/playthrough-coop.mjs [--hero vee]
+// The report is the returned object (window.__pt): the timeline of events (game seconds since New Game), the waits, the fights, the saves.
+'use strict';
+
+const PT = window.__pt = { t: 0, ev: [], waits: [], fights: [], saves: [], shots: [], places: [], doing: '', stalls: [] };
+const ev = (k, v, extra) => { PT.ev.push({ t: +PT.t.toFixed(2), clock: Game.mode === 'campaign' ? Campaign.clockText() : '', k, v, ...extra }); };
+
+// ── what is on screen, every frame; a change is an event ──
+const txt = (sel) => { const e = document.querySelector(sel); return e && !e.hidden && e.offsetParent !== null ? (e.textContent || '').trim().slice(0, 140) : ''; };
+const FIELDS = {
+  state: () => `${Game.mode}/${Game.state}`,
+  place: () => (Game.mode === 'campaign' ? `${Campaign.place}:${Campaign.stage}` : ''),
+  memory: () => (typeof Prologue !== 'undefined' && Prologue.live ? (Prologue.M ? Prologue.M.def.id : 'between') : ''),
+  scene: () => [typeof Club !== 'undefined' && Club.scene && Club.scene.phase, typeof Club !== 'undefined' && Club.scene && Club.scene.sp && Club.scene.sp.ph, typeof Story !== 'undefined' && Story.scene && Story.scene.f && Story.scene.f.phase, typeof Day2 !== 'undefined' && Day2.scene && Day2.scene.f && Day2.scene.f.ph].filter(Boolean).join(' '),
+  line: () => (Dialogue.cur ? `${Dialogue.cur.lines[Dialogue.cur.i].who || ''}: ${Dialogue.cur.lines[Dialogue.cur.i].text}`.slice(0, 140) : ''),
+  aside: () => Dialogue.asides.map((a) => (a.who ? a.who + ': ' : '') + a.text).join(' | ').slice(0, 180),
+  offer: () => (Dialogue.offerOn ? Dialogue.offerOn.label : ''),
+  act: () => (Dialogue.act ? Dialogue.act.rows.join(' / ').slice(0, 120) : ''),
+  prompt: () => (Prompt.cur ? String(Prompt.cur.text || Prompt.cur.label || Prompt.cur.id || JSON.stringify(Prompt.cur)).slice(0, 100) : ''),
+  action: () => (Game.mode === 'campaign' && Game.state === 'play' ? Campaign.action() : ''),
+  objective: () => txt('#campaign-hud .cp-objective'),
+  cpline: () => txt('#campaign-hud .cp-line'),
+  banner: () => (Game.banner && Game.banner.t < 4 ? `${Game.banner.over || ''} · ${Game.banner.text || ''}` : ''),
+  pro: () => [txt('.pu-prompt'), txt('.pu-wait'), txt('.pu-skip')].filter(Boolean).join(' | '),
+  music: () => [Music.playing || '', FightMusic.playing ? 'fight:' + FightMusic.phase : '', Sound.Ambience ? 'amb:' + Sound.Ambience.cur : ''].filter(Boolean).join(' '),
+  enemies: () => String(Enemies.list.filter((e) => e.alive).length),
+  under: () => (Game.mode === 'campaign' && Player.y < -3 ? `below the street: y ${Math.round(Player.y)} at (${Math.round(Player.x)}, ${Math.round(Player.z)}), ground here ${World.groundAt(Player.x, Player.z, Player.y + 0.1).toFixed(1)}` : ''), // (every place's floor is at 0: a body well under it fell through)
+  hud: () => { const h = document.getElementById('hud'); return h && h.style.visibility === 'hidden' ? 'hidden' : ''; },
+};
+const last = {};
+// how dark the frame is: the GL canvas and the HUD canvas
+const lc = document.createElement('canvas'); lc.width = 32; lc.height = 18; const lg = lc.getContext('2d', { willReadFrequently: true });
+const lum = () => { const gl = document.getElementById('gl'), hud = document.getElementById('hud'); lg.fillStyle = '#000'; lg.fillRect(0, 0, 32, 18); lg.drawImage(gl, 0, 0, 32, 18); if (hud && hud.style.visibility !== 'hidden') lg.drawImage(hud, 0, 0, 32, 18); const d = lg.getImageData(0, 0, 32, 18).data; let s = 0, mx = 0; for (let i = 0; i < d.length; i += 4) { const v = 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2]; s += v; if (v > mx) mx = v; } return [s / (d.length / 4), mx]; };
+let blackFrom = null, frames = 0, lastClock = null, still = 0;
+PT.monitor = (dt) => {
+  PT.t += dt; frames++;
+  for (const k in FIELDS) { let v = ''; try { v = FIELDS[k](); } catch (e) { v = 'ERR ' + e.message; } if (v !== last[k]) { if (k !== 'enemies' || v === '0' || last[k] === '0' || last[k] === undefined) ev(k, v); last[k] = v; } }
+  if (Game.mode === 'campaign') { const c = Campaign.clock; if (lastClock != null && Math.abs(c - lastClock) > 30) ev('clockJump', `${Campaign.clockText(lastClock)} → ${Campaign.clockText(c)}`, { by: Math.round(c - lastClock) }); lastClock = c; }
+  if (frames % 6 === 0 && R.render !== window.__noRender) {
+    // (the canvases only: a DOM veil's CSS transition runs on the wall clock, not the stepped game's, so it is timed by its calls below)
+    const [m, mx] = lum(), black = mx < 8 && m < 2;
+    if (black && blackFrom == null) blackFrom = { t: PT.t, why: 'frame' };
+    if (!black && blackFrom != null) { const d = PT.t - blackFrom.t; if (d >= 0.3) ev('black', `${d.toFixed(2)} s (${blackFrom.why})`, { dur: +d.toFixed(2) }); blackFrom = null; }
+  }
+};
+// every save the game makes, with what it holds (restored afterwards by the runner)
+{ const s0 = Campaign.save; Campaign.save = function () { const r = s0.call(this); if (!this.explore) { const d = this.data(); const key = JSON.stringify([d.place, d.stage, Math.round(d.clock / 60)]); if (!PT.saves.some((q) => q.key === key)) { PT.saves.push({ key, t: +PT.t.toFixed(1), data: d }); ev('save', `${d.place}:${d.stage} ${Campaign.clockText(d.clock)}`); } } return r; }; }
+// the story's own veil (prologue.js ProUI: the fade to black or paper, 0.9 s on the wall clock) and the long blackouts, by their calls
+if (typeof ProUI !== 'undefined') { const fd = ProUI.fade.bind(ProUI), sh = ProUI.show ? ProUI.show.bind(ProUI) : null; let at = null; ProUI.fade = function (k) { const on = +k >= 0.99, ui = (() => { const e = document.getElementById('pro-ui'); return e && getComputedStyle(e).display !== 'none'; })(); if (on && at == null) at = PT.t; if (!on && at != null) { ev('veil', `${(PT.t - at).toFixed(2)} s held (+0.9 s of fade each way)`, { dur: +(PT.t - at).toFixed(2), shown: ui }); at = null; } return fd(k); }; if (sh) ProUI.show = function (v) { if (!v && at != null) { ev('veil', `${(PT.t - at).toFixed(2)} s held, closed by hiding the layer`, { dur: +(PT.t - at).toFixed(2) }); at = null; } return sh(v); }; }
+{ const b0 = FX.blackout.bind(FX); FX.blackout = function (d, ...a) { if (d >= 1) ev('blackout', `${d} s`); return b0(d, ...a); }; }
+{ const f0 = Game.frame.bind(Game); let lt = null; Game.frame = function (t) { const r = f0(t); const dt = lt == null ? 1 / 60 : Math.min(0.1, (t - lt) / 1000); lt = t; try { PT.monitor(dt); } catch (e) { PT.monitorErr = String(e.stack || e).slice(0, 300); } return r; }; }
+
+// ── the driver's verbs; S(sec) steps the game (solo: __run; co-op: hands the step to the runner, which steps both machines) ──
+export function driver(S, opts = {}) {
+  const hero = opts.hero || 'vee', shotTag = opts.tag || 'pt_' + hero;
+  const U = async (fn, max = 20, label = '') => { const t0 = PT.t; let ok = false; for (let g = 0; g < max * 10; g++) { try { ok = !!fn(); } catch (e) { ok = false; } if (ok) break; await S(0.1); } const w = +(PT.t - t0).toFixed(1); if (label) PT.waits.push({ label, t: +t0.toFixed(1), waited: w, ok, control: Game.state === 'play', clock: Game.mode === 'campaign' ? Campaign.clockText() : '' }); if (!ok && label) { PT.stalls.push({ label, t: +PT.t.toFixed(1) }); ev('stall', label); } return ok; };
+  const shot = async (n) => { if (opts.shots === false) return; await __shot(`${shotTag}_${n}`); PT.shots.push({ n, t: +PT.t.toFixed(1) }); };
+  const holdF = async (s = 0.5) => { hold('KeyF', true); await S(s); hold('KeyF', false); await S(0.1); };
+  const talk = async (label, max = 30) => { let n = 0; const t0 = PT.t; for (let g = 0; g < 30 && !Dialogue.cur; g++) await S(0.1); while (Dialogue.cur && n < max) { await holdF(0.5); await S(0.9); n++; } PT.waits.push({ label: 'talk ' + label, t: +t0.toFixed(1), waited: +(PT.t - t0).toFixed(1), ok: !Dialogue.cur, lines: n, control: true }); };
+  const steer = (x, z) => { const f = new V3().subVectors(Cam.look, Cam.pos); f.y = 0; f.normalize(); const r = new V3(-f.z, 0, f.x), dx = x - Player.x, dz = z - Player.z, d = Math.hypot(dx, dz) || 1; Input.touchStick = [(dx * r.x + dz * r.z) / d, (dx * f.x + dz * f.z) / d]; return d; };
+  // (a straight line, with a sidestep and a hop when it stops making ground: the script's own pathing, not the game's; a teleport after max)
+  const walkTo = async (x, z, label, max = 40, near = 1.2) => { const t0 = PT.t; let ok = false, best = 1e9, since = 0, side = 1; for (let g = 0; g < max * 10; g++) { const d = steer(x, z); if (d < near) { ok = true; break; } if (d < best - 0.3) { best = d; since = 0; } else if (++since > 15) { since = 0; side = -side; const ts = Input.touchStick; Input.touchStick = [side, 0.2]; tap('Space'); await S(0.8); Input.touchStick = ts; } await S(0.1); } Input.touchStick = [0, 0]; const w = +(PT.t - t0).toFixed(1); PT.waits.push({ label: 'walk ' + label, t: +t0.toFixed(1), waited: w, ok, walk: true, control: true }); if (!ok) { ev('stuck', `walking to ${label} (${x}, ${z}) from (${Player.x.toFixed(1)}, ${Player.z.toFixed(1)})`); Player.x = x; Player.z = z; Player.y = World.groundAt(x, z); await S(0.2); } return ok; };
+  // a fight played by a fair reader: faces and cuts the nearest enemy, parries 70% of the blows that reach (seeded), heals when low if it
+  // can; the time to clear, the health lost and the deaths against the fight's tutorial. After max seconds what's left is cut down.
+  let pn = 0; { const st0 = Combat.strike; Combat.strike = function (q) { if (PT.fighting && Player.state !== 'gather') { pn = (pn * 16807 + 7) % 2147483647; if (pn % 10 < 7) { Player.caught = false; Player.rust = 0; Player.parryWin = PARRY_WINDOW; } } return st0.call(this, q); }; }
+  const fight = async (label, max = 90, done = () => !Enemies.list.some((e) => e.alive) && !(Campaign.queue && Campaign.queue.length)) => {
+    const t0 = PT.t, hp0 = Player.hp, p0 = Combat.stats.parries, k0 = Combat.stats.kills || 0; let lost = 0, deaths = 0, lastHp = Player.hp, n = 0; PT.fighting = true;
+    while (!done() && PT.t - t0 < max) {
+      const al = Enemies.list.filter((e) => e.alive); const e = al.sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0];
+      if (e) { const dx = e.x - Player.x, dz = e.z - Player.z; Cam.yaw = Math.atan2(-dx, -dz); const d = steer(e.x, e.z), gun = Player.hero === 'clyde'; if (d < (gun ? 6 : 2.6)) Input.touchStick = [0, 0]; Player.yaw = Math.atan2(dx, dz); if (n % (gun ? 6 : 4) === 0 && d < (gun ? 18 : 4)) tap('Mouse0'); if (gun && Player.gun && Player.gun.ammo === 0 && n % 20 === 0) tap('KeyR'); }
+      if (Player.hp < lastHp) lost += lastHp - Player.hp; lastHp = Player.hp;
+      if (Player.state === 'dead' || Game.state === 'dead') { deaths++; ev('death', label); if (deaths > 3) break; Game.retry ? Game.retry() : null; await S(1); lastHp = Player.hp; }
+      n++; await S(0.1);
+    }
+    Input.touchStick = [0, 0]; PT.fighting = !!PT.guard;
+    const cleared = done(), left = Enemies.list.filter((e) => e.alive).length;
+    PT.fights.push({ label, t: +t0.toFixed(1), secs: +(PT.t - t0).toFixed(1), cleared, left, hpLost: Math.round(lost), hpStart: Math.round(hp0), maxHp: Player.maxHp, deaths, parries: Combat.stats.parries - p0, kills: (Combat.stats.kills || 0) - k0, types: [...new Set(Enemies.list.map((q) => q.type))] });
+    if (!cleared) { for (let g = 0; g < 60 && !done(); g++) { for (const q of Enemies.list) if (q.alive) q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); await S(0.5); } }
+  };
+  const use = async (label) => { const a = Campaign.action(); ev('use', `${label}: ${a || '(no action)'}`); Campaign.use(); await S(1.2); };
+  const toExit = async (label) => { const ex = Campaign.def.exit; await walkTo(ex[0], ex[1] + 1, 'exit of ' + label, 60, 1.4); PT.exitWith = true; await S(0.6); const p0 = Campaign.place; await use(label); for (let k = 0; k < 4 && Net.connected && Campaign.place === p0 && Campaign.action(); k++) { await S(1); await use(label + ' (again)'); } PT.exitWith = false; }; // (co-op: the guest steps onto the exit with you; the host sees it a beat later, so the press is tried again)
+  return { U, S, shot, holdF, talk, steer, walkTo, fight, use, toExit, hero };
+}
+
+export async function play(S0, opts = {}) {
+  // a death anywhere is logged and retried as a player would (the death menu's Retry, from the last checkpoint)
+  const S = async (s) => { await S0(s); if (Game.mode === 'campaign' && (Game.state === 'dead' || Game.state === 'deadmenu')) { ev('death', `${Campaign.place}:${Campaign.stage} ${FIELDS.scene()}`); PT.deaths = (PT.deaths || 0) + 1; await S0(2); if (Game.state === 'dead' || Game.state === 'deadmenu') { Game.retry(); await S0(1); ev('retry', `${Campaign.place}:${Campaign.stage} ${FIELDS.scene()}`); } } };
+  const D = driver(S, opts), { U, shot, holdF, talk, walkTo, fight, use, toExit, hero } = D;
+  const placeIs = (p) => Game.mode === 'campaign' && Campaign.place === p;
+  const mark = async (p) => { const m = { place: p, t: +PT.t.toFixed(1), clock: Game.mode === 'campaign' ? Campaign.clockText() : '' }; PT.places.push(m); if (opts.time) { const gl = R.renderer.getContext(), ms = []; for (let r = 0; r < 5; r++) { const t0 = performance.now(); __run(4 / 60); gl.finish(); ms.push((performance.now() - t0) / 4); } ms.sort((a, b) => a - b); m.ms = +ms[2].toFixed(2); m.calls = R.renderer.info.render.calls; m.tris = R.renderer.info.render.triangles; } };
+  // ── New Game: the descent (localhost), the windows, the montage ──
+  ev('newGame', hero); await mark('newGame');
+  if (typeof Descent !== 'undefined' && Descent.on()) setTimeout(() => Campaign.start(), 30); else Campaign.start();
+  await S(0.6); await shot('00_start');
+  await U(() => Prologue.live, 10, 'prologue starts');
+  // the windows: lean to your hero's side, then jump (the prologue scenario's way); tried each second until a hero is picked
+  // the choice is read only once it shows (.pu-pick on); the stick's lean picks the side, a jump confirms it
+  const side = hero === 'clyde' ? 'KeyA' : 'KeyD';
+  await U(() => { const p = document.querySelector('.pu-pick'); return p && p.classList.contains('on'); }, 40, 'the windows: the choice shows');
+  hold(side, true); await S(0.3); hold(side, false); await S(0.2); tap('Space'); await U(() => Prologue.hero, 5, 'the windows: a hero picked'); ev('picked', Prologue.hero);
+  await shot('01_windows'); await mark('montage');
+  await U(() => !Prologue.live || (Game.mode === 'campaign' && Game.state === 'play'), 150, 'the montage to its end');
+  await S(1.5); await shot('02_chapel'); await mark('chapel');
+  // ── Chapel Square → the Long Streets → the club ──
+  if (placeIs('chapel')) { await toExit('chapel'); }
+  await U(() => placeIs('approach'), 6, 'the Long Streets'); await mark('approach'); await shot('03_approach');
+  if (placeIs('approach')) { await toExit('approach'); }
+  await U(() => placeIs('club'), 6, 'the club'); await mark('club'); await S(1); await shot('04_club_door');
+  // ── the club (club-beats.js's beats, in order, nothing skipped by the script) ──
+  if (placeIs('club')) {
+    hold('KeyW', true); await U(() => Club.onFloor() && Player.z < 6, 12, 'onto the dance floor'); hold('KeyW', false); await S(0.6);
+    await U(() => Dialogue.offerOn, 4, 'the floor offer'); await shot('05_floor_offer'); await holdF(0.5); await S(1.5); await shot('06_dance');
+    // the cup thrown into the dance: parried as it reaches
+    { const p0 = Combat.stats.parries; await U(() => { const cup = Threats.projs.find((p) => p.kind === 'cup' && !p.dead && !p.reflected); if (cup && Math.hypot(cup.x - Player.x, cup.z - Player.z) < 2.2) { Input.press('parry'); return true; } return Club.scene.phase === 'wrong'; }, 60, 'the dance: a cup comes'); await S(0.6); ev('cup', Combat.stats.parries > p0 ? 'parried' : 'not parried'); }
+    await U(() => Club.scene.phase === 'wrong', 60, 'the dance to "something is wrong"'); await shot('07_wrong');
+    await U(() => Club.scene.sw && Club.scene.sw.t > 0.25, 30, 'the swing\'s glint'); await U(() => Club.scene.sw && Club.scene.sw.fired, 3); await S(1 / 60); Input.press('parry'); await S(0.6);
+    await U(() => Club.scene.sickSaid, 12, 'the sick line'); await S(1);
+    await walkTo(0, -21, 'the bar', 20, 2.5); await S(0.5); await U(() => Dialogue.offerOn, 4, 'the bar offer'); await shot('08_bar'); await holdF(0.5); await S(1.2);
+    await U(() => Club.scene.mid, 40, 'waiting at the bar for 00:17'); await shot('09_midnight');
+    await U(() => Campaign.stage >= 1, 20, 'the dark and the flicker to the separation');
+    // separation (beat 4): hold the other's arm, pulled apart, your half's tutorial
+    await U(() => Club.scene.sp && Club.scene.sp.mate && Dialogue.offerOn, 12, 'the lights back: HOLD THE ARM'); await shot('10_lights');
+    PT.guard = PT.fighting = true; // (from here to the breakout the fair reader parries whatever reaches it, walking or fighting)
+    hold('KeyF', true); hold('KeyW', true); await U(() => Club.scene.sp.ph === 'torn', 10, 'torn apart'); hold('KeyW', false); hold('KeyF', false); await S(1); await shot('11_torn');
+    await fight('the club: your half (the tutorial)', 90, () => (Club.scene.sp && ['find', 'met', 'down'].includes(Club.scene.sp.ph)) || Campaign.stage >= 3);
+    // reunion (beat 5): find the other, the words, HEAL, the other down, REVIVE
+    const A = Club.scene.sp, other = () => (Net.connected && Partner.here ? Partner : A && A.mate); if (A && other() && A.ph === 'find') { await fight('the club: the floor on the way to the other', 60, () => A.ph !== 'find' || !Enemies.list.some((e) => e.alive)); } if (A && other() && A.ph === 'find') { const m = other(); await walkTo(m.x, m.z, 'the other', 40, 2.2); if (!(await U(() => A.ph === 'met', 6, 'met'))) ev('notMet', `you (${Player.x.toFixed(1)}, ${Player.y.toFixed(2)}, ${Player.z.toFixed(1)}) ${Player.state}; the other (${m.x.toFixed(1)}, ${(m.y || 0).toFixed(2)}, ${m.z.toFixed(1)}); ${Math.hypot(m.x - Player.x, m.z - Player.z).toFixed(2)} m; enemies ${Enemies.list.filter((e) => e.alive).length}; game ${Game.state}`); await S(1); await shot('12_met'); }
+    await U(() => A.healSaid, 10, 'HEAL said'); { Player.hp = Math.min(Player.hp, Player.maxHp * 0.5); let n = 0; while (!A.healed && n++ < 10) { tap('KeyQ'); await S(0.5); } ev('heal', A.healed ? `healed in ${n} taps` : 'not healed'); }
+    await fight('the club: the floor while the other is up', 60, () => A.ph === 'down' || Campaign.stage >= 3);
+    if (A.ph === 'down' && other()) { const m = other(); await walkTo(m.x + 1.2, m.z + 0.6, 'the other, down', 20, 0.8); await shot('13_down'); for (let i = 0; i < 300 && Campaign.stage < 3 && A.ph === 'down'; i++) { Player.x = m.x + 1.2; Player.z = m.z + 0.6; await S(1 / 60 * 6); } }
+    await U(() => Campaign.stage >= 3, 15, 'the revive to the police wave');
+    // the police (beat 6): their eyes turn, the Counters offered as the Weight allows, the Flame Dance, the wall, Pod Row
+    await shot('14_police'); await fight('the club: the police wave', 120, () => Campaign.stage >= 4);
+    await U(() => Campaign.stage >= 4, 10, 'the breakout offered'); await shot('15_breakout'); PT.guard = PT.fighting = false;
+    // the wall: charge into it at the other's side
+    await walkTo(-0.4, -31.6, 'the wall', 30, 0.8); Player.yaw = Math.PI; Cam.yaw = 0; await S(0.6); hold('Mouse0', true); Input.mouse.b[0] = true; await S(0.9); Input.mouse.b[0] = false; hold('Mouse0', false); await S(0.8);
+    ev('wall', Club.wallOpen && Club.wallOpen() ? 'open' : 'still shut'); await shot('16_wall');
+    if (!(Club.wallOpen && Club.wallOpen())) { await U(() => Club.wallOpen && Club.wallOpen(), 10, 'the wall opens (by itself)'); }
+    hold('KeyW', true); await S(1.5); hold('KeyW', false); await toExit('the club');
+  }
+  // ── Pod Row: Rafe at the corner, act normal, walk home ──
+  await U(() => placeIs('podrow'), 8, 'Pod Row'); await mark('podrow'); await S(1); await shot('17_podrow');
+  if (placeIs('podrow')) {
+    hold('KeyW', true); await U(() => Story.scene && Story.scene.f.phase !== 'out', 30, 'Pod Row: up to Rafe'); await U(() => Dialogue.offerOn, 10, 'SAY HELLO offered'); hold('KeyW', false); await shot('18_rafe'); await holdF(0.5); await S(0.6); await talk('Rafe');
+    await S(2); await toExit('Pod Row');
+  }
+  // ── home, the night: hold each other, the talk, the bench, the oath ──
+  await U(() => placeIs('home'), 8, 'home'); await mark('home night'); await S(1); await shot('19_home');
+  if (placeIs('home') && Story.night()) {
+    const o = Story.other(); if (o) await walkTo(o.x - 0.9, o.z, 'the other at home', 20, 1); await U(() => Dialogue.offerOn, 6, 'HOLD offered'); await holdF(0.5); await S(1.4); await shot('20_hold'); await talk('home');
+    await S(1.2); await U(() => Dialogue.offerOn || Dialogue.act, 8, 'the bench'); await shot('21_bench'); hold('KeyF', true); await S(5); hold('KeyF', false); await S(0.8); await shot('22_armed');
+    await U(() => Campaign.clock > 100000, 20, 'the night to Day 2'); await S(2); await shot('23_morning'); await mark('day2 morning');
+  }
+  // ── Day 2 (day2-beats.js's beats, chained): the morning, the yard, the garage, the priest, the walk ──
+  const ph = () => Day2.scene && Day2.scene.f && Day2.scene.f.ph;
+  if (placeIs('home') && Campaign.clock > 100000) {
+    await U(() => ph() === 'talk', 12, 'morning: the talk starts'); await talk('morning 1'); await U(() => ph() === 'news', 6, 'morning: the news'); await S(2); await shot('24_news');
+    await U(() => ph() === 'talk2', 8, 'morning: talk 2'); await talk('morning 2'); await U(() => ph() === 'eyes', 6, 'morning: the eyes'); hold('KeyF', true); await U(() => Day2.scene.f.read, 8, 'the eyes read'); hold('KeyF', false); await shot('25_eyes');
+    await U(() => ph() === 'talk3', 6, 'morning: talk 3'); await talk('morning 3'); await U(() => Day2.scene && Day2.scene.f.placed, 8, 'morning: free'); await S(1.5); await shot('26_free');
+    await toExit('home, the morning');
+  }
+  await S(1); await mark('after morning: ' + (Game.mode === 'campaign' ? Campaign.place : Game.mode)); await shot('27_out');
+  // the yard (06:40)
+  if (Day2.scene && Day2.beat && /yard/.test(String(Day2.beat()))) {
+    const f = () => Day2.scene.f; const vee = Player.hero === 'vee';
+    if (vee) { await walkTo(f().mark.x, f().mark.z, 'the mark', 20, 0.5); Player.yaw = 0; Cam.yaw = Math.PI; await U(() => f().pipe, 15, 'the pipe'); await U(() => !f().pipe || f().pipe.pressed, 4); }
+    else { await walkTo(f().post.x, f().post.z, 'the post', 20, 0.5); await U(() => Dialogue.offerOn, 8, 'the throw offered'); await holdF(0.5); await U(() => !f().pipe, 4); }
+    await talk('the watchdog'); await U(() => f().ph === 'back', 6, 'the throw back');
+    if (vee) { await U(() => Dialogue.offerOn, 6, 'throw it back offered'); await holdF(0.5); } await U(() => !f().pipe, 4); await U(() => f().done, 6, 'the yard done'); await S(5); await shot('28_spar');
+    await toExit('the yard');
+  }
+  await S(1); await mark('after yard: ' + Campaign.place + ' ' + Campaign.clockText()); await shot('29_next');
+  // the garage (09:30): each customer served
+  if (Day2.scene && /garage/.test(String(Day2.beat()))) {
+    const f = () => Day2.scene.f;
+    for (const id of ['tobias', 'hal', 'noor']) {
+      if (!(await U(() => f().cur && f().cur.id === id && f().cur.ph === 'wait', 40, 'the garage: ' + id + ' comes in'))) break;
+      await walkTo(5.4, 5.6, 'the counter', 15, 0.6); await holdF(0.5); for (let i = 0; i < 8 && f().cur.ph === 'talk'; i++) { await holdF(0.5); await S(0.9); }
+      await U(() => f().cur.ph === 'job', 5, id + ': the job'); hold('KeyF', true); await U(() => f().cur.jobDone, 8, id + ': the job held'); hold('KeyF', false); await S(0.5);
+      await U(() => f().cur && f().cur.ph === 'after', 4); for (let i = 0; i < 14 && f().cur && f().cur.ph === 'after'; i++) { await holdF(0.5); await S(0.9); }
+    }
+    await shot('30_garage'); await U(() => Campaign.clock >= DAY2.PRIEST || /priest/.test(String(Day2.beat())), 30, 'the garage to the priest');
+  }
+  // the priest (11:10)
+  if (Day2.scene && /priest/.test(String(Day2.beat()))) {
+    const f = () => Day2.scene.f; await U(() => f() && f().ph === 'talk', 40, 'the priest at the door'); await shot('31_priest'); await talk('the priest', 25);
+    await U(() => /walk/.test(String(Day2.beat())) || f().ph === 'out' || f().done, 20, 'the priest to the walk'); await S(1);
+    if (placeIs('home')) await toExit('home, after the priest');
+  }
+  await S(1); await mark('walk: ' + Campaign.place + ' ' + Campaign.clockText()); await shot('32_walk');
+  // the walk (12:17): the square's fight, the man down, his eyes, the talk, the roofs, the slide
+  if (Day2.scene && /walk/.test(String(Day2.beat()))) {
+    const f = () => Day2.scene.f; await U(() => f().dropped || Enemies.list.some((e) => e.alive) || f().ph !== 'fight', 20, 'the walk: the square starts');
+    await fight('Day 2: the square', 90, () => f().dropped || f().ph === 'down' || f().ph === 'drift' || f().ph === 'stir');
+    await U(() => f().ph === 'down', 15, 'the man down'); const A0 = f().A; if (A0) await walkTo(A0.x + 1.2, A0.z + 1.6, 'the man', 15, 1);
+    await U(() => f().ph === 'stir', 8, 'he stirs'); await S(1.8); await shot('33_eyes');
+    for (let i = 0; i < 14 && f().ph === 'stir'; i++) { if (Dialogue.cur) { await holdF(0.5); await S(0.8); } else if (f().cur && f().cur.ph === 'job') { hold('KeyF', true); await S(1.2); hold('KeyF', false); } else { if (Dialogue.offerOn) await holdF(0.5); await S(0.8); } }
+    await talk('the man', 20); await U(() => f().ph === 'look', 15, 'the look'); await U(() => f().ph === 'roofs', 10, 'the roofs'); await shot('34_roofs');
+    Player.x = 13.6; Player.z = 70.6; Player.y = 4.3; Player.vy = 0; Player.yaw = Math.PI; Cam.yaw = 0; ev('teleport', 'onto the roof (the scenario\'s spot; the climb itself not scripted)'); hold('KeyW', true); await U(() => f().fell, 6, 'the roof gives'); tap('KeyC'); await S(2); hold('KeyW', false); await shot('35_slide');
+    await toExit('the walk');
+  }
+  await S(2); await mark('end: ' + Campaign.place + ' ' + Campaign.clockText()); await shot('36_end');
+  // as far as it is built: whatever comes next, talked through and walked to its exit, until nothing moves for 40 s
+  for (let k = 0; k < 4; k++) { const p0 = Campaign.place + Campaign.clock; await U(() => Dialogue.cur || Dialogue.offerOn || Enemies.list.some((e) => e.alive), 20, 'after the walk: anything (' + k + ')'); if (Dialogue.offerOn) await holdF(0.5); await talk('after ' + k); if (Enemies.list.some((e) => e.alive)) await fight('after the walk ' + k, 60); if (Campaign.action()) await use('after ' + k); else await toExit('after ' + k); await S(2); await mark('beyond ' + k + ': ' + Campaign.place + ' ' + Campaign.clockText()); if (p0 === Campaign.place + Campaign.clock) break; }
+  await shot('37_last');
+  return PT;
+}
+
+// every save the run made, restored as a reload would (a fresh Campaign.start from what the store held): where it lands, what it says,
+// what the player can do, any error
+export async function restores(S, opts = {}) {
+  const out = [];
+  for (const sv of PT.saves) {
+    const e0 = __errs.length; Campaign.start(JSON.parse(JSON.stringify(sv.data)));
+    const look = () => ({ place: Campaign.place, stage: Campaign.stage, clock: Campaign.clockText(), state: Game.state, objective: (document.querySelector('#campaign-hud .cp-objective') || {}).textContent || '', action: Campaign.action(), offer: Dialogue.offerOn && Dialogue.offerOn.label, line: Dialogue.cur ? Dialogue.cur.lines[Dialogue.cur.i].text : '', aside: FIELDS.aside(), scene: FIELDS.scene(), enemies: Enemies.list.filter((e) => e.alive).length, queue: (Campaign.queue || []).length, other: !!((typeof Club !== 'undefined' && Club.scene && Club.scene.sp && Club.scene.sp.mate) || (typeof Story !== 'undefined' && Story.other && Story.other()) || (typeof Day2 !== 'undefined' && Day2.scene && Day2.scene.mate)) });
+    await S(3); const at3 = look(); await S(12); const at15 = look();
+    out.push({ save: sv.key, at: sv.t, at3, at15, errs: __errs.slice(e0, e0 + 2) });
+    if (opts.shots !== false) await __shot(`${opts.tag || 'pt'}_restore_${out.length}_${sv.data.place}`);
+  }
+  return out;
+}
