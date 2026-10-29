@@ -27,7 +27,7 @@ const Seats = {
   pid(seat, id) { return typeof id === 'string' && id[0] === 'g' ? 's' + seat + ':' + id : id; }, // (every guest numbers its own shots g1, g2...: the host tells them apart by seat)
   // a seat's messages the host handles as its partner's: hits on enemies, healing them, points, impacts, the town and walls breaking, in step, together
   FROM_SEAT: new Set(['hit', 'eheal', 'hurt', 'pts', 'imp', 'embImpact', 'dst', 'dsl', 'crt', 'brk', 'shapeHit', 'townHit', 'townBreak', 'par', 'ctr']),
-  BCAST: new Set(['s', 'e', 'fx', 'hero', 'gform', 'mode', 'wave', 'clr', 'pts', 'die', 'pr', 'pk', 'bm', 'gw', 'lz', 'cz', 'ew', 'over', 'imp', 'brk', 'bossPhase', 'dst', 'dsl', 'crt', 'townHit', 'townBreak', 'townSnapshot', 'campaignEnter', 'campaignState', 'solo']),
+  BCAST: new Set(['s', 'e', 'fx', 'hero', 'gform', 'mode', 'wave', 'clr', 'pts', 'die', 'pr', 'pk', 'bm', 'gw', 'lz', 'cz', 'ew', 'over', 'imp', 'brk', 'bossPhase', 'dst', 'dsl', 'crt', 'townHit', 'townBreak', 'townSnapshot', 'campaignEnter', 'campaignState', 'solo', 'syn']),
   // ── the host: one more link (the manual codes' way; the room's way comes with the lobby) ──
   async host() {
     if (!this.on || !Net.host_) throw new Error('Host a partner first.');
@@ -75,6 +75,7 @@ const Seats = {
   },
   opened(L) {
     if (L.open) return; L.open = true;
+    this.sendL(L, 'ev', { t: 'mySeat', seat: L.seat }); // (which seat it is: synergy.js tells a catch's catcher by it)
     this.via(L, () => { Net.send('ev', { t: 'hi', v: NET_PROTO, name: CoopUI.myName() }); Net.send('ev', { t: 'hero', h: Player.hero || 'vee' }); Net.sendMode(false); });
     if (Partner.hero) this.sendL(L, 'ev', { t: 'hero', seat: 1, h: Partner.hero }); // who the others are, and their names
     if (Partner.name) this.sendL(L, 'ev', { t: 'name', seat: 1, name: Partner.name });
@@ -101,7 +102,7 @@ const Seats = {
       case 'defl': break; // (a host's message only)
       case 'pr': Net.onProj({ ...m, id: this.pid(L.seat, m.id), real: 0 }); this.relay(L.seat, m); break; // (its own shot, sent flying: a ghost here and with the others)
       case 'pk': Net.onProjDone({ ...m, id: this.pid(L.seat, m.id) }); this.relay(L.seat, m); break; // (a real one on its machine ended: the ghosts do the same)
-      default: if (this.FROM_SEAT.has(m.t)) Net.recv0(m);
+      default: if (this.FROM_SEAT.has(m.t)) { if (m.t === 'hit' && m.h) m.h.seat = L.seat; Net.recv0(m); } // (whose blow: co-op synergy's handoffs, synergy.js)
     }
   },
   relay(seat, m) { // to everyone but the seat it came from (the host's own partner is seat 1, on net.js's link)
@@ -229,6 +230,7 @@ const SeatsUI = {
     if (Seats.n && !Seats.routing && this.role === 'host' && obj.seat === undefined && Seats.BCAST.has(obj.t)) for (const L of Seats.links) if (L.open) Seats.sendL(L, ch, obj);
   };
   Net.recv = function (m) {
+    if (m.t === 'mySeat') { Seats.me = m.seat | 0; return; }
     if (m.seat !== undefined && this.role === 'guest') return Seats.onRelayed(m);
     if (Seats.n && this.role === 'host' && (m.t === 's' || m.t === 'hero' || m.t === 'fx' || m.t === 'pr' || m.t === 'pk')) Seats.relay(1, m); // the host's own partner, to the other seats
     if (Seats.n && this.role === 'host' && m.t === 'hi') Seats.relay(1, { t: 'name', name: String(m.name || '').slice(0, 14) });

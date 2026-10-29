@@ -4,6 +4,21 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+
+## Co-op synergy: set each other up (2026-10-29; CS-034)
+
+Localhost, two machines (or the solo campaign with Settings → Partner). On the host: Settings → Arcade and co-op → **Co-op synergy** on.
+**Handoffs:** send an enemy toward your partner (Vee's send-off, a launcher, Clyde's kick or breaker round): it streaks pink; your partner's
+next hit on it is a **catch** (CAUGHT: a heavy, its guard broken or the juggle kept, +1 Weight to the catcher). **Covering fire:** hit
+whatever is attacking your partner and its attack is cut short (COVER). **In Step, grown:** parry together again and again: ×2, ×3 ...;
+either of you hit and the chain is gone; it makes your next merged Counter bigger (TOGETHER · ×1.75, ×2 ...). **One target:** both release
+on the same enemy: ONE, the two lights meeting in it. With the solo partner: hand it an enemy and it goes for that one; V just after you
+send makes the hero you become the catcher. Do you set each other up without being told how? Is each one readable over the fight, and do the
+sounds sit right? **Checked by script:** dev/synergy-coop.mjs (12 steps over a real link: the hand-over, the catch on both machines and its
+Weight, no catch of your own, none after 1.2 s, the cover and no cover on your own attacker, the chain up and broken, the merged Counter
+sized by it, one target); dev/synergy-solo.mjs (the partner's catch, V's); the sounds' levels (dev/lab/report.mjs). The frames:
+dev/refs/coop/2026-10-29_synergy_steps_sheet.png.
+
 ## Vee's hook, the Attack on Titan way (2026-10-28; CS-186, with Levi's catch cut, CS-137)
 
 Localhost, pause → Try options → Vee → **Her hook** → B (A is your Pathfinder grapple, untouched). Best in the town's street (the campaign's
@@ -39,8 +54,10 @@ hero where you stand (each keeps its own health, streak and gun). Past two playe
 all bleeding: does it feel like chaos you can read? **Checked by script:** dev/arcade6-coop.mjs (24 steps over real links: each sees the
 others, effects relayed and culled past 30 m, blows and shots at the third real on its machine, cuts, revives, V in place, the waves past
 two, the director's lull, leaving cleanly), dev/arcade6-room.mjs (three games seated by the room's name over PeerJS's own server on this
-machine), dev/farbody-check.mjs (far heroes one draw call per material, the same picture); bandwidth dev/arcade-bw.mjs. **Not yet:** the
-phone's frame with six, more than three players by hand. Panels: dev/refs/coop/2026-10-29_arcade6_room_*.png; the far body's swap:
+machine), dev/farbody-check.mjs (far heroes one draw call per material, the same picture); bandwidth dev/arcade-bw.mjs. **Not yet:** more than three
+players by hand. The phone at six (the simulator, 2026-10-29: 404 draw calls with the far body off, 288 on; 334-340k triangles against
+today's 75k; the simulator draws on the Mac's GPU, so its frame can't say): if a real iPhone drops frames with six, the lever is a real
+lower-detail far mesh (decimated lofts past ~15 m), HQ's call (FB-1102). Panels: dev/refs/coop/2026-10-29_arcade6_room_*.png; the far body's swap:
 dev/refs/coop/2026-10-29_farbody_swap_sheet.png.
 
 ## The night look: every place lit only by what is in it (2026-10-29; CS-029, FB-1097)

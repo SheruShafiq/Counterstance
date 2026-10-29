@@ -694,7 +694,7 @@ const Net = {
     const P = Player;
     this.muted++; // each machine draws its own
     try {
-      FX.text(P.x, P.y + 3.2, P.z, 'TOGETHER · ×1.5', { size: 30, color: '#ffd0e0', life: 2, pop: 2.2 });
+      FX.text(P.x, P.y + 3.2, P.z, `TOGETHER · ×${typeof Synergy !== 'undefined' && Synergy.live && Synergy.chain ? (1.5 + 0.25 * Synergy.chain).toFixed(2) : '1.5'}`, { size: 30, color: '#ffd0e0', life: 2, pop: 2.2 }); // (co-op synergy's In Step chain sizes it: synergy.js)
       FX.ring(P.x, P.y + 0.05, P.z, 0.5, 9, { color: PINK, life: 0.9, thick: 0.1, ground: true });
       if (Partner.visible) { FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: '#fff', width: 0.08, life: 0.9 }); FX.slashLine(P.x, P.y + 1.3, P.z, Partner.x, Partner.y + 1.3, Partner.z, { color: PINK, width: 0.2, life: 0.5 }); }
       Sound.merged();

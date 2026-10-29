@@ -887,6 +887,36 @@ const Sound = (() => {
     for (const [f, g] of [[1046.5, 0.08], [1568, 0.06], [2093, 0.03]]) tone({ type: 'sine', f, t, a: 0.003, d: 0.9, gain: g, dest: d, verbAmt: 0.7 });
     noise({ t, a: 0.002, d: 0.08, gain: 0.08, dest: d, filter: 'highpass', f: 5000 });
   }
+  // co-op synergy (CS-034, js/synergy.js): the handoff and its catch, the co-op family's bells (In Step's, merged's) carried by a body.
+  // handoff: the pass, a short flick rising a fourth, struck where the enemy leaves; handCatch: the catcher's ring a fifth over the pass's,
+  // with the body of a blow under it (k: the combined weight, 1 a cut on a send-off, up from there: no ceiling, pillar 3)
+  function handoff() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'triangle', f: 988, f2: 1318, t, a: 0.002, d: 0.22, gain: 0.24, dest: d, verbAmt: 0.5 });
+    noise({ t, a: 0.002, d: 0.14, gain: 0.2, dest: d, filter: 'bandpass', f: 2600, f2: 6200, q: 2.5 });
+  }
+  function handCatch(k = 1) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0), g = Math.min(1.6, 0.8 + 0.2 * Math.log2(1 + k));
+    ring({ f: 1976, t, gain: 0.09 * g, d: 0.9, dest: d, verbAmt: 0.6, partials: [1, 2.01, 3.02] }); ring({ f: 1318, t: t + 0.012, gain: 0.07 * g, d: 0.9, dest: d, verbAmt: 0.6, partials: [1, 2.01, 3.02] });
+    tone({ type: 'sine', f: 90, f2: 48, t, a: 0.003, d: 0.28, gain: 0.32 * g, dest: d }); noise({ t, a: 0.001, d: 0.09, gain: 0.2 * g, dest: d, filter: 'lowpass', f: 900 });
+  }
+  // coverBreak: a partner's attack cut short from the side, a ricochet's ping over the co-op bell, a crack under it
+  function coverBreak() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    tone({ type: 'square', f: 2900, f2: 1700, t, a: 0.001, d: 0.09, gain: 0.05, dest: d, verbAmt: 0.3 }); ring({ f: 1568, t: t + 0.01, gain: 0.08, d: 0.7, dest: d, verbAmt: 0.6, partials: [1, 2.01, 3.02] });
+    noise({ t, a: 0.001, d: 0.06, gain: 0.22, dest: d, filter: 'bandpass', f: 1800, q: 1.2 });
+  }
+  // stepChain: In Steps in a row, a third bell over In Step's two, its interval widening with the chain (n: 2 and up, no ceiling: pillar 3)
+  function stepChain(n = 2) {
+    if (!ok()) return; const t = now(), d = out('sfx', 0), up = Math.min(24, 3 + 2 * (n - 2));
+    tone({ type: 'sine', f: 1568 * Math.pow(2, up / 12), t: t + 0.04, a: 0.003, d: 0.7, gain: 0.07, dest: d, verbAmt: 0.7 }); tone({ type: 'sine', f: 784, t: t + 0.04, a: 0.004, d: 0.5, gain: 0.05, dest: d, verbAmt: 0.6 });
+  }
+  // oneCounter: two Counters into one body, merged's two low bells struck as one chord, a deep body and the air closing between them
+  function oneCounter() {
+    if (!ok()) return; const t = now(), d = out('sfx', 0);
+    for (const f of [131, 196, 262]) ring({ f, t, gain: 0.12, d: 2.6, dest: d, verbAmt: 0.85, partials: [1, 2.02, 3.1] });
+    tone({ type: 'sine', f: 70, f2: 34, t, a: 0.004, d: 0.9, gain: 0.45, dest: d }); noise({ t: t + 0.02, a: 0.2, d: 0.35, gain: 0.12, dest: d, filter: 'bandpass', f: 4000, f2: 600, q: 1.3 });
+  }
   function mendTick(i = 0, partner = false) { // Weight into health: a small bell, rising as it goes
     if (!ok()) return; const t = now(), d = out('sfx', 0);
     tone({ type: 'sine', f: (partner ? 880 : 660) * Math.pow(2, (i % 5) / 12), t, a: 0.004, d: 0.35, gain: 0.07, dest: d, verbAmt: 0.5 });
@@ -3099,7 +3129,7 @@ const Sound = (() => {
     thunderWarn, thunder, explosion, whistle, debrisBreak, rumble, beamCharge, beamFire, fireball,
     step, jump, land, dash, flip, wallKick, dodgeRead, flowEnd,
     wind, rushLaunch, rushBurn, rushLost, rushHum, rushBreak, jumpTier, jumpLaunch, dashTear, slideStart, slideScrape, diveSwell, slam, jet, chirp, flange, explode, diveDrone,
-    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
+    parryMedium, parryHeavy, ricochet, cleave, beamGrind, beamTick, zap, cleaveGround, starSwing, starBlast, thunderHum, thunderclap, thunderRoll, sheathClick, flashTick, cut, groundSlam, bladeBeam, setAmbience, mendTick, partner, partnerDown, inStep, handoff, handCatch, coverBreak, stepChain, oneCounter, pierceTell, boltAction, enemyBlock: hotFn('enemyBlock', enemyBlock), deflected, guardCounter, abilityOpen, abilityTick, abilityBegin, abilityPour, abilityHeal, abilityRevive, abilityShield, abilityLance, abilityLaunch, abilitySurge, airLunge, flyerDown, grappleReel, titleCut, kneeLand, postureBreak, killConfirm, lastKill, dropBoom, gasBurst, lift, sonicBoom, cloudPass, apex, grappleMiss, grappleStow, grappleDry, lockOn, lockSwitch, yank, finisherBeat, finisherKill, reviveUp, merged, bossFelled, jackpot, sniperShot, emberFall, coverClang,
     starChord, starHum, kaguraSlash, dragonCoil, kaguraSun2, dragon2, dragonCrash2, flameBed, dip, starCommand, starIgnite, starPillar, starWhistle, starBeam, starShimmer, grappleFire, grappleAttach, grappleRelease, grappleFail, diveStart, diveImpact, waveBoom,
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,

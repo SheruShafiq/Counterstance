@@ -1,0 +1,54 @@
+== perf report 2026-10-29T03:02:47.403Z
+build: r967 4cb8e0d2
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 2 enemies alive · 356 draw calls · 327k triangles
+frame: 13 fps · p50 25.0 ms · p95 102.4 ms · p99 274.6 ms · worst 15129.3 ms · 453 frames over 34.2 s · 68 over 50 ms · display ~63 Hz
+load: 111.5 72.0 39.4 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T03:03:44.190Z
+build: r967 4cb8e0d2
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 1 enemies alive · 372 draw calls · 354k triangles
+frame: 47 fps · p50 17.0 ms · p95 36.1 ms · p99 53.3 ms · worst 1413.6 ms · 1402 frames over 30.0 s · 22 over 50 ms · display ~71 Hz
+load: 111.6 82.2 45.6 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T04:43:37.992Z
+build: r980 943dabce
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 2 enemies alive · 182 draw calls · 75k triangles
+frame: 55 fps · p50 16.7 ms · p95 28.2 ms · p99 56.8 ms · worst 252.6 ms · 1657 frames over 30.0 s · 21 over 50 ms · display ~92 Hz
+load: 101.2 36.7 18.8 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T04:45:19.027Z
+build: r980 943dabce
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 1 enemies alive · 404 draw calls · 334k triangles
+frame: 59 fps · p50 16.7 ms · p95 17.5 ms · p99 23.8 ms · worst 46.6 ms · 1785 frames over 30.0 s · 0 over 50 ms · display ~63 Hz
+load: 28.1 30.5 18.5 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T04:47:10.517Z
+build: r980 943dabce
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 2 enemies alive · 288 draw calls · 340k triangles
+frame: 60 fps · p50 16.7 ms · p95 16.7 ms · p99 19.1 ms · worst 25.3 ms · 1801 frames over 30.0 s · 0 over 50 ms · display ~60 Hz
+load: 10.9 23.8 17.3 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)
+== perf report 2026-10-29T04:49:34.852Z
+build: r980 943dabce
+device: iphone15pro-sim
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: arcade wave 5 · vee · 2 enemies alive · 212 draw calls · 75k triangles
+frame: 59 fps · p50 16.7 ms · p95 20.7 ms · p99 28.1 ms · worst 60.2 ms · 1784 frames over 30.0 s · 3 over 50 ms · display ~80 Hz
+load: 52.5 32.9 21.7 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)

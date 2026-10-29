@@ -118,6 +118,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
 | `s-partner` | Partner (solo campaign) | rule | the other hero fights beside you in a solo campaign, the game's own second player over a link inside the page (bot.js); production since 2026-10-26, on by default at a desk and off on a phone (a coarse pointer) until the user has tried it there (HQ) |
 | `s-arcade6` | Arcade for six | flag | CS-227: the host seats up to four more players beside its partner by the room's name (seats.js), V switches hero in place with three or more, the waves grow past two; localhost until the user has played it |
+| `s-synergy` | Co-op synergy | flag | CS-034: handoffs and their catch, covering fire, the In Step chain, both Counters on one enemy as one (synergy.js); the host's; localhost until the user has played it |
 | `s-oath` | The oath | rule | a downed hero's body, out cold, parries the blows at the other standing beside it (oath.js, the storyboard's Chapters 3 and 7); co-op and the story's scenes; localhost until approved |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
 | `s-prologue` | Story prologue | flag | CS-030: the montage before the campaign, off until the first half hour is in |

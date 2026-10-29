@@ -105,7 +105,7 @@ const BotBrain = {
     if (!Net.connected || Game.state !== 'play') { this.key(Input.binds.kb.fwd, false); return; }
     if (Partner.hero && Partner.hero === Player.hero) Player.setHero(Player.hero === 'vee' ? 'clyde' : 'vee', true);
     const P = Player; let tx = Partner.x ?? P.x, tz = Partner.z ?? P.z, near = 1e9, foe = null;
-    for (const e of Enemies.list) if (e.alive) { const d = Math.hypot(e.x - P.x, e.z - P.z); if (d < near) { near = d; foe = e; } }
+    for (const e of Enemies.list) if (e.alive) { const d = Math.hypot(e.x - P.x, e.z - P.z) * (e.synT > Time.game ? 0.3 : 1); if (d < near) { near = d; foe = e; } } // (one its partner handed it streaks: it goes for that one first, co-op synergy, synergy.js)
     const down = Partner.here && Partner.state === 'dead'; // (its partner down: it goes to them and stays beside them, which revives them, cutting only what comes close)
     if (foe && near < 22 && !down) { tx = foe.x; tz = foe.z; }
     const dx = tx - P.x, dz = tz - P.z, d = Math.hypot(dx, dz), want = down ? 0.9 : foe && near < 22 ? 2.2 : 3.5;

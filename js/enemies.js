@@ -480,6 +480,7 @@ class Enemy {
     // a guest's hit carries its own streak bonus (added before it travels; the host adds none to it)
     if (this.remote) { h = { ...h, dmg: h.dmg * Combat.dmgBonus() }; Net.forwardHit(this, h); this.hitFlash = 1; this.shownHpT = 2.5; Net.muted++; try { dmgNumber(this, h.dmg * (this.netBroken ? 2 : 1), h.kind, this.netBroken); } finally { Net.muted--; } return; } // the host decides what it does (the number is shown here at once)
     this.lastHitBy = h.partner ? 'partner' : 'self'; // whose blow it was (co-op: a serious kill's beat is the killer's, beats.js)
+    if (typeof Synergy !== 'undefined' && Synergy.on) h = Synergy.hit(this, h); // (co-op synergy: a handoff, or its catch: synergy.js)
     if (h.breakGuard && GUARDS[this.type] && !this.simple && this.state === 'idle' && this.onGround) this.breakPosture(); // level 3 (FB-020): a raised guard shatters under it (held still by the combo or not)
     const broken = this.state === 'broken';
     if (h.kind === 'yank') return this.yanked(h);
