@@ -402,7 +402,6 @@ const Net = {
   sendMode(fresh = true) {
     if (!this.host_ || Game.state === 'title') return;
     if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); this.send('ev', { t: 'townSnapshot', place: Campaign.place, state: TownStructure.snapshot() }); return; }
-    if (Game.mode === 'story') { this.send('ev', { t: 'solo' }); return; } // the night is one player's, for now
     const k = Game.mode === 'playground' ? Game.pgStation : Game.wave;
     const m = { t: 'mode', mode: Game.mode, k, fresh: fresh ? 1 : 0 };
     if (Game.mode === 'arcade') { m.card = Arcade.card0 || null; m.score = Arcade.score; }
@@ -592,7 +591,6 @@ const Net = {
         else if (m.mode === 'playground') Game.startPlayground(m.k); else Game.start(m.k); // we all go
       } break;
       case 'skip': if (this.role === 'host' && Game.interT > 0.9) Game.skipBreak(); break; // the guest is ready for the next wave
-      case 'solo': if (this.role === 'guest') HUD.notes.push({ text: 'YOUR PARTNER IS IN THE NIGHT (ONE PLAYER) · ARCADE OR THE PLAYGROUND ARE FOR TWO', t: 0, color: PINK }); break;
       case 'fx': this.replay(m.q); break;
       case 'embImpact': ImpactScore.receive(m); break;
       case 'hit': if (this.role === 'host') { const e = Enemies.list.find((q) => q.netId === m.id && q.alive); if (e) { this.muted++; try { e.takeHit({ ...m.h, partner: true }); } finally { this.muted--; } } } break;
@@ -822,14 +820,9 @@ const Net = {
 
   init() {
     // the host's changes of mode go to the guest; the guest's choices go to the host
-    for (const fn of ['startPlayground', 'startStory', 'start']) {
+    for (const fn of ['startPlayground', 'start']) {
       const orig = Game[fn];
       Game[fn] = function (...args) {
-        if (Net.connected && fn === 'startStory') { // the night is one player's, for now
-          HUD.notes.push({ text: 'THE NIGHT IS ONE PLAYER FOR NOW · ARCADE OR THE PLAYGROUND ARE FOR TWO', t: 0, color: PINK });
-          if (Game.state === 'title') CoopUI.flash('The night is one player for now. Pick Arcade or the Playground to play together.');
-          return undefined;
-        }
         if (Net.connected && fn === 'startPlayground' && !Net.applying && Game.mode === 'playground' && Game.state !== 'title') { // a station (or a restart) in the playground: only you
           if (Game.state === 'paused') Game.resume();
           Game.toStation(args[0] ?? Game.pgStation); return undefined;
