@@ -326,7 +326,7 @@ const Game = {
       Input.pollPad();
       if (Input.take('mute', 1)) Sound.setMuted(!Sound.muted);
       if (this.state === 'play' && Input.take('pause', 1)) this.pause();
-      if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Net.connected)) this.tick(dtReal); // co-op: the world doesn't stop for a menu
+      if (this.state === 'play' || this.state === 'dead' || (this.state === 'paused' && Time.coop)) this.tick(dtReal); // co-op: the world doesn't stop for a menu (a partner on another machine; the stand-in's stops with you)
       else if (this.state === 'cutscene') Cutscene.tick(dtReal); // a story scene: its own clock, no input but skip
       else if (this.state === 'viewer') Viewer.tick(dtReal); // the model viewer (viewer.js): the hero posed, the camera the user's
       else this.idle(dtReal);
@@ -390,7 +390,7 @@ const Game = {
     if (this.mode === 'story') return; // (the title's own mode: Night One, the rooftop night it ran, went 2026-10-29, CS-055)
     if (this.mode === 'playground' || this.mode === 'campaign' || this.mode === 'prologue') return;
     for (let i = this.queue.length - 1; i >= 0; i--) { const q = this.queue[i]; if (this.waveT >= q.t && Enemies.list.length < Seats.cap() && !Seats.holding) { this.queue.splice(i, 1); this.spawnEnemy(q); } }
-    const live = this.state === 'play' || (this.state === 'paused' && Net.connected);
+    const live = this.state === 'play' || (this.state === 'paused' && Time.coop);
     const hzK = [0, 0.55, 1, 1.6][Settings.get('hazards')] ?? 1; // Settings → Hazards: off, calm, normal, wild
     this.hzGap = Math.max(0, (this.hzGap || 0) - dt);
     if (live && hzK > 0 && this.waveT > 3 && this.remaining() > 0) {

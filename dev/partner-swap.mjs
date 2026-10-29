@@ -18,7 +18,9 @@ try {
   // the stand-in held from here (its brain off, its keys up): each machine is asked where each hero is at rest, so the answer is the swap's,
   // not how far the host's smoothing trails a walk under the check's load (HQ, 2026-10-29: 0.68 m at load 10 read as lag, over 1 m in checks)
   await W('BotBrain.think = () => {}; Input.keys.clear(); window.__fr = 0; (function f() { __fr++; requestAnimationFrame(f); })(); 1'); await sleep(800); const hold0 = JSON.parse(await W('JSON.stringify([__fr, Time.real, Time.game])'));
-  const before = await ev(() => ({ me: { h: Player.hero, x: Player.x, z: Player.z, hp: Player.hp }, them: { h: Partner.hero, x: Partner.x, z: Partner.z }, yaw: Cam.yaw }));
+  // (them: where the stand-in itself stands, read in the same evaluate, not the host's smoothed view of it: still trailing its last steps
+  // 0.8 s into the hold, it put the host's own place 0.33 m off in a check, 2026-10-29)
+  const before = await ev(() => { const w = (s) => Bot.frame.contentWindow.eval(s); return { me: { h: Player.hero, x: Player.x, z: Player.z, hp: Player.hp }, them: { h: Partner.hero, x: w('Player.x'), z: w('Player.z') }, yaw: Cam.yaw }; });
   await W('Player.hp = 61; Combat.streak = 7; 1'); await ev(() => { Player.hp = 88; Combat.streak = 3; }); await sleep(400);
   await play(); out.swapped = await ev(() => { Input.press('swap'); return true; }); await sleep(300); await play(); for (let i = 0; i < 30; i++) { const gx = await W('Player.x'); if (await ev((x) => Math.abs(Partner.x - x) < 0.5, gx)) break; await sleep(200); } // (a headless page draws a frame every half second or so: the host's view of the partner catches up)
   const after = await ev(() => ({ me: { h: Player.hero, x: Player.x, z: Player.z, hp: Player.hp, sk: Combat.streak }, them: { h: Partner.hero, x: Partner.x, z: Partner.z }, yaw: Cam.yaw }));

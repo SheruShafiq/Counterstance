@@ -733,7 +733,7 @@ const Player = {
     this.hp = 0; this.state = 'dead'; this.stateT = 0;
     this.anim.play(A.death, 1);
     Sound.gatherStop(true); Sound.death();
-    if (!Net.connected) Time.slowmo(0.2, 0.6, 1); // co-op: your death doesn't slow your partner's world
+    if (!Time.coop) Time.slowmo(0.2, 0.6, 1); // co-op: your death doesn't slow your partner's world
     FX.screenFlash(0.4, '#ff2040');
     Cam.punchZoom(0.08);
     Game.onPlayerDeath();

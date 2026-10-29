@@ -122,4 +122,4 @@ const BotBrain = {
 Partner.local = { get active() { return Bot.on && Bot.local; }, on() { Bot.declined = false; return Bot.start({ local: true, quiet: true }); }, off() { Bot.declined = true; Bot.stop(); } }; // (the story thread's hand-over: one call each way)
 setInterval(() => { try { Bot.watch(); } catch (e) { /* never in the way */ } }, 1000);
 if (/[?&]bot=1/.test(location.search)) { HTMLElement.prototype.focus = function () {}; // (its menus and notices focus their first button: the frame took the focus, the player's window blurred and the game paused as the stand-in came, 2026-10-29)
-  const go = () => (typeof Game !== 'undefined' && typeof Menu !== 'undefined' && Menu.ready ? BotBrain.init() : setTimeout(go, 100)); go(); }
+  try { Time.host = { T: parent.eval('Time'), G: parent.eval('Game') }; } catch (e) { /* not in a player's page: its own clock */ } const go = () => (typeof Game !== 'undefined' && typeof Menu !== 'undefined' && Menu.ready ? BotBrain.init() : setTimeout(go, 100)); go(); }

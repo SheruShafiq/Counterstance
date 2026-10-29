@@ -102,7 +102,7 @@ const Campaign = {
   tick(dt) {
     if (Game.mode !== 'campaign') { if (this.el) this.el.hidden = true; return; }
     if (Player.state === 'dead' && !Net.connected) { this.updateUI(); return; }
-    if (Game.state !== 'play' && !(Net.connected && Game.state === 'paused')) { this.updateUI(); return; }
+    if (Game.state !== 'play' && !(Time.coop && Game.state === 'paused')) { this.updateUI(); return; }
     this.clock += dt; this.syncT -= dt; this.lineT -= dt; if (this.lineT <= 0) this.dialogue = null;
     TownArt.tick(this.clock);
     const P = Player;

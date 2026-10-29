@@ -10,8 +10,13 @@ const Time = {
   // Co-op (GDD pillar 8, 4.8): time effects are solo-only. The world is shared, so it never slows or
   // stops; a hit-stop becomes LOCAL: your hero and the enemies in the exchange hold (game.js, net.js),
   // with the camera and sound doing the rest. Slow motion and the gather's slowing are simply off.
-  get coop() { return typeof Net !== 'undefined' && Net.connected; },
-  get scale() { if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
+  // A partner on another machine only: the stand-in (bot.js, a frame in this page) is no second clock, so a solo player beside it keeps
+  // every solo effect (HQ, 2026-10-29: "A solo human with a bot beside them is solo")
+  get coop() { return typeof Net !== 'undefined' && Net.connected && !Net.local; },
+  // host: in the stand-in's own game, the player's Time and Game (bot.js): it runs on their clock, held through their hit-stop, Counter and
+  // pause, slowed with their slow motion
+  host: null,
+  get scale() { const h = this.host; if (h) return h.G.state === 'paused' || (h.G.release && !h.T.coop) ? 0 : h.T.scale; if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
   // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
   // 1.5 a heavy parry had stood 82 ms, found 2026-10-13). Only a parry is capped: a kill or a landing holds longer (Q139, settled 2026-10-19, FB-1014)
   freeze(sec, cap = Infinity) {
