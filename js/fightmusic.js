@@ -76,7 +76,7 @@ const FightMusic = (() => {
   const ev = (k, at, o) => { if (log.length > 400) log.shift(); log.push({ k, at, now: clock(), bar: (at - t0) / BAR, phase, level, ...o }); };
   function load() {
     if (loading) return loading; const c = ctx();
-    loading = Promise.all([...LAYERS, ...HALL, ...SHOTS].map((k) => fetch('music/combat/' + k + '.wav').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {})));
+    loading = Promise.all([...LAYERS, ...HALL, ...SHOTS].map((k) => fetch('music/combat/' + k + '.flac').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {})));
     return loading;
   }
   function build() {

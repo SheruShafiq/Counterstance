@@ -14,7 +14,7 @@
 //    snare climb, the crash on the one; it is placed so its one lands on a bar line), out (the band's exit tail: the hook's last E
 //    over the low E, on the bar line the layers peeled into), end (the last kill's final chord: E minor on a gong, on the kill's frame)
 //
-//   node dev/music/combat-score.mjs [shots]   music/combat/<layer>.wav, music/combat/<one-shot>.wav (localhost; never deployed);
+//   node dev/music/combat-score.mjs [shots]   music/combat/<layer>.flac, music/combat/<one-shot>.flac (localhost; never deployed);
 //                                             shots: the one-shots only (the approved layers left as they are)
 'use strict';
 import fs from 'node:fs';
@@ -25,6 +25,8 @@ import { HOOK, E1, T, fxLine, stabs, KIT, bassCell, HALL } from './devil.mjs';
 import { loop } from './title-variants.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/combat');
+// what the game fetches: FLAC, lossless (the loops stay sample-exact) at a third of the WAV's size (HQ, 2026-10-29, FB-1166: 43 MB on a phone's first fight)
+const toGame = (src, name) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ar', '48000', '-sample_fmt', 's16', '-c:a', 'flac', path.join(GAME, `${name}.flac`)]);
 const bar = (n) => n * 4, L = 8;
 fs.mkdirSync(GAME, { recursive: true });
 
@@ -51,12 +53,12 @@ if (!process.argv.includes('shots')) loop('combat', L, {
   for (const r of [0, 1]) { fxLine(S, 'hook', 'arp', a + bar(r * 4), HOOK, { t: 12, v: 0.72, bright: 4600 }); stabs(S, 'choir', a + bar(r * 4), [0, 0.75, 2, 3.5, 6, 6.75, 10, 14]);
     fxLine(S, 'lead', 'lead', a + bar(r * 4), HOOK, { v: 0.8, glide: true }); }
 }, { lufs: -14, wav: 'stems' });
-if (!process.argv.includes('shots')) for (const st of ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead']) fs.copyFileSync(path.join(OUT, `combat-${st}.wav`), path.join(GAME, `${st}.wav`));
+if (!process.argv.includes('shots')) for (const st of ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead']) toGame(path.join(OUT, `combat-${st}.wav`), st);
 
 // the one-shots, at the layers' level (rendered alone, each normalized: js/fightmusic.js sets their gains)
 function shot(name, tracks, body, lufs) {
   const S = Score({ bpm: 124, tracks }); S.setup(); body(S); S.render(OUT, `combat-${name}`, HALL, { lufs });
-  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, `combat-${name}.mp3`), '-c:a', 'pcm_s16le', '-ar', '48000', path.join(GAME, `${name}.wav`)]);
+  toGame(path.join(OUT, `combat-${name}.mp3`), name);
 }
 shot('stab', { choir: T.choir({ gain: 4 }), perc: T.perc() }, (S) => { S.voiced('choir', 0, ['Em'], { lo: 55, hi: 72, vel: 118, beats: 0.6 }); S.note('perc', 0, 2, 67, 120, false); }, -16);
 shot('hit', { fx: T.fx(), perc: T.perc(), choir: T.choir({ gain: 4 }), bass: T.bass() }, (S) => {

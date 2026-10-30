@@ -23,7 +23,7 @@
 //    walk      a listening sketch: dread, turn, the four phases (the fight score's own stems from music/combat/ with these on top), the
 //              console, the letgo: what the fight would sound like if every phase lasted 8 bars
 //
-//   node dev/music/hal-score.mjs [layers shots walk] [--game]     dev/music/out/halfight*.mp3 (the layers' take), hal-*.mp3; --game: music/combat/hal-*.wav
+//   node dev/music/hal-score.mjs [layers shots walk] [--game]     dev/music/out/halfight*.mp3 (the layers' take), hal-*.mp3; --game: music/combat/hal-*.flac
 'use strict';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -38,7 +38,7 @@ const want = process.argv.slice(2).filter((a) => !a.startsWith('-')), game = pro
 const on = (k) => !want.length || want.includes(k);
 
 // ── the layers: rendered together with the fight score's own six (combat-score.mjs's body, unchanged) so the mix's gain is shared; the six
-// are rendered again only to measure the offset against the shipped ones (music/combat/*.wav), which is then applied to Hal's three ──
+// are rendered again only to measure the offset against the shipped ones (music/combat/*.flac), which is then applied to Hal's three ──
 const COMBAT = {
   dr: { ...T.dr(), stem: 'pulse' }, dr2: { ...T.dr(), stem: 'drive', gain: -8 }, bass: { ...T.bass(), stem: 'drive' },
   low: { ...T.bass(), stem: 'bed', eq: [['lp', 900]], gain: -3 }, bedarp: { ...T.hook({ gain: -1, rev: 100 }), stem: 'bed', inserts: [{ type: 'filter', mode: 'low', freq: 1400, q: 0.7 }] },
@@ -76,7 +76,7 @@ function halBody(S, a) {
 // ── the one-shots, each normalized alone (js/fightmusic.js sets their gains, as it does the fight's own) ──
 function shot(name, tracks, body, lufs) {
   const S = Score({ bpm: 124, tracks }); S.setup(); body(S); S.render(OUT, `hal-${name}`, HALL, { lufs });
-  if (game) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, `hal-${name}.mp3`), '-c:a', 'pcm_s16le', '-ar', '48000', path.join(GAME, `hal-${name}.wav`)]);
+  if (game) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, `hal-${name}.mp3`), '-ar', '48000', '-sample_fmt', 's16', '-c:a', 'flac', path.join(GAME, `hal-${name}.flac`)]);
 }
 const SHOTS = {
   // 18:16: four bars, a low E swelling under a heartbeat slowing (the kick, 0.75 apart, then further), into a beat of nothing at bar 4's last
@@ -109,24 +109,24 @@ if (on('layers')) {
   loop('halfight', L, { ...COMBAT, ...HAL }, (S, a) => { combatBody(S, a); halBody(S, a); }, { lufs: -14, wav: 'stems' });
   // the shared gain: this render's six against the shipped six (the mean RMS difference, dB) moves Hal's three onto the shipped level
   const db = (f) => +execFileSync(PY, ['-c', `import soundfile as sf, numpy as np; x=sf.read('${f}')[0]; print(10*np.log10(np.mean(x**2)+1e-12))`], { encoding: 'utf8' }).trim();
-  const off = ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead'].map((s) => db(path.join(GAME, `${s}.wav`)) - db(path.join(OUT, `halfight-${s}.wav`))).reduce((p, q) => p + q, 0) / 6;
+  const off = ['bed', 'pulse', 'drive', 'hook', 'stabs', 'lead'].map((s) => db(path.join(GAME, `${s}.flac`)) - db(path.join(OUT, `halfight-${s}.wav`))).reduce((p, q) => p + q, 0) / 6;
   console.log(`the six against the shipped: ${off >= 0 ? '+' : ''}${off.toFixed(2)} dB, applied to Hal's three`);
-  for (const s of ['hal-sub', 'hal-top', 'hal-wall']) { const src = path.join(OUT, `halfight-${s}.wav`), dst = game ? path.join(GAME, `${s}.wav`) : path.join(OUT, `${s}.wav`);
-    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-af', `volume=${off.toFixed(2)}dB`, '-c:a', 'pcm_s16le', dst]); }
+  for (const s of ['hal-sub', 'hal-top', 'hal-wall']) { const src = path.join(OUT, `halfight-${s}.wav`), dst = game ? path.join(GAME, `${s}.flac`) : path.join(OUT, `${s}.wav`);
+    execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-af', `volume=${off.toFixed(2)}dB`, '-c:a', game ? 'flac' : 'pcm_s16le', ...(game ? ['-sample_fmt', 's16'] : []), dst]); }
 }
 if (on('shots')) for (const k in SHOTS) SHOTS[k]();
 // ── the walk: a listening sketch of the whole fight, 8 bars a phase, assembled from the shipped stems and these ──
 if (on('walk')) {
-  const W = (f) => path.join(game ? GAME : OUT, f), C = (f) => path.join(GAME, f), Lsec = bar(L) * BEAT;
+  const W = (f) => (game ? path.join(GAME, f.replace(/\.wav$/, '.flac')) : path.join(OUT, f)), C = (f) => path.join(GAME, f), Lsec = bar(L) * BEAT;
   const spec = { sr: 48000, beat: BEAT, bars8: Lsec, out: path.join(OUT, 'hal-walk.wav'), parts: [
     { shot: path.join(OUT, 'hal-dread.mp3'), at: 0 },
     { shot: path.join(OUT, 'hal-turn.mp3'), at: 16 * BEAT },
     // phase 1 from bar 5: bed pulse drive hook; phase 2 + stabs + sub; [console] phase 3 + lead + top; phase 4 + wall
-    { loops: [C('bed.wav'), C('pulse.wav'), C('drive.wav'), C('hook.wav')], at: 20 * BEAT, bars: 8 },
-    { loops: [C('bed.wav'), C('pulse.wav'), C('drive.wav'), C('hook.wav'), C('stabs.wav'), W('hal-sub.wav')], at: 52 * BEAT, bars: 8 },
+    { loops: [C('bed.flac'), C('pulse.flac'), C('drive.flac'), C('hook.flac')], at: 20 * BEAT, bars: 8 },
+    { loops: [C('bed.flac'), C('pulse.flac'), C('drive.flac'), C('hook.flac'), C('stabs.flac'), W('hal-sub.wav')], at: 52 * BEAT, bars: 8 },
     { shot: path.join(OUT, 'hal-console.mp3'), at: 84 * BEAT - 1.5 * BEAT, cut: [84 * BEAT - 1.5 * BEAT, 84 * BEAT] },
-    { loops: [C('bed.wav'), C('pulse.wav'), C('drive.wav'), C('hook.wav'), C('stabs.wav'), C('lead.wav'), W('hal-sub.wav'), W('hal-top.wav')], at: 84 * BEAT, bars: 8 },
-    { loops: [C('bed.wav'), C('pulse.wav'), C('drive.wav'), C('hook.wav'), C('stabs.wav'), C('lead.wav'), W('hal-sub.wav'), W('hal-top.wav'), W('hal-wall.wav')], at: 116 * BEAT, bars: 8 },
+    { loops: [C('bed.flac'), C('pulse.flac'), C('drive.flac'), C('hook.flac'), C('stabs.flac'), C('lead.flac'), W('hal-sub.wav'), W('hal-top.wav')], at: 84 * BEAT, bars: 8 },
+    { loops: [C('bed.flac'), C('pulse.flac'), C('drive.flac'), C('hook.flac'), C('stabs.flac'), C('lead.flac'), W('hal-sub.wav'), W('hal-top.wav'), W('hal-wall.wav')], at: 116 * BEAT, bars: 8 },
     { shot: path.join(OUT, 'hal-letgo.mp3'), at: 148 * BEAT, cut: [148 * BEAT, 1e9] },
   ] };
   fs.writeFileSync(path.join(OUT, 'hal-walk.json'), JSON.stringify(spec));

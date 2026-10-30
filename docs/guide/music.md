@@ -119,7 +119,8 @@ of its own when that scene is scored.
 ### In the game: the fight (2026-10-16, FB-876; CS-020)
 
 `dev/music/combat-score.mjs` renders devil 1's DNA as six aligned 8-bar loops at 124 in E (bed, pulse, drive, hook, stabs, lead: one
-render, one gain, every stem kept as WAV) and three one-shots (stab, hit, end) into `music/combat/` (localhost). `js/fightmusic.js` plays
+render, one gain, every stem kept as WAV) and three one-shots (stab, hit, end) into `music/combat/` as FLAC (lossless, so the loops stay
+sample-exact, at about a third of the WAV: 38.8 MB to 11.8 MB, HQ 2026-10-29, FB-1166; what a phone downloads on its first fight). `js/fightmusic.js` plays
 them in the Playground: the fight's heat (enemies within 30 m, hits, parries and kills decaying over 5 s, the streak's tier) sets a level
 1-6, changed on the music's next bar line (each layer in or out over a beat); the player's moments land on their frame (rule 6): a parry
 cuts the music with the lights (0.36/0.48/0.62 s by weight) and returns on a stab, a Counter's charge strips it to the bed behind a

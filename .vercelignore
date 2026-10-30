@@ -17,7 +17,7 @@ node_modules/
 music/**/*.*
 *.mp3
 *.wav
-!music/combat/*.wav
+!music/combat/*.flac
 !music/club/*.flac
 !music/juvenile affection.mp3
 # the native shells (CS-204): their own projects, never served
