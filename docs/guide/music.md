@@ -31,6 +31,12 @@ A piece is a JavaScript file that declares its tracks and writes notes (`dev/mus
 - **Tempo:** `tempo: [[beat, bpm], ...]` ramps between points (accelerandos).
 - **Mix:** every track renders dry and alone, then `dev/music/mix.py` sets level, pan and EQ, sends to one hall (no lows),
   writes the stems and the mix, normalised to -14 LUFS.
+- **Controllers stay on their track** (2026-10-30): a track renders alone, and sfizz hears every MIDI channel, so until then each track's
+  render carried every other track's CC7, CC10 and CC11 (the works' keys rose 12 dB with the cello's swell). Now the others' CCs keep
+  their timing only. **An approved score re-renders with its own routing, or not at all, until the user hears the difference** (rule 12;
+  HQ, 2026-10-30): devil.mjs (devil 1, the title), title-variants.mjs, title-cue.mjs, combat-score.mjs (the fight score) and
+  power-to-resist-3.mjs call `legacyCC(import.meta.url)`, which keeps the old routing when that script is the one run (never for a
+  score that only imports from it); `Score({ legacyCC: true })` does it for one score.
 
 ## Let the user set the balance
 
