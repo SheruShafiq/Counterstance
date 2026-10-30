@@ -33,7 +33,14 @@ const kept = (f) => keep.some((n) => f === n || f.startsWith(n.replace(/\/$/, ''
 // apart (the arcade lane, 2026-10-30: two landings ended "resync stopped: nothing committed" on index.lock's "File exists", the lock
 // gone a moment later, and each went back to the end of the queue)
 const git = (...a) => { for (let n = 0; ; n++) { try { return execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); }
-  catch (e) { if (n >= 10 || !/index\.lock/.test(String(e.stderr || e.message))) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500); } } };
+  catch (e) { if (!/index\.lock/.test(String(e.stderr || e.message))) throw e; if (n >= 10 && !(n === 10 && staleLock())) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500); } } };
+// A lock still there after the tries, open in no process and older than 30 s, was left by a git that died (git's own words: "the lock
+// file may be stale"): taken away once and tried again (HQ, 2026-10-30: one from 18:42, no git running, stopped every landing's resync)
+function staleLock() {
+  const L = path.join(ROOT, '.git', 'index.lock'); let age = 0; try { age = Date.now() - fs.statSync(L).mtimeMs; } catch (e) { return true; }
+  if (age < 30e3) return false; let open = ''; try { open = execFileSync('lsof', ['-t', L], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch (e) { /* lsof exits 1 when no process has it */ }
+  if (open) return false; try { fs.rmSync(L); console.log(`a stale .git/index.lock (${Math.round(age / 1000)} s old, open in no process) taken away`); return true; } catch (e) { return false; }
+}
 const tryGit = (...a) => { try { return git(...a); } catch (e) { return ''; } };
 const BUILT = new Set(['dist/counterstance.html', 'js/news.js']);
 
