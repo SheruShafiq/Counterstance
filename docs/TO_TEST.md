@@ -4,21 +4,21 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
-## Start here: the route for your next session (HQ, 2026-10-29)
+## Start here: the route for your next session (HQ, 2026-10-30)
 
-About an hour, the story first, then what needs your pick. Localhost (`npm run dev`, then `localhost:8765`); the rest of this file is
-the detail, in any order after this.
+About an hour, on the live site (https://counterstance.vercel.app), desktop. Everything is live; the rest of this file is the detail.
 
-1. **The first hour, solo, as Vee:** New Game → the prologue → the club (the dance, 00:17, the separation's lessons, the reunion, the
-   police wave) → Day 2 (home, the yard, the garage, the priest, the square, 18:00 and Hal, 20:40 the clock). Does it play as one film,
-   no dead time, no seams? Scripts reach 18:18 solo and co-op with no errors; what they can't judge is the pace and the feel.
-2. **The same with your wife, in co-op:** each of you in your own half of the club, the reunion, Hal, the oath when one of you is down.
-3. **Co-op synergy:** Settings → Co-op synergy, then the arcade together. Do you set each other up without being told?
-4. **The fight music in the story:** in by its pickup when enemies come near, held between the club's lessons, one chord at a fight's
-   end, Hal's fight scored phase by phase. Is it a delight, as the Playground's is?
-5. **The night look and the Heart:** any place at night, and Settings → The Heart for the town's emblem over the plant.
-6. **Your iPhone, five minutes:** the arcade, F3's copy report sent to me (CS-139's number, the only one a real phone can give).
+1. **The story, in co-op with your wife if you can** (solo stops at Day 2's 20:40 plug-in until the stand-in's fix lands): New Game →
+   the prologue → the club → Day 2 (home, the yard, the garage, the priest, the walk home, 18:00 and Hal, 20:40) → Day 3 (00:12 the
+   barricade, 00:17 the roof: Noor and her drones, the floor giving way, the haul, Vee out cold and her body parrying for Clyde) → 01:40
+   the outer works (landing today). Does it play as one film, and does the roof land as its climax?
+2. **Vee:** the pathfinder grapple back as it was, and no scarf.
+3. **The night look:** every place lit only by what is in it, the Heart on the skyline.
+4. **The music:** the fight score in the story's fights, Hal's fight, the club's song.
+5. **Arcade for six,** when three or more of you can be in one room.
+6. **The cycle** (#cycle/3) once it lands: Vee drives, Clyde rides and shoots, the speed in the lights' trails.
 
+Known and being fixed: Hal in co-op can go down in seconds; the roof's music cues are still to come.
 
 ## The cycle (2026-10-29; CS-030's 00:50 flight)
 
