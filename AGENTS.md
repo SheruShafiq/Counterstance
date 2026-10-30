@@ -99,7 +99,9 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
    `index.html`'s `files` list, in dependency order.
 4. **Look at it with the right eyes** (§5), then `node --check js/<file>.js`, then the checks you touched (`node dev/check.mjs --only <names>`).
    The whole check (10 to 15 minutes since 2026-10-30) runs once, in your landing (`--check`, §4.7); never run it whole yourself, and never
-   loop a run without a hypothesis (the user, 2026-10-30: "Far too many redundant tests being performed"). **A bug you fix gets a check** in `dev/checks.js`.
+   loop a run without a hypothesis (the user, 2026-10-30: "Far too many redundant tests being performed"). `--only` and one scenario run
+   directly; `dev/tools/slot.mjs` is for whole playthroughs, the simulator, measurements and several browsers at once (a light run in it waits
+   behind every landing: up to an hour, twice on 2026-10-30). **A bug you fix gets a check** in `dev/checks.js`.
 5. **Watch what the user will play in ordinary play** before shipping it (idle, run, jump, get hit, every new action), with the
    game's real rules on (guards, AI, cooldowns), from more than one side. Numbers alone shipped "did u test anything". **Test what a script
    can test yourself;** TO TEST is only for feel, look and sound, and a pass closes what it finished there, in QUESTIONS and on the board the
