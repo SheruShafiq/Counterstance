@@ -97,8 +97,9 @@ exceedingly dynamic and synced to play, without ever costing agency (CS-020).
 3. **Edit safely:** exact replacements that assert one match (the team's habit: a small Python script with
    `assert s.count(old) == 1`). Never PowerShell `Set-Content`/`Get-Content -Raw` (they corrupt UTF-8). A new JS file goes into
    `index.html`'s `files` list, in dependency order.
-4. **Look at it with the right eyes** (§5), then `node --check js/<file>.js`, then **`node dev/check.mjs`** (about 30 s; it must
-   pass before a push). **A bug you fix gets a check** in `dev/checks.js`.
+4. **Look at it with the right eyes** (§5), then `node --check js/<file>.js`, then the checks you touched (`node dev/check.mjs --only <names>`).
+   The whole check (10 to 15 minutes since 2026-10-30) runs once, in your landing (`--check`, §4.7); never run it whole yourself, and never
+   loop a run without a hypothesis (the user, 2026-10-30: "Far too many redundant tests being performed"). **A bug you fix gets a check** in `dev/checks.js`.
 5. **Watch what the user will play in ordinary play** before shipping it (idle, run, jump, get hit, every new action), with the
    game's real rules on (guards, AI, cooldowns), from more than one side. Numbers alone shipped "did u test anything". **Test what a script
    can test yourself;** TO TEST is only for feel, look and sound, and a pass closes what it finished there, in QUESTIONS and on the board the
@@ -143,7 +144,7 @@ The game's look hides flaws ("makes the animations look WAY better than they are
 | the phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | ~5 s |
 | play it in a browser | `#arcade/20/clyde`, the pane's switches: testing.md, "Which browser" | |
 | a refactor (nothing should change) | `node dev/tools/run.mjs dev/scenarios/fingerprint.js`, before and after: same hashes | ~10 s |
-| anything | `node dev/check.mjs` (includes both co-op scripts) | ~30 s |
+| anything | your landing's `--check` runs the whole check once (10 to 15 min); by hand, `node dev/check.mjs --only <names>` | seconds |
 | one experiment of your own | write a scenario (harness code that returns a result), `node dev/tools/run.mjs <file>` | |
 
 Runs repeat exactly (a fixed clock, the simulation's own random stream), so before/after comparisons are fair. What none of these
