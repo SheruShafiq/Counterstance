@@ -3117,9 +3117,9 @@ check('exits read', () => {
   const bad = [], out = []; errs0();
   try {
     for (const d of TOMBAUGH) {
-      Campaign.start({ v: 1, explore: true, serial: 0, place: d.id, stage: 0, clock: d.clock || 86400 }); __run(0.1); const [x, z] = d.gate || d.exit;
-      const lit = TownStructure.nodes.filter((n) => n.alive && n.mat === 'white' && Math.abs(n.z - z) < 0.6 && Math.abs(n.x - x) < 2.6 && n.y > 0.5 && n.y < 5).length;
-      const posts = [-1, 1].every((s) => World.solidAt(x + s * 2.6, 1, z)); if (lit < 3 || !posts) bad.push(`${d.id}: ${lit} lit edges, posts ${posts}`); else out.push(d.id);
+      Campaign.start({ v: 1, explore: true, serial: 0, place: d.id, stage: 0, clock: d.clock || 86400 }); __run(0.1); const [x, z, W] = TownArt.gateAt; // (the frame's centre and width: a steel door's sits off the exit, its open half on it)
+      const lit = TownStructure.nodes.filter((n) => n.alive && n.mat === 'white' && Math.abs(n.z - z) < 0.6 && Math.abs(n.x - x) < W / 2 + 0.3 && n.y > 0.5 && n.y < 5).length;
+      const posts = [-1, 1].every((s) => World.solidAt(x + s * (W / 2 + 0.3), 1, z)); if (lit < 3 || !posts) bad.push(`${d.id}: ${lit} lit edges, posts ${posts}`); else out.push(d.id);
     }
     const a = TOMBAUGH.find((t) => t.id === 'approach'), run = Math.hypot(a.exit[0] - a.start[0], a.exit[1] - a.start[1]); if (run < 400) bad.push(`the Long Streets ${run} m`);
   } finally { fresh(); }
@@ -3171,5 +3171,22 @@ check('a story place reloaded keeps the lights-out list flat (Lit.forget)', () =
       if (n[2] > n[1]) bad.push(`${k} grew ${n.join(' → ')}`); else out.push(`${k} ${n.join(' → ')}`);
     }
   } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+// a partner joining the club at the reunion (the third-party review, 2026-10-30): the guest enters by Campaign.enter, never the host's restore,
+// and had no reunion and no taken; the host kept its solo stand-in beside the real partner. Both rebuilt for two (club.js duo)
+check('clubJoin', () => {
+  fresh(); errs0(); const saved = { connected: Net.connected, role: Net.role, send: Net.send, net: Partner.net }, out = [], bad = [];
+  try {
+    Campaign.start({ v: 1, place: 'club', stage: 2, clock: 87420, explore: false, serial: 0 }); __run(1.5);
+    let A = Club.scene && Club.scene.sp; const n0 = Enemies.list.filter((e) => e.alive).length; out.push(`solo: ${A && A.ph}, stand-in ${!!(A && A.mate)}, ${n0} taken`);
+    if (!A || !A.mate) bad.push('the solo reunion had no stand-in to start with');
+    Net.send = () => {}; Net.connected = true; Net.role = 'host'; Partner.net = { x: Player.x + 3, y: 0, z: Player.z, yaw: 0, st: 'free', og: 1, m: Game.mode, gs: Game.state }; __run(0.3);
+    A = Club.scene && Club.scene.sp; const n1 = Enemies.list.filter((e) => e.alive).length; out.push(`host joined: stand-in ${!!(A && A.mate)}, ${n1} taken`);
+    if (A && A.mate) bad.push("the host kept its stand-in beside the partner"); if (n1 < n0 + 2) bad.push(`the host's reunion not grown for two (${n0} to ${n1})`);
+    Net.role = 'guest'; Net.applying = true; try { Campaign.enter({ v: 1, place: 'club', stage: 2, clock: 87420, explore: false, serial: 3 }); } finally { Net.applying = false; } __run(0.6);
+    A = Club.scene && Club.scene.sp; out.push(`guest: ${A ? A.ph : 'no reunion'}, stand-in ${!!(A && A.mate)}, at ${Player.x.toFixed(1)},${Player.z.toFixed(1)}`);
+    if (!A || A.ph !== 'find') bad.push('the guest has no reunion'); else if (A.mate) bad.push('the guest has a stand-in'); if (Math.abs(Player.x) < 3) bad.push("the guest isn't on its side of the floor");
+  } finally { Net.connected = saved.connected; Net.role = saved.role; Net.send = saved.send; Partner.net = saved.net; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });

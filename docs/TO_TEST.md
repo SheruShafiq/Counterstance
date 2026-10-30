@@ -4,6 +4,17 @@ Only what needs your eyes, ears or thumbs, after the agent has checked everythin
 these things, you are able to test them yourself"). Played sections leave the same day: approved to BOARD.md §5 with your words, the rest
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
+
+## Release hygiene: the flash notice, the audio delay, the room name, the offline start (2026-10-29; CS-055)
+
+On the live site (production gets them with these commits). **The flash notice:** the first launch on a device shows one screen ("This
+game flashes ..."), Continue or Turn the flashes down; it never comes back. **The audio delay:** Settings → Audio → Tap to the beat,
+twelve clicks: tap on each you hear. With Bluetooth headphones (your wife's phone) it should land somewhere between 150 and 300 ms; then a
+parry pressed to a blow you heard should count where it used to miss. **The room name:** your two devices keep LOVETOWN; a new device
+shows its own name (EMBER-DOCK-42 and the like) and says to share it. **Offline:** open the app once online, then with Wi-Fi and data
+off: it should start. A push still shows on the next open online. If anything goes wrong with the app's copy, open it with `?nosw` once.
+**Checked by script:** node dev/sw-check.mjs (a push shows online, the game starts offline, a new build replaces the old copy, ?nosw
+clears it); the settings ledger; dev/check.mjs.
 ## Start here: the route for your next session (HQ, 2026-10-30)
 
 About an hour, on the live site (https://counterstance.vercel.app), desktop. Everything is live; the rest of this file is the detail.

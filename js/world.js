@@ -23,12 +23,10 @@ const World = {
     this.cityMats = { body: makeCityMat('#261c2a', 1), far: makeCityMat('#1c1420', 1), roof: makeCityMat('#140e16', 0) };
     this.wallMat = new THREE.MeshLambertMaterial({ color: '#241a26' });
     this.topMat = new THREE.MeshLambertMaterial({ color: '#3a2a36' });
-    this.roofTex = this.roofTexture(); this.roofTex.wrapS = this.roofTex.wrapT = THREE.RepeatWrapping;
     this.eaveMat = new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide });
     this.trimMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color');
     this.capMat = Lit.track(new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' }), 'emissive');
     this.lanternMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color');
-    this.wardMat = new THREE.MeshBasicMaterial({ color: '#ff2d4a', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }); // (additive: the order doesn't matter, so one pass; CS-139)
     this.flameMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
       vertexShader: `varying vec2 vUv; void main(){ vUv = uv; vec3 camR = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]); vec4 c = modelMatrix * vec4(0.0,0.0,0.0,1.0); vec3 sc = vec3(length(modelMatrix[0].xyz), length(modelMatrix[1].xyz), 1.0); vec3 wp = c.xyz + camR * position.x * sc.x + vec3(0.0,1.0,0.0) * position.y * sc.y; gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0); }`,
@@ -47,18 +45,17 @@ const World = {
     this.skyAndWeather();
   },
 
-  // Swap the walkable world: 'arena' (the wave rooftop) or a level definition.
+  // Swap the walkable world: 'arena' (the wave rooftop), the town's places or the Playground (Night One's rooftop level retired, CS-055).
   load(layout) {
     if (this.layout === layout) return;
     if (typeof TownArt !== 'undefined' && this.layout && this.layout.kind === 'campaign') TownArt.clear();
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
-    this.arenaNight = false; this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = []; Destruct.clearLayout();
+    this.arenaNight = false; this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.fades = []; Destruct.clearLayout();
     if (layout === 'arena') this.buildArena(this.G);
     else if (layout.kind === 'campaign') TownArt.build(this.G, layout);
     else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
-    else this.buildLevel(this.G, layout);
     const town = layout.kind === 'campaign', night = layout === 'arena' && this.arenaNight; // (the arcade's night rooftop: no dusk sky, the rain kept)
     this.sky.visible = this.moon.visible = !town && !night; this.rain.visible = !town;
     R.bg.set(town || night ? '#020203' : '#1a0f1e');
@@ -166,37 +163,7 @@ const World = {
     TownHaze.build(G); TownArt.lightFrame();
   },
 
-  // A level: rooftops standing on towers that go all the way down to the fire.
-  buildLevel(G, L) {
-    this.edge = false; this.floorY = -80; this.floorSolid = false;
-    this.area = { x0: -12, x1: 12, z0: -12, z1: 12 };
-    for (const r of L.roofs) this.roof(G, r);
-    for (const w of L.walls || []) this.solid(G, w);
-    for (const p of L.planks || []) this.plank(G, p);
-    for (const o of L.props || []) this.prop(G, o);
-    for (const w of L.wards || []) this.ward(G, w);
-    // the city, kept clear of the route
-    const path = L.path;
-    const clearOf = (x, z) => { for (let i = 0; i < path.length - 1; i++) if (segDist2D(path[i][0], path[i][1], path[i + 1][0], path[i + 1][1], x, z) < 22) return false; return true; };
-    let cx = 0, cz = 0; for (const p of path) { cx += p[0]; cz += p[1]; } cx /= path.length; cz /= path.length;
-    this.city(G, clearOf, cx, cz, 320, 620);
-  },
   box(b) { this.boxes.push(b); return b; },
-  roof(G, r) {
-    const y = r.y, base = -60, h = y - base;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(r.w, h, r.d), this.cityMats.body); body.position.set(r.x, base + h / 2, r.z); G.add(body);
-    const top = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.2, 0.16, r.d + 0.2), this.topMat); top.position.set(r.x, y - 0.08, r.z); G.add(top);
-    // the tiled surface, repeated per metre so every roof reads at the same scale
-    const tex = this.roofTex.clone(); tex.repeat.set(r.w / 4.4, r.d / 4.4); tex.needsUpdate = true;
-    const tiles = new THREE.Mesh(new THREE.PlaneGeometry(r.w, r.d), new THREE.MeshStandardMaterial({ color: '#5a4a5c', map: tex, roughness: 0.7, metalness: 0 }));
-    tiles.rotation.x = -Math.PI / 2; tiles.position.set(r.x, y + 0.002, r.z); G.add(tiles);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(r.w + 0.24, 0.03, r.d + 0.24), this.trimMat); trim.position.set(r.x, y - 0.02, r.z); G.add(trim);
-    if (r.eave) {
-      const m = Math.max(r.w, r.d), eave = new THREE.Mesh(new THREE.CylinderGeometry(m * 0.78, m * 0.62, 0.35, 4, 1, true), this.eaveMat);
-      eave.rotation.y = Math.PI / 4; eave.scale.set(r.w / m, 1, r.d / m); eave.position.set(r.x, y - 0.6, r.z); G.add(eave);
-    }
-    Destruct.register(this.box({ x0: r.x - r.w / 2, x1: r.x + r.w / 2, y0: base, y1: y, z0: r.z - r.d / 2, z1: r.z + r.d / 2, roof: r }), [body, top, tiles, trim], this.cityMats.body, 'roof'); // a rooftop takes craters (CS-121)
-  },
   solid(G, w) { // walls and blocks: {x,z,w,d,y0,y1}
     const h = w.y1 - w.y0;
     const m = new THREE.Mesh(new THREE.BoxGeometry(w.w, h, w.d), w.plain ? this.wallMat : this.cityMats.body); m.position.set(w.x, w.y0 + h / 2, w.z); G.add(m);
@@ -247,13 +214,6 @@ const World = {
       m.opacity = f.a; f.lan.visible = f.a > 0.4;
     }
   },
-  // A ward holds a room shut until it's cleared: a red sheet of light you can't pass.
-  ward(G, w) {
-    const h = w.y1 - w.y0, m = new THREE.Mesh(new THREE.BoxGeometry(w.w, h, w.d), this.wardMat); m.position.set(w.x, w.y0 + h / 2, w.z); G.add(m);
-    const b = this.box({ x0: w.x - w.w / 2, x1: w.x + w.w / 2, y0: w.y0, y1: w.y1, z0: w.z - w.d / 2, z1: w.z + w.d / 2, ward: w.room, mesh: m, off: false });
-    this.wards.push(b);
-  },
-  setWard(room, on) { for (const b of this.wards) if (b.ward === room) { b.off = !on; b.mesh.visible = on; } },
   boxUnder(x, z, fromY) { let best = null; for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= fromY + 0.05 && (!best || b.y1 > best.y1)) best = b; return best; },
 
   structure(G, d) {

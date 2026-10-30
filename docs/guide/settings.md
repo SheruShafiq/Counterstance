@@ -85,6 +85,8 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-uisnd` | UI sounds | choice | the implant's sounds |
 | `s-hints` | Control hints | choice | the key reminders |
 | `s-vol` | Volume | choice | |
+| `s-audiolag` | Audio delay | comfort | speakers' or headphones' own delay (Bluetooth), added to the parry's late grace; 0 changes nothing (CS-055) |
+| `s-audiocal` | Tap to the beat | comfort | measures the audio delay by tapping to a click (CS-055) |
 | `s-sspace` | Echo | choice | how much the rooftops ring |
 | `s-silent` | Mute with the silent switch | choice | iPhone: obey the silent switch or not |
 | `s-muteaway` | Mute when not focused | choice | quiet behind other windows |

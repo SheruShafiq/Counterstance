@@ -63,7 +63,8 @@ try {
   // held moment on both, the oath built only while both hold, then Day 2 at 06:02 on both
   const at = (h, x, z) => h.page.evaluate(([x, z]) => { Player.x = x; Player.z = z; Player.vx = Player.vz = 0; }, [x, z]);
   await H.page.evaluate(() => { Campaign.start({ v: 1, place: 'club', stage: 4, clock: 88000, explore: false, serial: 0 }); }); await step(6, 0.25);
-  await at(H, 0, -36); await at(G, 1, -36); await step(4, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
+  // (in the club's doorway, not a step short of it: the walk-through exits take z - exit.z in [-2, 0.8], -39 to -36.2 here, FB-1170; HQ 2026-10-30)
+  await at(H, 0, -37); await at(G, 1, -37); await step(4, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
   const pl = [await H.page.evaluate(() => Campaign.place), await G.page.evaluate(() => Campaign.place)]; assert(pl[0] === 'podrow' && pl[1] === 'podrow', `the club's door opens on Pod Row for both (${pl})`);
   for (let g = 0; g < 60 && !(await H.page.evaluate(() => Dialogue.offerOn)); g++) { const r = await H.page.evaluate(() => [Story.scene.f.rafe.x, Story.scene.f.rafe.z]); await at(H, r[0], r[1] + 3); await at(G, r[0] + 1, r[1] + 3); await step(1, 0.25); }
   await H.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(4, 0.25);
@@ -72,7 +73,8 @@ try {
   await G.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await G.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25);
   const l2 = [await ln(H), await ln(G)]; assert(l2[0] && l2[0] === l2[1] && l2[0] !== l[0], `the guest's hold goes on for both (${l2[0]})`);
   for (let g = 0; g < 12 && (await ln(H)); g++) { await H.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(3, 0.25); }
-  await at(H, 0, -66); await at(G, 1, -66); await step(2, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
+  // (in the garage's doorway at Pod Row's exit, z -68: the walk-through zone is -70 to -67.2, FB-1170; HQ 2026-10-30)
+  await at(H, 0, -68); await at(G, 1, -68); await step(2, 0.25); await H.page.evaluate(() => Campaign.use()); await step(8, 0.25);
   const nh = [await H.page.evaluate(() => [Campaign.place, Story.night()]), await G.page.evaluate(() => [Campaign.place, Story.night()])]; assert(nh.every((n) => n[0] === 'home' && n[1]), `home at night on both (${JSON.stringify(nh)})`);
   await at(H, 0, 30); await at(G, 0.9, 30); await step(4, 0.25); await H.page.evaluate(() => hold('KeyF', true)); await step(3, 0.2); await H.page.evaluate(() => hold('KeyF', false)); await step(4, 0.25);
   const held = [await H.page.evaluate(() => [Game.state, !!(Story.scene && Story.scene.f.held)]), await G.page.evaluate(() => [Game.state, !!(Story.scene && Story.scene.f.held)])]; assert(held.every((h) => h[0] === 'cutscene' && h[1]), `the host's hold opens the held moment on both (${JSON.stringify(held)})`);

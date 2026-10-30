@@ -5,11 +5,11 @@
 // implant HUD as it is (approved, FB-561: never dulled). Settings → HUD → Story HUD: On the body (default) or Full.
 //   health: the suit's rim dims and flickers as you're hurt, and cracks spread over the torso, glowing, more as it falls (yours, your
 //     partner's from the link's hp);
-//   Weight: both suits' data lines and core already brighten with it (dress.js, Combat.debt); Vee's ribbon, its neon (cb889977's strength,
-//     the approved level at no Weight), burns brighter with it, never dimmer;
+//   Weight: both suits' data lines and core already brighten with it (dress.js, Combat.debt); Vee's ribbon carried it too until the scarf
+//     went (FB-1162, 2026-10-30);
 //   the streak: the blade's trail already takes its colour (FB-975): nothing added;
 //   posture: an enemy's torso cracks amber as its posture fills, white hot just before it breaks.
-// Nothing here edits a body's files (dress.js is Codex's): the rim and the ribbon are scaled just before the frame is drawn and put back
+// Nothing here edits a body's files (dress.js is Codex's): the rim is scaled just before the frame is drawn and put back
 // after it (so the game's own rim signals, the gather's gold, a tier, stand), and the cracks are line meshes of their own on the rig's joints.
 'use strict';
 
@@ -62,8 +62,6 @@ const Diegetic = {
       this.lay(c, J, b, sc, want, (q) => Math.max(crit, Math.max(0, 1 - (t - c.born[q]) / 2.5)), fig.mats ? 1.4 : 1.1, fig.mats ? 0.016 : 0.014); seen.add(key);
     };
     const P = Player; hero('player', P, P.fig, P.hp / (P.maxHp || 100), P.J, P.build, P.scale || 1, 7);
-    // Vee's ribbon: the approved neon at no Weight, burning brighter with it (never dimmer)
-    const band = P.fig && P.fig.band; if (band && band.pattern) { const wt = 1 - Math.exp(-(Combat.debt || 0) / 12); for (const m of band.pattern) { const U = m.uniforms.uRibbonGlow; this.undo.push([U, U.value]); U.value *= 1 + 0.9 * wt; } }
     if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Partner.fig && Partner.net) hero('partner', Partner, Partner.fig, (Partner.net.hp ?? 100) / (Partner.net.mhp || 100), Partner.J, Partner.build, Partner.scale || 1, 11);
     // the enemies' posture: amber cracks filling the torso, white hot at the last point before it breaks (the host's count; a guest sees a break)
     for (const e of Enemies.list) {

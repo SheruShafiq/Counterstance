@@ -17,6 +17,9 @@
 'use strict';
 
 const PARRY_WINDOW = 0.15, PARRY_GRACE = 0.07, PARRY_RUST = 0.38, CATCH_EXTEND = 0.1;
+// the late grace, and the speakers' measured delay on top (Settings → Audio → Audio delay, latency.js: a parry pressed late to a blow heard
+// late still counts; 0 by default, so nothing changes until a player measures it; CS-055, HQ 2026-10-29)
+const parryGrace = () => PARRY_GRACE * Tune.get('parryWindow') + (Settings.get('audioLag') || 0) / 1000;
 // The sky is kinder than a sword (the user, 2026-09-26: hazards were "pretty much impossible to parry"):
 // against a hazard, a press up to 0.45 s early or 0.3 s late still answers it.
 const HAZARD_EARLY = 0.45, HAZARD_GRACE = 0.3;
@@ -108,7 +111,7 @@ const Combat = {
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
     if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
-    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : PARRY_GRACE * Tune.get('parryWindow') });
+    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : parryGrace() });
     return 'pending';
   },
   // The roof, met by the one parry (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"). A hard landing is a blow
@@ -119,9 +122,9 @@ const Combat = {
     const P = Player; s.friendly = true; s.ground = true;
     if (this.flow.active && P.state !== 'gather') { this.autoParry(s); return true; }
     if (P.parryActive() || Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { /* pressed early on the way down: a read, as for the sky's hazards (its whiff's rust forgiven) */ P.caught = false; P.rust = 0; P.parryWin = Math.max(P.parryWin, 0.02); this.parry(s); return true; }
-    this.pending.push({ s, t: PARRY_GRACE * Tune.get('parryWindow'), miss }); return false;
+    this.pending.push({ s, t: parryGrace(), miss }); return false;
   },
-  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = PARRY_GRACE * Tune.get('parryWindow') - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
+  onParryOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { p.s.lateBy = parryGrace() - p.t; this.parry(p.s); } }, // lateBy: how far after the blow the press came
   // the same grace as the parry: a dash pressed a hair after contact still reads it
   onDodgeOpened() { if (!this.pending.length) return; const list = this.pending.splice(0); for (const p of list) { if (p.miss) { this.pending.push(p); continue; } /* the ground can't be dodged */ if (p.s.proj) p.s.proj.held = false; this.dodge(p.s); } },
   dodge(s) {

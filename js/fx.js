@@ -321,6 +321,7 @@ const FX = {
     if (cut) { if (Settings.get('inkStyle') === 1) return this.cutIn(x, y, z, cut, color, mine, fit); if (cut === 'giga') return; }
     if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34 || !this.flashOK()) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
+    else if (mode !== 'black' && !this.flashOK()) return; // (the ink frames too, under the same budget: at most 3 a second whatever the fight does; photosensitivity, CS-055, HQ 2026-10-29)
     const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang, style: { burst: 0, cut: 1, drop: 2, ring: 3 }[style] || 0 };
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;

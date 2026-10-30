@@ -499,7 +499,7 @@ const TownArt = {
   // about 5 m from something. An overhead layer: cables, signs, walkways, hung lights"). The landmark is the place's own; this is the rest, one
   // rule: the open floor on a 4.5 m grid, and wherever nothing at human height stands within 3.5 m, a thing a town leaves about (crates, a
   // vending machine and its glow, a bike, a planter, bins, barrels, bollards, parcel lockers), the way from the start to the exit kept clear
-  // (|x| < 3), within 16 m of it (what the way sees) and the place's fight floors (L.clear: [x0, x1, z0, z1]); outdoors, cables slung across overhead with a bulb hung here and there
+  // (|x| < 6: the bike rides round the flight's barricades out to 5 m, and stopped dead on a piece at 3, HQ 2026-10-30), within 16 m of it and the place's fight floors (L.clear: [x0, x1, z0, z1]); outdoors, cables slung across overhead with a bulb hung here and there
   furnish(L) {
     this.furnished=[];World.index(); // (the place's boxes indexed before the floor is read: the lookups saw the last place's)
     const [w,d]=L.size,clear=L.clear||[],hash=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
@@ -512,7 +512,7 @@ const TownArt = {
     {const i0=clamp(Math.floor((L.start[0]+w/2)/S),0,nx-1),j0=clamp(Math.floor((L.start[1]+d/2)/S),0,nz-1);if(ok[i0*nz+j0]){seen[i0*nz+j0]=1;q.push(i0*nz+j0);}}
     while(q.length){const c=q.pop(),i=Math.floor(c/nz),j=c%nz;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=nz)continue;const k=a*nz+b;if(ok[k]&&!seen[k]){seen[k]=1;q.push(k);}}}
     for(let i=1;i<nx-1;i+=3)for(let j=1;j<nz-1;j+=3){const x=cx(i),z=cz(j);if(!seen[i*nz+j])continue;
-      if(Math.abs(x)<3||Math.abs(x)>Math.min(16,w*.32)||clear.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e)||Math.hypot(x-L.start[0],z-L.start[1])<5||Math.hypot(x-L.exit[0],z-L.exit[1])<7)continue;
+      if(Math.abs(x)<6||Math.abs(x)>Math.min(16,w*.32)||clear.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e)||Math.hypot(x-L.start[0],z-L.start[1])<5||Math.hypot(x-L.exit[0],z-L.exit[1])<7)continue;
       if(busy(x,z,3.5))continue;
       const k=hash(x,z),kind=Math.floor(k*props.length)%props.length;props[kind](x,z,hash(z,x));this.furnished.push([x,z,kind]);
     }
@@ -562,14 +562,17 @@ const TownArt = {
   // (walking through it is leaving: the co-op lane's walk-through exits, FB-1170). Each exit faces +z, back toward the start; a place whose way
   // out is broken open (the club's glass wall) has its doorway on the wall, L.gate, the exit behind it.
   exitGate(L) {
-    const [x,z]=L.gate||L.exit,W=4.6,H=L.gateH||4.4,c='#ffe2b8',name=(L.next==='chapel'?'CHAPEL SQUARE':(TOMBAUGH.find(p=>p.id===L.next)?.name||'CONTINUE')).toUpperCase();
+    // (a steel door's frame sits a quarter of its width to the left, so the exit point is the middle of its open half, its shut leaf 1.17 m off
+    // the line: centred on it, the leaf's edge was 2.5 cm from it and the bodies and the bike walked into it, HQ 2026-10-30)
+    const W=L.gateW||4.6,st=L.gateStyle||'door',[ex,z]=L.gate||L.exit,x=ex-(st==='door'?W/4:0),H=L.gateH||4.4,c='#ffe2b8',name=(L.next==='chapel'?'CHAPEL SQUARE':(TOMBAUGH.find(p=>p.id===L.next)?.name||'CONTINUE')).toUpperCase();
     const posts=[-1,1].map(s=>this.box(x+s*(W/2+.3),H/2,z,.6,H,.8,'stone',true,{hp:12}));const lintel=this.box(x,H+.45,z,W+1.2,.9,.8,'stone',true,{hp:12,supports:posts});
     for(const s of [-1,1])this.attached(posts[s<0?0:1],x+s*W/2,H/2,z+.2,.08,H,.08,'white');this.attached(lintel,x,H-.02,z+.2,W,.08,.08,'white'); // (the doorway's inner edges, lit)
     // a real door in it, not a glowing panel (HQ, 2026-10-30: "the club's service door a steel door ajar with the corridor's light behind it; the
     // street's exit a roller shutter half up with light spilling under it; the chapel's a wrought gate you see the street through"): every place
     // without its own (L.gateStyle) gets the steel door; behind a door or a shutter, a short lit corridor (what you go into); a gate shows the way on
-    const st=L.gateStyle||'door',D=6,cl='#e8f2ff';let back=lintel;
-    if(st!=='gate'){for(const s of [-1,1])this.box(x+s*(W/2+.15),H/2,z-D/2-.5,.3,H,D,'stone',true,{hp:12});this.box(x,H+.1,z-D/2-.5,W+.6,.2,D,'stone',true,{hp:12});this.box(x,H/2,z-D-.5,W+.6,H,.3,'stone',true,{hp:12});
+    const D=6,cl='#e8f2ff';let back=lintel;this.gateAt=[x,z,W]; // (the frame's own centre and width, for the checks)
+    if(st!=='gate'&&!L.gate){for(const s of [-1,1])this.box(x+s*(W/2+.15),H/2,z-D/2-.5,.3,H,D,'stone',true,{hp:12}); // (no corridor behind a doorway on a wall you break through, the club's: its walls sealed the way round the glass)
+     this.box(x,H+.1,z-D/2-.5,W+.6,.2,D,'stone',true,{hp:12});this.box(x,H/2,z-D-.5,W+.6,H,.3,'stone',true,{hp:12});
       back=this.box(x,H-.05,z-D/2-.5,.25,.06,D-.6,'white',false);this.glowAt(x,H-.8,z-D/2,6,cl,back);this.pool(x,.045,z-D/2,3.2,cl,back,5);} // (the corridor and its strip light)
     if(st==='door'){const lw=W/2-.05;this.box(x-W/4,H/2-.05,z,lw,H-.1,.12,'metal',true,{hp:10});const a=1.15,hx=x+W/2,cx=hx-Math.cos(a)*lw/2,cz=z-Math.sin(a)*lw/2; // (the left leaf shut, the right swung in on its hinge)
       this.box(cx,H/2-.05,cz,lw,H-.1,.12,'metal',false,{ry:a});this.box(x-W/4+.5,H*.45,z+.08,.06,.5,.06,'dim',false);}

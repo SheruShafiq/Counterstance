@@ -909,7 +909,7 @@ const CoopUI = {
     el.innerHTML = `
       <div class="box" role="dialog" aria-labelledby="co-h">
         <h2 id="co-h">Co-op <b>· two machines</b></h2>
-        <p>Type the same room name on both machines and press Connect on each. Whoever connects first hosts: the host's world is the one you both play in.</p>
+        <p>This machine's room name is below: share it with your partner (or press Invite to send them a link), and both press Connect. Whoever connects first hosts: the host's world is the one you both play in.</p>
         <div class="row"><label class="lab" for="co-room">Room</label><input id="co-room" class="field" maxlength="16" spellcheck="false" autocomplete="off" autocapitalize="characters" autocorrect="off" enterkeyhint="go"></div>
         <div class="row"><label class="lab" for="co-name">You</label><input id="co-name" class="field name" maxlength="14" spellcheck="false" autocomplete="off" autocorrect="off" enterkeyhint="done" placeholder="Your name (optional)"></div>
         <div class="row"><button id="co-connect-room" type="button">Connect</button><button id="co-invite" type="button" class="alt">Invite</button><button id="co-leave" type="button" class="alt" hidden>Disconnect</button>
@@ -935,7 +935,10 @@ const CoopUI = {
     const run = async (fn) => { try { await fn(); } catch (err) { Net.status = err.message || String(err); } this.refresh(); };
     const copy = async (ta) => { ta.select(); try { await navigator.clipboard.writeText(ta.value); Net.status = 'Copied.'; } catch (e) { try { document.execCommand('copy'); Net.status = 'Copied.'; } catch (e2) { Net.status = 'Select the code and copy it by hand.'; } } this.refresh(); };
     let saved = null; try { saved = localStorage.getItem('coop_room'); } catch (e) { /* no storage */ }
-    $('co-room').value = saved || 'LOVETOWN'; // the same on every new device: both press Connect and you're together (a random suggestion put two phones in two rooms)
+    // a device that has a room name keeps it (the user and their wife meet where they always do); one with none gets its own, saved at once,
+    // to share: two words and a number ("LOVETOWN" on every new device put every stranger in one room; CS-055, HQ 2026-10-29)
+    const fresh = () => { const W = ['AMBER', 'DOCK', 'HEART', 'DOME', 'PODS', 'RAIN', 'LAMP', 'EMBER', 'CRANE', 'ORBIT', 'NEON', 'RING', 'GATE', 'WIRE', 'RUST', 'TIDE'], r = new Uint32Array(3); crypto.getRandomValues(r); const a = W[r[0] % W.length], b = W[(r[1] % (W.length - 1) + 1 + W.indexOf(a)) % W.length], v = `${a}-${b}-${10 + r[2] % 90}`; try { localStorage.setItem('coop_room', v); } catch (e) { /* no storage: this session's only */ } return v; };
+    $('co-room').value = saved || fresh();
     $('co-name').value = this.myName();
     $('co-name').addEventListener('input', () => { try { localStorage.setItem('coop_name', $('co-name').value.trim()); } catch (e) { /* fine */ } if (Net.connected) Net.send('ev', { t: 'hi', v: NET_PROTO, name: this.myName() }); });
     const room = () => { const v = $('co-room').value.trim().toUpperCase(); try { localStorage.setItem('coop_room', v); } catch (e) { /* fine */ } return v; };
