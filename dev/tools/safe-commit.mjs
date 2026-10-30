@@ -155,6 +155,16 @@ const base0 = git(['rev-parse', 'HEAD']), blobAt = (c, f) => { try { return exec
 // heart, 2026-10-29): merged by key, theirs with your removals, your changed values and your new keys; a key both sides changed differently
 // still stops it.
 const LIST = /^(.*?\[)((?:\s*'[^']*'\s*,){3,}\s*'[^']*'\s*)(\].*)$/, MARK = '@@safe-commit list@@';
+// A ledger's row (BOARD's | CS-030 |, FEEDBACK's | FB-1175 |) both sides wrote into at one place, each adding its own words (HQ, 2026-10-30:
+// the hook lane's and the impact lane's records were refused because 6cf727db had added to the end of the same card's row): both kept,
+// theirs first; a row where either side changed or took out words of the base stays a clash.
+const ROW = /^\| ([A-Z]+-\d+(?:, [A-Z]+-\d+)*) \|/;
+function insertedBoth(was, mine, now) {
+  const n = Math.min(was.length, mine.length, now.length); let p = 0; while (p < n && was[p] === mine[p] && was[p] === now[p]) p++;
+  let q = 0; while (q < n - p && was[was.length - 1 - q] === mine[mine.length - 1 - q] && was[was.length - 1 - q] === now[now.length - 1 - q]) q++;
+  if (p + q !== was.length) return null; const a = mine.slice(p, mine.length - q), b = now.slice(p, now.length - q);
+  return was.slice(0, p) + (a === b ? b : b + a) + was.slice(was.length - q);
+}
 const splitTop = (t) => { const out = []; let d = 0, q = null, cur = ''; for (let i = 0; i < t.length; i++) { const c = t[i]; if (q) { cur += c; if (c === '\\') { cur += t[++i] || ''; continue; } if (c === q) q = null; continue; } if (c === "'" || c === '"' || c === '`') { q = c; cur += c; continue; } if ('([{'.includes(c)) d++; else if (')]}'.includes(c)) d--; if (c === ',' && d === 0) { out.push(cur); cur = ''; continue; } cur += c; } return q || d ? null : (out.push(cur), out); };
 const ENTRY = /^\s*([A-Za-z_$][\w$]*)\s*:\s*([\s\S]+?)\s*$/;
 function entries(l) { // '    a: 1, b: f(1, 2),' -> { key: 'a', indent, list: [[k, v]...], tail: ',' } for four or more entries, else null
@@ -189,7 +199,7 @@ function bothAdded(o, b, t) {
 function merge3(o, b, t) {
   const git3 = (x, y, z) => spawnSync('git', ['merge-file', '-p', x, y, z], { cwd: ROOT, maxBuffer: 64 << 20 }), r = git3(o, b, t); if (r.status === 0) return r;
   { const both = bothAdded(o, b, t); if (both) return both; }
-  const v = [o, b, t].map((p) => fs.readFileSync(p, 'utf8').split('\n')), keyOf = (l) => { const m = LIST.exec(l); if (m) return 'L' + m[1]; const e = entries(l); return e ? 'E' + e.key : null; };
+  const v = [o, b, t].map((p) => fs.readFileSync(p, 'utf8').split('\n')), keyOf = (l) => { const m = LIST.exec(l); if (m) return 'L' + m[1]; const e = entries(l); if (e) return 'E' + e.key; const w = ROW.exec(l); return w ? 'R' + w[1] : null; };
   const seen = new Map(); v.forEach((ls, i) => ls.forEach((l) => { const k = keyOf(l); if (!k) return; const e = seen.get(k) || [[], [], []]; e[i].push(l); seen.set(k, e); }));
   const lines = new Map([...seen].filter(([, e]) => e.every((x) => x.length === 1)).map(([k, e]) => [k, e.map((x) => x[0])])); if (!lines.size) return r;
   const d = fs.mkdtempSync(path.join(tmp, 'list-')), ps = ['o', 'b', 't'].map((k) => path.join(d, k));
@@ -199,6 +209,7 @@ function merge3(o, b, t) {
   const out = r2.stdout.toString().split('\n').map((l) => { if (!l.startsWith(MARK)) return l; const rest = l.slice(MARK.length), j = rest.indexOf(MARK), k = j < 0 ? rest : rest.slice(0, j), tail = j < 0 ? '' : rest.slice(j + MARK.length), [mine, was, now] = lines.get(k);
     if (mine === was) return now; if (now === was) return mine; // (one side's line as it wrote it, byte for byte; only a line both changed is rebuilt)
     if (k[0] === 'E') { const x = mergeEntries(entries(mine), entries(was), entries(now)); if (x === null) bad = true; return x; }
+    if (k[0] === 'R') { const x = insertedBoth(was, mine, now); if (x === null) bad = true; return x; }
     const [mm, ww, nn] = [mine, was, now].map((q) => LIST.exec(q)), [lm, lw, ln] = [mm, ww, nn].map((q) => q[2].split(',').map((n) => n.trim()));
     const drop = lw.filter((n) => !lm.includes(n)), m = ln.filter((n) => !drop.includes(n));
     for (const n of lm.filter((x) => !lw.includes(x) && !m.includes(x))) { let at = 0; for (let q = lm.indexOf(n) - 1; q >= 0; q--) { const w = m.indexOf(lm[q]); if (w >= 0) { at = w + 1; break; } } m.splice(at, 0, n); }
