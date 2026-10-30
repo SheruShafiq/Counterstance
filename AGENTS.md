@@ -156,7 +156,8 @@ can judge is feel and taste: that is the user's, through options they pick from.
 
 - **Always:** the commit message is the record: the subject says what was built, the body has **Asked:** (the user's words),
   **Checked:**, **Not checked:** (a few lines). And the card moved on `BOARD.md`.
-- **When it applies:** `docs/FEEDBACK.md` (new feedback), `docs/GDD.md` (the design changed), `docs/QUESTIONS.md` (a decision
+- **When it applies:** `docs/FEEDBACK.md` (new feedback; a new row takes the next number after the highest in HEAD, looked up just before
+  you land: sessions writing at once doubled numbers, the CS-055 audit and again 2026-10-30), `docs/GDD.md` (the design changed), `docs/QUESTIONS.md` (a decision
   for the user, numbered, plain), `docs/RESEARCH.md` (a reference researched, with links), `docs/TO_TEST.md` (something to play).
 - **Never by hand:** code maps, line counts, board summaries, session logs: `node dev/tools/atlas.mjs`, `node dev/tools/digest.mjs`
   and git hold them. **`docs/archive/` is history**, never instructions.
