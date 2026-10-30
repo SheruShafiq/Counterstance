@@ -249,3 +249,25 @@ __run(1.5)                        # step 1.5 s of game time at 60 steps/s
 ## Runtime motion evidence (CS-234/238, 2026-10-15)
 
 `node dev/tools/motion-capture.mjs dev/scenarios/motion-review.js --arg mode=B --out dev/shots/motion_review_B` runs an ordinary-play scenario through the same harness and browser door, saving exact authored/gameplay/visual pose data and a readable frame index. Use `--arg mode=A` for the baseline. It accepts any existing scenario; bounds default to 1,800 frames and four actors and are reported explicitly. The sample also draws both heroes from two sides, with frame numbers linking sheets to JSON. See `docs/EMBODIED_COMBAT.md`, “Motion evidence”, for fields, limits and next work. This complements the clip tools; it is neither a second viewer nor a frame-rate benchmark.
+
+## The cheapest evidence (moved from AGENTS §5, 2026-10-30)
+
+The game's look hides flaws ("makes the animations look WAY better than they are"), from you too. Look with these first; the beauty frame
+is the last check, not the first.
+
+| You changed | Look with | Cost |
+|---|---|---|
+| a pose or a clip | `node dev/tools/pose-read.mjs <clip>` (words, frames, the craft checks), then `node dev/tools/pose-sheet.mjs <clip>` (the x-ray) | 0.05 s; ~1 s |
+| did any pose move (an approved one above all) | `node dev/tools/pose-golden.mjs` (`--against HEAD`: how far); a change on purpose rewrites it: `... write` | 0.3 s |
+| every clip's reach | `node dev/tools/clip-lint.mjs` | 0.1 s |
+| a body or an outfit | `node dev/tools/run.mjs dev/scenarios/model-sheet.js --arg hero=vee` | ~10 s |
+| an effect | `node dev/tools/run.mjs dev/scenarios/fx-booth.js --arg fx=heavy` | ~5 s |
+| the look of a frame | `node dev/tools/frame-metrics.mjs dev/shots/<file>.png` | instant |
+| a sound | `node dev/lab/report.mjs sound "Sound.parry({})"` (LUFS, the start at 1 ms, a spectrogram); `... mask "hit"` (heard in a fight? on a phone? `mask`, `bed`, `sheet` and `levels` need rewiring since CS-228 went: testing.md) | ~2 s |
+| a gait, a stance, a jump (procedural moves) | `node dev/tools/run.mjs dev/scenarios/moves.js --arg hero=clyde --arg xray=1` (sticks of live play from the side, the front and above, the feet's trails; frames of each move) | ~30 s |
+| the camera | `node dev/tools/run.mjs dev/scenarios/cam-trace.js --swiftshader` | ~10 s |
+| the phone | `node dev/tools/run.mjs dev/scenarios/phone.js --size 852x393 --screenshot phone` | ~5 s |
+| play it in a browser | `#arcade/20/clyde`, the pane's switches: testing.md, "Which browser" | |
+| a refactor (nothing should change) | `node dev/tools/run.mjs dev/scenarios/fingerprint.js`, before and after: same hashes | ~10 s |
+| anything | your landing's `--check` runs the whole check once (10 to 15 min); by hand, `node dev/check.mjs --only <names>` | seconds |
+| one experiment of your own | write a scenario (harness code that returns a result), `node dev/tools/run.mjs <file>` | |

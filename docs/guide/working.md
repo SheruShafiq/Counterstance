@@ -157,3 +157,62 @@ where we are, what they can try, what you need from them.
   that loses a DONE or REJECTED row, or of `docs/TO_TEST.md` that loses three sections at once (2026-10-26: three docs on disk went back a
   day in one write). Build the copy from `git show origin/main:<path>` plus your lines; a cleanup on purpose passes `--allow-drop <path>`.
 - **Worktrees and machines:** don't leave uncommitted work behind, and don't park it on a branch: commit it to `main` behind a flag, or discard it and say so. (2026-10-05: `pose-polish` and `heroes-models-pass`, both "saved before a machine reset" on 10-04, sat unmerged; the user found Clyde's new hair missing from the game.)
+
+## Moved from AGENTS.md (the docs diet, 2026-10-30)
+
+AGENTS.md keeps every rule and every quote of the user's; the detail and history it carried are here, word for word where it mattered.
+
+**Who loads what:** Claude Code loads AGENTS.md through CLAUDE.md; any other agent reads AGENTS.md directly.
+
+**CS-234, updated 2026-10-15:** the user explicitly requested "merge it with main" for the machine move, then continue building. The
+former branch-only exception is retired. Codex's embodied-combat work is on `main`, built in since 2026-10-17 (Q167, its options gone).
+
+**Preserving a machine (AGENTS §1.6), as it stood:**
+
+   6. **Every machine, once, and the work MacBook before it goes back: `node dev/tools/preserve.mjs --dry`, then for real.** What this
+   machine holds that the repo doesn't (references and notes left on disk, every image and link the user pasted into its chats) is
+   committed, deduplicated by content; a shared doc it lists as modified is merged by hand (§4.7). The digest says when there is
+   something. From 2026-10-15 on, what is pasted in a chat is kept at the end of that very turn (`.claude/hooks/capture-paste.mjs`);
+   preserve.mjs is for what a machine holds from before. (2026-10-15: "there's probably also work like this references, research docs that they didn't commit ... preserve all our
+   hardwork".)
+
+**The rules' history and enforcement (AGENTS §3):**
+- Rule 2: a kill's or a landing's hold is longer than a parry's 55 ms: FB-1014, 2026-10-19.
+- Rule 5: the touch "Camera follows you" assist: Q140, closed undecided (docs/archive/QUESTIONS_to_2026-10-13.md).
+- Rule 10: the target, 120 fps on an iPhone 15 Pro: the user saw 120 in Safari on 2026-10-05 (Q141).
+- Rule 13: enforced by `.claude/settings.json` (Opus the model, Haiku the subagent default) and the hook
+  `.claude/hooks/subagent-model.mjs`, which blocks forks and any other model. Workflow agents never commit, push or branch: the lead
+  reviews and commits.
+- Rule 15: two branches once sat unmerged a day, and a day's work was built on old hair (2026-10-05). Work in progress goes to `main`
+  behind its flag (a setting or a variant; no `DEV_HOST` gates since 2026-10-29, the user plays production). Since 2026-10-15
+  `.claude/hooks/git-door.mjs` stops a session's shell from pushing, committing, staging, restoring, branching or making a worktree in
+  the shared checkout.
+
+**How to make a change (AGENTS §4), the detail:**
+- Build the system, not the piece: every surface climbable, every hit an impact the world answers.
+- Randomness: `docs/guide/architecture.md`, "Randomness". The safe edit is the team's habit: a small Python script with
+  `assert s.count(old) == 1`; never PowerShell `Set-Content` or `Get-Content -Raw`.
+- `node dev/check.mjs` takes about 30 s and must pass before a push (a landing's `--check` runs it).
+- TO TEST is only for feel, look and sound, and a pass closes what it finished there, in QUESTIONS and on the board the same day
+  (2026-10-13: "random things open in tickets").
+- Everything in git: every reference the user sends or a session gathers (video, audio, images, papers, talks, transcripts), media
+  under `dev/refs/` (Git LFS, `.gitattributes`; never served).
+
+**The one door (AGENTS §4.7), as it stood:**
+
+7. **Build, commit, push, through one door: `node dev/tools/safe-commit.mjs --msg <file> [--check] --push <paths>`.** Sessions share
+   one checkout and one index, so it builds the commit in a private index (HEAD plus only the paths named), runs the check and the build
+   on that tree, refuses if another session committed one of your paths meanwhile, and pushes. It runs `resync.mjs` itself, keeping the paths
+   you name; never run a bare resync before it (it restores committed files missing on disk, so it undoes an uncommitted deletion). **Never `commit-tree` plus a direct push, never a push from a scratch or app worktree, never
+   `git add -A` or `js/`** (2026-10-15: pushes past the checkout left local `main` behind origin three times in a morning, every later
+   commit was refused, and a day's phone fix sat on disk while eight sessions worked around it; since that day the hook
+   `.claude/hooks/git-door.mjs` refuses those commands from a session's shell). **Commit the same pass:** work left on
+   disk overnight is what every other session has to work around. A shared doc another session has uncommitted lines in: `<path>=<file>`,
+   HEAD's version plus only your lines. The user's files are yours too ("my work is your work") unless they look unfinished or private;
+   keep what isn't the game in `.vercelignore`. **A push to `main` is a deploy**: unfinished work goes behind a flag (rule 15).
+
+**Documentation (AGENTS §6):** the commit body's Asked / Checked / Not checked is a few lines; the maps and summaries come from
+`node dev/tools/atlas.mjs`, `node dev/tools/digest.mjs` and git.
+
+**Where things are (AGENTS §7), the longer descriptions:** music: scores in code, sampled and synthesized; models from sheets: the
+method behind the approved heads, the judging loop at 0.7 m.
