@@ -2682,6 +2682,9 @@ check('drones and Noor (Chapter 3)', () => {
   const bad = [], out = []; errs0(); const P = fresh(), hooks0 = { ...(Boss.hooks.drone || {}) }, nh0 = { ...(Boss.hooks.noor || {}) };
   try {
     P.setHero('vee', true); place(-95, 7, 0); __run(0.2); PG.invulnerable = true; let clips = 0, last = null; Boss.on('drone', 'clip', (e, i) => { clips++; last = i.hero; }); Boss.on('noor', 'clip', () => clips++);
+    // its own random stream and no dive timers left from a check before it: the swarm's turns read both, and a full check's order flaked it
+    // (2026-10-29: "no drone dived in 6 s" in the story lane's land13, passing alone)
+    if (window.__reseed) __reseed(31); Drones.next.clear(); Drones.at.clear();
     const sw = Drones.swarm(4, P.x, P.z + 6); let most = 0, dived = 0; for (let i = 0; i < 360; i++) { __run(1 / 60); const n = sw.filter((e) => e.alive && e.state === 'attack').length; most = Math.max(most, n); dived += n ? 1 : 0; }
     if (!dived) bad.push('no drone dived in 6 s'); if (most > 1) bad.push(`${most} dived at once`); out.push(`four drones, 6 s: dives in turns (most at once ${most})`);
     // one dive parried as it arrives, the next let through
