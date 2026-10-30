@@ -43,6 +43,10 @@ for (const sig of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(sig, () => { if (c
 // (core.quotepath=off: names as they are; quoted, a non-ASCII path like "God of War\uFF1A ..." read as NOT YOURS and the push was skipped, 552ea45)
 const git = (args, env = {}) => execFileSync('git', ['-c', 'core.quotepath=off', ...args], { cwd: ROOT, env: { ...process.env, ...env }, maxBuffer: 64 << 20 }).toString().trim(); // (64 MB: the ledger passes Node's 1 MB default within weeks)
 const G = (args) => git(args, { GIT_INDEX_FILE: idx });
+// A named path missing on disk is a deletion, whatever the disk holds by the time the commit is built (HQ, 2026-10-30: the music lane's
+// 19 WAVs, named as deletions, were back on disk from another landing's resync when its tree was built, and went in unchanged): it is
+// taken out of the private index every round, and a copy of HEAD's version put back on disk meanwhile is removed once the deletion lands.
+const gone = files.filter((f) => !blobs.some((b) => b[0] === f) && !fs.existsSync(path.join(ROOT, f)) && (() => { try { git(['cat-file', '-e', `HEAD:${f}`]); return true; } catch (e) { return false; } })());
 const mine = (f) => files.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/')); // (a named folder names what is under it: 2026-10-15, `... dev/refs/eye` committed the folder, called its files NOT YOURS and skipped the push)
 const named = (f) => mine(f) || f === 'dist/counterstance.html' || f === 'js/news.js';
 const resync = () => { const r = spawnSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'resync.mjs'), '--keep', ...files], { cwd: ROOT, stdio: 'inherit' }); if (r.status !== 0) { console.error('resync stopped (above): nothing committed'); process.exit(1); } };
@@ -206,6 +210,7 @@ for (let round = 0; round < 5; round++) {
   G(['read-tree', 'HEAD']); const plain = files.filter((f) => !blobs.some((b) => b[0] === f));
   if (plain.length && !frozen) G(['add', '--all', '--', ...plain]);
   else if (plain.length) { for (const f of G(['ls-files', '--', ...plain]).split('\n').filter(Boolean)) if (!frozen.has(f)) G(['update-index', '--force-remove', '--', f]); for (const [f, e] of frozen) G(['update-index', '--add', '--cacheinfo', `${e.mode},${e.sha},${f}`]); }
+  for (const f of gone) G(['rm', '-r', '--cached', '--quiet', '--ignore-unmatch', '--', f]); // (a named deletion stays one: above)
   // A <path>=<file> copy must be newer than the last commit that touched <path> (2026-10-18): two copies built from an older HEAD carried
   // older checks.js and TO_TEST.md over 5e02c79 (187e887, put back in 6811e9e). The copy's mtime against the path's last commit time.
   for (const [f, src] of blobs) {
@@ -296,6 +301,7 @@ for (let round = 0; round < 5; round++) {
     const r = merge3(p, b, n);
     if (r.status !== 0) { console.log(`${f}: your lines are on main, but they collide with the file on disk: add them there by hand`); continue; }
     if (!r.stdout.equals(fs.readFileSync(p))) { fs.writeFileSync(p, r.stdout); console.log(`${f}: your lines written into the file on disk too`); } }
+  for (const f of gone) { const p = path.join(ROOT, f); try { if (fs.statSync(p).isFile() && git(['hash-object', '--', f]) === git(['rev-parse', `${head}:${f}`])) { fs.rmSync(p); console.log(`${f}: deleted on main, and the copy a resync had put back on disk removed`); } } catch (e) { /* not on disk, or not HEAD's copy: left alone */ } }
   fs.rmSync(tmp, { recursive: true, force: true });
   process.exit(0);
 }
