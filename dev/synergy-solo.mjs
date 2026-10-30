@@ -12,6 +12,10 @@ try {
   let t = 0; while (t < 150 && !(await ev(() => Net.connected && !!Net.local && Partner.here && !!Partner.hero))) { await sleep(1000); t++; }
   out.linkedIn = t; if (t >= 150) throw new Error('the partner never came');
   const play = () => ev(() => { if (Game.state === 'paused') Game.resume(); Bot.frame.contentWindow.eval("if (Game.state === 'paused') Game.resume()"); }); await play(); // (a headless page and its hidden frame lose focus and pause: both resumed)
+  // the catch window widened for this script only (2026-10-30: three of it at once in the parallel runner left the stand-in's hidden frame
+  // throttled past the 1.2 s window, partnerCatches false in all three; alone it caught in time): what it checks is that the stand-in goes
+  // for a handed enemy and catches it, not how fast a starved frame reacts
+  await ev(() => { Synergy.HAND_T = 8; });
   await ev(() => { Synergy.force = true; window.__catch = 0; const o = Synergy.onNet.bind(Synergy); Synergy.onNet = (m) => { if (m.k === 'catch') __catch++; return o(m); }; });
   // an enemy 2.5 m from the partner, sent its way: its brain goes for it and catches it
   await ev(() => { const P = Partner, e = window.__e = Enemies.spawn('ronin', P.x + 2.5, P.z, { spawn: 'none' }); e.hp = e.maxHp = 1e4; e.cooldown = 1e9; });
