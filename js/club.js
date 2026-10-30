@@ -27,7 +27,7 @@ const Club = {
       const mat = Lit.track(new THREE.MeshBasicMaterial({ color: '#07060a' }), 'color'), inst = new THREE.InstancedMesh(body, mat, F), heads = new THREE.InstancedMesh(head, mat, F); for (const m of [inst, heads]) { m.frustumCulled = false; R.scene.add(m); S.mesh.push(m); } // (two draws: the bodies, the heads)
       S.far = { inst, heads, F, at: Array.from({ length: F }, (_, i) => { const up = i < F * 0.3, side = i % 2 ? 1 : -1, x = up ? side * (14 + r() * 8) : (r() - 0.5) * 22, z = up ? -20 + r() * 38 : (r() < 0.5 ? -16 - r() * 4 : 12 + r() * 6); return [x, up ? 4.8 : 0, z, r(), 0.9 + r() * 0.25]; }), m: new THREE.Matrix4() }; }
   },
-  leave() { this.night(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
+  leave() { this.night(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT'); const S = this.scene; if (!S) return; if (this.motorOff && Net.connected) Net.send('ev', { t: 'pro', k: 'club', off: 0 }); this.partnerOff = false; this.scene = null; for (const w of S.near) w.dispose(); Lit.forget(...S.mesh); for (const m of S.mesh) { R.scene.remove(m); if (m.geometry) m.geometry.dispose(); } this.motorOff = false; Dialogue.drop('motor'); },
   // a dancer's body, motor off: the bounce on the beat, the hips' sway on the bar, arms up or out by their style
   dance(e, out) {
     if (e.blue && e.stillT !== undefined && !(this.scene && this.scene.sw && this.scene.sw.w === e)) { const s0 = this.songAt(e.stillT), q = Math.sin(s0.beat * TAU) * 0.6; out.hy = -0.03; out.roll = 0.05 * q; out.lean = 0.03; out.hdP = -0.06; out.hdY = 0; out.fRz = 0.04 * q; out.fLz = -0.04 * q; out.fRx = 0.13; out.fLx = -0.13; out.rR = out.rL = e.build.sw + 0.06; out.aR = 1.35 + 0.2 * q; out.aL = -1.35 + 0.2 * q; out.yR = out.yL = -0.42 + 0.25 * Math.abs(q); return; } // (taken: stopped dead mid-move, then standing, arms down, staring at you: one still body in a moving crowd)
@@ -329,7 +329,7 @@ const Club = {
     if (!Net.connected && !(S.sp && S.sp.mate)) { S.sp = S.sp || { t: 0, ph: 'up', mate: null }; const st = Campaign.stage === 4; S.sp.mate = new Kid(this.otherHero(), 'adult', { x: st ? Player.x + 1.2 : 8.6, y: 0, z: st ? Player.z + 1.5 : -25.6, yaw: 0, world: true }); } // (a restore at the police or the wall: the other back where the reunion left them, the playthrough's #4)
     const m = S.sp && S.sp.mate; if (m) this.mateB6(m, B, dt);
     if (Campaign.stage === 4 && !B.out) this.breakout(S, B);
-    if (S.exit) { const X = S.exit, open = this.wallOpen(); X.k = Math.min(1, X.k + (open ? dt * 2.5 : 0)); X.m.opacity = 0.22 + 0.2 * X.k; X.m.color.set(open ? '#7fc6e6' : '#2d5f78'); X.q.visible = true; if (open && !X.burst) { X.burst = true; for (let i = 0; i < 26; i++) FX.dust(crand(-4, 4), crand(0.5, 3.5), -34, 1, { speed: 3, up: 1, color: '#9fd4ee' }); } } // (the light pouring through the gap, the glass's dust in it)
+    if (S.exit) { const X = S.exit, open = this.wallOpen(); X.k = Math.min(1, X.k + (open ? dt * 2.5 : 0)); const br = 0.5 + 0.5 * Math.sin(Time.real * 2.2); X.m.opacity = 0.3 + 0.12 * br + 0.2 * X.k; if (X.f) X.f.opacity = (0.32 + 0.16 * br) * (1 + 0.5 * X.k); X.m.color.set(open ? '#7fc6e6' : '#2d5f78'); X.q.visible = true; if (open && !X.burst) { X.burst = true; for (let i = 0; i < 26; i++) FX.dust(crand(-4, 4), crand(0.5, 3.5), -34, 1, { speed: 3, up: 1, color: '#9fd4ee' }); } } // (the light pouring through the gap, the glass's dust in it)
     if (B.out && !B.through && this.wallOpen()) { B.through = true; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Now! Run!' }], {}, true); } // (written)
   },
   police(S) {
@@ -369,6 +369,11 @@ const Club = {
   exitLight(S) {
     if (S.exit) return; const g = new THREE.PlaneGeometry(15, 5.6), m = new THREE.MeshBasicMaterial({ color: '#2d5f78', transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false });
     const q = new THREE.Mesh(g, m); q.position.set(0, 2.6, -33.7); q.renderOrder = 2; R.scene.add(q); S.mesh.push(q); S.exit = { q, m, k: 0 };
+    // and its cold light run out across the dance floor toward you, under your feet whichever way you face when the last fight ends (HQ,
+    // 2026-10-30, FB-1172: the user "can't tell where to go in the club to get out of it"; from the floor the door was a small far rectangle)
+    { const c = document.createElement('canvas'); c.width = 8; c.height = 128; const x = c.getContext('2d'), gr = x.createLinearGradient(0, 0, 0, 128); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.5, 'rgba(255,255,255,0.5)'); gr.addColorStop(1, 'rgba(255,255,255,0.04)'); x.fillStyle = gr; x.fillRect(0, 0, 8, 128);
+      const t = new THREE.CanvasTexture(c), fm = new THREE.MeshBasicMaterial({ color: '#6cc4ee', map: t, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }), f = new THREE.Mesh(new THREE.PlaneGeometry(7, 36), fm);
+      f.rotation.x = -Math.PI / 2; f.position.set(0, World.groundAt(0, -15.5, 3) + 0.04, -15.5); f.renderOrder = 2; R.scene.add(f); S.mesh.push(f); S.exit.f = fm; }
   },
   wallOpen() { for (const x of [-6, -3, 0, 3, 6]) if (!World.solidAt(x, 1.5, -34)) return true; return false; },
   victim() { return Player.hero === 'vee' ? Player : Net.connected && Partner.here && Partner.hero === 'vee' ? Partner : Net.connected && Partner.here ? Partner : null; },

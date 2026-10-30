@@ -42,8 +42,11 @@ try {
   assert(yin.every((x) => x[0] === 'yard' && x[1] === 'yard') && first[0] - pv[1] === 1 && second[0] - pv[0] === 1 && ['end', 'free'].includes(second[1]) && ['end', 'free'].includes(second[2]), `the Playground together (${JSON.stringify(yin)}): the host's throw, the guest's watchdog parries it on her machine (${first[0] - pv[1]}); her throw back, his on his (${second[0] - pv[0]}); the scene done on both (${second[1]}, ${second[2]})`);
   // 09:30, the garage: back home together; Old Tobias in; the host serves him (the talk on both), the guest's hold does the job (his log on
   // both), the talk after, and he goes
-  await H.page.evaluate(() => { const f = Day2.scene.f; f.done = true; const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
-  await H.page.evaluate(() => Campaign.use()); await step(10, 0.25);
+  await H.page.evaluate(() => { const f = Day2.scene.f; f.done = true; const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { Day2.scene.f.done = true; const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
+  // (the guest presses this one: the host once took the guest's press the old campaign's way, to the Lower Ring, and saved it: 2026-10-30)
+  await G.page.evaluate(() => Campaign.use()); await step(10, 0.25);
+  const gin = [await H.page.evaluate(() => [Campaign.place, Day2.beat()]), await G.page.evaluate(() => [Campaign.place, Day2.beat()])];
+  assert(gin.every((x) => x[0] === 'home' && x[1] === 'garage'), `the guest's press at the Playground's exit takes both home to the garage (${JSON.stringify(gin)})`);
   for (const h of [H, G]) await h.page.evaluate((dx) => { Player.x = 5.2 + dx; Player.z = 6; Player.y = 0; }, h === H ? 0 : 1);
   for (let g = 0; g < 40 && !(await H.page.evaluate(() => Day2.scene && Day2.scene.f.cur && Day2.scene.f.cur.ph === 'wait')); g++) await step(2, 0.25);
   await H.page.evaluate(() => hold('KeyF', true)); await step(2, 0.25); await H.page.evaluate(() => hold('KeyF', false)); await step(2, 0.25);
@@ -64,8 +67,9 @@ try {
   // 12:17, the walk home: out for parts together; the square's fight on both; the host comes to the man (his eyes, the talk on both), the
   // guest's hold does Clyde's lead (the session log on both), "It's 12:23.", the look on both; the guest goes over the roof first: it gives
   // way under her and the slide is given (the host's grant, both machines)
-  await H.page.evaluate(() => { Day2.scene.f.out = true; const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
-  await H.page.evaluate(() => Campaign.use()); await step(10, 0.25);
+  await H.page.evaluate(() => { Day2.scene.f.out = true; const e = Campaign.def.exit; Player.x = e[0]; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await G.page.evaluate(() => { Day2.scene.f.out = true; const e = Campaign.def.exit; Player.x = e[0] + 1; Player.z = e[1]; Player.y = World.groundAt(e[0], e[1]); }); await step(2, 0.25);
+  // (the guest's press again: from home the old way went nowhere, the guest stuck at the priest's door)
+  await G.page.evaluate(() => Campaign.use()); await step(10, 0.25);
   const win = [await H.page.evaluate(() => [Campaign.place, Day2.beat()]), await G.page.evaluate(() => [Campaign.place, Day2.beat()])];
   for (const h of [H, G]) await h.page.evaluate((dx) => { Player.x = 1.2 + dx; Player.z = 79; Player.y = 0; }, h === H ? 0 : 1);
   for (let g = 0; g < 60 && (await H.page.evaluate(() => Day2.scene.f.ph)) !== 'down'; g++) await step(2, 0.25);

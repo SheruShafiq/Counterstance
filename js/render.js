@@ -21,6 +21,9 @@ const Lit = {
   k: 1, u: { value: 1 }, items: [],
   shader(m) { m.uniforms.uLit = this.u; return m; },
   track(o, prop) { const v = o[prop]; this.items.push({ o, prop, base: typeof v === 'number' ? v : v.clone() }); return o; },
+  // a scene going away lets go of what it tracked: its objects and their materials (a third-party review, 2026-10-30: each Day 2 load left
+  // its disposed materials here, 30 to 165 items over 21 loads, every parry's lights-out walking them all)
+  forget(...roots) { const gone = new Set(); for (const r of roots) if (r) r.traverse((o) => { gone.add(o); if (o.material) for (const m of [].concat(o.material)) gone.add(m); }); if (gone.size) this.items = this.items.filter((it) => !gone.has(it.o)); },
   apply(k) {
     if (k === this.k) return;
     this.k = k; this.u.value = k;
@@ -156,6 +159,10 @@ function makeCityMat(color, windows = 1, glow = '#ff8a40') {
 
 // ─── Post: impact frames, speed lines, shockwave, split, grade ───────────────
 const _lineC = new THREE.Color();
+// the Cut-in's temporaries, and three's ACES matrices (its glsl, rows here) inverted once
+const _cutCC = new THREE.Color(), _cutC = new THREE.Color(), _cutSz = new THREE.Vector2();
+const ACES_IN_INV = new THREE.Matrix3().set(0.59719, 0.35458, 0.04823, 0.07600, 0.90834, 0.01566, 0.02840, 0.13383, 0.83777).invert();
+const ACES_OUT_INV = new THREE.Matrix3().set(1.60475, -0.53108, -0.07367, -0.10208, 1.10813, -0.00605, -0.00327, -0.07276, 1.07602).invert();
 const PostShader = {
   uniforms: {
     tDiffuse: { value: null }, uTime: { value: 0 }, uAspect: { value: 1.7 },
@@ -171,6 +178,8 @@ const PostShader = {
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
     uSpeckle: { value: 1 },
     uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
+    tGeo: { value: null }, tGeoDepth: { value: null }, uCut: { value: 0 }, uCutBlack: { value: 0 }, uPol: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 1200 }, uCutZ: { value: 5 },
+    uTone0: { value: new V3() }, uTone1: { value: new V3(1, 1, 1) },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
@@ -179,6 +188,7 @@ const PostShader = {
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uSpeckle;
     uniform float uLine, uLineY; uniform vec3 uLineCol;
+    uniform sampler2D tGeo, tGeoDepth; uniform float uCut, uCutBlack, uPol, uNear, uFar, uCutZ; uniform vec3 uTone0, uTone1;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     // a line of light across the whole frame (the Kagura strike, 2026-09-28): a hot core a couple of pixels thick and a soft glow
@@ -223,6 +233,39 @@ const PostShader = {
         }
       }
       return s;
+    }
+    // ── the Cut-in (FB-1175; RESEARCH "Zenless Zone Zero's impact frames"): the scene redrawn in two tones from its own depth and normals ──
+    float linZ(vec2 uv){ float d = texture2D(tGeoDepth, uv).x * 2.0 - 1.0; return 2.0 * uNear * uFar / (uFar + uNear - d * (uFar - uNear)); }
+    // contours where the depth breaks, the surface folds or a figure meets the sky; hatching where it turns from the light, its lines running
+    // toward the contact (everything converges on it), crossed where it's darkest; both thin out with distance, as the far city goes to paper
+    float cutInk(vec2 uv){
+      const vec2 OFF[8] = vec2[8](vec2(1.0, 0.0), vec2(-1.0, 0.0), vec2(0.0, 1.0), vec2(0.0, -1.0), vec2(0.7, 0.7), vec2(0.7, -0.7), vec2(-0.7, 0.7), vec2(-0.7, -0.7));
+      vec4 c = texture2D(tGeo, uv); float zc = linZ(uv), e = 0.0; vec3 nc = c.rgb * 2.0 - 1.0; vec2 px = 1.6 / uRes * max(1.0, uRes.y / 900.0);
+      for (int i = 0; i < 8; i++) { vec2 q = uv + OFF[i] * px; vec4 n = texture2D(tGeo, q); float z = linZ(q);
+        e = max(e, abs(c.a - n.a)); if (c.a > 0.5 && n.a > 0.5) { e = max(e, smoothstep(0.03, 0.09, abs(z - zc) / min(z, zc))); e = max(e, smoothstep(0.3, 0.6, 1.0 - dot(nc, n.rgb * 2.0 - 1.0))); } }
+      float far = 1.0 - smoothstep(22.0, 60.0, min(zc, 999.0)); e *= far; if (c.a < 0.5) return e;
+      float s = dot(normalize(nc), normalize(vec3(-0.45, 0.6, 0.65))); vec2 d = (uv - uImpactC) * vec2(uAspect, 1.0);
+      float l1 = 1.0 - smoothstep(0.12, 0.26, abs(fract(atan(d.y, d.x) * 110.0) - 0.5)), l2 = 1.0 - smoothstep(0.12, 0.26, abs(fract((uv.x * uRes.x - uv.y * uRes.y) / 6.0) - 0.5));
+      return max(e, ((1.0 - smoothstep(-0.05, 0.18, s)) * l1 + (1.0 - smoothstep(-0.55, -0.35, s)) * l2) * far);
+    }
+    // the burst behind the blow: fat spikes thrown out from the contact and long lines, only where the scene is behind it; a four-point star on it
+    float cutStar(vec2 uv, float size){ vec2 q = abs((uv - uImpactC) * vec2(uAspect, 1.0)) / size;
+      return max((1.0 - smoothstep(0.0, 0.06 * (1.0 - q.x) + 0.004, q.y)) * step(q.x, 1.0), (1.0 - smoothstep(0.0, 0.06 * (1.0 - q.y) + 0.004, q.x)) * step(q.y, 1.0)); }
+    float cutMask(vec2 uv){
+      vec2 d = (uv - uImpactC) * vec2(uAspect, 1.0); float r = length(d), k = (atan(d.y, d.x) / 6.2832 + 0.5) * 18.0, h = h2(vec2(floor(k), uSeed)), len = 0.14 + 0.34 * h;
+      float spike = step(0.3, h) * step(abs(fract(k) - 0.5), 0.46 * (1.0 - smoothstep(0.02, len, r))) * step(0.02, r);
+      float behind = step(uCutZ + 1.5, linZ(uv)), back = behind * max(spike, speedLines(uv, uImpactC, 0.22, 70.0) * 0.9);
+      return max(max(cutInk(uv), back), cutStar(uv, 0.12));
+    }
+    vec3 cutIn(){
+      if (uCutBlack > 0.5) { // the black card: nothing but the hot thing at the contact, lit (the parry's blackout, rule 3)
+        float r = length((vUv - uImpactC) * vec2(uAspect, 1.0)), g = exp(-r * 16.0) * 1.3 + cutStar(vUv, 0.2) + speedLines(vUv, uImpactC, 0.05, 40.0) * exp(-r * 5.0) * 0.8;
+        return uTone1 * clamp(g, 0.0, 1.0) + lineLight();
+      }
+      vec2 fr = normalize(vUv - uImpactC + 1e-5) * 2.5 / uRes; // the fringe: red and blue a few pixels apart along the burst
+      float m = cutMask(vUv), mr = cutMask(vUv + fr), mb = cutMask(vUv - fr);
+      vec3 paper = uPol < 0.5 ? uTone1 : uTone0, ink = uPol < 0.5 ? uTone0 : uTone1;
+      return vec3(mix(paper.r, ink.r, mr), mix(paper.g, ink.g, m), mix(paper.b, ink.b, mb));
     }
     vec3 sampleC(vec2 uv, float ch){
       vec2 dir = (uv - 0.5) * ch;
@@ -271,6 +314,7 @@ const PostShader = {
       col = mix(col, vec3(dot(col, vec3(0.299, 0.587, 0.114))) * 1.1, uGrey);
       // speed lines
       if (uSpeed > 0.0) col = mix(col, vec3(1.0), speedLines(vUv, uSpeedC, uSpeedInner, 90.0) * uSpeed * 0.55);
+      if (uCut > 0.5) { gl_FragColor = vec4(cutIn(), 1.0); return; } // the Cut-in's card (its tones already run back through the tone mapping)
       // impact frames: ink or paper, speed lines, one accent stroke
       if (uImpact > 3.5) { gl_FragColor = vec4(lineLight() * 2.0, 1.0); return; } // a black card: nothing but the line
       if (uImpact > 0.5) {
@@ -353,6 +397,37 @@ const R = {
     this.post.uniforms.uAspect.value = w / h;
     this.sizeKey = window.innerWidth + 'x' + window.innerHeight;
   },
+  // The Cut-in's card (FX.cutIn): an ink card draws the scene's normals and depth into a target of its own, only on these frames (so it
+  // costs nothing the rest of the time), and the post pass turns them into lines and hatching; the black card is the post pass alone
+  cutFrame(im) {
+    const P = this.post.uniforms, r = this.renderer;
+    this.world.visible = true; this.fxGroup.visible = false; this.bloom.enabled = false; for (const m of inkMats) m.uniforms.uFlat.value = 0;
+    P.uImpact.value = 0; P.uCut.value = 1; P.uCutBlack.value = im.black; P.uPol.value = im.pol; P.uSeed.value = im.seed;
+    const uv = this.toUV(im.x, im.y, im.z); P.uImpactC.value.set(uv[0], uv[1]); const T = this.cutTones(im.color); P.uTone0.value.copy(T[0]); P.uTone1.value.copy(T[1]);
+    if (im.black) return;
+    const g = this.geoTarget(), s = this.scene, bg = s.background, fog = s.fog, ca = r.getClearAlpha(); r.getClearColor(_cutCC);
+    s.background = null; s.fog = null; s.overrideMaterial = this.normMat; r.setRenderTarget(g); r.setClearColor(0x000000, 0); r.clear(); r.render(s, this.camera);
+    r.setRenderTarget(null); s.overrideMaterial = null; s.background = bg; s.fog = fog; r.setClearColor(_cutCC, ca);
+    P.tGeo.value = g.texture; P.tGeoDepth.value = g.depthTexture; P.uNear.value = this.camera.near; P.uFar.value = this.camera.far;
+    P.uCutZ.value = -_v1.set(im.x, im.y, im.z).applyMatrix4(this.camera.matrixWorldInverse).z;
+  },
+  geoTarget() {
+    const sz = this.renderer.getDrawingBufferSize(_cutSz); let g = this.geo;
+    if (!g || g.width !== sz.x || g.height !== sz.y) { if (g) g.dispose(); g = this.geo = new THREE.WebGLRenderTarget(sz.x, sz.y, { type: THREE.HalfFloatType, depthTexture: new THREE.DepthTexture(sz.x, sz.y) }); }
+    if (!this.normMat) this.normMat = new THREE.MeshNormalMaterial(); return g;
+  },
+  // the two tones of a cut-in from the moment's own hue (ZZZ: cyan on near-black, cream on burnt orange, white on black for a plain one),
+  // meant as the colours seen: so each is run back through what the OutputPass does after (sRGB, ACES at the exposure), solved per channel
+  cutTones(hex) {
+    const C = this._tones || (this._tones = new Map()); if (C.has(hex)) return C.get(hex);
+    const hsl = _cutC.set(hex).getHSL({}, THREE.SRGBColorSpace), dark = new THREE.Color().setHSL(hsl.h, hsl.s, 0.07, THREE.SRGBColorSpace), light = new THREE.Color().setHSL(hsl.h, hsl.s * 0.85, 0.88, THREE.SRGBColorSpace);
+    const out = [this.untone(dark), this.untone(light)]; C.set(hex, out); return out;
+  },
+  untone(c) { // the inverse of three's ACESFilmicToneMapping: out = OUT * fit(IN * x * k), fit(v) = (v² + 0.0245786v − 0.000090537) / (0.983729v² + 0.432951v + 0.238081)
+    const y = _v2.set(c.r, c.g, c.b).applyMatrix3(ACES_OUT_INV), k = this.renderer.toneMappingExposure / 0.6;
+    for (const a of ['x', 'y', 'z']) { const v = Math.min(0.97, Math.max(0, y[a])), A = 1 - 0.983729 * v, B = 0.0245786 - 0.432951 * v, Cc = -(0.000090537 + 0.238081 * v); y[a] = (-B + Math.sqrt(B * B - 4 * A * Cc)) / (2 * A); }
+    y.applyMatrix3(ACES_IN_INV).multiplyScalar(1 / k); return new V3(Math.max(0, y.x), Math.max(0, y.y), Math.max(0, y.z));
+  },
   // project a world point to CSS pixels
   toScreen(x, y, z, out = [0, 0, 0]) {
     _v1.set(x, y, z).project(this.camera);
@@ -365,8 +440,9 @@ const R = {
     const P = this.post.uniforms;
     P.uTime.value = Time.real;
     // impact frames: strip the world away, figures go flat ink, then invert
-    const im = FX.impact;
-    if (im) {
+    const im = FX.impact; P.uCut.value = 0;
+    if (im && im.cut) this.cutFrame(im);
+    else if (im) {
       const phase = im.t / im.dur;
       const mode = im.mode === 'black' ? 4 : im.mode === 'color' ? 3 : im.mode === 'release' ? 2 : im.mode === 'due' ? (phase < 0.5 ? 2 : 1) : (phase < 0.5 ? 1 : 2);
       this.world.visible = false; this.fxGroup.visible = false;

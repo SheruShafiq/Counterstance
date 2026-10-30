@@ -2968,3 +2968,16 @@ check('stepUp', () => {
     if (top < 4.7) bad.push(`the club's stair: topped at ${top.toFixed(2)} of 4.8`); }
   return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'a 3 cm and a 25 cm lip walked up, a 50 cm one and a 25 cm one under a beam stop, none without the step; the club\'s stair onto its deck' };
 });
+
+// a story place loaded again lets go of what its last load tracked for the lights-out (a third-party review, 2026-10-30: Lit.items went 30
+// to 165 over 21 loads of Day 2's places, the disposed scenes' materials kept): each place loaded three times, the count the same each time
+check('a story place reloaded keeps the lights-out list flat (Lit.forget)', () => {
+  const bad = [], out = []; errs0(); fresh();
+  try {
+    for (const [k, s] of [['garage', { place: 'home', clock: DAY2.GARAGE }], ['clock', { place: 'home', clock: DAY2.CLOCK }], ['reunion', { place: 'club', stage: 2, clock: 87420 }]]) {
+      const n = []; for (let r = 0; r < 3; r++) { Campaign.start({ v: 1, stage: 5, explore: false, serial: 0, ...s }); __run(1); n.push(Lit.items.length); }
+      if (n[2] > n[1]) bad.push(`${k} grew ${n.join(' → ')}`); else out.push(`${k} ${n.join(' → ')}`);
+    }
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
