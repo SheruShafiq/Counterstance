@@ -52,7 +52,8 @@ def boom(e):  # a sub drop with a soft click on top
 def pulse(e):  # a short, dark synth-bass note: the electric pulse under the strings
     dur = e.get('dur', 0.2); n = int(SR * (dur + 0.25)); t = np.arange(n) / SR; m = e.get('m', 40); v = e.get('v', 0.8)
     x = saw(hz(m), n) + 0.6 * saw(hz(m) * 1.004, n, 1.0)
-    x = sweep_lp(x, 120 + 1400 * np.exp(-t / 0.06))
+    o = e.get('open', 1.0)  # the filter's opening: 1 as it always was; under 1 darker and shorter, over 1 brighter and longer (the flight's road, 2026-10-30)
+    x = sweep_lp(x, 120 + 1400 * o * np.exp(-t / (0.06 * (0.5 + o / 2))))
     return np.tanh(1.5 * x) * env(n, 0.003, dur * 0.9) * v * 0.6
 
 # ── take 4's world (2026-10-14: "not a pretty world ... no space feeling whatsoever. Neither can I really sense the future") ──
