@@ -2952,3 +2952,62 @@ star field around it bent toward an Einstein ring. The film left out the Doppler
 the other dim and red) so audiences wouldn't be confused; the paper shows what it would look like. Here, at HQ's word, the beaming is in,
 gently (about 2.4 to 1 across). Built as a 2D picture on one quad (heart.js): a thin-lens deflection for the stars (β = θ(1 − θE²/θ²)), the
 arcs mapped from the disc's radii, no ray marching (a phone can afford it everywhere).
+
+## Zenless Zone Zero's impact frames, frame by frame (2026-10-30, FB-1169)
+
+The user, 2026-10-30: "I found this incredible video demonstrating what good impact frames look like". The clip: lyn's "ZZZ CRAZY impact
+frames" (https://x.com/lyn49556/status/2115822224481587445), kept at `dev/refs/impact/2026-10-30_x_lyn49556/` (video.mp4, 27.6 s,
+1080x600, 60 fps). Studied at every frame: per-frame luminance, saturation and scene-change scores (ffmpeg signalstats, scdet), and
+labelled 60 fps sheets around every burst of cuts (13 windows). What was learned:
+
+**What the clip is.** A compilation of 13 moments, about 2 s each. Every one is a composed cinematic camera on one Agent (close-ups,
+portrait framings, a summon), so these are Ultimate and EX/chain cut-ins, not ordinary hits. The video names none; the cameras say it.
+Each clip ends on its last ink card **frozen by the video's maker for about 100 frames**: luminance flat to 0.1 and scene change near 0
+across 270-380, 912-1011, 1048-1137, 1286-1384 and the others. So the long holds are the edit, a pause to admire the card, and **not the
+game's timing**. The game's timing is in the frames before the freeze.
+
+**The grammar, the same in nearly every clip:**
+1. **A build to white** (the flash swells over 2 to 6 frames: 397-403, 656-661, 775-776). The 3D render is still there under it.
+2. **A black card, 1 to 3 frames**: the whole screen black except the hot element itself, lit: the blade's glow (404-405), a crossed pair
+   of light beams (905-906), the contact's star (1041-1042), the lightning bolt alone (1279), a white-hot core (777-778, 1536-1540). This is
+   our parry's blackout exactly (rule 3: the world goes dark, only the sparks remain). In ZZZ it is the beat *before* the ink.
+3. **The ink cards, 2 frames each (33 ms at 60 fps)**, often flipping polarity card to card: light on dark, then dark on light. The katana
+   slash (1022-1047) is the clearest: 1026-27 inverted burst, 1028, 1029-32, 1033-34 dark, 1035-36, 1037-38 light, 1039-40 a washed-out
+   ghost, 1041-42 black with the star at the contact, then the last card. Lightning (1279-1282): black with the bolt, two inverted, then
+   positive. A strike (777-781): black with the core, two inverted, then positive.
+4. **The last card**, which in play holds a little longer (the video freezes it, so its in-game length isn't shown here).
+The whole staccato from the black card to the last card is 4 to 16 frames: **67 to 270 ms**.
+
+**How the scene becomes ink:**
+- **Two tones per moment, never more.** Each clip has one hue on paper or on black: cyan on near-black (258-273), pale cyan on white
+  (406-411, 907-912), cream on burnt orange (1026-1047, 777-787), white on violet (1541-1547), white on black (1255-1256), red-orange line
+  art on white-hot (153-163). The hue is the move's own element colour carried into the ink: lightning cyan, fire orange.
+- **The 3D is redrawn, not hidden.** The characters, the weapon and the ground stay in the card as heavy contour lines with vertical or
+  radial hatching for the shadow side; faces become shapes (in 266-273 the face is a black void with two white slit eyes). The background
+  becomes either flat paper or flat black with a few spiked silhouettes.
+- **Everything converges on the contact.** Radial speed lines and spiky starbursts point at the point of contact; a four-pointed star
+  sits on it in most cards (907, 1041, 1541).
+- **Colour fringing (an RGB split)** on the ink lines in about half the cards: red and blue ghosts a few pixels apart (407-411, 632-636,
+  1541-1547), and once a rainbow ring (153-154).
+- **Entry and exit are hard cuts.** No fades into or out of ink; the only soft move is the white build before the black card.
+
+**What ZZZ fires them on.** The one sourced statement found: the 3DJuegos interview of 21 June 2024 (producer Zhenyu Li) calls them
+flashes that add impact to a hit or an explosion, in the line of anime, Into the Spider-Verse and Street Fighter's frame-by-frame feedback,
+and says the team works them frame by frame, some taking over two months
+(https://www.3djuegos.com/juegos/zenless-zone-zero/noticias/one-piece-spider-man-han-convertido-tendencia-street-fighter-parte-su-adn-ahora-zenless-zone-zero-quiere-llevarlo-paso-alla).
+It names no moves. Combat guides describe the moments big enough for them (the Ultimate at 3,000 Decibels, Chain Attacks off a stunned
+enemy, the perfect dodge's flash and its Dodge Counter: https://mobalytics.gg/blog/zenless-zone-zero/zzz-combat-guide/,
+https://gamewith.net/zenless-zone-zero/46171). Every clip in this video is a cinematic Ultimate or EX/chain cut-in; none shows a plain hit
+or a perfect dodge as ink. Reading: ZZZ spends its ink on the big, rare moments, not on every blow.
+
+**What it means for ours (FX.impactFrame, js/fx.js, js/render.js; Settings → Ink frames):** ours already has the black card (mode
+'black': only a dark world drops to it, the line alone) and the polarity flip (parry and 'due' turn over at half), and the burst, cut,
+drop and ring shapes converge on the contact. What ZZZ has that ours doesn't: the scene redrawn as line art (ours hides the world and
+draws figures as flat black silhouettes, no inner lines, no hatching), a hue per moment (ours is paper and ink, or one flat colour),
+2-frame cards in a sequence (ours is one card of 50 to 200 ms with one flip), and the RGB fringe on the ink. The pitch to HQ sets these
+against rule 2 (a parry's freeze at most 55 ms) and rule 3 (the parry's blackout is its signature).
+
+**Ours beside it:** `dev/refs/impact/2026-10-30_x_lyn49556/zzz_vs_ours.jpg` (twelve ZZZ cards above; below, every mode of ours frozen at
+Vee and a ronin by `dev/scenarios/impact-zzz.js`). Ours reads as a silhouette on an even hair-line burst; ZZZ's as a drawing: contours and
+hatching inside the figures, the ground kept as lines, fewer and fatter spikes, a star on the contact, one hue. Our black card, with no
+line set, is plain black: it has nothing hot in it yet.
