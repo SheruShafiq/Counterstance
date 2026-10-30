@@ -384,7 +384,7 @@ const Game = {
     this.waveT += dt;
     World.update(dt, World.storm);
     if (!this.release && this.state !== 'paused' && !(Time.coop && Time.hitstop > 1e-6)) Player.update(dt); // paused in co-op: the hero waits, the world goes on; a co-op hit-stop holds only you
-    Enemies.update(dt);
+    Enemies.update(dt); Cycle.frame(dt); // (the cycle: the partner's bike followed, a rider kept on the seat, a leg's end; cycle.js)
     Threats.update(dt); Breakables.update(dt);
     FX.update(dt);
     if (this.mode === 'story') return; // (the title's own mode: Night One, the rooftop night it ran, went 2026-10-29, CS-055)
@@ -430,7 +430,7 @@ const Game = {
     if (this.state === 'viewer') Viewer.afterHero();
     Partner.render();
     if (typeof Oath !== 'undefined') Oath.render(); // ...and laid down about its hips (oath.js)
-    Enemies.render();
+    Enemies.render(); Cycle.render();
     Threats.render();
     FX.sync();
     R.render();

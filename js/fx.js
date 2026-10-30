@@ -99,7 +99,7 @@ const FX = {
   add_: null, norm_: null, shardMesh: null, ghostMesh: null,
   flash: 0, flashColor: '#ffffff', redFlash: 0, chroma: 0, gForce: 0, flood: 0, floodCol: '#b0101e', whipA: 0, whipDir: [1, 0], impactQ: [], lastColorFrame: -9,
   impact: null, split: null, shock: null, skyTear: 0, line: null,
-  speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0],
+  speedLines: 0, speedCenter: [0, 0, 0], blur: 0, blurCenter: [0, 0, 0], streak: 0, streakC: [0, 0, 0], streakHole: [0, 0, 0], // (streak: the lights' trails toward streakC, none round streakHole: render.js)
   // lights out: FX.lit is how much of the world's light is on (1 = all of it)
   lit: 1, dark: 0, darkFloor: 0.035, darkFade: 0.3, darkLift: 0, // (darkLift: how much light a parry's dark leaves, by the Try option: deflect.js)
   sparkPos: new V3(), sparkI: 0,
@@ -435,7 +435,7 @@ const FX = {
     this.chroma = Math.max(0, this.chroma - dtReal * 3);
     LightRig.flashI = Math.max(0, LightRig.flashI - dtReal * 9);
     this.speedLines = Math.max(0, this.speedLines - dtReal * 3);
-    this.blur = Math.max(0, this.blur - dtReal * 3.5);
+    this.blur = Math.max(0, this.blur - dtReal * 3.5); this.streak = Math.max(0, this.streak - dtReal * 4);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
     if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
     this.flood = Math.max(0, this.flood - dtReal * 4); this.whipA = Math.max(0, this.whipA - dtReal * 12);

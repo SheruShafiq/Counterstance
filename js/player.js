@@ -125,7 +125,8 @@ const Player = {
     this.rustFlash = Math.max(0, this.rustFlash - dtReal * 4);
     if (Time.hitstop <= 0) this.dodgeRewardT = Math.max(0, this.dodgeRewardT - dtReal);
     Boss.mash(); // (held in a phase boss's grip: every press loosens it, boss.js)
-    if (Input.take('swap', 0.1)) Bot.swap(); // V: the other hero, in solo with the partner (CS-033, bot.js)
+    if (Input.take('swap', 0.1) && this.state !== 'ride') Bot.swap();
+    if (Cycle.trip && !Cycle.mine) Cycle.remount(this); // thrown off the cycle: one press of use and back on (cycle.js) // V: the other hero, in solo with the partner (CS-033, bot.js)
     if (this.state !== 'dead' && this.state !== 'release' && Input.take('parry', 0.1)) this.tryParry();
     if (this.state === 'gather') this.gatherReal(dtReal);
     this.drawBeams();
@@ -188,6 +189,7 @@ const Player = {
       case 'wallrun': this.stateWallRun(dt, mv); break;
       case 'climb': this.stateClimb(dt, mv); break;
       case 'grapple': this.stateGrapple(dt, mv); break;
+      case 'ride': Cycle.ride(this, dt); break; // on the cycle: the driver drives it, the rider aims and shoots (cycle.js)
       case 'dive': this.stateDive(dt, mv); break;
       case 'launch': this.stateLaunch(dt); break;
       case 'mantle': this.stateMantle(dt); break;
@@ -902,6 +904,7 @@ const Player = {
       else if (this.state === 'climb') proc = procClimb;
       else if (this.beamHold > 0 && this.state === 'free' && this.onGround) proc = procBeamHold;
       else if (this.state === 'grapple') proc = procGrapple;
+      else if (this.state === 'ride') proc = Cycle.proc;
       else if (this.state === 'dive') proc = PROC_DIVE;
       else if (this.state === 'launch') proc = PROC_DASH;
       else if (this.def.states && this.def.states[this.state]) proc = null; // a hero's own state keeps its own (the heavy's thrust)

@@ -13,14 +13,21 @@ the detail, in any order after this.
    police wave) → Day 2 (home, the yard, the garage, the priest, the square, 18:00 and Hal, 20:40 the clock). Does it play as one film,
    no dead time, no seams? Scripts reach 18:18 solo and co-op with no errors; what they can't judge is the pace and the feel.
 2. **The same with your wife, in co-op:** each of you in your own half of the club, the reunion, Hal, the oath when one of you is down.
-3. **Vee's hook, A or B:** pause → Try options → Vee → Her hook. A is the approved grapple; B is the Attack on Titan gear (two wires
-   from the hips, Space for gas, Levi's pass through an enemy). Pick one; the other goes.
-4. **Co-op synergy:** Settings → Co-op synergy, then the arcade together. Do you set each other up without being told?
-5. **The fight music in the story:** in by its pickup when enemies come near, held between the club's lessons, one chord at a fight's
+3. **Co-op synergy:** Settings → Co-op synergy, then the arcade together. Do you set each other up without being told?
+4. **The fight music in the story:** in by its pickup when enemies come near, held between the club's lessons, one chord at a fight's
    end, Hal's fight scored phase by phase. Is it a delight, as the Playground's is?
-6. **The night look and the Heart:** any place at night, and Settings → The Heart for the town's emblem over the plant.
-7. **Your iPhone, five minutes:** the arcade, F3's copy report sent to me (CS-139's number, the only one a real phone can give).
+5. **The night look and the Heart:** any place at night, and Settings → The Heart for the town's emblem over the plant.
+6. **Your iPhone, five minutes:** the arcade, F3's copy report sent to me (CS-139's number, the only one a real phone can give).
 
+
+## The cycle (2026-10-29; CS-030's 00:50 flight)
+
+Anywhere (live since FB-1159): `#cycle/3` (the quarantine line; `#cycle` from home), or in co-op from the host. **As Vee:** W throttle,
+S brake, A/D steer, Shift boost; the route's ramp at the avenue's middle. **As Clyde:** behind her (solo, the stand-in drives; badly,
+on purpose), shoot where you look. Crash into a barricade at speed: both thrown, F and you're back on.
+- [ ] **The speed:** does 30 m/s down the avenue feel fast (the AoT standard), and the boost faster?
+- [ ] **Her driving:** late on the turns, over-steering: funny, or just annoying behind her?
+- [ ] **The sound:** the engine, the boost, a landing, a crash: does each match what you see?
 
 ## Co-op synergy: set each other up (2026-10-29; CS-034)
 
@@ -46,27 +53,6 @@ do you tell them apart in the middle of a fight, and do they belong to the colon
 number (CS-139): the simulator read p95 24.3 ms against 16.8 with none, with a 13-enemy fight in it. **Checked by script:** the cast
 checks in dev/check.mjs; the fingerprint the same with and without the tools and the far tier; the glance sheet
 (dev/refs/cast/2026-10-29_cast_glance_sheet.jpg) passed by HQ.
-
-## Vee's hook, the Attack on Titan way (2026-10-28; CS-186, with Levi's catch cut, CS-137)
-
-Localhost, pause → Try options → Vee → **Her hook** → B (A is your Pathfinder grapple, untouched). Best in the town's street (the campaign's
-approach, or Explore): 8 m buildings either side. **X** fires two wires from her hips (one into each side of the street when both are there,
-else a V round what the crosshair is on), and they hold while X is held; let go and she flies on with every bit of speed. **Space held is gas:**
-closing on the anchor it pushes her (the fan game's "twice the speed"), past it her speed is kept and turned round it (the Tribute Game's orbit).
-**The stick reels:** toward the anchor in, away out. **Shift** is a burst of gas. The tank (3 s of gas) refills on any surface; empty, it coughs.
-**Levi's pass:** put the crosshair on an enemy, X, then attack: she rides the wire in at 34 m/s and spins through him in two turns, out the far
-side (a ronin dies to one at full speed). Phone: hold HOOK, hold JUMP for gas. **Since 2026-10-29 (HQ's gate):** she flies the ODM way, the
-body pitched into her travel (more the faster she goes: a slow swing still hangs, 26 m/s lies her down), legs together and trailing, the blade
-reversed low behind her, banked into the turn when gas takes her round; Shift kicks her forward, the stick's reel tucks her knees. The pass is
-Levi's drill from the Beast Titan fight: flat along the wire, knees tucked, both arms out, spinning about the line and through him. And the gear
-has its own sounds: two launchers a beat apart, the anchor driven in and the line going taut, a held jet that opens with the speed, a harder
-burst, a ratcheting winch. Does B feel like the AoT games, is the gas worth a key, should
-the pass be its own move or stay "attack on a wire"? Pick A or B. **Checked by script:** the check "odmHook", dev/scenarios/hook-odm.js (the
-sheets: dev/refs/vee/2026-10-28-odm/: from a 7 m/s run, gas 26 m/s and still 26 half a second after letting go; the rope alone 22; the pass
-34 m/s in, the ronin killed, 26 m past him), dev/hook-coop.mjs (your partner sees both wires from the hips, A's one from the hand, gone on
-release), the phone's HOOK and JUMP at 852x393. The pose's sheets: dev/refs/vee/2026-10-29-odm-pose/ (on the wires she pitches to 65°, the orbit
-banks her 49°; the partner sees the same pitch and bank; the phone's frame 6.6 ms with B, 7.0 running). **Not yet:** the spin cut's sound on the
-pass (it keeps the spin cut's own), a real iPhone.
 
 ## The music in the story's fights (2026-10-29; CS-020)
 

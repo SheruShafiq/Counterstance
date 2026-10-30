@@ -1228,25 +1228,20 @@ check('touchSchemes', () => {
 // Vee's hook, the Attack on Titan way (CS-186, 2026-10-28): B, the ODM gear, bites both wires into the town street's walls, gas takes her
 // past the run's speed and the release keeps it; A, the approved Pathfinder grapple, is the same press it was (one line from the hand, no
 // ODM state touched); the partner's snapshot carries the lines (two from the hips; one from the hand)
-check('odmHook', () => {
-  const bad = [], out = [], keep = Variant.get('veeHook'), P = Player;
+check('grapple', () => {
+  // Vee's hook is the approved Pathfinder grapple, as before the ODM gear (FB-1161, 2026-10-29: B removed whole): it bites, pulls her in
+  // upright, the partner sees its one line from her hand, and nothing of B is left (no Try row, no wires, no bank or twirl on the body)
+  const bad = [], out = [], P = Player;
   try {
-    for (const v of ['A', 'B']) {
-      fresh(); Variant.set('veeHook', v); Campaign.start(null, 'approach'); Campaign.explore = true; __run(0.3); P.setHero('vee', true); place(3, 100, 0); if (P.odm) P.odm = null; __run(0.2);
-      hold('KeyW', true); __run(0.6); hold('KeyX', true); if (v === 'B') hold('Space', true); __run(1 / 60); if (v === 'A') hold('KeyX', false);
-      let bit = -1, top = 0, ends = null, pitch = 0, nan = ''; __run(0.7, () => { if (!nan) nan = Object.keys(P.anim.pose).filter((c) => typeof P.anim.pose[c] === 'number' && !Number.isFinite(P.anim.pose[c])).join(','); if (bit < 0 && P.state === 'grapple') bit = P.time; top = Math.max(top, Math.hypot(P.vx, P.vy, P.vz)); if (!ends && P.state === 'grapple') ends = Hook.ends(P); if (P.state === 'grapple') pitch = Math.max(pitch, P.anim.pose.flip || 0); }); // (pitch: B's flight lies along its speed, HQ's gate 2026-10-29; A's grapple stays upright)
-      for (const k of ['KeyW', 'KeyX', 'Space']) hold(k, false); __run(1 / 60); const rel = Math.hypot(P.vx, P.vy, P.vz); __run(0.6);
-      if (bit < 0) bad.push(`${v}: never bit`); if (nan) bad.push(`${v}: the pose went NaN (${nan}): a NaN frame bakes the body's meshes for good`);
-      if (v === 'A' && pitch > 0.2) bad.push(`A's grapple pitched ${(pitch * 57.3).toFixed(0)}°`); if (v === 'B' && pitch < 0.6) bad.push(`B flew upright (pitch ${(pitch * 57.3).toFixed(0)}°)`); if (v === 'B' && (P.anim.pose.bank || P.anim.pose.twirl)) bad.push('B left its bank on after the flight');
-      if (v === 'A') { if (P.odm) bad.push('A touched the ODM gear'); if (!ends || ends.length !== 3) bad.push(`A's partner line: ${ends && ends.length / 3}`); out.push(`A bit, ${top.toFixed(0)} m/s`); }
-      else { if (!ends || ends.length !== 6) bad.push(`B's partner lines: ${ends && ends.length / 3}`); if (top < 18) bad.push(`B with gas only ${top.toFixed(1)} m/s`); if (rel < 15) bad.push(`B let go at ${rel.toFixed(1)} m/s`); if (P.state === 'grapple' || (P.odm && P.odm.lines.some((l) => l.bit))) bad.push('B still on the wires after X'); out.push(`B two wires, ${top.toFixed(0)} m/s, let go at ${rel.toFixed(0)}, pitched ${(pitch * 57.3).toFixed(0)}°`); }
-    }
-    // the orbit (gas held, the stick across): never past CAP, the one limit every wire speed passes through (HQ, 2026-10-29: it reached 39.9)
-    { fresh(); Variant.set('veeHook', 'B'); Campaign.start(null, 'approach'); Campaign.explore = true; __run(0.3); P.setHero('vee', true); place(3, 100, 0); if (P.odm) P.odm = null; __run(0.2);
-      hold('KeyW', true); __run(0.6); hold('KeyX', true); hold('Space', true); __run(0.3); hold('KeyD', true); let top = 0, wired = 0; __run(2.5, () => { if (P.state === 'grapple') { wired++; top = Math.max(top, Math.hypot(P.vx, P.vy, P.vz)); } });
-      for (const k of ['KeyW', 'KeyX', 'Space', 'KeyD']) hold(k, false); __run(0.5);
-      if (wired < 30) bad.push(`the orbit: on the wires ${wired} frames`); if (top > ODM.CAP + 0.01) bad.push(`the orbit reached ${top.toFixed(1)} m/s past CAP ${ODM.CAP}`); out.push(`the orbit topped at ${top.toFixed(1)} m/s (CAP ${ODM.CAP})`); }
-  } finally { Variant.set('veeHook', keep); for (const k of ['KeyW', 'KeyX', 'Space', 'KeyD']) hold(k, false); }
+    fresh(); Campaign.start(null, 'approach'); Campaign.explore = true; __run(0.3); P.setHero('vee', true); place(3, 100, 0); __run(0.2);
+    hold('KeyW', true); __run(0.6); hold('KeyX', true); __run(1 / 60); hold('KeyX', false);
+    let bit = -1, top = 0, ends = null, pitch = 0, nan = ''; __run(0.7, () => { if (!nan) nan = Object.keys(P.anim.pose).filter((c) => typeof P.anim.pose[c] === 'number' && !Number.isFinite(P.anim.pose[c])).join(','); if (bit < 0 && P.state === 'grapple') bit = P.time; top = Math.max(top, Math.hypot(P.vx, P.vy, P.vz)); if (!ends && P.state === 'grapple') ends = Hook.ends(P); if (P.state === 'grapple') pitch = Math.max(pitch, P.anim.pose.flip || 0); });
+    hold('KeyW', false); __run(0.6);
+    if (bit < 0) bad.push('never bit'); if (nan) bad.push(`the pose went NaN (${nan})`); if (pitch > 0.2) bad.push(`pitched ${(pitch * 57.3).toFixed(0)}° on the rope`);
+    if (!ends || ends.length !== 3) bad.push(`the partner's line: ${ends && ends.length / 3}`);
+    if (Variant.defs && Variant.defs.veeHook) bad.push('the Try row Her hook is back'); if (typeof ODM !== 'undefined' || Hook.fire) bad.push('the ODM gear is back'); if ('bank' in P.anim.pose || 'twirl' in P.anim.pose) bad.push('a bank or twirl on her pose');
+    out.push(`bit, ${top.toFixed(0)} m/s, upright (${(pitch * 57.3).toFixed(0)}°), one line for the partner`);
+  } finally { for (const k of ['KeyW', 'KeyX']) hold(k, false); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : out.join(' · ') + errsOut() };
 });
 // the stick can't be lost (2026-10-14, two strangers from the trailer: "couldn't move"): the audio throwing on a press, a pointerup iOS never
@@ -2640,6 +2635,27 @@ check('the ground holds (CS-121)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The cycle (js/cycle.js; CS-030's 00:50 flight, HQ 2026-10-29): Vee at the bars, held throttle down the quarantine line: never past CAP 36, the
+// route's ramp flown, the camera's yaw untouched (rule 5); a crash throws her off and one press of use puts her back on; her own driving (the
+// stand-in's, late and over-steering) takes the whole leg without a crash; Clyde behind shoots from the seat; the swap is off while riding
+check('cycle', () => {
+  const bad = [], out = []; errs0(); const P = fresh(); const keep = Campaign.explore;
+  try {
+    P.setHero('vee', true); Campaign.start(null, 'line'); __run(0.4); Cycle.route('flight', { leg: 2 }); __run(0.2);
+    if (P.state !== 'ride' || Cycle.mine !== 'driver') bad.push(`not mounted (${P.state}, ${Cycle.mine})`);
+    const yaw0 = Cam.yaw; let top = 0, air = 0; hold('KeyW', true); __run(4, () => { const b = Cycle.bike; top = Math.max(top, Math.hypot(b.vx, b.vz)); if (b.air) air++; }); hold('KeyW', false);
+    if (top > CYC.CAP + 0.01) bad.push(`past CAP: ${top.toFixed(1)}`); if (top < 20) bad.push(`slow: ${top.toFixed(1)} m/s`); if (!air) bad.push('the ramp not flown'); if (Cam.yaw !== yaw0) bad.push('the camera turned (rule 5)');
+    out.push(`held throttle: ${top.toFixed(1)} m/s (CAP ${CYC.CAP}), ${air} frames in the air, the camera's yaw kept`);
+    Input.press('swap'); __run(0.1); if (P.hero !== 'vee' || P.state !== 'ride') bad.push('the swap worked while riding');
+    Cycle.crash(22); __run(0.2); if (Cycle.mine || P.state === 'ride') bad.push('the crash kept her on'); __run(1.2); Input.press('use'); __run(0.6); if (Cycle.mine !== 'driver') bad.push(`one press did not put her back on (${P.state})`); else out.push('a crash threw her off, one press put her back');
+    Cycle.stop(); Campaign.start(null, 'line'); __run(0.4); Cycle.route('flight', { leg: 2 }); __run(0.2); Cycle.botDrive = true; let crashes = 0, end = 0; Cycle.on('crash', () => crashes++); Cycle.on('end', () => end++);
+    for (let i = 0; i < 30 * 60 && !end; i++) __run(1 / 60); Cycle.botDrive = false;
+    if (crashes || !end) bad.push(`her driving: ${crashes} crash(es), ${end ? 'the end reached' : 'never at the end'}`); else out.push('her driving takes the line to its end without a crash');
+    Cycle.stop(); P.setHero('clyde', true); Campaign.start(null, 'line'); __run(0.4); Cycle.route('flight', { leg: 2 }); __run(0.3); const a0 = P.gun ? P.gun.ammo : 0; Input.press('attack'); __run(0.15);
+    if (!(P.gun && P.gun.ammo < a0)) bad.push("Clyde can't shoot from the back"); else out.push('Clyde shoots from the back');
+  } finally { Cycle.botDrive = false; Cycle.stop(); for (const k of ['KeyW']) hold(k, false); P.setHero('vee', true); Campaign.explore = keep; Game.toTitle(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 // Noor's hands (boss.js 'noor'; HQ 2026-10-29: "a quick jab and a light flurry, hand strikes, fast in and out"): each of her blows plays her
 // own clip (anims.js N_*), the striking hand out in front of her at its contact and back by the end, her guard her stance, and no sword's smear
 check('noor hands', () => {

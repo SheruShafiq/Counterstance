@@ -3,13 +3,14 @@
 // faster??". In the hash, not the path: the Mac and iPhone shells (CS-204) load the game from a file, where /playground doesn't exist.
 //   #playground/3   a station (1-10)          #arcade/20      a run from that wave        #town/yard   a district (none: the list)
 //   #story          a new campaign, from the prologue           #continue       the last checkpoint      #settings
+//   #cycle/3        the cycle's flight from its third leg (localhost)
 // Any of them takes /vee or /clyde (#arcade/20/clyde). A route goes past the intro and the title, silent, and doesn't mark the intro
 // seen (a first visit still gets it later). The address follows you (once a second): a reload puts you back, it can always be copied.
 // An invite link (?room=) comes first; #viewer and #dev stay theirs. The agents' profile (util.js AGENT) goes straight to the menu.
 'use strict';
 
 const Route = {
-  MODES: ['playground', 'arcade', 'town', 'story', 'continue', 'settings'],
+  MODES: ['playground', 'arcade', 'town', 'story', 'continue', 'settings', 'cycle'],
   wrote: null,
   parse(h) {
     const p = String(h || '').replace(/^#\/?/, '').toLowerCase().split('/').filter(Boolean); if (!p.length || !this.MODES.includes(p[0])) return null;
@@ -28,6 +29,7 @@ const Route = {
       else if (r.mode === 'story') Loading.run(() => Campaign.start());
       else if (r.mode === 'continue') Loading.run(() => Campaign.start(store.get(Campaign.SAVE, null))); // (no save: a new campaign)
       else if (r.mode === 'settings') Menu.options('settings');
+      else if (r.mode === 'cycle') Loading.run(() => Cycle.route('flight', { leg: clamp((r.n || 1) - 1, 0, 2) })); // the cycle's flight (cycle.js): #cycle from home, #cycle/3 the quarantine line
     };
     if ($('title').classList.contains('splash')) { Menu.unsplash('route'); setTimeout(run, 260); } else run(); // (the title's cut to its menu takes 200 ms)
     return true;

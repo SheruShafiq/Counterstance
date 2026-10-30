@@ -269,7 +269,7 @@ const Gun = {
         G.tried = true; if (u >= GUN.SWEET[0] && u <= GUN.SWEET[1]) { G.rel = 0; G.ammo = Math.max(G.ammo, S.mag); G.breaker = 1; this.reloadFx(P, true); return; } G.rel += 0.55; G.relDur += 0.55; Sound.say('reloadJam'); FX.text(P.x, P.y + 2.1, P.z, 'JAM', { size: 14, color: '#ff6a5a', life: 0.6 }); }
       if (G.rel <= 0) { G.ammo = Math.max(G.ammo, S.mag); this.reloadFx(P, false); }
     } else if (!G.form && Input.take('reload', 0.1) && G.ammo < S.mag) this.startReload(P); // (the heavy too, the user, 2026-10-07: "R should let me reload unless I have overflow shells")
-    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust', 'meathook'].includes(P.state) && !Abilities.open; // (the heavy shoots through his blasts' burst and on the meathook's reel, heavy.js)
+    const can = ['free', 'dash', 'slide', 'wallrun', 'grapple', 'attack', 'thrust', 'meathook', 'ride'].includes(P.state) && !Abilities.open; // (the heavy shoots through his blasts' burst and on the meathook's reel, heavy.js)
     // a press is kept (a quarter second) until the gun can answer it: taking it at once threw away every click made during the
     // cooldown between shots, so fast clicking dropped shots (the user, 2026-10-02: "so buggy")
     const ready = G.form ? G.next <= 0 : (G.next <= 0 || G.ammo <= 0);

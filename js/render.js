@@ -166,7 +166,7 @@ const PostShader = {
     uShock: { value: 0 }, uShockR: { value: 0 }, uShockC: { value: new THREE.Vector2(0.5, 0.5) },
     uChroma: { value: 0 },
     uSplit: { value: 0 }, uSplitAng: { value: 0 }, uSplitC: { value: new THREE.Vector2(0.5, 0.5) }, uSplitN: { value: 1 },
-    uVig: { value: 0.55 }, uBlur: { value: 0 }, uBlurC: { value: new THREE.Vector2(0.5, 0.5) },
+    uVig: { value: 0.55 }, uBlur: { value: 0 }, uBlurC: { value: new THREE.Vector2(0.5, 0.5) }, uStreak: { value: 0 }, uStreakC: { value: new THREE.Vector2(0.5, 0.5) }, uHole: { value: new THREE.Vector2(0.5, 0.5) }, uHoleR: { value: 0.12 },
     uMurk: { value: 0 }, uFlood: { value: 0 }, uFloodCol: { value: new THREE.Color('#b0101e') },
     uWhip: { value: new THREE.Vector2(1, 0) }, uWhipA: { value: 0 }, uRes: { value: new THREE.Vector2(1280, 720) }, uGrain: { value: 0 },
     uSpeckle: { value: 1 },
@@ -175,7 +175,7 @@ const PostShader = {
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
     uniform sampler2D tDiffuse; uniform float uDim, uTime, uAspect, uImpact, uImpStyle, uSeed, uAccentAng, uSpeed, uSpeedInner, uGather, uRed, uGrey, uFlash, uShock, uShockR, uChroma, uSplit, uSplitAng, uSplitN, uVig, uBlur;
-    uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC; uniform vec3 uImpactCol, uFlashCol;
+    uniform vec2 uImpactC, uSpeedC, uShockC, uSplitC, uBlurC, uStreakC, uHole; uniform float uStreak, uHoleR; uniform vec3 uImpactCol, uFlashCol;
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uSpeckle;
     uniform float uLine, uLineY; uniform vec3 uLineCol;
@@ -254,7 +254,10 @@ const PostShader = {
       vec3 col = uChroma > 0.0 ? sampleC(uv, uChroma * 0.012) : texture2D(tDiffuse, uv).rgb;
       // zoom blur: the frame smeared toward the point of impact
       if (uBlur > 0.0) { vec3 acc = col; for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, uv + (uBlurC - uv) * (float(i) / 10.0) * uBlur * 0.16).rgb; col = acc / 10.0; }
-      else if (uWhipA > 0.0) { vec3 acc = col; vec2 off = uWhip * uWhipA * 0.05; for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, uv + off * (float(i) / 10.0 - 0.5)).rgb; col = acc / 10.0; } // a whip pan's smear, along the move
+      // the lights' trails at speed (the cycle, HQ 2026-10-29 FB-1151): only what is bright smears toward where you're headed, each light in its
+      // own colour, added on top, so the black stays black; nothing inside the hole round the hero (it stays sharp)
+      if (uStreak > 0.0) { vec3 acc = vec3(0.0); for (int i = 1; i < 9; i++) acc += max(texture2D(tDiffuse, uv + (uStreakC - uv) * (float(i) / 8.0) * uStreak * 0.14).rgb - vec3(0.5), vec3(0.0)); col += acc * (0.24 * smoothstep(uHoleR, uHoleR * 1.7, length((uv - uHole) * vec2(uAspect, 1.0)))); }
+      if (uBlur <= 0.0 && uWhipA > 0.0) { vec3 acc = col; vec2 off = uWhip * uWhipA * 0.05; for (int i = 1; i < 10; i++) acc += texture2D(tDiffuse, uv + off * (float(i) / 10.0 - 0.5)).rgb; col = acc / 10.0; } // a whip pan's smear, along the move
       // grade: gathering darkens everything but the brightest things
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(col, col * vec3(1.05, 0.85, 0.7) * 0.55, uGather * (1.0 - smoothstep(0.6, 1.4, l)));
@@ -394,6 +397,7 @@ const R = {
     P.uChroma.value = FX.chroma * Settings.get('motionFx');
     P.uBlur.value = FX.blur;
     if (FX.blur > 0) { const uv = this.toUV(FX.blurCenter[0], FX.blurCenter[1], FX.blurCenter[2]); P.uBlurC.value.set(uv[0], uv[1]); }
+    P.uStreak.value = FX.streak * mfx; if (FX.streak > 0) { const a = this.toUV(FX.streakC[0], FX.streakC[1], FX.streakC[2]), h = this.toUV(FX.streakHole[0], FX.streakHole[1], FX.streakHole[2]); P.uStreakC.value.set(a[0], a[1]); P.uHole.value.set(h[0], h[1]); } // (the lights' trails: fx.js streak)
     if (FX.split) {
       const s = FX.split, u = s.t / s.dur;
       P.uSplit.value = (u < 0.12 ? Ease.outExpo(u / 0.12) : 1 - Ease.inOutCubic((u - 0.12) / 0.88)) * mfx;
@@ -471,7 +475,7 @@ const Cam = {
     // The camera never turns on its own: it's always the player's (GDD 2).
     // Speed widens the view instead: running, rushing, falling.
     const sp = Math.hypot(P.vx, P.vz), fall = Math.max(0, -P.vy);
-    const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.state === 'grapple' ? 5 + Math.min(10, Math.hypot(P.vx, P.vy, P.vz) * 0.3) : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
+    const rushF = (P.rush && P.coilT < 0 ? 6 + Math.min(10, P.rushBonus * 0.6) : 0) + (P.state === 'slide' ? 5 : 0) + (P.state === 'wallrun' ? 4 : 0) + (P.state === 'grapple' ? 5 + Math.min(10, Math.hypot(P.vx, P.vy, P.vz) * 0.3) : 0) + (P.state === 'ride' && Cycle.bike ? clamp((Math.abs(Cycle.bike.v) - 6) * 0.3, 0, 7) + (Cycle.bike.boostT > 0 ? 6 : 0) : 0) + (P.waveCamT > 0 ? 8 + (P.waveCamK || 1) * 2 : 0), coilF = -(P.rushCharge || 0) * 5;
     const spF = rushF ? Math.max(9, clamp((sp - 8) * 0.8, 0, 16)) : clamp((sp - 8) * 0.8, 0, 16); // the rush keeps its wide view as the burst bleeds
     this.fovSpeed = damp(this.fovSpeed, spF + clamp((fall - 15) * 0.25, 0, 12) + rushF + coilF, 4, dt);
     this.rushDrop = damp(this.rushDrop, P.rush && P.onGround && P.coilT < 0 ? 0.75 : 0, 3, dt); // low to the ground while rushing
@@ -491,13 +495,14 @@ const Cam = {
     if (P.state === 'wallrun' && P.wallN) { const r = this.right(_v2); rb = (P.stateT > MV.WALLRUN_T * 0.6 ? 0.08 : 0.22) * Math.sign(P.wallN[0] * r.x + P.wallN[1] * r.z); } // a real dutch on the wall, giving up before gravity does
     else if (P.state === 'slide') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.006, -0.06, 0.06);
     else if (P.state === 'grapple') rb = clamp(-(P.vx * this.right(_v2).x + P.vz * this.right(_v2).z) * 0.008, -0.12, 0.12);
+    else if (P.state === 'ride' && Cycle.bike) rb = clamp(-Cycle.bike.lean * 0.22, -0.12, 0.12); // on the cycle: the frame leans a little with the bike (a roll, never a turn: rule 5)
     if (cine && cine.roll) rb = cine.roll * Settings.get('motionFx'); // a composed shot can be dutched
     this.rollBias = damp(this.rollBias, rb, 6, dt);
     this.slideDrop = damp(this.slideDrop, P.state === 'slide' ? 0.55 : 0, 6, dt);
     this.rollV += (-200 * (this.roll - this.rollBias) - 16 * this.rollV) * dt; this.roll += this.rollV * dt;
     this.trauma = Math.max(0, this.trauma - dt * 1.5);
     const shakeK = Settings.get('shake');
-    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : this.swapT > 0 ? 8 : 3, dt); } // a fast body gets the space round it
+    { const spd = Math.hypot(P.vx, P.vy, P.vz); this.dist = damp(this.dist, this.focus ? this.focus.dist : this.distTarget * Settings.get('camDist') * (HC ? HC.distK : 1) * (P.state === 'ride' ? 0.8 : 1) * (typeof Touch !== 'undefined' && Touch.isUp ? 1.15 : 1) + clamp((spd - 14) * 0.05, 0, 1.4) * (P.onGround ? 0.4 : 1), this.focus ? 2 : this.swapT > 0 ? 8 : 3, dt); } // a fast body gets the space round it
     // the Star's blade of light: the view widens and rises with it (the whole camera moves up; it never tilts)
     const sc = P.starCam && ((P.state === 'gather' && P.gatherForm === 'star') || (Game.release && (Game.release.form === 'star' || Game.release.form === 'kagura' || Game.release.form === 'thunder'))) ? P.starCam : null;
     this.fovX = damp(this.fovX, sc ? sc.fov : 0, sc && sc.fast ? 14 : 3, dt); this.lift = damp(this.lift, sc ? sc.lift : 0, 3, dt);

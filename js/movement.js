@@ -61,7 +61,6 @@ Object.assign(Player, {
     // SHIFT. Moving on the ground: a tap dashes and latches the sprint (it keeps going
     // without holding). Already sprinting: a tap is a dash, a hold coils the rush.
     // Standing still it's a step back; in the air, the air dash.
-    if (this.grapple && this.grapple.odm) Hook.preInput(this); // (on the ODM wires Shift is a burst of gas: hook.js)
     if (Input.take('dash', 0.1)) {
       if (this.state === 'gather') this.abandonGather('dash');
       const cancels = canAct || ['attack', 'slide', 'iaiCharge', 'wallrun', 'climb', 'grapple', 'heroLand', 'launch', 'finisher', 'elim'].includes(this.state) || (this.state === 'dash' && this.stateT > 0.1);
@@ -87,7 +86,7 @@ Object.assign(Player, {
     }
     this.updateJumpCharge(dt);
     // the grapple: hold to aim, let go to fire
-    if (Input.take('grapple', 0.1) && this.state !== 'dead' && this.state !== 'release' && Unlocks.go('grapple')) { if (this.def.hook) this.def.hook(this); else if (Hook.on(this)) Hook.fire(this); else this.aiming = true; } // (the heavy: his meathook, heavy.js; Vee's ODM gear, hook.js)
+    if (Input.take('grapple', 0.1) && this.state !== 'dead' && this.state !== 'release' && Unlocks.go('grapple')) { if (this.def.hook) this.def.hook(this); else this.aiming = true; } // (the heavy: his meathook, heavy.js)
     if (this.aiming) {
       this.updateAim();
       if (!Input.held('grapple')) { this.aiming = false; this.fireHook(); }
@@ -105,7 +104,7 @@ Object.assign(Player, {
     Sound.strainHold('wheel', this.state === 'wheelCharge' && this.wc ? this.wc.L : 0, 4); Sound.strainHold('wave', this.state === 'heroLand' && this.landPhase === 'charge' ? this.waveLevel || 0 : 0, 6);
     const diving = this.state === 'dive' || !!(this.def.diving && this.def.diving(this)); // (a hero's own dive sounds as the dive does: the heavy's meteor)
     Sound.diveDrone(diving ? Math.max(1, -this.vy) : this.state === 'heroLand' && this.landPhase === 'charge' ? 18 + this.waveCharge * 22 : 0);
-    this.updateHook(dt); this.updateSwingHold(dt); if (this.odm) Hook.update(this, dt); // (the ODM gear's wires: hook.js)
+    this.updateHook(dt); this.updateSwingHold(dt);
     if (this.pendingWave) { this.pendingWave.t -= dt; if (this.pendingWave.t <= 0) this.secondWave(); }
     if (!this.onGround) this.apexY = Math.max(this.apexY, this.y); else this.apexY = this.y;
     // launch pads (the playground's stand-in for being thrown skyward)
@@ -895,7 +894,6 @@ Object.assign(Player, {
   },
   swingStart() {
     if (this.def.hook) return this.def.hook(this); // (Clyde: his meathook finds its own)
-    if (Hook.on(this)) return Hook.fire(this, true); // (the ODM gear, held: hook.js)
     this.swingHeld = true;
     if (this.hook || this.state === 'grapple' || ['dead', 'release', 'gather', 'strain', 'iai', 'mantle'].includes(this.state)) return;
     const a = this.swingAnchor(); if (!a) return this.autoGrapple(); // no rooftop to swing from: the hook as ever (a wall's lip, or it comes back)
@@ -907,7 +905,7 @@ Object.assign(Player, {
     if ((this.swingWait = (this.swingWait || 0) - dt) > 0 || ['dead', 'release', 'gather', 'strain', 'iai', 'mantle', 'hurt', 'climb'].includes(this.state)) return;
     this.swingWait = 0.2; const a = this.swingAnchor(); if (a) { this.aim = a; this.fireHook(); }
   },
-  swingEnd() { Hook.touchUp(this); this.swingHeld = false; if (this.state === 'grapple' && this.grapple && this.grapple.swing && this.stateT > 0.05) this.releaseSwing(true); },
+  swingEnd() { this.swingHeld = false; if (this.state === 'grapple' && this.grapple && this.grapple.swing && this.stateT > 0.05) this.releaseSwing(true); },
   stateSwing(dt, mv) {
     const g = this.grapple, m = Math.hypot(mv[0], mv[1]);
     this.vy -= MV.GRAV * 1.1 * dt; // a full pendulum: gravity does the work
@@ -1024,7 +1022,6 @@ Object.assign(Player, {
   stateGrapple(dt, mv) {
     const g = this.grapple;
     if (g.swing) return this.stateSwing(dt, mv); // (the phone's swing: above)
-    if (g.odm) return Hook.state(this, dt, mv); // (the ODM gear: hook.js)
     if (g.actor) { // a moving anchor: an enemy that pulls you in, or your partner
       const e = g.actor;
       if (e === Partner ? !Partner.here : !e.alive) return this.releaseGrapple(false);
@@ -1457,7 +1454,6 @@ Object.assign(Player, {
       cable(J.haL.x, J.haL.y, J.haL.z, x, y, z, h.back ? 0.3 * u + 0.08 : 0.35 * (1 - u) + 0.05, Time.real * (h.back ? 25 : 40), 0.02, h.miss ? 0.6 : 0.9); // a miss hangs slack on the way home
       FX.quad(T_GLOW, x, y, z, h.miss ? '#8a8290' : '#8ff4ff', 0.9, h.dry ? 0.1 : 0.16); FX.quad(T_STAR, x, y, z, '#ffffff', h.miss ? 0.5 : 0.9, 0.12);
     }
-    if (this.odm) Hook.render(this); // (the ODM gear's two wires: hook.js)
     if (this.yankLine && (this.yankLine.t -= 1 / 60) > 0 && this.yankLine.e.alive) { const c = this.yankLine.e.center; FX.beamQuad(J.haL.x, J.haL.y, J.haL.z, c[0], c[1], c[2], 0.024, '#cfefff', this.yankLine.t * 3); }
     if (this.grapple) {
       const g = this.grapple, sp = Math.hypot(this.vx, this.vy, this.vz);

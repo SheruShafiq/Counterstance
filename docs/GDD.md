@@ -246,7 +246,7 @@ The NieR dash: short, fast, in any direction, one in the air, cancelling ordinar
 - **Kept more generous than Apex, on purpose** (the user, 2026-10-09: "later if the sliding feels too much then we'll come back to it"): our landing slides get the boost (Apex's don't) and a tap stands you up at any speed (Apex keeps a slide above ~12 m/s going). The two dials if it ever feels too strong (docs/VEE_MOTION.md §6).
 
 ### 1.9 Grapple · SETTLED (from the Pathfinder research, see RESEARCH.md)
-**BUILT for Vee on localhost (2026-10-28, CS-186):** "I do wanna redo Vee's hook too, make it work more like the attack on titan games." Beside this grapple (approved, untouched), Try options → Vee → Her hook → B, the ODM gear (js/hook.js; RESEARCH "The Attack on Titan games' ODM gear"): two wires from the hips on X, held while X is held; gas on Space (closing: a push; past the anchor: the Tribute Game's orbit, speed kept and turned, +5 m/s a second up to 36); the stick reels (in: the speed round it grows as the rope shortens); Shift a burst; the release keeps everything; a 3 s tank refilled on any surface. Attack on a wire in an enemy is Levi's pass (CS-137): in at 34 m/s or more, the spin cut through him, a blow of 1.8 × the speed (30 to 64), out the far side. The user picks A or B. Clyde's is the meathook (3.7d).
+**Vee's ODM gear (CS-186's B, 2026-10-28) is gone:** built beside this grapple, the user picked the grapple on 2026-10-29: "her pathfinder grapple hook was so much better in function. I think we can revert that too" (FB-1161). Clyde's is the meathook (3.7d).
 - **Aim:** hold the grapple button and a crosshair dot appears; you aim like a shooter. In range, the dot turns blue.
   - **A press always throws it** (2026-09-26, the user: "if it failed then it simply returned"):
     - If there's something to bite, it bites.
@@ -296,6 +296,20 @@ Automatic while sprinting. Otherwise, the jump button vaults.
 
 ---
 
+
+### 1.13 The cycle · PROPOSED (HQ, 2026-10-29, FB-1144; CS-030's 00:50 flight; js/cycle.js)
+
+A two-seat cycle for the flight across the quarantined town (Storyboard "[Day 3 · 00:50] The flight"; STORY.md: "Vee's terrible driving
+on the cycle", "the cycle chase"). **Co-op first:** the driver (Vee) steers with move, throttles forward, brakes back and boosts on
+dash; the rider (Clyde) shoots with his own attacks at whatever his camera faces. The driver's machine owns the bike and sends it in
+the state snapshot; each machine poses its own hero on it. Solo, the stand-in takes the other seat; at the bars it drives badly on
+purpose (a quarter second late, half again too far on each turn), never into a crash of its own. **Rule 5:** the bike carries the
+camera (its position, a little roll with the lean, a wider view on a boost); nobody's yaw is turned. **Handling:** arcade, 30 m/s
+held, 36 with the boost (CAP 36, the ODM gear's limit), a lean into the turns, a little slide out of a hard one; walls and barricades
+to steer round (a hit past 15 m/s is a crash), ramps to fly off. **A crash throws both off:** up, back on with one press of use, never
+a game over. The swap (V) is off while riding. **The route** is legs through the town as it stands (home, the chapel square, the
+quarantine line and its checkpoint, to the works' gate), with its own barricades and ramps placed on them. Effects ride Settings →
+Motion; the sounds are its own, in code (the engine held, the boost, a landing, a bump, a crash).
 
 ### The Imai standard (2026-09-27)
 - Arifumi Imai's Attack on Titan action is the reference for flow: the camera travels with the body, every burst of speed has a hiss and a puff, and there's a hang before every fall (RESEARCH.md).

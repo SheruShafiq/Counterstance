@@ -104,6 +104,7 @@ const BotBrain = {
     const t = now / 1000, dt = Math.min(0.05, t - (this.t || t)); this.t = t;
     if (!Net.connected || Game.state !== 'play') { this.key(Input.binds.kb.fwd, false); return; }
     if (Partner.hero && Partner.hero === Player.hero) Player.setHero(Player.hero === 'vee' ? 'clyde' : 'vee', true);
+    if (typeof Cycle !== 'undefined') Cycle.botDrive = Player.state === 'ride' && Cycle.mine === 'driver'; if (Player.state === 'ride') { this.key(Input.binds.kb.fwd, false); return; } // on the cycle: at the bars her driving is the cycle's (cycle.js botInput); behind, it rides
     const P = Player; let tx = Partner.x ?? P.x, tz = Partner.z ?? P.z, near = 1e9, foe = null;
     for (const e of Enemies.list) if (e.alive) { const d = Math.hypot(e.x - P.x, e.z - P.z) * (e.synT > Time.game ? 0.3 : 1); if (d < near) { near = d; foe = e; } } // (one its partner handed it streaks: it goes for that one first, co-op synergy, synergy.js)
     const down = Partner.here && Partner.state === 'dead'; // (its partner down: it goes to them and stays beside them, which revives them, cutting only what comes close)
@@ -122,4 +123,7 @@ const BotBrain = {
 Partner.local = { get active() { return Bot.on && Bot.local; }, on() { Bot.declined = false; return Bot.start({ local: true, quiet: true }); }, off() { Bot.declined = true; Bot.stop(); } }; // (the story thread's hand-over: one call each way)
 setInterval(() => { try { Bot.watch(); } catch (e) { /* never in the way */ } }, 1000);
 if (/[?&]bot=1/.test(location.search)) { HTMLElement.prototype.focus = function () {}; // (its menus and notices focus their first button: the frame took the focus, the player's window blurred and the game paused as the stand-in came, 2026-10-29)
+  // no music in the stand-in's game (HQ, 2026-10-29, FB-1158: its Sound was only muted, so it decoded the whole score a second time, the tab
+  // 911 MB with it on the roof against 800 without): every file under music/ answers 404, and each music system's loader takes nothing
+  { const f0 = window.fetch.bind(window); window.fetch = (u, ...a) => (/(^|\/)music\//.test(String((u && u.url) || u)) ? Promise.resolve(new Response(null, { status: 404 })) : f0(u, ...a)); }
   try { Time.host = { T: parent.eval('Time'), G: parent.eval('Game') }; } catch (e) { /* not in a player's page: its own clock */ } const go = () => (typeof Game !== 'undefined' && typeof Menu !== 'undefined' && Menu.ready ? BotBrain.init() : setTimeout(go, 100)); go(); }

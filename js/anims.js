@@ -682,6 +682,10 @@ A.N_JAB_C = A.eStrike(A.N_WIND, A.N_JAB, A.N_JAB_F, A.N_GUARD, 0.05, 0.3);
 A.N_CROSS_C = A.eStrike(A.N_JAB_F, A.N_CROSS, A.N_CROSS_F, A.N_GUARD, 0.05, 0.3);
 A.N_HOOK_C = A.eStrike(A.N_CROSS_F, A.N_HOOK, A.N_HOOK_F, A.N_GUARD, 0.05, 0.3);
 A.N_PALM_C = A.eStrike(A.N_HOOK_F, A.N_PALM, A.N_PALM_F, A.N_GUARD, 0.05, 0.42);
+// The cycle's seats (cycle.js; HQ 2026-10-29): the driver tucked low over the bars, the rider upright behind with the hands free (Clyde's
+// gun takes his arms); the hips on the seat, the feet on the pegs. The bike's lean rides on top (Cycle.proc)
+A.CY_DRIVE = PD({ hy: -0.36, hz: 0.04, lean: 30, hdP: -18, rR: 0.32, aR: 22, yR: -0.22, rL: 0.32, aL: -22, yL: -0.22, eR: 40, eL: 40, fRx: 0.17, fRz: 0.16, fRy: 0.14, fLx: -0.17, fLz: 0.16, fLy: 0.14, tR: 20, tL: 20 });
+A.CY_RIDE = PD({ hy: -0.36, lean: 6, hdP: -4, rR: 0.24, aR: 36, yR: -0.42, rL: 0.24, aL: -36, yL: -0.42, fRx: 0.19, fRz: 0.08, fRy: 0.16, fLx: -0.19, fLz: 0.08, fLy: 0.16, tR: 16, tL: 16 });
 // Caster — floating, hands raised
 A.C_STANCE = PD({ hy: 0, lean: 2, rR: 0.34, aR: 50, yR: -0.2, bY: 0, bP: 60, rL: 0.34, aL: -50, yL: -0.2, fRx: 0.08, fRz: 0.04, fRy: 0.1, fLx: -0.08, fLz: -0.02, fLy: 0.06 });
 A.C_CAST = PD({ hy: 0, lean: -10, hdP: -10, rR: 0.3, aR: 40, yR: 0.36, bY: 0, bP: 80, rL: 0.3, aL: -40, yL: 0.36, fRx: 0.08, fRz: 0.04, fRy: 0.14, fLx: -0.08, fLz: -0.02, fLy: 0.06 });

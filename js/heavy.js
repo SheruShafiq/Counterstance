@@ -62,7 +62,7 @@ const PS = { N: 2, CD: 7, T: 1.0, V: 13, LEAP_V: 16, LEAP_UP: 11 }; // Sojourn's
 const PS_FROM = new Set(['free', 'dash', 'attack', 'thrust']); // where C is a Power Slide
 const BLAST_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'climb', 'thrust', 'launch', 'meathook', 'meteor']); // where Shift is a blast
 const JUMP_ST = new Set(['free', 'dash', 'wallrun', 'thrust', 'launch']);                             // where a jump in the air is one
-const SHOT_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'attack', 'thrust', 'meathook', 'meteor']);        // where the gun fires (clyde.js's)
+const SHOT_ST = new Set(['free', 'dash', 'slide', 'wallrun', 'attack', 'thrust', 'meathook', 'meteor', 'ride']);        // where the gun fires (clyde.js's)
 const _hV = new THREE.Vector3();
 
 const Heavy = {

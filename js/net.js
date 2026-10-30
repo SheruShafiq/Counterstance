@@ -123,7 +123,7 @@ const Partner = {
     this.x += (n.x - this.x) * k; this.y += (n.y - this.y) * k; this.z += (n.z - this.z) * k;
     this.yaw += wrapAngle(n.yaw - this.yaw) * k;
     if (n.p) blendPose(this.anim.pose, n.p, Math.min(1, k * 1.3));
-    Hook.netPose(this.anim.pose, n.hb); // their body's bank and twirl in the ODM gear's flight (hook.js)
+    if (n.cy) Cycle.netIn(n.cy); if (n.st === 'ride') Cycle.seatPartner(this); // the bike, when theirs is the driver's seat; on it, they sit on this screen's bike (cycle.js)
     this.sheathed = !!n.sh; this.vGrip = n.vg || 0; this.faceSpine = n.fs || 0; this.time += dt; // (vGrip: Vee's sword at her hip, reversed or in her hands: veemove.js; faceSpine: her face on the spine at a lean, rig.js, FB-1018)
     solveRig(this, this.J);
     const J = this.J; if (this.def.blade) this.smear.push(J.haR, J.tip, this, this.time);
@@ -147,7 +147,7 @@ const Partner = {
     f.edgeMat.opacity = 0.3 + glow * 0.7; glintBlade(f, f.bladeMat.color, f.edgeMat.opacity);
     this.smear.mesh.visible = true; this.smear.update('#ffd0dc', this.net.sk); // (their trail by their own streak)
     FX.quad(T_STAR, J.head.x, J.head.y + 0.42, J.head.z, PINK, 0.85, 0.16); // who's who, at a glance
-    if (this.net.hk) Hook.drawFor(this, this.net.hk, this.net.ho); // their grapple's or ODM gear's lines (hook.js)
+    if (this.net.hk) Hook.drawFor(this, this.net.hk); // their grapple's line (hook.js)
     if (this.def.render) this.def.render(this); // what's in their hands (heroes.js)
   },
 };
@@ -555,7 +555,7 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), ho: P.odm && P.odm.lines.length ? 1 : 0, hb: Hook.netBank(P) }); // (hk: where your lines end, so the partner sees them: hook.js)
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), cy: Cycle.netOut() }); // (hk: where your lines end, so the partner sees them: hook.js)
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
@@ -611,6 +611,7 @@ const Net = {
       case 'hurt': if (this.role === 'host' && Arcade.stats) Arcade.stats.hurt = true; break;
       case 'heal': Player.gainHp(m.n); FX.ring(Player.x, Player.y + 1, Player.z, 0.2, 1.4, { color: PINK, life: 0.3, thick: 0.05 }); if (!this.healNoteAt || Time.real - this.healNoteAt > 2) { this.healNoteAt = Time.real; HUD.notes.push({ text: `${Partner.label} IS HEALING YOU`, t: 0, color: PINK }); } break;
       case 'shapeHit': if(this.host_&&m.place===(Game.mode==='campaign'?Campaign.place:Game.mode))Destruct.damage(m.shape); break;
+      case 'cyc': Cycle.onNet(m); break; // the cycle's seats, a crash, the route's legs and its end (cycle.js)
       case 'oath': Oath.onNet(m); break; // my lying body parried for my partner, on their screen: it raises its arm on mine too (oath.js)
       case 'imp': Impact.onNet(m); break; // a blow's mark on their screen, the same on ours (CS-239)
       case 'townHit': case 'townBreak': case 'townSnapshot': TownStructure.onNet(m); break;
