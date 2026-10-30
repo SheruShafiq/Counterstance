@@ -11,13 +11,13 @@ const TOMBAUGH = [
   { id: 'yard', name: 'The Scrapyard', chapter: 'MORNING', kind: 'campaign', size: [104, 130], start: [0, 51], exit: [0, -53], next: 'ring', note: 'Climb the salvage stacks and cross the crane gantries.', clock: 110400 },
   { id: 'ring', name: 'The Lower Ring', chapter: 'MORNING', kind: 'campaign', size: [90, 180], start: [0, 76], exit: [0, -76], next: 'works', note: 'Market stalls open onto a broad central square.', clock: 151200 },
   { id: 'works', name: 'The Outer Works', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [44, 150], start: [0, 62], exit: [0, -63], next: 'strip', note: 'Follow the service tunnel between the containment braces.', clock: 178800 },
-  { id: 'strip', name: 'The Old Honeymoon Strip', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [110, 190], start: [0, 79], exit: [0, -80], next: 'port', note: 'Empty hotels, frozen pools, and rooftops to grapple between.', clock: 183600 },
+  { id: 'strip', name: 'The Old Honeymoon Strip', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [110, 190], start: [0, 85], exit: [0, -80], next: 'port', note: 'Empty hotels, frozen pools, and rooftops to grapple between.', clock: 183600 },
   { id: 'port', name: 'Tombaugh Spaceport', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [90, 130], start: [0, 51], exit: [0, -53], next: 'line', note: 'The grounded port: departure hall, empty seats, closed gates.', clock: 210600 },
   { id: 'line', name: 'The Quarantine Line', chapter: 'OUR CUSTOMERS', kind: 'campaign', size: [86, 220], start: [0, 95], exit: [0, -94], next: 'chapel', note: 'Long streets lead past barricades toward the AI hub.', clock: 226800 },
 ];
-// Chapter 3's roof (CS-029, the story lane's scene, CS-030): localhost until the chapters use it. The street below is where exploring
+// Chapter 3's roof (CS-029, the story lane's scene, CS-030; in production since FB-1153). The street below is where exploring
 // starts; the scene puts everyone up top (town.js Roof.at)
-if (DEV_HOST) TOMBAUGH.push({ id: 'roof', name: 'The Roof', chapter: 'THE CLOCK', kind: 'campaign', size: [80, 100], start: [0, 44], exit: [0, -46], next: 'chapel', note: 'Their home with its roof torn open, Noor\'s depot across the gap, the lower roofs round them.', clock: 172800 + 17 * 60 });
+TOMBAUGH.push({ id: 'roof', name: 'The Roof', chapter: 'THE CLOCK', kind: 'campaign', size: [80, 100], start: [0, 44], exit: [0, -46], next: 'chapel', note: 'Their home with its roof torn open, Noor\'s depot across the gap, the lower roofs round them.', clock: 172800 + 17 * 60 });
 
 const CLUB_WALK_LINES = [[65, 'VEE: How long do you think until that gate is built?'], [37, 'CLYDE: They keep saying five years.'], [8, 'VEE: You reckon we could honeymoon on Mars someday?'], [-22, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-51, "CLYDE: Well. After the jar's full."]];
 

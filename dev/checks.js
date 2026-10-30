@@ -2941,3 +2941,27 @@ check('the barricade from a 21:45 save (CS-030)', () => {
   } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+
+// ── The step-up (FB-1152, HQ 2026-10-29: "a 2 cm lip being a wall is a bug every place inherits") ──
+// A grounded body walks up a lip to World.STEP (0.3 m) with headroom, stops at a higher one, and a stair's last riser takes it onto the deck it
+// leads to (the club's stopped a body 0.6 m short, the works' and the port's 1.6 m under their walkways). dev/scenarios/step-up.js and
+// stairs-walk.js show it in full.
+check('stepUp', () => {
+  const bad = [], made = [];
+  Game.startPlayground(1); __run(0.2);
+  try {
+    const lip = (x, h, y0 = 0) => { const b = World.box({ x0: x - 2.5, x1: x + 2.5, y0, y1: y0 + h, z0: -7.5, z1: -4.5 }); made.push(b); return b; };
+    const L = [[-12, .03, true], [-6, .25, true], [0, .5, false], [6, .25, false]]; for (const [x, h] of L) lip(x, h); lip(6, .4, 1.45); World.index();
+    for (const [x, h, over] of L) for (const st of [true, false]) {
+      const b = { x, y: 0, z: 0, vx: 0, vy: 0, vz: -4, r: .45, h: 1.8, step: st };
+      for (let i = 0; i < 150; i++) { b.vz = -4; b.vy -= .5; const res = World.moveBody(b, 1 / 60); b.step = st && res.ground; }
+      const passed = b.z < -8; if (passed !== (over && st)) bad.push(`${h} m lip${x === 6 ? ' under a beam' : ''}${st ? '' : ' (no step)'}: ${passed ? 'passed' : 'stopped'}`);
+    }
+  } finally { for (const b of made) { const i = World.boxes.indexOf(b); if (i >= 0) World.boxes.splice(i, 1); } World.index(); }
+  // a stair onto its deck, real input: the club's west stair (its deck's edge meets the last risers)
+  { const d = TOMBAUGH.find((t) => t.id === 'club'), P = Player; Campaign.start({ v: 1, explore: true, serial: 0, place: 'club', stage: 0, clock: d.clock }); __run(0.2);
+    P.x = -18; P.z = 34; P.y = World.groundAt(-18, 34, .5); P.vx = P.vz = 0; P.onGround = true; Cam.yaw = 0; __run(0.1); let top = 0;
+    Input.keys.add('KeyW'); for (let i = 0; i < 360 && P.z > 18.5; i++) { Cam.yaw = 0; P.x = -18; __run(1 / 60); top = Math.max(top, P.y); } Input.keys.delete('KeyW'); __run(0.1);
+    if (top < 4.7) bad.push(`the club's stair: topped at ${top.toFixed(2)} of 4.8`); }
+  return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'a 3 cm and a 25 cm lip walked up, a 50 cm one and a 25 cm one under a beam stop, none without the step; the club\'s stair onto its deck' };
+});

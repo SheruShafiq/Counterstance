@@ -83,7 +83,7 @@ dev/refs/coop/2026-10-29_farbody_swap_sheet.png.
 
 ## The night look: every place lit only by what is in it (2026-10-29; CS-029, FB-1097)
 
-Localhost, any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools
+Live on counterstance.vercel.app and localhost (since FB-1153), any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools
 carry everything, the floors wet and mirroring them, the fog black. With your Town visibility at 2 the ground went black under you, so the
 world now draws like the figures: near-black surfaces with a thin line in the place's own light along every ledge, step, wall top and
 pod, its seams left dark. Run the Long Streets, wall-run, jump Pod Row's pods, climb the yard's stacks: can you always see where you can
@@ -91,6 +91,12 @@ go, and is it the game's look? Settings → **Night look**, **Wet ground**, **Ed
 clearer). **Checked by script:** every place from the play camera, a story camera and the phone (dev/scenarios/places-look.js), the three
 moves with real input (dev/scenarios/edge-moves.js); the sheets dev/refs/eye/2026-10-29_cs029_night_edges.png and _edges.png; the frame's
 cost inside the noise (+0 to 0.06 ms). **Not by anyone:** an iPhone's frame; how it plays in motion.
+
+**The old strip, a second Playground of ruins (2026-10-30, FB-1165):** Story → Explore Tombaugh → The Old Honeymoon Strip. You come out of
+SERVICE TUNNEL 4 under LOVE TOWN; the hotels broken open, a fallen monorail down the middle. Take the north stairs to the bridge and grapple
+the LOVE TOWN MONORAIL board onto the track; from a hotel deck, the HEART POOLS and HOTEL ROW boards. Does the swing put you on the track the
+way you'd expect, and is there room to fight on the ice? **Checked by script:** each board aimed and landed by keys, the place walked end to
+end, the spots the story uses (dev/scenarios/strip-bite.js, strip.js). **Not by anyone:** an iPhone; the street onto a deck by grapple.
 
 **The chapters to come, in the look (2026-10-29):** Story → Explore Tombaugh → The Outer Works, The Old Honeymoon Strip, Tombaugh Spaceport,
 The Quarantine Line, each built from the storyboard's words. The works: dark shielding, the braces every two metres as lit lines, the Heart's

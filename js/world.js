@@ -400,14 +400,21 @@ const World = {
     if (dy < -1e-6) { const t = (this.floorY - oy) / dy; if (t > 0.01 && t < best && this.floorSolid) { best = t; n = [0, 1, 0]; box = null; } }
     return n ? { d: best, x: ox + dx * best, y: oy + dy * best, z: oz + dz * best, nx: n[0], ny: n[1], nz: n[2], box } : null;
   },
-  // move a vertical cylinder {x,y,z,vx,vy,vz,r,h}; returns contact flags
+  STEP: 0.3, // the highest lip a grounded body walks up without a jump (stairs' risers are 0.3)
+  // room for the body standing at y (no solid box through its cylinder between its feet and its head)
+  headroom(b, y) { for (const k of this.near(b.z)) if (!k.off && k.y0 < y + b.h && k.y1 > y + 0.02 && Math.hypot(b.x - clamp(b.x, k.x0, k.x1), b.z - clamp(b.z, k.z0, k.z1)) < b.r * 0.9) return false; return true; },
+  // move a vertical cylinder {x,y,z,vx,vy,vz,r,h}; returns contact flags (step: a grounded body, steps up lips to STEP; the hero's snap stands for it)
   moveBody(b, dt) {
     const res = { ground: false, wall: false, wallN: [0, 0], wallBox: null, ceil: false };
-    const H = this.HALF;
+    const H = this.HALF, step = b.step ?? b.snap;
+    // on a stair, the step reaches its top: the deck it leads onto, whose edge meets the last risers (the club's, the works', the port's stopped
+    // a body 0.6 m short, FB-1152)
+    let lim = this.STEP; if (step) for (const R of this.ramps) if (b.x > R.x0 && b.x < R.x1 && b.z > R.z0 && b.z < R.z1 && R.top - b.y < 1) { lim = Math.max(lim, Math.min(1, R.top - b.y + 0.05)); break; }
     // horizontal
     b.x += b.vx * dt; b.z += b.vz * dt;
     for (const k of this.near(b.z)) {
       if (k.off || b.y + b.h <= k.y0 || b.y >= k.y1 - 0.02) continue;
+      if (step && k.y1 - b.y <= lim && (k.y0 <= b.y + 0.05 || lim > this.STEP) && this.headroom(b, k.y1)) continue; // (a lip a grounded body steps onto: below, once its centre is over it)
       const cx = clamp(b.x, k.x0, k.x1), cz = clamp(b.z, k.z0, k.z1);
       let dx = b.x - cx, dz = b.z - cz; const d = Math.hypot(dx, dz);
       if (d < b.r + (k.town ? .006 : 0)) {
@@ -433,6 +440,9 @@ const World = {
       const lim = H - b.r;
       if (sgn * b[ax] > lim) { b[ax] = sgn * lim; const vk = 'v' + ax; if (sgn * b[vk] > 0) b[vk] = 0; res.wall = true; res.wallN = ax === 'x' ? [-sgn, 0] : [0, -sgn]; res.wallBox = null; }
     }
+    // stepping up: a grounded body whose centre is now over a surface up to STEP above its feet stands on it (FB-1152, HQ 2026-10-29: "a 2 cm
+    // lip being a wall is a bug every place inherits"); above STEP a box stays a wall, so climbing, vaulting and wall-runs trigger as before
+    if (step) { const g = this.groundAt(b.x, b.z, b.y + lim - 0.05); if (g > b.y + 1e-4 && g - b.y <= lim && this.headroom(b, g)) { b.y = g; if (b.vy < 0) b.vy = 0; } }
     // vertical
     const prevY = b.y;
     b.y += b.vy * dt;

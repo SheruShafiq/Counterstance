@@ -178,7 +178,7 @@ class Enemy {
       const vn = (this.vx * pdx + this.vz * pdz) / (pd || 1);
       if (vn > 0) { const allow = Math.max(0, (pd - gap) / dt); if (vn > allow) { const k = (vn - allow) / (pd || 1); this.vx -= pdx * k; this.vz -= pdz * k; } }
     }
-    const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, r: this.r, h: this.h };
+    const b = { x: this.x, y: this.y, z: this.z, vx: this.vx, vy: this.vy, vz: this.vz, r: this.r, h: this.h, step: this.onGround && this.vy <= 0.5 }; // (grounded: steps up a lip, World.STEP)
     const pvy = this.vy;
     const res = World.moveBody(b, dt);
     this.x = b.x; this.y = b.y; this.z = b.z; this.vx = b.vx; this.vy = b.vy; this.vz = b.vz;
