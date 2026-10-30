@@ -160,8 +160,24 @@ function mergeEntries(mine, was, now) {
     let p = 0; for (let q = mine.list.findIndex((e) => e[0] === k) - 1; q >= 0; q--) { const w2 = at(mine.list[q][0]); if (w2 >= 0) { p = w2 + 1; break; } } out.splice(p, 0, [k, v]); }
   return now.indent + out.map(([k, v]) => `${k}: ${v}`).join(', ') + now.tail;
 }
+// Both sides only added lines at the same place (HQ, 2026-10-30: the world-look and roof landings waited an hour and a half, reached their
+// turn and went to the back of the queue, because 311fa010 had appended a check to dev/checks.js where theirs went too): both kept,
+// theirs first (they landed first), then yours. A clash where either side changed or took out a line of the base stays a clash; the
+// landing's check then runs on the merged tree as on any other.
+function bothAdded(o, b, t) {
+  const r = spawnSync('git', ['merge-file', '-p', '--diff3', '--marker-size=13', o, b, t], { cwd: ROOT, maxBuffer: 64 << 20 }); if (!(r.status > 0 && r.status < 128)) return null;
+  const L = r.stdout.toString().split('\n'), out = [], M = (c) => c.repeat(13);
+  for (let i = 0; i < L.length; i++) {
+    if (!L[i].startsWith(M('<') + ' ')) { out.push(L[i]); continue; }
+    const mine = [], base = [], theirs = []; let part = mine;
+    for (i++; i < L.length && !L[i].startsWith(M('>') + ' '); i++) { if (L[i].startsWith(M('|'))) part = base; else if (L[i] === M('=')) part = theirs; else part.push(L[i]); }
+    if (base.length || i >= L.length) return null; out.push(...theirs, ...mine);
+  }
+  console.log(`${path.basename(o)}: both sides added lines at the same place: theirs kept, then yours`); return { status: 0, stdout: Buffer.from(out.join('\n')) };
+}
 function merge3(o, b, t) {
   const git3 = (x, y, z) => spawnSync('git', ['merge-file', '-p', x, y, z], { cwd: ROOT, maxBuffer: 64 << 20 }), r = git3(o, b, t); if (r.status === 0) return r;
+  { const both = bothAdded(o, b, t); if (both) return both; }
   const v = [o, b, t].map((p) => fs.readFileSync(p, 'utf8').split('\n')), keyOf = (l) => { const m = LIST.exec(l); if (m) return 'L' + m[1]; const e = entries(l); return e ? 'E' + e.key : null; };
   const seen = new Map(); v.forEach((ls, i) => ls.forEach((l) => { const k = keyOf(l); if (!k) return; const e = seen.get(k) || [[], [], []]; e[i].push(l); seen.set(k, e); }));
   const lines = new Map([...seen].filter(([, e]) => e.every((x) => x.length === 1)).map(([k, e]) => [k, e.map((x) => x[0])])); if (!lines.size) return r;
