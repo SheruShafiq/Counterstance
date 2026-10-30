@@ -256,6 +256,11 @@ if (H) {
     } catch (e) { say(false, 'bootRetry', String(e.message).split('\n')[0] + ` (${n} requests for js/jobs.js)`, Date.now() - tr); } finally { await p2.close(); } }
   await H.close();
 }
+// The co-op scripts run three at a time (HQ, 2026-10-30; the user: "What's with this que... and why don't i see a single thread actively
+// working": every landing waited about 12 minutes, 476 s of it these scripts one after another, while seven sessions queued behind it).
+// Each opens its own server on a free port and its own two browsers (headless.mjs), so nothing is shared: the same scripts, the same
+// guards, reported in the list's order. CS_COOP_JOBS=1 runs them one at a time, as before.
+const coopJobs = [];
 // 5. co-op, two browsers on this machine over a real WebRTC link (rule 11, "co-op first"): the campaign and the town scripts.
 // They ran only by hand until 2026-10-05 (and timed out without the mDNS flag dev/headless.mjs now sets). --no-coop skips them.
 // In WebKit they're skipped: WebKit gives a page no host ICE candidates without a camera grant, so two pages on one machine with
@@ -263,13 +268,29 @@ if (H) {
 if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
 else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'day2-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs', 'bowstring-coop.mjs', 'oath-coop.mjs', 'partner-solo.mjs', 'partner-swap.mjs', 'standin-clock.mjs', 'boss-coop.mjs', 'drones-coop.mjs', 'cycle-coop.mjs', 'arcade6-coop.mjs', 'synergy-coop.mjs', 'synergy-solo.mjs', 'arcade6-room.mjs', 'latejoin-coop.mjs', 'net-stall.mjs', 'sw-check.mjs'].filter((f) => !PART || !PART.includes('=') || PART.split('=')[1].split(',').includes(f.replace('-coop.mjs', '')))) {
   const tc = Date.now();
-  try { const out = execFileSync(process.execPath, [path.join(ROOT, 'dev', f)], { stdio: 'pipe', timeout: 120000 * SLACK }).toString(); const j = JSON.parse(out.slice(out.indexOf('{')));
+  coopJobs.push(f);
+}
+if (coopJobs.length) {
+  const { execFile } = await import('child_process'), os = await import('os');
+  const N = Math.max(1, +process.env.CS_COOP_JOBS || Math.min(3, Math.floor(os.cpus().length / 3))), runs = new Array(coopJobs.length); let next = 0;
+  const run1 = (f) => new Promise((res) => { const t = Date.now(); execFile(process.execPath, [path.join(ROOT, 'dev', f)], { timeout: 120000 * SLACK, maxBuffer: 64 << 20 }, (e, out, err) => res({ f, e, out: String(out || ''), err: String(err || ''), ms: Date.now() - t })); });
+  // (the longest first, so the three finish together: HQ's trial, 2026-10-30, at load 20: partner-solo 177 s, day2 160, prologue 142,
+  // partner-swap 100, the rest under 75; a script not named here runs in the list's order after them)
+  const LONG = ['partner-solo.mjs', 'day2-coop.mjs', 'prologue-coop.mjs', 'partner-swap.mjs', 'synergy-solo.mjs', 'standin-clock.mjs'], rank = (f) => { const i = LONG.indexOf(f); return i < 0 ? LONG.length : i; };
+  // (a script whose stand-in boots on the wall clock runs alone after the rest: synergy-solo failed twice beside the others in HQ's
+  // landing, 2026-10-30, and passed one at a time; latejoin's like wait was made real-time the same day)
+  const ALONE = ['synergy-solo.mjs'], order = coopJobs.map((f, k) => k).filter((k) => !ALONE.includes(coopJobs[k])).sort((a, b) => rank(coopJobs[a]) - rank(coopJobs[b]) || a - b);
+  await Promise.all(Array.from({ length: Math.min(N, order.length) }, async () => { while (next < order.length) { const k = order[next++]; runs[k] = await run1(coopJobs[k]); } }));
+  for (const k of coopJobs.map((f, k) => k).filter((k) => ALONE.includes(coopJobs[k]))) runs[k] = await run1(coopJobs[k]);
+  for (const { f, e, out, err, ms } of runs) {
+    try { if (e) throw Object.assign(e, { stderr: err }); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
     // (a run whose steps all passed but whose pages threw says its first error, not just "ok": 2026-10-29, the story's day2-coop read "failed: ok")
     const steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length, bad = Object.entries(j).filter(([k, v]) => v === false).map(([k]) => k), errs = (j.errors || []).flat();
     const ok = (j.ok === true || (j.ok === undefined && steps > 0)) && !bad.length && !errs.length;
-    say(ok, 'coop ' + f.replace('-coop.mjs', ''), ok ? `${steps} steps passed over a real link` : `failed: ${[...bad.filter((k) => k !== 'ok'), errs[0] && String(errs[0]).split('\n')[0].slice(0, 180)].filter(Boolean).join(' · ') || 'see node dev/' + f}`, Date.now() - tc); }
-  catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), Date.now() - tc); }
+    say(ok, 'coop ' + f.replace('-coop.mjs', ''), ok ? `${steps} steps passed over a real link` : `failed: ${[...bad.filter((k) => k !== 'ok'), errs[0] && String(errs[0]).split('\n')[0].slice(0, 180)].filter(Boolean).join(' · ') || 'see node dev/' + f}`, ms); }
+    catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), ms); }
+  }
 }
 
 // 7. approved, locked (CS-232), --approved: every look the user approved, drawn again and compared (dev/tools/approved.mjs, ~3 min)
