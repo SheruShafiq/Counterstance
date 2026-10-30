@@ -12,7 +12,7 @@ try{
  await Promise.all([H,G1].map(h=>h.page.waitForFunction(()=>Net.connected)));
  await H.page.evaluate(()=>Game.start(3));await G1.page.waitForFunction(()=>Game.mode==='arcade');
  // the lobby, by its buttons: Settings → Arcade for six (in memory only), the host's "Open a seat" in the co-op panel, the third's "Join with a code"
- steps.settingsRow=await H.page.evaluate(()=>{const b=document.getElementById('s-arcade6');return !!b&&Settings.get('arcade6')===false;});
+ steps.settingsRow=await H.page.evaluate(()=>{const b=document.getElementById('s-arcade6');return !!b&&Settings.get('arcade6')===true;}); // (on by default since 2026-10-29, FB-1154)
  await H.page.evaluate(()=>{Settings.v.arcade6=true;CoopUI.open();document.getElementById('co-seat-code').open=true;CoopUI.refresh();document.getElementById('co-seat-open').click();});
  await H.page.waitForFunction(()=>document.getElementById('co-seat-offer').value.length>20,null,{timeout:20000});
  const seatOffer=await H.page.evaluate(()=>document.getElementById('co-seat-offer').value);

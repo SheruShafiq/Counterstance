@@ -18,7 +18,7 @@ const Beat = {
   fx: null,
   mag(P) { const S = P.gun && typeof GUN_LADDER !== 'undefined' && GUN_LADDER[P.gun.ladder]; return Math.max(5, (S && S.mag) || 8); }, // (his rung's magazine, five at least: the double's two barrels need Weight past them)
   replaces(kind, P) { return !!(this.fx && this.fx.replaces(kind, P)); },
-  big(e) { return !!(e.cfg.boss || (e.opts && e.opts.boss) || e.elite || e.cfg.build === 'brute'); }, // a kill that's a serious beat: a boss's, an elite's, a brute's (enemies.js, net.js)
+  big(e) { return !!(isBoss(e) || e.elite || e.cfg.build === 'brute'); }, // a kill that's a serious beat: a boss's, an elite's, a brute's (enemies.js, net.js)
   rim(P) { return this.fx ? this.fx.rim(P) : 0; },
   fire(kind, P = Player, o = {}) {
     if (typeof Net !== 'undefined' && (Net.silent || Net.replaying)) return null; // (a partner's moment arrives as their effects, never as ours)

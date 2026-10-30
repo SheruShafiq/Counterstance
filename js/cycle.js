@@ -63,6 +63,7 @@ const Cycle = {
     const [sx, sz] = d.start, [ex, ez] = d.exit, yaw = Math.atan2(ex - sx, ez - sz), keep = this.bike ? this.bike.v : 0;
     this.spawn({ x: sx, z: sz - 3 * Math.sign(sz - ez || 1) }, yaw); this.bike.v = T.leg ? Math.min(CYC.TOP, keep) : 0; // (a leg after the first: she rides in at the speed she left the last)
     Player.yaw = yaw; this.mount(Player, this.seatFor(Player.hero)); this.pendingMount = false;
+    if (this.story) this.storyLeg(id);
   },
   placeLeg(L) {
     const made = this.legObjs = { boxes: [], ramps: [], meshes: [] }, G = new THREE.Group(); G.name = 'cycle route'; R.scene.add(G); made.group = G;
@@ -71,6 +72,7 @@ const Cycle = {
     World.index && World.index();
   },
   clearLeg() {
+    if (this.storyKids) { for (const k of this.storyKids) k.dispose(); this.storyKids = null; }
     const L = this.legObjs; if (!L) return; this.legObjs = null;
     World.boxes = World.boxes.filter((b) => !L.boxes.includes(b)); World.ramps = World.ramps.filter((r) => !L.ramps.includes(r)); World.index && World.index();
     if (L.group) { R.scene.remove(L.group); L.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
@@ -86,7 +88,8 @@ const Cycle = {
     if (this.mine && P.state === 'dead') this.mine = null;
     b.crashT = Math.max(0, b.crashT - dt);
     if (!this.ownsBike()) this.follow(dt);
-    this.legEnd();
+    this.legEnd(); if (!this.bike) return; // (the flight's end took the bike away)
+    if (this.story) this.storyTick(dt);
     this.effects(dt);
   },
   // the driver's machine: the bike's motion (called from the driver's ride state, so it runs in the simulation's step)
@@ -206,13 +209,15 @@ const Cycle = {
   onNet(m) {
     Net.applyingCycle = true;
     try {
-      if (m.a === 'route') { this.trip = { id: m.id, leg: m.leg, ended: false }; if (Game.mode === 'campaign' && Campaign.place === CYCLE_ROUTES[m.id].legs[m.leg]) this.enterLeg(); else this.pendingMount = true; }
+      if (m.a === 'story') { this.story = { t: 0, leg: null, said: {}, drone: 3 }; this.storyUI(); }
+      else if (m.a === 'flightReq') { if (!Net.guest_) this.flight(); }
+      else if (m.a === 'route') { this.trip = { id: m.id, leg: m.leg, ended: false }; if (Game.mode === 'campaign' && Campaign.place === CYCLE_ROUTES[m.id].legs[m.leg]) this.enterLeg(); else this.pendingMount = true; }
       else if (m.a === 'mount' && m.seat === 'driver' && this.bike) this.bike.owner = 'partner';
       else if (m.a === 'off' && m.seat === 'driver' && this.bike && this.mine) this.bike.owner = 'local';
       else if (m.a === 'offAll') this.dismount(Player);
       else if (m.a === 'hold') this.held = !!m.on;
       else if (m.a === 'crash') { if (this.bike) this.bike.crashT = 1; this.throwOff(Player, m.v); this.emit('crash', { v: m.v }); }
-      else if (m.a === 'end') { if (this.trip && !this.trip.ended) { this.trip.ended = true; this.emit('end', { id: this.trip.id }); } }
+      else if (m.a === 'end') { if (this.trip && !this.trip.ended) { this.trip.ended = true; this.emit('end', { id: this.trip.id }); } if (this.story) this.storyEnd(); }
       else if (m.a === 'legReq') { if (!Net.guest_ && this.trip) { this.trip.leg = m.leg; this.pendingMount = true; Campaign.start(null, CYCLE_ROUTES[this.trip.id].legs[m.leg]); } }
       else if (m.a === 'leg') { if (this.trip) { this.trip.leg = m.leg; this.pendingMount = true; } }
     } finally { Net.applyingCycle = false; }
@@ -223,7 +228,63 @@ const Cycle = {
     const [ex, ez] = d.exit, [sx, sz] = d.start, along = ((b.x - sx) * (ex - sx) + (b.z - sz) * (ez - sz)) / (Math.hypot(ex - sx, ez - sz) ** 2 || 1);
     if (along < 0.97) return;
     if (T.leg + 1 < R0.legs.length) { T.leg++; this.send({ a: 'leg', leg: T.leg }); this.pendingMount = true; if (!Net.guest_) Campaign.start(null, R0.legs[T.leg]); else Net.send('ev', { t: 'cyc', a: 'legReq', leg: T.leg }); }
-    else { T.ended = true; this.held = true; this.send({ a: 'end' }); this.emit('end', { id: T.id }); }
+    else { T.ended = true; this.held = true; this.send({ a: 'end' }); this.emit('end', { id: T.id }); if (this.story) this.storyEnd(); }
+  },
+
+  // ── the story's 00:50 flight (CS-030, HQ FB-1163; Storyboard "[Day 3 · 00:50] The flight"): from the roof's end (roof.js's offer, THE
+  // CYCLE) a cut to the chapel square, on the bike: the square, the quarantine line, then the works at 01:40
+  // (Rooftop.toWorks, chapter4.js's from there). "The cycle, through the quarantined town: barricades, an AI drone repeating "REMAIN
+  // INDOORS", taken people standing still in the streets between waves, waiting." The talk rides as asides (both hands on the bars: never a
+  // held talk); the drone's voice every few seconds; the taken stand at the street's edges, blue-eyed and still; the chapel's windows lit.
+  // The host runs it (the asides go to the guest by Dialogue's own send); each machine stands its own taken, the same spots.
+  flight() {
+    if (Net.guest_) { Net.send('ev', { t: 'cyc', a: 'flightReq' }); return true; } // (true: the flight has it, on either machine)
+    this.story = { t: 0, leg: null, said: {}, drone: 9 }; this.storyUI();
+    // two on the bike, solo too: the roof's stand-in handed over (the roof would let it go as it leaves), or one brought for a solo Clyde
+    const R0 = typeof Rooftop !== 'undefined' && Rooftop.scene; if (R0 && R0.f.local) { R0.f.local = false; this.story.local = true; }
+    else if (!Net.connected && typeof Partner.local !== 'undefined' && !Partner.local.active) { Partner.local.on(); this.story.local = true; }
+    this.send({ a: 'story' }); this.route('flight', { leg: 1 }); // (from the chapel square: the garage under the torn roof is no road)
+    return true;
+  },
+  // the legs read as the story's, not Exploration's (the places are entered as explored: their own day's scenes stay out of the night): the
+  // heading and the objective, wrapped once on the first flight (campaign.js loads after this file)
+  storyUI() {
+    if (this.uiWrapped) return; this.uiWrapped = true;
+    const o0 = Campaign.objective; Campaign.objective = function () { return Cycle.story ? 'To the works.' : o0.call(this); };
+    // one card at a time (HQ, 2026-10-30): while a leg's place card shows, the chapter line and the objective wait under it
+    const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (!this.el || this.el.hidden) return; const card = !!Game.banner, h = this.el.querySelector('.cp-heading'), ob = this.el.querySelector('.cp-objective'); if (!Cycle.story) { if (h.style.visibility) h.style.visibility = ob.style.visibility = ''; return; } h.textContent = `CHAPTER 3 · DAY 3 · ${this.clockText()}`; h.style.visibility = ob.style.visibility = card ? 'hidden' : ''; const sb = this.el.querySelector('.cp-sandbox'); if (sb) sb.hidden = true; };
+    // the story's HUD on the body, not the arcade's (HQ, 2026-10-30): Diegetic needs !explore, and the legs are entered as explored; its key help goes with it
+    if (typeof Diegetic !== 'undefined') { const d0 = Diegetic.on; Diegetic.on = function () { return Cycle.story && Game.mode === 'campaign' ? Settings.get('storyHud') !== 'full' : d0.call(this); }; }
+  },
+  storyLeg(id) {
+    const S = this.story, d = Campaign.def; S.leg = id; S.legT = 0; Campaign.clock = FLIGHT.CLOCK[id] ?? Campaign.clock;
+    Game.banner = { text: d.name.toUpperCase(), over: 'CHAPTER 3 · DAY 3 · ' + Campaign.clockText(), t: 0 };
+    // the taken, still: pairs at the kerbs along the leg's line, facing the road, every 14 m from a third of the way in
+    const [sx, sz] = d.start, [ex, ez] = d.exit, L = Math.hypot(ex - sx, ez - sz) || 1, ux = (ex - sx) / L, uz = (ez - sz) / L, kids = this.storyKids = [];
+    const builds = ['ronin', 'gunner', 'brute', 'ronin', 'dancer'];
+    for (let a = L * 0.3, i = 0; a < L * 0.9 && kids.length < FLIGHT.TAKEN; a += 14, i++) for (const side of [-1, 1]) {
+      const off = FLIGHT.KERB[id] ?? 7, x = sx + ux * a - uz * side * (off + (i % 2) * 1.2), z = sz + uz * a + ux * side * (off + (i % 2) * 1.2);
+      if (World.solidAt && World.solidAt(x, 0.5, z)) continue;
+      const w = new Walker(builds[(i * 2 + (side > 0)) % builds.length], { x, y: World.groundAt ? World.groundAt(x, z) : 0, z, yaw: Math.atan2(side * uz, -side * ux), rim: '#8aa4c0' });
+      if (w.fig.eye) { w.fig.eye.material.color.set('#58bfff'); w.fig.eye.scale.set(2.2, 3.2, 1); } kids.push(w);
+    }
+  },
+  storyTick(dt) {
+    const S = this.story; S.t += dt; if (S.leg == null) return; S.legT += dt;
+    if (!Net.guest_ && Net.connected && Partner.here && !S.told && this.trip) { S.told = true; this.send({ a: 'story' }); this.send({ a: 'route', id: this.trip.id, leg: this.trip.leg }); } // (a stand-in linked after the route went out: told once)
+    if (this.storyKids) for (const k of this.storyKids) { k.update(dt); if (this.bike) k.face(this.bike.x, this.bike.z, dt, 0.6); } // (their heads follow the bike past: still, not idle)
+    if (S.leg === 'chapel') FX.keyLight(-21, 5.2, 26, 0.9, '#ffc890'); // "Its windows are lit. Nothing around it is broken."
+    if (Net.guest_) return;
+    if ((S.drone -= dt) <= 0 && !Dialogue.asides.length) { S.drone = 12; Dialogue.aside([{ who: 'DRONE', text: 'REMAIN INDOORS.' }]); } // (between the talk, never queued behind it)
+    const say = (k, at, lines) => { if (!S.said[k] && S.legT > at) { S.said[k] = true; Dialogue.aside(lines); } };
+    if (S.leg === 'chapel') say('where', 0.8, [{ who: 'VEE', text: 'The works.' }, { who: 'CLYDE', text: 'The tunnels? We haven\'t been down there since we were—' }, { who: 'VEE', text: 'Sixteen. It\'s warm. Nobody goes there.' }]);
+    if (S.leg === 'line') say('plant', 1.2, [{ who: 'CLYDE', text: 'Because it\'s a black-hole plant.' }, { who: 'VEE', text: 'Because it\'s a black-hole plant.' }]);
+  },
+  storyEnd() {
+    const local = this.story && this.story.local; this.story = null; this.stop(); if (Net.guest_) return;
+    if (local && typeof Partner.local !== 'undefined') Partner.local.off(); // (the stand-in the flight kept goes, as the roof's would have: the works brings its own)
+    if (typeof Rooftop !== 'undefined' && Rooftop.toWorks) Rooftop.toWorks();
+    else Campaign.start({ v: 1, place: 'works', stage: 5, clock: 178800, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath });
   },
 
   // ── the look: a dark frame, one cold headlight, a thin amber tail (the OLED look); the engine heard from both seats ──
@@ -274,6 +335,8 @@ const Cycle = {
 // The routes: legs through the town's places as they stand, each with its own barricades [x, z, width, depth, height] and ramps
 // [x, z, width, depth, height, which way it rises]. The flight (Storyboard "[Day 3 · 00:50] The flight"): home, the chapel square,
 // the quarantine line (its own barricades staggered across the avenue, its checkpoint's gate at z 36; two ramps of the route's) to the works' gate
+// the flight's clock per leg (Day 3: 00:50 the square, 01:00 the line; the works at 01:40), the taken per leg, their kerb's distance off the line
+const FLIGHT = { CLOCK: { chapel: 175800, line: 176400 }, TAKEN: 10, KERB: { chapel: 8, line: 9 } };
 const CYCLE_ROUTES = {
   flight: {
     legs: ['home', 'chapel', 'line'],

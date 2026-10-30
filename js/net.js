@@ -180,11 +180,14 @@ const Net = {
     else throw new Error("That isn't a Counterstance code.");
     return { type: o.t, sdp: o.s };
   },
+  // The network's waits run on the wall clock: the harness puts setTimeout on the game's clock (dev/harness.js), where they never fired
+  // between steps, and a stalled ICE gathering held Net.host() forever at 0% CPU (the check slot held eight hours, HQ, FB-1164)
+  wall(fn, ms) { return ((typeof window !== 'undefined' && window.__realTimeout) || setTimeout)(fn, ms); },
   gathered(pc) { // wait until every way of reaching this machine is in the description (no trickle: it all goes in one code)
     return new Promise((res) => {
       if (pc.iceGatheringState === 'complete') return res();
       const done = () => { if (pc.iceGatheringState === 'complete') { pc.removeEventListener('icegatheringstatechange', done); res(); } };
-      pc.addEventListener('icegatheringstatechange', done); setTimeout(res, 3500);
+      pc.addEventListener('icegatheringstatechange', done); Net.wall(res, 3500);
     });
   },
   fresh(role) {
@@ -265,7 +268,7 @@ const Net = {
   attachConn(conn) {
     const cur = this[conn.label];
     if (cur && cur.readyState === 'open' && this.link === conn.peer) { conn.close(); return; } // a duplicate
-    if (this.link && this.link !== conn.peer && this.connected && performance.now() - (this.lastHeard || -1e9) < 2500) { conn.on('open', () => setTimeout(() => { try { conn.close(); } catch (e) { /* gone */ } }, 200)); return; } // the room is full: a live partner is never dropped for a newcomer (a stranger who picked the same room name)
+    if (this.link && this.link !== conn.peer && this.connected && performance.now() - (this.lastHeard || -1e9) < 2500) { conn.on('open', () => this.wall(() => { try { conn.close(); } catch (e) { /* gone */ } }, 200)); return; } // the room is full: a live partner is never dropped for a newcomer (a stranger who picked the same room name)
     if (this.link && this.link !== conn.peer) this.dropLink(); // someone new while the old link is silent: the partner came back (a reload), so the old link is stale
     this.link = conn.peer;
     const a = this[conn.label] = this.adapt(conn);
@@ -297,7 +300,7 @@ const Net = {
     const peer = new Peer(this.roomId(room), this.PEER_OPTS); this.peer = peer;
     try { await this.peerOpen(peer); } catch (e) { if (this.peer === peer) { try { peer.destroy(); } catch (x) { /* gone */ } this.peer = null; this.role = null; } throw e; }
     peer.on('connection', (conn) => { if (this.peer === peer) this.attachConn(conn); });
-    peer.on('disconnected', () => setTimeout(() => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* next time */ } }, 1500)); // lost the matchmaker (not the partner): keep the room's name
+    peer.on('disconnected', () => this.wall(() => { if (this.peer === peer && !peer.destroyed) try { peer.reconnect(); } catch (e) { /* next time */ } }, 1500)); // lost the matchmaker (not the partner): keep the room's name
     this.status = `Room ${room} is open. Your partner presses Connect with the same name, or opens your invite link. Keep this screen open.`;
   },
   async joinRoom(room) {
@@ -315,7 +318,7 @@ const Net = {
     for (const c of conns) this.attachConn(c);
     this.status = `Knocking on room ${room}…`;
     clearTimeout(this.joinTO);
-    this.joinTO = setTimeout(() => {
+    this.joinTO = this.wall(() => {
       if (this.peer !== peer || this.connected) return;
       const pc = conns[0].peerConnection, ice = pc && pc.iceConnectionState;
       this.status = !pc || ice === 'new' ? `Room ${room} isn't answering. Is the host's game open and in front? Trying again…`
@@ -332,7 +335,7 @@ const Net = {
   },
   scheduleRejoin(delay = 2500) { // the guest, after losing the room: try again, quietly, for a few minutes
     if (this.rejoinT || !this.room || this.connected) return;
-    this.rejoinT = setTimeout(async () => {
+    this.rejoinT = this.wall(async () => {
       this.rejoinT = null;
       if (this.connected || !this.room) return;
       if (++this.rejoins > 80) { this.status = 'Gave up reconnecting. Press Connect to try again.'; CoopUI.refresh(); return; }

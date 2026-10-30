@@ -148,6 +148,27 @@ scene's own events (dance from its start; wrong on the bar line after Club.turn,
 landing, S.landed; the horror from its top and the drop on the lights going out, S.dark) and gives Club.songAt the music's own clock
 (`ClubMusic.songAt(t)`); localhost, Settings → Sound → The club's music. Not heard by anyone yet (TO_TEST).
 
+### In the game: the roof (Day 3 00:17, 2026-10-29, CS-020, FB-1146)
+
+The roof's four beats over the fight score that plays there (js/roof.js is the story lane's; js/fightmusic.js hooks Rooftop's own methods, on
+both machines: the host's calls, the guest's through Rooftop.net's 'hang' and 'done'):
+- **The floor gives way** (`Rooftop.giveWay`): the band goes under with the floor: the bed alone, low-passed to 400 Hz, and `roof-fall` (a sub boom
+  0.36 s in, after the floor's crash: break_metal's lows last 0.32 s, so the crash is heard alone first; low-passed at 60 Hz; then a slowing
+  heartbeat), held while he hangs.
+- **The haul** (`Rooftop.haul`, her hand, the stand-in's catch or his climb): the band back from its top on that frame, a level up, the Counter's
+  `hit`.
+- **The clip** (`Rooftop.clip`): the band and the ambience gone; `roof-oath` alone, looped (the romance variant's resolved cell, E F E B, on BBC SO
+  celli and violins, soft); her body's parries ring in their own steel. Until **the oath's end** (`Rooftop.oathEnd`:
+  Clyde turning to the three, or the three down; never on a bar count): the band back at full on the `hit`.
+- **Noor down** (`Rooftop.noorDown`): a tape stop (every loop's playbackRate to nothing over 1.2 s, the drones' power dying), no chord, then
+  `roof-down` (one low E for two bars), and the ambience back.
+`dev/music/roof-score.mjs` renders the three one-shots (`--game`: music/combat/roof-*.flac, loaded with the roof, not at a fight's start).
+Their levels against what plays there today: the band at the roof's drive is -12.8 LUFS (the bed alone -20.6); `roof-fall` -19.0 (the band's
+place, under it), `roof-oath` -22.2 (a breath in the silence), `roof-down` -24.0 (where the last kill's chord, -15, used to land: no victory).
+`dev/scenarios/roof-music.js` plays the beats solo, `dev/roof-music-coop.mjs` on two machines (through `dev/tools/slot.mjs`); the check
+'roof music cues (CS-020)' fails if a wrapped method is renamed. A death ends the fight score in solo only: in co-op the partner fights on
+(the clip knocks Vee out with `Player.die`, which stopped the band on both machines until 2026-10-30), and the run's end ends it there.
+
 ### In the game: the campaign's fights (2026-10-29, CS-020)
 
 After the lore lane's playthrough ("No music after the montage", docs/PLAYTHROUGH_2026-10-29.md), `js/fightmusic.js` plays the fight score in every

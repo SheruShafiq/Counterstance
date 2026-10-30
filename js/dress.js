@@ -152,7 +152,7 @@ function makeShadow(albedo, { gloss = 0, side = THREE.FrontSide, rimK = 1, keep 
   return m;
 }
 
-Variant.defs.sheetShade = { dev: true, name: 'Alien X white shading', short: 'White shading', group: 'both',
+Variant.defs.sheetShade = { def: 'B', name: 'Alien X white shading', short: 'White shading', group: 'both',
   opts: [['A', 'Today', 'the current moon and fire rim'], ['B', 'The sheet', 'a narrow white contour, soft black sheen and sparse stars, with the existing body lines']],
   onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
 // The sheet's narrow white contour; q/fwidth(q) estimates pixel distance to a curved silhouette (GLSL §8.13).
@@ -296,7 +296,7 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out, drape = 0) {
   // (rows of 10, round 3: [..., reach, edge, mid, midW]: the bust at the sternum is mid of its full thickness, reached by midW radians out;
   // the lower rows 0 at the sternum, so each pec's lower border ends short of the middle and the chest flows into the abdomen there, as
   // the reference's sweeps do; one U across the sternum read as a bra line. Rows of 8: a 1 cm sternum valley, 0.8 over 0.16)
-  if (rows.form) { const F = rows.form; z += formAt(F.bust, v, th, Math.PI / 2, drape) * s; z -= formAt(F.glutes, v, th, Math.PI * 1.5, drape) * s; }
+  if (rows.form) { const F = rows.form; z += (F.bust.volume ? bustVolume(F.bust, v, x / s, th) : formAt(F.bust, v, th, Math.PI / 2, drape)) * s; z -= formAt(F.glutes, v, th, Math.PI * 1.5, drape) * s; }
   else if (rows[0].length > 7) { if (row[3] > 0 && si > 0) { const d = Math.abs(th - Math.PI / 2); z += row[3] * s * (rows[0].length > 8 ? row[7] + (1 - row[7]) * sstep(0, row[8], d) : 0.8 + 0.2 * sstep(0, 0.16, d)) * (1 + (rows[0].length > 8 ? 0.05 : 0.15) * Math.sin(Math.PI * Math.min(1, d / row[5]))) * (1 - sstep(row[5] - row[6], row[5] + row[6], d)); } }
   else if (row[3] > 0 && si > -0.2) z += row[3] * s * (1 - sm) * (lobe(th, Math.PI / 2 - 0.42, 0.4) + lobe(th, Math.PI / 2 + 0.42, 0.4) + sm * 0.5 * lobe(th, Math.PI / 2, 0.6));
   // (the forms replace the lobes, the glutes' too: both ran at once for an hour, 2026-10-06, night, twice the glutes, a bustle from the side)
@@ -305,9 +305,16 @@ function torsoXZ(rows, vTop, round, v, th, off, sm, s, sw, out, drape = 0) {
   if (row[4] > 0 && rows[0].length > 8 && !rows.form) z += row[4] * s * 0.34 * lobe(th, Math.PI * 1.5, 0.12);
   if (rows.sheetFeatures) for (const F of rows.sheetFeatures) z += F[0] * Math.exp(-(((v - F[1]) / F[2]) ** 2) - ((wrapAngle(th - F[3]) / F[4]) ** 2)) * s;
   out[0] = x * sw; out[1] = z * sw;
-  // FB-1048: the sheet's shoulder was mapped onto the neck. Preserve the complete approved hip and neck surfaces, including interpolation.
-  if (rows.sheetBase) { const bx=out[0],bz=out[1],k=sstep(0.16,0.30,v)*(1-sstep(0.86,0.94,v)); torsoXZ(rows.sheetBase,vTop,round,v,th,off,sm,s,sw,out,drape);out[0]=lerp(out[0],bx,k);out[1]=lerp(out[1],bz,k); }
+  // FB-1071: neck remains approved; Vee's lower anchor opens for the requested sheet hips. No change to A.
+  if (rows.sheetBase) { const bx=out[0],bz=out[1],a=rows.sheetAnchor,k=sstep(a[0],a[1],v)*(1-sstep(a[2],a[3],v)); torsoXZ(rows.sheetBase,vTop,round,v,th,off,sm,s,sw,out,drape);out[0]=lerp(out[0],bx,k);out[1]=lerp(out[1],bz,k); }
   return out;
+}
+// FB-1089: a breast is a rounded volume on the ribcage. Two overlapping elliptical mounds, joined smoothly;
+// no constant centre fill or clipped lower arc (those made extra ridges and a sharp under-edge). x is metres, v torso height.
+function bustVolume(F, v, x, th) {
+  const y=(v-F.v)/(v<F.v?F.lo:F.hi),r=(x-F.apart)/F.wide,l=(x+F.apart)/F.wide;
+  const a=Math.exp(-0.5*(r*r+y*y)),b=Math.exp(-0.5*(l*l+y*y));
+  return F.d*(a+b-a*b)*sstep(0,0.6,Math.sin(th));
 }
 // one of the forms (VEE_FORM) at v, θ: how far it stands out there, centred round the ring at c (the front, or the back). drape: cloth
 // laid over them (her trousers' seat, 2026-10-06): the hollow between the pair filled toward their full depth, as fabric bridges it
@@ -942,7 +949,7 @@ function polarRing(ph, rh, n, tab, o, NP) {
 // ── making the skin (once per body): spec { b (the build), seat (the head's seat on its point), torso: { rows, vTop, round, off, sm,
 // v0, v1 }, neck (its girth), arm: { u0, u1, n, r(u, θ) }, leg: { u0, u1, n, r: [right, left] } } ──
 function buildSkin(who, sp) {
-  const D = SKIN[who], b = sp.b, NC = SKIN_COLS[0], NA_ = SKIN_COLS[1], NG = SKIN_COLS[2], NP = 96;
+  const D = SKIN[who], b = sp.b, NC = sp.torso.rows.sheetDensity?.[1] || SKIN_COLS[0], NA_ = SKIN_COLS[1], NG = SKIN_COLS[2], NP = 96;
   // the bind pose: the rig's own solve, the arms out from the sides, the legs apart, all else at rest
   const pose = basePose(), La = (b.ua + b.fa) * 0.995, ae = D.arms[0] * Math.PI / 180, az = D.arms[1] * Math.PI / 180, la = D.legs * Math.PI / 180;
   Object.assign(pose, { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, grip: 0, bY: 0, bP: 0, bR: 0, lY: 0, lP: 0, eR: 0, eL: 0, kR: 0, kL: 0, flip: 0, sq: 1, aR: Math.PI / 2, aL: -Math.PI / 2 });
@@ -965,7 +972,7 @@ function buildSkin(who, sp) {
   const ring = (r) => (u, th, o) => { const q = r(u, th); o[0] = Math.cos(th) * q; o[1] = Math.sin(th) * q; return o; };
   const to = sp.torso, A = sp.arm, L = sp.leg;
   const parts = [
-    { name: 'torso', p0: to.v0, p1: to.v1, n: D.rows[0], dn: 96, at: tf, xz: (v, th, o) => torsoXZ(to.rows, to.vTop, to.round, v, th, to.off, to.sm, 1, 1, o), cols: NC, ph: 0 },
+    { name: 'torso', p0: to.v0, p1: to.v1, n: to.rows.sheetDensity?.[0] || D.rows[0], dn: 96, at: tf, xz: (v, th, o) => torsoXZ(to.rows, to.vTop, to.round, v, th, to.off, to.sm, 1, 1, o), cols: NC, ph: 0 },
     // (the neck's frame faces the face: its 0 is the front, so its columns turn a quarter to meet the torso's, whose 0 is the right; its
     // foot is rounded off inside the torso: cut flat, as wide as the chest there, it stood out round the chest as a collar's ledge)
     { name: 'neck', p0: 0, p1: 1, n: D.rows[1], dn: 16, at: (f) => { const at = ch.neck.at(f * ch.neck.L); C.copy(at.p); T.copy(at.t); limbFrame(T, J.faceF, X, Z); }, xz: (f, th, o) => { const dm = Math.sqrt(Math.max(0.02, 1 - Math.max(0, (0.4 - f) / 0.4) ** 2)); if (sp.neckXZ) { sp.neckXZ(f, th, o); o[0] *= dm; o[1] *= dm; return o; } const r = sp.neck * (f < 1 / 3 ? lerp(1.18, 1, f * 3) : 1) * dm; o[0] = Math.cos(th) * r; o[1] = Math.sin(th) * r * 1.05; return o; }, cols: NC, ph: -Math.PI / 2 },
@@ -1535,8 +1542,8 @@ const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177]
 Variant.defs.sheetBody = { dev: true, name: 'Bodies from the sheets', short: 'Bodies', group: 'both',
   opts: [['A', 'Approved', 'the approved bodies'], ['B', 'The sheets', 'the measured chest, arm and leg shapes, with softer chest planes and squared forearms and shins']],
   onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
-// Source-pixel readings: dev/refs/bodies/2026-10-28-round2/measurements.json. Joint lengths and approved head/hips/feet stay anchored.
-const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,67,78,2.25],[0.508493,249,74,83,2.3],[0.613699,282,81,87,2.3],[0.718904,308,84,87,2.25],[0.789041,328,81,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,52,2],[0.0,181,47,58,2],[0.1175,156,42,43,2],[0.251786,122,38,37,2],[0.3525,109,36,34,2],[0.453214,112,38,35,2],[0.553929,126,40,38,2],[0.654643,133,38,40,2],[0.738571,150,33,39,2.05],[0.805714,157,29,34,2.05],[0.872857,118,23,30,2],[0.923214,66,18,28,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,47,23,23,2],[0.18,50,26,25,2],[0.4,44,25,24,2],[0.65,38,22,21,2.05],[0.84,32,19,18,2.1],[1,27,16,16,2.15]]},"forearm":{"span":132,"rows":[[0,27,16,16,2.15],[0.22,39,23,20,2.25],[0.4,38,22,20,2.3],[0.62,29,18,16,2.3],[0.82,21,13,12,2.25],[1,18,12,12,2.2]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.88,"leg":0.77}}};
+// FB-1071: round 3's profile readings and fitted ratios: dev/refs/bodies/2026-10-28-round3/. Joint lengths and approved head/feet stay anchored.
+const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,52,2],[0.0,181,47,58,2],[0.1175,156,42,43,2],[0.251786,122,38,37,2],[0.3525,109,36,34,2],[0.453214,112,38,35,2],[0.553929,126,40,38,2],[0.654643,133,38,40,2],[0.738571,150,33,39,2.05],[0.805714,157,29,34,2.05],[0.872857,118,23,30,2],[0.923214,66,18,28,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,47,23,23,2],[0.18,50,26,25,2],[0.4,44,25,24,2],[0.65,38,22,21,2.05],[0.84,32,19,18,2.1],[1,27,16,16,2.15]]},"forearm":{"span":132,"rows":[[0,27,16,16,2.15],[0.22,39,23,20,2.25],[0.4,38,22,20,2.3],[0.62,29,18,16,2.3],[0.82,21,13,12,2.25],[1,18,12,12,2.2]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.88,"leg":0.77}}};
 // A ring measured in two views, with its own squareness. The limb frame's X faces ahead, Z sideways.
 function sheetLimb(rows, u, th) {
   const w = headSection(rows,u,1), f = headSection(rows,u,2), b = headSection(rows,u,3), p = headSection(rows,u,4), c = Math.cos(th), s = Math.sin(th);
@@ -1545,14 +1552,19 @@ function sheetLimb(rows, u, th) {
 function sheetBodyShape(who,b,look,S) {
   const D = BODY_SHEET[who], he = who === 'clyde', k = b.torso / D.torsoPx, measured = D.torso.map(([v,w,f,bk,p])=>[v,w*k/2,f*k,bk*k,p]);
   const torsoRows = S.torsoRows.map((r) => {
-    const v=r[0], blend = sstep(0.16,0.38,v)*(1-sstep(0.82,0.94,v)), w=headSection(measured,v,1), f=headSection(measured,v,2), bk=headSection(measured,v,3);
-    // Keep the approved reduced hips; the new generated sheet is heavier there. The neck's approved seat is another fixed anchor.
+    const v=r[0], blend = sstep(he?0.16:-0.22,he?0.38:-0.02,v)*(1-sstep(he?0.82:0.66,he?0.94:0.84,v)), w=headSection(measured,v,1), f=headSection(measured,v,2), bk=headSection(measured,v,3);
+    // FB-1071: Vee's sheet hips/waist and sloped yoke, keeping the fixed arm ports bridged. Clyde keeps round 2's narrow hips.
     const a=r.slice();a[1]=lerp(r[1],w,blend);a[2]=lerp(r[2],f,blend);a[3]=lerp(r[3],bk,blend);a[4]*=1-blend;a[5]*=1-blend;return a;
   });
-  torsoRows.monotone=true;torsoRows.sheetBase=S.torsoRows;torsoRows.sheetPower=torsoRows.map((r)=>[r[0],lerp(look.round,headSection(measured,r[0],4),sstep(0.16,0.38,r[0])*(1-sstep(0.82,0.94,r[0])))]);
+  // FB-1167: blend back above the pecs, not through them: A's old plate made a second crest below the collarbones.
+  // A continuous upper-chest profile, fitted in torso-length units; width still meets the fixed arm ports.
+  if(he){const front=[[.72,.149],[.82,.142],[.90,.132],[.96,.118],[1.02,.0987],[1.06,.080]],scale=b.torso/.485;
+    for(const r of torsoRows){if(r[0]>=.72&&r[0]<1.06)r[2]=headSection(front,r[0],1)*scale;if(r[0]>=.72)r[4]=0;}}
+  torsoRows.monotone=true;torsoRows.sheetBase=S.torsoRows;torsoRows.sheetAnchor=he?[.16,.30,1.04,1.12]:[-.22,-.02,.78,.86];torsoRows.sheetPower=torsoRows.map((r)=>[r[0],lerp(look.round,headSection(measured,r[0],4),sstep(he?0.16:-0.22,he?0.38:-0.02,r[0])*(1-sstep(he?0.82:0.66,he?0.94:0.84,r[0])))]);
   // Broad shallow changes in the same envelope, not lobes placed on a chest: pectoral/shoulder-blade planes and a soft sternum.
-  torsoRows.sheetFeatures = he ? [[0.012,0.73,0.21,Math.PI/2,0.95],[0.026,0.73,0.145,1.05,0.5],[0.026,0.73,0.145,2.09,0.5],[-0.005,0.69,0.2,Math.PI/2,0.10],[-0.005,0.73,0.23,Math.PI*1.5,0.9]] : [[0.004,0.76,0.17,Math.PI/2,0.70],[-0.003,0.69,0.19,Math.PI/2,0.12]];
-  if (S.torsoRows.form) torsoRows.form=S.torsoRows.form;
+  torsoRows.sheetFeatures = he ? [[0.003,0.65,0.21,Math.PI/2,0.95],[0.009,0.66,0.145,1.05,0.5],[0.009,0.66,0.145,2.09,0.5],[-0.005,0.69,0.2,Math.PI/2,0.10],[-0.005,0.73,0.23,Math.PI*1.5,0.9]] : [];
+  if (S.torsoRows.form) torsoRows.form=he?S.torsoRows.form:{...S.torsoRows.form,bust:{volume:true,v:0.60,d:0.072,lo:0.105,hi:0.145,apart:0.062,wide:0.047}};
+  if(!he)torsoRows.sheetDensity=[32,64]; // the rounded chest needs more than three columns per mound, still the same one skin draw
   const limbRows=(a,c,L0,L1)=>{
     const A=D[a],C=D[c],e=L0/(L0+L1),fit=D.fit[a==='upperArm'?'arm':'leg'],rows=A.rows.map(([t,w,f,bk,p])=>[t*e,w/2*L0/A.span*fit,f*L0/A.span*fit,bk*L0/A.span*fit,p]);
     // Shared joint is measured once; taper over the first forearm/shin interval instead of a mismatched seam at the elbow/knee.
@@ -1560,9 +1572,9 @@ function sheetBodyShape(who,b,look,S) {
     return rows;
   };
   const arms=limbRows('upperArm','forearm',b.ua,b.fa),legs=limbRows('thigh','shin',b.th,b.sh), ae=b.ua/(b.ua+b.fa),le=b.th/(b.th+b.sh);
-  const armRad=S.armRad.map((old)=> (u,th)=>{const blend=sstep(0.08,0.22,u)*(1-sstep(0.88,0.99,u)), r=sheetLimb(arms,u,th), bulge=0.003*Math.exp(-(((u-ae*0.62)/0.12)**2))*Math.max(0,Math.cos(th))**2;return lerp(old(u,th),r+bulge,blend);});
+  const armRad=S.armRad.map((old,i)=> (u,th)=>{const blend=sstep(0.08,0.22,u)*(1-sstep(0.88,0.99,u)), r=sheetLimb(arms,u,th), bulge=0.003*Math.exp(-(((u-ae*0.62)/0.12)**2))*Math.max(0,Math.cos(th))**2;return lerp(old(u,th),r+bulge,blend)*(he?1:1-.12*(1-sstep(0,.25,u))*Math.max(0,(i?1:-1)*Math.sin(th))**2);});
   const legRad=(side)=>{const old=S.legRad(side);return (u,th)=>{const blend=sstep(0.06,0.24,u)*(1-sstep(0.86,0.97,u)),r=sheetLimb(legs,u,th),knee=0.003*Math.exp(-(((u-le)/0.055)**2))*Math.max(0,Math.cos(th))**4;return lerp(old(u,th),r+knee,blend);};};
-  // The generated sheet's hips are fuller than the approved reduction: retarget its limb ratios within that width budget.
+  // The ribbon still samples approved A; changing the sheet's shoulders must never change its approved fit.
   return {...S,torsoRows,armRad,legRad,approvedShape:S};
 }
 function suitShape(who, b, look) {
@@ -1718,7 +1730,7 @@ function suitShape(who, b, look) {
 // a body's skin: made once and kept (the last eight bodies: a live edit to a row or a build number makes a new one each time); a
 // suitShape may be handed in when the caller has it
 function suitBind(who, b, look, S = suitShape(who, b, look)) {
-  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, Variant.is('sheetBody', 'B') ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
+  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, Variant.is('sheetBody', 'B') ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
   const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);

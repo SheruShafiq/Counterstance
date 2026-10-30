@@ -1,6 +1,10 @@
 // ─── Counterstance 3D · the crowd ───────────────────────────────────────────
 'use strict';
 
+// a boss is a boss on every machine and to every path that asks (HQ, 2026-10-30: Hal's kind is the brute's, so cfg.boss alone missed him and
+// Vee's blink took his whole life in co-op): Boss.attach's definition, the spawn's flag (the guest's copy has it too) or the kind's own
+function isBoss(e) { return !!(e && (e.boss || (e.opts && e.opts.boss) || (e.cfg && e.cfg.boss))); }
+
 const E_CLIPS = {
   H: A.eStrike(A.R_WIND_H, A.R_STRIKE_H, A.R_FOLLOW_H, A.R_STANCE, 0.08, 0.55),
   S: A.eStrike(A.R_WIND_S, A.R_STRIKE_S, A.R_FOLLOW_S, A.R_STANCE, 0.08, 0.55),
@@ -555,7 +559,7 @@ class Enemy {
       for (let i = 0; i < 4; i++) { const d = rand(1.5, 4.5), a = Math.atan2(dx, dz) + rand(-0.5, 0.5), sz = rand(0.25, 0.6); Impact.blood([this.x + Math.sin(a) * d, gy + 0.5, this.z + Math.cos(a) * d], [Math.sin(a), 0, Math.cos(a)], 1 + sz * 4); } // the spray, along the cut
     }
     FX.glow(cx, cy, cz, 1.6, this.cfg.rim, 0.25);
-    const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = !!(this.cfg.boss || (this.opts && this.opts.boss));
+    const blade = h.kind === 'slash' || h.kind === 'finisher' || h.kind === 'dive', boss = isBoss(this);
     if (h.kind !== 'finisher') Sound.enemyDeath({ pan: this.pan });
     if (blade) Sound.killConfirm({ pan: this.pan });
     const serious = Beat.big(this);

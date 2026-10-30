@@ -17,7 +17,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { Score, chord, tones } from './score.mjs';
+import { Score, legacyCC, chord, tones } from './score.mjs';
+// approved, and rendered with the old controller routing: run alone it keeps it (rule 12; HQ, 2026-10-30, score.mjs's legacyCC)
+legacyCC(import.meta.url);
 import { HOOK, E1, T, fxLine, stabs, KIT, bassCell, HALL } from './devil.mjs';
 
 const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), PY = path.join(HERE, '../.venv/bin/python');

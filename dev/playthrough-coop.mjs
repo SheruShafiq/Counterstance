@@ -5,7 +5,7 @@
 // → dev/shots/ptc_<hero>_*.png; the timeline (host and guest) as JSON on stdout
 import { open } from './headless.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null), upto = arg('upto', null); // (--upto podrow: stop on reaching that place, no restores)
+const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null), upto = arg('upto', null), halLog = process.argv.includes('--hal'); // (--upto podrow: stop on reaching that place, no restores)
 import { writeFileSync } from 'node:fs';
 const H = await open(), G = await open();
 let result = null;
@@ -14,6 +14,17 @@ try {
   for (const [h, host] of [[H, true], [G, false]]) await h.page.evaluate(async (host) => { await import('/dev/drive.js'); R.render = () => {}; window.__noRender = R.render; Net.ICE = []; Settings.v.partner = false; Settings.set('storyPrologue', true); window.__descent = true; window.__nosong = true; Sound.init(); Sound.setVolume(0); }, host);
   const offer = await H.page.evaluate(() => Net.host()); const answer = await G.page.evaluate((c) => Net.join(c), offer); await H.page.evaluate((c) => Net.accept(c), answer);
   await Promise.all([H.page.waitForFunction(() => Net.connected), G.page.waitForFunction(() => Net.connected)]);
+  // --hal (HQ, 2026-10-30: co-op Hal fell 3.7 s into the street's fight, and three probes of their own never saw it): every hit on Hal on the
+  // host with who struck, the parries so far and a stack for any blow over 50; his death's with both machines' boss flags; the guest's forwards
+  if (halLog) {
+    await H.page.evaluate(() => { const st = () => new Error().stack.split('\n').slice(2, 8).map((q) => q.trim()); window.__hal = { hits: [], phases: [] }; const s0 = Enemies.spawn.bind(Enemies);
+      Enemies.spawn = function (type, x, z, o = {}) { const e = s0(type, x, z, o); if (e && o.bossId === 'hal') { (__hal.spawns = __hal.spawns || []).push({ t: +Time.real.toFixed(2), hp: e.hp, boss: !!e.boss });
+        const th = e.takeHit.bind(e); e.takeHit = (h) => { const a = e.hp, r = th(h); __hal.hits.push({ t: +Time.real.toFixed(2), who: h.partner ? 'guest' : 'host', kind: h.kind, power: h.power, dmg: h.dmg, hp: [Math.round(a), Math.round(e.hp)], ph: e.boss && e.boss.ph, st: e.state, par: Combat.stats.parries, syn: !!(typeof Synergy !== 'undefined' && Synergy.on), ...(a - e.hp > 50 ? { stack: st() } : {}) }); return r; };
+        const d0 = e.die.bind(e); e.die = (h) => { __hal.died = { t: +Time.real.toFixed(2), hp: Math.round(e.hp), kind: h && h.kind, partner: !!(h && h.partner), flags: [!!(e.opts && e.opts.boss), !!e.cfg.boss, !!e.boss], par: Combat.stats.parries, stack: st() }; return d0(h); };
+        let hp = e.hp; Object.defineProperty(e, 'hp', { get: () => hp, set: (v) => { if (v < hp - 50) (__hal.big = __hal.big || []).push({ t: +Time.real.toFixed(2), from: Math.round(hp), to: Math.round(v), stack: st() }); hp = v; }, configurable: true }); } return e; };
+      const sh0 = Boss.shift.bind(Boss); Boss.shift = function (e, n, host) { if (e.boss && e.boss.id === 'hal') __hal.phases.push({ t: +Time.real.toFixed(2), n, hp: Math.round(e.hp) }); return sh0(e, n, host); }; });
+    await G.page.evaluate(() => { window.__fw = []; const f0 = Net.forwardHit.bind(Net); Net.forwardHit = function (e, h) { if (e.bossId === 'hal' || (e.boss && e.boss.id === 'hal')) __fw.push({ t: +Time.real.toFixed(2), kind: h.kind, power: h.power, dmg: +(h.dmg || 0).toFixed(1), flags: [!!(e.opts && e.opts.boss), !!e.cfg.boss, !!e.boss], par: Combat.stats.parries, hero: Player.hero }); return f0(e, h); }; });
+  }
   // the guest's own monitor (what the second player sees), and its keep-up: the other window; the host's side; the exits with the host
   await G.page.evaluate(async () => { await import('/dev/playthrough.js?g=1'); window.__keep = () => {
     if (typeof Prologue !== 'undefined' && Prologue.live && !Prologue.hero && Prologue.M && Prologue.M.def.id === 'windows' && (window.__pk = (window.__pk || 0) + 1) % 10 === 0) { hold('KeyA', true); __run(0.2); hold('KeyA', false); tap('Space'); }
@@ -55,7 +66,7 @@ try {
   await H.page.evaluate(() => Promise.all(window.__shots));
   const host = await H.page.evaluate(() => { const PT = window.__pt; return { err: window.__ptErr || null, secs: +PT.t.toFixed(1), monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, snaps: PT.snaps, at: PT.at, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: window.__ptRest, ev: PT.ev, errs: __errs.slice(0, 8) }; });
   const guest = await G.page.evaluate(() => { const PT = window.__pt; return { secs: +PT.t.toFixed(1), ev: PT.ev, errs: __errs.slice(0, 8), end: [Game.mode, Game.state, Campaign.place, Campaign.clockText(), Player.hero], noPartnerSteps: window.__noPartner || 0 }; });
-  result = { hero, host, guest };
+  result = { hero, host, guest, ...(halLog ? { hal: await H.page.evaluate(() => window.__hal), halFw: await G.page.evaluate(() => window.__fw) } : {}) };
 } catch (e) { result = { threw: String(e && e.stack || e).slice(0, 800) }; }
 finally { await H.close(); await G.close(); }
 console.log(JSON.stringify(result, null, 1));

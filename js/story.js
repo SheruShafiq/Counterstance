@@ -11,7 +11,7 @@
 'use strict';
 
 // ── the place: Pod Row, between the club and home (the town plan: dev/maps/tombaugh-places.js 'home') ──
-{ const i = TOMBAUGH.findIndex((p) => p.id === 'club'); if (i >= 0 && !TOMBAUGH.some((p) => p.id === 'podrow')) { TOMBAUGH[i].next = 'podrow'; TOMBAUGH.splice(i + 1, 0, { id: 'podrow', name: 'Pod Row', chapter: 'THE CLUB', kind: 'campaign', size: [40, 150], start: [0, 66], exit: [0, -68], next: 'home', note: 'Their street. Walk home.', clock: 88200 }); } }
+{ const i = TOMBAUGH.findIndex((p) => p.id === 'club'); if (i >= 0 && !TOMBAUGH.some((p) => p.id === 'podrow')) { TOMBAUGH[i].next = 'podrow'; TOMBAUGH.splice(i + 1, 0, { id: 'podrow', name: 'Pod Row', chapter: 'THE CLUB', kind: 'campaign', size: [40, 150], start: [0, 66], exit: [0, -68], gateStyle: 'shutter', next: 'home', note: 'Their street. Walk home.', clock: 88200 }); } }
 TownArt.podrow = function (G, L) { // (its own name: TownArt.street builds the other places' streets)
   let sd = 13; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   // the pods: stacked on their sides either side of the street, each stack on a plinth (the plinths are what you collide with), a porthole lit in some
@@ -21,11 +21,19 @@ TownArt.podrow = function (G, L) { // (its own name: TownArt.street builds the o
     for (let k = 0; k < n; k++) { const y = 4.3 + k * 3.1, p = this.cyl(x + (r() - 0.5) * 0.6, y, z + (r() - 0.5), 1.5, 7.2, k % 2 ? 'stone' : 'dark', false, { rx: Math.PI / 2, supports: [base] });
       if (r() < 0.55) this.box(x - sx * 1.52, y + (r() - 0.5) * 0.4, z + (r() - 0.5) * 4, 0.06, 0.62, 0.62, r() < 0.85 ? 'amber' : 'blue', false, { supports: [p] }); }
     if (r() < 0.5) this.box(x - sx * 3.02, 1.1, z + (r() - 0.5) * 3, 0.06, 1.9, 1.0, 'dim', false, { supports: [base] }); // (a lit door)
+    // lived in (CS-029, HQ 2026-10-30, the bar for every place): a ladder up to the pod, a mailbox at the plinth, a dish on the top pod
+    { const lx = x - sx * 3.15, lz = z + 2.6; for (const dz of [-0.25, 0.25]) this.box(lx, 2.9 + n * 1.5, lz + dz, 0.05, 5.8, 0.05, 'dark', false, { supports: [base] }); for (let y = 0.4; y < 5.6; y += 0.45) this.box(lx, y, lz, 0.05, 0.04, 0.5, 'dark', false, { supports: [base] }); }
+    this.box(x - sx * 3.15, 1.05, z - 2.6, 0.4, 0.5, 0.3, 'dark', false, { supports: [base] }); if (r() < 0.6) this.cyl(x, 4.3 + n * 3.1, z + 2, 0.7, 0.06, 'dark', false, { rz: sx * 0.9, supports: [base] });
   }
   // the alley at the corner, its far end walled; lamps strung across the street on cables, a little light each
   this.box(26, 3, -8, 2, 6, 16, 'dark'); this.box(19, 1.4, -1.2, 9, 2.8, 1, 'dark'); this.box(19, 1.4, -14.8, 9, 2.8, 1, 'dark');
   for (let z = 52; z > -60; z -= 16) { this.box(0, 7.2, z, 30, 0.04, 0.04, 'metal', false); for (const x of [-7, 0, 7]) this.box(x, 6.9, z, 0.3, 0.3, 0.3, 'amber', false); this.pool(0, 0.045, z, 5, '#e3b982'); } // (one wide pool a cable, not one a lamp: the pools are drawn over each other, the phone's cost)
   this.sign('POD ROW', 0, 6.2, 60, 9, 1.3, '#ffc779', Math.PI); this.sign('THE LANTERNS', -12, 3.4, 68, 7, 1, '#ff5a8c', Math.PI);
+  // laundry strung across between the stacks, the street's other overhead; their garage at the street's end, the way home (its roller door the
+  // exit: TownArt.exitGate) under VEE + CLYDE / REPAIRS, the street's landmark from the club's corner; neighbours out, away from Rafe's corner
+  for (const z of [44, 18, -30, -50]) { const y = 5.6; this.beam([-12, y + 0.4, z], [12, y + 0.2, z + 2], 0.02, 'dark'); for (let i = 0; i < 7; i++) { const t = (i + 1) / 8, cx = -12 + 24 * t; this.box(cx, y - 0.25 + 0.4 * (1 - 4 * t * (1 - t)) * 0, z + 2 * t, 0.5 + (i % 3) * 0.2, 0.7, 0.04, 'dark', false); } }
+  { const g = this.box(0, 7.4, -69.2, 12, 6, 1, 'dark', false); this.sign('VEE + CLYDE / REPAIRS', 0, 8.6, -68.6, 11, 1.4, '#ffc779', 0, false, g); this.glowAt(0, 8, -66.5, 8, '#ffc779', g); }
+  TownFolk.add(-11.8, 40, Math.PI / 2, { kind: 'gunner' }); TownFolk.add(12.2, 28, -Math.PI / 2, { kind: 'dancer' }); TownFolk.add(-11.5, -38, Math.PI / 2, { kind: 'ronin' }); TownFolk.add(-4, 30, Math.PI, { kind: 'dancer', walk: [-4, -40] });
   this.tower(-26, -40, 12, 30, 22, '', 'stone'); this.tower(28, 36, 12, 30, 18, '', 'stone');
 };
 // a save made on Pod Row is kept (campaign.js keeps only the chapter's places outside exploring); its objective; the night before Day 2

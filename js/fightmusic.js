@@ -31,6 +31,12 @@
 //             coming, a wave's last kill drops the band to the bed on the next bar line and holds it (the next wave lifts it); the chord,
 //             the band gone and the ambience back only on the chain's last kill. Campaign.more() (campaign.js): its queue, or a scene's
 //             own Campaign.moreWaves (the club's tutorials feed it), the host's answer on the guest
+//    roof     Day 3 00:17 (js/roof.js; HQ, 2026-10-29, FB-1146; dev/music/roof-score.mjs), the scene's own moments, hooked on Rooftop's
+//             methods (both machines: the host's calls, the guest's from the host's messages): the floor gives way (the band under with it,
+//             the bed alone and low-passed, a boom and a slowing heartbeat while he hangs), the haul (the band back from its top on that
+//             frame, a level up, the Counter's hit), the clip (the band and the ambience gone: the romance's resolved cell alone, looped,
+//             her body's parries ringing in the silence) until the oath's end (the band back at full on a hit), Noor down (a tape stop, no
+//             chord, one low E). Its files load with the roof, not with the fight
 // The Playground, the campaign's fights and Hal's, localhost only (music/ is never deployed), never in the harness (FightMusic.test: the decisions alone, on the game's
 // clock, every one logged with its bar: dev/scenarios/fight-music.js). The old pulse bed (Sound.setPulse) is quiet while it plays.
 'use strict';
@@ -62,7 +68,7 @@ const FightMusic = (() => {
   const bowPos = (v, k, t) => { const p = (k + (t - v.t0) / BOW.T) % BOW.N; return BOW.N - p < 1e-4 ? 0 : p; }; // partial k's place in the window at t, in octaves over E1 (its pitch f0 · 2^p · v.k)
   const want = () => (dry || rc || (typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver)) && (Game.mode === 'playground' || halOn() || campaignOn()) && (Game.state === 'play' || Game.state === 'paused' || (playing && Game.state === 'cutscene'));
   // a campaign fight its scene doesn't score: not the prologue, not the club before 00:17's fights (the club's own song), not Hal's street before its turn
-  const campaignOn = () => typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && !(typeof Prologue !== 'undefined' && Prologue.live) && !(Campaign.place === 'club' && Campaign.stage === 0) && !(story && story.stage === 'dread');
+  const campaignOn = () => typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && !(typeof Prologue !== 'undefined' && Prologue.live) && !(Campaign.place === 'club' && Campaign.stage === 0) && !(story && story.stage === 'dread') && !(roof && roof.ph === 'done' && !roof.endAt && Campaign.place === 'roof');
   const storyFight = () => Game.mode === 'campaign' && !halOn(); // (a campaign fight: in at a fight's start, gone at its end, the ambience between)
   const nearAny = () => Enemies.list.some((e) => e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 30);
   // the chain: another wave coming (campaign.js's queue, past the club's placeholder that never spawns, or a scene's own flag, forgotten
@@ -137,16 +143,18 @@ const FightMusic = (() => {
   // every kill comes through Game.onEnemyKilled (enemies.js); the last one alive, in a fight, is the end. Game loads after this file
   function hookKills() {
     if (typeof Game === 'undefined' || typeof Game.onEnemyKilled !== 'function') return; hooked = true; const f = Game.onEnemyKilled;
-    Game.onEnemyKilled = function (...a) { const r = f.apply(this, a); try { if (playing && phase === 'fight' && !halOn() && !Enemies.list.some((q) => q.alive)) { if (storyFight() && more()) rest(); else finale(); } } catch (e) { /* the music never breaks a kill */ } return r; };
+    Game.onEnemyKilled = function (...a) { const r = f.apply(this, a); try { if (playing && phase === 'fight' && !halOn() && !(roof && roof.ph !== 'fight') && !Enemies.list.some((q) => q.alive)) { if (storyFight() && more()) rest(); else finale(); } } catch (e) { /* the music never breaks a kill */ } return r; };
     // and the Counter's start (counters.js), every form's and every hero's: the hand let go on this frame, so the bowstring lands before anything else runs
     const g = Game.startCounter; if (typeof g === 'function') Game.startCounter = function (...a) { try { bowLand('me', clock()); } catch (e) { /* the music never breaks a Counter */ } return g.apply(this, a); };
   }
   // ── the fight's heat, each frame; the level moves only on the music's bar lines ──
   function tick(dt) {
     if (story && typeof Campaign !== 'undefined' && Campaign.place !== story.place) story = null; // (Hal's fight left behind)
+    if (typeof Campaign !== 'undefined' && Campaign.place === 'roof') { if (!roof) { roof = { ph: 'fight', lv0: 0, fall: null, oath: null, endAt: 0 }; loadRoof(); } hookRoof(); } else if (roof) roofOff(); // (the roof's state and files, with the roof)
     if (typeof Campaign !== 'undefined' && morePlace !== Campaign.place) { morePlace = Campaign.place; Campaign.moreWaves = Campaign.moreHost = false; } // (a scene's chain flag forgotten with its place)
     if (!want()) { if (playing) end(); return; } if (!playing) { if (storyFight() && !nearAny()) return; begin(); return; }
     const now = clock(); heat *= Math.exp(-dt / 5);
+    roofTick(now); if (roofHeld()) return; // (the hang, the oath: the roof's moments hold the band where they put it)
     if (!dry) { bus.gain.setTargetAtTime(solo ? 0 : Game.state === 'paused' ? 0.3 : 0.9, now, 0.3); bowBus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3); }
     if (bowOn()) bowTick(now);
     if (gather || now < hold) return;
@@ -253,6 +261,42 @@ const FightMusic = (() => {
     for (const [r, a, dec] of [[1, 0.42, 1.1], [2.01, 0.24, 0.7], [3.02, 0.13, 0.5], [4.9, 0.05, 0.3]]) { const o = c.createOscillator(); o.frequency.value = 2 * BOW.f0 * k * r; const og = c.createGain(); og.gain.setValueAtTime(0.0001, t); og.gain.linearRampToValueAtTime(a, t + 0.004); og.gain.exponentialRampToValueAtTime(0.0001, t + dec); o.connect(og); og.connect(g); o.start(t); o.stop(t + dec + 0.02); }
     const s = c.createOscillator(); s.frequency.setValueAtTime(1.4 * BOW.f0 * k, t); s.frequency.exponentialRampToValueAtTime(BOW.f0 * k, t + 0.25); const sg = c.createGain(); sg.gain.setValueAtTime(0.0001, t); sg.gain.linearRampToValueAtTime(0.4, t + 0.006); sg.gain.exponentialRampToValueAtTime(0.0001, t + 0.45); s.connect(sg); sg.connect(g); s.start(t); s.stop(t + 0.5);
   }
+  // ── the roof (Day 3 00:17): its moments, on its own calls ──
+  let roof = null, roofLoad = null; const ROOF = ['roof-fall', 'roof-oath', 'roof-down'], roofHooked = {};
+  const roofHeld = () => !!roof && (roof.ph === 'hang' || roof.ph === 'oath' || (roof.ph === 'done' && !!roof.endAt)); // (and the tape stop: nothing decided while the band dies)
+  function loadRoof() { if (dry || roofLoad || !ctx()) return; const c = ctx(); roofLoad = Promise.all(ROOF.map((k) => fetch('music/combat/' + k + '.flac').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {}))); }
+  function roofOff() { if (roof && roof.oath) roof.oath = stopShot(roof.oath); roof = null; }
+  function roofLoop(k, at, g) { ev('cue', at, { shot: k }); const b = buf[k]; if (dry || !b) return null; const c = ctx(), s = c.createBufferSource(), v = c.createGain(); s.buffer = b; s.loop = true; v.gain.value = 0; v.gain.setTargetAtTime(g, at, 0.4); s.connect(v); v.connect(dest()); s.start(at, LAT); s.v = v; return s; }
+  function roofCue(k) { try { roofCue1(k); } catch (e) { console.error(e); } } // (the roof's beats: the music never breaks one)
+  function roofCue1(k) {
+    if (!roof || !playing) return; const t = clock();
+    if (k === 'fall' && roof.ph === 'fight') { roof.ph = 'hang'; roof.lv0 = level; for (let i = 1; i < LAYERS.length; i++) fade(i, 0, t, 0.01); fade(0, 1, t, 0.01); HALL.forEach((h) => { if (!dry && gain[h]) { gain[h].gain.cancelScheduledValues(t); gain[h].gain.setTargetAtTime(0, t, 0.01); } });
+      if (!dry) { lp.frequency.cancelScheduledValues(t); lp.frequency.setTargetAtTime(400, t, 0.02); } ev('level', t, { to: 1, why: 'fall' }); roof.fall = play1('roof-fall', t, 1); return; }
+    if (k === 'haul' && roof.ph === 'hang') { roof.ph = 'fight'; roof.fall = stopShot(roof.fall); if (!dry) { lp.frequency.cancelScheduledValues(t); lp.frequency.setValueAtTime(20000, t); }
+      ev('cue', t, { shot: 'roof-haul' }); grid(t, 'haul'); setLevel(Math.min(6, Math.max(2, roof.lv0) + 1), t, 0.01, 'haul'); shot('hit', t, 1); hold = t + 2 * BAR; return; }
+    if (k === 'oath' && roof.ph !== 'oath' && roof.ph !== 'done') { roof.ph = 'oath'; roof.fall = stopShot(roof.fall); if (!dry) { const p = bus.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, 0.006); lp.frequency.cancelScheduledValues(t); lp.frequency.setValueAtTime(20000, t); }
+      ev('level', t, { to: 0, why: 'oath' }); amb(0, 0.05); if (dry) ev('amb', t, { to: 0 }); roof.oath = roofLoop('roof-oath', t, 1); return; } // (the band and the place gone: her body's parries in their own steel)
+    if (k === 'oathEnd' && roof.ph === 'oath') { roof.ph = 'fight'; const o = roof.oath; roof.oath = null; if (o && o.v) { o.v.gain.cancelScheduledValues(t); o.v.gain.setTargetAtTime(0, t, 0.35); try { o.stop(t + 2.5); } catch (e) { /* stopped */ } }
+      if (!dry) { const p = bus.gain; p.cancelScheduledValues(t); p.setTargetAtTime(0.9, t, 0.004); } ev('cue', t, { shot: 'roof-oath-end' }); amb(0.35, 0.6); if (dry) ev('amb', t, { to: 0.35 }); grid(t, 'oathEnd'); setLevel(6, t, 0.01, 'oathEnd'); shot('hit', t, 1.1); hold = t + 2 * BAR; return; }
+    if (k === 'down' && roof.ph !== 'done') { roof.ph = 'done'; roof.fall = stopShot(roof.fall); const o = roof.oath; roof.oath = null; if (o) stopShot(o); ev('cue', t, { shot: 'roof-tapestop' }); ev('level', t + 1.2, { to: 0, why: 'tapestop' });
+      if (!dry) { for (const kk in src) { const r = src[kk].playbackRate; r.cancelScheduledValues(t); r.setValueAtTime(1, t); r.exponentialRampToValueAtTime(0.04, t + 1.2); } const p = bus.gain; p.cancelScheduledValues(t); p.setValueAtTime(Math.max(0.0001, p.value), t); p.linearRampToValueAtTime(0.0001, t + 1.25); } // (the drones' power dying: every loop slowing to nothing)
+      play1('roof-down', t + 1.2, 1); roof.endAt = t + 1.3; }
+  }
+  function roofTick(now) { if (roof && roof.endAt && now >= roof.endAt) { roof.endAt = 0; end(0.05); } }
+  // the hooks, each wrapped once when it exists (roof.js loads after this file; Rooftop.oathEnd comes with the oath's end)
+  function hookRoof() {
+    if (typeof Rooftop === 'undefined') return; const R = Rooftop;
+    // each fires only when its call changed the scene (a beat that already happened, called again, is no cue: the game's own clip can come first)
+    const wrapR = (name, was, after) => { if (roofHooked[name] || typeof R[name] !== 'function') return; roofHooked[name] = true; const f0 = R[name];
+      R[name] = function (...a) { let w; try { w = was(...a); } catch (e) { w = null; } const r = f0.apply(this, a); try { after(w, ...a); } catch (e) { /* never the scene's */ } return r; }; R[name].fm = true; };
+    const F = () => (R.scene && R.scene.f) || {};
+    wrapR('giveWay', () => !!F().hang, (w) => { if (!w && F().hang) roofCue('fall'); });
+    wrapR('haul', () => !!F().hang, (w) => { if (w && !F().hang) roofCue('haul'); });
+    wrapR('clip', () => !!F().clipped, (w) => { if (!w && F().clipped) roofCue('oath'); });
+    wrapR('oathEnd', () => !!F().oathDone, (w) => { if (!w && F().oathDone) roofCue('oathEnd'); });
+    wrapR('noorDown', () => F().ph, (w) => { if (w !== 'done' && F().ph === 'done') roofCue('down'); });
+    wrapR('net', () => ({ hang: !!F().hang, ph: F().ph }), (w, m) => { if (!m || !w) return; if (m.a === 'hang' && !w.hang && F().hang) roofCue('fall'); else if (m.a === 'done' && w.ph !== 'done') roofCue('down'); }); // (the guest: the host's hang and Noor's end arrive as messages, not calls)
+  }
   // ── Hal's fight (Day 2, 18:17): the story's cues and Boss.shift ──
   function play1(k, at, g = 1) { const b = buf[k]; ev('cue', at, { shot: k }); if (dry || !b) return null; const c = ctx(), s = c.createBufferSource(), v = c.createGain(); s.buffer = b; v.gain.value = g; s.connect(v); v.connect(dest()); s.start(Math.max(at, clock()), LAT); return s; } // (a one-shot past the band's bus: it plays with the band out)
   function halLayers(at, tc = BEAT / 3) { if (dry || !story) return; const n = story.ph; HALL.forEach((k, i) => { if (!gain[k]) return; const p = gain[k].gain; p.cancelScheduledValues(at); p.setTargetAtTime(n >= i + 1 && story.stage === 'fight' && (i !== 1 || story.console) ? 1 : 0, at, tc); }); }
@@ -281,7 +325,10 @@ const FightMusic = (() => {
   const wrap = (name, fn) => { const f = Sound[name]; if (typeof f !== 'function') return; Sound[name] = function (...a) { try { fn(...a); } catch (e) { /* the music never breaks a sound */ } return f.apply(this, a); }; };
   wrap('parry', (o) => parry(o && o.weight)); wrap('parryMedium', () => parry('medium')); wrap('parryHeavy', () => parry('heavy'));
   wrap('gatherStart', gatherStart); wrap('gatherStop', gatherStop); wrap('release', (o) => release(o && o.power));
-  wrap('hurt', (o) => hurt(o && o.big)); wrap('death', () => end(1.5));
+  wrap('hurt', (o) => hurt(o && o.big));
+  // a death ends the music in solo; in co-op the partner fights on, and the run's own end (Game.state 'dead') ends it there (the roof's clip
+  // knocks Vee out with Player.die: the band stopped on both machines and the oath's strings never came on the guest, 2026-10-30)
+  wrap('death', () => { if (!(typeof Net !== 'undefined' && Net.connected)) end(1.5); });
   wrap('enemyDeath', () => { heat += 1.2; }); wrap('slashHit', () => { heat += 0.25; }); wrap('enemyHit', () => { heat += 0.25; });
   { const f = Sound.tickAmbience; Sound.tickAmbience = function (dt, i) { try { tick(dt); } catch (e) { /* never the game's */ } return f.call(this, dt, i); }; }
   { const f = Sound.setPulse; Sound.setPulse = function (t, m) { return f.call(this, playing ? 0 : t, m); }; } // the old pulse bed rests while this plays
@@ -289,8 +336,8 @@ const FightMusic = (() => {
     get playing() { return playing; }, get level() { return level; }, get heat() { return heat; }, get phase() { return phase; }, BEAT, BAR, HOLD, log,
     // the harness (dev/scenarios/fight-music.js): true, the decisions alone on Time.real, no sound; { ctx }, the same fight rendered into an
     // OfflineAudioContext from now (its time 0), to listen to; false, back to the game's own
-    test(on = true) { end(0); dry = on === true; rc = (on && on.ctx) || null; rcT0 = Time.real; bus = null; duckG = bowBus = null; gain = {}; src = {}; for (const w in voices) delete voices[w]; partnerSt = theirCtr = null; story = null; log.length = 0; },
+    test(on = true) { end(0); dry = on === true; rc = (on && on.ctx) || null; rcT0 = Time.real; bus = null; duckG = bowBus = null; gain = {}; src = {}; for (const w in voices) delete voices[w]; partnerSt = theirCtr = null; story = null; roof = null; log.length = 0; },
     set solo(v) { solo = !!v; }, get voices() { return Object.keys(voices).filter((w) => voices[w].live); }, BOW, // the bowstring's drawn hands, for the checks
-    loaded: () => load(), get now() { return clock(); }, cue, get story() { return story; },
+    loaded: () => load(), get now() { return clock(); }, cue, roofCue, get roof() { return roof; }, get story() { return story; },
   };
 })();

@@ -11,8 +11,9 @@ for i, e in enumerate(T): x = e['t'] - t0; a1.axvline(x, color='#ffb060', lw=1);
 a1.set_yticks([]); a1.set_title(title + ': the game (above) and the music (below)', color='#eee')
 lv, xs, ys = 0, [0], [0]
 # a level change scheduled for a bar line, then cut by a kill or a cue before that line, never sounds (cancelScheduledValues): left out
-cuts = [e['at'] for e in L if e['k'] == 'level' and e.get('why') in ('kill', 'letgo', 'console', 'counter')]
-L = [e for e in L if not (e['k'] == 'level' and 'now' in e and any(e['now'] <= c < e['at'] for c in cuts))]
+cuts = [e.get('now', e['at']) for e in L if e['k'] == 'level' and e.get('why') in ('kill', 'letgo', 'console', 'counter', 'tapestop', 'fall', 'oath', 'haul', 'oathEnd')]
+CUT = ('kill', 'letgo', 'console', 'counter', 'tapestop', 'fall', 'oath', 'haul', 'oathEnd')
+L = [e for e in L if e.get('why') in CUT or not (e['k'] == 'level' and 'now' in e and any(e['now'] <= c < e['at'] for c in cuts))]
 for e in sorted(L, key=lambda e: e['at']):
     x = e['at'] - t0
     if e['k'] == 'level': xs += [x, x]; ys += [lv, e['to']]; lv = e['to']

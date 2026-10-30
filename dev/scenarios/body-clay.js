@@ -30,7 +30,7 @@ const sheet=document.createElement('canvas');sheet.width=2620;sheet.height=1080;
 const crownPx=hero==='clyde'?112:128,solePx=hero==='clyde'?1265:1050,scale=350/(solePx-crownPx),boxes=hero==='clyde'?[[90,590],[865,1145],[1400,1920]]:[[100,570],[920,1095],[1430,1900]];
 for(let row=0;row<2;row++)for(let i=0;i<3;i++){const [x0,x1]=boxes[i],w=(x1-x0)*scale;g.drawImage(ref,x0,crownPx,x1-x0,solePx-crownPx,1040+i*CW+(CW-w)/2,row*CH+65,w,350);g.fillStyle='#fff';g.font='16px monospace';g.fillText('Sheet '+['front','profile','back'][i],1050+i*CW,row*CH+23);}
 const cropY=hero==='vee'?.30:.51,upH=up.height*(1-cropY)*800/up.width;g.drawImage(up,0,up.height*cropY,up.width,up.height*(1-cropY),1820,0,800,upH);g.drawImage(low,1820,upH,800,low.height*800/low.width);
-g.fillStyle='#fff';g.font='20px monospace';g.fillText('350 px crown to sole in clay and source. Hair retained; horns excluded. Fixed rig, head, hip and feet anchors.',20,1000);
+g.fillStyle='#fff';g.font='20px monospace';g.fillText('350 px crown to sole in clay and source. Hair retained; horns excluded. Fixed rig, head and feet; B hips follow the current sheet fit.',20,1000);
 g.fillText('Front/profile widths are compared as ratios of their own arm, leg or torso length. Detail panels govern surface planes.',20,1040);
 const name = `body_clay_${hero}_${ARGS.name || 'sheet'}${ARGS.dressed ? '_dressed' : ''}`; await fetch('/shot?name='+name,{method:'POST',body:sheet.toDataURL('image/png')});
 return { sheet:name, skinVertices:f.skin.b.n, errs:__errs.slice(0,3) };

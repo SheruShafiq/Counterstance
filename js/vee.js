@@ -551,14 +551,14 @@ Object.assign(Player, {
   elimTarget() {
     const cands = [this.hardLock, this.target, ...Enemies.list], fx = Math.sin(this.yaw), fz = Math.cos(this.yaw);
     for (const e of cands) {
-      if (!e || !e.alive || e.state === 'spawn' || e.cfg.boss) continue;
+      if (!e || !e.alive || e.state === 'spawn' || isBoss(e)) continue;
       const dx = e.x - this.x, dz = e.z - this.z, d = Math.hypot(dx, dz);
       if (d > 9 || Math.abs(e.y - this.y) > 3) continue;
       if (e !== this.hardLock && e !== this.target && d > 1.5 && (dx * fx + dz * fz) / d < 0.35) continue;
       return e;
     }
     let best = null, bd = 6; // nobody in front: the nearest one close by
-    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || e.cfg.boss || Math.abs(e.y - this.y) > 3) continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
+    for (const e of Enemies.list) { if (!e.alive || e.state === 'spawn' || isBoss(e) || Math.abs(e.y - this.y) > 3) continue; const d = Math.hypot(e.x - this.x, e.z - this.z); if (d < bd) { bd = d; best = e; } }
     return best;
   },
   // Free flowing (the user, 2026-10-01: "it's locking character into a position, so my final smash can't damage everyone in the
@@ -574,7 +574,7 @@ Object.assign(Player, {
     Sound.say('release', { L: 3 }); this.elimNext();
   },
   elimPick(prev) { // who the next blink goes to: where the stick points, else the one you're on, else whoever's nearest
-    const mv = this.worldMove(Input.stick()), m = Math.hypot(mv[0], mv[1]), ok = (e) => e && e.alive && e.state !== 'spawn' && !e.cfg.boss && Math.abs(e.y - this.y) < 4;
+    const mv = this.worldMove(Input.stick()), m = Math.hypot(mv[0], mv[1]), ok = (e) => e && e.alive && e.state !== 'spawn' && !isBoss(e) && Math.abs(e.y - this.y) < 4;
     if (m > 0.4) {
       let best = null, bs = -1;
       for (const e of Enemies.list) {
@@ -808,7 +808,7 @@ Object.assign(Player, {
     this.state = 'finisher'; this.stateT = 0; this.attack = null; this.stopSprint();
     let dx = this.x - e.x, dz = this.z - e.z; const L = Math.hypot(dx, dz) || 1; dx /= L; dz /= L;
     // one of the townsfolk gets one cut, not the flurry (the user, 2026-09-29: "The mercy kill should be one hit, not a flurry right?")
-    const mercy = e.faction !== 'alien' && !(e.opts && e.opts.boss) && !e.cfg.boss;
+    const mercy = e.faction !== 'alien' && !isBoss(e);
     this.fin = { e, from: [this.x, this.z], to: [e.x + dx * 1.25 * e.scale, e.z + dz * 1.25 * e.scale], beat: mercy ? 2 : 0, mercy };
     this.faceTo(e.x, e.z); Sound.say('finisherStep'); FX.ghost(this, '#fff3c8', 0.45, 0.3);
   },
@@ -822,7 +822,7 @@ Object.assign(Player, {
     if (this.stateT < 0.07 && this.stateT - (f.ghostAt ?? -1) > 0.015) { f.ghostAt = this.stateT; FX.ghost(this, '#fff3c8', 0.4, 0.2); }
     if (!e.alive && f.beat < 3) { this.state = 'free'; this.fin = null; return; }
     if (f.beat < 3) this.faceTo(e.x, e.z);
-    const BEATS = f.mercy ? [0, 0, 0.42] : [0.08, 0.2, 0.58], boss = !!(e.opts && e.opts.boss) || !!e.cfg.boss; // mercy: one breath, one cut
+    const BEATS = f.mercy ? [0, 0, 0.42] : [0.08, 0.2, 0.58], boss = isBoss(e); // mercy: one breath, one cut
     if (!f.wh && !f.mercy && this.stateT >= BEATS[1] - 0.04) { f.wh = true; Sound.say('finisherSwing'); }
     if (!f.drawn && f.beat >= 2 && this.stateT >= (f.mercy ? 0.08 : 0.3)) { // the held draw: dark and quiet, only the blade and their rim lit
       f.drawn = true; this.anim.play(A.finDraw, 1);
@@ -917,7 +917,8 @@ Object.assign(Player, {
         this.anim.play(A.slash3, 1.3); Time.freeze(0.1);
         FX.impactFrame(e.x, e.y + 1.1, e.z, { dur: 0.14, mode: 'parry', color: COL.gold }); FX.zoomBlur(e.x, e.y + 1, e.z, 0.6);
         const c = e.center; FX.slashLine(c[0] - dz * 1.6, c[1] + 1, c[2] + dx * 1.6, c[0] + dz * 1.6, c[1] - 1, c[2] - dx * 1.6, { color: '#fff', width: 0.1, life: 0.4 });
-        e.takeHit({ dmg: e.hp + 1, dir: [dx, dz], power: 3, kind: 'slash', launch: 6 }); Sound.say('killLine', { n: 1 }); Cam.addTrauma(0.6);
+        // a boss takes the finisher's last cut, never his whole life (Hal fell in one blink in co-op, 2026-10-30): his phases do the rest
+        e.takeHit({ dmg: isBoss(e) ? e.maxHp * 0.12 / (this.isOpen(e) ? 2 : 1) : e.hp + 1, dir: [dx, dz], power: 3, kind: 'slash', launch: 6 }); Sound.say('killLine', { n: 1 }); Cam.addTrauma(0.6);
       } else { // not yet: up they go, and the follow is open
         this.target = e; this.startAttack('launcher', null); return;
       }

@@ -49,16 +49,18 @@ const Rooftop = {
     const f = S.f, P = Player;
     { const H = Roof.home; if (H && P.y > H.y - 1.5 && (P.state === 'hurt' || P.state === 'stumble')) { const x = clamp(P.x, H.x0 + 0.3, H.x1 - 0.3), z = clamp(P.z, H.z0 + 0.3, H.z1 - 0.3); if (x !== P.x) { P.x = x; P.vx = 0; } if (z !== P.z && P.z > H.z0 - 3) { P.z = z; P.vz = 0; } } } // (a blow's knockback hops the hero: on the roof it never carries them over the parapet)
     // fallen into the street: back on the home roof, never a lost fight
-    if (P.y < 4 && P.state !== 'dead') { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.5 && !f.cutT) { f.cutT = 0.15; ProUI.fade(1); } } else f.lowT = 0;
+    if (P.y < 4 && P.state !== 'dead' && !(this.open() && this.inRoom(P))) { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.5 && !f.cutT) { f.cutT = 0.15; ProUI.fade(1); } } else f.lowT = 0;
     if (f.cutT > 0) { f.cutT -= dt; if (f.cutT <= 0) { const a = [Roof.at[P.hero], Roof.at.vee, Roof.at.clyde, ...(Roof.at.takenRoof || [])].find((q) => q && World.groundAt(q[0], q[2], q[1] + 1) > q[1] - 0.5) || Roof.at[P.hero] || Roof.at.vee; P.x = a[0]; P.y = a[1]; P.z = a[2]; P.vx = P.vy = P.vz = 0; f.lowT = 0; f.cutT = 0; ProUI.fade(0); } } // (a cut: to black, the hero on their spot, back: HQ, 2026-10-29)
     if (f.riseT > 0) { f.riseT -= dt; P.vx = P.vz = 0; if (f.riseT <= 0 && !f.said) this.exchange(S); }
     else if (!f.said && f.ph === 'rise' && S.T > 1.6) this.exchange(S);
     if (f.noorB && S.T - f.endT < 8) FX.keyLight(f.noorB.x + 0.8, f.noorB.y + 2.0, f.noorB.z + 1.4, 0.85, '#bfe6ff'); // (her fall seen in the roof's light)
+    if (f.fall) this.fallHold(S, dt);
+    if (f.ph === 'done' && f.endT != null) this.afterTick(S, dt);
     if (S.mate) this.mateTick(S, dt);
     if (!Net.guest_) this.hostTick(S, dt);
     if (f.hang) this.hangTick(S, dt);
     if (f.clipped && !f.oathDone && Player.hero === 'clyde') this.oathWatch(S, dt);
-    if (f.ph === 'done' && f.endT != null && S.T - f.endT > 8 && !f.worksOffer) { f.worksOffer = true; Dialogue.offer({ id: 'works', local: true, label: 'TO THE WORKS', near: () => true, enter: () => { if (Net.guest_) this.send({ a: 'works' }); else this.toWorks(); } }); } // (written; the 00:50 flight on the cycle goes here when it lands)
+    if (typeof Campaign.passage !== 'function' && this.open() && !f.gone && this.inRoom(P)) { f.gone = true; if (Net.guest_) this.send({ a: 'works' }); else this.onward(); } // (down into the room, the garage under it: on, with no key: the user, FB-1170)
     if (!f.gave && Roof.panel && !Roof.panel.alive) { const E = Roof.edge, P = Player; if (P.x > E[0][0] - 0.4 && P.x < E[1][0] + 0.4 && P.z > E[0][2] - 2.4 && P.z < E[0][2] + 0.3 && P.hero === 'clyde') this.giveWay(S); else f.gave = true; } // (the panel gone some other way: Clyde over it hangs at the edge, the same catch, never a fall)
   },
   // the storyboard's exchange, as asides (the fight is on: never a held talk)
@@ -119,7 +121,15 @@ const Rooftop = {
     if (((typeof Oath !== 'undefined' ? Oath.count : 0) - (f.oath0 ?? 0) >= 3 || f.oathT > 6) && (Math.sin(P.yaw) * (cx - P.x) + Math.cos(P.yaw) * (cz - P.z)) / d > Math.cos(Math.PI / 3)) this.oathEnd(S, true); // (a held breath first: their first blows are the body's)
   },
   oathEnd(S, mine) { const f = S.f; if (f.oathDone) return; f.oathDone = true; if (f.tok0 != null) { Combat.tokens.meleeBonus = f.tok0; f.tok0 = null; } if (mine) this.send({ a: 'oathEnd' }); },
-  // on to the works at 01:40 (until the cycle's flight lands between)
+  // on from the roof: the 00:50 flight (Cycle.flight: the square, the quarantine line, then toWorks at its end), or the works straight if the
+  // build has no cycle. Agreed with the hook lane (FB-1163): THE CYCLE → Cycle.flight(), the flight → Rooftop.toWorks()
+  // in their room under the roof, down the stair through the torn corner: once the roof's way on is open, not "the street" (in the fight a
+  // fall into it is put back up on the roof, as one into the street: the fight's beats are up there)
+  open() { const f = this.scene && this.scene.f; return !!f && f.ph === 'done' && f.endT != null && this.scene.T - f.endT > 4; },
+  inRoom(h) { const H = Roof.home; return !!h && h.state !== 'dead' && h.y < H.y - 3 && h.x > H.x0 && h.x < H.x1 && h.z > H.z0 && h.z < H.z1; },
+  ride() { return typeof Cycle !== 'undefined' && typeof Cycle.flight === 'function'; },
+  onward() { if (Net.guest_) return; if (this.ride()) Cycle.flight(); else this.toWorks(); },
+  // on to the works at 01:40 (the flight's end, or the roof's own without a cycle)
   toWorks() { if (Net.guest_) return; Campaign.start({ v: 1, place: 'works', stage: 5, clock: 178800, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); },
   // Noor down: "Her drones drop out of the air"; the taken with her; over Vee as she comes round
   noorDown(S) {
@@ -131,16 +141,49 @@ const Rooftop = {
     if (S.mate && S.mate.out) setTimeout(() => { if (S.mate) { S.mate.out = false; if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; } }, 2200); // (she comes round)
     Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
   },
+  // a held shot lets go on any input of the player's after 0.5 s: a key or button pressed since it began, or the stick pushed once let go
+  // (a key already held when it began, W from the walk up to it, isn't one; the press map can't tell, the game takes a press in its frame)
+  letGo(q, after = 0.5) {
+    const K = Input.keys, M = Input.mouse.b, held = [...K, ...M.map((b, i) => b && 'Mouse' + i).filter(Boolean)], st = Math.hypot(...Input.stick()) > 0.3 && !Input.keys.size;
+    if (!q.k0) { q.k0 = new Set(held); q.s0 = st; } for (const k of q.k0) if (!held.includes(k)) q.k0.delete(k); if (!st) q.s0 = false;
+    return q.t > after && (held.some((k) => !q.k0.has(k)) || (st && !q.s0));
+  },
+  // her fall held 1.5 s (HQ, FB-1157: "a composed 1.5 s hold if play can miss it"; the run's frame was black): from beside you on the home
+  // roof, long across the gap, on her kneeling and going face down in her light with her drones falling past her; any input after 0.5 s lets
+  // go (Hal's way at 18:17). A Counter's kill is shown by its own shot: then nothing is held
+  fallHold(S, dt) {
+    const f = S.f, q = f.fall, B = f.noorB, P = Player; if (!q || q.done) return;
+    if (!q.on) { const busy = Game.release || Game.state !== 'play' || f.hang || P.state === 'dead'; if (busy && S.T - f.endT < 1.2) return; if (busy) { q.done = true; return; } q.on = true; q.t = 0; q.at = Time.real; }
+    q.t += dt; const moved = this.letGo(q);
+    if (q.t > 1.5 || moved || !B) { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } return; }
+    const d = new V3(B.x - P.x, 0, B.z - P.z), L = d.length() || 1; d.divideScalar(L); const sd = new V3(-d.z, 0, d.x);
+    shot(new V3(P.x, P.y + 2.0, P.z).addScaledVector(d, Math.min(2.5, L * 0.3)).addScaledVector(sd, 1.4), new V3(B.x, B.y + 1.0, B.z), q.t < 0.1 ? 1.6 : 6, -14); f.framed = true;
+  },
+  // after it: Vee comes round (solo the stand-in's body, co-op her own machine's revive), and "You were out. You were out and you still—" /
+  // "Told you. Works both ways." as a two-shot (HQ, FB-1157): low, beside the two of them on the home roof, her on the roof by his feet
+  // getting up; held while the two lines play, any input after 0.5 s lets go
+  afterTick(S, dt) {
+    const f = S.f, t = S.T - f.endT, P = Player;
+    if (t > 2.2 && !f.up) { f.up = true; if (P.hero === 'vee' && P.state === 'dead' && Net.connected) Net.revive(0.35, 'BACK UP'); }
+    if (!f.two && t > 2.6 && (f.vOut || Net.connected) && (!f.fall || f.fall.done)) f.two = { t: 0, at: Time.real };
+    const q = f.two; if (!q || q.done) return; q.t += dt; const C = this.clyde(), V = this.vee();
+    const moved = this.letGo(q);
+    if ((q.t > 1.2 && !Dialogue.asides.length) || q.t > 7.5 || moved || !C || !V || P.state === 'dead') { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } return; }
+    const M = new V3((C.x + V.x) / 2, C.y, (C.z + V.z) / 2), d = new V3(V.x - C.x, 0, V.z - C.z); if (d.length() < 0.3) d.set(Math.sin(C.yaw || 0), 0, Math.cos(C.yaw || 0)); d.normalize();
+    const sd = new V3(-d.z, 0, d.x), H = Roof.home, cx = H ? (H.x0 + H.x1) / 2 : M.x, cz = H ? (H.z0 + H.z1) / 2 : M.z, side = q.side || (q.side = (cx - M.x) * sd.x + (cz - M.z) * sd.z >= 0 ? 1 : -1); // (the side toward the roof's middle: never out over the parapet)
+    const at = M.clone().addScaledVector(sd, 2.5 * side).addScaledVector(d, -0.4); if (H) { at.x = clamp(at.x, H.x0 + 0.4, H.x1 - 0.4); at.z = clamp(at.z, H.z0 + 0.4, H.z1 - 0.4); } at.y = C.y + 1.25;
+    shot(at, new V3(M.x, C.y + 0.85, M.z), q.t < 0.1 ? 1.4 : 3, -6); f.framed = true;
+  },
   // her body: on her knees, then down, the blue gone out of her eyes (Hal's way at 18:17: the scene's own body, the enemy's hidden)
   noorBody(S, x, y, z, yaw, N) {
     const f = S.f; if (f.noorB || x == null) return; if (N && N.fig) N.fig.setVisible(false); if (!N && Net.remote) for (const e of Net.remote.values()) if (e.boss && e.boss.id === 'noor' && e.fig) e.fig.setVisible(false);
-    const W = f.noorB = new Walker('noor', { x, y, z, yaw, rim: '#7fd8ff' }); if (W.fig.eye) W.fig.eye.material.color.set('#6b3f22'); f.endT = f.endT ?? S.T;
+    const W = f.noorB = new Walker('noor', { x, y, z, yaw, rim: '#7fd8ff' }); f.fall = f.fall || { t: 0 }; if (W.fig.eye) W.fig.eye.material.color.set('#6b3f22'); f.endT = f.endT ?? S.T;
     W.act = (e, out) => { const t = S.T - f.endT; copyPose(A.KNEEL, out); out.lean = (out.lean || 0) + 0.2; if (t > 0.5) KP.facedown(e, out, clamp01((t - 0.5) / 0.8)); }; S.kids.push(W);
   },
   net(m) {
     const S = this.scene; if (!S) return; const f = S.f;
     if (m.a === 'ctr') this.counter(); else if (m.a === 'hang') { const C = this.clyde(); if (C) { f.gave = true; f.hang = { who: C, x: m.x, y: m.y, z: m.z, T: 0, edge: m.edge }; this.holeLight(S, m.x, m.edge, m.z + 0.28); } }
-    else if (m.a === 'haul') { if (f.hang) this.haul(S); } else if (m.a === 'clip') this.clip(S); else if (m.a === 'oathEnd') this.oathEnd(S, false); else if (m.a === 'works') this.toWorks(); else if (m.a === 'done') { f.ph = 'done'; Campaign.moreWaves = false; f.endT = S.T; this.noorBody(S, m.x, m.y, m.z, m.yaw, null); }
+    else if (m.a === 'haul') { if (f.hang) this.haul(S); } else if (m.a === 'clip') this.clip(S); else if (m.a === 'oathEnd') this.oathEnd(S, false); else if (m.a === 'works') this.onward(); else if (m.a === 'done') { f.ph = 'done'; Campaign.moreWaves = false; f.endT = S.T; this.noorBody(S, m.x, m.y, m.z, m.yaw, null); }
   },
   // the heroes' own bodies: Clyde hanging by his hands at the edge
   pose(e, p, dt) { const S = this.scene, H = S && S.f.hang; if (!H || H.who !== e) return; p.rL = p.rR = 0.12; p.aL = -0.35; p.aR = 0.35; p.yL = p.yR = 0.62; p.lean = (p.lean || 0) - 0.05; p.hdP = (p.hdP || 0) - 0.3; },
@@ -159,4 +202,11 @@ Boss.on('noor', 'clip', (d, o) => { const S = Rooftop.scene, h = o && o.hero; if
 for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); if (e === Player) Rooftop.pose(e, pose, dt); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Rooftop.tick(dt); } catch (e) { console.warn('roof', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'roof') { Rooftop.net(m); return; } return n0.call(this, m); }; }
-{ const o0 = Campaign.objective; Campaign.objective = function () { if (Rooftop.beat()) { const f = Rooftop.scene && Rooftop.scene.f; return f && f.hang && f.hang.who !== Player ? 'Clyde. Get to him.' : f && f.ph === 'done' ? '' : 'Noor.'; } return o0.apply(this, arguments); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (Rooftop.beat()) { const f = Rooftop.scene && Rooftop.scene.f; return f && f.hang && f.hang.who !== Player ? 'Clyde. Get to him.' : f && f.ph === 'done' ? (Rooftop.scene.T - f.endT > 4 ? (Rooftop.ride() ? 'Down through the house. The cycle.' : 'Down through the house. The works.') : '') : 'Noor.'; } return o0.apply(this, arguments); }; } // (written)
+
+// the roof's way on is the room under it (FB-1170, agreed with the arcade lane): campaign.js's passage reads this gate (nearExit and a
+// non-empty action), fades and calls use; both players in the room in co-op. Open 4 s after Noor is down
+{ const n0 = Campaign.nearExit; Campaign.nearExit = function (p = Player) { if (Rooftop.beat()) return Rooftop.open() && Rooftop.inRoom(p); return n0.call(this, p); }; }
+{ const a0 = Campaign.action; Campaign.action = function () { if (Rooftop.beat()) return Rooftop.open() && this.nearExit() ? (Rooftop.ride() ? 'The cycle' : 'Go to The Outer Works') : ''; return a0.call(this); }; }
+{ const u0 = Campaign.use; Campaign.use = function () { if (!Rooftop.beat()) return u0.call(this); if (Rooftop.open() && !Net.guest_) Rooftop.onward(); }; }
+{ const t0 = Campaign.travel; Campaign.travel = function () { if (!Rooftop.beat()) return t0.apply(this, arguments); if (Rooftop.open()) Rooftop.onward(); }; }

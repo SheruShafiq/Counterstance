@@ -14,11 +14,11 @@ About an hour, on the live site (https://counterstance.vercel.app), desktop. Eve
    the outer works (landing today). Does it play as one film, and does the roof land as its climax?
 2. **Vee:** the pathfinder grapple back as it was, and no scarf.
 3. **The night look:** every place lit only by what is in it, the Heart on the skyline.
-4. **The music:** the fight score in the story's fights, Hal's fight, the club's song.
+4. **The music:** the fight score in the story's fights, Hal's fight, the club's song, the roof's four moments.
 5. **Arcade for six,** when three or more of you can be in one room.
 6. **The cycle** (#cycle/3) once it lands: Vee drives, Clyde rides and shoots, the speed in the lights' trails.
 
-Known and being fixed: Hal in co-op can go down in seconds; the roof's music cues are still to come.
+Known and being fixed: Hal in co-op can go down in seconds.
 
 ## The cycle (2026-10-29; CS-030's 00:50 flight)
 
@@ -53,6 +53,19 @@ do you tell them apart in the middle of a fight, and do they belong to the colon
 number (CS-139): the simulator read p95 24.3 ms against 16.8 with none, with a 13-enemy fight in it. **Checked by script:** the cast
 checks in dev/check.mjs; the fingerprint the same with and without the tools and the far tier; the glance sheet
 (dev/refs/cast/2026-10-29_cast_glance_sheet.jpg) passed by HQ.
+
+## The roof's music (2026-10-30; CS-020, FB-1146)
+
+Day 3, 00:17, the roof, best in co-op. Four moments over the fight score: **the floor gives way** (the band sinks with it to the bed alone,
+muffled, a sub boom just after the crash, a heartbeat while Clyde hangs); **the haul** (the band slams back a level up on the Counter's
+hit); **Vee clipped** (the band and the night go silent: the romance's E F E B alone on soft strings, her body's parries ringing in it,
+until Clyde turns to the three or they're down, then the band back at full); **Noor down** (no victory chord: the band tape-stops as her
+drones die, one low E).
+- [ ] **The fall:** is the crash heard clean before the boom, and does the heartbeat hold the hang without dragging?
+- [ ] **The oath:** does the silence with only her strings feel like the climax, and the band's return like a release?
+- [ ] **Noor down:** does the tape stop and the low E end it better than a chord would?
+**Checked by script:** each cue once in solo (dev/scenarios/roof-music.js) and on both machines at the same beat (dev/roof-music-coop.mjs;
+sheets in dev/refs/music/takes/roof-2026-10-29/). **Not by anyone:** how it sounds.
 
 ## The music in the story's fights (2026-10-29; CS-020)
 

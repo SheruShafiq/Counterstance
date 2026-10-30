@@ -14,6 +14,8 @@ try{
  await Promise.all(P.map(h=>h.page.waitForFunction(()=>Net.connected)));
  await H.page.evaluate(()=>{Game.start(1);Game.queue=[];Synergy.force=true;});await G.page.waitForFunction(()=>Game.mode==='arcade');
  const shot=async(k)=>{if(sheet)for(const [h,n] of [[H,'host'],[G,'guest']]){await h.page.evaluate(()=>{Game.banner=null;Prompt.cur=null;});await h.page.screenshot({path:`${sheet}/2026-10-29_synergy_${k}_${n}.png`});}};
+ // --sheet: the Cut-in's frames, one at a time on both machines (FB-1175: the catch and one target land as its moments)
+ const strip=async(k,n)=>{for(let i=1;i<=n;i++){await Promise.all(P.map(h=>h.page.evaluate(()=>__run(1/60))));await new Promise(r=>setTimeout(r,60));await shot(`${k}_f${String(i).padStart(2,'0')}`);}};
  const run=async(t=0.3)=>{await Promise.all(P.map(h=>h.page.evaluate((t)=>{for(let i=0;i<Math.round(t*60);i++)__run(1/60);},t)));await new Promise(r=>setTimeout(r,120));};
  // the host at 0,0 facing +z, the guest 6 m ahead, an enemy between at 3 m: still, its hp large
  await H.page.evaluate(()=>{for(const e of Enemies.list){e.alive=false;e.dispose();}Enemies.list=[];Player.x=0;Player.z=0;Player.yaw=0;Game.banner=null;Prompt.cur=null;});
@@ -24,7 +26,7 @@ try{
  const guestHit=()=>G.page.evaluate((id)=>{const e=Net.remote.get(id);window.__w0=Combat.debt;e.takeHit({dmg:20,dir:[0,1],power:1,kind:'cut'});return true;},id);
  steps.sendHandsOver=await send();
  await run(0.1);steps.guestSeesTheStreak=await G.page.evaluate((id)=>{const e=Net.remote.get(id);return !!e&&e.synT>Time.game;},id);
- const hp0=await H.page.evaluate(()=>__e.hp);await guestHit();await run(0.2);
+ const hp0=await H.page.evaluate(()=>__e.hp);await guestHit();if(sheet)await strip('catch',12);else await run(0.2);
  const after=await H.page.evaluate((hp0)=>({lost:hp0-__e.hp,state:__e.state,handed:!!__e.handed}),hp0);
  steps.guestCatches=after.lost>=20*1.5-0.01&&['broken','flung','hitstun','stagger'].includes(after.state)&&!after.handed; // (on the ground its posture breaks; still in the air from the send, the juggle goes on)
  steps.catcherGetsWeight=await G.page.evaluate(()=>Combat.debt>=__w0+1);
@@ -59,7 +61,7 @@ try{
  const mk=await H.page.evaluate(()=>({merged:Net.merged(),chain:Synergy.mergeChain}));
  await G.page.evaluate(()=>{window.__one=0;const o=Synergy.onNet.bind(Synergy);Synergy.onNet=(m)=>{if(m.k==='one')__one++;return o(m);};});
  const dmg=await H.page.evaluate(()=>{const e=__e;e.one=false;e.rel=null;e.state='idle';const h0=e.hp;e.takeHit({dmg:100,dir:[0,1],power:3,kind:'release'});const a=h0-e.hp;return a;});
- await G.page.evaluate((id)=>Net.remote.get(id).takeHit({dmg:100,dir:[0,1],power:3,kind:'release'}),id);await run(0.05);await shot('one');await run(0.25);
+ await G.page.evaluate((id)=>Net.remote.get(id).takeHit({dmg:100,dir:[0,1],power:3,kind:'release'}),id);if(sheet)await strip('one',18);else{await run(0.05);await shot('one');await run(0.25);}
  const two=await H.page.evaluate(()=>({one:!!__e.one}));const h3=await H.page.evaluate(()=>__e.hp);
  await H.page.evaluate(()=>{window.__h3=__e.hp;__e.takeHit({dmg:100,dir:[0,1],power:3,kind:'release'});});const third=await H.page.evaluate(()=>__h3-__e.hp);
  steps.mergedSizedByChain=mk.merged&&want>=1&&mk.chain===want&&Math.abs(dmg-100*(1.5+0.25*want))<1;

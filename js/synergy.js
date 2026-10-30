@@ -4,8 +4,9 @@
 // fire. HQ's pick, 2026-10-29 (docs/PITCH_coop_synergy_2026-10-29.md, A, FB-1104): one system, handoffs first; "one player's chosen move
 // starts it and the other's chosen move finishes it, with no gauge, timer or meter (FF7's pips are the shape to avoid). The pink sign and one
 // sound each, no slow motion, and every catch's hit-stop under 55 ms ... each synergy gets its own sound in the mix's ranks ... and the impact
-// system's mark when it lands (Impact.hit with the combined energy)". Localhost (DEV_HOST), behind Settings → Co-op synergy ('coopSynergy',
-// the host's: it owns the enemies and decides; a guest draws what it's told).
+// system's mark when it lands (Impact.hit with the combined energy)". On by default (HQ, 2026-10-30: everything live, FB-1159; it is the co-op
+// the user and their wife play), Settings → Co-op synergy ('coopSynergy', the host's: it owns the enemies and decides; a guest draws what
+// it's told). The two moments made of both players' blows, the catch and one target, land as Cut-in moments on both screens (FX.cutIn).
 // Step 1, handoffs: a blow that sends (a send-off, a launcher, Clyde's kick, his breaker round, anything that throws a body: power 2.2 and
 // up, a launch or a throw; a Counter is its own thing) on an enemy within HAND_R of a partner, or flying their way, hands it over: it streaks
 // pink for HAND_T. The partner's next hit on it while it streaks is a catch: a heavy (power 2.2 at least, half again the damage), its posture
@@ -22,8 +23,8 @@
 // hands the sender's side over with the body, so the hero you become makes the catch.
 const Synergy = {
   HAND_R: 5, AIM_R: 9, AIM_COS: 0.64, HAND_T: 1.2, HOLD: 0.05, COVER_R: 4, COVER_STAG: 0.35, force: false,
-  get on() { return DEV_HOST && Net.connected && Net.role === 'host' && (this.force || !!Settings.get('coopSynergy')); },
-  get live() { return this.on || (DEV_HOST && Net.connected && Net.role === 'guest' && performance.now() < this.toldUntil); }, // (a guest: the host said so lately)
+  get on() { return Net.connected && Net.role === 'host' && (this.force || !!Settings.get('coopSynergy')); },
+  get live() { return this.on || (Net.connected && Net.role === 'guest' && performance.now() < this.toldUntil); }, // (a guest: the host said so lately)
   toldUntil: 0, chain: 0, stepAt: -9, mergeChain: 0, hpSeen: null, beatT: 0, CHAIN_T: 6, ONE_T: 1.5,
   me() { return Net.role === 'host' ? 0 : (typeof Seats !== 'undefined' && Seats.me) || 1; },
   body(who) { if (Net.role !== 'host') return null; return who === 0 ? Player : who === 1 ? Partner : (typeof Seats !== 'undefined' && Seats.figs.get(who)) || null; },
@@ -82,6 +83,8 @@ const Synergy = {
         const c = e.center || [e.x, e.y + 1.1, e.z];
         for (const w of [m.a, m.b]) { const b = this.bodyHere(w); if (b) { FX.slashLine(b.x, b.y + 1.3, b.z, c[0], c[1], c[2], { color: '#fff', width: 0.09, life: 0.6 }); FX.slashLine(b.x, b.y + 1.3, b.z, c[0], c[1], c[2], { color: PINK, width: 0.22, life: 0.4 }); } }
         FX.ring(c[0], c[1], c[2], 0.4, 6, { color: '#ffd0e0', life: 0.7, thick: 0.12 }); FX.star(c[0], c[1], c[2], 3, { color: '#ffffff', life: 0.35 }); FX.text(c[0], c[1] + 2, c[2], 'ONE', { size: 34, color: '#ffd0e0', life: 1.4, pop: 2 });
+        { const fit = [c]; for (const w of [m.a, m.b]) { const b = this.bodyHere(w); if (b) fit.push([b.x, b.y + 0.1, b.z], [b.x, b.y + 1.8, b.z]); } // (the card frames the two of you and what you broke: HQ)
+          FX.impactFrame(c[0], c[1], c[2], { color: PINK, cut: 'finisher', fit }); } // (both of yours: the Cut-in's paper on both screens, the flash budget its own)
         Sound.oneCounter(); Cam.addTrauma(0.35); return;
       }
       if (m.k === 'cover') {
@@ -94,7 +97,7 @@ const Synergy = {
         e.synT = 0; const c = e.center || [e.x, e.y + 1.1, e.z], k = (m.E || 16) / 16;
         FX.ring(c[0], c[1], c[2], 0.2, 2.4, { color: PINK, life: 0.3, thick: 0.07 }); FX.star(c[0], c[1], c[2], 1.6, { color: '#ffd0e0', life: 0.22 });
         FX.burst(c[0], c[1], c[2], 18, { spread: 1.4, speed: [3, 9], colors: ['#ffffff', PINK], life: [0.15, 0.4], grav: 4 });
-        FX.text(c[0], c[1] + 1.5, c[2], 'CAUGHT', { size: 22, color: PINK, life: 0.9, pop: 1.6 });
+        FX.text(c[0], c[1] + 1.5, c[2], 'CAUGHT', { size: 22, color: PINK, life: 0.9, pop: 1.6 }); FX.impactFrame(c[0], c[1], c[2], { color: PINK, cut: 'kill' });
         const from = this.bodyHere(m.by); if (from) FX.slashLine(from.x, from.y + 1.2, from.z, c[0], c[1], c[2], { color: PINK, width: 0.04, life: 0.3 }); // (the thread back to who sent it)
         Sound.handCatch(k); e.frozenT = Math.max(e.frozenT || 0, this.HOLD); if (!e.remote && e.freezeFor) e.freezeFor(this.HOLD); // (the body holds 50 ms, here and there: no world clock touched, rule 4)
         if (m.who === this.me()) { Combat.debt += 1; Cam.addTrauma(0.18); }

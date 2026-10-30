@@ -405,9 +405,17 @@ const R = {
     P.uImpact.value = 0; P.uCut.value = 1; P.uCutBlack.value = im.black; P.uPol.value = im.pol; P.uSeed.value = im.seed;
     // the punch-in (HQ, 2026-10-30): an ink card renders toward the contact at 2.25×, so the figures fill it as ZZZ's close-ups do: a crop of
     // the same view (zoom and offset, never a turn: rule 5), undone once this frame is drawn
-    if (!im.black) { const k = 2.25, W = this.w, H = this.h, w = W / k, h = H / k, p = this.toScreen(im.x, im.y, im.z);
+    // a contact off the screen or behind the camera (a body flung past the top, the partner's blow behind you): no punch-in, and the burst
+    // pinned inside the frame at the nearest point, so the card is never lines converging on nothing (the guest's ONE, 2026-10-30)
+    const p = this.toScreen(im.x, im.y, im.z), seen = p[2] < 1 && p[0] > 0 && p[0] < this.w && p[1] > 0 && p[1] < this.h;
+    // a framing asked for (ONE, HQ 2026-10-30: "the card should show the two of you and what you broke"): the crop centred on every point
+    // in front of the camera, zoomed to fit them with a margin (1× to 2.25×)
+    if (!im.black && im.fit) { let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9, n = 0; for (const q of im.fit) { const s = this.toScreen(q[0], q[1], q[2]); if (s[2] >= 1) continue; n++; x0 = Math.min(x0, s[0]); x1 = Math.max(x1, s[0]); y0 = Math.min(y0, s[1]); y1 = Math.max(y1, s[1]); }
+      if (n >= 2) { const W = this.w, H = this.h, k = clamp(Math.min(W / ((x1 - x0) * 1.5 + 1), H / ((y1 - y0) * 1.5 + 1)), 1, 2.25), w = W / k, h = H / k;
+        this.camera.setViewOffset(W, H, clamp((x0 + x1) / 2 - w / 2, 0, W - w), clamp((y0 + y1) / 2 - h / 2, 0, H - h), w, h); this.cutCrop = true; } }
+    if (!im.black && seen && !this.cutCrop) { const k = 2.25, W = this.w, H = this.h, w = W / k, h = H / k;
       this.camera.setViewOffset(W, H, clamp(lerp(W / 2, p[0], 0.85) - w / 2, 0, W - w), clamp(lerp(H / 2, p[1], 0.85) - h / 2, 0, H - h), w, h); this.cutCrop = true; }
-    const uv = this.toUV(im.x, im.y, im.z); P.uImpactC.value.set(uv[0], uv[1]); const T = this.cutTones(im.color); P.uTone0.value.copy(T[0]); P.uTone1.value.copy(T[1]); P.uTone2.value.copy(T[2]);
+    const uv = this.toUV(im.x, im.y, im.z); if (!seen) { if (p[2] >= 1) { uv[0] = 1 - uv[0]; uv[1] = 1 - uv[1]; } uv[0] = clamp(uv[0], 0.12, 0.88); uv[1] = clamp(uv[1], 0.12, 0.88); } P.uImpactC.value.set(uv[0], uv[1]); const T = this.cutTones(im.color); P.uTone0.value.copy(T[0]); P.uTone1.value.copy(T[1]); P.uTone2.value.copy(T[2]);
     if (im.black) return;
     const g = this.geoTarget(), s = this.scene, bg = s.background, fog = s.fog, ca = r.getClearAlpha(); r.getClearColor(_cutCC);
     s.background = null; s.fog = null; s.overrideMaterial = this.normMat; r.setRenderTarget(g); r.setClearColor(0x000000, 0); r.clear(); r.render(s, this.camera);

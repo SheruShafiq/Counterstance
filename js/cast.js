@@ -551,5 +551,7 @@ const CastFar = {
   count() { let n = 0; for (const K of Object.values(this.kinds)) n += K.mesh.count; return n; },
 };
 { const r0 = R.render; R.render = function (...a) { CastFar.flush(); return r0.apply(this, a); }; }
-Variant.defs.cast = { dev: true, name: 'The cast (CS-191)', short: 'Cast', group: 'both',
+// the cast by default (HQ, 2026-10-30, rule 12's liberty on its glance pass: the user meets it in play); today's mannequins stay the other
+// option until the user picks
+Variant.defs.cast = { dev: true, def: 'B', name: 'The cast (CS-191)', short: 'Cast', group: 'both',
   opts: [['A', 'Today', 'the ink mannequins'], ['B', 'The cast', "Tombaugh's people built like the heroes: one surface each, clothes and all (Hal first; the rest follow)"]] };

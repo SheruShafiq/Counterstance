@@ -5,7 +5,8 @@
 // Step 1, the seats: the host keeps its one partner (net.js's link, seat 1) and opens more links beside it (seats 2 to 5), each a guest
 // whose own game is unchanged (its Partner is the host). The host sends its world to every seat and relays each player's body to the
 // others, tagged with the seat it came from; a guest draws the other seats as more partners. Nothing here runs until a seat opens, so
-// the two-player game is the same, message for message. Localhost first (DEV_HOST), behind Settings → Arcade for six ('arcade6').
+// the two-player game is the same, message for message. Behind Settings → Arcade for six ('arcade6'), on by default: live since 2026-10-29
+// (HQ closed CS-227, FB-1154: its DEV_HOST gates out).
 // Step 2 (2026-10-29): every seat's effects and sounds, relayed by the host and played by the body that made them (Net.replay's from), and
 // poses on the wire as 16-bit binary (net.js's Wire). Step 2b: the state's keys once per link (Wire.pack), a seat's effects only to those
 // within 30 m of it. Step 3 (2026-10-29): the host's enemies go for the nearest of every body; a blow at
@@ -15,7 +16,7 @@
 // Step 4: V in place with three or more. Step 5: the waves past two players and the director (below). Not yet: step 6, the far body.
 const Seats = {
   MAX: 6, links: [], figs: new Map(), lastS: new Map(), force: false, routing: null,
-  get on() { return DEV_HOST && (this.force || !!Settings.get('arcade6')); },
+  get on() { return this.force || !!Settings.get('arcade6'); },
   get n() { return this.links.length; },
   // what the host says to its partner that every seat hears too: its own body, the world, the enemies, the run
   // shots, beams and ground waves (2026-10-29): real only on the machine they're aimed at, ghosts on the others (net.js's rule for two)
@@ -52,7 +53,7 @@ const Seats = {
   attachConn(conn) {
     let L = this.links.find((l) => l.peer === conn.peer);
     if (!L) {
-      const seat = this.free(); if (seat < 0) { conn.on('open', () => setTimeout(() => { try { conn.close(); } catch (e) { /* gone */ } }, 200)); return; } // (six already: the room is full)
+      const seat = this.free(); if (seat < 0) { conn.on('open', () => Net.wall(() => { try { conn.close(); } catch (e) { /* gone */ } }, 200)); return; } // (six already: the room is full)
       L = { seat, peer: conn.peer, pc: null, open: false, name: '', hero: '', heard: performance.now() }; this.links.push(L);
     }
     const a = L[conn.label] = Net.adapt(conn), mine = () => L[conn.label] === a && this.links.includes(L);
@@ -140,7 +141,7 @@ const Seats = {
   // its health, streak and gun for when you come back (a fresh one starts whole, no streak); an open parry window carries over (the new
   // hero finishes the read). Solo with the partner and two players: V as before (bot.js).
   kept: {},
-  inPlace() { return DEV_HOST && Net.connected && (Net.host_ ? this.on && this.links.some((l) => l.open) : this.list().length > 0); }, // (the host's setting makes the room: a guest who sees seats is in one)
+  inPlace() { return Net.connected && (Net.host_ ? this.on && this.links.some((l) => l.open) : this.list().length > 0); }, // (the host's setting makes the room: a guest who sees seats is in one)
   switchHero() {
     const P = Player; if (Game.state !== 'play' || P.state === 'dead' || !Bot.SWAP_FROM.has(P.state)) return false;
     const now = Bot.snap(P), to = P.hero === 'vee' ? 'clyde' : 'vee', k = this.kept[to]; this.kept[now.h] = now;
@@ -207,7 +208,7 @@ const SeatsUI = {
   },
   refresh() {
     const d = this.el; if (!d) return;
-    const on = Seats.on; d.hidden = !DEV_HOST || !on; const h = CoopUI.el.querySelector('#co-h b'); if (h) h.textContent = d.hidden ? '· two machines' : '· up to six'; if (d.hidden) return;
+    const on = Seats.on; d.hidden = !on; const h = CoopUI.el.querySelector('#co-h b'); if (h) h.textContent = d.hidden ? '· two machines' : '· up to six'; if (d.hidden) return;
     const host = Net.host_, open = Seats.links.filter((l) => l.open), room = Net.room ? ` ${Net.room}` : '';
     d.querySelector('#co-seats-why').textContent = !Net.connected ? 'The arcade for six: up to six of you. Everyone types the same room name and presses Connect.'
       : host ? (open.length + 2 < Seats.MAX ? `Up to six of you: ${Seats.MAX - 2 - open.length} more can join with the room name${room}.` : 'Six of you: the room is full.') : 'The arcade for six: more players join by the same room name.';
@@ -267,11 +268,11 @@ const SeatsUI = {
   const swap0 = Bot.swap;
   Bot.swap = function () { return Seats.inPlace() ? Seats.switchHero() : swap0.call(this); }; // (V: in place with three or more)
   const build0 = CoopUI.build, refresh0 = CoopUI.refresh;
-  CoopUI.build = function () { build0.call(this); if (DEV_HOST) SeatsUI.build(); };
+  CoopUI.build = function () { build0.call(this); SeatsUI.build(); };
   CoopUI.refresh = function () { refresh0.call(this); SeatsUI.refresh(); };
   Net.close = function () { close0.call(this); if (Seats.figs.size || Seats.n) Seats.clear(); };
   Net.lost = function (why) { lost0.call(this, why); if (this.role === 'guest') for (const s of Seats.figs.keys()) Seats.hide(s); }; // (the host gone: the others with it)
   Partner.update = function (dt) { up0.call(this, dt); if (this === Partner) { for (const f of Seats.figs.values()) if (f.visible) f.update(dt); if (Net.host_ && Seats.n) Seats.direct(dt); } };
   Partner.render = function () { draw0.call(this); if (this === Partner) { if (Seats.mute && !Seats.muted && typeof Sound !== 'undefined') { Sound.setMuted(true); Seats.muted = true; } if (Seats.dummies) Seats.driveDummies(); for (const f of Seats.figs.values()) if (f.fig) f.render(); } };
-  { const m = DEV_HOST && /[?&]seats=(\d)/.exec(location.search); if (m) { Seats.dummy(+m[1]); Seats.mute = true; } } // (the measuring puppets, and a measuring page plays no sound: the simulator's speaker is the user's)
+  { const m = /[?&]seats=(\d)/.exec(location.search); if (m) { Seats.dummy(+m[1]); Seats.mute = true; } } // (the measuring puppets, and a measuring page plays no sound: the simulator's speaker is the user's)
 }

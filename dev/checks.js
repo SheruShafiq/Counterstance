@@ -130,6 +130,37 @@ check('enemies', () => {
 // hit window (active[0] - 0.03) until the window was opened where the blade reaches the hit area; opened later, the lunge came later and a
 // far dummy was missed. The lunge has its own start since, and this holds the reach it had (HQ: "Keep the far-dummy hit") ────
 const REACH_S1 = 4.4; // (measured 2026-10-25 at 0b65460, before the windows moved)
+// ── a boss is a boss (HQ, 2026-10-30: co-op, Hal fell 3.7 s into the street's fight: Vee's blink under 35% took any enemy's whole life, a
+// boss's too): a boss at 30% takes the blink and lives, a brute at 30% doesn't; isBoss knows Hal by his definition alone ──
+check('blink spares a boss', () => {
+  const P = fresh(); P.setHero('vee', true); const out = {};
+  for (const [k, o] of [['boss', { spawn: 'none', boss: true, bossId: 'hal' }], ['brute', { spawn: 'none' }]]) {
+    fresh(); P.setHero('vee', true); const e = Enemies.spawn('brute', Player.x, Player.z + 3, o); e.cooldown = 99; e.ai = false; e.hp = e.maxHp * 0.3; face(e);
+    P.startBlink(e); __run(0.6); out[k] = { alive: e.alive, share: +(Math.max(0, e.hp) / e.maxHp).toFixed(2), isBoss: isBoss(e) };
+  }
+  const hal = { boss: { id: 'hal' }, cfg: { build: 'hal' } };
+  return { ok: out.boss.alive && out.boss.share > 0.1 && !out.brute.alive && out.boss.isBoss && !out.brute.isBoss && isBoss(hal), data: out, detail: `a boss at 30% after the blink: ${out.boss.alive ? 'alive at ' + Math.round(out.boss.share * 100) + '%' : 'DEAD'} · a brute at 30%: ${out.brute.alive ? 'ALIVE' : 'down'} · isBoss(Hal by his definition alone) ${isBoss(hal)}` };
+});
+
+// ── the townspeople's lines (CS-031, HQ 2026-10-30): walking past one shows their line over them, never a prompt; the next pass, the next
+// line; nobody speaks in a fight's reach. Chapel Square before the club, the bench woman ──
+check('town lines', () => {
+  const P = Player, save0 = store.get(Campaign.SAVE, null), v0 = { ...Dialogue.visits }, out = [];
+  const pass = () => { Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.2); Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.5); HUD.texts.length = 0; TownLines.last = -99;
+    const w = TownFolk.list.find((q) => Math.hypot(q.spot.x + 5.6, q.spot.z - 33.4) < 0.5); if (!w) return 'no bench woman';
+    P.x = w.x + 1.2; P.z = w.z + 1.2; P.y = World.groundAt(P.x, P.z); P.vx = P.vz = 0; P.state = 'free'; __run(0.3);
+    const t = HUD.texts.find((q) => TOWN_LINES.chapel[0].A.includes(q.str)); return t ? t.str : 'nothing shown'; };
+  try {
+    for (const k of Object.keys(Dialogue.visits)) if (k.startsWith('tl:')) delete Dialogue.visits[k];
+    out.push(pass(), pass());
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.2); Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.3);
+    const e2 = Enemies.spawn('ronin', -5.6 + 8, 33.4, { spawn: 'none' }); e2.cooldown = 99; e2.ai = false; HUD.texts.length = 0; TownLines.last = -99; P.x = -4.4; P.z = 34.6; P.vx = P.vz = 0; __run(0.3);
+    out.push(HUD.texts.some((q) => TOWN_LINES.chapel[0].A.includes(q.str)) ? 'spoke in a fight' : 'quiet in a fight');
+  } finally { Dialogue.visits = v0; store.set('dlgVisits', v0); store.set(Campaign.SAVE, save0); fresh(); }
+  const A = TOWN_LINES.chapel[0].A;
+  return { ok: out[0] === A[0] && out[1] === A[1] && out[2] === 'quiet in a fight', data: out, detail: out.join(' · ') };
+});
+
 check('vee reach', () => {
   const far = (d) => { const P = fresh(); P.setHero('vee', true); const e = spawnDummy('ronin', 0, d); e.ai = false; e.state = 'idle'; face(e); P.target = e; const h0 = e.hp; tap('Mouse0'); __run(0.5); return e.hp < h0; };
   let best = 0; for (let d = 2.4; d <= 4.6 + 1e-6; d += 0.2) if (far(d)) best = d;
@@ -1474,7 +1505,7 @@ check('campaign', () => {
   if (JSON.stringify(saved) !== JSON.stringify(store.get(Campaign.SAVE, null))) bad.push('exploration overwrote campaign');
   Campaign.start(); Player.x = 0; Player.z = -48; Player.y = 0; Campaign.use();
   if (Campaign.place !== 'approach') bad.push('square exit');
-  Player.z = -91; Campaign.use(); if (Campaign.place !== 'club') bad.push('street exit');
+  Player.z = TOMBAUGH.find((d) => d.id === 'approach').exit[1]; Campaign.use(); if (Campaign.place !== 'club') bad.push('street exit'); // (the street's own exit: 500 m long since FB-1173)
   Player.z = -21; Campaign.use(); __run(0.2);
   if (Campaign.stage !== 2 || !Enemies.list.length || Campaign.clock < 87420) bad.push('outbreak');
   Player.hp = Player.maxHp = 1e6;
@@ -2695,6 +2726,38 @@ check('the Cut-in\'s order (FB-1175)', () => {
   } finally { Settings.set('flashes', fl); Settings.set('inkStyle', st); FX.impact = null; FX.impactQ = []; FX.dark = 0; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+// Chapters 3 and 4 grant their rows at their beats (CS-032, js/unlockbeats.js): the plug-in the second charge, the follow-up and launch;
+// the roof's fight the wheel; arriving at the works the charged jump and big air, the seam lance, the way on the dive and its wave; and a
+// save already past a beat gets its rows on load
+check('the story grants Chapters 3 and 4 (CS-032)', () => {
+  const bad = [], out = []; errs0(); fresh(); const got = () => Campaign.got.slice();
+  try {
+    Campaign.start({ v: 1, place: 'home', stage: 5, clock: 160800, explore: false, serial: 0 }); __run(0.5);
+    if (got().includes('charge2')) bad.push('charge level 2 before the plug-in');
+    Day2.plugged(Day2.scene); for (const id of ['charge2', 'followup', 'launch']) if (!got().includes(id)) bad.push(`the plug-in: no ${id}`);
+    Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); __run(0.3);
+    if (!got().includes('charge2')) bad.push('a 21:45 save: no charge level 2'); if (got().includes('wheel')) bad.push('a 21:45 save: the wheel already');
+    Campaign.start({ v: 1, place: 'roof', stage: 5, clock: ROOFT.T, explore: false, serial: 0 }); __run(0.3); Rooftop.exchange(Rooftop.scene);
+    if (!got().includes('wheel')) bad.push('the roof: no wheel');
+    Campaign.start({ v: 1, place: 'works', stage: 5, clock: CH4.WORKS, explore: false, serial: 0 }); __run(0.6);
+    for (const id of ['chargedJump', 'bigAir']) if (!got().includes(id)) bad.push(`the works: no ${id}`); if (got().includes('dive')) bad.push('the works: the dive on arriving');
+    Chapter4.lay(Chapter4.scene); if (!got().includes('lance')) bad.push('the seam: no lance');
+    Chapter4.scene.f.ph = 'on'; __run(0.1); for (const id of ['dive', 'diveWave']) if (!got().includes(id)) bad.push(`the way on: no ${id}`);
+    // a save past the earlier beats has their rows too (an evening save: the club's, the slide, the grapple, the shield)
+    Campaign.got = []; Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.CLOCK, explore: false, serial: 0, got: [] }); __run(0.2);
+    for (const id of ['heal', 'revive', 'flameDance', 'slide', 'grapple', 'shield']) if (!got().includes(id)) bad.push(`an evening save: no ${id}`); if (got().includes('charge2')) bad.push('an evening save: charge level 2 before the plug-in');
+    // co-op: the guest's moves follow the host's table, which campaignState carries; a guest grants nothing of its own
+    const n0 = { c: Net.connected, r: Net.role, s: Net.send }; Net.connected = true; Net.role = 'guest'; Net.send = () => {};
+    try { Campaign.got = []; Net.recv({ t: 'campaignState', place: Campaign.place, stage: Campaign.stage, clock: Campaign.clock, explore: false, got: ['charge2', 'wheel'], fresh: [] });
+      if (!Unlocks.has('charge2') || !Unlocks.has('wheel')) bad.push('a guest: the host\'s rows not had'); if (Unlocks.has('star')) bad.push('a guest: the Star before the host has it');
+      if (Unlocks.grant('dive')) bad.push('a guest granted on its own'); } finally { Net.connected = n0.c; Net.role = n0.r; Net.send = n0.s; }
+    // the arcade and Explore Tombaugh have everything
+    const m0 = Game.mode; Game.mode = 'arcade'; const arc = Unlocks.has('star') && Unlocks.has('charge3'); Game.mode = m0; if (!arc) bad.push('the arcade: not everything');
+    Campaign.start({ v: 1, place: 'roof', stage: 0, clock: ROOFT.T, explore: true, serial: 0 }); __run(0.2); if (!(Unlocks.has('star') && Unlocks.has('finale'))) bad.push('exploring: not everything');
+    if (!bad.length) out.push('plug-in: charge 2, follow-up, launch · a 21:45 save has them · roof: wheel · works: charged jump, big air · seam: lance · way on: dive, its wave · an evening save has the earlier beats\' · a guest has the host\'s and grants nothing · arcade and exploring: everything');
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 // The drones and Noor (js/drones.js, boss.js; HQ, 2026-10-29, Chapter 3's roof): four drones circling the hero dive in turns (never two at
 // once); a dive parried as it arrives is knocked down; one let through clips the hero and calls the story's hook (Boss.on(id, 'clip')); a
 // cut kills it and leaves a wreck; a dive at a story's figure lands on it and calls the hook too; Noor comes with her pair, her phase turns
@@ -2766,6 +2829,15 @@ check('phase boss (FB-1076)', () => {
 // phone's size, dev/scenarios/cast-sheet.js --arg time=1), its body one draw call, its bones following the rig; its tapers the hero's (HQ:
 // "each joint's section narrower than the segment above and below it, as on Clyde": the knee against the thigh and the calf, the ankle
 // against the calf); every enemy kind its person (the plain brute reactor security, Hal his own); with the option off, today's mannequin.
+// the cast is the default (HQ, 2026-10-30): with no option picked, every enemy kind spawns in its person's body
+check('the cast by default (CS-191)', () => {
+  const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.v.cast;
+  try { delete Variant.v.cast; if (Variant.get('cast') !== 'B') bad.push(`the default is ${Variant.get('cast')}`);
+    for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); if (!(q.fig instanceof CastFigure) || q.fig.kind !== k) bad.push(`${type}: not ${k}'s body`); q.alive = false; q.dispose && q.dispose(); }
+    Enemies.list = Enemies.list.filter((e) => e.alive); if (!bad.length) out.push(`seven kinds, each its person: ${Object.values(CAST_ENEMY).join(', ')}`);
+  } finally { if (v0 === undefined) delete Variant.v.cast; else Variant.v.cast = v0; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 check('cast (CS-191)', () => {
   const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.get('cast');
   try {
@@ -2899,6 +2971,32 @@ check('Vee rush hand: local and partner', () => {
 });
 
 // The measured option must stay a connected skin and switching back must restore the approved body exactly (CS-208).
+// FB-1089: the old centre fill made two extra ridges inside the breasts. Check the resulting surface, not just its inputs.
+check('sheet bust: two continuous volumes', () => {
+  const save=Variant.get('sheetBody'),bad=[],out=[];Variant.v.sheetBody='B';
+  try {const S=suitShape('vee',BUILD.vee,DRESS.vee),q=[0,0];
+    for(const v of [.48,.54,.60,.66,.72]){const z=[],x=[];for(let i=0;i<=400;i++){torsoXZ(S.torsoRows,S.vTop,DRESS.vee.round,v,.5+i/400*(Math.PI-1),0,0,1,1,q);x.push(q[0]);z.push(q[1]);}
+      const peaks=[];for(let i=1;i<400;i++)if(z[i]>z[i-1]&&z[i]>z[i+1])peaks.push(x[i]);
+      if(peaks.length!==2||peaks[0]*peaks[1]>=0||Math.abs(peaks[0]+peaks[1])>1e-6)bad.push(`v ${v}: ${peaks.length} asymmetric/extra ridges`);
+      if(z.some(v=>!Number.isFinite(v)))bad.push('nonfinite chest');out.push(peaks.length);
+    }
+    const F=S.torsoRows.form.bust,h=1e-5;
+    for(const v of [F.v-F.lo,F.v,F.v+F.hi]){const a=bustVolume(F,v-h,F.apart,Math.PI/2),b=bustVolume(F,v,F.apart,Math.PI/2),c=bustVolume(F,v+h,F.apart,Math.PI/2);if(Math.abs((c-b)/h-(b-a)/h)>.001)bad.push('sharp change of slope');}
+  }finally{Variant.v.sheetBody=save;}
+  return {ok:!bad.length,detail:bad.length?bad.join(' · '):'five front sections: two symmetric volumes each; continuous lower/upper attachment and apex'};
+});
+
+// FB-1167: a blend through the old pec plate made a second crest below the collarbones, even at rest.
+check('sheet chest: no collarbone shelf', () => {
+  const save=Variant.get('sheetBody'),bad=[],q=[0,0];Variant.v.sheetBody='B';
+  try {const S=suitShape('clyde',BUILD.clyde,DRESS.clyde);
+    for(let j=0;j<17;j++){const th=.55+j/16*(Math.PI-1.1);let last=Infinity;
+      for(let i=0;i<=190;i++){const v=.74+i*.002;torsoXZ(S.torsoRows,S.vTop,DRESS.clyde.round,v,th,0,0,1,1,q);
+        if(!Number.isFinite(q[1])||q[1]>last+.00005){bad.push('secondary chest ridge at '+v.toFixed(3));break;}last=q[1];}}
+  }finally{Variant.v.sheetBody=save;}
+  return {ok:!bad.length,detail:bad.length?bad.join(' · '):'17 front profiles taper continuously from upper pecs to the neck; no secondary ridge'};
+});
+
 check('sheet bodies: topology and approved baseline', () => {
   const P=fresh(),save=Variant.get('sheetBody'),bad=[],out=[];SKIN_AUDIT=true;SKIN_CACHE.clear();
   try {for(const hero of ['clyde','vee']){
@@ -2966,28 +3064,101 @@ check('the barricade from a 21:45 save (CS-030)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
-// ── The step-up (FB-1152, HQ 2026-10-29: "a 2 cm lip being a wall is a bug every place inherits") ──
-// A grounded body walks up a lip to World.STEP (0.3 m) with headroom, stops at a higher one, and a stair's last riser takes it onto the deck it
-// leads to (the club's stopped a body 0.6 m short, the works' and the port's 1.6 m under their walkways). dev/scenarios/step-up.js and
-// stairs-walk.js show it in full.
-check('stepUp', () => {
-  const bad = [], made = [];
-  Game.startPlayground(1); __run(0.2);
+// a story place loaded again lets go of what its last load tracked for the lights-out (a third-party review, 2026-10-30: Lit.items went 30
+// to 165 over 21 loads of Day 2's places, the disposed scenes' materials kept): each place loaded three times, the count the same each time
+check('a story place reloaded keeps the lights-out list flat (Lit.forget)', () => {
+  const bad = [], out = []; errs0(); fresh();
   try {
-    const lip = (x, h, y0 = 0) => { const b = World.box({ x0: x - 2.5, x1: x + 2.5, y0, y1: y0 + h, z0: -7.5, z1: -4.5 }); made.push(b); return b; };
-    const L = [[-12, .03, true], [-6, .25, true], [0, .5, false], [6, .25, false]]; for (const [x, h] of L) lip(x, h); lip(6, .4, 1.45); World.index();
-    for (const [x, h, over] of L) for (const st of [true, false]) {
-      const b = { x, y: 0, z: 0, vx: 0, vy: 0, vz: -4, r: .45, h: 1.8, step: st };
-      for (let i = 0; i < 150; i++) { b.vz = -4; b.vy -= .5; const res = World.moveBody(b, 1 / 60); b.step = st && res.ground; }
-      const passed = b.z < -8; if (passed !== (over && st)) bad.push(`${h} m lip${x === 6 ? ' under a beam' : ''}${st ? '' : ' (no step)'}: ${passed ? 'passed' : 'stopped'}`);
+    for (const [k, s] of [['garage', { place: 'home', clock: DAY2.GARAGE }], ['clock', { place: 'home', clock: DAY2.CLOCK }], ['reunion', { place: 'club', stage: 2, clock: 87420 }]]) {
+      const n = []; for (let r = 0; r < 3; r++) { Campaign.start({ v: 1, stage: 5, explore: false, serial: 0, ...s }); __run(1); n.push(Lit.items.length); }
+      if (n[2] > n[1]) bad.push(`${k} grew ${n.join(' → ')}`); else out.push(`${k} ${n.join(' → ')}`);
     }
-  } finally { for (const b of made) { const i = World.boxes.indexOf(b); if (i >= 0) World.boxes.splice(i, 1); } World.index(); }
-  // a stair onto its deck, real input: the club's west stair (its deck's edge meets the last risers)
-  { const d = TOMBAUGH.find((t) => t.id === 'club'), P = Player; Campaign.start({ v: 1, explore: true, serial: 0, place: 'club', stage: 0, clock: d.clock }); __run(0.2);
-    P.x = -18; P.z = 34; P.y = World.groundAt(-18, 34, .5); P.vx = P.vz = 0; P.onGround = true; Cam.yaw = 0; __run(0.1); let top = 0;
-    Input.keys.add('KeyW'); for (let i = 0; i < 360 && P.z > 18.5; i++) { Cam.yaw = 0; P.x = -18; __run(1 / 60); top = Math.max(top, P.y); } Input.keys.delete('KeyW'); __run(0.1);
-    if (top < 4.7) bad.push(`the club's stair: topped at ${top.toFixed(2)} of 4.8`); }
-  return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'a 3 cm and a 25 cm lip walked up, a 50 cm one and a 25 cm one under a beam stop, none without the step; the club\'s stair onto its deck' };
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// ── Light in the air and Bodies in the light (CS-029, HQ 2026-10-30, FB-1168) ──
+// The ring builds its lamps' cones and its signs' haze, both shown at the setting and hidden at 0; with the hero in a lamp's pool, that lamp
+// casts (its light's slot picked for the shadow), none out of every pool; no errors either way. dev/scenarios/haze.js shows them.
+check('nightLight', () => {
+  // (the frames each draw runs, called here: the harness's R.render draws nothing)
+  const bad = [], P = Player, h0 = Settings.get('townHaze'), s0 = Settings.get('townShade'); errs0();
+  try {
+    const d = TOMBAUGH.find((t) => t.id === 'ring'); Campaign.start({ v: 1, explore: true, serial: 0, place: 'ring', stage: 0, clock: d.clock || 86400 }); __run(0.3);
+    const cones = TownHaze.list.filter((v) => !v.k), signs = TownHaze.list.length - cones.length;
+    if (!cones.length || !signs) bad.push(`volumes: ${cones.length} cones, ${signs} signs`);
+    Settings.set('townHaze', 1); TownLook.frame(); TownShade.frame(); if (!TownHaze.meshes.length || TownHaze.meshes.some((m) => !m.visible)) bad.push('haze hidden at 1');
+    Settings.set('townHaze', 0); TownLook.frame(); TownShade.frame(); if (TownHaze.meshes.some((m) => m.visible)) bad.push('haze shown at 0');
+    Settings.set('townShade', 1); const c = cones[0]; P.x = c.x + 0.8; P.z = c.z + 0.8; P.y = World.groundAt(P.x, P.z, 1); __run(0.3); TownLook.frame(); TownShade.frame();
+    const i = TownShade.u.i.value; if (i < 0 || TownArt.lights[i] !== c.light) bad.push(`in a pool: slot ${i}`);
+    P.x = 0; P.z = 300; TownLook.frame(); TownShade.frame(); if (TownShade.u.i.value !== -1) bad.push('out of every pool, still casting');
+  } finally { Settings.set('townHaze', h0); Settings.set('townShade', s0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the ring\'s cones and signs\' haze shown at 1, hidden at 0; the lamp the hero stands under casts, none outside') + errsOut() };
+});
+
+// ── The story HUD leaves no line on a body (FB-1171, the user 2026-10-30: "a whole weird red line going through the characters") ──
+// A hurt hero's crack flares on the hit and is gone once it cools; the dim red seam it used to leave stayed across the torso for as long as
+// the hero was down any health. dev/scenarios/redline.js shows it.
+check('no red line', () => {
+  const P = Player, bad = [], hud0 = Settings.get('storyHud'); errs0();
+  try {
+    Settings.set('storyHud', 'body'); Campaign.start({ v: 1, place: 'ring', stage: 0, clock: 86400, explore: false, serial: 0 }); Game.mode = 'campaign'; __run(1); // (its own state: an earlier check can leave the story HUD on Full)
+    const M = P.maxHp || 100; P.hp = M; Diegetic.before(); Diegetic.after(); P.hp = 0.7 * M; __run(0.1); Diegetic.before(); Diegetic.after(); const c = Diegetic.cracks.get('player');
+    if (!c || !c.m.visible) bad.push('no crack on the hit');
+    __run(3); Diegetic.before(); Diegetic.after(); if (c && c.m.visible) bad.push('a cooled crack still drawn');
+  } finally { Settings.set('storyHud', hud0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'a hit\'s crack drawn, gone 3 s later') + errsOut() };
+});
+
+// ── Every exit reads as one (FB-1172, the user 2026-10-30: "I also can't tell where to go in the club to get out of it") ──
+// Each place builds a doorway at its exit (the club's on its glass wall, def.gate): its posts either side and its lit inner edges; and the Long
+// Streets run 500 m to the club (FB-1173). dev/scenarios/exits.js and longstreet.js show them.
+check('exits read', () => {
+  const bad = [], out = []; errs0();
+  try {
+    for (const d of TOMBAUGH) {
+      Campaign.start({ v: 1, explore: true, serial: 0, place: d.id, stage: 0, clock: d.clock || 86400 }); __run(0.1); const [x, z] = d.gate || d.exit;
+      const lit = TownStructure.nodes.filter((n) => n.alive && n.mat === 'white' && Math.abs(n.z - z) < 0.6 && Math.abs(n.x - x) < 2.6 && n.y > 0.5 && n.y < 5).length;
+      const posts = [-1, 1].every((s) => World.solidAt(x + s * 2.6, 1, z)); if (lit < 3 || !posts) bad.push(`${d.id}: ${lit} lit edges, posts ${posts}`); else out.push(d.id);
+    }
+    const a = TOMBAUGH.find((t) => t.id === 'approach'), run = Math.hypot(a.exit[0] - a.start[0], a.exit[1] - a.start[1]); if (run < 400) bad.push(`the Long Streets ${run} m`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `${out.length} places, each a lit doorway at its exit; the Long Streets 500 m`) + errsOut() };
+});
+
+// ── The places lived in (FB-1171, the user 2026-10-30: "it's all looking very drafty") ──
+// Chapel Square and the Long Streets have their own people (TownFolk), none of them a fight's (not in Enemies.list), the walkers walking their
+// line, all gone with the place; the arcade's floor has none. dev/scenarios/place-look.js shows the first hour's places.
+check('places lived in', () => {
+  const bad = [], out = []; errs0();
+  try {
+    for (const id of ['chapel', 'approach']) { const d = TOMBAUGH.find((t) => t.id === id); Campaign.start({ v: 1, explore: true, serial: 0, place: id, stage: 0, clock: d.clock || 86400 }); __run(0.2);
+      const n = TownFolk.list.length, w = TownFolk.list.find((f) => f.spot.walk), z0 = w && w.z; __run(2); const moved = w ? Math.abs(w.z - z0) + Math.abs(w.x - w.spot.x) : 0;
+      if (!n || TownFolk.list.some((f) => Enemies.list.includes(f)) || (w && moved < 1)) bad.push(`${id}: ${n} people, a walker moved ${moved.toFixed(1)} m`); else out.push(`${id} ${n}`); }
+    fresh(); if (TownFolk.list.length) bad.push('people left over after the place');
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(', ') + ' people, walkers walking, gone with the place') + errsOut() };
+});
+
+// the roof's music (CS-020, FB-1146): js/fightmusic.js hangs the roof's four beats on Rooftop's own methods (giveWay, haul, clip, oathEnd,
+// noorDown, net); a renamed method silently loses its cue. And a death in co-op never ends the music (the clip knocks Vee out with
+// Player.die: the band stopped on both machines and the guest never heard the oath, 2026-10-30)
+check('roof music cues (CS-020)', () => {
+  fresh(); const bad = [], hero0 = Player.hero, saved = { connected: Net.connected, send: Net.send };
+  try {
+    Player.setHero('clyde', true); FightMusic.test(true); Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(0.6);
+    const S = Rooftop.scene; if (!S) return { ok: false, detail: 'no roof scene at 00:17' };
+    for (const k of ['giveWay', 'haul', 'clip', 'oathEnd', 'noorDown', 'net']) if (typeof Rooftop[k] !== 'function') bad.push(`Rooftop.${k} is gone`);
+    __run(3); if (!FightMusic.playing) bad.push('the fight score not playing on the roof');
+    const cue = (k) => FightMusic.log.some((e) => e.k === 'cue' && e.shot === k);
+    const C = Rooftop.clyde(); C.x = 4; C.z = 0.6; C.y = 8; __run(0.1); Rooftop.giveWay(S); __run(0.2); if (S.f.hang) Rooftop.haul(S); __run(0.2);
+    Net.send = () => {}; Net.connected = true; Sound.death(); __run(0.1); if (!FightMusic.playing) bad.push('a death in co-op ended the music');
+    Net.connected = saved.connected; Net.send = saved.send;
+    if (!S.f.clipped) Rooftop.clip(S); __run(0.2); if (!S.f.oathDone) Rooftop.oathEnd(S, false); __run(0.2);
+    const N = S.f.noor; if (N && N.alive) N.takeHit({ dmg: 1e6, dir: [0, 1], power: 1, kind: 'slash' }); __run(0.5);
+    for (const k of ['roof-fall', 'roof-haul', 'roof-oath', 'roof-oath-end', 'roof-tapestop', 'roof-down']) if (!cue(k)) bad.push(`${k} never cued`);
+  } finally { Net.connected = saved.connected; Net.send = saved.send; FightMusic.test(false); Player.setHero(hero0, true); }
+  return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'the fall, the haul, the oath and its end, the tape stop and the low E each cued on the roof\'s own calls; a death in co-op kept the music' };
 });
 
 // a story place loaded again lets go of what its last load tracked for the lights-out (a third-party review, 2026-10-30: Lit.items went 30

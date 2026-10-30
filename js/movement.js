@@ -933,7 +933,7 @@ Object.assign(Player, {
     if (sp > 14) { FX.ring(this.x, this.y + 1, this.z, 0.2, 1.4, { color: '#dff8ff', life: 0.22, thick: 0.05 }); Cam.punchZoom(0.03); }
     Sound.grappleRelease(Math.min(1, sp / 30));
   },
-  grappleHeavy(e) { return e === Partner || e.type === 'brute' || !!e.cfg.boss || !!(e.opts && e.opts.boss); }, // a flyer is light: it's pulled out of the air
+  grappleHeavy(e) { return e === Partner || e.type === 'brute' || isBoss(e); }, // a flyer is light: it's pulled out of the air
   // Pathfinder's hook (the user, 2026-09-26: "I wish the grapple shot like path finder, and if it failed then
   // it simply returned"): a press always throws it. Something to bite, it bites; otherwise it flies out along
   // your aim and reels back (a miss costs no charge). Out of charges, it coughs out a few metres and drops back.

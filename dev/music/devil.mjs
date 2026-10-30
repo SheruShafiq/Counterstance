@@ -20,7 +20,9 @@
 // (2026-10-16), and its variants are in dev/music/title-variants.mjs.
 'use strict';
 import path from 'node:path';
-import { Score, chord, voicing, line } from './score.mjs';
+import { Score, legacyCC, chord, voicing, line } from './score.mjs';
+// approved, and rendered with the old controller routing: run alone it keeps it (rule 12; HQ, 2026-10-30, score.mjs's legacyCC)
+legacyCC(import.meta.url);
 
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
 const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);

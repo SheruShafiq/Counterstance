@@ -84,7 +84,7 @@ const Manpu = {
       if (e.state === 'gather' || e.state === 'release' || !!Game.release || !!(e.gun && e.gun.form)) return true;
       if (Combat.streak >= 5) return true;
     } else if (e.state === 'release' || (e.net && e.net.sk >= 5)) return true;
-    for (const q of Enemies.list) if (q.alive && (q.cfg.boss || (q.opts && q.opts.boss))) return true; // (a boss or a duelist in the fight)
+    for (const q of Enemies.list) if (q.alive && isBoss(q)) return true; // (a boss or a duelist in the fight)
     return false;
   },
   // a trigger: shown if the setting is on, nothing serious is live, no shape is up and the last cut-in is 4 s gone; told to the partner (one byte)

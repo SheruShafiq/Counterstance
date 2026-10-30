@@ -4,12 +4,12 @@
 'use strict';
 
 const TOMBAUGH = [
-  { id: 'chapel', name: 'Chapel Square', chapter: 'THE CLUB', kind: 'campaign', size: [90, 120], start: [0, 39], exit: [0, -48], next: 'approach', note: 'Leave the square for the lower ring.', clock: 86220 },
-  { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 210], start: [0, 91], exit: [0, -91], next: 'club', note: 'Follow the amber signs to the club.', clock: 86400 },
-  { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], next: 'home', note: 'Find the bar at the back of the dance floor.', clock: 87360 },
+  { id: 'chapel', name: 'Chapel Square', chapter: 'THE CLUB', kind: 'campaign', size: [90, 120], start: [0, 39], exit: [0, -48], gateStyle: 'gate', next: 'approach', note: 'Leave the square for the lower ring.', clock: 86220 },
+  { id: 'approach', name: 'The Long Streets', chapter: 'THE CLUB', kind: 'campaign', size: [66, 520], start: [0, 250], exit: [0, -250], clear: [[-6.5, 6.5, -20, 50]], gateStyle: 'shutter', next: 'club', note: 'Follow the amber signs to the club.', clock: 86400 },
+  { id: 'club', name: 'The Club', chapter: 'THE CLUB', kind: 'campaign', size: [62, 90], start: [0, 34], exit: [0, -37], gate: [0, -33.1], gateH: 3.1, gateStyle: 'door', clear: [[-14, 14, -31, 28]], next: 'home', note: 'Find the bar at the back of the dance floor.', clock: 87360 },
   { id: 'home', name: 'Home & the Garage', chapter: 'MORNING', kind: 'campaign', size: [64, 90], start: [0, 33], exit: [0, -35], next: 'yard', note: 'Their workbench, their home, and the jar for two seats.', clock: 108120 },
   { id: 'yard', name: 'The Scrapyard', chapter: 'MORNING', kind: 'campaign', size: [104, 130], start: [0, 51], exit: [0, -53], next: 'ring', note: 'Climb the salvage stacks and cross the crane gantries.', clock: 110400 },
-  { id: 'ring', name: 'The Lower Ring', chapter: 'MORNING', kind: 'campaign', size: [90, 180], start: [0, 76], exit: [0, -76], next: 'works', note: 'Market stalls open onto a broad central square.', clock: 151200 },
+  { id: 'ring', name: 'The Lower Ring', chapter: 'MORNING', kind: 'campaign', size: [90, 180], start: [0, 76], exit: [0, -76], clear: [[-11, 11, -24, 46]], next: 'works', note: 'Market stalls open onto a broad central square.', clock: 151200 },
   { id: 'works', name: 'The Outer Works', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [44, 150], start: [0, 62], exit: [0, -63], next: 'strip', note: 'Follow the service tunnel between the containment braces.', clock: 178800 },
   { id: 'strip', name: 'The Old Honeymoon Strip', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [110, 190], start: [0, 85], exit: [0, -80], next: 'port', note: 'Empty hotels, frozen pools, and rooftops to grapple between.', clock: 183600 },
   { id: 'port', name: 'Tombaugh Spaceport', chapter: 'INSIDE THE HEART', kind: 'campaign', size: [90, 130], start: [0, 51], exit: [0, -53], next: 'line', note: 'The grounded port: departure hall, empty seats, closed gates.', clock: 210600 },
@@ -19,7 +19,8 @@ const TOMBAUGH = [
 // starts; the scene puts everyone up top (town.js Roof.at)
 TOMBAUGH.push({ id: 'roof', name: 'The Roof', chapter: 'THE CLOCK', kind: 'campaign', size: [80, 100], start: [0, 44], exit: [0, -46], next: 'chapel', note: 'Their home with its roof torn open, Noor\'s depot across the gap, the lower roofs round them.', clock: 172800 + 17 * 60 });
 
-const CLUB_WALK_LINES = [[65, 'VEE: How long do you think until that gate is built?'], [37, 'CLYDE: They keep saying five years.'], [8, 'VEE: You reckon we could honeymoon on Mars someday?'], [-22, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-51, "CLYDE: Well. After the jar's full."]];
+// (spread down the Long Streets' 500 m since FB-1173: a line every 90 m or so, the last well short of the club's door)
+const CLUB_WALK_LINES = [[215, 'VEE: How long do you think until that gate is built?'], [125, 'CLYDE: They keep saying five years.'], [35, 'VEE: You reckon we could honeymoon on Mars someday?'], [-55, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-145, "CLYDE: Well. After the jar's full."]];
 
 const Campaign = {
   SAVE: 'tombaugh_campaign_v1', place: 'chapel', stage: 0, clock: 86220, explore: false, queue: [], fightT: 0, safe: null, serial: 0, syncT: 0,
@@ -61,7 +62,9 @@ const Campaign = {
     if (this.place === 'home') return 'Home. The opening combat pass ends here.';
     return ['Find the bar beyond the dance floor.', 'Stay by the bar until 00:17.', 'Survive the taken on the dance floor.', 'The arriving security force has turned. Survive.', 'Get through the service exit. Go home.', 'Go home.'][this.stage];
   },
-  nearExit(p = Player) { const e = this.def.exit; return p.state !== 'dead' && Math.hypot(p.x - e[0], p.z - e[1]) < 2.5 && p.y >= World.floorY - 0.1 && p.y < 8; },
+  // in the exit's doorway, not a radius round it (the world-look lane, FB-1172: every exit a lit doorway 4.6 m wide at def.exit, facing
+  // back to the start): with the way on walked through (FB-1170), you're in it only once you step into the frame, never as a fight runs past
+  nearExit(p = Player) { const e = this.def.exit, dz = p.z - e[1]; return p.state !== 'dead' && Math.abs(p.x - e[0]) < 2.3 && dz > -2 && dz < 0.8 && p.y >= World.floorY - 0.1 && p.y < 8; },
   action() {
     if (this.awaitingHost && !Net.connected) return '';
     if (!this.explore && this.place === 'club') { if (this.stage === 0 && Math.hypot(Player.x, Player.z + 21) < 7 && Player.y < 2) return 'Wait at the bar · 00:17'; if (this.stage < 4) return ''; }
@@ -80,6 +83,25 @@ const Campaign = {
     if (!this.explore && this.place === 'home') return;
     const stage = next === 'club' ? 0 : next === 'home' ? 5 : 0;
     this.start({ v: 1, place: next, stage, clock: next === 'club' ? Math.max(this.clock, 87360) : this.clock, explore: this.explore, serial: this.serial });
+  },
+  // the way on is walked, not pressed (the user, 2026-10-30, FB-1170: "Not enjoying the whole hold F to enter a new zone, it should all
+  // transition seemlessly into eacohter"): a quarter second in a place's exit (whatever its scene calls it: every label action() gives
+  // at nearExit, day2.js's and chapter4.js's wraps included) fades to black and through to the next place's card. In co-op it goes when
+  // both of you are in it: the one there first hears that the other is coming, and the one still away is told where the other waits (a
+  // pull, not a wall). The host moves you both (use/travel, as a press did); the guest fades with it and comes up on the host's arrival.
+  passage(dt) {
+    const P = Player, coop = Net.connected && Partner.here, live = Game.state === 'play' && P.state !== 'dead' && !this.awaitingHost;
+    if (this.passT > 0) { this.passT -= dt; this.fade(1 - this.passT / 0.35); if (this.passT <= 0) { this.passT = 0; this.exitT = 0; this.fadeT = Net.guest_ ? 3 : 0.6; if (!Net.guest_ && this.serial === this.passFrom) this.use(); } return; }
+    if (this.fadeT > 0) { if (this.serial !== this.passFrom) this.fadeT = Math.min(this.fadeT, 0.6); this.fadeT = Math.max(0, this.fadeT - Math.min(dt, 0.05)); this.fade(Math.min(1, this.fadeT / 0.6)); } // (clamped: a fade that ran below zero read as still fading, and the next place's exit never opened)
+    const here = live && this.nearExit() && !!this.action(), there = coop && Partner.state !== 'dead' && this.nearExit(Partner), who = (Partner.hero === 'clyde' ? 'Clyde' : Partner.hero === 'vee' ? 'Vee' : 'Your partner');
+    this.exitT = here ? this.exitT + dt : 0;
+    // (each machine's own line, never the host's synced dialogue: on the guest the host's "is on the way" would name the guest itself)
+    this.waitText = here && coop && !there && this.exitT > 0.25 ? `${who} is on the way. The door waits for you both.` : !here && there && live ? `${who} is at the way out.` : '';
+    if (here && (!coop || there) && this.exitT > 0.25 && !this.fadeT) { this.passT = 0.35; this.passFrom = this.serial; }
+  },
+  fade(a) {
+    if (!this.fadeEl) { const el = this.fadeEl = document.createElement('div'); el.id = 'cp-fade'; el.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:11'; document.body.appendChild(el); }
+    const v = String(clamp01(a).toFixed(3)); if (this.fadeEl.style.opacity !== v) this.fadeEl.style.opacity = v;
   },
   wave(stage) {
     this.stage = stage; this.fightT = 0;
@@ -106,7 +128,7 @@ const Campaign = {
     return null;
   },
   tick(dt) {
-    if (Game.mode !== 'campaign') { if (this.el) this.el.hidden = true; return; }
+    if (Game.mode !== 'campaign') { if (this.el) this.el.hidden = true; if (this.passT || this.fadeT) { this.passT = this.fadeT = 0; this.fade(0); } return; }
     if (Player.state === 'dead' && !Net.connected) { this.updateUI(); return; }
     if (Game.state !== 'play' && !(Time.coop && Game.state === 'paused')) { this.updateUI(); return; }
     this.clock += dt; this.syncT -= dt; this.lineT -= dt; if (this.lineT <= 0) this.dialogue = null;
@@ -117,7 +139,7 @@ const Campaign = {
     // ground at once, not at −12"): you, with the old toll, and every enemy, without one
     if (P.y < -1.5 && P.state !== 'dead') { const g = this.groundNear(P.x, P.z) || this.safe; P.x = g.x; P.y = g.y; P.z = g.z; P.vx = P.vy = P.vz = 0; P.state = 'free'; P.onGround = true; P.hp = Math.max(1, P.hp - 15); P.iframes = 1; }
     if (!Net.guest_) for (const e of Enemies.list) if (e.alive && e.y < -1.5) { const g = this.groundNear(e.x, e.z); if (g) { e.x = g.x; e.y = g.y; e.z = g.z; e.vx = e.vy = e.vz = 0; } }
-    if (Game.state === 'play' && Input.take('use', 0.15)) this.use();
+    this.passage(dt);
     if (!Net.guest_ && !this.awaitingHost) {
       if (!this.explore && this.place === 'approach') {
         const lines = CLUB_WALK_LINES;
@@ -148,12 +170,12 @@ const Campaign = {
   updateUI() {
     this.ui(); this.el.hidden = Game.mode !== 'campaign' || Game.state !== 'play'; if (this.el.hidden) return;
     this.el.querySelector('.cp-heading').textContent = `${this.explore ? 'EXPLORATION' : 'CHAPTER 1'} · DAY ${Math.floor(this.clock / 86400) + 1} · ${this.clockText()}`;
-    this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || '';
+    this.el.querySelector('.cp-objective').textContent = this.awaitingHost && !Net.connected ? 'Host disconnected. Reconnect, or retry this checkpoint solo.' : this.objective(); this.el.querySelector('.cp-line').textContent = this.dialogue || this.waitText || '';
     { const sb = this.el.querySelector('.cp-sandbox'), t = Touch.on ? 'Fights · powers · rebuild' : 'Fights · powers · rebuild [Tab]'; sb.hidden = !this.explore || !DEV_HOST; if (sb.textContent !== t) sb.textContent = t; } // (a thumb's words on a phone: it's a button, no key)
     // on a phone the place's card owns the screen while it shows (HQ, 2026-10-29, FB-1155: "less is more: on arrival the place card owns the
     // screen"): the chapter line, the objective and the buttons under it wait, then come in
     { const y = Touch.on && !!Game.banner ? '0' : ''; if (this.el.style.opacity !== y) { this.el.style.transition = 'opacity 0.35s'; this.el.style.opacity = y; } }
-    const a = this.action(), b = this.el.querySelector('button'); b.hidden = !a; b.textContent = `${Touch.on ? '' : Input.label('use') + ' · '}${a}`;
+    const a = this.action(), b = this.el.querySelector('button'); b.hidden = !a || this.nearExit(); b.textContent = `${Touch.on ? '' : Input.label('use') + ' · '}${a}`;
   },
   openLocations() {
     if (!document.getElementById('townmenu')) {

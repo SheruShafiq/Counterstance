@@ -231,7 +231,7 @@ const Day2 = {
   },
   clockPh(S, ph) { const f = S.f; if (f.ph === ph) return; f.ph = ph; f.phT = f.T; if (!Net.guest_) this.send({ a: 'ph', ph }); if (ph === 'alert') this.alertDraw(S, 'on'); if (ph === 'out') ProUI.fade(1); if (ph === 'jump') ProUI.fade(1); },
   clockTick(S, dt) {
-    const f = S.f; this.clkDraw(S); if (f.led) f.led.material.color.set(Math.sin((f.T || Time.real) * 6) > 0 ? '#58bfff' : '#1a2a3a'); this.barOffer(S); if (!f.held) return; f.T += dt; const C = f.C, V = f.V, t = f.T - (f.phT || 0); f.shake = Math.max(0, (f.shake || 0) - dt * 2);
+    const f = S.f; this.clkDraw(S); if (f.led) f.led.material.color.set(Math.sin((f.T || Time.real) * 6) > 0 ? '#58bfff' : '#1a2a3a'); this.barOffer(S); this.projection(S, dt); if (!f.held) return; f.T += dt; const C = f.C, V = f.V, t = f.T - (f.phT || 0); f.shake = Math.max(0, (f.shake || 0) - dt * 2);
     FX.keyLight(4.4, 2.6, 2.4, 0.95, '#ffb878'); // (the bench lamp between them, high: the ink figures' edges are what reads)
     // the blade across her knees, her right hand wiping it from the guard out
     if (V.J && V.J.cF) { const lap = V.J.neck.clone().addScaledVector(V.J.cF, 0.34).add(new V3(0, -0.5, 0)), d = V.J.cRt, w = 0.5 + 0.5 * Math.sin(f.T * 1.3); f.bl = { hilt: lap.clone().addScaledVector(d, -0.3), wipe: lap.clone().addScaledVector(d, -0.1 + 0.42 * w) }; f.blade.visible = true; f.blade.position.copy(lap).addScaledVector(d, 0.06); f.blade.rotation.set(0, Math.atan2(-d.z, d.x), 0); }
@@ -254,6 +254,16 @@ const Day2 = {
   // whine of rotors." Held, the morning's way: a shelf across the door, the two of them by the bench's clock; the rotors rising; "Those are
   // ours."; 00:17 and the roof comes off (the cut to the roof, js/roof.js) ──
   // the free house's door: offered from the free phase itself (a 21:45 save starts there, never held: HQ, 2026-10-29, the barricade unreachable)
+  // the module's sparring projection (HQ, 2026-10-30, CS-032: the plug-in gives charge level 2, the launch and the follow-up, and nothing is
+  // fought till 00:17): in the house's middle, once the traffic's in and the house is theirs, a figure the module throws up in its own cold
+  // light, never striking: a level-2 charge, launch it, follow it up in the air. Optional, one; gone when it's beaten or the door's barricaded
+  projection(S, dt) {
+    const f = S.f, e = f.proj; if (e && e.alive) { e.cooldown = Math.max(e.cooldown, 5); FX.keyLight(e.x, (e.y || 0) + 2.6, e.z + 0.8, 0.7, '#7adae6'); if (f.ph !== 'free') { e.alive = false; e.dispose && e.dispose(); } return; }
+    if (Net.guest_ || f.projDone || f.ph !== 'free' || !f.plugged || !(Unlocks.has('charge2') && Unlocks.has('launch'))) return;
+    if (f.proj) { f.projDone = true; return; } // (beaten: once)
+    const q = f.proj = Enemies.spawn('ronin', 2.5, 9, { spawn: 'fade', simple: true, cfg: { rim: '#7adae6', weapon: 'none' } }); if (!q) return; q.cooldown = 5; if (q.fig && q.fig.eye) q.fig.eye.material.color.set('#bff4ff'); // (the module's cold light, no blade: a shape to hit, not a fighter)
+    Dialogue.aside([{ who: 'IMPLANT', text: 'MODULE · SPARRING PROJECTION · CHARGE 2 · LAUNCH · FOLLOW UP' }], {}, true); // (written: the module's own HUD line)
+  },
   barOffer(S) { const f = S.f; if (f.ph === 'free' && !f.barOffer) { f.barOffer = true; Dialogue.offer({ id: 'barricade', local: true, label: 'BARRICADE THE DOOR', near: () => S.f.ph === 'free' && Math.hypot(Player.x - 1.5, Player.z - 22.6) < 3, enter: () => { if (Net.guest_) this.send({ a: 'barr' }); else this.waitBegin(S); } }); } }, // (written)
   waitBegin(S) {
     const f = S.f; if (f.ph === 'wait') return; f.T = f.T || 0; f.ph = 'wait'; f.phT = f.T; f.held = true; Dialogue.drop('barricade'); if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, DAY2.WAIT); Campaign.sync(true); this.send({ a: 'ph', ph: 'wait' }); } // (a 21:45 load starts the free house unheld, its clock never started)
@@ -605,7 +615,7 @@ const Day2 = {
     // the market's own light (the town is lit only by what's in it): lamps strung across the street where the evening walks, and a row along
     // the bridge's face, so the gap reads as a lit edge 8 m up; each a source of the town's light (TownArt.lights), gone with the scene
     { const M = { O: new V3(0, 0, 0), root: new THREE.Group() }; R.scene.add(M.root); S.mesh.push(M.root); for (const z of [28, 14, 0, -12]) { Place.string(M, -11, 11, z, 5.6, 0.9, 5); Place.pool(M, 0, z, 4.5, '#ffcf86', 0.3); } Place.string(M, -19, 19, 42.7, 8.25, 0.35, 9, '#ffd9a0'); Place.pool(M, 0, 44, 5, '#ffd9a0', 0.3);
-      f.lights = [28, 14, 0, -12].map((z) => ({ x: 0, y: 5, z, r: 9, color: '#ffcf86' })).concat([{ x: 0, y: 6, z: 45, r: 9, color: '#ffd9a0' }, { x: -3.35, y: 2.3, z: 3, r: 6.5, color: '#ffb060' }]).map((l) => ({ ...l, parent: { alive: true } })); TownArt.lights.push(...f.lights); }
+      f.lights = [28, 14, 0, -12].map((z) => ({ x: 0, y: 5, z, r: 6, color: '#ffcf86' })) /* (6 m, not 9: they met and washed the fight room's floor tan; pools with dark between, HQ 2026-10-30) */.concat([{ x: 0, y: 6, z: 45, r: 9, color: '#ffd9a0' }, { x: -3.35, y: 2.3, z: 3, r: 6.5, color: '#ffb060' }]).map((l) => ({ ...l, parent: { alive: true } })); TownArt.lights.push(...f.lights); }
     // the market's board hung on the bridge's face, toward you as you come in: solid (the hook bites it and its top lip takes you up and over
     // onto the deck; the deck itself is too thin a line to aim at), lit
     f.board = World.box({ x0: -5.5, x1: 5.5, z0: 42.05, z1: 42.45, y0: 5.0, y1: 8.4 }); f.cart = World.box({ x0: -4.0, x1: -2.7, z0: 2.0, z1: 4.0, y0: 0, y1: 1.0 }); World.index();

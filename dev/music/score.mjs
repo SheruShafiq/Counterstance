@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 // where dev/music/setup.sh puts the instrument banks (override with MUSIC_BANKS)
 const BANKS = process.env.MUSIC_BANKS || path.join(process.env.HOME, process.platform === 'darwin' ? 'Library/Audio/Sounds/Banks' : '.local/share/counterstance-banks');
@@ -37,7 +38,12 @@ export const voicing = (c, lo, hi, t = 0) => {
 
 // tempo: [[beat, bpm], ...] ramps linearly between points and holds after the last (Göransson's accelerando, take 6);
 // without it the piece keeps `bpm`. S.time(beat) is seconds from the start, for the synthesized layer.
-export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
+// legacyCC: the controller routing before 2026-10-30, every track's CCs in every track's render (sfizz took the others' CC7, CC10, CC11).
+// The scores the user approved were rendered with it and sound by it (rule 12: HQ, 2026-10-30), so their scripts keep it: legacyCC(import.meta.url)
+// at the top turns it on when that script is the one run, never for a score that only imports from it.
+let LEGACY_CC = false;
+export const legacyCC = (url) => { if (process.argv[1] && url === pathToFileURL(path.resolve(process.argv[1])).href) LEGACY_CC = true; };
+export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null, legacyCC: legacy = LEGACY_CC }) {
   let s = seed; const rnd = () => { s = s + 0x6d2b79f5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const T = tracks; for (const k in T) T[k].ev = [];
   const tick = (beat) => Math.round(beat * ppq);
@@ -90,7 +96,9 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null }) {
     // each track ends 8 beats after its last event: sfizz stops at the end-of-track, and stopping at the last note-off cut the
     // piano's ring ("the piano key that started at 0:35 abruptly stopped", 2026-10-15). CC3 is undefined, so the pad is silent.
     const pad = (x, evs) => { const last = evs.reduce((m, e) => Math.max(m, e.t), 0); return [...evs, { t: last + 8 * ppq, o: 0, d: [0xb0 | x.ch, 3, 0] }]; };
-    const tr = Object.values(T).map((x) => trackBytes(pad(x, x.ev.filter((e) => keep(x) || (e.d[0] & 0xf0) === 0xb0)), [0, 0xc0 | x.ch, x.prog]));
+    // a track rendered alone keeps the others' controller events for their timing only, each made CC3 on its own channel: sfizz hears
+    // every channel, and the cello's CC11 swell had been reaching the keys (the works, 2026-10-30: the Rhodes 12 dB up with the cello)
+    const tr = Object.values(T).map((x) => trackBytes(pad(x, keep(x) || legacy ? x.ev.filter((e) => keep(x) || (e.d[0] & 0xf0) === 0xb0) : x.ev.filter((e) => (e.d[0] & 0xf0) === 0xb0).map((e) => ({ ...e, d: [0xb0 | x.ch, 3, 0] }))), [0, 0xc0 | x.ch, x.prog]));
     return Buffer.from([...Buffer.from('MThd'), 0, 0, 0, 6, 0, 1, 0, tr.length + 1, ppq >> 8, ppq & 255, ...tempo, ...tr.flat()]);
   };
   // a track's gate (beats: { from, to, step, pattern: 'x.x.' }) and tape stop (beats: { at, beats }) as seconds for mix.py

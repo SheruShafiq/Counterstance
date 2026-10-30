@@ -157,9 +157,10 @@ const TownStructure = {
     if(ids.length){P.townImpactAt=Time.game+.12;this.apply(ids,3,x,P.y+1,z);}
   },
   tick(dt) {
-    if(!this.active) return;
+    if(!this.active){if(World.arenaNight){TownArt.light.value=Settings.get('townLight');TownLook.tick();this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}}return;} // (the arcade's night rooftop: the look's uniforms and its lanterns' light, no town to break)
     TownArt.light.value=Settings.get('townLight');
-    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();if(typeof Heart!=='undefined')Heart.frame(dt);
+    TownArt.palette.pool.opacity=Settings.get('townGlow');TownLook.tick();if(typeof Heart!=='undefined')Heart.frame(dt);TownFolk.tick(dt);for(const b of TownArt.blinkers)b.visible=Time.real%1.6<.22; // (a beacon's blink)
+   
     this.lightT=(this.lightT||0)-dt;if(this.lightT<=0){this.lightT=.2;TownArt.lightFrame();}
     if(Net.guest_) return;
     for(let i=this.pending.length-1;i>=0;i--) { const p=this.pending[i]; p.t-=dt; if(p.t>0)continue; this.pending.splice(i,1);
@@ -179,7 +180,7 @@ const TownStructure = {
 };
 
 const TownArt = {
-  mats:[], textures:[], clocks:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, edge:{value:0}, lights:[],
+  mats:[], textures:[], clocks:[], blinkers:[], batches:null, light:{value:1.2}, night:{value:0}, wet:{value:0}, edge:{value:0}, lights:[],
   colors:{stone:'#7f898b',metal:'#485f70',pave:'#566473',copper:'#a46e48',cream:'#b3ae97',dark:'#273442',glass:'#427b89',ice:'#70afbb',amber:'#ffb65c',dim:'#c8884a',blue:'#7adae6',rose:'#f18b9a',white:'#ffe8c4',red:'#ff4434',pane:'#6f9aa6',pool:'#b48a6b'},
   clear() {
     const owned=new Set(this.mats);
@@ -187,13 +188,13 @@ const TownArt = {
     Lit.items=Lit.items.filter(it=>!owned.has(it.o));
     for(const t of this.textures)t.dispose(); // (the materials aren't disposed, CS-139, 2026-10-13: that deleted their compiled shaders, so every district
     // recompiled them on each visit, and the launch's shader burn couldn't keep them; three.js shares a program by key, so this keeps ~13, not one a visit)
-    this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.minute=-1;TownStructure.clear();
+    this.mats=[];this.textures=[];this.clocks=[];this.lights=[];this.blinkers=[];this.minute=-1;TownHaze.clear();TownFolk.clear();TownStructure.clear();
   },
   material(key) {
     const glow=['amber','dim','blue','rose','white','red'].includes(key), m=glow?Lit.track(new THREE.MeshBasicMaterial({color:new THREE.Color(this.colors[key]).multiplyScalar(key==='dim'?1:2.4)}),'color'):new THREE.MeshLambertMaterial({color:this.colors[key]});
     // Directional face shading and fine material joints survive at gameplay distance. No screen grain.
     if(!glow) {m.onBeforeCompile=s=>{s.uniforms.townLit=Lit.u;s.uniforms.townLight=this.light;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 townP;').replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nvec4 tp=vec4(transformed,1.);\n#ifdef USE_INSTANCING\ntp=instanceMatrix*tp;\n#endif\ntownP=(modelMatrix*tp).xyz;');s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 townP; uniform float townLit; uniform float townLight;').replace('#include <color_fragment>',`#include <color_fragment>\nfloat joint=smoothstep(.97,.996,fract(townP.y*.5)); diffuseColor.rgb*=1.-joint*.12;`).replace('#include <opaque_fragment>','outgoingLight *= townLit * townLight;\n#include <opaque_fragment>');};m.customProgramCacheKey=()=> 'tombaugh-readable';}
-    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.uniforms.townEdge=this.edge;s.vertexShader=s.vertexShader.replace('varying vec3 townP;','varying vec3 townP; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; attribute float townHide;').replace('townP=(modelMatrix*tp).xyz;','townP=(modelMatrix*tp).xyz; townL=transformed; townLN=objectNormal; townS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); townH=vec4(mod(townHide,2.),mod(floor(townHide*.5),2.),mod(floor(townHide*.25),2.),mod(floor(townHide*.125),2.));\n#ifdef USE_INSTANCING\ntownS*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[16]; uniform vec3 townColors[16]; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC; uniform float townEdge; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH;\n'+TownLook.EDGE).replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
+    if(!glow){const compile=m.onBeforeCompile;m.onBeforeCompile=s=>{compile(s);s.uniforms.townSources={value:this.sources};s.uniforms.townColors={value:this.sourceColors};s.uniforms.townNight=this.night;s.uniforms.townWet=this.wet;s.uniforms.townFlashP={value:LightRig.flashPos};s.uniforms.townFlashC={value:TownLook.flash};s.uniforms.townEdge=this.edge;s.uniforms.townShadeTex=TownShade.u.tex;s.uniforms.townShadeM=TownShade.u.M;s.uniforms.townShadeI=TownShade.u.i;s.vertexShader=s.vertexShader.replace('varying vec3 townP;','varying vec3 townP; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH; attribute float townHide;').replace('townP=(modelMatrix*tp).xyz;','townP=(modelMatrix*tp).xyz; townL=transformed; townLN=objectNormal; townS=vec3(length(modelMatrix[0].xyz),length(modelMatrix[1].xyz),length(modelMatrix[2].xyz)); townH=vec4(mod(townHide,2.),mod(floor(townHide*.5),2.),mod(floor(townHide*.25),2.),mod(floor(townHide*.125),2.));\n#ifdef USE_INSTANCING\ntownS*=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));\n#endif');s.fragmentShader=s.fragmentShader.replace('uniform float townLight;','uniform float townLight; uniform vec4 townSources[32]; uniform vec3 townColors[32]; uniform sampler2D townShadeTex; uniform mat4 townShadeM; uniform int townShadeI; uniform float townNight; uniform float townWet; uniform vec3 townFlashP; uniform vec3 townFlashC; uniform float townEdge; varying vec3 townL; varying vec3 townLN; varying vec3 townS; varying vec4 townH;\n'+TownLook.EDGE).replace('outgoingLight *= townLit * townLight;',TownLook.glsl);};}
     this.mats.push(m); return m;
   },
   box(x,y,z,w,h,d,mat='stone',solid=true,opts={}) {return TownStructure.add([x,y,z,w,h,d],mat,'box',solid,opts);},
@@ -209,12 +210,14 @@ const TownArt = {
     mat.onBeforeCompile=sh=>{sh.fragmentShader=sh.fragmentShader.replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, gl_FrontFacing ? vMapUv : vec2( 1.0 - vMapUv.x, vMapUv.y ) )'));};
     const key='sign'+this.textures.length;this.palette[key]=mat;this.colors[key]=color;
     const supports=parent?[parent]:[this.box(x-w*.45,y/2,z+.15,.12,y,.12,'metal'),this.box(x+w*.45,y/2,z+.15,.12,y,.12,'metal')];
-    const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});
+    const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});TownHaze.glow(x,y,z,w,h,yaw,color,n);
     const paint=line=>{g.clearRect(0,0,1024,160);g.fillStyle='#111922';g.fillRect(0,0,1024,160);g.fillStyle=color;g.fillRect(0,148,1024,4);g.textAlign='center';g.textBaseline='middle';g.font='600 88px sans-serif';g.fillText(line,512,77,980);t.needsUpdate=true;};paint(text);if(clock)this.clocks.push(paint);return n;
   },
   pool(x,y,z,r,color,parent=null,reach=r*1.8) {const n=TownStructure.add([x,y,z,r*2,r*2,1],'pool','plane',false,{rx:-Math.PI/2,supports:parent?[parent]:[],tint:color,hp:1});this.lights.push({x,y:y+2,z,r:reach,color,parent:n});return n;}, // (reach: how far its light goes, when a wall should stop it)
+  // (its light reaches 6 m, not 9: from both sides of a 22 m street they met in the middle and washed the floor tan; pools, dark between them:
+  // HQ 2026-10-30, the Lower Ring's fight room)
   lamp(x,z,y=5,color='amber') {
-    const p=this.box(x,y/2,z,.18,y,.18,'metal',true,{hp:2});this.attached(p,x+.7,y,z,1.7,.16,.55,'metal');this.attached(p,x+.7,y-.1,z,1.3,.06,.4,color);this.pool(x+.7,.045,z,5,this.colors[color],p);return p;
+    const p=this.box(x,y/2,z,.18,y,.18,'metal',true,{hp:2});this.attached(p,x+.7,y,z,1.7,.16,.55,'metal');this.attached(p,x+.7,y-.1,z,1.3,.06,.4,color);this.pool(x+.7,.045,z,5,this.colors[color],p,6);TownHaze.cone(x+.7,y-.15,z,y-.15,3.2,this.colors[color],p,this.lights[this.lights.length-1]);return p;
   },
   arch(x,y,z,w,h,mat='copper',parent=null) {
     const feet=[];for(const side of [-1,1])feet.push(this.box(x+side*w/2,y+h*.33,z,.45,h*.66,.5,mat,true,{supports:parent?[parent]:[]}));
@@ -278,7 +281,7 @@ const TownArt = {
   },
   build(G,L) {
     this.clear();this.G=G;this.L=L;this.palette={};for(const key of Object.keys(this.colors))if(!key.startsWith('sign'))this.palette[key]=this.material(key);
-    this.sources=Array.from({length:16},()=>new THREE.Vector4(0,-100,0,1));this.sourceColors=Array.from({length:16},()=>new THREE.Color(0));
+    this.sources=Array.from({length:32},()=>new THREE.Vector4(0,-100,0,1));this.sourceColors=Array.from({length:32},()=>new THREE.Color(0));
     // One shared pool texture gives signs and lamps a broad reflected wash, without dozens of dynamic lights.
     // (half floats, CS-029, 2026-10-28: an 8-bit alpha ramp added in linear light stepped several sRGB levels at a time in the dark, rings on every floor)
     const P=64,px=new Uint16Array(P*P*4);for(let y=0;y<P;y++)for(let x=0;x<P;x++){const r=Math.min(1,Math.hypot(x+.5-P/2,y+.5-P/2)/(P/2)),a=r<.4?.32-(.19*r/.4):.13*(1-(r-.4)/.6),i=(y*P+x)*4;px[i]=px[i+1]=px[i+2]=THREE.DataUtils.toHalfFloat(1);px[i+3]=THREE.DataUtils.toHalfFloat(a);}
@@ -302,7 +305,7 @@ const TownArt = {
     if(!own&&!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11])this.lamp(x,z,5.4,(Math.round(z)%2)?'amber':'blue');
     this[own?L.id+'Night':L.id](G,L); // (the NIGHT list's places: their own night builders)
     if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
-    this.sign('→ '+(L.next==='chapel'?'CHAPEL SQUARE':(TOMBAUGH.find(p=>p.id===L.next)?.name||'CONTINUE').toUpperCase()),L.exit[0],3,L.exit[1]-.4,10,1);
+    this.exitGate(L);this.furnish(L);
     // Foundations matter too. Removing the paving under a support can bring its structure down.
     for(const n of TownStructure.nodes)if((n.solid || n.ramp) && !(n.supports&&n.supports.length) && n.b.y0>=-.01 && n.b.y0<.6){
       const floor=(TownStructure.grid.get(Math.floor(n.x/8)+','+Math.floor(n.z/8))||[]).find(p=>p!==n && p.solid && Math.abs(p.b.y1)<.01 && n.x>=p.b.x0 && n.x<=p.b.x1 && n.z>=p.b.z0 && n.z<=p.b.z1);
@@ -313,15 +316,16 @@ const TownArt = {
     const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
     const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+n.mat;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
     for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.mat],rows.length);G.add(mesh);geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
-    TownStructure.flush();this.lightFrame();this.tick(L.clock);
+    TownStructure.flush();TownHaze.build(G);TownFolk.build();this.lightFrame();this.tick(L.clock);
     TownLook.k=-1;TownLook.tick();World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget;
   },
   tick(seconds) {const m=Math.floor(seconds/60);if(m===this.minute)return;this.minute=m;for(const paint of this.clocks)paint(Campaign.clockText(seconds));},
   lightFrame() {
-    // The nearest sixteen fixtures light the surfaces; broken signs and lamps lose their reflected light too.
+    // The nearest 32 fixtures light the surfaces (16 until HQ, 2026-10-30, FB-1168: desktop first, no pool popping in as you run); broken signs
+    // and lamps lose their reflected light too.
     const px=typeof Player!=='undefined'?Player.x:0,pz=typeof Player!=='undefined'?Player.z:0;
     this.lights.sort((a,b)=>(a.parent.alive?Math.hypot(a.x-px,a.z-pz):1e9)-(b.parent.alive?Math.hypot(b.x-px,b.z-pz):1e9));
-    for(let i=0;i<16;i++){const l=this.lights[i];if(l&&l.parent.alive){this.sources[i].set(l.x,l.y,l.z,l.r);this.sourceColors[i].set(l.color).multiplyScalar(Settings.get('townGlow'));}else{this.sources[i].set(0,-100,0,1);this.sourceColors[i].set(0);}}
+    for(let i=0;i<32;i++){const l=this.lights[i];if(l&&l.parent.alive){this.sources[i].set(l.x,l.y,l.z,l.r);this.sourceColors[i].set(l.color).multiplyScalar(Settings.get('townGlow'));}else{this.sources[i].set(0,-100,0,1);this.sourceColors[i].set(0);}}
   },
   skyline(w,d) {
     // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night.
@@ -342,10 +346,42 @@ const TownArt = {
     const bell=this.tower(-23,-15,9,10,25,'','cream');for(let i=0;i<5;i++){const n=this.box(-26+i*1.4,29+i%2,-15,.1,8+i,.1,'metal',false,{supports:bell.roof});this.beam([-28,30+i,-15],[-19,30+i,-15],.08,'metal',n);}
     this.tower(26,26,16,19,12,'REGISTRY');this.tower(27,-14,17,24,21,'TOMBAUGH');
     this.stairs(8,29,5,12,4.2);const p=this.deck(8,4.2,16,7,14);this.bridge(8,4.2,7,21,4,p);this.deck(13,8.4,-15,9,20);this.box(18,4.2,0,.5,8.4,20,'metal');
-    for(const zz of [8,-3,-14,-25]){this.box(0,.12,zz,11,.24,2,'cream');for(const side of [-1,1])this.cyl(side*7,.5,zz,1,1,'copper');}
+    this.square(0,-8);
+    // the wedding night (Storyboard: "The chapel doors open onto Chapel Square at 23:57"): lanterns strung across the square from the chapel's
+    // east wall, a flower stall shut by its doors, the guests who stayed out late, someone at the memorial, a couple walking
+    for(const zz of [20,2,-16])this.string(-10.4,17.6,zz,6.6,1.1,'#ffc47a');
+    const stall=this.box(-6.4,1,28,2.4,2,1.4,'metal');this.attached(stall,-6.4,2.05,28.72,2.4,.1,.04,'rose');this.box(-6.4,.55,28.9,2.2,.2,.6,'rose',false,{supports:[stall]});this.pool(-6,.045,29.6,3.5,'#f1a0a8',stall);
+    TownFolk.add(-5.6,33.4,-.9,{kind:'dancer'});TownFolk.add(-4.5,32.6,2.3,{kind:'gunner'});TownFolk.add(-6.4,26.7,0,{kind:'ronin'});TownFolk.add(1.6,-3.2,Math.PI,{kind:'dancer'});
+    TownFolk.add(12,10,Math.PI,{kind:'gunner',walk:[12,-30]});TownFolk.add(12.8,11,Math.PI,{kind:'dancer',walk:[12.8,-29]});TownFolk.add(-6,-20,Math.PI/2,{kind:'ronin',walk:[14,-20],axis:'x'});
     this.heart(0,-88);this.sign('TOMBAUGH',2,13,-43,26,3);this.sign('THE HEART OF THE OUTER SYSTEM',2,9.8,-43,25,1.1);
   },
-  approach(G,L) {this.street(G,L,false);},
+  approach(G,L) {
+    // The Long Streets made long (the user, 2026-10-30, FB-1173: "The long streets aren't long at all"; HQ: "a real walk of several hundred
+    // metres to the club, the amber signs leading you on, the street's life along it"): the street as it was in the middle (Day 2's evening
+    // market is laid out on it, z -14 to 45), and on past both its ends: shopfronts lit and named, bridges overhead, and over the street the
+    // club's own amber, MOTOR / OFF, counting the metres down to its door. 500 m, start to exit; the lamps along it are the town's (TownArt.build)
+    this.street(G,L,false);const [,d]=L.size,ez=L.exit[1];
+    const shops=['NOODLES / 24H','PAWN / CASH','KARAOKE','BATTERIES','SOBA','IMPLANTS / USED','LAUNDRY','CLINIC / NIGHT','TEA','ARCADE'];
+    for(const sg of [1,-1])for(let i=0,zc=sg*100;Math.abs(zc)<d/2-12;i++,zc+=sg*25)for(const side of [-1,1]){const k=i*2+(side>0?1:0)+(sg<0?5:0);this.tower(side*24,zc,14,19,8.4+((i+(side>0?1:0))%3)*4.2,shops[k%shops.length],k%2?'metal':'stone');}
+    for(const z of [130,205,-125,-195])this.bridge(0,8.4,z,33,4);
+    // the street's life: blade signs out from the facades, stacked down both sides as far as you can see, each lighting its own patch of street
+    const blades=['RAMEN','PAWN','24H','IMPLANTS','KARAOKE','TEA','SOBA','REPAIR','BATTERIES','NOODLES','CLINIC','BAR','HOTEL','ARCADE','LAUNDRY','CASH'],hues=['#ffb65c','#f18b9a','#7adae6','#ffd9a0','#ff8a6a'];
+    for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,c);if(k%2===0)this.glowAt(side*14,y,z+.6,6,c,sg);}
+    // and its people: a few at the shopfronts at this hour, a few walking it (TownFolk); Day 2's evening market brings its own crowd to the middle
+    const kinds=['gunner','dancer','ronin'];[[215,-1],[172,1],[118,-1],[-70,1],[-118,-1],[-176,1],[-205,-1]].forEach(([z,side],i)=>TownFolk.add(side*12.8,z,side>0?-Math.PI/2:Math.PI/2,{kind:kinds[i%3]}));
+    [[-4,200,120],[5,140,60],[-6,-60,-150],[3,-110,-200]].forEach(([x,z0,z1],i)=>TownFolk.add(x,z0,Math.PI,{kind:kinds[(i+1)%3],walk:[x,z1]}));
+    // stalls open at this hour along it, each its vendor behind the counter (HQ, 2026-10-30: "the street's life (people, the stalls open)")
+    [[205,1,'#ffb65c'],[160,-1,'#f18b9a'],[115,1,'#7adae6'],[-65,-1,'#ffd9a0'],[-92,1,'#ffb65c'],[-137,-1,'#f18b9a'],[-185,1,'#ffd9a0'],[-230,-1,'#7adae6']].forEach(([z,side,c],i)=>this.stall(side*9.6,z,side,c,['gunner','dancer','ronin'][i%3]));
+    // the club at the street's end, seen from its start (HQ: "does it read as a few hundred metres?"): MOTOR / OFF's own tall sign over its door,
+    // standing above the street's roofs, small at the far end of 500 m and growing as you walk
+    // on a lattice mast 100 m up (at 80 its name only peeked over the bridge from the start) with a red beacon blinking at its top (HQ, 2026-10-30: "so it reads as a tower and not a floating sign ... Seen tiny
+    // from the first step and growing as you walk, the sign is what makes the 490 m felt"): over the bridges' line from the start, clear of the fog
+    {const mz=ez-2.5,H=100,a=.9,posts=[];for(const sx of [-1,1])for(const sz of [-1,1])posts.push(this.box(sx*a,H/2,mz+sz*a,.16,H,.16,'dark',false));
+      for(let y=0,i=0;y<H-4;y+=5,i++)for(const [p,q] of [[[-a,0,-a],[a,0,-a]],[[a,0,-a],[a,0,a]],[[a,0,a],[-a,0,a]],[[-a,0,a],[-a,0,-a]]])this.beam([p[0],y+(i%2?5:0),mz+p[2]],[q[0],y+(i%2?0:5),mz+q[2]],.06,'dark',posts[0]);
+      for(const [y,t] of [[94,'M O T O R'],[88.5,'O F F']]){const n=this.sign(t,0,y,mz+1,17,4.4,'#ff9ab8',0,false,posts[0]);this.palette[n.mat].fog=false;}this.glowAt(0,16,ez+3,14,'#ff9ab8',posts[0]);
+      const bm=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),Lit.track(new THREE.MeshBasicMaterial({color:'#ff3a28',fog:false}),'color'));bm.position.set(0,H+.8,mz);G.add(bm);this.blinkers.push(bm);}
+    for(const z of [235,160,-90,-160,-225]){const m=Math.round((z-ez)/10)*10;this.arch(0,0,z,21,11,'metal');const sgn=this.sign('MOTOR / OFF  ·  '+m+' m  →',0,9,z,14,1.2,'#ffb65c');this.glowAt(0,7,z+1,9,'#ffb65c',sgn);}
+  },
   street(G,L,quarantine,heart=true) {
     const labels=quarantine?['REGIONAL DEPOT','REMAIN INDOORS','AI HUB','HEALTH CHECK']:['NEURAL / REPAIR','NIGHT KITCHEN','MOTOR / OFF','TRANSIT'];
     const buildings=[];for(let i=0;i<7;i++)for(const side of [-1,1])buildings.push(this.tower(side*24,75-i*25,14,19,8.4+(i%3)*4.2,labels[i%4],i%2?'metal':'stone'));
@@ -368,12 +404,30 @@ const TownArt = {
     for(let x=-9;x<=9;x+=3)for(let z=-18;z<=12;z+=3){const floor=this.box(x,-.003,z,2.98,.03,2.98,'glass',true,{hp:1});this.attached(floor,x,.015,z,2.8,.015,.035,(Math.round((x+z)/3)&1)?'rose':'blue');}
     for(const x of [-9,9]) {const sp=this.box(x,2,-16,1.6,4,1.3,'metal');for(let y=1;y<4;y+=1)this.cyl(x,y,-15.3,.5,.12,'dark',false,{rx:Math.PI/2,supports:[sp]});}
     this.deck(0,.6,-20,10,5,'copper');
-    for(let x=-9;x<=9;x+=3){const b=this.box(x,.8,-28,2.95,1.6,1.5,'copper');this.attached(b,x,1.65,-28,3,.12,2,'cream');for(let j=0;j<4;j++)this.cyl(x-1+j*.6,2,-28,.12,.6,j%2?'glass':'amber',true,{hp:1,supports:[b]});}
+    for(let x=-9;x<=9;x+=3){const b=this.box(x,.8,-28,2.95,1.6,1.5,'dark'); // (dark glass under its bottles' light, not a tan wall across the door's frame: HQ 2026-10-30)
+      this.attached(b,x,1.65,-28,3,.12,2,'cream');for(let j=0;j<4;j++)this.cyl(x-1+j*.6,2,-28,.12,.6,j%2?'glass':'amber',true,{hp:1,supports:[b]});}
     this.sign('MOTOR / OFF',0,10,-32,21,3,'#ffaebd');this.sign('00:16',0,5,-31,6,1.2,'#ffdda5',0,true);
     this.pool(-5,.08,-6,13,'#e36d8b');this.pool(8,.08,3,12,'#60bccb');
     for(const side of [-1,1])for(const z of [-13,1,13]){const table=this.cyl(side*20,.9,z,1.2,.18,'cream');this.cyl(side*20,.4,z,.16,.8,'copper');for(const dz of [-2,2])this.box(side*22,.5,z+dz,3,1,1,'rose');}
     // The breakout wall is genuinely cuttable; the exit stays reachable by either balcony too.
     for(const x of [-6,-3,0,3,6])this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});this.sign('SERVICE / EXIT',0,6,-34,10,1,'#8ee2ea');
+    // its layers (HQ, 2026-10-30, the bar for every place: a landmark, a human-scale middle, an overhead layer): the rig over the dance floor, its
+    // spots throwing pink and cyan down onto it and a mirror ball turning light at its middle; stools along the bar, standing tables round the
+    // floor, the DJ's desk on the stage
+    for(const x of [-10.5,10.5])this.box(x,8.2,-3,.25,.25,32,'metal',false);for(let z=-18;z<=13;z+=6.2)this.box(0,8.2,z,21,.22,.22,'metal',false);
+    [[-6,-15,'rose'],[6,-15,'blue'],[-6,-3,'blue'],[6,-3,'rose'],[-6,9,'rose'],[6,9,'blue']].forEach(([x,z,c])=>{const f=this.box(x,7.9,z,.5,.45,.5,'metal',false);this.attached(f,x,7.65,z,.36,.04,.36,c);
+      this.pool(x,.06,z,3.2,this.colors[c],f,5);TownHaze.cone(x,7.6,z,7.55,2.4,this.colors[c],f,this.lights[this.lights.length-1]);});
+    const ball=this.cyl(0,6.6,-3,.45,.8,'cream',false); // (lit, not a lamp: as glow it blew out over MOTOR / OFF from the door)
+    this.beam([0,8.2,-3],[0,7,-3],.02,'metal',ball);this.glowAt(0,5.8,-3,7,'#ffe8f0',ball);
+    for(let x=-9;x<=9;x+=1.5)this.cyl(x,.4,-26.7,.22,.8,'metal',true,{hp:2});
+    for(const side of [-1,1])for(const z of [-12,0,9]){const t=this.cyl(side*11,.55,z,.4,1.1,'metal',true,{hp:2});this.cyl(side*11,1.12,z,.55,.06,'cream',false,{supports:[t]});}
+    // the way in, behind you on the floor (it was black: HQ 2026-10-30, "Start with the club's interior"): the doors you came through under the
+    // club's neon, a lit coat check, a rope line, booths along the walls each with its table lamp
+    const door=this.box(0,2.2,41.5,6,4.4,.3,'dark',true,{hp:20});for(const s of [-1,1])this.box(s*1.5,2.2,41.3,2.8,4,.08,'dark',false,{supports:[door]});this.sign('MOTOR / OFF',0,6,41.2,12,2.2,'#ff9ab8',Math.PI,false,door);this.hangLamp(0,38.5,11.5,7.5,'#ff9ab8',3.2);this.glowAt(0,6,39.5,8,'#ff9ab8',door);
+    const cc=this.box(-17,1.1,36,6,2.2,1.2,'dark',true,{hp:6});this.attached(cc,-17,2.25,35.38,5.6,.06,.04,'amber');this.sign('COATS',-17,3.4,35.3,4,.8,'#ffd9a0',Math.PI,false,cc);this.glowAt(-17,2.6,34.4,5,'#ffcf90',cc);
+    for(const x of [-10,-7,-4,4,7,10]){const p=this.cyl(x,.5,31,.08,1,'dark',true,{hp:3});this.cyl(x,1.02,31,.12,.05,'dark',false,{supports:[p]});if(x!==-4&&x!==10)this.beam([x,.95,31],[x+3,.95,31],.04,'rose',p);} // (open in the middle: the way in)
+    for(const s of [-1,1])for(const z of [16,24,32]){const b=this.box(s*22.8,.5,z,1.6,1,5,'dark',true,{hp:4});this.box(s*23.5,1.25,z,.3,1.5,5,'dark',false,{supports:[b]});const t=this.cyl(s*21,.6,z,.6,1.2,'dark',true,{hp:3});const l=this.cyl(s*21,1.35,z,.12,.3,'amber',false,{supports:[t]});this.glowAt(s*21,1.9,z,3.5,'#ffc890',l);}
+    const desk=this.box(0,1.15,-19.2,3.6,1.1,1,'metal',true,{hp:4});this.attached(desk,0,1.4,-18.68,3.2,.5,.04,'blue');this.attached(desk,0,1.72,-19.2,3.6,.05,1,'rose');this.glowAt(0,2.4,-18,4,'#7adae6',desk);
   },
   home(G,L) {
     for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');
@@ -385,6 +439,26 @@ const TownArt = {
     this.box(6,4.6,-5,5,.8,3,'cream');this.box(6,5,-6,4,.15,1,'rose');this.sign('VEE + CLYDE / REPAIRS',0,6.7,26,24,1.8);
     for(const x of [-8,8]){this.box(x,7,6,5,.12,.4,'white',false);this.pool(x,.04,6,9,'#e3b982');}
     this.tower(-24,-26,12,19,12,'FOURTH STREET');this.tower(24,-26,12,19,16,'REPAIRS');this.vessel(-11,0,20);
+    // their shop and their home, lived in (FB-1171, "drafty"): the job on the lift under its work lamp, the tools on the wall, the parts on the
+    // shelves, cables slung from the roof, their corner at the back with its screen still on, and the jar on the bench lit
+    const lift=[-1,1].map(s=>this.box(-6+s*2.6,.9,14,.3,1.8,.3,'copper',true,{hp:6}));const plat=this.box(-6,1.85,14,5.6,.16,2.4,'metal',true,{hp:6,supports:lift});
+    const car=this.box(-6,2.45,14,4.4,.8,1.9,'metal',true,{hp:5,supports:[plat]});this.box(-6.3,3.05,14,2.2,.55,1.6,'glass',false,{supports:[car]});this.box(-3.6,3.15,14,1.4,.08,1.8,'metal',false,{rz:-.7,supports:[car]});
+    for(const s of [-1,1])this.attached(car,-6,2.3,14+s*.97,4,.06,.04,'blue');
+    this.hangLamp(-6,14,8,6.2,'#ffe2b8',3);this.hangLamp(-8,0,8,4.9,'#ffd2a0',2.2);
+    const peg=this.box(-14.75,3.2,8,.08,2.6,8,'dark',false);for(let i=0;i<14;i++){const zz=4.6+i*.5,h=.3+(i%4)*.18;this.box(-14.68,3.4+(i%3)*.5,zz,.04,h,.06+(i%2)*.08,'dim',false,{supports:[peg]});}
+    for(let y=.6;y<4;y+=1.2){const sh=this.box(14.4,y,13,1,.08,12,'metal',true,{hp:3});for(let i=0;i<8;i++){this.box(14.3,y+.25,7.8+i*1.5,.8,.42,1.2,'dark',false,{supports:[sh]});if((i+Math.round(y))%3===0)this.box(13.88,y+.32,7.8+i*1.5,.03,.05,.05,'amber',false,{supports:[sh]});}}
+    for(const [a,b] of [[[-14,7.8,4],[2,6.9,10]],[[-2,7.8,20],[13,7,8]],[[-12,7.8,-6],[4,7.2,2]]])this.beam(a,b,.03,'dark');
+    const couch=this.box(9,.45,21,3.4,.9,1.1,'dark',true,{hp:3});this.box(9,1.05,21.55,3.4,.9,.25,'dark',false,{supports:[couch]});for(const s of [-1,1])this.box(9+s*1.75,.7,21,.2,.6,1.1,'dark',false,{supports:[couch]});this.box(9,.3,19.3,1.6,.6,.8,'dark',true,{hp:2});
+    const tv=this.box(9,2.6,24.85,2.8,1.6,.12,'dark',false);this.sign('NEWS  ·  24',9,2.6,24.78,2.5,1.3,'#6a9fc0',Math.PI,false,tv);this.glowAt(9,2,23,4.5,'#5f8fb0',tv); // (a dim coloured picture, its light on the couch: glowing blue it blew out to white)
+    const jl=this.box(8,1.78,0,.6,.04,.6,'amber',false);this.glowAt(8,2.4,.4,3.2,'#ffc070',jl);
+    // the back wall (it was a dark wall over the benches): their tool wall, lit by a lamp hung over the benches, a wiring diagram, a calendar
+    const tw=this.box(-1,4.6,-9.75,26,3.4,.1,'dark',false);for(let i=0;i<30;i++){const tx=-13+i*.86,h=.35+(i%5)*.12;this.box(tx,4.2+(i%3)*.75,-9.68,.05+(i%2)*.05,h,.05,'dark',false,{supports:[tw]});}
+    const wl=this.hangLamp(-1,-8.2,8,5.4,'#ffd8a8',2.4);this.glowAt(-1,4.6,-9.1,6,'#ffd8a8',wl);this.glowAt(-1,1.6,-8.6,4,'#ffd8a8',wl);this.sign('WIRING · BAY 2',4,5.9,-9.65,4.5,.7,'#c8a070',0,false,tw);this.sign('OCT 7755',-10,6,-9.65,2.6,.7,'#c89a70',0,false,tw); // (hung close to the wall and washing it: the tools' edges and the calendar catch it, not only the floor)
+  },
+  // A lamp hung from a ceiling at `top` on a cable, its shade at y: its pool on the floor, its cone of light in the air (TownHaze)
+  hangLamp(x,z,top,y,color,r) {
+    this.beam([x,top,z],[x,y+.2,z],.02,'dark');const shade=this.box(x,y+.1,z,.9,.22,.9,'metal',false);this.attached(shade,x,y-.02,z,.7,.04,.7,'white');
+    this.pool(x,.045,z,r*1.4,color,shade,r*1.8);TownHaze.cone(x,y-.05,z,y-.05,r,color,shade,this.lights[this.lights.length-1]);return shade;
   },
   yard(G,L) {
     for(let i=0;i<12;i++){const x=(i%2?1:-1)*(18+(i%3)*7),z=37-Math.floor(i/2)*17,h=2.6+(i%3)*2.6;const b=this.tower(x,z,9,11,h,'','metal');for(let zz=z-4;zz<z+5;zz+=1.2)this.box(x,h+.05,zz,8,.08,.12,'copper',false,{supports:b.roof});}
@@ -394,17 +468,128 @@ const TownArt = {
     this.stairs(-15,49,6,12,5.2);this.sign("IF IT EXPLODES IT'S NOT FOR SALE",0,7.5,42,30,1.7);this.heart(64,-105);
   },
   ring(G,L) {
-    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*29,z=55-i*28;this.tower(x,z,14,21,8.4+(i%3)*4.2);const legs=[this.box(side*14,1.6,z-3,.15,3.2,.15,'copper'),this.box(side*21,1.6,z+3,.15,3.2,.15,'copper')];const canopy=this.deck(side*17.5,3.2,z,9,8,'copper',legs);this.box(side*17,1,z,4,2,2,'cream');this.sign(i%2?'BREAD / FRESH':'HOT FOOD',side*17.5,3,z+4.2,7,1,'#ffce86',0,false,canopy[0]);this.pool(side*17,.04,z+3,6,'#d89457');}
+    for(let i=0;i<5;i++)for(const side of [-1,1]){const x=side*29,z=55-i*28;this.tower(x,z,14,21,8.4+(i%3)*4.2);const legs=[this.box(side*14,1.6,z-3,.15,3.2,.15,'copper'),this.box(side*21,1.6,z+3,.15,3.2,.15,'copper')];const canopy=this.deck(side*17.5,3.2,z,9,8,'copper',legs);const ctr=this.box(side*17,1,z,4,2,2,'dark');const bulb=this.box(side*17.5,2.8,z,.22,.3,.22,'amber',false,{supports:[canopy[0]]});this.glowAt(side*16.5,2.2,z,4.5,'#ffcf86',bulb); // (the counter dark, lit by its own bulb under the canopy: the material rule, HQ 2026-10-30)
+      this.sign(i%2?'BREAD / FRESH':'HOT FOOD',side*17.5,3,z+4.2,7,1,'#ffce86',0,false,canopy[0]);this.pool(side*17,.04,z+3,6,'#d89457');}
     this.stairs(-15,74,5,10,3.2);for(const z of [40,-16,-72])this.bridge(0,8.4,z,40,4);
     this.sign('LOWER RING',0,10,-28,19,2);this.sign('18:16',0,7.5,-28,7,1.3,'#ffdfb0',0,true);this.heart(0,-145);
+    // its layers (HQ, 2026-10-30: "Keep its fight room clear at the play camera: the kit goes to the edges and the layers, nothing knee-high in
+    // the middle where Hal's fight runs"; the square is def.clear): the ring's clock tower by its far door, the landmark you head for; lanterns
+    // strung across outside the market (Day 2 strings its own over it)
+    {const t=this.box(12,12,-63,5,24,5,'dark',true,{hp:20});this.box(12,24.4,-63,5.8,.8,5.8,'dark',false,{supports:[t]});const f=this.sign('18:16',12,20.5,-60.4,4.2,1.6,'#ffdfb0',0,true,t);this.sign('RING CLOCK',12,18.6,-60.4,4,.6,'#c8a070',0,false,t);this.glowAt(12,20,-58,9,'#ffdfb0',t);
+      const bm=new THREE.Mesh(new THREE.SphereGeometry(.35,8,6),Lit.track(new THREE.MeshBasicMaterial({color:'#ff3a28',fog:false}),'color'));bm.position.set(12,25.2,-63);G.add(bm);this.blinkers.push(bm);}
+    for(const z of [62,52,-40,-52])this.string(-13,13,z,6.4,1,'#ffc47a');
+    // three stallholders at their counters, outside the 18:00 scene's crowd and the fight room (HQ, 2026-10-30; the lore lane's lines find them by position: js/townlines.js)
+    [[-19.3,55,'gunner'],[19.3,-29,'dancer'],[-19.3,-57,'ronin']].forEach(([x,z,kind])=>TownFolk.add(x,z,x<0?Math.PI/2:-Math.PI/2,{kind}));
   },
   // ─── The chapters to come, in the night look (CS-029, HQ 2026-10-29: "so the story lanes dress finished places instead of grey layouts") ───
   // Built from Storyboard.md's own words, lit only by what is in them, their movement read by the edge lines; in production since FB-1153
   // (their old grey layouts gone). The routes, starts and exits pass the campaign check.
   NIGHT:['works','strip','port','line','roof'],
   glowAt(x,y,z,r,color,parent) {this.lights.push({x,y,z,r,color,parent});},
+  // A town square at (x, z): a ring of light inlaid in the paving round the settlers' memorial (a ring on a plinth, the Heart's own figure, lit
+  // from below), benches facing it (FB-1171: a place you know you're in the middle of)
+  square(x,z,R=9) {
+    for(let i=0;i<40;i++){const a=i/40*TAU,b=(i+.6)/40*TAU;this.box(x+Math.cos((a+b)/2)*R,.025,z+Math.sin((a+b)/2)*R,.09,.03,R*(b-a),'amber',false,{ry:-(a+b)/2});}
+    for(let i=0;i<24;i++){const a=i/24*TAU;this.box(x+Math.cos(a)*R*.62,.025,z+Math.sin(a)*R*.62,.06,.03,R*.62*TAU/24*.55,'dim',false,{ry:-a});}
+    const plinth=this.cyl(x,.15,z,2.4,.3,'stone');for(let i=0;i<20;i++){const a=i/20*TAU,b=(i+1)/20*TAU,rr=2.1,cy=2.75;this.beam([x+Math.cos(a)*rr,cy+Math.sin(a)*rr,z],[x+Math.cos(b)*rr,cy+Math.sin(b)*rr,z],.22,'copper',plinth);} // (the plinth a step, walked onto: the way across the square runs over it)
+    const lamp=this.box(x,.33,z,1.2,.06,.3,'amber',false,{supports:[plinth]});this.glowAt(x,1.4,z+.6,6,'#ffb460',lamp);this.pool(x,.045,z,5,'#d89a5c',lamp);
+    for(let i=0;i<6;i++){const a=(i+.5)/6*TAU,bx=x+Math.cos(a)*(R+2.2),bz=z+Math.sin(a)*(R+2.2),seat=this.box(bx,.45,bz,2.2,.12,.6,'metal',false,{ry:-a+Math.PI/2});this.box(bx+Math.cos(a)*.3,.8,bz+Math.sin(a)*.3,2.2,.6,.08,'metal',false,{ry:-a+Math.PI/2,supports:[seat]});}
+  },
+  // Three layers in every place (HQ, 2026-10-30: "A landmark. A human-scale middle along every path ... no stretch of empty floor more than
+  // about 5 m from something. An overhead layer: cables, signs, walkways, hung lights"). The landmark is the place's own; this is the rest, one
+  // rule: the open floor on a 4.5 m grid, and wherever nothing at human height stands within 3.5 m, a thing a town leaves about (crates, a
+  // vending machine and its glow, a bike, a planter, bins, barrels, bollards, parcel lockers), the way from the start to the exit kept clear
+  // (|x| < 3), within 16 m of it (what the way sees) and the place's fight floors (L.clear: [x0, x1, z0, z1]); outdoors, cables slung across overhead with a bulb hung here and there
+  furnish(L) {
+    this.furnished=[];World.index(); // (the place's boxes indexed before the floor is read: the lookups saw the last place's)
+    const [w,d]=L.size,clear=L.clear||[],hash=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
+    const busy=(x,z,r)=>{let hit=false;TownStructure.near(x,z,r+1,(n)=>{if(hit||n.ground||n.mat==='pool'||n.b.y0>2.6||n.b.y1<.15)return;const dx=Math.max(n.b.x0-x,0,x-n.b.x1),dz=Math.max(n.b.z0-z,0,z-n.b.z1);if(dx*dx+dz*dz<r*r)hit=true;});return hit;};
+    const props=this.kit();
+    // the floor you can walk: flooded from the start on a 1.5 m grid (ground at street level, nothing solid at body height), so nothing lands
+    // behind a wall or outside the room
+    const S=1.5,nx=Math.floor(w/S),nz=Math.floor(d/S),cx=(i)=>-w/2+(i+.5)*S,cz=(j)=>-d/2+(j+.5)*S,ok=new Uint8Array(nx*nz),seen=new Uint8Array(nx*nz),q=[];
+    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=cx(i),z=cz(j);ok[i*nz+j]=Math.abs(World.groundAt(x,z,1.5))<.35&&!World.solidAt(x,1,z)&&!World.solidAt(x,.4,z)?1:0;}
+    {const i0=clamp(Math.floor((L.start[0]+w/2)/S),0,nx-1),j0=clamp(Math.floor((L.start[1]+d/2)/S),0,nz-1);if(ok[i0*nz+j0]){seen[i0*nz+j0]=1;q.push(i0*nz+j0);}}
+    while(q.length){const c=q.pop(),i=Math.floor(c/nz),j=c%nz;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=nz)continue;const k=a*nz+b;if(ok[k]&&!seen[k]){seen[k]=1;q.push(k);}}}
+    for(let i=1;i<nx-1;i+=3)for(let j=1;j<nz-1;j+=3){const x=cx(i),z=cz(j);if(!seen[i*nz+j])continue;
+      if(Math.abs(x)<3||Math.abs(x)>Math.min(16,w*.32)||clear.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e)||Math.hypot(x-L.start[0],z-L.start[1])<5||Math.hypot(x-L.exit[0],z-L.exit[1])<7)continue;
+      if(busy(x,z,3.5))continue;
+      const k=hash(x,z),kind=Math.floor(k*props.length)%props.length;props[kind](x,z,hash(z,x));this.furnished.push([x,z,kind]);
+    }
+    if(['club','home','port','works'].includes(L.id))return;
+    for(let z=-d/2+8,i=0;z<d/2-6;z+=11,i++){const y=7+hash(i,3)*2.5,x0=-w/2*.45,x1=w/2*.45;this.beam([x0,y,z],[0,y-1.1,z+(hash(i,7)-.5)*4],.025,'dark');this.beam([0,y-1.1,z+(hash(i,7)-.5)*4],[x1,y+.3,z+(hash(i,9)-.5)*3],.025,'dark');
+      if(i%3===0){const b=this.box(0,y-1.5,z+(hash(i,7)-.5)*4,.22,.3,.22,'amber',false);this.glowAt(0,y-2.4,z,5,'#ffc47a',b);}} // (cables slung across overhead, a bulb hung from every third)
+  },
+  // The middle layer's kit (HQ, 2026-10-30: "In our look a solid thing is a dark body drawn by its edges, like the hero and the walls, and only
+  // real lights glow ... each piece has to read by silhouette alone at 5 m"): every body in the walls' dark, its shape in its edges (a crate's
+  // slats and lid lip, a barrel's hoops, a bike's wheels), and a glow only where a thing is a light: a work lamp, a machine's panel, a locker's
+  // screen, a barrel fire, a cart's lantern, each lighting what's round it. Each piece (x, z, k: a 0..1 variety)
+  kit() {
+    const D='dark';
+    return [
+      (x,z,k)=>{const n=1+Math.floor(k*3);let c;for(let i=0;i<n;i++){const cx=x+(i%2)*.8,cy=.39+Math.floor(i/2)*.8,cz=z+(i===1?.2:0);c=this.box(cx,cy,cz,.76,.76,.76,D,true,{hp:2});this.box(cx,cy+.4,cz,.84,.05,.84,D,false,{supports:[c]});
+        for(const s of [-1,1])for(const dy of [-.18,.18])this.box(cx,cy+dy,cz+s*.39,.78,.08,.03,D,false,{supports:[c]});} // (crates: slats, a lid lip)
+        if(k>.4){const l=this.box(x,.86+Math.floor((n-1)/2)*.8,z,.3,.08,.2,'amber',false,{supports:[c]});this.glowAt(x+.4,1.4,z+.6,4,'#ffc47a',l);}}, // (a work lamp left on them)
+      (x,z,k)=>{const v=this.box(x,1,z,1,2,.8,D,true,{hp:4});this.box(x,2.04,z+.05,1.06,.1,.9,D,false,{supports:[v]});const f=this.sign(k<.5?'DRINKS':'NOODLES',x,1.15,z+.42,.78,1.2,k<.5?'#7adae6':'#ffb65c',0,false,v); // (its front a lit face, not a lamp: as glow it blew out up close)
+        this.box(x,.35,z+.42,.5,.14,.04,D,false,{supports:[v]});this.pool(x,.045,z+1,2.2,k<.5?'#7adae6':'#ffb65c',f,3);}, // (a vending machine: its panel the light)
+      (x,z,k)=>{for(const dz of [-.55,.55])this.cyl(x,.35,z+dz,.35,.05,D,false,{rz:Math.PI/2});this.beam([x,.35,z-.55],[x,.85,z+.05],.05,D);this.beam([x,.85,z+.05],[x,.35,z+.55],.05,D);this.beam([x,.85,z+.05],[x,.85,z-.35],.05,D);this.box(x,.92,z-.4,.1,.05,.25,D,false);this.beam([x-.25,1,z+.5],[x+.25,1,z+.5],.04,D);}, // (a bike: wheels, frame, bars)
+      (x,z,k)=>{const p=this.box(x,.4,z,1.6,.8,.8,D,true,{hp:3});this.box(x,.82,z,1.7,.05,.9,D,false,{supports:[p]});for(let i=0;i<6;i++)this.beam([x-.6+i*.24,.82,z],[x-.75+i*.3,1.4+(i%3)*.3,z+(i%3-1)*.2],.035,D,p);const u=this.attached(p,x,.86,z+.43,1.3,.03,.03,'dim');this.glowAt(x,1.3,z+.8,3,'#e0a868',u);}, // (a planter, its uplight)
+      (x,z,k)=>{for(let i=0;i<3;i++){const b=this.cyl(x+i*.72,.5,z,.3,1,D,true,{hp:2});this.cyl(x+i*.72,1.02,z,.33,.05,D,false,{supports:[b]});}}, // (bins, their lids)
+      (x,z,k)=>{let b;for(let i=0;i<4;i++){const bx=x+(i%2)*.72,bz=z+Math.floor(i/2)*.72;b=this.cyl(bx,.45,bz,.3,.9,D,true,{hp:2});for(const y of [.22,.68])this.cyl(bx,y,bz,.32,.04,D,false,{supports:[b]});}
+        if(k>.5){const f=this.cyl(x+.72,.93,z+.72,.24,.06,'amber',false,{supports:[b]});this.glowAt(x+.72,1.5,z+.72,5,'#ff9a48',f);this.pool(x+.72,.045,z+.72,3,'#e08848',f);}}, // (barrels, hooped; a fire in one)
+      (x,z,k)=>{for(let i=0;i<3;i++){const b=this.cyl(x,.45,z-1.2+i*1.2,.16,.9,D,true,{hp:6});this.cyl(x,.93,z-1.2+i*1.2,.19,.06,D,false,{supports:[b]});}}, // (bollards)
+      (x,z,k)=>{const l=this.box(x,1.1,z,.7,2.2,1.8,D,true,{hp:5});for(let i=0;i<6;i++)this.box(x+.36,.5+Math.floor(i/2)*.65,z-.45+(i%2)*.9,.02,.56,.8,D,false,{supports:[l]});const sc=this.attached(l,x+.37,1.75,z+.45,.02,.22,.3,'blue');this.glowAt(x+.9,1.6,z+.4,2.5,'#7adae6',sc);}, // (parcel lockers: their doors, one screen on)
+      (x,z,k)=>{const c=this.box(x,.75,z,.9,.7,1.6,D,true,{hp:3});for(const dz of [-.55,.55])this.cyl(x+.5,.3,z+dz,.3,.06,D,false,{rz:Math.PI/2});for(const dz of [-.7,.7])this.box(x-.35,1.55,z+dz,.05,1.1,.05,D,false,{supports:[c]});this.box(x-.1,2.12,z,1.3,.05,1.8,D,false,{supports:[c],rz:.15});
+        const lt=this.box(x-.1,1.85,z,.18,.22,.18,'amber',false,{supports:[c]});this.glowAt(x+.4,1.6,z,4.5,'#ffc47a',lt);}, // (a cart: wheels, its canopy, its lantern)
+    ];
+  },
+  // A street stall open at night (x, z; side: which side of the street it stands, its counter facing the middle): the counter, a canopy, bulbs
+  // under it lighting the counter and the street in front, its vendor behind (TownFolk)
+  stall(x,z,side,color,kind) {
+    const c=this.box(x,.55,z,1.1,1.1,2.8,'metal',true,{hp:3});this.attached(c,x-side*.56,.95,z,.04,.08,2.6,'amber');
+    for(const dz of [-1.3,1.3])this.box(x+side*.6,1.25,z+dz,.08,2.5,.08,'metal',false,{supports:[c]});const can=this.box(x-side*.1,2.55,z,2.2,.08,3.2,'copper',false,{supports:[c],rz:side*.12});
+    for(const dz of [-.9,0,.9]){const b=this.box(x-side*.3,2.25,z+dz,.18,.22,.18,'amber',false,{supports:[can]});if(!dz)this.glowAt(x-side*1.4,1.6,z,5,color,b);}
+    this.pool(x-side*1.6,.045,z,3,color,c);TownFolk.add(x+side*.95,z,side>0?-Math.PI/2:Math.PI/2,{kind});return c;
+  },
+  // A string of lanterns across a street or a square (x0 to x1 at z, hung at y, sagging by `sag`): every third one lights the ground below
+  string(x0,x1,z,y,sag,color) {
+    const N=Math.max(4,Math.round((x1-x0)/2.6));let prev=null;for(let i=0;i<=N;i++){const t=i/N,x=x0+(x1-x0)*t,yy=y-sag*4*t*(1-t);if(prev)this.beam(prev,[x,yy,z],.025,'metal');prev=[x,yy,z];
+      if(i>0&&i<N){const l=this.box(x,yy-.22,z,.26,.32,.26,'amber',false);if(i%3===1)this.glowAt(x,yy-1,z,6,color,l);}}
+  },
+  // Every exit reads as one (the user, 2026-10-30, FB-1172: "I also can't tell where to go in the club to get out of it"; HQ: one rule across
+  // every place): a doorway at the place's exit, its inner edges lit warm white, the next place's name over it, its light pouring out onto the
+  // ground toward you, a cone of it in the air, and a beacon over it you see from the place's start. The exit zone is the doorway itself
+  // (walking through it is leaving: the co-op lane's walk-through exits, FB-1170). Each exit faces +z, back toward the start; a place whose way
+  // out is broken open (the club's glass wall) has its doorway on the wall, L.gate, the exit behind it.
+  exitGate(L) {
+    const [x,z]=L.gate||L.exit,W=4.6,H=L.gateH||4.4,c='#ffe2b8',name=(L.next==='chapel'?'CHAPEL SQUARE':(TOMBAUGH.find(p=>p.id===L.next)?.name||'CONTINUE')).toUpperCase();
+    const posts=[-1,1].map(s=>this.box(x+s*(W/2+.3),H/2,z,.6,H,.8,'stone',true,{hp:12}));const lintel=this.box(x,H+.45,z,W+1.2,.9,.8,'stone',true,{hp:12,supports:posts});
+    for(const s of [-1,1])this.attached(posts[s<0?0:1],x+s*W/2,H/2,z+.2,.08,H,.08,'white');this.attached(lintel,x,H-.02,z+.2,W,.08,.08,'white'); // (the doorway's inner edges, lit)
+    // a real door in it, not a glowing panel (HQ, 2026-10-30: "the club's service door a steel door ajar with the corridor's light behind it; the
+    // street's exit a roller shutter half up with light spilling under it; the chapel's a wrought gate you see the street through"): every place
+    // without its own (L.gateStyle) gets the steel door; behind a door or a shutter, a short lit corridor (what you go into); a gate shows the way on
+    const st=L.gateStyle||'door',D=6,cl='#e8f2ff';let back=lintel;
+    if(st!=='gate'){for(const s of [-1,1])this.box(x+s*(W/2+.15),H/2,z-D/2-.5,.3,H,D,'stone',true,{hp:12});this.box(x,H+.1,z-D/2-.5,W+.6,.2,D,'stone',true,{hp:12});this.box(x,H/2,z-D-.5,W+.6,H,.3,'stone',true,{hp:12});
+      back=this.box(x,H-.05,z-D/2-.5,.25,.06,D-.6,'white',false);this.glowAt(x,H-.8,z-D/2,6,cl,back);this.pool(x,.045,z-D/2,3.2,cl,back,5);} // (the corridor and its strip light)
+    if(st==='door'){const lw=W/2-.05;this.box(x-W/4,H/2-.05,z,lw,H-.1,.12,'metal',true,{hp:10});const a=1.15,hx=x+W/2,cx=hx-Math.cos(a)*lw/2,cz=z-Math.sin(a)*lw/2; // (the left leaf shut, the right swung in on its hinge)
+      this.box(cx,H/2-.05,cz,lw,H-.1,.12,'metal',false,{ry:a});this.box(x-W/4+.5,H*.45,z+.08,.06,.5,.06,'dim',false);}
+    if(st==='shutter'){for(let y=H*.48;y<H;y+=.24)this.box(x,y+.1,z-.05,W,.2,.1,'metal',true,{hp:6});this.box(x,H+.05,z-.15,W+.3,.35,.4,'metal',false); // (rolled half up: light spilling under it)
+      this.attached(posts[0],x,.04,z+.35,W-.2,.02,.5,'white');this.glowAt(x,.5,z+1.4,6,cl,back);}
+    if(st==='gate'){const bars=(x0,x1,zz,ry)=>{for(let i=0;i<=8;i++){const t=i/8,bx=x0+(x1-x0)*t,bz=zz+(ry?(x1-x0)*t*Math.tan(ry):0);this.box(bx,H/2-.1,bz,.07,H-.2,.07,'metal',false);}};
+      bars(x-W/2+.1,x-.1,z,0);for(let i=0;i<=8;i++){const t=i/8,l=W/2-.2,a=-1.0;this.box(x+W/2-.1-Math.cos(a)*l*t,H/2-.1,z-Math.sin(a)*l*t,.07,H-.2,.07,'metal',false);} // (one leaf shut, one swung out: the way on through it)
+      for(const y of [.5,H-.4])this.box(x-W/4,y,z,W/2-.2,.07,.07,'metal',false);const far=this.box(x+1.5,2.6,z-9,.14,5.2,.14,'metal',false);this.box(x+2.1,5.2,z-9,1.3,.12,.45,'amber',false,{supports:[far]});this.glowAt(x+1.8,3,z-8.5,8,'#ffc47a',far);this.pool(x+1.8,.045,z-8.5,5,'#d89a5c',far);} // (and a lamp of the street beyond, seen through the bars)
+    this.sign('→ '+name,x,H+.45,z+.42,Math.max(6,W+1),.8,'#ffe6c4',0,false,lintel);
+    this.pool(x,.045,z+3,6,c,lintel,9);this.glowAt(x,2.4,z+1.2,7,c,lintel);TownHaze.cone(x,H-.1,z+.6,H-.1,2.6,c,lintel);
+    const beacon=this.box(x,H+3.4,z,.18,5,.18,'white',false,{supports:[lintel]});this.box(x,H+6,z,1.1,.18,1.1,'white',false,{supports:[beacon]}); // (seen from the start, over everything between)
+    // each doorway part of its place's own architecture, the rule kept (HQ, 2026-10-30: "the club's service door, the chapel's gate, the street's arch")
+    if(st==='gate'){for(const s of [-1,1]){const l=this.box(x+s*(W/2+.3),H+1.3,z,.5,.5,.5,'amber',false,{supports:[posts[s<0?0:1]]});this.glowAt(x+s*(W/2+.3),H+1.2,z+.6,5,'#ffc47a',l);} // (the chapel's gate: lanterns on its posts, a wrought arch over it)
+      for(let i=0;i<12;i++){const a=i/12*Math.PI,b=(i+1)/12*Math.PI,R=W/2+.3;this.beam([x+Math.cos(a)*R,H+.9+Math.sin(a)*1.7,z],[x+Math.cos(b)*R,H+.9+Math.sin(b)*1.7,z],.1,'metal',lintel);}}
+    if(st==='arch')this.arch(x,0,z+.3,W+5,10,'metal',lintel); // (the street's: one of its own arches over the door)
+    if(st==='door')this.sign('EXIT',x+W/2-.6,H+1.2,z+.45,1.3,.45,'#7dffb0',0,false,lintel); // (a service door's green EXIT box)
+    return {posts,lintel};
+  },
   // a working floodlight: pole, head, the light it throws (the line's checkpoints, the port's pads)
-  flood(x,z,h=7,color='white',r=9,parent=null) {const p=this.box(x,h/2,z,.22,h,.22,'metal',true,{hp:3,supports:parent?[parent]:[]});this.attached(p,x,h,z,.9,.3,.5,'metal');this.attached(p,x,h-.2,z,.7,.06,.36,color);this.pool(x,.045,z,r,this.colors[color],p);return p;},
+  flood(x,z,h=7,color='white',r=9,parent=null) {const p=this.box(x,h/2,z,.22,h,.22,'metal',true,{hp:3,supports:parent?[parent]:[]});this.attached(p,x,h,z,.9,.3,.5,'metal');this.attached(p,x,h-.2,z,.7,.06,.36,color);this.pool(x,.045,z,r,this.colors[color],p);TownHaze.cone(x,h-.25,z,h-.25,r*.55,this.colors[color],p,this.lights[this.lights.length-1]);return p;},
   // The Heart, near: the micro black hole is never drawn (LORE 22, PROJECT0: "fed matter and wrapped in radiators"); what shows is the plant,
   // heart.js. s scales the wash's height.
   core(x,z,s=1,glow=true) {
@@ -424,6 +609,14 @@ const TownArt = {
     for(let z=-66;z<68;z+=12){this.arch(0,0,z,24,12,'metal');const f=this.deck(0,5,z,24,3);for(const k of [-1,1])this.rail(0,5,z+k*1.5,24,'x',f[0]);}
     for(const side of [-1,1])this.deck(side*9,5,0,5,138,'metal');this.stairs(-5,60.5,3,10,5);this.stairs(5,-48.5,3,10,5,0,1); // (beside the walkways, between two crossings, arriving on one, clear of the exit's sign: under a walkway they stopped a body 1.6 m short, FB-1152)
     for(const z of [35,0,-35]){this.vessel(7,0,z);this.box(-6,1,z,4,2,3,'metal');}
+    // the way on above (the story lane, 2026-10-30, CS-032: the charged jump and big air given at the works' arrival, a reason to use them in the
+    // first minute): a crews' gantry hung from the roof beams 12 m up, its start 2.5 m past the first crossing (5 m: the stairs take you there),
+    // too high for a plain double jump and a mantle from it (11.1 m), not for a charged one; it runs 28 m toward her marks and ends short of
+    // them, a drop back to the floor before the scorch; its edges lit warm, read from the start
+    {const gx=-2.8,gy=12,z0=50,z1=22,hang=this.box(gx,18,(z0+z1)/2,2.4,.2,z0-z1,'dark',false),gd=this.deck(gx,gy,(z0+z1)/2,2.4,z0-z1,'metal',[hang]); // (hung: no posts from the floor to climb)
+     for(let z=z0;z>=z1;z-=7)for(const s of [-1,1])this.beam([gx+s*1.15,gy,z],[gx+s*1.15,18,z],.05,'dark',gd[0]);
+      for(const s of [-1,1])this.attached(gd[0],gx+s*1.22,gy-.18,(z0+z1)/2,.04,.06,z0-z1,'amber');this.glowAt(gx,gy+1,z0-2,6,'#ffb066',gd[0]);this.glowAt(gx,gy+1,z1+3,6,'#ffb066',gd[0]);
+      const rod=this.box(-.5,11.6,z0+7,.06,12.8,.06,'amber',false,{supports:[hang]});this.sign('CREW WAY  ↑',-.5,5.2,z0+7,3,.75,'#ffb066',0,false,rod);this.glowAt(-.5,5,z0+8,5,'#ffb066',rod);} // (its sign hung from the roof before the first crossing, 5.2 m up, clear of the stairs: in the start's frame, the gantry itself above it, the crossing hid it further on)
     // the salvage crews' bay: cut segments stacked, the cutting rig, two work lamps (blue-white, the only cold light down here)
     for(const [x,z] of [[-7,24],[-6.5,-14]]){for(let i=0;i<3;i++)this.box(x+(i%2)*.4,.35+i*.7,z,3.6-i*.5,.7,1.6,i%2?'copper':'metal',true,{hp:3});const l=this.box(x+2.4,1.4,z+1.6,.14,2.8,.14,'metal',true,{hp:2});this.attached(l,x+2.4,2.8,z+1.6,.5,.07,.3,'white');this.pool(x+2,.045,z+1,4.5,'#cfe6ff',l);}
     // her first bad cut, on the west shielding where the story's camera stands; the seam she lays her hand on, beside it
@@ -620,7 +813,9 @@ vec2 pq=townP.xz*.21; vec2 pi=floor(pq),pf=fract(pq); pf=pf*pf*(3.-2.*pf);
 float h00=fract(sin(dot(pi,vec2(127.1,311.7)))*43758.5),h10=fract(sin(dot(pi+vec2(1.,0.),vec2(127.1,311.7)))*43758.5),h01=fract(sin(dot(pi+vec2(0.,1.),vec2(127.1,311.7)))*43758.5),h11=fract(sin(dot(pi+vec2(1.,1.),vec2(127.1,311.7)))*43758.5);
 float puddle=smoothstep(.35,.7,mix(mix(h00,h10,pf.x),mix(h01,h11,pf.x),pf.y));
 float fall=mix(2.,3.2,nk);
-for(int i=0;i<16;i++){vec3 D=townSources[i].xyz-townP; float dl=length(D), r=max(1.,townSources[i].w); float a=max(0.,1.-dl/r); localLight+=townColors[i]*pow(a,fall);
+for(int i=0;i<32;i++){vec3 D=townSources[i].xyz-townP; float dl=length(D), r=max(1.,townSources[i].w); float a=max(0.,1.-dl/r), sh=1.;
+  if(i==townShadeI){vec4 sc=townShadeM*vec4(townP,1.); vec3 c=sc.xyz/sc.w*.5+.5; if(sc.w>0.&&c.x>0.&&c.x<1.&&c.y>0.&&c.y<1.&&c.z<1.){sh=0.; for(int k=0;k<4;k++){vec2 o=vec2(k==0||k==2?-.6:.6,k<2?-.6:.6)/1024.; sh+=step(c.z-.0008,dot(texture2D(townShadeTex,c.xy+o),vec4(255./256.,255./65536.,255./16777216.,1./16777216.)));} sh*=.25;}}
+  localLight+=townColors[i]*pow(a,fall)*sh;
   if(tUp>0.){float m=max(0.,dot(tR,D/max(dl,.01))); wetLight+=townColors[i]*(pow(m,mix(60.,220.,puddle))*mix(.25,1.,puddle))*clamp(r/dl-.6,0.,1.);}}
 float amb=mix(.72,.09,nk), gain=mix(2.2,1.7,nk);
 vec3 FD=townFlashP-townP; float fd=max(length(FD),.05), fatt=pow(clamp(1.-pow(fd/12.,4.),0.,1.),2.)/max(fd*fd,.01); vec3 fL=FD/fd;
@@ -645,12 +840,94 @@ if(townEdge>0.){vec3 eA=abs(townLN); float al=step(.99,max(eA.x,max(eA.y,eA.z)))
   // the room's lights (render.js: the hemisphere, the moon and the fire) down in the town at night, back elsewhere; through Lit's bases,
   // so a parry's blackout and the club's own night (club.js night(), which scales the same bases) still multiply on top
   frame() {
+    TownHaze.frame();
     if (!this.room) this.room = Lit.items.filter((it) => it.o && it.o.isLight && typeof it.base === 'number' && (it.o.parent === R.scene || it.o.parent === R.world));
-    const k = TownStructure.active ? this.night : 0, m = 1 - (1 - this.ROOM) * k; // (every frame while on: Lit.apply rewrites them on a blackout)
+    const k = TownStructure.active || World.arenaNight ? this.night : 0, m = 1 - (1 - this.ROOM) * k; // (the arcade's night rooftop too: world.js buildArenaNight) // (every frame while on: Lit.apply rewrites them on a blackout)
     if (m === 1 && this.m === 1) return; this.m = m; for (const it of this.room) it.o.intensity = it.base * Lit.k * m;
     // the parry's own light (render.js's flash point light, fi × 10 over 12 m): the night layer keeps the room's light to a trace, so the
     // town shader adds the flash back at its old weight itself, and mirrors it in the wet floor (the welding light on the street)
     this.flash.copy(LightRig.flashColor).multiplyScalar(LightRig.flashI * 10 * k);
   },
 };
-{ const r0 = R.render; R.render = function () { TownLook.frame(); return r0.apply(this, arguments); }; }
+// Light in the air (HQ, 2026-10-30, FB-1168; the desktop first, FB-1167): the lamps' and floods' cones from their heads to the ground, a haze
+// round each sign in its own colour, and nowhere else: no fog over the place, the black stays black ("tiny, very bright highlights in black";
+// a grey veil is the failure). Each volume an instance drawn on its back faces (what stands in front cuts it, the floor bounds it), marched
+// inside only, out with its fixture, cut with the world's light on a parry (Lit.k). Settings → Light in the air (townHaze); 0 is the look before.
+const TownHaze = {
+  list: [], meshes: [], u: { uK: { value: 0 } },
+  cone(x, y, z, h, r, color, parent, light) { this.list.push({ k: 0, x, y, z, h, r, color, parent, light }); },
+  glow(x, y, z, w, h, yaw, color, parent) { this.list.push({ k: 1, x, y, z, w, h, yaw, color, parent }); },
+  clear() { for (const m of this.meshes) { m.parent && m.parent.remove(m); m.geometry.dispose(); m.dispose(); } this.meshes = []; this.list = []; },
+  VERT: `attribute vec3 hc; varying vec3 vW; varying vec3 vC; flat varying mat4 vM; flat varying mat4 vI;
+void main(){ vM = modelMatrix * instanceMatrix; vI = inverse(vM); vec4 w = vM * vec4(position, 1.); vW = w.xyz; vC = hc; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  // the march: from where the ray enters the volume's bounding sphere to the back face (or what stands in front of it), jittered per pixel
+  FRAG: (cone) => `uniform float uK; varying vec3 vW; varying vec3 vC; flat varying mat4 vM; flat varying mat4 vI;
+void main(){ vec3 ro = cameraPosition, rd = vW - ro; float tF = length(rd); rd /= tF;
+  vec3 c = vM[3].xyz${cone ? ' - vec3(0., length(vM[1].xyz) * .5, 0.)' : ''}; float R = ${cone ? 'length(vec2(length(vM[0].xyz), length(vM[1].xyz) * .5))' : 'max(length(vM[0].xyz), max(length(vM[1].xyz), length(vM[2].xyz)))'};
+  vec3 oc = ro - c; float b = dot(oc, rd), q = dot(oc, oc) - R * R, D = b * b - q; if (D <= 0.) discard; float tN = max(0., -b - sqrt(D)); tF = min(tF, -b + sqrt(D)); if (tF <= tN) discard;
+  float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453), dt = (tF - tN) / 10., acc = 0.;
+  for (int i = 0; i < 10; i++) { vec3 p = (vI * vec4(ro + rd * (tN + (float(i) + j) * dt), 1.)).xyz;
+    ${cone ? `float h = -p.y; if (h <= 0. || h >= 1.) continue; float rr = length(p.xz) / max(h, .001); acc += pow(max(0., 1. - rr), 1.6) * pow(1. - h, 1.8) * (.5 + .5 * exp(-h * 4.));`
+    : `float d2 = dot(p, p); if (d2 >= 1.) continue; float f = 1. - d2; acc += f * f;`} }
+  gl_FragColor = vec4(vC * acc * dt * uK, 1.); }`,
+  build(G) {
+    if (!this.list.length) return;
+    const make = (k, geo) => { const L = this.list.filter((v) => v.k === k); if (!L.length) return;
+      const mat = new THREE.ShaderMaterial({ uniforms: this.u, vertexShader: this.VERT, fragmentShader: this.FRAG(!k), side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      const m = new THREE.InstancedMesh(geo, mat, L.length), hc = new Float32Array(L.length * 3), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), c = new THREE.Color();
+      L.forEach((v, i) => { c.set(v.color); // (strength per kind: a cone's light is its lamp's; a sign's haze is its letters', fainter)
+        const s = k ? .26 : 2.6; hc[i * 3] = c.r * s; hc[i * 3 + 1] = c.g * s; hc[i * 3 + 2] = c.b * s;
+        if (k) M.compose(new THREE.Vector3(v.x, v.y, v.z), Q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), v.yaw || 0), new THREE.Vector3(v.w * .62, v.h * .5 + 1.1, 1.3));
+        else M.compose(new THREE.Vector3(v.x, v.y, v.z), Q.identity(), new THREE.Vector3(v.r, v.h, v.r));
+        m.setMatrixAt(i, M); v.i = i; v.m = m; v.M = M.clone(); });
+      geo.setAttribute('hc', new THREE.InstancedBufferAttribute(hc, 3)); m.frustumCulled = false; m.renderOrder = 5; m.visible = false; G.add(m); this.meshes.push(m); };
+    make(0, new THREE.ConeGeometry(1, 1, 20, 1, true).translate(0, -.5, 0)); make(1, new THREE.SphereGeometry(1, 16, 10));
+  },
+  frame() {
+    const k = TownStructure.active || World.arenaNight ? clamp(Settings.get('townHaze') ?? 0, 0, 2) * TownLook.night : 0;
+    this.u.uK.value = k * Lit.k; for (const m of this.meshes) m.visible = k > 0;
+    if (k > 0 && (this.t = (this.t || 0) + 1) % 12 === 0) { const Z = new THREE.Matrix4().makeScale(0, 0, 0); // (a broken lamp or sign loses its light in the air too)
+      for (const v of this.list) if (v.m && v.dead !== !v.parent.alive) { v.dead = !v.parent.alive; v.m.setMatrixAt(v.i, v.dead ? Z : v.M); v.m.instanceMatrix.needsUpdate = true; } }
+  },
+};
+// The heroes in their pool (HQ, 2026-10-30, FB-1168, step 2): the practical nearest them casts: a depth map from the lamp's head looking down
+// (the town and the figures, nothing else), sampled by the town shader for that lamp's own light, so a body's shadow falls in its pool and a
+// wall between the lamp and a floor stops the light. One map, following the heroes; three's shadow lights stay out of it (they'd light and
+// recompile every material). Settings → Bodies in the light (townShade); 0 is the look before.
+const TownShade = {
+  S: 1024, rt: null, cam: null, mat: null, off: [], cc: new THREE.Color(), // (reused every frame: AGENTS §4.2)
+  hideCb(o) { if (o.material && (o.material.transparent || o.material.blending === THREE.AdditiveBlending || o.isPoints)) TownShade.off.push(o); },
+  u: { tex: { value: null }, M: { value: new THREE.Matrix4() }, i: { value: -1 } },
+  frame() {
+    const k = TownStructure.active || World.arenaNight ? clamp(Settings.get('townShade') ?? 0, 0, 1) * TownLook.night : 0; this.u.i.value = -1; if (!k) return;
+    const hx = [Player.x], hz = [Player.z]; if (typeof Partner !== 'undefined' && Partner.here) { hx.push(Partner.x); hz.push(Partner.z); }
+    let best = null, bd = 1e9; for (const v of TownHaze.list) { if (v.k || !v.light || v.dead || !v.parent.alive) continue; for (let j = 0; j < hx.length; j++) { const d = Math.hypot(v.x - hx[j], v.z - hz[j]) / v.r; if (d < bd) { bd = d; best = v; } } }
+    if (!best || bd > 1.6) return; const idx = TownArt.lights.indexOf(best.light); if (idx < 0 || idx >= 32) return;
+    if (!this.rt) { this.rt = new THREE.WebGLRenderTarget(this.S, this.S); this.cam = new THREE.PerspectiveCamera(90, 1, .5, 12); this.mat = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); this.u.tex.value = this.rt.texture; } // (depth packed in colour: read back by checks)
+    const c = this.cam; c.position.set(best.x, best.y, best.z); c.up.set(0, 0, -1); c.lookAt(best.x, 0, best.z); c.fov = Math.min(140, 2 * Math.atan(best.r * 1.7 / Math.max(1, best.h)) * 180 / Math.PI); c.far = best.h + 2; c.updateProjectionMatrix(); c.updateMatrixWorld();
+    const sc = R.scene, rr = R.renderer, prev = rr.getRenderTarget(), bg = sc.background, fx = R.fxGroup.visible; sc.overrideMaterial = this.mat; sc.background = null; R.fxGroup.visible = false; for (const m of TownHaze.meshes) m.visible = false;
+    const off = this.off; off.length = 0; R.world.traverseVisible(this.hideCb); for (const o of off) o.visible = false; // (the pools' washes, the signs, the glass: no shadow; the pools lie 4.5 cm over the floor and shadowed it all)
+    const cc = rr.getClearColor(this.cc), ca = rr.getClearAlpha(); rr.setRenderTarget(this.rt); rr.setClearColor(0xffffff, 1); rr.clear(); rr.render(sc, c); rr.setClearColor(cc, ca); rr.setRenderTarget(prev); for (const o of off) o.visible = true; sc.overrideMaterial = null; sc.background = bg; R.fxGroup.visible = fx; for (const m of TownHaze.meshes) m.visible = TownHaze.u.uK.value > 0;
+    this.u.M.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); this.u.i.value = idx;
+  },
+};
+// The places' own people (the user, 2026-10-30, FB-1171: "it's all looking very drafty": a place is finished when it's lived in): townsfolk
+// the builders set down (TownFolk.add: where, which way, a kind of body, standing or walking a line and back), made with the place (Day 2's
+// townsfolk bodies: an enemy type's build, a pale rim, no blue eyes), stepped each frame, gone with it. The story's own scenes keep theirs.
+const TownFolk = {
+  spots: [], list: [],
+  add(x, z, yaw, o = {}) { this.spots.push({ x, z, yaw, ...o }); },
+  clear() { for (const w of this.list) w.dispose(); this.list = []; this.spots = []; },
+  build() {
+    if (typeof Day2 === 'undefined' || Game.mode === 'arcade') return; // (a place's people in the story and exploring it; the arcade's floor is a fight's)
+    this.spots.forEach((s, i) => { const w = Day2.townBody(s.kind || 'gunner', s.x, s.z, s.yaw, i + 3); w.spot = s; w.dir = 1; this.list.push(w); });
+  },
+  tick(dt) {
+    for (const w of this.list) { const s = w.spot;
+      if (s.walk) { const ax = s.axis === 'x', to = w.dir > 0 ? s.walk[ax ? 0 : 1] : (ax ? s.x : s.z), at = ax ? w.x : w.z, d = to - at; if (Math.abs(d) < 0.3) w.dir = -w.dir;
+        const v = Math.sign(d) * 1.1; w.step(dt, ax ? v : 0, ax ? 0 : v, 4); }
+      else { w.step(dt, 0, 0, 4); w.face(w.x + Math.sin(s.yaw), w.z + Math.cos(s.yaw), dt, 3); }
+      w.update(dt); }
+  },
+};
+{ const r0 = R.render; R.render = function () { TownLook.frame(); TownShade.frame(); return r0.apply(this, arguments); }; }

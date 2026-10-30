@@ -50,6 +50,8 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-townnight` | Night look | effect | the town lit only by its own lamps, signs and screens (CS-029; in production since FB-1153) |
 | `s-townwet` | Wet ground | effect | puddles mirroring the lamps; costs a few operations per floor pixel, so it scales to 0 on a slow phone |
 | `s-townedges` | Edge lines | effect | the night look's lit edges on ledges, steps and wall tops (FB-1097); scaled by Town visibility |
+| `s-townhaze` | Light in the air | effect | the lamps' and floods' cones and the signs' haze in the night look (CS-029, FB-1168); 0 is none, the look before |
+| `s-townshade` | Bodies in the light | effect | the lamp nearest the heroes casts their shadows into its pool and is stopped by walls (CS-029, FB-1168); 0 is none, the look before |
 | `s-heart` | The Heart | effect | the plant's projected emblem over the town (CS-029); 0 hides it, under 50% drops its lensed stars and second noise octave; the plant itself always draws |
 | `s-townfx` | Destruction effects | effect | glass, sparks and dust from breaking things |
 | `s-rubble` | Rubble that stays | perf | how many broken pieces are kept |
@@ -119,7 +121,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |
 | `s-partner` | Partner (solo campaign) | rule | the other hero fights beside you in a solo campaign, the game's own second player over a link inside the page (bot.js); production since 2026-10-26, on by default at a desk and off on a phone (a coarse pointer) until the user has tried it there (HQ) |
 | `s-arcade6` | Arcade for six | flag | CS-227: the host seats up to four more players beside its partner by the room's name (seats.js), V switches hero in place with three or more, the waves grow past two; localhost until the user has played it |
-| `s-synergy` | Co-op synergy | flag | CS-034: handoffs and their catch, covering fire, the In Step chain, both Counters on one enemy as one (synergy.js); the host's; localhost until the user has played it |
+| `s-synergy` | Co-op synergy | choice | CS-034, on by default (HQ, 2026-10-30): handoffs and their catch, covering fire, the In Step chain, both Counters on one enemy as one (synergy.js); the host's; off for a pair who'd rather fight apart |
 | `s-oath` | The oath | rule | a downed hero's body, out cold, parries the blows at the other standing beside it (oath.js, the storyboard's Chapters 3 and 7); co-op and the story's scenes; localhost until approved |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
 | `s-prologue` | Story prologue | flag | CS-030: the montage before the campaign, off until the first half hour is in |

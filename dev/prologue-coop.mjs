@@ -41,10 +41,10 @@ try {
   await H.page.evaluate(() => { Campaign.start(); __run(0.1); }); await step(3);
   assert(await G.page.evaluate(() => Prologue.live && Prologue.montage && Prologue.M && Prologue.M.def.id === 'windows'), 'the montage: the host\'s New Game opens the descent on both');
   for (let g = 0; g < 80 && !(await H.page.evaluate(() => Prologue.M && Prologue.M.f.dv && Prologue.M.f.dv.ready && Prologue.M.t > Descent.T + 4.8)); g++) await step(4, 0.25);
-  await G.page.evaluate(() => { Net.recv0 = Net.recv; Net.recv = function (m) { if (m && m.t === 'pro' && m.k === 'pick') { setTimeout(() => Net.recv0(m), 2500); return; } return Net.recv0(m); }; }); // (the host's pick held back 2.5 s: a loaded machine's late message, the guest past the windows on the same window)
+  await G.page.evaluate(() => { Net.recv0 = Net.recv; Net.recv = function (m) { if (m && m.t === 'pro' && m.k === 'pick') { setTimeout(() => { Net.recv0(m); window.__picked = true; }, 2500); return; } return Net.recv0(m); }; }); // (the host's pick held back 2.5 s: a loaded machine's late message, the guest past the windows on the same window)
   await H.page.evaluate(() => { tap('Space'); }); await G.page.evaluate(() => { tap('Space'); }); await step(4);
   for (let g = 0; g < 40 && (await ids())[0] !== 'birth'; g++) await step(2, 0.25);
-  await new Promise((r) => setTimeout(r, 2800)); await step(2, 0.25); await G.page.evaluate(() => { Net.recv = Net.recv0; });
+  await G.page.waitForFunction(() => window.__picked, null, { timeout: 30000 }); await step(2, 0.25); await G.page.evaluate(() => { Net.recv = Net.recv0; }); // (the late pick waited for, not 2.8 s: a loaded page fires the 2.5 s timer later, FB-1164)
   const sides = [await H.page.evaluate(() => [Prologue.hero, ProUI.q('.pu-stamp').textContent.slice(11, 16)]), await G.page.evaluate(() => [Prologue.hero, Prologue.M && Prologue.M.def.id])];
   assert(sides[0][0] !== sides[1][0] && sides[1][1] === 'birth', `the montage: each their own side even when the host's pick arrives late (host ${sides[0]}, guest ${sides[1]})`);
   now = await ids(); assert(now[0] === 'birth' && now[1] === 'birth', `the montage: both in the birth (${now})`);

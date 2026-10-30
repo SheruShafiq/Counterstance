@@ -923,7 +923,7 @@ const Limbs = {
     if (cls === 'light' && quick) { P.limbRun = (P.limbRun || 0) + 1; const r = P.limbRun % 4; return r === 0 ? go('chop', A.cChops[(P.limbRun >> 2) % 4]) : r === 1 ? go('elbowDn', A.cElbowDn) : r === 2 ? go('kneeUp', A.cKneeUp) : go('kickOff', A.cKickOff); }
     P.limbRun = 0;
     if (low) return go('kick', A.cKickAway); // at his shins: kicked away, planted or not
-    const boss = s && s.src && s.src.cfg && s.src.cfg.boss;
+    const boss = !!s && isBoss(s.src);
     if (boss && cls !== 'light' && !legs) return high ? go('elbow', A.cCheckElbow) : go('knee', A.cCheckKnee);
     if (cls === 'light') return legs ? (high ? go('kickOff', A.cKickOff) : go('kneeUp', A.cKneeUp)) : high ? go('elbowDn', A.cElbowDn) : chop();
     if (legs) return high ? go('kneeUp', A.cKneeUp) : go('kickOff', A.cKickOff); // medium and heavy in the air or running: the legs send it off
@@ -933,14 +933,14 @@ const Limbs = {
   // a heavy one, planted: the strain. The brute's (anything his size) meets the whole arm; from above, the elbow; at his shins, the sole;
   // the rest (Kagerō's, a ronin's cleave) the knee
   heavy(P, dy, s) {
-    const cfg = s && s.src && s.src.cfg, big = !!cfg && cfg.build === 'brute', boss = !!cfg && !!cfg.boss, elite = !!(s && s.src && s.src.elite); let c;
+    const cfg = s && s.src && s.src.cfg, big = !!cfg && cfg.build === 'brute', boss = !!s && isBoss(s.src), elite = !!(s && s.src && s.src.elite); let c;
     if (big) { if (dy > 0.3) { this.set(P, 'arm', s); c = A.cArmCheck; } else { this.set(P, 'bigkick', s); c = A.cKickBig; } } // (the slam from above: the arm; the sweep: the kick)
     else if (dy > 0.3) { this.set(P, 'elbow', s); c = A.cCheckElbow; }
     else if (dy < -0.35) { this.set(P, 'sole', s); c = A.cCheckSole; }
     else { this.set(P, 'knee', s); c = A.cCheckKnee; }
     { // the films' (FB-1035): a boss's heavy is the Catch, the rest the Sink; to the knee only against a boss's heaviest (HQ, 2026-10-24)
       const level = (boss || elite) && (s.dmg || 0) >= 24 ? 1 : 0; // (the heaviest: a boss's or an arcade elite's blow of 24 and more: the ronin's cleave, the brute's slam)
-      if (boss) { this.set(P, 'catch', s); s.caught = true; c = level ? A.fCatch2 : A.fCatch; } else c = FILM_SINK.get(c)[level]; // (a bladed boss is caught; the brute, boss or not, keeps the arm and the kick: nothing to catch a club with)
+      if (boss && !big) { this.set(P, 'catch', s); s.caught = true; c = level ? A.fCatch2 : A.fCatch; } else c = FILM_SINK.get(c)[level]; // (a bladed boss is caught; the brute, boss or not, keeps the arm and the kick: nothing to catch a club with)
     }
     return c;
   },

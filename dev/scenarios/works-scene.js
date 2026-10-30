@@ -15,10 +15,10 @@ Campaign.start({ v: 1, place: 'works', stage: 5, clock: 178800, explore: false, 
 hold('KeyW', true); __run(3); hold('KeyW', false); __run(0.3); await shot('walk');
 Player.x = -9.6; Player.z = 15.5; Player.y = 0; Player.yaw = Math.PI * 0.75; __run(0.6); await shot('near');
 if (hero === 'clyde') { Player.x = -10.7; Player.z = 13; Player.y = 0; __run(0.3); await shot('touch_offer'); holdF(0.5); }
-until(() => Dialogue.cur, 15); __run(1.2); await view('scorch', new V3(-9.9, 1.9, 15.6), new V3(-11.6, 1.9, 12.6));
+until(() => Dialogue.cur, 15); __run(1.2); await shot('scorch'); info.scorchShot = !!Cam.cine;
 for (let i = 0; i < 8 && Dialogue.cur; i++) { holdF(0.5); if (!Dialogue.cur) break; __run(0.5); } until(() => f().ph === 'seam', 4);
 if (hero === 'vee') { Player.x = -10.7; Player.z = 14.6; Player.y = 0; __run(0.4); await shot('seam_offer'); holdF(0.5); }
-until(() => Dialogue.cur, 8); __run(1.2); await view('seam', new V3(-9.9, 1.9, 11.6), new V3(-11.6, 1.8, 14.4));
+until(() => Dialogue.cur, 8); __run(1.2); await shot('seam'); info.seamShot = !!Cam.cine;
 for (let i = 0; i < 4 && Dialogue.cur; i++) { holdF(0.5); if (!Dialogue.cur) break; __run(0.5); } await shot('joke');
 for (let i = 0; i < 6 && Dialogue.cur; i++) { holdF(0.5); if (!Dialogue.cur) break; __run(0.5); } until(() => f().ph === 'on', 4); __run(0.5); await shot('on');
 info.end = { ph: f().ph, obj: Campaign.objective() };

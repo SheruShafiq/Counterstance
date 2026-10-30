@@ -11,7 +11,7 @@ window.hold = (code, on) => {
 window.tap = (code) => { hold(code, true); __run(1 / 60); hold(code, false); };
 window.place = (x, z, yaw = 0) => {
   Player.x = x; Player.z = z; Player.y = World.groundAt(x, z); Player.vx = Player.vy = Player.vz = 0;
-  Player.state = 'free'; Player.onGround = true; Cam.yaw = yaw; Level.lastSafe = { x, y: Player.y, z }; Player.hp = Player.maxHp;
+  Player.state = 'free'; Player.onGround = true; Cam.yaw = yaw; Player.hp = Player.maxHp;
 };
 window.trace = (sec, script) => {
   const log = []; let last = '', i = 0;

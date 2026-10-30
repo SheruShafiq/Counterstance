@@ -54,15 +54,15 @@ const World = {
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }
     this.G = new THREE.Group(); R.world.add(this.G);
-    this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = []; Destruct.clearLayout();
+    this.arenaNight = false; this.boxes = []; this.ramps = []; this.pads = []; this.fires = []; this.lanterns = []; this.wards = []; this.fades = []; Destruct.clearLayout();
     if (layout === 'arena') this.buildArena(this.G);
     else if (layout.kind === 'campaign') TownArt.build(this.G, layout);
     else if (layout.kind === 'playground') this.buildPlayground(this.G, layout);
     else this.buildLevel(this.G, layout);
-    const town = layout.kind === 'campaign';
-    this.sky.visible = this.moon.visible = this.rain.visible = !town;
-    R.bg.set(town ? '#020203' : '#1a0f1e');
-    if (!town) this.fogDensityTarget = 0.011;
+    const town = layout.kind === 'campaign', night = layout === 'arena' && this.arenaNight; // (the arcade's night rooftop: no dusk sky, the rain kept)
+    this.sky.visible = this.moon.visible = !town && !night; this.rain.visible = !town;
+    R.bg.set(town || night ? '#020203' : '#1a0f1e');
+    if (!town && !night) this.fogDensityTarget = 0.011;
     this.index();
   },
   index() {
@@ -90,6 +90,7 @@ const World = {
   buildArena(G) {
     const H = this.HALF;
     this.edge = true; this.floorY = 0; this.area = { x0: -H, x1: H, z0: -H, z1: H }; this.floorSolid = true;
+    this.arenaNight = typeof Variant !== 'undefined' && Variant.is('arena', 'B'); if (this.arenaNight) return this.buildArenaNight(G);
     this.fogBaseTarget.setRGB(0.16, 0.08, 0.13); this.fogDensityTarget = 0.011;
     // ── the rooftop floor
     const floorTex = this.roofTexture();
@@ -122,6 +123,47 @@ const World = {
     }
     // ── the city
     this.city(G, (x, z) => Math.hypot(x, z) > 34, 0, 0, 240);
+  },
+
+  // The arcade's rooftop at night (HQ, 2026-10-30: "take the arcade's floor ... it should sit in the look as the story's places now do"; "night
+  // with the faint dusk band ... low on the horizon, just enough to keep the arcade's mark and to put an edge on the dark skyline"; "Same
+  // layout, heights and parapet, so it fights the same"). The same roof, parapet, posts, five structures (Destruct's, as before) and
+  // lanterns, in the town's night materials (TownArt.material: lit only by what's in it, every edge a line in its light; each piece a unit
+  // box scaled, as the edge lines read them), the lanterns real lights with their cones, a rooftop's things along the parapet (nothing in the
+  // fight), cables between the posts, the city a dark skyline, a dusk band low on the horizon. Variant arena: A the dusk rooftop, B this.
+  buildArenaNight(G) {
+    const H = this.HALF, unit = new THREE.BoxGeometry(1, 1, 1), M = {}, mat = (k) => M[k] || (M[k] = TownArt.material(k));
+    TownArt.clear(); this.fogBaseTarget.setRGB(0.004, 0.006, 0.011); this.fogDensityTarget = 0.0042;
+    const ub = (k, x, y, z, w, h, d, solid = false) => { const m = new THREE.Mesh(unit, typeof k === 'string' ? mat(k) : k); m.scale.set(w, h, d); m.position.set(x, y, z); G.add(m); if (solid) this.box({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2, z0: z - d / 2, z1: z + d / 2 }); return m; };
+    ub('pave', 0, -0.1, 0, H * 2 + 6, 0.2, H * 2 + 6);
+    for (let i = -H + 4; i < H; i += 8) for (const [x, z, w, d] of [[i, 0, 0.04, H * 2], [0, i, H * 2, 0.04]]) ub('stone', x, 0.006, z, w, 0.012, d); // (the roof's seams: scale on the floor in its own edges)
+    for (const [x, z, w, d] of [[0, -H - 0.4, H * 2 + 1.6, 0.8], [0, H + 0.4, H * 2 + 1.6, 0.8], [-H - 0.4, 0, 0.8, H * 2 + 1.6], [H + 0.4, 0, 0.8, H * 2 + 1.6]]) { ub('stone', x, 0.55, z, w, 1.1, d); ub('metal', x, 1.16, z, w + 0.2, 0.12, d + 0.2); }
+    for (let i = -H; i <= H; i += 4) for (const [x, z] of [[i, -H - 0.4], [i, H + 0.4], [-H - 0.4, i], [H + 0.4, i]]) { ub('metal', x, 1.1, z, 0.25, 2.2, 0.25); ub('amber', x, 2.27, z, 0.14, 0.14, 0.14); } // (a marker light on every post: the drop's edge a dotted line round the roof, HQ: "the parapet's edge clear when you're near a drop")
+    for (const d of [{ x: -9, z: -6, w: 5, d: 5, h: 2.4 }, { x: 10, z: 5, w: 6, d: 4, h: 3.2 }, { x: 4, z: -14, w: 8, d: 3, h: 1.6 }, { x: -12, z: 12, w: 4, d: 4, h: 4.2 }, { x: 14, z: -12, w: 3.5, d: 3.5, h: 5.2 }]) {
+      const body = ub('dark', d.x, d.h / 2, d.z, d.w, d.h, d.d), top = ub('metal', d.x, d.h - 0.08, d.z, d.w + 0.2, 0.16, d.d + 0.2);
+      Destruct.register(this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 }), [body, top], mat('dark'), 'wall');
+    }
+    // the lanterns where they were, each a real light (TownArt.lights: the town shader's practicals) with its cone, and cables between them
+    const poolMat = TownArt.palette.pool.clone(); poolMat.color.set('#e0884c'); poolMat.opacity = 1;
+    const posts = []; for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU, r = 16 + (i % 3) * 3, x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (this.boxes.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
+      const post = ub(TownArt.material('metal'), x, 1.7, z, 0.18, 3.4, 0.18), lan = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), mat('amber')); lan.scale.y = 1.3; lan.position.set(x, 3.0, z); G.add(lan);
+      this.lanterns.push(lan); this.fades.push({ post, lan, x, z, y0: 0, y1: 3.4, a: 1 });
+      const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), poolMat); pool.rotation.x = -Math.PI / 2; pool.position.set(x, 0.03, z); pool.renderOrder = 1; G.add(pool); // (its light on the roof, as the towns' pools)
+      const light = { x, y: 2.6, z, r: 7, color: '#ffa86a', parent: { alive: true } }; TownArt.lights.push(light); TownHaze.cone(x, 2.85, z, 2.85, 1.9, '#ffa86a', light.parent, light); posts.push([x, z]); }
+    for (let i = 0; i < posts.length; i++) { const [ax, az] = posts[i], [bx, bz] = posts[(i + 1) % posts.length], L = Math.hypot(bx - ax, bz - az), c = ub('dark', (ax + bx) / 2, 3.25, (az + bz) / 2, 0.03, 0.03, L); c.rotation.y = Math.atan2(bx - ax, bz - az); }
+    // a rooftop's things, along the parapet only (the fight keeps its floor): air units, a water tank on its legs, the stair's shed, vents
+    for (const [x, z, k] of [[-H + 1.6, -15, 0], [-H + 1.6, 3, 0], [H - 1.6, 18, 0], [H - 2.5, -H + 2.5, 1], [-H + 2.2, H - 2.2, 2], [6, H - 1.4, 3], [-16, -H + 1.4, 3], [H - 1.4, -2, 0]]) {
+      if (k === 0) { ub('dark', x, 0.7, z, 1.6, 1.4, 2.2, true); const f = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.06, 16), mat('metal')); f.position.set(x, 1.43, z); G.add(f); }
+      if (k === 1) { for (const sx of [-0.9, 0.9]) for (const sz of [-0.9, 0.9]) ub('dark', x + sx, 1.2, z + sz, 0.14, 2.4, 0.14); const t = new THREE.Mesh(new THREE.CylinderGeometry(1.4, 1.4, 2.2, 20), mat('dark')); t.position.set(x, 3.5, z); G.add(t); this.box({ x0: x - 1.1, x1: x + 1.1, y0: 0, y1: 4.6, z0: z - 1.1, z1: z + 1.1 }); }
+      if (k === 2) { ub('dark', x, 1.4, z, 2.6, 2.8, 2.6, true); const l = ub('amber', x + 1.31, 2.3, z - 0.6, 0.04, 0.12, 0.5); TownArt.lights.push({ x: x + 2, y: 2.2, z: z - 0.6, r: 4, color: '#ffc47a', parent: { alive: true } }); }
+      if (k === 3) for (let j = 0; j < 3; j++) { const v = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.1, 10), mat('metal')); v.position.set(x + j * 0.7, 0.55, z); G.add(v); }
+    }
+    // the city round it, a dark skyline (its own lit windows), and the dusk band: low on the horizon, the black kept above it
+    this.city(G, (x, z) => Math.hypot(x, z) > 34, 0, 0, 240);
+    { const c = document.createElement('canvas'); c.width = 4; c.height = 64; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 64, 0, 0); gr.addColorStop(0, 'rgba(120,58,96,0.55)'); gr.addColorStop(0.35, 'rgba(70,30,60,0.18)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 64);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(420, 420, 90, 48, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.BackSide, fog: false })); band.position.y = 30; band.renderOrder = -1; G.add(band); }
+    TownHaze.build(G); TownArt.lightFrame();
   },
 
   // A level: rooftops standing on towers that go all the way down to the fire.

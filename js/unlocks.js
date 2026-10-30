@@ -1,5 +1,5 @@
 // ─── Counterstance · unlock gating: what the story has given you (CS-032) ───────────────────────────────────────────────────────────────
-// The card: "start with walk, sprint, the basic string, a level-1 charge and a tier-1 Counter; everything else unlocked by the story, each
+// Chapters 3 and 4 grant theirs from js/unlockbeats.js, at their beats. The card: "start with walk, sprint, the basic string, a level-1 charge and a tier-1 Counter; everything else unlocked by the story, each
 // with a showcase room" (the user agreed to the system and the order, 2026-09-28: docs/STORY.md, "A proposed order (to react to)").
 // HQ, 2026-10-27: "one table the story reads ... Unlocks.has(id) gates each ability where it is pressed (the press does nothing, no message),
 // Unlocks.grant(id) from the story with the staged first use ... saved with the campaign, co-op shared (the host's set for both), the arcade
@@ -42,14 +42,14 @@ const UNLOCKS = [
   { id: 'lance', at: 'ch4', when: 'Chapter 4', what: 'lance (Q)', site: 'abilities.js' },
   { id: 'dive', at: 'ch4', when: 'Chapter 4, late', what: 'the dive (Clyde: the meteor)', site: 'movement.js (C held in the air)' },
   { id: 'diveWave', at: 'ch4', when: 'Chapter 4, late', what: 'the dive\'s wave', site: 'movement.js' },
-  { id: 'thunderclap', at: 'ch5', when: 'Chapter 5', what: 'Thunderclap and Flash, the map (Clyde: his third Counter)', site: 'counters.js counterForm' },
+  { id: 'thunderclap', at: 'ch3', when: 'the roof at 00:17: Hal\'s module teaches the Counter tiers above 1 (roof.js; the storyboard wins, HQ)', what: 'Thunderclap and Flash, the map (Clyde: his third Counter)', site: 'counters.js counterForm' },
   { id: 'charge3', at: 'ch5', when: 'Chapter 5, late', what: 'charge level 3 (Vee: the chase, the beam; Clyde: the breach and the cannon, five shells and more)', site: 'vee.js iai, heavy.js' },
   { id: 'blink', at: 'ch5', when: 'Chapter 5, late', what: 'the blink behind the one the beam found', site: 'vee.js' },
   { id: 'surge', at: 'ch5', when: 'Chapter 5', what: 'surge (Q)', site: 'abilities.js' },
   { id: 'star', at: 'ch6', when: 'Chapter 6', what: 'the Star (Clyde: the Sun Gun and the Gigaflare)', site: 'counters.js counterForm' },
   { id: 'finale', at: 'ch7', when: 'Chapter 7', what: 'the finale\'s Counter (not built)', site: null },
 ];
-const UNLOCK_BUILT = new Set(['start', 'club']); // the chapters the story has built: their rows must be granted by it
+const UNLOCK_BUILT = new Set(['start', 'club', 'ch2', 'ch3', 'ch4']); // the chapters the story has built: their rows must be granted by it
 const COUNTER_UNLOCK = { kagura: 'flameDance', thunder: 'thunderclap', star: 'star' }; // a Counter's form (counters.js) → its row
 
 const Unlocks = {

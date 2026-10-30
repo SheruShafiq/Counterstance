@@ -22,7 +22,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
-import { Score } from './score.mjs';
+import { Score, legacyCC } from './score.mjs';
+// approved, and rendered with the old controller routing: run alone it keeps it (rule 12; HQ, 2026-10-30, score.mjs's legacyCC)
+legacyCC(import.meta.url);
 import { HOOK, E1, T, fxLine, HALL } from './devil.mjs';
 import { V, BBC } from './title-variants.mjs';
 

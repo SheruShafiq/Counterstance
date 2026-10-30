@@ -28,9 +28,11 @@ const Diegetic = {
     const m = new THREE.Mesh(g, Lit.track(new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }), 'color')); // (dimmed with the world when a parry cuts the light)
     m.frustumCulled = false; m.renderOrder = 4; R.scene.add(m); const c = { m, pos, col, P, K, born: new Float32Array(K).fill(-99), n: 0, hp: 1 }; this.cracks.set(key, c); return c;
   },
-  // the heat's colour (impact.js's: hot (1.45, 0.52, 0.1) to cool (0.4, 0.035, 0) as heat², and the seam (0.09, 0.008, 0) left after); white-hot past 1
+  // the heat's colour (impact.js's: hot (1.45, 0.52, 0.1) to cool (0.4, 0.035, 0) as heat²); white-hot past 1. No seam left after: a cooled crack
+  // is gone (the user, 2026-10-30, FB-1171: "a whole weird red line going through the characters Idk what its about": the dim red seam stayed
+  // across Vee's back while she was down any health, in and out of a fight); the hit's flare and the low-health burn keep the job
   // (past 1: white-hot, kept under the bloom's blowout, so the network still reads as lines at 0.7 m)
-  heatCol(h, out) { if (h > 1) { const w = Math.min(1, h - 1); out[0] = 1.05 + 0.25 * w; out[1] = 0.42 + 0.45 * w; out[2] = 0.08 + 0.4 * w; return out; } const k = h * h; out[0] = 0.4 + 1.05 * h; out[1] = 0.035 + 0.485 * h; out[2] = 0.1 * h; for (let i = 0; i < 3; i++) out[i] = out[i] * k + [0.12, 0.012, 0.0][i] * (1 - k); return out; },
+  heatCol(h, out) { if (h > 1) { const w = Math.min(1, h - 1); out[0] = 1.05 + 0.25 * w; out[1] = 0.42 + 0.45 * w; out[2] = 0.08 + 0.4 * w; return out; } const k = h * h; out[0] = 0.4 + 1.05 * h; out[1] = 0.035 + 0.485 * h; out[2] = 0.1 * h; for (let i = 0; i < 3; i++) out[i] = out[i] * k; return out; },
   // lay a body's cracks this frame: n of them (0..K), each by its own heat (heat(k) → 0..1, past 1 white-hot); `out`: how much wider the
   // body's surface is than its build's numbers (a dressed hero's suit is)
   lay(c, J, b, scale, n, heat, out = 1, wide = 0.014) {
@@ -41,7 +43,7 @@ const Diegetic = {
     for (let q = 0; q < k; q++) { const h = heat(q), hw = wide * (h > 1 ? 0.9 : 0.75 + 0.5 * Math.min(1, h)); this.heatCol(h, C);
       for (const [u, v, side, u2, v2] of c.P[q]) { at(A, u, v, side); at(B, u2, v2, side); V.subVectors(cam, A); S.subVectors(B, A).cross(V).normalize().multiplyScalar(hw);
         for (const [p, sg] of [[A, -1], [A, 1], [B, -1], [B, 1]]) { c.pos[i] = p.x + S.x * sg; c.pos[i + 1] = p.y + S.y * sg; c.pos[i + 2] = p.z + S.z * sg; c.col[i] = C[0]; c.col[i + 1] = C[1]; c.col[i + 2] = C[2]; i += 3; } } }
-    const G = c.m.geometry; G.attributes.position.needsUpdate = true; G.attributes.color.needsUpdate = true; G.setDrawRange(0, k * 4 * 6); c.m.visible = k > 0;
+    const G = c.m.geometry; G.attributes.position.needsUpdate = true; G.attributes.color.needsUpdate = true; G.setDrawRange(0, k * 4 * 6); c.m.visible = k > 0 && C[0] + C[1] > 0.004; // (nothing hot: nothing drawn)
   },
   hide() { for (const c of this.cracks.values()) c.m.visible = false; },
   // the body's state, just before the frame; `undo` puts the scaled uniforms back after it

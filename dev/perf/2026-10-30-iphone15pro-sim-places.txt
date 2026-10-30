@@ -1,0 +1,11 @@
+== perf report 2026-10-30T13:12:21.731Z
+build: r1103 673ed44c
+device: iphone15pro-sim-places
+gpu: Apple GPU
+browser: Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.0 Mobile/15E148 Safari/604.1
+graphics: MEDIUM · render 407x720 (pixel ratio 1.04) · fpsCap 0
+scene: campaign wave 1 · vee · 0 enemies alive · 166 draw calls · 616k triangles
+frame: 33 fps · p50 16.9 ms · p95 64.9 ms · p99 162.5 ms · worst 1627.9 ms · 793 frames over 24.4 s · 72 over 50 ms · display ~85 Hz
+partner: its own game 8.24 ms a frame on this page's thread (the solo partner)
+place: strip · look night · Town visibility 2
+load: 310.2 137.9 67.7 (the Mac's 1/5/15 min; above ~10 the numbers are noise: memory measure-perf-on-quiet-mac)

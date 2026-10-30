@@ -314,11 +314,11 @@ const FX = {
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
-  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = crand(-0.6, 0.6), chain = false, style = 'burst', cut = null, mine = true } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
+  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = crand(-0.6, 0.6), chain = false, style = 'burst', cut = null, mine = true, fit = null } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
     if (!Settings.get('inkFrames')) return;
     // cut: the moment it is (parry, kill, counter, finisher, giga): with Settings → Ink frames' look on Cut-in it plays as one (FX.cutIn);
     // on Classic it is the frame it always was, and the Gigaflare, which never had one, has none
-    if (cut) { if (Settings.get('inkStyle') === 1) return this.cutIn(x, y, z, cut, color, mine); if (cut === 'giga') return; }
+    if (cut) { if (Settings.get('inkStyle') === 1) return this.cutIn(x, y, z, cut, color, mine, fit); if (cut === 'giga') return; }
     if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34 || !this.flashOK()) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
     const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang, style: { burst: 0, cut: 1, drop: 2, ring: 3 }[style] || 0 };
@@ -335,7 +335,7 @@ const FX = {
   // spend none. Past the budget, and for a partner's moment (theirs: your screen never whites out mid-dodge for a blow 20 m away), only the
   // black card and its star
   CUT: { parry: [1, 2], kill: [1, 4], counter: [1, 2, 2, 3], finisher: [2, 2, 2, 2, 4], giga: [2, 2, 2, 2, 2, 2, 4] }, paperAt: [],
-  cutIn(x, y, z, kind, color, mine = true) {
+  cutIn(x, y, z, kind, color, mine = true, fit = null) { // fit: world points the ink cards frame together (ONE: both heroes and the target)
     const fl = Settings.get('flashes'), big = kind === 'counter' || kind === 'finisher' || kind === 'giga', seq = this.CUT[kind] || this.CUT.kill, cards = [], now = Time.real;
     while (this.paperAt.length && now - this.paperAt[0] > 1) this.paperAt.shift();
     const paper = mine && !Net.replaying && this.paperAt.length < 3;
@@ -343,7 +343,7 @@ const FX = {
     else { this.paperAt.push(now); let n = 0; for (let i = 1; i < seq.length; i++) n += seq[i];
       if (fl < 0.5) cards.push({ black: 0, pol: 0, n });
       else { if (this.dark > 0 || big) cards.push({ black: 1, pol: 0, n: seq[0] }); for (let i = 1; i < seq.length; i++) cards.push({ black: 0, pol: big ? (i + 1) % 2 : 0, n: seq[i] }); } }
-    const seed = crand(0, 100), fs = cards.map((c) => ({ x, y, z, t: 0, dur: c.n / 60, n: c.n, mode: 'cut', cut: 1, black: c.black, pol: c.pol, color, seed, kind, ang: 0, style: 0 }));
+    const seed = crand(0, 100), fs = cards.map((c) => ({ x, y, z, t: 0, dur: c.n / 60, n: c.n, mode: 'cut', cut: 1, black: c.black, pol: c.pol, color, seed, kind, fit, ang: 0, style: 0 }));
     fs[0].fresh = true; this.impact = fs[0]; this.impactQ = fs.slice(1); // (fresh: not aged in the frame it starts, or a 1-frame black card never drew)
   },
   // Light shafts from a point (heavy parries, a Counter's peak): cones of light in the world for ~0.7 s (shafts.js). Settings → Light shafts.

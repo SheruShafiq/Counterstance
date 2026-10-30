@@ -109,7 +109,7 @@ const Club = {
     for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); if (w.blue && !(S.sw && S.sw.w === w)) w.face(Player.x, Player.z, dt, 1.2); if (w.glow) { w.glow.position.copy(w.fig.eye.position); w.glow.material.opacity = Math.min(1, 0.7 + 0.2 * Math.sin(S.t * 9 + w.ph * 6) + (S.flick || 0) * 1.5); } } // (the blue glow on the eye, flickering, flaring on each scream)
     { const F = S.far, s = this.songAt(S.t); for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
       if (F.eyes) { const pa = F.eyes.geometry.attributes.position; for (let i = 0; i < F.nEyes; i++) { const [x, y, z, ph, sc] = F.at[(i * 7) % F.F], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; pa.setXYZ(i, x, y + 1.44 * sc + b, z + 0.12); } pa.needsUpdate = true; F.eyes.geometry.setDrawRange(0, F.nEyes); } }
-    if (Game.state === 'play') { if (Campaign.stage === 0) { this.floor(S, dt); this.wrong(S, dt); } else if (Campaign.stage === 1 || (Campaign.stage === 2 && (S.sp || this.ours2()))) this.apart(S, dt); else if (Campaign.stage === 3 || Campaign.stage === 4) this.beat6(S, dt); }
+    if (Game.state === 'play') { if (Campaign.stage === 0) { this.floor(S, dt); this.wrong(S, dt); } else if (Campaign.stage === 1 || (Campaign.stage === 2 && (S.sp || this.ours2() || Net.guest_))) { this.duo(S); this.apart(S, dt); } else if (Campaign.stage === 3 || Campaign.stage === 4) this.beat6(S, dt); }
   },
   // ── beat 2, something is wrong (Storyboard: "a tiny scream, then another, then more ... somewhere between pain and fun ... glowing blue
   // eyes in the crowd, a few, then more ... Clyde takes a hit he can parry ... Vee doesn't like how strange it's getting. She feels sick.
@@ -198,6 +198,16 @@ const Club = {
   // between them. Campaign stage 1 is the club's own (campaign.js fights only in 2 and 3). The hold never waits on you: the crowd wins at 7 s
   side(h = Player.hero) { return h === 'clyde' ? 1 : -1; },
   otherHero() { return Player.hero === 'clyde' ? 'vee' : 'clyde'; },
+  // a partner joining mid-chapter (the review, 2026-10-30: a guest at the reunion had no reunion and no taken, the host kept its stand-in beside
+  // the real partner): the stage rebuilt for two, once. The solo stand-in goes on both machines; the host adds what two would have had: the
+  // other half's tutorial in the separation, the reunion's two more taken. The guest's own reunion is apartInit's (its side, its spot)
+  duo(S) {
+    const A = S.sp; if (!A || A.duo || !Net.connected || !Partner.here) return; A.duo = true;
+    if (A.mate) { A.mate.dispose(); A.mate = null; }
+    if (Net.guest_) return;
+    if (A.sides && A.sides.length === 1) A.sides = [-1, 1];
+    if (A.ph === 'find' && !A.two) { A.two = true; ['dancer', 'ronin'].forEach((type, i) => { const e = Enemies.spawn(type, (i ? 1 : -1) * 4, -12, { spawn: 'walk', leash: World.area, hpMult: 1.2 }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); }); }
+  },
   other(S) { return Net.connected && Partner.here ? Partner : S.sp && S.sp.mate; },
   // the tutorials: each step's enemies (simple: no combos, no guard), then its words in the box; a step's enemies all down, the next
   TUT: {
@@ -287,7 +297,7 @@ const Club = {
     const A = S.sp || this.apartInit(S); if (A.ph === 'find') return; A.ph = 'find'; A.rt = 0; for (const w of S.near) w.fig.setVisible(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT');
     const o = this.otherHero().toUpperCase(); Dialogue.aside([{ who: 'IMPLANT', text: `PEER LINK · ${o} · ON THE FLOOR` }], {}, true);
     if (!Net.connected) { if (A.mate) A.mate.dispose(); A.mate = new Kid(this.otherHero(), 'adult', { x: -this.side() * 2.5, y: 0, z: -6, yaw: 0, world: true }); A.mate.act = (e, out) => { out.lean = 0.12; out.hy = -0.08; out.rR = out.rL = 0.3; out.aR = 0.5; out.aL = -0.5; out.yR = out.yL = 0.25; }; } // (solo alone: the other on the floor, guard up)
-    if (!Net.guest_) { const types = ['dancer', 'ronin', 'dancer', 'dancer', 'ronin', 'dancer'].concat(Net.connected ? ['dancer', 'ronin'] : []);
+    if (!Net.guest_) { const types = ['dancer', 'ronin', 'dancer', 'dancer', 'ronin', 'dancer'].concat(Net.connected ? ['dancer', 'ronin'] : []); A.two = Net.connected;
       types.forEach((type, i) => { const e = Enemies.spawn(type, (i % 2 ? 1 : -1) * (2 + (i % 3) * 2), -12 + Math.floor(i / 2) * 5, { spawn: 'walk', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); }); }
   },
   reunion(S, dt, A) {

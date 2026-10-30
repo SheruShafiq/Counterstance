@@ -26,7 +26,9 @@
 //   node dev/music/power-to-resist-3.mjs [--clashes]    dev/music/out/power-to-resist-3.mp3 and its stems (mixer.html?take=power-to-resist-3)
 'use strict';
 import path from 'node:path';
-import { Score } from './score.mjs';
+import { Score, legacyCC } from './score.mjs';
+// approved, and rendered with the old controller routing: run alone it keeps it (rule 12; HQ, 2026-10-30, score.mjs's legacyCC)
+legacyCC(import.meta.url);
 
 const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
 const BPM = 124, SEC = 60 / BPM, E1 = 28, E2 = 40, E6 = 88, R = 0.25;

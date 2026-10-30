@@ -81,7 +81,7 @@ Object.assign(Enemy.prototype, {
   // the step's throws, once: a flight, or (too slow) a shove. A boss is never flung; a brute's committed swing rides most of it out
   takeThrow() {
     const a = this.thr; this.thr = null; if (!a || !this.alive) return;
-    const boss = !!(this.cfg.boss || (this.opts && this.opts.boss)), m = this.massK() * (boss ? 4 : 1);
+    const boss = isBoss(this), m = this.massK() * (boss ? 4 : 1);
     let vx = a[0] / m, vy = a[1] / m, vz = a[2] / m;
     if (this.state === 'attack' && this.atk && this.atk.def && this.atk.def.armor) { vx *= 0.4; vy *= 0.4; vz *= 0.4; }
     if (this.cfg.fly) { this.vx += vx * 0.4; this.vz += vz * 0.4; if (Math.hypot(vx, vz) > 9 || vy > 7) this.knockDown(); return; } // a flyer: out of the sky

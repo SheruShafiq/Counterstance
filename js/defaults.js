@@ -4,6 +4,7 @@
 const SHARED_DEFAULTS = {
   "settings": {
     "bodyMarks": 1.5,
+    "coopSynergy": true,
     "flashes": 1.5,
     "fov": 64,
     "grade": 0.2,
@@ -13,6 +14,7 @@ const SHARED_DEFAULTS = {
     "parryDarkClyde": 0.5,
     "parryDarkVee": 1,
     "parryGlow": 2,
+    "partner": true,
     "rain": 0.15,
     "sfxSpace": 0.2,
     "shake": 1.5,

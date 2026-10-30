@@ -31,7 +31,9 @@ const Bot = {
       say('THE STAND-IN JOINED'); this.busy = false;
     } catch (e) { say("THE STAND-IN COULDN'T JOIN: " + e.message); this.stop(); }
   },
-  stop() { const f = this.frame; this.frame = null; this.busy = false; this.local = false; this.auto = false; if (Net.connected) Net.leave(true); if (f) f.remove(); },
+  // only its own link goes with it: a real partner who just connected (Net.local gone) stays (2026-10-30: a guest joining a solo campaign
+  // lost the link the frame after it opened, watch() stopping the stand-in, and each machine went on with a stand-in of its own)
+  stop() { const f = this.frame; this.frame = null; this.busy = false; this.local = false; this.auto = false; if (Net.connected && Net.local) Net.leave(true); if (f) f.remove(); },
   // the solo partner's own rule, once a second: in a solo campaign's play with the setting on and no story scene running, it comes; it goes
   // when the campaign does, or when a real partner's link replaces it (?partner=1 brings it to any mode: the phone's measurement)
   watch() {
