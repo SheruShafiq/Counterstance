@@ -161,6 +161,20 @@ check('town lines', () => {
   return { ok: out[0] === A[0] && out[1] === A[1] && out[2] === 'quiet in a fight', data: out, detail: out.join(' · ') };
 });
 
+// ── the Weight on the rim (CS-026, HQ 2026-10-30): bone white under the first Counter's cost, a warmer step at each, the gather's gold its own ──
+check('weight on the rim', () => {
+  const P = Player, save0 = store.get(Campaign.SAVE, null), out = {};
+  try {
+    Settings.set('storyHud', 'body'); Campaign.start({ v: 1, explore: false, serial: 0, place: 'approach', stage: 0, clock: 86400 }); __run(0.3); P.setHero('vee', true);
+    const e = Enemies.spawn('ronin', P.x, P.z - 5, { spawn: 'none' }); e.cooldown = 99; e.ai = false;
+    const rim = () => { P.fig.wStep = undefined; Diegetic.before(); const h = '#' + P.fig.mats[0].uniforms.uRim.value.getHexString(); Diegetic.after(); return h; };
+    for (const w of [0, 5, 6, 12, 22]) { Combat.debt = w; __run(0.1); out[w] = rim(); }
+    P.state = 'gather'; P.stateT = 0; __run(1 / 60); out.gather = rim(); P.state = 'free';
+  } finally { Combat.debt = 0; store.set(Campaign.SAVE, save0); fresh(); }
+  const bone = '#efe8d8', ok = out[0] === bone && out[5] === bone && out[6] !== bone && out[12] !== out[6] && out[22] !== out[12] && out.gather === '#ffcf5a';
+  return { ok, data: out, detail: Object.entries(out).map(([k, v]) => `${k} ${v}`).join(' · ') };
+});
+
 check('vee reach', () => {
   const far = (d) => { const P = fresh(); P.setHero('vee', true); const e = spawnDummy('ronin', 0, d); e.ai = false; e.state = 'idle'; face(e); P.target = e; const h0 = e.hp; tap('Mouse0'); __run(0.5); return e.hp < h0; };
   let best = 0; for (let d = 2.4; d <= 4.6 + 1e-6; d += 0.2) if (far(d)) best = d;

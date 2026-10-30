@@ -5,13 +5,18 @@
 // implant HUD as it is (approved, FB-561: never dulled). Settings → HUD → Story HUD: On the body (default) or Full.
 //   health: the suit's rim dims and flickers as you're hurt, and cracks spread over the torso, glowing, more as it falls (yours, your
 //     partner's from the link's hp);
-//   Weight: both suits' data lines and core already brighten with it (dress.js, Combat.debt); Vee's ribbon carried it too until the scarf
-//     went (FB-1162, 2026-10-30);
+//   Weight: the suit's data lines and its core (dress.js) step up at each Counter's cost (Tune's costRelease, costKagura, costThunder,
+//     costStar), smooth between: the lines brighter and running faster, the core's disc filling; never dimmer than dress.js's own, and lit
+//     at their own level through a parry's dark, like the rims (HQ, 2026-10-30: the scarf, its carrier, went with FB-1162; the blade is
+//     the streak's, the user's call of 2026-10-04: "her sword's glow should represent her parry streak not her scarf");
 //   the streak: the blade's trail already takes its colour (FB-975): nothing added;
 //   posture: an enemy's torso cracks amber as its posture fills, white hot just before it breaks.
 // Nothing here edits a body's files (dress.js is Codex's): the rim is scaled just before the frame is drawn and put back
 // after it (so the game's own rim signals, the gather's gold, a tier, stand), and the cracks are line meshes of their own on the rig's joints.
 'use strict';
+const _dgC = new THREE.Color(), _dgR = new THREE.Color();
+// the rim's Weight steps: bone (COL.bone) under the first Counter's cost, warmer at each; the last an amber well short of the gather's gold
+const RIM_STEPS = ['#efe8d8', '#f3dfc0', '#f5d3a2', '#f4c385', '#eeae6a'].map((c) => new THREE.Color(c)), RIM_PARTNER = new THREE.Color('#ffc2d2'); // (the partner's own rim, net.js)
 
 const Diegetic = {
   on() { return Game.mode === 'campaign' && typeof Campaign !== 'undefined' && !Campaign.explore && Settings.get('storyHud') !== 'full'; },
@@ -48,6 +53,24 @@ const Diegetic = {
   hide() { for (const c of this.cracks.values()) c.m.visible = false; },
   // the body's state, just before the frame; `undo` puts the scaled uniforms back after it
   undo: [],
+  // the Weight as steps: 0 at none, a quarter more at each Counter's cost, a little between (so 3 and 6 read apart, and 6 and 9 barely)
+  weightK(W) {
+    const C = ['costRelease', 'costKagura', 'costThunder', 'costStar'].map((k) => Tune.get(k)); let i = 0; while (i < 4 && W >= C[i]) i++;
+    const a = i ? C[i - 1] : 0, b = i < 4 ? C[i] : a + 6; return Math.min(1, (i + 0.3 * clamp01((W - a) / (b - a))) / 4);
+  },
+  weightOn(fig, W, dt, base = RIM_STEPS[0]) {
+    if (!fig || !fig.mSuit || !fig.core) return; const v = this.weightK(W), c = fig.core, U = fig.mSuit.uniforms, L = Math.max(FX.lit, 0.2), now = (o) => ({ set value(x) { o.copy(x); } });
+    this.undo.push([U.uLineI, U.uLineI.value], [U.uLineT, U.uLineT.value]);
+    U.uLineI.value = Math.max(U.uLineI.value, (0.55 + 6 * v) / L); fig.wPh = ((fig.wPh || 0) + dt * 1.4 * v) % 1000; U.uLineT.value += fig.wPh; // (the lines' own level through the dark: uLit is divided back out)
+    for (const [m, k] of [[c.disc, 0.16 + 1.8 * v], [c.ring, 1.3 + 3 * v], [c.dot, 1.8 + 4 * v]]) { const col = m.material.color; this.undo.push([now(col), col.clone()]); _dgC.copy(c.col).multiplyScalar(k); if (_dgC.r + _dgC.g + _dgC.b > col.r + col.g + col.b) col.copy(_dgC); }
+    // the rim's colour: bone white below the first Counter's cost, then one step warmer at each cost, eased over a quarter second, so a
+    // change always means a Counter gained or spent (HQ, 2026-10-30); its brightness stays the health's; only a resting rim takes it (the
+    // gather's gold, a parry's pulse, the Catch's amber keep theirs), and the warmest step stays clear of the gather's gold
+    const step = ['costRelease', 'costKagura', 'costThunder', 'costStar'].reduce((n, k) => n + (W >= Tune.get(k) ? 1 : 0), 0);
+    fig.wStep = fig.wStep === undefined ? step : fig.wStep + (step - fig.wStep) * Math.min(1, dt * 12); if (fig.wStep < 0.02) return;
+    const i = Math.min(3, Math.floor(fig.wStep)), u = fig.wStep - i; if (base === RIM_STEPS[0]) _dgC.copy(RIM_STEPS[i]).lerp(RIM_STEPS[Math.min(4, i + 1)], u); else _dgC.copy(base).lerp(RIM_STEPS[4], fig.wStep / 4); // (the partner's: from its own rim toward the same amber)
+    for (const m of fig.mats || [fig.mat, fig.backMat]) { const R0 = m && m.uniforms && m.uniforms.uRim; if (!R0 || !_dgR.copy(R0.value).equals(base)) continue; this.undo.push([now(R0.value), R0.value.clone()]); R0.value.copy(_dgC); const T = m.uniforms.uTint; if (T) { this.undo.push([T, T.value]); T.value = Math.min(T.value, 1 - 0.85 * Math.min(1, fig.wStep)); } } // (the suit's rim is its own cool white until uTint lets uRim in: dress.js's suit shader)
+  },
   before() {
     this.undo.length = 0; if (!this.on()) { if (this.shown) { this.hide(); this.shown = false; } return; } this.shown = true;
     const seen = new Set(), t = Time.real;
@@ -62,6 +85,8 @@ const Diegetic = {
       this.lay(c, J, b, sc, want, (q) => Math.max(crit, Math.max(0, 1 - (t - c.born[q]) / 2.5)), fig.mats ? 1.4 : 1.1, fig.mats ? 0.016 : 0.014); seen.add(key);
     };
     const P = Player; hero('player', P, P.fig, P.hp / (P.maxHp || 100), P.J, P.build, P.scale || 1, 7);
+    const dt = Math.min(0.1, t - (this.wT ?? t)); this.wT = t; this.weightOn(P.fig, Combat.debt || 0, dt);
+    if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Partner.net) this.weightOn(Partner.fig, Partner.net.w || 0, dt, RIM_PARTNER);
     if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Partner.fig && Partner.net) hero('partner', Partner, Partner.fig, (Partner.net.hp ?? 100) / (Partner.net.mhp || 100), Partner.J, Partner.build, Partner.scale || 1, 11);
     // the enemies' posture: amber cracks filling the torso, white hot at the last point before it breaks (the host's count; a guest sees a break)
     for (const e of Enemies.list) {
