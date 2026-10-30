@@ -183,6 +183,41 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
 - **Next per lane:** the story: land15, then 03:00 on the strip; the hook: the 00:50 flight; the places: the step-up, then the strip's ruins;
   the impact lane: the score's memory A/B; the lore lane: Hal in co-op; the music: the roof's score, FLAC, a memory budget; arcade: the hold.
 
+**Review 3, 2026-10-30 23:20 (the day since Review 2).**
+- **Landed:** 38 commits on main. HQ 23: the landing door (a held lock waited out and a stale one taken away; two landings' added lines,
+  and a ledger row both wrote into, merged; trains of up to five that merge a shared copy; limits on a check and a heavy job; the memory
+  wait), decisions (desktop first, the Cut-in's three conditions, the docs diet, the current-work line), and the combined landing
+  6cf727db; the impact lane 4 (the Cut-in the default, the ZZZ study, the stand-in's hold, the drones check's dice); the music 3 (the
+  score as FLAC, 38.8 to 11.8 MB; legacyCC); the places 2 (the night look in production); the story 1 (Day 3 01:40); the hook 1 (the
+  cycle, the pathfinder grapple); the review session 1. And the user's "q commit" (84967716, 18:50): 199 files, every lane's
+  uncommitted work live at once (the Cut-in's shader, CS-032's unlocks, the cast and co-op synergy by default, the townspeople's lines,
+  the roof and works cues, the flight, the places' second pass, Pod Row, the walk-through exits).
+- **The user, today:** the first play of the live story (FB-1170 to FB-1174: no hold F at exits, drafty, the Long Streets short, a red
+  line, no way out of the club); desktop first ("maximise the best possible desktop experience"); the ZZZ impact frames; "What's with
+  this que... and why don't i see a single thread actively working" (18:20); "It was me" (the 18:50 sweep).
+- **HQ's gates:** passed and then shown wrong: the doors (by eye; the shut leaf stood on every exit point and blocked the exits, the bike
+  and the club's route, caught by the check after the sweep): a gate of geometry now runs --only campaign and cycle before it passes.
+  Back once, none twice: the three layers' props (glowing boxes), the flight's HUD and stacked cards, the Cut-in (the punch-in, a flash
+  budget, the co-op rule), ONE's framing, the arena (the dusk band, a flat box, halos). HQ's own misses: the lanes left idle on the queue
+  at 18:20; a copy taken from a lane's scratchpad after its later edit (the club's middle pane, which would have fired the breakout at
+  once; caught before it landed: copies are now compared byte for byte with the tested tree); synergy-solo's flake under the parallel
+  runner not foreseen.
+- **Process failures and fixes:** the queue stalled twice: 16:20 to 18:20 (one slot, 12-minute checks, landings sharing dev/checks.js
+  bounced to the back at their turn) and 20:31 to 23:12 (the hook lane's flight check threw in strict mode and sank every train it rode;
+  aged heavy jobs, two copies of one night run among them, took the slot ahead of requeued landings). Fixed: both-added merges (2f02400c),
+  ledger rows (e400c5ec), wider trains (adf88fda; trains of two to four formed tonight), resync's lock wait and stale lock (f3188a03,
+  bff1ddc8), light runs outside the slot (fb0fd24d), the co-op scripts three at a time (a check from 13 to 9 minutes, landing now). The
+  sweep left three static checks red and four real failures (the exits, the bike, the club door in co-op, the late join): one combined
+  landing (6cf727db, 192 passed). To build: a landing's new checks run alone before it boards a train; aging that can't starve a
+  requeued landing.
+- **What waits on the user:** the live first hour played (the doors, the Long Streets at 500 m, the club's way out, Pod Row, the Lower
+  Ring, the townspeople's asides), the Cut-in's feel, co-op synergy with their wife (off until today), the arcade's night rooftop when it
+  lands; the Street Fighter recording; GitHub billing (the check in the cloud); Codex's bodies.
+- **Next per lane:** the places: the arena's three fixes and its instancing; the impact lane: the parapet; the story: the club's door pair,
+  the night run, 03:00; the hook: the first hour played as the user plays it; the lore lane: Vee's Weight on her blade's edge; the
+  music: the flight's take 3 and the clean oath, then the works and flight cues placed; arcade: co-op exits on the new HEAD, then archived
+  (CS-227 closed). No new lanes: the queue is still the limit.
+
 ## Where it stands (2026-10-28)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
