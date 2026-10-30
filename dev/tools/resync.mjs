@@ -29,7 +29,11 @@ const keep = process.argv.includes('--keep') ? process.argv.slice(process.argv.i
 { const T = path.join((await import('os')).tmpdir(), 'counterstance-check-train'); try { for (const n of fs.readdirSync(T)) { const m = /^\d+-(\d+)\.json$/.exec(n); if (!m) continue;
   try { process.kill(+m[1], 0); } catch (e) { if (e.code !== 'EPERM') continue; } try { keep.push(...JSON.parse(fs.readFileSync(path.join(T, n), 'utf8')).files); } catch (e) { /* half written */ } } } catch (e) { /* no queue */ } }
 const kept = (f) => keep.some((n) => f === n || f.startsWith(n.replace(/\/$/, '') + '/'));
-const git = (...a) => execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim();
+// Another session's git holding .git/index.lock for a moment (a status, a diff) waits and tries again, up to ten times a half second
+// apart (the arcade lane, 2026-10-30: two landings ended "resync stopped: nothing committed" on index.lock's "File exists", the lock
+// gone a moment later, and each went back to the end of the queue)
+const git = (...a) => { for (let n = 0; ; n++) { try { return execFileSync('git', ['-c', 'core.fsmonitor=false', '-c', 'core.quotepath=off', ...a], { cwd: ROOT, maxBuffer: 1 << 26, stdio: ['ignore', 'pipe', 'pipe'] }).toString().trim(); }
+  catch (e) { if (n >= 10 || !/index\.lock/.test(String(e.stderr || e.message))) throw e; Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 500); } } };
 const tryGit = (...a) => { try { return git(...a); } catch (e) { return ''; } };
 const BUILT = new Set(['dist/counterstance.html', 'js/news.js']);
 
