@@ -278,8 +278,8 @@ if (coopJobs.length) {
   // partner-swap 100, the rest under 75; a script not named here runs in the list's order after them)
   const LONG = ['partner-solo.mjs', 'day2-coop.mjs', 'prologue-coop.mjs', 'partner-swap.mjs', 'synergy-solo.mjs', 'standin-clock.mjs'], rank = (f) => { const i = LONG.indexOf(f); return i < 0 ? LONG.length : i; };
   // (a script whose stand-in boots on the wall clock runs alone after the rest: synergy-solo failed twice beside the others in HQ's
-  // landing, 2026-10-30, and passed one at a time; latejoin's like wait was made real-time the same day)
-  const ALONE = ['synergy-solo.mjs'], order = coopJobs.map((f, k) => k).filter((k) => !ALONE.includes(coopJobs[k])).sort((a, b) => rank(coopJobs[a]) - rank(coopJobs[b]) || a - b);
+  // landing, 2026-10-30, and passed one at a time; back in the pool since its own fix, 77002a7d: a starved frame given time to swing)
+  const ALONE = [], order = coopJobs.map((f, k) => k).filter((k) => !ALONE.includes(coopJobs[k])).sort((a, b) => rank(coopJobs[a]) - rank(coopJobs[b]) || a - b);
   await Promise.all(Array.from({ length: Math.min(N, order.length) }, async () => { while (next < order.length) { const k = order[next++]; runs[k] = await run1(coopJobs[k]); } }));
   for (const k of coopJobs.map((f, k) => k).filter((k) => ALONE.includes(coopJobs[k]))) runs[k] = await run1(coopJobs[k]);
   for (const { f, e, out, err, ms } of runs) {
