@@ -94,11 +94,15 @@ const World = {
     floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(H * 2 + 6, H * 2 + 6), new THREE.MeshStandardMaterial({ color: '#5a4a5c', map: floorTex, roughness: 0.7, metalness: 0.0 }));
     floor.rotation.x = -Math.PI / 2; G.add(floor);
-    // parapet
-    for (const [x, z, w, d] of [[0, -H - 0.4, H * 2 + 1.6, 0.8], [0, H + 0.4, H * 2 + 1.6, 0.8], [-H - 0.4, 0, 0.8, H * 2 + 1.6], [H + 0.4, 0, 0.8, H * 2 + 1.6]]) {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, d), this.wallMat); m.position.set(x, 0.55, z); G.add(m);
-      const c = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, d + 0.2), this.capMat); c.position.set(x, 1.16, z); G.add(c);
-    }
+    // parapet: segments of about 2 m, each a wall like the structures (CS-239, HQ 2026-10-30: a body thrown at the edge passed through the wall
+    // the eye saw and stopped at an invisible clamp): Destruct gives it collision, a thrown body's splat and its crater (Impact.wall), the
+    // break-through past 15 m/s, every fight whole again, and co-op. The run-off clamp stays: a broken segment never drops anyone off the roof
+    const seg = (cx, cz, along, len, d) => { const w = along ? len : d, dd = along ? d : len;
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, dd), this.wallMat); m.position.set(cx, 0.55, cz); G.add(m);
+      const c = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, dd + 0.2), this.capMat); c.position.set(cx, 1.16, cz); G.add(c);
+      Destruct.register(this.box({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: 1.1, z0: cz - dd / 2, z1: cz + dd / 2 }), [m, c], this.wallMat, 'wall'); };
+    { const L = H * 2 + 1.6, n = Math.ceil(L / 2), s = L / n; for (let i = 0; i < n; i++) { const t = -L / 2 + s * (i + 0.5); seg(t, -H - 0.4, true, s, 0.8); seg(t, H + 0.4, true, s, 0.8); } }
+    { const n = H, s = (H * 2) / n; for (let i = 0; i < n; i++) { const t = -H + s * (i + 0.5); seg(-H - 0.4, t, false, s, 0.8); seg(H + 0.4, t, false, s, 0.8); } } // (the sides between the ends' corners)
     for (let i = -H; i <= H; i += 4) for (const [x, z] of [[i, -H - 0.4], [i, H + 0.4], [-H - 0.4, i], [H + 0.4, i]]) {
       const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 0.25), this.wallMat); p.position.set(x, 1.1, z); G.add(p);
     }
@@ -134,7 +138,12 @@ const World = {
     const ub = (k, x, y, z, w, h, d, solid = false) => { const m = new THREE.Mesh(unit, typeof k === 'string' ? mat(k) : k); m.scale.set(w, h, d); m.position.set(x, y, z); G.add(m); if (solid) this.box({ x0: x - w / 2, x1: x + w / 2, y0: y - h / 2, y1: y + h / 2, z0: z - d / 2, z1: z + d / 2 }); return m; };
     ub('pave', 0, -0.1, 0, H * 2 + 6, 0.2, H * 2 + 6);
     for (let i = -H + 4; i < H; i += 8) for (const [x, z, w, d] of [[i, 0, 0.04, H * 2], [0, i, H * 2, 0.04]]) ub('stone', x, 0.006, z, w, 0.012, d); // (the roof's seams: scale on the floor in its own edges)
-    for (const [x, z, w, d] of [[0, -H - 0.4, H * 2 + 1.6, 0.8], [0, H + 0.4, H * 2 + 1.6, 0.8], [-H - 0.4, 0, 0.8, H * 2 + 1.6], [H + 0.4, 0, 0.8, H * 2 + 1.6]]) { ub('stone', x, 0.55, z, w, 1.1, d); ub('metal', x, 1.16, z, w + 0.2, 0.12, d + 0.2); }
+    // the parapet in segments of about 2 m, each registered like a structure (CS-239: collision, a thrown body's splat and crater, the break,
+    // whole again each fight, co-op; the run-off clamp still keeps everyone on the roof)
+    const seg = (cx, cz, along, len) => { const w = along ? len : 0.8, d = along ? 0.8 : len, a = ub('stone', cx, 0.55, cz, w, 1.1, d), b = ub('metal', cx, 1.16, cz, w + 0.2, 0.12, d + 0.2);
+      Destruct.register(this.box({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: 1.1, z0: cz - d / 2, z1: cz + d / 2 }), [a, b], mat('stone'), 'wall'); };
+    { const L = H * 2 + 1.6, n = Math.ceil(L / 2), s = L / n; for (let i = 0; i < n; i++) { const t = -L / 2 + s * (i + 0.5); seg(t, -H - 0.4, true, s); seg(t, H + 0.4, true, s); } }
+    for (let i = 0; i < H; i++) { const t = -H + 2 * (i + 0.5); seg(-H - 0.4, t, false, 2); seg(H + 0.4, t, false, 2); } // (the sides between the ends' corners)
     for (let i = -H; i <= H; i += 4) for (const [x, z] of [[i, -H - 0.4], [i, H + 0.4], [-H - 0.4, i], [H + 0.4, i]]) { ub('metal', x, 1.1, z, 0.25, 2.2, 0.25); ub('amber', x, 2.27, z, 0.14, 0.14, 0.14); } // (a marker light on every post: the drop's edge a dotted line round the roof, HQ: "the parapet's edge clear when you're near a drop")
     for (const d of [{ x: -9, z: -6, w: 5, d: 5, h: 2.4 }, { x: 10, z: 5, w: 6, d: 4, h: 3.2 }, { x: 4, z: -14, w: 8, d: 3, h: 1.6 }, { x: -12, z: 12, w: 4, d: 4, h: 4.2 }, { x: 14, z: -12, w: 3.5, d: 3.5, h: 5.2 }]) {
       const body = ub('dark', d.x, d.h / 2, d.z, d.w, d.h, d.d), top = ub('metal', d.x, d.h - 0.08, d.z, d.w + 0.2, 0.16, d.d + 0.2);

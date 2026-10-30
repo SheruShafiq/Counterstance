@@ -2923,6 +2923,26 @@ check('rush and a hit (GDD 1.3)', () => {
 // The walls (2026-10-26): on the Playground's climbing wall a gash, a pock and a crater lie on the face, inside it (a crater wider than the
 // face stops at its edges); nothing where no face is; a cut into the wall leaves its gash; a block carved out takes its mark with it and
 // leaves the rest; the partner's wall mark is drawn; with Scars at 0, none.
+// the arena's parapet answers (CS-239, HQ 2026-10-30): its segments are walls like the structures; a body thrown at 10 m/s splats on it and
+// leaves its crater, at 22 m/s breaks through it and the run-off clamp still holds it on the roof, and the next fight finds it whole
+check('the arena\'s parapet (CS-239)', () => {
+  const bad = [], out = []; errs0();
+  try {
+    Game.start(1); __run(0.6); Game.queue = []; for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; FX.reset();
+    const H = World.HALF, edge = Destruct.list.filter((b) => b.dest.kind === 'wall' && b.z0 >= H - 0.01 && b.y1 < 1.2);
+    if (edge.length < 20) bad.push(`${edge.length} segments on the far side`);
+    const at = (x, v) => { const e = Enemies.spawn('ronin', x, H - 3, { spawn: 'none' }); e.cooldown = 99; e.hp = e.maxHp = 1e4; __run(0.3);
+      const m0 = Impact.list.length, b0 = edge.filter((b) => b.dest.cells).length, st = new Set(); let z = e.z; e.fling(0, 2, v);
+      for (let i = 0; i < 90; i++) { __run(1 / 60); z = Math.max(z, e.z); st.add(e.state); } e.alive = false; e.dispose && e.dispose();
+      return { z, splat: st.has('splat'), marks: Impact.list.length - m0, broke: edge.filter((b) => b.dest.cells).length - b0 }; };
+    const slow = at(-6, 10), fast = at(6, 22);
+    if (!slow.splat || slow.marks < 1 || slow.broke) bad.push(`10 m/s: splat ${slow.splat}, ${slow.marks} marks, ${slow.broke} broken`);
+    if (fast.broke < 1) bad.push('22 m/s broke nothing'); if (!(fast.z < H + 0.3)) bad.push(`22 m/s: the body at z ${fast.z.toFixed(2)}, off the roof`);
+    Destruct.reset(); if (edge.some((b) => b.dest.cells)) bad.push('a new fight left a segment broken');
+    if (!bad.length) out.push(`${edge.length} segments a side: 10 m/s splats and marks, 22 m/s breaks ${fast.broke} and stays on the roof, a new fight whole`);
+  } finally { Enemies.list = Enemies.list.filter((e) => e.alive); Destruct.reset(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 check('impact (CS-239)', () => {
   const bad = [], out = []; errs0(); const P = fresh(); Game.startPlayground(9); __run(0.3); FX.reset(); const s0 = [Settings.v.scars, Settings.v.impactDust];
   try {
