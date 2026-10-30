@@ -164,7 +164,7 @@ const Game = {
       Net.muted++;
       try {
         Time.freeze(0.08); FX.blackout(0.5); Cam.punchZoom(0.05); Sound.hush(0.3); Sound.lastKill();
-        if (e) FX.impactFrame(e.x, e.y + 1.1 * e.scale, e.z, { dur: 0.12, mode: 'due', color: '#ffffff', chain: true });
+        if (e) FX.impactFrame(e.x, e.y + 1.1 * e.scale, e.z, { dur: 0.12, mode: 'due', color: '#ffffff', chain: true, cut: 'kill' });
         Time.slowmo(0.35, 0.2, 0.5); // solo only (a no-op in co-op)
       } finally { Net.muted--; }
     }
@@ -176,7 +176,7 @@ const Game = {
     try {
       const c = e.center;
       Time.freeze(0.16); FX.blackout(1.4); Sound.hush(0.35); Sound.finisherKill(0.16);
-      FX.impactFrame(c[0], c[1], c[2], { dur: 0.09, mode: 'color', color: '#b0001e' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.18, mode: 'due', color: '#ffffff', chain: true });
+      FX.impactFrame(c[0], c[1], c[2], { dur: 0.09, mode: 'color', color: '#b0001e' }); FX.impactFrame(c[0], c[1], c[2], { dur: 0.18, mode: 'due', color: '#b0001e', chain: true, cut: 'finisher' }); // (on Cut-in the second call is the whole cut-in, in the crimson)
       FX.split = { t: 0, dur: 1.1, ang: Math.atan2(dir[1], dir[0]) * 0.3, x: c[0], y: c[1], z: c[2], count: 1 };
       setTimeout(() => Sound.say('sheath', { v: 'boss' }), 350);
       Time.slowmo(0.35, 0.3, 0.4); // solo only
@@ -234,7 +234,7 @@ const Game = {
     let cx = x0, cz = z0; for (const t of targets) { cx += t.x; cz += t.z; } cx /= targets.length + 1; cz /= targets.length + 1;
     this.release = { t: 0, phase: 'draw', debt, L, power: debt * lvMult, R: Rr, x0, y0, z0, ex, ez, cx, cz, targets, dmg, nSlash, slashes: 0, lines: [], orbit: Math.atan2(Cam.pos.x - cx, Cam.pos.z - cz) };
     Time.ambientTarget = 1; Time.ambient = 1;
-    FX.impactFrame(x0, y0 + 1.1, z0, { dur: 0.12, mode: 'release', color: COL.gold });
+    FX.impactFrame(x0, y0 + 1.1, z0, { dur: 0.12, mode: 'release', color: COL.gold, cut: 'counter' });
     Sound.releaseSlash(0);
     Cam.punchZoom(0.08);
   },

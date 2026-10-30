@@ -314,13 +314,37 @@ const FX = {
     LightRig.flashI = Math.max(LightRig.flashI, i);
   },
   screenFlash(a, color = '#ffffff') { a *= Settings.get('flashes'); if (a <= 0) return; this.flash = Math.max(this.flash, a); this.flashColor = color; },
-  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = crand(-0.6, 0.6), chain = false, style = 'burst' } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
+  impactFrame(x, y, z, { dur = 0.06, mode = 'parry', color = COL.cyan, ang = crand(-0.6, 0.6), chain = false, style = 'burst', cut = null, mine = true } = {}) { // style: burst (radial, the parry's) · cut · drop · ring
     if (!Settings.get('inkFrames')) return;
+    // cut: the moment it is (parry, kill, counter, finisher, giga): with Settings → Ink frames' look on Cut-in it plays as one (FX.cutIn);
+    // on Classic it is the frame it always was, and the Gigaflare, which never had one, has none
+    if (cut) { if (Settings.get('inkStyle') === 1) return this.cutIn(x, y, z, cut, color, mine); if (cut === 'giga') return; }
     if (mode === 'black' && (Settings.get('flashes') < 0.5 || this.dark <= 0)) return; // a black card only drops an already dark world to black, so it's never a flash of its own
     if (mode === 'color') { if (Settings.get('flashes') < 0.5 || Time.real - this.lastColorFrame < 0.34 || !this.flashOK()) return; this.lastColorFrame = Time.real; } // a solid-colour frame: never more than ~3 a second, and none with flashes turned down
     const f = { x, y, z, t: 0, dur, mode, color, seed: Math.random() * 100, ang, style: { burst: 0, cut: 1, drop: 2, ring: 3 }[style] || 0 };
     if (chain && this.impact) { if (this.impactQ.length < 3) this.impactQ.push(f); return; } // a sequence: colour flash, then ink
     this.impact = f;
+  },
+  // The Cut-in (FB-1175): Zenless Zone Zero's order, frame by frame (RESEARCH "Zenless Zone Zero's impact frames", 2026-10-30): a black
+  // card with only the hot thing lit, ink cards of 2 frames, then the last card. A parry's whole cut-in is 3 frames (50 ms), inside its 55 ms
+  // freeze (rule 2), and its black card is the blackout's own first frame (rule 3: only in a world already dark, so Clyde's, lights on, is
+  // one ink card). Light and dark flipping every 2 frames flashes at 30 Hz: only Counters, finishers and the Gigaflare flip, and with
+  // Flashes below half nothing does: one card (HQ, 2026-10-30). The numbers are frames at 60 fps, played in real time.
+  // The flash budget, one rule across every cut-in: at most three light↔dark flashes in any second (WCAG 2.3.1, the Harding threshold; HQ,
+  // 2026-10-30). A cut-in's paper is one (the dark world to light and back); its flips turn the spikes and lines, not the paper, so they
+  // spend none. Past the budget, and for a partner's moment (theirs: your screen never whites out mid-dodge for a blow 20 m away), only the
+  // black card and its star
+  CUT: { parry: [1, 2], kill: [1, 4], counter: [1, 2, 2, 3], finisher: [2, 2, 2, 2, 4], giga: [2, 2, 2, 2, 2, 2, 4] }, paperAt: [],
+  cutIn(x, y, z, kind, color, mine = true) {
+    const fl = Settings.get('flashes'), big = kind === 'counter' || kind === 'finisher' || kind === 'giga', seq = this.CUT[kind] || this.CUT.kill, cards = [], now = Time.real;
+    while (this.paperAt.length && now - this.paperAt[0] > 1) this.paperAt.shift();
+    const paper = mine && !Net.replaying && this.paperAt.length < 3;
+    if (!paper) { if (fl < 0.5) return; cards.push({ black: 1, pol: 0, n: Math.max(2, seq[0]) }); }
+    else { this.paperAt.push(now); let n = 0; for (let i = 1; i < seq.length; i++) n += seq[i];
+      if (fl < 0.5) cards.push({ black: 0, pol: 0, n });
+      else { if (this.dark > 0 || big) cards.push({ black: 1, pol: 0, n: seq[0] }); for (let i = 1; i < seq.length; i++) cards.push({ black: 0, pol: big ? (i + 1) % 2 : 0, n: seq[i] }); } }
+    const seed = crand(0, 100), fs = cards.map((c) => ({ x, y, z, t: 0, dur: c.n / 60, n: c.n, mode: 'cut', cut: 1, black: c.black, pol: c.pol, color, seed, kind, ang: 0, style: 0 }));
+    fs[0].fresh = true; this.impact = fs[0]; this.impactQ = fs.slice(1); // (fresh: not aged in the frame it starts, or a 1-frame black card never drew)
   },
   // Light shafts from a point (heavy parries, a Counter's peak): cones of light in the world for ~0.7 s (shafts.js). Settings → Light shafts.
   // a line of light across the whole frame through a world point (the Kagura strike, RESEARCH "A second look"); screen-only, never sent
@@ -437,7 +461,7 @@ const FX = {
     this.speedLines = Math.max(0, this.speedLines - dtReal * 3);
     this.blur = Math.max(0, this.blur - dtReal * 3.5); this.streak = Math.max(0, this.streak - dtReal * 4);
     this.skyTear = Math.max(0, this.skyTear - dtReal * 0.45);
-    if (this.impact) { this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
+    if (this.impact) { if (this.impact.fresh) this.impact.fresh = false; else this.impact.t += dtReal; if (this.impact.t >= this.impact.dur) this.impact = this.impactQ.length ? this.impactQ.shift() : null; }
     this.flood = Math.max(0, this.flood - dtReal * 4); this.whipA = Math.max(0, this.whipA - dtReal * 12);
     if (this.line) { this.line.t += dtReal; if (this.line.t >= this.line.dur) this.line = null; }
     if (this.split) { this.split.t += dtReal; if (this.split.t >= this.split.dur) this.split = null; }

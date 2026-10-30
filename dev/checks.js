@@ -2674,6 +2674,27 @@ check('noor hands', () => {
   } finally { for (const q of [e, ...(e.pair || [])]) { q.alive = false; q.dispose && q.dispose(); } Enemies.list = Enemies.list.filter((q) => q.alive); if (Drones.next) Drones.next.clear(); PG.invulnerable = false; } // (her pair too: left circling, they held the dive's turn from the next check)
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+// The Cut-in (FB-1175, Settings → Ink frames' look; RESEARCH "Zenless Zone Zero's impact frames"): a parry's is a black card and one ink
+// card, 3 frames (50 ms, inside the 55 ms freeze: rule 2); Clyde's, lights on, has no black card (rule 3); only Counters, finishers and the
+// Gigaflare flip light and dark, and with Flashes below half nothing does (one card: the 30 Hz rule, HQ 2026-10-30); on Classic the
+// Gigaflare has no frame at all
+check('the Cut-in\'s order (FB-1175)', () => {
+  const bad = [], out = []; errs0(); fresh(); const fl = Settings.get('flashes'), st = Settings.get('inkStyle');
+  const seq = (kind, dark, flashes, style = 1) => { Settings.set('inkStyle', style); Settings.set('flashes', flashes); FX.impact = null; FX.impactQ = []; FX.paperAt = []; FX.dark = dark;
+    FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: kind }); return [FX.impact, ...FX.impactQ].filter(Boolean).map((k) => (k.black ? 'b' : k.pol ? '-' : '+') + k.n).join(' '); };
+  try {
+    const want = { 'parry, dark': [seq('parry', 0.4, 1), 'b1 +2'], 'parry, lights on': [seq('parry', 0, 1), '+2'], counter: [seq('counter', 0, 1), 'b1 +2 -2 +3'], 'kill, dark': [seq('kill', 0.5, 1), 'b1 +4'],
+      'counter, Flashes 30%': [seq('counter', 0, 0.3), '+7'], giga: [seq('giga', 0, 1), 'b2 +2 -2 +2 -2 +2 -4'], 'giga on Classic': [seq('giga', 0, 1, 0), ''] };
+    // the flash budget: a fourth paper in a second is the black card alone; a partner's moment is the black card alone
+    Settings.set('inkStyle', 1); FX.paperAt = []; for (let i = 0; i < 3; i++) { FX.dark = 0.4; FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: 'parry' }); }
+    const fourth = (FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: 'parry' }), [FX.impact, ...FX.impactQ].map((k) => (k.black ? 'b' : k.pol ? '-' : '+') + k.n).join(' '));
+    FX.paperAt = []; FX.impactFrame(0, 1, 0, { color: '#ffd27a', cut: 'counter', mine: false }); const theirs = [FX.impact, ...FX.impactQ].map((k) => (k.black ? 'b' : '+') + k.n).join(' ');
+    want['a 4th parry in a second'] = [fourth, 'b2']; want["a partner's Counter"] = [theirs, 'b2'];
+    for (const [k, [got, w]] of Object.entries(want)) if (got !== w) bad.push(`${k}: "${got}", want "${w}"`);
+    if (!bad.length) out.push('parry b1 +2 (50 ms), lights on +2, Counter flips, Flashes 30% one card, the Gigaflare 16 frames and none on Classic, a 4th in a second and a partner\'s only the black card');
+  } finally { Settings.set('flashes', fl); Settings.set('inkStyle', st); FX.impact = null; FX.impactQ = []; FX.dark = 0; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 // The drones and Noor (js/drones.js, boss.js; HQ, 2026-10-29, Chapter 3's roof): four drones circling the hero dive in turns (never two at
 // once); a dive parried as it arrives is knocked down; one let through clips the hero and calls the story's hook (Boss.on(id, 'clip')); a
 // cut kills it and leaves a wreck; a dive at a story's figure lands on it and calls the hook too; Noor comes with her pair, her phase turns

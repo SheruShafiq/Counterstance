@@ -179,7 +179,7 @@ const PostShader = {
     uSpeckle: { value: 1 },
     uLine: { value: 0 }, uLineY: { value: 0.5 }, uLineCol: { value: new THREE.Color('#ffe6b0') },
     tGeo: { value: null }, tGeoDepth: { value: null }, uCut: { value: 0 }, uCutBlack: { value: 0 }, uPol: { value: 0 }, uNear: { value: 0.1 }, uFar: { value: 1200 }, uCutZ: { value: 5 },
-    uTone0: { value: new V3() }, uTone1: { value: new V3(1, 1, 1) },
+    uTone0: { value: new V3() }, uTone1: { value: new V3(1, 1, 1) }, uTone2: { value: new V3(1, 0.5, 0) },
   },
   vertexShader: /* glsl */`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
   fragmentShader: /* glsl */`
@@ -188,7 +188,7 @@ const PostShader = {
     uniform float uMurk, uFlood, uWhipA, uGrain; uniform vec3 uFloodCol; uniform vec2 uWhip, uRes;
     uniform float uSpeckle;
     uniform float uLine, uLineY; uniform vec3 uLineCol;
-    uniform sampler2D tGeo, tGeoDepth; uniform float uCut, uCutBlack, uPol, uNear, uFar, uCutZ; uniform vec3 uTone0, uTone1;
+    uniform sampler2D tGeo, tGeoDepth; uniform float uCut, uCutBlack, uPol, uNear, uFar, uCutZ; uniform vec3 uTone0, uTone1, uTone2;
     float h2(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
     varying vec2 vUv;
     // a line of light across the whole frame (the Kagura strike, 2026-09-28): a hot core a couple of pixels thick and a soft glow
@@ -250,12 +250,12 @@ const PostShader = {
     }
     // the burst behind the blow: fat spikes thrown out from the contact and long lines, only where the scene is behind it; a four-point star on it
     float cutStar(vec2 uv, float size){ vec2 q = abs((uv - uImpactC) * vec2(uAspect, 1.0)) / size;
-      return max((1.0 - smoothstep(0.0, 0.06 * (1.0 - q.x) + 0.004, q.y)) * step(q.x, 1.0), (1.0 - smoothstep(0.0, 0.06 * (1.0 - q.y) + 0.004, q.x)) * step(q.y, 1.0)); }
+      return max((1.0 - smoothstep(0.0, 0.13 * (1.0 - q.x) + 0.006, q.y)) * step(q.x, 1.0), (1.0 - smoothstep(0.0, 0.13 * (1.0 - q.y) + 0.006, q.x)) * step(q.y, 1.0)); }
     float cutMask(vec2 uv){
-      vec2 d = (uv - uImpactC) * vec2(uAspect, 1.0); float r = length(d), k = (atan(d.y, d.x) / 6.2832 + 0.5) * 18.0, h = h2(vec2(floor(k), uSeed)), len = 0.14 + 0.34 * h;
-      float spike = step(0.3, h) * step(abs(fract(k) - 0.5), 0.46 * (1.0 - smoothstep(0.02, len, r))) * step(0.02, r);
-      float behind = step(uCutZ + 1.5, linZ(uv)), back = behind * max(spike, speedLines(uv, uImpactC, 0.22, 70.0) * 0.9);
-      return max(max(cutInk(uv), back), cutStar(uv, 0.12));
+      vec2 d = (uv - uImpactC) * vec2(uAspect, 1.0); float r = length(d), k = (atan(d.y, d.x) / 6.2832 + 0.5) * 34.0, h = h2(vec2(floor(k), uSeed)), len = 0.22 + 0.45 * h;
+      float spike = step(0.4, h) * step(abs(fract(k) - 0.5), 0.2 * (1.0 - smoothstep(0.06, len, r))) * step(0.06, r); // thin, tapered, many (ZZZ's), not a few fat ones
+      float z = linZ(uv), back = max(step(uCutZ + 3.0, z) * spike, smoothstep(uCutZ + 1.5, uCutZ + 8.0, z) * speedLines(uv, uImpactC, 0.22, 70.0) * 0.9); // the spikes cut hard behind the blow, the long lines fade in
+      return max(max(cutInk(uv), back), cutStar(uv, 0.2));
     }
     vec3 cutIn(){
       if (uCutBlack > 0.5) { // the black card: nothing but the hot thing at the contact, lit (the parry's blackout, rule 3)
@@ -264,7 +264,7 @@ const PostShader = {
       }
       vec2 fr = normalize(vUv - uImpactC + 1e-5) * 2.5 / uRes; // the fringe: red and blue a few pixels apart along the burst
       float m = cutMask(vUv), mr = cutMask(vUv + fr), mb = cutMask(vUv - fr);
-      vec3 paper = uPol < 0.5 ? uTone1 : uTone0, ink = uPol < 0.5 ? uTone0 : uTone1;
+      vec3 paper = uTone1, ink = uPol < 0.5 ? uTone0 : uTone2; // a flip turns the lines and spikes to the hue itself, never the paper (the flash budget)
       return vec3(mix(paper.r, ink.r, mr), mix(paper.g, ink.g, m), mix(paper.b, ink.b, mb));
     }
     vec3 sampleC(vec2 uv, float ch){
@@ -403,7 +403,11 @@ const R = {
     const P = this.post.uniforms, r = this.renderer;
     this.world.visible = true; this.fxGroup.visible = false; this.bloom.enabled = false; for (const m of inkMats) m.uniforms.uFlat.value = 0;
     P.uImpact.value = 0; P.uCut.value = 1; P.uCutBlack.value = im.black; P.uPol.value = im.pol; P.uSeed.value = im.seed;
-    const uv = this.toUV(im.x, im.y, im.z); P.uImpactC.value.set(uv[0], uv[1]); const T = this.cutTones(im.color); P.uTone0.value.copy(T[0]); P.uTone1.value.copy(T[1]);
+    // the punch-in (HQ, 2026-10-30): an ink card renders toward the contact at 2.25×, so the figures fill it as ZZZ's close-ups do: a crop of
+    // the same view (zoom and offset, never a turn: rule 5), undone once this frame is drawn
+    if (!im.black) { const k = 2.25, W = this.w, H = this.h, w = W / k, h = H / k, p = this.toScreen(im.x, im.y, im.z);
+      this.camera.setViewOffset(W, H, clamp(lerp(W / 2, p[0], 0.85) - w / 2, 0, W - w), clamp(lerp(H / 2, p[1], 0.85) - h / 2, 0, H - h), w, h); this.cutCrop = true; }
+    const uv = this.toUV(im.x, im.y, im.z); P.uImpactC.value.set(uv[0], uv[1]); const T = this.cutTones(im.color); P.uTone0.value.copy(T[0]); P.uTone1.value.copy(T[1]); P.uTone2.value.copy(T[2]);
     if (im.black) return;
     const g = this.geoTarget(), s = this.scene, bg = s.background, fog = s.fog, ca = r.getClearAlpha(); r.getClearColor(_cutCC);
     s.background = null; s.fog = null; s.overrideMaterial = this.normMat; r.setRenderTarget(g); r.setClearColor(0x000000, 0); r.clear(); r.render(s, this.camera);
@@ -420,8 +424,8 @@ const R = {
   // meant as the colours seen: so each is run back through what the OutputPass does after (sRGB, ACES at the exposure), solved per channel
   cutTones(hex) {
     const C = this._tones || (this._tones = new Map()); if (C.has(hex)) return C.get(hex);
-    const hsl = _cutC.set(hex).getHSL({}, THREE.SRGBColorSpace), dark = new THREE.Color().setHSL(hsl.h, hsl.s, 0.07, THREE.SRGBColorSpace), light = new THREE.Color().setHSL(hsl.h, hsl.s * 0.85, 0.88, THREE.SRGBColorSpace);
-    const out = [this.untone(dark), this.untone(light)]; C.set(hex, out); return out;
+    const hsl = _cutC.set(hex).getHSL({}, THREE.SRGBColorSpace), dark = new THREE.Color().setHSL(hsl.h, hsl.s, 0.07, THREE.SRGBColorSpace), light = new THREE.Color().setHSL(hsl.h, hsl.s * 0.85, 0.88, THREE.SRGBColorSpace), hue = new THREE.Color().setHSL(hsl.h, Math.min(1, hsl.s * 1.1), hsl.s > 0.1 ? 0.36 : 0.4, THREE.SRGBColorSpace);
+    const out = [this.untone(dark), this.untone(light), this.untone(hue)]; C.set(hex, out); return out;
   },
   untone(c) { // the inverse of three's ACESFilmicToneMapping: out = OUT * fit(IN * x * k), fit(v) = (v² + 0.0245786v − 0.000090537) / (0.983729v² + 0.432951v + 0.238081)
     const y = _v2.set(c.r, c.g, c.b).applyMatrix3(ACES_OUT_INV), k = this.renderer.toneMappingExposure / 0.6;
@@ -505,6 +509,7 @@ const R = {
     }
     if (this.composer.readBuffer !== this.composer.renderTarget1) this.composer.swapBuffers(); // the scene always draws into the antialiased target
     this.composer.render();
+    if (this.cutCrop) { this.cutCrop = false; this.camera.clearViewOffset(); }
   },
 };
 

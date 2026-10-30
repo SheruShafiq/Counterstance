@@ -412,7 +412,7 @@ const Gun = {
     if (!rung) for (let d = 8; d < len; d += 12) { const px = m[0] + dx * d, pz = m[2] + dz * d, gy = World.groundAt(px, pz, m[1] + 2); if (Number.isFinite(gy) && m[1] - gy < 2.5) Destruct.crater(px, gy, pz, 1.2 + k); }
     for (const b of Breakables.list) if (b.alive && segDist2D(m[0], m[2], ex, ez, b.x, b.z) < W + b.r) Breakables.damage(b, rung ? 3 + 4 * k : 9, [dx, dz], true);
     FX.slashLine(m[0], m[1], m[2], ex, m[1], ez, { color: '#ffe7a8', width: W * 0.9, life: rung ? 0.25 + 0.15 * k : 0.45 }); FX.slashLine(m[0], m[1], m[2], ex, m[1], ez, { color: '#ffffff', width: W * 0.35, life: rung ? 0.18 : 0.3 });
-    if (big) { FX.impactFrame(m[0], m[1], m[2], { dur: rung ? 0.05 : 0.08, mode: 'parry', color: '#ffe7a8', style: 'cut', ang: P.bladeScreenAng ? P.bladeScreenAng() : 0 }); FX.shafts(m[0], m[1], m[2], rung ? 0.5 : 1, '#ffe7a8'); }
+    if (big) { FX.impactFrame(m[0], m[1], m[2], { dur: rung ? 0.05 : 0.08, mode: 'parry', color: '#ffe7a8', style: 'cut', ang: P.bladeScreenAng ? P.bladeScreenAng() : 0, cut: rung ? 'kill' : 'counter' }); FX.shafts(m[0], m[1], m[2], rung ? 0.5 : 1, '#ffe7a8'); }
     FX.screenFlash(rung ? 0.1 * k : 0.25, '#ffe7a8'); FX.glow(m[0], m[1], m[2], 0.6 + W * 0.4, '#ffe7a8', 0.08);
     Time.freeze(rung ? 0.015 + 0.03 * k : 0.055); Cam.kickDir(-dx, 0.3, -dz, rung ? 0.8 + 1.8 * k : 3); Cam.addTrauma(rung ? 0.1 + 0.3 * k : 0.7); const sh = rung ? 1 + 3 * k : 6; P.vx -= dx * sh; P.vz -= dz * sh; // it shoves you back
     G.kick = rung ? 0.8 + 0.8 * k : 1.6; G.aimT = 0.9;
@@ -424,6 +424,7 @@ const Gun = {
   gigaStart(P, L) {
     const G = P.gun; G.giga = { t: 0, L, tick: 0, fr: 0, end: null, hit: new Map() }; G.gigaK = 1; G.formT = G.formMax = GUN_SPECIALS.giga.dur * (1 + 0.1 * (L - GIGA.LEVEL)); G.aimT = 0.6;
     Sound.say('gigaFire', { k: L }); Cam.addTrauma(0.5);
+    { const [[, a], [, b]] = this.gigaMuzzles(P); FX.impactFrame((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, (a[2] + b[2]) / 2, { color: '#ffe7a8', cut: 'giga' }); } // (Cut-in only, the Gigaflare's longest: its star between his two arms' muzzles)
   },
   gigaTick(P, dt) {
     const G = P.gun, Q = G.giga; G.formT -= dt; Q.t += dt; G.aimT = 0.5; P.fightAt = P.time;

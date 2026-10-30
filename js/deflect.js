@@ -64,7 +64,7 @@ const Deflect = {
       }
       case 'heavy': { // silence, a colour frame, then the whole weight of it
         freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key); Cam.punchZoom(C.zoom[0]); FX.shafts(x, y, z, 1, '#fff2dc'); // beams from the contact through the dark
-        FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440' });
+        FX.impactFrame(x, y, z, { dur: 0.1, mode: 'color', color: tier > 0 ? accent : '#ff2440', cut: 'parry', mine: P === Player });
         clash(x, y, z, R.clash, accent); FX.clashWash(x, y, z, own ? 0.75 : 1.5); // (the films' bloom: a heavy parry's only, FB-1014)
         FX.weld(x, y, z, 150, { dir: back, spread: 1.2, speed: [3, 13] });
         FX.shockwave(x, y, z, 1.3, 1.5); FX.chroma = Math.max(FX.chroma, 1); FX.zoomBlur(x, y, z, 0.25);
@@ -107,7 +107,7 @@ const Deflect = {
       }
       case 'bolt': { // lightning caught on the blade: it crawls down the body and grounds out
         freeze(R.freeze); blackout(R.dark); FX.keyLight(x, y, z, ...R.key);
-        FX.impactFrame(x, y, z, { dur: 0.09, mode: 'color', color: '#bfe9ff' });
+        FX.impactFrame(x, y, z, { dur: 0.09, mode: 'color', color: '#bfe9ff', cut: 'parry', mine: P === Player });
         const J = P.J;
         if (!own) { // down the blade, through the hand and the hips, out through the feet (a hero's own: Clyde's through his palm)
           P.bolt(s.fx, s.fy, s.fz, J.tip.x, J.tip.y, J.tip.z, { color: '#ffffff', width: 0.07, life: 0.22, jag: 0.8, n: 7 });
