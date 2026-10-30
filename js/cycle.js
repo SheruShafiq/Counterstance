@@ -48,12 +48,13 @@ const Cycle = {
   // a route, from its first leg's start: the bike down, this machine's hero on its seat, the partner's machine told to do the same
   route(id = 'flight', o = {}) {
     const R0 = CYCLE_ROUTES[id]; if (!R0) return false;
-    this.trip = { id, leg: o.leg || 0, ended: false }; this.send({ a: 'route', id, leg: this.trip.leg });
+    this.trip = { id, leg: o.leg || 0, ended: false }; this.held = false; this.send({ a: 'route', id, leg: this.trip.leg });
     if (Campaign.place !== R0.legs[this.trip.leg] || Game.mode !== 'campaign') { this.pendingMount = true; Campaign.start(null, R0.legs[this.trip.leg]); }
     else this.enterLeg();
     return true;
   },
-  stop() { if (this.mine) this.dismount(Player); this.trip = null; if (this.bike) { R.scene.remove(this.bike.mesh); this.bike = null; } this.clearLeg(); Sound.cycleEngine(0, 0); },
+  stop() { if (this.mine) this.dismount(Player); this.trip = null; this.held = false; // (the route's end holds the bike: a stopped one is let go, or the next ride starts braked)
+    if (this.bike) { R.scene.remove(this.bike.mesh); this.bike = null; } this.clearLeg(); Sound.cycleEngine(0, 0); },
   get ROUTES() { return CYCLE_ROUTES; },
 
   // ── a leg: the bike at the place's start facing its exit, the route's barricades and ramps placed, both mounted ──

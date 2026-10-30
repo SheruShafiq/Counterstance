@@ -2669,6 +2669,29 @@ check('the ground holds (CS-121)', () => {
 // The cycle (js/cycle.js; CS-030's 00:50 flight, HQ 2026-10-29): Vee at the bars, held throttle down the quarantine line: never past CAP 36, the
 // route's ramp flown, the camera's yaw untouched (rule 5); a crash throws her off and one press of use puts her back on; her own driving (the
 // stand-in's, late and over-steering) takes the whole leg without a crash; Clyde behind shoots from the seat; the swap is off while riding
+check('flight', () => {
+  // the story's 00:50 flight (CS-030, FB-1163; cycle.js Cycle.flight): from anywhere to the chapel square on the bike at 00:50, the taken
+  // standing, the heading the story's, the talk as asides; down the leg to the quarantine line; its end puts them in the works at 01:40
+  const bad = [], out = [], P = Player, L0 = Partner.local, W0 = Rooftop.toWorks; let works = 0, tip = (k) => { const b = Cycle.bike, d = Campaign.def; b.x = d.start[0] + (d.exit[0] - d.start[0]) * k; b.z = d.start[1] + (d.exit[1] - d.start[1]) * k; };
+  try {
+    Rooftop.toWorks = function () { works++; return W0.call(this); }; // (the hand-off to the story lane's works: counted)
+    Partner.local = { active: false, on() {}, off() {} }; // (the stand-in lives in its own frame: not in the stepped harness)
+    fresh(); P.setHero('vee', true); Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(0.3); Cycle.flight(); __run(1.5);
+    const S = Cycle.story; if (Campaign.place !== 'chapel' || !S || S.leg !== 'chapel') bad.push(`not on the chapel leg (${Campaign.place}, ${S && S.leg})`);
+    if (P.state !== 'ride') bad.push(`not riding (${P.state})`); if (Campaign.clockText() !== '00:50') bad.push(`the clock ${Campaign.clockText()}`);
+    if (!(Cycle.storyKids || []).length) bad.push('no taken in the street'); Campaign.updateUI(); const h = Campaign.el && Campaign.el.querySelector('.cp-heading').textContent;
+    if (h && !/^CHAPTER 3/.test(h)) bad.push(`the heading "${h}"`);
+    // the story's HUD on the body during the flight (its key help with it), and one card at a time: the chapter on the place card's over-line, the heading hidden under it
+    if (!Diegetic.on()) bad.push('the arcade HUD in the flight (Diegetic off)'); if (!Game.banner || !/^CHAPTER 3/.test(Game.banner.over || '')) bad.push(`the place card's over-line "${Game.banner && Game.banner.over}"`);
+    if (Game.banner && Campaign.el.querySelector('.cp-heading').style.visibility !== 'hidden') bad.push('the heading on top of the place card'); if (Campaign.objective() !== 'To the works.') bad.push(`the objective "${Campaign.objective()}"`);
+    __run(3); const said = Dialogue.asides.map((a) => a.text).join(' | '); if (!/The works\.|The tunnels|Sixteen|REMAIN INDOORS/.test(said)) bad.push(`no talk (${said})`);
+    out.push(`the square at ${Campaign.clockText()}, ${(Cycle.storyKids || []).length} taken, "${h}"`);
+    tip(0.985); __run(1.5); if (Campaign.place !== 'line' || Cycle.story.leg !== 'line') bad.push(`not on the line (${Campaign.place})`); out.push(`the line at ${Campaign.clockText()}`);
+    tip(0.985); __run(1.5); if (works !== 1) bad.push(`Rooftop.toWorks called ${works} times`); if (typeof Chapter4 !== 'undefined' && (Campaign.place !== 'works' || Campaign.explore)) bad.push(`not in the works' story (${Campaign.place}, explore ${Campaign.explore})`); if (Cycle.story || Cycle.bike || Cycle.trip) bad.push('the cycle left behind');
+    out.push(typeof Chapter4 !== 'undefined' ? `the works at ${Campaign.clockText()}` : 'handed to Rooftop.toWorks');
+  } finally { Partner.local = L0; Rooftop.toWorks = W0; if (Cycle.story) { Cycle.story = null; Cycle.stop(); } }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : out.join(' · ') + errsOut() };
+});
 check('cycle', () => {
   const bad = [], out = []; errs0(); const P = fresh(); const keep = Campaign.explore;
   try {

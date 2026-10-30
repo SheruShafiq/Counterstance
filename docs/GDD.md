@@ -311,6 +311,13 @@ a game over. The swap (V) is off while riding. **The route** is legs through the
 quarantine line and its checkpoint, to the works' gate), with its own barricades and ramps placed on them. Effects ride Settings →
 Motion; the sounds are its own, in code (the engine held, the boost, a landing, a bump, a crash).
 
+
+**In the story (2026-10-30, FB-1163; Cycle.flight):** walking down from the roof into their room calls Rooftop.onward() (roof.js, FB-1170: no key between places), which calls Cycle.flight(): a cut to the chapel square
+at 00:50 on the bike, then the quarantine line at 01:00 (the places entered as explored, so their own day's scenes stay out; the heading
+reads Chapter 3 and the objective "To the works."), then Rooftop.toWorks() at the line's end: the works at 01:40 (chapter4.js). The
+Storyboard's beat is kept: the taken standing still at the kerbs, the AI drone's "REMAIN INDOORS" every 12 s between the talk, the
+talk as asides (both hands on the bars: never a held talk), the chapel's windows lit. Solo the stand-in rides with you (the roof's,
+handed over; one brought for a solo Clyde); in co-op the host runs it and a guest's call asks the host.
 ### The Imai standard (2026-09-27)
 - Arifumi Imai's Attack on Titan action is the reference for flow: the camera travels with the body, every burst of speed has a hiss and a puff, and there's a hang before every fall (RESEARCH.md).
 - **The spin cut:**
