@@ -15,21 +15,28 @@ shows its own name (EMBER-DOCK-42 and the like) and says to share it. **Offline:
 off: it should start. A push still shows on the next open online. If anything goes wrong with the app's copy, open it with `?nosw` once.
 **Checked by script:** node dev/sw-check.mjs (a push shows online, the game starts offline, a new build replaces the old copy, ?nosw
 clears it); the settings ledger; dev/check.mjs.
-## Start here: the route for your next session (HQ, 2026-10-30)
 
-About an hour, on the live site (https://counterstance.vercel.app), desktop. Everything is live; the rest of this file is the detail.
+## Start here: the route for your next session (HQ, 2026-10-31)
 
-1. **The story, in co-op with your wife if you can** (solo stops at Day 2's 20:40 plug-in until the stand-in's fix lands): New Game →
-   the prologue → the club → Day 2 (home, the yard, the garage, the priest, the walk home, 18:00 and Hal, 20:40) → Day 3 (00:12 the
-   barricade, 00:17 the roof: Noor and her drones, the floor giving way, the haul, Vee out cold and her body parrying for Clyde) → 01:40
-   the outer works (landing today). Does it play as one film, and does the roof land as its climax?
-2. **Vee:** the pathfinder grapple back as it was, and no scarf.
-3. **The night look:** every place lit only by what is in it, the Heart on the skyline.
-4. **The music:** the fight score in the story's fights, Hal's fight, the club's song, the roof's four moments.
-5. **Arcade for six,** when three or more of you can be in one room.
-6. **The cycle** (#cycle/3) once it lands: Vee drives, Clyde rides and shoots, the speed in the lights' trails.
+About 45 minutes on the live site (https://counterstance.vercel.app), on desktop, in this order. Everything is live; the sections below
+are the detail.
 
-Known and being fixed: Hal in co-op can go down in seconds.
+1. **New Game through the first hour** (about 25 minutes). Walk out of every place: no F, the doorway carries you on ("it should all
+   transition seemlessly"). The Long Streets are a real walk now, 500 m, MOTOR / OFF counting down to the club and its tower 100 m up at
+   the end ("The long streets aren't long at all"). In the club the way out should be plain ("I also can't tell where to go in the club
+   to get out of it"). Then Pod Row and your garage, and on Day 2 the Lower Ring. Walk past people: each says a line over their head, and
+   a new one next time. You start with the basics; each story beat gives you a move and puts it to use.
+   - **Did leaving a place feel seamless, and could you always see the way out?**
+2. **A fight** (5 minutes). Parry and Counter: the ink frames are the Cut-in by default (Settings → Ink frames' look; Classic, the one
+   you approved, beside it). In the story Vee's rim warms one step each time she can afford a Counter, bone white below that, and her core
+   fills.
+   - **Do the Cut-in frames hit harder than Classic, and could you tell a Counter was ready without a number?**
+3. **Co-op with your wife** (10 minutes). Synergy is on for the first time: set each other up without being told how (one breaks a heavy
+   one, the other catches it; covering fire; ONE). Have her join late, while you're in the club: she should arrive at your side. Hal now
+   takes a real fight in co-op.
+   - **Did you find a synergy by yourselves, and was it fun?**
+4. **The arcade** (5 minutes): the rooftop at night, and its parapet: throw someone into it.
+   - **Does the night rooftop feel like the game's own place?**
 
 ## The cycle (2026-10-29; CS-030's 00:50 flight)
 
