@@ -62,7 +62,10 @@ const Diegetic = {
     if (!fig || !fig.mSuit || !fig.core) return; const v = this.weightK(W), c = fig.core, U = fig.mSuit.uniforms, L = Math.max(FX.lit, 0.2), now = (o) => ({ set value(x) { o.copy(x); } });
     this.undo.push([U.uLineI, U.uLineI.value], [U.uLineT, U.uLineT.value]);
     U.uLineI.value = Math.max(U.uLineI.value, (0.55 + 6 * v) / L); fig.wPh = ((fig.wPh || 0) + dt * 1.4 * v) % 1000; U.uLineT.value += fig.wPh; // (the lines' own level through the dark: uLit is divided back out)
-    for (const [m, k] of [[c.disc, 0.16 + 1.8 * v], [c.ring, 1.3 + 3 * v], [c.dot, 1.8 + 4 * v]]) { const col = m.material.color; this.undo.push([now(col), col.clone()]); _dgC.copy(c.col).multiplyScalar(k); if (_dgC.r + _dgC.g + _dgC.b > col.r + col.g + col.b) col.copy(_dgC); }
+    // the core fills with the Weight; in a parry's dark only its point stays, at its resting size and level, the disc and the ring going
+    // dark with the world: a halo there would eat the blackout, the game's signature (HQ, 2026-10-30; rule 3)
+    const lit = clamp01(FX.lit);
+    for (const [m, k] of [[c.disc, (0.16 + 1.8 * v) * lit], [c.ring, (1.3 + 3 * v) * lit], [c.dot, 1.8 + 4 * v]]) { const col = m.material.color; this.undo.push([now(col), col.clone()]); _dgC.copy(c.col).multiplyScalar(k); if (_dgC.r + _dgC.g + _dgC.b > col.r + col.g + col.b) col.copy(_dgC); }
     // the rim's colour: bone white below the first Counter's cost, then one step warmer at each cost, eased over a quarter second, so a
     // change always means a Counter gained or spent (HQ, 2026-10-30); its brightness stays the health's; only a resting rim takes it (the
     // gather's gold, a parry's pulse, the Catch's amber keep theirs), and the warmest step stays clear of the gather's gold
