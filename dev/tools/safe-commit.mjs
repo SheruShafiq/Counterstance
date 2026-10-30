@@ -105,20 +105,31 @@ function freeSlot() { try { if (+fs.readFileSync(SLOT_PID, 'utf8') === process.p
 // (each names them in a manifest beside its ticket); green, it records that tree, and each of them at its own turn commits without a second
 // check when its tree differs from the checked one only by the train's landings still behind it, the build's two files, or docs it doesn't
 // carry. Red, the owner checks again alone and the others check at their turns as before. Each landing still commits itself. --no-train.
+// Wider (HQ, 2026-10-30: ten landings waited one to two hours, nearly all sharing dev/checks.js, so no train formed, and the user swept
+// the lot live by hand, "q commit"): up to four behind it; a copy of a file the train already carries, or one main changed since it queued,
+// joins with its lines merged in three ways onto the train's version (the same merge it gets at its own turn: theirs first, then yours), so
+// its own commit later is the checked tree's; a plain path someone else changes, or a clash, still stops the train; a ticket with no
+// manifest (a heavy job's) is passed over.
 const INFO = path.join(os.tmpdir(), 'counterstance-check-train'); let myTicket = null;
 const touches = (a, b) => a === b || a.startsWith(b.replace(/\/$/, '') + '/') || b.startsWith(a.replace(/\/$/, '') + '/');
 function boardTrain() {
   if (flag('--no-train')) return null; const Q = path.join(os.tmpdir(), 'counterstance-check-queue'), mates = [], taken = [...files];
   const line = fs.readdirSync(Q).filter((n) => /^\d+-\d+$/.test(n) && n !== myTicket).filter((n) => { try { process.kill(+n.split('-')[1], 0); return true; } catch (e) { return e.code === 'EPERM'; } }).sort();
   fs.copyFileSync(idx, idx + '.own');
-  for (const t of line) { if (mates.length >= 2) break; let m; try { m = JSON.parse(fs.readFileSync(path.join(INFO, t + '.json'), 'utf8')); } catch (e) { break; } // (no manifest: older code, the train stops at it)
-    if (m.files.some((f) => taken.some((g) => touches(f, g)))) break;
-    if (git(['diff', '--name-only', m.base0, 'HEAD']).split('\n').filter(Boolean).some((f) => m.files.some((g) => touches(f, g)))) break; // (its files moved on main since it queued: it merges at its own turn)
-    const plain = m.files.filter((f) => !m.blobs.some((b) => b[0] === f)); if (plain.length) G(['add', '--all', '--', ...plain]);
-    for (const [f, src] of m.blobs) G(['update-index', '--add', '--cacheinfo', `100644,${execFileSync('git', ['hash-object', '-w', src], { cwd: ROOT }).toString().trim()},${f}`]);
+  const inTrain = (f) => { try { return execFileSync('git', ['show', ':' + f], { cwd: ROOT, env: { ...process.env, GIT_INDEX_FILE: idx }, maxBuffer: 64 << 20 }); } catch (e) { return Buffer.alloc(0); } };
+  for (const t of line) { if (mates.length >= 4) break; let m; try { m = JSON.parse(fs.readFileSync(path.join(INFO, t + '.json'), 'utf8')); } catch (e) { continue; }
+    const copies = new Map(m.blobs), moved = git(['diff', '--name-only', m.base0, 'HEAD']).split('\n').filter(Boolean);
+    const meet = m.files.filter((f) => taken.some((g) => touches(f, g)) || moved.some((g) => touches(f, g)));
+    if (meet.some((f) => !copies.has(f))) break; // (a plain path the train or main also changes: it merges at its own turn)
+    const merged = new Map(); for (const f of meet) { const d = fs.mkdtempSync(path.join(tmp, 'train-')), b = path.join(d, 'base'), n = path.join(d, 'theirs');
+      fs.writeFileSync(b, blobAt(m.base0, f)); fs.writeFileSync(n, inTrain(f)); const r = merge3(path.resolve(copies.get(f)), b, n); if (r.status !== 0) break; merged.set(f, r.stdout); }
+    if (merged.size < meet.length) break; // (a clash: the train stops here, this one merges or is refused at its own turn)
+    const plain = m.files.filter((f) => !copies.has(f)); if (plain.length) G(['add', '--all', '--', ...plain]);
+    for (const [f, src] of m.blobs) { const sha = merged.has(f) ? execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: ROOT, input: merged.get(f) }).toString().trim() : execFileSync('git', ['hash-object', '-w', src], { cwd: ROOT }).toString().trim();
+      G(['update-index', '--add', '--cacheinfo', `100644,${sha},${f}`]); }
     mates.push({ t, files: m.files }); taken.push(...m.files); }
   if (!mates.length) { fs.rmSync(idx + '.own', { force: true }); return null; }
-  console.log(`a train: this landing checked with the ${mates.length} behind it, their files apart (${mates.map((x) => x.files.slice(0, 2).join(' ')).join(' · ')})`);
+  console.log(`a train: this landing checked with the ${mates.length} behind it (${mates.map((x) => x.files.slice(0, 2).join(' ')).join(' · ')})`);
   return { mates, tree: G(['write-tree']) };
 }
 function rodeTrain() {
