@@ -91,7 +91,7 @@ dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). In co-op both m
 
 ## The arcade for three, up to six (2026-10-29; CS-227)
 
-Localhost. On the host: Settings → Arcade and co-op → **Arcade for six** on. Everyone types the same room name in Co-op (F2) and presses
+Live in production since 2026-10-29 (FB-1154): Settings → Arcade and co-op → **Arcade for six** is on by default (the host's setting makes the room). Everyone types the same room name in Co-op (F2) and presses
 Connect: the first hosts, the second is the partner, the next ones take seats 3 to 6; the panel lists who's in. Start an arcade run.
 Is it one fight with all of you: everyone sees everyone where they are, the enemies go for all of you (no more than three on one), parries,
 cuts, shots and revives count for anyone, and the run ends only when you're all down? Press **V** with three or more: you become the other
