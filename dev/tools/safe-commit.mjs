@@ -221,8 +221,11 @@ for (let round = 0; round < 5; round++) {
   console.log(`round ${round + 1}: HEAD ${head.slice(0, 7)} + ${G(['diff', '--cached', '--stat', 'HEAD']).split('\n').pop()}`);
   if (flag('--check') && !checked) {
     checked = true; // (the slot is already this landing's: taken before main was read, above)
+    // (and a limit, HQ 2026-10-30: a page check that awaited a timer the harness never fires held the slot 42 minutes, eight landings
+    // behind it; a check runs 10 to 15 minutes, so past 35 its group is stopped and the landing fails, nothing committed)
     const runCheck = () => new Promise((res) => { const c = checking = spawn(process.execPath, [path.join(ROOT, 'dev', 'check.mjs'), '--snapshot'], { cwd: ROOT, stdio: 'inherit', env: { ...process.env, GIT_INDEX_FILE: idx }, detached: true });
-      c.on('exit', (code) => { checking = null; res({ status: code ?? 1 }); }); c.on('error', () => { checking = null; res({ status: 1 }); }); });
+      const lim = setTimeout(() => { console.error('the check ran past 35 minutes (a check waiting forever?): stopped, nothing committed'); try { process.kill(-c.pid, 'SIGTERM'); } catch (e) { /* gone */ } setTimeout(() => { try { process.kill(-c.pid, 'SIGKILL'); } catch (e) { /* gone */ } }, 10e3); }, 35 * 60e3);
+      c.on('exit', (code) => { clearTimeout(lim); checking = null; res({ status: code ?? 1 }); }); c.on('error', () => { clearTimeout(lim); checking = null; res({ status: 1 }); }); });
     let r = rodeTrain() ? { status: 0 } : null;
     if (!r) { const tr = boardTrain(); r = await runCheck(); if (tr) { fs.copyFileSync(idx + '.own', idx);
       if (r.status === 0) { fs.mkdirSync(INFO, { recursive: true }); fs.writeFileSync(path.join(INFO, 'train.json'), JSON.stringify({ at: Date.now(), owner: process.pid, tree: tr.tree, mates: tr.mates })); }
