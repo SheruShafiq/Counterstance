@@ -42,19 +42,23 @@ const Rooftop = {
     }
     if (P.hero === 'clyde') Dialogue.aside([{ who: 'IMPLANT', text: 'MODULE BANK · 20 WEIGHT · COUNTER TIERS 2-3' }], {}, true); // (written; Clyde's own)
   },
-  leave() { const S = this.scene; if (!S) return; this.scene = null; this.holeOut(S); if (S.f.local && typeof Partner.local !== 'undefined' && Partner.local.active) Partner.local.off(); for (const k of S.kids) k.dispose(); if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; Dialogue.drop('hand'); },
+  leave() { const S = this.scene; if (!S) return; this.scene = null; if (S.f.tok0 != null) Combat.tokens.meleeBonus = S.f.tok0; this.holeOut(S); if (S.f.local && typeof Partner.local !== 'undefined' && Partner.local.active) Partner.local.off(); for (const k of S.kids) k.dispose(); if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; Dialogue.drop('hand'); },
   // one wave spawn: a taken on its lower roof, its height set (the spawn starts at the street)
   take(S, it) { const [x, y, z] = it.s, e = Enemies.spawn(it.kind, x, z, { spawn: 'walk' }); e.y = y; e.cooldown = rand(0.8, 1.6); return e; },
   run(S, dt) {
     const f = S.f, P = Player;
     { const H = Roof.home; if (H && P.y > H.y - 1.5 && (P.state === 'hurt' || P.state === 'stumble')) { const x = clamp(P.x, H.x0 + 0.3, H.x1 - 0.3), z = clamp(P.z, H.z0 + 0.3, H.z1 - 0.3); if (x !== P.x) { P.x = x; P.vx = 0; } if (z !== P.z && P.z > H.z0 - 3) { P.z = z; P.vz = 0; } } } // (a blow's knockback hops the hero: on the roof it never carries them over the parapet)
-    if (P.y < 4 && P.state !== 'dead') { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.5) { const a = Roof.at[P.hero] || Roof.at.vee; ProUI.fade(1); setTimeout(() => ProUI.fade(0), 250); P.x = a[0]; P.y = a[1]; P.z = a[2]; P.vx = P.vy = P.vz = 0; f.lowT = 0; } } else f.lowT = 0; // (fallen into the street: back on the home roof, never a lost fight)
+    // fallen into the street: back on the home roof, never a lost fight
+    if (P.y < 4 && P.state !== 'dead') { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.5 && !f.cutT) { f.cutT = 0.15; ProUI.fade(1); } } else f.lowT = 0;
+    if (f.cutT > 0) { f.cutT -= dt; if (f.cutT <= 0) { const a = [Roof.at[P.hero], Roof.at.vee, Roof.at.clyde, ...(Roof.at.takenRoof || [])].find((q) => q && World.groundAt(q[0], q[2], q[1] + 1) > q[1] - 0.5) || Roof.at[P.hero] || Roof.at.vee; P.x = a[0]; P.y = a[1]; P.z = a[2]; P.vx = P.vy = P.vz = 0; f.lowT = 0; f.cutT = 0; ProUI.fade(0); } } // (a cut: to black, the hero on their spot, back: HQ, 2026-10-29)
     if (f.riseT > 0) { f.riseT -= dt; P.vx = P.vz = 0; if (f.riseT <= 0 && !f.said) this.exchange(S); }
     else if (!f.said && f.ph === 'rise' && S.T > 1.6) this.exchange(S);
     if (f.noorB && S.T - f.endT < 8) FX.keyLight(f.noorB.x + 0.8, f.noorB.y + 2.0, f.noorB.z + 1.4, 0.85, '#bfe6ff'); // (her fall seen in the roof's light)
     if (S.mate) this.mateTick(S, dt);
     if (!Net.guest_) this.hostTick(S, dt);
     if (f.hang) this.hangTick(S, dt);
+    if (f.clipped && !f.oathDone && Player.hero === 'clyde') this.oathWatch(S, dt);
+    if (f.ph === 'done' && f.endT != null && S.T - f.endT > 8 && !f.worksOffer) { f.worksOffer = true; Dialogue.offer({ id: 'works', local: true, label: 'TO THE WORKS', near: () => true, enter: () => { if (Net.guest_) this.send({ a: 'works' }); else this.toWorks(); } }); } // (written; the 00:50 flight on the cycle goes here when it lands)
     if (!f.gave && Roof.panel && !Roof.panel.alive) { const E = Roof.edge, P = Player; if (P.x > E[0][0] - 0.4 && P.x < E[1][0] + 0.4 && P.z > E[0][2] - 2.4 && P.z < E[0][2] + 0.3 && P.hero === 'clyde') this.giveWay(S); else f.gave = true; } // (the panel gone some other way: Clyde over it hangs at the edge, the same catch, never a fall)
   },
   // the storyboard's exchange, as asides (the fight is on: never a held talk)
@@ -102,9 +106,21 @@ const Rooftop = {
   clip(S) {
     const f = S.f; if (f.clipped) return; f.clipped = true; const V = this.vee();
     if (V === Player) { if (Net.connected) { Player.die(); f.vOut = true; } else { Player.windedT = Math.max(Player.windedT || 0, 1.8); } } // (solo as Vee there's no one to stand over her: the clip staggers; the oath's beat needs Clyde)
-    else if (V === S.mate) { f.vOut = true; const C = this.clyde(); if (C) { V.x = C.x + 0.9; V.z = C.z + 0.5; V.y = C.y; } V.out = true; V.oathSide = 'side'; if (typeof Oath !== 'undefined') Oath.test = V; } // (down beside him: the oath's reach is the body's arm)
-    if (!Net.guest_) { if (typeof Oath !== 'undefined') Oath.arm(); this.send({ a: 'clip' }); const C = this.clyde(); if (C) { const back = [Math.sin(C.yaw || 0), Math.cos(C.yaw || 0)]; for (let i = 0; i < 3; i++) { const e = Enemies.spawn(['ronin', 'ronin', 'gunner'][i], C.x - back[0] * (1.8 + i * 0.4) + (i - 1) * 1.1, C.z - back[1] * (1.8 + i * 0.4), { spawn: 'walk' }); e.y = C.y; e.cooldown = 0.15 + i * 0.3; if (C === Partner) e.tgt = C; } } }
+    else if (V === S.mate) { f.vOut = true; const C = this.clyde(); if (C) { V.x = C.x - Math.sin(C.yaw || 0) * 0.85; V.z = C.z - Math.cos(C.yaw || 0) * 0.85; V.y = C.y; } V.out = true; V.oathSide = 'side'; if (typeof Oath !== 'undefined') Oath.test = V; } // (down at his back, between him and the three: their blows at him cross her reach)
+    if (!Net.guest_) { if (typeof Oath !== 'undefined') Oath.arm(); this.send({ a: 'clip' }); const C = this.clyde(); f.three = []; f.tok0 = Combat.tokens.meleeBonus; Combat.tokens.meleeBonus = f.tok0 + 3; if (C) { const back = [Math.sin(C.yaw || 0), Math.cos(C.yaw || 0)]; for (let i = 0; i < 3; i++) { const e = Enemies.spawn(['ronin', 'ronin', 'gunner'][i], C.x - back[0] * (1.8 + i * 0.4) + (i - 1) * 1.1, C.z - back[1] * (1.8 + i * 0.4), {}); e.y = C.y; e.cooldown = 0.1 + i * 0.45; if (C === Partner) e.tgt = C; f.three.push(e); } } }
   },
+  // the oath ends when he can turn: Clyde facing the ones at his back (within 60 degrees), or none of them left within 5 m (HQ's gate:
+  // "a held breath, then he fights": three to eight parries, the last as he turns). Judged on Clyde's machine, sent to the other
+  oathWatch(S, dt) {
+    const f = S.f, P = Player; f.oathT = (f.oathT || 0) + dt; if (f.oath0 == null && typeof Oath !== 'undefined') f.oath0 = Oath.count; const list = Net.guest_ && Net.remote ? [...Net.remote.values()] : Enemies.list;
+    const near = (f.three && f.three.length ? f.three : list).filter((e) => e.alive && e.type !== 'drone' && !(e.boss && e.boss.id === 'noor') && Math.hypot(e.x - P.x, e.z - P.z) < 5); // (the three sent at his back, where this machine spawned them; else whoever's close)
+    if (!near.length) { if (f.oathT > 1) this.oathEnd(S, true); return; }
+    const cx = near.reduce((a, e) => a + e.x, 0) / near.length, cz = near.reduce((a, e) => a + e.z, 0) / near.length, d = Math.hypot(cx - P.x, cz - P.z) || 1;
+    if (((typeof Oath !== 'undefined' ? Oath.count : 0) - (f.oath0 ?? 0) >= 3 || f.oathT > 6) && (Math.sin(P.yaw) * (cx - P.x) + Math.cos(P.yaw) * (cz - P.z)) / d > Math.cos(Math.PI / 3)) this.oathEnd(S, true); // (a held breath first: their first blows are the body's)
+  },
+  oathEnd(S, mine) { const f = S.f; if (f.oathDone) return; f.oathDone = true; if (f.tok0 != null) { Combat.tokens.meleeBonus = f.tok0; f.tok0 = null; } if (mine) this.send({ a: 'oathEnd' }); },
+  // on to the works at 01:40 (until the cycle's flight lands between)
+  toWorks() { if (Net.guest_) return; Campaign.start({ v: 1, place: 'works', stage: 5, clock: 178800, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); },
   // Noor down: "Her drones drop out of the air"; the taken with her; over Vee as she comes round
   noorDown(S) {
     const f = S.f; if (f.ph === 'done') return; f.ph = 'done'; Campaign.moreWaves = false; { const N = f.noor, D = Roof.depot; if (N && D) { N.y = D.y; N.vy = 0; N.z = Math.min(N.z, D.z1 - 1.5); } } // ("Noor goes down": on her depot's floor, in its light, not hung in the air where a jump left her)
@@ -124,7 +140,7 @@ const Rooftop = {
   net(m) {
     const S = this.scene; if (!S) return; const f = S.f;
     if (m.a === 'ctr') this.counter(); else if (m.a === 'hang') { const C = this.clyde(); if (C) { f.gave = true; f.hang = { who: C, x: m.x, y: m.y, z: m.z, T: 0, edge: m.edge }; this.holeLight(S, m.x, m.edge, m.z + 0.28); } }
-    else if (m.a === 'haul') { if (f.hang) this.haul(S); } else if (m.a === 'clip') this.clip(S); else if (m.a === 'done') { f.ph = 'done'; Campaign.moreWaves = false; f.endT = S.T; this.noorBody(S, m.x, m.y, m.z, m.yaw, null); }
+    else if (m.a === 'haul') { if (f.hang) this.haul(S); } else if (m.a === 'clip') this.clip(S); else if (m.a === 'oathEnd') this.oathEnd(S, false); else if (m.a === 'works') this.toWorks(); else if (m.a === 'done') { f.ph = 'done'; Campaign.moreWaves = false; f.endT = S.T; this.noorBody(S, m.x, m.y, m.z, m.yaw, null); }
   },
   // the heroes' own bodies: Clyde hanging by his hands at the edge
   pose(e, p, dt) { const S = this.scene, H = S && S.f.hang; if (!H || H.who !== e) return; p.rL = p.rR = 0.12; p.aL = -0.35; p.aR = 0.35; p.yL = p.yR = 0.62; p.lean = (p.lean || 0) - 0.05; p.hdP = (p.hdP || 0) - 0.3; },
@@ -137,6 +153,8 @@ Boss.on('noor', 1, () => { const S = Rooftop.scene; if (S && !Net.guest_) Roofto
 Boss.on('noor', 2, () => { const S = Rooftop.scene; if (!S || Net.guest_ || S.f.clipped) return; const V = Rooftop.vee(), N = S.f.noor, d = Enemies.list.find((e) => e.alive && e.type === 'drone' && e.owner === N && e.state !== 'attack') || Enemies.list.find((e) => e.alive && e.type === 'drone'); if (V && d) { d.cooldown = 0; Drones.dive(d, V); } });
 Boss.on('noor', 'clip', (d, o) => { const S = Rooftop.scene, h = o && o.hero; if (S && h && (h === Rooftop.vee() || h.hero === 'vee' || h === 'vee')) Rooftop.clip(S); }); // (the hook names the one hit: the hero's entity)
 { const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Rooftop.scene; if (S && !Net.guest_ && e && ((e.boss && e.boss.id === 'noor') || e.bossId === 'noor')) Rooftop.noorDown(S); } catch (err) { console.warn('roof', err); } return r; }; }
+// the oath's parries end with its moment (oathEnd): Vee stays out cold, her body still
+{ const t0 = Oath.take; Oath.take = function (s) { const S = Rooftop.scene; if (S && S.f.oathDone) return false; return t0.call(this, s); }; }
 { const sc = Game.startCounter; Game.startCounter = function (...a) { const r = sc.apply(this, a); try { if (Rooftop.scene && Rooftop.scene.f.ph === 'fight') Rooftop.counter(); } catch (err) { console.warn('roof', err); } return r; }; }
 for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); if (e === Player) Rooftop.pose(e, pose, dt); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Rooftop.tick(dt); } catch (e) { console.warn('roof', e); } return t0.call(this, dt); }; }

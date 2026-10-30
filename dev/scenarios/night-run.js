@@ -26,11 +26,13 @@ info.roof = { place: Campaign.place, card: Game.banner && [Game.banner.over, Gam
 // the fight
 const S = () => Rooftop.scene, F = () => S() && S().f, enemies = () => Enemies.list.filter((e) => e.alive);
 let hangSeen = false, clipSeen = false, shots = { hang: false, clip: false };
-for (let i = 0; i < 60 * 240 && F() && F().ph !== 'done'; i++) {
+for (let i = 0; i < 60 * 320 && F() && F().ph !== 'done'; i++) {
   if (P.hp < P.maxHp * 0.6) P.hp = P.maxHp * 0.6;
   const f = F();
   if (f.hang && f.hang.who === P) { if (!hangSeen) { hangSeen = true; log('the floor gives way: hanging'); } if (!shots.hang && f.hang.T > 0.6) { shots.hang = true; await shot('hang'); } __run(1 / 60); continue; }
-  if (f.clipped && !clipSeen) { clipSeen = true; log('the clip: Vee out cold'); }
+  if (f.clipped && !f.clipT0) f.clipT0 = S().T;
+  if (f.clipped && !clipSeen) { clipSeen = true; log('the clip: Vee out cold'); info.oath0 = Oath.count; }
+  if (f.oathDone && info.oathEnd == null) { info.oathEnd = Oath.count - (info.oath0 || 0); log(`the oath ends: ${info.oathEnd} parries`); }
   if (clipSeen && !shots.clip && S().T > 0) { shots.clip = true; __run(0.8); await shot('clip'); }
   // the parry: anything winding up at him close, a drone's dive included
   const threat = enemies().find((e) => e.state === 'attack' && Math.hypot(e.x - P.x, e.z - P.z) < 3.4 && e.stateT > 0.12 && e.stateT < 0.3);
@@ -38,6 +40,9 @@ for (let i = 0; i < 60 * 240 && F() && F().ph !== 'done'; i++) {
   if (threat && !P.parryWin && !(behind && f.clipT0 && S().T - f.clipT0 < 4)) tap('Mouse2'); // (the three at his back after the clip: a player doesn't see them; the oath's to answer)
   // the target: a downed drone or a taken on his roof, nearest; else Noor across the gap
   const mine = enemies().filter((e) => e !== f.noor && Math.abs((e.y || 0) - P.y) < 3 && Math.hypot(e.x - P.x, e.z - P.z) < 18).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+  const fresh = f.clipT0 && S().T - f.clipT0 < 2, ahead = (e) => Math.sin(P.yaw) * (e.x - P.x) + Math.cos(P.yaw) * (e.z - P.z) > 0; // (2 s after the clip he hasn't seen what's at his back)
+  if (f.clipT0 && S().T - f.clipT0 < 4 && i % 30 === 0) { const B = Oath.body(), L = B && Oath.bodies.get(B), m = S().mate; log(`oath? P ${P.x.toFixed(1)},${P.y.toFixed(1)},${P.z.toFixed(1)} ${P.state} · mate ${m && [m.x.toFixed(1), m.y.toFixed(1), m.z.toFixed(1), m.out].join(',')} · body ${!!B} u ${L && L.u.toFixed(2)} · three ${(f.three || []).map((e) => e.state + ':' + Math.hypot(e.x - P.x, e.z - P.z).toFixed(1) + ':' + e.y.toFixed(1)).join(' ')} · count ${Oath.count}`); }
+  if (fresh) { hold('KeyW', false); __run(1 / 60); continue; } // (the moment of the clip: he's caught standing over her)
   const T = mine[0] || (f.noor && f.noor.alive ? f.noor : null); if (!T) { __run(1 / 60); continue; }
   const d = Math.hypot(T.x - P.x, T.z - P.z); aimYaw(T.x, T.z); aimPitch((T.y || 0) + 1.2, d);
   const home = Roof.home, edgeZ = home.z0 + 1.2; if (T === f.noor) { const gx = clamp(T.x, home.x0 + 1, home.x1 - 1), dd = Math.hypot(gx - P.x, edgeZ - P.z); if (dd > 1.2) { aimYaw(gx, edgeZ); hold('KeyW', true); __run(1 / 60); hold('KeyW', false); aimYaw(T.x, T.z); } } else hold('KeyW', false); // (to the home roof's front edge, then shoot across the gap: never over it)
@@ -46,4 +51,12 @@ for (let i = 0; i < 60 * 240 && F() && F().ph !== 'done'; i++) {
 }
 hold('KeyW', false); log(`end: ${F() && F().ph}`); info.fight = { hang: hangSeen, clip: clipSeen, ph: F() && F().ph, oath: typeof Oath !== 'undefined' ? Oath.count : null, gave: F() && !!F().gave };
 __run(1.0); await shot('noor_down'); __run(3); await shot('after');
+// on to the works (until the cycle's flight): the end talk, then TO THE WORKS
+until(() => Dialogue.offers.some((o) => o.id === 'works'), 15); info.worksOffer = !!Dialogue.offers.find((o) => o.id === 'works'); holdF(0.6); until(() => Campaign.place === 'works', 6); __run(0.6); log(`works: ${Campaign.place}`); await shot('works');
+info.works = { place: Campaign.place, card: Game.banner && [Game.banner.over, Game.banner.text], obj: Campaign.objective() };
+// down the tunnel to her first bad cut, on the floor under the walkway; HOLD F, his hand on it; the talk; she lays hers on the seam
+const W = () => Chapter4.scene && Chapter4.scene.f; goTo(-6, 20, 30, 1.2); goTo(-10.6, 13.2, 20, 0.6); __run(0.4); info.touchOffer = Dialogue.offerOn && Dialogue.offerOn.label; holdF(0.6);
+until(() => Dialogue.cur, 8); __run(1.0); await shot('scorch'); for (let i = 0; i < 8 && Dialogue.cur; i++) { holdF(0.5); if (!Dialogue.cur) break; __run(0.5); }
+until(() => W() && W().laid, 15); until(() => Dialogue.cur, 8); __run(1.2); await shot('seam'); for (let i = 0; i < 10 && Dialogue.cur; i++) { holdF(0.5); if (!Dialogue.cur) break; __run(0.5); }
+until(() => W() && W().ph === 'on', 6); log(`works: ${W() && W().ph}`); info.worksEnd = { ph: W() && W().ph, obj: Campaign.objective() }; await shot('on');
 await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };
