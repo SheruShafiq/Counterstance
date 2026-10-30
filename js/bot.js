@@ -102,6 +102,11 @@ const BotBrain = {
   key(code, on) { if (on) { if (!Input.keys.has(code)) { Input.keys.add(code); for (const a of Input.actionsFor(code)) Input.press(a); } } else if (Input.keys.has(code)) { Input.keys.delete(code); for (const a of Input.actionsFor(code)) Input.release(a); } },
   think(now) {
     const t = now / 1000, dt = Math.min(0.05, t - (this.t || t)); this.t = t;
+    // its host holds, it holds (2026-10-29, CS-119: the plug-in at 20:40 wants both of you, and solo with the stand-in it never filled): every
+    // "both of you" hold (the plug, the club's tear, the story's shared holds) reads the partner's F or box, so the stand-in's F follows its
+    // host's, but only while a story hold is up and no fight is near: in a fight F is "hold: pour more" (HQ, 2026-10-30), its own to choose
+    let hh = false; try { const D = parent.eval('Dialogue'); hh = Net.connected && !!(D.act || D.cur || D.offerOn) && D.held() && !Enemies.list.some((e) => e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 25); } catch (e) { /* not in a player's page */ }
+    if (hh !== !!this.hh) { this.hh = hh; this.key(Input.binds.kb.use, hh); }
     if (!Net.connected || Game.state !== 'play') { this.key(Input.binds.kb.fwd, false); return; }
     if (Partner.hero && Partner.hero === Player.hero) Player.setHero(Player.hero === 'vee' ? 'clyde' : 'vee', true);
     if (typeof Cycle !== 'undefined') Cycle.botDrive = Player.state === 'ride' && Cycle.mine === 'driver'; if (Player.state === 'ride') { this.key(Input.binds.kb.fwd, false); return; } // on the cycle: at the bars her driving is the cycle's (cycle.js botInput); behind, it rides

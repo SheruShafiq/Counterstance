@@ -2,7 +2,7 @@
 // 852x393 ... none of these have been tried by touch yet"). Chromium as an iPhone 15 Pro on its side, every press a real touch (CDP
 // Input.dispatchTouchEvent, the browser's own gesture handling), each item set up by the game's own calls (a saved clock, a scene's phase)
 // and then played only by fingers: the story's holds (the barricade, the plug-in as both heroes, the roof's "Give me your hand" and Clyde's
-// own climb, the garage's serve), the place cards, Vee's hook (HOOK held, JUMP for gas), the ability wheel opened from its button, and the
+// own climb, the garage's serve), the place cards, Vee's grapple (HOOK held, then released), the ability wheel opened from its button, and the
 // co-op synergy's words at play distance. A row per item (works by touch or not, and what's wrong) and a shot of each.
 //   node dev/phone-pass.mjs [--only barricade,plug,...] → dev/shots/pp_<item>.png, dev/shots/pp_report.json
 // Heavy (one phone page for a few minutes): through node dev/tools/slot.mjs when a check may be running.
@@ -26,7 +26,10 @@ const run = async (name, hero, fn) => {
   // a finger held on a point for secs (css px), or on the dialogue's box (the HUD's canvas: the page's own touch handler reads it)
   const holdAt = async (x, y, secs) => { await touch('touchStart', [[x, y]]); await sleep(secs * 1000); await touch('touchEnd', []); };
   const boxAt = () => ev(() => { const B = Dialogue.box; return B ? [(B.x + B.w / 2) / DPR, (B.y + B.h / 2) / DPR] : null; });
-  const holdBox = async (secs) => { const p = await boxAt(); if (!p) return false; await holdAt(p[0], p[1], secs); return true; };
+  // held until done() is true in the page, up to 40 s of wall clock: a loaded Mac starves the page and its frames clamp dt, so a hold timed
+  // on the wall clock fell short in game time (2026-10-29: 4 s of finger was 0.2 s of hold beside a running check); without done, secs
+  const holdBox = async (secs, done) => { const p = await boxAt(); if (!p) return false; if (!done) { await holdAt(p[0], p[1], secs); return true; }
+    await touch('touchStart', [[p[0], p[1]]]); const t0 = Date.now(); while (Date.now() - t0 < Math.max(secs * 1000, 40000) && !(await ev(done))) await sleep(150); await touch('touchEnd', []); return true; };
   const btn = (a) => ev((k) => { const e = document.querySelector(`#touch .tb[data-a="${k}"]`); if (!e) return null; const r = e.getBoundingClientRect(); return r.width ? [r.left + r.width / 2, r.top + r.height / 2] : null; }, a);
   const shot = (n) => page.screenshot({ path: path.join(SHOTS, `pp_${n}.png`) });
   const row = { item: name, hero, touch: null, wrong: [], data: {} };
@@ -46,14 +49,15 @@ await run('barricade', 'vee', async ({ ev, until, holdBox, shot, row }) => {
   await start(ev, { v: 1, place: 'home', stage: 5, clock: 164700, explore: false, serial: 0 }); await until(() => Day2.scene && Day2.scene.f.ph === 'free', 20);
   await ev(() => { Player.x = 1.5; Player.z = 21.2; Player.y = 0; });
   const offered = await until(() => Dialogue.offerOn && Dialogue.offerOn.id === 'barricade', 8); row.data.offered = offered; row.data.dbg = await ev(() => ({ p: [+Player.x.toFixed(1), +Player.z.toFixed(1)], ph: Day2.scene.f.ph, barOffer: Day2.scene.f.barOffer, offers: Dialogue.offers.map((o) => o.id), on: Dialogue.offerOn && Dialogue.offerOn.id, state: Game.state })); await shot('barricade_offer');
-  if (offered) await holdBox(1.4); row.touch = await until(() => Day2.scene && Day2.scene.f.ph === 'wait', 4); await shot('barricade_after');
-  if (!offered) row.wrong.push('no BARRICADE offer at the door'); else if (!row.touch) row.wrong.push('the box held 1.4 s: the wait did not begin');
+  if (offered) await holdBox(1.4, () => Day2.scene && Day2.scene.f.ph === 'wait'); row.touch = await until(() => Day2.scene && Day2.scene.f.ph === 'wait', 4); await shot('barricade_after');
+  if (!offered) row.wrong.push('no BARRICADE offer at the door'); else if (!row.touch) row.wrong.push('the box held: the wait did not begin');
 });
 for (const hero of ['clyde', 'vee']) await run('plug', hero, async ({ ev, until, holdBox, shot, row }) => {
   await start(ev, { v: 1, place: 'home', stage: 5, clock: 160800, explore: false, serial: 0 }); await until(() => !!Day2.scene, 20);
-  await ev(() => Day2.clockPh(Day2.scene, 'plug')); const acted = await until(() => !!Dialogue.act, 6); row.data.label = await ev(() => Dialogue.act && Dialogue.act.label); await shot(`plug_${hero}`);
-  if (acted) await holdBox(4.2); row.touch = await until(() => !!Day2.scene.f.plugged, 3); row.data.prog = await ev(() => +Day2.scene.f.prog.toFixed(2)); await shot(`plug_${hero}_after`);
-  if (!acted) row.wrong.push('no hold box at the plug-in'); else if (!row.touch) row.wrong.push(`held 4.2 s: progress ${row.data.prog}, not plugged`);
+  // the story brings the stand-in home: its link first, so the plug's phase reaches it (it holds when its host holds: bot.js)
+  row.data.standIn = await until(() => Net.connected && Partner.here, 60); await ev(() => Day2.clockPh(Day2.scene, 'plug')); const acted = await until(() => !!Dialogue.act, 6); row.data.label = await ev(() => Dialogue.act && Dialogue.act.label); await shot(`plug_${hero}`);
+  if (acted) await holdBox(4.2, () => !!Day2.scene.f.plugged); row.touch = await until(() => !!Day2.scene.f.plugged, 3); row.data.prog = await ev(() => +Day2.scene.f.prog.toFixed(2)); row.data.net = await ev(() => ({ connected: Net.connected, local: !!Net.local, label: Dialogue.act && Dialogue.act.label, held: Dialogue.held(), touchHold: Dialogue.touchHold })); await shot(`plug_${hero}_after`);
+  if (!acted) row.wrong.push('no hold box at the plug-in'); else if (!row.touch) row.wrong.push(`held: progress ${row.data.prog}, not plugged`);
 });
 await run('roof-hand', 'vee', async ({ ev, until, holdBox, shot, row }) => {
   await start(ev, { v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); await until(() => typeof Rooftop !== 'undefined' && !!Rooftop.scene, 20); await new Promise((r) => setTimeout(r, 3000));
@@ -62,7 +66,7 @@ await run('roof-hand', 'vee', async ({ ev, until, holdBox, shot, row }) => {
   await ev(() => Rooftop.giveWay(Rooftop.scene)); await new Promise((r) => setTimeout(r, 900));
   await ev(() => { const H = Rooftop.scene.f.hang; Player.x = H.x + 0.4; Player.z = H.z + 1.3; Player.yaw = Math.PI; });
   const offered = await until(() => Dialogue.offerOn && Dialogue.offerOn.id === 'hand', 6); row.data.offered = offered; await shot('roof_hand_offer');
-  if (offered) await holdBox(2.0); row.touch = await until(() => !Rooftop.scene.f.hang, 4); await shot('roof_hand_after');
+  if (offered) await holdBox(2.0, () => !Rooftop.scene.f.hang); row.touch = await until(() => !Rooftop.scene.f.hang, 4); await shot('roof_hand_after');
   if (!offered) row.wrong.push('no GIVE ME YOUR HAND offer beside the hang'); else if (!row.touch) row.wrong.push('held 2 s: still hanging');
 });
 await run('roof-climb', 'clyde', async ({ ev, until, shot, row }) => {
@@ -77,8 +81,8 @@ await run('serve', 'clyde', async ({ ev, until, holdBox, shot, row }) => {
   await ev(() => { Player.x = 5.2; Player.z = 7; Player.y = 0; Player.yaw = Math.PI; Cam.yaw = 0; });
   await until(() => Day2.scene.f.cur && Day2.scene.f.cur.ph === 'wait', 40); await ev(() => { const w = Day2.scene.f.cur.w; Player.x = w.x; Player.z = w.z + 3; Player.yaw = Math.PI; Cam.yaw = 0; }); // (across the counter from the customer, where a player walks to)
   const offered = await until(() => Dialogue.offerOn && Dialogue.offerOn.id === 'serve', 10); row.data.label = await ev(() => Dialogue.offerOn && Dialogue.offerOn.label); await shot('serve_offer');
-  if (offered) await holdBox(1.2); row.touch = await until(() => !!Dialogue.cur, 4); await shot('serve_talk');
-  if (row.touch) { const i0 = await ev(() => Dialogue.cur.i); await holdBox(0.8); row.data.lineOn = await until((i) => !Dialogue.cur || Dialogue.cur.i > i, 3, i0); if (!row.data.lineOn) row.wrong.push('the talk did not go on with the box held'); }
+  if (offered) await holdBox(1.2, () => !!Dialogue.cur); row.touch = await until(() => !!Dialogue.cur, 4); await shot('serve_talk');
+  if (row.touch) { const i0 = await ev(() => (window.__i0 = Dialogue.cur.i)); await holdBox(0.8, () => !Dialogue.cur || Dialogue.cur.i !== window.__i0); row.data.lineOn = await until((i) => !Dialogue.cur || Dialogue.cur.i > i, 3, i0); if (!row.data.lineOn) row.wrong.push('the talk did not go on with the box held'); }
   if (!offered) row.wrong.push('no SERVE offer at the counter in 30 s'); else if (!row.touch) row.wrong.push('held 1.2 s: no talk');
 });
 // ── the place cards at phone size ──
@@ -96,20 +100,18 @@ await run('tophud', 'vee', async ({ ev, until, shot, row }) => {
   for (const place of ['port', 'chapel', 'club', 'line']) { await ev((p) => { Campaign.start({ v: 1, place: p, stage: 5, clock: 100000, explore: true, serial: 0 }); }, place); await new Promise((r) => setTimeout(r, 1200)); await shot(`top_${place}_${TAG}_card`); await until(() => !Game.banner, 25); await new Promise((r) => setTimeout(r, 900)); await shot(`top_${place}_${TAG}`); row.data[place] = await ev(() => ({ fight: HUD.iFighting ? HUD.iFighting() : null, streak: Combat.streak, tier: Combat.tier, near: Enemies.list.filter((e) => e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 20).length })); }
   row.touch = true; row.wrong.push('judged by eye: pp_top_*.png');
 });
-// ── Vee's hook, B (HOOK held, JUMP for gas) ──
+// ── Vee's grapple by touch (HOOK held: aim, release: fire; the ODM gear is gone, FB-1161, 2026-10-29) ──
 await run('hook', 'vee', async ({ ev, btn, touch, shot, row }) => {
-  await ev(() => { Variant.set('veeHook', 'B'); Variant.rebuild && Variant.rebuild('vee'); }); await new Promise((r) => setTimeout(r, 1500));
-  await ev(() => { PG.invulnerable = true; Cam.pitch = -0.15; window.__fired = Player.odm ? Player.odm.firedAt : -9; }); // (station 1's rooftops round: something for the wires)
-  const g = await btn('grapple'), j = await btn('jump'); row.data.buttons = { hook: !!g, jump: !!j };
+  await ev(() => { PG.invulnerable = true; Cam.pitch = -0.15; window.__seen = { aim: false, hook: false, grapple: false }; window.__w = setInterval(() => { const s = window.__seen; s.aim = s.aim || !!Player.aiming; s.hook = s.hook || !!Player.hook; s.grapple = s.grapple || !!Player.grapple; }, 16); });
+  await new Promise((r) => setTimeout(r, 1500));
+  const g = await btn('grapple'); row.data.buttons = { hook: !!g };
   if (!g) { row.touch = false; row.wrong.push('no HOOK button'); return; }
-  const y0 = await ev(() => Player.y), gas0 = await ev(() => (Player.odm ? Player.odm.gas : null));
-  await touch('touchStart', [[g[0], g[1], 1]]); await new Promise((r) => setTimeout(r, 500));
-  row.data.lines = await ev(() => (Player.odm ? Player.odm.lines.length : 0)); row.data.fired = await ev(() => !!Player.odm && Player.odm.firedAt !== __fired);
-  if (j) { await touch('touchMove', [[g[0], g[1], 1], [j[0], j[1], 2]]); await new Promise((r) => setTimeout(r, 900)); await shot('hook_gas'); await touch('touchEnd', [[g[0], g[1], 1]]); }
-  await new Promise((r) => setTimeout(r, 300)); await touch('touchEnd', []);
-  const after = await ev(() => ({ y: Player.y, gas: Player.odm ? +Player.odm.gas.toFixed(2) : null, odm: !!Player.odm, touchFlag: Player.odm ? Player.odm.touch : null }));
-  row.data = { ...row.data, y0: +y0.toFixed(2), ...after, gas0 }; row.touch = row.data.fired;
-  if (!row.data.fired) row.wrong.push('HOOK held: nothing fired'); else if (!row.data.lines) row.wrong.push('HOOK held: fired, but no wire held (nothing in reach to bite)'); if (j && after.gas !== null && gas0 !== null && after.gas >= gas0) row.wrong.push('JUMP held on the wire spent no gas');
+  const p0 = await ev(() => [Player.x, Player.y, Player.z]);
+  await touch('touchStart', [[g[0], g[1], 1]]); await new Promise((r) => setTimeout(r, 600)); await shot('hook_aim'); await touch('touchEnd', []);
+  await new Promise((r) => setTimeout(r, 900)); await shot('hook_flight');
+  const after = await ev((p) => { clearInterval(window.__w); return { ...window.__seen, moved: +Math.hypot(Player.x - p[0], Player.y - p[1], Player.z - p[2]).toFixed(2) }; }, p0);
+  row.data = { ...row.data, ...after }; row.touch = after.hook || after.grapple;
+  if (!after.aim) row.wrong.push('HOOK held: no aim'); if (!row.touch) row.wrong.push('HOOK released: nothing fired (nothing in reach?)');
 });
 // ── the ability wheel, opened from its button ──
 await run('wheel', 'vee', async ({ ev, btn, touch, shot, row }) => {
