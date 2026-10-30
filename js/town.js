@@ -410,7 +410,9 @@ const TownArt = {
     this.pool(-5,.08,-6,13,'#e36d8b');this.pool(8,.08,3,12,'#60bccb');
     for(const side of [-1,1])for(const z of [-13,1,13]){const table=this.cyl(side*20,.9,z,1.2,.18,'cream');this.cyl(side*20,.4,z,.16,.8,'copper');for(const dz of [-2,2])this.box(side*22,.5,z+dz,3,1,1,'rose');}
     // The breakout wall is genuinely cuttable; the exit stays reachable by either balcony too.
-    for(const x of [-6,-3,0,3,6])this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});this.sign('SERVICE / EXIT',0,6,-34,10,1,'#8ee2ea');
+    // (no pane where the service door stands: its way out open at every stage, the panes either side the climax's to break; HQ 2026-10-30;
+    // club.js wallOpen reads the four that are left)
+    for(const x of [-6,-3,3,6])this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});this.sign('SERVICE / EXIT',0,6,-34,10,1,'#8ee2ea');
     // its layers (HQ, 2026-10-30, the bar for every place: a landmark, a human-scale middle, an overhead layer): the rig over the dance floor, its
     // spots throwing pink and cyan down onto it and a mirror ball turning light at its middle; stools along the bar, standing tables round the
     // floor, the DJ's desk on the stage

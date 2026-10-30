@@ -385,7 +385,7 @@ const Club = {
       const t = new THREE.CanvasTexture(c), fm = new THREE.MeshBasicMaterial({ color: '#6cc4ee', map: t, transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false }), f = new THREE.Mesh(new THREE.PlaneGeometry(7, 36), fm);
       f.rotation.x = -Math.PI / 2; f.position.set(0, World.groundAt(0, -15.5, 3) + 0.04, -15.5); f.renderOrder = 2; R.scene.add(f); S.mesh.push(f); S.exit.f = fm; }
   },
-  wallOpen() { for (const x of [-6, -3, 0, 3, 6]) if (!World.solidAt(x, 1.5, -34)) return true; return false; },
+  wallOpen() { for (const x of [-6, -3, 3, 6]) if (!World.solidAt(x, 1.5, -34)) return true; return false; }, // (not x 0: the middle pane is the service door's way out, open at every stage since the door pass, town.js club())
   victim() { return Player.hero === 'vee' ? Player : Net.connected && Partner.here && Partner.hero === 'vee' ? Partner : Net.connected && Partner.here ? Partner : null; },
   met(S) {
     const A = S.sp; if (!A || A.ph !== 'find') return; A.ph = 'met'; A.rt = 0; A.healed = false; if (!Net.guest_) Unlocks.grant('heal'); // (the Q wheel grows through the story, HQ 2026-10-28: heal is given where it's taught)
