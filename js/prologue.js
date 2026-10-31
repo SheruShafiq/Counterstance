@@ -199,7 +199,7 @@ const Place = {
 // ── the flow ───────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
 const Prologue = {
   live: false, i: -1, M: null, hero: null, partnerHero: null, waitOther: false, otherDone: -1, sendT: 0, other: null, skipHeld: 0,
-  on() { return !!Settings.get('storyPrologue'); },
+  on() { return Settings.get('storyPrologue') !== false; }, // (on unless turned off: a fresh profile's New campaign plays it, 2026-10-31; Continue starts from a save, never here)
   // New Game: the windows first. In co-op the host starts it for both; a guest asks the host
   begin() {
     if (Net.guest_ && !Net.applying) { Net.send('ev', { t: 'pro', k: 'req' }); return; }
@@ -966,6 +966,6 @@ const MEMORIES = [
 { const s0 = Net.sendMode; Net.sendMode = function (fresh) { if (this.host_ && Prologue.live && Game.mode === 'prologue') return Prologue.joined(); return s0.call(this, fresh); }; }
 // New Game runs the prologue while its setting is on (menu.js presses Campaign.start(); a save, a checkpoint or exploring goes straight in)
 { const start0 = Campaign.start; Campaign.start = function (saved = null, exploreId = null, fromPrologue = false) { if (!saved && !exploreId && !fromPrologue && Prologue.on() && !Prologue.live) return Prologue.begin(); return start0.call(this, saved, exploreId); }; }
-// Settings → Story prologue (rule 15: off until it's whole): its row, put in beside "Skip the intro" (index.html stays as it is)
+// Settings → Story prologue (on by default since 2026-10-31, the user: New "just teleported me into the chappel square"; off skips it): its row, put in beside "Skip the intro" (index.html stays as it is)
 { const near = document.getElementById('s-skipintro'), row = near && near.closest('.set');
-  if (row && !document.getElementById('s-prologue')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-prologue">Story prologue</label><div class="ctl"><input type="checkbox" id="s-prologue"></div><p class="d">New Game opens on the two windows and plays the montage, birth to the wedding, before Chapel Square. Work in progress: Esc skips a memory.</p>'; row.after(r); const cb = r.querySelector('input'); cb.checked = !!Settings.get('storyPrologue'); cb.addEventListener('change', () => Settings.set('storyPrologue', cb.checked)); } }
+  if (row && !document.getElementById('s-prologue')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-prologue">Story prologue</label><div class="ctl"><input type="checkbox" id="s-prologue"></div><p class="d">New Game opens on the two windows and plays the montage, birth to the wedding, before Chapel Square. Off: New Game starts in Chapel Square. Esc skips a memory.</p>'; row.after(r); const cb = r.querySelector('input'); cb.checked = Prologue.on(); cb.addEventListener('change', () => Settings.set('storyPrologue', cb.checked)); } }

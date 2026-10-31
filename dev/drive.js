@@ -4,6 +4,9 @@
 //   hold(code, on) / tap(code) press keys as the keyboard would
 //   trace(sec, script)        run with script(frame) each frame; returns state changes
 await import('/dev/harness.js');
+// scripts start New campaign in Chapel Square unless they turn the prologue on themselves (prologue-coop, the playthroughs): the game's own default
+// is on since 2026-10-31 (the story lane: the user's New "just teleported me into the chappel square")
+if (Settings.get('storyPrologue') === undefined) Settings.set('storyPrologue', false);
 window.hold = (code, on) => {
   if (on) { if (!Input.keys.has(code)) { Input.keys.add(code); for (const a of Input.actionsFor(code)) Input.press(a); } }
   else Input.keys.delete(code);
