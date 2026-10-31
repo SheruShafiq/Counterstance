@@ -3011,3 +3011,28 @@ against rule 2 (a parry's freeze at most 55 ms) and rule 3 (the parry's blackout
 Vee and a ronin by `dev/scenarios/impact-zzz.js`). Ours reads as a silhouette on an even hair-line burst; ZZZ's as a drawing: contours and
 hatching inside the figures, the ground kept as lines, fewer and fatter spikes, a star on the contact, one hue. Our black card, with no
 line set, is plain black: it has nothing hot in it yet.
+
+## NVIDIA MotionBricks: generated motion, and what it would cost us (2026-10-31, FB-1180)
+
+The user's reference: monoradio's browser port on WebGPU, a VRM driven by the arrow keys (dev/refs/motion/2026-10-31_x_monoradio102/).
+- **What it is:** NVIDIA's real-time motion model, SIGGRAPH 2026 (arXiv 2604.24833). Motion as in-betweening: recent poses are the
+  context, "smart primitives" (velocity, heading, style) give the target keyframes, a pose module predicts tokens and a decoder makes
+  them continuous. One backbone for about 350,000 motion skills, from about 700 hours of motion capture (the dataset proprietary).
+  NVIDIA's figures: 15,000 FPS batched, 2 ms latency; it is the motion layer of GR00T Whole-Body Control.
+- **What is public:** the checkpoints in NVlabs/GR00T-WholeBodyControl (Git LFS), for the Unitree G1 robot's 34-joint skeleton:
+  about 272 MB (VQ-VAE), 1.5 GB (pose) and 391 MB (root); a GGML conversion holds about 183 million F32 parameters. The weights are
+  under the NVIDIA Open Model License (commercial use and derivatives with attribution, per the mirrors; read the repo's own text
+  before use); the C++ port motion-bricks.cpp is Apache 2.0. No retargeting from NVIDIA.
+- **What the port shows:** dash, crouch-walk, stops, turns and vaults over boxes, never a loop; 132 to 160 ms per generation in the
+  browser (its own status line).
+- **For Counterstance, at runtime: no.** Hundreds of MB to GB of weights against a 16 MB game, 150 ms per generation against a parry
+  read in a frame, a robot's skeleton, and capture's realism against rule 7's perceived speed over simulation.
+- **Offline, as a source of motion: worth a spike.** Generate starts, stops, turns, pivots, idle shifts and vaults with the C++ port,
+  retarget the G1's 34 joints to our rig, stylise (timing snapped, poses pushed, the way CS-238 made the heroes' cycles) and bake them
+  as our own clips: no runtime cost, our look kept. First on the townsfolk (new, nothing approved) and the enemies' approach.
+
+Sources: [the post](https://x.com/monoradio102/status/2116102225705730249), [the paper](https://www.alphaxiv.org/abs/2604.24833),
+[GIGAZINE](https://gigazine.net/gsc_news/en/20260615-nvidia-motionbricks/), [i-scoop](https://www.i-scoop.eu/nvidia-motionbricks/),
+[MotionBricks-G1-GGML](https://huggingface.co/LocalAI-io/MotionBricks-G1-GGML),
+[motion-bricks.cpp](https://huggingface.co/chibifire/motion-bricks.cpp/blob/main/README.md),
+[the checkpoints' mirror](https://huggingface.co/suvadityamuk/motionbricks-ckpts).
