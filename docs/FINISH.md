@@ -15,6 +15,7 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 | Where | Model | Files | Cards |
 |---|---|---|---|
+| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; the rows below are this account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04 |
 | This account: the impact session | Opus 5.5, medium | js/impact.js, hits.js, boss.js, unlocks.js, oath.js, cast.js; js/audio.js, sound; js/bot.js's partner; the Cut-in in fx.js and render.js's post | CS-239 (the Cut-in, FB-1175), CS-032, CS-033, CS-191 (the cast) |
 | This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/cycle.js (the cycle, and the 00:50 flight into the story with the story lane); js/hook.js | CS-186 closed to the user's pick (the pathfinder grapple, 2026-10-29); CS-030's 00:50 |
 | This account: arcade-six (2026-10-28) | Opus 5.5, medium | dev/partner-swap.mjs and the co-op scripts' holds; campaign.js's exits | CS-227 closed (2026-10-29, FB-1154); seamless exits (FB-1170) built; last: the co-op scripts that render for nothing, then closed |
@@ -73,6 +74,34 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 - **The club's song** (CS-035): the music in the club is the user's; none is in the repo. Is the Street Fighter recording (FB-1038) it?
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
+
+**HQ in Claude Work (2026-10-31, FB-1190), the one paste to start there; it starts its own lanes:** "You are HQ for Counterstance in
+the Claude Work account, taking over from the session "Game development headquarters" in the other account, which rests under the
+user's weekly cap (70% used of "stop before you hit 80%"; it resets 2026-11-04, 15:00). The user, 2026-10-31: "claudeworrk reset,
+continue there". Work in /Users/sheru/Documents/CODE/Counterstance. Read CLAUDE.md and AGENTS.md, run node dev/tools/digest.mjs and
+node dev/tools/systems.mjs, then docs/FINISH.md whole (the mandate, who works where, Review 4 and its Next) and the memories in
+/Users/sheru/.claude/projects/-Users-sheru-Documents-CODE-Counterstance/memory/ (MEMORY.md lists them; hq-session,
+finish-the-game-mandate, hq-reports-concise, hq-reviews-every-view, weekly-quota-cap and the landing ones first). You decide for the
+user (FINISH.md), gate every landing by eye, land through safe-commit, log decisions in docs/FEEDBACK.md, keep FINISH.md's lanes table
+true, and report to the user in a handful of lines. Never message the other account's sessions (its HQ and seven lanes): a message
+wakes them and spends that capped account. Their file sets are yours to hand out, one writer per set. Start these lanes in this account
+now (start_session, fresh, Opus 5.5 at medium effort; at most four at once, the Mac can't run more checks): (1) the story (CS-030): Day
+3's night run and 03:00, after the works at 01:40; (2) the hook's leftovers: dev/playthrough.js and dev/scenarios/playthrough.js, on
+disk unlanded since 2026-10-31 03:04 (read the diff; land or drop), then the first hour and Day 3 played by script as the user plays
+them; (3) the places (CS-029): the arena's cost (dev/scenarios/_cost.js on disk) and its instancing; (4) the MotionBricks spike, with
+the user's yes (FB-1188): NVIDIA's MotionBricks code and weights with PyPI, about 4.5 GB, in a venv outside the repo
+(~/.venvs/motionbricks), downloads in their own empty directory, Python run with -I, the weights loaded as data only; motion for the
+townsfolk and the stand-ins (FB-1180, FB-1183, docs/RESEARCH.md, dev/refs/motion) retargeted to the game's rig and judged on pose
+sheets beside the hand-made motion, nothing generated at runtime; a verdict and the recipe to you. Next: arcade's co-op late-join fix
+(~/.cs-guestexit), the music (CS-020) and the lore pass (CS-138) as the lanes table says; the prompts' order (the draw-cut after a
+plain attack) only if the user's play agrees. Tell each lane Review 4's rules: a landing script writes only its copy and asserts its
+lines aren't there yet; a check sets every global it reads. FINISH.md's two older Claude Work pastes predate the story's Day 3 work:
+check them against git log before using them. Your own crons: the review at 22:47, the tech watch at 09:07 (docs/TECHWATCH.md), and a
+quota watch on this account's usage (half-hourly while lanes work, every 3 hours while they rest; every lane lands and stops before 80%
+of the week). Send the user one line when the lanes are running. Codex is redoing Vee's poses and movement right now, with the user's
+word ("awesome work now work on improving Vee's animations", "redo all her poses make her movement look cool and fun"; FB-1189, CS-207,
+CS-238): keep every lane off js/moves.js, js/veemove.js and dev/scenarios/vee-settle.js, and when it lands look at its sheets beside
+Vee's approved sprint and run. Codex's refined bodies are approved by the same words: protect them."
 
 1. **Chapter 4, Inside the Heart (CS-030)**: "Read CLAUDE.md, AGENTS.md and docs/FINISH.md, then docs/PROJECT0.md (the canon,
    private: the game never shows or states the twist). You own Chapter 4 of the story, 'Inside the Heart': Storyboard.md from
