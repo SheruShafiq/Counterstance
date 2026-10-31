@@ -8,7 +8,9 @@ try {
   for (const h of [H, G]) await h.page.evaluate(async () => { await import('/dev/drive.js'); R.render = () => {}; Net.ICE = []; Settings.set('storyPrologue', true); });
   const offer = await H.page.evaluate(() => Net.host()); const answer = await G.page.evaluate((c) => Net.join(c), offer); await H.page.evaluate((c) => Net.accept(c), answer);
   await Promise.all([H.page.waitForFunction(() => Net.connected), G.page.waitForFunction(() => Net.connected)]);
-  const step = async (n = 3, dt = 0.1) => { for (let i = 0; i < n; i++) { await H.page.evaluate((d) => __run(d), dt); await G.page.evaluate((d) => __run(d), dt); } };
+  // both machines step together, not one after the other: each is its own process, and in turn they doubled the wall time (HQ, 2026-10-31:
+  // it timed out at 240 s under load in the parallel check)
+  const step = async (n = 3, dt = 0.1) => { for (let i = 0; i < n; i++) await Promise.all([H.page.evaluate((d) => __run(d), dt), G.page.evaluate((d) => __run(d), dt)]); };
   // what comes over the link, waited for while both clocks step, up to 15 s of wall time (a loaded Mac: HQ 2026-10-29, partner-swap's 54c815e1)
   const until = async (read, ok, ms = 15000, dt = 0.1) => { const t0 = Date.now(); let v; do { v = await read(); if (ok(v)) return v; await step(1, dt); } while (Date.now() - t0 < ms); return v; };
   for (const [h, hero] of [[H, 'clyde'], [G, 'vee']]) await h.page.evaluate((x) => { Settings.set('hero', x); Player.setHero(x, true); }, hero); // (the host Clyde, the guest Vee: as the prologue's windows leave them)

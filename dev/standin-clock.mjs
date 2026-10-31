@@ -13,8 +13,11 @@ const runs = async (ms) => { const a = JSON.parse(await W('JSON.stringify([Time.
 const calm = () => ev(() => { for (const e of Enemies.list) { e.alive = false; e.dispose && e.dispose(); } Enemies.list.length = 0; Time.reset(); Game.release = null; });
 try {
   await H.page.waitForFunction(() => Game.mode === 'playground' && Game.state === 'play', null, { timeout: 60000 });
+  // nothing is drawn, here or in the stand-in's frame: the clocks are read, never pixels (HQ, 2026-10-31: the parallel check)
+  await ev(() => { R.render = () => {}; });
   await ev(() => { Settings.set('partner', true); Player.setHero('vee', true); Campaign.start({ v: 1, place: 'club', stage: 2, clock: 87420, explore: false, serial: 1 }); });
   ok(await waitFor(() => ev(() => Net.connected && !!Net.local && Partner.here), 150), 'the stand-in came by its own rule and linked in the page');
+  await ev(() => { try { Bot.frame.contentWindow.R.render = () => {}; } catch (e) { /* not booted yet: drawn as before */ } });
   ok(await ev(() => !Time.coop) && !(await W('Time.coop')), 'a solo player with the stand-in is solo: Time.coop false on both sides');
   await ev(() => { PG.invulnerable = true; Player.hp = Player.maxHp; });
   ok(await ev(() => Game.state === 'play'), "the stand-in's arrival doesn't pause the player (its frame never takes the focus)");

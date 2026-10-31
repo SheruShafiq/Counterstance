@@ -19,9 +19,12 @@ const REST = 12, atRest = async (ms = 40000) => { const t0 = Date.now(); let n =
 const play = () => ev(() => { if (Game.state === 'paused') Game.resume(); }); // (a headless page loses its focus and pauses; co-op's pause keeps the world, not the hands)
 try {
   await H.page.waitForFunction(() => Game.mode === 'playground' && Game.state === 'play', null, { timeout: 60000 });
+  // nothing is drawn, here or in the stand-in's frame: the script reads state, never pixels (HQ, 2026-10-31: three of a software-rendered
+  // page at once in the parallel check starved each other; dev/synergy-coop.mjs draws nothing either)
+  await ev(() => { R.render = () => {}; });
   await ev(() => { Settings.set('partner', true); Player.setHero('vee', true); Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 1 }); });
   let t = 0; while (t < 150 && !(await ev(() => Net.connected && !!Net.local && Partner.here && !!Partner.hero))) { await sleep(1000); t++; }
-  stage = 'linked'; out.linkedIn = t; if (t >= 150) throw new Error('the partner never came'); // (a loaded machine boots its game in 40 to 80 s; the check allows 240)
+  stage = 'linked'; await ev(() => { try { Bot.frame.contentWindow.R.render = () => {}; } catch (e) { /* not booted yet: drawn as before */ } }); out.linkedIn = t; if (t >= 150) throw new Error('the partner never came'); // (a loaded machine boots its game in 40 to 80 s; the check allows 240)
   await play();
   await ev(() => { Player.x += 4; }); await sleep(1500); // (apart, so a swap is a move)
   // the stand-in held from here (its brain off, its keys up): each machine is asked where each hero is at rest, so the answer is the swap's,
