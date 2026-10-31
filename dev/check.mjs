@@ -272,8 +272,12 @@ else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for 
 }
 if (coopJobs.length) {
   const { execFile } = await import('child_process'), os = await import('os');
-  const N = Math.max(1, +process.env.CS_COOP_JOBS || Math.min(3, Math.floor(os.cpus().length / 3))), runs = new Array(coopJobs.length); let next = 0;
-  const run1 = (f) => new Promise((res) => { const t = Date.now(); execFile(process.execPath, [path.join(ROOT, 'dev', f)], { timeout: 120000 * SLACK, maxBuffer: 64 << 20 }, (e, out, err) => res({ f, e, out: String(out || ''), err: String(err || ''), ms: Date.now() - t })); });
+  // (as many at once as the Mac has room for when the pool starts: three on a quiet Mac, two past a load of one per core, one past two;
+  // each script's guard half again as long while it shares the Mac. HQ, 2026-10-31: at a load of 24 from the lanes' own runs, three at a
+  // time took day2, partner-solo, partner-swap and standin-clock past their 240 s and refused landings that had nothing to do with them)
+  const cpus = os.cpus().length, load = os.loadavg()[0], N = Math.max(1, +process.env.CS_COOP_JOBS || (load > cpus * 2 ? 1 : load > cpus ? 2 : Math.min(3, Math.floor(cpus / 3)))), runs = new Array(coopJobs.length); let next = 0;
+  if (N > 1) console.log(`co-op scripts ${N} at a time (load ${load.toFixed(1)} on ${cpus} cores)`);
+  const run1 = (f) => new Promise((res) => { const t = Date.now(); execFile(process.execPath, [path.join(ROOT, 'dev', f)], { timeout: 120000 * SLACK * (N > 1 ? 1.5 : 1), maxBuffer: 64 << 20 }, (e, out, err) => res({ f, e, out: String(out || ''), err: String(err || ''), ms: Date.now() - t })); });
   // (the longest first, so the three finish together: HQ's trial, 2026-10-30, at load 20: partner-solo 177 s, day2 160, prologue 142,
   // partner-swap 100, the rest under 75; a script not named here runs in the list's order after them)
   const LONG = ['partner-solo.mjs', 'day2-coop.mjs', 'prologue-coop.mjs', 'partner-swap.mjs', 'synergy-solo.mjs', 'standin-clock.mjs'], rank = (f) => { const i = LONG.indexOf(f); return i < 0 ? LONG.length : i; };
