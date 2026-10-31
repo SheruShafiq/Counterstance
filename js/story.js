@@ -199,13 +199,12 @@ const Story = {
 { const c0 = Cutscene.tick; Cutscene.tick = function (dt) { if (Story.scene && Story.scene.f.held) { Cam.update(dt, null); World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Time.real += dt; return; } return c0.call(this, dt); }; }
 
 // the clock cards (the playthrough's #10, 2026-10-29: the club's door jumped 23:58 to 00:16 with nothing said): every place card carries the time;
-// a jump of five minutes or more inside a place, with no card, gets a small stamp of its own, DAY and time, on a scrim, for two seconds
+// a jump of five minutes or more inside a place, with no card up, gets the place's own card again, its chapter and the time on its over-line
+// (HQ, 2026-10-31: the garage at 11:10 had a small time-only stamp where every other place has the big card: one card, the same for every place)
 Story.clockStamp = function () {
-  if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title' || typeof hctx === 'undefined' || !hctx) { this.clockSeen = null; return; }
-  const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c; else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4)) this.stamp = { text: `DAY ${Math.floor(c / 86400) + 1} · ${Campaign.clockText()}`, t0: Time.real }; } else if (c - this.clockSeen > 120) this.clockSeen = c - 120;
-  const st = this.stamp; if (!st) return; const t = Time.real - st.t0; if (t > 2.4 || (Game.banner && Game.banner.t < 2.4 && Game.state === 'play')) { this.stamp = null; return; } // (a place card come after carries the time itself)
-  const ctx = hctx, W = hudCanvas.width, H = hudCanvas.height, s = U * Settings.get('hudScale'), a = Math.min(1, t * 4, (2.4 - t) * 2.5), y = H * 0.2; ctx.save(); ctx.globalAlpha = a; ctx.font = `700 ${20 * s}px Rajdhani, sans-serif`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${4 * s}px`; const w = ctx.measureText(st.text).width;
-  const g = ctx.createLinearGradient(W / 2 - w / 2 - 90 * s, 0, W / 2 + w / 2 + 90 * s, 0); g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(0.25, 'rgba(0,0,0,0.86)'); g.addColorStop(0.75, 'rgba(0,0,0,0.86)'); g.addColorStop(1, 'rgba(0,0,0,0)'); ctx.fillStyle = g; ctx.fillRect(W / 2 - w / 2 - 90 * s, y - 22 * s, w + 180 * s, 44 * s);
-  ctx.fillStyle = '#ffd2c4'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(st.text, W / 2, y); ctx.restore();
+  if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title') { this.clockSeen = null; return; }
+  const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c;
+  else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4) && Game.state === 'play') Game.banner = { text: Campaign.def.name.toUpperCase(), over: `${Campaign.chapterText()} · ${Campaign.clockText()}`, t: 0 }; }
+  else if (c - this.clockSeen > 120) this.clockSeen = c - 120;
 };
 { const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { Story.clockStamp(); if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Game.mode === 'campaign') Campaign.nearExit(Partner); const T = Story.tipLater; if (T && !(typeof Prologue !== 'undefined' && Prologue.live) && Game.state === 'play') { Story.tipLater = null; Prompt.show(T[0], T[1]); } } catch (e) { console.warn('clock stamp', e); } return r; }; } // (a tip held through the watched montage (net.js's co-op tip, the playthrough's #12) shown once play is back)
