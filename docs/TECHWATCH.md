@@ -14,7 +14,7 @@ directly: three.js's releases on GitHub and the Claude Code changelog.
 | Find | Call | Why, for this game |
 |---|---|---|
 | three.js r187 (FB-1179); no r188 notes found | watch | The upgrade from r170 has its own pass before the mobile pass, as decided. r185's WebGPU work (WebXR, faster uniform updates) isn't needed by a WebGL desktop game yet |
-| NVIDIA MotionBricks: real-time generated motion, code in preview | spike, queued | Offline motion data for the townsfolk and the stand-ins (FB-1180). Waits for the weekly reset (2026-11-04) and the user's OK on the 4.5 GB download |
+| NVIDIA MotionBricks: real-time generated motion, code in preview | spike, queued | Offline motion data for the townsfolk and the stand-ins (FB-1180). Runs after the weekly reset (2026-11-04), with the user's yes to the 4.5 GB download (FB-1188) |
 | Tencent HY-Motion 1.0: open text-to-motion, 1.0B and 0.46B models, code and weights | watch | A second offline source beside MotionBricks, prompted in words, for one-off actions (a vault, a stumble). Try it inside the same spike only if MotionBricks' skills miss a move |
 | ARDY: interactive human motion generation (SIGGRAPH 2026) | watch | No code yet |
 | HeartMuLa: open music models, a 7B still "upcoming" | ignore | The score is written in code and rendered from instruments (rule 9, `docs/guide/music.md`); a generated track would bypass that |
