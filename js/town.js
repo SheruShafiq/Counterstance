@@ -412,7 +412,10 @@ const TownArt = {
     // The breakout wall is genuinely cuttable; the exit stays reachable by either balcony too.
     // (no pane where the service door stands: its way out open at every stage, the panes either side the climax's to break; HQ 2026-10-30;
     // club.js wallOpen reads the four that are left)
-    for(const x of [-6,-3,3,6])this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});this.sign('SERVICE / EXIT',0,6,-34,10,1,'#8ee2ea');
+    for(const x of [-6,-3,3,6]){const p=this.box(x,2.5,-34,2.95,5,.28,'glass',true,{hp:2});for(const y of [.06,4.96])this.attached(p,x,y,-33.84,2.9,.035,.035,'blue');for(const s of [-1,1])this.attached(p,x+s*1.44,2.5,-33.84,.035,4.9,.035,'blue');}
+    // (the glass wall seen in the dark after 00:17, HQ 2026-10-31: the playthrough's breakout frames were black, the wall you break unseen; its panes' frames
+    // a cold line each, gone with the pane, and the town's lamps beyond the glass, their own light so the club's dark keeps them)
+    for(const x of [-6.5,-.5,5.5]){const l=this.box(x,4.2,-39,.6,.08,.3,'white',false);this.box(x,2.1,-39,.1,4.2,.1,'dark',false,{supports:[l]});}this.box(0,.03,-38.2,18,.03,.05,'blue',false);this.sign('SERVICE / EXIT',0,6,-34,10,1,'#8ee2ea');
     // its layers (HQ, 2026-10-30, the bar for every place: a landmark, a human-scale middle, an overhead layer): the rig over the dance floor, its
     // spots throwing pink and cyan down onto it and a mirror ball turning light at its middle; stools along the bar, standing tables round the
     // floor, the DJ's desk on the stage
@@ -429,7 +432,7 @@ const TownArt = {
     const cc=this.box(-17,1.1,36,6,2.2,1.2,'dark',true,{hp:6});this.attached(cc,-17,2.25,35.38,5.6,.06,.04,'amber');this.sign('COATS',-17,3.4,35.3,4,.8,'#ffd9a0',Math.PI,false,cc);this.glowAt(-17,2.6,34.4,5,'#ffcf90',cc);
     for(const x of [-10,-7,-4,4,7,10]){const p=this.cyl(x,.5,31,.08,1,'dark',true,{hp:3});this.cyl(x,1.02,31,.12,.05,'dark',false,{supports:[p]});if(x!==-4&&x!==10)this.beam([x,.95,31],[x+3,.95,31],.04,'rose',p);} // (open in the middle: the way in)
     for(const s of [-1,1])for(const z of [16,24,32]){const b=this.box(s*22.8,.5,z,1.6,1,5,'dark',true,{hp:4});this.box(s*23.5,1.25,z,.3,1.5,5,'dark',false,{supports:[b]});const t=this.cyl(s*21,.6,z,.6,1.2,'dark',true,{hp:3});const l=this.cyl(s*21,1.35,z,.12,.3,'amber',false,{supports:[t]});this.glowAt(s*21,1.9,z,3.5,'#ffc890',l);}
-    const desk=this.box(0,1.15,-19.2,3.6,1.1,1,'metal',true,{hp:4});this.attached(desk,0,1.4,-18.68,3.2,.5,.04,'blue');this.attached(desk,0,1.72,-19.2,3.6,.05,1,'rose');this.glowAt(0,2.4,-18,4,'#7adae6',desk);
+    const desk=this.box(0,1.15,-19.2,3.6,1.1,1,'dark',true,{hp:4});this.attached(desk,0,1.68,-18.69,3.4,.03,.03,'blue');this.attached(desk,0,1.68,-19.7,3.4,.03,.03,'rose');this.glowAt(0,2.4,-18,3,'#7adae6',desk);
   },
   home(G,L) {
     for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');
@@ -583,9 +586,9 @@ const TownArt = {
     if(st==='gate'){const bars=(x0,x1,zz,ry)=>{for(let i=0;i<=8;i++){const t=i/8,bx=x0+(x1-x0)*t,bz=zz+(ry?(x1-x0)*t*Math.tan(ry):0);this.box(bx,H/2-.1,bz,.07,H-.2,.07,'metal',false);}};
       bars(x-W/2+.1,x-.1,z,0);for(let i=0;i<=8;i++){const t=i/8,l=W/2-.2,a=-1.0;this.box(x+W/2-.1-Math.cos(a)*l*t,H/2-.1,z-Math.sin(a)*l*t,.07,H-.2,.07,'metal',false);} // (one leaf shut, one swung out: the way on through it)
       for(const y of [.5,H-.4])this.box(x-W/4,y,z,W/2-.2,.07,.07,'metal',false);const far=this.box(x+1.5,2.6,z-9,.14,5.2,.14,'metal',false);this.box(x+2.1,5.2,z-9,1.3,.12,.45,'amber',false,{supports:[far]});this.glowAt(x+1.8,3,z-8.5,8,'#ffc47a',far);this.pool(x+1.8,.045,z-8.5,5,'#d89a5c',far);} // (and a lamp of the street beyond, seen through the bars)
-    this.sign('→ '+name,x,H+.45,z+.42,Math.max(6,W+1),.8,'#ffe6c4',0,false,lintel);
+    if(L.gate)this.sign('→ '+name,x+W/2+2.6,2.7,z+.42,4,.7,'#ffe6c4',0,false,posts[1]);else this.sign('→ '+name,x,H+.45,z+.42,Math.max(6,W+1),.8,'#ffe6c4',0,false,lintel);
     this.pool(x,.045,z+3,6,c,lintel,9);this.glowAt(x,2.4,z+1.2,7,c,lintel);TownHaze.cone(x,H-.1,z+.6,H-.1,2.6,c,lintel);
-    const beacon=this.box(x,H+3.4,z,.18,5,.18,'white',false,{supports:[lintel]});this.box(x,H+6,z,1.1,.18,1.1,'white',false,{supports:[beacon]}); // (seen from the start, over everything between)
+    if(!L.gate){const beacon=this.box(x,H+3.4,z,.12,5,.12,'metal',false,{supports:[lintel]});this.box(x,H+6,z,.8,.16,.8,'white',false,{supports:[beacon]});} // (seen from the start, over everything between)
     // each doorway part of its place's own architecture, the rule kept (HQ, 2026-10-30: "the club's service door, the chapel's gate, the street's arch")
     if(st==='gate'){for(const s of [-1,1]){const l=this.box(x+s*(W/2+.3),H+1.3,z,.5,.5,.5,'amber',false,{supports:[posts[s<0?0:1]]});this.glowAt(x+s*(W/2+.3),H+1.2,z+.6,5,'#ffc47a',l);} // (the chapel's gate: lanterns on its posts, a wrought arch over it)
       for(let i=0;i<12;i++){const a=i/12*Math.PI,b=(i+1)/12*Math.PI,R=W/2+.3;this.beam([x+Math.cos(a)*R,H+.9+Math.sin(a)*1.7,z],[x+Math.cos(b)*R,H+.9+Math.sin(b)*1.7,z],.1,'metal',lintel);}}
