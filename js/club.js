@@ -339,6 +339,7 @@ const Club = {
     if (!Net.connected && !(S.sp && S.sp.mate)) { S.sp = S.sp || { t: 0, ph: 'up', mate: null }; const st = Campaign.stage === 4; S.sp.mate = new Kid(this.otherHero(), 'adult', { x: st ? Player.x + 1.2 : 8.6, y: 0, z: st ? Player.z + 1.5 : -25.6, yaw: 0, world: true }); } // (a restore at the police or the wall: the other back where the reunion left them, the playthrough's #4)
     const m = S.sp && S.sp.mate; if (m) this.mateB6(m, B, dt);
     if (Campaign.stage === 4 && !B.out) this.breakout(S, B);
+    if (B.out && !this.wallOpen()) this.glassCue(S, B, dt);
     if (S.exit) { const X = S.exit, open = this.wallOpen(); X.k = Math.min(1, X.k + (open ? dt * 2.5 : 0)); const br = 0.5 + 0.5 * Math.sin(Time.real * 2.2); X.m.opacity = 0.3 + 0.12 * br + 0.2 * X.k; if (X.f) X.f.opacity = (0.32 + 0.16 * br) * (1 + 0.5 * X.k); X.m.color.set(open ? '#7fc6e6' : '#2d5f78'); X.q.visible = true; if (open && !X.burst) { X.burst = true; for (let i = 0; i < 26; i++) FX.dust(crand(-4, 4), crand(0.5, 3.5), -34, 1, { speed: 3, up: 1, color: '#9fd4ee' }); } } // (the light pouring through the gap, the glass's dust in it)
     if (B.out && !B.through && this.wallOpen()) { B.through = true; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Now! Run!' }], {}, true); } // (written)
   },
@@ -373,6 +374,17 @@ const Club = {
     B.out = true; this.exitLight(S); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT');
     this.box(['SERVICE EXIT · BEHIND THE GLASS', `CHARGE · HOLD ${this.key('attack')} · LET GO · THROUGH IT`]);
     Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Together. Through the wall.' }], {}, true); // (written)
+  },
+  // the glass to break, shown (HQ, 2026-10-30: dead air if the player doesn't know to strike it): the pane nearest you cracks, a white line
+  // across it every 1.6 s and the cold light flaring through the crack; the other's "Here. The glass." at 2.5 s; at 8 s, the other's blow
+  // (the stand-in's, or the host's call in co-op) breaks it, so the climax never waits on the player knowing
+  glassCue(S, B, dt) {
+    B.gt = (B.gt || 0) + dt; const P = Player, px = Math.abs(P.x + 3) < Math.abs(P.x - 3) ? -3 : 3;
+    if (!B.pane) B.pane = px; const x = B.pane;
+    if ((B.ct = (B.ct || 0) - dt) <= 0) { B.ct = 1.6; for (let i = 0; i < 3; i++) { const a = crand(-1.2, 1.2), b = crand(0.6, 4.2); FX.slashLine(x + a, b, -33.82, x + a + crand(-0.9, 0.9), b + crand(-0.9, 0.9), -33.82, { color: '#d8f2ff', width: 0.02, life: 0.5 }); } if (S.exit) S.exit.k = Math.max(S.exit.k, 0.35); Sound.say('club_crack', { pan: panOf(x, -33.8) }); }
+    if (S.exit) FX.keyLight(x, 2.4, -33.2, 0.5 + 0.3 * Math.max(0, Math.sin(B.gt * 4)), '#7fc6e6');
+    if (B.gt > 2.5 && !B.here) { B.here = true; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Here. The glass.' }], {}, true); } // (written)
+    if (B.gt > 8 && !B.broke && !Net.guest_) { B.broke = true; const n = TownStructure.nodes.find((q) => q && q.alive && Math.abs(q.x - x) < 0.3 && Math.abs(q.z + 34) < 0.4 && q.y > 1 && q.y < 4); if (n) { TownStructure.apply([n.id], 99, x, 2.5, -34); Cam.addTrauma && Cam.addTrauma(0.3); } }
   },
   // the service exit's light (HQ's gate, 2026-10-28: the breakout is the chapter's climax, and in the dark club the glass wall was black): the
   // town's cold night beyond it, a faint wash through the glass that the heroes stand against, pouring in once a panel breaks (beat6 below)
