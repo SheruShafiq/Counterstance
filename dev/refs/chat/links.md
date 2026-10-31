@@ -32,3 +32,4 @@ Kept by dev/tools/preserve.mjs from each machine's transcripts; `--links` downlo
 - https://www.youtube.com/watch?v=X2Cv8DbygpA · 2026-10-17 00:19 · b3393e5b · Figured the whole moonlight business out, back to our Counterstance project. Don't continue anything yet, but whenever we do continue, I hav
 - https://www.youtube.com/watch?v=axyvgpBNkpg · 2026-10-17 00:19 · b3393e5b · Figured the whole moonlight business out, back to our Counterstance project. Don't continue anything yet, but whenever we do continue, I hav
 - https://www.youtube.com/watch?v=d_qGO4GrbQM · 2026-10-17 00:19 · b3393e5b · Figured the whole moonlight business out, back to our Counterstance project. Don't continue anything yet, but whenever we do continue, I hav
+- https://x.com/threejs/status/2116184779288977600?a=4bkqpcuIytEfzGPWIGs · 2026-10-31 02:35 · 85328b90 · Probably relevant to keep up with all three js features? https://x.com/threejs/status/2116184779288977600?a=4bkqpcuIytEfzGPWIGs&s=46
