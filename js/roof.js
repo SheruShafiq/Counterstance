@@ -33,6 +33,7 @@ const Rooftop = {
     if (!Net.connected && P.hero === 'vee' && typeof Partner.local !== 'undefined' && !Partner.local.active) { f.local = true; Partner.local.on(); } // (solo as Vee the story brings the stand-in Clyde for the roof, the oath's beat needing him: HQ, rule 6; handed back after)
     else if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde', a = Roof.at[o]; S.mate = new Kid(o, 'adult', { x: a[0], y: a[1], z: a[2], yaw: Math.PI, world: true }); S.kids.push(S.mate); } // (solo: the other one, beside you)
     if (Game.banner) Game.banner.text = 'THE ROOF';
+    { const H = Roof.home; for (const n of TownStructure.nodes) if (n && n.alive && n !== Roof.panel && n.x > H.x0 - 0.5 && n.x < H.x1 + 0.5 && n.z > H.z0 - 0.5 && n.z < H.z1 + 0.5 && n.y < H.y && n.h <= 0.35) n.hold = true; } // (the floor they fight on holds, its slabs only: the parapets still break to a blow, as ever; only the weak panel goes, by the story's call)
     if (!Net.guest_) {
       for (const id of ['flameDance', 'thunderclap']) if (typeof Unlocks !== 'undefined') Unlocks.grant(id); // (the module teaches Counter tiers above 1: HQ, the storyboard wins for Clyde here)
       const n = Roof.at.noor, N = f.noor = Enemies.spawn('ronin', n[0], n[2], { bossId: 'noor', boss: true }); N.y = n[1]; N.cooldown = 3; for (const d of N.pair || []) d.y = N.y + 1.9;
@@ -70,9 +71,20 @@ const Rooftop = {
     const f = S.f; for (const p of f.put) if (!p.done && S.T >= p.at) { p.done = true; if (p.e.alive) p.e.putDown([0, 0]); }
     { const N = f.noor, D = Roof.depot; if (N && N.alive && D) { N.x = clamp(N.x, D.x0 + 0.4, D.x1 - 0.4); N.z = clamp(N.z, D.z0 + 0.4, D.z1 - 1.5); if (N.y < D.y) { N.y = D.y; N.vy = Math.max(0, N.vy || 0); } } } // (Noor keeps her depot: she directs from there, and a ronin's jump would carry her over the gap into the street: CS-029's run)
     if (f.ph !== 'fight') return;
+    this.gates(S, dt);
     const alive = Enemies.list.filter((e) => e.alive && e.type !== 'drone' && e !== f.noor).length;
     while (f.q.length && alive + f.wave < f.cap && (f.waveT = (f.waveT || 0) - dt) <= 0) { this.take(S, f.q.shift()); f.wave++; f.waveT = 0.6; }
     f.wave = 0; Campaign.moreWaves = !!(f.q.length || (f.noor && f.noor.alive));
+  },
+  // each beat a phase (HQ, 2026-10-30): Noor's health floored at the next beat's threshold until it has fired and played, so a burst takes her to
+  // the floor and the beat follows, never past it: 46% (just over her 45% call) till the floor has given way and he's up; 30% till the oath is
+  // over; then hers to lose. Fallbacks so a floor never holds forever: the clip's drone sent again every 6 s while it hasn't landed (a parried
+  // dive), and with no player's Clyde to watch it (none, or the scene's own figure: oathWatch runs on Clyde's machine) the oath ends 6 s after the clip
+  floor(f) { return !f.gave || f.hang ? 0.46 : !f.oathDone ? 0.3 : 0; },
+  gates(S, dt) {
+    const f = S.f, N = f.noor; if (!N || !N.alive) return; const fl = this.floor(f); if (N.hp < fl * N.maxHp) N.hp = fl * N.maxHp;
+    if (f.gave && !f.hang && !f.clipped && N.boss && N.boss.ph >= 2 && (f.reDive = (f.reDive ?? 6) - dt) <= 0) { f.reDive = 6; const V = this.vee(), d = Enemies.list.find((e) => e.alive && e.type === 'drone' && e.state !== 'attack') || Drones.spawn(N.x, N.z, { owner: N, y: N.y + 1.9 }); if (V && d) { d.cooldown = 0; Drones.dive(d, V); } }
+    if (f.clipped && !f.oathDone && ![Player, Partner].includes(this.clyde())) { f.lone = (f.lone || 0) + dt; if (f.lone > 6) this.oathEnd(S, true); }
   },
   // the stand-in (solo): stays by you, out of the blows; down, it lies (the oath's body)
   mateTick(S, dt) {
@@ -89,7 +101,7 @@ const Rooftop = {
   },
   hangTick(S, dt) {
     const f = S.f, H = f.hang, C = H.who; H.T += dt; FX.keyLight(H.x, H.y - 1.4, H.z - 0.7, 1.0, '#ffb070'); // (the room's warm light up through the hole on his hands and face: lit and readable at play distance, HQ's gate)
-    if (C === Player) { const P = Player; shot(new THREE.Vector3(H.x + 0.7, H.edge + 1.7, H.z + 1.5), new THREE.Vector3(H.x, H.edge - 0.5, H.z - 0.2), H.T < 0.2 ? 1.2 : 2.5, -8); P.x = H.x; P.z = H.z; P.y = H.y; P.vx = P.vz = P.vy = 0; P.onGround = true; if (H.T > 8 && !H.climbOffer) { H.climbOffer = true; Prompt.show(`${Input.label('jump')} · CLIMB`, { dur: 4 }); } if (H.T > 8 && Input.pressed && Input.pressed.has && Input.pressed.has('Space')) this.haul(S); } // (rule 6: no catch in 8 s, he climbs out himself)
+    if (C === Player) { const P = Player; shot(new THREE.Vector3(H.x + 0.7, H.edge + 1.7, H.z + 1.5), new THREE.Vector3(H.x, H.edge - 0.5, H.z - 0.2), H.T < 0.2 ? 1.2 : 2.5, -8); P.x = H.x; P.z = H.z; P.y = H.y; P.vx = P.vz = P.vy = 0; P.onGround = true; if (H.T > 8 && !H.climbOffer) { H.climbOffer = true; Prompt.show(`${Input.label('jump')} · CLIMB`, { dur: 4 }); } if (H.T > 8 && Input.take('jump', 0.2)) this.haul(S); } // (rule 6: no catch in 8 s, he climbs out himself)
     else if (C === S.mate) { C.x = H.x; C.z = H.z; C.y = H.y; }
     const V = this.vee();
     if (V === Player && !f.handOffer) { f.handOffer = true; Dialogue.offer({ id: 'hand', local: true, label: 'GIVE ME YOUR HAND', near: () => !!f.hang && Math.hypot(Player.x - f.hang.x, Player.z - (f.hang.z + 0.9)) < 2.2, enter: () => { this.haul(S); this.send({ a: 'haul' }); } }); } // (written)
@@ -210,3 +222,5 @@ for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pos
 { const a0 = Campaign.action; Campaign.action = function () { if (Rooftop.beat()) return Rooftop.open() && this.nearExit() ? (Rooftop.ride() ? 'The cycle' : 'Go to The Outer Works') : ''; return a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { if (!Rooftop.beat()) return u0.call(this); if (Rooftop.open() && !Net.guest_) Rooftop.onward(); }; }
 { const t0 = Campaign.travel; Campaign.travel = function () { if (!Rooftop.beat()) return t0.apply(this, arguments); if (Rooftop.open()) Rooftop.onward(); }; }
+// a killing blow before her beats have played leaves her at the floor (whatever the blow: a Counter's, a blink's, a thrown body's)
+{ const d0 = Enemy.prototype.die; Enemy.prototype.die = function (h) { const S = Rooftop.scene; if (S && !Net.guest_ && this === S.f.noor && S.f.ph === 'fight') { const fl = Rooftop.floor(S.f); if (fl > 0) { this.hp = Math.max(1, fl * this.maxHp); return; } } return d0.apply(this, arguments); }; }

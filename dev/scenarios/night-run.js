@@ -25,11 +25,11 @@ until(() => Campaign.place === 'roof', 6); __run(0.6); log(`roof: ${Campaign.pla
 info.roof = { place: Campaign.place, card: Game.banner && [Game.banner.over, Game.banner.text], debt: Combat.debt };
 // the fight
 const S = () => Rooftop.scene, F = () => S() && S().f, enemies = () => Enemies.list.filter((e) => e.alive);
-let hangSeen = false, clipSeen = false, shots = { hang: false, clip: false };
+const skip = new Set(); let lastT = null, lastHp = 0, lastAt = 0; let hangSeen = false, clipSeen = false, shots = { hang: false, clip: false };
 for (let i = 0; i < 60 * 320 && F() && F().ph !== 'done'; i++) {
   if (P.hp < P.maxHp * 0.6) P.hp = P.maxHp * 0.6;
   const f = F();
-  if (f.hang && f.hang.who === P) { if (!hangSeen) { hangSeen = true; log('the floor gives way: hanging'); } if (!shots.hang && f.hang.T > 0.6) { shots.hang = true; await shot('hang'); } __run(1 / 60); continue; }
+  if (f.hang && f.hang.who === P) { if (!hangSeen) { hangSeen = true; log('the floor gives way: hanging'); } if (!shots.hang && f.hang.T > 0.6) { shots.hang = true; await shot('hang'); } if (f.hang.T > 8.5 && i % 30 === 0) tap('Space'); else __run(1 / 60); continue; } // (no catch: the climb out, a player's press once it's offered)
   if (f.clipped && !f.clipT0) f.clipT0 = S().T;
   if (f.clipped && !clipSeen) { clipSeen = true; log('the clip: Vee out cold'); info.oath0 = Oath.count; }
   if (f.oathDone && info.oathEnd == null) { info.oathEnd = Oath.count - (info.oath0 || 0); log(`the oath ends: ${info.oathEnd} parries`); }
@@ -39,11 +39,12 @@ for (let i = 0; i < 60 * 320 && F() && F().ph !== 'done'; i++) {
   const behind = threat && (Math.sin(P.yaw) * (threat.x - P.x) + Math.cos(P.yaw) * (threat.z - P.z)) < 0; if (f.clipped && !f.clipT0) f.clipT0 = S().T;
   if (threat && !P.parryWin && !(behind && f.clipT0 && S().T - f.clipT0 < 4)) tap('Mouse2'); // (the three at his back after the clip: a player doesn't see them; the oath's to answer)
   // the target: a downed drone or a taken on his roof, nearest; else Noor across the gap
-  const mine = enemies().filter((e) => e !== f.noor && Math.abs((e.y || 0) - P.y) < 3 && Math.hypot(e.x - P.x, e.z - P.z) < 18).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
+  const H0 = Roof.home, mine = enemies().filter((e) => e !== f.noor && Math.abs((e.y || 0) - P.y) < 3 && Math.hypot(e.x - P.x, e.z - P.z) < 18 && e.x > H0.x0 - 0.5 && e.x < H0.x1 + 0.5 && e.z > H0.z0 - 0.5 && e.z < H0.z1 + 0.5).sort((a, b) => Math.hypot(a.x - P.x, a.z - P.z) - Math.hypot(b.x - P.x, b.z - P.z));
   const fresh = f.clipT0 && S().T - f.clipT0 < 2, ahead = (e) => Math.sin(P.yaw) * (e.x - P.x) + Math.cos(P.yaw) * (e.z - P.z) > 0; // (2 s after the clip he hasn't seen what's at his back)
   if (f.clipT0 && S().T - f.clipT0 < 4 && i % 30 === 0) { const B = Oath.body(), L = B && Oath.bodies.get(B), m = S().mate; log(`oath? P ${P.x.toFixed(1)},${P.y.toFixed(1)},${P.z.toFixed(1)} ${P.state} · mate ${m && [m.x.toFixed(1), m.y.toFixed(1), m.z.toFixed(1), m.out].join(',')} · body ${!!B} u ${L && L.u.toFixed(2)} · three ${(f.three || []).map((e) => e.state + ':' + Math.hypot(e.x - P.x, e.z - P.z).toFixed(1) + ':' + e.y.toFixed(1)).join(' ')} · count ${Oath.count}`); }
   if (fresh) { hold('KeyW', false); __run(1 / 60); continue; } // (the moment of the clip: he's caught standing over her)
-  const T = mine[0] || (f.noor && f.noor.alive ? f.noor : null); if (!T) { __run(1 / 60); continue; }
+  // a target that hasn't lost health in 15 s (out of his shot behind something) is left for another, as a player would
+  const T = mine.find((e) => !skip.has(e)) || (f.noor && f.noor.alive ? f.noor : null); if (T && T === lastT) { if (T.hp < lastHp - 0.5) { lastHp = T.hp; lastAt = i; } else if (i - lastAt > 900 && T !== f.noor) skip.add(T); } else if (T) { lastT = T; lastHp = T.hp; lastAt = i; } if (!T) { __run(1 / 60); continue; }
   const d = Math.hypot(T.x - P.x, T.z - P.z); aimYaw(T.x, T.z); aimPitch((T.y || 0) + 1.2, d);
   const home = Roof.home, edgeZ = home.z0 + 1.2; if (T === f.noor) { const solid = (x, z) => { for (let u = 0; u <= 1; u += 0.1) if (World.groundAt(P.x + (x - P.x) * u, P.z + (z - P.z) * u, home.y + 1) < home.y - 0.5) return false; return true; }; let gx = clamp(T.x, home.x0 + 1, home.x1 - 1); if (!solid(gx, edgeZ)) gx = [gx, -3, -1, 1, 6.5, 7.5, -6].find((x) => solid(x, edgeZ)) ?? P.x; const dd = Math.hypot(gx - P.x, edgeZ - P.z); if (dd > 1.2) { aimYaw(gx, edgeZ); hold('KeyW', true); __run(1 / 60); hold('KeyW', false); aimYaw(T.x, T.z); } } else hold('KeyW', false); // (to the home roof's front edge, then shoot across the gap: never over it)
   if (i % 9 === 0) tap('Mouse0'); else __run(1 / 60);

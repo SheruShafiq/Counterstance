@@ -3253,3 +3253,22 @@ check('clubJoin', () => {
   } finally { Net.connected = saved.connected; Net.role = saved.role; Net.send = saved.send; Partner.net = saved.net; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+// the roof's beats in order under a burst (HQ, 2026-10-30: a solo Vee killed Noor 7 s after the card, every beat skipped): solo as Vee, the
+// scene's own Clyde beside her (the stand-in's frame isn't a page check's), a blow worth her whole life every half second from the card on
+check('roofGates', () => {
+  fresh(); errs0(); const out = [], bad = [], order = [], sl = Partner.local, P = Player; Partner.local = { active: true, on() {}, off() {} };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(2);
+    const S = Rooftop.scene, f = S.f, N = f.noor, mark = (k, on) => { if (on && !order.includes(k)) order.push(k); };
+    for (let i = 0; i < 60 * 90 && f.ph !== 'done'; i++) {
+      P.hp = P.maxHp; if (i % 30 === 0 && N.alive) N.takeHit({ dmg: N.maxHp * 2, kind: 'slash', dir: [0, -1] });
+      if (i % 30 === 15) for (const d of N.pair || []) if (d.alive) d.die({ dir: [0, 0], kind: 'recoil', power: 0.3 }); // (her pair cut down, as any fight does)
+      if (f.hang && f.hang.T > 1) Rooftop.haul(S); // (Vee's hand)
+      mark('gave', f.gave); mark('hauled', f.gave && f.lastHang && !f.hang); mark('clip', f.clipped); mark('oath', f.oathDone); mark('down', f.ph === 'done');
+      if (N.alive && N.hp <= 0) bad.push('alive at 0'); __run(1 / 60);
+    }
+    out.push(`beats: ${order.join(' → ') || 'none'}`); const want = ['gave', 'hauled', 'clip', 'oath', 'down'];
+    if (order.join() !== want.join()) bad.push(`not every beat in order (${want.join(' → ')})`);
+  } finally { Partner.local = sl; Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
