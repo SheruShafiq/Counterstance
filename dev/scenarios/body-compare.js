@@ -1,6 +1,6 @@
 // FB-1071: clothed A/B at 2 m on identical live poses. Both figures see every render's same joints and clock, including their cloth.
 const hero=ARGS.hero||'clyde',P=Player,H=HEROES[hero],out=[];window.__cells=[];
-Variant.set('sheetShade','A');Variant.set('sheetBody','A');Game.startPlayground(9);__run(.4);
+Variant.set('sheetShade',ARGS.shade||'A');Variant.set('sheetBody','A');Game.startPlayground(9);__run(.4);
 for(const e of Enemies.list){e.alive=false;e.dispose();}Enemies.list.length=0;
 P.setHero(hero,true);place(-95,7,0);P.vx=P.vy=P.vz=0;P.state='free';Cam.yaw=Math.PI;
 Variant.rebuild(hero);const A=P.fig;Variant.v.sheetBody='B';const B=new HeroFigure(H.build,H.look,{rim:H.rim,weapon:'katana',accessories:['headband']});Variant.v.sheetBody='A';B.setVisible(false);

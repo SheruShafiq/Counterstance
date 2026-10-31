@@ -243,7 +243,7 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   FB-1074) are in and gated: the club chapter is whole, the door to Pod Row, in TO TEST (the song is the user's). The same thread
   builds Chapter 2 now (Day 2, 06:02 to 21:30; its plan approved with HQ's calls, FB-1075), Hal last, from the boss system. The title is done and live (CS-202 closed).
 - **Codex:** the open lead hand is in production (3466cc81); white shading B is the default everywhere (FB-1072 and the user's all-live FB-1159, 2026-10-29),
-  A the Try alternative. Complete evidence and fresh 0.7 m gates: dev/refs/shading/2026-10-28-white/; the bodies' round 2 landed (adec20cb); round 3 is built for HQ review (FB-1071, FB-1089), A still default. Clay, identical-frame play at 2 m and the 0.7 m gates: dev/refs/bodies/2026-10-28-round3/.
+  A the Try alternative. White shading and body round 3 were included in the user's 84967716 sweep. **2026-10-31, FB-1178:** the user directly authorised both whole-character refinements, with creative liberty. Refined bodies are now the live default: continuous chest and shoulder forms, joined trousers, attached tabs, closed feet; cast templates preserved. Eight-view clay with source/detail panels, real-input motion, same-frame A/B at 2 m and 0.7 m gates: dev/refs/bodies/2026-10-30-polish/.
 - **Next:** for Claude Work, after the club: the NPC lines (CS-031) and Day 2 (Chapter 2: Morning, from Storyboard.md); unlock gating
   (CS-032) moved to this account (FB-1067). The club's music is the user's song
   (docs/guide/cinematics.md: ours under their song failed twice) and none is in the repo: ask when they look in (the Street Fighter

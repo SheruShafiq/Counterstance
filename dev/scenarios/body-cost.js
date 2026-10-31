@@ -1,5 +1,5 @@
 // A/B body cost at 2 m, approved shading. CPU + GPU completion on this machine, not a physical iPhone FPS claim.
-const P=Player,HERO=ARGS.hero||'vee',out={},vertices={};Variant.set('sheetShade','A');Game.startPlayground(9);__run(.4);for(const e of Enemies.list){e.alive=false;if(e.dispose)e.dispose();}Enemies.list.length=0;
+const P=Player,HERO=ARGS.hero||'vee',out={},vertices={};Variant.set('sheetShade',ARGS.shade||'A');Game.startPlayground(9);__run(.4);for(const e of Enemies.list){e.alive=false;if(e.dispose)e.dispose();}Enemies.list.length=0;
 P.setHero(HERO,true);place(-95,7,0);__run(1);const gl=R.renderer.getContext(),c=R.camera,T=new THREE.Vector3(),samples={A:[],B:[]};
 for(const option of ['A','B','B','A']){
  Variant.set('sheetBody',option);__run(.1);const f=P.fig;vertices[option]=f.skin.b.n;T.set(P.x,P.y+.95,P.z);const a=P.yaw+.7;c.position.set(T.x+Math.sin(a)*2,T.y+.05,T.z+Math.cos(a)*2);c.lookAt(T.x,T.y-.03,T.z);c.updateMatrixWorld();

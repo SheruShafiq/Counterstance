@@ -3082,6 +3082,22 @@ check('sheet chest: no collarbone shelf', () => {
   return {ok:!bad.length,detail:bad.length?bad.join(' · '):'17 front profiles taper continuously from upper pecs to the neck; no secondary ridge'};
 });
 
+// FB-1178: no overlapping trouser cut edges, floating mounts, or open toe/heel holes; actual moving meshes.
+check('model joins: cloth and feet', () => {
+  const P=fresh(),save=Variant.get('sheetBody'),out=[],bad=[];errs0();
+  const boundary=(g)=>{const E=new Map(),I=g.index.array,used=new Set();for(let i=0;i<I.length;i+=3)for(let j=0;j<3;j++){const a=I[i+j],b=I[i+(j+1)%3],k=Math.min(a,b)+':'+Math.max(a,b);used.add(a);used.add(b);const e=E.get(k)||{a,b,n:0,w:0};e.n++;e.w+=a<b?1:-1;E.set(k,e);}
+    const nb=new Map();let wrong=0;for(const e of E.values()){if(e.n>2||(e.n===2&&e.w))wrong++;if(e.n===1){for(const [a,b] of [[e.a,e.b],[e.b,e.a]]){if(!nb.has(a))nb.set(a,[]);nb.get(a).push(b);}}}
+    const seen=new Set();let loops=0;for(const v of nb.keys())if(!seen.has(v)){loops++;const stack=[v];while(stack.length){const a=stack.pop();if(seen.has(a))continue;seen.add(a);for(const b of nb.get(a))stack.push(b);}}return {loops,wrong,branches:[...nb.values()].filter(a=>a.length!==2).length,used};};
+  try{Variant.set('sheetBody','A');const baseline=suitBind('vee',BUILD.vee,DRESS.vee);Variant.set('sheetBody','B');if(suitBind('vee',BUILD.vee,DRESS.vee)!==baseline)bad.push('hero choice changed the cast template');for(const hero of ['clyde','vee']){P.setHero(hero,true);__run(.3);const f=P.fig,t=f.trousers;if(!t){bad.push(hero+' no continuous trousers');continue;}
+    const a=boundary(t.geo);if(a.loops!==3||a.wrong||a.branches)bad.push(hero+' cloth boundaries '+JSON.stringify({...a,used:a.used.size}));
+    for(const p of f.parts.filter(p=>p.k==='boot')){const a=boundary(p.m.geometry);if(a.loops||a.wrong)bad.push(hero+' open or reversed foot');const P0=p.m.geometry.attributes.position;if(P0.count<46*21)bad.push(hero+' castFeet grid contract');for(let i=0;i<46*21;i++)if(!Number.isFinite(P0.getX(i)+P0.getY(i)+P0.getZ(i)))bad.push(hero+' nonfinite shared foot grid');}
+    hold('KeyW',true);let gap=0;for(let i=0;i<70;i++){if(i===25)tap('Space');__run(1/60);for(const x of t.pos)if(!Number.isFinite(x)){bad.push(hero+' nonfinite cloth');break;}
+      const q=new V3(),n=new V3();for(const r of f.ropes.filter(r=>r.strap)){if(!r.clothBind){bad.push('unbound strap');continue;}t.sample(r.clothBind,q,n);gap=Math.max(gap,q.distanceTo(r.tab.position));}}
+    hold('KeyW',false);if(gap>.007)bad.push('floating cloth tab '+gap);if(t.shell.mesh.visible||t.legs.some(p=>p.l.mesh.visible))bad.push('old overlapping cloth still visible');out.push(hero+': 3 cloth openings, closed feet, tab gap '+(gap*1000).toFixed(2)+' mm');
+  }}finally{hold('KeyW',false);Variant.set('sheetBody',save);P.setHero('vee',true);}
+  return {ok:!bad.length&&!__errs.length,detail:bad.join(' · ')||out.join(' · ')+errsOut()};
+});
+
 check('sheet bodies: topology and approved baseline', () => {
   const P=fresh(),save=Variant.get('sheetBody'),bad=[],out=[];SKIN_AUDIT=true;SKIN_CACHE.clear();
   try {for(const hero of ['clyde','vee']){

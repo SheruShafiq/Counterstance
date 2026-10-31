@@ -828,7 +828,7 @@ const VEE_SOCK = [[-0.046, 0.004, 0.02, 0, 0], [-0.042, 0.012, 0.036, 0, 0], [-0
   [0.012, 0.028, 0.088, 0.002, 0], [0.032, 0.03, 0.077, 0.009, 0.001], [0.06, 0.034, 0.061, 0.016, 0.002], [0.09, 0.038, 0.047, 0.014, 0.002], [0.115, 0.042, 0.036, 0.005, 0.003],
   [0.135, 0.041, 0.03, 0, 0.004], [0.152, 0.037, 0.026, 0, 0.006], [0.166, 0.03, 0.022, 0, 0.008], [0.176, 0.02, 0.018, 0, 0.01], [0.182, 0.008, 0.013, 0, 0.011], [0.184, 0.002, 0.009, 0, 0.011]];
 function sockFootGeometry(medial = 1, k = 1, rows = SOCK_FOOT, outer = 0) { // outer: the outer edge's lift, as a share of the inner arch's
-  const S = 20, pos = [], idx = [], r = [0, 0, 0, 0];
+  const S = 20, C = S+1, pos = [], idx = [], r = [0, 0, 0, 0];
   const zs = []; for (let i = 0; i < 46; i++) zs.push(lerp(rows[0][0], rows[rows.length - 1][0], i / 45));
   for (const z of zs) {
     profileAt(rows, z, r); const hw = Math.max(0.0005, r[0]), top = r[1], arch = r[2], lean = r[3] * medial;
@@ -844,8 +844,12 @@ function sockFootGeometry(medial = 1, k = 1, rows = SOCK_FOOT, outer = 0) { // o
   // (one winding for both feet: the rows aren't mirrored, only the arch and the lean. The right foot's was the other way, so it was drawn
   // inside out, found 2026-10-06, evening: from the side you saw through its near wall to the inside of its sole, which faces up and
   // caught the rim, a lit flat line along the ground, "it looks like she's walking with flat feet")
-  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+  for (let i = 0; i < zs.length - 1; i++) for (let j = 0; j < S; j++) { const a = i*C+j, b = i*C+(j+1)%S, c = a+C, d = b+C; idx.push(a,b,c,b,d,c); }
+  // FB-1178: the old foot stopped at two open rings; the holes read as notches in the toe and heel. Close both ends.
+  for(const end of [0,zs.length-1]){const centre=pos.length/3;let x=0,y=0,z=0;for(let j=0;j<S;j++){const a=(end*C+j)*3;x+=pos[a];y+=pos[a+1];z+=pos[a+2];}pos.push(x/S,y/S,z/S);for(let j=0;j<S;j++){const a=end*C+j,b=end*C+(j+1)%S;if(end)idx.push(centre,a,b);else idx.push(centre,b,a);}}
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  // castFeet samples the original 46 × 21 grid. Keep that layout; indexed faces weld the seam, its spare column copies the normal.
+  const N=g.attributes.normal;for(let i=0;i<zs.length;i++){const a=i*C,b=a+S;N.setXYZ(b,N.getX(a),N.getY(a),N.getZ(a));}return g;
 }
 // his suit's foot, made once (2026-10-06, round 1 of the Alien X sculpt): a wedge, the reference's: the top one straight line from the
 // front of the ankle (high: its height there, ankleZ from the joint) down to a pointed toe, so the shin's front runs on into it; a
@@ -949,7 +953,8 @@ function polarRing(ph, rh, n, tab, o, NP) {
 // ── making the skin (once per body): spec { b (the build), seat (the head's seat on its point), torso: { rows, vTop, round, off, sm,
 // v0, v1 }, neck (its girth), arm: { u0, u1, n, r(u, θ) }, leg: { u0, u1, n, r: [right, left] } } ──
 function buildSkin(who, sp) {
-  const D = SKIN[who], b = sp.b, NC = sp.torso.rows.sheetDensity?.[1] || SKIN_COLS[0], NA_ = SKIN_COLS[1], NG = SKIN_COLS[2], NP = 96;
+  // Six rings spread the shoulder's curvature into the trunk; each hero keeps its own width and bind pose.
+  const base = SKIN[who], D = sp.torso.rows.sheetBase ? {...base,k:[who==='clyde'?.042:.034,...base.k.slice(1)],bridge:[6,base.bridge[1]]} : base, b = sp.b, NC = sp.torso.rows.sheetDensity?.[1] || SKIN_COLS[0], NA_ = SKIN_COLS[1], NG = SKIN_COLS[2], NP = 96;
   // the bind pose: the rig's own solve, the arms out from the sides, the legs apart, all else at rest
   const pose = basePose(), La = (b.ua + b.fa) * 0.995, ae = D.arms[0] * Math.PI / 180, az = D.arms[1] * Math.PI / 180, la = D.legs * Math.PI / 180;
   Object.assign(pose, { hx: 0, hy: 0, hz: 0, yaw: 0, lean: 0, roll: 0, cYaw: 0, cLean: 0, hdP: 0, hdY: 0, grip: 0, bY: 0, bP: 0, bR: 0, lY: 0, lP: 0, eR: 0, eL: 0, kR: 0, kL: 0, flip: 0, sq: 1, aR: Math.PI / 2, aL: -Math.PI / 2 });
@@ -1414,6 +1419,72 @@ class Shell {
   }
 }
 
+// FB-1178: one garment from the fitted seat into the loose legs. Shared vertices and normals replace overlapping cut edges.
+// The existing cloth simulation still supplies each leg; only the short transition above it is joined to the skinned seat.
+class Trousers {
+  constructor(shell, legs, mat) {
+    this.shell=shell;this.legs=legs;this.ready=false;
+    this.geo=new THREE.BufferGeometry();this.mesh=new THREE.Mesh(this.geo,mat);this.mesh.frustumCulled=false;this.mesh.visible=false;
+  }
+  init() {
+    const sh=this.shell,edges=new Map(),I=sh.tri,par=skinParams(sh.skin.b),loops=[];
+    for(let t=0;t<I.length;t+=3)for(let j=0;j<3;j++){const a=I[t+j],b=I[t+(j+1)%3],k=Math.min(a,b)+':'+Math.max(a,b);if(edges.has(k))edges.delete(k);else edges.set(k,[a,b]);}
+    const next=new Map([...edges.values()]);while(next.size){const start=next.keys().next().value,L=[];let a=start;do{L.push(a);const b=next.get(a);next.delete(a);a=b;}while(a!==start&&next.has(a));loops.push(L);}
+    const tri=Array.from(I),sources=[{pos:sh.pos,offset:0,n:sh.ids.length}],joins=[],ease=[];let n=sh.ids.length;
+    for(let i=0;i<sh.ids.length;i++){const k=sh.ids[i]*4,part=par[k];if(part===4||part===5){const leg=this.legs[part-4],l=leg.l,r=clamp01((par[k+1]-leg.u0)/(leg.u1-leg.u0))*(l.R-1),a=Math.floor(r),angle=(Math.atan2(par[k+3],par[k+2])+TAU)%TAU/TAU*l.S,b=Math.floor(angle);ease.push({out:i,pos:l.pos,a:a*l.C+b,b:a*l.C+(b+1)%l.S,c:Math.min(a+1,l.R-1)*l.C+b,d:Math.min(a+1,l.R-1)*l.C+(b+1)%l.S,u:r-a,v:angle-b,w:.8*sstep(.16,.29,par[k+1])});}}
+    for(let side=0;side<2;side++){
+      const leg=this.legs[side],l=leg.l,S=l.S,C=l.C,row=Math.ceil((.42-leg.u0)/(leg.u1-leg.u0)*(l.R-1)),rim=loops.find(L=>L.every(i=>par[sh.ids[i]*4]===4+side));
+      if(!rim)throw Error('trousers: missing seat-to-leg opening');
+      const offset=n,nr=l.R-row;for(let r=0;r<nr;r++)sources.push({pos:l.pos,offset:n+r*S,n:S,first:(row+r)*C});n+=nr*S;
+      for(let r=0;r<nr-1;r++)for(let j=0;j<S;j++){const a=offset+r*S+j,b=offset+r*S+(j+1)%S,c=a+S,d=b+S;tri.push(a,b,c,b,d,c);}
+      let best=Infinity,shift=0,dir=1;
+      for(const sign of [-1,1])for(let o=0;o<S;o++){let d=0;for(let j=0;j<rim.length;j++){const k=sh.ids[rim[j]]*4,th=Math.atan2(par[k+3],par[k+2]);d+=wrapAngle(th-(o+sign*j/rim.length*S)/S*TAU)**2;}if(d<best){best=d;shift=o;dir=sign;}}
+      const target=j=>offset+(shift+dir*j+S*2)%S,na=rim.length,rows=[rim],N=5;
+      for(let r=1;r<N;r++){const ring=[];for(let j=0;j<na;j++){const u=j/na*S,k=Math.floor(u),f=u-k;ring.push(n);joins.push({out:n++,a:rim[j],b:target(k),c:target((k+1)%S),f,t:r/N});}rows.push(ring);}
+      for(let r=0;r<rows.length-1;r++)for(let j=0;j<na;j++){const a=rows[r][j],b=rows[r][(j+1)%na],c=rows[r+1][j],d=rows[r+1][(j+1)%na];tri.push(a,c,b,b,c,d);}
+      const A=rows[rows.length-1];let a=0,b=0;while(a<na||b<S){if((a+1)/na<=(b+1)/S){tri.push(A[a%na],target(b%S),A[(a+1)%na]);a++;}else{tri.push(A[a%na],target(b%S),target((b+1)%S));b++;}}
+    }
+    // Wind neighbours consistently, starting with the already outward seat. The only open loops are waist and two hems.
+    const edgeTri=new Map(),nt=tri.length/3;for(let t=0;t<nt;t++)for(let j=0;j<3;j++){const a=tri[t*3+j],b=tri[t*3+(j+1)%3],key=Math.min(a,b)+':'+Math.max(a,b);if(!edgeTri.has(key))edgeTri.set(key,[]);edgeTri.get(key).push(t);}
+    const seen=new Uint8Array(nt),stack=[0];seen[0]=1;while(stack.length){const t=stack.pop();for(let j=0;j<3;j++){const a=tri[t*3+j],b=tri[t*3+(j+1)%3],key=Math.min(a,b)+':'+Math.max(a,b);for(const u of edgeTri.get(key)){if(seen[u])continue;for(let k=0;k<3;k++)if(tri[u*3+k]===a&&tri[u*3+(k+1)%3]===b){const v=tri[u*3+1];tri[u*3+1]=tri[u*3+2];tri[u*3+2]=v;break;}seen[u]=1;stack.push(u);}}}
+    this.sources=sources;this.joins=joins;this.ease=ease;this.tri=Uint32Array.from(tri);this.pos=new Float32Array(n*3);this.nor=new Float32Array(n*3);
+    this.geo.setAttribute('position',new THREE.BufferAttribute(this.pos,3).setUsage(THREE.DynamicDrawUsage));this.geo.setAttribute('normal',new THREE.BufferAttribute(this.nor,3).setUsage(THREE.DynamicDrawUsage));this.geo.setIndex(new THREE.BufferAttribute(this.tri,1));
+    this.audit={connected:seen.every(x=>x===1),nonmanifold:[...edgeTri.values()].filter(a=>a.length>2).length,openEdges:[...edgeTri.values()].filter(a=>a.length===1).length,expectedOpen:loops.find(L=>par[sh.ids[L[0]]*4]===0).length+this.legs[0].l.S+this.legs[1].l.S,vertices:n,triangles:nt};
+    // Cloth tension spreads the change of girth over the seat and upper thigh, not a ridge on one row.
+    const nb=Array.from({length:n},()=>new Set());for(let i=0;i<tri.length;i+=3)for(let j=0;j<3;j++){const a=tri[i+j],b=tri[i+(j+1)%3];nb[a].add(b);nb[b].add(a);}
+    const weight=new Float32Array(n);for(let i=0;i<sh.ids.length;i++){const k=sh.ids[i]*4;weight[i]=par[k]===0?.5*(1-sstep(.06,.15,par[k+1])):.5;}
+    for(const j of joins)weight[j.out]=.5;for(const leg of this.legs){const src=sources.filter(x=>x.pos===leg.l.pos);for(let r=0;r<Math.min(3,src.length);r++)weight.fill(.5*(1-r/3),src[r].offset,src[r].offset+src[r].n);}
+    this.smooth=nb.map((a,i)=>({i,w:weight[i],nb:Uint32Array.from(a)})).filter(a=>a.w>0);this.scratch=new Float32Array(n*3);
+    this.ready=true;
+  }
+  // A mount is bound once to an actual cloth triangle, then follows that triangle throughout the simulation.
+  bind(point) {
+    const tri=new THREE.Triangle(),q=new V3(),w=new V3(),out={a:0,b:0,c:0,x:0,y:0,z:0};let best=Infinity;
+    for(let i=0;i<this.tri.length;i+=3){const a=this.tri[i],b=this.tri[i+1],c=this.tri[i+2];tri.a.fromArray(this.pos,a*3);tri.b.fromArray(this.pos,b*3);tri.c.fromArray(this.pos,c*3);tri.closestPointToPoint(point,q);const d=q.distanceToSquared(point);if(d<best){best=d;tri.getBarycoord(q,w);Object.assign(out,{a,b,c,x:w.x,y:w.y,z:w.z});}}
+    return out;
+  }
+  sample(b,point,normal) {
+    const P=this.pos,N=this.nor,a=b.a*3,c=b.b*3,d=b.c*3;point.set(P[a]*b.x+P[c]*b.y+P[d]*b.z,P[a+1]*b.x+P[c+1]*b.y+P[d+1]*b.z,P[a+2]*b.x+P[c+2]*b.y+P[d+2]*b.z);
+    normal.set(N[a]*b.x+N[c]*b.y+N[d]*b.z,N[a+1]*b.x+N[c+1]*b.y+N[d+1]*b.z,N[a+2]*b.x+N[c+2]*b.y+N[d+2]*b.z).normalize();
+  }
+  apply(scale) {
+    if(!this.ready)this.init();const P=this.pos,N=this.nor;
+    for(const s of this.sources)for(let i=0;i<s.n*3;i++)P[s.offset*3+i]=s.pos[(s.first||0)*3+i];
+    for(const e of this.ease)for(let k=0;k<3;k++){const Q=e.pos,q=lerp(lerp(Q[e.a*3+k],Q[e.b*3+k],e.v),lerp(Q[e.c*3+k],Q[e.d*3+k],e.v),e.u);P[e.out*3+k]=lerp(P[e.out*3+k],q,e.w);}
+    for(const j of this.joins)for(let k=0;k<3;k++){const a=P[j.a*3+k],b=lerp(P[j.b*3+k],P[j.c*3+k],j.f);P[j.out*3+k]=lerp(a,b,j.t);}
+    const Q=this.scratch,sh=this.shell,SP=sh.skin.pos,SN=sh.skin.nor;
+    for(let pass=0;pass<8;pass++){Q.set(P);for(const a of this.smooth)for(let k=0;k<3;k++){let sum=0;for(const j of a.nb)sum+=P[j*3+k];Q[a.i*3+k]=lerp(P[a.i*3+k],sum/a.nb.length,a.w);}P.set(Q);
+      // Contact is resolved during each relaxation step, so its correction is spread into the next one.
+      for(let i=0;i<sh.ids.length;i++){const a=i*3,b=sh.ids[i]*3,nx=SN[b],ny=SN[b+1],nz=SN[b+2],d=(P[a]-SP[b])*nx+(P[a+1]-SP[b+1])*ny+(P[a+2]-SP[b+2])*nz,push=Math.max(0,sh.push[i]*scale-d);P[a]+=nx*push;P[a+1]+=ny*push;P[a+2]+=nz*push;}}
+    N.fill(0);const I=this.tri;
+    for(let t=0;t<I.length;t+=3){const a=I[t]*3,b=I[t+1]*3,c=I[t+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],vx=P[c]-P[a],vy=P[c+1]-P[a+1],vz=P[c+2]-P[a+2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;
+      N[a]+=nx;N[a+1]+=ny;N[a+2]+=nz;N[b]+=nx;N[b+1]+=ny;N[b+2]+=nz;N[c]+=nx;N[c+1]+=ny;N[c+2]+=nz;}
+    for(let i=0;i<N.length;i+=3){const k=1/(Math.hypot(N[i],N[i+1],N[i+2])||1);N[i]*=k;N[i+1]*=k;N[i+2]*=k;}
+    this.geo.attributes.position.needsUpdate=this.geo.attributes.normal.needsUpdate=true;
+    this.shell.mesh.visible=false;for(const p of this.legs)p.l.mesh.visible=false;this.mesh.visible=true;
+  }
+}
+
 // ── the suit's shapes (2026-10-06, CS-208), as a function of the hero, its build and its look: the tubes and the one skin read the same
 // ones, and a skin can be made ahead of the figure that wears it (prebuildSuits) ──
 // Vee's suit, the crotch to the chest: [v, half-width] (v 0 at her hip, her torso 0.5 m; the hip joints at v -0.08, 10 cm out)
@@ -1538,9 +1609,9 @@ const vNeck = () => HEAD_SHEET.vee.girth;
 // (jaw, long, chin, face: the old head's shape, headGeometry; since the pick only the measuring stick for the sheet head's size)
 const VEE_HEAD = { jaw: 0.46, long: 0.12, chin: 0.1, face: VEE_FACE, flare: [1.2, 0.45], top: 0.05, throat: 0.8, nape: 1.85, seat: -0.05 }; // (throat 0.8 and nape 1.85 of the neck's radius, 2026-10-19: the face sheet's)
 const VEE_SUIT_W = [[-0.24, 0.1], [-0.18, 0.158], [-0.12, 0.174], [-0.06, 0.177], [0, 0.171], [0.06, 0.157], [0.12, 0.137], [0.18, 0.116], [0.24, 0.1], [0.3, 0.091], [0.36, 0.093], [0.42, 0.102], [0.48, 0.114], [0.54, 0.124], [0.6, 0.13], [0.66, 0.134], [0.72, 0.138], [0.78, 0.14]];
-// The approved body remains A; sheet measurements can be compared on localhost (models-from-sheets §4, 2026-10-26).
-Variant.defs.sheetBody = { dev: true, name: 'Bodies from the sheets', short: 'Bodies', group: 'both',
-  opts: [['A', 'Approved', 'the approved bodies'], ['B', 'The sheets', 'the measured chest, arm and leg shapes, with softer chest planes and squared forearms and shins']],
+// FB-1178: the user's whole-character refinement is the live default; the previous body remains available for comparison.
+Variant.defs.sheetBody = { def: 'B', name: 'Bodies', short: 'Bodies', group: 'both',
+  opts: [['A', 'Previous', 'the earlier bodies'], ['B', 'Refined', 'continuous chest and shoulder shapes, fitted proportions and trousers joined from waist to hem']],
   onSet() { Variant.rebuild('vee'); Variant.rebuild('clyde'); } };
 // FB-1071: round 3's profile readings and fitted ratios: dev/refs/bodies/2026-10-28-round3/. Joint lengths and approved head/feet stay anchored.
 const BODY_SHEET = {"clyde":{"torso":[[-0.227945,24,24,32,2],[-0.157808,125,56,69,2.1],[-0.070137,179,65,75,2.1],[0.0,188,65,75,2.1],[0.131507,170,60,70,2.15],[0.263014,173,62,72,2.2],[0.394521,203,86,78,2.25],[0.508493,249,110,83,2.3],[0.613699,282,112,87,2.3],[0.718904,308,112,87,2.25],[0.789041,328,102,85,2.15],[0.876712,326,70,82,2.1],[0.929315,252,62,78,2.05],[0.981918,180,49,73,2],[1.034521,126,32,66,2],[1.087123,96,25,60,2]],"torsoPx":365,"upperArm":{"span":190,"rows":[[0,77,40,39,2],[0.18,81,44,44,2],[0.38,75,42,42,2],[0.58,69,40,39,2.05],[0.78,63,35,34,2.1],[1,54,28,29,2.2]]},"forearm":{"span":175,"rows":[[0,54,28,29,2.2],[0.18,74,38,34,2.3],[0.35,76,39,35,2.4],[0.52,66,34,30,2.4],[0.74,48,25,23,2.35],[1,32,19,19,2.3]]},"thigh":{"span":275,"rows":[[0,105,51,68,2.05],[0.18,103,58,68,2.05],[0.38,94,59,61,2.1],[0.6,81,53,50,2.1],[0.82,66,42,39,2.2],[1,55,34,29,2.35]]},"shin":{"span":280,"rows":[[0,55,34,29,2.35],[0.16,70,33,42,2.3],[0.3,76,29,48,2.25],[0.48,62,22,38,2.35],[0.67,47,17,27,2.45],[0.84,35,16,19,2.4],[1,36,19,18,2.3]]},"fit":{"arm":1,"leg":0.78}},"vee":{"torso":[[-0.201429,30,25,27,2],[-0.1175,165,45,52,2],[0.0,181,47,58,2],[0.1175,156,42,43,2],[0.251786,122,38,37,2],[0.3525,109,36,34,2],[0.453214,112,38,35,2],[0.553929,126,40,38,2],[0.654643,133,38,40,2],[0.738571,150,33,39,2.05],[0.805714,157,29,34,2.05],[0.872857,118,23,30,2],[0.923214,66,18,28,2]],"torsoPx":280,"upperArm":{"span":118,"rows":[[0,47,23,23,2],[0.18,50,26,25,2],[0.4,44,25,24,2],[0.65,38,22,21,2.05],[0.84,32,19,18,2.1],[1,27,16,16,2.15]]},"forearm":{"span":132,"rows":[[0,27,16,16,2.15],[0.22,39,23,20,2.25],[0.4,38,22,20,2.3],[0.62,29,18,16,2.3],[0.82,21,13,12,2.25],[1,18,12,12,2.2]]},"thigh":{"span":230,"rows":[[0,84,48,51,2],[0.18,87,49,52,2],[0.38,82,46,48,2.05],[0.62,68,39,40,2.1],[0.82,55,32,30,2.15],[1,47,27,23,2.25]]},"shin":{"span":220,"rows":[[0,47,27,23,2.25],[0.16,54,25,32,2.2],[0.32,56,21,37,2.15],[0.52,48,17,29,2.2],[0.74,35,13,20,2.3],[1,28,13,15,2.25]]},"fit":{"arm":0.88,"leg":0.77}}};
@@ -1556,7 +1627,7 @@ function sheetBodyShape(who,b,look,S) {
     // FB-1071: Vee's sheet hips/waist and sloped yoke, keeping the fixed arm ports bridged. Clyde keeps round 2's narrow hips.
     const a=r.slice();a[1]=lerp(r[1],w,blend);a[2]=lerp(r[2],f,blend);a[3]=lerp(r[3],bk,blend);a[4]*=1-blend;a[5]*=1-blend;return a;
   });
-  // FB-1167: blend back above the pecs, not through them: A's old plate made a second crest below the collarbones.
+  // FB-1176: blend back above the pecs, not through them: A's old plate made a second crest below the collarbones.
   // A continuous upper-chest profile, fitted in torso-length units; width still meets the fixed arm ports.
   if(he){const front=[[.72,.149],[.82,.142],[.90,.132],[.96,.118],[1.02,.0987],[1.06,.080]],scale=b.torso/.485;
     for(const r of torsoRows){if(r[0]>=.72&&r[0]<1.06)r[2]=headSection(front,r[0],1)*scale;if(r[0]>=.72)r[4]=0;}}
@@ -1577,7 +1648,7 @@ function sheetBodyShape(who,b,look,S) {
   // The ribbon still samples approved A; changing the sheet's shoulders must never change its approved fit.
   return {...S,torsoRows,armRad,legRad,approvedShape:S};
 }
-function suitShape(who, b, look) {
+function suitShape(who, b, look, body = Variant.get('sheetBody')) {
   const R = b.r, he = who === 'clyde';
   const eA = b.ua / (b.ua + b.fa), eL = b.th / (b.th + b.sh); // where the elbow and the knee fall along the limb
   // [u, girth, front, back, side]: girth in metres; the bulges as fractions of it
@@ -1725,12 +1796,13 @@ function suitShape(who, b, look) {
     : he ? (() => { const vm = 1 - 0.09 / b.torso, a = Math.round((vm - v0T) * b.torso / 0.025), c = Math.round((vTop - vm) * b.torso / 0.013), o = []; for (let i = 0; i < a; i++) o.push(lerp(v0T, vm, i / a)); for (let i = 0; i <= c; i++) o.push(lerp(vm, vTop, i / c)); return o; })() : null;
   const legU1 = 0.97;
   const shape = { torsoRows, vTop, vSkin, neckIn, armRad, legRad, u0A, u1A, v0T, neckXZ, torsoV, armU, legU1 };
-  return Variant.is('sheetBody', 'B') ? sheetBodyShape(who, b, look, shape) : shape;
+  return body === 'B' ? sheetBodyShape(who, b, look, shape) : shape;
 }
 // a body's skin: made once and kept (the last eight bodies: a live edit to a row or a build number makes a new one each time); a
 // suitShape may be handed in when the caller has it
-function suitBind(who, b, look, S = suitShape(who, b, look)) {
-  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, Variant.is('sheetBody', 'B') ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
+// The cast uses the original template when no shape is supplied; a hero's visual choice must not redesign every townsperson.
+function suitBind(who, b, look, S = suitShape(who, b, look, 'A')) {
+  const he = who === 'clyde', key = who + JSON.stringify([b, S.torsoRows, S.torsoRows.form || 0, S.torsoRows.sheetPower || 0, S.torsoRows.sheetFeatures || 0, S.torsoRows.sheetAnchor || 0, S.torsoRows.sheetDensity || 0, S.torsoRows.sheetBase ? BODY_SHEET[who] : 0, SKIN[who], S.legU1, he ? 0 : vNeck()]); let bind = SKIN_CACHE.get(key); // (the forms too: the rows' array alone hid them from the key)
   if (bind) { SKIN_CACHE.delete(key); SKIN_CACHE.set(key, bind); return bind; }
   const sp = { b, seat: he ? -0.034 : VEE_HEAD.seat, neck: b.r.neck * (he ? 1 : vNeck()), neckXZ: S.neckXZ, torso: { rows: S.torsoRows, vTop: S.vTop || 1, round: look.round, off: 0.002, sm: 0.3, v0: S.v0T, v1: he ? S.vSkin || S.vTop : 1.1 }, arm: { u0: S.u0A, u1: S.u1A, n: 22, r: S.armRad }, leg: { u0: -0.05, u1: S.legU1, n: 24, r: [S.legRad(-1), S.legRad(1)] } };
   SKIN_CACHE.set(key, bind = buildSkin(who, sp)); while (SKIN_CACHE.size > 8) SKIN_CACHE.delete(SKIN_CACHE.keys().next().value);
@@ -1740,7 +1812,7 @@ function suitBind(who, b, look, S = suitShape(who, b, look)) {
 // joining mid-fight, an option. Both heroes' skins are made ahead, one between frames each, at boot and whenever an option that
 // shapes them changes, so a figure finds its skin made)
 function prebuildSuits() {
-  const todo = ['vee', 'clyde'], next = () => { const w = todo.shift(); if (!w) return; suitBind(w, BUILD[w], DRESS[w]); if (todo.length) setTimeout(next, 0); };
+  const todo = ['vee', 'clyde'], next = () => { const w = todo.shift(); if (!w) return; suitBind(w, BUILD[w], DRESS[w], suitShape(w, BUILD[w], DRESS[w])); if (todo.length) setTimeout(next, 0); };
   setTimeout(next, 0);
 }
 setTimeout(prebuildSuits, 1000);
@@ -1892,7 +1964,7 @@ class HeroFigure extends Figure {
       // (the rise, 2026-10-06, night, the user: "the pants need to come up a little higher, they feel like they are hanging to her buttcrack": the
       // waistband 7 cm higher, a shallow dip behind; the core sits just above it, on the small of her back)
       const dip = (th) => 0.035 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.25 - dip(th);
-      if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= 0.3), () => 0.012, 1, 4));
+      if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= (this.torsoRows.sheetBase ? .32 : .3)), () => 0.012, 1, 4));
       else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.14, v1: 0.22, off: 0.012, drape: 1, dip, dipW: (v) => sstep(0.0, 0.2, v) });
       P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.195, 0.205, 0.24, 0.25], v0: 0.195, v1: 0.25, offAt: (v) => v < 0.2 || v > 0.245 ? 0.012 : 0.017, drape: 0.3, dip, dipW: () => 1 }); // the waistband, a step proud
       // (each leg rises inside the fitted shell and comes out of it on the upper thigh, already wide)
@@ -1920,7 +1992,7 @@ class HeroFigure extends Figure {
       const wrap = this.mWrap = T('#1d1b20', { rimK: 1.3 }), dip = (th) => 0.03 * lobe(th, Math.PI * 1.5, 0.6), top = (th) => 0.22 - dip(th), LR = this.limbR;
       const cut = (u) => (u < 0.2 ? lerp(0.104, 0.128, sstep(-0.04, 0.16, u)) : u < 0.56 ? lerp(0.128, 0.086, sstep(0.2, 0.56, u)) : lerp(0.086, 0.058, sstep(0.56, 0.69, u))) * (1 + 0.06 * Math.sin((u - 0.5) * 110) * sstep(0.47, 0.53, u) * (1 - sstep(0.6, 0.65, u))); // (the stacks above the wraps: two soft folds)
       const PT = { push: 0.017, back: 0.3, max: 0.06, shape: 0.06, r: cut, fold: 0.015 };
-      if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= 0.26), () => PT.push, 1, 8)); // (the seat bridged smooth, not two lumps)
+      if (this.skin) this.shells.push(new Shell(this.skin, cloth, (c, v, th) => c === 6 || (c === 0 && v <= top(th) - 0.012) || ((c === 4 || c === 5) && v <= (this.torsoRows.sheetBase ? .32 : .26)), () => PT.push, 1, 8)); // (the seat bridged smooth, not two lumps)
       else P.push({ k: 'torso', l: loft(10, 32, cloth), v0: -0.16, v1: 0.2, off: PT.push, dip, dipW: (v) => sstep(-0.02, 0.17, v) });
       P.push({ k: 'torso', l: loft(4, 32, cloth), vs: [0.165, 0.175, 0.21, 0.22], offAt: (v) => v < 0.17 || v > 0.215 ? PT.push : PT.push + 0.006, dip, dipW: () => 1 }); // the waistband (as hers, higher than first drawn)
       for (const sh of this.shells) this.dress.add(sh.mesh);
@@ -1970,6 +2042,7 @@ class HeroFigure extends Figure {
         const band = ext(bs, 0.009, 0.0006, 0.0004); for (const z of [-0.0505, 0.0505]) m(band, wrap).position.z = z;
         this.dress.add(g); }
     }
+    if(this.torsoRows.sheetBase&&this.shells[0]){const legs=['R','L'].map(side=>P.find(p=>p.k==='limb'&&p.ch==='leg'+side&&p.cloth));this.trousers=new Trousers(this.shells[0],legs,cloth);this.dress.add(this.trousers.mesh);}
   }
   // the legs inside a trouser leg, for its cloth to rest on: the thigh, the shin in two (the calf swells under the knee), the foot; each
   // [a, b, radius at a, at b], from the hero's own girths (2026-10-06: the old numbers were the 10-04 legs')
@@ -2195,7 +2268,7 @@ class HeroFigure extends Figure {
       this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
-    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); }
+    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); if(this.trousers)this.trousers.apply(s); }
     if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out and a little back (to
       // the play camera behind him; up when the forearm crosses his chest)
       const ch = this.chains.armL, at = ch.at(0.78 * ch.L), cg = this.consoleM, o = this._cso || (this._cso = [new V3(), new V3(), new V3()]), [ou, al, sd] = o;
@@ -2420,6 +2493,7 @@ class HeroFigure extends Figure {
         // along it, a clip at the end catching the light
         const p = r.strap, l = p.l, Rn = l.R, Cn = l.C, S2 = l.closed ? Cn - 1 : Cn, i = Math.round(clamp01((r.u - p.u0) / (p.u1 - p.u0)) * (Rn - 1)), j = Math.round(((((r.th / TAU) % 1) + 1) % 1) * S2) % S2, k = (i * Cn + j) * 3, LP = l.pos, LN = l.nor;
         const nrm = this._sn || (this._sn = new V3()); nrm.set(LN[k], LN[k + 1], LN[k + 2]); _da.set(LP[k], LP[k + 1], LP[k + 2]); const cc = this._sc || (this._sc = new V3()); cc.copy(J[p.ch === 'legR' ? 'hpR' : 'hpL']); if (nrm.dot(_db.subVectors(_da, cc)) < 0) nrm.negate();
+        if(this.trousers){if(!r.clothBind)r.clothBind=this.trousers.bind(_da);this.trousers.sample(r.clothBind,_da,nrm);}
         if (r.tab) { // (its tab: flat on the cloth there, across the thigh, the strap coming out from under it)
           const ty = this._ty || (this._ty = new V3()), tx = this._tx || (this._tx = new V3()); ty.subVectors(cc, J[p.ch === 'legR' ? 'knR' : 'knL']); ty.addScaledVector(nrm, -ty.dot(nrm)).normalize(); tx.crossVectors(ty, nrm);
           _m4.makeBasis(tx, ty, nrm); r.tab.quaternion.setFromRotationMatrix(_m4); r.tab.position.copy(_da).addScaledVector(nrm, 0.0035 * s).addScaledVector(ty, -0.004 * s); r.tab.scale.setScalar(s); }
