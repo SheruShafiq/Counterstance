@@ -15,7 +15,11 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 | Where | Model | Files | Cards |
 |---|---|---|---|
-| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; the rows below are this account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04 |
+| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; the rows marked "This account" are the other account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04, and are never messaged (FB-1191) |
+| Claude Work: story-day3 (2026-11-01) | Opus 5.5, medium | js/chapter4.js, story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030: Day 3's night run and 03:00 |
+| Claude Work: playthrough (2026-11-01) | Opus 5.5, medium | dev/playthrough.js, dev/scenarios/playthrough.js | the hook's leftovers landed or dropped; the first hour and Day 3 played by script, the seams to HQ |
+| Claude Work: places (2026-11-01) | Opus 5.5, medium | js/town.js, world.js, render.js's post, dev/scenarios/_cost.js | CS-029: the arena's cost and instancing |
+| Claude Work: motionbricks (2026-11-01) | Opus 5.5, medium | ~/.venvs/motionbricks (outside the repo); docs/RESEARCH.md's section, dev/refs/motion/ | the MotionBricks spike (FB-1188): a verdict and a recipe |
 | This account: the impact session | Opus 5.5, medium | js/impact.js, hits.js, boss.js, unlocks.js, oath.js, cast.js; js/audio.js, sound; js/bot.js's partner; the Cut-in in fx.js and render.js's post | CS-239 (the Cut-in, FB-1175), CS-032, CS-033, CS-191 (the cast) |
 | This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/cycle.js (the cycle, and the 00:50 flight into the story with the story lane); js/hook.js | CS-186 closed to the user's pick (the pathfinder grapple, 2026-10-29); CS-030's 00:50 |
 | This account: arcade-six (2026-10-28) | Opus 5.5, medium | dev/partner-swap.mjs and the co-op scripts' holds; campaign.js's exits | CS-227 closed (2026-10-29, FB-1154); seamless exits (FB-1170) built; last: the co-op scripts that render for nothing, then closed |
