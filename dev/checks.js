@@ -3272,3 +3272,28 @@ check('roofGates', () => {
   } finally { Partner.local = sl; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+
+// the scenes' own music (CS-020, js/scenemusic.js): the flight's bed begins on the bike in the chapel's light and goes on to the taken, a
+// fight on the leg takes the room on a bar line, the works' bed plays under the talk at 01:40 and goes with the place
+check('scene music: the flight and the works (CS-020)', () => {
+  fresh(); const bad = [], hero0 = Player.hero, L0 = Partner.local, SM = SceneMusic;
+  try {
+    Player.setHero('vee', true); SM.test(true); FightMusic.test(true); Partner.local = { active: false, on() {}, off() {} };
+    // (no leg's name: whatever the route, the flight is Cycle.story on its first leg, its bike under them)
+    Campaign.start({ v: 1, place: 'home', stage: 5, clock: 175800, explore: false, serial: 0 }); __run(0.3); Cycle.flight();
+    for (let i = 0; i < 300 && !(Cycle.story && Cycle.story.leg && Cycle.bike); i++) __run(1 / 60); __run(2);
+    if (!(Cycle.story && Cycle.story.leg && Cycle.bike)) return { ok: false, detail: `no flight (${Campaign.place})` };
+    if (SM.bed !== 'flight' || SM.section !== 'light') bad.push(`on the bike: ${SM.bed} ${SM.section}, wanted the flight's light`);
+    // (90% along the first leg: the ride a quarter to a half done on a route of two to four legs, the taken)
+    const b = Cycle.bike, d = Campaign.def, f = 0.9, R0 = Cycle.ROUTES[Cycle.trip.id], [st, ex] = Cycle.ends ? Cycle.ends(R0.place[R0.legs[Cycle.trip.leg]], d) : [d.start, d.exit];
+    b.x = st[0] + (ex[0] - st[0]) * f; b.z = st[1] + (ex[1] - st[1]) * f; __run(5);
+    // (in the ride's order from the light, never a skip: how far 90% of the first leg goes depends on the route, by distance)
+    const secs = SM.log.filter((x) => x.k === 'section' && x.at <= SM.now).map((x) => x.sec), O = ['light', 'taken', 'ride', 'city'];
+    if (secs.length < 2 || secs.some((k, i) => k !== O[i])) bad.push(`past the kerbs: ${secs.join(', ')}, wanted the light, then the taken, in order`);
+    const e = Enemies.spawn('ronin', b.x + 4, b.z + 3); __run(5); if (!SM.log.some((x) => x.k === 'yield')) bad.push('a fight on the leg: the bed never yielded');
+    if (e.alive) e.takeHit({ dmg: 1e6, dir: [0, 1], power: 1, kind: 'slash' }); Cycle.story = null; Cycle.stop();
+    Campaign.start({ v: 1, place: 'works', stage: 5, clock: CH4.WORKS, explore: false, serial: 0 }); __run(6); if (SM.bed !== 'works') bad.push(`the works: ${SM.bed}`);
+    Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.STRIP, explore: false, serial: 0 }); __run(1); if (SM.playing) bad.push(`the strip: ${SM.bed} still playing`);
+  } finally { if (Cycle.story) { Cycle.story = null; Cycle.stop(); } Partner.local = L0; SM.test(false); FightMusic.test(false); Player.setHero(hero0, true); }
+  return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'the flight in the chapel\'s light, then the taken; a fight on the leg took it on a bar line; the works under its talk, gone at the strip' };
+});

@@ -14,8 +14,10 @@
 //                 the beat dropping out; "It used to be a joke." Then the loop comes round warm again, as memory does
 // A seamless 16-bar loop (31 s) at -20 LUFS, a bed under the talk, not over it.
 //
-//   node dev/music/works-score.mjs     dev/music/out/works.mp3 (and its stems)
+//   node dev/music/works-score.mjs [--game]     dev/music/out/works.mp3 (and its stems); --game: music/combat/works.flac (js/scenemusic.js)
 'use strict';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 import { E1, T, HALL } from './devil.mjs';
 import { loop, BBC, PIANO } from './title-variants.mjs';
 
@@ -49,4 +51,6 @@ loop('works', 16, {
     S.fx('dr', 'kick', at, { v: 0.5, click: 0.15 }); if (b % 2) S.fx('dr', 'kick', at + 2.5, { v: 0.32, click: 0.1 });
     S.fx('dr', 'snare', at + 2, { v: 0.28 });
     for (let k = 0; k < 8; k++) S.fx('dr', 'hat', at + k * 0.5 + (k % 2 ? 0.16 : 0), { v: k % 2 ? 0.22 : 0.32, decay: 0.03 }); }
-}, { lufs: -20, hall: { ...HALL, rt60: 2.6, wet: 0.3 } });
+}, { lufs: -20, hall: { ...HALL, rt60: 2.6, wet: 0.3 }, wav: process.argv.includes('--game') });
+if (process.argv.includes('--game')) { const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+  execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, 'works.wav'), '-ar', '48000', '-sample_fmt', 's16', '-c:a', 'flac', path.join(OUT, '../../../music/combat/works.flac')]); }

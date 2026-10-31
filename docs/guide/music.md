@@ -200,6 +200,31 @@ resolution); Hal's phases come from `Boss.shift` (wrapped here, so the story's `
 phase n = 2 begins) cuts the band and restarts the grid on the shot's hit 1.5 beats later, the top opening with it. No final chord on the kill there, no exit while it runs; leaving the place forgets it.
 `dev/scenarios/hal-music.js` runs the decisions; `dev/music/cue-sheet.py` draws them against the fight's events (one sheet).
 
+### In the game: the flight and the works (Day 3 00:50 to 01:40, 2026-10-31, CS-020)
+
+`js/scenemusic.js` plays the places that are ridden or walked, not fought, each with a bed of its own on the fight score's grid (124 in
+E), so the fight score takes the room on a bar line when a fight starts there:
+- **The flight** (`Cycle.story`, from the cut to the chapel square to the works' card): `dev/music/flight-score.mjs --game` writes its four
+  sections as 8-bar loops (`music/combat/flight-light.flac`, `-taken`, `-ride`, `-city`), each at its level in the whole take. They play in
+  the ride's order, each a quarter of the whole ride by distance (the legs ridden so far and the bike's place along this one, each leg's
+  ends from `Cycle.ends`, so a new route needs nothing here): the chapel's light, the taken at the kerbs, the ride (the bass walking the
+  cell), the city. A section changes on a bar line once the one sounding has had two bars, one change pending, never a skip: a ride as a
+  player takes it (the barricades, the chapel's ease, about 34 s) hears all four; a straight line at 30 m/s (about 12 s) gives the first
+  three two bars each and reaches the city at the works' card.
+- **The works** (`Chapter4.scene` at 01:40): `dev/music/works-score.mjs --game` (`music/combat/works.flac`, 16 bars), the bed under the
+  talk; out with the place, so the strip's first group is the fight score's.
+- **Levels** (against the fight score's stems as the game sums them, at gain 1: its bed alone -19.7 LUFS, bed and pulse -15.7, level 3
+  -11.9, full -7.9): the flight's sections about -16 (the taken -19.7), a fight's opening, never louder, so the handover rises; the works
+  -20.0, the fight's bed alone. Under the heroes' lines (Dialogue's talks and asides, not the drone's REMAIN INDOORS) the flight dips
+  6 dB, the works 3.
+- **The handover:** while the fight score plays the bed is out (faded to its next bar line); it comes back when the fight score ends. On the
+  flight the fight score plays only while a fight is near (the legs are entered as explored; FightMusic counts the flight as a story place,
+  and a calm fight score there goes out on its bar). Each source fades on its own gain, so the works can start on the bus while the flight's
+  tail goes.
+- `dev/scenarios/scene-music.js` plays it (`--arg speed=5`: every section, a fight on the line; `--arg speed=25`: a ride), drawn by
+  `dev/music/scene-sheet.py`; `dev/scene-music-coop.mjs` on two machines (through `dev/tools/slot.mjs`); the check
+  'scene music: the flight and the works (CS-020)'.
+
 ### In the game: the title (2026-10-16, FB-873)
 
 `dev/music/title-cue.mjs` renders the title's music into `music/` (localhost only): `title-pull.wav` (16 s, started on the key: devil 1's

@@ -67,8 +67,8 @@ const FightMusic = (() => {
   const bowOn = () => typeof Settings === 'undefined' || Settings.get('bowstring') !== false;
   const bowPos = (v, k, t) => { const p = (k + (t - v.t0) / BOW.T) % BOW.N; return BOW.N - p < 1e-4 ? 0 : p; }; // partial k's place in the window at t, in octaves over E1 (its pitch f0 · 2^p · v.k)
   const want = () => (dry || rc || (typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver)) && (Game.mode === 'playground' || halOn() || campaignOn()) && (Game.state === 'play' || Game.state === 'paused' || (playing && Game.state === 'cutscene'));
-  // a campaign fight its scene doesn't score: not the prologue, not the club before 00:17's fights (the club's own song), not Hal's street before its turn
-  const campaignOn = () => typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && !(typeof Prologue !== 'undefined' && Prologue.live) && !(Campaign.place === 'club' && Campaign.stage === 0) && !(story && story.stage === 'dread') && !(roof && roof.ph === 'done' && !roof.endAt && Campaign.place === 'roof');
+  // a campaign fight its scene doesn't score (the flight's legs too, entered as explored: js/scenemusic.js's bed hands over to it, 2026-10-30): not the prologue, not the club before 00:17's fights (the club's own song), not Hal's street before its turn
+  const campaignOn = () => typeof Campaign !== 'undefined' && Game.mode === 'campaign' && (!Campaign.explore || (typeof Cycle !== 'undefined' && !!Cycle.story)) && !(typeof Prologue !== 'undefined' && Prologue.live) && !(Campaign.place === 'club' && Campaign.stage === 0) && !(story && story.stage === 'dread') && !(roof && roof.ph === 'done' && !roof.endAt && Campaign.place === 'roof');
   const storyFight = () => Game.mode === 'campaign' && !halOn(); // (a campaign fight: in at a fight's start, gone at its end, the ambience between)
   const nearAny = () => Enemies.list.some((e) => e.alive && Math.hypot(e.x - Player.x, e.z - Player.z) < 30);
   // the chain: another wave coming (campaign.js's queue, past the club's placeholder that never spawns, or a scene's own flag, forgotten
@@ -155,6 +155,8 @@ const FightMusic = (() => {
     if (!want()) { if (playing) end(); return; } if (!playing) { if (storyFight() && !nearAny()) return; begin(); return; }
     const now = clock(); heat *= Math.exp(-dt / 5);
     roofTick(now); if (roofHeld()) return; // (the hang, the oath: the roof's moments hold the band where they put it)
+    // the flight (Cycle.story, entered as explored): the fight score only while a fight is near; calm there, the scene's own bed has the room (js/scenemusic.js)
+    if (phase === 'calm' && typeof Cycle !== 'undefined' && Cycle.story && !nearAny()) return end(BAR);
     if (!dry) { bus.gain.setTargetAtTime(solo ? 0 : Game.state === 'paused' ? 0.3 : 0.9, now, 0.3); bowBus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3); }
     if (bowOn()) bowTick(now);
     if (gather || now < hold) return;

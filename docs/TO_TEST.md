@@ -80,6 +80,16 @@ number (CS-139): the simulator read p95 24.3 ms against 16.8 with none, with a 1
 checks in dev/check.mjs; the fingerprint the same with and without the tools and the far tier; the glance sheet
 (dev/refs/cast/2026-10-29_cast_glance_sheet.jpg) passed by HQ.
 
+## The flight's and the works' music (2026-10-31; CS-020)
+
+Day 3 from the roof's end: on the bike the chapel square plays in light (a clean E major), then low strings on E and F for the taken at the
+kerbs, then the ride (the bass walking down) and the city lights high up if you take your time; at 01:40 the works' warm lo-fi bed under
+the talk, gone when the strip's fights start. Their talk dips the music.
+- [ ] **The flight:** does it feel like a ride, and does a fast ride still say something?
+- [ ] **The works:** is the bed warm under the talk without covering it, and does the turn to Bb land on "It used to be a joke"?
+**Checked by script:** the order, the handover to a fight on a bar line, the duck and the works' end (dev/scenarios/scene-music.js, the
+check 'scene music'); host and guest the same (dev/scene-music-coop.mjs). Sheets: dev/refs/music/takes/scenes-2026-10-31/. **Not by anyone:** how it sounds.
+
 ## The roof's music (2026-10-30; CS-020, FB-1146)
 
 Day 3, 00:17, the roof, best in co-op. Four moments over the fight score: **the floor gives way** (the band sinks with it to the bed alone,
