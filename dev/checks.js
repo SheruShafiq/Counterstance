@@ -2873,6 +2873,28 @@ check('phase boss (FB-1076)', () => {
 // "each joint's section narrower than the segment above and below it, as on Clyde": the knee against the thigh and the calf, the ankle
 // against the calf); every enemy kind its person (the plain brute reactor security, Hal his own); with the option off, today's mannequin.
 // the cast is the default (HQ, 2026-10-30): with no option picked, every enemy kind spawns in its person's body
+check('taught by doing and the moves list (CS-202)', () => {
+  // the user, 2026-10-31: "A teaching by doing system and a command list like always available menu is very important" (teach.js)
+  const bad = [], out = []; errs0(); const P = fresh(), n0 = Teach._n, h0 = Settings.get('hints'), has0 = Unlocks.has, tch0 = Touch.on;
+  // the gates Teach.quiet reads, pinned: a touch check before this one left Touch.on (HQ, 2026-10-31)
+  try { Touch.on = false; if (Menu.cur) Game.resume(); if (Game.state !== 'play') Game.state = 'play'; Teach._n = {}; Teach._lt = {}; Teach.n.string = Teach_T.TIMES; Teach.lt.string = Date.now(); Teach.cur = null; Teach.rest = {}; Settings.set('hints', true);
+    for (const r of Teach.rows) if (r.un && !Unlocks.known(r.un)) bad.push(`${r.id}: no unlock row ${r.un}`);
+    if (Game.state !== 'play') bad.push(`not in play: ${Game.state}`);
+    // the wind-up forced on the player (the AI's choice of target is not what's checked: HQ, 2026-10-31)
+    const e = Enemies.spawn('ronin', P.x, P.z - 2.4, { spawn: 'none' }); e.cooldown = 99; __run(0.3);
+    const windUp = () => { e.tgt = null; e.startMelee(MELEE.slash); let hit = false; for (let i = 0; i < 20 && !hit; i++) { __run(1 / 60); hit = !!(Teach.cur && Teach.cur.id === 'parry'); } e.atk = null; e.toIdle && e.toIdle(); return hit; };
+    const seen = windUp();
+    if (!seen) bad.push(`a wind-up on you: no PARRY (quiet: ${!!Teach.quiet()}, touch ${Touch.on}, menu ${Menu.cur}, ${Game.state}, ${Player.state})`); else out.push(`a wind-up: ${Teach.word}`);
+    for (let i = 0; i < Teach_T.TIMES; i++) Teach.used('parry'); Teach.cur = null; Teach.rest = {}; __run(0.2); const again = windUp();
+    if (again) bad.push(`PARRY still taught after ${Teach_T.TIMES} uses`);
+    Unlocks.has = (id) => id !== 'wheel'; Teach.toggle(); __run(0.05);
+    const body = document.querySelector('#moves .sh-man');
+    if (Menu.cur !== 'moves' || !body) bad.push('? did not open the list'); else if (/THE WHEEL/.test(body.textContent) || !/More comes as the story goes/.test(body.textContent)) bad.push('the story\'s list: a move not given yet shown, or no "More comes"');
+    else out.push(`the list: ${body.querySelectorAll('.tm').length} rows`);
+    Teach.toggle(); if (Game.state !== 'play') bad.push('? again did not resume');
+  } finally { Touch.on = tch0; Unlocks.has = has0; Teach._n = n0; Teach._lt = null; Settings.set('hints', h0); if (Menu.cur) Game.resume(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
 check('the cast by default (CS-191)', () => {
   const bad = [], out = []; errs0(); const P = fresh(), v0 = Variant.v.cast;
   try { delete Variant.v.cast; if (Variant.get('cast') !== 'B') bad.push(`the default is ${Variant.get('cast')}`);

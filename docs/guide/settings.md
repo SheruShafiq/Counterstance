@@ -83,7 +83,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-hudclear` | Counters clear the HUD | effect | |
 | `s-storyhud` | Story HUD | choice | CS-026: in the story the HUD off, the state read off the bodies (On the body, the default) or the arcade's implant HUD (Full); js/diegetic.js |
 | `s-uisnd` | UI sounds | choice | the implant's sounds |
-| `s-hints` | Control hints | choice | the key reminders |
+| `s-hints` | Control hints | choice | each move taught as it can be done, its first few times (teach.js, CS-202; the user, 2026-10-31: "a teaching by doing system"); the Playground's keys |
 | `s-vol` | Volume | choice | |
 | `s-audiolag` | Audio delay | comfort | speakers' or headphones' own delay (Bluetooth), added to the parry's late grace; 0 changes nothing (CS-055) |
 | `s-audiocal` | Tap to the beat | comfort | measures the audio delay by tapping to a click (CS-055) |

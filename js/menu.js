@@ -8,7 +8,7 @@ const $ = (id) => document.getElementById(id);
 
 const Menu = {
   cur: null, back: null, ready: false, capturing: null, swallowUntil: 0,
-  OVERLAYS: ['title', 'pause', 'dead', 'options', 'howto', 'pgmenu', 'tune', 'try'],
+  OVERLAYS: ['title', 'pause', 'dead', 'options', 'howto', 'moves', 'pgmenu', 'tune', 'try'],
 
   init() {
     const on = (id, fn) => { const el = $(id); if (el) el.addEventListener('click', (e) => { e.stopPropagation(); if (performance.now() < this.swallowUntil) return; Sound.ui(); fn(); }); };
@@ -22,6 +22,8 @@ const Menu = {
     // the title's rows cut to seven (the user, 2026-10-14: "There's far too many I feel like", then "Sounds good"): controls is Settings'
     // second tab, How it plays its third and a row in pause (where you'd want it mid-fight), the model viewer in pause's ## dev
     on('p-howto', () => this.howto('pause'));
+    on('p-moves', () => this.moves('pause'));
+    on('d-moves', () => this.moves('dead'));
     on('h-back', () => this.goBack());
     $('title').addEventListener('click', () => { if ($('title').classList.contains('splash') && this.ready) this.unsplash(); });
     on('m-settings', () => this.options('settings'));
@@ -118,12 +120,14 @@ const Menu = {
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
   },
   howto(from) { this.howBack = from; this.open('howto'); }, // How it plays: from Settings' tab or pause, back to it
+  moves(from) { this.movesBack = from; this.open('moves'); }, // the moves list (teach.js): from pause or the down screen back to it, from ? in play back to play
   options(tab) { this.back = this.cur; this.open('options'); this.tab(tab); },
   goBack() {
     if (this.cur === 'options') { this.cancelCapture(); this.open(this.back || 'title'); return; }
     if (this.cur === 'pause' || this.cur === 'pgmenu') { Game.resume(); return; }
     if (this.cur === 'townmenu') { this.open(Campaign.menuBack || 'title'); return; }
     if (this.cur === 'howto') { this.open(this.howBack || 'title'); return; }
+    if (this.cur === 'moves') { if (this.movesBack) this.open(this.movesBack); else Game.resume(); return; }
     if (this.cur === 'tune') { this.open('pgmenu'); PG.sync(); return; }
     if (this.cur === 'try') { this.open('pause'); return; }
   },

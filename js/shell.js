@@ -36,6 +36,7 @@ const UIShell = {
   .sh-log { white-space: pre-wrap; font-size: 15px; line-height: 1.7; } .sh-log .ln { opacity: 0; animation: shPrint 0.01s steps(1) forwards; } @keyframes shPrint { to { opacity: 1; } }
   .sh-log .fatal { color: #ff8f8f; font-weight: 700; } .sh-log .ok { color: #b7f0c0; font-weight: 700; } .sh-log .big { font: 600 clamp(34px, 6vw, 56px)/1 "Saira Condensed", sans-serif; letter-spacing: 0.14em; text-transform: uppercase; color: var(--paper); display: block; margin: 4px 0 10px; }
   .sh-man { max-height: min(62vh, 560px); overflow: auto; font-size: 14px; line-height: 1.65; white-space: pre-wrap; }
+  .sh-moves { white-space: normal; } .sh-moves .tm { display: grid; grid-template-columns: 17ch 15ch 1fr; gap: 0 2ch; padding-left: 2ch; } .sh-moves .tm i { font-style: normal; color: var(--paper); } .sh-man.sh-moves .tm b { color: #ffb84d; white-space: nowrap; } .sh-moves .later { opacity: 0.38; } .sh-moves h5 { margin: 10px 0 2px; font: 700 11px/1 var(--mono); letter-spacing: 0.1em; color: var(--paper-dim); } .sh-moves h4.other { margin-top: 28px; opacity: 0.8; } .sh-moves .tm-more { margin-top: 12px; color: var(--paper-dim); font-style: italic; }
   .sh-man h4 { margin: 14px 0 4px; font: 700 13px/1 var(--mono); letter-spacing: 0.06em; } .sh-man .r { padding-left: 4ch; color: var(--paper-dim); } .sh-man .r b { color: var(--paper); }
   .st-top { display: flex; align-items: center; gap: 14px; border-bottom: 1px solid var(--sk-faint); padding-bottom: 6px; } .st-tabs { border: 0; font-size: 14px; } .st-tabs span { padding: 6px 12px; }
   .st-q { flex: 1; font-size: 14px; color: var(--paper); display: flex; align-items: center; gap: 8px; padding: 5px 10px; border: 1px solid var(--sk-faint); border-radius: 3px; } .st-q .p { color: var(--sk-dim); } .st-close { font-size: 15px; padding: 2px 6px; color: var(--sk-dim); }
@@ -120,7 +121,7 @@ const UIShell = {
   views: {}, cur: null,
   // every menu that's a tool now; the dev panels joined 2026-10-07 ("Redo the ones that aren't done yet"): the Playground and the town's
   // menu are palettes like pause, Tuning a tune.toml and Try options a try.toml edited like settings (the co-op panel is styled in skin.js)
-  IDS: ['pause', 'options', 'dead', 'howto', 'pgmenu', 'try', 'tune', 'townmenu'], PALETTES: ['pause', 'pgmenu', 'townmenu'], CONFIGS: ['options', 'tune', 'try'],
+  IDS: ['pause', 'options', 'dead', 'howto', 'moves', 'pgmenu', 'try', 'tune', 'townmenu'], PALETTES: ['pause', 'pgmenu', 'townmenu'], CONFIGS: ['options', 'tune', 'try'],
   ensure(id) { if (this.views[id]) return; const panel = document.querySelector(`#${id} > .panel`); if (!panel) return; const v = document.createElement('div'); v.className = 'sh-view'; panel.appendChild(v); panel.classList.add('sh-on'); this.views[id] = { panel, el: v, sel: 0 }; },
   init() {
     const st = document.createElement('style'); st.id = 'shell'; st.textContent = this.CSS; document.head.appendChild(st);
@@ -134,7 +135,7 @@ const UIShell = {
   // ── the views ──
   render() {
     const id = this.cur, v = this.views[id]; if (!v) return;
-    if (this.PALETTES.includes(id)) this.palette(v); else if (this.CONFIGS.includes(id)) this.config(v); else if (id === 'dead' || id === 'victory') this.log(v, id); else if (id === 'howto') this.man(v);
+    if (this.PALETTES.includes(id)) this.palette(v); else if (this.CONFIGS.includes(id)) this.config(v); else if (id === 'dead' || id === 'victory') this.log(v, id); else if (id === 'howto') this.man(v); else if (id === 'moves') this.moves(v);
   },
   items(id) { // a palette's commands: the old panel's buttons, their words, and (in the Playground) the column they sat in
     const k = (b) => (b.querySelector('.mi-k') || b).textContent.trim().toLowerCase(), d = (b) => (b.querySelector('.mi-s') || {}).textContent || '';
@@ -246,7 +247,7 @@ const UIShell = {
   enterRow(r) { if (!r) return; if (r.kind === 'switch' || r.kind === 'range' || r.kind === 'select') this.nudge(r.inp, 1); else if (r.kind === 'opt') this.pickOpt(r.row, 1); else if (r.kind === 'keys') { const b = r.bs[0]; if (b && !b.classList.contains('fixed')) b.click(); } else if (r.kind === 'act') { const b = r.el || document.getElementById(r.btn); if (b) b.click(); } },
   log(v, id) { // death: a crash log; victory: a clean exit
     const t = (s) => (document.getElementById(s) || {}).textContent || '', dead = id === 'dead';
-    const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', '']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];
+    const acts = dead ? [['r', 'd-retry', t('d-retry-k').toLowerCase() || 'retry', t('d-retry-s')], ['q', 'd-top', t('d-top-k').toLowerCase() || 'quit to title', ''], ['?', 'd-moves', 'moves', 'every move, its key, what it does']] : [['t', 'v-title', 'back to the title', ''], ['a', 'v-arcade', 'arcade', 'endless waves on one rooftop']];
     // the implant's version (2026-10-10, the user picked "death is a flatline"): SIGNAL LOST, the stats printed line by line as the
     // implant's log, and retrying is a reboot. It's all there at once to act on: the lines only print in, no key waits for them
     if (dead) acts[0][2] = 'reboot · ' + acts[0][2];
@@ -262,6 +263,10 @@ const UIShell = {
   man(v) { // how it plays: a man page
     const rules = [...document.querySelectorAll('#howto .rules li')].map((li) => ({ k: li.querySelector('.k').textContent, t: li.querySelector('.k').nextElementSibling.innerHTML }));
     v.el.innerHTML = `<div class="sh-man"><h4>NAME</h4><div class="r">counterstance — answer every blow</div><h4>SYNOPSIS</h4><div class="r">parry what you see coming; let the weight of it answer for you</div>${rules.map((r) => `<h4>${this.esc(r.k)}</h4><div class="r">${r.t}</div>`).join('')}<h4>SEE ALSO</h4><div class="r">keybindings.json(5), settings.toml(5)</div></div><div class="sh-hint sh-x" data-close>↑↓ scroll · esc or enter back ×</div>`;
+    v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
+  },
+  moves(v) { // every move, its input, what it does (teach.js): a man page of commands
+    v.el.innerHTML = `<div class="sh-man sh-moves">${Teach.html(this.esc)}</div><div class="sh-hint sh-x" data-close>↑↓ scroll · ? esc or enter back ×</div>`;
     v.el.querySelector('[data-close]').onclick = (e) => { e.stopPropagation(); Menu.goBack(); };
   },
   // ── acting ──
@@ -313,7 +318,7 @@ const UIShell = {
       const hot = v.acts.findIndex((a) => code === 'Key' + a[0].toUpperCase()); if (hot >= 0) { v.sel = hot; this.run(v); return true; }
       return true;
     }
-    if (id === 'howto') { const m = v.el.querySelector('.sh-man'); if (up || down) { m.scrollTop += up ? -60 : 60; return true; } if (ok) { Menu.goBack(); return true; } return true; }
+    if (id === 'howto' || id === 'moves') { const m = v.el.querySelector('.sh-man'); if (up || down) { m.scrollTop += up ? -60 : 60; return true; } if (ok) { Menu.goBack(); return true; } return true; }
     return false;
   },
 };

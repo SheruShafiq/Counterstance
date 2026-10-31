@@ -309,6 +309,10 @@
   </div>
 </section>
 
+<section id="moves" class="overlay" hidden aria-labelledby="mv-h">
+  <div class="panel"><div class="eyebrow" id="mv-h">Moves</div></div>
+</section>
+
 <section id="pause" class="overlay" hidden aria-labelledby="p-h">
   <div class="panel">
     <div class="eyebrow" id="p-h">Paused</div>
@@ -316,6 +320,7 @@
       <button class="mi" id="p-resume" type="button"><span class="mi-k">Resume</span></button>
       <button class="mi" id="p-restart" type="button"><span class="mi-k" id="p-restart-k">Restart room</span><span class="mi-s" id="p-restart-s"></span></button>
       <button class="mi" id="p-options" type="button"><span class="mi-k">Controls &amp; settings</span></button>
+      <button class="mi" id="p-moves" type="button"><span class="mi-k">Moves</span><span class="mi-s">Every move, its key, what it does (? in play)</span></button>
       <button class="mi" id="p-howto" type="button"><span class="mi-k">How it plays</span><span class="mi-s">The glint, the Wall, Weight, the dodge</span></button>
       <button class="mi" id="p-try" data-dev type="button"><span class="mi-k">Try options</span><span class="mi-s">Versions to switch between and pick from</span></button>
       <button class="mi" id="p-news" data-dev type="button"><span class="mi-k">What's new</span><span class="mi-s">What changed lately, and what to try</span></button>
@@ -406,6 +411,7 @@
     <nav class="menu small" aria-label="Retry">
       <button class="mi" id="d-retry" type="button"><span class="mi-k" id="d-retry-k">Retry</span><span class="mi-s" id="d-retry-s"></span></button>
       <button class="mi" id="d-top" type="button"><span class="mi-k" id="d-top-k">Quit to title</span></button>
+      <button class="mi" id="d-moves" type="button"><span class="mi-k">Moves</span><span class="mi-s">Every move, its key, what it does (?)</span></button>
     </nav>
   </div>
 </section>
@@ -489,7 +495,7 @@
       <div class="set"><label for="s-hudbeat">HUD on the beat</label><div class="ctl"><input type="checkbox" id="s-hudbeat"></div><p class="d">Panel edges, the radar's sweep and the Weight cells keep the combat pulse's time. Only light moves, never a number.</p></div>
       <div class="set"><label for="s-hudclear">Counters clear the HUD</label><div class="ctl"><input type="checkbox" id="s-hudclear"></div><p class="d">For a Counter the panels slide off and its name types out; a hit brings your health straight back.</p></div>
       <div class="set"><label for="s-uisnd">UI sounds</label><div class="ctl"><input type="checkbox" id="s-uisnd"></div><p class="d">The HUD's sounds: menu ticks, a Counter ready, a streak lost, the flatline, a reboot. Per hero: Vee's steel, Clyde's gun.</p></div>
-      <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">The key reminders along the bottom.</p></div>
+      <div class="set"><label for="s-hints">Control hints</label><div class="ctl"><input type="checkbox" id="s-hints"></div><p class="d">Each move shown beside what it's about, the first few times you can do it; the Playground's keys. ? lists every move.</p></div>
       <h4 class="sgrp">Audio</h4>
       <div class="set"><label for="s-vol">Volume</label><div class="ctl"><input type="range" id="s-vol" min="0" max="1" step="0.05"><output id="o-vol"></output></div></div>
       <div class="set"><label for="s-pvol">Partner's sounds</label><div class="ctl"><input type="range" id="s-pvol" min="0" max="1" step="0.05"><output id="o-pvol"></output></div><p class="d">How loud your partner's moves are on your machine. Sitting side by side you hear their laptop too.</p></div>
@@ -556,7 +562,7 @@
   import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
   import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
   Object.assign(window, { THREE, EffectComposer, RenderPass, UnrealBloomPass, ShaderPass, OutputPass });
-  const files = ['util', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'fightmusic', 'clubmusic', 'scenemusic', 'input', 'kernels', 'jobs', 'variant', 'time', 'hits', 'render', 'fx', 'shafts', 'beats', 'beatfx', 'rig', 'dress', 'manpu', 'anims', 'cast', 'world', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'hook', 'deflect', 'enemies', 'bodies', 'boss', 'drones', 'cycle', 'hazards', 'breakables', 'impact', 'oath', 'unlocks', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'heart', 'campaign', 'prologue', 'descent', 'pencil', 'dialogue', 'story', 'diegetic', 'club', 'day2', 'roof', 'townlines', 'chapter4', 'unlockbeats', 'viewer', 'news', 'whatsnew', 'notice', 'latency', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'seats', 'farbody', 'synergy', 'desync', 'route', 'main'];
+  const files = ['util', 'defaults', 'audio', 'deepkit', 'deep-vee', 'deep-ui', 'music', 'fightmusic', 'clubmusic', 'scenemusic', 'input', 'kernels', 'jobs', 'variant', 'time', 'hits', 'render', 'fx', 'shafts', 'beats', 'beatfx', 'rig', 'dress', 'manpu', 'anims', 'cast', 'world', 'playground', 'combat', 'player', 'movement', 'heroes', 'vee', 'hook', 'deflect', 'enemies', 'bodies', 'boss', 'drones', 'cycle', 'hazards', 'breakables', 'impact', 'oath', 'unlocks', 'hud', 'hudcode', 'hudimplant', 'hudlife', 'uisound', 'title', 'skin', 'shell', 'preview', 'menu', 'gfx', 'game', 'counters', 'arcade', 'net', 'abilities', 'clyde', 'heavy', 'moves', 'veemove', 'embodied', 'cutscene', 'touch', 'town', 'heart', 'campaign', 'prologue', 'descent', 'pencil', 'dialogue', 'story', 'diegetic', 'club', 'day2', 'roof', 'townlines', 'chapter4', 'unlockbeats', 'teach', 'viewer', 'news', 'whatsnew', 'notice', 'latency', 'replay', 'theatre', 'stutter', 'mixer', 'report', 'bot', 'seats', 'farbody', 'synergy', 'desync', 'route', 'main'];
   // (a script that doesn't arrive is asked for again, three times, before the boot gives up: the user's wife on her iPhone 16 Pro Max,
   // 2026-10-17, FB-952: "Error was given something along the lines of not being able to find 'job'". One dropped request out of the ~70
   // here, the page reloading on a phone's connection, showed "failed to load jobs" and the game never started; nothing ran yet, so

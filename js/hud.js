@@ -298,14 +298,13 @@ const HUD = {
     const heroP = proj(Player.x, Player.y + 1.2, Player.z); // (proj is already in the safe area's frame)
     for (const f of this.anim.fly) this.iSpent(ctx, f, s, Time.real, heroP);
     ctx.textAlign = 'center'; ctx.globalAlpha = 1;
-    if (Settings.get('hints') && !Touch.on && !onBody && (pg || Game.wave <= 3 || Net.connected) && Game.state === 'play') { // (the key help: not in the story's HUD)
+    if (Settings.get('hints') && !Touch.on && !onBody && pg && Game.state === 'play') { // (the Playground's keys and stations; everywhere else each move is taught as it can be done: teach.js, CS-202)
       ctx.textAlign = 'left'; ctx.font = `600 ${txs(11.5, s)}px ${RJ}`; ctx.fillStyle = 'rgba(244,239,228,0.42)'; // (the implant's face: hudimplant.js)
       const L = (a) => Input.label(a), pad = Input.lastDevice === 'pad';
       const mv = pad ? 'STICKS move · look' : `${L('fwd')}${L('left')}${L('back')}${L('right')} move · mouse look${Input.locked ? '' : ' (click to capture)'}`;
-      const lines = pg // short lines, kept in the left column clear of the Weight tally
-        ? Game.pgStation === 9 ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'TAB go anywhere, summon anything · T again · H clear', 'G +10 weight · 1–9, 0 stations']
-        : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout']
-        : [`${mv} · ${L('jump')} jump ×2 · ${L('dash')} dash (hold: sprint) · ${L('slide')} slide`, `${L('attack')} attack (hold: draw-cut; beside an opened enemy: finish) · ${L('parry')} parry (hold: guard) · ${L('release')} collect · ${L('lock')} lock`];
+      const lines = Game.pgStation === 9 // short lines, kept in the left column clear of the Weight tally
+        ? [mv, `${L('attack')} attack · ${L('parry')} parry (hold: guard) · ${L('release')} hold: gather, let go: Counter`, 'TAB go anywhere, summon anything · T again · H clear', 'G +10 weight · 1–9, 0 stations']
+        : [mv, `${L('jump')} jump ×2 · hold: charge · into a wall, hold: climb`, `${L('dash')} sprint · sprinting: tap dash, hold charge`, `${L('slide')} slide / stand · air: tap slide, hold dive`, `${L('grapple')} grapple (hold: aim) · ${L('walk')} walk`, 'TAB go anywhere, summon anything · T again · 1–9 stations · G +10 weight · F3 readout'];
       lines.push(`${L('ability')} tap: ability · hold: choose · ${L('use')} hold: pour more`);
       { const out = [], maxW = W * 0.3; for (const ln of lines) { let cur = ''; for (const part of ln.split(' · ')) { const t = cur ? cur + ' · ' + part : part; if (cur && ctx.measureText(t).width > maxW) { out.push(cur); cur = part; } else cur = t; } out.push(cur); } lines.length = 0; lines.push(...out); } // kept to the left third, clear of the Weight meter
       lines.forEach((ln, i) => ctx.fillText(ln, 34 * s, (Net.connected ? 196 : 152) * s + i * 17 * s)); // (under the vitals: Weight has the bottom left)
@@ -315,6 +314,7 @@ const HUD = {
     // wave banner
     const b = Game.banner;
     if (b && Game.state === 'play') this.iBanner(ctx, b, W, H, s);
+    { const now = Time.real, dt = Math.min(0.1, now - (this.teachT ?? now)); this.teachT = now; if (Game.state === 'play') { Teach.tick(Player, dt); Teach.draw(ctx, s, proj, W, H); } } // a move taught as it can be done, over the banners (teach.js, CS-202)
     this.drawAltimeter(ctx, W, H, s);
     const hd = Player.def; if (hd.hud && !(onBody && !Diegetic.fighting())) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload; the story's HUD shows them only in a fight)
     if (Game.state === 'play' && onBody) { const dt = this.step(); this.iLife(dt); } else if (Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js) // (the story's HUD (diegetic.js): the implant's panels off, its clocks kept running)
