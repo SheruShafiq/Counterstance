@@ -218,6 +218,39 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   music: the flight's take 3 and the clean oath, then the works and flight cues placed; arcade: co-op exits on the new HEAD, then archived
   (CS-227 closed). No new lanes: the queue is still the limit.
 
+**Review 4, 2026-10-31 23:17 (the day since Review 3).**
+- **Landed:** 34 commits on main. HQ 14 (the check's co-op scripts three at a time and sized to the load, the lanes table, TO TEST's
+  Start here, the place cards' one rule, the title's New campaign line, the user's notes routed, MotionBricks and three.js r187
+  answered, the first tech watch); the story 5 (the prologue on by default, the 00:50 flight as a ride, the club's breakout cued, the
+  roof's beats safe from damage); the impact lane 4 (teaching by doing and the moves list, the parapet that breaks, synergy-solo in the
+  parallel pool); the music and sound 3 (the flight's and the works' music, the roof's oath clean, the glass crack); the places 3 (the
+  arcade's night rooftop, the first hour's three looks, the club's service door); the lore lane 2 (the HUD's Weight after the scarf);
+  arcade 2; Codex 1 (both bodies refined and Refined the default, CS-208, 19:43).
+- **The user, today:** MotionBricks offline, the prologue on, teaching by doing and a command list ("very important"), a daily tech
+  watch (FB-1183 to FB-1186); the story untested in production and the cousin's "nightmare" with the systems (FB-1181, FB-1182); the
+  bodies "cool, sleek, stylish and proportional" (to Codex, FB-1176 to FB-1178); "stop before you hit 80% of this week's qouta" (FB-1187).
+- **HQ's gates:** the teach landing went back three times: a landing script saved a scenario over js/teach.js (the game never booted, two
+  trains failed), its check waited 6 s on the AI, and it failed only in the whole check's order (an earlier check left Touch.on set).
+  The lesson: a check sets every global it reads. Back once: arcade's render-off for partner-solo (every train failed until it was
+  reverted), the scene-music check too strict for the new route. Passed and then seen wrong: in arcade wave 1 the first prompt is the
+  draw-cut, before a plain attack (waits on the user's play). Codex's bodies landed without HQ's gate, at the user's ask; looked at
+  after: the A/B sheet at 2 m differs subtly, nothing approved dulled, both heads' close gates passed.
+- **Process failures and fixes:** no queue stall today. Found at this review: four files on disk carried landed lines a second time
+  (index.html's Moves button three times, the Weight block twice, the flight's music notes and TO TEST's entry in an older draft),
+  inserted again around three landings (the teach's, the Weight's, the music's): put back to HEAD; a lane's landing script writes only
+  its copy and asserts its lines aren't there yet. The door hashed a copy without its path's filters, so a reference landed as a copy
+  went in raw (the teach sheets, 1 MB, read as modified in every session's status since): safe-commit hashes a copy as its path now,
+  and the two sheets went back as LFS pointers. The half-hourly quota watch over idle lanes cost what it guarded: every 3 hours while
+  they rest.
+- **What waits on the user:** a play of New campaign from the prologue (birth, the wedding, into Chapel Square), the prompts and the moves
+  list (? or Paused → Moves), the refined bodies, the first hour's fixes, the flight's and the works' music, the arcade's night rooftop;
+  co-op with their wife; a yes for MotionBricks' download (about 4.5 GB); the Street Fighter recording; GitHub billing.
+- **Next:** every lane rests at 70% of the week, under the user's 80% (the reset is 2026-11-04, 15:00). After it: the story, the night
+  run and 03:00; the hook, its unlanded playthrough edits (dev/playthrough.js, since 03:04) and Day 3 played as the user plays it; the
+  places, the arena's cost and instancing; arcade, the guest line, then archived; the impact lane, the prompts' order if the user's play
+  agrees; the MotionBricks spike with the user's yes. To build: a landing's new checks run alone before it boards a train; aging that
+  can't starve a requeued landing; the docs diet (AGENTS.md 21 KB of 16). No new lanes: the week's quota is the limit now, not the queue.
+
 ## Where it stands (2026-10-28)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears

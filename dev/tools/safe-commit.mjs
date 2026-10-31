@@ -125,7 +125,7 @@ function boardTrain() {
       fs.writeFileSync(b, blobAt(m.base0, f)); fs.writeFileSync(n, inTrain(f)); const r = merge3(path.resolve(copies.get(f)), b, n); if (r.status !== 0) break; merged.set(f, r.stdout); }
     if (merged.size < meet.length) break; // (a clash: the train stops here, this one merges or is refused at its own turn)
     const plain = m.files.filter((f) => !copies.has(f)); if (plain.length) G(['add', '--all', '--', ...plain]);
-    for (const [f, src] of m.blobs) { const sha = merged.has(f) ? execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: ROOT, input: merged.get(f) }).toString().trim() : execFileSync('git', ['hash-object', '-w', src], { cwd: ROOT }).toString().trim();
+    for (const [f, src] of m.blobs) { const sha = merged.has(f) ? execFileSync('git', ['hash-object', '-w', '--stdin'], { cwd: ROOT, input: merged.get(f) }).toString().trim() : execFileSync('git', ['hash-object', '-w', `--path=${f}`, src], { cwd: ROOT }).toString().trim();
       G(['update-index', '--add', '--cacheinfo', `100644,${sha},${f}`]); }
     mates.push({ t, files: m.files }); taken.push(...m.files); }
   if (!mates.length) { fs.rmSync(idx + '.own', { force: true }); return null; }
@@ -254,7 +254,9 @@ for (let round = 0; round < 5; round++) {
   for (const [f, src] of blobs) {
     const at = +git(['log', '-1', '--format=%ct', '--', f]) || 0, mt = Math.floor(fs.statSync(path.resolve(src)).mtimeMs / 1000);
     if (at && mt < at) { console.error(`${f}=${src} is older than ${git(['log', '-1', '--format=%h', '--', f])}, which changed ${f} after your copy was written: build it again from HEAD's version plus your lines; nothing committed`); process.exit(1); }
-    const h = execFileSync('git', ['hash-object', '-w', path.resolve(src)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]);
+    // a copy is hashed as its path, so the path's filters apply as `git add` would: a reference under dev/refs goes in as an LFS pointer
+    // (the teach sheets' copies, 954da498, went in raw and read as modified in every session's status; HQ, 2026-10-31)
+    const h = execFileSync('git', ['hash-object', '-w', `--path=${f}`, path.resolve(src)], { cwd: ROOT }).toString().trim(); G(['update-index', '--add', '--cacheinfo', `100644,${h},${f}`]);
   }
   for (const f of files) { if (!KEYS[f] || allow.has(f)) continue;
     let cur = ''; try { cur = G(['show', `:${f}`]); } catch (e) { cur = ''; }
