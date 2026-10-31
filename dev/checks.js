@@ -2684,23 +2684,29 @@ check('the ground holds (CS-121)', () => {
 // route's ramp flown, the camera's yaw untouched (rule 5); a crash throws her off and one press of use puts her back on; her own driving (the
 // stand-in's, late and over-steering) takes the whole leg without a crash; Clyde behind shoots from the seat; the swap is off while riding
 check('flight', () => {
-  // the story's 00:50 flight (CS-030, FB-1163; cycle.js Cycle.flight): from anywhere to the chapel square on the bike at 00:50, the taken
-  // standing, the heading the story's, the talk as asides; down the leg to the quarantine line; its end puts them in the works at 01:40
-  const bad = [], out = [], P = Player, L0 = Partner.local, W0 = Rooftop.toWorks; let works = 0, tip = (k) => { const b = Cycle.bike, d = Campaign.def; b.x = d.start[0] + (d.exit[0] - d.start[0]) * k; b.z = d.start[1] + (d.exit[1] - d.start[1]) * k; };
+  // the story's 00:50 flight (CS-030, FB-1163; cycle.js Cycle.flight; HQ's GO 2026-10-31, about a minute): from the roof to the Long Streets'
+  // club end on the bike, ridden backward, the taken at the kerbs, no townsfolk (curfew), the story's heading and HUD, the talk at 30% and 70%
+  // of the street; the Chapel Square (the bike eases past the chapel); the Lower Ring; its end puts them in the works at 01:40
+  const bad = [], out = [], P = Player, L0 = Partner.local, W0 = Rooftop.toWorks; let works = 0;
+  const tip = (k) => { const b = Cycle.bike, [[sx, sz], [ex, ez]] = Cycle.ends(Cycle.ROUTES.story.place[Campaign.place]); b.x = sx + (ex - sx) * k; b.z = sz + (ez - sz) * k; };
+  const said = () => Dialogue.asides.map((a) => a.text).join(' | ');
   try {
     Rooftop.toWorks = function () { works++; return W0.call(this); }; // (the hand-off to the story lane's works: counted)
     Partner.local = { active: false, on() {}, off() {} }; // (the stand-in lives in its own frame: not in the stepped harness)
     fresh(); P.setHero('vee', true); Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(0.3); Cycle.flight(); __run(1.5);
-    const S = Cycle.story; if (Campaign.place !== 'chapel' || !S || S.leg !== 'chapel') bad.push(`not on the chapel leg (${Campaign.place}, ${S && S.leg})`);
-    if (P.state !== 'ride') bad.push(`not riding (${P.state})`); if (Campaign.clockText() !== '00:50') bad.push(`the clock ${Campaign.clockText()}`);
-    if (!(Cycle.storyKids || []).length) bad.push('no taken in the street'); Campaign.updateUI(); const h = Campaign.el && Campaign.el.querySelector('.cp-heading').textContent;
-    if (h && !/^CHAPTER 3/.test(h)) bad.push(`the heading "${h}"`);
-    // the story's HUD on the body during the flight (its key help with it), and one card at a time: the chapter on the place card's over-line, the heading hidden under it
+    const S = Cycle.story; if (Campaign.place !== 'approach' || !S || S.leg !== 'approach') bad.push(`not on the Long Streets (${Campaign.place}, ${S && S.leg})`);
+    if (P.state !== 'ride') bad.push(`not riding (${P.state})`); if (Campaign.clockText() !== '00:52') bad.push(`the clock ${Campaign.clockText()}`);
+    if (Cycle.bike && Cycle.bike.z > -200) bad.push(`not at the club's end (z ${Cycle.bike.z.toFixed(0)})`);
+    if (!(Cycle.storyKids || []).length) bad.push('no taken in the street'); if (TownFolk.list.length) bad.push(`${TownFolk.list.length} townsfolk out at curfew`);
+    Campaign.updateUI(); const h = Campaign.el && Campaign.el.querySelector('.cp-heading').textContent;
+    if (h && !/^CHAPTER 3/.test(h)) bad.push(`the heading "${h}"`); if (Campaign.objective() !== 'To the works.') bad.push(`the objective "${Campaign.objective()}"`);
     if (!Diegetic.on()) bad.push('the arcade HUD in the flight (Diegetic off)'); if (!Game.banner || !/^CHAPTER 3/.test(Game.banner.over || '')) bad.push(`the place card's over-line "${Game.banner && Game.banner.over}"`);
-    if (Game.banner && Campaign.el.querySelector('.cp-heading').style.visibility !== 'hidden') bad.push('the heading on top of the place card'); if (Campaign.objective() !== 'To the works.') bad.push(`the objective "${Campaign.objective()}"`);
-    __run(3); const said = Dialogue.asides.map((a) => a.text).join(' | '); if (!/The works\.|The tunnels|Sixteen|REMAIN INDOORS/.test(said)) bad.push(`no talk (${said})`);
-    out.push(`the square at ${Campaign.clockText()}, ${(Cycle.storyKids || []).length} taken, "${h}"`);
-    tip(0.985); __run(1.5); if (Campaign.place !== 'line' || Cycle.story.leg !== 'line') bad.push(`not on the line (${Campaign.place})`); out.push(`the line at ${Campaign.clockText()}`);
+    if (Game.banner && Campaign.el.querySelector('.cp-heading').style.visibility !== 'hidden') bad.push('the heading on top of the place card');
+    if (/The works\./.test(said())) bad.push('the talk before 30% of the street'); tip(0.32); __run(0.3); if (!/The works\./.test(said())) bad.push(`no talk at 30% (${said()})`);
+    out.push(`the Long Streets at ${Campaign.clockText()}, ${(Cycle.storyKids || []).length} taken, no townsfolk`);
+    tip(0.985); __run(1.5); if (Campaign.place !== 'chapel' || Cycle.story.leg !== 'chapel') bad.push(`not in the Chapel Square (${Campaign.place})`);
+    __run(1); if (!(Cycle.ease < 1)) bad.push('no ease past the chapel'); out.push(`the square at ${Campaign.clockText()}, eased to ${Cycle.ease}`);
+    tip(0.985); __run(1.5); if (Campaign.place !== 'ring' || Cycle.story.leg !== 'ring') bad.push(`not in the Lower Ring (${Campaign.place})`); out.push(`the ring at ${Campaign.clockText()}`);
     tip(0.985); __run(1.5); if (works !== 1) bad.push(`Rooftop.toWorks called ${works} times`); if (typeof Chapter4 !== 'undefined' && (Campaign.place !== 'works' || Campaign.explore)) bad.push(`not in the works' story (${Campaign.place}, explore ${Campaign.explore})`); if (Cycle.story || Cycle.bike || Cycle.trip) bad.push('the cycle left behind');
     out.push(typeof Chapter4 !== 'undefined' ? `the works at ${Campaign.clockText()}` : 'handed to Rooftop.toWorks');
   } finally { Partner.local = L0; Rooftop.toWorks = W0; if (Cycle.story) { Cycle.story = null; Cycle.stop(); } }

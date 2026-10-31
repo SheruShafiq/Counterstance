@@ -47,9 +47,12 @@ on purpose), shoot where you look. Crash into a barricade at speed: both thrown,
 - [ ] **Her driving:** late on the turns, over-steering: funny, or just annoying behind her?
 - [ ] **The sound:** the engine, the boost, a landing, a crash: does each match what you see?
 
-**In the story (2026-10-30, FB-1163):** after Noor, walk down the stair through the torn corner into your room (no key: FB-1170): a cut to the chapel square at 00:50, both of you on the bike, then the quarantine line at 01:00, and the
-works at 01:40. The taken stand at the kerbs, still and blue-eyed, their heads following you past; the drone's "REMAIN INDOORS" between
-the talk; the storyboard's lines ("The works." ... "Because it's a black-hole plant.") as asides while you ride; the chapel's windows lit.
+**In the story (2026-10-31, FB-1163; about a minute's ride):** after Noor, walk down the stair through the torn corner into your room
+(no key: FB-1170): a cut to the Long Streets' club end at 00:52, the MOTOR / OFF tower behind you, both of you on the bike; the street
+ridden back the way Day 1 came, barricades staggered and one ramp; the Chapel Square at 00:56, the bike easing past its lit windows; the
+Lower Ring at 00:58, its market dark and barricaded; the works at 01:40. No townsfolk (curfew): only the taken at the kerbs, still and
+blue-eyed, their heads following you past; the drone's "REMAIN INDOORS" every 7 s between the talk; "The works." ... at 30% of the street,
+"Because it's a black-hole plant." at 70%.
 - [ ] **The ride as a scene:** does it play as the flight (dread, the town emptied), or as a road between two places?
 
 ## Co-op synergy: set each other up (2026-10-29; CS-034)

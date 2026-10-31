@@ -312,12 +312,17 @@ quarantine line and its checkpoint, to the works' gate), with its own barricades
 Motion; the sounds are its own, in code (the engine held, the boost, a landing, a bump, a crash).
 
 
-**In the story (2026-10-30, FB-1163; Cycle.flight):** walking down from the roof into their room calls Rooftop.onward() (roof.js, FB-1170: no key between places), which calls Cycle.flight(): a cut to the chapel square
-at 00:50 on the bike, then the quarantine line at 01:00 (the places entered as explored, so their own day's scenes stay out; the heading
-reads Chapter 3 and the objective "To the works."), then Rooftop.toWorks() at the line's end: the works at 01:40 (chapter4.js). The
-Storyboard's beat is kept: the taken standing still at the kerbs, the AI drone's "REMAIN INDOORS" every 12 s between the talk, the
-talk as asides (both hands on the bars: never a held talk), the chapel's windows lit. Solo the stand-in rides with you (the roof's,
-handed over; one brought for a solo Clyde); in co-op the host runs it and a guest's call asks the host.
+**In the story (2026-10-31, FB-1163; Cycle.flight, route 'story'):** walking down from the roof into their room calls Rooftop.onward()
+(roof.js, FB-1170), which calls Cycle.flight(): about a minute's ride (HQ's GO on the story lane's plan, 2026-10-31), three legs. The
+Long Streets ridden backward (a leg's own way: rev, exit to start), from the club's end at 00:52, barricades staggered about every 80 m
+in its 13 m clear lane and one ramp; the Chapel Square at 00:56, the bike easing off past the lit chapel (the driver's throttle capped at
+60% for 3.5 s and coasting above that: never a camera turn, rule 5); the Lower Ring at 00:58, barricaded across, then Rooftop.toWorks()
+at its end: the works at 01:40 (chapter4.js). The places are entered as explored (their own day's scenes stay out), with no townsfolk,
+no town lines and no walk-through exits while the flight rides (00:50 is curfew; a leg ends on the cycle's line); the heading reads
+Chapter 3, the objective "To the works.", the HUD the story's. The beats sit on the road, not the clock: the talk at 30% and 70% of the
+street, the drone every 7 s between it and quiet just before it; the taken at the kerbs; the camera put behind the bike at each leg's
+arrival (a cut, as Campaign's own arrival). Solo the stand-in rides with you (the roof's, handed over; one brought for a solo Clyde); in
+co-op the host runs it and a guest's call asks the host.
 ### The Imai standard (2026-09-27)
 - Arifumi Imai's Attack on Titan action is the reference for flow: the camera travels with the body, every burst of speed has a hiss and a puff, and there's a hang before every fall (RESEARCH.md).
 - **The spin cut:**
