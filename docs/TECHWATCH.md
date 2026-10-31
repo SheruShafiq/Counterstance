@@ -1,0 +1,29 @@
+# Tech watch
+
+HQ's daily look at what shipped that could make Counterstance better, or its making faster. The user, 2026-10-31: "preferably we
+should put all bleeding edge tech coming out on an hourly basis around the globe to create the best possible AI accelerated game dev
+system and hence the best possible game we can create" (FB-1186). Each find gets a call: **adopt now**, **spike**, **watch** or
+**ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
+An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
+
+## 2026-10-31
+
+Nothing shipped in the last two days that changes the plan. The search index lags by days, so the next watch reads the release pages
+directly: three.js's releases on GitHub and the Claude Code changelog.
+
+| Find | Call | Why, for this game |
+|---|---|---|
+| three.js r187 (FB-1179); no r188 notes found | watch | The upgrade from r170 has its own pass before the mobile pass, as decided. r185's WebGPU work (WebXR, faster uniform updates) isn't needed by a WebGL desktop game yet |
+| NVIDIA MotionBricks: real-time generated motion, code in preview | spike, queued | Offline motion data for the townsfolk and the stand-ins (FB-1180). Waits for the weekly reset (2026-11-04) and the user's OK on the 4.5 GB download |
+| Tencent HY-Motion 1.0: open text-to-motion, 1.0B and 0.46B models, code and weights | watch | A second offline source beside MotionBricks, prompted in words, for one-off actions (a vault, a stumble). Try it inside the same spike only if MotionBricks' skills miss a move |
+| ARDY: interactive human motion generation (SIGGRAPH 2026) | watch | No code yet |
+| HeartMuLa: open music models, a 7B still "upcoming" | ignore | The score is written in code and rendered from instruments (rule 9, `docs/guide/music.md`); a generated track would bypass that |
+| Claude Code 2.1.30x (October: fixes, plugin installs from marketplaces) | watch | Nothing changes how the lanes land or test |
+| WebGPU in every major browser since Safari 26 | watch | The big move for later (compute particles, the bloom of the dark look); after the r187 pass, not before |
+
+Sources: [MotionBricks](https://nvlabs.github.io/motionbricks/) ·
+[HY-Motion 1.0](https://www.pulse.bot/ai/news/tencent-released-tencent-hy-motion-10-a-billion-parameter-text-to-motion-model-built-on-the-diffusio-57ef69bc-0463-453b-9856-9270e4488b36/) ·
+[three.js r185 notes](https://buttondown.com/wawasensei/archive/sensei-notes-11-threejs-r185-game-ready-ai-models/) ·
+[HeartMuLa](https://github.com/HeartMuLa/HeartLib) ·
+[Claude Code, October 2026](https://www.havoptic.com/releases/claude-code/2026/10) ·
+[WebGPU in major browsers](https://web.dev/blog/webgpu-supported-major-browsers)
