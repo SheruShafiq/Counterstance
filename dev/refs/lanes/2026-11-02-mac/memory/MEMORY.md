@@ -1,0 +1,67 @@
+- [Browser pane: local only](browser-pane-local-only.md) — look at the game via counterstance-node (localhost:8765), never the Vercel URL
+- [Deploys need the git identity](deploy-needs-git-identity.md) — Vercel blocks commits not authored as Sheru Shafiq WORK; don't check Vercel every push, work on localhost
+- [Stay in scope](stay-in-scope.md) — challenge only the asked thing; other sessions run concurrently, keep to your own files
+- [Real places look real](real-places-realistic.md) — Pluto and the planets from real imagery, never as symbols
+- [Sound direction](sound-direction.md) — Zimmer/Sawano for music only; SFX need deep layered design, never orchestral layers on effects
+- [Less is more](less-is-more.md) — one cursor/flourish per screen; detail shows only while it matters
+- [Motion reference tools](motion-ref-tools.md) — ffmpeg, ImageMagick, yt-dlp, MediaPipe venv at ~/.venvs/motion for studying animation refs
+- [iOS Simulator](ios-simulator.md) — iPhone 15 Pro sim (iOS 27) for real mobile Safari; boot headless, openurl localhost:8765
+- [Story: co-write section by section](story-cowrite-section-by-section.md) — never hand over a finished story; one section at a time, back and forth; Project_0 canon is docs/PROJECT0.md
+- [Catch stale state](catch-stale-state.md) — flag unpushed work, contradicting notes, outdated copies, unprompted
+- [The user's story taste](user-story-taste.md) — AoT, Vinland Saga, FF7, NieR, Nolan, Orb, E33...; the bar is "brutally real"
+- [References are standards, not templates](references-are-standards-not-templates.md) — learn the technique, never rebuild the piece (story or FX: the geodraws pillar, 2026-10-16)
+- [Showcase extremes](showcase-extremes.md) — gameplay videos: raw showcase of extreme play (huge jumps, 100 parries, combo into Counter), not a polished trailer
+- [One living storyboard](one-living-storyboard.md) — Storyboard.md only, clean prose, no status tags, no v2 files
+- [Dev workflow tools](dev-workflow-tools.md) — fetch first; the digest; check.mjs (~30 s); the LLM's eyes (pose-read, pose-sheet, fx-booth...); Try options; feedback ledger; routes (#playground/3)
+- [Research fleet limits](research-fleet-limits.md) — sources limit research, not agent count: search budget, IP blocks, hedging Haiku verifiers; verify only what the plan rests on
+- [Plan and multi-agent rule](plan-and-multi-agent.md) — subagents ALWAYS Haiku, Opus 5.5 orchestrates (hard rule + hook, 2026-10-13); Workflow agent() needs model: 'haiku' explicitly (inherits Opus otherwise, 2026-10-21); prefer focused single-agent runs
+- [Plain, short reports](plain-short-reports.md) — lead with what happened / where we are / what I need; detail goes in docs
+- [Claude owns everything](claude-owns-everything.md) — Claude owns the project; Codex continues CS-234 on main by explicit 2026-10-15 authorization
+- [No branching](no-branching.md) — Counterstance: everything to main, experiments behind a flag (AGENTS rule 15)
+- [Challenge the user](challenge-the-user.md) — be a second brain: cross-examine choices before building, name the flaws, recommend (now AGENTS §2)
+- [Reusable recipes](reusable-recipes.md) — once a hard thing works, capture the method (tool + data + steps) so next time is cheap; user minds token burn
+- [Bodies are the sharp goal](bodies-sharp-goal.md) — from 2026-10-06 only the bodies matter; old specs don't veto body ideas; Clyde's suit body approved
+- [Shared ownership](shared-ownership.md) — only the user and me work here; their files are mine to commit, ask only when unsure
+- [Playable movie, story first](playable-movie-story-first.md) — never pitch "how did we get here" cold opens; chronological, played story beats game pacing
+- [Phone sound isn't separate](phone-sound-not-separate.md) — the user hears every sound fine on their iPhone; no phone-specific sound fixes or flags unless they raise it
+- [Sounds must match the visuals](sounds-match-visuals.md) — deep kit rejected in play 2026-10-12; classic is default; judge new sounds in play beside classic
+- [Work laptop, leaving job](work-laptop-leaving.md) — work Mac returned 2026-10-15; this is the new machine; VS Code travels by Settings Sync (personal GitHub), profile "main"; no dotfiles repo
+- [Measure perf on a quiet Mac](measure-perf-on-quiet-mac.md) — check uptime first; load 100+ inflated numbers 3-6x on 10-12; time options in turns
+- [Commit through one door](commit-through-private-index.md) — sessions share one checkout; safe-commit.mjs only, no bare resync before it (hook-enforced); others sweep in what is on disk
+- [One browser door](silent-agent-browsers.md) — every agent browser through dev/headless.mjs (hook-enforced): headless, muted, no Dock, slots scaled to the hardware, backstage on E-cores while the user is active; DevTools MCP removed 2026-10-14
+- [Just build, live](just-build-localhost-first.md) — no videos/Try rows by default; since 2026-10-29 everything live, no DEV_HOST gates (the user plays production); music/ still unserved; cheat scale with film tricks
+- [Question capping constraints](question-capping-constraints.md) — when a rule caps an asset (rule 9 kept music synth-only until 2026-10-14), pitch the better pipeline unasked
+- [Music from the world](music-from-the-world.md) — write cues from Pluto/canon (PROJECT0 §6: cyberpunk, NieR vocals, doom), not measured technique checklists; dark, space, future
+- [Embodied combat handoff](embodied-combat.md) — CS-234 built in on main since 2026-10-17 (Driven, Directed, By material, limits on); no options left
+- [Everything in git](everything-in-git.md) — every reference/research note/render into the repo the same pass; media in dev/refs/ via LFS; storage cost irrelevant
+- [Approved is a baseline](approved-is-a-baseline.md) — approved = stable, not final; improve it as options beside it, never dull it in place
+- [Search refs before asking](search-refs-before-asking.md) — run node dev/tools/refs.mjs <words> before asking for any reference; build from the user's own sheets first
+- [Transcribe references first](transcribe-references-first.md) — music refs: Demucs + Basic Pitch → notes before composing; measurements alone are not studying
+- [Board freeze](board-freeze.md) — no new CS cards past CS-239 even if the user asks, until every open card is addressed (2026-10-16)
+- [HQ session](hq-session.md) — since 2026-10-16 one session is headquarters: it starts, stops and answers every other session; other sessions do their one card and report to it
+- [North star: Combat Gods](north-star-combat-gods.md) — Jhanzou's Combat Gods films are the user's standard for look, motion, feel and sound (2026-10-17); study before any animation/FX/sound pass
+- [HQ reports, concise](hq-reports-concise.md) — a handful of lines per report, two or three questions at a time (2026-10-17: "a lot of information, be more concise")
+- [Combat Gods is the dream](combat-gods-is-the-dream.md) — the films are "the closest thing to what's brewing in my head"; the user cannot verbalise or animate their ideas: give them a vocabulary, judge every pass against the films (2026-10-17)
+- [HQ reviews every view](hq-reviews-every-view.md) — before work reaches the user, look at it in every view the sheets give, clay and silhouette; an outline match is not the shape (the heads, 2026-10-18)
+- [Heads approved: The sheet](heads-approved-the-sheet.md) — the heroes' heads are the option "The sheet" at f51614c (2026-10-19, "it's perfect, I LOVE IT! FINALLY!"); never dull it; changes only as options gated by hq-close.js
+- [Music: sketch before placement](music-sketch-before-placement.md) — a music reference gets a rough standalone take and many rounds; never jump to where it plays in game (2026-10-19)
+- [zsh lists to safe-commit](zsh-lists-to-safe-commit.md) — unquoted $VAR is one argument in zsh; pass file lists as ${=VAR} (safe-commit died on a newline pathspec, 2026-10-22)
+- [Pose by the numbers](pose-by-the-numbers.md) — a pose where two things meet (a catch, a grip): solve candidates with pose-lib and measure joint-to-segment distances before looking (2026-10-24)
+- [Resume: git log first](resume-check-git-log.md) — after a cut-off turn, check whether another session committed your draft before editing on (2026-10-25)
+- [Street Fighter recording pending](street-fighter-recording-pending.md) — the user has a Street Fighter music recording on their phone to hand over; a music idea to talk through first (FB-1038, 2026-10-25); remind them
+- [Finish the game mandate](finish-the-game-mandate.md) — since 2026-10-25 HQ decides everything and finishes the game A to Z; "continue" = keep finishing; new sessions Opus 5.5 at medium effort
+- [Report the hash from the output](report-hash-from-output.md) — copy a commit hash from safe-commit's "committed" line or git log, never from memory (two wrong ids, 2026-10-28)
+- [safe-commit: never pipe to head](safe-commit-never-head.md) — SIGPIPE kills it mid-check; log to a file, grep the file; copies for every path while queued
+- [Grep wraps before guarding](grep-wraps-before-guarding.md) — scenes wrap core methods (Campaign.start in day2.js); grep every wrap before adding a guard (2026-10-29)
+- [Scripted edits: no mid-line comments](scripted-edit-comments.md) — a // added to a replacement mid-line swallows the code after it; comment on its own line, run comment-lint (2026-10-29, three times)
+- [Slot jobs in batches](slot-batches.md) — a heavy loop through slot.mjs goes in ~15 min batches, one ticket each, so landings run between (2026-10-29)
+- [Landing copies from HEAD](landing-copy-from-head.md) — path=copy is git show HEAD plus my edit script, never cp from disk (other lanes' lines rode in, 2026-10-30)
+- [Landing scripts persistent](landing-scripts-persistent.md) — queued landings' edit scripts in ~/.cs-<lane>, never the scratchpad (a restart wiped /private/tmp, 2026-10-30)
+- [Desktop first, mobile later](desktop-first-mobile-later.md) — since 2026-10-30 (FB-1167) ignore iPhone/mobile; no simulator or touch work; CS-119 waits for a later mobile pass
+- [Desktop first](desktop-first.md) — since 2026-10-30 no iPhone/touch/simulator work until the mobile pass; perf = the desktop frame
+- [No redundant tests](no-redundant-tests.md) — no whole check.mjs by hand (landing does it); --only what I touched; reruns need a hypothesis; measure only when asked (2026-10-30)
+- [User sweeps when the queue stalls](user-sweeps-when-queue-stalls.md) — the user "q commit"-ed everything live at 18:50 (2026-10-30); drain long queues with one batched check ("flush"), fix forward
+- [Run a new check with --only](checks-run-with-only.md) — a scenario wrapper is non-strict and hides undeclared names; the 'flight' check failed trains for an hour (2026-10-30)
+- [allow-drop on doc rewrites](allow-drop-on-rewrites.md) — a landing that rewrites/drops a TO_TEST section or DONE row says "allow-drop", or every later check fails (d5865cf1, 2026-10-31)
+- [Bleeding-edge tech watch](bleeding-edge-tech-watch.md) — the user wants new tech adopted fast (2026-10-31); daily tech watch (docs/TECHWATCH.md), adopt/spike routed to lanes
+- [Weekly quota cap](weekly-quota-cap.md) — stop all work before 80% of the weekly quota (2026-10-31); get_usage at every wake; spikes wait for the reset
