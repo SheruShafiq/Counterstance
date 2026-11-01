@@ -3250,6 +3250,28 @@ check('places lived in', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(', ') + ' people, walkers walking, gone with the place') + errsOut() };
 });
 
+// ── The Long Streets' movement line (CS-029, HQ 2026-11-01, FB-1193: town.js moveLine) ──
+// Each piece where its move needs it: a slide's body (0.9 m) clears a loading bay's shutter and a walker's (1.8) doesn't; the blank fronts
+// stand to run on; the gantries' signs and the fire escapes' balconies are solid for the hook and the jump; no prop of furnish's in a piece's
+// lane; nothing in the bike's clear lane (|x| under 6.5, the 00:52 flight); the centre walkable start to exit; the home's back door open
+check('the Long Streets\' movement line', () => {
+  const bad = [], out = []; errs0();
+  try {
+    const d = TOMBAUGH.find((t) => t.id === 'approach'); Campaign.start({ v: 1, explore: true, serial: 0, place: 'approach', stage: 0, clock: d.clock || 86400 }); __run(0.2);
+    for (const [z, sd] of [[121, 1], [-131, -1]]) if (World.solidAt(sd * 12, 0.5, z) || !World.solidAt(sd * 12, 1.5, z)) bad.push(`the bay at z ${z}: under ${World.solidAt(sd * 12, 0.5, z)}, at head ${World.solidAt(sd * 12, 1.5, z)}`);
+    for (const [z, sd] of [[222, 1], [-180, -1]]) if (!World.solidAt(sd * 13.6, 2.5, z - 6) || !World.solidAt(sd * 13.6, 2.5, z + 6)) bad.push(`the front at z ${z}`);
+    for (const [z, sd] of [[200, -1], [-116, -1]]) if (!World.solidAt(sd * 5, 6.3, z)) bad.push(`the gantry's sign at z ${z}`);
+    for (const [z, sd] of [[150, -1], [-104, 1]]) for (let i = 0; i < 3; i++) if (Math.abs(World.groundAt(sd * 15.5, z - i * 7, 2.6 * (i + 1) + 0.5) - 2.6 * (i + 1)) > 0.05) bad.push(`a balcony at z ${z - i * 7}`);
+    const props = (TownArt.furnished || []).filter(([x, z]) => [[231, -1], [222, 1], [150, -1], [121, 1], [-104, 1], [-131, -1], [-180, -1], [-203, 1]].some(([pz, sd]) => Math.sign(x) === sd && Math.abs(x) > 7 && z < pz + 13 && z > pz - 7)); if (props.length) bad.push(`${props.length} props in the pieces' lanes`);
+    for (const [z0, z1] of [[238, 100], [-100, -238]]) for (let z = z0; z > z1; z -= 0.5) for (let x = -6.4; x <= 6.4; x += 0.8) if (World.solidAt(x, 0.9, z)) { bad.push(`the bike's lane blocked at (${x.toFixed(1)}, ${z})`); z = z1; break; }
+    let walk = 0; for (let z = d.start[1] - 2; z > d.exit[1] + 2; z -= 1) { const x = [-1, 0, 1, -2, 2, -3, 3].find((x) => !World.solidAt(x, 0.9, z) && !World.solidAt(x, 1.6, z)); if (x === undefined) { bad.push(`the centre blocked at z ${z}`); break; } walk++; }
+    const h = TOMBAUGH.find((t) => t.id === 'home'); Campaign.start({ v: 1, explore: true, serial: 0, place: 'home', stage: 0, clock: h.clock || 86400 }); __run(0.2);
+    if (World.solidAt(-1.5, 1, -10) || World.solidAt(1.5, 1, -10) || !World.solidAt(-1.5, 4, -10) || !World.solidAt(4.5, 1, -10)) bad.push('the home\'s back door');
+    if (!bad.length) out.push(`the bays clear a slide and stop a walk, the fronts, signs and balconies where their moves need them, the lanes clear of props, the bike's lane clear, the centre walkable ${walk} m; home's back door open`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join('')) + errsOut() };
+});
+
 // ── The townsfolk's MotionBricks clips (HQ, 2026-11-01, FB-1180/FB-1183/FB-1188) ──
 // Every baked clip decodes to finite numbers; a Chapel Square walker brought to its line's end plays the line's clip (the turn, or the pause)
 // through to its end in ordinary play: carried by the clip's root, turned back the way it came (about 180°), handed back to its own pose, its

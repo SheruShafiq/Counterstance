@@ -368,7 +368,7 @@ const TownArt = {
     const blades=['RAMEN','PAWN','24H','IMPLANTS','KARAOKE','TEA','SOBA','REPAIR','BATTERIES','NOODLES','CLINIC','BAR','HOTEL','ARCADE','LAUNDRY','CASH'],hues=['#ffb65c','#f18b9a','#7adae6','#ffd9a0','#ff8a6a'];
     for(let z=d/2-18,k=0;z>-d/2+18;z-=9,k++)for(const side of [-1,1]){if((k+(side>0?1:0))%3===2)continue;const c=hues[(k*3+(side>0?2:0))%hues.length],y=3.4+((k+(side>0?1:0))%3)*1.3,sg=this.sign(blades[(k*7+(side>0?5:0))%blades.length],side*15.2,y+.6,z,4.6,1.2,c);if(k%2===0)this.glowAt(side*14,y,z+.6,6,c,sg);}
     // and its people: a few at the shopfronts at this hour, a few walking it (TownFolk); Day 2's evening market brings its own crowd to the middle
-    const kinds=['gunner','dancer','ronin'];[[215,-1],[172,1],[118,-1],[-70,1],[-118,-1],[-176,1],[-205,-1]].forEach(([z,side],i)=>TownFolk.add(side*12.8,z,side>0?-Math.PI/2:Math.PI/2,{kind:kinds[i%3]}));
+    const kinds=['gunner','dancer','ronin'];[[215,-1],[172,1],[118,-1],[-70,1,15.9],[-118,-1],[-176,1],[-205,-1]].forEach(([z,side,x=12.8],i)=>TownFolk.add(side*x,z,side>0?-Math.PI/2:Math.PI/2,{kind:kinds[i%3]}));
     [[-4,200,120],[5,140,60],[-6,-60,-150],[3,-110,-200]].forEach(([x,z0,z1],i)=>TownFolk.add(x,z0,Math.PI,{kind:kinds[(i+1)%3],walk:[x,z1]}));
     // stalls open at this hour along it, each its vendor behind the counter (HQ, 2026-10-30: "the street's life (people, the stalls open)")
     [[205,1,'#ffb65c'],[160,-1,'#f18b9a'],[115,1,'#7adae6'],[-65,-1,'#ffd9a0'],[-92,1,'#ffb65c'],[-137,-1,'#f18b9a'],[-185,1,'#ffd9a0'],[-230,-1,'#7adae6']].forEach(([z,side,c],i)=>this.stall(side*9.6,z,side,c,['gunner','dancer','ronin'][i%3]));
@@ -381,6 +381,33 @@ const TownArt = {
       for(const [y,t] of [[94,'M O T O R'],[88.5,'O F F']]){const n=this.sign(t,0,y,mz+1,17,4.4,'#ff9ab8',0,false,posts[0]);this.palette[n.mat].fog=false;}this.glowAt(0,16,ez+3,14,'#ff9ab8',posts[0]);
       const bm=new THREE.Mesh(new THREE.SphereGeometry(.7,10,8),Lit.track(new THREE.MeshBasicMaterial({color:'#ff3a28',fog:false}),'color'));bm.position.set(0,H+.8,mz);G.add(bm);this.blinkers.push(bm);}
     for(const z of [235,160,-90,-160,-225]){const m=Math.round((z-ez)/10)*10;this.arch(0,0,z,21,11,'metal');const sgn=this.sign('MOTOR / OFF  ·  '+m+' m  →',0,9,z,14,1.2,'#ffb65c');this.glowAt(0,7,z+1,9,'#ffb65c',sgn);}
+    this.moveLine();
+  },
+  // The Long Streets' movement line (HQ, 2026-11-01, FB-1193, the user: "the whole point of long streets is to have a good long exploration of
+  // movement abilities"; every ability is yours from New campaign, 3bed49ce): on the two outer stretches, where the street had nothing between
+  // its paving and its roofs, the town's own things where a move uses them, in runs of two or three with plain street between (HQ: "Rhythm, not
+  // a grid ... Each piece needs a reason in the town"): a noodle bar's awning the hook bites; a warehouse's blank front to run along; a sign
+  // gantry's cable and its sign to hook and swing past; a fire escape's balconies a jump apart up onto a bridge (the charged jump, big air,
+  // Clyde's blast jumps), and the bridge's 8.4 m to dive from with the wave; a loading bay's shutter half down to slide under (1 m clear: a
+  // slide's body is 0.9, a walker's 1.8). Nothing in the bike's clear lane (|x| under 6.5: the 00:52 flight, cycle.js) nor on the walkers'
+  // lines; the centre walkable end to end. Lit by small amber points along the fastest line, not lines like a course
+  moveLine() {
+    // each piece's approach kept clear of furnish's props (a crate in the run's lane stopped the body short of the front), as L.clear is
+    const A='amber',pt=(x,y,z,p)=>this.attached(p,x,y,z,.1,.1,.1,A),lane=(x0,x1,z0,z1)=>(this.moveClear||(this.moveClear=[])).push([Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)]);
+    // [z, piece, side], walking from the start to the club. By the start: the awning, the front, the gantry by the 205 bridge; a breather (the
+    // stall, the arch at 160, a walker); the fire escape up to the 130 bridge, its drop, the bay. By the club: the fire escape up to the -125
+    // bridge with the gantry across it, its drop, the bay; a breather; the front and the awning short of the -195 bridge; plain street to the door
+    for(const [z,k,sd] of [[231,'awning',-1],[222,'front',1],[200,'gantry',-1],[150,'escape',-1],[121,'bay',1],[-104,'escape',1],[-116,'gantry',-1],[-131,'bay',-1],[-180,'front',-1],[-203,'awning',1]]) {
+      if(k!=='gantry')lane(sd*7,sd*17,z+14,z-(k==='escape'?18:k==='front'?12:8));
+      if(k==='awning'){const t=this.deck(sd*14.4,3.6,z,5.2,7,'copper');for(const dz of [-3.2,3.2])pt(sd*11.9,3.3,z+dz,t[0]);}
+      // (eight dark panels, each its own edges: as one stone slab the shop light beside it lit it a flat pale wall; the run stitches the seams,
+      // a face in one plane: wallFace)
+      if(k==='front'){for(let i=0;i<8;i++)this.box(sd*13.6,2.6,z-8.75+i*2.5,.4,5.2,2.45,'dark');const cap=this.box(sd*13.6,5.3,z,.6,.2,20.2,'metal');for(const dz of [-7.5,-2.5,2.5,7.5])pt(sd*13.25,5.2,z+dz,cap);}
+      if(k==='gantry'){const c=this.beam([-17,7.7,z],[17,7.7,z],.03,'dark');for(const dx of [-1.2,1.2])this.beam([sd*5+dx,7.7,z],[sd*5+dx,7,z],.02,'dark',c);const n=this.box(sd*5,6.3,z,3,1.4,.3,'dark',true,{supports:[c]});this.attached(n,sd*5,5.57,z,2.4,.05,.32,A);this.glowAt(sd*5,5,z,5,'#ffb65c',n);}
+      if(k==='escape')for(let i=0;i<3;i++){const y=2.6*(i+1),t=this.deck(sd*15.5,y,z-i*7,3,4,'metal');pt(sd*13.95,y-.25,z-i*7,t[0]);}
+      // (a roll shutter's slats, each its own edges: as one panel it was a flat black wall across the frame)
+      if(k==='bay'){const x=sd*12.1,top=this.box(x,4.35,z,10.2,.3,.5,'dark');for(const dx of [-4.95,4.95])this.box(x+dx,2.2,z,.2,4.4,.4,'dark',true,{supports:[top]});let up=top;for(let i=0;i<6;i++)up=this.box(x,4.2-(i+.5)*.533,z,9.8,.5,.12,'metal',true,{supports:[up]});for(const dx of [-4.7,4.7])pt(x+dx,1.05,z,up);}
+    }
   },
   street(G,L,quarantine,heart=true) {
     const labels=quarantine?['REGIONAL DEPOT','REMAIN INDOORS','AI HUB','HEALTH CHECK']:['NEURAL / REPAIR','NIGHT KITCHEN','MOTOR / OFF','TRANSIT'];
@@ -436,7 +463,9 @@ const TownArt = {
   },
   home(G,L) {
     for(const side of [-1,1])for(let z=-8;z<26;z+=4)this.box(side*15,4,z,.35,8,3.95,'stone');
-    for(let x=-13.5;x<15;x+=3)this.box(x,4,-10,2.95,8,.35,'stone');
+    // (a back way out to the yard and (0, -35), 6 m under the wall lamp: the wall ran unbroken from side to side, the way out was round
+    // the building, and nothing showed it; the first-hour playthrough stood 89 s at it twice, HQ 2026-11-01)
+    for(let x=-13.5;x<15;x+=3)if(Math.abs(x)!==1.5)this.box(x,4,-10,2.95,8,.35,'stone');else{const l=this.box(x,5.5,-10,2.95,5,.35,'stone');this.attached(l,x*1.93,2.9,-9.78,.1,.1,.1,'amber');}
     this.deck(0,8,8,30,36);this.stairs(12,16,4,12,4.2);const loft=this.deck(5,4.2,-3,19,12,'copper');this.rail(5,4.2,3,18,'x',loft[0]);
     for(const x of [-9,6]) {const bench=this.box(x,.85,0,7,1.7,2,'metal');this.attached(bench,x,1.75,0,7.3,.14,2.2,'cream');for(let i=0;i<4;i++){this.box(x-2.5+i*1.7,2.15,-.2,.7,.6,.7,'copper');const l=this.box(x-2.5+i*1.7,2.55,-.5,.6,.07,.6,'blue',false);this.lights.push({x:x-2.5+i*1.7,y:2.4,z:-.3,r:2.6,color:this.colors.blue,parent:l});}} // (the bench lamps light the bench: CS-029, a room lit by what is in it)
     this.sign('W32.STUXNET / 2010',-8,4,-9.7,8,1.2);this.sign('OFF THIS ROCK',8,2.8,0,3.5,.55);this.cyl(8,2.1,0,.25,.65,'glass');
@@ -517,11 +546,11 @@ const TownArt = {
     {const i0=clamp(Math.floor((L.start[0]+w/2)/S),0,nx-1),j0=clamp(Math.floor((L.start[1]+d/2)/S),0,nz-1);if(ok[i0*nz+j0]){seen[i0*nz+j0]=1;q.push(i0*nz+j0);}}
     while(q.length){const c=q.pop(),i=Math.floor(c/nz),j=c%nz;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=nz)continue;const k=a*nz+b;if(ok[k]&&!seen[k]){seen[k]=1;q.push(k);}}}
     for(let i=1;i<nx-1;i+=3)for(let j=1;j<nz-1;j+=3){const x=cx(i),z=cz(j);if(!seen[i*nz+j])continue;
-      if(Math.abs(x)<6||Math.abs(x)>Math.min(16,w*.32)||clear.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e)||Math.hypot(x-L.start[0],z-L.start[1])<5||Math.hypot(x-L.exit[0],z-L.exit[1])<7)continue;
+      if(Math.abs(x)<6||Math.abs(x)>Math.min(16,w*.32)||clear.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e)||(this.moveClear||[]).some(([a,b,c,e])=>x>a-1&&x<b+1&&z>c-1&&z<e+1)||Math.hypot(x-L.start[0],z-L.start[1])<5||Math.hypot(x-L.exit[0],z-L.exit[1])<7)continue;
       if(busy(x,z,3.5))continue;
       const k=hash(x,z),kind=Math.floor(k*props.length)%props.length;props[kind](x,z,hash(z,x));this.furnished.push([x,z,kind]);
     }
-    if(['club','home','port','works'].includes(L.id))return;
+    this.moveClear=null;if(['club','home','port','works'].includes(L.id))return;
     for(let z=-d/2+8,i=0;z<d/2-6;z+=11,i++){const y=7+hash(i,3)*2.5,x0=-w/2*.45,x1=w/2*.45;this.beam([x0,y,z],[0,y-1.1,z+(hash(i,7)-.5)*4],.025,'dark');this.beam([0,y-1.1,z+(hash(i,7)-.5)*4],[x1,y+.3,z+(hash(i,9)-.5)*3],.025,'dark');
       if(i%3===0){const b=this.box(0,y-1.5,z+(hash(i,7)-.5)*4,.22,.3,.22,'amber',false);this.glowAt(0,y-2.4,z,5,'#ffc47a',b);}} // (cables slung across overhead, a bulb hung from every third)
   },
