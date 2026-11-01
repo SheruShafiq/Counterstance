@@ -17,6 +17,16 @@ statue). The walk itself is unchanged. Settings → Townsfolk motion turns it of
 about 180°, handed back to its walk; off, no clip); 60 s in each place with every person equipped, no errors; the body sheets in the
 game's look at 2 m and 0.7 m (dev/refs/motion/2026-11-01_motionbricks_spike/bodies/); no elbow ahead of its arm's line in any frame.
 
+## The Long Streets with every movement ability (2026-11-01; CS-032, FB-1193)
+
+New campaign (or Continue): from Chapel Square on, every move is yours: the slide (C), the grapple (X, hold to aim; Clyde's meathook), the
+charged jump (hold Space), big air, the dive (C held in the air) and its wave. Run the Long Streets with all of it: is it the long exploration
+of movement you wanted? The story's moments still play once each: Day 2's roof giving way ("SLIDE · C · AS YOU LAND"), the bridge
+(Clyde: "Restrung your hook last night."), the works' crew way. Combat (the charges, the follow-up and launch, the wheel, the Counter
+tiers, the Q wheel) still comes with the story. **Checked by script:** 'the Long Streets: every movement' (a new campaign has the six,
+combat still gated), 'the Day 2 bridge after an early hook' (already up on the bridge as he gives it: the beat goes on), 'unlock table',
+'the story grants Chapters 3 and 4'; Day 2's street and the strip played by script. **Not checked:** the feel.
+
 ## Release hygiene: the flash notice, the audio delay, the room name, the offline start (2026-10-29; CS-055)
 
 On the live site (production gets them with these commits). **The flash notice:** the first launch on a device shows one screen ("This

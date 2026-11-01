@@ -657,8 +657,9 @@ const Day2 = {
     if (f.ph === 'walk' && f.gave && P.hero === 'clyde' && Net.connected && Partner.here && Partner.y > 6 && !f.anchor) { f.anchor = true; Dialogue.aside([{ who: 'IMPLANT', text: `MEATHOOK · ${this.key('grapple')} · HOOK HER, SHE'S YOUR ANCHOR` }], {}, true); } // (written: his hook bites people, not walls; in co-op she's up there)
     if (f.ph === 'walk') { for (const w of f.crowd) if (w !== f.man && w !== f.woman) { w.step(dt, 0, w.dir * 1.25, 4); if ((w.dir < 0 && w.z < -14) || (w.dir > 0 && w.z > 34)) w.dir = -w.dir; } // (the evening's crowd up and down the street)
       if (!Net.guest_) {
-        if (!f.toy && f.T > 6 && P.z < 60) { f.toy = true; Dialogue.aside([{ who: 'CLYDE', text: 'Finished the hook last night.' }, { who: 'VEE', text: 'And?' }, { who: 'CLYDE', text: 'And the bridge is right there.' }]); } // (written)
+        if (!f.toy && f.T > 6 && P.z < 60) { f.toy = true; Dialogue.aside([{ who: 'CLYDE', text: 'Restrung your hook last night.' }, { who: 'VEE', text: 'And?' }, { who: 'CLYDE', text: 'And the bridge is right there.' }]); } // (written; she's had the hook since the club, the user 2026-11-01: all movement from the start, so his night's work on it, not a gift)
         if (f.toy && !f.gave && !Dialogue.asides.length) { f.gave = true; Unlocks.grant('grapple', () => { f.hooked = true; this.send({ a: 'hooked' }); this.hooked(S); }); Dialogue.asides.length = 0; this.send({ a: 'gave' }); this.gave(S); }
+        if (f.gave && !f.hooked && [P, this.other()].some((b) => b && b.y > 6)) { f.hooked = true; this.send({ a: 'hooked' }); } // (already up there, the hook used before he said it: the beat goes on, never waits for a first use that happened)
         if (f.hooked && !f.said && [P, this.other()].some((b) => b && b.y > 6)) { f.said = true; Dialogue.aside([{ who: 'VEE', text: '...Okay. That\'s good.' }, { who: 'CLYDE', text: 'I know.' }]); } // (written; once someone's up there: a dry press counts as a use too)
         if ((f.hooked || f.T > 90 || (P.hero === 'clyde' && !Net.connected)) && P.z < 10 && P.y < 2) { this.still(S); this.send({ a: 'ph', ph: 'still' }); } }
       return; }

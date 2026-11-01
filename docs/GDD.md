@@ -110,7 +110,7 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 - **Apex's flow:** Pathfinder's grapple and the slide.
 - **Titanfall's wall-run,** where chaining walls builds speed.
 - **Traversal is gameplay in its own right.** Whole sections where the only danger is a bad manoeuvre or the environment (which can itself be parried).
-- The **full kit is NOT available from the start.** Movement unlocks over the game (chapter 12).
+- **Movement is all yours from the start** (2026-11-01, the user: "Why do I not have access to all movement abilities in the longstreet... the whole point of long streets is to have a good long exploration of movement abilities"; "Yes, all movement"). The combat kit unlocks over the game (chapter 12).
 
 ### 1.1 Walk · SETTLED
 A light stick tilt walks; the keyboard has a walk key. It blends into the run.
@@ -1107,7 +1107,7 @@ Pressed or carried, a parry is still one parry (one resolution, pressed identica
 
 ## 12. Progression · OPEN (needs its own session)
 
-- **Not everything is available from the start.** The movement kit and the "insane" systems unlock over the game.
+- **Not everything is available from the start.** The "insane" systems unlock over the game; the movement kit is the start's since 2026-11-01 (the slide, the grapple, the charged jump, big air, the dive and its wave: their story beats stay as staged moments, never locks).
 - **Unlocking** needs a currency or system of some kind. Collectibles will probably play a part, and so will the secret rooms.
 - **Stats:** the user loves stats; how they'd work is open.
 - **No gear. No cosmetics.**

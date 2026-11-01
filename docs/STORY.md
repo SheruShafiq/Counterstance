@@ -494,6 +494,8 @@ The rules:
 | Ch 6 | The Star | The duel's arena (dark, the Star's light) |
 | Ch 7 | The last Counter (the finale's) | The finale |
 
+**Since 2026-11-01 all movement is yours from the start** (the user: "Why do I not have access to all movement abilities in the longstreet... the whole point of long streets is to have a good long exploration of movement abilities"; on HQ's proposal, "Yes, all movement"): the slide, the grapple, the charged jump, big air, the dive and its wave. Their rows above stay as staged moments that play once (the rooftop that gives way, the bridge, the works' crew way, the fall into a crowd), never locks; the dash was the start's already. Combat still unlocks through the story: the charges, the follow-up and launch, the wheel, the Counter tiers, the Q wheel.
+
 ### Ideas: co-op synergy without time (the FF7 replacement)
 
 It works the same whether the partner is a player or the autopilot:

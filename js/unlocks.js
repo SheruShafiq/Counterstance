@@ -26,22 +26,25 @@ const UNLOCKS = [
   { id: 'wall', at: 'start', what: 'the Wall (the parry carried)' },
   { id: 'charge1', at: 'start', what: 'the level-1 charge (Vee: the pass-through cut; Clyde: two shells loaded)' },
   { id: 'counter1', at: 'start', what: 'a tier-1 Counter (Vee: the Release; Clyde: his first)' },
+  // every movement ability from the start (the user, 2026-11-01: "Why do I not have access to all movement abilities in the longstreet... the
+  // whole point of long streets is to have a good long exploration of movement abilities"; on HQ's proposal, "Yes, all movement"): the story's
+  // beats still grant them, each a staged moment played once on its next use (day2.js's slope and bridge, unlockbeats.js's works), never a lock
+  { id: 'slide', at: 'start', what: 'the slide, the landing slide, the vault\'s slide (Clyde: Apex\'s, and the Power Slide)', site: 'movement.js (C), heavy.js (the Power Slide)' },
+  { id: 'grapple', at: 'start', what: 'the grapple (Clyde: the meathook)', site: 'movement.js (X)' },
+  { id: 'chargedJump', at: 'start', what: 'the charged jump (Clyde: the held launch)', site: 'movement.js' },
+  { id: 'bigAir', at: 'start', what: 'big air: the long flight\'s stretched clock', site: 'movement.js' },
+  { id: 'dive', at: 'start', what: 'the dive (Clyde: the meteor)', site: 'movement.js (C held in the air)' },
+  { id: 'diveWave', at: 'start', what: 'the dive\'s wave', site: 'movement.js' },
   // the story's (the Q wheel's six placed by HQ, 2026-10-28, FB-1077: each where it is taught or first needed)
   { id: 'heal', at: 'club', when: 'the club\'s reunion, where it is taught', what: 'heal (Q)', site: 'abilities.js' },
   { id: 'revive', at: 'club', when: 'the club\'s reunion, Vee down and brought back', what: 'revive (Q; standing beside a downed partner revives them always)', site: 'abilities.js' },
   { id: 'shield', at: 'ch2', when: 'Day 2, the 18:17 street', what: 'shield (Q)', site: 'abilities.js' },
   { id: 'flameDance', at: 'club', when: 'the club, the police wave (beat 6)', what: 'the Flame Dance, tier 2 (Clyde: his second Counter)', site: 'counters.js counterForm' }, // (granted at the police wave by Club.flameDance, which stages its first use)
-  { id: 'slide', at: 'ch2', when: 'Chapter 2, early', what: 'the slide, the landing slide, the vault\'s slide (Clyde: Apex\'s, and the Power Slide)', site: 'movement.js (C), heavy.js (the Power Slide)' },
-  { id: 'grapple', at: 'ch2', when: 'Chapter 2, late', what: 'the grapple (Clyde: the meathook)', site: 'movement.js (X)' },
   { id: 'charge2', at: 'ch3', when: 'Chapter 3, early', what: 'charge level 2 (Vee: the spray and its chain; Clyde: the slug, three shells and more)', site: 'vee.js iai, clyde.js' },
   { id: 'followup', at: 'ch3', when: 'Chapter 3, early', what: 'the follow-up after a launch (FOLLOW)', site: 'vee.js, player.js' },
   { id: 'launch', at: 'ch3', when: 'Chapter 3, early, with charge level 2', what: 'launch (Q)', site: 'abilities.js' },
   { id: 'wheel', at: 'ch3', when: 'Chapter 3, late', what: 'the wheel (Vee)', site: 'vee.js' },
-  { id: 'chargedJump', at: 'ch4', when: 'Chapter 4, early', what: 'the charged jump (Clyde: the held launch)', site: 'movement.js' },
-  { id: 'bigAir', at: 'ch4', when: 'Chapter 4, early', what: 'big air: the long flight\'s stretched clock', site: 'movement.js' },
   { id: 'lance', at: 'ch4', when: 'Chapter 4', what: 'lance (Q)', site: 'abilities.js' },
-  { id: 'dive', at: 'ch4', when: 'Chapter 4, late', what: 'the dive (Clyde: the meteor)', site: 'movement.js (C held in the air)' },
-  { id: 'diveWave', at: 'ch4', when: 'Chapter 4, late', what: 'the dive\'s wave', site: 'movement.js' },
   { id: 'thunderclap', at: 'ch3', when: 'the roof at 00:17: Hal\'s module teaches the Counter tiers above 1 (roof.js; the storyboard wins, HQ)', what: 'Thunderclap and Flash, the map (Clyde: his third Counter)', site: 'counters.js counterForm' },
   { id: 'charge3', at: 'ch5', when: 'Chapter 5, late', what: 'charge level 3 (Vee: the chase, the beam; Clyde: the breach and the cannon, five shells and more)', site: 'vee.js iai, heavy.js' },
   { id: 'blink', at: 'ch5', when: 'Chapter 5, late', what: 'the blink behind the one the beam found', site: 'vee.js' },

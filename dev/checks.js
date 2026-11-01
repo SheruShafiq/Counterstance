@@ -2611,16 +2611,16 @@ check('unlock table (CS-032)', async () => {
       if (!Unlocks.on) bad.push('not on in a campaign');
       const startHas = UNLOCKS.filter((r) => r.at === 'start').every((r) => Unlocks.has(r.id)), lockedHas = UNLOCKS.filter((r) => r.at !== 'start').filter((r) => Unlocks.has(r.id)).map((r) => r.id);
       if (!startHas) bad.push('the start lacks one of its own'); if (lockedHas.length) bad.push('a new campaign has ' + lockedHas.join(', '));
-      if (slideOnC()) bad.push('C slid before the story gave it');
+      if (!slideOnC()) bad.push('C did not slide in a new campaign: movement is the start\'s (the user, 2026-11-01)');
       if (Abilities.list.length) bad.push('the Q wheel shows ' + Abilities.list.map((a) => a.id).join(', ') + ' before the story gave them'); Unlocks.grant('heal'); if (Abilities.list.map((a) => a.id).join() !== 'heal') bad.push('given heal, the wheel shows ' + Abilities.list.map((a) => a.id).join(', '));
       Combat.debt = 30; const f0 = Game.counterForm(1); if (f0 !== 'release') bad.push(`30 Weight gathered ${f0}, not the tier-1`);
-      let staged = 0; Unlocks.grant('flameDance', () => staged++); Unlocks.grant('slide');
+      let staged = 0; Unlocks.grant('flameDance', () => staged++); Unlocks.grant('charge2');
       const f1 = Game.counterForm(1), saved = store.get(Campaign.SAVE, {}); if (f1 !== 'kagura') bad.push(`given the Flame Dance, 30 Weight gathered ${f1}`); if (!(saved.got || []).includes('flameDance')) bad.push('the grant not saved');
       Unlocks.go('flameDance'); Unlocks.go('flameDance'); if (staged !== 1) bad.push(`the first use staged ${staged} times`);
-      if (!slideOnC()) bad.push('C did not slide once given');
+      if (!Unlocks.has('charge2')) bad.push('charge 2 not had once given');
       Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: Campaign.serial }); __run(0.5);
-      if (!Unlocks.has('slide') || !Unlocks.has('flameDance') || Unlocks.has('grapple')) bad.push(`moving on lost or gained some: ${Campaign.got.join(', ')}`);
-      out.push(`a new campaign: the start's ${UNLOCKS.filter((r) => r.at === 'start').length}, C does nothing, 30 Weight a ${f0}; the story gives the Flame Dance and the slide: ${f1}, C slides, saved, staged once, kept at the next place`);
+      if (!Unlocks.has('charge2') || !Unlocks.has('flameDance') || Unlocks.has('wheel')) bad.push(`moving on lost or gained some: ${Campaign.got.join(', ')}`);
+      out.push(`a new campaign: the start's ${UNLOCKS.filter((r) => r.at === 'start').length}, C slides (movement the start's), 30 Weight a ${f0}; the story gives the Flame Dance and charge 2: ${f1}, saved, staged once, kept at the next place`);
       fresh(); Combat.debt = 30; if (Unlocks.on || Game.counterForm(1) !== 'star' || !Unlocks.has('finale')) bad.push('the Playground is gated'); else out.push('the Playground: everything');
     } finally { DEV_HOST = was; }
   } finally { hold('KeyW', false); Combat.debt = W0; store.set(Campaign.SAVE, save0); fresh(); }
@@ -3367,4 +3367,34 @@ check('scene music: the flight and the works (CS-020)', () => {
     Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.STRIP, explore: false, serial: 0 }); __run(1); if (SM.playing) bad.push(`the strip: ${SM.bed} still playing`);
   } finally { if (Cycle.story) { Cycle.story = null; Cycle.stop(); } Partner.local = L0; SM.test(false); FightMusic.test(false); Player.setHero(hero0, true); }
   return bad.length ? { ok: false, detail: bad.join(' · ') } : { ok: true, detail: 'the flight in the chapel\'s light, then the taken; a fight on the leg took it on a bar line; the works under its talk, gone at the strip' };
+});
+
+// every movement ability from the start (the user, 2026-11-01: "the whole point of long streets is to have a good long exploration of movement
+// abilities"; "Yes, all movement"): a new campaign on the Long Streets has the six, gating on; combat still the story's
+check('the Long Streets: every movement (CS-032)', () => {
+  const bad = [], out = [], was = DEV_HOST; errs0();
+  try {
+    DEV_HOST = true; Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: 0, got: [] }); __run(0.5);
+    if (!Unlocks.on) bad.push('gating off'); const MOVE = ['slide', 'grapple', 'chargedJump', 'bigAir', 'dive', 'diveWave'], miss = MOVE.filter((k) => !Unlocks.has(k)), held = ['charge2', 'followup', 'launch', 'wheel', 'thunderclap', 'lance'].filter((k) => Unlocks.has(k));
+    if (miss.length) bad.push('missing ' + miss.join(', ')); if (held.length) bad.push('combat given early: ' + held.join(', '));
+    if (!bad.length) out.push(`a new campaign on the Long Streets: ${MOVE.join(', ')}; the charges, follow-up, launch, wheel, tiers and lance still the story's`);
+  } finally { DEV_HOST = was; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// the Day 2 bridge when the hook was used before Clyde says it (movement from the start, 2026-11-01): already up on the bridge as he gives it,
+// the beat counts it hooked, says its two lines, and down on the street at 18:16 the stop comes
+check('the Day 2 bridge after an early hook (CS-030)', () => {
+  const bad = [], out = [], P = Player, was = DEV_HOST; errs0();
+  try {
+    DEV_HOST = true; Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.WAVE, explore: false, serial: 0 }); __run(1);
+    const f = () => Day2.scene && Day2.scene.f; let bz = null; for (let z = 30; z < 70 && bz === null; z += 0.5) if (World.groundAt(0, z, 14) > 6) bz = z; if (bz === null) bad.push('no bridge found');
+    P.x = 0; P.z = 58; P.y = 0; __run(0.2); for (let i = 0; i < 60 * 8 && !f().toy; i++) __run(1 / 60); if (!f().toy) bad.push('the hook\'s lines never came');
+    P.x = 0; P.z = bz; P.y = World.groundAt(0, bz, 14); P.vx = P.vy = P.vz = 0; P.onGround = true; for (let i = 0; i < 60 * 14 && !f().gave; i++) __run(1 / 60); __run(0.5);
+    if (!f().gave) bad.push('never given'); if (!f().hooked) bad.push('up there before it was given: not counted');
+    const said = () => Dialogue.asides.map((a) => a.text).join(' | '); for (let i = 0; i < 60 * 3 && !/That's good/.test(said()); i++) __run(1 / 60); if (!/That's good/.test(said())) bad.push('no "...Okay. That\'s good."');
+    P.x = 0; P.z = 5; P.y = 0; P.vx = P.vy = P.vz = 0; __run(0.5); if (f().ph !== 'still') bad.push(`down on the street: ${f().ph}`);
+    if (!bad.length) out.push(`on the bridge (z ${bz}) before the hook's given: counted at once, its lines said, the stop at 18:16 when you're down`);
+  } finally { DEV_HOST = was; Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
