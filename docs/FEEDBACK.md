@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-02: all work moves to the PC
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1196 | "I have decided to move all work, Claude, Claude Work and Codex to my PC. Commit and document accordingly." · "Claude Work is also not setup yet on the PC and I assume neither is a large majority of tools. So we gonna have to get it all up and moving." · "HQ is currently working on it, this is a sort of notification for the codex side." | **noted; HQ owns setup.** The decision is settled; Codex documents the move and transfer gaps, without starting a competing installation effort. AGENTS startup and working.md point to docs/PC_MIGRATION.md. PC checkout, tools and sign-ins remain unverified; Claude Work is not set up. Uncommitted game work still needs its owners' landings. Both preservation attempts on the Mac stopped at a Photos-library permission error; preservation is incomplete. No new board card. |
+
 ## 2026-10-30: Clyde's torso (Codex chat; numbered FB-1176 to FB-1178 by HQ, its first numbers were taken)
 
 | # | Feedback | Status |

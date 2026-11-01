@@ -10,7 +10,7 @@ Moved from BOARD.md §0 on 2026-10-05.
 
 | What                                  | Where                                                                                                                                                    |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The game (**the one project**)        | GitHub `SheruShafiq/Counterstance`. Mac (since 2026-10-15): `~/Documents/CODE/Counterstance`. PC: clone it as `Counterstance` (the old `D:\code\MeProjects\Counterstance3D_Opus5.5_Test` folder is retired; see "One project" below)                                                                                                        |
+| The game (**the one project**)        | GitHub `SheruShafiq/Counterstance`. **PC is the work machine from 2026-11-02** (Claude, Claude Work and Codex; HQ owns setup, see [the PC handoff](../PC_MIGRATION.md)). Its current checkout path is unverified; clone it as `Counterstance`. Former Mac checkout: `~/Documents/CODE/Counterstance` (the old `D:\code\MeProjects\Counterstance3D_Opus5.5_Test` folder is retired; see "One project" below)                                                                                                        |
 | GitHub                                | `SheruShafiq/Counterstance` (branch `main`)                                                                                                              |
 | Live build                            | **https://counterstance.vercel.app**. Vercel project "counterstance" auto-deploys `main`: **a push is a deploy.**                                        |
 | The older 2D build (retired)          | `D:\code\MeProjects\Counterstance_Opus5.5_Test` on the PC: reference only, never worked in                                                                                                          |
@@ -22,7 +22,7 @@ Moved from BOARD.md §0 on 2026-10-05.
 - **The name is Counterstance**, everywhere: the repo, the folder on every machine, the Vercel project, the build (`dist/counterstance.html`), the Code sidebar group. Not "3D", not "Opus5.5_Test", not "CounterStance".
 - **One repo:** GitHub `SheruShafiq/Counterstance`. Every machine clones it as a folder called `Counterstance` and pulls before working. Nothing lives only on one machine.
 - **Retired:** `Counterstance3D_Opus5.5_Test` (the PC's prototype of this iteration), `Counterstance_Opus5.5_Test` (the 2D build), the old single-file builds in Downloads, and June's movement design docs (in `docs/archive/older-iterations/`).
-- **Code sessions** on the Mac are filed under the sidebar group "Counterstance".
+- **Code sessions** use the sidebar group "Counterstance". From 2026-11-02 all work moves to the PC; the Mac is the source for anything not yet transferred.
 
 **Project_0** (the canon, private; AGENTS rule 14): GitHub `SheruShafiq/project_0` (private); not cloned on the new Mac (2026-10-16; its canon is `docs/PROJECT0.md`), on the PC `D:\code\MeProjects\project_0`. Its whole story is in `docs/PROJECT0.md`.
 

@@ -1,0 +1,36 @@
+# Moving Counterstance work to the PC
+
+Decision, 2026-11-02 (FB-1196): "I have decided to move all work, Claude, Claude Work and Codex to my PC." HQ is already handling the move. This is the Codex handoff; setup remains pending until verified on the PC.
+
+## Ownership and starting point
+
+- HQ coordinates installation, account setup and resuming the existing lanes. Claude Work is not set up on the PC yet. Codex records this notification; it has not inspected or installed anything on the PC.
+- Use `SheruShafiq/Counterstance`, branch `main`, in a folder named `Counterstance`. The PC's current path is unknown; the retired `Counterstance3D_Opus5.5_Test` prototype is not the working repo.
+- Read AGENTS.md, the digest, systems map and `docs/FINISH.md` on the PC. Keep the current ownership of files and cards; this move does not reopen approved design decisions or create a new card.
+- Preserve the source Mac and its checkout until the pending work and references below have landed and the PC can fetch them. A clone carries committed files, not local changes, ignored environments or account sessions.
+
+## Setup to verify with HQ
+
+| Area | Existing entry point | Status on the PC |
+|---|---|---|
+| Claude, Claude Work and Codex | HQ coordinates the apps/accounts, project access and local instructions | Claude Work not set up; others unverified |
+| Git, Git LFS, Git Bash, Node/npm and Python | `.gitattributes`, `package.json`, `dev/tools/setup.sh` | Unverified, including GitHub authentication and LFS access |
+| Game and browser tooling | `bash dev/tools/setup.sh` in Git Bash; installs npm dependencies, Chromium and the reference-tracking venv | Script has a Windows path; not run on the PC in this pass |
+| Python reference/research tools | The same setup script selects Python 3.9–3.12 and uses faster-whisper outside macOS | Environments and downloaded pose model must be recreated; unverified |
+| Music and media | `docs/guide/music.md`, `dev/music/setup.sh`, instrument banks, plug-ins, ffmpeg, FluidSynth, sfizz | Unverified; music setup has macOS and apt paths, no native Windows install path. HQ must settle the environment before running it |
+| Extra local tools | Any lane-specific environment, including the MotionBricks environment named in `docs/FINISH.md` | Unverified; machine-local environments are not restored by git |
+| Deployment access | Existing safe-commit workflow; `main` auto-deploys | PC GitHub/Vercel access and ignored local configuration unverified; recreate sign-ins/secrets locally, keep them out of git |
+
+## Transfer work still pending on the Mac
+
+At this notification the shared checkout contains uncommitted game work and references. This docs commit does not certify or land those passes. Their owners must use safe-commit with their own paths and evidence before relying on the PC clone.
+
+- Codex's Vee pose pass: `js/dress.js`, `js/moves.js`, `js/veemove.js`; `dev/scenarios/vee-*.js`; `dev/refs/animation/2026-10-31-vee-settle/`; the related check/golden-pose and documentation edits. HQ's ownership table points to this pass, but its uncommitted state must be resolved before transfer.
+- Other lanes have local story, places, audio, playthrough and reference edits too. Have each owner land its pass; do not sweep the shared checkout into this notification commit. Use `git status --short` for the current list.
+- `node dev/tools/preserve.mjs --dry` and the real invocation both failed on 2026-11-02 with `EPERM` while opening a `.heic` reference inside the Mac's Photos library (`dev/tools/preserve.mjs:131`). The scan reported 110 untracked files in its preservation roots and one duplicate before stopping. Preservation did not complete or commit. Resolve source-file access and rerun it; do not count the Mac as preserved yet.
+
+## Ready to resume
+
+HQ verifies a current `main` checkout with LFS assets, account access and the required environments. Start the local game with `npm run dev`; confirm it loads and a browser scenario can run (for example `node dev/tools/run.mjs dev/scenarios/smoke.js`). Follow AGENTS.md for targeted checks and the one full check at a code landing. Resume the existing lane only after its pending Mac edits have been accounted for.
+
+Not checked in this pass: any PC installation, PC filesystem or account access, Windows game/browser execution, music rendering, or transfer completeness. No game behavior changed.

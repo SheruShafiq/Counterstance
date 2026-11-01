@@ -21,6 +21,8 @@ This is the single place that says where every card stands. **Every pass moves i
 
 ## 0. Start here
 
+**PC move, 2026-11-02 (FB-1196):** all Claude, Claude Work and Codex work moves to the PC. HQ owns setup; Claude Work is not set up there yet, and the toolchain is unverified. `docs/PC_MIGRATION.md` holds the handoff and transfer blockers. Existing card ownership and the board freeze stay in force.
+
 Agents: **AGENTS.md** (the rules and the loop) and the **digest** (`node dev/tools/digest.mjs`). The places (the repo on each
 machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The project's places".
 
