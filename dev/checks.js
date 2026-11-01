@@ -3342,7 +3342,7 @@ check('roofGates', () => {
     const S = Rooftop.scene, f = S.f, N = f.noor, mark = (k, on) => { if (on && !order.includes(k)) order.push(k); };
     for (let i = 0; i < 60 * 90 && f.ph !== 'done'; i++) {
       P.hp = P.maxHp; if (i % 30 === 0 && N.alive) N.takeHit({ dmg: N.maxHp * 2, kind: 'slash', dir: [0, -1] });
-      if (i % 30 === 15) for (const d of N.pair || []) if (d.alive) d.die({ dir: [0, 0], kind: 'recoil', power: 0.3 }); // (her pair cut down, as any fight does)
+      if (i % 30 === 15) for (const d of N.pair || []) if (d.alive) { d.lastHitBy = 'self'; d.die({ dir: [0, 0], kind: 'recoil', power: 0.3 }); } // (her pair cut down by a blow, as any fight does)
       if (f.hang && f.hang.T > 1) Rooftop.haul(S); // (Vee's hand)
       mark('gave', f.gave); mark('hauled', f.gave && f.lastHang && !f.hang); mark('clip', f.clipped); mark('oath', f.oathDone); mark('down', f.ph === 'done');
       if (N.alive && N.hp <= 0) bad.push('alive at 0'); __run(1 / 60);
@@ -3449,5 +3449,40 @@ check('the strip at 05:30 (CS-030)', () => {
     P.x = 0; P.z = 88; P.y = 0; __run(0.6); if (!(Game.banner && Game.banner.strip && /06:17/.test(Game.banner.over))) bad.push('no card at the mouth'); tap('Space'); __run(0.3); if (Game.banner && Game.banner.strip) bad.push('the card not let go');
     if (!bad.length) out.push(`03:00's far exit → the card at 05:30 · the bridge: the mesh, the clock held and let go, the yaw the player's · saved ${Campaign.clockText(sv.clock)}, a reload past the talk · the mouth's card held, let go`);
   } finally { Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// the roof's pair and strays (the playthrough lane's co-op and solo Clyde runs, 2026-11-01): a pair gone with no blow (in co-op it read as cut down
+// 1.6 s in) doesn't open the floor; cut down by blows, it does; a taken who ends up in the room under the roof (over the torn corner's joists)
+// is back on the roof within 2 s; walking at the torn corner, they stop at its edge
+check('roof: the pair cut and the strays (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], sl = Partner.local, P = Player; Partner.local = { active: true, on() {}, off() {} };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true);
+    const go = () => { Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(2.5); return Rooftop.scene.f; };
+    let f = go(); const N = f.noor; if (!N || !(N.pair || []).some((q) => q.alive)) bad.push('no pair at the start');
+    for (const d of N.pair || []) { d.alive = false; d.dispose && d.dispose(); } __run(3); if (f.gave) bad.push('the pair gone with no blow opened the floor'); if (!f.gwWant) bad.push('phase 1 never asked');
+    f = go(); for (const d of f.noor.pair || []) { d.lastHitBy = 'self'; d.die({ dir: [0, 1], kind: 'slash', power: 1 }); } __run(1); if (!f.gave) bad.push('cut down by blows: the floor held');
+    f = go(); const g = Enemies.spawn('ronin', -5.4, 2, { spawn: 'none', y: 8 }); g.y = 8; g.cooldown = 99; g.vx = -3; __run(0.3); if (!(g.y > 7.5 && g.x > -5)) bad.push(`the torn corner let one in (${g.x.toFixed(1)}, ${g.y.toFixed(1)})`); g.alive = false; g.dispose && g.dispose();
+    f = go(); const e = Enemies.spawn('ronin', 0, 6, { spawn: 'none', y: 0 }); e.y = 0; e.cooldown = 99; __run(2.2); if (!(e.y > 7)) bad.push(`a taken in the room: still at y ${e.y.toFixed(1)}`);
+    if (!bad.length) out.push(`a pair gone with no blow: the floor holds, phase 1 waits · cut down by blows: it gives way · the torn corner an edge to the taken · one in the room anyway: back on the roof (y ${e.y.toFixed(1)})`);
+  } finally { Partner.local = sl; Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// the roof's clip always comes (HQ, 2026-11-01, a co-op soft-lock: phase 2 with none of her drones alive, her floor at 30% for good): phase 2, every
+// drone of hers cut down by blows; she sends a fresh one within the re-dive's 6 s; the clip comes (by its dive, or the 20 s backstop); the oath plays
+check('roof: the clip always comes (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], sl = Partner.local, P = Player; Partner.local = { active: true, on() {}, off() {} };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(2.5);
+    const S = Rooftop.scene, f = S.f, N = f.noor, cut = () => { for (const d of Enemies.list) if (d.alive && d.type === 'drone') { d.lastHitBy = 'self'; d.die({ dir: [0, 1], kind: 'slash', power: 1 }); } };
+    cut(); for (let i = 0; i < 60 * 3 && !f.hang; i++) __run(1 / 60); if (f.hang) Rooftop.haul(S); __run(0.5); if (!f.gave) bad.push('the floor never gave');
+    N.hp = N.maxHp * 0.4; __run(0.6); if (!(N.boss && N.boss.ph >= 2)) bad.push(`phase ${N.boss && N.boss.ph}`); cut(); __run(0.2);
+    let fr = null, clipT = null; for (let i = 0; i < 60 * 30 && !f.clipped; i++) { P.hp = P.maxHp; __run(1 / 60); if (fr === null && Enemies.list.some((e) => e.alive && e.type === 'drone' && e.owner === N)) fr = +S.T.toFixed(1); } clipT = f.clipped ? +S.T.toFixed(1) : null;
+    if (fr === null) bad.push('no fresh drone of hers'); if (!f.clipped) bad.push('the clip never came');
+    for (let i = 0; i < 60 * 12 && !f.oathDone; i++) { P.hp = P.maxHp; __run(1 / 60); } if (!f.oathDone) bad.push('the oath never played out');
+    if (!bad.length) out.push(`phase 2, her drones cut down: a fresh one at ${fr} s, the clip at ${clipT} s, the oath played`);
+  } finally { Partner.local = sl; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });

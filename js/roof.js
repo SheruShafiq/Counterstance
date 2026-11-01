@@ -75,6 +75,28 @@ const Rooftop = {
     if (typeof Campaign.passage !== 'function' && this.open() && !f.gone && this.inRoom(P)) { f.gone = true; if (Net.guest_) this.send({ a: 'works' }); else this.onward(); } // (down into the room, the garage under it: on, with no key: the user, FB-1170)
     if (!f.gave && Roof.panel && !Roof.panel.alive) { const E = Roof.edge, P = Player; if (P.x > E[0][0] - 0.4 && P.x < E[1][0] + 0.4 && P.z > E[0][2] - 2.4 && P.z < E[0][2] + 0.3 && P.hero === 'clyde') this.giveWay(S); else f.gave = true; } // (the panel gone some other way: Clyde over it hangs at the edge, the same catch, never a fall)
   },
+  // her pair cut down for real (the playthrough lane, 2026-11-01: in co-op the floor went 1.6 s in, before a blow): the pair seen alive, then each
+  // of it killed by a blow (Game.onEnemyKilled); a pair that never showed gives way at 45 s, so the beat can't wait forever at her 46% floor
+  pairCut(S) { const f = S.f, N = f.noor; return !!N && f.pairN > 0 && (f.pairKilled || 0) >= f.pairN && !(N.pair || []).some((q) => q.alive); },
+  pairTick(S) {
+    const f = S.f, N = f.noor; if (!N) return; const alive = (N.pair || []).filter((q) => q.alive).length; if (alive > (f.pairN || 0)) f.pairN = alive;
+    if (f.gwWant && !f.gave && (this.pairCut(S) || S.T > 45)) { f.gwWant = false; this.giveWay(S); }
+  },
+  // the torn corner (open joists over the room, x under -5, z under 6: town.js roofNight's skipped tiles) is an edge to the taken, not a way in
+  // (HQ, 2026-11-01: "the taken shouldn't walk over the torn corner's open joists at all"): one standing on the roof that steps into it is put
+  // back out at its nearest side; you and your partner drop through it as ever
+  holeEdge(S) {
+    const H = Roof.home; if (!H) return; const x0 = H.x0 - 0.5, x1 = -5, z0 = H.z0 - 0.5, z1 = 6, f = S.f;
+    for (const e of Enemies.list) { if (!e.alive || e.type === 'drone' || e === f.noor || e.y < H.y - 1.2) continue; const m = (e.r || 0.4) + 0.15;
+      if (e.x > x1 + m || e.z > z1 + m || e.x < x0 || e.z < z0) continue; if (x1 + m - e.x < z1 + m - e.z) { e.x = x1 + m; if (e.vx < 0) e.vx = 0; } else { e.z = z1 + m; if (e.vz < 0) e.vz = 0; } }
+  },
+  // the backstop: the taken who still end up in the room under the roof, or in the street (walked over the torn corner's joists, knocked off): back on a roof spot
+  // after 1.5 s, unseen (the playthrough lane's solo Clyde run: three of them followed him from below the whole fight)
+  strays(S, dt) {
+    const f = S.f, H = Roof.home, spots = Roof.at.takenRoof || Roof.at.taken; if (!H || !spots) return;
+    for (const e of Enemies.list) { if (!e.alive || e.type === 'drone' || e === f.noor || e.boss) continue; const low = e.y < 4; e.lowT = low ? (e.lowT || 0) + dt : 0;
+      if (e.lowT > 1.5) { const P = Player, q = spots.reduce((a, b) => Math.hypot(b[0] - P.x, b[2] - P.z) > Math.hypot(a[0] - P.x, a[2] - P.z) ? b : a); e.x = q[0]; e.y = q[1]; e.z = q[2]; e.vx = e.vy = e.vz = 0; e.lowT = 0; } }
+  },
   // the storyboard's exchange, as asides (the fight is on: never a held talk)
   exchange(S) { const f = S.f; f.said = true; f.ph = 'fight'; if (Net.guest_ || f.retry) return; Dialogue.aside([{ who: 'VEE', text: 'Where\'d you get all that energy?' }, { who: 'CLYDE', text: 'The module. It\'s got a bank.' }, { who: 'VEE', text: 'That\'s not compatible with you!' }, { who: 'CLYDE', text: 'It\'s compatible enough!' }]); },
   counter() { const S = this.scene; if (!S || S.f.goodCall) return; if (Net.guest_) { this.send({ a: 'ctr' }); return; } S.f.goodCall = true; Dialogue.aside([{ who: 'VEE', text: '...Good call.' }]); },
@@ -82,6 +104,7 @@ const Rooftop = {
     const f = S.f; for (const p of f.put) if (!p.done && S.T >= p.at) { p.done = true; if (p.e.alive) p.e.putDown([0, 0]); }
     { const N = f.noor, D = Roof.depot; if (N && N.alive && D) { N.x = clamp(N.x, D.x0 + 0.4, D.x1 - 0.4); N.z = clamp(N.z, D.z0 + 0.4, D.z1 - 1.5); if (N.y < D.y) { N.y = D.y; N.vy = Math.max(0, N.vy || 0); } } } // (Noor keeps her depot: she directs from there, and a ronin's jump would carry her over the gap into the street: CS-029's run)
     if (f.ph !== 'fight') return;
+    this.pairTick(S); this.holeEdge(S); this.strays(S, dt);
     this.gates(S, dt);
     const alive = Enemies.list.filter((e) => e.alive && e.type !== 'drone' && e !== f.noor).length;
     while (f.q.length && alive + f.wave < f.cap && (f.waveT = (f.waveT || 0) - dt) <= 0) { this.take(S, f.q.shift()); f.wave++; f.waveT = 0.6; }
@@ -94,7 +117,14 @@ const Rooftop = {
   floor(f) { return !f.gave || f.hang ? 0.46 : !f.oathDone ? 0.3 : 0; },
   gates(S, dt) {
     const f = S.f, N = f.noor; if (!N || !N.alive) return; const fl = this.floor(f); if (N.hp < fl * N.maxHp) N.hp = fl * N.maxHp;
-    if (f.gave && !f.hang && !f.clipped && N.boss && N.boss.ph >= 2 && (f.reDive = (f.reDive ?? 6) - dt) <= 0) { f.reDive = 6; const V = this.vee(), d = Enemies.list.find((e) => e.alive && e.type === 'drone' && e.state !== 'attack') || Drones.spawn(N.x, N.z, { owner: N, y: N.y + 1.9 }); if (V && d) { d.cooldown = 0; Drones.dive(d, V); } }
+    // the clip's way through (HQ, 2026-11-01: a soft-lock in co-op, phase 2 with none of her drones alive and her floor at 30% for good): every 6 s a
+    // drone of hers dives at Vee; none left, she sends a fresh one, seen leaving her (no fade) and diving 1 s later; and if 20 s of the floor
+    // holding brings no clip (every dive parried or shot down), it comes anyway: no beat holds a floor without a way through
+    const wait = f.gave && !f.hang && !f.clipped && N.boss && N.boss.ph >= 2; f.clipFloorT = wait ? (f.clipFloorT || 0) + dt : 0;
+    if (wait && f.clipFloorT > 20) { const V = this.vee(); if (V) FX.keyLight(V.x, V.y + 2.2, V.z, 0.8, '#bfe6ff'); Sound.say('drone_dive', { pan: 0 }); this.clip(S); }
+    if (f.fresh && f.fresh.at <= S.T) { const d = f.fresh.d, V = this.vee(); f.fresh = null; if (d && d.alive && V) { d.cooldown = 0; Drones.dive(d, V); } }
+    if (wait && !f.fresh && (f.reDive = (f.reDive ?? 6) - dt) <= 0) { f.reDive = 6; const V = this.vee(), d = Enemies.list.find((e) => e.alive && e.type === 'drone' && e.owner === N && e.state !== 'attack');
+      if (V && d) { d.cooldown = 0; Drones.dive(d, V); } else if (V) { const dx = V.x - N.x, dz = V.z - N.z, L = Math.hypot(dx, dz) || 1, n = Drones.spawn(N.x + dx / L * 1.5, N.z + dz / L * 1.5, { owner: N, y: N.y + 3.2, spawn: 'none' }); (N.pair ||= []).push(n); f.fresh = { d: n, at: S.T + 1.0 }; } } // (up off her and a step toward Vee: a dive from her own height met her parapet and broke off)
     if (f.clipped && !f.oathDone && ![Player, Partner].includes(this.clyde())) { f.lone = (f.lone || 0) + dt; if (f.lone > 6) this.oathEnd(S, true); }
   },
   // the stand-in (solo): stays by you, out of the blows; down, it lies (the oath's body)
@@ -214,11 +244,11 @@ const Rooftop = {
 // the roof is a story place from Day 3 00:12 (day2.js's yard and ring, the same way: clean() knows only the first places)
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'roof' && !s.explore && s.clock >= ROOFT.WAIT) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the hooks: Noor's phase 1 (her pair cut down) opens the floor under Clyde; a dive landing on Vee is the clip; her death ends it
-Boss.on('noor', 1, () => { const S = Rooftop.scene; if (S && !Net.guest_) Rooftop.giveWay(S); });
+Boss.on('noor', 1, () => { const S = Rooftop.scene; if (S && !Net.guest_) { if (Rooftop.pairCut(S)) Rooftop.giveWay(S); else S.f.gwWant = true; } }); // (boss.js reads an empty or late pair as cut down: the playthrough lane's co-op run, the floor gone 1.6 s in)
 // her second phase (worn down, she whistles two more in): one of her drones is sent at Vee, so the clip comes in every run (a stand-in included: Drones.dive takes any figure)
 Boss.on('noor', 2, () => { const S = Rooftop.scene; if (!S || Net.guest_ || S.f.clipped) return; const V = Rooftop.vee(), N = S.f.noor, d = Enemies.list.find((e) => e.alive && e.type === 'drone' && e.owner === N && e.state !== 'attack') || Enemies.list.find((e) => e.alive && e.type === 'drone'); if (V && d) { d.cooldown = 0; Drones.dive(d, V); } });
 Boss.on('noor', 'clip', (d, o) => { const S = Rooftop.scene, h = o && o.hero; if (S && h && (h === Rooftop.vee() || h.hero === 'vee' || h === 'vee')) Rooftop.clip(S); }); // (the hook names the one hit: the hero's entity)
-{ const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Rooftop.scene; if (S && !Net.guest_ && e && ((e.boss && e.boss.id === 'noor') || e.bossId === 'noor')) Rooftop.noorDown(S); } catch (err) { console.warn('roof', err); } return r; }; }
+{ const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Rooftop.scene; if (S && !Net.guest_ && e && S.f.noor && e.type === 'drone' && e.lastHitBy && (S.f.noor.pair || []).includes(e)) S.f.pairKilled = (S.f.pairKilled || 0) + 1; if (S && !Net.guest_ && e && ((e.boss && e.boss.id === 'noor') || e.bossId === 'noor')) Rooftop.noorDown(S); } catch (err) { console.warn('roof', err); } return r; }; }
 // the oath's parries end with its moment (oathEnd): Vee stays out cold, her body still
 { const t0 = Oath.take; Oath.take = function (s) { const S = Rooftop.scene; if (S && S.f.oathDone) return false; return t0.call(this, s); }; }
 { const sc = Game.startCounter; Game.startCounter = function (...a) { const r = sc.apply(this, a); try { if (Rooftop.scene && Rooftop.scene.f.ph === 'fight') Rooftop.counter(); } catch (err) { console.warn('roof', err); } return r; }; }
