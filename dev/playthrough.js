@@ -65,7 +65,7 @@ export function driver(S, opts = {}) {
   const talk = async (label, max = 30) => { let n = 0; const t0 = PT.t; for (let g = 0; g < 30 && !Dialogue.cur; g++) await S(0.1); while (Dialogue.cur && n < max) { await holdF(0.5); await S(0.9); n++; } PT.waits.push({ label: 'talk ' + label, t: +t0.toFixed(1), waited: +(PT.t - t0).toFixed(1), ok: !Dialogue.cur, lines: n, control: true }); };
   const steer = (x, z) => { const f = new V3().subVectors(Cam.look, Cam.pos); f.y = 0; f.normalize(); const r = new V3(-f.z, 0, f.x), dx = x - Player.x, dz = z - Player.z, d = Math.hypot(dx, dz) || 1; Input.touchStick = [(dx * r.x + dz * r.z) / d, (dx * f.x + dz * f.z) / d]; return d; };
   // (a straight line, with a sidestep and a hop when it stops making ground: the script's own pathing, not the game's; a teleport after max)
-  const walkTo = async (x, z, label, max = 40, near = 1.2) => { const t0 = PT.t; let ok = false, best = 1e9, since = 0, side = 1; for (let g = 0; g < max * 10; g++) { const d = steer(x, z); if (d < near) { ok = true; break; } if (d < best - 0.3) { best = d; since = 0; } else if (++since > 15) { since = 0; side = -side; const ts = Input.touchStick; Input.touchStick = [side, 0.2]; tap('Space'); await S(0.8); Input.touchStick = ts; } await S(0.1); } Input.touchStick = [0, 0]; const w = +(PT.t - t0).toFixed(1); PT.waits.push({ label: 'walk ' + label, t: +t0.toFixed(1), waited: w, ok, walk: true, control: true }); if (!ok) { ev('stuck', `walking to ${label} (${x}, ${z}) from (${Player.x.toFixed(1)}, ${Player.z.toFixed(1)})`); Player.x = x; Player.z = z; Player.y = World.groundAt(x, z); await S(0.2); } return ok; };
+  const walkTo = async (x, z, label, max = 40, near = 1.2) => { const t0 = PT.t, s0 = Game.mode === 'campaign' ? Campaign.serial : -1; let ok = false, best = 1e9, since = 0, side = 1; for (let g = 0; g < max * 10; g++) { if (Game.mode === 'campaign' && Campaign.serial !== s0) { ok = true; break; } const d = steer(x, z); if (d < near) { ok = true; break; } if (d < best - 0.3) { best = d; since = 0; } else if (++since > 15) { since = 0; side = -side; const ts = Input.touchStick; Input.touchStick = [side, 0.2]; tap('Space'); await S(0.8); Input.touchStick = ts; } await S(0.1); } Input.touchStick = [0, 0]; const w = +(PT.t - t0).toFixed(1); PT.waits.push({ label: 'walk ' + label, t: +t0.toFixed(1), waited: w, ok, walk: true, control: true }); if (!ok) { ev('stuck', `walking to ${label} (${x}, ${z}) from (${Player.x.toFixed(1)}, ${Player.z.toFixed(1)})`); Player.x = x; Player.z = z; Player.y = World.groundAt(x, z); await S(0.2); } return ok; };
   // a fight played by a fair reader: faces and cuts the nearest enemy, parries 70% of the blows that reach (seeded), heals when low if it
   // can; the time to clear, the health lost and the deaths against the fight's tutorial. After max seconds what's left is cut down.
   let pn = 0; { const st0 = Combat.strike; Combat.strike = function (q) { if (PT.fighting && Player.state !== 'gather') { pn = (pn * 16807 + 7) % 2147483647; if (pn % 10 < 7) { Player.caught = false; Player.rust = 0; Player.parryWin = PARRY_WINDOW; } } return st0.call(this, q); }; }
@@ -75,6 +75,7 @@ export function driver(S, opts = {}) {
       const al = Enemies.list.filter((e) => e.alive); const e = al.sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0];
       if (e) { const dx = e.x - Player.x, dz = e.z - Player.z; Cam.yaw = Math.atan2(-dx, -dz); const d = steer(e.x, e.z), gun = Player.hero === 'clyde'; if (d < (gun ? 6 : 2.6)) Input.touchStick = [0, 0]; Player.yaw = Math.atan2(dx, dz); if (n % (gun ? 6 : 4) === 0 && d < (gun ? 18 : 4)) tap('Mouse0'); if (gun && Player.gun && Player.gun.ammo === 0 && n % 20 === 0) tap('KeyR'); }
       if (Player.hp < lastHp) lost += lastHp - Player.hp; lastHp = Player.hp;
+      if (Player.hp < Player.maxHp * 0.35 && n % 10 === 0 && Player.state !== 'dead') { tap('KeyQ'); PT.heals = (PT.heals || 0) + 1; } // (low, it heals as the HUD's Q · HEAL says; the game's cost decides whether it takes)
       if (Player.state === 'dead' || Game.state === 'dead') { deaths++; ev('death', label); if (deaths > 3) break; Game.retry ? Game.retry() : null; await S(1); lastHp = Player.hp; }
       // a fight that stands (20 s in, then every 10 s): every live enemy's own plain fields and the player's, for the cause (the club's parry lesson, 2026-10-29)
       if (PT.t - t0 > 20 && n % 100 === 0) { const flat = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== null && ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v])); (PT.snaps = PT.snaps || []).push({ label, t: +PT.t.toFixed(1), d: e ? +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(2) : null, player: flat(Player), combat: flat(Combat), enemies: Enemies.list.filter((q) => q.alive).map(flat), stick: Input.touchStick, story: Club.scene && Club.scene.sp ? flat(Club.scene.sp) : null, tut: Club.scene && Club.scene.sp && Club.scene.sp.tut ? Object.fromEntries(Object.entries(Club.scene.sp.tut).map(([k, v]) => [k, { i: v.i, lone: v.lone, wait: v.wait, list: (v.list || []).map((q) => [q.netId, q.alive]) }])) : null, partner: typeof Partner !== 'undefined' ? { here: !!Partner.here, x: Partner.x, y: Partner.y, z: Partner.z } : null }); }
@@ -97,6 +98,49 @@ export async function play(S0, opts = {}) {
   const D = driver(S, opts), { U, shot, holdF, talk, walkTo, fight, use, toExit, hero } = D;
   const placeIs = (p) => Game.mode === 'campaign' && Campaign.place === p;
   const mark = async (p) => { const m = { place: p, t: +PT.t.toFixed(1), clock: Game.mode === 'campaign' ? Campaign.clockText() : '' }; PT.places.push(m); if (opts.upto && p.startsWith(opts.upto)) throw new Error('upto ' + p); if (opts.time) { const gl = R.renderer.getContext(), ms = []; for (let r = 0; r < 5; r++) { const t0 = performance.now(); __run(4 / 60); gl.finish(); ms.push((performance.now() - t0) / 4); } ms.sort((a, b) => a - b); m.ms = +ms[2].toFixed(2); m.calls = R.renderer.info.render.calls; m.tris = R.renderer.info.render.triangles; } };
+  // ── Day 3 (HQ, 2026-10-30: the first hour to the works): the barricade, the wait, 00:17 the roof (the fight, the hang, the clip, Noor down),
+  // down the stair into their room, the 00:50 flight on the cycle (the chapel square, the quarantine line), the works at 01:40 ──
+  const day3 = async () => {
+    const d2 = () => Day2.scene && Day2.scene.f, R = () => Rooftop.scene && Rooftop.scene.f;
+    await walkTo(1.5, 22.6, 'the door to barricade', 30, 1.5); await U(() => Dialogue.offerOn && Dialogue.offerOn.id === 'barricade', 6, 'BARRICADE THE DOOR offered'); await shot('43_barricade'); await holdF(0.6);
+    await U(() => d2() && d2().ph === 'wait', 6, 'the wait'); await S(2); await shot('44_wait');
+    for (let g = 0; g < 600 && !placeIs('roof'); g++) { if (Dialogue.cur) await holdF(0.5); await S(0.3); } // (the wait's lines are held talks: F, as a player reads them)
+    await U(() => placeIs('roof'), 10, 'the wait to 00:17: the roof'); await mark('roof ' + Campaign.clockText()); await S(0.8); await shot('45_roof');
+    for (let g = 0; g < 200 && !(R() && R().ph === 'fight'); g++) { if (Dialogue.cur) await holdF(0.5); await S(0.3); }
+    await U(() => R() && R().ph === 'fight', 10, 'the roof: the fight'); await S(1.5); await shot('46_roof_fight');
+    // the fight to Noor down; a hang (the other at the edge) hauled with F; the clip's frame when it comes; past 240 s the scene's own call
+    // (a death mid-fight retries from the roof's 00:17 save inside S: the scene is gone for a frame, so the loop waits it out, never ends on it;
+    // past four deaths the roof is reported as a wall and Noor put down, so the rest is still played)
+    const t0 = PT.t, d0 = PT.deaths || 0; let hung = false, clipped = false;
+    while (!(R() && R().ph === 'done') && PT.t - t0 < 240 && (PT.deaths || 0) - d0 <= 4) {
+      const r = R(); if (!r || Game.state !== 'play') { await S(0.3); continue; }
+      if (r.hang && r.hang.who !== Player) { if (!hung) { hung = true; await shot('47_hang'); } await walkTo(r.hang.x + 0.4, r.hang.z + 1.3, 'the hang', 10, 0.8); await holdF(0.8); await S(0.3); continue; }
+      if (r.clipped && !clipped) { clipped = true; await S(0.4); await shot('48_clip'); }
+      await fight('the roof', 30, () => !R() || R().ph === 'done' || !!(R().hang && R().hang.who !== Player) || (!!R().clipped && !clipped));
+    }
+    if ((PT.deaths || 0) - d0 > 4) ev('wall', `the roof: ${(PT.deaths || 0) - d0} deaths in ${(PT.t - t0).toFixed(0)} s`);
+    await U(() => R() && Game.state === 'play', 10, 'the roof: back up');
+    if (R() && R().ph !== 'done') { ev('script', `the roof: Noor down by the scene's call after ${(PT.t - t0).toFixed(0)} s`); Rooftop.noorDown(Rooftop.scene); }
+    await S(1.5); await shot('49_noor_down'); await U(() => R() && Rooftop.scene.T - R().endT > 4.2, 12, 'the roof: after Noor'); await shot('50_onward');
+    // down the stair through the torn corner into their room (FB-1170: no key between places)
+    await walkTo(-7, 0.6, 'the roof: the stair', 30, 0.8); if (!Cycle.trip) await walkTo(-7, 12, 'the roof: into their room', 20, 0.8); Input.touchStick = [0, 0]; // (no walking on once the cut has put them on the bike)
+    await U(() => placeIs('approach') && Player.state === 'ride', 20, 'the flight: on the bike'); await mark('flight ' + Campaign.clockText()); await S(1); await shot('51_flight_square');
+    // the ride: W held, A/D toward the line ahead (the stand-in's own look-ahead as the thumb), F if thrown; a frame into each leg
+    hold('KeyW', true); const r0 = PT.t; let leg = Campaign.place, legT = PT.t, n = 0;
+    while (!placeIs('works') && PT.t - r0 < 150) {
+      if (Player.state !== 'ride' && Cycle.trip) { await holdF(0.3); continue; }
+      const st = Cycle.bike && Cycle.botInput ? Cycle.botInput(0.1) : [0, 0]; hold('KeyA', st[0] < -0.3); hold('KeyD', st[0] > 0.3);
+      if (Campaign.place !== leg) { leg = Campaign.place; legT = PT.t; if (Game.mode === 'campaign' && leg !== 'works') await mark('flight: ' + leg + ' ' + Campaign.clockText()); }
+      if (PT.t - legT > 4 && PT.t - legT < 4.11 && !placeIs('works')) await shot('52_flight_' + leg);
+      await S(0.1); n++;
+    }
+    for (const k of ['KeyW', 'KeyA', 'KeyD']) hold(k, false);
+    await U(() => placeIs('works'), 20, 'the flight: the works'); await mark('works ' + Campaign.clockText()); await S(0.6); await shot('53_works_card'); await S(3); await shot('54_works');
+    // the works (chapter4.js): talked through and walked as far as it goes
+    if (typeof CH4 !== 'undefined') for (const [k, at] of [['scorch', CH4.SCORCH], ['seam', CH4.SEAM]]) { await walkTo(at.x + 1, at.z, 'the works: the ' + k, 40, 1.4); await U(() => Dialogue.offerOn || Dialogue.cur, 10, 'the works: the ' + k + ' offered'); await shot('55_works_' + k); if (Dialogue.offerOn) await holdF(0.6); await talk('the works: ' + k); }
+    await S(2); await shot('56_works_end');
+  };
+  if (opts.from === 'day3') { Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); await S(1.5); await mark('from 21:45 (a save)'); await day3(); await shot('37_last'); return PT; } // (--arg from=day3: Day 3 alone, from the 21:45 save)
   // ── New Game: the descent (localhost), the windows, the montage ──
   ev('newGame', hero); await mark('newGame');
   if (typeof Descent !== 'undefined' && Descent.on()) setTimeout(() => Campaign.start(), 30); else Campaign.start();
@@ -199,9 +243,9 @@ export async function play(S0, opts = {}) {
   await S(1); await mark('walk: ' + Campaign.place + ' ' + Campaign.clockText()); await shot('32_walk');
   // the walk (12:17): the square's fight, the man down, his eyes, the talk, the roofs, the slide
   if (Day2.scene && /walk/.test(String(Day2.beat()))) {
-    const f = () => Day2.scene.f; await U(() => f().dropped || Enemies.list.some((e) => e.alive) || f().ph !== 'fight', 20, 'the walk: the square starts');
-    await fight('Day 2: the square', 90, () => f().dropped || f().ph === 'down' || f().ph === 'drift' || f().ph === 'stir');
-    await U(() => f().ph === 'down', 15, 'the man down'); const A0 = f().A; if (A0) await walkTo(A0.x + 1.2, A0.z + 1.6, 'the man', 15, 1);
+    // the square's fight is two townsmen the player watches, no enemies (the story lane, 2026-10-31): walk up to it, and stand by the man down
+    const f = () => Day2.scene.f, sq = f().sq; await walkTo(sq.x + 2, sq.z + 7, 'the walk: up to the square', 40, 1.5); await U(() => f().dropped || f().ph !== 'fight', 20, 'the walk: the square starts');
+    await U(() => f().ph === 'down' || f().ph === 'drift' || f().ph === 'stir', 20, 'the man down'); const A0 = f().A; if (A0) await walkTo(A0.x + 1.2, A0.z + 1.6, 'the man', 15, 1); // (within 4.5 m of him for "he stirs")
     await U(() => f().ph === 'stir', 8, 'he stirs'); await S(1.8); await shot('33_eyes');
     for (let i = 0; i < 14 && f().ph === 'stir'; i++) { if (Dialogue.cur) { await holdF(0.5); await S(0.8); } else if (f().cur && f().cur.ph === 'job') { hold('KeyF', true); await S(1.2); hold('KeyF', false); } else { if (Dialogue.offerOn) await holdF(0.5); await S(0.8); } }
     await talk('the man', 20); await U(() => f().ph === 'look', 15, 'the look'); await U(() => f().ph === 'roofs', 10, 'the roofs'); await shot('34_roofs');
@@ -230,7 +274,8 @@ export async function play(S0, opts = {}) {
     await U(() => f().ph === 'free', 10, 'the clock: the house theirs'); await S(1); await shot('42_free');
   }
   await mark('clock: ' + Campaign.place + ' ' + Campaign.clockText());
-  if (Game.mode === 'campaign' && Campaign.clock >= DAY2.PLUGGED) { await shot('37_last'); return PT; } // (HQ, 2026-10-29: the first hour is New Game to 21:45 on Day 2)
+  if (Game.mode === 'campaign' && Campaign.clock >= DAY2.PLUGGED && (opts.upto === 'day2' || !placeIs('home') || !Day2.scene || Day2.scene.f.ph !== 'free')) { await shot('37_last'); return PT; } // (--arg upto=day2: the first hour as HQ set it on 2026-10-29, New Game to 21:45)
+  await day3();
   // as far as it is built: whatever comes next, talked through and walked to its exit, until nothing moves for 40 s
   for (let k = 0; k < 4; k++) { const p0 = Campaign.place + Campaign.clock; await U(() => Dialogue.cur || Dialogue.offerOn || Enemies.list.some((e) => e.alive), 20, 'after the walk: anything (' + k + ')'); if (Dialogue.offerOn) await holdF(0.5); await talk('after ' + k); if (Enemies.list.some((e) => e.alive)) await fight('after the walk ' + k, 60); if (Campaign.action()) await use('after ' + k); else await toExit('after ' + k); await S(2); await mark('beyond ' + k + ': ' + Campaign.place + ' ' + Campaign.clockText()); if (p0 === Campaign.place + Campaign.clock) break; }
   await shot('37_last');

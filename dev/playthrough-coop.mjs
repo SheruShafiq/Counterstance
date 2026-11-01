@@ -1,11 +1,11 @@
 // The first hour in co-op over a real local WebRTC link (dev/playthrough.js's beats and monitor on the host; HQ's first review, 2026-10-29).
 // The host plays the driver; every wait the driver makes is handed here, and both machines are stepped through it 0.1 s at a time. The
 // guest is a person who keeps up: it picks the other window, stays at the host's side, and steps onto each exit with the host.
-//   node dev/playthrough-coop.mjs [--hero vee] [--shots 0]
+//   node dev/playthrough-coop.mjs [--hero vee] [--shots 0] [--from day3]
 // → dev/shots/ptc_<hero>_*.png; the timeline (host and guest) as JSON on stdout
 import { open } from './headless.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null), upto = arg('upto', null), halLog = process.argv.includes('--hal'); // (--upto podrow: stop on reaching that place, no restores)
+const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null), upto = arg('upto', null), from = arg('from', null), halLog = process.argv.includes('--hal'); // (--upto podrow: stop on reaching that place, no restores)
 import { writeFileSync } from 'node:fs';
 const H = await open(), G = await open();
 let result = null;
@@ -50,8 +50,8 @@ try {
     let wake = null; window.__ptWant = 0; window.__ptDone = false;
     window.__ptWait = () => new Promise((r) => { wake = r; }); // (resolved when the driver asks for its next step, or ends)
     const S = (s) => new Promise((res) => { window.__ptWant = s; window.__ptRes = res; if (wake) { const w = wake; wake = null; w(); } });
-    window.__ptGo = M.play(S, { hero: o.hero, tag: 'ptc_' + o.hero, shots: o.shots, coop: true, upto: o.upto }).then(() => M.restores(S, { tag: 'ptc_' + o.hero, shots: o.shots })).then((r) => { window.__ptRest = r; }).catch((e) => { window.__ptErr = String(e && e.stack || e).slice(0, 600); }).finally(() => { window.__ptDone = true; if (wake) { const w = wake; wake = null; w(); } });
-  }, { hero, shots, upto });
+    window.__ptGo = M.play(S, { hero: o.hero, tag: 'ptc_' + o.hero, shots: o.shots, coop: true, upto: o.upto, from: o.from }).then(() => M.restores(S, { tag: 'ptc_' + o.hero, shots: o.shots })).then((r) => { window.__ptRest = r; }).catch((e) => { window.__ptErr = String(e && e.stack || e).slice(0, 600); }).finally(() => { window.__ptDone = true; if (wake) { const w = wake; wake = null; w(); } });
+  }, { hero, shots, upto, from });
   let guard = 0;
   for (;;) {
     const st = await H.page.evaluate(() => (window.__ptDone ? { done: true } : window.__ptWant > 0 ? { want: window.__ptWant, exit: !!window.__pt.exitWith } : null)) || await H.page.evaluate(() => window.__ptWait().then(() => (window.__ptDone ? { done: true } : { want: window.__ptWant, exit: !!window.__pt.exitWith })));

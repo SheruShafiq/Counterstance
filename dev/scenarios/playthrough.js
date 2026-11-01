@@ -1,5 +1,5 @@
 // The first hour, solo, end to end (dev/playthrough.js has the beats and the monitor; HQ's first review, 2026-10-29).
-//   node dev/tools/run.mjs dev/scenarios/playthrough.js --size 1280x720 [--arg hero=vee|clyde] [--arg phone=1 --size 852x393] [--arg time=1] [--arg shots=0]
+//   node dev/tools/run.mjs dev/scenarios/playthrough.js --size 1280x720 [--arg hero=vee|clyde] [--arg phone=1 --size 852x393] [--arg time=1] [--arg shots=0] [--arg from=day3]
 // → dev/shots/pt_<hero>[_phone]_*.png; the timeline as the result
 await import('/dev/drive.js');
 Settings.v.partner = false; // (the solo partner's hidden frame can't boot in the stepped harness: dev/partner-solo.mjs is its own test; the co-op runner plays the pair)
@@ -8,7 +8,7 @@ if (ARGS.phone) { Settings.set('touchMode', 1); Touch.apply(); R.resize(); HUD.r
 window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.set('hero', hero); Player.setHero(hero, true);
 Sound.init(); Sound.setVolume(0); if (Sound.ctx && Sound.ctx.state !== 'running') { try { await Sound.ctx.resume(); } catch (e) { /* no gesture */ } } // (a running context, so the music and the ambience change state as in play; nothing out loud)
 const M = await import('/dev/playthrough.js?v=' + Date.now());
-const S = async (s) => __run(s), opts = { hero, tag, shots: ARGS.shots !== '0', time: !!ARGS.time, upto: ARGS.upto }; // (--arg upto=podrow: stop on reaching that place, no restores)
+const S = async (s) => __run(s), opts = { hero, tag, shots: ARGS.shots !== '0', time: !!ARGS.time, upto: ARGS.upto, from: ARGS.from }; // (--arg upto=podrow: stop on reaching that place, no restores)
 let err = null; try { await M.play(S, opts); } catch (e) { err = String(e && e.stack || e).slice(0, 600); }
 const PT = window.__pt; let rest = null; if (!opts.upto) try { rest = await M.restores(S, opts); } catch (e) { rest = String(e && e.stack || e).slice(0, 300); }
 await Promise.all(window.__shots);
