@@ -16,10 +16,10 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 | Where | Model | Files | Cards |
 |---|---|---|---|
 | Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; the rows marked "This account" are the other account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04, and are never messaged (FB-1191) |
-| Claude Work: story-day3 (2026-11-01) | Opus 5.5, medium | js/chapter4.js, story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030: Day 3's night run and 03:00 |
-| Claude Work: playthrough (2026-11-01) | Opus 5.5, medium | dev/playthrough.js, dev/scenarios/playthrough.js | the hook's leftovers landed or dropped; the first hour and Day 3 played by script, the seams to HQ |
-| Claude Work: places (2026-11-01) | Opus 5.5, medium | js/town.js, world.js, render.js's post, dev/scenarios/_cost.js | CS-029: the arena's cost and instancing |
-| Claude Work: motionbricks (2026-11-01) | Opus 5.5, medium | ~/.venvs/motionbricks (outside the repo); docs/RESEARCH.md's section, dev/refs/motion/ | the MotionBricks spike (FB-1188): a verdict and a recipe |
+| Claude Work: story-day3 (2026-11-01) | Opus 5.5, medium | js/chapter4.js, story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030: the beats past 03:00 (05:30 landed 0e14a843; the roof's guards and 06:17 next), then rest |
+| Claude Work: playthrough (2026-11-01) | Opus 5.5, medium | dev/playthrough.js, dev/scenarios/playthrough.js | the Day 3 route landed (cd11ac17, 2120ca0a, 4cf18d7b); the first hour from New campaign, solo, then rest |
+| Claude Work: places (2026-11-01) | Opus 5.5, medium | js/town.js, world.js, render.js's post, dev/scenarios/_cost.js | CS-029: the arena done (3457b418, 6a58763a, cf73612a); next the Long Streets as a movement course (FB-1193) |
+| Claude Work: motionbricks (2026-11-01) | Opus 5.5, medium | ~/.venvs/motionbricks (outside the repo); docs/RESEARCH.md's section, dev/refs/motion/ | closed: the spike (53352586) and the townsfolk's clips (c9aac4de, 90653f68; FB-1192) |
 | This account: the impact session | Opus 5.5, medium | js/impact.js, hits.js, boss.js, unlocks.js, oath.js, cast.js; js/audio.js, sound; js/bot.js's partner; the Cut-in in fx.js and render.js's post | CS-239 (the Cut-in, FB-1175), CS-032, CS-033, CS-191 (the cast) |
 | This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/cycle.js (the cycle, and the 00:50 flight into the story with the story lane); js/hook.js | CS-186 closed to the user's pick (the pathfinder grapple, 2026-10-29); CS-030's 00:50 |
 | This account: arcade-six (2026-10-28) | Opus 5.5, medium | dev/partner-swap.mjs and the co-op scripts' holds; campaign.js's exits | CS-227 closed (2026-10-29, FB-1154); seamless exits (FB-1170) built; last: the co-op scripts that render for nothing, then closed |
@@ -29,7 +29,7 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 | This account: the story lane (moved from Claude Work, 2026-10-29) | Opus 5.5, medium | js/story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030 (Day 3's roof on; the club's co-op join), CS-031 |
 | The user's: third-party codebase reviews (2026-10-30) | | fixes it finds, reported to HQ | |
 | Claude Work: two pastes ready (below) | Opus 5.5, medium | js/ch4.js; docs/VISUAL_PROMPTS.md | CS-030 (Chapter 4), CS-140 and the cast's sheets | (last); CS-202; CS-206, CS-210, CS-140, CS-138, CS-026 |
-| Codex (the user forwards HQ's pastes) | its own | js/dress.js, js/manpu.js, the head and body scenarios, dev/hair-lab.js | CS-208 (the bodies from the sheets, the hair refit, the open hand, the Alien X shading), CS-190's last bits |
+| Codex (direct user request, FB-1189) | its own | js/dress.js, js/manpu.js, js/moves.js, js/veemove.js, head/body and Vee pose scenarios | CS-208 models approved; CS-207/238 Vee pose redesign built 2026-11-01, sheets in dev/refs/animation/2026-10-31-vee-settle/README.md for HQ's review |
 
 ## The order
 
@@ -135,6 +135,14 @@ Vee's approved sprint and run. Codex's refined bodies are approved by the same w
    --push docs/VISUAL_PROMPTS.md and send HQ one line with the hash."
 
 ## Pastes for Codex, ready (the user pastes them; one commit each)
+
+0. **HQ's review of the Vee pass (FB-1189, 2026-11-01)**: "Read AGENTS.md. HQ looked at dev/refs/animation/2026-10-31-vee-settle. The idle, walk,
+   run and dash read well and the stops are clean. Before landing: (1) the max-speed sprint sits deep with the torso upright and reads as a squat;
+   the approved skim (5f61609's cycle, the user's 2026-10-25 'the original max speed sprint still looks the best') leans into the stride. Show the
+   new sprint and the skim side by side at the play camera in motion (a strobe, both grips); keep the skim unless the new one reads faster.
+   (2) The pass moves approved clips (vImpale, 'I like it more than anything else we made'; the air combos, 'awesome'; the hair-fixing idle):
+   each beside its approved version at the same frames, front, side and 3/4. (3) Land through node dev/tools/safe-commit.mjs --check --push, every
+   shared file (dev/checks.js, docs/FEEDBACK.md, docs/FINISH.md, CLAUDE.md, BOARD.md) as git show HEAD:<path> plus your lines only."
 
 1. **Round 2 landed, then round 3 (CS-208)**: "Read AGENTS.md and docs/guide/models-from-sheets.md §4. First land round 2 as it is on
    disk (B a localhost Try row, A the default): js/dress.js together with dev/checks.js's two ribbon lines in one commit (the check
@@ -283,6 +291,37 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   places, the arena's cost and instancing; arcade, the guest line, then archived; the impact lane, the prompts' order if the user's play
   agrees; the MotionBricks spike with the user's yes. To build: a landing's new checks run alone before it boards a train; aging that
   can't starve a requeued landing; the docs diet (AGENTS.md 21 KB of 16). No new lanes: the week's quota is the limit now, not the queue.
+
+**Review 5, 2026-11-01 23:17 (Claude Work's first day as HQ, FB-1190, FB-1191).**
+- **Landed:** 14 commits. The story 3 (C, every movement ability from New campaign at the user's ask, 3bed49ce, FB-1193; the playthrough's seams, 68d3d1a7;
+  05:30 the broadcast, 0e14a843); the places 3 (the arcade rooftop instanced, draws 173 to 78 and the render's CPU 1.08 to 0.39 ms, 3457b418; the
+  dusk rooftop removed, 6a58763a, FB-1194; the night band a low glow, cf73612a); MotionBricks 3 (the spike, 53352586; the townsfolk's clips from our
+  own poses, c9aac4de, FB-1192; the check made deterministic, 90653f68); the playthrough 3 (the Day 3 route, the roof played not cut down, the
+  later beats); HQ 2.
+- **The user, today:** "Why do I not have access to all movement abilities in the longstreet... the whole point of long streets is to have a good
+  long exploration of movement abilities"; on HQ's proposal, "Yes, all movement" (FB-1193): movement ungated, combat still the story's.
+- **HQ's gates:** back once: the seam's two-shot (a post between them, then the sign), 05:30's clock over the line box and the grapple chip under
+  every line, scream take 4 (six even rings: take 5 overlaps over a bed), the band at 17° (dusk, not night). Passed without HQ's gate, looked at
+  after: MotionBricks' townsfolk landing (no harm; its 0.7 m sheet framed only the head). Found by play, not by any gate: the roof's soft-lock
+  (Noor at 29% with no drone of hers, so no clip and no oath), the floor giving way 1.6 s into co-op, the taken walking under the roof, Continue
+  after Noor down replaying the fight. The playthrough's own cut-down had carried earlier runs past the roof: the roof was less tested than
+  every review said.
+- **Process failures and fixes:** the Mac slept twice under two lanes (resumed by hand). macOS's own update and indexing (mobileassetd, logd,
+  triald, softwareupdated) held the load at 28 to 44 for about three hours: three landings timed out; every lane waited on `uptime` under 12.
+  A cosmetic pick in a check ('townsfolk clips') was deterministic per tree, not a coin flip: it sank one lane's landing twice (fixed, both
+  branches forced). Two lanes took the same FB number (FB-1192): numbers are taken from HEAD at build time, and HQ reserves one when two
+  landings wait on the same trigger. A landing script left out one of three edit scripts (the seam's frame hold rode with 05:30).
+- **What waits on the user:** the Long Streets with every move; 05:30; the scream (TO TEST); the townsfolk's motion; the arena; Codex's Vee pass
+  (below).
+- **Codex's Vee pass (FB-1189), on disk, not landed:** HQ looked at its sheets. The idle, walk and run read well. The max-speed sprint sits deep
+  with the torso upright, a squat more than speed, where the approved skim leans into its stride ("the original max speed sprint still looks the
+  best", 2026-10-25). The pass touches approved clips (the impale, the air combos). The user's "redo all her poses" lets it change them; HQ asks
+  Codex for each beside its approved version (the paste below) before it lands.
+- **Capacity:** this account is at 36% of its week on day 1 of 6.5: at this pace it would pass 76% by 2026-11-03. From here about 8% a day:
+  at most two lanes working, landings before new work, no new spikes. The story lane lands its guards and 06:17 then rests; the playthrough plays
+  the first hour then rests; the places lane builds the Long Streets' movement in one landing.
+- **Next:** the story: E (the clip that always comes, the pair guard, the strays), 06:17 with its co-op run; the playthrough: the first hour
+  from New campaign; the places: the Long Streets as a movement course; Codex: the paste below.
 
 ## Where it stands (2026-10-28)
 
