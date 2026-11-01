@@ -2952,11 +2952,15 @@ check('rush and a hit (GDD 1.3)', () => {
 // face stops at its edges); nothing where no face is; a cut into the wall leaves its gash; a block carved out takes its mark with it and
 // leaves the rest; the partner's wall mark is drawn; with Scars at 0, none.
 // the arena's parapet answers (CS-239, HQ 2026-10-30): its segments are walls like the structures; a body thrown at 10 m/s splats on it and
-// leaves its crater, at 22 m/s breaks through it and the run-off clamp still holds it on the roof, and the next fight finds it whole
+// leaves its crater, at 22 m/s breaks through it and the run-off clamp still holds it on the roof, and the next fight finds it whole. The
+// night rooftop's pieces are instances (the places lane, 2026-11-01): a broken segment's instance scaled to nothing, the reset puts it back,
+// and the guest's path (Destruct.onNet, what the host's break sends) hides the same segments
 check('the arena\'s parapet (CS-239)', () => {
-  const bad = [], out = []; errs0();
+  const bad = [], out = [], v0 = Variant.v.arena; errs0();
+  const drawn = (b) => b.dest.meshes.every((m) => { if (!m.im) return m.visible; const e = m.im.instanceMatrix.array, o = m.i * 16; return m.visible && Math.abs(e[o]) + Math.abs(e[o + 5]) > 0; });
+  const hidden = (b) => b.dest.meshes.every((m) => { if (!m.im) return !m.visible; const e = m.im.instanceMatrix.array, o = m.i * 16; return !m.visible && e[o] === 0 && e[o + 5] === 0 && e[o + 10] === 0; });
   try {
-    Game.start(1); __run(0.6); Game.queue = []; for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; FX.reset();
+    Variant.v.arena = 'B'; World.layout = null; Game.start(1); __run(0.6); Game.queue = []; for (const q of Enemies.list) { q.alive = false; q.dispose && q.dispose(); } Enemies.list.length = 0; FX.reset();
     const H = World.HALF, edge = Destruct.list.filter((b) => b.dest.kind === 'wall' && b.z0 >= H - 0.01 && b.y1 < 1.2);
     if (edge.length < 20) bad.push(`${edge.length} segments on the far side`);
     const at = (x, v) => { const e = Enemies.spawn('ronin', x, H - 3, { spawn: 'none' }); e.cooldown = 99; e.hp = e.maxHp = 1e4; __run(0.3);
@@ -2966,9 +2970,14 @@ check('the arena\'s parapet (CS-239)', () => {
     const slow = at(-6, 10), fast = at(6, 22);
     if (!slow.splat || slow.marks < 1 || slow.broke) bad.push(`10 m/s: splat ${slow.splat}, ${slow.marks} marks, ${slow.broke} broken`);
     if (fast.broke < 1) bad.push('22 m/s broke nothing'); if (!(fast.z < H + 0.3)) bad.push(`22 m/s: the body at z ${fast.z.toFixed(2)}, off the roof`);
-    Destruct.reset(); if (edge.some((b) => b.dest.cells)) bad.push('a new fight left a segment broken');
-    if (!bad.length) out.push(`${edge.length} segments a side: 10 m/s splats and marks, 22 m/s breaks ${fast.broke} and stays on the roof, a new fight whole`);
-  } finally { Enemies.list = Enemies.list.filter((e) => e.alive); Destruct.reset(); }
+    if (!edge.every((b) => b.dest.meshes.some((m) => m.im))) bad.push('the segments are not instances');
+    const brk = edge.filter((b) => b.dest.cells); if (!brk.every(hidden)) bad.push('a broken segment still drawn');
+    Destruct.reset(); if (edge.some((b) => b.dest.cells)) bad.push('a new fight left a segment broken'); if (!edge.every(drawn)) bad.push('a segment not drawn after the reset');
+    const mid = edge[edge.length >> 1], gx = (mid.x0 + mid.x1) / 2; Destruct.onNet({ t: 'dst', x: gx, y: 0.6, z: (mid.z0 + mid.z1) / 2, r: 1.2, f: 6 });
+    const gb = edge.filter((b) => b.dest.cells); if (!gb.length || !gb.every(hidden)) bad.push(`the guest's break: ${gb.length} split, drawn ${gb.filter(drawn).length}`);
+    Destruct.reset(); if (!edge.every(drawn)) bad.push('the guest\'s segments not back after the reset');
+    if (!bad.length) out.push(`${edge.length} segments a side: 10 m/s splats and marks, 22 m/s breaks ${fast.broke} and stays on the roof, its instances drawn as nothing, a new fight whole; the guest's break hides ${gb.length}`);
+  } finally { Enemies.list = Enemies.list.filter((e) => e.alive); Destruct.reset(); Variant.v.arena = v0; World.layout = null; }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
 check('impact (CS-239)', () => {
