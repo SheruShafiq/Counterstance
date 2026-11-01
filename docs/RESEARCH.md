@@ -3036,3 +3036,80 @@ Sources: [the post](https://x.com/monoradio102/status/2116102225705730249), [the
 [MotionBricks-G1-GGML](https://huggingface.co/LocalAI-io/MotionBricks-G1-GGML),
 [motion-bricks.cpp](https://huggingface.co/chibifire/motion-bricks.cpp/blob/main/README.md),
 [the checkpoints' mirror](https://huggingface.co/suvadityamuk/motionbricks-ckpts).
+
+## The MotionBricks spike: generated motion for the townsfolk and the stand-ins, offline (2026-11-01, FB-1180, FB-1183, FB-1188)
+
+The question (HQ, with the user's yes to the download): can NVIDIA's MotionBricks give the townsfolk and the stand-ins better motion
+than the hand-made motion they have, offline, as data the game plays back? Sheets, numbers and clips:
+dev/refs/motion/2026-11-01_motionbricks_spike/; the code: dev/motion/motionbricks/. Nothing in the game changed.
+
+- **Verdict: adopt for some cases.** Adopt for what the townsfolk and the stand-in have no motion for today: starts and stops, the
+  turn at the end of a line, idle shifts at a shopfront (weight onto a leg, a look round), a hurt walk, a vault, the stand-in's
+  catch-up jog easing into a walk. The hand-made side has none of these: a TownFolk "turns" by braking through zero and flipping its
+  yaw, stands as a statue (0 cm of arm movement, 0° of sway in 12 s), and can't vault or limp. Don't replace the plain walk cycle yet:
+  MotionBricks' walk is better (hip bob 7.3 cm and arm swing 34 cm against kidPose's 2.7 and 18, a weight that kidPose's stiff
+  upright walk lacks, never the same step twice), but kidPose's walk is the one every body in the story shares, so a new walk is one
+  baked loop per build, judged in play first. Never for the heroes' approved motion or combat (rule 7: capture's realism against
+  perceived speed; rule 12).
+- **What's public now (it changed since 2026-10-31):** NVIDIA's own repository github.com/NVlabs/motionbricks (v0.2.0, commit
+  54fc563a, 2026-10-23) ships a **SOMA human** model (30 joints) beside the G1 robot, as ONNX (opset 17), FP32 758 MB, plus
+  SafeTensors checkpoints on huggingface.co/nvidia/MotionBricks. A human skeleton made the retarget easy; the G1 robot would not have
+  been. Only the SOMA FP32 ONNX (sha256 856419dc…f4fb, matching its LFS id) and nine sample clips were downloaded: about 0.8 GB, not
+  4.5 GB.
+- **The licences, read:** the code is Apache 2.0 (docs and media CC-BY-4.0). The model weights and ONNX files are under the NVIDIA
+  Open Model Agreement: commercial use, derivatives and redistribution allowed, with its notice kept ("Licensed by NVIDIA Corporation
+  under the NVIDIA Open Model Agreement"), and "NVIDIA does not claim ownership to any outputs generated using the Works". **The catch:**
+  the sample clips in assets/motions (Bones RigPlay captures) are under the NVIDIA Sample Data Evaluation License: internal evaluation
+  of NVIDIA technology only, no distribution. This spike's context and target poses came from those clips, which is evaluation. **For
+  clips that ship, the targets must be our own poses** (kidPose's keys, or poses authored with pose-solve, written into SOMA's layout:
+  the retarget below, run backwards), so nothing the game plays derives from the sample data.
+- **Speed:** on this Mac's CPU (no NVIDIA GPU; TensorRT needs CUDA) through onnxruntime 1.31.1 on 2 threads, about 50 ms per generation
+  (one generation is 0.6 to 1.9 s of motion), the six cases (48 s of motion) in under a minute, niced. No GPU needed.
+- **The retarget (positions, onto the IK channels):** the game's rig is IK targets, not joint rotations (rig.js solveRig), so each
+  30 Hz frame's SOMA joints become channels: the root is the hips' ground path and the pelvis's facing averaged over 0.5 s; hx/hz/hy
+  the hips' offset from it; yaw and cYaw the pelvis's and the chest's facing (the hip joints' and the shoulders' left-to-right line
+  crossed with up); lean and roll the spine (Hips to Neck1) in the chest's frame; hdY/hdP the head's forward (its rotation applied to
+  the rest pose's +Z); the feet in the root frame; the hands as our shoulder plus SOMA's shoulder-to-hand at our arm length, then
+  turned into rR/aR/yR from our neck. Lengths scale by the leg ratio (1.12 on the gunner) and the arm ratio (1.04), **the root's path
+  too** (or every planted foot slides by the ratio). **Feet are locked on MotionBricks' own predicted contacts** (heel and toe per foot):
+  the rig's foot is one point, so a heel rolling up on a planted toe otherwise reads as the foot leaving the ground and sliding (82
+  cm/s measured before the lock; 4.6 cm/s after, against kidPose's 6.3; the source itself slides 7 cm/s on its contacts). Not
+  retargeted: elbow and knee poles (the rig's defaults: an arm hanging forward sometimes points its elbow forward), the fingers, the
+  toes' own bend.
+- **What the sheets show** (each: the motion at play distance, 10 m side-on at the game camera's 58° on 1080 px, a strobe every 0.13 s,
+  then eight frames close up, side and back, MotionBricks on the left, the hand-made on the right at the same frames, and the numbers):
+  the walk starts and stops in real steps; the turn plants, pivots and sets off (the hand-made backpedals through zero); the idle
+  shifts weight, turns the head and the shoulders; the hurt walk clutches its side, head down, and limps on; the vault lifts the hips 42 cm with the knees
+  tucked over a crate; the catch-up jogs (hip bob 15.5 cm), brakes into the walk and stops square. No IK came up short on any body but
+  one frame of the hurt walk.
+- **To adopt (not built; a lane's work, after HQ's yes):** targets from our own poses (above); bake each clip's channels at 30 Hz into a
+  small data file (about 40 channels × 30 Hz: tens of KB per clip as JSON, a few KB keyed) that Animator plays on a Walker in place of
+  kidPose for that action, the root motion from the clip; foot plants already in the data; a sheet beside kidPose and a look in play
+  before it replaces anything. Nothing generated at runtime.
+
+**The recipe** (about 15 minutes from nothing, CPU only):
+1. Code and model, into their own empty folder (outside the repo): `mkdir -p ~/.cache/motionbricks-dl && cd ~/.cache/motionbricks-dl &&
+   GIT_LFS_SKIP_SMUDGE=1 git clone --depth 1 https://github.com/NVlabs/motionbricks.git && cd motionbricks && git lfs pull --include=
+   "motionbricks/assets/onnx/soma/mmm_v6_soma_fp32.onnx,motionbricks/assets/human/**,assets/motions/soma/locomotion/**,assets/motions/soma/variations/injured_*,assets/motions/soma/jump/jump_over_obstacle_0_5m_R_001__A415.bvh"`.
+   Check `shasum -a 256` of the ONNX against `git lfs ls-files -l`.
+2. A venv outside the repo: `uv venv --python 3.12 ~/.venvs/motionbricks && VIRTUAL_ENV=~/.venvs/motionbricks uv pip install
+   "warp-lang>=1.17.0" numpy==2.4.3 scipy==1.17.1 onnxruntime pillow usd-core==26.3 trimesh` (got warp 1.18.0, onnxruntime 1.31.1).
+   No torch, no TensorRT; the weights are ONNX (protobuf data, nothing unpickled).
+3. Generate (from the repo root; every Python with `-I`, paths as arguments): `nice -n 15 ~/.venvs/motionbricks/bin/python -I
+   dev/motion/motionbricks/gen.py ~/.cache/motionbricks-dl/motionbricks <out dir> [scenario ...]`. mb_ort.py keeps NVIDIA's engine and
+   all its Warp kernels on Warp's CPU device and swaps only the TensorRT call for onnxruntime (a stub stands in for the tensorrt import).
+   **Pass NVIDIA's space transform to the engine** (`model_to_runtime`, SpaceConverter MUJOCO, as their examples do): without it the
+   model is fed upside-down poses and returns bodies tilted 30° to 80° with a plausible root path (the first run here). The scenarios
+   are in gen.py (SCEN): legs of (seconds, clip, clip time, speed, direction, how far ahead), steered like NVIDIA's
+   docs/examples/locomotion_loop.py.
+4. Export for the retarget: `~/.venvs/motionbricks/bin/python -I dev/motion/motionbricks/export.py ~/.cache/motionbricks-dl/motionbricks
+   <out dir>` (one JSON per case: the 18 joints the rig needs, the head's forward, the contacts).
+5. Retarget and sheet: `nice node dev/motion/motionbricks/sheet.mjs <out dir> <scenario> [--build gunner]` (the game's own util.js,
+   rig.js, anims.js and prologue.js's kidPose in a vm; the hand-made side simulated with the walker's own step at 120 Hz; the PNG
+   through dev/headless.mjs). The committed clips replay without the model: `node dev/motion/motionbricks/sheet.mjs
+   dev/refs/motion/2026-11-01_motionbricks_spike/clips town_walk`.
+
+Sources: [NVlabs/motionbricks](https://github.com/NVlabs/motionbricks) (README, LICENSE, docs/soma_model.md, docs/onnx_inference.md),
+[the checkpoints](https://huggingface.co/nvidia/MotionBricks),
+[the NVIDIA Open Model Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/),
+the sample data's licence (assets/motions/LICENSE.txt in the repository), [the paper](https://arxiv.org/abs/2604.24833).
