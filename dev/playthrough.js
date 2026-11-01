@@ -74,6 +74,9 @@ export function driver(S, opts = {}) {
     while (!done() && PT.t - t0 < max) {
       const al0 = Enemies.list.filter((e) => e.alive), up = al0.filter((q) => Math.abs(q.y - Player.y) < 3), al = up.length ? up : al0; const e = al.sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0]; // (on its own level first: on the roof it stood over a ronin in the room below for 240 s, 2026-11-01)
       if (e) { const dx = e.x - Player.x, dz = e.z - Player.z; Cam.yaw = Math.atan2(-dx, -dz); const d = steer(e.x, e.z), gun = Player.hero === 'clyde'; if (d < (gun ? 6 : 2.6)) Input.touchStick = [0, 0]; Player.yaw = Math.atan2(dx, dz); if (n % (gun ? 6 : 4) === 0 && d < (gun ? 18 : 4)) tap('Mouse0'); if (gun && Player.gun && Player.gun.ammo === 0 && n % 20 === 0) tap('KeyR'); }
+      // the gap jump (HQ, 2026-11-01: "that's the route a player takes"): the ground 1.4 m ahead toward a target beyond falls away more than 2 m, or the
+      // target stands a step up and out of reach: a jump at the lip, as a player crosses from roof to roof
+      if (e && Player.onGround && n % 3 === 0) { const dx = e.x - Player.x, dz = e.z - Player.z, L = Math.hypot(dx, dz) || 1, ax = Player.x + dx / L * 1.4, az = Player.z + dz / L * 1.4; if (L > 2.2 && (World.groundAt(ax, az, Player.y + 0.5) < Player.y - 2 || e.y > Player.y + 0.9)) { tap('Space'); PT.jumps = (PT.jumps || 0) + 1; } }
       if (Player.hp < lastHp) lost += lastHp - Player.hp; lastHp = Player.hp;
       if (Player.hp < Player.maxHp * 0.35 && n % 10 === 0 && Player.state !== 'dead') { tap('KeyQ'); PT.heals = (PT.heals || 0) + 1; } // (low, it heals as the HUD's Q · HEAL says; the game's cost decides whether it takes)
       if (Player.state === 'dead' || Game.state === 'dead') { deaths++; ev('death', label); if (deaths > 3) break; Game.retry ? Game.retry() : null; await S(1); lastHp = Player.hp; }
@@ -111,10 +114,18 @@ export async function play(S0, opts = {}) {
     // the fight to Noor down; a hang (the other at the edge) hauled with F; the clip's frame when it comes; past 240 s the scene's own call
     // (a death mid-fight retries from the roof's 00:17 save inside S: the scene is gone for a frame, so the loop waits it out, never ends on it;
     // past four deaths the roof is reported as a wall and Noor put down, so the rest is still played)
-    const t0 = PT.t, d0 = PT.deaths || 0; let hung = false, clipped = false;
+    const t0 = PT.t, d0 = PT.deaths || 0; let hung = false, clipped = false, forced = 0;
     while (!(R() && R().ph === 'done') && PT.t - t0 < 240 && (PT.deaths || 0) - d0 <= 4) {
       const r = R(); if (!r || Game.state !== 'play') { await S(0.3); continue; }
       if (r.hang && r.hang.who !== Player) { if (!hung) { hung = true; await shot('47_hang'); } await walkTo(r.hang.x + 0.4, r.hang.z + 1.3, 'the hang', 10, 0.8); await holdF(0.8); await S(0.3); continue; }
+      // the forced beat (HQ, 2026-11-01): no bot brings Noor under 45% across her gap, so after 60 s of the roof without the clip her pair is cut down
+      // (phase 1 needs it: the phases go in order) and she is set to 44%,
+      // labelled in the timeline and the sheet; the clip and the oath that follow are the game's own
+      if (!r.clipped && !forced && !r.hang && r.noor && r.noor.alive && PT.t - t0 > 60) { forced = 1; const N = r.noor, ph = N.boss ? N.boss.ph : -1, mine = Enemies.list.filter((q) => q.alive && q.type === 'drone' && q.owner === N).length;
+        // (phase 0: her pair, 4 m over the depot, cut down; phase 2 already with no clip: nothing forced, the drones she has left logged, the clip needs one to dive)
+        if (ph === 0) { for (const q of N.pair || []) if (q.alive) q.die({ dir: [0, 1], power: 1, kind: 'slash' }); await S(0.5); ev('forced', `the roof: Noor's pair cut down (her drones 4 m over the depot, out of the bot's reach); her phase ${N.boss && N.boss.ph}`); }
+        else ev('wall', `the roof: Noor in phase ${ph} after ${(PT.t - t0).toFixed(0)} s with no clip; her live drones ${mine}, her health ${(N.hp / N.maxHp * 100).toFixed(0)}%`); continue; }
+      if (forced === 1 && !r.clipped && r.gave && !r.hang && r.noor && r.noor.alive && r.noor.boss && r.noor.boss.ph < 2) { forced = 2; const N = r.noor; N.hp = Math.min(N.hp, N.maxHp * 0.44); await S(0.5); ev('forced', `the roof: Noor's health set to 44% (no bot reaches her across the gap); her phase ${N.boss && N.boss.ph}`); continue; }
       if (r.clipped && !clipped) { clipped = true; await S(0.4); await shot('48_clip'); }
       await fight('the roof', 30, () => !R() || R().ph === 'done' || !!(R().hang && R().hang.who !== Player) || (!!R().clipped && !clipped), false); // (never cut down: a story fight's beats hold Noor up, so 9999s ran 30 s of kills a round and played nothing)
     }
@@ -129,9 +140,12 @@ export async function play(S0, opts = {}) {
     hold('KeyW', true); const r0 = PT.t; let leg = Campaign.place, legT = PT.t, n = 0;
     while (!placeIs('works') && PT.t - r0 < 150) {
       if (Player.state !== 'ride' && Cycle.trip) { await holdF(0.3); continue; }
-      const st = Cycle.bike && Cycle.botInput ? Cycle.botInput(0.1) : [0, 0]; hold('KeyA', st[0] < -0.3); hold('KeyD', st[0] > 0.3);
+      const B = Cycle.bike, w = Cycle.story && Cycle.story.way; let dy = 0; // (the thumb keeps to the leg's own line 15 m ahead, as a player keeps to the road; the stand-in's botInput swerved off the Long Streets' clear lane, 2026-11-01)
+      if (B && w) { const L = Math.hypot(w[2] - w[0], w[3] - w[1]) || 1, ux = (w[2] - w[0]) / L, uz = (w[3] - w[1]) / L, a = Math.min(L, (B.x - w[0]) * ux + (B.z - w[1]) * uz + 15), tx = w[0] + ux * a - B.x, tz = w[1] + uz * a - B.z; dy = Math.atan2(tx, tz) - B.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); }
+      hold('KeyA', dy > 0.08); hold('KeyD', dy < -0.08);
       if (Campaign.place !== leg) { leg = Campaign.place; legT = PT.t; if (Game.mode === 'campaign' && leg !== 'works') await mark('flight: ' + leg + ' ' + Campaign.clockText()); }
       if (PT.t - legT > 4 && PT.t - legT < 4.11 && !placeIs('works')) await shot('52_flight_' + leg);
+      if (n % 20 === 0) { const B = Cycle.bike, st = Cycle.story; ev('bike', B ? `${Campaign.place} (${B.x.toFixed(1)}, ${B.z.toFixed(1)}) v ${B.v.toFixed(1)} u ${st ? (st.u || 0).toFixed(2) : '-'} ${Player.state}` : `no bike, ${Player.state}`); }
       await S(0.1); n++;
     }
     for (const k of ['KeyW', 'KeyA', 'KeyD']) hold(k, false);
