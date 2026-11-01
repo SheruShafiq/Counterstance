@@ -144,9 +144,10 @@ const World = {
     // the dusk band: the old dusk kept low, amber at the horizon into purple, about a tenth of the frame high behind the skyline (the city its
     // silhouettes, fogged to black against it), black above (HQ: "a low band of the old dusk (purple into amber) behind the skyline")
     { const c = document.createElement('canvas'); c.width = 4; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 128, 0, 0);
-      gr.addColorStop(0, 'rgba(232,124,60,0.95)'); gr.addColorStop(0.3, 'rgba(214,104,70,0.88)'); gr.addColorStop(0.55, 'rgba(132,58,104,0.6)'); gr.addColorStop(0.78, 'rgba(60,24,58,0.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
-      // (the band from the horizon to about 17° up: its amber clears the skyline's tops, the purple fades out above them)
-      const band = new THREE.Mesh(new THREE.CylinderGeometry(420, 420, 130, 48, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.BackSide, fog: false })); band.position.y = 65; band.renderOrder = -1; G.add(band); }
+      gr.addColorStop(0, 'rgba(232,124,60,0.95)'); gr.addColorStop(0.3, 'rgba(214,104,70,0.88)'); gr.addColorStop(0.55, 'rgba(132,58,104,0.3)'); gr.addColorStop(0.78, 'rgba(60,24,58,0.1)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 4, 128);
+      // (the band from the horizon to about 11° up, a low city glow that hugs the skyline (HQ, 2026-11-01: at 17° it climbed into the frame's top
+      // third and read as dusk, not night): the amber at the roofline, the purple at half its alpha, gone just above the tallest roofs; at 9° the tallest towers' tops sank into the black)
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(420, 420, 85, 48, 1, true), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false, side: THREE.BackSide, fog: false })); band.position.y = 42.5; band.renderOrder = -1; G.add(band); }
     for (const [k, list] of Object.entries(inst)) { const im = new THREE.InstancedMesh(unit, mat(k), list.length), Mx = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
       list.forEach(([x, y, z, w, h, d, ry, sl], i) => { im.setMatrixAt(i, Mx.compose(new THREE.Vector3(x, y, z), Q.setFromAxisAngle(Y, ry), new THREE.Vector3(w, h, d))); sl.im = im; sl.m = Mx.clone(); }); im.frustumCulled = false; G.add(im); }
     TownHaze.build(G); TownArt.lightFrame();
