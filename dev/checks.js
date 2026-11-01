@@ -3255,22 +3255,31 @@ check('places lived in', () => {
 // through to its end in ordinary play: carried by the clip's root, turned back the way it came (about 180°), handed back to its own pose, its
 // joints finite all through; with Townsfolk motion off the same walker turns on the spot with no clip (town.js's own)
 check('townsfolk clips', () => {
-  const bad = [], out = [], s0 = Settings.get('townMotion'); errs0();
+  // each line's end played both ways, its dice forced (the game's pick is cosmetic, crand: one time in three it sank other landings, 2026-11-01):
+  // a turn plays to its end and comes round; a pause plays to its end too (never cut by a wall: it stands, then turns), or where its path
+  // meets a wall the turn plays instead; and the pause plays in full at one line at least
+  const bad = [], out = [], s0 = Settings.get('townMotion'), le0 = MBClips.lineEnd, st0 = MBClips.stop; errs0();
   try {
     for (const n of Object.keys(MB_CLIPS.clips)) { const c = MBClips.clip(n); if (c.a.length !== c.n * c.w || ![...c.a].every(Number.isFinite) || c.dur < 2) bad.push(`${n}: ${c.a.length} values for ${c.n} frames`); }
-    const d = TOMBAUGH.find((t) => t.id === 'chapel');
-    for (const on of [true, false]) {
-      Settings.set('townMotion', on); Campaign.start({ v: 1, explore: true, serial: 0, place: 'chapel', stage: 0, clock: d.clock || 86400 }); __run(0.3);
-      const w = TownFolk.list.find((f) => f.spot.walk); if (!w) { bad.push('no walker in Chapel Square'); break; }
-      const s = w.spot, ax = s.axis === 'x', end = ax ? s.walk[0] : s.walk[1], sg = Math.sign(end - (ax ? s.x : s.z));
+    const d = TOMBAUGH.find((t) => t.id === 'chapel'); let pauses = 0;
+    const lines = () => TownFolk.list.filter((f) => f.spot.walk), start = (on) => { Settings.set('townMotion', on); Campaign.start({ v: 1, explore: true, serial: 0, place: 'chapel', stage: 0, clock: d.clock || 86400 }); __run(0.3); };
+    start(true); const nLines = lines().length; if (!nLines) bad.push('no walker in Chapel Square');
+    for (const [i, on, force] of [...Array(nLines).keys()].flatMap((i) => [[i, true, false], [i, true, true]]).concat(nLines ? [[0, false, false]] : [])) {
+      start(on); const w = lines()[i], s = w.spot, ax = s.axis === 'x', end = ax ? s.walk[0] : s.walk[1], sg = Math.sign(end - (ax ? s.x : s.z));
       if (ax) w.x = end - sg * 1.0; else w.z = end - sg * 1.0; w.vx = ax ? sg * 1.1 : 0; w.vz = ax ? 0 : sg * 1.1; w.yaw = Math.atan2(w.vx, w.vz); w.dir = 1; w.mbWant = null;
-      const yaw0 = w.yaw; let name = null, ended = false, nan = 0, steps = 0;
-      __run(12, () => { steps++; if (w.mb && !name) name = w.mb.name; if (name && !w.mb) ended = true; if (![w.x, w.z, w.J.haR.x, w.J.ftL.y, w.J.head.y].every(Number.isFinite)) nan++; return ended && steps > 30; });
-      const turned = Math.abs(wrapAngle(w.yaw - yaw0));
-      if (on) { if (!name || !ended || turned < 2.4 || w.anim.proc === MBClips.pose || nan) bad.push(`on: clip ${name}, ended ${ended}, turned ${(turned * 57.3).toFixed(0)}°, nan ${nan}`); else out.push(`${name} turned ${(turned * 57.3).toFixed(0)}°`); }
-      else if (name || turned < 2.4) bad.push(`off: clip ${name}, turned ${(turned * 57.3).toFixed(0)}°`); else out.push('off: turned without a clip');
+      MBClips.lineEnd = function (ww) { return le0.call(this, ww, ww === w ? force : false); };
+      let cut = null; MBClips.stop = function (ww) { if (ww === w && cut === null) cut = ww.mb.t < ww.mb.c.dur - 0.05; return st0.apply(this, arguments); };
+      const yaw0 = w.yaw; let name = null, ended = false, nan = 0, steps = 0, still = 0;
+      __run(12, () => { steps++; if (w.mb && !name) name = w.mb.name; if (w.mb && Math.hypot(w.vx, w.vz) < 0.2) still += 1 / 60; if (name && !w.mb) ended = true; if (![w.x, w.z, w.J.haR.x, w.J.ftL.y, w.J.head.y].every(Number.isFinite)) nan++; return ended && steps > 30; });
+      MBClips.lineEnd = le0; MBClips.stop = st0;
+      const turned = Math.abs(wrapAngle(w.yaw - yaw0)), tag = `line ${i} ${on ? (force ? 'pause' : 'turn') : 'off'}`, deg = (turned * 57.3).toFixed(0);
+      if (!on) { if (name || turned < 2.4) bad.push(`${tag}: clip ${name}, turned ${deg}°`); else out.push('off: turned without a clip'); continue; }
+      const want = force ? ['pause', 'turn'] : ['turn'];
+      if (!want.includes(name) || !ended || cut || turned < 2.4 || w.anim.proc === MBClips.pose || nan || (name === 'pause' && still < 1)) bad.push(`${tag}: clip ${name}, ended ${ended}, cut ${cut}, turned ${deg}°, stood ${still.toFixed(1)} s, nan ${nan}`);
+      else { out.push(`${tag}: ${name} ${deg}°`); if (name === 'pause') pauses++; }
     }
-  } finally { Settings.set('townMotion', s0); fresh(); }
+    if (nLines && !pauses) bad.push('the pause played in full at no line');
+  } finally { MBClips.lineEnd = le0; MBClips.stop = st0; Settings.set('townMotion', s0); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `${Object.keys(MB_CLIPS.clips).length} clips decode; ${out.join(', ')}`) + errsOut() };
 });
 

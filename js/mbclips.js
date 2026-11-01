@@ -21,6 +21,15 @@ const MBClips = {
     w.step = function (dt, wx, wz, acc) { if (MBClips.step(this, dt, wx, wz)) return; Walker.prototype.step.call(this, dt, wx, wz, acc); };
     w.face = function (x, z, dt, k) { if (!this.mb) Walker.prototype.face.call(this, x, z, dt, k); };
   },
+  // a clip's path clear of walls (a pause walks ~1.1 m on past a line's end, a turn 0.55 m: at Chapel Square's first line, 0.45 m from a wall,
+  // every pause was cut after 0.6 s and the walker snapped back to its own walk, 2026-11-01)
+  fits(w, name) {
+    if (!w.world) return true; const c = this.clip(name), b = w.build, k = (b.th + b.sh) * (w.scale || 1) / MB_CLIPS.leg, s = Math.sin(w.yaw), co = Math.cos(w.yaw);
+    for (let t = 0; t <= c.dur; t += 0.2) { const r = this.at(c, t, 0) * k, f = this.at(c, t, 1) * k; if (World.solidAt(w.x - co * r + s * f, w.y + 0.35, w.z + s * r + co * f)) return false; }
+    return true;
+  },
+  // a line's end: one time in three the pause, where it fits; else the turn, where that fits; else the walker's own turn (null)
+  lineEnd(w, pause = cchance(0.35)) { return pause && this.fits(w, 'pause') ? 'pause' : this.fits(w, 'turn') ? 'turn' : null; },
   play(w, name) {
     const c = this.clip(name), b = w.build;
     w.mb = { c, name, t: 0, x0: w.x, z0: w.z, yaw0: w.yaw, k: (b.th + b.sh) * (w.scale || 1) / MB_CLIPS.leg, proc: w.anim.proc };
@@ -41,7 +50,8 @@ const MBClips = {
     if (w.spot.walk) { // a line's end: the wanted way turns back while the walker still walks the old one
       if (Math.hypot(wx, wz) < 0.1) return false;
       const want = Math.atan2(wx, wz), back = w.mbWant !== null && Math.cos(want - w.mbWant) < -0.5 && Math.hypot(w.vx, w.vz) > 0.6; w.mbWant = want;
-      if (back) { this.play(w, cchance(0.35) ? 'pause' : 'turn'); return this.step(w, dt, wx, wz); }
+      const n = back && this.lineEnd(w);
+      if (n) { this.play(w, n); return this.step(w, dt, wx, wz); }
       return false;
     }
     if (Math.hypot(wx, wz) < 0.01 && Math.hypot(w.vx, w.vz) < 0.05 && (w.mbIdle -= dt) <= 0) { w.mbIdle = crand(6, 14); this.play(w, cpick(['look', 'shift'])); return this.step(w, dt, wx, wz); }
