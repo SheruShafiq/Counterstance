@@ -128,4 +128,5 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-oath` | The oath | rule | a downed hero's body, out cold, parries the blows at the other standing beside it (oath.js, the storyboard's Chapters 3 and 7); co-op and the story's scenes; localhost until approved |
 | `s-pvol` | Partner's sounds | choice | how loud your partner's moves are on your machine |
 | `s-prologue` | Story prologue | flag | CS-030: the montage before the campaign (the two windows, birth to the wedding, into Chapel Square); on by default since 2026-10-31 (the user: New "just teleported me into the chappel square"), off skips it; Continue never replays it |
+| `s-storyclock` | Story clock | flag | CS-030: when the story looks at the time (Clyde's "We'll have that." at 05:30 on the old strip), the time large and low in the frame in his lens's colour, the next seventeen past under it; on by default, off leaves the heading's clock alone (rule 10) |
 | `s-pencil` | Pencil | flag | CS-030: the montage drawn in pencil, 0 to 100, 0 is today's look; localhost only (js/pencil.js) |

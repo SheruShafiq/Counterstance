@@ -55,8 +55,9 @@ const Dialogue = {
   },
   held() { return (Input.held('use') || this.touchHold) && Game.state !== 'paused'; },
   // one flourish per screen (HQ, 2026-11-01: "X · GRAPPLE" stayed up beside them through every line of a talk): the move's chip (teach.js, loaded
-  // after this file, so wrapped on the first frame) is quiet while a line is up, a talk's or an aside's
-  quietTeach() { if (this.tq || typeof Teach === 'undefined') return; this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Dialogue.cur || Dialogue.asides.length); }; },
+  // after this file, so wrapped on the first frame) is quiet while a line is up, a talk's or an aside's, or a scene's own HOLD F (two prompts at the
+  // seam, HQ 2026-11-01)
+  quietTeach() { if (this.tq || typeof Teach === 'undefined') return; this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Dialogue.cur || Dialogue.asides.length || Dialogue.offerOn); }; },
   tick(dt) {
     this.quietTeach();
     if (this.asides.length) { const a = this.asides[0]; a.t += dt; if (a.t > a.dur) this.asides.shift(); }

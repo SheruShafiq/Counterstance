@@ -34,7 +34,8 @@ const T = Enemies.list.filter((e) => e.alive && e.y < 1).sort((a, b) => Math.hyp
 if (T) { goTo(T.x, T.z, 20, 1.8); info.woke = !T.still; __run(0.4); await shot('wake');
   for (let i = 0; i < 60 * 25 && T.alive; i++) { if (P.hp < P.maxHp * 0.5) P.hp = P.maxHp * 0.5; aimYaw(T.x, T.z); if (T.state === 'attack' && T.stateT > 0.12 && T.stateT < 0.3 && !P.parryWin) tap('Mouse2'); else if (i % 12 === 0) tap('Mouse0'); else __run(1 / 60); }
   info.fight = { down: !T.alive, stillLeft: still().length }; __run(0.6); await shot('spar'); }
-// on south to the far exit: the card held until a key
-const se = Strip.at.exit; info.toSouth = goTo(se[0], se[2], 60, 1.5); __run(1.0); info.cont = Game.banner && [Game.banner.over, Game.banner.text]; await shot('continued'); __run(1.5); info.held = !!(Game.banner && Game.banner.strip); tap('Space'); __run(0.3); info.released = !(Game.banner && Game.banner.strip);
+// on south to the far exit, walked into
+// (since 2026-11-01 the far exit, walked into, passes the night: the strip's card at 05:30, back at the mouth; bcast-run.js goes on from there)
+const se = Strip.at.exit; info.toSouth = goTo(se[0], se[2] + 4, 60, 1.5); for (let i = 0; i < 60 * 15 && Campaign.clock < CH4.BCAST; i++) { aimYaw(se[0], se[2]); hold('KeyW', true); __run(1 / 60); } hold('KeyW', false); __run(1.0); info.card530 = Game.banner && [Game.banner.over, Game.banner.text]; await shot('night');
 info.end = { place: Campaign.place, explore: Campaign.explore, clock: Campaign.clockText() };
 await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };

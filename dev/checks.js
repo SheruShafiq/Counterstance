@@ -3428,3 +3428,26 @@ check('roof: Continue past Noor and a retry (CS-030)', () => {
   } finally { Partner.local = sl; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+
+// Day 3 05:30, the broadcast (CS-030, js/chapter4.js OldStrip): the strip's far exit at 03:00 passes the night (the strip's card at 05:30, back at
+// the tunnel's mouth); up on the north bridge Clyde's mesh plays as asides, the clock held on its last line; then the save past 05:34, a reload
+// past the talk, and the mouth's card held till a key
+check('the strip at 05:30 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.STRIP, explore: false, serial: 0 }); __run(1);
+    const F = () => OldStrip.scene && OldStrip.scene.f; F().ph = 'free'; if (OldStrip.exit() !== 'Wait for 05:30') bad.push(`03:00's way on "${OldStrip.exit()}"`);
+    OldStrip.go(); __run(1); if (Campaign.clockText() !== '05:30' || F().ph !== 'climb') bad.push(`after the far exit: ${Campaign.clockText()} ${F().ph}`); if (!(Game.banner && /05:30/.test(Game.banner.over))) bad.push('no 05:30 card');
+    if (Enemies.list.some((e) => e.alive && e.z > 50)) bad.push('the taken at the stair\'s foot at 05:30');
+    P.x = 6; P.z = 60; P.y = 8.4; P.vx = P.vy = P.vz = 0; P.onGround = true; __run(0.5); if (F().ph !== 'mesh') bad.push(`on the bridge: ${F().ph}`);
+    // rule 5: the clock's composed shot glides back to the player's own yaw
+    let clk = false, y0 = null; for (let i = 0; i < 60 * 60 && F().ph === 'mesh'; i++) { if (F().clk && y0 === null) y0 = [Cam.yaw, P.yaw]; __run(1 / 60); if (F().clk && !F().clk.done && Cam.cine) clk = true; }
+    if (!clk) bad.push('the clock never held'); __run(0.6); if (Cam.cine) bad.push('the clock\'s shot still held'); if (!y0 || Math.abs(Cam.yaw - y0[0]) > 1e-6 || Math.abs(P.yaw - y0[1]) > 1e-6) bad.push(`rule 5: the yaw moved (${y0 && y0.map((v) => v.toFixed(3))} → ${Cam.yaw.toFixed(3)}, ${P.yaw.toFixed(3)})`);
+    if (F().ph !== 'back') bad.push(`after the talk: ${F().ph}`);
+    const sv = store.get(Campaign.SAVE, null); if (!sv || sv.place !== 'strip' || sv.clock < CH4.BCAST + 240) bad.push(`the save: ${sv && sv.place} ${sv && Campaign.clockText(sv.clock)}`);
+    Campaign.start(sv); __run(1); if (F().ph !== 'back') bad.push(`the reload: ${F().ph}`);
+    P.x = 0; P.z = 88; P.y = 0; __run(0.6); if (!(Game.banner && Game.banner.strip && /06:17/.test(Game.banner.over))) bad.push('no card at the mouth'); tap('Space'); __run(0.3); if (Game.banner && Game.banner.strip) bad.push('the card not let go');
+    if (!bad.length) out.push(`03:00's far exit → the card at 05:30 · the bridge: the mesh, the clock held and let go, the yaw the player's · saved ${Campaign.clockText(sv.clock)}, a reload past the talk · the mouth's card held, let go`);
+  } finally { Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
