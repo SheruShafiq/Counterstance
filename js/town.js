@@ -629,7 +629,7 @@ const TownArt = {
     for(const [x,z] of [[-7,24],[-6.5,-14]]){for(let i=0;i<3;i++)this.box(x+(i%2)*.4,.35+i*.7,z,3.6-i*.5,.7,1.6,i%2?'copper':'metal',true,{hp:3});const l=this.box(x+2.4,1.4,z+1.6,.14,2.8,.14,'metal',true,{hp:2});this.attached(l,x+2.4,2.8,z+1.6,.5,.07,.3,'white');this.pool(x+2,.045,z+1,4.5,'#cfe6ff',l);}
     // her first bad cut, on the west shielding where the story's camera stands; the seam she lays her hand on, beside it
     this.beam([-11.95,1.1,12.2],[-11.95,1.9,13.8],.05,'dim');this.box(-11.92,1.5,14.4,.04,.8,.04,'amber',false); // (at face and shoulder height, where a hand rests on them: the story lane, 2026-10-29)
-    this.sign('OUTER SHIELDING / SALVAGE 04',0,8,50,19,1.4,'#c99a62');this.sign('RETIRED SEGMENTS / ISOLATED',0,7,-24,19,1.2,'#c99a62');this.sign('BRACES EVERY 2 m',-6,3,15,8,1,'#a87a4a');
+    this.sign('OUTER SHIELDING / SALVAGE 04',0,8,50,19,1.4,'#c99a62');this.sign('RETIRED SEGMENTS / ISOLATED',0,7,-24,19,1.2,'#c99a62');{const sb=this.box(-11.97,2.45,13.7,.06,.8,4.7,'dark',false),sg=this.sign('BRACES EVERY 2 m',-11.9,2.45,13.7,4.6,.7,'#a87a4a',Math.PI/2,false,sb),b=sg.b,cx=(b.x0+b.x1)/2,cz=(b.z0+b.z1)/2,hw=(b.x1-b.x0)/2,hd=(b.z1-b.z0)/2;b.x0=cx-hd;b.x1=cx+hd;b.z0=cz-hw;b.z1=cz+hw;} // (on the west shielding over her marks, on a plate, no posts: hung across the tunnel at 3 m it stood in the camera behind you at the seam, its post between the two of them in the shot, the playthrough lane and HQ 2026-11-01; its box turned with it, add() boxes a plane unturned)
     this.core(70,-10,1.3); // (the Heart beyond the east shielding: its crown over the wall, its light through the gaps)
   },
   stripNight(G,L) {

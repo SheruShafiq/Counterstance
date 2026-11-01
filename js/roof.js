@@ -13,7 +13,7 @@
 //   · the drone's clip (Boss.on('noor', 'clip')): Vee down out cold and the oath armed (Oath.arm); three of the taken at Clyde's back; her
 //     body parries for him (oath.js, its own rule). Noor down: her drones drop out of the air, the taken go down; over Vee as she comes round.
 // Co-op: the host runs the fight and its beats and sends them ('pro' events, k 'roof'); each machine places and poses its own hero.
-const ROOFT = { WAIT: 173520, T: 173820 }; // (Day 3 00:12, 00:17)
+const ROOFT = { WAIT: 173520, T: 173820, PAST: 173910 }; // (Day 3 00:12, 00:17; a save at 00:18:30 or later is past Noor: noorDown writes it so)
 const Rooftop = {
   scene: null,
   beat() { return typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && Campaign.place === 'roof' && typeof Roof !== 'undefined' ? 'roof' : null; },
@@ -26,9 +26,11 @@ const Rooftop = {
     const S = this.scene; S.T += dt; this.run(S, dt); for (const k of S.kids) k.update(dt);
   },
   enter() {
-    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: 'rise', q: [], wave: 0, put: [] }, mate: null }, f = S.f, P = Player, at = Roof.at[P.hero] || Roof.at.vee;
+    const retry = this.retryNext; this.retryNext = false; Dialogue.asides.length = 0; // (the playthrough lane, 2026-11-01: a retry's asides stacked on the last one's)
+    if (Campaign.clock >= ROOFT.PAST) return this.enterPast(); // (Continue from the save Noor down writes: past the fight, the way down open)
+    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: 'rise', q: [], wave: 0, put: [], retry }, mate: null }, f = S.f, P = Player, at = Roof.at[P.hero] || Roof.at.vee;
     P.x = at[0]; P.y = at[1]; P.z = at[2]; P.vx = P.vy = P.vz = 0; P.yaw = Math.PI; Cam.yaw = 0;
-    if (P.hero === 'vee') { P.hp = Math.max(1, Math.round(P.maxHp * 0.15)); f.riseT = 1.5; } // (thrown by the collapse: "getting up, bleeding")
+    if (P.hero === 'vee') { P.hp = Math.max(1, Math.round(P.maxHp * (retry ? 0.5 : 0.15))); f.riseT = retry ? 0.6 : 1.5; } // (thrown by the collapse: "getting up, bleeding"; a retry at half (the playthrough lane: 15% into six of them again was a wall, ~40 deaths for the bot), the tension kept)
     if (P.hero === 'clyde' || !Net.connected) Combat.debt = Math.max(Combat.debt || 0, 20); // (the module's bank; solo the stand-in's pool is the same one, CS-033)
     if (!Net.connected && P.hero === 'vee' && typeof Partner.local !== 'undefined' && !Partner.local.active) { f.local = true; Partner.local.on(); } // (solo as Vee the story brings the stand-in Clyde for the roof, the oath's beat needing him: HQ, rule 6; handed back after)
     else if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde', a = Roof.at[o]; S.mate = new Kid(o, 'adult', { x: a[0], y: a[1], z: a[2], yaw: Math.PI, world: true }); S.kids.push(S.mate); } // (solo: the other one, beside you)
@@ -43,11 +45,20 @@ const Rooftop = {
     }
     if (P.hero === 'clyde') Dialogue.aside([{ who: 'IMPLANT', text: 'MODULE BANK · 20 WEIGHT · COUNTER TIERS 2-3' }], {}, true); // (written; Clyde's own)
   },
+  // Continue from Noor down (the save at 00:18:30): her body on her depot, the fight over, the house open under the torn corner; the stand-in beside you
+  enterPast() {
+    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 10, kids: [], f: { ph: 'done', q: [], wave: 0, put: [], said: true, endT: 0, fall: { done: true }, two: { done: true }, up: true, past: true }, mate: null }, P = Player, at = Roof.at[P.hero] || Roof.at.vee;
+    P.x = at[0]; P.y = at[1]; P.z = at[2]; P.vx = P.vy = P.vz = 0; P.yaw = Math.PI; Cam.yaw = 0; Campaign.moreWaves = false;
+    if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde', a = Roof.at[o]; S.mate = new Kid(o, 'adult', { x: a[0], y: a[1], z: a[2], yaw: Math.PI, world: true }); S.kids.push(S.mate); }
+    if (Game.banner) Game.banner.text = 'THE ROOF';
+    { const H = Roof.home; for (const n of TownStructure.nodes) if (n && n.alive && n !== Roof.panel && n.x > H.x0 - 0.5 && n.x < H.x1 + 0.5 && n.z > H.z0 - 0.5 && n.z < H.z1 + 0.5 && n.y < H.y && n.h <= 0.35) n.hold = true; }
+    const n = Roof.at.noor; this.noorBody(S, n[0], n[1], n[2] + 2, Math.PI, null);
+  },
   leave() { const S = this.scene; if (!S) return; this.scene = null; if (S.f.tok0 != null) Combat.tokens.meleeBonus = S.f.tok0; this.holeOut(S); if (S.f.local && typeof Partner.local !== 'undefined' && Partner.local.active) Partner.local.off(); for (const k of S.kids) k.dispose(); if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; Dialogue.drop('hand'); },
   // one wave spawn: a taken on its lower roof, its height set (the spawn starts at the street)
   take(S, it) { const [x, y, z] = it.s, e = Enemies.spawn(it.kind, x, z, { spawn: 'walk' }); e.y = y; e.cooldown = rand(0.8, 1.6); return e; },
   run(S, dt) {
-    const f = S.f, P = Player;
+    const f = S.f, P = Player; if (P.state === 'dead' && f.ph !== 'done' && !Net.connected) this.retryNext = true; // (dead in the fight: the next entry is a retry; co-op revives instead)
     { const H = Roof.home; if (H && P.y > H.y - 1.5 && (P.state === 'hurt' || P.state === 'stumble')) { const x = clamp(P.x, H.x0 + 0.3, H.x1 - 0.3), z = clamp(P.z, H.z0 + 0.3, H.z1 - 0.3); if (x !== P.x) { P.x = x; P.vx = 0; } if (z !== P.z && P.z > H.z0 - 3) { P.z = z; P.vz = 0; } } } // (a blow's knockback hops the hero: on the roof it never carries them over the parapet)
     // fallen into the street: back on the home roof, never a lost fight
     if (P.y < 4 && P.state !== 'dead' && !(this.open() && this.inRoom(P))) { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.5 && !f.cutT) { f.cutT = 0.15; ProUI.fade(1); } } else f.lowT = 0;
@@ -65,7 +76,7 @@ const Rooftop = {
     if (!f.gave && Roof.panel && !Roof.panel.alive) { const E = Roof.edge, P = Player; if (P.x > E[0][0] - 0.4 && P.x < E[1][0] + 0.4 && P.z > E[0][2] - 2.4 && P.z < E[0][2] + 0.3 && P.hero === 'clyde') this.giveWay(S); else f.gave = true; } // (the panel gone some other way: Clyde over it hangs at the edge, the same catch, never a fall)
   },
   // the storyboard's exchange, as asides (the fight is on: never a held talk)
-  exchange(S) { const f = S.f; f.said = true; f.ph = 'fight'; if (Net.guest_) return; Dialogue.aside([{ who: 'VEE', text: 'Where\'d you get all that energy?' }, { who: 'CLYDE', text: 'The module. It\'s got a bank.' }, { who: 'VEE', text: 'That\'s not compatible with you!' }, { who: 'CLYDE', text: 'It\'s compatible enough!' }]); },
+  exchange(S) { const f = S.f; f.said = true; f.ph = 'fight'; if (Net.guest_ || f.retry) return; Dialogue.aside([{ who: 'VEE', text: 'Where\'d you get all that energy?' }, { who: 'CLYDE', text: 'The module. It\'s got a bank.' }, { who: 'VEE', text: 'That\'s not compatible with you!' }, { who: 'CLYDE', text: 'It\'s compatible enough!' }]); },
   counter() { const S = this.scene; if (!S || S.f.goodCall) return; if (Net.guest_) { this.send({ a: 'ctr' }); return; } S.f.goodCall = true; Dialogue.aside([{ who: 'VEE', text: '...Good call.' }]); },
   hostTick(S, dt) {
     const f = S.f; for (const p of f.put) if (!p.done && S.T >= p.at) { p.done = true; if (p.e.alive) p.e.putDown([0, 0]); }
@@ -151,7 +162,7 @@ const Rooftop = {
     f.endT = S.T; const N = f.noor; if (N) this.noorBody(S, N.x, N.y, N.z, N.yaw, N); this.send({ a: 'done', x: N && r3(N.x), y: N && r3(N.y), z: N && r3(N.z), yaw: N && r3(N.yaw) });
     if (f.vOut || (Net.connected && !Net.guest_)) setTimeout(() => { const s = this.scene; if (s && s.f.ph === 'done' && !Net.guest_) { Dialogue.asides.length = 0; } if (s && s.f.ph === 'done' && !Net.guest_) Dialogue.aside([{ who: 'CLYDE', text: 'You were out. You were out and you still—' }, { who: 'VEE', text: 'Told you. Works both ways.' }]); }, 2600);
     if (S.mate && S.mate.out) setTimeout(() => { if (S.mate) { S.mate.out = false; if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; } }, 2200); // (she comes round)
-    Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
+    Campaign.clock = Math.max(Campaign.clock, ROOFT.PAST); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); // (the save says she's down: Continue enters past the fight, enterPast; under story.js's five-minute card)
   },
   // a held shot lets go on any input of the player's after 0.5 s: a key or button pressed since it began, or the stick pushed once let go
   // (a key already held when it began, W from the walk up to it, isn't one; the press map can't tell, the game takes a press in its frame)

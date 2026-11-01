@@ -3407,3 +3407,24 @@ check('the Day 2 bridge after an early hook (CS-030)', () => {
   } finally { DEV_HOST = was; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+
+// the roof's Continue and retries (the playthrough lane, 2026-11-01): Noor down writes a save past her (00:18:30), and Continue from it enters past
+// the fight (Noor's body down, no one standing, the way down open); dead in the fight, the retry puts Vee up at half health, not 15%, and the
+// exchange isn't said again, the queued asides cleared
+check('roof: Continue past Noor and a retry (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], sl = Partner.local, P = Player; Partner.local = { active: true, on() {}, off() {} };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(2);
+    const said = () => Dialogue.asides.map((a) => a.text).join(' | ');
+    if (P.hp > P.maxHp * 0.2) bad.push(`the first entry at ${Math.round(P.hp / P.maxHp * 100)}%`); if (!/energy/.test(said())) bad.push('the first entry: no exchange');
+    Dialogue.aside([{ who: 'VEE', text: 'queued' }]); P.hp = 0; P.state = 'dead'; __run(0.3); Game.retry(); __run(2.2); // (dead a few frames, the death screen's, then the retry)
+    if (!(Rooftop.scene && Rooftop.scene.f.retry)) bad.push('the retry not known'); const hpR = Math.round(P.hp / P.maxHp * 100); if (hpR < 45) bad.push(`the retry at ${hpR}%`);
+    if (/energy|queued/.test(said())) bad.push(`the retry's asides: ${said()}`);
+    Rooftop.noorDown(Rooftop.scene); const sv = store.get(Campaign.SAVE, null); if (!sv || sv.clock < ROOFT.PAST) bad.push(`Noor down saved at ${sv && Campaign.clockText(sv.clock)}`);
+    Campaign.start(sv); __run(1.5); const f = Rooftop.scene && Rooftop.scene.f, up = Enemies.list.filter((e) => e.alive).length;
+    if (!f || f.ph !== 'done' || !Rooftop.open()) bad.push(`Continue: ${f && f.ph}, open ${Rooftop.open()}`); if (up) bad.push(`Continue: ${up} standing`);
+    if (!/^Down through the house/.test(Campaign.objective())) bad.push(`Continue's objective "${Campaign.objective()}"`);
+    if (!bad.length) out.push(`first at 15% with the exchange · retry at ${hpR}%, no exchange, queue cleared · Noor down saved ${Campaign.clockText(sv.clock)} · Continue: past the fight, nobody up, the way down open`);
+  } finally { Partner.local = sl; Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});

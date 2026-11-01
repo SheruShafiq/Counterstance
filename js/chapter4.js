@@ -50,20 +50,23 @@ const Chapter4 = {
   // each talk at the wall a two-shot (HQ, FB-1157: 'clyde seam' framed like 'vee joke'): from the tunnel's middle, side-on to the two of them
   // and the wall they touch, both whole in frame; held while the talk runs, any move of yours after 0.5 s lets go of it for that talk
   twoShot(S, dt, C, V) {
-    const f = S.f, k = f.touched && f.ph === 'walk' ? 1 : f.ph === 'talk2' ? 2 : 0, on = k && Dialogue.cur && C && V && !f.let?.[k];
+    const f = S.f, atSeam = f.ph === 'seam' && V === Player && Player.y < 2.5 && Math.hypot(Player.x - CH4.SEAM.x, Player.z - CH4.SEAM.z) < 2.2, k = f.touched && f.ph === 'walk' ? 1 : f.ph === 'talk2' ? 2 : atSeam ? 3 : 0, on = k && (k === 3 || Dialogue.cur) && C && V && !f.let?.[k]; // (3: at the seam's prompt, the same frame before the talk: the play camera there sat between the wall and a brace, the playthrough lane 2026-11-01)
     if (!on) { if (f.framed) { f.framed = false; Cam.cine = null; } f.tsT = 0; f.ts = null; return; }
     f.tsT = (f.tsT || 0) + dt; if (f.ts) f.ts.t = f.tsT;
     if (Rooftop.letGo(f.ts ||= { t: 0 }) && f.tsT > 0.5) { (f.let ||= {})[k] = true; f.framed = false; Cam.cine = null; return; }
     const at = k === 1 ? CH4.SCORCH : CH4.SEAM, o = k === 1 ? V : C, near = Math.hypot(o.x - at.x, o.z - at.z) < 3.5, h = new V3(at.x + 0.8, 0, at.z), y = Player.y;
     const d = near ? new V3(o.x - h.x, 0, o.z - h.z) : new V3(1, 0, 0); if (d.length() < 0.3) d.set(1, 0, 0); d.normalize(); const sd = new V3(-d.z, 0, d.x), M = near ? h.clone().lerp(new V3(o.x, 0, o.z), 0.5) : h, look = new V3(M.x, y + 1.2, M.z);
-    const tries = []; for (const r of [3.3, 2.7, 2.2]) for (const sg of [1, -1]) tries.push([sd.x * sg * r + d.x * 0.5, sd.z * sg * r + d.z * 0.5]); tries.sort((a, b) => b[0] - a[0]); // (perpendicular to the line between them, either side, the tunnel's open middle first)
-    const cam = (f.camAt ||= {})[k] ||= this.clearSpot(look, tries.filter((q) => look.x + q[0] > at.x + 0.7), y + 1.55); // (framed on the hand at the wall and the other beside it, if near; the first spot with nothing between it and them)
+    const tries = k > 1 ? [[2.6, 2.2], [2.6, -2.2], [3.2, 1.6], [3.2, -1.6], [2.0, 2.8], [2.0, -2.8], [3.6, 0.8], [3.6, -0.8]] : []; // (the seam's: off the wall on the diagonal, side-on to the wall and the two at it, never square behind them: as Clyde the perpendicular put the camera at their backs, HQ's gate 2026-11-01)
+    for (const r of [3.3, 2.7, 2.2, 3.9]) for (const sg of [1, -1]) for (const dz of [0, 0.8, -0.8]) tries.push([sd.x * sg * r + d.x * 0.5, sd.z * sg * r + d.z * 0.5 + dz]); // (perpendicular to the line between them, either side, a step along the tunnel either way)
+    const cam = (f.camAt ||= {})[k] ||= this.clearSpot(look, tries.filter((q) => look.x + q[0] > at.x + 0.7), y + 1.55, [new V3(C.x, C.y + 1.5, C.z), new V3(V.x, V.y + 1.5, V.z), new V3(at.x + 0.1, at.y, at.z)]); // (framed on the hand at the wall and the other beside it, if near; the first spot with nothing between it and them)
     shot(cam, look, f.tsT < 0.1 ? 1.4 : 3, -4); f.framed = true;
   },
-  // a camera spot off the wall (dx out into the tunnel, dz along it) with a clear line to what it looks at; the last one if none is
-  clearSpot(look, tries, y) {
-    const ok = (p) => { for (let i = 0; i <= 10; i++) { const u = i / 10; if (World.solidAt(p.x + (look.x - p.x) * u, p.y + (look.y - p.y) * u, p.z + (look.z - p.z) * u)) return false; } return true; };
-    let p = null; for (const [dx, dz] of tries) { p = new V3(look.x + dx, y, look.z + dz); if (ok(p)) return p; } return p;
+  // a camera spot off the wall (dx out into the tunnel, dz along it) with a clear line to what it looks at, and to each of also (their heads, the
+  // mark): no post of the walkway between the two of them (HQ's gate, 2026-11-01); sampled every 10 cm, a post is 30. The nearest the first try
+  // that's clear to all; else the one clear to most; the open middle first among equals
+  clearSpot(look, tries, y, also = []) {
+    const line = (p, q) => { const n = Math.max(10, Math.ceil(p.distanceTo(q) / 0.1)); for (let i = 1; i < n; i++) { const u = i / n; if (World.solidAt(p.x + (q.x - p.x) * u, p.y + (q.y - p.y) * u, p.z + (q.z - p.z) * u)) return false; } return true; };
+    let best = null, bn = -1; for (const [dx, dz] of tries) { const p = new V3(look.x + dx, y, look.z + dz); if (World.solidAt(p.x, p.y, p.z)) continue; const n = [look, ...also].filter((q) => line(p, q)).length; if (n > bn) { bn = n; best = p; if (n === also.length + 1) break; } } return best || new V3(look.x + 2, y, look.z);
   },
   touch(S) {
     const f = S.f; if (f.touched) return; f.touched = true; Dialogue.drop('scorch'); if (Net.guest_) return;
