@@ -9,7 +9,7 @@
 'use strict';
 
 const PT = window.__pt = { t: 0, ev: [], waits: [], fights: [], saves: [], shots: [], places: [], doing: '', stalls: [] };
-const ev = (k, v, extra) => { PT.ev.push({ t: +PT.t.toFixed(2), clock: Game.mode === 'campaign' ? Campaign.clockText() : '', k, v, ...extra }); };
+const ev = (k, v, extra) => { PT.ev.push({ t: +PT.t.toFixed(2), clock: Game.mode === 'campaign' ? Campaign.clockText() : '', k, v, ...extra }); if (window.__ptTrace) console.log('PT', PT.t.toFixed(1), k, String(v).slice(0, 120)); }; // (window.__ptTrace: every event live on the console, for a run that never returns)
 
 // ── what is on screen, every frame; a change is an event ──
 const txt = (sel) => { const e = document.querySelector(sel); return e && !e.hidden && e.offsetParent !== null ? (e.textContent || '').trim().slice(0, 140) : ''; };
@@ -69,10 +69,10 @@ export function driver(S, opts = {}) {
   // a fight played by a fair reader: faces and cuts the nearest enemy, parries 70% of the blows that reach (seeded), heals when low if it
   // can; the time to clear, the health lost and the deaths against the fight's tutorial. After max seconds what's left is cut down.
   let pn = 0; { const st0 = Combat.strike; Combat.strike = function (q) { if (PT.fighting && Player.state !== 'gather') { pn = (pn * 16807 + 7) % 2147483647; if (pn % 10 < 7) { Player.caught = false; Player.rust = 0; Player.parryWin = PARRY_WINDOW; } } return st0.call(this, q); }; }
-  const fight = async (label, max = 90, done = () => !Enemies.list.some((e) => e.alive) && !(Campaign.queue && Campaign.queue.length)) => {
+  const fight = async (label, max = 90, done = () => !Enemies.list.some((e) => e.alive) && !(Campaign.queue && Campaign.queue.length), cut = true) => {
     const t0 = PT.t, hp0 = Player.hp, p0 = Combat.stats.parries, k0 = Combat.stats.kills || 0; let lost = 0, deaths = 0, lastHp = Player.hp, n = 0; PT.fighting = true;
     while (!done() && PT.t - t0 < max) {
-      const al = Enemies.list.filter((e) => e.alive); const e = al.sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0];
+      const al0 = Enemies.list.filter((e) => e.alive), up = al0.filter((q) => Math.abs(q.y - Player.y) < 3), al = up.length ? up : al0; const e = al.sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0]; // (on its own level first: on the roof it stood over a ronin in the room below for 240 s, 2026-11-01)
       if (e) { const dx = e.x - Player.x, dz = e.z - Player.z; Cam.yaw = Math.atan2(-dx, -dz); const d = steer(e.x, e.z), gun = Player.hero === 'clyde'; if (d < (gun ? 6 : 2.6)) Input.touchStick = [0, 0]; Player.yaw = Math.atan2(dx, dz); if (n % (gun ? 6 : 4) === 0 && d < (gun ? 18 : 4)) tap('Mouse0'); if (gun && Player.gun && Player.gun.ammo === 0 && n % 20 === 0) tap('KeyR'); }
       if (Player.hp < lastHp) lost += lastHp - Player.hp; lastHp = Player.hp;
       if (Player.hp < Player.maxHp * 0.35 && n % 10 === 0 && Player.state !== 'dead') { tap('KeyQ'); PT.heals = (PT.heals || 0) + 1; } // (low, it heals as the HUD's Q · HEAL says; the game's cost decides whether it takes)
@@ -84,7 +84,7 @@ export function driver(S, opts = {}) {
     Input.touchStick = [0, 0]; PT.fighting = !!PT.guard;
     const cleared = done(), left = Enemies.list.filter((e) => e.alive).length;
     PT.fights.push({ label, t: +t0.toFixed(1), secs: +(PT.t - t0).toFixed(1), cleared, left, hpLost: Math.round(lost), hpStart: Math.round(hp0), maxHp: Player.maxHp, deaths, parries: Combat.stats.parries - p0, kills: (Combat.stats.kills || 0) - k0, types: [...new Set(Enemies.list.map((q) => q.type))] });
-    if (!cleared) { for (let g = 0; g < 60 && !done(); g++) { for (const q of Enemies.list) if (q.alive) q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); await S(0.5); } }
+    if (!cleared && cut) { for (let g = 0; g < 60 && !done(); g++) { for (const q of Enemies.list) if (q.alive) q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); await S(0.5); } }
   };
   const use = async (label) => { const a = Campaign.action(); ev('use', `${label}: ${a || '(no action)'}`); Campaign.use(); await S(1.2); };
   // an exit is walked through, never pressed (FB-1170): standing in it carries you (both of you in co-op) to the next place
@@ -116,7 +116,7 @@ export async function play(S0, opts = {}) {
       const r = R(); if (!r || Game.state !== 'play') { await S(0.3); continue; }
       if (r.hang && r.hang.who !== Player) { if (!hung) { hung = true; await shot('47_hang'); } await walkTo(r.hang.x + 0.4, r.hang.z + 1.3, 'the hang', 10, 0.8); await holdF(0.8); await S(0.3); continue; }
       if (r.clipped && !clipped) { clipped = true; await S(0.4); await shot('48_clip'); }
-      await fight('the roof', 30, () => !R() || R().ph === 'done' || !!(R().hang && R().hang.who !== Player) || (!!R().clipped && !clipped));
+      await fight('the roof', 30, () => !R() || R().ph === 'done' || !!(R().hang && R().hang.who !== Player) || (!!R().clipped && !clipped), false); // (never cut down: a story fight's beats hold Noor up, so 9999s ran 30 s of kills a round and played nothing)
     }
     if ((PT.deaths || 0) - d0 > 4) ev('wall', `the roof: ${(PT.deaths || 0) - d0} deaths in ${(PT.t - t0).toFixed(0)} s`);
     await U(() => R() && Game.state === 'play', 10, 'the roof: back up');
