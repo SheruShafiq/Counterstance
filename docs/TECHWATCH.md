@@ -6,6 +6,17 @@ system and hence the best possible game we can create" (FB-1186). Each find gets
 **ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
 An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
 
+## 2026-11-01
+
+Nothing new that changes the plan. The release pages (GitHub's API for three.js and Claude Code) timed out from this Mac this morning; searches found no three.js r188 and no new open motion model past HY-Motion 1.0.
+
+| Find | Call | Why, for this game |
+|---|---|---|
+| MotionBricks spike running (FB-1188, the motionbricks lane: the townsfolk's walk, turn and vault exported) | spike, running | Verdict and recipe to HQ; HY-Motion stays the fallback inside the same spike |
+| three.js r186/r187; no r188 found | watch | Unchanged: the upgrade pass from r170 comes before the mobile pass |
+
+Sources: [HY-Motion 1.0](https://arxiv.org/html/2512.23464) · [three.js r186](https://cgworld.jp/flashnews/01-202610-Threejs-r186.html) · [three.js releases](https://www.github.com/mrdoob/three.js/releases)
+
 ## 2026-10-31
 
 Nothing shipped in the last two days that changes the plan. The search index lags by days, so the next watch reads the release pages
