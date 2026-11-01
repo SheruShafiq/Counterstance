@@ -3250,6 +3250,30 @@ check('places lived in', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(', ') + ' people, walkers walking, gone with the place') + errsOut() };
 });
 
+// ── The townsfolk's MotionBricks clips (HQ, 2026-11-01, FB-1180/FB-1183/FB-1188) ──
+// Every baked clip decodes to finite numbers; a Chapel Square walker brought to its line's end plays the line's clip (the turn, or the pause)
+// through to its end in ordinary play: carried by the clip's root, turned back the way it came (about 180°), handed back to its own pose, its
+// joints finite all through; with Townsfolk motion off the same walker turns on the spot with no clip (town.js's own)
+check('townsfolk clips', () => {
+  const bad = [], out = [], s0 = Settings.get('townMotion'); errs0();
+  try {
+    for (const n of Object.keys(MB_CLIPS.clips)) { const c = MBClips.clip(n); if (c.a.length !== c.n * c.w || ![...c.a].every(Number.isFinite) || c.dur < 2) bad.push(`${n}: ${c.a.length} values for ${c.n} frames`); }
+    const d = TOMBAUGH.find((t) => t.id === 'chapel');
+    for (const on of [true, false]) {
+      Settings.set('townMotion', on); Campaign.start({ v: 1, explore: true, serial: 0, place: 'chapel', stage: 0, clock: d.clock || 86400 }); __run(0.3);
+      const w = TownFolk.list.find((f) => f.spot.walk); if (!w) { bad.push('no walker in Chapel Square'); break; }
+      const s = w.spot, ax = s.axis === 'x', end = ax ? s.walk[0] : s.walk[1], sg = Math.sign(end - (ax ? s.x : s.z));
+      if (ax) w.x = end - sg * 1.0; else w.z = end - sg * 1.0; w.vx = ax ? sg * 1.1 : 0; w.vz = ax ? 0 : sg * 1.1; w.yaw = Math.atan2(w.vx, w.vz); w.dir = 1; w.mbWant = null;
+      const yaw0 = w.yaw; let name = null, ended = false, nan = 0, steps = 0;
+      __run(12, () => { steps++; if (w.mb && !name) name = w.mb.name; if (name && !w.mb) ended = true; if (![w.x, w.z, w.J.haR.x, w.J.ftL.y, w.J.head.y].every(Number.isFinite)) nan++; return ended && steps > 30; });
+      const turned = Math.abs(wrapAngle(w.yaw - yaw0));
+      if (on) { if (!name || !ended || turned < 2.4 || w.anim.proc === MBClips.pose || nan) bad.push(`on: clip ${name}, ended ${ended}, turned ${(turned * 57.3).toFixed(0)}°, nan ${nan}`); else out.push(`${name} turned ${(turned * 57.3).toFixed(0)}°`); }
+      else if (name || turned < 2.4) bad.push(`off: clip ${name}, turned ${(turned * 57.3).toFixed(0)}°`); else out.push('off: turned without a clip');
+    }
+  } finally { Settings.set('townMotion', s0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `${Object.keys(MB_CLIPS.clips).length} clips decode; ${out.join(', ')}`) + errsOut() };
+});
+
 // the roof's music (CS-020, FB-1146): js/fightmusic.js hangs the roof's four beats on Rooftop's own methods (giveWay, haul, clip, oathEnd,
 // noorDown, net); a renamed method silently loses its cue. And a death in co-op never ends the music (the clip knocks Vee out with
 // Player.die: the band stopped on both machines and the guest never heard the oath, 2026-10-30)

@@ -3113,3 +3113,35 @@ Sources: [NVlabs/motionbricks](https://github.com/NVlabs/motionbricks) (README, 
 [the checkpoints](https://huggingface.co/nvidia/MotionBricks),
 [the NVIDIA Open Model Agreement](https://www.nvidia.com/en-us/agreements/enterprise-software/nvidia-open-model-agreement/),
 the sample data's licence (assets/motions/LICENSE.txt in the repository), [the paper](https://arxiv.org/abs/2604.24833).
+
+**The build (2026-11-01, HQ's go: "adopt for the gaps only").** Four clips play in the game (js/mbclips-data.js, 52 KB; js/mbclips.js;
+the setting Townsfolk motion, on): **turn** (a line's end in one movement, 3.5 s), **pause** (a line's end: stop, look round, turn on the
+spot, walk back, 7.7 s), **look** and **shift** (a shopfront: a look round, the weight onto one leg then the other, 6.6 and 7.2 s).
+- **Targets from our own poses only.** ours.mjs solves kidPose's stand and walk (1.15 m/s) and four standing poses authored on kidPose's
+  stand (a look left and right: hdY ±1.05, cYaw ∓0.28; the weight on one leg: hx ∓0.07, pelvis tilt, the free knee forward) on the
+  gunner's body; soma_pose.py turns each SOMA bone from its rest direction onto ours, twisted by the pelvis's, the chest's or the face's
+  facing (clavicles, hands, fingers ride their parents, the feet flat), keeps SOMA's lengths and stands the lower ankle at 6.5 cm. Its
+  bone directions match ours to the second decimal. gen2.py drives the model from those alone: no NVIDIA sample clip is read, so nothing
+  the game plays derives from the evaluation-only data. The notice ("Licensed by NVIDIA Corporation under the NVIDIA Open Model
+  Agreement") is kept in the data file's header.
+- **The bake** (bake.mjs): the spike's retarget on the gunner (root path and facing over 0.5 s, feet locked on the predicted contacts),
+  plus **the elbow poles** (eR/eL): the turn about the shoulder-to-hand line that puts our elbow where MotionBricks has it. Measured over
+  every frame (elbows.mjs): no elbow ahead of its shoulder-to-hand line in any clip (the most forward is 4.7 to 5.8 cm behind it); the
+  spike's forward elbows came from the sample clips' arms. 30 Hz rows of the root's right, forward and turn and 23 channels as int16
+  thousandths in base64; lengths scale by a body's leg length in play.
+- **The player** (js/mbclips.js) wraps TownFolk.build from outside and each walker's own step and face: a line's end is the wanted way
+  turning back while the walker still walks the old one (the turn, or the pause one time in three); a shopfront person, standing, gets a
+  look or a shift every 6 to 14 s (crand/cpick: only seen). The clip carries the root (a wall in its way hands back early), the Animator
+  blends in over 0.25 s and back to the walker's own pose over 0.3 s, the gait's phase set by the foot that ended forward.
+- **Not built, no place in ordinary play:** the stand-in's catch-up (the story's solo partner follows with a speed recomputed every frame,
+  v = min(5.5, 2.5·d) in story.js, day2.js and chapter4.js: a clip with its own root would fight the steering; what it lacks is a gait,
+  not a clip), the hurt walk (no place has a hurt person), the vault (no walking line crosses a crate). Each can be generated the same way
+  the day a scene needs it.
+- **Evidence:** dev/scenarios/mb-bodies.js shoots the dressed bodies in the game's look at a Chapel Square shopfront, each clip at three
+  frames, front, 3/4, side and back, at 2 m and 0.7 m, beside what the hand-made walker does at the same moment, and one play-distance shot
+  of the square as a walker turns (dev/refs/motion/2026-11-01_motionbricks_spike/bodies/). The check 'townsfolk clips'.
+- **Recipe, the build's steps** (after steps 1 and 2 above): `node dev/motion/motionbricks/ours.mjs <ours.json>`; `nice -n 15
+  ~/.venvs/motionbricks/bin/python -I dev/motion/motionbricks/gen2.py ~/.cache/motionbricks-dl/motionbricks <ours.json> <takes dir>`;
+  `~/.venvs/motionbricks/bin/python -I dev/motion/motionbricks/export.py ~/.cache/motionbricks-dl/motionbricks <takes dir>`; `node
+  dev/motion/motionbricks/bake.mjs <takes dir> js/mbclips-data.js`; `node dev/motion/motionbricks/elbows.mjs js/mbclips-data.js`. The
+  takes are kept (dev/refs/motion/2026-11-01_motionbricks_spike/build/takes/), so a rebake needs no model.

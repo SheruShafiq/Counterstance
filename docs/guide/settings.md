@@ -52,6 +52,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-townedges` | Edge lines | effect | the night look's lit edges on ledges, steps and wall tops (FB-1097); scaled by Town visibility |
 | `s-townhaze` | Light in the air | effect | the lamps' and floods' cones and the signs' haze in the night look (CS-029, FB-1168); 0 is none, the look before |
 | `s-townshade` | Bodies in the light | effect | the lamp nearest the heroes casts their shadows into its pool and is stopped by walls (CS-029, FB-1168); 0 is none, the look before |
+| `s-townmotion` | Townsfolk motion | effect | the places' people turn at a line's end in one movement, sometimes stop, look round and turn on the spot, and shift their weight or look round at a shopfront: MotionBricks clips made offline from our own poses (HQ, 2026-11-01, FB-1180); off is town.js's own turn on the spot and standing still |
 | `s-heart` | The Heart | effect | the plant's projected emblem over the town (CS-029); 0 hides it, under 50% drops its lensed stars and second noise octave; the plant itself always draws |
 | `s-townfx` | Destruction effects | effect | glass, sparks and dust from breaking things |
 | `s-rubble` | Rubble that stays | perf | how many broken pieces are kept |

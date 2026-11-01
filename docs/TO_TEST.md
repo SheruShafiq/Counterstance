@@ -5,6 +5,18 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Townsfolk that turn, stop and look round (2026-11-01; FB-1180, MotionBricks)
+
+In Chapel Square and the Long Streets (New Game, or Explore). **Watch a walker reach the end of its line:** it plants, pivots and sets off
+back in one movement, and about one time in three it stops, looks round, turns on the spot and walks back (before: it braked through zero
+and spun). **Watch someone at a shopfront for ten seconds:** now and then they look round or move their weight onto a leg (before: a
+statue). The walk itself is unchanged. Settings → Townsfolk motion turns it off for a side-by-side.
+- **Do the people look alive, and does anything read as robotic, floaty or sliding?**
+
+**Checked by script:** the 'townsfolk clips' check (every clip decodes; a walker at its line's end plays its clip through, turned back
+about 180°, handed back to its walk; off, no clip); 60 s in each place with every person equipped, no errors; the body sheets in the
+game's look at 2 m and 0.7 m (dev/refs/motion/2026-11-01_motionbricks_spike/bodies/); no elbow ahead of its arm's line in any frame.
+
 ## Release hygiene: the flash notice, the audio delay, the room name, the offline start (2026-10-29; CS-055)
 
 On the live site (production gets them with these commits). **The flash notice:** the first launch on a device shows one screen ("This
