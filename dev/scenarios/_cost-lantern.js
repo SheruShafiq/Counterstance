@@ -6,7 +6,7 @@ const P = Player; Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invuln
 const info = R.renderer.info, med = (c) => { c.sort((a, b) => a - b); return +c[c.length >> 1].toFixed(3); };
 const cpu = () => { const c = []; for (let i = 0; i < 240; i++) { const t = performance.now(); R.render(); c.push(performance.now() - t); } R.renderer.getContext().finish(); return med(c); };
 const calls = () => { info.autoReset = false; info.reset(); R.render(); const r = [info.render.calls, info.render.triangles]; info.autoReset = true; return r; };
-Variant.v.arena = 'B'; World.layout = null; Game.start(5); __run(2); Game.banner = null;
+World.layout = null; Game.start(5); __run(2); Game.banner = null;
 const f = World.fades[0]; P.x = f.x + 1.2; P.z = f.z; P.yaw = 0; Cam.yaw = Math.PI; __run(0.5);
 const out = {}; for (let k = 0; k < 2; k++) { Settings.set('townShade', 1); cpu(); out.shadeOn = cpu(); out.shadeOnCalls = calls(); out.idx = TownShade.u.i.value; Settings.set('townShade', 0); cpu(); out.shadeOff = cpu(); out.shadeOffCalls = calls(); }
-Settings.set('townShade', 1); Variant.v.arena = undefined; return { out, errs: __errs.slice(0, 5) };
+Settings.set('townShade', 1); return { out, errs: __errs.slice(0, 5) };

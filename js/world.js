@@ -25,7 +25,6 @@ const World = {
     this.topMat = new THREE.MeshLambertMaterial({ color: '#3a2a36' });
     this.eaveMat = new THREE.MeshLambertMaterial({ color: '#281c26', side: THREE.DoubleSide });
     this.trimMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#e0703a' }), 'color');
-    this.capMat = Lit.track(new THREE.MeshLambertMaterial({ color: '#3a2a34', emissive: '#40140a' }), 'emissive');
     this.lanternMat = Lit.track(new THREE.MeshBasicMaterial({ color: '#ff5a3a' }), 'color');
     this.flameMat = Lit.shader(new THREE.ShaderMaterial({
       uniforms: { uTime: { value: 0 } },
@@ -87,43 +86,7 @@ const World = {
   buildArena(G) {
     const H = this.HALF;
     this.edge = true; this.floorY = 0; this.area = { x0: -H, x1: H, z0: -H, z1: H }; this.floorSolid = true;
-    this.arenaNight = typeof Variant !== 'undefined' && Variant.is('arena', 'B'); if (this.arenaNight) return this.buildArenaNight(G);
-    this.fogBaseTarget.setRGB(0.16, 0.08, 0.13); this.fogDensityTarget = 0.011;
-    // ── the rooftop floor
-    const floorTex = this.roofTexture();
-    floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(10, 10);
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(H * 2 + 6, H * 2 + 6), new THREE.MeshStandardMaterial({ color: '#5a4a5c', map: floorTex, roughness: 0.7, metalness: 0.0 }));
-    floor.rotation.x = -Math.PI / 2; G.add(floor);
-    // parapet: segments of about 2 m, each a wall like the structures (CS-239, HQ 2026-10-30: a body thrown at the edge passed through the wall
-    // the eye saw and stopped at an invisible clamp): Destruct gives it collision, a thrown body's splat and its crater (Impact.wall), the
-    // break-through past 15 m/s, every fight whole again, and co-op. The run-off clamp stays: a broken segment never drops anyone off the roof
-    const seg = (cx, cz, along, len, d) => { const w = along ? len : d, dd = along ? d : len;
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, 1.1, dd), this.wallMat); m.position.set(cx, 0.55, cz); G.add(m);
-      const c = new THREE.Mesh(new THREE.BoxGeometry(w + 0.2, 0.12, dd + 0.2), this.capMat); c.position.set(cx, 1.16, cz); G.add(c);
-      Destruct.register(this.box({ x0: cx - w / 2, x1: cx + w / 2, y0: 0, y1: 1.1, z0: cz - dd / 2, z1: cz + dd / 2 }), [m, c], this.wallMat, 'wall'); };
-    { const L = H * 2 + 1.6, n = Math.ceil(L / 2), s = L / n; for (let i = 0; i < n; i++) { const t = -L / 2 + s * (i + 0.5); seg(t, -H - 0.4, true, s, 0.8); seg(t, H + 0.4, true, s, 0.8); } }
-    { const n = H, s = (H * 2) / n; for (let i = 0; i < n; i++) { const t = -H + s * (i + 0.5); seg(-H - 0.4, t, false, s, 0.8); seg(H + 0.4, t, false, s, 0.8); } } // (the sides between the ends' corners)
-    for (let i = -H; i <= H; i += 4) for (const [x, z] of [[i, -H - 0.4], [i, H + 0.4], [-H - 0.4, i], [H + 0.4, i]]) {
-      const p = new THREE.Mesh(new THREE.BoxGeometry(0.25, 2.2, 0.25), this.wallMat); p.position.set(x, 1.1, z); G.add(p);
-    }
-    // ── structures you can fight on
-    const defs = [
-      { x: -9, z: -6, w: 5, d: 5, h: 2.4 },
-      { x: 10, z: 5, w: 6, d: 4, h: 3.2 },
-      { x: 4, z: -14, w: 8, d: 3, h: 1.6 },
-      { x: -12, z: 12, w: 4, d: 4, h: 4.2 },
-      { x: 14, z: -12, w: 3.5, d: 3.5, h: 5.2 },
-    ];
-    for (const d of defs) this.structure(G, d);
-    // ── lanterns strung between posts
-    for (let i = 0; i < 10; i++) {
-      const a = (i / 10) * TAU, r = 16 + (i % 3) * 3;
-      const x = Math.cos(a) * r, z = Math.sin(a) * r;
-      if (this.boxes.some((b) => x > b.x0 - 1 && x < b.x1 + 1 && z > b.z0 - 1 && z < b.z1 + 1)) continue;
-      this.lantern(G, x, 0, z);
-    }
-    // ── the city
-    this.city(G, (x, z) => Math.hypot(x, z) > 34, 0, 0, 240);
+    this.arenaNight = true; this.buildArenaNight(G); // (the dusk rooftop, Variant arena's A, gone 2026-11-01: HQ's call, the night one the default the user never switched; in git)
   },
 
   // The arcade's rooftop at night (HQ, 2026-10-30: "take the arcade's floor ... it should sit in the look as the story's places now do"; "night
@@ -131,7 +94,7 @@ const World = {
   // layout, heights and parapet, so it fights the same"). The same roof, parapet, posts, five structures (Destruct's, as before) and
   // lanterns, in the town's night materials (TownArt.material: lit only by what's in it, every edge a line in its light; each piece a unit
   // box scaled, as the edge lines read them), the lanterns real lights with their cones, a rooftop's things along the parapet (nothing in the
-  // fight), cables between the posts, the city a dark skyline, a dusk band low on the horizon. Variant arena: A the dusk rooftop, B this.
+  // fight), cables between the posts, the city a dark skyline, a dusk band low on the horizon. The arcade's one rooftop since 2026-11-01.
   buildArenaNight(G) {
     const H = this.HALF, unit = new THREE.BoxGeometry(1, 1, 1), M = {}, mat = (k) => M[k] || (M[k] = TownArt.material(k));
     TownArt.clear(); this.fogBaseTarget.setRGB(0.004, 0.006, 0.011); this.fogDensityTarget = 0.0042;
@@ -244,16 +207,6 @@ const World = {
     }
   },
   boxUnder(x, z, fromY) { let best = null; for (const b of this.near(z)) if (!b.off && x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1 && b.y1 <= fromY + 0.05 && (!best || b.y1 > best.y1)) best = b; return best; },
-
-  structure(G, d) {
-    const body = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, d.d), this.cityMats.body); body.position.set(d.x, d.h / 2, d.z); G.add(body);
-    // flat walkable top with flared eaves
-    const top = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.2, 0.16, d.d + 0.2), this.topMat); top.position.set(d.x, d.h - 0.08, d.z); G.add(top);
-    const eave = new THREE.Mesh(new THREE.CylinderGeometry(Math.max(d.w, d.d) * 0.78, Math.max(d.w, d.d) * 0.62, 0.35, 4, 1, true), this.eaveMat);
-    eave.rotation.y = Math.PI / 4; eave.scale.set(d.w / Math.max(d.w, d.d), 1, d.d / Math.max(d.w, d.d)); eave.position.set(d.x, d.h - 0.35, d.z); G.add(eave);
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.24, 0.03, d.d + 0.24), this.trimMat); trim.position.set(d.x, d.h + 0.005, d.z); G.add(trim);
-    Destruct.register(this.box({ x0: d.x - d.w / 2, x1: d.x + d.w / 2, y0: 0, y1: d.h, z0: d.z - d.d / 2, z1: d.z + d.d / 2 }), [body, top, eave, trim], this.cityMats.body, 'wall');
-  },
 
   city(G, keep, cx, cz, rMax, N = 380) {
     // instanced towers & pagodas at street level, far below and around

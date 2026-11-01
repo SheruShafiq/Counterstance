@@ -13,10 +13,7 @@
 const Variant = {
   // id: { name, where (how to see it), opts: [[key, label, what it does]], coop: true if it changes the simulation (both players should match) }
   defs: {
-    // CS-029, 2026-10-30 (HQ: "take the arcade's floor ... it should sit in the look as the story's places now do"; "Make the new rooftop the
-    // default and keep the old one as the variant's other option ... the user meets it in play, one switch from the old"): world.js buildArenaNight
-    arena: { name: 'The arcade rooftop', short: 'Rooftop', group: 'both', def: 'B', onSet: () => { if (typeof World !== 'undefined' && World.layout === 'arena') { World.layout = null; World.load('arena'); } },
-      opts: [['A', 'At dusk', 'the rooftop as it was: the purple dusk, the rain, the city lit'], ['B', 'At night', "the story places' night: dark, lit by its lanterns, every edge a line in their light, a faint dusk band low on the horizon"]] },
+    // (2026-11-01, HQ's call: The arcade rooftop → At night built in; the dusk rooftop gone with its code, js/world.js.)
     // (2026-10-25, HQ's pick: Title: Earth's rings → The crown built in, production too; today's metal rings and The capital gone with
     // their code, js/title.js.)
     // CS-050 and CS-222, 2026-10-17 (HQ's brief, from RESEARCH "Jhanzou's Combat Gods" part 8's sound table): the films' hit sounds beside
