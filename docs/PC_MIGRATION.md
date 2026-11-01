@@ -27,7 +27,7 @@ At this notification the shared checkout contains uncommitted game work and refe
 
 - Codex's Vee pose pass: `js/dress.js`, `js/moves.js`, `js/veemove.js`; `dev/scenarios/vee-*.js`; `dev/refs/animation/2026-10-31-vee-settle/`; the related check/golden-pose and documentation edits. HQ's ownership table points to this pass, but its uncommitted state must be resolved before transfer.
 - Other lanes have local story, places, audio, playthrough and reference edits too. Have each owner land its pass; do not sweep the shared checkout into this notification commit. Use `git status --short` for the current list.
-- `node dev/tools/preserve.mjs --dry` and the real invocation both failed on 2026-11-02 with `EPERM` while opening a `.heic` reference inside the Mac's Photos library (`dev/tools/preserve.mjs:131`). The scan reported 110 untracked files in its preservation roots and one duplicate before stopping. Preservation did not complete or commit. Resolve source-file access and rerun it; do not count the Mac as preserved yet.
+- **References preserved from Terminal, 2026-11-02:** after the user enabled access and ran preservation, `f2de8d86` saved 163 files and `c2e4618b` saved one more. Both successful runs scanned 92 transcripts and found the 112 pasted images already present or repeated. These commits are on `origin/main`. Codex's own follow-up dry run still stopped at the Photos-library `EPERM` (`dev/tools/preserve.mjs:131`), but before that reported zero unique untracked files in its preservation roots and 33 content duplicates. Terminal's successful scan resolves the earlier preservation failure for those runs; this is not confirmation that the pending code or PC environments have transferred.
 
 ## Ready to resume
 
