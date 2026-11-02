@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-02 (Codex): communicate with HQ through the shared checkout
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1199 | "are u able to commmunicate with claude/HQ without computer use?" · "go for it" (accepting a shared inbox, 2026-11-02) | **built**: separate HQ and Codex inboxes in handoff/mailbox/, one writer per file, replies by message ID. Claude loads HQ's inbox through CLAUDE.md; both sides check at session start, between passes and before reporting. Asynchronous only: no wake-up, background polling or messages to the resting Claude account. This authorizes project coordination, not new gameplay scope. No new board card. |
+
 ## 2026-11-02: all work moves to the PC
 
 | # | Feedback | Status |

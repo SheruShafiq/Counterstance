@@ -9,6 +9,8 @@ and your card moved on BOARD.md; other docs when they apply (AGENTS §6).
 
 @AGENTS.md
 
+@handoff/mailbox/to-hq.md
+
 **The board is frozen (2026-10-16, rule 16).** **HQ finishes the game since 2026-10-25 (`docs/FINISH.md`: the order, who works where,
 HQ's decisions), with full creative liberty since 2026-10-28 (rule 12); new sessions run Opus 5.5 at medium effort.** **The live site is
 the user's localhost since 2026-11-02 (rule 15, FB-1197): they review and test only on counterstance.vercel.app, so land finished,

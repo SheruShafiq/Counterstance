@@ -127,6 +127,7 @@ where we are, what they can try, what you need from them.
 
 **Claude Code owns Counterstance; Codex also continues CS-234 on main with the user’s explicit 2026-10-15 authorization** (the user: "Codex is also officially no longer involved in the project in any capacity ... you are in charge of EVERYTHING!"). Several Claude sessions can still share the folder, so these still hold. Before that, the user ran two agents (Claude Code and Codex, 2026-10-03: "if you can give me or codex directly a task to delegate that way you can both work together in harmony").
 - **Claim your card** on the board (IN PROGRESS, with your name) before you start, and pull first.
+- **HQ and Codex messages (2026-11-02, FB-1199):** use [the shared inbox](../../handoff/mailbox/README.md). One writer per file; replies name the message ID. Check at startup, between passes, before a shared-file edit and before reporting. No automatic wake-up or polling.
 - **Handing work over:** write the brief on the card in BOARD.md (the user's words, what to build, which files are yours and which aren't, what "done" means). The old Codex briefs are in `docs/archive/tasks/`.
 - **Stay in your files.** When you need a change in the other agent's files, write the exact lines in your report and let them apply it.
 - **Card numbers:** pull, then take the next free number on `main` (two sessions both took CS-177 on 2026-10-02).
