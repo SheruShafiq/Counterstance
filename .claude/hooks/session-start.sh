@@ -10,6 +10,8 @@ node dev/tools/chrome-sweep.mjs 2>/dev/null
 if [ "${CLAUDE_CODE_REMOTE:-}" = "true" ]; then
   npm install --no-audit --no-fund --loglevel=error >/dev/null 2>&1 && echo "(cloud: dev tools installed; node dev/check.mjs runs here)"
 fi
+# The PC's own traps (the Claude Work shortcut's profile, 2026-11-02): a line only when one is sprung
+node dev/tools/pc-guard.mjs 2>/dev/null
 node dev/tools/digest.mjs 2>/dev/null || echo "(the digest failed: run node dev/tools/digest.mjs and read BOARD.md's columns)"
 # Then the systems map (~3k tokens, generated from the code): what already exists, so a feature extends a system instead of
 # patching one file (2026-10-14, FB-720; the diet had left the code's shape in a guide sessions skipped).
