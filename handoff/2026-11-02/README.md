@@ -13,4 +13,8 @@ left out: safe-commit rebuilds them.
 | The story lane, F: the first hour's seams | js/club.js, js/day2.js, js/story.js, its part of dev/checks.js | its check passed on the Mac; held for the PC |
 | Unclaimed | js/defaults.js (`trailStreak: 0.8`) | no lane named it; ask Codex first |
 
+**Apply this one only, not `wip.patch` beside it:** `wip.patch` is another session's take on the same idea, written at 01:02
+before the Long Streets (2c44d263) and the playthrough's fix (f805e4ae) landed, so it carries both again and would clash; it rode in
+with f805e4ae. Its other files match this patch's.
+
 The lanes' own patches (each lane's lines only) are in dev/refs/lanes/2026-11-02-mac/cs-<lane>.tar.gz with the scripts that land them.
