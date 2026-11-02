@@ -59,7 +59,9 @@ function golden(R) {
     if (it.alias) { out[it.name] = { alias: it.alias }; continue; }
     if (it.attack) { out[it.name] = { meta: hash(meta(R, it.attack)) }; continue; }
     const S = solve(R, it), streams = {};
-    for (const [k, a] of Object.entries(S)) streams[k] = hash(Buffer.from(a.buffer));
+    // each value rounded to 1e-7 (a hundredth of a micron, a micro-radian) before hashing, not its bytes: the Mac (arm64) and the PC (x64)
+    // differ in the last bits of the same maths, and on the PC 105 of 265 clips 'moved' by under 1e-9 while no code had (2026-11-02, HQ)
+    for (const [k, a] of Object.entries(S)) streams[k] = hash(Array.from(a, (x) => Math.round(x * 1e7) || 0).join(','));
     const all = hash(Object.values(streams).join(''));
     out[it.name] = { build: it.build, frames: S[R.CHANNELS[0]].length, all, ...(it.v.keys ? { meta: hash(meta(R, it.v)) } : {}), streams };
   }

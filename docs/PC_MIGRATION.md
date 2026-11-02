@@ -56,8 +56,8 @@ The user: "Set up this PC: follow docs/PC_MIGRATION.md, 'First hour on the PC'."
   the title menu with no console errors; `node dev/tools/run.mjs dev/scenarios/smoke.js` runs headless on the RTX 4090 (ANGLE D3D11)
   in 10 s, no errors; `node dev/check.mjs --only docs` passes (16 pass, 2 warn: AGENTS.md at 16 KB; poses). **Poses warn on this PC:**
   105 of 265 clips hash differently from `dev/golden/poses.json`, at the commit before "leftovers" too, so it is the machine, not that
-  commit (the golden hashes each double's bytes; most likely Node v24 against the Mac's v26). Fix: Node 26 on the PC, then recheck;
-  only if it persists, rewrite the golden from the PC and say so.
+  commit (the golden hashes each double's bytes; most likely Node v24 against the Mac's v26). **Resolved 2026-11-02:** Node 26.13 installed
+  (the user's yes); the warning stayed, so it was the chips (arm64 against x64), not Node: pose-golden now hashes values rounded to 1e-7, and the golden was rewritten once on the PC.
 - **Not checked:** Claude Work's sign-in (this session can't tell which account it runs in); Codex; music (no Windows path); the
   lanes' `~/.cs-<lane>` scripts (`dev/tools/phone-touch.mjs` still has a `/tmp` path; phones are paused); the whole check.
 
