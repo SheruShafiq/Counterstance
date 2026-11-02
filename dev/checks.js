@@ -3282,6 +3282,22 @@ check('the line: the road of Chapter 5', () => {
   } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the crowd stands, the floor is bare, the two seats wait at the line') + errsOut() };
 });
+// Chapter 7's chapel (CS-029 with CS-030, HQ 2026-11-02): on Day 4 the house closed and whole, its walls and ceiling held till the scene
+// breaks them (TownArt.chapelBreak), the pews' sleepers on free seats, the wedding night's build as it was
+check('the chapel on Day 4', () => {
+  const bad = []; errs0();
+  try {
+    const go = (clock) => { Campaign.start({ v: 1, explore: true, serial: 0, place: 'chapel', stage: 0, clock }); Campaign.clock = clock; World.layout = null; World.load(TOMBAUGH.find((d) => d.id === 'chapel')); __run(0.1); };
+    go(86220); const day1 = { late: TownArt.chapelLate(), copper: TownStructure.nodes.filter((n) => n.mat === 'copper' && n.y < 1 && Math.abs(n.x + 21) < 9).length, held: TownStructure.nodes.filter((n) => n.hold).length };
+    if (day1.late || day1.copper < 12 || day1.held) bad.push(`the wedding night: late ${day1.late}, ${day1.copper} pews, ${day1.held} held`);
+    go(259200 + 3600); const H = TownArt.chapelHold, held = Object.values(H).flat(), sl = TownArt.chapelSleepers(), stuck = sl.filter(([x, y, z]) => World.solidAt(x, y + 0.6, z)).length;
+    const closed = World.solidAt(-21, 1, 9.75) && World.solidAt(-28, 1, 40.5) && !World.solidAt(-21, 1, 40.5);
+    if (!TownArt.chapelLate() || held.length < 8 || held.some((n) => !n.hold) || sl.length < 30 || stuck || !closed) bad.push(`Day 4: ${held.length} held, ${sl.length} sleepers (${stuck} in a solid), closed ${closed}`);
+    const n0 = held.filter((n) => n.alive).length; TownArt.chapelBreak(); __run(0.3); const left = held.filter((n) => n.alive).length;
+    if (left > n0 / 2) bad.push(`the break: ${n0} held, ${left} still standing`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the wedding night as it was; Day 4 closed and held, the sleepers seated, the walls and ceiling give way on the cue') + errsOut() };
+});
 check('places lived in', () => {
   const bad = [], out = []; errs0();
   try {

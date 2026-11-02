@@ -338,30 +338,66 @@ const TownArt = {
   },
   skyline(w,d) {
     // The view continues beyond the playable district: distant service blocks, cable bridges and the Pluto night.
-    for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.tower(x,z,10,13,h,'','dark');this.deck(x,0,z,12,15,'stone');}
+    const late=this.chapelLate();for(let i=0;i<22;i++){const side=i%2?1:-1,x=side*(w/2+13+(i%3)*9),z=d/2-12-Math.floor(i/2)*d/10,h=12+(i*17%26);this.tower(x,z,10,13,h,'','dark',true,late?.55:0);this.deck(x,0,z,12,15,'stone');if(late&&i%3===0)this.box(x-side*5.2,h*.6,z+2,.18,.5,.18,'amber',false);} // (Day 4: the town round the square four days broken, a fire still going in some of it; the square itself not touched)
     const starGeo=new THREE.BufferGeometry(),a=[];for(let i=0;i<110;i++){const k=i*2.39996,r=200+i%7*20;a.push(Math.sin(k)*r,70+(i*31%160),Math.cos(k)*r);}starGeo.setAttribute('position',new THREE.Float32BufferAttribute(a,3));const mat=Lit.track(new THREE.PointsMaterial({color:'#8fa2b2',size:.13,sizeAttenuation:true}),'color');this.mats.push(mat);World.G.add(new THREE.Points(starGeo,mat));
     for(const z of [d*.22,-d*.24])for(let i=0;i<12;i++){const x0=-w/2+i*w/12,x1=x0+w/12,y0=16+Math.pow(x0/(w/2),2)*3,y1=16+Math.pow(x1/(w/2),2)*3;this.beam([x0,y0,z],[x1,y1,z],.055,'copper');}
   },
 
+  // Chapter 7 in the square (the Storyboard: "The windows are lit. Nothing around it is broken. In four days, not one wave touched it"): from
+  // Day 4 the square is the one place whole in a broken town; the chapel's wedding and Day 1 build as they were
+  chapelLate() {return !!(this.L&&this.L.id==='chapel'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=259200);},
+  // what the story lane's Chapter 7 stands on: the altar, the priest behind it (facing the door, +z), the door, the aisle's x; the pews'
+  // sleepers [x, y, z, ry, 'sit'|'lie'] (the sheltered, asleep: sitting slumped facing the altar, a few lying along the walls); the break-ins
+  CHAPEL:{altar:[-21,12],priest:[-21,10.4,0],door:[-21,41],aisle:-21,breaks:['west','east','roof']},
+  // the town lunging in (the Storyboard: "breaking through the walls and the ceiling"): one of breaks, or all; the panels hold until then
+  // (nothing touches this house till he calls the town), and go the way any wall goes (TownStructure.apply, synced)
+  chapelBreak(k=null,power=12) {
+    const ids=[];for(const [g,list] of Object.entries(this.chapelHold||{}))if(!k||g===k)for(const n of list){n.hold=false;ids.push(n.id);}
+    const [x,z]=this.CHAPEL.altar;return ids.length?TownStructure.apply(ids,power,x,6,z+14):false;
+  },
+  chapelSleepers() {
+    const out=[],x=this.CHAPEL.aisle;
+    for(let zz=16;zz<39;zz+=4)for(const side of [-1,1])for(const dx of [-2.2,0,2.2]){if(((zz*7+dx*3+side*5)%5+5)%5===4)continue;out.push([x+side*5+dx,.45,zz-.05,Math.PI,'sit']);}
+    for(const [sx,zz] of [[-1,15],[1,19],[-1,27],[1,31],[-1,35],[1,37]])out.push([x+sx*8.6,0,zz,sx>0?Math.PI/2:-Math.PI/2,'lie']);
+    return out;
+  },
   chapel(G,L) {
     // Wedding chapel: warm nave, repeated ribs, open doors and an antenna bell tower, beneath the industrial Heart.
-    const x=-21,z=24;const roof=[];
-    for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream');this.attached(n,x+side*9.7,5.2,zz,.08,4.3,2.2,'amber');if(side>0){const w=this.attached(n,x+side*10.31,5.2,zz,.06,3.4,.35,'amber');this.glowAt(x+side*11.2,5,zz,4.2,'#ffb066',w);}} // (the east wall's slits onto the square, each a pool of light on the wall that falls off: HQ 2026-10-29, the first thing a New Game shows)
+    const x=-21,z=24;const roof=[],late=this.chapelLate(),hold=this.chapelHold={west:[],east:[],roof:[]},keep=late?{hold:true}:{};
+    for(const side of [-1,1])for(let zz=12;zz<=39;zz+=4.5){const n=this.box(x+side*10,4.5,zz,.55,9,4.4,'cream',true,keep);if(late&&(zz===25.5||zz===30))hold[side<0?'west':'east'].push(n);this.attached(n,x+side*9.7,5.2,zz,.08,late?3.4:4.3,late?.35:2.2,'amber');if(side>0){const w=this.attached(n,x+side*10.31,5.2,zz,.06,3.4,.35,'amber');this.glowAt(x+side*(late?11.8:11.2),5,zz,late?2.4:4.2,'#ffb066',w);}} // (the east wall's slits onto the square, each a pool of light on the wall that falls off: HQ 2026-10-29, the first thing a New Game shows)
     for(let zz=10;zz<=40;zz+=5)this.arch(x,0,zz,20,12,'copper');
-    for(const side of [-1,1])for(let zz=12;zz<40;zz+=4)this.box(x+side*5,10.7,zz,10,.22,3.95,'metal',true,{hp:3});
-    for(let zz=16;zz<39;zz+=4)for(const side of [-1,1]){const n=this.box(x+side*5,.6,zz,6,1.2,.65,'copper');this.attached(n,x+side*5,1.1,zz-.25,6,.8,.18,'cream');}
-    this.box(x,1,12,4,2,2,'cream');this.sign('THE CHAPEL',x,8.3,41,17,1.4);
-    this.arch(x,0,41,10,10,'cream');this.pool(x,.04,30,13,'#dc9d60',null,9.5); // (the nave's light kept inside its walls: at 23 m it lit the east wall's outside flat amber)
+    for(const side of [-1,1])for(let zz=12;zz<40;zz+=4){const n=this.box(x+side*5,10.7,zz,10,.22,3.95,'metal',true,{hp:3,...keep});if(late&&zz>=20&&zz<=28)hold.roof.push(n);}
+    if(!late){for(let zz=16;zz<39;zz+=4)for(const side of [-1,1]){const n=this.box(x+side*5,.6,zz,6,1.2,.65,'copper');this.attached(n,x+side*5,1.1,zz-.25,6,.8,.18,'cream');}
+      this.box(x,1,12,4,2,2,'cream');}
+    else{
+      // Day 4 inside: the pews dark, read by their edges, a seat at 0.45 with its back to the door (the sheltered sit facing the altar), the
+      // light only candles: two on the altar, one at every other pew's aisle end, small pools (the lounge's lesson: no big wash on the seats)
+      for(let zz=16;zz<39;zz+=4)for(const side of [-1,1]){const n=this.box(x+side*5,.225,zz,6,.45,.55,'dark');this.attached(n,x+side*5,.85,zz+.3,6,.8,.08,'dark');if((zz/4)%2===0){const c=this.attached(n,x+side*2.15,.5,zz-.1,.06,.12,.06,'amber');this.pool(x+side*2.3,.045,zz-.4,1.1,'#ffc47a',c,2.2);}}
+      const alt=this.box(x,.55,12,3.2,1.1,1.2,'dark');for(const dx of [-1.2,1.2])this.attached(alt,x+dx,1.22,12.1,.07,.22,.07,'amber');this.pool(x,.045,13.2,1.8,'#ffc47a',alt,3.2);this.glowAt(x,1.6,12.6,2.6,'#ffd9a8',alt);
+      // the house closed round them (its ends were open onto the town: from the aisle you saw the street): the wall behind the altar, and the
+      // front with its door, the leaves standing open; the way to the door kept clear of the square's things
+      for(let i=0;i<5;i++)this.box(x-8+i*4,4.5,9.75,3.98,9,.5,'cream',true,keep);
+      for(const [cx,w] of [[-28.5,5],[-24.75,2.5],[-17.25,2.5],[-13.5,5]])this.box(cx,4.5,40.5,w,9,.5,'cream',true,keep);this.box(x,7.5,40.5,5,3,.5,'cream',true,keep);
+      for(const s of [-1,1])this.box(x+s*3.3,3,41.8,.12,6,2.3,'dark',false,{ry:s*.35});(this.moveClear||(this.moveClear=[])).push([-27,-6,40,52]);
+    }
+    this.sign('THE CHAPEL',x,8.3,41,17,1.4);
+    this.arch(x,0,41,10,10,'cream');if(!late)this.pool(x,.04,30,13,'#dc9d60',null,9.5); // (the nave's light kept inside its walls: at 23 m it lit the east wall's outside flat amber)
     const bell=this.tower(-23,-15,9,10,25,'','cream');for(let i=0;i<5;i++){const n=this.box(-26+i*1.4,29+i%2,-15,.1,8+i,.1,'metal',false,{supports:bell.roof});this.beam([-28,30+i,-15],[-19,30+i,-15],.08,'metal',n);}
-    this.tower(26,26,16,19,12,'REGISTRY');this.tower(27,-14,17,24,21,'TOMBAUGH');
+    // the tower bristles with old antennas nobody ever looked at twice (the Storyboard; what goes out from it is never shown): junk of every
+    // age bolted on, a bent mast, two dead dishes, whips round the parapet, a tangle of cable down the side; one red pilot, nothing that reads as working
+    {const r=bell.roof,m=this.box(-19.3,31,-11.4,.12,7,.12,'metal',false,{supports:r});this.beam([-19.3,34.5,-11.4],[-17.6,36.2,-11],.06,'metal',m);
+      for(const [dx,dz,a] of [[-3.6,3.9,.5],[3.1,-4.1,-.7]]){const d=this.cyl(-23+dx,26.4,-15+dz,.9,.12,'metal',false,{supports:r});this.box(-23+dx,26.4,-15+dz+(dz>0?.3:-.3),.08,.08,.6,'metal',false,{supports:[d],ry:a});}
+      for(let i=0;i<7;i++){const a=i/7*TAU;this.box(-23+Math.cos(a)*4.3,26.5+i%3*1.4,-15+Math.sin(a)*4.8,.05,2.2+i%4*.9,.05,'metal',false,{supports:r});}
+      for(let i=0;i<4;i++)this.beam([-27.6,25-i*5.5,-15+i*.7],[-27.6,22-i*5.5,-14.2+i*.7],.04,'dark',r[0]);this.attached(m,-19.3,34.6,-11.4,.08,.08,.08,'red');}
+    this.tower(26,26,16,19,12,'REGISTRY','stone',true,late?.4:0);this.tower(27,-14,17,24,21,'TOMBAUGH','stone',true,late?.4:0);
     this.stairs(8,29,5,12,4.2);const p=this.deck(8,4.2,16,7,14);this.bridge(8,4.2,7,21,4,p);this.deck(13,8.4,-15,9,20);this.box(18,4.2,0,.5,8.4,20,'metal');
     this.square(0,-8);
     // the wedding night (Storyboard: "The chapel doors open onto Chapel Square at 23:57"): lanterns strung across the square from the chapel's
     // east wall, a flower stall shut by its doors, the guests who stayed out late, someone at the memorial, a couple walking
-    for(const zz of [20,2,-16])this.string(-10.4,17.6,zz,6.6,1.1,'#ffc47a');
+    if(!late){for(const zz of [20,2,-16])this.string(-10.4,17.6,zz,6.6,1.1,'#ffc47a');
     const stall=this.box(-6.4,1,28,2.4,2,1.4,'metal');this.attached(stall,-6.4,2.05,28.72,2.4,.1,.04,'rose');this.box(-6.4,.55,28.9,2.2,.2,.6,'rose',false,{supports:[stall]});this.pool(-6,.045,29.6,3.5,'#f1a0a8',stall);
     TownFolk.add(-5.6,33.4,-.9,{kind:'dancer'});TownFolk.add(-4.5,32.6,2.3,{kind:'gunner'});TownFolk.add(-6.4,26.7,0,{kind:'ronin'});TownFolk.add(1.6,-3.2,Math.PI,{kind:'dancer'});
-    TownFolk.add(12,10,Math.PI,{kind:'gunner',walk:[12,-30]});TownFolk.add(12.8,11,Math.PI,{kind:'dancer',walk:[12.8,-29]});TownFolk.add(-6,-20,Math.PI/2,{kind:'ronin',walk:[14,-20],axis:'x'});
+    TownFolk.add(12,10,Math.PI,{kind:'gunner',walk:[12,-30]});TownFolk.add(12.8,11,Math.PI,{kind:'dancer',walk:[12.8,-29]});TownFolk.add(-6,-20,Math.PI/2,{kind:'ronin',walk:[14,-20],axis:'x'});}
     this.heart(0,-88);this.sign('TOMBAUGH',2,13,-43,26,3);this.sign('THE HEART OF THE OUTER SYSTEM',2,9.8,-43,25,1.1);
   },
   approach(G,L) {
