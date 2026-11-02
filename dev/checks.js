@@ -3511,6 +3511,22 @@ check('roof: the clip always comes (CS-030)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The approved skim must stay low at full speed in either grip, with real foot flight rather than a frozen glide.
+check('Vee sprint skim', () => {
+  const P=fresh(),bad=[],out=[];
+  try{
+    for(const grip of [VG.SHEATH,VG.REV]){
+      for(const key of ['KeyW','ShiftLeft'])hold(key,false);P.setHero('vee',true);place(-95,7,0);Cam.yaw=Math.PI;__run(.3);
+      const step=(n,inspect)=>{for(let i=0;i<n;i++){const m=VeeMove.st(P);P.vGrip=grip;m.tr=null;m.calm=grip===VG.SHEATH?99:0;m.lastCut=P.time-2;__run(1/60);if(inspect)inspect();}};
+      hold('KeyW',true);step(78);tap('ShiftLeft');step(78);hold('ShiftLeft',true);step(66);hold('ShiftLeft',false);step(24);
+      let lift=0,lean=0,speed=Infinity;step(36,()=>{const p=Embodied.pose(P);lift=Math.max(lift,p.fRy,p.fLy);lean=Math.max(lean,p.lean);speed=Math.min(speed,Math.hypot(P.vx,P.vz));});
+      if(speed<16||lift<.1||lift>.28||lean>d2r(35))bad.push(`${grip}: speed ${speed}, foot lift ${lift}, lean ${lean}`);
+      out.push(`${grip===VG.SHEATH?'sheathed':'drawn'}: ${(lift*100).toFixed(1)} cm foot lift, ${(lean*180/Math.PI).toFixed(1)} degree lean`);
+    }
+  }finally{hold('KeyW',false);hold('ShiftLeft',false);}
+  return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')};
+});
+
 // A stopped Vee plants and steps instead of sliding both feet into a pose; every new action cancels it immediately.
 check('Vee settling feet and cancels', () => {
   const P=fresh(),bad=[],out=[];let slip=0,planted=0,steps=0;

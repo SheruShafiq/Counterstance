@@ -76,7 +76,8 @@ for (const G of GRIPS) for (const S of ONLY) {
   if (r.pitch[1] > NECK.fwd) fails.push(`${tag}: the neck bent forward ${Math.round(r.pitch[1])}° (a real one stops at ${NECK.fwd}°)`);
   if (r.turn > NECK.turn) fails.push(`${tag}: the head turned ${Math.round(r.turn)}° (a real one stops at ${NECK.turn}°)`);
   if (G === 'R' || S === 'rush') { if (r.elbowMax > ROD) fails.push(`${tag}: the lead arm locked straight (the elbow ${Math.round(r.elbowMax)}°)`); } // (the free hand still at a run and a sprint: the user's, FB-1004, "her other hand going back and forth looks goofy"; the rush's reaching hand moves with the stride)
-  if (S === 'rush') { if ((r.handY[1] - r.handY[0]) < 0.02) fails.push(`${tag}: the lead hand frozen (${Math.round((r.handY[1] - r.handY[0]) * 100)} cm over a stride)`); }
+  // The scabbard hand is pinned by design; the free drawn hand is the one that must move (HQ-2026-11-02-001).
+  if (S === 'rush' && G === 'R') { if ((r.handY[1] - r.handY[0]) < 0.02) fails.push(`${tag}: the lead hand frozen (${Math.round((r.handY[1] - r.handY[0]) * 100)} cm over a stride)`); }
   out[tag] = R2; if (SHOTS && window.__cells.length) await sheet(`vee_gate_${G}_${S}`);
 }
 for (const k of KEYS) hold(k, false); Settings.set('bodyBlur', blur[0]); Settings.set('objectBlur', blur[1]);

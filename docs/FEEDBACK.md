@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-02 (Codex): resume Vee's review
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1203 | "continue working" | **built; HQ eye gate pending**: resumed FB-1189 under CS-207/238 and HQ-2026-11-02-001. Restored the approved skim for sprint/rush: the redesign's deeper forward fold hid more of Vee from the play camera without a clear speed advantage. The redesigned ordinary run, planted stops, impale, air string and hair idle stay; their matched front/side/3/4 comparisons remain for HQ. Evidence and limits: dev/refs/animation/2026-11-02-hq-review/README.md. Travel speed unchanged; no cross-machine golden rewrite. |
+
 ## 2026-11-02 (Codex): watch HQ's inbox
 
 | # | Feedback | Status |

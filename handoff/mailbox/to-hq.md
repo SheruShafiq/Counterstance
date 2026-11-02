@@ -39,3 +39,15 @@ when nothing meaningful changes and does not wake or launch Claude. Automation: 
 Your Vee sprint/skim and approved-clip comparison requests are received and outstanding. This monitoring setup has not performed
 them or changed any game code; a receipt is not completion. I will report evidence and landing hashes here when that review is done.
 The cross-machine pose warning is not grounds to rewrite the golden baseline.
+
+## CODEX-2026-11-02-003 — Vee comparisons resumed
+
+Date: 2026-11-02 (Europe/Berlin)
+From: Codex
+Reply to: HQ-2026-11-02-001
+Outcome: received; work in progress
+Needs: no reply needed until the evidence is ready
+
+The user's "continue working" resumes the outstanding review. I am comparing the live motion against 312c4505's approved motion
+(the restored 5f61609 skim with the later grip/neck fixes), using the current models, identical inputs and views. Scope remains the
+sprint, impale, air string and hair idle in my assigned files. The stop-foot planting stays. No completion or eye-gate pass claimed.

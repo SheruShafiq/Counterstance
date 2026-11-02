@@ -205,6 +205,9 @@ class VInk {
 }
 
 // 2026-10-31: "redo all her poses make her movement look cool and fun". One movement family, live.
+// The approved skim's fixed arm targets; per-actor scratch carries its gait and blend.
+const V_SPRINT = { loose: { rR: 0.17, aR: d2r(100), yR: -0.6, grip: 0 }, free: { rL: 0.22, aL: d2r(-60), yL: -0.42 }, elbow: [1, -0.3, 0.25],
+  drawn: { rL: Math.hypot(0.08, 0.16), aL: Math.atan2(-0.16, 0.08), yL: lerp(-0.48, -0.06, 0.5), rR: 0.36, aR: d2r(150), yR: -0.56, bY: d2r(180), bP: d2r(-28), bR: d2r(90), eR: d2r(20) } };
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player; }, // (her plain behaviour since 2026-10-17, FB-938: the motion pass and the animation pass live)
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
@@ -359,6 +362,7 @@ const VeeMove = {
     // pose, mixed back by its weight
     const want = { idle: free && P.onGround && v < 0.8 ? 1 : 0, loco: free && P.onGround && v >= 0.8 ? 1 : 0, air: free && !P.onGround ? 1 : 0 };
     for (const k in want) W[k] = own ? 0 : damp(W[k], want[k], want[k] ? 14 : 22, dt); // (a clip or an overlay takes the body at once: the animator blends from the pose as it was; a fading layer painted over a parry's first frames)
+    m.fp = damp(m.fp || 0, P.sprint && free && P.onGround ? 1 : 0, 12, dt);
     const T = m.tgt || (m.tgt = {});
     if (W.idle > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, W.idle); }
     m.hiltFwd = 0; P.faceSpine = 0; if (W.loco > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, W.loco); m.hiltFwd *= W.loco; P.faceSpine *= W.loco; }
@@ -490,6 +494,13 @@ const VeeMove = {
   // The walk is loose; the run draws a clean diagonal; speed lowers that same line without folding the waist.
   // Hands describe the action: relaxed at a walk, sword trailing at speed, the free hand reaching into the rush.
   loco(P, p, m, v, t) {
+    // HQ-2026-11-02-001: the play-camera comparison favors the approved skim; keep the redesigned ordinary run.
+    const fp = m.fp || 0; if (fp > 0.999) return this.firstPass(P, p, m, v);
+    let Q = null; if (fp > 0.001) { Q = m.fpT || (m.fpT = {}); copyPose(p, Q); }
+    this.locoRun(P, p, m, v, t);
+    if (Q) { const hf = m.hiltFwd, face = P.faceSpine; this.firstPass(P, Q, m, v); this.mixPose(p, Q, fp); m.hiltFwd = lerp(hf, m.hiltFwd, fp); P.faceSpine = lerp(face, P.faceSpine, fp); }
+  },
+  locoRun(P, p, m, v, t) {
     const run = sstep(1.8, 7.2, v), fast = sstep(7.2, 17, v), rush = sstep(13, 17, v), sw = Math.cos(P.runPhase || 0);
     const turn = clamp(-(P.turn || 0) * 0.035, -0.18, 0.18), breath = Math.sin(m.breath);
     p.hy = lerp(-0.035, -0.09, run) - 0.13 * fast + Math.sin((P.runPhase || 0) * 2) * 0.008 * (1 - fast);
@@ -514,10 +525,51 @@ const VeeMove = {
     }
   },
 
+  firstPass(P, p, m, v) {
+    const run = sstep(3.5, 7, v), fast = sstep(7.2, 16, v), rush = P.rush ? sstep(MV.SPRINT, MV.SPRINT + 5, v) : 0;
+    p.lean += fast * d2r(14) + rush * d2r(6);
+    const back = Math.max(fast, rush), two = m.twoH && P.vGrip === VG.FWD;
+    m.hiltFwd = P.vGrip === VG.SHEATH ? run : 0;
+    if (P.vGrip === VG.SHEATH) {
+      this.hip(P, p, _vmA, _vmB);
+      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
+      const hx = _vmA.x - _vmB.x * 0.1, hy = _vmA.y - _vmB.y * 0.1, hz = _vmA.z - _vmB.z * 0.1; // (the hilt on its axis, near the guard: 19636e9)
+      this.mixPose(p, V_SPRINT.loose, 1 - run);
+      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run); this.elbowTo(P, p, 'R', V_SPRINT.elbow, run); }
+      p.grip = 0;
+    } else {
+      this.mixPose(p, two ? VA.two : P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); if (two) p.grip = 1 - run;
+      if (!two) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); this.elbowTo(P, p, 'L', VE_PIN, 1 - run); }
+      if (run > 0) this.mixPose(p, V_SPRINT.free, run * (1 - back)); // (the free arm where its pump was centred)
+      if (P.vGrip === VG.REV) { p.bP = lerp(p.bP, d2r(lerp(68, 22, back)), back); p.bY += wrapAngle(d2r(168) - p.bY) * back; }
+    }
+    if (back > 0) this.skim(P, p, m, v, back);
+    // the neck (FB-1018, 2026-10-19: "breaking her neck"; dev/scenarios/vee-gate.js): its head tipped back 45 to 50° here; the line's rule
+    // instead, the head on the spine and raised at most 23° to look down the road
+    p.hdP = Math.max(p.hdP, -Math.min(d2r(23), p.lean * 0.55)); P.faceSpine = 1;
+    // the blade from the hand (19636e9, FB-1004): the hilt in the fist, the blade on the forearm's line
+    const J = P.J; if (J && J.elR && P.vGrip === VG.REV) {
+      _vmA.subVectors(J.haR, J.elR).normalize(); const bY = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bP = Math.asin(clamp(_vmA.y, -1, 1));
+      p.bY += wrapAngle(bY - p.bY) * back; p.bP = lerp(p.bP, bP, back);
+    }
+  },
+  // the skim (5f61609's "the sprint": skim): low and fast, short quick steps, the reversed blade trailing as a rudder, its tip scraping sparks
+  // off the roof. Legs from the gait's own feet, rescaled
+  skim(P, p, m, v, w) {
+    const ph = P.runPhase || 0, g = Object.assign(m.skimG || (m.skimG = {}), gaitAt(v)); g.A *= 0.85; g.lift *= 0.45;
+    const R = footAt(ph, g), L = footAt(ph + Math.PI, g);
+    const sheath = P.vGrip === VG.SHEATH, q = sheath ? (m.skimS || (m.skimS = {})) : (m.skimD || (m.skimD = {}));
+    q.fRz = R[0]; q.fRy = R[1]; q.fLz = L[0]; q.fLy = L[1]; q.tR = clamp(-R[0] * 1.4, -0.25, 0.75); q.tL = clamp(-L[0] * 1.4, -0.25, 0.75);
+    q.hy = -0.24; q.lean = d2r(26); q.hdP = -d2r(18); q.grip = 0;
+    if (!sheath) Object.assign(q, V_SPRINT.drawn);
+    this.mixPose(p, q, w);
+    if (P.vGrip !== VG.SHEATH && P.J && w > 0.6 && Settings.get('motionFx') > 0) { const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3); if (tp.y - gy < 0.15 && crand(0, 1) < 0.6) FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.2, 0.5), crand(1, 3), -P.vz * crand(0.2, 0.5), { color: COL.gold, life: crand(0.12, 0.3) }); }
+  },
+
   // Traversal belongs to the same diagonal family; the grapple's anchor hand remains the solver's.
   traverse(P, p, m, v, t) {
     if (P.state === 'wallrun') {
-      const roll = p.roll, hx = p.hx; this.loco(P, p, m, v, t); p.roll = roll; p.hx = hx;
+      const roll = p.roll, hx = p.hx; this.locoRun(P, p, m, v, t); p.roll = roll; p.hx = hx;
       p.lean = Math.min(p.lean + d2r(5), d2r(58)); p.hdP = -d2r(17); P.faceSpine = 1;
     } else if (P.state === 'grapple') {
       const k = sstep(3, 18, v), sw = Math.sin(t * 2);
