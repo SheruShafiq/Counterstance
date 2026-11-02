@@ -19,7 +19,8 @@ const SHARED_DEFAULTS = {
     "sfxSpace": 0.2,
     "shake": 1.5,
     "townDestructionFx": 1.5,
-    "townLight": 2
+    "townLight": 2,
+    "trailStreak": 0.8
   },
   "tune": {}
 };

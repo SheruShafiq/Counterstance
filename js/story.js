@@ -49,7 +49,7 @@ const CHAPTERS = ['THE CLUB', 'MORNING', 'THE CLOCK', 'INSIDE THE HEART', 'OUR C
 Campaign.chapterText = function () { const t = this.clock, own = this.def.chapter, c = t < 108000 ? 'THE CLUB' : t < 160800 ? 'MORNING' : ['THE CLUB', 'MORNING'].includes(own) ? 'THE CLOCK' : own, n = CHAPTERS.indexOf(c) + 1; return n ? `CHAPTER ${n} · ${c}` : c; }; // (was: home at night is still Chapter 1's: the oath)
 // every arrival is a new scene (the playthrough's restores, 2026-10-29: a save loaded in the place you're in, or a retry, brings back the same
 // serial, so a scene keyed on it went on as it was: the club's find restored to the old beat, empty): Campaign.entry counts the arrivals
-{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') { Game.banner.over = `${this.chapterText()} · ${this.clockText()}`; Story.clockSeen = this.clock; } return r; }; }
+{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') { Game.banner.over = Story.over(); Story.clockSeen = this.clock; } return r; }; }
 { const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (this.el && !this.el.hidden && !this.explore) { const h = this.el.querySelector('.cp-heading'); h.textContent = h.textContent.replace(/^CHAPTER 1/, this.chapterText().split(' · ')[0]); } }; }
 
 // the exit in co-op: the partner judged with a step's room (the playthrough's #15: both on the exit, the host's first press refused, "Wait for your
@@ -201,10 +201,14 @@ const Story = {
 // the clock cards (the playthrough's #10, 2026-10-29: the club's door jumped 23:58 to 00:16 with nothing said): every place card carries the time;
 // a jump of five minutes or more inside a place, with no card up, gets the place's own card again, its chapter and the time on its over-line
 // (HQ, 2026-10-31: the garage at 11:10 had a small time-only stamp where every other place has the big card: one card, the same for every place)
+// one rule for a card's over-line (the playthrough lane, 2026-11-01: the Lower Ring read "CHAPTER 2 · MORNING · 18:27" at 18:27 and "DAY 2 · 18:00" at
+// 18:00, the chapter's name over an evening clock and two styles for one place): the chapter's name on its first card, every other card the day
+// and the time
+Story.over = function () { const c = Campaign.chapterText(), d = `DAY ${Math.floor(Campaign.clock / 86400) + 1} · ${Campaign.clockText()}`; if (this.cardChapter === c) return d; this.cardChapter = c; return `${c} · ${d}`; };
 Story.clockStamp = function () {
   if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title') { this.clockSeen = null; return; }
   const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c;
-  else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4) && Game.state === 'play') Game.banner = { text: Campaign.def.name.toUpperCase(), over: `${Campaign.chapterText()} · ${Campaign.clockText()}`, t: 0 }; }
+  else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4) && Game.state === 'play') Game.banner = { text: Campaign.def.name.toUpperCase(), over: Story.over(), t: 0 }; }
   else if (c - this.clockSeen > 120) this.clockSeen = c - 120;
 };
 { const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { Story.clockStamp(); if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Game.mode === 'campaign') Campaign.nearExit(Partner); const T = Story.tipLater; if (T && !(typeof Prologue !== 'undefined' && Prologue.live) && Game.state === 'play') { Story.tipLater = null; Prompt.show(T[0], T[1]); } } catch (e) { console.warn('clock stamp', e); } return r; }; } // (a tip held through the watched montage (net.js's co-op tip, the playthrough's #12) shown once play is back)

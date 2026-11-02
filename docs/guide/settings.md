@@ -119,6 +119,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-bake` | Cached sounds | ab | the storm of sounds pre-rendered; on until the user confirms it sounds the same as live |
 | `s-bow` | The bowstring | ab | a Counter's gather as a rising string in the fight music, landing on the release frame (CS-020); localhost only, on until the user confirms it |
 | `s-clubmusic` | The club's music | ab | devil 1 as the club's song: dance, going wrong, the horror at 00:17 with the same chorus (CS-035); localhost only, on until the user confirms it |
+| `s-wavescreams` | The town's screams | effect | CS-030: Day 3 at 06:17, the wave heard from the tunnel's mouth (Sound 'wave_scream': the crowd bed and the ripple's rings from the centre of town outward), its level; 0 off (rule 10) |
 | `s-mix` | The mix | ab | the Sound layer's priorities (ranks, voice limits, the lowest stolen first), its ducks (music and rain under a parry and a Counter, the enemies under your blow, back in 0.3 s) and the weight that grows with every charge and blow, no ceiling (CS-050); localhost only, on until HQ approves it for production |
 | `s-perfhud` | Performance overlay | dev | F3 |
 | `s-ff` | Friendly fire | rule | co-op: your basic attacks can hit your partner |

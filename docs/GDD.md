@@ -105,6 +105,8 @@ An outside review (another Claude Code session, 2026-09-28) found places where t
 
 ## 1. Movement
 
+**Vee's current pose direction (2026-11-01, FB-1189; CS-207/238):** the user asked to "redo all her poses make her movement look cool and fun" after approving the refined models. Her live movement now shares a relaxed asymmetric stance, a low forward line as speed rises, staggered jump legs with an open balancing hand, diagonal slide/dive shapes and a supported landing. A stop plants the arriving feet, then takes a small settling step; movement, jump, attack or parry interrupts it immediately. The 13 core combat clips use distinct loads, strikes and follow-throughs. Speed, cadence, damage, hit windows and cancel timings are unchanged. This request supersedes the older first-sprint restoration; the older dated descriptions below remain the history. Evidence: `dev/refs/animation/2026-10-31-vee-settle/README.md`.
+
 ### 1.0 What movement is · SETTLED
 - **A weighty toy.** Walk, run, dash, jump and double jump feel like NieR: Automata: they blend, cancel into each other, and keep momentum, with weight.
 - **Apex's flow:** Pathfinder's grapple and the slide.

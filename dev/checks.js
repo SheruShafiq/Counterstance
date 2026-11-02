@@ -3055,13 +3055,13 @@ check('Vee rush hand: local and partner', () => {
     if(Math.hypot(P.vx,P.vz)<16||!P.fig.openHands[1].visible||P.fig.openHands[0].visible)bad.push('drawn rush did not open only the lead hand');
     Partner.hero='vee';Partner.ensure();Partner.useFig('vee');Partner.show(true);
     const n={x:P.x+3,y:P.y,z:P.z,yaw:P.yaw,p:poseArr(P.anim.pose),sh:0,vg:VG.REV,st:'free',og:1,vx:P.vx,vz:P.vz,fs:1,m:Game.mode,gs:Game.state};
-    for(const [tag,patch,want] of [['rush',{},true],['sheathed',{vg:VG.SHEATH},false],['attack',{st:'attack'},false],['air',{og:0},false],['sprint',{vx:0,vz:MV.SPRINT},false]]) {
+    for(const [tag,patch,want] of [['rush',{},true],['sheathed',{vg:VG.SHEATH},false],['attack',{st:'attack'},false],['air balancing hand',{og:0},true],['sprint',{vx:0,vz:MV.SPRINT},false]]) {
       Partner.net={...n,...patch};for(let i=0;i<12;i++)Partner.update(1/60);Partner.render();
       if(Partner.fig.openHands[1].visible!==want||Partner.fig.openHands[0].visible)bad.push('partner '+tag);
     }
     step(0.05,VG.SHEATH);if(P.fig.openHands[1].visible)bad.push('local scabbard grip opened');
   } finally {hold('KeyW',false);hold('ShiftLeft',false);Partner.show(saved.vis);Partner.net=saved.net;Partner.hero=saved.hero;if(saved.hero)Partner.useFig(saved.hero);}
-  return {ok:!bad.length,detail:bad.join(' · ')||'actual local rush and replicated mesh agree; sheathed, attacking, airborne and ordinary sprint grips stay closed'};
+  return {ok:!bad.length,detail:bad.join(' · ')||'actual local rush and replicated mesh agree; sheathed, attacking and ordinary sprint grips stay closed; the free airborne balancing hand opens on both clients'};
 });
 
 // The measured option must stay a connected skin and switching back must restore the approved body exactly (CS-208).
@@ -3468,8 +3468,8 @@ check('the strip at 05:30 (CS-030)', () => {
     if (F().ph !== 'back') bad.push(`after the talk: ${F().ph}`);
     const sv = store.get(Campaign.SAVE, null); if (!sv || sv.place !== 'strip' || sv.clock < CH4.BCAST + 240) bad.push(`the save: ${sv && sv.place} ${sv && Campaign.clockText(sv.clock)}`);
     Campaign.start(sv); __run(1); if (F().ph !== 'back') bad.push(`the reload: ${F().ph}`);
-    P.x = 0; P.z = 88; P.y = 0; __run(0.6); if (!(Game.banner && Game.banner.strip && /06:17/.test(Game.banner.over))) bad.push('no card at the mouth'); tap('Space'); __run(0.3); if (Game.banner && Game.banner.strip) bad.push('the card not let go');
-    if (!bad.length) out.push(`03:00's far exit → the card at 05:30 · the bridge: the mesh, the clock held and let go, the yaw the player's · saved ${Campaign.clockText(sv.clock)}, a reload past the talk · the mouth's card held, let go`);
+    P.x = 0; P.z = 89; P.y = 0; P.vx = P.vy = P.vz = 0; __run(0.8); if (Campaign.clockText() !== '06:17' || F().ph !== 'hide') bad.push(`into the mouth: ${Campaign.clockText()} ${F().ph}`);
+    if (!bad.length) out.push(`03:00's far exit → the card at 05:30 · the bridge: the mesh, the clock held and let go, the yaw the player's · saved ${Campaign.clockText(sv.clock)}, a reload past the talk · into the mouth: 06:17`);
   } finally { Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
@@ -3506,5 +3506,66 @@ check('roof: the clip always comes (CS-030)', () => {
     for (let i = 0; i < 60 * 12 && !f.oathDone; i++) { P.hp = P.maxHp; __run(1 / 60); } if (!f.oathDone) bad.push('the oath never played out');
     if (!bad.length) out.push(`phase 2, her drones cut down: a fresh one at ${fr} s, the clip at ${clipT} s, the oath played`);
   } finally { Partner.local = sl; Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// A stopped Vee plants and steps instead of sliding both feet into a pose; every new action cancels it immediately.
+check('Vee settling feet and cancels', () => {
+  const P=fresh(),bad=[],out=[];let slip=0,planted=0,steps=0;
+  const go=(g,t)=>{P.setHero('vee',true);place(-95,7,0);Cam.yaw=Math.PI;P.state='free';P.vx=P.vy=P.vz=0;__run(.6);P.vGrip=g;P.vm.tr=null;P.vm.calm=0;P.vm.lastCut=P.time;hold('KeyW',true);__run(t);hold('KeyW',false);};
+  try{
+    for(const g of [VG.SHEATH,VG.REV])for(const t of [1.05,1.12,1.19,1.26]){
+      go(g,t);const last=[P.J.ftR.clone(),P.J.ftL.clone()];let prev=[false,false];
+      for(let i=0;i<54;i++){__run(1/60);const s=P.vm.settle;for(let k=0;k<2;k++){const j=k?P.J.ftL:P.J.ftR,q=s&&s.feet[k],plant=!!(s&&s.active&&s.t>.12&&!q.step&&j.y-P.y<.025);if(plant&&prev[k]){slip=Math.max(slip,Math.hypot(j.x-last[k].x,j.z-last[k].z));planted++;}if(q&&q.step&&q.step.t<.025)steps++;prev[k]=plant;last[k].copy(j);}for(const c of CHANNELS)if(!Number.isFinite(P.anim.pose[c]))bad.push('nonfinite '+c);}
+      if(!P.vm.settle?.active)bad.push('stop did not plant');
+    }
+    if(slip>.008||planted<200||steps<4)bad.push(`plants ${planted}, steps ${steps}, slip ${slip}`);
+    for(const key of ['KeyW','Space','Mouse0','Mouse2']){go(VG.REV,1.12);__run(.24);hold(key,true);__run(key==='KeyW'?.05:1/60);if(P.vm.settle?.active)bad.push(key+' held the settle');hold(key,false);__run(.6);}
+    out.push(`${planted} planted-foot samples, ${steps} settling steps, maximum slip ${(slip*100).toFixed(2)} cm; run, jump, attack and parry interrupt`);
+  }finally{for(const key of ['KeyW','Space','Mouse0','Mouse2'])hold(key,false);}
+  return {ok:!bad.length,detail:bad.join(' · ')||out.join(' · ')};
+});
+
+// Day 3 06:17, the wave (CS-030, js/chapter4.js OldStrip): from 05:30's save, into the tunnel's mouth: 06:17, hidden; the town's bed and the ripple's
+// eleven rings, nearer each (Sound 'wave_scream'), panned from the camera; the passer a body of the scene, not a target; no move's chip while you
+// hide; then DAY 3 · 08:00 · TO BE CONTINUED held till a key. Settings → The town's screams at 0: none. Stepping out wakes the taken there
+check('the strip at 06:17 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, said = [], s0 = Sound.say, k0 = Settings.get('waveScreams');
+  Sound.say = function (n, o) { if (n === 'wave_scream') said.push(o || {}); return s0.apply(this, arguments); };
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Settings.set('waveScreams', 1);
+    const go = () => { Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.BCAST + 240, explore: false, serial: 0 }); __run(1); P.x = 0; P.z = 89; P.y = 0; P.vx = P.vy = P.vz = 0; __run(0.8); };
+    const F = () => OldStrip.scene && OldStrip.scene.f; go(); if (F().ph !== 'hide' || Campaign.clockText() !== '06:17') bad.push(`the mouth: ${F().ph} ${Campaign.clockText()}`);
+    if (Campaign.objective() !== 'Stay in the dark.') bad.push(`objective "${Campaign.objective()}"`);
+    let chip = false; for (let i = 0; i < 60 * 30; i++) { __run(1 / 60); if (Teach.cur && Teach.k > 0.5) chip = true; } if (chip) bad.push('a move\'s chip while hiding');
+    const rings = said.filter((o) => !o.bed), ds = rings.map((o) => o.d); if (rings.length !== 11 || said.filter((o) => o.bed).length !== 1) bad.push(`${rings.length} rings, ${said.length - rings.length} beds`);
+    if (!(ds[0] > ds[ds.length - 1])) bad.push('the ripple not nearing'); if (rings.some((o) => !(o.pan >= -1 && o.pan <= 1))) bad.push('a pan out of range');
+    const pa = F().passer; if (!pa || !(pa instanceof Walker) || Enemies.list.includes(pa)) bad.push('the passer not the scene\'s body'); else if (!(pa.x < 6)) bad.push(`the passer at x ${pa.x.toFixed(1)} by 30 s`);
+    for (let i = 0; i < 60 * 14 && !F().cont; i++) __run(1 / 60); if (!(Game.banner && Game.banner.strip && /08:00/.test(Game.banner.over))) bad.push('no 08:00 card'); __run(0.8); tap('Space'); __run(0.8); if (Game.banner && Game.banner.strip) bad.push('the card not let go');
+    said.length = 0; Settings.set('waveScreams', 0); go(); __run(30); if (said.length) bad.push(`at 0, ${said.length} played`); Settings.set('waveScreams', 1);
+    go(); __run(3); const still0 = Enemies.list.filter((e) => e.alive && e.still && e.z > -10).length; P.z = 80; __run(0.5); const woke = still0 - Enemies.list.filter((e) => e.alive && e.still && e.z > -10).length; if (!(still0 && woke === still0)) bad.push(`stepping out woke ${woke} of ${still0}`);
+    if (!bad.length) out.push(`into the mouth: 06:17, "Stay in the dark." · the bed and 11 rings, d ${ds[0]} → ${ds[ds.length - 1]} · the passer the scene's own, no chip · the 08:00 card held, let go · at 0 silent · out: ${woke} taken come`);
+  } finally { Sound.say = s0; Settings.set('waveScreams', k0 ?? 1); Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// Continue in the first hour (the playthrough lane, 2026-11-01): the club's 00:18 save (the reunion's checkpoint) enters at full health with the
+// room's first blows a few seconds off, and standing still there you're alive 6 s in; the priest's 11:10 save says what's coming; and the
+// club's glass with one straggler left opens in about 15 s (it waited 42 s on him); the place cards, one rule: the chapter's name on its first card, every other the day and the time (18:27 in the ring read "MORNING")
+check('Continue in the first hour and the cards (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); P.hp = P.maxHp * 0.3;
+    Campaign.start({ v: 1, place: 'club', stage: 2, clock: 87480, explore: false, serial: 0 }); __run(0.5);
+    if (P.hp < P.maxHp * 0.99) bad.push(`00:18: at ${Math.round(P.hp / P.maxHp * 100)}%`); const cd = Enemies.list.filter((e) => e.alive && e.cooldown < 3).length; if (cd) bad.push(`00:18: ${cd} ready to strike at once`);
+    for (let i = 0; i < 60 * 6; i++) __run(1 / 60); if (P.state === 'dead') bad.push('00:18: dead within 6 s standing still');
+    Campaign.start({ v: 1, place: 'home', stage: 5, clock: 126600, explore: false, serial: 0 }); __run(3); const o11 = Campaign.objective(); if (!o11) bad.push('11:10: no objective at 3 s');
+    Story.cardChapter = null; Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.WAVE, explore: false, serial: 0 }); __run(0.3); const c18 = Game.banner && Game.banner.over;
+    Campaign.start({ v: 1, place: 'ring', stage: 5, clock: DAY2.WAVE + 1620, explore: false, serial: 0 }); __run(0.3); const c1827 = Game.banner && Game.banner.over;
+    if (!/^CHAPTER 2 · MORNING · DAY 2 · 18:00$/.test(c18 || '')) bad.push(`the first card "${c18}"`); if (c1827 !== 'DAY 2 · 18:27') bad.push(`18:27's card "${c1827}"`);
+    Campaign.start({ v: 1, place: 'club', stage: 3, clock: 87600, explore: false, serial: 0 }); __run(1); Campaign.queue = []; const alive = Enemies.list.filter((e) => e.alive); alive.slice(1).forEach((e) => { e.alive = false; e.dispose && e.dispose(); }); if (alive[0]) alive[0].cooldown = 99;
+    let opened = null; for (let i = 0; i < 60 * 20 && opened === null; i++) { P.x = -1; P.z = -30; P.vx = P.vz = 0; P.hp = P.maxHp; __run(1 / 60); if (Club.wallOpen()) opened = i / 60; } if (opened === null || opened > 16.5) bad.push(`the glass with a straggler left: ${opened === null ? 'never opened' : opened.toFixed(1) + ' s'}`);
+    if (!bad.length) out.push(`00:18: full health, their first blows held, alive at 6 s · 11:10: "${o11}" · the cards: "${c18}", then "${c1827}" · the glass with one left: open at ${opened.toFixed(1)} s`);
+  } finally { Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });

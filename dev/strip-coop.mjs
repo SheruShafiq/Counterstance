@@ -2,7 +2,8 @@
 // The works at 01:40: the guest's own hand on the scorch (his HOLD F on his machine), the talk the host's, held through by either; the host's
 // Vee at the seam's prompt framed by the two-shot, her hand on it, the second talk framed on both machines. Then the strip at 05:30: both up on
 // the north bridge, the mesh's lines on both, the clock's shot and the lens's clock on Clyde's machine (the guest's) and the host's, both let go
-// with their own yaw, both 'back'; the host's save, none on the guest; the mouth's card on each. Prints one JSON line; exits 1 on a failed step.
+// with their own yaw, both 'back'; the host's save, none on the guest. Then 06:17: the host alone in the mouth waits, both in and both hidden at
+// 06:17, the wave's eleven rings on each machine, the 08:00 card on each. Prints one JSON line; exits 1 on a failed step.
 import { open } from './headless.mjs';
 const H = await open(), G = await open(), P = [H, G], steps = {}, info = {};
 try {
@@ -34,7 +35,13 @@ try {
   await step(8); info.back = await Promise.all(P.map(S)); steps.clockShotBoth = seen.every(Boolean); steps.backBoth = info.back.every((s) => s.ph === 'back' && !s.cine);
   steps.yawKept = info.back.every((s, k) => y0[k] && Math.abs(s.yaw - y0[k][0]) < 1e-3 && Math.abs(s.pyaw - y0[k][1]) < 1e-3);
   steps.hostSaved = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'strip' && s.clock >= 192840; });
-  await put(H, 0, 0, 88); await put(G, 1, 0, 88); await step(8); info.mouth = await Promise.all(P.map(S)); steps.cardEach = info.mouth.every((s) => s.card);
+  // ── 06:17: the host alone in the mouth waits for the guest; both in, both at 06:17 hidden; the wave on each machine; the 08:00 card on each
+  for (const h of P) await h.page.evaluate(() => { window.__rings = 0; const s0 = Sound.say; Sound.say = function (n, o) { if (n === 'wave_scream' && !(o && o.bed)) __rings++; return s0.apply(this, arguments); }; });
+  await put(H, 0, 0, 89); await put(G, 1, 0, 70); await step(8); steps.hostWaits = (await H.page.evaluate(() => Campaign.clockText())) !== '06:17';
+  await put(G, 1, 0, 89); for (let i = 0; i < 40 && !(await Promise.all(P.map((h) => h.page.evaluate(() => Campaign.clockText())))).every((c) => c === '06:17'); i++) await step(2);
+  await step(10); info.hide = await Promise.all(P.map(S)); steps.hideBoth = info.hide.every((s) => s.ph === 'hide');
+  for (let i = 0; i < 60 && !(await Promise.all(P.map(S))).every((s) => s.card); i++) await step(10); info.after = await Promise.all(P.map(S)); steps.cardEach = info.after.every((s) => s.card);
+  info.rings = await Promise.all(P.map((h) => h.page.evaluate(() => __rings))); steps.ringsEach = info.rings.every((n) => n === 11);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));
   console.log(JSON.stringify({ ...steps, info, errors }));
   if (Object.values(steps).some((x) => !x) || errors.some((e) => e && e.length)) process.exitCode = 1;

@@ -133,7 +133,7 @@ const Moves = {
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
   swapVee(e, proc) {
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
-    // (the sprint, the rush and the wall run on the shared legs again, the first pass's: FB-1042, 2026-10-25; veemove.js firstPass)
+    // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
     if ((proc === procRun || proc === procRush) && !e.sprint) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
     e.mvT = null; return proc;
@@ -268,6 +268,34 @@ const Moves = {
     m.legDir += clamp(wrapAngle(want - m.legDir), -1, 1) * clamp01(m.dt * 14);
     return m.legDir;
   },
+  // One planted-foot settle for both heroes; only the stance and the entry pose belong to the hero.
+  plantFeet(e, out, m, ST, dt) {
+    const F = m.feet;
+    // each foot: where it stands in his frame, how far off its place, and its turn off his facing
+    let worst = -1, wErr = 0; const err = m.err || (m.err = [0, 0]);
+    for (let f = 0; f < 2; f++) {
+      const q = F[f], t = ST[f], r = this.toRoot(e, q.x, q.z, _r2), fa = wrapAngle(e.yaw - q.h), de = Math.hypot(r[0] - t[0], r[1] - t[1]), ae = Math.abs(wrapAngle(fa - t[2]));
+      err[f] = Math.max(de / 0.2, ae / 0.6, q.down ? 0 : 9);
+      if (!q.step && err[f] > wErr) { wErr = err[f]; worst = f; }
+    }
+    m.stepGap -= dt;
+    const busy = F[0].step || F[1].step, other = worst >= 0 ? F[1 - worst] : null;
+    if (!busy && worst >= 0 && m.stepGap <= 0 && (wErr > 1 || (m.paired && wErr > 0.3))) { // a step: the one furthest out first; its partner follows if it needs to
+      const q = F[worst], fast = Math.abs(m.yawRate) > 4 || wErr > 2;
+      q.step = { t: 0, dur: fast ? 0.15 : 0.22, x0: q.x, z0: q.z, h0: q.h }; m.paired = !m.paired && err[1 - worst] > 0.3; m.stepGap = 0.02;
+    } else if (!busy && wErr <= 0.3) m.paired = false;
+    for (let f = 0; f < 2; f++) {
+      const q = F[f], t = ST[f], k = f ? 'L' : 'R';
+      if (q.step) { // the arc to its place (recomputed as he turns: it lands where the stance wants it then)
+        const s = q.step; s.t += dt; const u = clamp01(s.t / s.dur), eu = Ease.inOutSine(u), w = this.toWorld(e, t[0], t[1], _w2);
+        q.x = lerp(s.x0, w[0], eu); q.z = lerp(s.z0, w[1], eu); q.h = s.h0 + wrapAngle(e.yaw - t[2] - s.h0) * eu;
+        out['f' + k + 'y'] = 0.075 * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u);
+        if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) Sound.step(f ? -0.3 : 0.3, 0); m.hit += 0.15; }
+      } else { out['f' + k + 'y'] = 0; out['t' + k] = 0; }
+      const r = this.toRoot(e, q.x, q.z, _r2); out['f' + k + 'x'] = r[0]; out['f' + k + 'z'] = r[1];
+      const fa = wrapAngle(e.yaw - q.h); out['f' + k + 'a'] = fa; out['k' + k] = fa * 0.8;
+    }
+  },
   turnLegs(o, d) { // the stride's feet, turned to d about him; the knees and feet along it
     const c = Math.cos(d), s = Math.sin(d);
     for (const k of ['R', 'L']) { const x = o['f' + k + 'x'], z = o['f' + k + 'z']; o['f' + k + 'x'] = x * c + z * s; o['f' + k + 'z'] = -x * s + z * c; }
@@ -316,30 +344,7 @@ function mvIdle(e, out) {
     for (let f = 0; f < 2; f++) { const j = f ? e.J.ftL : e.J.ftR, q = F[f]; q.x = j.x; q.z = j.z; q.h = e.yaw - ((f ? pv.fLa : pv.fRa) || 0); q.step = null; q.down = j.y - e.y < 0.05; }
     m.stepGap = 0.05;
   }
-  // each foot: where it stands in his frame, how far off its place, and its turn off his facing
-  let worst = -1, wErr = 0; const err = m.err || (m.err = [0, 0]);
-  for (let f = 0; f < 2; f++) {
-    const q = F[f], t = ST[f], r = M.toRoot(e, q.x, q.z, _r2), fa = wrapAngle(e.yaw - q.h), de = Math.hypot(r[0] - t[0], r[1] - t[1]), ae = Math.abs(wrapAngle(fa - t[2]));
-    err[f] = Math.max(de / 0.2, ae / 0.6, q.down ? 0 : 9);
-    if (!q.step && err[f] > wErr) { wErr = err[f]; worst = f; }
-  }
-  m.stepGap -= dt;
-  const busy = F[0].step || F[1].step, other = worst >= 0 ? F[1 - worst] : null;
-  if (!busy && worst >= 0 && m.stepGap <= 0 && (wErr > 1 || (m.paired && wErr > 0.3))) { // a step: the one furthest out first; its partner follows if it needs to
-    const q = F[worst], fast = Math.abs(m.yawRate) > 4 || wErr > 2;
-    q.step = { t: 0, dur: fast ? 0.15 : 0.22, x0: q.x, z0: q.z, h0: q.h }; m.paired = !m.paired && err[1 - worst] > 0.3; m.stepGap = 0.02;
-  } else if (!busy && wErr <= 0.3) m.paired = false;
-  for (let f = 0; f < 2; f++) {
-    const q = F[f], t = ST[f], k = f ? 'L' : 'R';
-    if (q.step) { // the arc to its place (recomputed as he turns: it lands where the stance wants it then)
-      const s = q.step; s.t += dt; const u = clamp01(s.t / s.dur), eu = Ease.inOutSine(u), w = M.toWorld(e, t[0], t[1], _w2);
-      q.x = lerp(s.x0, w[0], eu); q.z = lerp(s.z0, w[1], eu); q.h = s.h0 + wrapAngle(e.yaw - t[2] - s.h0) * eu;
-      out['f' + k + 'y'] = 0.075 * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u);
-      if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) Sound.step(f ? -0.3 : 0.3, 0); m.hit += 0.15; }
-    } else { out['f' + k + 'y'] = 0; out['t' + k] = 0; }
-    const r = M.toRoot(e, q.x, q.z, _r2); out['f' + k + 'x'] = r[0]; out['f' + k + 'z'] = r[1];
-    const fa = wrapAngle(e.yaw - q.h); out['f' + k + 'a'] = fa; out['k' + k] = fa * 0.8;
-  }
+  M.plantFeet(e, out, m, ST, dt);
   // the weight: on the planted foot while the other steps, else on the back (right) leg; the free hip drops, the knee eases
   const stepping = F[0].step ? 0 : F[1].step ? 1 : -1, onR = stepping === 0 ? 0 : stepping === 1 ? 1 : 0.72;
   m.wt = damp(m.wt ?? onR, onR, stepping >= 0 ? 14 : 3, dt); const wside = m.wt * 2 - 1, sway = Math.sin(e.time * 0.55) * 0.12; // (a slow shift, ~11 s)

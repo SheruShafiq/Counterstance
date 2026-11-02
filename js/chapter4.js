@@ -118,8 +118,8 @@ const OldStrip = {
     const S = this.scene; S.T += dt; this.run(S, dt); for (const k of S.kids) k.update(dt);
   },
   enter() {
-    const late = Campaign.clock >= CH4.BCAST, at = (id) => Strip.at[id] || Strip.at.vee, yaw = Math.PI; // (05:30 too: the rest of the night waited out in the tunnel's warm mouth)
-    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: !late ? 'out' : this.told() ? 'back' : 'climb' }, mate: null }, P = Player, a = at(P.hero);
+    const late = Campaign.clock >= CH4.BCAST, wave = Campaign.clock >= CH4.WAVE, at = (id) => wave ? [id === 'clyde' ? 1.0 : -1.0, 0, 90] : Strip.at[id] || Strip.at.vee, yaw = Math.PI; // (05:30 too: the rest of the night waited out in the tunnel's warm mouth; 06:17 in it, a step back from its light)
+    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: wave ? 'hide' : !late ? 'out' : this.told() ? 'back' : 'climb' }, mate: null }, P = Player, a = at(P.hero);
     P.x = a[0]; P.z = a[2]; P.y = World.groundAt(a[0], a[2], a[1] + 1); P.vx = P.vy = P.vz = 0; P.yaw = yaw; Cam.yaw = yaw + Math.PI; // (out of the mouth, facing down the strip)
     if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde', b = at(o); S.mate = new Kid(o, 'adult', { x: b[0], y: P.y, z: b[2], yaw, world: true }); S.kids.push(S.mate); } // (solo: the other one, beside you)
     if (Net.guest_) return;
@@ -145,7 +145,8 @@ const OldStrip = {
     if (f.ph === 'climb' && !Net.guest_ && [P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state !== 'dead' && this.onBridge(h))) this.mesh(S);
     if (f.ph === 'mesh') this.meshTick(S, dt);
     if (f.clk && !f.clk.done) this.clockHold(S, dt); // (in any phase: a guest's hold still running when the host's 'back' arrives lets go by itself, the co-op run 2026-11-01)
-    if (f.ph === 'back') this.card(S, dt, [0, 0, 88], 'DAY 3 · 06:17');
+    if (f.ph === 'back' && !Net.guest_) this.toMouth(S, dt);
+    if (f.ph === 'hide' || f.ph === 'after') this.waveTick(S, dt);
     if (f.ph === 'free' && typeof Campaign.passage !== 'function' && Game.state === 'play' && Campaign.nearExit() && !(f.goT > S.T)) { f.goT = S.T + 1.5; this.go(); } // (without campaign.js's passage: walked on from here, the works' way)
     if (V && V !== P && V.lookAt !== undefined) V.lookAt = f.ph === 'glance' ? new V3(0, 16, 66) : null; // (her head up at the sign while she says it)
   },
@@ -211,7 +212,42 @@ const OldStrip = {
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.font = `700 ${54 * s}px Rajdhani, sans-serif`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${6 * s}px`; ctx.fillText(Campaign.clockText(), x, y);
     ctx.globalAlpha = a * 0.6; ctx.font = `600 ${15 * s}px Rajdhani, sans-serif`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${5 * s}px`; ctx.fillText('NEXT · 06:17', x, y + 40 * s); ctx.restore();
   },
-  net(m) { const S = this.scene; if (!S) return; if (m.a === 'glance') this.glance(S); else if (m.a === 'mesh') this.mesh(S); else if (m.a === 'back') this.told1(S); },
+  // ─── [Day 3 · 06:17] "(The wave; they stay hidden in the warm dark and listen to the town scream. The player waits it out.)" Back into the
+  // tunnel's mouth after 05:30 carries the clock on (the strip's card at 06:17), the two of them a step inside its light, facing out. About 40 s:
+  // the town under it all (a crowd bed, rising as it nears) and the ripple heard in rings from the centre of town outward, uneven and
+  // overlapping, each nearer and brighter (Sound 'wave_scream', each machine its own, panned to where the centre is from its camera; Settings →
+  // The town's screams); halfway, one of the taken walks past through the mouth's light. Stepping out onto the strip wakes the taken there:
+  // yours to choose (rule 6). Then DAY 3 · 08:00 · TO BE CONTINUED, held until a key. Co-op: both into the mouth to go on; each machine hears its own.
+  inMouth(h) { return !!h && h.state !== 'dead' && Math.abs(h.x) < 4.2 && h.z > 86.5 && h.y < 3; },
+  toMouth(S, dt) {
+    const f = S.f, P = Player, coop = Net.connected && Partner.here, here = this.inMouth(P), there = !coop || this.inMouth(Partner);
+    f.mouthT = here && there ? (f.mouthT || 0) + dt : 0; if (here && !there && !f.waitSaid) { f.waitSaid = true; Campaign.say('Wait for your partner in the tunnel.'); }
+    if (f.mouthT > 0.3 && Game.state === 'play') { f.mouthT = -99; Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.WAVE, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); }
+  },
+  // the ripple's rings: when (s into the beat), how far (1 the centre, 0 the street outside), a scatter in pan; the bed under them from 0.5 s
+  RINGS: [[2.0, 1, -0.3], [4.3, 0.93, 0.25], [8.6, 0.8, -0.1], [9.8, 0.86, 0.45], [14.1, 0.62, -0.4], [16.2, 0.55, 0.15], [17.3, 0.66, -0.2], [21.4, 0.38, 0.35], [24.1, 0.3, -0.3], [25.2, 0.22, 0.1], [28.0, 0.14, -0.15]],
+  CENTRE: [-70, -175], // (the town's centre from the strip, by the Heart: "It came from the centre of town", Chapter 5)
+  scream(o) { const k = Settings.get('waveScreams') ?? 1; if (k <= 0 || typeof Sound === 'undefined') return; const P = Player, c = this.CENTRE, d = new V3(c[0] - P.x, 0, c[1] - P.z).normalize(), r = new V3().setFromMatrixColumn(R.camera.matrixWorld, 0); r.y = 0; r.normalize(); Sound.say('wave_scream', { ...o, k: (o.k ?? 1) * k, pan: clamp(r.dot(d) * 0.8 + (o.pan || 0), -1, 1) }); },
+  waveTick(S, dt) {
+    const f = S.f, P = Player, t = S.T;
+    if (!this.tq && typeof Teach !== 'undefined') { this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { const g = OldStrip.scene && OldStrip.scene.f; return q0.call(this) || !!(g && g.ph === 'hide' && !g.out); }; } // (no move's chip while you hide and listen; teach.js loads after this file)
+    if (!f.bed && t > 0.5) { f.bed = true; this.scream({ bed: true, len: 38, d0: 1, d1: 0.15 }); }
+    f.ring = f.ring || 0; while (f.ring < this.RINGS.length && t >= this.RINGS[f.ring][0]) { const [, d, pan] = this.RINGS[f.ring++]; this.scream({ d, pan }); }
+    // one of the taken through the mouth's light, east to west at 18 s, slow, not looking in: the scene's own body (no target, no fight), each
+    // machine its own on the same clock
+    if (!f.passer && t > 18) { const T = ETYPES.ronin, w = f.passer = new Walker(T.build, { x: 13, y: World.groundAt(13, 85.3, 2), z: 85.3, yaw: -Math.PI / 2, rim: '#b8c4d0', scale: T.scale || 1 }); w.walk = w.run = 1.15; if (w.fig.eye) w.fig.eye.material.color.set('#58bfff'); S.kids.push(w); }
+    if (f.passer && f.passer.x > -14) f.passer.step(dt, -1.15, 0, 4);
+    if (Net.guest_) return;
+    // stepping out: the taken on the strip come
+    if (f.ph === 'hide' && !f.out && [P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state !== 'dead' && h.z < 83.5)) { f.out = true; for (const e of Enemies.list) if (e.alive && e.still && e.z > -10) e.still = false; }
+    if (f.ph === 'hide' && t > 40) { f.ph = 'after'; this.send({ a: 'after' }); }
+    if (f.ph === 'after') { const near = Enemies.list.some((e) => e.alive && !e.still && Math.hypot(e.x - P.x, e.z - P.z) < 25); if (!near) this.endCard(S, dt); }
+  },
+  endCard(S, dt) {
+    const f = S.f; if (!f.cont) { f.cont = { t: 0, at: Time.real }; Game.banner = { text: 'TO BE CONTINUED', over: 'DAY 3 · 08:00', t: 0, hold: true, strip: true }; }
+    const c = f.cont; if (c.done) return; c.t += dt; if (Rooftop.letGo(c, 0.6)) { c.done = true; if (Game.banner && Game.banner.strip) Game.banner = null; }
+  },
+  net(m) { const S = this.scene; if (!S) return; if (m.a === 'after') { S.f.ph = 'after'; return; } if (m.a === 'glance') this.glance(S); else if (m.a === 'mesh') this.mesh(S); else if (m.a === 'back') this.told1(S); },
 };
 // the strip is a story place from Day 3 03:00 (the roof's and the works' way)
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'strip' && !s.explore && s.clock >= CH4.STRIP) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
@@ -219,8 +255,11 @@ const OldStrip = {
 { const t0 = Enemy.prototype.think; Enemy.prototype.think = function (dt) { if (this.still) { const H = this.P; if (this.hp < this.maxHp || (H && Math.hypot(H.x - this.x, H.z - this.z) < 2 && Math.abs((H.y || 0) - this.y) < 2)) this.still = false; else { this.vx = this.vz = 0; if (H && Math.hypot(H.x - this.x, H.z - this.z) < 18) this.face(H.x, H.z, 0.7, dt); return; } } return t0.call(this, dt); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { OldStrip.tick(dt); } catch (e) { console.warn('strip', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'strip') { OldStrip.net(m); return; } return n0.call(this, m); }; }
-{ const o0 = Campaign.objective; Campaign.objective = function () { if (OldStrip.beat()) { const f = OldStrip.scene && OldStrip.scene.f; if (f && f.ph === 'free' && (f.still || []).some((e) => e.alive && e.stripI < 3)) return Unlocks.has('dive') ? 'The taken by the east stair. Up, and dive on them.' : 'The taken by the east stair.'; return f && f.ph === 'out' ? 'Out of the tunnel.' : f && f.ph === 'free' ? 'The ruins are yours till dawn. The far exit when you\'re done.' : f && f.ph === 'climb' ? 'Up the stair to the bridge. Look at the town.' : f && f.ph === 'back' ? 'Back into the tunnel, before 06:17.' : ''; } return o0.apply(this, arguments); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (OldStrip.beat()) { const f = OldStrip.scene && OldStrip.scene.f; if (f && f.ph === 'free' && (f.still || []).some((e) => e.alive && e.stripI < 3)) return Unlocks.has('dive') ? 'The taken by the east stair. Up, and dive on them.' : 'The taken by the east stair.'; return f && f.ph === 'out' ? 'Out of the tunnel.' : f && f.ph === 'free' ? 'The ruins are yours till dawn. The far exit when you\'re done.' : f && f.ph === 'climb' ? 'Up the stair to the bridge. Look at the town.' : f && f.ph === 'back' ? 'Back into the tunnel, before 06:17.' : f && f.ph === 'hide' ? 'Stay in the dark.' : ''; } return o0.apply(this, arguments); }; } // (written)
 // his lens's clock over the HUD (story.js's draw wrap's way), and its row: Settings → Story clock, beside Story prologue
 { const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { if (OldStrip.beat()) OldStrip.drawClock(); } catch (e) { console.warn('strip clock', e); } return r; }; }
+// Settings → The town's screams (rule 10): the 06:17 wave's level, 0 off; beside the club's music in Sound
+{ const near = document.getElementById('s-clubmusic'), row = near && near.closest('.set');
+  if (row && !document.getElementById('s-wavescreams')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-wavescreams">The town\'s screams</label><div class="ctl"><input id="s-wavescreams" type="range" min="0" max="1" step="0.05"><output id="o-wavescreams"></output></div><p class="d">Day 3 at 06:17, the town heard turning from the tunnel: its crowd and the screams rolling out from the centre. 0 turns them off.</p>'; row.after(r); const i = r.querySelector('input'), o = r.querySelector('output'), show = () => { o.textContent = Math.round(i.value * 100) + '%'; }; i.value = Settings.get('waveScreams') ?? 1; show(); i.addEventListener('input', () => { Settings.set('waveScreams', +i.value); show(); }); } }
 { const near = document.getElementById('s-prologue') || document.getElementById('s-skipintro'), row = near && near.closest('.set');
   if (row && !document.getElementById('s-storyclock')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-storyclock">Story clock</label><div class="ctl"><input type="checkbox" id="s-storyclock"></div><p class="d">When the story looks at the time, the hero\'s lens shows it, large, beside them in the frame. Off: the heading\'s clock only.</p>'; row.after(r); const cb = r.querySelector('input'); cb.checked = Settings.get('storyClock') !== false; cb.addEventListener('change', () => Settings.set('storyClock', cb.checked)); } }

@@ -1,5 +1,7 @@
 # Vee's motion: the user's vision, researched and critiqued
 
+**Vee's current pose direction (2026-11-01, FB-1189; CS-207/238):** the user asked to "redo all her poses make her movement look cool and fun" after approving the refined models. Her live movement now shares a relaxed asymmetric stance, a low forward line as speed rises, staggered jump legs with an open balancing hand, diagonal slide/dive shapes and a supported landing. A stop plants the arriving feet, then takes a small settling step; movement, jump, attack or parry interrupts it immediately. The 13 core combat clips use distinct loads, strikes and follow-throughs. Speed, cadence, damage, hit windows and cancel timings are unchanged. This request supersedes the older first-sprint restoration; the older dated descriptions below remain the history. Evidence: `dev/refs/animation/2026-10-31-vee-settle/README.md`.
+
 **What this is:** the user's animation and posing direction for Vee, from their own stick-figure sheets, references and words
 (the info-dump rounds that started 2026-10-09), with the research and the critique done on each. **It is a vision, not a build
 order:** nothing here is built until the user says GO or "trial" for a specific piece (2026-10-09: "No implementation this round

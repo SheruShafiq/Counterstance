@@ -1,6 +1,6 @@
 // Day 3 05:30, the broadcast, reached by play from the strip's 03:00 save (HQ's rule, FB-1145): out of the mouth, the glance, down the strip
 // to the far exit walked into (the night passes: the strip's card at 05:30, back at the tunnel's mouth), up the north stair onto the bridge,
-// Clyde's mesh as a walk-and-talk, the clock held on "We'll have that.", the save, and down to the mouth: DAY 3 · 06:17 · TO BE CONTINUED. Solo, as Vee or Clyde, the stand-in beside you.
+// Clyde's mesh as a walk-and-talk, the clock held on "We'll have that.", the save, and down into the mouth: 06:17. Solo, as Vee or Clyde, the stand-in beside you.
 //   node dev/tools/run.mjs dev/scenarios/bcast-run.js --size 1280x720 [--arg hero=clyde] → dev/shots/bcast_<hero>_<n>.png
 await import('/dev/drive.js');
 const hero = ARGS.hero || 'vee', P = Player, out = [], info = { log: [] }, log = (s) => info.log.push(`${Campaign.clockText()} ${Campaign.place} ${s}`);
@@ -33,9 +33,8 @@ until(() => F() && F().clk, 40); __run(1.0); info.clk = !!(F() && F().clk); info
 until(() => F() && F().ph === 'back', 10); log(`after: ${F() && F().ph}`); info.obj2 = Campaign.objective(); info.saved = (() => { const s = store.get(Campaign.SAVE, null); return s && [s.place, Campaign.clockText(s.clock)]; })();
 info.mate = OldStrip.scene && OldStrip.scene.mate ? [+OldStrip.scene.mate.x.toFixed(1), +OldStrip.scene.mate.y.toFixed(1), +OldStrip.scene.mate.z.toFixed(1)] : null;
 // back down the stair to the mouth
-goTo(14, 60.5, 6, 0.8); goTo(15, 69, 6, 0.8); goTo(15, 85, 12, 0.8); goTo(0, 87.5, 15, 1.2); __run(1); info.cont = Game.banner && [Game.banner.over, Game.banner.text]; await shot('mouth');
-__run(1.5); info.held = !!(Game.banner && Game.banner.strip); tap('Space'); __run(0.3); info.released = !(Game.banner && Game.banner.strip);
-// a reload of the save: back at the far end, the talk not again
+goTo(14, 60.5, 6, 0.8); goTo(15, 69, 6, 0.8); goTo(15, 85, 12, 0.8); goTo(0, 89, 15, 1.2); __run(1); info.mouth = [Campaign.clockText(), F() && F().ph]; await shot('mouth'); // (into the mouth: 06:17, wave-run.js goes on from there)
+// a reload of the 06:17 save, in the mouth
 Campaign.start(store.get(Campaign.SAVE, null)); __run(1); info.reload = [F() && F().ph, Campaign.clockText(), +P.z.toFixed(1)];
 info.end = { place: Campaign.place, explore: Campaign.explore, clock: Campaign.clockText() };
 await Promise.all(window.__shots); return { out, info, errs: __errs.slice(0, 5) };

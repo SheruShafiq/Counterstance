@@ -241,7 +241,7 @@ const Club = {
     else if (Campaign.stage === 2) { const P = Player, sd = this.side(); P.x = sd * 4; P.y = 0; P.z = 3; P.vx = P.vz = 0; } // (the reunion's checkpoint: on the floor, your side)
     else { A.blink = 0; this.land(A); }
     for (const w of S.near) { this.calm(w); w.act = null; w.world = false; } // (the crowd, back from the dark, panicked people, not the taken (the taken are the fights): running past you, from behind, between you and the other; over the bar's step and through the tables, a crush, not bodies stuck on a ledge)
-    if (Campaign.stage === 2) { A.ph = 'torn'; A.done = true; this.find(S); }
+    if (Campaign.stage === 2) { A.ph = 'torn'; A.done = true; this.find(S, true); }
     return A;
   },
   // the crowd's river: down the floor's middle toward the back (the service exit), round again from the door once out of sight
@@ -292,13 +292,14 @@ const Club = {
   // stage 2 is the reunion's (unused since beat 4): campaign.js's fight never ends it (a queue that never spawns), so the checkpoint is ours
   ours2() { const q = Campaign.queue && Campaign.queue[0]; return !!q && q.at >= 1e9; }, // (stage 2 is ours only with our queue: the old shortcut's wave(2) stays campaign.js's)
   hold2() { Campaign.stage = 2; Campaign.fightT = 0; Campaign.queue = [{ type: 'ronin', at: 1e9, x: 0, z: 0 }]; },
-  find(S) {
+  find(S, restored = false) {
     Campaign.moreWaves = false; // (the floor is the chain's last wave: its last kill gets the chord)
     const A = S.sp || this.apartInit(S); if (A.ph === 'find') return; A.ph = 'find'; A.rt = 0; for (const w of S.near) w.fig.setVisible(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT');
     const o = this.otherHero().toUpperCase(); Dialogue.aside([{ who: 'IMPLANT', text: `PEER LINK · ${o} · ON THE FLOOR` }], {}, true);
     if (!Net.connected) { if (A.mate) A.mate.dispose(); A.mate = new Kid(this.otherHero(), 'adult', { x: -this.side() * 2.5, y: 0, z: -6, yaw: 0, world: true }); A.mate.act = (e, out) => { out.lean = 0.12; out.hy = -0.08; out.rR = out.rL = 0.3; out.aR = 0.5; out.aL = -0.5; out.yR = out.yL = 0.25; }; } // (solo alone: the other on the floor, guard up)
     if (!Net.guest_) { const types = ['dancer', 'ronin', 'dancer', 'dancer', 'ronin', 'dancer'].concat(Net.connected ? ['dancer', 'ronin'] : []); A.two = Net.connected;
-      types.forEach((type, i) => { const e = Enemies.spawn(type, (i % 2 ? 1 : -1) * (2 + (i % 3) * 2), -12 + Math.floor(i / 2) * 5, { spawn: 'walk', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); }); }
+      types.forEach((type, i) => { const e = Enemies.spawn(type, (i % 2 ? 1 : -1) * (2 + (i % 3) * 2), -12 + Math.floor(i / 2) * 5, { spawn: 'walk', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); if (e && restored) e.cooldown = Math.max(e.cooldown || 0, 4 + i * 0.6); }); }
+    if (restored) { Player.hp = Player.maxHp; Player.iframes = Math.max(Player.iframes || 0, 1.5); } // (Continue at 00:18: the playthrough lane, 2026-11-01, dead within 15 s standing still; full health and their first blows a few seconds off, as the room's live arrival gives)
   },
   reunion(S, dt, A) {
     A.rt += dt; const P = Player, m = A.mate, other = Net.connected && Partner.here ? Partner : m, host = !Net.guest_;
@@ -338,6 +339,10 @@ const Club = {
     if (S.slow && !S.fd) for (const e of S.slow) if (e.alive) e.cooldown = Math.max(e.cooldown, 2.5); // (slow to strike until the dance)
     if (!Net.connected && !(S.sp && S.sp.mate)) { S.sp = S.sp || { t: 0, ph: 'up', mate: null }; const st = Campaign.stage === 4; S.sp.mate = new Kid(this.otherHero(), 'adult', { x: st ? Player.x + 1.2 : 8.6, y: 0, z: st ? Player.z + 1.5 : -25.6, yaw: 0, world: true }); } // (a restore at the police or the wall: the other back where the reunion left them, the playthrough's #4)
     const m = S.sp && S.sp.mate; if (m) this.mateB6(m, B, dt);
+    // the way out not held by a straggler (the playthrough lane, 2026-11-01: 42 s at the glass while one of the taken hung back): with the wave all
+    // in and two or fewer left, the glass broken by your own blow opens it at once, and 12 s at the glass opens it anyway (the cue's break 3 s on)
+    if (Campaign.stage === 3 && !Net.guest_ && !Campaign.queue.length) { const left = Enemies.list.filter((e) => e.alive).length, at = [P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state !== 'dead' && h.z < -27); B.glassT = at && left <= 2 ? (B.glassT || 0) + dt : 0;
+      if (left <= 2 && (this.wallOpen() || B.glassT > 12)) { B.early = this.wallOpen() ? 'broke' : 'waited'; Campaign.stage = 4; Campaign.say('The service exit is clear. Get home.'); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } }
     if (Campaign.stage === 4 && !B.out) this.breakout(S, B);
     if (B.out && !this.wallOpen()) this.glassCue(S, B, dt);
     if (S.exit) { const X = S.exit, open = this.wallOpen(); X.k = Math.min(1, X.k + (open ? dt * 2.5 : 0)); const br = 0.5 + 0.5 * Math.sin(Time.real * 2.2); X.m.opacity = 0.3 + 0.12 * br + 0.2 * X.k; if (X.f) X.f.opacity = (0.32 + 0.16 * br) * (1 + 0.5 * X.k); X.m.color.set(open ? '#7fc6e6' : '#2d5f78'); X.q.visible = true; if (open && !X.burst) { X.burst = true; for (let i = 0; i < 26; i++) FX.dust(crand(-4, 4), crand(0.5, 3.5), -34, 1, { speed: 3, up: 1, color: '#9fd4ee' }); } } // (the light pouring through the gap, the glass's dust in it)
@@ -384,7 +389,7 @@ const Club = {
     if ((B.ct = (B.ct || 0) - dt) <= 0) { B.ct = 1.6; for (let i = 0; i < 3; i++) { const a = crand(-1.2, 1.2), b = crand(0.6, 4.2); FX.slashLine(x + a, b, -33.82, x + a + crand(-0.9, 0.9), b + crand(-0.9, 0.9), -33.82, { color: '#d8f2ff', width: 0.02, life: 0.5 }); } if (S.exit) S.exit.k = Math.max(S.exit.k, 0.35); Sound.say('club_crack', { pan: panOf(x, -33.8) }); }
     if (S.exit) FX.keyLight(x, 2.4, -33.2, 0.5 + 0.3 * Math.max(0, Math.sin(B.gt * 4)), '#7fc6e6');
     if (B.gt > 2.5 && !B.here) { B.here = true; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Here. The glass.' }], {}, true); } // (written)
-    if (B.gt > 8 && !B.broke && !Net.guest_) { B.broke = true; const n = TownStructure.nodes.find((q) => q && q.alive && Math.abs(q.x - x) < 0.3 && Math.abs(q.z + 34) < 0.4 && q.y > 1 && q.y < 4); if (n) { TownStructure.apply([n.id], 99, x, 2.5, -34); Cam.addTrauma && Cam.addTrauma(0.3); } }
+    if (B.gt > (B.early === 'waited' ? 3 : 8) && !B.broke && !Net.guest_) { B.broke = true; const n = TownStructure.nodes.find((q) => q && q.alive && Math.abs(q.x - x) < 0.3 && Math.abs(q.z + 34) < 0.4 && q.y > 1 && q.y < 4); if (n) { TownStructure.apply([n.id], 99, x, 2.5, -34); Cam.addTrauma && Cam.addTrauma(0.3); } }
   },
   // the service exit's light (HQ's gate, 2026-10-28: the breakout is the chapter's climax, and in the dark club the glass wall was black): the
   // town's cold night beyond it, a faint wash through the glass that the heroes stand against, pouring in once a panel breaks (beat6 below)

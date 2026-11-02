@@ -332,14 +332,11 @@ the ducks' depths and return; the sub growing with the level (tick 0.05/0.22/0.4
 wave-5 fight's busiest second 4-6 voices at once, 2-8% of the audio thread (WebKit 2.4%). **Not checked:** on the iPhone itself; how it
 feels with the fight music's own drops (the bowstring).
 
-## Vee's first sprint, back (2026-10-25; CS-238, FB-1042)
+## Vee's new poses and movement (2026-11-01; CS-207, CS-238, FB-1189)
 
-Start a fight with Vee: run, tap Shift to sprint, then hold Shift and let go to charge the sprint (the rush), and run along a wall. The sprint
-and the rush are the first pass's again (10-10, "the skim": low and quick, the blade trailing low behind), the wall run the same pass's; the
-plain run stays the films'. Her free arm is held still now (no pump) and her head stays on her spine. Is this the sprint you meant by "the
-original max speed sprint"? (If you meant the long leaping one, "the bound", say so.) **Checked by script:** both grips at the sprint and the
-rush, and the wall run, match the 10-10 cycle frame for frame (dev/refs/eye/2026-10-25_sprint_restored_vs_5f61609.png); the neck and arm gate.
-**Not checked:** the moment of tapping Shift (the films' run blends into the old sprint in about a fifth of a second) by eye in play.
+In the Playground or a fight, as Vee: walk and run, release movement to stop, tap Shift to dash/sprint, then hold and release Shift for the rush. Jump with Space; hold it for the charged jump, then hold C in the air to dive. C while running slides. Try a ground string, the airborne string and a parry; pause out of combat for her hair fix and dance. The stance, speed poses, jumps, slide and core attacks now share the new direction you requested: cool and playful, with clearer weight and silhouettes. **For your eye:** does this feel like Vee, and which move feels least stylish?
+
+**Checked:** clay from three sides before the live look, 13 combat clip sheets and x-rays, real input through movement and a fight, foot planting and immediate cancels, both clients' hand visibility, the neck/elbow gate and the head at 0.7 m. Evidence: `dev/refs/animation/2026-10-31-vee-settle/README.md`. Special Counter/finisher and story poses were not individually redesigned here; mobile and a human co-op session were not checked.
 
 ## Vee's rush keeps through a parry (2026-10-26; CS-239, GDD 1.3)
 

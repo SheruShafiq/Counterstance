@@ -805,6 +805,12 @@ function veeRushHand(ent, i) {
   const n = ent.net, state = n ? n.st : ent.state, grip = n ? n.vg : ent.vGrip, ground = n ? n.og : ent.onGround;
   return i === 1 && state === 'free' && !!ground && (grip === 2 || grip === 3) && Math.hypot(n ? n.vx || 0 : ent.vx || 0, n ? n.vz || 0 : ent.vz || 0) > MV.SPRINT + 1 && (ent.anim.pose.grip || 0) < 0.25;
 }
+// A free balancing hand opens in the air and on a slide; the replicated pose also identifies her hair/stretch gestures.
+function veeGestureHand(ent, i) {
+  const n = ent.net, state = n ? n.st : ent.state, grip = n ? n.vg : ent.vGrip, ground = n ? n.og : ent.onGround, p = ent.anim.pose;
+  if (state === 'free' && grip === 1 && p.yR > 0.12 && p.yL > 0.12 && p.grip < 0.25) return true;
+  return i === 1 && (grip === 2 || grip === 3) && p.grip < 0.25 && ((state === 'free' && !ground) || state === 'slide');
+}
 const HAND_SHAPES = {
   make() { if (this.base) return; this.base = openHandGeometry(0); this.flat = openHandGeometry(-1).attributes.position.array; this.fist = openHandGeometry(1).attributes.position.array; this.rest = this.base.attributes.position.array.slice(); },
   blend(g, c) { const P = g.attributes.position, a = P.array, r = this.rest, o = c >= 0 ? this.fist : this.flat, k = Math.abs(c); for (let i = 0; i < a.length; i++) a[i] = r[i] + (o[i] - r[i]) * k; P.needsUpdate = true; g.computeVertexNormals(); },
@@ -2436,7 +2442,7 @@ class HeroFigure extends Figure {
       // them, clyde.js)
       const oh = this.openHands && this.openHands[i];
       if (oh) {
-        const G = this.guns, he = look === DRESS.clyde, grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !veeRushHand(ent, i); oh.visible = !grip; h.visible = t.visible = grip;
+        const G = this.guns, he = look === DRESS.clyde, grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !(veeRushHand(ent, i) || veeGestureHand(ent, i)); oh.visible = !grip; h.visible = t.visible = grip;
         if (!grip) { const want = he ? (ent.handPose ? ent.handPose[i] : 0.4) : 0, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
         if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); const hs = s * (he ? 1 : 0.74); oh.scale.set(sd * hs, hs, hs); continue; }
       }
