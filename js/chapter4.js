@@ -339,9 +339,22 @@ const Port = {
     if (Net.guest_) return; Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
   },
   leave() { const S = this.scene; if (!S) return; this.scene = null; if (S.f.framed) Cam.cine = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); } Dialogue.drop('tix'); if (Game.banner && Game.banner.strip) Game.banner = null; },
+  // the one lit person in a dark hall (HQ, 2026-11-02): the town's lights never reach a figure (the ink shader has the moon, the fire, its
+  // rim and the parry's flash), and the rim's colour and strength are shared by the cast; so the ceiling spot over his seat (places' 96c4c8be)
+  // is his own material's flash uniforms, a steady warm key from the spot, while he sits. Each is a getter on his material alone: the game's
+  // per-frame flash (render.js) still writes through it, and whenever that flash is the stronger (a parry) it wins, its place and colour too
+  LAMP: { pos: new THREE.Vector3(-15, 3.5, 13.6), col: new THREE.Color('#ffae5c'), i: 10 },
+  lamp(fig) {
+    const m = fig && (fig.castMat || fig.mat), u = m && m.uniforms; if (!u || !u.uFlashI || u.uFlashI.lamp) return; const L = this.LAMP; let fi = 0;
+    const on = () => fi < L.i * 0.35; // (the game's flash at full is about 1.4 times its light: past a third of the key, the parry's)
+    u.uFlashI = { lamp: true, get value() { return on() ? L.i : fi; }, set value(v) { fi = v; } };
+    u.uFlashPos = { get value() { return on() ? L.pos : LightRig.flashPos; }, set value(v) {} };
+    u.uFlashColor = { get value() { return on() ? L.col : LightRig.flashColor; }, set value(v) {} };
+  },
   // Rafe on the seats by the kiosk, the bag at his feet, the tickets in his hands, his head down over them
   seat(S) {
     const f = S.f, [x, , z] = PORT.SEAT, w = f.rafe = new Walker('rafe', { x, y: 0, z, yaw: 0, rim: '#e8e0d8' }); w.fig.dispose(); w.fig = new CastFigure(BUILD.rafe, { cast: 'rafe', rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); w.walk = w.run = 1.1; S.kids.push(w);
+    this.lamp(w.fig);
     w.act = (e, out) => { KP.sit(e, out); out.hy = -e.build.hipH + 0.6; out.fRz = 0.46; out.fLz = 0.42; // (at the seat's front: his knees past its edge, his shins clear of it, HQ's close look)
        out.lean = 0.3; out.rR = out.rL = 0.22; out.aR = 0.32; out.aL = -0.32; out.yR = out.yL = -0.2; out.hdP = f.up ? lerp(0.55, -0.05, clamp01((S.T - f.up) / 1.2)) : 0.55; };
     const bag = f.bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.2), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2a31' }), 'color')); bag.position.set(x + 0.4, 0.15, z + 0.55); R.scene.add(bag); S.mesh.push(bag);

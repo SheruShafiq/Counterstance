@@ -14,7 +14,7 @@ start(PORT.ARRIVE);
   frame(new V3(r.x + 0.55, 0.6, r.z + 0.95), new V3(r.x + 0.1, 0.35, r.z + 0.35), -4); await shot('seat_legs');
   frame(new V3(r.x + 1.0, 1.0, r.z + 1.8), new V3(r.x, 0.75, r.z + 0.2)); await shot('seat_whole');
   info.seat = { hip: +r.J.hip.y.toFixed(2), knR: [+r.J.knR.y.toFixed(2), +r.J.knR.z.toFixed(2)], ftR: [+r.J.ftR.y.toFixed(2), +r.J.ftR.z.toFixed(2)], seatFront: 13.6 }; }
-Cam.cine = null;
+Cam.cine = null; { const r = F().rafe; P.x = r.x + 1.8; P.z = r.z + 5.6; P.vx = P.vz = 0; P.yaw = Math.atan2(r.x - P.x, r.z - P.z); Cam.yaw = P.yaw + Math.PI; __run(1.5); info.lamp = (() => { const m = r.fig.castMat; const meshes = []; r.fig.group.traverse((o) => { if (o.isMesh) meshes.push(o.material === m); }); return { has: !!m, i: m && m.uniforms.uFlashI.value, lamp: !!(m && m.uniforms.uFlashI.lamp), usesCast: meshes.filter(Boolean).length, meshes: meshes.length }; })(); await shot('seat_play'); P.x = r.x + 3.5; P.z = r.z + 9.6; P.vx = P.vz = 0; P.yaw = Math.atan2(r.x - P.x, r.z - P.z); Cam.yaw = P.yaw + Math.PI; __run(1.5); await shot('seat_play10'); } // (the play camera, 5 m off: him under the lounge's ceiling spot)
 // on the floor (the save after the fight)
 start(PORT.DOWN);
 { const b = F().body, h = b.J.head; info.body = { hip: +b.J.hip.y.toFixed(2), head: +h.y.toFixed(2), ftR: +b.J.ftR.y.toFixed(2) };
