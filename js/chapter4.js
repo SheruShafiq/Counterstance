@@ -150,7 +150,6 @@ const OldStrip = {
     if (f.ph === 'back' && !Net.guest_) this.toMouth(S, dt);
     if (f.ph === 'hide' || f.ph === 'after') this.waveTick(S, dt);
     if (f.ph === 'log') this.logTick(S, dt);
-    if (f.ph === 'onward') this.card(S, dt, this.FAR, 'DAY 3 · 10:30'); // (where the story goes no further yet: the port at 10:30, the 03:00 card's rule)
     if (f.ph === 'free' && typeof Campaign.passage !== 'function' && Game.state === 'play' && Campaign.nearExit() && !(f.goT > S.T)) { f.goT = S.T + 1.5; this.go(); } // (without campaign.js's passage: walked on from here, the works' way)
     if (V && V !== P && V.lookAt !== undefined) V.lookAt = f.ph === 'glance' ? new V3(0, 16, 66) : null; // (her head up at the sign while she says it)
   },
@@ -168,9 +167,10 @@ const OldStrip = {
   },
   // the way on from 03:00 (HQ: never a vague dead end after two hours' play): the far exit walked into (FB-1170) passes the rest of the night,
   // the strip's own card at 05:30, where they waited it out (the clock's jump inside a place: story.js's one card)
-  exit() { const f = this.scene && this.scene.f; return f && f.ph === 'free' && Campaign.clock < CH4.BCAST ? 'Wait for 05:30' : ''; }, // (written)
+  exit() { const f = this.scene && this.scene.f; return f && f.ph === 'free' && Campaign.clock < CH4.BCAST ? 'Wait for 05:30' : f && f.ph === 'onward' ? 'Go to the port' : ''; }, // (written)
   go() {
     if (Net.guest_) { Net.send('ev', { t: 'campaignUse' }); return; } if (Net.connected && Partner.here && (!Campaign.nearExit(Partner) || Partner.state === 'dead')) { Campaign.say('Wait for your partner at the exit.'); return; }
+    if (this.scene && this.scene.f.ph === 'onward') { Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.ARRIVE, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); return; } // (08:04: on to the port, 10:30)
     const n = this.beaten(); store.set('stripBeaten', { serial: Campaign.serial + 1, n }); // (the arrival counts a new serial: the beaten stay beaten through the night)
     Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.BCAST, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath });
   },
@@ -303,6 +303,173 @@ const OldStrip = {
   },
   net(m) { const S = this.scene; if (!S) return; if (m.a === 'after') { S.f.ph = 'after'; return; } if (m.a === 'ask') { this.ask(S); return; } if (m.a === 'log') { if (S.f.ph === 'morning') { S.f.ph = 'log'; S.f.logT = S.T; } return; } if (m.a === 'logged') { this.logged1(S); return; } if (m.a === 'glance') this.glance(S); else if (m.a === 'mesh') this.mesh(S); else if (m.a === 'back') this.told1(S); },
 };
+// ─── [Day 3 · 10:30] The port: "The spaceport, grounded under quarantine. Rafe sits alone in a departure lounge with a bag at his feet and two
+// printed tickets in his hand." On the places lane's port (town.js portNight: the kiosk's light over the west seats, "where Rafe waits"; the
+// 12:16 over the gates). From the strip's far exit at 10:30; you find him when you come up to him (the search took hours: the clock's card,
+// 12:14, HQ's call A, 2026-11-02). The talk as asides, the player free; "Vee doesn't answer." a held beat with no line; the lounge's clock
+// held from behind him (12:16); "I'm on the—": 12:17, his eyes the taken's (Day2.blueEyes: the one turn), on his face. A short, ugly fight
+// (Boss 'rafe': an ordinary man's fists, a tell on each blow, one phase). Down, he is the scene's: on his knees, then on the floor, the blue
+// going out of his eyes (Hal's way), the tickets under him; nothing else said. Vee picks up the tickets (HOLD F; as Clyde she does it), the
+// four lines, the save; the far gates' card, DAY 3 · 13:00. Co-op: the host runs the beat and the fight; each machine frames its own.
+const PORT = { ARRIVE: 210600, FIND: 216840, SIXTEEN: 216960, TURN: 217020, DOWN: 217080, END: 217800, SEAT: [-15, 0, 13.38], GATES: [0, 0, -53], CLOCK: new THREE.Vector3(0, 6.6, -33) };
+const Port = {
+  scene: null,
+  beat() { return typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && Campaign.place === 'port' ? 'port' : null; },
+  send(o) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'port', ...o }); },
+  hero(id) { return Player.hero === id ? Player : Net.connected && Partner.here ? Partner : this.scene && this.scene.mate; },
+  heroes() { return [Player, Net.connected && Partner.here ? Partner : null].filter((h) => h && h.state !== 'dead'); },
+  tick(dt) {
+    if (!this.tq && typeof Teach !== 'undefined') { this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Cam.cine && Cam.cine.menu); }; } // (no move's chip over a composed shot: the HUD's rule, HQ 2026-11-02; teach.js loads after this file)
+    if (!this.beat()) { if (this.scene) this.leave(); return; }
+    if (!this.scene || this.scene.serial !== Campaign.entry) this.enter();
+    const S = this.scene; S.T += dt; this.run(S, dt); for (const k of S.kids) k.update(dt);
+  },
+  enter() {
+    this.leave(); const c = Campaign.clock, ph = c >= PORT.END ? 'end' : c >= PORT.DOWN ? 'after' : c >= PORT.FIND ? 'found' : 'find';
+    const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], mesh: [], f: { ph }, mate: null }, f = S.f, P = Player, a = Campaign.def.start, yaw = Math.PI;
+    P.x = a[0] + (P.hero === 'clyde' ? 1 : -1); P.z = a[1]; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vy = P.vz = 0; P.yaw = yaw; Cam.yaw = yaw + Math.PI;
+    if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde'; S.mate = new Kid(o, 'adult', { x: P.x + (o === 'clyde' ? 2 : -2), y: P.y, z: P.z, yaw, world: true }); S.kids.push(S.mate); }
+    const [x, , z] = PORT.SEAT, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, paper = new THREE.MeshBasicMaterial({ color: '#efe6d2', side: THREE.DoubleSide, fog: true });
+    f.tix = [0, 1].map(() => add(new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.075), paper)));
+    if (ph === 'find' || ph === 'found') this.seat(S);
+    else if (ph === 'after') this.body(S, { x, z: z + 1.2, yaw: 0 }, true);
+    if (ph === 'end' || ph === 'after') { f.bag = add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.2), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2a31' }), 'color'))); f.bag.position.set(x + 0.4, 0.15, z + 0.55); }
+    if (ph === 'end') { f.tix.forEach((t) => (t.visible = false)); f.took = true; }
+    if (ph === 'after') this.offerTix(S);
+    if (Net.guest_) return; Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
+  },
+  leave() { const S = this.scene; if (!S) return; this.scene = null; if (S.f.framed) Cam.cine = null; for (const k of S.kids) k.dispose(); for (const m of S.mesh) { if (m.parent) m.parent.remove(m); if (m.geometry) m.geometry.dispose(); } Dialogue.drop('tix'); if (Game.banner && Game.banner.strip) Game.banner = null; },
+  // Rafe on the seats by the kiosk, the bag at his feet, the tickets in his hands, his head down over them
+  seat(S) {
+    const f = S.f, [x, , z] = PORT.SEAT, w = f.rafe = new Walker('rafe', { x, y: 0, z, yaw: 0, rim: '#e8e0d8' }); w.fig.dispose(); w.fig = new CastFigure(BUILD.rafe, { cast: 'rafe', rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); w.walk = w.run = 1.1; S.kids.push(w);
+    w.act = (e, out) => { KP.sit(e, out); out.hy = -e.build.hipH + 0.6; out.fRz = 0.46; out.fLz = 0.42; // (at the seat's front: his knees past its edge, his shins clear of it, HQ's close look)
+       out.lean = 0.3; out.rR = out.rL = 0.22; out.aR = 0.32; out.aL = -0.32; out.yR = out.yL = -0.2; out.hdP = f.up ? lerp(0.55, -0.05, clamp01((S.T - f.up) / 1.2)) : 0.55; };
+    const bag = f.bag = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.2), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2a31' }), 'color')); bag.position.set(x + 0.4, 0.15, z + 0.55); R.scene.add(bag); S.mesh.push(bag);
+  },
+  // the tickets: in his hands while he sits, under him once he's down, gone once Vee has them
+  tixTick(S) {
+    const f = S.f, w = f.rafe, b = f.body; if (f.took) return;
+    if (w && w.J && w.J.haR) { const h = _portV.copy(w.J.haR).lerp(w.J.haL, 0.5); f.tix.forEach((t, i) => { t.position.set(h.x + (i - 0.5) * 0.05, h.y + 0.02 + i * 0.01, h.z + 0.04); t.rotation.set(-1.0, 0.12 * (i ? 1 : -1), 0); }); }
+    else if (b) f.tix.forEach((t, i) => { t.position.set(b.x + 0.35 + i * 0.12, 0.02 + i * 0.002, b.z - 0.35 + i * 0.06); t.rotation.set(-Math.PI / 2, 0, 0.4 + i * 0.5); });
+  },
+  run(S, dt) {
+    const f = S.f; if (S.mate && !S.mate.busy) Chapter4.follow(S, dt); this.tixTick(S);
+    // found: either of you comes up to him; the hours of looking are the clock's card (12:14)
+    if (f.ph === 'find' && !Net.guest_ && f.rafe && this.heroes().some((h) => Math.hypot(h.x - f.rafe.x, h.z - f.rafe.z) < 4)) this.found(S);
+    if (f.ph === 'found' && !Net.guest_ && f.rafe && (!f.q || f.q.done) && this.heroes().some((h) => Math.hypot(h.x - f.rafe.x, h.z - f.rafe.z) < 4.5)) this.talk(S, 0);
+    if (f.ph === 'talk') this.talkTick(S, dt);
+    if (f.q && !f.q.done) this.hold(S, dt);
+    if (f.ph === 'down') this.downTick(S, dt);
+    if (f.ph === 'after') this.afterTick(S, dt);
+    if (f.ph === 'end') OldStrip.card(S, dt, PORT.GATES, 'DAY 3 · 13:00');
+    for (const h of [f.rafe]) if (h && h.lookAt !== undefined && f.ph !== 'fight') h.lookAt = null;
+    { const V = this.hero('vee'), C = this.hero('clyde'), r = f.rafe || f.body; for (const k of [V, C]) if (k && k !== Player && k.lookAt !== undefined) k.lookAt = r && (f.ph === 'talk' || f.ph === 'found') ? new V3(r.x, 1.2, r.z) : null; }
+  },
+  found(S) { const f = S.f; if (f.ph !== 'find') return; f.ph = 'found'; this.look(S); if (Net.guest_) return; this.send({ a: 'ph', ph: 'found' }); Campaign.clock = Math.max(Campaign.clock, PORT.FIND); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); },
+  // "Rafe sits alone in a departure lounge with a bag at his feet and two printed tickets in his hand.": held on him as you come up
+  look(S) { const f = S.f; if (f.q && !f.q.done) return; f.q = { t: 0, at: Time.real, k: 'rafe', max: 3.4 }; },
+  // the storyboard's lines, in three runs: to the jar; (Vee doesn't answer); to "I can't get through to her."; (the lounge's clock: 12:16);
+  // "When did you last update?" to "I'm on the—", cut on its last word (12:17)
+  LINES: [
+    [{ who: 'RAFE', text: 'They stopped the ships.' }, { who: 'RAFE', text: 'Six weeks I waited for that ship.' }, { who: 'VEE', text: 'You sold the key.' }, { who: 'RAFE', text: 'Someone on the market wanted access to the regional cert.' }, { who: 'RAFE', text: 'Research, they said. They paid in passage.' }, { who: 'RAFE', text: 'Two seats, first ship out. My daughter and me.' }, { who: 'CLYDE', text: 'Who?' }, { who: 'RAFE', text: 'I never saw them. I never asked.' }, { who: 'RAFE', text: 'You\'d have done it. You\'ve got a jar. I\'ve seen your jar.' }],
+    [{ who: 'RAFE', text: 'Where\'s my daughter, Clyde?' }, { who: 'RAFE', text: 'She went to the chapel when it started.' }, { who: 'RAFE', text: 'Everyone said it was the safest place in town.' }, { who: 'RAFE', text: 'I can\'t get through to her.' }],
+    [{ who: 'CLYDE', text: 'Rafe. When did you last update?' }, { who: 'RAFE', text: 'I... I\'m on the depot build. I\'m on the—' }]],
+  talk(S, i) { const f = S.f; f.ph = 'talk'; f.run = i; f.runT = S.T; if (Net.guest_) return; this.send({ a: 'talk', i }); Dialogue.asides.length = 0; Dialogue.aside(this.LINES[i]); },
+  talkTick(S, dt) {
+    const f = S.f, a = Dialogue.asides[0]; if (a && /When did you last update/.test(a.text)) f.up = f.up || S.T; // ("looks up, slowly")
+    if (Net.guest_) { if (a && /I'm on the—/.test(a.text) && !f.cutAt) f.cutAt = S.T; return; }
+    if (S.T - f.runT < 1 || (Dialogue.asides.length && !(f.run === 2 && a && /I'm on the—/.test(a.text)))) return;
+    if (f.run === 0) { if (!f.beat) f.beat = S.T; if (S.T - f.beat > 2.6) this.talk(S, 1); return; } // ("Vee doesn't answer.": the beat, no line)
+    if (f.run === 1) { if (!f.clk) { f.clk = true; this.clockShot(S); } else if (f.q && f.q.done) this.talk(S, 2); return; }
+    if (f.run === 2) { f.cutAt = f.cutAt || S.T; if (S.T - f.cutAt > 1.7) this.turn(S); } // (cut on its last word)
+  },
+  // "The clock in the lounge: 12:16.": from behind him and a little to the side, past his shoulder onto the clock over the gates
+  clockShot(S) { const f = S.f; if (!Net.guest_) { this.send({ a: 'clock' }); Campaign.clock = Math.max(Campaign.clock, PORT.SIXTEEN); } f.clk = true; f.q = { t: 0, at: Time.real, k: 'clock', max: 3.2 }; },
+  // "12:17. His eyes go blue.": his face, from in front and low; the taken's eyes (Day2.blueEyes, the one turn), then he stands into the fight
+  turn(S) {
+    const f = S.f; if (f.ph === 'fight' || f.ph === 'turned') return; f.ph = 'turned'; f.turnT = S.T; Dialogue.asides.length = 0; if (f.rafe) Day2.blueEyes(f.rafe);
+    f.q = { t: 0, at: Time.real, k: 'face', max: 1.6 }; if (Net.guest_) return; this.send({ a: 'turn' }); Campaign.clock = Math.max(Campaign.clock, PORT.TURN); Campaign.sync(true);
+  },
+  hold(S, dt) {
+    const f = S.f, q = f.q, w = f.rafe; q.t += dt;
+    if (q.t > q.max || (q.k !== 'face' && Rooftop.letGo(q)) || !w) { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } if (q.k === 'face' && !Net.guest_) this.fight(S); return; }
+    if (q.k === 'clock') { const c = PORT.CLOCK; Cam.cine = { menu: true, k: 3, pos: new V3(c.x + 1.6, c.y + 0.25, c.z + 12.5), look: new V3(c.x, c.y, c.z), fovAdd: -14, roll: 0, cut: 'portclock' }; } // (a cut across the hall to the clock over the gates, at its height: from the lounge it was a speck behind the bridge's rail; the release glides home)
+    else if (q.k === 'rafe') shot(new V3(w.x + 2.1, 1.25, w.z + 2.6), new V3(w.x, 0.85, w.z), q.t < 0.1 ? 1.5 : 2.5, -6); // (low and to his side: him, the bag, the tickets, the kiosk's light)
+    else if (w.J && w.J.head) shot(new V3(w.x + 0.35, w.J.head.y - 0.12, w.z + 1.25), w.J.head.clone(), q.t < 0.1 ? 3 : 4, -12);
+    f.framed = true;
+  },
+  // the fight: he stands where he sat, his fists the brute's frame at his own size (the host's; the guest sees it on the link)
+  fight(S) {
+    const f = S.f; if (f.ph === 'fight') return; f.ph = 'fight'; if (Net.guest_) return; this.send({ a: 'ph', ph: 'fight' });
+    const w = f.rafe, x = w ? w.x : PORT.SEAT[0], z = (w ? w.z : PORT.SEAT[2]) + 1.6; this.unseat(S); // (up and a step out into the aisle: the benches don't hold a body, and a fight across one read as a man through it)
+    const e = f.rafeE = Enemies.spawn('brute', x, z, { spawn: 'none', boss: true, bossId: 'rafe', leash: World.area }); if (e) { e.yaw = 0; e.cooldown = 0.9; Day2.blueEyes(e); }
+  },
+  unseat(S) { const f = S.f; if (!f.rafe) return; f.seatAt = { x: f.rafe.x, z: f.rafe.z }; const i = S.kids.indexOf(f.rafe); if (i >= 0) S.kids.splice(i, 1); f.rafe.dispose(); f.rafe = null; },
+  // down (the host's, sent): his body the scene's, on his knees with the blue going out of his eyes, then on the floor; held on him a few
+  // seconds; nothing said
+  down(S, m) {
+    const f = S.f; if (f.ph === 'down' || f.ph === 'after') return; f.ph = 'down'; f.downT = S.T; f.downAt = Time.real; this.unseat(S); f.rafeE = null;
+    for (let i = Enemies.corpses.length - 1; i >= 0; i--) { const c = Enemies.corpses[i]; if (Math.hypot((c.x ?? 1e3) - m.x, (c.z ?? 1e3) - m.z) < 2.5) { c.dispose(); Enemies.corpses.splice(i, 1); } } // (his body is the scene's now)
+    this.body(S, m, false);
+  },
+  body(S, m, laid) {
+    const f = S.f, B = f.body = new Walker('rafe', { x: m.x, y: 0, z: m.z, yaw: m.yaw || 0, rim: '#e8e0d8' }); B.fig.dispose(); B.fig = new CastFigure(BUILD.rafe, { cast: 'rafe', rim: '#e8e0d8', eyes: '#e8e0d8', weapon: 'none' }); S.kids.push(B);
+    if (!laid) Day2.blueEyes(B); else B.fig.eye.material.color.set('#6b3f22');
+    B.act = (e, out) => { const t = laid ? 9 : S.T - f.downT; copyPose(A.KNEEL, _portK); _portK.lean += 0.18; _portK.hdP += 0.25; if (t <= 2.6) { copyPose(_portK, out); return; } Port.prone(e, _portF); lerpPose(_portK, _portF, Ease.inOutSine(clamp01((t - 2.6) / 0.9)), out); }; // (on the floor, not curled on his knees)
+  },
+  // flat on the floor (HQ's gate: "a man lying flat: legs out long, one arm under, the head turned"; solved with pose-lib, ~/.cs-story3 prone.mjs):
+  // hips 0.14 m up, the torso laid forward, the legs out long behind, the right arm along his side to the hip, the left bent up by his face
+  // (the rig can't tuck a hand under the chest: it lands on his back), the head turned on its side so the brown eye is still seen
+  prone(e, out) { const b = e.build; copyPose(A.CAST_REST, out); out.hy = -b.hipH + 0.14; out.lean = 1.5; out.fRz = out.fLz = -b.hipH * 0.92; out.fRy = out.fLy = 0.1; out.fRx = 0.16; out.fLx = -0.2; out.rR = 0.64; out.aR = 2.513; out.yR = -0.1; out.rL = 0.38; out.aL = -0.628; out.yL = 0.05; out.hdP = -0.25; out.hdY = -1.1; out.grip = 0; return out; },
+  downTick(S, dt) {
+    const f = S.f, t = S.T - f.downT, B = f.body, k = clamp01((t - 0.6) / 2.0);
+    if (B) { B.fig.eye.material.color.setRGB(0.5, 1.45, 2.6).lerp(_portC.set('#6b3f22'), k); if (B.eyeG) { B.eyeG.material.color.set('#4fb4ff').lerp(_portC.set('#7a4a2a'), k); B.eyeG.material.opacity = 1 - 0.85 * k; } if (k >= 1 && B.fig.setRim) B.fig.setRim('#e8e0d8', 1); }
+    const moved = t > 2.5 && (Math.hypot(...Input.stick()) > 0.3 || [...Input.pressed.values()].some((q) => q > f.downAt + 2.5));
+    if (B && B.J && t < 4.8 && !moved) { const fw = new V3(Math.sin(B.yaw), 0, Math.cos(B.yaw)), sd = new V3(-fw.z, 0, fw.x); if (!f.eyeY) f.eyeY = B.J.head.y; const g = clamp01((t - 2.5) / 1.0), d = 1.8 + 1.4 * g;
+      shot(new V3(B.x + fw.x * d + sd.x * 0.6, f.eyeY - 0.15 + 0.35 * g, B.z + fw.z * d + sd.z * 0.6), B.J.head.clone().lerp(new V3(B.x, 0.4, B.z), g * 0.5), 4, -12); f.framed = true; }
+    else if (f.framed) { f.framed = false; Cam.cine = null; }
+    if (t >= 4.8 || (moved && t >= 3.4)) { if (f.framed) { f.framed = false; Cam.cine = null; } f.ph = 'after'; this.offerTix(S); if (!Net.guest_) { Campaign.clock = Math.max(Campaign.clock, PORT.DOWN); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } }
+  },
+  // "VEE: (picking up the tickets) Two seats.": yours as Vee (HOLD F by them); as Clyde, she goes to them once you're near
+  offerTix(S) {
+    const f = S.f; if (f.took) return; Dialogue.drop('tix');
+    if (Player.hero === 'vee') Dialogue.offer({ id: 'tix', local: true, label: 'THE TICKETS', near: () => f.ph === 'after' && !f.took && Game.state === 'play' && f.tix[0].visible && Math.hypot(f.tix[0].position.x - Player.x, f.tix[0].position.z - Player.z) < 1.8, enter: () => this.take(S) }); // (written: the label)
+  },
+  afterTick(S, dt) {
+    const f = S.f; if (f.took || Net.guest_ || !f.body) return; const V = this.hero('vee');
+    if (V && V !== Player && !(Net.connected && Partner.here)) { const tx = f.tix[0].position.x, tz = f.tix[0].position.z; if (Math.hypot(Player.x - tx, Player.z - tz) < 3.5) { f.mateGo = true; } if (f.mateGo) { S.mate.busy = true; const d = Math.hypot(tx - V.x, tz - V.z); if (d > 0.7) V.step(dt, (tx - V.x) / d * 1.2, (tz - V.z) / d * 1.2, 4); else { V.step(dt, 0, 0, 4); this.take(S); S.mate.busy = false; } } }
+  },
+  take(S) {
+    const f = S.f; if (f.took) return; if (Net.guest_) { this.send({ a: 'take' }); return; } f.took = true; f.tix.forEach((t) => (t.visible = false)); Dialogue.drop('tix'); this.send({ a: 'took' });
+    Dialogue.asides.length = 0; Dialogue.aside([{ who: 'VEE', text: 'Two seats.' }, { who: 'CLYDE', text: 'Vee.' }, { who: 'VEE', text: 'He\'d have left everyone. For two seats.' }, { who: 'CLYDE', text: 'We were saving for two seats.' }]);
+    f.ph = 'closing';
+  },
+  closing(S) {
+    const f = S.f; if (f.ph !== 'closing' || Dialogue.asides.length || Net.guest_) return; f.ph = 'end'; this.send({ a: 'ph', ph: 'end' });
+    Campaign.clock = Math.max(Campaign.clock, PORT.END); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
+  },
+  exit() { return ''; }, // (the port's gates go nowhere yet: the card at them, 13:00)
+  net(m) {
+    const S = this.scene; if (!S) return; const f = S.f;
+    if (m.a === 'ph') { if (m.ph === 'found') this.found(S); else if (m.ph === 'fight') { this.unseat(S); f.ph = 'fight'; } else if (m.ph === 'end') f.ph = 'end'; }
+    else if (m.a === 'talk') { f.ph = 'talk'; f.run = m.i; f.runT = S.T; } else if (m.a === 'clock') this.clockShot(S); else if (m.a === 'turn') this.turn(S);
+    else if (m.a === 'down') this.down(S, m); else if (m.a === 'take') this.take(S); else if (m.a === 'took') { f.took = true; f.tix.forEach((t) => (t.visible = false)); Dialogue.drop('tix'); f.ph = 'closing'; }
+  },
+};
+const _portV = new THREE.Vector3(), _portC = new THREE.Color(), _portK = basePose(), _portF = basePose();
+// Rafe's fists: an ordinary man (HQ, 2026-11-02: "readable as a man, not a monster: a tell on each blow (Hal's language, smaller) ... one
+// phase; under a minute for a competent player"): the brute's frame at his own size (the tell's ring with it), Hal's hook and slam lighter
+Boss.define('rafe', { kind: 'brute', name: 'RAFE', hp: 1.3, cfg: { build: 'rafe', stance: A.HAL_STANCE, weapon: 'none', acc: [], scale: 1, rope: null, rim: '#3f9bff', cast: 'rafe' },
+  kit: { hook: { ...MELEE.sweep, hits: [{ ...MELEE.sweep.hits[0], range: 2.3, half: 70, dmg: 10 }], end: 1.6 }, slam: { ...MELEE.slam, hits: [{ ...MELEE.slam.hits[0], range: 2.3, dmg: 16 }] } },
+  phases: [{ at: 1, moves: [['hook', 2], ['slam', 1]], speed: 1.05, cool: 1.1 }] });
+{ const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Port.scene; if (S && !Net.guest_ && e && e.boss && e.boss.id === 'rafe') { const m = { a: 'down', x: e.x, z: e.z, yaw: e.yaw || 0 }; Port.send(m); Port.down(S, m); } } catch (err) { console.warn('port down', err); } return r; }; }
+{ const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Port.tick(dt); if (Port.scene) Port.closing(Port.scene); } catch (e) { console.warn('port', e); } return t0.call(this, dt); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'port') { Port.net(m); return; } return n0.call(this, m); }; }
+{ const a0 = Campaign.action; Campaign.action = function () { if (Port.beat()) return Port.exit(); return a0.call(this); }; }
+{ const u0 = Campaign.use; Campaign.use = function () { if (Port.beat()) return; return u0.call(this); }; }
+{ const t0 = Campaign.travel; Campaign.travel = function () { if (Port.beat()) return; return t0.apply(this, arguments); }; }
+{ const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'port' && !s.explore && s.clock >= PORT.ARRIVE) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (Port.beat()) { const f = Port.scene && Port.scene.f, ph = f && f.ph; return ph === 'find' || ph === 'found' ? 'Find Rafe.' : ph === 'after' && !f.took ? (Player.hero === 'vee' ? 'The tickets.' : '') : ph === 'end' ? 'Out through the gates.' : ''; } return o0.apply(this, arguments); }; } // (written)
 // the strip is a story place from Day 3 03:00 (the roof's and the works' way)
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'strip' && !s.explore && s.clock >= CH4.STRIP) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the taken standing still between waves: they wait where they stand until struck or come up to (within 2 m); then they fight

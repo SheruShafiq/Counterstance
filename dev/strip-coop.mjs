@@ -3,7 +3,7 @@
 // Vee at the seam's prompt framed by the two-shot, her hand on it, the second talk framed on both machines. Then the strip at 05:30: both up on
 // the north bridge, the mesh's lines on both, the clock's shot and the lens's clock on Clyde's machine (the guest's) and the host's, both let go
 // with their own yaw, both 'back'; the host's save, none on the guest. Then 06:17: the host alone in the mouth waits, both in and both hidden at
-// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save, the 10:30 card at the far exit. Prints one JSON line; exits 1 on a failed step.
+// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save; on to the port: the guest finds Rafe, the talk, the clock and his eyes on both, the fight, down, the tickets, the end, the 13:00 card. Prints one JSON line; exits 1 on a failed step.
 import { open } from './headless.mjs';
 const H = await open(), G = await open(), P = [H, G], steps = {}, info = {};
 try {
@@ -49,7 +49,25 @@ try {
   info.logSeen = lensSeen; info.onward = await Promise.all(P.map(S)); steps.lensEach = lensSeen.every((o) => o.lens === 4 && o.cine && o.okafor); steps.onwardEach = info.onward.every((s) => s.ph === 'onward' && !s.cine);
   steps.hostSaved8 = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'strip' && s.clock >= CH4.LOG + 240; });
   steps.guestNoSave = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
-  await G.page.evaluate(() => { Player.x = 0; Player.z = -80; Player.y = World.groundAt(0, -80, 1); Player.vx = Player.vy = Player.vz = 0; }); await step(8); info.far = await S(G); steps.guestFarCard = info.far.card;
+  // ── 10:30, the port: both at the strip's far exit, on to the port; the guest (Clyde) finds Rafe (12:14 on both), the talk on both, the
+  // lounge's clock cut on both (12:16), his eyes on both (12:17); the fight the host's, its body on the guest's link; down on both; the host's
+  // Vee picks up the tickets, the four lines on both; the host's save at the end, none on the guest; the gates' 13:00 card on the guest's
+  for (const h of P) await h.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.still = true; });
+  await put(H, -1, 0, -78); await put(G, 1, 0, -78); await step(3); await H.page.evaluate(() => Campaign.use()); await step(10);
+  const PS = (h) => h.page.evaluate(() => { const f = Port.scene && Port.scene.f; return { place: Campaign.place, clock: Campaign.clockText(), ph: f && f.ph, run: f && f.run, q: f && f.q && !f.q.done ? f.q.k : null, cut: !!(Cam.cine && Cam.cine.cut), line: Dialogue.asides[0] && Dialogue.asides[0].text, blue: !!(f && f.rafe && f.rafe.fig.eye.material.color.b > 1.5), body: !!(f && f.body), took: !!(f && f.took), card: !!(Game.banner && Game.banner.strip) }; });
+  for (let i = 0; i < 20 && !(await Promise.all(P.map(PS))).every((s) => s.place === 'port' && s.ph === 'find'); i++) await step(5); info.port = await Promise.all(P.map(PS)); steps.portEach = info.port.every((s) => s.place === 'port' && s.clock === '10:30' && s.ph === 'find');
+  await G.page.evaluate(() => { const r = Port.scene.f.rafe; Player.x = r.x + 1; Player.z = r.z + 2.6; Player.vx = Player.vz = 0; }); await step(5); info.found = await Promise.all(P.map(PS)); steps.foundEach = info.found.every((s) => s.ph === 'found' && s.clock === '12:14');
+  const seenP = [{ talk: false, cut: false, blue: false }, { talk: false, cut: false, blue: false }];
+  for (let i = 0; i < 900 && !(await Promise.all(P.map(PS))).every((s) => s.ph === 'fight'); i++) { await step(1); const ss = await Promise.all(P.map(PS)); ss.forEach((s, k) => { seenP[k].talk ||= s.line === 'You sold the key.'; seenP[k].cut ||= s.q === 'clock' && s.cut && s.clock === '12:16'; seenP[k].blue ||= s.blue && s.clock === '12:17'; }); }
+  info.portSeen = seenP; steps.talkEach = seenP.every((o) => o.talk); steps.clockEach = seenP.every((o) => o.cut); steps.blueEach = seenP.every((o) => o.blue);
+  const near = () => Promise.all(P.map((h) => h.page.evaluate(() => Enemies.list.filter((e) => e.alive && Math.hypot(e.x - PORT.SEAT[0], e.z - PORT.SEAT[2]) < 8).length))); for (let i = 0; i < 20 && !(await near()).every((n) => n === 1); i++) await step(2); info.boss = await near(); steps.fightBoth = info.boss.every((n) => n === 1); // (the boss's mind is the host's; the guest sees his body on the link)
+  await H.page.evaluate(() => { const e = Port.scene.f.rafeE; for (let i = 0; i < 12 && e && e.alive; i++) e.takeHit({ dmg: e.maxHp * 0.15, dir: [0, 1], power: 1, kind: 'slash' }); });
+  for (let i = 0; i < 30 && !(await Promise.all(P.map(PS))).every((s) => s.ph === 'after'); i++) await step(3); info.after = await Promise.all(P.map(PS)); steps.downEach = info.after.every((s) => s.ph === 'after' && s.body);
+  await H.page.evaluate(() => { const t = Port.scene.f.tix[0].position; Player.x = t.x; Player.z = t.z + 0.9; Player.vx = Player.vz = 0; }); await step(3); await holdF(H, 1.0); await step(5);
+  for (let i = 0; i < 60 && !(await Promise.all(P.map(PS))).every((s) => s.ph === 'end'); i++) await step(5); info.end = await Promise.all(P.map(PS)); steps.endEach = info.end.every((s) => s.ph === 'end' && s.took);
+  steps.hostSavedEnd = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'port' && s.clock >= PORT.END; });
+  steps.guestNoSavePort = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
+  await G.page.evaluate(() => { const g = PORT.GATES; Player.x = g[0]; Player.z = g[2] + 1; Player.y = World.groundAt(g[0], g[2] + 1, 1); Player.vx = Player.vy = Player.vz = 0; }); await step(8); info.gates = await PS(G); steps.guestGatesCard = info.gates.card;
   info.rings = await Promise.all(P.map((h) => h.page.evaluate(() => __rings))); steps.ringsEach = info.rings.every((n) => n === 11);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));
   console.log(JSON.stringify({ ...steps, info, errors }));

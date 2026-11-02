@@ -3586,7 +3586,7 @@ check('the strip at 06:17 (CS-030)', () => {
 // Day 3 08:00, where it went wrong (CS-030, js/chapter4.js OldStrip): in the mouth at 08:00, the talk when you choose (as Vee HOLD F beside
 // him, as Clyde HOLD F in the mouth), the storyboard's lines as asides; from "The module logs every export." a held shot on his face and the
 // log on his lens, one line more as each is said, let go after Vee's "Rafe." with the player's own yaw; any input after 0.5 s lets go; the
-// save past 08:04; the far exit's DAY 3 · 10:30 card held till a key; Settings → Story clock off: no lens
+// save past 08:04; the far exit on to the port at 10:30; Settings → Story clock off: no lens
 check('the strip at 08:00 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player, sc0 = Settings.get('storyClock');
   try {
@@ -3605,15 +3605,49 @@ check('the strip at 08:00 (CS-030)', () => {
       if (Math.abs(y1[0] - y0[0]) > 1e-6 || Math.abs(Cam.yaw - y1[0]) > 1e-6) bad.push(`${hero}: the camera's yaw moved`);
       const sv = store.get(Campaign.SAVE, null); if (!sv || sv.place !== 'strip' || !(sv.clock >= CH4.LOG + 240)) bad.push(`${hero}: no save past 08:04`);
       if (Campaign.objective() !== 'The port. The far exit.') bad.push(`${hero}: onward objective "${Campaign.objective()}"`);
-      P.x = 0; P.z = -80; P.y = World.groundAt(0, -80, 1); P.vx = P.vy = P.vz = 0; { const e = Enemies.spawn('ronin', 4, -76, { spawn: 'none' }); e.y = World.groundAt(4, -76, 1); __run(0.6); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card over a fight`); e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = 0; P.z = -80; P.vx = P.vz = 0; }
-      __run(0.8); if (!(Game.banner && Game.banner.strip && /10:30/.test(Game.banner.over))) bad.push(`${hero}: no 10:30 card at the far exit`); __run(0.8); tap('Space'); __run(0.5); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card not let go`);
-      if (!bad.length) out.push(`${hero}: HOLD F, the lens's 4 lines held through "Rafe.", the yaw kept, saved ${sv && Campaign.clockText(sv.clock)}, the 10:30 card`);
+      P.x = 0; P.z = -78; P.y = World.groundAt(0, -78, 1); P.vx = P.vy = P.vz = 0; __run(0.3); const lab = Campaign.action(); Campaign.use(); __run(1); if (lab !== 'Go to the port' || Campaign.place !== 'port' || Campaign.clockText() !== '10:30') bad.push(`${hero}: the far exit "${lab}" → ${Campaign.place} ${Campaign.clockText()}`);
+      if (!bad.length) out.push(`${hero}: HOLD F, the lens's 4 lines held through "Rafe.", the yaw kept, saved ${sv && Campaign.clockText(sv.clock)}, the far exit to the port at 10:30`);
     }
     // any input after 0.5 s lets the shot go; Story clock off: no lens drawn
     go('vee'); ask(); for (let i = 0; i < 60 * 30 && !(F().lens && F().lens.t > 0.7); i++) __run(1 / 60); tap('Space'); __run(0.3); if (!(F().lens && F().lens.done && !Cam.cine)) bad.push('a key did not let the shot go');
     go('vee'); ask(); for (let i = 0; i < 60 * 30 && !(F().lens && F().lens.t > 0.3); i++) __run(1 / 60);
     { const c = hctx, f0 = c.fillText; let k = 0; c.fillText = function () { k++; return f0.apply(this, arguments); }; try { OldStrip.drawLens(); const on = k; Settings.set('storyClock', false); k = 0; OldStrip.drawLens(); if (!on || k) bad.push(`the lens drew ${on} on, ${k} off`); else out.push(`the lens off with Story clock`); } finally { c.fillText = f0; } }
   } finally { hold('KeyF', false); Settings.set('storyClock', sc0 ?? true); Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// Day 3 10:30, the port (CS-030, js/chapter4.js Port): at 10:30 "Find Rafe."; up to him: 12:14 and a held look at him; the talk, a beat with
+// no line after the jar; the lounge's clock (12:16, a cut); "I'm on the—" cut, 12:17, his eyes the taken's, on his face; the fight (a boss,
+// one phase); down: on the floor, the blue out of his eyes, nothing said, saved; the tickets (as Vee HOLD F, as Clyde she picks them up), the
+// four lines, saved; the gates' 13:00 card, never over a fight; a reload after the fight and after the end as they were
+check('the port at 10:30 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    const F = () => Port.scene && Port.scene.f, line = () => Dialogue.asides[0] && Dialogue.asides[0].text, until = (fn, s) => { for (let i = 0; i < s * 60 && !fn(); i++) __run(1 / 60); return fn(); };
+    for (const hero of ['vee', 'clyde']) {
+      Settings.set('hero', hero); P.setHero(hero, true); PG.invulnerable = true;
+      Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.ARRIVE, explore: false, serial: 0 }); __run(1);
+      if (F().ph !== 'find' || Campaign.objective() !== 'Find Rafe.') { bad.push(`${hero}: ${F().ph} "${Campaign.objective()}"`); continue; }
+      const r = F().rafe; P.x = r.x + 1; P.z = r.z + 2.6; P.vx = P.vz = 0; __run(0.4);
+      if (F().ph !== 'found' || Campaign.clockText() !== '12:14' || !(F().q && F().q.k === 'rafe') || !Cam.cine) bad.push(`${hero}: found ${F().ph} ${Campaign.clockText()} look ${!!F().q}`);
+      if (!until(() => line() === 'They stopped the ships.', 8)) { bad.push(`${hero}: no talk`); continue; }
+      let gap = false; until(() => { if (F().run === 0 && F().beat && !Dialogue.asides.length) gap = true; return F().q && F().q.k === 'clock'; }, 70); __run(0.5);
+      if (!gap || !(Cam.cine && Cam.cine.cut === 'portclock') || Campaign.clockText() !== '12:16') bad.push(`${hero}: the beat ${gap}, the clock's cut ${!!(Cam.cine && Cam.cine.cut)} at ${Campaign.clockText()}`);
+      until(() => F().ph === 'turned', 30); __run(0.3); const eye = F().rafe && F().rafe.fig.eye.material.color; if (Campaign.clockText() !== '12:17' || !(eye && eye.b > 1.5) || !Cam.cine) bad.push(`${hero}: 12:17 ${Campaign.clockText()}, the eyes ${eye && eye.getHexString()}, framed ${!!Cam.cine}`);
+      until(() => F().ph === 'fight' && F().rafeE, 4); const e = F().rafeE; if (!e || !e.boss || e.boss.id !== 'rafe' || Cam.cine) { bad.push(`${hero}: the fight ${!!e} cine ${!!Cam.cine}`); continue; }
+      for (let i = 0; i < 12 && e.alive; i++) { e.takeHit({ dmg: e.maxHp * 0.15, dir: [0, 1], power: 1, kind: 'slash' }); __run(0.3); }
+      until(() => F().ph === 'after', 10); const b = F().body; if (!b || F().ph !== 'after' || !(b.fig.eye.material.color.b < 0.4) || Dialogue.asides.length) bad.push(`${hero}: down ${F().ph}, the eyes ${b && b.fig.eye.material.color.getHexString()}, ${Dialogue.asides.length} lines`);
+      const sv1 = store.get(Campaign.SAVE, null); if (!sv1 || !(sv1.clock >= PORT.DOWN)) bad.push(`${hero}: no save after the fight`);
+      const t = F().tix[0].position; if (hero === 'vee') { if (Campaign.objective() !== 'The tickets.') bad.push(`vee: objective "${Campaign.objective()}"`); P.x = t.x; P.z = t.z + 0.9; P.vx = P.vz = 0; __run(0.3); hold('KeyF', true); __run(1); hold('KeyF', false); } else { P.x = t.x + 1.4; P.z = t.z + 1.4; P.vx = P.vz = 0; }
+      if (!until(() => F().took, 12) || !until(() => line() === 'Two seats.', 2)) { bad.push(`${hero}: the tickets ${F().took}`); continue; }
+      until(() => F().ph === 'end', 30); const sv2 = store.get(Campaign.SAVE, null); if (F().ph !== 'end' || !sv2 || !(sv2.clock >= PORT.END)) bad.push(`${hero}: the end ${F().ph}, saved ${sv2 && Campaign.clockText(sv2.clock)}`);
+      const G = PORT.GATES; P.x = G[0]; P.z = G[2] + 1; P.y = World.groundAt(G[0], G[2] + 1, 1); P.vx = P.vz = 0; { const q = Enemies.spawn('ronin', 3, G[2] + 5, { spawn: 'none' }); __run(0.6); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card over a fight`); q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = G[0]; P.z = G[2] + 1; P.vx = P.vz = 0; }
+      __run(0.8); if (!(Game.banner && Game.banner.strip && /13:00/.test(Game.banner.over))) bad.push(`${hero}: no 13:00 card at the gates`); __run(0.8); tap('Space'); __run(0.5); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card not let go`);
+      Campaign.start(sv1); __run(1); if (F().ph !== 'after' || !F().body || F().rafe) bad.push(`${hero}: the reload after the fight ${F().ph}`);
+      Campaign.start(sv2); __run(1); if (F().ph !== 'end' || F().tix[0].visible) bad.push(`${hero}: the reload at the end ${F().ph}`);
+      if (!bad.length) out.push(`${hero}: found 12:14, the talk and its beat, the clock 12:16, 12:17 blue, the fight, down brown and saved, the tickets, the end saved, the 13:00 card, both reloads`);
+    }
+  } finally { hold('KeyF', false); PG.invulnerable = false; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 

@@ -5,6 +5,16 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Day 3 10:30: the port, Rafe in the departure lounge (2026-11-02; CS-030)
+
+From the strip at 08:04 (after the log), the far exit takes you to the port at 10:30: "Find Rafe." He's on the west seats under the kiosk's
+light. Coming up to him jumps the clock to 12:14 (the hours of looking) and holds on him a moment. The talk runs as you stand there; after
+"I've seen your jar." a beat with no answer; then the lounge's clock (a cut to 12:16 over the gates); "I'm on the—" cut short, 12:17, his
+eyes go blue on his face. A short fight: an ordinary man's fists, a tell on each blow. Down, he kneels while the blue goes out of his eyes,
+then lies on the floor; nothing else said. As Vee, HOLD F on the tickets (as Clyde, she picks them up when you're near); the four lines;
+then the gates: DAY 3 · 13:00 · TO BE CONTINUED. Does the fight feel short and ugly rather than a boss? Does the beat after the jar land?
+Is the cut to the clock too abrupt? In co-op, play it together.
+
 ## Day 3, from the wave to 08:00: where it went wrong (2026-11-02; CS-030)
 
 Load the strip at 06:17 (Continue from the 05:34 save, then into the tunnel's mouth). Stay hidden through the wave; when it's past the clock
