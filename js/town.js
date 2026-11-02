@@ -719,7 +719,7 @@ const TownArt = {
     const kiosk=this.box(-9,1.2,16,2.4,2.4,1.4,'metal');this.attached(kiosk,-9,2.1,16.72,1.1,.3,.04,'dim');this.pool(-9.4,.045,18.3,1.3,'#ffd9a8',kiosk,2.3);
     // Rafe's seat the one warm place in the dark hall ("Rafe sits alone"; HQ 2026-11-02: the eye goes to him at 12:14): a ceiling spot hung over
     // it, a 2 m pool and a narrow cone, the other seats left dark
-    {const rod=this.box(-15,6.6,13.6,.05,4.4,.05,'metal',false),head=this.box(-15,4.35,13.6,.32,.14,.32,'metal',false,{supports:[rod]});this.attached(head,-15,4.27,13.6,.22,.02,.22,'amber');this.pool(-15,.045,14.2,1.1,'#ffc47a',head,2.8);this.glowAt(-15,1.5,13.9,2.2,'#ffc47a',head);TownHaze.cone(-15,4.25,13.6,4.2,.55,'#ffc47a',head,this.lights[this.lights.length-1]);}
+    {const rod=this.box(-15,6.6,13.6,.05,4.4,.05,'metal',false),head=this.box(-15,4.35,13.6,.32,.14,.32,'metal',false,{supports:[rod]});this.attached(head,-15,4.27,13.6,.22,.02,.22,'amber');this.pool(-15,.045,14.5,1.5,'#ffc47a',head,3.8);this.glowAt(-15,1.5,13.9,2.2,'#ffc47a',head);this.glowAt(-15,.9,14.6,2.4,'#ffc47a',head);TownHaze.cone(-15,4.25,13.6,4.2,.55,'#ffc47a',head,this.lights[this.lights.length-1]);}
     const vend=this.box(9.5,1.1,-3,1.2,2.2,.9,'metal');this.attached(vend,9.5,1.3,-2.53,.6,1.1,.04,'blue');this.pool(9.5,.045,-1.9,1.2,'#7adae6',vend,2.4);
     // the board: every line suspended
     const board=this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.pool(0,.045,25,7,'#ffcf95',board);
