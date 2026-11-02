@@ -1,5 +1,8 @@
 # Work in flight at the PC move (2026-11-02, FB-1196)
 
+**Already on main:** a commit titled "leftovers" (26d91fcb, 2026-11-02 01:56) committed all of this patch, so it is live; the patch
+reverse-applies cleanly. Don't apply it (docs/PC_MIGRATION.md, "The PC, set up").
+
 `uncommitted-at-move.patch`: everything uncommitted in the Mac's shared checkout at the move that wasn't ready to go live. It applies
 to the commit that last wrote it (`git log -1 -- handoff/2026-11-02/uncommitted-at-move.patch`) and to any later main that hasn't
 touched its files: `patch -p1 --dry-run < handoff/2026-11-02/uncommitted-at-move.patch`, then without `--dry-run` (the git door

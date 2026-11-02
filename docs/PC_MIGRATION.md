@@ -32,6 +32,35 @@ Claude Work: HQ runs there and its week has room (the Claude account's lanes res
 8. **Then the lanes:** FINISH.md, "Pastes for Claude Work", with its "On the PC" note; Codex from FINISH.md's Codex paste 0, which waits
    on the user forwarding it.
 
+## The PC, set up (2026-11-02)
+
+The user: "Set up this PC: follow docs/PC_MIGRATION.md, 'First hour on the PC'." Done by a Claude session on the PC, steps 1 to 7:
+
+- **The checkout** is `D:\code\MeProjects\Counterstance` (outside OneDrive), `main` level with `origin/main`, clean, autocrlf off. LFS
+  pulled. Three files were committed as LFS pointer text, not their content (`dev/refs/anim-refs/README.md`,
+  `dev/refs/music/scores/README.md`, `free_midi_no_paywalls_catalog.md` beside it: committed in 763ef68f while `.md` was still LFS);
+  restored from LFS in this pass.
+- **Installed:** Git 2.55 with LFS 3.7, Node v24.14 (the Mac ran v26: see the poses below), gh signed in as SheruShafiq, VS Code, Python
+  3.14 plus the py launcher. **Codex is not on the PATH** (an app install may not add one; unchecked).
+- **Git identity:** the checkout's local config is `Sheru Shafiq WORK <humaira.laeeq@gmail.com>`, the Mac's author (the global one
+  says `SheruShafiq`, the same email).
+- **Tools:** `bash dev/tools/setup.sh` ran clean (npm, Chromium, `dev/.venv` with mediapipe 0.10.21, the pose model; clip-lint: 223
+  poses and clips, 3 findings, as on the Mac).
+- **Memory:** the Mac's 68 files are in `C:\Users\Sheru\.claude\projects\D--code-MeProjects-Counterstance\memory\`; the PC's 15 older
+  ones are kept in `dev/refs/lanes/2026-11-02-pc/` (two of them stay in use: its README).
+- **The work in flight was already live:** `uncommitted-at-move.patch` reverse-applies cleanly, because a commit titled "leftovers"
+  (26d91fcb, 2026-11-02 01:56, after the patch was written) put the whole of it on `main`, so it deployed: Codex's Vee pose pass (held at
+  HQ's gate), the story lane's wave (its co-op run failed two steps), F's seams, `trailStreak: 0.8`. Not reverted (it reads as the
+  user's own sweep, as on 2026-10-30); HQ decides. Step 6 is moot.
+- **Proved:** the session-start digest prints (the hooks run on Windows; the git door refused a `git add -A`); `dev/serve.mjs` serves
+  the title menu with no console errors; `node dev/tools/run.mjs dev/scenarios/smoke.js` runs headless on the RTX 4090 (ANGLE D3D11)
+  in 10 s, no errors; `node dev/check.mjs --only docs` passes (16 pass, 2 warn: AGENTS.md at 16 KB; poses). **Poses warn on this PC:**
+  105 of 265 clips hash differently from `dev/golden/poses.json`, at the commit before "leftovers" too, so it is the machine, not that
+  commit (the golden hashes each double's bytes; most likely Node v24 against the Mac's v26). Fix: Node 26 on the PC, then recheck;
+  only if it persists, rewrite the golden from the PC and say so.
+- **Not checked:** Claude Work's sign-in (this session can't tell which account it runs in); Codex; music (no Windows path); the
+  lanes' `~/.cs-<lane>` scripts (`dev/tools/phone-touch.mjs` still has a `/tmp` path; phones are paused); the whole check.
+
 ## Ownership and starting point
 
 - HQ coordinates installation, account setup and resuming the existing lanes; since 2026-11-02 00:50 that is Claude Work's HQ (the other account's HQ stopped and handed the move over). Claude Work is not set up on the PC yet. Codex records this notification; it has not inspected or installed anything on the PC.

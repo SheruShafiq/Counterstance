@@ -11,7 +11,7 @@ something they didn't ask about; the next fastest is to become an order-taker (Â
 
 ## 1. Start of every session
 
-**PC move (2026-11-02):** all Claude, Claude Work and Codex work moves to the PC; HQ owns setup. Read `docs/PC_MIGRATION.md` before resuming there; Claude Work is not set up yet and the other tools are unverified.
+**PC move (2026-11-02):** all Claude, Claude Work and Codex work moves to the PC; HQ owns setup. Read `docs/PC_MIGRATION.md` before resuming there; the PC was set up 2026-11-02 (its "The PC, set up").
 
 1. **Read the digest and the systems map**: where things stand, what waits on the user, what's approved (never dull it) and rejected
    (never bring it back); then what the code has, so new work extends a system. Printed at session start (`node dev/tools/digest.mjs`,
