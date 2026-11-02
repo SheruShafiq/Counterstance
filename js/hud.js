@@ -316,7 +316,7 @@ const HUD = {
     if (b && Game.state === 'play') this.iBanner(ctx, b, W, H, s);
     { const now = Time.real, dt = Math.min(0.1, now - (this.teachT ?? now)); this.teachT = now; if (Game.state === 'play') { Teach.tick(Player, dt); Teach.draw(ctx, s, proj, W, H); } } // a move taught as it can be done, over the banners (teach.js, CS-202)
     this.drawAltimeter(ctx, W, H, s);
-    const hd = Player.def; if (hd.hud && !(onBody && !Diegetic.fighting())) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload; the story's HUD shows them only in a fight)
+    const hd = Player.def; if (hd.hud && !(onBody && !Diegetic.fighting()) && !(Cam.cine && Cam.cine.menu)) hd.hud(ctx, W, H, s, proj); // the hero's own (Clyde's rounds and reload; the story's HUD shows them only in a fight; none over a composed shot: HQ, 2026-11-02, his reticle sat on his face in the 05:30 and 08:00 shots)
     if (Game.state === 'play' && onBody) { const dt = this.step(); this.iLife(dt); } else if (Game.state === 'play') this.iDraw(ctx, W, H, s, proj); else if (Game.state === 'dead' || Game.state === 'deadmenu') { this.cv.lwasDead = true; this.iFlat(ctx, W, H, s); } // the run's end: a flatline (hudlife.js) // (the story's HUD (diegetic.js): the implant's panels off, its clocks kept running)
     ctx.restore(); ox = oy = 0; W = W0; H = H0; // back to the whole screen: the crosshair sits at its true middle
     Perf.draw(ctx, s);

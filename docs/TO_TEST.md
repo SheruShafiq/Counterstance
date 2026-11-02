@@ -5,6 +5,15 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Day 3, from the wave to 08:00: where it went wrong (2026-11-02; CS-030)
+
+Load the strip at 06:17 (Continue from the 05:34 save, then into the tunnel's mouth). Stay hidden through the wave; when it's past the clock
+goes on to 08:00 in the mouth. HOLD F (as Vee beside Clyde, as Clyde anywhere in the mouth): Clyde reads the module's export log as you
+walk, and on "The module logs every export." the camera holds on his face with the log on his lens, through Vee's "Rafe."; any key lets
+go. Then the far exit: DAY 3 · 10:30 · TO BE CONTINUED. Does the hold sit long enough on "R. Okafor." and "Rafe."? Is the lens readable
+and small enough? In co-op: does each of you hear the wave's screams once (no longer doubled), and the club's? Settings → Story clock off
+hides the lens.
+
 ## Townsfolk that turn, stop and look round (2026-11-01; FB-1180, MotionBricks)
 
 In Chapel Square and the Long Streets (New Game, or Explore). **Watch a walker reach the end of its line:** it plants, pivots and sets off

@@ -3546,11 +3546,10 @@ check('Vee settling feet and cancels', () => {
 
 // Day 3 06:17, the wave (CS-030, js/chapter4.js OldStrip): from 05:30's save, into the tunnel's mouth: 06:17, hidden; the town's bed and the ripple's
 // eleven rings, nearer each (Sound 'wave_scream'), panned from the camera; the passer a body of the scene, not a target; no move's chip while you
-// hide; then DAY 3 · 08:00 · TO BE CONTINUED held till a key. Settings → The town's screams at 0: none. Stepping out wakes the taken there
+// hide; then on to 08:00, hidden in the mouth. Settings → The town's screams at 0: none. Stepping out wakes the taken there
 check('the strip at 06:17 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player, said = [], s0 = Sound.say, k0 = Settings.get('waveScreams');
   Sound.say = function (n, o) { if (n === 'wave_scream') said.push({ ...o, sent: !Net.muted }); return s0.apply(this, arguments); };
-  const g0 = Object.getOwnPropertyDescriptor(Net, 'guest_');
   try {
     Settings.set('hero', 'vee'); P.setHero('vee', true); Settings.set('waveScreams', 1);
     const go = () => { Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.BCAST + 240, explore: false, serial: 0 }); __run(1); P.x = 0; P.z = 89; P.y = 0; P.vx = P.vy = P.vz = 0; __run(0.8); };
@@ -3562,13 +3561,45 @@ check('the strip at 06:17 (CS-030)', () => {
     // each machine plays its own: a scream sent over the link was replayed on top of the partner's, 22 rings on each (the co-op run, 2026-11-02)
     if (said.some((o) => o.sent)) bad.push(`${said.filter((o) => o.sent).length} screams sent to the partner`);
     const pa = F().passer; if (!pa || !(pa instanceof Walker) || Enemies.list.includes(pa)) bad.push('the passer not the scene\'s body'); else if (!(pa.x < 6)) bad.push(`the passer at x ${pa.x.toFixed(1)} by 30 s`);
-    for (let i = 0; i < 60 * 14 && !F().cont; i++) __run(1 / 60); if (!(Game.banner && Game.banner.strip && /08:00/.test(Game.banner.over))) bad.push('no 08:00 card'); __run(0.8); tap('Space'); __run(0.8); if (Game.banner && Game.banner.strip) bad.push('the card not let go');
-    // the guest's card: it runs no beat of its own, so the host's 'after' drives it (the co-op run, 2026-11-02: the guest never showed 08:00)
-    go(); __run(3); Object.defineProperty(Net, 'guest_', { get: () => true, configurable: true }); try { OldStrip.net({ a: 'after' }); __run(1); if (!(Game.banner && Game.banner.strip && /08:00/.test(Game.banner.over))) bad.push('no 08:00 card on the guest'); } finally { Object.defineProperty(Net, 'guest_', g0); } Game.banner = null;
+    for (let i = 0; i < 60 * 20 && Campaign.clockText() !== '08:00'; i++) __run(1 / 60); __run(0.5); if (Campaign.clockText() !== '08:00' || F().ph !== 'morning') bad.push(`the wave's end: ${Campaign.clockText()} ${F().ph}, not 08:00`);
     said.length = 0; Settings.set('waveScreams', 0); go(); __run(30); if (said.length) bad.push(`at 0, ${said.length} played`); Settings.set('waveScreams', 1);
     go(); __run(3); const still0 = Enemies.list.filter((e) => e.alive && e.still && e.z > -10).length; P.z = 80; __run(0.5); const woke = still0 - Enemies.list.filter((e) => e.alive && e.still && e.z > -10).length; if (!(still0 && woke === still0)) bad.push(`stepping out woke ${woke} of ${still0}`);
-    if (!bad.length) out.push(`into the mouth: 06:17, "Stay in the dark." · the bed and 11 rings, d ${ds[0]} → ${ds[ds.length - 1]} · the passer the scene's own, no chip · the 08:00 card held, let go, the guest's on the host's word · none sent to the partner · at 0 silent · out: ${woke} taken come`);
+    if (!bad.length) out.push(`into the mouth: 06:17, "Stay in the dark." · the bed and 11 rings, d ${ds[0]} → ${ds[ds.length - 1]} · the passer the scene's own, no chip · on to 08:00 in the mouth · none sent to the partner · at 0 silent · out: ${woke} taken come`);
   } finally { Sound.say = s0; Settings.set('waveScreams', k0 ?? 1); Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// Day 3 08:00, where it went wrong (CS-030, js/chapter4.js OldStrip): in the mouth at 08:00, the talk when you choose (as Vee HOLD F beside
+// him, as Clyde HOLD F in the mouth), the storyboard's lines as asides; from "The module logs every export." a held shot on his face and the
+// log on his lens, one line more as each is said, let go after Vee's "Rafe." with the player's own yaw; any input after 0.5 s lets go; the
+// save past 08:04; the far exit's DAY 3 · 10:30 card held till a key; Settings → Story clock off: no lens
+check('the strip at 08:00 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, sc0 = Settings.get('storyClock');
+  try {
+    const F = () => OldStrip.scene && OldStrip.scene.f;
+    const go = (hero) => { Settings.set('hero', hero); P.setHero(hero, true); Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.LOG, explore: false, serial: 0 }); __run(1.2); };
+    const ask = () => { const C = OldStrip.hero('clyde'); if (P.hero === 'vee' && C) { P.x = C.x + 1.4; P.z = C.z; P.vx = P.vz = 0; __run(0.2); } hold('KeyF', true); __run(1); hold('KeyF', false); __run(0.2); };
+    for (const hero of ['vee', 'clyde']) {
+      go(hero); if (F().ph !== 'morning' || Campaign.clockText() !== '08:00') { bad.push(`${hero}: ${F().ph} ${Campaign.clockText()}`); continue; }
+      const obj = Campaign.objective(); if (!/Clyde|module/.test(obj)) bad.push(`${hero}: objective "${obj}"`);
+      __run(3); if (F().ph !== 'morning') bad.push(`${hero}: the talk began unasked`);
+      const y0 = [Cam.yaw, P.yaw]; ask(); if (F().ph !== 'log' || !Dialogue.asides.length || !/regional key/.test(Dialogue.asides[0].text)) { bad.push(`${hero}: HOLD F, ${F().ph}`); continue; }
+      let framed = false, n = 0, okafor = false, rafeHeld = false; const y1 = [Cam.yaw, P.yaw];
+      for (let i = 0; i < 60 * 70 && F().ph === 'log'; i++) { __run(1 / 60); const q = F().lens; if (q && !q.done && Cam.cine) framed = true; n = Math.max(n, F().lensN || 0); const a = Dialogue.asides[0]; if (a && /Okafor/.test(a.text) && q && !q.done) okafor = true; if (a && a.who === 'VEE' && a.text === 'Rafe.' && q && !q.done && Cam.cine) rafeHeld = true; }
+      if (!framed || n !== 4 || !okafor || !rafeHeld) bad.push(`${hero}: the lens framed ${framed}, ${n} lines, held on Okafor ${okafor}, through "Rafe." ${rafeHeld}`);
+      if (F().ph !== 'onward' || Cam.cine) bad.push(`${hero}: after the talk ${F().ph}, cine ${!!Cam.cine}`);
+      if (Math.abs(y1[0] - y0[0]) > 1e-6 || Math.abs(Cam.yaw - y1[0]) > 1e-6) bad.push(`${hero}: the camera's yaw moved`);
+      const sv = store.get(Campaign.SAVE, null); if (!sv || sv.place !== 'strip' || !(sv.clock >= CH4.LOG + 240)) bad.push(`${hero}: no save past 08:04`);
+      if (Campaign.objective() !== 'The port. The far exit.') bad.push(`${hero}: onward objective "${Campaign.objective()}"`);
+      P.x = 0; P.z = -80; P.y = World.groundAt(0, -80, 1); P.vx = P.vy = P.vz = 0; { const e = Enemies.spawn('ronin', 4, -76, { spawn: 'none' }); e.y = World.groundAt(4, -76, 1); __run(0.6); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card over a fight`); e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = 0; P.z = -80; P.vx = P.vz = 0; }
+      __run(0.8); if (!(Game.banner && Game.banner.strip && /10:30/.test(Game.banner.over))) bad.push(`${hero}: no 10:30 card at the far exit`); __run(0.8); tap('Space'); __run(0.5); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card not let go`);
+      if (!bad.length) out.push(`${hero}: HOLD F, the lens's 4 lines held through "Rafe.", the yaw kept, saved ${sv && Campaign.clockText(sv.clock)}, the 10:30 card`);
+    }
+    // any input after 0.5 s lets the shot go; Story clock off: no lens drawn
+    go('vee'); ask(); for (let i = 0; i < 60 * 30 && !(F().lens && F().lens.t > 0.7); i++) __run(1 / 60); tap('Space'); __run(0.3); if (!(F().lens && F().lens.done && !Cam.cine)) bad.push('a key did not let the shot go');
+    go('vee'); ask(); for (let i = 0; i < 60 * 30 && !(F().lens && F().lens.t > 0.3); i++) __run(1 / 60);
+    { const c = hctx, f0 = c.fillText; let k = 0; c.fillText = function () { k++; return f0.apply(this, arguments); }; try { OldStrip.drawLens(); const on = k; Settings.set('storyClock', false); k = 0; OldStrip.drawLens(); if (!on || k) bad.push(`the lens drew ${on} on, ${k} off`); else out.push(`the lens off with Story clock`); } finally { c.fillText = f0; } }
+  } finally { hold('KeyF', false); Settings.set('storyClock', sc0 ?? true); Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 

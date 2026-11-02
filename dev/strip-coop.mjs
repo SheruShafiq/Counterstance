@@ -3,7 +3,7 @@
 // Vee at the seam's prompt framed by the two-shot, her hand on it, the second talk framed on both machines. Then the strip at 05:30: both up on
 // the north bridge, the mesh's lines on both, the clock's shot and the lens's clock on Clyde's machine (the guest's) and the host's, both let go
 // with their own yaw, both 'back'; the host's save, none on the guest. Then 06:17: the host alone in the mouth waits, both in and both hidden at
-// 06:17, the wave's eleven rings on each machine, the 08:00 card on each. Prints one JSON line; exits 1 on a failed step.
+// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save, the 10:30 card at the far exit. Prints one JSON line; exits 1 on a failed step.
 import { open } from './headless.mjs';
 const H = await open(), G = await open(), P = [H, G], steps = {}, info = {};
 try {
@@ -40,7 +40,16 @@ try {
   await put(H, 0, 0, 89); await put(G, 1, 0, 70); await step(8); steps.hostWaits = (await H.page.evaluate(() => Campaign.clockText())) !== '06:17';
   await put(G, 1, 0, 89); for (let i = 0; i < 40 && !(await Promise.all(P.map((h) => h.page.evaluate(() => Campaign.clockText())))).every((c) => c === '06:17'); i++) await step(2);
   await step(10); info.hide = await Promise.all(P.map(S)); steps.hideBoth = info.hide.every((s) => s.ph === 'hide');
-  for (let i = 0; i < 60 && !(await Promise.all(P.map(S))).every((s) => s.card); i++) await step(10); info.after = await Promise.all(P.map(S)); steps.cardEach = info.after.every((s) => s.card);
+  // ── 08:00: the wave past, both in the mouth: the morning on both; the guest's (Clyde's) HOLD F starts the talk; the lines and the lens's
+  // shot on both machines; the host's save past 08:04, none on the guest; the far exit's 10:30 card on the guest's own machine
+  for (let i = 0; i < 60 && !(await Promise.all(P.map(S))).every((s) => s.ph === 'morning' && s.clock === '08:00'); i++) await step(10); info.morning = await Promise.all(P.map(S)); steps.morningEach = info.morning.every((s) => s.ph === 'morning' && s.clock === '08:00');
+  await put(G, 1, 0, 89.5); await step(3); await holdF(G, 1.0); await step(3); info.log = await Promise.all(P.map(S)); steps.guestAsked = info.log.every((s) => s.ph === 'log');
+  const lensSeen = [{ lens: 0, cine: false, okafor: false }, { lens: 0, cine: false, okafor: false }];
+  for (let i = 0; i < 700 && !(await Promise.all(P.map(S))).every((s) => s.ph === 'onward'); i++) { await step(1); for (const k of [0, 1]) { const o = await P[k].page.evaluate(() => { const f = OldStrip.scene.f; return { n: f.lensN || 0, cine: !!(f.lens && !f.lens.done && Cam.cine), ok: !!(Dialogue.asides[0] && /Okafor/.test(Dialogue.asides[0].text)) }; }); lensSeen[k].lens = Math.max(lensSeen[k].lens, o.n); lensSeen[k].cine ||= o.cine; lensSeen[k].okafor ||= o.ok; } }
+  info.logSeen = lensSeen; info.onward = await Promise.all(P.map(S)); steps.lensEach = lensSeen.every((o) => o.lens === 4 && o.cine && o.okafor); steps.onwardEach = info.onward.every((s) => s.ph === 'onward' && !s.cine);
+  steps.hostSaved8 = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'strip' && s.clock >= CH4.LOG + 240; });
+  steps.guestNoSave = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
+  await G.page.evaluate(() => { Player.x = 0; Player.z = -80; Player.y = World.groundAt(0, -80, 1); Player.vx = Player.vy = Player.vz = 0; }); await step(8); info.far = await S(G); steps.guestFarCard = info.far.card;
   info.rings = await Promise.all(P.map((h) => h.page.evaluate(() => __rings))); steps.ringsEach = info.rings.every((n) => n === 11);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));
   console.log(JSON.stringify({ ...steps, info, errors }));
