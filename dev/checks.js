@@ -2095,7 +2095,7 @@ check('parryCap', () => {
   try {
     for (const hs of [1, 1.5, 2]) { Settings.v.hitstop = hs; Time.reset(); Time.freeze(PARRY_FREEZE_HEAVY, PARRY_FREEZE_CAP); if (Time.hitstop > PARRY_FREEZE_CAP + 1e-9) bad.push(`at ${hs}: ${Math.round(Time.hitstop * 1000)} ms`); }
     Settings.v.hitstop = 2; Time.reset(); Time.freeze(0.08); if (Math.abs(Time.hitstop - 0.16) > 1e-9) bad.push('a kill no longer scales');
-    if (!/_freeze\(t, PARRY_FREEZE_CAP\)/.test(String(Deflect.fx))) bad.push('the parry no longer passes the cap to Time.freeze');
+    if (!/_freeze\(t, PARRY_FREEZE_CAP\)/.test(String(Deflect.fx.inner || Deflect.fx))) bad.push('the parry no longer passes the cap to Time.freeze');
   } finally { Settings.v.hitstop = hs0; Time.reset(); }
   return { ok: !bad.length, detail: bad.length ? bad.join(' · ') : 'a heavy parry stops at 55 ms at hit-stop 1, 1.5 and 2; a kill still scales' };
 });
@@ -3619,7 +3619,7 @@ check('the strip at 08:00 (CS-030)', () => {
 // Day 3 10:30, the port (CS-030, js/chapter4.js Port): at 10:30 "Find Rafe."; up to him: 12:14 and a held look at him; the talk, a beat with
 // no line after the jar; the lounge's clock (12:16, a cut); "I'm on the—" cut, 12:17, his eyes the taken's, on his face; the fight (a boss,
 // one phase); down: on the floor, the blue out of his eyes, nothing said, saved; the tickets (as Vee HOLD F, as Clyde she picks them up), the
-// four lines, saved; the gates' 13:00 card, never over a fight; a reload after the fight and after the end as they were
+// four lines, saved; toward the gates 13:00, the plan's five lines, saved; the gates' 15:00 card, never over a fight; the reloads as they were
 check('the port at 10:30 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
   try {
@@ -3641,11 +3641,17 @@ check('the port at 10:30 (CS-030)', () => {
       const t = F().tix[0].position; if (hero === 'vee') { if (Campaign.objective() !== 'The tickets.') bad.push(`vee: objective "${Campaign.objective()}"`); P.x = t.x; P.z = t.z + 0.9; P.vx = P.vz = 0; __run(0.3); hold('KeyF', true); __run(1); hold('KeyF', false); } else { P.x = t.x + 1.4; P.z = t.z + 1.4; P.vx = P.vz = 0; }
       if (!until(() => F().took, 12) || !until(() => line() === 'Two seats.', 2)) { bad.push(`${hero}: the tickets ${F().took}`); continue; }
       until(() => F().ph === 'end', 30); const sv2 = store.get(Campaign.SAVE, null); if (F().ph !== 'end' || !sv2 || !(sv2.clock >= PORT.END)) bad.push(`${hero}: the end ${F().ph}, saved ${sv2 && Campaign.clockText(sv2.clock)}`);
-      const G = PORT.GATES; P.x = G[0]; P.z = G[2] + 1; P.y = World.groundAt(G[0], G[2] + 1, 1); P.vx = P.vz = 0; { const q = Enemies.spawn('ronin', 3, G[2] + 5, { spawn: 'none' }); __run(0.6); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card over a fight`); q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = G[0]; P.z = G[2] + 1; P.vx = P.vz = 0; }
-      __run(0.8); if (!(Game.banner && Game.banner.strip && /13:00/.test(Game.banner.over))) bad.push(`${hero}: no 13:00 card at the gates`); __run(0.8); tap('Space'); __run(0.5); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card not let go`);
+      // 13:00, the plan: toward the gates, the clock's card and the five lines as they go; saved; then the 15:00 card at the gates, never over a fight
+      if (Campaign.objective() !== 'The gates.') bad.push(`${hero}: objective "${Campaign.objective()}"`);
+      const G = PORT.GATES; P.x = G[0]; P.z = G[2] + 7; P.y = World.groundAt(G[0], G[2] + 7, 1); P.vx = P.vz = 0; __run(0.4);
+      if (F().ph !== 'plan' || Campaign.clockText() !== '13:00' || line() !== 'The planet AI won\'t listen to a report from a garage.') bad.push(`${hero}: the plan ${F().ph} ${Campaign.clockText()} "${line()}"`);
+      let fine = false; until(() => { fine ||= line() === 'I\'m fine.'; return F().ph === 'gone'; }, 40); const sv3 = store.get(Campaign.SAVE, null); if (!fine || F().ph !== 'gone' || !sv3 || !(sv3.clock >= PORT.GONE) || Campaign.objective() !== 'The hub. Through the quarantine line.') bad.push(`${hero}: after the plan ${F().ph} "I'm fine." ${fine}, saved ${sv3 && Campaign.clockText(sv3.clock)}`);
+      P.x = G[0]; P.z = G[2] + 1; P.y = World.groundAt(G[0], G[2] + 1, 1); P.vx = P.vz = 0; { const q = Enemies.spawn('ronin', 3, G[2] + 5, { spawn: 'none' }); __run(0.6); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card over a fight`); q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = G[0]; P.z = G[2] + 1; P.vx = P.vz = 0; }
+      __run(0.8); if (!(Game.banner && Game.banner.strip && /15:00/.test(Game.banner.over))) bad.push(`${hero}: no 15:00 card at the gates`); __run(0.8); tap('Space'); __run(0.5); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card not let go`);
+      Campaign.start(sv3); __run(1); if (F().ph !== 'gone' || !F().body) bad.push(`${hero}: the reload after the plan ${F().ph}`);
       Campaign.start(sv1); __run(1); if (F().ph !== 'after' || !F().body || F().rafe) bad.push(`${hero}: the reload after the fight ${F().ph}`);
-      Campaign.start(sv2); __run(1); if (F().ph !== 'end' || F().tix[0].visible) bad.push(`${hero}: the reload at the end ${F().ph}`);
-      if (!bad.length) out.push(`${hero}: found 12:14, the talk and its beat, the clock 12:16, 12:17 blue, the fight, down brown and saved, the tickets, the end saved, the 13:00 card, both reloads`);
+      Campaign.start(sv2); __run(1); if (F().ph !== 'end' || F().tix[0].visible || !F().body) bad.push(`${hero}: the reload at the end ${F().ph}`);
+      if (!bad.length) out.push(`${hero}: found 12:14, the talk and its beat, the clock 12:16, 12:17 blue, the fight, down brown and saved, the tickets, the end saved, 13:00 the plan and saved, the 15:00 card, three reloads`);
     }
   } finally { hold('KeyF', false); PG.invulnerable = false; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
@@ -3669,6 +3675,27 @@ check('roof: the depot lip and Clyde line (CS-030)', () => {
     Campaign.start({ v: 1, place: 'roof', stage: 0, clock: 173820, explore: true, serial: 0 }); __run(0.6); const m = par(); if (!m || Math.abs(m.b.y1 - 10.5) > 0.02) bad.push(`outside the scene the parapet's top ${m && m.b.y1}`);
     if (!bad.length) out.unshift('the lip at 9.95, Clyde\'s line on Noor open') , out.push('a metre again outside the scene');
   } finally { hold('KeyW', false); PG.invulnerable = false; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// Clyde's first tell at 13:00 (CS-030, js/chapter4.js ClydeTell; story decisions left open by the storyboard, HQ's picks 2026-11-02): solo as
+// Clyde, armed at "I'm fine."; his next parry succeeds on time with the same outcome as without the tell, only its look and sound (Deflect.fx)
+// one frame late, once; the parry after it on time again; as Vee nothing is armed
+check('Clyde tell at 13:00 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, until = (fn, sec) => { for (let i = 0; i < sec * 60 && !fn(); i++) __run(1 / 60); return fn(); };
+  let said = 0; const s0 = Sound.parry, s1 = Sound.parryMedium, s2 = Sound.parryHeavy; Sound.parry = function () { said++; return s0.apply(this, arguments); }; Sound.parryMedium = function () { said++; return s1.apply(this, arguments); }; Sound.parryHeavy = function () { said++; return s2.apply(this, arguments); };
+  try {
+    const plan = (hero) => { Settings.set('hero', hero); P.setHero(hero, true); PG.invulnerable = true; store.set('clydeTell', null); Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.END, explore: false, serial: 0 }); __run(1); const G = PORT.GATES; P.x = G[0]; P.z = G[2] + 7; P.vx = P.vz = 0; return until(() => Port.scene.f.ph === 'gone', 40); };
+    const strike = () => ({ weight: 'light', kind: 'melee', dmg: 8, x: P.x, y: P.y + 1.2, z: P.z - 1.2, fx: P.x, fy: P.y + 1.2, fz: P.z - 1.4, source: null });
+    const parry = () => { const c0 = Combat.streak, said0 = said; Combat.parry(strike()); const now = { streak: Combat.streak - c0, caught: !!P.caught, said: said - said0 }; __run(1 / 60); now.next = said - said0; return now; };
+    plan('vee'); if (store.get('clydeTell', null)) bad.push(`as Vee: armed ${store.get('clydeTell', null)}`);
+    plan('clyde'); if (store.get('clydeTell', null) !== 'armed') bad.push(`as Clyde: not armed (${store.get('clydeTell', null)})`);
+    __run(1); const a = parry(); __run(1); const b = parry();
+    if (a.streak !== b.streak || a.caught !== b.caught || !a.caught) bad.push(`the outcome differs: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+    if (!(a.said === 0 && a.next === 1)) bad.push(`the tell's parry: its sound at once ${a.said}, a frame on ${a.next}`); if (!(b.said === 1)) bad.push(`the next parry's sound at once ${b.said}`);
+    if (store.get('clydeTell', null) !== 'fired') bad.push(`after: ${store.get('clydeTell', null)}`);
+    if (!bad.length) out.push(`as Vee nothing armed · as Clyde armed at "I'm fine." · the tell's parry: the same outcome (streak +${a.streak}, caught), its look and sound one frame on · the next on time · fired once`);
+  } finally { Sound.parry = s0; Sound.parryMedium = s1; Sound.parryHeavy = s2; PG.invulnerable = false; store.set('clydeTell', null); Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 

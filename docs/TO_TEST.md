@@ -5,6 +5,13 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Day 3 13:00: the plan, and Clyde's first tell (2026-11-02; CS-030)
+
+From the port at 12:30 (after the tickets), walk to the gates: 13:00, and the plan as you go ("The planet AI won't listen to a report from a
+garage ... Through the quarantine line ... Are you okay? / I'm fine."), then DAY 3 · 15:00 · TO BE CONTINUED at the gates. In co-op, Clyde's
+player only: at "I'm fine." a thin blue line round the edge of the screen for a blink. Playing Clyde solo: his next parry (anywhere after
+that) shows its freeze and ring one frame late, once. Did either of you notice? It's meant to be easy to miss.
+
 ## Day 3 10:30: the port, Rafe in the departure lounge (2026-11-02; CS-030)
 
 From the strip at 08:04 (after the log), the far exit takes you to the port at 10:30: "Find Rafe." He's on the west seats under the kiosk's

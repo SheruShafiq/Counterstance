@@ -311,7 +311,7 @@ const OldStrip = {
 // (Boss 'rafe': an ordinary man's fists, a tell on each blow, one phase). Down, he is the scene's: on his knees, then on the floor, the blue
 // going out of his eyes (Hal's way), the tickets under him; nothing else said. Vee picks up the tickets (HOLD F; as Clyde she does it), the
 // four lines, the save; the far gates' card, DAY 3 · 13:00. Co-op: the host runs the beat and the fight; each machine frames its own.
-const PORT = { ARRIVE: 210600, FIND: 216840, SIXTEEN: 216960, TURN: 217020, DOWN: 217080, END: 217800, SEAT: [-15, 0, 13.38], GATES: [0, 0, -53], CLOCK: new THREE.Vector3(0, 6.6, -33) };
+const PORT = { ARRIVE: 210600, FIND: 216840, SIXTEEN: 216960, TURN: 217020, DOWN: 217080, END: 217800, PLAN: 219600, GONE: 219840, SEAT: [-15, 0, 13.38], GATES: [0, 0, -53], CLOCK: new THREE.Vector3(0, 6.6, -33) };
 const Port = {
   scene: null,
   beat() { return typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && Campaign.place === 'port' ? 'port' : null; },
@@ -325,16 +325,16 @@ const Port = {
     const S = this.scene; S.T += dt; this.run(S, dt); for (const k of S.kids) k.update(dt);
   },
   enter() {
-    this.leave(); const c = Campaign.clock, ph = c >= PORT.END ? 'end' : c >= PORT.DOWN ? 'after' : c >= PORT.FIND ? 'found' : 'find';
+    this.leave(); const c = Campaign.clock, ph = c >= PORT.GONE ? 'gone' : c >= PORT.END ? 'end' : c >= PORT.DOWN ? 'after' : c >= PORT.FIND ? 'found' : 'find';
     const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], mesh: [], f: { ph }, mate: null }, f = S.f, P = Player, a = Campaign.def.start, yaw = Math.PI;
     P.x = a[0] + (P.hero === 'clyde' ? 1 : -1); P.z = a[1]; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vy = P.vz = 0; P.yaw = yaw; Cam.yaw = yaw + Math.PI;
     if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde'; S.mate = new Kid(o, 'adult', { x: P.x + (o === 'clyde' ? 2 : -2), y: P.y, z: P.z, yaw, world: true }); S.kids.push(S.mate); }
     const [x, , z] = PORT.SEAT, add = (m) => { R.scene.add(m); S.mesh.push(m); return m; }, paper = new THREE.MeshBasicMaterial({ color: '#efe6d2', side: THREE.DoubleSide, fog: true });
     f.tix = [0, 1].map(() => add(new THREE.Mesh(new THREE.PlaneGeometry(0.17, 0.075), paper)));
     if (ph === 'find' || ph === 'found') this.seat(S);
-    else if (ph === 'after') this.body(S, { x, z: z + 1.2, yaw: 0 }, true);
-    if (ph === 'end' || ph === 'after') { f.bag = add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.2), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2a31' }), 'color'))); f.bag.position.set(x + 0.4, 0.15, z + 0.55); }
-    if (ph === 'end') { f.tix.forEach((t) => (t.visible = false)); f.took = true; }
+    else if (ph === 'after' || ph === 'end' || ph === 'gone') this.body(S, { x, z: z + 1.2, yaw: 0 }, true); // (he stays where he went down)
+    if (ph === 'end' || ph === 'gone' || ph === 'after') { f.bag = add(new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.3, 0.2), Lit.track(new THREE.MeshLambertMaterial({ color: '#2a2a31' }), 'color'))); f.bag.position.set(x + 0.4, 0.15, z + 0.55); }
+    if (ph === 'end' || ph === 'gone') { f.tix.forEach((t) => (t.visible = false)); f.took = true; }
     if (ph === 'after') this.offerTix(S);
     if (Net.guest_) return; Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
   },
@@ -374,7 +374,12 @@ const Port = {
     if (f.q && !f.q.done) this.hold(S, dt);
     if (f.ph === 'down') this.downTick(S, dt);
     if (f.ph === 'after') this.afterTick(S, dt);
-    if (f.ph === 'end') OldStrip.card(S, dt, PORT.GATES, 'DAY 3 · 13:00');
+    // ─── [Day 3 · 13:00] The plan: walking to the gates carries the clock to 13:00 (story.js's one card); the storyboard's five lines as
+    // asides as they go, the player free; the save; then the gates lead on to the quarantine line, where the story goes no further yet
+    if (f.ph === 'end' && !Net.guest_ && this.heroes().some((h) => Math.hypot(h.x - PORT.GATES[0], h.z - PORT.GATES[2]) < 9)) this.plan(S);
+    if (f.ph === 'plan' && !f.fine && Dialogue.asides[0] && Dialogue.asides[0].text === 'I\'m fine.') { f.fine = true; ClydeTell.said(); }
+    if (f.ph === 'plan' && !Net.guest_ && S.T - f.planT > 1 && !Dialogue.asides.length) this.gone(S);
+    if (f.ph === 'gone') OldStrip.card(S, dt, PORT.GATES, 'DAY 3 · 15:00');
     for (const h of [f.rafe]) if (h && h.lookAt !== undefined && f.ph !== 'fight') h.lookAt = null;
     { const V = this.hero('vee'), C = this.hero('clyde'), r = f.rafe || f.body; for (const k of [V, C]) if (k && k !== Player && k.lookAt !== undefined) k.lookAt = r && (f.ph === 'talk' || f.ph === 'found') ? new V3(r.x, 1.2, r.z) : null; }
   },
@@ -461,14 +466,39 @@ const Port = {
     const f = S.f; if (f.ph !== 'closing' || Dialogue.asides.length || Net.guest_) return; f.ph = 'end'; this.send({ a: 'ph', ph: 'end' });
     Campaign.clock = Math.max(Campaign.clock, PORT.END); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
   },
-  exit() { return ''; }, // (the port's gates go nowhere yet: the card at them, 13:00)
+  PLAN: [{ who: 'CLYDE', text: 'The planet AI won\'t listen to a report from a garage.' }, { who: 'CLYDE', text: 'It has to hear it from the hub. In person.' }, { who: 'CLYDE', text: 'With the module, the export log, all of it.' }, { who: 'VEE', text: 'Through the quarantine line.' }, { who: 'CLYDE', text: 'Through the quarantine line.' }, { who: 'VEE', text: 'Are you okay?' }, { who: 'CLYDE', text: 'I\'m fine.' }],
+  plan(S) { const f = S.f; if (f.ph !== 'end') return; f.ph = 'plan'; f.planT = S.T; if (Net.guest_) return; this.send({ a: 'ph', ph: 'plan' }); Campaign.clock = Math.max(Campaign.clock, PORT.PLAN); Campaign.sync(true); Dialogue.asides.length = 0; Dialogue.aside(this.PLAN); },
+  gone(S) { const f = S.f; if (f.ph === 'gone') return; f.ph = 'gone'; if (Net.guest_) return; this.send({ a: 'ph', ph: 'gone' }); Campaign.clock = Math.max(Campaign.clock, PORT.GONE); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); },
+  exit() { return ''; }, // (the port's gates go nowhere yet: the card at them, 15:00)
   net(m) {
     const S = this.scene; if (!S) return; const f = S.f;
-    if (m.a === 'ph') { if (m.ph === 'found') this.found(S); else if (m.ph === 'fight') { this.unseat(S); f.ph = 'fight'; } else if (m.ph === 'end') f.ph = 'end'; }
+    if (m.a === 'ph') { if (m.ph === 'found') this.found(S); else if (m.ph === 'fight') { this.unseat(S); f.ph = 'fight'; } else if (m.ph === 'end') f.ph = 'end'; else if (m.ph === 'plan') this.plan(S); else if (m.ph === 'gone') this.gone(S); }
     else if (m.a === 'talk') { f.ph = 'talk'; f.run = m.i; f.runT = S.T; } else if (m.a === 'clock') this.clockShot(S); else if (m.a === 'turn') this.turn(S);
     else if (m.a === 'down') this.down(S, m); else if (m.a === 'take') this.take(S); else if (m.a === 'took') { f.took = true; f.tix.forEach((t) => (t.visible = false)); Dialogue.drop('tix'); f.ph = 'closing'; }
   },
 };
+// Clyde's first tell (Storyboard, 13:00: "In co-op, only Clyde's player sees it: a blue flicker on the edge of his HUD, there and gone. In solo,
+// Clyde's parry lands one frame late, once, and nobody comments."). A seed, never a signal (PROJECT0: "easy to dismiss"). Story decisions left
+// open by the storyboard, HQ's picks (2026-11-02): co-op, on Clyde's machine only, at "I'm fine.", a thin band of the taken's blue (#58bfff) at
+// the frame's edge for 0.2 s, no sound, no fade; solo only when you play Clyde (the stand-in never parries), armed at "I'm fine." and fired on
+// his next parry wherever it is: the parry succeeds on time, only its look and sound (Deflect.fx: the freeze, the light cut, the ring) start
+// one frame late, once (rule 6: never take a player's parry; rule 1: the one parry path, a delay on its start and nothing else); Vee sees nothing
+const ClydeTell = {
+  flickAt: -9, q: null,
+  said() { if (Net.connected) { if (Player.hero === 'clyde') this.flickAt = Time.real; } else if (Player.hero === 'clyde') store.set('clydeTell', 'armed'); },
+  armed() { return !Net.connected && Player.hero === 'clyde' && Game.mode === 'campaign' && !Campaign.explore && store.get('clydeTell', null) === 'armed'; },
+  // a glitch you'd dismiss, not a UI box (HQ's gate): a broken run down part of the right edge (the lens's side), uneven, on and off three
+  // times inside its 0.2 s; each piece [from, to] down the frame, its width in thousandths of the frame's height
+  GLITCH: [[0.21, 0.26, 5], [0.27, 0.3, 2], [0.31, 0.39, 7], [0.4, 0.41, 3], [0.43, 0.5, 4], [0.52, 0.53, 9]], ON: [[0, 0.045], [0.08, 0.11], [0.15, 0.2]],
+  draw() {
+    const t = Time.real - this.flickAt; if (t > 0.2 || t < 0 || !this.ON.some(([a, b]) => t >= a && t < b) || typeof hctx === 'undefined' || !hctx) return; const c = hctx, W = hudCanvas.width, H = hudCanvas.height;
+    c.save(); c.globalAlpha = 0.9; c.fillStyle = '#58bfff'; for (const [a, b, w] of this.GLITCH) { const px = Math.max(1, Math.round(H * w / 1000)); c.fillRect(W - px, Math.round(H * a), px, Math.max(1, Math.round(H * (b - a)))); } c.restore();
+  },
+};
+{ const d0 = Deflect.fx; Deflect.fx = function (s, cls, by) { if (!by && !ClydeTell.q && ClydeTell.armed()) { store.set('clydeTell', 'fired'); ClydeTell.q = [this, [...arguments]]; return; } return d0.apply(this, arguments); }; Deflect.fx.inner = d0; ClydeTell.flush = () => { const q = ClydeTell.q; if (!q) return; ClydeTell.q = null; d0.apply(q[0], q[1]); }; }
+// (the late look goes out on the next frame's tick: one frame, ~16 ms; a new story from before 13:00 clears it)
+{ const t0 = Prologue.tick; Prologue.tick = function (dt) { try { ClydeTell.flush(); if (Game.mode === 'campaign' && !Campaign.explore && Campaign.clock < PORT.PLAN && store.get('clydeTell', null)) store.set('clydeTell', null); } catch (e) { console.warn('tell', e); } return t0.call(this, dt); }; }
+{ const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { ClydeTell.draw(); } catch (e) { console.warn('tell draw', e); } return r; }; }
 const _portV = new THREE.Vector3(), _portC = new THREE.Color(), _portK = basePose(), _portF = basePose();
 // Rafe's fists: an ordinary man (HQ, 2026-11-02: "readable as a man, not a monster: a tell on each blow (Hal's language, smaller) ... one
 // phase; under a minute for a competent player"): the brute's frame at his own size (the tell's ring with it), Hal's hook and slam lighter
@@ -482,7 +512,7 @@ Boss.define('rafe', { kind: 'brute', name: 'RAFE', hp: 1.3, cfg: { build: 'rafe'
 { const u0 = Campaign.use; Campaign.use = function () { if (Port.beat()) return; return u0.call(this); }; }
 { const t0 = Campaign.travel; Campaign.travel = function () { if (Port.beat()) return; return t0.apply(this, arguments); }; }
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'port' && !s.explore && s.clock >= PORT.ARRIVE) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
-{ const o0 = Campaign.objective; Campaign.objective = function () { if (Port.beat()) { const f = Port.scene && Port.scene.f, ph = f && f.ph; return ph === 'find' || ph === 'found' ? 'Find Rafe.' : ph === 'after' && !f.took ? (Player.hero === 'vee' ? 'The tickets.' : '') : ph === 'end' ? 'Out through the gates.' : ''; } return o0.apply(this, arguments); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (Port.beat()) { const f = Port.scene && Port.scene.f, ph = f && f.ph; return ph === 'find' || ph === 'found' ? 'Find Rafe.' : ph === 'after' && !f.took ? (Player.hero === 'vee' ? 'The tickets.' : '') : ph === 'end' ? 'The gates.' : ph === 'gone' ? 'The hub. Through the quarantine line.' : ''; } return o0.apply(this, arguments); }; } // (written)
 // the strip is a story place from Day 3 03:00 (the roof's and the works' way)
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'strip' && !s.explore && s.clock >= CH4.STRIP) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the taken standing still between waves: they wait where they stand until struck or come up to (within 2 m); then they fight

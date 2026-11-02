@@ -3,7 +3,7 @@
 // Vee at the seam's prompt framed by the two-shot, her hand on it, the second talk framed on both machines. Then the strip at 05:30: both up on
 // the north bridge, the mesh's lines on both, the clock's shot and the lens's clock on Clyde's machine (the guest's) and the host's, both let go
 // with their own yaw, both 'back'; the host's save, none on the guest. Then 06:17: the host alone in the mouth waits, both in and both hidden at
-// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save; on to the port: the guest finds Rafe, the talk, the clock and his eyes on both, the fight, down, the tickets, the end, the 13:00 card. Prints one JSON line; exits 1 on a failed step.
+// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save; on to the port: the guest finds Rafe, the talk, the clock and his eyes on both, the fight, down, the tickets, the end, 13:00 the plan (the blue at the frame's edge on Clyde's machine alone), the 15:00 card. Prints one JSON line; exits 1 on a failed step.
 import { open } from './headless.mjs';
 const H = await open(), G = await open(), P = [H, G], steps = {}, info = {};
 try {
@@ -51,7 +51,7 @@ try {
   steps.guestNoSave = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
   // ── 10:30, the port: both at the strip's far exit, on to the port; the guest (Clyde) finds Rafe (12:14 on both), the talk on both, the
   // lounge's clock cut on both (12:16), his eyes on both (12:17); the fight the host's, its body on the guest's link; down on both; the host's
-  // Vee picks up the tickets, the four lines on both; the host's save at the end, none on the guest; the gates' 13:00 card on the guest's
+  // Vee picks up the tickets, the four lines on both; the host's save at the end, none on the guest; 13:00 the plan; the gates' 15:00 card on the guest's
   for (const h of P) await h.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.still = true; });
   await put(H, -1, 0, -78); await put(G, 1, 0, -78); await step(3); await H.page.evaluate(() => Campaign.use()); await step(10);
   const PS = (h) => h.page.evaluate(() => { const f = Port.scene && Port.scene.f; return { place: Campaign.place, clock: Campaign.clockText(), ph: f && f.ph, run: f && f.run, q: f && f.q && !f.q.done ? f.q.k : null, cut: !!(Cam.cine && Cam.cine.cut), line: Dialogue.asides[0] && Dialogue.asides[0].text, blue: !!(f && f.rafe && f.rafe.fig.eye.material.color.b > 1.5), body: !!(f && f.body), took: !!(f && f.took), card: !!(Game.banner && Game.banner.strip) }; });
@@ -67,6 +67,12 @@ try {
   for (let i = 0; i < 60 && !(await Promise.all(P.map(PS))).every((s) => s.ph === 'end'); i++) await step(5); info.end = await Promise.all(P.map(PS)); steps.endEach = info.end.every((s) => s.ph === 'end' && s.took);
   steps.hostSavedEnd = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'port' && s.clock >= PORT.END; });
   steps.guestNoSavePort = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
+  // ── 13:00, the plan: the host toward the gates, 13:00 on both, the five lines on both; at "I'm fine." the blue at the frame's edge on Clyde's
+  // machine (the guest's) only, none on Vee's; saved on the host; then the gates' 15:00 card on the guest's
+  await H.page.evaluate(() => { const g = PORT.GATES; Player.x = g[0]; Player.z = g[2] + 7; Player.y = World.groundAt(g[0], g[2] + 7, 1); Player.vx = Player.vz = 0; });
+  for (let i = 0; i < 80 && !(await Promise.all(P.map(PS))).every((s) => s.ph === 'gone'); i++) await step(5); info.plan = await Promise.all(P.map(PS)); steps.planEach = info.plan.every((s) => s.ph === 'gone');
+  info.flick = await Promise.all(P.map((h) => h.page.evaluate(() => ClydeTell.flickAt > 0))); steps.flickClydeOnly = !info.flick[0] && info.flick[1];
+  steps.hostSavedPlan = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'port' && s.clock >= PORT.GONE; });
   await G.page.evaluate(() => { const g = PORT.GATES; Player.x = g[0]; Player.z = g[2] + 1; Player.y = World.groundAt(g[0], g[2] + 1, 1); Player.vx = Player.vy = Player.vz = 0; }); await step(8); info.gates = await PS(G); steps.guestGatesCard = info.gates.card;
   info.rings = await Promise.all(P.map((h) => h.page.evaluate(() => __rings))); steps.ringsEach = info.rings.every((n) => n === 11);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));
