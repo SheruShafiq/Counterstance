@@ -58,7 +58,7 @@ const Rooftop = {
   // one wave spawn: a taken on its lower roof, its height set (the spawn starts at the street)
   take(S, it) { const [x, y, z] = it.s, e = Enemies.spawn(it.kind, x, z, { spawn: 'walk' }); e.y = y; e.cooldown = rand(0.8, 1.6); return e; },
   run(S, dt) {
-    const f = S.f, P = Player; if (P.state === 'dead' && f.ph !== 'done' && !Net.connected) this.retryNext = true; // (dead in the fight: the next entry is a retry; co-op revives instead)
+    const f = S.f, P = Player; if (f.ph === 'done') this.retryNext = false; else if ([P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state === 'dead')) this.retryNext = true; // (either of you down in the fight, a co-op down revived too: the next entry is a retry, on both machines: half health, no exchange again; HQ, 2026-11-02: co-op as solo, rule 11)
     { const H = Roof.home; if (H && P.y > H.y - 1.5 && (P.state === 'hurt' || P.state === 'stumble')) { const x = clamp(P.x, H.x0 + 0.3, H.x1 - 0.3), z = clamp(P.z, H.z0 + 0.3, H.z1 - 0.3); if (x !== P.x) { P.x = x; P.vx = 0; } if (z !== P.z && P.z > H.z0 - 3) { P.z = z; P.vz = 0; } } } // (a blow's knockback hops the hero: on the roof it never carries them over the parapet)
     // fallen into the street: back on the home roof, never a lost fight
     if (P.y < 4 && P.state !== 'dead' && !(this.open() && this.inRoom(P))) { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.5 && !f.cutT) { f.cutT = 0.15; ProUI.fade(1); } } else f.lowT = 0;
