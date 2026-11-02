@@ -52,3 +52,20 @@ a real local link; the story lane's uncommitted js/chapter4.js (08:00) was on di
 - **Day 3 co-op to the port** (`day3coop_to_port.log`, with 86df3712's 08:00 and b27d8932's port on disk): the guest's Clyde asks THE LOG
   on his own machine, the lens, saved at 08:04, the far exit walked onto together, the port at 10:30 on both. Every wait ok, restores 12 of
   12 into play, 11 rings each by 08:00, no errors.
+
+# The first hour in co-op, New Game to the port (2026-11-02, evening)
+
+`node dev/tools/slot.mjs -- node dev/playthrough-coop.mjs --shots 0` (host Vee, guest Clyde from the windows), the whole result in
+`firsthour_coop_to_port.log`: New Game to the port at 10:30 on both machines in 1336 game seconds, no errors on either, 0 deaths, restores 31
+of 34 into play (3 home saves restore into their cutscene), 11 rings each by 08:00.
+
+- **The first try** stopped mounting after the roof: the room under it wants both of you, and the guest's keep-up followed only past 6 m
+  across, never a floor apart (the host down in the room, the guest on the roof over it). It follows a 2.5 m height difference too now.
+- **The club's arm in co-op** (a question for the story lane, through HQ): it is offered only within 4 m and tears by itself 7 s in, and the
+  dark leaves the two wherever they were (in the run 30 m apart, Vee on a balcony, hurt). The bot runs to the partner now.
+- **The module at 18:18** is Clyde's to take (HOLD F within 2.2 m of Hal): the guest is sent there.
+- **Still a stall: the 18:00 bridge's hook in co-op.** Held, the aim bites the bridge (pitch -0.60), on the ground, no line out, two
+  charges; let go, no line fires, twice. `probe-bridge-coop.mjs` (the same steps, the same spot, the runner's own stepping, during the
+  IMPLANT line too, solo and co-op) fires every time and lands her on the bridge in about 1 s, so it's something an hour of play leaves
+  behind, not the press. The route teleports across, as it did.
+- Every stall now keeps where both of you stood and what was offered (`stalls` in the log).

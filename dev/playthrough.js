@@ -61,7 +61,7 @@ if (typeof ProUI !== 'undefined') { const fd = ProUI.fade.bind(ProUI), sh = ProU
 // ── the driver's verbs; S(sec) steps the game (solo: __run; co-op: hands the step to the runner, which steps both machines) ──
 export function driver(S, opts = {}) {
   const hero = opts.hero || 'vee', shotTag = opts.tag || 'pt_' + hero;
-  const U = async (fn, max = 20, label = '') => { const t0 = PT.t; let ok = false; for (let g = 0; g < max * 10; g++) { try { ok = !!fn(); } catch (e) { ok = false; } if (ok) break; await S(0.1); } const w = +(PT.t - t0).toFixed(1); if (label) PT.waits.push({ label, t: +t0.toFixed(1), waited: w, ok, control: Game.state === 'play', clock: Game.mode === 'campaign' ? Campaign.clockText() : '' }); if (!ok && label) { PT.stalls.push({ label, t: +PT.t.toFixed(1) }); ev('stall', label); } return ok; };
+  const U = async (fn, max = 20, label = '') => { const t0 = PT.t; let ok = false; for (let g = 0; g < max * 10; g++) { try { ok = !!fn(); } catch (e) { ok = false; } if (ok) break; await S(0.1); } const w = +(PT.t - t0).toFixed(1); if (label) PT.waits.push({ label, t: +t0.toFixed(1), waited: w, ok, control: Game.state === 'play', clock: Game.mode === 'campaign' ? Campaign.clockText() : '' }); if (!ok && label) { const at = (h) => h && [+h.x.toFixed(1), +h.y.toFixed(1), +h.z.toFixed(1), h.state, h.hero], snap = { me: at(Player), partner: Net.connected && Partner.here ? at(Partner) : null, offer: Dialogue.offerOn ? Dialogue.offerOn.label : '', action: Game.mode === 'campaign' ? Campaign.action() : '', state: Game.state }; PT.stalls.push({ label, t: +PT.t.toFixed(1), ...snap }); ev('stall', label, snap); } return ok; }; // (a stall keeps where both stood, for the cause: the co-op first hour's roof, 2026-11-02)
   const shot = async (n) => { if (opts.shots === false) return; await __shot(`${shotTag}_${n}`); PT.shots.push({ n, t: +PT.t.toFixed(1) }); };
   const holdF = async (s = 0.5) => { hold('KeyF', true); await S(s); hold('KeyF', false); await S(0.1); };
   const talk = async (label, max = 30) => { let n = 0; const t0 = PT.t; for (let g = 0; g < 30 && !Dialogue.cur; g++) await S(0.1); while (Dialogue.cur && n < max) { await holdF(0.5); await S(0.9); n++; } PT.waits.push({ label: 'talk ' + label, t: +t0.toFixed(1), waited: +(PT.t - t0).toFixed(1), ok: !Dialogue.cur, lines: n, control: true }); };
@@ -234,7 +234,10 @@ export async function play(S0, opts = {}) {
     await U(() => Club.scene.mid, 40, 'waiting at the bar for 00:17'); await shot('09_midnight');
     await U(() => Campaign.stage >= 1, 20, 'the dark and the flicker to the separation');
     // separation (beat 4): hold the other's arm, pulled apart, your half's tutorial
-    await U(() => Club.scene.sp && Club.scene.sp.mate && Dialogue.offerOn, 12, 'the lights back: HOLD THE ARM'); await shot('10_lights');
+    // (co-op: the other is the partner, wherever the dark left them, and the arm is offered within 4 m; the beat tears by itself 7 s in, so the
+    // bot runs to them as a player would: the co-op first hour, 2026-11-02, had them 30 m apart and waited for solo's stand-in)
+    if (Net.connected && Partner.here) { await U(() => Club.scene.sp, 4); await walkTo(Partner.x, Partner.z, 'the lights back: to the partner', 6, 3); }
+    await U(() => Club.scene.sp && (Club.scene.sp.mate || Net.connected) && Dialogue.offerOn, Net.connected ? 4 : 12, 'the lights back: HOLD THE ARM'); await shot('10_lights');
     PT.guard = PT.fighting = true; // (from here to the breakout the fair reader parries whatever reaches it, walking or fighting)
     hold('KeyF', true); hold('KeyW', true); await U(() => Club.scene.sp.ph === 'torn', 10, 'torn apart'); hold('KeyW', false); hold('KeyF', false); await S(1); await shot('11_torn');
     await fight('the club: your half (the tutorial)', 90, () => (Club.scene.sp && ['find', 'met', 'down'].includes(Club.scene.sp.ph)) || Campaign.stage >= 3);
@@ -320,15 +323,20 @@ export async function play(S0, opts = {}) {
   // the street (18:00, the Lower Ring): the groceries, the hook onto the bridge, the stop, 18:17, Hal, the fight to his console, his fall, the module
   if (Day2.scene && /street/.test(String(Day2.beat()))) {
     const f = () => Day2.scene.f; await shot('38_street'); await walkTo(0, 51, 'the street: under the bridge', 30, 1.5); await U(() => f().gave, 16, 'the hook given');
-    if (hero === 'vee') { Input.touchStick = [0, 0]; Player.yaw = Math.PI; Cam.yaw = 0; let aimed = false; for (let p = 0; p >= -0.9 && !aimed; p -= 0.03) { Cam.pitch = p; await S(1 / 60); Player.updateAim(); aimed = !!(Player.aim && Player.aim.ok && Player.aim.y > 7); } ev('aim', aimed ? 'the bridge bitten at pitch ' + Cam.pitch.toFixed(2) : 'no aim on the bridge');
-      hold('KeyX', true); await S(0.2); hold('KeyX', false); await U(() => Player.onGround && Player.y > 6, 4, 'the hook: on the bridge'); hold('KeyA', true); await S(1.2); hold('KeyA', false); Cam.pitch = 0.05; await shot('39_bridge'); }
+    // (a second press if the first doesn't carry her up, as a player presses again; each press's state logged: in the co-op first hour,
+    // 2026-11-02, the press counted and she stayed on the street, which a probe of the same steps didn't repeat)
+    if (hero === 'vee') for (let k = 0; k < 2; k++) { Input.touchStick = [0, 0]; Player.yaw = Math.PI; Cam.yaw = 0; let aimed = false; for (let p = 0; p >= -0.9 && !aimed; p -= 0.03) { Cam.pitch = p; await S(1 / 60); Player.updateAim(); aimed = !!(Player.aim && Player.aim.ok && Player.aim.y > 7); } ev('aim', aimed ? 'the bridge bitten at pitch ' + Cam.pitch.toFixed(2) : 'no aim on the bridge');
+      hold('KeyX', true); await S(0.2); const st = `${Player.state} aiming ${!!Player.aiming} aim ${!!(Player.aim && Player.aim.ok)} hook ${Player.hook ? 'out' : 'none'} charges ${Player.grappleCharge} onGround ${!!Player.onGround}`; hold('KeyX', false); await S(0.3); ev('hook', `press ${k + 1}: held ${st}; let go ${Player.state} grapple ${!!Player.grapple} at (${Player.x.toFixed(1)}, ${Player.y.toFixed(1)}, ${Player.z.toFixed(1)})`);
+      if (await U(() => Player.onGround && Player.y > 6, 4, k ? 'the hook: on the bridge' : '')) { hold('KeyA', true); await S(1.2); hold('KeyA', false); Cam.pitch = 0.05; await shot('39_bridge'); break; } }
     // (across the bridge and down: the scenario's spot, as day2-beats.js's street; the crossing itself not scripted)
     Player.x = 0; Player.z = 31; Player.y = 0; Player.vy = 0; Player.yaw = Math.PI; Cam.yaw = 0; ev('teleport', 'across the bridge (the scenario\'s spot)'); await walkTo(0, 8, 'the street: to the stop', 30, 1.5);
     await U(() => f().ph !== 'walk', 100, 'the stop (18:16)'); await U(() => f().ph === 'fight', 25, 'the street turns: the fight');
     await fight('Day 2: the street (Hal)', 120, () => ['down', 'talk', 'take', 'home'].includes(f().ph)); await U(() => ['talk', 'take', 'home'].includes(f().ph), 20, 'Hal falls');
     const B = f().halB; if (B) await walkTo(B.x + 1.8, B.z + 1.2, 'Hal', 15, 1); await talk('Hal', 20);
+    // (the module is Clyde's to take, HOLD F within 2.2 m of Hal: in co-op as Vee it's the guest's, sent there as at the works' scorch)
+    if (Net.connected && hero !== 'clyde' && B) PT.guestAt = [B.x + 1.2, B.z];
     for (let i = 0; i < 20 && f().ph !== 'home'; i++) { if (Dialogue.cur) { await holdF(0.5); await S(0.8); } else if (Dialogue.offerOn) await holdF(0.5); else if (f().mod) { await walkTo(f().mod.position.x, f().mod.position.z, 'the module', 6, 0.8); await holdF(0.5); } else await S(0.8); }
-    await U(() => f().ph === 'home', 10, 'the module taken'); await shot('40_module'); await toExit('the street');
+    await U(() => f().ph === 'home', 10, 'the module taken'); PT.guestAt = null; await shot('40_module'); await toExit('the street');
   }
   await S(1); await mark('street: ' + Campaign.place + ' ' + Campaign.clockText());
   // 20:40, the clock (home): the module on Clyde's bench, the talk, 20:41, the plug-in held, the traffic, 21:30, the alert, the reply, the house theirs
