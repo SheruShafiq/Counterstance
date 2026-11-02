@@ -4,7 +4,7 @@ Decision, 2026-11-02 (FB-1196): "I have decided to move all work, Claude, Claude
 
 ## Ownership and starting point
 
-- HQ coordinates installation, account setup and resuming the existing lanes. Claude Work is not set up on the PC yet. Codex records this notification; it has not inspected or installed anything on the PC.
+- HQ coordinates installation, account setup and resuming the existing lanes; since 2026-11-02 00:50 that is Claude Work's HQ (the other account's HQ stopped and handed the move over). Claude Work is not set up on the PC yet. Codex records this notification; it has not inspected or installed anything on the PC.
 - Use `SheruShafiq/Counterstance`, branch `main`, in a folder named `Counterstance`. The PC's current path is unknown; the retired `Counterstance3D_Opus5.5_Test` prototype is not the working repo.
 - Read AGENTS.md, the digest, systems map and `docs/FINISH.md` on the PC. Keep the current ownership of files and cards; this move does not reopen approved design decisions or create a new card.
 - Preserve the source Mac and its checkout until the pending work and references below have landed and the PC can fetch them. A clone carries committed files, not local changes, ignored environments or account sessions.
@@ -28,6 +28,30 @@ At this notification the shared checkout contains uncommitted game work and refe
 - Codex's Vee pose pass: `js/dress.js`, `js/moves.js`, `js/veemove.js`; `dev/scenarios/vee-*.js`; `dev/refs/animation/2026-10-31-vee-settle/`; the related check/golden-pose and documentation edits. HQ's ownership table points to this pass, but its uncommitted state must be resolved before transfer.
 - Other lanes have local story, places, audio, playthrough and reference edits too. Have each owner land its pass; do not sweep the shared checkout into this notification commit. Use `git status --short` for the current list.
 - **References preserved from Terminal, 2026-11-02:** after the user enabled access and ran preservation, `f2de8d86` saved 163 files and `c2e4618b` saved one more. Both successful runs scanned 92 transcripts and found the 112 pasted images already present or repeated. These commits are on `origin/main`. Codex's own follow-up dry run still stopped at the Photos-library `EPERM` (`dev/tools/preserve.mjs:131`), but before that reported zero unique untracked files in its preservation roots and 33 content duplicates. Terminal's successful scan resolves the earlier preservation failure for those runs; this is not confirmation that the pending code or PC environments have transferred.
+
+## Claude Work (its HQ, 2026-11-02)
+
+Claude Work wound down on the Mac at about 01:00 on 2026-11-02: its three crons stopped (session-only; they don't travel), the story,
+places and playthrough lanes landed what finished clean and stopped, the MotionBricks lane was already closed. Its week stood at 42%
+(it resets 2026-11-07, 04:00 UTC).
+
+- **What it held off git is in `dev/refs/lanes/2026-11-02-mac/`** (README.md there lists it): each lane's `~/.cs-<lane>` folder as a
+  tarball (landing scripts, logs, sheets, any unlanded patch), each active lane's HANDOFF.md as `<lane>.md` (where it stopped, what's
+  next, how to run its tools), Claude Work's side-session notes, and a copy of this project's Claude memory (`memory/`, 68 files).
+- **Set it up on the PC**, after the shared setup above: install the Claude desktop app and sign in with the Work account; in the Code
+  tab open the `Counterstance` folder; put `memory/`'s files in the PC's `~/.claude/projects/<this checkout's path, encoded>/memory/`
+  (Claude Code makes the folder on its first session there; on the Mac both accounts read the same one); then paste FINISH.md's "HQ in
+  Claude Work" brief with its "On the PC" note. HQ recreates the crons: the daily review (22:47), the tech watch (09:07), the quota
+  watch (half-hourly while lanes work, three-hourly at rest).
+- **Unlanded at the move:** each lane's `<lane>.md` says what and where; an unlanded patch applies with `git apply` from the checkout
+  and lands through safe-commit like any other.
+- **Machine-local environments:** `~/.venvs/motionbricks` (about 0.5 GB, plus NVIDIA's download in `~/.cache/motionbricks-dl`) is not
+  rebuilt unless a new clip is wanted (the recipe: docs/RESEARCH.md, "The MotionBricks spike"; its rules stand: a venv outside the
+  repo, downloads in their own empty directory, Python with `-I`, weights as data only). `~/.venvs/motion` is the reference-tracking
+  venv that `dev/tools/setup.sh` makes as `dev/.venv`.
+- **Not checked:** anything on the PC; Claude Work's sign-in there; whether `~` in Git Bash is where the lanes' `~/.cs-<lane>` scripts
+  expect it.
+
 
 ## Ready to resume
 

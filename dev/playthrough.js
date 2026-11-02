@@ -288,7 +288,7 @@ export async function play(S0, opts = {}) {
     await U(() => f().ph === 'free', 10, 'the clock: the house theirs'); await S(1); await shot('42_free');
   }
   await mark('clock: ' + Campaign.place + ' ' + Campaign.clockText());
-  if (Game.mode === 'campaign' && Campaign.clock >= DAY2.PLUGGED && (opts.upto === 'day2' || !placeIs('home') || !Day2.scene || Day2.scene.f.ph !== 'free')) { await shot('37_last'); return PT; } // (--arg upto=day2: the first hour as HQ set it on 2026-10-29, New Game to 21:45)
+  if (Game.mode === 'campaign' && Campaign.clock >= DAY2.PLUGGED && (opts.to === 'day2' || !placeIs('home') || !Day2.scene || Day2.scene.f.ph !== 'free')) { await shot('37_last'); return PT; } // (--arg to=day2: the first hour as HQ set it on 2026-10-29, New Game to 21:45; upto=day2 would stop at the 'day2 morning' mark, a prefix)
   await day3();
   // as far as it is built: whatever comes next, talked through and walked to its exit, until nothing moves for 40 s
   for (let k = 0; k < 4; k++) { const p0 = Campaign.place + Campaign.clock; await U(() => Dialogue.cur || Dialogue.offerOn || Enemies.list.some((e) => e.alive), 20, 'after the walk: anything (' + k + ')'); if (Dialogue.offerOn) await holdF(0.5); await talk('after ' + k); if (Enemies.list.some((e) => e.alive)) await fight('after the walk ' + k, 60); if (Campaign.action()) await use('after ' + k); else await toExit('after ' + k); await S(2); await mark('beyond ' + k + ': ' + Campaign.place + ' ' + Campaign.clockText()); if (p0 === Campaign.place + Campaign.clock) break; }

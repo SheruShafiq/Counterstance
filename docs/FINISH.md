@@ -15,10 +15,10 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 | Where | Model | Files | Cards |
 |---|---|---|---|
-| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; the rows marked "This account" are the other account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04, and are never messaged (FB-1191) |
-| Claude Work: story-day3 (2026-11-01) | Opus 5.5, medium | js/chapter4.js, story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030: the beats past 03:00 (05:30 landed 0e14a843; the roof's guards and 06:17 next), then rest |
-| Claude Work: playthrough (2026-11-01) | Opus 5.5, medium | dev/playthrough.js, dev/scenarios/playthrough.js | the Day 3 route landed (cd11ac17, 2120ca0a, 4cf18d7b); the first hour from New campaign, solo, then rest |
-| Claude Work: places (2026-11-01) | Opus 5.5, medium | js/town.js, world.js, render.js's post, dev/scenarios/_cost.js | CS-029: the arena done (3457b418, 6a58763a, cf73612a); next the Long Streets as a movement course (FB-1193) |
+| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; **rested 2026-11-02 for the PC move (FB-1196): Claude Work isn't set up on the PC yet; restart it from docs/PC_MIGRATION.md, "Claude Work"**; the rows marked "This account" are the other account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04, and are never messaged (FB-1191) |
+| Claude Work: story-day3 (2026-11-01) | Opus 5.5, medium | js/chapter4.js, story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030: the beats past 03:00 (05:30 landed 0e14a843; the roof's guards and 06:17 next), then rest; **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/story-day3.md |
+| Claude Work: playthrough (2026-11-01) | Opus 5.5, medium | dev/playthrough.js, dev/scenarios/playthrough.js | the Day 3 route landed (cd11ac17, 2120ca0a, 4cf18d7b); the first hour from New campaign, solo, then rest; **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/playthrough.md |
+| Claude Work: places (2026-11-01) | Opus 5.5, medium | js/town.js, world.js, render.js's post, dev/scenarios/_cost.js | CS-029: the arena done (3457b418, 6a58763a, cf73612a); next the Long Streets as a movement course (FB-1193); **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/places.md |
 | Claude Work: motionbricks (2026-11-01) | Opus 5.5, medium | ~/.venvs/motionbricks (outside the repo); docs/RESEARCH.md's section, dev/refs/motion/ | closed: the spike (53352586) and the townsfolk's clips (c9aac4de, 90653f68; FB-1192) |
 | This account: the impact session | Opus 5.5, medium | js/impact.js, hits.js, boss.js, unlocks.js, oath.js, cast.js; js/audio.js, sound; js/bot.js's partner; the Cut-in in fx.js and render.js's post | CS-239 (the Cut-in, FB-1175), CS-032, CS-033, CS-191 (the cast) |
 | This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/cycle.js (the cycle, and the 00:50 flight into the story with the story lane); js/hook.js | CS-186 closed to the user's pick (the pathfinder grapple, 2026-10-29); CS-030's 00:50 |
@@ -78,6 +78,14 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 - **The club's song** (CS-035): the music in the club is the user's; none is in the repo. Is the Street Fighter recording (FB-1038) it?
 
 ## Pastes for Claude Work, ready (Opus 5.5, medium; one session each, started when the user looks in)
+
+**On the PC (2026-11-02, FB-1196), with the paste below:** Claude Work rested on the Mac for the move. Before the paste's steps, read
+docs/PC_MIGRATION.md, "Claude Work", and dev/refs/lanes/2026-11-02-mac/README.md. The four lanes the paste names are done or rested: don't
+start them over. Restart from each lane's `<lane>.md` there, in this order: the story (06:17 if it hadn't landed, then the first hour's
+seams: the 00:18 club save dead within 15 s, the 11:10 save with no objective, one rule for the place cards at 18:00 and 18:27, the
+42 s at the club's glass; seam 7's re-test), the places (the Long Streets line if it hadn't landed), the playthrough (its unlanded `to=day2`
+patch, Day 3 in co-op against 3fa261ba, then the first hour in co-op). The late-join fix is on main (6cf727db): off the Next list.
+Codex's Vee pass waits on the user forwarding paste 0 below.
 
 **HQ in Claude Work (2026-10-31, FB-1190), the one paste to start there; it starts its own lanes:** "You are HQ for Counterstance in
 the Claude Work account, taking over from the session "Game development headquarters" in the other account, which rests under the
