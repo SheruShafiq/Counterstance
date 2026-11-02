@@ -90,8 +90,9 @@ export function driver(S, opts = {}) {
     if (!cleared && cut) { for (let g = 0; g < 60 && !done(); g++) { for (const q of Enemies.list) if (q.alive) q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); await S(0.5); } }
   };
   const use = async (label) => { const a = Campaign.action(); ev('use', `${label}: ${a || '(no action)'}`); Campaign.use(); await S(1.2); };
-  // an exit is walked through, never pressed (FB-1170): standing in it carries you (both of you in co-op) to the next place
-  const toExit = async (label) => { const ex = Campaign.def.exit, n0 = Campaign.serial; await walkTo(ex[0], ex[1] - 0.8, 'exit of ' + label, 60, 1.2); PT.exitWith = true; await S(0.6); const p0 = Campaign.place; if (Net.connected) { const e = Campaign.def.exit, q = Partner; ev('exitPress', `${label}: the partner as the link last put it (${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}), ${Math.hypot(q.x - e[0], q.z - e[1]).toFixed(2)} m from the exit, here ${!!q.here}, on it ${Campaign.nearExit(q)}`); } await U(() => Campaign.serial !== n0, 8, 'walked through the exit of ' + label); ev('exitWalked', `${label}: ${Campaign.place} (no press)`); PT.exitWith = false; }; // (co-op: the guest steps onto the exit with you; the host sees it a beat later, so the press is tried again)
+  // an exit is walked through, never pressed (FB-1170): standing in it carries you (both of you in co-op) to the next place; the time to walk it
+  // grows with the distance (2026-11-02, the PC's first hour: the Long Streets are 500 m, a walk about 7 m/s, so 60 s ended at z -95 and teleported)
+  const toExit = async (label) => { const ex = Campaign.def.exit, n0 = Campaign.serial; await walkTo(ex[0], ex[1] - 0.8, 'exit of ' + label, Math.max(60, Math.hypot(ex[0] - Player.x, ex[1] - Player.z) / 5 + 20), 1.2); PT.exitWith = true; await S(0.6); const p0 = Campaign.place; if (Net.connected) { const e = Campaign.def.exit, q = Partner; ev('exitPress', `${label}: the partner as the link last put it (${q.x.toFixed(1)}, ${q.y.toFixed(1)}, ${q.z.toFixed(1)}), ${Math.hypot(q.x - e[0], q.z - e[1]).toFixed(2)} m from the exit, here ${!!q.here}, on it ${Campaign.nearExit(q)}`); } await U(() => Campaign.serial !== n0, 8, 'walked through the exit of ' + label); ev('exitWalked', `${label}: ${Campaign.place} (no press)`); PT.exitWith = false; }; // (co-op: the guest steps onto the exit with you; the host sees it a beat later, so the press is tried again)
   return { U, S, shot, holdF, talk, steer, walkTo, fight, use, toExit, hero };
 }
 
@@ -223,7 +224,9 @@ export async function play(S0, opts = {}) {
   if (placeIs('home') && Campaign.clock > 100000) {
     await U(() => ph() === 'talk', 12, 'morning: the talk starts'); await talk('morning 1'); await U(() => ph() === 'news', 6, 'morning: the news'); await S(2); await shot('24_news');
     await U(() => ph() === 'talk2', 8, 'morning: talk 2'); await talk('morning 2'); await U(() => ph() === 'eyes', 6, 'morning: the eyes'); hold('KeyF', true); await U(() => Day2.scene.f.read, 8, 'the eyes read'); hold('KeyF', false); await shot('25_eyes');
-    await U(() => ph() === 'talk3', 6, 'morning: talk 3'); await talk('morning 3'); await U(() => Day2.scene && Day2.scene.f.placed, 8, 'morning: free'); await S(1.5); await shot('26_free');
+    // (free when the morning's end has placed them: 06:12 saved and the place restarted, so a new scene's f, never placed; the Playground's
+    // objective says it. The priest's leave sets f.out, never ph 'out'. The story lane's reading of the PC's run, 2026-11-02)
+    await U(() => ph() === 'talk3', 6, 'morning: talk 3'); await talk('morning 3'); await U(() => (Day2.scene && Day2.scene.f.placed) || (Campaign.clock >= DAY2.AFTER && Game.state === 'play' && /Playground/.test(Campaign.objective() || '')), 8, 'morning: free'); await S(1.5); await shot('26_free');
     await toExit('home, the morning');
   }
   await S(1); await mark('after morning: ' + (Game.mode === 'campaign' ? Campaign.place : Game.mode)); await shot('27_out');
@@ -251,7 +254,7 @@ export async function play(S0, opts = {}) {
   // the priest (11:10)
   if (Day2.scene && /priest/.test(String(Day2.beat()))) {
     const f = () => Day2.scene.f; await U(() => f() && f().ph === 'talk', 40, 'the priest at the door'); await shot('31_priest'); await talk('the priest', 25);
-    await U(() => /walk/.test(String(Day2.beat())) || f().ph === 'out' || f().done, 20, 'the priest to the walk'); await S(1);
+    await U(() => /walk/.test(String(Day2.beat())) || f().out || f().done, 20, 'the priest to the walk'); await S(1);
     if (placeIs('home')) await toExit('home, after the priest');
   }
   await S(1); await mark('walk: ' + Campaign.place + ' ' + Campaign.clockText()); await shot('32_walk');

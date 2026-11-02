@@ -9,6 +9,7 @@
 //      slowly (the user, 2026-10-13: "give player like 1 second to settle in and realise they are looking at a child birth and the track
 //      slowly builds in").
 //   node dev/tools/descent.mjs   →  dev/shots/descent_title.mp4 (+ stills dev/shots/descent_title_*.png)
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';

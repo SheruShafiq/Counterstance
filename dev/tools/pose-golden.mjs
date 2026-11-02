@@ -8,6 +8,7 @@
 //   node dev/tools/pose-golden.mjs write            keep the poses as they are now (after a change made on purpose)
 //   node dev/tools/pose-golden.mjs --json           the comparison as JSON (dev/check.mjs reads it)
 // Exit code 1 when anything moved. The procedural motion (the gaits, the springs, live play) is not here: dev/scenarios/fingerprint.js.
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

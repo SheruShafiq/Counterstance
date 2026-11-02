@@ -6,6 +6,7 @@
 // 2026-10-14: "Iam running out of storage here"; "don't wanna deal with this again"). So: a clone no process holds open, older than
 // a few minutes (one being made right now isn't open yet), goes. Runs at every session start and at a run's first browser launch.
 // node dev/tools/chrome-sweep.mjs [--dry]   (also: import { sweepChromeClones } from './chrome-sweep.mjs')
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'fs';
 import path from 'path';
 import { execFileSync } from 'child_process';

@@ -9,6 +9,7 @@
 //   node dev/tools/approved.mjs list            each locked look and the user's words
 // SwiftShader and seed 1 every time, so the same build draws the same pixels; a look that changes on purpose is shown to the user
 // before and after, and their yes is the only thing that moves the lock (CS-232: "No silent re-approving").
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

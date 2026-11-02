@@ -9,6 +9,7 @@
 // Landings go first (HQ's Review 2, 2026-10-29: thirteen in the queue, waits of 3.3 hours, measurements a third of it and between every
 // two landings, so no train could form): a job's ticket sorts after every landing's ('9' before its time, a landing's starts with its time,
 // --first's with '0'); after an hour's wait it takes its own time's place again, so a busy evening can't starve it.
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { spawn } from 'child_process';
 import fs from 'fs';
 import os from 'os';

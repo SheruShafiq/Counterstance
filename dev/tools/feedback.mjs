@@ -6,6 +6,7 @@
 // Why (2026-10-01, the user: "understanding my input and comparing it against your output"): feedback comes in long informal
 // batches, and the file is overwritten with each new batch, so an item that was never acted on simply vanished. A line counts
 // as in the ledger when its first 50 letters and digits appear there (quote the user exactly and it matches).
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import path from 'node:path';
 import url from 'node:url';

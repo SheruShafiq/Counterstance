@@ -25,7 +25,7 @@ const O = path.join(T, 'origin.git'), A = path.join(T, 'here'), B = path.join(T,
 git(T, 'init', '-q', '--bare', O);
 git(T, 'clone', '-q', O, A);
 fs.mkdirSync(path.join(A, 'dev', 'tools'), { recursive: true });
-for (const t of ['resync.mjs', 'safe-commit.mjs']) fs.copyFileSync(path.join(ROOT, 'dev', 'tools', t), path.join(A, 'dev', 'tools', t));
+for (const t of ['resync.mjs', 'safe-commit.mjs', 'hide-windows.mjs']) fs.copyFileSync(path.join(ROOT, 'dev', 'tools', t), path.join(A, 'dev', 'tools', t));
 for (const f of ['apart.js', 'same.js', 'untouched.js']) put(A, f, lines({}));
 git(A, 'add', '-A'); git(A, 'commit', '-qm', 'base'); git(A, 'push', '-q', 'origin', 'HEAD:main');
 git(T, 'clone', '-q', O, B);

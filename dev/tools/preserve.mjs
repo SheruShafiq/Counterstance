@@ -18,6 +18,7 @@
 //   3. ~/Movies/CounterstanceRefs/**: every file not in the repo goes to dev/refs/clips/<the same subpath> (its home since 590c5bf);
 //   4. ~/Desktop and ~/Downloads: video, gif and image files not in the repo by content are listed (not copied: the user says which).
 // Its fixtures: node dev/hook-tests/preserve.mjs (dev/check.mjs runs it).
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { execFileSync, spawnSync } from 'child_process';
 import crypto from 'crypto';
 import fs from 'fs';

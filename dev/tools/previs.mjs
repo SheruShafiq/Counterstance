@@ -3,6 +3,7 @@
 // repo, opens the page, calls window.frame(t) at 24 fps to window.DUR, screenshots the page (its HTML readouts included), and ffmpeg
 // makes dev/shots/<name>.mp4.   node dev/tools/previs.mjs dev/maps/shore.html [--q v=2] [--name shore_descent2] [--fps 24] [--stills 0,4.5]
 // (stills: PNGs at those times; a page with window.soundtrack() gets its sound rendered too, an OfflineAudioContext's take, in the mp4)
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';

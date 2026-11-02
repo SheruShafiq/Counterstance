@@ -4,6 +4,7 @@
 // writes dev/shots/x.png (dev/harness.js __shot), /lab opens the game with the Lab panel.
 //   node dev/serve.mjs [port] [--open]     (.claude/launch.json: "counterstance-node"; `npm run dev` = port 8770 + opens the browser;
 //   `npm run dev -- 8771` for another port: npm appends it after the script's own 8770, the last number wins, 2026-10-24)
+import './tools/hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import http from 'node:http';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';

@@ -7,12 +7,13 @@
 // play-camera frames → dev/shots/partner_solo_<n>.png.
 import {open} from './headless.mjs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 const SHOTS = process.argv.includes('--shots'), H = await open({ path: '/?agent#playground/1/vee', gpu: SHOTS, w: 1280, h: 720 }), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ev = (fn, a) => H.page.evaluate(fn, a), out = {}; let shot = 0;
 // a value read over the link (the partner's own page) is waited for, never assumed after a fixed sleep (HQ, 2026-10-29: fixed sleeps
 // failed under load and blocked every lane's landing)
 const waitFor = async (fn, secs = 15) => { const t0 = Date.now(); while (Date.now() - t0 < secs * 1000) { if (await fn()) return true; await sleep(250); } return !!(await fn()); };
-const snap = async () => { if (SHOTS) await H.page.screenshot({ path: path.join(path.dirname(new URL(import.meta.url).pathname), 'shots', `partner_solo_${++shot}.png`) }); };
+const snap = async () => { if (SHOTS) await H.page.screenshot({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), 'shots', `partner_solo_${++shot}.png`) }); };
 try {
   await H.page.waitForFunction(() => Game.mode === 'playground' && Game.state === 'play', null, { timeout: 60000 }); // (the page's own route first, or it lands on top of the campaign)
   await ev(() => { window.__c = { par: 0, hit: 0 }; const r = Net.recv.bind(Net); Net.recv = function (m) { if (m && m.t === 'par') __c.par++; if (m && m.t === 'hit') __c.hit++; return r(m); };

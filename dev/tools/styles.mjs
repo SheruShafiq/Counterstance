@@ -5,6 +5,7 @@
 // Drawn after the fact from the beauty frame, as the board's pencil is: a sketch of the idea, not the in-game pass (which has to trace
 // the shapes, not the light, or its lines swim in motion).
 //   node dev/tools/styles.mjs [--hero vee] [--skip-render]   →  dev/shots/styles.html and dev/shots/styles_p1.png, styles_p2.png
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

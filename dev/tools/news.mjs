@@ -4,6 +4,7 @@
 // this browser hasn't seen (js/whatsnew.js). tools/build.mjs runs it, so every pass that builds refreshes it.
 //   node dev/tools/news.mjs            (a section's <!-- go: playground 10 vee --> gives its "Take me there": playground <1-10> [hero],
 //                                       arcade, story, try, settings, viewer)
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

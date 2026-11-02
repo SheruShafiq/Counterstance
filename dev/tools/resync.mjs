@@ -13,6 +13,7 @@
 //   4. unless origin changed that file too: then origin's changes are merged into it (three ways, from the commit main was on), because
 //      safe-commit commits a file whole and would carry the older lines back (2026-10-16: the Mac's 232ca36 reverted the Windows fix in
 //      dev/check.mjs from 86cc33b, unseen). A conflict is written into the file with git's markers, and safe-commit refuses it until resolved.
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { execFileSync, spawnSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';

@@ -10,8 +10,10 @@
 // Why it exists (2026-10-01): every check used to need a browser tab and a hand pasting into its console, and a cloud
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
 // runs the same harness (dev/harness.js, dev/drive.js), and gives the same answer on every machine.
+import './tools/hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { execFileSync } from 'child_process';
 import { open, ENGINE, SLACK } from './headless.mjs';
+import { load as loadNow } from './tools/load.mjs';
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -117,6 +119,13 @@ try {
   const fresh = rows.filter((r) => !KNOWN.includes(`${r.file}:${r.line}`));
   say(!fresh.length, 'comments', fresh.length ? `code inside a comment (it never runs): ${fresh.map((r) => `${r.file}:${r.line}`).join(', ')} · node dev/tools/comment-lint.mjs` : 'no code hidden in comments');
 } catch (e) { say(false, 'comments', String(e.stderr || e.message).split('\n')[0]); }
+
+// 3b2b. a script's own folder from fileURLToPath(import.meta.url), never new URL(import.meta.url).pathname: on Windows that is '/C:/...', and
+// path.join made 'C:\C:\...' of it (2026-11-02, the PC's first landings: arcade6-room couldn't find peerjs and every full check failed)
+{ const bad = [], RE = /new URL\([^)]*import\.meta\.url\)\.pathname/;
+  for (const f of fs.readdirSync(path.join(ROOT, 'dev'), { recursive: true })) { const rel = String(f).split(path.sep).join('/'); if (!/\.m?js$/.test(rel) || /^(music|audit-2026-10-05)\/|node_modules|^check\.mjs$/.test(rel)) continue;
+    fs.readFileSync(path.join(ROOT, 'dev', rel), 'utf8').split('\n').forEach((l, i) => { if (RE.test(l)) bad.push(`dev/${rel}:${i + 1}`); }); }
+  say(!bad.length, 'url paths', bad.length ? `new URL(import.meta.url).pathname is '/C:/...' on Windows, use fileURLToPath: ${bad.join(', ')}` : 'every script finds its folder with fileURLToPath'); }
 
 // 3b3. the docs stay small enough to read (the docs diet, 2026-10-05): AGENTS.md is loaded by every session (Anthropic's
 // guidance: under ~200 lines); BOARD.md must fit in one read (25k tokens); a card ID
@@ -275,7 +284,9 @@ if (coopJobs.length) {
   // (as many at once as the Mac has room for when the pool starts: three on a quiet Mac, two past a load of one per core, one past two;
   // each script's guard half again as long while it shares the Mac. HQ, 2026-10-31: at a load of 24 from the lanes' own runs, three at a
   // time took day2, partner-solo, partner-swap and standin-clock past their 240 s and refused landings that had nothing to do with them)
-  const cpus = os.cpus().length, load = os.loadavg()[0], N = Math.max(1, +process.env.CS_COOP_JOBS || (load > cpus * 2 ? 1 : load > cpus ? 2 : Math.min(3, Math.floor(cpus / 3)))), runs = new Array(coopJobs.length); let next = 0;
+  // (the load through dev/tools/load.mjs, os.loadavg() being 0 on Windows; two at most there: on the PC three wide took day2 past 360 s and
+  // partner-solo's revive, both passing alone, 2026-11-02)
+  const cpus = os.cpus().length, load = loadNow(), N = Math.max(1, +process.env.CS_COOP_JOBS || (load > cpus * 2 ? 1 : load > cpus ? 2 : Math.min(process.platform === 'win32' ? 2 : 3, Math.floor(cpus / 3)))), runs = new Array(coopJobs.length); let next = 0;
   if (N > 1) console.log(`co-op scripts ${N} at a time (load ${load.toFixed(1)} on ${cpus} cores)`);
   const run1 = (f) => new Promise((res) => { const t = Date.now(); execFile(process.execPath, [path.join(ROOT, 'dev', f)], { timeout: 120000 * SLACK * (N > 1 ? 1.5 : 1), maxBuffer: 64 << 20 }, (e, out, err) => res({ f, e, out: String(out || ''), err: String(err || ''), ms: Date.now() - t })); });
   // (the longest first, so the three finish together: HQ's trial, 2026-10-30, at load 20: partner-solo 177 s, day2 160, prologue 142,
@@ -283,7 +294,9 @@ if (coopJobs.length) {
   const LONG = ['partner-solo.mjs', 'day2-coop.mjs', 'prologue-coop.mjs', 'partner-swap.mjs', 'synergy-solo.mjs', 'standin-clock.mjs'], rank = (f) => { const i = LONG.indexOf(f); return i < 0 ? LONG.length : i; };
   // (a script whose stand-in boots on the wall clock runs alone after the rest: synergy-solo failed twice beside the others in HQ's
   // landing, 2026-10-30, and passed one at a time; back in the pool since its own fix, 77002a7d: a starved frame given time to swing)
-  const ALONE = [], order = coopJobs.map((f, k) => k).filter((k) => !ALONE.includes(coopJobs[k])).sort((a, b) => rank(coopJobs[a]) - rank(coopJobs[b]) || a - b);
+  // (prologue-coop alone since 2026-11-02, on the PC: in the pool its two stepped pages went 15 s unheard and the link closed, and with the link
+  // held it ran past 360 s beside two others; alone it takes about 215 s)
+  const ALONE = ['prologue-coop.mjs'], order = coopJobs.map((f, k) => k).filter((k) => !ALONE.includes(coopJobs[k])).sort((a, b) => rank(coopJobs[a]) - rank(coopJobs[b]) || a - b);
   await Promise.all(Array.from({ length: Math.min(N, order.length) }, async () => { while (next < order.length) { const k = order[next++]; runs[k] = await run1(coopJobs[k]); } }));
   for (const k of coopJobs.map((f, k) => k).filter((k) => ALONE.includes(coopJobs[k]))) runs[k] = await run1(coopJobs[k]);
   for (const { f, e, out, err, ms } of runs) {

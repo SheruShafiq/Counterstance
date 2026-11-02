@@ -4,10 +4,12 @@
 // from the play camera. Reads the sheets dev/scenarios/charge-beats.js wrote (tags gate, gateC, gateB) and the films' frame sheets
 // (dev/refs/combat-gods/frames: 6 x 4 cells a second); ImageMagick 7 cuts and lays them out.
 //   node dev/tools/beats-gate.mjs [vee|clyde]      → dev/shots/beats_gate_<beat>_<hero>.png
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..'), SHOTS = path.join(ROOT, 'dev', 'shots'), FR = path.join(ROOT, 'dev', 'refs', 'combat-gods', 'frames');
+import { fileURLToPath } from 'node:url';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), SHOTS = path.join(ROOT, 'dev', 'shots'), FR = path.join(ROOT, 'dev', 'refs', 'combat-gods', 'frames');
 const hero = process.argv[2] || 'vee', W = 360, H = 240;
 // [film sheet, cell], and our frame indices (film frames of ours: 1/24 s each from the moment's start; the scenario's own numbering)
 const PLAN = {

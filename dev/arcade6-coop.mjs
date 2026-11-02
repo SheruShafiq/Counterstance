@@ -78,7 +78,9 @@ try{
  // holds the queue while the room bleeds (a due enemy waits), and lets it go after
  steps.wavesScale=await H.page.evaluate(()=>Seats.cap()===9&&Seats.more(0.5)===1.5&&Seats.more(0.6)===1.6);
  steps.noMoreThanThreeOnOne=await H.page.evaluate(()=>{const f=Seats.figs.get(2),es=[0,1,2,3].map(i=>Enemies.spawn('ronin',f.x+1+i*0.3,f.z,{spawn:'none'}));for(const e of es.slice(0,3))e.tgt=f;const pickd=Net.nearestHero(es[3]);for(const e of es){e.alive=false;e.dispose();}Enemies.list=Enemies.list.filter(e=>e.alive);return pickd!==f&&!!pickd;});
- steps.directorHoldsWhenBleeding=await H.page.evaluate(()=>{Seats.heat=1e4;Seats.holdCool=-9;Seats.direct(1/60);const held=Seats.holding;Game.queue.push({type:'ronin',t:0,opts:{}});const n=Game.queue.length;__run(0.3);const waited=Game.queue.length===n;Seats.heat=0;Seats.holdUntil=-9;__run(0.3);const went=Game.queue.length<n||Enemies.list.length>=Seats.cap();return held&&waited&&went;});
+ // (the host back in play first: on the PC the host sat in the pause menu here, a window blur among three headless pages, and the director
+ // only directs in play; 2026-11-02)
+ steps.directorHoldsWhenBleeding=await H.page.evaluate(()=>{if(Game.state==='paused')Game.resume();Seats.heat=1e4;Seats.holdCool=-9;Seats.direct(1/60);const held=Seats.holding;Game.queue.push({type:'ronin',t:0,opts:{}});const n=Game.queue.length;__run(0.3);const waited=Game.queue.length===n;Seats.heat=0;Seats.holdUntil=-9;__run(0.3);const went=Game.queue.length<n||Enemies.list.length>=Seats.cap();return held&&waited&&went;});
  await G1.page.evaluate(()=>{Player.hp=0;Player.state='dead';Player.stateT=0;});
  await G2.page.evaluate(()=>{const P=Partner,f=Seats.figs.get(1);Player.x=f.x+0.8;Player.z=f.z;Player.vx=Player.vz=0;});
  steps.seatRevivesPartner=await seen(G1,()=>Player.state!=='dead'&&Net.downT<6);

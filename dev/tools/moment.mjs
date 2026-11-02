@@ -10,6 +10,7 @@
 //        --frames  every frame as a PNG (dev/shots/moment-<name>-f00000.png...)     --video  those frames as an MP4 (needs ffmpeg on the PATH)
 //        and always says whether the replay held: the fight's hash every second against the one recorded (drift: where it split)
 //   node dev/tools/moment.mjs selftest               records a scripted fight in one page and replays it in another (dev/check.mjs runs it)
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

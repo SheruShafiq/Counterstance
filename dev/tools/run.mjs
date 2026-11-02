@@ -16,6 +16,7 @@
 // it start the dev server inside ~/Documents. check.mjs answers "is anything broken"; this runs one experiment.
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { open } from '../headless.mjs';
 
 const args = process.argv.slice(2);
@@ -33,7 +34,7 @@ try {
   const out = await H.page.evaluate(`(async () => { const ARGS = ${JSON.stringify(ARGS)};\n${src}\n })()`);
   const errs = await H.page.evaluate(() => window.__errs || []);
   if (errs.length) failed = true;
-  if (opt('--screenshot')) await H.page.screenshot({ path: path.join(path.dirname(new URL(import.meta.url).pathname), '..', 'shots', path.basename(opt('--screenshot')) + '.png') });
+  if (opt('--screenshot')) await H.page.screenshot({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'shots', path.basename(opt('--screenshot')) + '.png') });
   const gl = await H.page.evaluate(() => { const g = R.renderer.getContext(), d = g.getExtension('WEBGL_debug_renderer_info'); return d ? g.getParameter(d.UNMASKED_RENDERER_WEBGL) : 'unknown'; });
   console.log(JSON.stringify({ result: out, errs, consoleErrors: H.errs.slice(0, 10), gl }, null, 1));
 } catch (e) { failed = true; console.log(JSON.stringify({ threw: String((e && e.stack) || e), consoleErrors: H ? H.errs.slice(0, 10) : [] }, null, 1)); }

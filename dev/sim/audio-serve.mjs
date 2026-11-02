@@ -5,8 +5,8 @@
 //   xcrun simctl boot <udid>; xcrun simctl openurl <udid> http://127.0.0.1:8799/   (memory ios-simulator); results in dev/sim/result.jsonl
 // The page renders the wave's one-shot sounds (the held beds left out: no game around them, cached sounds off) with the finished chains
 // cut and not (Sound._cutting), twice each, and a control (nothing against nothing). Shut the simulator down after.
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
-const HERE = path.dirname(new URL(import.meta.url).pathname), ROOT = path.join(HERE, '..', '..'), REC = process.argv[2], PORT = +process.argv[3] || 8799;
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url';
+const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '..', '..'), REC = process.argv[2], PORT = +process.argv[3] || 8799;
 const rec = JSON.parse(fs.readFileSync(REC, 'utf8')); fs.writeFileSync(path.join(HERE, '.rec.json'), JSON.stringify(rec.result || rec)); // (run.mjs's output: the scenario's result)
 http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');

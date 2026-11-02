@@ -4,11 +4,13 @@
 // It serves the repo itself (files never cached, POST /shot saves to dev/shots/, /lab is the game with the Lab on it),
 // serves three r170 from node_modules in place of jsDelivr (a cloud session can't reach the CDN), stubs the fonts and the
 // matchmaker, clears storage and seeds Math.random (the same run every time).
+import './tools/hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { createRequire } from 'module';
 import { execFileSync } from 'child_process';
 import http from 'http';
 import fs from 'fs';
 import os from 'os';
+import { load } from './tools/load.mjs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { sweepChromeClones } from './tools/chrome-sweep.mjs';
@@ -86,7 +88,7 @@ export async function browserSlot() {
 
 // SLACK: hang guards (page loads, waits, a child's timeout) twice as long: with no queue, several sessions' browsers share the machine at
 // once, and a guard catches a hang, not a busy machine.
-export const SLACK = process.env.CI ? 4 : os.loadavg()[0] > os.cpus().length * 1.5 ? 3 : 2; // (a GitHub runner has no GPU: the co-op scripts' 240 s guards timed out, CS-152; and 3 on a Mac loaded past one and a half times its cores when the run starts, HQ 2026-10-29: the check's longest co-op scripts, 110-160 s alone, hit their 240 s guards at load 20 while the lanes worked and failed landings at random)
+export const SLACK = process.env.CI ? 4 : load(250) > os.cpus().length * 1.5 ? 3 : 2; // (a GitHub runner has no GPU: the co-op scripts' 240 s guards timed out, CS-152; and 3 on a Mac loaded past one and a half times its cores when the run starts, HQ 2026-10-29: the check's longest co-op scripts, 110-160 s alone, hit their 240 s guards at load 20 while the lanes worked and failed landings at random)
 
 // Playwright's own Chromium is a separate download (`npx playwright install chromium`, or bash dev/tools/setup.sh). Where it
 // was never downloaded (the Mac, 2026-10-05: every check failed at boot), use the Chrome that's installed instead. Only as a

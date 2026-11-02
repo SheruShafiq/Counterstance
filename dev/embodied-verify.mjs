@@ -1,4 +1,5 @@
 // CS-234: compare the committed ancestor, all options off, and all options on. No changes to the shared checkout.
+import './tools/hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

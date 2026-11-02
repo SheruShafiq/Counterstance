@@ -14,6 +14,7 @@
 //   node dev/tools/eye.mjs js "<code>"                                    anything else, in the page (the harness and Eye in scope)
 //   node dev/tools/eye.mjs stop
 // Pictures land in dev/shots/eye_*.png. Takes live in the page until it stops (a restart forgets them: take again, it's exact).
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';

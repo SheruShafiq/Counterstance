@@ -7,9 +7,10 @@
 import {open} from './headless.mjs';
 import {PeerServer} from 'peer';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 const arg=(k)=>process.argv.includes(k)?process.argv[process.argv.indexOf(k)+1]:null,pub=process.argv.includes('--public');
 const N=Math.max(2,Math.min(6,+(arg('--n')||6))),PORT=9000+Math.floor(Math.random()*900),server=PeerServer({port:PORT,path:'/'});
-const CLIENT=path.join(path.dirname(new URL(import.meta.url).pathname),'..','node_modules','peerjs','dist','peerjs.min.js');
+const CLIENT=path.join(path.dirname(fileURLToPath(import.meta.url)),'..','node_modules','peerjs','dist','peerjs.min.js');
 const P=[];for(let i=0;i<N;i++)P.push(await open({path:pub?'/?public':'/'}));
 const H=P[0],steps={},t0=Date.now();
 for(const h of P){await h.page.route(/cdn\.jsdelivr\.net\/npm\/peerjs@|\/vendor\/peerjs@/,(r)=>r.fulfill({path:CLIENT,contentType:'text/javascript',headers:{'Access-Control-Allow-Origin':'*'}}));

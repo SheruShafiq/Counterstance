@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Capture any existing harness scenario, using the shared browser door. Outputs stay in ignored dev/shots by default.
 // node dev/tools/motion-capture.mjs dev/scenarios/motion-review.js --out dev/shots/motion-review [--arg mode=B] [--max-frames 1800]
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

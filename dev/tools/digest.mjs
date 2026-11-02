@@ -4,6 +4,7 @@
 // (33.6k tokens, more than one read returns, so DONE and REJECTED, the lists that protect the user's trust, were the part cut).
 // Claude Code prints it at every session start (.claude/hooks/session-start.sh); any other agent runs it first.
 //   node dev/tools/digest.mjs
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';

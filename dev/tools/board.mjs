@@ -5,6 +5,7 @@
 //   node dev/tools/board.mjs birth [--hero vee] [--look pencil|lit|both] [--skip-render]
 // → dev/shots/board_<name>.html (open it: a Lit/Pencil switch) and dev/shots/board_<name>_<look>_p<N>.png, one per page.
 // Pencil: the frame's levels lifted (the look lives in the near-black), its edges traced in graphite on paper; Lit: the frame.
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

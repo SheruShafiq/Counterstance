@@ -4,7 +4,7 @@ import { open } from './headless.mjs';
 const H = await open(), G = await open();
 const out = [], assert = (ok, text) => { if (!ok) throw new Error(text); out.push(text); };
 try {
-  for (const h of [H, G]) await h.page.evaluate(async () => { await import('/dev/drive.js'); R.render = () => {}; Net.ICE = []; Settings.set('storyPrologue', true); });
+  for (const h of [H, G]) await h.page.evaluate(async () => { await import('/dev/drive.js'); R.render = () => {}; Net.ICE = []; Net.QUIET_T = 120; Settings.set('storyPrologue', true); }); // (QUIET_T: under the full check's load on the PC the stepped pages went 15 s without hearing each other, the link timed out and the guest's skip was never sent, 2026-11-02; the quiet-link rule is net-stall.mjs's to test)
   const offer = await H.page.evaluate(() => Net.host()); const answer = await G.page.evaluate((c) => Net.join(c), offer); await H.page.evaluate((c) => Net.accept(c), answer);
   await Promise.all([H.page.waitForFunction(() => Net.connected), G.page.waitForFunction(() => Net.connected)]);
   const step = async (n = 3, dt = 0.1) => { for (let i = 0; i < n; i++) { await H.page.evaluate((d) => __run(d), dt); await G.page.evaluate((d) => __run(d), dt); } };
@@ -56,8 +56,10 @@ try {
       rejoin = [await H.page.evaluate(() => [Prologue.M.def.id, +Prologue.M.t.toFixed(2)]), await G.page.evaluate(() => Prologue.live && Prologue.M ? [Prologue.M.def.id, +Prologue.M.t.toFixed(2)] : null)]; } }
   assert(rejoin && rejoin[1] && rejoin[1][0] === rejoin[0][0] && Math.abs(rejoin[1][1] - rejoin[0][1]) < 0.3, `a partner joining mid-montage lands on the host's memory and clock (${JSON.stringify(rejoin)})`);
   assert(seen2.has('robot') && seen2.has('walk') && ahead === 0, `the montage in step: the host's clock through ${[...seen2].join(', ')}, the guest never ahead of it (${ahead} times)`);
+  // (stepped until the host has the guest's 'fin', not 12 steps blind: on the PC those 12 steps took milliseconds and read the host still in
+  // the prologue, 2026-11-02; the story lane's reading)
   await G.page.evaluate(() => Prologue.skip()); await step(12, 0.25);
-  const mEnd = [await H.page.evaluate(() => [Game.mode, Campaign.place, Prologue.live]), await G.page.evaluate(() => [Game.mode, Campaign.place, Prologue.live])];
+  const mEnd = await until(async () => [await H.page.evaluate(() => [Game.mode, Campaign.place, Prologue.live]), await G.page.evaluate(() => [Game.mode, Campaign.place, Prologue.live])], (v) => v.every((e) => e[0] === 'campaign' && e[1] === 'chapel' && !e[2]), 15000, 0.25);
   assert(mEnd.every((e) => e[0] === 'campaign' && e[1] === 'chapel' && !e[2]), `the guest's skip ends the montage on both, at Chapel Square (${JSON.stringify(mEnd)})`);
   // the intro's end (story.js, dialogue.js): from the club's door to Pod Row, Rafe's talk seen on both and gone on by either, home, the
   // held moment on both, the oath built only while both hold, then Day 2 at 06:02 on both

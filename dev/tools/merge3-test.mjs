@@ -3,8 +3,9 @@
 // It pulls merge3 and its helpers out of dev/tools/safe-commit.mjs (between its two markers) and runs six cases on HEAD's js/input.js,
 // index.html and dev/check.mjs: two new settings defaults, a changed value beside a new key, one key changed two ways (refused), values
 // with commas and parentheses kept whole, two names in the files list, a co-op name beside a change after the bracket. Exit 1 on a FAIL.
-import { spawnSync, execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import os from 'os';
-const ROOT = path.join(path.dirname(new URL(import.meta.url).pathname), '..', '..'), src = fs.readFileSync(path.join(ROOT, 'dev/tools/safe-commit.mjs'), 'utf8');
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
+import { spawnSync, execFileSync } from 'child_process'; import fs from 'fs'; import path from 'path'; import os from 'os'; import { fileURLToPath } from 'url';
+const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..'), src = fs.readFileSync(path.join(ROOT, 'dev/tools/safe-commit.mjs'), 'utf8');
 const a = src.indexOf("// Two lanes adding a name to one line's list"), b = src.indexOf("for (const [f, src] of blobs) {\n  const at = +git(['log'");
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'm3t-')); const merge3 = new Function('spawnSync', 'fs', 'path', 'tmp', 'ROOT', src.slice(a, b) + '\nreturn merge3;')(spawnSync, fs, path, tmp, ROOT);
 let fails = 0;

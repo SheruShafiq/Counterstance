@@ -19,6 +19,7 @@
 // dev/tools/resync.mjs first (main to origin/main, nobody's work in progress touched), and after a refused push undoes its local
 // commit, resyncs, stops if the commits that landed touched a named path, else commits again on the new tip. The check runs once:
 // a round that only moves past other sessions' files keeps its result (the same reasoning as step 4).
+import './hide-windows.mjs'; // (first: no console windows on Windows, 2026-11-02)
 import { execFileSync, spawn, spawnSync } from 'child_process';
 import fs from 'fs';
 import os from 'os';

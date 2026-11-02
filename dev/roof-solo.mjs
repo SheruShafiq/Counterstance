@@ -4,10 +4,11 @@
 // frames in a hidden frame of the page). With --shots: play-camera frames → dev/shots/roof_solo_<n>.png.
 import { open } from './headless.mjs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 const SHOTS = process.argv.includes('--shots'), H = await open({ path: '/?agent#playground/1/vee', gpu: SHOTS, w: 1280, h: 720 }), sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ev = (fn, a) => H.page.evaluate(fn, a), out = {}; let shot = 0;
 const waitFor = async (fn, secs = 15) => { const t0 = Date.now(); while (Date.now() - t0 < secs * 1000) { if (await fn()) return true; await sleep(250); } return !!(await fn()); };
-const snap = async (n) => { if (SHOTS) await H.page.screenshot({ path: path.join(path.dirname(new URL(import.meta.url).pathname), 'shots', `roof_solo_${++shot}_${n}.png`) }); };
+const snap = async (n) => { if (SHOTS) await H.page.screenshot({ path: path.join(path.dirname(fileURLToPath(import.meta.url)), 'shots', `roof_solo_${++shot}_${n}.png`) }); };
 try {
   await H.page.waitForFunction(() => Game.mode === 'playground' && Game.state === 'play', null, { timeout: 60000 });
   await ev(() => { Settings.set('partner', false); Settings.set('oath', true); Player.setHero('vee', true); Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 1 }); });
