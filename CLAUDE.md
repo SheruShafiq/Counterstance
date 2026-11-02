@@ -14,9 +14,9 @@ HQ's decisions), with full creative liberty since 2026-10-28 (rule 12); new sess
 the user's localhost since 2026-11-02 (rule 15, FB-1197): they review and test only on counterstance.vercel.app, so land finished,
 checked passes and push often; no flags between production and dev.** **Desktop first since 2026-10-30: no iPhone, touch or simulator
 work until the mobile pass ("maximise the best possible desktop experience").** **Current work (2026-11-02): all work moves to the
-PC (FB-1196).** The PC is set up (2026-11-02, `D:\code\MeProjects\Counterstance`; `docs/PC_MIGRATION.md`, "The PC, set up": the "leftovers" commit already put the work in flight live); then the open cards in HQ's
+PC (FB-1196).** The PC is set up (`docs/PC_MIGRATION.md`, "The PC, set up"); then the open cards in HQ's
 lanes (FINISH.md, "Who works where", and its "On the PC" note). Claude Work's HQ runs HQ; the Claude account's lanes rest until its
-week resets (2026-11-04, 15:00). Codex's bodies are approved; its Vee pose pass (FB-1189, CS-207/238) travels in `handoff/2026-11-02/`,
-held at HQ's gate. Every session lands through safe-commit
+week resets (2026-11-04, 15:00). Codex's bodies are approved; its Vee pose pass (FB-1189, CS-207/238) is live (FB-1198);
+HQ's concerns are fix-forward. Every session lands through safe-commit
 (the user, 2026-10-13: "I need everything merged properly, all the heads are not heading well together right now"). **Keep this line
 true:** whoever hears the phase change rewrites it in the same pass; a stale line misleads every session that starts.

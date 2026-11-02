@@ -321,7 +321,7 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   landings wait on the same trigger. A landing script left out one of three edit scripts (the seam's frame hold rode with 05:30).
 - **What waits on the user:** the Long Streets with every move; 05:30; the scream (TO TEST); the townsfolk's motion; the arena; Codex's Vee pass
   (below).
-- **Codex's Vee pass (FB-1189), on disk, not landed:** HQ looked at its sheets. The idle, walk and run read well. The max-speed sprint sits deep
+- **Codex's Vee pass (FB-1189), live since 26d91fcb (2026-11-02; the user: "Yes, keep it live", FB-1198), so paste 0's asks are fix-forward:** HQ looked at its sheets. The idle, walk and run read well. The max-speed sprint sits deep
   with the torso upright, a squat more than speed, where the approved skim leans into its stride ("the original max speed sprint still looks the
   best", 2026-10-25). The pass touches approved clips (the impale, the air combos). The user's "redo all her poses" lets it change them; HQ asks
   Codex for each beside its approved version (the paste below) before it lands.

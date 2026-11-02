@@ -50,8 +50,8 @@ The user: "Set up this PC: follow docs/PC_MIGRATION.md, 'First hour on the PC'."
   ones are kept in `dev/refs/lanes/2026-11-02-pc/` (two of them stay in use: its README).
 - **The work in flight was already live:** `uncommitted-at-move.patch` reverse-applies cleanly, because a commit titled "leftovers"
   (26d91fcb, 2026-11-02 01:56, after the patch was written) put the whole of it on `main`, so it deployed: Codex's Vee pose pass (held at
-  HQ's gate), the story lane's wave (its co-op run failed two steps), F's seams, `trailStreak: 0.8`. Not reverted (it reads as the
-  user's own sweep, as on 2026-10-30); HQ decides. Step 6 is moot.
+  HQ's gate), the story lane's wave (its co-op run failed two steps), F's seams, `trailStreak: 0.8`. Kept live by the user (FB-1198: "Yes, keep
+  it live"); the wave's co-op fault is fixed forward. Step 6 is moot.
 - **Proved:** the session-start digest prints (the hooks run on Windows; the git door refused a `git add -A`); `dev/serve.mjs` serves
   the title menu with no console errors; `node dev/tools/run.mjs dev/scenarios/smoke.js` runs headless on the RTX 4090 (ANGLE D3D11)
   in 10 s, no errors; `node dev/check.mjs --only docs` passes (16 pass, 2 warn: AGENTS.md at 16 KB; poses). **Poses warn on this PC:**
