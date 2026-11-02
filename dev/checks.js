@@ -1289,6 +1289,22 @@ check('grapple', () => {
   } finally { for (const k of ['KeyW', 'KeyX']) hold(k, false); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : out.join(' · ') + errsOut() };
 });
+// a body between the camera and her doesn't take her hook (the co-op first hour, 2026-11-02: Clyde 2 m behind Vee at the 18:00 bridge, the
+// aim line starts at the camera, so her hook bit him every time and she never left the street): an enemy where he stood, the bridge aimed
+// at as a player does, X held and let go; she's on the bridge, as with nobody there
+check('the hook past a body behind her (CS-030)', () => {
+  const bad = [], P = Player;
+  try {
+    fresh(); P.setHero('vee', true); Campaign.start({ v: 1, place: 'ring', stage: 5, clock: 151200, explore: false, serial: 0 }); __run(1); PG.invulnerable = true;
+    const e = Enemies.spawn('ronin', 1.6, 53.3, { spawn: 'none' }), pin = () => { e.x = 1.6; e.z = 53.3; e.y = World.groundAt(1.6, 53.3, 2); e.vx = e.vz = 0; e.state = 'idle'; e.cooldown = 9; };
+    P.x = 0.4; P.z = 51.7; P.y = World.groundAt(0.4, 51.7, 2); P.vx = P.vz = 0; P.yaw = Math.PI; Cam.yaw = 0; Input.touchStick = [0, 0];
+    for (let i = 0; i < 30; i++) { Cam.pitch = -0.6; __run(1 / 60); pin(); }
+    hold('KeyX', true); for (let i = 0; i < 12; i++) { __run(1 / 60); pin(); } const aim = P.aim; hold('KeyX', false); for (let i = 0; i < 60; i++) { __run(1 / 60); pin(); }
+    if (aim && aim.actor === e) bad.push('the aim took the ronin behind her'); if (!(P.y > 7)) bad.push(`she stayed at y ${P.y.toFixed(1)}`);
+    var out = `aimed at the bridge (${aim ? aim.y.toFixed(1) : '-'} m), on it at y ${P.y.toFixed(1)}`;
+  } finally { hold('KeyX', false); PG.invulnerable = false; }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(', ') : out + errsOut() };
+});
 // the stick can't be lost (2026-10-14, two strangers from the trailer: "couldn't move"): the audio throwing on a press, a pointerup iOS never
 // sends (a swipe from an edge, WebKit bug 239014), a held button whose finger vanished; and Safari's swipe back is blocked at the edges only
 check('stickNeverStuck', () => {

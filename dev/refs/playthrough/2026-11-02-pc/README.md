@@ -69,3 +69,13 @@ of 34 into play (3 home saves restore into their cutscene), 11 rings each by 08:
   IMPLANT line too, solo and co-op) fires every time and lands her on the bridge in about 1 s, so it's something an hour of play leaves
   behind, not the press. The route teleports across, as it did.
 - Every stall now keeps where both of you stood and what was offered (`stalls` in the log).
+
+# The 18:00 bridge's hook in co-op: a body behind her took it (2026-11-02, night)
+
+Not something an hour of play left behind: the bot's call log (`hookcalls` in the run) showed both presses fired, aimed at (1.58, 1.1,
+53.27), which is Clyde, 1.97 m behind her. The grapple's aim line starts at the camera, behind Vee, and `updateAim` (js/movement.js) let an
+actor near that line take the hook if it came before the wall the line hits: the partner between the camera and her did, so the hook bit
+him and she never left the street. Fixed: an actor counts only past her along the line. `probe-aim-behind.js` repeats it with an enemy where
+Clyde stood (before: aim on the ronin, she stays at y 0; after: on the bridge at y 8.5); the check 'the hook past a body behind her (CS-030)'
+fails on HEAD and passes with the fix. The co-op run to the street with the fix (`firsthour_coop_to_street_hookfix.log`): one press, the
+bridge 12 m off, on it, no stalls.

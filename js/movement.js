@@ -823,13 +823,16 @@ Object.assign(Player, {
       hit.y = hit.box.y1 + 0.15; hit.x -= hit.nx * 0.35; hit.z -= hit.nz * 0.35; hit.ledge = [-hit.nx, -hit.nz]; // (the way onto the roof)
     }
     if (hit) { const d = Math.hypot(hit.x - this.x, hit.y - (this.y + 1.3), hit.z - this.z); ok = d <= MV.GRAPPLE_RANGE && d > 1.5 && this.grappleCharge > 0; hit.dist = d; }
-    // the actor nearest the aim line, if it's in front of whatever the line hits first (a little forgiving)
+    // the actor nearest the aim line, if it's in front of whatever the line hits first (a little forgiving) and past her along it: the line
+    // starts at the camera, behind her, and a body between the two took the hook (the co-op first hour, 2026-11-02: Clyde 2 m behind Vee at
+    // the 18:00 bridge, her hook bit him every time and she never left the street)
     const tWall = hit ? Math.hypot(hit.x - o.x, hit.y - o.y, hit.z - o.z) : 1e9, cands = Enemies.list.filter((e) => e.alive && e.state !== 'spawn');
+    const tMe = (this.x - o.x) * _v3.x + (this.y + 1.3 - o.y) * _v3.y + (this.z - o.z) * _v3.z;
     if (typeof Partner !== 'undefined' && Partner.here && Partner.net && Partner.net.v !== 0) cands.push(Partner);
     let best = null, bd = 1e9;
     for (const e of cands) {
       const c = e === Partner ? [Partner.x, Partner.y + 1.1, Partner.z] : e.center, rx = c[0] - o.x, ry = c[1] - o.y, rz = c[2] - o.z;
-      const t = rx * _v3.x + ry * _v3.y + rz * _v3.z; if (t < 1 || t > tWall + 0.5) continue;
+      const t = rx * _v3.x + ry * _v3.y + rz * _v3.z; if (t < 1 || t <= tMe || t > tWall + 0.5) continue;
       const miss = Math.hypot(rx - _v3.x * t, ry - _v3.y * t, rz - _v3.z * t), d = Math.hypot(c[0] - this.x, c[1] - (this.y + 1.3), c[2] - this.z);
       if (miss < (e.r || 0.4) + 0.55 && d <= MV.GRAPPLE_RANGE && d > 1.8 && miss + t * 0.01 < bd) { bd = miss + t * 0.01; best = { x: c[0], y: c[1], z: c[2], dist: d, actor: e }; }
     }

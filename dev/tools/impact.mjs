@@ -33,7 +33,12 @@ const topLines = (src) => { const L = src.split('\n'), out = []; let d = 0;
 // js/: name → the files that declare it at their top level
 export function globals(ROOT = ROOT0) {
   const by = new Map(), files = fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js'));
-  for (const f of files) for (const line of topLines(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'))) for (const n of declared(line)) { if (!by.has(n)) by.set(n, new Set()); by.get(n).add('js/' + f); }
+  const add = (n, f) => { if (!by.has(n)) by.set(n, new Set()); by.get(n).add('js/' + f); }, ext = [];
+  for (const f of files) for (const line of topLines(fs.readFileSync(path.join(ROOT, 'js', f), 'utf8'))) { for (const n of declared(line)) add(n, f);
+    // (a file that extends another's global at its top level shares it: movement.js is Object.assign(Player, {...}), so every check that
+    // moves the player reads it; it mapped to 2 checks until 2026-11-02, the hook's fix)
+    const m = /^Object\.assign\(\s*([A-Za-z_$][\w$]*)\s*,/.exec(line) || /^([A-Za-z_$][\w$]*)\.[A-Za-z_$][\w$]*\s*=(?!=)/.exec(line); if (m) ext.push([m[1], f]); }
+  for (const [n, f] of ext) if (by.has(n)) add(n, f);
   return by;
 }
 // dev/checks.js cut at its top-level statements: each check(...) with its own text, each helper (const fresh = ...) with its own
