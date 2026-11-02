@@ -222,11 +222,15 @@ const Club = {
     if (A.ph === 'find' || A.ph === 'met' || A.ph === 'down' || A.ph === 'up') { this.reunion(S, dt, A); return; }
     this.river(S, dt, A);
     if (A.ph === 'arm') {
+      // co-op (HQ, 2026-11-02, the playthrough lane's co-op run: the dark left Vee on a balcony and Clyde on the floor 30 m off, the line said
+      // across the room, the arm never offered, torn by the clock): the beat begins when the two of you are within reach, its line then, its
+      // crowd's seven seconds from then; till then nothing but the crush and finding each other. Solo is as approved (FB-1065)
+      if (A.reach) { const q = this.other(S); if (!q || Math.hypot(q.x - P.x, q.z - P.z) > 4 || Math.abs((q.y || 0) - P.y) > 2) return; A.reach = false; A.metT = A.t; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Your hand. Don\'t let go.' }], {}, true); }
       const near = () => { const q = this.other(S); return !!q && A.ph === 'arm' && Math.hypot(q.x - P.x, q.z - P.z) < 4; };
       if (!A.holding && !Dialogue.offers.some((q) => q.id === 'arm')) Dialogue.offer({ id: 'arm', local: true, label: `HOLD ${this.otherHero() === 'vee' ? 'HER' : 'HIS'} ARM`, near, enter: () => { A.holding = true; A.ht = 0; Dialogue.asides.length = 0; if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', arm: 1 }); } });
       if (A.holding) { A.ht += dt; const pull = clamp01(A.ht / 2.6), bar = Math.round(pull * 14); Dialogue.act = { rows: [`${this.otherHero().toUpperCase()} ········ HAND IN HAND`, 'THE CROWD ······ ' + '▓'.repeat(bar) + '░'.repeat(14 - bar)], prog: pull, label: 'HOLD ON', done: `LOST ${this.otherHero() === 'vee' ? 'HER' : 'HIM'}`, col: typeof IMP !== 'undefined' ? IMP[Player.hero === 'clyde' ? 'clyde' : 'vee'].main : '#f2f1ec' }; } // (holding on: the crowd's pull fills; it wins)
       if (A.mate) { const m = A.mate; if (A.holding) { const tx = P.x + Math.cos(P.yaw) * 0.7 + Math.sin(P.yaw) * 0.5, tz = P.z - Math.sin(P.yaw) * 0.7 + Math.cos(P.yaw) * 0.5, dx = tx - m.x, dz = tz - m.z, d = Math.hypot(dx, dz), v = Math.min(5, d * 3); m.step(dt, d > 0.12 ? dx / d * v : 0, d > 0.12 ? dz / d * v : 0, 8); } else m.step(dt, 0, 0, 6); m.face(P.x, P.z, dt, 4); m.update(dt); } // (solo: led by the hand, a step behind you)
-      if (!Net.guest_ && (A.holding || A.otherHold ? (A.hostHt = (A.hostHt || 0) + dt) > 2.6 : A.t > 7)) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', tear: 1 }); this.tear(S); }
+      if (!Net.guest_ && (A.holding || A.otherHold ? (A.hostHt = (A.hostHt || 0) + dt) > 2.6 : A.t - (A.metT || 0) > 7)) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'club', tear: 1 }); this.tear(S); }
       return;
     }
     if (A.mate) { const m = A.mate; m.dragT += dt; m.step(dt, 0, 6, 10); m.update(dt); if (m.dragT > 0.5) { m.dispose(); A.mate = null; } } // (solo: the crowd carries her off into the dark)
@@ -239,7 +243,8 @@ const Club = {
     const A = S.sp = { t: 0, ph: S.mid ? 'arm' : 'torn', holding: false, ht: 0, blink: 0, moved: false, mate: null, tut: {}, sides: null, said: {} };
     Dialogue.drop('motorOn'); Dialogue.asides.length = 0;
     if (!Net.connected) { const P = Player, o = this.otherHero(); A.mate = new Kid(o, 'adult', { x: P.x + Math.cos(P.yaw) * 0.8, y: P.y, z: P.z - Math.sin(P.yaw) * 0.8, yaw: P.yaw, world: true }); A.mate.dragT = 0; } // (solo: the other at your side when the lights come back; Story.mate's figure)
-    if (A.ph === 'arm') Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Your hand. Don\'t let go.' }], {}, true); // (written)
+    if (A.ph === 'arm' && Net.connected) A.reach = true; // (co-op: the dark leaves you anywhere; the beat waits till you've found each other: apart)
+    else if (A.ph === 'arm') Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Your hand. Don\'t let go.' }], {}, true); // (written)
     else if (Campaign.stage === 2) { const P = Player, sd = this.side(); P.x = sd * 4; P.y = 0; P.z = 3; P.vx = P.vz = 0; } // (the reunion's checkpoint: on the floor, your side)
     else { A.blink = 0; this.land(A); }
     for (const w of S.near) { this.calm(w); w.act = null; w.world = false; } // (the crowd, back from the dark, panicked people, not the taken (the taken are the fights): running past you, from behind, between you and the other; over the bar's step and through the tables, a crush, not bodies stuck on a ledge)
@@ -462,7 +467,7 @@ Club.away = function (e) { return !!this.scene && (e === Player ? this.motorOff 
    return w0.call(this, stage); }; }
 { const s0 = Campaign.start; Campaign.start = function () { if (this.place === 'club' && Club.scene) Dialogue.asides.length = 0; Club.restoring = true; try { return s0.apply(this, arguments); } finally { Club.restoring = false; } }; }
 // the objective and the bar's action follow the beats: the bar's wait only once the motor is back on
-{ const o0 = Campaign.objective; Campaign.objective = function () { const S = Club.scene; if (S && Club.active() && (this.stage === 1 || (this.stage === 2 && S.sp))) { const A = S.sp; const O = Club.otherHero() === 'vee' ? 'Vee' : 'Clyde'; if (A && A.ph === 'find') return `Find ${O}.`; if (A && (A.ph === 'met' || A.ph === 'down' || A.ph === 'up')) return A.ph === 'down' ? (Player.state === 'dead' ? 'Hold on.' : `Bring ${O} back.`) : 'Together. Fight.'; return !A || A.ph === 'arm' ? 'Get out. Together.' : `${O} is across the floor. Fight.`; } if (S && Club.active() && this.stage === 0) { if (S.mid) return ''; if (S.phase === 'wrong') return Club.motorOff ? 'Get to the bar. Get your body back.' : 'Stay by the bar.'; return 'The dance floor.'; } return o0.call(this); }; }
+{ const o0 = Campaign.objective; Campaign.objective = function () { const S = Club.scene; if (S && Club.active() && (this.stage === 1 || (this.stage === 2 && S.sp))) { const A = S.sp; const O = Club.otherHero() === 'vee' ? 'Vee' : 'Clyde'; if (A && A.ph === 'find') return `Find ${O}.`; if (A && (A.ph === 'met' || A.ph === 'down' || A.ph === 'up')) return A.ph === 'down' ? (Player.state === 'dead' ? 'Hold on.' : `Bring ${O} back.`) : 'Together. Fight.'; return A && A.ph === 'arm' && A.reach ? `Find ${O}.` : !A || A.ph === 'arm' ? 'Get out. Together.' : `${O} is across the floor. Fight.`; } if (S && Club.active() && this.stage === 0) { if (S.mid) return ''; if (S.phase === 'wrong') return Club.motorOff ? 'Get to the bar. Get your body back.' : 'Stay by the bar.'; return 'The dance floor.'; } return o0.call(this); }; }
 { const a0 = Campaign.action; Campaign.action = function () { const S = Club.scene; if (S && Club.active() && this.stage === 0) return ''; return a0.call(this); }; } // (the bar's wait is the clock now: nothing to press)
 
 // the dance rides each hero's own pose hook (player.js calls it just before the rig is solved), so the real body, its parry, stay yours
