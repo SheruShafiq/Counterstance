@@ -6,6 +6,18 @@ system and hence the best possible game we can create" (FB-1186). Each find gets
 **ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
 An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
 
+## 2026-11-02
+
+First watch from the PC: GitHub's release API answers from here (the Mac's timed out). Nothing that changes the plan.
+
+| Find | Call | Why, for this game |
+|---|---|---|
+| three.js r187 (GitHub, 2026-10-30); no r188 | watch | Unchanged: the upgrade pass from r170 comes before the mobile pass |
+| NVIDIA Kimodo (2026-03, v1.1 2026-04): text-to-motion with sparse constraints, SMPL-X skeletons, Apache code, NVIDIA-licensed weights | watch | MotionBricks already gave the townsfolk their clips (closed); Kimodo's keyframe constraints could matter only for the cast's set pieces, after the reset |
+| WebGPU: no news this month that the game needs | ignore | The game is WebGL 2 on r170; WebGPURenderer waits for the same upgrade pass |
+
+Sources: [three.js releases](https://www.github.com/mrdoob/three.js/releases) · [Kimodo](https://rits.shanghai.nyu.edu/ai/nvidia-releases-kimodo-controllable-text-to-motion-for-characters-and-humanoid-robots/) · [HY-Motion 1.0](https://rits.shanghai.nyu.edu/ai/tencent-open-sources-hy-motion-1-0-a-billion-parameter-text-to-motion-ai-model/)
+
 ## 2026-11-01
 
 Nothing new that changes the plan. The release pages (GitHub's API for three.js and Claude Code) timed out from this Mac this morning; searches found no three.js r188 and no new open motion model past HY-Motion 1.0.
