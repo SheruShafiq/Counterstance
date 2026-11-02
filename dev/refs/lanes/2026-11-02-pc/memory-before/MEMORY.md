@@ -1,0 +1,14 @@
+- [Testing canvas games in the preview pane](testing-canvas-games-in-preview-pane.md) — rAF/timers throttled; use sync fake-clock driver + canvas POST screenshots + offline audio levels
+- [Counterstance feel feedback](counterstance-feel-feedback.md) — one identical parry (pressed = carried, Rengoku vs Akaza); no slow-mo; lights-out + welding sparks; Ashina's steel-ring sound
+- [Counterstance project vision](counterstance-project-vision.md) — 3D build is the base; co-op + all platforms are hard requirements; where the earlier iterations live
+- [Counterstance movement feedback](counterstance-movement-feedback.md) — tap-latched sprint, Iansan charge/burst, Weight raise lost with momentum; slide exactly like Apex
+- [Counterstance animation direction](counterstance-animation-direction.md) — stylised samurai katana work, Demon Slayer reference; feel = perceived speed/impact; unique SFX per action
+- [Counterstance sound profile](counterstance-sound-profile.md) — Fire Force recipes (drop-boom, pre-hit silence, comb-filter speed, held explosion sub, 60 Hz growl); liked/rejected list
+- [Research referenced games](research-referenced-games.md) — when the user names a game or mechanic, research it and log it in docs/RESEARCH.md
+- [Counterstance finale vision](counterstance-finale-vision.md) — the user's last Counter (black hole, half of Pluto to dust) and its two songs; timings in RESEARCH.md
+- [Counterstance playtest verdicts](counterstance-playtest-verdicts.md) — what landed after play (guard, One Cut, grapple, sfx, PWA) and what didn't (air float, caster knockdown, ability menu)
+- [No multi-agent workflows](no-multi-agent-workflows.md) — the user's plan hits the session limit with subagent fan-out; do big passes inline
+- [Counterstance direction 2026-09-28](counterstance-direction-2026-09-28.md) — OLED black+amber, no anime frame rate, Odyssey-synced score, story v2; BOARD.md is the living state (update every pass)
+- [Counterstance public-site privacy](counterstance-public-site-privacy.md) — the site served the repo root; .vercelignore since 2026-09-28; no Project_0 plot or personal notes in repo files
+- [Origin threads](reference_origin_threads.md) — the two kept sessions (parrying game, Sekiro clone) that led here; search them for design history
+- [Music on the Mac only](music-mac-only.md) — the user does music exclusively on the MacBook; no music pipeline on the Windows PC

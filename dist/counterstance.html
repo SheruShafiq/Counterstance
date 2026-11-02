@@ -792,7 +792,8 @@ const SHARED_DEFAULTS = {
     "sfxSpace": 0.2,
     "shake": 1.5,
     "townDestructionFx": 1.5,
-    "townLight": 2
+    "townLight": 2,
+    "trailStreak": 0.8
   },
   "tune": {}
 };
@@ -3415,6 +3416,63 @@ const Sound = (() => {
     noise({ buf: pink, t: t + 0.02, a: A, d: D - A, gain: 0.09 * k, dest: mix, filter: 'bandpass', f: 2200, f2: 3000, q: 1.2 });
     for (const n of [src, vib, am, jit]) { n.start(t); n.stop(t + D + 0.05); retire(n); }
   }
+  // the 06:17 wave heard from the tunnel's mouth (built in the lab first: dev/lab/wave_scream.js; HQ passed take 5, 2026-11-01, the user's ear the
+  // verdict): Sound.say('wave_scream', { d, pan, k }) one ring of the ripple, { bed: true, len, d0, d1 } the town under them
+  function waveScream(o = {}) {
+  // the 06:17 wave, heard from the tunnel's mouth (the Storyboard: "they stay hidden in the warm dark and listen to the town scream"; HQ, 2026-11-01:
+  // "distant and crowd-like (formant voices, filtered and reverbed by distance, the ripple heard in steps from the centre outward), never one
+  // clean voice"). One ring of the ripple: a crowd turning at a distance, o.d from 0 (the street outside) to 1 (the town's centre), o.n voices,
+  // o.k its level, o.pan where it is. Layers: the voices (club_scream's formant cry, each its own pitch, vowel and length, the farther ring's
+  // spread wider in time: a crowd turning, not a chord), the crowd's roar under them (noise through vowel bands, fluttering at a syllable's
+  // rate), the low of many bodies moving, and the town's walls answering (late echoes, longer and darker the farther it is). Distance is a
+  // lowpass, a level and a wetter, later echo: far is a dull swell, near is a crowd you can pick voices out of.
+  // o.bed: instead of a ring, the town under all of them for o.len seconds, a crowd's low roar swelling and brightening from o.d0 (far) to
+  // o.d1 (near) as the ripple comes (HQ, take 5: "a low, continuous crowd bed under them that swells as the ripple nears")
+  const R = crand, done = retire;
+  if (o.bed) {
+    const t = now(), len = o.len ?? 30, d0 = o.d0 ?? 1, d1 = o.d1 ?? 0.2, kk = (d) => (o.k ?? 1) * Math.pow(1 - 0.8 * d, 1.3), B = bus2(o.pan || 0, { drive: 0, comp: false, space: 0.35, world: true });
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; lp.frequency.setValueAtTime(7000 * Math.pow(0.12, d0), t); lp.frequency.exponentialRampToValueAtTime(7000 * Math.pow(0.12, d1), t + len * 0.9); lp.connect(B);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.05 * kk(d0), t + 2.5); g.gain.linearRampToValueAtTime(0.11 * kk(d1), t + len * 0.9); g.gain.linearRampToValueAtTime(0.0001, t + len); g.connect(lp);
+    for (const [f, q, lv] of [[650, 2, 1], [1150, 2.5, 0.8], [2400, 3, 0.45], [260, 1.2, 0.7]]) { // (the vowels of a thousand people, and the chest of it)
+      const src = ctx.createBufferSource(); src.buffer = f < 300 ? brown : pink; src.loop = true; const bp = ctx.createBiquadFilter(), fl = ctx.createGain(), sw = ctx.createOscillator(), sg = ctx.createGain(), am = ctx.createOscillator(), ag = ctx.createGain();
+      bp.type = 'bandpass'; bp.frequency.value = f * R(0.95, 1.05); bp.Q.value = q; fl.gain.value = lv * 0.6; sw.frequency.value = R(0.13, 0.3); sg.gain.value = lv * 0.3; am.frequency.value = R(3.5, 6); ag.gain.value = lv * 0.12; // (slow swells, a syllable's flutter on them)
+      sw.connect(sg); sg.connect(fl.gain); am.connect(ag); ag.connect(fl.gain); src.connect(bp); bp.connect(fl); fl.connect(g);
+      for (const x of [src, sw, am]) { x.start(t); x.stop(t + len + 0.1); done(x, t + len + 0.2); }
+    }
+    return;
+  }
+  const t = now(), d = Math.min(1, Math.max(0, o.d ?? 0.6)), n = o.n ?? Math.round(R(7, 15) - d * 4), k = (o.k ?? 1) * Math.pow(1 - 0.8 * d, 1.3), spread = R(0.25, 0.8) + d * 0.7, L = R(1.5, 2.6) + d * 1.2, men = R(0.15, 0.5); // (each ring its own: how many, how spread, how long, how many low voices)
+  const B = bus2(o.pan || 0, { drive: 0, comp: false, space: 0.12 + d * 0.4, world: true });
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7000 * Math.pow(0.12, d); lp.Q.value = 0.5; lp.connect(B); // (the air and the walls between: 7 kHz outside, ~840 Hz from the centre)
+  // the walls answering: two late echoes, darker each time
+  for (const [dt, dg] of [[0.16 + d * 0.32, 0.34], [0.38 + d * 0.55, 0.2], [0.7 + d * 0.8, 0.1]]) { const dl = ctx.createDelay(2.5), gg = ctx.createGain(), f = ctx.createBiquadFilter(); dl.delayTime.value = dt; gg.gain.value = dg * 0.7; f.type = 'lowpass'; f.frequency.value = 2600 * Math.pow(0.3, d); lp.connect(dl); dl.connect(f); f.connect(gg); gg.connect(B); }
+  // the voices: men, women, the young; ah, eh, oh, ee
+  const VOW = [[850, 1610, 2850], [580, 1800, 2600], [500, 950, 2500], [330, 2300, 3000]];
+  for (let i = 0; i < n; i++) {
+    const t0 = t + R(0, spread) * (i ? 1 : 0.2), D = R(0.6, 1.8), f0 = R(0, 1) < men ? R(180, 340) : R(420, 1050), A = R(0.05, 0.16), V = VOW[Math.floor(R(0, 4))], lv = R(0.4, 1) / Math.sqrt(n) * 0.55 * k;
+    const src = ctx.createOscillator(); src.type = 'sawtooth';
+    src.frequency.setValueAtTime(f0 * 0.8, t0); src.frequency.linearRampToValueAtTime(f0 * R(1.15, 1.35), t0 + A + D * 0.2); src.frequency.linearRampToValueAtTime(f0 * R(0.55, 0.75), t0 + D); // (the whoop up, the fall away)
+    const vib = ctx.createOscillator(), vg = ctx.createGain(); vib.frequency.value = R(5, 7.5); vg.gain.setValueAtTime(f0 * 0.012, t0); vg.gain.linearRampToValueAtTime(f0 * 0.05, t0 + D); vib.connect(vg); vg.connect(src.frequency);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t0); g.gain.linearRampToValueAtTime(lv, t0 + A); g.gain.setValueAtTime(lv * 0.9, t0 + A + D * 0.3); g.gain.exponentialRampToValueAtTime(0.0001, t0 + D);
+    const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 260; src.connect(hp); hp.connect(g);
+    const pn = ctx.createStereoPanner(); pn.pan.value = R(-0.7, 0.7) * (1 - d * 0.6); pn.connect(lp); // (far, the crowd narrows to one direction)
+    const F1 = Math.max(V[0], f0 * 1.1);
+    for (const [f, q, l] of [[F1, 6, 0.9], [V[1], 8, 0.7], [V[2], 10, 0.4]]) { const bp = ctx.createBiquadFilter(), lg = ctx.createGain(); bp.type = 'bandpass'; bp.Q.value = q; bp.frequency.value = f * R(0.93, 1.07); lg.gain.value = l; g.connect(bp); bp.connect(lg); lg.connect(pn); }
+    for (const x of [src, vib]) { x.start(t0); x.stop(t0 + D + 0.05); done(x, t0 + D + 0.1); }
+  }
+  // the crowd's roar under them: breath through the vowels, fluttering at a syllable's rate, swelling with the turn and dying slower than the voices
+  for (const [f, q] of [[700, 2.5], [1300, 3], [2500, 4]]) {
+    const src = ctx.createBufferSource(); src.buffer = pink; src.loop = true; const bp = ctx.createBiquadFilter(), g = ctx.createGain(), am = ctx.createOscillator(), ag = ctx.createGain();
+    bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; am.frequency.value = R(4, 7); ag.gain.value = 0.45; am.connect(ag); // (the flutter before the swell: its depth follows the level, and it ends with it)
+    const fl = ctx.createGain(); fl.gain.value = 0.55; ag.connect(fl.gain);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16 * k, t + 0.4 + spread * 0.5); g.gain.exponentialRampToValueAtTime(0.0001, t + L);
+    src.connect(bp); bp.connect(fl); fl.connect(g); g.connect(lp);
+    for (const x of [src, am]) { x.start(t); x.stop(t + L + 0.1); done(x, t + L + 0.2); }
+  }
+  // the low of it: many bodies at once, a pressure more than a sound
+  { const src = ctx.createBufferSource(); src.buffer = brown; src.loop = true; const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = 'lowpass'; f.frequency.value = 180; g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22 * k, t + 0.5 + spread * 0.4); g.gain.exponentialRampToValueAtTime(0.0001, t + L * 1.1);
+    src.connect(f); f.connect(g); g.connect(B); src.start(t); src.stop(t + L * 1.1 + 0.1); done(src, t + L * 1.2); }
+}
   // a body landing on the counter: the wet heavy thud of it, the flesh, the splat, and the bottles going over (glass knocking, one breaking,
   // one rolling off)
   function clubBodyland(o = {}) {
@@ -3601,7 +3659,7 @@ const Sound = (() => {
     roll_stone: [(o) => rubbleGrain(o, 'stone', true), (o) => rubbleGrain(o, 'stone', true)],
     boss_servo: [bossServo, bossServo], boss_phase: [bossPhase, bossPhase], boss_charge: [bossCharge, bossCharge], boss_clamp: [bossClamp, bossClamp], // (a phase boss's: boss.js)
     drone_tell: [droneTell, droneTell], drone_dive: [droneDive, droneDive], drone_down: [droneDown, droneDown], noor_call: [noorCall, noorCall], // (the drones' and Noor's: drones.js, boss.js)
-    club_crack: [clubCrack, clubCrack], club_motor: [clubMotor, clubMotor], club_scream: [clubScream, clubScream], club_bodyland: [clubBodyland, clubBodyland], club_horror: [clubHorror, clubHorror], club_darkhit: [clubDarkhit, clubDarkhit], // (the club's, 00:17; the scream's second take passed HQ's ear on its spectrogram, 2026-10-26)
+    club_crack: [clubCrack, clubCrack], club_motor: [clubMotor, clubMotor], club_scream: [clubScream, clubScream], wave_scream: [waveScream, waveScream], club_bodyland: [clubBodyland, clubBodyland], club_horror: [clubHorror, clubHorror], club_darkhit: [clubDarkhit, clubDarkhit], // (the club's, 00:17; the scream's second take passed HQ's ear on its spectrogram, 2026-10-26)
     town_glass: [townGlass,townGlass], town_metal: [townMetal,townMetal], town_stone: [townStone,townStone], town_collapse: [townCollapse,townCollapse], town_pressure: [townPressure,townPressure],
     // movement and the rig
     dash: [() => dashTear()],
@@ -3750,13 +3808,13 @@ const Sound = (() => {
   // (2026-10-29, the drones', report.mjs sound: the tell -24.7 LUFS beside the servo's -24.0, kept; the dive -31.2 under its own tell, +5;
   // the kill -17.3 with a -1.7 dB peak, over an enemy's hit, -4; Noor's whistle -23.4, -1.5)
   // (2026-10-31, the glass crack, report.mjs sound: -23.3 LUFS against its break's -26.5; -9 sits it about 6 LU under the break, so the break lands)
-  const TRIM = { club_crack: -9, drone_dive: 5, drone_down: -4, noor_call: -1.5, boss_servo: -3, boss_phase: -2.2, boss_charge: -4.7, boss_clamp: -2.5, club_bodyland: -4.5, club_horror: -7.8, club_scream: -6.7, club_motor: -5, club_darkhit: -6.1, powerSlide: -7, powerLeap: -4.6, shoulderSlam: -6, gigaFire: -6, gigaWave: -3.4, shotSlug: 0.8, shotBreach: 0.6, shotCannon: -1.2, pBrute: 3, pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
+  const TRIM = { club_crack: -9, drone_dive: 5, drone_down: -4, noor_call: -1.5, boss_servo: -3, boss_phase: -2.2, boss_charge: -4.7, boss_clamp: -2.5, club_bodyland: -4.5, club_horror: -7.8, club_scream: -6.7, wave_scream: -4, club_motor: -5, club_darkhit: -6.1, powerSlide: -7, powerLeap: -4.6, shoulderSlam: -6, gigaFire: -6, gigaWave: -3.4, shotSlug: 0.8, shotBreach: 0.6, shotCannon: -1.2, pBrute: 3, pMass: -4, scrape_wood: 6.1, scrape_clay: 5.5, scrape_metal: 9.3, scrape_tile: 6.1, scrape_stone: 4.5, roll_wood: 3.6, roll_clay: -1.6, roll_metal: 8.3, roll_tile: -2.1, roll_stone: 0.2, chainRattle: -4, neckCrack: 1.5, flipCock: -12.5, gunShoulder: -13, shoulderRoll: -17, gunTap: 1, gunCheck: -9, pChop: 9, pFlick: 8, pForearm: -1, pArm: -2, pKnee: 0, pElbow: 1.5, pKick: 0, pStamp: -1.5, pSlap: -3, pPalm: 0.5, pShove: -3, leapLand: -8, pbCue: -6, spinCock: -11.5, shot_double: -3, shot_drum: -6, shot_howitzer: -4, blastBoost: -6, blastJump: -6, meathook: -7, hookFire: -13, hookDry: -10, shellBack: -7, slideLaunch: -7, ramHit: -6, bootHit: -5, bodyHit: -6, bodyLand: -7, bodySplat: -8, slideHit: -6, propLift: -9, propThrow: -8, propKick: -6, propHit: -6, hitTick: 6, headTick: 6, killTick: -3, town_glass: -9, town_metal: -13, town_stone: -18, town_collapse: -8, town_pressure: -10, gunFold: -10.3, sunShot: 1.9, spreeIn: -3.7, spreeDash: -7.4, spreeSpin: -10.4, spreePillar: -2, domeRise: -11.5, domeEnd: -0.2, pistolShot: -5, breakerShot: -4.7, shot_shotgun: -2.5, shot_sniper: -4.6, shot_akimbo: -5, cannonFire: -2.7, reloadOut: -16, reloadIn: -15, reloadPerfect: -9.5, reloadJam: -14, dryFire: 9.5, breakerCharge: -14, shotgunPump: -15.4, sniperBolt: -15.3, transform: -6.7, cannonCharge: -8.7, shotHit: -1.2, shotWall: -7.7, ricochet: -5.7, whipHit: -2.6, kickHit: -1, gunWhip: -2.3, gunKick: 3.5, wallBreak: -6, collapse: -4, chip_wood: -9, chip_clay: -11, chip_metal: -12, chip_tile: -8, chip_stone: -13, break_wood: -8, break_clay: -9, break_metal: -13, break_tile: -13, break_stone: -10, slamAttack: 3, plummetLand: 3, dragLand: 2, dash: -10.0, airDash: -19.5, blink: -15.2, follow: -9.7, finisherStep: -8.3, enemyDash: -2.3, wheelLaunch: -11.0, wheelCharge: -17.5, grappleArc: -9.5, grappleHop: -5.7, grappleLand: -8.8, wheelKick: -10.9, spinCut: -16.5, catchSnap: -20.6, podHiss: -18.9, doubleJump: -1.4, wallKickOff: -4.8, vault: -9.7, climb: -7.2, wallCatch: -7.5, wallKick: -3.5, slideJump: -4.8, wheelSpring: -5.8, enemyStep: -7.3, swing: -22.2, wheelWhir: 7.9, wheelAir: -5.6, plummetStart: -0.4, dragDown: 0.8, finisherSwing: -24, kaguraSwing: -18.8, dragonDive: -19.8, chiburi: -8.1, thunderCharge: -8.6, swordFlick: -22.1, catchSwing: -9.7, parryRound: -10.8, strainShove: -21.4, hit: -4.3, wheelHit: 12, beamHit: -7.7, kaguraHit: -7.1, dragonBurn: -8.4, kneeHurt: -12.4, wheelLand: -13.7, catchLand: -11.3, sheath: -14.2, blast: -6.4, blastFar: -3.1, waveDrop: -5.9, godLanding: -6.7, lightning: -6.9, thunderFar: -10.1, thunderGod: -5.4, iaiLevel: -17.8, rushLevel: -12.6, jumpCharged: -14.8, wheelLevel: -12.5, jumpTier: -12.9, gatherTier: -17.4, glintEnemy: -11.1, glintSky: -12.6, release: -5.0, killLine: -12.9 };
   let trimDb = 0;
   // wetK: how much of the space the new sounds get (the user, 2026-10-02: "they have too much reverb/echo"): Settings → Audio → "Echo"
   // scales the rooftop send, the slaps and the hall sends of every new sound (default 30% of the first pass). The old sounds and
   // level 3's (approved as they are) play at 1.
   // Clyde's gun had no sounds before the new set, so it keeps its own in both (the classic stand-in was a distant enemy's shot)
-  const OWN = new Set(['club_crack', 'drone_tell', 'drone_dive', 'drone_down', 'noor_call', 'boss_servo', 'boss_phase', 'boss_charge', 'boss_clamp', 'club_motor', 'club_scream', 'club_bodyland', 'club_horror', 'club_darkhit', 'powerSlide', 'powerLeap', 'psReady', 'shoulderSlam', 'gigaFire', 'gigaWave', 'shotSlug', 'shotBreach', 'shotCannon', 'scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'pBrute', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
+  const OWN = new Set(['club_crack', 'drone_tell', 'drone_dive', 'drone_down', 'noor_call', 'boss_servo', 'boss_phase', 'boss_charge', 'boss_clamp', 'club_motor', 'club_scream', 'wave_scream', 'club_bodyland', 'club_horror', 'club_darkhit', 'powerSlide', 'powerLeap', 'psReady', 'shoulderSlam', 'gigaFire', 'gigaWave', 'shotSlug', 'shotBreach', 'shotCannon', 'scrape_wood','scrape_clay','scrape_metal','scrape_tile','scrape_stone','roll_wood','roll_clay','roll_metal','roll_tile','roll_stone','chainRattle', 'neckCrack', 'flipCock', 'gunShoulder', 'shoulderRoll', 'gunTap', 'gunCheck', 'pChop', 'pFlick', 'pForearm', 'pArm', 'pKnee', 'pElbow', 'pKick', 'pStamp', 'pSlap', 'pPalm', 'pShove', 'pMass', 'pBrute', 'leapLand', 'pbCue', 'spinCock', 'shot_double', 'shot_drum', 'shot_howitzer', 'blastBoost', 'blastJump', 'meathook', 'hookFire', 'hookDry', 'shellLoad', 'shellBack', 'slideLaunch', 'ramHit', 'bootHit', 'bodyHit', 'bodyLand', 'bodySplat', 'slideHit', 'propLift', 'propThrow', 'propKick', 'propHit', 'hitTick', 'headTick', 'killTick', 'town_glass','town_metal','town_stone','town_collapse','town_pressure','pistolShot', 'breakerShot', 'breakerCharge', 'shotHit', 'shotWall', 'ricochet', 'dryFire', 'reloadOut', 'reloadIn', 'reloadPerfect', 'reloadJam', 'gunWhip', 'whipHit', 'gunKick', 'kickHit', 'transform', 'shot_shotgun', 'shotgunPump', 'shot_sniper', 'sniperBolt', 'shot_akimbo', 'cannonCharge', 'cannonFire', 'gunFold', 'sunShot', 'spreeIn', 'spreeDash', 'spreeSpin', 'spreePillar', 'domeRise', 'domeEnd']);
   // ── sounds asked for many times a second, baked (CS-183) ───────────────────────────────────────────────────────────────
   // The user, 2026-10-02: "akimbo machine gun is the perfect example, as soon as too many audios play, the game lags and then the
   // audio goes mute". Measured (dev/scenarios/akimbo-audio.js, on an M4): every round of Twin Storm made three sounds (the shot,
@@ -9128,6 +9186,12 @@ function veeRushHand(ent, i) {
   const n = ent.net, state = n ? n.st : ent.state, grip = n ? n.vg : ent.vGrip, ground = n ? n.og : ent.onGround;
   return i === 1 && state === 'free' && !!ground && (grip === 2 || grip === 3) && Math.hypot(n ? n.vx || 0 : ent.vx || 0, n ? n.vz || 0 : ent.vz || 0) > MV.SPRINT + 1 && (ent.anim.pose.grip || 0) < 0.25;
 }
+// A free balancing hand opens in the air and on a slide; the replicated pose also identifies her hair/stretch gestures.
+function veeGestureHand(ent, i) {
+  const n = ent.net, state = n ? n.st : ent.state, grip = n ? n.vg : ent.vGrip, ground = n ? n.og : ent.onGround, p = ent.anim.pose;
+  if (state === 'free' && grip === 1 && p.yR > 0.12 && p.yL > 0.12 && p.grip < 0.25) return true;
+  return i === 1 && (grip === 2 || grip === 3) && p.grip < 0.25 && ((state === 'free' && !ground) || state === 'slide');
+}
 const HAND_SHAPES = {
   make() { if (this.base) return; this.base = openHandGeometry(0); this.flat = openHandGeometry(-1).attributes.position.array; this.fist = openHandGeometry(1).attributes.position.array; this.rest = this.base.attributes.position.array.slice(); },
   blend(g, c) { const P = g.attributes.position, a = P.array, r = this.rest, o = c >= 0 ? this.fist : this.flat, k = Math.abs(c); for (let i = 0; i < a.length; i++) a[i] = r[i] + (o[i] - r[i]) * k; P.needsUpdate = true; g.computeVertexNormals(); },
@@ -10759,7 +10823,7 @@ class HeroFigure extends Figure {
       // them, clyde.js)
       const oh = this.openHands && this.openHands[i];
       if (oh) {
-        const G = this.guns, he = look === DRESS.clyde, grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !veeRushHand(ent, i); oh.visible = !grip; h.visible = t.visible = grip;
+        const G = this.guns, he = look === DRESS.clyde, grip = he ? !!G && (i ? G.smgL.visible : G.pistol.visible || G.shotgun.visible || G.sniper.visible || G.smgR.visible || G.cannon.visible) : !(veeRushHand(ent, i) || veeGestureHand(ent, i)); oh.visible = !grip; h.visible = t.visible = grip;
         if (!grip) { const want = he ? (ent.handPose ? ent.handPose[i] : 0.4) : 0, c = this.handC[i] += (want - this.handC[i]) * Math.min(1, dt * 18); if (this.handDrawn[i] === null || Math.abs(c - this.handDrawn[i]) > 0.02) { HAND_SHAPES.blend(oh.geometry, clamp(c, -1, 1)); this.handDrawn[i] = c; } } // (the fingers: ~55 ms to close or open)
         if (!grip) { _oh1.copy(J.cRt).multiplyScalar(-0.4 * sd).addScaledVector(J.cF, -1).addScaledVector(_du, -0.3); _oh1.addScaledVector(_da, -_oh1.dot(_da)); if (_oh1.lengthSq() < 1e-6) _oh1.copy(J.cF); _oh1.normalize(); _oh2.crossVectors(_da, _oh1); _ohm.makeBasis(_oh2, _da, _oh1); oh.quaternion.setFromRotationMatrix(_ohm); oh.position.copy(ha); const hs = s * (he ? 1 : 0.74); oh.scale.set(sd * hs, hs, hs); continue; }
       }
@@ -28553,7 +28617,7 @@ const Moves = {
   // of a charged sprint stays today's, approved: FB-557 "Back dash charging sprint pose is good")
   swapVee(e, proc) {
     if (e.guarding || (e.rushCharge || 0) > 0) { e.mvT = null; return proc; } // (her legs Clyde's way, live 2026-10-17)
-    // (the sprint, the rush and the wall run on the shared legs again, the first pass's: FB-1042, 2026-10-25; veemove.js firstPass)
+    // Sprint/rush/wall-run keep the shared stride clock; veemove.js supplies her current body and arm poses (FB-1189).
     if ((proc === procRun || proc === procRush) && !e.sprint) { e.mvT = VEE_MOVES; return mvRun; }
     if (proc === procAir || proc === PROC_LEAP) { e.mvT = VEE_MOVES; return mvAir; } // (his push, tuck and reach for the ground, with her arms)
     e.mvT = null; return proc;
@@ -28688,6 +28752,34 @@ const Moves = {
     m.legDir += clamp(wrapAngle(want - m.legDir), -1, 1) * clamp01(m.dt * 14);
     return m.legDir;
   },
+  // One planted-foot settle for both heroes; only the stance and the entry pose belong to the hero.
+  plantFeet(e, out, m, ST, dt) {
+    const F = m.feet;
+    // each foot: where it stands in his frame, how far off its place, and its turn off his facing
+    let worst = -1, wErr = 0; const err = m.err || (m.err = [0, 0]);
+    for (let f = 0; f < 2; f++) {
+      const q = F[f], t = ST[f], r = this.toRoot(e, q.x, q.z, _r2), fa = wrapAngle(e.yaw - q.h), de = Math.hypot(r[0] - t[0], r[1] - t[1]), ae = Math.abs(wrapAngle(fa - t[2]));
+      err[f] = Math.max(de / 0.2, ae / 0.6, q.down ? 0 : 9);
+      if (!q.step && err[f] > wErr) { wErr = err[f]; worst = f; }
+    }
+    m.stepGap -= dt;
+    const busy = F[0].step || F[1].step, other = worst >= 0 ? F[1 - worst] : null;
+    if (!busy && worst >= 0 && m.stepGap <= 0 && (wErr > 1 || (m.paired && wErr > 0.3))) { // a step: the one furthest out first; its partner follows if it needs to
+      const q = F[worst], fast = Math.abs(m.yawRate) > 4 || wErr > 2;
+      q.step = { t: 0, dur: fast ? 0.15 : 0.22, x0: q.x, z0: q.z, h0: q.h }; m.paired = !m.paired && err[1 - worst] > 0.3; m.stepGap = 0.02;
+    } else if (!busy && wErr <= 0.3) m.paired = false;
+    for (let f = 0; f < 2; f++) {
+      const q = F[f], t = ST[f], k = f ? 'L' : 'R';
+      if (q.step) { // the arc to its place (recomputed as he turns: it lands where the stance wants it then)
+        const s = q.step; s.t += dt; const u = clamp01(s.t / s.dur), eu = Ease.inOutSine(u), w = this.toWorld(e, t[0], t[1], _w2);
+        q.x = lerp(s.x0, w[0], eu); q.z = lerp(s.z0, w[1], eu); q.h = s.h0 + wrapAngle(e.yaw - t[2] - s.h0) * eu;
+        out['f' + k + 'y'] = 0.075 * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u);
+        if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) Sound.step(f ? -0.3 : 0.3, 0); m.hit += 0.15; }
+      } else { out['f' + k + 'y'] = 0; out['t' + k] = 0; }
+      const r = this.toRoot(e, q.x, q.z, _r2); out['f' + k + 'x'] = r[0]; out['f' + k + 'z'] = r[1];
+      const fa = wrapAngle(e.yaw - q.h); out['f' + k + 'a'] = fa; out['k' + k] = fa * 0.8;
+    }
+  },
   turnLegs(o, d) { // the stride's feet, turned to d about him; the knees and feet along it
     const c = Math.cos(d), s = Math.sin(d);
     for (const k of ['R', 'L']) { const x = o['f' + k + 'x'], z = o['f' + k + 'z']; o['f' + k + 'x'] = x * c + z * s; o['f' + k + 'z'] = -x * s + z * c; }
@@ -28736,30 +28828,7 @@ function mvIdle(e, out) {
     for (let f = 0; f < 2; f++) { const j = f ? e.J.ftL : e.J.ftR, q = F[f]; q.x = j.x; q.z = j.z; q.h = e.yaw - ((f ? pv.fLa : pv.fRa) || 0); q.step = null; q.down = j.y - e.y < 0.05; }
     m.stepGap = 0.05;
   }
-  // each foot: where it stands in his frame, how far off its place, and its turn off his facing
-  let worst = -1, wErr = 0; const err = m.err || (m.err = [0, 0]);
-  for (let f = 0; f < 2; f++) {
-    const q = F[f], t = ST[f], r = M.toRoot(e, q.x, q.z, _r2), fa = wrapAngle(e.yaw - q.h), de = Math.hypot(r[0] - t[0], r[1] - t[1]), ae = Math.abs(wrapAngle(fa - t[2]));
-    err[f] = Math.max(de / 0.2, ae / 0.6, q.down ? 0 : 9);
-    if (!q.step && err[f] > wErr) { wErr = err[f]; worst = f; }
-  }
-  m.stepGap -= dt;
-  const busy = F[0].step || F[1].step, other = worst >= 0 ? F[1 - worst] : null;
-  if (!busy && worst >= 0 && m.stepGap <= 0 && (wErr > 1 || (m.paired && wErr > 0.3))) { // a step: the one furthest out first; its partner follows if it needs to
-    const q = F[worst], fast = Math.abs(m.yawRate) > 4 || wErr > 2;
-    q.step = { t: 0, dur: fast ? 0.15 : 0.22, x0: q.x, z0: q.z, h0: q.h }; m.paired = !m.paired && err[1 - worst] > 0.3; m.stepGap = 0.02;
-  } else if (!busy && wErr <= 0.3) m.paired = false;
-  for (let f = 0; f < 2; f++) {
-    const q = F[f], t = ST[f], k = f ? 'L' : 'R';
-    if (q.step) { // the arc to its place (recomputed as he turns: it lands where the stance wants it then)
-      const s = q.step; s.t += dt; const u = clamp01(s.t / s.dur), eu = Ease.inOutSine(u), w = M.toWorld(e, t[0], t[1], _w2);
-      q.x = lerp(s.x0, w[0], eu); q.z = lerp(s.z0, w[1], eu); q.h = s.h0 + wrapAngle(e.yaw - t[2] - s.h0) * eu;
-      out['f' + k + 'y'] = 0.075 * Math.sin(Math.PI * u); out['t' + k] = -0.18 * Math.sin(Math.PI * u);
-      if (u >= 1) { q.step = null; q.down = true; if (typeof Sound !== 'undefined' && e === Player) Sound.step(f ? -0.3 : 0.3, 0); m.hit += 0.15; }
-    } else { out['f' + k + 'y'] = 0; out['t' + k] = 0; }
-    const r = M.toRoot(e, q.x, q.z, _r2); out['f' + k + 'x'] = r[0]; out['f' + k + 'z'] = r[1];
-    const fa = wrapAngle(e.yaw - q.h); out['f' + k + 'a'] = fa; out['k' + k] = fa * 0.8;
-  }
+  M.plantFeet(e, out, m, ST, dt);
   // the weight: on the planted foot while the other steps, else on the back (right) leg; the free hip drops, the knee eases
   const stepping = F[0].step ? 0 : F[1].step ? 1 : -1, onR = stepping === 0 ? 0 : stepping === 1 ? 1 : 0.72;
   m.wt = damp(m.wt ?? onR, onR, stepping >= 0 ? 14 : 3, dt); const wside = m.wt * 2 - 1, sway = Math.sin(e.time * 0.55) * 0.12; // (a slow shift, ~11 s)
@@ -28860,8 +28929,8 @@ for (const f of [mvRun, mvIdle, mvAir, mvSlide, mvWallRun]) f.mv = true; // (his
 // ─── Counterstance · Vee's motion pass (CS-207, 2026-10-09; the user's sheets, the wife's pages, docs/VEE_MOTION.md) ─────────────────
 // The user, 2026-10-09: "Alright let's start building what we can in whatever order you think is best, I want you to extensively review
 // every single animation from all sides and prespectives". Everything settled in the info dump that's a pose or a body's motion, laid over
-// the shared body (player.js, movement.js, anims.js) through her definition's hooks (`pose`, `render`, `postUpdate`), and only while
-// pause → Try options → Vee → Motion pass is on (rule 15: off by default until the user plays it). What it is:
+// the shared body (player.js, movement.js, anims.js) through her definition's hooks (`pose`, `render`, `postUpdate`), now
+// her live motion system. 2026-10-31: the user asked to redo her poses; the movement family and combat body keys below replace that first pass.
 //   the sword at her waist   a scabbard on her left hip, always (§2: "Sheethe has to be on her waist"); the sword in it, or in her hands
 //   three grips              sheathed out of a fight, the blade reversed along her forearm in one ("the reverse grip", the wife's page:
 //                            "Sword held behind VEE at all times while walking"), forward once she cuts (§9, settled); switched by what's
@@ -28987,6 +29056,35 @@ let VS5 = null; // the string's last cut with zanshin in place of the blast (att
   VAIR.air2 = { ...ATTACKS.air2, clip: 'vAirKnife', range: 1.9, half: 90, dmg: 4, rehits: [0.15, 0.21, 0.27, 0.33], active: [0.08, 0.37], cancel: 0.4, spin: undefined, stop: 0.02 };
   VAIR.air3 = { ...ATTACKS.air3, clip: 'vAirSplit', range: 3.6 };
   VAIR.airEnd = { ...ATTACKS.airEnd, clip: 'vAirSend', range: 4.2 };
+  // 2026-10-31: the user's full pose redesign. The blade's authored contact and clock stay the move's;
+  // these are its new body keys: load, cut, carry-through. Distinct low/high and left/right shapes, then her own ready stance.
+  const ready = { hy: -0.055, hx: -0.025, lean: 4, roll: 3, pR: -5, fRx: 0.13, fRz: 0.24, fLx: -0.16, fLz: -0.2 };
+  const body = (name, load, hit, follow, air = false) => {
+    const C = A[name], ct = strikeT(C), n = C.keys.length;
+    const rows = [load, hit, follow].map(o => PD(o));
+    C.keys = C.keys.map((k, i) => {
+      const q = copyPose(k.p), phase = k.t < ct - 0.001 ? 0 : k.t <= ct + 0.001 ? 1 : 2, row = [load, hit, follow][phase], src = rows[phase];
+      if (i < n - 1) for (const c in row) q[c] = src[c];
+      if (i === n - 1) { const rest = PD(air ? { hy: 0.02, lean: 12, roll: -4, fRx: 0.1, fRz: 0.22, fRy: 0.35, fLx: -0.1, fLz: -0.32, fLy: 0.16, tR: 0.25, tL: 0.7 } : ready); for (const c in (air ? {hy:0,lean:0,roll:0,fRx:0,fRz:0,fRy:0,fLx:0,fLz:0,fLy:0,tR:0,tL:0} : ready)) q[c] = rest[c]; }
+      return { ...k, p: q };
+    });
+  };
+  // A low right-to-left draw, a rising return, the compact knife, the driving thrust and a broad wheel.
+  body('slash1', {hy:-.16,hx:-.035,lean:12,roll:-6,fRz:.28,fLz:-.24}, {hy:-.18,hx:.045,lean:18,roll:5,fRz:.38,fLz:-.25,rL:.38,aL:-86,yL:-.3}, {hy:-.16,hx:.055,lean:16,roll:7,fRz:.38,fLz:-.25,rL:.4,aL:-104,yL:-.27});
+  body('slash2', {hy:-.2,hx:.04,lean:20,roll:6,fRz:.32,fLz:-.25}, {hy:-.07,hx:-.03,lean:5,roll:-5,fRz:.38,fLz:-.25,rL:.36,aL:-72,yL:-.3}, {hy:-.035,hx:-.04,lean:1,roll:-7,fRz:.38,fLz:-.25,rL:.4,aL:-92,yL:-.32});
+  body('vThrustLong', {hy:-.2,hx:-.025,lean:8,roll:-4,fRz:.28,fLz:-.3}, {hy:-.25,hx:.025,lean:25,roll:3,fRz:.48,fLz:-.38}, {hy:-.27,hx:.035,lean:28,roll:4,fRz:.52,fLz:-.38,rL:.42,aL:-125,yL:-.26});
+  body('vWheelLong', {hy:-.2,lean:12,roll:-7,fRx:.18,fLx:-.2}, {hy:-.24,lean:17,roll:6,fRx:.23,fLx:-.2}, {hy:-.22,lean:14,roll:7,fRx:.23,fLx:-.2,rL:.42,aL:-108,yL:-.22});
+  body('fallCut', {hy:-.06,lean:-4,roll:-5,fRz:.3,fLz:-.26}, {hy:-.3,lean:28,roll:5,fRz:.45,fLz:-.32}, {hy:-.32,lean:31,roll:6,fRz:.45,fLz:-.32});
+  body('vPause', {hy:-.025,lean:-4,roll:-4,fRz:.25,fLz:-.25}, {hy:-.29,lean:26,roll:3,fRz:.46,fLz:-.36}, {hy:-.34,lean:30,roll:4,fRz:.5,fLz:-.38});
+  body('vImpale', {hy:-.23,lean:14,roll:-5,fRz:.28,fLz:-.3}, {hy:-.28,lean:29,roll:3,fRz:.51,fLz:-.39}, {hy:-.3,lean:33,roll:4,fRz:.58,fLz:-.42});
+  body('riseCut', {hy:-.31,lean:25,roll:6,fRz:.34,fLz:-.28}, {hy:-.035,lean:-4,roll:-4,fRz:.23,fLz:-.24}, {hy:0,lean:-6,roll:-6,fRz:.25,fLz:-.24});
+  // The knife keeps its five alternating cuts; the supporting hips answer each reversal, the off arm opens the silhouette.
+  for (const name of ['vKnife','vAirKnife']) A[name].keys.forEach((k,i,a)=>{if(i===a.length-1)return;const p=k.p;p.rL=.39;p.aL=-d2r(88);p.yL=-.25;p.eL=-d2r(8);if(name==='vAirKnife'){p.fRz=.18;p.fRy=.38;p.fLz=-.28;p.fLy=.2;p.tL=.65;}});
+  // Air attacks open and close like a scissor; one trailing toe keeps their direction legible through the orbit.
+  for (const name of ['airRise','vAirSplit','vAirSend']) body(name,
+    {hy:.01,roll:-5,fRx:.11,fRz:.2,fRy:.38,fLx:-.11,fLz:-.3,fLy:.18,tL:.75},
+    {hy:.025,roll:4,fRx:.11,fRz:.3,fRy:.42,fLx:-.11,fLz:-.34,fLy:.15,tR:.2,tL:.7},
+    {hy:.015,roll:5,fRx:.11,fRz:.26,fRy:.36,fLx:-.11,fLz:-.32,fLy:.16,tR:.3,tL:.65},true);
 }
 // ── the end of the string's block (dev/tools/rig-node.mjs reads the clips and attacks from the six-cut string's mark to here) ──
 const _veA = new THREE.Vector3(), _veB = new THREE.Vector3(), _veC = new THREE.Vector3(), _veD = new THREE.Vector3(); // (elbowTo's own: it runs between a hip() and the use of its result)
@@ -29034,15 +29132,7 @@ class VInk {
   }
 }
 
-// the films' run (CS-238, 2026-10-17: the user's pick of the three held poses, FB-974: "recreating the Combat gods poses for extreme running one
-// for one. Whatever combat gods [do] with their sword moveset, do that"; Remake 4:06+10, 1:10+16; solved in dev/cards/vee-loco-c.mjs, every
-// channel in vee-loco-poses.json): the sword arm and blade one line straight back off her shoulder, a little out; the off fist up before her
-// face, the elbow down. Her arms and blade at the run (s 1), the sprint (s 1.67) and the charged sprint (s 3), radians and metres; they
-// replace the gait's arms, never mixed over its swing
-const VEE_RUN_C = [[1, { rR: 0.5945, aR: 2.4426, yR: -0.2268, eR: 0, rL: 0.254, aL: -0.2781, yL: 0.0517, eL: -0.267, bY: 2.6824, bP: -0.363, bR: 0.1745 }],
-  [1.67, { rR: 0.6286, aR: 2.5061, yR: -0.1142, eR: 0, rL: 0.2514, aL: -0.2852, yL: 0.0536, eL: -0.2977, bY: 2.7129, bP: -0.1593, bR: 0.1745 }],
-  [3, { rR: 0.6378, aR: 2.5169, yR: -0.0233, eR: 0, rL: 0.2509, aL: -0.2862, yL: 0.0542, eL: -0.2966, bY: 2.7187, bP: -0.0003, bR: 0.1745 }]];
-const _vrc = {}, _vrs = {};
+// 2026-10-31: "redo all her poses make her movement look cool and fun". One movement family, live.
 const VeeMove = {
   on(e) { return !!e && e.hero === 'vee' && e === Player; }, // (her plain behaviour since 2026-10-17, FB-938: the motion pass and the animation pass live)
   st(e) { return e.vm || (e.vm = { calm: 0, lastCut: -9, tr: null, ladder: 0, act: null, acts: 0, wasState: '', exit: null, apex: 0, wind: 0, dashIn: false, slideIn: 0, breath: 0, sparkT: 0, w: { idle: 0, loco: 0, air: 0 } }); },
@@ -29199,9 +29289,9 @@ const VeeMove = {
     for (const k in want) W[k] = own ? 0 : damp(W[k], want[k], want[k] ? 14 : 22, dt); // (a clip or an overlay takes the body at once: the animator blends from the pose as it was; a fading layer painted over a parry's first frames)
     const T = m.tgt || (m.tgt = {});
     if (W.idle > 0.002) { copyPose(p, T); this.idle(P, T, m, t); this.mixPose(p, T, W.idle); }
-    m.fp = damp(m.fp || 0, P.sprint && free && P.onGround ? 1 : 0, 12, dt); // (the first pass's sprint, below: faded in while she sprints)
     m.hiltFwd = 0; P.faceSpine = 0; if (W.loco > 0.002) { copyPose(p, T); this.loco(P, T, m, v, t); this.mixPose(p, T, W.loco); m.hiltFwd *= W.loco; P.faceSpine *= W.loco; }
     if (W.air > 0.002) { copyPose(p, T); this.air(P, T, m, v, t, dt); this.mixPose(p, T, W.air); }
+    if (!own && (P.state === 'wallrun' || P.state === 'grapple' || P.state === 'climb')) this.traverse(P, p, m, v, t);
     if (P.state === 'slide') this.slide(P, p, m, v, t, dt);
     else if (P.state === 'dash' && !own) this.dash(P, p, m);
     else if (P.state === 'dive' && !own) this.dive(P, p, m, v);
@@ -29223,6 +29313,27 @@ const VeeMove = {
     if (P.state !== 'dash') m.dashIn = false;
     if (P.state !== 'slide') { m.slideIn = 0; m.slX = undefined; }
     this.wrist(P, p, m, dt);
+    this.settleFeet(P, p, m, dt, free && P.state === 'free' && P.onGround && v < 0.8 && !P.guarding && !P.beamHold && !Input.held('jump') && !P.jumpCharging() && !m.loadL && !m.act && !m.exit);
+  },
+
+  // A stop lands the feet where they were, then steps into her stance. A new input always owns the next frame.
+  settleFeet(P, p, m, dt, active) {
+    let s = m.settle;
+    if (!active) { if (s) s.active = false; return; }
+    if (!s) s = m.settle = { active: false, feet: [{}, {}], stance: [[0, 0, 0], [0, 0, 0]], hit: 0, stepGap: 0 };
+    const ST = s.stance, sheath = P.vGrip === VG.SHEATH;
+    ST[0][0] = sheath ? 0.095 : 0.13; ST[0][1] = sheath ? 0.17 : 0.24; ST[0][2] = d2r(10);
+    ST[1][0] = sheath ? -0.12 : -0.16; ST[1][1] = sheath ? -0.13 : -0.2; ST[1][2] = -d2r(12);
+    if (!s.active) {
+      s.t = 0; s.stepGap = 0.09; s.paired = false; s.yaw = P.yaw;
+      for (let f = 0; f < 2; f++) { const J = f ? P.J.ftL : P.J.ftR, q = s.feet[f], k = f ? 'L' : 'R'; q.x = J.x; q.z = J.z; q.h = P.yaw - p['f' + k + 'a']; q.y0 = Math.max(0, J.y - P.y); q.step = null; q.down = true; }
+    }
+    s.active = true; s.t += dt; s.yawRate = dt > 0 ? wrapAngle(P.yaw - s.yaw) / dt : 0; s.yaw = P.yaw;
+    Moves.plantFeet(P, p, s, ST, dt);
+    // The flight phase may end as input is released: put that foot down before asking it to step again.
+    if (s.t < 0.09) for (let f = 0; f < 2; f++) p['f' + (f ? 'L' : 'R') + 'y'] += s.feet[f].y0 * (1 - sstep(0, 0.09, s.t));
+    const swing = s.feet[0].step ? -1 : s.feet[1].step ? 1 : 0;
+    s.weight = damp(s.weight || 0, swing, 16, dt); p.hx += s.weight * 0.025; p.pR += s.weight * 0.035;
   },
 
   // the blade that grows and shrinks (§1), made plain (2026-10-09, the user: "her blade length increases and decreases, I wish that was made
@@ -29247,11 +29358,11 @@ const VeeMove = {
 
   // standing: the grip's arms over the stance, the breath, contrapposto when sheathed; the ladder's acts over everything
   idle(P, p, m, t) {
-    const b = Math.sin(m.breath), hurt = P.hp < 30;
+    const b = Math.sin(m.breath), hurt = P.hp < 30, sheath = P.vGrip === VG.SHEATH;
+    p.hy = -0.055 + b * 0.005; p.hx = -0.025; p.hz = 0; p.pR = -d2r(5); p.roll = d2r(3); p.yaw = -d2r(18); p.cYaw = d2r(12); p.lean = d2r(4); p.cLean = -0.025; p.hdP = d2r(5) - b * 0.01; p.hdY = d2r(9);
+    p.fRx = sheath ? 0.095 : 0.13; p.fRz = sheath ? 0.17 : 0.24; p.fLx = sheath ? -0.12 : -0.16; p.fLz = sheath ? -0.13 : -0.2; p.fRa = d2r(10); p.fLa = -d2r(12);
     if (P.vGrip === VG.SHEATH) {
       // contrapposto: the weight on the back (left) leg, its hip up, the shoulders tilting against it; the breath lifts the chest and shoulders
-      p.hy = -0.05; p.hx = -0.035; p.pR = -d2r(7); p.roll = d2r(4); p.yaw = -d2r(14); p.cYaw = d2r(10); p.lean = d2r(3); p.hdP = d2r(3) - b * 0.012;
-      p.fRx = 0.1; p.fRz = 0.14; p.fLx = -0.12; p.fLz = -0.12; p.fRa = d2r(14); p.fLa = -d2r(8);
       p.sR = p.sL = 0.006 + b * 0.007; p.hy += b * 0.006;
       this.mixPose(p, VA.loose, 1); p.aR += b * 0.02;
       this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); p.grip = 0; this.elbowTo(P, p, 'L', VE_PIN, 1);
@@ -29262,6 +29373,7 @@ const VeeMove = {
       this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 0.85);
       p.sR = p.sL = b * 0.006;
     }
+    if (P.guarding) this.mixPose(p, { hy: -0.13, hx: 0.015, lean: d2r(11), yaw: -d2r(22), cYaw: d2r(16), pR: 0, roll: -d2r(2), hdP: d2r(6), hdY: 0, rR: 0.32, aR: d2r(20), yR: -0.23, bY: -d2r(58), bP: d2r(34), grip: 1, fRx: 0.16, fRz: 0.26, fLx: -0.18, fLz: -0.24 }, 1);
     if (hurt) this.leanOnSword(P, p, 1, b, true);
     if (m.act) this.act(P, p, m, t, b);
   },
@@ -29299,160 +29411,50 @@ const VeeMove = {
     if (w <= 0) return;
     const ph = t * TAU * 1.7, s = Math.sin(ph), s2 = Math.abs(Math.sin(ph));
     this.mixPose(p, { hy: -0.04 + 0.012 * s2, hx: 0.05 * s, roll: d2r(14) * s, pR: d2r(13) * s, yaw: 0, cYaw: d2r(12) * s, lean: d2r(2), hdP: d2r(26), hdY: 0,
-      rR: 0.16, aR: d2r(30), yR: -0.06, rL: 0.16, aL: -d2r(30), yL: -0.06, eR: d2r(10), eL: -d2r(10), grip: 0,
-      sR: 0.045 * Math.max(0, s), sL: 0.045 * Math.max(0, -s), fRx: 0.12, fRz: 0.03, fLx: -0.12, fLz: -0.03, fRa: 0, fLa: 0 }, w);
+      rR: 0.23, aR: d2r(44), yR: -0.08 + 0.025 * s, rL: 0.21, aL: -d2r(48), yL: -0.04 - 0.025 * s, eR: d2r(10), eL: -d2r(10), grip: 0,
+      sR: 0.035 * Math.max(0, s), sL: 0.035 * Math.max(0, -s), fRx: 0.12, fRz: 0.05, fLx: -0.12, fLz: -0.05, fRy: 0.025 * Math.max(0, s), fLy: 0.025 * Math.max(0, -s), tR: 0.18 * Math.max(0, s), tL: 0.18 * Math.max(0, -s), fRa: d2r(8), fLa: -d2r(8) }, w);
   },
 
-  // moving: the grip's arms over the gait; the faster, the further she leans and the further the arms reach back (the user's run sketch:
-  // "the faster you go, the more she leans forward, arms extend further")
+  // The walk is loose; the run draws a clean diagonal; speed lowers that same line without folding the waist.
+  // Hands describe the action: relaxed at a walk, sword trailing at speed, the free hand reaching into the rush.
   loco(P, p, m, v, t) {
-    // the sprint and the rush are the first pass's (FB-1042, HQ for the user, 2026-10-25: "the original max speed sprint still looks the
-    // best", FB-1033): sprinting, its layer over this one (firstPass, below); the run under a sprint stays the films' (approved)
-    const fp = m.fp || 0; if (fp > 0.999) return this.firstPass(P, p, m, v);
-    let Q = null; if (fp > 0.001) { Q = m.fpT || (m.fpT = {}); copyPose(p, Q); }
-    this.locoRun(P, p, m, v, t);
-    if (Q) { const hf = m.hiltFwd, fs = P.faceSpine; this.firstPass(P, Q, m, v); this.mixPose(p, Q, fp); m.hiltFwd = lerp(hf, m.hiltFwd, fp); P.faceSpine = lerp(fs, P.faceSpine, fp); }
-  },
-  locoRun(P, p, m, v, t) {
-    const sw = Math.cos(P.runPhase || 0), run = sstep(3.5, 7, v), fast = sstep(7.2, 16, v), rush = P.rush ? sstep(MV.SPRINT, MV.SPRINT + 5, v) : 0;
-    p.lean += fast * d2r(14) + rush * d2r(6);
-    const back = Math.max(fast, rush);
-    m.hiltFwd = P.vGrip === VG.SHEATH ? run : 0; // (the line, below, takes her hands off it at the charged sprint: 2026-10-17)
-    if (P.vGrip === VG.SHEATH) {
-      this.hip(P, p, _vmA, _vmB);
-      // the left hand pins the scabbard (walk, jog); running, the right comes over to the hilt too (the user: "the second hand also holds hilt")
-      this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
-      const hx = _vmA.x - _vmB.x * 0.1, hy = _vmA.y - _vmB.y * 0.1, hz = _vmA.z - _vmB.z * 0.1; // the hilt, out of the mouth: on its axis, near the guard (2026-10-19, FB-1003: "it's not holding onto the sword": 2 cm over the axis, the hand hovered)
-      this.mixPose(p, { rR: 0.17, aR: d2r(100 + 34 * sw), yR: -0.6 + 0.03 * Math.abs(sw), grip: 0 }, 1 - run);
-      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run); this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run); }
-      p.grip = 0;
-    } else {
-      const two = m.twoH && P.vGrip === VG.FWD;
-      this.mixPose(p, two ? VA.two : P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); p.aR += d2r(8) * sw * (1 - run); p.yR += 0.02 * sw;
-      if (two) p.grip = 1 - run; // (both hands at a walk; running, the free arm lets go to pump)
-      if (!two) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); this.elbowTo(P, p, 'L', VE_PIN, 1 - run); }
-      if (run > 0) this.mixPose(p, { rL: 0.22 + 0.06 * Math.max(0, -sw), aL: d2r(-60 - 40 * sw), yL: -0.42 + 0.08 * sw }, run * (1 - back)); // the free arm pumps
-      // fast: the blade streams back off the forearm, level behind her
-      if (P.vGrip === VG.REV) this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
-    }
-    this.line(P, p, m, v, sw); // her run is the line, at every speed (THE LINE, below)
-  },
-
-  // the first pass's sprint (5f61609, 2026-10-10, the motion pass with "the sprint": skim, the default the user played 10-10 to 10-16), its
-  // numbers and curves as they were (FB-1042: the user, 2026-10-24, "somehow the first ever pass we did, the original max speed sprint still
-  // looks the best ... nor movement improvements passes we have done since than have helped"); under it the shared run's legs (procRun and
-  // procRush, moves.js swapVee). Kept from the passes since, approved: sheathed, both hands on the scabbard and truly on the hilt at every
-  // speed (19636e9); drawn, the blade from the grip (FB-1004); the arms held still at the cycle's middle, no pump (FB-936, FB-1004: "her
-  // other hand going back and forth looks goofy"). No bob added: the first pass's cycle is the cycle
-  firstPass(P, p, m, v) {
-    const run = sstep(3.5, 7, v), fast = sstep(7.2, 16, v), rush = P.rush ? sstep(MV.SPRINT, MV.SPRINT + 5, v) : 0;
-    p.lean += fast * d2r(14) + rush * d2r(6);
-    const back = Math.max(fast, rush), two = m.twoH && P.vGrip === VG.FWD;
+    const run = sstep(1.8, 7.2, v), fast = sstep(7.2, 17, v), rush = sstep(13, 17, v), sw = Math.cos(P.runPhase || 0);
+    const turn = clamp(-(P.turn || 0) * 0.035, -0.18, 0.18), breath = Math.sin(m.breath);
+    p.hy = lerp(-0.035, -0.09, run) - 0.13 * fast + Math.sin((P.runPhase || 0) * 2) * 0.008 * (1 - fast);
+    p.hz = 0.025 + 0.055 * run; p.lean = d2r(lerp(5, 40, run) + 22 * fast); p.cLean = -0.025;
+    p.cYaw = -p.yaw * lerp(0.5, 0.92, run); p.roll *= lerp(0.65, 0.3, run); p.roll += turn;
+    p.hdP = -Math.min(d2r(19), p.lean * 0.38); p.hdY = -p.cYaw * 0.12; P.faceSpine = run;
+    p.fRx = lerp(0.085, 0.09, fast); p.fLx = -p.fRx; p.fRy *= 1 - 0.32 * fast; p.fLy *= 1 - 0.32 * fast; p.sR = p.sL = breath * 0.003;
     m.hiltFwd = P.vGrip === VG.SHEATH ? run : 0;
     if (P.vGrip === VG.SHEATH) {
       this.hip(P, p, _vmA, _vmB);
       this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1); this.elbowTo(P, p, 'L', VE_PIN, 1);
-      const hx = _vmA.x - _vmB.x * 0.1, hy = _vmA.y - _vmB.y * 0.1, hz = _vmA.z - _vmB.z * 0.1; // (the hilt on its axis, near the guard: 19636e9)
-      this.mixPose(p, { rR: 0.17, aR: d2r(100), yR: -0.6, grip: 0 }, 1 - run);
-      if (run > 0) { this.handTo(P, p, 'R', hx, hy, hz, run); this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run); }
-      p.grip = 0;
+      this.mixPose(p, { rR: 0.16, aR: d2r(92 + 18 * sw), yR: -0.56 + 0.015 * sw, eR: -0.12, grip: 0 }, 1);
+      this.handTo(P, p, 'R', _vmA.x - _vmB.x * 0.1, _vmA.y - _vmB.y * 0.1, _vmA.z - _vmB.z * 0.1, run);
+      this.elbowTo(P, p, 'R', [1, -0.3, 0.25], run);
     } else {
-      this.mixPose(p, two ? VA.two : P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1); if (two) p.grip = 1 - run;
-      if (!two) { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.05, 1 - run); this.elbowTo(P, p, 'L', VE_PIN, 1 - run); }
-      if (run > 0) this.mixPose(p, { rL: 0.22, aL: d2r(-60), yL: -0.42 }, run * (1 - back)); // (the free arm where its pump was centred)
-      if (P.vGrip === VG.REV) this.mixPose(p, { bP: d2r(lerp(68, 22, back)), bY: d2r(168) }, back);
+      this.mixPose(p, P.vGrip === VG.FWD ? VA.fwd : VA.rev, 1);
+      this.mixPose(p, { rR: lerp(0.5, 0.53, fast), aR: d2r(148 + 6 * fast), yR: lerp(-0.22, -0.19, fast), eR: d2r(12),
+        rL: lerp(0.26, 0.36, rush), aL: d2r(lerp(-38, -22, rush)), yL: lerp(-0.26, -0.29, rush), eL: -d2r(12), grip: 0 }, run);
+      if (run < 1) { p.aR += d2r(5) * sw * (1 - run); p.yR += 0.008 * sw * (1 - run); this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.05, _vmA.y + 0.03, _vmA.z + _vmB.z * 0.05, 1 - run); }
+      // The blade follows the forearm at speed; its reverse grip and forward grip share a believable wrist.
+      const J = P.J; if (J && run > 0) { _vmA.subVectors(J.haR, J.elR).normalize(); const by = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bp = Math.asin(clamp(_vmA.y, -1, 1)); p.bY += wrapAngle(by - p.bY) * run; p.bP = lerp(p.bP, bp, run); }
     }
-    if (back > 0) this.skim(P, p, m, v, back);
-    // the neck (FB-1018, 2026-10-19: "breaking her neck"; dev/scenarios/vee-gate.js): its head tipped back 45 to 50° here; the line's rule
-    // instead, the head on the spine and raised at most 23° to look down the road
-    p.hdP = Math.max(p.hdP, -Math.min(d2r(23), p.lean * 0.55)); P.faceSpine = 1;
-    // the blade from the hand (19636e9, FB-1004): the hilt in the fist, the blade on the forearm's line
-    const J = P.J; if (J && J.elR && P.vGrip === VG.REV) {
-      _vmA.subVectors(J.haR, J.elR).normalize(); const bY = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bP = Math.asin(clamp(_vmA.y, -1, 1));
-      p.bY += wrapAngle(bY - p.bY) * back; p.bP = lerp(p.bP, bP, back);
-    }
-  },
-  // the skim (5f61609's "the sprint": skim): low and fast, short quick steps, the reversed blade trailing as a rudder, its tip scraping sparks
-  // off the roof. Legs from the gait's own feet, rescaled
-  skim(P, p, m, v, w) {
-    const ph = P.runPhase || 0, g = Object.assign({}, gaitAt(v)); g.A *= 0.85; g.lift *= 0.45;
-    const R = footAt(ph, g), L = footAt(ph + Math.PI, g);
-    const q = { fRz: R[0], fRy: R[1], fLz: L[0], fLy: L[1], tR: clamp(-R[0] * 1.4, -0.25, 0.75), tL: clamp(-L[0] * 1.4, -0.25, 0.75) };
-    const fl = [Math.hypot(0.08, 0.16), Math.atan2(-0.16, 0.08), lerp(-0.48, -0.06, 0.5)]; // (its free arm at the pump's middle, held)
-    Object.assign(q, { hy: -0.24, lean: d2r(26), hdP: -d2r(18), grip: 0 });
-    if (P.vGrip !== VG.SHEATH) Object.assign(q, { rL: fl[0], aL: fl[1], yL: fl[2] }); // (sheathed, the hands stay on the scabbard and the hilt)
-    if (P.vGrip !== VG.SHEATH) Object.assign(q, { rR: 0.36, aR: d2r(150), yR: -0.56, bY: d2r(180), bP: d2r(-28), bR: d2r(90), eR: d2r(20) }); // the arm long behind, the blade trailing low
-    this.mixPose(p, q, w);
-    if (P.vGrip !== VG.SHEATH && P.J && w > 0.6 && Settings.get('motionFx') > 0) { const tp = P.J.tip, gy = World.groundAt(tp.x, tp.z, tp.y + 0.3); if (tp.y - gy < 0.15 && crand(0, 1) < 0.6) FX.spark(tp.x, gy + 0.02, tp.z, -P.vx * crand(0.2, 0.5), crand(1, 3), -P.vz * crand(0.2, 0.5), { color: COL.gold, life: crand(0.12, 0.3) }); }
   },
 
-  // THE LINE (CS-238, 2026-10-15, with the animation pass; the user: "When she's running for example with one sword in her hand she looks so
-  // goofy ... It's even worse at higher speeds, she looks like a hunch back ... She doesnt feel like a slick, badass samurai"). Their own sheet
-  // (docs/refs/vee/sheet2-jog-run-sprint.jpg): the run "needs to be procedurally extreme, the faster you go, the more she leans forward, arms
-  // extend further"; the charged sprint "same as last gets procedurally extreme", sheathed "same pose except blade is in sheathe"; the run
-  // sheathed, "the second hand also holds hilt"; the jog "look at 2B's animation" (docs/refs/2b/NOTES.md: quick light steps, low arms). And
-  // their drawing (sprint-sword-back.jpg): ONE straight line from the back foot through the hips to the head, the sword arm long behind, the
-  // blade streaming up behind it. The eye found what she did instead (dev/refs/eye/): upright and swaybacked at a run, a free arm floating in
-  // front of her chest, the blade hanging at a random angle; and at speed she bent at the waist (the hunch) over squatting knees.
-  // s: 0 a jog, 1 a run (7.2 m/s), about 1.7 the sprint, 3 the rush (17 m/s). The lean comes from the line (the hips carried forward over the
-  // front foot, the back straight, the chest open), never from a fold at the waist; the head on the line, eyes ahead
-  line(P, p, m, v, sw) {
-    const s = v < MV.RUN ? sstep(2.5, MV.RUN, v) : 1 + Math.min(2, (v - MV.RUN) / 4.9), k = sstep(2.5, 4, v);
-    // (2026-10-16, the eye: at push-off the line was already straight, bent 6° at a run, but leaning 29° from the back foot to the head
-    // where the drawing leans ~65°; and the head tipped back up to look ahead stacked the neck upright: the run read standing)
-    // xr: the rush (the charged sprint), rebuilt on the user's reference (dev/refs/eye/2026-10-19_user_rush_pose_sheet.webp, FB-1005): the body near
-    // level, the legs an open A with the feet down, the lead hand low ahead
-    const xr = sstep(13, 17, v);
-    const th = d2r((s <= 1 ? lerp(8, 46, Math.pow(s, 1.6)) : s <= 2 ? lerp(46, 58, s - 1) : lerp(58, 66, s - 2)) + 10 * xr); // (the rush +12° → +22° → +10°, 2026-10-19, rounds 2 to 4: level, her face could only look at the ground under her with a real neck (FB-1018); the line from her back toe to her head ~65° where the reference's is ~78°: on her 1.03 m legs a flatter line with the feet down needs her head 0.25 m below her hips; the user's "her body might be pulling off an impossible pose": the real pose kept; 40, 54, 64 → 46, 58, 66, 2026-10-16, night: the run and sprint stood up beside the drawing; the jog's lean light, the sheet: "same as walk but with a light lean forward")
-    p.lean = lerp(p.lean, th, k); p.cLean = lerp(p.cLean, -0.04, k);
-    // (the chest square to her path whatever the hips do, no roll over the planted foot: 2026-10-17, FB-935, the Combat Gods standard 1, the
-    // torso and head hold one line; the hips still turn with the legs)
-    p.cYaw = lerp(p.cYaw, -p.yaw, k); p.roll *= 1 - 0.9 * k; p.hdP = lerp(p.hdP, -Math.min(d2r(23), th * 0.55), k); P.faceSpine = k;
-    // (the head on the spine, raised a little to look down the road: the face turns with it (rig.js, P.faceSpine), the neck's bend back
-    // never past ~38° (23° asked, the lag of the head on the stride's bob adds up to 15) where a real neck stops at ~40° (2026-10-19, FB-1018: the rush's face "turned upwards ... breaking her neck": the head
-    // lifted 0.45 of the lean with the face on the horizon, a 90° bend; the gate, dev/scenarios/vee-gate.js)
-    // (2026-10-16, night, the eye at the rush: every footfall landed behind her hips (touchdown 0.12 m behind, the stance back to 0.7 m),
-    // the hips 0.82 m up, so she read as falling or flying over legs trailing behind. The drawing at push-off, on her 1.03 m legs: the hips
-    // ~0.55 m up, the front foot ~0.2 m ahead of them under her chest, the back foot ~0.9 m behind, the leg straight: a low, driving sprint.
-    // x how extreme, with speed past a run; the hips sink with it, and the stance comes forward under her (moves.js FAST_A, FAST_OFF))
-    const x = Math.pow(clamp01((v - MV.RUN) / 9.8), 0.8);
-    p.hy += -(0.06 * k + 0.36 * x - 0.1 * xr); p.hz += 0.12 * k; // (the rush's hips back up ~0.7 m, 2026-10-19, round 3: lower, every knee under her closed shut)
-    // the jog (the sheet: "look at 2B's animation with swords"; docs/refs/2b/NOTES.md, her run, dev/refs/2b-rip/sheets/0002-run.jpg: quick
-    // light steps, the chest a little forward, the elbows bent near square with the hands low by her hips and a little out, a small swing
-    // against the legs, the feet onto one line under her). Drawn or reversed; two hands keep the hilt; sheathed, the walk's arms (the sheet:
-    // "same as walk but with a light lean forward"). The extended arms below take over from it with speed
-    const sheath = P.vGrip === VG.SHEATH, two = m.twoH && P.vGrip === VG.FWD;
-    p.fRx = lerp(p.fRx, 0.045, k); p.fLx = lerp(p.fLx, -0.045, k); // (the track narrowed; a planted foot keeps its place sideways, nothing skates)
-    if (!sheath) {
-      // (the swing 11 cm → 1.5 cm, 2026-10-17, FB-936: "her hands are goodfily going back and forth": the hands hold, the Combat Gods' hero is still)
-      const hand = (side, lead) => { const x = 0.19 * side, z = 0.17 + 0.015 * lead; return { r: Math.hypot(x, z), a: Math.atan2(x, z), y: -0.33 }; };
-      if (!two) { const L = hand(-1, sw); this.mixPose(p, { rL: L.r, aL: L.a, yL: L.y, eL: -d2r(10), grip: 0 }, k); }
-      // the sword hand the same on its side: reversed, the blade along the back of her forearm (back from the fist, rising over the elbow);
-      // forward, 2B's lowered blade kept (VA.fwd), only its swing
-      if (P.vGrip === VG.REV) { const R = hand(1, -sw); this.mixPose(p, { rR: R.r, aR: R.a, yR: R.y, eR: d2r(10), bY: d2r(176), bP: d2r(36), bR: d2r(90) }, k); }
-      else if (two) p.grip = 1; // (both hands stay on the hilt: the free one let go to pump at a run)
-    }
-    // the arms extending back with speed; e how far
-    // (sheathed, the hands keep the hilt through the sprint and go back at the charged sprint, the sheet's "same pose except blade is in
-    // sheathe": half-way at a sprint the blended angles swept her hand 57 cm a stride, 2026-10-17)
-    const e = clamp01((s - 0.6) / 1.1), eA = sheath ? clamp01((s - 2) / 0.4) : e;
-    // the off arm, still (2026-10-19, FB-1004: "her other hand going back and forth looks goofy"; the pump withdrawn): trailing back by her hip,
-    // relaxed; at the rush the reference's lead arm, reaching low and ahead, the elbow a little bent and the hand rising and falling with the
-    // stride (2026-10-19, FB-1018: "an arm that just constantly pointing forward like a rod": 0.55 ahead and 0.55 down locked it at 173°)
-    const offArm = (o) => { const ox = lerp(-0.17, -0.12, xr), oz = lerp(-0.24, 0.34 + 0.03 * sw, xr), oy = lerp(-0.4, -0.34 + 0.035 * sw, xr); o.rL = Math.hypot(ox, oz); o.aL = Math.atan2(ox, oz); o.yL = oy; o.eL = lerp(-0.2, 0, xr); };
-    // sheathed: the hands on the hilt through the sprint (loco, above); at the rush the reference's arms, the right trailing back
-    if (sheath) { if (xr > 0) { const c = VEE_RUN_C[2][1]; _vrs.rR = c.rR; _vrs.aR = c.aR; _vrs.yR = c.yR; _vrs.eR = 0; offArm(_vrs); _vrs.grip = 0; this.mixPose(p, _vrs, xr); } return; }
-    // the blade out, forward or reversed: the films' run (VEE_RUN_C, above), whole from the run up, its keys blended by speed; it takes the
-    // arms from the jog's and the two-handed guard's (2026-10-17, FB-974; the old line's arms, A and B went with the pick)
-    const K = VEE_RUN_C, i = s <= K[1][0] ? 0 : 1, f = clamp01((s - K[i][0]) / (K[i + 1][0] - K[i][0])), a = K[i][1], b = K[i + 1][1];
-    for (const c in a) _vrc[c] = lerp(a[c], b[c], f);
-    offArm(_vrc); _vrc.grip = 0; const wc = sstep(0.6, 1, s); this.mixPose(p, _vrc, wc);
-    // the blade from the hand (2026-10-19, FB-1004: "her sword doesn't make sense with the orientation of her arm and hand"): the hilt in the fist,
-    // the blade carrying on the forearm's own line (the elbow to the hand, from the last solve: the arm holds still here), so arm and blade agree
-    // in every frame; the arm (VEE_RUN_C) is what sets the films' line back
-    const J = P.J; if (J && J.elR && wc > 0) {
-      _vmA.subVectors(J.haR, J.elR).normalize(); const bY = Math.atan2(_vmA.dot(J.cRt), _vmA.dot(J.cF)), bP = Math.asin(clamp(_vmA.y, -1, 1));
-      p.bY += wrapAngle(bY - p.bY) * wc; p.bP = lerp(p.bP, bP, wc);
+  // Traversal belongs to the same diagonal family; the grapple's anchor hand remains the solver's.
+  traverse(P, p, m, v, t) {
+    if (P.state === 'wallrun') {
+      const roll = p.roll, hx = p.hx; this.loco(P, p, m, v, t); p.roll = roll; p.hx = hx;
+      p.lean = Math.min(p.lean + d2r(5), d2r(58)); p.hdP = -d2r(17); P.faceSpine = 1;
+    } else if (P.state === 'grapple') {
+      const k = sstep(3, 18, v), sw = Math.sin(t * 2);
+      p.hy = 0; p.lean = -d2r(8 + 9 * k); p.cLean = -0.035; p.roll = d2r(5) * sw; p.hdP = -d2r(10);
+      p.fRx = 0.1; p.fLx = -0.1; p.fRz = 0.2 + 0.12 * k; p.fLz = -0.28; p.fRy = 0.28 + 0.1 * k; p.fLy = 0.12; p.tR = 0.2; p.tL = 0.75;
+      p.rR = 0.4; p.aR = d2r(128); p.yR = -0.28; p.eR = d2r(12); p.grip = 0; p.bY = d2r(164); p.bP = -d2r(24);
+    } else {
+      const sw = Math.sin(P.climbPhase || 0); p.hx = sw * 0.035; p.yaw = sw * 0.08; p.cYaw = -p.yaw * 0.6; p.roll = -sw * 0.04;
+      p.fRx = 0.18; p.fLx = -0.18; p.kR = d2r(16); p.kL = -d2r(16); p.hdP = -d2r(10); p.eR = d2r(20); p.eL = -d2r(20);
     }
   },
 
@@ -29461,15 +29463,16 @@ const VeeMove = {
   air(P, p, m, v, t, dt) {
     const vy = P.vy, rise = sstep(3, 8, vy), fall = sstep(-2.5, -9, vy), top = 1 - Math.max(rise, fall), stride = sstep(3, 7, v);
     const gY = World.groundAt(P.x, P.z, P.y + 0.1), drop = Math.max(0, (P.apexY ?? P.y) - gY);
+    if (!m.airLead || rise > 0.6 && !m.airRising) m.airLead = Math.cos(P.runPhase || 0) >= 0 ? 1 : -1;
+    m.airRising = rise > 0.6; const lead = m.airLead, right = lead > 0;
     const q = {
-      hy: 0, lean: d2r(lerp(4, 10, stride)) - fall * d2r(6), hdP: fall * d2r(26) - rise * d2r(4), roll: 0,
-      // the legs: trailing long and pointed on the way up, the knees up at the top, bent and a little apart coming down (out of a run, a stride)
-      fRx: 0.11, fLx: -0.11,
-      fRz: lerp(0.02, 0.26, stride) * (1 - rise) - rise * 0.06 + top * 0.1 + fall * 0.08, fRy: rise * 0.12 + top * 0.42 + fall * 0.2, tR: rise * 0.7 + fall * 0.2,
-      fLz: lerp(-0.04, -0.3, stride) - rise * 0.18 - top * 0.22, fLy: rise * 0.2 + top * 0.2 + fall * 0.22, tL: rise * 0.8 + fall * 0.25,
-      // the arms: low on the way up, spreading at the top, out and rising as she falls
-      rR: lerp(0.24, 0.44, top + fall), aR: d2r(lerp(70, 92, fall)), yR: lerp(-0.5, -0.18, top) + fall * 0.2,
-      rL: lerp(0.24, 0.44, top + fall), aL: -d2r(lerp(70, 92, fall)), yL: lerp(-0.5, -0.18, top) + fall * 0.22, grip: 0,
+      hy: 0.02, lean: d2r(10 + 6 * stride - 9 * fall), hdP: d2r(-4 * rise + 20 * fall), yaw: d2r(-10 * lead), cYaw: d2r(8 * lead), roll: d2r(4 * lead) * top,
+      fRx: 0.095, fLx: -0.095,
+      fRz: right ? 0.12 + top * 0.17 : -0.26 - top * 0.16, fRy: right ? 0.22 + top * 0.26 : 0.12 + top * 0.08,
+      fLz: right ? -0.26 - top * 0.16 : 0.12 + top * 0.17, fLy: right ? 0.12 + top * 0.08 : 0.22 + top * 0.26,
+      tR: right ? 0.25 + top * 0.12 : 0.75, tL: right ? 0.75 : 0.25 + top * 0.12,
+      rR: 0.32 + top * 0.08, aR: d2r(112 - fall * 20), yR: -0.34 + top * 0.16 + fall * 0.1, eR: d2r(16),
+      rL: 0.35 + top * 0.15, aL: -d2r(54 + top * 18), yL: -0.26 + top * 0.12 + fall * 0.14, eL: -d2r(8), grip: 0,
     };
     this.mixPose(p, q, 1);
     // the blade: reversed, along the forearm; forward, held out like a tightrope walker's pole; sheathed, a hand pinning the scabbard
@@ -29478,7 +29481,7 @@ const VeeMove = {
     else { this.hip(P, p, _vmA, _vmB); this.handTo(P, p, 'L', _vmA.x + _vmB.x * 0.06, _vmA.y + 0.02, _vmA.z + _vmB.z * 0.06, 1 - fall * 0.6); }
     // Superman (§5): out of a charged jump, rising fast: dead straight, the arms down along her sides, the legs together, toes pointed
     const sup = m.sup ? sstep(1, 6, vy) : 0;
-    if (sup > 0) this.mixPose(p, { lean: 0, hdP: -d2r(6), rR: 0.11, aR: d2r(96), yR: -0.64, rL: 0.11, aL: -d2r(96), yL: -0.64, fRz: 0.0, fLz: 0.0, fRx: 0.05, fLx: -0.05, fRy: 0.02, fLy: 0.02, tR: 0.9, tL: 0.9, bY: d2r(180), bP: d2r(-84) }, sup);
+    if (sup > 0) this.mixPose(p, { lean: d2r(9), hdP: -d2r(8), yaw: -d2r(10), cYaw: d2r(10), rR: 0.22, aR: d2r(122), yR: -0.48, rL: 0.2, aL: -d2r(72), yL: -0.43, fRz: 0.08, fLz: -0.18, fRx: 0.065, fLx: -0.065, fRy: 0.08, fLy: 0.16, tR: 0.65, tL: 0.85, bY: d2r(176), bP: d2r(-58) }, sup);
     // the fall that warns: falling past the knees' height, the arms windmill; past the deadly height, faster, the legs kicking
     // (2026-10-10, the user: "we need some variants of freefall, she's litteraly swinging her arms, all the damn time": every charged jump comes
     // down past the knees' height, so the windmill only where it will really hurt; below it, one of three calmer falls, picked per fall)
@@ -29496,6 +29499,8 @@ const VeeMove = {
       this.mixPose(p, { rR: Math.hypot(0.26, fz), aR: Math.atan2(0.26, fz), yR: fy, rL: Math.hypot(0.26, fz2), aL: Math.atan2(-0.26, fz2), yL: fy2, hdP: d2r(30), lean: d2r(-4) }, warn);
       if (dead > 0) { const k = Math.sin(t * 14); this.mixPose(p, { fRy: 0.2 + 0.18 * k, fLy: 0.2 - 0.18 * k, fRz: 0.1 * k, fLz: -0.1 * k }, warn * dead); }
     } else m.wind = 0;
+    const reach = fall * (1 - sstep(0.1, 0.2, Math.max(0, P.y - gY) / Math.max(1, -vy)));
+    if (reach > 0) this.mixPose(p, { fRz: right ? 0.23 : -0.2, fLz: right ? -0.2 : 0.23, fRy: 0.025, fLy: 0.035, tR: -0.08, tL: 0.18, hy: -0.03, lean: d2r(12), roll: 0 }, reach);
     // armed for the landing slide (§6): the knees up to her chest, a lean back, a hand reaching down for the roof
     if (P.slideArmed) this.mixPose(p, { fRy: 0.48, fLy: 0.44, fRz: 0.16, fLz: 0.04, lean: -d2r(8), hdP: d2r(18), rL: 0.24, aL: -d2r(40), yL: -0.78, tR: -0.2, tL: 0.2 }, Math.max(0.4, fall + top));
   },
@@ -29510,12 +29515,12 @@ const VeeMove = {
     const q = {
       // the right leg out ahead along the roof, toes up; the left folded under her, on its shin; the hips low, leaning back
       hy: -0.6 + 0.12 * (1 - k) + endk * 0.1 + Math.sin(t * 37) * 0.004 * k - 0.06 * Math.sin(Math.PI * u) * (1 - u * 0.4),
-      hz: -0.04, hx: 0.02, pR: d2r(7), lean: -d2r(10) - k * d2r(20) - downhill * d2r(12) + endk * d2r(16), roll: d2r(4) + m.bank, yaw: -d2r(8), cYaw: d2r(8),
+      hz: -0.06, hx: -0.025, pR: d2r(6), lean: -d2r(8) - k * d2r(14) - downhill * d2r(10) + endk * d2r(12), roll: -d2r(6) + m.bank, yaw: -d2r(18), cYaw: d2r(12),
       hdP: d2r(16) + k * d2r(6), hdY: 0,
-      fRx: 0.07, fRz: 0.84 + 0.04 * k, fRy: 0.03, tR: -0.35, kR: 0,
-      fLx: -0.17, fLz: -0.24, fLy: 0.02, tL: 0.95, kL: d2r(-12),
+      fRx: 0.12, fRz: 0.72 + 0.04 * k, fRy: 0.035, tR: -0.3, kR: d2r(5),
+      fLx: -0.2, fLz: -0.27, fLy: 0.04, tL: 0.85, kL: d2r(-18),
       // the free arm out and back for balance, the fingertips down toward the roof
-      rL: 0.44, aL: -d2r(108), yL: -0.5, eL: d2r(30), grip: 0,
+      rL: 0.36, aL: -d2r(116), yL: -0.48, eL: d2r(16), grip: 0,
     };
     this.mixPose(p, q, drop);
     // the blade: forward or reversed, trailing low behind her, its tip on the roof; sheathed, her right hand pins the hilt at her hip
@@ -29551,13 +29556,13 @@ const VeeMove = {
   dash(P, p, m) {
     const u = clamp01(P.stateT / 0.05), w = Ease.outCubic(u);
     if (!m.dashIn) { m.dashIn = true; if (P.onGround && !P.backstep && P.J) FX.dust(P.J.ftL.x, P.y, P.J.ftL.z, 4, { dir: [-P.vx * 0.05, -P.vz * 0.05], speed: 2.5, size: [0.15, 0.35] }); }
-    if (P.backstep) this.mixPose(p, { hy: 0.02, hz: 0.07, lean: -d2r(32), hdP: d2r(18), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
+    if (P.backstep) this.mixPose(p, { hy: -0.12, hz: 0.04, lean: -d2r(18), yaw: -d2r(14), cYaw: d2r(14), hdP: d2r(12), fRx: 0.12, fRz: 0.26, fRy: 0.05, fLx: -0.13, fLz: -0.1, fLy: 0.06, tR: -0.2, tL: 0.4, rR: 0.36, aR: d2r(40), yR: -0.32, rL: 0.34, aL: -d2r(40), yL: -0.3, grip: 0 }, w);
     else {
       this.mixPose(p, {
-        hy: 0.03, hz: 0.05, lean: d2r(44), roll: 0, yaw: d2r(6), cYaw: -d2r(6), hdP: -d2r(30),
-        fRx: 0.1, fRz: 0.36, fRy: 0.42, tR: 0.15, kR: 0, // the front thigh up, level
-        fLx: -0.1, fLz: -0.62, fLy: 0.16, tL: 0.95, // the back leg straight behind, the toes pointed
-        rR: 0.3, aR: d2r(158), yR: -0.12, eR: d2r(60), // the sword arm thrown back and high
+        hy: -0.11, hz: 0.08, lean: d2r(40), roll: -d2r(4), yaw: d2r(10), cYaw: -d2r(8), hdP: -d2r(16),
+        fRx: 0.11, fRz: 0.36, fRy: 0.28, tR: 0.12, kR: d2r(6), // the front thigh up, level
+        fLx: -0.1, fLz: -0.56, fLy: 0.11, tL: 0.8, // the back leg straight behind, the toes pointed
+        rR: 0.38, aR: d2r(148), yR: -0.27, eR: d2r(14), // the sword arm thrown back and high
         rL: 0.24, aL: -d2r(14), yL: -0.22, eL: 0, grip: 0, // the free arm forward, bent
       }, w);
       if (P.vGrip === VG.REV) this.mixPose(p, { bY: d2r(162), bP: d2r(30), bR: d2r(90) }, w);
@@ -29571,8 +29576,8 @@ const VeeMove = {
   // the knees tucked to her chest, both hands on the hilt at her chest, the point straight down under her. No squash anywhere (§7)
   dive(P, p, m, v) {
     const k = clamp01(-P.vy / 40), sh = Math.sin(P.time * 47) * 0.012 * k;
-    const coil = { hy: 0.14 + 0.03 * k, lean: d2r(26 + 10 * k), roll: 0, hdP: d2r(34), hdY: 0, rR: 0.2, aR: 0, yR: -0.24 + sh, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
-      fRx: 0.12, fRz: 0.14, fRy: 0.42 + 0.05 * k, tR: 0.65, fLx: -0.12, fLz: 0.02, fLy: 0.38 + 0.05 * k, tL: 0.65, kR: d2r(18), kL: -d2r(18) };
+    const coil = { hy: 0.06 + 0.025 * k, lean: d2r(34 + 7 * k), roll: -d2r(5), yaw: -d2r(10), cYaw: d2r(10), hdP: d2r(18), hdY: 0, rR: 0.2, aR: 0, yR: -0.24 + sh, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
+      fRx: 0.16, fRz: 0.2, fRy: 0.48 + 0.04 * k, tR: 0.45, fLx: -0.17, fLz: -0.12, fLy: 0.3 + 0.04 * k, tL: 0.85, kR: d2r(20), kL: -d2r(20) };
     this.mixPose(p, coil, Ease.outCubic(clamp01(P.stateT / 0.1)));
   },
 
@@ -29581,8 +29586,8 @@ const VeeMove = {
   coil(P, p, m, t, dt) {
     if (P === Player) { m.coilL = m.coilL || { stage: 0 }; this.pressure(P, m, Math.min(1, (P.jumpCharge || 0) + (P.jumpTier || 0) * 0.3), m.coilL, dt); }
     const c = Math.max(P.jumpCharge || 0, 0) + Math.min(3, P.jumpTier || 0) * 0.12, w = 0.6 + 0.4 * clamp01(c * 2);
-    this.mixPose(p, { hy: -0.62 - 0.06 * c + Math.sin(t * 40) * 0.004 * c, hz: 0.0, lean: d2r(58), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(4), hdY: 0,
-      fRx: 0.3, fRz: 0.02, fLx: -0.3, fLz: -0.02, fRa: d2r(30), fLa: -d2r(30), kR: d2r(50), kL: -d2r(50), tR: 0.35, tL: 0.35 }, w);
+    this.mixPose(p, { hy: -0.56 - 0.05 * c + Math.sin(t * 40) * 0.003 * c, hz: 0.06, lean: d2r(46), yaw: -d2r(12), cYaw: d2r(10), roll: -d2r(3), hdP: d2r(6), hdY: 0,
+      fRx: 0.23, fRz: 0.25, fLx: -0.25, fLz: -0.2, fRa: d2r(18), fLa: -d2r(22), kR: d2r(28), kL: -d2r(30), tR: 0.1, tL: 0.55 }, w);
     if (P.J) {
       const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
       this.handTo(P, p, 'L', P.x + F0 * 0.2 - R0 * 0.04, gy + 0.05, P.z + F2 * 0.2 - R2 * 0.04, w); p.grip = 0;
@@ -29678,7 +29683,7 @@ const VeeMove = {
     strike.bY = inChest(B.x, 0, B.z, _vmO)[1]; strike.bP = Math.asin(clamp(B.y, -1, 1)); strike.bR = rev ? d2r(90) : 0;
     strike.lean = base.lean + (med ? d2r(6) : d2r(2)); strike.hy = base.hy - (med ? 0.05 : 0.02);
     if (low) { strike.hy -= 0.06; strike.fRx = (base.fRx || 0.14) + 0.05; strike.fLx = (base.fLx || -0.14) - 0.05; } // (low: the knees give a little, the feet wider: meant, not a fall)
-    strike.grip = med && !rev ? 1 : 0; if (!strike.grip) { strike.rL = 0.32; strike.aL = -d2r(58); strike.yL = -0.34; } // light: one hand, the other out for balance
+    strike.grip = med && !rev ? 1 : 0; if (!strike.grip) { strike.rL = 0.4; strike.aL = -d2r(78); strike.yL = -0.24; strike.eL = -d2r(8); } // light: one hand, the other out for balance
     strike.eR = 0; strike.hdY = tw * 0.4; strike.hdP = (base.hdP || 0) + (cy < 0.9 ? d2r(12) : cy > 1.4 ? -d2r(8) : 0);
     // the recoil: the hand driven a little back along the blow, the blade turned by it; then held near where it met, easing toward her guard
     const recoil = copyPose(strike), k = med ? 0.08 : 0.05, rc = inChest(hx + D.x * k - J.neck.x, hy - 0.02 - J.neck.y, hz + D.z * k - J.neck.z, [0, 0, 0]);
@@ -29729,7 +29734,7 @@ const VeeMove = {
   // in the blocks: the right foot ahead, the left knee near the roof behind, the hands down on the roof, low and leaning, the head down
   blocks(P, p, c, t) {
     const w = 0.7 + 0.3 * c;
-    this.mixPose(p, { hy: -0.36 + 0.06 * c + Math.sin(t * 40) * 0.004 * c, hz: 0.1, lean: d2r(62 + 10 * c), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(18), hdY: 0,
+    this.mixPose(p, { hy: -0.43 - 0.03 * c + Math.sin(t * 40) * 0.003 * c, hz: 0.08, lean: d2r(48 + 6 * c), yaw: -d2r(8), cYaw: d2r(8), roll: -d2r(3), hdP: d2r(8), hdY: 0,
       fRx: 0.12, fRz: 0.26, fRy: 0, tR: 0.2, fLx: -0.12, fLz: -0.46 - 0.04 * c, fLy: 0, tL: 0.95, kR: 0, kL: 0, grip: 0 }, w);
     if (!P.J) return; const F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
     this.handTo(P, p, 'L', P.x + F0 * 0.42 - R0 * 0.16, gy + 0.04, P.z + F2 * 0.42 - R2 * 0.16, w);
@@ -29742,8 +29747,8 @@ const VeeMove = {
     if (P.landPhase !== 'buried' && P.landPhase !== 'charge') return;
     const w = clamp01(P.stateT / 0.06), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw), R0 = -Math.cos(P.yaw), R2 = Math.sin(P.yaw), gy = World.groundAt(P.x, P.z, P.y + 0.3);
     // the coil lands as the impale: crouched over the blade driven into the roof between her feet, both hands on it, the head bowed
-    this.mixPose(p, { hy: -0.6, hz: 0.02, lean: d2r(36), yaw: 0, cYaw: 0, roll: 0, hdP: d2r(30), hdY: 0, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
-      fRx: 0.3, fRz: 0.06, fRy: 0, tR: 0.3, fLx: -0.3, fLz: -0.06, fLy: 0, tL: 0.3, fRa: d2r(28), fLa: -d2r(28), kR: d2r(40), kL: -d2r(40) }, w);
+    this.mixPose(p, { hy: -0.56, hz: 0.05, lean: d2r(32), yaw: -d2r(12), cYaw: d2r(12), roll: -d2r(3), hdP: d2r(20), hdY: 0, bY: 0, bP: d2r(-88), bR: 0, grip: 1,
+      fRx: 0.22, fRz: 0.28, fRy: 0, tR: 0.05, fLx: -0.23, fLz: -0.24, fLy: 0, tL: 0.55, fRa: d2r(16), fLa: -d2r(22), kR: d2r(25), kL: -d2r(28) }, w);
     if (P.J) this.handTo(P, p, 'R', P.x + F0 * 0.28, gy + 0.36, P.z + F2 * 0.28, w);
   },
   // the split (§9, settled 2026-10-09: "Yeah would love that"): a bullet met edge-on, her blade's line pointed straight back down its path; it
@@ -34454,7 +34459,7 @@ const CHAPTERS = ['THE CLUB', 'MORNING', 'THE CLOCK', 'INSIDE THE HEART', 'OUR C
 Campaign.chapterText = function () { const t = this.clock, own = this.def.chapter, c = t < 108000 ? 'THE CLUB' : t < 160800 ? 'MORNING' : ['THE CLUB', 'MORNING'].includes(own) ? 'THE CLOCK' : own, n = CHAPTERS.indexOf(c) + 1; return n ? `CHAPTER ${n} · ${c}` : c; }; // (was: home at night is still Chapter 1's: the oath)
 // every arrival is a new scene (the playthrough's restores, 2026-10-29: a save loaded in the place you're in, or a retry, brings back the same
 // serial, so a scene keyed on it went on as it was: the club's find restored to the old beat, empty): Campaign.entry counts the arrivals
-{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') { Game.banner.over = `${this.chapterText()} · ${this.clockText()}`; Story.clockSeen = this.clock; } return r; }; }
+{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') { Game.banner.over = Story.over(); Story.clockSeen = this.clock; } return r; }; }
 { const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (this.el && !this.el.hidden && !this.explore) { const h = this.el.querySelector('.cp-heading'); h.textContent = h.textContent.replace(/^CHAPTER 1/, this.chapterText().split(' · ')[0]); } }; }
 
 // the exit in co-op: the partner judged with a step's room (the playthrough's #15: both on the exit, the host's first press refused, "Wait for your
@@ -34606,10 +34611,14 @@ const Story = {
 // the clock cards (the playthrough's #10, 2026-10-29: the club's door jumped 23:58 to 00:16 with nothing said): every place card carries the time;
 // a jump of five minutes or more inside a place, with no card up, gets the place's own card again, its chapter and the time on its over-line
 // (HQ, 2026-10-31: the garage at 11:10 had a small time-only stamp where every other place has the big card: one card, the same for every place)
+// one rule for a card's over-line (the playthrough lane, 2026-11-01: the Lower Ring read "CHAPTER 2 · MORNING · 18:27" at 18:27 and "DAY 2 · 18:00" at
+// 18:00, the chapter's name over an evening clock and two styles for one place): the chapter's name on its first card, every other card the day
+// and the time
+Story.over = function () { const c = Campaign.chapterText(), d = `DAY ${Math.floor(Campaign.clock / 86400) + 1} · ${Campaign.clockText()}`; if (this.cardChapter === c) return d; this.cardChapter = c; return `${c} · ${d}`; };
 Story.clockStamp = function () {
   if (Game.mode !== 'campaign' || Campaign.explore || Game.state === 'title') { this.clockSeen = null; return; }
   const c = Campaign.clock; if (this.clockSeen == null || c < this.clockSeen) this.clockSeen = c;
-  else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4) && Game.state === 'play') Game.banner = { text: Campaign.def.name.toUpperCase(), over: `${Campaign.chapterText()} · ${Campaign.clockText()}`, t: 0 }; }
+  else if (c - this.clockSeen >= 300) { this.clockSeen = c; if (!(Game.banner && Game.banner.t < 2.4) && Game.state === 'play') Game.banner = { text: Campaign.def.name.toUpperCase(), over: Story.over(), t: 0 }; }
   else if (c - this.clockSeen > 120) this.clockSeen = c - 120;
 };
 { const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { Story.clockStamp(); if (typeof Partner !== 'undefined' && Net.connected && Partner.here && Game.mode === 'campaign') Campaign.nearExit(Partner); const T = Story.tipLater; if (T && !(typeof Prologue !== 'undefined' && Prologue.live) && Game.state === 'play') { Story.tipLater = null; Prompt.show(T[0], T[1]); } } catch (e) { console.warn('clock stamp', e); } return r; }; } // (a tip held through the watched montage (net.js's co-op tip, the playthrough's #12) shown once play is back)
@@ -34968,7 +34977,7 @@ const Club = {
     else if (Campaign.stage === 2) { const P = Player, sd = this.side(); P.x = sd * 4; P.y = 0; P.z = 3; P.vx = P.vz = 0; } // (the reunion's checkpoint: on the floor, your side)
     else { A.blink = 0; this.land(A); }
     for (const w of S.near) { this.calm(w); w.act = null; w.world = false; } // (the crowd, back from the dark, panicked people, not the taken (the taken are the fights): running past you, from behind, between you and the other; over the bar's step and through the tables, a crush, not bodies stuck on a ledge)
-    if (Campaign.stage === 2) { A.ph = 'torn'; A.done = true; this.find(S); }
+    if (Campaign.stage === 2) { A.ph = 'torn'; A.done = true; this.find(S, true); }
     return A;
   },
   // the crowd's river: down the floor's middle toward the back (the service exit), round again from the door once out of sight
@@ -35019,13 +35028,14 @@ const Club = {
   // stage 2 is the reunion's (unused since beat 4): campaign.js's fight never ends it (a queue that never spawns), so the checkpoint is ours
   ours2() { const q = Campaign.queue && Campaign.queue[0]; return !!q && q.at >= 1e9; }, // (stage 2 is ours only with our queue: the old shortcut's wave(2) stays campaign.js's)
   hold2() { Campaign.stage = 2; Campaign.fightT = 0; Campaign.queue = [{ type: 'ronin', at: 1e9, x: 0, z: 0 }]; },
-  find(S) {
+  find(S, restored = false) {
     Campaign.moreWaves = false; // (the floor is the chain's last wave: its last kill gets the chord)
     const A = S.sp || this.apartInit(S); if (A.ph === 'find') return; A.ph = 'find'; A.rt = 0; for (const w of S.near) w.fig.setVisible(false); Dialogue.asides = Dialogue.asides.filter((a) => a.who !== 'IMPLANT');
     const o = this.otherHero().toUpperCase(); Dialogue.aside([{ who: 'IMPLANT', text: `PEER LINK · ${o} · ON THE FLOOR` }], {}, true);
     if (!Net.connected) { if (A.mate) A.mate.dispose(); A.mate = new Kid(this.otherHero(), 'adult', { x: -this.side() * 2.5, y: 0, z: -6, yaw: 0, world: true }); A.mate.act = (e, out) => { out.lean = 0.12; out.hy = -0.08; out.rR = out.rL = 0.3; out.aR = 0.5; out.aL = -0.5; out.yR = out.yL = 0.25; }; } // (solo alone: the other on the floor, guard up)
     if (!Net.guest_) { const types = ['dancer', 'ronin', 'dancer', 'dancer', 'ronin', 'dancer'].concat(Net.connected ? ['dancer', 'ronin'] : []); A.two = Net.connected;
-      types.forEach((type, i) => { const e = Enemies.spawn(type, (i % 2 ? 1 : -1) * (2 + (i % 3) * 2), -12 + Math.floor(i / 2) * 5, { spawn: 'walk', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); }); }
+      types.forEach((type, i) => { const e = Enemies.spawn(type, (i % 2 ? 1 : -1) * (2 + (i % 3) * 2), -12 + Math.floor(i / 2) * 5, { spawn: 'walk', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e && e.fig) e.fig.eye.material.color.set('#58bfff'); if (e && restored) e.cooldown = Math.max(e.cooldown || 0, 4 + i * 0.6); }); }
+    if (restored) { Player.hp = Player.maxHp; Player.iframes = Math.max(Player.iframes || 0, 1.5); } // (Continue at 00:18: the playthrough lane, 2026-11-01, dead within 15 s standing still; full health and their first blows a few seconds off, as the room's live arrival gives)
   },
   reunion(S, dt, A) {
     A.rt += dt; const P = Player, m = A.mate, other = Net.connected && Partner.here ? Partner : m, host = !Net.guest_;
@@ -35065,6 +35075,10 @@ const Club = {
     if (S.slow && !S.fd) for (const e of S.slow) if (e.alive) e.cooldown = Math.max(e.cooldown, 2.5); // (slow to strike until the dance)
     if (!Net.connected && !(S.sp && S.sp.mate)) { S.sp = S.sp || { t: 0, ph: 'up', mate: null }; const st = Campaign.stage === 4; S.sp.mate = new Kid(this.otherHero(), 'adult', { x: st ? Player.x + 1.2 : 8.6, y: 0, z: st ? Player.z + 1.5 : -25.6, yaw: 0, world: true }); } // (a restore at the police or the wall: the other back where the reunion left them, the playthrough's #4)
     const m = S.sp && S.sp.mate; if (m) this.mateB6(m, B, dt);
+    // the way out not held by a straggler (the playthrough lane, 2026-11-01: 42 s at the glass while one of the taken hung back): with the wave all
+    // in and two or fewer left, the glass broken by your own blow opens it at once, and 12 s at the glass opens it anyway (the cue's break 3 s on)
+    if (Campaign.stage === 3 && !Net.guest_ && !Campaign.queue.length) { const left = Enemies.list.filter((e) => e.alive).length, at = [P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state !== 'dead' && h.z < -27); B.glassT = at && left <= 2 ? (B.glassT || 0) + dt : 0;
+      if (left <= 2 && (this.wallOpen() || B.glassT > 12)) { B.early = this.wallOpen() ? 'broke' : 'waited'; Campaign.stage = 4; Campaign.say('The service exit is clear. Get home.'); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); } }
     if (Campaign.stage === 4 && !B.out) this.breakout(S, B);
     if (B.out && !this.wallOpen()) this.glassCue(S, B, dt);
     if (S.exit) { const X = S.exit, open = this.wallOpen(); X.k = Math.min(1, X.k + (open ? dt * 2.5 : 0)); const br = 0.5 + 0.5 * Math.sin(Time.real * 2.2); X.m.opacity = 0.3 + 0.12 * br + 0.2 * X.k; if (X.f) X.f.opacity = (0.32 + 0.16 * br) * (1 + 0.5 * X.k); X.m.color.set(open ? '#7fc6e6' : '#2d5f78'); X.q.visible = true; if (open && !X.burst) { X.burst = true; for (let i = 0; i < 26; i++) FX.dust(crand(-4, 4), crand(0.5, 3.5), -34, 1, { speed: 3, up: 1, color: '#9fd4ee' }); } } // (the light pouring through the gap, the glass's dust in it)
@@ -35111,7 +35125,7 @@ const Club = {
     if ((B.ct = (B.ct || 0) - dt) <= 0) { B.ct = 1.6; for (let i = 0; i < 3; i++) { const a = crand(-1.2, 1.2), b = crand(0.6, 4.2); FX.slashLine(x + a, b, -33.82, x + a + crand(-0.9, 0.9), b + crand(-0.9, 0.9), -33.82, { color: '#d8f2ff', width: 0.02, life: 0.5 }); } if (S.exit) S.exit.k = Math.max(S.exit.k, 0.35); Sound.say('club_crack', { pan: panOf(x, -33.8) }); }
     if (S.exit) FX.keyLight(x, 2.4, -33.2, 0.5 + 0.3 * Math.max(0, Math.sin(B.gt * 4)), '#7fc6e6');
     if (B.gt > 2.5 && !B.here) { B.here = true; Dialogue.aside([{ who: this.otherHero().toUpperCase(), text: 'Here. The glass.' }], {}, true); } // (written)
-    if (B.gt > 8 && !B.broke && !Net.guest_) { B.broke = true; const n = TownStructure.nodes.find((q) => q && q.alive && Math.abs(q.x - x) < 0.3 && Math.abs(q.z + 34) < 0.4 && q.y > 1 && q.y < 4); if (n) { TownStructure.apply([n.id], 99, x, 2.5, -34); Cam.addTrauma && Cam.addTrauma(0.3); } }
+    if (B.gt > (B.early === 'waited' ? 3 : 8) && !B.broke && !Net.guest_) { B.broke = true; const n = TownStructure.nodes.find((q) => q && q.alive && Math.abs(q.x - x) < 0.3 && Math.abs(q.z + 34) < 0.4 && q.y > 1 && q.y < 4); if (n) { TownStructure.apply([n.id], 99, x, 2.5, -34); Cam.addTrauma && Cam.addTrauma(0.3); } }
   },
   // the service exit's light (HQ's gate, 2026-10-28: the breakout is the chapter's climax, and in the dark club the glass wall was black): the
   // town's cold night beyond it, a faint wash through the glass that the heroes stand against, pouring in once a panel breaks (beat6 below)
@@ -35802,7 +35816,7 @@ const Day2 = {
   // option B each wears the cast's body of the kind it turns into (cast.js), so the one who stops is the one who comes at you. The music is
   // the music session's (js/fightmusic.js): FightMusic.cue('dread') when the street stops, 'turn' at 18:17, 'letgo' when Hal's eyes are brown ──
   streetEnter(S) {
-    Campaign.talkI = 99; Campaign.dialogue = null; Game.banner = { text: 'THE LOWER RING', over: 'DAY 2 · 18:00', t: 0 };
+    Campaign.talkI = 99; Campaign.dialogue = null; Game.banner = { text: 'THE LOWER RING', over: (Game.banner && Game.banner.over) || Story.over(), t: 0 };
     const f = S.f, P = Player, c = Campaign.clock; f.ph = 'walk'; f.T = 0; f.crowd = []; f.bags = []; f.q = []; f.put = [];
     const turned = Campaign.got.includes('shield'); if (turned && c >= DAY2.SETTLED) { f.ph = 'home'; return; } // (back after the fight: the street is quiet, home is the way)
     if (!turned && c > DAY2.STOP - 60 && !Net.guest_) { Campaign.clock = DAY2.WAVE; Campaign.sync(true); } // (arrived late, the street not yet turned: it's still 18:00 here)
@@ -36155,7 +36169,7 @@ const Day2 = {
 // cleaned as an exploring save, then kept as the story's, as story.js does for Pod Row
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && ['yard', 'ring'].includes(s.place) && !s.explore && s.clock >= DAY2.MORNING) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
 // the day's objectives (written) and its exits: home's door out to the Playground once the morning is over (campaign.js has home a dead end)
-{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'clock') return Day2.scene && Day2.scene.f.ph === 'free' ? 'Midnight seventeen. Hold the house: barricade the door.' : ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'street') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'walk' ? (f.gave && !f.hooked && Player.hero === 'vee' ? 'The bridge. Use the hook.' : 'Home, across the ring.') : ph === 'fight' ? 'Survive.' : ph === 'talk' ? 'Hal.' : ph === 'home' ? 'Home.' : ''; } if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : ph === 'down' ? 'The man on the ground.' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { const b = Day2.beat(); if (b === 'morning') return ''; if (b === 'clock') return Day2.scene && Day2.scene.f.ph === 'free' ? 'Midnight seventeen. Hold the house: barricade the door.' : ''; if (b === 'morningFree') return 'The Playground. Test the thing.'; if (b === 'street') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'walk' ? (f.gave && !f.hooked && Player.hero === 'vee' ? 'The bridge. Use the hook.' : 'Home, across the ring.') : ph === 'fight' ? 'Survive.' : ph === 'talk' ? 'Hal.' : ph === 'home' ? 'Home.' : ''; } if (b === 'walk') { const f = Day2.scene && Day2.scene.f, ph = f && f.ph; return ph === 'roofs' ? 'Off the street. Up the stairs, over the roofs.' : ph === 'home' ? 'Home. Down the Long Streets.' : ph === 'look' ? '' : ph === 'down' ? 'The man on the ground.' : 'The square.'; } if (b === 'priest') { const f = Day2.scene && Day2.scene.f; return f && f.out ? 'Parts from the ring market. Then home.' : f && f.ph === 'in' ? 'Someone\'s at the door.' : ''; } if (b === 'garage') { const f = Day2.scene && Day2.scene.f; return f && f.cur && f.cur.ph !== 'out' ? `Serve ${Day2.FOLK[f.cur.id].name === 'OLD TOBIAS' ? 'Old Tobias' : Day2.FOLK[f.cur.id].name[0] + Day2.FOLK[f.cur.id].name.slice(1).toLowerCase()}.` : 'The garage is open.'; } if (b === 'yard') { const f = Day2.scene && Day2.scene.f; return f && f.done ? 'The Playground is yours. The garage opens at 09:30.' : Player.hero === 'vee' ? 'Stand on the mark. Don\'t look.' : 'Throw the pipe at her back.'; } return o0.call(this); }; } // (written)
 { const a0 = Campaign.action; Campaign.action = function () { const r = Day2.exit(); return r !== undefined ? r : a0.call(this); }; }
 // the guest's press arrives at the host as Campaign.travel (net.js, 'campaignUse'): on Day 2 it goes where Day 2's exits go, gated as the
 // host's own press is (a third-party review, 2026-10-30: the guest at the Playground's exit took both to the Lower Ring and saved it there)
@@ -36683,8 +36697,8 @@ const OldStrip = {
     const S = this.scene; S.T += dt; this.run(S, dt); for (const k of S.kids) k.update(dt);
   },
   enter() {
-    const late = Campaign.clock >= CH4.BCAST, at = (id) => Strip.at[id] || Strip.at.vee, yaw = Math.PI; // (05:30 too: the rest of the night waited out in the tunnel's warm mouth)
-    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: !late ? 'out' : this.told() ? 'back' : 'climb' }, mate: null }, P = Player, a = at(P.hero);
+    const late = Campaign.clock >= CH4.BCAST, wave = Campaign.clock >= CH4.WAVE, at = (id) => wave ? [id === 'clyde' ? 1.0 : -1.0, 0, 90] : Strip.at[id] || Strip.at.vee, yaw = Math.PI; // (05:30 too: the rest of the night waited out in the tunnel's warm mouth; 06:17 in it, a step back from its light)
+    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: wave ? 'hide' : !late ? 'out' : this.told() ? 'back' : 'climb' }, mate: null }, P = Player, a = at(P.hero);
     P.x = a[0]; P.z = a[2]; P.y = World.groundAt(a[0], a[2], a[1] + 1); P.vx = P.vy = P.vz = 0; P.yaw = yaw; Cam.yaw = yaw + Math.PI; // (out of the mouth, facing down the strip)
     if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde', b = at(o); S.mate = new Kid(o, 'adult', { x: b[0], y: P.y, z: b[2], yaw, world: true }); S.kids.push(S.mate); } // (solo: the other one, beside you)
     if (Net.guest_) return;
@@ -36710,7 +36724,8 @@ const OldStrip = {
     if (f.ph === 'climb' && !Net.guest_ && [P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state !== 'dead' && this.onBridge(h))) this.mesh(S);
     if (f.ph === 'mesh') this.meshTick(S, dt);
     if (f.clk && !f.clk.done) this.clockHold(S, dt); // (in any phase: a guest's hold still running when the host's 'back' arrives lets go by itself, the co-op run 2026-11-01)
-    if (f.ph === 'back') this.card(S, dt, [0, 0, 88], 'DAY 3 · 06:17');
+    if (f.ph === 'back' && !Net.guest_) this.toMouth(S, dt);
+    if (f.ph === 'hide' || f.ph === 'after') this.waveTick(S, dt);
     if (f.ph === 'free' && typeof Campaign.passage !== 'function' && Game.state === 'play' && Campaign.nearExit() && !(f.goT > S.T)) { f.goT = S.T + 1.5; this.go(); } // (without campaign.js's passage: walked on from here, the works' way)
     if (V && V !== P && V.lookAt !== undefined) V.lookAt = f.ph === 'glance' ? new V3(0, 16, 66) : null; // (her head up at the sign while she says it)
   },
@@ -36776,7 +36791,42 @@ const OldStrip = {
     ctx.save(); ctx.globalAlpha = a; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = col; ctx.font = `700 ${54 * s}px Rajdhani, sans-serif`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${6 * s}px`; ctx.fillText(Campaign.clockText(), x, y);
     ctx.globalAlpha = a * 0.6; ctx.font = `600 ${15 * s}px Rajdhani, sans-serif`; if ('letterSpacing' in ctx) ctx.letterSpacing = `${5 * s}px`; ctx.fillText('NEXT · 06:17', x, y + 40 * s); ctx.restore();
   },
-  net(m) { const S = this.scene; if (!S) return; if (m.a === 'glance') this.glance(S); else if (m.a === 'mesh') this.mesh(S); else if (m.a === 'back') this.told1(S); },
+  // ─── [Day 3 · 06:17] "(The wave; they stay hidden in the warm dark and listen to the town scream. The player waits it out.)" Back into the
+  // tunnel's mouth after 05:30 carries the clock on (the strip's card at 06:17), the two of them a step inside its light, facing out. About 40 s:
+  // the town under it all (a crowd bed, rising as it nears) and the ripple heard in rings from the centre of town outward, uneven and
+  // overlapping, each nearer and brighter (Sound 'wave_scream', each machine its own, panned to where the centre is from its camera; Settings →
+  // The town's screams); halfway, one of the taken walks past through the mouth's light. Stepping out onto the strip wakes the taken there:
+  // yours to choose (rule 6). Then DAY 3 · 08:00 · TO BE CONTINUED, held until a key. Co-op: both into the mouth to go on; each machine hears its own.
+  inMouth(h) { return !!h && h.state !== 'dead' && Math.abs(h.x) < 4.2 && h.z > 86.5 && h.y < 3; },
+  toMouth(S, dt) {
+    const f = S.f, P = Player, coop = Net.connected && Partner.here, here = this.inMouth(P), there = !coop || this.inMouth(Partner);
+    f.mouthT = here && there ? (f.mouthT || 0) + dt : 0; if (here && !there && !f.waitSaid) { f.waitSaid = true; Campaign.say('Wait for your partner in the tunnel.'); }
+    if (f.mouthT > 0.3 && Game.state === 'play') { f.mouthT = -99; Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.WAVE, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); }
+  },
+  // the ripple's rings: when (s into the beat), how far (1 the centre, 0 the street outside), a scatter in pan; the bed under them from 0.5 s
+  RINGS: [[2.0, 1, -0.3], [4.3, 0.93, 0.25], [8.6, 0.8, -0.1], [9.8, 0.86, 0.45], [14.1, 0.62, -0.4], [16.2, 0.55, 0.15], [17.3, 0.66, -0.2], [21.4, 0.38, 0.35], [24.1, 0.3, -0.3], [25.2, 0.22, 0.1], [28.0, 0.14, -0.15]],
+  CENTRE: [-70, -175], // (the town's centre from the strip, by the Heart: "It came from the centre of town", Chapter 5)
+  scream(o) { const k = Settings.get('waveScreams') ?? 1; if (k <= 0 || typeof Sound === 'undefined') return; const P = Player, c = this.CENTRE, d = new V3(c[0] - P.x, 0, c[1] - P.z).normalize(), r = new V3().setFromMatrixColumn(R.camera.matrixWorld, 0); r.y = 0; r.normalize(); Sound.say('wave_scream', { ...o, k: (o.k ?? 1) * k, pan: clamp(r.dot(d) * 0.8 + (o.pan || 0), -1, 1) }); },
+  waveTick(S, dt) {
+    const f = S.f, P = Player, t = S.T;
+    if (!this.tq && typeof Teach !== 'undefined') { this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { const g = OldStrip.scene && OldStrip.scene.f; return q0.call(this) || !!(g && g.ph === 'hide' && !g.out); }; } // (no move's chip while you hide and listen; teach.js loads after this file)
+    if (!f.bed && t > 0.5) { f.bed = true; this.scream({ bed: true, len: 38, d0: 1, d1: 0.15 }); }
+    f.ring = f.ring || 0; while (f.ring < this.RINGS.length && t >= this.RINGS[f.ring][0]) { const [, d, pan] = this.RINGS[f.ring++]; this.scream({ d, pan }); }
+    // one of the taken through the mouth's light, east to west at 18 s, slow, not looking in: the scene's own body (no target, no fight), each
+    // machine its own on the same clock
+    if (!f.passer && t > 18) { const T = ETYPES.ronin, w = f.passer = new Walker(T.build, { x: 13, y: World.groundAt(13, 85.3, 2), z: 85.3, yaw: -Math.PI / 2, rim: '#b8c4d0', scale: T.scale || 1 }); w.walk = w.run = 1.15; if (w.fig.eye) w.fig.eye.material.color.set('#58bfff'); S.kids.push(w); }
+    if (f.passer && f.passer.x > -14) f.passer.step(dt, -1.15, 0, 4);
+    if (Net.guest_) return;
+    // stepping out: the taken on the strip come
+    if (f.ph === 'hide' && !f.out && [P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state !== 'dead' && h.z < 83.5)) { f.out = true; for (const e of Enemies.list) if (e.alive && e.still && e.z > -10) e.still = false; }
+    if (f.ph === 'hide' && t > 40) { f.ph = 'after'; this.send({ a: 'after' }); }
+    if (f.ph === 'after') { const near = Enemies.list.some((e) => e.alive && !e.still && Math.hypot(e.x - P.x, e.z - P.z) < 25); if (!near) this.endCard(S, dt); }
+  },
+  endCard(S, dt) {
+    const f = S.f; if (!f.cont) { f.cont = { t: 0, at: Time.real }; Game.banner = { text: 'TO BE CONTINUED', over: 'DAY 3 · 08:00', t: 0, hold: true, strip: true }; }
+    const c = f.cont; if (c.done) return; c.t += dt; if (Rooftop.letGo(c, 0.6)) { c.done = true; if (Game.banner && Game.banner.strip) Game.banner = null; }
+  },
+  net(m) { const S = this.scene; if (!S) return; if (m.a === 'after') { S.f.ph = 'after'; return; } if (m.a === 'glance') this.glance(S); else if (m.a === 'mesh') this.mesh(S); else if (m.a === 'back') this.told1(S); },
 };
 // the strip is a story place from Day 3 03:00 (the roof's and the works' way)
 { const c0 = Campaign.clean; Campaign.clean = function (s) { if (s && s.place === 'strip' && !s.explore && s.clock >= CH4.STRIP) { const r = c0.call(this, { ...s, explore: true }); return r && { ...r, explore: false }; } return c0.call(this, s); }; }
@@ -36784,9 +36834,12 @@ const OldStrip = {
 { const t0 = Enemy.prototype.think; Enemy.prototype.think = function (dt) { if (this.still) { const H = this.P; if (this.hp < this.maxHp || (H && Math.hypot(H.x - this.x, H.z - this.z) < 2 && Math.abs((H.y || 0) - this.y) < 2)) this.still = false; else { this.vx = this.vz = 0; if (H && Math.hypot(H.x - this.x, H.z - this.z) < 18) this.face(H.x, H.z, 0.7, dt); return; } } return t0.call(this, dt); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { OldStrip.tick(dt); } catch (e) { console.warn('strip', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'strip') { OldStrip.net(m); return; } return n0.call(this, m); }; }
-{ const o0 = Campaign.objective; Campaign.objective = function () { if (OldStrip.beat()) { const f = OldStrip.scene && OldStrip.scene.f; if (f && f.ph === 'free' && (f.still || []).some((e) => e.alive && e.stripI < 3)) return Unlocks.has('dive') ? 'The taken by the east stair. Up, and dive on them.' : 'The taken by the east stair.'; return f && f.ph === 'out' ? 'Out of the tunnel.' : f && f.ph === 'free' ? 'The ruins are yours till dawn. The far exit when you\'re done.' : f && f.ph === 'climb' ? 'Up the stair to the bridge. Look at the town.' : f && f.ph === 'back' ? 'Back into the tunnel, before 06:17.' : ''; } return o0.apply(this, arguments); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (OldStrip.beat()) { const f = OldStrip.scene && OldStrip.scene.f; if (f && f.ph === 'free' && (f.still || []).some((e) => e.alive && e.stripI < 3)) return Unlocks.has('dive') ? 'The taken by the east stair. Up, and dive on them.' : 'The taken by the east stair.'; return f && f.ph === 'out' ? 'Out of the tunnel.' : f && f.ph === 'free' ? 'The ruins are yours till dawn. The far exit when you\'re done.' : f && f.ph === 'climb' ? 'Up the stair to the bridge. Look at the town.' : f && f.ph === 'back' ? 'Back into the tunnel, before 06:17.' : f && f.ph === 'hide' ? 'Stay in the dark.' : ''; } return o0.apply(this, arguments); }; } // (written)
 // his lens's clock over the HUD (story.js's draw wrap's way), and its row: Settings → Story clock, beside Story prologue
 { const d0 = HUD.draw; HUD.draw = function () { const r = d0.apply(this, arguments); try { if (OldStrip.beat()) OldStrip.drawClock(); } catch (e) { console.warn('strip clock', e); } return r; }; }
+// Settings → The town's screams (rule 10): the 06:17 wave's level, 0 off; beside the club's music in Sound
+{ const near = document.getElementById('s-clubmusic'), row = near && near.closest('.set');
+  if (row && !document.getElementById('s-wavescreams')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-wavescreams">The town\'s screams</label><div class="ctl"><input id="s-wavescreams" type="range" min="0" max="1" step="0.05"><output id="o-wavescreams"></output></div><p class="d">Day 3 at 06:17, the town heard turning from the tunnel: its crowd and the screams rolling out from the centre. 0 turns them off.</p>'; row.after(r); const i = r.querySelector('input'), o = r.querySelector('output'), show = () => { o.textContent = Math.round(i.value * 100) + '%'; }; i.value = Settings.get('waveScreams') ?? 1; show(); i.addEventListener('input', () => { Settings.set('waveScreams', +i.value); show(); }); } }
 { const near = document.getElementById('s-prologue') || document.getElementById('s-skipintro'), row = near && near.closest('.set');
   if (row && !document.getElementById('s-storyclock')) { const r = document.createElement('div'); r.className = 'set'; r.innerHTML = '<label for="s-storyclock">Story clock</label><div class="ctl"><input type="checkbox" id="s-storyclock"></div><p class="d">When the story looks at the time, the hero\'s lens shows it, large, beside them in the frame. Off: the heading\'s clock only.</p>'; row.after(r); const cb = r.querySelector('input'); cb.checked = Settings.get('storyClock') !== false; cb.addEventListener('change', () => Settings.set('storyClock', cb.checked)); } }
 
@@ -37181,7 +37234,7 @@ const Viewer = {
 // ── js/news.js ──
 // ─── Counterstance 3D · what's new: generated by dev/tools/news.mjs from docs/TO_TEST.md and git (never by hand) ───
 
-const NEWS = {"id":"k1wz26","build":{"hash":"f805e4ae","date":"2026-11-02","n":1194},"sections":[{"title":"Townsfolk that turn, stop and look round","date":"2026-11-01","how":"In Chapel Square and the Long Streets (New Game, or Explore). **Watch a walker reach the end of its line:** it plants, pivots and sets off back in one movement, and about one time in three it stops, looks round, turns on the spot and walks back (before: it braked through zero and spun). **Watch someone at a shopfront for ten seconds:** now and then they look round or move their weight onto a leg (before: a statue). The walk itself is unchanged. Settings → Townsfolk motion turns it off for a side-by-side. **Checked by script:** the 'townsfolk clips' check (every clip decodes; a walker at its line's end plays its clip through, turned back about 180°, handed back to its walk; off, no clip); 60 s in each place with every person equipped, no errors; the body sheets in the game's look at 2 m and 0.7 m (dev/refs/motion/2026-11-01_motionbricks_spike/bodies/); no elbow ahead of its arm's line in any frame.","items":["**Do the people look alive, and does anything read as robotic, floaty or sliding?**"],"go":""},{"title":"The Long Streets with every movement ability","date":"2026-11-01","how":"New campaign (or Continue): from Chapel Square on, every move is yours: the slide (C), the grapple (X, hold to aim; Clyde's meathook), the charged jump (hold Space), big air, the dive (C held in the air) and its wave. Run the Long Streets with all of it: is it the long exploration of movement you wanted? The story's moments still play once each: Day 2's roof giving way (\"SLIDE · C · AS YOU LAND\"), the bridge (Clyde: \"Restrung your hook last night.\"), the works' crew way. Combat (the charges, the follow-up and launch, the wheel, the Counter tiers, the Q wheel) still comes with the story. **Checked by script:** 'the Long Streets: every movement' (a new campaign has the six, combat still gated), 'the Day 2 bridge after an early hook' (already up on the bridge as he gives it: the beat goes on), 'unlock table', 'the story grants Chapters 3 and 4'; Day 2's street and the strip played by script. **Not checked:** the feel.","items":[],"go":""},{"title":"Release hygiene: the flash notice, the audio delay, the room name, the offline start","date":"2026-10-29","how":"On the live site (production gets them with these commits). **The flash notice:** the first launch on a device shows one screen (\"This game flashes ...\"), Continue or Turn the flashes down; it never comes back. **The audio delay:** Settings → Audio → Tap to the beat, twelve clicks: tap on each you hear. With Bluetooth headphones (your wife's phone) it should land somewhere between 150 and 300 ms; then a parry pressed to a blow you heard should count where it used to miss. **The room name:** your two devices keep LOVETOWN; a new device shows its own name (EMBER-DOCK-42 and the like) and says to share it. **Offline:** open the app once online, then with Wi-Fi and data off: it should start. A push still shows on the next open online. If anything goes wrong with the app's copy, open it with `?nosw` once. **Checked by script:** node dev/sw-check.mjs (a push shows online, the game starts offline, a new build replaces the old copy, ?nosw clears it); the settings ledger; dev/check.mjs.","items":[],"go":""},{"title":"Start here: the route for your next session (HQ, 2026-10-31)","date":"","how":"About 45 minutes on the live site (https://counterstance.vercel.app), on desktop, in this order. Everything is live; the sections below are the detail. 1. **New Game through the first hour** (about 25 minutes). Walk out of every place: no F, the doorway carries you on (\"it should all transition seemlessly\"). The Long Streets are a real walk now, 500 m, MOTOR / OFF counting down to the club and its tower 100 m up at the end (\"The long streets aren't long at all\"). In the club the way out should be plain (\"I also can't tell where to go in the club to get out of it\"). Then Pod Row and your garage, and on Day 2 the Lower Ring. Walk past people: each says a line over their head, and a new one next time. You start with the basics; each story beat gives you a move and puts it to use. 2. **A fight** (5 minutes). Parry and Counter: the ink frames are the Cut-in by default (Settings → Ink frames' look; Classic, the one you approved, beside it). In the story Vee's rim warms one step each time she can afford a Counter, bone white below that, and her core fills. 3. **Co-op with your wife** (10 minutes). Synergy is on for the first time: set each other up without being told how (one breaks a heavy one, the other catches it; covering fire; ONE). Have her join late, while you're in the club: she should arrive at your side. Hal now takes a real fight in co-op. 4. **The arcade** (5 minutes): the rooftop at night, and its parapet: throw someone into it.","items":["**Did leaving a place feel seamless, and could you always see the way out?**","**Do the Cut-in frames hit harder than Classic, and could you tell a Counter was ready without a number?**","**Did you find a synergy by yourselves, and was it fun?**","**Does the night rooftop feel like the game's own place?**"],"go":""},{"title":"The cycle","date":"2026-10-29","how":"Anywhere (live since FB-1159): `#cycle/3` (the quarantine line; `#cycle` from home), or in co-op from the host. **As Vee:** W throttle, S brake, A/D steer, Shift boost; the route's ramp at the avenue's middle. **As Clyde:** behind her (solo, the stand-in drives; badly, on purpose), shoot where you look. Crash into a barricade at speed: both thrown, F and you're back on. **In the story (2026-10-31, FB-1163; about a minute's ride):** after Noor, walk down the stair through the torn corner into your room (no key: FB-1170): a cut to the Long Streets' club end at 00:52, the MOTOR / OFF tower behind you, both of you on the bike; the street ridden back the way Day 1 came, barricades staggered and one ramp; the Chapel Square at 00:56, the bike easing past its lit windows; the Lower Ring at 00:58, its market dark and barricaded; the works at 01:40. No townsfolk (curfew): only the taken at the kerbs, still and blue-eyed, their heads following you past; the drone's \"REMAIN INDOORS\" every 7 s between the talk; \"The works.\" ... at 30% of the street, \"Because it's a black-hole plant.\" at 70%.","items":["**The speed:** does 30 m/s down the avenue feel fast (the AoT standard), and the boost faster?","**Her driving:** late on the turns, over-steering: funny, or just annoying behind her?","**The sound:** the engine, the boost, a landing, a crash: does each match what you see?","**The ride as a scene:** does it play as the flight (dread, the town emptied), or as a road between two places?"],"go":""},{"title":"Co-op synergy: set each other up","date":"2026-10-29","how":"Localhost, two machines (or the solo campaign with Settings → Partner). On the host: Settings → Arcade and co-op → **Co-op synergy** on. **Handoffs:** send an enemy toward your partner (Vee's send-off, a launcher, Clyde's kick or breaker round): it streaks pink; your partner's next hit on it is a **catch** (CAUGHT: a heavy, its guard broken or the juggle kept, +1 Weight to the catcher). **Covering fire:** hit whatever is attacking your partner and its attack is cut short (COVER). **In Step, grown:** parry together again and again: ×2, ×3 ...; either of you hit and the chain is gone; it makes your next merged Counter bigger (TOGETHER · ×1.75, ×2 ...). **One target:** both release on the same enemy: ONE, the two lights meeting in it. With the solo partner: hand it an enemy and it goes for that one; V just after you send makes the hero you become the catcher. Do you set each other up without being told how? Is each one readable over the fight, and do the sounds sit right? **Checked by script:** dev/synergy-coop.mjs (12 steps over a real link: the hand-over, the catch on both machines and its Weight, no catch of your own, none after 1.2 s, the cover and no cover on your own attacker, the chain up and broken, the merged Counter sized by it, one target); dev/synergy-solo.mjs (the partner's catch, V's); the sounds' levels (dev/lab/report.mjs). The frames: dev/refs/coop/2026-10-29_synergy_steps_sheet.png.","items":[],"go":""},{"title":"The cast in play","date":"2026-10-29","how":"Pause → Try options → **The cast** (localhost): every enemy wears a Tombaugh working person's body on the heroes' build, one kind each: the dock crew (ronin), the police (gunner), reactor security (brute), a clubgoer (dancer), the crane crew (caster), the duelist and the herald, and the townsfolk and the story's people walking the places. Their weapons are their own tools at the old reach (a cutter, a staff, a knife, a bottle). Past 25 m a crowd is drawn as instances. Play a fight at Playground station 9 and a walk through the town: do you tell them apart in the middle of a fight, and do they belong to the colony? **On the iPhone:** twenty at once is the open number (CS-139): the simulator read p95 24.3 ms against 16.8 with none, with a 13-enemy fight in it. **Checked by script:** the cast checks in dev/check.mjs; the fingerprint the same with and without the tools and the far tier; the glance sheet (dev/refs/cast/2026-10-29_cast_glance_sheet.jpg) passed by HQ.","items":[],"go":""},{"title":"The flight's and the works' music","date":"2026-10-31","how":"Day 3 from the roof's end: on the bike the chapel square plays in light (a clean E major), then low strings on E and F for the taken at the kerbs, then the ride (the bass walking down) and the city lights high up if you take your time; at 01:40 the works' warm lo-fi bed under the talk, gone when the strip's fights start. Their talk dips the music. **Checked by script:** the order, the handover to a fight on a bar line, the duck and the works' end (dev/scenarios/scene-music.js, the check 'scene music'); host and guest the same (dev/scene-music-coop.mjs). Sheets: dev/refs/music/takes/scenes-2026-10-31/. **Not by anyone:** how it sounds.","items":["**The flight:** does it feel like a ride, and does a fast ride still say something?","**The works:** is the bed warm under the talk without covering it, and does the turn to Bb land on \"It used to be a joke\"?"],"go":""},{"title":"The roof's music","date":"2026-10-30","how":"Day 3, 00:17, the roof, best in co-op. Four moments over the fight score: **the floor gives way** (the band sinks with it to the bed alone, muffled, a sub boom just after the crash, a heartbeat while Clyde hangs); **the haul** (the band slams back a level up on the Counter's hit); **Vee clipped** (the band and the night go silent: the romance's E F E B alone on soft strings, her body's parries ringing in it, until Clyde turns to the three or they're down, then the band back at full); **Noor down** (no victory chord: the band tape-stops as her drones die, one low E). **Checked by script:** each cue once in solo (dev/scenarios/roof-music.js) and on both machines at the same beat (dev/roof-music-coop.mjs; sheets in dev/refs/music/takes/roof-2026-10-29/). **Not by anyone:** how it sounds.","items":["**The fall:** is the crash heard clean before the boom, and does the heartbeat hold the hang without dragging?","**The oath:** does the silence with only her strings feel like the climax, and the band's return like a release?","**Noor down:** does the tape stop and the low E end it better than a chord would?"],"go":""},{"title":"The music in the story's fights","date":"2026-10-29","how":"Localhost, the story from the club on (or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`). The approved fight score now plays in the campaign's fights, not only the Playground: after 00:17 the club's horror hands over to it when the separation's fights begin, it comes in by its pickup whenever enemies come near, and the place's sound (the crowd, the storm, a room) comes back between fights. The tutorial's steps and the floor after them are one fight: between steps the band drops to its bed and the next step lifts it; the chord (E minor on a gong) closes only the floor's last kill and the police wave's (HQ's call, FB-1110: a chord on every step was too much). Do the steps feel like one fight, and do the two chords land? **Checked by script:** dev/scenarios/story-music.js (the club from its door to the breakout: two chords, the bed between the steps; its sheet dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). In co-op both machines do the same (dev/club-music-coop.mjs, each machine's sheet beside it). **Not by anyone:** how it sounds.","items":[],"go":""},{"title":"The arcade for three, up to six","date":"2026-10-29","how":"Live in production since 2026-10-29 (FB-1154): Settings → Arcade and co-op → **Arcade for six** is on by default (the host's setting makes the room). Everyone types the same room name in Co-op (F2) and presses Connect: the first hosts, the second is the partner, the next ones take seats 3 to 6; the panel lists who's in. Start an arcade run. Is it one fight with all of you: everyone sees everyone where they are, the enemies go for all of you (no more than three on one), parries, cuts, shots and revives count for anyone, and the run ends only when you're all down? Press **V** with three or more: you become the other hero where you stand (each keeps its own health, streak and gun). Past two players the waves are bigger and a short lull comes when you're all bleeding: does it feel like chaos you can read? **Checked by script:** dev/arcade6-coop.mjs (24 steps over real links: each sees the others, effects relayed and culled past 30 m, blows and shots at the third real on its machine, cuts, revives, V in place, the waves past two, the director's lull, leaving cleanly), dev/arcade6-room.mjs (three games seated by the room's name over PeerJS's own server on this machine), dev/farbody-check.mjs (far heroes one draw call per material, the same picture); bandwidth dev/arcade-bw.mjs. **Not yet:** more than three players by hand. The phone at six (the simulator, 2026-10-29: 404 draw calls with the far body off, 288 on; 334-340k triangles against today's 75k; the simulator draws on the Mac's GPU, so its frame can't say): if a real iPhone drops frames with six, the lever is a real lower-detail far mesh (decimated lofts past ~15 m), HQ's call (FB-1102). Panels: dev/refs/coop/2026-10-29_arcade6_room_*.png; the far body's swap: dev/refs/coop/2026-10-29_farbody_swap_sheet.png.","items":[],"go":""},{"title":"The night look: every place lit only by what is in it","date":"2026-10-29","how":"Live on counterstance.vercel.app and localhost (since FB-1153), any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools carry everything, the floors wet and mirroring them, the fog black. With your Town visibility at 2 the ground went black under you, so the world now draws like the figures: near-black surfaces with a thin line in the place's own light along every ledge, step, wall top and pod, its seams left dark. Run the Long Streets, wall-run, jump Pod Row's pods, climb the yard's stacks: can you always see where you can go, and is it the game's look? Settings → **Night look**, **Wet ground**, **Edge lines** (each 0 is off; Town visibility makes the lines clearer). **Checked by script:** every place from the play camera, a story camera and the phone (dev/scenarios/places-look.js), the three moves with real input (dev/scenarios/edge-moves.js); the sheets dev/refs/eye/2026-10-29_cs029_night_edges.png and _edges.png; the frame's cost inside the noise (+0 to 0.06 ms). **Not by anyone:** an iPhone's frame; how it plays in motion. **The old strip, a second Playground of ruins (2026-10-30, FB-1165):** Story → Explore Tombaugh → The Old Honeymoon Strip. You come out of SERVICE TUNNEL 4 under LOVE TOWN; the hotels broken open, a fallen monorail down the middle. Take the north stairs to the bridge and grapple the LOVE TOWN MONORAIL board onto the track; from a hotel deck, the HEART POOLS and HOTEL ROW boards. Does the swing put you on the track the way you'd expect, and is there room to fight on the ice? **Checked by script:** each board aimed and landed by keys, the place walked end to end, the spots the story uses (dev/scenarios/strip-bite.js, strip.js). **Not by anyone:** an iPhone; the street onto a deck by grapple. **The chapters to come, in the look (2026-10-29):** Story → Explore Tombaugh → The Outer Works, The Old Honeymoon Strip, Tombaugh Spaceport, The Quarantine Line, each built from the storyboard's words. The works: dark shielding, the braces every two metres as lit lines, the Heart's light through the gaps, her first bad cut on the west wall, the Heart's halo over the east wall. The strip: the hotels dead, three lamps left, the pools' lamps still burning under the ice, LOVE TOWN's tubes dead. The port: one tube in three, a kiosk over the seats where Rafe waits, the board all SUSPENDED, the gates shut red, the grounded ships under their floods through the west glass. The line: the checkpoints' floods and strobes, the barriers, REMAIN INDOORS, the hub at the end of the street. The Heart over all four: a ring of light with its radiator halo, never the black hole. Do they feel like the story's places? **Checked by script:** the play, story and Heart cameras and the phone (dev/scenarios/chapter-places.js, `--arg old=1` for the layouts before), the sheet dev/refs/eye/2026-10-29_cs029_chapters.jpg, the campaign's routes, the frame's cost as before (0.2 ms). **Not by anyone:** an iPhone; play. **The Heart (2026-10-29):** on localhost, every outdoor place. The plant as the canon has it (a micro black hole is never seen): the housing out of the ice, the black radiator sphere, the white-hot band round its waist through the containment braces, 2 m apart, red aviation lights on the housing. Above it, on a faint projector beam, the town's emblem: the black hole as a picture, lensed, its disc across the shadow and arched over and under it, the left side brighter (Doppler), a scan line drifting up through it. Each place sets it at its map distance (the chapel 550 m, the works 400 m: overhead; the port 4.9 km: small on the horizon), the descent's sizes. Settings → The Heart: under 50% the lensed stars and half the disc's detail go, 0 turns the emblem off. The story's switch is `Heart.emblem(false)`. **Checked by script:** the sheet from eight places, close up and on the phone (`dev/refs/eye/2026-10-29_cs029_heart.jpg`, `dev/scenarios/heart.js`); looking straight at it the emblem costs 0 to 0.02 ms at the phone's size on the Mac; parry blackouts dim it (Lit). **Not checked:** an iPhone's frame, how it reads while playing, the user's eye. **And (later 2026-10-29):** the beam now a thin cone from the lens all the way up into the picture; the emblem is the town's overlay, so every parry's blackout cuts it out whole (the bare plant, its band at 30%) and it stutters back on with the lights; Clyde's parries, lights on by default, should leave it up (not checked). Try: parry with Vee where the Heart is in view (the ring, the line). Sheet: `dev/refs/eye/2026-10-29_cs029_heart_cut.jpg`. **The roof (2026-10-29):** on localhost, `#town/roof`: Chapter 3's place, Day 3 00:17. Their home's roof with a corner of its covering torn away (open joists you can walk over the warm room below), the debris where Vee lands, parapets round both roofs (the torn corner open); Noor's courier depot 2.5 m across the gap and a step higher, its landing pad ringed red-amber; the lower roofs round them; the street below, the fire escape and a stair up. Lit only by its own lamps, warm and red, so the drones' cold light is the only cold light; the Heart dark on the skyline, no emblem. The story lane's scene drops in on it (not yet). **Checked by script:** both heroes' spawns stand on the roof, the give-way panel breaks and its hole shows warm, a frame with Noor's pair and a swarm up (`dev/scenarios/roof.js`, the sheet `dev/refs/eye/2026-10-29_cs029_roof.jpg`); 0.44 ms a frame at phone size on the Mac with eight drones up. **Not checked:** playing it (the jumps across, the stair up), an iPhone, the user's eye.","items":[],"go":""}],"commits":[{"date":"2026-11-02","s":"The PC move, Claude Work's side: its lanes rested, what it held on the Mac in dev/refs/lanes/2026-11-02-mac/, the work in flight as a patch in handoff/2026-11-02/, the restart in PC_MIGRATION.md and FINISH.md; FB-1197"},{"date":"2026-11-02","s":"The Long Streets' movement line: walls to run, signs to hook, shutters to slide under, balconies to climb, bridges to dive from; home's back way out, the z -70 pocket closed"},{"date":"2026-11-02","s":"Record successful Terminal preservation for the PC handoff"},{"date":"2026-11-02","s":"Preserved from mac-3.home: 1 file(s) this machine held that the repo didn't (dev/tools/preserve.mjs)"},{"date":"2026-11-02","s":"Preserved from mac-3.home: 163 file(s) this machine held that the repo didn't (dev/tools/preserve.mjs)"},{"date":"2026-11-02","s":"Document the PC move and Codex handoff to HQ"},{"date":"2026-11-01","s":"The roof's way through: the floor gives way only when Noor's pair is cut down by blows, the clip always comes (a soft-lock in co-op), and the taken keep off the torn corner"},{"date":"2026-11-01","s":"HQ's Review 5 (FINISH.md): Claude Work's first day, the lanes table, HQ's look at Codex's Vee pass and its paste, the pace to 8% a day; FB-1195"},{"date":"2026-11-01","s":"The playthrough reaches the roof's later beats and rides the flight by the road: the forced beat (labelled), a jump at a gap, the bike logged every 2 s"},{"date":"2026-11-01","s":"Day 3 05:30, the broadcast: from the strip's far exit the night passes, up the north stair onto the bridge under LOVE TOWN, Clyde's mesh as a walk-and-talk, his lens's clock on \"We'll have that.\", saved, and the tunnel's mouth for 06:17"},{"date":"2026-11-01","s":"The arcade rooftop's dusk band a low city glow: 11° up instead of 17°, its purple at half, the amber at the roofline kept"},{"date":"2026-11-01","s":"The playthrough's three seams in Day 3: Continue from Noor down enters past the roof's fight, a retry at half health without the exchange again, and the works' seam framed"},{"date":"2026-11-01","s":"The arcade's one rooftop, at night: the dusk rooftop (Variant arena A) removed with its code, HQ's call"},{"date":"2026-11-01","s":"The townsfolk's pause never cut by a wall, and 'townsfolk clips' deterministic: a line's end plays a clip only where its path is clear (else the turn, else the walker's own), and the check forces both branches at every Chapel Square line"},{"date":"2026-11-01","s":"The playthrough's roof is played, not cut down: a story fight there never ends in 9999s, and the fair reader fights on its own level first"},{"date":"2026-11-01","s":"Every movement ability from the start: the slide, the grapple, the charged jump, big air, the dive and its wave are yours on the Long Streets; their story beats stay staged moments, combat still the story's"},{"date":"2026-11-01","s":"Townsfolk turn, pause and look round with MotionBricks clips made from our own poses: four baked clips played on TownFolk's walkers from outside town.js, behind Townsfolk motion (on)"},{"date":"2026-11-01","s":"The arcade's night rooftop drawn as instances: the parapet's segments, the structures, the lantern shades and the rooftop's kit one instanced mesh a material, each breakable piece a slot Destruct hides; the render's CPU at the start view 1.08 to 0.39 ms, its draws 173 to 78"},{"date":"2026-11-01","s":"The playthrough plays Day 3: from the 21:45 save through the barricade, the wait, the roof at 00:17, Noor down, the stair, the 00:50 flight and the works at 01:40 (--arg from=day3; upto=day2 keeps the first hour as HQ set it)"},{"date":"2026-11-01","s":"MotionBricks spike: NVIDIA's SOMA model run offline on the Mac's CPU, retargeted onto the game's rig, sheets beside the hand-made townsfolk motion; verdict adopt for some cases"},{"date":"2026-11-01","s":"HQ tech watch, 2026-11-01: nothing new changes the plan (MotionBricks spike running, no three.js r188)"},{"date":"2026-11-01","s":"HQ in Claude Work is running: four lanes (the story's Day 3, the playthrough, the places' cost, the MotionBricks spike), its jobs, and the lanes table"},{"date":"2026-10-31","s":"HQ moves to Claude Work (FB-1190): one paste in FINISH.md starts an HQ there with its lanes and the MotionBricks spike; this account rests under the 80% cap"},{"date":"2026-10-31","s":"HQ: the user's yes to MotionBricks' download, after the reset (FB-1188); the spike starts in its own lane on 2026-11-04"},{"date":"2026-10-31","s":"HQ's Review 4 (FINISH.md), and the door lands a reference copy as its LFS pointer: safe-commit hashes a copy as its path (the teach sheets back as pointers)"},{"date":"2026-10-31","s":"Refine both heroes' shoulders, trouser construction and feet; make Refined the live default"},{"date":"2026-10-31","s":"HQ's tech watch, first entry: docs/TECHWATCH.md, nothing shipped in two days that changes the plan (MotionBricks queued, HY-Motion and WebGPU on watch)"},{"date":"2026-10-31","s":"Taught by doing, and the moves list: each move's prompt shows only when it can be done now and you haven't done it yet; every move, its key and what it does on ? or Paused → Moves"},{"date":"2026-10-31","s":"Four co-op scripts lighter for the parallel check: partner-swap, standin-clock and manpu-coop draw nothing; day2-coop steps both machines together (HQ, 2026-10-31)"},{"date":"2026-10-31","s":"The title's New campaign line tells the truth: the story, Chapters 1 to 3 into 4, solo or with a partner (was \"first playable · solo AI partner not built yet\")"},{"date":"2026-10-31","s":"The flight and the works have their own music: the flight's sections in the ride's order (the chapel's light, the taken, the ride, the city), the works' lo-fi bed under its talk, each handing over to the fight score on a bar line"},{"date":"2026-10-31","s":"The story prologue on by default: New campaign plays the two windows, birth to the wedding, into Chapel Square; Settings → Story prologue off skips it, and Continue never replays it"},{"date":"2026-10-31","s":"The roof's beats can't be skipped by damage: Noor's health floored at each beat until it has played (the give-way and his haul, then the clip and the oath), the hang's climb that never took, and the home roof's floor holding through the fight"},{"date":"2026-10-31","s":"The glass crack's own sound: a stress tick, a dry high crackle along the line and the pane's faint ring, 5 LU under the break, for the club's breakout cue (rule 9)"},{"date":"2026-10-31","s":"The place cards, one rule: a jump of the clock inside a place gets the place's own card (no small time stamp), and the card's middle is black so a sign behind never reads through (HQ)"},{"date":"2026-10-31","s":"HQ: the user's four notes of 2026-10-31 routed (FB-1183 to FB-1186): MotionBricks offline, the prologue on, teaching by doing, a daily tech watch"},{"date":"2026-10-31","s":"Pasted in chat, kept: 1 file(s) from session 85328b90 (capture on paste, dev/tools/preserve.mjs --session)"},{"date":"2026-10-31","s":"HQ: the user's MotionBricks reference kept and researched (dev/refs/motion, RESEARCH, FB-1180)"},{"date":"2026-10-31","s":"The first hour's dead air, the story's part: the club's breakout cued and never waiting on the player (the pane nearest you cracking, lit, \"Here. The glass.\", the other's blow at 8 s), the priest's words as he goes, the man down named and a word if you hang back"},{"date":"2026-10-31","s":"Pasted in chat, kept: 1 file(s) from session 85328b90 (capture on paste, dev/tools/preserve.mjs --session)"}]};
+const NEWS = {"id":"15x1mxa","build":{"hash":"26d91fcb","date":"2026-11-02","n":1197},"sections":[{"title":"Townsfolk that turn, stop and look round","date":"2026-11-01","how":"In Chapel Square and the Long Streets (New Game, or Explore). **Watch a walker reach the end of its line:** it plants, pivots and sets off back in one movement, and about one time in three it stops, looks round, turns on the spot and walks back (before: it braked through zero and spun). **Watch someone at a shopfront for ten seconds:** now and then they look round or move their weight onto a leg (before: a statue). The walk itself is unchanged. Settings → Townsfolk motion turns it off for a side-by-side. **Checked by script:** the 'townsfolk clips' check (every clip decodes; a walker at its line's end plays its clip through, turned back about 180°, handed back to its walk; off, no clip); 60 s in each place with every person equipped, no errors; the body sheets in the game's look at 2 m and 0.7 m (dev/refs/motion/2026-11-01_motionbricks_spike/bodies/); no elbow ahead of its arm's line in any frame.","items":["**Do the people look alive, and does anything read as robotic, floaty or sliding?**"],"go":""},{"title":"The Long Streets with every movement ability","date":"2026-11-01","how":"New campaign (or Continue): from Chapel Square on, every move is yours: the slide (C), the grapple (X, hold to aim; Clyde's meathook), the charged jump (hold Space), big air, the dive (C held in the air) and its wave. Run the Long Streets with all of it: is it the long exploration of movement you wanted? The story's moments still play once each: Day 2's roof giving way (\"SLIDE · C · AS YOU LAND\"), the bridge (Clyde: \"Restrung your hook last night.\"), the works' crew way. Combat (the charges, the follow-up and launch, the wheel, the Counter tiers, the Q wheel) still comes with the story. **Checked by script:** 'the Long Streets: every movement' (a new campaign has the six, combat still gated), 'the Day 2 bridge after an early hook' (already up on the bridge as he gives it: the beat goes on), 'unlock table', 'the story grants Chapters 3 and 4'; Day 2's street and the strip played by script. **Not checked:** the feel.","items":[],"go":""},{"title":"Release hygiene: the flash notice, the audio delay, the room name, the offline start","date":"2026-10-29","how":"On the live site (production gets them with these commits). **The flash notice:** the first launch on a device shows one screen (\"This game flashes ...\"), Continue or Turn the flashes down; it never comes back. **The audio delay:** Settings → Audio → Tap to the beat, twelve clicks: tap on each you hear. With Bluetooth headphones (your wife's phone) it should land somewhere between 150 and 300 ms; then a parry pressed to a blow you heard should count where it used to miss. **The room name:** your two devices keep LOVETOWN; a new device shows its own name (EMBER-DOCK-42 and the like) and says to share it. **Offline:** open the app once online, then with Wi-Fi and data off: it should start. A push still shows on the next open online. If anything goes wrong with the app's copy, open it with `?nosw` once. **Checked by script:** node dev/sw-check.mjs (a push shows online, the game starts offline, a new build replaces the old copy, ?nosw clears it); the settings ledger; dev/check.mjs.","items":[],"go":""},{"title":"Start here: the route for your next session (HQ, 2026-10-31)","date":"","how":"About 45 minutes on the live site (https://counterstance.vercel.app), on desktop, in this order. Everything is live; the sections below are the detail. 1. **New Game through the first hour** (about 25 minutes). Walk out of every place: no F, the doorway carries you on (\"it should all transition seemlessly\"). The Long Streets are a real walk now, 500 m, MOTOR / OFF counting down to the club and its tower 100 m up at the end (\"The long streets aren't long at all\"). In the club the way out should be plain (\"I also can't tell where to go in the club to get out of it\"). Then Pod Row and your garage, and on Day 2 the Lower Ring. Walk past people: each says a line over their head, and a new one next time. You start with the basics; each story beat gives you a move and puts it to use. 2. **A fight** (5 minutes). Parry and Counter: the ink frames are the Cut-in by default (Settings → Ink frames' look; Classic, the one you approved, beside it). In the story Vee's rim warms one step each time she can afford a Counter, bone white below that, and her core fills. 3. **Co-op with your wife** (10 minutes). Synergy is on for the first time: set each other up without being told how (one breaks a heavy one, the other catches it; covering fire; ONE). Have her join late, while you're in the club: she should arrive at your side. Hal now takes a real fight in co-op. 4. **The arcade** (5 minutes): the rooftop at night, and its parapet: throw someone into it.","items":["**Did leaving a place feel seamless, and could you always see the way out?**","**Do the Cut-in frames hit harder than Classic, and could you tell a Counter was ready without a number?**","**Did you find a synergy by yourselves, and was it fun?**","**Does the night rooftop feel like the game's own place?**"],"go":""},{"title":"The cycle","date":"2026-10-29","how":"Anywhere (live since FB-1159): `#cycle/3` (the quarantine line; `#cycle` from home), or in co-op from the host. **As Vee:** W throttle, S brake, A/D steer, Shift boost; the route's ramp at the avenue's middle. **As Clyde:** behind her (solo, the stand-in drives; badly, on purpose), shoot where you look. Crash into a barricade at speed: both thrown, F and you're back on. **In the story (2026-10-31, FB-1163; about a minute's ride):** after Noor, walk down the stair through the torn corner into your room (no key: FB-1170): a cut to the Long Streets' club end at 00:52, the MOTOR / OFF tower behind you, both of you on the bike; the street ridden back the way Day 1 came, barricades staggered and one ramp; the Chapel Square at 00:56, the bike easing past its lit windows; the Lower Ring at 00:58, its market dark and barricaded; the works at 01:40. No townsfolk (curfew): only the taken at the kerbs, still and blue-eyed, their heads following you past; the drone's \"REMAIN INDOORS\" every 7 s between the talk; \"The works.\" ... at 30% of the street, \"Because it's a black-hole plant.\" at 70%.","items":["**The speed:** does 30 m/s down the avenue feel fast (the AoT standard), and the boost faster?","**Her driving:** late on the turns, over-steering: funny, or just annoying behind her?","**The sound:** the engine, the boost, a landing, a crash: does each match what you see?","**The ride as a scene:** does it play as the flight (dread, the town emptied), or as a road between two places?"],"go":""},{"title":"Co-op synergy: set each other up","date":"2026-10-29","how":"Localhost, two machines (or the solo campaign with Settings → Partner). On the host: Settings → Arcade and co-op → **Co-op synergy** on. **Handoffs:** send an enemy toward your partner (Vee's send-off, a launcher, Clyde's kick or breaker round): it streaks pink; your partner's next hit on it is a **catch** (CAUGHT: a heavy, its guard broken or the juggle kept, +1 Weight to the catcher). **Covering fire:** hit whatever is attacking your partner and its attack is cut short (COVER). **In Step, grown:** parry together again and again: ×2, ×3 ...; either of you hit and the chain is gone; it makes your next merged Counter bigger (TOGETHER · ×1.75, ×2 ...). **One target:** both release on the same enemy: ONE, the two lights meeting in it. With the solo partner: hand it an enemy and it goes for that one; V just after you send makes the hero you become the catcher. Do you set each other up without being told how? Is each one readable over the fight, and do the sounds sit right? **Checked by script:** dev/synergy-coop.mjs (12 steps over a real link: the hand-over, the catch on both machines and its Weight, no catch of your own, none after 1.2 s, the cover and no cover on your own attacker, the chain up and broken, the merged Counter sized by it, one target); dev/synergy-solo.mjs (the partner's catch, V's); the sounds' levels (dev/lab/report.mjs). The frames: dev/refs/coop/2026-10-29_synergy_steps_sheet.png.","items":[],"go":""},{"title":"The cast in play","date":"2026-10-29","how":"Pause → Try options → **The cast** (localhost): every enemy wears a Tombaugh working person's body on the heroes' build, one kind each: the dock crew (ronin), the police (gunner), reactor security (brute), a clubgoer (dancer), the crane crew (caster), the duelist and the herald, and the townsfolk and the story's people walking the places. Their weapons are their own tools at the old reach (a cutter, a staff, a knife, a bottle). Past 25 m a crowd is drawn as instances. Play a fight at Playground station 9 and a walk through the town: do you tell them apart in the middle of a fight, and do they belong to the colony? **On the iPhone:** twenty at once is the open number (CS-139): the simulator read p95 24.3 ms against 16.8 with none, with a 13-enemy fight in it. **Checked by script:** the cast checks in dev/check.mjs; the fingerprint the same with and without the tools and the far tier; the glance sheet (dev/refs/cast/2026-10-29_cast_glance_sheet.jpg) passed by HQ.","items":[],"go":""},{"title":"The flight's and the works' music","date":"2026-10-31","how":"Day 3 from the roof's end: on the bike the chapel square plays in light (a clean E major), then low strings on E and F for the taken at the kerbs, then the ride (the bass walking down) and the city lights high up if you take your time; at 01:40 the works' warm lo-fi bed under the talk, gone when the strip's fights start. Their talk dips the music. **Checked by script:** the order, the handover to a fight on a bar line, the duck and the works' end (dev/scenarios/scene-music.js, the check 'scene music'); host and guest the same (dev/scene-music-coop.mjs). Sheets: dev/refs/music/takes/scenes-2026-10-31/. **Not by anyone:** how it sounds.","items":["**The flight:** does it feel like a ride, and does a fast ride still say something?","**The works:** is the bed warm under the talk without covering it, and does the turn to Bb land on \"It used to be a joke\"?"],"go":""},{"title":"The roof's music","date":"2026-10-30","how":"Day 3, 00:17, the roof, best in co-op. Four moments over the fight score: **the floor gives way** (the band sinks with it to the bed alone, muffled, a sub boom just after the crash, a heartbeat while Clyde hangs); **the haul** (the band slams back a level up on the Counter's hit); **Vee clipped** (the band and the night go silent: the romance's E F E B alone on soft strings, her body's parries ringing in it, until Clyde turns to the three or they're down, then the band back at full); **Noor down** (no victory chord: the band tape-stops as her drones die, one low E). **Checked by script:** each cue once in solo (dev/scenarios/roof-music.js) and on both machines at the same beat (dev/roof-music-coop.mjs; sheets in dev/refs/music/takes/roof-2026-10-29/). **Not by anyone:** how it sounds.","items":["**The fall:** is the crash heard clean before the boom, and does the heartbeat hold the hang without dragging?","**The oath:** does the silence with only her strings feel like the climax, and the band's return like a release?","**Noor down:** does the tape stop and the low E end it better than a chord would?"],"go":""},{"title":"The music in the story's fights","date":"2026-10-29","how":"Localhost, the story from the club on (or the console: `Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 })`). The approved fight score now plays in the campaign's fights, not only the Playground: after 00:17 the club's horror hands over to it when the separation's fights begin, it comes in by its pickup whenever enemies come near, and the place's sound (the crowd, the storm, a room) comes back between fights. The tutorial's steps and the floor after them are one fight: between steps the band drops to its bed and the next step lifts it; the chord (E minor on a gong) closes only the floor's last kill and the police wave's (HQ's call, FB-1110: a chord on every step was too much). Do the steps feel like one fight, and do the two chords land? **Checked by script:** dev/scenarios/story-music.js (the club from its door to the breakout: two chords, the bed between the steps; its sheet dev/refs/music/takes/story-2026-10-29/club-fights-timeline.png). In co-op both machines do the same (dev/club-music-coop.mjs, each machine's sheet beside it). **Not by anyone:** how it sounds.","items":[],"go":""},{"title":"The arcade for three, up to six","date":"2026-10-29","how":"Live in production since 2026-10-29 (FB-1154): Settings → Arcade and co-op → **Arcade for six** is on by default (the host's setting makes the room). Everyone types the same room name in Co-op (F2) and presses Connect: the first hosts, the second is the partner, the next ones take seats 3 to 6; the panel lists who's in. Start an arcade run. Is it one fight with all of you: everyone sees everyone where they are, the enemies go for all of you (no more than three on one), parries, cuts, shots and revives count for anyone, and the run ends only when you're all down? Press **V** with three or more: you become the other hero where you stand (each keeps its own health, streak and gun). Past two players the waves are bigger and a short lull comes when you're all bleeding: does it feel like chaos you can read? **Checked by script:** dev/arcade6-coop.mjs (24 steps over real links: each sees the others, effects relayed and culled past 30 m, blows and shots at the third real on its machine, cuts, revives, V in place, the waves past two, the director's lull, leaving cleanly), dev/arcade6-room.mjs (three games seated by the room's name over PeerJS's own server on this machine), dev/farbody-check.mjs (far heroes one draw call per material, the same picture); bandwidth dev/arcade-bw.mjs. **Not yet:** more than three players by hand. The phone at six (the simulator, 2026-10-29: 404 draw calls with the far body off, 288 on; 334-340k triangles against today's 75k; the simulator draws on the Mac's GPU, so its frame can't say): if a real iPhone drops frames with six, the lever is a real lower-detail far mesh (decimated lofts past ~15 m), HQ's call (FB-1102). Panels: dev/refs/coop/2026-10-29_arcade6_room_*.png; the far body's swap: dev/refs/coop/2026-10-29_farbody_swap_sheet.png.","items":[],"go":""},{"title":"The night look: every place lit only by what is in it","date":"2026-10-29","how":"Live on counterstance.vercel.app and localhost (since FB-1153), any story place (Story → any chapter). The town at night: the room's light down to a trace, the lamps, signs, tubes and pools carry everything, the floors wet and mirroring them, the fog black. With your Town visibility at 2 the ground went black under you, so the world now draws like the figures: near-black surfaces with a thin line in the place's own light along every ledge, step, wall top and pod, its seams left dark. Run the Long Streets, wall-run, jump Pod Row's pods, climb the yard's stacks: can you always see where you can go, and is it the game's look? Settings → **Night look**, **Wet ground**, **Edge lines** (each 0 is off; Town visibility makes the lines clearer). **Checked by script:** every place from the play camera, a story camera and the phone (dev/scenarios/places-look.js), the three moves with real input (dev/scenarios/edge-moves.js); the sheets dev/refs/eye/2026-10-29_cs029_night_edges.png and _edges.png; the frame's cost inside the noise (+0 to 0.06 ms). **Not by anyone:** an iPhone's frame; how it plays in motion. **The old strip, a second Playground of ruins (2026-10-30, FB-1165):** Story → Explore Tombaugh → The Old Honeymoon Strip. You come out of SERVICE TUNNEL 4 under LOVE TOWN; the hotels broken open, a fallen monorail down the middle. Take the north stairs to the bridge and grapple the LOVE TOWN MONORAIL board onto the track; from a hotel deck, the HEART POOLS and HOTEL ROW boards. Does the swing put you on the track the way you'd expect, and is there room to fight on the ice? **Checked by script:** each board aimed and landed by keys, the place walked end to end, the spots the story uses (dev/scenarios/strip-bite.js, strip.js). **Not by anyone:** an iPhone; the street onto a deck by grapple. **The chapters to come, in the look (2026-10-29):** Story → Explore Tombaugh → The Outer Works, The Old Honeymoon Strip, Tombaugh Spaceport, The Quarantine Line, each built from the storyboard's words. The works: dark shielding, the braces every two metres as lit lines, the Heart's light through the gaps, her first bad cut on the west wall, the Heart's halo over the east wall. The strip: the hotels dead, three lamps left, the pools' lamps still burning under the ice, LOVE TOWN's tubes dead. The port: one tube in three, a kiosk over the seats where Rafe waits, the board all SUSPENDED, the gates shut red, the grounded ships under their floods through the west glass. The line: the checkpoints' floods and strobes, the barriers, REMAIN INDOORS, the hub at the end of the street. The Heart over all four: a ring of light with its radiator halo, never the black hole. Do they feel like the story's places? **Checked by script:** the play, story and Heart cameras and the phone (dev/scenarios/chapter-places.js, `--arg old=1` for the layouts before), the sheet dev/refs/eye/2026-10-29_cs029_chapters.jpg, the campaign's routes, the frame's cost as before (0.2 ms). **Not by anyone:** an iPhone; play. **The Heart (2026-10-29):** on localhost, every outdoor place. The plant as the canon has it (a micro black hole is never seen): the housing out of the ice, the black radiator sphere, the white-hot band round its waist through the containment braces, 2 m apart, red aviation lights on the housing. Above it, on a faint projector beam, the town's emblem: the black hole as a picture, lensed, its disc across the shadow and arched over and under it, the left side brighter (Doppler), a scan line drifting up through it. Each place sets it at its map distance (the chapel 550 m, the works 400 m: overhead; the port 4.9 km: small on the horizon), the descent's sizes. Settings → The Heart: under 50% the lensed stars and half the disc's detail go, 0 turns the emblem off. The story's switch is `Heart.emblem(false)`. **Checked by script:** the sheet from eight places, close up and on the phone (`dev/refs/eye/2026-10-29_cs029_heart.jpg`, `dev/scenarios/heart.js`); looking straight at it the emblem costs 0 to 0.02 ms at the phone's size on the Mac; parry blackouts dim it (Lit). **Not checked:** an iPhone's frame, how it reads while playing, the user's eye. **And (later 2026-10-29):** the beam now a thin cone from the lens all the way up into the picture; the emblem is the town's overlay, so every parry's blackout cuts it out whole (the bare plant, its band at 30%) and it stutters back on with the lights; Clyde's parries, lights on by default, should leave it up (not checked). Try: parry with Vee where the Heart is in view (the ring, the line). Sheet: `dev/refs/eye/2026-10-29_cs029_heart_cut.jpg`. **The roof (2026-10-29):** on localhost, `#town/roof`: Chapter 3's place, Day 3 00:17. Their home's roof with a corner of its covering torn away (open joists you can walk over the warm room below), the debris where Vee lands, parapets round both roofs (the torn corner open); Noor's courier depot 2.5 m across the gap and a step higher, its landing pad ringed red-amber; the lower roofs round them; the street below, the fire escape and a stair up. Lit only by its own lamps, warm and red, so the drones' cold light is the only cold light; the Heart dark on the skyline, no emblem. The story lane's scene drops in on it (not yet). **Checked by script:** both heroes' spawns stand on the roof, the give-way panel breaks and its hole shows warm, a frame with Noor's pair and a swarm up (`dev/scenarios/roof.js`, the sheet `dev/refs/eye/2026-10-29_cs029_roof.jpg`); 0.44 ms a frame at phone size on the Mac with eight drones up. **Not checked:** playing it (the jumps across, the stair up), an iPhone, the user's eye.","items":[],"go":""}],"commits":[{"date":"2026-11-02","s":"leftovers"},{"date":"2026-11-02","s":"The PC move, the last pass: the live site is the user's localhost (rule 15 and §2 rewritten, FB-1197 done); \"First hour on the PC\" in PC_MIGRATION.md; one patch for the work in flight (the stale wip.patch removed); CLAUDE.md's line on the move"},{"date":"2026-11-02","s":"handoff/2026-11-02/README.md: apply uncommitted-at-move.patch only; wip.patch beside it is stale"},{"date":"2026-11-02","s":"The PC move, Claude Work's side: its lanes rested, what it held on the Mac in dev/refs/lanes/2026-11-02-mac/, the work in flight as a patch in handoff/2026-11-02/, the restart in PC_MIGRATION.md and FINISH.md; FB-1197"},{"date":"2026-11-02","s":"The Long Streets' movement line: walls to run, signs to hook, shutters to slide under, balconies to climb, bridges to dive from; home's back way out, the z -70 pocket closed"},{"date":"2026-11-02","s":"Record successful Terminal preservation for the PC handoff"},{"date":"2026-11-02","s":"Preserved from mac-3.home: 1 file(s) this machine held that the repo didn't (dev/tools/preserve.mjs)"},{"date":"2026-11-02","s":"Preserved from mac-3.home: 163 file(s) this machine held that the repo didn't (dev/tools/preserve.mjs)"},{"date":"2026-11-02","s":"Document the PC move and Codex handoff to HQ"},{"date":"2026-11-01","s":"The roof's way through: the floor gives way only when Noor's pair is cut down by blows, the clip always comes (a soft-lock in co-op), and the taken keep off the torn corner"},{"date":"2026-11-01","s":"HQ's Review 5 (FINISH.md): Claude Work's first day, the lanes table, HQ's look at Codex's Vee pass and its paste, the pace to 8% a day; FB-1195"},{"date":"2026-11-01","s":"The playthrough reaches the roof's later beats and rides the flight by the road: the forced beat (labelled), a jump at a gap, the bike logged every 2 s"},{"date":"2026-11-01","s":"Day 3 05:30, the broadcast: from the strip's far exit the night passes, up the north stair onto the bridge under LOVE TOWN, Clyde's mesh as a walk-and-talk, his lens's clock on \"We'll have that.\", saved, and the tunnel's mouth for 06:17"},{"date":"2026-11-01","s":"The arcade rooftop's dusk band a low city glow: 11° up instead of 17°, its purple at half, the amber at the roofline kept"},{"date":"2026-11-01","s":"The playthrough's three seams in Day 3: Continue from Noor down enters past the roof's fight, a retry at half health without the exchange again, and the works' seam framed"},{"date":"2026-11-01","s":"The arcade's one rooftop, at night: the dusk rooftop (Variant arena A) removed with its code, HQ's call"},{"date":"2026-11-01","s":"The townsfolk's pause never cut by a wall, and 'townsfolk clips' deterministic: a line's end plays a clip only where its path is clear (else the turn, else the walker's own), and the check forces both branches at every Chapel Square line"},{"date":"2026-11-01","s":"The playthrough's roof is played, not cut down: a story fight there never ends in 9999s, and the fair reader fights on its own level first"},{"date":"2026-11-01","s":"Every movement ability from the start: the slide, the grapple, the charged jump, big air, the dive and its wave are yours on the Long Streets; their story beats stay staged moments, combat still the story's"},{"date":"2026-11-01","s":"Townsfolk turn, pause and look round with MotionBricks clips made from our own poses: four baked clips played on TownFolk's walkers from outside town.js, behind Townsfolk motion (on)"},{"date":"2026-11-01","s":"The arcade's night rooftop drawn as instances: the parapet's segments, the structures, the lantern shades and the rooftop's kit one instanced mesh a material, each breakable piece a slot Destruct hides; the render's CPU at the start view 1.08 to 0.39 ms, its draws 173 to 78"},{"date":"2026-11-01","s":"The playthrough plays Day 3: from the 21:45 save through the barricade, the wait, the roof at 00:17, Noor down, the stair, the 00:50 flight and the works at 01:40 (--arg from=day3; upto=day2 keeps the first hour as HQ set it)"},{"date":"2026-11-01","s":"MotionBricks spike: NVIDIA's SOMA model run offline on the Mac's CPU, retargeted onto the game's rig, sheets beside the hand-made townsfolk motion; verdict adopt for some cases"},{"date":"2026-11-01","s":"HQ tech watch, 2026-11-01: nothing new changes the plan (MotionBricks spike running, no three.js r188)"},{"date":"2026-11-01","s":"HQ in Claude Work is running: four lanes (the story's Day 3, the playthrough, the places' cost, the MotionBricks spike), its jobs, and the lanes table"},{"date":"2026-10-31","s":"HQ moves to Claude Work (FB-1190): one paste in FINISH.md starts an HQ there with its lanes and the MotionBricks spike; this account rests under the 80% cap"},{"date":"2026-10-31","s":"HQ: the user's yes to MotionBricks' download, after the reset (FB-1188); the spike starts in its own lane on 2026-11-04"},{"date":"2026-10-31","s":"HQ's Review 4 (FINISH.md), and the door lands a reference copy as its LFS pointer: safe-commit hashes a copy as its path (the teach sheets back as pointers)"},{"date":"2026-10-31","s":"Refine both heroes' shoulders, trouser construction and feet; make Refined the live default"},{"date":"2026-10-31","s":"HQ's tech watch, first entry: docs/TECHWATCH.md, nothing shipped in two days that changes the plan (MotionBricks queued, HY-Motion and WebGPU on watch)"},{"date":"2026-10-31","s":"Taught by doing, and the moves list: each move's prompt shows only when it can be done now and you haven't done it yet; every move, its key and what it does on ? or Paused → Moves"},{"date":"2026-10-31","s":"Four co-op scripts lighter for the parallel check: partner-swap, standin-clock and manpu-coop draw nothing; day2-coop steps both machines together (HQ, 2026-10-31)"},{"date":"2026-10-31","s":"The title's New campaign line tells the truth: the story, Chapters 1 to 3 into 4, solo or with a partner (was \"first playable · solo AI partner not built yet\")"},{"date":"2026-10-31","s":"The flight and the works have their own music: the flight's sections in the ride's order (the chapel's light, the taken, the ride, the city), the works' lo-fi bed under its talk, each handing over to the fight score on a bar line"},{"date":"2026-10-31","s":"The story prologue on by default: New campaign plays the two windows, birth to the wedding, into Chapel Square; Settings → Story prologue off skips it, and Continue never replays it"},{"date":"2026-10-31","s":"The roof's beats can't be skipped by damage: Noor's health floored at each beat until it has played (the give-way and his haul, then the clip and the oath), the hang's climb that never took, and the home roof's floor holding through the fight"},{"date":"2026-10-31","s":"The glass crack's own sound: a stress tick, a dry high crackle along the line and the pane's faint ring, 5 LU under the break, for the club's breakout cue (rule 9)"},{"date":"2026-10-31","s":"The place cards, one rule: a jump of the clock inside a place gets the place's own card (no small time stamp), and the card's middle is black so a sign behind never reads through (HQ)"},{"date":"2026-10-31","s":"HQ: the user's four notes of 2026-10-31 routed (FB-1183 to FB-1186): MotionBricks offline, the prologue on, teaching by doing, a daily tech watch"},{"date":"2026-10-31","s":"Pasted in chat, kept: 1 file(s) from session 85328b90 (capture on paste, dev/tools/preserve.mjs --session)"}]};
 
 // ── js/whatsnew.js ──
 // ─── Counterstance 3D · what's new since you last played (CS-232) ───────────
