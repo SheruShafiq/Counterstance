@@ -116,7 +116,7 @@ places and playthrough lanes landed what finished clean and stopped, the MotionB
 The user: "Create secondary Claude instance for me, for me to login with my work account". Signed in.
 
 - **Two accounts, one app:** the PC's Claude is the Microsoft Store (MSIX) build, so there is one install. Claude Work is the same
-  `Claude.exe` started with `--user-data-dir="%APPDATA%\Claude-Work"`; its own sign-in, chats and settings, beside the main one. Open it
+  `Claude.exe` started with `--user-data-dir` pointing at `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude-Work`, absolute; its own sign-in, chats and settings, beside the main one. **Not `%APPDATA%\Claude-Work`:** the sign-in was written inside the package's redirected AppData, and a shortcut run from Explorer (outside the package) read the real `%APPDATA%` and opened an empty, logged-out profile (2026-11-02 23:45; fixed by HQ, the real profile untouched). Open it
   with the Desktop shortcut "Claude Work" (pin it to Start or the taskbar from there). A Claude update moves the exe to a new versioned
   folder: if the shortcut breaks, run `C:\Users\Sheru\ClaudeWork\fix-shortcuts.ps1`.
 - **Signing in again:** Google sign-in ends on a `claude://` link that Windows always hands to the main profile (the package owns the
