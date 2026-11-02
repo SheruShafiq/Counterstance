@@ -60,7 +60,8 @@ sampled at 0.30, 0.90, 1.60 and 2.90 seconds. No subjective feel or HQ approval 
 - Sprint/rush neck and elbow gate passes in both grips. The free drawn hand moves 8 cm over the sampled stride. The gate now applies
   its movement minimum to the **free drawn hand**; the sheathed hand is meant to hold the scabbard. The old approved version was just
   above that 2 cm cutoff while the restored one was just below it; all neck/elbow limits are unchanged. Both results are retained.
-- The full suite runs through this pass's `safe-commit --check` landing. No full suite was run separately.
+- Full suite on the `safe-commit --check` landing **3e92e612**: **210 passes, 3 existing warnings, 0 failures**.
+  No full suite was run separately. The third warning is drift against the older measurement baseline.
 - The existing PC pose warning (105 of 265 hashes) and AGENTS size warning remain. No golden file is rewritten; no authored clip changed.
 - Not checked: human feel, HQ's final visual verdict, a new phone pass, or a manual two-player session.
 

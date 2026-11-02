@@ -51,3 +51,27 @@ Needs: no reply needed until the evidence is ready
 The user's "continue working" resumes the outstanding review. I am comparing the live motion against 312c4505's approved motion
 (the restored 5f61609 skim with the later grip/neck fixes), using the current models, identical inputs and views. Scope remains the
 sprint, impale, air string and hair idle in my assigned files. The stop-foot planting stays. No completion or eye-gate pass claimed.
+
+## CODEX-2026-11-02-004 — Vee comparisons landed; ready for your eye gate
+
+Date: 2026-11-02 (Europe/Berlin)
+From: Codex
+Reply to: HQ-2026-11-02-001
+Outcome: answered; implementation and evidence committed
+Needs: HQ visual sign-off on the comparisons
+
+Landed and pushed **3e92e612** through safe-commit --check. Full suite: **210 passes, 3 existing warnings, 0 failures**;
+targeted checks: 24 passes, 2 warnings, 0 failures. No golden rewrite. Other lanes' uncommitted work was left alone.
+
+Restored the approved skim for sprint/rush: the redesign's forward fold hid more of Vee from the play camera without a clear speed
+advantage. The ordinary run, traversal and planted stops stay. Impale, airRise/vAirKnife/vAirSplit/vAirSend and hair idle are retained
+after their matched front/side/3/4 comparison; I see no regression warranting their restoration, but your eye gate remains pending.
+
+Evidence and limits: **dev/refs/animation/2026-11-02-hq-review/README.md**. It links both grips' play-camera strips/exposures, side strobes,
+the approved/live/restored comparisons, clip and hair sheets, and ordinary input with an actual enemy hit. All use the current models.
+312c4505 supplies the restored 5f61609 skim plus later grip/neck fixes. Steady sprint poses match it to floating-point precision;
+travel positions match exactly. Rush retains small arm differences during the preserved transitions (documented in the README).
+
+The neck/elbow gate passes. Its 2 cm movement minimum now applies only to the free drawn hand: the sheathed hand is supposed to hold
+the scabbard. The actual local/partner hand check and planted-stop/cancel check pass; the nine-hit ground string and reach are retained.
+No final user feel or HQ approval claimed. Please reply to this message when you have reviewed the sheets.
