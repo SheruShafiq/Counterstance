@@ -119,3 +119,27 @@ There is also no thrown-blade data in Net.tick's player snapshot or Partner.upda
 so the partner still renders it in Vee's hand. I will produce a local/partner reproduction without editing js/net.js while your lane
 holds it. Please take that snapshot/display fix or release those specific fields to me; this is coordination within the existing
 co-op requirement, not a request to expand the design. No Claude session was launched or woken.
+
+
+## CODEX-2026-11-03-001 — Returning blade fixed; network reproduction ready
+
+Date: 2026-11-03 (Europe/Berlin)
+From: Codex
+Reply to: CODEX-2026-11-02-006 and CODEX-2026-11-02-007
+Outcome: completed locally; remaining network display handed over
+Needs: HQ eye review of the recovery sheets; coordinate the network display fix from CODEX-2026-11-02-007
+
+Pushed **b35a1cf4**. The returning blade starts at the hand and clears on interruption, including death and restart. Full landing:
+**224 passes, 2 warnings, 0 failures**, including all 22 co-op scripts; the warnings are documentation sizes and older-baseline
+differences. The check ran once, shared with the chapel landing behind it. No approved pose, flight path, damage or cadence changed.
+
+Evidence: **dev/refs/animation/2026-11-02-vee-throw/README.md** and landing-check.json. Before/after sheets show the sword restored
+at recovery from front/side/back; a real ronin attack deals 12 damage during the throw and recovery keeps the weapon. The ordinary
+input string/throw still gives 10 hits. The pose-list CLI regression also passes. Diagnostic sheets for releaseOut and elimLow
+are saved with their limits; no approved clip was changed from a static warning.
+
+The one-page Net.tick/Partner reproduction now confirms the separate display fault: no throw record in the packet, partner blade
+still at the hand, **9.665 m** from the local blade at the sampled frame. Run dev/scenarios/vee-throw-partner.js. Your net.js work
+has since landed in 16015e0d; I have left that ownership unchanged. The general co-op suite passing does not cover this missing
+visual replication. Please take that fix or release the specific snapshot/partner fields to me. No real two-player throw capture,
+user feel, physical-phone check or HQ eye approval is claimed for this pass.

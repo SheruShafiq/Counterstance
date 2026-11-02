@@ -30,7 +30,9 @@ The ordinary input sequence was also repeated after the fix: still 10 total hits
   20 passes, 1 existing documentation-size warning, 0 failures. No pose-golden movement.
 - `dev/tools/pose-read.test.mjs`: the real animation registry lists playable clips despite its arrays of parries; selecting a group
   is rejected clearly. The CLI previously mistook Array.keys() for a clip's keyframes and crashed. No gameplay data changed.
-- Full landing check: recorded in the landing's commit report.
+- Full landing check: **224 passes, 2 warnings, 0 failures**; all 22 co-op scripts passed. [Complete result](landing-check.json).
+  Warnings: documentation sizes and differences from the older gameplay baseline. No pose-golden movement. This ran once on
+  the landing train with the queued chapel pass; only this pass's named files landed in **b35a1cf4** (2026-11-03 Europe/Berlin).
 - Not checked: user feel, real two-player network delivery, physical phones. No timing, damage, control or authored pose changes.
 
 **Open for the networking lane:** `dev/scenarios/vee-throw-partner.js` captures the real Net.tick snapshot and applies it to the
