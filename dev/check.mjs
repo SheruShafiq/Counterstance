@@ -1,7 +1,7 @@
 // Dev-only: the one-command check (CS-052, the research's "tests before deploy"). Not shipped.
 //   npm install            (once: three r170 for the tools, so no CDN is needed; node_modules is git-ignored)
 //   node dev/check.mjs     syntax, the build, then the game booted headless in Chromium and every check in dev/checks.js
-// Options:  --only a,b   run only these checks · --perf   add the performance check (draws frames: a few minutes headless)
+// Options:  --only a,b   run only these checks · --changed [js/x.js,...]   only the checks the changed files are read by (dev/tools/impact.mjs) · --perf   add the performance check (draws frames: a few minutes headless)
 //           --shots   save frames to dev/shots/check_*.png · --bench   add the defence benchmark (slow) · --seed N   the seed
 //           for Math.random (default 1) · --headed   show the browser · --save-baseline   keep this run's numbers (below)
 //           --webkit   in WebKit, Safari's engine (the iPhone's), instead of Chromium (dev/headless.mjs)
@@ -22,7 +22,12 @@ const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SHOTS = path.join(ROOT, 'dev', 'shots');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i < 0 ? d : (process.argv[i + 1] ?? true); };
 const flag = (k) => process.argv.includes(k);
-const ONLY = arg('--only', null), SEED = +arg('--seed', 1);
+// --changed [js/a.js,js/b.js] (HQ, 2026-11-02, FB-1205): the static checks, then every page check and co-op script the changed files are read by
+// (dev/tools/impact.mjs, derived on each run); no list: what's changed on disk against HEAD. For the reruns between landings: the landing's
+// whole check stays the proof
+const CHANGED = flag('--changed') ? await (async () => { const I = await import('./tools/impact.mjs'), v = arg('--changed'), files = typeof v === 'string' && !v.startsWith('--') ? v.split(',') : I.changedFiles(ROOT), p = I.pick(files, ROOT);
+  console.log(`--changed: ${files.join(', ') || '(nothing changed against HEAD)'}\n  ${p.why.join('\n  ') || '-'}\n  ${p.checks.length} of ${p.of} page checks, ${p.coop.length} co-op scripts${p.coop.length ? ': ' + p.coop.join(', ') : ''}`); return p; })() : null;
+const ONLY = CHANGED ? CHANGED.checks.join(',') || '-' : arg('--only', null), SEED = +arg('--seed', 1);
 // --part 2/3 runs the second third of the page checks, --part coop only the co-op scripts (--part coop=town,prologue: just those), --part pencil one isolated check: CI splits the suite so no one browser runs for 15 minutes on an 8 GB runner (CS-152, 2026-10-25)
 const ISOLATE = ['pencil']; // (page checks that draw frames through the composer: alone in a part of their own, the runner's 8 GB cannot hold them and the rest, CS-152)
 const PART = arg('--part', null), PARTS = PART && /^(\d+)\/(\d+)$/.exec(PART);
@@ -120,6 +125,15 @@ try {
   say(!fresh.length, 'comments', fresh.length ? `code inside a comment (it never runs): ${fresh.map((r) => `${r.file}:${r.line}`).join(', ')} · node dev/tools/comment-lint.mjs` : 'no code hidden in comments');
 } catch (e) { say(false, 'comments', String(e.stderr || e.message).split('\n')[0]); }
 
+// 3b2a. the impact map still reads (dev/tools/impact.mjs, --changed): it is derived by scanning, so a scan that broke would pick nothing and
+// say nothing. The places and the story stay apart (HQ's proof, 2026-11-02: town.js picks the town's checks and none of the strip's,
+// chapter4.js the strip's), the co-op list is found, and title.js's names inside its own closure aren't globals (they were: 163 checks)
+try { const I = await import('./tools/impact.mjs'), t = I.pick(['js/town.js'], ROOT), c = I.pick(['js/chapter4.js'], ROOT), ti = I.pick(['js/title.js'], ROOT), bad = [];
+  if (!t.checks.includes('townArchitecture')) bad.push('js/town.js no longer picks townArchitecture'); if (t.checks.some((n) => /^the strip at/.test(n))) bad.push('js/town.js picks the strip\'s checks');
+  if (!c.checks.some((n) => /^the strip at/.test(n))) bad.push('js/chapter4.js picks none of the strip\'s checks'); if (I.coopList(ROOT).length < 10) bad.push(`${I.coopList(ROOT).length} co-op scripts found in the list`);
+  if (ti.checks.length > ti.of / 10) bad.push(`js/title.js picks ${ti.checks.length} checks`);
+  say(!bad.length, 'impact map', bad.length ? bad.join(' · ') + ' (dev/tools/impact.mjs)' : `js/town.js ${t.checks.length} checks and ${t.coop.length} co-op, js/chapter4.js ${c.checks.length}, of ${t.of}`); }
+catch (e) { say(false, 'impact map', String(e.message).split('\n')[0]); }
 // 3b2b. a script's own folder from fileURLToPath(import.meta.url), never new URL(import.meta.url).pathname: on Windows that is '/C:/...', and
 // path.join made 'C:\C:\...' of it (2026-11-02, the PC's first landings: arcade6-room couldn't find peerjs and every full check failed)
 { const bad = [], RE = /new URL\([^)]*import\.meta\.url\)\.pathname/;
@@ -240,7 +254,7 @@ if (H) {
     say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
     const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
-    let want = ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
+    let want = CHANGED ? CHANGED.checks.slice() : ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
     if (PART) { const all = PARTS ? want.filter((n) => !ISOLATE.includes(n)) : ISOLATE.includes(PART) ? [PART] : [], i = PARTS ? +PARTS[1] : 0, k = PARTS ? +PARTS[2] : 1; want = PARTS ? all.slice(Math.floor(all.length * (i - 1) / k), Math.floor(all.length * i / k)) : all; }
     for (const n of want) {
       if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
@@ -279,6 +293,7 @@ else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for 
   const tc = Date.now();
   coopJobs.push(f);
 }
+else if (CHANGED && !flag('--no-coop')) coopJobs.push(...CHANGED.coop); // (--changed: the co-op scripts the changed files are read by)
 if (coopJobs.length) {
   const { execFile } = await import('child_process'), os = await import('os');
   // (as many at once as the Mac has room for when the pool starts: three on a quiet Mac, two past a load of one per core, one past two;
