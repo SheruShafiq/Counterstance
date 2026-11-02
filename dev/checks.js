@@ -3549,7 +3549,8 @@ check('Vee settling feet and cancels', () => {
 // hide; then DAY 3 · 08:00 · TO BE CONTINUED held till a key. Settings → The town's screams at 0: none. Stepping out wakes the taken there
 check('the strip at 06:17 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player, said = [], s0 = Sound.say, k0 = Settings.get('waveScreams');
-  Sound.say = function (n, o) { if (n === 'wave_scream') said.push(o || {}); return s0.apply(this, arguments); };
+  Sound.say = function (n, o) { if (n === 'wave_scream') said.push({ ...o, sent: !Net.muted }); return s0.apply(this, arguments); };
+  const g0 = Object.getOwnPropertyDescriptor(Net, 'guest_');
   try {
     Settings.set('hero', 'vee'); P.setHero('vee', true); Settings.set('waveScreams', 1);
     const go = () => { Campaign.start({ v: 1, place: 'strip', stage: 5, clock: CH4.BCAST + 240, explore: false, serial: 0 }); __run(1); P.x = 0; P.z = 89; P.y = 0; P.vx = P.vy = P.vz = 0; __run(0.8); };
@@ -3558,12 +3559,31 @@ check('the strip at 06:17 (CS-030)', () => {
     let chip = false; for (let i = 0; i < 60 * 30; i++) { __run(1 / 60); if (Teach.cur && Teach.k > 0.5) chip = true; } if (chip) bad.push('a move\'s chip while hiding');
     const rings = said.filter((o) => !o.bed), ds = rings.map((o) => o.d); if (rings.length !== 11 || said.filter((o) => o.bed).length !== 1) bad.push(`${rings.length} rings, ${said.length - rings.length} beds`);
     if (!(ds[0] > ds[ds.length - 1])) bad.push('the ripple not nearing'); if (rings.some((o) => !(o.pan >= -1 && o.pan <= 1))) bad.push('a pan out of range');
+    // each machine plays its own: a scream sent over the link was replayed on top of the partner's, 22 rings on each (the co-op run, 2026-11-02)
+    if (said.some((o) => o.sent)) bad.push(`${said.filter((o) => o.sent).length} screams sent to the partner`);
     const pa = F().passer; if (!pa || !(pa instanceof Walker) || Enemies.list.includes(pa)) bad.push('the passer not the scene\'s body'); else if (!(pa.x < 6)) bad.push(`the passer at x ${pa.x.toFixed(1)} by 30 s`);
     for (let i = 0; i < 60 * 14 && !F().cont; i++) __run(1 / 60); if (!(Game.banner && Game.banner.strip && /08:00/.test(Game.banner.over))) bad.push('no 08:00 card'); __run(0.8); tap('Space'); __run(0.8); if (Game.banner && Game.banner.strip) bad.push('the card not let go');
+    // the guest's card: it runs no beat of its own, so the host's 'after' drives it (the co-op run, 2026-11-02: the guest never showed 08:00)
+    go(); __run(3); Object.defineProperty(Net, 'guest_', { get: () => true, configurable: true }); try { OldStrip.net({ a: 'after' }); __run(1); if (!(Game.banner && Game.banner.strip && /08:00/.test(Game.banner.over))) bad.push('no 08:00 card on the guest'); } finally { Object.defineProperty(Net, 'guest_', g0); } Game.banner = null;
     said.length = 0; Settings.set('waveScreams', 0); go(); __run(30); if (said.length) bad.push(`at 0, ${said.length} played`); Settings.set('waveScreams', 1);
     go(); __run(3); const still0 = Enemies.list.filter((e) => e.alive && e.still && e.z > -10).length; P.z = 80; __run(0.5); const woke = still0 - Enemies.list.filter((e) => e.alive && e.still && e.z > -10).length; if (!(still0 && woke === still0)) bad.push(`stepping out woke ${woke} of ${still0}`);
-    if (!bad.length) out.push(`into the mouth: 06:17, "Stay in the dark." · the bed and 11 rings, d ${ds[0]} → ${ds[ds.length - 1]} · the passer the scene's own, no chip · the 08:00 card held, let go · at 0 silent · out: ${woke} taken come`);
+    if (!bad.length) out.push(`into the mouth: 06:17, "Stay in the dark." · the bed and 11 rings, d ${ds[0]} → ${ds[ds.length - 1]} · the passer the scene's own, no chip · the 08:00 card held, let go, the guest's on the host's word · none sent to the partner · at 0 silent · out: ${woke} taken come`);
   } finally { Sound.say = s0; Settings.set('waveScreams', k0 ?? 1); Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's
+// landing, the horror, the four screams and the hits from the dark, each said under Net.muted: both machines play them from their own clock,
+// so a sent one was replayed on top of the partner's (the wave's rings had 22 on each, the co-op run 2026-11-02)
+check('club screams each machine its own (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], said = {}, s0 = Sound.say;
+  Sound.say = function (n, o) { if (/^club_(scream|bodyland|horror|darkhit)$/.test(n)) { const c = said[n] = said[n] || { n: 0, sent: 0 }; c.n++; if (!Net.muted) c.sent++; } return s0.apply(this, arguments); };
+  try {
+    Campaign.start({ v: 1, place: 'club', stage: 0, clock: 87360, explore: false, serial: 0 }); __run(1);
+    Club.scene.danceT = 19; Club.scene.cupT = 99; __run(10); Club.midnight(Club.scene); __run(4);
+    for (const n of ['club_scream', 'club_bodyland', 'club_horror', 'club_darkhit']) { const c = said[n]; if (!c || !c.n) bad.push(`no ${n}`); else if (c.sent) bad.push(`${c.sent} of ${c.n} ${n} sent to the partner`); }
+    if (!bad.length) out.push(Object.entries(said).map(([n, c]) => `${n} ${c.n}`).join(', ') + ', none sent to the partner');
+  } finally { Sound.say = s0; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 

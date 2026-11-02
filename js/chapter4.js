@@ -227,7 +227,7 @@ const OldStrip = {
   // the ripple's rings: when (s into the beat), how far (1 the centre, 0 the street outside), a scatter in pan; the bed under them from 0.5 s
   RINGS: [[2.0, 1, -0.3], [4.3, 0.93, 0.25], [8.6, 0.8, -0.1], [9.8, 0.86, 0.45], [14.1, 0.62, -0.4], [16.2, 0.55, 0.15], [17.3, 0.66, -0.2], [21.4, 0.38, 0.35], [24.1, 0.3, -0.3], [25.2, 0.22, 0.1], [28.0, 0.14, -0.15]],
   CENTRE: [-70, -175], // (the town's centre from the strip, by the Heart: "It came from the centre of town", Chapter 5)
-  scream(o) { const k = Settings.get('waveScreams') ?? 1; if (k <= 0 || typeof Sound === 'undefined') return; const P = Player, c = this.CENTRE, d = new V3(c[0] - P.x, 0, c[1] - P.z).normalize(), r = new V3().setFromMatrixColumn(R.camera.matrixWorld, 0); r.y = 0; r.normalize(); Sound.say('wave_scream', { ...o, k: (o.k ?? 1) * k, pan: clamp(r.dot(d) * 0.8 + (o.pan || 0), -1, 1) }); },
+  scream(o) { const k = Settings.get('waveScreams') ?? 1; if (k <= 0 || typeof Sound === 'undefined') return; const P = Player, c = this.CENTRE, d = new V3(c[0] - P.x, 0, c[1] - P.z).normalize(), r = new V3().setFromMatrixColumn(R.camera.matrixWorld, 0); r.y = 0; r.normalize(); Net.muted++; try { Sound.say('wave_scream', { ...o, k: (o.k ?? 1) * k, pan: clamp(r.dot(d) * 0.8 + (o.pan || 0), -1, 1) }); } finally { Net.muted--; } }, // (each machine plays its own: not sent, or the partner's replay doubled every ring, the co-op run 2026-11-02)
   waveTick(S, dt) {
     const f = S.f, P = Player, t = S.T;
     if (!this.tq && typeof Teach !== 'undefined') { this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { const g = OldStrip.scene && OldStrip.scene.f; return q0.call(this) || !!(g && g.ph === 'hide' && !g.out); }; } // (no move's chip while you hide and listen; teach.js loads after this file)
@@ -237,11 +237,12 @@ const OldStrip = {
     // machine its own on the same clock
     if (!f.passer && t > 18) { const T = ETYPES.ronin, w = f.passer = new Walker(T.build, { x: 13, y: World.groundAt(13, 85.3, 2), z: 85.3, yaw: -Math.PI / 2, rim: '#b8c4d0', scale: T.scale || 1 }); w.walk = w.run = 1.15; if (w.fig.eye) w.fig.eye.material.color.set('#58bfff'); S.kids.push(w); }
     if (f.passer && f.passer.x > -14) f.passer.step(dt, -1.15, 0, 4);
+    // the card on each machine once the host's 'after' is in: none of the taken coming within 25 m of you (the guest's own copies of them)
+    if (f.ph === 'after') { const near = Enemies.list.some((e) => e.alive && !e.still && Math.hypot(e.x - P.x, e.z - P.z) < 25); if (!near) this.endCard(S, dt); }
     if (Net.guest_) return;
     // stepping out: the taken on the strip come
     if (f.ph === 'hide' && !f.out && [P, Net.connected && Partner.here ? Partner : null].some((h) => h && h.state !== 'dead' && h.z < 83.5)) { f.out = true; for (const e of Enemies.list) if (e.alive && e.still && e.z > -10) e.still = false; }
     if (f.ph === 'hide' && t > 40) { f.ph = 'after'; this.send({ a: 'after' }); }
-    if (f.ph === 'after') { const near = Enemies.list.some((e) => e.alive && !e.still && Math.hypot(e.x - P.x, e.z - P.z) < 25); if (!near) this.endCard(S, dt); }
   },
   endCard(S, dt) {
     const f = S.f; if (!f.cont) { f.cont = { t: 0, at: Time.real }; Game.banner = { text: 'TO BE CONTINUED', over: 'DAY 3 · 08:00', t: 0, hold: true, strip: true }; }

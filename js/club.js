@@ -97,6 +97,8 @@ const Club = {
   // the club after 00:17 stays dark (HQ's gate, 2026-10-26: "The house wash never comes back; the floor goes black, the strips and the bar's
   // lamps are the only light"): the room's lights (the hemisphere, the moon, the fire) down to almost nothing, the fog to black, and the town's
   // own surface light and floor pools (below, at the frame); the strips and lamps are their own glow, untouched. Through Lit's own bases, so a parry's blackout still multiplies on top, and back on leaving
+  // a sound each machine plays from its own clock: not sent, or the partner's replay doubles it (the wave's rings, the co-op run 2026-11-02)
+  hear(n, o) { if (typeof Sound === 'undefined') return; Net.muted++; try { Sound.say(n, o); } finally { Net.muted--; } },
   night(on) {
     if (!!on === !!this.dark) return; this.dark = !!on; const k = Lit.k;
     for (const it of Lit.items) if (it.o && it.o.isLight && typeof it.base === 'number') { if (on) { it.base0 = it.base; it.base *= 0.05; } else if (it.base0 !== undefined) { it.base = it.base0; it.base0 = undefined; } }
@@ -120,7 +122,7 @@ const Club = {
     if (S.phase === 'dance') { S.danceT = this.motorOff ? (S.danceT || 0) + dt : S.danceT || 0; if (!Net.guest_ && (S.danceT > 18 || S.t > 45)) this.turn(S); return; }
     if (S.phase !== 'wrong') return; S.wt = (S.wt || 0) + dt;
     // the screams, closer together as it goes; one more blue pair of eyes every couple of seconds, near and far
-    S.scrT = (S.scrT ?? 0.6) - dt; if (S.scrT <= 0) { S.scrT = Math.max(0.5, 3.2 - S.wt * 0.12) * (0.6 + crand(0, 0.8)); S.flick = 0.3; const free = S.near.filter((q) => !q.blue), w = free.length ? free[(S.scr = (S.scr || 0) + 1) % free.length] : null; if (typeof Sound !== 'undefined') Sound.say('club_scream', { pan: w ? panOf(w.x, w.z) : 0, k: Math.min(1, 0.3 + S.wt / 25) }); if (w) w.jerkT = 0.6; } // (a scream jerks a dancer not yet taken: the taken stay still)
+    S.scrT = (S.scrT ?? 0.6) - dt; if (S.scrT <= 0) { S.scrT = Math.max(0.5, 3.2 - S.wt * 0.12) * (0.6 + crand(0, 0.8)); S.flick = 0.3; const free = S.near.filter((q) => !q.blue), w = free.length ? free[(S.scr = (S.scr || 0) + 1) % free.length] : null; this.hear('club_scream', { pan: w ? panOf(w.x, w.z) : 0, k: Math.min(1, 0.3 + S.wt / 25) }); if (w) w.jerkT = 0.6; } // (a scream jerks a dancer not yet taken: the taken stay still)
     S.flick = Math.max(0, (S.flick || 0) - dt);
     S.eyeT = (S.eyeT ?? 1) - dt; if (S.eyeT <= 0) { S.eyeT = 1.1; this.taken(S); } // (one more every 1.1 s: by the swing at 7 s the nearest six stand still and stare)
     // one of them comes at you, once: the glint, the swing, the one parry (missed, it lands)
@@ -180,13 +182,13 @@ const Club = {
     if (S.bodyE && t > 0.12) { const e = S.bodyE; S.bodyE = null; if (e.alive) { e.y = Math.max(e.y, 2.6); e.takeHit({ dmg: 9999, dir: [0, 1], power: 2, kind: 'slash' }); if (e.numT) { const i = HUD.texts.indexOf(e.numT); if (i >= 0) HUD.texts.splice(i, 1); } const c = Enemies.corpses[Enemies.corpses.length - 1]; // (no damage number over a body nobody hit)
       if (c && c.halves && c.halves.length > 1) { S.cut = c; c.halves[0].v.set(crand(-0.3, 0.3), 0, -0.4); c.halves[1].v.set(crand(-0.4, 0.4), 0.6, 2.3); } } } // (one half thrown toward you: it slides off the counter's front)
     this.slip(S, dt); // (cut once its body is a body: a few frames solved above the counter, so the halves fall from there)
-    if (!S.landed && t > 0.55) { S.landed = true; Sound.say('club_bodyland', { pan: 0 }); if (S.body) { TownStructure.hit(S.body.x, 2.2, S.body.z, 1.0, 1.0); this.blood([S.body.x, 1.72, S.body.z], [0, -1, 0], 3); this.blood([S.body.x, 0.02, S.body.z + 1.1], [0, -1, 0], 2); } // (the bottles and lamps swept off; the blood: impact.js's stain kind, to come)
+    if (!S.landed && t > 0.55) { S.landed = true; this.hear('club_bodyland', { pan: 0 }); if (S.body) { TownStructure.hit(S.body.x, 2.2, S.body.z, 1.0, 1.0); this.blood([S.body.x, 1.72, S.body.z], [0, -1, 0], 3); this.blood([S.body.x, 0.02, S.body.z + 1.1], [0, -1, 0], 2); } // (the bottles and lamps swept off; the blood: impact.js's stain kind, to come)
       Cam.addTrauma && Cam.addTrauma(0.35); if (S.body) for (let i = 0; i < 18; i++) FX.dust(S.body.x + crand(-0.6, 0.6), 0.9, S.body.z + crand(-0.4, 0.4), 1, { speed: 2.5, up: 1.5, color: '#7a1010' }); } // (the landing: the picture's first cut)
-    if (!S.dark && t > 1.45) { S.dark = true; Sound.say('club_horror'); FX.blackout(4.6); for (let i = 0; i < 4; i++) Sound.say('club_scream', { pan: crand(-1, 1), k: 1 }); } // (the lights go: the second cut, the song's horror phase)
+    if (!S.dark && t > 1.45) { S.dark = true; this.hear('club_horror'); FX.blackout(4.6); for (let i = 0; i < 4; i++) this.hear('club_scream', { pan: crand(-1, 1), k: 1 }); } // (the lights go: the second cut, the song's horror phase)
     if (S.dark && t < 5.9) { FX.dark = Math.max(FX.dark, 6.0 - t); // (held dark; the flickers lift it for a blink)
       for (const f of [2.6, 3.7, 4.6]) if (t > f && t - dt <= f) { FX.dark = 0; S.flickT = 0.16; for (let i = 0; i < 3; i++) this.blood([P.x + crand(-4, 4), 0.02, P.z + crand(-4, 4)], [0, -1, 0], 1.5); } // (each flicker reveals more of it)
       if (S.flickT > 0) { S.flickT -= dt; FX.dark = 0; }
-      S.hitT = (S.hitT ?? 1.6) - dt; if (S.hitT <= 0 && P.state !== 'dead') { S.hitT = 0.6 + crand(0, 0.5); const a = crand(0, TAU); Sound.say('club_darkhit', { pan: Math.sin(a) }); Cam.addTrauma && Cam.addTrauma(0.12); P.hp = Math.max(P.hp - 2, 20); FX.dust(P.x + Math.sin(a) * 0.4, 1.2, P.z + Math.cos(a) * 0.4, 1, { speed: 1, color: '#c8c0c0' }); } } // (faint hits from nowhere)
+      S.hitT = (S.hitT ?? 1.6) - dt; if (S.hitT <= 0 && P.state !== 'dead') { S.hitT = 0.6 + crand(0, 0.5); const a = crand(0, TAU); this.hear('club_darkhit', { pan: Math.sin(a) }); Cam.addTrauma && Cam.addTrauma(0.12); P.hp = Math.max(P.hp - 2, 20); FX.dust(P.x + Math.sin(a) * 0.4, 1.2, P.z + Math.cos(a) * 0.4, 1, { speed: 1, color: '#c8c0c0' }); } } // (faint hits from nowhere)
     for (const w of S.near) { if (t > 0.9) { const dx = w.x - P.x || 0.1, dz = w.z - P.z, d = Math.hypot(dx, dz) || 1; w.act = null; w.step(dt, dx / d * 4.5, dz / d * 4.5, 6); if (t > 3) w.fig.setVisible(false); } } // (the crowd runs into the dark)
     if (t > 1) for (const m of S.mesh) m.visible = false;
     if (t > 6.1 && !S.waved && !Net.guest_) { S.waved = true; Campaign.clock = Math.max(Campaign.clock, 87420); Campaign.stage = 1; Campaign.sync(true); } // (the lights back: beat 4, the separation)
