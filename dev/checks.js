@@ -3241,6 +3241,18 @@ check('exits read', () => {
 // ── The places lived in (FB-1171, the user 2026-10-30: "it's all looking very drafty") ──
 // Chapel Square and the Long Streets have their own people (TownFolk), none of them a fight's (not in Enemies.list), the walkers walking their
 // line, all gone with the place; the arcade's floor has none. dev/scenarios/place-look.js shows the first hour's places.
+// The port's lounge in the game's look (CS-029, HQ 2026-11-02): the seats near black, read by their edges, and no light big and low by the
+// west seats (Rafe's, the 10:30 beat): a kiosk's pool reaching 11 m lit the seats flat tan and its lightbox blew out the fight's frame
+check('the port lounge is dark', () => {
+  const bad = []; errs0();
+  try {
+    Campaign.start({ v: 1, explore: true, serial: 0, place: 'port', stage: 0, clock: 210600 }); __run(0.1);
+    const seats = TownStructure.nodes.filter((n) => Math.abs(n.x) > 12.5 && Math.abs(n.x) < 21.5 && n.y < 1.2 && [24, 13, 2, -9].some((z) => Math.abs(n.z - z) < 0.7 || Math.abs(n.z - z + 0.5) < 0.2)), lit = seats.filter((n) => ['copper', 'cream', 'white', 'amber'].includes(n.mat));
+    const big = TownArt.lights.filter((l) => l.y < 3 && l.r > 4 && l.x < -5 && l.x > -24 && l.z > 9 && l.z < 22);
+    if (seats.length < 70 || lit.length || big.length) bad.push(`${seats.length} seat pieces, ${lit.length} lit, ${big.length} big lights by the west seats`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the seats dark, the kiosk and the vending machine small faces') + errsOut() };
+});
 check('places lived in', () => {
   const bad = [], out = []; errs0();
   try {

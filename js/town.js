@@ -712,10 +712,15 @@ const TownArt = {
     for(let z=-44;z<48;z+=12)this.arch(0,0,z,62,17,'cream');
     for(const side of [-1,1]){const deck=this.deck(side*24,5.4,0,12,85,'metal');this.rail(side*18,5.4,0,83,'z',deck[0]);this.stairs(side*24,49.5,7,14,5.4);} // (arriving at the deck's end, not under it: FB-1152)
     this.bridge(0,5.4,-33,48,6);
-    for(const side of [-1,1])for(const z of [24,13,2,-9])for(let i=0;i<5;i++){const n=this.box(side*(13+i*2),.5,z,1.65,.25,1.2,'copper');this.attached(n,side*(13+i*2),1,z-.5,1.65,1,.15,'cream');}
-    // the lounge's light: a kiosk still on over the west seats, where Rafe waits; a vending glow on the east
-    const kiosk=this.box(-9,1.2,16,2.4,2.4,1.4,'metal');this.attached(kiosk,-9,2.1,16.72,2,.6,.04,'white');this.pool(-11,.045,16,6,'#ffd9a8',kiosk);
-    const vend=this.box(9.5,1.1,-3,1.2,2.2,.9,'metal');this.attached(vend,9.5,1.3,-2.53,.9,1.5,.04,'blue');this.pool(10,.045,-1,5,'#7adae6',vend);
+    // (the seats near black, read by their edges: copper and cream lit by the kiosk were the lounge's brightest planes, tan and flat; HQ 2026-11-02)
+    for(const side of [-1,1])for(const z of [24,13,2,-9])for(let i=0;i<5;i++){const n=this.box(side*(13+i*2),.5,z,1.65,.25,1.2,'dark');this.attached(n,side*(13+i*2),1,z-.5,1.65,1,.15,'dark');}
+    // the lounge's light: a kiosk still on over the west seats, where Rafe waits; a vending glow on the east. Each a small bright face and a
+    // little light at its foot (a 2 m lightbox and a pool reaching 11 m blew out a quarter of the fight's frame, HQ 2026-11-02)
+    const kiosk=this.box(-9,1.2,16,2.4,2.4,1.4,'metal');this.attached(kiosk,-9,2.1,16.72,1.1,.3,.04,'dim');this.pool(-9.4,.045,18.3,1.3,'#ffd9a8',kiosk,2.3);
+    // Rafe's seat the one warm place in the dark hall ("Rafe sits alone"; HQ 2026-11-02: the eye goes to him at 12:14): a ceiling spot hung over
+    // it, a 2 m pool and a narrow cone, the other seats left dark
+    {const rod=this.box(-15,6.6,13.6,.05,4.4,.05,'metal',false),head=this.box(-15,4.35,13.6,.32,.14,.32,'metal',false,{supports:[rod]});this.attached(head,-15,4.27,13.6,.22,.02,.22,'amber');this.pool(-15,.045,14.2,1.1,'#ffc47a',head,2.8);this.glowAt(-15,1.5,13.9,2.2,'#ffc47a',head);TownHaze.cone(-15,4.25,13.6,4.2,.55,'#ffc47a',head,this.lights[this.lights.length-1]);}
+    const vend=this.box(9.5,1.1,-3,1.2,2.2,.9,'metal');this.attached(vend,9.5,1.3,-2.53,.6,1.1,.04,'blue');this.pool(9.5,.045,-1.9,1.2,'#7adae6',vend,2.4);
     // the board: every line suspended
     const board=this.sign('TOMBAUGH / DEPARTURES',0,11,29,29,2.2);this.pool(0,.045,25,7,'#ffcf95',board);
     [['07:40  MARS / ARES PORT','SUSPENDED'],['09:15  EUROPA','SUSPENDED'],['11:00  EARTH / LUNA RELAY','SUSPENDED'],['12:30  MARS / ARES PORT','SUSPENDED']].forEach(([a,b],i)=>{this.sign(a+'   '+b,0,8.9-i*.95,29.05,22,.8,i===3?'#ffd9a0':'#ff8a6a',0,false,board);});
