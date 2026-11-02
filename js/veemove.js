@@ -355,6 +355,8 @@ const VeeMove = {
   // ── the pose, every frame before the solve (her definition's pose hook) ──
   pose(P, p, dt) {
     if (!this.on(P)) return;
+    // A hit, death or Counter can leave the throw without its catch: never leave the blade stranded in the air.
+    if (P.vt && P.state !== 'vThrowC') P.vt = null;
     const m = this.st(P), a = P.anim, own = (!!a.clip && !a.done) || (!!a.overlay && (a.ovW || 0) > 0.02), v = Math.hypot(P.vx, P.vz), t = P.time; // (an upper-body overlay too: a parry on the move is one, and the layers were drawing over it)
     m.breath += dt * (P.hp < 30 ? 7.5 : 2.6);
     const free = (P.state === 'free' || P.state === 'vImpaleCharge') && !own, W = m.w; // (the thrust's charge runs on her own legs)
@@ -1021,7 +1023,7 @@ const VeeMove = {
   },
   stateThrowC(P, dt) {
     const T = P.vt; if (!T) { P.state = 'free'; return; } T.t += dt; T.spin += dt * 28;
-    if (T.ph === 'throw') { if (T.t >= 0.1) { T.ph = 'fly'; T.t = 0; T.o.copy(P.J.haR); T.dir.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); } }
+    if (T.ph === 'throw') { if (T.t >= 0.1) { T.ph = 'fly'; T.t = 0; T.o.copy(P.J.haR); T.pos.copy(T.o); T.dir.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); } }
     else { // out 12 m and home again, spinning, cutting everyone on its line once each way
       const D = 0.42, u = clamp01(T.t / (2 * D)), k = u < 0.5 ? Ease.outCubic(u * 2) : 1 - Ease.inCubic((u - 0.5) * 2), home = P.J.haR;
       T.pos.copy(T.o).lerp(home, u).addScaledVector(T.dir, 12 * k); T.pos.y = lerp(T.o.y, home.y, u) + 0.1;

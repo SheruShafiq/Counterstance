@@ -17,10 +17,12 @@ export const deg = (r) => Math.round(r * 180 / Math.PI);
 // the root's frame at yaw 0: forward +z, the body's right -x, up +y  →  { r, f, u } in metres
 export const loc = (v) => ({ r: -v.x, f: v.z, u: v.y });
 export const JOINTS = ['hip', 'neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'tip', 'pom', 'hpR', 'hpL', 'knR', 'knL', 'ftR', 'ftL'];
+// Clip groups are arrays with a keys() method too; they are not one playable clip.
+export const isClip = (c) => !!c && Array.isArray(c.keys) && Number.isFinite(c.dur) && c.dur > 0;
 
 export function clipInfo(name, buildKey) {
   const c = R.A[name];
-  if (!c || !c.keys) throw new Error(`no clip "${name}" (node dev/tools/pose-read.mjs --list)`);
+  if (!isClip(c)) throw new Error(`no clip "${name}" (node dev/tools/pose-read.mjs --list)`);
   const bk = buildKey || R.buildFor(name), b = R.BUILD[bk];
   const atkKey = Object.keys(R.ATTACKS).find((k) => R.ATTACKS[k].clip === name) || null;
   return { name, c, bk, b, atkKey, atk: atkKey ? R.ATTACKS[atkKey] : null, contact: R.strikeT(c) };

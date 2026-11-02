@@ -10,12 +10,12 @@
 //   node dev/tools/pose-read.mjs --lint              the body's checks over every clip (folds, a blade doubling back, balance, sliding feet:
 //                                                    CS-238 step 2), one line per rule with the clips that fail it
 // The picture of the same clip: node dev/tools/pose-sheet.mjs slash1
-import { R, clipInfo, readout, analyse } from './pose-lib.mjs';
+import { R, isClip, clipInfo, readout, analyse } from './pose-lib.mjs';
 
 const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf(k); return i >= 0 ? args[i + 1] : d; };
 const name = args.find((a, i) => !a.startsWith('--') && (i === 0 || !['--build'].includes(args[i - 1])));
 if (args.includes('--list')) {
-  const rows = Object.entries(R.A).filter(([, c]) => c && c.keys).map(([k, c]) => `${k} (${c.dur.toFixed(2)} s, ${R.buildFor(k)})`);
+  const rows = Object.entries(R.A).filter(([, c]) => isClip(c)).map(([k, c]) => `${k} (${c.dur.toFixed(2)} s, ${R.buildFor(k)})`);
   const poses = Object.entries(R.A).filter(([, c]) => c && !c.keys && typeof c.rR === 'number').map(([k]) => k);
   console.log(`clips (${rows.length}): ${rows.join(', ')}\nposes (${poses.length}): ${poses.join(', ')}`);
 } else if (args.includes('--lint')) {

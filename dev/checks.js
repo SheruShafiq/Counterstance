@@ -3802,3 +3802,23 @@ check('Continue in the first hour and the cards (CS-030)', () => {
   } finally { Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+
+// A throw interrupted by damage used to strand the sword; its first flying step also placed it at the world origin.
+check('Vee thrown blade lifecycle', () => {
+  errs0(); const bad = [], rows = [], inv = PG.invulnerable, state0 = VeeMove.stateThrowC;
+  let launchGap = null;
+  VeeMove.stateThrowC = function (P, dt) { const ph = P.vt && P.vt.ph; state0.call(this, P, dt); if (ph === 'throw' && P.vt && P.vt.ph === 'fly') launchGap = P.vt.pos.distanceTo(P.J.haR); };
+  try {
+    for (const mode of ['catch', 'windup hit', 'flight hit', 'lethal hit', 'restart']) {
+      const P = fresh(); P.setHero('vee', true); PG.invulnerable = false; P.hp = P.maxHp = 100; P.iframes = P.hyperarmor = 0; __run(0.2);
+      VeeMove.startThrowC(P); __run(mode === 'windup hit' ? 0.04 : 0.3);
+      if (mode.endsWith('hit')) { if (mode === 'lethal hit') P.hp = 1; P.iframes = P.hyperarmor = 0; P.takeHit({ dmg: 5, fx: P.x, fz: P.z - 2, weight: 'heavy' }); if (P.state !== (mode === 'lethal hit' ? 'dead' : 'hurt')) bad.push(mode + ': hit not reached'); }
+      if (mode === 'restart') { Game.startPlayground(9); P.setHero('vee', true); }
+      __run(mode === 'lethal hit' ? 0.2 : 1.4); P.render();
+      const gap = P.fig.weaponParts[0].g.position.distanceTo(P.J.haR); rows.push({ mode, state: P.state, stale: !!P.vt, gap });
+      if (P.vt) bad.push(mode + ': stale throw'); if (gap > 0.15 && P.vGrip !== VG.SHEATH) bad.push(mode + ': blade away from hand ' + gap.toFixed(3));
+    }
+    if (launchGap === null || launchGap > 0.001) bad.push('launch away from hand ' + launchGap);
+  } finally { VeeMove.stateThrowC = state0; fresh(); PG.invulnerable = inv; }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : 'launch at hand; normal catch, windup hit, flight hit, death and restart all release the throw', data: { launchGap, rows } };
+});

@@ -6,6 +6,13 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-02 (Codex): continue the remaining Vee review
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1206 | "Continue"; "continue" | **built; network display handed to HQ** CS-207/238: returning blade now starts at the hand and cannot stay stranded after damage, death or restart. Reproduced before/after and added a lifecycle regression. Fixed pose-list inspection crashing on groups of parries. Evidence: dev/refs/animation/2026-11-02-vee-throw/. Co-op snapshots omit the thrown blade (9.665 m local/partner discrepancy); CODEX-2026-11-02-007 asks its active owner to handle that file. Approved motion unchanged. |
+
+
 ## 2026-11-02 (Codex): stop inbox attempts during exhausted usage
 
 | # | Feedback | Status |
