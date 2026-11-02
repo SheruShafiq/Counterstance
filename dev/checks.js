@@ -3651,6 +3651,27 @@ check('the port at 10:30 (CS-030)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// The roof at 00:17, the depot across the gap (CS-030, js/roof.js Rooftop.lip; HQ, 2026-11-02, from the playthrough lane's probe by keys):
+// while the scene runs the depot's gap-side parapet is a 0.45 m lip (a scene override of town.js's geometry, put back when it ends): from the
+// home roof's gap edge Clyde's eye has a line on Noor's chest (the full parapet met it 0.5 m under its top), and Vee's running double jump
+// lands on the depot with room over it (a second press at 0.22 s and at the apex); outside the scene the parapet is a metre again
+check('roof: the depot lip and Clyde line (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    const par = () => TownStructure.nodes.find((n) => n && n.solid && n.mat === 'stone' && Math.abs(n.x) < 0.2 && Math.abs(n.z + 4.65) < 0.2 && n.w > 15);
+    const go = () => { Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(1.2); for (const e of Enemies.list) e.alive = false; Enemies.list.length = 0; };
+    Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true; go();
+    const n = par(), top = n && n.b.y1; if (!n || Math.abs(top - 9.95) > 0.02) bad.push(`the lip's top ${top}`);
+    { const eye = new THREE.Vector3(1, 9.6, -0.8), to = new THREE.Vector3(0, 10.8, -12); for (let k = 0.02; k < 0.98; k += 0.01) { const q = eye.clone().lerp(to, k); if (World.solidAt(q.x, q.y, q.z)) { bad.push(`Clyde's line blocked at ${q.toArray().map((v) => v.toFixed(2))}`); break; } } }
+    for (const t2 of [0.22, 0]) { go(); P.x = 1; P.z = 7; P.y = 8; P.vx = P.vy = P.vz = 0; P.yaw = Math.PI; Cam.yaw = 0; __run(0.4); let j = 0, dj = 0, air = 0, over = 99; hold('KeyW', true);
+      for (let i = 0; i < 300; i++) { Cam.yaw = 0; P.yaw = Math.PI; if (!j && P.z < -0.75) { j = 1; tap('Space'); continue; } if (j && !P.onGround) air += 1 / 60; if (j && !dj && !P.onGround && (t2 ? air >= t2 : P.vy < 1.5)) { dj = 1; tap('Space'); continue; } __run(1 / 60); if (P.z < -4.3 && P.z > -5.1) over = Math.min(over, P.y - top); if (j && P.onGround && P.z < -5) break; if (P.y < 5) break; }
+      hold('KeyW', false); if (!(P.z < -5 && P.y > 9.2) || over < 0.4) bad.push(`a jump (second at ${t2 || 'the apex'}): over by ${over.toFixed(2)}, at ${P.y.toFixed(1)} z ${P.z.toFixed(1)}`); else out.push(`over by ${over.toFixed(2)} (second at ${t2 || 'the apex'})`); }
+    Campaign.start({ v: 1, place: 'roof', stage: 0, clock: 173820, explore: true, serial: 0 }); __run(0.6); const m = par(); if (!m || Math.abs(m.b.y1 - 10.5) > 0.02) bad.push(`outside the scene the parapet's top ${m && m.b.y1}`);
+    if (!bad.length) out.unshift('the lip at 9.95, Clyde\'s line on Noor open') , out.push('a metre again outside the scene');
+  } finally { hold('KeyW', false); PG.invulnerable = false; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's
 // landing, the horror, the four screams and the hits from the dark, each said under Net.muted: both machines play them from their own clock,
 // so a sent one was replayed on top of the partner's (the wave's rings had 22 on each, the co-op run 2026-11-02)

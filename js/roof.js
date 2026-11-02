@@ -28,7 +28,7 @@ const Rooftop = {
   enter() {
     const retry = this.retryNext; this.retryNext = false; Dialogue.asides.length = 0; // (the playthrough lane, 2026-11-01: a retry's asides stacked on the last one's)
     if (Campaign.clock >= ROOFT.PAST) return this.enterPast(); // (Continue from the save Noor down writes: past the fight, the way down open)
-    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: 'rise', q: [], wave: 0, put: [], retry }, mate: null }, f = S.f, P = Player, at = Roof.at[P.hero] || Roof.at.vee;
+    this.leave(); this.lip(true); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f: { ph: 'rise', q: [], wave: 0, put: [], retry }, mate: null }, f = S.f, P = Player, at = Roof.at[P.hero] || Roof.at.vee;
     P.x = at[0]; P.y = at[1]; P.z = at[2]; P.vx = P.vy = P.vz = 0; P.yaw = Math.PI; Cam.yaw = 0;
     if (P.hero === 'vee') { P.hp = Math.max(1, Math.round(P.maxHp * (retry ? 0.5 : 0.15))); f.riseT = retry ? 0.6 : 1.5; } // (thrown by the collapse: "getting up, bleeding"; a retry at half (the playthrough lane: 15% into six of them again was a wall, ~40 deaths for the bot), the tension kept)
     if (P.hero === 'clyde' || !Net.connected) Combat.debt = Math.max(Combat.debt || 0, 20); // (the module's bank; solo the stand-in's pool is the same one, CS-033)
@@ -47,14 +47,24 @@ const Rooftop = {
   },
   // Continue from Noor down (the save at 00:18:30): her body on her depot, the fight over, the house open under the torn corner; the stand-in beside you
   enterPast() {
-    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 10, kids: [], f: { ph: 'done', q: [], wave: 0, put: [], said: true, endT: 0, fall: { done: true }, two: { done: true }, up: true, past: true }, mate: null }, P = Player, at = Roof.at[P.hero] || Roof.at.vee;
+    this.leave(); this.lip(true); const S = this.scene = { serial: Campaign.entry, T: 10, kids: [], f: { ph: 'done', q: [], wave: 0, put: [], said: true, endT: 0, fall: { done: true }, two: { done: true }, up: true, past: true }, mate: null }, P = Player, at = Roof.at[P.hero] || Roof.at.vee;
     P.x = at[0]; P.y = at[1]; P.z = at[2]; P.vx = P.vy = P.vz = 0; P.yaw = Math.PI; Cam.yaw = 0; Campaign.moreWaves = false;
     if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde', a = Roof.at[o]; S.mate = new Kid(o, 'adult', { x: a[0], y: a[1], z: a[2], yaw: Math.PI, world: true }); S.kids.push(S.mate); }
     if (Game.banner) Game.banner.text = 'THE ROOF';
     { const H = Roof.home; for (const n of TownStructure.nodes) if (n && n.alive && n !== Roof.panel && n.x > H.x0 - 0.5 && n.x < H.x1 + 0.5 && n.z > H.z0 - 0.5 && n.z < H.z1 + 0.5 && n.y < H.y && n.h <= 0.35) n.hold = true; }
     const n = Roof.at.noor; this.noorBody(S, n[0], n[1], n[2] + 2, Math.PI, null);
   },
-  leave() { const S = this.scene; if (!S) return; this.scene = null; if (S.f.tok0 != null) Combat.tokens.meleeBonus = S.f.tok0; this.holeOut(S); if (S.f.local && typeof Partner.local !== 'undefined' && Partner.local.active) Partner.local.off(); for (const k of S.kids) k.dispose(); if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; Dialogue.drop('hand'); },
+  // the depot's parapet on the gap, lowered to a 0.45 m lip while the scene runs (a scene override of places' geometry, town.js untouched; put
+  // back when it ends): HQ, 2026-11-02, co-op first: from the home roof Clyde's line on Noor (his eye 9.6, her chest 10.8) met the parapet at
+  // 10.0, half a metre under its 10.5 top, and his fire did nothing; every jump across gets the room too. Her clamp keeps her 1.5 m off it
+  LIP: 0.45,
+  lip(on) {
+    const n = this.lipN && TownStructure.nodes[this.lipN.id] === this.lipN ? this.lipN : (this.lipN = TownStructure.nodes.find((q) => q && q.solid && q.mat === 'stone' && Math.abs(q.x) < 0.2 && Math.abs(q.z + 4.65) < 0.2 && q.w > 15 && q.d < 0.5)); if (!n) return;
+    if (on && !n.lip0) { n.lip0 = { y: n.y, h: n.h, y1: n.b.y1 }; const bot = n.y - n.h / 2; n.h = this.LIP; n.y = bot + this.LIP / 2; n.b.y1 = bot + this.LIP; }
+    else if (!on && n.lip0) { n.y = n.lip0.y; n.h = n.lip0.h; n.b.y1 = n.lip0.y1; n.lip0 = null; } else return;
+    if (n.alive) { TownStructure.draw(n); TownStructure.flush(); } if (World.index) World.index();
+  },
+  leave() { this.lip(false); const S = this.scene; if (!S) return; this.scene = null; if (S.f.tok0 != null) Combat.tokens.meleeBonus = S.f.tok0; this.holeOut(S); if (S.f.local && typeof Partner.local !== 'undefined' && Partner.local.active) Partner.local.off(); for (const k of S.kids) k.dispose(); if (typeof Oath !== 'undefined' && Oath.test === S.mate) Oath.test = null; Dialogue.drop('hand'); },
   // one wave spawn: a taken on its lower roof, its height set (the spawn starts at the street)
   take(S, it) { const [x, y, z] = it.s, e = Enemies.spawn(it.kind, x, z, { spawn: 'walk' }); e.y = y; e.cooldown = rand(0.8, 1.6); return e; },
   run(S, dt) {
