@@ -75,7 +75,10 @@ const Partner = {
   get onGround() { return this.net ? !!this.net.og : true; },
   get vx() { return this.net ? this.net.vx || 0 : 0; }, get vz() { return this.net ? this.net.vz || 0 : 0; },
   // here: in the same world as you right now (not in the menus, not in another mode)
-  get here() { const n = this.net; return !!n && Game.state !== 'title' && n.gs !== 'title' && n.m === Game.mode; },
+  // (pl: the place it was in, stamped on entering it (story.js): after a place change the partner's last state is from the old place till
+  // its first from the new one; till then it isn't here, on every place change (HQ, 2026-11-02: the host read the guest at its old port
+  // position, past the road's checkpoints, the co-op run)
+  get here() { const n = this.net; return !!n && Game.state !== 'title' && n.gs !== 'title' && n.m === Game.mode && !(n.m === 'campaign' && n.pl && typeof Campaign !== 'undefined' && Campaign.stamp && n.pl !== Campaign.stamp); },
   get label() { return (this.name || 'PARTNER').toUpperCase(); },
   get def() { return HEROES[this.hero] || HEROES.vee; }, // who they're playing (heroes.js)
   hurtH() { const s = this.state; return s === 'slide' ? 0.9 : s === 'iaiCharge' || s === 'heroLand' ? 1.3 : 1.8; },
@@ -404,7 +407,7 @@ const Net = {
   // ── the world follows the host ──
   sendMode(fresh = true) {
     if (!this.host_ || Game.state === 'title') return;
-    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh }); this.send('ev', { t: 'townSnapshot', place: Campaign.place, state: TownStructure.snapshot() }); return; }
+    if (Game.mode === 'campaign') { this.send('ev', { t: 'campaignEnter', save: Campaign.data(), fresh, stamp: Campaign.stamp }); this.send('ev', { t: 'townSnapshot', place: Campaign.place, state: TownStructure.snapshot() }); return; }
     const k = Game.mode === 'playground' ? Game.pgStation : Game.wave;
     const m = { t: 'mode', mode: Game.mode, k, fresh: fresh ? 1 : 0 };
     if (Game.mode === 'arcade') { m.card = Arcade.card0 || null; m.score = Arcade.score; }
@@ -558,7 +561,7 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), cy: Cycle.netOut() }); // (hk: where your lines end, so the partner sees them: hook.js)
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), cy: Cycle.netOut(), pl: Game.mode === 'campaign' && typeof Campaign !== 'undefined' ? Campaign.stamp || '' : '' }); // (hk: where your lines end, so the partner sees them: hook.js)
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;
@@ -574,8 +577,8 @@ const Net = {
     switch (m.t) {
       case 'campaignReq': if (this.host_ && Campaign.clean(m.save)) { if (m.join && Game.mode === 'campaign') this.sendMode(false); else Campaign.start(m.save); } break;
       case 'campaignEnter': if (this.guest_ && Campaign.clean(m.save)) {
-        if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; break; }
-        this.applying = true; try { this.clearRemote(); Campaign.enter(m.save); } finally { this.applying = false; } CoopUI.close();
+        if (m.fresh === false && Game.mode === 'campaign' && Campaign.place === m.save.place) { Campaign.stage = m.save.stage; Campaign.clock = m.save.clock; if (m.stamp) Campaign.stamp = m.stamp; break; }
+        this.applying = true; try { this.clearRemote(); Campaign.enter(m.save); } finally { this.applying = false; } if (m.stamp) Campaign.stamp = m.stamp; CoopUI.close(); // (the host's own stamp: a late join enters at the host's clock, not its entry's)
       } break;
       case 'campaignState': if (this.guest_ && Game.mode === 'campaign' && Campaign.place === m.place) { Campaign.stage = m.stage; Campaign.clock = m.clock; Campaign.moreHost = !!m.more; Campaign.dialogue = m.line; Campaign.lineT = 1; if (typeof m.oath === 'boolean') Campaign.oath = m.oath; if (Array.isArray(m.got)) Campaign.got = m.got.filter((k) => typeof k === 'string' && Unlocks.known(k)); if (Array.isArray(m.fresh)) Campaign.fresh = m.fresh.filter((k) => typeof k === 'string' && Unlocks.known(k)); Campaign.checkpoint = { ...Campaign.data() }; } break;
       case 'campaignUse': if (this.host_ && Game.mode === 'campaign' && Partner.here) {

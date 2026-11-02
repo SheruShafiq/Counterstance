@@ -49,7 +49,7 @@ const CHAPTERS = ['THE CLUB', 'MORNING', 'THE CLOCK', 'INSIDE THE HEART', 'OUR C
 Campaign.chapterText = function () { const t = this.clock, own = this.def.chapter, c = t < 108000 ? 'THE CLUB' : t < 160800 ? 'MORNING' : ['THE CLUB', 'MORNING'].includes(own) ? 'THE CLOCK' : own, n = CHAPTERS.indexOf(c) + 1; return n ? `CHAPTER ${n} · ${c}` : c; }; // (was: home at night is still Chapter 1's: the oath)
 // every arrival is a new scene (the playthrough's restores, 2026-10-29: a save loaded in the place you're in, or a retry, brings back the same
 // serial, so a scene keyed on it went on as it was: the club's find restored to the old beat, empty): Campaign.entry counts the arrivals
-{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); if (!this.explore && Game.banner && Game.mode === 'campaign') { Game.banner.over = Story.over(); Story.clockSeen = this.clock; } return r; }; }
+{ const e0 = Campaign.enter; Campaign.enter = function (s) { this.entry = (this.entry || 0) + 1; const r = e0.call(this, s); this.stamp = `${this.place}${this.explore ? 'x' : ''}@${Math.round((s && s.clock) ?? this.clock ?? 0)}`; if (!this.explore && Game.banner && Game.mode === 'campaign') { Game.banner.over = Story.over(); Story.clockSeen = this.clock; } return r; }; }
 { const u0 = Campaign.updateUI; Campaign.updateUI = function () { u0.call(this); if (this.el && !this.el.hidden && !this.explore) { const h = this.el.querySelector('.cp-heading'); h.textContent = h.textContent.replace(/^CHAPTER 1/, this.chapterText().split(' · ')[0]); } }; }
 
 // the exit in co-op: the partner judged with a step's room (the playthrough's #15: both on the exit, the host's first press refused, "Wait for your

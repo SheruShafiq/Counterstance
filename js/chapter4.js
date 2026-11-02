@@ -379,7 +379,7 @@ const Port = {
     if (f.ph === 'end' && !Net.guest_ && this.heroes().some((h) => Math.hypot(h.x - PORT.GATES[0], h.z - PORT.GATES[2]) < 9)) this.plan(S);
     if (f.ph === 'plan' && !f.fine && Dialogue.asides[0] && Dialogue.asides[0].text === 'I\'m fine.') { f.fine = true; ClydeTell.said(); }
     if (f.ph === 'plan' && !Net.guest_ && S.T - f.planT > 1 && !Dialogue.asides.length) this.gone(S);
-    if (f.ph === 'gone') OldStrip.card(S, dt, PORT.GATES, 'DAY 3 · 15:00');
+    if (f.ph === 'gone' && !Net.guest_ && Game.state === 'play') { const at = (h) => Math.hypot(h.x - PORT.GATES[0], h.z - PORT.GATES[2]) < 4, H = this.heroes(); if (H.length && H.every(at)) store.set('roadWoke', null), Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH5.ROAD, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); else if (H.some(at) && !f.waitSaid) { f.waitSaid = true; Campaign.say('Wait for your partner at the gates.'); } } // (on through the gates: the road to the hub, 15:00, Chapter 5)
     for (const h of [f.rafe]) if (h && h.lookAt !== undefined && f.ph !== 'fight') h.lookAt = null;
     { const V = this.hero('vee'), C = this.hero('clyde'), r = f.rafe || f.body; for (const k of [V, C]) if (k && k !== Player && k.lookAt !== undefined) k.lookAt = r && (f.ph === 'talk' || f.ph === 'found') ? new V3(r.x, 1.2, r.z) : null; }
   },

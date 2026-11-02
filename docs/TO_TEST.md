@@ -5,6 +5,13 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Chapter 5, the road to the hub (2026-11-02; CS-030)
+
+From the port's gates after the plan (both of you there), the quarantine line at 15:00: a long street lined with their own customers,
+hundreds, blue-eyed, standing still and facing the centre of town. Walk the path through them. Come right up to one and it wakes and
+fights. Old Tobias, from the garage, stands by the path on the second leg. Checkpoints carry the clock to 16:30 and 18:10; where the street
+opens, DAY 3 · 18:17 · TO BE CONTINUED (the turn comes next). Does it feel like dread? Is the frame steady among them?
+
 ## Day 3 13:00: the plan, and Clyde's first tell (2026-11-02; CS-030)
 
 From the port at 12:30 (after the tickets), walk to the gates: 13:00, and the plan as you go ("The planet AI won't listen to a report from a

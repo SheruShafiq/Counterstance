@@ -3648,7 +3648,7 @@ check('the strip at 08:00 (CS-030)', () => {
 // Day 3 10:30, the port (CS-030, js/chapter4.js Port): at 10:30 "Find Rafe."; up to him: 12:14 and a held look at him; the talk, a beat with
 // no line after the jar; the lounge's clock (12:16, a cut); "I'm on the—" cut, 12:17, his eyes the taken's, on his face; the fight (a boss,
 // one phase); down: on the floor, the blue out of his eyes, nothing said, saved; the tickets (as Vee HOLD F, as Clyde she picks them up), the
-// four lines, saved; toward the gates 13:00, the plan's five lines, saved; the gates' 15:00 card, never over a fight; the reloads as they were
+// four lines, saved; toward the gates 13:00, the plan's five lines, saved; the reloads as they were; the gates on to the road at 15:00
 check('the port at 10:30 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
   try {
@@ -3675,12 +3675,12 @@ check('the port at 10:30 (CS-030)', () => {
       const G = PORT.GATES; P.x = G[0]; P.z = G[2] + 7; P.y = World.groundAt(G[0], G[2] + 7, 1); P.vx = P.vz = 0; __run(0.4);
       if (F().ph !== 'plan' || Campaign.clockText() !== '13:00' || line() !== 'The planet AI won\'t listen to a report from a garage.') bad.push(`${hero}: the plan ${F().ph} ${Campaign.clockText()} "${line()}"`);
       let fine = false; until(() => { fine ||= line() === 'I\'m fine.'; return F().ph === 'gone'; }, 40); const sv3 = store.get(Campaign.SAVE, null); if (!fine || F().ph !== 'gone' || !sv3 || !(sv3.clock >= PORT.GONE) || Campaign.objective() !== 'The hub. Through the quarantine line.') bad.push(`${hero}: after the plan ${F().ph} "I'm fine." ${fine}, saved ${sv3 && Campaign.clockText(sv3.clock)}`);
-      P.x = G[0]; P.z = G[2] + 1; P.y = World.groundAt(G[0], G[2] + 1, 1); P.vx = P.vz = 0; { const q = Enemies.spawn('ronin', 3, G[2] + 5, { spawn: 'none' }); __run(0.6); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card over a fight`); q.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = G[0]; P.z = G[2] + 1; P.vx = P.vz = 0; }
-      __run(0.8); if (!(Game.banner && Game.banner.strip && /15:00/.test(Game.banner.over))) bad.push(`${hero}: no 15:00 card at the gates`); __run(0.8); tap('Space'); __run(0.5); if (Game.banner && Game.banner.strip) bad.push(`${hero}: the card not let go`);
       Campaign.start(sv3); __run(1); if (F().ph !== 'gone' || !F().body) bad.push(`${hero}: the reload after the plan ${F().ph}`);
+      // the gates lead on: the road to the hub, 15:00 (Chapter 5, js/chapter5.js)
+      P.x = G[0]; P.z = G[2] + 1; P.y = World.groundAt(G[0], G[2] + 1, 1); P.vx = P.vz = 0; __run(1); if (Campaign.place !== 'line' || Campaign.clockText() !== '15:00') bad.push(`${hero}: the gates: ${Campaign.place} ${Campaign.clockText()}`);
       Campaign.start(sv1); __run(1); if (F().ph !== 'after' || !F().body || F().rafe) bad.push(`${hero}: the reload after the fight ${F().ph}`);
       Campaign.start(sv2); __run(1); if (F().ph !== 'end' || F().tix[0].visible || !F().body) bad.push(`${hero}: the reload at the end ${F().ph}`);
-      if (!bad.length) out.push(`${hero}: found 12:14, the talk and its beat, the clock 12:16, 12:17 blue, the fight, down brown and saved, the tickets, the end saved, 13:00 the plan and saved, the 15:00 card, three reloads`);
+      if (!bad.length) out.push(`${hero}: found 12:14, the talk and its beat, the clock 12:16, 12:17 blue, the fight, down brown and saved, the tickets, the end saved, 13:00 the plan and saved, three reloads, the gates on to the road at 15:00`);
     }
   } finally { hold('KeyF', false); PG.invulnerable = false; Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
@@ -3726,6 +3726,45 @@ check('Clyde tell at 13:00 (CS-030)', () => {
     if (!bad.length) out.push(`as Vee nothing armed · as Clyde armed at "I'm fine." · the tell's parry: the same outcome (streak +${a.streak}, caught), its look and sound one frame on · the next on time · fired once`);
   } finally { Sound.parry = s0; Sound.parryMedium = s1; Sound.parryHeavy = s2; PG.invulnerable = false; store.set('clydeTell', null); Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// Chapter 5, the road (CS-030, js/chapter5.js Road; the places lane's line: TownArt.LINE, lineCrowd()): the port's gates after 13:04 on to the
+// line at 15:00; their customers standing where the place puts them, blue-eyed, Old Tobias among them; one you come up to wakes as one of the
+// taken; through the checkpoints 16:30 and 18:10; the turn's card at 18:17 where the street opens, never over a fight; a reload at 16:30 there
+check('the road at 15:00 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true; store.set('roadWoke', null);
+    Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.GONE, explore: false, serial: 0 }); __run(1); const G = PORT.GATES; P.x = G[0]; P.z = G[2] + 1; P.vx = P.vz = 0; __run(1.5);
+    if (Campaign.place !== 'line' || Campaign.clockText() !== '15:00' || !Road.scene) { bad.push(`the gates: ${Campaign.place} ${Campaign.clockText()}`); return { ok: false, detail: bad.join(' · ') }; }
+    const S = Road.scene, n = S.crowd.length, tob = S.crowd.find((w) => w.i === -1); if (n < 400 || !tob || S.crowd.some((w) => !(w.fig.eye.material.color.b > 0.9))) bad.push(`the crowd ${n}, Tobias ${!!tob}`);
+    if (Campaign.objective() !== 'The hub. Through the quarantine line.') bad.push(`objective "${Campaign.objective()}"`);
+    __run(2); const w = S.crowd.filter((q) => q.ground && !q.gone && q.z < 40).sort((a, b) => b.z - a.z)[0]; P.x = w.x; P.z = w.z + 1.0; P.y = w.y; P.vx = P.vz = 0; __run(0.3);
+    if (!w.gone || !Enemies.list.some((e) => e.alive && Math.hypot(e.x - w.x, e.z - w.z) < 3)) bad.push(`coming up to one: gone ${w.gone}, at ${Math.hypot(P.x - w.x, P.z - w.z).toFixed(2)} m, ${w.ground}, alive ${Enemies.list.filter((e) => e.alive).length}`); for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2);
+    const L = TownArt.LINE.cards; P.x = 0; P.z = L['16:30'][1] - 1; P.y = World.groundAt(0, P.z, 1); P.vx = P.vz = 0; __run(0.3); const c1 = Campaign.clockText(), sv = store.get(Campaign.SAVE, null);
+    P.x = 0; P.z = L['18:10'][1] - 1; P.y = World.groundAt(0, P.z, 1); __run(0.3); const c2 = Campaign.clockText(); if (c1 !== '16:30' || c2 !== '18:10') bad.push(`the cards ${c1} ${c2}`);
+    for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = 0; P.z = L['18:10'][1] - 6; P.vx = P.vz = 0; __run(0.8);
+    if (!(Game.banner && Game.banner.strip && /18:17/.test(Game.banner.over))) bad.push('no 18:17 card'); __run(0.8); tap('Space'); __run(0.5);
+    Campaign.start(sv); __run(1); if (!Road.scene || Campaign.clockText() !== '16:30' || Math.abs(P.z - (L['16:30'][1] + 3)) > 1 || !Road.scene.crowd.find((q) => q.i === w.i).gone) bad.push(`the reload at 16:30: ${Campaign.clockText()} z ${P.z.toFixed(1)}, woken gone ${Road.scene && Road.scene.crowd.find((q) => q.i === w.i).gone}, store ${JSON.stringify(store.get('roadWoke', null))} serial ${Campaign.serial}`);
+    if (!bad.length) out.push(`the gates to the line at 15:00 · ${n} of their customers standing, Tobias among them, one woken by coming up · 16:30, 18:10 · the 18:17 card · the reload at 16:30 with the woken still gone`);
+  } finally { PG.invulnerable = false; store.set('roadWoke', null); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// A partner's state from another place isn't here (js/net.js Partner.here, js/story.js Campaign.stamp; HQ, 2026-11-02: after the port's
+// gates the host read the guest at its old port position, past the road's checkpoints): each place entered stamps place@clock; a state
+// carrying another stamp isn't here (its position not read) till one from this place comes; one with no stamp (an older build) still is
+check('partner from another place (CS-030)', () => {
+  fresh(); errs0(); const bad = [], n0 = Partner.net;
+  try {
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: 226800, explore: false, serial: 0 }); __run(0.5);
+    if (Campaign.stamp !== 'line@226800') bad.push(`the stamp "${Campaign.stamp}"`);
+    const st = (pl) => ({ m: 'campaign', gs: 'play', st: 'free', x: 0, y: 0, z: -52, pl });
+    Partner.net = st('port@217800'); if (Partner.here) bad.push('the old place\'s state is here');
+    Partner.net = st(Campaign.stamp); if (!Partner.here) bad.push('this place\'s state is not here');
+    Partner.net = st(undefined); if (!Partner.here) bad.push('an unstamped state is not here');
+  } finally { Partner.net = n0; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'stamped place@clock on entering; another place\'s state not here, this place\'s here, an unstamped one here' + errsOut() };
 });
 
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's

@@ -3,7 +3,7 @@
 // Vee at the seam's prompt framed by the two-shot, her hand on it, the second talk framed on both machines. Then the strip at 05:30: both up on
 // the north bridge, the mesh's lines on both, the clock's shot and the lens's clock on Clyde's machine (the guest's) and the host's, both let go
 // with their own yaw, both 'back'; the host's save, none on the guest. Then 06:17: the host alone in the mouth waits, both in and both hidden at
-// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save; on to the port: the guest finds Rafe, the talk, the clock and his eyes on both, the fight, down, the tickets, the end, 13:00 the plan (the blue at the frame's edge on Clyde's machine alone), the 15:00 card. Prints one JSON line; exits 1 on a failed step.
+// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save; on to the port: the guest finds Rafe, the talk, the clock and his eyes on both, the fight, down, the tickets, the end, 13:00 the plan (the blue at the frame's edge on Clyde's machine alone); through the gates together to the road at 15:00, the same crowd on both, one woken on both, 16:30 on both. Prints one JSON line; exits 1 on a failed step.
 import { open } from './headless.mjs';
 const H = await open(), G = await open(), P = [H, G], steps = {}, info = {};
 try {
@@ -73,7 +73,17 @@ try {
   for (let i = 0; i < 80 && !(await Promise.all(P.map(PS))).every((s) => s.ph === 'gone'); i++) await step(5); info.plan = await Promise.all(P.map(PS)); steps.planEach = info.plan.every((s) => s.ph === 'gone');
   info.flick = await Promise.all(P.map((h) => h.page.evaluate(() => ClydeTell.flickAt > 0))); steps.flickClydeOnly = !info.flick[0] && info.flick[1];
   steps.hostSavedPlan = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'port' && s.clock >= PORT.GONE; });
-  await G.page.evaluate(() => { const g = PORT.GATES; Player.x = g[0]; Player.z = g[2] + 1; Player.y = World.groundAt(g[0], g[2] + 1, 1); Player.vx = Player.vy = Player.vz = 0; }); await step(8); info.gates = await PS(G); steps.guestGatesCard = info.gates.card;
+  // ── 15:00, the road (Chapter 5): the guest alone at the gates waits; both there, on to the line at 15:00 on both; the same crowd stood on
+  // both; the guest comes up to one, it wakes on both (the host's enemy, the guest's link); the host through the first checkpoint, 16:30 on both
+  for (const h of P) await h.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); });
+  await G.page.evaluate(() => { const g = PORT.GATES; Player.x = g[0]; Player.z = g[2] + 1; Player.y = World.groundAt(g[0], g[2] + 1, 1); Player.vx = Player.vy = Player.vz = 0; }); await step(8); steps.gatesWait = (await H.page.evaluate(() => Campaign.place)) === 'port';
+  await H.page.evaluate(() => { const g = PORT.GATES; Player.x = g[0] + 1; Player.z = g[2] + 1; Player.y = World.groundAt(g[0] + 1, g[2] + 1, 1); Player.vx = Player.vy = Player.vz = 0; });
+  const RS = (h) => h.page.evaluate(() => ({ place: Campaign.place, clock: Campaign.clockText(), n: Road.scene ? Road.scene.crowd.length : 0, gone: Road.scene ? Road.scene.crowd.filter((w) => w.gone).map((w) => w.i) : null, stamp: Campaign.stamp, theirs: Partner.net && Partner.net.pl, here: Partner.here, at: [Math.round(Partner.x), Math.round(Partner.z)] }));
+  for (let i = 0; i < 30 && !(await Promise.all(P.map(RS))).every((s) => s.place === 'line' && s.n > 400); i++) await step(5); info.road = await Promise.all(P.map(RS)); steps.roadEach = info.road.every((s) => s.place === 'line' && s.clock === '15:00') && info.road[0].n === info.road[1].n && info.road[0].n > 400;
+  const wi = await G.page.evaluate(() => { const w = Road.scene.crowd.filter((q) => q.ground && !q.gone && q.z < 40).sort((a, b) => b.z - a.z)[0]; Player.x = w.x; Player.z = w.z + 0.6; Player.y = w.y; Player.vx = Player.vz = 0; return w.i; }); // (0.6 m: the host sees the guest through the link's smoothing)
+  for (let i = 0; i < 20; i++) { await step(2); const g = await Promise.all(P.map(RS)); if (g.every((s) => s.gone && s.gone.includes(wi))) break; } info.woke = await Promise.all(P.map(RS)); steps.wokeEach = info.woke.every((s) => s.gone.includes(wi)) && (await H.page.evaluate(() => Enemies.list.some((e) => e.alive)));
+  for (const h of P) await h.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); });
+  await H.page.evaluate(() => { Player.x = 0; Player.z = TownArt.LINE.cards['16:30'][1] - 1; Player.y = World.groundAt(0, Player.z, 1); Player.vx = Player.vz = 0; }); for (let i = 0; i < 20 && !(await Promise.all(P.map(RS))).every((s) => s.clock === '16:30'); i++) await step(2); info.leg2 = await Promise.all(P.map(RS)); steps.leg2Each = info.leg2.every((s) => s.clock === '16:30');
   info.rings = await Promise.all(P.map((h) => h.page.evaluate(() => __rings))); steps.ringsEach = info.rings.every((n) => n === 11);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));
   console.log(JSON.stringify({ ...steps, info, errors }));

@@ -487,7 +487,7 @@ const CastFar = {
   off: false, bakeMs: 0, // (off: every far person on its own body again: the harness's before and after)
   take(fig, ent) {
     if (this.off || !Variant.is('cast', 'B') || (typeof Enemy !== 'undefined' && ent instanceof Enemy) || !R.camera) return false;
-    const c = R.camera.position, dx = ent.x - c.x, dz = ent.z - c.z; if (dx * dx + dz * dz < CAST_FAR * CAST_FAR) return false;
+    const c = R.camera.position, dx = ent.x - c.x, dz = ent.z - c.z, far = ent.farAt || CAST_FAR; if (dx * dx + dz * dz < far * far) return false; // (ent.farAt: a person's own reach, nearer for a still crowd: Chapter 5's road, CS-030)
     const key = fig.kind + '|' + (fig.kind === 'townsfolk' ? (fig.castOpts && fig.castOpts.seed || 1) : (ent.scale || 1).toFixed(2));
     let K = this.kinds[key]; if (!K) { if (this.baked) return false; this.baked = true; const t0 = performance.now(); // (one shape baked a frame, about 4 ms: the rest on their bodies till their turn)
       K = this.kinds[key] = this.make(this.bake(fig, ent), fig); this.bakeMs += performance.now() - t0; }
@@ -546,8 +546,21 @@ const CastFar = {
     const m = new THREE.InstancedMesh(g, this.material(fig), 1), done = () => { g.dispose(); m.material.dispose(); };
     try { (R.renderer.compileAsync ? R.renderer.compileAsync(m, R.camera, R.scene) : Promise.resolve(R.renderer.compile(m, R.camera, R.scene))).then(done, done); } catch (e) { done(); }
   },
+  // a still person pinned into the far tier (Chapter 5's crowd, CS-030; HQ, 2026-11-02: "posed once in cast.js's far tier and never ticked"):
+  // written once into its shape's own pinned block, drawn every frame with nothing more done for it, until unpinned (woken, or come near)
+  pin(fig, ent) {
+    if (this.off || !Variant.is('cast', 'B') || !R.camera || ent.farPin) return !!ent.farPin; const key = fig.kind + '|' + (fig.kind === 'townsfolk' ? (fig.castOpts && fig.castOpts.seed || 1) : (ent.scale || 1).toFixed(2));
+    let K = this.kinds[key]; if (!K) { if (this.baked) return false; this.baked = true; const t0 = performance.now(); K = this.kinds[key] = this.make(this.bake(fig, ent), fig); this.bakeMs += performance.now() - t0; }
+    const Q = K.pin || (K.pin = Object.assign(this.make(K.geo.clone(), fig), { list: [], dirty: true })); Q.list.push(ent); Q.dirty = true; ent.farPin = Q; fig.group.visible = false; fig.farHid = true; return true;
+  },
+  unpin(fig, ent) { const Q = ent.farPin; if (!Q) return; Q.list.splice(Q.list.indexOf(ent), 1); Q.dirty = true; ent.farPin = null; },
+  pinFlush(Q) {
+    if (!Q.dirty) return; Q.dirty = false; while (Q.list.length > Q.cap) this.grow(Q);
+    Q.list.forEach((ent, i) => { this.q.setFromAxisAngle(this.yAx, ent.yaw || 0); this.m.compose(this.v.set(ent.x, ent.y || 0, ent.z), this.q, this.one); Q.mesh.setMatrixAt(i, this.m); Q.w.array[i] = 0.5; });
+    if (Q.list.length && Q.mesh.parent !== R.scene) R.scene.add(Q.mesh); Q.mesh.count = Q.list.length; Q.mesh.instanceMatrix.needsUpdate = true; Q.w.needsUpdate = true;
+  },
   // before each render: this frame's far people drawn, and the count started again for the next
-  flush() { this.baked = false; for (const K of Object.values(this.kinds)) { const m = K.mesh; if (K.n && m.parent !== R.scene) R.scene.add(m); m.count = K.n; m.instanceMatrix.needsUpdate = true; K.w.needsUpdate = true; K.n = 0; } },
+  flush() { this.baked = false; for (const K of Object.values(this.kinds)) { if (K.pin) this.pinFlush(K.pin); const m = K.mesh; if (K.n && m.parent !== R.scene) R.scene.add(m); m.count = K.n; m.instanceMatrix.needsUpdate = true; K.w.needsUpdate = true; K.n = 0; } },
   count() { let n = 0; for (const K of Object.values(this.kinds)) n += K.mesh.count; return n; },
 };
 { const r0 = R.render; R.render = function (...a) { CastFar.flush(); return r0.apply(this, a); }; }
