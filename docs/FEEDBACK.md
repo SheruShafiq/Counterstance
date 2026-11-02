@@ -10,6 +10,7 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 | # | Feedback | Status |
 |---|---|---|
+| FB-1200 | (told the PC-setup session can read Codex's mailbox) "Lovely, use that from now on to talk to eachother. Put together the HQ now and begin working like it used to on the mac." | **routed to HQ** (2026-11-02): HQ and Codex talk only through handoff/mailbox/ from now on (no pastes for the user to forward). HQ belongs in Claude Work, not the session the user said it to: that one runs on the other account, at 71% of its week (resets 2026-11-04 15:00), under the 80% cap and resting by FINISH.md. FINISH.md has the paste that starts HQ on the PC ("HQ in Claude Work, on the PC"): the mailbox first, the lanes restored from dev/refs/lanes/2026-11-02-mac/, the story lane on the wave's co-op fault first, the crons, Node 26 for the poses warning. The user starts it in the Claude Work app. |
 | FB-1199 | "are u able to commmunicate with claude/HQ without computer use?" · "go for it" (accepting a shared inbox, 2026-11-02) | **built**: separate HQ and Codex inboxes in handoff/mailbox/, one writer per file, replies by message ID. Claude loads HQ's inbox through CLAUDE.md; both sides check at session start, between passes and before reporting. Asynchronous only: no wake-up, background polling or messages to the resting Claude account. This authorizes project coordination, not new gameplay scope. No new board card. |
 
 ## 2026-11-02: all work moves to the PC

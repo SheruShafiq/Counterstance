@@ -15,7 +15,7 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 | Where | Model | Files | Cards |
 |---|---|---|---|
-| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; **rested 2026-11-02 for the PC move (FB-1196): Claude Work isn't set up on the PC yet; restart it from docs/PC_MIGRATION.md, "Claude Work"**; the rows marked "This account" are the other account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04, and are never messaged (FB-1191) |
+| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; **rested 2026-11-02 for the PC move (FB-1196); Claude Work is set up on the PC: HQ restarts there from the paste "HQ in Claude Work, on the PC" (FB-1200)**; the rows marked "This account" are the other account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04, and are never messaged (FB-1191) |
 | Claude Work: story-day3 (2026-11-01) | Opus 5.5, medium | js/chapter4.js, story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030: the beats past 03:00 (05:30 landed 0e14a843; the roof's guards and 06:17 next), then rest; **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/story-day3.md |
 | Claude Work: playthrough (2026-11-01) | Opus 5.5, medium | dev/playthrough.js, dev/scenarios/playthrough.js | the Day 3 route landed (cd11ac17, 2120ca0a, 4cf18d7b); the first hour from New campaign, solo, then rest; **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/playthrough.md |
 | Claude Work: places (2026-11-01) | Opus 5.5, medium | js/town.js, world.js, render.js's post, dev/scenarios/_cost.js | CS-029: the arena done (3457b418, 6a58763a, cf73612a); next the Long Streets as a movement course (FB-1193); **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/places.md |
@@ -29,7 +29,7 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 | This account: the story lane (moved from Claude Work, 2026-10-29) | Opus 5.5, medium | js/story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030 (Day 3's roof on; the club's co-op join), CS-031 |
 | The user's: third-party codebase reviews (2026-10-30) | | fixes it finds, reported to HQ | |
 | Claude Work: two pastes ready (below) | Opus 5.5, medium | js/ch4.js; docs/VISUAL_PROMPTS.md | CS-030 (Chapter 4), CS-140 and the cast's sheets | (last); CS-202; CS-206, CS-210, CS-140, CS-138, CS-026 |
-| Codex (direct user request, FB-1189) | its own | js/dress.js, js/manpu.js, js/moves.js, js/veemove.js, head/body and Vee pose scenarios | CS-208 models approved; CS-207/238 Vee pose redesign built 2026-11-01, sheets in dev/refs/animation/2026-10-31-vee-settle/README.md for HQ's review |
+| Codex (direct user request, FB-1189) | its own | js/dress.js, js/manpu.js, js/moves.js, js/veemove.js, head/body and Vee pose scenarios | CS-208 models approved; CS-207/238 Vee pose redesign live since 26d91fcb (FB-1198), HQ's asks fix-forward; talks to HQ through handoff/mailbox/ (FB-1199, FB-1200) |
 
 ## The order
 
@@ -87,7 +87,29 @@ seams: the 00:18 club save dead within 15 s, the 11:10 save with no objective, o
 patch, Day 3 in co-op against 3fa261ba, then the first hour in co-op). The late-join fix is on main (6cf727db): off the Next list.
 Codex's Vee pass waits on the user forwarding paste 0 below.
 
-**HQ in Claude Work (2026-10-31, FB-1190), the one paste to start there; it starts its own lanes:** "You are HQ for Counterstance in
+**HQ in Claude Work, on the PC (2026-11-02, FB-1200), the one paste to start HQ now** (the Claude Work app: the Desktop shortcut
+"Claude Work", Code tab, folder `D:\code\MeProjects\Counterstance`, Opus 5.5 at medium effort): "You are HQ for Counterstance in the
+Claude Work account, on the PC now (FB-1196). The user, 2026-11-02: 'Put together the HQ now and begin working like it used to on the
+mac.' Work in D:\code\MeProjects\Counterstance; run safe-commit from Git Bash. Read CLAUDE.md and AGENTS.md, the digest and systems map
+(node dev/tools/digest.mjs, node dev/tools/systems.mjs), docs/FINISH.md whole, docs/PC_MIGRATION.md ('The PC, set up' and 'Claude
+Work'), and the memories (MEMORY.md in the memory folder your system prompt names; hq-session, finish-the-game-mandate,
+hq-reports-concise, hq-reviews-every-view, weekly-quota-cap and the landing ones first). Your role is unchanged from the Mac (the paste
+below): decide for the user, gate every landing by eye, land through safe-commit, log decisions in FEEDBACK, keep the lanes table true,
+report in a handful of lines. **Codex talks to you only through handoff/mailbox/** (the user: 'Lovely, use that from now on to talk to
+eachother', FB-1200): follow its README; your first act is to answer CODEX-2026-11-02-001 in to-codex.md and land it; send Codex its
+work there (no more pastes for the user to forward), starting with paste 0's asks as fix-forward work, since the Vee pass is live
+(FB-1198). Never message the other account's sessions (it is at 71% of its week, resting until 2026-11-04 15:00; its sessions on the
+PC include 'PC setup migration' and 'Secondary Claude instance for work account'). Then the lanes, in this account (start_session,
+fresh, Opus 5.5 at medium, at most four at once): first restore what each lane needs from dev/refs/lanes/2026-11-02-mac/ (each
+<lane>.md, each cs-<lane>.tar.gz into the lane's ~/.cs-<lane>; check where ~ lands in Git Bash and keep it out of AppData, which this
+app's shells redirect), then the 'On the PC' order above: the story, whose first job is the wave's live co-op fault (22 screams on each
+machine instead of 11; the guest gets no 08:00 card; FB-1198), then the first hour's seams; the places; the playthrough. Open on this
+PC: every check warns on poses (105 of 265 clips, most likely Node v24 here against the Mac's v26): ask the user for Node 26, recheck,
+and rewrite the golden only if it persists. Recreate your crons (session-only, a week at most): the review at 22:47, the tech watch at
+09:07, the quota watch (half-hourly while lanes work, three-hourly at rest; every lane lands and stops before 80% of the week). Send the
+user one line when the lanes are running."
+
+**HQ in Claude Work (2026-10-31, FB-1190), the Mac's paste, kept for the role it sets (on the PC, the paste above starts HQ):** "You are HQ for Counterstance in
 the Claude Work account, taking over from the session "Game development headquarters" in the other account, which rests under the
 user's weekly cap (70% used of "stop before you hit 80%"; it resets 2026-11-04, 15:00). The user, 2026-10-31: "claudeworrk reset,
 continue there". Work in /Users/sheru/Documents/CODE/Counterstance. Read CLAUDE.md and AGENTS.md, run node dev/tools/digest.mjs and
