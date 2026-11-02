@@ -4,7 +4,8 @@
 // as orchestrator". settings.json makes Haiku the default (CLAUDE_CODE_SUBAGENT_MODEL); this PreToolUse hook refuses any call that
 // would put something else under the orchestrator: an Agent call naming another model, a fork (forks always inherit the parent's
 // model), a Workflow script that names another model or leaves any agent() without Haiku. Exit 2 blocks the call and hands stderr back to the model.
-'use strict';
+// (2026-11-02: require() is undefined in an .mjs, and the try swallowed it, so a Workflow by scriptPath was never read: an import now)
+import { readFileSync } from 'node:fs';
 let raw = '';
 process.stdin.on('data', d => raw += d).on('end', () => {
   let ev; try { ev = JSON.parse(raw); } catch (e) { process.exit(0); }
@@ -16,7 +17,7 @@ process.stdin.on('data', d => raw += d).on('end', () => {
   }
   if (tool === 'Workflow') {
     let src = inp.script || '';
-    if (!src && inp.scriptPath) { try { src = require('fs').readFileSync(inp.scriptPath, 'utf8'); } catch (e) {} }
+    if (!src && inp.scriptPath) { try { src = readFileSync(inp.scriptPath, 'utf8'); } catch (e) {} }
     const m = src.match(/model\s*:\s*['"`]([^'"`]+)['"`]/g) || [];
     const bad = m.filter(s => !/haiku/i.test(s));
     if (bad.length) no('The workflow script names ' + bad.join(', ') + '; every agent() must run on "haiku".');

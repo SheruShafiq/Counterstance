@@ -1,7 +1,8 @@
 {
   "model": "claude-opus-5-5",
   "env": {
-    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5"
+    "CLAUDE_CODE_SUBAGENT_MODEL": "claude-haiku-5-5",
+    "CLAUDE_CODE_SUBAGENT_MODEL_FORCE": "1"
   },
   "hooks": {
     "SessionStart": [
@@ -39,6 +40,17 @@
           {
             "type": "command",
             "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/git-door.mjs\""
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write|MultiEdit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node \"$CLAUDE_PROJECT_DIR/.claude/hooks/js-check.mjs\""
           }
         ]
       }

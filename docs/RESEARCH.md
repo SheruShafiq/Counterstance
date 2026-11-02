@@ -2,6 +2,45 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Tooling for the PC and the way we work (2026-11-02, FB-1205)
+
+The user, 2026-11-02: "Feel free to install Node26 as well as all other tooling that might help accelerate your work. Feel free to do
+big and wide research on all tooling thatd help improve your output and processes." Six Haiku research agents, one area each; their
+claims are from search results and docs, not run here unless said. HQ's calls: **adopt** (done or doing), **spike** (a lane tries it),
+**watch**, **no**.
+
+| Area | Find | Call | Why, for this game |
+|---|---|---|---|
+| Claude Code | PostToolUse hook: `node --check` every edited .js/.mjs | **adopt, done** | A syntax error comes back on the edit, not 20 minutes into a landing (`.claude/hooks/js-check.mjs`) |
+| Claude Code | `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1` beside the Haiku default | **adopt, done** | Rule 13 pinned by the harness, not only by the hook. The hook's Workflow-by-path branch was silently dead (`require` in an .mjs): fixed |
+| Claude Code | `notify_when_idle` on SendMessage | **adopt** | HQ waits on a lane without polling or waking it |
+| Claude Code | Background sessions default to their own worktree | **no** (rule 15) | Start lanes from the app, never `claude --bg`, until a setting is verified |
+| Claude Code | Agent teams | **no** | Experimental, ~7x tokens |
+| Harness | A map from js/ files to the scenarios and checks they touch, so `--only` runs what a change can break | **spike** (the playthrough lane) | Cuts the reruns between landings; the full check stays the landing's proof |
+| Harness | Playwright's `channel: 'chromium'` (full Chrome headless) and logging the real GPU path per page | **watch** | Our runs already report ANGLE D3D11 on the 4090 |
+| Look | A local vision model (Qwen3-VL 4B/8B on Ollama, about 3-10 GB) pre-screening sheets for blank frames, missing bodies, HUD over a shot | **spike after the reset** | Triage only; HQ's eye stays the gate |
+| Look | three.js r170 → r187 on WebGLRenderer, in steps with before/after frames (r180 renamed depth defines, r181 brightened rough specular, r187 changed PMREM and setViewport under render targets) | **watch** | The planned upgrade pass, before the mobile pass; WebGPURenderer would mean rewriting the ink shader and the post in TSL: **no** |
+| Look | BatchedMesh / InstancedMesh for the town | **watch** | The Long Streets' cost (5-6.5 ms) is the places lane's next measurement |
+| Sound | CLAP embeddings (CC0): a new sound's similarity to approved ones; FFmpeg's `ebur128` for LUFS and true peak on the offline renders | **spike after the reset** (CS-050) | An AI that can't hear gets a second proxy beyond peak and RMS |
+| Sound | Audiobox Aesthetics (CC-BY 4.0) as a quality score | **watch** | Trained on speech and music more than SFX |
+| Sound | Faust (WASM), Stable Audio Open | **no** | A second language for sounds already in JS; generated audio breaks rule 9 |
+| Motion | WHAM (MIT code; SMPL licence separate) for video to 3D pose | **watch** | Better than MediaPipe for real martial-arts reference; GVHMR and GENMO are non-commercial |
+| Motion | NVIDIA Kimodo (SOMA checkpoints commercial-OK; SMPL-X R&D only): text plus keyframes and contacts | **watch** | The closest fit for constrained combat in-betweening, for the cast's set pieces |
+| Motion | Cascadeur (commercial GUI: AutoPosing, video mocap, in-betweening) | **the user's call** | A paid tool for a human animator; this project's poses are code |
+| Machine | Dev Drive (ReFS) for the checkout and npm's cache | **the user's call** | Vendor says up to 30% on builds and git; it needs a new drive or VHD |
+| Machine | Node 26 LTS (26.13) | **adopt, waiting on the user's admin prompt** | Likely clears the poses warning (Node v24 here against the Mac's v26) |
+| Machine | ImageMagick (or sharp/libvips) | **adopt** | The playthrough lane's contact sheets need it on the PC |
+
+Sources: [cross-session messaging](https://code.claude.com/docs/en/cross-session-messaging) · [hooks](https://code.claude.com/docs/en/hooks) ·
+[sub-agents](https://code.claude.com/docs/en/sub-agents) · [agent teams](https://code.claude.com/docs/en/agent-teams) ·
+[Playwright browsers](https://playwright.dev/docs/browsers) · [three.js migration guide](https://github.com/mrdoob/three.js/wiki/Migration-Guide) ·
+[r187](https://github.com/mrdoob/three.js/releases/tag/r187) · [WebGPURenderer manual](https://threejs.org/manual/en/webgpurenderer) ·
+[CLAP](https://github.com/LAION-AI/CLAP) · [Audiobox Aesthetics](https://huggingface.co/facebook/audiobox-aesthetics) ·
+[WHAM](https://github.com/yohanshin/WHAM) · [Kimodo SOMA](https://huggingface.co/nvidia/Kimodo-SOMA-SEED-v1.1) ·
+[GVHMR](https://github.com/zju3dv/GVHMR) · [Cascadeur plans](https://cascadeur.com/plans) ·
+[Dev Drive](https://blogs.windows.com/blog/2023/06/01/dev-drive-performance-security-and-control-for-developers/) ·
+[Qwen3-VL](https://simonwillison.net/2025/Sep/23/qwen3-vl) · [sharp performance](https://sharp.pixelplumbing.com/performance)
+
 ## "The Power to Resist", the first 22 seconds: a 6-beat metal riff on a pedal (2026-10-19, FB-1015, CS-020)
 
 **Asked:** "another music track i found for the game to take inspiration from, only uptill the 0:22 mark though". An untagged
