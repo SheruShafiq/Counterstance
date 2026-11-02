@@ -183,7 +183,7 @@ const Heavy = {
     P.airJumps = 0; P.airDash = 0; // (no double jump, no air dash: every move is the gun's)
     if (G && !G.form && G.ammo <= 0 && G.rel <= 0) Gun.startReload(P); // empty: the reload, long ("Make the reload a punishment")
     this.inputs(P); this.loadTick(P, dt); this.hookTick(P, dt);
-    H.aimE = H.hookCD <= 0 && !H.hook && P.state !== 'meathook' ? this.hookTarget(P) : null; // (what X would bite: the HUD shows it)
+    H.aimE = H.hookCD <= 0 && !H.hook && P.state !== 'meathook' && !Game.noDraw ? this.hookTarget(P) : null; // (what X would bite: the HUD shows it; a game that draws nothing, the solo stand-in's, skips it: 0.7 ms a frame of raycasts, 2026-11-02; hookFire finds its own)
     this.melee(P, dt);
     if (H.carry) { // his hands are full: no gun; a click throws it
       this.carryTick(P, dt); Gun.aimRay(P);

@@ -68,6 +68,13 @@ const Wire = {
 };
 
 // ── the partner's hero: a puppet of what they send (and, on the host, something enemies can go for) ──
+// is a body inside the camera's view: a sphere round its middle, wide enough for the blade, the cloth and the hair (the partner's body isn't
+// built out of it: below)
+const _pFr = new THREE.Frustum(), _pM = new THREE.Matrix4(), _pS = new THREE.Sphere();
+// a body back in view after its build was skipped: its cloth and its follow-through start from its pose, as on its first frame, not from where
+// it was seconds ago (the figure's own warm flags: the cloth job's cwarm, the follow-through's warm; dress.js is Codex's, so the reset is here)
+const figCold = (f) => { f.lastT = null; f.lastPos = null; for (const p of f.parts || []) { p.cwarm = false; p.warm = false; } };
+const partnerSeen = (e) => { const c = R.camera; c.updateMatrixWorld(); _pM.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); _pFr.setFromProjectionMatrix(_pM); _pS.center.set(e.x, e.y + 1, e.z); _pS.radius = 2.2; return _pFr.intersectsSphere(_pS); };
 const Partner = {
   fig: null, J: null, anim: { pose: basePose() }, build: BUILD.player, scale: 1, r: 0.35,
   x: 0, y: -100, z: 0, yaw: 0, time: 0, visible: false, sheathed: false, net: null, name: '', hereShown: false, flipAt: 0,
@@ -137,7 +144,12 @@ const Partner = {
   },
   render() {
     if (!this.fig) return;
-    const on = this.visible && this.here && this.net.v !== 0;
+    // (its body is built only while it's in the camera's view, its pose still solved every frame (update, above): out of it the figure is
+    // hidden, so no stale body stands where it was, and back in view its cloth starts from its pose. The solo stand-in follows behind you,
+    // behind the camera much of a walk, and its dressed body was rebuilt every frame: 3.7 ms of the page's 10.9 at the 18:00 street,
+    // FB-1098, HQ 2026-11-02; a real partner's the same)
+    const here = this.visible && this.here && this.net.v !== 0, on = here && !Game.noDraw && partnerSeen(this); // (a game that draws nothing, the solo stand-in's, never builds it: the oath reads the pose)
+    if (here && !on) this.fig.away = true; else if (on && this.fig.away) { this.fig.away = false; figCold(this.fig); }
     this.fig.setVisible(on); for (const k in this.ribbons) this.ribbons[k].mesh.visible = on && this.fig.ribbonOn(k);
     if (!on) { this.smear.mesh.visible = false; if (this.def.render) this.def.render(this); return; }
     const f = this.fig, J = this.J;

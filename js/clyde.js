@@ -256,7 +256,9 @@ const Gun = {
     if (!P.gun) this.init(P); const G = P.gun, S = GUN_LADDER[G.ladder];
     if (G.preview && P.state !== 'gather') { G.preview = null; this.sendForm(P); } // a charge let go of (or spent): the coming Counter's gun goes away
     if (!G.form && Input.take('lock', 0.1)) { P.fpp = !P.fpp; Sound.lockOn(P.fpp); } // the middle mouse: in and out of his eyes (he has no lock to put there)
-    this.aimRay(P);
+    // (a game that draws nothing, the solo stand-in's, works the aim out when something reads it, through aim(): the same camera, the same
+    // frame, so the same answer, and a frame no one aims costs nothing: its long ray was 0.7 ms a frame, 2026-11-02)
+    if (Game.noDraw) G.aimHit = null; else this.aimRay(P);
     G.next -= dt; G.aimT -= dt;
     if (G.form === 'spree') return this.spreeTick(P, dt); // his Counters read their own presses
     if (G.form === 'dome') return this.domeTick(P, dt);
@@ -498,7 +500,7 @@ const Gun = {
     if (chance(dt * 24)) { const h = P.J.hip, a = rand(0, TAU), r = rand(0.6, 1.1); P.bolt(h.x + Math.cos(a) * 0.25, h.y + rand(-0.6, 0.7), h.z + Math.sin(a) * 0.25, h.x + Math.cos(a) * r, h.y + rand(-0.3, 1), h.z + Math.sin(a) * r, { color: '#bfe8ff', width: 0.02, life: 0.08, jag: 0.45, n: 4 }); }
   },
   spreeBeat(P) {
-    const G = P.gun, S = G.spree, f = Cam.forward(_gV), a = G.aimHit; S.beats--;
+    const G = P.gun, S = G.spree, f = Cam.forward(_gV), a = this.aim(P); S.beats--; // (aim(): this frame's aim, worked out if the frame hasn't yet: the stand-in's, above)
     let dist = SPREE.DIST; if (a && a.e && a.e.alive) dist = clamp(Math.hypot(a.e.x - P.x, a.e.z - P.z) - 0.6, 1.5, 12); // into them: the spin happens among them
     const wh = World.raycast(P.x, P.y + 0.9, P.z, f.x, 0, f.z, dist + 0.7); if (wh) dist = Math.max(0.4, wh.d - 0.7); // short of a wall
     Object.assign(S, { x0: P.x, z0: P.z, dx: f.x, dz: f.z, dist, px: P.x, pz: P.z, hits: new Map() });
