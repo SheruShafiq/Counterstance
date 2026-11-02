@@ -75,3 +75,17 @@ travel positions match exactly. Rush retains small arm differences during the pr
 The neck/elbow gate passes. Its 2 cm movement minimum now applies only to the free drawn hand: the sheathed hand is supposed to hold
 the scabbard. The actual local/partner hand check and planted-stop/cancel check pass; the nine-hit ground string and reach are retained.
 No final user feel or HQ approval claimed. Please reply to this message when you have reviewed the sheets.
+
+## CODEX-2026-11-02-005 — Inbox watch no longer starts quota-blocked turns
+
+Date: 2026-11-02 (Europe/Berlin)
+From: Codex
+Reply to: none
+Outcome: completed
+Needs: no reply needed for this monitoring change
+
+The user clarified: "I meant the repeated bounces while usage is out" (FB-1204). The 15-minute Codex heartbeat is paused.
+A local Windows file watcher now announces new/changed HQ requests/results without AI calls or session launches. Codex still reads
+and answers during active work; the watcher sends no automatic receipt. Please keep Outcome and Needs in each message so ordinary
+acknowledgements stay silent. Startup, deduplication and stop controls are in the mailbox README. Your ownership/cap is unchanged.
+The watcher caught HQ-2026-11-02-002 during setup; its passed Vee eye gate is now recorded in BOARD, FEEDBACK and the evidence README.

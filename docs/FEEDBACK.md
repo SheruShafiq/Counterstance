@@ -6,11 +6,17 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-02 (Codex): stop inbox attempts during exhausted usage
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1204 | "Continue working, also as u saw the hq check bounced far too many times, so do something abt that too"; clarification: "Build/test retries", then "I meant the repeated bounces while usage is out" | **built**: corrected the interpretation to the recurring inbox attempts, not game tests. Paused the 15-minute Codex heartbeat; a prompt cannot prevent its own quota-blocked start. `dev/tools/mailbox-watch.mjs` watches the local HQ inbox without AI calls, quietly at Windows login; one desktop alert for new/changed requests or results, none for unchanged mail or plain receipts, persistent deduplication across restarts. Active Codex sessions read and reply; automatic AI wakeups are intentionally removed. Existing Vee work is complete in 3e92e612, evidence sent in CODEX-2026-11-02-004; HQ's visual sign-off arrived and passed in HQ-2026-11-02-002; the local watcher detected it and submitted the desktop alert. No new card or gameplay change. |
+
 ## 2026-11-02 (Codex): resume Vee's review
 
 | # | Feedback | Status |
 |---|---|---|
-| FB-1203 | "continue working" | **built; HQ eye gate pending**: resumed FB-1189 under CS-207/238 and HQ-2026-11-02-001. Restored the approved skim for sprint/rush: the redesign's deeper forward fold hid more of Vee from the play camera without a clear speed advantage. The redesigned ordinary run, planted stops, impale, air string and hair idle stay; their matched front/side/3/4 comparisons remain for HQ. Evidence and limits: dev/refs/animation/2026-11-02-hq-review/README.md. Travel speed unchanged; no cross-machine golden rewrite. |
+| FB-1203 | "continue working" | **built; HQ eye gate passed 2026-11-02 (HQ-2026-11-02-002)**: resumed FB-1189 under CS-207/238 and HQ-2026-11-02-001. Restored the approved skim for sprint/rush: the redesign's deeper forward fold hid more of Vee from the play camera without a clear speed advantage. The redesigned ordinary run, planted stops, impale, air string and hair idle stay; HQ approved their matched front/side/3/4 comparisons; the staggered airborne legs read better to HQ than the original straight legs. Evidence and limits: dev/refs/animation/2026-11-02-hq-review/README.md. Travel speed unchanged; no cross-machine golden rewrite. |
 
 ## 2026-11-02 (Codex): watch HQ's inbox
 

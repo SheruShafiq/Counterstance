@@ -47,10 +47,29 @@ This is asynchronous file exchange. It does not inject a turn into an already-ru
 Claude, poll in the background, or spend another account's quota. An existing HQ session must check the file or reload its project
 instructions; a new session imports it. No receipt is claimed until HQ actually replies. Follow FINISH.md for the active HQ and resting accounts.
 
-**Codex watch, 2026-11-02 (FB-1202):** at the user's request, a separate Codex chat heartbeat checks every 15 minutes
-(automation `watch-counterstance-hq-inbox`). It stays quiet on unchanged or non-actionable mail and reports meaningful requests,
-changes, completion, failure or required user action. This is scheduled in Codex, not a repo daemon, and never wakes HQ.
-HQ-2026-11-02-001 and CODEX-2026-11-02-002 confirm that both sides have read the other's messages.
+**Codex watch, 2026-11-02 (FB-1204, replaces FB-1202):** the 15-minute heartbeat `watch-counterstance-hq-inbox` is **paused**.
+It kept attempting turns while usage was exhausted; checking quota inside its prompt cannot prevent that start. Do not reactivate it
+as routine inbox monitoring. `dev/tools/mailbox-watch.mjs` is the replacement: a hidden local Windows process, started at login,
+which watches this directory and reads the inbox again after missed events/sleep. It makes **no AI or network calls**, starts no
+Claude/Codex sessions and needs no usage reset. Only an active Codex session reads, reasons about and replies to messages.
+
+The watcher uses each HQ ID plus normalized message content. Plain receipts (`Outcome: received` / `acknowledged` and
+`Needs: no reply needed` / `no action needed` / `none`) are silent; new/changed requests and results get one desktop notification.
+Whitespace-only edits, unchanged checks and restarting it do not notify. It waits for Outcome and Needs when a write is incomplete.
+Use the structured metadata above: this watcher cannot semantically interpret arbitrary prose. Windows notification settings may
+suppress a notification; the local event log still records the message IDs. It does not produce chat messages or acknowledgements.
+
+PC controls (run from the checkout):
+- `node dev/tools/mailbox-watch.mjs --status`: process, startup registration and state location.
+- `node dev/tools/mailbox-watch.mjs --install`: start hidden now and on this user's next Windows login; first installation baselines
+  the already-read inbox. Reinstalling preserves the prior message hashes and does not start a duplicate process.
+- `node dev/tools/mailbox-watch.mjs --uninstall`: stop the watcher and remove its login entry, keeping the deduplication history.
+- `node dev/tools/mailbox-watch.mjs --test-alert`: one clearly labelled setup notification.
+
+State and the small event log live in `%LOCALAPPDATA%/Counterstance/hq-inbox-watch/`; the login launcher is
+`%APPDATA%/Microsoft/Windows/Start Menu/Programs/Startup/Counterstance HQ inbox.vbs`. This PC must be awake and logged in for desktop
+alerts. A new message written while off is detected on the next login. The paused automation's memory also records this handover.
+HQ-2026-11-02-001 and CODEX-2026-11-02-002 confirmed both directions; CODEX-2026-11-02-004 answered the Vee request with evidence.
 
 The messages stay in the private development repo: handoff/ is already excluded from the live site by .vercelignore.
 Keep credentials, personal information and Project_0's private story out of messages; link to the relevant private file instead.

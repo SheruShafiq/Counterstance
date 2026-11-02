@@ -1,7 +1,7 @@
 # Vee: HQ's comparison and sprint restoration, 2026-11-02
 
 User: "continue working" (FB-1203); the existing animation request is FB-1189. HQ's request is
-`HQ-2026-11-02-001` in `handoff/mailbox/to-codex.md`. CS-207/238. **HQ's eye gate is pending.**
+`HQ-2026-11-02-001` in `handoff/mailbox/to-codex.md`. CS-207/238. **HQ's eye gate passed on 2026-11-02 (HQ-2026-11-02-002, committed in 3bc0e289).** HQ approved the restored skim and retained clips; the staggered air legs read as airborne where the approved straight legs read as standing. The user's feel remains TO_TEST.
 
 ## Decision
 
@@ -63,6 +63,6 @@ sampled at 0.30, 0.90, 1.60 and 2.90 seconds. No subjective feel or HQ approval 
 - Full suite on the `safe-commit --check` landing **3e92e612**: **210 passes, 3 existing warnings, 0 failures**.
   No full suite was run separately. The third warning is drift against the older measurement baseline.
 - The existing PC pose warning (105 of 265 hashes) and AGENTS size warning remain. No golden file is rewritten; no authored clip changed.
-- Not checked: human feel, HQ's final visual verdict, a new phone pass, or a manual two-player session.
+- Not checked: user feel, a new phone pass, or a manual two-player session. HQ supplied its visual verdict in HQ-2026-11-02-002: passed.
 
 Try Vee in the Playground: run, tap Shift to sprint, hold Shift while sprinting and release for the rush; repeat sheathed and drawn.
