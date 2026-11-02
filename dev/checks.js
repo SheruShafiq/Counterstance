@@ -3229,7 +3229,9 @@ check('exits read', () => {
     for (const d of TOMBAUGH) {
       Campaign.start({ v: 1, explore: true, serial: 0, place: d.id, stage: 0, clock: d.clock || 86400 }); __run(0.1); const [x, z, W] = TownArt.gateAt; // (the frame's centre and width: a steel door's sits off the exit, its open half on it)
       const lit = TownStructure.nodes.filter((n) => n.alive && n.mat === 'white' && Math.abs(n.z - z) < 0.6 && Math.abs(n.x - x) < W / 2 + 0.3 && n.y > 0.5 && n.y < 5).length;
-      const posts = [-1, 1].every((s) => World.solidAt(x + s * (W / 2 + 0.3), 1, z)); if (lit < 3 || !posts) bad.push(`${d.id}: ${lit} lit edges, posts ${posts}`); else out.push(d.id);
+      // (the doorway is the light: nothing big and low in front of it, or the frame and the walls round it go flat grey-white; HQ 2026-11-02)
+      const wash = TownArt.lights.filter((l) => l.y < 3 && l.r > 3 && l.z > z - 0.5 && l.z < z + 6 && Math.abs(l.x - x) < W / 2 + 1);
+      const posts = [-1, 1].every((s) => World.solidAt(x + s * (W / 2 + 0.3), 1, z)); if (lit < 3 || !posts || wash.length) bad.push(`${d.id}: ${lit} lit edges, posts ${posts}, ${wash.length} lights wash the doorway`); else out.push(d.id);
     }
     const a = TOMBAUGH.find((t) => t.id === 'approach'), run = Math.hypot(a.exit[0] - a.start[0], a.exit[1] - a.start[1]); if (run < 400) bad.push(`the Long Streets ${run} m`);
   } finally { fresh(); }

@@ -617,16 +617,18 @@ const TownArt = {
     const D=6,cl='#e8f2ff';let back=lintel;this.gateAt=[x,z,W]; // (the frame's own centre and width, for the checks)
     if(st!=='gate'&&!L.gate){for(const s of [-1,1])this.box(x+s*(W/2+.15),H/2,z-D/2-.5,.3,H,D,'stone',true,{hp:12}); // (no corridor behind a doorway on a wall you break through, the club's: its walls sealed the way round the glass)
      this.box(x,H+.1,z-D/2-.5,W+.6,.2,D,'stone',true,{hp:12});this.box(x,H/2,z-D-.5,W+.6,H,.3,'stone',true,{hp:12});
-      back=this.box(x,H-.05,z-D/2-.5,.25,.06,D-.6,'white',false);this.glowAt(x,H-.8,z-D/2,6,cl,back);this.pool(x,.045,z-D/2,3.2,cl,back,5);} // (the corridor and its strip light)
+      back=this.box(x,H-.05,z-D/2-.5,.25,.06,D-.6,'white',false);this.glowAt(x,H-.8,z-D/2-.5,3,cl,back);this.pool(x,.045,z-D/2-.5,1.8,cl,back,3);} // (the corridor and its strip light, kept inside it: the slit you see through the open half)
     if(st==='door'){const lw=W/2-.05;this.box(x-W/4,H/2-.05,z,lw,H-.1,.12,'metal',true,{hp:10});const a=1.15,hx=x+W/2,cx=hx-Math.cos(a)*lw/2,cz=z-Math.sin(a)*lw/2; // (the left leaf shut, the right swung in on its hinge)
       this.box(cx,H/2-.05,cz,lw,H-.1,.12,'metal',false,{ry:a});this.box(x-W/4+.5,H*.45,z+.08,.06,.5,.06,'dim',false);}
     if(st==='shutter'){for(let y=H*.48;y<H;y+=.24)this.box(x,y+.1,z-.05,W,.2,.1,'metal',true,{hp:6});this.box(x,H+.05,z-.15,W+.3,.35,.4,'metal',false); // (rolled half up: light spilling under it)
-      this.attached(posts[0],x,.04,z+.35,W-.2,.02,.5,'white');this.glowAt(x,.5,z+1.4,6,cl,back);}
+      this.attached(posts[0],x,.04,z+.35,W-.2,.02,.5,'white');this.glowAt(x,.3,z+.6,2.2,cl,back);}
     if(st==='gate'){const bars=(x0,x1,zz,ry)=>{for(let i=0;i<=8;i++){const t=i/8,bx=x0+(x1-x0)*t,bz=zz+(ry?(x1-x0)*t*Math.tan(ry):0);this.box(bx,H/2-.1,bz,.07,H-.2,.07,'metal',false);}};
       bars(x-W/2+.1,x-.1,z,0);for(let i=0;i<=8;i++){const t=i/8,l=W/2-.2,a=-1.0;this.box(x+W/2-.1-Math.cos(a)*l*t,H/2-.1,z-Math.sin(a)*l*t,.07,H-.2,.07,'metal',false);} // (one leaf shut, one swung out: the way on through it)
       for(const y of [.5,H-.4])this.box(x-W/4,y,z,W/2-.2,.07,.07,'metal',false);const far=this.box(x+1.5,2.6,z-9,.14,5.2,.14,'metal',false);this.box(x+2.1,5.2,z-9,1.3,.12,.45,'amber',false,{supports:[far]});this.glowAt(x+1.8,3,z-8.5,8,'#ffc47a',far);this.pool(x+1.8,.045,z-8.5,5,'#d89a5c',far);} // (and a lamp of the street beyond, seen through the bars)
     if(L.gate)this.sign('→ '+name,x+W/2+2.6,2.7,z+.42,4,.7,'#ffe6c4',0,false,posts[1]);else this.sign('→ '+name,x,H+.45,z+.42,Math.max(6,W+1),.8,'#ffe6c4',0,false,lintel);
-    this.pool(x,.045,z+3,6,c,lintel,9);this.glowAt(x,2.4,z+1.2,7,c,lintel);TownHaze.cone(x,H-.1,z+.6,H-.1,2.6,c,lintel);
+    // (the doorway is the light, its frame and the slit through it; the ground in front gets one pool at the threshold, the walls round it stay
+    // black: a pool 6 m wide reaching 9 and a glow of 7 m washed the frame, the walls and the floor flat grey-white, HQ 2026-11-02, the strip's far exit)
+    this.pool(x,.045,z+.9,1.6,c,lintel,2.6);TownHaze.cone(x,H-.1,z+.4,H-.1,1.2,c,lintel);
     if(!L.gate){const beacon=this.box(x,H+3.4,z,.12,5,.12,'metal',false,{supports:[lintel]});this.box(x,H+6,z,.8,.16,.8,'white',false,{supports:[beacon]});} // (seen from the start, over everything between)
     // each doorway part of its place's own architecture, the rule kept (HQ, 2026-10-30: "the club's service door, the chapel's gate, the street's arch")
     if(st==='gate'){for(const s of [-1,1]){const l=this.box(x+s*(W/2+.3),H+1.3,z,.5,.5,.5,'amber',false,{supports:[posts[s<0?0:1]]});this.glowAt(x+s*(W/2+.3),H+1.2,z+.6,5,'#ffc47a',l);} // (the chapel's gate: lanterns on its posts, a wrought arch over it)
