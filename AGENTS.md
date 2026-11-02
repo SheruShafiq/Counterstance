@@ -45,9 +45,9 @@ choices. You are not some ultra powerful coding slave, I want you to be my secon
   informal batches:** address every item (questioning or disagreeing is addressing it) and quote their words in the docs.
 - **A word at the start settles the intent:** **Q:** your opinion · **PITCH:** options, build nothing · **GO:** build it · **FIX:** a
   small bug · **LOVE:/KEEP:** approved, protect it.
-- **Just build it, live** (2026-10-13: "Just do it, I'll test it in localhost"; since 2026-10-29: "Put all changes in production from
-  now on, no more flagging between dev and production"): no `DEV_HOST` gates; a pick still waiting on the user is a setting or a
-  `js/variant.js` option; options to pick from only when they ask (never something REJECTED).
+- **Just build it, live** (2026-10-13: "Just do it, I'll test it in localhost"; 2026-11-02: "Counterstance.vercel.app is to be treated
+  more or less as localhost"): they test only on the live site: no flags, no `DEV_HOST` gates; options to pick from only when
+  they ask, as settings (never something REJECTED).
 - **Reports are short:** what happened, where we are, what to try, what you need from them; detail goes in the docs. **Don't cut
   obvious features for time** ("why??"), and never quote human work times ("Stop working like a human").
 
@@ -71,7 +71,7 @@ The user set each of these; they are not style preferences (their history and en
 | 12 | **Never remove or dull something the user approved** (the digest lists them; BOARD.md §5 has their words) | Regressions cost the most trust. **Since 2026-10-28 HQ alone may change or replace an approved thing for a more impressive experience** ("you have full creative liberties to make changes of any and all kind or introduce whole new things or remove existing approved things, as long as you can deliver an impressive experience"), with evidence and a FEEDBACK row; a session never does it on its own |
 | 13 | **Multi-agent workflows when the user wants them;** small passes stay single-agent. **Opus 5.5 orchestrates, every subagent is Haiku: no exceptions** (2026-10-13; enforced by a hook). Workflow agents never commit, push or branch. **Sessions HQ starts run Opus 5.5 at medium effort** | "I want the agent to have free hand ... even if at cost of intensive time and tokens" (2026-10-06); "Fable at max especially is grinding away at my usage" (2026-10-25) |
 | 14 | **Project_0 is canon, and private.** `docs/PROJECT0.md` holds all of it, its twist included; never contradict it (changes only with the user, logged in its §10); the game never shows or states the twist; never copy personal details from Project_0's README, `Docs/PLAN.md` or Report.md. If the repo is ever made public, take PROJECT0.md out first | The user, 2026-10-01 |
-| 15 | **No branches. Everything goes to `main`; anything experimental is behind a flag** (a setting, or an option in `js/variant.js`, off by default; no `DEV_HOST` gates). A cloud session's branch is merged and deleted the same day. Worktrees per session: rejected. Enforced: `.claude/hooks/git-door.mjs` (the door is safe-commit, §4.7) | "NO BRANCHING! If something is experiemntal, feature flag it" (2026-10-05); worktrees: "they confuse the shit out of me" |
+| 15 | **No branches, no flags: everything goes to `main`, live.** Land only finished, checked passes; push often; half-done work stays a patch in git; a broken deploy is reverted at once. A cloud session's branch is merged and deleted the same day. Worktrees per session: rejected. Enforced: `.claude/hooks/git-door.mjs` (the door is safe-commit, §4.7) | "No more feature flagging. Between production and dev." (2026-11-02); "NO BRANCHING!" (2026-10-05); worktrees: "they confuse the shit out of me" |
 | 16 | **The board is frozen: no new cards (no CS id past CS-239), even if the user asks,** until every open card is addressed. New feedback gets its FEEDBACK.md row and lands on an existing card, or waits in that row. Enforced by the check (`board freeze`) | 2026-10-16: "Far too many things on the board seem open, no new tickets, even if I say so" |
 
 **The look now:** pitch black with tiny, very bright amber and flame highlights; always night; made for OLED. **The music:**

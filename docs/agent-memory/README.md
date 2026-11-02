@@ -1,5 +1,8 @@
 # Claude's memory for this project (a copy)
 
+**The newest copy is `dev/refs/lanes/2026-11-02-mac/memory/` (68 files, the PC move, 2026-11-02): restore from there.** This folder
+is the 2026-10-15 copy, kept as history.
+
 Claude Code keeps its memory for a project outside the repo, in `~/.claude/projects/<the project's path, slashes as dashes>/memory/`.
 This folder is a copy of it, taken 2026-10-15 when the user handed the work MacBook back, so a new machine starts where this one left off.
 

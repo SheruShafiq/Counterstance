@@ -10,11 +10,13 @@ and your card moved on BOARD.md; other docs when they apply (AGENTS §6).
 @AGENTS.md
 
 **The board is frozen (2026-10-16, rule 16).** **HQ finishes the game since 2026-10-25 (`docs/FINISH.md`: the order, who works where,
-HQ's decisions), with full creative liberty since 2026-10-28 (rule 12); new sessions run Opus 5.5 at medium effort.** **Everything is
-live since 2026-10-29: no `DEV_HOST` gates ("no more flagging between dev and production").** **Desktop first since 2026-10-30: no
-iPhone, touch or simulator work until the mobile pass ("maximise the best possible desktop experience").** **Current work
-(2026-10-30):** the user's first play of the live story (FB-1170 to FB-1174) and the open cards in HQ's lanes (FINISH.md, "Who works
-where"): the places (CS-029), the story from Day 3's roof (CS-030), seamless exits (FB-1170), the Cut-in frames (CS-239,
-FB-1175), the roof's score (CS-020), the lore pass and Hal's fix (CS-138), the cycle's flight (CS-186); Codex has the bodies (CS-208). Every session lands through safe-commit
+HQ's decisions), with full creative liberty since 2026-10-28 (rule 12); new sessions run Opus 5.5 at medium effort.** **The live site is
+the user's localhost since 2026-11-02 (rule 15, FB-1197): they review and test only on counterstance.vercel.app, so land finished,
+checked passes and push often; no flags between production and dev.** **Desktop first since 2026-10-30: no iPhone, touch or simulator
+work until the mobile pass ("maximise the best possible desktop experience").** **Current work (2026-11-02): all work moves to the
+PC (FB-1196).** On a machine not set up yet, start with `docs/PC_MIGRATION.md`, "First hour on the PC"; then the open cards in HQ's
+lanes (FINISH.md, "Who works where", and its "On the PC" note). Claude Work's HQ runs HQ; the Claude account's lanes rest until its
+week resets (2026-11-04, 15:00). Codex's bodies are approved; its Vee pose pass (FB-1189, CS-207/238) travels in `handoff/2026-11-02/`,
+held at HQ's gate. Every session lands through safe-commit
 (the user, 2026-10-13: "I need everything merged properly, all the heads are not heading well together right now"). **Keep this line
 true:** whoever hears the phase change rewrites it in the same pass; a stale line misleads every session that starts.

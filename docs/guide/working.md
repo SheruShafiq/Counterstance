@@ -74,7 +74,7 @@ The user shares research from other models too (the "Bible", the GPT paper). Tre
 
    Use a descriptive message; end it with your co-author line if your harness asks for one. Then check the Vercel deployment reaches READY.
 
-   **No branches (AGENTS rule 15, the user, 2026-10-05: "NO BRANCHING! If something is experiemntal, feature flag it").** Unfinished or experimental work is committed to `main` behind a flag (a setting or a `Variant` option, off by default) so it's never parked out of sight. Before touching a system, `git fetch` and `git branch -r --sort=-committerdate`: any branch with commits `main` lacks is merged first. **Cloud sessions** that can only push their own branch: that push is not a deploy; merge it into `main` the same day (or ask the user to) and delete the branch.
+   **No branches, no flags (AGENTS rule 15; 2026-10-05: "NO BRANCHING!"; 2026-11-02: "No more feature flagging. Between production and dev.").** What lands on `main` is live on the site the user tests on, so only finished, checked work lands; unfinished work is kept as a patch in git (`handoff/`, or a lane's folder under `dev/refs/lanes/`) or dropped and said so, never parked on a branch or behind a flag. Before touching a system, `git fetch` and `git branch -r --sort=-committerdate`: any branch with commits `main` lacks is merged first. **Cloud sessions** that can only push their own branch: that push is not a deploy; merge it into `main` the same day (or ask the user to) and delete the branch.
 8. **Report to the user:** what changed, how to try it (keys, the Playground station, the Tab menu), what was measured, what wasn't checked, and any question. Keep questions plain.
 
 ## Options to try: how a taste change starts (CS-199, 2026-10-05)
@@ -156,7 +156,7 @@ where we are, what they can try, what you need from them.
 - **A shared doc never goes backwards:** safe-commit refuses a copy of `docs/FEEDBACK.md` that loses a row HEAD has, of `BOARD.md`
   that loses a DONE or REJECTED row, or of `docs/TO_TEST.md` that loses three sections at once (2026-10-26: three docs on disk went back a
   day in one write). Build the copy from `git show origin/main:<path>` plus your lines; a cleanup on purpose passes `--allow-drop <path>`.
-- **Worktrees and machines:** don't leave uncommitted work behind, and don't park it on a branch: commit it to `main` behind a flag, or discard it and say so. (2026-10-05: `pose-polish` and `heroes-models-pass`, both "saved before a machine reset" on 10-04, sat unmerged; the user found Clyde's new hair missing from the game.)
+- **Worktrees and machines:** don't leave uncommitted work behind, and don't park it on a branch: land it finished, keep it as a patch in git (the PC move did: `handoff/2026-11-02/`), or discard it and say so. (2026-10-05: `pose-polish` and `heroes-models-pass`, both "saved before a machine reset" on 10-04, sat unmerged; the user found Clyde's new hair missing from the game.)
 
 ## Moved from AGENTS.md (the docs diet, 2026-10-30)
 
@@ -183,8 +183,8 @@ former branch-only exception is retired. Codex's embodied-combat work is on `mai
 - Rule 13: enforced by `.claude/settings.json` (Opus the model, Haiku the subagent default) and the hook
   `.claude/hooks/subagent-model.mjs`, which blocks forks and any other model. Workflow agents never commit, push or branch: the lead
   reviews and commits.
-- Rule 15: two branches once sat unmerged a day, and a day's work was built on old hair (2026-10-05). Work in progress goes to `main`
-  behind its flag (a setting or a variant; no `DEV_HOST` gates since 2026-10-29, the user plays production). Since 2026-10-15
+- Rule 15: two branches once sat unmerged a day, and a day's work was built on old hair (2026-10-05). Since 2026-11-02 no
+  flags either: the user tests on the live site, so work in progress stays off `main` until it's finished (FB-1197). Since 2026-10-15
   `.claude/hooks/git-door.mjs` stops a session's shell from pushing, committing, staging, restoring, branching or making a worktree in
   the shared checkout.
 
@@ -209,7 +209,7 @@ former branch-only exception is retired. Codex's embodied-combat work is on `mai
    `.claude/hooks/git-door.mjs` refuses those commands from a session's shell). **Commit the same pass:** work left on
    disk overnight is what every other session has to work around. A shared doc another session has uncommitted lines in: `<path>=<file>`,
    HEAD's version plus only your lines. The user's files are yours too ("my work is your work") unless they look unfinished or private;
-   keep what isn't the game in `.vercelignore`. **A push to `main` is a deploy**: unfinished work goes behind a flag (rule 15).
+   keep what isn't the game in `.vercelignore`. **A push to `main` is a deploy** to the site the user tests on: only finished, checked work lands (rule 15).
 
 **Documentation (AGENTS §6):** the commit body's Asked / Checked / Not checked is a few lines; the maps and summaries come from
 `node dev/tools/atlas.mjs`, `node dev/tools/digest.mjs` and git.

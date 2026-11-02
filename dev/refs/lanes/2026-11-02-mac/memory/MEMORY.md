@@ -17,7 +17,7 @@
 - [Plan and multi-agent rule](plan-and-multi-agent.md) — subagents ALWAYS Haiku, Opus 5.5 orchestrates (hard rule + hook, 2026-10-13); Workflow agent() needs model: 'haiku' explicitly (inherits Opus otherwise, 2026-10-21); prefer focused single-agent runs
 - [Plain, short reports](plain-short-reports.md) — lead with what happened / where we are / what I need; detail goes in docs
 - [Claude owns everything](claude-owns-everything.md) — Claude owns the project; Codex continues CS-234 on main by explicit 2026-10-15 authorization
-- [No branching](no-branching.md) — Counterstance: everything to main, experiments behind a flag (AGENTS rule 15)
+- [No branching](no-branching.md) — Counterstance: everything to main; no flags since 2026-11-02, unfinished work stays off main as a patch (AGENTS rule 15)
 - [Challenge the user](challenge-the-user.md) — be a second brain: cross-examine choices before building, name the flaws, recommend (now AGENTS §2)
 - [Reusable recipes](reusable-recipes.md) — once a hard thing works, capture the method (tool + data + steps) so next time is cheap; user minds token burn
 - [Bodies are the sharp goal](bodies-sharp-goal.md) — from 2026-10-06 only the bodies matter; old specs don't veto body ideas; Clyde's suit body approved
@@ -29,7 +29,7 @@
 - [Measure perf on a quiet Mac](measure-perf-on-quiet-mac.md) — check uptime first; load 100+ inflated numbers 3-6x on 10-12; time options in turns
 - [Commit through one door](commit-through-private-index.md) — sessions share one checkout; safe-commit.mjs only, no bare resync before it (hook-enforced); others sweep in what is on disk
 - [One browser door](silent-agent-browsers.md) — every agent browser through dev/headless.mjs (hook-enforced): headless, muted, no Dock, slots scaled to the hardware, backstage on E-cores while the user is active; DevTools MCP removed 2026-10-14
-- [Just build, live](just-build-localhost-first.md) — no videos/Try rows by default; since 2026-10-29 everything live, no DEV_HOST gates (the user plays production); music/ still unserved; cheat scale with film tricks
+- [Just build, live](just-build-localhost-first.md) — no videos/Try rows by default; since 2026-11-02 the live site is the user's localhost: no flags, finished checked passes only, push often; music/ still unserved; cheat scale with film tricks
 - [Question capping constraints](question-capping-constraints.md) — when a rule caps an asset (rule 9 kept music synth-only until 2026-10-14), pitch the better pipeline unasked
 - [Music from the world](music-from-the-world.md) — write cues from Pluto/canon (PROJECT0 §6: cyberpunk, NieR vocals, doom), not measured technique checklists; dark, space, future
 - [Embodied combat handoff](embodied-combat.md) — CS-234 built in on main since 2026-10-17 (Driven, Directed, By material, limits on); no options left

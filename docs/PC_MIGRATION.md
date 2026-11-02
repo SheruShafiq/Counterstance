@@ -2,6 +2,36 @@
 
 Decision, 2026-11-02 (FB-1196): "I have decided to move all work, Claude, Claude Work and Codex to my PC." HQ is already handling the move. This is the Codex handoff; setup remains pending until verified on the PC.
 
+## First hour on the PC (start here)
+
+The user, 2026-11-02: "I can pull the codebase in my PC and the Claude instance there can take care of it all?" Yes, in this order.
+The Claude session on the PC does every step it can; sign-ins are the user's (Claude never types a password or token). Run it in
+Claude Work: HQ runs there and its week has room (the Claude account's lanes rest until 2026-11-04, 15:00).
+
+1. **The user, before Claude can start:** Git for Windows (it brings Git Bash, which Claude Code on Windows uses, and Git LFS), then
+   `git lfs install`; Node (the Mac ran v26); the Claude desktop app, signed in to Claude Work and Claude; Codex; VS Code with Settings
+   Sync (personal GitHub, profile "main").
+2. **The checkout:** if the PC still holds the clone it worked in during October (lessons.md, 2026-10-16), `git status` there first
+   and save anything uncommitted (`node dev/tools/preserve.mjs`, or a patch into `handoff/`) before `git pull`; otherwise clone
+   `SheruShafiq/Counterstance` into a folder named `Counterstance`, outside OneDrive. Then `git lfs pull`. Every text file is LF by
+   `.gitattributes` (Git for Windows' autocrlf once turned 1002 files CRLF, and bash refused the scripts).
+3. **The git identity, before the first commit:** the same author as the Mac's commits (`git log -1 --format='%an <%ae>'`), set with
+   `git config user.name` and `user.email` in the checkout. Vercel silently blocks deploys of commits by anyone else (2026-10-06), and
+   the live site is the user's test site now (FB-1197). Push access: `gh auth login`, the user signing in.
+4. **Tools:** `bash dev/tools/setup.sh` in Git Bash (npm dependencies, Chromium for the headless browser door, the reference venv).
+   Music's setup (`dev/music/setup.sh`) has no Windows path: settle it when a music pass needs it.
+5. **Claude's memory, for each account:** copy `dev/refs/lanes/2026-11-02-mac/memory/*.md` (68 files, the newest copy;
+   `docs/agent-memory/` is 2026-10-15's) into the memory folder the session's system prompt names.
+6. **The work in flight, before any other work:** `patch -p1 --dry-run < handoff/2026-11-02/uncommitted-at-move.patch`, then without
+   `--dry-run` (the git door refuses `git apply`). Its README says whose lines are whose; none of it is live.
+7. **Prove the machine:** the session-start digest prints (if it doesn't, the hooks aren't running on Windows: `.claude/settings.json`
+   calls `session-start.sh` and the `node` hooks through `$CLAUDE_PROJECT_DIR`; fix that first, the git door and the Haiku rule live
+   there); `npm run dev` serves the game; `node dev/tools/run.mjs dev/scenarios/smoke.js` runs headless; `node dev/check.mjs --only
+   docs` passes; the first safe-commit from the PC (a docs line) reaches READY on Vercel. What only ever ran on the Mac breaks here
+   first (`dev/headless.mjs`'s scheduling, `/tmp` paths, the lanes' `~/.cs-<lane>` scripts): fix it in the same pass.
+8. **Then the lanes:** FINISH.md, "Pastes for Claude Work", with its "On the PC" note; Codex from FINISH.md's Codex paste 0, which waits
+   on the user forwarding it.
+
 ## Ownership and starting point
 
 - HQ coordinates installation, account setup and resuming the existing lanes; since 2026-11-02 00:50 that is Claude Work's HQ (the other account's HQ stopped and handed the move over). Claude Work is not set up on the PC yet. Codex records this notification; it has not inspected or installed anything on the PC.
@@ -43,8 +73,8 @@ places and playthrough lanes landed what finished clean and stopped, the MotionB
   (Claude Code makes the folder on its first session there; on the Mac both accounts read the same one); then paste FINISH.md's "HQ in
   Claude Work" brief with its "On the PC" note. HQ recreates the crons: the daily review (22:47), the tech watch (09:07), the quota
   watch (half-hourly while lanes work, three-hourly at rest).
-- **Unlanded at the move:** each lane's `<lane>.md` says what and where; an unlanded patch applies with `git apply` from the checkout
-  and lands through safe-commit like any other.
+- **Unlanded at the move:** each lane's `<lane>.md` says what and where; an unlanded patch applies with `patch -p1` from the checkout
+  (the git door refuses `git apply` from a session) and lands through safe-commit like any other.
 - **Machine-local environments:** `~/.venvs/motionbricks` (about 0.5 GB, plus NVIDIA's download in `~/.cache/motionbricks-dl`) is not
   rebuilt unless a new clip is wanted (the recipe: docs/RESEARCH.md, "The MotionBricks spike"; its rules stand: a venv outside the
   repo, downloads in their own empty directory, Python with `-I`, weights as data only). `~/.venvs/motion` is the reference-tracking
