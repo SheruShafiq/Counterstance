@@ -3253,6 +3253,19 @@ check('the port lounge is dark', () => {
   } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the seats dark, the kiosk and the vending machine small faces') + errsOut() };
 });
+// Chapter 5's road on the line (CS-029 with CS-030, HQ 2026-11-02): hundreds of their customers standing on spots on the floor or the
+// terraces, a path left through them, the turn's floor bare of walls for the eight (the street's 1.3 m platform and the arch's two posts stay, things to fight round), the kerb seats free and lit by their own pool
+check('the line: the road of Chapter 5', () => {
+  const bad = []; errs0();
+  try {
+    Campaign.start({ v: 1, explore: true, serial: 0, place: 'line', stage: 0, clock: 226800 }); __run(0.1);
+    const L = TownArt.LINE, F = L.floor, c = TownArt.lineCrowd(), stuck = c.filter(([x, y, z]) => World.solidAt(x, y + 1, z) || Math.abs(x) < 2.5).length, up = c.filter((s) => s[1] > 1).length;
+    let solid = 0; for (let x = F[0] + 1; x < F[1]; x += 1.5) for (let z = F[2] + 1; z < F[3]; z += 1.5) if (World.solidAt(x, 1, z) && World.solidAt(x, 1.9, z)) solid++;
+    const seats = L.seats.filter(([x, z]) => Math.abs(World.groundAt(x, z, 1) - 0.45) < 0.08 && !World.solidAt(x, 1.2, z)).length, pool = TownArt.lights.some((l) => Math.hypot(l.x - 4, l.z + 63) < 2.5);
+    if (c.length < 400 || up < 100 || stuck || solid > 4 || seats < 2 || !pool) bad.push(`${c.length} standing (${up} up, ${stuck} in a wall or the path), ${solid} solid cells on the floor, ${seats}/2 seats, pool ${pool}`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the crowd stands, the floor is bare, the two seats wait at the line') + errsOut() };
+});
 check('places lived in', () => {
   const bad = [], out = []; errs0();
   try {

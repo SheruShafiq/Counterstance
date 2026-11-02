@@ -430,7 +430,7 @@ const TownArt = {
     for(const z of [49,-2,-52])this.bridge(0,8.4,z,33,4);
     for(const z of [27,-24]){const supports=[];for(const xx of [-15,-10])for(const zz of [z-3,z+3])supports.push(this.box(xx,.65,zz,.15,1.3,.15,'metal'));this.deck(-12.5,1.3,z,5.5,6.4,'metal',supports);this.box(-12.5,.03,z,.1,.03,8,'amber',false);}
     for(const z of [60,10,-40]) {this.arch(0,0,z,21,11,'metal');this.sign(quarantine?'QUARANTINE / CHECKPOINT':'LOWER RING',0,9,z,12,1);}
-    if(quarantine)for(let z=36;z>-80;z-=26){this.box(-6,1.1,z,10,2.2,.5,'cream');this.box(8,1.1,z-9,7,2.2,.5,'copper');this.vessel(11,0,z-5);}
+    if(quarantine)for(let z=36;z>-80;z-=26){if(z<-12&&z>-52)continue;this.box(-6,1.1,z,10,2.2,.5,'dark');this.box(8,1.1,z-9,7,2.2,.5,'dark');this.vessel(11,0,z-5);}
     if(heart)this.heart(-42,-151);
   },
   club(G,L) {
@@ -734,11 +734,42 @@ const TownArt = {
     }
     this.core(-60,-200,1,false); // (indoors: the hall is lit by its own night power, the Heart only seen through the glass)
   },
+  // Chapter 5 on the line (agreed with the story lane, 2026-11-02): where its clock cards sit, the turn's centre, the fight floor [x0, x1, z0,
+  // z1], the two kerb seats against the line (seat height 0.45, facing +z, back up the road they came), the hazard lamp's light over them
+  // [x, y, z, colour] (the story lane warms their rims from it, as Rafe's)
+  LINE:{cards:{'15:00':[0,95],'16:30':[0,12],'18:10':[0,-12]},turn:[0,-32],floor:[-16,16,-50,-14],seats:[[3.3,-63.3],[4.5,-63.3]],lamp:[4.2,2.045,-62.6,'#ffc47a']},
+  // their customers standing in the streets between waves, all facing the centre of town (-z, the hub: "waiting for the clock"), [x, y, z, ry];
+  // sparse at the kerbs on the first leg, thick on the second, up on the terraces round the fight floor, thickest at the line and past it; a
+  // path left through them (|x| > 2.5), nobody on the street from the fight floor to the line (where they sit). Read after the place is built (the floor is World's)
+  lineCrowd() {
+    const out=[],F=this.LINE.floor,h=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
+    for(let z=50;z>-96;z-=1.4)for(let x=-16;x<=16.01;x+=1.4){
+      const xx=x+(h(x,z)-.5)*.8,zz=z+(h(z,x)-.5)*.8,band=zz>15?.1:zz>-12?.35:zz>-55?.5:.45;
+      if(Math.abs(xx)<2.5||h(x*3.1,z*7.3)>band||Math.hypot(xx-3.9,zz+63.3)<3)continue;
+      const y=World.groundAt(xx,zz,12);if(!(y>-.5)||(y<1&&xx>F[0]&&xx<F[1]&&zz>-64.6&&zz<F[3])||World.solidAt(xx,y+1,zz)||World.solidAt(xx,y+.4,zz))continue;
+      out.push([xx,y,zz,Math.PI+(h(x*5,z)-.5)*.6]);
+    }
+    return out;
+  },
   lineNight(G,L) {
     // "Long streets past barricades toward the AI hub": the Long Streets' bones (the town is one town), shut: the street lamps dead, the
     // checkpoints' floods white and their strobes red, the jersey barriers, the hub at the end of every street, the Heart off to the side.
     this.street(G,L,true,false);
-    for(const z of [60,10,-40]){for(const side of [-1,1]){const f=this.flood(side*9.5,z+1.5,8,'white',8);this.attached(f,side*9.5,8.4,z+1.5,.2,.2,.2,'red');}for(const x of [-6,-2.6])this.box(x,.55,z-2,3.2,1.1,.6,'stone',true,{hp:6});this.box(7,.55,z-2,4,1.1,.6,'stone',true,{hp:6});}
+    // Chapter 5's road (HQ 2026-11-02, CS-029 with CS-030; Storyboard: "the hub is on the far side of the quarantine line, and every street
+    // toward it is long"): three legs, each shut by its checkpoint (15:00 from the port's gates, 16:30 at z 12, 18:10 where the street opens at
+    // -12); the fight floor kept clear for the turn's eight (furnish leaves it bare, the street's barricades skip it); the line itself across
+    // the road at -64, where the two of them drop and sit. The crowd's spots: lineCrowd()
+    // (the checkpoints' barricades near black, read by their edges, each flood a small pool at its foot: an 8 m white pool and the cream and
+    // copper walls lit the 16:30 leg flat tan like daylight, HQ 2026-11-02)
+    for(const z of [60,10]){for(const side of [-1,1]){const f=this.flood(side*9.5,z+1.5,8,'white',3);this.attached(f,side*9.5,8.4,z+1.5,.2,.2,.2,'red');}for(const x of [-6,-2.6])this.box(x,.55,z-2,3.2,1.1,.6,'dark',true,{hp:6});this.box(7,.55,z-2,4,1.1,.6,'dark',true,{hp:6});}
+    {const F=this.LINE.floor;(this.moveClear||(this.moveClear=[])).push(F,[1,8,-66,-60]);
+      // the line: jersey barriers across the avenue, the boom up over a 4.3 m gap (the flight and the way on ride through it); a white flood and
+      // its red strobe on the far side; on theirs a dead flood and one hazard lamp on the barrier, a small warm pool on the kerb they sit on
+      const blocks=[];for(const x of [-3.7,-7,-10.3,-13.6,3.8,7.1,10.4,13.7])blocks.push(this.box(x,.55,-64,3.2,1.1,.6,'stone',true,{hp:6}));
+      const boom=this.box(2.45,2.4,-64,.14,3.6,.14,'metal',true,{hp:3});this.attached(boom,2.45,4.1,-64,.16,.2,.16,'red');
+      const f=this.flood(-9.5,-65.6,8,'white',8);this.attached(f,-9.5,8.4,-65.6,.2,.2,.2,'red');
+      const dead=this.box(7.2,4,-65.4,.22,8,.22,'metal',true,{hp:3});this.attached(dead,7.2,8,-65.4,.9,.3,.5,'dark');
+      this.box(3.9,.225,-63.3,3.2,.45,.8,'stone',true,{hp:6});this.attached(blocks[4],5.2,1.16,-64,.16,.1,.16,'dim');this.pool(4.2,.045,-62.6,1.6,'#ffc47a',blocks[4],2.6);}
     for(const z of [74,22,-28,-70]){const a=this.box(-17.4,6,z,.2,1.4,10.4,'metal',false);this.sign('REMAIN INDOORS',-17.25,6,z,10,1,'#ff8f6a',Math.PI/2,false,a);}
     const wall=this.box(17.4,7,-2,.2,1.5,22.4,'metal',false);this.sign('TOMBAUGH IS UNDER HEALTH QUARANTINE',17.25,7,-2,22,1.1,'#ffb38a',-Math.PI/2,false,wall);
     // the hub: the planet AI's regional tower, past the line, at the end of the street; a blue seam from foot to crown
