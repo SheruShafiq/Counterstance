@@ -63,7 +63,7 @@ The user: "Set up this PC: follow docs/PC_MIGRATION.md, 'First hour on the PC'."
 
 ## Ownership and starting point
 
-- HQ coordinates installation, account setup and resuming the existing lanes; since 2026-11-02 00:50 that is Claude Work's HQ (the other account's HQ stopped and handed the move over). Claude Work is not set up on the PC yet. Codex records this notification; it has not inspected or installed anything on the PC.
+- HQ coordinates installation, account setup and resuming the existing lanes; since 2026-11-02 00:50 that is Claude Work's HQ (the other account's HQ stopped and handed the move over). Claude Work is set up on the PC since 2026-11-02 (below, "Claude Work on the PC, set up"). Codex records this notification; it has not inspected or installed anything on the PC.
 - Use `SheruShafiq/Counterstance`, branch `main`, in a folder named `Counterstance`. The PC's current path is unknown; the retired `Counterstance3D_Opus5.5_Test` prototype is not the working repo.
 - Read AGENTS.md, the digest, systems map and `docs/FINISH.md` on the PC. Keep the current ownership of files and cards; this move does not reopen approved design decisions or create a new card.
 - Preserve the source Mac and its checkout until the pending work and references below have landed and the PC can fetch them. A clone carries committed files, not local changes, ignored environments or account sessions.
@@ -72,7 +72,7 @@ The user: "Set up this PC: follow docs/PC_MIGRATION.md, 'First hour on the PC'."
 
 | Area | Existing entry point | Status on the PC |
 |---|---|---|
-| Claude, Claude Work and Codex | HQ coordinates the apps/accounts, project access and local instructions | Claude Work not set up; others unverified |
+| Claude, Claude Work and Codex | HQ coordinates the apps/accounts, project access and local instructions | Claude Work signed in as a second instance ("Claude Work on the PC, set up"); Codex unverified |
 | Git, Git LFS, Git Bash, Node/npm and Python | `.gitattributes`, `package.json`, `dev/tools/setup.sh` | Unverified, including GitHub authentication and LFS access |
 | Game and browser tooling | `bash dev/tools/setup.sh` in Git Bash; installs npm dependencies, Chromium and the reference-tracking venv | Script has a Windows path; not run on the PC in this pass |
 | Python reference/research tools | The same setup script selects Python 3.9–3.12 and uses faster-whisper outside macOS | Environments and downloaded pose model must be recreated; unverified |
@@ -110,6 +110,23 @@ places and playthrough lanes landed what finished clean and stopped, the MotionB
   venv that `dev/tools/setup.sh` makes as `dev/.venv`.
 - **Not checked:** anything on the PC; Claude Work's sign-in there; whether `~` in Git Bash is where the lanes' `~/.cs-<lane>` scripts
   expect it.
+
+### Claude Work on the PC, set up (2026-11-02, about 02:30)
+
+The user: "Create secondary Claude instance for me, for me to login with my work account". Signed in.
+
+- **Two accounts, one app:** the PC's Claude is the Microsoft Store (MSIX) build, so there is one install. Claude Work is the same
+  `Claude.exe` started with `--user-data-dir="%APPDATA%\Claude-Work"`; its own sign-in, chats and settings, beside the main one. Open it
+  with the Desktop shortcut "Claude Work" (pin it to Start or the taskbar from there). A Claude update moves the exe to a new versioned
+  folder: if the shortcut breaks, run `C:\Users\Sheru\ClaudeWork\fix-shortcuts.ps1`.
+- **Signing in again:** Google sign-in ends on a `claude://` link that Windows always hands to the main profile (the package owns the
+  protocol; a registry change doesn't move it), and only the window that started the sign-in accepts it (a nonce). So: start it in Claude
+  Work, open the browser's console (F12) before Google, let "Open Claude" fire, copy the console line naming `claude://`, then run
+  `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "C:\Users\Sheru\ClaudeWork\finish-signin.ps1"` (it reads the clipboard).
+- **A trap for sessions:** a Code-tab session's shell runs inside the MSIX package, and Windows redirects what it writes under
+  `%APPDATA%`/`%LOCALAPPDATA%` (files and HKCU) into `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\`, invisible to the user
+  and to other programs. Put anything the user must run or see outside AppData (the checkout, `C:\Users\Sheru\...`).
+- **Not checked:** which account each Code tab runs as from inside a session; the crons and memory steps above (HQ's).
 
 
 ## Ready to resume
