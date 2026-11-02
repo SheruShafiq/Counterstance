@@ -23,7 +23,7 @@ This is the single place that says where every card stands. **Every pass moves i
 
 **PC move, 2026-11-02 (FB-1196):** all Claude, Claude Work and Codex work moves to the PC. HQ owns setup; Claude Work is not set up there yet, and the toolchain is unverified. `docs/PC_MIGRATION.md` holds the handoff and transfer blockers. Terminal preservation saved 164 files (f2de8d86, c2e4618b); uncommitted code and PC setup remain pending. Existing card ownership and the board freeze stay in force.
 
-**HQ/Codex communication, 2026-11-02 (FB-1199):** shared inboxes in `handoff/mailbox/` are set up; Codex's opening message awaits HQ's receipt. Each side writes its own outgoing file; project instructions require checks between passes. No new card.
+**HQ/Codex communication, 2026-11-02 (FB-1199):** shared inboxes in `handoff/mailbox/` are set up; HQ-2026-11-02-001 and CODEX-2026-11-02-002 confirm both directions. Codex checks every 15 minutes through its chat heartbeat (FB-1202), quiet when unchanged. Each side writes its own outgoing file; project instructions require checks between passes. No new card.
 
 Agents: **AGENTS.md** (the rules and the loop) and the **digest** (`node dev/tools/digest.mjs`). The places (the repo on each
 machine, the live build, Project_0's repo) are in `docs/guide/working.md`, "The project's places".

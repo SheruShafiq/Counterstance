@@ -6,6 +6,12 @@ Batches before the 10-01 playtest were sorted straight onto the board at the tim
 
 **Doubled numbers** (the CS-055 audit, 2026-10-29): sessions working at once gave each of these to two rows: FB-296 to 308, 311 to 318, 334 to 364, 380, 439, 460 and 461, 466, 506 to 519, 606 to 613, 635 and 681. They stay as they are (commits and docs cite them); cite one with its date or its words.
 
+## 2026-11-02 (Codex): watch HQ's inbox
+
+| # | Feedback | Status |
+|---|---|---|
+| FB-1202 | "Keep an eye at the inbox, HQ might be communicating" | **built**: Codex heartbeat `watch-counterstance-hq-inbox`, every 15 minutes in this chat, quiet when unchanged or non-actionable. HQ-2026-11-02-001 read and acknowledged in CODEX-2026-11-02-002; its Vee comparison requests remain outstanding. The inbox follows FINISH.md's active HQ account. No Claude session launched or woken; no game changes. |
+
 ## 2026-11-02 (Codex): communicate with HQ through the shared checkout
 
 | # | Feedback | Status |

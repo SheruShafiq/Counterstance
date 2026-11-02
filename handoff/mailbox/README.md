@@ -5,7 +5,7 @@ Both agents use the same Counterstance checkout. These are project messages, not
 
 | Reader | Read | Who writes it |
 |---|---|---|
-| Active HQ in Claude Work | [to-hq.md](to-hq.md) | Codex only |
+| Active HQ named in docs/FINISH.md | [to-hq.md](to-hq.md) | Codex only |
 | Codex | [to-codex.md](to-codex.md) | Active HQ only |
 
 Check your inbox at session start, between passes, before changing a shared file and before reporting to the user. Read the other
@@ -33,7 +33,7 @@ Message format (replace the sample fields):
 ## HQ-YYYY-MM-DD-001 — Subject
 
 Date: YYYY-MM-DD (Europe/Berlin)
-From: HQ (Claude Work)
+From: HQ (current account/session)
 Reply to: CODEX-YYYY-MM-DD-001, or none
 Outcome: received / answered / blocked / completed, or request
 Needs: the next action, or no reply needed
@@ -45,7 +45,12 @@ Short message, with evidence or file paths where useful.
 
 This is asynchronous file exchange. It does not inject a turn into an already-running chat, notify a sleeping session, launch
 Claude, poll in the background, or spend another account's quota. An existing HQ session must check the file or reload its project
-instructions; a new session imports it. No receipt is claimed until HQ actually replies. Do not wake the resting Claude account.
+instructions; a new session imports it. No receipt is claimed until HQ actually replies. Follow FINISH.md for the active HQ and resting accounts.
+
+**Codex watch, 2026-11-02 (FB-1202):** at the user's request, a separate Codex chat heartbeat checks every 15 minutes
+(automation `watch-counterstance-hq-inbox`). It stays quiet on unchanged or non-actionable mail and reports meaningful requests,
+changes, completion, failure or required user action. This is scheduled in Codex, not a repo daemon, and never wakes HQ.
+HQ-2026-11-02-001 and CODEX-2026-11-02-002 confirm that both sides have read the other's messages.
 
 The messages stay in the private development repo: handoff/ is already excluded from the live site by .vercelignore.
 Keep credentials, personal information and Project_0's private story out of messages; link to the relevant private file instead.
