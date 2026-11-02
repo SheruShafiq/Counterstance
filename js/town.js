@@ -219,6 +219,12 @@ const TownArt = {
   lamp(x,z,y=5,color='amber') {
     const p=this.box(x,y/2,z,.18,y,.18,'metal',true,{hp:2});this.attached(p,x+.7,y,z,1.7,.16,.55,'metal');this.attached(p,x+.7,y-.1,z,1.3,.06,.4,color);this.pool(x+.7,.045,z,5,this.colors[color],p,6);TownHaze.cone(x+.7,y-.15,z,y-.15,3.2,this.colors[color],p,this.lights[this.lights.length-1]);return p;
   },
+  // A lamp on a bracket off a wall's top at x (sd: the side the wall stands on): a narrow beam grazing the face, a small pool at its foot, so the
+  // wall is marked and stays black (HQ 2026-11-02, the fronts to run)
+  wallLamp(x,z,sd,color='amber') {
+    const arm=this.box(x-sd*.3,5.05,z,.6,.1,.1,'metal',true,{hp:2});this.attached(arm,x-sd*.45,4.96,z,.3,.05,.28,color);
+    this.glowAt(x-sd*.5,4.3,z,3,this.colors[color],arm);this.pool(x-sd*.45,.045,z,1.2,this.colors[color],arm,2.2);TownHaze.cone(x-sd*.45,4.9,z,4.85,.75,this.colors[color],arm,this.lights[this.lights.length-1]);return arm;
+  },
   arch(x,y,z,w,h,mat='copper',parent=null) {
     const feet=[];for(const side of [-1,1])feet.push(this.box(x+side*w/2,y+h*.33,z,.45,h*.66,.5,mat,true,{supports:parent?[parent]:[]}));
     for(let i=0;i<12;i++){const a=i*Math.PI/12,b=(i+1)*Math.PI/12;this.beam([x+Math.cos(a)*w/2,y+h*.66+Math.sin(a)*h*.34,z],[x+Math.cos(b)*w/2,y+h*.66+Math.sin(b)*h*.34,z],.4,mat,feet[i<6?1:0]);}
@@ -302,7 +308,10 @@ const TownArt = {
     for(let z=-d/2+6;z<d/2;z+=12)for(const x of [-9,9]) {this.box(x,.025,z,.07,.04,6,'dim',false);this.box(x,-2,z,1,1,2,'copper',true,{hp:2});}
     // (the chapters to come's places, CS-029, HQ 2026-10-29: each its own builder in the night look, lit by its own practicals; localhost first)
     const own=this.NIGHT.includes(L.id);
-    if(!own&&!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11])this.lamp(x,z,5.4,(Math.round(z)%2)?'amber':'blue');
+    // (a street lamp beside a front to run hangs on that front instead, grazing it: on its post 1.7 m off the wall its pool washed the whole
+    // front flat and warm, the most light of any piece in the Long Streets; HQ 2026-11-02)
+    const front=(x,z)=>L.id==='approach'&&this.MOVES.find(([fz,k,sd])=>k==='front'&&sd*x>0&&Math.abs(z-fz)<=12);
+    if(!own&&!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11]){const c=(Math.round(z)%2)?'amber':'blue',f=front(x,z);if(f)this.wallLamp(f[2]*13.25,clamp(z,f[0]-8.5,f[0]+8.5),f[2],c);else this.lamp(x,z,5.4,c);}
     this[own?L.id+'Night':L.id](G,L); // (the NIGHT list's places: their own night builders)
     if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
     this.exitGate(L);this.furnish(L);
@@ -391,13 +400,14 @@ const TownArt = {
   // Clyde's blast jumps), and the bridge's 8.4 m to dive from with the wave; a loading bay's shutter half down to slide under (1 m clear: a
   // slide's body is 0.9, a walker's 1.8). Nothing in the bike's clear lane (|x| under 6.5: the 00:52 flight, cycle.js) nor on the walkers'
   // lines; the centre walkable end to end. Lit by small amber points along the fastest line, not lines like a course
+  MOVES:[[231,'awning',-1],[222,'front',1],[200,'gantry',-1],[150,'escape',-1],[121,'bay',1],[-104,'escape',1],[-116,'gantry',-1],[-131,'bay',-1],[-180,'front',-1],[-203,'awning',1]],
   moveLine() {
     // each piece's approach kept clear of furnish's props (a crate in the run's lane stopped the body short of the front), as L.clear is
     const A='amber',pt=(x,y,z,p)=>this.attached(p,x,y,z,.1,.1,.1,A),lane=(x0,x1,z0,z1)=>(this.moveClear||(this.moveClear=[])).push([Math.min(x0,x1),Math.max(x0,x1),Math.min(z0,z1),Math.max(z0,z1)]);
     // [z, piece, side], walking from the start to the club. By the start: the awning, the front, the gantry by the 205 bridge; a breather (the
     // stall, the arch at 160, a walker); the fire escape up to the 130 bridge, its drop, the bay. By the club: the fire escape up to the -125
     // bridge with the gantry across it, its drop, the bay; a breather; the front and the awning short of the -195 bridge; plain street to the door
-    for(const [z,k,sd] of [[231,'awning',-1],[222,'front',1],[200,'gantry',-1],[150,'escape',-1],[121,'bay',1],[-104,'escape',1],[-116,'gantry',-1],[-131,'bay',-1],[-180,'front',-1],[-203,'awning',1]]) {
+    for(const [z,k,sd] of this.MOVES) {
       if(k!=='gantry')lane(sd*7,sd*17,z+14,z-(k==='escape'?18:k==='front'?12:8));
       if(k==='awning'){const t=this.deck(sd*14.4,3.6,z,5.2,7,'copper');for(const dz of [-3.2,3.2])pt(sd*11.9,3.3,z+dz,t[0]);}
       // (eight dark panels, each its own edges: as one stone slab the shop light beside it lit it a flat pale wall; the run stitches the seams,
