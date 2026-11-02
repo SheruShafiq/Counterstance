@@ -72,15 +72,22 @@ export function driver(S, opts = {}) {
   // can; the time to clear, the health lost and the deaths against the fight's tutorial. After max seconds what's left is cut down.
   let pn = 0; { const st0 = Combat.strike; Combat.strike = function (q) { if (PT.fighting && Player.state !== 'gather') { pn = (pn * 16807 + 7) % 2147483647; if (pn % 10 < 7) { Player.caught = false; Player.rust = 0; Player.parryWin = PARRY_WINDOW; } } return st0.call(this, q); }; }
   const fight = async (label, max = 90, done = () => !Enemies.list.some((e) => e.alive) && !(Campaign.queue && Campaign.queue.length), cut = true) => {
-    const t0 = PT.t, hp0 = Player.hp, p0 = Combat.stats.parries, k0 = Combat.stats.kills || 0; let lost = 0, deaths = 0, lastHp = Player.hp, n = 0; PT.fighting = true;
+    const t0 = PT.t, hp0 = Player.hp, p0 = Combat.stats.parries, k0 = Combat.stats.kills || 0; let lost = 0, deaths = 0, lastHp = Player.hp, n = 0, downAt = 0; PT.fighting = true;
     while (!done() && PT.t - t0 < max) {
       const al0 = Enemies.list.filter((e) => e.alive), up = al0.filter((q) => Math.abs(q.y - Player.y) < 3), al = up.length ? up : al0; const e = al.sort((a, b) => Math.hypot(a.x - Player.x, a.z - Player.z) - Math.hypot(b.x - Player.x, b.z - Player.z))[0]; // (on its own level first: on the roof it stood over a ronin in the room below for 240 s, 2026-11-01)
       if (e) { const dx = e.x - Player.x, dz = e.z - Player.z; Cam.yaw = Math.atan2(-dx, -dz); const d = steer(e.x, e.z), gun = Player.hero === 'clyde'; if (d < (gun ? 6 : 2.6)) Input.touchStick = [0, 0]; Player.yaw = Math.atan2(dx, dz); if (n % (gun ? 6 : 4) === 0 && d < (gun ? 18 : 4)) tap('Mouse0'); if (gun && Player.gun && Player.gun.ammo === 0 && n % 20 === 0) tap('KeyR'); }
       // the gap jump (HQ, 2026-11-01: "that's the route a player takes"): the ground 1.4 m ahead toward a target beyond falls away more than 2 m, or the
-      // target stands a step up and out of reach: a jump at the lip, as a player crosses from roof to roof
-      if (e && Player.onGround && n % 3 === 0) { const dx = e.x - Player.x, dz = e.z - Player.z, L = Math.hypot(dx, dz) || 1, ax = Player.x + dx / L * 1.4, az = Player.z + dz / L * 1.4; if (L > 2.2 && (World.groundAt(ax, az, Player.y + 0.5) < Player.y - 2 || e.y > Player.y + 0.9)) { tap('Space'); PT.jumps = (PT.jumps || 0) + 1; } }
+      // target stands a step up and out of reach: a jump at the lip, as a player crosses from roof to roof. A step up is jumped only close (within
+      // 4 m), the lip from wherever it is; and the second jump at the top, as a player does: Noor's depot at 00:17 is 3.1 m over the gap and 1.5 m
+      // up, past a parapet a single jump hits, so the bot stood 150 s on the home roof under her (2026-11-02; a double jump clears it by 5 cm)
+      if (e && Player.onGround && n % 3 === 0) { const dx = e.x - Player.x, dz = e.z - Player.z, L = Math.hypot(dx, dz) || 1, ax = Player.x + dx / L * 1.4, az = Player.z + dz / L * 1.4; if (L > 2.2 && (World.groundAt(ax, az, Player.y + 0.5) < Player.y - 2 || (e.y > Player.y + 0.9 && L < 4))) { tap('Space'); PT.jumps = (PT.jumps || 0) + 1; PT.second = PT.t; } }
+      if (PT.second && !Player.onGround && Player.vy < 1) { tap('Space'); PT.second = false; } else if (PT.second && Player.onGround && PT.t - PT.second > 0.4) PT.second = false;
       if (Player.hp < lastHp) lost += lastHp - Player.hp; lastHp = Player.hp;
       if (Player.hp < Player.maxHp * 0.35 && n % 10 === 0 && Player.state !== 'dead') { tap('KeyQ'); PT.heals = (PT.heals || 0) + 1; } // (low, it heals as the HUD's Q · HEAL says; the game's cost decides whether it takes)
+      // (co-op: down is not out, the game stays in play and the partner revives you; at the roof's clip it is the story's, Vee out cold for Clyde's
+      // oath. The bot lay there no longer than it took to press Retry, so the roof replayed from its checkpoint three times a run, 2026-11-02)
+      if (Net.connected && Player.state === 'dead' && Game.state === 'play') { if (!downAt) { downAt = PT.t; ev('down', label); } Input.touchStick = [0, 0]; n++; await S(0.1); continue; }
+      if (downAt) { ev('up', `${label}: after ${(PT.t - downAt).toFixed(1)} s down`); downAt = 0; lastHp = Player.hp; }
       if (Player.state === 'dead' || Game.state === 'dead') { deaths++; ev('death', label); if (deaths > 3) break; Game.retry ? Game.retry() : null; await S(1); lastHp = Player.hp; }
       // a fight that stands (20 s in, then every 10 s): every live enemy's own plain fields and the player's, for the cause (the club's parry lesson, 2026-10-29)
       if (PT.t - t0 > 20 && n % 100 === 0) { const flat = (o) => Object.fromEntries(Object.entries(o).filter(([k, v]) => v !== null && ['number', 'string', 'boolean'].includes(typeof v)).map(([k, v]) => [k, typeof v === 'number' ? +v.toFixed(2) : v])); (PT.snaps = PT.snaps || []).push({ label, t: +PT.t.toFixed(1), d: e ? +Math.hypot(e.x - Player.x, e.z - Player.z).toFixed(2) : null, player: flat(Player), combat: flat(Combat), enemies: Enemies.list.filter((q) => q.alive).map(flat), stick: Input.touchStick, story: Club.scene && Club.scene.sp ? flat(Club.scene.sp) : null, tut: Club.scene && Club.scene.sp && Club.scene.sp.tut ? Object.fromEntries(Object.entries(Club.scene.sp.tut).map(([k, v]) => [k, { i: v.i, lone: v.lone, wait: v.wait, list: (v.list || []).map((q) => [q.netId, q.alive]) }])) : null, partner: typeof Partner !== 'undefined' ? { here: !!Partner.here, x: Partner.x, y: Partner.y, z: Partner.z } : null }); }
@@ -180,8 +187,20 @@ export async function play(S0, opts = {}) {
     await walkTo(8, 66, 'the strip: off the bridge', 10, 1.2); PT.guestAt = Net.connected ? [1, 89] : null; await walkTo(-1, 89, 'the strip: into the mouth', 25, 0.8); Input.touchStick = [0, 0];
     await U(() => Campaign.clock >= CH4.WAVE, 10, 'the mouth: 06:17'); await mark('strip ' + Campaign.clockText()); await S(0.8); await shot('62_wave_card');
     await U(() => OldStrip.scene && OldStrip.scene.T > 20, 25, 'the wave: halfway'); await shot('63_wave_passer');
-    await U(() => Campaign.clock >= CH4.LOG, 40, 'the wave: past, the morning'); PT.guestAt = null; await mark('strip ' + Campaign.clockText()); await S(0.8); await shot('64_morning_card');
+    await U(() => Campaign.clock >= CH4.LOG, 40, 'the wave: past, the morning'); await mark('strip ' + Campaign.clockText()); await S(0.8); await shot('64_morning_card');
     ev('rings', `the wave's rings heard here: ${PT.rings || 0}`);
+    // 08:00, the log (HQ, 2026-11-02: "so the guest's THE LOG is tested on purpose"): Clyde's to ask anywhere in the mouth, Vee's beside him. In
+    // co-op the guest is Clyde and asks on his own machine (held there while it shows); solo, Vee walks to his stand-in and asks for THE MODULE
+    if (Net.connected && Player.hero !== 'clyde') await U(() => St() && St().ph !== 'morning', 10, '08:00: THE LOG, asked on his machine');
+    else { const m = OldStrip.scene && OldStrip.scene.mate; if (m && Player.hero !== 'clyde') await walkTo(m.x + 0.6, m.z - 0.6, '08:00: beside him', 8, 0.9); await U(() => Dialogue.offerOn && Dialogue.offerOn.id === 'log', 6, '08:00: ' + (Player.hero === 'clyde' ? 'THE LOG' : 'THE MODULE') + ' offered'); await holdF(0.6); }
+    PT.guestAt = null; await U(() => St() && St().lens, 20, '08:00: the log on his lens'); await S(1); await shot('65_lens');
+    await U(() => St() && St().ph === 'onward', 40, '08:00: the log read, saved'); await S(1); await shot('66_onward');
+    // the far exit, the way to the port, the guest stepping onto it with you: where the story stops for now (86df3712: DAY 3 · 10:30 · TO BE
+    // CONTINUED), or on to the port once it's built (the story lane's next beat: the passage wants you both at the door)
+    await goOn(-3, 60, 'the strip: back down beside the pylons', 30); await goOn(OldStrip.FAR[0], OldStrip.FAR[2], 'the strip: to the far end', 50);
+    const n1 = Campaign.serial; await walkTo(OldStrip.FAR[0], OldStrip.FAR[2] + 0.5, 'the strip: onto the far exit', 15, 0.8); Input.touchStick = [0, 0]; PT.exitWith = true;
+    await U(() => (St() && St().cont) || Campaign.serial !== n1, 12, 'the strip: the far exit (the 10:30 card, or on)'); PT.exitWith = false; await S(0.6); await shot('67_far_exit');
+    if (Campaign.serial !== n1) await mark(Campaign.place + ' ' + Campaign.clockText()); ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`);
   };
   if (opts.from === 'day3') { Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); await S(1.5); await mark('from 21:45 (a save)'); await day3(); await shot('37_last'); return PT; } // (--arg from=day3: Day 3 alone, from the 21:45 save)
   // ── New Game: the descent (localhost), the windows, the montage ──
