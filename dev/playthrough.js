@@ -17,7 +17,7 @@ const FIELDS = {
   state: () => `${Game.mode}/${Game.state}`,
   place: () => (Game.mode === 'campaign' ? `${Campaign.place}:${Campaign.stage}` : ''),
   memory: () => (typeof Prologue !== 'undefined' && Prologue.live ? (Prologue.M ? Prologue.M.def.id : 'between') : ''),
-  scene: () => [typeof Club !== 'undefined' && Club.scene && Club.scene.phase, typeof Club !== 'undefined' && Club.scene && Club.scene.sp && Club.scene.sp.ph, typeof Story !== 'undefined' && Story.scene && Story.scene.f && Story.scene.f.phase, typeof Day2 !== 'undefined' && Day2.scene && Day2.scene.f && Day2.scene.f.ph].filter(Boolean).join(' '),
+  scene: () => [typeof Chapter4 !== 'undefined' && Chapter4.scene && 'works:' + Chapter4.scene.f.ph, typeof OldStrip !== 'undefined' && OldStrip.scene && 'strip:' + OldStrip.scene.f.ph, typeof Club !== 'undefined' && Club.scene && Club.scene.phase, typeof Club !== 'undefined' && Club.scene && Club.scene.sp && Club.scene.sp.ph, typeof Story !== 'undefined' && Story.scene && Story.scene.f && Story.scene.f.phase, typeof Day2 !== 'undefined' && Day2.scene && Day2.scene.f && Day2.scene.f.ph].filter(Boolean).join(' '),
   line: () => (Dialogue.cur ? `${Dialogue.cur.lines[Dialogue.cur.i].who || ''}: ${Dialogue.cur.lines[Dialogue.cur.i].text}`.slice(0, 140) : ''),
   aside: () => Dialogue.asides.map((a) => (a.who ? a.who + ': ' : '') + a.text).join(' | ').slice(0, 180),
   offer: () => (Dialogue.offerOn ? Dialogue.offerOn.label : ''),
@@ -49,6 +49,8 @@ PT.monitor = (dt) => {
     if (!black && blackFrom != null) { const d = PT.t - blackFrom.t; if (d >= 0.3) ev('black', `${d.toFixed(2)} s (${blackFrom.why})`, { dur: +d.toFixed(2) }); blackFrom = null; }
   }
 };
+// the wave's rings this machine plays (each machine its own since 61d40e43: 11, not 22)
+{ const s0 = Sound.say; Sound.say = function (n, o) { if (n === 'wave_scream' && !(o && o.bed)) PT.rings = (PT.rings || 0) + 1; return s0.apply(this, arguments); }; }
 // every save the game makes, with what it holds (restored afterwards by the runner)
 { const s0 = Campaign.save; Campaign.save = function () { const r = s0.call(this); if (!this.explore) { const d = this.data(); const key = JSON.stringify([d.place, d.stage, Math.round(d.clock / 60)]); if (!PT.saves.some((q) => q.key === key)) { PT.saves.push({ key, t: +PT.t.toFixed(1), data: d }); ev('save', `${d.place}:${d.stage} ${Campaign.clockText(d.clock)}`); } } return r; }; }
 // the story's own veil (prologue.js ProUI: the fade to black or paper, 0.9 s on the wall clock) and the long blackouts, by their calls
@@ -99,7 +101,7 @@ export function driver(S, opts = {}) {
 export async function play(S0, opts = {}) {
   // a death anywhere is logged and retried as a player would (the death menu's Retry, from the last checkpoint)
   const S = async (s) => { await S0(s); if (Game.mode === 'campaign' && (Game.state === 'dead' || Game.state === 'deadmenu')) { ev('death', `${Campaign.place}:${Campaign.stage} ${FIELDS.scene()}`); PT.deaths = (PT.deaths || 0) + 1; await S0(2); if (Game.state === 'dead' || Game.state === 'deadmenu') { Game.retry(); await S0(1); ev('retry', `${Campaign.place}:${Campaign.stage} ${FIELDS.scene()}`); } } };
-  const D = driver(S, opts), { U, shot, holdF, talk, walkTo, fight, use, toExit, hero } = D;
+  const D = driver(S, opts), { U, shot, holdF, talk, steer, walkTo, fight, use, toExit, hero } = D;
   const placeIs = (p) => Game.mode === 'campaign' && Campaign.place === p;
   const mark = async (p) => { const m = { place: p, t: +PT.t.toFixed(1), clock: Game.mode === 'campaign' ? Campaign.clockText() : '' }; PT.places.push(m); if (opts.upto && p.startsWith(opts.upto)) throw new Error('upto ' + p); if (opts.time) { const gl = R.renderer.getContext(), ms = []; for (let r = 0; r < 5; r++) { const t0 = performance.now(); __run(4 / 60); gl.finish(); ms.push((performance.now() - t0) / 4); } ms.sort((a, b) => a - b); m.ms = +ms[2].toFixed(2); m.calls = R.renderer.info.render.calls; m.tris = R.renderer.info.render.triangles; } };
   // ── Day 3 (HQ, 2026-10-30: the first hour to the works): the barricade, the wait, 00:17 the roof (the fight, the hang, the clip, Noor down),
@@ -151,9 +153,35 @@ export async function play(S0, opts = {}) {
     }
     for (const k of ['KeyW', 'KeyA', 'KeyD']) hold(k, false);
     await U(() => placeIs('works'), 20, 'the flight: the works'); await mark('works ' + Campaign.clockText()); await S(0.6); await shot('53_works_card'); await S(3); await shot('54_works');
-    // the works (chapter4.js): talked through and walked as far as it goes
-    if (typeof CH4 !== 'undefined') for (const [k, at] of [['scorch', CH4.SCORCH], ['seam', CH4.SEAM]]) { await walkTo(at.x + 1, at.z, 'the works: the ' + k, 40, 1.4); await U(() => Dialogue.offerOn || Dialogue.cur, 10, 'the works: the ' + k + ' offered'); await shot('55_works_' + k); if (Dialogue.offerOn) await holdF(0.6); await talk('the works: ' + k); }
+    // the works (chapter4.js): talked through and walked as far as it goes. The scorch is Clyde's to touch and the seam Vee's: in co-op the
+    // one that isn't yours is the guest's, sent to it (PT.guestAt) while you stand by (the co-op runs never got either offer, 2026-11-02)
+    if (typeof CH4 !== 'undefined') for (const [k, at, who] of [['scorch', CH4.SCORCH, 'clyde'], ['seam', CH4.SEAM, 'vee']]) { const mine = !Net.connected || Player.hero === who; PT.guestAt = mine ? null : [at.x + 1, at.z]; await walkTo(at.x + (mine ? 1 : 2.4), at.z, 'the works: the ' + k, 40, 1.4); await U(() => Dialogue.offerOn || Dialogue.cur, 10, 'the works: the ' + k + (mine ? ' offered' : ' taken by the partner')); PT.guestAt = null; await shot('55_works_' + k); if (Dialogue.offerOn) await holdF(0.6); await talk('the works: ' + k); }
     await S(2); await shot('56_works_end');
+    // ── on to 08:00 (HQ, 2026-11-02: "extend the Day 3 co-op route past the works through 03:00, 05:30 and 06:17, to the '08:00' card ... the
+    // whole route as a player plays it"): the works' far exit walked into; the strip at 03:00, out of the mouth to the sign (the glance), down the
+    // strip beside the pylons to its far exit (the night passes: 05:30); up the north stair, the jump over its gap onto the bridge (the mesh,
+    // the clock), down into the tunnel's mouth together (06:17), the wave waited out inside, and the morning's card. The taken the walk wakes are fought.
+    if (typeof OldStrip === 'undefined') return;
+    const St = () => OldStrip.scene && OldStrip.scene.f, woken = () => Enemies.list.some((e) => e.alive && !e.still);
+    const goOn = async (x, z, label, max) => { await walkTo(x, z, label, max, 1.5); if (woken()) await fight(label + ': the woken', 90, () => !woken()); };
+    await U(() => Chapter4.scene && Chapter4.scene.f.ph === 'on', 20, 'the works: the far exit open'); await toExit('the works');
+    await U(() => placeIs('strip'), 10, 'the strip'); await mark('strip ' + Campaign.clockText()); await S(0.8); await shot('57_strip_card');
+    await S(2.2); await walkTo(Strip.at.sign[0], Strip.at.sign[2], 'the strip: the sign', 10, 0.8); Input.touchStick = [0, 0]; await U(() => St() && St().ph !== 'out', 6, 'the strip: the glance'); await S(1.2); await shot('58_glance');
+    await U(() => St() && St().ph === 'free', 12, 'the strip: free');
+    await goOn(-3, 60, 'the strip: down beside the pylons', 30); await goOn(-3, -70, 'the strip: to the far end', 50);
+    const n0 = Campaign.serial; await toExit('the strip'); await U(() => Campaign.serial !== n0 && Campaign.clock >= CH4.BCAST, 10, 'the strip: the night passes, 05:30'); await mark('strip ' + Campaign.clockText()); await S(0.8); await shot('59_bcast_card');
+    // up the north stair (x 15, its foot at z 84, its head 8.4 m up at z 68.5) and the running double jump over the gap to the bridge (z 62)
+    await goOn(15, 85, 'the strip: the stair foot', 20); await walkTo(15, 70, 'the strip: up the stair', 15, 0.8);
+    { let j = 0, dj = 0; for (let g = 0; g < 240 && !(Player.onGround && Player.z < 62.5 && Player.y > 7); g++) { steer(14, 58); if (!j && Player.z < 69) { j = 1; tap('Space'); } else if (j && !dj && !Player.onGround && Player.vy < 1) { dj = 1; tap('Space'); } await S(1 / 60); } Input.touchStick = [0, 0]; }
+    ev('gap', `the stair's gap: (${Player.x.toFixed(1)}, ${Player.y.toFixed(1)}, ${Player.z.toFixed(1)})`); if (Player.y < 7) await walkTo(15, 70, 'the strip: up the stair again', 15, 0.8);
+    if (Player.y > 7) await walkTo(2, 60, 'the strip: along the bridge', 10, 0.8); await U(() => St() && St().ph !== 'climb', 6, 'the bridge: the mesh'); await S(2); await shot('60_mesh');
+    await U(() => St() && St().clk, 40, 'the bridge: the clock'); await S(1); await shot('61_clock'); await U(() => St() && St().ph === 'back', 15, 'the bridge: the talk done');
+    // down off the bridge's north edge and into the mouth, the guest with you (both inside carries the clock on)
+    await walkTo(8, 66, 'the strip: off the bridge', 10, 1.2); PT.guestAt = Net.connected ? [1, 89] : null; await walkTo(-1, 89, 'the strip: into the mouth', 25, 0.8); Input.touchStick = [0, 0];
+    await U(() => Campaign.clock >= CH4.WAVE, 10, 'the mouth: 06:17'); await mark('strip ' + Campaign.clockText()); await S(0.8); await shot('62_wave_card');
+    await U(() => OldStrip.scene && OldStrip.scene.T > 20, 25, 'the wave: halfway'); await shot('63_wave_passer');
+    await U(() => Campaign.clock >= CH4.LOG, 40, 'the wave: past, the morning'); PT.guestAt = null; await mark('strip ' + Campaign.clockText()); await S(0.8); await shot('64_morning_card');
+    ev('rings', `the wave's rings heard here: ${PT.rings || 0}`);
   };
   if (opts.from === 'day3') { Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); await S(1.5); await mark('from 21:45 (a save)'); await day3(); await shot('37_last'); return PT; } // (--arg from=day3: Day 3 alone, from the 21:45 save)
   // ── New Game: the descent (localhost), the windows, the montage ──
