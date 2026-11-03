@@ -3,7 +3,7 @@
 // Vee at the seam's prompt framed by the two-shot, her hand on it, the second talk framed on both machines. Then the strip at 05:30: both up on
 // the north bridge, the mesh's lines on both, the clock's shot and the lens's clock on Clyde's machine (the guest's) and the host's, both let go
 // with their own yaw, both 'back'; the host's save, none on the guest. Then 06:17: the host alone in the mouth waits, both in and both hidden at
-// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save; on to the port: the guest finds Rafe, the talk, the clock and his eyes on both, the fight, down, the tickets, the end, 13:00 the plan (the blue at the frame's edge on Clyde's machine alone); through the gates together to the road at 15:00, the same crowd on both, one woken on both, 16:30 on both. Prints one JSON line; exits 1 on a failed step.
+// 06:17, the wave's eleven rings on each machine; then 08:00 on both, the guest's HOLD F starts the log, the lens on both, the host's save; on to the port: the guest finds Rafe, the talk, the clock and his eyes on both, the fight, down, the tickets, the end, 13:00 the plan (the blue at the frame's edge on Clyde's machine alone); through the gates together to the road at 15:00, the same crowd on both, one woken on both, 16:30 on both; 18:17 the turn on both, the fight, the end at 00:16 on both. Prints one JSON line; exits 1 on a failed step.
 import { open } from './headless.mjs';
 const H = await open(), G = await open(), P = [H, G], steps = {}, info = {};
 try {
@@ -36,7 +36,8 @@ try {
   steps.yawKept = info.back.every((s, k) => y0[k] && Math.abs(s.yaw - y0[k][0]) < 1e-3 && Math.abs(s.pyaw - y0[k][1]) < 1e-3);
   steps.hostSaved = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'strip' && s.clock >= 192840; });
   // ── 06:17: the host alone in the mouth waits for the guest; both in, both at 06:17 hidden; the wave on each machine; the 08:00 card on each
-  for (const h of P) await h.page.evaluate(() => { window.__rings = 0; const s0 = Sound.say; Sound.say = function (n, o) { if (n === 'wave_scream' && !(o && o.bed)) __rings++; return s0.apply(this, arguments); }; });
+  // the strip's rings only: the road's turn plays the wave's rings too
+  for (const h of P) await h.page.evaluate(() => { window.__rings = 0; const s0 = Sound.say; Sound.say = function (n, o) { if (n === 'wave_scream' && !(o && o.bed) && Campaign.place === 'strip') __rings++; return s0.apply(this, arguments); }; });
   await put(H, 0, 0, 89); await put(G, 1, 0, 70); await step(8); steps.hostWaits = (await H.page.evaluate(() => Campaign.clockText())) !== '06:17';
   await put(G, 1, 0, 89); for (let i = 0; i < 40 && !(await Promise.all(P.map((h) => h.page.evaluate(() => Campaign.clockText())))).every((c) => c === '06:17'); i++) await step(2);
   await step(10); info.hide = await Promise.all(P.map(S)); steps.hideBoth = info.hide.every((s) => s.ph === 'hide');
@@ -84,6 +85,18 @@ try {
   for (let i = 0; i < 20; i++) { await step(2); const g = await Promise.all(P.map(RS)); if (g.every((s) => s.gone && s.gone.includes(wi))) break; } info.woke = await Promise.all(P.map(RS)); steps.wokeEach = info.woke.every((s) => s.gone.includes(wi)) && (await H.page.evaluate(() => Enemies.list.some((e) => e.alive)));
   for (const h of P) await h.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); });
   await H.page.evaluate(() => { Player.x = 0; Player.z = TownArt.LINE.cards['16:30'][1] - 1; Player.y = World.groundAt(0, Player.z, 1); Player.vx = Player.vz = 0; }); for (let i = 0; i < 20 && !(await Promise.all(P.map(RS))).every((s) => s.clock === '16:30'); i++) await step(2); info.leg2 = await Promise.all(P.map(RS)); steps.leg2Each = info.leg2.every((s) => s.clock === '16:30');
+  // ── 18:17, the turn: the host through 18:10 onto the fight floor; 18:17 and the ripple on both, all turned on both; the fight the host's,
+  // its taken on the guest's link; enough down, the end at 00:16 on both; the host's save, none on the guest
+  const TS = (h) => h.page.evaluate(() => { const S = Road.scene, f = S && S.f; return { ph: f && f.ph, clock: Campaign.clockText(), turned: S ? S.crowd.filter((w) => w.turned).length : 0, n: S ? S.crowd.filter((w) => !w.gone).length : 0, awake: Enemies.list.filter((e) => e.alive).length }; });
+  for (const h of P) await h.page.evaluate(() => { for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); });
+  await H.page.evaluate(() => { Player.x = 0; Player.z = TownArt.LINE.cards['18:10'][1] - 1; Player.y = World.groundAt(0, Player.z, 1); Player.vx = Player.vz = 0; }); await step(4);
+  await H.page.evaluate(() => { Player.x = 0; Player.z = -20; Player.y = World.groundAt(0, -20, 1); Player.vx = Player.vz = 0; }); await G.page.evaluate(() => { Player.x = 1.5; Player.z = -20; Player.y = World.groundAt(1.5, -20, 1); Player.vx = Player.vz = 0; });
+  for (let i = 0; i < 60 && !(await Promise.all(P.map(TS))).every((s) => s.ph === 'fight' && s.turned >= s.n); i++) await step(2); info.turn = await Promise.all(P.map(TS)); steps.turnEach = info.turn.every((s) => s.ph === 'fight' && s.clock === '18:17' && s.turned >= s.n);
+  await step(16); info.fight = await Promise.all(P.map(TS)); steps.fightSeen = info.fight[0].awake > 0 && info.fight[1].awake > 0 && info.fight[0].awake <= 8;
+  for (let i = 0; i < 400 && !(await Promise.all(P.map(TS))).every((s) => s.ph === 'done'); i++) { await H.page.evaluate(() => { for (const e of Enemies.list) if (e.alive && e.road) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); }); await step(3); }
+  info.end = await Promise.all(P.map(TS)); steps.endEach = info.end.every((s) => s.ph === 'done' && s.clock === '00:16');
+  steps.hostSavedEnd5 = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'line' && s.clock >= CH5.END; });
+  steps.guestNoSave5 = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
   info.rings = await Promise.all(P.map((h) => h.page.evaluate(() => __rings))); steps.ringsEach = info.rings.every((n) => n === 11);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));
   console.log(JSON.stringify({ ...steps, info, errors }));

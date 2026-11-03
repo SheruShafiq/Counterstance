@@ -3746,7 +3746,7 @@ check('Clyde tell at 13:00 (CS-030)', () => {
 
 // Chapter 5, the road (CS-030, js/chapter5.js Road; the places lane's line: TownArt.LINE, lineCrowd()): the port's gates after 13:04 on to the
 // line at 15:00; their customers standing where the place puts them, blue-eyed, Old Tobias among them; one you come up to wakes as one of the
-// taken; through the checkpoints 16:30 and 18:10; the turn's card at 18:17 where the street opens, never over a fight; a reload at 16:30 there
+// taken; through the checkpoints 16:30 and 18:10; out where the street opens, 18:17 and the turn; a reload at 16:30 there
 check('the road at 15:00 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
   try {
@@ -3760,9 +3760,9 @@ check('the road at 15:00 (CS-030)', () => {
     const L = TownArt.LINE.cards; P.x = 0; P.z = L['16:30'][1] - 1; P.y = World.groundAt(0, P.z, 1); P.vx = P.vz = 0; __run(0.3); const c1 = Campaign.clockText(), sv = store.get(Campaign.SAVE, null);
     P.x = 0; P.z = L['18:10'][1] - 1; P.y = World.groundAt(0, P.z, 1); __run(0.3); const c2 = Campaign.clockText(); if (c1 !== '16:30' || c2 !== '18:10') bad.push(`the cards ${c1} ${c2}`);
     for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(2.5); P.x = 0; P.z = L['18:10'][1] - 6; P.vx = P.vz = 0; __run(0.8);
-    if (!(Game.banner && Game.banner.strip && /18:17/.test(Game.banner.over))) bad.push('no 18:17 card'); __run(0.8); tap('Space'); __run(0.5);
+    if (Road.scene.f.ph !== 'turn' || Campaign.clockText() !== '18:17') bad.push(`where the street opens: ${Road.scene.f.ph} ${Campaign.clockText()}`); // (the turn: the check 'the turn at 18:17')
     Campaign.start(sv); __run(1); if (!Road.scene || Campaign.clockText() !== '16:30' || Math.abs(P.z - (L['16:30'][1] + 3)) > 1 || !Road.scene.crowd.find((q) => q.i === w.i).gone) bad.push(`the reload at 16:30: ${Campaign.clockText()} z ${P.z.toFixed(1)}, woken gone ${Road.scene && Road.scene.crowd.find((q) => q.i === w.i).gone}, store ${JSON.stringify(store.get('roadWoke', null))} serial ${Campaign.serial}`);
-    if (!bad.length) out.push(`the gates to the line at 15:00 · ${n} of their customers standing, Tobias among them, one woken by coming up · 16:30, 18:10 · the 18:17 card · the reload at 16:30 with the woken still gone`);
+    if (!bad.length) out.push(`the gates to the line at 15:00 · ${n} of their customers standing, Tobias among them, one woken by coming up · 16:30, 18:10 · the turn at 18:17 where the street opens · the reload at 16:30 with the woken still gone`);
   } finally { PG.invulnerable = false; store.set('roadWoke', null); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
@@ -3781,6 +3781,32 @@ check('partner from another place (CS-030)', () => {
     Partner.net = st(undefined); if (!Partner.here) bad.push('an unstamped state is not here');
   } finally { Partner.net = n0; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'stamped place@clock on entering; another place\'s state not here, this place\'s here, an unstamped one here' + errsOut() };
+});
+
+// Chapter 5, 18:17, the turn (CS-030, js/chapter5.js Road): out onto the fight floor from 18:10, the clock's 18:17; the turn rolls from the
+// centre of town up the road, the farthest from them first, every one of them turned within 6 s; the fight: never more than the queue's six
+// awake, the ground ones nearest the floor; enough down and none awake, the end at Day 4 00:16, saved, the card where they'll sit; a reload
+// in the fight comes back turned and fighting, one at the end comes back done
+check('the turn at 18:17 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true; store.set('roadWoke', null);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH5.LEG3, explore: false, serial: 0 }); __run(3.5); for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(1);
+    const S = Road.scene, F = S.f; P.x = 0; P.z = -20; P.y = World.groundAt(0, -20, 1); P.vx = P.vz = 0; __run(0.3);
+    if (F.ph !== 'turn' || Campaign.clockText() !== '18:17') bad.push(`the turn: ${F.ph} ${Campaign.clockText()}`);
+    const c = CH5.HEART, dist = (w) => Math.hypot(w.x - c[0], w.z - c[1]); __run(1.2); const t1 = S.crowd.filter((w) => w.turned && !w.gone), t0 = S.crowd.filter((w) => !w.turned && !w.gone);
+    if (!t1.length || !t0.length || Math.max(...t1.map(dist)) > Math.min(...t0.map(dist)) + 1) bad.push(`the ripple's order: ${t1.length} turned, ${t0.length} not`);
+    for (let i = 0; i < 60 * 6 && !F.rippled; i++) __run(1 / 60); if (!F.rippled || S.crowd.some((w) => !w.gone && !w.turned)) bad.push('not all turned in 6 s');
+    let most = 0; for (let i = 0; i < 60 * 8; i++) { __run(1 / 60); most = Math.max(most, Enemies.list.filter((e) => e.alive && e.road).length); } if (!(most > 0 && most <= 6)) bad.push(`awake at once: ${most}`);
+    const sv = store.get(Campaign.SAVE, null);
+    for (let i = 0; i < 60 * 300 && F.ph === 'fight'; i++) { if (i % 20 === 0) for (const e of Enemies.list) if (e.alive && e.road) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(1 / 60); }
+    const sv2 = store.get(Campaign.SAVE, null); if (F.ph !== 'done' || F.kills < CH5.KILLS[0] || Campaign.clockText() !== '00:16' || !sv2 || !(sv2.clock >= CH5.END)) bad.push(`the end: ${F.ph}, ${F.kills} down, ${Campaign.clockText()}`);
+    const q = TownArt.LINE.seats[0]; P.x = q[0] + 0.6; P.z = q[1] + 1.2; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; __run(0.8); if (!(Game.banner && Game.banner.strip && /00:16/.test(Game.banner.over))) bad.push('no 00:16 card'); __run(0.8); tap('Space'); __run(0.5);
+    Campaign.start(sv); __run(1); if (Road.scene.f.ph !== 'fight' || Road.scene.crowd.some((w) => !w.gone && !w.turned)) bad.push(`the reload in the fight: ${Road.scene.f.ph}`);
+    Campaign.start(sv2); __run(1); if (Road.scene.f.ph !== 'done') bad.push(`the reload at the end: ${Road.scene.f.ph}`);
+    if (!bad.length) out.push(`18:17 on the floor · the ripple from the centre of town, all ${S.crowd.length} turned · at most ${most} awake · ${F.kills} down, the end at 00:16, saved · the card · the reloads`);
+  } finally { PG.invulnerable = false; store.set('roadWoke', null); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's

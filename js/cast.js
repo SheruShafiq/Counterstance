@@ -554,8 +554,11 @@ const CastFar = {
     const Q = K.pin || (K.pin = Object.assign(this.make(K.geo.clone(), fig), { list: [], dirty: true })); Q.list.push(ent); Q.dirty = true; ent.farPin = Q; fig.group.visible = false; fig.farHid = true; return true;
   },
   unpin(fig, ent) { const Q = ent.farPin; if (!Q) return; Q.list.splice(Q.list.indexOf(ent), 1); Q.dirty = true; ent.farPin = null; },
+  // a pinned one moved or turned: only its own slot written again (a crowd closing in steps a few of each shape every frame)
+  pinMove(ent) { const Q = ent.farPin; if (!Q) return; if (!Q.dirty) (Q.moved || (Q.moved = new Set())).add(ent); },
   pinFlush(Q) {
-    if (!Q.dirty) return; Q.dirty = false; while (Q.list.length > Q.cap) this.grow(Q);
+    if (!Q.dirty && Q.moved && Q.moved.size) { for (const ent of Q.moved) { const i = Q.list.indexOf(ent); if (i < 0) continue; this.q.setFromAxisAngle(this.yAx, ent.yaw || 0); this.m.compose(this.v.set(ent.x, ent.y || 0, ent.z), this.q, this.one); Q.mesh.setMatrixAt(i, this.m); } Q.moved.clear(); Q.mesh.instanceMatrix.needsUpdate = true; return; }
+    if (!Q.dirty) return; Q.dirty = false; if (Q.moved) Q.moved.clear(); while (Q.list.length > Q.cap) this.grow(Q);
     Q.list.forEach((ent, i) => { this.q.setFromAxisAngle(this.yAx, ent.yaw || 0); this.m.compose(this.v.set(ent.x, ent.y || 0, ent.z), this.q, this.one); Q.mesh.setMatrixAt(i, this.m); Q.w.array[i] = 0.5; });
     if (Q.list.length && Q.mesh.parent !== R.scene) R.scene.add(Q.mesh); Q.mesh.count = Q.list.length; Q.mesh.instanceMatrix.needsUpdate = true; Q.w.needsUpdate = true;
   },

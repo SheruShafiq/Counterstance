@@ -5,6 +5,14 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Chapter 5, 18:17: the turn (2026-11-02; CS-030)
+
+From the road's 18:10 checkpoint, walk out onto the open floor: 18:17, and the whole crowd turns, rolling from the far end of the road toward
+you: the camera holds a moment looking down the road (any key lets go), heads snap round, tiny blue eyes light up the length of the street,
+the town's scream (the 06:17 wave, close now) rises as it comes. Then the fight: a few at a time, while the rest close in round the floor.
+Enough down and it ends: DAY 4 · 00:16 · TO BE CONTINUED by the barrier where they'll sit. Does the turn land? Is the fight long enough,
+too long? In co-op, does it hold together?
+
 ## Chapter 5, the road to the hub (2026-11-02; CS-030)
 
 From the port's gates after the plan (both of you there), the quarantine line at 15:00: a long street lined with their own customers,
