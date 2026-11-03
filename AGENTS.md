@@ -11,12 +11,11 @@ something they didn't ask about; the next fastest is to become an order-taker (ย
 
 ## 1. Start of every session
 
-**PC move (2026-11-02):** all Claude, Claude Work and Codex work moves to the PC; HQ owns setup. Read `docs/PC_MIGRATION.md` before resuming there; the PC was set up 2026-11-02 (its "The PC, set up").
+**PC move (2026-11-02):** all Claude and Claude Work work is on the PC (Codex left 2026-11-03, FB-1208); HQ owns setup. Read `docs/PC_MIGRATION.md` before resuming there; the PC was set up 2026-11-02 (its "The PC, set up").
 
 1. **Read the digest and the systems map**: where things stand, what waits on the user, what's approved (never dull it) and rejected
    (never bring it back); then what the code has, so new work extends a system. Printed at session start (`node dev/tools/digest.mjs`,
    `node dev/tools/systems.mjs`).
-   **Check your [inbox](handoff/mailbox/README.md)** at start, between passes and before reporting.
 2. **New feedback first:** every line of the user's feedback (`TEST_FEEDBACK.md` or chat) gets a row in `docs/FEEDBACK.md`
    (`node dev/tools/feedback.mjs` lists what's missing) and is examined (ยง2) before anything is built from it.
 3. **Read only what the task needs:** the design you'll touch (`node dev/tools/doc.mjs GDD --toc`, then a section; a SETTLED rule is

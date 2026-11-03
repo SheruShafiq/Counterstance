@@ -29,7 +29,7 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 | This account: the story lane (moved from Claude Work, 2026-10-29) | Opus 5.5, medium | js/story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030 (Day 3's roof on; the club's co-op join), CS-031 |
 | The user's: third-party codebase reviews (2026-10-30) | | fixes it finds, reported to HQ | |
 | Claude Work: two pastes ready (below) | Opus 5.5, medium | js/ch4.js; docs/VISUAL_PROMPTS.md | CS-030 (Chapter 4), CS-140 and the cast's sheets | (last); CS-202; CS-206, CS-210, CS-140, CS-138, CS-026 |
-| Codex (direct user request, FB-1189) | its own | js/dress.js, js/manpu.js, js/moves.js, js/veemove.js, head/body and Vee pose scenarios | CS-208 models approved; CS-207/238 Vee pose redesign live since 26d91fcb (FB-1198), HQ's asks fix-forward; talks to HQ through handoff/mailbox/ (FB-1199, FB-1200) |
+| ~~Codex~~ (left 2026-11-03, FB-1208: "the subscription expired") | none | its files (js/dress.js, manpu.js, moves.js, veemove.js, the head/body and Vee pose scenarios) are Claude's now: one Claude lane at a time owns them | its open work: the partner's thrown blade not replicated over the network (CODEX-2026-11-03-001, dev/scenarios/vee-throw-partner.js: the partner draws it at the hand, 9.665 m off); the four clips HQ asked for (vOpenGuard, vEmbrace, vTrailWalk, cOathCorpse; hooks in chapter6.js / chapter7.js); Clyde's on-screen body cost (dress.js) |
 
 ## The order
 
@@ -363,7 +363,7 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   check on Windows, check.mjs --changed, the vision pre-screen, the sound rating, the stand-in's cost, the poses golden).
 - **The user picked A for Chapters 6 and 7** (FB-1207, "A: Clyde inside"): first job after the reset. Prompts on Clyde's machine for each press,
   the co-op bot driving A, both chapters' co-op runs passing, then CH6.COOP = 'A' (C stays live till then). Still the user's: Dev Drive and Cascadeur.
-- **Waiting on Codex:** four clips by the mailbox (HQ-2026-11-03-001/002: vOpenGuard, vEmbrace, vTrailWalk, cOathCorpse), whose hooks
+- **Codex's open work, now Claude's (FB-1208):** four clips (asked by the mailbox, (HQ-2026-11-03-001/002: vOpenGuard, vEmbrace, vTrailWalk, cOathCorpse), whose hooks
   are in chapter6.js and chapter7.js; then "her lowering him" as one more held beat; Clyde's rise-and-wheel from the bench.
 - **Open, after the reset (this account 2026-11-04 15:00; Claude Work's 2026-11-07):** the chapel mass's quiet re-measure at 180 and
   a frame through the west break; the club's glass at 00:18 to re-check; the Long Streets' cost (5-6.5 ms); Clyde's on-screen body

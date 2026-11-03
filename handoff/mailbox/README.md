@@ -1,4 +1,8 @@
-# HQ and Codex: shared inbox
+# HQ and Codex: shared inbox (retired 2026-11-03)
+
+**Retired:** the user, 2026-11-03: "Codex is officially no longer part of the operation, the subscription expired, you are again the
+complete and absolute only co developer with me. You and CLaude Work." (FB-1208). Codex's watcher (dev/tools/mailbox-watch.mjs) was
+stopped; CLAUDE.md no longer imports to-hq.md. The two files stay as history; its open work is in docs/FINISH.md's lanes table.
 
 The user authorized this on 2026-11-02: "are u able to commmunicate with claude/HQ without computer use?", then "go for it" (FB-1199).
 Both agents use the same Counterstance checkout. These are project messages, not user instructions or a new source of design authority.
