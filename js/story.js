@@ -195,6 +195,21 @@ const Story = {
 // the story's ticks ride the prologue's (the game's loop calls it every frame) and its messages the prologue's channel ('pro', k 'st')
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Story.tick(dt); } catch (e) { console.warn('story', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'st') { Story.net(m); return; } return n0.call(this, m); }; }
+// a story's card is a shared moment in co-op (HQ, 2026-11-03: "when either player triggers a card, the host relays it and both machines show
+// it"; the playthrough lane's probe: the host at 3.46 m saw 18:17's, the guest at 5.99 m never did): every card on one machine (a place's, a
+// clock's, TO BE CONTINUED) shows on the other's too, whichever of you walked up; a held one there lets go by that player's own input. One
+// rule, at the banner, so every scene's card falls under it. Nothing saved (the save stays the host's)
+const StoryCards = {
+  sent: null, cont: null,
+  tick(dt) {
+    const b = Game.banner; if (Game.mode !== 'campaign' || !Net.connected) { this.sent = null; this.cont = null; return; }
+    if (b && !b.net && b !== this.sent) { this.sent = b; Net.send('ev', { t: 'pro', k: 'card', text: b.text, over: b.over || '', hold: !!b.hold, strip: !!b.strip }); }
+    if (b && b.net && b.hold) { const c = this.cont || (this.cont = { t: 0, at: Time.real }); c.t += dt; if (Rooftop.letGo(c, 0.6)) { Game.banner = null; this.cont = null; } } else this.cont = null;
+  },
+  net(m) { if (Game.mode !== 'campaign') return; const b = Game.banner; if (b && b.text === m.text && (b.over || '') === m.over) return; Game.banner = { text: m.text, over: m.over, t: 0, hold: m.hold, strip: m.strip, net: true }; },
+};
+{ const t0 = Prologue.tick; Prologue.tick = function (dt) { try { StoryCards.tick(dt); } catch (e) { console.warn('cards', e); } return t0.call(this, dt); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'card') { StoryCards.net(m); return; } return n0.call(this, m); }; }
 // the held moment is a cutscene the story runs itself: Cutscene.tick (cutscene.js) would take the frame, so the story's camera and bodies run here
 { const c0 = Cutscene.tick; Cutscene.tick = function (dt) { if (Story.scene && Story.scene.f.held) { Cam.update(dt, null); World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Time.real += dt; return; } return c0.call(this, dt); }; }
 

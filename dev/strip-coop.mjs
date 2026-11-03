@@ -97,6 +97,14 @@ try {
   info.end = await Promise.all(P.map(TS)); steps.endEach = info.end.every((s) => s.ph === 'done' && s.clock === '00:16');
   steps.hostSavedEnd5 = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'line' && s.clock >= CH5.END; });
   steps.guestNoSave5 = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
+  // ── a card is both of yours (HQ, 2026-11-03): on the fight floor after the fight, the host walks up to one, the guest 6 m off sees it too; the guest lets go of it on its own
+  for (const h of P) await h.page.evaluate(() => { Game.banner = null; Road.scene.f.cont = null; });
+  await H.page.evaluate(() => { const q = TownArt.LINE.turn; Player.x = q[0]; Player.z = q[1]; Player.y = World.groundAt(Player.x, Player.z, 1); }); await G.page.evaluate(() => { const q = TownArt.LINE.turn; Player.x = q[0] + 6; Player.z = q[1]; Player.y = World.groundAt(Player.x, Player.z, 1); }); await step(2);
+  await H.page.evaluate(() => { const q = TownArt.LINE.turn; OldStrip.card(Road.scene, 0.05, [q[0], 0, q[1]], 'DAY 4 · TEST'); }); await step(3);
+  const CB = (h) => h.page.evaluate(() => ({ b: Game.banner && Game.banner.text + ' · ' + Game.banner.over, gap: +Math.hypot(Player.x - Partner.x, Player.z - Partner.z).toFixed(2) }));
+  info.shared = await Promise.all(P.map(CB)); steps.cardShared = info.shared.every((c) => c.b === 'TO BE CONTINUED · DAY 4 · TEST') && info.shared[1].gap > 5.5;
+  await step(8); await holdF(G, 0.3); await step(3); info.sharedGone = await Promise.all(P.map(CB)); steps.cardLetGo = !info.sharedGone[1].b;
+  for (const h of P) await h.page.evaluate(() => { Game.banner = null; Road.scene.f.cont = null; });
   // ── 00:16, the sit: the guest walks up to the seats (either of you starts it, the host's word); the held scene on both, the talk by the
   // hold (the guest's hold too), the same six lines on both, then quiet on both and the handoff or the card
   const SS = (h) => h.page.evaluate(() => { const f = Road.scene && Road.scene.f, d = Dialogue.cur; return { ph: f && f.ph, state: Game.state, kids: !!(f && f.C && f.V), line: d && d.lines[d.i] && d.lines[d.i].text, card: !!(Game.banner && Game.banner.strip) }; });
