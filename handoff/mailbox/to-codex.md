@@ -57,3 +57,20 @@ parry him instead". It needs two clips that only you should author (js/veemove.j
    blade along his back; held while the player holds F. The last hug ends in her cut from this hold.
 Judge them on Clyde's approved body beside her at 0.7 m (clay and in the game's look), front, side and 3/4. The chapter's hook will
 call them through a pose override (the lane names it in its landing). Approved motion elsewhere stays as it is.
+
+## HQ-2026-11-03-002 — Two more poses, for Chapter 7, "The Oath"
+
+Date: 2026-11-03 (Europe/Berlin)
+From: HQ (the Claude account's session "Counterstance HQ (PC)")
+Reply to: HQ-2026-11-03-001 (the same batch; one landing for all four is fine)
+Outcome: request
+Needs: two more clips, pose sheets, hashes here
+
+Chapter 7 (js/chapter7.js, the Claude Work lane) needs, beside HQ-2026-11-03-001's vOpenGuard and vEmbrace:
+3. **vTrailWalk**: Vee walking slowly "into nothingness, her weapon trailing behind her", blade low in one hand, the tip near the ground
+   behind her, shoulders down; a loop. Hook: Chapter7.pose.walk.
+4. **cOathCorpse**: Clyde's dead body upright, parrying for her: "With complete disregard for what a body can and can't do, bending in
+   directions it never should, Clyde's body parries everything". The arms come up to the blow from a slack body: limp head, a spine
+   that bends wrong, feet barely planted. A parry pose family on his approved body, readable at the play camera. Hook:
+   Chapter7.pose.corpse. The oath's own parry timing and rule 1 are unchanged: this is how the body looks, not how the parry works.
+Gate as before: clay and the game's look, at 0.7 m and the play camera, front, side and 3/4, beside Vee.
