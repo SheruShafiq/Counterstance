@@ -11,7 +11,8 @@
 //     local: true for an offer that acts on your own body, not a conversation (the club's motor): it's taken on a guest's machine too.
 //   Dialogue.talk(lines, o): the same, entered now (a story's own beat, after the player's hold that started it).
 //   Dialogue.act = { label, rows, prog }: a held action (the board's "hold interactions"): its log rows, its progress, the hold named; the
-//     one who holds is the scene's to read (Input 'use' or Dialogue.touchHold), set every frame it shows, null when done.
+//     one who holds is the scene's to read (Input 'use' or Dialogue.touchHold), set every frame it shows, null when done. key: a press, not
+//     the hold, named instead ("LMB · PUSH BACK", Chapter 6's option A).
 // Co-op: the host's talks and asides are sent resolved (the text each visit chose) over the prologue's channel ('pro', k 'dlg'); both see
 // the same line, and either player's hold goes on for both. A guest never starts lines of its own.
 // The box is the implant HUD's (hudimplant.js): a skewed, cut-cornered frame, the speaker's name a tab in their colour (Vee's red, Clyde's
@@ -81,7 +82,7 @@ const Dialogue = {
       const rows = A.rows || [], size = 13 * s * k, lh = size * 1.45, w = Math.min(560 * s, W * (phone ? 0.86 : 0.6)), h = rows.length * lh + 52 * s, x = W / 2 - w / 2, y = H - (phone ? 214 : 160) * s - h, col = A.col || '#f2f1ec';
       HUD.iFrame(ctx, x, y, w, h, s, col, 0.95); rows.forEach((row, i) => HUD.iText(ctx, row, x + 20 * s, y + 18 * s + i * lh, `600 ${size}px ${RJ}`, i === 0 ? col : '#f2f1ec', 'left', W, 0.5));
       const u = clamp01(A.prog || 0), by = y + h - 24 * s; ctx.globalAlpha = 0.18; ctx.fillStyle = '#f2f1ec'; ctx.fillRect(x + 20 * s, by, w - 40 * s, 3 * s); ctx.globalAlpha = 0.95; ctx.fillStyle = col; ctx.fillRect(x + 20 * s, by, (w - 40 * s) * u, 3 * s); ctx.globalAlpha = 1;
-      if (A.label) HUD.iText(ctx, u >= 1 ? A.done || 'DONE' : `${phone ? 'HOLD' : 'HOLD ' + Input.label('use')} · ${A.label}`, x + w - 20 * s, by + 12 * s, `700 ${11.5 * s * k}px ${RJ}`, u >= 1 ? col : '#f2f1ec', 'right', W, 0.4);
+      if (A.label) HUD.iText(ctx, u >= 1 ? A.done || 'DONE' : A.key ? `${A.key} · ${A.label}` : `${phone ? 'HOLD' : 'HOLD ' + Input.label('use')} · ${A.label}`, x + w - 20 * s, by + 12 * s, `700 ${11.5 * s * k}px ${RJ}`, u >= 1 ? col : '#f2f1ec', 'right', W, 0.4);
       this.box = { x, y, w, h }; ctx.restore(); return;
     }
     if (o) { // the offer: a small tab where the box would be, the hold filling it

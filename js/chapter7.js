@@ -19,10 +19,11 @@
 //   oath     the first that comes for her: dark, sparks round her, his body beside her: the oath (armed), his body snapped between her and each
 //            attacker, parrying from there; enough of them parried, the rest thrown back out
 //   silence  the music and every bed to zero, the lights low; one held look at her; DAY 4 · 01:02 · TO BE CONTINUED
-// Co-op: the host runs it, Vee's player plays it (on either machine); Clyde's player is CH6.COOP's (C: beside her, unseen; A: his presses
+// Co-op: the host runs it, Vee's player plays it (on either machine); Clyde's player plays him from inside (FB-1207, A: his presses
 // choose who his body throws itself at next). Each machine keeps its own copy of his body for the oath and is told where it went.
 'use strict';
 const CH7 = { ARRIVE: 262680, END: 262920, DARK_AT: 3.4, MASS: 180, MASS_STEP: 0.4, HAZE_IN: 0.15, LINE_OUT: -88, HOLD1: 4, HOLD2: 3, SAG: 0.5, WAVE: 26, CAP: 10, PARRIES: 24, OATH_MAX: 80, SNAP: 0.85, PICK_T: 1.5 };
+// (co-op: with no pick of his in PICK_T, the snap is C's own, toward whoever strikes: HQ's rule against a dead end, 2026-11-03)
 const Chapter7 = {
   scene: null,
   pose: { walk: null, corpse: null }, // (the animation lane's hooks, HQ: "use your hooks (Chapter7.pose.corpse, .walk) ... until they land")
@@ -64,7 +65,7 @@ const Chapter7 = {
   inside(P) { const C = TownArt.CHAPEL; return Math.abs(P.x - C.aisle) < 9 && P.z < C.door[1] - 0.5 && P.z > C.altar[1] - 4; },
   run(S, dt) {
     const f = S.f, V = this.vee(), me = this.role() === 'vee';
-    if (this.role() === 'watch' && V) { Player.x = V.x + 1.2; Player.z = V.z + 1.2; Player.y = V.y; Player.vx = Player.vz = 0; Player.hp = Player.maxHp; Player.iframes = 1; if (Player.fig && Player.fig.setVisible) Player.fig.setVisible(false); this.inside2(S); }
+    if (this.role() === 'watch' && V) { Player.x = V.x + 1.2; Player.z = V.z + 1.2; Player.y = V.y; Player.vx = Player.vz = 0; Player.hp = Player.maxHp; Player.iframes = 1; if (Player.fig && Player.fig.setVisible) Player.fig.setVisible(false); this.inside2(S, dt); }
     if (Net.connected && Partner.here && Partner.hero === 'clyde' && Partner.fig && Partner.fig.setVisible) Partner.fig.setVisible(false); // (his player's own body unseen: his body here is the oath's)
     if (f.ph === 'walk' && V && this.inside(V) && Math.abs(V.z - TownArt.CHAPEL.altar[1]) < 18 && !Net.guest_) this.priest1(S);
     if ((f.ph === 'inside' || f.ph === 'stance') && V) this.stance(S, dt, V, me);
@@ -135,17 +136,20 @@ const Chapter7 = {
   // oath's own rule decides the parry). A: only toward the one his player picked lately; C: toward any
   pick(s, B, L) {
     const S = this.scene; if (!S || S.f.ph !== 'oath' || !Number.isFinite(s.fx)) return false; const P = Player, dx = s.fx - P.x, dz = s.fz - P.z, d = Math.hypot(dx, dz) || 1;
-    if (CH6.COOP === 'A' && Net.connected && !(S.f.picked && Time.real - S.f.picked.t < CH7.PICK_T && Math.hypot(S.f.picked.x - s.fx, S.f.picked.z - s.fz) < 2.5)) return false;
+    const pk = S.f.picked; if (Net.connected && pk && Time.real - pk.t < CH7.PICK_T && Math.hypot(pk.x - s.fx, pk.z - s.fz) >= 2.5) return false;
     const x = P.x + dx / d * CH7.SNAP, z = P.z + dz / d * CH7.SNAP; if (Math.hypot(B.x - x, B.z - z) < 0.2) return false;
     B.x = x; B.z = z; B.y = World.groundAt(x, z, P.y + 1); B.yaw = Math.atan2(dx, dz) + Math.PI / 2; // (no sparks of its own: the parry's are there, and more kept the sparks' light on every body near her, white, HQ's gate)
     this.send({ a: 'snap', x: +x.toFixed(2), z: +z.toFixed(2), yaw: +B.yaw.toFixed(3) }); return true;
   },
   // option A, the Clyde machine: an attack press picks the one his body goes for next (the nearest to where his camera looks)
-  inside2(S) {
-    if (CH6.COOP !== 'A' || !Net.connected || S.f.ph !== 'oath' || !Input.take('attack', 0.2)) return;
+  // (the press as Input.press saw it, Chapter6.pressAt: his hidden hero's update takes it first); the prompt on his machine only, in the oath
+  inside2(S, dt) {
+    const f = S.f; if (!Net.connected || f.ph !== 'oath') { Chapter6.aPrompt(null); return; }
+    f.pickK = Math.max(0, (f.pickK || 0) - dt * 2); Chapter6.aPrompt({ rows: [`CLYDE ········ ${f.pickK > 0.2 ? 'THROWN' : 'AT HER SIDE'}`], prog: f.pickK * 0.9, key: Input.label('attack'), label: 'THROW HIM AT ONE' }); // (written: the words)
+    const t = Chapter6.pressAt.attack || 0; if (f.pickAt == null) f.pickAt = Time.real; if (!(t > f.pickAt)) return; f.pickAt = t; f.pickK = 1;
     const fx = Math.sin(Cam.yaw + Math.PI), fz = Math.cos(Cam.yaw + Math.PI), V = this.vee() || Player; let best = null, bs = -1e9;
     for (const e of Enemies.list) { if (!e.alive) continue; const dx = e.x - V.x, dz = e.z - V.z, d = Math.hypot(dx, dz) || 1, sc = (dx * fx + dz * fz) / d - d * 0.05; if (sc > bs) { bs = sc; best = e; } }
-    if (best) this.send({ a: 'pick', x: +best.x.toFixed(2), z: +best.z.toFixed(2) });
+    if (best) { const o = { a: 'pick', x: +best.x.toFixed(2), z: +best.z.toFixed(2) }; if (Net.guest_) this.send(o); else this.net(o); } // (his machine may be the host)
   },
   // "countless more lunge into the chapel" (HQ's gate: "Use Chapter 5's crowd system ... a mass of the taken outside every break, pressing in,
   // eyes lit, seen through the holes in the walls and roof, while the queue's 10 come through"): townsfolk outside the west and east walls and

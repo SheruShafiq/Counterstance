@@ -17,9 +17,10 @@
 //   last     HOLD F once more: he melts for one second, his arms close; her attack in that second is the cut. Missed, he fights on
 //   after    he lies where he fell; DAY 4 · 00:21, saved; Chapter 7 is the next landing
 'use strict';
-// COOP: who Clyde's player is in co-op, the user's pick (HQ asked them, 2026-11-03): 'C' watches beside her (until the pick); 'A' plays
-// him from inside: his presses against the blue slow his strings (RESIST s each), and the last hug melts only while his player holds F
-const CH6 = { COOP: 'C', RESIST: 0.12, BLACK: 1.1, REST: 4.5, T0: 260220, END: 260460, HUGS: 3, BEG_MAX: 25, PARRIES: 12, LOOK_EVERY: 5, NEAR: 2.2, KEEP: 3.4, HOLD: 1.2, MELT: 1.0, OPEN_DMG: 0.1 };
+// Co-op, Clyde's player plays him from inside (the user's pick, FB-1207, 2026-11-03: "A: Clyde inside"; watching beside her, C, removed):
+// his press against the blue slows the string he's in (RESIST s, once a string: HQ, "mashing can't flatten the fight"), and the last hug
+// melts only while his player holds F. HQ's rule against a dead end (2026-11-03): no F from him, the melt comes anyway on her LAST_TRIES-th
+const CH6 = { RESIST: 0.12, BLACK: 1.1, REST: 4.5, T0: 260220, END: 260460, LAST_TRIES: 3, HUGS: 3, BEG_MAX: 25, PARRIES: 12, LOOK_EVERY: 5, NEAR: 2.2, KEEP: 3.4, HOLD: 1.2, MELT: 1.0, OPEN_DMG: 0.1 };
 const _c6v = new THREE.Vector3();
 const Chapter6 = {
   scene: null,
@@ -30,7 +31,7 @@ const Chapter6 = {
   guarding() { const S = this.scene, f = S && S.f, e = S && S.boss; return !!(f && (f.ph === 'chorus' || f.ph === 'last' || f.ph === 'beg') && !f.hug && e && e.alive && !e.atk && Math.hypot(e.x - Player.x, e.z - Player.z) < 5); },
   beat() { return typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && Campaign.place === 'line' && Campaign.clock >= CH6.T0 ? 'last' : null; },
   send(o) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'ch6', ...o }); },
-  // this machine's part: Vee's player plays the chapter; Clyde's (co-op) watches until the user's pick (HQ: A, from inside, or C)
+  // this machine's part: Vee's player plays the chapter; Clyde's (co-op) plays him from inside ('watch': his own body unseen beside her)
   role() { return Player.hero === 'vee' ? 'vee' : Net.connected ? 'watch' : 'vee'; },
   vee() { return Player.hero === 'vee' ? Player : Net.connected && Partner.here && Partner.hero === 'vee' ? Partner : null; },
   tick(dt) {
@@ -54,7 +55,7 @@ const Chapter6 = {
     if (!Net.guest_) { this.spawn(S, cx, cz); Campaign.clock = Math.max(Campaign.clock, CH6.T0); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
   },
   leave() {
-    const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); Dialogue.drop('ch6hug'); if (S.f.framed) Cam.cine = null;
+    const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); Dialogue.drop('ch6hug'); this.aPrompt(null); if (S.f.framed) Cam.cine = null;
     if (S.boss && S.boss.alive) S.boss.alive = false; if (Game.banner && Game.banner.strip) Game.banner = null; this.show(true); this.hideMe(false);
     if (S.f.wasHero && Player.hero !== S.f.wasHero && Game.mode !== 'campaign') Player.setHero(S.f.wasHero, true);
   },
@@ -78,9 +79,10 @@ const Chapter6 = {
   find(S) { if (S.boss && S.boss.alive) return S.boss; const e = Enemies.list.find((q) => q.alive && (q.bossId === 'clyde' || (q.boss && q.boss.id === 'clyde'))); if (e) { this.dress(e); S.boss = e; } return e || null; },
   run(S, dt) {
     const f = S.f, e = this.find(S), V = this.vee(), me = this.role() === 'vee';
-    if (this.role() === 'watch' && V) { Player.x = V.x + 1.4; Player.z = V.z + 1.4; Player.y = V.y; Player.vx = Player.vz = 0; this.hideMe(true); this.inside(S); } // (beside her, unseen; option A's presses from inside)
+    if (this.role() === 'watch' && V) { Player.x = V.x + 1.4; Player.z = V.z + 1.4; Player.y = V.y; Player.vx = Player.vz = 0; this.hideMe(true); this.inside(S, dt); } // (beside her, unseen; option A's presses from inside)
     if (f.ph === 'slash') this.slash(S, dt, e, V);
     if (f.hug) this.hugTick(S, dt, e, V);
+    if (e && e.atk) f.lastAtk = e.atk; // (his strings, for a push's once a string)
     if (e && f.hug) { e.cooldown = Math.max(e.cooldown || 0, 0.4); if (e.state !== 'idle' && e.toIdle) e.toIdle(); } // (held, his wind-up stops)
     // the hug's offer: beside him, him not mid-blow, in the beg and the last
     if (me && e && !f.hug && (f.ph === 'beg' || f.ph === 'last')) this.offer(S, e); else Dialogue.drop('ch6hug');
@@ -108,7 +110,7 @@ const Chapter6 = {
   act(S, a) { if (Net.guest_) { this.send({ a: 'ask', what: a }); return; } this.doAct(S, a); },
   doAct(S, a) {
     const f = S.f, e = this.find(S); if (!e || f.hug) return;
-    if (a === 'hug') { const last = f.ph === 'last', melt = last && (CH6.COOP !== 'A' || !Net.connected || !!f.meltHeld); f.hug = { t: 0, last, melt }; this.send({ a: 'hug', last, melt }); this.hugStart(S, e, melt); if (f.ph === 'beg') { f.hugs++; this.beg(f.hugs); } }
+    if (a === 'hug') { const last = f.ph === 'last'; if (last) f.lastTries = (f.lastTries || 0) + 1; const melt = last && (!Net.connected || !!f.meltHeld || f.lastTries >= CH6.LAST_TRIES); f.hug = { t: 0, last, melt }; this.send({ a: 'hug', last, melt }); this.hugStart(S, e, melt); if (f.ph === 'beg') { f.hugs++; this.beg(f.hugs); } }
   },
   // (written) her begging, one line a hug
   BEG: ['Clyde. It\'s me.', 'Stop. Please, stop.', 'Come back. Come back to me.'],
@@ -185,27 +187,42 @@ const Chapter6 = {
   // a body shown or hidden for the embrace: hers (whoever plays her) and his
   show(v, e, V) { const es = e || (this.scene && this.scene.boss); if (es && es.fig && es.fig.setVisible) es.fig.setVisible(v); const W = V || this.vee(); if (W && W.fig && W.fig.setVisible) W.fig.setVisible(v); if (W === Partner && typeof Partner.setVisible === 'function') Partner.setVisible(v); },
   // option A, the Clyde machine: attack, jump or dash is a push against the blue; F held is him letting go into her arms
-  inside(S) {
-    if (CH6.COOP !== 'A' || !Net.connected) return; const f = S.f;
-    for (const a of ['attack', 'jump', 'dash']) if (Input.take(a, 0.2)) this.send({ a: 'resist' });
-    const on = Dialogue.held(); if (on !== !!f.meltMine) { f.meltMine = on; this.send({ a: 'melt', on }); }
+  // (the presses as Input.press saw them: his hidden hero's own update takes them before a scene can); his machine's prompts, in the game's
+  // held-action box (Dialogue.act), his colour: in the fight the push, in the last hug the hold; none on hers
+  inside(S, dt) {
+    if (!Net.connected) { this.aPrompt(null); return; } const f = S.f, at = this.pressAt, t = Math.max(at.attack || 0, at.jump || 0, at.dash || 0);
+    if (f.pushAt == null) f.pushAt = Time.real; if (t > f.pushAt) { f.pushAt = t; f.pushK = 1; this.mine({ a: 'resist' }); } f.pushK = Math.max(0, (f.pushK || 0) - dt * 2.5);
+    const on = Dialogue.held(); if (on !== !!f.meltMine) { f.meltMine = on; this.mine({ a: 'melt', on }); } f.meltK = on ? Math.min(1, (f.meltK || 0) + dt / 0.6) : 0;
+    const h = f.hug, last = f.ph === 'last' && (!h || h.last);
+    if (last) this.aPrompt({ rows: [`CLYDE ········ ${f.meltK >= 1 ? 'LETTING GO' : 'INSIDE'}`], prog: f.meltK, label: 'LET GO', done: 'LETTING GO' }); // (written: the words)
+    else if ((f.ph === 'beg' || f.ph === 'chorus') && !h) this.aPrompt({ rows: [`CLYDE ········ ${f.pushK > 0.2 ? 'PUSHING BACK' : 'INSIDE'}`], prog: f.pushK * 0.9, key: Input.label('attack'), label: 'PUSH BACK' });
+    else this.aPrompt(null);
   },
+  // a press of his: carried out by the host (his machine may be either), shown by the host on both
+  mine(o) { if (Net.guest_) this.send(o); else this.net(o); },
+  // option A's prompt on his machine: one held-action box, owned (coopA) so another scene's isn't cleared
+  aPrompt(o) { if (o) Dialogue.act = { coopA: true, col: typeof IMP !== 'undefined' ? IMP.clyde.main : '#9fe8ff', ...o }; else if (Dialogue.act && Dialogue.act.coopA) Dialogue.act = null; },
+  pressAt: {},
+  meltNow(h) { h.melt = true; h.t = 0; h.at = null; },
+  // his machine while he's inside (either chapter): the prompt is his whole HUD there (HQ, 2026-11-03: his gun's reticle and rounds hidden)
+  insideHim() { if (!Net.connected || Player.hero === 'vee') return false; return !!(this.scene || (typeof Chapter7 !== 'undefined' && Chapter7.scene)); },
   hideMe(h) { if (Player.fig && Player.fig.setVisible) Player.fig.setVisible(!h); },
   net(m) {
     const S = this.scene; if (!S) { if (m.a === 'start') this.start(null); return; } const f = S.f, e = this.find(S);
     if (m.a === 'ask' && !Net.guest_) { if (m.what === 'cut') this.cut(S); else this.doAct(S, m.what); return; }
     if (m.a === 'ph') { if (m.ph === 'chorus') { f.ph = 'beg'; this.chorus(S); } else if (m.ph === 'glance') this.glance(S); else f.ph = m.ph; }
-    else if (m.a === 'resist' && !Net.guest_ && e) { e.cooldown = (e.cooldown || 0) + CH6.RESIST; f.resists = (f.resists || 0) + 1; }
-    else if (m.a === 'melt' && !Net.guest_) f.meltHeld = !!m.on;
+    else if (m.a === 'resist' && !Net.guest_ && e) { f.pushes = (f.pushes || 0) + 1; const k = e.atk || f.lastAtk || 'first'; if (f.pushedOn === k) return; f.pushedOn = k; e.cooldown = (e.cooldown || 0) + CH6.RESIST; f.resists = (f.resists || 0) + 1; } // (once a string: the one he's in, or the one just ended)
+    else if (m.a === 'melt' && !Net.guest_) { f.meltHeld = !!m.on; if (m.on && f.hug && f.hug.last && !f.hug.melt) { this.meltNow(f.hug); this.send({ a: 'meltNow' }); } } // (held once she has him: he melts from there)
+    else if (m.a === 'meltNow' && f.hug) this.meltNow(f.hug);
     else if (m.a === 'hug' && e && !f.hug) { const melt = m.melt ?? m.last; f.hug = { t: 0, last: m.last, melt }; this.hugStart(S, e, melt); if (!m.last) { f.hugs++; this.beg(f.hugs); } }
     else if (m.a === 'hugEnd') this.hugEnd(S, e, true);
     else if (m.a === 'cut') { if (f.hug) this.hugEnd(S, e, false); this.gone(e); const at = { x: m.x, z: m.z, yaw: m.yaw }; this.cutFx(at); this.after(S, at); }
   },
 };
 // no move's chip over the embrace (the HUD's rule: one flourish, and none over the story's held moment); teach.js loads after this file
-{ const q = () => { if (typeof Teach === 'undefined' || Teach.ch6q) return; Teach.ch6q = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Chapter6.scene && (Chapter6.scene.f.hug || Chapter6.scene.f.ph === 'after')); }; }; const t0 = Prologue.tick; Prologue.tick = function (dt) { q(); return t0.call(this, dt); }; }
+{ const q = () => { if (typeof Teach === 'undefined' || Teach.ch6q) return; Teach.ch6q = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Chapter6.scene && (Chapter6.scene.f.hug || Chapter6.scene.f.ph === 'after')) || !!(Dialogue.act && Dialogue.act.coopA); }; }; const t0 = Prologue.tick; Prologue.tick = function (dt) { q(); return t0.call(this, dt); }; }
 // her attack presses where they come in (the hero's own update takes them from Input.pressed before a scene can read them)
-{ const p0 = Input.press; Input.press = function (a) { if (a === 'attack') Chapter6.attackAt = Time.real; return p0.call(this, a); }; }
+{ const p0 = Input.press; Input.press = function (a) { if (a === 'attack') Chapter6.attackAt = Time.real; if (a === 'attack' || a === 'jump' || a === 'dash') Chapter6.pressAt[a] = Time.real; return p0.call(this, a); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Chapter6.tick(dt); } catch (e) { console.warn('ch6', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'ch6') { Chapter6.net(m); return; } return n0.call(this, m); }; }
 // the line's exit shut through the chapter (Road's own block ends at 00:17, the story lane's landing 4: the co-op route walked out to the chapel

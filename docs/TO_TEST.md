@@ -12,7 +12,8 @@ speaks; she says nothing. Take your stance (hold the release key, the Counter's 
 hold, and nothing fires when you let go. Hold on through "Vee. This is the Lord's house." and a few seconds more: he stops pretending,
 the sleepers rise, the walls and the roof break, the town presses at the holes. The first that reaches you: the dark, sparks, and his body
 beside you, throwing itself between you and every blow. Then the silence, a look at her, DAY 4 · 01:02. Does the stance feel like hers,
-does his body read as the oath, is the silence silent? Co-op: Clyde's player watches for now (your pick is pending, as in Chapter 6).
+does his body read as the oath, is the silence silent? Co-op (your A): on Clyde's machine, L-Click · THROW HIM AT ONE: his body goes for
+the one his camera faces; if he does nothing, it guards her from whoever strikes. Does picking feel like his?
 
 ## Chapter 6, the last dance (2026-11-03; CS-030)
 
@@ -21,7 +22,9 @@ the chapter's card. Your blade does nothing to him: go to him and HOLD F to hug 
 Parry him: a look at his face on the first and every fifth; at twelve, she looks toward the centre of town, "Someone did this." Then HOLD F
 once more: he melts for one second, and your attack in that second is the cut. Let it pass and he fights on. After: the dark, the sparks, a
 held shot of him lying there, DAY 4 · 00:21. Does the hug read as a hug, the melt as him, and the cut as yours? Is the fight too long or too
-punishing (a fair reader ended the chorus at 30 of 100)? Co-op: Clyde's player watches for now (your pick of who plays what is pending).
+punishing (a fair reader ended the chorus at 30 of 100)? Co-op (your A): Clyde's player is inside him: L-Click · PUSH BACK slows his
+blows, and in the last hug HOLD F · LET GO is the melt (if he never holds it, her third last hug melts anyway). Does pushing back from
+inside feel like a fight of his own, and is mashing it too easy?
 
 ## Chapter 5, 00:16: the sit (2026-11-03; CS-030)
 

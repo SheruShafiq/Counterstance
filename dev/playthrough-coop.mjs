@@ -29,6 +29,12 @@ try {
       const sh0 = Boss.shift.bind(Boss); Boss.shift = function (e, n, host) { if (e.boss && e.boss.id === 'hal') __hal.phases.push({ t: +Time.real.toFixed(2), n, hp: Math.round(e.hp) }); return sh0(e, n, host); }; });
     await G.page.evaluate(() => { window.__fw = []; const f0 = Net.forwardHit.bind(Net); Net.forwardHit = function (e, h) { if (e.bossId === 'hal' || (e.boss && e.boss.id === 'hal')) __fw.push({ t: +Time.real.toFixed(2), kind: h.kind, power: h.power, dmg: +(h.dmg || 0).toFixed(1), flags: [!!(e.opts && e.opts.boss), !!e.cfg.boss, !!e.boss], par: Combat.stats.parries, hero: Player.hero }); return f0(e, h); }; });
   }
+  // option A's record on the host (FB-1207): his pushes, his F, each hug (the last's try and whether he melted), his picks and the snaps made
+  await H.page.evaluate(() => { if (typeof Chapter6 === 'undefined') return; const L = window.__aLog = { resist: 0, melt: [], hugs: [], picks: 0, snaps: 0 };
+    const n6 = Chapter6.net; Chapter6.net = function (m) { if (m && m.a === 'resist') L.resist++; if (m && m.a === 'melt') L.melt.push([+Time.real.toFixed(1), m.on]); const r = n6.call(this, m); if (Chapter6.scene) L.slowed = Chapter6.scene.f.resists || 0; return r; };
+    const d6 = Chapter6.doAct; Chapter6.doAct = function (S, a) { const h0 = S.f.hug, r = d6.call(this, S, a); if (!h0 && S.f.hug) L.hugs.push({ ph: S.f.ph, last: S.f.hug.last, melt: S.f.hug.melt, tries: S.f.lastTries || 0, held: !!S.f.meltHeld }); return r; };
+    const n7 = Chapter7.net; Chapter7.net = function (m) { if (m && m.a === 'pick') L.picks++; return n7.call(this, m); };
+    const p7 = Chapter7.pick; Chapter7.pick = function () { const r = p7.apply(this, arguments); if (r) L.snaps++; return r; }; });
   // the guest's own monitor (what the second player sees), and its keep-up: the other window; the host's side; the exits with the host
   await G.page.evaluate(async () => { await import('/dev/playthrough.js?g=1'); window.__keep = () => {
     if (typeof Prologue !== 'undefined' && Prologue.live && !Prologue.hero && Prologue.M && Prologue.M.def.id === 'windows' && (window.__pk = (window.__pk || 0) + 1) % 10 === 0) { hold('KeyA', true); __run(0.2); hold('KeyA', false); tap('Space'); }
@@ -36,8 +42,15 @@ try {
     // half's enemies, the co-op tutorial's 80 s stall, 2026-10-29)
     // it holds when the screen asks both of you to (the oath's bench: a cutscene since 404b2d19, so outside the play-only half below)
     // and it takes what its own screen offers (the yard's THROW is Clyde's, on whichever machine he is): held while it shows, which a tap or a hold both take
-    { const both = !!(Dialogue.act && /BOTH/.test(Dialogue.act.label || '')) || !!Dialogue.offerOn; if (both !== !!window.__holdF) { hold('KeyF', both); window.__holdF = both; } }
-    if (Game.mode === 'campaign' && Game.state === 'play' && Player.state !== 'dead') {
+    // option A (FB-1207: Clyde's player inside his taken body): in the last dance a push a second, F held through the last hug; in the oath an
+    // attack each step, his camera on the nearest of the taken to her (his pick); his own fight's reader off there. What his screen prompted, counted
+    const A = typeof Chapter6 !== 'undefined' && Net.connected && Player.hero !== 'vee', f6 = A && Chapter6.scene && Chapter6.scene.f, f7 = A && typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.scene.f;
+    { const q = Dialogue.act; if (q && q.coopA) { const s = window.__aSeen = window.__aSeen || {}, k = (q.key ? q.key + ' · ' : 'HOLD · ') + q.label; s[k] = (s[k] || 0) + 1; } }
+    window.__aStep = (window.__aStep || 0) + 1;
+    if (f6 && (f6.ph === 'beg' || f6.ph === 'chorus') && !f6.hug && window.__aStep % 2 === 0) tap('Mouse0');
+    if (f7 && f7.ph === 'oath') { const V = Chapter7.vee() || Player, e = Enemies.list.filter((q) => q.alive).sort((a, b) => Math.hypot(a.x - V.x, a.z - V.z) - Math.hypot(b.x - V.x, b.z - V.z))[0]; if (e) { Cam.yaw = Math.atan2(-(e.x - V.x), -(e.z - V.z)); tap('Mouse0'); } }
+    { const both = !!(Dialogue.act && /BOTH/.test(Dialogue.act.label || '')) || !!Dialogue.offerOn || !!(f6 && f6.ph === 'last'); if (both !== !!window.__holdF) { hold('KeyF', both); window.__holdF = both; } }
+    if (Game.mode === 'campaign' && Game.state === 'play' && Player.state !== 'dead' && !f6 && !f7) {
       // (a spot that is its hero's to act on, sent by the driver: it stands there, and its own screen's offer is taken above)
       // (a spot is the place's it was sent in: one step after the host's change of place it still held the port's gates, and the guest stood
       // at z -53 on the line, past both its checkpoints, so 15:00 went to 18:10 at once, 2026-11-03)
@@ -82,8 +95,8 @@ try {
     await H.page.evaluate(() => { const r = window.__ptRes; window.__ptWant = 0; window.__ptRes = null; const w = window.__ptWait(); r(); return w; }).catch(() => {});
   }
   await H.page.evaluate(() => Promise.all(window.__shots));
-  const host = await H.page.evaluate(() => { const PT = window.__pt; return { err: window.__ptErr || null, secs: +PT.t.toFixed(1), rings: PT.rings || 0, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, snaps: PT.snaps, at: PT.at, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: window.__ptRest, ev: PT.ev, errs: __errs.slice(0, 8) }; });
-  const guest = await G.page.evaluate(() => { const PT = window.__pt; return { secs: +PT.t.toFixed(1), rings: PT.rings || 0, ev: PT.ev, errs: __errs.slice(0, 8), end: [Game.mode, Game.state, Campaign.place, Campaign.clockText(), Player.hero], noPartnerSteps: window.__noPartner || 0 }; });
+  const host = await H.page.evaluate(() => { const PT = window.__pt; return { err: window.__ptErr || null, secs: +PT.t.toFixed(1), rings: PT.rings || 0, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, snaps: PT.snaps, at: PT.at, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: window.__ptRest, ev: PT.ev, errs: __errs.slice(0, 8), coopA: window.__aLog || null }; });
+  const guest = await G.page.evaluate(() => { const PT = window.__pt; return { secs: +PT.t.toFixed(1), rings: PT.rings || 0, ev: PT.ev, errs: __errs.slice(0, 8), end: [Game.mode, Game.state, Campaign.place, Campaign.clockText(), Player.hero], noPartnerSteps: window.__noPartner || 0, aSeen: window.__aSeen || null }; });
   result = { hero, host, guest, ...(cardLog ? { cards: globalThis.__cards || [] } : {}), ...(halLog ? { hal: await H.page.evaluate(() => window.__hal), halFw: await G.page.evaluate(() => window.__fw) } : {}) };
 } catch (e) { result = { threw: String(e && e.stack || e).slice(0, 800) }; }
 finally { await H.close(); await G.close(); }

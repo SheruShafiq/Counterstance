@@ -3931,6 +3931,54 @@ check('the oath in the chapel (CS-030)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// Chapters 6 and 7's co-op option A (FB-1207, the user's "A: Clyde inside"; js/chapter6.js, chapter7.js): Clyde's player plays him from inside
+// his taken body. His machine's prompts (the held-action box: LMB · PUSH BACK in the fight, HOLD F · LET GO in the last hug, LMB · THROW HIM AT
+// ONE in the oath), none on Vee's; his press a push or a pick sent to the host; his F mid-hug melts him; HQ's rule against a dead end: no F
+// from him, her third last hug melts anyway, and the cut is hers; in the oath no pick of his in PICK_T snaps toward whoever strikes, a fresh pick only toward his
+check('option A: Clyde inside: his prompts and the fallbacks (FB-1207)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, sent = [], n0 = { c: Net.connected, r: Net.role, s: Net.send };
+  const isA = () => !!(Dialogue.act && Dialogue.act.coopA);
+  try {
+    Net.connected = true; Net.role = 'host'; Net.send = (ch, o) => sent.push(o);
+    Settings.set('hero', 'vee'); P.setHero('vee', true);
+    const line = () => { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(2.4); return Chapter6.scene; };
+    let S = line(), F = S && S.f, e = S && S.boss; if (!S || !e || F.ph !== 'beg') { bad.push(`no beg: ${!!S} ${!!e} ${F && F.ph}`); throw 0; }
+    if (isA()) bad.push("a prompt on Vee's machine in the beg");
+    { const a0 = e.atk; e.atk = null; F.lastAtk = { n: 1 }; const c0 = e.cooldown || 0; for (let i = 0; i < 4; i++) Chapter6.net({ a: 'resist' }); const c1 = e.cooldown; F.lastAtk = { n: 2 }; Chapter6.net({ a: 'resist' }); e.atk = a0;
+      if (Math.abs(c1 - c0 - CH6.RESIST) > 1e-6 || Math.abs(e.cooldown - c1 - CH6.RESIST) > 1e-6) bad.push(`a push once a string: ${(c1 - c0).toFixed(2)} then ${(e.cooldown - c1).toFixed(2)}`); }
+    // the host's half, Vee's machine: her last hugs with no F from him: rigid, rigid, then the melt anyway; her attack in it is the cut
+    F.ph = 'last'; const m = []; for (let n = 0; n < 3; n++) { Chapter6.doAct(S, 'hug'); m.push(!!(F.hug && F.hug.melt)); if (isA()) bad.push("a prompt on Vee's machine in the last"); if (n < 2) __run(CH6.HOLD + 0.2); }
+    if (m.join() !== 'false,false,true') bad.push(`no F: the melts ${m.join()}`);
+    __run(0.4); Chapter6.attackAt = Time.real; __run(0.1); if (F.ph !== 'after' || e.alive) bad.push(`the fallback's cut: ${F.ph} ${e.alive}`);
+    // his F once she has him (his message at the host): he melts from there, the first time
+    S = line(); F = S.f; e = S.boss; F.ph = 'last'; Chapter6.doAct(S, 'hug'); const rigid = !F.hug.melt; __run(0.3); Chapter6.net({ a: 'melt', on: true });
+    if (!rigid || !F.hug.melt || F.hug.t > 0.05 || !sent.some((o) => o.a === 'meltNow')) bad.push(`his F mid-hug: rigid ${rigid}, melt ${F.hug && F.hug.melt}`);
+    __run(0.4); Chapter6.attackAt = Time.real; __run(0.1); if (F.ph !== 'after') bad.push(`his melt's cut: ${F.ph}`);
+    // his half, Clyde's machine (a guest): the push's prompt in the fight, his press sent; the hold's in the last; none after
+    S = line(); F = S.f; Net.role = 'guest'; P.setHero('clyde', true); sent.length = 0;
+    F.ph = 'beg'; Chapter6.inside(S, 0.1); const a1 = Dialogue.act && { ...Dialogue.act }; Chapter6.pressAt.attack = Time.real + 0.001; Chapter6.inside(S, 0.1);
+    if (!a1 || !a1.coopA || a1.label !== 'PUSH BACK' || a1.key !== Input.label('attack') || !sent.some((o) => o.a === 'resist')) bad.push(`his push: ${a1 && a1.label} ${a1 && a1.key} sent ${sent.map((o) => o.a)}`);
+    F.ph = 'last'; Chapter6.inside(S, 0.1); if (!isA() || Dialogue.act.label !== 'LET GO' || Dialogue.act.key) bad.push(`his hold: ${Dialogue.act && Dialogue.act.label}`);
+    Input.keys.add(Input.binds.kb.use); Chapter6.inside(S, 0.1); Input.keys.delete(Input.binds.kb.use); if (!sent.some((o) => o.a === 'melt' && o.on)) bad.push('his F not sent');
+    F.ph = 'after'; Chapter6.inside(S, 0.1); if (isA()) bad.push('a prompt after the cut');
+    if (!Chapter6.insideHim()) bad.push('his gun HUD not hidden inside him');
+    // the oath: his prompt and pick (a guest's, sent); the snap at the host: none of his in PICK_T is C's, a fresh far one only his
+    Net.role = 'host'; P.setHero('vee', true); Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(0.5);
+    const S7 = Chapter7.scene, F7 = S7 && S7.f; if (!S7) { bad.push('no chapel'); throw 0; } F7.ph = 'oath'; const B = { x: 0, z: 0, y: 0, yaw: 0 }, s = { fx: P.x + 3, fz: P.z };
+    F7.picked = null; if (!Chapter7.pick(s, B, null)) bad.push('no pick of his: no snap');
+    F7.picked = { t: Time.real, x: P.x - 3, z: P.z + 3 }; B.x = 9; if (Chapter7.pick(s, B, null)) bad.push('a fresh pick elsewhere: snapped anyway');
+    F7.picked = { t: Time.real, x: s.fx + 0.5, z: s.fz }; B.x = 9; if (!Chapter7.pick(s, B, null)) bad.push('his fresh pick: no snap');
+    F7.picked = { t: Time.real - CH7.PICK_T - 0.1, x: P.x - 3, z: P.z + 3 }; B.x = 9; if (!Chapter7.pick(s, B, null)) bad.push('a stale pick: no snap');
+    if (isA()) bad.push("a prompt on Vee's machine in the oath");
+    const r = Enemies.spawn('ronin', P.x + 3, P.z, { spawn: 'none' }); Net.role = 'guest'; P.setHero('clyde', true); sent.length = 0;
+    Chapter7.inside2(S7, 0.1); const a7 = Dialogue.act && { ...Dialogue.act }; Chapter6.pressAt.attack = Time.real + 0.001; Chapter7.inside2(S7, 0.1);
+    if (!a7 || !a7.coopA || a7.label !== 'THROW HIM AT ONE' || a7.key !== Input.label('attack')) bad.push(`his oath prompt: ${a7 && a7.label}`); if (!sent.some((o) => o.a === 'pick')) bad.push(`his pick not sent (${Enemies.list.filter((q) => q.alive).length} alive, spawned ${!!r})`);
+    F7.ph = 'silence'; Chapter7.inside2(S7, 0.1); if (isA()) bad.push('a prompt in the silence');
+    if (!bad.length) out.push(`his machine: ${a1.key} · PUSH BACK (sent), HOLD F · LET GO (sent; mid-hug he melts), ${a7.key} · THROW HIM AT ONE (sent) · none on hers, none after, his gun HUD hidden · a push once a string · no F: rigid, rigid, the third melts, her cut · the oath: no pick, the snap toward whoever strikes; a fresh one only his; a stale one toward whoever strikes`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Net.connected = n0.c; Net.role = n0.r; Net.send = n0.s; Chapter6.aPrompt(null); Input.keys.delete(Input.binds.kb.use); Music.stop(0.05); Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's
 // landing, the horror, the four screams and the hits from the dark, each said under Net.muted: both machines play them from their own clock,
 // so a sent one was replayed on top of the partner's (the wave's rings had 22 on each, the co-op run 2026-11-02)
