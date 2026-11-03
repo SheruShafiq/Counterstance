@@ -200,8 +200,47 @@ export async function play(S0, opts = {}) {
     await goOn(-3, 60, 'the strip: back down beside the pylons', 30); await goOn(OldStrip.FAR[0], OldStrip.FAR[2], 'the strip: to the far end', 50);
     const n1 = Campaign.serial; await walkTo(OldStrip.FAR[0], OldStrip.FAR[2] + 0.5, 'the strip: onto the far exit', 15, 0.8); Input.touchStick = [0, 0]; PT.exitWith = true;
     await U(() => (St() && St().cont) || Campaign.serial !== n1, 12, 'the strip: the far exit (the 10:30 card, or on)'); PT.exitWith = false; await S(0.6); await shot('67_far_exit');
-    if (Campaign.serial !== n1) await mark(Campaign.place + ' ' + Campaign.clockText()); ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`);
+    if (Campaign.serial !== n1) await mark(Campaign.place + ' ' + Campaign.clockText());
+    await port();
   };
+  // 10:30 the port (HQ, 2026-11-03: Day 3 through Chapter 5's road to the 18:17 card): up to Rafe on his seat (12:14), the talk as asides,
+  // 12:16, 12:17 his eyes, the fight, the tickets (Vee's, HOLD F; the guest's Vee in co-op), the four lines; the gates, 13:00, the plan; the
+  // two of you at the gates: the line, 15:00
+  const port = async () => {
+    if (!placeIs('port') || !Port.scene) { ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`); return; }
+    const f = () => Port.scene.f; await S(1); await shot('68_port');
+    await walkTo(PORT.SEAT[0] + 1.2, PORT.SEAT[2] + 2.4, 'the port: up to Rafe', 40, 1); Input.touchStick = [0, 0];
+    await U(() => f().ph !== 'find', 6, 'the port: found (12:14)'); await shot('69_rafe');
+    await U(() => f().ph === 'fight' || f().ph === 'down' || f().ph === 'after', 60, 'the port: the talk, 12:17'); await shot('70_turn');
+    if (f().ph === 'fight') await fight('the port: Rafe', 60, () => f().ph !== 'fight');
+    await U(() => f().ph === 'after', 15, 'the port: Rafe down');
+    // the tickets: Vee's to take; in co-op with the host Clyde, the guest's Vee is sent to them
+    const tx = () => f().tix[0].position;
+    if (Player.hero === 'vee') { await walkTo(tx().x, tx().z, 'the port: the tickets', 10, 0.9); Input.touchStick = [0, 0]; await U(() => Dialogue.offerOn && Dialogue.offerOn.id === 'tix', 6, 'the port: THE TICKETS offered'); await holdF(0.6); }
+    else if (Net.connected) PT.guestAt = [tx().x + 0.4, tx().z, 'port'];
+    else await walkTo(tx().x + 1.5, tx().z, 'the port: by the tickets (she takes them)', 10, 1);
+    await U(() => f().took, 15, 'the port: the tickets taken'); PT.guestAt = null; await shot('71_tickets');
+    await U(() => f().ph === 'end', 30, 'the port: the four lines, saved');
+    await walkTo(PORT.GATES[0], PORT.GATES[2] + 7, 'the port: toward the gates', 40, 1.5); await U(() => f().ph === 'plan' || f().ph === 'gone', 6, 'the port: 13:00, the plan'); await shot('72_plan');
+    await U(() => f().ph === 'gone', 40, 'the port: the plan heard'); await mark('port ' + Campaign.clockText());
+    const n0 = Campaign.serial; PT.guestAt = Net.connected ? [PORT.GATES[0] + 1, PORT.GATES[2], 'port'] : null; await walkTo(PORT.GATES[0], PORT.GATES[2], 'the port: through the gates, together', 20, 1);
+    Input.touchStick = [0, 0]; await U(() => Campaign.serial !== n0, 10, 'the port: on to the line (15:00)'); PT.guestAt = null; await S(1);
+    await road();
+  };
+  // 15:00 the road to the hub, Chapter 5: down the quarantine line through its legs' checkpoints (16:30, 18:10) past their customers standing still
+  // (one come within 1.2 m wakes, and is fought), out to the street's opening and the 18:17 card where the story stops on main
+  const road = async () => {
+    if (!placeIs('line') || !Road.scene) { ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`); return; }
+    await mark('line ' + Campaign.clockText()); await shot('73_road');
+    const L = TownArt.LINE, legs = [[L.cards['16:30'][1] - 2, '16:30'], [L.cards['18:10'][1] - 2, '18:10'], [L.cards['18:10'][1] - 6, '18:17']];
+    for (const [z, k] of legs) {
+      for (let tries = 0; tries < 4; tries++) { await walkTo(0, z, 'the line: to ' + k, 60, 1.5); if (Enemies.list.some((e) => e.alive)) await fight('the line: the woken (' + k + ')', 60); else break; }
+      Input.touchStick = [0, 0]; await S(0.6); if (k !== '18:17') { await mark('line ' + Campaign.clockText()); await shot('74_' + k.replace(':', '')); }
+    }
+    await U(() => Game.banner && Game.banner.strip, 8, 'the line: the 18:17 card'); await S(0.6); await shot('76_card'); PT.ended = !!(Game.banner && Game.banner.strip);
+    ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}; ${Road.scene.crowd.filter((w) => w.gone).length} of ${Road.scene.crowd.length} woken`);
+  };
+  if (opts.from === 'port') { Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.ARRIVE, explore: false, serial: 0 }); await S(1.5); await mark('from 10:30 (a save)'); await port(); await shot('37_last'); return PT; } // (--arg from=port: the port and the road alone)
   if (opts.from === 'day3') { Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); await S(1.5); await mark('from 21:45 (a save)'); await day3(); await shot('37_last'); return PT; } // (--arg from=day3: Day 3 alone, from the 21:45 save)
   // ── New Game: the descent (localhost), the windows, the montage ──
   ev('newGame', hero); await mark('newGame');
@@ -353,6 +392,7 @@ export async function play(S0, opts = {}) {
   await mark('clock: ' + Campaign.place + ' ' + Campaign.clockText());
   if (Game.mode === 'campaign' && Campaign.clock >= DAY2.PLUGGED && (opts.to === 'day2' || !placeIs('home') || !Day2.scene || Day2.scene.f.ph !== 'free')) { await shot('37_last'); return PT; } // (--arg to=day2: the first hour as HQ set it on 2026-10-29, New Game to 21:45; upto=day2 would stop at the 'day2 morning' mark, a prefix)
   await day3();
+  if (PT.ended) { await shot('37_last'); return PT; } // (the route ended at the story's card: nothing after it to look for, 2026-11-03)
   // as far as it is built: whatever comes next, talked through and walked to its exit, until nothing moves for 40 s
   for (let k = 0; k < 4; k++) { const p0 = Campaign.place + Campaign.clock; await U(() => Dialogue.cur || Dialogue.offerOn || Enemies.list.some((e) => e.alive), 20, 'after the walk: anything (' + k + ')'); if (Dialogue.offerOn) await holdF(0.5); await talk('after ' + k); if (Enemies.list.some((e) => e.alive)) await fight('after the walk ' + k, 60); if (Campaign.action()) await use('after ' + k); else await toExit('after ' + k); await S(2); await mark('beyond ' + k + ': ' + Campaign.place + ' ' + Campaign.clockText()); if (p0 === Campaign.place + Campaign.clock) break; }
   await shot('37_last');

@@ -39,7 +39,9 @@ try {
     { const both = !!(Dialogue.act && /BOTH/.test(Dialogue.act.label || '')) || !!Dialogue.offerOn; if (both !== !!window.__holdF) { hold('KeyF', both); window.__holdF = both; } }
     if (Game.mode === 'campaign' && Game.state === 'play' && Player.state !== 'dead') {
       // (a spot that is its hero's to act on, sent by the driver: it stands there, and its own screen's offer is taken above)
-      if (window.__guestAt) { Player.x = window.__guestAt[0]; Player.z = window.__guestAt[1]; Player.y = World.groundAt(Player.x, Player.z, (Partner.here ? Partner.y : Player.y) + 1.2); Player.vx = Player.vz = 0; }
+      // (a spot is the place's it was sent in: one step after the host's change of place it still held the port's gates, and the guest stood
+      // at z -53 on the line, past both its checkpoints, so 15:00 went to 18:10 at once, 2026-11-03)
+      if (window.__guestAt && (!window.__guestAt[2] || window.__guestAt[2] === Campaign.place)) { Player.x = window.__guestAt[0]; Player.z = window.__guestAt[1]; Player.y = World.groundAt(Player.x, Player.z, (Partner.here ? Partner.y : Player.y) + 1.2); Player.vx = Player.vz = 0; }
       else if (window.__exitWith) { const ex = Campaign.def.exit; Player.x = ex[0] + 1; Player.z = ex[1] + 1; Player.y = World.groundAt(Player.x, Player.z, (Partner.here ? Partner.y : Player.y) + 1.2); Player.vx = Player.vz = 0; }
       // (it follows only with no fight of its own near: the club's halves keep it from you, so following through a fight pinned Clyde at the divide)
       // (and a floor apart is apart: down in the room under the roof with the guest on the roof over you, 6 m across never came, and the cycle
