@@ -801,7 +801,7 @@ const TownArt = {
     {const F=this.LINE.floor;(this.moveClear||(this.moveClear=[])).push(F,[1,8,-66,-60]);
       // the line: jersey barriers across the avenue, the boom up over a 4.3 m gap (the flight and the way on ride through it); a white flood and
       // its red strobe on the far side; on theirs a dead flood and one hazard lamp on the barrier, a small warm pool on the kerb they sit on
-      const blocks=[];for(const x of [-3.7,-7,-10.3,-13.6,3.8,7.1,10.4,13.7])blocks.push(this.box(x,.55,-64,3.2,1.1,.6,'stone',true,{hp:6}));
+      const blocks=[];for(const x of [-3.7,-7,-10.3,-13.6,3.8,7.1,10.4,13.7])blocks.push(this.box(x,.55,-64,3.2,1.1,.6,'dark',true,{hp:6})); // (near black, read by its edges: in stone the kerb lamp lit the face behind the two of them flat tan, HQ 2026-11-03, the sit at 00:16)
       const boom=this.box(2.45,2.4,-64,.14,3.6,.14,'metal',true,{hp:3});this.attached(boom,2.45,4.1,-64,.16,.2,.16,'red');
       const f=this.flood(-9.5,-65.6,8,'white',8);this.attached(f,-9.5,8.4,-65.6,.2,.2,.2,'red');
       const dead=this.box(7.2,4,-65.4,.22,8,.22,'metal',true,{hp:3});this.attached(dead,7.2,8,-65.4,.9,.3,.5,'dark');
