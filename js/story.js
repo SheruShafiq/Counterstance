@@ -203,6 +203,9 @@ const Story = {
 const StoryCards = {
   sent: null, cont: null, wait: null,
   tick(dt) {
+    // a card's clock runs in a held scene too (Game.tick times it only in play: a load at 00:16 kept Chapter 5's card up through the sit and
+    // over Chapter 6's slash, HQ 2026-11-03)
+    if (Game.banner && Game.state === 'cutscene') { Game.banner.t += dt; if (Game.banner.t > 2.4 && !Game.banner.hold) Game.banner = null; }
     const b = Game.banner; if (Game.mode !== 'campaign' || !Net.connected) { this.sent = null; this.cont = null; this.wait = null; return; }
     if (b && !b.net && b !== this.sent) { this.sent = b; Net.send('ev', { t: 'pro', k: 'card', text: b.text, over: b.over || '', hold: !!b.hold, strip: !!b.strip }); }
     const w = this.wait; if (w && !Enemies.list.some((e) => e.alive && !e.still && Math.hypot(e.x - Player.x, e.z - Player.z) < 25)) { this.wait = null; Game.banner = { ...w, t: 0, net: true }; this.cont = null; }

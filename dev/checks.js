@@ -3730,6 +3730,19 @@ check('the sit at 00:16 (CS-030)', () => {
   } finally { hold('KeyF', false); PG.invulnerable = false; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
+// a card's clock runs in a held scene (HQ, 2026-11-03: a load at 00:16 kept Chapter 5's place card up through the whole sit and over the
+// 00:17 slash): from that load straight to the seats, the place card gone in the sit by its own 2.4 s
+check('a card times out in a held scene (CS-030)', () => {
+  fresh(); errs0(); const bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true;
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH5.END, explore: false, serial: 0 }); __run(0.2); const F = Road.scene.f, had = !!Game.banner;
+    const q = TownArt.LINE.seats; P.x = (q[0][0] + q[1][0]) / 2; P.z = q[0][1] + 1.4; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; __run(0.3);
+    if (!had) bad.push('no place card on the load (the case proves nothing)'); if (F.ph !== 'sit' || Game.state !== 'cutscene') bad.push(`no sit: ${F.ph} ${Game.state}`);
+    __run(3); if (Game.banner) bad.push(`the card still up in the sit: ${Game.banner.text} · ${Game.banner.over}`);
+  } finally { PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'the place card of the load, gone 3 s into the sit') + errsOut() };
+});
 // Clyde tiring through the 18:17 fight (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less"):
 // whole at its start, down to CH5.FLOOR by CH5.TIRE s; Vee untouched; the parry's window never touched; the two lines at half the queue
 check('Clyde tires in the 18:17 fight (CS-030)', () => {
@@ -3755,7 +3768,7 @@ check('Clyde tires in the 18:17 fight (CS-030)', () => {
 // no move's chip under a card (HQ, 2026-11-03: HOLD Q over the 18:17 card, SPRINT over the port's 12:14): the composed shot's rule, the cards too
 check('no move chip under a card (CS-030)', () => {
   errs0(); const bad = [], h0 = Settings.get('hints'), t0 = Touch.on, b0 = Game.banner; fresh();
-  try { Settings.set('hints', true); Touch.on = false; if (Menu.cur) Game.resume(); Game.state = 'play'; Cam.cine = null; Game.banner = null; const m0 = Game.mode; Game.mode = 'campaign';
+  try { Settings.set('hints', true); Touch.on = false; if (Menu.cur) Game.resume(); Game.state = 'play'; Cam.cine = null; Game.banner = null; Dialogue.reset(); const m0 = Game.mode; Game.mode = 'campaign';
     const free = Teach.quiet(); Game.banner = { text: 'THE LINE', over: 'DAY 3 · 18:17', t: 0, hold: true }; const under = Teach.quiet();
     if (!under) bad.push('a chip allowed under a card'); if (free) bad.push('quiet with no card (the case proves nothing)');
   Game.mode = 'arcade'; Game.banner = { text: 'WAVE 1', t: 0, hold: true }; if (Teach.quiet()) bad.push('the arcade wave banner quiets the chips'); Game.mode = m0;
