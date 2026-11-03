@@ -105,6 +105,14 @@ try {
   info.shared = await Promise.all(P.map(CB)); steps.cardShared = info.shared.every((c) => c.b === 'TO BE CONTINUED · DAY 4 · TEST') && info.shared[1].gap > 5.5;
   await step(8); await holdF(G, 0.3); await step(3); info.sharedGone = await Promise.all(P.map(CB)); steps.cardLetGo = !info.sharedGone[1].b;
   for (const h of P) await h.page.evaluate(() => { Game.banner = null; Road.scene.f.cont = null; });
+  // mid-fight on the guest's machine (one of the taken on the guest, 40 m off), the host's card waits there till the fight's done, then shows
+  await G.page.evaluate(() => { const q = TownArt.LINE.turn; Player.x = q[0] + 3; Player.z = q[1] + 40; Player.y = World.groundAt(Player.x, Player.z, 1); }); await step(2);
+  await H.page.evaluate(() => { window.__fightE = Enemies.spawn('ronin', Partner.x + 3, Partner.z, { spawn: 'none' }); }); await step(3);
+  await H.page.evaluate(() => { const q = TownArt.LINE.turn; Road.scene.f.cont = null; OldStrip.card(Road.scene, 0.05, [q[0], 0, q[1]], 'DAY 4 · FIGHT'); }); await step(4);
+  info.midFight = await Promise.all(P.map(CB)); steps.cardWaitsInFight = /FIGHT/.test(info.midFight[0].b || '') && !info.midFight[1].b;
+  await H.page.evaluate(() => { const e = window.__fightE; if (e && e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); }); await step(6);
+  info.afterFight = await Promise.all(P.map(CB)); steps.cardAfterFight = /FIGHT/.test(info.afterFight[1].b || '');
+  for (const h of P) await h.page.evaluate(() => { Game.banner = null; Road.scene.f.cont = null; });
   // ── 00:16, the sit: the guest walks up to the seats (either of you starts it, the host's word); the held scene on both, the talk by the
   // hold (the guest's hold too), the same six lines on both, then quiet on both and the handoff or the card
   const SS = (h) => h.page.evaluate(() => { const f = Road.scene && Road.scene.f, d = Dialogue.cur; return { ph: f && f.ph, state: Game.state, kids: !!(f && f.C && f.V), line: d && d.lines[d.i] && d.lines[d.i].text, card: !!(Game.banner && Game.banner.strip) }; });
