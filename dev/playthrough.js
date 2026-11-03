@@ -228,16 +228,28 @@ export async function play(S0, opts = {}) {
     await road();
   };
   // 15:00 the road to the hub, Chapter 5: down the quarantine line through its legs' checkpoints (16:30, 18:10) past their customers standing still
-  // (one come within 1.2 m wakes, and is fought), out to the street's opening and the 18:17 card where the story stops on main
+  // (one come within 1.2 m wakes, and is fought), out onto the floor: the turn, the fight, the Day 4 00:16 card
   const road = async () => {
     if (!placeIs('line') || !Road.scene) { ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`); return; }
     await mark('line ' + Campaign.clockText()); await shot('73_road');
-    const L = TownArt.LINE, legs = [[L.cards['16:30'][1] - 2, '16:30'], [L.cards['18:10'][1] - 2, '18:10'], [L.cards['18:10'][1] - 6, '18:17']];
+    const L = TownArt.LINE, legs = [[L.cards['16:30'][1] - 2, '16:30'], [L.cards['18:10'][1] - 2, '18:10']];
     for (const [z, k] of legs) {
       for (let tries = 0; tries < 4; tries++) { await walkTo(0, z, 'the line: to ' + k, 60, 1.5); if (Enemies.list.some((e) => e.alive)) await fight('the line: the woken (' + k + ')', 60); else break; }
-      Input.touchStick = [0, 0]; await S(0.6); if (k !== '18:17') { await mark('line ' + Campaign.clockText()); await shot('74_' + k.replace(':', '')); }
+      Input.touchStick = [0, 0]; await S(0.6); await mark('line ' + Campaign.clockText()); await shot('74_' + k.replace(':', ''));
     }
-    await U(() => Game.banner && Game.banner.strip, 8, 'the line: the 18:17 card'); await S(0.6); await shot('76_card'); PT.ended = !!(Game.banner && Game.banner.strip);
+    // 18:17 (37d3f981): out onto the fight floor, the whole crowd turns, the fight (44 down solo, 60 in co-op), the end at Day 4 00:16 and its
+    // card at their seats; on a tree from before it, the 18:17 card where the street opens
+    const f = () => Road.scene.f, turns = typeof CH5 !== 'undefined' && CH5.END;
+    let at = [0, L.cards['18:10'][1] - 6], k = '18:17';
+    if (turns) {
+      await walkTo(0, L.floor[3] - 4, 'the line: out onto the floor', 20, 1.5); Input.touchStick = [0, 0];
+      await U(() => f().ph !== 'road', 6, 'the line: 18:17, the turn'); await mark('line ' + Campaign.clockText()); await S(1.5); await shot('75_turn');
+      await U(() => f().ph !== 'turn', 15, 'the line: the turn rolled'); await fight('the line: the turn', 300, () => f().ph === 'done'); await U(() => f().ph === 'done', 30, 'the line: the end (00:16)');
+      await mark('line ' + Campaign.clockText()); const q = L.seats[0]; at = [q[0] + 0.6, q[1] + 1.2]; k = '00:16';
+    }
+    // the card is each machine's own, shown to the player who comes up to it: the guest is sent beside you, as a partner walks up
+    PT.guestAt = Net.connected ? [at[0] + 1.2, at[1], 'line'] : null; await walkTo(at[0], at[1], 'the line: to the ' + k + ' card', 40, 1); Input.touchStick = [0, 0];
+    await U(() => Game.banner && Game.banner.strip, 8, 'the line: the ' + k + ' card'); await S(2); PT.guestAt = null; await shot('76_card'); PT.ended = !!(Game.banner && Game.banner.strip);
     ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}; ${Road.scene.crowd.filter((w) => w.gone).length} of ${Road.scene.crowd.length} woken`);
   };
   if (opts.from === 'port') { Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.ARRIVE, explore: false, serial: 0 }); await S(1.5); await mark('from 10:30 (a save)'); await port(); await shot('37_last'); return PT; } // (--arg from=port: the port and the road alone)

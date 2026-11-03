@@ -39,3 +39,20 @@ gates and the plan (13:00), both at the gates; the line at 15:00, down the road 
 "X · GRAPPLE" over 15:00, "HOLD L.Shift · SPRINT" over the port's 12:14 and 13:00): Teach.quiet covers a composed shot and a line, not a card.
 
 `sum.mjs` summarises any of the logs: `node sum.mjs <log>`.
+
+# The guest's missing 18:17 card, and on through the turn (2026-11-03, later)
+
+**The guest's card (HQ: "chase the guest's missing 18:17 card ... could be the place stamp"):** the harness's, 3 of 3 alike. The co-op runner's
+new `--cards` records both machines whenever a story card shows on either (`port_coop_cards_probe.log`). At the host's card (t 149.8):
+host Vee (0.3, 0, -14.6), 3.46 m from the card's spot (it shows within 3.5); guest Clyde (0.8, 0, -12.1), 5.99 m; both free, same place and
+clock, nothing within 25 m on either. The guest's keep-up closes only past 6 m, and the route ended 4.5 s later (in the New Game run the
+empty rounds after it kept the guest there long enough). The guest is now sent to the card beside the host, and the route holds 2 s.
+HQ's call: a story card is a shared moment, to show on both machines when either player reaches it (the story lane's).
+
+**On through the turn (37d3f981 landed while this ran):** main's road now goes out onto the floor at 18:17, the whole crowd turns, the
+fight (44 down solo, 60 in co-op), the end at Day 4 00:16 and its card at their seats; the route plays it (the 18:17 card on an older tree).
+Solo from the port on 37d3f981 (`port_solo_turn_to_0016.log`): 0 failed waits, 0 errors; the turn's fight 199 s, 41 kills, 235 HP lost,
+0 deaths; 49 of 519 woken; the DAY 4 · 00:16 card.
+Co-op from the port on 37d3f981 with `--cards` (`port_coop_turn_to_0016_cards.log`): 0 failed waits, 0 errors on either machine; the turn's
+fight 57.7 s, 62 kills, 50 HP lost, no downs; 67 of 519 woken; **the 00:16 card on both machines** (the guest 1.2 m from its spot, the host
+2.9 m); restores 11 of 11 into play.

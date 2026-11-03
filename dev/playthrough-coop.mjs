@@ -2,11 +2,11 @@
 // The host plays the driver; every wait the driver makes is handed here, and both machines are stepped through it 0.1 s at a time. The
 // guest is a person who keeps up: it picks the other window, stays at the host's side, steps onto each exit with the host, and takes
 // what is its hero's to take (the works' scorch, Clyde's) where the driver sends it.
-//   node dev/playthrough-coop.mjs [--hero vee] [--shots 0] [--from day3]
+//   node dev/playthrough-coop.mjs [--hero vee] [--shots 0] [--from day3|port] [--cards]
 // → dev/shots/ptc_<hero>_*.png; the timeline (host and guest) as JSON on stdout
 import { open } from './headless.mjs';
 const arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i > 0 ? process.argv[i + 1] : d; };
-const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null), upto = arg('upto', null), from = arg('from', null), halLog = process.argv.includes('--hal'); // (--upto podrow: stop on reaching that place, no restores)
+const hero = arg('hero', 'vee'), shots = arg('shots', '1') !== '0', partial = arg('partial', null), upto = arg('upto', null), from = arg('from', null), halLog = process.argv.includes('--hal'), cardLog = process.argv.includes('--cards'); // (--upto podrow: stop on reaching that place, no restores)
 import { writeFileSync } from 'node:fs';
 const H = await open(), G = await open();
 let result = null;
@@ -71,12 +71,20 @@ try {
     if (guard % 200 === 0) { const p = await H.page.evaluate(() => ({ t: +window.__pt.t.toFixed(1), place: Game.mode === 'campaign' ? Campaign.place + ':' + Campaign.stage + ' ' + Campaign.clockText() : Game.mode, n: window.__pt.ev.length })); process.stderr.write(`[coop] ${new Date().toTimeString().slice(0, 8)} game ${p.t} s · ${p.place} · ${p.n} events\n`); if (partial) writeFileSync(partial, JSON.stringify(await H.page.evaluate(() => ({ ev: window.__pt.ev, waits: window.__pt.waits, fights: window.__pt.fights, stalls: window.__pt.stalls, places: window.__pt.places })))); }
     await G.page.evaluate(([e, at]) => { window.__exitWith = e; window.__guestAt = at; }, [st.exit, st.at]);
     for (let i = 0; i < n; i++) { await H.page.evaluate((d) => __run(d), dt); await G.page.evaluate((d) => { __run(d); window.__keep(); }, dt); }
+    // --cards (HQ, 2026-11-03: the guest's 18:17 card missing in a run from the port): when a story's "to be continued" card shows on either
+    // machine, both machines' state at that step: where each player stands against the card's spot, their state, the taken near, each card
+    if (cardLog) { const look = () => { const sc = typeof Road !== 'undefined' && Road.scene, at = sc && TownArt.LINE ? (sc.f.ph === 'done' ? [TownArt.LINE.seats[0][0] + 0.6, TownArt.LINE.seats[0][1] + 1.2] : [0, TownArt.LINE.cards['18:10'][1] - 6]) : null, P = Player;
+        return { card: !!(Game.banner && Game.banner.strip), cont: !!(sc && sc.f.cont), place: Game.mode === 'campaign' ? Campaign.place + ' ' + Campaign.clockText() : Game.mode, me: [+P.x.toFixed(1), +P.y.toFixed(1), +P.z.toFixed(1), P.state, P.hero], toCard: at ? +Math.hypot(P.x - at[0], P.z - at[1]).toFixed(2) : null,
+          partner: Partner.here ? [+Partner.x.toFixed(1), +Partner.y.toFixed(1), +Partner.z.toFixed(1)] : null, near: Enemies.list.filter((e) => e.alive && !e.still && Math.hypot(e.x - P.x, e.z - P.z) < 25).map((e) => [e.type, +e.x.toFixed(1), +e.z.toFixed(1), e.state, !!e.road]) }; };
+      const h = await H.page.evaluate(look), g = await G.page.evaluate(look); const key = (h.card ? 'H' : '') + (g.card ? 'G' : '');
+      if (key !== (globalThis.__cardKey || '')) { (globalThis.__cards = globalThis.__cards || []).push({ t: await H.page.evaluate(() => +window.__pt.t.toFixed(1)), key, host: h, guest: g }); globalThis.__cardKey = key; }
+      else if (h.card && !g.card && (globalThis.__cardN = (globalThis.__cardN || 0) + 1) % 20 === 0) globalThis.__cards.push({ t: await H.page.evaluate(() => +window.__pt.t.toFixed(1)), key: key + ' (still)', host: h, guest: g }); }
     await H.page.evaluate(() => { const r = window.__ptRes; window.__ptWant = 0; window.__ptRes = null; const w = window.__ptWait(); r(); return w; }).catch(() => {});
   }
   await H.page.evaluate(() => Promise.all(window.__shots));
   const host = await H.page.evaluate(() => { const PT = window.__pt; return { err: window.__ptErr || null, secs: +PT.t.toFixed(1), rings: PT.rings || 0, monitorErr: PT.monitorErr, places: PT.places, waits: PT.waits, fights: PT.fights, snaps: PT.snaps, at: PT.at, stalls: PT.stalls, saves: PT.saves.map((s) => s.key), restores: window.__ptRest, ev: PT.ev, errs: __errs.slice(0, 8) }; });
   const guest = await G.page.evaluate(() => { const PT = window.__pt; return { secs: +PT.t.toFixed(1), rings: PT.rings || 0, ev: PT.ev, errs: __errs.slice(0, 8), end: [Game.mode, Game.state, Campaign.place, Campaign.clockText(), Player.hero], noPartnerSteps: window.__noPartner || 0 }; });
-  result = { hero, host, guest, ...(halLog ? { hal: await H.page.evaluate(() => window.__hal), halFw: await G.page.evaluate(() => window.__fw) } : {}) };
+  result = { hero, host, guest, ...(cardLog ? { cards: globalThis.__cards || [] } : {}), ...(halLog ? { hal: await H.page.evaluate(() => window.__hal), halFw: await G.page.evaluate(() => window.__fw) } : {}) };
 } catch (e) { result = { threw: String(e && e.stack || e).slice(0, 800) }; }
 finally { await H.close(); await G.close(); }
 console.log(JSON.stringify(result, null, 1));
