@@ -1,0 +1,220 @@
+// ─── Counterstance · Chapter 6, "The Last Dance" (CS-030, 2026-11-03) ──────────────────────────────────────────────────────────────
+// Storyboard, [Day 4 · 00:17]: "SLASH. Vee is hit by a wheel. It's Clyde. His eyes are blue. Vee throws herself at him and hugs him, begging
+// him to stop ... The song starts: the chorus from the club. Vee realises what she has to do. She starts parrying him. It's so easy; she knows
+// him inside out ... Whenever he comes at her, she opens her arms as if he's coming in for a hug, and is forced to parry him instead ... someone
+// did this to them. There's someone in that direction ... She hugs him one last time, and for a single second he melts into it. In that
+// second, she ends it, one clean cut." (PROJECT0 §8: the embrace kill, agreed 2026-10-01; only the head is certain death.)
+// HQ, 2026-11-03: "Rule 6: player driven; this is the story's heaviest beat ... the last cut the player's own press"; "the boss from his own
+// moves, the beg with the hugs, the chorus parries, the glance, and the last hug with the cut, solo first"; "Give the look only to the first
+// parry after the chorus starts and to every fourth or fifth after"; "The unavoidable opening blow is a fair story-first moment ... keep it
+// at one". The seam (the story lane's landing 4): at the sit's end the host calls Road.handoff(S), which calls Chapter6.start(S) on each
+// machine with Clyde and Vee as Kids on their seats (S.f.C, S.f.V); a load at 00:17 or later enters here by itself.
+// Who plays what in co-op is the user's to pick (HQ asked them): role() says what each machine is; 'watch' (option C) until the pick.
+//   slash    the one blow she can't stop: his wheel from the seat beside her; the chapter's card
+//   beg      her blade does nothing to him; HOLD F beside him is a hug: she holds on, he throws her off and comes again
+//   chorus   three hugs or 25 s: the song (the lullaby, the tune the club's chorus carries); she parries; a look on the first and every fifth
+//   glance   twelve parries: one held look toward the centre of town (the ripple's source, Road's HEART)
+//   last     HOLD F once more: he melts for one second, his arms close; her attack in that second is the cut. Missed, he fights on
+//   after    he lies where he fell; DAY 4 · 00:21, saved; Chapter 7 is the next landing
+'use strict';
+// COOP: who Clyde's player is in co-op, the user's pick (HQ asked them, 2026-11-03): 'C' watches beside her (until the pick); 'A' plays
+// him from inside: his presses against the blue slow his strings (RESIST s each), and the last hug melts only while his player holds F
+const CH6 = { COOP: 'C', RESIST: 0.12, BLACK: 1.1, REST: 4.5, T0: 260220, END: 260460, HUGS: 3, BEG_MAX: 25, PARRIES: 12, LOOK_EVERY: 5, NEAR: 2.2, KEEP: 3.4, HOLD: 1.2, MELT: 1.0, OPEN_DMG: 0.1 };
+const _c6v = new THREE.Vector3();
+const Chapter6 = {
+  scene: null,
+  // the animation lane's hooks (HQ, 2026-11-03: "Her open-arms guard and a real embrace pose are animation, Codex's files ... Build with a hook
+  // for them"): each (body, out) → out, or null for this file's placeholder. her/him the embrace, melt his arms closing, asleep his body after;
+  // guard her open arms between his blows, for the hero's pose to read while guarding() is true (no parry pose: rule 1's one parry)
+  pose: { her: null, him: null, melt: null, asleep: null, guard: null },
+  guarding() { const S = this.scene, f = S && S.f, e = S && S.boss; return !!(f && (f.ph === 'chorus' || f.ph === 'last' || f.ph === 'beg') && !f.hug && e && e.alive && !e.atk && Math.hypot(e.x - Player.x, e.z - Player.z) < 5); },
+  beat() { return typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && Campaign.place === 'line' && Campaign.clock >= CH6.T0 ? 'last' : null; },
+  send(o) { if (Net.connected) Net.send('ev', { t: 'pro', k: 'ch6', ...o }); },
+  // this machine's part: Vee's player plays the chapter; Clyde's (co-op) watches until the user's pick (HQ: A, from inside, or C)
+  role() { return Player.hero === 'vee' ? 'vee' : Net.connected ? 'watch' : 'vee'; },
+  vee() { return Player.hero === 'vee' ? Player : Net.connected && Partner.here && Partner.hero === 'vee' ? Partner : null; },
+  tick(dt) {
+    if (!this.beat()) { if (this.scene) this.leave(); return; }
+    // (after Road has entered this load: its enter puts the players at the road's cards, so starting first lost her seat)
+    if (!this.scene || this.scene.serial !== Campaign.entry) { if (typeof Road !== 'undefined' && Road.beat() && (!Road.scene || Road.scene.serial !== Campaign.entry)) return; this.start(null); }
+    const S = this.scene; S.T += dt; this.run(S, dt); for (const k of S.kids) { k.update(dt); this.blueTick(k); } this.blueTick(S.boss);
+  },
+  // from the sit (Road.handoff) or a load at 00:17 or later; the sit's Kids are this scene's now
+  start(R) {
+    this.leave(); const L = TownArt.LINE, f = { ph: Campaign.clock >= CH6.END ? 'after' : 'slash', hugs: 0, p0: 0, looks: 0 }, S = this.scene = { serial: Campaign.entry, T: 0, kids: [], f };
+    if (!Net.connected && Player.hero !== 'vee') { f.wasHero = Player.hero; Player.setHero('vee', true); } // (solo, the chapter is hers to play)
+    const rs = R || (typeof Road !== 'undefined' && Road.scene); if (rs && rs.f) { rs.f.ph = 'slept'; if (rs.mate) { const i = rs.kids.indexOf(rs.mate); if (i >= 0) rs.kids.splice(i, 1); rs.mate.dispose(); rs.mate = null; } // (the road's solo stand-in: he's the boss now)
+    for (const k of ['C', 'V']) { const q = rs.f[k]; if (q) { const i = rs.kids.indexOf(q); if (i >= 0) rs.kids.splice(i, 1); q.dispose(); rs.f[k] = null; } } }
+    const [cx, cz] = L.seats[0], [vx, vz] = L.seats[1]; S.seat = [cx, cz];
+    if (this.role() === 'vee') { const P = Player; P.x = vx; P.z = vz + 0.6; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vy = P.vz = 0; P.yaw = 0; Cam.yaw = Math.PI; }
+    if (Game.state === 'cutscene') Game.state = 'play';
+    if (f.ph === 'after') { this.body(S, { x: cx, z: cz + 1.5, yaw: 0 }); return; }
+    if (!Net.guest_) { this.spawn(S, cx, cz); Campaign.clock = Math.max(Campaign.clock, CH6.T0); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
+  },
+  leave() {
+    const S = this.scene; if (!S) return; this.scene = null; for (const k of S.kids) k.dispose(); Dialogue.drop('ch6hug'); if (S.f.framed) Cam.cine = null;
+    if (S.boss && S.boss.alive) S.boss.alive = false; if (Game.banner && Game.banner.strip) Game.banner = null; this.show(true); this.hideMe(false);
+    if (S.f.wasHero && Player.hero !== S.f.wasHero && Game.mode !== 'campaign') Player.setHero(S.f.wasHero, true);
+  },
+  // him: the brute's frame with his own body (the approved hero's, prologue.js kidFigure), his eyes the taken's
+  spawn(S, x, z) {
+    const e = S.boss = Enemies.spawn('brute', x, z + 0.4, { spawn: 'none', boss: true, bossId: 'clyde', leash: World.area }); if (!e) return;
+    this.dress(e); e.yaw = Math.PI; e.cooldown = 0.25; e.ch6 = 0; S.f.p0 = Combat.stats.parries;
+  },
+  dress(e) {
+    if (e.ch6dressed) return; e.ch6dressed = true; const k = kidFigure('clyde', 0); if (e.fig) e.fig.dispose(); e.fig = k.fig; e.build = k.build;
+    this.blue(e);
+    // her blade does nothing to him until the one second she's given (the cut); a parry is a parry (rule 1: the one code path, untouched)
+    const th = e.takeHit.bind(e); e.takeHit = (h) => { const S = this.scene; if (S && S.f.cutOK) return th(h); FX.burst(e.x, (e.y || 0) + 1.3, e.z, 4, { speed: [1, 3], colors: ['#3f9bff', '#fff'], life: [0.05, 0.15] }); return false; };
+  },
+  // the taken's eyes on his own body: the hero's eyes are drawn from fig.eyes.white each frame (dress.js), built on its first update, so
+  // they're turned once they exist (blue: Day2.blueEyes' colour); a cast body's own eye mesh as Day2 does it
+  BLUE: new THREE.Color(0.5, 1.45, 2.6),
+  blue(w) { w.blueEyes = true; if (typeof Day2 !== 'undefined' && Day2.blueEyes) Day2.blueEyes(w); },
+  blueTick(w) { const E = w && w.blueEyes && w.fig && w.fig.eyes; if (E && E.white && E.white !== this.BLUE) E.white = this.BLUE; },
+  // the guest's copy of him: dressed the same once its replica appears
+  find(S) { if (S.boss && S.boss.alive) return S.boss; const e = Enemies.list.find((q) => q.alive && (q.bossId === 'clyde' || (q.boss && q.boss.id === 'clyde'))); if (e) { this.dress(e); S.boss = e; } return e || null; },
+  run(S, dt) {
+    const f = S.f, e = this.find(S), V = this.vee(), me = this.role() === 'vee';
+    if (this.role() === 'watch' && V) { Player.x = V.x + 1.4; Player.z = V.z + 1.4; Player.y = V.y; Player.vx = Player.vz = 0; this.hideMe(true); this.inside(S); } // (beside her, unseen; option A's presses from inside)
+    if (f.ph === 'slash') this.slash(S, dt, e, V);
+    if (f.hug) this.hugTick(S, dt, e, V);
+    if (e && f.hug) { e.cooldown = Math.max(e.cooldown || 0, 0.4); if (e.state !== 'idle' && e.toIdle) e.toIdle(); } // (held, his wind-up stops)
+    // the hug's offer: beside him, him not mid-blow, in the beg and the last
+    if (me && e && !f.hug && (f.ph === 'beg' || f.ph === 'last')) this.offer(S, e); else Dialogue.drop('ch6hug');
+    if (f.ph === 'beg' && !Net.guest_ && (f.hugs >= CH6.HUGS || S.T - (f.begT || 0) > CH6.BEG_MAX)) this.chorus(S);
+    if (f.ph === 'chorus' && !Net.guest_) { const n = Combat.stats.parries - f.p0 + (f.pRemote || 0); if (e) e.ch6 = n; if (n >= CH6.PARRIES) this.glance(S); }
+    if (f.ph === 'chorus' && me) this.looks(S, e);
+    if (f.q && !f.q.done) this.hold(S, dt, e);
+    if (f.ph === 'after') this.afterTick(S, dt);
+  },
+  // the one blow she can't stop: up off the seat, his wheel through her; then the chapter's card
+  slash(S, dt, e, V) {
+    const f = S.f; if (!f.hit && S.T > 0.35 && V === Player && e) { f.hit = true; Sound.say('wheelKick', { pan: 0 }); Player.takeHit({ dmg: Player.maxHp * CH6.OPEN_DMG, fx: e.x, fz: e.z, weight: 'heavy', kind: 'slash' }); FX.burst(Player.x, Player.y + 1.2, Player.z, 14, { speed: [3, 8], colors: ['#3f9bff', '#fff'], life: [0.1, 0.35] }); }
+    // (a load at 00:17 has the place's own card up already, Chapter 6's by chapterText below; the sit's handoff has none)
+    if (S.T > 1.6 && !f.card) { f.card = true; if (!Game.banner || Game.banner.t > 4) Game.banner = { over: 'CHAPTER 6 · THE LAST DANCE · DAY 4 · 00:17', text: 'THE QUARANTINE LINE', t: 0 }; } // (written: the chapter's name is the storyboard's)
+    if (S.T > 2.2 && !Net.guest_) { f.ph = 'beg'; f.begT = S.T; this.send({ a: 'ph', ph: 'beg' }); }
+  },
+  offer(S, e) {
+    // (beside him, whatever he's doing: she throws herself at him, and the hold is the risk: his blow can land first. Waiting for him to be
+    // between blows, he never was long enough in the beg, 2026-11-03)
+    const f = S.f, near = () => Game.state === 'play' && Player.state !== 'dead' && !f.hug && Math.hypot(e.x - Player.x, e.z - Player.z) < (Dialogue.offerOn && Dialogue.offerOn.id === 'ch6hug' ? CH6.KEEP : CH6.NEAR); // (once up, it holds while he steps off: the hug closes the gap)
+    if (Dialogue.offers.some((q) => q.id === 'ch6hug')) return;
+    Dialogue.offer({ id: 'ch6hug', local: true, label: f.ph === 'last' ? 'HOLD HIM' : 'CLYDE', near, enter: () => this.act(S, 'hug') }); // (written: the labels)
+  },
+  // a press of Vee's player (on whichever machine she's played), carried out by the host and shown on both
+  act(S, a) { if (Net.guest_) { this.send({ a: 'ask', what: a }); return; } this.doAct(S, a); },
+  doAct(S, a) {
+    const f = S.f, e = this.find(S); if (!e || f.hug) return;
+    if (a === 'hug') { const last = f.ph === 'last', melt = last && (CH6.COOP !== 'A' || !Net.connected || !!f.meltHeld); f.hug = { t: 0, last, melt }; this.send({ a: 'hug', last, melt }); this.hugStart(S, e, melt); if (f.ph === 'beg') { f.hugs++; this.beg(f.hugs); } }
+  },
+  // (written) her begging, one line a hug
+  BEG: ['Clyde. It\'s me.', 'Stop. Please, stop.', 'Come back. Come back to me.'],
+  beg(n) { Dialogue.asides.length = 0; Dialogue.aside([{ who: 'VEE', text: this.BEG[Math.min(n, this.BEG.length) - 1] }]); },
+  // the embrace: both bodies as Kids at his place, hers held to him; his rigid, or melting the last time (his arms closing round her)
+  hugStart(S, e, last) {
+    const V = this.vee(), yaw = Math.atan2((V ? V.x : e.x) - e.x, (V ? V.z : e.z + 1) - e.z); this.show(false, e, V);
+    const C = new Kid('clyde', 'adult', { x: e.x, y: e.y || 0, z: e.z, yaw, world: true }), W = new Kid('vee', 'adult', { x: e.x + Math.sin(yaw) * 0.42, y: e.y || 0, z: e.z + Math.cos(yaw) * 0.42, yaw: yaw + Math.PI, world: true });
+    this.blue(C); S.kids.push(C, W); S.f.hug.C = C; S.f.hug.W = W; // (kidPose plays a Kid's act)
+    // her arms round his chest, her head down against him; his arms at his sides, or closing round her as he melts
+    const b0 = basePose(), her = PD({ rR: 0.3, aR: 38, yR: -0.02, rL: 0.3, aL: -38, yL: -0.02, lean: 0.18, hdP: 0.32 }, b0), stiff = PD({ rR: 0.24, aR: 80, yR: -0.52, rL: 0.24, aL: -80, yL: -0.52, hdP: -0.05 }, b0), melt = PD({ rR: 0.34, aR: 46, yR: 0.02, rL: 0.34, aL: -46, yL: 0.02, lean: 0.1, hdP: 0.4 }, b0); // (full poses: lerpPose reads every channel)
+    const H = this.pose; W.act = (k, out) => (H.her ? H.her(k, out) : copyPose(her, out)); C.act = (k, out) => { const h = S.f.hug, m = h && h.melt && h.t > 0.15 ? Ease.inOutSine(clamp01((h.t - 0.15) / 0.4)) : 0; if (m > 0 && H.melt) return H.melt(k, out, m); if (!m && H.him) return H.him(k, out); if (m > 0) lerpPose(stiff, melt, m, out); else copyPose(stiff, out); return out; };
+    if (V === Player) { Player.vx = Player.vz = 0; Player.x = W.x; Player.z = W.z; }
+  },
+  hugTick(S, dt, e, V) {
+    const h = S.f.hug; h.t += dt; this.show(false, e, V); if (V === Player) { Player.vx = Player.vz = 0; Player.x = h.W.x; Player.z = h.W.z; this.twoShot(S, h); }
+    // the last: her attack in his one second is the cut (her own press, never the game's: missed, the second passes and he fights on)
+    if (h.melt && h.t > 0.15 && h.t < 0.15 + CH6.MELT && V === Player && !h.cutAsked) { if ((this.attackAt || 0) > (h.at || (h.at = Time.real - h.t))) { h.cutAsked = true; this.cutAsk(S); } }
+    const end = h.melt ? 0.15 + CH6.MELT + 0.25 : CH6.HOLD; if (h.t < end || Net.guest_) return;
+    this.hugEnd(S, e, true); this.send({ a: 'hugEnd' });
+  },
+  // the embrace seen as two people (HQ's gate: "glide the camera in to a composed two-shot ... gliding home on release", rule 5: an offset):
+  // from beside the pair, at their shoulders, both in profile; let go when the hug ends
+  twoShot(S, h) { const C = h.C, W = h.W, mx = (C.x + W.x) / 2, mz = (C.z + W.z) / 2, dx = W.x - C.x, dz = W.z - C.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L, sz = dx / L; shot(new V3(mx + sx * 2.3, 1.55, mz + sz * 2.3), new V3(mx, 1.3, mz), h.t < 0.1 ? 1.5 : 3, -12); S.f.hugShot = true; },
+  cutAsk(S) { if (Net.guest_) this.send({ a: 'ask', what: 'cut' }); else this.cut(S); },
+  // he throws her off and comes again
+  hugEnd(S, e, shove) {
+    const h = S.f.hug; if (!h) return; S.f.hug = null; if (S.f.hugShot) { S.f.hugShot = false; Cam.cine = null; } for (const K of [h.C, h.W]) { const i = S.kids.indexOf(K); if (i >= 0) S.kids.splice(i, 1); K.dispose(); } const V = this.vee(); this.show(true, e, V);
+    if (shove && V === Player && e && Player.state !== 'dead') { const dx = Player.x - e.x, dz = Player.z - e.z, L = Math.hypot(dx, dz) || 1; Player.vx = dx / L * 7; Player.vz = dz / L * 7; Player.vy = 3; Player.onGround = false; Sound.say('bodyHit', { pan: 0 }); }
+    if (e) e.cooldown = 0.35;
+  },
+  // the cut, in the second he melted (PROJECT0 §7: only the head is certain death). HQ's gate (2026-11-03): no red, the taken are spared gore
+  // and this is Clyde: the game's own language, the parry's: the lights out, amber and white welding sparks, the struck-steel ring, and one
+  // held beat of black after it. He goes quietly (no death of an enemy's: no blood, no number), the same on every machine
+  cut(S) {
+    const f = S.f, e = this.find(S); if (!e || f.ph === 'after' || !f.hug || !f.hug.melt) return; const at = { x: e.x, z: e.z, yaw: e.yaw };
+    this.hugEnd(S, e, false); this.gone(e); this.cutFx(at); this.after(S, at); this.send({ a: 'cut', x: at.x, z: at.z, yaw: at.yaw });
+  },
+  gone(e) { if (!e) return; e.hp = 0; e.alive = false; if (e.fig) { e.fig.setVisible(false); e.fig.dispose(); } },
+  cutFx(at) { const x = at.x, y = 1.45, z = at.z; FX.blackout(CH6.BLACK); FX.keyLight(x, y, z, 6, '#ffd9a0'); FX.clash(x, y, z, 1.4, '#ffb35a'); FX.weld(x, y, z, 150, { dir: [0, 0.3, 0], spread: 1.4, speed: [3, 12] }); Sound.parry({ pan: 0, weight: 'heavy', tier: 0 }); },
+  after(S, at) {
+    const f = S.f; if (f.ph === 'after') return; f.ph = 'after'; f.afterT = S.T; Dialogue.drop('ch6hug'); Dialogue.asides.length = 0; if (Music.playing) Music.stop(4); this.body(S, at);
+    f.q = { t: -CH6.BLACK, at: Time.real + CH6.BLACK, k: 'rest', max: CH6.REST }; // (after the beat of black: him, held)
+    if (Net.guest_) return; Campaign.clock = Math.max(Campaign.clock, CH6.END); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
+  },
+  // him asleep where he fell: laid flat, face down and turned to the side, legs long (Rafe's prone, port's pose-lib solve; on his own body the
+  // side and the top read long and flat, the play camera behind his head foreshortened it to a ball: so the held shot from his side, below)
+  body(S, at) {
+    const B = S.f.body = new Kid('clyde', 'adult', { x: at.x, y: 0, z: at.z, yaw: at.yaw || 0, world: true }); S.kids.push(B);
+    B.act = (k, out) => { if (this.pose.asleep) return this.pose.asleep(k, out); if (typeof Port !== 'undefined' && Port.prone) return Port.prone(k, out); copyPose(PD({ hdP: 0.3 }, basePose()), out); };
+  },
+  // where to hold the shot of him: low beside him, the side his face is turned to first (prone's head turns to his left), else the other, else
+  // higher; a side whose camera or view of him is in a wall is skipped (the seats' kerb and barriers: the first try held a black frame)
+  restCam(B) {
+    const fx = Math.sin(B.yaw), fz = Math.cos(B.yaw), look = new V3(B.x + fx * 0.35, 0.18, B.z + fz * 0.35), clear = (p) => { for (let k = 0; k <= 8; k++) { const t = k / 8; if (World.solidAt(p.x + (look.x - p.x) * t, p.y + (look.y + 0.2 - p.y) * t, p.z + (look.z - p.z) * t)) return false; } return true; };
+    for (const [sd, d, h] of [[1, 2.2, 0.62], [-1, 2.2, 0.62], [1, 2.6, 1.3], [-1, 2.6, 1.3], [0, 2.8, 1.8]]) { const sx = sd ? -fz * sd : fx, sz = sd ? fx * sd : fz, pos = new V3(B.x + sx * d + fx * 0.2, h, B.z + sz * d + fz * 0.2); if (clear(pos)) return { pos, look }; }
+    return { pos: new V3(B.x - fx * 2.8, 2.2, B.z - fz * 2.8), look };
+  },
+  afterTick(S, dt) { const f = S.f, B = f.body; if (B && (!f.q || f.q.done) && S.T - f.afterT > CH6.BLACK + 1 && typeof OldStrip !== 'undefined') OldStrip.card(S, dt, [B.x, 0, B.z], 'DAY 4 · 00:21'); }, // (the card once the held shot has let go)
+  // the song: the lullaby, the tune the club's chorus carries (music.js: "The club's chorus and the Last Dance should carry this tune")
+  chorus(S) { const f = S.f; if (f.ph !== 'beg') return; f.ph = 'chorus'; f.p0 = Combat.stats.parries; f.pRemote = 0; if (!Music.playing) Music.play('lullaby_adult'); if (Net.guest_) return; this.send({ a: 'ph', ph: 'chorus' }); },
+  // one look on the first parry of the chorus and every fifth after (HQ: "punctuates rather than interrupts"): his face, from beside her
+  looks(S, e) { const f = S.f, n = Combat.stats.parries - f.p0; if (!e || !n || n === f.lookN) return; f.lookN = n; if (n !== 1 && (n - 1) % CH6.LOOK_EVERY) return; if (f.q && !f.q.done) return; f.q = { t: -0.3, at: Time.real + 0.3, k: 'face', max: 0.9 }; }, // (0.3 s after the parry: its own impact frame first, the look under it was lost)
+  // twelve parries: she looks toward the centre of town; the last hug is hers to give
+  glance(S) { const f = S.f; if (f.ph !== 'chorus') return; f.ph = 'glance'; f.q = { t: 0, at: Time.real, k: 'glance', max: 2.6 }; Dialogue.asides.length = 0; Dialogue.aside([{ who: 'VEE', text: 'Someone did this.' }]); if (!Net.guest_) this.send({ a: 'ph', ph: 'glance' }); }, // (written: her line)
+  hold(S, dt, e) {
+    const f = S.f, q = f.q; q.t += dt; const P = this.vee() || Player; if (q.t < 0) return;
+    if (q.t > q.max || Rooftop.letGo(q, q.k === 'rest' ? 1.5 : 0.4) || P.state === 'dead') { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } if (q.k === 'glance' && !Net.guest_) { f.ph = 'last'; this.send({ a: 'ph', ph: 'last' }); } return; }
+    if (q.k === 'face' && e && e.J && e.J.head) { const h = e.J.head; const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw); Cam.cine = { menu: true, k: 4, pos: new V3(h.x + fx * 1.3 - fz * 0.45, h.y + 0.02, h.z + fz * 1.3 + fx * 0.45), look: h.clone(), fovAdd: -10, roll: 0, cut: 'ch6face' + f.lookN }; f.framed = true; } // (a cut, not a glide: 0.9 s is too short to arrive; from his own front, wherever he's turned)
+    // the held shot of him (HQ: "one composed held shot ... then the card"): low, from the side his face is turned to, his length across the frame
+    if (q.k === 'rest' && f.body) { const B = f.body, c = f.restCam || (f.restCam = this.restCam(B)); shot(c.pos, c.look, q.t < 0.1 ? 3 : 1.2, -8); f.framed = true; }
+    if (q.k === 'glance') { const c = CH5.HEART; shot(new V3(P.x - 0.9, P.y + 1.7, P.z - 1.6), new V3(c[0], 6, c[1]), q.t < 0.1 ? 1.6 : 2.5, -4); f.framed = true; }
+  },
+  // a body shown or hidden for the embrace: hers (whoever plays her) and his
+  show(v, e, V) { const es = e || (this.scene && this.scene.boss); if (es && es.fig && es.fig.setVisible) es.fig.setVisible(v); const W = V || this.vee(); if (W && W.fig && W.fig.setVisible) W.fig.setVisible(v); if (W === Partner && typeof Partner.setVisible === 'function') Partner.setVisible(v); },
+  // option A, the Clyde machine: attack, jump or dash is a push against the blue; F held is him letting go into her arms
+  inside(S) {
+    if (CH6.COOP !== 'A' || !Net.connected) return; const f = S.f;
+    for (const a of ['attack', 'jump', 'dash']) if (Input.take(a, 0.2)) this.send({ a: 'resist' });
+    const on = Dialogue.held(); if (on !== !!f.meltMine) { f.meltMine = on; this.send({ a: 'melt', on }); }
+  },
+  hideMe(h) { if (Player.fig && Player.fig.setVisible) Player.fig.setVisible(!h); },
+  net(m) {
+    const S = this.scene; if (!S) { if (m.a === 'start') this.start(null); return; } const f = S.f, e = this.find(S);
+    if (m.a === 'ask' && !Net.guest_) { if (m.what === 'cut') this.cut(S); else this.doAct(S, m.what); return; }
+    if (m.a === 'ph') { if (m.ph === 'chorus') { f.ph = 'beg'; this.chorus(S); } else if (m.ph === 'glance') this.glance(S); else f.ph = m.ph; }
+    else if (m.a === 'resist' && !Net.guest_ && e) { e.cooldown = (e.cooldown || 0) + CH6.RESIST; f.resists = (f.resists || 0) + 1; }
+    else if (m.a === 'melt' && !Net.guest_) f.meltHeld = !!m.on;
+    else if (m.a === 'hug' && e && !f.hug) { const melt = m.melt ?? m.last; f.hug = { t: 0, last: m.last, melt }; this.hugStart(S, e, melt); if (!m.last) { f.hugs++; this.beg(f.hugs); } }
+    else if (m.a === 'hugEnd') this.hugEnd(S, e, true);
+    else if (m.a === 'cut') { if (f.hug) this.hugEnd(S, e, false); this.gone(e); const at = { x: m.x, z: m.z, yaw: m.yaw }; this.cutFx(at); this.after(S, at); }
+  },
+};
+// no move's chip over the embrace (the HUD's rule: one flourish, and none over the story's held moment); teach.js loads after this file
+{ const q = () => { if (typeof Teach === 'undefined' || Teach.ch6q) return; Teach.ch6q = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Chapter6.scene && (Chapter6.scene.f.hug || Chapter6.scene.f.ph === 'after')); }; }; const t0 = Prologue.tick; Prologue.tick = function (dt) { q(); return t0.call(this, dt); }; }
+// her attack presses where they come in (the hero's own update takes them from Input.pressed before a scene can read them)
+{ const p0 = Input.press; Input.press = function (a) { if (a === 'attack') Chapter6.attackAt = Time.real; return p0.call(this, a); }; }
+{ const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Chapter6.tick(dt); } catch (e) { console.warn('ch6', e); } return t0.call(this, dt); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'ch6') { Chapter6.net(m); return; } return n0.call(this, m); }; }
+// the line from 00:17 is Chapter 6's (story.js takes the chapter from the place's own, the line's OUR CUSTOMERS)
+{ const c0 = Campaign.chapterText; Campaign.chapterText = function () { if (this.place === 'line' && this.clock >= CH6.T0) return 'CHAPTER 6 · THE LAST DANCE'; return c0.apply(this, arguments); }; }
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (Chapter6.beat()) { const f = Chapter6.scene && Chapter6.scene.f, ph = f && f.ph; return ph === 'beg' ? 'Clyde.' : ph === 'chorus' || ph === 'glance' ? 'The last dance.' : ph === 'last' ? 'Hold him.' : ''; } return o0.apply(this, arguments); }; } // (written)
+// the boss: the brute's frame with his body; his blows his size's (the wheel the sweep, his meteor the slam, the shoulder the thrust); faster
+// once the song starts, and again as she parries him (e.ch6: the chorus's parries)
+Boss.define('clyde', { kind: 'brute', name: 'CLYDE', hp: 3, cfg: { build: 'clyde', stance: A.HAL_STANCE, weapon: 'none', acc: [], scale: 1, rope: null, rim: '#3f9bff' },
+  kit: { wheel: { ...MELEE.sweep, hits: MELEE.sweep.hits.map((h) => ({ ...h, dmg: 12 })) }, meteor: { ...MELEE.slam, hits: [{ ...MELEE.slam.hits[0], dmg: 18 }] }, shoulder: { ...MELEE.thrust, hits: [{ ...MELEE.thrust.hits[0], dmg: 12 }] } },
+  phases: [
+    { at: 1, moves: [['wheel', 2], ['shoulder', 1]], speed: 1.05, cool: 1.1 },
+    { when: (e) => Chapter6.scene && Chapter6.scene.f.ph !== 'beg' && Chapter6.scene.f.ph !== 'slash', moves: [['wheel', 2], ['shoulder', 2], ['meteor', 1]], speed: 1.25, cool: 0.7 },
+    { when: (e) => (e.ch6 || 0) >= 6, moves: [['wheel', 2], ['shoulder', 2], ['meteor', 2]], speed: 1.4, cool: 0.5 },
+  ] });

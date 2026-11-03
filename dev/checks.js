@@ -3841,6 +3841,32 @@ check('the turn at 18:17 (CS-030)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// Chapter 6, the last dance (CS-030, js/chapter6.js): from a load at 00:17, the slash (his one blow she can't stop); her blade does nothing to
+// him; three hugs (HOLD F beside him) start the song; twelve parries, the glance, the last hug offered; his one second let pass, he fights on;
+// the next, her attack is the cut (no blood): 00:21, saved, the held shot of him, then the card; the reload at 00:21; a solo Clyde plays it as Vee
+check('the last dance at 00:17 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'clyde'); P.setHero('clyde', true);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(0.3);
+    const S = Chapter6.scene, F = S && S.f, e = S && S.boss; if (!S || !e || P.hero !== 'vee') { bad.push(`no scene, no boss or not Vee: ${!!S} ${!!e} ${P.hero}`); throw 0; }
+    if (!(e.fig instanceof HeroFigure)) bad.push('his body is not his own');
+    __run(2.2); if (F.ph !== 'beg' || !(P.hp < P.maxHp && P.hp >= P.maxHp * 0.85)) bad.push(`the slash: ${F.ph} ${Math.round(P.hp)}`);
+    const hp0 = e.hp; e.takeHit({ dmg: 50, dir: [0, 1], power: 1, kind: 'slash' }); if (e.hp !== hp0) bad.push('her blade hurt him');
+    const nearHim = () => { P.x = e.x; P.z = e.z + 1.2; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; };
+    for (let n = 0; n < 3; n++) { nearHim(); __run(0.1); if (!Dialogue.offers.some((q) => q.id === 'ch6hug')) bad.push('no hug offered ' + n); Chapter6.doAct(S, 'hug'); __run(CH6.HOLD + 0.2); }
+    __run(0.2); if (F.ph !== 'chorus' || F.hugs !== 3 || Music.playing !== 'lullaby_adult') bad.push(`the chorus: ${F.ph} ${F.hugs} ${Music.playing}`);
+    F.p0 = Combat.stats.parries - CH6.PARRIES; __run(0.1); if (F.ph !== 'glance') bad.push(`the glance: ${F.ph}`); __run(3); if (F.ph !== 'last') bad.push(`the last: ${F.ph}`);
+    nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.15 + CH6.MELT + 0.4); if (F.ph !== 'last' || !e.alive) bad.push(`his second let pass: ${F.ph} ${e.alive}`);
+    nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.4); Chapter6.attackAt = Time.real; __run(0.1);
+    const sv = store.get(Campaign.SAVE, null); if (F.ph !== 'after' || e.alive || Campaign.clockText() !== '00:21' || !sv || !(sv.clock >= CH6.END)) bad.push(`the cut: ${F.ph} ${e.alive} ${Campaign.clockText()}`);
+    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6); if (!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over))) bad.push('no 00:21 card');
+    Campaign.start(sv); __run(1); if (!Chapter6.scene || Chapter6.scene.f.ph !== 'after' || !Chapter6.scene.f.body || Enemies.list.some((q) => q.alive && q.bossId === 'clyde')) bad.push('the reload at 00:21');
+    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, the held shot, then the card · the reload · a solo Clyde plays Vee`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Music.stop(0.05); Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's
 // landing, the horror, the four screams and the hits from the dark, each said under Net.muted: both machines play them from their own clock,
 // so a sent one was replayed on top of the partner's (the wave's rings had 22 on each, the co-op run 2026-11-02)

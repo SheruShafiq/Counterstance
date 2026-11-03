@@ -250,8 +250,27 @@ export async function play(S0, opts = {}) {
     // the card is each machine's own, shown to the player who comes up to it: the guest is sent beside you, as a partner walks up
     PT.guestAt = Net.connected ? [at[0] + 1.2, at[1], 'line'] : null; await walkTo(at[0], at[1], 'the line: to the ' + k + ' card', 40, 1); Input.touchStick = [0, 0];
     await U(() => Game.banner && Game.banner.strip, 8, 'the line: the ' + k + ' card'); await S(2); PT.guestAt = null; await shot('76_card'); PT.ended = !!(Game.banner && Game.banner.strip);
+    // on from the sit into Chapter 6, once the story lane's handoff is on main (Road.handoff)
+    if (typeof Chapter6 !== 'undefined' && typeof Road.handoff === 'function') { PT.ended = false; await U(() => Chapter6.scene, 60, 'the sit: on to 00:17'); return chapter6(); }
     ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}; ${Road.scene.crowd.filter((w) => w.gone).length} of ${Road.scene.crowd.length} woken`);
   };
+  // 00:17, Chapter 6 (2026-11-03): the slash; the beg (HOLD F beside him, walking in while held, till three hugs); the chorus fought as any
+  // fight (70% of his blows parried, the chapter counting); the glance; the last hug and the cut, her attack in his one second
+  const chapter6 = async () => {
+    await U(() => Chapter6.scene, 10, '00:17: the last dance'); const f = () => Chapter6.scene.f, B = () => Chapter6.scene.boss || Enemies.list.find((q) => q.alive && q.bossId === 'clyde');
+    if (Player.hero !== 'vee') { ev('end', `00:17 is Vee's to play; this machine is ${Player.hero}`); return; }
+    await mark('line ' + Campaign.clockText()); await S(2.4); await shot('77_slash');
+    const hug = async (label) => { for (let i = 0; i < 80; i++) { const e = B(); if (!e) return false; const d = steer(e.x, e.z); Cam.yaw = Math.atan2(-(e.x - Player.x), -(e.z - Player.z)); if (d < 1.6) Input.touchStick = [0, 0]; if (Dialogue.offerOn && Dialogue.offerOn.id === 'ch6hug') break; await S(0.05); }
+      hold('KeyF', true); for (let i = 0; i < 12 && !f().hug; i++) { const e = B(); if (e) steer(e.x, e.z); await S(0.05); } hold('KeyF', false); Input.touchStick = [0, 0]; const ok = !!f().hug; ev('hug', `${label}: ${ok ? 'held' : 'his blow first'}`); return ok; };
+    for (let n = 0; n < 10 && f().ph === 'beg'; n++) { await hug('the beg ' + (n + 1)); await S(1.6); }
+    await U(() => f().ph !== 'beg', 30, '00:17: the chorus'); await shot('78_chorus');
+    await fight('00:17: the chorus', 150, () => !['chorus', 'glance'].includes(f().ph), false); await U(() => f().ph === 'last', 8, '00:17: the glance, the last hug offered');
+    for (let n = 0; n < 10 && f().ph === 'last'; n++) { if (await hug('the last ' + (n + 1))) { await U(() => f().hug && f().hug.t > 0.3, 2); await shot('79_melt'); tap('Mouse0'); await S(0.3); } await S(1.4); }
+    await U(() => f().ph === 'after', 4, '00:21: the cut'); await mark('line ' + Campaign.clockText()); await S(6.5);
+    await U(() => Game.banner && Game.banner.strip, 8, 'the line: the 00:21 card'); await shot('80_card'); PT.ended = !!(Game.banner && Game.banner.strip);
+    ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`);
+  };
+  if (opts.from === 'ch6') { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); await S(0.5); await mark('from 00:17 (a save)'); await chapter6(); await shot('37_last'); return PT; } // (--arg from=ch6: Chapter 6 alone)
   if (opts.from === 'port') { Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.ARRIVE, explore: false, serial: 0 }); await S(1.5); await mark('from 10:30 (a save)'); await port(); await shot('37_last'); return PT; } // (--arg from=port: the port and the road alone)
   if (opts.from === 'day3') { Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); await S(1.5); await mark('from 21:45 (a save)'); await day3(); await shot('37_last'); return PT; } // (--arg from=day3: Day 3 alone, from the 21:45 save)
   // ── New Game: the descent (localhost), the windows, the montage ──

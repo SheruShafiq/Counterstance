@@ -5,6 +5,15 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Chapter 6, the last dance (2026-11-03; CS-030)
+
+Solo, from a Day 4 00:17 save on the line (or on from the sit once it lands): his wheel through her as he rises from the seat beside her,
+the chapter's card. Your blade does nothing to him: go to him and HOLD F to hug him (his blow can land first); three hugs, then the song.
+Parry him: a look at his face on the first and every fifth; at twelve, she looks toward the centre of town, "Someone did this." Then HOLD F
+once more: he melts for one second, and your attack in that second is the cut. Let it pass and he fights on. After: the dark, the sparks, a
+held shot of him lying there, DAY 4 · 00:21. Does the hug read as a hug, the melt as him, and the cut as yours? Is the fight too long or too
+punishing (a fair reader ended the chorus at 30 of 100)? Co-op: Clyde's player watches for now (your pick of who plays what is pending).
+
 ## Chapter 5, 18:17: Clyde tiring (2026-11-03; CS-030)
 
 As Clyde, fight through the 18:17 crowd: over about a minute and a half he slows on his feet, each parry gives less Weight, his blows and
