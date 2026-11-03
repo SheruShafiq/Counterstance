@@ -353,6 +353,22 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
 - **Next:** the story: E (the clip that always comes, the pair guard, the strays), 06:17 with its co-op run; the playthrough: the first hour
   from New campaign; the places: the Long Streets as a movement course; Codex: the paste below.
 
+## Where it stands (2026-11-03, the PC, both accounts resting)
+
+- **Landed on the PC, 2026-11-02 to 11-03:** the story from Day 3 06:17 to Day 4 01:02: the wave and the club fixed for co-op, 08:00,
+  the port (Rafe), 13:00 (Clyde's first tell), all of Chapter 5 (the road, the turn at 18:17, Clyde tiring, the sit), Chapter 6 (the
+  last dance) and Chapter 7 to the silence (the finale, CS-039, not built: "Don't build until asked"); co-op fixes found by the first
+  real two-hero playthroughs (the grapple taken by a partner behind, a partner's stale place, shared story cards, the club's arm); the
+  places for them (the line, the port's lounge, the chapel on Day 4, every exit, the Long Streets' lamps); the PC's harness (the full
+  check on Windows, check.mjs --changed, the vision pre-screen, the sound rating, the stand-in's cost, the poses golden).
+- **Waiting on the user:** the co-op pick for Chapters 6 and 7 (A: the Clyde player inside his body; B: PvP; C: watching, built now as
+  the default; CH6.COOP); Dev Drive and Cascadeur (docs/RESEARCH.md's tooling table).
+- **Waiting on Codex:** four clips by the mailbox (HQ-2026-11-03-001/002: vOpenGuard, vEmbrace, vTrailWalk, cOathCorpse), whose hooks
+  are in chapter6.js and chapter7.js; then "her lowering him" as one more held beat; Clyde's rise-and-wheel from the bench.
+- **Open, after the reset (this account 2026-11-04 15:00; Claude Work's 2026-11-07):** the chapel mass's quiet re-measure at 180 and
+  a frame through the west break; the club's glass at 00:18 to re-check; the Long Streets' cost (5-6.5 ms); Clyde's on-screen body
+  cost (Codex's dress.js). The lanes' own notes: dev/refs/lanes/2026-11-03-story.md and 2026-11-03-playthrough.md.
+
 ## Where it stands (2026-10-28)
 
 - **This account:** wave 1 done and gated (CS-238, CS-222, CS-207, CS-050, CS-020, CS-234 closed), waiting on the user's hands or ears
