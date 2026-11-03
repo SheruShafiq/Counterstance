@@ -46,7 +46,9 @@ const Chapter6 = {
     const rs = R || (typeof Road !== 'undefined' && Road.scene); if (rs && rs.f) { rs.f.ph = 'slept'; if (rs.mate) { const i = rs.kids.indexOf(rs.mate); if (i >= 0) rs.kids.splice(i, 1); rs.mate.dispose(); rs.mate = null; } // (the road's solo stand-in: he's the boss now)
     for (const k of ['C', 'V']) { const q = rs.f[k]; if (q) { const i = rs.kids.indexOf(q); if (i >= 0) rs.kids.splice(i, 1); q.dispose(); rs.f[k] = null; } } }
     const [cx, cz] = L.seats[0], [vx, vz] = L.seats[1]; S.seat = [cx, cz];
-    if (this.role() === 'vee') { const P = Player; P.x = vx; P.z = vz + 0.6; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vy = P.vz = 0; P.yaw = 0; Cam.yaw = Math.PI; }
+    // (from the sit: its composed shot let go, gliding home, rule 5; on it the slash played to an empty bench, the co-op seam run 2026-11-03)
+    if (R && Cam.cine) Cam.cine = null;
+    if (this.role() === 'vee') { const P = Player; P.x = vx + 0.3; P.z = vz + 1.3; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vy = P.vz = 0; P.yaw = Math.atan2(cx - P.x, cz - P.z); Cam.yaw = P.yaw + Math.PI; }
     if (Game.state === 'cutscene') Game.state = 'play';
     if (f.ph === 'after') { this.body(S, { x: cx, z: cz + 1.5, yaw: 0 }); return; }
     if (!Net.guest_) { this.spawn(S, cx, cz); Campaign.clock = Math.max(Campaign.clock, CH6.T0); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); }
@@ -59,7 +61,7 @@ const Chapter6 = {
   // him: the brute's frame with his own body (the approved hero's, prologue.js kidFigure), his eyes the taken's
   spawn(S, x, z) {
     const e = S.boss = Enemies.spawn('brute', x, z + 0.4, { spawn: 'none', boss: true, bossId: 'clyde', leash: World.area }); if (!e) return;
-    this.dress(e); e.yaw = Math.PI; e.cooldown = 0.25; e.ch6 = 0; S.f.p0 = Combat.stats.parries;
+    this.dress(e); const V = this.vee() || Player; e.yaw = Math.atan2(V.x - e.x, V.z - e.z); e.cooldown = 0.25; // (risen from the seat toward her) e.ch6 = 0; S.f.p0 = Combat.stats.parries;
   },
   dress(e) {
     if (e.ch6dressed) return; e.ch6dressed = true; const k = kidFigure('clyde', 0); if (e.fig) e.fig.dispose(); e.fig = k.fig; e.build = k.build;

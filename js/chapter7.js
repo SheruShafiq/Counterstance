@@ -105,7 +105,9 @@ const Chapter7 = {
   // a sleeper rises as the taken: up from the pew, its eyes the taken's, turned to her; the queue's ten come from them first (Day 2's join:
   // its body an enemy's when it comes), so the house holds forty standing and never more than ten fighting (the road's measure, HQ's +4 ms)
   // (HQ's gate: "several of the taken are flat light-grey bodies, untextured white mannequins": the parry's flash and the welding sparks at her
-  // side lit their white albedo full; on the risen alone the flash is held off their own material, their rim and their eyes the taken's)
+  // side lit them full; on the risen alone the flash is held off their own material, their rim and their eyes the taken's). Chapel-only on
+  // purpose (HQ, 2026-11-03): a flash showing who they are for a moment is the approved look on every body (dev/scenarios/cast-flash.js: the
+  // hero brightest of three); here the oath parries beside them all fight long, so it never lets go. Don't spread it to other scenes)
   unflash(w) { const u = w.fig && w.fig.castMat && w.fig.castMat.uniforms; if (!u || !u.uFlashI || u.uFlashI.held) return; u.uFlashI = { held: true, get value() { return 0; }, set value(v) {} }; },
   rise(S, w) { if (this.scene !== S || w.risen) return; w.risen = true; w.act = null; w.hold(A.CAST_REST); this.unflash(w); if (typeof Day2 !== 'undefined' && Day2.blueEyes) Day2.blueEyes(w); const V = this.vee() || Player; w.yaw = Math.atan2(V.x - w.x, V.z - w.z); w.y = World.groundAt(w.x, w.z, (w.y || 0) + 1); if (!Net.guest_) this.send({ a: 'rise', i: w.i }); },
   join(S, w) { if (w.gone) return; w.gone = true; w.fig.setVisible(false); if (Net.guest_) return; const e = Enemies.spawn(w.kind, w.x, w.z, { spawn: 'none', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.y = w.y; e.yaw = w.yaw; e.cooldown = 0.6 + crand(0, 0.6); e.ch7 = true; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: w.i }); },
