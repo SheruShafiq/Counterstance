@@ -6,6 +6,15 @@ system and hence the best possible game we can create" (FB-1186). Each find gets
 **ignore**, with one line on why for this game (everything is code, synthesized sounds, the dark look, co-op first, desktop first).
 An adopt or a spike goes to the lane that owns the area, as a card it can do. Newest first; keep each entry short.
 
+## 2026-11-03
+
+Lean (this account at 83% of its week). Nothing new: three.js's latest is still r187 (GitHub, 2026-10-30); the search index has no
+November Claude Code changelog yet (the latest it shows is early October). Yesterday's tooling research covers the rest
+(docs/RESEARCH.md, "Tooling for the PC and the way we work"); both of its spikes landed on Claude Work's budget: the vision
+pre-screen (b44af0a8) and the sound rating (d706664a).
+
+Sources: [three.js releases](https://www.github.com/mrdoob/three.js/releases)
+
 ## 2026-11-02
 
 First watch from the PC: GitHub's release API answers from here (the Mac's timed out). Nothing that changes the plan.
