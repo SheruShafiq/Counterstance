@@ -5,6 +5,12 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Chapter 5, 18:17: Clyde tiring (2026-11-03; CS-030)
+
+As Clyde, fight through the 18:17 crowd: over about a minute and a half he slows on his feet, each parry gives less Weight, his blows and
+Counters land lighter, his jumps fall shorter, to about 70%; the parry itself never gets harder. Halfway down the queue Vee: "You need a
+minute. I can cover you." Clyde: "I'm fine. Keep going." As Vee, watch him slow beside you. Does it read as tired, not as broken?
+
 ## Chapter 5, 18:17: the turn (2026-11-02; CS-030)
 
 From the road's 18:10 checkpoint, walk out onto the open floor: 18:17, and the whole crowd turns, rolling from the far end of the road toward

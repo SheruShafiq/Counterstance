@@ -3706,6 +3706,38 @@ check('the port at 10:30 (CS-030)', () => {
 // while the scene runs the depot's gap-side parapet is a 0.45 m lip (a scene override of town.js's geometry, put back when it ends): from the
 // home roof's gap edge Clyde's eye has a line on Noor's chest (the full parapet met it 0.5 m under its top), and Vee's running double jump
 // lands on the depot with room over it (a second press at 0.22 s and at the apex); outside the scene the parapet is a metre again
+// Clyde tiring through the 18:17 fight (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less"):
+// whole at its start, down to CH5.FLOOR by CH5.TIRE s; Vee untouched; the parry's window never touched; the two lines at half the queue
+check('Clyde tires in the 18:17 fight (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, g0 = parryGrace();
+  try {
+    Settings.set('hero', 'clyde'); P.setHero('clyde', true); PG.invulnerable = true; store.set('roadWoke', null);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH5.LEG3, explore: false, serial: 0 }); __run(3.5); for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(1);
+    const S = Road.scene, F = S.f; P.x = 0; P.z = -20; P.y = World.groundAt(0, -20, 1); P.vx = P.vz = 0; __run(0.3);
+    const gait = () => P.gaitSpeed(), wb = () => Combat.weightBonus(), db = () => Combat.dmgBonus(), r = [gait(), wb(), db()];
+    if (Road.tired() !== 1) bad.push(`tired before the fight: ${Road.tired()}`);
+    for (let i = 0; i < 60 * 8 && F.ph !== 'fight'; i++) __run(1 / 60); if (F.ph !== 'fight') bad.push(`no fight: ${F.ph}`);
+    const k0 = Road.tired(); F.fightT = S.T - CH5.TIRE / 2; const kh = Road.tired(); F.fightT = S.T - CH5.TIRE * 2; const k1 = Road.tired();
+    if (!(k0 > 0.97 && kh < k0 && kh > k1 && Math.abs(k1 - CH5.FLOOR) < 1e-6)) bad.push(`the ramp: ${k0.toFixed(3)} ${kh.toFixed(3)} ${k1.toFixed(3)}`);
+    const q = [gait() / r[0], wb() / r[1], db() / r[2]]; if (q.some((x) => Math.abs(x - CH5.FLOOR) > 0.01)) bad.push(`at the floor (feet, Weight, blows): ${q.map((x) => x.toFixed(2))}`);
+    if (Math.abs(parryGrace() - g0) > 1e-9) bad.push('the parry window changed');
+    P.setHero('vee', true); if (Road.tired() !== 1) bad.push('Vee tired'); P.setHero('clyde', true);
+    Dialogue.asides.length = 0; F.kills = Math.ceil(CH5.KILLS[0] / 2); __run(0.1); const said = Dialogue.asides.map((l) => l.text).join(' / ');
+    if (!/You need a minute/.test(said) || !/Keep going/.test(said)) bad.push(`the lines: ${said || 'none'}`);
+    out.push(`${k0.toFixed(2)} → ${kh.toFixed(2)} → ${k1.toFixed(2)}`, said);
+  } finally { Dialogue.asides.length = 0; PG.invulnerable = false; Settings.set('hero', 'vee'); P.setHero('vee', true); store.set('roadWoke', null); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+// no move's chip under a card (HQ, 2026-11-03: HOLD Q over the 18:17 card, SPRINT over the port's 12:14): the composed shot's rule, the cards too
+check('no move chip under a card (CS-030)', () => {
+  errs0(); const bad = [], h0 = Settings.get('hints'), t0 = Touch.on, b0 = Game.banner; fresh();
+  try { Settings.set('hints', true); Touch.on = false; if (Menu.cur) Game.resume(); Game.state = 'play'; Cam.cine = null; Game.banner = null; const m0 = Game.mode; Game.mode = 'campaign';
+    const free = Teach.quiet(); Game.banner = { text: 'THE LINE', over: 'DAY 3 · 18:17', t: 0, hold: true }; const under = Teach.quiet();
+    if (!under) bad.push('a chip allowed under a card'); if (free) bad.push('quiet with no card (the case proves nothing)');
+  Game.mode = 'arcade'; Game.banner = { text: 'WAVE 1', t: 0, hold: true }; if (Teach.quiet()) bad.push('the arcade wave banner quiets the chips'); Game.mode = m0;
+  } finally { Game.banner = b0; Touch.on = t0; Settings.set('hints', h0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.length ? 'FAILED ' + bad.join(' · ') : 'quiet under a card, not without') + errsOut() };
+});
 check('roof: the depot lip and Clyde line (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
   try {

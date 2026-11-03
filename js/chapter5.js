@@ -8,7 +8,7 @@
 // pose and are drawn by cast.js's far tier; only the near ones are posed each frame (places measured 35 ms a frame posing all 518).
 // Co-op: the host wakes them and runs the fight; each machine stands its own crowd from the same spots and seeds.
 'use strict';
-const CH5 = { ROAD: 226800, LEG2: 232200, LEG3: 238200, TURN: 238620, END: 260160, SEEDS: 16, WAKE: 1.2, FAR: 12, HEART: [-75, -185], RIPPLE: 38, KILLS: [44, 60], RING: 19, STEP: 0.55 }; // (RING: where the closing mass stops round the floor; STEP: a pinned one's stride every tenth frame) // (FAR: the crowd stands still, so the far tier takes them from 12 m, not 25: its drawn cost, the road's measure)
+const CH5 = { ROAD: 226800, LEG2: 232200, LEG3: 238200, TURN: 238620, END: 260160, SEEDS: 16, WAKE: 1.2, FAR: 12, HEART: [-75, -185], RIPPLE: 38, KILLS: [44, 60], RING: 19, STEP: 0.55, TIRE: 100, FLOOR: 0.7 }; // (RING: where the closing mass stops round the floor; STEP: a pinned one's stride every tenth frame) // (FAR: the crowd stands still, so the far tier takes them from 12 m, not 25: its drawn cost, the road's measure)
 const Road = {
   scene: null,
   beat() { return typeof Campaign !== 'undefined' && Game.mode === 'campaign' && !Campaign.explore && Campaign.place === 'line' && Campaign.clock >= CH5.ROAD && typeof TownArt !== 'undefined' && TownArt.LINE ? 'road' : null; },
@@ -77,7 +77,17 @@ const Road = {
     if (f.ph === 'road' && !Net.guest_ && Campaign.clock >= CH5.LEG3 && H.some((h) => h.z < TownArt.LINE.floor[3] - 2)) this.turn(S);
     if (f.ph === 'turn' || f.ph === 'fight') { this.ripple(S); this.lookTick(S, dt); this.close(S, dt); } // (done: the rest stand where the fight left them, none to wake)
     if (f.ph === 'fight' && !Net.guest_) this.fightTick(S, dt);
+    // halfway down the queue, Vee sees it (the storyboard's two lines, said over the fight: an aside, never a stop)
+    if (f.ph === 'fight' && !Net.guest_ && !f.asked && f.kills >= CH5.KILLS[Net.connected ? 1 : 0] / 2) { f.asked = true; Dialogue.aside([{ who: 'VEE', text: 'You need a minute. I can cover you.' }, { who: 'CLYDE', text: "I'm fine. Keep going." }]); }
     if (f.ph === 'done') { const q = TownArt.LINE.seats[0]; OldStrip.card(S, dt, [q[0] + 0.6, 0, q[1] + 1.2], 'DAY 4 · 00:16'); } // (where they'll sit: the next landing)
+  },
+  // Clyde, tiring (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less, and his mobility is
+  // crumbling"): from the fight's start a ramp over CH5.TIRE s down to CH5.FLOOR, kept through the end and the sit. On whichever machine
+  // plays him (solo Clyde feels it; solo Vee sees the stand-in's Clyde slow in its own game; in co-op his player's). Never the parry itself:
+  // its window and its cost stay whole (the decline is felt, not a lock). 1 for Vee, and outside the fight
+  tired(P = Player) {
+    const S = this.scene, f = S && S.f; if (!f || P.hero !== 'clyde' || (f.ph !== 'fight' && f.ph !== 'done')) return 1;
+    const t = S.T - (f.fightT ?? (f.fightT = S.T)), k = Math.min(1, t / CH5.TIRE); return 1 - (1 - CH5.FLOOR) * k * k * (3 - 2 * k);
   },
   // one of them woken: its body the enemy's (Day 2's join), on every machine (the host's word)
   join(S, w, fight = false) { if (w.gone) return; w.gone = true; if (S.eyes) this.eye(S, w); if (w.farPin) CastFar.unpin(w.fig, w); w.fig.setVisible(false); if (Net.guest_) return; this.woke1(w.i); const e = Enemies.spawn(w.kind, w.x, w.z, { spawn: 'none', leash: World.area, hpMult: Net.connected ? 1.2 : 1 }); if (e) { e.road = true; e.y = w.y; e.yaw = w.yaw; e.cooldown = 0.5; if (e.fig && e.fig.eye) e.fig.eye.material.color.set('#58bfff'); } this.send({ a: 'join', i: w.i }); },
@@ -97,7 +107,7 @@ const Road = {
     const f = S.f, c = CH5.HEART, t = S.T - (f.turnT ?? -99); if (f.rippled) return; let left = 0;
     for (const w of S.crowd) { if (w.gone || w.turned) continue; const at = (Math.hypot(w.x - c[0], w.z - c[1]) - (f.d0 ?? (f.d0 = Math.min(...S.crowd.map((q) => Math.hypot(q.x - c[0], q.z - c[1])))))) / CH5.RIPPLE;
       if (t >= at) this.turn1(S, w); else left++; }
-    if (!left) { f.rippled = true; if (f.ph === 'turn') f.ph = 'fight'; }
+    if (!left) { f.rippled = true; if (f.ph === 'turn') { f.ph = 'fight'; f.fightT = S.T; } }
   },
   // one turned: facing the fight floor, its eyes the taken's when it's on its own body; in the far tier its place again with its new facing
   turn1(S, w) {
@@ -129,6 +139,12 @@ const Road = {
   done(S) { const f = S.f; if (f.ph === 'done') return; f.ph = 'done'; if (Net.guest_) return; this.send({ a: 'done' }); Campaign.clock = Math.max(Campaign.clock, CH5.END); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); },
   net(m) { const S = this.scene; if (!S) return; if (m.a === 'join') { const w = S.crowd.find((q) => q.i === m.i); if (w) this.join(S, w); } else if (m.a === 'turn') this.turn(S); else if (m.a === 'done') this.done(S); },
 };
+// the decline's four (Road.tired): his feet, his Weight from a parry, his blows and Counters, his jump (by its speed: a 0.85 jump
+// at the floor, about 72% of the height)
+{ const g0 = Player.gaitSpeed; Player.gaitSpeed = function () { return g0.call(this) * Road.tired(this); }; }
+{ const w0 = Combat.weightBonus; Combat.weightBonus = function () { return w0.call(this) * Road.tired(); }; }
+{ const d0 = Combat.dmgBonus; Combat.dmgBonus = function () { return d0.call(this) * Road.tired(); }; }
+{ const j0 = Player.jump; Player.jump = function (v) { const k = Road.tired(this); return j0.call(this, k < 1 ? v * (1 - (1 - k) / 2) : v); }; }
 { const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Road.scene; if (S && e && e.road && !Net.guest_) S.f.kills++; } catch (err) { console.warn('road kill', err); } return r; }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Road.tick(dt); } catch (e) { console.warn('road', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'road') { Road.net(m); return; } return n0.call(this, m); }; }

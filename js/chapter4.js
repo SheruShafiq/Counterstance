@@ -319,7 +319,7 @@ const Port = {
   hero(id) { return Player.hero === id ? Player : Net.connected && Partner.here ? Partner : this.scene && this.scene.mate; },
   heroes() { return [Player, Net.connected && Partner.here ? Partner : null].filter((h) => h && h.state !== 'dead'); },
   tick(dt) {
-    if (!this.tq && typeof Teach !== 'undefined') { this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Cam.cine && Cam.cine.menu); }; } // (no move's chip over a composed shot: the HUD's rule, HQ 2026-11-02; teach.js loads after this file)
+    if (!this.tq && typeof Teach !== 'undefined') { this.tq = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Cam.cine && Cam.cine.menu) || !!(Game.banner && Game.mode === 'campaign'); }; } // (no move's chip over a composed shot or a story's place or clock card (the arcade's waves and the stations keep theirs): the HUD's rule, HQ 2026-11-02 and 2026-11-03; teach.js loads after this file)
     if (!this.beat()) { if (this.scene) this.leave(); return; }
     if (!this.scene || this.scene.serial !== Campaign.entry) this.enter();
     const S = this.scene; S.T += dt; this.run(S, dt); for (const k of S.kids) k.update(dt);
