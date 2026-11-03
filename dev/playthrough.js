@@ -262,14 +262,41 @@ export async function play(S0, opts = {}) {
     await mark('line ' + Campaign.clockText()); await S(2.4); await shot('77_slash');
     const hug = async (label) => { for (let i = 0; i < 80; i++) { const e = B(); if (!e) return false; const d = steer(e.x, e.z); Cam.yaw = Math.atan2(-(e.x - Player.x), -(e.z - Player.z)); if (d < 1.6) Input.touchStick = [0, 0]; if (Dialogue.offerOn && Dialogue.offerOn.id === 'ch6hug') break; await S(0.05); }
       hold('KeyF', true); for (let i = 0; i < 12 && !f().hug; i++) { const e = B(); if (e) steer(e.x, e.z); await S(0.05); } hold('KeyF', false); Input.touchStick = [0, 0]; const ok = !!f().hug; ev('hug', `${label}: ${ok ? 'held' : 'his blow first'}`); return ok; };
+    for (let tries = 0; tries < 3 && f().ph !== 'after'; tries++) { if (tries) ev('retry', `00:17 again: down in the ${f().ph}, the retry at the beg`); // (a death is the retry's: from the 00:17 checkpoint)
     for (let n = 0; n < 10 && f().ph === 'beg'; n++) { await hug('the beg ' + (n + 1)); await S(1.6); }
     await U(() => f().ph !== 'beg', 30, '00:17: the chorus'); await shot('78_chorus');
     await fight('00:17: the chorus', 150, () => !['chorus', 'glance'].includes(f().ph), false); await U(() => f().ph === 'last', 8, '00:17: the glance, the last hug offered');
-    for (let n = 0; n < 10 && f().ph === 'last'; n++) { if (await hug('the last ' + (n + 1))) { await U(() => f().hug && f().hug.t > 0.3, 2); await shot('79_melt'); tap('Mouse0'); await S(0.3); } await S(1.4); }
+    for (let n = 0; n < 10 && f().ph === 'last'; n++) { if (await hug('the last ' + (n + 1))) { await U(() => f().hug && f().hug.t > 0.3, 2); await shot('79_melt'); tap('Mouse0'); await S(0.3); } await S(1.4); } }
     await U(() => f().ph === 'after', 4, '00:21: the cut'); await mark('line ' + Campaign.clockText()); await S(6.5);
     await U(() => Game.banner && Game.banner.strip, 8, 'the line: the 00:21 card'); await shot('80_card'); PT.ended = !!(Game.banner && Game.banner.strip);
+    if (typeof Chapter7 !== 'undefined') { PT.ended = false; tap('Space'); await S(0.6); return chapter7(); }
     ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`);
   };
+  // 00:21 on, Chapter 7 (2026-11-03): up the line to its far end (the centre of town), the chapel square at 00:58, up the aisle, the stance held
+  // (the release key) through the priest's lines and his turn, the oath fought beside his body, the silence, the 01:02 card
+  const chapter7 = async () => {
+    if (Player.hero !== 'vee') { ev('end', `00:21 on is Vee's to play; this machine is ${Player.hero}`); return; }
+    const n0 = Campaign.serial; await walkTo(0, CH7.LINE_OUT - 3, 'the line: on to the centre of town', 60, 2); Input.touchStick = [0, 0]; await U(() => Campaign.serial !== n0 && Chapter7.scene, 8, '00:58: the chapel square');
+    const f = () => Chapter7.scene.f, C = TownArt.CHAPEL; await mark('chapel ' + Campaign.clockText()); await S(1); await shot('81_square');
+    // (round to its front: from the square's start a straight line meets the chapel's east wall)
+    await walkTo(Player.x, C.door[1] + 6, 'the square: out in front', 15, 1.2); await walkTo(C.door[0], C.door[1] + 6, 'the square: before the chapel', 30, 1.2); await walkTo(C.door[0], C.door[1] + 2, 'the square: to the chapel door', 15, 1); await walkTo(C.aisle, C.altar[1] + 9, 'the aisle', 25, 1); Input.touchStick = [0, 0];
+    await U(() => f().ph !== 'walk', 6, 'the priest: his first lines'); await U(() => !Dialogue.asides.length, 15, 'the priest: done'); await shot('82_priest');
+    hold('KeyE', true); await U(() => f().ph === 'turn', 25, 'the stance: his turn'); await shot('83_turn'); await U(() => f().ph === 'oath', 12, 'the dark: his body'); hold('KeyE', false); await shot('84_oath');
+    await fight('the oath', 100, () => f().ph !== 'oath', false); await U(() => f().ph === 'silence', 6, 'the silence'); await S(5); await shot('85_silence');
+    await U(() => Game.banner && Game.banner.strip, 10, 'the chapel: the 01:02 card'); await shot('86_card'); PT.ended = !!(Game.banner && Game.banner.strip);
+    ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}; ${f().oc0 !== undefined ? Oath.count - f().oc0 : 0} parried by the oath`);
+  };
+  // --arg from=sit (2026-11-03, HQ: "run the 00:16 → 00:17 seam on both machines (the sit's lean, straight into the slash)"): the 00:16 save, to the
+  // seats, the sit and its talk, the handoff (Road.handoff → Chapter6.start), frames at the moment and the slash, then Chapter 6 on
+  if (opts.from === 'sit') { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH5.END, explore: false, serial: 0 }); await S(1); await mark('from 00:16 (a save)'); const q = TownArt.LINE.seats[0];
+    PT.guestAt = Net.connected ? [q[0] + 1.9, q[1] + 1.2, 'line'] : null; Player.x = q[0] + 0.6; Player.z = q[1] + 6; Player.y = World.groundAt(Player.x, Player.z, 1); ev('teleport', 'beside the seats (the load starts at the 18:10 card, behind the turned crowd)'); await walkTo(q[0] + 0.6, q[1] + 1.2, 'the line: to the seats', 8, 1); Input.touchStick = [0, 0];
+    await U(() => Road.scene.f.ph !== 'done', 10, '00:16: the sit'); PT.guestAt = null; Input.touchStick = [0, 0]; await shot('87_sit'); await talk('the sit', 20); await U(() => Road.scene.f.ph === 'quiet', 20, '00:16: the talk, quiet'); await shot('88_quiet');
+    await U(() => Chapter6.scene, 15, 'the handoff: 00:17'); await shot('89_handoff'); await S(0.4); await shot('90_slash'); await chapter6(); await shot('37_last'); return PT; }
+  if (opts.from === 'ch7') { Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); await S(0.5); await mark('from 00:58 (a save)'); const C = TownArt.CHAPEL; Player.x = C.door[0]; Player.z = C.door[1] + 3; await S(0.3);
+    const f = () => Chapter7.scene.f; await walkTo(C.aisle, C.altar[1] + 9, 'the aisle', 25, 1); Input.touchStick = [0, 0]; await U(() => f().ph !== 'walk', 6, 'the priest: his first lines'); await U(() => !Dialogue.asides.length, 15, 'the priest: done');
+    hold('KeyE', true); await U(() => f().ph === 'turn', 25, 'the stance: his turn'); await U(() => f().ph === 'oath', 12, 'the dark: his body'); hold('KeyE', false); await shot('84_oath');
+    await fight('the oath', 100, () => f().ph !== 'oath', false); await U(() => f().ph === 'silence', 6, 'the silence'); await S(5); await U(() => Game.banner && Game.banner.strip, 10, 'the chapel: the 01:02 card'); await shot('86_card');
+    ev('end', `the route's end for now: ${Campaign.place} ${Campaign.clockText()} ${Game.banner ? Game.banner.over + ' · ' + Game.banner.text : '(no card)'}`); await shot('37_last'); return PT; } // (--arg from=ch7: Chapter 7 alone)
   if (opts.from === 'ch6') { Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); await S(0.5); await mark('from 00:17 (a save)'); await chapter6(); await shot('37_last'); return PT; } // (--arg from=ch6: Chapter 6 alone)
   if (opts.from === 'port') { Campaign.start({ v: 1, place: 'port', stage: 5, clock: PORT.ARRIVE, explore: false, serial: 0 }); await S(1.5); await mark('from 10:30 (a save)'); await port(); await shot('37_last'); return PT; } // (--arg from=port: the port and the road alone)
   if (opts.from === 'day3') { Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); await S(1.5); await mark('from 21:45 (a save)'); await day3(); await shot('37_last'); return PT; } // (--arg from=day3: Day 3 alone, from the 21:45 save)

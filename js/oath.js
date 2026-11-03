@@ -23,6 +23,10 @@ const _oq = new THREE.Quaternion(), _oq2 = new THREE.Quaternion(), _oqI = new TH
 const OATH_JOINTS = ['hip', 'neck', 'head', 'shR', 'shL', 'elR', 'elL', 'haR', 'haL', 'tip', 'pom', 'knR', 'knL', 'ftR', 'ftL'];
 
 const Oath = {
+  // mode: a scene's own oath (HQ, 2026-11-03, Chapter 7: "a scene-local mode of the oath ... so the roof's approved lying oath stays exactly
+  // as it is and the system gains one option"): { body() → the body keeping it, pick(s, B, L) → true when it moved the body for this blow }
+  // (js/chapter7.js: his body thrown between her and each attacker). Null everywhere else: nothing here changes
+  mode: null,
   bodies: new Map(), count: 0, pose: null, test: null, // (test: a body the gate's scenarios lay down without a link: dev/scenarios/oath-gate.js) // bodies: a lying body → { t, u, side, q, p, drop, W (its joints where they lie), arm }
   get on() { return !!Settings.get('oath'); },
   // in the campaign it waits for the story (HQ, 2026-10-26): the story arms it at Chapter 3's drone scene ("The oath, working, once, for real"),
@@ -31,6 +35,7 @@ const Oath = {
   arm() { if (Net.guest_ || Game.mode !== 'campaign') return; Campaign.oath = true; Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); },
   // the body that keeps the oath for the hero this machine judges blows for (Player)
   body() {
+    if (this.mode && this.mode.body) { const b = this.mode.body(); if (b) return b; }
     if (this.test) return this.test.out ? this.test : null;
     if (Net.connected) return Partner.here && Partner.state === 'dead' && Partner.fig ? Partner : null;
     const S = typeof Story !== 'undefined' ? Story.scene : null; return S && S.mate && S.mate.out ? S.mate : null;
@@ -44,6 +49,7 @@ const Oath = {
   take(s) {
     if (!this.on || !this.armed || s.friendly || s.ground || s.hazard || Player.state === 'dead' || !Number.isFinite(s.fx)) return false;
     const B = this.body(), L = B && this.bodies.get(B); if (!L || L.u < OATH.READY) return false;
+    if (this.mode && this.mode.pick && this.mode.pick(s, B, L)) this.solve(B, L); // (moved for this blow: its joints where it now lies)
     if (Math.hypot(B.x - Player.x, B.z - Player.z) > OATH.REACH + 0.6) return false; // (the other within reach of the body: about where it lies, its arm's length)
     // the blow's path, from where it came to where it lands; the point on it nearest the lying shoulder must be within the arm and blade
     const a = [s.fx, s.fy ?? s.y, s.fz], b = [s.x, s.y, s.z], sh = L.W.shR, d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], dd = d[0] * d[0] + d[1] * d[1] + d[2] * d[2] || 1;
@@ -73,7 +79,7 @@ const Oath = {
   // parries (its own render then draws those joints, once); after, it is turned and lowered about its hips ──
   pre(dt) {
     const mate = typeof Story !== 'undefined' && Story.scene ? Story.scene.mate : null;
-    for (const B of [Player, Partner, mate, this.test]) {
+    for (const B of [Player, Partner, mate, this.test, this.mode && this.mode.body && this.mode.body()]) {
       if (!B || !B.fig || !B.J) continue;
       const down = this.on && this.armed && this.down(B); let L = this.bodies.get(B); // (unarmed, the body is the game's own kneel: no joints owned, HQ 2026-10-28)
       if (!down) { if (L) { this.bodies.delete(B); B.fig.group.quaternion.identity(); if (B.fig.shadow) B.fig.shadow.visible = true; } continue; }

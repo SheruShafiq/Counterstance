@@ -5,6 +5,15 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## Chapter 7, the oath, to the silence (2026-11-03; CS-030)
+
+After Chapter 6's 00:21, walk on up the line ("The centre of town."): the chapel square at 00:58. Go in and up the aisle; the priest
+speaks; she says nothing. Take your stance (hold the release key, the Counter's charge): the house's light sags toward you the longer you
+hold, and nothing fires when you let go. Hold on through "Vee. This is the Lord's house." and a few seconds more: he stops pretending,
+the sleepers rise, the walls and the roof break, the town presses at the holes. The first that reaches you: the dark, sparks, and his body
+beside you, throwing itself between you and every blow. Then the silence, a look at her, DAY 4 · 01:02. Does the stance feel like hers,
+does his body read as the oath, is the silence silent? Co-op: Clyde's player watches for now (your pick is pending, as in Chapter 6).
+
 ## Chapter 6, the last dance (2026-11-03; CS-030)
 
 Solo, from a Day 4 00:17 save on the line (or on from the sit once it lands): his wheel through her as he rises from the seat beside her,

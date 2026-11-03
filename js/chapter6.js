@@ -145,7 +145,7 @@ const Chapter6 = {
     const f = S.f, e = this.find(S); if (!e || f.ph === 'after' || !f.hug || !f.hug.melt) return; const at = { x: e.x, z: e.z, yaw: e.yaw };
     this.hugEnd(S, e, false); this.gone(e); this.cutFx(at); this.after(S, at); this.send({ a: 'cut', x: at.x, z: at.z, yaw: at.yaw });
   },
-  gone(e) { if (!e) return; e.hp = 0; e.alive = false; if (e.fig) { e.fig.setVisible(false); e.fig.dispose(); } },
+  gone(e) { if (!e) return; e.hp = 0; e.alive = false; if (e.smear && typeof EnemySmears !== 'undefined') { EnemySmears.give(e.smear); e.smear = null; } if (e.fig) { e.fig.setVisible(false); e.fig.dispose(); } }, // (his blade's smear back to the pool: a removed one's stays frozen where it last swung)
   cutFx(at) { const x = at.x, y = 1.45, z = at.z; FX.blackout(CH6.BLACK); FX.keyLight(x, y, z, 6, '#ffd9a0'); FX.clash(x, y, z, 1.4, '#ffb35a'); FX.weld(x, y, z, 150, { dir: [0, 0.3, 0], spread: 1.4, speed: [3, 12] }); Sound.parry({ pan: 0, weight: 'heavy', tier: 0 }); },
   after(S, at) {
     const f = S.f; if (f.ph === 'after') return; f.ph = 'after'; f.afterT = S.T; Dialogue.drop('ch6hug'); Dialogue.asides.length = 0; if (Music.playing) Music.stop(4); this.body(S, at);
@@ -206,6 +206,11 @@ const Chapter6 = {
 { const p0 = Input.press; Input.press = function (a) { if (a === 'attack') Chapter6.attackAt = Time.real; return p0.call(this, a); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Chapter6.tick(dt); } catch (e) { console.warn('ch6', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'ch6') { Chapter6.net(m); return; } return n0.call(this, m); }; }
+// the line's exit shut through the chapter (Road's own block ends at 00:17, the story lane's landing 4: the co-op route walked out to the chapel
+// mid-fight); after the cut the way on is Chapter 7's (chapter7.js: the line's far end, to the centre of town)
+{ const a0 = Campaign.action; Campaign.action = function () { if (Chapter6.beat()) return ''; return a0.call(this); }; }
+{ const u0 = Campaign.use; Campaign.use = function () { if (Chapter6.beat()) return; return u0.call(this); }; }
+{ const t0 = Campaign.travel; Campaign.travel = function () { if (Chapter6.beat()) return; return t0.apply(this, arguments); }; }
 // the line from 00:17 is Chapter 6's (story.js takes the chapter from the place's own, the line's OUR CUSTOMERS)
 { const c0 = Campaign.chapterText; Campaign.chapterText = function () { if (this.place === 'line' && this.clock >= CH6.T0) return 'CHAPTER 6 · THE LAST DANCE'; return c0.apply(this, arguments); }; }
 { const o0 = Campaign.objective; Campaign.objective = function () { if (Chapter6.beat()) { const f = Chapter6.scene && Chapter6.scene.f, ph = f && f.ph; return ph === 'beg' ? 'Clyde.' : ph === 'chorus' || ph === 'glance' ? 'The last dance.' : ph === 'last' ? 'Hold him.' : ''; } return o0.apply(this, arguments); }; } // (written)

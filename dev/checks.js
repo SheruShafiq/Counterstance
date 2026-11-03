@@ -3890,6 +3890,34 @@ check('the last dance at 00:17 (CS-030)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// Chapter 7, the oath to the silence (CS-030, js/chapter7.js): from a load at 00:58, up the aisle the priest's lines; her stance held (the
+// gather) sags the light and brings his second line and his turn; let go, nothing fires; the sleepers rise; the dark and his body, the oath
+// (Oath.mode: his body snapped between her and the one striking) parries; the push back; the silence (no music, the beds off, no one left);
+// the card; saved at 01:02; the reload there in the silence, his body beside her; the oath untouched outside it (its mode's body none)
+check('the oath in the chapel (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, C = TownArt.CHAPEL;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true);
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(0.5);
+    const S = Chapter7.scene, F = S && S.f; if (!S || !/CHAPTER 7/.test(Campaign.chapterText())) { bad.push('no scene or chapter'); throw 0; }
+    if (S.sleepers.length !== TownArt.chapelSleepers().length || !S.priest) bad.push(`the house: ${S.sleepers.length} asleep, priest ${!!S.priest}`);
+    P.x = C.aisle; P.z = C.altar[1] + 9; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; __run(0.3); if (F.ph !== 'inside' || !Dialogue.asides.some((a) => a.who === 'THE PRIEST')) bad.push(`the priest's lines: ${F.ph}`);
+    Dialogue.asides.length = 0; __run(0.2); const key = Input.binds.kb.release, held = (on) => (on ? Input.keys.add(key) : Input.keys.delete(key)); const c0 = Combat.stats.releases; Combat.debt = Tune.get('costRelease') + 1; held(true); P.startGather(); __run(2); if (P.state !== 'gather' || F.ph !== 'stance') bad.push(`the stance: ${P.state} ${F.ph}`);
+    const lit = Chapter7.sag(); held(false); __run(0.2); if (P.state === 'gather' || Combat.stats.releases !== c0 || F.ph !== 'stance' || Enemies.list.some((e) => e.alive)) bad.push('let go, something fired');
+    Combat.debt = Tune.get('costRelease') + 1; held(true); P.startGather(); for (let i = 0; i < 60 * 20 && F.ph !== 'turn'; i++) __run(1 / 60); held(false); if (F.ph !== 'turn' || F.said !== 2 || !(lit < 0.95)) bad.push(`the turn: ${F.ph} said ${F.said} lit ${lit.toFixed(2)}`);
+    for (let i = 0; i < 60 * 12 && F.ph === 'turn'; i++) __run(1 / 60); if (F.ph !== 'oath' || !S.body || !Oath.mode || Oath.body() !== S.body || !Campaign.oath) bad.push(`the dark and his body: ${F.ph}`);
+    if (!S.sleepers.every((w) => w.risen)) bad.push('not all risen'); if (Enemies.list.filter((e) => e.alive && e.ch7).length > CH7.CAP) bad.push('more than the queue at once');
+    PG.invulnerable = true; const o0 = Oath.count; for (let i = 0; i < 60 * 30 && Oath.count - o0 < 3; i++) __run(1 / 60); if (Oath.count - o0 < 3) bad.push(`the oath parried ${Oath.count - o0}`);
+    F.oc0 = Oath.count - CH7.PARRIES; __run(4); const sv = store.get(Campaign.SAVE, null);
+    if (F.ph !== 'silence' || !F.hushed || Music.playing || Enemies.list.some((e) => e.alive) || Enemies.corpses.length || !sv || !(sv.clock >= CH7.END)) bad.push(`the silence: ${F.ph} ${Music.playing} ${Enemies.list.filter((e) => e.alive).length} alive ${Enemies.corpses.length} fallen`);
+    for (let i = 0; i < 60 * 12 && !(Game.banner && Game.banner.strip); i++) __run(1 / 60); if (!(Game.banner && Game.banner.strip && /DAY 4/.test(Game.banner.over))) bad.push('no card');
+    Campaign.start(sv); __run(1); if (!Chapter7.scene || Chapter7.scene.f.ph !== 'done' || !Chapter7.scene.body) bad.push('the reload in the silence');
+    Campaign.start({ v: 1, place: 'home', stage: 5, clock: DAY2.PLUGGED, explore: false, serial: 0 }); __run(0.5); if (Campaign.place !== 'home' || (Oath.mode && Oath.mode.body && Oath.mode.body())) bad.push(`the oath mode outside the chapel (${Campaign.place})`);
+    if (!bad.length) out.push(`00:58: the house asleep, the priest · the stance: the light sags, let go nothing fires · his turn · all risen, the walls · the dark, his body, the oath (${Oath.count - o0} parried here) · the silence: no music, the beds off, no one left · the card · saved · the reload · outside the chapel the oath as it was`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Input.keys.delete(Input.binds.kb.release); PG.invulnerable = false; Music.stop(0.05); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's
 // landing, the horror, the four screams and the hits from the dark, each said under Net.muted: both machines play them from their own clock,
 // so a sent one was replayed on top of the partner's (the wave's rings had 22 on each, the co-op run 2026-11-02)
