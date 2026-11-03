@@ -20,7 +20,7 @@ const Road = {
     const S = this.scene; S.T += dt; this.run(S, dt);
   },
   enter() {
-    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], crowd: [], f: { ph: Campaign.clock >= CH5.END ? 'done' : Campaign.clock >= CH5.TURN ? 'fight' : 'road', kills: 0 }, mate: null }, P = Player, L = TownArt.LINE, a = L.cards['15:00'];
+    this.leave(); const S = this.scene = { serial: Campaign.entry, T: 0, kids: [], crowd: [], f: { ph: Campaign.clock >= CH5.END + 60 ? 'slept' : Campaign.clock >= CH5.END ? 'done' : Campaign.clock >= CH5.TURN ? 'fight' : 'road', kills: 0 }, mate: null }, P = Player, L = TownArt.LINE, a = L.cards['15:00'];
     if (Campaign.clock < CH5.LEG2) { P.x = a[0] + (P.hero === 'clyde' ? 1 : -1); P.z = a[1]; } else { const c = L.cards[Campaign.clock >= CH5.LEG3 ? '18:10' : '16:30']; P.x = c[0] + (P.hero === 'clyde' ? 1 : -1); P.z = c[1] + 3; }
     P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vy = P.vz = 0; P.yaw = Math.PI; Cam.yaw = 0;
     if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde'; S.mate = new Kid(o, 'adult', { x: P.x + (o === 'clyde' ? 2 : -2), y: P.y, z: P.z, yaw: P.yaw, world: true }); S.kids.push(S.mate); }
@@ -59,7 +59,7 @@ const Road = {
     // third frame within 9 m (its eyes on you), else every tenth (it stands still)
     for (const w of S.crowd) { if (w.gone) continue;
       // one of you come up to it (either of you: a guest's partner may be far from this machine's camera, its one pinned here) wakes it
-      if (!Net.guest_ && w.ground && f.ph !== 'done' && H.some((h) => Math.abs(h.x - w.x) < CH5.WAKE && Math.abs(h.z - w.z) < CH5.WAKE && Math.hypot(h.x - w.x, h.z - w.z) < CH5.WAKE && Math.abs(h.y - w.y) < 1.5)) { this.join(S, w); continue; }
+      if (!Net.guest_ && w.ground && (f.ph === 'road' || f.ph === 'turn' || f.ph === 'fight') && H.some((h) => Math.abs(h.x - w.x) < CH5.WAKE && Math.abs(h.z - w.z) < CH5.WAKE && Math.hypot(h.x - w.x, h.z - w.z) < CH5.WAKE && Math.abs(h.y - w.y) < 1.5)) { this.join(S, w); continue; }
       const tk = (w.tickN = (w.tickN + 1) % 10) === 0;
       if (w.farPin) { if (!tk) continue; if (Math.hypot(w.x - c.x, w.z - c.z) < CH5.FAR) { CastFar.unpin(w.fig, w); w.update(dt); } else continue; }
       const d = Math.hypot(w.x - c.x, w.z - c.z);
@@ -79,7 +79,10 @@ const Road = {
     if (f.ph === 'fight' && !Net.guest_) this.fightTick(S, dt);
     // halfway down the queue, Vee sees it (the storyboard's two lines, said over the fight: an aside, never a stop)
     if (f.ph === 'fight' && !Net.guest_ && !f.asked && f.kills >= CH5.KILLS[Net.connected ? 1 : 0] / 2) { f.asked = true; Dialogue.aside([{ who: 'VEE', text: 'You need a minute. I can cover you.' }, { who: 'CLYDE', text: "I'm fine. Keep going." }]); }
-    if (f.ph === 'done') { const q = TownArt.LINE.seats[0]; OldStrip.card(S, dt, [q[0] + 0.6, 0, q[1] + 1.2], 'DAY 4 · 00:16'); } // (where they'll sit: the next landing)
+    // ─── [Day 3 · 00:16] "After so long, the fight finally ends, and they drop, so exhausted, so tired.": either of you at the kerb seats
+    // against the line (the host's word) and they sit, a held scene (the story's, rule 6's exception: the talk goes on by your hold)
+    if (f.ph === 'done' && !Net.guest_) { const q = TownArt.LINE.seats; if (H.some((h) => Math.hypot(h.x - (q[0][0] + q[1][0]) / 2, h.z - q[0][1] - 1) < 3 && h.y < 3)) { this.send({ a: 'sit' }); this.sitBegin(S); } }
+    if (f.ph === 'sit' || f.ph === 'quiet' || f.ph === 'card') this.sitTick(S, dt);
   },
   // Clyde, tiring (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less, and his mobility is
   // crumbling"): from the fight's start a ramp over CH5.TIRE s down to CH5.FLOOR, kept through the end and the sit. On whichever machine
@@ -137,7 +140,47 @@ const Road = {
     const w = S.crowd.filter((q) => q.ground && !q.gone).sort((a, b) => Math.hypot(a.x - T[0], a.z - T[1]) - Math.hypot(b.x - T[0], b.z - T[1]))[0]; if (w) this.join(S, w, true);
   },
   done(S) { const f = S.f; if (f.ph === 'done') return; f.ph = 'done'; if (Net.guest_) return; this.send({ a: 'done' }); Campaign.clock = Math.max(Campaign.clock, CH5.END); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true); },
-  net(m) { const S = this.scene; if (!S) return; if (m.a === 'join') { const w = S.crowd.find((q) => q.i === m.i); if (w) this.join(S, w); } else if (m.a === 'turn') this.turn(S); else if (m.a === 'done') this.done(S); },
+  // they sit: their two bodies on the seats (the player's and the partner's hidden for it), facing back up the road they came, the hazard lamp
+  // over them warming their rims (Rafe's way: the key light, the place lane's lamp); Clyde on the left, so he leans into her
+  sitBegin(S) {
+    const f = S.f; if (f.ph !== 'done') return; f.ph = 'sit'; f.T = 0; Game.state = 'cutscene'; Player.visible = false; if (Partner.fig) Partner.fig.setVisible(false); if (S.mate) S.mate.fig.setVisible(false);
+    for (const e of Enemies.list) if (e.alive && e.road) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' });
+    const q = TownArt.LINE.seats, at = (k) => ({ x: q[k][0] + (k ? -0.2 : 0.38), y: World.groundAt(q[k][0], q[k][1] + 0.9, 1), z: q[k][1], yaw: 0, world: true }); // (the street at their feet: the seat's own top reads as ground)
+    // (close on the bench, the seats' two places drawn in: near enough that he can rest against her)
+    const C = f.C = new Kid('clyde', 'adult', at(0)), V = f.V = new Kid('vee', 'adult', at(1)); S.kids.push(C, V);
+    C.act = (e, out) => this.sitAct.C(e, out, f.laugh || 0, f.lean || 0); V.act = (e, out) => this.sitAct.V(e, out, f.lean || 0);
+    const cx = (q[0][0] + q[1][0]) / 2; cutTo(new V3(cx + 0.5, 1.15, q[0][1] + 3.1), new V3(cx, 0.8, q[0][1])); // (a cut to them: the play camera's 50 m back up the road)
+  },
+  // the two on the seats (Chapter 6 takes them from here, agreed with its lane 2026-11-03): he laughs, his shoulders shaking (L), then it slows
+  // and he goes quiet, his head down onto her shoulder (k); she leans her head to his
+  sitAct: {
+    base(e, out) { KP.sit(e, out); out.hy = -e.build.hipH + 0.5; out.fRz = 0.26; out.fLz = 0.24; out.rL = out.rR = 0.2; out.aL = -0.25; out.aR = 0.25; out.yL = out.yR = -0.4; },
+    C(e, out, L = 0, k = 1) { Road.sitAct.base(e, out); out.lean = 0.28 + 0.06 * L * Math.sin(e.time * 15) + 0.1 * k; out.hdP = 0.25 + 0.05 * L * Math.sin(e.time * 15 + 1) + 0.35 * k; out.roll = (out.roll || 0) - 0.34 * k; out.hdR = (out.hdR || 0) - 0.6 * k; },
+    V(e, out, k = 1) { Road.sitAct.base(e, out); out.lean = 0.22; out.hdP = 0.12 + 0.1 * k; out.hdR = (out.hdR || 0) + 0.3 * k; out.hdY = (out.hdY || 0) + 0.25 * k; },
+  },
+  sitTick(S, dt) {
+    const f = S.f, L = TownArt.LINE, q = L.seats, m = L.lamp, cx = (q[0][0] + q[1][0]) / 2, z = q[0][1]; f.T += dt;
+    FX.keyLight(m[0], m[1], m[2], 0.9, m[3]); shot(new V3(cx + 0.5, 1.15, z + 3.1), new V3(cx, 0.8, z), 1.4, -8);
+    const d = Dialogue.cur; if (f.ph === 'sit') f.laugh = d && d.lines && d.i >= 4 ? Math.min(1, (f.laugh || 0) + dt * 3) : f.laugh || 0;
+    if (f.ph === 'sit' && f.T > 1.4 && !f.talked && !Net.guest_) { f.talked = true;
+      Dialogue.talk([{ who: 'VEE', text: "I think I know where it's coming from." }, { who: 'CLYDE', text: 'Hm?' }, { who: 'VEE', text: 'When they all turned. It rolled. Like you said, a ripple.' },
+        { who: 'VEE', text: 'The crowd was big enough that I could almost see it. It came from the centre of town.' }, { who: 'CLYDE', text: 'You were doing maths. In that.' }, { who: 'VEE', text: 'You taught me.' }],
+        { key: 'd3-line-sit', onDone: () => { this.send({ a: 'quiet' }); this.quietBegin(S); } }); }
+    // "He's still laughing when he slows down and goes quiet. Vee thinks he's passed out from exhaustion. She lets him rest against her."
+    if (f.ph === 'quiet') { f.qT += dt; f.laugh = Math.max(0, 1 - f.qT / 3) ** 2; f.lean = Ease.inOutSine(clamp01((f.qT - 1.6) / 2.6)); if (f.qT > 6.5 && typeof Chapter6 !== 'undefined') { if (!Net.guest_) this.handoff(S); } else if (f.qT > 6.5) { f.ph = 'card'; f.cont = { t: 0, at: Time.real }; Game.banner = { text: 'TO BE CONTINUED', over: 'DAY 4 · 00:16', t: 0, hold: true, strip: true }; } }
+    // the clock: 00:16, held over them till you let go (any input after 0.6 s), then back to the road where they sat
+    if (f.ph === 'card') { f.cont.t += dt; if (Rooftop.letGo(f.cont, 0.6)) this.sitEnd(S); }
+  },
+  // Chapter 6's (its lane's, 2026-11-03): the host's word, on each machine; the two Kids and the place are its from here
+  handoff(S) { const f = S.f; if (f.ph !== 'quiet') return; f.ph = 'slept'; if (!Net.guest_) this.send({ a: 'ch6' }); Chapter6.start(S); },
+  quietBegin(S) { const f = S.f; if (f.ph !== 'sit') return; f.ph = 'quiet'; f.qT = 0; },
+  sitEnd(S) {
+    const f = S.f; f.ph = 'rest'; if (Game.banner && Game.banner.strip) Game.banner = null; for (const k of [f.C, f.V]) { S.kids.splice(S.kids.indexOf(k), 1); k.dispose(); } f.C = f.V = null;
+    const P = Player, q = TownArt.LINE.seats[P.hero === 'clyde' ? 0 : 1]; P.x = q[0]; P.z = q[1] + 1.1; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = P.vy = 0; P.yaw = 0; P.onGround = true; Player.visible = true;
+    if (Partner.fig && Net.connected) Partner.fig.setVisible(true); if (S.mate) { S.mate.fig.setVisible(true); S.mate.x = TownArt.LINE.seats[P.hero === 'clyde' ? 1 : 0][0]; S.mate.z = P.z; }
+    Cam.yaw = Math.PI; Cam.cine = null; Game.state = 'play';
+  },
+  net(m) { const S = this.scene; if (!S) return; if (m.a === 'sit') { this.sitBegin(S); return; } if (m.a === 'quiet') { this.quietBegin(S); return; } if (m.a === 'ch6' && typeof Chapter6 !== 'undefined') { this.handoff(S); return; } if (m.a === 'join') { const w = S.crowd.find((q) => q.i === m.i); if (w) this.join(S, w); } else if (m.a === 'turn') this.turn(S); else if (m.a === 'done') this.done(S); },
 };
 // the decline's four (Road.tired): his feet, his Weight from a parry, his blows and Counters, his jump (by its speed: a 0.85 jump
 // at the floor, about 72% of the height)
@@ -145,6 +188,8 @@ const Road = {
 { const w0 = Combat.weightBonus; Combat.weightBonus = function () { return w0.call(this) * Road.tired(); }; }
 { const d0 = Combat.dmgBonus; Combat.dmgBonus = function () { return d0.call(this) * Road.tired(); }; }
 { const j0 = Player.jump; Player.jump = function (v) { const k = Road.tired(this); return j0.call(this, k < 1 ? v * (1 - (1 - k) / 2) : v); }; }
+// the sit's held scene runs the camera and the world itself (Day 2's way: Cutscene's own tick has no scene of ours)
+{ const c0 = Cutscene.tick; Cutscene.tick = function (dt) { const f = Road.scene && Road.scene.f; if (f && (f.ph === 'sit' || f.ph === 'quiet' || f.ph === 'card') && Game.state === 'cutscene') { Cam.update(dt, null); World.update(dt, 0.3); FX.update(dt, dt); FX.realTick(dt); Time.real += dt; return; } return c0.call(this, dt); }; }
 { const k0 = Game.onEnemyKilled; Game.onEnemyKilled = function (e) { const r = k0.apply(this, arguments); try { const S = Road.scene; if (S && e && e.road && !Net.guest_) S.f.kills++; } catch (err) { console.warn('road kill', err); } return r; }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Road.tick(dt); } catch (e) { console.warn('road', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'road') { Road.net(m); return; } return n0.call(this, m); }; }
@@ -153,4 +198,4 @@ const Road = {
 { const a0 = Campaign.action; Campaign.action = function () { if (Road.beat()) return ''; return a0.call(this); }; }
 { const u0 = Campaign.use; Campaign.use = function () { if (Road.beat()) return; return u0.call(this); }; }
 { const t0 = Campaign.travel; Campaign.travel = function () { if (Road.beat()) return; return t0.apply(this, arguments); }; }
-{ const o0 = Campaign.objective; Campaign.objective = function () { if (Road.beat()) { const f = Road.scene && Road.scene.f, ph = f && f.ph; return ph === 'turn' || ph === 'fight' ? 'Survive.' : ph === 'done' ? 'The line.' : Campaign.clock >= CH5.LEG3 ? 'Where the street opens.' : 'The hub. Through the quarantine line.'; } return o0.apply(this, arguments); }; } // (written)
+{ const o0 = Campaign.objective; Campaign.objective = function () { if (Road.beat() && !(Road.scene && Road.scene.f.ph === 'slept')) { const f = Road.scene && Road.scene.f, ph = f && f.ph; return ph === 'turn' || ph === 'fight' ? 'Survive.' : ph === 'done' || ph === 'sit' || ph === 'quiet' || ph === 'card' || ph === 'rest' ? 'The line.' : Campaign.clock >= CH5.LEG3 ? 'Where the street opens.' : 'The hub. Through the quarantine line.'; } return o0.apply(this, arguments); }; } // (written)

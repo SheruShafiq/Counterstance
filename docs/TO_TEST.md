@@ -14,6 +14,13 @@ once more: he melts for one second, and your attack in that second is the cut. L
 held shot of him lying there, DAY 4 · 00:21. Does the hug read as a hug, the melt as him, and the cut as yours? Is the fight too long or too
 punishing (a fair reader ended the chorus at 30 of 100)? Co-op: Clyde's player watches for now (your pick of who plays what is pending).
 
+## Chapter 5, 00:16: the sit (2026-11-03; CS-030)
+
+After the 18:17 fight, walk down to the two kerb seats against the line: they sit, and the talk goes on by holding F: the ripple came from
+the centre of town; Clyde laughs ("You were doing maths. In that." / "You taught me."), then slows and goes quiet, his head down on her
+shoulder. Then Chapter 6, or DAY 4 · 00:16 · TO BE CONTINUED. Does the quiet land? Is it held long enough, too long? In co-op, either of
+you walking up starts it for both.
+
 ## Chapter 5, 18:17: Clyde tiring (2026-11-03; CS-030)
 
 As Clyde, fight through the 18:17 crowd: over about a minute and a half he slows on his feet, each parry gives less Weight, his blows and

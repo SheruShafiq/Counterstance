@@ -3706,6 +3706,30 @@ check('the port at 10:30 (CS-030)', () => {
 // while the scene runs the depot's gap-side parapet is a 0.45 m lip (a scene override of town.js's geometry, put back when it ends): from the
 // home roof's gap edge Clyde's eye has a line on Noor's chest (the full parapet met it 0.5 m under its top), and Vee's running double jump
 // lands on the depot with room over it (a second press at 0.22 s and at the apex); outside the scene the parapet is a metre again
+// 00:16, the sit (the storyboard: "they drop, so exhausted, so tired"; the ripple talk; "He's still laughing when he slows down and goes quiet
+// ... She lets him rest against her. The clock: 00:16."): from the end's save, at the kerb seats the held scene; the six lines by the hold;
+// his laugh, then quiet and leaning into her; the card; let go, back on the road in play
+check('the sit at 00:16 (CS-030)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); PG.invulnerable = true;
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH5.END, explore: false, serial: 0 }); __run(3); const S = Road.scene, F = S.f;
+    if (F.ph !== 'done') bad.push(`the end's save: ${F.ph}`);
+    const q = TownArt.LINE.seats; P.x = (q[0][0] + q[1][0]) / 2; P.z = q[0][1] + 1.4; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; __run(0.3);
+    if (F.ph !== 'sit' || Game.state !== 'cutscene' || Player.visible || !F.C || !F.V) bad.push(`the sit: ${F.ph} ${Game.state} ${Player.visible}`);
+    const seated = F.C && Math.hypot(F.C.x - q[0][0], F.C.z - q[0][1]) < 0.5 && F.C.J.hip && F.C.J.hip.y - F.C.y < 0.75; if (!seated) bad.push(`not seated: hips ${F.C && F.C.J.hip && (F.C.J.hip.y - F.C.y).toFixed(2)}`);
+    __run(2); const said = [], laughed = []; for (let i = 0; i < 60 * 40 && F.ph === 'sit'; i++) { const d = Dialogue.cur; if (d && said[said.length - 1] !== d.lines[d.i].text) { said.push(d.lines[d.i].text); laughed.push(F.laugh || 0); } hold('KeyF', true); __run(1 / 60); } hold('KeyF', false);
+    if (said.length !== 6 || !/You taught me/.test(said[5])) bad.push(`the talk: ${said.length} lines ${said.join(' / ')}`);
+    if (!(laughed[3] < 0.05 && Math.max(...laughed.slice(4)) > 0.2)) bad.push(`his laugh at the maths line: ${laughed.map((x) => x.toFixed(2))}`);
+    // then Chapter 6's, when it's here (the handoff agreed with its lane: Road.handoff, f.ph 'slept'); without it the 00:16 card, let go to play
+    const ch6 = typeof Chapter6 !== 'undefined'; for (let i = 0; i < 60 * 10 && F.ph === 'quiet'; i++) __run(1 / 60); if (F.ph !== (ch6 ? 'slept' : 'card') || F.laugh > 0.01 || !(F.lean > 0.99)) bad.push(`quiet: ${F.ph}, laugh ${F.laugh}, lean ${F.lean}`);
+    if (!ch6) { if (!(Game.banner && Game.banner.strip && /00:16/.test(Game.banner.over))) bad.push('no 00:16 card');
+      __run(0.8); tap('Space'); __run(0.3); if (F.ph !== 'rest' || Game.state !== 'play' || !Player.visible || Game.banner || Cam.cine) bad.push(`let go: ${F.ph} ${Game.state} ${Player.visible} ${!!Game.banner}`); }
+    else if (Game.banner && Game.banner.strip && /00:16/.test(Game.banner.over || '')) bad.push('the 00:16 card over the handoff');
+    out.push(`seated, ${said.length} lines, the laugh from the maths line, quiet against her, ${ch6 ? 'the handoff to Chapter 6' : 'the 00:16 card, back in play'}`);
+  } finally { hold('KeyF', false); PG.invulnerable = false; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
 // Clyde tiring through the 18:17 fight (the storyboard: "His movement is sluggish, his parries build slowly, his Counters do less and less"):
 // whole at its start, down to CH5.FLOOR by CH5.TIRE s; Vee untouched; the parry's window never touched; the two lines at half the queue
 check('Clyde tires in the 18:17 fight (CS-030)', () => {
@@ -3833,10 +3857,9 @@ check('the turn at 18:17 (CS-030)', () => {
     const sv = store.get(Campaign.SAVE, null);
     for (let i = 0; i < 60 * 300 && F.ph === 'fight'; i++) { if (i % 20 === 0) for (const e of Enemies.list) if (e.alive && e.road) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(1 / 60); }
     const sv2 = store.get(Campaign.SAVE, null); if (F.ph !== 'done' || F.kills < CH5.KILLS[0] || Campaign.clockText() !== '00:16' || !sv2 || !(sv2.clock >= CH5.END)) bad.push(`the end: ${F.ph}, ${F.kills} down, ${Campaign.clockText()}`);
-    const q = TownArt.LINE.seats[0]; P.x = q[0] + 0.6; P.z = q[1] + 1.2; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; __run(0.8); if (!(Game.banner && Game.banner.strip && /00:16/.test(Game.banner.over))) bad.push('no 00:16 card'); __run(0.8); tap('Space'); __run(0.5);
     Campaign.start(sv); __run(1); if (Road.scene.f.ph !== 'fight' || Road.scene.crowd.some((w) => !w.gone && !w.turned)) bad.push(`the reload in the fight: ${Road.scene.f.ph}`);
     Campaign.start(sv2); __run(1); if (Road.scene.f.ph !== 'done') bad.push(`the reload at the end: ${Road.scene.f.ph}`);
-    if (!bad.length) out.push(`18:17 on the floor · the ripple from the centre of town, all ${S.crowd.length} turned · at most ${most} awake · ${F.kills} down, the end at 00:16, saved · the card · the reloads`);
+    if (!bad.length) out.push(`18:17 on the floor · the ripple from the centre of town, all ${S.crowd.length} turned · at most ${most} awake · ${F.kills} down, the end at 00:16, saved · the reloads`);
   } finally { PG.invulnerable = false; store.set('roadWoke', null); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });

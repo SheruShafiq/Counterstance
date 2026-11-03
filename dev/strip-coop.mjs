@@ -97,6 +97,15 @@ try {
   info.end = await Promise.all(P.map(TS)); steps.endEach = info.end.every((s) => s.ph === 'done' && s.clock === '00:16');
   steps.hostSavedEnd5 = await H.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !!s && s.place === 'line' && s.clock >= CH5.END; });
   steps.guestNoSave5 = await G.page.evaluate(() => { const s = store.get(Campaign.SAVE, null); return !s || s.clock < CH4.LOG; });
+  // ── 00:16, the sit: the guest walks up to the seats (either of you starts it, the host's word); the held scene on both, the talk by the
+  // hold (the guest's hold too), the same six lines on both, then quiet on both and the handoff or the card
+  const SS = (h) => h.page.evaluate(() => { const f = Road.scene && Road.scene.f, d = Dialogue.cur; return { ph: f && f.ph, state: Game.state, kids: !!(f && f.C && f.V), line: d && d.lines[d.i] && d.lines[d.i].text, card: !!(Game.banner && Game.banner.strip) }; });
+  await G.page.evaluate(() => { const q = TownArt.LINE.seats; Player.x = (q[0][0] + q[1][0]) / 2; Player.z = q[0][1] + 1.4; Player.y = World.groundAt(Player.x, Player.z, 1); Player.vx = Player.vz = 0; }); await step(4);
+  info.sit = await Promise.all(P.map(SS)); steps.sitEach = info.sit.every((s) => s.ph === 'sit' && s.state === 'cutscene' && s.kids);
+  const heard = [[], []]; for (let i = 0; i < 300 && (await Promise.all(P.map(SS))).some((s) => s.ph === 'sit'); i++) { const ss = await Promise.all(P.map(SS)); ss.forEach((x, k) => { if (x.line && heard[k][heard[k].length - 1] !== x.line) heard[k].push(x.line); }); await (i % 2 ? holdF(G, 0.4) : holdF(H, 0.4)); }
+  info.heard = heard.map((h) => h.length); steps.talkEach = heard.every((h) => h.length === 6 && /You taught me/.test(h[5]));
+  for (let i = 0; i < 120 && (await Promise.all(P.map(SS))).some((s) => s.ph === 'quiet'); i++) await step(1); info.after = await Promise.all(P.map(SS));
+  steps.quietEach = info.after.every((s) => s.ph === 'slept' || (s.ph === 'card' && s.card));
   info.rings = await Promise.all(P.map((h) => h.page.evaluate(() => __rings))); steps.ringsEach = info.rings.every((n) => n === 11);
   const errors = await Promise.all(P.map((h) => h.page.evaluate(() => __errs)));
   console.log(JSON.stringify({ ...steps, info, errors }));
