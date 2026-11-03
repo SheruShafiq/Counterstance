@@ -361,8 +361,8 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   real two-hero playthroughs (the grapple taken by a partner behind, a partner's stale place, shared story cards, the club's arm); the
   places for them (the line, the port's lounge, the chapel on Day 4, every exit, the Long Streets' lamps); the PC's harness (the full
   check on Windows, check.mjs --changed, the vision pre-screen, the sound rating, the stand-in's cost, the poses golden).
-- **Waiting on the user:** the co-op pick for Chapters 6 and 7 (A: the Clyde player inside his body; B: PvP; C: watching, built now as
-  the default; CH6.COOP); Dev Drive and Cascadeur (docs/RESEARCH.md's tooling table).
+- **The user picked A for Chapters 6 and 7** (FB-1207, "A: Clyde inside"): first job after the reset. Prompts on Clyde's machine for each press,
+  the co-op bot driving A, both chapters' co-op runs passing, then CH6.COOP = 'A' (C stays live till then). Still the user's: Dev Drive and Cascadeur.
 - **Waiting on Codex:** four clips by the mailbox (HQ-2026-11-03-001/002: vOpenGuard, vEmbrace, vTrailWalk, cOathCorpse), whose hooks
   are in chapter6.js and chapter7.js; then "her lowering him" as one more held beat; Clyde's rise-and-wheel from the bench.
 - **Open, after the reset (this account 2026-11-04 15:00; Claude Work's 2026-11-07):** the chapel mass's quiet re-measure at 180 and
