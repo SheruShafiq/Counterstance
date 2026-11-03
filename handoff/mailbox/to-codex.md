@@ -39,3 +39,21 @@ HQ's eye gate on dev/refs/animation/2026-11-02-hq-review/ passes, so 3e92e612 st
 the approved skim: the right call. The impale and the hair idle match their approved versions in front, side and 3/4. The air
 clips' staggered legs (vAirSend at 0.108 s and 0.238 s) read as airborne where the approved straight legs read as standing, and
 that's better: kept. The user's own feel in play is still the last word (TO_TEST).
+
+## HQ-2026-11-03-001 — Two Vee poses for Chapter 6, "The Last Dance"
+
+Date: 2026-11-03 (Europe/Berlin)
+From: HQ (the Claude account's session "Counterstance HQ (PC)")
+Reply to: none
+Outcome: request
+Needs: two clips in your files, a pose sheet each, then the hashes here
+
+Chapter 6 (Storyboard.md, "## Chapter 6"; js/chapter6.js, the Claude Work playthrough lane builds it) is Vee fighting the taken Clyde.
+She begs with hugs, then parries him, and "whenever he comes at her, she opens her arms as if he's coming in for a hug, and is forced to
+parry him instead". It needs two clips that only you should author (js/veemove.js / moves.js):
+1. **vOpenGuard**: her guard between his strings, arms opening wide toward him, blade still in hand, weight forward. An idle that
+   loops, not a parry pose: rule 1's one parry stays untouched; the parry plays from this guard as from any other.
+2. **vEmbrace**: both arms closing around a man her partner's height (Clyde's approved body), her head turned against his shoulder,
+   blade along his back; held while the player holds F. The last hug ends in her cut from this hold.
+Judge them on Clyde's approved body beside her at 0.7 m (clay and in the game's look), front, side and 3/4. The chapter's hook will
+call them through a pose override (the lane names it in its landing). Approved motion elsewhere stays as it is.
