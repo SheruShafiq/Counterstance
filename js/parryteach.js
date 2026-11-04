@@ -37,6 +37,9 @@ const ParryTeach = {
     if (at.t < h.t - T.stop || at.next > 0) return;
     T.stopped = true;
     if (!this.on || Time.coop || ['dead', 'release', 'gather'].includes(P.state) || !e.inArc(P, h.range, h.half)) return;
+    // a press already up that will still be up at contact answers on its own: no stop (it reset that parry and waited for a second press,
+    // HQ's check 2026-11-05: a press 50 ms before the 0.04 and 0.08 stops was eaten). One up too early to reach contact is the stop's to forgive.
+    if (P.parryActive() && P.parryWin >= T.stop) return;
     P.rust = 0; P.parryWin = 0; P.caught = false; // (a guess pressed earlier is forgiven: this press must answer)
     this.held = { e, t0: Time.real, i: this.n.stops }; Time.held = true; Sound.timeCatch(true);
   },

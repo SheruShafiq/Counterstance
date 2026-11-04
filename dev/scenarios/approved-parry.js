@@ -1,6 +1,8 @@
 // Clyde's lit limb on a parry, the same frame every time (dev/approved: "His arm/hand having a highlight on parry is phenomenal",
 // 2026-10-07): a ronin's cut parried on contact in the dojo, from the side, a few frames after. dev/shots/approved_clyde_parry.png
 const P = Player;
+// the parry's teach off: its stop waits for a press, and window.__auto below never presses (2026-11-05: the shot froze, no parry)
+if (typeof ParryTeach !== 'undefined') ParryTeach.off = true;
 if (window.__reseed) __reseed(1);
 Game.startPlayground(9); __run(0.4); for (const q of Enemies.list) q.alive = false; Enemies.list.length = 0;
 P.setHero('clyde', true); place(-95, 7, 0); P.hp = P.maxHp; Combat.debt = 0; Time.real = 0;

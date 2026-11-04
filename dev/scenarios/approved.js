@@ -10,6 +10,9 @@ const ONLY = ARGS.only ? String(ARGS.only).split(',') : null;
 const run = async (file, args) => { const src = await (await fetch('/dev/scenarios/' + file + '?' + Date.now())).text(); return (new Function('ARGS', `return (async () => {\n${src}\n})()`))(args); };
 const img = (url) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = url + '?' + Date.now(); });
 const pixels = (im, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, w, h); return g.getImageData(0, 0, w, h); };
+// the parry's teach off (parryteach.js, FB-1223): a first-time lesson stops the world before the press, and these shots are of the parry
+// itself (the clyde-parry shot froze on the ronin's glint with no parry, found 2026-11-05)
+if (typeof ParryTeach !== 'undefined') ParryTeach.off = true;
 const out = {}, ran = new Set();
 for (const s of M.shots) {
   if (ONLY && !ONLY.includes(s.name)) continue;

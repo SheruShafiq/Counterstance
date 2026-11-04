@@ -4138,3 +4138,23 @@ check('accessibility', () => {
   } finally { Settings.set('softDark', sd); Settings.set('flashes', fl); FX.dark = 0; FX.lit = 1; World.lightning = 0; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+// The parry's teach never eats a press (FB-1223; HQ, 2026-11-05): every stop (0.13, 0.08, 0.04 s before contact), a press on its first
+// frame, a second in, and one 50 ms before the stop, each parries, unhurt. The stop had reset a parry already up and waited for a second
+// press (the two closer stops, found by dev/scenarios/parry-teach-press.js)
+check('parry teach', () => {
+  const bad = [], rows = []; errs0(); const n0 = ParryTeach._n, off0 = ParryTeach.off, hints = Settings.get('hints');
+  try {
+    ParryTeach.off = false; Settings.set('hints', true);
+    for (const stops of [0, 1, 2]) for (const wait of ['early', 0, 1]) {
+      ParryTeach._n = { stops, parries: 0 }; const P = fresh(); P.hp = P.maxHp = 999; const e = Enemies.spawn('ronin', P.x, P.z + 2.2, { spawn: 'none' }); e.hp = e.maxHp = 1e5; e.cooldown = 0.3; face(e);
+      const hp0 = P.hp, par0 = Combat.stats.parries; let stopped = false;
+      if (wait === 'early') { __run(10, () => { face(e); return e.atk && e.atk.teach && e.atk.next === 0 && e.atk.t >= e.atk.def.hits[0].t - e.atk.teach.stop - 0.05; }); tap('Mouse2'); __run(0.6, () => { if (ParryTeach.held) stopped = true; return ParryTeach.held; }); if (ParryTeach.held) { tap('Mouse2'); __run(0.6); } }
+      else { __run(10, () => { face(e); return ParryTeach.held || (e.atk && e.atk.next > 0); }); stopped = !!ParryTeach.held; if (wait) __run(wait); tap('Mouse2'); __run(0.6); }
+      const r = { stop: PT.STOPS[stops], press: wait === 'early' ? '50 ms before' : wait + ' s in', stopped, parried: Combat.stats.parries > par0, hurt: P.hp < hp0, held: !!ParryTeach.held }; rows.push(r);
+      if (!r.parried || r.hurt || r.held) bad.push(`${r.stop} s stop, pressed ${r.press}: ${r.held ? 'still held' : r.parried ? 'hurt' : 'no parry'}`);
+      if (wait !== 'early' && !stopped) bad.push(`${r.stop} s stop never came`);
+      if (ParryTeach.held) ParryTeach.let();
+    }
+  } finally { ParryTeach._n = n0; ParryTeach.off = off0; Settings.set('hints', hints); Time.held = false; ParryTeach.held = null; ParryTeach.ghost = null; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : `${rows.length} presses through the three stops, every one parried unhurt` + errsOut(), data: { rows } };
+});
