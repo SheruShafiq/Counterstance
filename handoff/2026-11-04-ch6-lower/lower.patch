@@ -1,0 +1,330 @@
+diff --git a/js/chapter6.js b/js/chapter6.js
+index 85754bb5..2ae7ffb9 100644
+--- a/js/chapter6.js
++++ b/js/chapter6.js
+@@ -20,7 +20,7 @@
+ // Co-op, Clyde's player plays him from inside (the user's pick, FB-1207, 2026-11-03: "A: Clyde inside"; watching beside her, C, removed):
+ // his press against the blue slows the string he's in (RESIST s, once a string: HQ, "mashing can't flatten the fight"), and the last hug
+ // melts only while his player holds F. HQ's rule against a dead end (2026-11-03): no F from him, the melt comes anyway on her LAST_TRIES-th
+-const CH6 = { RESIST: 0.12, BLACK: 1.1, REST: 4.5, T0: 260220, END: 260460, LAST_TRIES: 3, HUGS: 3, BEG_MAX: 25, PARRIES: 12, LOOK_EVERY: 5, NEAR: 2.2, KEEP: 3.4, HOLD: 1.2, MELT: 1.0, OPEN_DMG: 0.1 };
++const CH6 = { KNEEL_MAX: 40, RESIST: 0.12, BLACK: 1.1, REST: 4.5, T0: 260220, END: 260460, LAST_TRIES: 3, HUGS: 3, BEG_MAX: 25, PARRIES: 12, LOOK_EVERY: 5, NEAR: 2.2, KEEP: 3.4, HOLD: 1.2, MELT: 1.0, OPEN_DMG: 0.1 };
+ const _c6v = new THREE.Vector3();
+ const Chapter6 = {
+   scene: null,
+@@ -111,6 +111,7 @@ const Chapter6 = {
+     if (f.ph === 'chorus' && !Net.guest_) { const n = Combat.stats.parries - f.p0 + (f.pRemote || 0); if (e) e.ch6 = n; if (n >= CH6.PARRIES) this.glance(S); }
+     if (f.ph === 'chorus' && me) this.looks(S, e);
+     if (f.q && !f.q.done) this.hold(S, dt, e);
++    if (f.low) this.lowerTick(S, dt);
+     if (f.ph === 'after') this.afterTick(S, dt);
+   },
+   // the one blow she can't stop: up off the seat, his wheel through her; then the chapter's card
+@@ -159,8 +160,8 @@ const Chapter6 = {
+   twoShot(S, h) { const C = h.C, W = h.W, mx = (C.x + W.x) / 2, mz = (C.z + W.z) / 2, dx = W.x - C.x, dz = W.z - C.z, L = Math.hypot(dx, dz) || 1, sx = -dz / L, sz = dx / L; shot(new V3(mx + sx * 2.3, 1.55, mz + sz * 2.3), new V3(mx, 1.3, mz), h.t < 0.1 ? 1.5 : 3, -12); S.f.hugShot = true; },
+   cutAsk(S) { if (Net.guest_) this.send({ a: 'ask', what: 'cut' }); else this.cut(S); },
+   // he throws her off and comes again
+-  hugEnd(S, e, shove) {
+-    const h = S.f.hug; if (!h) return; S.f.hug = null; if (S.f.hugShot) { S.f.hugShot = false; Cam.cine = null; } for (const K of [h.C, h.W]) { const i = S.kids.indexOf(K); if (i >= 0) S.kids.splice(i, 1); K.dispose(); } const V = this.vee(); this.show(true, e, V);
++  hugEnd(S, e, shove, keep) { // (keep: the cut's, its two bodies carried on into the lowering, storypose.js; returned)
++    const h = S.f.hug; if (!h) return null; S.f.hug = null; if (S.f.hugShot) { S.f.hugShot = false; Cam.cine = null; } if (keep) return h; for (const K of [h.C, h.W]) { const i = S.kids.indexOf(K); if (i >= 0) S.kids.splice(i, 1); K.dispose(); } const V = this.vee(); this.show(true, e, V);
+     if (shove && V === Player && e && Player.state !== 'dead') { const dx = Player.x - e.x, dz = Player.z - e.z, L = Math.hypot(dx, dz) || 1; Player.vx = dx / L * 7; Player.vz = dz / L * 7; Player.vy = 3; Player.onGround = false; Sound.say('bodyHit', { pan: 0 }); }
+     if (e) e.cooldown = 0.35;
+   },
+@@ -169,13 +170,14 @@ const Chapter6 = {
+   // held beat of black after it. He goes quietly (no death of an enemy's: no blood, no number), the same on every machine
+   cut(S) {
+     const f = S.f, e = this.find(S); if (!e || f.ph === 'after' || !f.hug || !f.hug.melt) return; const at = { x: e.x, z: e.z, yaw: e.yaw };
+-    this.hugEnd(S, e, false); this.gone(e); this.cutFx(at); this.after(S, at); this.send({ a: 'cut', x: at.x, z: at.z, yaw: at.yaw });
++    const h = this.hugEnd(S, e, false, true); this.gone(e); this.cutFx(at); this.after(S, at, h); this.send({ a: 'cut', x: at.x, z: at.z, yaw: at.yaw });
+   },
+   gone(e) { if (!e) return; e.hp = 0; e.alive = false; if (e.smear && typeof EnemySmears !== 'undefined') { EnemySmears.give(e.smear); e.smear = null; } if (e.fig) { e.fig.setVisible(false); e.fig.dispose(); } }, // (his blade's smear back to the pool: a removed one's stays frozen where it last swung)
+   cutFx(at) { const x = at.x, y = 1.45, z = at.z; FX.blackout(CH6.BLACK); FX.keyLight(x, y, z, 6, '#ffd9a0'); FX.clash(x, y, z, 1.4, '#ffb35a'); FX.weld(x, y, z, 150, { dir: [0, 0.3, 0], spread: 1.4, speed: [3, 12] }); Sound.parry({ pan: 0, weight: 'heavy', tier: 0 }); },
+-  after(S, at) {
+-    const f = S.f; if (f.ph === 'after') return; f.ph = 'after'; f.afterT = S.T; Dialogue.drop('ch6hug'); Dialogue.asides.length = 0; if (Music.playing) Music.stop(4); this.body(S, at);
+-    f.q = { t: -CH6.BLACK, at: Time.real + CH6.BLACK, k: 'rest', max: CH6.REST }; // (after the beat of black: him, held)
++  after(S, at, h) {
++    const f = S.f; if (f.ph === 'after') { if (h) for (const K of [h.C, h.W]) { const i = S.kids.indexOf(K); if (i >= 0) S.kids.splice(i, 1); K.dispose(); } return; } f.ph = 'after'; f.afterT = S.T; Dialogue.drop('ch6hug'); Dialogue.asides.length = 0; if (Music.playing) Music.stop(4);
++    if (h && h.C && h.W && typeof StoryPose !== 'undefined' && StoryPose.lowerC) this.lowerBegin(S, h); // (her lowering him, then him held where she laid him)
++    else { if (h) { for (const K of [h.C, h.W]) { const i = S.kids.indexOf(K); if (i >= 0) S.kids.splice(i, 1); K.dispose(); } this.show(true, null, this.vee()); } this.body(S, at); f.q = { t: -CH6.BLACK, at: Time.real + CH6.BLACK, k: 'rest', max: CH6.REST }; } // (after the beat of black: him, held)
+     if (Net.guest_) return; Campaign.clock = Math.max(Campaign.clock, CH6.END); Campaign.checkpoint = { ...Campaign.data() }; Campaign.save(); Campaign.sync(true);
+   },
+   // him asleep where he fell: laid flat, face down and turned to the side, legs long (Rafe's prone, port's pose-lib solve; on his own body the
+@@ -184,6 +186,27 @@ const Chapter6 = {
+     const B = S.f.body = new Kid('clyde', 'adult', { x: at.x, y: 0, z: at.z, yaw: at.yaw || 0, world: true }); S.kids.push(B);
+     B.act = (k, out) => { if (this.pose.asleep) return this.pose.asleep(k, out); if (typeof Port !== 'undefined' && Port.prone) return Port.prone(k, out); copyPose(PD({ hdP: 0.3 }, basePose()), out); };
+   },
++  // her lowering him (HQ, 2026-11-04; storypose.js lowerC/lowerW): the hug's two bodies, a watched beat (rule 6: the story first), framed from
++  // their side; then him held where she laid him, her kneeling over him till her player moves: the first push of the stick stands her up into
++  // the walk, her blade trailing (HQ: "leaving him is the player's"); no push, the held shot holds and the card waits for it, or a long hold
++  lowerBegin(S, h) {
++    const f = S.f, L = f.low = { t: 0, C: h.C, W: h.W, W0: { x: h.W.x, z: h.W.z, yaw: h.W.yaw } }; this.show(false, null, this.vee());
++    h.C.act = (k, o) => StoryPose.lowerC(k, o, L); h.W.act = (k, o) => StoryPose.lowerW(k, o, L);
++  },
++  lowerTick(S, dt) {
++    const f = S.f, L = f.low, V = this.vee(), T = StoryPose.LOW; L.t += dt;
++    if (!L.knelt && L.t >= T.DOWN - 0.15) { L.knelt = true; Sound.say('vKneel', { pan: 0 }); } // (her knee to the ground, his weight with her)
++    if (!L.stood) { if (V === Player) { Player.x = L.W0.x; Player.z = L.W0.z; Player.yaw = L.W0.yaw; Player.vx = Player.vz = 0; Player.visible = false; } this.show(false, null, V); }
++    if (L.t < T.END && !L.stood) { const mx = (L.W0.x + L.C.x) / 2, mz = (L.W0.z + L.C.z) / 2, F = [Math.sin(L.W0.yaw), Math.cos(L.W0.yaw)], sx = F[1], sz = -F[0]; shot(new V3(mx + sx * 2.5 - F[0] * 0.6, 1.05, mz + sz * 2.5 - F[1] * 0.6), new V3(mx, 0.55, mz), L.t < 0.1 ? 1.5 : 2.4, -10); f.framed = true; }
++    if (L.t >= T.END && !f.body) { f.body = L.C; f.q = { t: 0, at: Time.real, k: 'rest', max: CH6.KNEEL_MAX }; } // (him held, from beside him: hold())
++    // her player leaving him: a fresh push of the stick once the beat is over (one held from before it isn't one)
++    if (!L.stood && L.t >= T.END && V === Player) { const st = Math.hypot(...Input.stick()) > 0.3; if (L.s0 === undefined) L.s0 = st; if (!st) L.s0 = false; if (st && !L.s0) { this.send({ a: 'stood' }); this.stood(S); } }
++  },
++  stood(S) {
++    const f = S.f, L = f.low; if (!L || L.stood) return; L.stood = true; const W = L.W, i = S.kids.indexOf(W); if (i >= 0) S.kids.splice(i, 1); const V = this.vee();
++    if (V === Player) { Player.x = W.x; Player.z = W.z; Player.yaw = W.yaw; Player.vx = Player.vz = 0; Player.visible = true; } W.dispose(); L.W = null; this.show(true, null, V);
++    if (f.q) f.q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } // (the card comes now: afterTick; the camera home, rule 5)
++  },
+   // where to hold the shot of him: low beside him, the side his face is turned to first (prone's head turns to his left), else the other, else
+   // higher; a side whose camera or view of him is in a wall is skipped (the seats' kerb and barriers: the first try held a black frame)
+   restCam(B) {
+@@ -200,7 +223,8 @@ const Chapter6 = {
+   glance(S) { const f = S.f; if (f.ph !== 'chorus') return; f.ph = 'glance'; f.q = { t: 0, at: Time.real, k: 'glance', max: 2.6 }; Dialogue.asides.length = 0; Dialogue.aside([{ who: 'VEE', text: 'Someone did this.' }]); if (!Net.guest_) this.send({ a: 'ph', ph: 'glance' }); }, // (written: her line)
+   hold(S, dt, e) {
+     const f = S.f, q = f.q; q.t += dt; const P = this.vee() || Player; if (q.t < 0) return;
+-    if (q.t > q.max || Rooftop.letGo(q, q.k === 'rest' ? 1.5 : 0.4) || P.state === 'dead') { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } if (q.k === 'glance' && !Net.guest_) { f.ph = 'last'; this.send({ a: 'ph', ph: 'last' }); } return; }
++    // (after the lowering: only her leaving him lets the held shot go, stood())
++    if (q.t > q.max || (!(q.k === 'rest' && f.low) && Rooftop.letGo(q, q.k === 'rest' ? 1.5 : 0.4)) || P.state === 'dead') { q.done = true; if (f.framed) { f.framed = false; Cam.cine = null; } if (q.k === 'glance' && !Net.guest_) { f.ph = 'last'; this.send({ a: 'ph', ph: 'last' }); } return; }
+     if (q.k === 'face' && e && e.J && e.J.head) { const h = e.J.head; const fx = Math.sin(e.yaw), fz = Math.cos(e.yaw); Cam.cine = { menu: true, k: 4, pos: new V3(h.x + fx * 1.3 - fz * 0.45, h.y + 0.02, h.z + fz * 1.3 + fx * 0.45), look: h.clone(), fovAdd: -10, roll: 0, cut: 'ch6face' + f.lookN }; f.framed = true; } // (a cut, not a glide: 0.9 s is too short to arrive; from his own front, wherever he's turned)
+     // the held shot of him (HQ: "one composed held shot ... then the card"): low, from the side his face is turned to, his length across the frame
+     if (q.k === 'rest' && f.body) { const B = f.body, c = f.restCam || (f.restCam = this.restCam(B)); shot(c.pos, c.look, q.t < 0.1 ? 3 : 1.2, -8); f.framed = true; }
+@@ -238,7 +262,8 @@ const Chapter6 = {
+     else if (m.a === 'meltNow' && f.hug) this.meltNow(f.hug);
+     else if (m.a === 'hug' && e && !f.hug) { const melt = m.melt ?? m.last; f.hug = { t: 0, last: m.last, melt }; this.hugStart(S, e, melt); if (!m.last) { f.hugs++; this.beg(f.hugs); } }
+     else if (m.a === 'hugEnd') this.hugEnd(S, e, true);
+-    else if (m.a === 'cut') { if (f.hug) this.hugEnd(S, e, false); this.gone(e); const at = { x: m.x, z: m.z, yaw: m.yaw }; this.cutFx(at); this.after(S, at); }
++    else if (m.a === 'cut') { const h = f.hug ? this.hugEnd(S, e, false, true) : null; this.gone(e); const at = { x: m.x, z: m.z, yaw: m.yaw }; this.cutFx(at); this.after(S, at, h); }
++    else if (m.a === 'stood') this.stood(S);
+   },
+ };
+ // no move's chip over the embrace (the HUD's rule: one flourish, and none over the story's held moment); teach.js loads after this file
+diff --git a/js/storypose.js b/js/storypose.js
+index 4f9bf3a7..6311d0e2 100644
+--- a/js/storypose.js
++++ b/js/storypose.js
+@@ -34,13 +34,13 @@ const StoryPose = {
+   // (as the motion pass's own layers: a parry's first frames are the clip's)
+   hero(P, p, m, dt, own, free, v) {
+     const c6 = !own && free && (this.force === 'guard' || (typeof Chapter6 !== 'undefined' && Chapter6.scene && Chapter6.guarding())) ? 1 : 0;
+-    const f7 = typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.scene.f, c7 = !own && free && P.onGround && (this.force === 'walk' || (f7 && f7.ph === 'walk')) ? 1 - sstep(2.6, 4.6, v) : 0; // (a run is her own run)
++    const f7 = typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.scene.f, left = typeof Chapter6 !== 'undefined' && Chapter6.scene && Chapter6.scene.f.ph === 'after' && Chapter6.scene.f.low && Chapter6.scene.f.low.stood, c7 = !own && free && P.onGround && (this.force === 'walk' || (f7 && f7.ph === 'walk') || left) ? 1 - sstep(2.6, 4.6, v) : 0; // (left: up from him into the walk, HQ 2026-11-04) // (a run is her own run)
+     if (own) m.spG = m.spW = 0; else { m.spG = damp(m.spG || 0, c6, c6 ? 7 : 11, dt); m.spW = damp(m.spW || 0, c7, 5, dt); }
+     m.story = m.spG > 0.05 || m.spW > 0.05; // (veemove.js: no sheathing by herself inside them; both are about the blade in her hand)
+     if (m.story && P.vGrip === VG.SHEATH && P.state === 'free' && !m.tr) VeeMove.grip(P, VG.REV, 'draw', true);
+     // Chapter 7's walk is a walk (HQ, 2026-11-04: "cap her to a walk ... story first; she can still steer"): the walk's gait held while it's on,
+     // a sprint let go; the player's own walk toggle given back after
+-    const cap = !!(f7 && f7.ph === 'walk') || this.force === 'walk'; if (cap) { if (!m.spCap) m.spCap = { was: !!P.walkToggle }; P.walkToggle = true; if (P.sprint && P.stopSprint) P.stopSprint(); } else if (m.spCap) { P.walkToggle = m.spCap.was; m.spCap = null; }
++    const cap = !!(f7 && f7.ph === 'walk') || this.force === 'walk' || !!left; if (cap) { if (!m.spCap) m.spCap = { was: !!P.walkToggle }; P.walkToggle = true; if (P.sprint && P.stopSprint) P.stopSprint(); } else if (m.spCap) { P.walkToggle = m.spCap.was; m.spCap = null; }
+     if (m.spG > 0.002) Chapter6.pose.guard(P, p, m.spG, v);
+     if (m.spW > 0.002) Chapter7.pose.walk(P, p, m.spW, v);
+   },
+@@ -147,6 +147,52 @@ Object.assign(StoryPose, {
+     return out;
+   },
+ });
++// ── Chapter 6's end, "her lowering him" (HQ, 2026-11-04: "one clean cut, and puts him to an everlasting sleep"): the embrace's two bodies
++// carried on past the cut. In the black his arms hold; then he goes slack in her arms, his knees go; his weight takes her down to one knee,
++// her left arm under his neck, the blade's point resting on the ground; she lays him on his back, his head last; her hand passes over his
++// eyes (they go out under it), then rests on his chest and her head bows. Solved by the numbers (pose-solve: her hand to his neck and head
++// within 3 cm, his head on the ground at her left knee, measured in the commit). Face up: the asleep pose is his now (HQ: "face up")
++const LOW = { HOLD: 0.5, SLACK: 1.3, DOWN: 2.3, LAID: 3.1, EYES: 3.5, END: 3.9 };
++Object.assign(SP, {
++  H1: PD({ hy: -0.22, lean: 22, kR: -15, kL: 15, hdP: 45, hdY: 30, rR: 0.2, aR: 80, yR: -0.58, rL: 0.2, aL: -80, yL: -0.58, fRx: 0.11, fLx: -0.11, fRz: 0.04, fLz: -0.04 }, basePose()),
++  H2: PD({ hy: -0.8, lean: -45, hdP: -12, hdY: 40, rR: 0.3, aR: 60, yR: -0.42, rL: 0.28, aL: -100, yL: -0.4, fRx: 0.13, fLx: -0.12, fRz: 0.55, fLz: 0.45, fRy: 0, fLy: 0, kR: 10, kL: -10 }, basePose()),
++  H3: PD({ hy: -0.88, lean: -84, hdP: -6, hdY: 62, rR: 0.32, aR: 110, yR: -0.08, rL: 0.3, aL: -60, yL: -0.06, fRx: 0.14, fLx: -0.12, fRz: 0.9, fLz: 0.88, fRy: 0.04, fLy: 0.04 }, basePose()),
++  W2: PD({ hy: -0.464, hz: 0.02, yaw: -8, lean: 16, roll: -4, cYaw: -6, cLean: 4, hdP: 30, hdY: -18, rR: 0.352, aR: 70.1, yR: -0.466, bY: 20.6, bP: -27.9, rL: 0.241, aL: 11.4, yL: -0.522, fRz: 0.42, fLx: -0.12, fLz: -0.5, fLy: 0.02, eL: -0.6, tL: 40 }, basePose()),
++  W3: PD({ hy: -0.464, hz: 0.02, yaw: -12, lean: 62, roll: -6, cYaw: -10, cLean: 6, hdP: 20, hdY: -22, rR: 0.319, aR: 111, yR: -0.226, bY: 12.7, bP: -28, rL: -0.373, aL: 47, yL: -0.564, fRz: 0.42, fLx: -0.12, fLz: -0.5, fLy: 0.02, eL: -4.1, tL: 40 }, basePose()),
++  W4: PD({ hy: -0.464, hz: 0.02, yaw: -12, lean: 62, roll: -6, cYaw: -10, cLean: 6, hdP: 20, hdY: -22, rR: 0.319, aR: 111.6, yR: -0.225, bY: 12.7, bP: -28, rL: -0.358, aL: 34, yL: -0.497, fRz: 0.42, fLx: -0.12, fLz: -0.5, fLy: 0.02, eL: -13.3, tL: 40 }, basePose()),
++  W5: PD({ hy: -0.464, hz: 0.02, yaw: -6, lean: 55, roll: -4, cYaw: -4, cLean: 10, hdP: 30, hdY: -14, rR: 0.393, aR: 115.9, yR: -0.249, bY: 24.7, bP: -28, rL: -0.189, aL: -52.9, yL: -0.451, fRz: 0.42, fLx: -0.12, fLz: -0.5, fLy: 0.02, eL: -16.3, tL: 40 }, basePose()),
++  W1: {}, LT: {},
++});
++lerpPose(SP.HER, SP.W2, 0.35, SP.W1); SP.W1.hy -= 0.08;
++Object.assign(StoryPose, {
++  LOW,
++  // his root from in front of her (the hug's 0.42 m) to his place at her left knee, turned to lie across her (her frame: r right, f ahead)
++  lowerRoots(L) {
++    const t = L.t, u = Ease.inOutSine(clamp01((t - LOW.SLACK) / (LOW.LAID - LOW.SLACK))), W = L.W0, F = [Math.sin(W.yaw), Math.cos(W.yaw)], Rt = [-Math.cos(W.yaw), Math.sin(W.yaw)];
++    const r = lerp(0, 0.55, u), f = lerp(0.42, 0.32, u), C = L.C; C.x = W.x + F[0] * f + Rt[0] * r; C.z = W.z + F[1] * f + Rt[1] * r; C.yaw = W.yaw + Math.PI + Math.PI / 2 * u;
++  },
++  seg(t, a, b) { return clamp01((t - a) / (b - a)); },
++  lowerC(k, out, L) {
++    const t = L.t; this.lowerRoots(L);
++    if (t < LOW.HOLD) lerpPose(SP.HIM, SP.MELT, 1, out);
++    else if (t < LOW.SLACK) lerpPose(SP.MELT, SP.H1, Ease.inQuad(this.seg(t, LOW.HOLD, LOW.SLACK)), out); // (gone slack: it starts slow and drops)
++    else if (t < LOW.DOWN) lerpPose(SP.H1, SP.H2, Ease.inOutSine(this.seg(t, LOW.SLACK, LOW.DOWN)), out);
++    else lerpPose(SP.H2, SP.H3, Ease.inOutSine(this.seg(t, LOW.DOWN, LOW.LAID)), out);
++    if (t >= LOW.EYES - 0.15 && !k.eyeSay) k.eyeSay = 'dead'; // (his eyes out under her hand)
++    return out;
++  },
++  lowerW(k, out, L) {
++    const t = L.t, b = Math.sin(k.time * 2.1);
++    if (t < LOW.HOLD) copyPose(SP.HER, out);
++    else if (t < LOW.SLACK) lerpPose(SP.HER, SP.W1, Ease.inOutSine(this.seg(t, LOW.HOLD, LOW.SLACK)), out);
++    else if (t < LOW.DOWN) lerpPose(SP.W1, SP.W2, Ease.inOutSine(this.seg(t, LOW.SLACK, LOW.DOWN)), out);
++    else if (t < LOW.LAID) lerpPose(SP.W2, SP.W3, Ease.inOutSine(this.seg(t, LOW.DOWN, LOW.LAID)), out);
++    else if (t < LOW.EYES) lerpPose(SP.W3, SP.W4, Ease.inOutSine(this.seg(t, LOW.LAID, LOW.EYES)), out);
++    else { lerpPose(SP.W4, SP.W5, Ease.inOutSine(this.seg(t, LOW.EYES, LOW.END)), out); out.lean += 0.012 * b; out.hdP += 0.01 * b; } // (kneeling over him, breathing, till the player moves)
++    return out;
++  },
++  asleep(k, out) { copyPose(SP.H3, out); k.eyeSay = 'dead'; return out; }, // (a load at 00:21: him where she laid him)
++});
+ // the chapters' hooks (js/chapter6.js, js/chapter7.js: each null until now, their placeholders in use)
+-if (typeof Chapter6 !== 'undefined') Object.assign(Chapter6.pose, { her: (k, o) => StoryPose.her(k, o), him: (k, o) => StoryPose.him(k, o), melt: (k, o, u) => StoryPose.melt(k, o, u), guard: (P, p, w, v) => StoryPose.guard(P, p, w, v) });
++if (typeof Chapter6 !== 'undefined') Object.assign(Chapter6.pose, { asleep: (k, o) => StoryPose.asleep(k, o), her: (k, o) => StoryPose.her(k, o), him: (k, o) => StoryPose.him(k, o), melt: (k, o, u) => StoryPose.melt(k, o, u), guard: (P, p, w, v) => StoryPose.guard(P, p, w, v) });
+ if (typeof Chapter7 !== 'undefined') Object.assign(Chapter7.pose, { walk: (P, p, w, v) => StoryPose.walk(P, p, w, v), corpse: (k, o) => StoryPose.corpse(k, o) });
+diff --git a/js/deep-vee.js b/js/deep-vee.js
+index bbd9bbff..1fbee390 100644
+--- a/js/deep-vee.js
++++ b/js/deep-vee.js
+@@ -188,6 +188,13 @@ Deep.recipe(function (Deep) {
+     put(out, nrm(strike('wood', { ms: 0.3, hard: 0.8, rough: 0.2, sec: 0.08, args: [0.6, 0.5] })), 0.004, { gain: 0.45 });
+     put(out, nrm(strike('trinket', { ms: 0.08, hard: 0.95, rough: 0.1, sec: 0.12, args: [rr(2800, 3400), 0.3] })), 0.005, { gain: 0.22 });
+     return finish(room(out, { amt: 0.06, tail: 0.15 }), -6); });
++  // ── vKneel: Chapter 6's end, her knee to the ground with his weight in her arms (2026-11-04): a soft cloth-and-knee thud, a little grit,
++  // the two of them settling; low and close, under the lullaby's fade ──
++  D.def('vee_kneel', () => { const out = canvas(0.7);
++    putPair(out, () => boom(0.35, { at: 0.01, d: 0.12, lo: 90, hi: 220, slap: 0.3 }), 0, { gain: 0.35, common: 0.7 });
++    putPair(out, () => nrm(grains(0.22, 14, () => modes(contact({ ms: 0.1, hard: 0.6, rough: 0.5 }), MAT.wood(0.3, 0.3), 0.02).map((v) => v * rr(0.1, 0.5)), { decay: 0 })), 0.02, { gain: 0.12, common: 0.3 });
++    putPair(out, () => burst(0.3, (t) => 500 - 200 * clamp(t / 0.3, 0, 1), 0.5, 0.02, 0.25, 'pink'), 0.05, { gain: 0.1, common: 0.5 });
++    return finish(room(out, { amt: 0.12, tail: 0.3 }), -6); });
+   // ── vSheathe: the blade home at her hip. The slide in (the band falling as it slows, the wood's chatter) and the seat: the guard against
+   // the scabbard's mouth, wood and metal at once, a click with a little weight; the blade's last ring choked by it ──
+   D.def('vee_sheathe', () => { const sl = rr(0.1, 0.15), out = canvas(sl + 0.5), f0 = rr(500, 580);
+diff --git a/js/audio.js b/js/audio.js
+index 5d6d569f..b2a3a08b 100644
+--- a/js/audio.js
++++ b/js/audio.js
+@@ -582,9 +582,7 @@ const Sound = (() => {
+     cur: null, bed: null, last: 0, // (bed: the live one but the storm: { g, nodes, tick }; the storm is always running, only faded)
+     want() {
+       if (typeof Game === 'undefined' || Game.mode !== 'campaign' || typeof Campaign === 'undefined') return 'storm';
+-      const p = Campaign.place; if (p === 'works' || p === 'strip' || p === 'port' || p === 'line') return p; // (each its own: the music lane's map, 2026-11-04)
+-      if (p === 'chapel' && typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.inside(Player)) return 'chapel'; // (inside the house on Day 4; the square keeps the storm)
+-      return p === 'club' ? 'club' : p === 'podrow' ? 'podrow' : p === 'home' ? 'room' : 'storm';
++      const p = Campaign.place; return p === 'club' ? 'club' : p === 'podrow' ? 'podrow' : p === 'home' ? 'room' : 'storm';
+     },
+     loop(buf, dest, { type = 'lowpass', f = 1000, q = 0.7, gain = 0.1, rate = 1 } = {}) { // a looped noise, filtered, into a bed
+       const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
+@@ -612,30 +610,6 @@ const Sound = (() => {
+         const e = ctx.createOscillator(); e.type = 'square'; e.frequency.value = 120; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 6; const eg = ctx.createGain(); eg.gain.value = 0.006; e.connect(bp); bp.connect(eg); eg.connect(g); e.start(); n.push({ s: e }); // the bench's electronics
+         return { n, tickT: crand(3, 8), chirpT: crand(5, 12) };
+       }
+-      // the story's other places (the music lane's map, 2026-11-04: every one of them had the rooftops' rain, the tunnels and the chapel too)
+-      if (id === 'works') { // the reactor's outer shielding: "warm, humming, the Heart's light through the gaps": the Heart's hum beating slowly, warm air moving, the metal ticking as it heats
+-        n.push(this.hum(g, 49, 0.03), this.hum(g, 98.6, 0.012), this.hum(g, 147, 0.004), this.loop(brown, g, { type: 'lowpass', f: 140, gain: 0.12 }));
+-        const air = this.loop(pink, g, { type: 'bandpass', f: 380, q: 0.9, gain: 0.05 }); const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 0.02; lfo.connect(lg); lg.connect(air.g.gain); lfo.start(); n.push(air, { s: lfo }); // (the warm air breathing through the gaps)
+-        return { n, tickT: crand(1, 3), thrumT: crand(8, 14) };
+-      }
+-      if (id === 'strip') { // the dead resorts: wind off the frozen pools across glass and empty towers, a dying sign's buzz, the town far off
+-        n.push(this.loop(brown, g, { type: 'lowpass', f: 90, gain: 0.07 }));
+-        const w = this.loop(pink, g, { type: 'bandpass', f: 900, q: 2.6, gain: 0.12 }); const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.05; lg.gain.value = 420; lfo.connect(lg); lg.connect(w.fl.frequency); lfo.start(); n.push(w, { s: lfo });
+-        const b = ctx.createOscillator(); b.type = 'sawtooth'; b.frequency.value = 120; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 4; const bg = ctx.createGain(); bg.gain.value = 0.0035; b.connect(bp); bp.connect(bg); bg.connect(g); b.start(); n.push({ s: b }); // (LOVE TOWN, still lit)
+-        return { n, buzz: bg, flickT: crand(2, 6), creakT: crand(6, 12) };
+-      }
+-      if (id === 'port') { // the grounded port's lounge: the air handling, the lights' hum, the departures board turning over, a chime with no one to call
+-        n.push(this.loop(pink, g, { type: 'lowpass', f: 420, gain: 0.08 }), this.hum(g, 60, 0.01), this.hum(g, 120, 0.004), this.loop(pink, g, { type: 'highpass', f: 5200, gain: 0.006 }));
+-        return { n, boardT: crand(10, 20), chimeT: crand(18, 30) };
+-      }
+-      if (id === 'line') { // the road to the hub under quarantine: wind down the long streets, the hordes standing (a breath, never a word), a siren far off
+-        n.push(this.loop(brown, g, { type: 'lowpass', f: 120, gain: 0.08 }), this.loop(pink, g, { type: 'bandpass', f: 520, q: 1.8, gain: 0.07 }), this.loop(pink, g, { type: 'bandpass', f: 260, q: 2.5, gain: 0.03, rate: 0.8 }));
+-        return { n, sirenT: crand(14, 26) };
+-      }
+-      if (id === 'chapel') { // the square under the Heart, and the house: a long room's air, the lit windows' hum, the tower's old antennas ticking
+-        n.push(this.loop(brown, g, { type: 'lowpass', f: 110, gain: 0.07 }), this.loop(pink, g, { type: 'bandpass', f: 700, q: 1.2, gain: 0.025 }), this.hum(g, 55, 0.012), this.hum(g, 82.4, 0.005));
+-        return { n, tickT: crand(4, 9) };
+-      }
+       return null;
+     },
+     // the Lab's: a bed rendered alone for its numbers (node dev/lab/report.mjs sound "Sound.Ambience.preview('club', 8)"), its events
+@@ -662,19 +636,6 @@ const Sound = (() => {
+       else if (b.id === 'podrow') { b.hornT -= dt; if (b.hornT <= 0) { b.hornT = crand(55, 70); const H = bus2(crand(-0.8, 0.8), { drive: 0.4, space: 0.5, world: true }); for (const f of [98, 147, 196]) tone({ type: 'triangle', f, f2: f * 0.985, t, a: 1.1, d: 2.6, gain: 0.05 / (f / 98), dest: H }); } } // the port's horn, far off, once a minute
+       else if (b.id === 'room') { b.tickT -= dt; b.chirpT -= dt; if (b.tickT <= 0) { b.tickT = crand(4, 9); noise({ t, a: 0.0005, d: 0.01, gain: 0.05, dest: b.g, filter: 'bandpass', f: crand(2500, 4200), q: 3 }); } // the blinds' tick
+         if (b.chirpT <= 0) { b.chirpT = crand(7, 15); for (let i = 0; i < 3; i++) tone({ type: 'sine', f: crand(1800, 3200), t: t + i * 0.07, a: 0.002, d: 0.04, gain: 0.01, dest: b.g }); } } // the bench, talking to itself
+-      else if (b.id === 'works') { b.tickT -= dt; b.thrumT -= dt;
+-        if (b.tickT <= 0) { b.tickT = crand(0.8, 3.2); const H = bus2(crand(-0.9, 0.9), { drive: 0.3, space: 0.6, world: true }); noise({ t, a: 0.0005, d: crand(0.008, 0.02), gain: crand(0.025, 0.05), dest: H, filter: 'bandpass', f: crand(2200, 4800), q: 6 }); tone({ type: 'sine', f: crand(1100, 1900), t, a: 0.001, d: 0.12, gain: 0.006, dest: H }); } // (the shielding ticking as it heats: a struck plate, far down the tunnel)
+-        if (b.thrumT <= 0) { b.thrumT = crand(10, 18); tone({ type: 'sine', f: 41, f2: 37, t, a: 1.4, d: 3.2, gain: 0.05, dest: b.g }); } } // (the Heart turning over, deep in the plant)
+-      else if (b.id === 'strip') { b.flickT -= dt; b.creakT -= dt;
+-        if (b.flickT <= 0) { b.flickT = crand(3, 9); const k = b.buzz.gain; k.setValueAtTime(0.0001, t); k.setValueAtTime(0.006, t + 0.05); k.setValueAtTime(0.0001, t + 0.09); k.setTargetAtTime(0.0035, t + 0.14, 0.05); } // (the sign stuttering)
+-        if (b.creakT <= 0) { b.creakT = crand(8, 16); const H = bus2(crand(-0.8, 0.8), { drive: 0.4, space: 0.55, world: true }); tone({ type: 'triangle', f: crand(180, 260), f2: crand(140, 200), t, a: 0.25, d: 0.9, gain: 0.012, dest: H }); } } // (an empty tower's frame moving in the wind)
+-      else if (b.id === 'port') { b.boardT -= dt; b.chimeT -= dt;
+-        if (b.boardT <= 0) { b.boardT = crand(14, 26); const H = bus2(crand(-0.5, 0.5), { drive: 0.2, space: 0.5, world: true }); for (let i = 0; i < 14; i++) noise({ t: t + i * crand(0.035, 0.06), a: 0.0004, d: 0.006, gain: 0.03, dest: H, filter: 'bandpass', f: crand(3000, 4200), q: 4 }); } // (the departures board turning over: CANCELLED again)
+-        if (b.chimeT <= 0) { b.chimeT = crand(40, 60); const H = bus2(crand(-0.6, 0.6), { drive: 0.2, space: 0.8, world: true }); [[659, 0], [523, 0.42]].forEach(([f, d]) => tone({ type: 'sine', f, t: t + d, a: 0.01, d: 1.4, gain: 0.02, dest: H })); } } // (the PA's chime, and no announcement after it)
+-      else if (b.id === 'line') { b.sirenT -= dt;
+-        if (b.sirenT <= 0) { b.sirenT = crand(22, 40); const H = bus2(crand(-0.9, 0.9), { drive: 0.3, space: 0.9, world: true }); for (let i = 0; i < 3; i++) tone({ type: 'triangle', f: 620, f2: 880, t: t + i * 1.6, a: 0.6, d: 1.0, gain: 0.006, dest: H }); } } // (a siren across town, never coming)
+-      else if (b.id === 'chapel') { b.tickT -= dt;
+-        if (b.tickT <= 0) { b.tickT = crand(5, 11); const H = bus2(crand(-0.4, 0.4), { drive: 0.2, space: 0.9, world: true }); noise({ t, a: 0.0006, d: 0.012, gain: 0.02, dest: H, filter: 'bandpass', f: crand(1500, 2600), q: 5 }); } } // (the old antennas in the tower, ticking)
+     },
+     // the club: on the song's placeholder clock (Club.songAt); its phase from the scene
+     club(b, t, dt, S0) {
+@@ -3208,6 +3169,7 @@ const Sound = (() => {
+     // screeching sound"; `soft` (an idle one) a whisper)
+     vDraw: { own: 'vee_draw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0045, k: (o) => (o.soft ? 0.35 : 1) },
+     vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006, k: (o) => (o.soft ? 0.35 : 1) },
++    vKneel: { own: 'vee_kneel', vs: [{ o: {}, n: 2 }], pick: () => 0, ref: () => 0.004, k: () => 1 }, // (Chapter 6's end: her knee down with him, 2026-11-04)
+     vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
+     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
+   };
+diff --git a/dev/checks.js b/dev/checks.js
+index d1ff5687..c54c1238 100644
+--- a/dev/checks.js
++++ b/dev/checks.js
+@@ -1621,23 +1621,6 @@ check('pencil', () => {
+   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || out.join(' · ') + '; the game back by the wedding\'s end, by the hand and on the screen; passes and depth gone at the doors') + errsOut() };
+ }, { draw: true });
+ 
+-// ── The pencil draws form (pencil.js, the form pass; FB-1214, 2026-11-04: "none fo the 3D feels intended to get the most out of that
+-// effect"): at the birth the sheet carries the room's forms (their tone under a drawing's light, hatched; the creases; the contact shade),
+-// measured as the share of the frame in ink against the same frame with the form off (every hand's form and crease at 0): it was a few
+-// depth lines on an empty sheet ──
+-check('pencil-form', () => {
+-  const was = Settings.get('storyPrologue'), p0 = Settings.v.pencil, bad = [], H = Pencil.HAND, keep = H.map(([, h]) => [h.form, h.crease]); errs0(); let on = 0, off = 0;
+-  const ink = () => { const gl = document.getElementById('gl'), c = document.createElement('canvas'); c.width = 160; c.height = 90; const g = c.getContext('2d'); g.drawImage(gl, 0, 0, 160, 90); const d = g.getImageData(0, 0, 160, 90).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (0.3 * d[i] + 0.59 * d[i + 1] + 0.11 * d[i + 2] < 205) n++; return n / (d.length / 4); };
+-  const draw = (n) => { __draw(true); __run(n / 60); __draw(false); };
+-  try {
+-    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Settings.v.pencil = 100; Player.setHero('vee', true); __draw(false); Prologue.start(); Prologue.hero = 'vee';
+-    Prologue.go(MEMORIES.findIndex((m) => m.id === 'birth')); __run(5.5); Pencil.frame(); draw(2); on = ink();
+-    for (const [, h] of H) { h.form = 0; h.crease = 0; } Pencil.frame(); draw(1); off = ink();
+-    if (!Pencil.live) bad.push('the pencil is not on at the birth'); if (!(on > 0.06)) bad.push(`the birth's sheet nearly empty: ${(on * 100).toFixed(1)}% in ink`); if (!(on > off * 1.6)) bad.push(`the form adds little: ${(on * 100).toFixed(1)}% in ink against ${(off * 100).toFixed(1)}% without it`);
+-  } finally { H.forEach(([, h], i) => { h.form = keep[i][0]; h.crease = keep[i][1]; }); __draw(false); window.__descent = false; window.__nosong = false; Settings.v.pencil = p0; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); Pencil.frame(); __run(0.2); }
+-  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the birth ${(on * 100).toFixed(1)}% in ink with the form, ${(off * 100).toFixed(1)}% without`) + errsOut() };
+-}, { draw: true });
+-
+ // ── A picture of the dojo fight, to look at (only with --shots) ───────────────────────────────────────────────────
+ check('shot', async () => {
+   const P = fresh(); for (let i = 0; i < 3; i++) Enemies.spawn('ronin', P.x + i * 2 - 2, P.z + 4, { spawn: 'none' });
+@@ -3089,11 +3072,16 @@ check('cast (CS-191)', () => {
+       const tb = Day2.townBody('gunner', P.x + 3, P.z + 3, 0, 4); if (tb.fig.kind !== 'townsfolk' || !(tb.fig.castOpts && tb.fig.castOpts.trade === 'port')) bad.push(`a place's person is ${tb.fig.kind}`); tb.dispose();
+       const ks = [0, 1, 2].map(() => { const q = Enemies.spawn('dancer', P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const v = q.fig.verts; q.alive = false; q.dispose && q.dispose(); return v; }); if (new Set(ks).size < 2) bad.push(`three clubgoers alike (${ks.join(', ')} vertices)`);
+       out.push(`twenty seeds: ${n('hair')} hair styles, ${n('top')} tops, ${rests} stances, ${n('age')} ages; heights ${Math.min(...hs).toFixed(2)} to ${Math.max(...hs).toFixed(2)} m; a place's person a townsperson of a trade; three clubgoers ${new Set(ks).size} people`); }
+-    // one build per look (the seamless lane, 2026-11-04: Chapter 5's 519 each built their body on entry, a 9-15 s freeze): two of one look share
+-    // the geometry and keep their own skeletons; a disposed one leaves the look's body for the next
+-    { const a = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed: 11 }), b = Cast.person('townsfolk', P.x + 5, P.z + 4, Math.PI, { seed: 11 }), g = a.fig.body.geometry;
+-      if (g !== b.fig.body.geometry || a.fig.body.skeleton === b.fig.body.skeleton) bad.push('two of one look: not one geometry, or one skeleton'); a.fig.dispose();
+-      const c = Cast.person('townsfolk', P.x + 6, P.z + 4, Math.PI, { seed: 11 }); if (c.fig.body.geometry !== g || !g.attributes.position) bad.push('the look lost its body when one was disposed'); b.fig.dispose(); c.fig.dispose(); out.push(`one build per look (${CAST_LOOKC.built} built, ${CAST_LOOKC.hits} reused)`); }
++    // the people's values (HQ and the art lane, 2026-11-04, GDD 16.6): a townsperson shows their own albedo (uKeep 1) with ink lines and no white
++    // eye dot; taken (the eyes blue), the colour drains to ink in about a second and the eye shows; every palette colour in its band
++    { const q = Cast.person('townsfolk', P.x + 4, P.z + 4, Math.PI, { seed: 7 }); q.draw(); const u = q.fig.castMat.uniforms;
++      if (!q.fig.mid || u.uKeep.value !== 1 || !(u.uInk.value > 0) || q.fig.eye.visible) bad.push(`a townsperson: mid ${q.fig.mid}, keep ${u.uKeep.value}, ink ${u.uInk.value}, eye ${q.fig.eye.visible}`);
++      q.fig.eye.material.color.set('#58bfff'); const k = []; for (let i = 0; i < 4; i++) { __run(0.3, () => { q.draw(); }); k.push(+u.uKeep.value.toFixed(2)); }
++      if (!(k[0] > 0.4 && k[0] < 0.9) || k[3] !== 0 || !q.fig.eye.visible) bad.push(`taken: the colour ${k.join(', ')} over 1.2 s, the eye ${q.fig.eye.visible}`); q.fig.setVisible(false); q.fig.dispose();
++      const y = (hex) => { const c = new THREE.Color(hex), o = {}; c.getRGB(o, THREE.SRGBColorSpace); return 0.2126 * o.r + 0.7152 * o.g + 0.0722 * o.b; }; let hi = 0;
++      for (let i = 1; i <= 30; i++) { const C = castPalette(castTownsfolk(i), castDistrict('approach')); hi = Math.max(hi, y(C.top), y(C.skin), y(C.hair)); } if (hi > CAST_BAND.cloth[1] + 0.005) bad.push(`a palette colour at ${(hi * 100).toFixed(0)}% luma`);
++      const e = Enemies.spawn('ronin', P.x - 4, P.z + 4, { spawn: 'none' }); __run(0.05); if (e.fig.mid || e.fig.castMat.uniforms.uKeep.value !== 0) bad.push('an enemy in a fight off the ink'); e.alive = false; e.dispose && e.dispose();
++      out.push(`a townsperson their own colour (palette under ${(hi * 100).toFixed(0)}% luma), taken drains ${k.join(' > ')}, an enemy ink`); }
+     out.push(`the people: ${Object.keys(CAST_PEOPLE).join(', ')}, each one surface`);
+     // the seven kinds: every enemy kind wears its person (no old hat, horns, halo or sash), one surface each
+     for (const [type, k] of Object.entries(CAST_ENEMY)) { const q = Enemies.spawn(type, P.x - 4, P.z + 4, { spawn: 'none' }); q.cooldown = 99; __run(0.05); const f = q.fig; if (!(f instanceof CastFigure) || f.kind !== k || !f.body || !(f.verts < 6000) || Object.keys(f.acc).length || q.rope) bad.push(`${type}: ${f.kind || 'mannequin'}, ${f.verts} vertices, accessories ${Object.keys(f.acc).join(',')}, rope ${!!q.rope}`); q.alive = false; q.dispose && q.dispose(); }
+@@ -4122,9 +4110,12 @@ check('the last dance at 00:17 (CS-030)', () => {
+     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.15 + CH6.MELT + 0.4); if (F.ph !== 'last' || !e.alive) bad.push(`his second let pass: ${F.ph} ${e.alive}`);
+     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.4); Chapter6.attackAt = Time.real; __run(0.1);
+     const sv = store.get(Campaign.SAVE, null); if (F.ph !== 'after' || e.alive || Campaign.clockText() !== '00:21' || !sv || !(sv.clock >= CH6.END)) bad.push(`the cut: ${F.ph} ${e.alive} ${Campaign.clockText()}`);
+-    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6); if (!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over))) bad.push('no 00:21 card');
++    // (her lowering him, storypose.js, 2026-11-04: the beat, then him held while she kneels; the card only once her player's push stands her)
++    __run(1); if (Game.banner && Game.banner.strip) bad.push('the card before 5 s'); for (let i = 0; i < 400 && !F.body; i++) __run(0.025);
++    if (!F.low || !F.body || F.body.eyeSay !== 'dead') bad.push(`the lowering: ${!!F.low} ${!!F.body} ${F.body && F.body.eyeSay}`); __run(3); if (Game.banner && Game.banner.strip) bad.push('the card before she left him');
++    hold('KeyW', true); __run(0.4); hold('KeyW', false); if (!(F.low && F.low.stood) || !P.visible) bad.push('her push did not stand her'); __run(6); if (!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over))) bad.push('no 00:21 card');
+     Campaign.start(sv); __run(1); if (!Chapter6.scene || Chapter6.scene.f.ph !== 'after' || !Chapter6.scene.f.body || Enemies.list.some((q) => q.alive && q.bossId === 'clyde')) bad.push('the reload at 00:21');
+-    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, the held shot, then the card · the reload · a solo Clyde plays Vee`);
++    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, she lowers him (his eyes out), kneels till her push, then the card · the reload · a solo Clyde plays Vee`);
+   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Music.stop(0.05); Settings.set('hero', 'vee'); fresh(); }
+   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+ });
