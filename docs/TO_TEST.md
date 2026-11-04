@@ -5,6 +5,15 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## The story's four poses: her open arms, the embrace, her trailing walk, his standing corpse (2026-11-04; CS-030)
+
+Production, the campaign. **Chapter 6:** between his strings, standing near him, Vee opens her arms wide toward him, blade hanging from her
+hand, leaning in; any parry plays from it as before. Hold F for a hug: her arms round his waist under his stiff, held-out arms, her cheek on
+his shoulder, her blade down across his back; the last one, his arms close over her shoulders and his head comes down to hers. **Chapter 7:**
+walking to the chapel, her shoulders and head drop and the blade trails behind her, its point just off the ground (a run is her ordinary
+run). Once the oath is armed, his body stands slack beside her, head hanging; each blow jerks him the wrong way as his arm comes up. Judge:
+do the open arms read as an embrace offered, the hug as a hug, the corpse as dead and wrong?
+
 ## Chapter 7, the oath, to the silence (2026-11-03; CS-030)
 
 After Chapter 6's 00:21, walk on up the line ("The centre of town."): the chapel square at 00:58. Go in and up the aisle; the priest

@@ -94,11 +94,12 @@ const Oath = {
   raise(B, L) { this.solve(B, L); B.fig.update(B.J, B); this.lay(B, L); },
   // the body's pose (lying, its arm toward the blow when it parries), solved; L.W its joints where they lie
   solve(B, L) {
-    const J = B.J, s = B.scale || 1, b = B.build, p0 = B.anim.pose, P = this.pose || (this.pose = basePose());
-    lerpPose(p0, A.E_DOWN, L.u, P); solveRig(B, J, P);
+    // (a body kept standing, B.stand: Chapter 7's, his dead body upright as it parries for her, HQ-2026-11-03-002 (storypose.js); lie 0)
+    const J = B.J, s = B.scale || 1, b = B.build, p0 = B.anim.pose, P = this.pose || (this.pose = basePose()), lie = B.stand ? 0 : L.u;
+    lerpPose(p0, A.E_DOWN, lie, P); solveRig(B, J, P);
     // the lie: up turned to the ground's way (on its back, the way it faced reversed; on its side, toward its right), about the hips
-    _ov.copy(L.side === 'side' ? J.Rt : J.F).multiplyScalar(-1); _oq.setFromUnitVectors(_oU, _ov); L.q.copy(_oqI).slerp(_oq, L.u);
-    L.p.copy(J.hip); L.drop = (J.hip.y - (B.y + (L.side === 'side' ? 0.2 : 0.15) * s)) * L.u;
+    _ov.copy(L.side === 'side' ? J.Rt : J.F).multiplyScalar(-1); _oq.setFromUnitVectors(_oU, _ov); L.q.copy(_oqI).slerp(_oq, lie);
+    L.p.copy(J.hip); L.drop = (J.hip.y - (B.y + (L.side === 'side' ? 0.2 : 0.15) * s)) * lie;
     // no blow coming: its free hand takes up a reach the story set (ent.reachAt: the club's reunion, the reviver's hand; club.js), solved in
     // the body's own upright frame as the parry's arm is (HQ, 2026-10-28: "so the reach survives Chapter 3 on")
     L.rk = damp(L.rk || 0, B.reachAt && !L.arm && L.u >= OATH.READY ? 1 : 0, 6, 1 / 60);
@@ -110,6 +111,7 @@ const Oath = {
       const Ql = loc(L.arm.at, _ov2), dir = _ov3.set(...L.arm.dir).applyQuaternion(_oq2);
       const arm = (b.ua + b.fa) * s * 0.97, bl = b.blade * s, toQ = _ov.subVectors(Ql, J.shR), dist = toQ.length(); toQ.normalize();
       const H = _oH.copy(J.shR).addScaledVector(toQ, dist > arm + 0.1 ? arm : Math.max(0.2 * s, dist * 0.55)); // (the hand out toward it; close in, the elbow bent)
+      if (B.stand) { H.copy(J.shR).addScaledVector(toQ, Math.min(dist, arm) * 0.45); H.y = clamp(Ql.y + 0.08 * s, J.shR.y - 0.3 * s, J.shR.y + 0.3 * s); } // (standing: the forearm up at the blow's height, the elbow under it, not a straight arm thrown out: HQ's gate, 2026-11-04)
       const bd = _oB.subVectors(Ql, H); if (bd.lengthSq() < 1e-4) bd.copy(toQ); bd.normalize(); bd.addScaledVector(dir, -0.7 * bd.dot(dir)).normalize(); // (the blade across the blow, not along it)
       const v = H.sub(J.neck), up = v.dot(_oU), hz = _ov.copy(v).addScaledVector(_oU, -up);
       const ch = { rR: hz.length() / s, aR: Math.atan2(hz.dot(J.cRt), hz.dot(J.cF)), yR: up / s, bY: Math.atan2(bd.dot(J.cRt), bd.dot(J.cF)), bP: Math.asin(clamp(bd.dot(_oU), -1, 1)), grip: 0 };
@@ -120,7 +122,7 @@ const Oath = {
   },
   // the figure, drawn from those joints, turned and lowered as one about the hips
   lay(B, L) {
-    const g = B.fig.group; g.quaternion.copy(L.q); g.scale.set(1, 1, 1); if (B.fig.shadow) B.fig.shadow.visible = L.u < 0.05; // (its ground shadow would turn up with it, a plate at its feet: bodies.js does the same)
+    const g = B.fig.group; g.quaternion.copy(L.q); g.scale.set(1, 1, 1); if (B.fig.shadow) B.fig.shadow.visible = B.stand || L.u < 0.05; // (its ground shadow would turn up with it, a plate at its feet: bodies.js does the same)
     _ov.copy(L.p).applyQuaternion(L.q); g.position.set(L.p.x - _ov.x, L.p.y - _ov.y - L.drop, L.p.z - _ov.z);
     if (B.ribbons) for (const r in B.ribbons) B.ribbons[r].mesh.visible = false; if (B.smear) B.smear.mesh.visible = false; // (a scarf or a trail strung from the upright body would hang in the air)
   },
