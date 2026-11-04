@@ -494,6 +494,8 @@ const Snd = (() => {
     // a skip: everything out in a few hundredths, the hall left to ring under the cut; the arrival's hit follows
     skip() { skips++; if (!on()) return; const t = ac.currentTime; for (const g of live.splice(0)) { const p = g.gain; if (p.cancelAndHoldAtTime) p.cancelAndHoldAtTime(t); else p.cancelScheduledValues(t); p.setTargetAtTime(0.0001, t, 0.03); }
       for (const g of [beam, sub.g, flightV.g, flightV.rg, flightV.agn, chord.out]) lin(g, 0, t, 0.03); mstop(null, 0.09); },
+    // back on the menu after New Game's dive took the loop down with it (the jump, go): the cold chord and the menu's loop again
+    back() { if (!on() || MUS.live.some((m) => m.k === 'menu')) return; setChord('cold', 3, 0.07); mplay('menu', ac.currentTime + 0.3, { loop: true, fade: 2.5 }); },
     update() {},
   };
 })();
@@ -716,10 +718,11 @@ function frame(now) {
 // lens punching in as it goes, and a flash the game's descent
 // (js/descent.js) opens out of. A trick, not a journey (2026-10-13: "most games and movies imply alot of tricks to convey the scale"):
 // 2.1 s from the menu to a few hundred km, the zoom doing most of the work
-// (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period")
+// (no score of its own: 2026-10-13, "don't bother with your own track transitioning into mine, remove your track period"; since 2026-11-04 the title's own voice carries it, its jump and its flight, no new track: js/introsound.js, FB-1211)
 let dive = null, diveEnd = -1e9;
 function startDive(done) { const F = new V3(); cam2.getWorldDirection(F);
   dive = { t: 0, T: 2.1, done, dir: cam2.position.clone().normalize(), a0: cam2.position.length() - 1, F, up: cam2.up.clone(), fov: cam2.fov, ui: {} };
+  Snd.go(); // (the title's jump: the reversed swell into the flight chord, the menu's loop out under it; the flight rises below and on in the descent, FB-1211)
   for (const k in ui) if (ui[k] && ui[k].style) dive.ui[k] = ui[k].style.opacity;
   const fl = document.createElement('div'); fl.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,#eef3ff 0%,#cfdcf5 55%,#9fb4dc 100%);opacity:0'; root.appendChild(fl); dive.fl = fl;
   }
@@ -733,7 +736,7 @@ function diveFrame(dt) { const D = dive; D.t += dt; const u = Math.min(1, D.t / 
   cam2.fov = D.fov + (18 - D.fov) * sm(0.15, 1, u); cam2.updateProjectionMatrix(); townMat.uniforms.fade.value = 1; rp.scene = scene2; rp.camera = cam2;
   for (const k in D.ui) ui[k].style.opacity = String(Math.min(+(D.ui[k] || 1), Math.max(0, 1 - D.t / 0.5)));
   // (no speed lines: 2026-10-13, "The speed lines are ugly")
-  D.fl.style.opacity = String(sm(0.8, 1, u));
+  D.fl.style.opacity = String(sm(0.8, 1, u)); Snd.flight(0.2 + 0.9 * s);
   if (u >= 1 && !D.fired) { D.fired = true; diveEnd = performance.now(); const done = D.done;
     setTimeout(() => { D.fl.remove(); for (const k in D.ui) ui[k].style.opacity = D.ui[k]; dive = null; }, 400); done(); } }
 // the descent's previs only (?devdescent; CS-030, 2026-10-13, the user: "the beginning has to transition from Pluto's position during the
@@ -793,9 +796,10 @@ if (new URLSearchParams(location.search).has('devdescent')) { let p0 = null; con
     { const f = root.getElementById('foot'); if (f) { f.style.pointerEvents = 'auto'; f.addEventListener('pointerdown', (e) => { e.stopPropagation(); DevGate.tap(); }); } } // developer mode on the public site: the build id tapped 7 times asks the password (util.js DevGate, 2026-10-13)
     if (typeof Touch !== 'undefined' && Touch.detect()) { const pr = root.getElementById('press'), sk = root.getElementById('skip'); if (pr) pr.lastChild.textContent = 'Tap to start'; if (sk) sk.textContent = 'tap to skip'; } // a phone has no keys (2026-10-13, CS-119)
     return {
-      show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') buildRows(); if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
+      show() { root.host.hidden = false; shown = true; Snd.duck(false); if (state === 'menu') { buildRows(); Snd.back(); } if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); } },
       hide() { root.host.hidden = true; shown = false; Snd.duck(true); },
       key, boot: fromGame, refresh() { if (state === 'menu') buildRows(); }, covers: () => shown,
+      sound: Snd, // (New Game's dive carries the title's own voice down to the street: js/introsound.js, CS-030 2026-11-04)
     };
   }
   return {

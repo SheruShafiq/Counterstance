@@ -158,6 +158,7 @@ const Descent = {
     try { (R.renderer.compileAsync ? R.renderer.compileAsync(M.root, R.camera, R.scene) : Promise.resolve(R.renderer.compile(M.root, R.camera, R.scene))).then(done, done); } catch (e) { done(); }
     setTimeout(done, 2500); // (never held longer than this)
     if (typeof Pencil !== 'undefined') Pencil.warm(); // (the pencil's two passes compiled under the white too, js/pencil.js)
+    if (typeof IntroSound !== 'undefined') { IntroSound.start(); const T = IntroSound.title(); if (T) T.duck(false); } // (the fall heard: the title's flight carried on under the game's air, js/introsound.js)
   },
   tick(M, t, dt) {
     const G = this.G, D = M.f.dv, O = M.O; if (!G || !D) return; dt = dt || 1 / 60; G.u.uTime.value = t;
@@ -179,9 +180,9 @@ const Descent = {
     const v = D.last ? pos.distanceTo(D.last) / dt : 0; D.last = pos.clone(); D.v += (v - D.v) * Math.min(1, dt * 6); const sp = D.v, rel = Math.min(1, sp / Math.max(30, alt * 0.9)); // (speed against height: how fast it reads)
     // the haze layers ignite the air: each crossing a burst; heat builds in them, embers stream up past the lens, the frame shakes
     let heat = 0; for (const m of G.haze) { const d = (pos.y - O.y) - m.userData.h; m.position.x = pos.x - O.x; m.position.z = pos.z - O.z; m.material.opacity = 0.9 * Math.exp(-Math.abs(d) / (m.userData.h * 0.25)); heat = Math.max(heat, Math.exp(-Math.abs(d) / (m.userData.h * 0.18)));
-      if (d < 0 && !D.crossed.has(m)) { D.crossed.add(m); D.burst = 1; Cam.addTrauma && Cam.addTrauma(0.25); FX.chroma = Math.max(FX.chroma, 0.8); } }
+      if (d < 0 && !D.crossed.has(m)) { D.crossed.add(m); D.burst = 1; Cam.addTrauma && Cam.addTrauma(0.25); FX.chroma = Math.max(FX.chroma, 0.8); if (typeof IntroSound !== 'undefined') IntroSound.burst(); } }
     D.burst = Math.max(0, (D.burst || 0) - dt * 2.5); const hk = Math.min(1, heat * rel * 1.6 + D.burst * 0.7) * (t < 11.9 ? 1 : 0);
-    D.heat.style.opacity = hk.toFixed(3); FX.chroma = Math.max(FX.chroma, hk * 0.6);
+    D.heat.style.opacity = hk.toFixed(3); FX.chroma = Math.max(FX.chroma, hk * 0.6); if (typeof IntroSound !== 'undefined') IntroSound.dive(t, alt, rel, hk, t > 11.9);
     if (t < 11.9) FX.zoomBlur(look.x, look.y, look.z, 0.05 + 0.25 * rel * rel);
     // the air threads (3D, so their parallax is true): a box round the camera that scales with the height, streaming against the motion
     { const T = G.threads, S = Math.max(6, alt * 0.08), dv = D.prev ? pos.clone().sub(D.prev) : new THREE.Vector3(), L = Math.min(S * 0.5, dv.length() * 1.1); D.prev = pos.clone(); const n = dv.lengthSq() > 1e-10 ? dv.clone().normalize() : new THREE.Vector3(0, -1, 0);
@@ -191,7 +192,7 @@ const Descent = {
     { const E = G.embers, S = Math.max(4, alt * 0.04); for (let i = 0; i < E.N; i++) { const q = E.p[i]; q[1] += dt * q[3] * 2.4; if (q[1] > 1) { q[1] = -1; q[0] = Math.random() * 2 - 1; q[2] = Math.random() * 2 - 1; } E.pos.set([pos.x - O.x + q[0] * S, pos.y - O.y - S * 0.5 + q[1] * S, pos.z - O.z + q[2] * S], i * 3); }
       E.m.geometry.attributes.position.needsUpdate = true; E.m.material.opacity = hk; }
     // the glass: the plunge goes through Pod Row's dome, a ring of light across it, a hit, the frame punched in
-    if (!D.glass && alt < this.PLACES.home[2]) { D.glass = true; D.hit = 1; Cam.addTrauma && Cam.addTrauma(0.45); FX.chroma = 1; FX.zoomBlur(pos.x, O.y, pos.z, 1); }
+    if (!D.glass && alt < this.PLACES.home[2]) { D.glass = true; D.hit = 1; if (typeof IntroSound !== 'undefined') IntroSound.glass(); Cam.addTrauma && Cam.addTrauma(0.45); FX.chroma = 1; FX.zoomBlur(pos.x, O.y, pos.z, 1); }
     if (D.hit) { D.hit = Math.max(0, D.hit - dt * 3); D.flash.style.opacity = String(Math.max(+D.flash.style.opacity, D.hit * 0.35)); fov += D.hit * -8; }
     // the shake, by hand (the cine camera has none): trauma squared, small, never a turn
     const tr = (Cam.trauma || 0), sh = tr * tr * Math.max(0.3, alt * 0.004); pos.x += (Math.random() - 0.5) * sh; pos.y += (Math.random() - 0.5) * sh; look.x += (Math.random() - 0.5) * sh;
@@ -203,7 +204,7 @@ const Descent = {
       const s = [0, 0, 0]; for (const L of D.labels) { R.toScreen(L.p.x, L.p.y, L.p.z, s); const d = pos.distanceTo(L.p), on = s[2] < 1 && s[0] > 0 && s[0] < R.w && s[1] > 0 && s[1] < R.h, k = on && t < 11.6 ? Math.min(1, Math.max(0, 1 - Math.abs(Math.log(d / Math.max(400, alt * 1.6))) * 0.9)) : 0;
         L.el.style.opacity = k.toFixed(2); L.el.style.left = s[0] + 'px'; L.el.style.top = s[1] + 'px'; } }
   },
-  endDive(M) { const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; for (const e of [D.flash, D.heat, D.ro, ...D.labels.map((l) => l.el)]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; },
+  endDive(M) { const D = M.f && M.f.dv; if (!D || D.ended) return; D.ended = true; if (typeof IntroSound !== 'undefined') IntroSound.land(); for (const e of [D.flash, D.heat, D.ro, ...D.labels.map((l) => l.el)]) e.remove(); R.camera.far = D.far; R.camera.near = D.near; R.camera.updateProjectionMatrix(); [World.fogDensity, World.fogDensityTarget] = D.fog; if (D.bg && R.bg) R.bg.copy(D.bg); for (const o of D.hide) o.visible = true; D.hide = []; },
   leave(M) { this.endDive(M); if (this.G && this.G.root.parent) this.G.root.parent.remove(this.G.root); }, // (the dive's set is kept for the next New Game: prologue.js disposes only what stays in M.root)
   // ── Pod Row's street, the present (2026-10-13, the user: "The actual final houses are not that pretty neither is the representation of
   // the mothers ... the visualisation needs an upgrade ... either by you putting in much more detail or putting a stylistic spin on it"):

@@ -5,6 +5,15 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+## The intro, heard: New Game to the pick (2026-11-04; CS-030, FB-1211)
+
+Production, New campaign, solo (the dive is solo only). From the menu's press: the title's jump (its reversed swell) and its rising flight
+carry on down the dive, the air louder and brighter with the speed, a burst of fire at each of the three haze layers, the crack and the
+ringing shards of Pod Row's dome, the whoosh of the pull-up. Then the street: a low hum, two heartbeats behind the curtains drifting in and
+out of step, a cold low chord, a music box finding the lullaby's first notes. Point at a window: its heart comes forward. Pick: a swell into
+the white, a second of silence, then Juvenile Affection. Judge: does the dive feel fast and dangerous, is the street quiet enough, are the
+hearts a good idea or too much?
+
 ## The story's four poses: her open arms, the embrace, her trailing walk, his standing corpse (2026-11-04; CS-030)
 
 Production, the campaign. **Chapter 6:** between his strings, standing near him, Vee opens her arms wide toward him, blade hanging from her

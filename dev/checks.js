@@ -1479,6 +1479,23 @@ check('prologue', () => {
   return { ok: off && end && teen && ids.length === MEMORIES.length, detail: `off: ${off ? 'straight in' : 'NOT straight in'}; memories ${ids.join(' → ')}; the teen at the robot: ${teen}; ends in ${Game.mode} at ${Campaign.place} ${Campaign.clockText()}, scale ${Player.scale}, the grown body back: ${Player.fig === fig0}` + errsOut() };
 });
 
+// ── The intro's sound (introsound.js, CS-030; FB-1211/1212, 2026-11-04: "No music currently playing during the intro, no sfx either to
+// speak of"): New Game's dive is heard (the air live, every haze layer's burst), the cut lands on the street, two hearts beat behind the
+// curtains while the choice waits, and the pick takes it all out on the white, before the birth's song (the graph let go) ──
+check('intro-sound', () => {
+  const was = Settings.get('storyPrologue'), bad = []; errs0(); let st = null;
+  try {
+    window.__descent = true; window.__nosong = true; Settings.set('storyPrologue', true); Player.setHero('vee', true); Descent.prepare(); Prologue.start();
+    const M = Prologue.M; if (M && M.f.dv) M.f.dv.ready = true; // (the shaders' compile is awaited in real time; the check runs the clock by hand)
+    if (!IntroSound.G) bad.push(`no score at New Game (sound started: ${Sound.started})`);
+    else { __run(3); st = IntroSound.state(); if (st.phase !== 'dive' || !(IntroSound.G.air.gain.value > 0.01)) bad.push(`the dive is silent: ${JSON.stringify(st)}, air ${IntroSound.G.air.gain.value.toFixed(3)}`);
+      __run(14); st = IntroSound.state(); if (!st || st.phase !== 'street' || st.bursts < 3 || !IntroSound.G.glassed) bad.push(`the street not reached with the haze and the dome's glass heard: ${JSON.stringify(st)}, glass ${IntroSound.G && IntroSound.G.glassed}`);
+      __run(4); st = IntroSound.state(); const pick = ProUI.q('.pu-pick').classList.contains('on'); if (!pick || !st || !(st.beats >= 4)) bad.push(`while the choice waits: shown ${pick}, ${JSON.stringify(st)}`);
+      Prologue.skip(); __run(2); if (IntroSound.G) bad.push('the score outlives the pick'); }
+  } finally { window.__descent = false; window.__nosong = false; Settings.set('storyPrologue', !!was); if (Prologue.live) Prologue.finish(); __run(0.2); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || `the dive heard (3 haze bursts, the dome's glass), the street, ${st && st.beats} heartbeats while the choice waited, all out at the pick`) + errsOut() };
+});
+
 // ── The pencil (pencil.js, CS-030, 2026-10-25): the montage drawn by a hand that grows up with the child, from the push into the window to the
 // chapel doors, on localhost. The screen is measured, not a flag: the sheet is bright paper at the birth and today's look at 0 is the dark game;
 // the hand's age runs with the montage's clock and is each memory's; the wedding hands the game back, by the hand's numbers and on the screen
