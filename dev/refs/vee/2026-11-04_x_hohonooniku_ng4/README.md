@@ -5,9 +5,9 @@ https://x.com/hohonooniku/status/2117981797120434523 (頬肉 @hohonooniku, a Jap
 clips; posted 2026-11-04 15:06). The post's text: 爆弾二個→回避→風路, "two bombs → dodge → Wind Path". It's 10.8 s, 1280x720, in
 NINJA GAIDEN 4's training mode (Team NINJA and PlatinumGames, 2025-10-21), with Yakumo.
 
-**The clip itself is not saved here yet:** a 2.79 MiB mp4 on video.twimg.com, waiting for the user's OK to download (the
-yt-dlp format http-2176). These sheets were read from it in the browser by HQ's thinking room on 2026-11-04 (canvas frames at the
-times shown).
+**The clip:** `ng4_route_hohonooniku_2026-11-04.mp4` (saved on the user's OK, 2026-11-04: "Yes, save it"; yt-dlp format http-2176:
+h264 1280x720 at 60 fps, 648 frames, AAC audio, 10.816 s, 3.1 MB). The `full_*` sheets are ffmpeg's from the file, every frame timed;
+the `sheet_*` ones were read in the browser earlier the same night (canvas frames at the times shown).
 
 ## The route, timed (from the sheets)
 
@@ -23,13 +23,21 @@ times shown).
 | 4.46 to 5.79 | the air string: a big red crescent at 4.65, a red ring on a hit at 5.60 | |
 | 5.98 to 6.36 | a dive, a red line to the ground | |
 | 7.30 | the world darkens | |
-| 7.38 | a brush kanji slams in, filling the screen | |
-| 7.46 to ~8.34 | **the card, held ~0.9 s:** a red painted field, both figures as black silhouettes (Yakumo leaping with the blade, the enemy behind), white ink thrown along the cut's diagonal, the kanji 血殺 top left; it barely moves | 血殺, the Bloodbath Kill |
-| 8.34 to 8.8 | the red breaks into mist over the returning 3D scene | |
+| 7.33 to 7.40 | a brush stroke of the kanji slams across the whole screen, white on red (about 0.1 s) | |
+| 7.43 to 8.23 | **the card, held 0.8 s:** a red painted field, both figures as black silhouettes (Yakumo leaping with the blade, the enemy behind), white ink thrown along the cut's diagonal, the kanji 血殺 top left; a slow push in (the figures grow), the ink barely moving | 血殺, the Bloodbath Kill |
+| 8.27 to 8.50 | the red tears from the right into splashes over the returning 3D scene (the kanji gone at 8.40) | |
+| 8.53 to 8.63 | pink mist, then a faint red haze over the scene | |
 | 9.3 to 10.8 | on the ground, the bodies in pieces, a long weapon in hand | |
 
 ## The sheets
 
+From the file (ffmpeg, each frame stamped with its time):
+- `full_overview_4fps.jpg`: the whole clip, every 0.25 s.
+- `full_1.2-3.8s_10fps_bombs.jpg`: the bombs going on and both blasts.
+- `full_3.6-7.2s_10fps_dodge_windpath_string.jpg`: the air dodge, Wind Path, the air string, the dive.
+- `full_7.3-8.9s_30fps_bloodbath_card.jpg`: the card, every other frame: the slam, the hold, the tear, the mist.
+
+From the browser, earlier:
 - `post.jpg`: the post as X shows it.
 - `sheet_overview_0-10.75s.jpg`: 16 frames over the whole clip.
 - `sheet_0-3.6s_launcher_bombs.jpg`: every 0.19 s: the string, the launcher, the bombs and both blasts.
