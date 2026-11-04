@@ -211,7 +211,21 @@ const TownArt = {
     const key='sign'+this.textures.length;this.palette[key]=mat;this.colors[key]=color;
     const supports=parent?[parent]:[this.box(x-w*.45,y/2,z+.15,.12,y,.12,'metal'),this.box(x+w*.45,y/2,z+.15,.12,y,.12,'metal')];
     const n=TownStructure.add([x,y,z,w,h,.08],key,'plane',true,{ry:yaw,supports,hp:1});TownHaze.glow(x,y,z,w,h,yaw,color,n);
-    const paint=line=>{g.clearRect(0,0,1024,160);g.fillStyle='#111922';g.fillRect(0,0,1024,160);g.fillStyle=color;g.fillRect(0,148,1024,4);g.textAlign='center';g.textBaseline='middle';g.font='600 88px sans-serif';g.fillText(line,512,77,980);t.needsUpdate=true;};paint(text);if(clock)this.clocks.push(paint);return n;
+    const paint=line=>{g.clearRect(0,0,1024,160);g.fillStyle='#111922';g.fillRect(0,0,1024,160);g.fillStyle=color;g.fillRect(0,148,1024,4);g.textAlign='center';g.textBaseline='middle';g.font='600 88px sans-serif';g.fillText(line,512,77,980);t.needsUpdate=true;};paint(text);if(clock)this.clocks.push(paint);n.sign={c,t,clock:!!clock};return n;
+  },
+  // The signs on sheets (HQ, 2026-11-04: the Long Streets' 131 signs were 131 draw calls, more than half the street's): every sign but a
+  // clock painted into a 4096 px sheet of 1024 x 160 cells, 100 to a sheet, one draw a sheet (with fog and without: the club's mast); the
+  // cell read through the instance's rect, its back face flipped inside the cell as before. A clock keeps its own canvas, repainted each minute
+  signAtlas() {
+    const sets={};for(const n of TownStructure.nodes){if(!n.sign||n.sign.clock)continue;const f=this.palette[n.mat].fog!==false?'f':'n';(sets[f]||(sets[f]=[])).push(n);}
+    for(const [f,list] of Object.entries(sets))for(let a=0;a*100<list.length;a++){
+      const part=list.slice(a*100,a*100+100),c=document.createElement('canvas');c.width=4096;c.height=Math.ceil(part.length/4)*160;const g=c.getContext('2d'),t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;this.textures.push(t);
+      const mat=Lit.track(new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false,side:THREE.DoubleSide,forceSinglePass:true,fog:f==='f'}),'color');this.mats.push(mat);
+      mat.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 signRect;\nvarying vec4 vSignRect;').replace('#include <uv_vertex>','#include <uv_vertex>\nvSignRect=signRect;');
+        sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec4 vSignRect;').replace('#include <map_fragment>',THREE.ShaderChunk.map_fragment.replace('texture2D( map, vMapUv )','texture2D( map, vSignRect.xy + ( gl_FrontFacing ? vMapUv : vec2( 1.0 - vMapUv.x, vMapUv.y ) ) * vSignRect.zw )'));};
+      mat.customProgramCacheKey=()=>'townSignSheet';const key='signSheet'+f+a;this.palette[key]=mat;
+      part.forEach((n,i)=>{const x=(i%4)*1024,y=Math.floor(i/4)*160;g.drawImage(n.sign.c,x,y);n.signRect=[x/4096,1-(y+160)/c.height,.25,160/c.height];n.batch=key;n.sign.t.dispose();});
+    }
   },
   pool(x,y,z,r,color,parent=null,reach=r*1.8) {const n=TownStructure.add([x,y,z,r*2,r*2,1],'pool','plane',false,{rx:-Math.PI/2,supports:parent?[parent]:[],tint:color,hp:1});this.lights.push({x,y:y+2,z,r:reach,color,parent:n});return n;}, // (reach: how far its light goes, when a wall should stop it)
   // (its light reaches 6 m, not 9: from both sides of a 22 m street they met in the middle and washed the floor tan; pools, dark between them:
@@ -323,8 +337,9 @@ const TownArt = {
     // Every repeated structural panel shares its draw call, while retaining independent health and collision.
     const outline=new THREE.Shape();outline.moveTo(-.48,-.48);outline.lineTo(.48,-.48);outline.lineTo(.48,.48);outline.lineTo(-.48,.48);outline.closePath();const bevel=new THREE.ExtrudeGeometry(outline,{depth:.96,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.02,bevelThickness:.02});bevel.translate(0,0,-.48);
     const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
-    const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+n.mat;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
-    for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.mat],rows.length);G.add(mesh);geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
+    this.signAtlas();
+    const groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+(n.batch||n.mat);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
+    for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.batch||first.mat],rows.length);G.add(mesh);if(first.batch)geo.setAttribute('signRect',new THREE.InstancedBufferAttribute(Float32Array.from(rows.flatMap(n=>n.signRect)),4));geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
     TownStructure.flush();TownHaze.build(G);TownFolk.build();this.lightFrame();this.tick(L.clock);
     TownLook.k=-1;TownLook.tick();World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget;
   },

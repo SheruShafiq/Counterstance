@@ -3298,6 +3298,19 @@ check('the chapel on Day 4', () => {
   } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the wedding night as it was; Day 4 closed and held, the sleepers seated, the walls and ceiling give way on the cue') + errsOut() };
 });
+// The signs on sheets (CS-029, HQ 2026-11-04: the Long Streets' 131 signs were 131 of its 225 draws): every sign but a clock drawn from a
+// shared sheet, a clock still its own canvas and still repainted, the sheets' cells inside their canvas
+check('the signs on sheets', () => {
+  const bad = []; errs0();
+  try {
+    const d = TOMBAUGH.find((t) => t.id === 'approach'); Campaign.start({ v: 1, explore: true, serial: 0, place: 'approach', stage: 0, clock: d.clock }); __run(0.2);
+    const signs = TownStructure.nodes.filter((n) => n.sign), loose = signs.filter((n) => !n.sign.clock && !n.batch).length, clocks = signs.filter((n) => n.sign.clock).length;
+    const sheets = new Set(), off = signs.filter((n) => n.batch && (n.mesh.material !== TownArt.palette[n.batch] || n.signRect.some((v) => v < 0 || v > 1))).length;
+    R.scene.traverse((o) => { if (o.isInstancedMesh && o.geometry.getAttribute('signRect')) sheets.add(o); });
+    if (signs.length < 100 || loose || off || sheets.size > 4 || clocks !== TownArt.clocks.length) bad.push(`${signs.length} signs, ${loose} on their own, ${off} off their sheet, ${sheets.size} sheets, ${clocks} clocks / ${TownArt.clocks.length} painters`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'every sign but the clocks on a sheet, a draw a sheet') + errsOut() };
+});
 check('places lived in', () => {
   const bad = [], out = []; errs0();
   try {
