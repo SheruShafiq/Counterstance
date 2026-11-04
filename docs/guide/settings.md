@@ -31,6 +31,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-camd` | Camera distance | choice | how far behind the hero |
 | `s-soft` | Soft lock | choice | cuts turn toward the enemy you push at, or go exactly where you face |
 | `s-cine` | Cinematic cameras | comfort | the Counters' composed shots, off for players they disorient |
+| `s-softdark` | Soften the blackout | comfort | the parry's lights-out (rule 3) eased in over 90 ms instead of one frame, the same depth and length; for eyes a hard cut to black hurts (the accessibility lane, 2026-11-04) |
 | `s-shake` | Screen shake | comfort | |
 | `s-flash` | Flashes | comfort | full-screen flashes, down for anyone they hurt |
 | `s-ink` | Ink impact frames | effect | the black-and-white frames on the heaviest moments |

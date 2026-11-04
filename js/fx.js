@@ -471,7 +471,9 @@ const FX = {
     this.dark = Math.max(0, this.dark - dtReal); this.blink = Math.max(0, (this.blink || 0) - dtReal);
     if (this.dark <= 0) this.darkLift = 0; const fade = this.darkFade, lo = Math.max(this.darkLift, lerp(0.6, this.darkFloor, clamp01(Settings.get('flashes'))));
     const want = this.dark <= 0 ? 1 : this.dark > fade ? lo : lo + (1 - lo) * Ease.inOutSine(1 - this.dark / fade);
-    this.lit = want < this.lit ? want : Math.min(want, this.lit + dtReal / 0.06);
+    // Soften the blackout (Settings → Comfort; the accessibility lane, 2026-11-04): the same darkness for as long (rule 3), reached over
+    // 90 ms instead of in one frame, for eyes a hard cut to black hurts; off (the default) it snaps as it always has
+    this.lit = want < this.lit ? (Settings.get('softDark') ? Math.max(want, this.lit - dtReal / 0.09) : want) : Math.min(want, this.lit + dtReal / 0.06);
     // once the contact flash has faded, the falling sparks are the light
     if (this.sparkI > LightRig.flashI) { LightRig.flashI = this.sparkI; LightRig.flashPos.copy(this.sparkPos); LightRig.flashColor.setRGB(1, 0.5, 0.2); }
   },

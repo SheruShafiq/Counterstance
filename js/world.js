@@ -466,7 +466,9 @@ const World = {
     const cam = R.camera.position;
     this.sky.position.copy(cam);
     this.sky.material.uniforms.uTime.value = this.time;
-    this.sky.material.uniforms.uFlash.value = this.lightning;
+    // the lightning's sky and fog under Settings → Flashes like every other flash (2026-11-04; 100% and up as before)
+    const flz = clamp01(Settings.get('flashes'));
+    this.sky.material.uniforms.uFlash.value = this.lightning * flz;
     this.sky.material.uniforms.uHot.value = Math.min(1, Combat.tier * 0.12);
     this.moon.position.copy(cam).addScaledVector(this.moonDir, 700);
     const cut = this.moonCut * 8;
@@ -480,7 +482,7 @@ const World = {
     this.tear.material.opacity = FX.skyTear; this.tear.position.copy(cam);
     // lightning also lights the ground
     this.fogBase.lerp(this.fogBaseTarget, 1 - Math.exp(-0.8 * dt)); this.fogDensity = damp(this.fogDensity, this.fogDensityTarget, 0.8, dt);
-    this.fogColor.setRGB(this.fogBase.r + this.lightning * 0.25, this.fogBase.g + this.lightning * 0.25, this.fogBase.b + this.lightning * 0.35);
+    this.fogColor.setRGB(this.fogBase.r + this.lightning * 0.25 * flz, this.fogBase.g + this.lightning * 0.25 * flz, this.fogBase.b + this.lightning * 0.35 * flz);
     // embers rise from the streets, smoke drifts from the fires
     for (let i = 0; this.layout.kind !== 'campaign' && i < 2 + intensity * 3; i++) if (cchance(dt * 22)) FX.ember(cam.x + crand(-18, 18), crand(-2, 1), cam.z + crand(-18, 18), { vy: crand(1.2, 3.2), color: cchance(0.8) ? COL.ember : COL.gold });
   },

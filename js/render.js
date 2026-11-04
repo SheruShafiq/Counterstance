@@ -506,7 +506,7 @@ const R = {
     const deathK = (Game.state === 'dead' || Game.state === 'deadmenu') && Game.deathAt ? clamp01((Time.real - Game.deathAt - 0.12) / 1.6) : 0; // dying: the colour drains, the view closes
     P.uGrey.value = Math.max(Player.dodgeRewardT > 0 ? 0.85 * clamp01(Player.dodgeRewardT / 0.3) : 0, FX.gForce * 0.3 * Settings.get('motionFx'), deathK * 0.9); // the G greys the edges
     P.uVig.value = 0.55 + FX.gForce * 0.9 * Settings.get('motionFx') + deathK * 0.6; // and closes the view in: tunnel vision on a hard climb
-    P.uRed.value = Math.max(FX.redFlash * Math.max(0.35, flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
+    P.uRed.value = Math.max(FX.redFlash * Math.max(0.35 * Math.min(1, flz * 2), flz), Player.hp < 30 && Game.state === 'play' ? (0.2 + 0.15 * heartbeat()) * flz : 0);
     P.uFlash.value = Math.min(1, FX.flash); P.uFlashCol.value.set(FX.flashColor); P.uDim.value = FX.blink > 0 ? 1 - CG.BLINK_K : 0;
     if (this.bloom) { // the blackout makes the light that's left bloom (Swell, approved). Settings → "The parry's darkness" (the user liked
       // all three options, 2026-10-05: "why dont we give player the option to choose"): Steady keeps the glow as it was through the

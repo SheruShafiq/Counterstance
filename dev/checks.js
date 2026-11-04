@@ -4088,3 +4088,17 @@ check('Vee thrown blade lifecycle', () => {
   } finally { VeeMove.stateThrowC = state0; fresh(); PG.invulnerable = inv; }
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : 'launch at hand; normal catch, windup hit, flight hit, death and restart all release the throw', data: { launchGap, rows } };
 });
+// The accessibility options (the user, 2026-11-04: "in terms of accessibility it's terrible"): Soften the blackout reaches the same dark
+// over 90 ms, not in a frame (rule 3 kept: as dark, as long); the lightning's sky and fog and the damage's red go with Flashes
+check('accessibility', () => {
+  const bad = [], out = []; errs0(); fresh(); const sd = Settings.get('softDark'), fl = Settings.get('flashes');
+  try {
+    Settings.set('flashes', 1); const step = (soft) => { Settings.set('softDark', soft); FX.lit = 1; FX.dark = 0; FX.blackout(0.5); FX.realTick(1 / 60); const one = FX.lit; for (let i = 0; i < 8; i++) FX.realTick(1 / 60); return [one, FX.lit]; };
+    const [hard1, hard9] = step(false), [soft1, soft9] = step(true);
+    if (hard1 > 0.05) bad.push(`the snap left ${hard1.toFixed(3)} lit after a frame`); if (soft1 < 0.7) bad.push(`softened, ${soft1.toFixed(3)} lit after a frame (want a ramp)`);
+    if (Math.abs(soft9 - hard9) > 0.001) bad.push(`softened, the dark at 150 ms ${soft9.toFixed(3)}, the snap's ${hard9.toFixed(3)} (want the same depth)`);
+    else out.push(`the snap ${hard1.toFixed(3)} after a frame, softened ${soft1.toFixed(2)}, both ${hard9.toFixed(3)} at 150 ms`);
+    Settings.set('flashes', 0); World.lightning = 1; World.update(1 / 60, 0); const sky = World.sky.material.uniforms.uFlash.value; if (sky > 0.001) bad.push(`Flashes 0: the lightning's sky at ${sky.toFixed(2)}`); else out.push('Flashes 0: no lightning sky');
+  } finally { Settings.set('softDark', sd); Settings.set('flashes', fl); FX.dark = 0; FX.lit = 1; World.lightning = 0; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});
