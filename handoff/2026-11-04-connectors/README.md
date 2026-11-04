@@ -39,7 +39,17 @@ and keeps its edge lines. The town's props are kept off each connector and 3 m r
 - `conn-sheet.js`: the scenario that made the sheets and the numbers. Apply the patch first, then run
   `node dev/tools/run.mjs handoff/2026-11-04-connectors/conn-sheet.js --size 1280x720 [--arg hero=clyde] [--arg only=vestibule]`.
 
-## Open with the seamless lane
+## Revised to the seamless lane's answer (2026-11-04)
+
+The seamless lane's answer, now in the kit: `connector(kind, x, z, yaw, end)`, where 'b' builds the same piece ending at B's start. A's and
+B's copies coincide: the landmark and out are 0.000 m apart for all seven. It returns `gate`, the inner door between the first leg and the
+cross leg, built latent (open) until the seam locks it behind you, and `ext`, the ground it adds. The walls and the lid hold. Every
+kind has a lid over its cross leg, and the gate hall is roofed. The port's gates are short (the road south is a ride, later). The garage's
+cross leg is 10 m. The sightline is judged from the camera: anywhere within 6 m of the landmark along the way, either way, 2.6 m up,
+looking along it. No opening is inside a 55° cone, and no sky shows over the walls (rays at 5° to 25° up meet the connector within 40 m).
+**0 seen, 0 sky, all seven, both heroes.**
+
+## Superseded: open with the seamless lane
 
 My three questions to it (the airlock list, the sightline rule, the interface) had no answer at the time of writing. The kit is built on
 my proposed defaults: §5's eight airlock hops; the sightline rule above; the `connector()` interface. Moving a kind's length or its turn's
