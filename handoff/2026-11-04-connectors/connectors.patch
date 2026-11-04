@@ -1,0 +1,88 @@
+--- a/js/town.js
++++ b/js/town.js
+@@ -688,6 +688,85 @@
+     if(st==='door')this.sign('EXIT',x+W/2-.6,H+1.2,z+.45,1.3,.45,'#7dffb0',0,false,lintel); // (a service door's green EXIT box)
+     return {posts,lintel};
+   },
++  // ─── The connectors (CS-029 with the seamless lane, docs/SEAMLESS.md §5 and §6.3, stage 4; HQ 2026-11-04) ───
++  // The short walks between places that hide a swap (HL2's rule: built into both places, at A's exit and before B's start). An airlock is
++  // an S: in from A heading -z, a turn across (+x), a turn back to -z, out to B; its landmark (where the swap happens) the cross leg's
++  // middle: crossing it either way, the play camera behind sees neither opening (the cross leg at least 7 m, the camera's 4.5 m kept in it). Each is a place, not a corridor: its own light, one small story thing; dark to lit by
++  // its geometry and its light, never by fog or black (the lifted night, GDD 16.6). connector(kind, x, z, yaw) builds it at A's exit
++  // (x, z), yaw a quarter turn (0: on along -z), and hands back { landmark, out: [x, z, yaw] (where B's start goes), spots (its people) }.
++  CONNECT:{
++    vestibule:{W:4,L1:4,L2:7,L3:4,H:3.4,wall:'dark',lid:true}, // the club's door (hop 3): its bass through the wall, the bouncer
++    alley:{W:3.4,L1:10,L2:8,L3:7,H:9,wall:'stone',lid:false},   // the club's service exit to Pod Row's corner (hop 4)
++    garage:{W:4.4,L1:4,L2:8,L3:4.5,H:3.4,wall:'metal',lid:true},  // Pod Row's roller door into Home (hops 5 and 9)
++    lane:{W:3,L1:8,L2:10,L3:8,H:5.5,wall:'metal',lid:false},    // Home's back lane to the Scrapyard's fence gap (hops 7 and 8)
++    tunnel:{W:4.5,L1:8,L2:8,L3:8,H:4.2,wall:'stone',lid:true},  // the Lower Ring's service tunnel to the Outer Works (hop 16)
++    braces:{W:4.5,L1:6,L2:8,L3:6,H:4.6,wall:'copper',lid:true}, // the Works' braces opening onto the Strip (hop 17)
++    gates:{W:6,L1:10,L2:10,L3:14,H:7,wall:'stone',lid:false},   // through the port's gates, the road south to the line (hop 20)
++  },
++  connector(kind,x,z,yaw=0) {
++    const C=this.CONNECT[kind],{W,L1,L2,L3,H}=C,q=Math.round(yaw/(Math.PI/2))&3,cs=[1,0,-1,0][q],sn=[0,1,0,-1][q];
++    // local (u across, v along: on is -v) to the world, a quarter turn at a time, so every piece stays square and keeps its edge lines
++    const P=(u,v)=>[x+u*cs+v*sn,z-u*sn+v*cs],B=(u,y,v,w,h,d,mat,solid=true,o={})=>{const [wx,wz]=P(u,v),sw=q&1;return this.box(wx,y,wz,sw?d:w,h,sw?w:d,mat,solid,o);};
++    const A=(n,u,y,v,w,h,d,mat)=>{const [wx,wz]=P(u,v),sw=q&1;return this.attached(n,wx,y,wz,sw?d:w,h,sw?w:d,mat);},pool=(u,v,r,c,parent,reach)=>{const [wx,wz]=P(u,v);return this.pool(wx,.045,wz,r,c,parent,reach);};
++    const glow=(u,y,v,r,c,parent)=>{const [wx,wz]=P(u,v);this.glowAt(wx,y,wz,r,c,parent);},S3=(u,y,v)=>{const [wx,wz]=P(u,v);return [wx,y,wz];};
++    // the three legs' floors (2 m tiles, the ground's: the lifted floor lifts them), their walls (2.5 m panels), and their lid
++    const rects=[[-W/2,W/2,-L1-W,0],[-W/2,L2+W/2,-L1-W,-L1],[L2-W/2,L2+W/2,-L1-W-L3,-L1]];
++    for(const [u0,u1,v0,v1] of rects){const nu=Math.max(1,Math.round((u1-u0)/2)),nv=Math.max(1,Math.round((v1-v0)/2));for(let i=0;i<nu;i++)for(let j=0;j<nv;j++)B(u0+(i+.5)*(u1-u0)/nu,-.3,v0+(j+.5)*(v1-v0)/nv,(u1-u0)/nu-.02,.6,(v1-v0)/nv-.02,'pave',true,{hp:5,ground:true});
++      if(C.lid){const lu=Math.max(1,Math.round((u1-u0)/3)),lv=Math.max(1,Math.round((v1-v0)/3));for(let i=0;i<lu;i++)for(let j=0;j<lv;j++)B(u0+(i+.5)*(u1-u0)/lu,H+.12,v0+(j+.5)*(v1-v0)/lv,(u1-u0)/lu,.24,(v1-v0)/lv,'dark',true,{hp:4});}}
++    const walls=[];const run=(u0,v0,u1,v1)=>{const L=Math.hypot(u1-u0,v1-v0),n=Math.max(1,Math.round(L/2.5)),al=Math.abs(u1-u0)>Math.abs(v1-v0);for(let i=0;i<n;i++){const t=(i+.5)/n;walls.push(B(u0+(u1-u0)*t,H/2,v0+(v1-v0)*t,al?L/n-.02:.35,H,al?.35:L/n-.02,C.wall,true,{hp:6}));}};
++    run(-W/2,0,-W/2,-L1-W);run(-W/2,-L1-W,L2-W/2,-L1-W);run(L2-W/2,-L1-W,L2-W/2,-L1-W-L3);run(L2+W/2,-L1-W-L3,L2+W/2,-L1);run(L2+W/2,-L1,W/2,-L1);run(W/2,-L1,W/2,0);
++    const lm=[L2/2,-L1-W/2],out=P(L2,-L1-W-L3),spots=[],w0=walls[0];
++    // (the town's props kept off it and its two mouths, 3 m round: furnish read the yard's floor and left barrels in the doorway)
++    {const cs2=[P(-W/2-3,3),P(L2+W/2+3,-L1-W-L3-3)];(this.moveClear||(this.moveClear=[])).push([Math.min(cs2[0][0],cs2[1][0]),Math.max(cs2[0][0],cs2[1][0]),Math.min(cs2[0][1],cs2[1][1]),Math.max(cs2[0][1],cs2[1][1])]);}
++    // dark to lit: A's side a low light, the landmark its one warm practical, B's threshold the next place's light spilling in
++    pool(0,-1.2,1.2,'#c8a070',w0,2.2);
++    if(kind==='vestibule'){
++      // the club's: the rope line, the coat check (its lamp, the coats on their rail), the bouncer by the inner door; the bass through the
++      // wall (spots.bass: where the audio lane plays it from), the inner door's pink at the end
++      for(const v of [-.6,-3.2]){const s=B(-1.2,.5,v,.08,1,.08,'metal');A(s,-1.2,1.02,v,.14,.05,.14,'amber');}B(-1.2,.88,-1.9,.03,.03,2.6,'rose',false);
++      const cc=B(-W/2+.55,.55,-L1-W/2,.9,1.1,2.6,'dark');A(cc,-W/2+.62,1.13,-L1-W/2,.7,.04,2.4,'dim');A(cc,-W/2+.62,1.2,-L1-W/2+.9,.06,.12,.06,'amber');pool(-W/2+1.4,-L1-W/2+.6,1.2,'#ffcf86',cc,2.4);
++      const rack=B(-W/2+.25,2.1,-L1-W/2,.05,.05,2.6,'metal',false);for(let i=0;i<7;i++)A(rack,-W/2+.25,1.6,-L1-W/2-1.1+i*.36,.08,.9,.3,'dark');
++      spots.push({who:'bouncer',at:P(L2+W/2-.7,-L1-W-.8),yaw:yaw-Math.PI/2});spots.bass=P(L2+W/2,-L1-W-L3/2);
++      const door=B(L2,H/2,-L1-W-L3+.2,W-.6,H-.4,.12,'rose',false);pool(L2,-L1-W-L3+1.2,1.8,'#f18b9a',door,3.2);glow(L2,1.6,-L1-W-L3+.8,3,'#f18b9a',door);
++    }
++    if(kind==='alley'){
++      // behind the club: bins, a back door's caged bulb, a fire escape overhead, steam from a vent; at its end the corner, where "they turn a
++      // corner straight into a few friends" (spots: the friends, standing in the corner's light)
++      for(const v of [-3,-5.2])B(-W/2+.55,.55,v,.9,1.1,1.6,'metal');const bd=B(W/2-.05,1.2,-6.5,.1,2.4,1.2,'dark');A(bd,W/2-.2,2.7,-6.5,.14,.14,.14,'amber');pool(W/2-1,-6.5,1.6,'#ffc47a',bd,2.8);
++      for(let i=0;i<3;i++){const y=3.2*(i+1),d=B(L2*.5,y,-L1-.4,4,.12,1.4,'metal',false);A(d,L2*.5,y+.5,-L1-.9,4,.05,.05,'metal');}
++      const lamp=B(L2,4.6,-L1-W-L3+1.5,.4,.2,.4,'metal',false);A(lamp,L2,4.48,-L1-W-L3+1.5,.3,.03,.3,'amber');pool(L2,-L1-W-L3+1,2.2,'#ffc47a',lamp,3.6);
++      for(const [du,dv,a] of [[-.9,.4,2.6],[.6,-.3,3.6],[1.3,.7,4.4]])spots.push({who:'friend',at:P(L2+du,-L1-W-L3+dv),yaw:yaw+a});
++    }
++    if(kind==='garage'){
++      // inside the roller door: the bike's bay (spots: the bike), the workbench with one lamp left on, the door to the house lit under it
++      const bench=B(-W/2+.45,.5,-L1-W/2,.7,1,2.8,'dark');A(bench,-W/2+.5,1.05,-L1-W/2+.6,.12,.18,.12,'amber');pool(-W/2+1.2,-L1-W/2+.5,1.3,'#ffcf86',bench,2.6);
++      spots.push({who:'bike',at:P(L2*.5+.6,-L1-W/2+.6),yaw:yaw+Math.PI/2});
++      const door=B(L2,1.1,-L1-W-L3+.15,1.8,2.2,.1,'dark',false);A(door,L2,.04,-L1-W-L3+.32,1.6,.04,.12,'amber');pool(L2,-L1-W-L3+1,1.6,'#ffcf86',door,3);
++    }
++    if(kind==='lane'){
++      // the back lane: corrugated fences, a wheel and an old door leant on them (their sandbox's overflow), the Scrapyard's floodlight over
++      // the fence at the end, the gap kicked in it (out)
++      B(-W/2+.2,.7,-4,.1,1.4,1.4,'copper',false,{rz:.1});B(L2*.5,.45,-L1-W+.3,.9,.9,.18,'dark',false);
++      const fl=B(L2,6.4,-L1-W-L3-.6,.22,1.6,.22,'metal',false);A(fl,L2,7.3,-L1-W-L3-.6,.8,.3,.5,'white');pool(L2,-L1-W-L3+1.2,2.4,'#ffe8c4',fl,4);
++      glow(L2*.5,3.2,-L1-W/2,2.5,'#c8a070',walls[8]);
++    }
++    if(kind==='tunnel'||kind==='braces'){
++      // service way: pipes along one wall, caged bulbs every 6 m, a hatch marked for the braces; the braces' kind its copper ribs every 2 m
++      for(const [u0,u1,v0,v1] of rects){const along=(v1-v0)>(u1-u0);B(along?u0+.35:(u0+u1)/2,H-.5,along?(v0+v1)/2:v1-.35,along?.18:u1-u0,.18,along?v1-v0:.18,'copper',false);}
++      for(const [u,v] of [[0,-3],[L2*.5,-L1-W/2],[L2,-L1-W-L3+3]]){const b=B(u,H-.12,v,.2,.14,.2,'metal',false);A(b,u,H-.22,v,.12,.06,.12,'amber');pool(u,v,1.5,'#ffc47a',b,2.6);}
++      const h=B(L2*.5,1.2,-L1-W+.2,1.2,1.6,.1,'metal',false);this.sign('BRACE ACCESS',...S3(L2*.5,2.4,-L1-W+.3),2.2,.4,'#ffb65c',[0,Math.PI/2,Math.PI,-Math.PI/2][q],false,h);
++      if(kind==='braces'){for(let v=-1;v>-L1-W;v-=2)for(const s2 of [-1,1])B(s2*(W/2-.25),H/2,v,.3,H,.3,'copper',true,{hp:7});const gap=B(L2+W/2-.1,2.4,-L1-W/2,.05,3,.3,'white',false);glow(L2+W/2-.8,2,-L1-W/2,3.2,'#ff9a4a',gap);}
++    }
++    if(kind==='gates'){
++      // the port's gates behind, the road south between the port's blast walls under a canopy; a luggage cart left at the turn, the board
++      // still saying ALL DEPARTURES SUSPENDED, the line's first floods at the far end
++      const cart=B(L2*.4,.45,-L1-W/2+.8,1.6,.5,.9,'metal');A(cart,L2*.4,.85,-L1-W/2+.8,1.1,.4,.7,'dark');
++      const bd=B(-W/2+.2,4.4,-L1-W/2,.1,1,4,'dark',false);this.sign('ALL DEPARTURES SUSPENDED',...S3(-W/2+.3,4.4,-L1-W/2),3.8,.5,'#ff8f6a',[Math.PI/2,Math.PI,-Math.PI/2,0][q],false,bd);
++      for(let i=0;i<3;i++){const c=B(L2*.5,H-.3,-L1-W/2+(i-1)*2,L2+W,.12,.6,'metal',false);}
++      const [fx,fz]=P(L2,-L1-W-L3+2);this.flood(fx+2.5,fz,7,'white',3);
++    }
++    return {landmark:P(...lm),out:[out[0],out[1],yaw],spots};
++  },
+   // a working floodlight: pole, head, the light it throws (the line's checkpoints, the port's pads)
+   flood(x,z,h=7,color='white',r=9,parent=null) {const p=this.box(x,h/2,z,.22,h,.22,'metal',true,{hp:3,supports:parent?[parent]:[]});this.attached(p,x,h,z,.9,.3,.5,'metal');this.attached(p,x,h-.2,z,.7,.06,.36,color);this.pool(x,.045,z,r,this.colors[color],p);TownHaze.cone(x,h-.25,z,h-.25,r*.55,this.colors[color],p,this.lights[this.lights.length-1]);return p;},
+   // The Heart, near: the micro black hole is never drawn (LORE 22, PROJECT0: "fed matter and wrapped in radiators"); what shows is the plant,
