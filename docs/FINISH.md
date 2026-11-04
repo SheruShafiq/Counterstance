@@ -15,21 +15,24 @@ dulled (rule 12). Every landing is gated by HQ's own eyes before it counts (hq-c
 
 | Where | Model | Files | Cards |
 |---|---|---|---|
-| Claude Work: HQ (from 2026-10-31, the user: "claudeworrk reset, continue there"; FB-1190) | Opus 5.5, medium | HQ's role, and the lanes it starts in that account (the paste below) | every open card; **rested 2026-11-02 for the PC move (FB-1196); HQ runs in the Claude account's "Counterstance HQ (PC)" until that account's week hits 90% (FB-1201), then here from the paste "HQ in Claude Work, on the PC" (FB-1200)**; the rows marked "This account" are the other account's lanes, resting (70% of the week, the user's 80% cap) until it resets on 2026-11-04, and are never messaged (FB-1191) |
-| Claude Work: story-day3 (2026-11-01) | Opus 5.5, medium | js/chapter4.js, story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030: the beats past 03:00 (05:30 landed 0e14a843; the roof's guards and 06:17 next), then rest; **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/story-day3.md |
-| Claude Work: playthrough (2026-11-01) | Opus 5.5, medium | dev/playthrough.js, dev/scenarios/playthrough.js | the Day 3 route landed (cd11ac17, 2120ca0a, 4cf18d7b); the first hour from New campaign, solo, then rest; **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/playthrough.md; **on the PC (2026-11-02) the session "Project familiarization" (the user's) holds it: the `to=day2` patch, then Day 3 in co-op once the story lane's wave fix lands** |
-| Claude Work: places (2026-11-01) | Opus 5.5, medium | js/town.js, world.js, render.js's post, dev/scenarios/_cost.js | CS-029: the arena done (3457b418, 6a58763a, cf73612a); next the Long Streets as a movement course (FB-1193); **rested 2026-11-02 for the PC move**: where it stopped and what's next, dev/refs/lanes/2026-11-02-mac/places.md |
-| Claude Work: motionbricks (2026-11-01) | Opus 5.5, medium | ~/.venvs/motionbricks (outside the repo); docs/RESEARCH.md's section, dev/refs/motion/ | closed: the spike (53352586) and the townsfolk's clips (c9aac4de, 90653f68; FB-1192) |
-| This account: the impact session | Opus 5.5, medium | js/impact.js, hits.js, boss.js, unlocks.js, oath.js, cast.js; js/audio.js, sound; js/bot.js's partner; the Cut-in in fx.js and render.js's post | CS-239 (the Cut-in, FB-1175), CS-032, CS-033, CS-191 (the cast) |
-| This account: aot-hook (2026-10-28) | Opus 5.5, medium | js/cycle.js (the cycle, and the 00:50 flight into the story with the story lane); js/hook.js | CS-186 closed to the user's pick (the pathfinder grapple, 2026-10-29); CS-030's 00:50 |
-| This account: arcade-six (2026-10-28) | Opus 5.5, medium | dev/partner-swap.mjs and the co-op scripts' holds; campaign.js's exits | CS-227 closed (2026-10-29, FB-1154); seamless exits (FB-1170) built; last: the co-op scripts that render for nothing, then closed |
-| This account: lore-pass (2026-10-28) | Opus 5.5, medium | docs/LORE_PASS.md (read-only audit), then the on-screen words after HQ decides; Night One's chain; isBoss in vee.js and clyde.js (Hal's co-op death); js/townlines.js; the story HUD's Weight (diegetic.js) | CS-138 (row 6 waits for CS-191); CS-031's townspeople; CS-026's Weight on the rim (b3d8c472); TO TEST's route |
-| This account: world-look (2026-10-28) | Opus 5.5, medium | js/town.js's shared materials, lights, kit and townsfolk, world.js, render.js's post | CS-029 (the places in the game's look, the light in the air, the bodies in the light); FB-1171 to FB-1174 (drafty, the Long Streets, the red line, the exits) |
-| This account: club-music (2026-10-28) | Opus 5.5, medium | dev/music, js/fightmusic.js, js/scenemusic.js, music/ (the club's, the roof's, the works', the flight's) | CS-035's song, CS-020 |
-| This account: the story lane (moved from Claude Work, 2026-10-29) | Opus 5.5, medium | js/story.js, club.js, day2.js, roof.js, dialogue.js, diegetic.js, prologue.js, descent.js, pencil.js | CS-030 (Day 3's roof on; the club's co-op join), CS-031 |
-| The user's: third-party codebase reviews (2026-10-30) | | fixes it finds, reported to HQ | |
-| Claude Work: two pastes ready (below) | Opus 5.5, medium | js/ch4.js; docs/VISUAL_PROMPTS.md | CS-030 (Chapter 4), CS-140 and the cast's sheets | (last); CS-202; CS-206, CS-210, CS-140, CS-138, CS-026 |
-| ~~Codex~~ (left 2026-11-03, FB-1208: "the subscription expired") | none | its files (js/dress.js, manpu.js, moves.js, veemove.js, the head/body and Vee pose scenarios) are Claude's now: one Claude lane at a time owns them | its open work: the partner's thrown blade not replicated over the network (CODEX-2026-11-03-001, dev/scenarios/vee-throw-partner.js: the partner draws it at the hand, 9.665 m off); the four clips HQ asked for (vOpenGuard, vEmbrace, vTrailWalk, cOathCorpse; hooks in chapter6.js / chapter7.js); Clyde's on-screen body cost (dress.js) |
+| The PC, the Claude account: HQ ("Counterstance HQ (PC)", since 2026-11-02, FB-1196) | Opus 5.5 | HQ's role: gates every lane, lands its own docs and tools | every open card |
+| The PC: hq-think (2026-11-04, the user: "Start a whole other session at max thinking ... purely just to think") | Opus 5.5, max | read-only: research and verdicts on every HQ design call (dev/refs/lanes/2026-11-04-hq-think.md) | none; reports to HQ |
+| The PC: story-wave | Opus 5.5, medium | js/chapter6.js, chapter7.js (story fixes), dev/tools/lines-audit.mjs, strings-audit.mjs | CS-030 (QA's Ch6/7 faults), the strings audit, the grapple hint |
+| The PC: text-audit | Opus 5.5, medium | docs/FIRSTHOUR.md, js/story.js's walk, js/campaign.js's walk clock | CS-030: the walk to the club (live 41908530, 3b9e69c7) |
+| The PC: coop-a (the club) | Opus 5.5, medium | js/club.js, clubdance.js, clubmusic.js, clublights.js; dev/coop-dance.mjs | CS-035, FB-1224 (the club 50x), FB-1207 (Clyde inside) |
+| The PC: anim-clips | Opus 5.5, medium | js/veemove.js, storypose.js; the lowering (handoff/2026-11-04-ch6-lower/) | CS-238: the bob and burst (live e552c5cf), sheathe-first (FB-1222, queued), the lowering (held) |
+| The PC: prologue | Opus 5.5, medium | js/prologue.js, pencil.js, introsound.js | CS-030: the intro's sound (live 3f58a57d), babies, families, pencil form (queued) |
+| The PC: cast | Opus 5.5, medium | js/cast.js | CS-191: variety in ink (queued), the build0 cache, then the silhouette pass (held for hq-think) |
+| The PC: townlife | Opus 5.5, medium | js/townlife.js, townlines.js | CS-031 (queued) |
+| The PC: places-lamps | Opus 5.5, medium | js/town.js's props, breakables.js; the connectors (handoff/2026-11-04-connectors/) | CS-029: crates instanced (live 9be63ffc), connectors (patch) |
+| The PC: seamless | Opus 5.5, medium | docs/SEAMLESS.md; the seam pass in town.js; World/Campaign's rebase (stages 1-3) | FB-1217 (no fades): plan live 75a96874, stage 0 queued |
+| The PC: art-style | Opus 5.5, medium | GDD 16.6; town.js's TownLook; dev/lookrig.js, style frames | CS-029, FB-1215/1216/1226: the lifted night (live 8acab566) |
+| The PC: fx-crescent | Opus 5.5, medium | js/parryteach.js; fx.js's crescent (dev only) | FB-1223 (live 6b265916; the guest's flag and the stop's sound next) |
+| The PC: access | Opus 5.5, medium | settings, hud.js's legibility, fx.js's flashes | accessibility: pass 1 live aa415f7b, pass 2 queued |
+| The PC: music | Opus 5.5, medium | dev/music, js/storymusic.js, audio.js's beds, music/ | CS-020, FB-1225: the Last Dance and the Oath (queued) |
+| The PC: body-cost | Opus 5.5, medium | js/dress.js, kernels.js, render.js | CS-139: half the body cost (live b86f6649), the worker cut (on disk) |
+| The PC: qa-story, qa-modes | Opus 5.5, medium | dev/playthrough*, dev/qa-modes*.mjs (read-and-report) | the story end to end in co-op; every mode outside the story |
+| Claude Work (the PC, a second instance) | Opus 5.5, medium | none now | takes over as HQ when this account's week hits 90% (FB-1201) |
 
 ## The order
 
@@ -352,6 +355,29 @@ how these sessions went. So that we aren't running blind." A recurring job in HQ
   the first hour then rests; the places lane builds the Long Streets' movement in one landing.
 - **Next:** the story: E (the clip that always comes, the pair guard, the strays), 06:17 with its co-op run; the playthrough: the first hour
   from New campaign; the places: the Long Streets as a movement course; Codex: the paste below.
+
+**Review 6, 2026-11-04 23:30 (the PC's first full day with every lane; the week reset at 15:00).**
+- **Landed:** 29 commits on main today. Live for the user: the parry taught by stopping time (6b265916, FB-1223), the intro's sound
+  (3f58a57d), the lifted night with "everyone is a shade" (8acab566, FB-1215/1216/1226), Vee's bob and the harder burst (e552c5cf), the walk
+  to the club with the partner, the hands and the clock (41908530, 3b9e69c7), soften the blackout (aa415f7b), crates instanced (9be63ffc),
+  the body cost halved (b86f6649), the four story clips (b51545f4), the thrown blade on the partner's screen (d8b7cb6d). As patches: the
+  lowering (6d9ed47f), the connectors (c11c04f9, 93212202). Planned: SEAMLESS.md (75a96874).
+- **What went wrong, HQ's:** the design calls. HQ read the user's "black characters and even darker environment" as "lighten the
+  characters" and had townsfolk coloured, against LORE §8; the user: "Everyone is shades" (FB-1226), "Judge your calls better", then "Iam
+  starting to trust you less and less ... Every single decision from now on has a mininmal of 5 minute ... research and thinking requirement".
+  HQ had also given the club's dancers trained styles where the user's wife's own dance already existed (VEE_MOTION §10). Fix: hq-think, a
+  max-effort read-only session, reviews every call (its two reports: side-session-notes, hq-think-review-2026-11-04.md); the rule is in
+  HQ's memory (research-before-calls). Its review found two live faults: "TO BE CONTINUED" at 00:21 (fix queued) and townsfolk head lights in
+  the taken's blue (fixed before landing).
+- **Process:** the check queue moved about one landing an hour under sixteen lanes; five landings timed out at six hours with nothing
+  committed (fixed: sixteen hours, 1c6706c8). BOARD.md was found 0 bytes on disk and FEEDBACK.md doubled rows twice (safe-commit's
+  write-back): restored from HEAD each time. Every lane hit the five-hour limit at about 19:40 and resumed. HQ's messages paused after ten
+  sends without a user message.
+- **What waits on the user:** the walk to the club, nearly empty or with people (hq-think's ASK); playing today's live work (the parry
+  teach, the intro's sound, the lifted night, the bob and burst, the walk); the wife's dance on video (VEE_MOTION §10, 2026-10-09); the BBC SO
+  Discover install; the crescent smear preview (d3912846); the Street Fighter recording.
+- **Capacity:** the week at 19% on day 1 of 7; the five-hour window is the limit that bites. Next: land the queue (about 12), then each
+  lane's held work once hq-think has judged it.
 
 ## Where it stands (2026-11-03, the PC, both accounts resting)
 
