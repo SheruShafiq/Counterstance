@@ -96,7 +96,9 @@ async function takeSlot() {
       if (!alive && age > 10e3) { fs.rmSync(SLOT, { recursive: true, force: true }); continue; }
     }
     if (ahead !== told) { told = ahead; console.log(`waiting for the check slot: ${ahead > 0 ? ahead + ' landing(s) ahead in the queue' : "the running check's to finish"}`); }
-    if (Date.now() - t0 > 6 * 3600e3) { console.error('waited six hours for the check slot: nothing committed'); process.exit(1); }
+    // 16 hours, not six (HQ, 2026-11-04: on the PC with sixteen lanes the queue moved about one landing an hour, and landings queued
+    // 12th gave up at six hours having committed nothing, so their lanes re-queued at the back and waited again)
+    if (Date.now() - t0 > 16 * 3600e3) { console.error('waited sixteen hours for the check slot: nothing committed'); process.exit(1); }
     await new Promise((r) => setTimeout(r, 5000)); // (a timer, not a blocking sleep: a waiting landing must hear its stop; the blocking sleep never let the event loop run, so the stop's handler never ran and a landing its lane had stopped stayed queued for its turn, 2026-10-29)
   }
 }
