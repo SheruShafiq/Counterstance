@@ -3262,3 +3262,24 @@ Then the user, on the sheet: "Why's the floor black to begin with???" The play c
 background, and A to C left it black outside the pools. **D, the lifted floor** (Hornet in 3D's pale ground, above, at night): the
 ground a cool slate wet street at about 28% value, walls and sky as now, a soft contact shadow under each figure, the figures untouched:
 the step 53 to 61, 75 to 83% readable, the bodies 2.4 to 2.6 times darker than the ground; D+B (with B's haze) 3.0 to 3.4.
+
+## Ninja Gaiden 4's air route and the Bloodbath Kill (the user's reference for Vee, 2026-11-04, FB-1227)
+
+**The user:** "This is also a fun inspiration for Vee's conbat", with https://x.com/hohonooniku/status/2117981797120434523 (a 10.8 s
+NINJA GAIDEN 4 training route with Yakumo: a launcher, two bombs stuck on the enemy and blown while he's on the ground, an air dodge, Wind
+Path off the enemy, an air string, a dive, then the Bloodbath Kill 血殺: a red painted card with both figures as black silhouettes, held
+about 0.9 s, breaking into mist). Timed sheets and sources: `dev/refs/vee/2026-11-04_x_hohonooniku_ng4/README.md` ([the official system
+page](https://teamninja-studio.com/ng4/us/system/), [Xbox Wire Japan](https://news.xbox.com/ja-jp/2025/10/21/ninja-gaiden-4-launch/),
+[Yuji Nakao's dev blog](https://www.platinumgames.co.jp/dev-ninjagaiden4/article/214)).
+
+**What we learn, for Vee (HQ's thinking room):**
+- Already ours: Wind Path is Enemy Step; the air dodge is the NieR dash; the route is playable with Vee today; co-op's bombs are CS-034's
+  hand-off and catch.
+- The card's grammar is the lesson: at a full stop (never mid-fight), the 3D gives way to one composed, near-still tableau of shade and
+  ink, then leaves as mist. For us: only at the boss kill or a wave's last body, up to about 0.8 s, no kanji (rejected 2026-09-29), never
+  a colour on the taken, only on the killer's screen in co-op, as an option (CS-239).
+- The bombs' idea without the tool (rule: one sword): something set during the string pays off later. Proposed: the seams her cuts leave
+  open burst on her next sheathe's click (with FB-1222's sheathe-first), throwing the enemies back up.
+- Nakao's design note worth keeping: strings grow stronger toward their third hit, and a power move broken later and closer gives a longer
+  opening (more risk, more reward).
+
