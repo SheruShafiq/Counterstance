@@ -47,7 +47,7 @@ Every card here says when it is done (the cleanup of 2026-10-16; the full text e
 
 | ID | Card | Area | Links |
 | --- | --- | --- | --- |
-| CS-139 | **The performance pass, and a number per build** (rule 10: 120 fps on an iPhone 15 Pro). Built 2026-10-13: the shader burn, Settings → Graphics with presets and an A/B preview, the worker system (js/jobs.js). **Done when:** every build has a phone frame number (the F3 "copy report" from the iPhone, a frame line in the digest) and QUESTIONS 141 (can a web app hold 120?) is answered by measurement. More jobs (the loft, the decals, the town's build) as a measurement asks; WebGPU parked until the looks are final | Performance | FB-109; rule 10 |
+| CS-139 | **The performance pass, and a number per build** (rule 10: 120 fps on an iPhone 15 Pro). Built 2026-10-13: the shader burn, Settings → Graphics with presets and an A/B preview, the worker system (js/jobs.js). **Done when:** every build has a phone frame number (the F3 "copy report" from the iPhone, a frame line in the digest) and QUESTIONS 141 (can a web app hold 120?) is answered by measurement. More jobs (the loft, the decals, the town's build) as a measurement asks; **2026-11-04:** a dressed body's main-thread time halved, bit for bit (Clyde 4.7 → 1.9 ms a frame, Vee 3.1 → 2.1; dev/refs/playthrough/2026-11-04-pc/bodycost); next, the trousers and the skin to the worker; WebGPU parked until the looks are final | Performance | FB-109; rule 10 |
 
 ## 3. IN PROGRESS
 

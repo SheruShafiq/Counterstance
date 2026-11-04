@@ -217,6 +217,8 @@ class Loft {
     const P = this.pos, C = this.C; let o = i * C * 3;
     for (let j = 0; j < C; j++) { const th = this.closed ? t0 + (t1 - t0) * (j / this.S) : t0 + (t1 - t0) * (j / (C - 1)), l = fn(th, j); P[o++] = c.x + X.x * l[0] + Y.x * l[1] + Z.x * l[2]; P[o++] = c.y + X.y * l[0] + Y.y * l[1] + Z.y * l[2]; P[o++] = c.z + X.z * l[0] + Y.z * l[1] + Z.z * l[2]; }
   }
+  // each column's θ as ring() works it out over the whole turn, with its cos and sin: [θ, cos θ, sin θ] per column
+  trig() { const C = this.C, T = new Float64Array(C * 3); for (let j = 0; j < C; j++) { const th = this.closed ? 0 + (TAU - 0) * (j / this.S) : 0 + (TAU - 0) * (j / (C - 1)); T[j * 3] = th; T[j * 3 + 1] = Math.cos(th); T[j * 3 + 2] = Math.sin(th); } return T; }
   commit() {
     const P = this.pos, N = this.nor, R = this.R, C = this.C, cl = this.closed;
     for (let i = 0; i < R; i++) for (let j = 0; j < C; j++) {
@@ -1461,6 +1463,9 @@ class Trousers {
     const weight=new Float32Array(n);for(let i=0;i<sh.ids.length;i++){const k=sh.ids[i]*4;weight[i]=par[k]===0?.5*(1-sstep(.06,.15,par[k+1])):.5;}
     for(const j of joins)weight[j.out]=.5;for(const leg of this.legs){const src=sources.filter(x=>x.pos===leg.l.pos);for(let r=0;r<Math.min(3,src.length);r++)weight.fill(.5*(1-r/3),src[r].offset,src[r].offset+src[r].n);}
     this.smooth=nb.map((a,i)=>({i,w:weight[i],nb:Uint32Array.from(a)})).filter(a=>a.w>0);this.scratch=new Float32Array(n*3);
+    // the same smoothing flattened for apply (2026-11-04, the body's cost): each point's index, weight and neighbours in typed arrays
+    const sm=this.smooth;this.smI=Int32Array.from(sm,a=>a.i);this.smW=Float64Array.from(sm,a=>a.w);this.smO=new Int32Array(sm.length+1);let so=0;for(let q=0;q<sm.length;q++){this.smO[q]=so;so+=sm[q].nb.length;}this.smO[sm.length]=so;
+    this.smN=new Int32Array(so);for(let q=0;q<sm.length;q++)this.smN.set(sm[q].nb,this.smO[q]);
     this.ready=true;
   }
   // A mount is bound once to an actual cloth triangle, then follows that triangle throughout the simulation.
@@ -1475,11 +1480,12 @@ class Trousers {
   }
   apply(scale) {
     if(!this.ready)this.init();const P=this.pos,N=this.nor;
-    for(const s of this.sources)for(let i=0;i<s.n*3;i++)P[s.offset*3+i]=s.pos[(s.first||0)*3+i];
+    for(const s of this.sources)P.set(s.pos.subarray((s.first||0)*3,(s.first||0)*3+s.n*3),s.offset*3);
     for(const e of this.ease)for(let k=0;k<3;k++){const Q=e.pos,q=lerp(lerp(Q[e.a*3+k],Q[e.b*3+k],e.v),lerp(Q[e.c*3+k],Q[e.d*3+k],e.v),e.u);P[e.out*3+k]=lerp(P[e.out*3+k],q,e.w);}
     for(const j of this.joins)for(let k=0;k<3;k++){const a=P[j.a*3+k],b=lerp(P[j.b*3+k],P[j.c*3+k],j.f);P[j.out*3+k]=lerp(a,b,j.t);}
     const Q=this.scratch,sh=this.shell,SP=sh.skin.pos,SN=sh.skin.nor;
-    for(let pass=0;pass<8;pass++){Q.set(P);for(const a of this.smooth)for(let k=0;k<3;k++){let sum=0;for(const j of a.nb)sum+=P[j*3+k];Q[a.i*3+k]=lerp(P[a.i*3+k],sum/a.nb.length,a.w);}P.set(Q);
+    const sI=this.smI,sW=this.smW,sO=this.smO,sN=this.smN,ns=sI.length;
+    for(let pass=0;pass<8;pass++){Q.set(P);for(let q=0;q<ns;q++){const a=sO[q],b=sO[q+1],c=b-a,o=sI[q]*3,w=sW[q];let x=0,y=0,z=0;for(let e=a;e<b;e++){const m=sN[e]*3;x+=P[m];y+=P[m+1];z+=P[m+2];}Q[o]=P[o]+(x/c-P[o])*w;Q[o+1]=P[o+1]+(y/c-P[o+1])*w;Q[o+2]=P[o+2]+(z/c-P[o+2])*w;}P.set(Q);
       // Contact is resolved during each relaxation step, so its correction is spread into the next one.
       for(let i=0;i<sh.ids.length;i++){const a=i*3,b=sh.ids[i]*3,nx=SN[b],ny=SN[b+1],nz=SN[b+2],d=(P[a]-SP[b])*nx+(P[a+1]-SP[b+1])*ny+(P[a+2]-SP[b+2])*nz,push=Math.max(0,sh.push[i]*scale-d);P[a]+=nx*push;P[a+1]+=ny*push;P[a+2]+=nz*push;}}
     N.fill(0);const I=this.tri;
@@ -2133,6 +2139,7 @@ class HeroFigure extends Figure {
     a.grav = cf.grav ?? 1; a.drag = cf.drag ?? 3; a.max = cf.max ?? 0.2; a.shape = cf.shape ?? 0.03; a.damp = cf.damp ?? 0.002; a.air = cf.air || 0; a.flap = cf.flap || 0; a.hold = cf.hold || 0; a.bend = cf.bend || 0; a.bendU = cf.bendU ?? 1;
     p.cwarm = true; p.job = Jobs.run('cloth', a); return true;
   }
+  clothJoin() { if (this._cloth && this._cloth.length) { for (const p of this._cloth) this.clothFinish(p); this._cloth.length = 0; } }
   clothFinish(p) { Jobs.join(p.job); p.job = -1; if (p.calm && (CLOTH_CALM.tau > 0 || (window.__clothCfg && window.__clothCfg.tau > 0))) this.clothSmooth(p); else p.l.pos.set(p.cx); p.l.commit(); } // (the loft draws the cloth)
   // calm (Vee's animation pass): what's drawn is the leg's shape plus the cloth's own offset from it smoothed over tau seconds: the leg's motion
   // passes untouched, the cloth's swing and trail stay, its frame-to-frame jolts are filtered out (the slow-motion look at full speed)
@@ -2210,7 +2217,16 @@ class HeroFigure extends Figure {
           // (wrap: a wide leg pressed to the limb by the air at speed, its lower part narrowing: Vee's trousers, 2026-10-17, FB-973, below)
           const wf = p.wrap ? (legMin(u, this.build.r) + 0.012) * s : 0; // (a wrapped leg never narrower than the limb inside it, plus the cloth)
           const fl = (p.flare ? 1 + p.flare * sk * sstep(0.5, 1, u) : 1) * (p.wrap ? 1 - p.wrap * sk * sstep(0.15, 0.7, u) : 1), rip = p.flare ? 0.02 * (0.3 + sk) * w : 0, flut = p.flutter ? p.flutter * sk : 0;
-          p.l.ring(i, C, X, Tn, Z, (th) => { const r = Math.max(wf, p.r(u, th) * s * fl * (1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5))); _LV[0] = Math.cos(th) * r; _LV[1] = 0; _LV[2] = Math.sin(th) * r; return _LV; });
+          // (p.r is a fixed shape of (u, θ), and both are the same every frame for a ring's vertex: worked out once, kept at full precision;
+          // 2026-11-04, the second hero's body cost: his wraps' sheet girths were ~2 ms a frame, re-evaluated per vertex)
+          const rc = p.rc && p.rcR === p.r ? p.rc : (p.rcR = p.r, p.rc = new Float64Array(R * p.l.C).fill(NaN)), ro = i * p.l.C;
+          // (Loft.ring's own sums, written out: its θ, cos and sin kept per column, the ripple's sines only where there is one)
+          const L = p.l, LP = L.pos, LC = L.C, cs = L.cs || (L.cs = L.trig()), wave = rip !== 0 || flut !== 0; let o = ro * 3;
+          for (let j = 0; j < LC; j++) {
+            const th = cs[j * 3]; let r0 = rc[ro + j]; if (r0 !== r0) r0 = rc[ro + j] = p.r(u, th);
+            const r = Math.max(wf, r0 * s * fl * (wave ? 1 + rip * Math.sin(th * 3 - tt * 13 + u * 7) + flut * Math.sin(tt * 30 + th * 5) : 1)), l0 = cs[j * 3 + 1] * r, l2 = cs[j * 3 + 2] * r;
+            LP[o++] = C.x + X.x * l0 + Tn.x * 0 + Z.x * l2; LP[o++] = C.y + X.y * l0 + Tn.y * 0 + Z.y * l2; LP[o++] = C.z + X.z * l0 + Tn.z * 0 + Z.z * l2;
+          }
         }
         if (p.cloth && p.caps) { if (Settings.get('clothSim') !== false) (this._cloth || (this._cloth = [])).push(p), this.clothStep(p, dt, this.clothCaps(p, J, s), ent.y + 0.006); else p.cx = null; } // (Settings → Cloth that moves: rule 10)
         else if (p.cloth) { const L = p.ch === 'legR', a = L ? J.hpR : J.hpL, k = L ? J.knR : J.knL, f = L ? J.ftR : J.ftL, cp = p.cp0 || (p.cp0 = [new Float32Array(8), new Float32Array(8)]);
@@ -2256,7 +2272,8 @@ class HeroFigure extends Figure {
         p.studs.forEach((m, i) => { m.position.copy(p.m.position).addScaledVector(Tn, (0.045 - i * 0.045) * s).addScaledVector(Z, 0.008 * s); m.scale.setScalar(s); });
       }
     }
-    if (this._cloth && this._cloth.length) { for (const p of this._cloth) this.clothFinish(p); this._cloth.length = 0; } // the cloth jobs, joined after the rest of the body was built (they ran meanwhile)
+    // the cloth jobs are joined after the rest of the body was built, the skin too (they ran meanwhile), just before the trousers that sew
+    // onto them: clothJoin (2026-11-04: joined before the neck, the head and the skin, the main thread had caught up and waited on them)
     for (const p of this.parts) if (p.sim) p.warm = true;
     // (in the suits the afterimages and the blur take the suit's own girths, from the body's: the clothes' were up to three times a
     // suited limb's, and stood off it as translucent blocks, 2026-10-06)
@@ -2274,7 +2291,8 @@ class HeroFigure extends Figure {
       this.knotM.position.copy(B.at); this.knotM.quaternion.setFromUnitVectors(_dz.set(0, 0, 1), B.out); this.knotM.scale.set(0.009 * s, 0.007 * s, 0.005 * s);
     }
     // (the one skin is the neck too: its rings' frames, then every vertex moved)
-    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); if(this.trousers)this.trousers.apply(s); }
+    if (this.skin) { this.skin.neck(this.chains.neck, J.faceF, X, Z); this.skin.apply(s, bre); if (this.shells) for (const sh of this.shells) sh.apply(s); this.clothJoin(); if(this.trousers)this.trousers.apply(s); }
+    this.clothJoin();
     if (this.consoleM) { // his console: on the outside of the left forearm, toward the wrist, lying along it, its face out and a little back (to
       // the play camera behind him; up when the forearm crosses his chest)
       const ch = this.chains.armL, at = ch.at(0.78 * ch.L), cg = this.consoleM, o = this._cso || (this._cso = [new V3(), new V3(), new V3()]), [ou, al, sd] = o;
