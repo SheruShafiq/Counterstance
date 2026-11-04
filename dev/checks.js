@@ -3311,6 +3311,25 @@ check('the signs on sheets', () => {
   } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'every sign but the clocks on a sheet, a draw a sheet') + errsOut() };
 });
+// The crates' boxes drawn instanced (HQ, 2026-11-04): one draw a colour, each box where its crate is, and a crate that breaks still breaks
+// (its collision gone, its pieces flying) and leaves the set
+check('crates instanced still break', () => {
+  const bad = []; errs0();
+  try {
+    const d = TOMBAUGH.find((t) => t.id === 'port'); Campaign.start({ v: 1, explore: true, serial: 0, place: 'port', stage: 0, clock: d.clock }); __run(0.2); R.scene.updateMatrixWorld(); Breakables.syncBoxes();
+    const crates = Breakables.list.filter((b) => b.alive && b.kind === 'crate'), boxes = () => [...(Breakables.sets || new Map()).values()].reduce((a, S) => a + S.count, 0);
+    const shown = boxes(), own = crates.reduce((a, b) => a + b.g.children.filter((o) => o.visible).length, 0);
+    const b = crates[0]; if (!b) bad.push('no crate on the port'); else {
+      const at = new THREE.Vector3(); b.g.children[0].getWorldPosition(at); const S = [...Breakables.sets.values()][0], m = new THREE.Matrix4(), p = new THREE.Vector3(); S.getMatrixAt(0, m); p.setFromMatrixPosition(m);
+      const chunks0 = Breakables.chunks.length; Breakables.damage(b, 99, [0, 1], true); __run(0.1); R.scene.updateMatrixWorld(); Breakables.syncBoxes();
+      if (b.alive || Breakables.chunks.length <= chunks0 || World.boxes.includes(b.box) || boxes() !== shown - 4) bad.push(`the break: alive ${b.alive}, pieces ${chunks0} to ${Breakables.chunks.length}, boxes drawn ${shown} to ${boxes()}`);
+      if (p.distanceTo(at) > 0.01 && crates.every((c) => { const q = new THREE.Vector3(); c.g.children[0].getWorldPosition(q); return q.distanceTo(p) > 0.01; })) bad.push('an instance away from every crate');
+    }
+    if (!String(R.scene.onBeforeRender).includes('syncBoxes')) bad.push('the frame does not copy them');
+    if (crates.length && (shown !== crates.length * 4 || own)) bad.push(`${crates.length} crates, ${shown} boxes instanced, ${own} still drawn on their own`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the crates drawn a draw a colour, one broken: its pieces, its collision gone, out of the set') + errsOut() };
+});
 check('places lived in', () => {
   const bad = [], out = []; errs0();
   try {

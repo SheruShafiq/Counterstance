@@ -8,6 +8,7 @@
 // real (they fly, tumble, bounce and settle) and they STAY as rubble (Settings → "Rubble that stays"). Co-op: a break is sent
 // ('brk'), so both of you see the same thing broken.
 'use strict';
+const _bxM = new THREE.Matrix4(); // (reused every frame: AGENTS §4.2)
 
 const BREAK_KINDS = {
   //            size [w,h,d]          hp   material for the pieces and the sound
@@ -36,7 +37,7 @@ const Breakables = {
     Destruct.reset(); Destruct.marks.clear(); // walls whole again, craters and weapon scars gone
     TownStructure.reset();
     for (const b of this.list) this.removeProp(b);
-    World.index();
+    World.index(); this.parts = [];
     this.list.length = 0; this.chunks.length = 0; this.rubbleMesh.count = 0; this.nextId = 1;
     if (!Settings.get('breakables')) return;
     const rnd = seededRand(1234); // the same props in the same places every time (and for both players in co-op)
@@ -64,7 +65,27 @@ const Breakables = {
     const r = Math.max(w, d) * 0.5, box = World.box({ x0: x - r * 0.8, x1: x + r * 0.8, z0: z - r * 0.8, z1: z + r * 0.8, y0: y, y1: y + h });
     World.index();
     const b = { id: this.nextId++, kind, K, x, y, z, r, h, hp: K.hp, g, box, alive: true, hitAt: -9 };
+    for (const o of g.children) if (o.geometry && o.geometry.type === 'BoxGeometry') this.instBox(o, b);
     this.list.push(b); return b;
+  },
+  // The props' boxes in one draw a colour (HQ, 2026-11-04: the four crates on every campaign place were 8 of the club's draws and 16 of the
+  // port's): each box stays in its prop's group, hidden, carrying its transform (shoved, carried, chipped, tumbling, as before); the frame
+  // copies it into its colour's instanced draw just before the scene renders; a prop that breaks or goes leaves the set (not drawn at all) (its pieces are the
+  // rubble's, as before). Past INST boxes of a colour, a box draws on its own as it did
+  INST: 64, parts: [], sets: null,
+  instBox(o, b) {
+    if (!this.sets) { this.sets = new Map(); this.unit = new THREE.BoxGeometry(1, 1, 1); const s0 = R.scene.onBeforeRender; R.scene.onBeforeRender = function () { s0.apply(this, arguments); Breakables.syncBoxes(); }; }
+    if (this.parts.length >= this.INST) this.parts = this.parts.filter((q) => q.b.alive && q.b.g.parent);
+    const m = o.material; let S = this.sets.get(m);
+    if (!S) { S = new THREE.InstancedMesh(this.unit, m, this.INST); S.count = 0; R.world.add(S); this.sets.set(m, S); }
+    if (this.parts.filter((q) => q.m === m).length >= this.INST) return;
+    const P = o.geometry.parameters; o.visible = false; this.parts.push({ o, b, m, w: P.width, h: P.height, d: P.depth });
+  },
+  syncBoxes() {
+    if (!this.sets) return; for (const S of this.sets.values()) S.count = 0;
+    for (const q of this.parts) { if (!q.b.alive || !q.b.g.parent) continue; const S = this.sets.get(q.m); _bxM.makeScale(q.w, q.h, q.d).premultiply(q.o.matrixWorld); S.setMatrixAt(S.count++, _bxM); }
+    // (culled as a whole by where its boxes are: off the frame, the crates cost no draw, as they didn't before)
+    for (const S of this.sets.values()) { S.instanceMatrix.needsUpdate = true; if (S.count) S.computeBoundingSphere(); }
   },
   box(w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; },
   removeProp(b) { if (b.g.parent) b.g.parent.remove(b.g); b.g.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); if (b.box) { b.box.off = true; const i = World.boxes.indexOf(b.box); if (i >= 0) World.boxes.splice(i, 1); } },
