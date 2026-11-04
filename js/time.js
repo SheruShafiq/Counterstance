@@ -16,7 +16,8 @@ const Time = {
   // host: in the stand-in's own game, the player's Time and Game (bot.js): it runs on their clock, held through their hit-stop, Counter and
   // pause, slowed with their slow motion
   host: null,
-  get scale() { const h = this.host; if (h) return h.G.state === 'paused' || (h.G.release && !h.T.coop) ? 0 : h.T.scale; if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
+  held: false, // the parry's teach (parryteach.js): solo, the world stopped before the press, until the press
+  get scale() { if (this.held) return 0; const h = this.host; if (h) return h.G.state === 'paused' || (h.G.release && !h.T.coop) ? 0 : h.T.scale; if (this.coop) return 1; return this.hitstop > 1e-6 ? 0 : this.slow * this.ambient; },
   // cap: the most this stop may be after Settings → Hit-stop scales it (rule 2: a parry's never passes 55 ms, whatever the slider says; at
   // 1.5 a heavy parry had stood 82 ms, found 2026-10-13). Only a parry is capped: a kill or a landing holds longer (Q139, settled 2026-10-19, FB-1014)
   freeze(sec, cap = Infinity) {
@@ -31,6 +32,7 @@ const Time = {
   },
   update(dtReal) {
     this.real += dtReal;
+    if (this.held) return; // (the teach's stop holds every timer too: a hit-stop or a slow-mo resumes where it was)
     if (this.hitstop > 1e-6) { this.hitstop -= dtReal; return; } // (a freeze's last float dust is no frame: 1e-17 left held the sim one frame more in one run than the next, 2026-10-17, the determinism check)
     this.hitstop = 0; // (and the dust cleared: left at 3e-14 it stayed until the next freeze, and every 'hitstop <= 0' (a pending blow's grace, the Wall's end, the dodge's timers) waited on it; a blow after a death in the Playground never landed, 2026-10-21)
     if (this.slowHold > 0) this.slowHold -= dtReal;
@@ -40,5 +42,5 @@ const Time = {
     }
     this.ambient = damp(this.ambient, this.ambientTarget, 8, dtReal);
   },
-  reset() { this.hitstop = 0; this.slow = 1; this.slowHold = 0; this.ambient = 1; this.ambientTarget = 1; },
+  reset() { this.held = false; this.hitstop = 0; this.slow = 1; this.slowHold = 0; this.ambient = 1; this.ambientTarget = 1; },
 };

@@ -4,6 +4,8 @@
 // captures GL+HUD frames to the dev server, and can auto-parry for scripted runs.
 window.requestAnimationFrame = () => 0;
 window.__errs = [];
+// the parry's teach stops the world for a press (parryteach.js): scripted runs go without it; a scenario that shows it sets ParryTeach.off = false
+if (typeof ParryTeach !== 'undefined') ParryTeach.off = true;
 window.addEventListener('error', (e) => window.__errs.push(e.message + ' @' + e.filename + ':' + e.lineno));
 // Game.frame catches its own errors and only console.error()s them (one bad frame must never stop the game), so a
 // thrown error inside a frame never reached __errs. Mirror console.error into it (2026-10-01: the cutscene test needed it).

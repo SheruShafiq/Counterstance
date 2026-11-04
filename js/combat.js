@@ -107,11 +107,12 @@ const Combat = {
     if (this.flow.active && !charging) { this.autoParry(s); return 'auto'; }
     if (Time.game <= this.chainUntil && this.chainable(s) && !charging) { this.autoParry(s); return 'auto'; }
     if (P.parryActive()) { this.parry(s); return 'parry'; }
+    if (s.teach && ParryTeach.wide(s) && Time.real - (P.parryPressAt ?? -9) < PT.EARLY && P.state !== 'dead') { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // co-op's teach: pressed early, still a read (parryteach.js)
     if (P.dodgeWin > 0) { this.dodge(s); return 'dodge'; }
     if (P.dashIframes > 0) { s.onDodge && s.onDodge(); return 'dodge'; }
     if (s.hazard && Time.real - (P.parryPressAt ?? -9) < HAZARD_EARLY) { P.rust = 0; P.caught = true; this.parry(s); return 'parry'; } // pressed a little early for the sky: still a read
     if (s.proj) s.proj.held = true;
-    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : parryGrace() });
+    this.pending.push({ s, t: s.hazard ? HAZARD_GRACE : s.teach && ParryTeach.wide(s) ? PT.LATE : parryGrace() });
     return 'pending';
   },
   // The roof, met by the one parry (CS-157, the user, 2026-10-01: "why can't I parry fall damage??"). A hard landing is a blow

@@ -112,7 +112,7 @@ const Teach = {
   quiet() {
     return !Settings.get('hints') || Game.state !== 'play' || Menu.cur || (typeof Touch !== 'undefined' && Touch.on) || Player.state === 'dead' || Player.state === 'release'
       || (typeof Cutscene !== 'undefined' && Cutscene.cur) || (typeof Prologue !== 'undefined' && Prologue.live && Prologue.montage) || Game.release || (HUD.lb || 0) > 0.05
-      || (typeof Abilities !== 'undefined' && Abilities.open);
+      || (typeof Abilities !== 'undefined' && Abilities.open) || (typeof ParryTeach !== 'undefined' && (ParryTeach.held || ParryTeach.ghost)); // (the parry's own teach is speaking)
   },
   draw(ctx, s, proj, W, H) {
     if (this.playT < 60) { ctx.save(); ctx.globalAlpha = Math.min(1, (60 - this.playT) / 3) * 0.45; ctx.textBaseline = 'bottom'; HUD.iText(ctx, '? · MOVES', 34 * s, H - 6 * s, `600 ${10 * s}px ${RJ}`, '#f4efe4', 'left', W); ctx.restore(); } // the way in to the list, the first minute of each session (HQ)

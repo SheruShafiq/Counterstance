@@ -582,7 +582,9 @@ const Sound = (() => {
     cur: null, bed: null, last: 0, // (bed: the live one but the storm: { g, nodes, tick }; the storm is always running, only faded)
     want() {
       if (typeof Game === 'undefined' || Game.mode !== 'campaign' || typeof Campaign === 'undefined') return 'storm';
-      const p = Campaign.place; return p === 'club' ? 'club' : p === 'podrow' ? 'podrow' : p === 'home' ? 'room' : 'storm';
+      const p = Campaign.place; if (p === 'works' || p === 'strip' || p === 'port' || p === 'line') return p; // (each its own: the music lane's map, 2026-11-04)
+      if (p === 'chapel' && typeof Chapter7 !== 'undefined' && Chapter7.scene && Chapter7.inside(Player)) return 'chapel'; // (inside the house on Day 4; the square keeps the storm)
+      return p === 'club' ? 'club' : p === 'podrow' ? 'podrow' : p === 'home' ? 'room' : 'storm';
     },
     loop(buf, dest, { type = 'lowpass', f = 1000, q = 0.7, gain = 0.1, rate = 1 } = {}) { // a looped noise, filtered, into a bed
       const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = rate; const fl = ctx.createBiquadFilter(); fl.type = type; fl.frequency.value = f; fl.Q.value = q;
@@ -610,6 +612,30 @@ const Sound = (() => {
         const e = ctx.createOscillator(); e.type = 'square'; e.frequency.value = 120; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 2400; bp.Q.value = 6; const eg = ctx.createGain(); eg.gain.value = 0.006; e.connect(bp); bp.connect(eg); eg.connect(g); e.start(); n.push({ s: e }); // the bench's electronics
         return { n, tickT: crand(3, 8), chirpT: crand(5, 12) };
       }
+      // the story's other places (the music lane's map, 2026-11-04: every one of them had the rooftops' rain, the tunnels and the chapel too)
+      if (id === 'works') { // the reactor's outer shielding: "warm, humming, the Heart's light through the gaps": the Heart's hum beating slowly, warm air moving, the metal ticking as it heats
+        n.push(this.hum(g, 49, 0.02), this.hum(g, 98.6, 0.008), this.hum(g, 147, 0.0026), this.loop(brown, g, { type: 'lowpass', f: 140, gain: 0.08 })); // (levels: the beds measured alone, 2026-11-04: the storm -29.2 LUFS, Pod Row -31.1, the room -34.6; the works -29, the strip and the road -31, the port and the chapel -33.5)
+        const air = this.loop(pink, g, { type: 'bandpass', f: 380, q: 0.9, gain: 0.033 }); const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.11; lg.gain.value = 0.013; lfo.connect(lg); lg.connect(air.g.gain); lfo.start(); n.push(air, { s: lfo }); // (the warm air breathing through the gaps)
+        return { n, tickT: crand(1, 3), thrumT: crand(8, 14) };
+      }
+      if (id === 'strip') { // the dead resorts: wind off the frozen pools across glass and empty towers, a dying sign's buzz, the town far off
+        n.push(this.loop(brown, g, { type: 'lowpass', f: 90, gain: 0.1 }));
+        const w = this.loop(pink, g, { type: 'bandpass', f: 900, q: 2.6, gain: 0.17 }); const lfo = ctx.createOscillator(), lg = ctx.createGain(); lfo.frequency.value = 0.05; lg.gain.value = 420; lfo.connect(lg); lg.connect(w.fl.frequency); lfo.start(); n.push(w, { s: lfo });
+        const b = ctx.createOscillator(); b.type = 'sawtooth'; b.frequency.value = 120; const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 4; const bg = ctx.createGain(); bg.gain.value = 0.0035; b.connect(bp); bp.connect(bg); bg.connect(g); b.start(); n.push({ s: b }); // (LOVE TOWN, still lit)
+        return { n, buzz: bg, flickT: crand(2, 6), creakT: crand(6, 12) };
+      }
+      if (id === 'port') { // the grounded port's lounge: the air handling, the lights' hum, the departures board turning over, a chime with no one to call
+        n.push(this.loop(pink, g, { type: 'lowpass', f: 420, gain: 0.08 }), this.hum(g, 60, 0.01), this.hum(g, 120, 0.004), this.loop(pink, g, { type: 'highpass', f: 5200, gain: 0.006 }));
+        return { n, boardT: crand(10, 20), chimeT: crand(18, 30) };
+      }
+      if (id === 'line') { // the road to the hub under quarantine: wind down the long streets, the hordes standing (a breath, never a word), a siren far off
+        n.push(this.loop(brown, g, { type: 'lowpass', f: 120, gain: 0.11 }), this.loop(pink, g, { type: 'bandpass', f: 520, q: 1.8, gain: 0.1 }), this.loop(pink, g, { type: 'bandpass', f: 260, q: 2.5, gain: 0.042, rate: 0.8 }));
+        return { n, sirenT: crand(14, 26) };
+      }
+      if (id === 'chapel') { // the square under the Heart, and the house: a long room's air, the lit windows' hum, the tower's old antennas ticking
+        n.push(this.loop(brown, g, { type: 'lowpass', f: 110, gain: 0.07 }), this.loop(pink, g, { type: 'bandpass', f: 700, q: 1.2, gain: 0.025 }), this.hum(g, 55, 0.012), this.hum(g, 82.4, 0.005));
+        return { n, tickT: crand(4, 9) };
+      }
       return null;
     },
     // the Lab's: a bed rendered alone for its numbers (node dev/lab/report.mjs sound "Sound.Ambience.preview('club', 8)"), its events
@@ -636,6 +662,19 @@ const Sound = (() => {
       else if (b.id === 'podrow') { b.hornT -= dt; if (b.hornT <= 0) { b.hornT = crand(55, 70); const H = bus2(crand(-0.8, 0.8), { drive: 0.4, space: 0.5, world: true }); for (const f of [98, 147, 196]) tone({ type: 'triangle', f, f2: f * 0.985, t, a: 1.1, d: 2.6, gain: 0.05 / (f / 98), dest: H }); } } // the port's horn, far off, once a minute
       else if (b.id === 'room') { b.tickT -= dt; b.chirpT -= dt; if (b.tickT <= 0) { b.tickT = crand(4, 9); noise({ t, a: 0.0005, d: 0.01, gain: 0.05, dest: b.g, filter: 'bandpass', f: crand(2500, 4200), q: 3 }); } // the blinds' tick
         if (b.chirpT <= 0) { b.chirpT = crand(7, 15); for (let i = 0; i < 3; i++) tone({ type: 'sine', f: crand(1800, 3200), t: t + i * 0.07, a: 0.002, d: 0.04, gain: 0.01, dest: b.g }); } } // the bench, talking to itself
+      else if (b.id === 'works') { b.tickT -= dt; b.thrumT -= dt;
+        if (b.tickT <= 0) { b.tickT = crand(0.8, 3.2); const H = bus2(crand(-0.9, 0.9), { drive: 0.3, space: 0.6, world: true }); noise({ t, a: 0.0005, d: crand(0.008, 0.02), gain: crand(0.016, 0.033), dest: H, filter: 'bandpass', f: crand(2200, 4800), q: 6 }); tone({ type: 'sine', f: crand(1100, 1900), t, a: 0.001, d: 0.12, gain: 0.004, dest: H }); } // (the shielding ticking as it heats: a struck plate, far down the tunnel)
+        if (b.thrumT <= 0) { b.thrumT = crand(10, 18); tone({ type: 'sine', f: 41, f2: 37, t, a: 1.4, d: 3.2, gain: 0.033, dest: b.g }); } } // (the Heart turning over, deep in the plant)
+      else if (b.id === 'strip') { b.flickT -= dt; b.creakT -= dt;
+        if (b.flickT <= 0) { b.flickT = crand(3, 9); const k = b.buzz.gain; k.setValueAtTime(0.0001, t); k.setValueAtTime(0.006, t + 0.05); k.setValueAtTime(0.0001, t + 0.09); k.setTargetAtTime(0.0035, t + 0.14, 0.05); } // (the sign stuttering)
+        if (b.creakT <= 0) { b.creakT = crand(8, 16); const H = bus2(crand(-0.8, 0.8), { drive: 0.4, space: 0.55, world: true }); tone({ type: 'triangle', f: crand(180, 260), f2: crand(140, 200), t, a: 0.25, d: 0.9, gain: 0.012, dest: H }); } } // (an empty tower's frame moving in the wind)
+      else if (b.id === 'port') { b.boardT -= dt; b.chimeT -= dt;
+        if (b.boardT <= 0) { b.boardT = crand(14, 26); const H = bus2(crand(-0.5, 0.5), { drive: 0.2, space: 0.5, world: true }); for (let i = 0; i < 14; i++) noise({ t: t + i * crand(0.035, 0.06), a: 0.0004, d: 0.006, gain: 0.03, dest: H, filter: 'bandpass', f: crand(3000, 4200), q: 4 }); } // (the departures board turning over: CANCELLED again)
+        if (b.chimeT <= 0) { b.chimeT = crand(40, 60); const H = bus2(crand(-0.6, 0.6), { drive: 0.2, space: 0.8, world: true }); [[659, 0], [523, 0.42]].forEach(([f, d]) => tone({ type: 'sine', f, t: t + d, a: 0.01, d: 1.4, gain: 0.02, dest: H })); } } // (the PA's chime, and no announcement after it)
+      else if (b.id === 'line') { b.sirenT -= dt;
+        if (b.sirenT <= 0) { b.sirenT = crand(22, 40); const H = bus2(crand(-0.9, 0.9), { drive: 0.3, space: 0.9, world: true }); for (let i = 0; i < 3; i++) tone({ type: 'triangle', f: 620, f2: 880, t: t + i * 1.6, a: 0.6, d: 1.0, gain: 0.006, dest: H }); } } // (a siren across town, never coming)
+      else if (b.id === 'chapel') { b.tickT -= dt;
+        if (b.tickT <= 0) { b.tickT = crand(5, 11); const H = bus2(crand(-0.4, 0.4), { drive: 0.2, space: 0.9, world: true }); noise({ t, a: 0.0006, d: 0.012, gain: 0.02, dest: H, filter: 'bandpass', f: crand(1500, 2600), q: 5 }); } } // (the old antennas in the tower, ticking)
     },
     // the club: on the song's placeholder clock (Club.songAt); its phase from the scene
     club(b, t, dt, S0) {
@@ -800,6 +839,18 @@ const Sound = (() => {
     noise({ t, a: 0.004, d: 0.12 + 0.12 * k, gain: 0.28 * k, dest: d, filter: 'highpass', f: 2600 });
     noise({ t, a: 0.003, d: 0.08, gain: 0.22 * k, dest: d, filter: 'bandpass', f: 1200, f2: 4000, q: 1.5 });
     sub({ t, f: 110, f2: 60, d: 0.08, gain: 0.25 * k, dest: d });
+  }
+  // The parry's teach stops time (parryteach.js, FB-1223; HQ: "a soft inward breath of air with the world's bed dropping out"): on, a
+  // breath drawn in (noise swelling up through a rising band, a faint low air under it, gone in 0.3 s) and the world and the score dip to
+  // -16 dB and stay there while time is held; off, the press, they come back in 80 ms (the parry's own ring then plays over a full mix).
+  // Level: the breath peaks at -20 dBFS on the effects bus, under the parry's ring, so the hush it replaces (0.18 s of nothing) and this
+  // sit at the same loudness in the mix. The watchdog (restoreMix) watches the master duck and the world's filter, not these gains.
+  function timeCatch(on) {
+    if (!ok() || realSfx) return; const t = now(), k = on ? Math.pow(10, -16 / 20) : 1;
+    for (const p of [world.gain, musicBus && musicBus.gain]) { if (!p) continue; p.cancelScheduledValues(t); p.setValueAtTime(Math.max(0.0001, p.value), t); p.linearRampToValueAtTime(k, t + (on ? 0.12 : 0.08)); }
+    if (!on) return; const d = out('sfx', 0);
+    noise({ t, a: 0.22, d: 0.09, gain: 0.1, dest: d, filter: 'bandpass', f: 500, f2: 2200, fTime: 0.3, q: 0.8 });
+    noise({ t: t + 0.02, a: 0.2, d: 0.12, gain: 0.05, dest: d, filter: 'lowpass', f: 380, q: 0.5 });
   }
   function dropBoom(t = now()) { // a Fire Force drop: a falling chirp into a held sub
     if (!ok()) return; const d = out('sfx', 0);
@@ -3157,6 +3208,7 @@ const Sound = (() => {
     // screeching sound"; `soft` (an idle one) a whisper)
     vDraw: { own: 'vee_draw', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.0045, k: (o) => (o.soft ? 0.35 : 1) },
     vSheathe: { own: 'vee_sheathe', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.006, k: (o) => (o.soft ? 0.35 : 1) },
+    vNoto: { own: 'vee_noto', vs: [{ o: {}, n: 3 }], pick: () => 0, ref: () => 0.003, k: () => 1 }, // (the quick sheathe's click, FB-1222: under vSheathe's level, its trim measured in the commit)
     bladeDrag: { own: 'vee_drag', vs: [{ o: {}, n: 1 }], pick: () => 0, ref: () => 0.014, loop: true }, // (held by dragTick, never played by deepPlay)
   };
   const deepTakes = new Map(), deepLast = new Map(), deepN = {}, deepWant = new Set(), deepVoices = new Map(), deepLastT = new Map(); let deepQ = [], deepBusy = false;
@@ -3283,7 +3335,7 @@ const Sound = (() => {
     gatherStart, gatherTick, gatherStop, beatFist, beatFlare, beatFlareEnd, beatCatch, releaseLevel, release, releaseSlash, tierUp, waveStart, ui,
     cycleEngine, cycleBoost, cycleLand, cycleBump, cycleCrash, // (the cycle's: cycle.js)
     elimBlink, elimCut, elimRaise, elimSlam, elimBuild, elimRush, elimCue, strain, strainHold, streakStatic, streakVoid, streakHalo, lightSpray, lightTag, chainLeg,
-    say, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
+    say, timeCatch, get SFX() { return SFX; }, get cgStats() { return { ...cgN }; }, // (how many Combat Gods hits played, for dev/checks.js)
     get mixStats() { return { ...voxN, ducks: { ...voxN.ducks }, peakRank: voxN.peakRank.slice(), alive: ctx ? vlist().length : 0, limits: { rank: VLIM.slice(), total: VTOT } }; }, _mixReset: () => { Object.assign(voxN, { made: 0, stolen: 0, refused: 0, peak: 0, peakRank: [0, 0, 0, 0], ducks: { parry: 0, counter: 0, hit: 0 } }); }, rankOf, weightOf, _duckTrace, _charged: (L) => { charged = { L, t: now() }; }, _mixTotal: (n) => { const w = VTOT; if (n) VTOT = n; return w; }, // (the checks and the Lab: a charge gathered to L, for the landing that spends it)
   };
   // every call from outside a voice of the mix (its rank, its limit, its ducks, its weight); the held beds and the controls pass straight through

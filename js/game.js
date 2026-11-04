@@ -350,7 +350,7 @@ const Game = {
     FX.update(this.state === 'title' ? dtReal : 0, dtReal);
   },
   tick(dtReal) {
-    Time.update(dtReal);
+    Time.update(dtReal); ParryTeach.tick(dtReal);
     Player.realUpdate(dtReal);
     Combat.update(dtReal);
     if (this.release) this.updateRelease(dtReal);
@@ -360,7 +360,7 @@ const Game = {
     // (a nanosecond of float dust is no step and no leftover: a frame's 1/60 s came 1e-14 s short of two steps, so the dust the
     // accumulator carried decided whether a frame ran one step or two, and two identical fights parted on it, 2026-10-17, CS-234)
     let steps = 0;
-    while (this.acc >= STEP - 1e-9 && steps < 8) { this.acc -= STEP; steps++; this.simulate(STEP); }
+    while (this.acc >= STEP - 1e-9 && steps < 8 && !Time.held) { this.acc -= STEP; steps++; this.simulate(STEP); }
     if (this.acc < 1e-9) this.acc = 0;
     Perf.steps = steps;
     if (frozen) { FX.update(dtReal * (this.release.fxRate ?? 0.25)); World.update(dtReal * 0.2, World.storm); Enemies.updateCorpses(dtReal); }

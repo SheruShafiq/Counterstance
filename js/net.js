@@ -22,7 +22,7 @@
 //    come through a quieter bus (a setting): side by side, you hear their laptop too.
 'use strict';
 
-const NET_PROTO = 19; // 19 (CS-227): poses travel as 16-bit binary (Wire), and the arcade's seats relay effects by who made them. 18 18 (CS-234): a parry reply can carry a bounded visual enemy-wrist impulse; the host owns its pose.
+const NET_PROTO = 20; // 20 (FB-1223): a strike says it's the parry's teach (sk.s.teach) and each state says whether that player is still learning (st.pt), so the guest is taught as the host is. 19 (CS-227): poses travel as 16-bit binary (Wire), and the arcade's seats relay effects by who made them. 18 18 (CS-234): a parry reply can carry a bounded visual enemy-wrist impulse; the host owns its pose.
 // Previous versions: 16 (2026-10-10): 'pro', the prologue's messages (prologue.js). 15 (2026-10-09): three pose channels at the end (each shoulder's raise, the blade's length: Vee's motion pass, CS-207) and her grip. 14 (2026-10-07): five pose channels at the end (the pelvis's tilt, each foot's pitch and turn: Clyde's basics, CS-207). 13 (2026-10-05): 12 twice, merged: the campaign sandbox summons' height and material destruction (main), and 'sk', the streak, so a partner's blade and rig glow with it (heroes-models-pass, 2026-10-04).  // 11: host-owned architectural damage and reconnect snapshot. // 10: campaign locations, checkpoints, clock and objectives. // 9 (2026-10-02): 'hero', 'gform' (Clyde). 8 // 8 (2026-10-02): 'dst', 'dsl', 'crt' (walls carved, craters). 7 (2026-10-02): 'brk', a prop broken (CS-121). 6 (2026-10-01): a hit carries breakGuard (level 3). 5 (2026-10-01): four pose channels added at the end (elbow and knee directions)
 const NET_PROTO_OLD = 4; // bumped when the messages change: two different builds warn instead of misbehaving
 
@@ -467,7 +467,7 @@ const Net = {
   strikeRemote(e, s) {
     const key = this.strikeKey++;
     this.pending.set(key, s);
-    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0, hazard: s.hazard ? 1 : 0, grab: s.grab ? 1 : 0 } });
+    this.send('ev', { t: 'sk', key, id: e ? e.netId : null, s: { kind: s.kind, weight: s.weight, dmg: s.dmg, x: r3(s.x), y: r3(s.y), z: r3(s.z), fx: r3(s.fx), fy: r3(s.fy), fz: r3(s.fz), index: s.index || 0, pierce: s.pierce ? 1 : 0, hazard: s.hazard ? 1 : 0, grab: s.grab ? 1 : 0, teach: s.teach ? 1 : 0 } });
     return 'remote';
   },
   onStrike(m) { // the guest: a blow from the host's enemy, at me
@@ -579,7 +579,7 @@ const Net = {
     const P = Player;
     if ((this.sendT -= dtReal) <= 0) {
       this.sendT = 1 / 30;
-      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, vt: P.vt && P.vt.pos && P.vt.ph !== 'throw' ? [P.vt.k, P.vt.ph, r3(P.vt.t), r3(P.vt.o.x), r3(P.vt.o.y), r3(P.vt.o.z), r3(P.vt.dir.x), r3(P.vt.dir.y), r3(P.vt.dir.z), r3(P.vt.spin)] : undefined, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), cy: Cycle.netOut(), pl: Game.mode === 'campaign' && typeof Campaign !== 'undefined' ? Campaign.stamp || '' : '' }); // (hk: where your lines end, so the partner sees them: hook.js)
+      this.send('st', { t: 's', q: ++this.seqS, hp: Math.round(P.hp), mhp: P.maxHp, ov: Math.round(P.over), rv: r3(this.reviveT), dn: r3(this.downT), x: r3(P.x), y: r3(P.y), z: r3(P.z), yaw: r3(P.yaw), p: poseArr(Embodied.pose(P)), v: P.visible ? 1 : 0, sh: P.sheathed ? 1 : 0, vg: P.vGrip || 0, vt: P.vt && P.vt.pos && P.vt.ph !== 'throw' ? [P.vt.k, P.vt.ph, r3(P.vt.t), r3(P.vt.o.x), r3(P.vt.o.y), r3(P.vt.o.z), r3(P.vt.dir.x), r3(P.vt.dir.y), r3(P.vt.dir.z), r3(P.vt.spin)] : undefined, fs: r3(P.faceSpine || 0), bf: r3(P.parryWin > 0 ? 1 : P.bladeFlash), vx: r3(P.vx), vy: r3(P.vy), vz: r3(P.vz), st: Game.release ? 'release' : P.state, og: P.onGround ? 1 : 0, m: Game.mode, gs: Game.state, w: Combat.debt, sk: Combat.streak, pt: typeof ParryTeach !== 'undefined' && ParryTeach.on ? 1 : 0, ff: Settings.get('friendlyFire') ? 1 : 0, fl: this.canCover() ? 1 : 0, hk: Hook.ends(P), cy: Cycle.netOut(), pl: Game.mode === 'campaign' && typeof Campaign !== 'undefined' ? Campaign.stamp || '' : '' }); // (hk: where your lines end, so the partner sees them: hook.js)
     }
     if (this.role === 'host' && (this.enT -= dtReal) <= 0) {
       this.enT = 1 / 20;

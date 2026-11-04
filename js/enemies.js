@@ -310,6 +310,7 @@ class Enemy {
     // subtle sound as the wind-up starts and a wind-up that sinks deeper and coils harder than usual.
     const pierce = def.obvious || (!this.simple && !def.flurry && def.hits.length <= 2 && chance((PIERCE_CHANCE[this.type] || 0) + (this.elite ? 0.12 : 0)));
     this.atk = { def, t: 0, played: 0, next: 0, glinted: 0, locked: false, barrage, pierce };
+    if (typeof ParryTeach !== 'undefined') ParryTeach.mark(this, this.atk); // the parry taught on this blow, if it's one to teach (parryteach.js)
     this.anim.play(windClip(def.wind, def.hits[0].t - def.hits[0].st), 1);
     if (pierce) Sound.pierceTell({ pan: this.pan });
   }
@@ -318,7 +319,8 @@ class Enemy {
     if (!at) { this.toIdle(); return; }
     if (at.custom) return at.custom(dt);
     const def = at.def, P = this.P;
-    at.t += dt;
+    at.t += dt * (at.teach && at.next === 0 ? at.teach.k : 1); // (co-op's teach: a slower wind-up up to the cut, parryteach.js)
+    if (at.teach) ParryTeach.blow(this, at);
     const first = def.hits[0], lead = first.weight === 'heavy' ? GLINT_LEAD_HEAVY : GLINT_LEAD;
     // an elite too fast for the camera: it closes the distance in a blink at the start of its wind-up
     if (at.blink) { const b = at.blink; b.t += dt; const u = Math.min(1, b.t / 0.1); this.x = lerp(b.x0, b.x1, Ease.outCubic(u)); this.z = lerp(b.z0, b.z1, Ease.outCubic(u)); this.vx = this.vz = 0;
@@ -374,7 +376,7 @@ class Enemy {
       src: this, kind: 'melee', weight: h.weight, dmg: h.dmg,
       x: P.x + dx / L * 0.5, y: P.y + 1.2 + (h.yOff || 0), z: P.z + dz / L * 0.5,
       fx: this.x, fy: this.y + 1.2 * this.scale, fz: this.z,
-      barrage: at.barrage, index: idx, pierce: !!at.pierce,
+      barrage: at.barrage, index: idx, pierce: !!at.pierce, teach: !!at.teach,
       onParry: (info) => this.onParried(info, h),
       onHit: () => { if (h.wave) this.spawnWave(); }, onBlock: () => { if (h.wave) this.spawnWave(); }, onDodge: () => { if (h.wave) this.spawnWave(); },
     });
