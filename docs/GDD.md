@@ -1298,6 +1298,30 @@ The user: "did the guy really just squeeze vertically!? ... don't bother... just
 
 The user authorized merging this work into main on 2026-10-15 for the machine move. It remains an experiment, developer-only and not a settled change to the live design. Three independent, default-off options: contextual support and force response on a separate visual pose (Grounded/Elastic); directed impact accents with a secondary-sound budget; material-aware cosmetic rubble collisions, force transfer and scrape/roll sounds. Authored combat timing, hero movement, parry rules, approved tumbling and existing sounds remain. The precise implementation, measured evidence and unfinished scope are in `docs/EMBODIED_COMBAT.md`; play instructions in `docs/TO_TEST.md`. Claude owns main and the performance work. Check main’s CS-238 posing tools and CS-239 procedural impact plan before extending this experiment.
 
+### 16.6 The world at night: the lifted night · SETTLED (2026-11-04, FB-1215, FB-1216; CS-029)
+The user, after playing the story: "confliction between our black characters and even darker envoirnment... and next to no lighting...
+it doesnt work. Our art direction is a mess"; on the style frames: "Why's the floor black to begin with???"; then, picking: "Whilst I do
+want a night look, it doesn't mean at all that I want everything to be black. I like how the world looks, but in terms of accessibility
+it's terrible. Something similar to what we have. We can't even explain lore wise why everything is black. Doesn't make sense for Plutos".
+- **Still night, no longer all black.** The ground is the lightest large surface on screen, about 25-30% value, because the play camera
+  looks mostly at it: it is what a black figure is read against. Walls, fronts, props and ceilings sit a notch above black (darker than
+  the ground, their own colour kept a little); the practicals, their pools, the wet mirrors, the haze and the fog into the distance as
+  before. The figures are untouched: black bodies, white contour (16.1).
+- **Each place its own ground at that value** (`TownLook.GROUND`): the club's dance floor (dark glossy panels catching its pink and teal),
+  the chapel square's old stone, the port's polished terminal, the roof's tar and gravel, the strip's cracked asphalt, a cool wet slate
+  elsewhere; each lighter in the lamps' pools, darker toward walls and drops and into the distance, with a soft shadow under each body.
+- **Everyone is a shade** (the user, 2026-11-04, FB-1226: "Why do the townsfolk look like normal while our main characters are sleek
+  black shades... Everyone is shades"). People (the heroes, the townsfolk, the enemies) are ink-black bodies with their lines, and read
+  by silhouette against the lifted world: the ground 24-30% value on screen (Rec. 709 luma, 0-100%, as `dev/tools/frame-metrics.mjs` and
+  `dev/scenarios/style-frames.js` read it; measured live 23-30%), the walls, fronts and props 8-12%, at least 8 points under the ground.
+  The heroes' body 6% or under, their contour and suit lines 80% or over, the silhouette's step 40 or more. The readability fix is the
+  world lifted behind the shades, never the shades lightened. **REJECTED (2026-11-04): coloured townsfolk** (mid-value bodies in
+  district tints). A parry takes everything to black together (townLit, uLit).
+- **Rule 3 unchanged:** all of it sits under the world's light (`townLit`), so every parry still blacks the place out.
+- One setting, Night lift (`townFloor`, a scale; 0 is the old all-black night), for rule 10. The style frames that led here:
+  `dev/refs/look/2026-11-04-style-frames/` (A lit dark, B backlit, C neon colour, D the lifted floor, D+B); the reference: Hornet in 3D
+  (RESEARCH.md). Superseded: "pitch black with tiny, very bright amber and flame highlights" for the world (the highlights stay).
+
 ## 17. Sound · SETTLED (2026-10-02)
 
 - **The direction for score and big moments: cinematic hybrid trailer scoring** ("epic hybrid", Zimmer-style: Interstellar's organ, Inception's braam). SETTLED 2026-10-07, on the title's score (`dev/ui/title.html`, `Snd`): "The SFX is DAMN NEAR perfect, I actually got chills ... I don't know what this taste or direction of sound is called, but this, this is what I want, always!" The recipe, all synthesized: slow, huge harmony (a pipe-organ periodic wave or detuned brass-like saws) that changes over many seconds; a sub-bass floor on the chord's root, never below ~30 Hz; a long dark hall (9 s, highs dying first, a little pre-delay); **braams** (detuned saws on a low root, its octave and fifth, through a soft shaper, a filter opening in ~0.4 s and closing over seconds, a sub that drops, a brown-noise blast); **a beat of near-silence before every big hit** (contrast is the weight); Shepard tones for builds; low registers, few notes, nothing shrill or long-ringing up high ("too high pitched ... how long it goes"). Mixed for headroom: the bed well below the hits (measured: the hits 4-8 dB over their surroundings, peaks about -3.5 dB, no clipping). **It is the music's direction, not instruments for the effects** (2026-10-09, CS-228: braams and organ layered on the game's sounds were "epically silly instead of just being silly"). What carries over to the effects is the depth: many layers, each changing over time, in a real space, never one clean tone; the effects' own problem is that they are beeps ("poom, pim, pam, bim, bom ... rather than diverse, in depth multi layered sounds", QUESTIONS 153).

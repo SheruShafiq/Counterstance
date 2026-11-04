@@ -22,7 +22,7 @@ frame (6 fps contact sheet). What it teaches, and where it lands for us:
   moves. The evidence of force persists.
 - **It ends in a fade to near black**, the one dark frame, as punctuation.
 
-Calls: the accent principle goes to the art-direction pick (FB-1210: the style frames). The hold-on-key-pose and the crescent smear go
+Calls: the accent principle goes to the art-direction pick (FB-1215: the style frames). The hold-on-key-pose and the crescent smear go
 to the next animation and effects pass as things to measure against (CS-207, CS-239).
 
 ## Tooling for the PC and the way we work (2026-11-02, FB-1205)
@@ -3208,7 +3208,7 @@ spot, walk back, 7.7 s), **look** and **shift** (a shopfront: a look round, the 
   dev/motion/motionbricks/bake.mjs <takes dir> js/mbclips-data.js`; `node dev/motion/motionbricks/elbows.mjs js/mbclips-data.js`. The
   takes are kept (dev/refs/motion/2026-11-01_motionbricks_spike/build/takes/), so a rebake needs no model.
 
-## Style frames: dark characters on a dark night (2026-11-04, CS-029, FB-1210)
+## Style frames: dark characters on a dark night (2026-11-04, CS-029, FB-1215)
 
 The user, after playing the story: "one of the biggest standout things is confliction between our black characters and even darker
 envoirnment... and next to no lighting... it doesnt work. Our art direction is a mess." Before any change, three style frames to pick
@@ -3257,4 +3257,8 @@ No source gave a number for figure-ground contrast, so the frames are measured a
 the silhouette's step is 20 to 22 of 255 and only 21 to 30% of the outline steps 12 or more; their bodies (0.002 to 0.003 linear) sit on a
 ground nearly as dark (body:ground 1.01 to 1.34). A, lit dark: the step doubles to 41 to 57 and 66 to 69% of the outline reads.
 B, backlit: the bodies stay black (0.006) on a lit ground (body:ground 1.6 to 2.1), 68 to 73% of the outline reads. C, neon: 43 to 76,
-69 to 76%. A parry's blackout takes all four to the same dark (frame luminance 0.003 to 0.006): rule 3 reads in every one.
+69 to 76%. A parry's blackout takes every frame to the same dark (frame luminance 0.003 to 0.006): rule 3 reads in every one.
+Then the user, on the sheet: "Why's the floor black to begin with???" The play camera looks mostly at the ground, so the ground is the
+background, and A to C left it black outside the pools. **D, the lifted floor** (Hornet in 3D's pale ground, above, at night): the
+ground a cool slate wet street at about 28% value, walls and sky as now, a soft contact shadow under each figure, the figures untouched:
+the step 53 to 61, 75 to 83% readable, the bodies 2.4 to 2.6 times darker than the ground; D+B (with B's haze) 3.0 to 3.4.

@@ -50,6 +50,7 @@ A setting that is really a choice of who or where you play (a hero, a mode) belo
 | `s-townglow` | Town reflected light | effect | |
 | `s-townnight` | Night look | effect | the town lit only by its own lamps, signs and screens (CS-029; in production since FB-1153) |
 | `s-townwet` | Wet ground | effect | puddles mirroring the lamps; costs a few operations per floor pixel, so it scales to 0 on a slow phone |
+| `s-townfloor` | Night lift | effect | the lifted night (FB-1216, GDD 16.6): each place's ground its own material at a readable value, the walls and props a notch above black; rule 10's scale, 0 is the old all-black night |
 | `s-townedges` | Edge lines | effect | the night look's lit edges on ledges, steps and wall tops (FB-1097); scaled by Town visibility |
 | `s-townhaze` | Light in the air | effect | the lamps' and floods' cones and the signs' haze in the night look (CS-029, FB-1168); 0 is none, the look before |
 | `s-townshade` | Bodies in the light | effect | the lamp nearest the heroes casts their shadows into its pool and is stopped by walls (CS-029, FB-1168); 0 is none, the look before |
