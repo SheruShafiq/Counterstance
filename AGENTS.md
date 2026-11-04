@@ -74,7 +74,7 @@ The user set each of these; they are not style preferences (their history and en
 | 15 | **No branches, no flags: everything goes to `main`, live.** Land only finished, checked passes; push often; half-done work stays a patch in git; a broken deploy is reverted at once. A cloud session's branch is merged and deleted the same day. Worktrees per session: rejected. Enforced: `.claude/hooks/git-door.mjs` (the door is safe-commit, §4.7) | "No more feature flagging. Between production and dev." (2026-11-02); "NO BRANCHING!" (2026-10-05); worktrees: "they confuse the shit out of me" |
 | 16 | **The board is frozen: no new cards (no CS id past CS-239), even if the user asks,** until every open card is addressed. New feedback gets its FEEDBACK.md row and lands on an existing card, or waits in that row. Enforced by the check (`board freeze`) | 2026-10-16: "Far too many things on the board seem open, no new tickets, even if I say so" |
 
-**The look now:** pitch black with tiny, very bright amber and flame highlights; always night; made for OLED. **The music:**
+**The look now:** always night, but lifted (GDD 16.6, 2026-11-04: "it doesn't mean at all that I want everything to be black"): the ground the lightest large surface, walls darker, nothing pure black, tiny very bright amber and flame highlights; made for OLED. **The music:**
 exceedingly dynamic and synced to play, without ever costing agency (CS-020).
 
 ## 4. How to make a change
