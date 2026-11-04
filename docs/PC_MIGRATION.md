@@ -117,8 +117,10 @@ The user: "Create secondary Claude instance for me, for me to login with my work
 
 - **Two accounts, one app:** the PC's Claude is the Microsoft Store (MSIX) build, so there is one install. Claude Work is the same
   `Claude.exe` started with `--user-data-dir` pointing at `%LOCALAPPDATA%\Packages\Claude_pzs8sxrjxfjjc\LocalCache\Roaming\Claude-Work`, absolute; its own sign-in, chats and settings, beside the main one. **Not `%APPDATA%\Claude-Work`:** the sign-in was written inside the package's redirected AppData, and a shortcut run from Explorer (outside the package) read the real `%APPDATA%` and opened an empty, logged-out profile (2026-11-02 23:45; fixed by HQ, the real profile untouched). Open it
-  with the Desktop shortcut "Claude Work" (pin it to Start or the taskbar from there). A Claude update moves the exe to a new versioned
-  folder: if the shortcut breaks, run `C:\Users\Sheru\ClaudeWork\fix-shortcuts.ps1`.
+  with the Desktop shortcut "Claude Work" (pin it to Start or the taskbar from there). Since 2026-11-04 it starts the app's own
+  launcher, `%LOCALAPPDATA%\Microsoft\WindowsApps\claude-desktop.exe`, which never moves: the old shortcut aimed at the versioned exe
+  folder, and the update of 2026-11-03 23:36 (4.4212 to 4.16336) moved that folder away, so both apps looked uninstalled (nothing was;
+  the logs show only the update). If the shortcut is ever missing, run `C:\Users\Sheru\ClaudeWork\fix-shortcuts.ps1`.
 - **Signing in again:** Google sign-in ends on a `claude://` link that Windows always hands to the main profile (the package owns the
   protocol; a registry change doesn't move it), and only the window that started the sign-in accepts it (a nonce). So: start it in Claude
   Work, open the browser's console (F12) before Google, let "Open Claude" fire, copy the console line naming `claude://`, then run
