@@ -1,63 +1,72 @@
 # The connectors, pre-built (2026-11-04, CS-029; docs/SEAMLESS.md §5, §6.3, stage 4)
 
-These are the short walks between places that hide a place swap. They are built as one kit in the town: `TownArt.connector(kind, x, z,
-yaw)`, with the seven airlock kinds in `TownArt.CONNECT`. **They are not live.** `connectors.patch` applies cleanly to main at the time of
-writing (`patch -p1 --dry-run`, run outside the shared checkout). It goes live together with the seamless lane's airlocks (stage 2).
-Until then, the kit has no caller in the game.
+These are the short walks between places that hide a place swap. They are one kit in the town: `TownArt.connector(kind, x, z, yaw,
+end)`, with the seven airlock kinds in `TownArt.CONNECT`. **They are not live.** `connectors.patch` applies to main at the time of writing,
+and its result passes `node --check`. It goes live with the seamless lane's airlocks (stage 2). Until then, nothing in the game calls it.
 
-## The rule each one keeps (HQ, 2026-11-04)
+## Each its own shape (HQ's thinking room, 2026-11-04)
 
-1. **Built to the lifted night (GDD 16.6).** Their floors are the town's paving tiles, so the lifted floor lifts them. The walls are a
-   notch above black. Each threshold goes dark to lit through its own geometry and practicals (a low light at A's mouth, one warm
-   practical at the turn, the next place's light spilling at B's), never through fog or black.
-2. **Each hides its swap.** An airlock is an S: in from A heading −z, a turn across (+x), a turn back to −z, out to B. The landmark, where
-   the swap fires, is the middle of the cross leg. Crossing it either way, the play camera behind the player sees neither opening.
-   Measured in `conn-sheet.js`: the player at the landmark and a metre either side, both directions, the camera 4.5 m behind and 2.2 m up,
-   sight lines 55° either side of the travel (wider than the frame) to each opening's corners and middle at 1 m and 3 m. **0 seen, all
-   seven kinds, both heroes.** Each S's centre line is walkable end to end (0 blocked samples at 0.4 m and 1 m). The cross leg is at least
-   7 m long, so the camera's 4.5 m stays inside it: at 5 m the vestibule and the garage showed their openings.
-3. **Places, not corridors.** Each has one small story detail:
+The first kit had the same S-bend between grey walls seven times ("read as identical on the sheet"). Now each is its place's shape, with
+its detail at the turn, in the turn's light. HQ kept every detail.
 
-| Kind | Hop | The detail | Spots it hands back |
+| Kind | Hop | The shape | The detail at the turn |
 |---|---|---|---|
-| `vestibule` | 3, the club's door | the rope line, the coat check with its lamp and the coats on their rail, the inner door's pink; the bass through the wall | the bouncer, and `spots.bass` (where the audio lane plays it from) |
-| `alley` | 4, the club to Pod Row | bins, a back door's caged bulb, a fire escape overhead; at its end, the corner, lit, where "they turn a corner straight into a few friends" | three friends |
-| `garage` | 5 and 9, Pod Row's roller door into Home | the workbench with one lamp left on, the bike's bay, the house door lit under it | the bike |
-| `lane` | 7 and 8, Home to the Scrapyard | corrugated fences, a wheel and an old door leant on them (their sandbox's overflow), the yard's floodlight over the gap | |
-| `tunnel` | 16, the Lower Ring to the Outer Works | pipes along the walls, caged bulbs every 6 m, a hatch marked BRACE ACCESS | |
-| `braces` | 17, the Works onto the Strip | the tunnel's, with the Works' copper ribs every 2 m and the Heart's light through a gap | |
-| `gates` | 20, the port to the line | through the gates and down the road south, a canopy overhead, a luggage cart left at the turn, the board still saying ALL DEPARTURES SUSPENDED, the line's first flood at the end | |
+| `vestibule` | 3, the club's door | a narrow room, two heavy curtains from alternate sides (the dogleg is cloth) | the coat check between the curtains in its one lamp (others' coats only: their suits go back on at the bar), the bouncer by the second curtain, the bass through the wall (`spots.bass`), the far gap lit pink from the floor |
+| `alley` | 4, the club to Pod Row | a dogleg between the club's back wall and the next block, the fire escape across the turn overhead | bins and a back door's caged bulb at the turn; at the end, the lit corner where "they turn a corner straight into a few friends" (three friends' spots) |
+| `garage` | 5, and 9 walked back | through the garage: round the end of the shelving wall that splits it, back along it to the house door | the workbench's lamp at the turn, the tool lockers by each door, the bike's bay by the way in (`bike`) |
+| `lane` | 7 and 8 | the back lane between fences, then through the next house: back door, the hall's turn, front door, the yard's fence gap | the hall's ceiling lamp, the neighbours' coats and shoe rack; the lane's leant wheel and old door; the yard's floodlight over the gap |
+| `tunnel` | 16, the Lower Ring to the Works | curving: two 135° turns of 6 m (the inner wall hides each end) | pipes along the outer wall, caged bulbs, BRACE ACCESS at the bend in the one warm light (`spots.hatch`) |
+| `braces` | 17, the Works onto the Strip | straight, past two blast doors left half shut from alternate sides | the Works' copper ribs every two metres (silent: the finale's "Every brace, every two metres" depends on them), the Heart's light through a gap between the doors |
+| `gates` | 20, the port's side | the gate hall: round the security booth from the left, then the departures board's wall from the right | the queue barriers' lanes between them, the board still saying ALL DEPARTURES SUSPENDED, a luggage cart left by it |
 
-It hands back `{ landmark, out: [x, z, yaw], spots }`. `out` is where B's start goes. `yaw` is a quarter turn, so every piece stays square
-and keeps its edge lines. The town's props are kept off each connector and 3 m round its mouths.
+## The swap, hidden (the seamless lane's rule, re-measured)
+
+The camera is judged anywhere on the way within 6 m of the landmark, either way, 2.6 m up, looking along it. No opening's corner or middle,
+at 1 m or 3 m up, falls inside a 55° cone. No sky shows over the walls: rays at 5° to 25° up across the cone must meet the connector within
+40 m. Every way through is walkable: 0 blocked samples at 0.4 m and 1 m along the path. **0 seen, 0 sky, 0 blocked: all seven kinds, both
+heroes.**
+
+On the way there:
+- the garage needed a locker by each door (from its turn, both doors showed);
+- the gate hall needed its second partition (with only the booth, the far gate showed down the last leg);
+- the tunnel's curve is drawn in turned pieces, but its collision is square (columns every half metre along each wall, one slab each
+  for floor and roof), because a turned box collides as an unturned one.
+
+## The interface (the seamless lane, 2026-11-04)
+
+`connector(kind, x, z, yaw, end)`:
+- `end` is 'a' in A's frame starting at A's exit, or 'b' for the same piece in B's frame ending at B's start. The two copies coincide:
+  landmark and out 0.000 m apart for all seven.
+- `yaw` is a quarter turn.
+
+It returns `{ landmark, out: [x, z, yaw], path, gate, ext, spots }`:
+- `path` is the way through, as world points.
+- `gate` is a door on the way in, latent (open) until the seam locks it behind you.
+- `ext` is the ground it adds.
+
+Its walls and roofs hold, and the town's props are kept 3 m off it.
+
+The extents each adds, local to its A exit at yaw 0 (u across, v along: on is −v):
+
+| Kind | u | v | out |
+|---|---|---|---|
+| vestibule | −2.8 to 2.8 | 0.5 to −14.5 | (0, −14) |
+| alley | −1.9 to 10.9 | 0.5 to −21.5 | (9, −21) |
+| garage | −1.8 to 8.8 | 0.5 to −10.5 | (0, −10) |
+| lane | −2.7 to 7.2 | 0.5 to −19.5 | (4.8, −19) |
+| tunnel | −22.8 to 2.3 | 0.5 to −9 | (−20.49, −8.49) |
+| braces | −2.8 to 2.8 | 0.5 to −18.5 | (0, −18) |
+| gates | −6.2 to 6.2 | 0.5 to −16.5 | (0, −16) |
 
 ## Files
 
 - `connectors.patch` (js/town.js): the kit.
-- `sheet-vee.jpg`, `sheet-clyde.jpg`: each kind from A's side looking in, at the swap going on and coming back (what the camera sees as it
-  fires), and from B's side looking back. All are from the play camera, in a demo yard: the line's 86 × 220 emptied.
-- `conn-sheet.js`: the scenario that made the sheets and the numbers. Apply the patch first, then run
-  `node dev/tools/run.mjs handoff/2026-11-04-connectors/conn-sheet.js --size 1280x720 [--arg hero=clyde] [--arg only=vestibule]`.
-
-## Revised to the seamless lane's answer (2026-11-04)
-
-The seamless lane's answer, now in the kit: `connector(kind, x, z, yaw, end)`, where 'b' builds the same piece ending at B's start. A's and
-B's copies coincide: the landmark and out are 0.000 m apart for all seven. It returns `gate`, the inner door between the first leg and the
-cross leg, built latent (open) until the seam locks it behind you, and `ext`, the ground it adds. The walls and the lid hold. Every
-kind has a lid over its cross leg, and the gate hall is roofed. The port's gates are short (the road south is a ride, later). The garage's
-cross leg is 10 m. The sightline is judged from the camera: anywhere within 6 m of the landmark along the way, either way, 2.6 m up,
-looking along it. No opening is inside a 55° cone, and no sky shows over the walls (rays at 5° to 25° up meet the connector within 40 m).
-**0 seen, 0 sky, all seven, both heroes.**
-
-## Superseded: open with the seamless lane
-
-My three questions to it (the airlock list, the sightline rule, the interface) had no answer at the time of writing. The kit is built on
-my proposed defaults: §5's eight airlock hops; the sightline rule above; the `connector()` interface. Moving a kind's length or its turn's
-side is one row of `TownArt.CONNECT` or the yaw.
+- `sheet-vee.jpg`, `sheet-clyde.jpg`: each kind from A's side looking in, at the swap going on and coming back, and from B's side looking
+  back. All are from the play camera, in a demo yard: the line's 86 × 220 emptied.
+- `conn-sheet.js`: the scenario (sheets, numbers, `--arg bcheck=1` for the B copies, `--arg noshots=1`). Apply the patch first.
 
 ## Not checked
 
-- inside a real seam (no airlocks yet), and so co-op through one;
-- the cost (about 60 to 120 boxes each, in the town's instanced draws);
-- the open seams and rides (§5's eight), which are not airlocks and are not in this kit;
-- the bass and the people at the spots, which are the audio and cast lanes' to place.
+- inside a real seam, and co-op through one;
+- the cost (each 60 to 200 boxes, in the town's instanced draws);
+- the people at the spots, and the bass (the cast and audio lanes').
