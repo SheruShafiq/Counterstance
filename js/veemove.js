@@ -1025,14 +1025,19 @@ const VeeMove = {
     const T = P.vt; if (!T) { P.state = 'free'; return; } T.t += dt; T.spin += dt * 28;
     if (T.ph === 'throw') { if (T.t >= 0.1) { T.ph = 'fly'; T.t = 0; T.o.copy(P.J.haR); T.pos.copy(T.o); T.dir.set(Math.sin(P.yaw), 0, Math.cos(P.yaw)); } }
     else { // out 12 m and home again, spinning, cutting everyone on its line once each way
-      const D = 0.42, u = clamp01(T.t / (2 * D)), k = u < 0.5 ? Ease.outCubic(u * 2) : 1 - Ease.inCubic((u - 0.5) * 2), home = P.J.haR;
-      T.pos.copy(T.o).lerp(home, u).addScaledVector(T.dir, 12 * k); T.pos.y = lerp(T.o.y, home.y, u) + 0.1;
+      const home = P.J.haR, u = this.throwAt(T, home, T.pos);
       const set = u < 0.5 ? T.out : T.back;
       for (const e of Enemies.list) { if (!e.alive || set.has(e) || e.state === 'spawn') continue; const c = e.center; if (Math.hypot(c[0] - T.pos.x, c[2] - T.pos.z) < 1.4 + (e.r || 0.4) && Math.abs(c[1] - T.pos.y) < 1.4) { set.add(e); e.takeHit({ dmg: 12, dir: [T.dir.x, T.dir.z], power: 1.1, kind: 'slash', y: c[1] }); P.onHitEnemy(e, 1.1, { stop: 0.03, cut: 3 }, null); } }
       if (Settings.get('motionFx') > 0 && crand(0, 1) < 0.6) FX.spark(T.pos.x, T.pos.y, T.pos.z, crand(-2, 2), crand(-1, 2), crand(-2, 2), { color: COL.gold, life: 0.2 });
       if (u >= 1) { P.vt = null; P.state = 'free'; P.anim.setProc(procIdle, 0.1); Sound.say('bladeCatch'); FX.star(home.x, home.y, home.z, 0.5, { color: '#fff', life: 0.2 }); }
     }
     P.vx *= Math.exp(-6 * dt); P.vz *= Math.exp(-6 * dt); P.gravity(dt); P.move(dt);
+  },
+  // where the boomerang is T.t into its flight (from T.o along T.dir, out 12 m and home to her hand): hers, and the partner's copy of it
+  // (net.js: the snapshot sends its time, start and line, so the partner's blade flies the same path at any packet rate); returns u, 0 to 1
+  throwAt(T, home, out) {
+    const D = 0.42, u = clamp01(T.t / (2 * D)), k = u < 0.5 ? Ease.outCubic(u * 2) : 1 - Ease.inCubic((u - 0.5) * 2);
+    out.copy(T.o).lerp(home, u).addScaledVector(T.dir, 12 * k); out.y = lerp(T.o.y, home.y, u) + 0.1; return u;
   },
   // the boomerang's body (the pose hook): the throw's whip, her reach after it
   throwPose(P, p) {

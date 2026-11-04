@@ -3979,6 +3979,28 @@ check('option A: Clyde inside: his prompts and the fallbacks (FB-1207)', () => {
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });
 
+// Vee's returning blade on the partner's screen (CODEX-2026-11-03-001, js/net.js: the snapshot's vt): her throw stepped at 60 fps, Net.tick's
+// real snapshot to Partner.onState at the link's 30 a second (every other frame), both blades drawn: the partner's where hers is through the
+// flight (it stayed at her hand, 9.665 m off), gone from the packet and the partner once she catches it; no throw, no vt sent
+check("vee's thrown blade on the partner's screen (co-op)", () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, saved = { net: Partner.net, visible: Partner.visible, hero: Partner.hero };
+  let packet = null; const net = { connected: true, sendT: 0, seqS: 0, reviveT: 0, downT: 0, host_: false, guest_: false, local: false, canCover: () => false, send: (_, m) => { if (m.t === 's') packet = m; }, coopDeath() {}, flushFX() {} };
+  try {
+    P.setHero('vee', true); place(P.x, P.z, Math.PI); __run(0.2); Net.tick.call(net, 0); if (!packet || packet.vt) bad.push('a vt with no throw');
+    Partner.hero = 'vee'; Partner.ensure(); Partner.useFig('vee'); Partner.show(true); VeeMove.startThrowC(P);
+    let worst = 0, midGap = null, fl = 0;
+    for (let i = 0; i < 90 && (P.vt || i < 2); i++) {
+      __run(1 / 60); packet = null; if (i % 2 === 0) { net.sendT = 0; Net.tick.call(net, 0); if (packet) Partner.onState(packet); } Partner.update(1 / 60); P.render(); Partner.render();
+      if (!P.vt || P.vt.ph === 'throw') continue; fl++; const d = P.fig.weaponParts[0].g.position.distanceTo(Partner.fig.weaponParts[0].g.position); worst = Math.max(worst, d); if (midGap === null && P.vt.t > 0.4) midGap = d;
+    }
+    for (let i = 0; i < 4; i++) { __run(1 / 60); packet = null; net.sendT = 0; Net.tick.call(net, 0); if (packet) Partner.onState(packet); Partner.update(1 / 60); }
+    if (!fl || midGap === null || midGap > 0.05 || worst > 0.15) bad.push(`the partner's blade: ${fl} frames, mid ${midGap && midGap.toFixed(3)} m, worst ${worst.toFixed(3)} m`);
+    if (P.vt || Partner.vt || (packet && packet.vt)) bad.push('not cleared at the catch');
+    if (!bad.length) out.push(`${fl} frames in flight at 30 packets a second: mid-flight ${midGap.toFixed(3)} m apart, worst ${worst.toFixed(2)} m (it stayed at her hand, 9.7 m) · cleared at the catch · no throw, no vt`);
+  } catch (x) { bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Partner.show(saved.visible); Partner.net = saved.net; Partner.hero = saved.hero; if (saved.hero) Partner.useFig(saved.hero); Partner.vt = null; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's
 // landing, the horror, the four screams and the hits from the dark, each said under Net.muted: both machines play them from their own clock,
 // so a sent one was replayed on top of the partner's (the wave's rings had 22 on each, the co-op run 2026-11-02)
