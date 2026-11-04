@@ -691,6 +691,7 @@ class Smear {
   }
   // streak: the parries in the hero's streak (Combat.streak, or a partner's net.sk); an enemy passes none
   update(color, streak = 0) {
+    if (Smear.style === 'crescent') return this.crescent();
     const H = this.hist, n = H.length;
     // blade motion relative to the body: running doesn't smear, swinging does
     let sp = 0;
@@ -726,5 +727,28 @@ class Smear {
     }
     G.g.attributes.position.needsUpdate = true; G.g.attributes.color.needsUpdate = true;
   }
+  // Dev only, never on by default (2026-11-04, the Hornet in 3D reference: dev/refs/fx/2026-11-04-crescent/): Smear.style = 'crescent' draws
+  // one thin crescent along the tip's path instead of the filled arc, tapered to nothing at both ends, near white with the faintest warm
+  // inner edge, 0.10 s of the swing; no streak growth, no ghost. Set only by dev/scenarios/crescent-sheet.js (or by hand in the console).
+  crescent() {
+    const H = this.hist, n = H.length, P = this.pos, C = this.col;
+    let sp = 0;
+    for (let i = 1; i < n; i++) sp += Math.hypot((H[i].tx - H[i].bx) - (H[i - 1].tx - H[i - 1].bx), (H[i].ty - H[i].by) - (H[i - 1].ty - H[i - 1].by), (H[i].tz - H[i].bz) - (H[i - 1].tz - H[i - 1].bz));
+    const k = clamp01((sp - 0.6) / 1.6) * 1.6;
+    this.keep = 0.10; if (this.ghost) this.ghost.mesh.visible = false;
+    for (let i = 0; i < this.max; i++) {
+      const h = H[Math.min(n - 1, Math.max(0, i - (this.max - n)))] || { hx: 0, hy: -99, hz: 0, tx: 0, ty: -99, tz: 0 };
+      const u = n > 1 ? clamp01((i - (this.max - n)) / (n - 1)) : 0, w = 0.11 * Math.pow(Math.sin(Math.PI * u), 0.85);
+      // the width peaks a little behind the blade (u 0.5) and closes to a point at both the oldest sample and the blade itself
+      P[i * 6] = lerp(h.tx, h.hx, w); P[i * 6 + 1] = lerp(h.ty, h.hy, w); P[i * 6 + 2] = lerp(h.tz, h.hz, w);
+      P[i * 6 + 3] = h.tx; P[i * 6 + 4] = h.ty; P[i * 6 + 5] = h.tz;
+      const a = k * (0.45 + 0.55 * u);
+      C[i * 6] = a * 0.30; C[i * 6 + 1] = a * 0.20; C[i * 6 + 2] = a * 0.10;
+      C[i * 6 + 3] = a; C[i * 6 + 4] = a * 0.98; C[i * 6 + 5] = a * 0.94;
+    }
+    this.g.attributes.position.needsUpdate = true; this.g.attributes.color.needsUpdate = true;
+    this.mesh.visible = k > 0.01 && n > 2;
+  }
   dispose() { R.actors.remove(this.mesh); this.g.dispose(); if (this.ghost) { R.actors.remove(this.ghost.mesh); this.ghost.g.dispose(); } this.mat.dispose(); }
 }
+Smear.style = 'film'; // dev only: 'crescent' (above) for the comparison sheet; the game never sets it
