@@ -1,9 +1,9 @@
-// Where the Long Streets' frame goes (CS-029, HQ 2026-11-04): from three fixed play cameras the render's CPU and GPU time, draw calls and
-// triangles, and every drawn object grouped (its kind, material, geometry, instances, triangles); --arg tag, --arg shots=1
-//   node dev/tools/run.mjs dev/scenarios/streets-draws.js --size 1280x720 --arg tag=now --arg shots=1 → dev/shots/stcost_<tag>_<view>.png
+// Where a place's frame goes (CS-029, HQ 2026-11-04; the Long Streets first, then the club and the port): from three fixed play cameras the
+// render's CPU and GPU time, draw calls and triangles, and every drawn object grouped (its kind, material, geometry, instances, triangles)
+//   node dev/tools/run.mjs dev/scenarios/streets-draws.js --size 1280x720 [--arg place=club] [--arg tag=now] [--arg shots=1] [--arg tallyAt=mid]
 await import('/dev/drive.js');
 const P = Player, tag = ARGS.tag || 'now'; Settings.set('hero', 'vee'); P.setHero('vee', true); Settings.set('perfHud', false); PG.invulnerable = true;
-const d = TOMBAUGH.find((t) => t.id === 'approach'); Campaign.start({ v: 1, explore: true, serial: 0, place: 'approach', stage: 0, clock: d.clock }); __run(0.5);
+const id = ARGS.place || 'approach', d = TOMBAUGH.find((t) => t.id === id); Campaign.start({ v: 1, explore: true, serial: 0, place: id, stage: 0, clock: d.clock }); __run(0.5);
 for (const e of Enemies.list) if (e.alive) e.takeHit({ dmg: 9999, dir: [0, 1], power: 1, kind: 'slash' }); __run(0.5);
 const gl = R.renderer.getContext(), info = R.renderer.info, med = (c) => { c.sort((a, b) => a - b); return +c[c.length >> 1].toFixed(3); };
 const burst = () => { const b = [], c = []; for (let k = 0; k < 6; k++) { gl.finish(); const t0 = performance.now(); for (let i = 0; i < 60; i++) { const t1 = performance.now(); R.render(); c.push(performance.now() - t1); } gl.finish(); if (k) b.push((performance.now() - t0) / 60); } return { ms: med(b), cpu: med(c) }; };
@@ -18,7 +18,8 @@ const tally = () => { const by = {}; let meshes = 0, tris = 0; R.scene.traverse(
   const e = by[k] || (by[k] = { n: 0, inst: 0, tris: 0 }); e.n++; e.inst += n; e.tris += t; tris += t; });
   return { meshes, tris, top: Object.entries(by).sort((a, b) => b[1].tris - a[1].tris).slice(0, 25).map(([k, v]) => [k, v.n, v.inst, v.tris]), draws: Object.entries(by).sort((a, b) => b[1].n - a[1].n).slice(0, 15).map(([k, v]) => [k, v.n]) }; };
 const out = {};
-for (const [n, x, z, tx, tz] of [['start', 0, 245, 0, 200], ['mid', 2, 60, 0, 20], ['club', 0, -200, 0, -245]]) {
-  look(x, z, tx, tz); const s = burst(), s2 = burst(); out[n] = { ms: [s.ms, s2.ms], cpu: [s.cpu, s2.cpu], ...count() }; if (n === 'start') out.tally = tally();
-  if (ARGS.shots) await __shot(`stcost_${tag}_${n}`); }
+const [sx, sz] = d.start, [ex, ez] = d.exit, at = (u) => [sx + (ex - sx) * u, sz + (ez - sz) * u], V = id === 'approach' ? [['start', 0, 245, 0, 200], ['mid', 2, 60, 0, 20], ['club', 0, -200, 0, -245]] : [['start', ...at(.08), ex, ez], ['mid', at(.5)[0] + 3, at(.5)[1], ...at(.15)], ['end', ...at(.85), ex, ez]];
+for (const [n, x, z, tx, tz] of V) {
+  look(x, z, tx, tz); const s = burst(), s2 = burst(); out[n] = { ms: [s.ms, s2.ms], cpu: [s.cpu, s2.cpu], ...count() }; if (n === (ARGS.tallyAt || 'start')) out.tally = tally();
+  if (ARGS.shots) await __shot(`stcost_${id}_${tag}_${n}`); }
 await Promise.all(window.__shots || []); return { out, errs: __errs.slice(0, 5) };
