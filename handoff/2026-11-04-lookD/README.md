@@ -54,3 +54,32 @@ the Settings row out of `data-dev` if the user wants it visible. Add a FEEDBACK 
 - the arcade's arena, which is not a town place and has no lifted floor;
 - the story's own lit scenes (Rafe's key, the sit), which only gain from a lighter floor behind them;
 - the Mac's GPU.
+
+## The second patch: each place's own ground (`lookD-own.patch`, 2026-11-04, the art-direction lane)
+
+HQ: "a ground of each place's own at D's lifted value ... The same value band and gradient, different material and reflection." Apply
+it **after** `lookD.patch` (both checked with `patch -p1 --dry-run` on main at a42bc5c4's successors, in a copy outside the shared
+checkout). It keeps everything D does (the value, the lamps' pools, the darkening toward walls and into the distance, the puddles, the
+contact shadows, Town floor's scale, townLit under all of it) and changes only the surface, per place (`TownLook.GROUND`):
+
+| Place | Ground | How it is made |
+|---|---|---|
+| the club | the dance floor | 1.2 m panels, dark lines between, each catching the club's pink or teal faintly; glossy: the practicals mirror in it (x2.6) |
+| the chapel square | old stone | 0.62 m stones laid in courses, uneven in value, a stone grain, a little warm, matte |
+| the port | the terminal | 2.4 m polished tiles, nearly even, thin seams; the practicals mirror everywhere, not only in puddles (x2.0) |
+| the roof | tar and gravel | no tiles, a fine stone speckle, matte, water pooled |
+| the strip | cracked asphalt | a grain, thin cracks, darker patches, puddled |
+| everywhere else | D's slate | as `lookD.patch` |
+
+The colours are matched to the slate's value per place: the floor band (the frame's lower quarter, as display value) slate against own:
+the club 22.3 / 23.4%, the chapel 28.3 / 29.4%, the port 26.0 / 27.6%, the roof 26.5 / 29.5%, the strip 24.5 / 27.8%.
+A new dev setting, **Town ground** (on by default; off is D's slate everywhere), sits under Town floor.
+
+- `sheet-own.jpg`: per place (the Long Streets for reference, then the club, the chapel, the port, the roof, the strip), D's slate, the
+  place's own, and the place's own seen lower (the camera tilted down).
+- `parry-own-club.jpg`: the heavy parry's blackout on the dance floor (floor band 1.5%, Lit.k 0.035): rule 3 holds.
+- `lookD-own-sheet.js`: the scenario (both patches applied): `node dev/tools/run.mjs handoff/2026-11-04-lookD/lookD-own-sheet.js --size 1280x720`.
+
+Not checked: its GPU cost (one more branch and a few hashes in the same floor term; the D patch measured 0.03 ms); co-op; the stone's
+and the panels' scale against the bodies up close (looked at from the play camera only); the port's mirror glare beside a figure
+standing under a lamp; the other places (Pod Row, the line, home) keep the slate.
