@@ -2,6 +2,29 @@
 
 Notes on the games and scenes the user refers to, so designs are built on how they actually work. Sources are at the end of each section. Checked 2026-09-25.
 
+## Hornet in 3D: Silksong's 2D combat translated (2026-11-04, the user's reference)
+
+The user, 2026-11-04: "New refrence to learn from" — a 5 s clip by @MunozArthur1 of Team Cherry's Hornet animated in 3D
+([post](https://x.com/indieforgames/status/2117672033178022222); kept: dev/refs/animation/2026-11-04-silksong-3d/). Watched frame by
+frame (6 fps contact sheet). What it teaches, and where it lands for us:
+
+- **Figure-ground by one accent, not by light.** A pale, low-contrast, neutral world (grey-blue ground and sky, soft shadow) and one
+  saturated colour on the character (the red cloak) with a near-white mask. She reads instantly at any size, with almost no lighting.
+  It's the same principle as style frame B (dark figures on a lighter world) seen from the other side: the character owns the
+  strongest contrast and the only saturated hue; the world steps back. Vee's crimson can do what Hornet's red does.
+- **Pose to pose, then hold.** Every action snaps to a clear key pose and holds it for a beat (the needle out, the landing crouch), then
+  moves fast to the next. The holds sell impact more than speed does (our rule 7: perceived speed and impact).
+- **Smears as thin white crescents.** Each strike leaves one crisp, curved, short-lived white arc along the blade's path: no glow, no
+  particles. A single clean line reads better than a cloud.
+- **The thrown needle on a thread.** A throw leaves a thin bright line from her to the needle, and she pulls herself along it: the
+  same read as Vee's thrown blade and her grapple; a line makes the throw legible across the screen.
+- **Impact on the ground, not on the screen.** Hits crack the floor into a radial spread of flat slabs that stay; the camera barely
+  moves. The evidence of force persists.
+- **It ends in a fade to near black**, the one dark frame, as punctuation.
+
+Calls: the accent principle goes to the art-direction pick (FB-1210: the style frames). The hold-on-key-pose and the crescent smear go
+to the next animation and effects pass as things to measure against (CS-207, CS-239).
+
 ## Tooling for the PC and the way we work (2026-11-02, FB-1205)
 
 The user, 2026-11-02: "Feel free to install Node26 as well as all other tooling that might help accelerate your work. Feel free to do
@@ -3184,3 +3207,54 @@ spot, walk back, 7.7 s), **look** and **shift** (a shopfront: a look round, the 
   `~/.venvs/motionbricks/bin/python -I dev/motion/motionbricks/export.py ~/.cache/motionbricks-dl/motionbricks <takes dir>`; `node
   dev/motion/motionbricks/bake.mjs <takes dir> js/mbclips-data.js`; `node dev/motion/motionbricks/elbows.mjs js/mbclips-data.js`. The
   takes are kept (dev/refs/motion/2026-11-01_motionbricks_spike/build/takes/), so a rebake needs no model.
+
+## Style frames: dark characters on a dark night (2026-11-04, CS-029, FB-1210)
+
+The user, after playing the story: "one of the biggest standout things is confliction between our black characters and even darker
+envoirnment... and next to no lighting... it doesnt work. Our art direction is a mess." Before any change, three style frames to pick
+from (dev/refs/look/2026-11-04-style-frames/). What the references do, and how sure we are of each point. Pages opened unless marked
+*(snippet)*: only the search result was read.
+
+**ufotable (Demon Slayer, Fate/stay night: Heaven's Feel).** Yuichi Terao, ufotable's digital team chief: correct lighting is what makes
+characters sit in a background, "no matter what style they're drawn in"; shadows built from "a complex array of gradients", never flat
+black; a corner kept unlit even in bright shots; fog and glow added in the compositing (satsuei) pass over the merged layers
+([ANN interview, 2018](https://www.animenewsnetwork.com/feature/2018-01-10/interview-yuichi-terao-chief-of-ufotable-digital-team/.125658)).
+Satsuei is ufotable's in-house stage where characters, effects, backgrounds, light and camera become one frame
+([Emory film blog](https://scholarblogs.emory.edu/introtofilm2025/?p=1340), *(snippet)*;
+[Sportskeeda on the director](https://sportskeeda.com/anime/demon-slayer-director-reveals-secrets-behind-show-s-jaw-dropping-animation), *(snippet)*).
+A compositor's tip for night scenes: dark backgrounds make characters too dark, so the flare and the rim take the colour of the lamp
+outside (orange for a warm lamp) ([Shoost tips](https://www.patreon.com/posts/shoost-tips-tips-80139319), *(snippet)*, not ufotable's own).
+Not found: a ufotable interview on night lighting specifically. **For us:** the figures take the light of the place's own practicals
+(our TownArt sources), and dark is a gradient, not zero.
+
+**Blade Runner 2049 (Roger Deakins).** Silhouettes come from haze: scenes "shrouded in smog, mist, rain or snow"; one motivated source
+and the rest allowed to go black ("you see what you need to see"); backlight as a mood ("One moment a character is in mysterious
+backlight"); Las Vegas a "soft, orangey-red" field against cold Los Angeles
+([Neil Oseman on Deakins](https://neiloseman.com/roger-deakins-oscar-winning-cinematography-blade-runner-2049/)); sets designed so a
+figure stays in silhouette, and moving light patterns where there are no windows ([ASC](https://theasc.com/articles/deakins-blade-runner-2049)).
+**For us:** frame B (warm lit haze, dark figures, rim) is Deakins' Las Vegas; frame A's single motivated key is his K.
+
+**Cyberpunk: Edgerunners (Studio Trigger).** Press only: the palette carries the show ("splashes of violent red to the neon haze of
+city streetlights", [Gizmodo AU](https://gizmodo.com.au/?p=1818158), *(snippet)*; [AWN](https://www.awn.com/print/animationworld/cyberpunk-edgerunners-vibrant-ode-retro-anime), *(snippet)*).
+Credits disagree on the art and colour leads; the artbook has the colour guides
+([Reframe's review](https://buttondown.com/reframe/archive/cyberpunk-edgerunners-artbook-review/)). Not verified: any colour-script
+technique; the artbook is the source to get. **For us:** frame C (teal, magenta and amber sources, coloured light on the figures).
+
+**Sekiro (Ashina at night, the Hirata estate).** No technical source found; a study reads the palette as low-saturation grey, brown and
+dark red under moonlight and mist, the Hirata estate "a burning manor against a night sky"
+([study blog](https://furikura07.blogspot.com/2025/06/game-studies-exercise-1-sekiro-shadows.html)). Unknown how Wolf is kept
+readable; a capture of our own would settle it before the look pass.
+
+**General principles.** Plan value bands (shadow floor, body midtone, highlight cap); figure and ground part by luminance, not hue;
+the squint test in greyscale; lift the background with air, not the hero; a tight outer rim scaled to importance, with a luminance
+backup to a coloured rim ([Gamineai, 2D but general](https://gamineai.com/blog/lighting-2d-action-game-silhouettes-rim-ambient-shader-basics-2026)).
+Silhouettes emphasised by rim highlights rather than dark outlines (Valve, [GameFest 2008](https://cdn.fastly.steamstatic.com/apps/valve/2008/GameFest08_ArtInSource.pdf), *(snippet)*);
+physically convincing lighting can erase the contrast play needs (Clint Hocking, via
+[gamedev.net](https://gamedev.net/news/3499-splinter-cell-designer-says-modern-lighting-has-made-stealth-games-harder-to-read/), *(snippet)*).
+No source gave a number for figure-ground contrast, so the frames are measured against each other (the README).
+
+**What the frames found (measured, dev/scenarios/style-frames.js).** The game today separates its figures by their contour line alone:
+the silhouette's step is 20 to 22 of 255 and only 21 to 30% of the outline steps 12 or more; their bodies (0.002 to 0.003 linear) sit on a
+ground nearly as dark (body:ground 1.01 to 1.34). A, lit dark: the step doubles to 41 to 57 and 66 to 69% of the outline reads.
+B, backlit: the bodies stay black (0.006) on a lit ground (body:ground 1.6 to 2.1), 68 to 73% of the outline reads. C, neon: 43 to 76,
+69 to 76%. A parry's blackout takes all four to the same dark (frame luminance 0.003 to 0.006): rule 3 reads in every one.
