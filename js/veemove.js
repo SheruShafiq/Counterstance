@@ -506,7 +506,11 @@ const VeeMove = {
   locoRun(P, p, m, v, t) {
     const run = sstep(1.8, 7.2, v), fast = sstep(7.2, 17, v), rush = sstep(13, 17, v), sw = Math.cos(P.runPhase || 0);
     const turn = clamp(-(P.turn || 0) * 0.035, -0.18, 0.18), breath = Math.sin(m.breath);
-    p.hy = lerp(-0.035, -0.09, run) - 0.13 * fast + Math.sin((P.runPhase || 0) * 2) * 0.008 * (1 - fast);
+    // the gait's own rise and fall kept through the redesigned line (FB-1218, 2026-11-04: "a bit too stable, feels weird, the little bit of
+    // bobbing around she used to do looked nice"): the stride's height about its running mean rides on the line's hips (the redesign set them
+    // flat with a 1.6 cm sine: walk and run 5.0 and 6.2 cm before it, dev/scenarios/vee-bob.js)
+    const hy0 = p.hy; m.hyAv = m.hyAv === undefined || Math.abs(hy0 - m.hyAv) > 0.25 ? hy0 : m.hyAv + (hy0 - m.hyAv) * 0.012;
+    p.hy = lerp(-0.035, -0.09, run) - 0.13 * fast + (hy0 - m.hyAv) * (1 - 0.5 * fast);
     p.hz = 0.025 + 0.055 * run; p.lean = d2r(lerp(5, 40, run) + 22 * fast); p.cLean = -0.025;
     p.cYaw = -p.yaw * lerp(0.5, 0.92, run); p.roll *= lerp(0.65, 0.3, run); p.roll += turn;
     p.hdP = -Math.min(d2r(19), p.lean * 0.38); p.hdY = -p.cYaw * 0.12; P.faceSpine = run;
@@ -845,8 +849,10 @@ const VeeMove = {
   // push, a ring of air off her, the camera punched in, an afterimage left in the blocks; her first step a full-length drive (pose: m.burst)
   burst(P, m, c) {
     m.burst = { t: 0, c }; const k = Settings.get('motionFx') || 0, gy = World.groundAt(P.x, P.z, P.y + 0.3), F0 = Math.sin(P.yaw), F2 = Math.cos(P.yaw);
-    this.crack(P, 1.2 + c); FX.ring(P.x, P.y + 1, P.z, 0.3, 2.2 + c, { color: '#ffffff', life: 0.28, thick: 0.07 }); Cam.punchZoom(-0.07 - 0.04 * c); Cam.kickDir(-F0, 0, -F2, 0.5 + 0.5 * c);
-    if (k > 0) { FX.ghost(P, '#e8f2ff', 0.5, 0.3); FX.dust(P.x, gy, P.z, Math.round(10 + 10 * c), { dir: [-F0, -F2], speed: 7 + 4 * c, size: [0.25, 0.6] }); FX.chips(P.x, gy, P.z, { dir: [-F0, 0.6, -F2], n: 8, speed: [4, 9], size: [0.02, 0.06] }); }
+    // (harder, 2026-11-04, FB-1221: "her exploding into a higher speed also feels a bit weaker": unchanged since 2026-10-10, it read weaker beside
+    // the rest; the punch in and the kick back up by half, the frame's jolt (Cam's heavy-hit jolt), the speed lines out of where she's headed)
+    this.crack(P, 1.4 + c); FX.ring(P.x, P.y + 1, P.z, 0.3, 2.6 + 1.2 * c, { color: '#ffffff', life: 0.3, thick: 0.08 }); Cam.punchZoom(-0.1 - 0.06 * c); Cam.kickDir(-F0, 0, -F2, 0.8 + 0.7 * c); Cam.addTrauma(0.15 + 0.1 * c);
+    if (k > 0) { FX.speedLines = Math.max(FX.speedLines, 0.45 + 0.35 * c); FX.speedCenter = [P.x + F0 * 40, P.y + 1.2, P.z + F2 * 40]; FX.ghost(P, '#e8f2ff', 0.5, 0.3); FX.dust(P.x, gy, P.z, Math.round(10 + 10 * c), { dir: [-F0, -F2], speed: 7 + 4 * c, size: [0.25, 0.6] }); FX.chips(P.x, gy, P.z, { dir: [-F0, 0.6, -F2], n: 8, speed: [4, 9], size: [0.02, 0.06] }); }
     Sound.say('rushBurst', { k: c });
   },
   // the pressure in her legs (§5, settled: "I like all the suggestions, especially the clothes, sound and ground giving way"): the ground cracking
