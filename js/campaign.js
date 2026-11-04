@@ -20,7 +20,13 @@ const TOMBAUGH = [
 TOMBAUGH.push({ id: 'roof', name: 'The Roof', chapter: 'THE CLOCK', kind: 'campaign', size: [80, 100], start: [0, 44], exit: [0, -46], next: 'chapel', note: 'Their home with its roof torn open, Noor\'s depot across the gap, the lower roofs round them.', clock: 172800 + 17 * 60 });
 
 // (spread down the Long Streets' 500 m since FB-1173: a line every 90 m or so, the last well short of the club's door)
-const CLUB_WALK_LINES = [[215, 'VEE: How long do you think until that gate is built?'], [125, 'CLYDE: They keep saying five years.'], [35, 'VEE: You reckon we could honeymoon on Mars someday?'], [-55, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-145, "CLYDE: Well. After the jar's full."]];
+// the street's 500 m, start to door, the talk spread over all of it (story QA, 2026-11-04, docs/FIRSTHOUR.md: all five were said in the first
+// 360 m, the last 100 m and the door silent); the last two are the storyboard's one line, the beat between them
+// the wedding night's clock on the walk (HQ, 2026-11-04, docs/FIRSTHOUR.md: it sat at 23:57 the whole way and jumped to 00:16 at the club's
+// door): it moves with how far you've come, not with wall time: [the place's start z, its exit z, the time at its exit]. Lingering costs
+// nothing; walking fast brings nothing early (the club's own 00:16 and the wave at 00:17 are the club's)
+const CLUB_WALK_CLOCK = { chapel: [39, -48, 86340], approach: [250, -250, 87120] };
+const CLUB_WALK_LINES = [[215, 'VEE: How long do you think until that gate is built?'], [95, 'CLYDE: They keep saying five years.'], [-25, 'VEE: You reckon we could honeymoon on Mars someday?'], [-170, "CLYDE: On Mars? We could honeymoon anywhere. That's the whole point of it."], [-175, "CLYDE: Well. After the jar's full."]];
 
 const Campaign = {
   SAVE: 'tombaugh_campaign_v1', place: 'chapel', stage: 0, clock: 86220, explore: false, queue: [], fightT: 0, safe: null, serial: 0, syncT: 0,
@@ -131,7 +137,7 @@ const Campaign = {
     if (Game.mode !== 'campaign') { if (this.el) this.el.hidden = true; if (this.passT || this.fadeT) { this.passT = this.fadeT = 0; this.fade(0); } return; }
     if (Player.state === 'dead' && !Net.connected) { this.updateUI(); return; }
     if (Game.state !== 'play' && !(Time.coop && Game.state === 'paused')) { this.updateUI(); return; }
-    this.clock += dt; this.syncT -= dt; this.lineT -= dt; if (this.lineT <= 0) this.dialogue = null;
+    this.clock += dt; this.walkClock(dt); this.syncT -= dt; this.lineT -= dt; if (this.lineT <= 0) this.dialogue = null;
     TownArt.tick(this.clock);
     const P = Player;
     if (P.onGround && P.state !== 'dead' && P.y >= 0 && Math.abs(P.x) < this.def.size[0] / 2 - 2 && Math.abs(P.z) < this.def.size[1] / 2 - 2) this.safe = { x: P.x, y: P.y, z: P.z };
@@ -142,8 +148,9 @@ const Campaign = {
     this.passage(dt);
     if (!Net.guest_ && !this.awaitingHost) {
       if (!this.explore && this.place === 'approach') {
+        // (in co-op a line waits till the two of you are within 12 m: it's their talk, said walking together)
         const lines = CLUB_WALK_LINES;
-        if (!this.dialogue && this.talkI < lines.length && P.z < lines[this.talkI][0]) this.say(lines[this.talkI++][1], 6);
+        if (!this.dialogue && this.talkI < lines.length && P.z < lines[this.talkI][0] && !(Net.connected && Partner.here && Math.hypot(Partner.x - P.x, Partner.z - P.z) > 12)) this.say(lines[this.talkI++][1], 6);
       }
       if (!this.explore && this.place === 'club' && (this.stage === 2 || this.stage === 3)) {
         this.fightT += dt;
@@ -157,6 +164,13 @@ const Campaign = {
       this.sync();
     }
     this.updateUI();
+  },
+  // (the host's clock; in co-op whichever of you is furthest along moves it; the guest's holds still between the host's syncs)
+  walkClock(dt) {
+    const W = !this.explore && CLUB_WALK_CLOCK[this.place]; if (!W) return; this.clock -= dt; if (Net.guest_) return;
+    if (this.walkAt !== this.entry) { this.walkAt = this.entry; this.walkC0 = this.clock; this.walkK = 0; }
+    const far = (e) => clamp01((W[0] - e.z) / (W[0] - W[1])); this.walkK = Math.max(this.walkK, far(Player), Net.connected && Partner.here ? far(Partner) : 0);
+    if (this.walkC0 < W[2]) this.clock = Math.max(this.clock, this.walkC0 + (W[2] - this.walkC0) * this.walkK);
   },
   ui() {
     if (this.el) return;
