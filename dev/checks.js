@@ -161,6 +161,25 @@ check('town lines', () => {
   return { ok: out[0] === A[0] && out[1] === A[1] && out[2] === 'quiet in a fight', data: out, detail: out.join(' · ') };
 });
 
+// ── the wedding night's walk, solo (story QA, 2026-11-04, docs/FIRSTHOUR.md): the other one beside you on Chapel Square and the Long Streets,
+// where nobody walked with you (Vee alone in every frame, the walk's lines said by no one there); their hands while walking; gone in explore and
+// when linked ──
+check('night walk', () => {
+  const P = Player, save0 = store.get(Campaign.SAVE, null), out = {};
+  try {
+    for (const id of ['chapel', 'approach']) {
+      Campaign.start({ v: 1, place: id, stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.2); P.state = 'free'; P.yaw = Math.PI;
+      const k0 = NightWalk.S && NightWalk.S.mate; Input.keys.add('KeyW'); __run(4); Input.keys.delete('KeyW'); __run(0.5);
+      const k = NightWalk.S && NightWalk.S.mate; out[id] = k ? +Math.hypot(k.x - P.x, k.z - P.z).toFixed(1) : -1; if (k0 && k0 !== k) out[id + 'Swap'] = true;
+    }
+    // their hands, walking (the walk's a toggle) beside each other, let go by a run; the fire escape's chip coming up to it
+    P.x = 0; P.z = 165; P.y = 0; P.yaw = Math.PI; P.vx = P.vz = 0; __run(0.5); Input.keys.add('KeyW'); Input.press('walk'); __run(2.5); out.hands = +(NightWalk.S.handK || 0).toFixed(2); out.chip = Teach.cur && Teach.cur.id;
+    Input.press('walk'); __run(1.5); out.letGo = +(NightWalk.S.handK || 0).toFixed(2); Input.keys.delete('KeyW');
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86220, explore: true, serial: 0, got: [] }); __run(0.3); out.explore = !!NightWalk.S;
+  } finally { Input.keys.delete('KeyW'); store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: out.chapel > 0 && out.chapel < 3 && out.approach > 0 && out.approach < 3 && out.hands > 0.9 && out.letGo === 0 && !out.explore && !out.chapelSwap && !out.approachSwap, data: out, detail: JSON.stringify(out) };
+});
+
 // ── the Weight on the rim (CS-026, HQ 2026-10-30): bone white under the first Counter's cost, a warmer step at each, the gather's gold its own ──
 check('weight on the rim', () => {
   const P = Player, save0 = store.get(Campaign.SAVE, null), out = {};

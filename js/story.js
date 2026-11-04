@@ -195,6 +195,59 @@ const Story = {
 // the story's ticks ride the prologue's (the game's loop calls it every frame) and its messages the prologue's channel ('pro', k 'st')
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Story.tick(dt); } catch (e) { console.warn('story', e); } return t0.call(this, dt); }; }
 { const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'st') { Story.net(m); return; } return n0.call(this, m); }; }
+
+// the wedding night's walk, solo: the other one beside you from the chapel doors to the club (story QA, 2026-11-04, docs/FIRSTHOUR.md: the
+// user, "the story beats before [the club] are too short"; in solo Chapel Square and the Long Streets had nobody with you, Vee alone in every
+// frame and the walk's lines said by no one there; Day 2, Pod Row and the club each bring the same stand-in body). Gone the moment a real
+// partner is linked. Left behind (a sprint, a climb) it catches up out of the camera's sight, never popping in view
+const NightWalk = {
+  S: null,
+  on() { return Game.mode === 'campaign' && !Campaign.explore && !Net.connected && (Campaign.place === 'chapel' || Campaign.place === 'approach') && !(typeof Prologue !== 'undefined' && Prologue.live); },
+  tick(dt) {
+    this.teach(); if (!this.on()) { if (this.S) this.leave(); return; }
+    const P = Player; if (!this.S || this.S.serial !== Campaign.entry) { this.leave(); const o = P.hero === 'clyde' ? 'vee' : 'clyde'; this.S = { serial: Campaign.entry, held: false, mate: new Kid(o, 'adult', { x: P.x + 0.9, y: P.y, z: P.z + 0.6, yaw: P.yaw, world: true }) }; this.S.mate.anim.setProc((e, out) => { kidPose(e, out); NightWalk.pose(e, out); return out; }, 0.001); }
+    const S = this.S, k = S.mate;
+    if (Game.state === 'play') {
+      const rx = -Math.cos(P.yaw), rz = Math.sin(P.yaw), tx = P.x + rx * 0.8 - Math.sin(P.yaw) * 0.3, tz = P.z + rz * 0.8 - Math.cos(P.yaw) * 0.3, dx = tx - k.x, dz = tz - k.z, d = Math.hypot(dx, dz);
+      if (d > 10 && !kidSeen(k)) { const g = World.groundAt(tx, tz, P.y + 0.45); if (!World.solidAt(tx, (g > -50 ? g : P.y) + 0.35, tz)) { k.x = tx; k.z = tz; k.y = g > -50 ? g : P.y; k.vx = P.vx || 0; k.vz = P.vz || 0; } } // (out of sight: back at your shoulder)
+      else { const v = Math.min(9, d * 4.5); k.step(dt, d > 0.15 ? dx / d * v : 0, d > 0.15 ? dz / d * v : 0, 6); if (d < 0.4) k.face(k.x + Math.sin(P.yaw), k.z + Math.cos(P.yaw), dt, 4); }
+    }
+    this.hand(dt); k.update(dt);
+  },
+  leave() { const S = this.S; if (!S) return; this.S = null; S.mate.dispose(); },
+};
+// the Long Streets teach their movement pieces where they stand (story QA, 2026-11-04, docs/FIRSTHOUR.md; the Storyboard: "The long walk
+// teaches movement: charged sprint, jump, double jump, wall-run and more"): near a piece of town.js's movement line (FB-1193) its own move's
+// chip shows beside you, under Teach's own rules (unlocked, not yet done a few times, resting after a use); only the sprint's chip showed
+// before, the pieces off to the sides, untaught. The awning and the gantry the hook; the blank front the wall-run (the jump's row: "Into a
+// wall, hold to run along it"); the fire escape the charged jump; the bay's half shutter the slide
+const MOVE_PIECE_ROW = { awning: 'grapple', gantry: 'grapple', front: 'jump', escape: 'chargedJump', bay: 'slide' };
+// (teach.js loads after this file: wrapped on the first frame of the walk, as dialogue.js wraps Teach.quiet)
+// the pieces near you whose move a chip names; the chip's row a stand-in for the move's own (the same id, so a use counts), whose when() is
+// "still coming up to one of its pieces", so it goes once you're past (a row like the charged jump's has no when of its own)
+NightWalk.near = function (P, id) {
+  if (Game.mode !== 'campaign' || Campaign.explore || Campaign.place !== 'approach' || typeof TownArt === 'undefined' || !TownArt.MOVES) return false;
+  return TownArt.MOVES.some(([z, k, sd]) => MOVE_PIECE_ROW[k] === id && P.z <= z + 16 && P.z >= z - 4 && sd * P.x >= -4); // (coming up to it: from the middle of the street or its own side)
+};
+NightWalk.teach = function () { if (this.taught || typeof Teach === 'undefined') return; this.taught = true; const p0 = Teach.pick, rows = {}; Teach.pick = function (P) {
+  if (!this.fight) for (const id of ['grapple', 'jump', 'chargedJump', 'slide']) {
+    const r = this.rows.find((q) => q.id === id); if (!r || !NightWalk.near(P, id) || this.done(r) || !this.forHero(r, P) || (r.un && !Unlocks.has(r.un)) || (this.rest[r.id] || 0) > Time.real) continue;
+    return { r: rows[id] || (rows[id] = Object.assign(Object.create(r), { when: (Q) => (NightWalk.near(Q, id) ? tMe(Q) : null) })), at: tMe(P) };
+  }
+  return p0.call(this, P);
+}; };
+
+// their hands (the Storyboard: "Their hands keep touching", "they'll always hold each other's hand no matter how bad it gets"; story QA,
+// 2026-11-04, docs/FIRSTHOUR.md): walking (the walk, not a run) at each other's side, the two hands meet, the club's own reach (Club.meet,
+// Club.handTo: the standing hold, the hands where two arms reach); a run, a jump, a step apart lets go. No prompt and no line: you find it
+NightWalk.hand = function (dt) {
+  const S = this.S, k = S && S.mate, P = Player; if (!k) return; const sp = Math.hypot(P.vx || 0, P.vz || 0);
+  const on = !!(k.J && P.J) && Game.state === 'play' && P.onGround && P.state === 'free' && sp < 2.6 && Math.hypot(k.x - P.x, k.z - P.z) < 1.2;
+  S.handK = clamp01((S.handK || 0) + (on ? dt * 2.5 : -dt * 4)); if (S.handK > 0) S.at = Club.meet(P, k, 0.35, S.at || new V3()) || S.at;
+};
+NightWalk.pose = function (e, pose) { const S = this.S; if (!S || !(S.handK > 0) || !S.at || (e !== Player && e !== S.mate)) return; Club.handTo(e, pose, S.at, Ease.inOutCubic(S.handK)); };
+for (const id of Object.keys(HEROES)) { const H = HEROES[id], p0 = H.pose; H.pose = function (e, pose, dt) { if (p0) p0.call(this, e, pose, dt); NightWalk.pose(e, pose); }; }
+{ const t0 = Prologue.tick; Prologue.tick = function (dt) { try { NightWalk.tick(dt); } catch (e) { console.warn('nightwalk', e); } return t0.call(this, dt); }; }
 // a story's card is a shared moment in co-op (HQ, 2026-11-03: "when either player triggers a card, the host relays it and both machines show
 // it"; the playthrough lane's probe: the host at 3.46 m saw 18:17's, the guest at 5.99 m never did): every card on one machine (a place's, a
 // clock's, TO BE CONTINUED) shows on the other's too, whichever of you walked up; a held one there lets go by that player's own input. One
