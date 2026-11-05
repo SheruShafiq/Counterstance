@@ -65,26 +65,28 @@ const Breakables = {
     const r = Math.max(w, d) * 0.5, box = World.box({ x0: x - r * 0.8, x1: x + r * 0.8, z0: z - r * 0.8, z1: z + r * 0.8, y0: y, y1: y + h });
     World.index();
     const b = { id: this.nextId++, kind, K, x, y, z, r, h, hp: K.hp, g, box, alive: true, hitAt: -9 };
-    for (const o of g.children) if (o.geometry && o.geometry.type === 'BoxGeometry') this.instBox(o, b);
+    for (const o of g.children) if (o.geometry && /^(Box|Cylinder|Cone)Geometry$/.test(o.geometry.type)) this.instBox(o, b);
     this.list.push(b); return b;
   },
-  // The props' boxes in one draw a colour (HQ, 2026-11-04: the four crates on every campaign place were 8 of the club's draws and 16 of the
-  // port's): each box stays in its prop's group, hidden, carrying its transform (shoved, carried, chipped, tumbling, as before); the frame
-  // copies it into its colour's instanced draw just before the scene renders; a prop that breaks or goes leaves the set (not drawn at all) (its pieces are the
-  // rubble's, as before). Past INST boxes of a colour, a box draws on its own as it did
+  // The props' parts in one draw a colour and a shape (HQ, 2026-11-04: the four crates on every campaign place were 8 of the club's draws and
+  // 16 of the port's; then the pots' and vents' cylinders and cones the same way): each part stays in its prop's group, hidden, carrying its
+  // transform (shoved, carried, chipped, tumbling, as before); the frame copies it into its colour's and shape's instanced draw just before
+  // the scene renders; a prop that breaks or goes leaves the set (not drawn at all; its pieces are the rubble's, as before). A box is a unit
+  // box scaled to its size; a cylinder or a cone shares the first one's geometry of the same make. Past INST parts in a set, a part draws
+  // on its own as it did
   INST: 64, parts: [], sets: null,
   instBox(o, b) {
     if (!this.sets) { this.sets = new Map(); this.unit = new THREE.BoxGeometry(1, 1, 1); const s0 = R.scene.onBeforeRender; R.scene.onBeforeRender = function () { s0.apply(this, arguments); Breakables.syncBoxes(); }; }
     if (this.parts.length >= this.INST) this.parts = this.parts.filter((q) => q.b.alive && q.b.g.parent);
-    const m = o.material; let S = this.sets.get(m);
-    if (!S) { S = new THREE.InstancedMesh(this.unit, m, this.INST); S.count = 0; R.world.add(S); this.sets.set(m, S); }
-    if (this.parts.filter((q) => q.m === m).length >= this.INST) return;
-    const P = o.geometry.parameters; o.visible = false; this.parts.push({ o, b, m, w: P.width, h: P.height, d: P.depth });
+    const m = o.material, G = o.geometry, box = G.type === 'BoxGeometry', key = m.uuid + (box ? '|box' : '|' + G.type + JSON.stringify(G.parameters)); let S = this.sets.get(key);
+    if (!S) { S = new THREE.InstancedMesh(box ? this.unit : G.clone(), m, this.INST); S.count = 0; R.world.add(S); this.sets.set(key, S); }
+    if (this.parts.filter((q) => q.S === S).length >= this.INST) return;
+    const P = G.parameters; o.visible = false; this.parts.push({ o, b, S, w: box ? P.width : 1, h: box ? P.height : 1, d: box ? P.depth : 1 });
   },
   syncBoxes() {
     if (!this.sets) return; for (const S of this.sets.values()) S.count = 0;
-    for (const q of this.parts) { if (!q.b.alive || !q.b.g.parent) continue; const S = this.sets.get(q.m); _bxM.makeScale(q.w, q.h, q.d).premultiply(q.o.matrixWorld); S.setMatrixAt(S.count++, _bxM); }
-    // (culled as a whole by where its boxes are: off the frame, the crates cost no draw, as they didn't before)
+    for (const q of this.parts) { if (!q.b.alive || !q.b.g.parent) continue; const S = q.S; _bxM.makeScale(q.w, q.h, q.d).premultiply(q.o.matrixWorld); S.setMatrixAt(S.count++, _bxM); }
+    // (culled as a whole by where its parts are: off the frame, the props cost no draw, as they didn't before)
     for (const S of this.sets.values()) { S.instanceMatrix.needsUpdate = true; if (S.count) S.computeBoundingSphere(); }
   },
   box(w, h, d, m, x, y, z) { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); return o; },

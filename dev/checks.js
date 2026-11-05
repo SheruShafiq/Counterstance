@@ -3517,6 +3517,21 @@ check('crates instanced still break', () => {
   } finally { fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'the crates drawn a draw a colour, one broken: its pieces, its collision gone, out of the set') + errsOut() };
 });
+// The props' cylinders and cones drawn instanced too (HQ, 2026-11-04): on the arena none of the props' parts draws on its own, and a pot
+// that breaks leaves its set and spills its pieces as before
+check('pots and vents instanced still break', () => {
+  const bad = []; errs0();
+  try {
+    World.layout = null; Game.start(5); __run(0.5); R.scene.updateMatrixWorld(); Breakables.syncBoxes();
+    let own = 0; for (const b of Breakables.list) b.g.traverse((o) => { if (o.isMesh && o.visible) own++; });
+    const drawn = () => [...(Breakables.sets || new Map()).values()].reduce((a, S) => a + S.count, 0), n0 = drawn(), pot = Breakables.list.find((b) => b.alive && (b.kind === 'pot' || b.kind === 'vent'));
+    if (!pot) bad.push('no pot or vent on the arena'); else { const parts = Breakables.parts.filter((q) => q.b === pot).length, c0 = Breakables.chunks.length;
+      Breakables.damage(pot, 99, [0, 1], true); __run(0.1); R.scene.updateMatrixWorld(); Breakables.syncBoxes();
+      if (pot.alive || Breakables.chunks.length <= c0 || drawn() !== n0 - parts || !parts) bad.push(`the break: alive ${pot.alive}, its parts ${parts}, drawn ${n0} to ${drawn()}, pieces ${c0} to ${Breakables.chunks.length}`); }
+    if (own) bad.push(`${own} props' parts still drawn on their own`);
+  } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'every prop part through its set; a pot broken: out of the set, its pieces flying') + errsOut() };
+});
 check('places lived in', () => {
   const bad = [], out = []; errs0();
   try {
