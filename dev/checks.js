@@ -3337,6 +3337,62 @@ check('no red line', () => {
   return { ok: !bad.length && !window.__errs.length, detail: (bad.join(' · ') || 'a hit\'s crack drawn, gone 3 s later') + errsOut() };
 });
 
+// The club's song on the live site (js/clubmusic.js; rule 15, 2026-11-04: ClubMusic.want() required DEV_HOST, so counterstance.vercel.app's
+// club danced to no song though music/club is served): no host gate in it, the stems served by .vercelignore
+check('the club song plays on the live site (no host gate)', () => {
+  const bad = []; // (want() is inside the module's closure: read from its file)
+  return fetch('/js/clubmusic.js').then((r) => r.text()).then((t) => { const w = /const want = \(\) => ([^\n]*)/.exec(t); if (!w) bad.push('no want()'); else if (/DEV_HOST/.test(w[1])) bad.push('want() gated on DEV_HOST');
+    return fetch('/.vercelignore').then((r) => (r.ok ? r.text() : '')).then((v) => { if (v && !/!music\/club\/\*\.flac/.test(v)) bad.push('music/club not served'); return { ok: !bad.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'want() has no host gate; music/club/*.flac served' }; }); });
+});
+// The club's dance played (js/clubdance.js, CS-035, FB-1224): motor off on the floor, attack a hit (held: a pose), dash a spin, jump the
+// real jump: none of them the hero's (no cut, no blade drawn, no dash, no shot from Clyde's held attack); the move starts on its press
+// (rule 6: never moved to a beat); the heat from presses on the beat well above the same presses off it; the crowd's ring at the top
+check('the club dance: the keys as moves and heat from the beat (FB-1224)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    for (const hero of ['vee', 'clyde']) {
+      fresh(); Settings.set('hero', hero); P.setHero(hero, true); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 86400, explore: false, serial: 0 }); __run(0.8);
+      P.x = 0; P.z = -2; P.y = World.groundAt(0, -2, 1); P.vx = P.vz = 0; Club.release(); __run(0.3); if (!ClubDance.on()) { bad.push(hero + ': not dancing'); continue; }
+      const shots = P.gun ? P.gun.shots : 0, n0 = ClubDance.n; tap(Input.binds.kb.attack); const c = ClubDance.cur && { ...ClubDance.cur }; __run(0.2);
+      if (!c || c.k !== 'hit' || c.t > 1 / 60 + 1e-6 || P.state === 'attack' || P.attack) bad.push(`${hero}: the hit (${c && c.k} at ${c && c.t}, ${P.state})`);
+      const btn = (on) => { hold(Input.binds.kb.attack, on); if (/^Mouse/.test(Input.binds.kb.attack)) Input.mouse.b[+Input.binds.kb.attack[5]] = on; }; btn(true); __run(0.6); const posed = ClubDance.cur && ClubDance.cur.k; btn(false); __run(0.2);
+      if (posed !== 'pose' || (P.gun && P.gun.shots !== shots) || (hero === 'vee' && P.vGrip !== VG.SHEATH)) bad.push(`${hero}: the pose (${posed}, shots ${P.gun ? P.gun.shots - shots : 0}, grip ${P.vGrip})`);
+      tap(Input.binds.kb.dash); __run(0.1); if (!ClubDance.cur || ClubDance.cur.k !== 'spin' || P.state === 'dash') bad.push(`${hero}: the spin (${P.state})`); __run(0.6);
+      tap(Input.binds.kb.jump); __run(0.15); if (P.onGround || !ClubDance.cur || ClubDance.cur.k !== 'jump') bad.push(`${hero}: the jump`); __run(1);
+      // (the beat found within a frame: a frame is 0.033 of a beat at 120 bpm)
+      const at = (frac) => { ClubDance.heat = 0; ClubDance.last.length = 0; for (let i = 0; i < 12; i++) { for (let k = 0; k < 120; k++) { const d = Math.abs(Club.songAt(Club.scene.t).beat - frac); if (Math.min(d, 1 - d) < 0.034) break; __run(1 / 60); } tap(Input.binds.kb[i % 3 === 2 ? 'dash' : 'attack']); __run(0.15); } return ClubDance.heat; };
+      const on = at(0), off = at(0.25); if (!(on > 0.3 && on > off * 3)) bad.push(`${hero}: heat on the beat ${on.toFixed(2)}, off it ${off.toFixed(2)}`);
+      // (the walk in: up to 9 m at 1.6 m/s; in play the heat takes longer than that to climb)
+      // the room answering: a hot dance rings you (the taken never in it), a cold one lets them go home
+      const S = Club.scene, w0 = S.near[0]; S.t = 5; w0.blue = true; S.danceT = 0; for (let i = 0; i < 10 * 60; i++) { ClubDance.heat = 0.95; __run(1 / 60); } const ring = S.near.filter((w) => w.inRing).length, blueIn = w0.inRing, why = `on ${ClubDance.on()} motor ${Club.motorOff} ${S.phase} ${Game.state} at ${Player.x.toFixed(1)},${Player.z.toFixed(1)} near ${S.near.length}`; ClubDance.heat = 0; __run(4); const after = S.near.filter((w) => w.inRing).length; w0.blue = false;
+      if (ring < 4 || blueIn || after) bad.push(`${hero}: the ring ${ring}, the taken in it ${blueIn}, after it cooled ${after} (${why})`);
+      if (!bad.length) out.push(`${hero}: hit, pose, spin, jump, none the hero's; heat ${on.toFixed(2)} on the beat, ${off.toFixed(2)} off; a ring of ${ring} at the top, home when cold`);
+    }
+  } catch (x) { bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('hero', 'vee'); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The club's light rig (js/clublights.js, CS-035, FB-1224 step 4): built with the club and gone with it; under the world's light (rule 3:
+// its beams and floor read the same uLit every parry blacks out); its strobe through the shared limit (FX.flashOK: at most 3 a second
+// with the game's other flashes, the accessibility lane's WCAG line), a bloom swell instead under reduced flashes and nothing at none;
+// the rig off at Club lights 0; dead after 00:17's lights out
+check('the club light rig: rule 3 and the strobe cap (FB-1224)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, f0 = Settings.get('flashes');
+  try {
+    Settings.set('hero', 'vee'); P.setHero('vee', true); Campaign.start({ v: 1, place: 'club', stage: 0, clock: 86400, explore: false, serial: 0 }); __run(0.8);
+    const L = ClubLights; if (!L.beams || !L.floor) { bad.push('no rig'); throw 0; }
+    if (L.beams.material.uniforms.uLit !== Lit.u || L.floor.material.uniforms.uLit !== Lit.u) bad.push('not under the world light (uLit)');
+    FX.flashLog.length = 0; Settings.set('flashes', 1); let n = 0; for (let i = 0; i < 8; i++) { L.strobeT = 0; L.strobe(); if (L.strobeT > 0) n++; __run(0.12); } if (n > 3) bad.push(`${n} strobes in 0.96 s`);
+    Settings.set('flashes', 0.4); L.strobeT = 0; L.swell = 0; __run(1.1); FX.flashLog.length = 0; L.strobe(); if (L.strobeT > 0 || !(L.swell > 0)) bad.push('reduced flashes: a strobe, not a swell');
+    Settings.set('flashes', 0); L.strobeT = 0; L.swell = 0; FX.flashLog.length = 0; L.strobe(); if (L.strobeT > 0) bad.push('flashes off: a strobe');
+    const k0 = L.k; L.k = () => 0; __run(0.1); const off = L.beams.visible; L.k = k0; __run(0.1); if (off || !L.beams.visible) bad.push(`Club lights 0: visible ${off}`);
+    Club.scene.dark = true; __run(0.1); if (L.beams.visible) bad.push('lit after the lights went'); Club.scene.dark = false;
+    Campaign.start({ v: 1, place: 'home', stage: 5, clock: 90000, explore: false, serial: 0 }); __run(0.3); if (L.beams) bad.push('the rig outlived the club');
+    if (!bad.length) out.push(`under uLit · ${n} strobes asked 8 times in 0.96 s (cap 3) · a swell under reduced flashes, nothing at none · off at 0 · dead in the dark · gone with the club`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Settings.set('flashes', f0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 // ── Every exit reads as one (FB-1172, the user 2026-10-30: "I also can't tell where to go in the club to get out of it") ──
 // Each place builds a doorway at its exit (the club's on its glass wall, def.gate): its posts either side and its lit inner edges; and the Long
 // Streets run 500 m to the club (FB-1173). dev/scenarios/exits.js and longstreet.js show them.
@@ -4139,6 +4195,64 @@ check("vee's thrown blade on the partner's screen (co-op)", () => {
     if (!bad.length) out.push(`${fl} frames in flight at 30 packets a second: mid-flight ${midGap.toFixed(3)} m apart, worst ${worst.toFixed(2)} m (it stayed at her hand, 9.7 m) · cleared at the catch · no throw, no vt`);
   } catch (x) { bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Partner.show(saved.visible); Partner.net = saved.net; Partner.hero = saved.hero; if (saved.hero) Partner.useFig(saved.hero); Partner.vt = null; fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The stand-in's driving, nose on a barricade (cycle.js botInput; the QA lane's softlock, 2026-11-04: the 00:52 flight solo as Clyde, the bike
+// stopped for good at the Long Streets' cycle box, -1.50 69.47, its nose 0.1 m in: the look-ahead began at 2 m, the bike's tip is 0.9): put
+// there, still, its nose in the box, she gets out (backs off, or turns the nose out) and goes on, never through it
+check('the stand-in backs off a barricade at the bars (cycle)', () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player;
+  try {
+    P.setHero('vee', true); PG.invulnerable = true; Campaign.start({ v: 1, place: 'roof', stage: 5, clock: 173820, explore: false, serial: 0 }); __run(0.3);
+    Cycle.flight(); __run(1.2); const B = Cycle.bike; if (!B || Campaign.place !== 'approach') { bad.push(`no flight: ${!!B} ${Campaign.place}`); throw 0; }
+    if (!World.solidAt(-1.495, 0.55, 69.47 + CYC.LEN)) bad.push('no barricade at the spot');
+    B.x = -1.495; B.z = 69.47; B.yaw = 0.0085; B.v = 0; Cycle.botSteer.length = 0; Cycle.botStuck = 0; Cycle.botBack = 0;
+    let moved = 0, backed = false, through = false; for (let i = 0; i < 60 * 4; i++) { Cycle.botDrive = true; __run(1 / 60); if (Cycle.botBack > 0) backed = true; moved = Math.max(moved, Math.hypot(B.x + 1.495, B.z - 69.47)); if (B.x > -5.4 && B.x < -1.4 && B.z > 69.55 && B.z < 70.45) through = true; }
+    Cycle.botDrive = false;
+    if (moved < 2 || through) bad.push(`stuck at the barricade: backed ${backed}, moved ${moved.toFixed(2)} m, through the box ${through}, v ${B.v.toFixed(1)}`);
+    if (!bad.length) out.push(`at -1.50 69.47, still, nose on the box: ${backed ? 'backed off' : 'turned out'}, ${moved.toFixed(1)} m away in 4 s, never through the box, v ${Math.abs(B.v).toFixed(1)}`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Cycle.botDrive = false; PG.invulnerable = false; if (Cycle.story) { Cycle.story = null; Cycle.stop(); } if (Partner.local.active) Partner.local.off(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The chapel's Day 4 built again over the wedding night's (js/world.js load, TownArt.variant; 2026-11-04: a load at 00:58 in the chapel the
+// game stood in already kept the wedding's house, no walls to break, its ends open: the same place's layout was never built twice)
+check("the chapel's Day 4 house over the wedding night's (world)", () => {
+  fresh(); errs0(); const bad = [], out = [];
+  try {
+    Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 0 }); __run(0.2); const n0 = (TownArt.chapelHold.west || []).length, l0 = TownArt.chapelLate();
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(0.2); const H = TownArt.chapelHold, n1 = H.west.length + H.east.length + H.roof.length;
+    if (l0 || n0) bad.push(`the wedding night built late: ${l0} ${n0}`); if (!TownArt.chapelLate() || !H.west.length || !H.east.length || !H.roof.length) bad.push(`Day 4 not built: west ${H.west.length} east ${H.east.length} roof ${H.roof.length}`);
+    if (!bad.length) out.push(`the wedding night's chapel, then 00:58: built again, ${n1} pieces to break (west ${H.west.length}, east ${H.east.length}, roof ${H.roof.length})`);
+  } catch (x) { bad.push(String(x && x.stack || x).slice(0, 200)); } finally { fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The stand-in Vee at the bars from the flight's start, solo as Clyde (roof.js early, cycle.js flight; HQ 2026-11-04: her iframe took 3.6 s
+// to join after the flight began, the bike riding the Long Streets with no one at its bars): brought when the roof's fight is over (here a
+// Continue past Noor), unseen there beside the roof's own Vee; the way on waits for her; drawn at the bars within the flight's first frames.
+// Real time: the stand-in is a second game in a frame of this page
+check('the stand-in Vee at the bars from the flight\'s start (solo Clyde)', async () => {
+  fresh(); errs0(); const out = [], bad = [], P = Player, wait = (ms) => new Promise((r) => window.__realTimeout(r, ms));
+  try {
+    P.setHero('clyde', true); PG.invulnerable = true; Campaign.start({ v: 1, place: 'roof', stage: 5, clock: ROOFT.PAST, explore: false, serial: 0 }); __run(0.3);
+    const S = Rooftop.scene; if (!S || !S.f.early) { bad.push('not brought at the roof'); throw 0; }
+    let t = 0; for (; t < 300 && !Partner.here; t++) { await wait(100); __run(1 / 60); } if (!Partner.here) { bad.push('she never joined (30 s)'); throw 0; }
+    for (let i = 0; i < 20; i++) { await wait(16); __run(1 / 60); } if (Partner.visible) bad.push('seen on the roof beside its own Vee');
+    Rooftop.onward(); for (let i = 0; i < 300 && Campaign.place === 'roof'; i++) { await wait(16); __run(1 / 60); } if (Campaign.place !== 'approach') { bad.push(`no flight: ${Campaign.place}`); throw 0; }
+    let first = -1; for (let i = 0; i < 30 && first < 0; i++) { await wait(16); __run(1 / 60); const B = Cycle.bike; if (B && Partner.visible && Partner.here && Math.hypot(Partner.x - B.x, Partner.z - B.z) < 0.6 && Partner.net && Partner.net.st === 'ride') first = i; }
+    if (first < 0 || first > 3) { const B = Cycle.bike; bad.push(`at the bars from frame ${first} (st ${Partner.net && Partner.net.st}, seen ${Partner.visible}, here ${Partner.here}, ${B ? Math.hypot(Partner.x - B.x, Partner.z - B.z).toFixed(2) : 'no bike'} m)`); }
+    if (!bad.length) out.push(`joined unseen on the roof in ${(t / 10).toFixed(1)} s · the flight: at the bars from frame ${first}`);
+  } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { PG.invulnerable = false; if (Cycle.story) { Cycle.story = null; Cycle.stop(); } if (Partner.local.active) Partner.local.off(); Bot.declined = true; fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
+// The club's song on the live site (js/clubmusic.js; rule 15, 2026-11-04: ClubMusic.want() required DEV_HOST, so counterstance.vercel.app's
+// club danced to no song though music/club is served): no host gate in it, the stems served by .vercelignore
+check('the club song plays on the live site (no host gate)', () => {
+  const bad = []; // (want() is inside the module's closure: read from its file)
+  return fetch('/js/clubmusic.js').then((r) => r.text()).then((t) => { const w = /const want = \(\) => ([^\n]*)/.exec(t); if (!w) bad.push('no want()'); else if (/DEV_HOST/.test(w[1])) bad.push('want() gated on DEV_HOST');
+    return fetch('/.vercelignore').then((r) => (r.ok ? r.text() : '')).then((v) => { if (v && !/!music\/club\/\*\.flac/.test(v)) bad.push('music/club not served'); return { ok: !bad.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'want() has no host gate; music/club/*.flac served' }; }); });
 });
 
 // The club's screams, each machine its own (CS-030, js/club.js Club.hear): the crowd's screams from something-is-wrong, and at 00:17 the body's

@@ -48,6 +48,9 @@ const Cycle = {
   // a route, from its first leg's start: the bike down, this machine's hero on its seat, the partner's machine told to do the same
   route(id = 'flight', o = {}) {
     const R0 = CYCLE_ROUTES[id]; if (!R0) return false;
+    // (a new trip always enters its leg: the last trip's place serial could equal the new load's, a save carrying the same serial, and the
+    // bike never came; the solo Clyde check after the barricade's, 2026-11-05)
+    this.serial = null;
     this.trip = { id, leg: o.leg || 0, ended: false }; this.held = false; this.send({ a: 'route', id, leg: this.trip.leg });
     if (Campaign.place !== R0.legs[this.trip.leg] || Game.mode !== 'campaign') { this.pendingMount = true; this.go(R0.legs[this.trip.leg]); }
     else this.enterLeg();
@@ -102,7 +105,7 @@ const Cycle = {
   },
   // the driver's machine: the bike's motion (called from the driver's ride state, so it runs in the simulation's step)
   drive(dt) {
-    const b = this.bike, st = this.botDrive ? this.botInput(dt) : Input.stick(), dh = Input.held('dash'), boostIn = this.botDrive ? b.v > 20 && b.boostCD <= 0 && Math.random() < dt * 0.4 : (dh && !this.dashWas) || Input.take('dash', 0.1); this.dashWas = dh; // (the key's edge: the dash's press is the movement's to take first)
+    const b = this.bike, st = this.botDrive ? this.botInput(dt) : Input.stick(), dh = Input.held('dash'), boostIn = this.botDrive ? b.v > 20 && b.boostCD <= 0 && chance(dt * 0.4) : (dh && !this.dashWas) || Input.take('dash', 0.1); this.dashWas = dh; // (the key's edge: the dash's press is the movement's to take first)
     const ease = this.ease ?? 1, thr = this.held || b.crashT ? -1 : ease < 1 && b.v > CYC.TOP * ease ? Math.min(st[1], 0) : Math.min(st[1], ease), steer = this.held ? 0 : clamp(st[0], -1, 1);
     b.boostCD = Math.max(0, b.boostCD - dt); b.boostT = Math.max(0, b.boostT - dt);
     if (boostIn && b.boostCD <= 0 && !b.air && b.v > 4) { b.boostT = CYC.BOOST_T; b.boostCD = CYC.BOOST_CD; Sound.cycleBoost(); Cam.punchZoom(0.6); }
@@ -129,7 +132,10 @@ const Cycle = {
     const b = this.bike, n = Math.max(1, Math.ceil(Math.hypot(b.vx, b.vz) * dt / 0.4)), h = dt / n; // (sub-steps: no wall crossed between frames)
     for (let i = 0; i < n; i++) {
       const nx = b.x + b.vx * h, nz = b.z + b.vz * h, fx = Math.sin(b.yaw), fz = Math.cos(b.yaw), y = b.y + 0.55;
-      const hit = World.solidAt(nx + fx * CYC.LEN, y, nz + fz * CYC.LEN) || World.solidAt(nx, y, nz) || World.solidAt(nx - fx * CYC.LEN * 0.8, y, nz - fz * CYC.LEN * 0.8);
+      // (an end already in a box, a turn having swung it in, may only move out of it: each move was refused, backing off too, and the bike was
+      // glued at the Long Streets' barricade, the QA lane's softlock, 2026-11-04)
+      const fwd = b.vx * fx + b.vz * fz, tipIn = fwd < 0 && World.solidAt(b.x + fx * CYC.LEN, y, b.z + fz * CYC.LEN), tailIn = fwd > 0 && World.solidAt(b.x - fx * CYC.LEN * 0.8, y, b.z - fz * CYC.LEN * 0.8);
+      const hit = (!tipIn && World.solidAt(nx + fx * CYC.LEN, y, nz + fz * CYC.LEN)) || World.solidAt(nx, y, nz) || (!tailIn && World.solidAt(nx - fx * CYC.LEN * 0.8, y, nz - fz * CYC.LEN * 0.8));
       if (hit) { const v = Math.hypot(b.vx, b.vz); if (v > CYC.CRASH_V) return this.crash(v); b.v = 0; b.vx = -fx * 1.5; b.vz = -fz * 1.5; Sound.cycleBump(v / CYC.CRASH_V); Cam.addTrauma(0.08); break; }
       b.x = nx; b.z = nz;
     }
@@ -197,9 +203,13 @@ const Cycle = {
     }
     const want = wrapAngle(aim - b.yaw), q = this.botSteer; q.push([Time.game, clamp(-want * 2.4 * CYC.BOT_OVER, -1, 1)]); // (her driving: half again too much, a quarter second late)
     while (q.length > 1 && q[1][0] <= Time.game - CYC.BOT_LAG) q.shift();
-    let blocked = false; for (let f = 2; f < 3 + b.v * 0.5 && !blocked; f += 1) blocked = !clear(b.x + fx * f, b.z + fz * f); // (never a crash of her own: a wall dead ahead and she brakes)
-    // nose on a barricade, stopped: she backs off a second with the wheel the other way, and goes again (she braked and then sat there for good)
-    this.botStuck = blocked && Math.abs(b.v) < 2 ? (this.botStuck || 0) + dt : 0; if (this.botStuck > 0.6) this.botBack = 1;
+    // (from the bike's own nose, CYC.LEN, where step()'s collision is: scanned from 2 m, a box 0.9 m ahead was never blocked, the QA lane's
+    // softlock at the Long Streets' barricade, 2026-11-04)
+    let blocked = false; for (let f = CYC.LEN; f < 3 + b.v * 0.5 && !blocked; f += 0.5) blocked = !clear(b.x + fx * f, b.z + fz * f); // (never a crash of her own: a wall dead ahead and she brakes)
+    // stopped with the throttle on, whatever is or isn't seen ahead (a nose on a barricade): she backs off a second with the wheel the other
+    // way, and goes again (she braked and then sat there for good; the same with Vee in the seat, flight-ride.js at u 0.93)
+    const going = !this.held && !b.crashT && (this.ease ?? 1) > 0.1;
+    this.botStuck = going && Math.abs(b.v) < (blocked ? 2 : 1) ? (this.botStuck || 0) + dt : 0; if (this.botStuck > 0.6) this.botBack = 1;
     if (this.botBack > 0) { this.botBack -= dt; this.botStuck = 0; return [-q[0][1] || 1, -1]; }
     return [q[0][1], blocked && b.v > 6 ? -1 : 1];
   },
@@ -252,7 +262,7 @@ const Cycle = {
     if (Net.guest_) { Net.send('ev', { t: 'cyc', a: 'flightReq' }); return true; } // (true: the flight has it, on either machine)
     this.story = { t: 0, leg: null, said: {}, drone: 9 }; this.storyUI();
     // two on the bike, solo too: the roof's stand-in handed over (the roof would let it go as it leaves), or one brought for a solo Clyde
-    const R0 = typeof Rooftop !== 'undefined' && Rooftop.scene; if (R0 && R0.f.local) { R0.f.local = false; this.story.local = true; }
+    const R0 = typeof Rooftop !== 'undefined' && Rooftop.scene; if (R0 && R0.f.local) { R0.f.local = false; R0.f.early = false; this.story.local = true; if (!Partner.visible && Partner.local.active) Partner.show(true); } // (the roof's early stand-in, unseen there: seen now)
     else if (!Net.connected && typeof Partner.local !== 'undefined' && !Partner.local.active) { Partner.local.on(); this.story.local = true; }
     this.send({ a: 'story' }); this.route('story', { leg: 0 }); // (out of their room straight to the Long Streets' club end: the garage under the torn roof is no road)
     return true;

@@ -3283,3 +3283,84 @@ page](https://teamninja-studio.com/ng4/us/system/), [Xbox Wire Japan](https://ne
 - Nakao's design note worth keeping: strings grow stronger toward their third hit, and a power move broken later and closer gives a longer
   opening (more risk, more reward).
 
+## The club: six club-to-fight references (2026-11-04, CS-035)
+
+For the user's "I need you to be 50 times more creative with the club scene. THere's dance, music, a dramatic cut to fight... so much
+potential...." (2026-11-04). A Haiku research pass with sources; what could not be verified is said. No source gave timestamps.
+
+**John Wick (2014), the Red Circle.** Long takes tracking the action, choreography learned the night before by Reeves, the directors
+ex-stunt coordinators (https://www.joblo.com/john-wick-the-red-circle-club/); neon blue and red with strobes, the club's levels, glass
+walls and corners as the fight's structure, the crowded floor as sensory overload (a blog's reading:
+https://screenagewasteland.com/that-scene-from-john-wick-2014/). The album has Le Castle Vania's "LED Spirals" and "The Red Circle"
+(https://en.wikipedia.org/wiki/John_Wick_(soundtrack)); where they play is not sourced.
+- **Learned:** the room's geometry is the fight's structure; the lead kept wide in frame.
+
+**Blade (1998), the blood rave.** Pump Panel's reconstruction of New Order's "Confusion", found by Snipes at a 1996 warehouse party; a
+siren-like build that drives the scene until Blade arrives and the party collapses; producer Tim Taylor: "the acid riff synched with the
+blood gushing over bodies" (https://daily.redbullmusicacademy.com/2019/02/blade-303). Ceiling sprinklers re-rigged for blood, a strobe
+on the camera, the vampires' delight beside the humans' horror (https://screenrant.com/blade-movie-iconic-blood-rave-scene-explained/).
+- **Learned:** the crowd's ecstasy turning to horror is the wrongness; the music's collapse is the cut, no countdown.
+
+**Sifu (2022), the Club.** The floor a fight room with rules: bottles to throw, ledges, vaultable glass walls; a cutscene and a Dancer
+mini-boss close the room (https://eip.gg/sifu/guides/the-club-walkthrough). Howie Lee's score planned per level with the level designers,
+electronic beats for the club ("urban wuxia"), a big-drum layer giving "a clear beat to follow"
+(https://eip.gg/sifu/news/howie-lee-melds-old-and-new-on-soundtrack/, https://www.tmtpost.com/6011250.html,
+https://www.gcores.com/articles/147258); readable keyframed moves over mo-cap (https://digitaltrends.com/gaming/sloclap-sifu-animation-interview).
+No source found for music reacting to the fight.
+- **Learned:** one clear percussion layer to dance against; readable poses; the floor's props as the arena.
+
+**Kill Bill Vol. 1 (2003), the House of Blue Leaves.** Months of Yuen Woo-ping's choreography for a crowd; a set rebuilt on a stage for
+the crane; the entry as one tracking shot; the banister run on a track matched to the runner
+(https://inverse.com/entertainment/kill-bill-anniversary-crazy-88-scene-choreographer); light going from soft to high contrast as the
+threat builds, the silhouette fight against blue (ASC, from a search excerpt: https://theasc.com/magazine/oct03/cover/page3.html). Whether
+the black-and-white covers the whole fight or a stretch, sources conflict.
+- **Learned:** light carries the change before the first hit; silhouettes against one colour.
+
+**Hotline Miami (2012).** No club level found. The score from Bandcamp artists after the planned one couldn't be licensed, aimed at a
+film score; music dropping to ambience between buildings; fast restarts (https://en.wikipedia.org/wiki/Hotline_Miami,
+https://daily.bandcamp.com/features/moon-hotline-miami-interview).
+- **Learned:** the music as the drive of the violence, and its drop between fights.
+
+**Cyberpunk: Edgerunners (2022).** No club or bar breakdown found. Trigger chose and placed the base game's tracks in the edit
+(https://www.dbltap.com/features/interview-studio-trigger-cd-projekt-red-cyberpunk-edgerunners); Imaishi's taste for the "a little
+excessive" (https://www.slashfilm.com/1012757/why-the-director-of-cyberpunk-edgerunners-loves-michael-bay); yellow, magenta and blue.
+- **Learned:** colour turned up for the action; excess as a style.
+
+**What it gives the club** (dev/refs/lanes/2026-11-04-club.md): the beat a guide, never a snap (rule 6); one percussion layer; the drop as
+the transition; the light changing first; the room's geometry as the rules; the crowd as delight, then threat; readable poses; both
+players kept in frame without turning the camera (rule 5).
+
+## Dance in games: the press as the accent (2026-11-04, CS-035)
+
+For the club's dance (FB-1224; HQ: "how the 2.5D/3D games that did dance well ... cut a move into readable accents"). A Haiku research
+pass; what could not be opened is said.
+
+**Hi-Fi Rush (Tango Gameworks, 2023).** Off-beat presses still attack, only weaker; rhythm makes the attack stronger; the director, John
+Johanas, on a pulse cue in the world (the cat) instead of a prompt, since a visible prompt makes players think they must press
+(https://vice.com/en/article/88qyw5/how-a-designer-known-for-horror-made-the-musical-gaming-triumph-hi-fi-rush). Key poses on the tempo,
+timings adjusted per track's BPM (https://hitmarker.net/news/syncing-music-with-gameplay-a-closer-look-at-this-rhythm-based-action-game-519880).
+A search excerpt of Epic's interview says each hit is retimed to land on the beat
+(https://www.unrealengine.com/en-US/developer-interviews/hi-fi-rush-was-inspired-by-shaun-of-the-dead-and-futurama, 403 on fetch: unconfirmed).
+GDC 2024, "Developing 'Hi-Fi RUSH' Backwards" (https://www.gdcvault.com/play/1034256; abstract only).
+- **Learned:** grade the press, never gate it; the beat in the world. **Not taken:** retiming the hit (rule 6).
+
+**Bayonetta (PlatinumGames).** Animator Kai: an action's readability is a gather and a release in few frames; dance and ballet as source
+material (https://platinumgames.com/official-blog/article/1334). No source found on the taunts themselves.
+- **Learned:** an accent is a short gather and a clean release frame, then the pose.
+
+**Persona 3/5 Dancing (Atlus).** Choreography made at several times the needed length and most of it discarded, the usable half remade
+until it fit the characters; a brief glance between partners reads; practice and replay modes
+(https://blog.kouhi.me/translation-p3d-p5d-official-visual-book-interview, a translation of the visual book's interview).
+- **Learned:** a character's movement vocabulary is found by discarding; short windows read.
+
+**Dance Central (Harmonix).** A patent (US8702485B2, https://patents.google.com/patent/US8702485B2/en) describes inner and outer windows per
+key pose, full credit inside, falling away between, a trainer mode with no score; GDC Europe 2011 "Break it Down!"
+(https://www.gdcvault.com/play/1014957/Break-it-Down-How-Harmonix, members only).
+- **Learned:** graded windows forgive without snapping (the club's heat: a press's distance from the beat or the offbeat, never moved).
+
+**Sifu (Sloclap).** About 200 moves keyframed from video when raw mocap failed the gameplay; readability against authenticity
+(https://digitaltrends.com/gaming/sloclap-sifu-animation-interview).
+
+**What it gives the club:** each press plays at once and only its grade depends on the beat; the beat lives in the body's groove and the
+room (Vee's own dance, VEE_MOTION §10, under her moves); the accent a short gather and a release into a held shape; the one prompt line,
+then the room teaches.

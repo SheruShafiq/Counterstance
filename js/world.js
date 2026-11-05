@@ -46,7 +46,10 @@ const World = {
 
   // Swap the walkable world: 'arena' (the wave rooftop), the town's places or the Playground (Night One's rooftop level retired, CS-055).
   load(layout) {
-    if (this.layout === layout) return;
+    // (the same place built again when its look depends on the clock and that has changed: the chapel on Day 4 is another house, and a load at
+    // 00:58 with the wedding night's chapel still standing kept no walls to break, its ends open, 2026-11-04)
+    const variant = layout && layout.kind === 'campaign' && typeof TownArt !== 'undefined' ? TownArt.variant(layout) : '';
+    if (this.layout === layout && this.variant === variant) return; this.variant = variant;
     if (typeof TownArt !== 'undefined' && this.layout && this.layout.kind === 'campaign') TownArt.clear();
     this.layout = layout;
     if (this.G) { R.world.remove(this.G); this.G.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); }

@@ -11,31 +11,37 @@
 //             (js/fightmusic.js, devil 1's DNA too: the same song going on) comes in by its pickup and this one gives way over two seconds
 // ClubMusic.songAt(t) is the song's own position for Club.songAt (the dancers' beat): the beat, its count and bar at scene time t, the
 // scene's phase and the part sounding; null when it isn't playing (Club keeps its placeholder clock then).
-// Localhost only (music/ is never deployed), never in the harness; Settings → Sound → The club's music, on. The user's ears decide it.
+// On the live site too (music/club is served, .vercelignore; rule 15, no gates: it was localhost only until 2026-11-04 and the live club
+// danced to no song), never in the harness; Settings → Sound → The club's music, on.
 'use strict';
 
 const ClubMusic = (() => {
   const BPM = 124, BEAT = 60 / BPM, BAR = 4 * BEAT, LOOP = 16 * BAR, LAT = 0.002; // every render starts 2 ms late (the limiter's look-ahead)
-  const FILES = { dance: ['dance'], wrong: ['wrong-floor', 'wrong-hook', 'wrong-stabs', 'wrong-drone'], horror: ['horror'], shot: ['drop'] };
-  const buf = {}; let loading = null, bus = null, playing = false, part = null, t0 = 0, scene = null, src = {}, gain = {}, cut = false, dark = false, lastPos = 0;
+  // (the dance as stems since 2026-11-04, the music lane's, each at STEM to sum to dance.flac; dance.flac the fallback while they load or fail;
+  // dance-rise one bar of roll and riser whose hit is the next bar's one)
+  const STEM = 0.54, STEMS = ['dance-drums', 'dance-bass', 'dance-stabs', 'dance-hook'];
+  const FILES = { dance: ['dance'], stems: STEMS, rise: ['dance-rise'], wrong: ['wrong-floor', 'wrong-hook', 'wrong-stabs', 'wrong-drone'], horror: ['horror'], shot: ['drop'] };
+  const buf = {}; let loading = null, bus = null, lp = null, shelf = null, rose = false, dropAt = 0, playing = false, part = null, t0 = 0, scene = null, src = {}, gain = {}, cut = false, dark = false, lastPos = 0;
   const on = () => typeof Settings === 'undefined' || Settings.get('clubMusic') !== false;
-  const want = () => typeof DEV_HOST !== 'undefined' && DEV_HOST && !navigator.webdriver && on() && typeof Club !== 'undefined' && Club.scene && Club.active() && (Game.state === 'play' || Game.state === 'paused');
+  const want = () => !navigator.webdriver && on() && typeof Club !== 'undefined' && Club.scene && Club.active() && (Game.state === 'play' || Game.state === 'paused');
   const ctx = () => Sound.ctx, clock = () => ctx().currentTime;
   function load() {
     if (loading) return loading; const c = ctx();
     loading = Promise.all(Object.values(FILES).flat().map((k) => fetch('music/club/' + k + '.flac').then((r) => (r.ok ? r.arrayBuffer() : null)).then((b) => b && c.decodeAudioData(b)).then((d) => { if (d) buf[k] = d; }).catch(() => {})));
     return loading;
   }
+  // the dance is its stems once they're all here, its one file otherwise
+  function keys(p) { return p === 'dance' && STEMS.every((k) => buf[k]) ? STEMS : FILES[p]; }
   // a part's stems from `at`, `off` seconds into the loop (the same place in the bar), each through its own gain
   function start(p, at, off = 0, g = 1) {
-    const c = ctx(); for (const k of FILES[p]) { if (!buf[k]) continue;
-      const s = c.createBufferSource(), v = c.createGain(); s.buffer = buf[k]; s.loop = true; v.gain.value = 0; v.gain.setTargetAtTime(g, at, 0.01); s.connect(v); v.connect(bus);
+    const c = ctx(); for (const k of keys(p)) { if (!buf[k]) continue;
+      const s = c.createBufferSource(), v = c.createGain(); s.buffer = buf[k]; s.loop = true; v.gain.value = 0; v.gain.setTargetAtTime(STEMS.includes(k) ? g * STEM : g, at, 0.01); s.connect(v); v.connect(bus);
       s.start(at, LAT + (off % LOOP)); src[k] = s; gain[k] = v; }
   }
-  function stop(p, at, tc = 0.01) { for (const k of FILES[p]) { if (!src[k]) continue; gain[k].gain.cancelScheduledValues(at); gain[k].gain.setTargetAtTime(0, at, tc); try { src[k].stop(at + tc * 8); } catch (e) { /* stopped */ } delete src[k]; } }
+  function stop(p, at, tc = 0.01) { for (const k of keys(p)) { if (!src[k]) continue; gain[k].gain.cancelScheduledValues(at); gain[k].gain.setTargetAtTime(0, at, tc); try { src[k].stop(at + tc * 8); } catch (e) { /* stopped */ } delete src[k]; } }
   function begin(S) {
     if (playing || !ctx() || !Sound.musicIn()) return;
-    load().then(() => { if (playing || !want() || !buf.dance) return; const c = ctx(); if (!bus) { bus = c.createGain(); bus.connect(Sound.musicIn()); } bus.gain.value = 0;
+    load().then(() => { if (playing || !want() || !buf.dance) return; const c = ctx(); if (!bus) { bus = c.createGain(); lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.5; shelf = c.createBiquadFilter(); shelf.type = 'lowshelf'; shelf.frequency.value = 110; bus.connect(lp); lp.connect(shelf); shelf.connect(Sound.musicIn()); } bus.gain.value = 0;
       const t = clock() + 0.05; playing = true; scene = S; cut = dark = false; t0 = t; part = S.phase === 'wrong' ? 'wrong' : 'dance'; start(part, t); bus.gain.setTargetAtTime(1, t, 0.4); });
   }
   function end(fade = 1.2) {
@@ -47,6 +53,15 @@ const ClubMusic = (() => {
     const S = Club.scene; if (!playing) { if (!S.mid) begin(S); return; } // (a scene joined after 00:17 starts nothing)
     if (S.mid && typeof FightMusic !== 'undefined' && FightMusic.playing) { end(2); return; } // the club's fights: the fight score takes over (HQ, 2026-10-29)
     const now = clock(); bus.gain.setTargetAtTime(Game.state === 'paused' ? 0.3 : 1, now, 0.3);
+    // the song follows how you dance (ClubDance.heat, FB-1224): from 2.2 kHz, loud but dull, open by 0.6, the low end lifted near the top;
+    // the mix only, never the tempo, nothing moved to a beat (rule 6); open again from 00:17 (the horror's own)
+    { const h = typeof ClubDance !== 'undefined' && !S.mid ? ClubDance.heat : null; lp.frequency.setTargetAtTime(h === null ? 20000 : 2200 * Math.pow(20000 / 2200, Math.min(1, h / 0.6)), now, 0.6); shelf.gain.setTargetAtTime(h > 0.7 ? (h - 0.7) / 0.3 * 4 : 0, now, 0.8);
+      // the stems by the heat: drums and bass always, the stabs from 0.3, the hook from 0.5 or after 12 s whatever you do (its callback in the
+      // Last Dance needs it heard); at the top the rise a bar early and the drop on the bar line (dropAt: the rig strobes on it)
+      if (part === 'dance' && src['dance-drums']) { const hh = h === null ? 1 : h, g = { 'dance-drums': 1, 'dance-bass': 1, 'dance-stabs': hh >= 0.3 ? 1 : 0.25, 'dance-hook': hh >= 0.5 || S.t > 12 ? 1 : 0 };
+        for (const k in g) if (gain[k]) gain[k].gain.setTargetAtTime(g[k] * STEM, now, 0.35);
+        if (hh >= 0.85 && !rose && buf['dance-rise']) { rose = true; const X = t0 + (Math.ceil((now + 0.05 - t0) / BAR) + 1) * BAR, q = ctx().createBufferSource(), v = ctx().createGain(); q.buffer = buf['dance-rise']; v.gain.value = STEM; q.connect(v); v.connect(bus); q.start(X - BAR, LAT); dropAt = X; }
+        else if (hh < 0.7) rose = false; } }
     if (part === 'dance' && S.phase !== 'dance') { const X = t0 + Math.ceil((now + 0.05 - t0) / BAR) * BAR; stop('dance', X, BEAT / 12); start('wrong', X, X - t0); part = 'wrong'; } // the turn, on the next bar line
     if (part === 'wrong' && !cut) { const w = S.wt || 0, g = { 'wrong-hook': Math.max(0.15, 1 - w / 14), 'wrong-stabs': Math.max(0.3, 1 - w / 20), 'wrong-drone': Math.min(1, 0.35 + w / 10) };
       for (const k in g) if (gain[k]) gain[k].gain.setTargetAtTime(g[k], now, 0.5); }
@@ -59,5 +74,7 @@ const ClubMusic = (() => {
     return { beat: b % 1, n: Math.floor(b), bar: Math.floor(b / 4), phase: scene.phase, part };
   }
   { const f = Sound.tickAmbience; Sound.tickAmbience = function (dt, i) { try { tick(dt); } catch (e) { /* never the game's */ } return f.call(this, dt, i); }; }
-  return { BPM, songAt, playing: () => playing, part: () => part };
+  // the drop's moment on the scene's clock (the rig's strobe): true once the audio clock has passed it, once
+  function dropped() { if (!dropAt || !playing || clock() < dropAt) return false; dropAt = 0; return true; }
+  return { BPM, songAt, playing: () => playing, part: () => part, dropped };
 })();

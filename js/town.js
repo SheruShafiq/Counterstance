@@ -360,7 +360,9 @@ const TownArt = {
 
   // Chapter 7 in the square (the Storyboard: "The windows are lit. Nothing around it is broken. In four days, not one wave touched it"): from
   // Day 4 the square is the one place whole in a broken town; the chapel's wedding and Day 1 build as they were
-  chapelLate() {return !!(this.L&&this.L.id==='chapel'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=259200);},
+  chapelLate() {return this.variant(this.L)==='late';},
+  // a place's look by the clock (World.load builds it again when this changes): the chapel's Day 4
+  variant(L) {return L&&L.id==='chapel'&&typeof Campaign!=='undefined'&&(Campaign.clock||0)>=259200?'late':'';},
   // what the story lane's Chapter 7 stands on: the altar, the priest behind it (facing the door, +z), the door, the aisle's x; the pews'
   // sleepers [x, y, z, ry, 'sit'|'lie'] (the sheltered, asleep: sitting slumped facing the altar, a few lying along the walls); the break-ins
   CHAPEL:{altar:[-21,12],priest:[-21,10.4,0],door:[-21,41],aisle:-21,breaks:['west','east','roof']},

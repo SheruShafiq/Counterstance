@@ -52,8 +52,12 @@ const Rooftop = {
     if (!Net.connected) { const o = P.hero === 'clyde' ? 'vee' : 'clyde', a = Roof.at[o]; S.mate = new Kid(o, 'adult', { x: a[0], y: a[1], z: a[2], yaw: Math.PI, world: true }); S.kids.push(S.mate); }
     if (Game.banner) Game.banner.text = 'THE ROOF';
     { const H = Roof.home; for (const n of TownStructure.nodes) if (n && n.alive && n !== Roof.panel && n.x > H.x0 - 0.5 && n.x < H.x1 + 0.5 && n.z > H.z0 - 0.5 && n.z < H.z1 + 0.5 && n.y < H.y && n.h <= 0.35) n.hold = true; }
-    const n = Roof.at.noor; this.noorBody(S, n[0], n[1], n[2] + 2, Math.PI, null);
+    const n = Roof.at.noor; this.noorBody(S, n[0], n[1], n[2] + 2, Math.PI, null); this.early(S);
   },
+  // solo as Clyde, the stand-in Vee brought once the fight is over, unseen while the roof's own Vee stands with you, so she's at the bars
+  // from the flight's first frame (HQ, 2026-11-04: her iframe takes seconds to join, and the bike rode the Long Streets with no one at its
+  // bars meanwhile; Vee's case brings the stand-in Clyde at the roof's start)
+  early(S) { if (Net.connected || Net.guest_ || Player.hero !== 'clyde' || typeof Partner.local === 'undefined' || Partner.local.active || !this.ride()) return; S.f.local = true; S.f.early = true; Partner.local.on(); },
   // the depot's parapet on the gap, lowered to a 0.45 m lip while the scene runs (a scene override of places' geometry, town.js untouched; put
   // back when it ends): HQ, 2026-11-02, co-op first: from the home roof Clyde's line on Noor (his eye 9.6, her chest 10.8) met the parapet at
   // 10.0, half a metre under its 10.5 top, and his fire did nothing; every jump across gets the room too. Her clamp keeps her 1.5 m off it
@@ -79,6 +83,8 @@ const Rooftop = {
     if (f.fall) this.fallHold(S, dt);
     if (f.ph === 'done' && f.endT != null) this.afterTick(S, dt);
     if (S.mate) this.mateTick(S, dt);
+    if (f.early && Partner.visible) Partner.show(false); // (the roof's own Vee is the one you see here)
+    if (f.wantOn != null && (Partner.here || S.T - f.wantOn > 8)) { f.wantOn = null; this.onward(true); }
     if (!Net.guest_) this.hostTick(S, dt);
     if (f.hang) this.hangTick(S, dt);
     if (f.clipped && !f.oathDone && Player.hero === 'clyde') this.oathWatch(S, dt);
@@ -191,12 +197,12 @@ const Rooftop = {
   open() { const f = this.scene && this.scene.f; return !!f && f.ph === 'done' && f.endT != null && this.scene.T - f.endT > 4; },
   inRoom(h) { const H = Roof.home; return !!h && h.state !== 'dead' && h.y < H.y - 3 && h.x > H.x0 && h.x < H.x1 && h.z > H.z0 && h.z < H.z1; },
   ride() { return typeof Cycle !== 'undefined' && typeof Cycle.flight === 'function'; },
-  onward() { if (Net.guest_) return; if (this.ride()) Cycle.flight(); else this.toWorks(); },
+  onward(ready) { if (Net.guest_) return; const S = this.scene, f = S && S.f; if (!ready && f && f.early && Partner.local.active && !Partner.here) { if (f.wantOn == null) f.wantOn = S.T; return; } if (f) f.early = false; if (this.ride()) Cycle.flight(); else this.toWorks(); }, // (the early stand-in not yet joined: on once she is)
   // on to the works at 01:40 (the flight's end, or the roof's own without a cycle)
   toWorks() { if (Net.guest_) return; Campaign.start({ v: 1, place: 'works', stage: 5, clock: 178800, explore: false, serial: Campaign.serial, got: Campaign.got, oath: Campaign.oath }); },
   // Noor down: "Her drones drop out of the air"; the taken with her; over Vee as she comes round
   noorDown(S) {
-    const f = S.f; if (f.ph === 'done') return; f.ph = 'done'; Campaign.moreWaves = false; { const N = f.noor, D = Roof.depot; if (N && D) { N.y = D.y; N.vy = 0; N.z = Math.min(N.z, D.z1 - 1.5); } } // ("Noor goes down": on her depot's floor, in its light, not hung in the air where a jump left her)
+    const f = S.f; if (f.ph === 'done') return; f.ph = 'done'; Campaign.moreWaves = false; this.early(S); { const N = f.noor, D = Roof.depot; if (N && D) { N.y = D.y; N.vy = 0; N.z = Math.min(N.z, D.z1 - 1.5); } } // ("Noor goes down": on her depot's floor, in its light, not hung in the air where a jump left her)
     for (const e of Enemies.list) if (e.alive && e.type === 'drone') e.die({ dir: [0, 0], kind: 'recoil', power: 0.3 });
     Enemies.list.filter((e) => e.alive).forEach((e, i) => f.put.push({ e, at: S.T + 0.3 + i * 0.15 }));
     f.endT = S.T; const N = f.noor; if (N) this.noorBody(S, N.x, N.y, N.z, N.yaw, N); this.send({ a: 'done', x: N && r3(N.x), y: N && r3(N.y), z: N && r3(N.z), yaw: N && r3(N.yaw) });

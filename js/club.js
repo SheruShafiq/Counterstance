@@ -55,7 +55,8 @@ const Club = {
   },
   // holding on (beat 4): the arm on the other's side reaches out to them, whatever your legs are doing
   heroReach(e, p, dt) {
-    const A = this.scene && this.scene.sp, on = !!A && A.holding && e === Player, o = on && this.other(this.scene); e.reachK = clamp01((e.reachK || 0) + (o ? dt * 5 : -dt * 4)); const k = e.reachK; if (k <= 0) return;
+  // (the separation's hold, and the dance's hand too: clubdance.js)
+    const A = this.scene && this.scene.sp, on = ((!!A && A.holding) || (typeof ClubDance !== 'undefined' && ClubDance.hand)) && e === Player, o = on && this.other(this.scene); e.reachK = clamp01((e.reachK || 0) + (o ? dt * 5 : -dt * 4)); const k = e.reachK; if (k <= 0) return;
     const L = o ? Math.sin(Math.atan2(o.x - e.x, o.z - e.z) - e.yaw) > 0 : e.reachL; e.reachL = L; // (which side the other is on, kept while the arm comes down)
     if (L) { p.rL = lerp(p.rL, 0.38, k); p.aL = lerp(p.aL, -0.75, k); p.yL = lerp(p.yL, 0.12, k); } else { p.rR = lerp(p.rR, 0.38, k); p.aR = lerp(p.aR, 0.75, k); p.yR = lerp(p.yR, 0.12, k); }
     p.lean += 0.08 * k; p.roll += (L ? 0.06 : -0.06) * k;
@@ -114,7 +115,8 @@ const Club = {
     if (!this.scene || this.scene.serial !== Campaign.entry) this.enter(); // (each arrival, story.js: a restore in the club rebuilds it)
     const S = this.scene; S.t += dt; this.night((S.mid && S.mt > 1.45) || Campaign.stage >= 1);
     for (const w of S.near) { w.step(dt, 0, 0, 4); w.update(dt); if (w.blue && !(S.sw && S.sw.w === w)) w.face(Player.x, Player.z, dt, 1.2); if (w.glow) { w.glow.position.copy(w.fig.eye.position); w.glow.material.opacity = Math.min(1, 0.7 + 0.2 * Math.sin(S.t * 9 + w.ph * 6) + (S.flick || 0) * 1.5); } } // (the blue glow on the eye, flickering, flaring on each scream)
-    { const F = S.far, s = this.songAt(S.t); for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
+    // (hk: the far crowd's bob bigger as your dance lifts the room, FB-1224)
+    { const F = S.far, s = this.songAt(S.t), hk = typeof ClubDance !== 'undefined' && !S.mid ? 1 + 2.4 * ClubDance.heat : 1; for (let i = 0; i < F.F; i++) { const [x, y, z, ph, sc] = F.at[i], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07 * hk; F.m.makeScale(sc, sc, sc).setPosition(x, y + b, z); F.inst.setMatrixAt(i, F.m); F.heads.setMatrixAt(i, F.m); } F.inst.instanceMatrix.needsUpdate = F.heads.instanceMatrix.needsUpdate = true;
       if (F.eyes) { const pa = F.eyes.geometry.attributes.position; for (let i = 0; i < F.nEyes; i++) { const [x, y, z, ph, sc] = F.at[(i * 7) % F.F], b = Math.abs(Math.sin((s.beat + ph) * TAU)) * 0.07; pa.setXYZ(i, x, y + 1.44 * sc + b, z + 0.12); } pa.needsUpdate = true; F.eyes.geometry.setDrawRange(0, F.nEyes); } }
     if (Game.state === 'play') { if (Campaign.stage === 0) { this.floor(S, dt); this.wrong(S, dt); } else if (Campaign.stage === 1 || (Campaign.stage === 2 && (S.sp || this.ours2() || Net.guest_))) { this.duo(S); this.apart(S, dt); } else if (Campaign.stage === 3 || Campaign.stage === 4) this.beat6(S, dt); }
   },
