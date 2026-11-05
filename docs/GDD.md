@@ -764,6 +764,11 @@ Some blows can be parried but never blocked. You learn them from a very subtle s
   - How often a single blow is parry-only: 14% of swordsmen's, 30% of brutes' and the duelist's, plus 12% for elites.
   - The cue is a quiet low breath as the wind-up starts, and a wind-up that sinks and coils further.
   - Guarding one is GUARD PIERCED, and the full blow lands.
+- **Its tell on screen (2026-11-05, FB-1229):** a magenta diamond at full size, by default (it was a small crimson slit, a third of the
+  light's star and the same red bloom as a light blow in a parry's dark). The genre's grammar (Sekiro's 危, Ghost of Tsushima's glints)
+  makes the blow you must parry the loudest tell, so "very subtle" now holds for the sound and the body only. Magenta is the one hue the
+  game doesn't use (blue is the taken's eyes, cyan Clyde's). The light blow is a white star, the heavy a gold one (its ring only under
+  Clearer tells). Settings → Comfort → Clearer tells brings the old glints back.
 
 ### 4.5 Projectiles · SETTLED
 Parried projectiles fly back at whoever shot them.
