@@ -2,7 +2,8 @@
 // The board: "the Hollow Knight approach (short, NPCs changing per visit)". Each person TownFolk stands in a place (town.js; story.js's Pod
 // Row) has a few lines of their own: one shows over them as you walk past, never a prompt to press (HQ, 2026-10-30, the user's first play:
 // "Not enjoying the whole hold F"). They change two ways: with the story's time (A: Day 1, before the club; N: the night after it, nobody
-// knows yet; B: from the morning, the feed's "crowd incident" out) and with each pass inside it (the next line, the last one repeating).
+// knows yet; B: from the morning, the feed's "crowd incident" out; C: Day 3 on, the quarantine, the town indoors: its doors talk, TOWN_DOORS
+// in townlife.js) and with each pass inside it (the next line, the last one repeating).
 // Matched to a spot by its place and where it stands, so a builder reordering its people moves nothing. Short, ordinary and in canon
 // (PROJECT0 §2, §6: the gate always five years out, the curated feed, unplugging, spare parts, a church that struggles to matter).
 // Co-op: the host decides (either hero walking past), shows it and sends it; the guest shows it over its own copy of that person.
@@ -26,12 +27,16 @@ const TOWN_LINES = {
       B: ['Half the Ring didn\'t open today. Nobody\'s ordering anything.', 'Flowers, mostly. All to the Lower Ring.'] },
   ],
   approach: [
+    // the busker by the market (townlife.js sets him down, Day 2 and Explore): the title's hook, heard somewhere, never caught whole (written)
+    { at: [-11.5, 58], A: ['Heard this off a broadcast years back. Only ever caught four bars.', 'Tip jar\'s real. The tune isn\'t mine.', 'Same four bars all night. Nobody\'s noticed.'],
+      B: ['Heard this off a broadcast years back. Only ever caught four bars.', 'Playing it slow today. Seemed right, after the club.', 'Tip jar\'s real. The tune isn\'t mine.'] },
     { at: [10.55, 205], A: ['Kitchen\'s on manual tonight. Tastes worse, costs more. They queue for it.', 'Eat first. Motor-off on an empty stomach is how people end up on the floor.'],
-      B: ['Quiet night. Feed says stay in. Feed says a lot.', 'Noodles are still hot. Hot\'s something.'] },
+      B: ['Quiet day. Feed says stay in. Feed says a lot.', 'Noodles are still hot. Hot\'s something.'] },
     { at: [-10.55, 160], A: ['Charms for the club. They glow on the beat. Two for one, mostly legal.', 'Fine. Entirely legal. Mostly.'],
       B: ['Nobody wants glowing things today. Can\'t think why.'] },
-    { at: [10.55, 115], A: ['VEE + CLYDE? You fixed my arm. It still waves at strangers.', 'It waved at a security drone. We\'re on a list now. Thanks.'],
-      B: ['Arm\'s stopped waving. Not sure I like that either.'] },
+    { at: [10.55, 115], A: ['Vee! Clyde! You did my arm. It still waves at strangers.', 'It waved at a security drone. We\'re on a list now. Thanks.'], fixed: ['Still. Completely still. Weird.', 'I keep waving it myself. Habit.'],
+      B: ['Vee! Clyde! It still waves. It waved at the news this morning.', 'It waved at a security drone. We\'re on a list now. Thanks.'],
+      fixedB: ['Arm\'s stopped waving. Not sure I like that either.', 'I keep waving it myself. Habit.'] },
     { at: [-10.55, -65], A: ['Prayers by the month. Most cancel after a week. Hard sell, with a backup brain.'],
       B: ['Subscriptions are up. Funny, that.'] },
     { at: [10.55, -92], A: ['Eyes, ears, a left hand. Good as new. Mostly new.', 'Don\'t ask whose. They weren\'t using them.'],
@@ -47,6 +52,18 @@ const TOWN_LINES = {
       B: ['Mum was right, wasn\'t she.'] },
     { at: [-4, 200], A: ['Lovely night. Every night\'s night. Still. Lovely.'],
       B: ['I\'m walking to my sister\'s. No reason. Just to check.'] },
+    // the rest of the Long Streets' people (the town-life lane, 2026-11-04): the shopfronts, the walkers, the charm stall's buyer (written)
+    { at: [-12.8, 118], A: ['Shutters at midnight. The overlay keeps the shop open after. Nobody can tell.', 'Six hours of selling nothing. Best hours I have.'],
+      B: ['Shutters down at noon. First time in years.', 'The overlay\'s painting flowers on every door. I never asked it to.'] },
+    { at: [15.9, -70], A: ['My daughter\'s in there tonight. Motor-off. I\'m not waiting up. I\'m just standing here.', 'Yellow coat. If you see her, you didn\'t see me.'],
+      B: ['She came home. Yellow coat and all. She hasn\'t said a word since.', 'I\'m just standing here. Like last night.'] },
+    { at: [-12.8, -118], A: ['Forty years on the cranes. Now I watch the street. Better view.', 'Heart\'s humming low tonight. Nobody listens like I do.'], B: ['Heart\'s humming high today. I don\'t like it high.'] },
+    { at: [12.8, -176], A: ['Lost my overlay licence. The street looks like this to me all the time.', 'Grey. Honest, though.'], B: ['Funny. Today everyone looks the way I see them.'] },
+    { at: [-12.8, -205], A: ['Bouncer said my implant\'s too cheap to switch off safely.', 'Cheap. It\'s older than he is.'], B: ['Too cheap to switch off. Lucky me, eh?'] },
+    { at: [5, 140], A: ['Can\'t stop. Late. Late.', 'Is it midnight? It\'s always nearly midnight.'], B: ['Not stopping. Not today.'] },
+    { at: [-6, -60], A: ['My mum says the gate\'s a myth. My mum also says the Moon\'s fake.'], B: ['Mum says the feed\'s lying about the club. First time she\'s been right.'] },
+    { at: [3, -110], A: ['Walking off a fight with my brother. Going well. I\'m very far away now.'], B: ['Rang my brother. Said sorry. He said sorry. Strange day.'] },
+    { at: [-7.7, 160], A: ['Don\'t buy the charms.', 'Fine. Buy one. Don\'t tell her.'], B: ['Took the charm back. She gave me a refund. That scared me more than anything.'] },
   ],
   podrow: [
     { at: [-11.8, 40], N: ['Late one? The Lantern\'s loud tonight.', 'You\'re shaking. Cold out. Get in.'],
@@ -75,24 +92,29 @@ const TownLines = {
   NEAR: 2.5, LIFE: 3.6, GAP: 4, // (HQ: "within about 2.5 m ... for 3 to 4 s ... at least 4 s between any two")
   seen: new Set(), last: -99, shown: null,
   // the story's time: A before the club's 00:17, N the night after it, B from the morning (DAY2.MORNING) on
-  phase() { const c = Campaign.clock; return c < 87420 ? 'A' : c < (typeof DAY2 !== 'undefined' ? DAY2.MORNING : 108120) ? 'N' : 'B'; },
+  phase() { const c = Campaign.clock; return c < 87420 ? 'A' : c < (typeof DAY2 !== 'undefined' ? DAY2.MORNING : 108120) ? 'N' : c < 172800 ? 'B' : 'C'; }, // (C: Day 3 on; nobody's lines but the doors')
   // a spot's lines in its place, by where it stands (a walker by where it starts)
   of(s) { const L = TOWN_LINES[Campaign.place]; return L && L.find((q) => Math.hypot(q.at[0] - s.x, q.at[1] - s.z) < 1.2); },
   // the line for this pass: the phase's own (N falls back to A, and A to N, for a place someone has only one of), the next one each pass
   line(q, i) {
-    const ph = this.phase(), set = q[ph] || q[ph === 'N' ? 'A' : ph === 'A' ? 'N' : 'N'] || q.A; if (!set) return null;
+    const ph = this.phase(), fx = store.get('tlArmFixed', false), set = ph === 'A' && q.fixed && fx ? q.fixed : ph === 'B' && q.fixedB && fx ? q.fixedB : ph === 'C' ? q.C : q[ph] || q[ph === 'N' ? 'A' : ph === 'A' ? 'N' : 'N'] || q.A; if (!set) return null;
     const key = `tl:${Campaign.place}:${i}:${ph}`, n = Dialogue.visits[key] || 0; Dialogue.visits[key] = n + 1; store.set('dlgVisits', Dialogue.visits);
     return set[Math.min(n, set.length - 1)];
   },
   // free to hear one: in a place's own play, walking (not sprinting or rushing), no fight near, nothing else being said
-  calm(P) { return Game.mode === 'campaign' && Game.state === 'play' && !Cam.cine && !Dialogue.cur && !Dialogue.asides.length && !P.sprint && !P.rush && Math.hypot(P.vx || 0, P.vz || 0) < 7.5 && !Enemies.list.some((e) => e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 25); },
+  // a hero's line up (a talk or an aside): the town's text waits, and one already up gives way (one text at a time, 2026-11-04)
+  busy() { return !!Dialogue.cur || Dialogue.asides.length > 0; },
+  // Day 1's Long Streets keep quiet (FB-1228)
+  calm(P) { return Game.mode === 'campaign' && Game.state === 'play' && !Cam.cine && !this.busy() && !(Campaign.place === 'approach' && typeof TownLife !== 'undefined' && TownLife.day1()) && !P.sprint && !P.rush && Math.hypot(P.vx || 0, P.vz || 0) < 7.5 && !Enemies.list.some((e) => e.alive && Math.hypot(e.x - P.x, e.z - P.z) < 25); },
   show(i, text) {
     const w = TownFolk.list[i]; if (!w) return;
     this.shown = { w, t: HUD.worldText(w.x, w.y + 2.5 * (w.scale || 1), w.z, text, { size: 15, color: '#f2f1ec', life: this.LIFE, vy: 0, pop: 1.05 }) };
   },
+  // a voice behind a door (Day 3): the line at the door's height, a little smaller and warmer, nobody to follow
+  door(x, z, text) { this.shown = { w: null, t: HUD.worldText(x, 2.3, z, text, { size: 14, color: '#ffd9b0', life: this.LIFE + 0.8, vy: 0, pop: 1 }) }; },
   tick() {
-    const s = this.shown; if (s) { if (s.t.life <= 0) this.shown = null; else { s.t.x = s.w.x; s.t.z = s.w.z; } }
-    if (Net.guest_ || Time.real - this.last < this.GAP || s) return;
+    const s = this.shown; if (s) { if (s.t.life <= 0) this.shown = null; else if (this.busy()) { s.t.life = 0; this.shown = null; } else if (s.w) { s.t.x = s.w.x; s.t.z = s.w.z; } }
+    if (Net.guest_ || Time.real - this.last < this.GAP || this.shown) return;
     const heroes = [Player].concat(Net.connected && typeof Partner !== 'undefined' && Partner.here ? [Partner] : []);
     if (!this.calm(Player)) return;
     TownFolk.list.forEach((w, i) => {
@@ -108,4 +130,4 @@ const TownLines = {
 { const b0 = TownFolk.build; TownFolk.build = function () { TownLines.seen.clear(); TownLines.shown = null; return b0.apply(this, arguments); }; }
 { const h0 = TownArt.home; TownArt.home = function (G, L) { const r = h0.apply(this, arguments); for (const q of TOWN_LINES.home) TownFolk.add(q.at[0], q.at[1], q.yaw, { kind: q.add }); return r; }; }
 { const t0 = TownFolk.tick; TownFolk.tick = function (dt) { const r = t0.apply(this, arguments); try { TownLines.tick(); } catch (e) { console.warn('townlines', e); } return r; }; }
-{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'tl') { TownLines.show(m.i, m.text); return; } return n0.call(this, m); }; }
+{ const n0 = Prologue.net; Prologue.net = function (m) { if (m && m.k === 'tl') { TownLines.show(m.i, m.text); return; } if (m && m.k === 'tld') { TownLines.door(m.x, m.z, m.text); return; } return n0.call(this, m); }; }

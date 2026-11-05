@@ -5,6 +5,17 @@ these things, you are able to test them yourself"). Played sections leave the sa
 to the board. Everything before 2026-10-13, night: `docs/archive/TO_TEST_to_2026-10-13.md`.
 
 
+
+## The town, lived in: people who react, the small scenes, the doors on Day 3 (2026-11-04; CS-031)
+
+Production, New campaign. Out of the chapel doors at 23:57: the square looks round at the two of you in turn, a hand up here and there, then
+back to its business. Day 1's Long Streets: nearly empty, two far figures, the stalls shut (FB-1228). Day 2's walk at 12:17 (or Explore: the
+Long Streets): the busker by the market on the left, his quiet plucked tune growing as you come up; HOLD F · GIVE A COIN. Walk past the charm stall at z 160 (the argument over the two
+of them); sprint past a shopkeeper (a step back, "Oi!"); stand in front of one (the head comes round); HOLD F · BUY NOODLES at the kitchen,
+HOLD F · FIX THE ARM at the man whose arm waves. Day 3, the port: voices behind its staff doors. Chapter 5's road: voices behind the shutters, and the two of them naming their customers.
+For your ear (the harness is muted): the busker plays the title's hook (devil 1) on a plucked string, his bass the devil cell; the coin rings. Judge: does the busker's tune belong (too much, too little), do the reactions read or feel busy, is the door voices' warm text right, and is Day 1's street empty enough?
+Settings → The look → Townsfolk react turns it all off.
+
 ## Chapter 6's end: her lowering him (2026-11-05; CS-030)
 
 Production, New campaign or a load at 00:17, solo as Vee, to the last hug and your cut in his second. After the white: he goes slack in her

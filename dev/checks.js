@@ -161,6 +161,36 @@ check('town lines', () => {
   return { ok: out[0] === A[0] && out[1] === A[1] && out[2] === 'quiet in a fight', data: out, detail: out.join(' · ') };
 });
 
+// ── town life (CS-031, 2026-11-04, js/townlife.js): the Long Streets (Explore); a sprint past a shopkeeper steps him back and he goes home;
+// one of the taken among them sends the near ones running, then, down, they gather round where it was; the charm stall's argument plays as you
+// pass; the waving arm's hold fills its act and puts it right. The whole of it, with frames: dev/scenarios/town-life.js ──
+check('town life', () => {
+  const P = Player, v0 = { ...Dialogue.visits }, fix0 = store.get('tlArmFixed', false), out = {}, said = [], s0 = TownLines.show;
+  const at = (x, z, yaw = Math.PI) => { P.x = x; P.z = z; P.y = World.groundAt(x, z, 2); P.vx = P.vz = 0; P.yaw = yaw; P.state = 'free'; };
+  const hold = (x, z, sec, yaw) => { for (let i = 0; i < sec * 30; i++) { at(x, z, yaw); __run(1 / 30); } };
+  TownLines.show = function (i, text) { said.push(text); return s0.apply(this, arguments); };
+  try {
+    store.set('tlArmFixed', false); for (const k of Object.keys(Dialogue.visits)) if (k.startsWith('ts:') || k.startsWith('tl:')) delete Dialogue.visits[k];
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: true, serial: 0, got: [] }); __run(0.3); Game.banner = null;
+    const folk = (x, z) => TownFolk.list.find((w) => Math.hypot(w.spot.x - x, w.spot.z - z) < 0.6), shop = folk(-12.8, 118);
+    hold(-4.6, 163.5, 6); out.argue = said.filter((t) => TOWN_SCENES.charms[0].some((l) => l[1] === t)).length;
+    for (let i = 0; i < 40; i++) { at(-11.6, 124 - i * 8.5 / 30, Math.PI); P.vz = -8.5; __run(1 / 30); if (shop.tl.m === 'back') out.back = true; } hold(-4, 110, 4); out.home = shop.tl.m;
+    hold(8.6, 115, 0.6, Math.PI / 2); out.offer = Dialogue.offerOn && Dialogue.offerOn.id; Dialogue.touchHold = true; hold(8.6, 115, 3, Math.PI / 2); Dialogue.touchHold = false; out.fixed = store.get('tlArmFixed', false);
+    const E = Enemies.spawn('ronin', 3, 120, { spawn: 'none' }); E.cooldown = 99; E.ai = false; const near = TownFolk.list.filter((w) => Math.hypot(w.x - 3, w.z - 120) < TownLife.FLEE);
+    hold(0, 100, 3); out.fled = near.filter((w) => ['flee', 'cower'].includes(w.tl.m)).length; E.alive = false; Enemies.list = Enemies.list.filter((e) => e !== E);
+    hold(0, 100, 16); out.gathered = near.filter((w) => w.tl.m === 'gather' || w.tl.m === 'home').length; out.near = near.length;
+    TownLines.shown = null; TownLines.last = -99; TownLines.show(0, 'a line'); Dialogue.aside([{ who: 'VEE', text: 'A hero line.' }]); TownLines.tick(); out.gives = !TownLines.shown; Dialogue.asides.length = 0;
+    // Day 1's walk (FB-1228, the user: "Nearly empty"): the Long Streets at most three figures, none near the start; no busker in Chapel Square
+    // on the wedding night; Day 2's walk the street's life back, the busker by the market
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 86400, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null;
+    out.day1 = TownFolk.list.length; out.day1Near = TownFolk.list.filter((w) => Math.hypot(w.x - P.x, w.z - P.z) < 120).length;
+    Campaign.start({ v: 1, place: 'chapel', stage: 0, clock: 86220, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.chapelBusker = TownFolk.list.some((w) => w.spot.scene === 'busker');
+    Campaign.start({ v: 1, place: 'approach', stage: 0, clock: 130620, explore: false, serial: 0, got: [] }); __run(0.3); Game.banner = null; out.day2 = TownFolk.list.length; out.day2Busker = TownFolk.list.some((w) => w.spot.scene === 'busker');
+  } finally { TownLines.show = s0; Dialogue.touchHold = false; Dialogue.act = null; Dialogue.visits = v0; store.set('dlgVisits', v0); store.set('tlArmFixed', fix0); fresh(); }
+  return { ok: out.argue >= 2 && out.back && out.home === 'idle' && out.near > 0 && out.fled === out.near && out.gathered === out.near && out.offer === 'tl-arm' && out.fixed && out.gives && out.day1 <= 3 && !out.day1Near && !out.chapelBusker && out.day2 > 10 && out.day2Busker, data: out,
+    detail: `argument lines ${out.argue} · sprint: ${out.back ? 'stepped back' : 'NO STEP'}, then ${out.home} · fled ${out.fled}/${out.near}, gathered ${out.gathered} · arm: ${out.offer}, ${out.fixed ? 'fixed' : 'NOT FIXED'} · ${out.gives ? 'gives way to a hero line' : 'TALKS OVER A HERO LINE'} · Day 1's street ${out.day1} (${out.day1Near} near), chapel busker ${out.chapelBusker ? 'THERE' : 'no'} · Day 2's ${out.day2}, busker ${out.day2Busker ? 'yes' : 'NO'}` };
+});
+
 // ── the wedding night's walk, solo (story QA, 2026-11-04, docs/FIRSTHOUR.md): the other one beside you on Chapel Square and the Long Streets,
 // where nobody walked with you (Vee alone in every frame, the walk's lines said by no one there); their hands while walking; gone in explore and
 // when linked ──
