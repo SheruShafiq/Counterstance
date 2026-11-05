@@ -2,6 +2,9 @@
 //   node dev/tools/run.mjs dev/scenarios/playthrough.js --size 1280x720 [--arg hero=vee|clyde] [--arg phone=1 --size 852x393] [--arg time=1] [--arg shots=0] [--arg from=day3] [--arg to=day2]
 // → dev/shots/pt_<hero>[_phone]_*.png; the timeline as the result
 await import('/dev/drive.js');
+// (QA 2026-11-05: as a player on the live site sees it: a dev row's pick stored in this browser's profile is not theirs; the cast check left
+// 'A' saved once, and Chapter 7's turn played with the old grey mannequins)
+if (typeof Variant !== 'undefined') for (const [id, d] of Object.entries(Variant.defs)) if (d && d.dev) delete Variant.v[id];
 Settings.v.partner = false; // (the solo partner's hidden frame can't boot in the stepped harness: dev/partner-solo.mjs is its own test; the co-op runner plays the pair)
 const hero = ARGS.hero || 'vee', tag = `pt_${hero}${ARGS.phone ? '_phone' : ''}`;
 if (ARGS.phone) { Settings.set('touchMode', 1); Touch.apply(); R.resize(); HUD.resize(); }

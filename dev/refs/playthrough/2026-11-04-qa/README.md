@@ -36,7 +36,36 @@ is still real there.
   ROOF), with the hero's reticle and gauge under it (`solo_clyde_0017_roof_card.png`).
 - Solo Day 3 frames looked at by eye: the roof, the clip, Noor down, the flight's first legs. Nothing else wrong.
 
-## Next (queued in the slot)
+## 2026-11-05: Chapters 6 and 7, co-op and solo
 
-Co-op from the port to 01:02 and solo Clyde from the port to 01:02, both with the fix. Solo Clyde from Day 3 past 00:52 once the flight's
-fix lands.
+- **Co-op from the 00:17 save** (`coop_ch6_ch7_to_0102.log`, `--from ch6`, on 1224ad5f): 17 waits, none failed, no errors on either
+  machine, the 01:02 card on both. Co-op A: resist 321, picks 461, slowed 3, the last hug melted. Four HUD and story faults went to
+  the story lane (`coop_ch67_host_hud_sheet.jpg`), which has them queued. The co-op run from the port closed its browser at 00:17
+  under load (`coop_port_closed_at_0017.json`) and was not re-run: `--from ch6` covered the chapters.
+- **Solo Clyde from the port to 01:02** (`solo_clyde_port_to_0102.log`, on e15c73af; this machine plays Vee from 00:17): 43 waits, 3
+  failed, all three the route's (below). **The 01:02 card is real** (`solo_clyde_0102_card.png`): the co-op host's frame that lacked
+  it was the frame's timing. Frames: `solo_clyde_ch6_ch7_sheet.jpg`.
+- **Grey mannequins at Chapter 7's turn** (`solo_clyde_ch7_turn_grey_figure.png`): not the game. The cast check had left the cast
+  option 'A' saved in the slot browser's profile (it restored it only in `finally`). The same beat on a clean profile shows the cast
+  ('B', `solo_ch7_turn_cast_B.png`, `solo_ch7_turn_probe.log`). The cast lane fixed the check; the playthrough now ignores stored
+  dev-row picks, as the live site does.
+- **For the story lane, a seam fault:** Chapter 7 starts in the same frame as Chapter 6's cut when the chorus ends with Vee past the
+  line's far end (z -88; `Chapter7.lineTick` waits for neither the lowering nor the card). One run from the sit skipped the whole
+  00:21 beat (`solo_sit_0021_skipped.log`: 00:21 saved at 96.23 s, 00:58 at 96.25 s); the next, ending at z -67, played it all.
+
+## Harness faults, fixed 2026-11-05 (dev/playthrough.js, dev/scenarios/playthrough.js)
+
+- **Chapter 6's new open (402caf6f, his rise):** the route reached the beg before it began and fell to its retry. It now waits out
+  the rise.
+- **Chapter 6's new close:** after she lowers him, only her walking away (the stick let go, then pushed) lets the held shot and the
+  00:21 card go. The route stood still and missed the card. It now walks away, and records Vee's place at the cut.
+- **A skipped 00:21** (the seam fault above) no longer throws: the route records it and goes on to Chapter 7.
+- **The walk to the seats** stops once the sit has begun (the sit starts at 3 m; the walk wanted 1 m and ran on inside the cutscene).
+- **`seen(label)`:** rays from the camera name what fills the frame (each owner up the scene, the cast option, the figures near the
+  camera); at the turn's shot.
+- Checked from the sit (`solo_sit_to_turn_routefix.log`): every wait passed, from the sit through 00:17, the lowering, the 00:21
+  card and the walk to Chapter 7's turn.
+
+## Next
+
+The co-op pass again once the story lane's fixes land; solo Clyde from Day 3 past 00:52 once the flight fix lands.
