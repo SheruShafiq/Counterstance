@@ -929,6 +929,8 @@ check('sfx', async () => {
 // ── the door's mute (2026-10-16, late night, the user: "I am hearing random game sfx and ambient sounds again"): every agent's page, WebKit
 // included, sends its audio into a gain at 0 (dev/headless.mjs); the game never hears the difference ──
 check('doorMuted', () => {
+  // (the context made here if no check before this one made a sound: a piece of the parallel check starts on a fresh page, 2026-11-05)
+  Sound.init();
   const c = Sound.ctx, d = c && c.destination, g = d && d.gain ? d.gain.value : null;
   return { ok: !!window.__doorMuted && g === 0, detail: window.__doorMuted ? `the destination is a gain at ${g} (${navigator.userAgent.includes('AppleWebKit') && !navigator.userAgent.includes('Chrome') ? 'WebKit' : 'Chromium'})` : 'the door did not mute this page' };
 });
