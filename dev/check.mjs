@@ -6,6 +6,7 @@
 //           for Math.random (default 1) · --headed   show the browser · --save-baseline   keep this run's numbers (below)
 //           --webkit   in WebKit, Safari's engine (the iPhone's), instead of Chromium (dev/headless.mjs)
 //           --snapshot   run on a frozen copy of the index (HEAD + staged), so other sessions' edits can't change the tree under the check
+//           --jobs N   page checks and co-op scripts N at a time (default half the cores, at most 6; CS_CHECK_JOBS too) · --serial   one at a time
 // Writes dev/shots/check.json (every result, the performance numbers) and exits 1 if anything failed.
 // Why it exists (2026-10-01): every check used to need a browser tab and a hand pasting into its console, and a cloud
 // session can't reach jsDelivr at all, so the game never booted there. This serves three from node_modules instead,
@@ -245,44 +246,74 @@ try { execFileSync(process.execPath, [path.join(ROOT, 'dev', 'tools', 'feedback.
 catch (e) { say('warn', 'feedback', String(e.stdout).trim().split('\n')[0] + ' · node dev/tools/feedback.mjs'); }
 
 // 4. the game, headless (dev/headless.mjs: Chromium, three from node_modules, a seeded Math.random)
-const H = await open({ seed: SEED, w: +(process.env.W || 960), h: +(process.env.H || 540), headed: flag('--headed') }).catch((e) => { say(false, 'boot', String(e.message).split('\n')[0]); return null; });
+// In parallel (HQ, 2026-11-05: nineteen landings queued and one cleared an hour, the check being 2100 s of one check after another): the
+// page checks are cut into JOBS pieces of about the same time (dev/shots/check-times.json, the last runs' times), each piece a contiguous
+// part of the list in a browser and server of its own (headless.mjs: its own port, so its own storage, and nothing a page check writes
+// but its shots), and the co-op scripts go beside them in the one pool of JOBS, the longest first. Contiguous, as CI's --part always cut
+// the list: a check still starts from its neighbour's leftovers, except each piece's first. The rows come out in the list's order.
+// --serial (or --jobs 1, CS_CHECK_JOBS=1) is the run as it was: one page, then the co-op scripts two or three at a time.
+const CPUS = (await import('os')).cpus().length, JOBS = flag('--serial') ? 1 : Math.max(1, Math.floor(+arg('--jobs', 0) || +process.env.CS_CHECK_JOBS || Math.min(6, Math.floor(CPUS / 2))));
+const TIMES = path.join(process.env.CS_SNAPSHOT_OF || ROOT, 'dev', 'shots', 'check-times.json');
+const was = (() => { try { return JSON.parse(fs.readFileSync(TIMES, 'utf8')); } catch (e) { return {}; } })(), est = (n) => was[n] || 3000;
+const tasks = [], ALONE_TASKS = [], flush = [];
+const emitTo = (rows) => (ok, name, detail, ms, data) => rows.push([ok, name, detail, ms, data]);
+const sayRow = (ok, name, detail, ms, data) => { say(ok, name, detail, ms); if (data) results[results.length - 1].data = data; };
+const bootOpts = { seed: SEED, w: +(process.env.W || 960), h: +(process.env.H || 540), headed: flag('--headed') };
+const loadChecks = (page) => page.evaluate(async () => { await import('/dev/drive.js'); await import('/dev/checks.js?v=' + Date.now()); });
+const runChecks = async (Hp, list, names, emit) => { const { page } = Hp, pageErrs = Hp.errs;
+  for (const n of list) {
+    if (!names.includes(n)) { emit(false, n, 'no such check'); continue; }
+    pageErrs.length = 0; const ts = Date.now();
+    try {
+      const r = await page.evaluate(async ([n, shots]) => window.__runCheck(n, shots), [n, flag('--shots')]);
+      emit(r.ok, n, r.detail + (pageErrs.length && r.ok === true ? ` · console: ${pageErrs[0]}` : ''), Date.now() - ts, r.data);
+    } catch (e) { emit(false, n, String(e.message).split('\n')[0], Date.now() - ts); }
+  } };
+// 4b. a script that doesn't arrive is asked for again (FB-952, 2026-10-17, the user's wife on her iPhone: "not being able to find 'job'"
+// was index.html's "failed to load jobs": one dropped request of the ~70 and the game never started): js/jobs.js dropped once, it boots
+const bootRetry = async (Hp, emit) => { const tr = Date.now(), p2 = await Hp.browser.newPage(); let n = 0;
+  try {
+    await p2.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, (r) => { const f = path.join(ROOT, 'node_modules', 'three', r.request().url().replace(/^.*?three@[^/]+\//, '')); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }) : r.continue(); });
+    await p2.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '', contentType: 'text/css' })); await p2.route(/peerjs/, (r) => r.abort());
+    await p2.route(/\/js\/jobs\.js/, (r) => (n++ ? r.continue() : r.abort('connectionreset')));
+    await p2.goto(`http://127.0.0.1:${Hp.port}/`, { timeout: 120000 * SLACK }); await p2.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 * SLACK });
+    const be = await p2.evaluate(() => (document.getElementById('boot-err').hidden ? '' : document.getElementById('boot-err').textContent));
+    emit(!be && n === 2, 'bootRetry', be || `js/jobs.js dropped once, asked for again, the game booted (${n} requests)`, Date.now() - tr);
+  } catch (e) { emit(false, 'bootRetry', String(e.message).split('\n')[0] + ` (${n} requests for js/jobs.js)`, Date.now() - tr); } finally { await p2.close(); } };
+const wantRetry = (!ONLY && (!PART || PART.startsWith('1/'))) || (ONLY && ONLY.split(',').includes('bootRetry'));
+const H = await open(bootOpts).catch((e) => { say(false, 'boot', String(e.message).split('\n')[0]); return null; });
 if (H) {
   const { page } = H, pageErrs = H.errs;
-  const tb = Date.now();
+  const tb = Date.now(); let parted = false;
   try {
-    await page.evaluate(async () => { await import('/dev/drive.js'); await import('/dev/checks.js?v=' + Date.now()); });
+    await loadChecks(page);
     say(!pageErrs.length, 'boot', pageErrs.length ? pageErrs.slice(0, 3).join(' | ') : `WebGL ${await page.evaluate(() => R.renderer.capabilities.isWebGL2 ? '2' : '1')}, three r${await page.evaluate(() => THREE.REVISION)}`, Date.now() - tb);
     const names = await page.evaluate(() => window.__checks.map((c) => c.name));
     const done = new Set(results.map((r) => r.name)); // the steps above (syntax, clips, comments...) already ran: --only clips isn't a page check
     let want = CHANGED ? CHANGED.checks.slice() : ONLY ? ONLY.split(',').filter((n) => !done.has(n) && n !== 'bootRetry') : names.filter((n) => (n !== 'bench' || flag('--bench')) && (n !== 'shot' || flag('--shots')) && (n !== 'perf' || flag('--perf')));
     if (PART) { const all = PARTS ? want.filter((n) => !ISOLATE.includes(n)) : ISOLATE.includes(PART) ? [PART] : [], i = PARTS ? +PARTS[1] : 0, k = PARTS ? +PARTS[2] : 1; want = PARTS ? all.slice(Math.floor(all.length * (i - 1) / k), Math.floor(all.length * i / k)) : all; }
-    for (const n of want) {
-      if (!names.includes(n)) { say(false, n, 'no such check'); continue; }
-      pageErrs.length = 0; const ts = Date.now();
-      try {
-        const r = await page.evaluate(async ([n, shots]) => window.__runCheck(n, shots), [n, flag('--shots')]);
-        say(r.ok, n, r.detail + (pageErrs.length && r.ok === true ? ` · console: ${pageErrs[0]}` : ''), Date.now() - ts);
-        if (r.data) results[results.length - 1].data = r.data;
-      } catch (e) { say(false, n, String(e.message).split('\n')[0], Date.now() - ts); }
+    const tot = want.reduce((t, n) => t + est(n), 0);
+    if (JOBS === 1 || tot < 60e3 || want.length < 4) { await runChecks(H, want, names, sayRow); if (wantRetry) await bootRetry(H, sayRow); }
+    else {
+      // (pieces of about tot/JOBS each, cut where the running sum passes the next share; the first piece runs in the page already booted)
+      const pieces = [[]]; let acc = 0;
+      for (const n of want) { if (acc >= tot * pieces.length / JOBS && pieces.length < JOBS && pieces[pieces.length - 1].length) pieces.push([]); pieces[pieces.length - 1].push(n); acc += est(n); }
+      parted = true;
+      pieces.forEach((list, k) => { const rows = []; flush.push(rows); const emit = emitTo(rows);
+        tasks.push({ est: list.reduce((t, n) => t + est(n), 0) + (k ? 8000 : 0), run: async () => {
+          let Hp = H;
+          if (k) try { Hp = await open(bootOpts); await loadChecks(Hp.page); if (Hp.errs.length) emit(false, 'boot', `piece ${k + 1} of ${pieces.length}: ${Hp.errs.slice(0, 3).join(' | ')}`); }
+          catch (e) { emit(false, 'boot', `piece ${k + 1} of ${pieces.length}: ${String(e.message).split('\n')[0]}`); if (Hp !== H) await Hp.close().catch(() => {}); return; }
+          try { await runChecks(Hp, list, names, emit); if (!k && wantRetry) await bootRetry(Hp, emit); } finally { if (k) await Hp.close().catch(() => {}); }
+        } }); });
+      console.log(`page checks in ${pieces.length} pieces of ${pieces.map((l) => `${l.length} (${(l.reduce((t, n) => t + est(n), 0) / 1000).toFixed(0)} s)`).join(', ')}; ${JOBS} at a time with the co-op scripts`);
     }
   } catch (e) { say(false, 'boot', String(e.message).split('\n')[0] + (pageErrs.length ? ' · ' + pageErrs[0] : ''), Date.now() - tb); }
-  // 4b. a script that doesn't arrive is asked for again (FB-952, 2026-10-17, the user's wife on her iPhone: "not being able to find 'job'"
-  // was index.html's "failed to load jobs": one dropped request of the ~70 and the game never started): js/jobs.js dropped once, it boots
-  if ((!ONLY && (!PART || PART.startsWith('1/'))) || (ONLY && ONLY.split(',').includes('bootRetry'))) { const tr = Date.now(), p2 = await H.browser.newPage(); let n = 0;
-    try {
-      await p2.route(/cdn\.jsdelivr\.net\/npm\/three@[^/]+\//, (r) => { const f = path.join(ROOT, 'node_modules', 'three', r.request().url().replace(/^.*?three@[^/]+\//, '')); return fs.existsSync(f) ? r.fulfill({ path: f, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' } }) : r.continue(); });
-      await p2.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.fulfill({ body: '', contentType: 'text/css' })); await p2.route(/peerjs/, (r) => r.abort());
-      await p2.route(/\/js\/jobs\.js/, (r) => (n++ ? r.continue() : r.abort('connectionreset')));
-      await p2.goto(`http://127.0.0.1:${H.port}/`, { timeout: 120000 * SLACK }); await p2.waitForFunction(() => typeof Game !== 'undefined' && typeof R !== 'undefined' && R.renderer, null, { timeout: 60000 * SLACK });
-      const be = await p2.evaluate(() => (document.getElementById('boot-err').hidden ? '' : document.getElementById('boot-err').textContent));
-      say(!be && n === 2, 'bootRetry', be || `js/jobs.js dropped once, asked for again, the game booted (${n} requests)`, Date.now() - tr);
-    } catch (e) { say(false, 'bootRetry', String(e.message).split('\n')[0] + ` (${n} requests for js/jobs.js)`, Date.now() - tr); } finally { await p2.close(); } }
-  await H.close();
+  if (!parted) await H.close(); else tasks.closeH = () => H.close();
 }
-// The co-op scripts run three at a time (HQ, 2026-10-30; the user: "What's with this que... and why don't i see a single thread actively
-// working": every landing waited about 12 minutes, 476 s of it these scripts one after another, while seven sessions queued behind it).
-// Each opens its own server on a free port and its own two browsers (headless.mjs), so nothing is shared: the same scripts, the same
-// guards, reported in the list's order. CS_COOP_JOBS=1 runs them one at a time, as before.
+// The co-op scripts: each opens its own server on a free port and its own two browsers (headless.mjs), so nothing is shared: the same
+// scripts, the same guards, reported in the list's order. Serial (--serial): two or three at a time, as many as the machine has room for
+// (HQ, 2026-10-30; the user: "What's with this que... and why don't i see a single thread actively working"); CS_COOP_JOBS=1 one at a time.
 const coopJobs = [];
 // 5. co-op, two browsers on this machine over a real WebRTC link (rule 11, "co-op first"): the campaign and the town scripts.
 // They ran only by hand until 2026-10-05 (and timed out without the mDNS flag dev/headless.mjs now sets). --no-coop skips them.
@@ -290,40 +321,61 @@ const coopJobs = [];
 // no STUN never link (both timed out at 120 s, 2026-10-09); a harness limit, not the game's.
 if (ENGINE === 'webkit' && !ONLY && !flag('--no-coop')) say('warn', 'coop', 'skipped in WebKit (no local link without STUN): run the check without --webkit for co-op');
 else if (!ONLY && !flag('--no-coop') && (!PART || PART.startsWith('coop'))) for (const f of ['campaign-coop.mjs', 'town-coop.mjs', 'prologue-coop.mjs', 'day2-coop.mjs', 'embodied-coop.mjs', 'beats-coop.mjs', 'manpu-coop.mjs', 'bowstring-coop.mjs', 'oath-coop.mjs', 'partner-solo.mjs', 'partner-swap.mjs', 'standin-clock.mjs', 'boss-coop.mjs', 'drones-coop.mjs', 'cycle-coop.mjs', 'arcade6-coop.mjs', 'synergy-coop.mjs', 'synergy-solo.mjs', 'arcade6-room.mjs', 'latejoin-coop.mjs', 'net-stall.mjs', 'sw-check.mjs'].filter((f) => !PART || !PART.includes('=') || PART.split('=')[1].split(',').includes(f.replace('-coop.mjs', '')))) {
-  const tc = Date.now();
   coopJobs.push(f);
 }
 else if (CHANGED && !flag('--no-coop')) coopJobs.push(...CHANGED.coop); // (--changed: the co-op scripts the changed files are read by)
-if (coopJobs.length) {
-  const { execFile } = await import('child_process'), os = await import('os');
-  // (as many at once as the Mac has room for when the pool starts: three on a quiet Mac, two past a load of one per core, one past two;
-  // each script's guard half again as long while it shares the Mac. HQ, 2026-10-31: at a load of 24 from the lanes' own runs, three at a
-  // time took day2, partner-solo, partner-swap and standin-clock past their 240 s and refused landings that had nothing to do with them)
-  // (the load through dev/tools/load.mjs, os.loadavg() being 0 on Windows; two at most there: on the PC three wide took day2 past 360 s and
-  // partner-solo's revive, both passing alone, 2026-11-02)
-  const cpus = os.cpus().length, load = loadNow(), N = Math.max(1, +process.env.CS_COOP_JOBS || (load > cpus * 2 ? 1 : load > cpus ? 2 : Math.min(process.platform === 'win32' ? 2 : 3, Math.floor(cpus / 3)))), runs = new Array(coopJobs.length); let next = 0;
-  if (N > 1) console.log(`co-op scripts ${N} at a time (load ${load.toFixed(1)} on ${cpus} cores)`);
-  const run1 = (f) => new Promise((res) => { const t = Date.now(); execFile(process.execPath, [path.join(ROOT, 'dev', f)], { timeout: 120000 * SLACK * (N > 1 ? 1.5 : 1), maxBuffer: 64 << 20 }, (e, out, err) => res({ f, e, out: String(out || ''), err: String(err || ''), ms: Date.now() - t })); });
-  // (the longest first, so the three finish together: HQ's trial, 2026-10-30, at load 20: partner-solo 177 s, day2 160, prologue 142,
-  // partner-swap 100, the rest under 75; a script not named here runs in the list's order after them)
-  const LONG = ['partner-solo.mjs', 'day2-coop.mjs', 'prologue-coop.mjs', 'partner-swap.mjs', 'synergy-solo.mjs', 'standin-clock.mjs'], rank = (f) => { const i = LONG.indexOf(f); return i < 0 ? LONG.length : i; };
-  // (a script whose stand-in boots on the wall clock runs alone after the rest: synergy-solo failed twice beside the others in HQ's
-  // landing, 2026-10-30, and passed one at a time; back in the pool since its own fix, 77002a7d: a starved frame given time to swing)
-  // (prologue-coop alone since 2026-11-02, on the PC: in the pool its two stepped pages went 15 s unheard and the link closed, and with the link
-  // held it ran past 360 s beside two others; alone it takes about 215 s)
-  const ALONE = ['prologue-coop.mjs'], order = coopJobs.map((f, k) => k).filter((k) => !ALONE.includes(coopJobs[k])).sort((a, b) => rank(coopJobs[a]) - rank(coopJobs[b]) || a - b);
-  await Promise.all(Array.from({ length: Math.min(N, order.length) }, async () => { while (next < order.length) { const k = order[next++]; runs[k] = await run1(coopJobs[k]); } }));
-  for (const k of coopJobs.map((f, k) => k).filter((k) => ALONE.includes(coopJobs[k]))) runs[k] = await run1(coopJobs[k]);
-  for (const { f, e, out, err, ms } of runs) {
-    try { if (e) throw Object.assign(e, { stderr: err }); const j = JSON.parse(out.slice(out.indexOf('{')));
+const coopName = (f) => 'coop ' + f.replace('-coop.mjs', '');
+const coopRow = ({ f, e, out, err, ms }) => {
+  try { if (e) throw Object.assign(e, { stderr: err }); const j = JSON.parse(out.slice(out.indexOf('{')));
     // (the two scripts report differently: { ok, checks: [...] }, or one true/false per step plus { errors: [[], []] })
     // (a run whose steps all passed but whose pages threw says its first error, not just "ok": 2026-10-29, the story's day2-coop read "failed: ok")
     const steps = j.checks ? j.checks.length : Object.values(j).filter((v) => typeof v === 'boolean').length, bad = Object.entries(j).filter(([k, v]) => v === false).map(([k]) => k), errs = (j.errors || []).flat();
     const ok = (j.ok === true || (j.ok === undefined && steps > 0)) && !bad.length && !errs.length;
-    say(ok, 'coop ' + f.replace('-coop.mjs', ''), ok ? `${steps} steps passed over a real link` : `failed: ${[...bad.filter((k) => k !== 'ok'), errs[0] && String(errs[0]).split('\n')[0].slice(0, 180)].filter(Boolean).join(' · ') || 'see node dev/' + f}`, ms); }
-    catch (e) { say(false, 'coop ' + f.replace('-coop.mjs', ''), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), ms); }
-  }
+    say(ok, coopName(f), ok ? `${steps} steps passed over a real link` : `failed: ${[...bad.filter((k) => k !== 'ok'), errs[0] && String(errs[0]).split('\n')[0].slice(0, 180)].filter(Boolean).join(' · ') || 'see node dev/' + f}`, ms); }
+  catch (e) { say(false, coopName(f), (String(e.stderr || '').split('\n').find((l) => /Error|assert|fail/i.test(l)) || String(e.message).split('\n')[0]).slice(0, 200), ms); } };
+// (a script whose two stepped pages starve beside the others runs alone after the rest: prologue-coop since 2026-11-02, on the PC: in the
+// pool its pages went 15 s unheard and the link closed, and with the link held it ran past 360 s beside two others; alone about 215 s)
+const ALONE = ['prologue-coop.mjs'];
+// (the scripts that flipped only in the pool run after it, two at a time as the serial check runs them: HQ's measurement, 2026-11-05, at 4
+// and 6 wide on the PC, one serial run passing all: partner-solo's revive, latejoin's reunion, campaign and day2 each failed once, the pool
+// taking them 3 to 8 times as long; the page checks matched on every run)
+const AFTER = ['partner-solo.mjs', 'day2-coop.mjs', 'latejoin-coop.mjs', 'campaign-coop.mjs'];
+const { execFile } = await import('child_process');
+const runs = new Array(coopJobs.length);
+// (each script's guard half again as long while it shares the machine, twice in the pool past two wide)
+const run1 = (f, wide) => new Promise((res) => { const t = Date.now(); execFile(process.execPath, [path.join(ROOT, 'dev', f)], { timeout: 120000 * SLACK * (!wide ? 1 : JOBS > 2 ? 2 : 1.5), maxBuffer: 64 << 20 }, (e, out, err) => res({ f, e, out: String(out || ''), err: String(err || ''), ms: Date.now() - t })); });
+if (tasks.length || (JOBS > 1 && coopJobs.length)) {
+  // the one pool: the page pieces and the co-op scripts, the longest first, JOBS at a time; then the ones kept out of it, two at a time; then
+  // the ones that run alone
+  const AFTER_TASKS = [];
+  coopJobs.forEach((f, k) => (ALONE.includes(f) ? ALONE_TASKS : AFTER.includes(f) && JOBS > 1 ? AFTER_TASKS : tasks).push({ est: was[coopName(f)] || 60e3, run: async () => { runs[k] = await run1(f, !ALONE.includes(f)); } }));
+  const order = tasks.slice().sort((a, b) => b.est - a.est); let next = 0; const tp = Date.now();
+  await Promise.all(Array.from({ length: Math.min(JOBS, order.length) }, async () => { while (next < order.length) await order[next++].run(); }));
+  { const a = AFTER_TASKS.sort((x, y) => y.est - x.est); let i = 0; await Promise.all([0, 1].map(async () => { while (i < a.length) await a[i++].run(); })); }
+  for (const t of ALONE_TASKS) await t.run();
+  if (tasks.closeH) await tasks.closeH();
+  for (const rows of flush) for (const r of rows) sayRow(...r);
+  for (const r of runs) if (r) coopRow(r);
+  console.log(`(the pool: ${tasks.length} jobs ${JOBS} at a time, ${AFTER_TASKS.length} after it two at a time and ${ALONE_TASKS.length} alone, ${((Date.now() - tp) / 1000).toFixed(0)} s)`);
 }
+else if (coopJobs.length) {
+  // (serial: as many at once as the machine has room for when the pool starts: three on a quiet Mac, two past a load of one per core, one
+  // past two; each script's guard half again as long while it shares the machine. HQ, 2026-10-31: at a load of 24 from the lanes' own runs,
+  // three at a time took day2, partner-solo, partner-swap and standin-clock past their 240 s and refused landings that had nothing to do with
+  // them) (the load through dev/tools/load.mjs, os.loadavg() being 0 on Windows; two at most there: on the PC three wide took day2 past 360 s
+  // and partner-solo's revive, both passing alone, 2026-11-02)
+  const load = loadNow(), N = Math.max(1, +process.env.CS_COOP_JOBS || (load > CPUS * 2 ? 1 : load > CPUS ? 2 : Math.min(process.platform === 'win32' ? 2 : 3, Math.floor(CPUS / 3)))); let next = 0;
+  if (N > 1) console.log(`co-op scripts ${N} at a time (load ${load.toFixed(1)} on ${CPUS} cores)`);
+  // (the longest first, so they finish together: HQ's trial, 2026-10-30, at load 20: partner-solo 177 s, day2 160, prologue 142,
+  // partner-swap 100, the rest under 75; a script not named here runs in the list's order after them)
+  const LONG = ['partner-solo.mjs', 'day2-coop.mjs', 'prologue-coop.mjs', 'partner-swap.mjs', 'synergy-solo.mjs', 'standin-clock.mjs'], rank = (f) => { const i = LONG.indexOf(f); return i < 0 ? LONG.length : i; };
+  const order = coopJobs.map((f, k) => k).filter((k) => !ALONE.includes(coopJobs[k])).sort((a, b) => rank(coopJobs[a]) - rank(coopJobs[b]) || a - b);
+  await Promise.all(Array.from({ length: Math.min(N, order.length) }, async () => { while (next < order.length) { const k = order[next++]; runs[k] = await run1(coopJobs[k], N > 1); } }));
+  for (const k of coopJobs.map((f, k) => k).filter((k) => ALONE.includes(coopJobs[k]))) runs[k] = await run1(coopJobs[k], N > 1);
+  for (const r of runs) coopRow(r);
+}
+// (every run's times, by name, for the next run's pieces: kept across --only runs, which overwrite check.json)
+try { const t = { ...was }; for (const r of results) if (r.ms) t[r.name] = r.ms; fs.mkdirSync(path.dirname(TIMES), { recursive: true }); fs.writeFileSync(TIMES, JSON.stringify(t)); } catch (e) { /* times are a hint */ }
 
 // 7. approved, locked (CS-232), --approved: every look the user approved, drawn again and compared (dev/tools/approved.mjs, ~3 min)
 if (flag('--approved')) { const ta = Date.now();
