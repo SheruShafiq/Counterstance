@@ -246,7 +246,8 @@ const Rooftop = {
   // her body: on her knees, then down, the blue gone out of her eyes (Hal's way at 18:17: the scene's own body, the enemy's hidden)
   noorBody(S, x, y, z, yaw, N) {
     const f = S.f; if (f.noorB || x == null) return; if (N && N.fig) N.fig.setVisible(false); if (!N && Net.remote) for (const e of Net.remote.values()) if (e.boss && e.boss.id === 'noor' && e.fig) e.fig.setVisible(false);
-    const W = f.noorB = new Walker('noor', { x, y, z, yaw, rim: '#7fd8ff' }); f.fall = f.fall || { t: 0 }; if (W.fig.eye) W.fig.eye.material.color.set('#6b3f22'); f.endT = f.endT ?? S.T;
+    // (her Day 2 rose, not the taken cyan: the blue going out of her eyes has to read, the thinking room's review 2026-11-05)
+    const W = f.noorB = new Walker('noor', { x, y, z, yaw, rim: '#d6b0c4' }); f.fall = f.fall || { t: 0 }; if (W.fig.eye) W.fig.eye.material.color.set('#6b3f22'); f.endT = f.endT ?? S.T;
     W.act = (e, out) => { const t = S.T - f.endT; copyPose(A.KNEEL, out); out.lean = (out.lean || 0) + 0.2; if (t > 0.5) KP.facedown(e, out, clamp01((t - 0.5) / 0.8)); }; S.kids.push(W);
   },
   net(m) {
