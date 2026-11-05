@@ -23,11 +23,29 @@ except two measuring probes (`dev/scenarios/place-change.js`, `dev/scenarios/pla
 - **Stage 0, 2026-11-04 (HQ: "Go, in your stage order"):** the seam bits are one hashed pass (`TownLook.seams`, identical bits on
   every place: `dev/scenarios/seams-same.js`). Builds dropped from 270-620 ms to 70-300 ms; the Long Streets from 623 to about 250. The
   cast lane caches `CastFigure.build0` per look, and the first frames dropped with it (the Line 8,670 to about 510 ms). The Road's far
-  crowd is still pinned one look a frame (about 40 frames of 150 ms): the cast lane has the numbers.
+  crowd is still pinned one look a frame (about 40 frames of 150 ms): the cast lane has the numbers. Landed as 2eef91c5; the cast lane's
+  cache was still queued, not on main, on 2026-11-05.
+- **Stage 1a, 2026-11-05: the next place built ahead.** `js/streamer.js` runs the story's next place's build (`TownArt.steps`, the old
+  build cut into resumable steps) in its own set of World/TownArt/TownStructure state for 2 ms a frame, swapping the place you're in
+  back after each slice. The hop takes it ready. On the PC (1280×720, warm), the hop went from the whole build (25 to 340 ms) to 2 to 85
+  ms (the people and light made on arrival, `TownArt.finish`). The building costs 5 to 60 frames, and every place built ahead matches a
+  direct build field for field (`dev/scenarios/stream-same.js`, the check `streamed place`). Today's fade still covers the hop.
+  **Not yet:** the worst single step is the Long Streets' own builder (22 to 40 ms, wrapped by town life) and the sign atlas (9 to 19
+  ms), so a frame near the Long Streets still reaches 25 to 50 ms once. The first frame after the hop is still the people's bodies
+  built on first sight (the club 12 bodies, 220 ms; the Line 519, 925 ms): stage 1b warms their looks ahead with the cast lane's cache.
 - **What the user decided** (HQ, 2026-11-04, the finish mandate, answering §9): walk the skipped places, kept short with cut-throughs.
   Hour jumps get the chapter card's own style as you enter the connector, plus the light's time-lapse in place. Co-op uses the door both
   push at airlocks. At open seams there's a soft hold: the one ahead can't cross until the partner is within 25 m; a partner more than
   60 m behind is moved to the landmark. The connectors' kit: places lane, patch 93212202.
+  **Refined** (HQ from the thinking room's review, 2026-11-04, KEEP): each passage through a skipped place carries one small scene of
+  the town at that hour, not only a walk. For an in-place hour jump, the place's light is already at the new hour when you arrive. In
+  co-op the airlock door opens when both of you are inside, with no prompt and no hold (the user on HOLD prompts for zones, FB-1170);
+  the open seam keeps the 25 m rule, shown only by the partner's marker, with no text. The club's vestibule carries the clock from 00:12
+  to 00:16, so the door has no jump, with one solo stand-in all night (if it must swap, in the vestibule's blind leg). Day 1's walk to
+  the club is nearly empty. The connectors reshaped (577ca5b0, `handoff/2026-11-04-connectors/`): the same interface plus `path`, the
+  way through; outs at the A exit's yaw 0: vestibule (0, −14), alley (9, −21), garage (0, −10), lane (4.8, −19), tunnel (−20.49,
+  −8.49), braces (0, −18), gates (0, −16), all heading −z; the tunnel's collision includes plain `World.box` columns with no node (they
+  go with the place's boxes); its gate is latent and open, turned on with `TownStructure.show`.
 - **What the user must decide** (§9): whether places the story skips today are walked through as passages; how the hour-long time jumps
   read without a fade; and the co-op tether.
 
@@ -241,7 +259,7 @@ day2.js, roof.js, cycle.js, chapter4.js, chapter7.js, story.js) calls `Campaign.
 
 0. **Fixes (now, independent):** the linear seam pass, the Road's crowd built in slices or pooled, the first-frame spike profiled. Check:
    `place-change.js` again, no hop's first frame over 50 ms warm.
-1. **Place as an instance plus the sliced build:** behind today's fade at first, so nothing changes for the player. Check: a new
+1. **Place as an instance plus the sliced build** (1a landed 2026-11-05, §1): behind today's fade at first, so nothing changes for the player. Check: a new
    `dev/scenarios/seam-walk.js` walks the route and reports the worst frame. Target: none over 17 ms (2× the quiet frame) at 1280×720.
 2. **Airlock seams (8 hops) and the in-place hops (5):** no fade anywhere they run. Check: the walk, both heroes, co-op through the
    harness's two browsers.

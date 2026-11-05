@@ -4496,3 +4496,27 @@ check('modesQaFinds', () => {
   if (threw || !(c.wRows <= 3) || !(c.wTop > c.wH * 0.5)) bad.push(`1000 Weight: ${threw || `rows ${c.wRows}, gauge top at ${Math.round(c.wTop)} of ${c.wH}`}`); else out.push(`1000 Weight: ${c.wRows} rows, its top at ${Math.round(100 * c.wTop / c.wH)}% down`);
   return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
 });
+
+// ── the streamed place (docs/SEAMLESS.md stage 1, 2026-11-05; the user: "it should all be one connected seemless experience"): the story's
+// next place built ahead a slice a frame (js/streamer.js) leaves the place you're in untouched, the hop takes it, and it is the place a
+// direct build makes (nodes, collision, lights, clocks, meshes, area, gate, furniture, people). The whole route: dev/scenarios/stream-same.js ──
+check('streamed place', () => {
+  const save0 = store.get(Campaign.SAVE, null), on0 = Streamer.on, out = [], bad = [];
+  const go = (id, clock) => Campaign.start({ v: 1, place: id, stage: 5, clock, explore: false, serial: Campaign.serial, got: [] });
+  const print = () => { let objs = 0, sx = 0; World.G.traverse(() => { objs++; }); for (const n of TownStructure.nodes) sx += n.x + n.y * 3 + n.z * 7;
+    return JSON.stringify([World.layout.id, World.variant, TownStructure.nodes.length, +sx.toFixed(2), World.boxes.length, World.ramps.length, TownArt.lights.length, TownArt.clocks.length, TownArt.mats.length, objs, World.area, TownArt.gateAt, (TownArt.furnished || []).length, TownFolk.list.length, TownHaze.meshes.length]); };
+  try {
+    Streamer.on = false; go('chapel', 86220); __run(0.2);
+    for (const [id, clock] of [['approach', 86400], ['club', 87360]]) {
+      const here = print(), boxes = World.boxes; Streamer.on = true; Streamer.stats = { slices: 0, worst: 0, ms: 0 }; Streamer.want(TOMBAUGH.find((d) => d.id === id), clock);
+      let f = 0, worst = 0; while (Streamer.job && f++ < 1500) { __run(1 / 60); } worst = Streamer.stats.worst;
+      if (print() !== here || World.boxes !== boxes) bad.push(`${id}: the place you're in changed while it was built`);
+      if (!Streamer.ready) { bad.push(`${id}: not built in ${f} frames`); continue; }
+      go(id, clock); const streamed = print(); if (Streamer.ready) bad.push(`${id}: the hop built it again`);
+      __run(0.2); Streamer.on = false; World.load('arena'); go(id, clock); const direct = print();
+      if (streamed !== direct) bad.push(`${id}: streamed ${streamed} vs direct ${direct}`);
+      out.push(`${id} in ${f} frames, its worst slice ${worst.toFixed(1)} ms`); __run(0.2);
+    }
+  } finally { Streamer.on = on0; for (const J of [Streamer.job, Streamer.ready]) if (J) Streamer.drop(J); Streamer.job = Streamer.ready = null; store.set(Campaign.SAVE, save0); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? bad.join(' · ') : out.join(' · ') + errsOut() };
+});

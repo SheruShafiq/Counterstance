@@ -299,7 +299,11 @@ const TownArt = {
     // The plant at its map distance and the town's emblem over it (heart.js, CS-029, HQ 2026-10-29; in production since FB-1153)
     return Heart.place(this.G,x,z,this.L.id);
   },
-  build(G,L) {
+  // The build runs as steps (docs/SEAMLESS.md stage 1, 2026-11-05: "it should all be one connected seemless experience"), so the Streamer
+  // (js/streamer.js) can build the story's next place a slice a frame while you play here; build runs every step at once, as before. What a
+  // build does in the live world (its people, light, clock and fog) is finish's, run once the place is the one you're in.
+  build(G,L) {for(const _ of this.steps(G,L));this.finish(L);},
+  *steps(G,L) {
     this.clear();this.G=G;this.L=L;this.palette={};for(const key of Object.keys(this.colors))if(!key.startsWith('sign'))this.palette[key]=this.material(key);
     this.sources=Array.from({length:32},()=>new THREE.Vector4(0,-100,0,1));this.sourceColors=Array.from({length:32},()=>new THREE.Color(0));
     // One shared pool texture gives signs and lamps a broad reflected wash, without dozens of dynamic lights.
@@ -310,16 +314,17 @@ const TownArt = {
     // Tiles are real paving over a recessed service bed. They are the place's ground: a blow marks, chips and cracks them but never opens
     // them (HQ, 2026-10-29: every Clyde run fell through the club's floor and stalled; "the ground a place stands on never breaks through").
     const nx=Math.ceil(w/4),nz=Math.ceil(d/4);
-    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++) {
+    for(let i=0;i<nx;i++){if(i%4===3)yield;for(let j=0;j<nz;j++) {
       const x=-w/2+(i+.5)*w/nx,z=-d/2+(j+.5)*d/nz,nearPool=L.id==='strip'&&Math.abs(x)<14&&[30,-32].some(pz=>Math.abs(z-pz)<14),sub=nearPool?3:1;
       for(let a=0;a<sub;a++)for(let b=0;b<sub;b++){
         const xx=x-w/nx/2+(a+.5)*w/nx/sub,zz=z-d/nz/2+(b+.5)*d/nz/sub;
         const ice=nearPool&&[30,-32].some(pz=>{const X=xx/8,Y=-(zz-pz)/8;return Math.pow(X*X+Y*Y-1,3)-X*X*Y*Y*Y<0;});
         this.box(xx,ice?-.09:-.3,zz,w/nx/sub-.02,ice?.18:.6,d/nz/sub-.02,ice?'ice':nearPool?'cream':Math.abs(x)<9?'pave':'stone',true,{hp:ice?1:5,ground:true});
       }
-    }
+    }}
     const bed=new THREE.Mesh(new THREE.BoxGeometry(w,1,d),this.palette.dark);bed.position.y=-6.5;G.add(bed);
     for(let z=-d/2+6;z<d/2;z+=12)for(const x of [-9,9]) {this.box(x,.025,z,.07,.04,6,'dim',false);this.box(x,-2,z,1,1,2,'copper',true,{hp:2});}
+    yield;
     // (the chapters to come's places, CS-029, HQ 2026-10-29: each its own builder in the night look, lit by its own practicals; localhost first)
     const own=this.NIGHT.includes(L.id);
     // (a street lamp beside a front to run hangs on that front instead, grazing it: on its post 1.7 m off the wall its pool washed the whole
@@ -327,8 +332,11 @@ const TownArt = {
     const front=(x,z)=>L.id==='approach'&&this.MOVES.find(([fz,k,sd])=>k==='front'&&sd*x>0&&Math.abs(z-fz)<=12);
     if(!own&&!['club','works','home','port'].includes(L.id))for(let z=-d/2+10;z<d/2;z+=23)for(const x of [-11,11]){const c=(Math.round(z)%2)?'amber':'blue',f=front(x,z);if(f)this.wallLamp(f[2]*13.25,clamp(z,f[0]-8.5,f[0]+8.5),f[2],c);else this.lamp(x,z,5.4,c);}
     this[own?L.id+'Night':L.id](G,L); // (the NIGHT list's places: their own night builders)
+    yield;
     if(!['club','works','home','port'].includes(L.id))this.skyline(w,d);
-    this.exitGate(L);this.furnish(L);
+    yield;
+    this.exitGate(L);yield* this.furnishSteps(L);
+    yield;
     // Foundations matter too. Removing the paving under a support can bring its structure down.
     for(const n of TownStructure.nodes)if((n.solid || n.ramp) && !(n.supports&&n.supports.length) && n.b.y0>=-.01 && n.b.y0<.6){
       const floor=(TownStructure.grid.get(Math.floor(n.x/8)+','+Math.floor(n.z/8))||[]).find(p=>p!==n && p.solid && Math.abs(p.b.y1)<.01 && n.x>=p.b.x0 && n.x<=p.b.x1 && n.z>=p.b.z0 && n.z<=p.b.z1);
@@ -338,9 +346,14 @@ const TownArt = {
     const outline=new THREE.Shape();outline.moveTo(-.48,-.48);outline.lineTo(.48,-.48);outline.lineTo(.48,.48);outline.lineTo(-.48,.48);outline.closePath();const bevel=new THREE.ExtrudeGeometry(outline,{depth:.96,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.02,bevelThickness:.02});bevel.translate(0,0,-.48);
     const geos={box:bevel,cyl:new THREE.CylinderGeometry(.5,.5,1,12),plane:new THREE.PlaneGeometry(1,1)};
     this.signAtlas();
-    const SB=TownLook.seams(TownStructure.nodes),groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+(n.batch||n.mat);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
-    for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.batch||first.mat],rows.length);G.add(mesh);if(first.batch)geo.setAttribute('signRect',new THREE.InstancedBufferAttribute(Float32Array.from(rows.flatMap(n=>n.signRect)),4));geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n,SB)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();}
-    TownStructure.flush();TownHaze.build(G);TownFolk.build();this.lightFrame();this.tick(L.clock);
+    yield;
+    const SB=yield* TownLook.seamSteps(TownStructure.nodes),groups=new Map();for(const n of TownStructure.nodes){const k=n.shape+':'+(n.batch||n.mat);if(!groups.has(k))groups.set(k,[]);groups.get(k).push(n);}
+    yield;
+    for(const rows of groups.values()){const first=rows[0],geo=geos[first.shape].clone(),mesh=new THREE.InstancedMesh(geo,this.palette[first.batch||first.mat],rows.length);G.add(mesh);if(first.batch)geo.setAttribute('signRect',new THREE.InstancedBufferAttribute(Float32Array.from(rows.flatMap(n=>n.signRect)),4));geo.setAttribute('townHide',new THREE.InstancedBufferAttribute(Float32Array.from(rows,n=>TownLook.hide(n,SB)),1));rows.forEach((n,i)=>{n.mesh=mesh;n.slot=i;TownStructure.draw(n);if(n.tint)mesh.setColorAt(i,new THREE.Color(n.tint));else if(['pave','metal','stone','cream'].includes(n.mat))mesh.setColorAt(i,new THREE.Color().setScalar(.86+((n.id*17)%13)/70));});mesh.computeBoundingSphere();yield;}
+    TownStructure.flush();TownHaze.build(G);
+  },
+  finish(L) {
+    TownFolk.build();this.lightFrame();this.tick(L.clock);
     TownLook.k=-1;TownLook.tick();World.fogBase.copy(World.fogBaseTarget);World.fogDensity=World.fogDensityTarget;
   },
   tick(seconds) {const m=Math.floor(seconds/60);if(m===this.minute)return;this.minute=m;for(const paint of this.clocks)paint(Campaign.clockText(seconds));},
@@ -597,7 +610,9 @@ const TownArt = {
   // rule: the open floor on a 4.5 m grid, and wherever nothing at human height stands within 3.5 m, a thing a town leaves about (crates, a
   // vending machine and its glow, a bike, a planter, bins, barrels, bollards, parcel lockers), the way from the start to the exit kept clear
   // (|x| < 6: the bike rides round the flight's barricades out to 5 m, and stopped dead on a piece at 3, HQ 2026-10-30), within 16 m of it and the place's fight floors (L.clear: [x0, x1, z0, z1]); outdoors, cables slung across overhead with a bulb hung here and there
-  furnish(L) {
+  furnish(L) {for(const _ of this.furnishSteps(L));},
+  // (a slice at a time: the floor's flood grid row by row, the props a column at a time)
+  *furnishSteps(L) {
     this.furnished=[];World.index(); // (the place's boxes indexed before the floor is read: the lookups saw the last place's)
     const [w,d]=L.size,clear=L.clear||[],hash=(a,b)=>{const v=Math.sin(a*127.1+b*311.7)*43758.5453;return v-Math.floor(v);};
     const busy=(x,z,r)=>{let hit=false;TownStructure.near(x,z,r+1,(n)=>{if(hit||n.ground||n.mat==='pool'||n.b.y0>2.6||n.b.y1<.15)return;const dx=Math.max(n.b.x0-x,0,x-n.b.x1),dz=Math.max(n.b.z0-z,0,z-n.b.z1);if(dx*dx+dz*dz<r*r)hit=true;});return hit;};
@@ -605,14 +620,14 @@ const TownArt = {
     // the floor you can walk: flooded from the start on a 1.5 m grid (ground at street level, nothing solid at body height), so nothing lands
     // behind a wall or outside the room
     const S=1.5,nx=Math.floor(w/S),nz=Math.floor(d/S),cx=(i)=>-w/2+(i+.5)*S,cz=(j)=>-d/2+(j+.5)*S,ok=new Uint8Array(nx*nz),seen=new Uint8Array(nx*nz),q=[];
-    for(let i=0;i<nx;i++)for(let j=0;j<nz;j++){const x=cx(i),z=cz(j);ok[i*nz+j]=Math.abs(World.groundAt(x,z,1.5))<.35&&!World.solidAt(x,1,z)&&!World.solidAt(x,.4,z)?1:0;}
+    for(let i=0;i<nx;i++){if(i%2===1)yield;for(let j=0;j<nz;j++){const x=cx(i),z=cz(j);ok[i*nz+j]=Math.abs(World.groundAt(x,z,1.5))<.35&&!World.solidAt(x,1,z)&&!World.solidAt(x,.4,z)?1:0;}}
     {const i0=clamp(Math.floor((L.start[0]+w/2)/S),0,nx-1),j0=clamp(Math.floor((L.start[1]+d/2)/S),0,nz-1);if(ok[i0*nz+j0]){seen[i0*nz+j0]=1;q.push(i0*nz+j0);}}
     while(q.length){const c=q.pop(),i=Math.floor(c/nz),j=c%nz;for(const [di,dj] of [[1,0],[-1,0],[0,1],[0,-1]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=nz)continue;const k=a*nz+b;if(ok[k]&&!seen[k]){seen[k]=1;q.push(k);}}}
-    for(let i=1;i<nx-1;i+=3)for(let j=1;j<nz-1;j+=3){const x=cx(i),z=cz(j);if(!seen[i*nz+j])continue;
+    for(let i=1;i<nx-1;i+=3){yield;for(let j=1;j<nz-1;j+=3){const x=cx(i),z=cz(j);if(!seen[i*nz+j])continue;
       if(Math.abs(x)<6||Math.abs(x)>Math.min(16,w*.32)||clear.some(([a,b,c,e])=>x>a&&x<b&&z>c&&z<e)||(this.moveClear||[]).some(([a,b,c,e])=>x>a-1&&x<b+1&&z>c-1&&z<e+1)||Math.hypot(x-L.start[0],z-L.start[1])<5||Math.hypot(x-L.exit[0],z-L.exit[1])<7)continue;
       if(busy(x,z,3.5))continue;
       const k=hash(x,z),kind=Math.floor(k*props.length)%props.length;props[kind](x,z,hash(z,x));this.furnished.push([x,z,kind]);
-    }
+    }}
     this.moveClear=null;if(['club','home','port','works'].includes(L.id))return;
     for(let z=-d/2+8,i=0;z<d/2-6;z+=11,i++){const y=7+hash(i,3)*2.5,x0=-w/2*.45,x1=w/2*.45;this.beam([x0,y,z],[0,y-1.1,z+(hash(i,7)-.5)*4],.025,'dark');this.beam([0,y-1.1,z+(hash(i,7)-.5)*4],[x1,y+.3,z+(hash(i,9)-.5)*3],.025,'dark');
       if(i%3===0){const b=this.box(0,y-1.5,z+(hash(i,7)-.5)*4,.22,.3,.22,'amber',false);this.glowAt(0,y-2.4,z,5,'#ffc47a',b);}} // (cables slung across overhead, a bulb hung from every third)
@@ -963,15 +978,17 @@ const TownLook = {
   // their top's height (bins a hair over its .06), their line (bins of .2 m) and the 8 m cell along them, so a place's build is linear in its
   // nodes. The walk visited every node within nine 8 m cells for each node: about 490 of the Long Streets' 790 ms. Bit for bit the same
   // (dev/scenarios/seams-same.js, every place)
-  seams(nodes) {
-    const out = new Uint8Array(nodes.length), X = new Map(), Z = new Map(), H = .0601, B = .2, at = (M, t) => { let q = M.get(t); if (!q) M.set(t, q = new Map()); return q; };
+  seams(nodes) { const it = this.seamSteps(nodes); let r; while (!(r = it.next()).done); return r.value; },
+  // (a slice at a time for the Streamer, js/streamer.js: a yield every 2048 nodes; the Long Streets' whole pass is ~60 ms)
+  *seamSteps(nodes) {
+    let k = 0; const out = new Uint8Array(nodes.length), X = new Map(), Z = new Map(), H = .0601, B = .2, at = (M, t) => { let q = M.get(t); if (!q) M.set(t, q = new Map()); return q; };
     const put = (q, k, m) => { const a = q.get(k); if (a) a.push(m); else q.set(k, [m]); }, ok = (m) => m.shape === 'box' && !m.rx && !m.ry && !m.rz;
     // a face is keyed by its line; its cells run along it (an x face spans z, a z face spans x); key = line bin * 4096 + cell (both small ints)
-    for (const m of nodes) { if (!m.alive || !ok(m)) continue; const t = Math.round((m.y + m.h / 2) / H), qx = at(X, t), qz = at(Z, t), a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2;
+    for (const m of nodes) { if ((++k & 2047) === 0) yield; if (!m.alive || !ok(m)) continue; const t = Math.round((m.y + m.h / 2) / H), qx = at(X, t), qz = at(Z, t), a0 = m.x - m.w / 2, a1 = m.x + m.w / 2, c0 = m.z - m.d / 2, c1 = m.z + m.d / 2;
       for (let c = Math.floor(c0 / 8), ce = Math.floor(c1 / 8); c <= ce; c++) { put(qx, Math.floor(a0 / B) * 4096 + c, m); put(qx, Math.floor(a1 / B) * 4096 + c, m); }
       for (let c = Math.floor(a0 / 8), ce = Math.floor(a1 / 8); c <= ce; c++) { put(qz, Math.floor(c0 / B) * 4096 + c, m); put(qz, Math.floor(c1 / B) * 4096 + c, m); } }
     let stamp = 0;
-    for (const n of nodes) { if (!ok(n)) continue;
+    for (const n of nodes) { if ((++k & 2047) === 0) yield; if (!ok(n)) continue;
       const x0 = n.x - n.w / 2, x1 = n.x + n.w / 2, z0 = n.z - n.d / 2, z1 = n.z + n.d / 2, y1 = n.y + n.h / 2, t = Math.round(y1 / H), cz = Math.floor(n.z / 8), cx = Math.floor(n.x / 8); let h = 0; stamp++;
       for (let dt = t - 1; dt <= t + 1; dt++) { const qx = X.get(dt), qz = Z.get(dt);
         for (let f = 0; f < 4; f++) { const q = f < 2 ? qx : qz; if (!q) continue; const e = f === 0 ? x0 : f === 1 ? x1 : f === 2 ? z0 : z1, c = f < 2 ? cz : cx;
