@@ -4069,6 +4069,15 @@ check('the turn at 18:17 (CS-030)', () => {
 // Chapter 6, the last dance (CS-030, js/chapter6.js): from a load at 00:17, the slash (his one blow she can't stop); her blade does nothing to
 // him; three hugs (HOLD F beside him) start the song; twelve parries, the glance, the last hug offered; his one second let pass, he fights on;
 // the next, her attack is the cut (no blood): 00:21, saved, the held shot of him, then the card; the reload at 00:21; a solo Clyde plays it as Vee
+// no move chip through the last dance (story QA, 2026-11-04: "L-Click · ATTACK" at its start, when the beat asks her to beg)
+check('the last dance without a chip (CS-030)', () => {
+  fresh(); errs0(); const bad = [], h0 = Settings.get('hints'), t0 = Touch.on, P = Player;
+  try { Settings.set('hints', true); Touch.on = false; PG.invulnerable = true; Settings.set('hero', 'vee'); P.setHero('vee', true);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(2);
+    if (!Chapter6.scene) bad.push('no Chapter 6 scene at 00:17'); else { const st = Game.state; Game.state = 'play'; if (!Teach.quiet()) bad.push('a chip allowed in the last dance'); Game.state = st; }
+  } finally { Settings.set('hints', h0); Touch.on = t0; PG.invulnerable = false; if (Game.state === 'cutscene') Game.state = 'play'; Dialogue.reset(); fresh(); }
+  return { ok: !bad.length && !window.__errs.length, detail: bad.length ? 'FAILED ' + bad.join(' · ') : 'the last dance quiet' + errsOut() };
+});
 check('the last dance at 00:17 (CS-030)', () => {
   fresh(); errs0(); const out = [], bad = [], P = Player;
   try {
@@ -4092,8 +4101,12 @@ check('the last dance at 00:17 (CS-030)', () => {
     if (LW && F.body) { const hd = Math.min(LW.J.haL.distanceTo(F.body.J.haR), LW.J.haL.distanceTo(F.body.J.haL)); if (hd > 0.12) bad.push(`her hand ${Math.round(hd * 100)} cm from his`); }
     __run(3); if (Game.banner && Game.banner.strip) bad.push('the card before she left him');
     hold('KeyW', true); __run(0.4); hold('KeyW', false); if (!(F.low && F.low.stood) || !P.visible) bad.push('her push did not stand her'); const B = F.body; P.x = B.x + 1; P.z = B.z + 1; P.vx = P.vz = 0; __run(6); // (the 00:21 card: Chapter 7 in, there is none, story QA 2026-11-04; it never comes before her push, above)
+    // (with Chapter 7 in, the walk on to the centre of town is its lead: no card, no move chip; without it, the 00:21 card)
+    { const c21 = !!(Game.banner && Game.banner.strip && /00:21/.test(Game.banner.over || '')), ch7 = typeof Chapter7 !== 'undefined';
+      if (ch7 ? c21 || Campaign.objective() !== 'The centre of town.' : !c21) bad.push(ch7 ? `the walk on to Chapter 7: 00:21 card ${c21}, objective "${Campaign.objective()}"` : 'no 00:21 card');
+      const st = Game.state; Game.state = 'play'; if (!Teach.quiet()) bad.push('a move chip allowed after the cut'); Game.state = st; }
     Campaign.start(sv); __run(1); if (!Chapter6.scene || Chapter6.scene.f.ph !== 'after' || !Chapter6.scene.f.body || Enemies.list.some((q) => q.alive && q.bossId === 'clyde')) bad.push('the reload at 00:21');
-    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, she lowers him (the blade let go, his glint out, her hand on his), kneels till her push, then the card · the reload · a solo Clyde plays Vee`);
+    if (!bad.length) out.push(`00:17: the slash (to 90%) · her blade nothing to him · 3 hugs, the song · 12 parries, the glance, the last hug · a second let pass, he fights on · the cut on her press, no blood: 00:21, saved, she lowers him (the blade let go, his glint out, her hand on his), kneels till her push, then Chapter 7's walk (no card, no chip) · the reload · a solo Clyde plays Vee`);
   } catch (x) { if (x !== 0) bad.push(String(x && x.stack || x).slice(0, 200)); } finally { Music.stop(0.05); Settings.set('hero', 'vee'); fresh(); }
   return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
 });

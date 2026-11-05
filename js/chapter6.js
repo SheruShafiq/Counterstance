@@ -216,7 +216,9 @@ const Chapter6 = {
     for (const [sd, d, h] of [[1, 2.2, 0.62], [-1, 2.2, 0.62], [1, 2.6, 1.3], [-1, 2.6, 1.3], [0, 2.8, 1.8]]) { const sx = sd ? -fz * sd : fx, sz = sd ? fx * sd : fz, pos = new V3(B.x + sx * d + fx * 0.2, h, B.z + sz * d + fz * 0.2); if (clear(pos)) return { pos, look }; }
     return { pos: new V3(B.x - fx * 2.8, 2.2, B.z - fz * 2.8), look };
   },
-  afterTick(S, dt) { const f = S.f, B = f.body; if (B && (!f.q || f.q.done) && S.T - f.afterT > CH6.BLACK + 1 && typeof OldStrip !== 'undefined') OldStrip.card(S, dt, [B.x, 0, B.z], 'DAY 4 · 00:21'); }, // (the card once the held shot has let go)
+  // (no TO BE CONTINUED here once Chapter 7 is in: the walk goes on to 00:58, QA 2026-11-04: "A TO BE CONTINUED card mid-story tells the
+  // player the game ended"; chips quiet through the whole last dance: "L-Click · ATTACK" at its start, when the beat asks her to beg)
+  afterTick(S, dt) { const f = S.f, B = f.body; if (B && (!f.q || f.q.done) && S.T - f.afterT > CH6.BLACK + 1 && typeof OldStrip !== 'undefined' && typeof Chapter7 === 'undefined') OldStrip.card(S, dt, [B.x, 0, B.z], 'DAY 4 · 00:21'); }, // (the card once the held shot has let go)
   // the song: the lullaby, the tune the club's chorus carries (music.js: "The club's chorus and the Last Dance should carry this tune")
   chorus(S) { const f = S.f; if (f.ph !== 'beg') return; f.ph = 'chorus'; f.p0 = Combat.stats.parries; f.pRemote = 0; if (!Music.playing) Music.play('lullaby_adult'); if (Net.guest_) return; this.send({ a: 'ph', ph: 'chorus' }); },
   // one look on the first parry of the chorus and every fifth after (HQ: "punctuates rather than interrupts"): his face, from beside her
@@ -269,7 +271,7 @@ const Chapter6 = {
   },
 };
 // no move's chip over the embrace (the HUD's rule: one flourish, and none over the story's held moment); teach.js loads after this file
-{ const q = () => { if (typeof Teach === 'undefined' || Teach.ch6q) return; Teach.ch6q = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!(Chapter6.scene && (Chapter6.scene.f.hug || Chapter6.scene.f.ph === 'after')) || !!(Dialogue.act && Dialogue.act.coopA); }; }; const t0 = Prologue.tick; Prologue.tick = function (dt) { q(); return t0.call(this, dt); }; }
+{ const q = () => { if (typeof Teach === 'undefined' || Teach.ch6q) return; Teach.ch6q = true; const q0 = Teach.quiet; Teach.quiet = function () { return q0.call(this) || !!Chapter6.scene || !!(Dialogue.act && Dialogue.act.coopA); }; }; const t0 = Prologue.tick; Prologue.tick = function (dt) { q(); return t0.call(this, dt); }; }
 // her attack presses where they come in (the hero's own update takes them from Input.pressed before a scene can read them)
 { const p0 = Input.press; Input.press = function (a) { if (a === 'attack') Chapter6.attackAt = Time.real; if (a === 'attack' || a === 'jump' || a === 'dash') Chapter6.pressAt[a] = Time.real; return p0.call(this, a); }; }
 { const t0 = Prologue.tick; Prologue.tick = function (dt) { try { Chapter6.tick(dt); } catch (e) { console.warn('ch6', e); } return t0.call(this, dt); }; }
