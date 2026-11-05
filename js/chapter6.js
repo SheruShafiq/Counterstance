@@ -220,7 +220,7 @@ const Chapter6 = {
   // player the game ended"; chips quiet through the whole last dance: "L-Click · ATTACK" at its start, when the beat asks her to beg)
   afterTick(S, dt) { const f = S.f, B = f.body; if (B && (!f.q || f.q.done) && S.T - f.afterT > CH6.BLACK + 1 && typeof OldStrip !== 'undefined' && typeof Chapter7 === 'undefined') OldStrip.card(S, dt, [B.x, 0, B.z], 'DAY 4 · 00:21'); }, // (the card once the held shot has let go)
   // the song: the lullaby, the tune the club's chorus carries (music.js: "The club's chorus and the Last Dance should carry this tune")
-  chorus(S) { const f = S.f; if (f.ph !== 'beg') return; f.ph = 'chorus'; f.p0 = Combat.stats.parries; f.pRemote = 0; if (!Music.playing) Music.play('lullaby_adult'); if (Net.guest_) return; this.send({ a: 'ph', ph: 'chorus' }); },
+  chorus(S) { const f = S.f; if (f.ph !== 'beg') return; f.ph = 'chorus'; f.p0 = Combat.stats.parries; f.pRemote = 0; if (Net.guest_) return; this.send({ a: 'ph', ph: 'chorus' }); },
   // one look on the first parry of the chorus and every fifth after (HQ: "punctuates rather than interrupts"): his face, from beside her
   looks(S, e) { const f = S.f, n = Combat.stats.parries - f.p0; if (!e || !n || n === f.lookN) return; f.lookN = n; if (n !== 1 && (n - 1) % CH6.LOOK_EVERY) return; if (f.q && !f.q.done) return; f.q = { t: -0.3, at: Time.real + 0.3, k: 'face', max: 0.9 }; }, // (0.3 s after the parry: its own impact frame first, the look under it was lost)
   // twelve parries: she looks toward the centre of town; the last hug is hers to give

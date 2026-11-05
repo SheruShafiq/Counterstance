@@ -124,4 +124,4 @@ for (const [b, ms] of [[44, [28, 35]], [45, [29, 36]], [46, [28, 35]]]) for (con
 for (let k = 0; k < 8; k++) note('piano', bar(46) + k * (0.6 + k * 0.15), 0.6, [64, 65, 64, 65, 64, 65, 64, 64][k], 52 - k * 4);
 play('voice', bar(45), 'B4:8 | E4:8', { vel: 52 }); ramp('voice', bar(45), bar(49), 80, 0);
 
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'zimmer', { rt60: 3.2, wet: 0.3, predelay: 0.04, send_hp: 220 });
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'zimmer', { rt60: 3.2, wet: 0.3, predelay: 0.04, send_hp: 220 });

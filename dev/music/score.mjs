@@ -14,8 +14,12 @@ export const SF2 = process.env.SF2 || path.join(BANKS, 'musescore/MuseScore_Gene
 // VSCO 2 Community Edition (CC0, github.com/sgossner/VSCO-2-CE, the SFZ branch's .sfz files beside the samples), played by sfizz_render
 // (built from source: ~/src/sfizz, see dev/music/README.md). A track with `sfz` plays through it; the rest through FluidSynth.
 export const VSCO = process.env.VSCO || path.join(BANKS, 'vsco2');
-const SFIZZ = process.env.SFIZZ || path.join(process.env.HOME, 'src/sfizz/build/library/bin/sfizz_render');
-const HERE = path.dirname(new URL(import.meta.url).pathname), PY = path.join(HERE, '../.venv/bin/python');
+// Windows (the PC, 2026-11-04): FluidSynth and sfizz from their release zips in ~/.local/share/counterstance-tools (dev/music/setup.sh), the venv's python in Scripts/
+const WIN = process.platform === 'win32', TOOLS = path.join(process.env.HOME || process.env.USERPROFILE, '.local/share/counterstance-tools');
+const SFIZZ = process.env.SFIZZ || (WIN ? path.join(TOOLS, 'sfizz/bin/Release/sfizz_render.exe') : path.join(process.env.HOME, 'src/sfizz/build/library/bin/sfizz_render'));
+export const FLUID = process.env.FLUIDSYNTH || (WIN ? path.join(TOOLS, 'fluidsynth/fluidsynth-v2.6.2-win10-x64-cpp11/bin/fluidsynth.exe') : 'fluidsynth');
+export const pyOf = (dir) => path.join(dir, WIN ? '../.venv/Scripts/python.exe' : '../.venv/bin/python');
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), PY = pyOf(HERE);
 const PCS = { C: 0, 'C#': 1, Db: 1, D: 2, 'D#': 3, Eb: 3, E: 4, F: 5, 'F#': 6, Gb: 6, G: 7, 'G#': 8, Ab: 8, A: 9, 'A#': 10, Bb: 10, B: 11 };
 export const midi = (s) => { const m = /^([A-G][b#]?)(-?\d)$/.exec(s); return 12 * (+m[2] + 1) + PCS[m[1]]; };
 // "D5:2 A5:2 | G5:1.5 F5:.5", durations in beats, r a rest, | a bar line
@@ -127,7 +131,7 @@ export function Score({ bpm, ppq = 480, seed = 7, tracks, tempo = null, legacyCC
         fs.writeFileSync(mid + '.job.json', JSON.stringify(job)); execFileSync(PY, [path.join(HERE, 'host.py'), mid + '.job.json'], { stdio: 'inherit' }); }
       else if (x.synth) execFileSync(PY, [path.join(HERE, 'vst.py'), mid, wav, x.synth, ...(x.patch ? [x.patch] : []), ...(x.params ? [JSON.stringify(x.params)] : [])], { stdio: 'inherit' });  // a VST3 instrument (vst.py): Surge XT and its patches
       else if (x.sfz) execFileSync(SFIZZ, ['--sfz', x.sfz.includes('/') ? path.join(BANKS, x.sfz) : path.join(VSCO, x.sfz), '--midi', mid, '--wav', wav, '--use-eot', '-s', '48000'], { stdio: 'ignore' });  // a bare name is VSCO's; 'bank/…/x.sfz' any bank (the Rhodes, the drum kits)
-      else execFileSync('fluidsynth', ['-ni', '-q', '-g', '1', '-r', '48000', '-R', '0', '-C', '0', '-F', wav, SF2, mid], { stdio: 'inherit' });
+      else execFileSync(FLUID, ['-ni', '-q', '-g', '1', '-r', '48000', '-R', '0', '-C', '0', '-F', wav, SF2, mid], { stdio: 'inherit' });
       if (x.inserts && !dd(x)) { fs.writeFileSync(wav + '.job.json', JSON.stringify({ audio: wav, wav, inserts: ins(x) })); execFileSync(PY, [path.join(HERE, 'host.py'), wav + '.job.json'], { stdio: 'inherit' }); }  // any track's own sound through inserts (the code voices too)
       spec.tracks.push({ wav, gain_db: 40 * Math.log10(Math.max(1, x.vol) / 127) + (x.gain ?? 0), pan: ((x.pan ?? 64) - 64) / 64, send: (x.rev ?? 70) / 127, stem: x.stem, eq: x.eq, name: k, duck: x.duck, width: x.width, balance: x.balance, ...S.mixExtras(x) });
     }

@@ -52,5 +52,5 @@ loop('works', 16, {
     S.fx('dr', 'snare', at + 2, { v: 0.28 });
     for (let k = 0; k < 8; k++) S.fx('dr', 'hat', at + k * 0.5 + (k % 2 ? 0.16 : 0), { v: k % 2 ? 0.22 : 0.32, decay: 0.03 }); }
 }, { lufs: -20, hall: { ...HALL, rt60: 2.6, wet: 0.3 }, wav: process.argv.includes('--game') });
-if (process.argv.includes('--game')) { const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+if (process.argv.includes('--game')) { const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
   execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, 'works.wav'), '-ar', '48000', '-sample_fmt', 's16', '-c:a', 'flac', path.join(OUT, '../../../music/combat/works.flac')]); }

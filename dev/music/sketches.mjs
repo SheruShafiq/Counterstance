@@ -16,7 +16,7 @@
 import path from 'node:path';
 import { Score, chord, voicing, line } from './score.mjs';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
 const HALL = { rt60: 2.6, wet: 0.26, predelay: 0.03, send_hp: 220 };
 const V = (f, o = {}) => ({ ch: 3, sfz: f, vol: 120, gain: 5, pan: 64, rev: 75, stem: 'strings', eq: [['lp', 8000]], ...o });

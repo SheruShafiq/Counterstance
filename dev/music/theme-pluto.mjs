@@ -121,4 +121,4 @@ for (const [b, ms] of [[44, [28, 35]], [46, [29, 36]], [47, [28, 35]]]) for (con
 play('voice', bar(45), 'B4:8 | E4:8', { vel: 54 }); ramp('voice', bar(45), bar(49), 80, 0);
 for (let j = 0; j < 10; j++) S.fx('arp', 'arp', bar(44) + j * (0.5 + j * 0.12) * 2, { m: [64, 67, 71, 67][j % 4], dur: 0.3, v: 0.22 - j * 0.018, bright: 500 });
 
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'pluto', { rt60: 4.5, wet: 0.36 });
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'pluto', { rt60: 4.5, wet: 0.36 });

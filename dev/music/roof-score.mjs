@@ -19,7 +19,7 @@ import { Score } from './score.mjs';
 import { E1, T, HALL } from './devil.mjs';
 import { loop, BBC } from './title-variants.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/combat');
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/combat');
 const want = process.argv.slice(2).filter((a) => !a.startsWith('-')), game = process.argv.includes('--game'), on = (k) => !want.length || want.includes(k);
 const wav = (name, src = path.join(OUT, `${name}.mp3`)) => { if (game) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ar', '48000', '-sample_fmt', 's16', '-c:a', 'flac', path.join(GAME, `${name}.flac`)]); }; // (FLAC: lossless, a third of the WAV, FB-1166)
 const LUFS = { fall: -19, oath: -22, down: -24 }; // (the band at the roof's drive sits near -15: the fall under it, the oath a breath, the down a last light)

@@ -103,4 +103,4 @@ play('piano', bar(45), 'D5:4 | A5:4 | G5:2 F5:2 | E5:2 D5:2 | D4:4 | A4:4 | G4:2
 for (const [i, c] of ['Dm', 'Bb', 'F', 'C', 'Dm', 'Bb', 'C', 'D5'].entries()) for (const m of tones(chord(c), 38, 50)) note('piano', bar(45 + i), 4, m, 70);
 note('pedal', bar(49), 16, D1, 60); note('pedal', bar(49), 16, D1 + 7, 50); ramp('pedal', bar(49), bar(53), 80, 0);
 
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'space');
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'space');

@@ -28,7 +28,7 @@ legacyCC(import.meta.url);
 import { HOOK, E1, T, fxLine, HALL } from './devil.mjs';
 import { V, BBC } from './title-variants.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music');
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music');
 const toGame = (name) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, `${name}.mp3`), '-c:a', 'pcm_s16le', '-ar', '48000', path.join(GAME, `${name}.wav`)]);
 function oneShot(name, tracks, body, lufs) { const S = Score({ bpm: 60, tracks }); S.setup(); body(S); S.render(OUT, name, { ...HALL, rt60: 3.2, wet: 0.3 }, { lufs }); toGame(name); }
 

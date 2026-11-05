@@ -41,4 +41,4 @@ for (const [b, m] of [[12, 59], [14, 64], [16, 63]]) { S.note('vll', b * BAR, 13
 for (const [tr, m] of [['vcs', 40], ['cbs', 28], ['vls', 52], ['vas', 47]]) S.note(tr, 18 * BAR, 2, m, 127);
 S.note('dr', 18 * BAR, 0.3, 36, 124, false); S.note('dr', 18 * BAR, 2, 49, 110, false); S.play('piano', 18 * BAR, 'E4:28', { vel: 90 }); S.note('piano', 18 * BAR, 28, 28, 84); S.note('piano', 18 * BAR, 28, 35, 76);  // held and left to ring: at 7 eighths it "abruptly stopped"
 
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'sketch-2-bbc', { rt60: 2.0, wet: 0.16, predelay: 0.02 });
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'sketch-2-bbc', { rt60: 2.0, wet: 0.16, predelay: 0.02 });

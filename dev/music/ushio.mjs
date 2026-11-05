@@ -19,7 +19,7 @@
 import path from 'node:path';
 import { Score, chord, voicing, line } from './score.mjs';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
 const HALL = { rt60: 2.4, wet: 0.24, predelay: 0.02, send_hp: 250 };
 const DARK = ['lp', 5500];   // nothing bright on top: Ushio's tracks keep ~2% of their energy above 2 kHz

@@ -54,7 +54,7 @@ function part(S, at, i) {
 loop('flight', 32, TRACKS(), (S, a) => { for (let i = 0; i < 4; i++) part(S, a + bar(8 * i), i); }, { lufs: -16 });
 // the game's loops, each at its level in the whole take (take 3, look.py: the ride -16.5, the city -16.2, the taken -20.0, the chapel -16.1 RMS)
 if (process.argv.includes('--game')) {
-  const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), GAME = path.join(OUT, '../../../music/combat');
+  const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), GAME = path.join(OUT, '../../../music/combat');
   [['ride', -16.4], ['city', -16.1], ['taken', -19.9], ['light', -16.0]].forEach(([k, lufs], i) => {
     loop(`flight-${k}`, 8, TRACKS(), (S, a) => part(S, a, i), { lufs, wav: true });
     execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, `flight-${k}.wav`), '-ar', '48000', '-sample_fmt', 's16', '-c:a', 'flac', path.join(GAME, `flight-${k}.flac`)]); });

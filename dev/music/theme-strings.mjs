@@ -142,4 +142,4 @@ for (const [i, c] of ['Emadd9', 'Cmaj7', 'Emadd9'].entries()) for (const m of to
 note('piano', bar(55), 6, 28, 70); note('piano', bar(55), 6, 35, 56);
 play('voice', bar(53), 'B4:4 | E5:8', { vel: 60 }); ramp('voice', bar(53), bar(56), 90, 0);
 
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'strings', { rt60: 3.0, wet: 0.3 });
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'strings', { rt60: 3.0, wet: 0.3 });

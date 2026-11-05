@@ -62,4 +62,4 @@ S.note('dr', bar(32), 0.3, 36, 127, false); S.note('sub', bar(32), 3, 28, 110); 
 // the build in steps, Coward's way (measured flat at first: 3 dB from the first step to the last; Coward swells ~15): every layer's
 // expression climbs section by section, 50 → 75 → 100 → 127
 for (const k of ['cb', 'vc', 'va', 'vl', 'vls', 'vcs', 'cbs', 'keys', 'sub']) for (const [b, v] of [[0, 50], [8, 75], [16, 100], [24, 127]]) S.cc(k, bar(b), 11, v);
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'identity', { rt60: 2.2, wet: 0.16, predelay: 0.02 });
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'identity', { rt60: 2.2, wet: 0.16, predelay: 0.02 });

@@ -20,7 +20,7 @@
 //             (BBC SO); the choir's stab as a cluster in the hall. No clap, no tick: the party is over
 //    drop     a one-shot for the lights going out (the horror loop starts on the same frame): the boom, the doom chord, the cluster
 //
-//   node dev/music/club-score.mjs [dance wrong horror drop] [--game]
+//   node dev/music/club-score.mjs [dance wrong horror drop rise] [--game]
 //     dev/music/out/club-<part>.mp3 and its stems (mixer.html?take=club-dance); --game also writes music/club/*.flac for js/clubmusic.js
 'use strict';
 import fs from 'node:fs';
@@ -30,7 +30,7 @@ import { Score } from './score.mjs';
 import { HOOK, E1, T, fxLine, stabs, KIT, HALL } from './devil.mjs';
 import { loop, BBC } from './title-variants.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/club');
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/club');
 const bar = (n) => n * 4, L = 16;
 const want = process.argv.slice(2).filter((a) => !a.startsWith('-')), game = process.argv.includes('--game');
 const on = (k) => !want.length || want.includes(k);
@@ -64,7 +64,7 @@ const PARTS = {
     for (const r of [2, 3]) { fxLine(S, 'hook', 'arp', a + bar(r * 4), HOOK, { t: 12, v: 0.72, bright: 4600, glitch: r === 3 ? 0.25 : 0 }); stabs(S, 'choir', a + bar(r * 4), [0, 0.75, 2, 3.5, 6, 6.75, 10, 14]); }
     fxLine(S, 'lead', 'lead', a + bar(12), HOOK, { v: 0.78, glide: true });
     S.note('perc', a, 3, 49, 116, false); S.fx('dr', 'snare', a + bar(15) + 3, { v: 0.5 }); S.fx('dr', 'snare', a + bar(15) + 3.5, { v: 0.7 }); // the crash on the one; a two-hit fill into it
-  }, { lufs: -12, wav: game }),
+  }, { lufs: -12, wav: game ? 'stems' : false }), // (its stems too since 2026-11-04: the club lane's dance follows the player's heat, the layers in by it)
 
   wrong: () => loop('club-wrong', L, {
     dr: { ...T.dr(), stem: 'floor', eq: [['lp', 1500]] }, gal: { fx: true, vol: 112, pan: 64, rev: 4, stem: 'floor', eq: [['lp', 1200]] }, bass: { ...T.bass(), stem: 'floor' },
@@ -125,8 +125,18 @@ function drop() {
 
 if (game) fs.mkdirSync(GAME, { recursive: true });
 // the stems the game plays: dance and horror as one mix each (nothing in them moves), wrong as its four stems (thinned as it goes)
-const SHIP = { dance: [''], wrong: ['-floor', '-hook', '-stabs', '-drone'], horror: [''] };
+const SHIP = { dance: ['', '-drums', '-bass', '-stabs', '-hook'], wrong: ['-floor', '-hook', '-stabs', '-drone'], horror: [''] };
 for (const k of Object.keys(PARTS)) if (on(k)) { PARTS[k]();
   if (game) for (const s of SHIP[k]) { const w = path.join(OUT, `club-${k}${s}.wav`); execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', w, '-c:a', 'flac', path.join(GAME, `${k}${s}.flac`)]); } }
+// the rise: one bar into the dance's drop (the club lane's heat at its top, 2026-11-04): a snare roll tightening, a riser, and on the next
+// bar's one the kick, the crash and the boom. Played a bar before a bar line, so its one lands on the line
+function rise() {
+  const S = Score({ bpm: 124, tracks: { dr: { ...T.dr(), stem: 'drums' }, fx: T.fx(), perc: T.perc() } }); S.setup();
+  for (let k = 0; k < 16; k++) S.fx('dr', 'snare', k / 4, { v: 0.25 + 0.5 * k / 15 }); S.fx('fx', 'riser', 0, { dur: 4, m: 40, v: 0.6 });
+  S.fx('dr', 'kick', 4, { v: 1.1 }); S.note('perc', 4, 3, 49, 122, false); S.fx('fx', 'boom', 4, { v: 1.1 });
+  S.render(OUT, 'club-rise', HALL, { lufs: -12 });
+  if (game) execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', path.join(OUT, 'club-rise.mp3'), '-ar', '48000', '-c:a', 'flac', path.join(GAME, 'dance-rise.flac')]);
+}
 if (on('drop')) drop();
+if (on('rise')) rise();
 if (game) for (const f of fs.readdirSync(GAME)) console.log('music/club/' + f, (fs.statSync(path.join(GAME, f)).size / 1e6).toFixed(1), 'MB');

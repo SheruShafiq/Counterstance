@@ -26,7 +26,7 @@ legacyCC(import.meta.url);
 import { HOOK, E1, T, fxLine, stabs, KIT, bassCell, HALL } from './devil.mjs';
 import { loop } from './title-variants.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/combat');
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/combat');
 // what the game fetches: FLAC, lossless (the loops stay sample-exact) at a third of the WAV's size (HQ, 2026-10-29, FB-1166: 43 MB on a phone's first fight)
 const toGame = (src, name) => execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', src, '-ar', '48000', '-sample_fmt', 's16', '-c:a', 'flac', path.join(GAME, `${name}.flac`)]);
 const bar = (n) => n * 4, L = 8;

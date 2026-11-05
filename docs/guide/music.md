@@ -225,6 +225,32 @@ E), so the fight score takes the room on a bar line when a fight starts there:
   `dev/music/scene-sheet.py`; `dev/scene-music-coop.mjs` on two machines (through `dev/tools/slot.mjs`); the check
   'scene music: the flight and the works (CS-020)'.
 
+### In the game: the Last Dance and the Oath (Day 4 00:17 to 01:02, 2026-11-04, CS-020)
+
+The music lane's map of Chapters 1 to 7 (the notes folder's `sound-map-ch1-7.md`, summed up in FEEDBACK) found the story's two last
+chapters scored by nothing of their own: Chapter 6's "chorus from the club" was music.js's old synth lullaby over the generic fight score,
+and Chapter 7's walk, oath and silence had the fight score or nothing. `js/storymusic.js` scores a beat from its scene's own state (the
+phases, a hug, a hold, how near the door), each score one 16-bar loop on the fight grid (124 in E) split into stems, mixed per part (its
+`MIX`), changed on the next bar line unless the player's frame says now; parries cut it with the lights (the fight score's rule).
+While it plays the fight score stays out (`StoryMusic.owns()`, asked by FightMusic's campaignOn) and the ambience is held under.
+- **The Last Dance** (`dev/music/lastdance-score.mjs --game`: `music/combat/ld-*.flac`): the club's song, devil 1, come back (the club's
+  `dance`: the sabbath's gallop and pedal under devil 1's hook). The slash a hit (`ld-slash`); the beg, the gallop slowed to a heartbeat
+  (`heart`), held down under each hug; the chorus from its top on the beat ("The song starts": `floor`, `hook`, the hook an octave up on
+  a music box, `box`); the glance, the doom on E with F (`ld-glance`, then `rage` for the hook); the last, the box over the floor and the
+  rage; the melt's second silent on its frame; after the beat of black, `ld-after`: the box on the romance's resolved cell over a low E.
+- **The Oath** (`dev/music/oath-score.mjs --game`: `music/combat/oath-*.flac`): from the line once `ld-after` has gone, the walk (`box`:
+  the chorus at half speed; `pulse`: a heartbeat; `fury`: the doom with F and the hook out of tune, rising as she nears the chapel door);
+  inside, the box alone under the priest; the stance, `charge` (tremolo celli and violas on E, F and B) rising with her held time and
+  falling back when she lets go; the turn, the club's own drop (`music/club/drop.flac`: 00:17 again) on its frame and `band` (the club's
+  song at full speed gone wrong) from its top; the oath, the roof's oath cell (`roof-oath.flac`) over the band held down; the push back,
+  all up; the silence, every source stopped on the frame (no tail).
+- **Levels:** `dev/music/parts.py dev/music/parts-story.json` sums each part as the game mixes it (the MIX gains are set from it).
+- **Checked by script:** `dev/scenarios/story-scores.js --arg ch=6|7` plays the chapter's own run with the music dry and logs each decision
+  against the phases, and that the fight score never starts.
+- **On the PC:** `bash dev/music/setup.sh` has a Windows path since 2026-11-04 (release zips of FluidSynth and sfizz, the banks in
+  `~/.local/share`); its renders match the Mac's sample for sample (roof-down and roof-fall, correlation 1.000). BBC SO isn't installed
+  there (the Spitfire app is the user's to run), so no BBC track renders on the PC yet. Never run two renders at once (one `out/.tracks`).
+
 ### In the game: the title (2026-10-16, FB-873)
 
 `dev/music/title-cue.mjs` renders the title's music into `music/` (localhost only): `title-pull.wav` (16 s, started on the key: devil 1's

@@ -32,7 +32,7 @@ import { Score } from './score.mjs';
 import { HOOK, E1, T, fxLine, stabs, KIT, bassCell, HALL } from './devil.mjs';
 import { loop, BBC } from './title-variants.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/combat'), PY = path.join(HERE, '../.venv/bin/python');
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), OUT = path.join(HERE, 'out'), GAME = path.join(HERE, '../../music/combat'), PY = path.join(HERE, process.platform === 'win32' ? '../.venv/Scripts/python.exe' : '../.venv/bin/python');
 const bar = (n) => n * 4, L = 8, BEAT = 60 / 124;
 const want = process.argv.slice(2).filter((a) => !a.startsWith('-')), game = process.argv.includes('--game');
 const on = (k) => !want.length || want.includes(k);

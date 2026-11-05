@@ -19,7 +19,7 @@
 import path from 'node:path';
 import { Score } from './score.mjs';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const BPM = 104, SEC = 60 / BPM, E1 = 28, E2 = 40, E6 = 88, R = 0.25;
 const HALL = { rt60: 1.8, wet: 0.16, predelay: 0.02, send_hp: 300 };
 const BBC = (patch, o = {}) => ({ synth: 'BBC Symphony Orchestra', patch, host: 'dd', vol: 120, pan: 64, rev: 40, ...o });

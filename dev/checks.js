@@ -3627,6 +3627,36 @@ check('roofGates', () => {
 
 // the scenes' own music (CS-020, js/scenemusic.js): the flight's bed begins on the bike in the chapel's light and goes on to the taken, a
 // fight on the leg takes the room on a bar line, the works' bed plays under the talk at 01:40 and goes with the place
+// The story's own scores (js/storymusic.js, 2026-11-04): Chapter 6's parts follow its phases (the chorus on its beat, the melt's silence, the
+// after), Chapter 7's to the silence's dead stop, and the fight score never starts under either (it played under the Last Dance before)
+check('story scores: the Last Dance and the Oath (CS-020)', () => {
+  fresh(); const bad = [], hero0 = Player.hero, SM = StoryMusic, out = [];
+  try {
+    Player.setHero('vee', true); SM.test(true); FightMusic.test(true);
+    Campaign.start({ v: 1, place: 'line', stage: 5, clock: CH6.T0, explore: false, serial: 0 }); __run(0.5);
+    const S6 = Chapter6.scene; if (!S6) return { ok: false, detail: 'no Chapter 6 scene at 00:17' };
+    const go = (ph, s = 0.6) => { S6.f.ph = ph; __run(s); return SM.part; };
+    __run(3); if (SM.score !== 'last') bad.push('the Last Dance not playing (' + SM.score + ')');
+    for (const ph of ['beg', 'chorus', 'glance', 'last']) { const p = go(ph); if (p !== ph) bad.push(`${ph}: the music's part ${p}`); }
+    { const ht = Chapter6.hugTick; Chapter6.hugTick = () => {}; // (the melt read alone: the chapter's own hug needs its two bodies)
+      try { S6.f.hug = { t: 0.5, last: true, melt: true }; __run(0.1); if (!SM.log.some((e) => e.k === 'level' && e.to === 0)) bad.push('the melt not silent'); } finally { S6.f.hug = null; Chapter6.hugTick = ht; } }
+    go('after', 0.2); S6.f.afterT = S6.T; __run(CH6.BLACK + 0.3); if (!SM.log.some((e) => e.k === 'shot' && e.name === 'after')) bad.push('no after on the box');
+    out.push('Ch6 ' + SM.log.filter((e) => e.k === 'part').map((e) => e.to).join('>'));
+    if (FightMusic.playing || FightMusic.log.some((e) => e.k === 'begin')) bad.push('the fight score started under the Last Dance');
+    SM.test(true); FightMusic.test(true);
+    Campaign.start({ v: 1, place: 'chapel', stage: 5, clock: CH7.ARRIVE, explore: false, serial: 0 }); __run(1);
+    const S7 = Chapter7.scene; if (!S7) return { ok: false, detail: 'no Chapter 7 scene at 00:58' };
+    if (SM.score !== 'oath' || SM.part !== 'walk') bad.push(`the walk: ${SM.score} ${SM.part}`);
+    { const r7 = Chapter7.run; Chapter7.run = () => {}; // (the phases set by hand: the chapter's own run would want each one's set-up)
+      try { for (const ph of ['inside', 'stance', 'turn', 'oath', 'back', 'silence']) { S7.f.ph = ph; __run(0.3); if (SM.part !== ph) bad.push(`${ph}: the music's part ${SM.part}`); } } finally { Chapter7.run = r7; } }
+    if (!SM.log.some((e) => e.k === 'shot' && e.name === 'drop')) bad.push('no drop on the turn');
+    const sl = SM.log.find((e) => e.k === 'level' && e.to === 0); if (!sl) bad.push('the silence not a stop');
+    out.push('Ch7 ' + SM.log.filter((e) => e.k === 'part').map((e) => e.to).join('>'));
+    if (FightMusic.log.some((e) => e.k === 'begin')) bad.push('the fight score started in the chapel');
+  } finally { SM.test(false); FightMusic.test(false); Player.setHero(hero0, true); }
+  return { ok: !bad.length && !window.__errs.length, detail: out.join(' · ') + (bad.length ? ' · FAILED ' + bad.join(' · ') : '') + errsOut() };
+});
+
 check('scene music: the flight and the works (CS-020)', () => {
   fresh(); const bad = [], hero0 = Player.hero, L0 = Partner.local, SM = SceneMusic;
   try {
@@ -4090,7 +4120,7 @@ check('the last dance at 00:17 (CS-030)', () => {
     const hp0 = e.hp; e.takeHit({ dmg: 50, dir: [0, 1], power: 1, kind: 'slash' }); if (e.hp !== hp0) bad.push('her blade hurt him');
     const nearHim = () => { P.x = e.x; P.z = e.z + 1.2; P.y = World.groundAt(P.x, P.z, 1); P.vx = P.vz = 0; };
     for (let n = 0; n < 3; n++) { nearHim(); __run(0.1); if (!Dialogue.offers.some((q) => q.id === 'ch6hug')) bad.push('no hug offered ' + n); Chapter6.doAct(S, 'hug'); __run(CH6.HOLD + 0.2); }
-    __run(0.2); if (F.ph !== 'chorus' || F.hugs !== 3 || Music.playing !== 'lullaby_adult') bad.push(`the chorus: ${F.ph} ${F.hugs} ${Music.playing}`);
+    __run(0.2); if (F.ph !== 'chorus' || F.hugs !== 3 || Music.playing) bad.push(`the chorus: ${F.ph} ${F.hugs} ${Music.playing}`); // (the old synth lullaby no longer plays here: the chorus is js/storymusic.js's, the club's song, 2026-11-04)
     F.p0 = Combat.stats.parries - CH6.PARRIES; __run(0.1); if (F.ph !== 'glance') bad.push(`the glance: ${F.ph}`); __run(3); if (F.ph !== 'last') bad.push(`the last: ${F.ph}`);
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.15 + CH6.MELT + 0.4); if (F.ph !== 'last' || !e.alive) bad.push(`his second let pass: ${F.ph} ${e.alive}`);
     nearHim(); __run(0.1); Chapter6.doAct(S, 'hug'); __run(0.4); Chapter6.attackAt = Time.real; __run(0.1);

@@ -53,4 +53,4 @@ for (const [tr, m] of [['vcs', 40], ['cbs', 28], ['vls', 52], ['sbass', 28]]) S.
 S.note('dr', END, 0.3, 36, 127, false); S.note('sub', END, 4, 28, 110); S.play('piano', END, 'E4:4', { vel: 92 }); S.note('piano', END, 4, 40, 86);
 S.fx('fx', 'fall', END + 3, { m: 52, dur: 3, v: 0.5 });
 
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'sketch-2-hybrid', { rt60: 1.8, wet: 0.14, predelay: 0.02 });
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'sketch-2-hybrid', { rt60: 1.8, wet: 0.14, predelay: 0.02 });

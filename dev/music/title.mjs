@@ -127,4 +127,4 @@ for (const m of [52, 55, 59]) S.note('ghost', at(48), 4 * BAR - 1, m, 84);
 for (const m of [75, 76, 77]) S.note('choir', at(48), 4 * BAR - 0.5, m, 96);   // the sopranos' cluster returns for the run-up
 S.silence(at(20) - 0.6, at(20));   // the parry cut at the peak
 S.silence(at(32) - 0.6, at(32));   // and again before the payoff, in place of a riser
-S.render(path.join(path.dirname(new URL(import.meta.url).pathname), 'out'), 'title', { rt60: 1.8, wet: 0.14, predelay: 0.02 });
+S.render(path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out'), 'title', { rt60: 1.8, wet: 0.14, predelay: 0.02 });

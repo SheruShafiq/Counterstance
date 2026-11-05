@@ -13,7 +13,7 @@
 import path from 'node:path';
 import { Score, chord, voicing, line } from './score.mjs';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const only = process.argv.slice(2).filter((a) => /^\d$/.test(a)).map(Number);
 const HALL = { rt60: 2.0, wet: 0.16, predelay: 0.02, send_hp: 220 };   // Discover's mix already has its hall (Maida Vale)
 const B = (patch, o = {}) => ({ synth: 'BBC Symphony Orchestra', patch, vol: 120, pan: 64, rev: 20, stem: 'strings', ...o });

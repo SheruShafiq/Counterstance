@@ -21,7 +21,7 @@
 import path from 'node:path';
 import { Score } from './score.mjs';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const E1 = 28, E2 = 40, E6 = 88, R = 0.25;   // R: a sixteenth, in beats
 const HALL = { rt60: 1.4, wet: 0.12, predelay: 0.015, send_hp: 300 };   // nearly dry: the reference's stops have no tail
 const BBC = (patch, o = {}) => ({ synth: 'BBC Symphony Orchestra', patch, host: 'dd', vol: 120, pan: 64, rev: 40, stem: 'strings', ...o });

@@ -24,7 +24,7 @@ import { Score, legacyCC, chord, voicing, line } from './score.mjs';
 // approved, and rendered with the old controller routing: run alone it keeps it (rule 12; HQ, 2026-10-30, score.mjs's legacyCC)
 legacyCC(import.meta.url);
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const only = process.argv.slice(2).filter((a) => /^\d+$/.test(a)).map(Number);
 const HALL = { rt60: 2.2, wet: 0.22, predelay: 0.02, send_hp: 250 };
 

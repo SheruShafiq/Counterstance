@@ -18,7 +18,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const SF2 = process.env.SF2 || path.join(process.env.HOME, 'Library/Audio/Sounds/Banks/musescore/MuseScore_General.sf2');
 const BPM = 80, PPQ = 480;
 

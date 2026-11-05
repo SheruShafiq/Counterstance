@@ -1,0 +1,64 @@
+{
+ "stems": {
+  "heart": "music/combat/ld-heart.flac",
+  "floor": "music/combat/ld-floor.flac",
+  "hook": "music/combat/ld-hook.flac",
+  "box": "music/combat/ld-box.flac",
+  "rage": "music/combat/ld-rage.flac",
+  "obox": "music/combat/oath-box.flac",
+  "pulse": "music/combat/oath-pulse.flac",
+  "fury": "music/combat/oath-fury.flac",
+  "charge": "music/combat/oath-charge.flac",
+  "band": "music/combat/oath-band.flac",
+  "cell": "music/combat/roof-oath.flac"
+ },
+ "parts": {
+  "ld-beg": {
+   "heart": 0.5
+  },
+  "ld-chorus": {
+   "floor": 0.55,
+   "hook": 0.6,
+   "box": 0.5
+  },
+  "ld-glance": {
+   "floor": 0.55,
+   "rage": 1,
+   "box": 0.5
+  },
+  "ld-last": {
+   "floor": 0.4,
+   "rage": 0.45,
+   "box": 0.8
+  },
+  "walk-far": {
+   "obox": 0.6,
+   "pulse": 0.45,
+   "fury": 0.4
+  },
+  "walk-door": {
+   "obox": 0.6,
+   "pulse": 0.45,
+   "fury": 2
+  },
+  "inside": {
+   "obox": 0.5
+  },
+  "stance-full": {
+   "obox": 0.3,
+   "charge": 1
+  },
+  "turn": {
+   "band": 1,
+   "fury": 0.5
+  },
+  "oath": {
+   "band": 0.15,
+   "cell": 2
+  },
+  "back": {
+   "band": 1,
+   "cell": 2
+  }
+ }
+}

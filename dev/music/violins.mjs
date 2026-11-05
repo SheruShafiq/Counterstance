@@ -11,7 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { Score } from './score.mjs';
 
-const OUT = path.join(path.dirname(new URL(import.meta.url).pathname), 'out');
+const OUT = path.join(path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), 'out');
 const HYMN = 'E5:2 F#5:1 G5:1 | B5:2 A5:2 | G5:1 F#5:1 E5:1 D#5:1 | E5:4';   // 16 beats; 6.9 s at 140
 const V = (f, o = {}) => ({ ch: 3, sfz: f, vol: 120, gain: 0, pan: 64, rev: 70, stem: 'all', eq: [['lp', 9000]], ...o });
 const WAYS = [

@@ -13,6 +13,35 @@ if [ "$(uname)" = Darwin ]; then BANKS="${MUSIC_BANKS:-$HOME/Library/Audio/Sound
 SFIZZ_SRC="${SFIZZ_SRC:-$HOME/src/sfizz}"
 say() { printf '\n== %s\n' "$*"; }
 
+# ── Windows (Git Bash; the PC, 2026-11-04): release zips instead of builds, the venv's python in Scripts/, everything outside AppData ──
+# FluidSynth 2.6.2 and sfizz 1.2.3 ship Windows builds (sfizz_render.exe included), so nothing is compiled; score.mjs finds them in
+# ~/.local/share/counterstance-tools. ffmpeg, cmake and yt-dlp come from winget (Gyan.FFmpeg, Kitware.CMake, yt-dlp.yt-dlp). Not here:
+# Surge XT (its only use, devil 1 on Surge, was rejected), the transcription venv (Demucs, Basic Pitch: add when a reference needs it), and
+# Spitfire BBC SO Discover (the user installs it through the Spitfire Audio app; until then a BBC track can't render on the PC).
+# Never run two renders at once: every score renders through the same dev/music/out/.tracks (two at once clobbered each other, 2026-11-04).
+case "$(uname -s)" in MINGW*|MSYS*|CYGWIN*)
+  TOOLS="$HOME/.local/share/counterstance-tools"; PY="$ROOT/dev/.venv/Scripts/python.exe"; mkdir -p "$TOOLS/dl" "$BANKS"
+  say "1/5 tools: FluidSynth and sfizz (release zips), ffmpeg (winget)"
+  [ -x "$TOOLS/fluidsynth/fluidsynth-v2.6.2-win10-x64-cpp11/bin/fluidsynth.exe" ] || { curl -fsSL --retry 3 -o "$TOOLS/dl/fs.zip" https://github.com/FluidSynth/fluidsynth/releases/download/v2.6.2/fluidsynth-v2.6.2-win10-x64-cpp11.zip && unzip -o -q "$TOOLS/dl/fs.zip" -d "$TOOLS/fluidsynth"; }
+  [ -x "$TOOLS/sfizz/bin/Release/sfizz_render.exe" ] || { curl -fsSL --retry 3 -o "$TOOLS/dl/sfizz.zip" https://github.com/sfztools/sfizz/releases/download/1.2.3/sfizz-1.2.3-win64.zip && unzip -o -q "$TOOLS/dl/sfizz.zip" -d "$TOOLS/sfizz"; }
+  command -v ffmpeg >/dev/null || winget install -e --id Gyan.FFmpeg --accept-source-agreements --accept-package-agreements
+  say "2/5 python: dev/.venv (dev/tools/setup.sh makes it) with librosa, soundfile, mido, pedalboard, dawdreamer, pyloudnorm"
+  [ -x "$PY" ] || { echo "no dev/.venv: run bash dev/tools/setup.sh first"; exit 1; }
+  "$PY" -c "import librosa, soundfile, scipy, mido, pedalboard, dawdreamer, pyloudnorm" 2>/dev/null || "$PY" -m pip install -q "librosa==0.11.0" soundfile scipy mido pedalboard dawdreamer pyloudnorm "numpy<2"
+  say "3/5 banks: MuseScore General, VSCO 2, the Rhodes, Dirt-Samples, the Salamander piano (~4 GB, in $BANKS)"
+  mkdir -p "$BANKS/musescore"; [ -s "$BANKS/musescore/MuseScore_General.sf2" ] || curl -fsSL --retry 3 -o "$BANKS/musescore/MuseScore_General.sf2" https://ftp.osuosl.org/pub/musescore/soundfont/MuseScore_General/MuseScore_General.sf2
+  [ -d "$BANKS/vsco2/.git" ] || git clone -q --depth 1 --branch SFZ https://github.com/sgossner/VSCO-2-CE.git "$BANKS/vsco2"
+  [ -d "$BANKS/jrhodes3c/.git" ] || git clone -q --depth 1 https://github.com/sfzinstruments/jlearman.jRhodes3c.git "$BANKS/jrhodes3c"
+  [ -d "$BANKS/dirt-samples/.git" ] || git clone -q --depth 1 https://github.com/tidalcycles/Dirt-Samples.git "$BANKS/dirt-samples"
+  [ -d "$BANKS/salamander/.git" ] || git clone -q --depth 1 https://github.com/sfzinstruments/SalamanderGrandPiano.git "$BANKS/salamander"
+  say "4/5 kits and the modern strings"
+  MUSIC_BANKS="$BANKS" "$PY" "$ROOT/dev/music/kits.py"; MUSIC_BANKS="$BANKS" "$PY" "$ROOT/dev/music/strings_modern.py"
+  say "5/5 check"
+  "$TOOLS/fluidsynth/fluidsynth-v2.6.2-win10-x64-cpp11/bin/fluidsynth.exe" --version | head -1; "$TOOLS/sfizz/bin/Release/sfizz_render.exe" --help | head -1
+  "$PY" -c "import librosa; print('librosa', librosa.__version__)"; ls "$BANKS"/vsco2/*.sfz | wc -l | xargs echo "VSCO instruments:"
+  echo "Ready. Try: node dev/music/roof-score.mjs down   (its render matches music/combat/roof-down.flac sample for sample)"; exit 0 ;;
+esac
+
 say "1/8 tools: fluidsynth, ffmpeg, cmake, yt-dlp, git"
 if [ "$(uname)" = Darwin ]; then
   for f in fluid-synth ffmpeg cmake yt-dlp; do brew list --versions "$f" >/dev/null 2>&1 || brew install "$f"; done

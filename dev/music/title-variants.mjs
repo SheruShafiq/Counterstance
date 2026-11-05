@@ -22,7 +22,7 @@ import { Score, legacyCC, chord, tones } from './score.mjs';
 legacyCC(import.meta.url);
 import { HOOK, E1, T, fxLine, stabs, KIT, bassCell, HALL } from './devil.mjs';
 
-const HERE = path.dirname(new URL(import.meta.url).pathname), OUT = path.join(HERE, 'out'), PY = path.join(HERE, '../.venv/bin/python');
+const HERE = path.dirname(decodeURIComponent(new URL(import.meta.url).pathname).replace(/^\/(?=[A-Za-z]:)/, "")), OUT = path.join(HERE, 'out'), PY = path.join(HERE, process.platform === 'win32' ? '../.venv/Scripts/python.exe' : '../.venv/bin/python');
 const BPM = 124, SEC = (beats) => beats * 60 / BPM, bar = (n) => n * 4;
 const want = process.argv.slice(2).filter((a) => !a.startsWith('-'));
 const BBC = (patch, o = {}) => ({ ch: o.ch ?? 9, synth: 'BBC Symphony Orchestra', patch, host: 'dd', vol: 120, pan: 64, rev: 70, stem: 'strings', ...o });

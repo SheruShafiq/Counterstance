@@ -237,6 +237,22 @@ number (CS-139): the simulator read p95 24.3 ms against 16.8 with none, with a 1
 checks in dev/check.mjs; the fingerprint the same with and without the tools and the far tier; the glance sheet
 (dev/refs/cast/2026-10-29_cast_glance_sheet.jpg) passed by HQ.
 
+## The Last Dance and the Oath, scored (2026-11-04; CS-020, FB-1225)
+
+Day 4 from 00:17 (Continue from the line's checkpoint, or play on from Chapter 5's sit), solo as Vee. **Chapter 6:** his wheel lands with a
+hit; while you beg, a slow heartbeat, held down while you hug him; when the chorus starts, the club's song from its top (devil 1, the dance
+from the club), every parry cutting it with the lights; at the glance, the doom on E grinding (someone to blame); for the last hug, the
+music box carrying the hook; his one second silent; after the cut, the box alone on four slow notes. **Chapter 7:** the walk with the chorus
+slowed on the box over a heartbeat, the fury under it growing as you near the chapel's door; inside, the box alone under the priest; your
+stance raising a trembling string chord the longer you hold; the turn on the club's 00:17 drop; his body's oath with the roof's oath
+strings over the town's band; then the dead stop.
+- [ ] **The chorus:** does the club's song coming back land as the Last Dance (or should "the same tune" be the montage's song, Juvenile Affection)?
+- [ ] **The melt and the cut:** is his second of silence right, and the box after it?
+- [ ] **The walk and the silence:** does the fury at the door read as "smiling and furious", and does the stop into silence hit?
+**Checked by script:** each part against the chapters' phases, dry and with the files played (dev/scenarios/story-scores.js, story-scores-live.js;
+the check 'story scores'); the fight score never starting under them; each part's loudness as the game sums it (dev/music/parts.py).
+**Not by anyone:** how it sounds.
+
 ## The flight's and the works' music (2026-10-31; CS-020)
 
 Day 3 from the roof's end: on the bike the chapel square plays in light (a clean E major), then low strings on E and F for the taken at the
